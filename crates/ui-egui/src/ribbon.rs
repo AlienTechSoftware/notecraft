@@ -791,6 +791,8 @@ pub use notecraft_engine::RibbonLayout as Layout;
 pub struct Display {
     pub collapsed: bool,
     pub layout: Layout,
+    /// A window too narrow for the ribbon: folded here, so the layout choice stays on the folded strip.
+    pub compact: bool,
 }
 
 const SIMPLIFIED_CONTROL_H: f32 = 36.0;
@@ -1250,13 +1252,19 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             if ribbon_fold(ui, collapsed, t).clicked() {
                 acts.push(Act::ToggleRibbon);
             }
+            // A compact window has no footer row, so the layout choice sits here beside the fold control
+            // (review of #600). On desktop the folded ribbon hides it.
+            if display.collapsed && display.compact {
+                let (at, _) = ui.allocate_exact_size(vec2(22.0, TAB_STRIP_H - 6.0), Sense::hover());
+                display_options(ui, at, display, t, acts);
+            }
         });
     });
 }
 
 /// The layout and visibility choices are available from both the expanded and folded ribbon.
 pub fn display_options(ui: &mut Ui, at: egui::Rect, display: Display, t: &Tokens, acts: &mut Vec<Act>) {
-    let Display { collapsed, layout } = display;
+    let Display { collapsed, layout, .. } = display;
     let (rect, resp) = (at, ui.interact(at, ui.id().with("ribbon-display-options"), Sense::click()));
     if resp.hovered() {
         ui.painter().rect_filled(rect, 3.0, t.band_hover);

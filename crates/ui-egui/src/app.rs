@@ -3033,6 +3033,10 @@ impl NoteCraftApp {
 
     /// Back to the page before this one.
     fn go_back(&mut self) {
+        // A conflicted page is kept as it is until the conflict is resolved (review of #600).
+        if self.page_conflict {
+            return;
+        }
         match self.nav.back(|p| p.exists()) {
             Some(dir) => {
                 self.expand_to(&dir);
@@ -3044,6 +3048,9 @@ impl NoteCraftApp {
 
     /// Forward to the page after this one.
     fn go_forward(&mut self) {
+        if self.page_conflict {
+            return;
+        }
         match self.nav.forward(|p| p.exists()) {
             Some(dir) => {
                 self.expand_to(&dir);
@@ -3065,6 +3072,9 @@ impl NoteCraftApp {
     /// `history.rs`), or the last stroke when the pen was used after anything else on the page,
     /// or when the page has nothing left to take back but the drawing has.
     fn undo(&mut self) {
+        if self.page_conflict {
+            return;
+        }
         let edited = self.editor.as_ref().and_then(|e| e.history.when());
         // The ink's own last change if it keeps one, else when ink last changed at all.
         let inked = self.pad.as_ref().and_then(crate::inkpad::Pad::newest_change).or(self.last_ink_change);
@@ -3095,6 +3105,9 @@ impl NoteCraftApp {
     /// (issue #155). When the record of which no longer fits what either can put back, the page
     /// goes first, then the ink.
     fn redo(&mut self) {
+        if self.page_conflict {
+            return;
+        }
         let ink_can = self.pad.as_ref().is_some_and(crate::inkpad::Pad::can_redo);
         let page_can = self.editor.as_ref().is_some_and(|e| e.writable && e.history.can_redo());
         match self.undone.pop() {
@@ -6387,7 +6400,7 @@ impl NoteCraftApp {
             ui.spacing_mut().item_spacing = vec2(4.0, 0.0);
             self.title_row(ui, title.as_deref());
             if with_tabs {
-                let display = ribbon::Display { collapsed, layout: self.ribbon_layout };
+                let display = ribbon::Display { collapsed, layout: self.ribbon_layout, compact: self.compact };
                 ribbon::tab_strip(ui, &tab, source, in_table, display, mic, &t, &mut acts);
             }
         });
@@ -7375,7 +7388,7 @@ impl NoteCraftApp {
                     // The display options sit in a footer row under the groups, at the bottom right, as OneNote has them.
                     let body = ui.max_rect();
                     let at = egui::Rect::from_min_size(egui::pos2(body.max.x - 26.0, body.max.y - DISPLAY_FOOTER_H + 1.0), vec2(22.0, 14.0));
-                    let display = ribbon::Display { collapsed: self.ribbon_collapsed, layout: self.ribbon_layout };
+                    let display = ribbon::Display { collapsed: self.ribbon_collapsed, layout: self.ribbon_layout, compact: self.compact };
                     ribbon::display_options(ui, at, display, &tokens, &mut acts);
                 });
             // The full-width edge uses about one point, rounded to whole device pixels.
@@ -8686,6 +8699,9 @@ impl NoteCraftApp {
 
     /// Puts back the change to the drawing that undo last took back.
     fn ink_redo(&mut self) {
+        if self.page_conflict {
+            return;
+        }
         // A write of the ink under way is finished before the drawing changes under it.
         self.take_ink_save(true);
         let Some(pad) = self.pad.as_mut() else {
@@ -8777,6 +8793,9 @@ impl NoteCraftApp {
     }
 
     fn ink_undo(&mut self) {
+        if self.page_conflict {
+            return;
+        }
         // A write of the ink under way is finished before the drawing changes under it.
         self.take_ink_save(true);
         let Some(pad) = self.pad.as_mut() else {
@@ -18707,6 +18726,20 @@ mod keep_boxes_tests {
     }
     /// Issue #505 follow-up: the ribbon's display menu, at its bottom right, folds and unfolds the
     /// ribbon. Other display options stay available in the same menu.
+    /// Review of #600: a compact window has no footer row, so its folded ribbon keeps the layout
+    /// choice; a desktop window folds it away.
+    #[test]
+    fn a_compact_folded_ribbon_keeps_the_display_options() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, _page, mut h) = two_boxes(false, "ribbon-compact");
+        h.state_mut().set_ribbon_collapsed(true);
+        h.run_steps(2);
+        assert!(h.query_all_by_label("Ribbon display options").next().is_none(), "a desktop folded ribbon hides it");
+        // Compact is worked out from the width each frame, so a phone-width window is the real case.
+        h.set_size(egui::vec2(480.0, 800.0));
+        h.run_steps(3);
+        assert!(h.query_all_by_label("Ribbon display options").next().is_some(), "a compact folded ribbon keeps it");
+    }
     #[test]
     fn the_ribbon_display_menu_folds_and_unfolds_the_ribbon() {
         use egui_kittest::kittest::Queryable as _;

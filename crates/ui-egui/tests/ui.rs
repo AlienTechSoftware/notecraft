@@ -303,13 +303,17 @@ fn pump(h: &mut Harness<'_, NoteCraftApp>) {
 /// timeout after every interaction. The deadline remains a cap for slow image loads and saves.
 /// Steps the window until it asks for no more repaints (the work it waits on finishes on its own).
 fn wait_until_quiet(h: &mut Harness<'_, NoteCraftApp>) {
-    for _ in 0..5000 {
+    // A clock deadline, as settle uses: the window keeps stepping while it asks for repaints, and only a
+    // deadline that passes is a failure.
+    const LIMIT: Duration = Duration::from_secs(60);
+    let deadline = std::time::Instant::now() + LIMIT;
+    while std::time::Instant::now() < deadline {
         h.step();
         if !h.ctx.has_requested_repaint() {
             return;
         }
     }
-    panic!("the window kept asking for repaints");
+    panic!("the window was still asking for repaints after {LIMIT:?}");
 }
 
 fn settle(h: &mut Harness<'_, NoteCraftApp>) {
