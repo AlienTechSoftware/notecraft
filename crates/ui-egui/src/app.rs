@@ -7276,18 +7276,22 @@ impl NoteCraftApp {
                 .any(|e| matches!(e, egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt && single_letter(key) == Some('F')))
         }) {
             self.ribbon_act(ribbon::Act::File);
+            // On a Mac, Option+F also types a character: drop it, as the pen keys do, so it
+            // does not land in the note (review of #600).
+            ui.ctx().input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
         }
-        // Issue #515: Alt and the letter a tab is marked with opens that tab. The letter is dropped
-        // from the text, so Alt+letter never types into the page (review of #599).
+        // Issue #515: Alt and the letter a tab is marked with opens that tab. The text it types
+        // on a Mac is dropped, so Alt+letter never types into the page (review of #599, #600).
         let alt_key = ui.ctx().input(|i| {
             i.events.iter().find_map(|e| match e {
                 egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt => single_letter(key),
                 _ => None,
             })
         });
-        if let Some(letter) = alt_key {
-            let typed = letter.to_string();
-            ui.ctx().input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(s) if s.eq_ignore_ascii_case(&typed))));
+        if alt_key.is_some() {
+            // On a Mac, Option with a letter also types a character: drop every text event, as
+            // the pen keys do, so none of it lands in the note.
+            ui.ctx().input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
         }
         // Table and Source open only while they are there (review of #600).
         let alt_tab = alt_key.and_then(ribbon::tab_for_key).filter(|name| match *name {
