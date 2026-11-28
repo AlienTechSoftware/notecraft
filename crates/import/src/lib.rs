@@ -240,14 +240,19 @@ pub fn run(options: &Options, progress: &mut dyn FnMut(&Event)) -> Result<Report
     let loaded_tocs: Vec<LoadedToc> = scan
         .tocs
         .iter()
-        .filter_map(|file| match fs::read(&file.path).ok().and_then(|bytes| notecraft_onenote::read_toc(&bytes).ok()) {
-            Some(toc) => {
-                report.toc_files_read += 1;
-                Some(LoadedToc { folders: file.folders.clone(), toc })
-            }
-            None => {
-                report.toc_files_failed += 1;
-                None
+        .filter_map(|file| {
+            let read =
+                fs::read(&file.path).map_err(|e| format!("{e}")).and_then(|bytes| notecraft_onenote::read_toc(&bytes).map_err(|e| format!("{e:?}")));
+            match read {
+                Ok(toc) => {
+                    report.toc_files_read += 1;
+                    Some(LoadedToc { folders: file.folders.clone(), toc })
+                }
+                Err(e) => {
+                    eprintln!("DIAG toc {:?}: {e}", file.path);
+                    report.toc_files_failed += 1;
+                    None
+                }
             }
         })
         .collect();
@@ -368,7 +373,11 @@ fn import_section(
     tocs: &[LoadedToc],
     report: &mut Report,
 ) -> Result<(), String> {
-    let data = fs::read(&item.file.path).map_err(|e| format!("cannot read the file: {e}"))?;
+    let data = fs::read(&item.file.path).map_err(|e| {
+        let parent =
+            item.file.path.parent().map(|p| fs::read_dir(p).map(|rd| rd.flatten().map(|x| format!("{:?}", x.file_name())).collect::<Vec<_>>()));
+        format!("cannot read the file: {e} [DIAG path={:?} parent_listing={:?}]", item.file.path, parent)
+    })?;
     let store = match notecraft_onenote::read(&data) {
         Ok(s) => s,
         Err(OneError::Encrypted) => return Err("password protected".to_string()),
