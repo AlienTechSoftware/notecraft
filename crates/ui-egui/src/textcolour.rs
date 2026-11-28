@@ -9,9 +9,10 @@
 use crate::theme::Tokens;
 use egui::Color32;
 
-/// The text colours offered, as OneNote's Standard Colors row has them: name and value.
-pub fn font_colours() -> [(&'static str, &'static str); 10] {
+/// The text colours offered, as OneNote's Standard Colors row has them, Black first (issue #603): name and value.
+pub fn font_colours() -> [(&'static str, &'static str); 11] {
     [
+        (crate::tl_id!("ui.colour_black"), "#000000"),
         (crate::tl_id!("ui.colour_dark_red"), "#c00000"),
         (crate::tl_id!("ui.colour_red"), "#ff0000"),
         (crate::tl_id!("ui.colour_orange"), "#ffc000"),
@@ -86,6 +87,11 @@ mod tests {
         assert!(shown_text("#ffff00", white, black).is_some_and(|c| crate::theme::contrast(c, white) >= 3.0), "yellow text is darkened on white");
     }
 
+    /// Issue #603: the Font Colour picker offers Black, so text can be made black.
+    #[test]
+    fn the_font_colour_palette_offers_black() {
+        assert!(font_colours().iter().any(|(_, hex)| parse(hex) == Some(Color32::BLACK)), "Black is in the Font Colour palette");
+    }
     #[test]
     fn every_offered_colour_is_a_plain_value_with_a_name() {
         for (name, hex) in font_colours().iter().chain(highlights().iter()) {

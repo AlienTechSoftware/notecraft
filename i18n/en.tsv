@@ -1779,3 +1779,4 @@
 @id	ui.insert_printout_on_new_pages	Insert printout on new pages
 @id	ui.insert_printout_on_new_pages_tip	Copies the file in, and puts each printed page on a new page of its own after this one, in order.
 @id	ui.more_tabs	More tabs
+@id	ui.colour_black	Black

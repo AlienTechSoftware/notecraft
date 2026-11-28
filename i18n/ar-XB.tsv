@@ -1779,3 +1779,4 @@
 @id	ui.insert_printout_on_new_pages	[[RLI]]$$$Insert printout on new pages@@@[[PDI]]
 @id	ui.insert_printout_on_new_pages_tip	[[RLI]]$$$Copies the file in, and puts each printed page on a new page of its own after this one, in order.@@@[[PDI]]
 @id	ui.more_tabs	[[RLI]]$$$More tabs@@@[[PDI]]
+@id	ui.colour_black	[[RLI]]$$$Black@@@[[PDI]]
