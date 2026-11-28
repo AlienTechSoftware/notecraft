@@ -110,7 +110,7 @@ REM ============================================================================
 
 
 cd /d "%~dp0"
-REM --wasm build|start|stop: the browser version, built and served on this computer (scripts\wasm.ps1).
+REM --wasm build, start, stop: the browser version, built and served on this computer (scripts\wasm.ps1).
 if /i "%~1"=="--wasm" goto wasm
 REM Enable debug logging for UI egui (container rendering, image resize, etc)
 set RUST_LOG=notecraft_ui_egui=debug

@@ -2,14 +2,15 @@
 #
 # Called by run.cmd:  run.cmd --wasm build | start | stop
 #
-#   build  Clones the current commit to local\wasm\src (the working tree is never changed), then
-#          runs the website pipeline's steps there: the web patches, trunk, wasm-opt, the integrity
-#          rehash and the demo bundle. The result is local\wasm\dist.
-#   start  Serves local\wasm\dist on http://127.0.0.1:8080/ in the background.
-#   stop   Stops that server.
+#   build  Clones the current commit to local\wasm\src (the working tree is never changed), then runs the
+#          website pipeline's steps there: the web patches, trunk, wasm-opt, the integrity rehash, the demo
+#          bundle and the OCR models. The result is local\wasm\dist. A failing step stops the build before
+#          the previous dist is replaced.
+#   start  Serves local\wasm\dist on http://127.0.0.1:8080/ in the background, and checks that it runs.
+#   stop   Stops that server, but only the process this script started (its PID and start time are kept).
 #
-# Needs: trunk (cargo install trunk), Python 3 with pyyaml, and wasm-opt. wasm-opt is found on PATH,
-# or downloaded once into local\wasm\tools (binaryen version_133, as the pipeline pins it).
+# Needs: trunk, Python 3 with pyyaml. wasm-opt is found on PATH, or downloaded once into local\wasm\tools
+# (binaryen version_133, as the pipeline pins it).
 
 param(
     [Parameter(Mandatory = $true)][ValidateSet('build', 'start', 'stop')][string]$Action,
@@ -21,8 +22,16 @@ $repo = Split-Path -Parent $PSScriptRoot
 $wasm = Join-Path $repo 'local\wasm'
 $src = Join-Path $wasm 'src'
 $dist = Join-Path $wasm 'dist'
-$pidFile = Join-Path $wasm 'server.pid'
+$serverState = Join-Path $wasm 'server.json'
+$serverLog = Join-Path $wasm 'server.log'
 New-Item -ItemType Directory -Force -Path $wasm | Out-Null
+
+# Runs a native command and stops the build when it fails, so a broken step never ships.
+function Invoke-Checked {
+    param([string]$What, [scriptblock]$Command)
+    & $Command
+    if ($LASTEXITCODE -ne 0) { throw "$What failed (exit code $LASTEXITCODE)." }
+}
 
 function Get-WasmOpt {
     $found = Get-Command wasm-opt -ErrorAction SilentlyContinue
@@ -40,18 +49,18 @@ function Get-WasmOpt {
 
 function Invoke-Build {
     if (-not (Test-Path (Join-Path $src '.git'))) {
-        git clone --quiet --local $repo $src
+        Invoke-Checked 'git clone' { git clone --quiet --local $repo $src }
     }
     # The clone follows the current commit of this checkout.
     $head = git -C $repo rev-parse HEAD
-    git -C $src fetch --quiet $repo HEAD
-    git -C $src checkout --quiet --force $head
-    git -C $src clean -fdq
+    Invoke-Checked 'git fetch' { git -C $src fetch --quiet $repo HEAD }
+    Invoke-Checked 'git checkout' { git -C $src checkout --quiet --force $head }
+    Invoke-Checked 'git clean' { git -C $src clean -fdq }
 
     Push-Location $src
     try {
-        python .github/web-build/apply-web-diff.py . .github/web-build/web.diff
-        python .github/web-build/apply-web-patches.py . .github/web-build/patches.yaml
+        Invoke-Checked 'apply-web-diff' { python .github/web-build/apply-web-diff.py . .github/web-build/web.diff }
+        Invoke-Checked 'apply-web-patches' { python .github/web-build/apply-web-patches.py . .github/web-build/patches.yaml }
 
         # Wasm SIMD, as the pipeline sets it.
         New-Item -ItemType Directory -Force -Path '.cargo' | Out-Null
@@ -60,23 +69,27 @@ function Invoke-Build {
         $demo = Join-Path $src 'website\demo'
         if (Test-Path $demo) { Remove-Item -Recurse -Force $demo }
         Push-Location 'apps\notecraft-web'
-        try { trunk build --release --dist $demo --public-url ./ } finally { Pop-Location }
+        try { Invoke-Checked 'trunk build' { trunk build --release --dist $demo --public-url ./ } } finally { Pop-Location }
 
         $wasmOpt = Get-WasmOpt
         foreach ($file in Get-ChildItem (Join-Path $demo '*.wasm')) {
-            # -O1, not -O3: -O3 ran for over 20 minutes on this build without finishing (2026-11-28).
-            & $wasmOpt -O1 --strip-debug --enable-bulk-memory --enable-bulk-memory-opt --enable-call-indirect-overlong `
-                --enable-multivalue --enable-mutable-globals --enable-nontrapping-float-to-int --enable-reference-types `
-                --enable-sign-ext --enable-simd --enable-tail-call $file.FullName -o $file.FullName
+            # -O1, not -O3: -O3 ran for over 20 minutes on this build (2026-11-28).
+            Invoke-Checked 'wasm-opt' {
+                & $wasmOpt -O1 --strip-debug --enable-bulk-memory --enable-bulk-memory-opt --enable-call-indirect-overlong `
+                    --enable-multivalue --enable-mutable-globals --enable-nontrapping-float-to-int --enable-reference-types `
+                    --enable-sign-ext --enable-simd --enable-tail-call $file.FullName -o $file.FullName
+            }
         }
-        python .github/web-build/rehash_wasm_integrity.py website/demo/index.html website/demo
+        Invoke-Checked 'the integrity rehash' { python .github/web-build/rehash_wasm_integrity.py website/demo/index.html website/demo }
 
         $version = (python -c "import tomllib; print(tomllib.load(open('Cargo.toml','rb'))['workspace']['package']['version'])").Trim()
-        python .github/web-build/bundle_demo.py docs/demo/DemoNotebook website/demo/welcome-notebook.zip --version $version
-        # The OCR models, which the browser reads from models/ocr beside the app.
+        Invoke-Checked 'the demo bundle' { python .github/web-build/bundle_demo.py docs/demo/DemoNotebook website/demo/welcome-notebook.zip --version $version }
+
+        # The OCR models, which the browser reads from models/ocr beside the app, and their credit.
         $models = Join-Path $demo 'models\ocr'
         New-Item -ItemType Directory -Force -Path $models | Out-Null
         Copy-Item (Join-Path $src 'assets\models\ocr\*') $models
+        Copy-Item (Join-Path $src 'ATTRIBUTION.md') $models
     } finally {
         Pop-Location
     }
@@ -88,31 +101,40 @@ function Invoke-Build {
     Write-Host "Built the web version into $dist"
 }
 
-function Get-ServerPid {
-    if (-not (Test-Path $pidFile)) { return $null }
-    $id = [int](Get-Content $pidFile -Raw)
-    if (Get-Process -Id $id -ErrorAction SilentlyContinue) { return $id }
+# The server's record: its process id and start time together, so a reused id is never taken for it.
+function Get-ServerProcess {
+    if (-not (Test-Path $serverState)) { return $null }
+    $state = Get-Content $serverState -Raw | ConvertFrom-Json
+    $process = Get-Process -Id $state.pid -ErrorAction SilentlyContinue
+    if ($process -and $process.StartTime.ToString('o') -eq $state.started) { return $process }
+    Remove-Item $serverState -ErrorAction SilentlyContinue
     return $null
 }
 
 function Start-WasmServer {
     if (-not (Test-Path $dist)) { throw "Nothing built yet: run.cmd --wasm build first." }
-    if (Get-ServerPid) { Write-Host "Already running: http://127.0.0.1:$Port/"; return }
-    $server = Start-Process -FilePath 'python' -ArgumentList '-m', 'http.server', "$Port", '--bind', '127.0.0.1' -WorkingDirectory $dist -PassThru -WindowStyle Hidden
-    Set-Content -Path $pidFile -Value $server.Id
+    if (Get-ServerProcess) { Write-Host "Already running: http://127.0.0.1:$Port/"; return }
+    $server = Start-Process -FilePath 'python' -ArgumentList '-m', 'http.server', "$Port", '--bind', '127.0.0.1' `
+        -WorkingDirectory $dist -PassThru -WindowStyle Hidden -RedirectStandardError $serverLog
     Start-Sleep -Seconds 2
+    if ($server.HasExited) {
+        $reason = if (Test-Path $serverLog) { Get-Content $serverLog -Raw } else { '' }
+        throw "The web server did not start (port $Port in use?). $reason"
+    }
+    $record = @{ pid = $server.Id; started = $server.StartTime.ToString('o') } | ConvertTo-Json
+    Set-Content -Path $serverState -Value $record
     Write-Host "Serving the web version at http://127.0.0.1:$Port/ (stop with run.cmd --wasm stop)"
 }
 
 function Stop-WasmServer {
-    $id = Get-ServerPid
-    if ($id) {
-        Stop-Process -Id $id -Force
+    $process = Get-ServerProcess
+    if ($process) {
+        Stop-Process -Id $process.Id -Force
         Write-Host "Stopped the web server."
     } else {
         Write-Host "The web server is not running."
     }
-    if (Test-Path $pidFile) { Remove-Item $pidFile }
+    if (Test-Path $serverState) { Remove-Item $serverState }
 }
 
 switch ($Action) {
