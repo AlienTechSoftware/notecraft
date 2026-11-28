@@ -8332,8 +8332,14 @@ fn ctrl_p_previews_the_page_and_saves_it_as_a_pdf_of_its_sheets() {
     h.get_by_label("Landscape").click();
     wait_for_sheets(&mut h);
     h.get_by_label("Save as PDF").click();
-    settle(&mut h);
-    let downloads = h.state_mut().take_file_downloads();
+    // Wait for the saved file to arrive, rather than for a fixed time (the save finishes on its own).
+    let mut downloads = Vec::new();
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    while downloads.is_empty() && std::time::Instant::now() < deadline {
+        h.step();
+        downloads = h.state_mut().take_file_downloads();
+    }
+    assert!(!downloads.is_empty(), "the PDF is saved");
     assert!(String::from_utf8_lossy(&downloads[0].bytes).contains("/MediaBox [0 0 841.89 595.28]"), "landscape sheets");
 
     h.get_by_label("Close").click();
