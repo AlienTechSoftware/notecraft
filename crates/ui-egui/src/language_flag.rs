@@ -20,8 +20,9 @@ pub fn paint(ui: &mut Ui, code: &str) {
 
 pub fn paint_at(ui: &Ui, rect: Rect, code: &str) {
     let p = ui.painter();
-    p.rect_stroke(rect, 2.0, Stroke::new(0.7, Color32::from_rgb(0x70, 0x70, 0x70)), egui::StrokeKind::Inside);
-    p.text(rect.center(), Align2::CENTER_CENTER, code_label(code), FontId::proportional(9.0), Color32::from_rgb(0x20, 0x20, 0x20));
+    // A dark chip with white letters reads on the purple menus and on light pages alike.
+    p.rect_filled(rect.expand2(vec2(1.0, 0.0)), 3.0, Color32::from_rgb(0x3a, 0x3a, 0x3a));
+    p.text(rect.center(), Align2::CENTER_CENTER, code_label(code), FontId::new(11.0, egui::FontFamily::Proportional), Color32::WHITE);
 }
 
 #[cfg(test)]
