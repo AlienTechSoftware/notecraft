@@ -90,12 +90,24 @@ pub struct Scratch {
     pub path: PathBuf,
 }
 
+/// Gives each scratch folder a name no other in this process has, even when two are made in the
+/// same clock tick (parallel imports, or tests): a shared folder would have one run remove the
+/// files another is still reading.
+static SCRATCH_COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 impl Scratch {
     pub fn new() -> Result<Scratch, String> {
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or_default();
-        let path = std::env::temp_dir().join(format!("notecraft-onepkg-{}-{stamp}", std::process::id()));
-        fs::create_dir_all(&path).map_err(|e| format!("cannot make a folder to unpack into: {e}"))?;
-        Ok(Scratch { path })
+        let base = std::env::temp_dir();
+        loop {
+            let n = SCRATCH_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let path = base.join(format!("notecraft-onepkg-{}-{stamp}-{n}", std::process::id()));
+            match fs::create_dir(&path) {
+                Ok(()) => return Ok(Scratch { path }),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(format!("cannot make a folder to unpack into: {e}")),
+            }
+        }
     }
 }
 
@@ -187,6 +199,18 @@ mod tests {
         fs::write(&package, b"MSCF but not really a cabinet at all").expect("write");
         assert!(unpack(&package, &t.path().join("out")).is_err());
         assert!(unpack(&t.path().join("missing.onepkg"), &t.path().join("out2")).is_err());
+    }
+
+    /// Scratch folders made back to back, even in one clock tick, are all different and all
+    /// exist: two runs can never share one and remove each other's files.
+    #[test]
+    fn scratch_folders_made_together_are_all_distinct() {
+        let scratches: Vec<Scratch> = (0..200).map(|_| Scratch::new().expect("scratch")).collect();
+        let mut paths: Vec<&PathBuf> = scratches.iter().map(|s| &s.path).collect();
+        assert!(paths.iter().all(|p| p.is_dir()));
+        paths.sort();
+        paths.dedup();
+        assert_eq!(paths.len(), 200, "every scratch folder has its own name");
     }
 
     #[test]
