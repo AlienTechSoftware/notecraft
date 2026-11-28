@@ -99,6 +99,8 @@ impl Scratch {
     pub fn new() -> Result<Scratch, String> {
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or_default();
         let base = std::env::temp_dir();
+        // Made here, as the old code did, so a missing temporary root does not fail the import.
+        fs::create_dir_all(&base).map_err(|e| format!("cannot make a folder to unpack into: {e}"))?;
         loop {
             let n = SCRATCH_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let path = base.join(format!("notecraft-onepkg-{}-{stamp}-{n}", std::process::id()));
