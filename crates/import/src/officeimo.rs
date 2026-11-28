@@ -465,12 +465,26 @@ fn collect_sections(root: &Path, dir: &Path, files: &mut Vec<PathBuf>) -> Result
     Ok(())
 }
 
-/// Copies a file's bytes into a new file. `fs::copy` would also copy the source's read-only flag,
-/// and an imported notebook built from read-only files would come out read-only.
+/// Copies a file's bytes into a new file that the owner can write. `fs::copy` would also copy the
+/// source's read-only flag, so an imported notebook built from read-only files would come out
+/// read-only. The copy keeps the source's permission bits, so an owner-only file stays owner-only,
+/// and only the owner's write bit is added.
+#[allow(clippy::permissions_set_readonly_false, reason = "Windows has only the read-only flag; clearing it is the owner-write bit")]
 fn copy_writable(from: &Path, to: &Path) -> std::io::Result<()> {
     let mut input = fs::File::open(from)?;
+    let meta = input.metadata()?;
     let mut output = fs::File::create(to)?;
-    std::io::copy(&mut input, &mut output).map(|_| ())
+    std::io::copy(&mut input, &mut output)?;
+    drop(output);
+    let mut permissions = meta.permissions();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        permissions.set_mode(meta.permissions().mode() | 0o200);
+    }
+    #[cfg(not(unix))]
+    permissions.set_readonly(false);
+    fs::set_permissions(to, permissions)
 }
 
 fn copy_tree(source: &Path, destination: &Path) -> Result<(), String> {
@@ -629,6 +643,25 @@ mod tests {
         let copied = fs::metadata(destination.join("index.md")).expect("copied file");
         assert!(!copied.permissions().readonly(), "the imported copy is editable");
         assert_eq!(fs::read_to_string(destination.join("index.md")).expect("read"), "# Title\n");
+    }
+
+    /// A copy of an owner-only file stays owner-only: the copy adds the owner's write bit and
+    /// nothing for the group or others.
+    #[cfg(unix)]
+    #[test]
+    fn a_copy_keeps_owner_only_permissions_and_stays_writable() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = notecraft_store::testing::TempDir::new("officeimo-private-source");
+        let source = t.path().join("private.md");
+        fs::write(&source, "secret\n").expect("source");
+        fs::set_permissions(&source, fs::Permissions::from_mode(0o400)).expect("owner read only");
+        let copy = t.path().join("copy.md");
+
+        copy_writable(&source, &copy).expect("copy");
+
+        let mode = fs::metadata(&copy).expect("copy").permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600, "owner can read and write, nobody else gets access");
+        assert_eq!(fs::read_to_string(&copy).expect("read"), "secret\n");
     }
 
     #[test]
