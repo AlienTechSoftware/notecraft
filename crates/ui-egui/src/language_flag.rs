@@ -1,7 +1,7 @@
 //! Small locale badges that show each language's ISO code (issue: language menu uses codes, not flags).
 //! Drawn with the text font, so they do not depend on platform emoji or flag images.
 
-use egui::{Align2, Color32, FontId, Rect, Sense, Stroke, Ui, vec2};
+use egui::{Align2, Color32, FontId, Rect, Sense, Ui, vec2};
 
 /// The short code a locale is shown with: its ISO initials, with the pseudo-locales as AX and BX.
 pub fn code_label(code: &str) -> String {

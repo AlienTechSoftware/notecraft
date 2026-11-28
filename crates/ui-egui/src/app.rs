@@ -11365,6 +11365,8 @@ impl NoteCraftApp {
         let resp = resp.on_hover_text(tip);
         let mut picked = None;
         egui::Popup::menu(&resp).style(crate::theme::picker_popup_style(tokens)).show(|ui| {
+            // Every entry reads in the same light text, so none looks disabled (review of the menu, issue #603 follow-up).
+            ui.visuals_mut().override_text_color = Some(tokens.band_text);
             let automatic = crate::tl_id!("ui.automatic_system_language");
             if ui.selectable_label(self.ui_language == crate::i18n::AUTO, automatic).clicked() {
                 picked = Some(crate::i18n::AUTO.to_string());

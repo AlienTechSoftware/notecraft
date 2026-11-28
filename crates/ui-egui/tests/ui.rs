@@ -20120,3 +20120,18 @@ fn every_tab_can_be_reached_in_a_narrow_window() {
     assert_eq!(look_at(&mut h)["ribbon"]["tab"].as_str(), Some(last), "chosen from More tabs");
     assert!(h.query_all_by_label(last).next().is_some(), "and now on the strip");
 }
+
+/// Issue #603 follow-up: the Font Colour popup shows OneNote's Theme Colors grid and Standard row.
+/// Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
+#[test]
+fn the_font_colour_popup_shows_the_theme_grid_and_standard_row() {
+    let (_t, app, s) = sample_app("ui-font-colour-popup");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    h.query_all_by_label("Font Colour").next().expect("the Font Colour control").click();
+    h.run_steps(3);
+    review(&mut h, "font-colour-popup");
+    assert!(h.query_all_by_label("Theme Colors").next().is_some(), "the Theme Colors grid is shown");
+    assert!(h.query_all_by_label("Standard Colors").next().is_some(), "the Standard Colors row is shown");
+}

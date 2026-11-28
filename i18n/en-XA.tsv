@@ -458,7 +458,7 @@
 @id	ui.modify_tool	$$$Modify Tool@@@
 @id	ui.more	$$$More...@@@
 @id	ui.more_2	$$$More@@@
-@id	ui.more_colours	$$$More Colours@@@
+@id	ui.more_colours	$$$More Colors...@@@
 @id	ui.more_styles	$$$More styles@@@
 @id	ui.more_tags	$$$More tags@@@
 @id	ui.move_down	$$$Move Down@@@
@@ -1780,3 +1780,5 @@
 @id	ui.insert_printout_on_new_pages_tip	$$$Copies the file in, and puts each printed page on a new page of its own after this one, in order.@@@
 @id	ui.more_tabs	$$$More tabs@@@
 @id	ui.colour_black	$$$Black@@@
+@id	ui.theme_colors	$$$Theme Colors@@@
+@id	ui.standard_colors	$$$Standard Colors@@@
