@@ -11354,11 +11354,12 @@ impl NoteCraftApp {
         let active_name =
             languages.iter().find(|language| language.code == active_code).map_or_else(|| active_code.clone(), |language| language.name.clone());
         let label = crate::i18n::format_message_id("ui.interface_language_language", &[("language", &active_name)]);
-        let (rect, resp) = ui.allocate_exact_size(vec2(52.0, 24.0), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(vec2(30.0, 24.0), Sense::click());
         if resp.hovered() {
             ui.painter().rect_filled(rect, 4.0, tokens.row_hover);
         }
-        let flag_rect = egui::Rect::from_min_size(rect.left_top() + vec2(5.0, 5.0), vec2(20.0, 14.0));
+        // Centred in the button, so the chip sits with equal space on each side.
+        let flag_rect = egui::Rect::from_center_size(rect.center(), vec2(20.0, 14.0));
         crate::language_flag::paint_at(ui, flag_rect, &active_code);
         let enabled = ui.is_enabled();
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &label));
