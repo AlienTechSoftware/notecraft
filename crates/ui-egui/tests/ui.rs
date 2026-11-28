@@ -301,6 +301,21 @@ fn pump(h: &mut Harness<'_, NoteCraftApp>) {
 /// Background work gets up to half a second. When the page is saved and egui has stopped asking
 /// for repaints, two quiet frames plus a short grace period are enough; do not spend the full
 /// timeout after every interaction. The deadline remains a cap for slow image loads and saves.
+/// Steps the window until it asks for no more repaints (the work it waits on finishes on its own).
+fn wait_until_quiet(h: &mut Harness<'_, NoteCraftApp>) {
+    // A clock deadline, as settle uses: the window keeps stepping while it asks for repaints, and only a
+    // deadline that passes is a failure.
+    const LIMIT: Duration = Duration::from_secs(60);
+    let deadline = std::time::Instant::now() + LIMIT;
+    while std::time::Instant::now() < deadline {
+        h.step();
+        if !h.ctx.has_requested_repaint() {
+            return;
+        }
+    }
+    panic!("the window was still asking for repaints after {LIMIT:?}");
+}
+
 fn settle(h: &mut Harness<'_, NoteCraftApp>) {
     const BACKGROUND: Duration = Duration::from_millis(500);
     const QUIET: Duration = Duration::from_millis(40);
@@ -996,7 +1011,9 @@ fn a_click_under_a_new_pages_date_starts_writing() {
     for format in ["html", "cmgfm"] {
         let (_t, app, s) = sample_app("ui-new-page-click");
         let mut h = harness(app, LIGHT);
-        h.run();
+        // Wait until nothing is left to draw (a background image decode may keep a spinner moving),
+        // rather than for a fixed number of frames; the cap only stops a real hang.
+        wait_until_quiet(&mut h);
         let section = s.md_page.parent().expect("section").to_string_lossy().into_owned();
         let made = ask(&mut h, "engine.execute", json!({"command": "node.create", "params": {"parent": section, "kind": "page", "format": format}}))
             .expect("page");
@@ -8315,8 +8332,14 @@ fn ctrl_p_previews_the_page_and_saves_it_as_a_pdf_of_its_sheets() {
     h.get_by_label("Landscape").click();
     wait_for_sheets(&mut h);
     h.get_by_label("Save as PDF").click();
-    settle(&mut h);
-    let downloads = h.state_mut().take_file_downloads();
+    // Wait for the saved file to arrive, rather than for a fixed time (the save finishes on its own).
+    let mut downloads = Vec::new();
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    while downloads.is_empty() && std::time::Instant::now() < deadline {
+        h.step();
+        downloads = h.state_mut().take_file_downloads();
+    }
+    assert!(!downloads.is_empty(), "the PDF is saved");
     assert!(String::from_utf8_lossy(&downloads[0].bytes).contains("/MediaBox [0 0 841.89 595.28]"), "landscape sheets");
 
     h.get_by_label("Close").click();

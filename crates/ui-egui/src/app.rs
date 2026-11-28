@@ -1829,6 +1829,8 @@ pub struct NoteCraftApp {
     /// True when the window has no frame of the system's own (the app asked for none), so
     /// the band across the top draws the window's buttons and moves and resizes it.
     frameless: bool,
+    /// Whether the title band offers Close. A conflicted page cannot be closed until resolved.
+    close_allowed: bool,
     editor: Option<Editor>,
     dialog: Option<Dialog>,
     import_job: Option<ImportJob>,
@@ -2173,6 +2175,7 @@ impl NoteCraftApp {
             dock_when_shown: None,
             dock_pending: false,
             frameless: false,
+            close_allowed: true,
             editor: None,
             dialog: if privacy_welcome {
                 Some(Dialog::FirstUseWizard { step: 0, level: wizard_level, format: wizard_format, add_demo: true, error: None })
@@ -3030,6 +3033,10 @@ impl NoteCraftApp {
 
     /// Back to the page before this one.
     fn go_back(&mut self) {
+        // A conflicted page is kept as it is until the conflict is resolved (review of #600).
+        if self.page_conflict {
+            return;
+        }
         match self.nav.back(|p| p.exists()) {
             Some(dir) => {
                 self.expand_to(&dir);
@@ -3041,6 +3048,9 @@ impl NoteCraftApp {
 
     /// Forward to the page after this one.
     fn go_forward(&mut self) {
+        if self.page_conflict {
+            return;
+        }
         match self.nav.forward(|p| p.exists()) {
             Some(dir) => {
                 self.expand_to(&dir);
@@ -3062,6 +3072,9 @@ impl NoteCraftApp {
     /// `history.rs`), or the last stroke when the pen was used after anything else on the page,
     /// or when the page has nothing left to take back but the drawing has.
     fn undo(&mut self) {
+        if self.page_conflict {
+            return;
+        }
         let edited = self.editor.as_ref().and_then(|e| e.history.when());
         // The ink's own last change if it keeps one, else when ink last changed at all.
         let inked = self.pad.as_ref().and_then(crate::inkpad::Pad::newest_change).or(self.last_ink_change);
@@ -3092,6 +3105,9 @@ impl NoteCraftApp {
     /// (issue #155). When the record of which no longer fits what either can put back, the page
     /// goes first, then the ink.
     fn redo(&mut self) {
+        if self.page_conflict {
+            return;
+        }
         let ink_can = self.pad.as_ref().is_some_and(crate::inkpad::Pad::can_redo);
         let page_can = self.editor.as_ref().is_some_and(|e| e.writable && e.history.can_redo());
         match self.undone.pop() {
@@ -6384,7 +6400,7 @@ impl NoteCraftApp {
             ui.spacing_mut().item_spacing = vec2(4.0, 0.0);
             self.title_row(ui, title.as_deref());
             if with_tabs {
-                let display = ribbon::Display { collapsed, layout: self.ribbon_layout };
+                let display = ribbon::Display { collapsed, layout: self.ribbon_layout, compact: self.compact };
                 ribbon::tab_strip(ui, &tab, source, in_table, display, mic, &t, &mut acts);
             }
         });
@@ -6551,7 +6567,8 @@ impl NoteCraftApp {
     fn window_buttons(&self, ui: &mut Ui, on: &Tokens) {
         let ctx = ui.ctx().clone();
         let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
-        for kind in ["Close", "Maximize", "Minimize"] {
+        // A conflicted page cannot be closed yet, so its screen offers no Close (review of #600).
+        for kind in ["Close", "Maximize", "Minimize"].into_iter().filter(|k| self.close_allowed || *k != "Close") {
             let (rect, resp) = ui.allocate_exact_size(vec2(46.0, 30.0), Sense::click());
             let painter = ui.painter_at(rect);
             if resp.hovered() {
@@ -7252,16 +7269,40 @@ impl NoteCraftApp {
 
     /// The ribbon under the title row: tabs and their groups.
     fn ribbon_bar(&mut self, ui: &mut Ui) {
-        // Issue #515: Alt and the letter a tab is marked with opens that tab.
-        let alt_tab = ui.ctx().input(|i| {
+        // Alt+F opens the File backstage, as the File tab does (issue #515).
+        if ui.ctx().input(|i| {
+            i.events
+                .iter()
+                .any(|e| matches!(e, egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt && single_letter(key) == Some('F')))
+        }) {
+            self.ribbon_act(ribbon::Act::File);
+            // On a Mac, Option+F also types a character: drop it, as the pen keys do, so it
+            // does not land in the note (review of #600).
+            ui.ctx().input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
+        }
+        // Issue #515: Alt and the letter a tab is marked with opens that tab. The text it types
+        // on a Mac is dropped, so Alt+letter never types into the page (review of #599, #600).
+        let alt_key = ui.ctx().input(|i| {
             i.events.iter().find_map(|e| match e {
-                egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt => ribbon::tab_for_key(single_letter(key)?),
+                egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt => single_letter(key),
                 _ => None,
             })
         });
+        if alt_key.is_some() {
+            // On a Mac, Option with a letter also types a character: drop every text event, as
+            // the pen keys do, so none of it lands in the note.
+            ui.ctx().input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
+        }
+        // Table and Source open only while they are there (review of #600).
+        let alt_tab = alt_key.and_then(ribbon::tab_for_key).filter(|name| match *name {
+            "Table" => self.caret_in_table(),
+            ribbon::SOURCE_TAB => self.show_source,
+            _ => true,
+        });
         if let Some(name) = alt_tab {
             self.ribbon_tab = name.to_owned();
-            self.ribbon_peek = false;
+            // Folded, the tab opens over the page as a peek; expanded, it is already shown.
+            self.ribbon_peek = self.ribbon_folded();
         }
         let (tab, source, tokens) = (self.ribbon_tab.clone(), self.show_source, self.tokens);
         let font_selection = self.font_selection(ui.ctx());
@@ -7351,7 +7392,7 @@ impl NoteCraftApp {
                     // The display options sit in a footer row under the groups, at the bottom right, as OneNote has them.
                     let body = ui.max_rect();
                     let at = egui::Rect::from_min_size(egui::pos2(body.max.x - 26.0, body.max.y - DISPLAY_FOOTER_H + 1.0), vec2(22.0, 14.0));
-                    let display = ribbon::Display { collapsed: self.ribbon_collapsed, layout: self.ribbon_layout };
+                    let display = ribbon::Display { collapsed: self.ribbon_collapsed, layout: self.ribbon_layout, compact: self.compact };
                     ribbon::display_options(ui, at, display, &tokens, &mut acts);
                 });
             // The full-width edge uses about one point, rounded to whole device pixels.
@@ -8662,6 +8703,9 @@ impl NoteCraftApp {
 
     /// Puts back the change to the drawing that undo last took back.
     fn ink_redo(&mut self) {
+        if self.page_conflict {
+            return;
+        }
         // A write of the ink under way is finished before the drawing changes under it.
         self.take_ink_save(true);
         let Some(pad) = self.pad.as_mut() else {
@@ -8753,6 +8797,9 @@ impl NoteCraftApp {
     }
 
     fn ink_undo(&mut self) {
+        if self.page_conflict {
+            return;
+        }
         // A write of the ink under way is finished before the drawing changes under it.
         self.take_ink_save(true);
         let Some(pad) = self.pad.as_mut() else {
@@ -18603,6 +18650,77 @@ mod keep_boxes_tests {
         }
     }
 
+    /// Review of #599: Alt+Y on a folded ribbon opens the tab as an overlay and keeps the fold.
+    #[test]
+    fn alt_and_a_letter_on_a_folded_ribbon_opens_the_tab_over_the_page() {
+        let (_t, _page, mut h) = two_boxes(false, "keytips-folded");
+        h.state_mut().set_ribbon_collapsed(true);
+        h.run_steps(2);
+        h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Y);
+        h.run_steps(2);
+        assert_eq!(h.state().ribbon_tab, "History");
+        assert!(h.state().ribbon_peek, "the tab opens over the page while the ribbon stays folded");
+        assert!(h.state().ribbon_collapsed, "the fold is kept");
+    }
+
+    /// Review of #599: Alt with a tab letter opens the tab and does not type the letter.
+    #[test]
+    fn alt_and_a_letter_does_not_type_into_the_page() {
+        let (_t, _page, mut h) = two_boxes(false, "keytips-no-type");
+        let before = h.state().body().unwrap_or_default().to_string();
+        h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Y);
+        h.run_steps(2);
+        assert_eq!(h.state().body().unwrap_or_default().to_string(), before, "Alt+Y leaves the page text alone");
+    }
+    /// Review of #599: a window with its own frame keeps its window controls on the conflict
+    /// screen, so it can still be moved, minimized and closed.
+    #[test]
+    fn a_page_conflict_keeps_the_window_controls_when_the_window_draws_its_own_frame() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, page, mut h) = two_boxes(false, "conflict-controls");
+        h.state_mut().set_frameless(true);
+        // A local edit makes the window dirty; then the page changes on disk underneath it.
+        h.state_mut().ribbon_act(ribbon::Act::Insert("space"));
+        h.run_steps(1);
+        let (_format, file) = notecraft_store::tree::page_file(&page).expect("the page has a file");
+        let mut text = std::fs::read_to_string(&file).expect("read the page");
+        text.push_str("\n<p>changed elsewhere</p>\n");
+        std::fs::write(&file, text).expect("write the page");
+        // Poll for the debounced file change rather than waiting a fixed count of frames (review of #600).
+        for _ in 0..200 {
+            h.run_steps(1);
+            if h.state().page_conflict {
+                break;
+            }
+        }
+        assert!(h.state().page_conflict, "a dirty window whose page changed on disk is in conflict");
+        assert!(h.query_all_by_label("Minimize").next().is_some(), "Minimize is on the conflict screen");
+        assert!(h.query_all_by_label("Close").next().is_none(), "Close is not offered while the conflict is open");
+    }
+    #[test]
+    fn alt_and_each_tab_letter_opens_its_tab() {
+        for (key, tab) in [
+            (egui::Key::H, "Home"),
+            (egui::Key::I, "Insert"),
+            (egui::Key::D, "Draw"),
+            (egui::Key::Y, "History"),
+            (egui::Key::R, "Review"),
+            (egui::Key::V, "View"),
+        ] {
+            let (_t, _page, mut h) = two_boxes(false, "keytips-each");
+            h.key_press_modifiers(egui::Modifiers::ALT, key);
+            h.run_steps(2);
+            assert_eq!(h.state().ribbon_tab, tab, "Alt+{key:?} opens {tab}");
+        }
+    }
+    /// Review of #599: Alt+F opens the File backstage, as the File tab does.
+    #[test]
+    fn alt_and_f_opens_the_file_backstage() {
+        let (_t, _page, mut h) = two_boxes(false, "keytips-file");
+        h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::F);
+        h.run_steps(2);
+        assert_eq!(h.state().backstage, Some("Info"), "Alt+F opens the File backstage");
+    }
     /// Issue #515: Alt, then the letter a tab is marked with, opens that ribbon tab.
     #[test]
     fn alt_and_a_letter_opens_the_ribbon_tab_it_marks() {
@@ -18614,6 +18732,20 @@ mod keep_boxes_tests {
     }
     /// Issue #505 follow-up: the ribbon's display menu, at its bottom right, folds and unfolds the
     /// ribbon. Other display options stay available in the same menu.
+    /// Review of #600: a compact window has no footer row, so its folded ribbon keeps the layout
+    /// choice; a desktop window folds it away.
+    #[test]
+    fn a_compact_folded_ribbon_keeps_the_display_options() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, _page, mut h) = two_boxes(false, "ribbon-compact");
+        h.state_mut().set_ribbon_collapsed(true);
+        h.run_steps(2);
+        assert!(h.query_all_by_label("Ribbon display options").next().is_none(), "a desktop folded ribbon hides it");
+        // Compact is worked out from the width each frame, so a phone-width window is the real case.
+        h.set_size(egui::vec2(480.0, 800.0));
+        h.run_steps(3);
+        assert!(h.query_all_by_label("Ribbon display options").next().is_some(), "a compact folded ribbon keeps it");
+    }
     #[test]
     fn the_ribbon_display_menu_folds_and_unfolds_the_ribbon() {
         use egui_kittest::kittest::Queryable as _;
@@ -18626,6 +18758,11 @@ mod keep_boxes_tests {
         h.get_by_label("Show tabs only").click();
         h.run_steps(2);
         assert!(h.state().ribbon_collapsed, "show tabs only folds the ribbon");
+        assert!(h.query_all_by_label("Ribbon display options").next().is_none(), "the display button is hidden when the ribbon is folded");
+        assert!(h.query_all_by_label("Show the ribbon (Ctrl+F1)").next().is_some(), "the fold control is named");
+        h.get_by_label("Show the ribbon (Ctrl+F1)").click();
+        h.run_steps(2);
+        assert!(!h.state().ribbon_collapsed, "the fold control unfolds the ribbon");
         h.get_by_label("Ribbon display options").click();
         h.run_steps(2);
         h.get_by_label("Always show Ribbon").click();
