@@ -465,6 +465,14 @@ fn collect_sections(root: &Path, dir: &Path, files: &mut Vec<PathBuf>) -> Result
     Ok(())
 }
 
+/// Copies a file's bytes into a new file. `fs::copy` would also copy the source's read-only flag,
+/// and an imported notebook built from read-only files would come out read-only.
+fn copy_writable(from: &Path, to: &Path) -> std::io::Result<()> {
+    let mut input = fs::File::open(from)?;
+    let mut output = fs::File::create(to)?;
+    std::io::copy(&mut input, &mut output).map(|_| ())
+}
+
 fn copy_tree(source: &Path, destination: &Path) -> Result<(), String> {
     fs::create_dir_all(destination).map_err(|e| format!("cannot create {}: {e}", destination.display()))?;
     for entry in fs::read_dir(source).map_err(|e| format!("cannot read {}: {e}", source.display()))? {
@@ -474,7 +482,7 @@ fn copy_tree(source: &Path, destination: &Path) -> Result<(), String> {
         if entry.file_type().map_err(|e| format!("cannot inspect {}: {e}", from.display()))?.is_dir() {
             copy_tree(&from, &to)?;
         } else {
-            fs::copy(&from, &to).map_err(|e| format!("cannot copy {} to {}: {e}", from.display(), to.display()))?;
+            copy_writable(&from, &to).map_err(|e| format!("cannot copy {} to {}: {e}", from.display(), to.display()))?;
         }
     }
     Ok(())
@@ -602,6 +610,26 @@ fn executable_name() -> OsString {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A read-only file in the bridge's output must not make the imported copy read-only: an
+    /// imported notebook is an ordinary, editable notebook.
+    #[test]
+    fn copied_bridge_output_is_writable_even_when_the_source_is_read_only() {
+        let t = notecraft_store::testing::TempDir::new("officeimo-readonly-source");
+        let source = t.path().join("source");
+        let destination = t.path().join("destination");
+        fs::create_dir(&source).expect("source");
+        fs::write(source.join("index.md"), "# Title\n").expect("recorded output");
+        let mut readonly = fs::metadata(source.join("index.md")).expect("metadata").permissions();
+        readonly.set_readonly(true);
+        fs::set_permissions(source.join("index.md"), readonly).expect("read only source");
+
+        copy_tree(&source, &destination).expect("copy");
+
+        let copied = fs::metadata(destination.join("index.md")).expect("copied file");
+        assert!(!copied.permissions().readonly(), "the imported copy is editable");
+        assert_eq!(fs::read_to_string(destination.join("index.md")).expect("read"), "# Title\n");
+    }
 
     #[test]
     fn a_flat_bridge_export_becomes_a_readable_section_with_its_assets() {
