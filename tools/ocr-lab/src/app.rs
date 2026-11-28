@@ -1638,9 +1638,10 @@ impl Lab {
                         if is_selected {
                             let edit = ui.add(egui::TextEdit::singleline(&mut label.text).hint_text("the text in this box"));
                             text_changed |= edit.lost_focus();
-                            let mut rgb = label.colour.unwrap_or(LABEL_DEFAULT_RGB);
-                            if ui.color_edit_button_srgb(&mut rgb).changed() {
-                                label.colour = Some(rgb);
+                            let rgb = label.colour.unwrap_or(LABEL_DEFAULT_RGB);
+                            let mut colour = egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+                            if notecraft_ui_egui::colour_picker::edit_button(ui, &mut colour).changed() {
+                                label.colour = Some([colour.r(), colour.g(), colour.b()]);
                                 text_changed = true;
                             }
                         } else {
@@ -1675,7 +1676,7 @@ impl Lab {
                     // The swatch is the box's colour on the picture: a click opens the picker for this line.
                     ui.horizontal(|ui| {
                         let mut colour = line_colour(loaded, i);
-                        if ui.color_edit_button_srgba(&mut colour).on_hover_text("Colour of this line's box").changed() {
+                        if notecraft_ui_egui::colour_picker::edit_button(ui, &mut colour).on_hover_text("Colour of this line's box").changed() {
                             recolour = Some((i, colour));
                         }
                         ui.label(format!("{}  [{conf}]", line.text));

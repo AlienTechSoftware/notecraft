@@ -1782,3 +1782,5 @@
 @id	ui.colour_black	Black
 @id	ui.theme_colors	Theme Colors
 @id	ui.standard_colors	Standard Colors
+@id	ui.colour_standard_tab	Standard
+@id	ui.colour_custom_tab	Custom

@@ -18,6 +18,7 @@ pub mod block_emoji;
 pub mod clipboard;
 pub mod codeview;
 pub mod collect;
+pub mod colour_picker;
 pub mod combo;
 pub mod compact;
 pub mod containers;

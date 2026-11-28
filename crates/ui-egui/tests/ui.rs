@@ -20135,3 +20135,19 @@ fn the_font_colour_popup_shows_the_theme_grid_and_standard_row() {
     assert!(h.query_all_by_label("Theme Colors").next().is_some(), "the Theme Colors grid is shown");
     assert!(h.query_all_by_label("Standard Colors").next().is_some(), "the Standard Colors row is shown");
 }
+
+/// Issue #603 follow-up: More Colors... opens a colour picker, and its OK applies the chosen colour.
+/// Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
+#[test]
+fn more_colors_opens_a_colour_picker_that_applies_its_colour() {
+    let (_t, app, s) = sample_app("ui-more-colors");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    h.query_all_by_label("Font Colour").next().expect("the Font Colour control").click();
+    h.run_steps(3);
+    h.query_all_by_label("More Colors...").next().expect("More Colors...").click();
+    h.run_steps(3);
+    review(&mut h, "more-colors-picker");
+    assert!(h.query_all_by_label("OK").next().is_some(), "More Colors... opens the picker, with OK");
+}

@@ -16,6 +16,15 @@ Implement NoteCraft interaction controls with clear hit regions, keyboard behavi
 Use this skill for buttons, ribbon controls, menus, galleries, split controls, toolbars, embedded
 object hit testing, selection, dragging, and small interaction regressions.
 
+## Reusable controls
+
+- Build a control once and reuse it. Before writing a new picker, split button, popup button or
+  swatch, look for an existing one (`crates/ui-egui/src/colour_picker.rs`, the ribbon's
+  `popup_button`, `tools/ocr-lab`) and extend it rather than copying it.
+- A reusable control takes its labels, colours and actions from its caller. It owns the hit
+  regions, hover, focus and keyboard behaviour, so every caller gets them the same way.
+- When a second caller needs a control, move it to a shared module and point the first caller at
+  it in the same change.
 ## Interaction contract
 
 - Main action and dropdown action must have distinct hit regions when a control is a split button.

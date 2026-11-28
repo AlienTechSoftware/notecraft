@@ -256,6 +256,11 @@ pub enum Act {
     ToggleRibbon,
     /// The display menu's choice: `true` shows tabs only, `false` always shows the ribbon.
     SetRibbonCollapsed(bool),
+    /// Font Colour or Highlight > More Colors: open the colour picker, starting at the colour in use.
+    OpenMoreColours {
+        highlight: bool,
+        current: Option<String>,
+    },
     SetLayout(Layout),
     /// Sort the table's rows by the caret's column: true for descending (issue #171).
     TableSort(bool),
@@ -2866,20 +2871,28 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
     let resp = popup_button(ui, draw_glyph, &name_text, t).on_hover_text(tip);
     egui::Popup::menu(&resp).id(ui.id().with(("colour-palette", highlight))).show(|ui| {
         ui.set_min_width(180.0);
+        ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
         let none = if highlight { crate::tl_id!("ui.no_colour") } else { crate::tl_id!("ui.automatic_colour") };
-        if ui.selectable_label(current == Some(None), none).clicked() {
-            acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
-            ui.close();
-        }
+        ui.horizontal(|ui| {
+            if !highlight {
+                // OneNote's Automatic row leads with a black square.
+                let (sw, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+                ui.painter().rect_filled(sw, 1.0, egui::Color32::BLACK);
+            }
+            if ui.selectable_label(current == Some(None), none).clicked() {
+                acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
+                ui.close();
+            }
+        });
         // Font: the Theme Colors grid, then the Standard row (which has no Black; Black is in the theme row).
         let list =
             if highlight { crate::textcolour::highlights().to_vec() } else { crate::textcolour::font_colours().iter().skip(1).copied().collect() };
         if !highlight {
             ui.label(egui::RichText::new(crate::tl_id!("ui.theme_colors")).strong());
-            egui::Grid::new("theme-colour-grid").spacing(vec2(4.0, 4.0)).show(ui, |ui| {
+            egui::Grid::new("theme-colour-grid").spacing(vec2(3.0, 3.0)).min_col_width(16.0).show(ui, |ui| {
                 for row in crate::textcolour::theme_colour_grid() {
                     for hex in row {
-                        let (r, swatch) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
+                        let (r, swatch) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
                         let fill = crate::textcolour::parse(&hex).unwrap_or(t.text);
                         ui.painter().rect_filled(r, 2.0, fill);
                         if swatch.hovered() {
@@ -2898,7 +2911,7 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
         // The name of the colour under the pointer or the keyboard, else of the one in use, is
         // written under the swatches (issue #373), so a colour is picked by name as well as by look.
         let mut named: Option<&str> = list.iter().find(|(_, hex)| current.flatten() == Some(*hex)).map(|(name, _)| *name);
-        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
+        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(16.0).show(ui, |ui| {
             for (i, (name, hex)) in list.iter().enumerate() {
                 let chosen = current.flatten() == Some(*hex);
                 let (r, swatch) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::click());
@@ -2921,11 +2934,10 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
                 }
             }
         });
-        if !highlight {
-            ui.add_space(4.0);
-            let more =
-                ui.add_enabled(false, egui::Button::new(crate::tl_id!("ui.more_colours"))).on_disabled_hover_text(crate::tl_id!("ui.not_built_yet"));
-            let _ = more;
+        ui.add_space(4.0);
+        if ui.button(crate::tl_id!("ui.more_colours")).clicked() {
+            acts.push(Act::OpenMoreColours { highlight, current: current.flatten().map(str::to_owned) });
+            ui.close();
         }
         ui.add_space(2.0);
         // With nothing named: a colour outside the palette by its value, a selection of more than
