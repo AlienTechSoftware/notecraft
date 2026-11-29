@@ -2864,7 +2864,9 @@ fn list_button(ui: &mut Ui, numbered: bool, t: &Tokens, acts: &mut Vec<Act>) {
                     Some(name) if numbered => format!("{}\n{}", marker(true, 1, Some(name)), marker(true, 2, Some(name))),
                     Some(name) => marker(false, 1, Some(name)),
                 };
-                ui.painter().text(rect.center(), Align2::CENTER_CENTER, sample, egui::FontId::proportional(12.0), t.text);
+                ui.painter().text(rect.center(), Align2::CENTER_CENTER, sample.clone(), egui::FontId::proportional(14.0), t.text);
+                // Each tile is a named button, by what it draws, so it can be found and chosen.
+                resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, true, sample.clone()));
                 if resp.clicked() {
                     acts.push(Act::ListStyle { numbered, style: style.map(str::to_owned) });
                     ui.close();
