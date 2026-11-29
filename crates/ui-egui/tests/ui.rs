@@ -3178,6 +3178,105 @@ fn picture_export_delivers_plain_svg_to_the_host_once_in_both_formats() {
     }
 }
 
+#[test]
+fn page_toolbar_opens_a_focused_find_field_for_the_current_page() {
+    for theme in [LIGHT, DARK] {
+        let (_t, mut app, sample) = sample_app("ui-page-toolbar-find");
+        app.open_path(&sample.html_page.to_string_lossy());
+        let mut h = harness(app, theme);
+        settle(&mut h);
+        let canvas = h.state().page_rect().expect("page canvas");
+        assert_eq!(h.query_all_by_label("Find in current note").count(), 1, "the page toolbar has a Find button");
+        let find = h.get_by_label("Find in current note");
+        assert!(find.rect().max.y <= canvas.min.y, "the toolbar is outside the scrollable paper");
+        find.click();
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "a unique search phrase"})).expect("type in the find field");
+        settle(&mut h);
+        let state = look_at(&mut h);
+        assert_eq!(state["pageFind"]["words"], "a unique search phrase", "{state}");
+        assert!(!h.state().body().expect("open page").contains("a unique search phrase"));
+        h.get_by_label("Close Find").click();
+        settle(&mut h);
+        assert!(look_at(&mut h)["pageFind"].is_null());
+    }
+}
+
+/// Compare the live page and its chrome across formats, with no saved golden image.
+#[test]
+fn the_canvas_matches_between_formats_at_each_zoom() {
+    use notecraft_model::PageFormat;
+    let _pixels = support::gui::pixel_test();
+    for theme in [LIGHT, DARK] {
+        for (name, zoom, rules, colour, locked, content) in [
+            ("empty", 75, None, None, false, false),
+            ("mixed", 100, Some("college"), None, false, true),
+            ("read-only", 150, None, Some("blue"), true, true),
+        ] {
+            let render = |format: PageFormat| {
+                let t = TempDir::new("ui-page-canvas-parity");
+                let mut s = session(&t);
+                let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+                let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
+                let title = if name == "empty" {
+                    "Notes"
+                } else {
+                    "A long page title that wraps while leaving space for the toolbar, the note, and the picture"
+                };
+                let path = page.to_str().expect("path");
+                s.run("node.title", &params(&[("path", path), ("title", title)])).expect("title");
+                if content {
+                    s.attach_bytes(path, "canvas-picture.png", LOGO_PNG).expect("picture");
+                }
+                let body = match (content, format) {
+                    (false, _) => "",
+                    (true, PageFormat::Html) => {
+                        "<p>Notes for Tuesday.</p><img src=\"assets/canvas-picture.png\" alt=\"Canvas picture\" width=\"120\" height=\"60\">"
+                    }
+                    (true, PageFormat::Cmgfm) => {
+                        "Notes for Tuesday.\n\n<img src=\"assets/canvas-picture.png\" alt=\"Canvas picture\" width=\"120\" height=\"60\">\n"
+                    }
+                };
+                s.run("page.save", &params(&[("path", path), ("body", body)])).expect("body");
+                notecraft_store::page::set_appearance(&page, rules, colour).expect("paper");
+                if locked {
+                    notecraft_store::page::set_read_only(&page, true).expect("lock");
+                }
+                s.settings.set("last_zoom", &zoom.to_string()).expect("zoom");
+                let mut h = sized_harness(NoteCraftApp::new(s), theme, egui::vec2(1200.0, 800.0));
+                settle(&mut h);
+                h.state_mut().open_path(path);
+                settle(&mut h);
+                assert_eq!(h.state().zoom_percent(), zoom);
+                let title_rect = h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").rect();
+                let toolbar = h.get_by_label("Find in current note").rect();
+                assert!(toolbar.max.y < title_rect.min.y, "the page utilities stay above the title");
+                if content {
+                    let picture = h.get_by_label("Canvas picture").rect();
+                    assert!((picture.min.x - title_rect.min.x).abs() <= 1.0, "{name}: the title and body share a leading edge");
+                }
+                let img = support::gui::render(&mut h).expect("render");
+                if let Some(dir) = std::env::var_os("NOTECRAFT_UI_VISUAL_DIR") {
+                    let dir = PathBuf::from(dir);
+                    std::fs::create_dir_all(&dir).expect("review folder");
+                    img.save(dir.join(format!("canvas-{name}-{}-{format:?}.png", theme.id()))).expect("review picture");
+                }
+                let left = title_rect.min.x.floor() as u32;
+                let top = toolbar.min.y.floor() as u32;
+                let right = (toolbar.max.x.ceil() as u32 + 28).min(img.width());
+                image::imageops::crop_imm(&img, left, top, right - left, 380).to_image()
+            };
+
+            let html = render(PageFormat::Html);
+            let cmgfm = render(PageFormat::Cmgfm);
+            assert_eq!(html.dimensions(), cmgfm.dimensions(), "{name} at {zoom}%");
+            let different = html.pixels().zip(cmgfm.pixels()).filter(|(a, b)| a != b).count();
+            let total = html.pixels().len();
+            assert!(different * 100 <= total, "{name} at {zoom}% in {}: {different} of {total} pixels differ", theme.id());
+        }
+    }
+}
+
 /// Issue #138: file details belong in the chrome, leaving the note to lead with its title.
 #[test]
 fn page_file_details_stay_below_the_canvas_and_drop_hint_is_transient() {
@@ -3197,7 +3296,7 @@ fn page_file_details_stay_below_the_canvas_and_drop_hint_is_transient() {
             let format = if html { "HTML" } else { "CommonMark + GFM" };
             let details = h.get_by_label(&format!("{format} - Saved")).rect();
             assert!(details.min.y >= canvas.max.y, "file details are in the status bar: {details:?}, canvas {canvas:?}");
-            for label in ["Full page", "Search", "Page source"] {
+            for label in ["Full page", "Find in current note", "Page source"] {
                 assert!(h.get_by_label(label).rect().max.y <= canvas.min.y, "{label} stays outside the page content");
             }
             review(&mut h, &format!("compact_page_chrome_{html}_{}", theme.id()));
@@ -7707,6 +7806,20 @@ fn the_handle_selects_a_container_and_the_delete_key_removes_it() {
     assert_eq!(v.pointer("/page/blocks").and_then(Value::as_u64), Some(blocks - 2), "with its blocks");
 }
 
+#[test]
+fn the_container_handle_can_be_selected_by_keyboard() {
+    let (_t, mut h, _, _) = two_boxes("ui-box-keyboard-handle");
+    let handle = h
+        .query_all_by_label("Select note container")
+        .min_by(|a, b| a.rect().min.x.total_cmp(&b.rect().min.x))
+        .expect("the first container has a named handle");
+    handle.focus();
+    settle(&mut h);
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["page"]["selectedContainer"], 0);
+}
+
 /// Escape lets go of the selection, and nothing is deleted.
 #[test]
 fn escape_lets_go_of_a_selected_container() {
@@ -8054,6 +8167,12 @@ fn dragging_a_picture_right_edge_resizes_it() {
     settle(&mut h);
     let after = look_at(&mut h).pointer("/page/containers/0/width").and_then(Value::as_f64).expect("resized picture container width");
     assert!(after > before + 30.0, "right edge drag did not resize the picture: before={before}, after={after}, state={}", look_at(&mut h));
+    // The picture is narrower than that column. Its visible edge handles the picture itself.
+    let picture = rendered_picture_rect(&h, 0);
+    assert!(picture.width() < after as f32, "the intrinsic image is narrower than the container");
+    drag_by(&mut h, egui::pos2(picture.max.x, picture.min.y + picture.height() * 0.3), egui::vec2(40.0, 0.0));
+    let (blocks, _) = notecraft_formats::boxes::read(notecraft_model::PageFormat::Cmgfm, h.state().body().expect("page body"));
+    assert!(matches!(blocks[0], notecraft_formats::Block::Image { width: Some(width), .. } if (width - picture.width() - 40.0).abs() < 1.0));
 }
 
 /// Issue #18: use the visible picture handle, not the container's resize edge. A browser
@@ -8074,15 +8193,17 @@ fn a_picture_handle_keeps_the_first_drag_movement_in_both_formats() {
     use notecraft_model::PageFormat;
 
     for format in [PageFormat::Html, PageFormat::Cmgfm] {
-        for (handle, delta, expected) in [
-            (0, (-40.0, -20.0), (240.0, 120.0)),
-            (1, (0.0, -20.0), (200.0, 120.0)),
-            (2, (40.0, -20.0), (240.0, 120.0)),
-            (3, (-40.0, 0.0), (240.0, 100.0)),
-            (4, (40.0, 0.0), (240.0, 100.0)),
-            (5, (-40.0, 20.0), (240.0, 120.0)),
-            (6, (0.0, 20.0), (200.0, 120.0)),
-            (7, (40.0, 20.0), (240.0, 120.0)),
+        for (handle, delta, expected, zoom_percent) in [
+            (0, (-40.0, -20.0), (240.0, 120.0), 100),
+            (1, (0.0, -20.0), (200.0, 120.0), 100),
+            (2, (40.0, -20.0), (240.0, 120.0), 100),
+            (3, (-40.0, 0.0), (240.0, 100.0), 100),
+            (4, (40.0, 0.0), (240.0, 100.0), 75),
+            (4, (40.0, 0.0), (240.0, 100.0), 100),
+            (4, (40.0, 0.0), (240.0, 100.0), 150),
+            (5, (-40.0, 20.0), (240.0, 120.0), 100),
+            (6, (0.0, 20.0), (200.0, 120.0), 100),
+            (7, (40.0, 20.0), (240.0, 120.0), 100),
         ] {
             let t = TempDir::new("ui-picture-handle-first-movement");
             let mut s = session(&t);
@@ -8096,10 +8217,13 @@ fn a_picture_handle_keeps_the_first_drag_movement_in_both_formats() {
             };
             s.run("page.save", &params(&[("path", &path), ("body", body)])).expect("page");
             s.run("page.containers", &params(&[("path", &path), ("boxes", "0,0,400,3")])).expect("mixed container");
-            let mut app = NoteCraftApp::new(s);
-            app.open_path(&path);
-            let mut h = harness(app, if handle % 2 == 0 { LIGHT } else { DARK });
+            s.settings.set("last_zoom", &zoom_percent.to_string()).expect("zoom");
+            let mut h = harness(NoteCraftApp::new(s), if handle % 2 == 0 { LIGHT } else { DARK });
             settle(&mut h);
+            h.state_mut().open_path(&path);
+            settle(&mut h);
+            assert_eq!(h.state().zoom_percent(), zoom_percent);
+            let zoom_scale = zoom_percent as f32 / 100.0;
             let rect = rendered_picture_rect(&h, 1);
             ask(&mut h, "ui.click", json!({"x": rect.center().x, "y": rect.center().y})).expect("select picture");
             settle(&mut h);
@@ -8114,13 +8238,15 @@ fn a_picture_handle_keeps_the_first_drag_movement_in_both_formats() {
                 rect.center_bottom(),
                 rect.right_bottom(),
             ][handle];
-            let to = from + egui::vec2(delta.0, delta.1);
-            review(&mut h, &format!("picture-handle-before-{format:?}-{handle}"));
+            // The mouse can land just outside the painted mark and still grab the right edge.
+            let from = if handle == 4 { from + egui::vec2(9.5, 0.0) } else { from };
+            let to = from + egui::vec2(delta.0, delta.1) * zoom_scale;
+            review(&mut h, &format!("picture-handle-before-{format:?}-{handle}-{zoom_percent}"));
             ask(&mut h, "ui.press", json!({"x": from.x, "y": from.y})).expect("press corner");
             ask(&mut h, "ui.move", json!({"x": to.x, "y": to.y})).expect("single drag movement");
             ask(&mut h, "ui.release", json!({"x": to.x, "y": to.y})).expect("release corner");
             settle(&mut h);
-            review(&mut h, &format!("picture-handle-after-{format:?}-{handle}"));
+            review(&mut h, &format!("picture-handle-after-{format:?}-{handle}-{zoom_percent}"));
             let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().expect("open page"));
             match &blocks[1] {
                 Block::Image { width, height, .. } => {
@@ -10119,8 +10245,14 @@ fn the_size_list_opens_under_the_size_box() {
     h.get_by_label("Font Family").click();
     // Its rows show each family in its own font, read in the background.
     h.run_steps(12);
-    let widest =
-        h.query_all_by_role(egui::accesskit::Role::Button).filter(|n| n.rect().min.y > boxed.max.y).map(|n| n.rect().width()).fold(0.0, f32::max);
+    let family = h.get_by_label("Font name").rect();
+    let widest = h
+        .query_all_by_role(egui::accesskit::Role::Button)
+        .map(|n| n.rect())
+        .filter(|rect| rect.min.y >= family.max.y && (rect.min.x - family.min.x).abs() < 20.0)
+        .map(|rect| rect.width())
+        .max_by(f32::total_cmp)
+        .expect("the font family popup has rows beneath the field");
     assert!(widest < 400.0, "the family list stays narrow: {widest}");
 }
 
