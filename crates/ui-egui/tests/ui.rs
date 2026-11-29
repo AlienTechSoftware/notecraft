@@ -7365,6 +7365,95 @@ fn the_link_dialog_puts_in_edits_and_removes_a_link() {
     }
 }
 
+/// #407: the Link dialog on a new note puts its link beneath the generated date.
+#[test]
+fn link_on_a_new_page_leaves_the_date_line_alone() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, sample) = sample_app("ui-link-new-page");
+        let mut h = harness(app, LIGHT);
+        settle(&mut h);
+        let section = sample.md_page.parent().expect("section").to_string_lossy();
+        let made = ask(
+            &mut h,
+            "engine.execute",
+            json!({"command": "node.create", "params": {"parent": section, "kind": "page", "format": if format == PageFormat::Html { "html" } else { "cmgfm" }}}),
+        )
+        .expect("create a page");
+        let page = made.as_str().expect("page path");
+        ask(&mut h, "ui.open", json!({"path": page})).expect("open");
+        settle(&mut h);
+        let old_body = h.state().body().expect("page body").to_owned();
+        let (before, _) = notecraft_formats::boxes::read(format, &old_body);
+        assert!(notecraft_ui_egui::pageedit::is_page_stamp(&before, 0), "the new page has a date");
+
+        ask(&mut h, "ui.key", json!({"key": "K", "ctrl": true})).expect("open Link");
+        settle(&mut h);
+        assert!(h.query_by_label("Text to display").is_some(), "Link is enabled on a new page");
+        h.get_by_label("Cancel").click_accesskit();
+        settle(&mut h);
+        assert_eq!(h.state().body(), Some(old_body.as_str()), "Cancel leaves the new note alone");
+
+        ask(&mut h, "ui.key", json!({"key": "K", "ctrl": true})).expect("open Link again");
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "Plan"})).expect("text");
+        ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("address field");
+        ask(&mut h, "ui.text", json!({"text": "https://example.test/plan"})).expect("address");
+        settle(&mut h);
+        h.get_by_label("OK").click_accesskit();
+        settle(&mut h);
+        h.state_mut().save();
+        let body = h.state().body().expect("page body");
+        let (after, _) = notecraft_formats::boxes::read(format, body);
+        assert_eq!(after.first(), before.first(), "the original date is intact");
+        assert!(
+            matches!(
+                after.get(1),
+                Some(notecraft_formats::Block::Paragraph(spans, _))
+                    if spans.iter().any(|span| span.text == "Plan" && span.link.as_deref() == Some("https://example.test/plan"))
+            ),
+            "the link is on its own line: {body}"
+        );
+        ask(&mut h, "ui.undo", json!({})).expect("undo link insertion");
+        settle(&mut h);
+        let (undone, _) = notecraft_formats::boxes::read(format, h.state().body().expect("body after Undo"));
+        assert_eq!(undone, before);
+    }
+}
+
+/// #407: punctuation typed in the live editor produces links, bold, and code in both formats.
+#[test]
+fn typing_inline_markdown_a_character_at_a_time_formats_the_words() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, sample) = sample_app("ui-typed-markdown");
+        let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
+        let initial = if format == PageFormat::Html { "<p>Start here.</p>" } else { "Start here." };
+        notecraft_store::page::save_body(&page, initial).expect("fixture");
+        let mut h = harness(app, LIGHT);
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the line");
+        for ch in " **bold** `token` [the plan](../plan/)".chars() {
+            ask(&mut h, "ui.text", json!({"text": ch.to_string()})).expect("type punctuation and words");
+        }
+        settle(&mut h);
+        h.state_mut().save();
+        let persisted = notecraft_store::page::load_page(&page).expect("saved note");
+        let (blocks, _) = notecraft_formats::boxes::read(format, &persisted.body);
+        let [notecraft_formats::Block::Paragraph(spans, _)] = &blocks[..] else {
+            panic!("one paragraph in {format:?}: {blocks:?}");
+        };
+        assert!(spans.iter().any(|span| span.text == "bold" && span.bold), "{format:?}: {spans:?}");
+        assert!(spans.iter().any(|span| span.text == "token" && span.code), "{format:?}: {spans:?}");
+        assert!(
+            spans.iter().any(|span| span.text == "the plan" && !span.code && !span.bold && span.link.as_deref() == Some("../plan/")),
+            "{format:?}: {spans:?}"
+        );
+    }
+}
+
 /// Copy link to page, the way OneNote copies one: the link names the page from the
 /// notebooks folder down, so it works wherever it is pasted, and clicking it opens the
 /// page.
@@ -11748,6 +11837,58 @@ fn font_size_applies_to_selected_text_and_survives_reopen_in_both_formats() {
         h.state_mut().open_path(&path);
         settle(&mut h);
         assert_eq!(h.state().body().unwrap_or_default().trim_end(), body.trim_end(), "the font size survives save and reopen");
+    }
+}
+
+/// #60: selecting a supported size preserves the other marks and draws as an authored page.
+#[test]
+fn a_large_font_size_matches_an_independently_authored_page() {
+    let _pixels = support::gui::pixel_test();
+    for html in [false, true] {
+        let (_t, app, sample) = sample_app("ui-font-scope-render");
+        let page = if html { &sample.html_page } else { &sample.md_page };
+        let original = if html { "<p><b>Sample</b></p><p>Outside the selection.</p>" } else { "**Sample**\n\nOutside the selection." };
+        let expected = if html {
+            "<p><span style=\"font-size: 72pt\"><b>Sample</b></span></p><p>Outside the selection.</p>"
+        } else {
+            "<span style=\"font-size: 72pt\">**Sample**</span>\n\nOutside the selection."
+        };
+        notecraft_store::page::save_body(page, original).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        ask(&mut h, "ui.key", json!({"key": "A", "ctrl": true})).expect("select paragraph");
+        h.get_by_label("Font Size").click_accesskit();
+        settle(&mut h);
+        h.get_by_label("72").click_accesskit();
+        settle(&mut h);
+        assert_eq!(h.get_by_label("Font Size").value().as_deref(), Some("72"));
+        h.state_mut().save_page_now();
+
+        let open = |h: &mut Harness<'_, NoteCraftApp>| {
+            h.state_mut().open_path(&page.to_string_lossy());
+            settle(h);
+        };
+        let leave = |h: &mut Harness<'_, NoteCraftApp>| {
+            h.state_mut().open_path(&sample.deep_page.to_string_lossy());
+            settle(h);
+        };
+        let capture = |h: &mut Harness<'_, NoteCraftApp>| {
+            let canvas = h.state().page_rect().expect("page canvas");
+            let image = support::gui::render(h).expect("render");
+            image::imageops::crop_imm(&image, canvas.left() as u32, canvas.top() as u32, canvas.width() as u32, 330).to_image()
+        };
+
+        leave(&mut h);
+        open(&mut h);
+        let actual = capture(&mut h);
+        review(&mut h, &format!("font-size-72-{html}"));
+        leave(&mut h);
+        notecraft_store::page::save_body(page, expected).expect("independent reference");
+        open(&mut h);
+        let reference = capture(&mut h);
+        assert!(actual == reference, "the saved formatting renders like the authored reference, HTML={html}");
     }
 }
 

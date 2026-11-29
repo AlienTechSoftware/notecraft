@@ -146,14 +146,12 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   than changing the wrong text. Ctrl+B, Ctrl+I and Ctrl+U invoke the existing Bold, Italic
   and Underline actions from focused page text (Command on macOS). Their selection limits
   are the same as the ribbon actions.
-- **Links follow by relative path only.** A click on a link opens the page or folder it
-  names, a file in the program the system has for it, or a web address in the browser; the
-  target is a path as written, so a renamed page breaks the links to it. Links by id are not
-  defined (`folder-format.md` section 10). Not clickable yet: a link inside a table cell, and
-  one in a line that mixes left-to-right and right-to-left text. Insert > Link (Ctrl+K) can also find a
-  notebook, section or page by name and link to it (issue #539). A web address typed in the
-  words of a paragraph, heading, list item or quote becomes a link when a space or a new line
-  ends it (issue #540); not yet in a table cell, nor when pasted.
+- **Link limits.** A hand-written relative path can break when the target moves. Links copied
+  from the notebook tree include the node's ID to find it after it moves within open
+  notebooks. Insert > Link can find a notebook, section or page by name. The live editor
+  still has limits on clicking links inside table cells and mixed-direction lines. Typed
+  web addresses become links when a space or newline ends them in a paragraph, heading,
+  list item or quote. This automatic linking is unavailable for table cells and pasted text.
 - **One weight per bundled script.** Arabic, Hebrew, Devanagari, Chinese, Japanese and
   Korean draw from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
   one weight each and with Simplified Chinese forms for characters the CJK scripts share; a
