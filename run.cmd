@@ -28,6 +28,7 @@ REM   run.cmd --open Notes/Work            open a page given with --open
 REM   run.cmd --expand-all                 start with all tree items expanded
 REM   run.cmd --control 9100               start the control channel on port 9100
 REM   run.cmd --version                    print the app version and exit
+REM   run.cmd clean                        remove target\ after you type YES (cargo clean)
 REM   run.cmd --fresh-demo                 rebuild the demo notebook and replace my-notebooks\welcome-notebook
 REM   run.cmd --ocr-lab                   start the OCR test and label tool (tools\ocr-lab) instead of NoteCraft
 REM   run.cmd --wasm build                 build the browser (WASM) version from the current commit
@@ -112,6 +113,8 @@ REM ============================================================================
 cd /d "%~dp0"
 REM --wasm build, start, stop: the browser version, built and served on this computer (scripts\wasm.ps1).
 if /i "%~1"=="--wasm" goto wasm
+REM clean: remove target\ after you confirm. It is a subcommand, not an app argument.
+if /i "%~1"=="clean" goto clean
 REM Enable debug logging for UI egui (container rendering, image resize, etc)
 set RUST_LOG=notecraft_ui_egui=debug
 REM Pass optional NoteCraft arguments through, for example: run.cmd --first-use
@@ -142,6 +145,18 @@ exit /b %errorlevel%
 :ocr_lab
 cargo run -p notecraft-ocr-lab -- %*
 exit /b %errorlevel%
+
+:clean
+echo This removes all of target\. The next build is a full rebuild.
+set "CONFIRM="
+set /p CONFIRM=Type YES to continue:
+if /i not "%CONFIRM%"=="YES" goto clean_cancel
+cargo clean
+exit /b %errorlevel%
+
+:clean_cancel
+echo Cancelled. Nothing was removed.
+exit /b 1
 
 :wasm
 if "%~2"=="" (
