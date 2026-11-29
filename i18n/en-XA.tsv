@@ -1482,6 +1482,7 @@
 @id	ui.local_notebook	$$$Local notebook@@@
 @id	ui.expand_navigation_node	$$$Expand {title}@@@
 @id	ui.collapse_navigation_node	$$$Collapse {title}@@@
+@id	ui.find_in_current_note	$$$Find in current note@@@
 @id	ui.find_on_this_page	$$$Find on this page@@@
 @id	ui.search_prompt	$$$Type to find notes.@@@
 @id	ui.copy_text_from_picture	$$$Copy Text from Picture@@@
@@ -1601,6 +1602,7 @@
 @id	ui.stamp_tip_example	$$${what}. Inserts: {example}@@@
 @id	ui.date_and_time	$$$Date & Time@@@
 @id	ui.this_picture	$$$This picture@@@
+@id	ui.select_note_container	$$$Select note container@@@
 @id	ui.this_box	$$$This box@@@
 @id	ui.lock_page_named	$$$Lock “{title}” read only@@@
 @id	ui.unlock_page_named	$$$Unlock “{title}”@@@

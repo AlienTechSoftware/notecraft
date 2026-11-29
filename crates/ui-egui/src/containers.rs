@@ -30,7 +30,9 @@ const HANDLE: f32 = 14.0;
 /// How wide the strip on the right edge is, for resizing. Same reason.
 const GRIP: f32 = 10.0;
 /// The gap between a container's edge and the words inside it.
-const PAD: f32 = 6.0;
+pub(crate) const PAD: f32 = 6.0;
+/// Interactive size in screen points, independent of the page zoom.
+const IMAGE_HANDLE_TARGET: f32 = 20.0;
 const INITIAL_PAGE_LINES: f32 = 20.0;
 
 /// Width for an unarranged page's single default container, in page coordinates.
@@ -473,7 +475,7 @@ pub fn show(
         }
         let pad = PAD * zoom;
         let handle = HANDLE * zoom;
-        let grip_width = GRIP * zoom;
+        let grip_width = (GRIP * zoom).max(GRIP);
         let editing = caret.as_ref().is_some_and(|c| range.contains(&c.block));
 
         // A place kept behind the words for the selection's shading, filled in below once the
@@ -595,10 +597,9 @@ pub fn show(
             })
             .flatten();
         let image_rect = drawn_image_rect.unwrap_or_else(|| Rect::from_min_size(inner.min, vec2(b.width * zoom, 480.0 * zoom)));
-        let resize_handle_size = (6.0 * zoom).max(4.0);
         let pointer_on_resize_handle = image_object
-            && object_sel.as_ref().is_some_and(|(_, kind)| image_can_resize(kind))
-            && pointer.is_some_and(|p| resize_handle_rects(image_rect, resize_handle_size).iter().any(|rect| rect.contains(p)));
+            && object_sel.as_ref().is_some_and(|(block, kind)| *block == range.start && image_can_resize(kind))
+            && pointer.is_some_and(|p| resize_handle_rects(image_rect).iter().any(|rect| rect.contains(p)));
         if contains_image {
             log::debug!(
                 "image candidate: container={i} blocks={}..{} standalone={} frame={:?} image_rect={:?} pointer={:?}",
@@ -651,7 +652,7 @@ pub fn show(
                 .filter(|(block, _, kind)| kind == "image" && range.contains(block) && matches!(blocks.get(*block), Some(Block::Image { .. })))
             {
                 let on_handle = object_sel.as_ref().is_some_and(|(selected, _)| selected == block)
-                    && pointer.is_some_and(|p| resize_handle_rects(*rect, resize_handle_size).iter().any(|handle| handle.contains(p)));
+                    && pointer.is_some_and(|p| resize_handle_rects(*rect).iter().any(|handle| handle.contains(p)));
                 let body =
                     ui.interact(*rect, ui.id().with(("image-object", *block)), Sense::click_and_drag()).on_hover_cursor(egui::CursorIcon::Move);
                 if on_handle {
@@ -725,10 +726,25 @@ pub fn show(
         // strip to move it by and no edge to size it from either.
         // While the caret is in it the box is drawn, so its strip and edge work like any box's.
         let inert = holds_nothing && !editing;
-        let (move_sense, size_sense) = if inert { (Sense::hover(), Sense::hover()) } else { (Sense::click_and_drag(), Sense::drag()) };
+        let move_enabled = !image_object && !inert;
+        let move_sense = if move_enabled { Sense::click_and_drag() } else { Sense::hover() };
+        let size_sense = if inert { Sense::hover() } else { Sense::DRAG };
         let drag = ui.interact(bar, ui.id().with(("container-move", i)), move_sense);
-        let drag = if inert { drag } else { drag.on_hover_cursor(egui::CursorIcon::Move) };
-        let edge = Rect::from_min_size(pos2(frame.max.x - grip_width, frame.min.y), vec2(grip_width, frame.height().max(grip_width)));
+        let drag = if !move_enabled {
+            drag
+        } else {
+            drag.widget_info(|| {
+                egui::WidgetInfo::selected(
+                    egui::WidgetType::Button,
+                    ui.is_enabled(),
+                    sel == Some(i) || group.contains(&i),
+                    crate::tl_id!("ui.select_note_container"),
+                )
+            });
+            drag.on_hover_cursor(egui::CursorIcon::Move)
+        };
+        // The content frame starts below the move strip, so the side grip cannot cover it.
+        let edge = Rect::from_min_max(pos2(frame.max.x - grip_width, frame.min.y), frame.max);
         let grip = ui.interact(edge, ui.id().with(("container-size", i)), size_sense);
         let grip = if inert { grip } else { grip.on_hover_cursor(egui::CursorIcon::ResizeHorizontal) };
 
@@ -748,7 +764,7 @@ pub fn show(
             ui.data_mut(|d| d.insert_temp(restore_id, (block_at, primary, secondary)));
         }
         let image_right_click = image_hit.as_ref().is_some_and(|response| response.secondary_clicked());
-        let right_here = right_click && pointer.is_some_and(|p| bar.contains(p)) && !words_selected && !image_right_click;
+        let right_here = move_enabled && right_click && pointer.is_some_and(|p| bar.contains(p)) && !words_selected && !image_right_click;
         if drag.clicked() || right_here {
             // One box picked by its strip is the selection, not the group it may have been in.
             group.clear();
@@ -769,26 +785,13 @@ pub fn show(
             log::debug!("embedded object affordance: block={block} kind={kind} rect={object_rect:?}");
             ui.painter().rect_stroke(object_rect, 1.0 * zoom, egui::Stroke::new(1.5 * zoom, t.accent), egui::StrokeKind::Inside);
             let image_rect = object_rect;
-            let size = resize_handle_size;
-
-            // Create interactive handle widgets for images (every frame, not just when hovered)
+            // The same target geometry arbitrates between moving the picture and resizing it.
             if image_can_resize(kind) {
-                let handle_positions = [
-                    image_rect.left_top(),
-                    image_rect.center_top(),
-                    image_rect.right_top(),
-                    image_rect.left_center(),
-                    image_rect.right_center(),
-                    image_rect.left_bottom(),
-                    image_rect.center_bottom(),
-                    image_rect.right_bottom(),
-                ];
-
-                let stroke = egui::Stroke::new(1.5 * zoom, t.accent);
-
-                for (idx, point) in handle_positions.iter().enumerate() {
-                    let handle_rect = Rect::from_center_size(*point, vec2(size * 2.0, size * 2.0));
-                    let handle_response = ui.interact(handle_rect, ui.id().with(("image-resize", i, idx)), Sense::click_and_drag());
+                let mark_size = (6.0 * zoom).clamp(5.0, 9.0);
+                let stroke = egui::Stroke::new(1.0, t.accent);
+                for (idx, handle_rect) in resize_handle_rects(image_rect).into_iter().enumerate() {
+                    // Pointer resize handles do not add Tab stops that have no keyboard action.
+                    let handle_response = ui.interact(handle_rect, ui.id().with(("image-resize", i, idx)), Sense::CLICK | Sense::DRAG);
 
                     // Set cursor icon on hover
                     let cursor = match idx {
@@ -896,9 +899,16 @@ pub fn show(
                         ui.data_mut(|data| data.remove::<ImageResizeStart>(resize_state_id));
                     }
 
-                    // Draw handle
-                    ui.painter().rect_filled(Rect::from_center_size(*point, vec2(size, size)), 1.0, t.editor);
-                    ui.painter().rect_stroke(Rect::from_center_size(*point, vec2(size, size)), 1.0, stroke, egui::StrokeKind::Inside);
+                    let mark = Rect::from_center_size(handle_rect.center(), handle_rect.size().min(vec2(mark_size, mark_size)));
+                    let fill = if handle_response.dragged() {
+                        t.accent
+                    } else if handle_response.hovered() {
+                        t.row_hover
+                    } else {
+                        t.editor
+                    };
+                    ui.painter().rect_filled(mark, 1.0, fill);
+                    ui.painter().rect_stroke(mark, 1.0, stroke, egui::StrokeKind::Inside);
                 }
             }
         }
@@ -937,9 +947,10 @@ pub fn show(
         // onto it to drag the box used to make the edges and the strip itself vanish.
         let busy = drag.dragged() || grip.dragged();
         let hovered = hovered || drag.hovered() || grip.hovered();
+        let focused = drag.has_focus();
         // A box with nothing in it and no caret is only a place and shows no edges. Once the caret is in it,
         // the edges and the strip are drawn, so a block made by clicking on the paper is seen as a block.
-        if (hovered || editing || busy || is_sel) && (!holds_nothing || editing) {
+        if (hovered || focused || editing || busy || is_sel) && (!holds_nothing || editing) {
             log::trace!("render: i={} image_object={} hovered={} editing={} busy={} is_sel={}", i, image_object, hovered, editing, busy, is_sel);
             // Skip faint stroke for images; the selection affordance shows the picture boundary
             if !image_object {
@@ -948,14 +959,27 @@ pub fn show(
             }
             // Images: affordance is drawn in selection block above (on object_rect, the picture rect)
             if !image_object {
-                ui.painter().rect_filled(bar, 3.0 * zoom, if drag.hovered() || drag.dragged() { t.row_hover } else { t.faint });
+                let fill = if is_sel || drag.dragged() {
+                    t.row_selected
+                } else if drag.hovered() {
+                    t.row_hover
+                } else {
+                    t.faint
+                };
+                ui.painter().rect_filled(bar, 3.0 * zoom, fill);
+                if focused {
+                    ui.painter().rect_stroke(bar, 3.0 * zoom, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
+                }
                 for n in 0..3 {
-                    let c = pos2(bar.center().x + (n as f32 - 1.0) * 5.0 * zoom, bar.center().y);
-                    ui.painter().circle_filled(c, 1.2 * zoom, t.muted);
+                    let c = pos2(bar.center().x + (n as f32 - 1.0) * 5.0, bar.center().y);
+                    ui.painter().circle_filled(c, 1.2, if drag.hovered() || busy || is_sel { t.text } else { t.muted });
                 }
             }
-            if grip.hovered() || grip.dragged() {
-                ui.painter().rect_filled(edge.shrink2(vec2(2.0, 4.0)), 2.0, t.row_hover);
+            // The column may be wider than its picture. Its right edge still resizes the
+            // container, while an edge on the selected picture resizes the picture itself.
+            if (is_sel || grip.hovered() || grip.dragged()) && edge.height() >= 8.0 {
+                let mark = Rect::from_center_size(edge.center(), vec2(3.0, 8.0));
+                ui.painter().rect_filled(mark, 1.5, if grip.hovered() || grip.dragged() { t.accent } else { t.muted });
             }
         }
         if drag.drag_started() || drag.dragged() || drag.drag_stopped() {
@@ -1836,18 +1860,23 @@ fn container_content_height(blocks: &[Block], range: &std::ops::Range<usize>, us
     used.max(minimum * zoom) + TRAILING_LINE_HEIGHT * zoom
 }
 
-fn resize_handle_rects(rect: Rect, size: f32) -> [Rect; 8] {
+fn resize_handle_rects(rect: Rect) -> [Rect; 8] {
+    // The visible edge resizes between the corner handles. Cap the target thickness on tiny
+    // pictures so they still have a body that can be dragged.
+    let corner = (rect.size() * 0.5).min(vec2(IMAGE_HANDLE_TARGET, IMAGE_HANDLE_TARGET));
+    let horizontal = vec2(rect.width() - corner.x, corner.y);
+    let vertical = vec2(corner.x, rect.height() - corner.y);
     [
-        rect.left_top(),
-        rect.center_top(),
-        rect.right_top(),
-        rect.left_center(),
-        rect.right_center(),
-        rect.left_bottom(),
-        rect.center_bottom(),
-        rect.right_bottom(),
+        (rect.left_top(), corner),
+        (rect.center_top(), horizontal),
+        (rect.right_top(), corner),
+        (rect.left_center(), vertical),
+        (rect.right_center(), vertical),
+        (rect.left_bottom(), corner),
+        (rect.center_bottom(), horizontal),
+        (rect.right_bottom(), corner),
     ]
-    .map(|point| Rect::from_center_size(point, vec2(size * 2.0, size * 2.0)))
+    .map(|(point, size)| Rect::from_center_size(point, size))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

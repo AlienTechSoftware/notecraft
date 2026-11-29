@@ -1333,7 +1333,9 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
             .id(title_id)
             .interactive(ed.writable)
             .frame(egui::Frame::NONE)
+            .margin(egui::Margin::ZERO)
             .font(egui::FontId::proportional(26.0 * zoom))
+            .text_color(tokens.text)
             .horizontal_align(align)
             .desired_width(width)
             .desired_rows(1)
@@ -13333,7 +13335,8 @@ impl NoteCraftApp {
         });
         // What the title area is showing, so the page's words do not say it again.
         let shown_title = self.editor.as_ref().map(|e| e.title.clone()).unwrap_or_default();
-        let (mut toggle_source, mut toggle_full_page, mut focus_search) = (false, false, false);
+        let find_open = self.page_find.is_some();
+        let (mut toggle_source, mut toggle_full_page, mut find_on_page) = (false, false, false);
         let mut from_blocks = false;
         let mut boxes_moved = false;
         let mut cols_moved = false;
@@ -13380,36 +13383,43 @@ impl NoteCraftApp {
                     ui.label(egui::RichText::new(crate::tl_id!("ui.drop_a_file_onto_the_page_to_add_it")).small().color(tokens.muted));
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    // The page controls, in OneNote's order: full page, search, source.
-                    let full = icon_toggle(
-                        ui,
-                        if full_page { Icon::ExitFullPage } else { Icon::FullPage },
-                        full_page,
-                        &tokens,
-                        crate::tl_id!("ui.full_page"),
-                        if full_page { crate::tl_id!("ui.show_the_notebooks_again") } else { crate::tl_id!("ui.give_the_page_the_whole_window") },
-                    );
-                    if full.clicked() {
-                        toggle_full_page = true;
-                    }
-                    if icon_toggle(ui, Icon::Search, false, &tokens, crate::tl_id!("ui.search"), crate::tl_id!("ui.search_all_pages")).clicked() {
-                        focus_search = true;
-                    }
-                    if icon_toggle(
-                        ui,
-                        Icon::Code,
-                        show_source,
-                        &tokens,
-                        crate::tl_id!("ui.page_source"),
-                        if show_source { crate::tl_id!("ui.hide_the_page_source") } else { crate::tl_id!("ui.show_the_page_source") },
-                    )
-                    .clicked()
-                    {
-                        toggle_source = true;
-                    }
+                    egui::Frame::new()
+                        .fill(tokens.faint)
+                        .stroke(egui::Stroke::new(1.0, tokens.container_border))
+                        .corner_radius(5.0)
+                        .inner_margin(egui::Margin::symmetric(4, 2))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 2.0;
+                                toggle_full_page = icon_toggle(
+                                    ui,
+                                    if full_page { Icon::ExitFullPage } else { Icon::FullPage },
+                                    full_page,
+                                    &tokens,
+                                    crate::tl_id!("ui.full_page"),
+                                    if full_page {
+                                        crate::tl_id!("ui.show_the_notebooks_again")
+                                    } else {
+                                        crate::tl_id!("ui.give_the_page_the_whole_window")
+                                    },
+                                )
+                                .clicked();
+                                let find_label = crate::tl_id!("ui.find_in_current_note");
+                                find_on_page = icon_toggle(ui, Icon::Search, find_open && !show_source, &tokens, find_label, find_label).clicked();
+                                toggle_source = icon_toggle(
+                                    ui,
+                                    Icon::Code,
+                                    show_source,
+                                    &tokens,
+                                    crate::tl_id!("ui.page_source"),
+                                    if show_source { crate::tl_id!("ui.hide_the_page_source") } else { crate::tl_id!("ui.show_the_page_source") },
+                                )
+                                .clicked();
+                            });
+                        });
                 });
             });
-            ui.separator();
+            ui.add_space(4.0);
             let height = ui.available_height();
             // How far the page's content reaches sideways on screen this frame (issue #188).
             let mut page_span: Option<(f32, f32)> = None;
@@ -13427,8 +13437,9 @@ impl NoteCraftApp {
                             follow: &mut Option<String>,
                             rename: &mut Option<String>| {
                 let viewport = ui.available_rect_before_wrap().shrink2(vec2(0.0, 1.0));
-                if wide && let Some(wash) = page_colour {
-                    ui.painter_at(viewport).rect_filled(viewport, 0.0, wash);
+                let visible_paper = viewport.intersect(ui.clip_rect());
+                if wide {
+                    ui.painter_at(viewport).rect_filled(viewport, 0.0, page_colour.unwrap_or(tokens.editor));
                 }
                 if wide && rules.on() {
                     let lines = crate::theme::rule_lines_in(&tokens, ed.rule_colour);
@@ -13461,7 +13472,7 @@ impl NoteCraftApp {
                     } else {
                         0.0
                     };
-                    let top_pad = sheet.map_or(4.0, |s| s.margins[0].max(4.0));
+                    let top_pad = sheet.map_or(8.0 * zoom_scale, |s| s.margins[0].max(4.0));
                     let content = ui.max_rect();
                     // egui's Frame margins are i8. Use a float layout rect so a small
                     // sheet stays centered in a wide window and shares its text origin.
@@ -13480,10 +13491,16 @@ impl NoteCraftApp {
                         // origin is taken below, so the ink layer keeps its own coordinates
                         // and a drawing stays beside the words it was made next to.
                         if !hide_title {
-                            page_title(ui, ed, &tokens, title_id, rename, zoom_scale);
-                            if !hide_authors {
-                                page_authors(ui, &ed.authors, &tokens, zoom_scale);
-                            }
+                            // The editable container insets its text. The read-only preview
+                            // already starts at this column's edge.
+                            let inset = if wide && ed.writable { (crate::containers::PAD * zoom_scale).min(column * 0.25) } else { 0.0 };
+                            let title_rect = ui.available_rect_before_wrap().shrink2(vec2(inset, 0.0));
+                            ui.scope_builder(egui::UiBuilder::new().max_rect(title_rect), |ui| {
+                                page_title(ui, ed, &tokens, title_id, rename, zoom_scale);
+                                if !hide_authors {
+                                    page_authors(ui, &ed.authors, &tokens, zoom_scale);
+                                }
+                            });
                         }
                         if wide && ed.writable {
                             // The caret lives in the page: every block is drawn the way it
@@ -13524,7 +13541,7 @@ impl NoteCraftApp {
                             // opens the page menu and keeps the words it acts on.
                             let pressed = ui.input(|i| i.pointer.primary_pressed().then(|| i.pointer.interact_pos()).flatten());
                             let press_in_page = pressed.is_some_and(|pos| {
-                                viewport.contains(pos) && ui.ctx().layer_id_at(pos).is_none_or(|layer| layer.order < egui::Order::Foreground)
+                                visible_paper.contains(pos) && ui.ctx().layer_id_at(pos).is_none_or(|layer| layer.order < egui::Order::Foreground)
                             });
                             if press_in_page && !ink_owns_canvas {
                                 ed.across = None;
@@ -13714,8 +13731,8 @@ impl NoteCraftApp {
                                 // the caret, and one that does not sense clicks cannot
                                 // carry a context menu at all. So the secondary click is
                                 // watched for directly and the menu drawn where it fell.
-                                crate::imagemenu::show(ui, body, &ed.dir, &mut page_acts, &tokens);
-                                crate::pagemenu::show(ui, body, &mut page_acts, &tokens, ed.locked);
+                                crate::imagemenu::show(ui, visible_paper, &ed.dir, &mut page_acts, &tokens);
+                                crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked);
                             }
                             if moved.changed.blocks {
                                 ed.rebuild_body();
@@ -13949,8 +13966,14 @@ impl NoteCraftApp {
         if toggle_full_page {
             self.full_page = !full_page;
         }
-        if focus_search {
-            self.focus_search = true;
+        if find_on_page {
+            self.set_show_source(false);
+            if let Some(find) = self.page_find.as_mut() {
+                find.focus = true;
+            } else {
+                self.start_page_find(ui.ctx(), "");
+            }
+            ui.ctx().request_repaint();
         }
         // The drawing comes back from the page, and a stroke laid down this frame is
         // written at once: ink is its own file, so it does not wait for the page to save.
@@ -17252,6 +17275,9 @@ fn icon_toggle(ui: &mut Ui, icon: Icon, on: bool, t: &Tokens, label: &str, tip: 
     let painter = ui.painter_at(rect);
     if on || resp.hovered() {
         painter.rect_filled(rect, 4.0, if on { t.row_selected } else { t.row_hover });
+    }
+    if resp.has_focus() {
+        painter.rect_stroke(rect, 4.0, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
     }
     let color = if on { t.accent } else { t.muted };
     icons::paint(&painter, egui::Rect::from_center_size(rect.center(), vec2(17.0, 17.0)), icon, color);
