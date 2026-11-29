@@ -1784,3 +1784,5 @@
 @id	ui.standard_colors	$$$Standard Colors@@@
 @id	ui.colour_standard_tab	$$$Standard@@@
 @id	ui.colour_custom_tab	$$$Custom@@@
+@id	ui.colour_new	$$$New@@@
+@id	ui.colour_current	$$$Current@@@

@@ -1784,3 +1784,5 @@
 @id	ui.standard_colors	[[RLI]]$$$Standard Colors@@@[[PDI]]
 @id	ui.colour_standard_tab	[[RLI]]$$$Standard@@@[[PDI]]
 @id	ui.colour_custom_tab	[[RLI]]$$$Custom@@@[[PDI]]
+@id	ui.colour_new	[[RLI]]$$$New@@@[[PDI]]
+@id	ui.colour_current	[[RLI]]$$$Current@@@[[PDI]]
