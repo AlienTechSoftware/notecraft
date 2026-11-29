@@ -2876,7 +2876,10 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, t
     let resp = popup_button(ui, draw_glyph, &name_text, t).on_hover_text(tip);
     egui::Popup::menu(&resp).id(ui.id().with(("colour-palette", highlight))).show(|ui| {
         // Sized to Word's Font Colour menu: a wide popup with 18-point swatches and 3-point gaps.
-        ui.set_min_width(236.0);
+        // The Font Colour menu is wide; the highlight menu takes the width of its grid, so it sits tight.
+        if !highlight {
+            ui.set_min_width(236.0);
+        }
         ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
         let none = if highlight { crate::tl_id!("ui.no_colour") } else { crate::tl_id!("ui.automatic_colour") };
         // The first row of the Font Colour menu (Automatic). Highlight puts No Color at the bottom, as Word does.
@@ -2926,8 +2929,8 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, t
         // Word's heading for the grid: "Highlight Colors" for highlights, "Standard Colors" for font colours.
         let heading = if highlight { crate::tl_id!("ui.highlight_colors") } else { crate::tl_id!("ui.standard_colors") };
         ui.label(egui::RichText::new(heading).strong());
-        // Highlights run five to a row, as in Word; font colours run ten.
-        let per_row = if highlight { 5 } else { 10 };
+        // Highlights run eight to a row, in two even rows; font colours run ten.
+        let per_row = if highlight { 8 } else { 10 };
         egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(18.0).show(ui, |ui| {
             for (i, (name, hex)) in list.iter().enumerate() {
                 let chosen = current.flatten() == Some(*hex);
@@ -2951,7 +2954,10 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, t
         if highlight {
             none_row(ui, acts);
         }
-        ui.add_space(4.0);
+        // The highlight menu has no gap above More Colors...: it sits tight under No colour.
+        if !highlight {
+            ui.add_space(4.0);
+        }
         if ui.button(crate::tl_id!("ui.more_colours")).clicked() {
             acts.push(Act::OpenMoreColours { highlight, current: current.flatten().map(str::to_owned) });
             ui.close();

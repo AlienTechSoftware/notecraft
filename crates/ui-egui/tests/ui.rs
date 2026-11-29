@@ -806,7 +806,7 @@ fn pen_palette_owns_pointer_input_over_the_page_canvas() {
 
     // A stroke already in progress may cross the popup's rectangle. It must remain
     // visible on the page but paint beneath the palette instead of over its controls.
-    let more_colours = h.get_by_label("More Colours").rect();
+    let more_colours = h.get_by_label("More Colors...").rect();
     ask(&mut h, "ui.move", json!({"x": more_colours.center().x, "y": more_colours.center().y})).expect("hover the popup button");
     settle(&mut h);
     let before = support::gui::render(&mut h).expect("render the open palette before drawing");
@@ -17556,7 +17556,8 @@ fn home_text_controls_are_unavailable_without_words_to_format() {
     let mut h = harness(app, LIGHT);
     h.state_mut().open_path(&s.md_page.to_string_lossy());
     settle(&mut h);
-    let disabled = |h: &Harness<'_, NoteCraftApp>, label: &str| h.get_by_label(label).accesskit_node().is_disabled();
+    // Font Colour names both the split button and its glyph, so the first match is the button.
+    let disabled = |h: &Harness<'_, NoteCraftApp>, label: &str| h.query_all_by_label(label).next().expect(label).accesskit_node().is_disabled();
     ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
     settle(&mut h);
     for label in ["Bold", "Italic", "Underline", "Bullets", "Font Family", "Font Size", "Font Colour"] {
