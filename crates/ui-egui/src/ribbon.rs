@@ -197,6 +197,12 @@ pub enum Act {
     /// Make the block under the caret this kind: `p`, `h1`, `h2`, `h3`, `quote`, `bullet`,
     /// `number`, `todo`.
     Block(&'static str),
+    /// Give the list items in the selection a style from the bullet or numbering library (#543). A
+    /// paragraph in the selection becomes an item of that kind first; `None` is the default mark.
+    ListStyle {
+        numbered: bool,
+        style: Option<String>,
+    },
     /// Put a snippet in the page: a table, a link, an equation, a diagram, the date.
     Insert(&'static str),
     /// Put this TeX in the page as an equation: the one picked from the Equation gallery.
@@ -1973,12 +1979,8 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
             if let Some(size) = size_out.chosen.and_then(|typed| typed.parse::<u8>().ok()) {
                 acts.push(Act::FontSize(size));
             }
-            if small(ui, Some(Icon::ListBullet), "", crate::tl_id!("ui.bullets"), crate::tl_id!("ui.a_bullet_list"), false, t).clicked() {
-                acts.push(Act::Block("bullet"));
-            }
-            if small(ui, Some(Icon::ListNumber), "", crate::tl_id!("ui.numbering"), crate::tl_id!("ui.a_numbered_list"), false, t).clicked() {
-                acts.push(Act::Block("number"));
-            }
+            list_button(ui, false, t, acts);
+            list_button(ui, true, t, acts);
             if mark_button(
                 ui,
                 Mark::IndentLess,
@@ -2812,7 +2814,7 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
 /// A reusable button with a popup: the glyph on the left and a dropdown arrow on the right. Both
 /// open the popup, so the whole control reads as one button with a menu (issue #603 follow-up).
 /// Returns the response of the arrow, which the popup is anchored to.
-fn popup_button(ui: &mut Ui, glyph: impl FnOnce(&egui::Painter, egui::Rect), tip: &str, t: &Tokens) -> egui::Response {
+fn popup_button(ui: &mut Ui, glyph: impl FnOnce(&mut Ui, egui::Rect), tip: &str, t: &Tokens) -> egui::Response {
     let (rect, _) = ui.allocate_exact_size(vec2(SMALL_W + 14.0, SMALL_H), Sense::hover());
     let glyph_rect = egui::Rect::from_min_max(rect.min, egui::pos2(rect.max.x - 14.0, rect.max.y));
     let arrow_rect = egui::Rect::from_min_max(egui::pos2(rect.max.x - 14.0, rect.min.y), rect.max);
@@ -2826,17 +2828,55 @@ fn popup_button(ui: &mut Ui, glyph: impl FnOnce(&egui::Painter, egui::Rect), tip
     if arrow_resp.hovered() {
         painter.rect_filled(arrow_rect.shrink(1.0), 3.0, t.band_hover);
     }
-    glyph(&painter, glyph_rect);
+    glyph(ui, glyph_rect);
     // The arrow, drawn as a small chevron.
     let c = arrow_rect.center();
     painter.add(egui::Shape::line(vec![c + vec2(-3.5, -1.5), c + vec2(0.0, 2.0), c + vec2(3.5, -1.5)], egui::Stroke::new(1.4, t.text)));
-    let tip_text = tip.to_owned();
-    glyph_resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tip_text.clone()));
     // One response covers the whole control, so a click on the glyph or the arrow both open the popup.
+    // It alone carries the name, so the control is one node for the screen reader and for the tests.
     let whole = ui.interact(rect, ui.id().with(("popup-whole", tip)), Sense::click());
-    let _ = arrow_resp;
+    let tip_text = tip.to_owned();
+    whole.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tip_text.clone()));
+    let _ = (arrow_resp, glyph_resp);
     whole.on_hover_text(tip)
 }
+/// A list button, the bullets or the numbering one (#543). Its glyph is the list kind, and its menu is
+/// the library of styles, built on the same split button and grid as the colour buttons.
+fn list_button(ui: &mut Ui, numbered: bool, t: &Tokens, acts: &mut Vec<Act>) {
+    use notecraft_formats::list_style::{BULLETS, NUMBERINGS, marker};
+    let (icon, tip) = if numbered { (Icon::ListNumber, crate::tl_id!("ui.numbering")) } else { (Icon::ListBullet, crate::tl_id!("ui.bullets")) };
+    // The button is named as the ribbon names it, so it is found by that name.
+    let resp = popup_button(ui, |ui, rect| icons::paint_ribbon(ui, rect, icon, t.text), tip, t);
+    let styles: Vec<Option<&str>> = std::iter::once(None)
+        .chain(if numbered { NUMBERINGS.iter().map(|s| Some(*s)).collect::<Vec<_>>() } else { BULLETS.iter().map(|(s, _)| Some(*s)).collect() })
+        .collect();
+    let heading = if numbered { crate::tl_id!("ui.numbering_library") } else { crate::tl_id!("ui.bullet_library") };
+    egui::Popup::menu(&resp).id(ui.id().with(("list-library", numbered))).show(|ui| {
+        ui.label(egui::RichText::new(heading).strong());
+        egui::Grid::new(("list-library-grid", numbered)).spacing(vec2(3.0, 3.0)).show(ui, |ui| {
+            for (i, style) in styles.iter().enumerate() {
+                let (rect, resp) = ui.allocate_exact_size(vec2(40.0, 34.0), Sense::click());
+                if resp.hovered() {
+                    ui.painter().rect_filled(rect, 3.0, t.row_hover);
+                }
+                let sample = match style {
+                    None => crate::tl_id!("ui.list_none").to_owned(),
+                    Some(name) if numbered => format!("{}\n{}", marker(true, 1, Some(name)), marker(true, 2, Some(name))),
+                    Some(name) => marker(false, 1, Some(name)),
+                };
+                ui.painter().text(rect.center(), Align2::CENTER_CENTER, sample, egui::FontId::proportional(12.0), t.text);
+                if resp.clicked() {
+                    acts.push(Act::ListStyle { numbered, style: style.map(str::to_owned) });
+                    ui.close();
+                }
+                if i % 5 == 4 {
+                    ui.end_row();
+                }
+            }
+        });
+    });
+}
+
 /// palette: Automatic or No Colour first, then the colours by name.
 fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, mixed: bool, t: &Tokens, acts: &mut Vec<Act>) {
     let (label, tip) = if highlight {
@@ -2873,7 +2913,7 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
         }
     };
     let name_text = label.to_string();
-    let resp = popup_button(ui, draw_glyph, &name_text, t).on_hover_text(tip);
+    let resp = popup_button(ui, |ui, rect| draw_glyph(ui.painter(), rect), &name_text, t).on_hover_text(tip);
     egui::Popup::menu(&resp).id(ui.id().with(("colour-palette", highlight))).show(|ui| {
         // Sized to Word's Font Colour menu: a wide popup with 18-point swatches and 3-point gaps.
         // The Font Colour menu is wide; the highlight menu takes the width of its grid, so it sits tight.

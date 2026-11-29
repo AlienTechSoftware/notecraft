@@ -30,12 +30,15 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                 out.push_str(&escape_block_start(&spans_to_markdown(spans)));
                 out.push('\n');
             }
-            Block::Item { ordered, number, task, depth, spans, .. } => {
+            Block::Item { ordered, number, task, depth, spans, style, .. } => {
                 out.push_str(&"  ".repeat(*depth));
                 if *ordered {
                     out.push_str(&format!("{number}. "));
                 } else {
                     out.push_str("- ");
+                }
+                if let Some(name) = style {
+                    out.push_str(&format!("<!--list:{name}--> "));
                 }
                 if let Some(done) = task {
                     out.push_str(if *done { "[x] " } else { "[ ] " });
@@ -913,7 +916,7 @@ fn b() {}"
     fn hostile_blocks_do_not_break_the_writers() {
         let odd = vec![
             Block::Heading { level: 9, spans: vec![Span { text: "deep".into(), ..Default::default() }], emoji: Vec::new() },
-            Block::Item { ordered: true, number: 0, task: Some(true), depth: 40, spans: Vec::new(), emoji: Vec::new() },
+            Block::Item { ordered: true, number: 0, task: Some(true), depth: 40, spans: Vec::new(), emoji: Vec::new(), style: None },
             Block::Code { lang: "a\"b".into(), text: String::new(), emoji: Vec::new() },
             Block::Table { head: Vec::new(), rows: vec![Vec::new()], emoji: Vec::new() },
             Block::MathBlock(String::new(), Vec::new()),
