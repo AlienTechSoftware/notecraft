@@ -1784,5 +1784,12 @@
 @id	ui.standard_colors	Standard Colors
 @id	ui.colour_standard_tab	Standard
 @id	ui.colour_custom_tab	Custom
+@id	ui.highlight_colors	Highlight Colors
+@id	ui.colour_teal	Teal
+@id	ui.colour_violet	Violet
+@id	ui.colour_dark_yellow	Dark Yellow
+@id	ui.colour_gray50	Gray 50%
+@id	ui.colour_gray25	Gray 25%
+@id	ui.colour_white	White
 @id	ui.colour_new	New
 @id	ui.colour_current	Current

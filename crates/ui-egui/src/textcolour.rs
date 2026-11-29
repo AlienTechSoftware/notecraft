@@ -97,14 +97,25 @@ pub fn font_colours() -> [(&'static str, &'static str); 11] {
 }
 
 /// The highlight colours offered, as OneNote's highlighter has them.
-pub fn highlights() -> [(&'static str, &'static str); 6] {
+pub fn highlights() -> [(&'static str, &'static str); 16] {
+    // Word's highlight colours, in its order (Highlight::ALL in Wordcraft's doc crate, without No Color).
     [
         (crate::tl_id!("ui.colour_yellow"), "#ffff00"),
         (crate::tl_id!("ui.colour_bright_green"), "#00ff00"),
         (crate::tl_id!("ui.colour_turquoise"), "#00ffff"),
         (crate::tl_id!("ui.colour_pink"), "#ff00ff"),
-        (crate::tl_id!("ui.colour_light_blue"), "#00b0f0"),
-        (crate::tl_id!("ui.colour_gray"), "#c0c0c0"),
+        (crate::tl_id!("ui.colour_blue"), "#0000ff"),
+        (crate::tl_id!("ui.colour_red"), "#ff0000"),
+        (crate::tl_id!("ui.colour_dark_blue"), "#000080"),
+        (crate::tl_id!("ui.colour_teal"), "#008080"),
+        (crate::tl_id!("ui.colour_green"), "#008000"),
+        (crate::tl_id!("ui.colour_violet"), "#800080"),
+        (crate::tl_id!("ui.colour_dark_red"), "#800000"),
+        (crate::tl_id!("ui.colour_dark_yellow"), "#808000"),
+        (crate::tl_id!("ui.colour_gray50"), "#808080"),
+        (crate::tl_id!("ui.colour_gray25"), "#c0c0c0"),
+        (crate::tl_id!("ui.colour_black"), "#000000"),
+        (crate::tl_id!("ui.colour_white"), "#ffffff"),
     ]
 }
 

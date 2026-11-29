@@ -14271,13 +14271,14 @@ fn font_colour_and_highlight_colour_the_selected_words_in_both_formats() {
         settle(&mut h);
         h.get_by_label("Home").click();
         settle(&mut h);
-        h.get_by_label("Font Colour").click();
+        h.query_all_by_label("Font Colour").next().expect("the Font Colour control").click();
         h.run_steps(2);
         review(&mut h, &format!("font_colour_{html}"));
-        h.get_by_label("Dark Red").click();
+        h.query_all_by_label("Dark Red").next().expect("the Dark Red swatch").click();
         settle(&mut h);
-        h.get_by_label("Text Highlight Colour").click();
+        h.query_all_by_label("Text Highlight Colour").next().expect("the Text Highlight Colour control").click();
         h.run_steps(2);
+        review(&mut h, &format!("highlight_colour_{html}"));
         h.get_by_label("Yellow").click();
         settle(&mut h);
         h.state_mut().save();
@@ -14291,7 +14292,7 @@ fn font_colour_and_highlight_colour_the_selected_words_in_both_formats() {
         assert!(spans.iter().filter(|s| s.colour.is_some()).all(|s| s.highlight.as_deref() == Some("#ffff00")));
 
         // Automatic takes the colour off and leaves the highlight; Undo brings it back.
-        h.get_by_label("Font Colour").click();
+        h.query_all_by_label("Font Colour").next().expect("the Font Colour control").click();
         h.run_steps(2);
         h.get_by_label("Automatic").click();
         settle(&mut h);

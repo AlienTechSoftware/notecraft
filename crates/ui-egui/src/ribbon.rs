@@ -2022,8 +2022,8 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
             if small(ui, None, "x^2", crate::tl_id!("ui.superscript"), crate::tl_id!("ui.superscript"), view.marks.superscript, t).clicked() {
                 acts.push(Act::Mark("superscript"));
             }
-            colour_palette(ui, true, view.text_highlight, view.text_highlight_mixed, t, acts);
-            colour_palette(ui, false, view.text_colour, view.text_colour_mixed, t, acts);
+            colour_palette(ui, true, view.text_highlight, t, acts);
+            colour_palette(ui, false, view.text_colour, t, acts);
             align_menu(ui, t, acts);
             if small(ui, Some(Icon::Quote), "", crate::tl_id!("ui.quote_2"), crate::tl_id!("ui.quote_this_paragraph"), false, t).clicked() {
                 acts.push(Act::Block("quote"));
@@ -2839,7 +2839,7 @@ fn popup_button(ui: &mut Ui, glyph: impl FnOnce(&egui::Painter, egui::Rect), tip
     whole.on_hover_text(tip)
 }
 /// palette: Automatic or No Colour first, then the colours by name.
-fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, mixed: bool, t: &Tokens, acts: &mut Vec<Act>) {
+fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, t: &Tokens, acts: &mut Vec<Act>) {
     let (label, tip) = if highlight {
         (crate::tl_id!("ui.text_highlight_colour"), crate::tl_id!("ui.text_highlight_colour_tip"))
     } else {
@@ -2874,17 +2874,27 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
         ui.set_min_width(236.0);
         ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
         let none = if highlight { crate::tl_id!("ui.no_colour") } else { crate::tl_id!("ui.automatic_colour") };
-        ui.horizontal(|ui| {
-            if !highlight {
-                // OneNote's Automatic row leads with a black square.
+        // The first row of the Font Colour menu (Automatic). Highlight puts No Color at the bottom, as Word does.
+        let none_row = |ui: &mut Ui, acts: &mut Vec<Act>| {
+            ui.horizontal(|ui| {
+                // Both menus lead their first row with a square: black for Automatic, a white square with
+                // a grey edge for No Color.
                 let (sw, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
-                ui.painter().rect_filled(sw, 1.0, egui::Color32::BLACK);
-            }
-            if ui.selectable_label(current == Some(None), none).clicked() {
-                acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
-                ui.close();
-            }
-        });
+                if highlight {
+                    ui.painter().rect_filled(sw, 1.0, egui::Color32::WHITE);
+                    ui.painter().rect_stroke(sw, 1.0, egui::Stroke::new(1.0, t.muted), egui::StrokeKind::Inside);
+                } else {
+                    ui.painter().rect_filled(sw, 1.0, egui::Color32::BLACK);
+                }
+                if ui.selectable_label(current == Some(None), none).clicked() {
+                    acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
+                    ui.close();
+                }
+            });
+        };
+        if !highlight {
+            none_row(ui, acts);
+        }
         // Font: the Theme Colors grid, then the Standard row (which has no Black; Black is in the theme row).
         let list =
             if highlight { crate::textcolour::highlights().to_vec() } else { crate::textcolour::font_colours().iter().skip(1).copied().collect() };
@@ -2907,11 +2917,12 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
                     ui.end_row();
                 }
             });
-            ui.label(egui::RichText::new(crate::tl_id!("ui.standard_colors")).strong());
         }
-        // The name of the colour under the pointer or the keyboard, else of the one in use, is
-        // written under the swatches (issue #373), so a colour is picked by name as well as by look.
-        let mut named: Option<&str> = list.iter().find(|(_, hex)| current.flatten() == Some(*hex)).map(|(name, _)| *name);
+        // Word's heading for the grid: "Highlight Colors" for highlights, "Standard Colors" for font colours.
+        let heading = if highlight { crate::tl_id!("ui.highlight_colors") } else { crate::tl_id!("ui.standard_colors") };
+        ui.label(egui::RichText::new(heading).strong());
+        // Highlights run five to a row, as in Word; font colours run ten.
+        let per_row = if highlight { 5 } else { 10 };
         egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(18.0).show(ui, |ui| {
             for (i, (name, hex)) in list.iter().enumerate() {
                 let chosen = current.flatten() == Some(*hex);
@@ -2922,38 +2933,25 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
                 ui.painter().rect_stroke(r.shrink(1.0), 3.0, egui::Stroke::new(if chosen { 2.0 } else { 1.0 }, edge), egui::StrokeKind::Inside);
                 let n = (*name).to_string();
                 swatch.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, true, chosen, n.clone()));
-                if swatch.hovered() || swatch.has_focus() {
-                    named = Some(name);
-                }
                 if swatch.on_hover_text(*name).clicked() {
                     let value = Some((*hex).to_string());
                     acts.push(if highlight { Act::TextHighlight(value) } else { Act::TextColour(value) });
                     ui.close();
                 }
-                if i % 10 == 9 {
+                if i % per_row == per_row - 1 {
                     ui.end_row();
                 }
             }
         });
+        if highlight {
+            none_row(ui, acts);
+        }
         ui.add_space(4.0);
         if ui.button(crate::tl_id!("ui.more_colours")).clicked() {
             acts.push(Act::OpenMoreColours { highlight, current: current.flatten().map(str::to_owned) });
             ui.close();
         }
         ui.add_space(2.0);
-        // With nothing named: a colour outside the palette by its value, a selection of more than
-        // one colour as Mixed, and otherwise the default.
-        let caption = match (named, current) {
-            (Some(n), _) => crate::tl!(n).to_owned(),
-            (None, Some(Some(hex))) => hex.to_owned(),
-            (None, None) if mixed => crate::tl_id!("ui.mixed").to_owned(),
-            _ => (if highlight { crate::tl_id!("ui.no_colour") } else { crate::tl_id!("ui.automatic_colour") }).to_owned(),
-        };
-        // The caption is shown for highlights only; the Font Colour menu has none, as OneNote's.
-        if highlight {
-            let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 16.0), Sense::hover());
-            ui.painter().text(line.left_center(), Align2::LEFT_CENTER, caption, egui::FontId::proportional(12.0), t.text);
-        }
     });
 }
 
