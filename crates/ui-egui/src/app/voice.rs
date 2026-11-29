@@ -117,7 +117,7 @@ impl VoiceUi {
 /// there is no caret or it sits somewhere words cannot go (a table, code, a picture).
 #[derive(Clone)]
 enum Anchor {
-    Caret(pageedit::Caret),
+    Caret(Box<pageedit::Caret>),
     End,
 }
 
@@ -488,7 +488,7 @@ impl NoteCraftApp {
                     && ed.blocks.get(caret.block).is_some_and(|b| validate_voice_block(b).is_ok())
                     && caret.selection.0.max(caret.selection.1) <= caret.text.chars().count() =>
             {
-                Anchor::Caret(caret.clone())
+                Anchor::Caret(Box::new(caret.clone()))
             }
             _ => Anchor::End,
         };
@@ -618,7 +618,7 @@ impl NoteCraftApp {
         }
         if let Some(step) = ed.history.here_mut() {
             step.caret = match &ticket.anchor {
-                Anchor::Caret(c) => Some(c.clone()),
+                Anchor::Caret(c) => Some(c.as_ref().clone()),
                 Anchor::End => before_caret,
             };
         }
