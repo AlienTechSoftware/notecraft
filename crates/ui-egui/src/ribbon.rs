@@ -2818,17 +2818,16 @@ fn popup_button(ui: &mut Ui, glyph: impl FnOnce(&egui::Painter, egui::Rect), tip
     let arrow_rect = egui::Rect::from_min_max(egui::pos2(rect.max.x - 14.0, rect.min.y), rect.max);
     let glyph_resp = ui.interact(glyph_rect, ui.id().with(("popup-glyph", tip)), Sense::click());
     let arrow_resp = ui.interact(arrow_rect, ui.id().with(("popup-arrow", tip)), Sense::click());
-    let hot = glyph_resp.hovered() || arrow_resp.hovered();
     let painter = ui.painter_at(rect);
-    if hot {
-        painter.rect_filled(rect.shrink(1.0), 3.0, t.band_hover);
+    // As Word's split buttons: each part takes its own hover fill, and there is no divider line at rest.
+    if glyph_resp.hovered() {
+        painter.rect_filled(glyph_rect.shrink(1.0), 3.0, t.band_hover);
+    }
+    if arrow_resp.hovered() {
+        painter.rect_filled(arrow_rect.shrink(1.0), 3.0, t.band_hover);
     }
     glyph(&painter, glyph_rect);
-    // The divider and the arrow, drawn as a small chevron.
-    painter.line_segment(
-        [egui::pos2(arrow_rect.min.x, rect.min.y + 5.0), egui::pos2(arrow_rect.min.x, rect.max.y - 5.0)],
-        egui::Stroke::new(1.0, t.muted),
-    );
+    // The arrow, drawn as a small chevron.
     let c = arrow_rect.center();
     painter.add(egui::Shape::line(vec![c + vec2(-3.5, -1.5), c + vec2(0.0, 2.0), c + vec2(3.5, -1.5)], egui::Stroke::new(1.4, t.text)));
     let tip_text = tip.to_owned();
