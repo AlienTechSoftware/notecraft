@@ -2870,7 +2870,8 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
     let name_text = label.to_string();
     let resp = popup_button(ui, draw_glyph, &name_text, t).on_hover_text(tip);
     egui::Popup::menu(&resp).id(ui.id().with(("colour-palette", highlight))).show(|ui| {
-        ui.set_min_width(180.0);
+        // Sized to Word's Font Colour menu: a wide popup with 18-point swatches and 3-point gaps.
+        ui.set_min_width(236.0);
         ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
         let none = if highlight { crate::tl_id!("ui.no_colour") } else { crate::tl_id!("ui.automatic_colour") };
         ui.horizontal(|ui| {
@@ -2889,10 +2890,10 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
             if highlight { crate::textcolour::highlights().to_vec() } else { crate::textcolour::font_colours().iter().skip(1).copied().collect() };
         if !highlight {
             ui.label(egui::RichText::new(crate::tl_id!("ui.theme_colors")).strong());
-            egui::Grid::new("theme-colour-grid").spacing(vec2(3.0, 3.0)).min_col_width(16.0).show(ui, |ui| {
+            egui::Grid::new("theme-colour-grid").spacing(vec2(3.0, 3.0)).min_col_width(18.0).show(ui, |ui| {
                 for row in crate::textcolour::theme_colour_grid() {
                     for hex in row {
-                        let (r, swatch) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
+                        let (r, swatch) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
                         let fill = crate::textcolour::parse(&hex).unwrap_or(t.text);
                         ui.painter().rect_filled(r, 2.0, fill);
                         if swatch.hovered() {
@@ -2911,10 +2912,10 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
         // The name of the colour under the pointer or the keyboard, else of the one in use, is
         // written under the swatches (issue #373), so a colour is picked by name as well as by look.
         let mut named: Option<&str> = list.iter().find(|(_, hex)| current.flatten() == Some(*hex)).map(|(name, _)| *name);
-        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(16.0).show(ui, |ui| {
+        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(18.0).show(ui, |ui| {
             for (i, (name, hex)) in list.iter().enumerate() {
                 let chosen = current.flatten() == Some(*hex);
-                let (r, swatch) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::click());
+                let (r, swatch) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
                 let fill = crate::textcolour::parse(hex).unwrap_or(t.text);
                 ui.painter().rect_filled(r.shrink(2.0), 3.0, fill);
                 let edge = if chosen || swatch.hovered() || swatch.has_focus() { t.accent } else { t.container_border };
