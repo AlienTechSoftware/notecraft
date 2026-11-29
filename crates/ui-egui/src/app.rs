@@ -1067,6 +1067,9 @@ struct FormatPaint {
 /// The body font of new pages (#542): Noto Sans, bundled with the app, unless the user changes it.
 pub(crate) const DEFAULT_BODY_FONT: &str = "Noto Sans";
 
+/// The position of a pending format that has no place yet: the first text typed takes it.
+const UNPLACED: usize = usize::MAX;
+
 #[derive(Clone, Debug, Default)]
 struct PendingFormat {
     block: usize,
@@ -1241,11 +1244,18 @@ impl Editor {
     }
 
     fn apply_pending_format(&mut self, before: Option<&pageedit::Caret>) {
-        let Some(pending) = self.pending_format.take() else { return };
-        let (block, at) = (pending.block, pending.at);
+        let Some(mut pending) = self.pending_format.take() else { return };
         let (Some(before), Some(caret)) = (before, self.caret.as_mut()) else {
+            self.pending_format = Some(pending);
             return;
         };
+        // A default set for a new page is not placed yet: it takes the first text typed, wherever the
+        // caret is then (#542).
+        if pending.at == UNPLACED {
+            pending.block = before.block;
+            pending.at = before.selection.0;
+        }
+        let (block, at) = (pending.block, pending.at);
         if before.block != block || caret.block != block || before.selection != (at, at) || caret.cell.is_some() {
             return;
         }
@@ -3908,13 +3918,14 @@ impl NoteCraftApp {
         }
     }
 
-    fn create_page_in(&mut self, parent: &Path) {
+    pub fn create_page_in(&mut self, parent: &Path) {
         if let Some(Output::Path(page)) = self.run("node.create", &params(&[("parent", &path_str(parent)), ("kind", "page")])) {
             self.open_page(&page);
             // New pages start in the default body font (#542): the text typed first takes it, as a
             // font chosen at the caret does. The app's own text keeps its font.
             if let Some(ed) = self.editor.as_mut() {
-                ed.pending_format = Some(PendingFormat { block: 0, at: 0, family: Some(DEFAULT_BODY_FONT.to_owned()), ..Default::default() });
+                ed.pending_format =
+                    Some(PendingFormat { block: UNPLACED, at: UNPLACED, family: Some(DEFAULT_BODY_FONT.to_owned()), ..Default::default() });
             }
             self.say_new_page(parent);
         }
@@ -13610,6 +13621,7 @@ impl NoteCraftApp {
                             if moved.changed.blocks && ui.input(|input| input.events.iter().any(|event| matches!(event, egui::Event::Text(_)))) {
                                 ed.apply_pending_format(before_caret.as_ref());
                             } else if let Some(pending) = ed.pending_format.as_ref()
+                                && pending.at != UNPLACED
                                 && ed.caret.as_ref().is_none_or(|caret| caret.block != pending.block || caret.selection != (pending.at, pending.at))
                             {
                                 ed.pending_format = None;
