@@ -2801,7 +2801,14 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
     let painter = ui.painter_at(rect);
     small_back(&painter, rect, &resp, on, t);
     let left = Rect::from_center_size(egui::pos2(rect.min.x + 11.0, rect.center().y), vec2(15.0, 15.0));
-    ribbon_icons::paint(&painter, left, mark, mark.color(t.text, t.accent));
+    // Fluent icons where NoteCraft has them: Format Painter in colour, Cut and Copy in monochrome
+    // at the 16px size Fluent draws for small controls.
+    match mark {
+        Mark::Painter => icons::paint_colour_svg(ui, left, "paint_brush", include_bytes!("../assets/fluent-color/paint_brush.svg"), ui.is_enabled()),
+        Mark::Cut => icons::paint_mono_svg(ui, left, "cut16", include_bytes!("../assets/fluent/cut16.svg"), t.text),
+        Mark::Copy => icons::paint_mono_svg(ui, left, "copy16", include_bytes!("../assets/fluent/copy16.svg"), t.text),
+        _ => ribbon_icons::paint(&painter, left, mark, mark.color(t.text, t.accent)),
+    }
     painter.text(egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, font, t.text);
     let enabled = ui.is_enabled();
     let name = label.to_string();

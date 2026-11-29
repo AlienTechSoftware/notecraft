@@ -656,6 +656,18 @@ pub fn paint_paste(ui: &Ui, rect: Rect, enabled: bool) {
         .paint_at(ui, rect);
 }
 
+/// A Fluent colour icon in its own colours, for a small control. It is only faded when the control
+/// is disabled.
+pub fn paint_colour_svg(ui: &Ui, rect: Rect, name: &'static str, bytes: &'static [u8], enabled: bool) {
+    let tint = if enabled { Color32::WHITE } else { Color32::from_white_alpha(90) };
+    egui::Image::from_bytes(format!("bytes://notecraft-fluent-color/{name}.svg"), bytes).fit_to_exact_size(rect.size()).tint(tint).paint_at(ui, rect);
+}
+
+/// A monochrome Fluent icon in `colour`, for a small control.
+pub fn paint_mono_svg(ui: &Ui, rect: Rect, name: &str, bytes: &[u8], colour: Color32) {
+    coloured_svg(name, bytes, colour).fit_to_exact_size(rect.size()).paint_at(ui, rect);
+}
+
 /// A monochrome Fluent icon drawn in `colour`. The SVG is drawn in one near-black, and a tint
 /// can only multiply that, so it can never show a light icon. The colour is written into the
 /// file instead, and the picture is keyed by that colour so each colour is loaded once.
