@@ -105,7 +105,7 @@ fn cell_colour(q: i32, r: i32) -> Color32 {
 }
 
 /// The hexagon colour wheel: a click takes the clicked cell's colour into `colour`.
-fn hex_wheel(ui: &mut Ui, colour: &mut Color32) {
+fn hex_wheel(ui: &mut Ui, colour: &mut Color32, t: &Tokens) {
     let (rect, resp) = ui.allocate_exact_size(vec2(260.0, 250.0), Sense::click());
     let origin = rect.center();
     let painter = ui.painter_at(rect);
@@ -118,7 +118,10 @@ fn hex_wheel(ui: &mut Ui, colour: &mut Color32) {
                 centre + vec2(angle.cos(), angle.sin()) * (HEX * 0.94)
             })
             .collect();
-        painter.add(Shape::convex_polygon(points, cell_colour(q, r), Stroke::NONE));
+        let fill = if q == 0 && r == 0 { Color32::WHITE } else { cell_colour(q, r) };
+        // The colour in use is outlined in the accent colour, so it can be found in the wheel.
+        let edge = if fill == *colour { Stroke::new(2.0, t.accent) } else { Stroke::NONE };
+        painter.add(Shape::convex_polygon(points, fill, edge));
     }
     if resp.clicked()
         && let Some(pointer) = resp.interact_pointer_pos()
@@ -157,7 +160,7 @@ fn preview(ui: &mut Ui, caption: &str, colour: Color32, t: &Tokens) {
     let top = egui::Rect::from_min_max(rect.min, egui::pos2(rect.max.x, mid));
     ui.painter().rect_filled(top, 0.0, colour);
     ui.painter().rect_filled(egui::Rect::from_min_max(egui::pos2(rect.min.x, mid), rect.max), 0.0, Color32::WHITE);
-    ui.painter().rect_stroke(rect, 0.0, Stroke::new(1.0, t.text), egui::StrokeKind::Inside);
+    ui.painter().rect_stroke(rect, 0.0, Stroke::new(1.0, t.container_border), egui::StrokeKind::Inside);
 }
 
 /// Saturation and value square and the hue bar, sized as Word's Custom tab.
@@ -307,6 +310,36 @@ fn custom_tab(ui: &mut Ui, colour: &mut Color32) {
     ui.ctx().data_mut(|d| d.insert_temp(hex_id, (*colour, buffer)));
 }
 
+/// A tab control: a row of tabs with the chosen one underlined in the accent colour, over a theme
+/// baseline, as Word's dialogs have. Returns the index of the tab clicked this frame, if any.
+pub fn tab_strip(ui: &mut Ui, labels: &[&str], selected: usize, t: &Tokens) -> Option<usize> {
+    let mut picked = None;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+        for (i, label) in labels.iter().enumerate() {
+            let on = i == selected;
+            let font = egui::FontId::proportional(13.0);
+            let width = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 24.0;
+            let (rect, resp) = ui.allocate_exact_size(vec2(width.max(72.0), 30.0), Sense::click());
+            if resp.hovered() && !on {
+                ui.painter().rect_filled(rect, 0.0, t.row_hover);
+            }
+            let ink = if on { t.text } else { t.muted };
+            ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, *label, font, ink);
+            // The underline: accent under the chosen tab, the theme's baseline under the others.
+            let line = if on { Stroke::new(2.0, t.accent) } else { Stroke::new(1.0, t.container_border) };
+            ui.painter().hline(rect.x_range(), rect.bottom() - 1.0, line);
+            // The tab is a named button that says whether it is chosen, for screen readers and tests.
+            let name = (*label).to_string();
+            resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, true, on, name.clone()));
+            if resp.clicked() {
+                picked = Some(i);
+            }
+        }
+    });
+    picked
+}
+
 /// A movable window holding the picker with Standard and Custom tabs, and OK and Cancel. `colour`
 /// is edited in place. The window keeps its place, so it can be moved out of the way.
 pub fn window(ctx: &Context, title: &str, colour: &mut Color32, tokens: &Tokens) -> Outcome {
@@ -334,19 +367,16 @@ pub fn window(ctx: &Context, title: &str, colour: &mut Color32, tokens: &Tokens)
         .fixed_size(vec2(WINDOW_SIZE.0, WINDOW_SIZE.1))
         .frame(crate::app::modal_frame(tokens))
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                if ui.selectable_label(tab == Tab::Standard, crate::tl_id!("ui.colour_standard_tab")).clicked() {
-                    tab = Tab::Standard;
-                }
-                if ui.selectable_label(tab == Tab::Custom, crate::tl_id!("ui.colour_custom_tab")).clicked() {
-                    tab = Tab::Custom;
-                }
-            });
+            let labels = [crate::tl_id!("ui.colour_standard_tab"), crate::tl_id!("ui.colour_custom_tab")];
+            let index = if tab == Tab::Standard { 0 } else { 1 };
+            if let Some(i) = tab_strip(ui, &labels, index, tokens) {
+                tab = if i == 0 { Tab::Standard } else { Tab::Custom };
+            }
             ui.add_space(4.0);
             ui.horizontal_top(|ui| {
                 ui.vertical(|ui| match tab {
                     Tab::Standard => {
-                        hex_wheel(ui, colour);
+                        hex_wheel(ui, colour, tokens);
                         ui.add_space(4.0);
                         grey_strip(ui, colour);
                     }
@@ -365,7 +395,9 @@ pub fn window(ctx: &Context, title: &str, colour: &mut Color32, tokens: &Tokens)
                 if ui.add_sized(size, egui::Button::new(crate::tl_id!("ui.cancel"))).clicked() {
                     outcome = Outcome::Cancel;
                 }
-                if ui.add_sized(size, egui::Button::new(crate::tl_id!("ui.ok"))).clicked() {
+                // OK is the accent button, as the app's other primary buttons are.
+                let ok = egui::Button::new(egui::RichText::new(crate::tl_id!("ui.ok")).color(tokens.band_text)).fill(tokens.accent);
+                if ui.add_sized(size, ok).clicked() {
                     outcome = Outcome::Apply(*colour);
                 }
             });
