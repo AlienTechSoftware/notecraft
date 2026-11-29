@@ -133,6 +133,30 @@ mod tests {
     }
 
     #[test]
+    fn literal_style_text_with_no_style_reads_back_as_text() {
+        let blocks = crate::markdown::parse("- \\<!--list:square--> not a style\n");
+        assert!(matches!(&blocks[0], crate::markdown::Block::Item { style: None, .. }), "{blocks:?}");
+        let written = crate::render::blocks_to_markdown(&blocks);
+        let again = crate::markdown::parse(&written);
+        assert!(matches!(&again[0], crate::markdown::Block::Item { style: None, .. }), "still text after a save: {written}");
+    }
+
+    #[test]
+    fn a_style_name_with_a_quote_is_escaped_in_html() {
+        let blocks = vec![crate::markdown::Block::Item {
+            ordered: false,
+            number: 0,
+            task: None,
+            depth: 0,
+            spans: Vec::new(),
+            emoji: Vec::new(),
+            style: Some("a\"b".to_string()),
+        }];
+        let html = crate::render::blocks_to_html(&blocks);
+        assert!(html.contains("data-list=\"a&quot;b\""), "the quote is escaped: {html}");
+    }
+
+    #[test]
     fn a_bullet_style_draws_its_mark_and_an_unknown_name_falls_back() {
         assert_eq!(marker(false, 1, Some("square")), "\u{25A0}");
         assert_eq!(marker(false, 1, Some("no-such-style")), "\u{2022}");

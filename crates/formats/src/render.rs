@@ -43,7 +43,10 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                 if let Some(done) = task {
                     out.push_str(if *done { "[x] " } else { "[ ] " });
                 }
-                out.push_str(&escape_task_box(&spans_to_markdown(spans)));
+                // Text that starts like a style comment is escaped when the item has no style, so it reads back as text (review of #612).
+                let body = spans_to_markdown(spans);
+                let body = if style.is_none() && body.starts_with("<!--list:") { format!("\\{body}") } else { escape_task_box(&body) };
+                out.push_str(&body);
                 out.push('\n');
             }
             Block::Quote(spans, _) => {
@@ -557,7 +560,8 @@ fn render_html_list(blocks: &[Block], at: &mut usize, depth: usize, ordered: boo
             None => "",
         };
         // The library style rides on the item as a data attribute, so a page read back keeps it (#543).
-        let style_attr = style.as_ref().map(|name| format!(" data-list=\"{name}\"")).unwrap_or_default();
+        // The name is escaped, so a quote in it cannot end the attribute early (review of #612).
+        let style_attr = style.as_ref().map(|name| format!(" data-list=\"{}\"", crate::html::escape(name))).unwrap_or_default();
         out.push_str(&format!("<li{}{style_attr}>{box_text}{}", emoji_attr(emoji), spans_to_html(spans)));
         *at += 1;
         if let Some(Block::Item { depth: child_depth, ordered: child_ordered, .. }) = blocks.get(*at)

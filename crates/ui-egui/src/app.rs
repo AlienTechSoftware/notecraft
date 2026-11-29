@@ -7694,14 +7694,20 @@ impl NoteCraftApp {
                 // The library applies to the items in the selection; paragraphs there become items of
                 // the library's kind first (#543).
                 let kind = if *numbered { "number" } else { "bullet" };
+                // Undo takes back the whole change; the numbers follow the new kind (review of #612).
+                Self::remember_step(ed);
                 for i in range {
                     if ed.blocks.get(i).is_some_and(|b| !matches!(b, Block::Item { .. })) {
                         pageedit::set_kind(&mut ed.blocks, i, kind);
                     }
-                    if let Some(Block::Item { style: current, .. }) = ed.blocks.get_mut(i) {
+                    if let Some(Block::Item { ordered, style: current, .. }) = ed.blocks.get_mut(i) {
+                        *ordered = *numbered;
                         *current = style.clone();
                     }
                 }
+                pageedit::renumber(&mut ed.blocks);
+                ed.rebuild_body();
+                Self::mark_dirty_from_blocks(ed);
             }
             ribbon::Act::Block(kind) => {
                 // All of them are that kind already: the same button turns them back into text.
@@ -7810,12 +7816,16 @@ impl NoteCraftApp {
                 let Some(ed) = self.editor.as_mut() else { return };
                 let Some(index) = ed.caret.as_ref().map(|caret| caret.block) else { return };
                 Self::remember_step(ed);
-                if ed.blocks.get(index).is_some_and(|b| !matches!(b, notecraft_formats::markdown::Block::Item { .. })) {
+                let is_item = matches!(ed.blocks.get(index), Some(notecraft_formats::markdown::Block::Item { .. }));
+                if !is_item {
                     pageedit::set_kind(&mut ed.blocks, index, if numbered { "number" } else { "bullet" });
                 }
-                if let Some(notecraft_formats::markdown::Block::Item { style: current, .. }) = ed.blocks.get_mut(index) {
+                // A bullet item chosen from the numbering library becomes numbered, and the numbers follow (review of #612).
+                if let Some(notecraft_formats::markdown::Block::Item { ordered, style: current, .. }) = ed.blocks.get_mut(index) {
+                    *ordered = numbered;
                     *current = style;
                 }
+                pageedit::renumber(&mut ed.blocks);
                 ed.rebuild_body();
                 Self::mark_dirty_from_blocks(ed);
                 Self::remember_edit(ed);
@@ -10059,7 +10069,7 @@ impl NoteCraftApp {
                 return;
             }
             let pending = ed.pending_format.get_or_insert_with(|| PendingFormat { block: caret.block, at: lo, ..Default::default() });
-            if pending.block != caret.block || pending.at != lo {
+            if pending.at != UNPLACED && (pending.block != caret.block || pending.at != lo) {
                 *pending = PendingFormat { block: caret.block, at: lo, ..Default::default() };
             }
             match mark {
@@ -10362,7 +10372,7 @@ impl NoteCraftApp {
             )
         {
             let pending = ed.pending_format.get_or_insert_with(|| PendingFormat { block: caret.block, at: lo, ..Default::default() });
-            if pending.block != caret.block || pending.at != lo {
+            if pending.at != UNPLACED && (pending.block != caret.block || pending.at != lo) {
                 *pending = PendingFormat { block: caret.block, at: lo, ..Default::default() };
             }
             pending.family = Some(family.to_owned());
@@ -10433,7 +10443,7 @@ impl NoteCraftApp {
         };
         if caret.selection.0 == caret.selection.1 {
             let pending = ed.pending_format.get_or_insert_with(|| PendingFormat { block: caret.block, at: caret.selection.0, ..Default::default() });
-            if pending.block != caret.block || pending.at != caret.selection.0 {
+            if pending.at != UNPLACED && (pending.block != caret.block || pending.at != caret.selection.0) {
                 *pending = PendingFormat { block: caret.block, at: caret.selection.0, ..Default::default() };
             }
             match format {
@@ -10485,7 +10495,7 @@ impl NoteCraftApp {
                 return;
             }
             let pending = ed.pending_format.get_or_insert_with(|| PendingFormat { block: caret.block, at: caret.selection.0, ..Default::default() });
-            if pending.block != caret.block || pending.at != caret.selection.0 {
+            if pending.at != UNPLACED && (pending.block != caret.block || pending.at != caret.selection.0) {
                 *pending = PendingFormat { block: caret.block, at: caret.selection.0, ..Default::default() };
             }
             pending.size = Some(size);
