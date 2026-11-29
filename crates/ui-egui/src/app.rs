@@ -12366,13 +12366,32 @@ impl NoteCraftApp {
                             if card.hovered() {
                                 ui.painter().rect_filled(rect, 4.0, tokens.row_hover);
                             }
+                            // The keyboard's place is ringed as well as lit, as in the menus.
+                            if card.has_focus() {
+                                ui.painter().rect_stroke(rect.shrink(0.5), 4.0, egui::Stroke::new(1.5, tokens.accent), egui::StrokeKind::Inside);
+                            }
                             // The thumbnail is the page the template makes: its own words and paper.
-                            let (body, paper, picture, page_colour) = match &template.source {
-                                notecraft_store::page_templates::Source::BuiltIn(b) => {
-                                    (b.body, b.paper, b.background, b.colour.and_then(crate::textcolour::parse))
-                                }
-                                notecraft_store::page_templates::Source::Saved(_) => ("", None, None, None),
-                            };
+                            // A saved template's thumbnail is its own page: its words, paper and colour.
+                            let (body, paper_name, picture, page_colour): (String, Option<String>, Option<&str>, Option<egui::Color32>) =
+                                match &template.source {
+                                    notecraft_store::page_templates::Source::BuiltIn(b) => {
+                                        (b.body.to_string(), b.paper.map(str::to_string), b.background, b.colour.and_then(crate::textcolour::parse))
+                                    }
+                                    notecraft_store::page_templates::Source::Saved(dir) => match notecraft_store::page::load_page(dir) {
+                                        Ok(page) => {
+                                            let (paper, colour) = notecraft_store::page::appearance(dir).unwrap_or((None, None));
+                                            let html = page.format == notecraft_model::PageFormat::Html;
+                                            let page_colour = colour.as_deref().and_then(crate::textcolour::parse).or_else(|| {
+                                                colour.as_deref().and_then(notecraft_model::NodeColor::parse).map(|c| {
+                                                    let (r, g, b) = c.rgb(false);
+                                                    egui::Color32::from_rgb(r, g, b)
+                                                })
+                                            });
+                                            (crate::template_thumb::plain_words(&page.body, html), paper, None, page_colour)
+                                        }
+                                        Err(_) => (String::new(), None, None, None),
+                                    },
+                                };
                             let rtl = ui.layout().prefer_right_to_left();
                             let colours = crate::template_thumb::Colours {
                                 page: page_colour.unwrap_or(tokens.editor),
@@ -12383,11 +12402,19 @@ impl NoteCraftApp {
                             };
                             let thumb =
                                 egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.top() + 6.0 + THUMB_H / 2.0), vec2(THUMB_W, THUMB_H));
-                            crate::template_thumb::paint(ui, thumb, body, crate::template_thumb::paper_for(paper), colours, rtl, picture);
+                            crate::template_thumb::paint(
+                                ui,
+                                thumb,
+                                &body,
+                                crate::template_thumb::paper_for(paper_name.as_deref()),
+                                colours,
+                                rtl,
+                                picture,
+                            );
                             // The name under the thumbnail, wrapped to the card's width.
-                            let galley = ui.painter().layout(label.clone(), egui::FontId::proportional(12.0), tokens.text, CARD_W - 10.0);
-                            let at = egui::pos2(rect.center().x - galley.size().x / 2.0, thumb.bottom() + 4.0);
-                            ui.painter().galley(at, galley, tokens.text);
+                            // Drawn by the bidi painter, so a name that mixes directions reads in order.
+                            let at = egui::pos2(rect.center().x, thumb.bottom() + 9.0);
+                            crate::bidi::line_at(ui, ui.painter(), at, egui::Align2::CENTER_CENTER, &label, 12.0, tokens.text, None);
                             if card.on_hover_text(crate::tl_id!("ui.add_a_page_from_this_template")).clicked() {
                                 chosen = Some((template.id.clone(), label));
                             }
@@ -13593,10 +13620,10 @@ impl NoteCraftApp {
                     // The picture repeats behind the words, over the colour.
                     if let Some(picture) = ed.background.as_deref() {
                         if let Some(bytes) = ed.background_image.clone() {
-                            crate::page_background::paint_image(ui, viewport, picture, bytes);
+                            crate::page_background::paint_image(ui, viewport, picture, bytes, self.canvas_pan);
                         } else {
                             let rtl = ui.layout().prefer_right_to_left();
-                            crate::page_background::paint(ui, viewport, picture, rtl);
+                            crate::page_background::paint(ui, viewport, picture, rtl, self.canvas_pan);
                         }
                     }
                 }

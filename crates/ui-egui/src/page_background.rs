@@ -5,7 +5,7 @@
 //! the user chose (`assets/<file>`) is read by the page and repeats across it.
 
 use egui::load::Bytes;
-use egui::{Rect, Ui, UiBuilder, pos2, vec2};
+use egui::{Rect, Ui, UiBuilder, Vec2, pos2, vec2};
 
 /// The side of one tile across the whole page, in points.
 pub const TILE: f32 = 120.0;
@@ -53,17 +53,22 @@ pub fn placement(name: &str) -> Option<(&str, Edge)> {
 
 /// Draws the bundled picture `name` on the page area `area`: as a margin strip on the page's
 /// start edge when the name says so, otherwise repeated across the whole area. Clipped to `area`.
-pub fn paint(ui: &mut Ui, area: Rect, name: &str, rtl: bool) {
-    paint_scaled(ui, area, name, rtl, 1.0);
+pub fn paint(ui: &mut Ui, area: Rect, name: &str, rtl: bool, pan: Vec2) {
+    paint_scaled_at(ui, area, name, rtl, 1.0, pan);
 }
 
-/// [`paint`] with every size multiplied by `scale`, for a thumbnail of a page.
+/// [`paint`] with every size multiplied by `scale`, for a thumbnail of a page (which does not
+/// scroll, so it takes no pan).
 pub fn paint_scaled(ui: &mut Ui, area: Rect, name: &str, rtl: bool, scale: f32) {
+    paint_scaled_at(ui, area, name, rtl, scale, Vec2::ZERO);
+}
+
+fn paint_scaled_at(ui: &mut Ui, area: Rect, name: &str, rtl: bool, scale: f32, pan: Vec2) {
     let Some((base, edge)) = placement(name) else { return };
     let Some((key, bytes)) = picture(base) else { return };
     let right = match edge {
         Edge::Tiled => {
-            tile(ui, area, key, Bytes::from(bytes), TILE * scale, false);
+            tile(ui, area, key, Bytes::from(bytes), TILE * scale, false, pan);
             return;
         }
         Edge::Left => false,
@@ -72,13 +77,13 @@ pub fn paint_scaled(ui: &mut Ui, area: Rect, name: &str, rtl: bool, scale: f32) 
     };
     let width = MARGIN_W * scale;
     let column = margin_column(area, width, right);
-    tile(ui, column, key, Bytes::from(bytes), width, true);
+    tile(ui, column, key, Bytes::from(bytes), width, true, pan);
 }
 
 /// A picture the user chose for the page, repeated across the page. `key` is the picture's name
 /// in the page (its path), which tells the image loader its file type.
-pub fn paint_image(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes) {
-    tile(ui, area, key, bytes, TILE, false);
+pub fn paint_image(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes, pan: Vec2) {
+    tile(ui, area, key, bytes, TILE, false, pan);
 }
 
 fn margin_column(area: Rect, width: f32, rtl: bool) -> Rect {
@@ -91,7 +96,7 @@ fn margin_column(area: Rect, width: f32, rtl: bool) -> Rect {
 
 /// Repeats one picture across `area` at `side` points a tile, clipped to `area`. A margin strip
 /// repeats down the column only; a page is covered in both directions.
-fn tile(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes, side: f32, down_only: bool) {
+fn tile(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes, side: f32, down_only: bool, pan: Vec2) {
     // egui picks the image loader from the extension, so a bundled SVG needs `.svg` on its URI
     // (without it every tile shows the missing-image mark). A picture the user chose keeps its
     // own file name, which already has one.
@@ -99,9 +104,11 @@ fn tile(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes, side: f32, down_only: 
         if key.contains('.') { format!("bytes://notecraft-page-background/{key}") } else { format!("bytes://notecraft-page-background/{key}.svg") };
     ui.scope_builder(UiBuilder::new().id_salt(("page-background", key, down_only)).max_rect(area), |ui| {
         ui.set_clip_rect(area);
-        let mut y = area.top();
+        // The tiles move with the page's words when the canvas is panned: the first tile starts
+        // one tile above or to the left of the area, at the phase the pan puts it in.
+        let mut y = area.top() + pan.y.rem_euclid(side) - side;
         while y < area.bottom() {
-            let mut x = area.left();
+            let mut x = if down_only { area.left() } else { area.left() + pan.x.rem_euclid(side) - side };
             loop {
                 let cell = Rect::from_min_size(pos2(x, y), vec2(side, side));
                 egui::Image::from_bytes(uri.clone(), bytes.clone()).fit_to_exact_size(vec2(side, side)).paint_at(ui, cell);

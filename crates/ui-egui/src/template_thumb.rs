@@ -152,7 +152,8 @@ pub fn paint(ui: &mut egui::Ui, rect: Rect, body: &str, paper: Paper, colours: C
             }
             Mark::Check { checked } => {
                 let b = if rtl {
-                    Rect::from_min_size(pos2(x_at(4.0) - 3.0, y), vec2(3.0, 3.0))
+                    // The box sits at the margin edge, so the text bar that starts 5 points in does not run into it.
+                    Rect::from_min_size(pos2(x_at(0.0) - 3.0, y), vec2(3.0, 3.0))
                 } else {
                     Rect::from_min_size(pos2(x_at(0.0), y), vec2(3.0, 3.0))
                 };
@@ -171,6 +172,41 @@ pub fn paint(ui: &mut egui::Ui, rect: Rect, body: &str, paper: Paper, colours: C
             }
         }
     }
+}
+
+/// The words of a saved page as the marks above read them. A Markdown page is already that. An
+/// HTML page has its tags turned into the same lines: headings and list items keep their shape,
+/// and every other tag goes.
+pub fn plain_words(text: &str, html: bool) -> String {
+    if !html {
+        return text.to_string();
+    }
+    let mut out = String::new();
+    let mut tag = String::new();
+    let mut in_tag = false;
+    for ch in text.chars() {
+        if in_tag {
+            if ch == '>' {
+                in_tag = false;
+                let closing = tag.starts_with('/');
+                let name = tag.trim_start_matches('/').split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+                match (name.as_str(), closing) {
+                    ("h1" | "h2" | "h3" | "h4" | "h5" | "h6", false) => out.push_str("\n## "),
+                    ("li", false) => out.push_str("\n- "),
+                    ("p" | "div" | "li" | "tr" | "br" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6", _) => out.push('\n'),
+                    _ => {}
+                }
+                tag.clear();
+            } else {
+                tag.push(ch);
+            }
+        } else if ch == '<' {
+            in_tag = true;
+        } else {
+            out.push(ch);
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -203,6 +239,16 @@ mod tests {
                 assert!(!got.is_empty(), "{} has words, so it has marks", template.id);
             }
         }
+    }
+
+    #[test]
+    fn html_words_keep_their_shape_and_lose_their_tags() {
+        let words = plain_words("<h2>Title</h2><p>Some <b>bold</b> text</p><ul><li>one</li></ul>", true);
+        assert!(words.contains("## Title"), "{words:?}");
+        assert!(words.contains("Some bold text"), "{words:?}");
+        assert!(words.contains("- one"), "{words:?}");
+        assert!(!words.contains('<'), "no tags are left: {words:?}");
+        assert_eq!(plain_words("## kept", false), "## kept");
     }
 
     #[test]
