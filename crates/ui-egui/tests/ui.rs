@@ -8417,9 +8417,12 @@ fn a_picture_in_a_shared_box_is_moved_by_dragging_it() {
 
 /// Waits until the Print dialog has laid out its sheets.
 fn wait_for_sheets(h: &mut Harness<'_, NoteCraftApp>) {
+    use egui_kittest::kittest::NodeT as _;
     for _ in 0..200 {
         settle(h);
-        if h.query_all(egui_kittest::kittest::by().label_contains("Sheet 1 of")).next().is_some() {
+        if h.query_all_by_label_contains("Sheet 1 of").next().is_some()
+            && h.query_by_label("Save as PDF").is_some_and(|button| !button.accesskit_node().is_disabled())
+        {
             return;
         }
         std::thread::sleep(Duration::from_millis(20));
@@ -8442,7 +8445,8 @@ fn ctrl_p_previews_the_page_and_saves_it_as_a_pdf_of_its_sheets() {
     let sheets = (1..50).find(|n| h.query_by_label(&format!("Sheet 1 of {n}")).is_some()).expect("the sheets are counted");
     assert!(sheets >= 1);
 
-    h.get_by_label("Save as PDF").click();
+    // The preview resizes the centered window. Activate the ready control by its identity.
+    h.get_by_label("Save as PDF").click_accesskit();
     settle(&mut h);
     let downloads = h.state_mut().take_file_downloads();
     assert_eq!(downloads.len(), 1, "one PDF");
@@ -8457,7 +8461,7 @@ fn ctrl_p_previews_the_page_and_saves_it_as_a_pdf_of_its_sheets() {
     // Landscape turns the sheets, and the preview is laid out again.
     h.get_by_label("Landscape").click();
     wait_for_sheets(&mut h);
-    h.get_by_label("Save as PDF").click();
+    h.get_by_label("Save as PDF").click_accesskit();
     // Wait for the saved file to arrive, rather than for a fixed time (the save finishes on its own).
     let mut downloads = Vec::new();
     let deadline = std::time::Instant::now() + Duration::from_secs(60);
