@@ -991,6 +991,7 @@ fn strip_button(ui: &mut Ui, icon: SplitIcon, label: &str, tip: &str, menu: bool
     let icon_rect = Rect::from_center_size(egui::pos2(rect.left() + 15.0, rect.center().y), vec2(20.0, 20.0));
     match icon {
         SplitIcon::Icon(icon) => icons::paint_ribbon(ui, icon_rect, icon, if enabled { t.accent } else { t.muted }),
+        SplitIcon::Mark(Mark::Paste) => icons::paint_paste(ui, icon_rect, enabled),
         SplitIcon::Mark(mark) => ribbon_icons::paint(&painter, icon_rect, mark, if enabled { mark.color(t.text, t.accent) } else { t.muted }),
     }
     let pos = egui::pos2(rect.left() + 29.0, rect.center().y - galley.size().y / 2.0);
@@ -1435,6 +1436,7 @@ fn big_split(ui: &mut Ui, icon: impl Into<SplitIconArg>, label: &str, tip: &str,
             let colour = if enabled { if icon == Icon::Picture { t.ok } else { t.accent } } else { t.muted };
             icons::paint_ribbon(ui, Rect::from_center_size(at, vec2(28.0, 28.0)), icon, colour);
         }
+        SplitIcon::Mark(Mark::Paste) => icons::paint_paste(ui, Rect::from_center_size(at, vec2(24.0, 24.0)), enabled),
         SplitIcon::Mark(mark) => {
             let colour = if enabled { mark.color(t.text, t.accent) } else { t.muted };
             ribbon_icons::paint(&painter, Rect::from_center_size(at, vec2(24.0, 24.0)), mark, colour);

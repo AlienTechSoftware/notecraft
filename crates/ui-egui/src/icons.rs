@@ -646,6 +646,16 @@ pub fn paint_ribbon(ui: &Ui, rect: Rect, icon: Icon, color: Color32) {
     coloured_svg(name, bytes, color).fit_to_exact_size(rect.size()).paint_at(ui, rect);
 }
 
+/// The ribbon's Paste button: the Fluent colour clipboard, drawn in its own colours and faded
+/// only when the control is disabled (as `paint_ribbon` does for the other colour icons).
+pub fn paint_paste(ui: &Ui, rect: Rect, enabled: bool) {
+    let tint = if enabled { Color32::WHITE } else { Color32::from_white_alpha(90) };
+    egui::Image::from_bytes("bytes://notecraft-fluent-color/clipboard.svg", include_bytes!("../assets/fluent-color/clipboard.svg"))
+        .fit_to_exact_size(rect.size())
+        .tint(tint)
+        .paint_at(ui, rect);
+}
+
 /// A monochrome Fluent icon drawn in `colour`. The SVG is drawn in one near-black, and a tint
 /// can only multiply that, so it can never show a light icon. The colour is written into the
 /// file instead, and the picture is keyed by that colour so each colour is loaded once.
@@ -667,6 +677,12 @@ fn fluent_color_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
         Icon::Video => ("video", include_bytes!("../assets/fluent-color/video.svg")),
         Icon::Mic => ("mic", include_bytes!("../assets/fluent-color/mic.svg")),
         Icon::Page => ("document", include_bytes!("../assets/fluent-color/document.svg")),
+        Icon::Notebook => ("notebook", include_bytes!("../assets/fluent-color/notebook.svg")),
+        Icon::Code => ("code", include_bytes!("../assets/fluent-color/code.svg")),
+        Icon::Lock => ("lock_closed", include_bytes!("../assets/fluent-color/lock_closed.svg")),
+        Icon::Help => ("question_circle", include_bytes!("../assets/fluent-color/question_circle.svg")),
+        Icon::Pen => ("pen", include_bytes!("../assets/notecraft-color/pen.svg")),
+        Icon::Unlock => ("unlock", include_bytes!("../assets/notecraft-color/unlock.svg")),
         _ => return None,
     })
 }
@@ -686,6 +702,7 @@ fn fluent_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
         Icon::Symbol => ("symbols", include_bytes!("../assets/fluent/symbols.svg")),
         Icon::Ruler => ("ruler", include_bytes!("../assets/fluent/ruler.svg")),
         Icon::InsertSpace => ("spacebar", include_bytes!("../assets/fluent/spacebar.svg")),
+        Icon::Lasso => ("lasso", include_bytes!("../assets/fluent/lasso.svg")),
         _ => return None,
     })
 }
