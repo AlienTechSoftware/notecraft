@@ -23,6 +23,10 @@ pub struct Container {
     pub width: f32,
     /// How many of the page's blocks, in order, are in this box.
     pub blocks: usize,
+    /// Whether this box is the page's background (Set Picture as Background): its picture is
+    /// drawn behind the page, where a normal click does not reach it. Cleared, the box is an
+    /// ordinary one again, in the same place.
+    pub background: bool,
 }
 
 /// The narrowest a container may be, so one cannot be dragged into nothing.
@@ -30,12 +34,14 @@ pub const MIN_WIDTH: f32 = 120.0;
 
 impl Container {
     pub fn new(x: f32, y: f32, width: f32, blocks: usize) -> Container {
-        Container { x: x.max(0.0), y: y.max(0.0), width: width.max(MIN_WIDTH), blocks }
+        Container { x: x.max(0.0), y: y.max(0.0), width: width.max(MIN_WIDTH), blocks, background: false }
     }
 }
 
-/// Reads the line a page keeps its containers on: `x,y,width,blocks` per box, separated by
-/// semicolons. Anything that does not parse is skipped rather than guessed at.
+/// Reads the line a page keeps its containers on: `x,y,width,blocks[,background]` per box,
+/// separated by semicolons. The fifth field is `1` for a background box and is left out
+/// otherwise, so a page without one reads and writes as it always did. Anything that does not
+/// parse is skipped rather than guessed at.
 pub fn parse(text: &str) -> Vec<Container> {
     text.split(';')
         .filter_map(|part| {
@@ -44,10 +50,16 @@ pub fn parse(text: &str) -> Vec<Container> {
             let y: f32 = fields.next()?.parse().ok()?;
             let width: f32 = fields.next()?.parse().ok()?;
             let blocks: usize = fields.next()?.parse().ok()?;
+            let background = match fields.next() {
+                None => false,
+                Some("1") => true,
+                Some("0") => false,
+                Some(_) => return None,
+            };
             if fields.next().is_some() || !x.is_finite() || !y.is_finite() || !width.is_finite() {
                 return None;
             }
-            Some(Container::new(x, y, width, blocks))
+            Some(Container { background, ..Container::new(x, y, width, blocks) })
         })
         .collect()
 }
@@ -57,7 +69,10 @@ pub fn parse(text: &str) -> Vec<Container> {
 pub fn write(containers: &[Container]) -> String {
     containers
         .iter()
-        .map(|c| format!("{},{},{},{}", c.x.round() as i64, c.y.round() as i64, c.width.round() as i64, c.blocks))
+        .map(|c| {
+            let base = format!("{},{},{},{}", c.x.round() as i64, c.y.round() as i64, c.width.round() as i64, c.blocks);
+            if c.background { format!("{base},1") } else { base }
+        })
         .collect::<Vec<_>>()
         .join("; ")
 }
@@ -143,6 +158,16 @@ mod tests {
         let line = write(&boxes);
         assert_eq!(line, "0,0,420,3; 460,24,300,2");
         assert_eq!(parse(&line), boxes);
+    }
+
+    #[test]
+    fn a_background_box_keeps_its_flag_and_an_ordinary_one_keeps_its_line() {
+        let back = Container { background: true, ..Container::new(10.0, 20.0, 300.0, 1) };
+        let line = write(&[back, Container::new(0.0, 0.0, 420.0, 2)]);
+        assert_eq!(line, "10,20,300,1,1; 0,0,420,2", "only a background box carries the extra field");
+        assert_eq!(parse(&line), vec![back, Container::new(0.0, 0.0, 420.0, 2)]);
+        assert_eq!(parse("1,2,3,4,0")[0].background, false);
+        assert!(parse("1,2,3,4,yes").is_empty(), "the flag is 1 or 0, nothing else");
     }
 
     #[test]

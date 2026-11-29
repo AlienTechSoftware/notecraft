@@ -2185,7 +2185,7 @@ fn start_a_box(blocks: &mut Vec<Block>, boxes: &mut Vec<Container>, caret: &mut 
     blocks.push(Block::Paragraph(Vec::new(), Vec::new()));
     let block_idx = blocks.len() - 1;
     let box_idx = boxes.len();
-    boxes.push(Container { x: at.x, y: at.y, width, blocks: 1 });
+    boxes.push(Container { x: at.x, y: at.y, width, blocks: 1, background: false });
     log::debug!("CREATE_BOX: i={} at_pos=({:.0},{:.0}) width={:.0} holds_block={} (triggered by click)", box_idx, at.x, at.y, width, block_idx);
     *caret = Some(pageedit::Caret {
         block: block_idx,
