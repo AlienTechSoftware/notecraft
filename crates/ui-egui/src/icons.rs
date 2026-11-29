@@ -693,6 +693,7 @@ fn fluent_color_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
         Icon::Code => ("code", include_bytes!("../assets/fluent-color/code.svg")),
         Icon::Lock => ("lock_closed", include_bytes!("../assets/fluent-color/lock_closed.svg")),
         Icon::Help => ("question_circle", include_bytes!("../assets/fluent-color/question_circle.svg")),
+        Icon::PageStack => ("document_text", include_bytes!("../assets/fluent-color/document_text.svg")),
         Icon::Pen => ("pen", include_bytes!("../assets/notecraft-color/pen.svg")),
         Icon::Unlock => ("unlock", include_bytes!("../assets/notecraft-color/unlock.svg")),
         _ => return None,
