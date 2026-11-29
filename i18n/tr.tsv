@@ -1434,3 +1434,8 @@
 @id	ui.the_window_is_docked	Ekranın sağına yerleştirildi. Diğer pencereler kenara kaydırılmadı; Masaüstüne yerleştir'i yeniden seçmek pencereyi eski hâline döndürür.
 @id	ui.the_window_is_undocked	Pencere eski hâline döndü.
 @id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	Ekran boyutu burada bilinmediğinden pencere yerleştirilemiyor.
+@id	ui.template_pale_yellow_page	Açık sarı sayfa
+@id	ui.template_mint_page	Nane yeşili sayfa
+@id	ui.template_sky_blue_page	Gök mavisi sayfa
+@id	ui.template_pink_page	Pembe sayfa
+@id	ui.template_grey_page	Gri sayfa

@@ -838,3 +838,8 @@
 @id	ui.template_college_ruled	Liniert
 @id	ui.template_weekly_planner	Wochenplaner
 @id	ui.template_category_business	Geschäft
+@id	ui.template_pale_yellow_page	Gelbe Seite
+@id	ui.template_mint_page	Minzseite
+@id	ui.template_sky_blue_page	Himmelblaue Seite
+@id	ui.template_pink_page	Rosa Seite
+@id	ui.template_grey_page	Graue Seite

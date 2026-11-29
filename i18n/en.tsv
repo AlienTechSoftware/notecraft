@@ -1803,3 +1803,8 @@
 @id	ui.colour_green_field	Green:
 @id	ui.colour_blue_field	Blue:
 @id	ui.colour_hex_field	Hex:
+@id	ui.template_pale_yellow_page	Pale Yellow Page
+@id	ui.template_mint_page	Mint Page
+@id	ui.template_sky_blue_page	Sky Blue Page
+@id	ui.template_pink_page	Pink Page
+@id	ui.template_grey_page	Grey Page

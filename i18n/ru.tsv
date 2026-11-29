@@ -838,3 +838,8 @@
 @id	ui.template_college_ruled	В линейку
 @id	ui.template_weekly_planner	Недельный планировщик
 @id	ui.template_category_business	Деловые
+@id	ui.template_pale_yellow_page	Бледно-жёлтая страница
+@id	ui.template_mint_page	Мятная страница
+@id	ui.template_sky_blue_page	Голубая страница
+@id	ui.template_pink_page	Розовая страница
+@id	ui.template_grey_page	Серая страница

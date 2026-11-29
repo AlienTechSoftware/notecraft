@@ -1803,3 +1803,8 @@
 @id	ui.colour_green_field	[[RLI]]$$$Green:@@@[[PDI]]
 @id	ui.colour_blue_field	[[RLI]]$$$Blue:@@@[[PDI]]
 @id	ui.colour_hex_field	[[RLI]]$$$Hex:@@@[[PDI]]
+@id	ui.template_pale_yellow_page	[[RLI]]$$$Pale Yellow Page@@@[[PDI]]
+@id	ui.template_mint_page	[[RLI]]$$$Mint Page@@@[[PDI]]
+@id	ui.template_sky_blue_page	[[RLI]]$$$Sky Blue Page@@@[[PDI]]
+@id	ui.template_pink_page	[[RLI]]$$$Pink Page@@@[[PDI]]
+@id	ui.template_grey_page	[[RLI]]$$$Grey Page@@@[[PDI]]
