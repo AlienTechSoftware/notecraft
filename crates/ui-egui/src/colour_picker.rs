@@ -37,6 +37,27 @@ const PREVIEW_SIZE: (f32, f32) = (62.0, 72.0);
 /// OK and Cancel.
 const BUTTON_SIZE: (f32, f32) = (62.0, 24.0);
 
+/// The picker's own header: the title in small type on the theme's band, with a close mark. Its
+/// clicks close the picker; the area takes a drag on it, so the picker moves.
+fn header(ui: &mut Ui, title: &str, t: &Tokens, close: &mut bool) {
+    egui::Frame::NONE.fill(t.band).inner_margin(egui::Margin::symmetric(10, 4)).show(ui, |ui| {
+        ui.set_width(WINDOW_SIZE.0 - 20.0);
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new(title).size(12.0).strong().color(t.band_text));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let (rect, resp) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
+                let ink = if resp.hovered() { t.accent } else { t.band_text };
+                let r = rect.shrink(5.0);
+                ui.painter().line_segment([r.left_top(), r.right_bottom()], Stroke::new(1.5, ink));
+                ui.painter().line_segment([r.right_top(), r.left_bottom()], Stroke::new(1.5, ink));
+                if resp.clicked() {
+                    *close = true;
+                }
+            });
+        });
+    });
+}
+
 /// The custom picker: a saturation and brightness square, a hue bar and the value fields. Returns
 /// true when the colour changed.
 pub fn show(ui: &mut Ui, colour: &mut Color32) -> bool {
@@ -344,7 +365,6 @@ pub fn tab_strip(ui: &mut Ui, labels: &[&str], selected: usize, t: &Tokens) -> O
 /// is edited in place. The window keeps its place, so it can be moved out of the way.
 pub fn window(ctx: &Context, title: &str, colour: &mut Color32, tokens: &Tokens) -> Outcome {
     let mut outcome = Outcome::Pending;
-    let mut open = true;
     let tab_id = Id::new("colour-picker-tab");
     let original_id = Id::new("colour-picker-original");
     let mut tab = ctx.data(|d| d.get_temp::<Tab>(tab_id)).unwrap_or(Tab::Standard);
@@ -356,54 +376,58 @@ pub fn window(ctx: &Context, title: &str, colour: &mut Color32, tokens: &Tokens)
             *colour
         }
     };
-    egui::Window::new(egui::RichText::new(title).size(12.0).strong())
-        .id(Id::new("colour-picker-window"))
-        // Above the page and the ribbon, like the app's other dialogs, so no content can cover it.
+    let mut close = false;
+    // An area, not a window: it has no egui title bar, so its own small header is the only header.
+    // It is above the page and the ribbon, like the app's other dialogs, and moves when its header
+    // is dragged.
+    egui::Area::new(Id::new("colour-picker-window"))
         .order(egui::Order::Foreground)
-        .collapsible(false)
-        .resizable(false)
-        .open(&mut open)
+        .movable(true)
+        .constrain(true)
         .default_pos(ctx.content_rect().center() - vec2(WINDOW_SIZE.0 / 2.0, WINDOW_SIZE.1 / 2.0))
-        .fixed_size(vec2(WINDOW_SIZE.0, WINDOW_SIZE.1))
-        .frame(crate::app::modal_frame(tokens))
         .show(ctx, |ui| {
-            let labels = [crate::tl_id!("ui.colour_standard_tab"), crate::tl_id!("ui.colour_custom_tab")];
-            let index = if tab == Tab::Standard { 0 } else { 1 };
-            if let Some(i) = tab_strip(ui, &labels, index, tokens) {
-                tab = if i == 0 { Tab::Standard } else { Tab::Custom };
-            }
-            ui.add_space(4.0);
-            ui.horizontal_top(|ui| {
-                ui.vertical(|ui| match tab {
-                    Tab::Standard => {
-                        hex_wheel(ui, colour, tokens);
-                        ui.add_space(4.0);
-                        grey_strip(ui, colour);
+            crate::app::modal_frame(tokens).show(ui, |ui| {
+                ui.set_width(WINDOW_SIZE.0);
+                header(ui, title, tokens, &mut close);
+                ui.add_space(4.0);
+                let labels = [crate::tl_id!("ui.colour_standard_tab"), crate::tl_id!("ui.colour_custom_tab")];
+                let index = if tab == Tab::Standard { 0 } else { 1 };
+                if let Some(i) = tab_strip(ui, &labels, index, tokens) {
+                    tab = if i == 0 { Tab::Standard } else { Tab::Custom };
+                }
+                ui.add_space(4.0);
+                ui.horizontal_top(|ui| {
+                    ui.vertical(|ui| match tab {
+                        Tab::Standard => {
+                            hex_wheel(ui, colour, tokens);
+                            ui.add_space(4.0);
+                            grey_strip(ui, colour);
+                        }
+                        Tab::Custom => custom_tab(ui, colour),
+                    });
+                    ui.add_space(12.0);
+                    ui.vertical(|ui| {
+                        preview(ui, crate::tl_id!("ui.colour_new"), *colour, tokens);
+                        ui.add_space(8.0);
+                        preview(ui, crate::tl_id!("ui.colour_current"), original, tokens);
+                    });
+                });
+                ui.add_space(6.0);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let size = vec2(BUTTON_SIZE.0, BUTTON_SIZE.1);
+                    if ui.add_sized(size, egui::Button::new(crate::tl_id!("ui.cancel"))).clicked() {
+                        outcome = Outcome::Cancel;
                     }
-                    Tab::Custom => custom_tab(ui, colour),
+                    // OK is the accent button, as the app's other primary buttons are.
+                    let ok = egui::Button::new(egui::RichText::new(crate::tl_id!("ui.ok")).color(tokens.band_text)).fill(tokens.accent);
+                    if ui.add_sized(size, ok).clicked() {
+                        outcome = Outcome::Apply(*colour);
+                    }
                 });
-                ui.add_space(12.0);
-                ui.vertical(|ui| {
-                    preview(ui, crate::tl_id!("ui.colour_new"), *colour, tokens);
-                    ui.add_space(8.0);
-                    preview(ui, crate::tl_id!("ui.colour_current"), original, tokens);
-                });
-            });
-            ui.add_space(6.0);
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let size = vec2(BUTTON_SIZE.0, BUTTON_SIZE.1);
-                if ui.add_sized(size, egui::Button::new(crate::tl_id!("ui.cancel"))).clicked() {
-                    outcome = Outcome::Cancel;
-                }
-                // OK is the accent button, as the app's other primary buttons are.
-                let ok = egui::Button::new(egui::RichText::new(crate::tl_id!("ui.ok")).color(tokens.band_text)).fill(tokens.accent);
-                if ui.add_sized(size, ok).clicked() {
-                    outcome = Outcome::Apply(*colour);
-                }
             });
         });
     ctx.data_mut(|d| d.insert_temp(tab_id, tab));
-    if !open && outcome == Outcome::Pending {
+    if close && outcome == Outcome::Pending {
         outcome = Outcome::Cancel;
     }
     if outcome != Outcome::Pending {
