@@ -846,8 +846,9 @@ pub fn parse(src: &str) -> Vec<Block> {
             out.push(Block::Table { head, rows, emoji: Vec::new() });
         } else if let Some((ordered, number, indent, rest)) = list_marker(line) {
             // A library style is written first, as a comment that shows nothing (#543).
-            let (style, rest) = match rest.strip_prefix("<!--list:").and_then(|r| r.split_once("--> ")) {
-                Some((name, after)) => (Some(name.to_string()), after),
+            // The space after the comment is optional, so an empty styled item reads back too (review of #612).
+            let (style, rest) = match rest.strip_prefix("<!--list:").and_then(|r| r.split_once("-->")) {
+                Some((name, after)) => (Some(name.to_string()), after.strip_prefix(' ').unwrap_or(after)),
                 None => (None, rest),
             };
             let (task, rest) = if let Some(r) = rest.strip_prefix("[ ] ") {

@@ -142,6 +142,25 @@ mod tests {
     }
 
     #[test]
+    fn a_styled_task_keeps_its_checkbox_through_html() {
+        let blocks = crate::markdown::parse("- <!--list:square--> [x] done\n");
+        let html = crate::render::blocks_to_html(&blocks);
+        let back = crate::markdown::parse(&crate::html::to_markdown(&html));
+        assert!(
+            matches!(&back[0], crate::markdown::Block::Item { task: Some(true), style: Some(name), .. } if name == "square"),
+            "{back:?} from {html}"
+        );
+    }
+
+    #[test]
+    fn an_empty_styled_item_keeps_its_style_through_html() {
+        let blocks = crate::markdown::parse("- <!--list:square-->\n");
+        let html = crate::render::blocks_to_html(&blocks);
+        let back = crate::markdown::parse(&crate::html::to_markdown(&html));
+        assert!(matches!(&back[0], crate::markdown::Block::Item { style: Some(name), .. } if name == "square"), "{back:?} from {html}");
+    }
+
+    #[test]
     fn a_style_name_with_a_quote_is_escaped_in_html() {
         let blocks = vec![crate::markdown::Block::Item {
             ordered: false,

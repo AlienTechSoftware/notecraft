@@ -3935,18 +3935,22 @@ impl NoteCraftApp {
     pub fn create_page_in(&mut self, parent: &Path) {
         if let Some(Output::Path(page)) = self.run("node.create", &params(&[("parent", &path_str(parent)), ("kind", "page")])) {
             self.open_page(&page);
-            // New pages start in the default body font (#542): the text typed first takes it, as a
-            // font chosen at the caret does. The app's own text keeps its font.
-            if let Some(ed) = self.editor.as_mut() {
-                ed.pending_format = Some(PendingFormat {
-                    block: UNPLACED,
-                    at: UNPLACED,
-                    family: Some(DEFAULT_BODY_FONT.to_owned()),
-                    size: Some(DEFAULT_BODY_SIZE),
-                    ..Default::default()
-                });
-            }
+            self.prepare_new_page_font();
             self.say_new_page(parent);
+        }
+    }
+
+    /// The default body font and size of a new page (#542): the text typed first takes them, as a font
+    /// chosen at the caret does. Every path that creates a page calls this after opening it (review of #612).
+    fn prepare_new_page_font(&mut self) {
+        if let Some(ed) = self.editor.as_mut() {
+            ed.pending_format = Some(PendingFormat {
+                block: UNPLACED,
+                at: UNPLACED,
+                family: Some(DEFAULT_BODY_FONT.to_owned()),
+                size: Some(DEFAULT_BODY_SIZE),
+                ..Default::default()
+            });
         }
     }
 
@@ -5711,6 +5715,7 @@ impl NoteCraftApp {
                 // "Untitled page" is only ever the display fallback, never real content.
                 if let Some(Output::Path(dir)) = self.run("node.create", &params(&[("parent", &path), ("kind", "page"), ("order", &order)])) {
                     self.open_page(&dir);
+                    self.prepare_new_page_font();
                     self.say_new_page(&section);
                 }
             }
@@ -5727,6 +5732,7 @@ impl NoteCraftApp {
                     let order = ((position as u32 + 1) * 10 + 5).to_string();
                     if let Some(Output::Path(dir)) = self.run("node.create", &params(&[("parent", &path), ("kind", "page"), ("order", &order)])) {
                         self.open_page(&dir);
+                        self.prepare_new_page_font();
                         self.say_new_page(&section);
                     }
                 }
@@ -7814,16 +7820,25 @@ impl NoteCraftApp {
                 // The caret's block becomes an item of the library's kind if it is not one already,
                 // and takes the style. Unlike the Bullets button, a list is not turned back to text here.
                 let Some(ed) = self.editor.as_mut() else { return };
-                let Some(index) = ed.caret.as_ref().map(|caret| caret.block) else { return };
+                // A selection across paragraphs styles every paragraph in it (review of #612); a caret styles its own block.
+                let targets: Vec<usize> = match ed.across.filter(|a| !a.inside_one_block()) {
+                    Some(across) => across.blocks().collect(),
+                    None => match ed.caret.as_ref().map(|caret| caret.block) {
+                        Some(index) => vec![index],
+                        None => return,
+                    },
+                };
                 Self::remember_step(ed);
-                let is_item = matches!(ed.blocks.get(index), Some(notecraft_formats::markdown::Block::Item { .. }));
-                if !is_item {
-                    pageedit::set_kind(&mut ed.blocks, index, if numbered { "number" } else { "bullet" });
-                }
-                // A bullet item chosen from the numbering library becomes numbered, and the numbers follow (review of #612).
-                if let Some(notecraft_formats::markdown::Block::Item { ordered, style: current, .. }) = ed.blocks.get_mut(index) {
-                    *ordered = numbered;
-                    *current = style;
+                for index in targets {
+                    let is_item = matches!(ed.blocks.get(index), Some(notecraft_formats::markdown::Block::Item { .. }));
+                    if !is_item {
+                        pageedit::set_kind(&mut ed.blocks, index, if numbered { "number" } else { "bullet" });
+                    }
+                    // A bullet item chosen from the numbering library becomes numbered, and the numbers follow (review of #612).
+                    if let Some(notecraft_formats::markdown::Block::Item { ordered, style: current, .. }) = ed.blocks.get_mut(index) {
+                        *ordered = numbered;
+                        *current = style.clone();
+                    }
                 }
                 pageedit::renumber(&mut ed.blocks);
                 ed.rebuild_body();
@@ -12617,6 +12632,7 @@ impl NoteCraftApp {
         };
         self.session.refresh();
         self.open_page(&page);
+        self.prepare_new_page_font();
         let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page && ed.writable) else { return };
         Self::remember_step(ed);
         let at = ed.blocks.len();
@@ -14911,6 +14927,7 @@ impl NoteCraftApp {
                         self.open.insert(parent.clone());
                         if *kind == NodeKind::Page {
                             self.open_page(&dir);
+                            self.prepare_new_page_font();
                         } else if *kind == NodeKind::Section {
                             // The new section is the one chosen, so its pages (none yet, with
                             // the Add page button above them) are what the page list shows next
