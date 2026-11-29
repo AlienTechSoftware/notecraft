@@ -3,9 +3,9 @@
 Click a page in the tree and it opens. Click anywhere on the page and the caret lands where you
 clicked. Type.
 
-The page is shown the way it will be read: headings in heading type, bold and links in their own
-colours, lists with their bullets. The marks that make them (`**`, `#`, `-`) stay in the text but
-are dimmed, so the words come first.
+The page shows headings, bold, links, and list bullets as they will be read. Type `**bold**` for
+bold or `` `code` `` for inline code in either HTML or CMGFM. Once you close the marks, the editor
+formats the words inside them and resumes the surrounding style.
 
 ## Links
 
@@ -22,6 +22,9 @@ follow it: a page opens in the window, a file opens in the program your system h
 web address opens in the browser. While the caret is in the line, hold Ctrl (Cmd on a Mac)
 and click, so a plain click can still place the caret. A link never reaches outside the
 notebooks folder.
+
+Use **Insert > Link** or Ctrl+K (Cmd+K on Mac) to enter an address or find a page by name.
+You can use it immediately on a new note. The link goes below the generated date.
 
 ## Keys
 
@@ -48,24 +51,28 @@ A style or a tag you ask for twice turns itself off again, as it does elsewhere.
 
 ## Font controls
 
-Select the words first, then use the Home font name or size box. A selection can contain
-different sizes and other marks. Changing its size keeps its words, bold/italic marks and
-unselected text. Safely mapped text selections across paragraphs are supported too.
-At a plain caret, a chosen size applies to the next text you type.
+Use **Home** to format the words you select. The editor saves the same formatting in
+HTML and CMGFM. These controls are available for the current note.
 
-The size box accepts the same whole-point values as its list: 8, 9, 10, 11, 12, 14, 16,
-18, 20, 22, 24, 26, 28, 36, 48 and 72. Type one and press Enter, or leave the box to apply
-it. Escape cancels an entry. Unsupported entries, including fractional sizes and whole
-sizes outside this list, revert without changing the page.
+| Control | What it changes |
+|---|---|
+| Font name | Apply an installed desktop font family. When a family is missing, NoteCraft reports it and draws with a fallback. |
+| Font size | Use one of these sizes in points: 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, or 72. |
+| Font Colour and Text Highlight Colour | Set the color of the words and of the highlight behind them independently. Automatic and No Colour clear the corresponding color. |
+| Emphasis and scripts | Apply bold, italic, underline, strikethrough, subscript, or superscript. |
 
-The controls show the explicit value, **Default** for an inherited value, or **Mixed**
-for different values in one selection. HTML and CommonMark pages keep the same font
-formatting when saved and reopened. Undo and Redo include these changes.
+Changing the font size keeps other marks, such as bold, and leaves unselected words alone.
+The size and font name selectors support selections within a paragraph and across paragraphs
+when the editor can map the selected words. At a plain caret, the chosen formatting applies
+to the next text you type. Undo and Redo include these edits.
 
-Font families use regular installed desktop faces. Missing families fall back and are
-reported. Loading bold/italic faces and browser access to local fonts are not supported.
-Some table-cell, raw-markup and ambiguous selections also remain unsupported; see
-[known limits](../gaps.md). Font colour, highlighting and emphasis are separate controls.
+The selectors show the explicit value, **Default** when it is inherited, or **Mixed** when
+selected words have different values. Type a size and press Enter or leave the field to apply
+it. Escape cancels an entry. Unsupported entries, including fractional sizes, revert.
+
+Font family selection uses regular installed desktop faces. Browser access to installed
+fonts and loading bold and italic faces remain open work. Some table-cell, raw-markup and
+ambiguous selections have limits. See [known limits](../gaps.md) for details.
 
 ## Equations
 

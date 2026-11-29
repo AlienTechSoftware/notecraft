@@ -1548,7 +1548,8 @@ enum Dialog {
         colour: egui::Color32,
     },
     Link {
-        block: usize,
+        page: PathBuf,
+        block: Option<usize>,
         cell: Option<(usize, usize)>,
         range: (usize, usize),
         text: String,
@@ -5321,8 +5322,13 @@ impl NoteCraftApp {
     /// (the top of the page, in a box of its own) and read every box back from the text
     /// (issue #72).
     fn insert_snippet_blocks(&mut self, text: &str) {
-        let Some(ed) = self.editor.as_mut() else { return };
+        let Some(ed) = self.editor.as_ref() else { return };
         let (added, _) = notecraft_formats::boxes::read(ed.format, text);
+        self.insert_blocks_after_caret(added);
+    }
+
+    fn insert_blocks_after_caret(&mut self, added: Vec<notecraft_formats::Block>) {
+        let Some(ed) = self.editor.as_mut() else { return };
         if added.is_empty() {
             return;
         }
@@ -11275,18 +11281,35 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.select_words_in_one_line_for_a_link"));
             return;
         }
-        Self::place_caret_for_format(ed);
-        let Some(caret) = ed.caret.as_ref() else {
-            self.say(crate::tl_id!("ui.click_in_the_page_first_then_use_the_ribbon"));
-            return;
+        // A new page can have only its generated date. Leave that alone and append the link
+        // on confirmation, so Cancel never materializes a blank paragraph.
+        if ed.blocks.iter().enumerate().any(|(i, block)| {
+            pageedit::is_writable(block) && !pageedit::is_page_stamp(&ed.blocks, i) && !pageedit::is_title_echo(&ed.blocks, i, &ed.title)
+        }) {
+            Self::place_caret_for_format(ed);
+        }
+        let caret = ed.caret.as_ref();
+        let (range, text, address, editing) = match caret {
+            Some(caret) => {
+                let (lo, hi) = (caret.selection.0.min(caret.selection.1), caret.selection.0.max(caret.selection.1));
+                match ed.blocks.get(caret.block).and_then(|block| pageedit::link_at_caret(block, caret)) {
+                    Some((start, end, words, address)) => ((start, end), words, address, true),
+                    None => ((lo, hi), caret.text.chars().skip(lo).take(hi - lo).collect(), String::new(), false),
+                }
+            }
+            None => ((0, 0), String::new(), String::new(), false),
         };
-        let (lo, hi) = (caret.selection.0.min(caret.selection.1), caret.selection.0.max(caret.selection.1));
-        let found = ed.blocks.get(caret.block).and_then(|block| pageedit::link_at_caret(block, caret));
-        let (range, text, address, editing) = match found {
-            Some((start, end, words, address)) => ((start, end), words, address, true),
-            None => ((lo, hi), caret.text.chars().skip(lo).take(hi - lo).collect(), String::new(), false),
-        };
-        self.dialog = Some(Dialog::Link { block: caret.block, cell: caret.cell, range, text, address, editing, first: true, find: String::new() });
+        self.dialog = Some(Dialog::Link {
+            page: ed.dir.clone(),
+            block: caret.map(|caret| caret.block),
+            cell: caret.and_then(|caret| caret.cell),
+            range,
+            text,
+            address,
+            editing,
+            first: true,
+            find: String::new(),
+        });
     }
 
     /// Opens Insert > Online Video (issue #284): the video goes in at the caret, in place of
@@ -15124,7 +15147,7 @@ impl NoteCraftApp {
                 crate::colour_picker::Outcome::Cancel => keep = false,
                 crate::colour_picker::Outcome::Pending => {}
             },
-            Dialog::Link { block, cell, range, text, address, editing, first, find } => {
+            Dialog::Link { page, block, cell, range, text, address, editing, first, find } => {
                 let (mut go, mut remove) = (false, false);
                 // Every notebook, section group, section and page there is, as "title" over where
                 // it is, with the link it would make (issue #539).
@@ -15229,7 +15252,14 @@ impl NoteCraftApp {
                     let (block, cell, range) = (*block, *cell, *range);
                     // Removing keeps the words and lets go of the address.
                     let replacement = if remove { text.trim().to_string() } else { pageedit::link_markup(text, address) };
-                    self.replace_in_caret_line(block, cell, range, &replacement);
+                    if self.editor.as_ref().is_none_or(|ed| !ed.writable || ed.dir != *page) {
+                        self.say(crate::tl_id!("ui.the_line_changed_put_the_link_in_again"));
+                    } else if let Some(block) = block {
+                        self.replace_in_caret_line(block, cell, range, &replacement);
+                    } else {
+                        let spans = notecraft_formats::markdown::parse_inline(&replacement);
+                        self.insert_blocks_after_caret(vec![notecraft_formats::Block::Paragraph(spans, Vec::new())]);
+                    }
                     keep = false;
                 }
             }
