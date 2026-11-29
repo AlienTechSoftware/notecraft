@@ -1067,6 +1067,10 @@ struct FormatPaint {
 /// The body font of new pages (#542): Noto Sans, bundled with the app, unless the user changes it.
 pub(crate) const DEFAULT_BODY_FONT: &str = "Noto Sans";
 
+/// The body size of new pages (#542): 14 points, a step above the 11 to 12 point interface text, so
+/// the page reads as content rather than as chrome.
+pub(crate) const DEFAULT_BODY_SIZE: u8 = 14;
+
 /// The position of a pending format that has no place yet: the first text typed takes it.
 const UNPLACED: usize = usize::MAX;
 
@@ -3927,8 +3931,13 @@ impl NoteCraftApp {
             // New pages start in the default body font (#542): the text typed first takes it, as a
             // font chosen at the caret does. The app's own text keeps its font.
             if let Some(ed) = self.editor.as_mut() {
-                ed.pending_format =
-                    Some(PendingFormat { block: UNPLACED, at: UNPLACED, family: Some(DEFAULT_BODY_FONT.to_owned()), ..Default::default() });
+                ed.pending_format = Some(PendingFormat {
+                    block: UNPLACED,
+                    at: UNPLACED,
+                    family: Some(DEFAULT_BODY_FONT.to_owned()),
+                    size: Some(DEFAULT_BODY_SIZE),
+                    ..Default::default()
+                });
             }
             self.say_new_page(parent);
         }

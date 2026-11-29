@@ -1059,6 +1059,7 @@ fn typed_text_on_a_new_page_is_in_noto_sans_and_saved_that_way() {
     let body = saved["body"].as_str().unwrap_or_default();
     assert!(body.contains("Hello from a new page"), "what was typed is kept: {saved}");
     assert!(body.contains("Noto Sans"), "the typed text keeps the default body font when saved: {body}");
+    assert!(body.contains("font-size: 14pt"), "the typed text keeps the default body size when saved: {body}");
     // The default colour is Automatic: the new text is not given a colour of its own (#542).
     assert!(!body.contains("color"), "new text stays in the automatic colour: {body}");
 }
