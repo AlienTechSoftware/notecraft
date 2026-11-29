@@ -11364,13 +11364,18 @@ impl NoteCraftApp {
         let active_name =
             languages.iter().find(|language| language.code == active_code).map_or_else(|| active_code.clone(), |language| language.name.clone());
         let label = crate::i18n::format_message_id("ui.interface_language_language", &[("language", &active_name)]);
-        let (rect, resp) = ui.allocate_exact_size(vec2(30.0, 24.0), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(vec2(58.0, 24.0), Sense::click());
         if resp.hovered() {
             ui.painter().rect_filled(rect, 4.0, tokens.row_hover);
         }
-        // Centred in the button, so the chip sits with equal space on each side.
-        let flag_rect = egui::Rect::from_center_size(rect.center(), vec2(20.0, 14.0));
-        crate::language_flag::paint_at(ui, flag_rect, &active_code);
+        // A monochrome Fluent globe in the title bar's text colour, then the language's two-letter
+        // code (the part before any dash, so "en-XA" shows "EN").
+        let globe = egui::Rect::from_min_size(rect.left_top() + vec2(6.0, 4.0), vec2(16.0, 16.0));
+        crate::icons::coloured_svg("globe", include_bytes!("../assets/fluent/globe.svg"), tokens.band_text)
+            .fit_to_exact_size(globe.size())
+            .paint_at(ui, globe);
+        let short = active_code.split('-').next().unwrap_or(&active_code).to_uppercase();
+        ui.painter().text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, short, egui::FontId::proportional(12.5), tokens.band_text);
         let enabled = ui.is_enabled();
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &label));
         let tip = crate::i18n::format_message_id("ui.language_click_to_change_it", &[("language", &active_name)]);
