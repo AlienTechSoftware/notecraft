@@ -166,7 +166,7 @@ mod tests {
         let line = write(&[back, Container::new(0.0, 0.0, 420.0, 2)]);
         assert_eq!(line, "10,20,300,1,1; 0,0,420,2", "only a background box carries the extra field");
         assert_eq!(parse(&line), vec![back, Container::new(0.0, 0.0, 420.0, 2)]);
-        assert_eq!(parse("1,2,3,4,0")[0].background, false);
+        assert!(!parse("1,2,3,4,0")[0].background);
         assert!(parse("1,2,3,4,yes").is_empty(), "the flag is 1 or 0, nothing else");
     }
 
