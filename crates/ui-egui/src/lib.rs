@@ -62,6 +62,7 @@ pub mod mathview;
 pub mod navdrag;
 pub mod navhistory;
 pub mod onlinevideo;
+pub mod page_background;
 pub mod pageedit;
 pub mod pagemenu;
 pub mod pagetext;

@@ -800,6 +800,44 @@ pub fn set_appearance(dir: &Path, paper: Option<&str>, colour: Option<&str>) -> 
     write_atomic(&file, &out)
 }
 
+const BACKGROUND_KEY: &str = "background";
+const BACKGROUND_META: &str = "notecraft:background";
+
+/// The background picture a page is drawn over, as it is written (a name such as `leaves`), or
+/// `None` when the page has none.
+pub fn background(dir: &Path) -> Result<Option<String>> {
+    let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
+    let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
+    let raw = match format {
+        PageFormat::Html => html::meta(&text, BACKGROUND_META),
+        PageFormat::Cmgfm => frontmatter::value(&frontmatter::split_front(&text).0, BACKGROUND_KEY),
+    };
+    Ok(raw.map(|v| v.trim().to_string()).filter(|v| !v.is_empty()))
+}
+
+/// Writes the background picture into the page's own file. `None` takes the line out again.
+pub fn set_background(dir: &Path, name: Option<&str>) -> Result<()> {
+    let writer = crate::coordination::page_writer(dir)?;
+    let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
+    let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
+    let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
+    if read_only_in(format, &text) {
+        return Err(StoreError::invalid("this page is locked read only"));
+    }
+    let out = match format {
+        PageFormat::Html => html::set_meta(&text, BACKGROUND_META, name.unwrap_or_default()),
+        PageFormat::Cmgfm => {
+            let (front, rest) = frontmatter::split_front(&text);
+            let front = match name {
+                Some(n) => frontmatter::set_value(&front, BACKGROUND_KEY, n),
+                None => frontmatter::remove_value(&front, BACKGROUND_KEY),
+            };
+            format!("{front}{rest}")
+        }
+    };
+    write_atomic(&file, &out)
+}
+
 const RULES_KEY: &str = "rule-color";
 const RULES_META: &str = "notecraft:rule-color";
 

@@ -1138,6 +1138,8 @@ struct Editor {
     colour: Option<notecraft_model::NodeColor>,
     /// The colour of this page's rule and grid lines, when it was given one (issue #288).
     rule_colour: Option<notecraft_model::NodeColor>,
+    /// The picture repeated behind the page (a name such as `leaves`), when the page has one.
+    background: Option<String>,
     /// The sheet the page is written for; `None` is Auto (issue #269).
     paper_size: Option<notecraft_model::paper::Paper>,
     /// What the page looked like before each change, so a change can be taken back.
@@ -4942,6 +4944,7 @@ impl NoteCraftApp {
                 paper: appearance.0,
                 colour: appearance.1,
                 rule_colour: notecraft_store::page::rule_colour(dir).ok().flatten().and_then(|c| notecraft_model::NodeColor::parse(&c)),
+                background: notecraft_store::page::background(dir).ok().flatten(),
                 paper_size: notecraft_store::page::paper_size(dir).ok().flatten(),
                 history: crate::history::History::new(crate::history::Step::new(first.0, first.1, first.2, None, crate::history::Kind::Edit)),
                 origin: egui::Pos2::ZERO,
@@ -13470,6 +13473,10 @@ impl NoteCraftApp {
                 let visible_paper = viewport.intersect(ui.clip_rect());
                 if wide {
                     ui.painter_at(viewport).rect_filled(viewport, 0.0, page_colour.unwrap_or(tokens.editor));
+                    // The picture repeats behind the words, over the colour.
+                    if let Some(picture) = ed.background.as_deref() {
+                        crate::page_background::paint(ui, viewport, picture);
+                    }
                 }
                 if wide && rules.on() {
                     let lines = crate::theme::rule_lines_in(&tokens, ed.rule_colour);

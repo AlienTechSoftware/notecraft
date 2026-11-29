@@ -843,3 +843,9 @@
 @id	ui.template_sky_blue_page	Himmelblaue Seite
 @id	ui.template_pink_page	Rosa Seite
 @id	ui.template_grey_page	Graue Seite
+@id	ui.template_category_decorative	Dekorativ
+@id	ui.template_leaves_page	Blätter
+@id	ui.template_butterflies_page	Schmetterlinge
+@id	ui.template_cats_page	Katzen
+@id	ui.template_dogs_page	Hunde
+@id	ui.template_bows_page	Schleifen

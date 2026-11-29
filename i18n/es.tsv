@@ -843,3 +843,9 @@
 @id	ui.template_sky_blue_page	Página azul cielo
 @id	ui.template_pink_page	Página rosa
 @id	ui.template_grey_page	Página gris
+@id	ui.template_category_decorative	Decorativas
+@id	ui.template_leaves_page	Hojas
+@id	ui.template_butterflies_page	Mariposas
+@id	ui.template_cats_page	Gatos
+@id	ui.template_dogs_page	Perros
+@id	ui.template_bows_page	Lazos

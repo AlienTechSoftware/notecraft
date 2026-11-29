@@ -846,3 +846,9 @@
 @id	ui.template_sky_blue_page	天蓝页面
 @id	ui.template_pink_page	粉色页面
 @id	ui.template_grey_page	灰色页面
+@id	ui.template_category_decorative	装饰
+@id	ui.template_leaves_page	树叶
+@id	ui.template_butterflies_page	蝴蝶
+@id	ui.template_cats_page	猫
+@id	ui.template_dogs_page	狗
+@id	ui.template_bows_page	蝴蝶结

@@ -843,3 +843,9 @@
 @id	ui.template_sky_blue_page	Page bleu ciel
 @id	ui.template_pink_page	Page rose
 @id	ui.template_grey_page	Page grise
+@id	ui.template_category_decorative	Décoratifs
+@id	ui.template_leaves_page	Feuilles
+@id	ui.template_butterflies_page	Papillons
+@id	ui.template_cats_page	Chats
+@id	ui.template_dogs_page	Chiens
+@id	ui.template_bows_page	Nœuds
