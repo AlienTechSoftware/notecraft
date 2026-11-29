@@ -9091,9 +9091,11 @@ impl NoteCraftApp {
         }
     }
 
-    /// A picture in the open page becomes its background, in whichever format the page is in: the
-    /// page file names the picture's path, and the picture is read once for drawing.
-    fn set_picture_background(&mut self, src: String) {
+    /// Set Picture as Background, toggled: the box that holds the picture becomes the page's
+    /// background (its picture is drawn behind the page, where a click does not reach it), or
+    /// becomes an ordinary box again. The box keeps its place either way, and is saved with the
+    /// page's arrangement, in both page formats.
+    fn set_picture_background(&mut self, block: usize) {
         let Some(ed) = self.editor.as_mut() else {
             self.say("Open a page first");
             return;
@@ -9102,17 +9104,17 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.page_is_read_only"));
             return;
         }
-        let dir = ed.dir.clone();
-        match notecraft_store::page::set_background(&dir, Some(&src)) {
-            Ok(()) => {
-                let bytes = crate::imagemenu::validate_and_read_image(&dir, &src).ok().map(|(_, _, bytes)| egui::load::Bytes::from(bytes));
-                if let Some(ed) = self.editor.as_mut() {
-                    ed.background = Some(src);
-                    ed.background_image = bytes;
-                }
-            }
-            Err(_) => self.say(crate::tl_id!("ui.page_is_read_only")),
+        let Some((at, _)) = notecraft_model::container::place(&ed.boxes, block) else { return };
+        // A background box is only its picture: a box with words or other blocks in it would hide them.
+        if !ed.boxes[at].background && ed.boxes[at].blocks != 1 {
+            self.say(crate::tl_id!("ui.picture_background_needs_own_box"));
+            return;
         }
+        ed.boxes[at].background = !ed.boxes[at].background;
+        ed.arranged = true;
+        ed.rebuild_body();
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember(ed, false, None);
     }
 
     /// Page Color > More Colors: gives the open page the colour the picker chose, exactly, and
