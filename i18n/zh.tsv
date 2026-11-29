@@ -828,3 +828,16 @@
 @id	ui.notebooks_folder_changed	笔记本文件夹现在是 {folder}。
 @id	ui.could_not_save_the_notebooks_folder_error	无法保存笔记本文件夹：{error}
 @id	ui.could_not_open_the_notebooks_folder_error	无法打开笔记本文件夹：{error}
+@id	ui.template_study_guide	学习指南
+@id	ui.template_category_mine	我的模板
+@id	ui.template_meeting_notes	会议记录
+@id	ui.template_category_academic	学术
+@id	ui.template_category_blank	空白
+@id	ui.template_category_planners	计划
+@id	ui.template_to_do_list	待办清单
+@id	ui.template_grid	网格
+@id	ui.template_lecture_notes	课堂笔记
+@id	ui.template_project_overview	项目概览
+@id	ui.template_college_ruled	横线
+@id	ui.template_weekly_planner	周计划
+@id	ui.template_category_business	商务

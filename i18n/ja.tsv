@@ -825,3 +825,16 @@
 @id	ui.notebooks_folder_changed	ノートブックのフォルダは {folder} になりました。
 @id	ui.could_not_save_the_notebooks_folder_error	ノートブックのフォルダを保存できませんでした: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	ノートブックのフォルダを開けませんでした: {error}
+@id	ui.template_study_guide	学習ガイド
+@id	ui.template_category_mine	マイテンプレート
+@id	ui.template_meeting_notes	会議メモ
+@id	ui.template_category_academic	学術
+@id	ui.template_category_blank	白紙
+@id	ui.template_category_planners	プランナー
+@id	ui.template_to_do_list	ToDoリスト
+@id	ui.template_grid	グリッド
+@id	ui.template_lecture_notes	講義ノート
+@id	ui.template_project_overview	プロジェクト概要
+@id	ui.template_college_ruled	罫線
+@id	ui.template_weekly_planner	週間プランナー
+@id	ui.template_category_business	ビジネス

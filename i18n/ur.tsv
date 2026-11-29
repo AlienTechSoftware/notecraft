@@ -825,3 +825,16 @@
 @id	ui.notebooks_folder_changed	نوٹ بکس کا فولڈر اب {folder} ہے۔
 @id	ui.could_not_save_the_notebooks_folder_error	نوٹ بکس کا فولڈر محفوظ نہیں ہو سکا: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	نوٹ بکس کا فولڈر نہیں کھولا جا سکا: {error}
+@id	ui.template_study_guide	مطالعاتی رہنما
+@id	ui.template_category_mine	میرے ٹیمپلیٹس
+@id	ui.template_meeting_notes	میٹنگ نوٹس
+@id	ui.template_category_academic	تعلیمی
+@id	ui.template_category_blank	خالی
+@id	ui.template_category_planners	منصوبہ بندی
+@id	ui.template_to_do_list	کاموں کی فہرست
+@id	ui.template_grid	گرڈ
+@id	ui.template_lecture_notes	لیکچر نوٹس
+@id	ui.template_project_overview	منصوبے کا جائزہ
+@id	ui.template_college_ruled	لکیر دار
+@id	ui.template_weekly_planner	ہفتہ وار منصوبہ ساز
+@id	ui.template_category_business	کاروبار

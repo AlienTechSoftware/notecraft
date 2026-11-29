@@ -829,3 +829,16 @@
 @id	ui.could_not_save_the_notebooks_folder_error	تعذّر حفظ مجلد الدفاتر: {error}
 @id	ui.page_version_comparison_truncated	تُقارَن أول ٤٠٠٠ سطر غير فارغ فقط من كل نسخة. قد توجد تغييرات في الأسطر التالية.
 @id	ui.could_not_open_the_notebooks_folder_error	تعذّر فتح مجلد الدفاتر: {error}
+@id	ui.template_study_guide	دليل الدراسة
+@id	ui.template_category_mine	قوالبي
+@id	ui.template_meeting_notes	ملاحظات الاجتماع
+@id	ui.template_category_academic	الأكاديمية
+@id	ui.template_category_blank	فارغ
+@id	ui.template_category_planners	المخططات
+@id	ui.template_to_do_list	قائمة المهام
+@id	ui.template_grid	شبكة
+@id	ui.template_lecture_notes	ملاحظات المحاضرة
+@id	ui.template_project_overview	نظرة عامة على المشروع
+@id	ui.template_college_ruled	ورق بأسطر
+@id	ui.template_weekly_planner	المخطط الأسبوعي
+@id	ui.template_category_business	الأعمال

@@ -825,3 +825,16 @@
 @id	ui.notebooks_folder_changed	پوشه دفترچه‌ها اکنون {folder} است.
 @id	ui.could_not_save_the_notebooks_folder_error	پوشه دفترچه‌ها ذخیره نشد: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	پوشه دفترچه‌ها باز نشد: {error}
+@id	ui.template_study_guide	راهنمای مطالعه
+@id	ui.template_category_mine	الگوهای من
+@id	ui.template_meeting_notes	یادداشت جلسه
+@id	ui.template_category_academic	آکادمیک
+@id	ui.template_category_blank	خالی
+@id	ui.template_category_planners	برنامه‌ریزها
+@id	ui.template_to_do_list	فهرست کارها
+@id	ui.template_grid	شبکه
+@id	ui.template_lecture_notes	یادداشت درس
+@id	ui.template_project_overview	مرور پروژه
+@id	ui.template_college_ruled	خط‌دار
+@id	ui.template_weekly_planner	برنامه هفتگی
+@id	ui.template_category_business	کسب‌وکار

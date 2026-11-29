@@ -14,7 +14,7 @@ const LANGUAGES: [&str; 16] = ["ar", "ar-XB", "de", "en", "en-XA", "es", "fa", "
 /// The catalog keys a template pane needs: one per category and one per built-in template.
 fn required_keys() -> Vec<String> {
     let mut keys: Vec<String> = Category::ALL.iter().map(|c| format!("ui.template_category_{}", c.id())).collect();
-    keys.extend(BUILT_IN.iter().map(|b| format!("ui.template_name_{}", b.id.replace('-', "_"))));
+    keys.extend(BUILT_IN.iter().map(|b| format!("ui.template_{}", b.id.replace('-', "_"))));
     keys
 }
 

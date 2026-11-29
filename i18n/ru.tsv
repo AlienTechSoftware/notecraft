@@ -825,3 +825,16 @@
 @id	ui.notebooks_folder_changed	Папка блокнотов теперь: {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	Не удалось сохранить папку блокнотов: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	Не удалось открыть папку блокнотов: {error}
+@id	ui.template_study_guide	Учебное пособие
+@id	ui.template_category_mine	Мои шаблоны
+@id	ui.template_meeting_notes	Заметки о встрече
+@id	ui.template_category_academic	Академические
+@id	ui.template_category_blank	Пустые
+@id	ui.template_category_planners	Планировщики
+@id	ui.template_to_do_list	Список дел
+@id	ui.template_grid	Клетка
+@id	ui.template_lecture_notes	Конспект лекции
+@id	ui.template_project_overview	Обзор проекта
+@id	ui.template_college_ruled	В линейку
+@id	ui.template_weekly_planner	Недельный планировщик
+@id	ui.template_category_business	Деловые

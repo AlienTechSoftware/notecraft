@@ -825,3 +825,16 @@
 @id	ui.notebooks_folder_changed	노트북 폴더가 이제 {folder}입니다.
 @id	ui.could_not_save_the_notebooks_folder_error	노트북 폴더를 저장할 수 없습니다: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	노트북 폴더를 열 수 없습니다: {error}
+@id	ui.template_study_guide	학습 가이드
+@id	ui.template_category_mine	내 템플릿
+@id	ui.template_meeting_notes	회의 노트
+@id	ui.template_category_academic	학술
+@id	ui.template_category_blank	빈 페이지
+@id	ui.template_category_planners	플래너
+@id	ui.template_to_do_list	할 일 목록
+@id	ui.template_grid	격자
+@id	ui.template_lecture_notes	강의 노트
+@id	ui.template_project_overview	프로젝트 개요
+@id	ui.template_college_ruled	줄 노트
+@id	ui.template_weekly_planner	주간 플래너
+@id	ui.template_category_business	비즈니스

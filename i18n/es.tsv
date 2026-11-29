@@ -825,3 +825,16 @@
 @id	ui.notebooks_folder_changed	La carpeta de cuadernos es ahora {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	No se pudo guardar la carpeta de cuadernos: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	No se pudo abrir la carpeta de cuadernos: {error}
+@id	ui.template_study_guide	Guía de estudio
+@id	ui.template_category_mine	Mis plantillas
+@id	ui.template_meeting_notes	Notas de reunión
+@id	ui.template_category_academic	Académico
+@id	ui.template_category_blank	En blanco
+@id	ui.template_category_planners	Planificadores
+@id	ui.template_to_do_list	Lista de tareas
+@id	ui.template_grid	Cuadrícula
+@id	ui.template_lecture_notes	Apuntes de clase
+@id	ui.template_project_overview	Resumen del proyecto
+@id	ui.template_college_ruled	Con renglones
+@id	ui.template_weekly_planner	Planificador semanal
+@id	ui.template_category_business	Negocios

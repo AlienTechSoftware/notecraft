@@ -825,3 +825,16 @@
 @id	ui.notebooks_folder_changed	Le dossier des carnets est maintenant {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	Impossible d’enregistrer le dossier des carnets : {error}
 @id	ui.could_not_open_the_notebooks_folder_error	Impossible d’ouvrir le dossier des carnets : {error}
+@id	ui.template_study_guide	Guide d'étude
+@id	ui.template_category_mine	Mes modèles
+@id	ui.template_meeting_notes	Notes de réunion
+@id	ui.template_category_academic	Universitaire
+@id	ui.template_category_blank	Vierge
+@id	ui.template_category_planners	Planificateurs
+@id	ui.template_to_do_list	Liste de tâches
+@id	ui.template_grid	Quadrillé
+@id	ui.template_lecture_notes	Notes de cours
+@id	ui.template_project_overview	Vue d'ensemble du projet
+@id	ui.template_college_ruled	Ligné
+@id	ui.template_weekly_planner	Planificateur hebdomadaire
+@id	ui.template_category_business	Affaires

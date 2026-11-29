@@ -825,3 +825,16 @@
 @id	ui.notebooks_folder_changed	Der Notizbuch-Ordner ist jetzt {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	Der Notizbuch-Ordner konnte nicht gespeichert werden: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	Der Notizbuch-Ordner konnte nicht geöffnet werden: {error}
+@id	ui.template_study_guide	Lernleitfaden
+@id	ui.template_category_mine	Meine Vorlagen
+@id	ui.template_meeting_notes	Besprechungsnotizen
+@id	ui.template_category_academic	Akademisch
+@id	ui.template_category_blank	Leer
+@id	ui.template_category_planners	Planer
+@id	ui.template_to_do_list	To-do-Liste
+@id	ui.template_grid	Raster
+@id	ui.template_lecture_notes	Vorlesungsnotizen
+@id	ui.template_project_overview	Projektübersicht
+@id	ui.template_college_ruled	Liniert
+@id	ui.template_weekly_planner	Wochenplaner
+@id	ui.template_category_business	Geschäft
