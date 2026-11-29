@@ -14276,11 +14276,13 @@ fn font_colour_and_highlight_colour_the_selected_words_in_both_formats() {
         review(&mut h, &format!("font_colour_{html}"));
         h.query_all_by_label("Dark Red").next().expect("the Dark Red swatch").click();
         settle(&mut h);
+        review(&mut h, &format!("font_colour_after_pick_{html}"));
         h.query_all_by_label("Text Highlight Colour").next().expect("the Text Highlight Colour control").click();
         h.run_steps(2);
         review(&mut h, &format!("highlight_colour_{html}"));
         h.get_by_label("Yellow").click();
         settle(&mut h);
+        review(&mut h, &format!("highlight_after_pick_{html}"));
         h.state_mut().save();
         let body = notecraft_store::page::load_page(page).expect("load").body;
         assert!(body.contains("color: #c00000") && body.contains("background-color: #ffff00"), "html={html}: both colours saved:\n{body}");

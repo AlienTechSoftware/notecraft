@@ -2857,7 +2857,8 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, t
         } else {
             painter.text(glyph, Align2::CENTER_CENTER, "A", egui::FontId::proportional(13.0), t.text);
         }
-        let bar = Rect::from_center_size(egui::pos2(rect.center().x, rect.max.y - 5.0), vec2(14.0, 3.5));
+        // The colour bar under the glyph, as wide and as thick as Word's.
+        let bar = Rect::from_center_size(egui::pos2(rect.center().x, rect.max.y - 5.0), vec2(16.0, 4.0));
         match bar_colour {
             Some(c) => {
                 painter.rect_filled(bar, 1.0, c);
