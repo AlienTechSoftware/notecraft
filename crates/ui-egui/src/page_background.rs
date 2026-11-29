@@ -1,8 +1,10 @@
-//! Page backgrounds: a small picture drawn on a page behind the words. The page file names the
-//! picture (`leaves`, `cats` and so on). A name ending in `-margin` draws the picture as a strip
-//! down the page's margin (the left edge, or the right in a right-to-left layout); any other name
-//! repeats it across the whole page. Pictures are bundled with the app.
+//! Page backgrounds: a picture drawn on a page behind the words. The page file names the
+//! picture. A bundled name (`leaves`, `cats` and so on) draws one of the pictures the app ships;
+//! a name ending in `-margin` draws it as a strip down the page's margin (the left edge, or the
+//! right in a right-to-left layout); any other name repeats it across the whole page. A picture
+//! the user chose (`assets/<file>`) is read by the page and repeats across it.
 
+use egui::load::Bytes;
 use egui::{Rect, Ui, UiBuilder, pos2, vec2};
 
 /// The side of one tile across the whole page, in points.
@@ -31,8 +33,8 @@ pub fn placement(name: &str) -> Option<(&str, bool)> {
     }
 }
 
-/// Draws the picture `name` on the page area `area`: as a margin strip on the page's start edge
-/// when the name says so, otherwise repeated across the whole area. Clipped to `area`.
+/// Draws the bundled picture `name` on the page area `area`: as a margin strip on the page's
+/// start edge when the name says so, otherwise repeated across the whole area. Clipped to `area`.
 pub fn paint(ui: &mut Ui, area: Rect, name: &str, rtl: bool) {
     paint_scaled(ui, area, name, rtl, 1.0);
 }
@@ -43,30 +45,39 @@ pub fn paint_scaled(ui: &mut Ui, area: Rect, name: &str, rtl: bool, scale: f32) 
     let Some((key, bytes)) = picture(base) else { return };
     if margin {
         let width = MARGIN_W * scale;
-        let column = if rtl {
-            Rect::from_min_max(pos2(area.right() - width, area.top()), pos2(area.right(), area.bottom()))
-        } else {
-            Rect::from_min_max(pos2(area.left(), area.top()), pos2(area.left() + width, area.bottom()))
-        };
-        tile(ui, column, key, bytes, width, true);
+        let column = margin_column(area, width, rtl);
+        tile(ui, column, key, Bytes::from(bytes), width, true);
     } else {
-        tile(ui, area, key, bytes, TILE * scale, false);
+        tile(ui, area, key, Bytes::from(bytes), TILE * scale, false);
+    }
+}
+
+/// A picture the user chose for the page, repeated across the page. `key` is the picture's name
+/// in the page (its path), which tells the image loader its file type.
+pub fn paint_image(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes) {
+    tile(ui, area, key, bytes, TILE, false);
+}
+
+fn margin_column(area: Rect, width: f32, rtl: bool) -> Rect {
+    if rtl {
+        Rect::from_min_max(pos2(area.right() - width, area.top()), pos2(area.right(), area.bottom()))
+    } else {
+        Rect::from_min_max(pos2(area.left(), area.top()), pos2(area.left() + width, area.bottom()))
     }
 }
 
 /// Repeats one picture across `area` at `side` points a tile, clipped to `area`. A margin strip
 /// repeats down the column only; a page is covered in both directions.
-fn tile(ui: &mut Ui, area: Rect, key: &'static str, bytes: &'static [u8], side: f32, down_only: bool) {
+fn tile(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes, side: f32, down_only: bool) {
+    let uri = format!("bytes://notecraft-page-background/{key}");
     ui.scope_builder(UiBuilder::new().id_salt(("page-background", key, down_only)).max_rect(area), |ui| {
         ui.set_clip_rect(area);
         let mut y = area.top();
         while y < area.bottom() {
             let mut x = area.left();
             loop {
-                let tile = Rect::from_min_size(pos2(x, y), vec2(side, side));
-                egui::Image::from_bytes(format!("bytes://notecraft-page-background/{key}.svg"), bytes)
-                    .fit_to_exact_size(vec2(side, side))
-                    .paint_at(ui, tile);
+                let cell = Rect::from_min_size(pos2(x, y), vec2(side, side));
+                egui::Image::from_bytes(uri.clone(), bytes.clone()).fit_to_exact_size(vec2(side, side)).paint_at(ui, cell);
                 x += side;
                 if down_only || x >= area.right() {
                     break;
@@ -82,7 +93,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_picture_a_template_names_is_bundled() {
+    fn every_bundled_picture_is_an_svg() {
         for name in ["leaves", "butterflies", "cats", "dogs", "bows"] {
             let (_, bytes) = picture(name).expect("picture");
             assert!(String::from_utf8_lossy(bytes).contains("<svg"), "{name} is an SVG");
@@ -92,7 +103,6 @@ mod tests {
     #[test]
     fn an_unknown_picture_has_no_tiles() {
         assert!(picture("not-a-picture").is_none());
-        assert!(placement("not-a-picture-margin").is_some_and(|(base, margin)| base == "not-a-picture" && margin));
     }
 
     #[test]

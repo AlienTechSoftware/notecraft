@@ -92,6 +92,11 @@ pub fn show(ui: &mut Ui, body: egui::Rect, page: &Path, acts: &mut Vec<Act>, t: 
             acts.push(Act::SavePictureAs(src.clone()));
             picked = true;
         }
+        // The picture becomes the page's background, in both page formats.
+        if floating::menu_row(ui, None, crate::tl_id!("ui.set_picture_as_background"), t).clicked() {
+            acts.push(Act::SetPictureBackground(src.clone()));
+            picked = true;
+        }
         // The printed text of the picture, or of a printout's page or every page (issue #274).
         if crate::picture_text::printout_source(&src).is_some() {
             if floating::menu_row(ui, None, crate::tl_id!("ui.copy_text_from_this_printout_page"), t).clicked() {

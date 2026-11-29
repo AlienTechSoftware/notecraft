@@ -1141,8 +1141,12 @@ struct Editor {
     custom_colour: Option<egui::Color32>,
     /// The colour of this page's rule and grid lines, when it was given one (issue #288).
     rule_colour: Option<notecraft_model::NodeColor>,
-    /// The picture repeated behind the page (a name such as `leaves`), when the page has one.
+    /// The picture repeated behind the page (a name such as `leaves`, or a picture in the page's
+    /// own assets), when the page has one.
     background: Option<String>,
+    /// The bytes of a picture in the page's own assets, read once when the page opens, so the
+    /// page is drawn without reading the file every frame.
+    background_image: Option<egui::load::Bytes>,
     /// The sheet the page is written for; `None` is Auto (issue #269).
     paper_size: Option<notecraft_model::paper::Paper>,
     /// What the page looked like before each change, so a change can be taken back.
@@ -4958,6 +4962,12 @@ impl NoteCraftApp {
                     .and_then(|c| crate::textcolour::parse(&c)),
                 rule_colour: notecraft_store::page::rule_colour(dir).ok().flatten().and_then(|c| notecraft_model::NodeColor::parse(&c)),
                 background: notecraft_store::page::background(dir).ok().flatten(),
+                background_image: notecraft_store::page::background(dir)
+                    .ok()
+                    .flatten()
+                    .filter(|name| name.starts_with("assets/"))
+                    .and_then(|name| crate::imagemenu::validate_and_read_image(dir, &name).ok())
+                    .map(|(_, _, bytes)| egui::load::Bytes::from(bytes)),
                 paper_size: notecraft_store::page::paper_size(dir).ok().flatten(),
                 history: crate::history::History::new(crate::history::Step::new(first.0, first.1, first.2, None, crate::history::Kind::Edit)),
                 origin: egui::Pos2::ZERO,
@@ -7766,6 +7776,7 @@ impl NoteCraftApp {
             ribbon::Act::OpenMorePageColours { current } => {
                 self.dialog = Some(Dialog::MorePageColours { colour: current.unwrap_or(egui::Color32::WHITE) });
             }
+            ribbon::Act::SetPictureBackground(src) => self.set_picture_background(src),
             ribbon::Act::SetLayout(layout) => {
                 let p = params(&[("layout", layout.as_setting())]);
                 if self.run("ribbon.layout", &p).is_some() {
@@ -9077,6 +9088,30 @@ impl NoteCraftApp {
                     ed.custom_colour = None;
                 }
             }
+        }
+    }
+
+    /// A picture in the open page becomes its background, in whichever format the page is in: the
+    /// page file names the picture's path, and the picture is read once for drawing.
+    fn set_picture_background(&mut self, src: String) {
+        let Some(ed) = self.editor.as_mut() else {
+            self.say("Open a page first");
+            return;
+        };
+        if ed.locked {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return;
+        }
+        let dir = ed.dir.clone();
+        match notecraft_store::page::set_background(&dir, Some(&src)) {
+            Ok(()) => {
+                let bytes = crate::imagemenu::validate_and_read_image(&dir, &src).ok().map(|(_, _, bytes)| egui::load::Bytes::from(bytes));
+                if let Some(ed) = self.editor.as_mut() {
+                    ed.background = Some(src);
+                    ed.background_image = bytes;
+                }
+            }
+            Err(_) => self.say(crate::tl_id!("ui.page_is_read_only")),
         }
     }
 
@@ -13557,8 +13592,12 @@ impl NoteCraftApp {
                     ui.painter_at(viewport).rect_filled(viewport, 0.0, page_colour.unwrap_or(tokens.editor));
                     // The picture repeats behind the words, over the colour.
                     if let Some(picture) = ed.background.as_deref() {
-                        let rtl = ui.layout().prefer_right_to_left();
-                        crate::page_background::paint(ui, viewport, picture, rtl);
+                        if let Some(bytes) = ed.background_image.clone() {
+                            crate::page_background::paint_image(ui, viewport, picture, bytes);
+                        } else {
+                            let rtl = ui.layout().prefer_right_to_left();
+                            crate::page_background::paint(ui, viewport, picture, rtl);
+                        }
                     }
                 }
                 if wide && rules.on() {

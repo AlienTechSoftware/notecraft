@@ -691,6 +691,9 @@ fn markdown_page(title: &str, id: &str, order: u32, dir: Option<&str>, body: &st
     if let Some(c) = look.colour {
         front.push_str(&format!("page-color: {c}\n"));
     }
+    if let Some(b) = look.background {
+        front.push_str(&format!("background: {b}\n"));
+    }
     front.push_str("tags: []\n---\n\n");
     format!("{front}{}\n", body.trim_end())
 }
@@ -701,6 +704,7 @@ fn markdown_page(title: &str, id: &str, order: u32, dir: Option<&str>, body: &st
 struct Look {
     paper: Option<&'static str>,
     colour: Option<&'static str>,
+    background: Option<&'static str>,
 }
 
 /// Which pages are given paper of their own, by the folder they are written to. The rest
@@ -708,12 +712,15 @@ struct Look {
 fn look_of(slug: &str) -> Look {
     match slug {
         // The page about writing is on ruled paper, as a page for writing on would be.
-        "write-a-page" => Look { paper: Some("college"), colour: None },
+        "write-a-page" => Look { paper: Some("college"), colour: None, background: None },
         // The one about tags is squared, and a little warm, so the two show side by side
         // in the tree what paper and page colour do.
-        "tag-a-line" => Look { paper: Some("grid-medium"), colour: Some("yellow") },
+        "tag-a-line" => Look { paper: Some("grid-medium"), colour: Some("yellow"), background: None },
         // The one about making it yours is coloured, with no lines.
-        "make-it-yours" => Look { paper: None, colour: Some("teal") },
+        "make-it-yours" => Look { paper: None, colour: Some("teal"), background: None },
+        // The one about setting a picture as the background already has one: a leaf margin,
+        // so the notebook shows the result, not only the steps.
+        "page-background" => Look { paper: None, colour: None, background: Some("leaves-margin") },
         _ => Look::default(),
     }
 }
@@ -735,6 +742,9 @@ fn html_page(title: &str, id: &str, order: u32, dir: Option<&str>, body: &str, l
     }
     if let Some(c) = look.colour {
         head.push_str(&format!("<meta name=\"notecraft:page-color\" content=\"{c}\">\n"));
+    }
+    if let Some(b) = look.background {
+        head.push_str(&format!("<meta name=\"notecraft:background\" content=\"{b}\">\n"));
     }
     format!("{head}</head>\n<body>\n{}\n</body>\n</html>\n", body.trim())
 }
@@ -1039,7 +1049,7 @@ mod tests {
             None,
             "words
 ",
-            Look { paper: Some("college"), colour: Some("yellow") },
+            Look { paper: Some("college"), colour: Some("yellow"), background: None },
             None,
         );
         assert!(
@@ -1054,7 +1064,7 @@ page-color: yellow
             ),
             "{dressed}"
         );
-        let dressed_html = html_page("T", "id", 10, None, "<p>x</p>", Look { paper: Some("grid-medium"), colour: None }, None);
+        let dressed_html = html_page("T", "id", 10, None, "<p>x</p>", Look { paper: Some("grid-medium"), colour: None, background: None }, None);
         assert!(dressed_html.contains("notecraft:paper"), "{dressed_html}");
         assert!(!dressed_html.contains("page-color"), "and says nothing about a colour it was not given");
         assert!(html.contains("<title>A &lt;b&gt;</title>"));

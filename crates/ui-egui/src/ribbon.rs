@@ -261,6 +261,8 @@ pub enum Act {
         highlight: bool,
         current: Option<String>,
     },
+    /// A picture's menu: Set Picture as Background, with the picture's path in the page.
+    SetPictureBackground(String),
     /// Page Color > More Colors: open the colour picker for the page's own colour.
     OpenMorePageColours {
         current: Option<egui::Color32>,
