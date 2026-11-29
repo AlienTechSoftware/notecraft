@@ -1260,6 +1260,13 @@ impl Editor {
             pending.at = before.selection.0;
         }
         let (block, at) = (pending.block, pending.at);
+        // Font markup is never written into code or math: the pending format is dropped there (review of #612).
+        if matches!(
+            self.blocks.get(block),
+            Some(notecraft_formats::markdown::Block::Code { .. } | notecraft_formats::markdown::Block::MathBlock(_, _))
+        ) {
+            return;
+        }
         if before.block != block || caret.block != block || before.selection != (at, at) || caret.cell.is_some() {
             return;
         }
