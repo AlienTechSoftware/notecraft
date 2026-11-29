@@ -2022,8 +2022,8 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
             if small(ui, None, "x^2", crate::tl_id!("ui.superscript"), crate::tl_id!("ui.superscript"), view.marks.superscript, t).clicked() {
                 acts.push(Act::Mark("superscript"));
             }
-            colour_palette(ui, true, view.text_highlight, t, acts);
-            colour_palette(ui, false, view.text_colour, t, acts);
+            colour_palette(ui, true, view.text_highlight, view.text_highlight_mixed, t, acts);
+            colour_palette(ui, false, view.text_colour, view.text_colour_mixed, t, acts);
             align_menu(ui, t, acts);
             if small(ui, Some(Icon::Quote), "", crate::tl_id!("ui.quote_2"), crate::tl_id!("ui.quote_this_paragraph"), false, t).clicked() {
                 acts.push(Act::Block("quote"));
@@ -2838,7 +2838,7 @@ fn popup_button(ui: &mut Ui, glyph: impl FnOnce(&egui::Painter, egui::Rect), tip
     whole.on_hover_text(tip)
 }
 /// palette: Automatic or No Colour first, then the colours by name.
-fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, t: &Tokens, acts: &mut Vec<Act>) {
+fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, mixed: bool, t: &Tokens, acts: &mut Vec<Act>) {
     let (label, tip) = if highlight {
         (crate::tl_id!("ui.text_highlight_colour"), crate::tl_id!("ui.text_highlight_colour_tip"))
     } else {
@@ -2951,6 +2951,10 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, t
                 }
             }
         });
+        // The selection uses more than one colour: say so, rather than showing one of them.
+        if mixed {
+            ui.label(egui::RichText::new(crate::tl_id!("ui.mixed")).color(t.muted));
+        }
         if highlight {
             none_row(ui, acts);
         }

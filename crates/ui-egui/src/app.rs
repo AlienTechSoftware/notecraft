@@ -7501,6 +7501,14 @@ impl NoteCraftApp {
             m.underline |= pending.underline;
             m.subscript |= pending.script == Some(notecraft_formats::markdown::Script::Subscript);
             m.superscript |= pending.script == Some(notecraft_formats::markdown::Script::Superscript);
+            // The colours chosen at the caret show in the palettes and the Colors dialog until
+            // something is typed (#260), as the marks do.
+            if let Some(colour) = &pending.colour {
+                result.colour = pageedit::FontValue::Value(colour.clone());
+            }
+            if let Some(highlight) = &pending.highlight {
+                result.highlight = pageedit::FontValue::Value(highlight.clone());
+            }
         }
         result
     }

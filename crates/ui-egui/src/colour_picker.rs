@@ -235,20 +235,19 @@ fn custom_tab(ui: &mut Ui, colour: &mut Color32) {
     ui.horizontal_top(|ui| {
         let (sv, sv_resp) = ui.allocate_exact_size(vec2(SV_SIZE.0, SV_SIZE.1), Sense::click_and_drag());
         let (bar, bar_resp) = ui.allocate_exact_size(vec2(HUE_WIDTH, SV_SIZE.1), Sense::click_and_drag());
-        // The square: white at the top left, the pure hue at the top right, black at the bottom.
-        let mut mesh = egui::Mesh::default();
-        let corners = [
-            (sv.left_top(), hsv(hue, 0.0, 1.0)),
-            (sv.right_top(), hsv(hue, 1.0, 1.0)),
-            (sv.right_bottom(), hsv(hue, 1.0, 0.0)),
-            (sv.left_bottom(), hsv(hue, 0.0, 0.0)),
-        ];
-        for (p, c) in corners {
-            mesh.colored_vertex(p, c);
+        // The square is drawn cell by cell, each in the colour a click on it picks, so the shade
+        // under the pointer is the colour that is chosen.
+        const COLS: usize = 40;
+        const ROWS: usize = 24;
+        let cell = vec2(sv.width() / COLS as f32, sv.height() / ROWS as f32);
+        for row in 0..ROWS {
+            for col in 0..COLS {
+                let sat = (col as f32 + 0.5) / COLS as f32;
+                let val = 1.0 - (row as f32 + 0.5) / ROWS as f32;
+                let rect = egui::Rect::from_min_size(sv.min + vec2(col as f32 * cell.x, row as f32 * cell.y), cell);
+                ui.painter().rect_filled(rect, 0.0, hsv(hue, sat, val));
+            }
         }
-        mesh.add_triangle(0, 1, 2);
-        mesh.add_triangle(0, 2, 3);
-        ui.painter().add(egui::Shape::mesh(mesh));
         // The hue bar: the six hues from top to bottom.
         let mut strip = egui::Mesh::default();
         for step in 0..=6 {
@@ -376,7 +375,8 @@ pub fn window(ctx: &Context, title: &str, colour: &mut Color32, tokens: &Tokens)
             *colour
         }
     };
-    let mut close = false;
+    // Escape closes the picker as Cancel does, keeping the colour the document had.
+    let mut close = ctx.input(|i| i.key_pressed(egui::Key::Escape));
     // An area, not a window: it has no egui title bar, so its own small header is the only header.
     // It is above the page and the ribbon, like the app's other dialogs, and moves when its header
     // is dragged.
