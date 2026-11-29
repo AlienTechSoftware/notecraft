@@ -1064,6 +1064,9 @@ struct FormatPaint {
     sticky: bool,
 }
 
+/// The body font of new pages (#542): Noto Sans, bundled with the app, unless the user changes it.
+pub(crate) const DEFAULT_BODY_FONT: &str = "Noto Sans";
+
 #[derive(Clone, Debug, Default)]
 struct PendingFormat {
     block: usize,
@@ -3911,6 +3914,11 @@ impl NoteCraftApp {
     fn create_page_in(&mut self, parent: &Path) {
         if let Some(Output::Path(page)) = self.run("node.create", &params(&[("parent", &path_str(parent)), ("kind", "page")])) {
             self.open_page(&page);
+            // New pages start in the default body font (#542): the text typed first takes it, as a
+            // font chosen at the caret does. The app's own text keeps its font.
+            if let Some(ed) = self.editor.as_mut() {
+                ed.pending_format = Some(PendingFormat { block: 0, at: 0, family: Some(DEFAULT_BODY_FONT.to_owned()), ..Default::default() });
+            }
             self.say_new_page(parent);
         }
     }
@@ -19997,6 +20005,16 @@ mod page_open_tests {
         h.state_mut().dialog = None;
         step_until(&mut h, |h| shown(h).as_deref() == Some(sample.md_page.as_path()));
         assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "and the page comes in once it is closed");
+    }
+
+    /// #542: a new page's first text takes the default body font, Noto Sans.
+    #[test]
+    fn a_new_page_starts_in_the_default_body_font() {
+        let (_t, sample, mut h) = window("new-page-body-font");
+        let section = sample.html_page.parent().expect("section").to_path_buf();
+        h.state_mut().create_page_in(&section);
+        let family = h.state().editor.as_ref().and_then(|ed| ed.pending_format.as_ref()).and_then(|p| p.family.clone());
+        assert_eq!(family.as_deref(), Some(DEFAULT_BODY_FONT), "the first text typed takes the default body font");
     }
 
     /// Next page, pressed again while the next page is still on its way, goes on to the page
