@@ -7540,6 +7540,7 @@ impl NoteCraftApp {
                 | ribbon::Act::FontSize(_)
                 | ribbon::Act::FontFamily(_)
                 | ribbon::Act::Block(_)
+                | ribbon::Act::ListStyle { .. }
                 | ribbon::Act::ClearFormatting
                 | ribbon::Act::Direction(_)
                 | ribbon::Act::Indent(_)
@@ -7662,6 +7663,19 @@ impl NoteCraftApp {
                 self.write_justified(marked, want);
                 return true;
             }
+            ribbon::Act::ListStyle { numbered, style } => {
+                // The library applies to the items in the selection; paragraphs there become items of
+                // the library's kind first (#543).
+                let kind = if *numbered { "number" } else { "bullet" };
+                for i in range {
+                    if ed.blocks.get(i).is_some_and(|b| !matches!(b, Block::Item { .. })) {
+                        pageedit::set_kind(&mut ed.blocks, i, kind);
+                    }
+                    if let Some(Block::Item { style: current, .. }) = ed.blocks.get_mut(i) {
+                        *current = style.clone();
+                    }
+                }
+            }
             ribbon::Act::Block(kind) => {
                 // All of them are that kind already: the same button turns them back into text.
                 let all = range.clone().all(|i| ed.blocks.get(i).is_some_and(|b| pageedit::block_kind(b) == *kind));
@@ -7763,6 +7777,22 @@ impl NoteCraftApp {
             ribbon::Act::TextHighlight(colour) => self.apply_text_colour(pageedit::InlineFormat::Highlight(colour)),
             ribbon::Act::FontFamily(family) => self.apply_font_family(&family),
             ribbon::Act::Block(kind) => self.apply_block_kind(kind),
+            ribbon::Act::ListStyle { numbered, style } => {
+                // The caret's block becomes an item of the library's kind if it is not one already,
+                // and takes the style. Unlike the Bullets button, a list is not turned back to text here.
+                let Some(ed) = self.editor.as_mut() else { return };
+                let Some(index) = ed.caret.as_ref().map(|caret| caret.block) else { return };
+                Self::remember_step(ed);
+                if ed.blocks.get(index).is_some_and(|b| !matches!(b, notecraft_formats::markdown::Block::Item { .. })) {
+                    pageedit::set_kind(&mut ed.blocks, index, if numbered { "number" } else { "bullet" });
+                }
+                if let Some(notecraft_formats::markdown::Block::Item { style: current, .. }) = ed.blocks.get_mut(index) {
+                    *current = style;
+                }
+                ed.rebuild_body();
+                Self::mark_dirty_from_blocks(ed);
+                Self::remember_edit(ed);
+            }
             ribbon::Act::Insert(what) => match what {
                 "space" => {
                     let Some(ed) = self.editor.as_mut() else { return };
@@ -12536,7 +12566,7 @@ impl NoteCraftApp {
                     spans.push(plain(")".into()));
                 }
                 let task = if line.tag == notecraft_model::Tag::ToDo { line.done.or(Some(false)) } else { None };
-                summary.push(Block::Item { ordered: false, number: 0, task, depth: 0, spans, emoji: Vec::new() });
+                summary.push(Block::Item { ordered: false, number: 0, task, depth: 0, spans, emoji: Vec::new(), style: None });
             }
         }
         self.save_now();
