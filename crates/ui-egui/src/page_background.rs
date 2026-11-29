@@ -25,11 +25,29 @@ fn picture(name: &str) -> Option<(&'static str, &'static [u8])> {
     })
 }
 
-/// How a picture name is drawn: which picture, and whether it is the margin strip.
-pub fn placement(name: &str) -> Option<(&str, bool)> {
-    match name.strip_suffix("-margin") {
-        Some(base) => Some((base, true)),
-        None => Some((name, false)),
+/// Where a picture is drawn on the page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Edge {
+    /// Repeated across the whole page.
+    Tiled,
+    /// A strip down the left edge (`-margin-ltr`).
+    Left,
+    /// A strip down the right edge (`-margin-rtl`).
+    Right,
+    /// A strip down the page's start edge: left, or right in a right-to-left layout (`-margin`).
+    Start,
+}
+
+/// How a picture name is drawn: which picture, and on which edge.
+pub fn placement(name: &str) -> Option<(&str, Edge)> {
+    if let Some(base) = name.strip_suffix("-margin-ltr") {
+        Some((base, Edge::Left))
+    } else if let Some(base) = name.strip_suffix("-margin-rtl") {
+        Some((base, Edge::Right))
+    } else if let Some(base) = name.strip_suffix("-margin") {
+        Some((base, Edge::Start))
+    } else {
+        Some((name, Edge::Tiled))
     }
 }
 
@@ -41,15 +59,20 @@ pub fn paint(ui: &mut Ui, area: Rect, name: &str, rtl: bool) {
 
 /// [`paint`] with every size multiplied by `scale`, for a thumbnail of a page.
 pub fn paint_scaled(ui: &mut Ui, area: Rect, name: &str, rtl: bool, scale: f32) {
-    let Some((base, margin)) = placement(name) else { return };
+    let Some((base, edge)) = placement(name) else { return };
     let Some((key, bytes)) = picture(base) else { return };
-    if margin {
-        let width = MARGIN_W * scale;
-        let column = margin_column(area, width, rtl);
-        tile(ui, column, key, Bytes::from(bytes), width, true);
-    } else {
-        tile(ui, area, key, Bytes::from(bytes), TILE * scale, false);
-    }
+    let right = match edge {
+        Edge::Tiled => {
+            tile(ui, area, key, Bytes::from(bytes), TILE * scale, false);
+            return;
+        }
+        Edge::Left => false,
+        Edge::Right => true,
+        Edge::Start => rtl,
+    };
+    let width = MARGIN_W * scale;
+    let column = margin_column(area, width, right);
+    tile(ui, column, key, Bytes::from(bytes), width, true);
 }
 
 /// A picture the user chose for the page, repeated across the page. `key` is the picture's name
@@ -69,7 +92,11 @@ fn margin_column(area: Rect, width: f32, rtl: bool) -> Rect {
 /// Repeats one picture across `area` at `side` points a tile, clipped to `area`. A margin strip
 /// repeats down the column only; a page is covered in both directions.
 fn tile(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes, side: f32, down_only: bool) {
-    let uri = format!("bytes://notecraft-page-background/{key}");
+    // egui picks the image loader from the extension, so a bundled SVG needs `.svg` on its URI
+    // (without it every tile shows the missing-image mark). A picture the user chose keeps its
+    // own file name, which already has one.
+    let uri =
+        if key.contains('.') { format!("bytes://notecraft-page-background/{key}") } else { format!("bytes://notecraft-page-background/{key}.svg") };
     ui.scope_builder(UiBuilder::new().id_salt(("page-background", key, down_only)).max_rect(area), |ui| {
         ui.set_clip_rect(area);
         let mut y = area.top();
@@ -106,8 +133,10 @@ mod tests {
     }
 
     #[test]
-    fn a_margin_name_says_margin_and_a_plain_name_does_not() {
-        assert_eq!(placement("cats-margin"), Some(("cats", true)));
-        assert_eq!(placement("dogs"), Some(("dogs", false)));
+    fn each_margin_name_says_its_edge() {
+        assert_eq!(placement("cats-margin-ltr"), Some(("cats", Edge::Left)));
+        assert_eq!(placement("cats-margin-rtl"), Some(("cats", Edge::Right)));
+        assert_eq!(placement("cats-margin"), Some(("cats", Edge::Start)));
+        assert_eq!(placement("dogs"), Some(("dogs", Edge::Tiled)));
     }
 }

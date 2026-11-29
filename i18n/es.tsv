@@ -849,3 +849,6 @@
 @id	ui.template_cats_page	Gatos
 @id	ui.template_dogs_page	Perros
 @id	ui.template_bows_page	Lazos
+@id	ui.template_leaves_rtl_page	Hojas (RTL)
+@id	ui.template_cats_rtl_page	Gatos (RTL)
+@id	ui.template_butterflies_rtl_page	Mariposas (RTL)

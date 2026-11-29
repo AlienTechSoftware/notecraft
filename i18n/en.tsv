@@ -1815,3 +1815,6 @@
 @id	ui.template_dogs_page	Dogs
 @id	ui.template_bows_page	Bows
 @id	ui.set_picture_as_background	Set Picture as Background
+@id	ui.template_leaves_rtl_page	Leaves (RTL)
+@id	ui.template_cats_rtl_page	Cats (RTL)
+@id	ui.template_butterflies_rtl_page	Butterflies (RTL)
