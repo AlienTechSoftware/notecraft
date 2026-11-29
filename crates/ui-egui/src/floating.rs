@@ -22,6 +22,9 @@ use notecraft_model::Tag;
 pub enum Glyph {
     Mark(Mark),
     Icon(Icon),
+    /// A Fluent colour icon, in its own colours (the file name and its SVG). Drawn only on a menu
+    /// row, which has the `Ui` a colour image needs.
+    Colour(&'static str, &'static [u8]),
 }
 
 impl Glyph {
@@ -29,6 +32,8 @@ impl Glyph {
         match self {
             Glyph::Mark(m) => ribbon_icons::paint(painter, rect, m, m.color(t.text, t.accent)),
             Glyph::Icon(i) => icons::paint(painter, rect, i, t.text),
+            // Not drawn here: a painter alone cannot show a colour image. Menu rows draw it.
+            Glyph::Colour(..) => {}
         }
     }
 }
@@ -272,6 +277,7 @@ pub fn menu_row_danger(ui: &mut Ui, glyph: Option<Glyph>, label: &str, t: &Token
     match glyph {
         Some(Glyph::Mark(m)) => ribbon_icons::paint(&painter, icon, m, t.warn),
         Some(Glyph::Icon(i)) => icons::paint(&painter, icon, i, t.warn),
+        Some(Glyph::Colour(name, bytes)) => icons::paint_colour_svg(ui, icon, name, bytes, ui.is_enabled()),
         None => {}
     }
     painter.text(egui::pos2(rect.min.x + ICON_COL + 2.0, rect.center().y), Align2::LEFT_CENTER, label, egui::FontId::proportional(13.0), t.warn);

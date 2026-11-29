@@ -2149,7 +2149,13 @@ fn paste_buttons(ui: &mut Ui, paste: egui::Response, options: egui::Response, t:
     egui::Popup::menu(&options).show(|ui| {
         picker_title(ui, crate::tl_id!("ui.paste_options"), t);
         let (rich, plain) = if cfg!(target_os = "macos") { ("Cmd+V", "Cmd+Shift+V") } else { ("Ctrl+V", "Ctrl+Shift+V") };
-        let keep = floating::menu_row_shortcut(ui, Some(Glyph::Mark(Mark::Paste)), crate::tl_id!("ui.keep_source_formatting"), rich, t);
+        let keep = floating::menu_row_shortcut(
+            ui,
+            Some(Glyph::Colour("clipboard", include_bytes!("../assets/fluent-color/clipboard.svg"))),
+            crate::tl_id!("ui.keep_source_formatting"),
+            rich,
+            t,
+        );
         first_choice(ui, popup_id, &keep);
         if keep.clicked() {
             acts.push(Act::Paste);
