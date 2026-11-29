@@ -20459,7 +20459,7 @@ fn the_bullet_library_styles_the_list_items_and_saves_the_style() {
     assert!(h.query_all_by_label("Bullet Library").next().is_some(), "the bullet library menu is open");
     review(&mut h, "bullet-library");
     // Choosing the square tile styles the caret's item, and only that item.
-    h.query_all_by_label("\u{25AA}").next().expect("the square tile").click();
+    h.query_all_by_label("\u{25A0}").next().expect("the square tile").click();
     settle(&mut h);
     h.state_mut().save();
     let body = notecraft_store::page::load_page(&s.md_page).expect("load").body;

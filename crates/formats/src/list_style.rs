@@ -5,12 +5,27 @@
 /// The bullet styles, by name, with the mark each draws.
 pub const BULLETS: &[(&str, &str)] = &[
     ("disc", "\u{2022}"),
+    ("black-circle", "\u{25CF}"),
     ("circle", "\u{25E6}"),
-    ("square", "\u{25AA}"),
+    ("ring", "\u{25CB}"),
+    ("fisheye", "\u{25CE}"),
+    ("star-burst", "\u{2733}"),
+    ("open-diamond", "\u{25C7}"),
     ("diamond", "\u{25C6}"),
-    ("dash", "\u{2013}"),
+    ("small-square", "\u{25AA}"),
+    ("small-open-square", "\u{25AB}"),
+    ("square", "\u{25A0}"),
+    ("open-square", "\u{25A1}"),
     ("arrow", "\u{2192}"),
-    ("check", "\u{2714}"),
+    ("chevron", "\u{003E}"),
+    ("dash", "\u{2013}"),
+    ("em-dash", "\u{2014}"),
+    ("check", "\u{2713}"),
+    ("heavy-check", "\u{2714}"),
+    ("smile", "\u{263A}"),
+    ("frown", "\u{2639}"),
+    ("phone", "\u{260E}"),
+    ("envelope", "\u{2709}"),
 ];
 
 /// The numbering styles, by name. The mark is written with its number, so the closing text is part of the style.
@@ -119,7 +134,7 @@ mod tests {
 
     #[test]
     fn a_bullet_style_draws_its_mark_and_an_unknown_name_falls_back() {
-        assert_eq!(marker(false, 1, Some("square")), "\u{25AA}");
+        assert_eq!(marker(false, 1, Some("square")), "\u{25A0}");
         assert_eq!(marker(false, 1, Some("no-such-style")), "\u{2022}");
         assert_eq!(marker(true, 2, Some("square")), "2.", "a bullet name on a number is not a numbering");
     }

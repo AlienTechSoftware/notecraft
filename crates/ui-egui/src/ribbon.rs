@@ -2840,31 +2840,65 @@ fn popup_button(ui: &mut Ui, glyph: impl FnOnce(&mut Ui, egui::Rect), tip: &str,
     let _ = (arrow_resp, glyph_resp);
     whole.on_hover_text(tip)
 }
+/// The bullets or the numbering icon, drawn with lines and text so that it stays sharp at any scale.
+fn paint_list_icon(painter: &egui::Painter, rect: Rect, numbered: bool, colour: egui::Color32) {
+    let stroke = egui::Stroke::new(1.5, colour);
+    for row in 0..3 {
+        let y = (rect.top() + 3.0 + row as f32 * 5.0).round() + 0.5;
+        if numbered {
+            painter.text(egui::pos2(rect.left() + 1.0, y), Align2::LEFT_CENTER, format!("{}", row + 1), egui::FontId::proportional(8.0), colour);
+        } else {
+            painter.circle_filled(egui::pos2(rect.left() + 2.5, y), 1.5, colour);
+        }
+        painter.line_segment([egui::pos2(rect.left() + 7.0, y), egui::pos2(rect.right(), y)], stroke);
+    }
+}
+
 /// A list button, the bullets or the numbering one (#543). Its glyph is the list kind, and its menu is
 /// the library of styles, built on the same split button and grid as the colour buttons.
 fn list_button(ui: &mut Ui, numbered: bool, t: &Tokens, acts: &mut Vec<Act>) {
     use notecraft_formats::list_style::{BULLETS, NUMBERINGS, marker};
-    let (icon, tip) = if numbered { (Icon::ListNumber, crate::tl_id!("ui.numbering")) } else { (Icon::ListBullet, crate::tl_id!("ui.bullets")) };
+    let tip = if numbered { crate::tl_id!("ui.numbering") } else { crate::tl_id!("ui.bullets") };
     // The button is named as the ribbon names it, so it is found by that name.
-    let resp = popup_button(ui, |ui, rect| icons::paint_ribbon(ui, rect, icon, t.text), tip, t);
+    // The icon is drawn with the painter, as lines and text on whole pixels, so its edges stay sharp.
+    let resp = popup_button(
+        ui,
+        |ui, rect| {
+            let icon_rect = egui::Rect::from_center_size(rect.center().round(), vec2(16.0, 16.0));
+            paint_list_icon(ui.painter(), icon_rect, numbered, t.text);
+        },
+        tip,
+        t,
+    );
     let styles: Vec<Option<&str>> = std::iter::once(None)
         .chain(if numbered { NUMBERINGS.iter().map(|s| Some(*s)).collect::<Vec<_>>() } else { BULLETS.iter().map(|(s, _)| Some(*s)).collect() })
         .collect();
     let heading = if numbered { crate::tl_id!("ui.numbering_library") } else { crate::tl_id!("ui.bullet_library") };
     egui::Popup::menu(&resp).id(ui.id().with(("list-library", numbered))).show(|ui| {
         ui.label(egui::RichText::new(heading).strong());
-        egui::Grid::new(("list-library-grid", numbered)).spacing(vec2(3.0, 3.0)).show(ui, |ui| {
+        // Bordered tiles in five columns, as the library in Office and OneNote lays them out.
+        egui::Grid::new(("list-library-grid", numbered)).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
             for (i, style) in styles.iter().enumerate() {
-                let (rect, resp) = ui.allocate_exact_size(vec2(40.0, 34.0), Sense::click());
+                let (rect, resp) = ui.allocate_exact_size(vec2(48.0, 44.0), Sense::click());
                 if resp.hovered() {
-                    ui.painter().rect_filled(rect, 3.0, t.row_hover);
+                    ui.painter().rect_filled(rect, 0.0, t.row_hover);
                 }
+                ui.painter().rect_stroke(rect, 0.0, egui::Stroke::new(1.0, t.container_border), egui::StrokeKind::Inside);
                 let sample = match style {
                     None => crate::tl_id!("ui.list_none").to_owned(),
-                    Some(name) if numbered => format!("{}\n{}", marker(true, 1, Some(name)), marker(true, 2, Some(name))),
+                    Some(name) if numbered => {
+                        format!("{}\n{}\n{}", marker(true, 1, Some(name)), marker(true, 2, Some(name)), marker(true, 3, Some(name)))
+                    }
                     Some(name) => marker(false, 1, Some(name)),
                 };
-                ui.painter().text(rect.center(), Align2::CENTER_CENTER, sample.clone(), egui::FontId::proportional(14.0), t.text);
+                // Bullets are drawn large so the mark can be read; numbers are a short list, left aligned.
+                if numbered && style.is_some() {
+                    let font = egui::FontId::proportional(11.0);
+                    ui.painter().text(rect.left_center() + vec2(5.0, 0.0), Align2::LEFT_CENTER, sample.clone(), font, t.text);
+                } else {
+                    let size = if style.is_some() { 20.0 } else { 12.0 };
+                    ui.painter().text(rect.center(), Align2::CENTER_CENTER, sample.clone(), egui::FontId::proportional(size), t.text);
+                }
                 // Each tile is a named button, by what it draws, so it can be found and chosen.
                 resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, true, sample.clone()));
                 if resp.clicked() {
