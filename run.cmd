@@ -110,7 +110,7 @@ REM ============================================================================
 @REM  --first-use -> simulate first use
 
 
-cd /d "%~dp0"
+cd /d "%~dp0" || exit /b 1
 REM --wasm build, start, stop: the browser version, built and served on this computer (scripts\wasm.ps1).
 if /i "%~1"=="--wasm" goto wasm
 REM clean: remove target\ after you confirm. It is a subcommand, not an app argument.
