@@ -20150,5 +20150,8 @@ fn more_colors_opens_a_colour_picker_that_applies_its_colour() {
     h.query_all_by_label("More Colors...").next().expect("More Colors...").click();
     h.run_steps(3);
     review(&mut h, "more-colors-picker");
+    h.query_all_by_label("Custom").next().expect("the Custom tab").click();
+    h.run_steps(3);
+    review(&mut h, "more-colors-custom");
     assert!(h.query_all_by_label("OK").next().is_some(), "More Colors... opens the picker, with OK");
 }

@@ -14978,7 +14978,7 @@ impl NoteCraftApp {
                 }
             }
             Dialog::MoreColours { highlight, colour } => {
-                match crate::colour_picker::window(ctx, crate::tl_id!("ui.more_colours"), colour, &self.tokens) {
+                match crate::colour_picker::window(ctx, crate::tl_id!("ui.colours_title"), colour, &self.tokens) {
                     crate::colour_picker::Outcome::Apply(c) => {
                         let value = Some(crate::colour_picker::hex(c));
                         self.ribbon_act(if *highlight { ribbon::Act::TextHighlight(value) } else { ribbon::Act::TextColour(value) });

@@ -160,6 +160,153 @@ fn preview(ui: &mut Ui, caption: &str, colour: Color32, t: &Tokens) {
     ui.painter().rect_stroke(rect, 0.0, Stroke::new(1.0, t.text), egui::StrokeKind::Inside);
 }
 
+/// Saturation and value square and the hue bar, sized as Word's Custom tab.
+const SV_SIZE: (f32, f32) = (280.0, 170.0);
+const HUE_WIDTH: f32 = 16.0;
+
+/// A colour from hue (degrees), saturation and value, each in 0 to 1.
+fn hsv(hue: f32, sat: f32, val: f32) -> Color32 {
+    let chroma = val * sat;
+    let sector = hue.rem_euclid(360.0) / 60.0;
+    let x = chroma * (1.0 - (sector % 2.0 - 1.0).abs());
+    let (r, g, b) = match sector as u32 {
+        0 => (chroma, x, 0.0),
+        1 => (x, chroma, 0.0),
+        2 => (0.0, chroma, x),
+        3 => (0.0, x, chroma),
+        4 => (x, 0.0, chroma),
+        _ => (chroma, 0.0, x),
+    };
+    let m = val - chroma;
+    let channel = |v: f32| ((v + m).clamp(0.0, 1.0) * 255.0).round() as u8;
+    Color32::from_rgb(channel(r), channel(g), channel(b))
+}
+
+/// Hue (degrees), saturation and value of a colour.
+fn to_hsv(colour: Color32) -> (f32, f32, f32) {
+    let (r, g, b) = (colour.r() as f32 / 255.0, colour.g() as f32 / 255.0, colour.b() as f32 / 255.0);
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let delta = max - min;
+    let hue = if delta == 0.0 {
+        0.0
+    } else if max == r {
+        60.0 * ((g - b) / delta).rem_euclid(6.0)
+    } else if max == g {
+        60.0 * ((b - r) / delta + 2.0)
+    } else {
+        60.0 * ((r - g) / delta + 4.0)
+    };
+    let sat = if max == 0.0 { 0.0 } else { delta / max };
+    (hue, sat, max)
+}
+
+/// Word's Custom tab: the saturation and value square with the hue bar beside it, then the RGB and
+/// hex fields. The hue is kept while the colour is grey or black, as the square keeps its place.
+fn custom_tab(ui: &mut Ui, colour: &mut Color32) {
+    let hue_id = Id::new("colour-picker-hue");
+    let (computed_hue, mut sat, mut val) = to_hsv(*colour);
+    let mut hue = if sat > 0.001 && val > 0.001 { computed_hue } else { ui.ctx().data(|d| d.get_temp::<f32>(hue_id)).unwrap_or(0.0) };
+    ui.label(crate::tl_id!("ui.colours_label"));
+    ui.horizontal_top(|ui| {
+        let (sv, sv_resp) = ui.allocate_exact_size(vec2(SV_SIZE.0, SV_SIZE.1), Sense::click_and_drag());
+        let (bar, bar_resp) = ui.allocate_exact_size(vec2(HUE_WIDTH, SV_SIZE.1), Sense::click_and_drag());
+        // The square: white at the top left, the pure hue at the top right, black at the bottom.
+        let mut mesh = egui::Mesh::default();
+        let corners = [
+            (sv.left_top(), hsv(hue, 0.0, 1.0)),
+            (sv.right_top(), hsv(hue, 1.0, 1.0)),
+            (sv.right_bottom(), hsv(hue, 1.0, 0.0)),
+            (sv.left_bottom(), hsv(hue, 0.0, 0.0)),
+        ];
+        for (p, c) in corners {
+            mesh.colored_vertex(p, c);
+        }
+        mesh.add_triangle(0, 1, 2);
+        mesh.add_triangle(0, 2, 3);
+        ui.painter().add(egui::Shape::mesh(mesh));
+        // The hue bar: the six hues from top to bottom.
+        let mut strip = egui::Mesh::default();
+        for step in 0..=6 {
+            let y = bar.top() + bar.height() * step as f32 / 6.0;
+            let c = hsv(step as f32 * 60.0, 1.0, 1.0);
+            strip.colored_vertex(egui::pos2(bar.left(), y), c);
+            strip.colored_vertex(egui::pos2(bar.right(), y), c);
+        }
+        for step in 0..6u32 {
+            let base = step * 2;
+            strip.add_triangle(base, base + 1, base + 2);
+            strip.add_triangle(base + 1, base + 2, base + 3);
+        }
+        ui.painter().add(egui::Shape::mesh(strip));
+        ui.painter().rect_stroke(sv, 0.0, egui::Stroke::new(1.0, egui::Color32::GRAY), egui::StrokeKind::Inside);
+        if (sv_resp.dragged() || sv_resp.clicked())
+            && let Some(p) = sv_resp.interact_pointer_pos()
+        {
+            sat = ((p.x - sv.left()) / sv.width()).clamp(0.0, 1.0);
+            val = 1.0 - ((p.y - sv.top()) / sv.height()).clamp(0.0, 1.0);
+            *colour = hsv(hue, sat, val);
+        }
+        if (bar_resp.dragged() || bar_resp.clicked())
+            && let Some(p) = bar_resp.interact_pointer_pos()
+        {
+            hue = ((p.y - bar.top()) / bar.height()).clamp(0.0, 1.0) * 360.0;
+            ui.ctx().data_mut(|d| d.insert_temp(hue_id, hue));
+            *colour = hsv(hue, sat, val);
+        }
+        // Where the colour sits on the square, and where the hue is on the bar.
+        let marker = egui::pos2(sv.left() + sat * sv.width(), sv.top() + (1.0 - val) * sv.height());
+        ui.painter().circle_stroke(marker, 5.0, egui::Stroke::new(1.5, egui::Color32::WHITE));
+        let hue_y = bar.top() + hue / 360.0 * bar.height();
+        ui.painter().rect_stroke(
+            egui::Rect::from_min_max(egui::pos2(bar.left() - 2.0, hue_y - 2.0), egui::pos2(bar.right() + 2.0, hue_y + 2.0)),
+            0.0,
+            egui::Stroke::new(1.0, egui::Color32::BLACK),
+            egui::StrokeKind::Inside,
+        );
+    });
+    ui.ctx().data_mut(|d| d.insert_temp(hue_id, hue));
+    ui.add_space(6.0);
+    // The RGB fields. A change to one of them sets the colour.
+    let mut channels = [colour.r() as i32, colour.g() as i32, colour.b() as i32];
+    let mut changed = false;
+    egui::Grid::new("colour-picker-rgb").spacing(vec2(6.0, 4.0)).show(ui, |ui| {
+        ui.label(crate::tl_id!("ui.colour_model"));
+        ui.label(crate::tl_id!("ui.colour_rgb"));
+        ui.end_row();
+        let [red, green, blue] = &mut channels;
+        for (label, value) in [
+            (crate::tl_id!("ui.colour_red_field"), red),
+            (crate::tl_id!("ui.colour_green_field"), green),
+            (crate::tl_id!("ui.colour_blue_field"), blue),
+        ] {
+            ui.label(label);
+            changed |= ui.add(egui::DragValue::new(value).range(0..=255).speed(1.0)).changed();
+            ui.end_row();
+        }
+    });
+    if changed {
+        *colour = Color32::from_rgb(channels[0] as u8, channels[1] as u8, channels[2] as u8);
+    }
+    // The hex field: six digits, applied when they form a colour.
+    let hex_id = Id::new("colour-picker-hex");
+    let mut buffer = ui
+        .ctx()
+        .data(|d| d.get_temp::<(Color32, String)>(hex_id))
+        .filter(|(seen, _)| *seen == *colour)
+        .map_or_else(|| hex(*colour)[1..].to_string(), |(_, text)| text);
+    ui.horizontal(|ui| {
+        ui.label(crate::tl_id!("ui.colour_hex_field"));
+        if ui.add(egui::TextEdit::singleline(&mut buffer).char_limit(6).desired_width(70.0)).changed()
+            && let Some(parsed) = crate::textcolour::parse(&format!("#{buffer}"))
+            && buffer.len() == 6
+        {
+            *colour = parsed;
+        }
+    });
+    ui.ctx().data_mut(|d| d.insert_temp(hex_id, (*colour, buffer)));
+}
+
 /// A movable window holding the picker with Standard and Custom tabs, and OK and Cancel. `colour`
 /// is edited in place. The window keeps its place, so it can be moved out of the way.
 pub fn window(ctx: &Context, title: &str, colour: &mut Color32, tokens: &Tokens) -> Outcome {
@@ -203,9 +350,7 @@ pub fn window(ctx: &Context, title: &str, colour: &mut Color32, tokens: &Tokens)
                         ui.add_space(4.0);
                         grey_strip(ui, colour);
                     }
-                    Tab::Custom => {
-                        show(ui, colour);
-                    }
+                    Tab::Custom => custom_tab(ui, colour),
                 });
                 ui.add_space(12.0);
                 ui.vertical(|ui| {

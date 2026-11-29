@@ -1793,3 +1793,11 @@
 @id	ui.colour_white	$$$White@@@
 @id	ui.colour_new	$$$New@@@
 @id	ui.colour_current	$$$Current@@@
+@id	ui.colours_title	$$$Colors@@@
+@id	ui.colours_label	$$$Colors:@@@
+@id	ui.colour_model	$$$Color model:@@@
+@id	ui.colour_rgb	$$$RGB@@@
+@id	ui.colour_red_field	$$$Red:@@@
+@id	ui.colour_green_field	$$$Green:@@@
+@id	ui.colour_blue_field	$$$Blue:@@@
+@id	ui.colour_hex_field	$$$Hex:@@@
