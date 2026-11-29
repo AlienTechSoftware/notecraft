@@ -9,9 +9,8 @@ pub const BULLETS: &[(&str, &str)] = &[
     ("square", "\u{25AA}"),
     ("diamond", "\u{25C6}"),
     ("dash", "\u{2013}"),
-    ("arrow", "\u{27A4}"),
+    ("arrow", "\u{2192}"),
     ("check", "\u{2714}"),
-    ("star", "\u{2726}"),
 ];
 
 /// The numbering styles, by name. The mark is written with its number, so the closing text is part of the style.

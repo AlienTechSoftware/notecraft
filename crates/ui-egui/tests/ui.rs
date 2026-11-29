@@ -20417,6 +20417,34 @@ fn the_font_colour_popup_shows_the_theme_grid_and_standard_row() {
     assert!(h.query_all_by_label("Standard Colors").next().is_some(), "the Standard Colors row is shown");
 }
 
+/// #543: the bullet library styles the list items in the selection, saves the style with the page,
+/// and its menu lists the styles. Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
+#[test]
+fn the_bullet_library_styles_the_list_items_and_saves_the_style() {
+    let (_t, app, s) = sample_app("ui-bullet-library");
+    let mut h = harness(app, LIGHT);
+    notecraft_store::page::save_body(&s.md_page, "- one\n- two\n").expect("fixture");
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    // The Bullets button opens the library, and the library lists the styles.
+    h.query_all_by_label("Bullets").next().expect("the Bullets button").click();
+    h.run_steps(3);
+    assert!(h.query_all_by_label("Bullet Library").next().is_some(), "the bullet library menu is open");
+    review(&mut h, "bullet-library");
+    // Choosing the square tile styles the caret's item, and only that item.
+    h.query_all_by_label("\u{25AA}").next().expect("the square tile").click();
+    settle(&mut h);
+    h.state_mut().save();
+    let body = notecraft_store::page::load_page(&s.md_page).expect("load").body;
+    assert!(body.contains("<!--list:square--> one"), "the chosen style is saved with its item: {body}");
+    assert!(!body.contains("<!--list:square--> two"), "only the caret's item takes the style: {body}");
+    // The page shows the square on the chosen item, and the disc on the other.
+    h.run_steps(2);
+    review(&mut h, "bullet-library-applied");
+}
+
 /// Issue #603 follow-up: More Colors... opens a colour picker, and its OK applies the chosen colour.
 /// Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
 #[test]
