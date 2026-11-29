@@ -547,7 +547,7 @@ pub fn blocks_to_html(blocks: &[Block]) -> String {
 /// Writes one contiguous list level, nesting child items inside their parent list item.
 fn render_html_list(blocks: &[Block], at: &mut usize, depth: usize, ordered: bool, out: &mut String) {
     out.push_str(if ordered { "<ol>\n" } else { "<ul>\n" });
-    while let Some(Block::Item { ordered: item_ordered, task, depth: item_depth, spans, emoji, .. }) = blocks.get(*at) {
+    while let Some(Block::Item { ordered: item_ordered, task, depth: item_depth, spans, emoji, style, .. }) = blocks.get(*at) {
         if *item_depth != depth || *item_ordered != ordered {
             break;
         }
@@ -556,7 +556,9 @@ fn render_html_list(blocks: &[Block], at: &mut usize, depth: usize, ordered: boo
             Some(false) => "&#9744; ",
             None => "",
         };
-        out.push_str(&format!("<li{}>{box_text}{}", emoji_attr(emoji), spans_to_html(spans)));
+        // The library style rides on the item as a data attribute, so a page read back keeps it (#543).
+        let style_attr = style.as_ref().map(|name| format!(" data-list=\"{name}\"")).unwrap_or_default();
+        out.push_str(&format!("<li{}{style_attr}>{box_text}{}", emoji_attr(emoji), spans_to_html(spans)));
         *at += 1;
         if let Some(Block::Item { depth: child_depth, ordered: child_ordered, .. }) = blocks.get(*at)
             && *child_depth > depth

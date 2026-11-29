@@ -108,6 +108,16 @@ mod tests {
     }
 
     #[test]
+    fn a_library_style_survives_an_html_round_trip() {
+        let blocks = crate::markdown::parse("- <!--list:square--> first\n- second\n");
+        let html = crate::render::blocks_to_html(&blocks);
+        assert!(html.contains("data-list=\"square\""), "the style is written on its item: {html}");
+        let back = crate::markdown::parse(&crate::html::to_markdown(&html));
+        assert!(matches!(&back[0], crate::markdown::Block::Item { style: Some(name), .. } if name == "square"), "{back:?}");
+        assert!(matches!(&back[1], crate::markdown::Block::Item { style: None, .. }));
+    }
+
+    #[test]
     fn a_bullet_style_draws_its_mark_and_an_unknown_name_falls_back() {
         assert_eq!(marker(false, 1, Some("square")), "\u{25AA}");
         assert_eq!(marker(false, 1, Some("no-such-style")), "\u{2022}");

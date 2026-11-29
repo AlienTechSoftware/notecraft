@@ -608,7 +608,9 @@ impl Writer {
                     }
                     _ => "- ".to_string(),
                 };
-                self.out.push_str(&format!("{}{marker}", "  ".repeat(depth)));
+                // A library style written on the item comes back as the comment the Markdown form uses (#543).
+                let style = attr(attrs, "data-list").map(|name| format!("<!--list:{name}--> ")).unwrap_or_default();
+                self.out.push_str(&format!("{}{marker}{style}", "  ".repeat(depth)));
             }
             ("li", true) => {
                 let trimmed = self.out.trim_end_matches([' ', '\t']).len();
