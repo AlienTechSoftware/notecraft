@@ -2845,7 +2845,12 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, t
     } else {
         (crate::tl_id!("ui.font_colour"), crate::tl_id!("ui.font_colour_tip"))
     };
-    let bar_colour = current.flatten().and_then(crate::textcolour::parse);
+    // The bar always shows a colour, as Word's do: the colour in use, else Automatic (black) for the
+    // font and the usual yellow for the highlighter.
+    let bar_colour = match current.flatten() {
+        Some(hex) => crate::textcolour::parse(hex),
+        None => Some(if highlight { egui::Color32::from_rgb(255, 255, 0) } else { egui::Color32::BLACK }),
+    };
     let enabled_t = if ui.is_enabled() { *t } else { Tokens { text: t.muted, ..*t } };
     let t = &enabled_t;
     let draw_glyph = |painter: &egui::Painter, rect: Rect| {
