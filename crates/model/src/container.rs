@@ -77,6 +77,36 @@ pub fn write(containers: &[Container]) -> String {
         .join("; ")
 }
 
+/// What Set Picture as Background did to a box.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BackgroundChange {
+    /// The box is now the page's background.
+    Set,
+    /// The box is an ordinary box again.
+    Cleared,
+    /// The box holds more than its picture, so it cannot be the background: the words and other
+    /// blocks in it would be hidden. Nothing changed.
+    NeedsOwnBox,
+    /// The block is not in any box. Nothing changed.
+    NoBox,
+}
+
+/// Set Picture as Background, toggled for the box that holds `block` (the picture). A box that
+/// is the background is cleared; any other box becomes one, if it holds only its picture.
+pub fn toggle_background(boxes: &mut [Container], block: usize) -> BackgroundChange {
+    let Some((at, _)) = place(boxes, block) else { return BackgroundChange::NoBox };
+    let b = &mut boxes[at];
+    if b.background {
+        b.background = false;
+        BackgroundChange::Cleared
+    } else if b.blocks != 1 {
+        BackgroundChange::NeedsOwnBox
+    } else {
+        b.background = true;
+        BackgroundChange::Set
+    }
+}
+
 /// The containers to use for a page with `blocks` blocks in it.
 ///
 /// This is where honesty about a count-based layer lives. If the containers account for
@@ -205,6 +235,34 @@ mod tests {
     fn an_empty_page_has_no_placeholder_box() {
         assert!(fit(&[], 0, 700.0).is_empty());
         assert_eq!(fit(&[Container::new(0.0, 0.0, 400.0, 0)], 0, 700.0).len(), 1);
+    }
+
+    #[test]
+    fn set_picture_as_background_toggles_a_box_that_holds_only_its_picture() {
+        let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1), Container::new(400.0, 0.0, 300.0, 2)];
+        // The first box holds one block, its picture: it becomes the background, and keeps its place.
+        assert_eq!(toggle_background(&mut boxes, 0), BackgroundChange::Set);
+        assert!(boxes[0].background);
+        assert_eq!((boxes[0].x, boxes[0].y, boxes[0].width), (0.0, 0.0, 300.0));
+        // Choosing it again clears it: an ordinary box, still in the same place.
+        assert_eq!(toggle_background(&mut boxes, 0), BackgroundChange::Cleared);
+        assert!(!boxes[0].background);
+        assert_eq!((boxes[0].x, boxes[0].y), (0.0, 0.0));
+    }
+
+    #[test]
+    fn a_box_with_words_in_it_cannot_become_the_background() {
+        // Block 1 shares its box with block 2: making the box a background would hide the words.
+        let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1), Container::new(400.0, 0.0, 300.0, 2)];
+        assert_eq!(toggle_background(&mut boxes, 1), BackgroundChange::NeedsOwnBox);
+        assert!(boxes.iter().all(|c| !c.background), "nothing changed");
+    }
+
+    #[test]
+    fn a_block_in_no_box_changes_nothing() {
+        let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1)];
+        assert_eq!(toggle_background(&mut boxes, 9), BackgroundChange::NoBox);
+        assert!(!boxes[0].background);
     }
 
     #[test]

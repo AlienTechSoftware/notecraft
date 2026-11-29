@@ -9104,13 +9104,15 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.page_is_read_only"));
             return;
         }
-        let Some((at, _)) = notecraft_model::container::place(&ed.boxes, block) else { return };
-        // A background box is only its picture: a box with words or other blocks in it would hide them.
-        if !ed.boxes[at].background && ed.boxes[at].blocks != 1 {
-            self.say(crate::tl_id!("ui.picture_background_needs_own_box"));
-            return;
+        use notecraft_model::container::BackgroundChange;
+        match notecraft_model::container::toggle_background(&mut ed.boxes, block) {
+            BackgroundChange::NoBox => return,
+            BackgroundChange::NeedsOwnBox => {
+                self.say(crate::tl_id!("ui.picture_background_needs_own_box"));
+                return;
+            }
+            BackgroundChange::Set | BackgroundChange::Cleared => {}
         }
-        ed.boxes[at].background = !ed.boxes[at].background;
         ed.arranged = true;
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
