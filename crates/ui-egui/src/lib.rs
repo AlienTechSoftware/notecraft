@@ -82,6 +82,7 @@ pub mod sectiontabs;
 pub mod snippets;
 pub mod stylus;
 pub mod telemetry_export;
+pub mod template_thumb;
 #[cfg(test)]
 mod testing_dir;
 pub mod textcolour;

@@ -13695,6 +13695,19 @@ fn page_templates_add_pages_and_keep_this_page_as_one() {
     assert_eq!(mine[0]["name"], json!("Idea board"));
     review(&mut h, "page_templates_saved");
 
+    // The list of templates scrolls: the new template is at its end, so scroll it into view as a
+    // person would, with the pointer over the list (above the name field).
+    let field = h.get_by_label("Template name").rect().center();
+    h.input_mut().events.push(egui::Event::PointerMoved(egui::pos2(field.x, field.y - 120.0)));
+    pump(&mut h);
+    h.input_mut().events.push(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -2000.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    });
+    settle(&mut h);
     h.get_by_label("Idea board").click();
     settle(&mut h);
     let (copy, _, _) = page(&mut h);

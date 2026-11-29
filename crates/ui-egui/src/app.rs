@@ -12215,7 +12215,9 @@ impl NoteCraftApp {
             });
             ui.label(egui::RichText::new(crate::tl_id!("ui.page_templates_hint")).small().color(tokens.muted));
             ui.separator();
-            let list_height = (ui.available_height() - 110.0).max(120.0);
+            // The sections under the list (the section's default template, and saving a page as a
+            // template) need about 230 points, so the list gives them that room.
+            let list_height = (ui.available_height() - 230.0).max(120.0);
             egui::ScrollArea::vertical().id_salt("page-templates-list").max_height(list_height).auto_shrink([false, true]).show(ui, |ui| {
                 for category in notecraft_store::page_templates::Category::ALL {
                     let mut items = pane.templates.iter().filter(|t| t.category == category).peekable();
@@ -12231,18 +12233,36 @@ impl NoteCraftApp {
                     for template in items {
                         let label = if mine { template.name.clone() } else { crate::tl!(&template.name).to_string() };
                         let width = ui.available_width().max(60.0);
-                        let (rect, row) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click());
+                        let (rect, row) = ui.allocate_exact_size(vec2(width, 44.0), Sense::click());
                         row.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label.clone()));
                         if row.hovered() {
                             ui.painter().rect_filled(rect, 3.0, tokens.row_hover);
                         }
-                        ui.painter().text(
-                            rect.left_center() + vec2(10.0, 0.0),
-                            egui::Align2::LEFT_CENTER,
-                            &label,
-                            egui::FontId::proportional(13.5),
-                            tokens.text,
-                        );
+                        // The thumbnail is the page the template makes: its own words and paper.
+                        let (body, paper) = match &template.source {
+                            notecraft_store::page_templates::Source::BuiltIn(b) => (b.body, b.paper),
+                            notecraft_store::page_templates::Source::Saved(_) => ("", None),
+                        };
+                        let rtl = ui.layout().prefer_right_to_left();
+                        let colours = crate::template_thumb::Colours {
+                            page: tokens.editor,
+                            rule: tokens.rule_line,
+                            words: tokens.muted,
+                            heading: tokens.accent,
+                            edge: tokens.container_border,
+                        };
+                        let thumb = if rtl {
+                            egui::Rect::from_min_size(rect.right_top() + vec2(-40.0, 3.0), vec2(32.0, 38.0))
+                        } else {
+                            egui::Rect::from_min_size(rect.left_top() + vec2(6.0, 3.0), vec2(32.0, 38.0))
+                        };
+                        crate::template_thumb::paint(ui.painter(), thumb, body, crate::template_thumb::paper_for(paper), colours, rtl);
+                        let (anchor, align) = if rtl {
+                            (rect.right_center() - vec2(50.0, 0.0), egui::Align2::RIGHT_CENTER)
+                        } else {
+                            (rect.left_center() + vec2(50.0, 0.0), egui::Align2::LEFT_CENTER)
+                        };
+                        ui.painter().text(anchor, align, &label, egui::FontId::proportional(13.5), tokens.text);
                         if row.on_hover_text(crate::tl_id!("ui.add_a_page_from_this_template")).clicked() {
                             chosen = Some((template.id.clone(), label));
                         }
