@@ -151,7 +151,7 @@ data.
 
 | \crates/ui-egui/assets/fluent/*.svg\ | Selected Fluent UI System Icons used by the ribbon | Microsoft Fluent UI System Icons, MIT licensed; source: https://github.com/microsoft/fluentui-system-icons | Microsoft Corporation and contributors |
 | \crates/ui-egui/assets/fluent-color/*.svg\ | Selected Fluent UI System Icons colour versions (calendar, clock, link, image, table, video, mic, document, notebook, code, lock closed, question circle, clipboard) used by the ribbon | Microsoft Fluent UI System Icons, MIT licensed; source: https://github.com/microsoft/fluentui-system-icons (`assets/<Name>/SVG/ic_fluent_<name>_24_color.svg`) | Microsoft Corporation and contributors |
-| \crates/ui-egui/assets/notecraft-color/*.svg\ | Pen and unlocked padlock colour icons used by the ribbon. Not Fluent: Fluent has no colour version of these two, so they were drawn for NoteCraft in the same 24px style | Drawn for this project | The project's own work, under its MIT OR Apache-2.0 licence |
+| \crates/ui-egui/assets/notecraft-color/*.svg\ | Colour icons used by the ribbon that Fluent has no colour version of: pen, unlocked padlock, equation, symbol, diagram and sticker. Drawn for NoteCraft in the same 24px style | Drawn for this project | The project's own work, under its MIT OR Apache-2.0 licence |
 
 ## OCR demo pictures
 
