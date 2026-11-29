@@ -458,7 +458,7 @@
 @id	ui.modify_tool	$$$Modify Tool@@@
 @id	ui.more	$$$More...@@@
 @id	ui.more_2	$$$More@@@
-@id	ui.more_colours	$$$More Colours@@@
+@id	ui.more_colours	$$$More Colors...@@@
 @id	ui.more_styles	$$$More styles@@@
 @id	ui.more_tags	$$$More tags@@@
 @id	ui.move_down	$$$Move Down@@@
@@ -1779,3 +1779,25 @@
 @id	ui.insert_printout_on_new_pages	$$$Insert printout on new pages@@@
 @id	ui.insert_printout_on_new_pages_tip	$$$Copies the file in, and puts each printed page on a new page of its own after this one, in order.@@@
 @id	ui.more_tabs	$$$More tabs@@@
+@id	ui.colour_black	$$$Black@@@
+@id	ui.theme_colors	$$$Theme Colors@@@
+@id	ui.standard_colors	$$$Standard Colors@@@
+@id	ui.colour_standard_tab	$$$Standard@@@
+@id	ui.colour_custom_tab	$$$Custom@@@
+@id	ui.highlight_colors	$$$Highlight Colors@@@
+@id	ui.colour_teal	$$$Teal@@@
+@id	ui.colour_violet	$$$Violet@@@
+@id	ui.colour_dark_yellow	$$$Dark Yellow@@@
+@id	ui.colour_gray50	$$$Gray 50%@@@
+@id	ui.colour_gray25	$$$Gray 25%@@@
+@id	ui.colour_white	$$$White@@@
+@id	ui.colour_new	$$$New@@@
+@id	ui.colour_current	$$$Current@@@
+@id	ui.colours_title	$$$Colors@@@
+@id	ui.colours_label	$$$Colors:@@@
+@id	ui.colour_model	$$$Color model:@@@
+@id	ui.colour_rgb	$$$RGB@@@
+@id	ui.colour_red_field	$$$Red:@@@
+@id	ui.colour_green_field	$$$Green:@@@
+@id	ui.colour_blue_field	$$$Blue:@@@
+@id	ui.colour_hex_field	$$$Hex:@@@

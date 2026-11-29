@@ -1525,6 +1525,11 @@ enum Dialog {
     /// Insert > Link, or editing the link the caret is in (issue #163): the words to show
     /// and the address, put into the line `block` (or its table cell) in place of the
     /// characters `range` of the caret's text.
+    /// Font Colour or Text Highlight Colour > More Colors: a colour picker for any colour (issue #603).
+    MoreColours {
+        highlight: bool,
+        colour: egui::Color32,
+    },
     Link {
         block: usize,
         cell: Option<(usize, usize)>,
@@ -7717,6 +7722,10 @@ impl NoteCraftApp {
             }
             ribbon::Act::ToggleRibbon => self.toggle_ribbon(),
             ribbon::Act::SetRibbonCollapsed(collapsed) => self.set_ribbon_collapsed(collapsed),
+            ribbon::Act::OpenMoreColours { highlight, current } => {
+                let colour = current.as_deref().and_then(crate::textcolour::parse).unwrap_or(egui::Color32::BLACK);
+                self.dialog = Some(Dialog::MoreColours { highlight, colour });
+            }
             ribbon::Act::SetLayout(layout) => {
                 let p = params(&[("layout", layout.as_setting())]);
                 if self.run("ribbon.layout", &p).is_some() {
@@ -11344,27 +11353,22 @@ impl NoteCraftApp {
         let active_code = if self.ui_language == crate::i18n::AUTO { crate::i18n::current_code() } else { self.ui_language.clone() };
         let active_name =
             languages.iter().find(|language| language.code == active_code).map_or_else(|| active_code.clone(), |language| language.name.clone());
-        let badge = if active_code == "en-XA" {
-            "XA".to_string()
-        } else if active_code == "ar-XB" {
-            "XB".to_string()
-        } else {
-            active_code.split('-').next().unwrap_or("en").to_ascii_uppercase()
-        };
         let label = crate::i18n::format_message_id("ui.interface_language_language", &[("language", &active_name)]);
-        let (rect, resp) = ui.allocate_exact_size(vec2(52.0, 24.0), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(vec2(30.0, 24.0), Sense::click());
         if resp.hovered() {
             ui.painter().rect_filled(rect, 4.0, tokens.row_hover);
         }
-        let flag_rect = egui::Rect::from_min_size(rect.left_top() + vec2(5.0, 5.0), vec2(20.0, 14.0));
+        // Centred in the button, so the chip sits with equal space on each side.
+        let flag_rect = egui::Rect::from_center_size(rect.center(), vec2(20.0, 14.0));
         crate::language_flag::paint_at(ui, flag_rect, &active_code);
-        ui.painter().text(rect.left_center() + vec2(36.0, 0.0), Align2::CENTER_CENTER, badge, egui::FontId::proportional(10.5), tokens.text);
         let enabled = ui.is_enabled();
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &label));
         let tip = crate::i18n::format_message_id("ui.language_click_to_change_it", &[("language", &active_name)]);
         let resp = resp.on_hover_text(tip);
         let mut picked = None;
         egui::Popup::menu(&resp).style(crate::theme::picker_popup_style(tokens)).show(|ui| {
+            // Every entry reads in the same light text, so none looks disabled (review of the menu, issue #603 follow-up).
+            ui.visuals_mut().override_text_color = Some(tokens.band_text);
             let automatic = crate::tl_id!("ui.automatic_system_language");
             if ui.selectable_label(self.ui_language == crate::i18n::AUTO, automatic).clicked() {
                 picked = Some(crate::i18n::AUTO.to_string());
@@ -14971,6 +14975,17 @@ impl NoteCraftApp {
                         self.move_or_copy_many(&all, &to, copy);
                     }
                     keep = false;
+                }
+            }
+            Dialog::MoreColours { highlight, colour } => {
+                match crate::colour_picker::window(ctx, crate::tl_id!("ui.colours_title"), colour, &self.tokens) {
+                    crate::colour_picker::Outcome::Apply(c) => {
+                        let value = Some(crate::colour_picker::hex(c));
+                        self.ribbon_act(if *highlight { ribbon::Act::TextHighlight(value) } else { ribbon::Act::TextColour(value) });
+                        keep = false;
+                    }
+                    crate::colour_picker::Outcome::Cancel => keep = false,
+                    crate::colour_picker::Outcome::Pending => {}
                 }
             }
             Dialog::Link { block, cell, range, text, address, editing, first, find } => {

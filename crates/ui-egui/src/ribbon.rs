@@ -256,6 +256,11 @@ pub enum Act {
     ToggleRibbon,
     /// The display menu's choice: `true` shows tabs only, `false` always shows the ribbon.
     SetRibbonCollapsed(bool),
+    /// Font Colour or Highlight > More Colors: open the colour picker, starting at the colour in use.
+    OpenMoreColours {
+        highlight: bool,
+        current: Option<String>,
+    },
     SetLayout(Layout),
     /// Sort the table's rows by the caret's column: true for descending (issue #171).
     TableSort(bool),
@@ -2017,8 +2022,8 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
             if small(ui, None, "x^2", crate::tl_id!("ui.superscript"), crate::tl_id!("ui.superscript"), view.marks.superscript, t).clicked() {
                 acts.push(Act::Mark("superscript"));
             }
-            colour_palette(ui, true, view.text_highlight, view.text_highlight_mixed, t, acts);
-            colour_palette(ui, false, view.text_colour, view.text_colour_mixed, t, acts);
+            colour_palette(ui, true, view.text_highlight, t, acts);
+            colour_palette(ui, false, view.text_colour, t, acts);
             align_menu(ui, t, acts);
             if small(ui, Some(Icon::Quote), "", crate::tl_id!("ui.quote_2"), crate::tl_id!("ui.quote_this_paragraph"), false, t).clicked() {
                 acts.push(Act::Block("quote"));
@@ -2804,85 +2809,160 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
 
 /// Home's Font Colour (`highlight` false) or Text Highlight Colour palette (issue #260): a
 /// small button with the letter or the marker and the colour now in use, which opens the
+/// A reusable button with a popup: the glyph on the left and a dropdown arrow on the right. Both
+/// open the popup, so the whole control reads as one button with a menu (issue #603 follow-up).
+/// Returns the response of the arrow, which the popup is anchored to.
+fn popup_button(ui: &mut Ui, glyph: impl FnOnce(&egui::Painter, egui::Rect), tip: &str, t: &Tokens) -> egui::Response {
+    let (rect, _) = ui.allocate_exact_size(vec2(SMALL_W + 14.0, SMALL_H), Sense::hover());
+    let glyph_rect = egui::Rect::from_min_max(rect.min, egui::pos2(rect.max.x - 14.0, rect.max.y));
+    let arrow_rect = egui::Rect::from_min_max(egui::pos2(rect.max.x - 14.0, rect.min.y), rect.max);
+    let glyph_resp = ui.interact(glyph_rect, ui.id().with(("popup-glyph", tip)), Sense::click());
+    let arrow_resp = ui.interact(arrow_rect, ui.id().with(("popup-arrow", tip)), Sense::click());
+    let painter = ui.painter_at(rect);
+    // As Word's split buttons: each part takes its own hover fill, and there is no divider line at rest.
+    if glyph_resp.hovered() {
+        painter.rect_filled(glyph_rect.shrink(1.0), 3.0, t.band_hover);
+    }
+    if arrow_resp.hovered() {
+        painter.rect_filled(arrow_rect.shrink(1.0), 3.0, t.band_hover);
+    }
+    glyph(&painter, glyph_rect);
+    // The arrow, drawn as a small chevron.
+    let c = arrow_rect.center();
+    painter.add(egui::Shape::line(vec![c + vec2(-3.5, -1.5), c + vec2(0.0, 2.0), c + vec2(3.5, -1.5)], egui::Stroke::new(1.4, t.text)));
+    let tip_text = tip.to_owned();
+    glyph_resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tip_text.clone()));
+    // One response covers the whole control, so a click on the glyph or the arrow both open the popup.
+    let whole = ui.interact(rect, ui.id().with(("popup-whole", tip)), Sense::click());
+    let _ = arrow_resp;
+    whole.on_hover_text(tip)
+}
 /// palette: Automatic or No Colour first, then the colours by name.
-fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, mixed: bool, t: &Tokens, acts: &mut Vec<Act>) {
+fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, t: &Tokens, acts: &mut Vec<Act>) {
     let (label, tip) = if highlight {
         (crate::tl_id!("ui.text_highlight_colour"), crate::tl_id!("ui.text_highlight_colour_tip"))
     } else {
         (crate::tl_id!("ui.font_colour"), crate::tl_id!("ui.font_colour_tip"))
     };
-    let (rect, resp) = ui.allocate_exact_size(vec2(SMALL_W, SMALL_H), Sense::click());
-    let painter = ui.painter_at(rect);
-    small_back(&painter, rect, &resp, false, t);
-    let t = &if ui.is_enabled() { *t } else { Tokens { text: t.muted, ..*t } };
-    let bar_colour = current.flatten().and_then(crate::textcolour::parse);
-    let glyph = rect.center() - vec2(0.0, 3.0);
-    if highlight {
-        // A marker nib: a slanted block over the bar.
-        let nib = [glyph + vec2(-5.0, 4.0), glyph + vec2(1.0, -6.0), glyph + vec2(5.0, -3.0), glyph + vec2(-1.0, 7.0)];
-        painter.add(egui::Shape::convex_polygon(nib.to_vec(), egui::Color32::TRANSPARENT, egui::Stroke::new(1.3, t.text)));
-    } else {
-        painter.text(glyph, Align2::CENTER_CENTER, "A", egui::FontId::proportional(13.0), t.text);
-    }
-    let bar = Rect::from_center_size(egui::pos2(rect.center().x, rect.max.y - 5.0), vec2(14.0, 3.5));
-    match bar_colour {
-        Some(c) => {
-            painter.rect_filled(bar, 1.0, c);
+    // The bar always shows a colour, as Word's do: the colour in use, else Automatic (black) for the
+    // font and the usual yellow for the highlighter.
+    let bar_colour = match current.flatten() {
+        Some(hex) => crate::textcolour::parse(hex),
+        None => Some(if highlight { egui::Color32::from_rgb(255, 255, 0) } else { egui::Color32::BLACK }),
+    };
+    let enabled_t = if ui.is_enabled() { *t } else { Tokens { text: t.muted, ..*t } };
+    let t = &enabled_t;
+    let draw_glyph = |painter: &egui::Painter, rect: Rect| {
+        let glyph = rect.center() - vec2(0.0, 3.0);
+        if highlight {
+            // A marker nib: a slanted block over the bar.
+            let nib = [glyph + vec2(-5.0, 4.0), glyph + vec2(1.0, -6.0), glyph + vec2(5.0, -3.0), glyph + vec2(-1.0, 7.0)];
+            painter.add(egui::Shape::convex_polygon(nib.to_vec(), egui::Color32::TRANSPARENT, egui::Stroke::new(1.3, t.text)));
+        } else {
+            painter.text(glyph, Align2::CENTER_CENTER, "A", egui::FontId::proportional(13.0), t.text);
         }
-        None => {
-            painter.rect_stroke(bar, 1.0, egui::Stroke::new(1.0, t.muted), egui::StrokeKind::Inside);
+        // The colour bar under the glyph, as wide and as thick as Word's.
+        let bar = Rect::from_center_size(egui::pos2(rect.center().x, rect.max.y - 5.0), vec2(16.0, 4.0));
+        match bar_colour {
+            Some(c) => {
+                painter.rect_filled(bar, 1.0, c);
+            }
+            None => {
+                painter.rect_stroke(bar, 1.0, egui::Stroke::new(1.0, t.muted), egui::StrokeKind::Inside);
+            }
         }
-    }
-    let name = label.to_string();
-    let enabled = ui.is_enabled();
-    resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name.clone()));
-    let resp = resp.on_hover_text(tip);
+    };
+    let name_text = label.to_string();
+    let resp = popup_button(ui, draw_glyph, &name_text, t).on_hover_text(tip);
     egui::Popup::menu(&resp).id(ui.id().with(("colour-palette", highlight))).show(|ui| {
-        ui.set_min_width(180.0);
-        let none = if highlight { crate::tl_id!("ui.no_colour") } else { crate::tl_id!("ui.automatic_colour") };
-        if ui.selectable_label(current == Some(None), none).clicked() {
-            acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
-            ui.close();
+        // Sized to Word's Font Colour menu: a wide popup with 18-point swatches and 3-point gaps.
+        // The Font Colour menu is wide; the highlight menu takes the width of its grid, so it sits tight.
+        if !highlight {
+            ui.set_min_width(236.0);
         }
-        let list = if highlight { crate::textcolour::highlights().to_vec() } else { crate::textcolour::font_colours().to_vec() };
-        // The name of the colour under the pointer or the keyboard, else of the one in use, is
-        // written under the swatches (issue #373), so a colour is picked by name as well as by look.
-        let mut named: Option<&str> = list.iter().find(|(_, hex)| current.flatten() == Some(*hex)).map(|(name, _)| *name);
-        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
+        ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
+        let none = if highlight { crate::tl_id!("ui.no_colour") } else { crate::tl_id!("ui.automatic_colour") };
+        // The first row of the Font Colour menu (Automatic). Highlight puts No Color at the bottom, as Word does.
+        let none_row = |ui: &mut Ui, acts: &mut Vec<Act>| {
+            ui.horizontal(|ui| {
+                // Both menus lead their first row with a square: black for Automatic, a white square with
+                // a grey edge for No Color.
+                let (sw, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+                if highlight {
+                    ui.painter().rect_filled(sw, 1.0, egui::Color32::WHITE);
+                    ui.painter().rect_stroke(sw, 1.0, egui::Stroke::new(1.0, t.muted), egui::StrokeKind::Inside);
+                } else {
+                    ui.painter().rect_filled(sw, 1.0, egui::Color32::BLACK);
+                }
+                if ui.selectable_label(current == Some(None), none).clicked() {
+                    acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
+                    ui.close();
+                }
+            });
+        };
+        if !highlight {
+            none_row(ui, acts);
+        }
+        // Font: the Theme Colors grid, then the Standard row (which has no Black; Black is in the theme row).
+        let list =
+            if highlight { crate::textcolour::highlights().to_vec() } else { crate::textcolour::font_colours().iter().skip(1).copied().collect() };
+        if !highlight {
+            ui.label(egui::RichText::new(crate::tl_id!("ui.theme_colors")).strong());
+            egui::Grid::new("theme-colour-grid").spacing(vec2(3.0, 3.0)).min_col_width(18.0).show(ui, |ui| {
+                for row in crate::textcolour::theme_colour_grid() {
+                    for hex in row {
+                        let (r, swatch) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
+                        let fill = crate::textcolour::parse(&hex).unwrap_or(t.text);
+                        ui.painter().rect_filled(r, 2.0, fill);
+                        if swatch.hovered() {
+                            ui.painter().rect_stroke(r, 2.0, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
+                        }
+                        if swatch.on_hover_text(&hex).clicked() {
+                            acts.push(Act::TextColour(Some(hex.clone())));
+                            ui.close();
+                        }
+                    }
+                    ui.end_row();
+                }
+            });
+        }
+        // Word's heading for the grid: "Highlight Colors" for highlights, "Standard Colors" for font colours.
+        let heading = if highlight { crate::tl_id!("ui.highlight_colors") } else { crate::tl_id!("ui.standard_colors") };
+        ui.label(egui::RichText::new(heading).strong());
+        // Highlights run eight to a row, in two even rows; font colours run ten.
+        let per_row = if highlight { 8 } else { 10 };
+        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(18.0).show(ui, |ui| {
             for (i, (name, hex)) in list.iter().enumerate() {
                 let chosen = current.flatten() == Some(*hex);
-                let (r, swatch) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::click());
+                let (r, swatch) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
                 let fill = crate::textcolour::parse(hex).unwrap_or(t.text);
                 ui.painter().rect_filled(r.shrink(2.0), 3.0, fill);
                 let edge = if chosen || swatch.hovered() || swatch.has_focus() { t.accent } else { t.container_border };
                 ui.painter().rect_stroke(r.shrink(1.0), 3.0, egui::Stroke::new(if chosen { 2.0 } else { 1.0 }, edge), egui::StrokeKind::Inside);
                 let n = (*name).to_string();
                 swatch.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, true, chosen, n.clone()));
-                if swatch.hovered() || swatch.has_focus() {
-                    named = Some(name);
-                }
                 if swatch.on_hover_text(*name).clicked() {
                     let value = Some((*hex).to_string());
                     acts.push(if highlight { Act::TextHighlight(value) } else { Act::TextColour(value) });
                     ui.close();
                 }
-                if i % 5 == 4 {
+                if i % per_row == per_row - 1 {
                     ui.end_row();
                 }
             }
         });
+        if highlight {
+            none_row(ui, acts);
+        }
+        // The highlight menu has no gap above More Colors...: it sits tight under No colour.
+        if !highlight {
+            ui.add_space(4.0);
+        }
+        if ui.button(crate::tl_id!("ui.more_colours")).clicked() {
+            acts.push(Act::OpenMoreColours { highlight, current: current.flatten().map(str::to_owned) });
+            ui.close();
+        }
         ui.add_space(2.0);
-        // With nothing named: a colour outside the palette by its value, a selection of more than
-        // one colour as Mixed, and otherwise the default.
-        let caption = match (named, current) {
-            (Some(n), _) => crate::tl!(n).to_owned(),
-            (None, Some(Some(hex))) => hex.to_owned(),
-            (None, None) if mixed => crate::tl_id!("ui.mixed").to_owned(),
-            _ => (if highlight { crate::tl_id!("ui.no_colour") } else { crate::tl_id!("ui.automatic_colour") }).to_owned(),
-        };
-        // Painted, not a label: the swatch already carries the name for a screen reader.
-        let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 16.0), Sense::hover());
-        ui.painter().text(line.left_center(), Align2::LEFT_CENTER, caption, egui::FontId::proportional(12.0), t.text);
     });
 }
 

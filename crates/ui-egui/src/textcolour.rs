@@ -9,9 +9,80 @@
 use crate::theme::Tokens;
 use egui::Color32;
 
-/// The text colours offered, as OneNote's Standard Colors row has them: name and value.
-pub fn font_colours() -> [(&'static str, &'static str); 10] {
+/// Office's theme base colours, in the order OneNote's Theme Colors row lists them (issue #603 follow-up).
+pub const THEME_BASES: [&str; 10] = ["#FFFFFF", "#000000", "#E7E6E6", "#44546A", "#5B9BD5", "#ED7D31", "#A5A5A5", "#FFC000", "#4472C4", "#70AD47"];
+
+/// The Theme Colors grid: the base row, then five tints of each base, lightest first, as OneNote
+/// draws it (80%, 60%, 40% lighter; 25%, 50% darker). Returned as rows of #rrggbb.
+pub fn theme_colour_grid() -> Vec<Vec<String>> {
+    // Lightness steps: (multiplier, offset), applied to the base's HSL lightness.
+    const STEPS: [(f32, f32); 5] = [(0.2, 0.8), (0.4, 0.6), (0.6, 0.4), (0.75, 0.0), (0.5, 0.0)];
+    let mut rows = vec![THEME_BASES.iter().map(|hex| (*hex).to_owned()).collect::<Vec<String>>()];
+    for (mul, off) in STEPS {
+        rows.push(
+            THEME_BASES
+                .iter()
+                .map(|hex| {
+                    let (h, s, l) = rgb_to_hsl(parse(hex).unwrap_or(egui::Color32::BLACK));
+                    let tinted = if off > 0.0 { l * mul + off } else { l * mul };
+                    hsl_to_hex(h, s, tinted)
+                })
+                .collect(),
+        );
+    }
+    rows
+}
+
+fn rgb_to_hsl(c: egui::Color32) -> (f32, f32, f32) {
+    let (r, g, b) = (c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let l = (max + min) / 2.0;
+    if (max - min).abs() < f32::EPSILON {
+        return (0.0, 0.0, l);
+    }
+    let d = max - min;
+    let s = if l > 0.5 { d / (2.0 - max - min) } else { d / (max + min) };
+    let h = if (max - r).abs() < f32::EPSILON {
+        (g - b) / d + if g < b { 6.0 } else { 0.0 }
+    } else if (max - g).abs() < f32::EPSILON {
+        (b - r) / d + 2.0
+    } else {
+        (r - g) / d + 4.0
+    };
+    (h / 6.0, s, l)
+}
+
+fn hsl_to_hex(h: f32, s: f32, l: f32) -> String {
+    let (r, g, b) = if s.abs() < f32::EPSILON {
+        (l, l, l)
+    } else {
+        let q = if l < 0.5 { l * (1.0 + s) } else { l + s - l * s };
+        let p = 2.0 * l - q;
+        let hue = |mut t: f32| {
+            if t < 0.0 {
+                t += 1.0;
+            }
+            if t > 1.0 {
+                t -= 1.0;
+            }
+            if t < 1.0 / 6.0 {
+                p + (q - p) * 6.0 * t
+            } else if t < 0.5 {
+                q
+            } else if t < 2.0 / 3.0 {
+                p + (q - p) * (2.0 / 3.0 - t) * 6.0
+            } else {
+                p
+            }
+        };
+        (hue(h + 1.0 / 3.0), hue(h), hue(h - 1.0 / 3.0))
+    };
+    format!("#{:02X}{:02X}{:02X}", (r * 255.0).round() as u8, (g * 255.0).round() as u8, (b * 255.0).round() as u8)
+}
+/// The text colours offered, as OneNote's Standard Colors row has them, Black first (issue #603): name and value.
+pub fn font_colours() -> [(&'static str, &'static str); 11] {
     [
+        (crate::tl_id!("ui.colour_black"), "#000000"),
         (crate::tl_id!("ui.colour_dark_red"), "#c00000"),
         (crate::tl_id!("ui.colour_red"), "#ff0000"),
         (crate::tl_id!("ui.colour_orange"), "#ffc000"),
@@ -26,14 +97,25 @@ pub fn font_colours() -> [(&'static str, &'static str); 10] {
 }
 
 /// The highlight colours offered, as OneNote's highlighter has them.
-pub fn highlights() -> [(&'static str, &'static str); 6] {
+pub fn highlights() -> [(&'static str, &'static str); 16] {
+    // Word's highlight colours, in its order (Highlight::ALL in Wordcraft's doc crate, without No Color).
     [
         (crate::tl_id!("ui.colour_yellow"), "#ffff00"),
         (crate::tl_id!("ui.colour_bright_green"), "#00ff00"),
         (crate::tl_id!("ui.colour_turquoise"), "#00ffff"),
         (crate::tl_id!("ui.colour_pink"), "#ff00ff"),
-        (crate::tl_id!("ui.colour_light_blue"), "#00b0f0"),
-        (crate::tl_id!("ui.colour_gray"), "#c0c0c0"),
+        (crate::tl_id!("ui.colour_blue"), "#0000ff"),
+        (crate::tl_id!("ui.colour_red"), "#ff0000"),
+        (crate::tl_id!("ui.colour_dark_blue"), "#000080"),
+        (crate::tl_id!("ui.colour_teal"), "#008080"),
+        (crate::tl_id!("ui.colour_green"), "#008000"),
+        (crate::tl_id!("ui.colour_violet"), "#800080"),
+        (crate::tl_id!("ui.colour_dark_red"), "#800000"),
+        (crate::tl_id!("ui.colour_dark_yellow"), "#808000"),
+        (crate::tl_id!("ui.colour_gray50"), "#808080"),
+        (crate::tl_id!("ui.colour_gray25"), "#c0c0c0"),
+        (crate::tl_id!("ui.colour_black"), "#000000"),
+        (crate::tl_id!("ui.colour_white"), "#ffffff"),
     ]
 }
 
@@ -86,6 +168,11 @@ mod tests {
         assert!(shown_text("#ffff00", white, black).is_some_and(|c| crate::theme::contrast(c, white) >= 3.0), "yellow text is darkened on white");
     }
 
+    /// Issue #603: the Font Colour picker offers Black, so text can be made black.
+    #[test]
+    fn the_font_colour_palette_offers_black() {
+        assert!(font_colours().iter().any(|(_, hex)| parse(hex) == Some(Color32::BLACK)), "Black is in the Font Colour palette");
+    }
     #[test]
     fn every_offered_colour_is_a_plain_value_with_a_name() {
         for (name, hex) in font_colours().iter().chain(highlights().iter()) {

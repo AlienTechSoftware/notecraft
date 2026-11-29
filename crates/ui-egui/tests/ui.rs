@@ -806,7 +806,7 @@ fn pen_palette_owns_pointer_input_over_the_page_canvas() {
 
     // A stroke already in progress may cross the popup's rectangle. It must remain
     // visible on the page but paint beneath the palette instead of over its controls.
-    let more_colours = h.get_by_label("More Colours").rect();
+    let more_colours = h.get_by_label("More Colors...").rect();
     ask(&mut h, "ui.move", json!({"x": more_colours.center().x, "y": more_colours.center().y})).expect("hover the popup button");
     settle(&mut h);
     let before = support::gui::render(&mut h).expect("render the open palette before drawing");
@@ -14271,15 +14271,18 @@ fn font_colour_and_highlight_colour_the_selected_words_in_both_formats() {
         settle(&mut h);
         h.get_by_label("Home").click();
         settle(&mut h);
-        h.get_by_label("Font Colour").click();
+        h.query_all_by_label("Font Colour").next().expect("the Font Colour control").click();
         h.run_steps(2);
         review(&mut h, &format!("font_colour_{html}"));
-        h.get_by_label("Dark Red").click();
+        h.query_all_by_label("Dark Red").next().expect("the Dark Red swatch").click();
         settle(&mut h);
-        h.get_by_label("Text Highlight Colour").click();
+        review(&mut h, &format!("font_colour_after_pick_{html}"));
+        h.query_all_by_label("Text Highlight Colour").next().expect("the Text Highlight Colour control").click();
         h.run_steps(2);
+        review(&mut h, &format!("highlight_colour_{html}"));
         h.get_by_label("Yellow").click();
         settle(&mut h);
+        review(&mut h, &format!("highlight_after_pick_{html}"));
         h.state_mut().save();
         let body = notecraft_store::page::load_page(page).expect("load").body;
         assert!(body.contains("color: #c00000") && body.contains("background-color: #ffff00"), "html={html}: both colours saved:\n{body}");
@@ -14291,7 +14294,7 @@ fn font_colour_and_highlight_colour_the_selected_words_in_both_formats() {
         assert!(spans.iter().filter(|s| s.colour.is_some()).all(|s| s.highlight.as_deref() == Some("#ffff00")));
 
         // Automatic takes the colour off and leaves the highlight; Undo brings it back.
-        h.get_by_label("Font Colour").click();
+        h.query_all_by_label("Font Colour").next().expect("the Font Colour control").click();
         h.run_steps(2);
         h.get_by_label("Automatic").click();
         settle(&mut h);
@@ -17553,7 +17556,8 @@ fn home_text_controls_are_unavailable_without_words_to_format() {
     let mut h = harness(app, LIGHT);
     h.state_mut().open_path(&s.md_page.to_string_lossy());
     settle(&mut h);
-    let disabled = |h: &Harness<'_, NoteCraftApp>, label: &str| h.get_by_label(label).accesskit_node().is_disabled();
+    // Font Colour names both the split button and its glyph, so the first match is the button.
+    let disabled = |h: &Harness<'_, NoteCraftApp>, label: &str| h.query_all_by_label(label).next().expect(label).accesskit_node().is_disabled();
     ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
     settle(&mut h);
     for label in ["Bold", "Italic", "Underline", "Bullets", "Font Family", "Font Size", "Font Colour"] {
@@ -20119,4 +20123,38 @@ fn every_tab_can_be_reached_in_a_narrow_window() {
     settle(&mut h);
     assert_eq!(look_at(&mut h)["ribbon"]["tab"].as_str(), Some(last), "chosen from More tabs");
     assert!(h.query_all_by_label(last).next().is_some(), "and now on the strip");
+}
+
+/// Issue #603 follow-up: the Font Colour popup shows OneNote's Theme Colors grid and Standard row.
+/// Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
+#[test]
+fn the_font_colour_popup_shows_the_theme_grid_and_standard_row() {
+    let (_t, app, s) = sample_app("ui-font-colour-popup");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    h.query_all_by_label("Font Colour").next().expect("the Font Colour control").click();
+    h.run_steps(3);
+    review(&mut h, "font-colour-popup");
+    assert!(h.query_all_by_label("Theme Colors").next().is_some(), "the Theme Colors grid is shown");
+    assert!(h.query_all_by_label("Standard Colors").next().is_some(), "the Standard Colors row is shown");
+}
+
+/// Issue #603 follow-up: More Colors... opens a colour picker, and its OK applies the chosen colour.
+/// Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
+#[test]
+fn more_colors_opens_a_colour_picker_that_applies_its_colour() {
+    let (_t, app, s) = sample_app("ui-more-colors");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    h.query_all_by_label("Font Colour").next().expect("the Font Colour control").click();
+    h.run_steps(3);
+    h.query_all_by_label("More Colors...").next().expect("More Colors...").click();
+    h.run_steps(3);
+    review(&mut h, "more-colors-picker");
+    h.query_all_by_label("Custom").next().expect("the Custom tab").click();
+    h.run_steps(3);
+    review(&mut h, "more-colors-custom");
+    assert!(h.query_all_by_label("OK").next().is_some(), "More Colors... opens the picker, with OK");
 }
