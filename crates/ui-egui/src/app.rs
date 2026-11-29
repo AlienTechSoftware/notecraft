@@ -1136,6 +1136,9 @@ struct Editor {
     /// keeps them. `None` means the page says nothing and the window's own choice stands.
     paper: Option<ribbon::RuleLines>,
     colour: Option<notecraft_model::NodeColor>,
+    /// A colour chosen with More Colors, which the page is drawn in exactly; `None` when the page
+    /// has one of the named colours (or none).
+    custom_colour: Option<egui::Color32>,
     /// The colour of this page's rule and grid lines, when it was given one (issue #288).
     rule_colour: Option<notecraft_model::NodeColor>,
     /// The picture repeated behind the page (a name such as `leaves`), when the page has one.
@@ -1538,6 +1541,10 @@ enum Dialog {
     /// Font Colour or Text Highlight Colour > More Colors: a colour picker for any colour (issue #603).
     MoreColours {
         highlight: bool,
+        colour: egui::Color32,
+    },
+    /// Page Color > More Colors: the same picker, for any colour behind the open page.
+    MorePageColours {
         colour: egui::Color32,
     },
     Link {
@@ -4943,6 +4950,11 @@ impl NoteCraftApp {
                 ink_files: notecraft_store::page::ink_files(dir),
                 paper: appearance.0,
                 colour: appearance.1,
+                custom_colour: notecraft_store::page::appearance(dir)
+                    .ok()
+                    .and_then(|(_, c)| c)
+                    .filter(|c| c.starts_with('#'))
+                    .and_then(|c| crate::textcolour::parse(&c)),
                 rule_colour: notecraft_store::page::rule_colour(dir).ok().flatten().and_then(|c| notecraft_model::NodeColor::parse(&c)),
                 background: notecraft_store::page::background(dir).ok().flatten(),
                 paper_size: notecraft_store::page::paper_size(dir).ok().flatten(),
@@ -7745,6 +7757,9 @@ impl NoteCraftApp {
                 let colour = current.as_deref().and_then(crate::textcolour::parse).unwrap_or(egui::Color32::BLACK);
                 self.dialog = Some(Dialog::MoreColours { highlight, colour });
             }
+            ribbon::Act::OpenMorePageColours { current } => {
+                self.dialog = Some(Dialog::MorePageColours { colour: current.unwrap_or(egui::Color32::WHITE) });
+            }
             ribbon::Act::SetLayout(layout) => {
                 let p = params(&[("layout", layout.as_setting())]);
                 if self.run("ribbon.layout", &p).is_some() {
@@ -9032,17 +9047,55 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.page_is_read_only"));
             return;
         }
+        // A named colour replaces a custom one; a paper change alone keeps the custom colour.
+        let named = colour.is_some();
+        let kept_custom = if named { None } else { ed.custom_colour };
+        let dir = ed.dir.clone();
         let (path, paper, colour) = (path_str(&ed.dir), paper.or(ed.paper), colour.unwrap_or(ed.colour));
         let pairs: Vec<(&str, &str)> = vec![
             ("path", path.as_str()),
             ("paper", paper.map(ribbon::RuleLines::id).unwrap_or("none")),
             ("color", colour.map(notecraft_model::NodeColor::id).unwrap_or("none")),
         ];
-        if self.run("page.paper", &params(&pairs)).is_some()
-            && let Some(ed) = self.editor.as_mut()
-        {
-            ed.paper = paper;
-            ed.colour = colour;
+        if self.run("page.paper", &params(&pairs)).is_some() {
+            if let Some(c) = kept_custom {
+                // The command above wrote the named colour, which removed the custom one from the
+                // page's file: put it back.
+                let hex = crate::colour_picker::hex(c);
+                let _ = notecraft_store::page::set_appearance(&dir, paper.map(ribbon::RuleLines::id), Some(&hex));
+            }
+            if let Some(ed) = self.editor.as_mut() {
+                ed.paper = paper;
+                ed.colour = colour;
+                if named {
+                    ed.custom_colour = None;
+                }
+            }
+        }
+    }
+
+    /// Page Color > More Colors: gives the open page the colour the picker chose, exactly, and
+    /// writes it into the page's file as its hex value.
+    fn set_page_custom_colour(&mut self, c: egui::Color32) {
+        let Some(ed) = self.editor.as_mut() else {
+            self.say("Open a page first");
+            return;
+        };
+        if ed.locked {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return;
+        }
+        let dir = ed.dir.clone();
+        let paper = ed.paper.map(ribbon::RuleLines::id);
+        let hex = crate::colour_picker::hex(c);
+        match notecraft_store::page::set_appearance(&dir, paper, Some(&hex)) {
+            Ok(()) => {
+                if let Some(ed) = self.editor.as_mut() {
+                    ed.custom_colour = Some(c);
+                    ed.colour = None;
+                }
+            }
+            Err(_) => self.say(crate::tl_id!("ui.page_is_read_only")),
         }
     }
 
@@ -12256,13 +12309,15 @@ impl NoteCraftApp {
                                 ui.painter().rect_filled(rect, 4.0, tokens.row_hover);
                             }
                             // The thumbnail is the page the template makes: its own words and paper.
-                            let (body, paper) = match &template.source {
-                                notecraft_store::page_templates::Source::BuiltIn(b) => (b.body, b.paper),
-                                notecraft_store::page_templates::Source::Saved(_) => ("", None),
+                            let (body, paper, picture, page_colour) = match &template.source {
+                                notecraft_store::page_templates::Source::BuiltIn(b) => {
+                                    (b.body, b.paper, b.background, b.colour.and_then(crate::textcolour::parse))
+                                }
+                                notecraft_store::page_templates::Source::Saved(_) => ("", None, None, None),
                             };
                             let rtl = ui.layout().prefer_right_to_left();
                             let colours = crate::template_thumb::Colours {
-                                page: tokens.editor,
+                                page: page_colour.unwrap_or(tokens.editor),
                                 rule: tokens.rule_line,
                                 words: tokens.muted,
                                 heading: tokens.accent,
@@ -12270,7 +12325,7 @@ impl NoteCraftApp {
                             };
                             let thumb =
                                 egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.top() + 6.0 + THUMB_H / 2.0), vec2(THUMB_W, THUMB_H));
-                            crate::template_thumb::paint(ui.painter(), thumb, body, crate::template_thumb::paper_for(paper), colours, rtl);
+                            crate::template_thumb::paint(ui, thumb, body, crate::template_thumb::paper_for(paper), colours, rtl, picture);
                             // The name under the thumbnail, wrapped to the card's width.
                             let galley = ui.painter().layout(label.clone(), egui::FontId::proportional(12.0), tokens.text, CARD_W - 10.0);
                             let at = egui::pos2(rect.center().x - galley.size().x / 2.0, thumb.bottom() + 4.0);
@@ -13361,10 +13416,14 @@ impl NoteCraftApp {
         let snap = self.snap_to_grid.then(|| if rules.on() { rules.step() } else { PLAIN_SNAP_STEP });
         // The wash behind this page, if it carries a colour: a pale tint of it over the
         // page's own background, so the words keep their contrast whatever is chosen.
-        let page_colour = self.editor.as_ref().and_then(|e| e.colour).map(|c| {
-            let dark = self.theme().mode == crate::theme::Mode::Dark;
-            let (r, g, b) = c.rgb(dark);
-            crate::theme::mix(self.tokens.editor, egui::Color32::from_rgb(r, g, b), 0.16)
+        // A colour from More Colors is drawn exactly; a named colour is washed as before.
+        let custom_colour = self.editor.as_ref().and_then(|e| e.custom_colour);
+        let page_colour = custom_colour.or_else(|| {
+            self.editor.as_ref().and_then(|e| e.colour).map(|c| {
+                let dark = self.theme().mode == crate::theme::Mode::Dark;
+                let (r, g, b) = c.rgb(dark);
+                crate::theme::mix(self.tokens.editor, egui::Color32::from_rgb(r, g, b), 0.16)
+            })
         });
         // What the title area is showing, so the page's words do not say it again.
         let shown_title = self.editor.as_ref().map(|e| e.title.clone()).unwrap_or_default();
@@ -13475,7 +13534,8 @@ impl NoteCraftApp {
                     ui.painter_at(viewport).rect_filled(viewport, 0.0, page_colour.unwrap_or(tokens.editor));
                     // The picture repeats behind the words, over the colour.
                     if let Some(picture) = ed.background.as_deref() {
-                        crate::page_background::paint(ui, viewport, picture);
+                        let rtl = ui.layout().prefer_right_to_left();
+                        crate::page_background::paint(ui, viewport, picture, rtl);
                     }
                 }
                 if wide && rules.on() {
@@ -15056,6 +15116,14 @@ impl NoteCraftApp {
                     crate::colour_picker::Outcome::Pending => {}
                 }
             }
+            Dialog::MorePageColours { colour } => match crate::colour_picker::window(ctx, crate::tl_id!("ui.colours_title"), colour, &self.tokens) {
+                crate::colour_picker::Outcome::Apply(c) => {
+                    self.set_page_custom_colour(c);
+                    keep = false;
+                }
+                crate::colour_picker::Outcome::Cancel => keep = false,
+                crate::colour_picker::Outcome::Pending => {}
+            },
             Dialog::Link { block, cell, range, text, address, editing, first, find } => {
                 let (mut go, mut remove) = (false, false);
                 // Every notebook, section group, section and page there is, as "title" over where

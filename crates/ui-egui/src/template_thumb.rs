@@ -3,7 +3,7 @@
 //! files. The layout comes from the template's Markdown body, so a thumbnail always matches the
 //! page the template makes.
 
-use egui::{Color32, Painter, Pos2, Rect, Stroke, pos2, vec2};
+use egui::{Color32, Pos2, Rect, Stroke, pos2, vec2};
 
 /// One thing on the thumbnail, from one line of the template's words.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -86,8 +86,14 @@ pub struct Colours {
 
 /// Paints the template's page into `rect`: the paper, then its marks from the top down, stopping
 /// where the page ends. A right-to-left layout draws the marks from the right edge.
-pub fn paint(painter: &Painter, rect: Rect, body: &str, paper: Paper, colours: Colours, rtl: bool) {
+pub fn paint(ui: &mut egui::Ui, rect: Rect, body: &str, paper: Paper, colours: Colours, rtl: bool, picture: Option<&str>) {
+    let painter = ui.painter().clone();
     painter.rect_filled(rect, 2.0, colours.page);
+    // The picture a template gives its page, drawn at thumbnail scale over the colour.
+    if let Some(name) = picture {
+        crate::page_background::paint_scaled(ui, rect, name, rtl, rect.width() / 240.0);
+    }
+    let painter = ui.painter().clone();
     painter.rect_stroke(rect, 2.0, Stroke::new(1.0, colours.edge), egui::StrokeKind::Inside);
     let step = 6.0;
     let inner = rect.shrink(4.0);

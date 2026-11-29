@@ -261,6 +261,10 @@ pub enum Act {
         highlight: bool,
         current: Option<String>,
     },
+    /// Page Color > More Colors: open the colour picker for the page's own colour.
+    OpenMorePageColours {
+        current: Option<egui::Color32>,
+    },
     SetLayout(Layout),
     /// Sort the table's rows by the caret's column: true for descending (issue #171).
     TableSort(bool),
@@ -3238,6 +3242,11 @@ fn page_colour_palette(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<
         }
     });
     ui.label(egui::RichText::new(crate::tl_id!("ui.the_paper_and_colour_apply_to_this_page_only")).small().color(t.muted));
+    // Any other colour, from the same picker Font Colour uses.
+    if ui.button(crate::tl_id!("ui.more_colours")).clicked() {
+        acts.push(Act::OpenMorePageColours { current: None });
+        picked = true;
+    }
     picked
 }
 

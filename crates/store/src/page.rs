@@ -767,11 +767,16 @@ pub fn appearance(dir: &Path) -> Result<(Option<String>, Option<String>)> {
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
     };
-    Ok((read(PAPER_META, PAPER_KEY), read(COLOUR_META, COLOUR_KEY)))
+    // A hex colour is written without its `#` (in front matter a `#` starts a comment), so it is
+    // given back with one.
+    let colour = read(COLOUR_META, COLOUR_KEY).map(|c| if c.len() == 6 && c.chars().all(|x| x.is_ascii_hexdigit()) { format!("#{c}") } else { c });
+    Ok((read(PAPER_META, PAPER_KEY), colour))
 }
 
 /// Writes them into the page's own file. `None` takes the line out again.
 pub fn set_appearance(dir: &Path, paper: Option<&str>, colour: Option<&str>) -> Result<()> {
+    // A hex colour is written without its `#`: see `appearance`.
+    let colour = colour.map(|c| c.trim_start_matches('#'));
     let writer = crate::coordination::page_writer(dir)?;
     let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
     let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
