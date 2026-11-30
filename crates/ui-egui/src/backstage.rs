@@ -482,8 +482,8 @@ fn info_page(ui: &mut Ui, notebooks: &[Node], folder: &str, show_path: &dyn Fn(&
         });
         ui.add_space(8.0);
     }
-    if !cfg!(target_arch = "wasm32") && !notebooks.is_empty() {
-        backups_block(ui, t, acts);
+    if !cfg!(target_arch = "wasm32") {
+        backups_block(ui, !notebooks.is_empty(), t, acts);
     }
     ui.add_space(6.0);
     ui.separator();
@@ -493,14 +493,15 @@ fn info_page(ui: &mut Ui, notebooks: &[Node], folder: &str, show_path: &dyn Fn(&
 }
 
 /// File > Info's Backups (issue #552): Back Up Now, and Open Backups to see and restore them.
-fn backups_block(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
+/// Open Backups is there with no notebook open too: a backup can bring a lost one back.
+fn backups_block(ui: &mut Ui, has_notebooks: bool, t: &Tokens, acts: &mut Vec<Act>) {
     egui::Frame::new().stroke(egui::Stroke::new(1.0, t.faint)).corner_radius(6.0).inner_margin(10.0).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.label(egui::RichText::new(crate::tl_id!("ui.backups")).size(15.0).strong().color(t.strong));
         ui.label(egui::RichText::new(crate::tl_id!("ui.backups_info_explainer")).size(11.5).color(t.muted));
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(!crate::backups::running(), egui::Button::new(crate::tl_id!("ui.back_up_now"))).clicked() {
+            if ui.add_enabled(has_notebooks && !crate::backups::running(), egui::Button::new(crate::tl_id!("ui.back_up_now"))).clicked() {
                 acts.push(Act::BackUpNow);
             }
             if ui.button(crate::tl_id!("ui.open_backups")).clicked() {
