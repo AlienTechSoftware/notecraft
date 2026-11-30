@@ -34,7 +34,7 @@ fn return_id() -> egui::Id {
 /// Draws the page's menu when the page has been right-clicked, or asked for its menu from the
 /// keyboard (Shift+F10 or the Menu key while the caret is in the page, issue #380), and puts
 /// what was picked into `acts`.
-pub fn show(ui: &mut Ui, body: egui::Rect, acts: &mut Vec<Act>, t: &Tokens, locked: bool) {
+pub fn show(ui: &mut Ui, body: egui::Rect, acts: &mut Vec<Act>, t: &Tokens, locked: bool, backgrounds: &[(usize, &str)]) {
     // A right click on a container belongs to the container's own menu. Close this one if it
     // was open, and leave the click alone.
     if crate::containers::took_right_click(ui.ctx()) {
@@ -81,6 +81,16 @@ pub fn show(ui: &mut Ui, body: egui::Rect, acts: &mut Vec<Act>, t: &Tokens, lock
         // A locked page's menu offers only Unlock for now (issue #441).
         if !locked {
             picked |= items_with(ui, acts, true, t, true);
+            if !backgrounds.is_empty() {
+                floating::menu_separator(ui, t);
+                for &(block, name) in backgrounds {
+                    let label = crate::i18n::format_message_id("ui.make_background_editable", &[("name", name)]);
+                    if floating::menu_row(ui, Some(Glyph::Icon(Icon::Picture)), &label, t).clicked() {
+                        acts.push(Act::SetPictureBackground(block));
+                        picked = true;
+                    }
+                }
+            }
         }
         // The page's lock, as the navigator's menus offer it (issue #441).
         let (label, icon) =

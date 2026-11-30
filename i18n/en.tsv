@@ -1818,7 +1818,8 @@
 @id	ui.template_leaves_rtl_page	Leaves (RTL)
 @id	ui.template_cats_rtl_page	Cats (RTL)
 @id	ui.template_butterflies_rtl_page	Butterflies (RTL)
-@id	ui.picture_background_needs_own_box	A picture can be the background only when it is alone in its box
+@id	ui.picture_background_needs_own_box	Move the picture or printout to its own box before pinning it
+@id	ui.make_background_editable	Make {name} editable
 @id	ui.bullet_library	Bullet Library
 @id	ui.numbering_library	Numbering Library
 @id	ui.list_none	None

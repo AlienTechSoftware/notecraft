@@ -40,7 +40,7 @@ const STRAY_WIDTH: f32 = 360.0;
 /// One run of a body: a box, or text outside any box.
 enum Piece {
     Stray(String),
-    Box { x: f32, y: f32, width: f32, inner: String },
+    Box { x: f32, y: f32, width: f32, background: bool, inner: String },
 }
 
 /// Reads a page body. The boxes are `None` when the body has none in its text: it is one column.
@@ -56,9 +56,9 @@ pub fn read(format: PageFormat, body: &str) -> (Vec<Block>, Option<Vec<Container
     let mut boxes: Vec<Container> = Vec::new();
     for piece in pieces {
         match piece {
-            Piece::Box { x, y, width, inner } => {
+            Piece::Box { x, y, width, background, inner } => {
                 let inside = plain(format, &inner);
-                boxes.push(Container::new(x, y, width, inside.len()));
+                boxes.push(Container { background, ..Container::new(x, y, width, inside.len()) });
                 blocks.extend(inside);
             }
             Piece::Stray(text) => {
@@ -130,15 +130,21 @@ fn pt(v: f32) -> i64 {
 
 fn html_box(c: &Container, inside: &str) -> String {
     let (x, y, w) = (pt(c.x), pt(c.y), pt(c.width));
+    let background = background_attribute(c);
     let open = format!(
-        "<div class=\"{CLASS}\" data-x=\"{x}\" data-y=\"{y}\" data-width=\"{w}\" style=\"position:absolute;left:{x}px;top:{y}px;width:{w}px\">"
+        "<div class=\"{CLASS}\" data-x=\"{x}\" data-y=\"{y}\" data-width=\"{w}\"{background} style=\"position:absolute;left:{x}px;top:{y}px;width:{w}px\">"
     );
     if inside.trim().is_empty() { format!("{open}</div>") } else { format!("{open}\n{}\n</div>", inside.trim_matches('\n')) }
 }
 
 fn markdown_box(c: &Container, inside: &str) -> String {
-    let open = format!("<div class=\"{CLASS}\" data-x=\"{}\" data-y=\"{}\" data-width=\"{}\">", pt(c.x), pt(c.y), pt(c.width));
+    let background = background_attribute(c);
+    let open = format!("<div class=\"{CLASS}\" data-x=\"{}\" data-y=\"{}\" data-width=\"{}\"{background}>", pt(c.x), pt(c.y), pt(c.width));
     if inside.trim().is_empty() { format!("{open}\n\n</div>\n") } else { format!("{open}\n\n{}\n\n</div>\n", inside.trim_matches('\n')) }
+}
+
+fn background_attribute(c: &Container) -> &'static str {
+    if c.background { " data-background=\"1\"" } else { "" }
 }
 
 /// The value of an attribute in a tag, as a number. Missing or unreadable is zero.
@@ -213,6 +219,7 @@ fn html_pieces(body: &str) -> Vec<Piece> {
             x: number(tag, "data-x"),
             y: number(tag, "data-y"),
             width: number(tag, "data-width"),
+            background: number(tag, "data-background") == 1.0,
             inner: after.get(..inner_len).unwrap_or("").to_string(),
         });
         rest = after.get(inner_len + close_len..).unwrap_or("");
@@ -243,7 +250,13 @@ fn markdown_pieces(body: &str) -> Vec<Piece> {
         }
     };
     let finish = |tag: &str, lines: &[&str], pieces: &mut Vec<Piece>| {
-        pieces.push(Piece::Box { x: number(tag, "data-x"), y: number(tag, "data-y"), width: number(tag, "data-width"), inner: lines.join("\n") });
+        pieces.push(Piece::Box {
+            x: number(tag, "data-x"),
+            y: number(tag, "data-y"),
+            width: number(tag, "data-width"),
+            background: number(tag, "data-background") == 1.0,
+            inner: lines.join("\n"),
+        });
     };
     for line in body.split('\n') {
         let t = line.trim();
@@ -346,6 +359,17 @@ mod tests {
             let (read_blocks, read_boxes) = read(format, &body);
             assert_eq!(read_blocks, b, "{format:?}: the blocks come back");
             assert_eq!(read_boxes, Some(boxes.clone()), "{format:?}: and the boxes");
+        }
+    }
+
+    #[test]
+    fn background_is_written_on_its_own_box_in_both_formats() {
+        let blocks = markdown::parse("![Plan](assets/plan.png)\n\nNotes\n");
+        let boxes = [Container { background: true, ..Container::new(20.0, 30.0, 200.0, 1) }, Container::new(40.0, 60.0, 300.0, 1)];
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let body = write(format, &blocks, Some(&boxes));
+            assert_eq!(body.matches("data-background=\"1\"").count(), 1);
+            assert_eq!(read(format, &body), (blocks.clone(), Some(boxes.to_vec())));
         }
     }
 
