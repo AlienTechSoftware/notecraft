@@ -395,6 +395,18 @@ pub fn show(
     let unbox_asked = ui.data_mut(|d| d.remove_temp::<usize>(unbox_request_id()));
     let mut unboxable: Vec<usize> = Vec::new();
     let mut object_sel = selected_object(ui.ctx(), page_dir).filter(|(block, _)| !in_background(boxes, *block));
+    let resize_owns_drag = object_sel.as_ref().is_some_and(|(block, kind)| {
+        image_can_resize(kind)
+            && ui
+                .ctx()
+                .dragged_id()
+                .or_else(|| ui.ctx().drag_stopped_id())
+                .is_some_and(|id| (0..8).any(|handle| id == image_resize_id(ui, page_dir, *block, handle)))
+    });
+    if resize_owns_drag {
+        *caret = None;
+        *across = None;
+    }
     // Ctrl and a click, while something is selected, adds the box clicked or takes it out of the
     // selection, as in OneNote: the click does not also put the caret in its words or pick up a
     // picture in it. What the click would have done is undone once the boxes are drawn.
@@ -531,7 +543,21 @@ pub fn show(
         child.spacing_mut().item_spacing.y *= zoom;
         // The header of the first block is already drawn above the bar, so the blocks skip it.
         ui.data_mut(|d| d.insert_temp(crate::block_emoji::box_first_header_id(), first_drawn));
-        let changed = pageedit::show_blocks(&mut child, blocks, caret, page_dir, t, page, range.clone(), cols, justified, across, shown_title, zoom);
+        let changed = pageedit::show_blocks(
+            &mut child,
+            blocks,
+            caret,
+            page_dir,
+            t,
+            page,
+            range.clone(),
+            cols,
+            justified,
+            across,
+            shown_title,
+            zoom,
+            !resize_owns_drag,
+        );
         ui.data_mut(|d| d.remove::<Option<usize>>(crate::block_emoji::box_first_header_id()));
         out.changed.blocks |= changed.blocks;
         out.changed.caret |= changed.caret;
@@ -759,7 +785,6 @@ pub fn show(
                 object_sel
             );
         }
-        let mut resize_drag_active = false;
         let bar = Rect::from_min_size(at, vec2(frame.width(), handle));
         // A box with nothing in it is only where the cursor was put: it is not drawn, so it has no
         // strip to move it by and no edge to size it from either. While the caret is in it the box
@@ -821,142 +846,15 @@ pub fn show(
             claim_right_click(ui.ctx());
         }
         let is_sel = sel == Some(i);
-        if let Some((block, kind)) = object_sel.as_ref().filter(|(block, _)| range.contains(block)) {
+        if let Some((block, kind)) = object_sel.as_ref().filter(|(block, kind)| range.contains(block) && !image_can_resize(kind)) {
             let hits = ui.data(|d| d.get_temp::<Vec<(usize, Rect, String)>>(crate::preview::object_hits_id())).unwrap_or_default();
             let object_rect = hits.iter().find(|(at, _, _)| at == block).map(|(_, rect, _)| *rect).unwrap_or(image_rect);
             log::debug!("embedded object affordance: block={block} kind={kind} rect={object_rect:?}");
             ui.painter().rect_stroke(object_rect, 1.0 * zoom, egui::Stroke::new(1.5 * zoom, t.accent), egui::StrokeKind::Inside);
-            let image_rect = object_rect;
-            // The same target geometry arbitrates between moving the picture and resizing it.
-            if image_can_resize(kind) {
-                let mark_size = (6.0 * zoom).clamp(5.0, 9.0);
-                let stroke = egui::Stroke::new(1.0, t.accent);
-                for (idx, handle_rect) in resize_handle_rects(image_rect).into_iter().enumerate() {
-                    // Pointer resize handles do not add Tab stops that have no keyboard action.
-                    let handle_response = ui.interact(handle_rect, ui.id().with(("image-resize", i, idx)), Sense::CLICK | Sense::DRAG);
-
-                    // Set cursor icon on hover
-                    let cursor = match idx {
-                        0 => egui::CursorIcon::ResizeNwSe,       // left_top
-                        1 => egui::CursorIcon::ResizeVertical,   // center_top
-                        2 => egui::CursorIcon::ResizeNeSw,       // right_top
-                        3 => egui::CursorIcon::ResizeHorizontal, // left_center
-                        4 => egui::CursorIcon::ResizeHorizontal, // right_center
-                        5 => egui::CursorIcon::ResizeNeSw,       // left_bottom
-                        6 => egui::CursorIcon::ResizeVertical,   // center_bottom
-                        7 => egui::CursorIcon::ResizeNwSe,       // right_bottom
-                        _ => egui::CursorIcon::Default,
-                    };
-
-                    if handle_response.hovered() {
-                        ui.ctx().set_cursor_icon(cursor);
-                    }
-
-                    if handle_response.hovered() || handle_response.drag_started() || handle_response.dragged() || handle_response.drag_stopped() {
-                        log::debug!(
-                            "image resize handle: container={} block={} idx={} rect={:?} pointer={:?} hovered={} pressed={} drag_started={} dragged={} drag_stopped={} delta={:?} standalone={} selected={:?}",
-                            i,
-                            *block,
-                            idx,
-                            handle_rect,
-                            pointer,
-                            handle_response.hovered(),
-                            handle_response.is_pointer_button_down_on(),
-                            handle_response.drag_started(),
-                            handle_response.dragged(),
-                            handle_response.drag_stopped(),
-                            handle_response.drag_delta(),
-                            standalone_image,
-                            object_sel,
-                        );
-                    }
-                    resize_drag_active |= handle_response.drag_started() || handle_response.dragged();
-
-                    let resize_state_id = ui.id().with(("image-resize-state", i, idx));
-                    if handle_response.drag_started() {
-                        let width = blocks
-                            .get(*block)
-                            .and_then(|block| match block {
-                                Block::Image { width, .. } => *width,
-                                _ => None,
-                            })
-                            .unwrap_or(image_rect.width() / zoom);
-                        let height = blocks
-                            .get(*block)
-                            .and_then(|block| match block {
-                                Block::Image { height, .. } => *height,
-                                _ => None,
-                            })
-                            .unwrap_or(image_rect.height() / zoom);
-                        if let (Some(container), Some(pointer)) = (boxes.get(i), pointer) {
-                            // Drag detection can begin on the first moved frame. Keep the
-                            // original press so that even a single motion resizes the picture.
-                            let pointer = ui.input(|input| input.pointer.press_origin()).unwrap_or(pointer);
-                            ui.data_mut(|data| {
-                                data.insert_temp(resize_state_id, ImageResizeStart { x: container.x, y: container.y, width, height, pointer });
-                            });
-                        }
-                    }
-
-                    // Handle resize drag
-                    if handle_response.dragged() && matches!(blocks.get(*block), Some(Block::Image { .. })) {
-                        let frame_delta = handle_response.drag_delta();
-                        let block_idx = *block;
-                        let shift = ui.input(|input| input.modifiers.shift);
-                        let Some(start) = ui.data(|data| data.get_temp::<ImageResizeStart>(resize_state_id)) else {
-                            continue;
-                        };
-                        let delta = pointer.map_or(frame_delta, |current| current - start.pointer);
-                        log::debug!(
-                            "resize drag: idx={} frame_delta={:?} total_delta={:?} start_pointer={:?} pointer={:?} zoom={}",
-                            idx,
-                            frame_delta,
-                            delta,
-                            start.pointer,
-                            pointer,
-                            zoom
-                        );
-                        let geometry = resize_image(start.width, start.height, delta / zoom, idx, shift);
-                        // A picture sharing its box with other blocks (a printout page under its
-                        // attachment card) keeps the box in place and only widens it to hold the
-                        // picture. The height follows the content.
-                        if let Some(c) = boxes.get_mut(i) {
-                            if standalone_image {
-                                c.x = start.x + geometry.offset.x;
-                                c.y = start.y + geometry.offset.y;
-                                c.width = geometry.width;
-                            } else {
-                                c.width = c.width.max(geometry.width);
-                            }
-                        }
-                        if let Some(Block::Image { width, height, .. }) = blocks.get_mut(block_idx) {
-                            *width = Some(geometry.width);
-                            *height = Some(geometry.height);
-                            log::debug!("image resize: block={block_idx} width={} height={}", geometry.width, geometry.height);
-                        }
-                        out.boxes = true;
-                        out.changed.blocks = true;
-                    }
-                    if handle_response.drag_stopped() {
-                        ui.data_mut(|data| data.remove::<ImageResizeStart>(resize_state_id));
-                    }
-
-                    let mark = Rect::from_center_size(handle_rect.center(), handle_rect.size().min(vec2(mark_size, mark_size)));
-                    let fill = if handle_response.dragged() {
-                        t.accent
-                    } else if handle_response.hovered() {
-                        t.row_hover
-                    } else {
-                        t.editor
-                    };
-                    ui.painter().rect_filled(mark, 1.0, fill);
-                    ui.painter().rect_stroke(mark, 1.0, stroke, egui::StrokeKind::Inside);
-                }
-            }
         }
         if let Some(response) = &image_hit
             && response.dragged()
-            && !resize_drag_active
+            && !resize_owns_drag
         {
             let d = response.drag_delta();
             let pull = scroll_at_edges(ui, area.min.y, zoom);
@@ -1085,6 +983,26 @@ pub fn show(
                 *c = Container::new(c.x, c.y, right - c.x, c.blocks);
             }
             out.boxes = true;
+        }
+    }
+
+    // Register the selected picture's handles after the boxes. A neighbouring text box
+    // can share the screen space of a corner, but the visible handle owns that drag.
+    if let Some((block, kind)) = &object_sel
+        && image_can_resize(kind)
+        && let Some(rect) = ui.data(|data| {
+            data.get_temp::<Vec<(usize, Rect, String)>>(crate::preview::object_hits_id())
+                .and_then(|hits| hits.into_iter().find(|(index, _, kind)| index == block && image_can_resize(kind)).map(|(_, rect, _)| rect))
+        })
+    {
+        ui.painter().rect_stroke(rect, zoom, egui::Stroke::new(1.5 * zoom, t.accent), egui::StrokeKind::Inside);
+        if let Some((index, _)) = container::place(boxes, *block)
+            && let Some(picture) = blocks.get_mut(*block)
+            && resize_picture(ui, page_dir, *block, rect, picture, &mut boxes[index], zoom, t)
+        {
+            out.changed.blocks = true;
+            out.boxes = true;
+            ui.ctx().request_repaint();
         }
     }
 
@@ -2014,6 +1932,101 @@ fn resize_handle_rects(rect: Rect) -> [Rect; 8] {
     .map(|(point, size)| Rect::from_center_size(point, size))
 }
 
+fn image_resize_id(ui: &Ui, page: &std::path::Path, block: usize, handle: usize) -> Id {
+    ui.id().with(("image-resize", page, block, handle))
+}
+
+fn resize_picture(
+    ui: &Ui,
+    page: &std::path::Path,
+    block: usize,
+    rect: Rect,
+    picture: &mut Block,
+    container: &mut Container,
+    zoom: f32,
+    t: &Tokens,
+) -> bool {
+    let Block::Image { width, height, .. } = picture else { return false };
+    let primary = egui::PointerButton::Primary;
+    let (pressed, released, press_at, cancelled, shift) = ui.input(|input| {
+        (
+            input.pointer.primary_pressed(),
+            input.pointer.primary_released(),
+            input.pointer.press_origin(),
+            input.key_pressed(Key::Escape),
+            input.modifiers.shift,
+        )
+    });
+    let mark_size = (6.0 * zoom).clamp(5.0, 9.0);
+    let stroke = egui::Stroke::new(1.0, t.accent);
+    let mut changed = false;
+    for (index, target) in resize_handle_rects(rect).into_iter().enumerate() {
+        let id = image_resize_id(ui, page, block, index);
+        // Capture the click as well as the drag without adding a Tab stop. A click on a
+        // resize handle must not place a caret in the text beneath the handle.
+        let handle = ui.interact(target, id, Sense::CLICK | Sense::DRAG);
+        let dragging = handle.dragged_by(primary);
+        if handle.hovered() || dragging {
+            let cursor = match index {
+                0 | 7 => egui::CursorIcon::ResizeNwSe,
+                2 | 5 => egui::CursorIcon::ResizeNeSw,
+                1 | 6 => egui::CursorIcon::ResizeVertical,
+                _ => egui::CursorIcon::ResizeHorizontal,
+            };
+            ui.ctx().set_cursor_icon(cursor);
+        }
+        let start_id = id.with("start");
+        if (pressed && handle.is_pointer_button_down_on()
+            || handle.drag_started_by(primary) && ui.data(|data| data.get_temp::<ImageResizeStart>(start_id)).is_none())
+            && let Some(pointer) = press_at.or_else(|| handle.interact_pointer_pos())
+        {
+            // The press was on the displayed edge. Size from that edge, including when
+            // the natural image is fitted to the page and has no stored dimensions yet.
+            let start = ImageResizeStart { x: container.x, y: container.y, width: rect.width() / zoom, height: rect.height() / zoom, pointer };
+            ui.data_mut(|data| data.insert_temp(start_id, start));
+        }
+        if !cancelled
+            && (dragging || released)
+            && let Some(start) = ui.data(|data| data.get_temp::<ImageResizeStart>(start_id))
+            && let Some(pointer) = handle.interact_pointer_pos().or_else(|| ui.ctx().pointer_latest_pos())
+        {
+            // The release frame can deliver one final pointer movement. Keep the original
+            // press and geometry until that movement has been applied.
+            let delta = (pointer - start.pointer) / zoom;
+            let geometry = resize_image(start.width, start.height, delta, index, shift);
+            if (delta != egui::Vec2::ZERO || dragging || handle.drag_stopped_by(primary))
+                && (*width != Some(geometry.width) || *height != Some(geometry.height))
+            {
+                if container.blocks == 1 {
+                    container.x = start.x + geometry.offset.x;
+                    container.y = start.y + geometry.offset.y;
+                    container.width = geometry.width;
+                } else {
+                    // A picture in a shared box keeps the surrounding text in place.
+                    container.width = container.width.max(geometry.width);
+                }
+                *width = Some(geometry.width);
+                *height = Some(geometry.height);
+                changed = true;
+            }
+        }
+        if handle.drag_stopped() || released || cancelled {
+            ui.data_mut(|data| data.remove::<ImageResizeStart>(start_id));
+        }
+        let mark = Rect::from_center_size(target.center(), target.size().min(vec2(mark_size, mark_size)));
+        let fill = if dragging {
+            t.accent
+        } else if handle.hovered() {
+            t.row_hover
+        } else {
+            t.editor
+        };
+        ui.painter().rect_filled(mark, 1.0, fill);
+        ui.painter().rect_stroke(mark, 1.0, stroke, egui::StrokeKind::Inside);
+    }
+    changed
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct ImageResize {
     offset: egui::Vec2,
@@ -2037,21 +2050,14 @@ fn resize_image(width: f32, height: f32, delta: egui::Vec2, handle: usize, shift
     let preserve_aspect = corner && !shift;
     let mut new_width = width;
     let mut new_height = height;
-    let mut offset = egui::Vec2::ZERO;
 
     match handle {
-        0 | 3 | 5 => {
-            new_width = width - delta.x;
-            offset.x = delta.x;
-        }
+        0 | 3 | 5 => new_width = width - delta.x,
         2 | 4 | 7 => new_width = width + delta.x,
         _ => {}
     }
     match handle {
-        0..=2 => {
-            new_height = height - delta.y;
-            offset.y = delta.y;
-        }
+        0..=2 => new_height = height - delta.y,
         5..=7 => new_height = height + delta.y,
         _ => {}
     }
@@ -2060,19 +2066,20 @@ fn resize_image(width: f32, height: f32, delta: egui::Vec2, handle: usize, shift
         let width_change = new_width - width;
         let height_change = new_height - height;
         let signed = if width_change.abs() >= height_change.abs() * aspect { width_change } else { height_change * aspect };
-        new_width = (width + signed).max(MIN);
-        new_height = (new_width / aspect).max(MIN);
-        if matches!(handle, 0 | 3 | 5) {
-            offset.x = width - new_width;
-        }
-        if matches!(handle, 0..=2) {
-            offset.y = height - new_height;
-        }
+        new_width = (width + signed).max(MIN.max(MIN * aspect));
+        new_height = new_width / aspect;
     } else {
-        new_width = new_width.max(MIN);
-        new_height = new_height.max(MIN);
+        if matches!(handle, 0 | 2..=5 | 7) {
+            new_width = new_width.max(MIN);
+        }
+        if matches!(handle, 0..=2 | 5..=7) {
+            new_height = new_height.max(MIN);
+        }
     }
 
+    // Use the size that actually fits after clamping so the far edge cannot drift.
+    let offset =
+        vec2(if matches!(handle, 0 | 3 | 5) { width - new_width } else { 0.0 }, if matches!(handle, 0..=2) { height - new_height } else { 0.0 });
     ImageResize { offset, width: new_width, height: new_height }
 }
 
@@ -2500,12 +2507,20 @@ mod tests {
 
         assert_eq!(left.width, 16.0);
         assert_eq!(left.height, 100.0);
+        assert_eq!(left.offset, egui::vec2(4.0, 0.0));
         assert_eq!(right.width, 16.0);
         assert_eq!(right.height, 100.0);
         assert_eq!(top.width, 100.0);
         assert_eq!(top.height, 16.0);
+        assert_eq!(top.offset, egui::vec2(0.0, 4.0));
         assert_eq!(bottom.width, 100.0);
         assert_eq!(bottom.height, 16.0);
+    }
+
+    #[test]
+    fn a_corner_keeps_its_aspect_ratio_and_anchor_at_the_minimum() {
+        let corner = resize_image(200.0, 100.0, egui::vec2(300.0, 150.0), 0, false);
+        assert_eq!(corner, ImageResize { offset: egui::vec2(168.0, 84.0), width: 32.0, height: 16.0 });
     }
 
     #[test]

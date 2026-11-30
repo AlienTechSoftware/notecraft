@@ -8303,6 +8303,142 @@ fn rendered_picture_rect(h: &Harness<'_, NoteCraftApp>, block: usize) -> egui::R
 }
 
 #[test]
+fn welcome_banner_resizes_through_one_inward_drag_and_stays_selected() {
+    use notecraft_model::PageFormat;
+
+    for (format, folder) in [(PageFormat::Html, "html"), (PageFormat::Cmgfm, "cmgfm")] {
+        for corner in [false, true] {
+            let t = TempDir::new("ui-welcome-banner-resize");
+            let s = session(&t);
+            let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook").join(folder);
+            let destination = s.root().join("welcome-to-notecraft");
+            copy_tree(&source, &destination);
+            let page = destination.join("00-start/welcome");
+            let path = page.to_string_lossy();
+            let mut app = NoteCraftApp::new(s);
+            app.open_path(&path);
+            let mut h = sized_harness(app, LIGHT, egui::vec2(1700.0, 1020.0));
+            settle(&mut h);
+            assert_eq!(h.state().zoom_percent(), 100);
+            let before = rendered_picture_rect(&h, 0);
+            ask(&mut h, "ui.click", json!({"x": before.center().x, "y": before.center().y})).expect("select banner");
+            settle(&mut h);
+            let assert_selected = |h: &mut Harness<'_, NoteCraftApp>| {
+                assert_eq!(
+                    look_at(h).pointer("/page/selectedImage").and_then(Value::as_u64),
+                    Some(0),
+                    "{format:?}, corner={corner}: the banner stays selected"
+                );
+            };
+            assert_selected(&mut h);
+            let from = if corner { before.right_top() } else { before.right_center() };
+            if corner {
+                review(&mut h, &format!("welcome-banner-before-{folder}"));
+            }
+            ask(&mut h, "ui.press", json!({"x": from.x, "y": from.y})).expect("press banner handle");
+            pump(&mut h);
+            assert_selected(&mut h);
+            let mut to = from;
+            for shrink in [30.0, 100.0, 230.0] {
+                let down = if corner { shrink * before.height() / before.width() } else { 0.0 };
+                to = from + egui::vec2(-shrink, down);
+                ask(&mut h, "ui.move", json!({"x": to.x, "y": to.y})).expect("move while still pressed");
+                pump(&mut h);
+                pump(&mut h);
+                assert_selected(&mut h);
+                let after = rendered_picture_rect(&h, 0);
+                assert!(
+                    (after.width() - (before.width() - shrink)).abs() <= 1.0,
+                    "{format:?}, corner={corner}, shrink={shrink}: the visible width must follow each move, {before:?} -> {after:?}"
+                );
+                assert!((after.left() - before.left()).abs() <= 1.0, "the opposite edge stays anchored");
+            }
+            ask(&mut h, "ui.release", json!({"x": to.x, "y": to.y})).expect("release banner handle");
+            settle(&mut h);
+            assert_selected(&mut h);
+            if corner {
+                review(&mut h, &format!("welcome-banner-after-{folder}"));
+            }
+            let size = rendered_picture_rect(&h, 0).size();
+            h.state_mut().save_page_now();
+            let saved = notecraft_store::page::load_page(&page).expect("saved Welcome page");
+            let (blocks, _) = notecraft_formats::boxes::read(format, &saved.body);
+            assert!(matches!(
+                blocks.first(),
+                Some(notecraft_formats::Block::Image { width: Some(w), height: Some(h), .. }) if (*w - size.x).abs() <= 1.0 && (*h - size.y).abs() <= 1.0
+            ));
+        }
+    }
+}
+
+#[test]
+fn a_picture_resize_keeps_the_last_move_and_wins_over_an_adjacent_box() {
+    let t = TempDir::new("ui-picture-adjacent-resize");
+    let mut session = session(&t);
+    let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("sample");
+    let path = sample.md_page.to_string_lossy();
+    let body = "<img src=\"assets/koala.png\" alt=\"banner\" width=\"400\" height=\"200\">\n\nA paragraph in the next box.\n";
+    session.run("page.save", &params(&[("path", &path), ("body", body)])).expect("page");
+    session.run("page.containers", &params(&[("path", &path), ("boxes", "40,40,400,1; 40,240,600,1")])).expect("arrange adjacent boxes");
+    let mut app = NoteCraftApp::new(session);
+    app.open_path(&path);
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let before = rendered_picture_rect(&h, 0);
+    ask(&mut h, "ui.click", json!({"x": before.center().x, "y": before.center().y})).expect("select banner");
+    settle(&mut h);
+    let from = before.right_bottom();
+    h.input_mut().events.push(egui::Event::PointerMoved(from));
+    h.step();
+    h.input_mut().events.push(egui::Event::PointerButton {
+        pos: from,
+        button: egui::PointerButton::Primary,
+        pressed: true,
+        modifiers: egui::Modifiers::NONE,
+    });
+    h.step();
+    let mid = from - egui::vec2(20.0, 10.0);
+    h.input_mut().events.push(egui::Event::PointerMoved(mid));
+    h.step();
+    h.step();
+    let during = rendered_picture_rect(&h, 0);
+    assert!((during.width() - 380.0).abs() <= 1.0, "the picture owns its corner: {during:?}");
+    assert_eq!(look_at(&mut h).pointer("/page/selectedImage").and_then(Value::as_u64), Some(0), "still selected during the drag");
+    let to = from - egui::vec2(130.0, 65.0);
+    h.input_mut().events.extend([
+        egui::Event::PointerMoved(to),
+        egui::Event::PointerButton { pos: to, button: egui::PointerButton::Primary, pressed: false, modifiers: egui::Modifiers::NONE },
+    ]);
+    h.step();
+    settle(&mut h);
+    let after = rendered_picture_rect(&h, 0);
+    assert!((after.width() - 270.0).abs() <= 1.0, "the release frame also applies its movement: {after:?}");
+    assert!(after.min.distance(before.min) <= 1.0, "the opposite corner stays anchored");
+    let state = look_at(&mut h);
+    assert_eq!(state.pointer("/page/selectedImage").and_then(Value::as_u64), Some(0));
+    assert_eq!(state.pointer("/page/containers/1/y").and_then(Value::as_f64), Some(240.0), "the adjacent box stays put");
+
+    // The handle is ready for another drag immediately. A quick movement can arrive
+    // in the same frame as release without a separate moved frame in between.
+    let from = after.right_bottom();
+    h.input_mut().events.extend([
+        egui::Event::PointerMoved(from),
+        egui::Event::PointerButton { pos: from, button: egui::PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE },
+    ]);
+    h.step();
+    let to = from - egui::vec2(60.0, 30.0);
+    h.input_mut().events.extend([
+        egui::Event::PointerMoved(to),
+        egui::Event::PointerButton { pos: to, button: egui::PointerButton::Primary, pressed: false, modifiers: egui::Modifiers::NONE },
+    ]);
+    h.step();
+    settle(&mut h);
+    let rapid = rendered_picture_rect(&h, 0);
+    assert!((rapid.width() - 210.0).abs() <= 1.0, "a quick follow-up drag resizes the same picture: {rapid:?}");
+    assert_eq!(look_at(&mut h).pointer("/page/selectedImage").and_then(Value::as_u64), Some(0));
+}
+
+#[test]
 fn a_picture_handle_keeps_the_first_drag_movement_in_both_formats() {
     use notecraft_formats::Block;
     use notecraft_model::PageFormat;
