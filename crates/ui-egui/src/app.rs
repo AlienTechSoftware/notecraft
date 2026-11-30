@@ -2111,6 +2111,8 @@ pub struct NoteCraftApp {
     copy_choice: backstage::CopyChoice,
     /// File > Account as it is being filled in (issue #304).
     account_choice: backstage::AccountChoice,
+    /// File > Info > Backups as it is being filled in (issue #552).
+    backup_choice: crate::backups::Choice,
     portable: crate::portable::Choice,
     /// The pages that are unread now, and when that was last worked out.
     unread: std::collections::HashSet<PathBuf>,
@@ -2372,6 +2374,7 @@ impl NoteCraftApp {
             backstage: None,
             copy_choice: backstage::CopyChoice::default(),
             account_choice: backstage::AccountChoice::default(),
+            backup_choice: crate::backups::Choice::default(),
             portable: crate::portable::Choice::default(),
             unread: std::collections::HashSet::new(),
             unread_checked: None,
@@ -6770,6 +6773,15 @@ impl NoteCraftApp {
         portable.selection.here = copy.here.clone();
         portable.download = self.file_downloads.is_some();
         let mut export_acts = Vec::new();
+        let mut backup_acts = Vec::new();
+        let mut backups = std::mem::take(&mut self.backup_choice);
+        if page == "Backups" {
+            let config = notecraft_store::backup::Config::read(&self.session.settings);
+            backups.load(&config);
+            if backups.listed != config.folder {
+                crate::backups::refresh(&mut backups, &config);
+            }
+        }
         let tokens = self.tokens;
         let quick_notes = self.quick_notes_choice();
         let folder = self.shown(self.session.root());
@@ -6809,6 +6821,8 @@ impl NoteCraftApp {
                 &mut portable,
                 self.session.reviewed_export(),
                 &mut export_acts,
+                &mut backups,
+                &mut backup_acts,
                 &tokens,
             );
         });
@@ -6938,6 +6952,12 @@ impl NoteCraftApp {
                         let _ = crate::telemetry_export::export(&session.path(), &destination);
                     }
                 }
+                backstage::Act::BackUpNow => {
+                    self.backstage = Some("Backups");
+                    let config = notecraft_store::backup::Config::read(&self.session.settings);
+                    backups.load(&config);
+                    self.back_up_now(&mut backups, &config);
+                }
                 backstage::Act::ChooseCopyFolder => {
                     if let Some(folder) = pick_copy_folder() {
                         copy.folder = folder.to_string_lossy().into_owned();
@@ -7002,9 +7022,107 @@ impl NoteCraftApp {
                 crate::portable::Act::Reveal(path) => self.reveal(&path),
             }
         }
+        for act in backup_acts {
+            self.backup_act(act, &mut backups);
+        }
+        self.backup_choice = backups;
         self.portable = portable;
         self.copy_choice = copy;
         self.account_choice = account;
+    }
+
+    /// The notebooks a backup covers: every notebook open, in the notebooks folder or elsewhere.
+    fn backup_notebooks(&self) -> Vec<PathBuf> {
+        self.session.tree().iter().filter(|n| n.info.kind == NodeKind::Notebook).map(|n| n.path.clone()).collect()
+    }
+
+    /// File > Info > Back Up Now (issue #552). It runs off the window's thread; `tick_backups`
+    /// says how it went.
+    fn back_up_now(&mut self, backups: &mut crate::backups::Choice, config: &notecraft_store::backup::Config) {
+        if config.folder.is_none() {
+            backups.message = Some(Err(crate::tl_id!("ui.backup_choose_a_folder_first").to_string()));
+            return;
+        }
+        // What is typed is on disk before it is copied.
+        self.save_now();
+        if crate::backups::start(self.backup_notebooks(), config, true) {
+            backups.message = None;
+        }
+    }
+
+    /// What the File > Info > Backups page asked for (issue #552).
+    fn backup_act(&mut self, act: crate::backups::Act, backups: &mut crate::backups::Choice) {
+        use crate::backups::Act;
+        let save = |backups: &mut crate::backups::Choice, settings: &notecraft_store::Settings| {
+            let config = backups.config();
+            backups.automatic = config.automatic;
+            if let Err(e) = config.save(settings) {
+                backups.message = Some(Err(e.to_string()));
+            }
+            crate::backups::note_config(&config);
+            config
+        };
+        match act {
+            Act::Back => self.backstage = Some("Info"),
+            Act::ChooseFolder => {
+                if let Some(folder) = pick_backup_folder() {
+                    backups.folder = path_str(&folder);
+                    let config = save(backups, &self.session.settings);
+                    crate::backups::refresh(backups, &config);
+                }
+            }
+            Act::Save => {
+                let config = save(backups, &self.session.settings);
+                crate::backups::refresh(backups, &config);
+            }
+            Act::BackUpNow => {
+                let config = save(backups, &self.session.settings);
+                self.back_up_now(backups, &config);
+            }
+            Act::Refresh => {
+                let config = notecraft_store::backup::Config::read(&self.session.settings);
+                crate::backups::refresh(backups, &config);
+            }
+            Act::Inspect(path) => match notecraft_store::backup::open(&path) {
+                Ok(snapshot) => match snapshot.tree() {
+                    Some(tree) => backups.inspecting = Some((snapshot, tree)),
+                    None => backups.message = Some(Err(crate::tl_id!("ui.this_backup_has_no_sections_or_pages").to_string())),
+                },
+                Err(e) => backups.message = Some(Err(e.to_string())),
+            },
+            Act::CloseInspect => backups.inspecting = None,
+            Act::Restore { backup, node } => {
+                let mut p = params(&[("backup", &path_str(&backup))]);
+                if let Some(node) = node {
+                    p.insert("node".into(), path_str(&node));
+                }
+                match self.session.run("backup.restore", &p) {
+                    Ok(Output::Path(copy)) => {
+                        let message = crate::i18n::format_message_id("ui.backup_restored_a_copy", &[("path", &self.shown(&copy))]);
+                        self.say(message.clone());
+                        backups.message = Some(Ok(message));
+                    }
+                    Ok(_) => {}
+                    Err(e) => backups.message = Some(Err(e.to_string())),
+                }
+            }
+            Act::Reveal(path) => self.reveal(&path),
+        }
+    }
+
+    /// Starts a scheduled backup when one is due, and reports one that has finished (issue #552).
+    fn tick_backups(&mut self, ctx: &Context) {
+        crate::backups::tick(ctx, || self.backup_notebooks(), || notecraft_store::backup::Config::read(&self.session.settings));
+        let Some((manual, outcomes)) = crate::backups::take_finished() else { return };
+        let summary = crate::backups::summary(&outcomes);
+        match &summary {
+            Ok(done) if manual => self.say(done.clone()),
+            Ok(_) => {}
+            Err(why) => self.complain(why),
+        }
+        self.backup_choice.message = Some(summary);
+        let config = notecraft_store::backup::Config::read(&self.session.settings);
+        crate::backups::refresh(&mut self.backup_choice, &config);
     }
 
     /// The current editor contributes text and live ink without a source save. Explicit
@@ -17220,6 +17338,7 @@ impl NoteCraftApp {
 
     pub fn show(&mut self, ui: &mut Ui) {
         self.take_saves(false);
+        self.tick_backups(ui.ctx());
         self.dock_if_asked(ui.ctx());
         crate::ribbon::sync_recent_fonts(
             ui.ctx(),
@@ -17882,6 +18001,17 @@ fn pick_copy_folder() -> Option<PathBuf> {
 
 #[cfg(target_arch = "wasm32")]
 fn pick_copy_folder() -> Option<PathBuf> {
+    None
+}
+
+/// File > Info > Backups asks for the folder backups go into (issue #552).
+#[cfg(not(target_arch = "wasm32"))]
+fn pick_backup_folder() -> Option<PathBuf> {
+    rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_the_backup_folder")).pick_folder()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn pick_backup_folder() -> Option<PathBuf> {
     None
 }
 
