@@ -3,6 +3,7 @@
 use crate::error::EngineError;
 use crate::session::Session;
 use notecraft_model::{Dir, NodeColor, NodeKind, PageFormat};
+use notecraft_store::backup::{self, Snapshot};
 use notecraft_store::check::Report;
 use notecraft_store::page::Page;
 use notecraft_store::page::Version;
@@ -50,6 +51,8 @@ pub enum Output {
     Page(Page),
     Versions(Vec<Version>),
     Recycled(Vec<Recycled>),
+    /// Notebook backups (issue #552), newest first.
+    Backups(Vec<Snapshot>),
     Hits(Vec<search::Ranked>),
     Tagged(Vec<Tagged>),
     Report(Report),
@@ -287,6 +290,72 @@ fn recycle_purge(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let notebook = s.resolve(req(p, "notebook")?)?;
     recycle::purge(&notebook, req(p, "id")?)?;
     Ok(Output::None)
+}
+
+/// The backup folder: `folder` when given, else the one chosen in the settings.
+fn backup_folder(s: &Session, p: &Params) -> Result<PathBuf, EngineError> {
+    match p.get("folder").map(|f| f.trim()).filter(|f| !f.is_empty()) {
+        Some(folder) => Ok(PathBuf::from(folder)),
+        None => backup::Config::read(&s.settings).folder.ok_or(EngineError::MissingParam("folder")),
+    }
+}
+
+/// File > Info > Back Up Now (issue #552): every open notebook, or the one asked for.
+fn backup_now(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let folder = backup_folder(s, p)?;
+    let config = backup::Config::read(&s.settings);
+    let keep = match p.get("keep").map(|k| k.trim()).filter(|k| !k.is_empty()) {
+        Some(k) => k.parse::<usize>().map_err(|_| EngineError::BadParam("keep must be a whole number".into()))?,
+        None => config.keep,
+    };
+    let notebooks: Vec<PathBuf> = match p.get("notebook").filter(|n| !n.trim().is_empty()) {
+        Some(n) => vec![s.resolve(n)?],
+        None => s.tree().iter().filter(|n| n.info.kind == NodeKind::Notebook).map(|n| n.path.clone()).collect(),
+    };
+    if notebooks.is_empty() {
+        return Err(EngineError::BadParam("there are no notebooks to back up".into()));
+    }
+    let mut made = Vec::new();
+    let mut failed = Vec::new();
+    for outcome in backup::run(&notebooks, &folder, keep, config.every_hours, false) {
+        match outcome.result {
+            Ok(Some(snapshot)) => made.push(snapshot),
+            Ok(None) => {}
+            Err(why) => failed.push(format!("{}: {why}", outcome.title)),
+        }
+    }
+    if failed.is_empty() {
+        Ok(Output::Backups(made))
+    } else {
+        Err(EngineError::BadParam(format!("backed up {} of {} notebooks; {}", made.len(), notebooks.len(), failed.join("; "))))
+    }
+}
+
+fn backup_list(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let folder = backup_folder(s, p)?;
+    match p.get("notebook").filter(|n| !n.trim().is_empty()) {
+        Some(n) => Ok(Output::Backups(backup::list(&s.resolve(n)?, &folder)?)),
+        None => Ok(Output::Backups(backup::list_all(&folder)?)),
+    }
+}
+
+/// Copies something out of a backup without overwriting anything: a page, section or group
+/// back into the open notebook it came from, or the whole backup as a new notebook.
+fn backup_restore(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let snapshot = PathBuf::from(req(p, "backup")?);
+    match p.get("node").map(|n| n.trim()).filter(|n| !n.is_empty()) {
+        None => Ok(Output::Path(backup::restore_notebook(&snapshot, s.root())?)),
+        Some(node) => {
+            let snap = backup::open(&snapshot)?;
+            let live =
+                s.tree().iter().find(|n| n.info.kind == NodeKind::Notebook && n.info.id == snap.notebook_id).map(|n| n.path.clone()).ok_or_else(
+                    || EngineError::BadParam("the notebook this backup came from is not open; restore the whole backup as a notebook".into()),
+                )?;
+            let node = Path::new(node);
+            let node = if node.is_absolute() { node.to_path_buf() } else { snap.notebook.join(node) };
+            Ok(Output::Path(backup::restore_copy(&snapshot, &node, &live)?))
+        }
+    }
 }
 
 fn node_title(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -977,6 +1046,27 @@ name (required): the template's name",
         run: recycle_purge,
     },
     CommandSpec {
+        id: "backup.now",
+        label: "Back up notebooks now into the backup folder, keeping the newest few of each",
+        params: "folder (optional): where backups go; the one chosen in the settings when left out\nnotebook (optional): one notebook; every open notebook when left out\nkeep (optional): how many backups of each notebook to keep",
+        changes_tree: false,
+        run: backup_now,
+    },
+    CommandSpec {
+        id: "backup.list",
+        label: "List notebook backups, newest first",
+        params: "folder (optional): the backup folder; the one chosen in the settings when left out\nnotebook (optional): only this notebook's backups",
+        changes_tree: false,
+        run: backup_list,
+    },
+    CommandSpec {
+        id: "backup.restore",
+        label: "Copy a page, section or group out of a backup into its notebook, or a whole backup in as a new notebook, never overwriting",
+        params: "backup (required): a backup folder returned by backup.list\nnode (optional): a page, section or group in the backup, absolute or relative to its notebook; the whole backup when left out",
+        changes_tree: true,
+        run: backup_restore,
+    },
+    CommandSpec {
         id: "node.title",
         label: "Rename the title of a node",
         params: "path (required)\ntitle (required)",
@@ -1323,6 +1413,38 @@ mod tests {
         let _ = second;
         let again = Session::new(&t.path().join("notebooks"), s.settings.clone()).expect("again");
         assert_eq!(titles(&again), ["Gamma", "Beta", "Alpha"], "and it is remembered");
+    }
+
+    #[test]
+    fn backup_commands_back_up_list_and_restore_without_overwriting() {
+        let t = TempDir::new("backup-commands");
+        let mut s = session(&t);
+        let folder = t.path().join("backups");
+        let folder_text = folder.to_string_lossy().into_owned();
+        assert!(s.run("backup.now", &p(&[])).is_err(), "no folder chosen and none given");
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Work")])).expect("notebook"));
+        let made = match s.run("backup.now", &p(&[("folder", &folder_text)])).expect("back up") {
+            Output::Backups(made) => made,
+            other => panic!("expected backups, got {other:?}"),
+        };
+        assert_eq!(made.len(), 1);
+        assert_eq!(made[0].title, "Work");
+        backup::Config { folder: Some(folder.clone()), automatic: false, every_hours: 24, keep: 1 }.save(&s.settings).expect("config");
+        s.run("backup.now", &p(&[])).expect("back up into the chosen folder");
+        let listed = match s.run("backup.list", &p(&[])).expect("list") {
+            Output::Backups(list) => list,
+            other => panic!("expected backups, got {other:?}"),
+        };
+        assert_eq!(listed.len(), 1, "keep = 1 pruned the older one");
+        let snap = listed[0].path.to_string_lossy().into_owned();
+        let section = tree::child_dirs(&nb).into_iter().next().expect("first section");
+        let name = section.file_name().expect("name").to_string_lossy().into_owned();
+        let copy = path_of(s.run("backup.restore", &p(&[("backup", &snap), ("node", &name)])).expect("restore section"));
+        assert!(copy.starts_with(std::fs::canonicalize(&nb).expect("nb")));
+        assert!(section.is_dir(), "the section that is there is not touched");
+        let restored = path_of(s.run("backup.restore", &p(&[("backup", &snap)])).expect("restore notebook"));
+        assert_eq!(tree::load_notebooks(s.root()).len(), 2, "the whole backup comes back beside the notebook");
+        assert!(tree::read_node(&restored).expect("restored").title.starts_with("Work (backup "));
     }
 
     #[test]
