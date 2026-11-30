@@ -202,7 +202,13 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   the current page title or order. A version keeps the page's ink and attachments too, and
   restoring it brings them back (issue #553); one taken before that keeps its words alone. The
   notebook recycle bin can restore or permanently remove pages, sections and groups; deleting
-  an entire notebook is not supported. History's Authors group works (below). The Review tab
+  an entire notebook is not supported. File > Info > Backups (issue #552) keeps dated copies of
+  every open notebook in a folder the person chooses, on a schedule or with Back Up Now, and
+  removes the oldest beyond the number kept. Open Backups lists them, shows a backup's
+  sections and pages, and copies a page, section or group back into its notebook, or a whole
+  backup in as a new notebook, never over what is there. **Not built:** backups in the
+  browser build, a progress bar for a large notebook, comparing a backed-up page with the
+  current one, and backing up a notebook that is not open. History's Authors group works (below). The Review tab
   has Check Accessibility (issue #520): a panel beside the page lists pictures with no
   description, links whose words do not say where they go, empty headings, headings that skip a
   level and tables with an empty header row, each with how to put it right and a Go to button

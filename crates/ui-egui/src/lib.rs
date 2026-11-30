@@ -13,6 +13,7 @@
 pub mod accessibility;
 pub mod app;
 pub mod backstage;
+pub mod backups;
 pub mod bidi;
 pub mod block_emoji;
 pub mod clipboard;

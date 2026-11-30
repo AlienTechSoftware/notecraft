@@ -30,6 +30,13 @@ pub fn output_json(o: &Output) -> Value {
         Output::Recycled(items) => {
             Value::Array(items.iter().map(|x| json!({"id": x.id, "title": x.title, "deleted": x.deleted, "count": x.count, "kind": x.kind.id(), "original": x.original})).collect())
         }
+        Output::Backups(list) => Value::Array(
+            list.iter()
+                .map(|b| {
+                    json!({"path": display_path(&b.path), "notebook": display_path(&b.notebook), "title": b.title, "notebookId": b.notebook_id, "source": b.source, "created": b.created, "pages": b.pages, "bytes": b.bytes})
+                })
+                .collect(),
+        ),
         Output::Hits(h) => Value::Array(
             h.iter()
                 .map(|x| {

@@ -296,6 +296,7 @@ as aliases for `cmgfm`.
 |---|---|
 | Global settings (`default_format`, `theme_mode`, `theme_accent`) | `NOTECRAFT_SETTINGS`, else `%APPDATA%\NoteCraft\settings.toml`, else `$XDG_CONFIG_HOME/notecraft/settings.toml`, else `$HOME/.config/notecraft/settings.toml` |
 | The notebooks folder | `--notebooks`, else `NOTECRAFT_NOTEBOOKS`, else `Documents/NoteCraft` in the home folder |
+| Backups (issue #552) | The settings `backup_folder`, `backup_automatic`, `backup_every_hours` and `backup_keep`. Each backup is `<backup_folder>/<notebook folder>-<notebook id>/<UTC time>-<id>/`, holding `backup.toml` (title, notebook id, source, created, pages, bytes) and `notebook/`, a whole copy of the notebook folder. A backup is written under a `.partial-` name and renamed once whole. |
 
 Settings never live inside a notebook, so a shared notebook carries no personal settings.
 

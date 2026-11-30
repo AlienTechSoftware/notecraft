@@ -20783,3 +20783,64 @@ fn a_new_box_is_outlined_only_once_written_in_when_asked() {
         assert_eq!(edges(&look_at(&mut h)), json!([2]), "outline={outline}: once written in, the box is outlined");
     }
 }
+
+/// Issue #552: File > Info had no backups. Open Backups takes a folder, Back Up Now copies every
+/// open notebook into it off the window's thread, a backup can be looked into, and Restore a copy
+/// puts a section back beside the current one without changing anything already there.
+#[test]
+fn file_info_backs_up_notebooks_and_restores_a_copy_from_a_backup() {
+    use egui_kittest::kittest::Queryable as _;
+    let (t, app, s) = sample_app("ui-backups");
+    let folder = t.path().join("backups");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    let before: Vec<_> = notecraft_store::tree::load_tree(&s.notebook).expect("notebook").children.iter().map(|c| c.info.clone()).collect();
+
+    h.get_by_label("File").click();
+    settle(&mut h);
+    assert!(h.query_by_label("Back Up Now").is_some(), "File > Info offers Back Up Now");
+    h.get_by_label("Open Backups").click();
+    settle(&mut h);
+    assert!(h.query_by_label("There are no backups in this folder yet.").is_some());
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Folder").click();
+    h.run();
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Folder").type_text(&folder.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Back Up Now").click();
+    settle(&mut h);
+
+    // The backup runs off the window's thread: wait for it to be on disk, then list it.
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    let snapshot = loop {
+        settle(&mut h);
+        if let Some(found) = notecraft_store::backup::list_all(&folder).ok().and_then(|l| l.into_iter().next()) {
+            break found;
+        }
+        assert!(std::time::Instant::now() < deadline, "the backup was not written");
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    while notecraft_ui_egui::backups::running() {
+        settle(&mut h);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let config = notecraft_store::backup::Config::read(&h.state().session().settings);
+    assert_eq!(config.folder.as_deref(), Some(folder.as_path()), "the folder is saved");
+    h.get_by_label("Refresh").click();
+    settle(&mut h);
+    review(&mut h, "backups_list");
+    let title = notecraft_store::tree::read_node(&s.notebook).expect("notebook").title;
+    h.get_by_label(&format!("Look inside {title}")).click();
+    settle(&mut h);
+    review(&mut h, "backups_inspect");
+
+    let first = snapshot.tree().expect("the backup reads as a notebook").children[0].info.clone();
+    h.query_all_by_label("Restore a copy").next().expect("a row to restore").click();
+    settle(&mut h);
+    let after: Vec<_> = notecraft_store::tree::load_tree(&s.notebook).expect("notebook").children.iter().map(|c| c.info.clone()).collect();
+    assert_eq!(after.len(), before.len() + 1, "a copy was added");
+    assert!(before.iter().all(|b| after.contains(b)), "and nothing that was there changed");
+    let copy = after.iter().find(|a| !before.contains(a)).expect("the copy");
+    assert!(copy.title.starts_with(&first.title), "{} is a copy of {}", copy.title, first.title);
+    assert_ne!(copy.id, first.id, "with an id of its own");
+}

@@ -207,6 +207,11 @@ fn describe(o: &Output) -> String {
         Output::Recycled(items) => {
             items.iter().map(|item| format!("{}  {}  {} item(s)  {}", item.id, item.title, item.count, item.deleted)).collect::<Vec<_>>().join("\n")
         }
+        Output::Backups(list) => list
+            .iter()
+            .map(|b| format!("{}  {}  {} page(s)  {} bytes\n    {}", b.created, b.title, b.pages, b.bytes, display_path(&b.path)))
+            .collect::<Vec<_>>()
+            .join("\n"),
         Output::Hits(h) => h.iter().map(|x| format!("{}  {}\n    {}", x.title, display_path(&x.path), x.snippet)).collect::<Vec<_>>().join("\n"),
         Output::Tagged(found) => found
             .iter()
