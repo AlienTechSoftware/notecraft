@@ -1023,6 +1023,30 @@ pub(crate) fn show_block_zoomed(
     id: egui::Id,
     zoom: f32,
 ) -> BlockResponse {
+    draw_block(ui, block, i, page_dir, tokens, live, page, justified, selected, id, zoom, true)
+}
+
+/// A background uses the same layout and image cache as a normal block. Its pictures are
+/// still recorded for the secondary-click menu, while primary input goes to the foreground.
+pub(crate) fn paint_background_block(ui: &mut Ui, block: &Block, i: usize, page_dir: &Path, tokens: &Tokens, page: Option<Dir>, zoom: f32) {
+    let _ = draw_block(ui, block, i, page_dir, tokens, false, page, None, None, ui.id().with(i), zoom, false);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_block(
+    ui: &mut Ui,
+    block: &Block,
+    i: usize,
+    page_dir: &Path,
+    tokens: &Tokens,
+    live: bool,
+    page: Option<Dir>,
+    justified: Option<Mark>,
+    selected: Option<(usize, usize)>,
+    id: egui::Id,
+    zoom: f32,
+    interactive: bool,
+) -> BlockResponse {
     let start = ui.cursor().min;
     // The least height of a line this block was given, left for it by `make_room`.
     let floor = take_line_floor(ui.ctx());
@@ -1236,7 +1260,7 @@ pub(crate) fn show_block_zoomed(
     // Give rich objects their own real hit target after painting them. The
     // paragraph response remains the fallback for text beside the object, but
     // this response preserves double-clicks on the attachment itself.
-    if let Some(object_rect) = rendered_object_rect {
+    if interactive && let Some(object_rect) = rendered_object_rect {
         let object_response = ui.interact(object_rect, id.with("object-hit"), egui::Sense::click());
         if object_response.double_clicked() {
             ui.data_mut(|data| data.insert_temp(object_double_clicked_id(), (i, object_kind(block).unwrap_or("image").to_string())));
@@ -1256,8 +1280,8 @@ pub(crate) fn show_block_zoomed(
             rect.height()
         );
     }
-    let response = ui.interact(rect, id, egui::Sense::click());
-    if let Some(kind) = object_kind(block) {
+    let response = ui.interact(rect, id, if interactive { egui::Sense::click() } else { egui::Sense::hover() });
+    if interactive && let Some(kind) = object_kind(block) {
         // Read every response flag before `data_mut`: `clicked` and
         // `double_clicked` take the context lock that `data_mut` holds.
         let clicked = response.clicked();

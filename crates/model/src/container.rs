@@ -91,15 +91,16 @@ pub enum BackgroundChange {
     NoBox,
 }
 
-/// Set Picture as Background, toggled for the box that holds `block` (the picture). A box that
-/// is the background is cleared; any other box becomes one, if it holds only its picture.
-pub fn toggle_background(boxes: &mut [Container], block: usize) -> BackgroundChange {
-    let Some((at, _)) = place(boxes, block) else { return BackgroundChange::NoBox };
+/// Toggle the background for a picture or a printout. Its blocks must occupy the whole box
+/// so other content stays editable.
+pub fn toggle_background(boxes: &mut [Container], content: std::ops::Range<usize>) -> BackgroundChange {
+    let Some((at, _)) = place(boxes, content.start) else { return BackgroundChange::NoBox };
+    let holds_only_content = blocks_of(boxes, at) == content;
     let b = &mut boxes[at];
     if b.background {
         b.background = false;
         BackgroundChange::Cleared
-    } else if b.blocks != 1 {
+    } else if !holds_only_content {
         BackgroundChange::NeedsOwnBox
     } else {
         b.background = true;
@@ -241,11 +242,11 @@ mod tests {
     fn set_picture_as_background_toggles_a_box_that_holds_only_its_picture() {
         let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1), Container::new(400.0, 0.0, 300.0, 2)];
         // The first box holds one block, its picture: it becomes the background, and keeps its place.
-        assert_eq!(toggle_background(&mut boxes, 0), BackgroundChange::Set);
+        assert_eq!(toggle_background(&mut boxes, 0..1), BackgroundChange::Set);
         assert!(boxes[0].background);
         assert_eq!((boxes[0].x, boxes[0].y, boxes[0].width), (0.0, 0.0, 300.0));
         // Choosing it again clears it: an ordinary box, still in the same place.
-        assert_eq!(toggle_background(&mut boxes, 0), BackgroundChange::Cleared);
+        assert_eq!(toggle_background(&mut boxes, 0..1), BackgroundChange::Cleared);
         assert!(!boxes[0].background);
         assert_eq!((boxes[0].x, boxes[0].y), (0.0, 0.0));
     }
@@ -254,14 +255,14 @@ mod tests {
     fn a_box_with_words_in_it_cannot_become_the_background() {
         // Block 1 shares its box with block 2: making the box a background would hide the words.
         let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1), Container::new(400.0, 0.0, 300.0, 2)];
-        assert_eq!(toggle_background(&mut boxes, 1), BackgroundChange::NeedsOwnBox);
+        assert_eq!(toggle_background(&mut boxes, 1..2), BackgroundChange::NeedsOwnBox);
         assert!(boxes.iter().all(|c| !c.background), "nothing changed");
     }
 
     #[test]
     fn a_block_in_no_box_changes_nothing() {
         let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1)];
-        assert_eq!(toggle_background(&mut boxes, 9), BackgroundChange::NoBox);
+        assert_eq!(toggle_background(&mut boxes, 9..10), BackgroundChange::NoBox);
         assert!(!boxes[0].background);
     }
 

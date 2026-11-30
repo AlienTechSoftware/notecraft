@@ -49,6 +49,14 @@ Citation, Quote, Code and Normal; and the Tags gallery ([tag a line](tag-a-line.
 
 A style or a tag you ask for twice turns itself off again, as it does elsewhere.
 
+## List styles
+
+Open **Home > Bullets** or **Home > Numbering** to choose a marker, such as a square bullet
+or Roman numerals. The choice applies to the current item or to the items you select.
+Press Enter at the end of an item to continue with its style and indentation. A bullet at
+the same indentation ends a numbered sequence. Nesting a bullet leaves the parent
+sequence intact. HTML and CMGFM both save the chosen style.
+
 ## Font controls
 
 Use **Home** to format the words you select. The editor saves the same formatting in

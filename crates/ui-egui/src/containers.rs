@@ -338,9 +338,9 @@ pub fn show(
 
     // The selection, and the menu that goes with it. A container that has gone (the page
     // was changed under it) cannot stay selected.
-    let mut sel = selected(ui.ctx(), page_dir).filter(|i| *i < boxes.len());
+    let mut sel = selected(ui.ctx(), page_dir).filter(|i| boxes.get(*i).is_some_and(|b| !b.background));
     // The boxes a selection box picked (more than one), and where their frames are drawn.
-    let mut group: Vec<usize> = selected_group(ui.ctx(), page_dir).into_iter().filter(|i| *i < boxes.len()).collect();
+    let mut group: Vec<usize> = selected_group(ui.ctx(), page_dir).into_iter().filter(|i| boxes.get(*i).is_some_and(|b| !b.background)).collect();
     let mut group_frames: Vec<Rect> = Vec::new();
     let mut group_shift: Option<(usize, f32, f32)> = None;
     let mut menu_at = ui.data(|d| d.get_temp::<Pos2>(menu_id()));
@@ -368,7 +368,7 @@ pub fn show(
     // offered for this frame.
     let unbox_asked = ui.data_mut(|d| d.remove_temp::<usize>(unbox_request_id()));
     let mut unboxable: Vec<usize> = Vec::new();
-    let mut object_sel = selected_object(ui.ctx(), page_dir);
+    let mut object_sel = selected_object(ui.ctx(), page_dir).filter(|(block, _)| !in_background(boxes, *block));
     // Ctrl and a click, while something is selected, adds the box clicked or takes it out of the
     // selection, as in OneNote: the click does not also put the caret in its words or pick up a
     // picture in it. What the click would have done is undone once the boxes are drawn.
@@ -442,29 +442,9 @@ pub fn show(
     }
     let mut frames: Vec<Rect> = Vec::with_capacity(boxes.len());
 
-    // Background boxes (Set Picture as Background) are drawn first, so the words of every other
-    // box are drawn over them. Each picture is recorded for the right-click menu, and the list of
-    // those pictures' blocks is kept for the menu's check mark.
-    let mut background_blocks: Vec<usize> = Vec::new();
-    for (i, b) in boxes.iter().enumerate().filter(|(_, b)| b.background) {
-        let range = container::blocks_of(boxes, i);
-        let Some(block) = background_picture(blocks, &range) else { continue };
-        background_blocks.push(block);
-        let frame = background_frame(area, b, zoom, blocks.get(block));
-        if let Some(Block::Image { src, .. }) = blocks.get(block)
-            && let Ok((_, _, bytes)) = crate::imagemenu::validate_and_read_image(page_dir, src)
-        {
-            let pad = PAD * zoom;
-            let rect = frame.shrink(pad);
-            egui::Image::from_bytes(format!("bytes://notecraft-background-box/{src}"), egui::load::Bytes::from(bytes))
-                .fit_to_exact_size(rect.size())
-                .paint_at(ui, rect);
-            crate::preview::record_rendered_image(ui.ctx(), block, rect, src);
-        }
-    }
-    ui.data_mut(|d| d.insert_temp(background_blocks_id(), background_blocks));
+    let backgrounds = paint_background_boxes(ui, area, blocks, boxes, page_dir, t, page, zoom);
 
-    for i in 0..boxes.len() {
+    for (i, background) in backgrounds.into_iter().enumerate() {
         let Some(b) = boxes.get(i).copied() else { continue };
         let range = container::blocks_of(boxes, i);
         let image_object = range.len() == 1 && blocks.get(range.start).is_some_and(block_has_image);
@@ -488,12 +468,12 @@ pub fn show(
         let at = pos2(area.min.x + b.x * zoom, area.min.y + b.y * zoom + head);
         // A background box's picture was drawn behind the page above. It is not a block to select,
         // move or type into: only its right-click menu is reached, through the recorded picture.
-        if b.background && background_picture(blocks, &range).is_some() {
-            let frame = background_frame(area, &b, zoom, background_picture(blocks, &range).and_then(|n| blocks.get(n)));
+        if let Some(frame) = background {
             out.shown_widths.push(b.width);
-            frames.push(frame);
+            frames.push(Rect::NOTHING);
             bottom = bottom.max(frame.max.y);
             right = right.max(frame.max.x);
+            filled_bottom = filled_bottom.max(frame.max.y);
             continue;
         }
         if let Some(first) = first_drawn {
@@ -1215,7 +1195,9 @@ pub fn show(
             }
         }
     }
-    if let Some((block, kind)) = out.changed.select_object.take() {
+    if let Some((block, kind)) = out.changed.select_object.take()
+        && !in_background(boxes, block)
+    {
         object_sel = Some((block, kind.clone()));
         *caret = None;
         out.changed.caret = true;
@@ -1782,7 +1764,14 @@ pub fn show_ink_view(
     let mut right = area.min.x;
     let mut ink_frames: Vec<Rect> = Vec::with_capacity(boxes.len());
 
+    let backgrounds = paint_background_boxes(ui, area, blocks, boxes, page_dir, t, page, zoom);
     for (container_index, container) in boxes.iter().copied().enumerate() {
+        if let Some(frame) = backgrounds[container_index] {
+            bottom = bottom.max(frame.max.y);
+            right = right.max(frame.max.x);
+            ink_frames.push(Rect::NOTHING);
+            continue;
+        }
         let range = container::blocks_of(boxes, container_index);
         let inner = Rect::from_min_size(
             pos2(area.min.x + container.x * zoom + PAD * zoom, area.min.y + container.y * zoom + HANDLE * zoom),
@@ -1877,20 +1866,76 @@ pub fn background_blocks_id() -> egui::Id {
     egui::Id::new("background-picture-blocks")
 }
 
-/// The first picture block of a box, if the box holds one.
-fn background_picture(blocks: &[Block], range: &std::ops::Range<usize>) -> Option<usize> {
-    range.clone().find(|&n| matches!(blocks.get(n), Some(Block::Image { .. })))
+fn in_background(boxes: &[Container], block: usize) -> bool {
+    container::place(boxes, block).is_some_and(|(index, _)| boxes[index].background)
 }
 
-/// Where a background box is drawn: at its place and width, as tall as its picture (or two thirds
-/// of its width when the picture has no height of its own).
-fn background_frame(area: Rect, b: &notecraft_model::Container, zoom: f32, picture: Option<&Block>) -> Rect {
-    let pad = PAD * zoom;
-    let height = match picture {
-        Some(Block::Image { height: Some(h), .. }) => *h,
-        _ => b.width * 0.66,
-    };
-    Rect::from_min_size(pos2(area.min.x + b.x * zoom, area.min.y + b.y * zoom), vec2(b.width * zoom + 2.0 * pad, height * zoom + 2.0 * pad))
+/// The image or first printout page to name a pinned box. A box with unrelated
+/// content remains visible in the ordinary layer if its file was edited externally.
+fn background_picture(blocks: &[Block], range: &std::ops::Range<usize>) -> Option<usize> {
+    if range.len() == 1 {
+        return matches!(blocks.get(range.start), Some(Block::Image { .. })).then_some(range.start);
+    }
+    let first = range.clone().find(|&i| blocks.get(i).and_then(printout_source).is_some())?;
+    (printout_blocks(blocks, range, first).as_ref() == Some(range)).then_some(first)
+}
+
+/// Each background can be made editable from the page menu without hitting its picture.
+pub(crate) fn background_menu_items<'a>(blocks: &'a [Block], boxes: &[Container]) -> Vec<(usize, &'a str)> {
+    boxes
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| b.background)
+        .filter_map(|(index, _)| {
+            let block = background_picture(blocks, &container::blocks_of(boxes, index))?;
+            let Block::Image { src, alt, .. } = blocks.get(block)? else { return None };
+            let name = match crate::picture_text::printout_source(src) {
+                Some(file) => file.rsplit('/').next().unwrap_or(file),
+                None if !alt.is_empty() => alt,
+                None => src.rsplit('/').next().unwrap_or(src),
+            };
+            Some((block, name))
+        })
+        .collect()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn paint_background_boxes(
+    ui: &mut Ui,
+    area: Rect,
+    blocks: &[Block],
+    boxes: &[Container],
+    page_dir: &std::path::Path,
+    t: &Tokens,
+    page: Option<notecraft_model::Dir>,
+    zoom: f32,
+) -> Vec<Option<Rect>> {
+    let mut frames = vec![None; boxes.len()];
+    let mut pictures = Vec::new();
+    for (index, b) in boxes.iter().enumerate().filter(|(_, b)| b.background) {
+        let range = container::blocks_of(boxes, index);
+        if background_picture(blocks, &range).is_none() {
+            continue;
+        }
+        let pad = PAD * zoom;
+        let at = area.min + vec2(b.x * zoom, (b.y + crate::block_emoji::HEADER_ROW + HANDLE) * zoom);
+        let inner = Rect::from_min_size(at + vec2(pad, 0.0), vec2(b.width * zoom, area.height()));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(*ui.layout()));
+        child.set_width(b.width * zoom);
+        child.spacing_mut().item_spacing.y *= zoom;
+        for block in range.clone() {
+            let Some(content) = blocks.get(block) else { continue };
+            if matches!(content, Block::Image { .. }) {
+                pictures.push(block);
+            }
+            child.scope(|ui| crate::preview::paint_background_block(ui, content, block, page_dir, t, page, zoom));
+        }
+        let used = container_content_height(blocks, &range, child.min_rect().height().max(18.0), zoom);
+        let width = child.min_rect().width().max(b.width * zoom);
+        frames[index] = Some(Rect::from_min_size(at, vec2(width + 2.0 * pad, used + pad)));
+    }
+    ui.data_mut(|d| d.insert_temp(background_blocks_id(), pictures));
+    frames
 }
 
 fn block_has_image(block: &Block) -> bool {
@@ -2094,16 +2139,14 @@ struct PictureLift {
 /// `assets/a.pdf.printout-003.png`. `None` for any other block.
 fn printout_source(block: &Block) -> Option<&str> {
     let Block::Image { src, .. } = block else { return None };
-    let (source, page) = src.rsplit_once(".printout-")?;
-    let number = page.strip_suffix(".png")?;
-    (!number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())).then_some(source)
+    crate::picture_text::printout_source(src)
 }
 
 /// The blocks of the printout that `block` is a page of, within `range`: every page made from
 /// the same file next to it, and the attachment card above the first page when it is the card
 /// of that file. A printout is one thing on the page, as in OneNote: taking hold of any page
 /// moves all of it. `None` when `block` is not a printout page.
-fn printout_blocks(blocks: &[Block], range: &std::ops::Range<usize>, block: usize) -> Option<std::ops::Range<usize>> {
+pub(crate) fn printout_blocks(blocks: &[Block], range: &std::ops::Range<usize>, block: usize) -> Option<std::ops::Range<usize>> {
     let source = printout_source(blocks.get(block)?)?;
     let same = |i: usize| blocks.get(i).and_then(printout_source) == Some(source);
     let mut start = block;

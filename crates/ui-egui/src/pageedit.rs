@@ -2529,9 +2529,11 @@ pub fn renumber(blocks: &mut [Block]) {
             Block::Item { ordered, number, depth, .. } => {
                 counters.resize(depth.saturating_add(1), 0);
                 if let Some(c) = counters.get_mut(*depth) {
-                    *c += 1;
                     if *ordered {
+                        *c += 1;
                         *number = *c;
+                    } else {
+                        *c = 0;
                     }
                 }
                 counters.truncate(*depth + 1);
