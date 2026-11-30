@@ -852,3 +852,6 @@
 @id	ui.template_leaves_rtl_page	나뭇잎 (RTL)
 @id	ui.template_cats_rtl_page	고양이 (RTL)
 @id	ui.template_butterflies_rtl_page	나비 (RTL)
+@id	ui.template_arabesque_page	아라베스크
+@id	ui.template_arabesque_edge_ltr_page	아라베스크 (edge)
+@id	ui.template_arabesque_edge_rtl_page	아라베스크 (edge, RTL)
