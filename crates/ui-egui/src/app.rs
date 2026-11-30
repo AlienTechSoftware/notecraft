@@ -1269,7 +1269,12 @@ impl Editor {
         }
         let last = (0..self.boxes.len()).max_by_key(|i| notecraft_model::container::blocks_of(&self.boxes, *i).end).unwrap_or(0);
         let range = notecraft_model::container::blocks_of(&self.boxes, last);
-        let blank = |b: &notecraft_formats::Block| crate::preview::is_blank(b) && !matches!(b, notecraft_formats::Block::Item { task: Some(_), .. });
+        // A task, or an item that carries a library style, is not blank even with no words: it is kept (review of #612).
+        let blank = |b: &notecraft_formats::Block| {
+            crate::preview::is_blank(b)
+                && !matches!(b, notecraft_formats::Block::Item { task: Some(_), .. })
+                && !matches!(b, notecraft_formats::Block::Item { style: Some(_), .. })
+        };
         if range.end != self.blocks.len() || range.is_empty() || !self.blocks[range.clone()].iter().all(blank) {
             return self.body.clone();
         }
