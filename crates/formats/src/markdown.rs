@@ -39,15 +39,42 @@ pub enum Script {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Block {
-    Heading { level: u8, spans: Vec<Span>, emoji: Vec<String> },
+    Heading {
+        level: u8,
+        spans: Vec<Span>,
+        emoji: Vec<String>,
+    },
     Paragraph(Vec<Span>, Vec<String>),
-    Item { ordered: bool, number: usize, task: Option<bool>, depth: usize, spans: Vec<Span>, emoji: Vec<String> },
+    /// `style` names the library entry the item's marks come from (#543); `None` is the default for its kind.
+    Item {
+        ordered: bool,
+        number: usize,
+        task: Option<bool>,
+        depth: usize,
+        spans: Vec<Span>,
+        emoji: Vec<String>,
+        style: Option<String>,
+    },
     Quote(Vec<Span>, Vec<String>),
-    Code { lang: String, text: String, emoji: Vec<String> },
+    Code {
+        lang: String,
+        text: String,
+        emoji: Vec<String>,
+    },
     MathBlock(String, Vec<String>),
-    Table { head: Vec<Vec<Span>>, rows: Vec<Vec<Vec<Span>>>, emoji: Vec<String> },
+    Table {
+        head: Vec<Vec<Span>>,
+        rows: Vec<Vec<Vec<Span>>>,
+        emoji: Vec<String>,
+    },
     Rule(Vec<String>),
-    Image { alt: String, src: String, width: Option<f32>, height: Option<f32>, emoji: Vec<String> },
+    Image {
+        alt: String,
+        src: String,
+        width: Option<f32>,
+        height: Option<f32>,
+        emoji: Vec<String>,
+    },
 }
 
 impl Block {
@@ -818,6 +845,12 @@ pub fn parse(src: &str) -> Vec<Block> {
             }
             out.push(Block::Table { head, rows, emoji: Vec::new() });
         } else if let Some((ordered, number, indent, rest)) = list_marker(line) {
+            // A library style is written first, as a comment that shows nothing (#543).
+            // The space after the comment is optional, so an empty styled item reads back too (review of #612).
+            let (style, rest) = match rest.strip_prefix("<!--list:").and_then(|r| r.split_once("-->")) {
+                Some((name, after)) => (Some(name.to_string()), after.strip_prefix(' ').unwrap_or(after)),
+                None => (None, rest),
+            };
             let (task, rest) = if let Some(r) = rest.strip_prefix("[ ] ") {
                 (Some(false), r)
             } else if let Some(r) = rest.strip_prefix("[x] ").or_else(|| rest.strip_prefix("[X] ")) {
@@ -825,7 +858,7 @@ pub fn parse(src: &str) -> Vec<Block> {
             } else {
                 (None, rest)
             };
-            out.push(Block::Item { ordered, number, task, depth: indent / 2, spans: parse_inline(rest), emoji: Vec::new() });
+            out.push(Block::Item { ordered, number, task, depth: indent / 2, spans: parse_inline(rest), emoji: Vec::new(), style });
             i += 1;
         } else {
             let mut parts = vec![t.to_string()];

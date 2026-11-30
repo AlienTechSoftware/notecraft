@@ -608,7 +608,9 @@ impl Writer {
                     }
                     _ => "- ".to_string(),
                 };
-                self.out.push_str(&format!("{}{marker}", "  ".repeat(depth)));
+                // A library style written on the item comes back as the comment the Markdown form uses (#543).
+                let style = attr(attrs, "data-list").map(|name| format!("<!--list:{name}--> ")).unwrap_or_default();
+                self.out.push_str(&format!("{}{marker}{style}", "  ".repeat(depth)));
             }
             ("li", true) => {
                 let trimmed = self.out.trim_end_matches([' ', '\t']).len();
@@ -767,12 +769,26 @@ impl Writer {
                 // list item: "&#9744; buy milk" and "<li>&#9744; buy milk</li>" both mean
                 // the same thing, and NoteCraft writes the second one.
                 let (prefix, rest) = match l.find(['\u{2610}', '\u{2611}', '\u{2612}']) {
-                    Some(at) if l.get(..at).is_some_and(|p| p.trim_end().is_empty() || p.trim_end().ends_with('-')) => {
+                    // A library style comment may sit between the marker and the box (#543).
+                    Some(at)
+                        if l.get(..at).is_some_and(|p| {
+                            p.trim_end().is_empty() || p.trim_end().ends_with('-') || (p.contains("<!--list:") && p.trim_end().ends_with("-->"))
+                        }) =>
+                    {
                         (l.get(..at).unwrap_or(""), l.get(at..).unwrap_or(""))
                     }
                     _ => return l.to_string(),
                 };
                 let indent = prefix.trim_end_matches("- ").trim_end_matches('-');
+                if prefix.contains("<!--list:") {
+                    // Keep the style comment in front of the task box, so both survive the round trip.
+                    if let Some(rest) = rest.strip_prefix("\u{2610} ") {
+                        return format!("{prefix}[ ] {rest}");
+                    } else if let Some(rest) = rest.strip_prefix("\u{2611} ").or_else(|| rest.strip_prefix("\u{2612} ")) {
+                        return format!("{prefix}[x] {rest}");
+                    }
+                    return l.to_string();
+                }
                 if let Some(rest) = rest.strip_prefix("\u{2610} ") {
                     format!("{indent}- [ ] {rest}")
                 } else if let Some(rest) = rest.strip_prefix("\u{2611} ").or_else(|| rest.strip_prefix("\u{2612} ")) {

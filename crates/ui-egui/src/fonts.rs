@@ -299,8 +299,11 @@ pub fn definitions() -> egui::FontDefinitions {
     // Where there is no system emoji face, NoteCraft's own Twemoji colour font is the last resort. It goes
     // before our other faces, which stay last in order.
     fonts.font_data.insert("twemoji-mozilla".to_owned(), Arc::new(egui::FontData::from_static(notecraft_text::fonts::EMOJI)));
+    // Noto Emoji, the monochrome face, comes after the colour one for the symbols that have no colour face.
+    fonts.font_data.insert("noto-emoji-mono".to_owned(), Arc::new(egui::FontData::from_static(notecraft_text::fonts::EMOJI_MONO)));
     for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
-        fonts.families.entry(family).or_default().push("twemoji-mozilla".to_owned());
+        fonts.families.entry(family.clone()).or_default().push("twemoji-mozilla".to_owned());
+        fonts.families.entry(family).or_default().push("noto-emoji-mono".to_owned());
     }
     for (name, bytes) in BUNDLED {
         fonts.font_data.insert(name.to_owned(), Arc::new(egui::FontData::from_static(bytes)));

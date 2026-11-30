@@ -17,6 +17,8 @@ is, where it came from, its license status) is in ATTRIBUTION.md.
   Font License 1.1, Copyright 2022 The Noto Project Authors. Bundled unmodified so that
   Arabic, Hebrew and Devanagari have glyphs on a machine that has no such font installed;
   each licence text sits beside its font as assets/fonts/OFL-*.txt.
+- Noto Emoji (assets/fonts/NotoEmoji.ttf) - SIL Open Font License 1.1, Copyright 2013 Google LLC.
+  Bundled unmodified, for the monochrome emoji symbols; the licence text is assets/fonts/OFL-NotoEmoji.txt.
 - The KaTeX maths fonts (assets/fonts/katex/) - SIL Open Font License 1.1, Copyright 2009-2010
   Design Science, Inc. and 2014-2018 Khan Academy, with Reserved Font Names KaTeX_*. Bundled
   unmodified so equations draw in real maths fonts; the licence text is

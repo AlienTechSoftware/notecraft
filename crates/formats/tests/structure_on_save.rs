@@ -44,7 +44,7 @@ fn an_autolinked_web_address_stays_a_link() {
 fn bullet_text_that_looks_like_a_task_box_stays_text() {
     for format in PageFormat::ALL {
         for (task, text) in [(None, "[x] shipped"), (None, "[ ] not a box"), (Some(false), "[X] still words")] {
-            let blocks = vec![Block::Item { ordered: false, number: 0, task, depth: 0, spans: words(text), emoji: Vec::new() }];
+            let blocks = vec![Block::Item { ordered: false, number: 0, task, depth: 0, spans: words(text), emoji: Vec::new(), style: None }];
             assert_eq!(reopened(format, &blocks, None).0, blocks, "{format:?}: {text:?}");
         }
     }

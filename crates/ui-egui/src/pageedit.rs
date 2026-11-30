@@ -1130,9 +1130,9 @@ pub fn set_kind(blocks: &mut [Block], at: usize, kind: &str) -> bool {
             text: spans.iter().map(|s| s.text.as_str()).collect(),
             emoji: Vec::new(),
         },
-        "bullet" => Block::Item { ordered: false, number: 0, task: None, depth: 0, spans, emoji: Vec::new() },
-        "number" => Block::Item { ordered: true, number: 1, task: None, depth: 0, spans, emoji: Vec::new() },
-        "todo" => Block::Item { ordered: false, number: 0, task: Some(false), depth: 0, spans, emoji: Vec::new() },
+        "bullet" => Block::Item { ordered: false, number: 0, task: None, depth: 0, spans, emoji: Vec::new(), style: None },
+        "number" => Block::Item { ordered: true, number: 1, task: None, depth: 0, spans, emoji: Vec::new(), style: None },
+        "todo" => Block::Item { ordered: false, number: 0, task: Some(false), depth: 0, spans, emoji: Vec::new(), style: None },
         _ => Block::Paragraph(spans, Vec::new()),
     };
     // Asking for what it already is turns it back into ordinary text, like a toggle.
@@ -1171,7 +1171,7 @@ pub fn set_tag(blocks: &mut [Block], at: usize, tag: Tag) -> bool {
             *b = if already {
                 Block::Paragraph(spans, emoji)
             } else {
-                Block::Item { ordered: false, number: 0, task: Some(false), depth: 0, spans, emoji }
+                Block::Item { ordered: false, number: 0, task: Some(false), depth: 0, spans, emoji, style: None }
             };
         }
         renumber(blocks);
@@ -2508,9 +2508,15 @@ fn size_of(block: &Block) -> (f32, bool) {
 /// A new, empty block to follow `after`: another list item in a list, a paragraph elsewhere.
 pub fn next_block(after: &Block) -> Block {
     match after {
-        Block::Item { ordered, number, task, depth, .. } => {
-            Block::Item { ordered: *ordered, number: *number + 1, task: task.map(|_| false), depth: *depth, spans: Vec::new(), emoji: Vec::new() }
-        }
+        Block::Item { ordered, number, task, depth, style, .. } => Block::Item {
+            ordered: *ordered,
+            number: *number + 1,
+            task: task.map(|_| false),
+            depth: *depth,
+            spans: Vec::new(),
+            emoji: Vec::new(),
+            style: style.clone(),
+        },
         _ => Block::Paragraph(Vec::new(), Vec::new()),
     }
 }
@@ -4577,7 +4583,7 @@ fn lead(ui: &mut Ui, block: &Block, t: &Tokens) -> Option<bool> {
         resp.on_hover_text(crate::tl!(tag.label()));
     }
     match block {
-        Block::Item { ordered, number, task, depth, .. } => {
+        Block::Item { ordered, number, task, depth, style, .. } => {
             ui.add_space(8.0 + *depth as f32 * 18.0);
             match task {
                 Some(done) => {
@@ -4591,8 +4597,8 @@ fn lead(ui: &mut Ui, block: &Block, t: &Tokens) -> Option<bool> {
                     }
                 }
                 None => {
-                    // i18n-exempt: This glyph is the visual bullet marker for an unordered list.
-                    ui.label(egui::RichText::new(if *ordered { format!("{number}.") } else { "\u{2022}".to_string() }).color(t.muted));
+                    let mark = notecraft_formats::list_style::marker(*ordered, *number, style.as_deref());
+                    ui.label(egui::RichText::new(mark).color(t.muted));
                 }
             }
         }
@@ -5399,12 +5405,12 @@ A note to self.
     #[test]
     fn enter_adds_the_right_kind_of_block() {
         assert!(matches!(next_block(&Block::Paragraph(Vec::new(), Vec::new())), Block::Paragraph(_, _)));
-        let item = Block::Item { ordered: true, number: 2, task: None, depth: 1, spans: Vec::new(), emoji: Vec::new() };
+        let item = Block::Item { ordered: true, number: 2, task: None, depth: 1, spans: Vec::new(), emoji: Vec::new(), style: None };
         match next_block(&item) {
             Block::Item { ordered, number, depth, .. } => assert_eq!((ordered, number, depth), (true, 3, 1)),
             other => panic!("{other:?}"),
         }
-        let task = Block::Item { ordered: false, number: 1, task: Some(true), depth: 0, spans: Vec::new(), emoji: Vec::new() };
+        let task = Block::Item { ordered: false, number: 1, task: Some(true), depth: 0, spans: Vec::new(), emoji: Vec::new(), style: None };
         match next_block(&task) {
             Block::Item { task, .. } => assert_eq!(task, Some(false), "a new to-do starts unticked"),
             other => panic!("{other:?}"),
@@ -5414,7 +5420,7 @@ A note to self.
     #[test]
     fn numbers_follow_the_list() {
         let mut b = blocks("1. one\n2. two\n3. three\n");
-        b.insert(1, Block::Item { ordered: true, number: 99, task: None, depth: 0, spans: parse_inline("new"), emoji: Vec::new() });
+        b.insert(1, Block::Item { ordered: true, number: 99, task: None, depth: 0, spans: parse_inline("new"), emoji: Vec::new(), style: None });
         renumber(&mut b);
         let numbers: Vec<usize> = b
             .iter()

@@ -1064,7 +1064,7 @@ pub(crate) fn show_block_zoomed(
                     }
                 }
             }
-            Block::Item { ordered, number, task, depth, spans, .. } => {
+            Block::Item { ordered, number, task, depth, spans, style, .. } => {
                 // A right-to-left item starts at the right: its bullet or box goes there,
                 // and the indent of a nested item comes off the right edge too.
                 let row = if dir_of(spans, page).is_rtl() {
@@ -1084,12 +1084,8 @@ pub(crate) fn show_block_zoomed(
                         }
                         None => {
                             let marker_size = item_marker_size(spans, zoom);
-                            ui.label(
-                                // i18n-exempt: This glyph is the visual bullet marker for an unordered list.
-                                RichText::new(if *ordered { format!("{number}.") } else { "\u{2022}".to_string() })
-                                    .size(marker_size)
-                                    .color(tokens.muted),
-                            );
+                            let mark = notecraft_formats::list_style::marker(*ordered, *number, style.as_deref());
+                            ui.label(RichText::new(mark).size(marker_size).color(tokens.muted));
                         }
                     }
                     ui.vertical(|ui| match tagged(spans) {
@@ -2009,6 +2005,7 @@ mod tests {
             depth: 0,
             spans: vec![Span { text: "Item text".into(), font_size, ..Span::default() }],
             emoji: Vec::new(),
+            style: None,
         };
 
         let height_of = |block: &Block, zoom: f32| {
@@ -2046,6 +2043,7 @@ mod tests {
             depth: 2,
             spans: vec![Span { text: "مرحبا".into(), font_size: Some(18), ..Span::default() }],
             emoji: Vec::new(),
+            style: None,
         };
         let rtl_height = height_of(&rtl_nested, 1.0);
         assert!(rtl_height > 10.0, "rtl nested item renders: {rtl_height}");

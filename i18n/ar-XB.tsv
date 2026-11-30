@@ -1819,3 +1819,6 @@
 @id	ui.template_cats_rtl_page	[[RLI]]$$$Cats (RTL)@@@[[PDI]]
 @id	ui.template_butterflies_rtl_page	[[RLI]]$$$Butterflies (RTL)@@@[[PDI]]
 @id	ui.picture_background_needs_own_box	[[RLI]]$$$A picture can be the background only when it is alone in its box@@@[[PDI]]
+@id	ui.bullet_library	[[RLI]]$$$Bullet Library@@@[[PDI]]
+@id	ui.numbering_library	[[RLI]]$$$Numbering Library@@@[[PDI]]
+@id	ui.list_none	[[RLI]]$$$None@@@[[PDI]]

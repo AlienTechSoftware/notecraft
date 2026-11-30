@@ -1070,6 +1070,16 @@ struct FormatPaint {
     sticky: bool,
 }
 
+/// The body font of new pages (#542): Noto Sans, bundled with the app, unless the user changes it.
+pub(crate) const DEFAULT_BODY_FONT: &str = "Noto Sans";
+
+/// The body size of new pages (#542): 14 points, a step above the 11 to 12 point interface text, so
+/// the page reads as content rather than as chrome.
+pub(crate) const DEFAULT_BODY_SIZE: u8 = 14;
+
+/// The position of a pending format that has no place yet: the first text typed takes it.
+const UNPLACED: usize = usize::MAX;
+
 #[derive(Clone, Debug, Default)]
 struct PendingFormat {
     block: usize,
@@ -1253,11 +1263,25 @@ impl Editor {
     }
 
     fn apply_pending_format(&mut self, before: Option<&pageedit::Caret>) {
-        let Some(pending) = self.pending_format.take() else { return };
-        let (block, at) = (pending.block, pending.at);
+        let Some(mut pending) = self.pending_format.take() else { return };
         let (Some(before), Some(caret)) = (before, self.caret.as_mut()) else {
+            self.pending_format = Some(pending);
             return;
         };
+        // A default set for a new page is not placed yet: it takes the first text typed, wherever the
+        // caret is then (#542).
+        if pending.at == UNPLACED {
+            pending.block = before.block;
+            pending.at = before.selection.0;
+        }
+        let (block, at) = (pending.block, pending.at);
+        // Font markup is never written into code or math: the pending format is dropped there (review of #612).
+        if matches!(
+            self.blocks.get(block),
+            Some(notecraft_formats::markdown::Block::Code { .. } | notecraft_formats::markdown::Block::MathBlock(_, _))
+        ) {
+            return;
+        }
         if before.block != block || caret.block != block || before.selection != (at, at) || caret.cell.is_some() {
             return;
         }
@@ -3927,10 +3951,25 @@ impl NoteCraftApp {
         }
     }
 
-    fn create_page_in(&mut self, parent: &Path) {
+    pub fn create_page_in(&mut self, parent: &Path) {
         if let Some(Output::Path(page)) = self.run("node.create", &params(&[("parent", &path_str(parent)), ("kind", "page")])) {
             self.open_page(&page);
+            self.prepare_new_page_font();
             self.say_new_page(parent);
+        }
+    }
+
+    /// The default body font and size of a new page (#542): the text typed first takes them, as a font
+    /// chosen at the caret does. Every path that creates a page calls this after opening it (review of #612).
+    fn prepare_new_page_font(&mut self) {
+        if let Some(ed) = self.editor.as_mut() {
+            ed.pending_format = Some(PendingFormat {
+                block: UNPLACED,
+                at: UNPLACED,
+                family: Some(DEFAULT_BODY_FONT.to_owned()),
+                size: Some(DEFAULT_BODY_SIZE),
+                ..Default::default()
+            });
         }
     }
 
@@ -5707,6 +5746,7 @@ impl NoteCraftApp {
                 // "Untitled page" is only ever the display fallback, never real content.
                 if let Some(Output::Path(dir)) = self.run("node.create", &params(&[("parent", &path), ("kind", "page"), ("order", &order)])) {
                     self.open_page(&dir);
+                    self.prepare_new_page_font();
                     self.say_new_page(&section);
                 }
             }
@@ -5723,6 +5763,7 @@ impl NoteCraftApp {
                     let order = ((position as u32 + 1) * 10 + 5).to_string();
                     if let Some(Output::Path(dir)) = self.run("node.create", &params(&[("parent", &path), ("kind", "page"), ("order", &order)])) {
                         self.open_page(&dir);
+                        self.prepare_new_page_font();
                         self.say_new_page(&section);
                     }
                 }
@@ -7563,6 +7604,7 @@ impl NoteCraftApp {
                 | ribbon::Act::FontSize(_)
                 | ribbon::Act::FontFamily(_)
                 | ribbon::Act::Block(_)
+                | ribbon::Act::ListStyle { .. }
                 | ribbon::Act::ClearFormatting
                 | ribbon::Act::Direction(_)
                 | ribbon::Act::Indent(_)
@@ -7685,6 +7727,25 @@ impl NoteCraftApp {
                 self.write_justified(marked, want);
                 return true;
             }
+            ribbon::Act::ListStyle { numbered, style } => {
+                // The library applies to the items in the selection; paragraphs there become items of
+                // the library's kind first (#543).
+                let kind = if *numbered { "number" } else { "bullet" };
+                // Undo takes back the whole change; the numbers follow the new kind (review of #612).
+                Self::remember_step(ed);
+                for i in range {
+                    if ed.blocks.get(i).is_some_and(|b| !matches!(b, Block::Item { .. })) {
+                        pageedit::set_kind(&mut ed.blocks, i, kind);
+                    }
+                    if let Some(Block::Item { ordered, style: current, .. }) = ed.blocks.get_mut(i) {
+                        *ordered = *numbered;
+                        *current = style.clone();
+                    }
+                }
+                pageedit::renumber(&mut ed.blocks);
+                ed.rebuild_body();
+                Self::mark_dirty_from_blocks(ed);
+            }
             ribbon::Act::Block(kind) => {
                 // All of them are that kind already: the same button turns them back into text.
                 let all = range.clone().all(|i| ed.blocks.get(i).is_some_and(|b| pageedit::block_kind(b) == *kind));
@@ -7790,6 +7851,35 @@ impl NoteCraftApp {
             ribbon::Act::TextHighlight(colour) => self.apply_text_colour(pageedit::InlineFormat::Highlight(colour)),
             ribbon::Act::FontFamily(family) => self.apply_font_family(&family),
             ribbon::Act::Block(kind) => self.apply_block_kind(kind),
+            ribbon::Act::ListStyle { numbered, style } => {
+                // The caret's block becomes an item of the library's kind if it is not one already,
+                // and takes the style. Unlike the Bullets button, a list is not turned back to text here.
+                let Some(ed) = self.editor.as_mut() else { return };
+                // A selection across paragraphs styles every paragraph in it (review of #612); a caret styles its own block.
+                let targets: Vec<usize> = match ed.across.filter(|a| !a.inside_one_block()) {
+                    Some(across) => across.blocks().collect(),
+                    None => match ed.caret.as_ref().map(|caret| caret.block) {
+                        Some(index) => vec![index],
+                        None => return,
+                    },
+                };
+                Self::remember_step(ed);
+                for index in targets {
+                    let is_item = matches!(ed.blocks.get(index), Some(notecraft_formats::markdown::Block::Item { .. }));
+                    if !is_item {
+                        pageedit::set_kind(&mut ed.blocks, index, if numbered { "number" } else { "bullet" });
+                    }
+                    // A bullet item chosen from the numbering library becomes numbered, and the numbers follow (review of #612).
+                    if let Some(notecraft_formats::markdown::Block::Item { ordered, style: current, .. }) = ed.blocks.get_mut(index) {
+                        *ordered = numbered;
+                        *current = style.clone();
+                    }
+                }
+                pageedit::renumber(&mut ed.blocks);
+                ed.rebuild_body();
+                Self::mark_dirty_from_blocks(ed);
+                Self::remember_edit(ed);
+            }
             ribbon::Act::Insert(what) => match what {
                 "space" => {
                     let Some(ed) = self.editor.as_mut() else { return };
@@ -10095,7 +10185,7 @@ impl NoteCraftApp {
                 return;
             }
             let pending = ed.pending_format.get_or_insert_with(|| PendingFormat { block: caret.block, at: lo, ..Default::default() });
-            if pending.block != caret.block || pending.at != lo {
+            if pending.at != UNPLACED && (pending.block != caret.block || pending.at != lo) {
                 *pending = PendingFormat { block: caret.block, at: lo, ..Default::default() };
             }
             match mark {
@@ -10398,7 +10488,7 @@ impl NoteCraftApp {
             )
         {
             let pending = ed.pending_format.get_or_insert_with(|| PendingFormat { block: caret.block, at: lo, ..Default::default() });
-            if pending.block != caret.block || pending.at != lo {
+            if pending.at != UNPLACED && (pending.block != caret.block || pending.at != lo) {
                 *pending = PendingFormat { block: caret.block, at: lo, ..Default::default() };
             }
             pending.family = Some(family.to_owned());
@@ -10469,7 +10559,7 @@ impl NoteCraftApp {
         };
         if caret.selection.0 == caret.selection.1 {
             let pending = ed.pending_format.get_or_insert_with(|| PendingFormat { block: caret.block, at: caret.selection.0, ..Default::default() });
-            if pending.block != caret.block || pending.at != caret.selection.0 {
+            if pending.at != UNPLACED && (pending.block != caret.block || pending.at != caret.selection.0) {
                 *pending = PendingFormat { block: caret.block, at: caret.selection.0, ..Default::default() };
             }
             match format {
@@ -10521,7 +10611,7 @@ impl NoteCraftApp {
                 return;
             }
             let pending = ed.pending_format.get_or_insert_with(|| PendingFormat { block: caret.block, at: caret.selection.0, ..Default::default() });
-            if pending.block != caret.block || pending.at != caret.selection.0 {
+            if pending.at != UNPLACED && (pending.block != caret.block || pending.at != caret.selection.0) {
                 *pending = PendingFormat { block: caret.block, at: caret.selection.0, ..Default::default() };
             }
             pending.size = Some(size);
@@ -12682,7 +12772,7 @@ impl NoteCraftApp {
                     spans.push(plain(")".into()));
                 }
                 let task = if line.tag == notecraft_model::Tag::ToDo { line.done.or(Some(false)) } else { None };
-                summary.push(Block::Item { ordered: false, number: 0, task, depth: 0, spans, emoji: Vec::new() });
+                summary.push(Block::Item { ordered: false, number: 0, task, depth: 0, spans, emoji: Vec::new(), style: None });
             }
         }
         self.save_now();
@@ -12696,6 +12786,7 @@ impl NoteCraftApp {
         };
         self.session.refresh();
         self.open_page(&page);
+        self.prepare_new_page_font();
         let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page && ed.writable) else { return };
         Self::remember_step(ed);
         let at = ed.blocks.len();
@@ -13779,6 +13870,7 @@ impl NoteCraftApp {
                             if moved.changed.blocks && ui.input(|input| input.events.iter().any(|event| matches!(event, egui::Event::Text(_)))) {
                                 ed.apply_pending_format(before_caret.as_ref());
                             } else if let Some(pending) = ed.pending_format.as_ref()
+                                && pending.at != UNPLACED
                                 && ed.caret.as_ref().is_none_or(|caret| caret.block != pending.block || caret.selection != (pending.at, pending.at))
                             {
                                 ed.pending_format = None;
@@ -15002,6 +15094,7 @@ impl NoteCraftApp {
                         self.open.insert(parent.clone());
                         if *kind == NodeKind::Page {
                             self.open_page(&dir);
+                            self.prepare_new_page_font();
                         } else if *kind == NodeKind::Section {
                             // The new section is the one chosen, so its pages (none yet, with
                             // the Add page button above them) are what the page list shows next
@@ -20172,6 +20265,16 @@ mod page_open_tests {
         h.state_mut().dialog = None;
         step_until(&mut h, |h| shown(h).as_deref() == Some(sample.md_page.as_path()));
         assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "and the page comes in once it is closed");
+    }
+
+    /// #542: a new page's first text takes the default body font, Noto Sans.
+    #[test]
+    fn a_new_page_starts_in_the_default_body_font() {
+        let (_t, sample, mut h) = window("new-page-body-font");
+        let section = sample.html_page.parent().expect("section").to_path_buf();
+        h.state_mut().create_page_in(&section);
+        let family = h.state().editor.as_ref().and_then(|ed| ed.pending_format.as_ref()).and_then(|p| p.family.clone());
+        assert_eq!(family.as_deref(), Some(DEFAULT_BODY_FONT), "the first text typed takes the default body font");
     }
 
     /// Next page, pressed again while the next page is still on its way, goes on to the page
