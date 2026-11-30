@@ -856,3 +856,5 @@
 @id	ui.template_cats_rtl_page	猫 (RTL)
 @id	ui.template_butterflies_rtl_page	蝴蝶 (RTL)
 @id	ui.template_arabesque_page	阿拉伯花纹
+@id	ui.template_arabesque_edge_ltr_page	阿拉伯花纹 (edge)
+@id	ui.template_arabesque_edge_rtl_page	阿拉伯花纹 (edge, RTL)

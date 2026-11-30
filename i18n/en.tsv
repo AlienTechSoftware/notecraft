@@ -1824,3 +1824,5 @@
 @id	ui.numbering_library	Numbering Library
 @id	ui.list_none	None
 @id	ui.template_arabesque_page	Arabesque
+@id	ui.template_arabesque_edge_ltr_page	Arabesque Edge
+@id	ui.template_arabesque_edge_rtl_page	Arabesque Edge (RTL)

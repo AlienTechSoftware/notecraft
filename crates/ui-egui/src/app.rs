@@ -269,12 +269,13 @@ fn single_letter(key: &egui::Key) -> Option<char> {
 const DISPLAY_FOOTER_H: f32 = 16.0;
 
 pub(crate) fn modal_frame(tokens: &Tokens) -> egui::Frame {
-    egui::Frame::NONE.fill(tokens.panel).stroke(egui::Stroke::new(1.5, tokens.accent)).inner_margin(egui::Margin::same(16))
+    // Snug, as the dialog skill asks: 10 points down the sides and top and bottom.
+    egui::Frame::NONE.fill(tokens.panel).stroke(egui::Stroke::new(1.5, tokens.accent)).inner_margin(egui::Margin::same(10))
 }
 
 // i18n-ui-text: title
 pub(crate) fn modal_title(ui: &mut Ui, tokens: &Tokens, title: &str) {
-    egui::Frame::NONE.fill(tokens.band).inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
+    egui::Frame::NONE.fill(tokens.band).inner_margin(egui::Margin::symmetric(10, 6)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.label(egui::RichText::new(crate::tl!(title)).strong().size(17.0).color(tokens.band_text));
     });

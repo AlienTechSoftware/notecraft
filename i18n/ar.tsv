@@ -857,3 +857,5 @@
 @id	ui.template_cats_rtl_page	قطط (RTL)
 @id	ui.template_butterflies_rtl_page	فراشات (RTL)
 @id	ui.template_arabesque_page	أرابيسك
+@id	ui.template_arabesque_edge_ltr_page	أرابيسك (edge)
+@id	ui.template_arabesque_edge_rtl_page	أرابيسك (edge, RTL)

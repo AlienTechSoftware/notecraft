@@ -1449,3 +1449,5 @@
 @id	ui.template_cats_rtl_page	Kediler (RTL)
 @id	ui.template_butterflies_rtl_page	Kelebekler (RTL)
 @id	ui.template_arabesque_page	Arabesk
+@id	ui.template_arabesque_edge_ltr_page	Arabesk (edge)
+@id	ui.template_arabesque_edge_rtl_page	Arabesk (edge, RTL)

@@ -31,6 +31,21 @@ Use this skill for any modal, confirmation, progress, privacy, warning, or error
   identify the page, summarize loss or changes, explain the backup, and provide explicit repair,
   no-repair, and cancel actions.
 
+## Spacing
+
+Keep a dialog snug. It should look like a small, calm box, not a poster.
+
+- Body padding: 10 points on every side (`modal_frame`). Do not go above 12.
+- Title bar: 10 points across, 6 points top and bottom (`modal_title`).
+- Between the message and the buttons: about 10 points. Between buttons: about 8.
+- Width: as wide as the longest line of text needs, and no wider. Wrap long text instead of
+  stretching the box.
+- Keep the buttons on one row at the bottom, right-aligned, with the primary action last.
+- Do not add a second title, a divider, or an icon just to fill space.
+
+Test a new dialog at the smallest and largest window size, in both themes. If the padding
+looks like empty room around the words, it is too big.
+
 ## Verification
 
 Test opening, keyboard focus, Accept/Cancel or Deny, backdrop blocking, Escape, theme contrast,

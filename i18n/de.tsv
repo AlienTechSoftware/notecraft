@@ -853,3 +853,5 @@
 @id	ui.template_cats_rtl_page	Katzen (RTL)
 @id	ui.template_butterflies_rtl_page	Schmetterlinge (RTL)
 @id	ui.template_arabesque_page	Arabeske
+@id	ui.template_arabesque_edge_ltr_page	Arabeske (edge)
+@id	ui.template_arabesque_edge_rtl_page	Arabeske (edge, RTL)

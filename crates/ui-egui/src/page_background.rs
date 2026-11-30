@@ -22,6 +22,7 @@ fn picture(name: &str) -> Option<(&'static str, &'static [u8])> {
         "dogs" => ("dogs", include_bytes!("../assets/page-backgrounds/dogs.svg")),
         "bows" => ("bows", include_bytes!("../assets/page-backgrounds/bows.svg")),
         "arabesque" => ("arabesque", include_bytes!("../assets/page-backgrounds/arabesque.svg")),
+        "arabesque-edge" => ("arabesque-edge", include_bytes!("../assets/page-backgrounds/arabesque-edge.svg")),
         _ => return None,
     })
 }

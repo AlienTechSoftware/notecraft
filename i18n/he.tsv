@@ -853,3 +853,5 @@
 @id	ui.template_cats_rtl_page	חתולים (RTL)
 @id	ui.template_butterflies_rtl_page	פרפרים (RTL)
 @id	ui.template_arabesque_page	ארבסקה
+@id	ui.template_arabesque_edge_ltr_page	ארבסקה (edge)
+@id	ui.template_arabesque_edge_rtl_page	ארבסקה (edge, RTL)
