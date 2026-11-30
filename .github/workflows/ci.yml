@@ -12,7 +12,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Pull requests share a group per branch, so a new push cancels the older run. Every other run (a push
+  # to main, a merge-queue run) gets a group of its own: GitHub keeps only one pending run per group, so a
+  # shared group would let a newer push displace one still waiting for a runner.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   # Only cancel runs for pull requests. A push to main (or a merge-queue run) must run to the end:
   # the nightly gate reads the last CI result for main's head, and a run cancelled by a newer push
   # reads as failure and blocks the release, even though no test failed (2026-11-28: the #598
