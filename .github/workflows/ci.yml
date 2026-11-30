@@ -13,7 +13,11 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Only cancel runs for pull requests. A push to main (or a merge-queue run) must run to the end:
+  # the nightly gate reads the last CI result for main's head, and a run cancelled by a newer push
+  # reads as failure and blocks the release, even though no test failed (2026-11-28: the #598
+  # merge's macOS job waited 10.5h for a runner, then was cancelled by the #601 merge).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
