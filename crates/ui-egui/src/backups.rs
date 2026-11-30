@@ -388,14 +388,18 @@ pub fn tick(ctx: &egui::Context, notebooks: impl FnOnce() -> Vec<PathBuf>, confi
     }
 }
 
-/// One line for what a backup run did, for the status bar and the Backups page.
+/// One line for what a backup run did, for the status bar and the Backups page. A backup that
+/// was made but whose old backups could not be removed is said separately: the new one stands.
 pub fn summary(outcomes: &[Outcome]) -> Result<String, String> {
     let made = outcomes.iter().filter(|o| matches!(o.result, Ok(Some(_)))).count().to_string();
     let failed: Vec<String> = outcomes.iter().filter_map(|o| o.result.as_ref().err().map(|why| format!("{}: {why}", o.title))).collect();
-    if failed.is_empty() {
-        Ok(crate::i18n::format_message_id("ui.backed_up_n_notebooks", &[("n", &made)]))
-    } else {
+    let kept: Vec<String> = outcomes.iter().filter_map(|o| o.pruned.as_ref().err().map(|why| format!("{}: {why}", o.title))).collect();
+    if !failed.is_empty() {
         Err(crate::i18n::format_message_id("ui.backed_up_n_notebooks_failed", &[("n", &made), ("why", &failed.join("; "))]))
+    } else if !kept.is_empty() {
+        Err(crate::i18n::format_message_id("ui.backed_up_old_ones_not_removed", &[("n", &made), ("why", &kept.join("; "))]))
+    } else {
+        Ok(crate::i18n::format_message_id("ui.backed_up_n_notebooks", &[("n", &made)]))
     }
 }
 
@@ -422,6 +426,19 @@ pub fn refresh(choice: &mut Choice, config: &Config) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn outcome(result: Result<Option<Snapshot>, String>, pruned: Result<usize, String>) -> Outcome {
+        Outcome { notebook: PathBuf::from("/nb"), title: "Work".into(), result, pruned }
+    }
+
+    #[test]
+    fn a_retention_failure_is_said_apart_from_the_backup() {
+        assert_eq!(summary(&[outcome(Ok(None), Ok(0))]), Ok("Backed up 0 notebook(s).".into()));
+        let kept = summary(&[outcome(Ok(None), Err("locked".into()))]).expect_err("retention failed");
+        assert!(kept.contains("old backups could not be removed") && kept.contains("Work: locked"), "{kept}");
+        let failed = summary(&[outcome(Err("disk full".into()), Ok(0))]).expect_err("backup failed");
+        assert!(failed.contains("Work: disk full"), "{failed}");
+    }
 
     #[test]
     fn sizes_read_as_people_say_them() {
