@@ -6,13 +6,15 @@
 //! folder the person chooses, one folder per notebook, one folder per backup:
 //!
 //! ```text
-//! <backup folder>/<notebook folder>-<first 8 of its id>/<when>-<id>/
+//! <backup folder>/<notebook folder>-<its id>/<when>-<id>/
 //!     backup.toml       what was copied, from where and when
 //!     notebook/         the copy of the notebook folder
 //! ```
 //!
 //! A backup is written into a hidden `.partial-*` folder first and renamed into place once it is
-//! whole, so a backup cut short is never listed and never pruned in place of a good one. Nothing
+//! whole, so a backup cut short is never listed and never pruned in place of a good one. Before
+//! that, the copy is checked against the notebook: a page moved, or a file saved, while the copy
+//! was being made is caught, and the copy is taken again. Nothing
 //! here writes into a notebook except [`restore_copy`] and [`restore_notebook`], and both make a
 //! copy with ids of its own beside what is there: a backup never overwrites the current notes.
 
@@ -114,12 +116,75 @@ fn canonical(path: &Path) -> Result<PathBuf> {
     fs::canonicalize(path).map_err(|e| StoreError::io("open", path, e))
 }
 
-/// The notebook's folder in the backup folder: its folder name and the start of its id, so two
-/// notebooks of the same name in different places do not share one.
+/// The backup folder as [`back_up`] writes into it, or `None` when it is not there yet. Every
+/// path handed out is under this spelling, so the same backup reads the same from every call
+/// (on Windows a resolved path starts with `\\?\`, and one not resolved does not).
+fn backup_folder(folder: &Path) -> Result<Option<PathBuf>> {
+    match fs::canonicalize(folder) {
+        Ok(real) => Ok(Some(real)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(StoreError::io("open", folder, e)),
+    }
+}
+
+/// The notebook's folder in the backup folder: its folder name and its whole id, so two
+/// notebooks of the same name in different places do not share one. Each backup's manifest
+/// names its notebook too, and only a notebook's own backups are listed, kept or removed.
 fn bucket_name(notebook: &Path, id: &str) -> String {
-    let short: String = id.chars().filter(char::is_ascii_alphanumeric).take(8).collect();
-    let short = if short.is_empty() { "noid".to_string() } else { short };
-    format!("{}-{short}", tree::folder_name(notebook))
+    let id: String = id.chars().filter(char::is_ascii_alphanumeric).collect();
+    let id = if id.is_empty() { "noid".to_string() } else { id };
+    format!("{}-{id}", tree::folder_name(notebook))
+}
+
+/// A real folder, not a link to one: nothing is listed or removed through a link.
+fn plain_dir(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|m| m.is_dir())
+}
+
+/// The ids of every page under `dir`, and the relative path of each.
+fn page_ids(dir: &Path) -> std::collections::HashMap<String, PathBuf> {
+    fn walk(node: &tree::Node, root: &Path, out: &mut std::collections::HashMap<String, PathBuf>) {
+        if node.info.kind == NodeKind::Page {
+            out.insert(node.info.id.clone(), node.path.strip_prefix(root).map(Path::to_path_buf).unwrap_or_default());
+        }
+        for child in &node.children {
+            walk(child, root, out);
+        }
+    }
+    let mut out = std::collections::HashMap::new();
+    if let Some(node) = tree::load_tree(dir) {
+        walk(&node, dir, &mut out);
+    }
+    out
+}
+
+/// Why a copy taken while the notebook was changing does not hold what it should, if it does
+/// not. Every page there both before and after the copy is in it, and every file a copied page
+/// points at is in it whenever the notebook has that file now. A page moved, or saved with a
+/// new picture, while its folder was being copied is caught here.
+fn incomplete(live: &Path, before: &std::collections::HashMap<String, PathBuf>, copy: &Path) -> Option<String> {
+    let after = page_ids(live);
+    let copied = page_ids(copy);
+    if let Some(id) = before.keys().find(|id| after.contains_key(*id) && !copied.contains_key(*id)) {
+        return Some(format!("a page ({}) moved while it was being copied", after[id].display()));
+    }
+    for relative in copied.values() {
+        let page = copy.join(relative);
+        let Some((format, file)) = tree::page_file(&page) else { continue };
+        let Ok(text) = fs::read_to_string(&file) else { continue };
+        for reference in notecraft_formats::references::in_text(format, &text) {
+            if reference.target.is_empty() || reference.target.starts_with('#') {
+                continue;
+            }
+            if let crate::links::Link::Missing(missing) = crate::links::resolve(copy, &page, &reference.target)
+                && let Ok(inside) = missing.strip_prefix(copy)
+                && live.join(inside).exists()
+            {
+                return Some(format!("{} changed while it was being copied", inside.display()));
+            }
+        }
+    }
+    None
 }
 
 /// A backup's folder name: when, without the colons Windows refuses, then a new id. Ids grow
@@ -176,17 +241,35 @@ pub fn back_up(notebook: &Path, folder: &Path) -> Result<Snapshot> {
     check_folder(&notebook, &folder)?;
     let bucket = folder.join(bucket_name(&notebook, &info.id));
     fs::create_dir_all(&bucket).map_err(|e| StoreError::io("create", &bucket, e))?;
+    // A copy that caught the notebook mid-change is taken again, a few times.
+    let mut why = String::new();
+    for _ in 0..3 {
+        match copy_once(&notebook, &info, &bucket) {
+            Ok(Ok(done)) => return Ok(done),
+            Ok(Err(changed)) => why = changed,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(StoreError::invalid(format!("the notebook kept changing while it was being backed up: {why}")))
+}
+
+/// One try at a backup: the backup made, or why the copy did not hold the notebook whole.
+fn copy_once(notebook: &Path, info: &tree::NodeInfo, bucket: &Path) -> Result<std::result::Result<Snapshot, String>> {
     let created = time::iso_now();
     let partial = bucket.join(format!("{PARTIAL}{}", new_id()));
     fs::create_dir(&partial).map_err(|e| StoreError::io("create", &partial, e))?;
+    let before = page_ids(notebook);
     let written = (|| {
-        let bytes = copy_folder(&notebook, &partial.join(CONTENT)).map_err(|e| StoreError::io("copy", &notebook, e))?;
+        let bytes = copy_folder(notebook, &partial.join(CONTENT)).map_err(|e| StoreError::io("copy", notebook, e))?;
+        if let Some(changed) = incomplete(notebook, &before, &partial.join(CONTENT)) {
+            return Ok(Err(changed));
+        }
         let pages = tree::load_tree(&partial.join(CONTENT)).map_or(0, |n| count_pages(&n));
         let manifest = format!(
             "title = {}\nnotebook_id = {}\nsource = {}\ncreated = {}\npages = {}\nbytes = {}\n",
             kv::quote(&info.title),
             kv::quote(&info.id),
-            kv::quote(&tree::display_path(&notebook)),
+            kv::quote(&tree::display_path(notebook)),
             kv::quote(&created),
             kv::quote(&pages.to_string()),
             kv::quote(&bytes.to_string()),
@@ -195,10 +278,14 @@ pub fn back_up(notebook: &Path, folder: &Path) -> Result<Snapshot> {
         fs::write(&file, manifest).map_err(|e| StoreError::io("write", &file, e))?;
         let done = bucket.join(snapshot_name(&created));
         fs::rename(&partial, &done).map_err(|e| StoreError::io("finish", &done, e))?;
-        Ok(done)
+        Ok(Ok(done))
     })();
     match written {
-        Ok(done) => read_snapshot(&done).ok_or_else(|| StoreError::invalid("the backup was written but cannot be read back")),
+        Ok(Ok(done)) => read_snapshot(&done).map(Ok).ok_or_else(|| StoreError::invalid("the backup was written but cannot be read back")),
+        Ok(Err(changed)) => {
+            let _ = crate::ops::remove_tree(&partial);
+            Ok(Err(changed))
+        }
         Err(e) => {
             let _ = crate::ops::remove_tree(&partial);
             Err(e)
@@ -235,23 +322,29 @@ fn sort_newest_first(list: &mut [Snapshot]) {
 /// Every backup in `folder`, of every notebook, newest first. A folder that is not there has
 /// none. Backups of notebooks that are gone are listed too, so a deleted notebook can come back.
 pub fn list_all(folder: &Path) -> Result<Vec<Snapshot>> {
-    let buckets = match fs::read_dir(folder) {
-        Ok(entries) => entries,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(StoreError::io("read", folder, e)),
-    };
+    let Some(folder) = backup_folder(folder)? else { return Ok(Vec::new()) };
+    let buckets = fs::read_dir(&folder).map_err(|e| StoreError::io("read", &folder, e))?;
     let mut found = Vec::new();
-    for bucket in buckets.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir()) {
-        found.extend(bucket_snapshots(&bucket));
+    for bucket in buckets.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| plain_dir(p)) {
+        found.extend(bucket_snapshots(&bucket, None));
     }
     sort_newest_first(&mut found);
     Ok(found)
 }
 
-fn bucket_snapshots(bucket: &Path) -> Vec<Snapshot> {
+/// The backups in one notebook's folder, newest first; with `id`, only that notebook's.
+fn bucket_snapshots(bucket: &Path, id: Option<&str>) -> Vec<Snapshot> {
+    if !plain_dir(bucket) {
+        return Vec::new();
+    }
     let Ok(entries) = fs::read_dir(bucket) else { return Vec::new() };
-    let mut found: Vec<Snapshot> =
-        entries.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir()).filter_map(|p| read_snapshot(&p)).collect();
+    let mut found: Vec<Snapshot> = entries
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| plain_dir(p))
+        .filter_map(|p| read_snapshot(&p))
+        .filter(|s| id.is_none_or(|id| s.notebook_id == id))
+        .collect();
     sort_newest_first(&mut found);
     found
 }
@@ -260,26 +353,43 @@ fn bucket_snapshots(bucket: &Path) -> Vec<Snapshot> {
 pub fn list(notebook: &Path, folder: &Path) -> Result<Vec<Snapshot>> {
     let notebook = canonical(notebook)?;
     let info = tree::read_node(&notebook).filter(|i| i.kind == NodeKind::Notebook).ok_or_else(|| StoreError::invalid("that is not a notebook"))?;
-    Ok(bucket_snapshots(&folder.join(bucket_name(&notebook, &info.id))))
+    let Some(folder) = backup_folder(folder)? else { return Ok(Vec::new()) };
+    Ok(bucket_snapshots(&folder.join(bucket_name(&notebook, &info.id)), Some(&info.id)))
 }
 
 /// Removes this notebook's oldest backups beyond the newest `keep` (at least one is always
-/// kept), and any of its backups left half written. Returns how many backups were removed.
-pub fn prune(notebook: &Path, folder: &Path, keep: usize) -> Result<usize> {
+/// kept), and any of its backups left half written. `protect` is never removed, whatever its
+/// date says: the backup just made stays even when the clock was set back. Only real folders
+/// inside the backup folder are removed, never through a link. Returns how many were removed.
+pub fn prune(notebook: &Path, folder: &Path, keep: usize, protect: Option<&Path>) -> Result<usize> {
     let notebook = canonical(notebook)?;
     let info = tree::read_node(&notebook).filter(|i| i.kind == NodeKind::Notebook).ok_or_else(|| StoreError::invalid("that is not a notebook"))?;
+    let Some(folder) = backup_folder(folder)? else { return Ok(0) };
     let bucket = folder.join(bucket_name(&notebook, &info.id));
+    if !plain_dir(&bucket) {
+        return Ok(0);
+    }
     if let Ok(entries) = fs::read_dir(&bucket) {
         for partial in entries.filter_map(|e| e.ok()).filter(|e| e.file_name().to_string_lossy().starts_with(PARTIAL)) {
             // A backup still being written by another window is younger than an hour.
             let old = partial.metadata().and_then(|m| m.modified()).ok().and_then(|m| m.elapsed().ok()).is_some_and(|age| age.as_secs() > 3_600);
-            if old {
+            if old && plain_dir(&partial.path()) {
                 let _ = crate::ops::remove_tree(&partial.path());
             }
         }
     }
     let mut removed = 0;
-    for old in bucket_snapshots(&bucket).into_iter().skip(keep.max(1)) {
+    let all = bucket_snapshots(&bucket, Some(&info.id));
+    let keep = keep.max(1);
+    // The one to protect counts among those kept, so the newest `keep - 1` others stay beside it.
+    let kept: Vec<&Snapshot> = match protect.and_then(|p| all.iter().find(|s| s.path == p)) {
+        Some(protected) => std::iter::once(protected).chain(all.iter().filter(|s| s.path != protected.path).take(keep - 1)).collect(),
+        None => all.iter().take(keep).collect(),
+    };
+    for old in all.iter().filter(|s| !kept.iter().any(|k| k.path == s.path)) {
+        if !old.path.starts_with(&folder) || !plain_dir(&old.path) {
+            continue;
+        }
         crate::ops::remove_tree(&old.path).map_err(|e| StoreError::io("remove", &old.path, e))?;
         removed += 1;
     }
@@ -302,7 +412,9 @@ pub struct Outcome {
     pub title: String,
     /// The backup made, or why none could be. `Ok(None)` when it was not due.
     pub result: std::result::Result<Option<Snapshot>, String>,
-    pub pruned: usize,
+    /// How many old backups were removed, or why they could not be. The backup made stands
+    /// either way.
+    pub pruned: std::result::Result<usize, String>,
 }
 
 /// Backs up the notebooks given, each into `folder`, keeping `keep` of each. With
@@ -314,12 +426,18 @@ pub fn run(notebooks: &[PathBuf], folder: &Path, keep: usize, every_hours: u32, 
         .map(|notebook| {
             let title = tree::read_node(notebook).map(|i| i.title).unwrap_or_else(|| tree::folder_name(notebook));
             if only_due && !due(notebook, folder, every_hours, now) {
-                return Outcome { notebook: notebook.clone(), title, result: Ok(None), pruned: 0 };
+                return Outcome { notebook: notebook.clone(), title, result: Ok(None), pruned: Ok(0) };
             }
             let result = back_up(notebook, folder).map(Some).map_err(|e| e.to_string());
-            let pruned = if result.is_ok() { prune(notebook, folder, keep).unwrap_or(0) } else { 0 };
+            let pruned = match &result {
+                Ok(Some(made)) => prune(notebook, folder, keep, Some(&made.path)).map_err(|e| e.to_string()),
+                _ => Ok(0),
+            };
             if let Err(why) = &result {
                 log::warn!("backup of {} failed: {why}", notebook.display());
+            }
+            if let Err(why) = &pruned {
+                log::warn!("old backups of {} could not be removed: {why}", notebook.display());
             }
             Outcome { notebook: notebook.clone(), title, result, pruned }
         })
@@ -337,6 +455,27 @@ fn restored_suffix(created: &str) -> String {
     match time::date_from_iso(created) {
         Some(day) => format!(" (backup {day})"),
         None => " (backup)".to_string(),
+    }
+}
+
+/// `title` with the backup's date after it, shortened so the whole fits in a title. The date
+/// is kept whole: it is what tells the copy from the original.
+fn restored_title(title: &str, created: &str) -> String {
+    let suffix = restored_suffix(created);
+    let room = crate::ops::MAX_TITLE.saturating_sub(suffix.chars().count());
+    let short: String = title.trim().chars().take(room).collect();
+    format!("{}{suffix}", short.trim_end())
+}
+
+/// Gives a copy just made its title, or takes the copy away again: a restore that fails
+/// leaves nothing half done behind it to be found twice on the next try.
+fn finish_copy(copy: PathBuf, title: &str) -> Result<PathBuf> {
+    match crate::ops::set_title(&copy, title) {
+        Ok(()) => Ok(copy),
+        Err(e) => {
+            let _ = crate::ops::remove_tree(&copy);
+            Err(e)
+        }
     }
 }
 
@@ -372,21 +511,18 @@ pub fn restore_copy(snapshot: &Path, node: &Path, live: &Path) -> Result<PathBuf
     } else {
         live.clone()
     };
+    let title = tree::read_node(&node).map(|i| restored_title(&i.title, &snap.created)).unwrap_or_default();
     let copy = crate::ops::copy_node(&node, &parent)?;
-    if kind != NodeKind::Page {
-        let title = tree::read_node(&copy).map(|i| i.title).unwrap_or_default();
-        crate::ops::set_title(&copy, &format!("{title}{}", restored_suffix(&snap.created)))?;
-    }
-    Ok(copy)
+    if kind == NodeKind::Page { Ok(copy) } else { finish_copy(copy, &title) }
 }
 
 /// Restores a whole backup as a new notebook in `root`, beside the one it came from, with ids
 /// of its own and the backup's date in its title. The notebook it came from is not touched.
 pub fn restore_notebook(snapshot: &Path, root: &Path) -> Result<PathBuf> {
     let snap = open(snapshot)?;
+    let title = restored_title(&snap.title, &snap.created);
     let copy = crate::ops::save_copy(&snap.notebook, root)?;
-    crate::ops::set_title(&copy, &format!("{}{}", snap.title, restored_suffix(&snap.created)))?;
-    Ok(copy)
+    finish_copy(copy, &title)
 }
 
 #[cfg(test)]
@@ -475,11 +611,11 @@ mod tests {
         assert_eq!(listed.len(), 3);
         assert!(listed.iter().all(|s| [&first.path, &second.path, &third.path].contains(&&s.path)));
         assert!(listed.windows(2).all(|w| w[0].created >= w[1].created), "newest first");
-        assert_eq!(prune(&f.notebook, &f.backups, 2).expect("prune"), 1);
+        assert_eq!(prune(&f.notebook, &f.backups, 2, None).expect("prune"), 1);
         let kept = list(&f.notebook, &f.backups).expect("list");
         assert_eq!(kept.len(), 2);
         assert_eq!(kept, listed[..2].to_vec(), "the oldest went");
-        assert_eq!(prune(&f.notebook, &f.backups, 0).expect("prune"), 1, "one is always kept");
+        assert_eq!(prune(&f.notebook, &f.backups, 0, None).expect("prune"), 1, "one is always kept");
         assert_eq!(list_all(&f.backups).expect("all").len(), 1);
     }
 
@@ -564,6 +700,64 @@ mod tests {
     }
 
     #[test]
+    fn notebooks_with_the_same_folder_name_keep_their_backups_apart() {
+        let f = fixture("backup-same-name");
+        let elsewhere = f._temp.path().join("elsewhere");
+        fs::create_dir_all(&elsewhere).expect("elsewhere");
+        let twin = crate::ops::create_notebook(&elsewhere, "Work", None, &f.settings).expect("twin");
+        assert_eq!(tree::folder_name(&twin), tree::folder_name(&f.notebook), "the same folder name");
+        back_up(&f.notebook, &f.backups).expect("first");
+        back_up(&f.notebook, &f.backups).expect("second");
+        let theirs = back_up(&twin, &f.backups).expect("twin");
+        assert_eq!(list(&f.notebook, &f.backups).expect("list").len(), 2);
+        assert_eq!(list(&twin, &f.backups).expect("list"), vec![theirs.clone()]);
+        assert!(!due(&twin, &f.backups, 24, time::now_secs()), "the twin's own backup counts for it");
+        assert_eq!(prune(&f.notebook, &f.backups, 1, None).expect("prune"), 1);
+        assert_eq!(list(&twin, &f.backups).expect("list"), vec![theirs], "pruning one never removes the other's");
+    }
+
+    #[test]
+    fn the_backup_just_made_is_kept_even_when_it_sorts_oldest() {
+        let f = fixture("backup-protect");
+        let oldest = back_up(&f.notebook, &f.backups).expect("first");
+        back_up(&f.notebook, &f.backups).expect("second");
+        back_up(&f.notebook, &f.backups).expect("third");
+        // As if the clock had been set back before the first one was made.
+        assert_eq!(prune(&f.notebook, &f.backups, 2, Some(&oldest.path)).expect("prune"), 1);
+        let kept = list(&f.notebook, &f.backups).expect("list");
+        assert_eq!(kept.len(), 2);
+        assert!(kept.iter().any(|s| s.path == oldest.path), "the protected one stays");
+    }
+
+    #[test]
+    fn a_long_title_still_fits_with_the_backup_date() {
+        let f = fixture("backup-long-title");
+        let long = "L".repeat(crate::ops::MAX_TITLE);
+        crate::ops::set_title(&f.section, &long).expect("long title");
+        let snap = back_up(&f.notebook, &f.backups).expect("back up");
+        let copy = restore_copy(&snap.path, &snap.notebook.join(f.section.file_name().expect("name")), &f.notebook).expect("restore");
+        let title = tree::read_node(&copy).expect("copy").title;
+        assert!(title.chars().count() <= crate::ops::MAX_TITLE, "{}", title.len());
+        assert!(title.ends_with(&restored_suffix(&snap.created)), "the date is kept whole: {title}");
+    }
+
+    #[test]
+    fn a_copy_missing_a_page_or_a_picture_the_notebook_has_is_caught() {
+        let f = fixture("backup-incomplete");
+        crate::page::save_body(&f.page, "<p><img src=\"assets/receipt.pdf\"></p>").expect("body");
+        let before = page_ids(&f.notebook);
+        let copy = f._temp.path().join("copy");
+        copy_folder(&f.notebook, &copy).expect("copy");
+        assert_eq!(incomplete(&f.notebook, &before, &copy), None, "a whole copy is whole");
+        let page = copy.join(f.section.file_name().expect("name")).join(f.page.file_name().expect("name"));
+        fs::remove_file(page.join("assets").join("receipt.pdf")).expect("drop the file");
+        assert!(incomplete(&f.notebook, &before, &copy).is_some(), "a picture saved while copying");
+        fs::write(page.join("assets").join("receipt.pdf"), b"back").expect("put it back");
+        crate::ops::remove_tree(&page).expect("drop the page");
+        assert!(incomplete(&f.notebook, &before, &copy).is_some(), "a page moved while copying");
+    }
+
+    #[test]
     fn a_whole_backup_restores_as_a_new_notebook_beside_the_current_one() {
         let f = fixture("backup-restore-notebook");
         let snap = back_up(&f.notebook, &f.backups).expect("back up");
@@ -571,7 +765,7 @@ mod tests {
         assert_ne!(copy, fs::canonicalize(&f.notebook).expect("canon"));
         let notebooks = tree::load_notebooks(&f.root);
         assert_eq!(notebooks.len(), 2, "the current notebook is still there, and the copy beside it");
-        let restored = notebooks.iter().find(|n| n.path == copy).expect("copy listed");
+        let restored = notebooks.iter().find(|n| fs::canonicalize(&n.path).ok().as_ref() == Some(&copy)).expect("copy listed");
         assert!(restored.info.title.starts_with("Work (backup "));
         assert_ne!(restored.info.id, tree::read_node(&f.notebook).expect("nb").id);
         assert_eq!(count_pages(restored), 2);
