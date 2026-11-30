@@ -1803,3 +1803,6 @@
 @id	ui.colour_green_field	Green:
 @id	ui.colour_blue_field	Blue:
 @id	ui.colour_hex_field	Hex:
+@id	ui.bullet_library	Bullet Library
+@id	ui.numbering_library	Numbering Library
+@id	ui.list_none	None

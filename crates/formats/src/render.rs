@@ -30,17 +30,23 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                 out.push_str(&escape_block_start(&spans_to_markdown(spans)));
                 out.push('\n');
             }
-            Block::Item { ordered, number, task, depth, spans, .. } => {
+            Block::Item { ordered, number, task, depth, spans, style, .. } => {
                 out.push_str(&"  ".repeat(*depth));
                 if *ordered {
                     out.push_str(&format!("{number}. "));
                 } else {
                     out.push_str("- ");
                 }
+                if let Some(name) = style {
+                    out.push_str(&format!("<!--list:{name}--> "));
+                }
                 if let Some(done) = task {
                     out.push_str(if *done { "[x] " } else { "[ ] " });
                 }
-                out.push_str(&escape_task_box(&spans_to_markdown(spans)));
+                // Text that starts like a style comment is escaped when the item has no style, so it reads back as text (review of #612).
+                let body = spans_to_markdown(spans);
+                let body = if style.is_none() && body.starts_with("<!--list:") { format!("\\{body}") } else { escape_task_box(&body) };
+                out.push_str(&body);
                 out.push('\n');
             }
             Block::Quote(spans, _) => {
@@ -544,7 +550,7 @@ pub fn blocks_to_html(blocks: &[Block]) -> String {
 /// Writes one contiguous list level, nesting child items inside their parent list item.
 fn render_html_list(blocks: &[Block], at: &mut usize, depth: usize, ordered: bool, out: &mut String) {
     out.push_str(if ordered { "<ol>\n" } else { "<ul>\n" });
-    while let Some(Block::Item { ordered: item_ordered, task, depth: item_depth, spans, emoji, .. }) = blocks.get(*at) {
+    while let Some(Block::Item { ordered: item_ordered, task, depth: item_depth, spans, emoji, style, .. }) = blocks.get(*at) {
         if *item_depth != depth || *item_ordered != ordered {
             break;
         }
@@ -553,7 +559,10 @@ fn render_html_list(blocks: &[Block], at: &mut usize, depth: usize, ordered: boo
             Some(false) => "&#9744; ",
             None => "",
         };
-        out.push_str(&format!("<li{}>{box_text}{}", emoji_attr(emoji), spans_to_html(spans)));
+        // The library style rides on the item as a data attribute, so a page read back keeps it (#543).
+        // The name is escaped, so a quote in it cannot end the attribute early (review of #612).
+        let style_attr = style.as_ref().map(|name| format!(" data-list=\"{}\"", crate::html::escape(name))).unwrap_or_default();
+        out.push_str(&format!("<li{}{style_attr}>{box_text}{}", emoji_attr(emoji), spans_to_html(spans)));
         *at += 1;
         if let Some(Block::Item { depth: child_depth, ordered: child_ordered, .. }) = blocks.get(*at)
             && *child_depth > depth
@@ -913,7 +922,7 @@ fn b() {}"
     fn hostile_blocks_do_not_break_the_writers() {
         let odd = vec![
             Block::Heading { level: 9, spans: vec![Span { text: "deep".into(), ..Default::default() }], emoji: Vec::new() },
-            Block::Item { ordered: true, number: 0, task: Some(true), depth: 40, spans: Vec::new(), emoji: Vec::new() },
+            Block::Item { ordered: true, number: 0, task: Some(true), depth: 40, spans: Vec::new(), emoji: Vec::new(), style: None },
             Block::Code { lang: "a\"b".into(), text: String::new(), emoji: Vec::new() },
             Block::Table { head: Vec::new(), rows: vec![Vec::new()], emoji: Vec::new() },
             Block::MathBlock(String::new(), Vec::new()),

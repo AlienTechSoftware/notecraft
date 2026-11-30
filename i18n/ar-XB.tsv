@@ -1803,3 +1803,6 @@
 @id	ui.colour_green_field	[[RLI]]$$$Green:@@@[[PDI]]
 @id	ui.colour_blue_field	[[RLI]]$$$Blue:@@@[[PDI]]
 @id	ui.colour_hex_field	[[RLI]]$$$Hex:@@@[[PDI]]
+@id	ui.bullet_library	[[RLI]]$$$Bullet Library@@@[[PDI]]
+@id	ui.numbering_library	[[RLI]]$$$Numbering Library@@@[[PDI]]
+@id	ui.list_none	[[RLI]]$$$None@@@[[PDI]]

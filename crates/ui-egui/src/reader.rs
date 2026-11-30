@@ -192,11 +192,11 @@ pub fn lines(title: &str, blocks: &[Block], has_ink: bool) -> Vec<Line> {
         match block {
             Block::Heading { spans, .. } => push(Kind::Heading, words(spans)),
             Block::Paragraph(spans, _) => push(Kind::Text, words(spans)),
-            Block::Item { ordered, number, task, depth, spans, .. } => {
+            Block::Item { ordered, number, task, depth, spans, style, .. } => {
                 let mark = match task {
                     Some(true) => "[x] ".to_string(),
                     Some(false) => "[ ] ".to_string(),
-                    None if *ordered => format!("{number}. "),
+                    None if *ordered => format!("{} ", notecraft_formats::list_style::marker(true, *number, style.as_deref())),
                     None => "- ".to_string(),
                 };
                 push(Kind::Item(*depth), format!("{mark}{}", words(spans)));
@@ -427,8 +427,8 @@ mod tests {
         let blocks = vec![
             Block::Heading { level: 1, spans: parse_inline("Plan"), emoji: Vec::new() },
             Block::Paragraph(parse_inline("Some **bold** words"), Vec::new()),
-            Block::Item { ordered: true, number: 2, task: None, depth: 1, spans: parse_inline("second"), emoji: Vec::new() },
-            Block::Item { ordered: false, number: 1, task: Some(true), depth: 0, spans: parse_inline("done"), emoji: Vec::new() },
+            Block::Item { ordered: true, number: 2, task: None, depth: 1, spans: parse_inline("second"), emoji: Vec::new(), style: None },
+            Block::Item { ordered: false, number: 1, task: Some(true), depth: 0, spans: parse_inline("done"), emoji: Vec::new(), style: None },
             Block::Image { alt: "A map".into(), src: "map.png".into(), width: None, height: None, emoji: Vec::new() },
             Block::Image { alt: String::new(), src: "ink.svg".into(), width: None, height: None, emoji: Vec::new() },
             Block::Table {

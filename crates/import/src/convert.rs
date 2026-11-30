@@ -74,7 +74,7 @@ impl Ctx<'_, '_> {
                         let ordered = *kind == List::Number;
                         let depth = (*depth).min(8);
                         let number = self.number(ordered, depth);
-                        self.out.blocks.push(Block::Item { ordered, number, task: None, depth, spans, emoji: Vec::new() });
+                        self.out.blocks.push(Block::Item { ordered, number, task: None, depth, spans, emoji: Vec::new(), style: None });
                     }
                     None => {
                         self.numbers.clear();

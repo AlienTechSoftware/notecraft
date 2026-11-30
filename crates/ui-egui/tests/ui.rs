@@ -1038,6 +1038,32 @@ fn a_click_under_a_new_pages_date_starts_writing() {
     }
 }
 
+/// #542: text typed on a new page is set in Noto Sans, and the saved page keeps it. Set
+/// NOTECRAFT_UI_VISUAL_DIR to save the picture.
+#[test]
+fn typed_text_on_a_new_page_is_in_noto_sans_and_saved_that_way() {
+    let (_t, app, s) = sample_app("ui-new-page-typed-font");
+    let mut h = harness(app, LIGHT);
+    let section = s.html_page.parent().expect("section").to_path_buf();
+    h.state_mut().create_page_in(&section);
+    settle(&mut h);
+    let page = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["path"].as_str().unwrap_or_default().to_string();
+    assert!(!page.is_empty(), "the new page is open");
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "Hello from a new page"})).expect("type");
+    settle(&mut h);
+    review(&mut h, "new-page-typed");
+    h.state_mut().save_page_now();
+    let saved = ask(&mut h, "engine.execute", json!({"command": "page.load", "params": {"path": page}})).expect("load");
+    let body = saved["body"].as_str().unwrap_or_default();
+    assert!(body.contains("Hello from a new page"), "what was typed is kept: {saved}");
+    assert!(body.contains("Noto Sans"), "the typed text keeps the default body font when saved: {body}");
+    assert!(body.contains("font-size: 14pt"), "the typed text keeps the default body size when saved: {body}");
+    // The default colour is Automatic: the new text is not given a colour of its own (#542).
+    assert!(!body.contains("color"), "new text stays in the automatic colour: {body}");
+}
+
 /// The caret lives in the page: clicking a block and typing changes that block, and the page
 /// is written back in its own format. This is the editor the owner asked for, so it is tested
 /// for both formats.
@@ -20415,6 +20441,34 @@ fn the_font_colour_popup_shows_the_theme_grid_and_standard_row() {
     review(&mut h, "font-colour-popup");
     assert!(h.query_all_by_label("Theme Colors").next().is_some(), "the Theme Colors grid is shown");
     assert!(h.query_all_by_label("Standard Colors").next().is_some(), "the Standard Colors row is shown");
+}
+
+/// #543: the bullet library styles the list items in the selection, saves the style with the page,
+/// and its menu lists the styles. Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
+#[test]
+fn the_bullet_library_styles_the_list_items_and_saves_the_style() {
+    let (_t, app, s) = sample_app("ui-bullet-library");
+    let mut h = harness(app, LIGHT);
+    notecraft_store::page::save_body(&s.md_page, "- one\n- two\n").expect("fixture");
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    // The Bullets button opens the library, and the library lists the styles.
+    h.query_all_by_label("Bullets").next().expect("the Bullets button").click();
+    h.run_steps(3);
+    assert!(h.query_all_by_label("Bullet Library").next().is_some(), "the bullet library menu is open");
+    review(&mut h, "bullet-library");
+    // Choosing the square tile styles the caret's item, and only that item.
+    h.query_all_by_label("\u{25A0}").next().expect("the square tile").click();
+    settle(&mut h);
+    h.state_mut().save();
+    let body = notecraft_store::page::load_page(&s.md_page).expect("load").body;
+    assert!(body.contains("<!--list:square--> one"), "the chosen style is saved with its item: {body}");
+    assert!(!body.contains("<!--list:square--> two"), "only the caret's item takes the style: {body}");
+    // The page shows the square on the chosen item, and the disc on the other.
+    h.run_steps(2);
+    review(&mut h, "bullet-library-applied");
 }
 
 /// Issue #603 follow-up: More Colors... opens a colour picker, and its OK applies the chosen colour.

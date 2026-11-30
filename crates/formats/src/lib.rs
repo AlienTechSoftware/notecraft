@@ -15,6 +15,7 @@ pub mod csv;
 pub mod frontmatter;
 pub mod html;
 pub mod ics;
+pub mod list_style;
 pub mod markdown;
 pub mod references;
 pub mod render;

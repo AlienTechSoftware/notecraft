@@ -41,6 +41,9 @@ pub mod fonts {
     /// Twemoji Mozilla, 1.4 MB: the emoji in colour. It is the last resort for a machine with no emoji
     /// font of its own; it is registered apart from [`ALL`], ahead of those faces.
     pub const EMOJI: &[u8] = include_bytes!("../../../assets/fonts/TwemojiMozilla.ttf");
+    /// Noto Emoji, the monochrome emoji face (SIL Open Font License 1.1), 1.9 MB. It draws the symbols the
+    /// colour face does not give in one ink, such as the library's monochrome marks.
+    pub const EMOJI_MONO: &[u8] = include_bytes!("../../../assets/fonts/NotoEmoji.ttf");
 
     /// All of them, in fallback order, each with the name the window registers it under.
     pub const ALL: [(&str, &[u8]); 4] =
