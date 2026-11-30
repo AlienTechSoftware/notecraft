@@ -8,6 +8,25 @@ use crate::theme::Tokens;
 use egui::{Align2, Sense, Ui, vec2};
 use notecraft_store::tree::Node;
 
+/// How a page is laid out, as the person likes it (File > Options). Each default is the window's own
+/// way, so nothing changes for anyone who leaves these alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PagePrefs {
+    /// The page column is centred in a wide window. Off, it starts near the window's left edge.
+    pub centre_page: bool,
+    /// A new page's date box fits its date. Off, it holds twenty empty lines to write on.
+    pub fit_date_box: bool,
+    /// A box started by a click on the paper shows its edges and handle at once. Off, only the
+    /// caret shows until something is written in it.
+    pub outline_new_boxes: bool,
+}
+
+impl Default for PagePrefs {
+    fn default() -> Self {
+        PagePrefs { centre_page: true, fit_date_box: false, outline_new_boxes: true }
+    }
+}
+
 /// What the File screen asks the window to do.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Act {
@@ -44,6 +63,8 @@ pub enum Act {
     SetAutoSwitch(bool),
     /// Erase ink with a scratch-out gesture, on or off (issue #569).
     SetScratchOut(bool),
+    /// The page layout preferences, as they are now.
+    SetPagePrefs(PagePrefs),
     /// Options > Quick Notes (issue #567): new Quick Notes go into this section, or with `None`
     /// into the Quick Notes notebook NoteCraft keeps for them.
     SetQuickNotesSection(Option<std::path::PathBuf>),
@@ -72,6 +93,8 @@ pub enum Act {
     /// File > Account: keep this name for the pages changed from now on, or with `None` keep
     /// no name (issue #304).
     SetAuthor(Option<String>),
+    /// File > Info > Back Up Now (issue #552): back up every notebook into the backup folder.
+    BackUpNow,
     /// Save a Copy: ask the system for the folder the copy goes into (issue #301).
     ChooseCopyFolder,
     /// Save a Copy: copy this page, section or notebook into this folder.
@@ -212,6 +235,7 @@ pub fn show(
     ui_scale: u16,
     auto_switch: bool,
     scratch_out: bool,
+    page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
     update_check_off: bool,
     welcome_notebook_update_prompt: bool,
@@ -221,6 +245,8 @@ pub fn show(
     export: &mut crate::portable::Choice,
     review: Option<&notecraft_store::export::Prepared>,
     export_acts: &mut Vec<crate::portable::Act>,
+    backups: &mut crate::backups::Choice,
+    backup_acts: &mut Vec<crate::backups::Act>,
     t: &Tokens,
 ) -> Vec<Act> {
     let mut acts = Vec::new();
@@ -241,6 +267,9 @@ pub fn show(
                     "Share" | "Export" => {
                         *export_acts = crate::portable::show(ui, export, review, t);
                     }
+                    "Backups" => {
+                        *backup_acts = crate::backups::show(ui, backups, show_path, t);
+                    }
                     "About" => about_page(ui, telemetry_root, session_id, update, t, &mut acts),
                     "Options" => options_page(
                         ui,
@@ -254,6 +283,7 @@ pub fn show(
                         ui_scale,
                         auto_switch,
                         scratch_out,
+                        page_prefs,
                         quick_notes,
                         update_check_off,
                         welcome_notebook_update_prompt,
@@ -291,7 +321,8 @@ fn side_bar(ui: &mut Ui, page: &str, t: &Tokens, acts: &mut Vec<Act>) {
                 ui.separator();
                 ui.add_space(6.0);
             }
-            let selected = name == page;
+            // File > Info > Open Backups is a page of Info, as it is in OneNote.
+            let selected = name == page || (name == "Info" && page == "Backups");
             let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
             let painter = ui.painter_at(rect);
             if selected {
@@ -451,11 +482,34 @@ fn info_page(ui: &mut Ui, notebooks: &[Node], folder: &str, show_path: &dyn Fn(&
         });
         ui.add_space(8.0);
     }
+    if !cfg!(target_arch = "wasm32") {
+        backups_block(ui, !notebooks.is_empty(), t, acts);
+    }
     ui.add_space(6.0);
     ui.separator();
     let location = crate::i18n::format_message_id("ui.notebooks_folder_current", &[("folder", folder)]);
     ui.label(egui::RichText::new(location).size(11.5).color(t.muted));
     ui.label(egui::RichText::new(crate::tl_id!("ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0")).size(11.5).color(t.muted));
+}
+
+/// File > Info's Backups (issue #552): Back Up Now, and Open Backups to see and restore them.
+/// Open Backups is there with no notebook open too: a backup can bring a lost one back.
+fn backups_block(ui: &mut Ui, has_notebooks: bool, t: &Tokens, acts: &mut Vec<Act>) {
+    egui::Frame::new().stroke(egui::Stroke::new(1.0, t.faint)).corner_radius(6.0).inner_margin(10.0).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.label(egui::RichText::new(crate::tl_id!("ui.backups")).size(15.0).strong().color(t.strong));
+        ui.label(egui::RichText::new(crate::tl_id!("ui.backups_info_explainer")).size(11.5).color(t.muted));
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            if ui.add_enabled(has_notebooks && !crate::backups::running(), egui::Button::new(crate::tl_id!("ui.back_up_now"))).clicked() {
+                acts.push(Act::BackUpNow);
+            }
+            if ui.button(crate::tl_id!("ui.open_backups")).clicked() {
+                acts.push(Act::Page("Backups"));
+            }
+        });
+    });
+    ui.add_space(8.0);
 }
 
 fn new_page(ui: &mut Ui, folder: &str, t: &Tokens, acts: &mut Vec<Act>) {
@@ -723,6 +777,23 @@ fn quick_notes_options(ui: &mut Ui, choice: &QuickNotes, width: f32, t: &Tokens,
     ui.label(egui::RichText::new(crate::tl_id!("ui.quick_notes_section_hint")).size(11.5).color(t.muted));
 }
 
+/// How a page is laid out: three checkboxes, each with what it does under it.
+fn page_prefs_options(ui: &mut Ui, prefs: PagePrefs, t: &Tokens, acts: &mut Vec<Act>) {
+    let mut now = prefs;
+    for (on, label, tip) in [
+        (&mut now.centre_page, crate::tl_id!("ui.centre_the_page"), crate::tl_id!("ui.centre_the_page_tip")),
+        (&mut now.fit_date_box, crate::tl_id!("ui.fit_the_date_box"), crate::tl_id!("ui.fit_the_date_box_tip")),
+        (&mut now.outline_new_boxes, crate::tl_id!("ui.outline_new_boxes"), crate::tl_id!("ui.outline_new_boxes_tip")),
+    ] {
+        ui.checkbox(on, label);
+        ui.label(egui::RichText::new(tip).size(11.5).color(t.muted));
+        ui.add_space(12.0);
+    }
+    if now != prefs {
+        acts.push(Act::SetPagePrefs(now));
+    }
+}
+
 fn options_page(
     ui: &mut Ui,
     root: &std::path::Path,
@@ -735,6 +806,7 @@ fn options_page(
     ui_scale: u16,
     auto_switch: bool,
     scratch_out: bool,
+    page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
     update_check_off: bool,
     welcome_notebook_update_prompt: bool,
@@ -830,6 +902,7 @@ fn options_page(
     }
     ui.label(egui::RichText::new(crate::tl_id!("ui.scratch_out_tip")).size(11.5).color(t.muted));
     ui.add_space(12.0);
+    page_prefs_options(ui, page_prefs, t, acts);
     section_heading(ui, 1);
     let current = crate::i18n::format_message_id("ui.notebooks_folder_current", &[("folder", notebooks_folder)]);
     ui.add(egui::Label::new(egui::RichText::new(&current).size(12.0).color(t.text)).truncate()).on_hover_text(current);
@@ -969,6 +1042,7 @@ mod tests {
                 100,
                 true,
                 false,
+                PagePrefs::default(),
                 &QuickNotes::default(),
                 false,
                 true,
@@ -977,6 +1051,8 @@ mod tests {
                 &mut AccountChoice::default(),
                 &mut crate::portable::Choice::default(),
                 None,
+                &mut Vec::new(),
+                &mut crate::backups::Choice::default(),
                 &mut Vec::new(),
                 &t,
             );

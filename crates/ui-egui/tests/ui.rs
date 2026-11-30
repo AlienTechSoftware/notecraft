@@ -20667,3 +20667,180 @@ fn more_colors_opens_a_colour_picker_that_applies_its_colour() {
     review(&mut h, "more-colors-custom");
     assert!(h.query_all_by_label("OK").next().is_some(), "More Colors... opens the picker, with OK");
 }
+
+/// Ticks one of the page layout preferences in File > Options, then goes back to the page.
+fn toggle_page_pref(h: &mut Harness<'_, NoteCraftApp>, label: &str) {
+    h.state_mut().open_backstage_page("Options");
+    pump(h);
+    h.get_by_label(label).click();
+    settle(h);
+    h.state_mut().close_backstage();
+    settle(h);
+}
+
+/// File > Options holds three ways to lay out a page: centre the page, fit the date box, outline
+/// new boxes. Each starts as the window's own way, and a click on each is kept in the settings and
+/// is there again in a new window.
+#[test]
+fn the_page_layout_preferences_start_as_they_were_and_are_kept() {
+    let t = TempDir::new("ui-page-prefs");
+    let s = session(&t);
+    let mut h = sized_harness(NoteCraftApp::new(s), LIGHT, egui::vec2(1400.0, 1400.0));
+    pump(&mut h);
+    let prefs = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["pagePrefs"].clone();
+    assert_eq!(prefs(&mut h), json!({"centrePage": true, "fitDateBox": false, "outlineNewBoxes": true}), "the window's own way to begin with");
+    for label in ["Centre the page", "Fit the date box", "Outline new boxes"] {
+        toggle_page_pref(&mut h, label);
+    }
+    assert_eq!(prefs(&mut h), json!({"centrePage": false, "fitDateBox": true, "outlineNewBoxes": false}), "each click turned one over");
+    drop(h);
+
+    let settings = Settings::at(t.path().join("settings.toml"));
+    let kept = ["centre_page", "fit_date_box", "outline_new_boxes"].map(|k| settings.get(k));
+    assert_eq!(kept, [Some("false".into()), Some("true".into()), Some("false".into())], "all three are saved");
+    let restored = NoteCraftApp::new(Session::new(&t.path().join("notebooks"), settings).expect("reopen session"));
+    let mut restored = sized_harness(restored, LIGHT, egui::vec2(1400.0, 1400.0));
+    pump(&mut restored);
+    assert_eq!(prefs(&mut restored), json!({"centrePage": false, "fitDateBox": true, "outlineNewBoxes": false}), "and read again at start");
+}
+
+/// File > Options: Centre the page. Off, a wide window starts the page near its left edge, not in
+/// the middle with an empty strip on its left.
+#[test]
+fn the_page_starts_near_the_left_when_it_is_not_centred() {
+    let (_t, app, s) = sample_app("ui-page-at-left");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 900.0));
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let left = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/page/origin/0").and_then(Value::as_f64).expect("page origin") as f32;
+    let centred = left(&mut h);
+    toggle_page_pref(&mut h, "Centre the page");
+    let at_left = left(&mut h);
+    assert!(at_left < centred - 200.0, "the page moved to the left: from {centred} to {at_left}");
+    toggle_page_pref(&mut h, "Centre the page");
+    assert_eq!(left(&mut h), centred, "and back to the middle");
+}
+
+/// File > Options: Fit the date box. A new page's date box is given twenty lines to write on, so a
+/// click under the date writes in it. Fitted, the box ends under its date, and the same click
+/// starts a box of its own there.
+#[test]
+fn a_new_pages_date_box_fits_its_date_when_asked() {
+    for fit in [false, true] {
+        let (_t, app, s) = sample_app("ui-fit-date-box");
+        let mut h = harness(app, LIGHT);
+        settle(&mut h);
+        if fit {
+            toggle_page_pref(&mut h, "Fit the date box");
+        }
+        let section = s.md_page.parent().expect("section").to_string_lossy().into_owned();
+        let made = ask(&mut h, "engine.execute", json!({"command": "node.create", "params": {"parent": section, "kind": "page", "format": "html"}}))
+            .expect("page");
+        ask(&mut h, "ui.open", json!({"path": made.as_str().expect("a path")})).expect("open");
+        settle(&mut h);
+        let state = look_at(&mut h);
+        let (ox, oy) = (
+            state.pointer("/page/origin/0").and_then(Value::as_f64).unwrap_or(0.0),
+            state.pointer("/page/origin/1").and_then(Value::as_f64).unwrap_or(0.0),
+        );
+        assert_eq!(state.pointer("/page/containers").and_then(Value::as_array).map(Vec::len), Some(1), "fit={fit}: the date's box alone: {state}");
+        ask(&mut h, "ui.click", json!({"x": ox + 60.0, "y": oy + 200.0})).expect("click under the date");
+        settle(&mut h);
+        let boxes = look_at(&mut h).pointer("/page/containers").and_then(Value::as_array).map_or(0, Vec::len);
+        assert_eq!(boxes, if fit { 2 } else { 1 }, "fit={fit}: a click well under the date starts a box only when the date box is fitted");
+    }
+}
+
+/// File > Options: Outline new boxes. On, a click on open paper shows the new box's edges and
+/// handle at once. Off, only the caret shows, and the box is outlined once something is written in
+/// it.
+#[test]
+fn a_new_box_is_outlined_only_once_written_in_when_asked() {
+    for outline in [true, false] {
+        let (_t, mut h, _blocks, (ox, oy)) = two_boxes("ui-outline-new-boxes");
+        if !outline {
+            toggle_page_pref(&mut h, "Outline new boxes");
+        }
+        ask(&mut h, "ui.click", json!({"x": ox + 100.0, "y": oy + 200.0})).expect("click open paper");
+        settle(&mut h);
+        ask(&mut h, "ui.move", json!({"x": 5.0, "y": 5.0})).expect("move the pointer away");
+        settle(&mut h);
+        let v = look_at(&mut h);
+        assert_eq!(v.pointer("/page/containers").and_then(Value::as_array).map(Vec::len), Some(3), "outline={outline}: the click started a box: {v}");
+        assert!(!v.pointer("/page/caret").is_none_or(Value::is_null), "outline={outline}: with the caret in it");
+        let edges = |v: &Value| v.pointer("/page/edgesShown").cloned().unwrap_or(Value::Null);
+        assert_eq!(edges(&v), if outline { json!([2]) } else { json!([]) }, "outline={outline}: the empty new box's edges: {v}");
+        assert_eq!(
+            h.query_all_by_label("Select note container").count(),
+            if outline { 3 } else { 2 },
+            "outline={outline}: its strip can be taken hold of only when drawn"
+        );
+
+        ask(&mut h, "ui.text", json!({"text": "words"})).expect("type");
+        settle(&mut h);
+        ask(&mut h, "ui.move", json!({"x": 5.0, "y": 5.0})).expect("move the pointer away");
+        settle(&mut h);
+        assert_eq!(edges(&look_at(&mut h)), json!([2]), "outline={outline}: once written in, the box is outlined");
+    }
+}
+
+/// Issue #552: File > Info had no backups. Open Backups takes a folder, Back Up Now copies every
+/// open notebook into it off the window's thread, a backup can be looked into, and Restore a copy
+/// puts a section back beside the current one without changing anything already there.
+#[test]
+fn file_info_backs_up_notebooks_and_restores_a_copy_from_a_backup() {
+    use egui_kittest::kittest::Queryable as _;
+    let (t, app, s) = sample_app("ui-backups");
+    let folder = t.path().join("backups");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    let before: Vec<_> = notecraft_store::tree::load_tree(&s.notebook).expect("notebook").children.iter().map(|c| c.info.clone()).collect();
+
+    h.get_by_label("File").click();
+    settle(&mut h);
+    assert!(h.query_by_label("Back Up Now").is_some(), "File > Info offers Back Up Now");
+    h.get_by_label("Open Backups").click();
+    settle(&mut h);
+    assert!(h.query_by_label("There are no backups in this folder yet.").is_some());
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Folder").click();
+    h.run();
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Folder").type_text(&folder.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Back Up Now").click();
+    settle(&mut h);
+
+    // The backup runs off the window's thread: wait for it to be on disk, then list it.
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    let snapshot = loop {
+        settle(&mut h);
+        if let Some(found) = notecraft_store::backup::list_all(&folder).ok().and_then(|l| l.into_iter().next()) {
+            break found;
+        }
+        assert!(std::time::Instant::now() < deadline, "the backup was not written");
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    while notecraft_ui_egui::backups::running() {
+        settle(&mut h);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let config = notecraft_store::backup::Config::read(&h.state().session().settings);
+    assert_eq!(config.folder.as_deref(), Some(folder.as_path()), "the folder is saved");
+    h.get_by_label("Refresh").click();
+    settle(&mut h);
+    review(&mut h, "backups_list");
+    let title = notecraft_store::tree::read_node(&s.notebook).expect("notebook").title;
+    h.get_by_label(&format!("Look inside {title}")).click();
+    settle(&mut h);
+    review(&mut h, "backups_inspect");
+
+    let first = snapshot.tree().expect("the backup reads as a notebook").children[0].info.clone();
+    h.query_all_by_label("Restore a copy").next().expect("a row to restore").click();
+    settle(&mut h);
+    let after: Vec<_> = notecraft_store::tree::load_tree(&s.notebook).expect("notebook").children.iter().map(|c| c.info.clone()).collect();
+    assert_eq!(after.len(), before.len() + 1, "a copy was added");
+    assert!(before.iter().all(|b| after.contains(b)), "and nothing that was there changed");
+    let copy = after.iter().find(|a| !before.contains(a)).expect("the copy");
+    assert!(copy.title.starts_with(&first.title), "{} is a copy of {}", copy.title, first.title);
+    assert_ne!(copy.id, first.id, "with an id of its own");
+}

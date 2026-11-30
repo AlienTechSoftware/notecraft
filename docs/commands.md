@@ -212,6 +212,34 @@ Parameters:
 - notebook (required)
 - id (required): an id returned by recycle.list
 
+## `backup.now`
+
+Back up notebooks now into the backup folder, keeping the newest few of each.
+
+Parameters:
+
+- folder (optional): where backups go; the one chosen in the settings when left out
+- notebook (optional): one notebook; every open notebook when left out
+- keep (optional): how many backups of each notebook to keep
+
+## `backup.list`
+
+List notebook backups, newest first.
+
+Parameters:
+
+- folder (optional): the backup folder; the one chosen in the settings when left out
+- notebook (optional): only this notebook's backups
+
+## `backup.restore`
+
+Copy a page, section or group out of a backup into its notebook, or a whole backup in as a new notebook, never overwriting (changes the tree).
+
+Parameters:
+
+- backup (required): a backup folder returned by backup.list
+- node (optional): a page, section or group in the backup, absolute or relative to its notebook; the whole backup when left out
+
 ## `node.title`
 
 Rename the title of a node (changes the tree).

@@ -115,6 +115,24 @@ const RACK_KEY: &str = "pen_rack";
 const ERASER_KEY: &str = "eraser";
 /// Whether a scratch-out gesture rubs out ink (issue #569).
 const SCRATCH_OUT_KEY: &str = "scratch_out";
+/// How a page is laid out (File > Options): each kept as "true" or "false", each defaulting to the
+/// window's own way.
+const CENTRE_PAGE_KEY: &str = "centre_page";
+/// How far in from the window's left edge a page starts when it is not centred, in points.
+const PAGE_AT_LEFT_MARGIN: f32 = 16.0;
+const FIT_DATE_BOX_KEY: &str = "fit_date_box";
+const OUTLINE_NEW_BOXES_KEY: &str = "outline_new_boxes";
+
+/// The page layout preferences kept in `settings`, each one its default where it is not set.
+fn page_prefs_in(settings: &notecraft_store::Settings) -> backstage::PagePrefs {
+    let default = backstage::PagePrefs::default();
+    let read = |key: &str, default: bool| settings.get(key).map_or(default, |v| v.trim() == "true");
+    backstage::PagePrefs {
+        centre_page: read(CENTRE_PAGE_KEY, default.centre_page),
+        fit_date_box: read(FIT_DATE_BOX_KEY, default.fit_date_box),
+        outline_new_boxes: read(OUTLINE_NEW_BOXES_KEY, default.outline_new_boxes),
+    }
+}
 /// The size the whole window is drawn at, in percent: see `backstage::UI_SCALES`.
 const UI_SCALE_KEY: &str = "ui_scale";
 /// The paper File > Print used last, for the next print of a page with no paper of its own.
@@ -2023,6 +2041,9 @@ pub struct NoteCraftApp {
     /// A scratch-out gesture rubs out the ink under it (issue #569). Off unless turned on in
     /// Options; kept in the settings.
     scratch_out: bool,
+    /// How a page is laid out (File > Options): centred or at the left, the date box fitted or
+    /// tall, new boxes outlined or not. Kept in the settings.
+    page_prefs: backstage::PagePrefs,
     /// Draw > Auto-switch (issue #9): the pen picks up a pen, and typing or the trackpad puts it
     /// down. On unless turned off.
     auto_switch: bool,
@@ -2091,6 +2112,8 @@ pub struct NoteCraftApp {
     copy_choice: backstage::CopyChoice,
     /// File > Account as it is being filled in (issue #304).
     account_choice: backstage::AccountChoice,
+    /// File > Info > Backups as it is being filled in (issue #552).
+    backup_choice: crate::backups::Choice,
     portable: crate::portable::Choice,
     /// The pages that are unread now, and when that was last worked out.
     unread: std::collections::HashSet<PathBuf>,
@@ -2168,6 +2191,7 @@ impl NoteCraftApp {
         let session_auto_shapes = session.settings.get("auto_shapes").is_some_and(|v| v.trim() == "true");
         let session_eraser = session.settings.get(ERASER_KEY).and_then(|v| crate::inkpad::Eraser::parse(&v)).unwrap_or_default();
         let session_scratch_out = session.settings.get(SCRATCH_OUT_KEY).is_some_and(|v| v.trim() == "true");
+        let session_page_prefs = page_prefs_in(&session.settings);
         let session_auto_switch = session.settings.get("switch_by_device").is_none_or(|v| v.trim() != "false");
         let session_update_check_off = session.settings.get("update_check_off_at_start").is_some_and(|v| v.trim() == "true");
         let session_tabs_layout = session.settings.get("tabs_layout").is_some_and(|v| v.trim() == "true");
@@ -2314,6 +2338,7 @@ impl NoteCraftApp {
             auto_shapes: session_auto_shapes,
             eraser: session_eraser,
             scratch_out: session_scratch_out,
+            page_prefs: session_page_prefs,
             auto_switch: session_auto_switch,
             update_check_off: session_update_check_off,
             pen_picked_by_pen: false,
@@ -2350,6 +2375,7 @@ impl NoteCraftApp {
             backstage: None,
             copy_choice: backstage::CopyChoice::default(),
             account_choice: backstage::AccountChoice::default(),
+            backup_choice: crate::backups::Choice::default(),
             portable: crate::portable::Choice::default(),
             unread: std::collections::HashSet::new(),
             unread_checked: None,
@@ -6748,6 +6774,15 @@ impl NoteCraftApp {
         portable.selection.here = copy.here.clone();
         portable.download = self.file_downloads.is_some();
         let mut export_acts = Vec::new();
+        let mut backup_acts = Vec::new();
+        let mut backups = std::mem::take(&mut self.backup_choice);
+        if page == "Backups" {
+            let config = notecraft_store::backup::Config::read(&self.session.settings);
+            backups.load(&config);
+            if backups.listed != config.folder {
+                crate::backups::refresh(&mut backups, &config);
+            }
+        }
         let tokens = self.tokens;
         let quick_notes = self.quick_notes_choice();
         let folder = self.shown(self.session.root());
@@ -6777,6 +6812,7 @@ impl NoteCraftApp {
                 self.ui_scale,
                 self.auto_switch,
                 self.scratch_out,
+                self.page_prefs,
                 &quick_notes,
                 self.update_check_off,
                 self.session.settings.welcome_notebook_update_prompt(),
@@ -6786,6 +6822,8 @@ impl NoteCraftApp {
                 &mut portable,
                 self.session.reviewed_export(),
                 &mut export_acts,
+                &mut backups,
+                &mut backup_acts,
                 &tokens,
             );
         });
@@ -6847,6 +6885,17 @@ impl NoteCraftApp {
                     }
                     Err(e) => self.complain(&e.to_string()),
                 },
+                backstage::Act::SetPagePrefs(prefs) => {
+                    let flag = |on: bool| if on { "true" } else { "false" };
+                    let saved = self.session.settings.set(CENTRE_PAGE_KEY, flag(prefs.centre_page)).and_then(|()| {
+                        self.session.settings.set(FIT_DATE_BOX_KEY, flag(prefs.fit_date_box))?;
+                        self.session.settings.set(OUTLINE_NEW_BOXES_KEY, flag(prefs.outline_new_boxes))
+                    });
+                    match saved {
+                        Ok(()) => self.page_prefs = prefs,
+                        Err(e) => self.complain(&e.to_string()),
+                    }
+                }
                 backstage::Act::SetAutoSwitch(on) => match self.session.settings.set("switch_by_device", if on { "true" } else { "false" }) {
                     Ok(()) => {
                         self.auto_switch = on;
@@ -6903,6 +6952,12 @@ impl NoteCraftApp {
                     {
                         let _ = crate::telemetry_export::export(&session.path(), &destination);
                     }
+                }
+                backstage::Act::BackUpNow => {
+                    self.backstage = Some("Backups");
+                    let config = notecraft_store::backup::Config::read(&self.session.settings);
+                    backups.load(&config);
+                    self.back_up_now(&mut backups, &config);
                 }
                 backstage::Act::ChooseCopyFolder => {
                     if let Some(folder) = pick_copy_folder() {
@@ -6968,9 +7023,112 @@ impl NoteCraftApp {
                 crate::portable::Act::Reveal(path) => self.reveal(&path),
             }
         }
+        for act in backup_acts {
+            self.backup_act(act, &mut backups);
+        }
+        self.backup_choice = backups;
         self.portable = portable;
         self.copy_choice = copy;
         self.account_choice = account;
+    }
+
+    /// The notebooks a backup covers: every notebook open, in the notebooks folder or elsewhere.
+    fn backup_notebooks(&self) -> Vec<PathBuf> {
+        self.session.tree().iter().filter(|n| n.info.kind == NodeKind::Notebook).map(|n| n.path.clone()).collect()
+    }
+
+    /// File > Info > Back Up Now (issue #552). It runs off the window's thread; `tick_backups`
+    /// says how it went.
+    fn back_up_now(&mut self, backups: &mut crate::backups::Choice, config: &notecraft_store::backup::Config) {
+        if config.folder.is_none() {
+            backups.message = Some(Err(crate::tl_id!("ui.backup_choose_a_folder_first").to_string()));
+            return;
+        }
+        // What is typed is on disk before it is copied. If it could not be saved, nothing is
+        // backed up: the status bar keeps saying why, and the Backups page says what to do.
+        self.save_now();
+        if self.page_conflict || self.is_dirty() {
+            backups.message = Some(Err(crate::tl_id!("ui.backup_page_not_saved").to_string()));
+            return;
+        }
+        if crate::backups::start(self.backup_notebooks(), config, true) {
+            backups.message = None;
+        }
+    }
+
+    /// What the File > Info > Backups page asked for (issue #552).
+    fn backup_act(&mut self, act: crate::backups::Act, backups: &mut crate::backups::Choice) {
+        use crate::backups::Act;
+        let save = |backups: &mut crate::backups::Choice, settings: &notecraft_store::Settings| {
+            let config = backups.config();
+            backups.automatic = config.automatic;
+            if let Err(e) = config.save(settings) {
+                backups.message = Some(Err(e.to_string()));
+            }
+            crate::backups::note_config(&config);
+            config
+        };
+        match act {
+            Act::Back => self.backstage = Some("Info"),
+            Act::ChooseFolder => {
+                if let Some(folder) = pick_backup_folder() {
+                    backups.folder = path_str(&folder);
+                    let config = save(backups, &self.session.settings);
+                    crate::backups::refresh(backups, &config);
+                }
+            }
+            Act::Save => {
+                let config = save(backups, &self.session.settings);
+                crate::backups::refresh(backups, &config);
+            }
+            Act::BackUpNow => {
+                let config = save(backups, &self.session.settings);
+                self.back_up_now(backups, &config);
+            }
+            Act::Refresh => {
+                let config = notecraft_store::backup::Config::read(&self.session.settings);
+                crate::backups::refresh(backups, &config);
+            }
+            Act::Inspect(path) => match notecraft_store::backup::open(&path) {
+                Ok(snapshot) => match snapshot.tree() {
+                    Some(tree) => backups.inspecting = Some((snapshot, tree)),
+                    None => backups.message = Some(Err(crate::tl_id!("ui.this_backup_has_no_sections_or_pages").to_string())),
+                },
+                Err(e) => backups.message = Some(Err(e.to_string())),
+            },
+            Act::CloseInspect => backups.inspecting = None,
+            Act::Restore { backup, node } => {
+                let mut p = params(&[("backup", &path_str(&backup))]);
+                if let Some(node) = node {
+                    p.insert("node".into(), path_str(&node));
+                }
+                match self.session.run("backup.restore", &p) {
+                    Ok(Output::Path(copy)) => {
+                        let message = crate::i18n::format_message_id("ui.backup_restored_a_copy", &[("path", &self.shown(&copy))]);
+                        self.say(message.clone());
+                        backups.message = Some(Ok(message));
+                    }
+                    Ok(_) => {}
+                    Err(e) => backups.message = Some(Err(e.to_string())),
+                }
+            }
+            Act::Reveal(path) => self.reveal(&path),
+        }
+    }
+
+    /// Starts a scheduled backup when one is due, and reports one that has finished (issue #552).
+    fn tick_backups(&mut self, ctx: &Context) {
+        crate::backups::tick(ctx, || self.backup_notebooks(), || notecraft_store::backup::Config::read(&self.session.settings));
+        let Some((manual, outcomes)) = crate::backups::take_finished() else { return };
+        let summary = crate::backups::summary(&outcomes);
+        match &summary {
+            Ok(done) if manual => self.say(done.clone()),
+            Ok(_) => {}
+            Err(why) => self.complain(why),
+        }
+        self.backup_choice.message = Some(summary);
+        let config = notecraft_store::backup::Config::read(&self.session.settings);
+        crate::backups::refresh(&mut self.backup_choice, &config);
     }
 
     /// The current editor contributes text and live ink without a source save. Explicit
@@ -13601,6 +13759,9 @@ impl NoteCraftApp {
         // The grid a moved or resized box snaps to: the paper's own lines, or 12 points on plain
         // paper. None while snapping is off (issue #79).
         let snap = self.snap_to_grid.then(|| if rules.on() { rules.step() } else { PLAIN_SNAP_STEP });
+        // How the page is laid out (File > Options). The boxes read theirs from the frame's data.
+        let page_prefs = self.page_prefs;
+        ui.data_mut(|d| d.insert_temp(crate::containers::page_prefs_id(), page_prefs));
         // The wash behind this page, if it carries a colour: a pale tint of it over the
         // page's own background, so the words keep their contrast whatever is chosen.
         // A colour from More Colors is drawn exactly; a named colour is washed as before.
@@ -13755,8 +13916,13 @@ impl NoteCraftApp {
                     let page_column = sheet.map_or(780.0 * zoom_scale, crate::paper::Sheet::column);
                     let margin = if let Some(sheet) = sheet.filter(|s| s.size.x <= available_width) {
                         (available_width - sheet.size.x) / 2.0 + sheet.margins[3]
-                    } else if wide {
+                    } else if wide && page_prefs.centre_page {
                         ((available_width - page_column) / 2.0).max(8.0)
+                    } else if wide {
+                        // Options: the page starts near the left of a wide window, rather than
+                        // centred with an empty strip on its left. A page with a paper size stays
+                        // centred above, as a sheet on a desk.
+                        ((available_width - page_column) / 2.0).clamp(8.0, PAGE_AT_LEFT_MARGIN)
                     } else {
                         0.0
                     };
@@ -14727,6 +14893,7 @@ impl NoteCraftApp {
                             crate::ribbon::clear_recent_fonts(ctx);
                             self.ui_scale = 100;
                             self.ui_scale_pending = true;
+                            self.page_prefs = backstage::PagePrefs::default();
                             self.dialog = Some(self.first_use_wizard());
                         }
                         Err(e) => {
@@ -17019,6 +17186,12 @@ impl NoteCraftApp {
             // Whether a dialog is up over the window (Android's Back closes it first).
             "dialogOpen": self.dialog.is_some(),
             "theme": {"id": self.theme().id(), "modePref": self.mode_pref.id(), "accent": self.accent.id()},
+            // How a page is laid out (File > Options).
+            "pagePrefs": {
+                "centrePage": self.page_prefs.centre_page,
+                "fitDateBox": self.page_prefs.fit_date_box,
+                "outlineNewBoxes": self.page_prefs.outline_new_boxes,
+            },
             // The paper behind the pages, as the View tab's gallery sets it.
             "paper": self.paper_now().id(),
             "paperSize": self.editor.as_ref().and_then(|e| e.paper_size).map_or_else(|| "auto".to_string(), notecraft_model::paper::Paper::write),
@@ -17123,6 +17296,8 @@ impl NoteCraftApp {
                 "containers": e.boxes.iter().map(|b| json!({"x": b.x, "y": b.y, "width": b.width, "blocks": b.blocks})).collect::<Vec<_>>(),
                 // The container that is selected, with everything in it, or null.
                 "selectedContainer": crate::containers::selected(ctx, &e.dir),
+                // The boxes whose edges are showing, by number.
+                "edgesShown": crate::containers::edges_shown(ctx),
                 "selectedContainers": crate::containers::selected_boxes(ctx, &e.dir),
                 // The image block selected independently of its containing text box, or null.
                 "selectedImage": crate::containers::selected_image(ctx, &e.dir),
@@ -17169,6 +17344,7 @@ impl NoteCraftApp {
 
     pub fn show(&mut self, ui: &mut Ui) {
         self.take_saves(false);
+        self.tick_backups(ui.ctx());
         self.dock_if_asked(ui.ctx());
         crate::ribbon::sync_recent_fonts(
             ui.ctx(),
@@ -17352,7 +17528,9 @@ impl NoteCraftApp {
         // And the find bar's field (issue #526): the caret is put down while it is open, and a
         // paste meant for the field went into the page.
         let find_field = Id::new(("page-find-field", ctx.viewport_id()));
-        let search_focused = ctx.memory(|memory| memory.has_focus(search_id) || memory.has_focus(find_field));
+        // On the File screen a paste goes to its text boxes (the Backups and Save a Copy folders),
+        // never into the page hidden behind it.
+        let search_focused = self.backstage.is_some() || ctx.memory(|memory| memory.has_focus(search_id) || memory.has_focus(find_field));
         if emoji_picker_open {
             self.paste_into_emoji_search(ctx, queued_paste);
         } else if modal {
@@ -17831,6 +18009,17 @@ fn pick_copy_folder() -> Option<PathBuf> {
 
 #[cfg(target_arch = "wasm32")]
 fn pick_copy_folder() -> Option<PathBuf> {
+    None
+}
+
+/// File > Info > Backups asks for the folder backups go into (issue #552).
+#[cfg(not(target_arch = "wasm32"))]
+fn pick_backup_folder() -> Option<PathBuf> {
+    rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_the_backup_folder")).pick_folder()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn pick_backup_folder() -> Option<PathBuf> {
     None
 }
 
