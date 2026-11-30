@@ -8,6 +8,25 @@ use crate::theme::Tokens;
 use egui::{Align2, Sense, Ui, vec2};
 use notecraft_store::tree::Node;
 
+/// How a page is laid out, as the person likes it (File > Options). Each default is the window's own
+/// way, so nothing changes for anyone who leaves these alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PagePrefs {
+    /// The page column is centred in a wide window. Off, it starts near the window's left edge.
+    pub centre_page: bool,
+    /// A new page's date box fits its date. Off, it holds twenty empty lines to write on.
+    pub fit_date_box: bool,
+    /// A box started by a click on the paper shows its edges and handle at once. Off, only the
+    /// caret shows until something is written in it.
+    pub outline_new_boxes: bool,
+}
+
+impl Default for PagePrefs {
+    fn default() -> Self {
+        PagePrefs { centre_page: true, fit_date_box: false, outline_new_boxes: true }
+    }
+}
+
 /// What the File screen asks the window to do.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Act {
@@ -44,6 +63,8 @@ pub enum Act {
     SetAutoSwitch(bool),
     /// Erase ink with a scratch-out gesture, on or off (issue #569).
     SetScratchOut(bool),
+    /// The page layout preferences, as they are now.
+    SetPagePrefs(PagePrefs),
     /// Options > Quick Notes (issue #567): new Quick Notes go into this section, or with `None`
     /// into the Quick Notes notebook NoteCraft keeps for them.
     SetQuickNotesSection(Option<std::path::PathBuf>),
@@ -212,6 +233,7 @@ pub fn show(
     ui_scale: u16,
     auto_switch: bool,
     scratch_out: bool,
+    page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
     update_check_off: bool,
     welcome_notebook_update_prompt: bool,
@@ -254,6 +276,7 @@ pub fn show(
                         ui_scale,
                         auto_switch,
                         scratch_out,
+                        page_prefs,
                         quick_notes,
                         update_check_off,
                         welcome_notebook_update_prompt,
@@ -723,6 +746,23 @@ fn quick_notes_options(ui: &mut Ui, choice: &QuickNotes, width: f32, t: &Tokens,
     ui.label(egui::RichText::new(crate::tl_id!("ui.quick_notes_section_hint")).size(11.5).color(t.muted));
 }
 
+/// How a page is laid out: three checkboxes, each with what it does under it.
+fn page_prefs_options(ui: &mut Ui, prefs: PagePrefs, t: &Tokens, acts: &mut Vec<Act>) {
+    let mut now = prefs;
+    for (on, label, tip) in [
+        (&mut now.centre_page, crate::tl_id!("ui.centre_the_page"), crate::tl_id!("ui.centre_the_page_tip")),
+        (&mut now.fit_date_box, crate::tl_id!("ui.fit_the_date_box"), crate::tl_id!("ui.fit_the_date_box_tip")),
+        (&mut now.outline_new_boxes, crate::tl_id!("ui.outline_new_boxes"), crate::tl_id!("ui.outline_new_boxes_tip")),
+    ] {
+        ui.checkbox(on, label);
+        ui.label(egui::RichText::new(tip).size(11.5).color(t.muted));
+        ui.add_space(12.0);
+    }
+    if now != prefs {
+        acts.push(Act::SetPagePrefs(now));
+    }
+}
+
 fn options_page(
     ui: &mut Ui,
     root: &std::path::Path,
@@ -735,6 +775,7 @@ fn options_page(
     ui_scale: u16,
     auto_switch: bool,
     scratch_out: bool,
+    page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
     update_check_off: bool,
     welcome_notebook_update_prompt: bool,
@@ -830,6 +871,7 @@ fn options_page(
     }
     ui.label(egui::RichText::new(crate::tl_id!("ui.scratch_out_tip")).size(11.5).color(t.muted));
     ui.add_space(12.0);
+    page_prefs_options(ui, page_prefs, t, acts);
     section_heading(ui, 1);
     let current = crate::i18n::format_message_id("ui.notebooks_folder_current", &[("folder", notebooks_folder)]);
     ui.add(egui::Label::new(egui::RichText::new(&current).size(12.0).color(t.text)).truncate()).on_hover_text(current);
@@ -969,6 +1011,7 @@ mod tests {
                 100,
                 true,
                 false,
+                PagePrefs::default(),
                 &QuickNotes::default(),
                 false,
                 true,

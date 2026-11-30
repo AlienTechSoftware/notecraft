@@ -115,6 +115,24 @@ const RACK_KEY: &str = "pen_rack";
 const ERASER_KEY: &str = "eraser";
 /// Whether a scratch-out gesture rubs out ink (issue #569).
 const SCRATCH_OUT_KEY: &str = "scratch_out";
+/// How a page is laid out (File > Options): each kept as "true" or "false", each defaulting to the
+/// window's own way.
+const CENTRE_PAGE_KEY: &str = "centre_page";
+/// How far in from the window's left edge a page starts when it is not centred, in points.
+const PAGE_AT_LEFT_MARGIN: f32 = 16.0;
+const FIT_DATE_BOX_KEY: &str = "fit_date_box";
+const OUTLINE_NEW_BOXES_KEY: &str = "outline_new_boxes";
+
+/// The page layout preferences kept in `settings`, each one its default where it is not set.
+fn page_prefs_in(settings: &notecraft_store::Settings) -> backstage::PagePrefs {
+    let default = backstage::PagePrefs::default();
+    let read = |key: &str, default: bool| settings.get(key).map_or(default, |v| v.trim() == "true");
+    backstage::PagePrefs {
+        centre_page: read(CENTRE_PAGE_KEY, default.centre_page),
+        fit_date_box: read(FIT_DATE_BOX_KEY, default.fit_date_box),
+        outline_new_boxes: read(OUTLINE_NEW_BOXES_KEY, default.outline_new_boxes),
+    }
+}
 /// The size the whole window is drawn at, in percent: see `backstage::UI_SCALES`.
 const UI_SCALE_KEY: &str = "ui_scale";
 /// The paper File > Print used last, for the next print of a page with no paper of its own.
@@ -2022,6 +2040,9 @@ pub struct NoteCraftApp {
     /// A scratch-out gesture rubs out the ink under it (issue #569). Off unless turned on in
     /// Options; kept in the settings.
     scratch_out: bool,
+    /// How a page is laid out (File > Options): centred or at the left, the date box fitted or
+    /// tall, new boxes outlined or not. Kept in the settings.
+    page_prefs: backstage::PagePrefs,
     /// Draw > Auto-switch (issue #9): the pen picks up a pen, and typing or the trackpad puts it
     /// down. On unless turned off.
     auto_switch: bool,
@@ -2167,6 +2188,7 @@ impl NoteCraftApp {
         let session_auto_shapes = session.settings.get("auto_shapes").is_some_and(|v| v.trim() == "true");
         let session_eraser = session.settings.get(ERASER_KEY).and_then(|v| crate::inkpad::Eraser::parse(&v)).unwrap_or_default();
         let session_scratch_out = session.settings.get(SCRATCH_OUT_KEY).is_some_and(|v| v.trim() == "true");
+        let session_page_prefs = page_prefs_in(&session.settings);
         let session_auto_switch = session.settings.get("switch_by_device").is_none_or(|v| v.trim() != "false");
         let session_update_check_off = session.settings.get("update_check_off_at_start").is_some_and(|v| v.trim() == "true");
         let session_tabs_layout = session.settings.get("tabs_layout").is_some_and(|v| v.trim() == "true");
@@ -2313,6 +2335,7 @@ impl NoteCraftApp {
             auto_shapes: session_auto_shapes,
             eraser: session_eraser,
             scratch_out: session_scratch_out,
+            page_prefs: session_page_prefs,
             auto_switch: session_auto_switch,
             update_check_off: session_update_check_off,
             pen_picked_by_pen: false,
@@ -6776,6 +6799,7 @@ impl NoteCraftApp {
                 self.ui_scale,
                 self.auto_switch,
                 self.scratch_out,
+                self.page_prefs,
                 &quick_notes,
                 self.update_check_off,
                 self.session.settings.welcome_notebook_update_prompt(),
@@ -6846,6 +6870,17 @@ impl NoteCraftApp {
                     }
                     Err(e) => self.complain(&e.to_string()),
                 },
+                backstage::Act::SetPagePrefs(prefs) => {
+                    let flag = |on: bool| if on { "true" } else { "false" };
+                    let saved = self.session.settings.set(CENTRE_PAGE_KEY, flag(prefs.centre_page)).and_then(|()| {
+                        self.session.settings.set(FIT_DATE_BOX_KEY, flag(prefs.fit_date_box))?;
+                        self.session.settings.set(OUTLINE_NEW_BOXES_KEY, flag(prefs.outline_new_boxes))
+                    });
+                    match saved {
+                        Ok(()) => self.page_prefs = prefs,
+                        Err(e) => self.complain(&e.to_string()),
+                    }
+                }
                 backstage::Act::SetAutoSwitch(on) => match self.session.settings.set("switch_by_device", if on { "true" } else { "false" }) {
                     Ok(()) => {
                         self.auto_switch = on;
@@ -13600,6 +13635,9 @@ impl NoteCraftApp {
         // The grid a moved or resized box snaps to: the paper's own lines, or 12 points on plain
         // paper. None while snapping is off (issue #79).
         let snap = self.snap_to_grid.then(|| if rules.on() { rules.step() } else { PLAIN_SNAP_STEP });
+        // How the page is laid out (File > Options). The boxes read theirs from the frame's data.
+        let page_prefs = self.page_prefs;
+        ui.data_mut(|d| d.insert_temp(crate::containers::page_prefs_id(), page_prefs));
         // The wash behind this page, if it carries a colour: a pale tint of it over the
         // page's own background, so the words keep their contrast whatever is chosen.
         // A colour from More Colors is drawn exactly; a named colour is washed as before.
@@ -13754,8 +13792,13 @@ impl NoteCraftApp {
                     let page_column = sheet.map_or(780.0 * zoom_scale, crate::paper::Sheet::column);
                     let margin = if let Some(sheet) = sheet.filter(|s| s.size.x <= available_width) {
                         (available_width - sheet.size.x) / 2.0 + sheet.margins[3]
-                    } else if wide {
+                    } else if wide && page_prefs.centre_page {
                         ((available_width - page_column) / 2.0).max(8.0)
+                    } else if wide {
+                        // Options: the page starts near the left of a wide window, rather than
+                        // centred with an empty strip on its left. A page with a paper size stays
+                        // centred above, as a sheet on a desk.
+                        ((available_width - page_column) / 2.0).clamp(8.0, PAGE_AT_LEFT_MARGIN)
                     } else {
                         0.0
                     };
@@ -14726,6 +14769,7 @@ impl NoteCraftApp {
                             crate::ribbon::clear_recent_fonts(ctx);
                             self.ui_scale = 100;
                             self.ui_scale_pending = true;
+                            self.page_prefs = backstage::PagePrefs::default();
                             self.dialog = Some(self.first_use_wizard());
                         }
                         Err(e) => {
@@ -17018,6 +17062,12 @@ impl NoteCraftApp {
             // Whether a dialog is up over the window (Android's Back closes it first).
             "dialogOpen": self.dialog.is_some(),
             "theme": {"id": self.theme().id(), "modePref": self.mode_pref.id(), "accent": self.accent.id()},
+            // How a page is laid out (File > Options).
+            "pagePrefs": {
+                "centrePage": self.page_prefs.centre_page,
+                "fitDateBox": self.page_prefs.fit_date_box,
+                "outlineNewBoxes": self.page_prefs.outline_new_boxes,
+            },
             // The paper behind the pages, as the View tab's gallery sets it.
             "paper": self.paper_now().id(),
             "paperSize": self.editor.as_ref().and_then(|e| e.paper_size).map_or_else(|| "auto".to_string(), notecraft_model::paper::Paper::write),
@@ -17122,6 +17172,8 @@ impl NoteCraftApp {
                 "containers": e.boxes.iter().map(|b| json!({"x": b.x, "y": b.y, "width": b.width, "blocks": b.blocks})).collect::<Vec<_>>(),
                 // The container that is selected, with everything in it, or null.
                 "selectedContainer": crate::containers::selected(ctx, &e.dir),
+                // The boxes whose edges are showing, by number.
+                "edgesShown": crate::containers::edges_shown(ctx),
                 "selectedContainers": crate::containers::selected_boxes(ctx, &e.dir),
                 // The image block selected independently of its containing text box, or null.
                 "selectedImage": crate::containers::selected_image(ctx, &e.dir),

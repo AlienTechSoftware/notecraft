@@ -158,6 +158,28 @@ pub fn can_unbox(ctx: &egui::Context, block: usize) -> bool {
     ctx.data(|d| d.get_temp::<Vec<usize>>(unboxable_id())).is_some_and(|all| all.contains(&block))
 }
 
+/// The boxes, by number, whose edges were drawn the last frame the page was drawn: the pointer
+/// in one, the caret in one, one being dragged or selected. Kept so scripts and tests can see what
+/// the page shows.
+fn edges_id() -> Id {
+    Id::new("containers-edges-shown")
+}
+
+/// How the page is laid out (File > Options), put in the frame's data by the window before the
+/// boxes are drawn. Where it is not there, as in a test of the boxes alone, each is its default.
+pub fn page_prefs_id() -> Id {
+    Id::new("containers-page-prefs")
+}
+
+fn page_prefs(ui: &Ui) -> crate::backstage::PagePrefs {
+    ui.data(|d| d.get_temp::<crate::backstage::PagePrefs>(page_prefs_id())).unwrap_or_default()
+}
+
+/// Which boxes showed their edges the last frame the boxes were drawn.
+pub fn edges_shown(ctx: &egui::Context) -> Vec<usize> {
+    ctx.data(|d| d.get_temp::<Vec<usize>>(edges_id())).unwrap_or_default()
+}
+
 /// True when a container took this frame's right click, so the page's own menu stays shut.
 pub fn took_right_click(ctx: &egui::Context) -> bool {
     ctx.data(|d| d.get_temp::<u64>(claimed_id())) == Some(ctx.cumulative_pass_nr())
@@ -282,6 +304,10 @@ pub fn show(
     snap: Option<f32>,
 ) -> Moved {
     let mut out = Moved::default();
+    // File > Options: whether a new page's date box fits its date, and whether a box started by a
+    // click on the paper is outlined before anything is written in it.
+    let prefs = page_prefs(ui);
+    let fit_date = prefs.fit_date_box;
     let area = ui.available_rect_before_wrap();
     out.origin = area.min;
     // Held Alt places a box freely while snapping is on (issue #79).
@@ -441,6 +467,7 @@ pub fn show(
         return out;
     }
     let mut frames: Vec<Rect> = Vec::with_capacity(boxes.len());
+    let mut edges: Vec<usize> = Vec::new();
 
     let backgrounds = paint_background_boxes(ui, area, blocks, boxes, page_dir, t, page, zoom);
 
@@ -543,7 +570,7 @@ pub fn show(
         {
             out.changed.link = Some(href);
         }
-        let used = container_content_height(blocks, &range, child.min_rect().height().max(18.0), zoom);
+        let used = container_content_height(blocks, &range, child.min_rect().height().max(18.0), zoom, fit_date);
         // Words wrap to the box, but a table keeps its columns' widths. The box is drawn wide
         // enough to hold what it has, so a table does not stick out past its edge; its border,
         // move bar and resize edge follow. Only the drawing grows: writing the wider width into
@@ -735,9 +762,12 @@ pub fn show(
         let mut resize_drag_active = false;
         let bar = Rect::from_min_size(at, vec2(frame.width(), handle));
         // A box with nothing in it is only where the cursor was put: it is not drawn, so it has no
-        // strip to move it by and no edge to size it from either.
-        // While the caret is in it the box is drawn, so its strip and edge work like any box's.
-        let inert = holds_nothing && !editing;
+        // strip to move it by and no edge to size it from either. While the caret is in it the box
+        // is drawn, so a block made by clicking on the paper is seen as one and its strip and edge
+        // work like any box's, unless File > Options turns that off: then it is only the caret
+        // until something is written in it.
+        let outlined_empty = editing && prefs.outline_new_boxes;
+        let inert = holds_nothing && !outlined_empty;
         let move_enabled = !image_object && !inert;
         let move_sense = if move_enabled { Sense::click_and_drag() } else { Sense::hover() };
         let size_sense = if inert { Sense::hover() } else { Sense::DRAG };
@@ -962,7 +992,8 @@ pub fn show(
         let focused = drag.has_focus();
         // A box with nothing in it and no caret is only a place and shows no edges. Once the caret is in it,
         // the edges and the strip are drawn, so a block made by clicking on the paper is seen as a block.
-        if (hovered || focused || editing || busy || is_sel) && (!holds_nothing || editing) {
+        if (hovered || focused || editing || busy || is_sel) && (!holds_nothing || outlined_empty) {
+            edges.push(i);
             log::trace!("render: i={} image_object={} hovered={} editing={} busy={} is_sel={}", i, image_object, hovered, editing, busy, is_sel);
             // Skip faint stroke for images; the selection affordance shows the picture boundary
             if !image_object {
@@ -1727,6 +1758,7 @@ pub fn show(
     out.bottom = page_points_below(area, filled_bottom, zoom);
     out.frames = page_frames(area, boxes, &frames, zoom);
     out.right = page_points_right(area, right, zoom);
+    ui.data_mut(|d| d.insert_temp(edges_id(), edges));
     out
 }
 
@@ -1912,6 +1944,7 @@ fn paint_background_boxes(
 ) -> Vec<Option<Rect>> {
     let mut frames = vec![None; boxes.len()];
     let mut pictures = Vec::new();
+    let fit_date = page_prefs(ui).fit_date_box;
     for (index, b) in boxes.iter().enumerate().filter(|(_, b)| b.background) {
         let range = container::blocks_of(boxes, index);
         if background_picture(blocks, &range).is_none() {
@@ -1930,7 +1963,7 @@ fn paint_background_boxes(
             }
             child.scope(|ui| crate::preview::paint_background_block(ui, content, block, page_dir, t, page, zoom));
         }
-        let used = container_content_height(blocks, &range, child.min_rect().height().max(18.0), zoom);
+        let used = container_content_height(blocks, &range, child.min_rect().height().max(18.0), zoom, fit_date);
         let width = child.min_rect().width().max(b.width * zoom);
         frames[index] = Some(Rect::from_min_size(at, vec2(width + 2.0 * pad, used + pad)));
     }
@@ -1953,8 +1986,12 @@ fn image_can_resize(kind: &str) -> bool {
 /// Keep a date-only new page usable without serializing empty paragraphs into the file.
 /// The height a box is drawn, on screen, from the height `used` by what is in it (on screen too).
 /// The lines it adds are lines of the page, so they follow the `zoom` like the words.
-fn container_content_height(blocks: &[Block], range: &std::ops::Range<usize>, used: f32, zoom: f32) -> f32 {
-    let minimum = if range.len() == 1 && pageedit::is_page_stamp(blocks, range.start) { INITIAL_PAGE_LINES * EMPTY_LINE_HEIGHT } else { 0.0 };
+/// How tall a box's inside is: what its blocks take and a line to write on. A new page's date box,
+/// holding only the date, is given twenty empty lines below it unless `fit_date` (File > Options:
+/// Fit the date box), when it fits its date like any other box.
+fn container_content_height(blocks: &[Block], range: &std::ops::Range<usize>, used: f32, zoom: f32, fit_date: bool) -> f32 {
+    let date_only = range.len() == 1 && pageedit::is_page_stamp(blocks, range.start);
+    let minimum = if date_only && !fit_date { INITIAL_PAGE_LINES * EMPTY_LINE_HEIGHT } else { 0.0 };
     used.max(minimum * zoom) + TRAILING_LINE_HEIGHT * zoom
 }
 
@@ -2359,7 +2396,7 @@ mod tests {
     #[test]
     fn a_date_only_new_page_gets_a_twenty_line_writing_surface() {
         let blocks = page("Monday, 2 November 2026, 05:05\n");
-        assert_eq!(container_content_height(&blocks, &(0..1), 24.0, 1.0), 462.0);
+        assert_eq!(container_content_height(&blocks, &(0..1), 24.0, 1.0, false), 462.0);
     }
 
     /// The writing surface is twenty lines of the page, so it shrinks and grows with the zoom
@@ -2368,20 +2405,30 @@ mod tests {
     #[test]
     fn a_new_page_writing_surface_follows_the_zoom() {
         let blocks = page("Monday, 2 November 2026, 05:05\n");
-        assert_eq!(container_content_height(&blocks, &(0..1), 12.0, 0.5), 231.0);
-        assert_eq!(container_content_height(&blocks, &(0..1), 48.0, 2.0), 924.0);
+        assert_eq!(container_content_height(&blocks, &(0..1), 12.0, 0.5, false), 231.0);
+        assert_eq!(container_content_height(&blocks, &(0..1), 48.0, 2.0, false), 924.0);
+    }
+
+    /// File > Options: Fit the date box. The date box is as tall as the date and a line to write
+    /// on, like any other box, at every zoom.
+    #[test]
+    fn a_fitted_date_box_is_as_tall_as_its_date() {
+        let blocks = page("Monday, 2 November 2026, 05:05\n");
+        assert_eq!(container_content_height(&blocks, &(0..1), 24.0, 1.0, true), 46.0);
+        assert_eq!(container_content_height(&blocks, &(0..1), 12.0, 0.5, true), 23.0);
+        assert_eq!(container_content_height(&blocks, &(0..1), 48.0, 2.0, true), 92.0);
     }
 
     #[test]
     fn an_existing_multi_block_page_keeps_its_content_height() {
         let blocks = page("Monday, 2 November 2026, 05:05\n\ntext\n");
-        assert_eq!(container_content_height(&blocks, &(0..2), 46.0, 1.0), 68.0);
+        assert_eq!(container_content_height(&blocks, &(0..2), 46.0, 1.0, false), 68.0);
     }
 
     #[test]
     fn a_block_with_an_inline_image_keeps_one_line_below_the_object() {
         let blocks = page("text ![picture](assets/picture.png)\n");
-        assert_eq!(container_content_height(&blocks, &(0..1), 80.0, 1.0), 102.0);
+        assert_eq!(container_content_height(&blocks, &(0..1), 80.0, 1.0, false), 102.0);
     }
 
     #[test]
