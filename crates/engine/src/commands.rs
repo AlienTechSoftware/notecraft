@@ -317,17 +317,24 @@ fn backup_now(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     }
     let mut made = Vec::new();
     let mut failed = Vec::new();
+    let mut not_removed = Vec::new();
     for outcome in backup::run(&notebooks, &folder, keep, config.every_hours, false) {
+        if let Err(why) = outcome.pruned {
+            not_removed.push(format!("{}: {why}", outcome.title));
+        }
         match outcome.result {
             Ok(Some(snapshot)) => made.push(snapshot),
             Ok(None) => {}
             Err(why) => failed.push(format!("{}: {why}", outcome.title)),
         }
     }
-    if failed.is_empty() {
-        Ok(Output::Backups(made))
-    } else {
+    if !failed.is_empty() {
         Err(EngineError::BadParam(format!("backed up {} of {} notebooks; {}", made.len(), notebooks.len(), failed.join("; "))))
+    } else if !not_removed.is_empty() {
+        // The backups were made; only the old ones are still there.
+        Err(EngineError::BadParam(format!("backed up {} notebooks, but old backups could not be removed: {}", made.len(), not_removed.join("; "))))
+    } else {
+        Ok(Output::Backups(made))
     }
 }
 
