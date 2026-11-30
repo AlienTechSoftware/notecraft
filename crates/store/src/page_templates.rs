@@ -201,6 +201,15 @@ pub const BUILT_IN: &[BuiltIn] = &[
     BuiltIn { id: "dogs-page", name: "Dogs", category: Category::Decorative, colour: None, background: Some("dogs"), paper: None, body: "" },
     BuiltIn { id: "bows-page", name: "Bows", category: Category::Decorative, colour: None, background: Some("bows"), paper: None, body: "" },
     BuiltIn {
+        id: "arabesque-page",
+        name: "Arabesque",
+        category: Category::Decorative,
+        colour: None,
+        background: Some("arabesque"),
+        paper: None,
+        body: "",
+    },
+    BuiltIn {
         id: "leaves-rtl-page",
         name: "Leaves (RTL)",
         category: Category::Decorative,
