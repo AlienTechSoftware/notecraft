@@ -825,3 +825,30 @@
 @id	ui.notebooks_folder_changed	नोटबुक फ़ोल्डर अब {folder} है।
 @id	ui.could_not_save_the_notebooks_folder_error	नोटबुक फ़ोल्डर सहेजा नहीं जा सका: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	नोटबुक फ़ोल्डर खोला नहीं जा सका: {error}
+@id	ui.template_study_guide	अध्ययन मार्गदर्शिका
+@id	ui.template_category_mine	मेरे टेम्पलेट
+@id	ui.template_meeting_notes	बैठक नोट्स
+@id	ui.template_category_academic	शैक्षणिक
+@id	ui.template_category_blank	खाली
+@id	ui.template_category_planners	योजनाकार
+@id	ui.template_to_do_list	करने की सूची
+@id	ui.template_grid	ग्रिड
+@id	ui.template_lecture_notes	व्याख्यान नोट्स
+@id	ui.template_project_overview	परियोजना अवलोकन
+@id	ui.template_college_ruled	रूल्ड
+@id	ui.template_weekly_planner	साप्ताहिक योजनाकार
+@id	ui.template_category_business	व्यवसाय
+@id	ui.template_pale_yellow_page	हल्का पीला पेज
+@id	ui.template_mint_page	पुदीना पेज
+@id	ui.template_sky_blue_page	आसमानी पेज
+@id	ui.template_pink_page	गुलाबी पेज
+@id	ui.template_grey_page	भूरा पेज
+@id	ui.template_category_decorative	सजावटी
+@id	ui.template_leaves_page	पत्तियाँ
+@id	ui.template_butterflies_page	तितलियाँ
+@id	ui.template_cats_page	बिल्लियाँ
+@id	ui.template_dogs_page	कुत्ते
+@id	ui.template_bows_page	फ़ीते
+@id	ui.template_leaves_rtl_page	पत्तियाँ (RTL)
+@id	ui.template_cats_rtl_page	बिल्लियाँ (RTL)
+@id	ui.template_butterflies_rtl_page	तितलियाँ (RTL)

@@ -825,3 +825,30 @@
 @id	ui.notebooks_folder_changed	ノートブックのフォルダは {folder} になりました。
 @id	ui.could_not_save_the_notebooks_folder_error	ノートブックのフォルダを保存できませんでした: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	ノートブックのフォルダを開けませんでした: {error}
+@id	ui.template_study_guide	学習ガイド
+@id	ui.template_category_mine	マイテンプレート
+@id	ui.template_meeting_notes	会議メモ
+@id	ui.template_category_academic	学術
+@id	ui.template_category_blank	白紙
+@id	ui.template_category_planners	プランナー
+@id	ui.template_to_do_list	ToDoリスト
+@id	ui.template_grid	グリッド
+@id	ui.template_lecture_notes	講義ノート
+@id	ui.template_project_overview	プロジェクト概要
+@id	ui.template_college_ruled	罫線
+@id	ui.template_weekly_planner	週間プランナー
+@id	ui.template_category_business	ビジネス
+@id	ui.template_pale_yellow_page	薄黄色のページ
+@id	ui.template_mint_page	ミント色のページ
+@id	ui.template_sky_blue_page	空色のページ
+@id	ui.template_pink_page	ピンクのページ
+@id	ui.template_grey_page	グレーのページ
+@id	ui.template_category_decorative	装飾
+@id	ui.template_leaves_page	葉
+@id	ui.template_butterflies_page	蝶
+@id	ui.template_cats_page	猫
+@id	ui.template_dogs_page	犬
+@id	ui.template_bows_page	リボン
+@id	ui.template_leaves_rtl_page	葉 (RTL)
+@id	ui.template_cats_rtl_page	猫 (RTL)
+@id	ui.template_butterflies_rtl_page	蝶 (RTL)

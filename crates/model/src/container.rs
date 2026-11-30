@@ -23,6 +23,10 @@ pub struct Container {
     pub width: f32,
     /// How many of the page's blocks, in order, are in this box.
     pub blocks: usize,
+    /// Whether this box is the page's background (Set Picture as Background): its picture is
+    /// drawn behind the page, where a normal click does not reach it. Cleared, the box is an
+    /// ordinary one again, in the same place.
+    pub background: bool,
 }
 
 /// The narrowest a container may be, so one cannot be dragged into nothing.
@@ -30,12 +34,14 @@ pub const MIN_WIDTH: f32 = 120.0;
 
 impl Container {
     pub fn new(x: f32, y: f32, width: f32, blocks: usize) -> Container {
-        Container { x: x.max(0.0), y: y.max(0.0), width: width.max(MIN_WIDTH), blocks }
+        Container { x: x.max(0.0), y: y.max(0.0), width: width.max(MIN_WIDTH), blocks, background: false }
     }
 }
 
-/// Reads the line a page keeps its containers on: `x,y,width,blocks` per box, separated by
-/// semicolons. Anything that does not parse is skipped rather than guessed at.
+/// Reads the line a page keeps its containers on: `x,y,width,blocks[,background]` per box,
+/// separated by semicolons. The fifth field is `1` for a background box and is left out
+/// otherwise, so a page without one reads and writes as it always did. Anything that does not
+/// parse is skipped rather than guessed at.
 pub fn parse(text: &str) -> Vec<Container> {
     text.split(';')
         .filter_map(|part| {
@@ -44,10 +50,16 @@ pub fn parse(text: &str) -> Vec<Container> {
             let y: f32 = fields.next()?.parse().ok()?;
             let width: f32 = fields.next()?.parse().ok()?;
             let blocks: usize = fields.next()?.parse().ok()?;
+            let background = match fields.next() {
+                None => false,
+                Some("1") => true,
+                Some("0") => false,
+                Some(_) => return None,
+            };
             if fields.next().is_some() || !x.is_finite() || !y.is_finite() || !width.is_finite() {
                 return None;
             }
-            Some(Container::new(x, y, width, blocks))
+            Some(Container { background, ..Container::new(x, y, width, blocks) })
         })
         .collect()
 }
@@ -57,9 +69,42 @@ pub fn parse(text: &str) -> Vec<Container> {
 pub fn write(containers: &[Container]) -> String {
     containers
         .iter()
-        .map(|c| format!("{},{},{},{}", c.x.round() as i64, c.y.round() as i64, c.width.round() as i64, c.blocks))
+        .map(|c| {
+            let base = format!("{},{},{},{}", c.x.round() as i64, c.y.round() as i64, c.width.round() as i64, c.blocks);
+            if c.background { format!("{base},1") } else { base }
+        })
         .collect::<Vec<_>>()
         .join("; ")
+}
+
+/// What Set Picture as Background did to a box.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BackgroundChange {
+    /// The box is now the page's background.
+    Set,
+    /// The box is an ordinary box again.
+    Cleared,
+    /// The box holds more than its picture, so it cannot be the background: the words and other
+    /// blocks in it would be hidden. Nothing changed.
+    NeedsOwnBox,
+    /// The block is not in any box. Nothing changed.
+    NoBox,
+}
+
+/// Set Picture as Background, toggled for the box that holds `block` (the picture). A box that
+/// is the background is cleared; any other box becomes one, if it holds only its picture.
+pub fn toggle_background(boxes: &mut [Container], block: usize) -> BackgroundChange {
+    let Some((at, _)) = place(boxes, block) else { return BackgroundChange::NoBox };
+    let b = &mut boxes[at];
+    if b.background {
+        b.background = false;
+        BackgroundChange::Cleared
+    } else if b.blocks != 1 {
+        BackgroundChange::NeedsOwnBox
+    } else {
+        b.background = true;
+        BackgroundChange::Set
+    }
 }
 
 /// The containers to use for a page with `blocks` blocks in it.
@@ -146,6 +191,16 @@ mod tests {
     }
 
     #[test]
+    fn a_background_box_keeps_its_flag_and_an_ordinary_one_keeps_its_line() {
+        let back = Container { background: true, ..Container::new(10.0, 20.0, 300.0, 1) };
+        let line = write(&[back, Container::new(0.0, 0.0, 420.0, 2)]);
+        assert_eq!(line, "10,20,300,1,1; 0,0,420,2", "only a background box carries the extra field");
+        assert_eq!(parse(&line), vec![back, Container::new(0.0, 0.0, 420.0, 2)]);
+        assert!(!parse("1,2,3,4,0")[0].background);
+        assert!(parse("1,2,3,4,yes").is_empty(), "the flag is 1 or 0, nothing else");
+    }
+
+    #[test]
     fn nonsense_is_skipped_not_guessed_at() {
         assert!(parse("").is_empty());
         assert!(parse("garbage").is_empty());
@@ -180,6 +235,34 @@ mod tests {
     fn an_empty_page_has_no_placeholder_box() {
         assert!(fit(&[], 0, 700.0).is_empty());
         assert_eq!(fit(&[Container::new(0.0, 0.0, 400.0, 0)], 0, 700.0).len(), 1);
+    }
+
+    #[test]
+    fn set_picture_as_background_toggles_a_box_that_holds_only_its_picture() {
+        let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1), Container::new(400.0, 0.0, 300.0, 2)];
+        // The first box holds one block, its picture: it becomes the background, and keeps its place.
+        assert_eq!(toggle_background(&mut boxes, 0), BackgroundChange::Set);
+        assert!(boxes[0].background);
+        assert_eq!((boxes[0].x, boxes[0].y, boxes[0].width), (0.0, 0.0, 300.0));
+        // Choosing it again clears it: an ordinary box, still in the same place.
+        assert_eq!(toggle_background(&mut boxes, 0), BackgroundChange::Cleared);
+        assert!(!boxes[0].background);
+        assert_eq!((boxes[0].x, boxes[0].y), (0.0, 0.0));
+    }
+
+    #[test]
+    fn a_box_with_words_in_it_cannot_become_the_background() {
+        // Block 1 shares its box with block 2: making the box a background would hide the words.
+        let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1), Container::new(400.0, 0.0, 300.0, 2)];
+        assert_eq!(toggle_background(&mut boxes, 1), BackgroundChange::NeedsOwnBox);
+        assert!(boxes.iter().all(|c| !c.background), "nothing changed");
+    }
+
+    #[test]
+    fn a_block_in_no_box_changes_nothing() {
+        let mut boxes = vec![Container::new(0.0, 0.0, 300.0, 1)];
+        assert_eq!(toggle_background(&mut boxes, 9), BackgroundChange::NoBox);
+        assert!(!boxes[0].background);
     }
 
     #[test]

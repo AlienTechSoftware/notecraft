@@ -442,6 +442,28 @@ pub fn show(
     }
     let mut frames: Vec<Rect> = Vec::with_capacity(boxes.len());
 
+    // Background boxes (Set Picture as Background) are drawn first, so the words of every other
+    // box are drawn over them. Each picture is recorded for the right-click menu, and the list of
+    // those pictures' blocks is kept for the menu's check mark.
+    let mut background_blocks: Vec<usize> = Vec::new();
+    for (i, b) in boxes.iter().enumerate().filter(|(_, b)| b.background) {
+        let range = container::blocks_of(boxes, i);
+        let Some(block) = background_picture(blocks, &range) else { continue };
+        background_blocks.push(block);
+        let frame = background_frame(area, b, zoom, blocks.get(block));
+        if let Some(Block::Image { src, .. }) = blocks.get(block)
+            && let Ok((_, _, bytes)) = crate::imagemenu::validate_and_read_image(page_dir, src)
+        {
+            let pad = PAD * zoom;
+            let rect = frame.shrink(pad);
+            egui::Image::from_bytes(format!("bytes://notecraft-background-box/{src}"), egui::load::Bytes::from(bytes))
+                .fit_to_exact_size(rect.size())
+                .paint_at(ui, rect);
+            crate::preview::record_rendered_image(ui.ctx(), block, rect, src);
+        }
+    }
+    ui.data_mut(|d| d.insert_temp(background_blocks_id(), background_blocks));
+
     for i in 0..boxes.len() {
         let Some(b) = boxes.get(i).copied() else { continue };
         let range = container::blocks_of(boxes, i);
@@ -464,6 +486,16 @@ pub fn show(
         let first_drawn = range.clone().find(|&n| blocks.get(n).is_some() && !pageedit::is_title_echo(blocks, n, shown_title));
         let head = if first_drawn.is_some() { crate::block_emoji::HEADER_ROW * zoom } else { 0.0 };
         let at = pos2(area.min.x + b.x * zoom, area.min.y + b.y * zoom + head);
+        // A background box's picture was drawn behind the page above. It is not a block to select,
+        // move or type into: only its right-click menu is reached, through the recorded picture.
+        if b.background && background_picture(blocks, &range).is_some() {
+            let frame = background_frame(area, &b, zoom, background_picture(blocks, &range).and_then(|n| blocks.get(n)));
+            out.shown_widths.push(b.width);
+            frames.push(frame);
+            bottom = bottom.max(frame.max.y);
+            right = right.max(frame.max.x);
+            continue;
+        }
         if let Some(first) = first_drawn {
             let row = Rect::from_min_size(pos2(at.x + PAD * zoom, at.y - head), vec2(b.width * zoom, head));
             let mut head_ui = ui.new_child(egui::UiBuilder::new().max_rect(row));
@@ -1840,6 +1872,27 @@ fn page_points_right(area: Rect, right: f32, zoom: f32) -> f32 {
     if zoom > 0.0 { ((right - area.min.x) / zoom).max(0.0) } else { 0.0 }
 }
 
+/// The list of blocks that are pictures of background boxes, kept for the picture menu's check mark.
+pub fn background_blocks_id() -> egui::Id {
+    egui::Id::new("background-picture-blocks")
+}
+
+/// The first picture block of a box, if the box holds one.
+fn background_picture(blocks: &[Block], range: &std::ops::Range<usize>) -> Option<usize> {
+    range.clone().find(|&n| matches!(blocks.get(n), Some(Block::Image { .. })))
+}
+
+/// Where a background box is drawn: at its place and width, as tall as its picture (or two thirds
+/// of its width when the picture has no height of its own).
+fn background_frame(area: Rect, b: &notecraft_model::Container, zoom: f32, picture: Option<&Block>) -> Rect {
+    let pad = PAD * zoom;
+    let height = match picture {
+        Some(Block::Image { height: Some(h), .. }) => *h,
+        _ => b.width * 0.66,
+    };
+    Rect::from_min_size(pos2(area.min.x + b.x * zoom, area.min.y + b.y * zoom), vec2(b.width * zoom + 2.0 * pad, height * zoom + 2.0 * pad))
+}
+
 fn block_has_image(block: &Block) -> bool {
     match block {
         Block::Image { .. } => true,
@@ -2185,7 +2238,7 @@ fn start_a_box(blocks: &mut Vec<Block>, boxes: &mut Vec<Container>, caret: &mut 
     blocks.push(Block::Paragraph(Vec::new(), Vec::new()));
     let block_idx = blocks.len() - 1;
     let box_idx = boxes.len();
-    boxes.push(Container { x: at.x, y: at.y, width, blocks: 1 });
+    boxes.push(Container { x: at.x, y: at.y, width, blocks: 1, background: false });
     log::debug!("CREATE_BOX: i={} at_pos=({:.0},{:.0}) width={:.0} holds_block={} (triggered by click)", box_idx, at.x, at.y, width, block_idx);
     *caret = Some(pageedit::Caret {
         block: block_idx,

@@ -825,3 +825,30 @@
 @id	ui.notebooks_folder_changed	نوٹ بکس کا فولڈر اب {folder} ہے۔
 @id	ui.could_not_save_the_notebooks_folder_error	نوٹ بکس کا فولڈر محفوظ نہیں ہو سکا: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	نوٹ بکس کا فولڈر نہیں کھولا جا سکا: {error}
+@id	ui.template_study_guide	مطالعاتی رہنما
+@id	ui.template_category_mine	میرے ٹیمپلیٹس
+@id	ui.template_meeting_notes	میٹنگ نوٹس
+@id	ui.template_category_academic	تعلیمی
+@id	ui.template_category_blank	خالی
+@id	ui.template_category_planners	منصوبہ بندی
+@id	ui.template_to_do_list	کاموں کی فہرست
+@id	ui.template_grid	گرڈ
+@id	ui.template_lecture_notes	لیکچر نوٹس
+@id	ui.template_project_overview	منصوبے کا جائزہ
+@id	ui.template_college_ruled	لکیر دار
+@id	ui.template_weekly_planner	ہفتہ وار منصوبہ ساز
+@id	ui.template_category_business	کاروبار
+@id	ui.template_pale_yellow_page	ہلکا پیلا صفحہ
+@id	ui.template_mint_page	پودینہ صفحہ
+@id	ui.template_sky_blue_page	آسمانی نیلا صفحہ
+@id	ui.template_pink_page	گلابی صفحہ
+@id	ui.template_grey_page	خاکستری صفحہ
+@id	ui.template_category_decorative	آرائشی
+@id	ui.template_leaves_page	پتے
+@id	ui.template_butterflies_page	تتلیاں
+@id	ui.template_cats_page	بلیاں
+@id	ui.template_dogs_page	کتے
+@id	ui.template_bows_page	فیتے
+@id	ui.template_leaves_rtl_page	پتے (RTL)
+@id	ui.template_cats_rtl_page	بلیاں (RTL)
+@id	ui.template_butterflies_rtl_page	تتلیاں (RTL)

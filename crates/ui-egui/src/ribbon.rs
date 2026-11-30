@@ -267,6 +267,13 @@ pub enum Act {
         highlight: bool,
         current: Option<String>,
     },
+    /// A picture's menu: Set Picture as Background, toggled for the box that holds the picture
+    /// (given by the picture's block).
+    SetPictureBackground(usize),
+    /// Page Color > More Colors: open the colour picker for the page's own colour.
+    OpenMorePageColours {
+        current: Option<egui::Color32>,
+    },
     SetLayout(Layout),
     /// Sort the table's rows by the caret's column: true for descending (issue #171).
     TableSort(bool),
@@ -997,6 +1004,7 @@ fn strip_button(ui: &mut Ui, icon: SplitIcon, label: &str, tip: &str, menu: bool
     let icon_rect = Rect::from_center_size(egui::pos2(rect.left() + 15.0, rect.center().y), vec2(20.0, 20.0));
     match icon {
         SplitIcon::Icon(icon) => icons::paint_ribbon(ui, icon_rect, icon, if enabled { t.accent } else { t.muted }),
+        SplitIcon::Mark(Mark::Paste) => icons::paint_paste(ui, icon_rect, enabled),
         SplitIcon::Mark(mark) => ribbon_icons::paint(&painter, icon_rect, mark, if enabled { mark.color(t.text, t.accent) } else { t.muted }),
     }
     let pos = egui::pos2(rect.left() + 29.0, rect.center().y - galley.size().y / 2.0);
@@ -1441,6 +1449,7 @@ fn big_split(ui: &mut Ui, icon: impl Into<SplitIconArg>, label: &str, tip: &str,
             let colour = if enabled { if icon == Icon::Picture { t.ok } else { t.accent } } else { t.muted };
             icons::paint_ribbon(ui, Rect::from_center_size(at, vec2(28.0, 28.0)), icon, colour);
         }
+        SplitIcon::Mark(Mark::Paste) => icons::paint_paste(ui, Rect::from_center_size(at, vec2(24.0, 24.0)), enabled),
         SplitIcon::Mark(mark) => {
             let colour = if enabled { mark.color(t.text, t.accent) } else { t.muted };
             ribbon_icons::paint(&painter, Rect::from_center_size(at, vec2(24.0, 24.0)), mark, colour);
@@ -2149,7 +2158,13 @@ fn paste_buttons(ui: &mut Ui, paste: egui::Response, options: egui::Response, t:
     egui::Popup::menu(&options).show(|ui| {
         picker_title(ui, crate::tl_id!("ui.paste_options"), t);
         let (rich, plain) = if cfg!(target_os = "macos") { ("Cmd+V", "Cmd+Shift+V") } else { ("Ctrl+V", "Ctrl+Shift+V") };
-        let keep = floating::menu_row_shortcut(ui, Some(Glyph::Mark(Mark::Paste)), crate::tl_id!("ui.keep_source_formatting"), rich, t);
+        let keep = floating::menu_row_shortcut(
+            ui,
+            Some(Glyph::Colour("clipboard", include_bytes!("../assets/fluent-color/clipboard.svg"))),
+            crate::tl_id!("ui.keep_source_formatting"),
+            rich,
+            t,
+        );
         first_choice(ui, popup_id, &keep);
         if keep.clicked() {
             acts.push(Act::Paste);
@@ -2801,7 +2816,14 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
     let painter = ui.painter_at(rect);
     small_back(&painter, rect, &resp, on, t);
     let left = Rect::from_center_size(egui::pos2(rect.min.x + 11.0, rect.center().y), vec2(15.0, 15.0));
-    ribbon_icons::paint(&painter, left, mark, mark.color(t.text, t.accent));
+    // Fluent icons where NoteCraft has them: Format Painter in colour, Cut and Copy in monochrome
+    // at the 16px size Fluent draws for small controls.
+    match mark {
+        Mark::Painter => icons::paint_colour_svg(ui, left, "paint_brush", include_bytes!("../assets/fluent-color/paint_brush.svg"), ui.is_enabled()),
+        Mark::Cut => icons::paint_mono_svg(ui, left, "cut16", include_bytes!("../assets/fluent/cut16.svg"), t.text),
+        Mark::Copy => icons::paint_mono_svg(ui, left, "copy16", include_bytes!("../assets/fluent/copy16.svg"), t.text),
+        _ => ribbon_icons::paint(&painter, left, mark, mark.color(t.text, t.accent)),
+    }
     painter.text(egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, font, t.text);
     let enabled = ui.is_enabled();
     let name = label.to_string();
@@ -3299,6 +3321,11 @@ fn page_colour_palette(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<
         }
     });
     ui.label(egui::RichText::new(crate::tl_id!("ui.the_paper_and_colour_apply_to_this_page_only")).small().color(t.muted));
+    // Any other colour, from the same picker Font Colour uses.
+    if ui.button(crate::tl_id!("ui.more_colours")).clicked() {
+        acts.push(Act::OpenMorePageColours { current: None });
+        picked = true;
+    }
     picked
 }
 

@@ -825,3 +825,30 @@
 @id	ui.notebooks_folder_changed	La carpeta de cuadernos es ahora {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	No se pudo guardar la carpeta de cuadernos: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	No se pudo abrir la carpeta de cuadernos: {error}
+@id	ui.template_study_guide	Guía de estudio
+@id	ui.template_category_mine	Mis plantillas
+@id	ui.template_meeting_notes	Notas de reunión
+@id	ui.template_category_academic	Académico
+@id	ui.template_category_blank	En blanco
+@id	ui.template_category_planners	Planificadores
+@id	ui.template_to_do_list	Lista de tareas
+@id	ui.template_grid	Cuadrícula
+@id	ui.template_lecture_notes	Apuntes de clase
+@id	ui.template_project_overview	Resumen del proyecto
+@id	ui.template_college_ruled	Con renglones
+@id	ui.template_weekly_planner	Planificador semanal
+@id	ui.template_category_business	Negocios
+@id	ui.template_pale_yellow_page	Página amarilla
+@id	ui.template_mint_page	Página menta
+@id	ui.template_sky_blue_page	Página azul cielo
+@id	ui.template_pink_page	Página rosa
+@id	ui.template_grey_page	Página gris
+@id	ui.template_category_decorative	Decorativas
+@id	ui.template_leaves_page	Hojas
+@id	ui.template_butterflies_page	Mariposas
+@id	ui.template_cats_page	Gatos
+@id	ui.template_dogs_page	Perros
+@id	ui.template_bows_page	Lazos
+@id	ui.template_leaves_rtl_page	Hojas (RTL)
+@id	ui.template_cats_rtl_page	Gatos (RTL)
+@id	ui.template_butterflies_rtl_page	Mariposas (RTL)

@@ -825,3 +825,30 @@
 @id	ui.notebooks_folder_changed	תיקיית המחברות עכשיו היא {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	לא ניתן לשמור את תיקיית המחברות: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	לא ניתן לפתוח את תיקיית המחברות: {error}
+@id	ui.template_study_guide	מדריך לימוד
+@id	ui.template_category_mine	התבניות שלי
+@id	ui.template_meeting_notes	הערות פגישה
+@id	ui.template_category_academic	אקדמי
+@id	ui.template_category_blank	ריק
+@id	ui.template_category_planners	מתכננים
+@id	ui.template_to_do_list	רשימת משימות
+@id	ui.template_grid	רשת
+@id	ui.template_lecture_notes	הערות הרצאה
+@id	ui.template_project_overview	סקירת פרויקט
+@id	ui.template_college_ruled	משובץ שורות
+@id	ui.template_weekly_planner	מתכנן שבועי
+@id	ui.template_category_business	עסקים
+@id	ui.template_pale_yellow_page	דף צהוב בהיר
+@id	ui.template_mint_page	דף מנטה
+@id	ui.template_sky_blue_page	דף כחול שמיים
+@id	ui.template_pink_page	דף ורוד
+@id	ui.template_grey_page	דף אפור
+@id	ui.template_category_decorative	דקורטיביות
+@id	ui.template_leaves_page	עלים
+@id	ui.template_butterflies_page	פרפרים
+@id	ui.template_cats_page	חתולים
+@id	ui.template_dogs_page	כלבים
+@id	ui.template_bows_page	פפיונים
+@id	ui.template_leaves_rtl_page	עלים (RTL)
+@id	ui.template_cats_rtl_page	חתולים (RTL)
+@id	ui.template_butterflies_rtl_page	פרפרים (RTL)

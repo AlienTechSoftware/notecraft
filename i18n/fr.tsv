@@ -825,3 +825,30 @@
 @id	ui.notebooks_folder_changed	Le dossier des carnets est maintenant {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	Impossible d’enregistrer le dossier des carnets : {error}
 @id	ui.could_not_open_the_notebooks_folder_error	Impossible d’ouvrir le dossier des carnets : {error}
+@id	ui.template_study_guide	Guide d'étude
+@id	ui.template_category_mine	Mes modèles
+@id	ui.template_meeting_notes	Notes de réunion
+@id	ui.template_category_academic	Universitaire
+@id	ui.template_category_blank	Vierge
+@id	ui.template_category_planners	Planificateurs
+@id	ui.template_to_do_list	Liste de tâches
+@id	ui.template_grid	Quadrillé
+@id	ui.template_lecture_notes	Notes de cours
+@id	ui.template_project_overview	Vue d'ensemble du projet
+@id	ui.template_college_ruled	Ligné
+@id	ui.template_weekly_planner	Planificateur hebdomadaire
+@id	ui.template_category_business	Affaires
+@id	ui.template_pale_yellow_page	Page jaune pâle
+@id	ui.template_mint_page	Page menthe
+@id	ui.template_sky_blue_page	Page bleu ciel
+@id	ui.template_pink_page	Page rose
+@id	ui.template_grey_page	Page grise
+@id	ui.template_category_decorative	Décoratifs
+@id	ui.template_leaves_page	Feuilles
+@id	ui.template_butterflies_page	Papillons
+@id	ui.template_cats_page	Chats
+@id	ui.template_dogs_page	Chiens
+@id	ui.template_bows_page	Nœuds
+@id	ui.template_leaves_rtl_page	Feuilles (RTL)
+@id	ui.template_cats_rtl_page	Chats (RTL)
+@id	ui.template_butterflies_rtl_page	Papillons (RTL)

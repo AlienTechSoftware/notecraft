@@ -34,6 +34,10 @@ pub struct BuiltIn {
     pub category: Category,
     /// The paper it is drawn on (see `page.paper`), if it has one.
     pub paper: Option<&'static str>,
+    /// The background picture it is drawn over (see `page.background`), if it has one.
+    pub background: Option<&'static str>,
+    /// The page colour it is given (see `page.page-color`), if it has one.
+    pub colour: Option<&'static str>,
     /// Its words, as Markdown. Empty for a template that is only paper.
     pub body: &'static str,
 }
@@ -45,12 +49,15 @@ pub enum Category {
     Blank,
     Business,
     Planners,
+    /// Pages with a colour or a picture behind them.
+    Decorative,
     /// Pages saved as templates.
     Mine,
 }
 
 impl Category {
-    pub const ALL: [Category; 5] = [Category::Academic, Category::Blank, Category::Business, Category::Planners, Category::Mine];
+    pub const ALL: [Category; 6] =
+        [Category::Academic, Category::Blank, Category::Business, Category::Planners, Category::Decorative, Category::Mine];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -58,6 +65,7 @@ impl Category {
             Category::Blank => "blank",
             Category::Business => "business",
             Category::Planners => "planners",
+            Category::Decorative => "decorative",
             Category::Mine => "mine",
         }
     }
@@ -69,6 +77,7 @@ impl Category {
             Category::Blank => "Blank",
             Category::Business => "Business",
             Category::Planners => "Planners",
+            Category::Decorative => "Decorative",
             Category::Mine => "My Templates",
         }
     }
@@ -79,6 +88,8 @@ pub const BUILT_IN: &[BuiltIn] = &[
         id: "lecture-notes",
         name: "Lecture Notes",
         category: Category::Academic,
+        colour: None,
+        background: None,
         paper: Some("college"),
         body: "## Course and lecture\n\n## Key ideas\n\n- \n\n## Notes\n\n## Questions to follow up\n\n- [ ] \n\n## Summary\n",
     },
@@ -86,15 +97,27 @@ pub const BUILT_IN: &[BuiltIn] = &[
         id: "study-guide",
         name: "Study Guide",
         category: Category::Academic,
+        colour: None,
+        background: None,
         paper: None,
         body: "## Topic\n\n## Terms to know\n\n| Term | Meaning |\n| --- | --- |\n|  |  |\n\n## Main points\n\n1. \n\n## Practice\n\n- [ ] \n",
     },
-    BuiltIn { id: "college-ruled", name: "College Ruled", category: Category::Blank, paper: Some("college"), body: "" },
-    BuiltIn { id: "grid", name: "Grid", category: Category::Blank, paper: Some("grid-medium"), body: "" },
+    BuiltIn {
+        id: "college-ruled",
+        name: "College Ruled",
+        category: Category::Blank,
+        colour: None,
+        background: None,
+        paper: Some("college"),
+        body: "",
+    },
+    BuiltIn { id: "grid", name: "Grid", category: Category::Blank, colour: None, background: None, paper: Some("grid-medium"), body: "" },
     BuiltIn {
         id: "meeting-notes",
         name: "Meeting Notes",
         category: Category::Business,
+        colour: None,
+        background: None,
         paper: None,
         body: "## Attendees\n\n- \n\n## Agenda\n\n1. \n\n## Notes\n\n## Decisions\n\n- \n\n## Action items\n\n- [ ] \n",
     },
@@ -102,6 +125,8 @@ pub const BUILT_IN: &[BuiltIn] = &[
         id: "project-overview",
         name: "Project Overview",
         category: Category::Business,
+        colour: None,
+        background: None,
         paper: None,
         body: "## Goal\n\n## Scope\n\n## Milestones\n\n| Milestone | Owner | Due |\n| --- | --- | --- |\n|  |  |  |\n\n## Risks\n\n- \n\n## Next steps\n\n- [ ] \n",
     },
@@ -109,6 +134,8 @@ pub const BUILT_IN: &[BuiltIn] = &[
         id: "to-do-list",
         name: "To Do List",
         category: Category::Planners,
+        colour: None,
+        background: None,
         paper: None,
         body: "## Today\n\n- [ ] \n\n## This week\n\n- [ ] \n\n## Later\n\n- [ ] \n",
     },
@@ -116,8 +143,89 @@ pub const BUILT_IN: &[BuiltIn] = &[
         id: "weekly-planner",
         name: "Weekly Planner",
         category: Category::Planners,
+        colour: None,
+        background: None,
         paper: None,
         body: "## Monday\n\n- [ ] \n\n## Tuesday\n\n- [ ] \n\n## Wednesday\n\n- [ ] \n\n## Thursday\n\n- [ ] \n\n## Friday\n\n- [ ] \n\n## Weekend\n\n- [ ] \n",
+    },
+    // Coloured pages: the page itself is the colour, with no lines.
+    BuiltIn {
+        id: "pale-yellow-page",
+        name: "Pale Yellow Page",
+        category: Category::Blank,
+        colour: Some("#FFF4B8"),
+        background: None,
+        paper: None,
+        body: "",
+    },
+    BuiltIn { id: "mint-page", name: "Mint Page", category: Category::Decorative, colour: Some("#D8F3E4"), background: None, paper: None, body: "" },
+    BuiltIn {
+        id: "sky-blue-page",
+        name: "Sky Blue Page",
+        category: Category::Blank,
+        colour: Some("#D6EBFA"),
+        background: None,
+        paper: None,
+        body: "",
+    },
+    BuiltIn { id: "pink-page", name: "Pink Page", category: Category::Decorative, colour: Some("#FADCE8"), background: None, paper: None, body: "" },
+    BuiltIn { id: "grey-page", name: "Grey Page", category: Category::Decorative, colour: Some("#E6E8EB"), background: None, paper: None, body: "" },
+    // Pages with a repeating picture behind the words. The picture is a name the app draws.
+    BuiltIn {
+        id: "leaves-page",
+        name: "Leaves",
+        category: Category::Decorative,
+        colour: None,
+        background: Some("leaves-margin-ltr"),
+        paper: None,
+        body: "",
+    },
+    BuiltIn {
+        id: "butterflies-page",
+        name: "Butterflies",
+        category: Category::Decorative,
+        colour: None,
+        background: Some("butterflies-margin-ltr"),
+        paper: None,
+        body: "",
+    },
+    BuiltIn {
+        id: "cats-page",
+        name: "Cats",
+        category: Category::Decorative,
+        colour: None,
+        background: Some("cats-margin-ltr"),
+        paper: None,
+        body: "",
+    },
+    BuiltIn { id: "dogs-page", name: "Dogs", category: Category::Decorative, colour: None, background: Some("dogs"), paper: None, body: "" },
+    BuiltIn { id: "bows-page", name: "Bows", category: Category::Decorative, colour: None, background: Some("bows"), paper: None, body: "" },
+    BuiltIn {
+        id: "leaves-rtl-page",
+        name: "Leaves (RTL)",
+        category: Category::Decorative,
+        colour: None,
+        background: Some("leaves-margin-rtl"),
+        paper: None,
+        body: "",
+    },
+    BuiltIn {
+        id: "cats-rtl-page",
+        name: "Cats (RTL)",
+        category: Category::Decorative,
+        colour: None,
+        background: Some("cats-margin-rtl"),
+        paper: None,
+        body: "",
+    },
+    BuiltIn {
+        id: "butterflies-rtl-page",
+        name: "Butterflies (RTL)",
+        category: Category::Decorative,
+        colour: None,
+        background: Some("butterflies-margin-rtl"),
+        paper: None,
+        body: "",
     },
 ];
 
@@ -213,8 +321,11 @@ pub fn new_page(template: &Template, parent: &Path, settings: &Settings) -> Resu
                 if !b.body.is_empty() {
                     fill(&page, b.body)?;
                 }
-                if b.paper.is_some() {
-                    set_appearance(&page, b.paper, None)?;
+                if let Some(picture) = b.background {
+                    crate::page::set_background(&page, Some(picture))?;
+                }
+                if b.paper.is_some() || b.colour.is_some() {
+                    set_appearance(&page, b.paper, b.colour)?;
                 }
                 Ok(())
             })();
@@ -348,8 +459,10 @@ mod tests {
                 assert_eq!(read_node(&page).expect("a page").kind, NodeKind::Page);
                 assert!(!crate::page::load_page(&page).expect("load").has_title, "{}: a new page has no title yet", template.name);
                 let Source::BuiltIn(b) = template.source else { continue };
-                let (paper, _) = crate::page::appearance(&page).expect("appearance");
+                let (paper, colour) = crate::page::appearance(&page).expect("appearance");
                 assert_eq!(paper.as_deref(), b.paper, "{}", b.name);
+                assert_eq!(colour.as_deref(), b.colour, "{}: the page colour the template gives", b.name);
+                assert_eq!(crate::page::background(&page).expect("background").as_deref(), b.background, "{}: the picture it gives", b.name);
                 let text = crate::page::load_page(&page).expect("load").body;
                 if let Some(first) = b.body.lines().find(|l| l.starts_with("## ")) {
                     assert!(text.contains(first.trim_start_matches("## ")), "{} in {format:?}: {text}", b.name);

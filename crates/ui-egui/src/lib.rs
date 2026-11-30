@@ -62,6 +62,7 @@ pub mod mathview;
 pub mod navdrag;
 pub mod navhistory;
 pub mod onlinevideo;
+pub mod page_background;
 pub mod pageedit;
 pub mod pagemenu;
 pub mod pagetext;
@@ -82,6 +83,7 @@ pub mod sectiontabs;
 pub mod snippets;
 pub mod stylus;
 pub mod telemetry_export;
+pub mod template_thumb;
 #[cfg(test)]
 mod testing_dir;
 pub mod textcolour;

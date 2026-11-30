@@ -1,0 +1,260 @@
+//! Thumbnails for the Templates pane: a small page drawn from a template's own words and paper,
+//! in NoteCraft's colours, so the pane shows what a new page will look like without any image
+//! files. The layout comes from the template's Markdown body, so a thumbnail always matches the
+//! page the template makes.
+
+use egui::{Color32, Pos2, Rect, Stroke, pos2, vec2};
+
+/// One thing on the thumbnail, from one line of the template's words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Mark {
+    /// A `#` or `##` heading: a short, dark bar.
+    Heading,
+    /// A plain line of words: a long, light bar.
+    Line,
+    /// A bullet point, as a dot and a bar.
+    Bullet,
+    /// A numbered item, as a small number and a bar.
+    Number,
+    /// A to-do item: a box, filled when checked.
+    Check { checked: bool },
+    /// A table, as the number of rows it has.
+    Table { rows: usize },
+    /// A blank line: a gap.
+    Gap,
+}
+
+/// The marks for a template's Markdown body, in order. A table's rows are one mark.
+pub fn marks(body: &str) -> Vec<Mark> {
+    let mut out: Vec<Mark> = Vec::new();
+    for raw in body.lines() {
+        let line = raw.trim();
+        if line.starts_with('|') {
+            match out.last_mut() {
+                Some(Mark::Table { rows }) => *rows += 1,
+                _ => out.push(Mark::Table { rows: 1 }),
+            }
+            continue;
+        }
+        let mark = if line.is_empty() {
+            Mark::Gap
+        } else if line.starts_with("# ") || line.starts_with("## ") || line == "#" || line == "##" {
+            Mark::Heading
+        } else if line.starts_with("- [ ]") {
+            Mark::Check { checked: false }
+        } else if line.starts_with("- [x]") || line.starts_with("- [X]") {
+            Mark::Check { checked: true }
+        } else if line.starts_with("- ") || line == "-" {
+            Mark::Bullet
+        } else if line.split_once(". ").is_some_and(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())) {
+            Mark::Number
+        } else {
+            Mark::Line
+        };
+        out.push(mark);
+    }
+    out
+}
+
+/// The paper a thumbnail is drawn on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Paper {
+    Plain,
+    Ruled,
+    Grid,
+}
+
+/// The paper for a template's paper name, as `page.paper` writes it.
+pub fn paper_for(name: Option<&str>) -> Paper {
+    match name {
+        Some("grid-medium") | Some("grid") => Paper::Grid,
+        Some(_) => Paper::Ruled,
+        None => Paper::Plain,
+    }
+}
+
+/// The colours a thumbnail is drawn in. They come from the theme, so every theme gets a readable
+/// thumbnail.
+#[derive(Clone, Copy, Debug)]
+pub struct Colours {
+    pub page: Color32,
+    pub rule: Color32,
+    pub words: Color32,
+    pub heading: Color32,
+    pub edge: Color32,
+}
+
+/// Paints the template's page into `rect`: the paper, then its marks from the top down, stopping
+/// where the page ends. A right-to-left layout draws the marks from the right edge.
+pub fn paint(ui: &mut egui::Ui, rect: Rect, body: &str, paper: Paper, colours: Colours, rtl: bool, picture: Option<&str>) {
+    let painter = ui.painter().clone();
+    painter.rect_filled(rect, 2.0, colours.page);
+    // The picture a template gives its page, drawn at thumbnail scale over the colour.
+    if let Some(name) = picture {
+        crate::page_background::paint_scaled(ui, rect, name, rtl, rect.width() / 240.0);
+    }
+    let painter = ui.painter().clone();
+    painter.rect_stroke(rect, 2.0, Stroke::new(1.0, colours.edge), egui::StrokeKind::Inside);
+    let step = 6.0;
+    let inner = rect.shrink(4.0);
+    match paper {
+        Paper::Plain => {}
+        Paper::Ruled => {
+            let mut y = inner.top() + 12.0;
+            while y < inner.bottom() {
+                painter.line_segment([pos2(inner.left(), y), pos2(inner.right(), y)], Stroke::new(0.5, colours.rule));
+                y += step;
+            }
+        }
+        Paper::Grid => {
+            let mut y = inner.top();
+            while y < inner.bottom() {
+                painter.line_segment([pos2(inner.left(), y), pos2(inner.right(), y)], Stroke::new(0.5, colours.rule));
+                y += step;
+            }
+            let mut x = inner.left();
+            while x < inner.right() {
+                painter.line_segment([pos2(x, inner.top()), pos2(x, inner.bottom())], Stroke::new(0.5, colours.rule));
+                x += step;
+            }
+        }
+    }
+    let mut y = inner.top() + 2.0;
+    let x_at = |offset: f32| -> f32 { if rtl { inner.right() - offset } else { inner.left() + offset } };
+    // The bar for one line of words, starting `from` in from the margin and `len` long, at height `at`.
+    let span = |at: f32, from: f32, len: f32| -> [Pos2; 2] {
+        let a = x_at(from);
+        let b = if rtl { a - len } else { a + len };
+        [pos2(a, at + 2.0), pos2(b, at + 2.0)]
+    };
+    for mark in marks(body) {
+        if y > inner.bottom() - 3.0 {
+            break;
+        }
+        match mark {
+            Mark::Gap => y += 3.0,
+            Mark::Heading => {
+                painter.line_segment(span(y, 0.0, inner.width() * 0.7), Stroke::new(2.4, colours.heading));
+                y += 6.0;
+            }
+            Mark::Line => {
+                painter.line_segment(span(y, 0.0, inner.width()), Stroke::new(1.2, colours.words));
+                y += 4.0;
+            }
+            Mark::Bullet => {
+                painter.circle_filled(pos2(x_at(1.5), y + 2.0), 1.2, colours.words);
+                painter.line_segment(span(y, 5.0, inner.width() - 5.0), Stroke::new(1.2, colours.words));
+                y += 4.5;
+            }
+            Mark::Number => {
+                painter.line_segment(span(y, 6.0, inner.width() - 6.0), Stroke::new(1.2, colours.words));
+                y += 4.5;
+            }
+            Mark::Check { checked } => {
+                let b = if rtl {
+                    // The box sits at the margin edge, so the text bar that starts 5 points in does not run into it.
+                    Rect::from_min_size(pos2(x_at(0.0) - 3.0, y), vec2(3.0, 3.0))
+                } else {
+                    Rect::from_min_size(pos2(x_at(0.0), y), vec2(3.0, 3.0))
+                };
+                painter.rect_stroke(b, 0.5, Stroke::new(0.8, colours.words), egui::StrokeKind::Inside);
+                if checked {
+                    painter.rect_filled(b.shrink(0.8), 0.0, colours.heading);
+                }
+                painter.line_segment(span(y, 5.0, inner.width() - 5.0), Stroke::new(1.2, colours.words));
+                y += 4.5;
+            }
+            Mark::Table { rows } => {
+                let h = (rows as f32) * 3.0;
+                let table = Rect::from_min_max(pos2(inner.left(), y), pos2(inner.right(), (y + h).min(inner.bottom())));
+                painter.rect_stroke(table, 0.0, Stroke::new(0.6, colours.words), egui::StrokeKind::Inside);
+                y += h + 2.0;
+            }
+        }
+    }
+}
+
+/// The words of a saved page as the marks above read them. A Markdown page is already that. An
+/// HTML page has its tags turned into the same lines: headings and list items keep their shape,
+/// and every other tag goes.
+pub fn plain_words(text: &str, html: bool) -> String {
+    if !html {
+        return text.to_string();
+    }
+    let mut out = String::new();
+    let mut tag = String::new();
+    let mut in_tag = false;
+    for ch in text.chars() {
+        if in_tag {
+            if ch == '>' {
+                in_tag = false;
+                let closing = tag.starts_with('/');
+                let name = tag.trim_start_matches('/').split_whitespace().next().unwrap_or("").to_ascii_lowercase();
+                match (name.as_str(), closing) {
+                    ("h1" | "h2" | "h3" | "h4" | "h5" | "h6", false) => out.push_str("\n## "),
+                    ("li", false) => out.push_str("\n- "),
+                    ("p" | "div" | "li" | "tr" | "br" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6", _) => out.push('\n'),
+                    _ => {}
+                }
+                tag.clear();
+            } else {
+                tag.push(ch);
+            }
+        } else if ch == '<' {
+            in_tag = true;
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use notecraft_store::page_templates::BUILT_IN;
+
+    #[test]
+    fn headings_bullets_and_checks_are_read_from_the_words() {
+        let got = marks("## Key ideas\n\n- one\n- [ ] two\n- [x] three\n1. four\nplain words\n");
+        assert_eq!(
+            got,
+            vec![Mark::Heading, Mark::Gap, Mark::Bullet, Mark::Check { checked: false }, Mark::Check { checked: true }, Mark::Number, Mark::Line,]
+        );
+    }
+
+    #[test]
+    fn a_table_is_one_mark_with_its_rows_counted() {
+        let got = marks("| Term | Meaning |\n| --- | --- |\n|  |  |\n");
+        assert_eq!(got, vec![Mark::Table { rows: 3 }]);
+    }
+
+    #[test]
+    fn every_built_in_template_has_a_thumbnail_to_draw() {
+        for template in BUILT_IN {
+            let got = marks(template.body);
+            if template.body.is_empty() {
+                assert!(got.is_empty(), "{} is only paper", template.id);
+            } else {
+                assert!(!got.is_empty(), "{} has words, so it has marks", template.id);
+            }
+        }
+    }
+
+    #[test]
+    fn html_words_keep_their_shape_and_lose_their_tags() {
+        let words = plain_words("<h2>Title</h2><p>Some <b>bold</b> text</p><ul><li>one</li></ul>", true);
+        assert!(words.contains("## Title"), "{words:?}");
+        assert!(words.contains("Some bold text"), "{words:?}");
+        assert!(words.contains("- one"), "{words:?}");
+        assert!(!words.contains('<'), "no tags are left: {words:?}");
+        assert_eq!(plain_words("## kept", false), "## kept");
+    }
+
+    #[test]
+    fn paper_names_map_to_the_three_papers() {
+        assert_eq!(paper_for(None), Paper::Plain);
+        assert_eq!(paper_for(Some("college")), Paper::Ruled);
+        assert_eq!(paper_for(Some("grid-medium")), Paper::Grid);
+    }
+}

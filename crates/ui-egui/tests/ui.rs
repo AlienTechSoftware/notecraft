@@ -13862,6 +13862,19 @@ fn page_templates_add_pages_and_keep_this_page_as_one() {
     assert_eq!(mine[0]["name"], json!("Idea board"));
     review(&mut h, "page_templates_saved");
 
+    // The list of templates scrolls: the new template is at its end, so scroll it into view as a
+    // person would, with the pointer over the list (above the name field).
+    let field = h.get_by_label("Template name").rect().center();
+    h.input_mut().events.push(egui::Event::PointerMoved(egui::pos2(field.x, field.y - 120.0)));
+    pump(&mut h);
+    h.input_mut().events.push(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -2000.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    });
+    settle(&mut h);
     h.get_by_label("Idea board").click();
     settle(&mut h);
     let (copy, _, _) = page(&mut h);
@@ -17696,7 +17709,7 @@ fn a_selected_picture_and_box_open_their_menus_from_the_keyboard() {
     // The arrows move through the menu; they do not move off the picture behind it.
     h.key_press(egui::Key::ArrowDown);
     settle(&mut h);
-    assert_eq!(focused_label(&h).as_deref(), Some("Copy Text from Picture"), "Down moves to the next row");
+    assert_eq!(focused_label(&h).as_deref(), Some("Set Picture as Background"), "Down moves to the next row");
     assert_eq!(look_at(&mut h).pointer("/page/selectedImage").and_then(Value::as_u64), Some(0), "and the picture stays selected");
     assert!(h.query_by_label("Save picture as...").is_some(), "with its menu open");
     h.key_press(egui::Key::Escape);

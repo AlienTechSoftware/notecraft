@@ -825,3 +825,30 @@
 @id	ui.notebooks_folder_changed	Папка блокнотов теперь: {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	Не удалось сохранить папку блокнотов: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	Не удалось открыть папку блокнотов: {error}
+@id	ui.template_study_guide	Учебное пособие
+@id	ui.template_category_mine	Мои шаблоны
+@id	ui.template_meeting_notes	Заметки о встрече
+@id	ui.template_category_academic	Академические
+@id	ui.template_category_blank	Пустые
+@id	ui.template_category_planners	Планировщики
+@id	ui.template_to_do_list	Список дел
+@id	ui.template_grid	Клетка
+@id	ui.template_lecture_notes	Конспект лекции
+@id	ui.template_project_overview	Обзор проекта
+@id	ui.template_college_ruled	В линейку
+@id	ui.template_weekly_planner	Недельный планировщик
+@id	ui.template_category_business	Деловые
+@id	ui.template_pale_yellow_page	Бледно-жёлтая страница
+@id	ui.template_mint_page	Мятная страница
+@id	ui.template_sky_blue_page	Голубая страница
+@id	ui.template_pink_page	Розовая страница
+@id	ui.template_grey_page	Серая страница
+@id	ui.template_category_decorative	Декоративные
+@id	ui.template_leaves_page	Листья
+@id	ui.template_butterflies_page	Бабочки
+@id	ui.template_cats_page	Кошки
+@id	ui.template_dogs_page	Собаки
+@id	ui.template_bows_page	Банты
+@id	ui.template_leaves_rtl_page	Листья (RTL)
+@id	ui.template_cats_rtl_page	Кошки (RTL)
+@id	ui.template_butterflies_rtl_page	Бабочки (RTL)

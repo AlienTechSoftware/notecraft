@@ -825,3 +825,30 @@
 @id	ui.notebooks_folder_changed	پوشه دفترچه‌ها اکنون {folder} است.
 @id	ui.could_not_save_the_notebooks_folder_error	پوشه دفترچه‌ها ذخیره نشد: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	پوشه دفترچه‌ها باز نشد: {error}
+@id	ui.template_study_guide	راهنمای مطالعه
+@id	ui.template_category_mine	الگوهای من
+@id	ui.template_meeting_notes	یادداشت جلسه
+@id	ui.template_category_academic	آکادمیک
+@id	ui.template_category_blank	خالی
+@id	ui.template_category_planners	برنامه‌ریزها
+@id	ui.template_to_do_list	فهرست کارها
+@id	ui.template_grid	شبکه
+@id	ui.template_lecture_notes	یادداشت درس
+@id	ui.template_project_overview	مرور پروژه
+@id	ui.template_college_ruled	خط‌دار
+@id	ui.template_weekly_planner	برنامه هفتگی
+@id	ui.template_category_business	کسب‌وکار
+@id	ui.template_pale_yellow_page	صفحه زرد روشن
+@id	ui.template_mint_page	صفحه نعنایی
+@id	ui.template_sky_blue_page	صفحه آبی آسمانی
+@id	ui.template_pink_page	صفحه صورتی
+@id	ui.template_grey_page	صفحه خاکستری
+@id	ui.template_category_decorative	تزئینی
+@id	ui.template_leaves_page	برگ‌ها
+@id	ui.template_butterflies_page	پروانه‌ها
+@id	ui.template_cats_page	گربه‌ها
+@id	ui.template_dogs_page	سگ‌ها
+@id	ui.template_bows_page	پاپیون‌ها
+@id	ui.template_leaves_rtl_page	برگ‌ها (RTL)
+@id	ui.template_cats_rtl_page	گربه‌ها (RTL)
+@id	ui.template_butterflies_rtl_page	پروانه‌ها (RTL)

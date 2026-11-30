@@ -1803,6 +1803,22 @@
 @id	ui.colour_green_field	$$$Green:@@@
 @id	ui.colour_blue_field	$$$Blue:@@@
 @id	ui.colour_hex_field	$$$Hex:@@@
+@id	ui.template_pale_yellow_page	$$$Pale Yellow Page@@@
+@id	ui.template_mint_page	$$$Mint Page@@@
+@id	ui.template_sky_blue_page	$$$Sky Blue Page@@@
+@id	ui.template_pink_page	$$$Pink Page@@@
+@id	ui.template_grey_page	$$$Grey Page@@@
+@id	ui.template_category_decorative	$$$Decorative@@@
+@id	ui.template_leaves_page	$$$Leaves@@@
+@id	ui.template_butterflies_page	$$$Butterflies@@@
+@id	ui.template_cats_page	$$$Cats@@@
+@id	ui.template_dogs_page	$$$Dogs@@@
+@id	ui.template_bows_page	$$$Bows@@@
+@id	ui.set_picture_as_background	$$$Set Picture as Background@@@
+@id	ui.template_leaves_rtl_page	$$$Leaves (RTL)@@@
+@id	ui.template_cats_rtl_page	$$$Cats (RTL)@@@
+@id	ui.template_butterflies_rtl_page	$$$Butterflies (RTL)@@@
+@id	ui.picture_background_needs_own_box	$$$A picture can be the background only when it is alone in its box@@@
 @id	ui.bullet_library	$$$Bullet Library@@@
 @id	ui.numbering_library	$$$Numbering Library@@@
 @id	ui.list_none	$$$None@@@

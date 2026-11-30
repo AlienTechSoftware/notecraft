@@ -3,7 +3,7 @@
   "badges": {
     "linux": "83.4%",
     "macos": "not measured",
-    "windows": "87.7%"
+    "windows": "86.4%"
   },
   "platforms": {
     "linux": {
@@ -84,84 +84,104 @@
     "windows": {
       "crates": {
         "android": {
-          "count": 185,
-          "lines": 95.7
+          "count": 434,
+          "lines": 96.3
         },
         "apps/notecraft": {
-          "count": 544,
-          "lines": 55.5
+          "count": 1731,
+          "lines": 50.5
         },
         "apps/notecraft-cli": {
-          "count": 314,
-          "lines": 55.1
+          "count": 891,
+          "lines": 51.1
         },
         "apps/notecraft-setup": {
-          "count": 237,
-          "lines": 85.2
+          "count": 804,
+          "lines": 84.1
+        },
+        "crates/craft-update": {
+          "count": 11500,
+          "lines": 58.4
         },
         "crates/diagram": {
-          "count": 320,
+          "count": 640,
           "lines": 97.5
         },
         "crates/engine": {
-          "count": 1123,
-          "lines": 94.1
+          "count": 5373,
+          "lines": 93.3
         },
         "crates/formats": {
-          "count": 2824,
-          "lines": 98.2
+          "count": 9117,
+          "lines": 97.3
         },
         "crates/import": {
-          "count": 1619,
-          "lines": 87.7
+          "count": 6329,
+          "lines": 82.8
         },
         "crates/ink": {
-          "count": 1446,
-          "lines": 98.8
+          "count": 5787,
+          "lines": 97.4
         },
         "crates/input-language": {
-          "count": 48,
+          "count": 96,
           "lines": 27.1
         },
         "crates/math": {
-          "count": 1095,
+          "count": 2190,
           "lines": 95.7
         },
         "crates/mcp": {
-          "count": 493,
+          "count": 986,
           "lines": 86.6
         },
         "crates/model": {
-          "count": 1461,
-          "lines": 98.6
+          "count": 5006,
+          "lines": 98.7
+        },
+        "crates/ocr": {
+          "count": 413,
+          "lines": 84.0
         },
         "crates/onenote": {
-          "count": 1876,
-          "lines": 94.5
+          "count": 6073,
+          "lines": 94.0
+        },
+        "crates/search": {
+          "count": 196,
+          "lines": 98.5
         },
         "crates/store": {
-          "count": 3202,
-          "lines": 89.5
+          "count": 12200,
+          "lines": 90.3
         },
         "crates/text": {
-          "count": 539,
-          "lines": 97.0
+          "count": 1384,
+          "lines": 97.3
         },
         "crates/ui-egui": {
-          "count": 26894,
-          "lines": 85.1
+          "count": 121476,
+          "lines": 87.7
+        },
+        "crates/voice-core": {
+          "count": 410,
+          "lines": 92.2
+        },
+        "crates/voice-runtime": {
+          "count": 916,
+          "lines": 66.4
         }
       },
       "measured": {
-        "commit": "d3b867d",
-        "date": "2026-11-14",
+        "commit": "e1150d68",
+        "date": "2026-11-29",
         "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-        "tool": "cargo-llvm-cov 0.9.1"
+        "tool": "cargo-llvm-cov 0.9.2"
       },
       "total": {
-        "functions": 87.8,
-        "lines": 87.7,
-        "regions": 87.6
+        "functions": 84.4,
+        "lines": 86.4,
+        "regions": 86.5
       }
     }
   }

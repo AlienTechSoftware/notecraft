@@ -825,3 +825,30 @@
 @id	ui.notebooks_folder_changed	Der Notizbuch-Ordner ist jetzt {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	Der Notizbuch-Ordner konnte nicht gespeichert werden: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	Der Notizbuch-Ordner konnte nicht geöffnet werden: {error}
+@id	ui.template_study_guide	Lernleitfaden
+@id	ui.template_category_mine	Meine Vorlagen
+@id	ui.template_meeting_notes	Besprechungsnotizen
+@id	ui.template_category_academic	Akademisch
+@id	ui.template_category_blank	Leer
+@id	ui.template_category_planners	Planer
+@id	ui.template_to_do_list	To-do-Liste
+@id	ui.template_grid	Raster
+@id	ui.template_lecture_notes	Vorlesungsnotizen
+@id	ui.template_project_overview	Projektübersicht
+@id	ui.template_college_ruled	Liniert
+@id	ui.template_weekly_planner	Wochenplaner
+@id	ui.template_category_business	Geschäft
+@id	ui.template_pale_yellow_page	Gelbe Seite
+@id	ui.template_mint_page	Minzseite
+@id	ui.template_sky_blue_page	Himmelblaue Seite
+@id	ui.template_pink_page	Rosa Seite
+@id	ui.template_grey_page	Graue Seite
+@id	ui.template_category_decorative	Dekorativ
+@id	ui.template_leaves_page	Blätter
+@id	ui.template_butterflies_page	Schmetterlinge
+@id	ui.template_cats_page	Katzen
+@id	ui.template_dogs_page	Hunde
+@id	ui.template_bows_page	Schleifen
+@id	ui.template_leaves_rtl_page	Blätter (RTL)
+@id	ui.template_cats_rtl_page	Katzen (RTL)
+@id	ui.template_butterflies_rtl_page	Schmetterlinge (RTL)

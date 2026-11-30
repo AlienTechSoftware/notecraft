@@ -86,11 +86,30 @@ pub fn show(ui: &mut Ui, body: egui::Rect, page: &Path, acts: &mut Vec<Act>, t: 
     let Some((at, src)) = state(ui.ctx()) else { return };
 
     let mut picked = false;
+    let picture_block = ui.data(|d| d.get_temp::<usize>(block_id()));
+    let backgrounds = ui.data(|d| d.get_temp::<Vec<usize>>(crate::containers::background_blocks_id())).unwrap_or_default();
     let Some(menu) = floating::point_menu(ui.ctx(), id(), egui::Rect::from_pos(at), |ui| {
         floating::menu_heading(ui, crate::tl_id!("ui.this_picture"), t);
         if floating::menu_row(ui, Some(Glyph::Icon(Icon::Picture)), crate::tl_id!("ui.save_picture_as"), t).clicked() {
             acts.push(Act::SavePictureAs(src.clone()));
             picked = true;
+        }
+        // Set Picture as Background: a check mark while the picture's box is the page's background.
+        // Choosing it again clears the background, and the picture is an ordinary one again.
+        if let Some(picture) = picture_block {
+            let on = backgrounds.contains(&picture);
+            let row = floating::menu_row(ui, None, crate::tl_id!("ui.set_picture_as_background"), t);
+            if on {
+                let c = row.rect;
+                let (x, y) = (c.left() + 12.0, c.center().y);
+                let stroke = egui::Stroke::new(1.6, t.accent);
+                ui.painter().line_segment([egui::pos2(x - 4.0, y), egui::pos2(x - 1.0, y + 3.0)], stroke);
+                ui.painter().line_segment([egui::pos2(x - 1.0, y + 3.0), egui::pos2(x + 4.0, y - 3.5)], stroke);
+            }
+            if row.clicked() {
+                acts.push(Act::SetPictureBackground(picture));
+                picked = true;
+            }
         }
         // The printed text of the picture, or of a printout's page or every page (issue #274).
         if crate::picture_text::printout_source(&src).is_some() {

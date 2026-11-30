@@ -825,3 +825,30 @@
 @id	ui.notebooks_folder_changed	노트북 폴더가 이제 {folder}입니다.
 @id	ui.could_not_save_the_notebooks_folder_error	노트북 폴더를 저장할 수 없습니다: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	노트북 폴더를 열 수 없습니다: {error}
+@id	ui.template_study_guide	학습 가이드
+@id	ui.template_category_mine	내 템플릿
+@id	ui.template_meeting_notes	회의 노트
+@id	ui.template_category_academic	학술
+@id	ui.template_category_blank	빈 페이지
+@id	ui.template_category_planners	플래너
+@id	ui.template_to_do_list	할 일 목록
+@id	ui.template_grid	격자
+@id	ui.template_lecture_notes	강의 노트
+@id	ui.template_project_overview	프로젝트 개요
+@id	ui.template_college_ruled	줄 노트
+@id	ui.template_weekly_planner	주간 플래너
+@id	ui.template_category_business	비즈니스
+@id	ui.template_pale_yellow_page	연노랑 페이지
+@id	ui.template_mint_page	민트 페이지
+@id	ui.template_sky_blue_page	하늘색 페이지
+@id	ui.template_pink_page	분홍 페이지
+@id	ui.template_grey_page	회색 페이지
+@id	ui.template_category_decorative	장식
+@id	ui.template_leaves_page	나뭇잎
+@id	ui.template_butterflies_page	나비
+@id	ui.template_cats_page	고양이
+@id	ui.template_dogs_page	강아지
+@id	ui.template_bows_page	리본
+@id	ui.template_leaves_rtl_page	나뭇잎 (RTL)
+@id	ui.template_cats_rtl_page	고양이 (RTL)
+@id	ui.template_butterflies_rtl_page	나비 (RTL)
