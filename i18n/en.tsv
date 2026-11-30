@@ -56,12 +56,14 @@
 @id	ui.back_up_now	Back Up Now
 @id	ui.backed_up_n_notebooks	Backed up {n} notebook(s).
 @id	ui.backed_up_n_notebooks_failed	Backed up {n} notebook(s). Some could not be backed up: {why}
+@id	ui.backed_up_old_ones_not_removed	Backed up {n} notebook(s), but old backups could not be removed: {why}
 @id	ui.backing_up	Backing up...
 @id	ui.backup_choose_a_folder_first	Choose a folder for backups first. Nothing is backed up until you do.
 @id	ui.backup_detail	{when}. Pages: {pages}. Size: {size}.
 @id	ui.backup_every_hours	Every this many hours:
 @id	ui.backup_folder	Where backups go
 @id	ui.backup_keep	Backups kept of each notebook:
+@id	ui.backup_page_not_saved	The open page could not be saved, so nothing was backed up. Save it, then back up again.
 @id	ui.backup_restored_a_copy	Restored a copy: {path}
 @id	ui.backups	Backups
 @id	ui.backups_back_to_info	Back to Info
