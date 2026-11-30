@@ -93,6 +93,8 @@ pub enum Act {
     /// File > Account: keep this name for the pages changed from now on, or with `None` keep
     /// no name (issue #304).
     SetAuthor(Option<String>),
+    /// File > Info > Back Up Now (issue #552): back up every notebook into the backup folder.
+    BackUpNow,
     /// Save a Copy: ask the system for the folder the copy goes into (issue #301).
     ChooseCopyFolder,
     /// Save a Copy: copy this page, section or notebook into this folder.
@@ -243,6 +245,8 @@ pub fn show(
     export: &mut crate::portable::Choice,
     review: Option<&notecraft_store::export::Prepared>,
     export_acts: &mut Vec<crate::portable::Act>,
+    backups: &mut crate::backups::Choice,
+    backup_acts: &mut Vec<crate::backups::Act>,
     t: &Tokens,
 ) -> Vec<Act> {
     let mut acts = Vec::new();
@@ -262,6 +266,9 @@ pub fn show(
                     "Account" => account_page(ui, account, t, &mut acts),
                     "Share" | "Export" => {
                         *export_acts = crate::portable::show(ui, export, review, t);
+                    }
+                    "Backups" => {
+                        *backup_acts = crate::backups::show(ui, backups, show_path, t);
                     }
                     "About" => about_page(ui, telemetry_root, session_id, update, t, &mut acts),
                     "Options" => options_page(
@@ -314,7 +321,8 @@ fn side_bar(ui: &mut Ui, page: &str, t: &Tokens, acts: &mut Vec<Act>) {
                 ui.separator();
                 ui.add_space(6.0);
             }
-            let selected = name == page;
+            // File > Info > Open Backups is a page of Info, as it is in OneNote.
+            let selected = name == page || (name == "Info" && page == "Backups");
             let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
             let painter = ui.painter_at(rect);
             if selected {
@@ -474,11 +482,33 @@ fn info_page(ui: &mut Ui, notebooks: &[Node], folder: &str, show_path: &dyn Fn(&
         });
         ui.add_space(8.0);
     }
+    if !cfg!(target_arch = "wasm32") && !notebooks.is_empty() {
+        backups_block(ui, t, acts);
+    }
     ui.add_space(6.0);
     ui.separator();
     let location = crate::i18n::format_message_id("ui.notebooks_folder_current", &[("folder", folder)]);
     ui.label(egui::RichText::new(location).size(11.5).color(t.muted));
     ui.label(egui::RichText::new(crate::tl_id!("ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0")).size(11.5).color(t.muted));
+}
+
+/// File > Info's Backups (issue #552): Back Up Now, and Open Backups to see and restore them.
+fn backups_block(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
+    egui::Frame::new().stroke(egui::Stroke::new(1.0, t.faint)).corner_radius(6.0).inner_margin(10.0).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.label(egui::RichText::new(crate::tl_id!("ui.backups")).size(15.0).strong().color(t.strong));
+        ui.label(egui::RichText::new(crate::tl_id!("ui.backups_info_explainer")).size(11.5).color(t.muted));
+        ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            if ui.add_enabled(!crate::backups::running(), egui::Button::new(crate::tl_id!("ui.back_up_now"))).clicked() {
+                acts.push(Act::BackUpNow);
+            }
+            if ui.button(crate::tl_id!("ui.open_backups")).clicked() {
+                acts.push(Act::Page("Backups"));
+            }
+        });
+    });
+    ui.add_space(8.0);
 }
 
 fn new_page(ui: &mut Ui, folder: &str, t: &Tokens, acts: &mut Vec<Act>) {
@@ -1020,6 +1050,8 @@ mod tests {
                 &mut AccountChoice::default(),
                 &mut crate::portable::Choice::default(),
                 None,
+                &mut Vec::new(),
+                &mut crate::backups::Choice::default(),
                 &mut Vec::new(),
                 &t,
             );
