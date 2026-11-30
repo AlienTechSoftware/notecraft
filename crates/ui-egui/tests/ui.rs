@@ -20844,3 +20844,60 @@ fn file_info_backs_up_notebooks_and_restores_a_copy_from_a_backup() {
     assert!(copy.title.starts_with(&first.title), "{} is a copy of {}", copy.title, first.title);
     assert_ne!(copy.id, first.id, "with an id of its own");
 }
+
+/// Issue #551: Home had no way to turn a note into a task. Follow-up Task makes one from the
+/// caret's line (or the words selected), due on the day picked, linked back to the page, and
+/// shows it for review first. Cancel writes nothing; writing it makes a calendar task file and
+/// leaves the page, and its To Do tags, as they were.
+#[test]
+fn follow_up_task_turns_the_line_into_a_reviewed_calendar_task() {
+    use egui_kittest::kittest::Queryable as _;
+    let (t, app, s) = sample_app("ui-follow-up-task");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    pump(&mut h);
+    let before = h.state().editor_blocks();
+    let page_file = notecraft_store::tree::page_file(&s.md_page).expect("page file").1;
+    let on_disk = std::fs::read_to_string(&page_file).expect("read");
+
+    h.get_by_label("Follow-up Task").click();
+    settle(&mut h);
+    review(&mut h, "follow_up_task");
+    let today = notecraft_ui_egui::followup::today();
+    {
+        let choice = h.state_mut().follow_up_choice().expect("the task is shown for review");
+        assert!(choice.title.starts_with("NoteCraft pages are plain files"), "the caret's line is the task: {}", choice.title);
+        assert_eq!(choice.due, notecraft_formats::ics::format_date(today), "the button makes a task due today");
+        assert!(choice.link && choice.uri.starts_with("notecraft:/"), "with a link back to the page: {}", choice.uri);
+    }
+    assert!(h.query_by_label("Open in Task List").is_some() && h.query_by_label("Save as File...").is_some());
+    h.get_by_label("Cancel").click();
+    settle(&mut h);
+    assert!(h.state_mut().follow_up_choice().is_none(), "cancel closes it");
+    assert_eq!(h.state().editor_blocks(), before, "and changes nothing");
+
+    h.get_by_label("Follow-up Task options").click();
+    settle(&mut h);
+    h.get_by_label("Next Week").click();
+    settle(&mut h);
+    let next_week = notecraft_ui_egui::followup::Due::NextWeek.day(today).map(notecraft_formats::ics::format_date).expect("a day");
+    {
+        let choice = h.state_mut().follow_up_choice().expect("open again");
+        assert_eq!(choice.due, next_week);
+        choice.title = "Try the folders".into();
+        choice.notes = "Both formats".into();
+    }
+    let folder = t.path().join("tasks");
+    let file = h.state_mut().write_follow_up(&folder).expect("the task file is written");
+    let todo = notecraft_formats::ics::parse_todos(&std::fs::read_to_string(&file).expect("read")).pop().expect("a task");
+    assert_eq!(todo.summary, "Try the folders");
+    assert_eq!(todo.due, notecraft_formats::ics::parse_date(&next_week));
+    assert!(todo.url.starts_with("notecraft:/") && todo.description.starts_with("Both formats"));
+    assert_eq!(std::fs::read_to_string(&page_file).expect("read"), on_disk, "the page is not changed");
+
+    h.state_mut().follow_up_choice().expect("still open").due = "someday".into();
+    settle(&mut h);
+    assert!(h.query_by_label_contains("year-month-day").is_some(), "a day that is not one is said so");
+}

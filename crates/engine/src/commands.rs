@@ -448,6 +448,66 @@ fn calendar_events(_s: &mut Session, p: &Params) -> Result<Output, EngineError> 
     Ok(Output::Text(lines.join("\n")))
 }
 
+/// A file name for a task: the title's letters, digits, spaces, `-` and `_`, at most 60 of them.
+fn task_file_name(title: &str) -> String {
+    let kept: String = title.chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { ' ' }).collect();
+    let words: Vec<&str> = kept.split_whitespace().collect();
+    let name: String = words.join(" ").chars().take(60).collect();
+    if name.trim().is_empty() { "Task".to_string() } else { name.trim().to_string() }
+}
+
+/// Home > Follow-up Task (issue #551): a task from a note, written as a calendar task file
+/// (`.ics`, a `VTODO`) in `folder`, with a link back to the page. Any task list that reads
+/// calendar files takes it; NoteCraft signs in to nothing and sends nothing. The page itself is
+/// not changed, so its To Do tags stay as they are.
+fn task_create(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let page = s.resolve(req(p, "path")?)?;
+    if tree::read_node(&page).is_none_or(|n| n.kind != NodeKind::Page) {
+        return Err(EngineError::BadParam("a task is made from a page".into()));
+    }
+    let title = req(p, "title")?.trim().to_string();
+    if title.is_empty() {
+        return Err(EngineError::BadParam("a task needs a title".into()));
+    }
+    let due = match p.get("due").map(|d| d.trim()).filter(|d| !d.is_empty()) {
+        Some(d) => {
+            Some(notecraft_formats::ics::parse_date(d).ok_or_else(|| EngineError::BadParam(format!("not a day: {d} (write it as 2026-12-04)")))?)
+        }
+        None => None,
+    };
+    let mut roots = vec![s.root().to_path_buf()];
+    roots.extend(s.opened_elsewhere().iter().cloned());
+    let link = p.get("link").is_none_or(|l| l.trim() != "false");
+    let url = if link { notecraft_store::links::page_uri(&roots, &page).unwrap_or_default() } else { String::new() };
+    let notes = p.get("notes").map(|n| n.trim()).unwrap_or_default();
+    // Most task lists show the notes and not the link, so the link is in the notes as well.
+    let page_title = tree::read_node(&page).map(|n| n.title).filter(|t| !t.trim().is_empty()).unwrap_or_else(|| tree::UNTITLED_PAGE.to_string());
+    let description = match (notes.is_empty(), url.is_empty()) {
+        (_, true) => notes.to_string(),
+        (true, false) => format!("From the NoteCraft page {page_title}: {url}"),
+        (false, false) => format!("{notes}\n\nFrom the NoteCraft page {page_title}: {url}"),
+    };
+    let todo = notecraft_formats::ics::Todo {
+        uid: format!("{}@notecraft", notecraft_model::id::new_id()),
+        summary: title.clone(),
+        description,
+        url,
+        due,
+        stamp: notecraft_model::time::now_secs(),
+    };
+    let folder = PathBuf::from(req(p, "folder")?);
+    std::fs::create_dir_all(&folder).map_err(|e| StoreError::io("create", &folder, e))?;
+    let name = task_file_name(&title);
+    let mut file = folder.join(format!("{name}.ics"));
+    let mut n = 2;
+    while file.exists() {
+        file = folder.join(format!("{name}-{n}.ics"));
+        n += 1;
+    }
+    std::fs::write(&file, notecraft_formats::ics::write_todo(&todo)).map_err(|e| StoreError::io("write", &file, e))?;
+    Ok(Output::Path(file))
+}
+
 /// Everyone named as having changed a page in the open notebooks, with how many pages each
 /// changed, then the pages nobody named (issue #292).
 fn authors_list(s: &mut Session, _p: &Params) -> Result<Output, EngineError> {
@@ -1084,6 +1144,13 @@ name (required): the template's name",
     CommandSpec { id: "window.quick-note", label: "Create a persistent Quick Note", params: "", changes_tree: true, run: window_quick_note },
     CommandSpec { id: "page.load", label: "Open a page", params: "path (required): the page", changes_tree: false, run: page_load },
     CommandSpec {
+        id: "task.create",
+        label: "Make a follow-up task from a page: a calendar task file (.ics) with a due day and a link back to the page",
+        params: "path (required): the page the task comes from\ntitle (required): what is to be done\nfolder (required): where the task file goes\ndue (optional): the day it is due, as 2026-12-04; no date without it\nnotes (optional): more about it\nlink (optional): false to leave out the link to the page",
+        changes_tree: false,
+        run: task_create,
+    },
+    CommandSpec {
         id: "calendar.events",
         label: "The meetings in a calendar file on one day",
         params: "file (required): an iCalendar (.ics) file, which is only read\nday (optional): the day, as 2026-11-23; today without it",
@@ -1452,6 +1519,37 @@ mod tests {
         let restored = path_of(s.run("backup.restore", &p(&[("backup", &snap)])).expect("restore notebook"));
         assert_eq!(tree::load_notebooks(s.root()).len(), 2, "the whole backup comes back beside the notebook");
         assert!(tree::read_node(&restored).expect("restored").title.starts_with("Work (backup "));
+    }
+
+    #[test]
+    fn task_create_writes_a_calendar_task_that_links_back_to_the_page() {
+        let t = TempDir::new("task-create");
+        let mut s = session(&t);
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Work")])).expect("notebook"));
+        let section = tree::child_dirs(&nb).into_iter().next().expect("section");
+        let page = path_of(s.run("node.create", &p(&[("parent", &section.to_string_lossy()), ("kind", "page"), ("title", "Budget")])).expect("page"));
+        let before = std::fs::read_to_string(tree::page_file(&page).expect("file").1).expect("read");
+        let folder = t.path().join("tasks");
+        let made = |s: &mut Session, extra: &[(&str, &str)]| {
+            let mut params = p(&[("path", &page.to_string_lossy()), ("folder", &folder.to_string_lossy())]);
+            params.extend(p(extra));
+            s.run("task.create", &params)
+        };
+        let file = path_of(made(&mut s, &[("title", "Send the totals: Q4/2026"), ("due", "2026-12-04"), ("notes", "Check row 7")]).expect("task"));
+        assert_eq!(file.file_name().and_then(|n| n.to_str()), Some("Send the totals Q4 2026.ics"));
+        let todo = notecraft_formats::ics::parse_todos(&std::fs::read_to_string(&file).expect("read")).pop().expect("a task");
+        assert_eq!(todo.summary, "Send the totals: Q4/2026");
+        assert_eq!(todo.due, notecraft_formats::ics::parse_date("2026-12-04"));
+        assert!(todo.url.starts_with("notecraft:/") && todo.url.contains("budget"), "{}", todo.url);
+        assert!(todo.description.starts_with("Check row 7") && todo.description.contains(&todo.url));
+        assert_eq!(std::fs::read_to_string(tree::page_file(&page).expect("file").1).expect("read"), before, "the page is not changed");
+        let again = path_of(made(&mut s, &[("title", "Send the totals: Q4/2026"), ("link", "false")]).expect("again"));
+        assert_ne!(again, file, "a second task does not overwrite the first");
+        let todo = notecraft_formats::ics::parse_todos(&std::fs::read_to_string(&again).expect("read")).pop().expect("a task");
+        assert!(todo.url.is_empty() && todo.due.is_none());
+        assert!(made(&mut s, &[("title", " ")]).is_err(), "a task needs a title");
+        assert!(made(&mut s, &[("title", "x"), ("due", "next friday")]).is_err(), "a due day is a date");
+        assert!(s.run("task.create", &p(&[("path", &section.to_string_lossy()), ("title", "x"), ("folder", &folder.to_string_lossy())])).is_err());
     }
 
     #[test]

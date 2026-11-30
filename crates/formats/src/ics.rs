@@ -441,6 +441,146 @@ pub fn between(events: &[Event], from: i64, to: i64, offset: i32) -> Vec<Occurre
     out
 }
 
+/// A task, written as a calendar task (`VTODO`) for Home > Follow-up Task (issue #551). Every
+/// task list that reads calendar files (Outlook, Thunderbird, Evolution and others) takes one:
+/// NoteCraft signs in to none of them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Todo {
+    pub uid: String,
+    pub summary: String,
+    pub description: String,
+    /// Where the task came from: the note's own `notecraft:` link.
+    pub url: String,
+    /// The day it is due, as days since 1970, or `None` for no date.
+    pub due: Option<i64>,
+    /// When the task was made, in seconds since 1970 UTC.
+    pub stamp: i64,
+}
+
+/// Days since 1970 for a date written `YYYY-MM-DD`, or `None` when it is not a real date.
+pub fn parse_date(text: &str) -> Option<i64> {
+    let mut parts = text.trim().splitn(3, '-');
+    let y: i64 = parts.next()?.parse().ok()?;
+    let m: u32 = parts.next()?.parse().ok()?;
+    let d: u32 = parts.next()?.parse().ok()?;
+    if !(1..=9999).contains(&y) {
+        return None;
+    }
+    days(y, m, d)
+}
+
+/// A day written `YYYY-MM-DD`.
+pub fn format_date(day: i64) -> String {
+    let (y, m, d) = civil(day);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// RFC 5545 text escapes: backslash, `;`, `,` and new lines. A carriage return is dropped.
+fn escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            ';' => out.push_str("\\;"),
+            ',' => out.push_str("\\,"),
+            '\n' => out.push_str("\\n"),
+            '\r' => {}
+            c if c.is_control() => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// One content line, folded so no line is longer than 75 octets (RFC 5545, 3.1), never inside
+/// a character, and ended with CRLF.
+fn fold(line: &str) -> String {
+    let mut out = String::with_capacity(line.len() + line.len() / 70 * 3 + 2);
+    let mut width = 0;
+    for c in line.chars() {
+        let n = c.len_utf8();
+        if width + n > 75 {
+            out.push_str("\r\n ");
+            width = 1;
+        }
+        out.push(c);
+        width += n;
+    }
+    out.push_str("\r\n");
+    out
+}
+
+/// A calendar file holding the one task.
+pub fn write_todo(todo: &Todo) -> String {
+    let (day, secs) = (todo.stamp.div_euclid(86_400), todo.stamp.rem_euclid(86_400));
+    let (y, m, d) = civil(day);
+    let stamp = format!("{y:04}{m:02}{d:02}T{:02}{:02}{:02}Z", secs / 3_600, secs % 3_600 / 60, secs % 60);
+    // A URI is not text: it is written as it is, with only line breaks taken out.
+    let url: String = todo.url.chars().filter(|c| !c.is_control()).collect();
+    let mut lines = vec![
+        "BEGIN:VCALENDAR".to_string(),
+        "VERSION:2.0".to_string(),
+        "PRODID:-//NoteCraft//Follow-up Task//EN".to_string(),
+        "BEGIN:VTODO".to_string(),
+        format!("UID:{}", escape(&todo.uid)),
+        format!("DTSTAMP:{stamp}"),
+        format!("CREATED:{stamp}"),
+        format!("SUMMARY:{}", escape(todo.summary.trim())),
+    ];
+    if let Some(due) = todo.due {
+        let (y, m, d) = civil(due);
+        lines.push(format!("DUE;VALUE=DATE:{y:04}{m:02}{d:02}"));
+    }
+    if !todo.description.trim().is_empty() {
+        lines.push(format!("DESCRIPTION:{}", escape(todo.description.trim())));
+    }
+    if !url.is_empty() {
+        lines.push(format!("URL:{url}"));
+    }
+    lines.extend(["STATUS:NEEDS-ACTION".to_string(), "END:VTODO".to_string(), "END:VCALENDAR".to_string()]);
+    lines.iter().map(|l| fold(l)).collect()
+}
+
+/// The tasks (`VTODO`) in a calendar file: their title, notes, link and the day they are due.
+pub fn parse_todos(text: &str) -> Vec<Todo> {
+    let mut out = Vec::new();
+    let mut current: Option<Todo> = None;
+    let mut nested = 0usize;
+    for line in unfold(text) {
+        let Some((name, params, value)) = split_line(&line) else { continue };
+        match (name.as_str(), value.trim().to_ascii_uppercase().as_str()) {
+            ("BEGIN", "VTODO") if current.is_none() => current = Some(Todo::default()),
+            ("BEGIN", _) if current.is_some() => nested += 1,
+            ("END", "VTODO") if nested == 0 => {
+                if let Some(todo) = current.take()
+                    && out.len() < MAX_EVENTS
+                {
+                    out.push(todo);
+                }
+            }
+            ("END", _) if current.is_some() => nested = nested.saturating_sub(1),
+            _ => {
+                let Some(todo) = current.as_mut().filter(|_| nested == 0) else { continue };
+                match name.as_str() {
+                    "UID" => todo.uid = unescape(&value).trim().to_string(),
+                    "SUMMARY" => todo.summary = unescape(&value).trim().to_string(),
+                    "DESCRIPTION" => todo.description = unescape(&value).trim().to_string(),
+                    "URL" => todo.url = value.trim().to_string(),
+                    "DUE" => {
+                        todo.due = match when(&value, &params) {
+                            Some(When::Day(day)) => Some(day),
+                            Some(other) => Some(other.local_secs(0).div_euclid(86_400)),
+                            None => None,
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -551,5 +691,61 @@ mod weekly_and_cancelled_tests {
         let meetings = between(&events, june(1), june(7), 0);
         assert_eq!(meetings.iter().map(|o| events[o.event].uid.as_str()).collect::<Vec<_>>(), ["standup", "unrelated", "standup"]);
         assert_eq!(meetings.iter().map(|o| civil(o.start.local_secs(0).div_euclid(86_400)).2).collect::<Vec<_>>(), [1, 2, 3]);
+    }
+}
+
+#[cfg(test)]
+mod todo_tests {
+    use super::*;
+
+    fn todo() -> Todo {
+        Todo {
+            uid: "abc@notecraft".into(),
+            summary: "Send the budget, v2; check totals".into(),
+            description: "Line one\nLine two with a back\\slash".into(),
+            url: "notecraft:/Work/Plans/Budget?id=0123".into(),
+            due: parse_date("2026-12-04"),
+            stamp: 1_796_066_703,
+        }
+    }
+
+    #[test]
+    fn a_task_is_written_as_a_calendar_file_and_reads_back_the_same() {
+        let text = write_todo(&todo());
+        assert!(text.starts_with("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"));
+        assert!(text.contains("BEGIN:VTODO\r\n") && text.contains("STATUS:NEEDS-ACTION\r\n") && text.ends_with("END:VCALENDAR\r\n"));
+        assert!(text.contains("SUMMARY:Send the budget\\, v2\\; check totals\r\n"), "{text}");
+        assert!(text.contains("DUE;VALUE=DATE:20261204\r\n"));
+        assert!(text.contains("DTSTAMP:20261130T"), "{text}");
+        assert!(text.split("\r\n").all(|line| line.len() <= 75), "folded at 75 octets");
+        let back = parse_todos(&text);
+        assert_eq!(back.len(), 1);
+        let want = todo();
+        assert_eq!(back[0].summary, want.summary);
+        assert_eq!(back[0].description, want.description);
+        assert_eq!(back[0].url, want.url);
+        assert_eq!(back[0].due, want.due);
+        assert_eq!(back[0].uid, want.uid);
+        assert!(parse(&text).is_empty(), "a task is not a meeting");
+    }
+
+    #[test]
+    fn long_text_folds_between_characters_and_a_task_may_have_no_date() {
+        let summary = "\u{00e9}t\u{00e9} ".repeat(40);
+        let text = write_todo(&Todo { summary: summary.clone(), due: None, description: String::new(), url: String::new(), ..todo() });
+        assert!(text.split("\r\n").all(|line| line.len() <= 75));
+        assert!(!text.contains("DUE") && !text.contains("DESCRIPTION") && !text.contains("URL:"));
+        let back = parse_todos(&text);
+        assert_eq!(back[0].summary, summary.trim());
+        assert_eq!(back[0].due, None);
+    }
+
+    #[test]
+    fn dates_are_read_and_written_as_year_month_day() {
+        assert_eq!(parse_date("2026-12-04").map(format_date).as_deref(), Some("2026-12-04"));
+        assert_eq!(parse_date(" 2024-02-29 ").map(format_date).as_deref(), Some("2024-02-29"));
+        for bad in ["2026-02-30", "2026-13-01", "tomorrow", "", "2026-1", "0-01-01"] {
+            assert_eq!(parse_date(bad), None, "{bad}");
+        }
     }
 }

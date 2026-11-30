@@ -80,6 +80,28 @@
 @id	ui.restore_a_copy_explainer	$$$Restore a copy puts the page, section or group back in the notebook it came from, last in its old place. What is there now is not changed. A section or group gets the backup's date in its title.@@@
 @id	ui.restore_a_copy_of_title	$$$Copy {title} back into the notebook@@@
 @id	ui.restore_as_a_new_notebook	$$$Restore as a new notebook@@@
+@id	ui.choose_the_folder_for_the_task	$$$Choose the folder for the task file@@@
+@id	ui.follow_up_task	$$$Follow-up Task@@@
+@id	ui.follow_up_task_due	$$$Due@@@
+@id	ui.follow_up_task_explainer	$$$The task goes to your task list as a calendar task file (.ics), with a link back to this page. NoteCraft signs in to nothing and sends nothing. Check it first. The page and its To Do tags are not changed.@@@
+@id	ui.follow_up_task_tip	$$$Make a task from the selected words, with a due day and a link back to this page. You see it before it goes anywhere.@@@
+@id	ui.follow_up_task_title	$$$Follow-up task@@@
+@id	ui.task_due	$$$Due@@@
+@id	ui.task_due_custom	$$$Choose a day...@@@
+@id	ui.task_due_next_week	$$$Next Week@@@
+@id	ui.task_due_no_date	$$$No Date@@@
+@id	ui.task_due_not_a_day	$$$Write the day as year-month-day, for example 2026-12-04, or leave it empty for no date.@@@
+@id	ui.task_due_this_week	$$$This Week@@@
+@id	ui.task_due_today	$$$Today@@@
+@id	ui.task_due_tomorrow	$$$Tomorrow@@@
+@id	ui.task_link_back	$$$Link back to this page@@@
+@id	ui.task_notes	$$$Notes@@@
+@id	ui.task_open_in_task_list	$$$Open in Task List@@@
+@id	ui.task_opened_in_task_list	$$$The task was opened in your task list. Save it there to keep it.@@@
+@id	ui.task_save_file	$$$Save as File...@@@
+@id	ui.task_saved_in_path	$$$The task file was saved: {path}@@@
+@id	ui.task_saved_not_opened	$$$The task file was saved ({path}) but could not be opened: {why}@@@
+@id	ui.task_title	$$$Task@@@
 @id	ui.the_line_changed_put_the_link_in_again	$$$The line changed; put the link in again@@@
 @id	ui.select_words_in_one_line_for_a_link	$$$Select words in one line for a link@@@
 @id	ui.that_address_cannot_be_used_for_a_link	$$$That address cannot be used for a link@@@

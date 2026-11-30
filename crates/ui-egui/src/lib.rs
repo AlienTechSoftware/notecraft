@@ -41,6 +41,7 @@ pub mod diagramview;
 #[path = "filepicker.android.rs"]
 pub(crate) mod filepicker;
 pub mod floating;
+pub mod followup;
 pub mod font_install;
 pub mod font_picker;
 pub mod fonts;
