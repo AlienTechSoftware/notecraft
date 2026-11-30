@@ -143,7 +143,7 @@ jobs:
           set -euo pipefail
           sha="$(git rev-parse HEAD)"
           conclusion="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=CI&per_page=100" \
-            --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.completed_at) | last | .conclusion // "missing"')"
+            --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.id) | last | .conclusion // "missing"')"
           echo "CI on main $sha: $conclusion"
           if [ "$conclusion" != success ]; then
             echo "::error::CI on main ($sha) is '$conclusion', not success. Fix main or wait for CI, then run this workflow again."
