@@ -190,6 +190,15 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   any other rule shows the meeting on its first day and says so. **Not built:** reading a
   calendar app or account directly, and a time on a named zone placed on the person's own day
   when the zones differ.
+- **Follow-up Task (issue #551)**, in Home > Tags, makes a task from the words selected, or the
+  caret's line, as OneNote's Outlook Tasks does: due today from the button, or Tomorrow, This
+  Week (Friday), Next Week (next Friday), No Date or a day typed in from its menu. The task is
+  shown for review first (title, due day, notes, and the `notecraft:` link back to the page,
+  which can be left out), then written as a calendar task file (`.ics`, a `VTODO`) and opened in
+  the task list the system has for such files, or saved in a folder the person picks. The page
+  and its To Do tags are not changed, and no account is needed. **Not built:** creating the
+  task in a task service directly (Outlook, Microsoft To Do, Google Tasks), a flag on the line
+  that stays tied to the task, and marking the task done from the page. Not in the browser build.
 - **Dock to Desktop (issue #267)** makes the window a column up to 420 points wide down the
   right of the screen, as tall as the screen and kept above other windows, folds the
   notebooks and the ribbon away, and puts the window, the panes, the ribbon and the window's

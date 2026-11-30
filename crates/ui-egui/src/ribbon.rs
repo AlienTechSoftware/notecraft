@@ -321,6 +321,8 @@ pub enum Act {
     InsertSpaceTool,
     /// Open the Tags Summary: the tagged notes, and a way to each of them (issue #166).
     FindTags,
+    /// Home > Follow-up Task (issue #551): a task from the selected words, due then, to review.
+    FollowUpTask(crate::followup::Due),
     /// Home > More tags > Customize Tags: the dialog where a person defines their own tags.
     CustomizeTags,
     /// Gather what has drifted apart on the page, boxes and ink, back together (issue #23).
@@ -937,6 +939,7 @@ fn simplified_tab(ui: &mut Ui, chosen: &str, source: bool, view: &View<'_>, form
     for (icon, label, tip, act) in [
         (Icon::Attach, crate::tl_id!("ui.send_page"), crate::tl_id!("ui.portable_send_hint"), Act::SendPage),
         (Icon::Calendar, crate::tl_id!("ui.meeting_details"), crate::tl_id!("ui.meeting_details_tip"), Act::MeetingDetails),
+        (Icon::Clock, crate::tl_id!("ui.follow_up_task"), crate::tl_id!("ui.follow_up_task_tip"), Act::FollowUpTask(crate::followup::Due::Today)),
     ] {
         if strip_button(ui, SplitIcon::Icon(icon), label, tip, false, t).clicked() {
             acts.push(act);
@@ -1841,6 +1844,7 @@ fn home_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         if big(ui, Icon::Search, crate::tl_id!("ui.find_tags_3"), crate::tl_id!("ui.list_the_tagged_notes_and_go_to_them"), t).clicked() {
             acts.push(Act::FindTags);
         }
+        follow_up_task(ui, t, acts);
     });
     group(ui, crate::tl_id!("ui.email"), t, |ui| {
         if big(ui, Icon::Attach, crate::tl_id!("ui.send_page_3"), crate::tl_id!("ui.portable_send_hint"), t).clicked() {
@@ -1850,6 +1854,34 @@ fn home_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
     group(ui, crate::tl_id!("ui.meetings"), t, |ui| {
         if big(ui, Icon::Calendar, crate::tl_id!("ui.meeting_details_3"), crate::tl_id!("ui.meeting_details_tip"), t).clicked() {
             acts.push(Act::MeetingDetails);
+        }
+    });
+}
+
+/// Home > Tags > Follow-up Task (issue #551), as OneNote's Outlook Tasks: the button makes a task
+/// due today, and its menu the other days. Each opens the task for review before it goes anywhere.
+fn follow_up_task(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
+    let (main, arrow) = big_split(ui, Icon::Clock, crate::tl_id!("ui.follow_up_task"), crate::tl_id!("ui.follow_up_task_tip"), t);
+    if main.clicked() {
+        acts.push(Act::FollowUpTask(crate::followup::Due::Today));
+    }
+    let popup_id = egui::Popup::default_response_id(&arrow);
+    let was_open = egui::Popup::is_id_open(ui.ctx(), popup_id);
+    if opened_by_keys(&arrow) && !was_open {
+        ui.data_mut(|d| d.insert_temp(first_choice_id(popup_id), true));
+    }
+    egui::Popup::menu(&arrow).show(|ui| {
+        ui.set_min_width(170.0);
+        picker_title(ui, crate::tl_id!("ui.follow_up_task_due"), t);
+        for (n, due) in crate::followup::Due::ALL.into_iter().enumerate() {
+            let row = ui.button(crate::tl!(due.label()));
+            if n == 0 {
+                first_choice(ui, popup_id, &row);
+            }
+            if row.clicked() {
+                acts.push(Act::FollowUpTask(due));
+                ui.close();
+            }
         }
     });
 }

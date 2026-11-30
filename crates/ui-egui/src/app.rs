@@ -329,7 +329,7 @@ pub(crate) fn modal_button(ui: &mut Ui, tokens: &Tokens, label: &str, primary: b
 }
 
 // i18n-ui-text: label
-fn modal_button_enabled(ui: &mut Ui, tokens: &Tokens, label: &str, primary: bool, enabled: bool) -> egui::Response {
+pub(crate) fn modal_button_enabled(ui: &mut Ui, tokens: &Tokens, label: &str, primary: bool, enabled: bool) -> egui::Response {
     let label = crate::tl!(label);
     let width = (label.chars().count() as f32 * 8.0 + 32.0).max(92.0);
     let fill = if primary { tokens.accent } else { tokens.panel };
@@ -1651,6 +1651,8 @@ enum Dialog {
     /// Home > Meeting Details (issue #283): the meetings of one day in the chosen calendar file,
     /// one to look over and put on the page.
     MeetingDetails(crate::meeting::Choice),
+    /// Home > Follow-up Task (issue #551): the task being reviewed.
+    FollowUp(crate::followup::Choice),
     /// History > Find by Author (issue #292): everyone named in the open notebooks, and the
     /// pages of the one chosen. `Some(None)` is the pages nobody is named on.
     FindByAuthor {
@@ -8181,6 +8183,7 @@ impl NoteCraftApp {
                     self.say(crate::tl_id!("ui.insert_space_how"));
                 }
             }
+            ribbon::Act::FollowUpTask(due) => self.open_follow_up(due),
             ribbon::Act::FindTags => {
                 // OneNote looks in the section first; with no page open there is no section.
                 let scope = self.tags_pane.as_ref().map_or(if self.editor.is_some() { TagScope::Section } else { TagScope::All }, |p| p.scope);
@@ -8724,6 +8727,70 @@ impl NoteCraftApp {
         Self::remember_edit(ed);
         self.save_block_marks(marks);
         self.say(crate::tl_id!("ui.meeting_details_added"));
+    }
+
+    /// Home > Follow-up Task (issue #551): the selected words, or the caret's line when nothing is
+    /// selected, made into a task due `due`, shown for review. Nothing is written yet, and the
+    /// page is not changed.
+    pub fn open_follow_up(&mut self, due: crate::followup::Due) {
+        let Some(ed) = self.editor.as_ref() else {
+            self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        };
+        let words = if let Some(open) = ed.across.filter(|a| !a.inside_one_block()) {
+            pageedit::copied_span(&ed.blocks, open).map(|b| notecraft_formats::render::blocks_to_text(&b)).unwrap_or_default()
+        } else if let Some(caret) = ed.caret.as_ref() {
+            let picked = caret.selection.0 != caret.selection.1;
+            let block = ed.blocks.get(caret.block);
+            let copied = if picked { block.and_then(|b| caret.copied_blocks(b)) } else { block.map(|b| vec![b.clone()]) };
+            copied.map(|b| notecraft_formats::render::blocks_to_text(&b)).unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let dir = ed.dir.clone();
+        let title = if ed.title.trim().is_empty() { notecraft_store::tree::UNTITLED_PAGE.to_string() } else { ed.title.clone() };
+        let mut roots = vec![self.session.root().to_path_buf()];
+        roots.extend(self.session.opened_elsewhere().iter().cloned());
+        let uri = notecraft_store::links::page_uri(&roots, &dir);
+        self.dialog = Some(Dialog::FollowUp(crate::followup::Choice::new(dir, &words, &title, due, uri)));
+    }
+
+    /// Writes the task under review into `folder` (the `task.create` command). The path of the
+    /// task file, or `None` with the reason shown in the dialog.
+    pub fn write_follow_up(&mut self, folder: &Path) -> Option<PathBuf> {
+        let Some(Dialog::FollowUp(choice)) = self.dialog.as_ref() else { return None };
+        let p = params(&[
+            ("path", &path_str(&choice.page)),
+            ("title", choice.title.trim()),
+            ("due", choice.due.trim()),
+            ("notes", choice.notes.trim()),
+            ("link", if choice.link { "true" } else { "false" }),
+            ("folder", &path_str(folder)),
+        ]);
+        match self.session.run("task.create", &p) {
+            Ok(Output::Path(file)) => Some(file),
+            Ok(_) => None,
+            Err(e) => {
+                if let Some(Dialog::FollowUp(choice)) = self.dialog.as_mut() {
+                    choice.error = Some(e.to_string());
+                }
+                None
+            }
+        }
+    }
+
+    /// Where Open in Task List writes its task file before the system opens it: NoteCraft's own
+    /// folder beside the settings, never a notebook.
+    pub fn follow_up_folder(&self) -> PathBuf {
+        self.session.settings.path().parent().unwrap_or(Path::new(".")).join("tasks")
+    }
+
+    /// The Follow-up Task dialog's state, for tests.
+    pub fn follow_up_choice(&mut self) -> Option<&mut crate::followup::Choice> {
+        match self.dialog.as_mut() {
+            Some(Dialog::FollowUp(c)) => Some(c),
+            _ => None,
+        }
     }
 
     /// The Meeting Details dialog's state, for tests.
@@ -16095,6 +16162,36 @@ impl NoteCraftApp {
                     return;
                 }
             }
+            Dialog::FollowUp(choice) => {
+                let t = self.tokens;
+                match crate::followup::show(ctx, choice, &t) {
+                    Some(crate::followup::Act::Cancel) => keep = false,
+                    Some(crate::followup::Act::Open) => {
+                        let folder = self.follow_up_folder();
+                        if let Some(file) = self.write_follow_up(&folder) {
+                            self.dialog = None;
+                            match open_file_for_viewer(&file) {
+                                Ok(()) => self.say(crate::tl_id!("ui.task_opened_in_task_list")),
+                                Err(e) => self.complain(&crate::i18n::format_message_id(
+                                    "ui.task_saved_not_opened",
+                                    &[("path", &self.shown(&file)), ("why", &e.to_string())],
+                                )),
+                            }
+                            return;
+                        }
+                    }
+                    Some(crate::followup::Act::Save) => {
+                        if let Some(folder) = pick_task_folder()
+                            && let Some(file) = self.write_follow_up(&folder)
+                        {
+                            self.dialog = None;
+                            self.say(crate::i18n::format_message_id("ui.task_saved_in_path", &[("path", &self.shown(&file))]));
+                            return;
+                        }
+                    }
+                    None => {}
+                }
+            }
             Dialog::FindByAuthor { pages, chosen } => {
                 let mut go: Option<PathBuf> = None;
                 let t = self.tokens;
@@ -17528,8 +17625,11 @@ impl NoteCraftApp {
         // paste meant for the field went into the page.
         let find_field = Id::new(("page-find-field", ctx.viewport_id()));
         // On the File screen a paste goes to its text boxes (the Backups and Save a Copy folders),
-        // never into the page hidden behind it.
-        let search_focused = self.backstage.is_some() || ctx.memory(|memory| memory.has_focus(search_id) || memory.has_focus(find_field));
+        // never into the page hidden behind it. And the Follow-up Task dialog's boxes (issue #551):
+        // its title and notes take a paste.
+        let task_dialog = matches!(self.dialog, Some(Dialog::FollowUp(_)));
+        let search_focused =
+            self.backstage.is_some() || task_dialog || ctx.memory(|memory| memory.has_focus(search_id) || memory.has_focus(find_field));
         if emoji_picker_open {
             self.paste_into_emoji_search(ctx, queued_paste);
         } else if modal {
@@ -18019,6 +18119,17 @@ fn pick_backup_folder() -> Option<PathBuf> {
 
 #[cfg(target_arch = "wasm32")]
 fn pick_backup_folder() -> Option<PathBuf> {
+    None
+}
+
+/// Home > Follow-up Task > Save as File asks for the folder the task file goes into (issue #551).
+#[cfg(not(target_arch = "wasm32"))]
+fn pick_task_folder() -> Option<PathBuf> {
+    rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_the_folder_for_the_task")).pick_folder()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn pick_task_folder() -> Option<PathBuf> {
     None
 }
 

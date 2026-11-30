@@ -271,6 +271,19 @@ Parameters:
 
 - path (required): the page
 
+## `task.create`
+
+Make a follow-up task from a page: a calendar task file (.ics) with a due day and a link back to the page.
+
+Parameters:
+
+- path (required): the page the task comes from
+- title (required): what is to be done
+- folder (required): where the task file goes
+- due (optional): the day it is due, as 2026-12-04; no date without it
+- notes (optional): more about it
+- link (optional): false to leave out the link to the page
+
 ## `calendar.events`
 
 The meetings in a calendar file on one day.
