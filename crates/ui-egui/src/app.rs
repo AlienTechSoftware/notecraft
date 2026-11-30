@@ -7043,8 +7043,13 @@ impl NoteCraftApp {
             backups.message = Some(Err(crate::tl_id!("ui.backup_choose_a_folder_first").to_string()));
             return;
         }
-        // What is typed is on disk before it is copied.
+        // What is typed is on disk before it is copied. If it could not be saved, nothing is
+        // backed up: the status bar keeps saying why, and the Backups page says what to do.
         self.save_now();
+        if self.page_conflict || self.is_dirty() {
+            backups.message = Some(Err(crate::tl_id!("ui.backup_page_not_saved").to_string()));
+            return;
+        }
         if crate::backups::start(self.backup_notebooks(), config, true) {
             backups.message = None;
         }
@@ -17522,7 +17527,9 @@ impl NoteCraftApp {
         // And the find bar's field (issue #526): the caret is put down while it is open, and a
         // paste meant for the field went into the page.
         let find_field = Id::new(("page-find-field", ctx.viewport_id()));
-        let search_focused = ctx.memory(|memory| memory.has_focus(search_id) || memory.has_focus(find_field));
+        // On the File screen a paste goes to its text boxes (the Backups and Save a Copy folders),
+        // never into the page hidden behind it.
+        let search_focused = self.backstage.is_some() || ctx.memory(|memory| memory.has_focus(search_id) || memory.has_focus(find_field));
         if emoji_picker_open {
             self.paste_into_emoji_search(ctx, queued_paste);
         } else if modal {
