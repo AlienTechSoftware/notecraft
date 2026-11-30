@@ -49,3 +49,14 @@ Every page of a PDF or Office document is rendered to a picture on the page, whi
 file is kept as an attachment. PDF rendering is built into NoteCraft through the native Rust
 renderer. LibreOffice is still needed to convert Office documents to an intermediate PDF. If a
 renderer is unavailable, NoteCraft reports the problem and does not insert a partial printout.
+
+## Pin a picture or printout behind the page
+
+Right-click a picture or any page of a printout and choose **Set Picture as Background**.
+If it shares a box with other content, choose **Take out of box** first. Pinning keeps
+the picture or the whole printout where it was and leaves the paper above it available
+for writing and drawing.
+
+To move or resize it again, right-click the background and choose **Set Picture as Background**
+again. You can also open the page menu from the keyboard with Shift+F10 and choose
+**Make [name] editable**. The pin is saved with the note in HTML and CMGFM.

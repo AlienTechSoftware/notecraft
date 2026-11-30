@@ -20484,6 +20484,171 @@ fn the_bullet_library_styles_the_list_items_and_saves_the_style() {
     review(&mut h, "bullet-library-applied");
 }
 
+/// #543: a bullet separates two numbered lists, while a nested bullet leaves its parents alone.
+#[test]
+fn numbering_styles_keep_nested_items_and_restart_after_a_bullet() {
+    use notecraft_formats::Block;
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, sample) = sample_app("ui-numbering-list-boundary");
+        let page = if format == PageFormat::Html { &sample.html_page } else { &sample.md_page };
+        let fixture = "1. First\n   - Detail\n2. Second\n\n- Divider\n\n1. Restart\n2. Finish\n";
+        let original = notecraft_formats::markdown::parse(fixture);
+        assert_eq!(original.len(), 6);
+        notecraft_store::page::save_body(page, &notecraft_formats::boxes::write(format, &original, None)).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 4})).expect("caret in the restarted list");
+        h.get_by_label("Numbering").click_accesskit();
+        settle(&mut h);
+        h.get_by_label("i.\nii.\niii.").click_accesskit();
+        settle(&mut h);
+
+        let read = |h: &Harness<'_, NoteCraftApp>| notecraft_formats::boxes::read(format, h.state().body().expect("page")).0;
+        let blocks = read(&h);
+        let numbers: Vec<usize> = blocks
+            .iter()
+            .filter_map(|block| match block {
+                Block::Item { ordered: true, number, .. } => Some(*number),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(numbers, [1, 2, 1, 2], "numbered runs stay separate in {format:?}: {blocks:?}");
+        assert_eq!(blocks[1], original[1], "the nested bullet is untouched");
+        assert!(matches!(&blocks[4], Block::Item { style: Some(style), .. } if style == "lower-roman"));
+        ask(&mut h, "ui.undo", json!({})).expect("undo the style");
+        settle(&mut h);
+        assert_eq!(read(&h), original);
+        ask(&mut h, "ui.redo", json!({})).expect("redo the style");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 4})).expect("caret back in the styled item");
+        ask(&mut h, "ui.key", json!({"key": "End"})).expect("end of the item");
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("continue the numbered list");
+        ask(&mut h, "ui.text", json!({"text": "Continued"})).expect("type into the new item");
+        settle(&mut h);
+        h.state_mut().save_page_now();
+        h.state_mut().open_path(&sample.deep_page.to_string_lossy());
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let blocks = read(&h);
+        assert!(
+            matches!(&blocks[5], Block::Item { number: 2, style: Some(style), spans, .. }
+            if style == "lower-roman" && spans.iter().any(|span| span.text == "Continued")),
+            "{blocks:?}"
+        );
+        assert!(matches!(&blocks[6], Block::Item { number: 3, .. }));
+        review(&mut h, &format!("numbering-boundary-{format:?}"));
+    }
+}
+
+/// #547: the whole printout becomes a background without moving, and the keyboard can unlock it.
+#[test]
+fn a_printout_can_be_pinned_and_made_editable_from_the_page_menu() {
+    use notecraft_model::{PageFormat, container::Container};
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let t = TempDir::new("ui-printout-background");
+        let mut session = session(&t);
+        let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("sample");
+        let page = if format == PageFormat::Html { &sample.html_page } else { &sample.md_page };
+        let path = page.to_string_lossy().into_owned();
+        session.attach_bytes(&path, "a.pdf", b"%PDF-1.4\n").expect("pdf");
+        let icon = b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>";
+        session.attach_bytes(&path, "a.pdf.svg", icon).expect("SVG card");
+        session.attach_bytes(&path, "a.pdf.png", LOGO_PNG).expect("PNG card");
+        for name in ["a.pdf.printout-001.png", "a.pdf.printout-002.png"] {
+            session.attach_bytes(&path, name, LOGO_PNG).expect("printout page");
+        }
+        let attachment = notecraft_ui_egui::snippets::attachment(format, "assets/a.pdf", "a.pdf");
+        let pages = "<img src=\"assets/a.pdf.printout-001.png\" alt=\"Printout page 1\" width=\"200\" height=\"100\">\n\n<img src=\"assets/a.pdf.printout-002.png\" alt=\"Printout page 2\" width=\"200\" height=\"100\">";
+        let foreground = if format == PageFormat::Html { "<p>Foreground</p>" } else { "Foreground" };
+        let fixture = format!("{attachment}\n\n{pages}\n\n{foreground}\n");
+        let (original, _) = notecraft_formats::boxes::read(format, &fixture);
+        assert_eq!(original.len(), 4, "{format:?}: {original:?}");
+        let layout = [Container::new(20.0, 15.0, 280.0, 3), Container::new(360.0, 15.0, 230.0, 1)];
+        notecraft_store::page::save_body(page, &notecraft_formats::boxes::write(format, &original, Some(&layout))).expect("fixture");
+        let mut app = NoteCraftApp::new(session);
+        app.open_path(&path);
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        settle(&mut h);
+        use notecraft_ui_egui::preview::{RenderedImage, rendered_images_id};
+        let picture = |h: &Harness<'_, NoteCraftApp>, block| {
+            h.ctx
+                .data(|d| d.get_temp::<Vec<RenderedImage>>(rendered_images_id()))
+                .unwrap_or_default()
+                .into_iter()
+                .find(|image| image.block == block)
+                .expect("painted picture")
+                .rect
+        };
+        let before = [picture(&h, 1), picture(&h, 2)];
+        let point = before[1].center();
+        ask(&mut h, "ui.click", json!({"x": point.x, "y": point.y, "button": "right"})).expect("the second printout page's menu");
+        settle(&mut h);
+        h.get_by_label("Set Picture as Background").click();
+        settle(&mut h);
+
+        let read = |h: &Harness<'_, NoteCraftApp>| notecraft_formats::boxes::read(format, h.state().body().expect("page"));
+        let mut pinned = layout;
+        pinned[0].background = true;
+        let status = look_at(&mut h)["status"].clone();
+        assert_eq!(read(&h), (original.clone(), Some(pinned.to_vec())), "the entire printout is pinned in {format:?}: {status}");
+        for (index, rect) in before.iter().enumerate() {
+            let after = picture(&h, index + 1);
+            assert!((after.min - rect.min).length() < 2.0 && (after.max - rect.max).length() < 2.0, "{format:?}: {rect:?} became {after:?}");
+        }
+        h.state_mut().save_page_now();
+        h.state_mut().open_path(&sample.deep_page.to_string_lossy());
+        h.state_mut().open_path(&path);
+        settle(&mut h);
+        assert_eq!(read(&h), (original.clone(), Some(pinned.to_vec())));
+        review(&mut h, &format!("printout-background-{format:?}"));
+
+        ask(&mut h, "ui.caret", json!({"block": 3})).expect("place the caret away from the background");
+        ask(&mut h, "ui.key", json!({"key": "F10", "shift": true})).expect("open the page menu with the keyboard");
+        settle(&mut h);
+        h.get_by_label("Make a.pdf editable").click_accesskit();
+        settle(&mut h);
+        assert_eq!(read(&h), (original.clone(), Some(layout.to_vec())), "the keyboard menu restores the printout in place");
+        ask(&mut h, "ui.undo", json!({})).expect("undo restoring the printout");
+        settle(&mut h);
+        assert_eq!(read(&h), (original.clone(), Some(pinned.to_vec())));
+
+        let point = picture(&h, 2).center();
+        ask(&mut h, "ui.click", json!({"x": point.x, "y": point.y})).expect("click the paper on top of the second page");
+        settle(&mut h);
+        let state = look_at(&mut h)["page"].clone();
+        assert_eq!(state["caret"]["block"].as_u64(), Some(original.len() as u64), "the click at {point:?} put the caret above the printout: {state}");
+        ask(&mut h, "ui.text", json!({"text": "Overlay"})).expect("type above the printout");
+        settle(&mut h);
+        let (with_text, layout) = read(&h);
+        assert_eq!(&with_text[..original.len()], &original);
+        assert_eq!(layout.expect("arranged page")[0], pinned[0]);
+        assert!(
+            matches!(with_text.last(), Some(notecraft_formats::Block::Paragraph(spans, _))
+            if spans.iter().any(|span| span.text == "Overlay")),
+            "text was not drawn above the printout: {with_text:?}"
+        );
+        assert_eq!(look_at(&mut h)["page"]["selectedImage"], Value::Null);
+
+        let before_pen = picture(&h, 2);
+        ask(&mut h, "ui.key", json!({"key": "2", "alt": true})).expect("pick up the red pen");
+        settle(&mut h);
+        let after_pen = picture(&h, 2);
+        assert!((before_pen.min - after_pen.min).length() < 2.0, "the printout stays in place in pen mode");
+        let start = after_pen.center() - egui::vec2(30.0, 20.0);
+        ask(&mut h, "ui.press", json!({"x": start.x, "y": start.y})).expect("pen down");
+        for step in 1..=5 {
+            ask(&mut h, "ui.move", json!({"x": start.x + 10.0 * step as f32, "y": start.y})).expect("draw above the printout");
+        }
+        ask(&mut h, "ui.release", json!({"x": start.x + 50.0, "y": start.y})).expect("pen up");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["ink"]["strokes"], json!(1), "the pen reaches the paper");
+        assert_eq!(read(&h).1.expect("arranged page")[0], pinned[0]);
+        review(&mut h, &format!("printout-overlay-{format:?}"));
+    }
+}
+
 /// Issue #603 follow-up: More Colors... opens a colour picker, and its OK applies the chosen colour.
 /// Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
 #[test]

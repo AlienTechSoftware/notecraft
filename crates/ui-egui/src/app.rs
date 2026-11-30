@@ -9181,10 +9181,8 @@ impl NoteCraftApp {
         }
     }
 
-    /// Set Picture as Background, toggled: the box that holds the picture becomes the page's
-    /// background (its picture is drawn behind the page, where a click does not reach it), or
-    /// becomes an ordinary box again. The box keeps its place either way, and is saved with the
-    /// page's arrangement, in both page formats.
+    /// Toggle the picture or whole printout between the background and an editable box.
+    /// Both formats keep its current place in the page arrangement.
     fn set_picture_background(&mut self, block: usize) {
         let Some(ed) = self.editor.as_mut() else {
             self.say("Open a page first");
@@ -9194,8 +9192,16 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.page_is_read_only"));
             return;
         }
-        use notecraft_model::container::BackgroundChange;
-        match notecraft_model::container::toggle_background(&mut ed.boxes, block) {
+        use notecraft_model::container::{self, BackgroundChange};
+        let Some((index, _)) = container::place(&ed.boxes, block) else { return };
+        if !matches!(ed.blocks.get(block), Some(notecraft_formats::Block::Image { .. })) {
+            self.say(crate::tl_id!("ui.picture_background_needs_own_box"));
+            return;
+        }
+        let range = container::blocks_of(&ed.boxes, index);
+        let media = crate::containers::printout_blocks(&ed.blocks, &range, block).unwrap_or(block..block + 1);
+        Self::remember_step(ed);
+        match container::toggle_background(&mut ed.boxes, media) {
             BackgroundChange::NoBox => return,
             BackgroundChange::NeedsOwnBox => {
                 self.say(crate::tl_id!("ui.picture_background_needs_own_box"));
@@ -9206,7 +9212,7 @@ impl NoteCraftApp {
         ed.arranged = true;
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
-        Self::remember(ed, false, None);
+        Self::remember_edit(ed);
     }
 
     /// Page Color > More Colors: gives the open page the colour the picker chose, exactly, and
@@ -14014,7 +14020,8 @@ impl NoteCraftApp {
                                 // carry a context menu at all. So the secondary click is
                                 // watched for directly and the menu drawn where it fell.
                                 crate::imagemenu::show(ui, visible_paper, &ed.dir, &mut page_acts, &tokens);
-                                crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked);
+                                let backgrounds = crate::containers::background_menu_items(&ed.blocks, &ed.boxes);
+                                crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, &backgrounds);
                             }
                             if moved.changed.blocks {
                                 ed.rebuild_body();
@@ -14046,7 +14053,7 @@ impl NoteCraftApp {
                                 *follow = Some(href);
                             }
                             // A locked page is read here, and its menu still offers the lock (issue #441).
-                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked);
+                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, &[]);
                             ui.add_space(14.0);
                             ui.label(
                                 egui::RichText::new(if ed.locked {
@@ -14061,7 +14068,7 @@ impl NoteCraftApp {
                             if let Some(href) = preview::show_zoomed(ui, &ed.blocks, &ed.dir, &tokens, page_dir, &ed.justified, zoom_scale) {
                                 *follow = Some(href);
                             }
-                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked);
+                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, &[]);
                         }
                     });
                 });

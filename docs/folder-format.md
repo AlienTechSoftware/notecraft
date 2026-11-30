@@ -197,6 +197,7 @@ Agenda
 | `class="nc-box"` | Marks the element as a box. |
 | `data-x`, `data-y` | Points from the left and top of the page. Whole numbers. |
 | `data-width` | How wide the box is, in points. Never less than 120. |
+| `data-background="1"` | Optional. Pins a box holding one picture or one printout behind the editable content. The box keeps its position and its blocks. |
 | `style` (HTML only) | For a browser, so the page opens looking like the window. NoteCraft reads the `data-` attributes and ignores `style`. |
 
 Rules:
