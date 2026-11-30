@@ -1923,20 +1923,28 @@ fn paint_background_boxes(
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(*ui.layout()));
         child.set_width(b.width * zoom);
         child.spacing_mut().item_spacing.y *= zoom;
+        let mut faded: Vec<(String, usize, Rect)> = Vec::new();
         for block in range.clone() {
             let Some(content) = blocks.get(block) else { continue };
             if let Block::Image { src, .. } = content {
-                // A picture background fades out from its top-left corner into the page, as an
-                // imported OneNote background does. Its menu is reached through the recorded rectangle.
+                // The picture keeps its layout (so the box measures as before), but is not drawn here:
+                // it is faded into the page from its top-left corner below, as an imported OneNote
+                // background is. Its menu is reached through the recorded rectangle.
                 pictures.push(block);
-                let area = Rect::from_min_size(at + vec2(pad, 0.0), vec2(b.width * zoom, b.width * zoom * 0.75));
-                if let Ok((_, _, bytes)) = crate::imagemenu::validate_and_read_image(page_dir, src) {
-                    crate::page_background::paint_faded(ui, area, src, egui::load::Bytes::from(bytes));
-                    crate::preview::record_rendered_image(ui.ctx(), block, area, src);
-                }
+                let shown = child.scope(|ui| {
+                    ui.set_invisible();
+                    crate::preview::paint_background_block(ui, content, block, page_dir, t, page, zoom);
+                });
+                faded.push((src.clone(), block, shown.response.rect));
                 continue;
             }
             child.scope(|ui| crate::preview::paint_background_block(ui, content, block, page_dir, t, page, zoom));
+        }
+        for (src, block, rect) in faded.drain(..) {
+            if let Ok((_, _, bytes)) = crate::imagemenu::validate_and_read_image(page_dir, &src) {
+                crate::page_background::paint_faded(ui, rect, &src, egui::load::Bytes::from(bytes));
+                crate::preview::record_rendered_image(ui.ctx(), block, rect, &src);
+            }
         }
         let used = container_content_height(blocks, &range, child.min_rect().height().max(18.0), zoom);
         let width = child.min_rect().width().max(b.width * zoom);
