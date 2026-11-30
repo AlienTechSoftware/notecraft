@@ -1925,8 +1925,16 @@ fn paint_background_boxes(
         child.spacing_mut().item_spacing.y *= zoom;
         for block in range.clone() {
             let Some(content) = blocks.get(block) else { continue };
-            if matches!(content, Block::Image { .. }) {
+            if let Block::Image { src, .. } = content {
+                // A picture background fades out from its top-left corner into the page, as an
+                // imported OneNote background does. Its menu is reached through the recorded rectangle.
                 pictures.push(block);
+                let area = Rect::from_min_size(at + vec2(pad, 0.0), vec2(b.width * zoom, b.width * zoom * 0.75));
+                if let Ok((_, _, bytes)) = crate::imagemenu::validate_and_read_image(page_dir, src) {
+                    crate::page_background::paint_faded(ui, area, src, egui::load::Bytes::from(bytes));
+                    crate::preview::record_rendered_image(ui.ctx(), block, area, src);
+                }
+                continue;
             }
             child.scope(|ui| crate::preview::paint_background_block(ui, content, block, page_dir, t, page, zoom));
         }

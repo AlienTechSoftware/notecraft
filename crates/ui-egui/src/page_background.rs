@@ -82,6 +82,36 @@ fn paint_scaled_at(ui: &mut Ui, area: Rect, name: &str, rtl: bool, scale: f32, p
     tile(ui, column, key, Bytes::from(bytes), width, true, pan);
 }
 
+/// A picture in the top-left corner of `area` that fades out towards the right and the bottom, so
+/// it blends into the page the way an imported OneNote background does. The picture keeps its
+/// proportions and is at most 60% of the area in each direction.
+pub fn paint_faded(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes) {
+    let uri = format!("bytes://notecraft-faded-background/{key}");
+    let image = egui::Image::from_bytes(uri, bytes);
+    let Ok(poll) = image.load_for_size(ui.ctx(), area.size()) else { return };
+    let egui::load::TexturePoll::Ready { texture } = poll else {
+        ui.ctx().request_repaint();
+        return;
+    };
+    let natural = texture.size;
+    if natural.x <= 0.0 || natural.y <= 0.0 {
+        return;
+    }
+    let scale = (area.width() * 0.6 / natural.x).min(area.height() * 0.6 / natural.y);
+    let rect = Rect::from_min_size(area.min, natural * scale);
+    // Opaque at the top-left corner and transparent at the other three: the alpha blends across the
+    // quad, so the picture fades out in both directions.
+    let mut mesh = egui::Mesh::with_texture(texture.id);
+    let vertex = |pos: egui::Pos2, uv: egui::Pos2, alpha: u8| egui::epaint::Vertex { pos, uv, color: egui::Color32::from_white_alpha(alpha) };
+    mesh.vertices.push(vertex(rect.left_top(), pos2(0.0, 0.0), 255));
+    mesh.vertices.push(vertex(rect.right_top(), pos2(1.0, 0.0), 0));
+    mesh.vertices.push(vertex(rect.left_bottom(), pos2(0.0, 1.0), 0));
+    mesh.vertices.push(vertex(rect.right_bottom(), pos2(1.0, 1.0), 0));
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(1, 3, 2);
+    ui.painter().add(egui::Shape::mesh(mesh));
+}
+
 /// A picture the user chose for the page, repeated across the page. `key` is the picture's name
 /// in the page (its path), which tells the image loader its file type.
 pub fn paint_image(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes, pan: Vec2) {
