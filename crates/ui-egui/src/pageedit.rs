@@ -2557,7 +2557,7 @@ pub fn show(
     shown_title: &str,
 ) -> Changed {
     let all = 0..blocks.len();
-    let mut changed = show_blocks(ui, blocks, caret, page_dir, t, page, all, cols, justified, across, shown_title, 1.0);
+    let mut changed = show_blocks(ui, blocks, caret, page_dir, t, page, all, cols, justified, across, shown_title, 1.0, true);
     // Room under the page: a click there writes at the end, the way an empty page does.
     let (_rect, below) = ui.allocate_exact_size(vec2(ui.available_width(), 140.0_f32.min(ui.available_height().max(40.0))), Sense::click());
     #[cfg(feature = "voice")]
@@ -2614,6 +2614,7 @@ pub fn show_blocks(
     // The title the window is already showing, so the body does not repeat it.
     shown_title: &str,
     zoom: f32,
+    allow_text_drag: bool,
 ) -> Changed {
     let mut changed = Changed::default();
     let mut action: Option<Action> = None;
@@ -3238,7 +3239,8 @@ pub fn show_blocks(
             // from the one underneath whatever it is asked to sense, and five tests about
             // following a link said so twice. So the caret lands where the press fell, and
             // `write_rtl` carries the same drag on from the same reading.
-            if is_writable(&block)
+            if allow_text_drag
+                && is_writable(&block)
                 && out.task_set.is_none()
                 && let Some(p) = drag_began_in(ui, resp.rect)
             {
@@ -3249,7 +3251,8 @@ pub fn show_blocks(
                 action = Some(Action::MoveTo(i, Some(at)));
             }
             // The drag has reached this block from another one.
-            if is_writable(&block)
+            if allow_text_drag
+                && is_writable(&block)
                 && dragging(ui)
                 && let Some(p) = ui.ctx().pointer_latest_pos()
                 && resp.rect.contains(p)
