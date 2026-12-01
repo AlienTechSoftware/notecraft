@@ -5,6 +5,9 @@ runtime: org.freedesktop.Platform
 runtime-version: '25.08'
 sdk: org.freedesktop.Sdk
 command: notecraft
+build-options:
+  no-debuginfo: true
+  strip: false
 finish-args:
   - --socket=wayland
   - --socket=fallback-x11
