@@ -251,8 +251,12 @@ fn make(dir: &Path, source: &Path, name: &str, progress: &(dyn Fn(usize, usize) 
 }
 
 fn temporary_workspace() -> Result<PathBuf, String> {
+    // A counter makes the name unique within the process: the clock can give two calls the same
+    // stamp (macOS keeps microseconds), and then one printout would delete the other's pages (#616).
+    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| format!("clock error: {e}"))?.as_nanos();
-    Ok(std::env::temp_dir().join(format!("notecraft-printout-{}-{stamp}", std::process::id())))
+    let n = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    Ok(std::env::temp_dir().join(format!("notecraft-printout-{}-{stamp}-{n}", std::process::id())))
 }
 
 #[cfg(test)]
@@ -261,6 +265,13 @@ mod tests {
     use std::fs;
     use std::io::Write as IoWrite;
     use std::path::Path;
+
+    #[test]
+    fn two_printout_workspaces_in_a_row_never_share_a_name() {
+        let names: Vec<_> = (0..50).map(|_| temporary_workspace().expect("a workspace name")).collect();
+        let unique: std::collections::HashSet<_> = names.iter().collect();
+        assert_eq!(unique.len(), names.len(), "every workspace has its own folder (#616)");
+    }
 
     #[test]
     fn supports_pdf_and_office_documents() {
