@@ -1,4 +1,4 @@
-//! `cargo xtask coverage [--update]`: line, function and region coverage with cargo-llvm-cov,
+//! `cargo xtask coverage [--update | --check-floor]`: line, function and region coverage with cargo-llvm-cov,
 //! compared with this platform's baseline in `docs/coverage.json`.
 //!
 //! Each platform has its own baseline, because code for one platform only (Windows' keyboard
@@ -171,11 +171,38 @@ fn target_dir(root: &Path) -> PathBuf {
     std::env::var("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|_| root.join("target"))
 }
 
+fn check_floor(report: &Value) -> Result<(), String> {
+    let lines = &report["data"][0]["totals"]["lines"];
+    let (Some(covered), Some(count)) = (lines["covered"].as_u64(), lines["count"].as_u64()) else {
+        return Err("coverage evidence unavailable: the report has no total line counts".into());
+    };
+    if count == 0 || covered > count {
+        return Err("coverage evidence unavailable: invalid total line counts".into());
+    }
+    let platform = std::env::consts::OS;
+    let measurement = format!("{platform} line coverage: {covered}/{count} lines ({:.3}%)", 100.0 * covered as f64 / count as f64);
+    if u128::from(covered) * 5 < u128::from(count) * 4 {
+        return Err(format!("{measurement} is below the 80% floor"));
+    }
+    println!("{measurement} meets the 80% floor");
+    Ok(())
+}
+
+fn read_report(path: &Path) -> Result<Value, String> {
+    let text = fs::read_to_string(path).map_err(|e| format!("read {}: {e}", path.display()))?;
+    serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
+    let report_path = target_dir(root).join("coverage-summary.json");
     let update = match options {
         [] => false,
         [o] if o == "--update" => true,
-        _ => return Err("usage: cargo xtask coverage [--update]".into()),
+        [o] if o == "--check-floor" => {
+            let report = read_report(&report_path).map_err(|e| format!("coverage evidence unavailable: {e}"))?;
+            return check_floor(&report);
+        }
+        _ => return Err("usage: cargo xtask coverage [--update | --check-floor]".into()),
     };
     let tool = first_line("cargo", &["llvm-cov", "--version"], root);
     if tool.is_empty() {
@@ -183,18 +210,18 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
             "cargo-llvm-cov is not installed. Install it with: rustup component add llvm-tools && cargo install cargo-llvm-cov --locked".into()
         );
     }
-    let report_path = target_dir(root).join("coverage-summary.json");
     if let Some(dir) = report_path.parent() {
         fs::create_dir_all(dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
     }
     let report_arg = report_path.to_string_lossy().into_owned();
+    // The two test invocations share a profile set. Start it fresh for each measurement.
+    crate::cargo(root, &["llvm-cov", "clean", "--workspace"])?;
     // Pixel tests serialize their shared renderer; semantic UI tests use no renderer and can
     // run concurrently during coverage, matching `cargo xtask ci`.
-    crate::cargo(root, &["llvm-cov", "--workspace", "--exclude", "xtask", "--exclude-from-test", "notecraft-ui-egui", "--no-report"])?;
-    crate::cargo(root, &["llvm-cov", "--package", "notecraft-ui-egui", "--no-clean"])?;
+    crate::cargo(root, &["llvm-cov", "--locked", "--workspace", "--exclude", "xtask", "--exclude-from-test", "notecraft-ui-egui", "--no-report"])?;
+    crate::cargo(root, &["llvm-cov", "--locked", "--package", "notecraft-ui-egui", "--no-clean", "--no-report"])?;
     crate::cargo(root, &["llvm-cov", "report", "--json", "--summary-only", "--output-path", &report_arg])?;
-    let text = fs::read_to_string(&report_path).map_err(|e| format!("read {}: {e}", report_path.display()))?;
-    let report: Value = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", report_path.display()))?;
+    let report = read_report(&report_path)?;
     let now = summarize(&report)?;
     let platform = std::env::consts::OS;
     let shown = table(&now, platform);
@@ -249,6 +276,24 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn floor_uses_unrounded_total_line_coverage() {
+        for (covered, count, passes) in [(801, 1000, true), (800, 1000, true), (7999, 10000, false)] {
+            let mut report = report();
+            report["data"][0]["totals"]["lines"] = json!({"covered": covered, "count": count});
+            assert_eq!(check_floor(&report).is_ok(), passes, "{covered}/{count}");
+        }
+    }
+
+    #[test]
+    fn floor_rejects_missing_empty_and_impossible_totals() {
+        for lines in [json!(null), json!({"count": 1}), json!({"covered": 0, "count": 0}), json!({"covered": 2, "count": 1})] {
+            let mut report = report();
+            report["data"][0]["totals"]["lines"] = lines;
+            assert!(check_floor(&report).unwrap_err().contains("unavailable"), "{report}");
+        }
+    }
 
     fn report() -> Value {
         json!({"data": [{
