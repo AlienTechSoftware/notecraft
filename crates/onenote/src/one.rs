@@ -29,6 +29,7 @@ const TABLE_NODE: u32 = 0x0022;
 const TABLE_ROW_NODE: u32 = 0x0023;
 const TABLE_CELL_NODE: u32 = 0x0024;
 const TITLE_NODE: u32 = 0x002C;
+const PAGE_META: u32 = 0x0030;
 const EMBEDDED_FILE_NODE: u32 = 0x0035;
 const PAGE_MANIFEST_NODE: u32 = 0x0037;
 
@@ -149,12 +150,9 @@ pub fn section(store: &Store) -> Section {
         series_list = root.objects.values().filter(|o| o.kind() == PAGE_SERIES_NODE).collect();
         series_list.sort_by_key(|o| (o.oid.n, o.oid.guid));
     }
-    // The pages: one object space each, with metadata beside them in the same order. Each
-    // series lists some of both. They are paired across the whole section rather than within
-    // each series: a section OneNote saved on OneDrive can list a page's space in one series
-    // and its metadata in the one before, which pairing within a series would give the
-    // following page's title and level. Where every series lists as many of one as of the
-    // other, as desktop files do, both ways give the same pages.
+    // Page spaces give the order. Some older or incomplete sections only have metadata
+    // beside those spaces, and OneDrive can place that metadata in a different series.
+    // Keep the section-wide pairing as a fallback for those files.
     let mut spaces: Vec<CompactId> = Vec::new();
     let mut metas: Vec<CompactId> = Vec::new();
     for series in series_list {
@@ -169,7 +167,7 @@ pub fn section(store: &Store) -> Section {
         if pages.len() >= MAX_PAGES {
             break;
         }
-        let meta = metas.get(i).and_then(|m| resolve(root, *m)).and_then(Object::props);
+        let meta = metas.get(i).and_then(|m| resolve(root, *m)).filter(|o| o.kind() == PAGE_META).and_then(Object::props);
         if let Some(page) = page_of(store, root, *space_id, meta) {
             pages.push(page);
         }
@@ -189,6 +187,9 @@ fn page_of(store: &Store, root: &ObjectSpace, space_id: CompactId, meta: Option<
     let page_object =
         manifest.props()?.object_ids(CONTENT_CHILD_NODES).iter().filter_map(|id| resolve(space, *id)).find(|o| o.kind() == PAGE_NODE)?;
     let props = page_object.props()?;
+    // MS-ONE 2.1.10 gives each page its own metadata root. The section's cache
+    // can be stale, so use the metadata from the same object space as the body.
+    let meta = space.metadata_root().filter(|o| o.kind() == PAGE_META).and_then(Object::props).or(meta);
     let level = meta.and_then(|m| m.number(PAGE_LEVEL)).unwrap_or(1).clamp(1, 3) as u8;
     let mut title =
         meta.and_then(|m| m.text(CACHED_TITLE_STRING)).or_else(|| props.text(CACHED_TITLE_STRING_FROM_PAGE)).unwrap_or_default().trim().to_string();

@@ -6,6 +6,7 @@ use notecraft_import::{Options, run};
 use notecraft_model::PageFormat;
 use notecraft_onenote::testing::OneNote;
 use notecraft_store::testing::TempDir;
+use notecraft_store::tree::{child_dirs, read_node};
 
 #[path = "support/synthetic_corpus.rs"]
 mod synthetic_corpus;
@@ -99,6 +100,88 @@ fn package_import_keeps_current_text_links_and_images_in_both_formats() {
         assert!(!page.contains("Deleted paragraph"), "{format:?}: {page}");
         let asset_path = path.parent().expect("page folder").join("assets").join("preview.png");
         assert_eq!(fs::read(asset_path).expect("image bytes"), pixel);
+    }
+}
+
+const SIDECAR_NAME: &str = "9f6cfb04-7ceb-4995-872d-6b7585b4bd3e.onebin";
+const PIXEL: &[u8] = include_bytes!("fixtures/synthetic-pixel.png");
+
+fn export_section(dir: &Path, section: &[u8], sidecar: bool) -> [PathBuf; 2] {
+    let loose = dir.join("Energy.one");
+    let package = dir.join("Energy.onepkg");
+    fs::write(&loose, section).expect("loose section");
+    let mut cabinet = cab::CabinetBuilder::new();
+    let folder = cabinet.add_folder(cab::CompressionType::MsZip);
+    folder.add_file("Energy.one");
+    if sidecar {
+        let onefiles = dir.join("Energy_onefiles");
+        fs::create_dir(&onefiles).expect("external asset folder");
+        fs::write(onefiles.join(SIDECAR_NAME), PIXEL).expect("external image");
+        folder.add_file(format!("Energy_onefiles\\{SIDECAR_NAME}"));
+    }
+    let mut writer = cabinet.build(fs::File::create(&package).expect("package file")).expect("cabinet writer");
+    writer.next_file().expect("cabinet entry").expect("section entry").write_all(section).expect("write section");
+    if sidecar {
+        writer.next_file().expect("cabinet entry").expect("image entry").write_all(PIXEL).expect("write image");
+    }
+    writer.finish().expect("finish package");
+    [loose, package]
+}
+
+#[test]
+fn import_keeps_each_page_title_with_its_own_body_and_in_section_order() {
+    let temp = TempDir::new("onenote-page-metadata");
+    let mut source = OneNote::new().with_stale_section_metadata();
+    source.page("Overview", 1, &[]);
+    source.page("Wind", 1, &[OneNote::line("Wind body marker")]);
+    source.page("Solar", 1, &[OneNote::line("Solar body marker")]);
+    source.page("Overview", 1, &[OneNote::line("Second overview body marker")]);
+    let exports = export_section(temp.path(), &source.finish(), false);
+    for (i, export) in exports.iter().enumerate() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let dest = temp.path().join(format!("pages-{i}-{format:?}"));
+            let mut options = Options::new(export, &dest);
+            options.format = format;
+            let report = run(&options, &mut quiet).expect("import section");
+            assert_eq!((report.pages, report.subpages), (4, 0), "{report}");
+            let notebook = child_dirs(&dest).remove(0);
+            let section = child_dirs(&notebook).remove(0);
+            let pages = child_dirs(&section);
+            let titles: Vec<_> = pages.iter().map(|page| read_node(page).expect("page metadata").title).collect();
+            assert_eq!(titles, ["Overview", "Wind", "Solar", "Overview"], "{export:?}, {format:?}");
+            let bodies: Vec<_> = pages.iter().map(|page| fs::read_to_string(page.join(format.file_name())).expect("page")).collect();
+            for (body, expected) in bodies.iter().zip([None, Some("Wind"), Some("Solar"), Some("Second overview")]) {
+                for marker in ["Wind", "Solar", "Second overview"] {
+                    assert_eq!(body.contains(&format!("{marker} body marker")), expected == Some(marker), "{export:?}, {format:?}: {body}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn import_preserves_pictures_from_the_section_onefiles_folder() {
+    let temp = TempDir::new("onenote-external-pictures");
+    let mut source = OneNote::new();
+    source.page_with_attachments(
+        "Wind",
+        1,
+        &[OneNote::line("Wind body marker")],
+        &[OneNote::external_picture("turbine.png", "Pasted turbine", "png", SIDECAR_NAME)],
+    );
+    let exports = export_section(temp.path(), &source.finish(), true);
+    for (i, export) in exports.iter().enumerate() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let dest = temp.path().join(format!("pictures-{i}-{format:?}"));
+            let mut options = Options::new(export, &dest);
+            options.format = format;
+            let report = run(&options, &mut quiet).expect("import section");
+            assert_eq!((report.pages, report.images, report.loss.missing_data), (1, 1, 0), "{export:?}, {format:?}: {report}");
+            let (path, page) = page_with(&dest, format.file_name(), "Wind body marker").expect("wind page");
+            assert!(page.contains("assets/turbine.png") && page.contains("Pasted turbine"), "{page}");
+            let asset = path.parent().expect("page folder").join("assets").join("turbine.png");
+            assert_eq!(fs::read(asset).expect("image bytes"), PIXEL);
+        }
     }
 }
 
