@@ -1860,6 +1860,11 @@
 @id	ui.colour_green_field	$$$Green:@@@
 @id	ui.colour_blue_field	$$$Blue:@@@
 @id	ui.colour_hex_field	$$$Hex:@@@
+@id	ui.new_page_font	$$$New page font@@@
+@id	ui.new_page_font_noto	$$$Noto Sans@@@
+@id	ui.new_page_font_interface	$$$Interface font@@@
+@id	ui.new_page_size	$$$New page text size@@@
+@id	ui.new_page_size_tip	$$$Used for the text you type on a new page. Existing pages keep their own size.@@@
 @id	ui.template_pale_yellow_page	$$$Pale Yellow Page@@@
 @id	ui.template_mint_page	$$$Mint Page@@@
 @id	ui.template_sky_blue_page	$$$Sky Blue Page@@@
