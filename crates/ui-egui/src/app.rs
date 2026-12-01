@@ -124,6 +124,8 @@ const CENTRE_PAGE_KEY: &str = "centre_page";
 const PAGE_AT_LEFT_MARGIN: f32 = 16.0;
 const FIT_DATE_BOX_KEY: &str = "fit_date_box";
 const OUTLINE_NEW_BOXES_KEY: &str = "outline_new_boxes";
+const BODY_FONT_KEY: &str = "new_page_body_font";
+const BODY_SIZE_KEY: &str = "new_page_body_size";
 
 /// The page layout preferences kept in `settings`, each one its default where it is not set.
 fn page_prefs_in(settings: &notecraft_store::Settings) -> backstage::PagePrefs {
@@ -133,6 +135,11 @@ fn page_prefs_in(settings: &notecraft_store::Settings) -> backstage::PagePrefs {
         centre_page: read(CENTRE_PAGE_KEY, default.centre_page),
         fit_date_box: read(FIT_DATE_BOX_KEY, default.fit_date_box),
         outline_new_boxes: read(OUTLINE_NEW_BOXES_KEY, default.outline_new_boxes),
+        body_font: settings.get(BODY_FONT_KEY).map_or(default.body_font, |v| backstage::BodyFont::from_key(&v)),
+        body_size: settings
+            .get(BODY_SIZE_KEY)
+            .and_then(|v| v.trim().parse::<u8>().ok())
+            .map_or(default.body_size, |size| size.clamp(*backstage::BODY_SIZE_RANGE.start(), *backstage::BODY_SIZE_RANGE.end())),
     }
 }
 /// The size the whole window is drawn at, in percent: see `backstage::UI_SCALES`.
@@ -4033,8 +4040,12 @@ impl NoteCraftApp {
             ed.pending_format = Some(PendingFormat {
                 block: UNPLACED,
                 at: UNPLACED,
-                family: Some(DEFAULT_BODY_FONT.to_owned()),
-                size: Some(DEFAULT_BODY_SIZE),
+                // The font and size come from the Options page (#542); the interface font is no family at all.
+                family: match self.page_prefs.body_font {
+                    backstage::BodyFont::NotoSans => Some(DEFAULT_BODY_FONT.to_owned()),
+                    backstage::BodyFont::Interface => None,
+                },
+                size: Some(self.page_prefs.body_size),
                 ..Default::default()
             });
         }
@@ -6929,7 +6940,9 @@ impl NoteCraftApp {
                     let flag = |on: bool| if on { "true" } else { "false" };
                     let saved = self.session.settings.set(CENTRE_PAGE_KEY, flag(prefs.centre_page)).and_then(|()| {
                         self.session.settings.set(FIT_DATE_BOX_KEY, flag(prefs.fit_date_box))?;
-                        self.session.settings.set(OUTLINE_NEW_BOXES_KEY, flag(prefs.outline_new_boxes))
+                        self.session.settings.set(OUTLINE_NEW_BOXES_KEY, flag(prefs.outline_new_boxes))?;
+                        self.session.settings.set(BODY_FONT_KEY, prefs.body_font.key())?;
+                        self.session.settings.set(BODY_SIZE_KEY, &prefs.body_size.to_string())
                     });
                     match saved {
                         Ok(()) => self.page_prefs = prefs,
@@ -20681,6 +20694,30 @@ mod page_open_tests {
         h.state_mut().create_page_in(&section);
         let family = h.state().editor.as_ref().and_then(|ed| ed.pending_format.as_ref()).and_then(|p| p.family.clone());
         assert_eq!(family.as_deref(), Some(DEFAULT_BODY_FONT), "the first text typed takes the default body font");
+    }
+
+    /// #542: the Options page sets the new-page font and size; they are read back, clamped to the range,
+    /// and a new page takes them.
+    #[test]
+    fn the_new_page_font_and_size_come_from_the_options() {
+        let (_t, sample, mut h) = window("new-page-options");
+        let t = notecraft_store::testing::TempDir::new("new-page-options-settings");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        assert_eq!(page_prefs_in(&settings).body_size, 14, "the default size is 14 points");
+        assert_eq!(page_prefs_in(&settings).body_font, backstage::BodyFont::NotoSans, "the default font is Noto Sans");
+        settings.set(BODY_FONT_KEY, "interface").expect("font");
+        settings.set(BODY_SIZE_KEY, "20").expect("size");
+        assert_eq!(page_prefs_in(&settings).body_font, backstage::BodyFont::Interface);
+        assert_eq!(page_prefs_in(&settings).body_size, 20);
+        settings.set(BODY_SIZE_KEY, "99").expect("size");
+        assert_eq!(page_prefs_in(&settings).body_size, 24, "a size above the range is clamped");
+
+        h.state_mut().page_prefs = page_prefs_in(&settings);
+        let section = sample.html_page.parent().expect("section").to_path_buf();
+        h.state_mut().create_page_in(&section);
+        let pending = h.state().editor.as_ref().and_then(|ed| ed.pending_format.as_ref()).cloned();
+        assert_eq!(pending.as_ref().and_then(|p| p.family.clone()), None, "the interface font is no family at all");
+        assert_eq!(pending.and_then(|p| p.size), Some(24), "the new page takes the size from the options");
     }
 
     /// Next page, pressed again while the next page is still on its way, goes on to the page
