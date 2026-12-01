@@ -1043,6 +1043,7 @@ pub mod build {
         color: Option<u32>,
         identity: u8,
         page_history: bool,
+        stale_section_metadata: bool,
     }
 
     /// Synthetic picture or attached file on a page.
@@ -1053,6 +1054,7 @@ pub mod build {
         alt: String,
         extension: String,
         bytes: Option<Vec<u8>>,
+        reference: Option<String>,
     }
 
     #[derive(Clone)]
@@ -1093,12 +1095,18 @@ pub mod build {
 
     impl OneNote {
         pub fn new() -> OneNote {
-            OneNote { pages: Vec::new(), color: None, identity: 0x77, page_history: false }
+            OneNote { pages: Vec::new(), color: None, identity: 0x77, ..OneNote::default() }
         }
 
         /// Stores a prior snapshot for each page. The first line is deleted in the current revision.
         pub fn with_page_history(mut self) -> OneNote {
             self.page_history = true;
+            self
+        }
+
+        /// Writes page-local metadata alongside stale section-level references.
+        pub fn with_stale_section_metadata(mut self) -> OneNote {
+            self.stale_section_metadata = true;
             self
         }
 
@@ -1144,12 +1152,27 @@ pub mod build {
                 alt: alt.to_string(),
                 extension: extension.to_string(),
                 bytes: Some(bytes.to_vec()),
+                reference: None,
             }
         }
 
         /// Adds a picture reference without its file data, for missing-data regression cases.
         pub fn picture_without_data(name: &str, alt: &str, extension: &str) -> Attachment {
-            Attachment { kind: AttachmentKind::Picture, name: name.to_string(), alt: alt.to_string(), extension: extension.to_string(), bytes: None }
+            Attachment {
+                kind: AttachmentKind::Picture,
+                name: name.to_string(),
+                alt: alt.to_string(),
+                extension: extension.to_string(),
+                bytes: None,
+                reference: None,
+            }
+        }
+
+        /// Points a picture at a .onebin file beside its section.
+        pub fn external_picture(name: &str, alt: &str, extension: &str, sidecar: &str) -> Attachment {
+            let mut picture = Self::picture_without_data(name, alt, extension);
+            picture.reference = Some(format!("<file>{sidecar}"));
+            picture
         }
 
         pub fn file(name: &str, extension: &str, bytes: &[u8]) -> Attachment {
@@ -1159,6 +1182,7 @@ pub mod build {
                 alt: String::new(),
                 extension: extension.to_string(),
                 bytes: Some(bytes.to_vec()),
+                reference: None,
             }
         }
 
@@ -1175,7 +1199,7 @@ pub mod build {
             // One object space per page: manifest, page, outline, elements and their text.
             let mut file_data = Vec::new();
             let mut next_file = 0u8;
-            for (i, (_, _, lines, attachments)) in self.pages.iter().enumerate() {
+            for (i, (title, level, lines, attachments)) in self.pages.iter().enumerate() {
                 let gosid = (10 + i) as u8;
                 let mut decls = Vec::new();
                 let mut file_decls = Vec::new();
@@ -1214,7 +1238,8 @@ pub mod build {
                     let container_oid = ((6 + content_index * 3) as u32) << 8 | 1;
                     let guid = One::guid(128u8.wrapping_add(next_file));
                     next_file = next_file.wrapping_add(1);
-                    file_decls.push(FileDecl { oid: container_oid, reference: format!("<ifndf>{guid}"), extension: attachment.extension.clone() });
+                    let reference = attachment.reference.clone().unwrap_or_else(|| format!("<ifndf>{guid}"));
+                    file_decls.push(FileDecl { oid: container_oid, reference, extension: attachment.extension.clone() });
                     if let Some(bytes) = &attachment.bytes {
                         file_data.push(one.file_data(guid, bytes));
                     }
@@ -1237,7 +1262,15 @@ pub mod build {
                         }
                     }
                 }
-                let list = if self.page_history {
+                let list = if self.stale_section_metadata {
+                    let meta_oid = ((4 + (lines.len() + attachments.len()) * 3) as u32) << 8 | 1;
+                    let mut meta = Build::default();
+                    meta.text(P_CACHED_TITLE, title);
+                    meta.u32(P_PAGE_LEVEL, u32::from(*level));
+                    decls.push(Decl { oid: meta_oid, jcid: JCID_PROP_SET | J_PAGE_META, props: meta.finish() });
+                    let group = one.group_with_files(&decls, &file_decls, &[]);
+                    one.space_from_group(gosid, group, &[(manifest_oid, 1), (meta_oid, 2)], false)
+                } else if self.page_history {
                     let base = one.group_with_files(&decls, &file_decls, &[]);
                     one.page_with_history(gosid, base, manifest_oid, outline_oid, &element_oids)
                 } else {
@@ -1255,7 +1288,13 @@ pub mod build {
             decls.push(Decl { oid: section_oid, jcid: JCID_PROP_SET | J_SECTION, props: section.finish() });
             let mut series = Build::default();
             series.spaces(P_CHILD_SPACES, &space_ids);
-            series.objects(P_META_ABOVE, &meta_oids);
+            let mut cached_meta_oids = meta_oids.clone();
+            if self.stale_section_metadata && cached_meta_oids.len() > 1 {
+                // A repeated reference displaces a page's cached metadata.
+                cached_meta_oids[1] = cached_meta_oids[0];
+                cached_meta_oids.rotate_right(1);
+            }
+            series.objects(P_META_ABOVE, &cached_meta_oids);
             decls.push(Decl { oid: series_oid, jcid: JCID_PROP_SET | J_PAGE_SERIES, props: series.finish() });
             for (i, (title, level, _, _)) in self.pages.iter().enumerate() {
                 let mut meta = Build::default();

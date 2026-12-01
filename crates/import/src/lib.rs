@@ -12,17 +12,19 @@
 
 pub mod convert;
 pub mod discover;
+mod file_data;
 pub mod notebook;
 pub mod officeimo;
 pub mod package;
 
-use convert::{Loss, convert_page};
+use convert::{Loss, convert_with_assets};
 use discover::{Planned, Scan};
+use file_data::FileData;
 use notecraft_formats::markdown::Block;
 use notecraft_formats::render::{blocks_to_html, blocks_to_markdown};
 use notecraft_model::text::{Dir, direction};
 use notecraft_model::{NodeKind, PageFormat};
-use notecraft_onenote::{OneError, Page, Section, Store, Toc};
+use notecraft_onenote::{OneError, Page, Section, Toc};
 use notecraft_store::tree::{child_dirs, read_node};
 use notecraft_store::{Settings, assets, ops, page};
 use std::fmt;
@@ -435,7 +437,8 @@ fn import_section(
     if let Some(color) = raw_section_color.and_then(node_color) {
         ops::set_color(&section_dir, Some(color)).map_err(|e| e.to_string())?;
     }
-    write_pages(options, settings, &store, &data, &section, &section_dir, report)?;
+    let file_data = FileData::new(&store, &data, Some(&item.file.path));
+    write_pages(options, settings, &file_data, &section, &section_dir, report)?;
     report.sections_imported += 1;
     if section.recovered {
         report.sections_recovered += 1;
@@ -535,8 +538,7 @@ fn hue_distance(left: i16, right: i16) -> u16 {
 fn write_pages(
     options: &Options,
     settings: &Settings,
-    store: &Store,
-    data: &[u8],
+    file_data: &FileData<'_>,
     section: &Section,
     section_dir: &Path,
     report: &mut Report,
@@ -559,14 +561,14 @@ fn write_pages(
             report.subpages += 1;
         }
         report.deepest = report.deepest.max(level);
-        write_page(options.format, store, data, p, &dir, report)?;
+        write_page(options.format, file_data, p, &dir, report)?;
     }
     Ok(())
 }
 
-fn write_page(format: PageFormat, store: &Store, data: &[u8], p: &Page, dir: &Path, report: &mut Report) -> Result<(), String> {
+fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path, report: &mut Report) -> Result<(), String> {
     let mut attach = |name: &str, bytes: &[u8]| assets::attach_bytes(dir, name, bytes).ok();
-    let converted = convert_page(store, data, p, format == PageFormat::Cmgfm, &mut attach);
+    let converted = convert_with_assets(file_data, p, format == PageFormat::Cmgfm, &mut attach);
     let body = match format {
         PageFormat::Html => blocks_to_html(&converted.blocks),
         PageFormat::Cmgfm => blocks_to_markdown(&converted.blocks),

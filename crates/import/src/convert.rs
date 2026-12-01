@@ -7,6 +7,8 @@
 use notecraft_formats::markdown::{Block, Span};
 use notecraft_onenote::{Content, List, Page, Run, Store};
 
+use crate::file_data::FileData;
+
 /// What the conversion could not carry over, counted for the report.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Loss {
@@ -14,7 +16,7 @@ pub struct Loss {
     pub underlined_runs: usize,
     /// Runs OneNote marked as math. The file keeps no structure for them, so they are text.
     pub math_runs: usize,
-    /// Pictures or files whose bytes are not in the section file.
+    /// Pictures or files whose bytes are unavailable in the export.
     pub missing_data: usize,
     /// Pictures in a format a browser cannot show (for example Windows metafiles).
     pub unviewable_images: usize,
@@ -43,8 +45,7 @@ pub struct Converted {
 pub type Attach<'a> = &'a mut dyn FnMut(&str, &[u8]) -> Option<String>;
 
 struct Ctx<'a, 'b> {
-    store: &'a Store,
-    data: &'a [u8],
+    file_data: &'a FileData<'a>,
     attach: Attach<'b>,
     out: Converted,
     numbers: Vec<usize>,
@@ -54,7 +55,11 @@ struct Ctx<'a, 'b> {
 /// Converts a page. `first_row_header` makes the first row of a table its header row, which a
 /// CommonMark + GFM table needs; HTML tables do not, and a OneNote table has no header row.
 pub fn convert_page(store: &Store, data: &[u8], page: &Page, first_row_header: bool, attach: Attach) -> Converted {
-    let mut cx = Ctx { store, data, attach, out: Converted::default(), numbers: Vec::new(), next_image: 1 };
+    convert_with_assets(&FileData::new(store, data, None), page, first_row_header, attach)
+}
+
+pub(crate) fn convert_with_assets(file_data: &FileData<'_>, page: &Page, first_row_header: bool, attach: Attach) -> Converted {
+    let mut cx = Ctx { file_data, attach, out: Converted::default(), numbers: Vec::new(), next_image: 1 };
     for content in &page.blocks {
         cx.block(content, first_row_header);
     }
@@ -154,23 +159,23 @@ impl Ctx<'_, '_> {
     fn attachment(&mut self, content: &Content) -> Option<Span> {
         match content {
             Content::Picture { name, alt, file, ext } => {
-                let Some(bytes) = file.as_deref().and_then(|r| self.store.file_bytes(self.data, r)) else {
+                let Some(bytes) = file.as_deref().and_then(|r| self.file_data.read(r)) else {
                     self.out.loss.missing_data += 1;
                     return None;
                 };
-                let kind = sniff(bytes, ext);
+                let kind = sniff(&bytes, ext);
                 if !kind.viewable {
                     self.out.loss.unviewable_images += 1;
                 }
                 let file_name = if has_extension(name) { name.clone() } else { format!("image-{}.{}", self.next_image, kind.ext) };
                 self.next_image += 1;
-                let link = (self.attach)(&file_name, bytes)?;
+                let link = (self.attach)(&file_name, &bytes)?;
                 self.out.images += 1;
                 let alt = if alt.trim().is_empty() { String::new() } else { clean_text(alt) };
                 Some(Span { text: alt, image: Some(link), ..Span::default() })
             }
             Content::File { name, file, ext } => {
-                let Some(bytes) = file.as_deref().and_then(|r| self.store.file_bytes(self.data, r)) else {
+                let Some(bytes) = file.as_deref().and_then(|r| self.file_data.read(r)) else {
                     self.out.loss.missing_data += 1;
                     return None;
                 };
@@ -181,7 +186,7 @@ impl Ctx<'_, '_> {
                         file_name = format!("{file_name}.{ext}");
                     }
                 }
-                let link = (self.attach)(&file_name, bytes)?;
+                let link = (self.attach)(&file_name, &bytes)?;
                 self.out.files += 1;
                 Some(Span { text: clean_text(&file_name), link: Some(link), ..Span::default() })
             }
