@@ -21037,3 +21037,54 @@ fn follow_up_task_turns_the_line_into_a_reviewed_calendar_task() {
     settle(&mut h);
     assert!(h.query_by_label_contains("year-month-day").is_some(), "a day that is not one is said so");
 }
+
+/// #631: committing the title must keep the empty body line the caret just entered.
+#[test]
+fn new_subpage_keeps_the_first_body_edit_on_close() {
+    use notecraft_engine::Output;
+    use notecraft_store::page::load_page;
+
+    for format in ["html", "cmgfm"] {
+        let t = TempDir::new("ui-new-subpage-save");
+        let mut s = session(&t);
+        let Output::Path(book) = s.run("notebook.create", &params(&[("name", "Autosave check")])).expect("notebook") else {
+            panic!("notebook path");
+        };
+        let parent = book.join("new-section-1/untitled-page");
+        let Output::Path(page) =
+            s.run("node.create", &params(&[("parent", &parent.to_string_lossy()), ("kind", "page"), ("format", format)])).expect("subpage")
+        else {
+            panic!("subpage path");
+        };
+        let settings = s.settings.clone();
+        let root = s.root().to_path_buf();
+        let mut app = NoteCraftApp::new(s);
+        app.open_path(&page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        settle(&mut h);
+
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").click();
+        pump(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "Autosave check title"})).expect("type in title");
+        pump(&mut h);
+        let paper = h.state().page_rect().expect("page canvas");
+        ask(&mut h, "ui.click", json!({"x": paper.center().x, "y": paper.min.y + 168.0})).expect("click empty paper");
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "First words after the title."})).expect("type in the body");
+        pump(&mut h);
+        assert!(h.state().body().expect("note").contains("First words after the title."), "{format}: {:?} {}", h.state().body(), h.state().status());
+
+        assert!(h.state().is_dirty(), "the first body edit is still pending");
+        h.input_mut().viewports.get_mut(&egui::ViewportId::ROOT).expect("root view").events.push(egui::ViewportEvent::Close);
+        h.step();
+        assert!(!h.state().is_dirty(), "{format}: {}", h.state().status());
+        drop(h);
+
+        let fresh = Session::new(&root, settings).expect("restart");
+        let mut restarted = NoteCraftApp::new(fresh);
+        restarted.open_path(&page.to_string_lossy());
+        let saved = load_page(&page).expect("saved page");
+        assert_eq!(saved.title, "Autosave check title", "{format}");
+        assert!(restarted.body().expect("reopened page").contains("First words after the title."), "{format}");
+    }
+}
