@@ -112,16 +112,20 @@ impl NoteCraftApp {
                     ed.titled = !title.is_empty();
                     ed.title = if title.is_empty() { notecraft_store::tree::UNTITLED_PAGE.to_string() } else { title };
                     if let Some(page) = &snapshot {
-                        ed.saved_body = page.body.clone();
-                        ed.body = page.body.clone();
-                        ed.blocks = notecraft_formats::boxes::read(ed.format, &ed.body).0;
-                        if let Some(caret) = &mut ed.caret
-                            && caret.cell.is_none()
-                            && let Some(block) = ed.blocks.get(caret.block)
-                        {
-                            caret.text = pageedit::caret_text(block);
-                            caret.inline = None;
+                        // A title-only write leaves the live blocks and caret intact. Reading
+                        // the saved body back can discard the empty line the user just clicked.
+                        if page.body != ed.saved_body {
+                            ed.body = page.body.clone();
+                            ed.blocks = notecraft_formats::boxes::read(ed.format, &ed.body).0;
+                            if let Some(caret) = &mut ed.caret
+                                && caret.cell.is_none()
+                                && let Some(block) = ed.blocks.get(caret.block)
+                            {
+                                caret.text = pageedit::caret_text(block);
+                                caret.inline = None;
+                            }
                         }
+                        ed.saved_body = page.body.clone();
                     }
                 }
                 self.page_revision = snapshot.and_then(|s| s.revision);
