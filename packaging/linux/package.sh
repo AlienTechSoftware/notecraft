@@ -2,10 +2,11 @@
 # Build NoteCraft Linux release packages from one staged FHS tree.
 #
 # Usage:
-#   packaging/linux/package.sh [--skip-build] [--formats "tar appimage deb rpm"]
+#   packaging/linux/package.sh [--skip-build] [--formats "tar appimage deb rpm arch flatpak"]
 #
-# The default format is tar. AppImage needs appimagetool. Deb and rpm need nfpm.
-# Missing optional tools are reported as errors only when their format is requested.
+# The default format is tar. AppImage needs appimagetool. Deb, rpm, and arch need nfpm.
+# Flatpak needs flatpak (and optionally flatpak-builder). Missing optional tools are reported
+# as errors only when their format is requested.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -30,7 +31,7 @@ while [[ $# -gt 0 ]]; do
 done
 FORMATS="$(printf '%s' "$FORMATS" | tr ',' ' ')"
 for format in $FORMATS; do
-    case "$format" in tar|appimage|deb|rpm) ;; *) echo "unknown format: $format" >&2; exit 2 ;; esac
+    case "$format" in tar|appimage|deb|rpm|arch|flatpak) ;; *) echo "unknown format: $format" >&2; exit 2 ;; esac
 done
 
 DIST="${DIST:-$ROOT/dist/linux}"
@@ -54,6 +55,8 @@ BIN="${CARGO_TARGET_DIR:-$ROOT/target}/release/notecraft"
 install -Dm755 "$BIN" "$STAGE/usr/bin/notecraft"
 install -Dm644 "$ROOT/packaging/linux/com.alientechsoftware.notecraft.desktop" \
     "$STAGE/usr/share/applications/com.alientechsoftware.notecraft.desktop"
+install -Dm644 "$ROOT/packaging/linux/com.alientechsoftware.notecraft.metainfo.xml" \
+    "$STAGE/usr/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml"
 
 for size in 32 64 128 256 512; do
     install -Dm644 "$ROOT/assets/brand/notecraft-$size.png" \
@@ -80,7 +83,7 @@ cp -R "$DEMO_SOURCE/." "$DEMO_DEST/"
     echo "paired demo payload was not staged" >&2; exit 1;
 }
 
-if has_format tar; then
+if has_format tar || has_format flatpak; then
     mkdir -p "$DIST/tar"
     rm -rf "$DIST/tar/$BASENAME"
     cp -R "$STAGE/usr" "$DIST/tar/$BASENAME"
@@ -88,7 +91,7 @@ if has_format tar; then
     echo "wrote $DIST/$BASENAME.tar.gz"
 fi
 
-if has_format deb || has_format rpm; then
+if has_format deb || has_format rpm || has_format arch; then
     need_command nfpm
     NFPM_SED_ARGS=(
         -e "s|\${STAGE}|$STAGE|g"
@@ -103,6 +106,18 @@ if has_format deb || has_format rpm; then
             echo "wrote $DIST/$BASENAME.$format"
         fi
     done
+    if has_format arch; then
+        nfpm package -f "$WORK/nfpm.yaml" -p archlinux -t "$DIST/$BASENAME.pkg.tar.zst"
+        echo "wrote $DIST/$BASENAME.pkg.tar.zst"
+    fi
+fi
+
+if has_format flatpak; then
+    TARBALL="$DIST/$BASENAME.tar.gz"
+    DIST="$DIST" "$ROOT/packaging/linux/flatpak-bundle.sh" --no-test "$TARBALL"
+    if ! has_format tar; then
+        rm -f "$TARBALL"
+    fi
 fi
 
 if has_format appimage; then

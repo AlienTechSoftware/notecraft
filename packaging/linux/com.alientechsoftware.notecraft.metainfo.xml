@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.alientechsoftware.notecraft</id>
+  <name>NoteCraft</name>
+  <summary>Notes as plain files in plain folders</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <developer id="com.alientechsoftware">
+    <name>AlienTech Software</name>
+  </developer>
+  <description>
+    <p>
+      NoteCraft is a local-first note-taking application written in pure Rust.
+      Notebooks, sections, and pages are plain folders and files on your disk,
+      with no server, account, or proprietary database required.
+    </p>
+    <p>
+      Write rich HTML canvas pages or clean CommonMark Markdown, import existing
+      OneNote (.one) section files, and sync your folders with any tool you choose.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.alientechsoftware.notecraft.desktop</launchable>
+  <icon type="stock">com.alientechsoftware.notecraft</icon>
+  <url type="homepage">https://github.com/AlienTechSoftware/notecraft</url>
+  <url type="bugtracker">https://github.com/AlienTechSoftware/notecraft/issues</url>
+  <url type="vcs-browser">https://github.com/AlienTechSoftware/notecraft</url>
+  <categories>
+    <category>Office</category>
+    <category>Utility</category>
+  </categories>
+  <provides>
+    <binary>notecraft</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

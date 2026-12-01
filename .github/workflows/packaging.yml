@@ -60,7 +60,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev libvulkan1 mesa-vulkan-drivers file
+          sudo apt-get install -y --no-install-recommends pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev libvulkan1 mesa-vulkan-drivers file flatpak flatpak-builder
       - name: Install nfpm and appimagetool
         run: |
           set -eu
@@ -74,8 +74,8 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: false
-      - name: Build the tarball, AppImage, deb and rpm
-        run: packaging/linux/package.sh --formats "tar appimage deb rpm"
+      - name: Build the tarball, AppImage, deb, rpm, Arch package and Flatpak bundle
+        run: packaging/linux/package.sh --formats "tar appimage deb rpm arch flatpak"
       - name: Verify the package
         run: packaging/linux/test.sh
       - name: Attest build provenance
@@ -86,6 +86,8 @@ jobs:
             dist/linux/*.AppImage
             dist/linux/*.deb
             dist/linux/*.rpm
+            dist/linux/*.pkg.tar.zst
+            dist/linux/*.flatpak
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notecraft-linux-${{ matrix.arch }}
@@ -94,6 +96,8 @@ jobs:
             dist/linux/*.AppImage
             dist/linux/*.deb
             dist/linux/*.rpm
+            dist/linux/*.pkg.tar.zst
+            dist/linux/*.flatpak
           if-no-files-found: error
 
   windows:
@@ -226,4 +230,33 @@ jobs:
         with:
           name: notecraft-android-arm64
           path: dist/android/*.apk
+          if-no-files-found: error
+
+  freebsd:
+    name: FreeBSD x86_64 package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Build FreeBSD tarball in FreeBSD VM
+        uses: step-security/freebsd-vm@a2f5754275f7b0d5cea7f2762c9960727950f128 # v1.5.9
+        with:
+          release: "15.1"
+          usesh: true
+          cpu: 4
+          mem: 12288
+          copyback: true
+          prepare: |
+            pkg install -y bash pkgconf rust libxkbcommon wayland libX11 libXcursor libXrandr libXi gtk3 fontconfig freetype2 vulkan-loader
+          run: |
+            bash packaging/freebsd/package.sh
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/freebsd/*.tar.gz
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: notecraft-freebsd-x86_64
+          path: dist/freebsd/*.tar.gz
           if-no-files-found: error

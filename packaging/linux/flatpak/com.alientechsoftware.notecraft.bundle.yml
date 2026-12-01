@@ -1,0 +1,27 @@
+# Flatpak manifest for the single-file bundle (notecraft-<version>-linux-<arch>.flatpak).
+# Build it with packaging/linux/flatpak-bundle.sh.
+id: com.alientechsoftware.notecraft
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: notecraft
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  - --filesystem=xdg-documents
+modules:
+  - name: notecraft
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 bin/notecraft /app/bin/notecraft
+      - install -Dm644 share/applications/com.alientechsoftware.notecraft.desktop /app/share/applications/com.alientechsoftware.notecraft.desktop
+      - install -Dm644 share/metainfo/com.alientechsoftware.notecraft.metainfo.xml /app/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml
+      - mkdir -p /app/share/icons /app/share/doc /app/share/notecraft
+      - cp -R share/icons/hicolor /app/share/icons/
+      - cp -R share/doc/notecraft /app/share/doc/
+      - cp -R share/notecraft/demo /app/share/notecraft/
+    sources:
+      - type: dir
+        path: stage

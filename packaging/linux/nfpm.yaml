@@ -18,6 +18,8 @@ contents:
     file_info: { mode: 0755 }
   - src: ${STAGE}/usr/share/applications/com.alientechsoftware.notecraft.desktop
     dst: /usr/share/applications/com.alientechsoftware.notecraft.desktop
+  - src: ${STAGE}/usr/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml
+    dst: /usr/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml
   - src: ${STAGE}/usr/share/icons/hicolor/32x32/apps/com.alientechsoftware.notecraft.png
     dst: /usr/share/icons/hicolor/32x32/apps/com.alientechsoftware.notecraft.png
   - src: ${STAGE}/usr/share/icons/hicolor/64x64/apps/com.alientechsoftware.notecraft.png
@@ -62,3 +64,12 @@ overrides:
       - libXcursor.so.1()(64bit)
       - libXi.so.6()(64bit)
       - (libvulkan.so.1()(64bit) or libEGL.so.1()(64bit))
+  archlinux:
+    depends:
+      - libxkbcommon
+      - libxkbcommon-x11
+      - wayland
+      - libx11
+      - libxcursor
+      - libxi
+      - vulkan-icd-loader

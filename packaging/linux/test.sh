@@ -8,7 +8,7 @@ VERSION="$(tr -d '\r' < "$ROOT/Cargo.toml" | sed -n '/^\[workspace.package\]/,/^
 DIST="$(mktemp -d)"
 trap 'rm -rf "$DIST"' EXIT
 
-bash -n "$ROOT/packaging/linux/package.sh" "$ROOT/packaging/linux/AppRun"
+bash -n "$ROOT/packaging/linux/package.sh" "$ROOT/packaging/linux/flatpak-bundle.sh" "$ROOT/packaging/linux/AppRun" "$ROOT/packaging/freebsd/package.sh"
 DIST="$DIST" "$ROOT/packaging/linux/package.sh" --formats tar
 ARCH="$(uname -m)"
 [ "$ARCH" = x86_64 ] && ARCH=x86_64
@@ -16,6 +16,7 @@ ARCH="$(uname -m)"
 ARCHIVE="$DIST/notecraft-$VERSION-linux-$ARCH.tar.gz"
 [ -s "$ARCHIVE" ] || { echo "missing package: $ARCHIVE" >&2; exit 1; }
 tar -tzf "$ARCHIVE" | grep -Fx "notecraft-$VERSION-linux-$ARCH/bin/notecraft" >/dev/null
+tar -tzf "$ARCHIVE" | grep -Fx "notecraft-$VERSION-linux-$ARCH/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml" >/dev/null
 for path in \
     "share/notecraft/demo/welcome-to-notecraft/html/_node.toml" \
     "share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html" \
@@ -33,9 +34,11 @@ echo "linux paired-demo packaging smoke test passed: $ARCHIVE"
 if command -v nfpm >/dev/null 2>&1 && command -v dpkg-deb >/dev/null 2>&1; then
     PKG_DIST="$(mktemp -d)"
     trap 'rm -rf "$DIST" "$PKG_DIST"' EXIT
-    DIST="$PKG_DIST" "$ROOT/packaging/linux/package.sh" --skip-build --formats deb
+    DIST="$PKG_DIST" "$ROOT/packaging/linux/package.sh" --skip-build --formats "deb arch"
     DEB="$PKG_DIST/notecraft-$VERSION-linux-$ARCH.deb"
     dpkg-deb -c "$DEB" | grep -F "/usr/share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html" >/dev/null
     dpkg-deb -c "$DEB" | grep -F "/usr/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md" >/dev/null
-    echo "debian paired-demo package checks passed"
+    ARCH_PKG="$PKG_DIST/notecraft-$VERSION-linux-$ARCH.pkg.tar.zst"
+    [ -s "$ARCH_PKG" ] || { echo "missing Arch package: $ARCH_PKG" >&2; exit 1; }
+    echo "debian and arch paired-demo package checks passed"
 fi
