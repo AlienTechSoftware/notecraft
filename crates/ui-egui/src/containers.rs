@@ -2063,9 +2063,16 @@ fn resize_image(width: f32, height: f32, delta: egui::Vec2, handle: usize, shift
     }
 
     if preserve_aspect {
-        let width_change = new_width - width;
-        let height_change = new_height - height;
-        let signed = if width_change.abs() >= height_change.abs() * aspect { width_change } else { height_change * aspect };
+        // Both axes ask for a width change: the horizontal one directly, the vertical one through
+        // the aspect ratio. Blend them, each weighted by its own size, rather than picking the
+        // larger: picking flips from one axis to the other in a single frame where the two are
+        // about equal and opposite (a corner dragged across the picture's other diagonal), and
+        // the picture jumped between a smaller and a larger size. The blend moves smoothly through
+        // that point, and still gives a single-axis drag or a drag along the diagonal in full.
+        let horizontal = new_width - width;
+        let vertical = (new_height - height) * aspect;
+        let weight = horizontal.abs() + vertical.abs();
+        let signed = if weight > f32::EPSILON { (horizontal * horizontal.abs() + vertical * vertical.abs()) / weight } else { 0.0 };
         new_width = (width + signed).max(MIN.max(MIN * aspect));
         new_height = new_width / aspect;
     } else {
@@ -2442,6 +2449,32 @@ mod tests {
     fn image_resize_preserves_aspect_ratio_for_corners() {
         let resized = resize_image(200.0, 100.0, egui::vec2(40.0, 0.0), 7, false);
         assert_eq!(resized, ImageResize { offset: egui::Vec2::ZERO, width: 240.0, height: 120.0 });
+    }
+
+    /// Issue #625: a corner dragged inward on one axis and outward on the other must not jump
+    /// between a smaller and a larger picture when the two pulls trade places.
+    #[test]
+    fn a_corner_drag_across_the_other_diagonal_changes_size_smoothly() {
+        // The Welcome banner's bottom-left handle, pulled 60 right (smaller) and down (larger).
+        let at = |down: f32| resize_image(690.0, 345.0, egui::vec2(60.0, down), 5, false);
+        let (before, after) = (at(28.0), at(32.0));
+        assert!((after.width - before.width).abs() <= 8.0, "4 points down moves the size a little: {before:?} -> {after:?}");
+        assert!(before.width < 690.0 && after.width < 700.0, "no jump to a much larger picture: {before:?} -> {after:?}");
+        assert_eq!(at(28.0), before, "moving back returns to the same size");
+        for handle in [0, 2, 5, 7] {
+            for step in 0..400 {
+                let (x, y) = ((step % 20) as f32 * 6.0 - 60.0, (step / 20) as f32 * 6.0 - 60.0);
+                let here = resize_image(200.0, 100.0, egui::vec2(x, y), handle, false);
+                for next in [egui::vec2(x + 1.0, y), egui::vec2(x, y + 1.0)] {
+                    let there = resize_image(200.0, 100.0, next, handle, false);
+                    assert!(
+                        (there.width - here.width).abs() <= 2.5,
+                        "corner {handle}: one point of pointer movement at ({x}, {y}) changes the width by at most a few points: {here:?} -> {there:?}"
+                    );
+                    assert!((there.width / there.height - 2.0).abs() < 1e-3, "corner {handle} keeps the aspect ratio");
+                }
+            }
+        }
     }
 
     #[test]
