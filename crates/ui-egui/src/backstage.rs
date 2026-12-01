@@ -19,11 +19,40 @@ pub struct PagePrefs {
     /// A box started by a click on the paper shows its edges and handle at once. Off, only the
     /// caret shows until something is written in it.
     pub outline_new_boxes: bool,
+    /// The body font of new text on a new page (#542).
+    pub body_font: BodyFont,
+    /// The body size of new text on a new page, in points (#542).
+    pub body_size: u8,
 }
+
+/// The body fonts a new page can use (#542): the bundled Noto Sans, or the interface's own font.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BodyFont {
+    NotoSans,
+    Interface,
+}
+
+impl BodyFont {
+    /// The name a setting keeps this font under.
+    pub fn key(self) -> &'static str {
+        match self {
+            BodyFont::NotoSans => "noto-sans",
+            BodyFont::Interface => "interface",
+        }
+    }
+
+    /// The font named by its setting; anything unknown is the default, Noto Sans.
+    pub fn from_key(key: &str) -> BodyFont {
+        if key.trim() == "interface" { BodyFont::Interface } else { BodyFont::NotoSans }
+    }
+}
+
+/// The body size range offered on the Options page, in points.
+pub const BODY_SIZE_RANGE: std::ops::RangeInclusive<u8> = 10..=24;
 
 impl Default for PagePrefs {
     fn default() -> Self {
-        PagePrefs { centre_page: true, fit_date_box: false, outline_new_boxes: true }
+        PagePrefs { centre_page: true, fit_date_box: false, outline_new_boxes: true, body_font: BodyFont::NotoSans, body_size: 14 }
     }
 }
 
@@ -789,6 +818,18 @@ fn page_prefs_options(ui: &mut Ui, prefs: PagePrefs, t: &Tokens, acts: &mut Vec<
         ui.label(egui::RichText::new(tip).size(11.5).color(t.muted));
         ui.add_space(12.0);
     }
+    // The font and size of the text typed on a new page (#542).
+    ui.label(crate::tl_id!("ui.new_page_font"));
+    ui.horizontal(|ui| {
+        ui.radio_value(&mut now.body_font, BodyFont::NotoSans, crate::tl_id!("ui.new_page_font_noto"));
+        ui.radio_value(&mut now.body_font, BodyFont::Interface, crate::tl_id!("ui.new_page_font_interface"));
+    });
+    ui.horizontal(|ui| {
+        ui.label(crate::tl_id!("ui.new_page_size"));
+        ui.add(egui::DragValue::new(&mut now.body_size).range(BODY_SIZE_RANGE).suffix(" pt"));
+    });
+    ui.label(egui::RichText::new(crate::tl_id!("ui.new_page_size_tip")).size(11.5).color(t.muted));
+    ui.add_space(12.0);
     if now != prefs {
         acts.push(Act::SetPagePrefs(now));
     }

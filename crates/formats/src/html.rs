@@ -761,10 +761,20 @@ impl Writer {
     }
 
     fn finish(self) -> String {
+        // Lines inside a fenced code block are its words: they are never changed here (review of #612).
+        let mut in_fence = false;
         let mut s = self
             .out
             .lines()
             .map(|l| {
+                let trimmed = l.trim_start();
+                if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+                    in_fence = !in_fence;
+                    return l.to_string();
+                }
+                if in_fence {
+                    return l.to_string();
+                }
                 // A ballot box starts a to-do, whether it is a paragraph of its own or a
                 // list item: "&#9744; buy milk" and "<li>&#9744; buy milk</li>" both mean
                 // the same thing, and NoteCraft writes the second one.
