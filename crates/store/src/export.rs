@@ -4,7 +4,7 @@
 
 use crate::{Result, StoreError, links, tree};
 use notecraft_formats::{frontmatter, html};
-use notecraft_model::{NodeKind, PageFormat, id::new_id};
+use notecraft_model::{NodeKind, PageFormat};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Read;
@@ -114,6 +114,12 @@ impl Prepared {
     /// Publish under a new, exclusively reserved export folder. Existing output is never
     /// overwritten. An invalid destination or write failure retains the reviewed snapshot
     /// for retry and removes only the output directory this call created.
+    ///
+    /// Files are written straight into their final place inside the reserved folder. There is
+    /// no staging folder renamed into place at the end: on Windows network shares (SMB/UNC),
+    /// renaming a folder full of just-written files fails with "Access is denied" while the
+    /// share, an indexer or a virus scanner still holds them open. The reserved folder is
+    /// already exclusive to this call and removed whole on failure, so a rename added nothing.
     pub fn write(&self, folder: &Path) -> Result<PathBuf> {
         let folder = canonical(folder)?;
         if !folder.is_dir() || folder.starts_with(&self.notebook) {
@@ -128,18 +134,16 @@ impl Prepared {
                 Err(e) => return Err(StoreError::io("create export", &path, e)),
             }
         };
-        let pending = reserved.join(format!(".pending-{}", new_id()));
         let target = reserved.join(tree::folder_name(&self.notebook));
         let result = (|| {
-            fs::create_dir(&pending).map_err(|e| StoreError::io("create export", &pending, e))?;
+            fs::create_dir(&target).map_err(|e| StoreError::io("create export", &target, e))?;
             for (path, bytes) in &self.contents {
-                let file = pending.join(path);
+                let file = target.join(path);
                 if let Some(parent) = file.parent() {
                     fs::create_dir_all(parent).map_err(|e| StoreError::io("create export", parent, e))?;
                 }
                 fs::write(&file, bytes).map_err(|e| StoreError::io("write export", &file, e))?;
             }
-            fs::rename(&pending, &target).map_err(|e| StoreError::io("publish export", &target, e))?;
             Ok(target)
         })();
         if result.is_err() {
@@ -378,6 +382,24 @@ mod tests {
         assert_eq!(fs::read_dir(&destination).expect("cleaned destination").count(), 1);
         assert_eq!(fs::read(destination.join("keep.txt")).expect("existing file"), b"unrelated");
         assert!(page.join("index.html").is_file());
+    }
+
+    /// Network shares refuse to rename a folder of just-written files, so publishing must not
+    /// rename anything: each file is written once, at its final path.
+    #[test]
+    fn writing_places_files_at_their_final_paths_without_a_staging_folder() {
+        let t = TempDir::new("portable-no-rename");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        let nb = ops::create_notebook(&t.path().join("books"), "Book", None, &settings).expect("book");
+        let section = ops::create_node(&nb, "Section", NodeKind::Section, None, &settings).expect("section");
+        ops::create_node(&section, "Page", NodeKind::Page, None, &settings).expect("page");
+        let out = t.path().join("out");
+        fs::create_dir(&out).expect("destination");
+        let exported = prepare(&nb, None).expect("prepare").write(&out).expect("write export");
+        let reserved = exported.parent().expect("reserved export folder");
+        let entries: Vec<_> = fs::read_dir(reserved).expect("reserved").map(|e| e.expect("entry").file_name()).collect();
+        assert_eq!(entries, vec![exported.file_name().expect("notebook folder").to_os_string()]);
+        assert!(exported.join("section/page/index.html").is_file());
     }
 
     #[test]
