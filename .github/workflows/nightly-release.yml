@@ -290,18 +290,24 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.sha }}
       - name: Install Linux build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev libvulkan1 mesa-vulkan-drivers
+        run: bash .github/scripts/linux-deps.sh test
       - name: Install Rust
         run: rustup install
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: false
       - name: Build workspace
-        run: cargo build --workspace --locked
+        run: cargo build --workspace --locked --timings
       - name: Run workspace tests
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --timings
+      - name: Upload Cargo compilation timings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cargo-timings-tagged-linux-${{ github.run_attempt }}
+          path: target/cargo-timings/cargo-timing-*.html
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Welcome notebook matches the version
         run: cargo xtask demo-check
 
