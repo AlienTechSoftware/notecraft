@@ -61,7 +61,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev libvulkan1 mesa-vulkan-drivers file flatpak flatpak-builder
+          sudo apt-get install -y --no-install-recommends pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev libvulkan1 mesa-vulkan-drivers file flatpak flatpak-builder zstd
       - name: Install nfpm and appimagetool
         run: |
           set -eu
@@ -79,6 +79,14 @@ jobs:
         run: packaging/linux/package.sh --formats "tar appimage deb rpm arch flatpak"
       - name: Verify the package
         run: packaging/linux/test.sh
+      - name: Smoke-test the built Flatpak bundle
+        run: |
+          flatpak install --user -y --noninteractive --reinstall dist/linux/*.flatpak
+          flatpak run --command=notecraft com.alientechsoftware.notecraft --version
+          flatpak run --command=sh com.alientechsoftware.notecraft -c '
+            test -f /app/share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html &&
+            test -f /app/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md
+          '
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

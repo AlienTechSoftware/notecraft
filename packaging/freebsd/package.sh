@@ -75,9 +75,11 @@ install -m 644 "$ROOT/LICENSE-APACHE" "$STAGE/share/doc/notecraft/LICENSE-APACHE
 install -m 644 "$ROOT/NOTICE" "$STAGE/share/doc/notecraft/NOTICE"
 
 DEMO_SOURCE="$ROOT/docs/demo/DemoNotebook"
-if [ -d "$DEMO_SOURCE" ]; then
-    cp -R "$DEMO_SOURCE/." "$STAGE/share/notecraft/demo/welcome-to-notecraft/"
-fi
+DEMO_DEST="$STAGE/share/notecraft/demo/welcome-to-notecraft"
+for path in html/_node.toml html/00-start/welcome/index.html cmgfm/_node.toml cmgfm/00-start/welcome/index.md; do
+    [ -f "$DEMO_SOURCE/$path" ] || { echo "required demo file missing: $path" >&2; exit 1; }
+done
+cp -R "$DEMO_SOURCE/." "$DEMO_DEST/"
 
 tar -C "$WORK" -czf "$DIST/$BASENAME.tar.gz" "$BASENAME"
 echo "wrote $DIST/$BASENAME.tar.gz"

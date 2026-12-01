@@ -16,6 +16,7 @@ VERSION="$(tr -d '\r' < "$ROOT/Cargo.toml" | sed -n '/^\[workspace.package\]/,/^
 
 APP_ID="com.alientechsoftware.notecraft"
 FLATPAK_BRANCH="stable"
+RUNTIME_VERSION="25.08"
 FLATHUB="https://dl.flathub.org/repo/flathub.flatpakrepo"
 DIST="${DIST:-$ROOT/dist/linux}"
 
@@ -60,9 +61,11 @@ if command -v flatpak-builder >/dev/null 2>&1; then
         "$WORK/build" "$WORK/$APP_ID.yml"
 else
     echo "==> flatpak-builder not found; building Flatpak directory & OSTree repo natively via flatpak"
+    command -v ostree >/dev/null 2>&1 || { echo "error: native Flatpak build requires ostree" >&2; exit 1; }
+    flatpak install --user -y --noninteractive flathub "org.freedesktop.Platform//$RUNTIME_VERSION"
     BUILD_DIR="$WORK/build"
     rm -rf "$BUILD_DIR"
-    flatpak build-init "$BUILD_DIR" "$APP_ID" org.freedesktop.Platform org.freedesktop.Platform 25.08
+    flatpak build-init "$BUILD_DIR" "$APP_ID" org.freedesktop.Platform org.freedesktop.Platform "$RUNTIME_VERSION"
     install -Dm755 "$WORK/stage/bin/notecraft" "$BUILD_DIR/files/bin/notecraft"
     install -Dm644 "$WORK/stage/share/applications/$APP_ID.desktop" "$BUILD_DIR/files/share/applications/$APP_ID.desktop"
     install -Dm644 "$WORK/stage/share/metainfo/$APP_ID.metainfo.xml" "$BUILD_DIR/files/share/metainfo/$APP_ID.metainfo.xml"

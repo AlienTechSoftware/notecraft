@@ -8,7 +8,9 @@ VERSION="$(tr -d '\r' < "$ROOT/Cargo.toml" | sed -n '/^\[workspace.package\]/,/^
 DIST="$(mktemp -d)"
 trap 'rm -rf "$DIST"' EXIT
 
-bash -n "$ROOT/packaging/linux/package.sh" "$ROOT/packaging/linux/flatpak-bundle.sh" "$ROOT/packaging/linux/AppRun" "$ROOT/packaging/freebsd/package.sh"
+for script in packaging/linux/package.sh packaging/linux/flatpak-bundle.sh packaging/linux/AppRun packaging/freebsd/package.sh; do
+    bash -n "$ROOT/$script"
+done
 DIST="$DIST" "$ROOT/packaging/linux/package.sh" --formats tar
 ARCH="$(uname -m)"
 [ "$ARCH" = x86_64 ] && ARCH=x86_64
@@ -40,5 +42,11 @@ if command -v nfpm >/dev/null 2>&1 && command -v dpkg-deb >/dev/null 2>&1; then
     dpkg-deb -c "$DEB" | grep -F "/usr/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md" >/dev/null
     ARCH_PKG="$PKG_DIST/notecraft-$VERSION-linux-$ARCH.pkg.tar.zst"
     [ -s "$ARCH_PKG" ] || { echo "missing Arch package: $ARCH_PKG" >&2; exit 1; }
+    tar --zstd -tf "$ARCH_PKG" > "$PKG_DIST/arch-contents"
+    for path in usr/bin/notecraft usr/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml \
+        usr/share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html \
+        usr/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md; do
+        sed 's|^\./||' "$PKG_DIST/arch-contents" | grep -Fx "$path" >/dev/null
+    done
     echo "debian and arch paired-demo package checks passed"
 fi
