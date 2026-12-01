@@ -89,7 +89,15 @@ fn demo_payload(executable: &Path) -> Option<PathBuf> {
     #[cfg(target_os = "linux")]
     candidates.extend(linux_demo_payload_candidates(executable, std::env::var_os("APPDIR").map(PathBuf::from)));
 
-    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+    #[cfg(target_os = "freebsd")]
+    {
+        if let Some(root) = executable.parent().and_then(|parent| parent.parent()) {
+            candidates.push(root.join("share/notecraft/demo/welcome-to-notecraft"));
+        }
+        candidates.push(PathBuf::from("/usr/local/share/notecraft/demo/welcome-to-notecraft"));
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos", target_os = "freebsd")))]
     if let Some(parent) = executable.parent() {
         candidates.push(parent.join("demo").join("welcome-to-notecraft"));
     }
