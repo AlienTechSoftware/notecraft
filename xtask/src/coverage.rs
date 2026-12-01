@@ -219,7 +219,7 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
     // Pixel tests serialize their shared renderer; semantic UI tests use no renderer and can
     // run concurrently during coverage, matching `cargo xtask ci`.
     crate::cargo(root, &["llvm-cov", "--locked", "--workspace", "--exclude", "xtask", "--exclude-from-test", "notecraft-ui-egui", "--no-report"])?;
-    crate::cargo(root, &["llvm-cov", "--locked", "--package", "notecraft-ui-egui", "--no-clean", "--no-report"])?;
+    crate::cargo(root, &["llvm-cov", "--locked", "--package", "notecraft-ui-egui", "--no-report"])?;
     crate::cargo(root, &["llvm-cov", "report", "--json", "--summary-only", "--output-path", &report_arg])?;
     let report = read_report(&report_path)?;
     let now = summarize(&report)?;
