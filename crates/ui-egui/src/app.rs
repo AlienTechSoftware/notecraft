@@ -89,6 +89,8 @@ fn fetch_page_files(dir: &Path, wait: Duration) -> Option<std::sync::mpsc::Recei
 /// How far a pen may move in a tap that is still a click, in points (egui allows a mouse 6).
 const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
+#[path = "app/proofing.rs"]
+mod proofing;
 #[cfg(feature = "voice")]
 mod voice;
 /// The zoom, and how far down the last page was scrolled, when the window was closed.
@@ -1943,6 +1945,15 @@ pub struct NoteCraftApp {
     last_find: String,
     /// Review > Check Accessibility's findings are shown beside the page (issue #520).
     accessibility_open: bool,
+    /// Review > Spelling, Language and Thesaurus: the dictionaries, the language and the checker
+    /// (issues #276 and #524).
+    proofing: crate::spelling::Proofing,
+    /// The languages Review > Language lists, once looked for, with Automatic's.
+    proofing_list: Option<(Vec<String>, Option<String>)>,
+    /// The spelling pane, while it is open (issue #276).
+    spelling: Option<proofing::SpellingPane>,
+    /// The thesaurus, while it is open (issue #524).
+    thesaurus: Option<proofing::ThesaurusPane>,
     /// The Tags Summary, while it is open.
     tags_pane: Option<TagsPane>,
     /// Home > More tags > Customize Tags, while it is open (issue #259).
@@ -2198,6 +2209,10 @@ impl NoteCraftApp {
         let session_update_check_off = session.settings.get("update_check_off_at_start").is_some_and(|v| v.trim() == "true");
         let session_tabs_layout = session.settings.get("tabs_layout").is_some_and(|v| v.trim() == "true");
         let session_pages_right = session.settings.get(PAGES_RIGHT_KEY).is_some_and(|v| v.trim() == "true");
+        let session_proofing = crate::spelling::Proofing::new(
+            session.settings.path(),
+            session.settings.get(crate::spelling::LANGUAGE_KEY).map(|v| v.trim().to_string()).unwrap_or_default(),
+        );
         let session_ribbon_collapsed = session.settings.get("ribbon_collapsed").map(|v| v.trim() == "true").unwrap_or(false);
         let session_ribbon_layout =
             session.settings.get(notecraft_engine::RIBBON_LAYOUT_KEY).as_deref().and_then(ribbon::Layout::parse).unwrap_or_default();
@@ -2291,6 +2306,10 @@ impl NoteCraftApp {
             page_find: None,
             last_find: String::new(),
             accessibility_open: false,
+            proofing: session_proofing,
+            proofing_list: None,
+            spelling: None,
+            thesaurus: None,
             tags_pane: None,
             custom_tags: None,
             picture_text: None,
@@ -2552,6 +2571,20 @@ impl NoteCraftApp {
         if another_page && self.restore_scroll.is_none() {
             self.page_offset_y = 0.0;
         }
+    }
+
+    /// Looks for spelling dictionaries and thesauri in these folders only, and takes `system`
+    /// as the system's language, so a test never depends on what the machine has installed.
+    pub fn with_dictionary_folders(mut self, folders: Vec<PathBuf>, system: Option<&str>) -> Self {
+        let chosen = self.proofing.chosen().to_string();
+        self.proofing = crate::spelling::Proofing::new(self.session.settings.path(), chosen).with_folders(folders, system);
+        self.proofing_list = None;
+        self
+    }
+
+    /// Review > Language: check spelling in `tag` from now on (empty is Automatic), and keep it.
+    pub fn set_proofing_language(&mut self, tag: &str) {
+        self.choose_proofing_language(tag);
     }
 
     /// Marks a host whose notebook files disappear with the current browser tab.
@@ -7598,6 +7631,11 @@ impl NoteCraftApp {
             can_ink_redo: self.pad.as_ref().is_some_and(crate::inkpad::Pad::can_redo),
             ink_held: self.pad.as_ref().is_some_and(|pad| pad.holding() > 0),
             accessibility_open: self.accessibility_open,
+            spelling_open: self.spelling.is_some(),
+            thesaurus_open: self.thesaurus.is_some(),
+            proofing_language: self.proofing.chosen(),
+            proofing_automatic: self.proofing_list.as_ref().and_then(|(_, auto)| auto.as_deref()),
+            proofing_languages: self.proofing_list.as_ref().map(|(list, _)| list.as_slice()),
             eraser: self.eraser,
             sensitivity: self.sensitivity,
             pressure_available: self.stylus.sample().pen,
@@ -8235,6 +8273,33 @@ impl NoteCraftApp {
             }
             ribbon::Act::TurnInk(how) => self.turn_ink(how),
             ribbon::Act::EditPageStamp(block) => self.open_page_stamp(block),
+            ribbon::Act::Spelling => self.toggle_spelling(),
+            ribbon::Act::Thesaurus => self.toggle_thesaurus(),
+            ribbon::Act::ProofingLanguage(tag) => self.choose_proofing_language(&tag),
+            ribbon::Act::LoadProofingLanguages => {
+                let list = self.proofing.languages();
+                let automatic = self.proofing.automatic();
+                self.proofing_list = Some((list, automatic));
+            }
+            ribbon::Act::OpenDictionaries => {
+                self.open_dictionaries();
+                self.proofing_list = None;
+            }
+            ribbon::Act::SpellingChange { block, cell, start, end, with } => {
+                let word = self.editor.as_ref().and_then(|ed| {
+                    let b = ed.blocks.get(block)?;
+                    let text = match cell {
+                        Some(c) => pageedit::cell_text(b, c)?,
+                        None => pageedit::caret_text(b),
+                    };
+                    Some(crate::spelling::slice(&text, (start, end)))
+                });
+                if let Some(word) = word {
+                    self.spelling_change((block, cell, start, end), &word, &with);
+                }
+            }
+            ribbon::Act::SpellingIgnore(word) => self.spelling_ignore(&word),
+            ribbon::Act::SpellingAdd(word) => self.spelling_add(&word),
             ribbon::Act::CheckAccessibility => {
                 self.accessibility_open = !self.accessibility_open;
                 if self.accessibility_open {
@@ -12353,6 +12418,24 @@ impl NoteCraftApp {
     /// F3 and Shift+F3 go through the places found, and Escape closes the bar, before the page
     /// or the search box sees them (issue #526). With no bar open, F3 opens it on the page with
     /// the words last searched for, or else last looked for on a page.
+    /// F7 opens or closes the spelling pane, Shift+F7 the thesaurus, as in Word and OneNote
+    /// (issues #276 and #524). Only with a page open and no dialog over it.
+    fn proofing_keys(&mut self, ctx: &Context) {
+        if self.editor.is_none() || self.dialog.is_some() {
+            return;
+        }
+        let (thesaurus, spelling) = ctx.input_mut(|i| {
+            let thesaurus = i.consume_key(Modifiers::SHIFT, Key::F7);
+            (thesaurus, !thesaurus && i.consume_key(Modifiers::NONE, Key::F7))
+        });
+        if spelling {
+            self.toggle_spelling();
+        }
+        if thesaurus {
+            self.toggle_thesaurus();
+        }
+    }
+
     fn page_find_keys(&mut self, ctx: &Context) {
         // Shift+F3 first: a plain F3 asked for also takes one with Shift held.
         let (previous, next) = ctx.input_mut(|i| {
@@ -13678,6 +13761,8 @@ impl NoteCraftApp {
     }
 
     fn editor_ui(&mut self, ui: &mut Ui) {
+        // The spelling entries for the page's menu, once it is open over a word spelt wrong.
+        let spell_menu = if crate::pagemenu::is_open(ui.ctx()) { self.spell_menu() } else { None };
         if !self.icon_recovery_suppressed
             && self.dialog.is_none()
             && let Some(ed) = self.editor.as_ref()
@@ -14255,7 +14340,7 @@ impl NoteCraftApp {
                                 // watched for directly and the menu drawn where it fell.
                                 crate::imagemenu::show(ui, visible_paper, &ed.dir, &mut page_acts, &tokens);
                                 let backgrounds = crate::containers::background_menu_items(&ed.blocks, &ed.boxes);
-                                crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, &backgrounds);
+                                crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, &backgrounds, spell_menu.as_ref());
                             }
                             if moved.changed.blocks {
                                 ed.rebuild_body();
@@ -14287,7 +14372,7 @@ impl NoteCraftApp {
                                 *follow = Some(href);
                             }
                             // A locked page is read here, and its menu still offers the lock (issue #441).
-                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, &[]);
+                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, &[], None);
                             ui.add_space(14.0);
                             ui.label(
                                 egui::RichText::new(if ed.locked {
@@ -14302,7 +14387,7 @@ impl NoteCraftApp {
                             if let Some(href) = preview::show_zoomed(ui, &ed.blocks, &ed.dir, &tokens, page_dir, &ed.justified, zoom_scale) {
                                 *follow = Some(href);
                             }
-                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, &[]);
+                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, &[], None);
                         }
                     });
                 });
@@ -17047,12 +17132,16 @@ impl NoteCraftApp {
                 if !pageedit::is_writable(block) {
                     return Err(format!("block {n} is a table, a rule or a picture; the caret cannot go in it yet"));
                 }
+                // `at`, a character of the line, puts it there; without it the caret goes to the
+                // line's end, as a click into the line does.
+                let text = pageedit::caret_text(block);
+                let at = p.get("at").and_then(Value::as_u64).map(|at| (at as usize).min(text.chars().count()));
                 ed.caret = Some(pageedit::Caret {
                     block: n,
-                    text: pageedit::caret_text(block),
+                    text,
                     focus: true,
-                    selection: (0, 0),
-                    place: None,
+                    selection: at.map_or((0, 0), |at| (at, at)),
+                    place: at,
                     cell: None,
                     span: None,
                     inline: None,
@@ -17252,6 +17341,7 @@ impl NoteCraftApp {
             // The pages picked to move or copy together (issue #533).
             "pickedPages": self.picked_in_order().iter().map(|p| self.shown(p)).collect::<Vec<_>>(),
             "pinnedSearch": self.pinned_search.as_ref().map(|p| json!({"query": p.query, "scope": p.scope, "hits": p.hits.len(), "chosen": p.chosen})),
+            "proofing": self.proofing_state(),
             "accessibility": json!({
                 "open": self.accessibility_open,
                 "findings": self.editor.as_ref().map(|ed| crate::accessibility::check(&ed.blocks)).unwrap_or_default()
@@ -17727,6 +17817,7 @@ impl NoteCraftApp {
             self.focus_search = true;
         }
         self.page_find_keys(ctx);
+        self.proofing_keys(ctx);
         self.finish_pending_open(ctx);
         self.nav_keys(ctx);
         self.onenote_keys(ctx);
@@ -17773,6 +17864,8 @@ impl NoteCraftApp {
         self.templates_panel(ui);
         self.pinned_search_panel(ui);
         self.accessibility_panel(ui);
+        self.spelling_panel(ui);
+        self.thesaurus_panel(ui);
         self.page_find_bar(ui);
         // In a phone-width window a pane that fills it leaves no room for the page.
         if !self.compact_list_fills() && !(self.compact && (self.tags_pane.is_some() || self.templates_pane.is_some())) {

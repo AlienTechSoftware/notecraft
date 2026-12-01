@@ -222,7 +222,26 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   description, links whose words do not say where they go, empty headings, headings that skip a
   level and tables with an empty header row, each with how to put it right and a Go to button
   that takes the page there (a picture is selected, ready for its Alt Text); it checks again as
-  the page changes, in either page format. Missing tab: Help. Other controls that are not built
+  the page changes, in either page format. Its Proofing group (issues #276 and #524) has
+  Spelling (F7): a pane beside the page lists the words spelt wrong in reading order, table
+  cells included, and underlines them in red; for the word chosen it offers corrections with
+  Change, Change All, Ignore (until NoteCraft closes) and Add to Dictionary (kept in
+  `dictionary.txt` beside the settings), and the page's menu over such a word offers the same.
+  Code, maths, pictures, web and file addresses, words with digits and words in capitals are not
+  checked, and words in another script than the proofing language's are counted, not marked.
+  Language picks the proofing language, kept apart from NoteCraft's own language; Automatic
+  follows the system's. The words come from the Windows spell checker on Windows, and from
+  Hunspell dictionaries on every platform (the system's folders, LibreOffice's on Windows, and
+  the person's own `dictionaries` folder beside the settings, which Add Dictionaries opens). A
+  language with no dictionary says so and marks nothing. Thesaurus (Shift+F7) looks up the word
+  at the cursor, or one typed in, in a MyThes thesaurus (`th_xx_YY_v2.dat`) for the proofing
+  language, and Insert puts a synonym in its place. Corrections and synonyms keep the word's
+  formatting and link, and Undo takes each back. Words spelt wrong in table cells, and in a line
+  with a picture or an equation in it, are listed and gone to but not underlined, as Find on this
+  page's places there are not lit. **Not built:** marks while the pane is shut
+  (check as you type), a language per paragraph or per page, the page title, grammar, the
+  macOS and Android spell checkers (Hunspell dictionaries work there), a thesaurus from the
+  operating system, and dictionaries bundled with NoteCraft. Missing tab: Help. Other controls that are not built
   say so rather than doing nothing. In a narrow window (docked to the side, a phone) the room
   round each tab name closes first, and the names that still do not fit are under More tabs
   (»), the tab in hand always on the strip.

@@ -140,6 +140,17 @@ data.
 | Substitute fonts inside `hayro-interpret`: FoxitSans, FoxitSerif, FoxitFixed, FoxitSymbol, FoxitDingbats (`.pfb`) | Stand-ins for the 14 standard PDF fonts, compiled into the binary so printouts draw without a font installed | Extracted from PDFium; Foxit Software Inc. copyright, PDFium Authors | BSD-style licence; the text is in `licenses/PDF-RENDERING-NOTICES.txt` |
 | Colour profiles inside `hayro-interpret`: `CGATS001Compat-v2-micro.icc`, `LAB.icc` | Colour profiles compiled into the binary for PDF colour | Compact-ICC-Profiles (CMYK, CC0 1.0); generated with LittleCMS | CC0 1.0 Universal, no notice required |
 
+## Spelling and the thesaurus
+
+| File | What | Origin | Licence status |
+| --- | --- | --- | --- |
+| `spellbook` crate | Reads Hunspell dictionaries (`.aff` and `.dic`) for Review > Spelling (issue #276), linked into the program unchanged | The Helix editor project, <https://github.com/helix-editor/spellbook> (locked in `Cargo.lock`) | Mozilla Public License 2.0: file-level copyleft. Its source is unchanged and available from crates.io and the link; a change to its files would have to be shared under the MPL |
+| `crates/proofing/tests/fixtures/dicts/*` | A tiny English dictionary and thesaurus that the tests read in place of a real one | Written for NoteCraft | NoteCraft's own licence (MIT OR Apache-2.0) |
+| `crates/ui-egui/assets/fluent/proofing.svg`, `booksearch.svg`, `locallanguage.svg` | Review > Spelling, Thesaurus and Language icons | Fluent UI System Icons (`text_proofing_tools`, `book_search`, `local_language`, 24 regular), covered by the Fluent row above | MIT |
+
+No dictionary or thesaurus ships with NoteCraft: it uses the Windows spell checker and the
+dictionaries already on the computer, or ones the person puts in their own folder.
+
 ## Code and fonts
 
 - The icons in the tree and toolbar are drawn in code (`crates/ui-egui/src/icons.rs`). No icon

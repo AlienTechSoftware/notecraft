@@ -707,6 +707,24 @@ impl InlineEdit {
         self.adopt_with_literal(spans, literal);
     }
 
+    /// Puts `text` in place of the visible characters `range`, as plain words with the style
+    /// and link of the first character replaced (issue #276): a word corrected in a bold link
+    /// is still bold and still the link. `text` is words, not markup, so a `*` in it stays one.
+    pub(super) fn replace_keeping(&mut self, range: Range<usize>, text: &str) {
+        let len = self.text.chars().count();
+        let (a, b) = (range.start.min(range.end).min(len), range.start.max(range.end).min(len));
+        let mut spans = take_spans(&self.spans, 0..a);
+        let mut literal = self.literal[..a.min(self.literal.len())].to_vec();
+        let style = take_spans(&self.spans, a..b.max(a + 1)).into_iter().find(|s| s.image.is_none()).unwrap_or_default();
+        if !text.is_empty() {
+            spans.push(Span { text: text.to_string(), ..style });
+            literal.extend(std::iter::repeat_n(true, text.chars().count()));
+        }
+        spans.extend(take_spans(&self.spans, b..usize::MAX));
+        literal.extend_from_slice(&self.literal[b.min(self.literal.len())..]);
+        self.adopt_with_literal(spans, literal);
+    }
+
     pub(super) fn write(&mut self, block: &mut Block, text: &str) {
         if text == self.text {
             self.commit(block);

@@ -1,0 +1,750 @@
+//! Spelling and the thesaurus (issues #276 and #524): which words in a line of prose are worth
+//! checking, the dictionaries and thesauri this computer has, and a [`Proofer`] that checks words
+//! in one proofing language, suggests corrections and keeps the person's own dictionary.
+//!
+//! Nothing here knows about pages. The caller hands in a line's visible words and the character
+//! ranges of them that are prose (not code, maths or a picture), and gets back character ranges.
+//!
+//! Where the dictionaries come from, in this order:
+//! - on Windows, the Windows spell checker, for every language Windows has one for;
+//! - Hunspell dictionaries (`xx_YY.aff` with `xx_YY.dic`) in the person's own dictionaries
+//!   folder and in the places the system keeps them (see [`default_folders`]).
+//!
+//! A language with no dictionary is reported as such ([`Status::NoDictionary`]); nothing is ever
+//! underlined by a checker that is not there. A language whose script is not written with spaces
+//! between words (Chinese, Japanese, Thai) has no spelling check at all ([`Status::NotChecked`]).
+
+mod hunspell;
+mod thesaurus;
+
+#[cfg(windows)]
+#[path = "native.win.rs"]
+mod native;
+
+/// No platform spell checker is wired on this platform yet: Hunspell dictionaries only.
+#[cfg(not(windows))]
+mod native {
+    pub fn languages() -> Vec<String> {
+        Vec::new()
+    }
+
+    pub fn engine(_tag: &str) -> Option<Box<dyn super::Engine>> {
+        None
+    }
+
+    pub const NAME: &str = "";
+}
+
+pub use hunspell::Hunspell;
+pub use thesaurus::{Meaning, Thesaurus};
+
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use unicode_script::{Script, UnicodeScript};
+use unicode_segmentation::UnicodeSegmentation;
+
+/// Something that can say whether a word is spelt right and suggest others.
+pub trait Engine {
+    /// True when `word` is spelt right.
+    fn check(&self, word: &str) -> bool;
+    /// Words it may have been meant to be, best first.
+    fn suggest(&self, word: &str) -> Vec<String>;
+}
+
+/// The words of `text` worth a spelling check, as character ranges, in order.
+///
+/// As Word and OneNote do by default, these are passed over: a word with a digit in it, a word
+/// in capitals (an acronym), and anything that is part of an address: a web or mail address, a
+/// file path, a name with a dot, an underscore or an `@` in it. Only the words wholly inside one
+/// of the `prose` character ranges are taken; code, maths and pictures are not prose.
+pub fn words(text: &str, prose: &[(usize, usize)]) -> Vec<(usize, usize)> {
+    let chars: Vec<(usize, char)> = text.char_indices().collect();
+    let char_at = |byte: usize| chars.partition_point(|(b, _)| *b < byte);
+    let addresses = addresses(text);
+    let mut out = Vec::new();
+    for (byte, word) in text.unicode_word_indices() {
+        let start = char_at(byte);
+        let end = start + word.chars().count();
+        if !prose.iter().any(|&(a, b)| a <= start && end <= b) || addresses.iter().any(|&(a, b)| start < b && a < end) {
+            continue;
+        }
+        if !word.chars().any(char::is_alphabetic) || word.chars().any(|c| c.is_numeric() || matches!(c, '.' | '_' | '@' | ':')) {
+            continue;
+        }
+        let letters = word.chars().filter(|c| c.is_alphabetic()).count();
+        if letters > 1 && word.chars().filter(|c| c.is_alphabetic()).all(char::is_uppercase) {
+            continue;
+        }
+        out.push((start, end));
+    }
+    out
+}
+
+/// The character ranges of the whitespace-separated pieces of `text` that are addresses: they
+/// have `://`, `www.` or `@` in them, or start with a slash or a backslash.
+fn addresses(text: &str) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let mut start = None;
+    let mut piece = String::new();
+    let chars: Vec<char> = text.chars().collect();
+    for (i, c) in chars.iter().copied().chain(std::iter::once(' ')).enumerate() {
+        if c.is_whitespace() {
+            if let Some(s) = start.take() {
+                let address = piece.contains("://")
+                    || piece.to_lowercase().contains("www.")
+                    || piece.contains('@')
+                    || piece.starts_with(['/', '\\'])
+                    || piece.chars().nth(1) == Some(':') && piece.chars().nth(2).is_some_and(|c| c == '\\' || c == '/');
+                if address {
+                    out.push((s, i));
+                }
+                piece.clear();
+            }
+        } else {
+            if start.is_none() {
+                start = Some(i);
+            }
+            piece.push(c);
+        }
+    }
+    out
+}
+
+/// A language tag in the usual form, from a dictionary's file name or a setting: `en_US`,
+/// `en-us` and `EN_US` are all `en-US`; `de_DE_frami` is `de-DE`; `th_en_US_v2` (a MyThes
+/// thesaurus) is `en-US`. `None` for a name that is not a language.
+pub fn tag_from_name(name: &str) -> Option<String> {
+    let name = name.strip_prefix("th_").unwrap_or(name);
+    let mut parts = name.split(['_', '-']).filter(|p| !p.is_empty());
+    let language = parts.next()?;
+    if !(2..=3).contains(&language.len()) || !language.chars().all(|c| c.is_ascii_alphabetic()) {
+        return None;
+    }
+    let mut tag = language.to_ascii_lowercase();
+    for part in parts {
+        if part.len() == 4 && part.chars().all(|c| c.is_ascii_alphabetic()) {
+            // A script: sr_Latn_RS.
+            let mut script = part.to_ascii_lowercase();
+            script[..1].make_ascii_uppercase();
+            tag.push('-');
+            tag.push_str(&script);
+        } else if (part.len() == 2 && part.chars().all(|c| c.is_ascii_alphabetic())) || (part.len() == 3 && part.chars().all(|c| c.is_ascii_digit()))
+        {
+            tag.push('-');
+            tag.push_str(&part.to_ascii_uppercase());
+            break;
+        } else {
+            break;
+        }
+    }
+    Some(tag)
+}
+
+/// The language part of a tag: `en` for `en-US`.
+pub fn primary(tag: &str) -> &str {
+    tag.split(['-', '_']).next().unwrap_or(tag)
+}
+
+/// The script a language is written in, for knowing which words are in it: a word in another
+/// script (a Greek word in an English note, an English word in an Arabic one) is not that
+/// language's to judge. `None` for a language written without spaces between words, which a
+/// word list cannot check.
+pub fn script_of_language(tag: &str) -> Option<Script> {
+    if tag.contains("-Latn") {
+        return Some(Script::Latin);
+    }
+    if tag.contains("-Cyrl") {
+        return Some(Script::Cyrillic);
+    }
+    Some(match primary(tag).to_ascii_lowercase().as_str() {
+        "zh" | "ja" | "ko" | "th" | "lo" | "km" | "my" | "bo" => return None,
+        "ar" | "fa" | "ur" | "ps" | "sd" | "ug" => Script::Arabic,
+        "he" | "yi" => Script::Hebrew,
+        "ru" | "uk" | "be" | "bg" | "mk" | "kk" | "ky" | "mn" | "tg" | "tt" | "ba" | "cv" => Script::Cyrillic,
+        "sr" => Script::Cyrillic,
+        "el" => Script::Greek,
+        "hy" => Script::Armenian,
+        "ka" => Script::Georgian,
+        "hi" | "mr" | "ne" | "sa" | "kok" => Script::Devanagari,
+        "bn" | "as" => Script::Bengali,
+        "pa" => Script::Gurmukhi,
+        "gu" => Script::Gujarati,
+        "or" => Script::Oriya,
+        "ta" => Script::Tamil,
+        "te" => Script::Telugu,
+        "kn" => Script::Kannada,
+        "ml" => Script::Malayalam,
+        "si" => Script::Sinhala,
+        "am" | "ti" => Script::Ethiopic,
+        _ => Script::Latin,
+    })
+}
+
+/// The one script a word's letters are written in, when they share one.
+fn script_of_word(word: &str) -> Option<Script> {
+    let mut found = None;
+    for c in word.chars().filter(|c| c.is_alphabetic()) {
+        let script = c.script();
+        if matches!(script, Script::Common | Script::Inherited | Script::Unknown) {
+            continue;
+        }
+        match found {
+            None => found = Some(script),
+            Some(s) if s == script => {}
+            Some(_) => return None,
+        }
+    }
+    found
+}
+
+/// A language's name as the list shows it: `English (US)`. The tag itself for one not known
+/// here.
+pub fn display_name(tag: &str) -> String {
+    let name = match primary(tag).to_ascii_lowercase().as_str() {
+        "af" => "Afrikaans",
+        "ar" => "Arabic",
+        "bg" => "Bulgarian",
+        "bn" => "Bengali",
+        "ca" => "Catalan",
+        "cs" => "Czech",
+        "cy" => "Welsh",
+        "da" => "Danish",
+        "de" => "German",
+        "el" => "Greek",
+        "en" => "English",
+        "eo" => "Esperanto",
+        "es" => "Spanish",
+        "et" => "Estonian",
+        "eu" => "Basque",
+        "fa" => "Persian",
+        "fi" => "Finnish",
+        "fr" => "French",
+        "ga" => "Irish",
+        "gl" => "Galician",
+        "gu" => "Gujarati",
+        "he" => "Hebrew",
+        "hi" => "Hindi",
+        "hr" => "Croatian",
+        "hu" => "Hungarian",
+        "hy" => "Armenian",
+        "id" => "Indonesian",
+        "is" => "Icelandic",
+        "it" => "Italian",
+        "ja" => "Japanese",
+        "ka" => "Georgian",
+        "kk" => "Kazakh",
+        "kn" => "Kannada",
+        "ko" => "Korean",
+        "lt" => "Lithuanian",
+        "lv" => "Latvian",
+        "mk" => "Macedonian",
+        "ml" => "Malayalam",
+        "mr" => "Marathi",
+        "ms" => "Malay",
+        "nb" => "Norwegian Bokmål",
+        "ne" => "Nepali",
+        "nl" => "Dutch",
+        "nn" => "Norwegian Nynorsk",
+        "no" => "Norwegian",
+        "pa" => "Punjabi",
+        "pl" => "Polish",
+        "pt" => "Portuguese",
+        "ro" => "Romanian",
+        "ru" => "Russian",
+        "sk" => "Slovak",
+        "sl" => "Slovenian",
+        "sq" => "Albanian",
+        "sr" => "Serbian",
+        "sv" => "Swedish",
+        "sw" => "Swahili",
+        "ta" => "Tamil",
+        "te" => "Telugu",
+        "th" => "Thai",
+        "tr" => "Turkish",
+        "uk" => "Ukrainian",
+        "ur" => "Urdu",
+        "vi" => "Vietnamese",
+        "zh" => "Chinese",
+        _ => return tag.to_string(),
+    };
+    match tag.split(['-', '_']).nth(1) {
+        Some(rest) => format!("{name} ({rest})"),
+        None => name.to_string(),
+    }
+}
+
+/// Where a language's spelling check comes from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Source {
+    /// The platform's own spell checker.
+    Native,
+    /// A Hunspell dictionary: its `.aff` and `.dic`.
+    Hunspell { aff: PathBuf, dic: PathBuf },
+}
+
+/// The dictionaries and thesauri found on this computer, by language.
+#[derive(Clone, Debug, Default)]
+pub struct Catalog {
+    spelling: Vec<(String, Source)>,
+    thesauri: Vec<(String, PathBuf)>,
+}
+
+impl Catalog {
+    /// Looks in `folders` only, and one level of folders inside each (LibreOffice keeps each
+    /// language in a folder of its own). The first folder to have a language wins, so the
+    /// person's own folder goes first. The platform's own checker is not asked: what is found
+    /// depends on the folders alone.
+    pub fn scan(folders: &[PathBuf]) -> Catalog {
+        Catalog::default().with_folders(folders)
+    }
+
+    /// Everything on this computer: the languages the platform's own checker has, then
+    /// [`default_folders`] for the rest. `NOTECRAFT_DICTIONARIES` takes the place of both.
+    pub fn of_computer(user: &Path) -> Catalog {
+        if let Some(folders) = folders_named() {
+            return Catalog::scan(&folders);
+        }
+        let mut catalog = Catalog::default();
+        for tag in native::languages() {
+            if let Some(tag) = tag_from_name(&tag) {
+                catalog.add_spelling(tag, Source::Native);
+            }
+        }
+        catalog.with_folders(&default_folders(user))
+    }
+
+    fn with_folders(mut self, folders: &[PathBuf]) -> Catalog {
+        for folder in folders {
+            self.scan_folder(folder, 1);
+        }
+        self.spelling.sort_by(|a, b| a.0.cmp(&b.0));
+        self.thesauri.sort_by(|a, b| a.0.cmp(&b.0));
+        self
+    }
+
+    fn add_spelling(&mut self, tag: String, source: Source) {
+        if !self.spelling.iter().any(|(t, _)| *t == tag) {
+            self.spelling.push((tag, source));
+        }
+    }
+
+    fn scan_folder(&mut self, folder: &Path, depth: usize) {
+        let Ok(entries) = std::fs::read_dir(folder) else { return };
+        let mut entries: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+        entries.sort();
+        for path in entries {
+            if path.is_dir() {
+                if depth > 0 {
+                    self.scan_folder(&path, depth - 1);
+                }
+                continue;
+            }
+            let (Some(stem), Some(ext)) = (path.file_stem().and_then(|s| s.to_str()), path.extension().and_then(|s| s.to_str())) else { continue };
+            match ext.to_ascii_lowercase().as_str() {
+                "dic" if !stem.starts_with("hyph") && !stem.starts_with("th_") => {
+                    let aff = path.with_extension("aff");
+                    if aff.is_file()
+                        && let Some(tag) = tag_from_name(stem)
+                    {
+                        self.add_spelling(tag, Source::Hunspell { aff, dic: path.clone() });
+                    }
+                }
+                "dat" if stem.starts_with("th_") => {
+                    if let Some(tag) = tag_from_name(stem)
+                        && !self.thesauri.iter().any(|(t, _)| *t == tag)
+                    {
+                        self.thesauri.push((tag, path.clone()));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// The languages that can be checked, in order.
+    pub fn languages(&self) -> Vec<String> {
+        self.spelling.iter().map(|(tag, _)| tag.clone()).collect()
+    }
+
+    /// The languages a thesaurus was found for.
+    pub fn thesaurus_languages(&self) -> Vec<String> {
+        self.thesauri.iter().map(|(tag, _)| tag.clone()).collect()
+    }
+
+    /// Where the check for `tag` comes from: that language exactly, else the same language for
+    /// another region (`en-GB` asked, only `en-US` here), else none.
+    pub fn source(&self, tag: &str) -> Option<(&str, &Source)> {
+        let exact = self.spelling.iter().find(|(t, _)| t.eq_ignore_ascii_case(tag));
+        let near = || self.spelling.iter().find(|(t, _)| primary(t).eq_ignore_ascii_case(primary(tag)));
+        exact.or_else(near).map(|(t, s)| (t.as_str(), s))
+    }
+
+    /// The thesaurus for `tag`, the same way.
+    pub fn thesaurus(&self, tag: &str) -> Option<(&str, &Path)> {
+        let exact = self.thesauri.iter().find(|(t, _)| t.eq_ignore_ascii_case(tag));
+        let near = || self.thesauri.iter().find(|(t, _)| primary(t).eq_ignore_ascii_case(primary(tag)));
+        exact.or_else(near).map(|(t, p)| (t.as_str(), p.as_path()))
+    }
+
+    /// The language to check in when the person has not chosen one: the system's, when it can
+    /// be checked; else the first that can.
+    pub fn automatic(&self, system: Option<&str>) -> Option<String> {
+        system.and_then(|s| self.source(s)).map(|(t, _)| t.to_string()).or_else(|| self.spelling.first().map(|(t, _)| t.clone()))
+    }
+}
+
+/// The folders `NOTECRAFT_DICTIONARIES` names, a list separated as `PATH` is. They take the place
+/// of every other folder and of the platform's own checker, so what is checked never depends on
+/// what a machine has installed.
+fn folders_named() -> Option<Vec<PathBuf>> {
+    std::env::var_os("NOTECRAFT_DICTIONARIES").map(|list| std::env::split_paths(&list).collect())
+}
+
+/// The folders searched for dictionaries: the person's own first (`user`), then the system's.
+/// The ones `NOTECRAFT_DICTIONARIES` names take the place of all of them.
+pub fn default_folders(user: &Path) -> Vec<PathBuf> {
+    if let Some(folders) = folders_named() {
+        return folders;
+    }
+    let mut out = vec![user.to_path_buf()];
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    if cfg!(target_os = "linux") || cfg!(target_os = "freebsd") {
+        for dir in [
+            "/usr/share/hunspell",
+            "/usr/share/myspell",
+            "/usr/share/myspell/dicts",
+            "/usr/share/mythes",
+            "/usr/local/share/hunspell",
+            "/app/share/hunspell",
+        ] {
+            out.push(PathBuf::from(dir));
+        }
+        if let Some(home) = &home {
+            out.push(home.join(".local/share/hunspell"));
+        }
+    }
+    if cfg!(target_os = "macos") {
+        if let Some(home) = &home {
+            out.push(home.join("Library/Spelling"));
+        }
+        for dir in ["/Library/Spelling", "/opt/homebrew/share/hunspell", "/usr/local/share/hunspell"] {
+            out.push(PathBuf::from(dir));
+        }
+    }
+    if cfg!(windows) {
+        for var in ["ProgramFiles", "ProgramFiles(x86)"] {
+            if let Some(dir) = std::env::var_os(var) {
+                out.push(PathBuf::from(dir).join("LibreOffice").join("share").join("extensions"));
+            }
+        }
+    }
+    out
+}
+
+/// What a [`Proofer`] can do for its language.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Status {
+    /// Words are checked, by the platform's checker or a Hunspell dictionary.
+    Checking { native: bool },
+    /// No dictionary for this language on this computer.
+    NoDictionary,
+    /// The language is written without spaces between words; spelling is not checked.
+    NotChecked,
+}
+
+/// The words the person has added: one per line, kept in a file of theirs.
+#[derive(Clone, Debug, Default)]
+pub struct Personal {
+    path: Option<PathBuf>,
+    words: BTreeSet<String>,
+}
+
+impl Personal {
+    /// The words in `path`, or none when it is not there yet.
+    pub fn load(path: &Path) -> Personal {
+        let words = std::fs::read_to_string(path)
+            .map(|text| text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_string).collect())
+            .unwrap_or_default();
+        Personal { path: Some(path.to_path_buf()), words }
+    }
+
+    /// True when the word was added, as written or in small letters.
+    pub fn contains(&self, word: &str) -> bool {
+        self.words.contains(word) || self.words.contains(&word.to_lowercase())
+    }
+
+    /// Adds a word and writes the list.
+    pub fn add(&mut self, word: &str) -> std::io::Result<()> {
+        self.words.insert(word.to_string());
+        let Some(path) = &self.path else { return Ok(()) };
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let mut text = String::from("# Words added to NoteCraft's dictionary, one per line.\n");
+        for w in &self.words {
+            text.push_str(w);
+            text.push('\n');
+        }
+        std::fs::write(path, text)
+    }
+
+    pub fn words(&self) -> impl Iterator<Item = &str> {
+        self.words.iter().map(String::as_str)
+    }
+}
+
+/// Checks words in one language.
+pub struct Proofer {
+    tag: String,
+    script: Option<Script>,
+    engine: Option<Box<dyn Engine>>,
+    native: bool,
+    personal: Personal,
+    ignored: HashSet<String>,
+    known: RefCell<HashMap<String, bool>>,
+    suggested: RefCell<HashMap<String, Vec<String>>>,
+}
+
+impl std::fmt::Debug for Proofer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Proofer").field("tag", &self.tag).field("status", &self.status()).finish()
+    }
+}
+
+impl Proofer {
+    /// A proofer for `tag` with what `catalog` has for it, and the person's own words. A
+    /// dictionary that cannot be read leaves the language unchecked, with the reason.
+    pub fn open(catalog: &Catalog, tag: &str, personal: Personal) -> (Proofer, Option<String>) {
+        let script = script_of_language(tag);
+        let mut problem = None;
+        let (tag, engine, native) = match (script, catalog.source(tag)) {
+            (None, _) | (_, None) => (tag.to_string(), None, false),
+            (Some(_), Some((found, Source::Native))) => (found.to_string(), native::engine(found), true),
+            (Some(_), Some((found, Source::Hunspell { aff, dic }))) => match Hunspell::open(aff, dic) {
+                Ok(h) => (found.to_string(), Some(Box::new(h) as Box<dyn Engine>), false),
+                Err(e) => {
+                    problem = Some(e);
+                    (found.to_string(), None, false)
+                }
+            },
+        };
+        let proofer = Proofer {
+            tag,
+            script,
+            engine,
+            native,
+            personal,
+            ignored: HashSet::new(),
+            known: RefCell::new(HashMap::new()),
+            suggested: RefCell::new(HashMap::new()),
+        };
+        (proofer, problem)
+    }
+
+    /// A proofer with a checker given directly, for tests and other engines.
+    pub fn with_engine(tag: &str, engine: Box<dyn Engine>, personal: Personal) -> Proofer {
+        Proofer {
+            tag: tag.to_string(),
+            script: script_of_language(tag),
+            engine: Some(engine),
+            native: false,
+            personal,
+            ignored: HashSet::new(),
+            known: RefCell::new(HashMap::new()),
+            suggested: RefCell::new(HashMap::new()),
+        }
+    }
+
+    /// The language it checks.
+    pub fn tag(&self) -> &str {
+        &self.tag
+    }
+
+    pub fn status(&self) -> Status {
+        match (self.script, &self.engine) {
+            (None, _) => Status::NotChecked,
+            (_, None) => Status::NoDictionary,
+            (_, Some(_)) => Status::Checking { native: self.native },
+        }
+    }
+
+    /// True when the word's letters are in this language's script, so it is this language's to
+    /// judge.
+    pub fn in_script(&self, word: &str) -> bool {
+        self.script.is_some_and(|s| script_of_word(word) == Some(s))
+    }
+
+    /// True when `word` is spelt right, was added or ignored, or is not this language's to
+    /// judge. Always true when there is no checker.
+    pub fn is_correct(&self, word: &str) -> bool {
+        let Some(engine) = &self.engine else { return true };
+        if !self.in_script(word) || self.ignored.contains(word) || self.personal.contains(word) {
+            return true;
+        }
+        if let Some(known) = self.known.borrow().get(word) {
+            return *known;
+        }
+        let plain = word.replace('\u{2019}', "'");
+        let ok = engine.check(word) || (plain != word && engine.check(&plain));
+        self.known.borrow_mut().insert(word.to_string(), ok);
+        ok
+    }
+
+    /// The words of `text` that are spelt wrong, as character ranges (see [`words`]), and how
+    /// many words were passed over for being in another script.
+    pub fn misspelled(&self, text: &str, prose: &[(usize, usize)]) -> (Vec<(usize, usize)>, usize) {
+        let mut wrong = Vec::new();
+        let mut other = 0;
+        if self.engine.is_none() {
+            return (wrong, other);
+        }
+        let chars: Vec<char> = text.chars().collect();
+        for (a, b) in words(text, prose) {
+            let word: String = chars[a..b].iter().collect();
+            if !self.in_script(&word) {
+                other += 1;
+            } else if !self.is_correct(&word) {
+                wrong.push((a, b));
+            }
+        }
+        (wrong, other)
+    }
+
+    /// Words `word` may have been meant to be, best first, at most `max`. Asked once per word.
+    pub fn suggest(&self, word: &str, max: usize) -> Vec<String> {
+        let Some(engine) = &self.engine else { return Vec::new() };
+        if let Some(found) = self.suggested.borrow().get(word) {
+            return found.iter().take(max).cloned().collect();
+        }
+        let mut found = engine.suggest(word);
+        found.dedup();
+        found.retain(|s| s != word);
+        let out = found.iter().take(max).cloned().collect();
+        self.suggested.borrow_mut().insert(word.to_string(), found);
+        out
+    }
+
+    /// Passes over a word everywhere until the app is closed.
+    pub fn ignore(&mut self, word: &str) {
+        self.ignored.insert(word.to_string());
+    }
+
+    /// The words ignored so far.
+    pub fn ignored(&self) -> impl Iterator<Item = &str> {
+        self.ignored.iter().map(String::as_str)
+    }
+
+    /// Adds a word to the person's dictionary, so it is right from now on, in every language.
+    pub fn add(&mut self, word: &str) -> std::io::Result<()> {
+        self.personal.add(word)
+    }
+
+    /// The person's dictionary, to carry over to a proofer for another language.
+    pub fn personal(&self) -> &Personal {
+        &self.personal
+    }
+
+    /// The name of the platform's own checker, for saying where a check comes from.
+    pub fn native_name() -> &'static str {
+        native::NAME
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn all(text: &str) -> Vec<(usize, usize)> {
+        vec![(0, text.chars().count())]
+    }
+
+    fn picked(text: &str) -> Vec<String> {
+        let chars: Vec<char> = text.chars().collect();
+        words(text, &all(text)).into_iter().map(|(a, b)| chars[a..b].iter().collect()).collect()
+    }
+
+    #[test]
+    fn words_skip_numbers_acronyms_and_addresses() {
+        assert_eq!(picked("The NASA team met at 9am in room B12 and said hello"), ["The", "team", "met", "at", "in", "room", "and", "said", "hello"]);
+        assert_eq!(picked("see https://exmple.com/pathh or mail me@exmple.com"), ["see", "or", "mail"]);
+        assert_eq!(picked(r"open C:\Users\nobody\notez please"), ["open", "please"]);
+        assert_eq!(picked("e.g. file_name don't won\u{2019}t"), ["don't", "won\u{2019}t"]);
+    }
+
+    #[test]
+    fn words_stay_inside_the_prose() {
+        // "speling" is code here (characters 4 to 11), so it is not checked.
+        let text = "use speling now";
+        assert_eq!(words(text, &[(0, 4), (11, 15)]), vec![(0, 3), (12, 15)]);
+    }
+
+    #[test]
+    fn words_count_in_characters_not_bytes() {
+        let text = "مرحبا بالعالم café";
+        let found = words(text, &all(text));
+        assert_eq!(found, vec![(0, 5), (6, 13), (14, 18)]);
+    }
+
+    #[test]
+    fn tags_are_read_from_file_names() {
+        assert_eq!(tag_from_name("en_US").as_deref(), Some("en-US"));
+        assert_eq!(tag_from_name("de_DE_frami").as_deref(), Some("de-DE"));
+        assert_eq!(tag_from_name("th_en_US_v2").as_deref(), Some("en-US"));
+        assert_eq!(tag_from_name("sr_Latn_RS").as_deref(), Some("sr-Latn-RS"));
+        assert_eq!(tag_from_name("es_419").as_deref(), Some("es-419"));
+        assert_eq!(tag_from_name("fr").as_deref(), Some("fr"));
+        assert_eq!(tag_from_name("README"), None);
+        assert_eq!(display_name("en-US"), "English (US)");
+        assert_eq!(display_name("xx-YY"), "xx-YY");
+    }
+
+    #[test]
+    fn scripts_decide_whose_word_it_is() {
+        assert_eq!(script_of_language("ar"), Some(Script::Arabic));
+        assert_eq!(script_of_language("sr-Latn-RS"), Some(Script::Latin));
+        assert_eq!(script_of_language("ja-JP"), None);
+        assert_eq!(script_of_word("hello"), Some(Script::Latin));
+        assert_eq!(script_of_word("שלום"), Some(Script::Hebrew));
+        assert_eq!(script_of_word("hiπ"), None);
+    }
+
+    struct Small;
+    impl Engine for Small {
+        fn check(&self, word: &str) -> bool {
+            ["the", "The", "cat", "sat", "don't"].contains(&word)
+        }
+        fn suggest(&self, word: &str) -> Vec<String> {
+            if word == "teh" { vec!["the".into(), "teh".into(), "ten".into()] } else { Vec::new() }
+        }
+    }
+
+    #[test]
+    fn a_proofer_finds_words_in_its_script_and_keeps_what_the_person_said() {
+        let t = std::env::temp_dir().join(format!("nc-proofing-{}", std::process::id()));
+        let path = t.join("dictionary.txt");
+        let mut p = Proofer::with_engine("en-US", Box::new(Small), Personal::load(&path));
+        let text = "teh cat sat on Καλημέρα don\u{2019}t";
+        let (wrong, other) = p.misspelled(text, &all(text));
+        assert_eq!(wrong, vec![(0, 3), (12, 14)], "teh and on; the curly apostrophe is read as the straight one");
+        assert_eq!(other, 1, "the Greek word is not English's to judge");
+        assert_eq!(p.suggest("teh", 5), ["the", "ten"], "the word itself is never suggested");
+        p.ignore("on");
+        assert!(p.is_correct("on"));
+        p.add("teh").expect("added");
+        assert!(p.is_correct("teh"));
+        assert!(Personal::load(&path).contains("teh"), "the added word is kept in the person's file");
+        assert!(Personal::load(&path).contains("Teh"), "an added word starting a sentence is right too");
+        let _ = std::fs::remove_dir_all(&t);
+    }
+
+    #[test]
+    fn a_language_without_a_dictionary_says_so_and_flags_nothing() {
+        let (p, problem) = Proofer::open(&Catalog::default(), "en-US", Personal::default());
+        assert_eq!(p.status(), Status::NoDictionary);
+        assert!(problem.is_none());
+        assert_eq!(p.misspelled("teh", &[(0, 3)]).0, Vec::<(usize, usize)>::new());
+        let (p, _) = Proofer::open(&Catalog::default(), "ja-JP", Personal::default());
+        assert_eq!(p.status(), Status::NotChecked);
+    }
+}

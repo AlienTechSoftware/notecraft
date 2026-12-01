@@ -24,7 +24,7 @@ fn gpu() -> std::sync::MutexGuard<'static, ()> {
 
 const CANVAS: f32 = 40.0;
 const SIZE: f32 = 17.0;
-const ALL: [Icon; 69] = [
+const ALL: [Icon; 72] = [
     Icon::Notebook,
     Icon::SectionGroup,
     Icon::SectionGroupOpen,
@@ -94,6 +94,9 @@ const ALL: [Icon; 69] = [
     Icon::TableColumn,
     Icon::Print,
     Icon::PrintPreview,
+    Icon::Spelling,
+    Icon::Thesaurus,
+    Icon::Language,
 ];
 
 const LIGHT_INK: Color32 = Color32::from_rgb(0x7A, 0x45, 0xB8);
@@ -141,6 +144,9 @@ fn name(icon: Icon) -> &'static str {
         Icon::TableColumn => "table-column",
         Icon::Print => "print",
         Icon::PrintPreview => "print-preview",
+        Icon::Spelling => "spelling",
+        Icon::Thesaurus => "thesaurus",
+        Icon::Language => "language",
         Icon::Search => "search",
         Icon::FullPage => "full-page",
         Icon::ExitFullPage => "exit-full-page",
@@ -339,6 +345,20 @@ fn reference(painter: &Painter, origin: Pos2, color: Color32, icon: Icon, nudge:
             seg((6.5, 10.5), (10.5, 10.5)),
             Shape::circle_stroke(at(15.0, 14.0), SIZE * 4.0 / 24.0, stroke),
             seg((17.8, 16.8), (21.0, 20.0)),
+        ],
+        Icon::Spelling => vec![seg((3.5, 6.0), (20.5, 6.0)), seg((3.5, 10.0), (14.5, 10.0)), open(&[(8.0, 16.5), (11.5, 20.0), (19.5, 12.5)])],
+        Icon::Thesaurus => vec![
+            closed(&[(4.5, 3.5), (15.5, 3.5), (15.5, 18.5), (4.5, 18.5)]),
+            seg((7.0, 3.5), (7.0, 18.5)),
+            Shape::circle_stroke(at(16.0, 15.0), SIZE * 3.5 / 24.0, stroke),
+            seg((18.5, 17.5), (21.0, 20.0)),
+        ],
+        Icon::Language => vec![
+            open(&[(3.0, 19.0), (7.5, 5.0), (12.0, 19.0)]),
+            seg((5.0, 14.0), (10.0, 14.0)),
+            open(&[(14.0, 8.0), (21.0, 8.0)]),
+            open(&[(17.5, 5.0), (17.5, 8.0), (15.0, 15.0)]),
+            open(&[(16.5, 11.0), (21.0, 17.0)]),
         ],
         Icon::Plus => vec![seg((12.0, 4.5), (12.0, 19.5)), seg((4.5, 12.0), (19.5, 12.0))],
         Icon::Minus => vec![seg((4.5, 12.0), (19.5, 12.0))],

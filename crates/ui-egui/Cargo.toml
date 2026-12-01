@@ -23,6 +23,8 @@ notecraft-input-language = { path = "../input-language" }
 notecraft-model = { workspace = true }
 notecraft-ink = { workspace = true }
 notecraft-text = { workspace = true }
+notecraft-proofing = { workspace = true }
+sys-locale = "0.3"
 notecraft-math = { workspace = true }
 notecraft-formats = { workspace = true }
 notecraft-store = { workspace = true }

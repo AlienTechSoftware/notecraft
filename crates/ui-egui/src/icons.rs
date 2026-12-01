@@ -158,6 +158,12 @@ pub enum Icon {
     Print,
     /// A sheet with a magnifier over it: see the page as it will print.
     PrintPreview,
+    /// "abc" over a tick: Review > Spelling (issue #276).
+    Spelling,
+    /// A book with a magnifier: Review > Thesaurus (issue #524).
+    Thesaurus,
+    /// Two letters from two scripts: Review > Language, the proofing language (issue #276).
+    Language,
 }
 
 /// Maps points from a 24 x 24 design grid into `rect`.
@@ -496,6 +502,23 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             Shape::circle_stroke(g.p(15.0, 14.0), w * 4.0 / 24.0, stroke),
             line((17.8, 16.8), (21.0, 20.0)),
         ],
+        // Three short lines of words and a tick under them.
+        Icon::Spelling => vec![line((3.5, 6.0), (20.5, 6.0)), line((3.5, 10.0), (14.5, 10.0)), path(&[(8.0, 16.5), (11.5, 20.0), (19.5, 12.5)])],
+        // A closed book with a magnifier over its corner.
+        Icon::Thesaurus => vec![
+            closed(&[(4.5, 3.5), (15.5, 3.5), (15.5, 18.5), (4.5, 18.5)]),
+            line((7.0, 3.5), (7.0, 18.5)),
+            Shape::circle_stroke(g.p(16.0, 15.0), w * 3.5 / 24.0, stroke),
+            line((18.5, 17.5), (21.0, 20.0)),
+        ],
+        // An "A" and a stroke of another script beside it.
+        Icon::Language => vec![
+            path(&[(3.0, 19.0), (7.5, 5.0), (12.0, 19.0)]),
+            line((5.0, 14.0), (10.0, 14.0)),
+            path(&[(14.0, 8.0), (21.0, 8.0)]),
+            path(&[(17.5, 5.0), (17.5, 8.0), (15.0, 15.0)]),
+            path(&[(16.5, 11.0), (21.0, 17.0)]),
+        ],
         Icon::MoveUp => vec![line((12.0, 20.0), (12.0, 4.5)), path(&[(6.0, 10.5), (12.0, 4.5), (18.0, 10.5)])],
         Icon::MoveDown => vec![line((12.0, 4.0), (12.0, 19.5)), path(&[(6.0, 13.5), (12.0, 19.5), (18.0, 13.5)])],
         // A plain plus.
@@ -720,6 +743,9 @@ fn fluent_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
         Icon::Ruler => ("ruler", include_bytes!("../assets/fluent/ruler.svg")),
         Icon::InsertSpace => ("spacebar", include_bytes!("../assets/fluent/spacebar.svg")),
         Icon::Lasso => ("lasso", include_bytes!("../assets/fluent/lasso.svg")),
+        Icon::Spelling => ("proofing", include_bytes!("../assets/fluent/proofing.svg")),
+        Icon::Thesaurus => ("booksearch", include_bytes!("../assets/fluent/booksearch.svg")),
+        Icon::Language => ("locallanguage", include_bytes!("../assets/fluent/locallanguage.svg")),
         _ => return None,
     })
 }
@@ -736,7 +762,7 @@ pub fn paint_moon(painter: &Painter, rect: Rect, color: Color32, behind: Color32
 mod tests {
     use super::*;
 
-    pub const ALL: [Icon; 72] = [
+    pub const ALL: [Icon; 75] = [
         Icon::Notebook,
         Icon::SectionGroup,
         Icon::SectionGroupOpen,
@@ -809,6 +835,9 @@ mod tests {
         Icon::TableColumn,
         Icon::Print,
         Icon::PrintPreview,
+        Icon::Spelling,
+        Icon::Thesaurus,
+        Icon::Language,
     ];
 
     #[test]

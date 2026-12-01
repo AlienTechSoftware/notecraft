@@ -160,6 +160,19 @@ impl Caret {
         self.focus = true;
     }
 
+    /// Puts the words `with` in place of the visible characters `range`, keeping the style and
+    /// link of what they replace (issue #276). `with` is words, not markup. The caret goes after
+    /// them.
+    pub fn replace_words(&mut self, block: &Block, range: (usize, usize), with: &str) {
+        let inline = self.ensure_inline(block);
+        inline.replace_keeping(range.0..range.1, with);
+        self.text = inline.text().to_owned();
+        let end = (range.0.min(range.1) + with.chars().count()).min(self.text.chars().count());
+        self.selection = (end, end);
+        self.place = Some(end);
+        self.focus = true;
+    }
+
     /// Clear only the active text/cell and hydrate the same editing target afterwards.
     pub fn clear_marks(&mut self, block: &mut Block) {
         self.write(block);
@@ -2163,6 +2176,41 @@ pub fn is_one_line_of_words(block: &Block) -> bool {
     )
 }
 
+/// A line's words as the caret counts them, with the character ranges of them that are prose,
+/// for the spelling check (issue #276): code, maths and pictures are not prose; a link's words
+/// are. `None` for a block that is not a line of words (code, maths, a table, a picture).
+pub fn prose_of(block: &Block) -> Option<(String, Vec<(usize, usize)>)> {
+    if !matches!(block, Block::Heading { .. } | Block::Paragraph(_, _) | Block::Quote(_, _) | Block::Item { .. }) {
+        return None;
+    }
+    let edit = InlineEdit::new(block, true);
+    Some((edit.text().to_owned(), prose_ranges(edit.spans())))
+}
+
+/// [`prose_of`] for one table cell: (0, c) is a heading cell.
+pub fn cell_prose(block: &Block, cell: (usize, usize)) -> Option<(String, Vec<(usize, usize)>)> {
+    let edit = InlineEdit::from_spans(cell_spans(block, cell)?);
+    Some((edit.text().to_owned(), prose_ranges(edit.spans())))
+}
+
+fn prose_ranges(spans: &[Span]) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    let mut at = 0;
+    for span in spans {
+        let len = if span.image.is_some() { 1 } else { span.text.chars().count() };
+        if !span.code && !span.math && span.image.is_none() && len > 0 {
+            // Next to the prose before it (bold after plain): one range, so a word split by
+            // formatting in its middle is still one word.
+            match out.last_mut() {
+                Some(last) if last.1 == at => last.1 += len,
+                _ => out.push((at, at + len)),
+            }
+        }
+        at += len;
+    }
+    out
+}
+
 /// The words of one cell, as they are written: (0, c) is a heading cell.
 fn cell_spans(block: &Block, (row, column): (usize, usize)) -> Option<&[Span]> {
     let Block::Table { head, rows, .. } = block else { return None };
@@ -2658,6 +2706,8 @@ pub fn show_blocks(
 
     // Find on this page (issue #526): every place the words are, lit, the current one more so.
     let found = ui.data(|d| d.get_temp::<FindMarks>(find_marks_id(ui.ctx())));
+    // The words spelt wrong (issue #276), underlined while the spelling pane is open.
+    let spelt = ui.data(|d| d.get_temp::<SpellMarks>(spell_marks_id(ui.ctx())));
     for i in range.start..range.end.min(count) {
         let Some(block) = blocks.get(i).cloned() else { continue };
         // The title area above the page is already showing this; see `is_title_echo`.
@@ -3188,6 +3238,17 @@ pub fn show_blocks(
                 })
                 .unwrap_or_default();
             let _lit = preview::light_found(lit);
+            let wrong: Vec<(usize, usize)> = spelt
+                .as_ref()
+                .map(|m| {
+                    m.words
+                        .iter()
+                        .filter(|(b, _, _)| *b == i)
+                        .filter_map(|&(_, a, b)| drawn_covering(&block, byte_of_caret(&block, a), byte_of_caret(&block, b)))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let _wrong = preview::mark_misspelled(wrong);
             let out = ui
                 .scope(|ui| {
                     if stamp {
@@ -3327,6 +3388,18 @@ pub struct FindMarks {
     pub reveal: Option<usize>,
     /// The table cell to bring into view, when the place to reveal is in one.
     pub reveal_cell: Option<(usize, usize)>,
+}
+
+/// The words spelt wrong on the page (issue #276), as (block, start, end) in the characters the
+/// caret counts, for the page to underline. The window sets it while the spelling pane is open.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SpellMarks {
+    pub words: Vec<(usize, usize, usize)>,
+}
+
+/// Where a window keeps [`SpellMarks`] for its page: one place per window.
+pub fn spell_marks_id(ctx: &egui::Context) -> egui::Id {
+    egui::Id::new(("page-spell-marks", ctx.viewport_id()))
 }
 
 /// Where a window keeps [`FindMarks`] for its page to draw: one place per window, so a find in
