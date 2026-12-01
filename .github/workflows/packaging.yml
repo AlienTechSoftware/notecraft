@@ -75,18 +75,12 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: false
-      - name: Build the tarball, AppImage, deb, rpm, Arch package and Flatpak bundle
-        run: packaging/linux/package.sh --formats "tar appimage deb rpm arch flatpak"
+      - name: Build the tarball, AppImage, deb and rpm
+        run: packaging/linux/package.sh --formats "tar appimage deb rpm"
       - name: Verify the package
         run: packaging/linux/test.sh
-      - name: Smoke-test the built Flatpak bundle
-        run: |
-          flatpak install --user -y --noninteractive --reinstall dist/linux/*.flatpak
-          flatpak run --command=notecraft com.alientechsoftware.notecraft --version
-          flatpak run --command=sh com.alientechsoftware.notecraft -c '
-            test -f /app/share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html &&
-            test -f /app/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md
-          '
+        env:
+          NOTECRAFT_TEST_ARCH: "0"
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -95,8 +89,6 @@ jobs:
             dist/linux/*.AppImage
             dist/linux/*.deb
             dist/linux/*.rpm
-            dist/linux/*.pkg.tar.zst
-            dist/linux/*.flatpak
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notecraft-linux-${{ matrix.arch }}
@@ -105,9 +97,40 @@ jobs:
             dist/linux/*.AppImage
             dist/linux/*.deb
             dist/linux/*.rpm
+          if-no-files-found: error
+      # The Arch package and the Flatpak bundle are new formats. They build after the formats above are uploaded,
+      # and a failure here is reported without holding back the nightly website and release.
+      - name: Build the Arch package and Flatpak bundle
+        id: extra
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          packaging/linux/package.sh --skip-build --formats "arch flatpak"
+          NOTECRAFT_TEST_ARCH=1 packaging/linux/test.sh
+          flatpak install --user -y --noninteractive --reinstall dist/linux/*.flatpak
+          flatpak run --command=notecraft com.alientechsoftware.notecraft --version
+          flatpak run --command=sh com.alientechsoftware.notecraft -c '
+            test -f /app/share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html &&
+            test -f /app/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md
+          '
+      - name: Attest the Arch package and Flatpak bundle
+        if: steps.extra.outcome == 'success'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/linux/*.pkg.tar.zst
+            dist/linux/*.flatpak
+      - if: steps.extra.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: notecraft-linux-${{ matrix.arch }}-extra
+          path: |
             dist/linux/*.pkg.tar.zst
             dist/linux/*.flatpak
           if-no-files-found: error
+      - name: Report a failed Arch or Flatpak build
+        if: steps.extra.outcome == 'failure'
+        run: echo "::warning::the Arch package or Flatpak bundle failed for ${{ matrix.arch }}; the release goes out without them"
 
   windows:
     name: Windows x64 package
@@ -248,6 +271,8 @@ jobs:
     name: FreeBSD x86_64 package
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    # A new format: a failure is reported without holding back the nightly website and release.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -265,6 +290,28 @@ jobs:
             pkg install -y bash pkgconf rust libxkbcommon wayland libX11 libXcursor libXrandr libXi gtk3 fontconfig freetype2 vulkan-loader
           run: |
             bash packaging/freebsd/package.sh
+      # Check what came back from the VM before it is attested: exactly the one archive this version names, with the
+      # binary, the desktop files and both Welcome notebook formats, and no absolute or parent paths.
+      - name: Check the returned archive
+        run: |
+          set -euo pipefail
+          version="$(tr -d '\r' < Cargo.toml | sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([^"]*\)"$/\1/p' | head -n 1)"
+          base="notecraft-$version-freebsd-x86_64"
+          ls dist/freebsd
+          [ "$(ls dist/freebsd)" = "$base.tar.gz" ] || { echo "::error::expected only $base.tar.gz in dist/freebsd"; exit 1; }
+          tar -tzf "dist/freebsd/$base.tar.gz" > contents.txt
+          if grep -Ev "^$base(/|$)" contents.txt || grep -E '(^|/)\.\.(/|$)' contents.txt; then
+            echo "::error::the archive has entries outside $base/"; exit 1
+          fi
+          for path in bin/notecraft share/applications/com.alientechsoftware.notecraft.desktop \
+            share/metainfo/com.alientechsoftware.notecraft.metainfo.xml \
+            share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html \
+            share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md; do
+            grep -Fx "$base/$path" contents.txt >/dev/null || { echo "::error::$path is missing from the archive"; exit 1; }
+          done
+          mkdir -p check && tar -xzf "dist/freebsd/$base.tar.gz" -C check "$base/bin/notecraft"
+          file "check/$base/bin/notecraft" | grep -q 'ELF 64-bit' ||
+            { echo "::error::bin/notecraft is not an ELF binary: $(file -b "check/$base/bin/notecraft")"; exit 1; }
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/freebsd/*.tar.gz

@@ -36,17 +36,21 @@ echo "linux paired-demo packaging smoke test passed: $ARCHIVE"
 if command -v nfpm >/dev/null 2>&1 && command -v dpkg-deb >/dev/null 2>&1; then
     PKG_DIST="$(mktemp -d)"
     trap 'rm -rf "$DIST" "$PKG_DIST"' EXIT
-    DIST="$PKG_DIST" "$ROOT/packaging/linux/package.sh" --skip-build --formats "deb arch"
+    # NOTECRAFT_TEST_ARCH=0 leaves out the Arch package (the release workflow checks it in its own step).
+    if [ "${NOTECRAFT_TEST_ARCH:-1}" = 1 ]; then pkg_formats="deb arch"; else pkg_formats="deb"; fi
+    DIST="$PKG_DIST" "$ROOT/packaging/linux/package.sh" --skip-build --formats "$pkg_formats"
     DEB="$PKG_DIST/notecraft-$VERSION-linux-$ARCH.deb"
     dpkg-deb -c "$DEB" | grep -F "/usr/share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html" >/dev/null
     dpkg-deb -c "$DEB" | grep -F "/usr/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md" >/dev/null
-    ARCH_PKG="$PKG_DIST/notecraft-$VERSION-linux-$ARCH.pkg.tar.zst"
-    [ -s "$ARCH_PKG" ] || { echo "missing Arch package: $ARCH_PKG" >&2; exit 1; }
-    tar --zstd -tf "$ARCH_PKG" > "$PKG_DIST/arch-contents"
-    for path in usr/bin/notecraft usr/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml \
-        usr/share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html \
-        usr/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md; do
-        sed 's|^\./||' "$PKG_DIST/arch-contents" | grep -Fx "$path" >/dev/null
-    done
-    echo "debian and arch paired-demo package checks passed"
+    if [ "${NOTECRAFT_TEST_ARCH:-1}" = 1 ]; then
+        ARCH_PKG="$PKG_DIST/notecraft-$VERSION-linux-$ARCH.pkg.tar.zst"
+        [ -s "$ARCH_PKG" ] || { echo "missing Arch package: $ARCH_PKG" >&2; exit 1; }
+        tar --zstd -tf "$ARCH_PKG" > "$PKG_DIST/arch-contents"
+        for path in usr/bin/notecraft usr/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml \
+            usr/share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html \
+            usr/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md; do
+            sed 's|^\./||' "$PKG_DIST/arch-contents" | grep -Fx "$path" >/dev/null
+        done
+    fi
+    echo "paired-demo package checks passed: $pkg_formats"
 fi

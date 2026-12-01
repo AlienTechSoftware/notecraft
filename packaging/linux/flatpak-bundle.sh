@@ -3,10 +3,14 @@
 #
 #   $DIST/notecraft-<version>-linux-<arch>.flatpak
 #
-# Usage: packaging/linux/flatpak-bundle.sh [--no-test] [TARBALL]
+# Usage: packaging/linux/flatpak-bundle.sh [--no-test] [--replace-installed] [TARBALL]
 #
 # Uses flatpak-builder when available, or falls back to native `flatpak build-init` +
 # `flatpak build-finish` + `flatpak build-export` + `flatpak build-bundle`.
+#
+# The smoke test installs the bundle in the user installation, runs it and uninstalls it again. If NoteCraft is
+# already installed there, the test is skipped, so a test build never replaces it; --replace-installed runs the test
+# anyway and leaves the test build installed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -16,16 +20,21 @@ VERSION="$(tr -d '\r' < "$ROOT/Cargo.toml" | sed -n '/^\[workspace.package\]/,/^
 
 APP_ID="com.alientechsoftware.notecraft"
 FLATPAK_BRANCH="stable"
-RUNTIME_VERSION="25.08"
+MANIFEST="$HERE/flatpak/$APP_ID.bundle.yml"
+# One runtime for both build paths: the manifest's.
+RUNTIME_VERSION="$(sed -n "s/^runtime-version: *['\"]\{0,1\}\([^'\"]*\)['\"]\{0,1\} *$/\1/p" "$MANIFEST")"
+[[ -n "$RUNTIME_VERSION" ]] || { echo "could not read runtime-version from $MANIFEST" >&2; exit 1; }
 FLATHUB="https://dl.flathub.org/repo/flathub.flatpakrepo"
 DIST="${DIST:-$ROOT/dist/linux}"
 
 TEST=1
+REPLACE_INSTALLED=0
 TARBALL=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --no-test) TEST=0; shift ;;
-        -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+        --replace-installed) REPLACE_INSTALLED=1; shift ;;
+        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
         -*) echo "unknown argument: $1" >&2; exit 2 ;;
         *) TARBALL="$1"; shift ;;
     esac
@@ -51,7 +60,7 @@ rm -rf "$WORK"
 mkdir -p "$WORK/stage"
 tar -xzf "$TARBALL" -C "$WORK/stage" --strip-components=1
 [[ -x "$WORK/stage/bin/notecraft" ]] || { echo "error: $TARBALL has no bin/notecraft" >&2; exit 1; }
-cp "$HERE/flatpak/$APP_ID.bundle.yml" "$WORK/$APP_ID.yml"
+cp "$MANIFEST" "$WORK/$APP_ID.yml"
 
 flatpak remote-add --user --if-not-exists flathub "$FLATHUB"
 
@@ -92,9 +101,17 @@ flatpak build-bundle --runtime-repo="$FLATHUB" "$WORK/repo" "$OUT" "$APP_ID" "$F
 echo "wrote $OUT"
 
 if [ "$TEST" = 1 ]; then
-    flatpak install --user -y --noninteractive --reinstall "$OUT"
-    flatpak info --user "$APP_ID"
-    flatpak run --command=notecraft "$APP_ID" --version
+    if flatpak info --user "$APP_ID" >/dev/null 2>&1 && [ "$REPLACE_INSTALLED" = 0 ]; then
+        echo "==> $APP_ID is already installed for this user; skipping the smoke test (--replace-installed runs it)"
+    else
+        if ! flatpak info --user "$APP_ID" >/dev/null 2>&1; then
+            # Installed only for the test: removed again however the test ends.
+            trap 'flatpak uninstall --user -y --noninteractive "$APP_ID" >/dev/null 2>&1 || true' EXIT
+        fi
+        flatpak install --user -y --noninteractive --reinstall "$OUT"
+        flatpak info --user "$APP_ID"
+        flatpak run --command=notecraft "$APP_ID" --version
+    fi
 fi
 echo "==> done"
 ls -lh "$OUT"

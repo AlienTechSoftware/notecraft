@@ -83,7 +83,14 @@ cp -R "$DEMO_SOURCE/." "$DEMO_DEST/"
     echo "paired demo payload was not staged" >&2; exit 1;
 }
 
-if has_format tar || has_format flatpak; then
+# The Flatpak bundle repackages the tarball. A run that asks for flatpak without tar reuses a tarball an earlier run
+# wrote (and leaves it), or writes one only for the bundle and removes it afterwards.
+TAR_FOR_FLATPAK=0
+if has_format flatpak && ! has_format tar && [ ! -f "$DIST/$BASENAME.tar.gz" ]; then
+    TAR_FOR_FLATPAK=1
+fi
+
+if has_format tar || [ "$TAR_FOR_FLATPAK" = 1 ]; then
     mkdir -p "$DIST/tar"
     rm -rf "$DIST/tar/$BASENAME"
     cp -R "$STAGE/usr" "$DIST/tar/$BASENAME"
@@ -115,7 +122,7 @@ fi
 if has_format flatpak; then
     TARBALL="$DIST/$BASENAME.tar.gz"
     DIST="$DIST" "$ROOT/packaging/linux/flatpak-bundle.sh" --no-test "$TARBALL"
-    if ! has_format tar; then
+    if [ "$TAR_FOR_FLATPAK" = 1 ]; then
         rm -f "$TARBALL"
     fi
 fi
