@@ -1101,10 +1101,6 @@ struct FormatPaint {
 /// The body font of new pages (#542): Noto Sans, bundled with the app, unless the user changes it.
 pub(crate) const DEFAULT_BODY_FONT: &str = "Noto Sans";
 
-/// The body size of new pages (#542): 14 points, a step above the 11 to 12 point interface text, so
-/// the page reads as content rather than as chrome.
-pub(crate) const DEFAULT_BODY_SIZE: u8 = 14;
-
 /// The position of a pending format that has no place yet: the first text typed takes it.
 const UNPLACED: usize = usize::MAX;
 
