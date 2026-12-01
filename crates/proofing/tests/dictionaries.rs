@@ -11,7 +11,7 @@ fn fixtures() -> PathBuf {
 fn a_folder_of_dictionaries_is_catalogued_by_language() {
     // The fixtures folder holds `dicts/`, one level down, as LibreOffice keeps its dictionaries.
     let catalog = Catalog::scan(&[fixtures()]);
-    assert!(catalog.languages().contains(&"en-US".to_string()), "{:?}", catalog.languages());
+    assert_eq!(catalog.languages(), ["en-US"], "only what the folder holds, whatever this computer has");
     assert!(matches!(catalog.source("en-US"), Some(("en-US", Source::Hunspell { .. }))));
     assert_eq!(catalog.source("en-GB").map(|(t, _)| t), Some("en-US"), "another region of the language");
     assert!(catalog.source("de-DE").is_none());

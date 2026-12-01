@@ -136,7 +136,7 @@ impl Proofing {
         }
     }
 
-    /// Looks in these folders only, and takes `system` as the system's language.
+    /// Looks in these folders only, never the platform's own checker, and takes `system` as the system's language.
     pub fn with_folders(mut self, folders: Vec<PathBuf>, system: Option<&str>) -> Proofing {
         self.folders = Some(folders);
         self.system = system.map(str::to_string);
@@ -154,8 +154,10 @@ impl Proofing {
     /// What was found, looked for the first time it is asked.
     pub fn catalog(&mut self) -> &Catalog {
         if self.catalog.is_none() {
-            let folders = self.folders.clone().unwrap_or_else(|| notecraft_proofing::default_folders(&self.user_folder));
-            let catalog = Catalog::scan(&folders);
+            let catalog = match &self.folders {
+                Some(folders) => Catalog::scan(folders),
+                None => Catalog::of_computer(&self.user_folder),
+            };
             log::info!("proofing: languages {:?}, thesauri {:?}", catalog.languages(), catalog.thesaurus_languages());
             self.catalog = Some(catalog);
         }

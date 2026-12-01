@@ -291,22 +291,36 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    /// Looks in `folders`, and one level of folders inside each (LibreOffice keeps each language
-    /// in a folder of its own), and asks the platform which languages its own checker has. The
-    /// first folder to have a language wins, so the person's own folder goes first.
+    /// Looks in `folders` only, and one level of folders inside each (LibreOffice keeps each
+    /// language in a folder of its own). The first folder to have a language wins, so the
+    /// person's own folder goes first. The platform's own checker is not asked: what is found
+    /// depends on the folders alone.
     pub fn scan(folders: &[PathBuf]) -> Catalog {
+        Catalog::default().with_folders(folders)
+    }
+
+    /// Everything on this computer: the languages the platform's own checker has, then
+    /// [`default_folders`] for the rest. `NOTECRAFT_DICTIONARIES` takes the place of both.
+    pub fn of_computer(user: &Path) -> Catalog {
+        if let Some(folders) = folders_named() {
+            return Catalog::scan(&folders);
+        }
         let mut catalog = Catalog::default();
         for tag in native::languages() {
             if let Some(tag) = tag_from_name(&tag) {
                 catalog.add_spelling(tag, Source::Native);
             }
         }
+        catalog.with_folders(&default_folders(user))
+    }
+
+    fn with_folders(mut self, folders: &[PathBuf]) -> Catalog {
         for folder in folders {
-            catalog.scan_folder(folder, 1);
+            self.scan_folder(folder, 1);
         }
-        catalog.spelling.sort_by(|a, b| a.0.cmp(&b.0));
-        catalog.thesauri.sort_by(|a, b| a.0.cmp(&b.0));
-        catalog
+        self.spelling.sort_by(|a, b| a.0.cmp(&b.0));
+        self.thesauri.sort_by(|a, b| a.0.cmp(&b.0));
+        self
     }
 
     fn add_spelling(&mut self, tag: String, source: Source) {
@@ -380,12 +394,18 @@ impl Catalog {
     }
 }
 
+/// The folders `NOTECRAFT_DICTIONARIES` names, a list separated as `PATH` is. They take the place
+/// of every other folder and of the platform's own checker, so what is checked never depends on
+/// what a machine has installed.
+fn folders_named() -> Option<Vec<PathBuf>> {
+    std::env::var_os("NOTECRAFT_DICTIONARIES").map(|list| std::env::split_paths(&list).collect())
+}
+
 /// The folders searched for dictionaries: the person's own first (`user`), then the system's.
-/// `NOTECRAFT_DICTIONARIES`, a list of folders separated as `PATH` is, takes the place of all of
-/// them (tests use it, so they never depend on what a machine has installed).
+/// The ones `NOTECRAFT_DICTIONARIES` names take the place of all of them.
 pub fn default_folders(user: &Path) -> Vec<PathBuf> {
-    if let Some(list) = std::env::var_os("NOTECRAFT_DICTIONARIES") {
-        return std::env::split_paths(&list).collect();
+    if let Some(folders) = folders_named() {
+        return folders;
     }
     let mut out = vec![user.to_path_buf()];
     let home = std::env::var_os("HOME").map(PathBuf::from);
