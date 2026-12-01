@@ -28,6 +28,7 @@ pub mod customtags;
 pub mod datetime;
 pub mod fling;
 pub mod fscache;
+pub mod spelling;
 pub mod update;
 // The updater is desktop only: the web build has no installed copy to update.
 #[cfg(not(target_arch = "wasm32"))]

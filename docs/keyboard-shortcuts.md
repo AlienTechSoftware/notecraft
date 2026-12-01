@@ -60,6 +60,18 @@ the status line says the page is locked. Alt+Down and Alt+Up go through the note
 the page reads: from the top down, with containers whose tops are within a line of each other taken
 as one row, from the left, or from the right on a right-to-left page. Paste's options on the Home tab also offer **Keep text only**.
 
+## Spelling and the thesaurus
+
+Review's **Spelling** and **Thesaurus** (issues #276 and #524), with a page open.
+
+| Action | Windows and Linux | macOS |
+|---|---|---|
+| Open or close the spelling pane | `F7` | `F7` |
+| Open or close the thesaurus on the word at the cursor | `Shift+F7` | `Shift+F7` |
+
+With the spelling pane open, the page's menu (`Shift+F10` or the Menu key, or a right click) over
+a word spelt wrong offers its corrections first, then Ignore and Add to Dictionary.
+
 ## Find on this page
 
 Search's **Find on this page**, with a result on the open page chosen, opens the find bar over

@@ -20551,6 +20551,190 @@ fn check_accessibility_lists_findings_and_goes_to_each() {
     assert_eq!(a11y(&mut h)["open"], json!(false));
 }
 
+/// A window that looks for dictionaries only in the small English one the tests carry, and takes
+/// the system's language as American English, so nothing depends on what the machine has.
+fn proofing_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
+    let (t, app, s) = sample_app(label);
+    let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../proofing/tests/fixtures/dicts");
+    (t, app.with_dictionary_folders(vec![dicts], Some("en-US")), s)
+}
+
+fn misspelt(h: &mut Harness<'_, NoteCraftApp>) -> Vec<String> {
+    look_at(h)["proofing"]["spelling"]["words"]
+        .as_array()
+        .map(|w| w.iter().filter_map(|w| w["word"].as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
+}
+
+/// Issue #276: Review > Spelling lists the words spelt wrong in reading order (a table's cells
+/// too, but never code), underlines them, and changes one to a suggestion as one step Undo takes
+/// back, keeping the word's formatting, in either page format.
+#[test]
+fn spelling_lists_words_spelt_wrong_and_changes_them_keeping_their_format() {
+    for html in [false, true] {
+        let (_t, app, s) = proofing_app("ui-spelling");
+        let page = if html { &s.html_page } else { &s.md_page };
+        let body = if html {
+            "<p>The quick brown fox jumpped over teh lazy dog.</p>\n<p>This <code>teh</code> code is <b>speling</b>.</p>\n<table><tr><th>Word</th></tr><tr><td>catt</td></tr></table>"
+        } else {
+            "The quick brown fox jumpped over teh lazy dog.\n\nThis `teh` code is **speling**.\n\n| Word |\n|---|\n| catt |\n"
+        };
+        notecraft_store::page::save_body(page, body).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("Review").click();
+        settle(&mut h);
+        h.get_by_label("Spelling").click();
+        settle(&mut h);
+        let v = look_at(&mut h)["proofing"].clone();
+        assert_eq!(v["status"], json!("dictionary"), "{v}");
+        assert_eq!(v["language"], json!("en-US"));
+        assert_eq!(misspelt(&mut h), ["jumpped", "teh", "speling", "catt"], "html={html}: the code's teh is not prose");
+        assert!(h.query_all_by_label_contains("Words spelt wrong in English (US): 4").count() >= 1, "the pane says how many");
+        review(&mut h, if html { "spelling-pane-html" } else { "spelling-pane-md" });
+        // The first is chosen, with what it may have been meant to be.
+        assert!(h.query_all_by_label("jumped").count() >= 1, "a suggestion for jumpped");
+        h.get_by_label("Change").click();
+        settle(&mut h);
+        let after = h.state().body().unwrap_or_default().to_string();
+        assert!(after.contains("fox jumped over"), "html={html}: {after}");
+        assert_eq!(misspelt(&mut h), ["teh", "speling", "catt"], "checked again");
+        ask(&mut h, "ui.undo", json!({})).expect("undo");
+        settle(&mut h);
+        assert!(h.state().body().unwrap_or_default().contains("jumpped"), "Undo takes the change back");
+        assert_eq!(misspelt(&mut h), ["jumpped", "teh", "speling", "catt"]);
+        // The bold word: picked from the list, changed, still bold.
+        h.get_by_label("speling").click();
+        settle(&mut h);
+        h.get_by_label("spelling").click();
+        settle(&mut h);
+        let after = h.state().body().unwrap_or_default().to_string();
+        let bold =
+            if html { after.contains("<b>spelling</b>") || after.contains("<strong>spelling</strong>") } else { after.contains("**spelling**") };
+        assert!(bold, "html={html}: the word keeps its bold: {after}");
+        assert!(after.contains("<code>teh</code>") || after.contains("`teh`"), "the code is left alone: {after}");
+        ask(&mut h, "ui.key", json!({"key": "F7"})).expect("F7");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["proofing"]["spelling"], Value::Null, "F7 again closes the pane");
+    }
+}
+
+/// Issue #276: Ignore leaves a word alone everywhere until NoteCraft closes; Add to Dictionary
+/// keeps it in the person's own file for good; Change All changes every place it is.
+#[test]
+fn spelling_ignore_add_and_change_all() {
+    let (_t, app, s) = proofing_app("ui-spelling-ignore");
+    notecraft_store::page::save_body(&s.md_page, "teh cat sat on teh mat.\n\nMy cat is Mittens and my dog is Rex.\n").expect("fixture");
+    let settings = app.session().settings.path().to_path_buf();
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F7"})).expect("F7");
+    settle(&mut h);
+    assert_eq!(misspelt(&mut h), ["teh", "teh", "Mittens", "Rex"], "F7 opens the pane");
+    h.get_by_label("Change All").click();
+    settle(&mut h);
+    assert!(h.state().body().unwrap_or_default().starts_with("the cat sat on the mat."), "{:?}", h.state().body());
+    assert_eq!(misspelt(&mut h), ["Mittens", "Rex"]);
+    h.get_by_label("Ignore").click();
+    settle(&mut h);
+    assert_eq!(misspelt(&mut h), ["Rex"], "Mittens is ignored");
+    h.get_by_label("Add to Dictionary").click();
+    settle(&mut h);
+    assert_eq!(misspelt(&mut h), Vec::<String>::new());
+    let added = std::fs::read_to_string(settings.parent().expect("settings folder").join("dictionary.txt")).expect("the person's dictionary");
+    assert!(added.lines().any(|l| l == "Rex") && !added.contains("Mittens"), "{added}");
+    assert!(h.query_all_by_label_contains("No spelling mistakes found").count() >= 1);
+}
+
+/// Issue #276: the page's menu over a word spelt wrong offers its corrections first, and one
+/// picked takes the word's place.
+#[test]
+fn the_page_menu_offers_corrections_for_a_word_spelt_wrong() {
+    let (_t, app, s) = proofing_app("ui-spelling-menu");
+    notecraft_store::page::save_body(&s.md_page, "teh cat sat.\n").expect("fixture");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F7"})).expect("F7");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0, "at": 1})).expect("caret in teh");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::F10);
+    settle(&mut h);
+    assert!(h.query_all_by_label("This page").count() == 1, "the menu is open");
+    let the: Vec<_> = h.query_all_by_label("the").collect();
+    assert!(!the.is_empty(), "the correction is on the menu");
+    h.query_all_by_label("the").last().expect("the menu's row").click();
+    settle(&mut h);
+    assert!(h.state().body().unwrap_or_default().starts_with("the cat sat."), "{:?}", h.state().body());
+}
+
+/// Issue #276: Review > Language lists the languages this computer has a dictionary for, with
+/// Automatic; a language chosen is kept apart from NoteCraft's own language, and one with no
+/// dictionary says so rather than seeming to check.
+#[test]
+fn the_proofing_language_is_chosen_and_kept_and_a_missing_one_says_so() {
+    let (_t, app, s) = proofing_app("ui-proofing-language");
+    notecraft_store::page::save_body(&s.md_page, "teh cat.\n").expect("fixture");
+    let settings = app.session().settings.clone();
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Review").click();
+    settle(&mut h);
+    h.get_by_label("Language").click();
+    settle(&mut h);
+    assert!(h.query_all_by_label("Automatic: English (US)").count() == 1, "Automatic names the language it stands for");
+    h.get_by_label("English (US)").click();
+    settle(&mut h);
+    assert_eq!(settings.get("proofing_language").as_deref(), Some("en-US"), "kept in the settings");
+    assert_eq!(settings.get("ui_language"), None, "NoteCraft's own language is left alone");
+    h.state_mut().set_proofing_language("de-DE");
+    ask(&mut h, "ui.key", json!({"key": "F7"})).expect("F7");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["proofing"]["status"], json!("no-dictionary"));
+    assert_eq!(misspelt(&mut h), Vec::<String>::new(), "nothing is marked without a dictionary");
+    assert!(h.query_all_by_label_contains("There is no German (DE) dictionary on this computer").count() >= 1);
+}
+
+/// Issue #524: Review > Thesaurus looks up the word at the caret in the proofing language, and
+/// Insert puts a synonym in its place as one step Undo takes back.
+#[test]
+fn the_thesaurus_offers_synonyms_and_inserts_one() {
+    for html in [false, true] {
+        let (_t, app, s) = proofing_app("ui-thesaurus");
+        let page = if html { &s.html_page } else { &s.md_page };
+        let body = if html { "<p><i>happy</i> cat today.</p>" } else { "*happy* cat today.\n" };
+        notecraft_store::page::save_body(page, body).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0, "at": 2})).expect("caret in happy");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "F7", "shift": true})).expect("Shift+F7");
+        settle(&mut h);
+        let v = look_at(&mut h)["proofing"]["thesaurus"].clone();
+        assert_eq!(v["query"], json!("happy"), "{v}");
+        assert_eq!(v["meanings"][0]["words"], json!(["glad", "cheerful", "joyful"]), "the antonym is not offered: {v}");
+        review(&mut h, if html { "thesaurus-html" } else { "thesaurus-md" });
+        h.get_by_label("Insert glad in place of the word on the page").click();
+        settle(&mut h);
+        let after = h.state().body().unwrap_or_default().to_string();
+        let kept = if html { after.contains("<i>glad</i>") || after.contains("<em>glad</em>") } else { after.contains("*glad*") };
+        assert!(kept, "html={html}: the synonym keeps the word's italics: {after}");
+        ask(&mut h, "ui.undo", json!({})).expect("undo");
+        settle(&mut h);
+        assert!(h.state().body().unwrap_or_default().contains("happy"), "Undo takes it back");
+        // Another word, typed in: a word not in the thesaurus says so.
+        h.get_by_label("Look up glad").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["proofing"]["thesaurus"]["query"], json!("glad"));
+        assert!(h.query_all_by_label_contains("Nothing found for glad").count() >= 1);
+    }
+}
+
 /// With the Review tab (issue #520) the tab names no longer all fit a narrow window: the room
 /// round each name closes first, and those that still do not fit are under More tabs, so every
 /// tab can be reached, the chosen one always on the strip.

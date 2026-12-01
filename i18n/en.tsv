@@ -1883,3 +1883,61 @@
 @id	ui.template_arabesque_page	Arabesque
 @id	ui.template_arabesque_edge_ltr_page	Arabesque Edge
 @id	ui.template_arabesque_edge_rtl_page	Arabesque Edge (RTL)
+@id	ui.proofing	Proofing
+@id	ui.proofing_add_dictionaries	Add Dictionaries…
+@id	ui.proofing_add_dictionaries_tip	Open the folder NoteCraft also looks in for Hunspell dictionaries (.aff and .dic) and MyThes thesauri (th_*.dat)
+@id	ui.proofing_automatic	Automatic
+@id	ui.proofing_automatic_is	Automatic: {language}
+@id	ui.proofing_dictionaries_folder	Put dictionaries in {folder}
+@id	ui.proofing_dictionaries_opened	Opened {folder}. Dictionaries put there are found the next time the languages are listed.
+@id	ui.proofing_language	Language
+@id	ui.proofing_language_tip	Choose the language spelling is checked in, apart from the language NoteCraft itself is in
+@id	ui.proofing_language_chosen	Spelling is checked in {language}
+@id	ui.proofing_languages_looking	Looking for dictionaries…
+@id	ui.proofing_no_dictionaries	No dictionaries were found on this computer.
+@id	ui.spelling	Spelling
+@id	ui.spelling_tip	Check the spelling on this page and go through the words spelt wrong (F7)
+@id	ui.spelling_add	Add to Dictionary
+@id	ui.spelling_add_tip	Add this word to your own dictionary, so it is never marked again
+@id	ui.spelling_added	Added {word} to your dictionary
+@id	ui.spelling_cannot_add	Could not add the word to your dictionary
+@id	ui.spelling_change	Change
+@id	ui.spelling_change_tip	Put the first suggestion in place of this word
+@id	ui.spelling_change_all	Change All
+@id	ui.spelling_change_all_tip	Put the first suggestion in place of this word everywhere on the page
+@id	ui.spelling_change_to	Change {word} to {with}
+@id	ui.spelling_changed	Changed {word} to {with}
+@id	ui.spelling_changed_all	Changed {word} to {with} in {count} places
+@id	ui.spelling_close_tip	Close the spelling pane
+@id	ui.spelling_count	Words spelt wrong in {language}: {count}
+@id	ui.spelling_dictionary_unreadable	The dictionary could not be read: {why}
+@id	ui.spelling_from_dictionary	Checked with the {language} dictionary on this computer
+@id	ui.spelling_from_native	Checked with the {checker} spell checker for {language}
+@id	ui.spelling_go_to_word	Go to {word}
+@id	ui.spelling_how_to_add	Add the language in your system's settings, or put a Hunspell dictionary for it in your dictionaries folder.
+@id	ui.spelling_ignore	Ignore
+@id	ui.spelling_ignore_tip	Leave this word alone everywhere until NoteCraft is closed
+@id	ui.spelling_ignored	Ignoring {word}
+@id	ui.spelling_no_dictionary	There is no {language} dictionary on this computer, so spelling is not checked.
+@id	ui.spelling_no_suggestions	No suggestions
+@id	ui.spelling_none	No spelling mistakes found in {language}.
+@id	ui.spelling_not_checked	Spelling is not checked for {language}, which is written without spaces between words.
+@id	ui.spelling_not_in_dictionary	Not in the dictionary:
+@id	ui.spelling_other_script	Words in other scripts are not checked against {language}: {count}
+@id	ui.spelling_page_locked	This page cannot be changed here
+@id	ui.spelling_suggestions	Suggestions:
+@id	ui.spelling_word_moved	That word has changed since it was checked; check again
+@id	ui.thesaurus	Thesaurus
+@id	ui.thesaurus_tip	Find other words for the word at the cursor (Shift+F7)
+@id	ui.thesaurus_close_tip	Close the thesaurus
+@id	ui.thesaurus_found	{word}: {count} meanings
+@id	ui.thesaurus_how_to_add	Put a MyThes thesaurus (th_*_v2.dat) for the language in your dictionaries folder.
+@id	ui.thesaurus_insert	Insert
+@id	ui.thesaurus_insert_word	Insert {word} in place of the word on the page
+@id	ui.thesaurus_look_up	Look Up
+@id	ui.thesaurus_look_up_word	Look up {word}
+@id	ui.thesaurus_none	There is no {language} thesaurus on this computer.
+@id	ui.thesaurus_nothing	Nothing found for {word}
+@id	ui.thesaurus_put_caret	Put the cursor in a word, or write one above.
+@id	ui.thesaurus_unreadable	The thesaurus could not be read: {why}
+@id	ui.thesaurus_word	Word

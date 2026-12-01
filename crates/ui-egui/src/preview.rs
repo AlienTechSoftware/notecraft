@@ -544,11 +544,38 @@ impl Drop for FoundGuard {
     }
 }
 
-/// Gives the places found a background behind their words, the current one stronger. Only
-/// when the job's words are the spans' words, so a place is never lit in the wrong spot.
+thread_local! {
+    /// The words spelt wrong (issue #276) in the block being drawn, as drawn bytes. Set round
+    /// one block's drawing by [`mark_misspelled`].
+    static MISSPELLED: std::cell::RefCell<Vec<(usize, usize)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Underlines the words spelt wrong in the block about to be drawn, until the guard is dropped.
+pub(crate) fn mark_misspelled(words: Vec<(usize, usize)>) -> MisspelledGuard {
+    MISSPELLED.with(|m| *m.borrow_mut() = words);
+    MisspelledGuard
+}
+
+/// Puts the underlines away when the block is drawn.
+pub(crate) struct MisspelledGuard;
+
+impl Drop for MisspelledGuard {
+    fn drop(&mut self) {
+        MISSPELLED.with(|m| m.borrow_mut().clear());
+    }
+}
+
+/// The line under a word spelt wrong: red, as every editor draws it, and thick enough to be
+/// seen at a glance on a light or a dark page.
+pub(crate) const MISSPELLED_LINE: egui::Stroke = egui::Stroke { width: 1.6, color: egui::Color32::from_rgb(220, 38, 38) };
+
+/// Gives the places found a background behind their words, the current one stronger, and the
+/// words spelt wrong a red line under them. Only when the job's words are the spans' words, so
+/// nothing is ever marked in the wrong spot.
 fn light_job(job: &mut egui::text::LayoutJob, spans: &[Span]) {
     let found = FOUND.with(|f| f.borrow().clone());
-    if found.is_empty() || job.text != text_of(spans) {
+    let wrong = MISSPELLED.with(|m| m.borrow().clone());
+    if (found.is_empty() && wrong.is_empty()) || job.text != text_of(spans) {
         return;
     }
     let mut sections = Vec::with_capacity(job.sections.len() + found.len() * 2);
@@ -556,6 +583,7 @@ fn light_job(job: &mut egui::text::LayoutJob, spans: &[Span]) {
         let range = section.byte_range.start.0..section.byte_range.end.0;
         let mut cuts = vec![range.start, range.end];
         cuts.extend(found.iter().flat_map(|(a, b, _)| [*a, *b]).filter(|c| *c > range.start && *c < range.end));
+        cuts.extend(wrong.iter().flat_map(|(a, b)| [*a, *b]).filter(|c| *c > range.start && *c < range.end));
         cuts.sort_unstable();
         cuts.dedup();
         for pair in cuts.windows(2) {
@@ -566,6 +594,9 @@ fn light_job(job: &mut egui::text::LayoutJob, spans: &[Span]) {
             }
             if let Some((_, _, current)) = found.iter().find(|(a, b, _)| *a <= pair[0] && pair[1] <= *b) {
                 piece.format.background = if *current { FOUND_CURRENT } else { FOUND_OTHER };
+            }
+            if wrong.iter().any(|(a, b)| *a <= pair[0] && pair[1] <= *b) {
+                piece.format.underline = MISSPELLED_LINE;
             }
             sections.push(piece);
         }

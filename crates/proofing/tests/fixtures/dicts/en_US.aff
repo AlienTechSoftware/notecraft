@@ -1,0 +1,16 @@
+# A small English dictionary written for NoteCraft's tests (MIT OR Apache-2.0).
+# It is not a real dictionary: it knows the words the tests use and no others.
+SET UTF-8
+TRY esianrtolcdugmphbyfvkwzESIANRTOLCDUGMPHBYFVKWZ'
+WORDCHARS '
+REP 2
+REP teh the
+REP speling spelling
+
+SFX S Y 2
+SFX S 0 s [^sxy]
+SFX S 0 es [sx]
+
+SFX D Y 2
+SFX D 0 ed [^e]
+SFX D 0 d e

@@ -1,0 +1,31 @@
+[package]
+name = "notecraft-proofing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Spelling and the thesaurus: the words worth checking, Hunspell dictionaries, MyThes thesauri and the platform's own spell checker"
+
+# The workspace forbids unsafe code in UI and application crates. This crate isolates the
+# Windows spell checker's COM calls in `native.win.rs`; everything it exposes is safe Rust.
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+dbg_macro = "warn"
+todo = "warn"
+
+[dependencies]
+# Hunspell dictionaries (.aff and .dic), read by a pure-Rust reader. MPL-2.0; see ATTRIBUTION.md.
+spellbook = "0.4"
+# Dictionaries and thesauri name their own encoding (`SET ISO8859-1`); this reads any of them.
+encoding_rs = "0.8"
+unicode-segmentation = "1.13"
+unicode-script = "0.5"
+
+[target.'cfg(windows)'.dependencies]
+# The Windows spell checker (ISpellCheckerFactory, Windows 8 and later): the dictionaries the
+# person already has for their languages, with nothing to install.
+windows = { version = "0.62", features = ["Win32_Globalization", "Win32_System_Com"] }

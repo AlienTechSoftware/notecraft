@@ -3814,6 +3814,17 @@ name = "notecraft-onenote"
 version = "0.0.24"
 
 [[package]]
+name = "notecraft-proofing"
+version = "0.0.24"
+dependencies = [
+ "encoding_rs",
+ "spellbook",
+ "unicode-script",
+ "unicode-segmentation",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "notecraft-search"
 version = "0.0.24"
 dependencies = [
@@ -3881,12 +3892,14 @@ dependencies = [
  "notecraft-math",
  "notecraft-model",
  "notecraft-ocr",
+ "notecraft-proofing",
  "notecraft-store",
  "notecraft-text",
  "rfd",
  "semver",
  "serde_json",
  "sha2",
+ "sys-locale",
  "ttf-parser",
  "unicode-segmentation",
  "ureq",
@@ -5033,7 +5046,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6285,6 +6298,16 @@ checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "spellbook"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d204abcbdf8e88729306a8d0ca01a79d8a49969fe1f84696909d6dbc4321c1a"
+dependencies = [
+ "foldhash 0.2.0",
+ "hashbrown 0.17.1",
 ]
 
 [[package]]

@@ -234,6 +234,30 @@ pub enum Act {
     },
     /// Review > Check Accessibility: show or hide the page's accessibility findings (issue #520).
     CheckAccessibility,
+    /// Review > Spelling (F7): show or hide the spelling pane, which lists the words spelt wrong
+    /// and marks them on the page (issue #276).
+    Spelling,
+    /// Review > Thesaurus (Shift+F7): words for the word at the caret (issue #524).
+    Thesaurus,
+    /// Review > Language: check spelling in this language; empty is Automatic (issue #276).
+    ProofingLanguage(String),
+    /// Review > Language was opened: find the languages this computer can check.
+    LoadProofingLanguages,
+    /// Review > Language > Add dictionaries: open the person's dictionaries folder.
+    OpenDictionaries,
+    /// Put `with` in place of the word spelt wrong at this place (the block, the table cell, and
+    /// the word's first and last character), from the page's menu (issue #276).
+    SpellingChange {
+        block: usize,
+        cell: Option<(usize, usize)>,
+        start: usize,
+        end: usize,
+        with: String,
+    },
+    /// Pass over this word everywhere until NoteCraft is closed.
+    SpellingIgnore(String),
+    /// Add this word to the person's dictionary.
+    SpellingAdd(String),
     /// The page's menu over its date and time, the stamp's block: change or hide them (#541).
     EditPageStamp(usize),
     /// Draw > Rotate: turn or mirror the ink picked up (issue #544).
@@ -742,6 +766,16 @@ pub struct View<'a> {
     pub ink_held: bool,
     /// Whether the accessibility findings are shown beside the page (issue #520).
     pub accessibility_open: bool,
+    /// Whether the spelling pane is shown beside the page (issue #276).
+    pub spelling_open: bool,
+    /// Whether the thesaurus is shown beside the page (issue #524).
+    pub thesaurus_open: bool,
+    /// The proofing language chosen; empty is Automatic (issue #276).
+    pub proofing_language: &'a str,
+    /// The language Automatic stands for now, when it is known.
+    pub proofing_automatic: Option<&'a str>,
+    /// The languages this computer can check spelling in, once looked for.
+    pub proofing_languages: Option<&'a [String]>,
     /// Which eraser the eraser is (issue #545).
     pub eraser: crate::inkpad::Eraser,
     /// How readily the pen answers pressure, 0 to 100.
@@ -4637,8 +4671,28 @@ fn soon(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens) {
 }
 
 /// OneNote's History tab, with the same groups and controls.
-/// The Review tab (issue #520): for now its Accessibility group, as OneNote's Review tab has.
+/// The Review tab: its Proofing group (Spelling, Thesaurus and Language, issues #276 and #524)
+/// and its Accessibility group (issue #520), as OneNote's Review tab has them.
 fn review_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
+    group(ui, crate::tl_id!("ui.proofing"), t, |ui| {
+        let spelling = ui
+            .add_enabled_ui(view.has_page, |ui| {
+                big_on(ui, Icon::Spelling, crate::tl_id!("ui.spelling"), crate::tl_id!("ui.spelling_tip"), view.spelling_open, t)
+            })
+            .inner;
+        if spelling.clicked() {
+            acts.push(Act::Spelling);
+        }
+        let thesaurus = ui
+            .add_enabled_ui(view.has_page, |ui| {
+                big_on(ui, Icon::Thesaurus, crate::tl_id!("ui.thesaurus"), crate::tl_id!("ui.thesaurus_tip"), view.thesaurus_open, t)
+            })
+            .inner;
+        if thesaurus.clicked() {
+            acts.push(Act::Thesaurus);
+        }
+        proofing_language_menu(ui, view, t, acts);
+    });
     group(ui, crate::tl_id!("ui.accessibility"), t, |ui| {
         let resp = ui
             .add_enabled_ui(view.has_page, |ui| {
@@ -4654,6 +4708,44 @@ fn review_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             .inner;
         if resp.clicked() {
             acts.push(Act::CheckAccessibility);
+        }
+    });
+}
+
+/// Review > Language (issue #276): the language spelling is checked in, apart from the language
+/// NoteCraft's own words are in. Automatic follows the system's language; the others are the
+/// languages this computer has a dictionary for. A language with none is not offered: it would
+/// only seem to check.
+fn proofing_language_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
+    let resp = big_menu(ui, Icon::Language, crate::tl_id!("ui.proofing_language"), crate::tl_id!("ui.proofing_language_tip"), t);
+    egui::Popup::menu(&resp).show(|ui| {
+        let Some(languages) = view.proofing_languages else {
+            ui.label(crate::tl_id!("ui.proofing_languages_looking"));
+            acts.push(Act::LoadProofingLanguages);
+            return;
+        };
+        let automatic = match view.proofing_automatic {
+            Some(tag) => crate::i18n::format_message_id("ui.proofing_automatic_is", &[("language", &notecraft_proofing::display_name(tag))]),
+            None => crate::tl_id!("ui.proofing_automatic").to_string(),
+        };
+        if ui.radio(view.proofing_language.is_empty(), automatic).clicked() {
+            acts.push(Act::ProofingLanguage(String::new()));
+            ui.close();
+        }
+        for tag in languages {
+            let chosen = view.proofing_language.eq_ignore_ascii_case(tag);
+            if ui.radio(chosen, notecraft_proofing::display_name(tag)).on_hover_text(tag.as_str()).clicked() {
+                acts.push(Act::ProofingLanguage(tag.clone()));
+                ui.close();
+            }
+        }
+        if languages.is_empty() {
+            ui.label(egui::RichText::new(crate::tl_id!("ui.proofing_no_dictionaries")).small().color(t.muted));
+        }
+        ui.separator();
+        if ui.button(crate::tl_id!("ui.proofing_add_dictionaries")).on_hover_text(crate::tl_id!("ui.proofing_add_dictionaries_tip")).clicked() {
+            acts.push(Act::OpenDictionaries);
+            ui.close();
         }
     });
 }

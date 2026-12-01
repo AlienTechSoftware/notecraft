@@ -26,6 +26,11 @@ fn id() -> egui::Id {
     egui::Id::new("page-menu")
 }
 
+/// Whether the page's menu is open.
+pub fn is_open(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<egui::Rect>(id()).is_some())
+}
+
 /// The widget that had the keyboard when the menu was opened from it, to give it back.
 fn return_id() -> egui::Id {
     id().with("return-focus")
@@ -34,7 +39,15 @@ fn return_id() -> egui::Id {
 /// Draws the page's menu when the page has been right-clicked, or asked for its menu from the
 /// keyboard (Shift+F10 or the Menu key while the caret is in the page, issue #380), and puts
 /// what was picked into `acts`.
-pub fn show(ui: &mut Ui, body: egui::Rect, acts: &mut Vec<Act>, t: &Tokens, locked: bool, backgrounds: &[(usize, &str)]) {
+pub fn show(
+    ui: &mut Ui,
+    body: egui::Rect,
+    acts: &mut Vec<Act>,
+    t: &Tokens,
+    locked: bool,
+    backgrounds: &[(usize, &str)],
+    spelling: Option<&crate::spelling::SpellMenu>,
+) {
     // A right click on a container belongs to the container's own menu. Close this one if it
     // was open, and leave the click alone.
     if crate::containers::took_right_click(ui.ctx()) {
@@ -74,6 +87,29 @@ pub fn show(ui: &mut Ui, body: egui::Rect, acts: &mut Vec<Act>, t: &Tokens, lock
         if !locked && let Some((block, _)) = crate::pageedit::stamp_place(ui.ctx()).filter(|(_, stamp)| stamp.intersects(at.expand(1.0))) {
             if floating::menu_row(ui, Some(Glyph::Icon(Icon::Calendar)), crate::tl_id!("ui.change_page_date"), t).clicked() {
                 acts.push(Act::EditPageStamp(block));
+                picked = true;
+            }
+            floating::menu_separator(ui, t);
+        }
+        // Over a word spelt wrong, while the spelling pane is open (issue #276): what it may have
+        // been meant to be first, then Ignore and Add to Dictionary, as Word and OneNote put them.
+        if !locked && let Some(menu) = spelling {
+            let (block, cell, start, end) = menu.place;
+            if menu.suggestions.is_empty() {
+                floating::menu_row_if(ui, false, None, crate::tl_id!("ui.spelling_no_suggestions"), t);
+            }
+            for with in &menu.suggestions {
+                if floating::menu_row(ui, None, with, t).clicked() {
+                    acts.push(Act::SpellingChange { block, cell, start, end, with: with.clone() });
+                    picked = true;
+                }
+            }
+            if floating::menu_row(ui, Some(Glyph::Icon(Icon::Spelling)), crate::tl_id!("ui.spelling_ignore"), t).clicked() {
+                acts.push(Act::SpellingIgnore(menu.word.clone()));
+                picked = true;
+            }
+            if floating::menu_row(ui, None, crate::tl_id!("ui.spelling_add"), t).clicked() {
+                acts.push(Act::SpellingAdd(menu.word.clone()));
                 picked = true;
             }
             floating::menu_separator(ui, t);

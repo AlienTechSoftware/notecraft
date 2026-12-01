@@ -54,6 +54,7 @@ const LAYERS: &[(&str, u8)] = &[
     ("notecraft-search", 1),
     ("notecraft-formats", 1),
     ("notecraft-text", 1),
+    ("notecraft-proofing", 1),
     ("notecraft-store", 2),
     ("notecraft-import", 3),
     ("notecraft-engine", 4),
