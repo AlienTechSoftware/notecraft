@@ -161,6 +161,13 @@ mod tests {
     }
 
     #[test]
+    fn a_ballot_box_inside_a_code_block_is_left_as_code() {
+        let md = crate::html::to_markdown("<pre><code>\u{2610} buy milk</code></pre>");
+        assert!(!md.contains("- [ ]"), "the code is not turned into a task: {md}");
+        assert!(md.contains('\u{2610}'), "the code keeps its box: {md}");
+    }
+
+    #[test]
     fn a_style_name_with_a_quote_is_escaped_in_html() {
         let blocks = vec![crate::markdown::Block::Item {
             ordered: false,
