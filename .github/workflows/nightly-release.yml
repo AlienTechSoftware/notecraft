@@ -277,7 +277,24 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "### NoteCraft $TAG (\`$(git rev-parse --short "$sha")\`)" >>"$GITHUB_STEP_SUMMARY"
 
-  test:
+  i18n-audit:
+  name: i18n audit (warning only)
+  # No `needs`: this runs every night, even when there is no release,
+  # so missing locale entries surface within a day of landing.
+  # `continue-on-error` keeps it a warning: the job shows orange when
+  # the audit fails, but the run stays green and no release job
+  # depends on this one.
+  continue-on-error: true
+  runs-on: ubuntu-24.04
+  timeout-minutes: 30
+  steps:
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - name: Install Rust
+  run: rustup install
+  - name: i18n audit
+  run: cargo xtask i18n-audit
+  
+    test:
     name: Build and test the tagged commit
     needs: prepare
     if: needs.prepare.outputs.release == 'true'
