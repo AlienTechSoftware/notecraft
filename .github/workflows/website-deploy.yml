@@ -61,8 +61,38 @@ jobs:
           test -f "$GITHUB_WORKSPACE/website/index.html"
           test -f "$GITHUB_WORKSPACE/website/demo/index.html"
           test -f "$GITHUB_WORKSPACE/website/demo/welcome-notebook.zip"
+          jq -e --arg sha "$SOURCE_SHA" --arg version "$NOTECRAFT_VERSION" \
+            '.source_sha == $sha and .version == $version' "$GITHUB_WORKSPACE/website/release-identity.json" > /dev/null
 
-      - uses: Azure/static-web-apps-deploy@v1
+      - name: Require a current production deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ inputs.source-sha }}
+        run: |
+          set -euo pipefail
+          current="$RUNNER_TEMP/deployed-release-identity.json"
+          url="https://notecraft.cloud/release-identity.json?deploy-check=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          code=$(curl --silent --show-error --retry 2 --max-time 20 -H 'Cache-Control: no-cache' \
+            --output "$current" --write-out '%{http_code}' "$url")
+          case "$code" in
+            404) echo "Production has no deployment identity yet."; exit 0 ;;
+            200) ;;
+            *) echo "::error::Cannot verify the current production deployment (HTTP $code)."; exit 1 ;;
+          esac
+          deployed=$(jq -er '.source_sha | strings | select(test("^[0-9a-f]{40}$"))' "$current")
+          if [[ "$deployed" == "$SOURCE_SHA" ]]; then
+            echo "Redeploying the same source commit."
+            exit 0
+          fi
+          # The live commit is the comparison head. It must be behind the candidate.
+          relation=$(gh api "repos/$REPO/compare/$SOURCE_SHA...$deployed?per_page=1" --jq .status)
+          if [[ "$relation" != behind ]]; then
+            echo "::error::Production already serves $deployed. Refusing candidate $SOURCE_SHA ($relation)."
+            exit 1
+          fi
+
+      - uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           repo_token: ${{ github.token }}
@@ -71,13 +101,16 @@ jobs:
           output_location: ""
           skip_app_build: true
 
-      - name: Verify deployed production demo version
+      - name: Verify production source, WASM and notebook bytes
         env:
           NOTECRAFT_VERSION: ${{ inputs.version }}
           VERIFY_QUERY: ${{ inputs.source-sha }}
         run: |
           python3 - <<'PY'
+          import hashlib
+          import json
           import os
+          from pathlib import Path
           import re
           import sys
           import time
@@ -89,23 +122,35 @@ jobs:
 
           base = "https://notecraft.cloud/demo/"
           version = os.environ["NOTECRAFT_VERSION"].encode()
-          query = "?release-check=" + os.environ["VERIFY_QUERY"]
+          source = os.environ["VERIFY_QUERY"]
+          query = "?release-check=" + source
+          site = Path(os.environ["GITHUB_WORKSPACE"]) / "website"
+          expected_notebook = hashlib.sha256((site / "demo" / "welcome-notebook.zip").read_bytes()).digest()
           last_error = "no attempt made"
           for attempt in range(1, 13):
               try:
+                  with urlopen(urljoin(base, "../release-identity.json") + query, timeout=30) as response:
+                      identity = json.load(response)
+                  if identity != {"source_sha": source, "version": version.decode()}:
+                      raise RuntimeError(f"live site does not report source commit {source}")
                   with urlopen(base + query, timeout=30) as response:
                       html = response.read().decode("utf-8")
-                  match = re.search(r"['\"](\./[^'\"]+\.wasm)['\"]", html)
+                  match = re.search(r"['\"](\./[A-Za-z0-9_.-]+\.wasm)['\"]", html)
                   if not match:
                       raise RuntimeError("deployed demo index does not reference a WASM file")
                   wasm_url = urljoin(base, match.group(1)) + query
                   with urlopen(wasm_url, timeout=60) as response:
                       wasm = response.read()
+                  built_wasm = site / "demo" / match.group(1)[2:]
+                  if not built_wasm.is_file() or hashlib.sha256(wasm).digest() != hashlib.sha256(built_wasm.read_bytes()).digest():
+                      raise RuntimeError("live WASM digest does not match the uploaded site")
                   if version not in wasm:
                       last_error = f"live WASM does not contain NoteCraft {version.decode()}"
                       raise RuntimeError(last_error)
                   with urlopen(base + "welcome-notebook.zip" + query, timeout=60) as response:
                       archive_bytes = response.read()
+                  if hashlib.sha256(archive_bytes).digest() != expected_notebook:
+                      raise RuntimeError("live Welcome notebook digest does not match the uploaded site")
                   with zipfile.ZipFile(BytesIO(archive_bytes)) as notebook:
                       html = notebook.read("html/00-start/welcome/index.html").decode("utf-8")
                       cmgfm = notebook.read("cmgfm/00-start/welcome/index.md").decode("utf-8")
@@ -120,11 +165,11 @@ jobs:
                   )):
                       last_error = "live Welcome notebook must contain both generated formats"
                       raise RuntimeError(last_error)
-                  print(f"Live demo at {wasm_url} and both Welcome notebook formats embed NoteCraft {version.decode()}")
+                  print(f"Live demo at {wasm_url} and both Welcome notebook formats match {source} (NoteCraft {version.decode()})")
                   sys.exit(0)
-              except (URLError, TimeoutError, RuntimeError, zipfile.BadZipFile, KeyError, UnicodeDecodeError) as error:
+              except (URLError, TimeoutError, RuntimeError, zipfile.BadZipFile, KeyError, ValueError) as error:
                   last_error = str(error)
               if attempt < 12:
                   time.sleep(10)
-          sys.exit(f"Live demo version verification failed after {attempt} attempts: {last_error}")
+          sys.exit(f"Live demo verification failed after {attempt} attempts: {last_error}")
           PY
