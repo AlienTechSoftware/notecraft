@@ -29,10 +29,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       RUN_ID: ${{ github.event.workflow_run.id }}
+      RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
       RUN_URL: ${{ github.event.workflow_run.html_url }}
       SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - name: Report unavailable or below-floor coverage
+      - name: Report missing coverage and close recovered alerts
         run: |
           set -euo pipefail
           # Ignore CI runs already in progress when this workflow first lands.
@@ -40,7 +41,16 @@ jobs:
           if ! grep -Fxq '  coverage-floor:' <<< "$source"; then
             exit 0
           fi
+          head=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
+          attempt_status=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '[.run_attempt, .status] | @tsv')
+          if [[ "$head" != "$SOURCE_SHA" || "$attempt_status" != "$RUN_ATTEMPT"$'\t'completed ]]; then
+            echo "Coverage report superseded by a newer commit or CI attempt."
+            exit 0
+          fi
           for platform in linux windows macos; do
+            title="CI coverage needs attention on $platform"
+            issue=$(gh issue list --repo "$REPO" --state open --label bug --search "$title in:title" --json author,title,number \
+              --jq "map(select(.title == \"$title\" and (.author.login == \"app/github-actions\" or .author.login == \"github-actions[bot]\" or .author.login == \"github-actions\"))) | first | .number // empty")
             dir=$(mktemp -d)
             report="$dir/coverage-summary.json"
             if gh run download "$RUN_ID" --repo "$REPO" --name "coverage-$platform" --dir "$dir" &&
@@ -54,16 +64,17 @@ jobs:
               ' "$report"); then
               read -r covered count <<< "$counts"
               if (( covered * 5 >= count * 4 )); then
+                if [[ -n "$issue" ]]; then
+                  resolution=$(printf 'Coverage recovered on main: %s of %s source lines covered.\n\n[CI run %s](%s)' "$covered" "$count" "$RUN_ID" "$RUN_URL")
+                  gh issue close "$issue" --repo "$REPO" --reason completed --comment "$resolution"
+                fi
                 continue
               fi
               evidence="Covered $covered of $count source lines, below the 80% floor."
             else
               evidence="No valid line coverage report was available."
             fi
-            title="CI coverage needs attention on $platform"
             body=$(printf '%s\n\nSource commit %s.\n\n[CI run %s](%s)\n' "$evidence" "$SOURCE_SHA" "$RUN_ID" "$RUN_URL")
-            issue=$(gh issue list --repo "$REPO" --state open --label bug --search "$title in:title" --json title,number \
-              --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
             if [[ -n "$issue" ]]; then
               if ! gh issue view "$issue" --repo "$REPO" --json body,comments --jq '.body, .comments[].body' | grep -F "[CI run $RUN_ID]($RUN_URL)" > /dev/null; then
                 gh issue comment "$issue" --repo "$REPO" --body "$body"
