@@ -21451,3 +21451,75 @@ fn a_link_to_a_paragraph_finds_it_after_the_page_changes_and_says_when_it_is_gon
         );
     }
 }
+
+/// Issue #522: Review > Linked Notes starts a session with a source the person chooses. What is
+/// written while it runs is tied to that source and listed in the pane, where the source can be
+/// opened again; what was there before, and what is written after Stop, is not. A source that is
+/// not there is refused. The links are kept in the page, in either format.
+#[test]
+fn linked_notes_tie_what_is_written_to_the_chosen_source() {
+    for html in [false, true] {
+        let (t, app, s) = sample_app("ui-linked-notes");
+        let (page, other) = if html { (&s.html_page, &s.md_page) } else { (&s.md_page, &s.html_page) };
+        let body = if html { "<p>Read before</p>".to_string() } else { "Read before\n".to_string() };
+        notecraft_store::page::save_body(page, &body).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("Review").click();
+        settle(&mut h);
+        h.get_by_label("Linked Notes").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["linkedNotes"]["open"], json!(true), "html={html}: the pane opened");
+        assert!(h.query_all_by_label("Start Taking Linked Notes").count() >= 1, "html={html}: and offers to start");
+        let ctx = h.ctx.clone();
+        // A file that is not there is not a source.
+        let missing = t.path().join("no-such-paper.pdf");
+        assert!(h.state_mut().start_linked_notes(&ctx, &missing.to_string_lossy()).is_err(), "html={html}");
+        assert_eq!(look_at(&mut h)["linkedNotes"]["running"], Value::Null);
+        h.state_mut().start_linked_notes(&ctx, "https://example.org/paper").expect("start");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["linkedNotes"]["running"]["target"], json!("https://example.org/paper"), "html={html}");
+        // A new paragraph is written and saved.
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        pump(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("new line");
+        pump(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "A note on the paper"})).expect("type");
+        pump(&mut h);
+        h.state_mut().save_page_now();
+        settle(&mut h);
+        let linked = look_at(&mut h)["linkedNotes"]["paragraphs"].clone();
+        assert_eq!(linked, json!([{"block": 1, "source": "https://example.org/paper", "kind": "web"}]), "html={html}: only the new paragraph");
+        assert!(h.query_all_by_label("A note on the paper").count() >= 1, "html={html}: the pane lists it");
+        assert!(h.query_all_by_label("Open source").count() >= 1, "html={html}: with its source to open");
+        // After Stop, what is written is not tied.
+        h.state_mut().stop_linked_notes();
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+        pump(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("new line");
+        pump(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "Written later"})).expect("type");
+        pump(&mut h);
+        h.state_mut().save_page_now();
+        settle(&mut h);
+        // Kept in the page: another page and back.
+        h.state_mut().open_path(&other.to_string_lossy());
+        settle(&mut h);
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let v = look_at(&mut h)["linkedNotes"].clone();
+        assert_eq!(v["running"], Value::Null, "html={html}");
+        assert_eq!(v["paragraphs"], json!([{"block": 1, "source": "https://example.org/paper", "kind": "web"}]), "html={html}: {v}");
+        // A file is a source too, and the pane's Remove link takes a source off.
+        let paper = t.path().join("paper.txt");
+        std::fs::write(&paper, "words").expect("paper");
+        h.state_mut().start_linked_notes(&ctx, &paper.to_string_lossy()).expect("a file");
+        assert_eq!(look_at(&mut h)["linkedNotes"]["running"]["kind"], json!("file"));
+        h.state_mut().stop_linked_notes();
+        h.state_mut().unlink_paragraph(1);
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["linkedNotes"]["paragraphs"], json!([]), "html={html}");
+    }
+}

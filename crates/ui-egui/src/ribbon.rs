@@ -236,6 +236,8 @@ pub enum Act {
     },
     /// Review > Check Accessibility: show or hide the page's accessibility findings (issue #520).
     CheckAccessibility,
+    /// Review > Linked Notes: show or hide the Linked Notes pane (issue #522).
+    LinkedNotes,
     /// Review > Spelling (F7): show or hide the spelling pane, which lists the words spelt wrong
     /// and marks them on the page (issue #276).
     Spelling,
@@ -768,6 +770,8 @@ pub struct View<'a> {
     pub ink_held: bool,
     /// Whether the accessibility findings are shown beside the page (issue #520).
     pub accessibility_open: bool,
+    /// Whether the Linked Notes pane is shown or a session runs (issue #522).
+    pub linked_notes_open: bool,
     /// Whether the spelling pane is shown beside the page (issue #276).
     pub spelling_open: bool,
     /// Whether the thesaurus is shown beside the page (issue #524).
@@ -4712,6 +4716,12 @@ fn review_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             .inner;
         if resp.clicked() {
             acts.push(Act::CheckAccessibility);
+        }
+    });
+    // OneNote's Review tab has Linked Notes in its Notes group (issue #522).
+    group(ui, crate::tl_id!("ui.notes_group"), t, |ui| {
+        if big_on(ui, Icon::Link, crate::tl_id!("ui.linked_notes"), crate::tl_id!("ui.linked_notes_tip"), view.linked_notes_open, t).clicked() {
+            acts.push(Act::LinkedNotes);
         }
     });
 }

@@ -89,6 +89,8 @@ fn fetch_page_files(dir: &Path, wait: Duration) -> Option<std::sync::mpsc::Recei
 /// How far a pen may move in a tap that is still a click, in points (egui allows a mouse 6).
 const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
+#[path = "app/linked_notes.rs"]
+mod linked_notes;
 #[path = "app/proofing.rs"]
 mod proofing;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -1980,6 +1982,8 @@ pub struct NoteCraftApp {
     last_find: String,
     /// Review > Check Accessibility's findings are shown beside the page (issue #520).
     accessibility_open: bool,
+    /// Review > Linked Notes: the pane and the session (issue #522).
+    linked_notes: linked_notes::LinkedNotes,
     /// Review > Spelling, Language and Thesaurus: the dictionaries, the language and the checker
     /// (issues #276 and #524).
     proofing: crate::spelling::Proofing,
@@ -2341,6 +2345,7 @@ impl NoteCraftApp {
             page_find: None,
             last_find: String::new(),
             accessibility_open: false,
+            linked_notes: linked_notes::LinkedNotes::default(),
             proofing: session_proofing,
             proofing_list: None,
             spelling: None,
@@ -7728,6 +7733,7 @@ impl NoteCraftApp {
             can_ink_redo: self.pad.as_ref().is_some_and(crate::inkpad::Pad::can_redo),
             ink_held: self.pad.as_ref().is_some_and(|pad| pad.holding() > 0),
             accessibility_open: self.accessibility_open,
+            linked_notes_open: self.linked_notes.open || self.linked_notes.session.is_some(),
             spelling_open: self.spelling.is_some(),
             thesaurus_open: self.thesaurus.is_some(),
             proofing_language: self.proofing.chosen(),
@@ -8446,6 +8452,7 @@ impl NoteCraftApp {
             ribbon::Act::PastePlain => self.paste_plain(),
             ribbon::Act::PasteMerge => self.paste_merged(),
             ribbon::Act::CopyParagraphLink(block) => self.copy_link_to_paragraph(block),
+            ribbon::Act::LinkedNotes => self.toggle_linked_notes(),
             ribbon::Act::SetReadOnly(locked) => {
                 if let Some(dir) = self.editor.as_ref().map(|e| e.dir.clone()) {
                     self.set_read_only(&dir, locked);
@@ -17454,6 +17461,7 @@ impl NoteCraftApp {
             "pickedPages": self.picked_in_order().iter().map(|p| self.shown(p)).collect::<Vec<_>>(),
             "pinnedSearch": self.pinned_search.as_ref().map(|p| json!({"query": p.query, "scope": p.scope, "hits": p.hits.len(), "chosen": p.chosen})),
             "proofing": self.proofing_state(),
+            "linkedNotes": self.linked_notes_state(),
             "accessibility": json!({
                 "open": self.accessibility_open,
                 "findings": self.editor.as_ref().map(|ed| crate::accessibility::check(&ed.blocks)).unwrap_or_default()
@@ -17976,6 +17984,7 @@ impl NoteCraftApp {
         self.templates_panel(ui);
         self.pinned_search_panel(ui);
         self.accessibility_panel(ui);
+        self.linked_notes_panel(ui);
         self.spelling_panel(ui);
         self.thesaurus_panel(ui);
         self.page_find_bar(ui);

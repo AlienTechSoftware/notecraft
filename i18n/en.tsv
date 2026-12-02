@@ -1970,3 +1970,24 @@
 @id	ui.copy_link_to_paragraph	Copy Link to Paragraph
 @id	ui.link_to_paragraph_copied	Link to paragraph copied
 @id	ui.the_linked_paragraph_is_no_longer_on_this_page	The linked paragraph is no longer on this page. The page is open at its top.
+@id	ui.notes_group	Notes
+@id	ui.linked_notes	Linked Notes
+@id	ui.linked_notes_tip	Write notes tied to a web page, a file or a page you are reading, and open the source again later
+@id	ui.linked_notes_no_source	Type or paste a web address, a file or a NoteCraft link first.
+@id	ui.linked_notes_no_such_file	That file is not on this computer.
+@id	ui.linked_notes_no_such_page	That NoteCraft link does not lead to a page in an open notebook.
+@id	ui.linked_notes_started	Linked Notes started: what you write is linked to {source}
+@id	ui.linked_notes_stopped	Linked Notes stopped
+@id	ui.linked_notes_choose_file	Choose the file your notes are about
+@id	ui.linked_notes_linking_to	Linking notes to {source}
+@id	ui.linked_notes_stop	Stop Taking Linked Notes
+@id	ui.linked_notes_about	Choose what you are reading. While Linked Notes runs, each paragraph you write is linked to it, so you can open it again from here.
+@id	ui.linked_notes_source_hint	A web address, a file, or a NoteCraft link
+@id	ui.linked_notes_source	Source
+@id	ui.linked_notes_browse	Browse for a file…
+@id	ui.linked_notes_start	Start Taking Linked Notes
+@id	ui.linked_notes_on_this_page	Linked notes on this page
+@id	ui.linked_notes_none	No paragraph on this page is linked to a source.
+@id	ui.linked_notes_open_source	Open {source}
+@id	ui.linked_notes_open	Open source
+@id	ui.linked_notes_unlink	Remove link
