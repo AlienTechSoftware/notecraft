@@ -5,6 +5,7 @@
 pub mod audio;
 #[cfg(all(feature = "microphone", not(target_arch = "wasm32")))]
 mod capture;
+pub mod recorded;
 mod runtime;
 mod temporary;
 pub mod whisper;

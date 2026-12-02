@@ -21272,3 +21272,80 @@ fn new_subpage_keeps_the_first_body_edit_on_close() {
         assert!(restarted.body().expect("reopened page").contains("First words after the title."), "{format}");
     }
 }
+
+/// Desktop audio transcription selects the source and surfaces recognizer setup failures.
+#[cfg(not(target_os = "android"))]
+#[test]
+fn transcribe_ribbon_shows_the_audio_source_and_keeps_the_page_on_cancel() {
+    let (temp, mut app, sample) = sample_app("ui-transcribe");
+    let audio = temp.path().join("Interview.wav");
+    let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
+    std::fs::write(&audio, wav).expect("audio source");
+    let page = sample.html_page.to_str().expect("page path");
+    app.session_mut().run("page.attach", &params(&[("path", page), ("source", audio.to_str().expect("source path"))])).expect("attachment");
+    app.open_path(page);
+    let before = app.body().expect("page").to_string();
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 850.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Transcribe").click();
+    settle(&mut h);
+    for label in ["Audio attached to this page", "Recognizer program (whisper-cli)", "Speech model", "Language (auto or a language code)"] {
+        assert!(h.query_all_by_label(label).count() > 0, "{label}");
+    }
+    h.get_by_label("Interview.wav").click();
+    h.get_by_label("Start transcription").click();
+    settle(&mut h);
+    assert!(h.query_all_by_label("choose an existing absolute path to whisper-cli").count() > 0);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("cancel with Escape");
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Start transcription").count(), 0);
+    assert_eq!(h.state().body().expect("page"), before);
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
+    use notecraft_model::PageFormat;
+
+    let _pixels = support::gui::pixel_test();
+    for theme in [LIGHT, DARK] {
+        let render = |format| {
+            let temp = TempDir::new("ui-transcript-parity");
+            let mut session = session(&temp);
+            let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("pages");
+            let page = if format == PageFormat::Html { sample.html_page } else { sample.md_page };
+            let path = page.to_str().expect("page path");
+            session.run("node.title", &params(&[("path", path), ("title", "Interview")])).expect("title");
+            let source = temp.path().join("Interview.wav");
+            let wav = craft_voice_runtime::audio::PcmAudio::new(vec![0; 16000]).expect("audio").wav();
+            std::fs::write(&source, wav).expect("source");
+            let output = session
+                .run(
+                    "page.transcript",
+                    &params(&[
+                        ("path", path),
+                        ("source", source.to_str().expect("source path")),
+                        ("text", "[00:00:00.250 - 00:00:01.800] Good morning.\nThank you for joining."),
+                    ]),
+                )
+                .expect("transcript");
+            let notecraft_engine::Output::Text(body) = output else { panic!("transcript body") };
+            session.run("page.save", &params(&[("path", path), ("body", &body)])).expect("save");
+            let mut h = sized_harness(NoteCraftApp::new(session), theme, egui::vec2(1200.0, 800.0));
+            settle(&mut h);
+            h.state_mut().open_path(path);
+            settle(&mut h);
+            let title = h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").rect();
+            assert!(h.query_all_by_label("Interview.wav").count() > 0);
+            review(&mut h, &format!("transcript-{}-{format:?}", theme.id()));
+            let img = support::gui::render(&mut h).expect("render transcript");
+            image::imageops::crop_imm(&img, title.min.x as u32, title.min.y as u32, 460, 240).to_image()
+        };
+        let html = render(PageFormat::Html);
+        let md = render(PageFormat::Cmgfm);
+        let different = html.pixels().zip(md.pixels()).filter(|(a, b)| a != b).count();
+        assert!(different * 100 <= html.pixels().len(), "{}: {different} different pixels", theme.id());
+    }
+}

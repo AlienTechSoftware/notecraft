@@ -115,7 +115,6 @@ impl WhisperConfig {
         }
         let files = JobFiles::new(&self.temporary_root)?;
         let wav = files.dir.path().join("input.wav");
-        let output = files.dir.path().join("result");
         let bytes = if audio.samples().len() < MIN_SAMPLES {
             let mut samples = audio.samples().to_vec();
             samples.resize(MIN_SAMPLES, 0);
@@ -124,8 +123,16 @@ impl WhisperConfig {
             audio.wav()
         };
         fs::write(&wav, bytes).map_err(|e| format!("cannot stage voice audio: {e}"))?;
+        parse_transcript(&self.recognize_json(&wav, files.dir.path(), cancel)?)
+    }
+
+    pub(crate) fn recognize_json(&self, source: &Path, job_dir: &Path, cancel: &Cancellation) -> Result<Vec<u8>, String> {
+        if cancel.is_cancelled() {
+            return Err("voice operation cancelled".into());
+        }
+        let output = job_dir.join("result");
         let mut command = Command::new(&self.executable);
-        command.arg("-m").arg(&self.model).arg("-f").arg(&wav).arg("-l").arg(&self.language).arg("-oj").arg("-of").arg(&output);
+        command.arg("-m").arg(&self.model).arg("-f").arg(source).arg("-l").arg(&self.language).arg("-oj").arg("-of").arg(&output);
         if let Some(flag) = self.suppress_non_speech {
             command.arg(flag);
         }
@@ -133,7 +140,7 @@ impl WhisperConfig {
         suppress_console(&mut command);
         let mut child = command.spawn().map_err(|e| format!("cannot start whisper-cli: {e}"))?;
         wait_child(&mut child, cancel, self.timeout)?;
-        parse_transcript(&read_bounded(&output.with_extension("json"))?)
+        read_bounded(&output.with_extension("json"))
     }
 }
 
@@ -186,7 +193,27 @@ fn read_bounded(path: &Path) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Segment {
+    pub text: String,
+    /// Timing reported by the recognizer, in milliseconds.
+    pub range_ms: Option<(u64, u64)>,
+}
+
 pub fn parse_transcript(bytes: &[u8]) -> Result<String, String> {
+    let words: String = read_segments(bytes)?.into_iter().map(|segment| segment.text).collect();
+    Ok(words.trim().into())
+}
+
+pub fn parse_segments(bytes: &[u8]) -> Result<Vec<Segment>, String> {
+    let mut segments = read_segments(bytes)?;
+    for segment in &mut segments {
+        segment.text = segment.text.trim().into();
+    }
+    Ok(segments)
+}
+
+fn read_segments(bytes: &[u8]) -> Result<Vec<Segment>, String> {
     if bytes.len() > MAX_OUTPUT {
         return Err("recognizer result exceeds 1 MiB".into());
     }
@@ -195,18 +222,22 @@ pub fn parse_transcript(bytes: &[u8]) -> Result<String, String> {
     if segments.len() > 4096 {
         return Err("recognizer returned too many segments".into());
     }
-    let mut text = String::new();
+    let mut result = Vec::new();
+    let mut size = 0;
     for segment in segments {
         let words = segment.get("text").and_then(|t| t.as_str()).ok_or("recognizer segment has no text")?;
         if non_speech(words) {
             continue;
         }
-        if text.len().saturating_add(words.len()) > MAX_TRANSCRIPT_BYTES {
+        size += words.len();
+        if size > MAX_TRANSCRIPT_BYTES {
             return Err("transcript exceeds 64 KiB".into());
         }
-        text.push_str(words);
+        let offsets = &segment["offsets"];
+        let range_ms = offsets["from"].as_u64().zip(offsets["to"].as_u64()).filter(|(from, to)| to > from);
+        result.push(Segment { text: words.into(), range_ms });
     }
-    Ok(text.trim().into())
+    Ok(result)
 }
 
 /// whisper.cpp labels silence and noise as whole segments such as `[BLANK_AUDIO]` or `(music)`.

@@ -3218,7 +3218,9 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         }
     });
     group(ui, crate::tl_id!("ui.recording"), t, |ui| {
-        soon(ui, Icon::Mic, "Transcribe", t);
+        if big(ui, Icon::Mic, crate::tl_id!("transcribe.title"), crate::tl_id!("transcribe.tip"), t).clicked() {
+            acts.push(Act::Insert("transcribe"));
+        }
         soon(ui, Icon::Video, "Record\nVideo", t);
     });
     // Issue #374: three similar stamps as one compact stack rather than three large buttons, each

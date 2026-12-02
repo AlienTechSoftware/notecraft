@@ -150,3 +150,22 @@ back to English until reviewed translations are supplied.
 Multiple paragraphs are inserted only at a paragraph end or below the page. Inserting
 several lines before existing words is refused so those words cannot move ahead of the
 new transcript. The words stay in review.
+
+## Transcribe an existing recording
+
+On desktop, open an editable page and choose **Insert > Transcribe**. Select an
+audio attachment on the page or browse for a recording. The dialog accepts WAV,
+FLAC, MP3, and Ogg files up to 64 MiB with a compatible local whisper-cli build.
+Choose your existing recognizer and model. Set the language to a code such as
+`en` or `es`, or use `auto`. Microphone access is unnecessary for this workflow.
+
+Start transcription and wait for the review. Use **Cancel** or **Esc** to discard
+the session. Correct the words in the review and choose **Insert**. Each segment
+uses the interval provided by the recognizer when available. Segments without
+timing appear without a timestamp in the inserted text.
+
+The transcript is editable page text in either HTML or CMGFM. Its first line
+links to the source audio in the page's attachments. An unchanged existing
+attachment is reused. An imported or changed source is preserved from the exact
+audio snapshot used for recognition. Undo removes the inserted text and link in
+one step, leaving the audio recoverable for redo and from page file details.

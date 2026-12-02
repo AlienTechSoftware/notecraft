@@ -400,6 +400,17 @@ Parameters:
 - path (required): the page
 - blocks (optional): the justified paragraphs' positions among the page's blocks, separated by commas, each with an optional strength after a colon (low, medium or high; a number on its own is medium), as in '4, 11:high'; a paragraph can instead be aligned (2:center) or given extra room in points, sN=before/after/line, as in 's3=6/12/18' (space before, space after and the least height of a line; at most 200 each); empty draws every paragraph ragged and with no extra room. Without it, the page's own are reported
 
+## `page.transcript`
+
+Prepare a reviewed transcript and preserve its source audio.
+
+Parameters:
+
+- path (required): destination page
+- source (required): snapshot of the original recording
+- text (required): reviewed text, at most 64 KiB
+- existing (optional): reuse this page attachment if its bytes still match
+
 ## `page.attach`
 
 Attach a file to a page.

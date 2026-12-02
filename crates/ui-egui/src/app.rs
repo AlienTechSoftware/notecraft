@@ -91,8 +91,33 @@ const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
 #[path = "app/proofing.rs"]
 mod proofing;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+mod transcribe;
 #[cfg(feature = "voice")]
 mod voice;
+
+#[cfg(any(feature = "voice", all(not(target_arch = "wasm32"), not(target_os = "android"))))]
+fn voice_cache_root(session: &Session) -> Result<PathBuf, String> {
+    let parent = session.settings.path().parent().unwrap_or_else(|| Path::new("."));
+    let parent = std::fs::canonicalize(parent).map_err(|_| crate::tl_id!("voice.cannot_locate_the_local_settings_folder_6346b636"))?;
+    let in_notebook = |path: &Path| {
+        path.starts_with(session.root())
+            || session.opened_elsewhere().iter().any(|root| std::fs::canonicalize(root).is_ok_and(|root| path.starts_with(root)))
+            || path.ancestors().any(|dir| notecraft_store::tree::read_node(dir).is_some_and(|node| node.kind == notecraft_model::NodeKind::Notebook))
+    };
+    if in_notebook(&parent) {
+        return Err(crate::tl_id!("voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc").into());
+    }
+    let root = parent.join("voice-cache");
+    std::fs::create_dir_all(&root)
+        .map_err(|e| crate::i18n::format_message_id("voice.cannot_create_the_voice_cache_error_05777284", &[("error", &e.to_string())]))?;
+    let root = std::fs::canonicalize(root)
+        .map_err(|e| crate::i18n::format_message_id("voice.cannot_resolve_the_voice_cache_error_902cca25", &[("error", &e.to_string())]))?;
+    if in_notebook(&root) {
+        return Err(crate::tl_id!("voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8").into());
+    }
+    Ok(root)
+}
 /// The zoom, and how far down the last page was scrolled, when the window was closed.
 const LAST_ZOOM_KEY: &str = "last_zoom";
 /// The recently used font families, most recent first, saved with the other local settings.
@@ -1546,6 +1571,8 @@ enum FileChoice {
 }
 
 enum Dialog {
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    Transcribe(Box<transcribe::Review>),
     /// A dropped file: copy it in, or link to it where it is.
     FileOptions {
         dir: PathBuf,
@@ -8094,6 +8121,12 @@ impl NoteCraftApp {
                 Self::remember_edit(ed);
             }
             ribbon::Act::Insert(what) => match what {
+                "transcribe" => {
+                    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+                    self.open_transcription();
+                    #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+                    self.say(crate::tl_id!("transcribe.desktop_required"));
+                }
                 "space" => {
                     let Some(ed) = self.editor.as_mut() else { return };
                     // What was written before is kept as it stood, so Undo takes back only the space.
@@ -14842,6 +14875,8 @@ impl NoteCraftApp {
         let mut keep = true;
         let mut next = dialog;
         match &mut next {
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Dialog::Transcribe(dialog) => keep = self.transcribe_dialog(ctx, dialog),
             Dialog::ClearTelemetry { path } => {
                 let mut clear = false;
                 let mut cancel = false;

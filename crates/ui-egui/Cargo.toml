@@ -12,11 +12,11 @@ workspace = true
 
 [features]
 default = []
-voice = ["dep:craft-voice-core", "dep:craft-voice-runtime"]
+voice = ["dep:craft-voice-core", "dep:craft-voice-runtime", "craft-voice-runtime/microphone"]
 
 [dependencies]
 craft-voice-core = { workspace = true, optional = true }
-craft-voice-runtime = { workspace = true, optional = true, features = ["microphone"] }
+craft-voice-runtime = { workspace = true, optional = true }
 craft-i18n = { workspace = true }
 epaint = { workspace = true }
 notecraft-input-language = { path = "../input-language" }
@@ -47,6 +47,9 @@ sha2 = "0.10"
 unicode-segmentation = "1"
 # SystemTime::now()/Instant::now() panic on wasm32-unknown-unknown; see the workspace Cargo.toml.
 web-time = { workspace = true }
+
+[target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))'.dependencies]
+craft-voice-runtime = { workspace = true }
 
 # The system file dialogs and the system clipboard. Android has neither through these crates:
 # its file picker and clipboard are Java services (see `filepicker.android.rs` and
