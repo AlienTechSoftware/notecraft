@@ -72,6 +72,8 @@ pub(super) struct SectionLocks {
     problem: Option<(PathBuf, String)>,
     /// Pictures drawn from a section just locked are still in egui's memory: forgotten next frame.
     forget_pictures: bool,
+    /// Minutes without input before unlocked sections lock again; read again after each unlock.
+    idle_minutes: Option<u32>,
 }
 
 impl NoteCraftApp {
@@ -128,6 +130,7 @@ impl NoteCraftApp {
             .map_err(|e| if protect::is_wrong_password(&e) { crate::tl_id!("ui.section_wrong_password").to_string() } else { e.to_string() })?;
         self.section_locks.keys.insert(section.to_path_buf(), key);
         self.section_locks.problem = None;
+        self.section_locks.idle_minutes = None;
         self.session.refresh();
         self.say(crate::tl_id!("ui.section_unlocked"));
         self.open_section(section);
@@ -238,11 +241,17 @@ impl NoteCraftApp {
             self.section_locks.last_input = now;
         }
         if !self.section_locks.keys.is_empty() {
-            let minutes = self.session.settings.get(IDLE_KEY).and_then(|m| m.trim().parse::<u32>().ok()).unwrap_or(IDLE_DEFAULT);
+            let settings = &self.session.settings;
+            let minutes = *self
+                .section_locks
+                .idle_minutes
+                .get_or_insert_with(|| settings.get(IDLE_KEY).and_then(|m| m.trim().parse::<u32>().ok()).unwrap_or(IDLE_DEFAULT));
             if minutes > 0 {
                 let idle = f64::from(minutes) * 60.0;
                 let waited = now - self.section_locks.last_input;
                 if waited >= idle {
+                    // One try per idle time: a page that will not save is not saved again every frame.
+                    self.section_locks.last_input = now;
                     if self.lock_all_sections() > 0 {
                         self.say(crate::tl_id!("ui.sections_locked_after_idle"));
                     }
