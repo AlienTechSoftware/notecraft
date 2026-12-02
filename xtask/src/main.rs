@@ -14,7 +14,7 @@
 //!           add `--fix` to rewrite those issues
 //! i18n-audit check UI string IDs, hard-coded text, and locale catalog coverage
 //! screenshots  regenerate docs/images from the real window with the headless runner
-//! coverage  coverage with cargo-llvm-cov, compared with docs/coverage.json (warns, never fails);
+//! coverage  measure coverage, compare platform baselines, or check the 80% line coverage floor;
 //!           `--update` writes this run as the new baseline
 //! devx-time PHASE -- COMMAND [ARGS...]  measure a build/test command and report timing regressions
 //! check-branch [--push]  the branch and history checks of quality levels L1 and L2
