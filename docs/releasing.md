@@ -128,8 +128,11 @@ pick, such as a minor version.
    Android signing below), then install it on a clean emulator or device before publishing.
 5. The Release run deploys the website from the release commit once the draft is created.
    It publishes the browser app and the separately version-checked Welcome notebook archive from
-   `docs/demo/DemoNotebook`. Its production check verifies both the served WASM and notebook
-   payload. Open the demo in a clean browser session and confirm it opens the official Welcome
+   `docs/demo/DemoNotebook`. The production deploy shares one concurrency group with the
+   nightly. It checks the deployed source identity before upload and refuses an older or
+   divergent candidate. After upload it checks the live source commit and the exact WASM and
+   notebook digests against the verified site archive. Open the demo in a clean browser
+   session and confirm it opens the official Welcome
    notebook. If the website job fails, rerun it before signoff.
 6. Review the draft's complete asset list and rendered notes, then test each platform package on a
    clean target. Publish the draft only after the owner approves.

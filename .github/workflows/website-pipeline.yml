@@ -113,6 +113,7 @@ jobs:
       - name: Apply the browser source patches
         run: |
           set -eu
+          python3 .github/web-build/test_production_verification.py
           python3 .github/web-build/apply-web-diff.py . .github/web-build/web.diff
           python3 .github/web-build/apply-web-patches.py . .github/web-build/patches.yaml
       - name: Test the browser host code
@@ -203,6 +204,9 @@ jobs:
           set -euo pipefail
           staging="$RUNNER_TEMP/website-artifact"
           mkdir -p "$staging"
+          printf '%s\n' "$SOURCE_SHA" | grep -Eq '^[0-9a-f]{40}$'
+          jq -n --arg source_sha "$SOURCE_SHA" --arg version "$NOTECRAFT_VERSION" \
+            '{source_sha: $source_sha, version: $version}' > website/release-identity.json
           tar -C website -cf "$staging/site.tar" .
           printf '%s\n' "$SOURCE_SHA" > "$staging/source-sha.txt"
           printf '%s\n' "$NOTECRAFT_VERSION" > "$staging/version.txt"

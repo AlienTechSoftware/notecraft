@@ -104,6 +104,7 @@ rustup component add llvm-tools
 cargo install cargo-llvm-cov --locked
 cargo xtask coverage            # measure, and compare with docs/coverage.json
 cargo xtask coverage --update   # measure, and make this run the new baseline
+cargo xtask coverage --check-floor  # check the existing report against 80% line coverage
 ```
 
 Semantic UI tests run in parallel. Tests that assert rendered pixels hold the shared renderer for
@@ -113,16 +114,21 @@ function and region coverage, line coverage per crate, and when and with what it
 measured. It covers the workspace without `xtask`. A run is compared with its own platform
 only, because code for one platform counts only where it is built. `--update` writes the
 current platform and keeps the others. `badges` holds the README figures, with "not measured"
-for a platform that has no baseline yet. Linux is measured in CI; Windows on a Windows machine.
+for a platform that has no baseline yet. CI measures Linux, Windows and macOS.
 
-The comparison warns and never fails. A figure that falls by more than 0.5 points is printed
-as a warning, and the task still succeeds. On a pull request the `coverage` job in
-[`ci.yml`](../.github/workflows/ci.yml) runs it, shows each drop as an annotation and puts the
-table on the run's summary page; the job is allowed to fail, so it never blocks a merge. It is
-not part of `cargo xtask ci` or the pre-push hook, because a coverage run rebuilds everything.
+Baseline drops of more than 0.5 points remain warnings. Each platform job attaches
+its report and shows a coverage table in the run summary. The **Coverage floor** check in
+[`ci.yml`](../.github/workflows/ci.yml) requires valid reports and at least 80% total line
+coverage on each platform for code changes. It stands apart from the existing required
+`CI` check during rollout so hosted measurements can be reviewed before requiring it for
+merges. A trusted push to main with low or unavailable coverage files or updates a bug
+via the [coverage backstop](../.github/workflows/coverage-backstop.yml).
+
+Coverage rebuilds the workspace with instrumentation and runs outside `cargo xtask ci`
+and the pre-push hook.
 
 CI caches the pinned `cargo-llvm-cov` binary separately, after restoring the Rust dependency
-cache. The key includes the Ubuntu runner, architecture, tool version and Rust toolchain.
+cache. The key includes the runner image label, architecture, tool version and Rust toolchain.
 A cold cache installs the pinned tool; a warm cache reuses it. Both paths verify the version
 before running the complete coverage command. This does not install anything on a developer's
 machine or change the platform build/test jobs.

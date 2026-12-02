@@ -255,17 +255,33 @@ jobs:
         run: cargo xtask demo-check
 
   coverage:
-    name: coverage (warns, never blocks)
+    name: coverage (${{ matrix.platform }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runner: ubuntu-24.04
+            binary: cargo-llvm-cov
+          - platform: windows
+            runner: windows-2025
+            binary: cargo-llvm-cov.exe
+          - platform: macos
+            runner: macos-15
+            binary: cargo-llvm-cov
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
     env:
       NC_LLVM_COV_VERSION: "0.9.1"
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Linux build dependencies
+        if: matrix.platform == 'linux'
         run: bash .github/scripts/linux-deps.sh test
       - name: Install Rust and LLVM tools
         run: |
@@ -273,40 +289,59 @@ jobs:
           rustup component add llvm-tools
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          key: coverage
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      # Restore the tool after rust-cache: binaries present before that action
-      # starts are excluded from its saved cache. Keep this cache to one file.
-      - name: Cache coverage tool
+          key: coverage-v2
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Restore pinned coverage tool
         id: coverage-tool-cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
-          path: ~/.cargo/bin/cargo-llvm-cov
-          key: cargo-llvm-cov-ubuntu24-${{ runner.arch }}-${{ env.NC_LLVM_COV_VERSION }}-${{ hashFiles('rust-toolchain.toml') }}
+          path: ~/.cargo/bin/${{ matrix.binary }}
+          key: cargo-llvm-cov-${{ matrix.runner }}-${{ runner.arch }}-${{ env.NC_LLVM_COV_VERSION }}-${{ hashFiles('rust-toolchain.toml') }}
       - name: Ensure pinned coverage tool
         run: |
           if [[ "$(cargo llvm-cov --version 2>/dev/null || true)" != "cargo-llvm-cov $NC_LLVM_COV_VERSION" ]]; then
             cargo install cargo-llvm-cov --locked --version "$NC_LLVM_COV_VERSION" --force
           fi
-          coverage_tool_version="$(cargo llvm-cov --version)"
-          echo "$coverage_tool_version"
-          [[ "$coverage_tool_version" == "cargo-llvm-cov $NC_LLVM_COV_VERSION" ]]
-      - name: Show disk space
-        run: |
-          echo "CPUs: $(nproc)"
-          free -h
-          df -h /
-      - run: cargo xtask coverage
+          [[ "$(cargo llvm-cov --version)" == "cargo-llvm-cov $NC_LLVM_COV_VERSION" ]]
+      - name: Save pinned coverage tool on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.coverage-tool-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cargo/bin/${{ matrix.binary }}
+          key: ${{ steps.coverage-tool-cache.outputs.cache-primary-key }}
+      - name: Measure coverage
+        run: cargo xtask devx-time coverage -- cargo xtask coverage
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: coverage-linux-${{ github.run_attempt }}
+          name: coverage-${{ matrix.platform }}
           path: target/coverage-summary.json
           if-no-files-found: error
-      - name: Report missing coverage evidence
+          overwrite: true
+          retention-days: 14
+      - name: Check 80% line coverage floor
+        run: cargo xtask coverage --check-floor
+      - name: Point to coverage evidence
         if: failure()
+        run: echo "::warning title=Coverage floor check failed::See the job steps for the measured percentage or the reason it is unavailable."
+
+  coverage-floor:
+    name: Coverage floor
+    needs: [changes, coverage]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require coverage evidence for code changes
+        env:
+          CLASSIFICATION: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          COVERAGE: ${{ needs.coverage.result }}
         run: |
-          echo "::warning title=Coverage unavailable::The advisory coverage job could not produce or upload its report."
-          echo "Advisory coverage report unavailable. See this job's logs." >> "$GITHUB_STEP_SUMMARY"
+          case "$CLASSIFICATION:$CODE:$COVERAGE" in
+            success:true:success) echo "All desktop platforms meet the 80% total line coverage floor." ;;
+            success:false:skipped) echo "Only prose changed. Coverage is unchanged." ;;
+            *) echo "::error title=Coverage floor unavailable or unmet::See the classification and coverage jobs."; exit 1 ;;
+          esac
 
   # The Android app (android/): clippy for the arm64 target, which also builds every crate the
   # APK links, so a change that breaks the Android build fails here. The APK itself is built by
