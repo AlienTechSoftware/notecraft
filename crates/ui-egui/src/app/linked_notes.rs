@@ -8,9 +8,9 @@
 //! so nothing is recorded that they did not choose. Starting docks the window as View > Dock to
 //! Desktop does. The session is off until it is started, and nothing is kept outside the page.
 
+use super::NoteCraftApp;
 #[cfg(target_os = "android")]
 use crate::filepicker as rfd;
-use super::NoteCraftApp;
 use egui::{Context, Ui};
 use notecraft_model::linked::{Kind, Source};
 use notecraft_store::paragraphs::LinkedParagraph;
