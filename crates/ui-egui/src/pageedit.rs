@@ -2670,7 +2670,9 @@ pub fn show_blocks(
     // A table copied from OneNote, Word or Excel arrives as plain text with tabs between
     // cells. Caught here, before the text box puts it all on one line.
     // Not while the search box has the keyboard: the paste is the search box's (issue #498).
-    let search_has_keys = ui.ctx().memory(|memory| memory.has_focus(search_id(ui.ctx())));
+    // Resolving the viewport ID also locks the context. Do it before reading egui memory.
+    let search = search_id(ui.ctx());
+    let search_has_keys = ui.memory(|memory| memory.has_focus(search));
     if let Some(at) = caret.as_ref().map(|c| c.block).filter(|_| !search_has_keys) {
         let pastes: Vec<String> = ui.input(|i| {
             i.events
