@@ -158,6 +158,8 @@ pub enum Act {
     NewDockedWindow,
     /// Lock the page open in the editor read only, or unlock it (issue #441).
     SetReadOnly(bool),
+    /// The page's menu > Copy Link to Paragraph, for the block it was opened over (issue #530).
+    CopyParagraphLink(usize),
     QuickNote,
     /// Start dictating at the caret, or finish.
     #[cfg(feature = "voice")]

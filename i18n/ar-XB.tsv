@@ -1967,3 +1967,6 @@
 @id	transcribe.invalid_path	[[RLI]]$$$The recording path could not be read.@@@[[PDI]]
 @id	transcribe.page_changed	[[RLI]]$$$The destination page changed. Open its editable view to insert the transcript.@@@[[PDI]]
 @id	transcribe.inserted	[[RLI]]$$$Transcript inserted with its source audio.@@@[[PDI]]
+@id	ui.copy_link_to_paragraph	[[RLI]]$$$Copy Link to Paragraph@@@[[PDI]]
+@id	ui.link_to_paragraph_copied	[[RLI]]$$$Link to paragraph copied@@@[[PDI]]
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	[[RLI]]$$$The linked paragraph is no longer on this page. The page is open at its top.@@@[[PDI]]

@@ -21378,3 +21378,76 @@ fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
         assert!(different * 100 <= html.pixels().len(), "{}: {different} different pixels", theme.id());
     }
 }
+
+/// Issue #530: the page's menu over a paragraph copies a link to that paragraph. Followed from
+/// another page it opens the page with the caret in that paragraph, after lines were written above
+/// it, and once the paragraph is deleted it opens the page and says the paragraph is gone, in
+/// either page format.
+#[test]
+fn a_link_to_a_paragraph_finds_it_after_the_page_changes_and_says_when_it_is_gone() {
+    for html in [false, true] {
+        let board = MemoryBoard::new();
+        let (_t, app, s) = sample_app("ui-paragraph-link");
+        let app = app.with_clipboard(Box::new(board.clone()));
+        let (page, other) = if html { (&s.html_page, &s.md_page) } else { (&s.md_page, &s.html_page) };
+        let body = |lines: &[&str]| {
+            if html { lines.iter().map(|l| format!("<p>{l}</p>")).collect::<Vec<_>>().join("\n") } else { lines.join("\n\n") + "\n" }
+        };
+        notecraft_store::page::save_body(page, &body(&["Alpha line", "Bravo line", "Charlie line"])).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        // The page's menu, opened over the second paragraph.
+        let bravo = h.query_all_by_label_contains("Bravo line").map(|n| n.rect()).next().expect("the paragraph is drawn");
+        ask(&mut h, "ui.click", json!({"x": bravo.center().x, "y": bravo.center().y, "button": "right"})).expect("right click");
+        for _ in 0..6 {
+            pump(&mut h);
+        }
+        h.get_by_label("Copy Link to Paragraph").click();
+        for _ in 0..8 {
+            pump(&mut h);
+            forward_copies(&mut h, &board);
+        }
+        let text = board.read_text();
+        assert!(text.starts_with("Bravo line ("), "html={html}: the paragraph's words name the link: {text}");
+        let uri = text.rsplit_once('(').and_then(|(_, r)| r.strip_suffix(')')).map(str::to_owned).unwrap_or_default();
+        assert!(uri.starts_with("notecraft:") && uri.contains("p="), "html={html}: {uri}");
+        // Two lines are written above it, and the page saved.
+        let mut moved = h.state().body().unwrap_or_default().to_string();
+        moved = if html {
+            moved.replacen("<p>Alpha line</p>", "<p>New one</p>\n<p>New two</p>\n<p>Alpha line</p>", 1)
+        } else {
+            format!("New one\n\nNew two\n\n{moved}")
+        };
+        ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": page.to_string_lossy(), "body": moved}}))
+            .expect("save above");
+        // From another page, the link opens the page at the paragraph.
+        h.state_mut().open_path(&other.to_string_lossy());
+        settle(&mut h);
+        let ctx = h.ctx.clone();
+        h.state_mut().follow_link(&ctx, &uri);
+        settle(&mut h);
+        assert!(shown_page(&h).is_some_and(|p| same_dir(&p, page)), "html={html}: the page opened");
+        let caret = look_at(&mut h)["page"]["caret"].clone();
+        assert_eq!(caret["block"], json!(3), "html={html}: the caret is in the paragraph, two lines further down: {caret}");
+        assert_eq!(caret["text"], json!("Bravo line"), "html={html}");
+        // The paragraph is deleted: the page still opens, and says so.
+        let cut = if html {
+            body(&["New one", "New two", "Alpha line", "Charlie line"])
+        } else {
+            body(&["New one", "New two", "Alpha line", "Charlie line"])
+        };
+        ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": page.to_string_lossy(), "body": cut}})).expect("save cut");
+        h.state_mut().open_path(&other.to_string_lossy());
+        settle(&mut h);
+        h.state_mut().follow_link(&ctx, &uri);
+        settle(&mut h);
+        assert!(shown_page(&h).is_some_and(|p| same_dir(&p, page)), "html={html}: the page opened");
+        let status = look_at(&mut h);
+        assert_eq!(
+            status.pointer("/status/text").and_then(Value::as_str),
+            Some("The linked paragraph is no longer on this page. The page is open at its top."),
+            "html={html}"
+        );
+    }
+}

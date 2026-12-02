@@ -7529,6 +7529,59 @@ impl NoteCraftApp {
         self.say(crate::i18n::format_message_id("ui.link_to_title_copied", &[("title", &title)]));
     }
 
+    /// The page's menu > Copy Link to Paragraph (issue #530): the paragraph is given an id kept in
+    /// the page's own file, and a link to the page with that id goes on the clipboard. The page is
+    /// saved first, so the paragraph numbered is the one on screen.
+    pub fn copy_link_to_paragraph(&mut self, block: usize) {
+        self.save_now();
+        if self.page_conflict {
+            return;
+        }
+        let Some(ed) = self.editor.as_ref() else { return };
+        let dir = ed.dir.clone();
+        let words = ed.blocks.get(block).map(|b| notecraft_formats::render::blocks_to_text(std::slice::from_ref(b))).unwrap_or_default();
+        let id = match notecraft_store::paragraphs::anchor_paragraph(&dir, block) {
+            Ok(id) => id,
+            Err(e) => {
+                self.complain(&e.to_string());
+                return;
+            }
+        };
+        // The id is in the page's head: the window's own write, not another's.
+        self.page_revision = crate::windows::Revision::read(&dir).ok();
+        let mut roots = vec![self.session.root().to_path_buf()];
+        roots.extend(self.session.opened_elsewhere().iter().cloned());
+        let Some(uri) = notecraft_store::links::paragraph_uri(&roots, &dir, &id) else {
+            self.complain(crate::tl_id!("ui.that_page_is_not_in_a_notebook_that_is_open"));
+            return;
+        };
+        let mut label: String = words.split_whitespace().collect::<Vec<_>>().join(" ");
+        if label.chars().count() > 60 {
+            label = format!("{}\u{2026}", label.chars().take(59).collect::<String>());
+        }
+        if label.is_empty() {
+            label = notecraft_store::tree::read_node(&dir).map(|n| n.title).unwrap_or_else(|| "Page".to_string());
+        }
+        self.pending_copy = Some(format!("{label} ({uri})"));
+        self.pending_copy_html = Some(crate::clipboard::html_link(&label, &uri));
+        self.say(crate::tl_id!("ui.link_to_paragraph_copied"));
+    }
+
+    /// After a link to a paragraph opened its page (issue #530): the caret goes to the paragraph,
+    /// brought into view, or the window says it is no longer there.
+    fn go_to_paragraph(&mut self, ctx: &Context, dir: &Path, id: &str) {
+        if self.editor.as_ref().is_none_or(|ed| ed.dir != dir) {
+            return;
+        }
+        match notecraft_store::paragraphs::find_paragraph(dir, id) {
+            Ok(Some(block)) => self.go_to_block(ctx, block),
+            _ => {
+                self.status = crate::tl_id!("ui.the_linked_paragraph_is_no_longer_on_this_page").to_string();
+                self.status_is_error = true;
+            }
+        }
+    }
+
     pub fn follow_link(&mut self, ctx: &Context, href: &str) {
         use notecraft_store::links::{Link, resolve_in};
         let Some(page) = self.editor.as_ref().map(|e| e.dir.clone()) else { return };
@@ -7545,6 +7598,9 @@ impl NoteCraftApp {
             Link::Node(dir) => {
                 if notecraft_store::tree::read_node(&dir).is_some_and(|n| n.kind == NodeKind::Page) {
                     self.open_path(&path_str(&dir));
+                    if let Some(id) = notecraft_store::links::paragraph_of(href) {
+                        self.go_to_paragraph(ctx, &dir, &id);
+                    }
                 } else if self.kind_in_tree(&dir) == Some(NodeKind::Section) {
                     // A section's link opens it where it was left, or its first page, or says
                     // it has none (issue #518), as choosing it in the notebooks does.
@@ -8389,6 +8445,7 @@ impl NoteCraftApp {
             ribbon::Act::Paste => self.paste_here(),
             ribbon::Act::PastePlain => self.paste_plain(),
             ribbon::Act::PasteMerge => self.paste_merged(),
+            ribbon::Act::CopyParagraphLink(block) => self.copy_link_to_paragraph(block),
             ribbon::Act::SetReadOnly(locked) => {
                 if let Some(dir) = self.editor.as_ref().map(|e| e.dir.clone()) {
                     self.set_read_only(&dir, locked);
@@ -12189,14 +12246,20 @@ impl NoteCraftApp {
     /// Takes the page to a finding (issue #520): a picture block is selected, so its Alt Text is
     /// a right click away; anything else gets the caret at its start, brought into view.
     fn go_to_finding(&mut self, ctx: &Context, finding: &crate::accessibility::Finding) {
+        self.go_to_block(ctx, finding.block);
+    }
+
+    /// Takes the page to one of its blocks: a picture is selected; anything else gets the caret at
+    /// its start, brought into view.
+    fn go_to_block(&mut self, ctx: &Context, at: usize) {
         let Some(ed) = self.editor.as_mut() else { return };
-        let Some(block) = ed.blocks.get(finding.block) else { return };
+        let Some(block) = ed.blocks.get(at) else { return };
         if matches!(block, notecraft_formats::Block::Image { .. }) {
             ed.caret = None;
-            crate::containers::select_object(ctx, &ed.dir, finding.block, "image");
+            crate::containers::select_object(ctx, &ed.dir, at, "image");
         } else if pageedit::is_writable(block) {
             ed.caret = Some(pageedit::Caret {
-                block: finding.block,
+                block: at,
                 text: pageedit::caret_text(block),
                 focus: true,
                 selection: (0, 0),
@@ -12207,7 +12270,7 @@ impl NoteCraftApp {
             });
         }
         let id = pageedit::find_marks_id(ctx);
-        ctx.data_mut(|d| d.get_temp_mut_or_default::<pageedit::FindMarks>(id).reveal = Some(finding.block));
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<pageedit::FindMarks>(id).reveal = Some(at));
         pageedit::reveal_caret(ctx);
     }
 

@@ -21,6 +21,7 @@ pub mod links;
 pub mod ops;
 pub mod page;
 pub mod page_templates;
+pub mod paragraphs;
 pub mod read_state;
 pub mod recent;
 pub mod recycle;

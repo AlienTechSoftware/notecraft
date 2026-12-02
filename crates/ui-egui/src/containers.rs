@@ -386,6 +386,7 @@ pub fn show(
     ui.data_mut(|d| d.remove::<Vec<(usize, Rect, String)>>(crate::preview::object_hits_id()));
     ui.data_mut(|d| d.remove::<Vec<crate::preview::RenderedImage>>(crate::preview::rendered_images_id()));
     ui.data_mut(|d| d.remove::<Vec<(usize, f32)>>(pageedit::after_picture_tops_id()));
+    ui.data_mut(|d| d.remove::<Vec<(usize, f32, f32, f32)>>(pageedit::block_tops_id()));
     // A picture taken hold of while it shares its box with other blocks: the box is split so
     // the picture has one of its own, which is what a picture is moved by. Done after the
     // boxes are drawn, because it renumbers them.
@@ -1706,6 +1707,7 @@ pub fn show_ink_view(
         d.remove::<Vec<crate::preview::RenderedImage>>(crate::preview::rendered_images_id());
         d.remove::<Vec<(usize, Rect, String)>>(crate::preview::object_hits_id());
         d.remove::<Vec<(usize, f32)>>(pageedit::after_picture_tops_id());
+        d.remove::<Vec<(usize, f32, f32, f32)>>(pageedit::block_tops_id());
     });
     let area = ui.available_rect_before_wrap();
     out.origin = area.min;

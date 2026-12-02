@@ -1967,3 +1967,6 @@
 @id	transcribe.invalid_path	$$$The recording path could not be read.@@@
 @id	transcribe.page_changed	$$$The destination page changed. Open its editable view to insert the transcript.@@@
 @id	transcribe.inserted	$$$Transcript inserted with its source audio.@@@
+@id	ui.copy_link_to_paragraph	$$$Copy Link to Paragraph@@@
+@id	ui.link_to_paragraph_copied	$$$Link to paragraph copied@@@
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	$$$The linked paragraph is no longer on this page. The page is open at its top.@@@
