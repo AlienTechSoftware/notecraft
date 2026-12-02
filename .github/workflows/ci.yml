@@ -123,9 +123,11 @@ jobs:
             runner: windows-2025
             build-jobs: "4"
           - platform: macos
-            runner: macos-15
+            runner: macos-26
+            retry-runner: macos-15
             build-jobs: "3"
-    runs-on: ${{ matrix.runner }}
+    # Try the other Apple Silicon image when the job is rerun.
+    runs-on: ${{ github.run_attempt > 1 && matrix.retry-runner || matrix.runner }}
     timeout-minutes: 90
     env:
       CARGO_BUILD_JOBS: ${{ matrix.build-jobs }}
@@ -210,8 +212,9 @@ jobs:
           - platform: windows
             runner: windows-2025
           - platform: macos
-            runner: macos-15
-    runs-on: ${{ matrix.runner }}
+            runner: macos-26
+            retry-runner: macos-15
+    runs-on: ${{ github.run_attempt > 1 && matrix.retry-runner || matrix.runner }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -269,9 +272,10 @@ jobs:
             runner: windows-2025
             binary: cargo-llvm-cov.exe
           - platform: macos
-            runner: macos-15
+            runner: macos-26
+            retry-runner: macos-15
             binary: cargo-llvm-cov
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ github.run_attempt > 1 && matrix.retry-runner || matrix.runner }}
     timeout-minutes: 90
     env:
       NC_LLVM_COV_VERSION: "0.9.1"
@@ -296,7 +300,7 @@ jobs:
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ~/.cargo/bin/${{ matrix.binary }}
-          key: cargo-llvm-cov-${{ matrix.runner }}-${{ runner.arch }}-${{ env.NC_LLVM_COV_VERSION }}-${{ hashFiles('rust-toolchain.toml') }}
+          key: cargo-llvm-cov-${{ github.run_attempt > 1 && matrix.retry-runner || matrix.runner }}-${{ runner.arch }}-${{ env.NC_LLVM_COV_VERSION }}-${{ hashFiles('rust-toolchain.toml') }}
       - name: Ensure pinned coverage tool
         run: |
           if [[ "$(cargo llvm-cov --version 2>/dev/null || true)" != "cargo-llvm-cov $NC_LLVM_COV_VERSION" ]]; then
