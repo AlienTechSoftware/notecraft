@@ -560,6 +560,59 @@ fn page_attach(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     Ok(Output::Text(assets::attach_file(&path, std::path::Path::new(req(p, "source")?))?))
 }
 
+/// Prepares one editor insertion and preserves the exact audio snapshot it describes.
+fn page_transcript(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    use notecraft_formats::markdown::{Block, Span};
+
+    let path = s.resolve(req(p, "path")?)?;
+    let page = page::load_page(&path)?;
+    if page.read_only {
+        return Err(EngineError::BadParam("the page is read-only".into()));
+    }
+    let text = req(p, "text")?;
+    if text.trim().is_empty() || text.len() > craft_voice_core::MAX_TRANSCRIPT_BYTES {
+        return Err(EngineError::BadParam("enter a transcript of at most 64 KiB".into()));
+    }
+    let source = Path::new(req(p, "source")?);
+    let name = source.file_name().and_then(|name| name.to_str()).ok_or_else(|| EngineError::BadParam("the audio needs a file name".into()))?;
+    // Reuse the selected page attachment if it still contains the recognized bytes.
+    let copy = path.join("assets").join(name);
+    let existing = p.get("existing").is_some_and(|existing| existing == name)
+        && std::fs::symlink_metadata(&copy).is_ok_and(|m| m.is_file())
+        && same_recording(source, &copy);
+    let link = if existing { format!("assets/{name}") } else { assets::attach_file(&path, source)? };
+    let mut blocks = vec![Block::Paragraph(vec![Span { text: name.into(), link: Some(link), ..Span::default() }], Vec::new())];
+    blocks.extend(
+        text.lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .map(|line| Block::Paragraph(vec![Span { text: line.into(), ..Span::default() }], Vec::new())),
+    );
+    let snippet = match page.format {
+        PageFormat::Html => notecraft_formats::render::blocks_to_html(&blocks),
+        PageFormat::Cmgfm => notecraft_formats::render::blocks_to_markdown(&blocks),
+    };
+    Ok(Output::Text(snippet))
+}
+
+fn same_recording(source: &Path, attachment: &Path) -> bool {
+    use std::io::{BufReader, Read};
+
+    let (Ok(source), Ok(attachment)) = (std::fs::File::open(source), std::fs::File::open(attachment)) else { return false };
+    let (mut source, mut attachment) = (BufReader::new(source), BufReader::new(attachment));
+    let mut buffer = [0; 8192];
+    let mut compared = [0; 8192];
+    loop {
+        let Ok(n) = source.read(&mut buffer) else { return false };
+        if n == 0 {
+            return attachment.read(&mut compared[..1]).is_ok_and(|extra| extra == 0);
+        }
+        if attachment.read_exact(&mut compared[..n]).is_err() || buffer[..n] != compared[..n] {
+            return false;
+        }
+    }
+}
+
 fn default_format_get(s: &mut Session, _p: &Params) -> Result<Output, EngineError> {
     let (f, source) = s.settings.global_format();
     Ok(Output::Text(format!("{} ({})", f.id(), source.label())))
@@ -1249,6 +1302,13 @@ locked (optional): true to lock the page read only, false to unlock it. Without 
 blocks (optional): the justified paragraphs' positions among the page's blocks, separated by commas, each with an optional strength after a colon (low, medium or high; a number on its own is medium), as in '4, 11:high'; a paragraph can instead be aligned (2:center) or given extra room in points, sN=before/after/line, as in 's3=6/12/18' (space before, space after and the least height of a line; at most 200 each); empty draws every paragraph ragged and with no extra room. Without it, the page's own are reported",
         changes_tree: false,
         run: page_justify,
+    },
+    CommandSpec {
+        id: "page.transcript",
+        label: "Prepare a reviewed transcript and preserve its source audio",
+        params: "path (required): destination page\nsource (required): snapshot of the original recording\ntext (required): reviewed text, at most 64 KiB\nexisting (optional): reuse this page attachment if its bytes still match",
+        changes_tree: false,
+        run: page_transcript,
     },
     CommandSpec {
         id: "page.attach",

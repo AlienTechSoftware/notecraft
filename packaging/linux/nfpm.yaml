@@ -39,11 +39,15 @@ contents:
   - src: ${STAGE}/usr/share/notecraft/demo/
     dst: /usr/share/notecraft/demo/
     type: tree
+  - src: ${STAGE}/usr/share/notecraft/voice/
+    dst: /usr/share/notecraft/voice/
+    type: tree
 overrides:
   deb:
     depends:
       - libc6 (>= 2.35)
       - libgcc-s1
+      - libstdc++6
       - libxkbcommon0
       - libxkbcommon-x11-0
       - libwayland-client0
@@ -57,6 +61,8 @@ overrides:
       - xdg-desktop-portal
   rpm:
     depends:
+      - libgcc_s.so.1()(64bit)
+      - libstdc++.so.6()(64bit)
       - libxkbcommon.so.0()(64bit)
       - libxkbcommon-x11.so.0()(64bit)
       - libwayland-client.so.0()(64bit)
@@ -66,6 +72,7 @@ overrides:
       - (libvulkan.so.1()(64bit) or libEGL.so.1()(64bit))
   archlinux:
     depends:
+      - gcc-libs
       - libxkbcommon
       - libxkbcommon-x11
       - wayland

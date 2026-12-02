@@ -1946,3 +1946,24 @@
 @id	ui.thesaurus_put_caret	$$$Put the cursor in a word, or write one above.@@@
 @id	ui.thesaurus_unreadable	$$$The thesaurus could not be read: {why}@@@
 @id	ui.thesaurus_word	$$$Word@@@
+@id	transcribe.title	$$$Transcribe@@@
+@id	transcribe.tip	$$$Review a transcript from local audio and insert it on the page@@@
+@id	transcribe.local_requirements	$$$NoteCraft includes Whisper and its speech model. WAV, FLAC, MP3 and Ogg files up to 64 MiB stay on this device.@@@
+@id	transcribe.bundle_missing	$$$This copy of NoteCraft is missing its offline transcription files. Use the complete desktop package.@@@
+@id	transcribe.page_audio	$$$Audio attached to this page@@@
+@id	transcribe.no_audio	$$$This page has no supported audio attachments.@@@
+@id	transcribe.browse_audio	$$$Choose an audio file@@@
+@id	transcribe.audio_files	$$$Audio files@@@
+@id	transcribe.language	$$$Language (auto or a language code)@@@
+@id	transcribe.start	$$$Start transcription@@@
+@id	transcribe.choose_audio	$$$Choose a recording first.@@@
+@id	transcribe.preparing	$$$Preparing the local recognizer and audio...@@@
+@id	transcribe.recognizing	$$$Transcribing audio locally...@@@
+@id	transcribe.review	$$$Review the segments before inserting. You can correct the words here.@@@
+@id	transcribe.time_unavailable	$$$Timestamp unavailable@@@
+@id	transcribe.editable_page	$$$Open an editable page to insert a transcript.@@@
+@id	transcribe.desktop_required	$$$Recorded audio transcription is available in the packaged desktop app.@@@
+@id	transcribe.no_transcript	$$$There is no transcript to insert.@@@
+@id	transcribe.invalid_path	$$$The recording path could not be read.@@@
+@id	transcribe.page_changed	$$$The destination page changed. Open its editable view to insert the transcript.@@@
+@id	transcribe.inserted	$$$Transcript inserted with its source audio.@@@

@@ -10,7 +10,7 @@
 #
 # Usage: packaging/freebsd/package.sh [--skip-build]
 #
-# Needs: bash, cargo, and desktop/graphics libraries. FreeBSD's install(1) has no -D,
+# Needs: bash, cargo, CMake 3.20+, and desktop/graphics libraries. FreeBSD's install(1) has no -D,
 # so directories are created first.
 set -euo pipefail
 
@@ -60,6 +60,9 @@ mkdir -p \
     "$STAGE/share/notecraft/demo/welcome-to-notecraft"
 
 install -m 755 "$BIN" "$STAGE/bin/notecraft"
+VOICE_STAGE="$STAGE/share/notecraft/voice"
+cmake "-DBIN_DIR=$VOICE_STAGE" "-DMODEL_DIR=$VOICE_STAGE" \
+    "-DWORK_DIR=${CARGO_TARGET_DIR:-$ROOT/target}/transcription-package" -P "$ROOT/packaging/stage-transcription.cmake"
 strip "$STAGE/bin/notecraft" 2>/dev/null || true
 install -m 644 "$LINUX/$APP_ID.desktop" "$STAGE/share/applications/$APP_ID.desktop"
 install -m 644 "$LINUX/$APP_ID.metainfo.xml" "$STAGE/share/metainfo/$APP_ID.metainfo.xml"

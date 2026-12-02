@@ -689,7 +689,9 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   can put there.
 - **The Insert tab** carries OneNote's groups. Working: tables, a file attachment, a
   picture, a link, the three time stamps, an equation, a symbol picker, insert space, and
-  NoteCraft's own Mermaid diagram. Screen clipping, transcription and recording remain
+  NoteCraft's own Mermaid diagram. Desktop packages include a Whisper recognizer and model for
+  offline transcription. The user reviews the recording's transcript and inserts editable text
+  linked to the audio. Screen clipping and recording remain
   unbuilt. Stickers opens a gallery of twelve stickers drawn for NoteCraft (plain SVG shapes,
   no text; `ATTRIBUTION.md`); the one picked is copied into the page's folder
   (`assets/sticker-<name>.svg`, one file however often it is used) and put under the caret's

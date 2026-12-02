@@ -27,7 +27,7 @@ case "$ARCH" in
   *) echo "unsupported architecture: $ARCH" >&2; exit 2 ;;
 esac
 [[ "$(uname -s)" = Darwin ]] || { echo "macOS is required" >&2; exit 1; }
-for tool in cargo git jq shasum lipo iconutil sips plutil codesign ditto hdiutil; do
+for tool in cargo cmake git jq shasum lipo iconutil sips plutil codesign ditto hdiutil; do
   command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 1; }
 done
 if [[ "$BUILD" = 1 ]]; then
@@ -128,6 +128,23 @@ for target in "${targets[@]}"; do
   fi
 done
 
+mkdir -p "$APP/Contents/Helpers"
+voice_slices=()
+for target in "${targets[@]}"; do
+  voice_arch="${target%%-*}"
+  [[ "$voice_arch" = aarch64 ]] && voice_arch=arm64
+  voice_bin="$WORK/voice-$voice_arch"
+  cmake "-DAPPLE_ARCH=$voice_arch" "-DBIN_DIR=$voice_bin" \
+    "-DMODEL_DIR=$APP/Contents/Resources/voice" "-DWORK_DIR=$TARGET_ROOT/transcription-package" \
+    -P "$ROOT/packaging/stage-transcription.cmake"
+  voice_slices+=("$voice_bin/whisper-cli")
+done
+if [[ "$ARCH" = universal ]]; then
+  lipo -create "${voice_slices[@]}" -output "$APP/Contents/Helpers/whisper-cli"
+else
+  install -m 755 "${voice_slices[0]}" "$APP/Contents/Helpers/whisper-cli"
+fi
+
 for binary in notecraft notecraft-cli; do
   slices=()
   for target in "${targets[@]}"; do
@@ -180,6 +197,7 @@ sign() {
   fi
 }
 sign "$APP/Contents/MacOS/notecraft-cli"
+sign "$APP/Contents/Helpers/whisper-cli"
 sign "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
 codesign --verify --strict --verbose=2 "$APP/Contents/MacOS/notecraft-cli"

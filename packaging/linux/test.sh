@@ -20,6 +20,10 @@ ARCHIVE="$DIST/notecraft-$VERSION-linux-$ARCH.tar.gz"
 tar -tzf "$ARCHIVE" | grep -Fx "notecraft-$VERSION-linux-$ARCH/bin/notecraft" >/dev/null
 tar -tzf "$ARCHIVE" | grep -Fx "notecraft-$VERSION-linux-$ARCH/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml" >/dev/null
 for path in \
+    "share/notecraft/voice/whisper-cli" \
+    "share/notecraft/voice/ggml-base-q5_1.bin" \
+    "share/notecraft/voice/LICENSE-whisper.cpp" \
+    "share/notecraft/voice/LICENSE-Whisper-model" \
     "share/notecraft/demo/welcome-to-notecraft/html/_node.toml" \
     "share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html" \
     "share/notecraft/demo/welcome-to-notecraft/cmgfm/_node.toml" \
@@ -42,6 +46,7 @@ if command -v nfpm >/dev/null 2>&1 && command -v dpkg-deb >/dev/null 2>&1; then
     DEB="$PKG_DIST/notecraft-$VERSION-linux-$ARCH.deb"
     dpkg-deb -c "$DEB" | grep -F "/usr/share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html" >/dev/null
     dpkg-deb -c "$DEB" | grep -F "/usr/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md" >/dev/null
+    dpkg-deb -c "$DEB" | grep -F "/usr/share/notecraft/voice/ggml-base-q5_1.bin" >/dev/null
     if [ "${NOTECRAFT_TEST_ARCH:-1}" = 1 ]; then
         ARCH_PKG="$PKG_DIST/notecraft-$VERSION-linux-$ARCH.pkg.tar.zst"
         [ -s "$ARCH_PKG" ] || { echo "missing Arch package: $ARCH_PKG" >&2; exit 1; }
