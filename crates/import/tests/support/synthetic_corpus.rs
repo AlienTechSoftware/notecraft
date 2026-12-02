@@ -57,6 +57,38 @@ pub fn generate(root: &Path) -> io::Result<()> {
     write_case(root, "versions (On 1-2-2025).one", previous)?;
     write_case(root, "broken.one", broken)?;
 
+    // Issue #416 shape: a blank titled page, then a repeated title and a last page.
+    let mut shape = OneNote::new();
+    shape.page("Overview", 1, &[]);
+    shape.page("Solar", 1, &[OneNote::line("synthetic solar text")]);
+    shape.page("Mini System", 1, &[OneNote::line("synthetic mini system text")]);
+    shape.page("Overview", 1, &[OneNote::line("synthetic second overview text")]);
+    shape.page("Wind", 1, &[OneNote::line("synthetic wind text")]);
+    write_case(root, "issue-416-shape.one", shape.finish())?;
+
+    // Mixed nesting: level 2 and 3 pages under level 1, a level 3 page directly under a level 2, and a
+    // level 2 page after deeper pages.
+    let mut nested = OneNote::new();
+    nested.page("Alpha", 1, &[OneNote::line("synthetic alpha text")]);
+    nested.page("Alpha one", 2, &[OneNote::line("synthetic alpha one text")]);
+    nested.page("Alpha one a", 3, &[OneNote::line("synthetic alpha one a text")]);
+    nested.page("Alpha one b", 3, &[OneNote::line("synthetic alpha one b text")]);
+    nested.page("Alpha two", 2, &[OneNote::line("synthetic alpha two text")]);
+    nested.page("Beta", 1, &[OneNote::line("synthetic beta text")]);
+    nested.page("Beta deep", 3, &[OneNote::line("synthetic beta deep text")]);
+    nested.page("Beta one", 2, &[OneNote::line("synthetic beta one text")]);
+    write_case(root, "nested-levels.one", nested.finish())?;
+
+    // Section groups are folders: an outer group with a section, a nested group, and a loose section.
+    let groups = root.join("groups");
+    fs::create_dir_all(groups.join("Outer").join("Inner"))?;
+    let loose = OneNote::new().with_page("Loose section page", &[OneNote::line("synthetic loose section text")]).finish();
+    fs::write(groups.join("Loose.one"), loose)?;
+    let outer = OneNote::new().with_page("Outer section page", &[OneNote::line("synthetic outer section text")]).finish();
+    fs::write(groups.join("Outer").join("Outer section.one"), outer)?;
+    let inner = OneNote::new().with_page("Inner section page", &[OneNote::line("synthetic inner section text")]).finish();
+    fs::write(groups.join("Outer").join("Inner").join("Inner section.one"), inner)?;
+
     let color_root = root.join("colors").join("Work");
     fs::create_dir_all(&color_root)?;
     let planning = OneNote::new()
