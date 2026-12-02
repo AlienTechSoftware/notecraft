@@ -82,6 +82,11 @@ mounted=1
 [[ "$(readlink "$MOUNT/Applications")" = /Applications ]]
 APP="$MOUNT/NoteCraft.app"
 [[ -x "$APP/Contents/MacOS/notecraft" && -x "$APP/Contents/MacOS/notecraft-cli" ]]
+[[ -x "$APP/Contents/Helpers/whisper-cli" ]]
+check_architectures "$APP/Contents/Helpers/whisper-cli"
+for entry in ggml-base-q5_1.bin LICENSE-whisper.cpp LICENSE-Whisper-model; do
+  [[ -s "$APP/Contents/Resources/voice/$entry" ]] || { echo "the app bundle transcription payload is missing $entry" >&2; exit 1; }
+done
 [[ -s "$APP/Contents/Resources/notecraft.icns" ]]
 for entry in html/_node.toml html/00-start/welcome/index.html cmgfm/_node.toml cmgfm/00-start/welcome/index.md; do
   [[ -s "$APP/Contents/Resources/demo/welcome-to-notecraft/$entry" ]] || { echo "the app bundle demo is missing $entry" >&2; exit 1; }

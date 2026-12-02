@@ -78,6 +78,19 @@ internal storage once per app version (application data, like the desktop's `dem
 runs the same first-use wizard, which asks before copying the chosen edition into the notebooks
 folder (`android/src/welcome.rs`).
 
+## Offline transcription
+
+Desktop packages carry a CPU-only Whisper executable, the quantized multilingual base model
+(about 57 MiB), and their licenses. Windows MSI and portable ZIP put them in the voice folder next
+to NoteCraft. macOS uses Contents/Helpers for the executable and Contents/Resources/voice for the
+model and licenses. Linux and FreeBSD put all three under share/notecraft/voice, relative to the
+installation prefix. Flatpak uses the same layout under /app.
+
+Packaging builds the recognizer with CMake 3.20 or later from a checksum-pinned source archive,
+checks the model checksum, and runs a speech-recognition smoke test for native builds. The app
+finds these files in its own installation. It uses no network access for transcription. The
+browser and Android distributions do not carry this desktop payload.
+
 ## Platform scope for 0.0.9 (owner, 2026-11-08)
 
 The first-use wizard is implemented and verified on Windows only for this release. macOS, Linux,

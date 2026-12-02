@@ -82,6 +82,7 @@ else
     cp -R "$WORK/stage/share/icons/hicolor" "$BUILD_DIR/files/share/icons/"
     cp -R "$WORK/stage/share/doc/notecraft" "$BUILD_DIR/files/share/doc/"
     cp -R "$WORK/stage/share/notecraft/demo" "$BUILD_DIR/files/share/notecraft/"
+    cp -R "$WORK/stage/share/notecraft/voice" "$BUILD_DIR/files/share/notecraft/"
 
     flatpak build-finish "$BUILD_DIR" \
         --command=notecraft \

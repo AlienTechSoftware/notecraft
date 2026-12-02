@@ -432,28 +432,6 @@ fn spaced(line: &str, selection: (usize, usize), text: &str) -> String {
     out
 }
 
-fn voice_cache_root(session: &Session) -> Result<PathBuf, String> {
-    let parent = session.settings.path().parent().unwrap_or_else(|| Path::new("."));
-    let parent = std::fs::canonicalize(parent).map_err(|_| crate::tl_id!("voice.cannot_locate_the_local_settings_folder_6346b636"))?;
-    let in_notebook = |path: &Path| {
-        path.starts_with(session.root())
-            || session.opened_elsewhere().iter().any(|root| std::fs::canonicalize(root).is_ok_and(|root| path.starts_with(root)))
-            || path.ancestors().any(|dir| notecraft_store::tree::read_node(dir).is_some_and(|node| node.kind == notecraft_model::NodeKind::Notebook))
-    };
-    if in_notebook(&parent) {
-        return Err(crate::tl_id!("voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc").into());
-    }
-    let root = parent.join("voice-cache");
-    std::fs::create_dir_all(&root)
-        .map_err(|e| crate::i18n::format_message_id("voice.cannot_create_the_voice_cache_error_05777284", &[("error", &e.to_string())]))?;
-    let root = std::fs::canonicalize(root)
-        .map_err(|e| crate::i18n::format_message_id("voice.cannot_resolve_the_voice_cache_error_902cca25", &[("error", &e.to_string())]))?;
-    if in_notebook(&root) {
-        return Err(crate::tl_id!("voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8").into());
-    }
-    Ok(root)
-}
-
 impl NoteCraftApp {
     /// Where dictated words would go now: the caret when it is somewhere words can go, the end
     /// of the page otherwise. Fails only when the page cannot take words at all.
