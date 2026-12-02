@@ -582,11 +582,7 @@ fn ocr_check(root: &Path, options: &[String]) -> Result<(), String> {
 
 /// Output of a `git` command, or why it could not run.
 fn git_output(root: &Path, args: &[&str]) -> Result<String, String> {
-    let output = Command::new("git")
-        .args(args)
-        .current_dir(root)
-        .output()
-        .map_err(|e| format!("cannot run git {}: {e}", args.join(" ")))?;
+    let output = Command::new("git").args(args).current_dir(root).output().map_err(|e| format!("cannot run git {}: {e}", args.join(" ")))?;
     if !output.status.success() {
         return Err(format!("git {} failed", args.join(" ")));
     }
@@ -619,10 +615,7 @@ fn fmt_staged(root: &Path) -> Result<(), String> {
 /// `cargo fmt --check` on the Rust files this branch changes against
 /// `origin/main`, so another session's unfinished work cannot block a push.
 fn fmt_pushed(root: &Path) -> Result<(), String> {
-    let base = git_output(root, &["merge-base", "origin/main", "HEAD"])
-        .map(|s| s.trim().to_string())
-        .ok()
-        .filter(|b| !b.is_empty());
+    let base = git_output(root, &["merge-base", "origin/main", "HEAD"]).map(|s| s.trim().to_string()).ok().filter(|b| !b.is_empty());
     let Some(base) = base else {
         println!("fmt-pushed: no origin/main to compare with; checking the whole tree");
         return cargo(root, &["fmt", "--all", "--", "--check"]);
@@ -943,10 +936,7 @@ mod tests {
 
     #[test]
     fn changed_rs_files_keeps_only_rust_files() {
-        assert_eq!(
-            changed_rs_files("a.rs\0b.md\0crates/x/c.rs\0"),
-            vec!["a.rs".to_string(), "crates/x/c.rs".to_string()]
-        );
+        assert_eq!(changed_rs_files("a.rs\0b.md\0crates/x/c.rs\0"), vec!["a.rs".to_string(), "crates/x/c.rs".to_string()]);
         assert!(changed_rs_files("").is_empty());
         assert!(changed_rs_files("README.md\0").is_empty());
     }

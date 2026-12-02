@@ -5,7 +5,6 @@
 //! gate. `cargo xtask pre-push` stays for anyone who wants the same full
 //! gate locally before pushing.
 
-use std::fs;
 use std::path::Path;
 use std::process::Command;
 
@@ -66,6 +65,7 @@ pub fn prepare(root: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     fn git_ok(root: &Path, args: &[&str]) {
         let status = Command::new("git").args(args).current_dir(root).status().expect("run git");
