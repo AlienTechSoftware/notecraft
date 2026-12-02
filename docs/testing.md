@@ -145,6 +145,17 @@ history is kept in a platform-specific GitHub Actions cache. Warnings compare wi
 successful runs on the same platform and Rust toolchain, and never fail a gate. See
 [`devx-performance.md`](devx-performance.md) for the data fields and thresholds.
 
+The desktop build/test lanes and the tagged Linux lane also attach Cargo timing HTML for
+build and test compilation. Compare it with the workflow steps to distinguish compilation
+and linking from test execution. The website workflow times source patches, host tests,
+Trunk and `wasm-opt` separately.
+
+Hosted Linux lanes use the tracked [dependency setup script](../.github/scripts/linux-deps.sh).
+It reports the runner image and packages already present. The build profile selects compile
+dependencies. Test and voice profiles include GPU runtime libraries, and packaging adds
+its archive and installer tools. The setup installs missing packages with bounded network
+retries and timeouts.
+
 ## Continuous integration
 
 [`ci.yml`](../.github/workflows/ci.yml) runs the same gates on every pull request and on main:

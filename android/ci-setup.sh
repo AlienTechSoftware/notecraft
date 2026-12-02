@@ -14,10 +14,22 @@ NDK_VERSION="27.2.12479018"
 export JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}"
 echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
 sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-(yes || true) | "$sdkmanager" --licenses > /dev/null
-"$sdkmanager" --install "platforms;android-35" "build-tools;35.0.0" "ndk;$NDK_VERSION" > /dev/null
+packages=()
+[[ -f "$ANDROID_HOME/platforms/android-35/android.jar" ]] || packages+=("platforms;android-35")
+[[ -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]] || packages+=("build-tools;35.0.0")
+[[ -x "$ANDROID_HOME/ndk/$NDK_VERSION/ndk-build" ]] || packages+=("ndk;$NDK_VERSION")
+if (( ${#packages[@]} )); then
+  printf 'Installing Android SDK packages: %s\n' "${packages[*]}"
+  (yes || true) | timeout --kill-after=20s 5m "$sdkmanager" --licenses > /dev/null
+  timeout --kill-after=20s 12m "$sdkmanager" --install "${packages[@]}"
+else
+  echo "The requested SDK and NDK packages are already installed."
+fi
 echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
 rustup install
 rustup target add aarch64-linux-android
-cargo install cargo-ndk --version 4.1.2 --locked
+if [[ "$(cargo ndk --version 2>/dev/null || true)" != "cargo-ndk 4.1.2" ]]; then
+  cargo install cargo-ndk --version 4.1.2 --locked --force
+fi
+cargo ndk --version

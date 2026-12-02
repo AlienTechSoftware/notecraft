@@ -60,8 +60,13 @@ jobs:
           persist-credentials: false
       - name: Install Linux build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev libvulkan1 mesa-vulkan-drivers file flatpak flatpak-builder elfutils zstd
+          # Manual packaging can select a commit from before the shared setup script.
+          if [[ -f .github/scripts/linux-deps.sh ]]; then
+            bash .github/scripts/linux-deps.sh packaging
+          else
+            sudo timeout --kill-after=20s 5m apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+            sudo timeout --kill-after=20s 20m apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev libvulkan1 mesa-vulkan-drivers file flatpak flatpak-builder elfutils zstd
+          fi
       - name: Install nfpm and appimagetool
         run: |
           set -eu
@@ -92,6 +97,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notecraft-linux-${{ matrix.arch }}
+          compression-level: 0
           path: |
             dist/linux/*.tar.gz
             dist/linux/*.AppImage
@@ -124,6 +130,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notecraft-linux-${{ matrix.arch }}-extra
+          compression-level: 0
           path: |
             dist/linux/*.pkg.tar.zst
             dist/linux/*.flatpak
@@ -168,6 +175,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notecraft-windows-x64
+          compression-level: 0
           path: dist/release/*
           if-no-files-found: error
 
@@ -210,6 +218,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notecraft-macos-${{ matrix.arch }}
+          compression-level: 0
           path: |
             dist/macos/*.dmg
             dist/macos/*.zip
@@ -226,6 +235,12 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
+      - name: Restore pinned cargo-ndk
+        id: cargo-ndk
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: cargo-ndk-ubuntu24-${{ runner.arch }}-${{ hashFiles('android/ci-setup.sh', 'rust-toolchain.toml') }}
       - name: Install the Android SDK packages, the Rust target and cargo-ndk
         run: bash android/ci-setup.sh
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -264,6 +279,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notecraft-android-arm64
+          compression-level: 0
           path: dist/android/*.apk
           if-no-files-found: error
 
@@ -318,5 +334,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notecraft-freebsd-x86_64
+          compression-level: 0
           path: dist/freebsd/*.tar.gz
           if-no-files-found: error
