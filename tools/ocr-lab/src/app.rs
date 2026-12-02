@@ -667,6 +667,7 @@ impl Lab {
             can_ink_redo: false,
             ink_held: false,
             accessibility_open: false,
+            linked_notes_open: false,
             spelling_open: false,
             thesaurus_open: false,
             proofing_language: "",

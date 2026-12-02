@@ -1117,7 +1117,9 @@ fn update_body(format: PageFormat, text: &str, body: &str, now: &str, restore: b
         }
     };
     // A body with its boxes in the text says everything the older line said, so the line goes.
-    if boxes::read(format, body).1.is_some() { without_old_boxes(format, &out) } else { out }
+    let out = if boxes::read(format, body).1.is_some() { without_old_boxes(format, &out) } else { out };
+    // Paragraph ids move with their paragraphs (issues #530, #522).
+    crate::paragraphs::follow(format, text, out)
 }
 
 /// Writes a file by writing a temporary file next to it and renaming it over the

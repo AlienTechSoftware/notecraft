@@ -147,6 +147,10 @@ fn page_ids(dir: &Path) -> std::collections::HashMap<String, PathBuf> {
         if node.info.kind == NodeKind::Page {
             out.insert(node.info.id.clone(), node.path.strip_prefix(root).map(Path::to_path_buf).unwrap_or_default());
         }
+        // An unlocked protected section's pages are not in its backup: it is copied sealed.
+        if crate::protect::is_protected(&node.path) {
+            return;
+        }
         for child in &node.children {
             walk(child, root, out);
         }
@@ -210,11 +214,17 @@ fn check_folder(notebook: &Path, folder: &Path) -> Result<()> {
 fn copy_folder(from: &Path, to: &Path) -> std::io::Result<u64> {
     fs::create_dir(to)?;
     let mut bytes = 0;
+    // A password-protected section is backed up sealed, as it is when locked, even while it is
+    // unlocked: its plain files are never copied (issue #523).
+    let sealed_only = crate::protect::is_protected(from);
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let kind = entry.file_type()?;
         let name = entry.file_name();
         if [".git", ".hg", ".svn"].iter().any(|vcs| name == *vcs) {
+            continue;
+        }
+        if sealed_only && name != "_node.toml" && name != crate::protect::SEALED {
             continue;
         }
         let target = to.join(&name);

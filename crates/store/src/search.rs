@@ -292,6 +292,14 @@ fn cache() -> std::sync::MutexGuard<'static, Cache> {
     })
 }
 
+/// Forgets what was read for searching from every page under `dir`, for a section just locked
+/// with a password (issue #523): nothing it held stays in memory for the next search.
+pub fn forget_under(dir: &Path) {
+    let mut cache = cache();
+    cache.pages.retain(|page, _| !page.starts_with(dir));
+    cache.built.retain(|built| !built.key.iter().any(|(page, _)| page.starts_with(dir)));
+}
+
 /// The index over `pages`, built now or kept from an earlier search of the same, unchanged pages.
 fn built_for(pages: &[PathBuf]) -> std::sync::Arc<Built> {
     let stamps: Vec<Option<Stamp>> = pages.iter().map(|dir| stamp_of(dir)).collect();

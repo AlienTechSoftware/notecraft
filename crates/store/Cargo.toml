@@ -18,3 +18,12 @@ notecraft-search = { workspace = true }
 # Only to tell an ink file from an ordinary picture by its namespace.
 notecraft-ink = { workspace = true }
 log = { workspace = true }
+# Clears what a password-protected section held from memory once it is done with (issue #523).
+zeroize = "1"
+
+# Password-protected sections (issue #523): Argon2id turns the password into a key and
+# XChaCha20-Poly1305 seals the section. Pure Rust. The web build keeps sections in the browser and
+# has no protection, so these are left out there.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+argon2 = { version = "0.5", default-features = false, features = ["alloc", "zeroize"] }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc", "getrandom"] }

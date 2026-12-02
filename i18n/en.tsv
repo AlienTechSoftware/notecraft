@@ -1967,3 +1967,64 @@
 @id	transcribe.invalid_path	The recording path could not be read.
 @id	transcribe.page_changed	The destination page changed. Open its editable view to insert the transcript.
 @id	transcribe.inserted	Transcript inserted with its source audio.
+@id	ui.copy_link_to_paragraph	Copy Link to Paragraph
+@id	ui.link_to_paragraph_copied	Link to paragraph copied
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	The linked paragraph is no longer on this page. The page is open at its top.
+@id	ui.notes_group	Notes
+@id	ui.linked_notes	Linked Notes
+@id	ui.linked_notes_tip	Write notes tied to a web page, a file or a page you are reading, and open the source again later
+@id	ui.linked_notes_no_source	Type or paste a web address, a file or a NoteCraft link first.
+@id	ui.linked_notes_no_such_file	That file is not on this computer.
+@id	ui.linked_notes_no_such_page	That NoteCraft link does not lead to a page in an open notebook.
+@id	ui.linked_notes_started	Linked Notes started: what you write is linked to {source}
+@id	ui.linked_notes_stopped	Linked Notes stopped
+@id	ui.linked_notes_choose_file	Choose the file your notes are about
+@id	ui.linked_notes_linking_to	Linking notes to {source}
+@id	ui.linked_notes_stop	Stop Taking Linked Notes
+@id	ui.linked_notes_about	Choose what you are reading. While Linked Notes runs, each paragraph you write is linked to it, so you can open it again from here.
+@id	ui.linked_notes_source_hint	A web address, a file, or a NoteCraft link
+@id	ui.linked_notes_source	Source
+@id	ui.linked_notes_browse	Browse for a file…
+@id	ui.linked_notes_start	Start Taking Linked Notes
+@id	ui.linked_notes_on_this_page	Linked notes on this page
+@id	ui.linked_notes_none	No paragraph on this page is linked to a source.
+@id	ui.linked_notes_open_source	Open {source}
+@id	ui.linked_notes_open	Open source
+@id	ui.linked_notes_unlink	Remove link
+@id	ui.section_lock_save_first	The open page in this section could not be saved, so the section was not locked.
+@id	ui.section_lock_failed	The section could not be locked.
+@id	ui.section_protected	The section is protected with a password and locked.
+@id	ui.section_wrong_password	That password is not right. Passwords are case-sensitive.
+@id	ui.section_unlocked	The section is unlocked.
+@id	ui.section_password_changed	The section's password has been changed.
+@id	ui.section_password_removed	The section's password has been removed.
+@id	ui.section_password_no_section	Open a section first.
+@id	ui.sections_locked_after_idle	Protected sections were locked after a time with no activity.
+@id	ui.password_protect_section	Password Protect This Section
+@id	ui.password_protect_about	Everything in the section is sealed with this password. While it is locked, its pages, pictures and earlier versions are not readable anywhere on this computer, in backups or in search.
+@id	ui.change_section_password	Change Password
+@id	ui.change_section_password_about	Enter the current password, then the new one twice.
+@id	ui.remove_section_password	Remove Password
+@id	ui.remove_section_password_about	The section is unlocked and kept as an ordinary section, readable without a password.
+@id	ui.lock_section_left_open	Lock Protected Section
+@id	ui.lock_section_left_open_about	This section was left unlocked when NoteCraft last closed. Enter its password to lock it again.
+@id	ui.section_password	Password
+@id	ui.confirm_section_password	Confirm password
+@id	ui.old_section_password	Current password
+@id	ui.new_section_password	New password
+@id	ui.section_password_cannot_be_recovered	A forgotten password cannot be recovered, and the section cannot be opened without it.
+@id	ui.section_password_empty	Enter a password.
+@id	ui.section_passwords_differ	The passwords do not match.
+@id	ui.this_section_is_password_protected	This section is protected with a password.
+@id	ui.unlock_section	Unlock
+@id	ui.password_protect_this_section_ellipsis	Password Protect This Section…
+@id	ui.lock_section	Lock Section
+@id	ui.change_password_ellipsis	Change Password…
+@id	ui.remove_password_ellipsis	Remove Password…
+@id	ui.deleted_for_good_in_a_protected_section	This section has a password, so what is deleted from it is deleted for good, not kept in the recycle bin.
+@id	ui.section_password_button	Password
+@id	ui.section_password_tip	Protect the open section with a password, or change its password.
+@id	ui.lock_all_sections	Lock All
+@id	ui.lock_all_sections_tip	Lock every password-protected section that is unlocked.
+@id	ui.sections_locked_n	Locked {n} section.|Locked {n} sections.
+@id	ui.review_section_group	Section

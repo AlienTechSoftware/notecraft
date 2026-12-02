@@ -128,6 +128,15 @@ pub fn show(
                 }
             }
         }
+        // A link to the paragraph the menu was opened over, as OneNote's (issue #530). Copying
+        // is not an edit, so a locked page offers it too.
+        if let Some(block) = crate::pageedit::block_at(ui.ctx(), at.center()) {
+            floating::menu_separator(ui, t);
+            if floating::menu_row(ui, Some(Glyph::Icon(Icon::Link)), crate::tl_id!("ui.copy_link_to_paragraph"), t).clicked() {
+                acts.push(Act::CopyParagraphLink(block));
+                picked = true;
+            }
+        }
         // The page's lock, as the navigator's menus offer it (issue #441).
         let (label, icon) =
             if locked { (crate::tl_id!("ui.unlock_read_only"), Icon::Unlock) } else { (crate::tl_id!("ui.lock_read_only"), Icon::Lock) };
