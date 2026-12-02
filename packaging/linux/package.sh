@@ -4,7 +4,8 @@
 # Usage:
 #   packaging/linux/package.sh [--skip-build] [--formats "tar appimage deb rpm arch flatpak"]
 #
-# The default format is tar. AppImage needs appimagetool. Deb, rpm, and arch need nfpm.
+# The default format is tar. All formats need CMake 3.20+ and a C/C++ toolchain.
+# AppImage needs appimagetool. Deb, rpm, and arch need nfpm.
 # Flatpak needs flatpak (and optionally flatpak-builder). Missing optional tools are reported
 # as errors only when their format is requested.
 set -euo pipefail
@@ -53,6 +54,9 @@ fi
 BIN="${CARGO_TARGET_DIR:-$ROOT/target}/release/notecraft"
 [ -x "$BIN" ] || { echo "release binary not found: $BIN" >&2; exit 1; }
 install -Dm755 "$BIN" "$STAGE/usr/bin/notecraft"
+VOICE_STAGE="$STAGE/usr/share/notecraft/voice"
+cmake "-DBIN_DIR=$VOICE_STAGE" "-DMODEL_DIR=$VOICE_STAGE" \
+    "-DWORK_DIR=${CARGO_TARGET_DIR:-$ROOT/target}/transcription-package" -P "$ROOT/packaging/stage-transcription.cmake"
 install -Dm644 "$ROOT/packaging/linux/com.alientechsoftware.notecraft.desktop" \
     "$STAGE/usr/share/applications/com.alientechsoftware.notecraft.desktop"
 install -Dm644 "$ROOT/packaging/linux/com.alientechsoftware.notecraft.metainfo.xml" \

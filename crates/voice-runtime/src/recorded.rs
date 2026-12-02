@@ -16,6 +16,28 @@ pub fn is_audio(path: &Path) -> bool {
     path.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| AUDIO_EXTENSIONS.iter().any(|known| known.eq_ignore_ascii_case(ext)))
 }
 
+/// Find the engine and model shipped with the app. Never search PATH or user settings.
+pub fn bundled_config(app_executable: &Path, cache: PathBuf) -> Option<WhisperConfig> {
+    let bin = app_executable.parent()?;
+    let (program, resources) = if cfg!(target_os = "windows") {
+        let voice = bin.join("voice");
+        (voice.join("whisper-cli.exe"), voice)
+    } else if cfg!(target_os = "macos") {
+        let contents = bin.parent()?;
+        (contents.join("Helpers/whisper-cli"), contents.join("Resources/voice"))
+    } else {
+        let voice = bin.parent()?.join("share/notecraft/voice");
+        (voice.join("whisper-cli"), voice)
+    };
+    let model = resources.join("ggml-base-q5_1.bin");
+    if !program.is_file() || !model.is_file() {
+        return None;
+    }
+    let mut config = WhisperConfig::new(program, model, cache);
+    config.timeout = std::time::Duration::from_secs(30 * 60);
+    Some(config)
+}
+
 pub struct Recording {
     files: JobFiles,
     pub source: PathBuf,

@@ -45,6 +45,10 @@ is, where it came from, its license status) is in ATTRIBUTION.md.
   into the program.
 - Dependencies are listed in Cargo.lock, each under its own license. A license audit of them
   (for example with cargo deny) has not been run.
+- Desktop transcription bundles whisper.cpp (MIT, Georgi Gerganov and contributors) and
+  the quantized OpenAI Whisper multilingual base model (MIT). Their licenses ship beside
+  the model. The recognizer includes miniaudio (MIT No Attribution or public domain)
+  and stb_vorbis (MIT or public domain).
 - The pictures in docs/images/ are screenshots of NoteCraft itself, made by its own test
   harness. They contain the koala artwork above.
 

@@ -25,6 +25,7 @@ modules:
       - cp -R share/icons/hicolor /app/share/icons/
       - cp -R share/doc/notecraft /app/share/doc/
       - cp -R share/notecraft/demo /app/share/notecraft/
+      - cp -R share/notecraft/voice /app/share/notecraft/
     sources:
       - type: dir
         path: stage

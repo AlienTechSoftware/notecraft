@@ -1,16 +1,14 @@
 //! Insert reviewed text from an explicitly selected local audio file.
 
 use super::*;
-use craft_voice_runtime::recorded::{AUDIO_EXTENSIONS, Event, Job, Recording, is_audio};
-use craft_voice_runtime::{WhisperConfig, whisper::Segment};
+use craft_voice_runtime::recorded::{AUDIO_EXTENSIONS, Event, Job, Recording, bundled_config, is_audio};
+use craft_voice_runtime::whisper::Segment;
 
 pub(super) struct Review {
     page: PathBuf,
     assets: Vec<String>,
     source: Option<PathBuf>,
     existing: Option<String>,
-    executable: String,
-    model: String,
     language: String,
     cache: PathBuf,
     job: Option<Job>,
@@ -24,21 +22,17 @@ enum Action {
     Insert,
     Cancel,
     ChooseSource,
-    ChooseExecutable,
-    ChooseModel,
 }
 
 impl Review {
-    fn new(page: PathBuf, settings: &notecraft_store::Settings, cache: PathBuf) -> Self {
+    fn new(page: PathBuf, cache: PathBuf) -> Self {
         let assets = notecraft_store::assets::list(&page).into_iter().map(|(name, _)| name).filter(|name| is_audio(Path::new(name))).collect();
         Self {
             page,
             assets,
             source: None,
             existing: None,
-            executable: settings.get("voice_executable").unwrap_or_default(),
-            model: settings.get("voice_model").unwrap_or_default(),
-            language: settings.get("voice_language").unwrap_or_else(|| "auto".into()),
+            language: "auto".into(),
             cache,
             job: None,
             recognizing: false,
@@ -54,9 +48,11 @@ impl Review {
 
     fn start(&mut self) -> Result<(), String> {
         let source = self.source.clone().ok_or_else(|| crate::tl_id!("transcribe.choose_audio").to_owned())?;
-        let mut config = WhisperConfig::new(PathBuf::from(&self.executable), PathBuf::from(&self.model), self.cache.clone());
+        let mut config = std::env::current_exe()
+            .ok()
+            .and_then(|app_executable| bundled_config(&app_executable, self.cache.clone()))
+            .ok_or_else(|| crate::tl_id!("transcribe.bundle_missing").to_owned())?;
         config.language = self.language.trim().into();
-        config.timeout = Duration::from_secs(30 * 60);
         self.job = Some(Job::start(config, source)?);
         self.recognizing = false;
         Ok(())
@@ -131,20 +127,6 @@ impl Review {
                 if let Some(name) = self.source.as_ref().and_then(|p| p.file_name()) {
                     ui.label(name.to_string_lossy());
                 }
-                let executable = ui.label(crate::tl_id!("voice.recognizer_program_whisper_cli_eb53d9da")).id;
-                controls.push(ui.add(egui::TextEdit::singleline(&mut self.executable).desired_width(f32::INFINITY)).labelled_by(executable));
-                let browse = modal_button(ui, tokens, crate::tl_id!("transcribe.choose_recognizer"), false);
-                if browse.clicked() {
-                    action = Some(Action::ChooseExecutable);
-                }
-                controls.push(browse);
-                let model = ui.label(crate::tl_id!("voice.speech_model_3c5f0bfe")).id;
-                controls.push(ui.add(egui::TextEdit::singleline(&mut self.model).desired_width(f32::INFINITY)).labelled_by(model));
-                let browse = modal_button(ui, tokens, crate::tl_id!("transcribe.choose_model"), false);
-                if browse.clicked() {
-                    action = Some(Action::ChooseModel);
-                }
-                controls.push(browse);
                 let language = ui.label(crate::tl_id!("transcribe.language")).id;
                 controls.push(ui.add(egui::TextEdit::singleline(&mut self.language).desired_width(90.0)).labelled_by(language));
                 confirm = Some((crate::tl_id!("transcribe.start"), Action::Start));
@@ -204,7 +186,7 @@ impl NoteCraftApp {
             return;
         };
         match voice_cache_root(&self.session) {
-            Ok(cache) => self.dialog = Some(Dialog::Transcribe(Box::new(Review::new(ed.dir.clone(), &self.session.settings, cache)))),
+            Ok(cache) => self.dialog = Some(Dialog::Transcribe(Box::new(Review::new(ed.dir.clone(), cache)))),
             Err(error) => self.say(error),
         }
     }
@@ -221,16 +203,6 @@ impl NoteCraftApp {
                 {
                     dialog.source = Some(path);
                     dialog.existing = None;
-                }
-            }
-            Action::ChooseExecutable => {
-                if let Some(path) = rfd::FileDialog::new().set_title(crate::tl_id!("transcribe.choose_recognizer")).pick_file() {
-                    dialog.executable = path.to_string_lossy().into_owned();
-                }
-            }
-            Action::ChooseModel => {
-                if let Some(path) = rfd::FileDialog::new().set_title(crate::tl_id!("transcribe.choose_model")).pick_file() {
-                    dialog.model = path.to_string_lossy().into_owned();
                 }
             }
             Action::Start => dialog.error = dialog.start().err(),

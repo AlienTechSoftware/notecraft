@@ -303,7 +303,7 @@ jobs:
           mem: 12288
           copyback: true
           prepare: |
-            pkg install -y bash pkgconf rust libxkbcommon wayland libX11 libXcursor libXrandr libXi gtk3 fontconfig freetype2 vulkan-loader
+            pkg install -y bash cmake pkgconf rust libxkbcommon wayland libX11 libXcursor libXrandr libXi gtk3 fontconfig freetype2 vulkan-loader
           run: |
             bash packaging/freebsd/package.sh
       # Check what came back from the VM before it is attested: exactly the one archive this version names, with the
@@ -321,6 +321,7 @@ jobs:
           fi
           for path in bin/notecraft share/applications/com.alientechsoftware.notecraft.desktop \
             share/metainfo/com.alientechsoftware.notecraft.metainfo.xml \
+            share/notecraft/voice/whisper-cli share/notecraft/voice/ggml-base-q5_1.bin \
             share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html \
             share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md; do
             grep -Fx "$base/$path" contents.txt >/dev/null || { echo "::error::$path is missing from the archive"; exit 1; }

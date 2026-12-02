@@ -21273,7 +21273,7 @@ fn new_subpage_keeps_the_first_body_edit_on_close() {
     }
 }
 
-/// Desktop audio transcription selects the source and surfaces recognizer setup failures.
+/// Desktop audio transcription can be cancelled without changing the page.
 #[cfg(not(target_os = "android"))]
 #[test]
 fn transcribe_ribbon_shows_the_audio_source_and_keeps_the_page_on_cancel() {
@@ -21291,17 +21291,46 @@ fn transcribe_ribbon_shows_the_audio_source_and_keeps_the_page_on_cancel() {
     settle(&mut h);
     h.get_by_label("Transcribe").click();
     settle(&mut h);
-    for label in ["Audio attached to this page", "Recognizer program (whisper-cli)", "Speech model", "Language (auto or a language code)"] {
-        assert!(h.query_all_by_label(label).count() > 0, "{label}");
-    }
+    assert!(h.query_all_by_label("Audio attached to this page").next().is_some());
+    assert!(h.query_all_by_label("Recognizer program (whisper-cli)").next().is_none());
+    assert!(h.query_all_by_label("Speech model").next().is_none());
     h.get_by_label("Interview.wav").click();
-    h.get_by_label("Start transcription").click();
-    settle(&mut h);
-    assert!(h.query_all_by_label("choose an existing absolute path to whisper-cli").count() > 0);
     ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("cancel with Escape");
     settle(&mut h);
     assert_eq!(h.query_all_by_label("Start transcription").count(), 0);
     assert_eq!(h.state().body().expect("page"), before);
+}
+
+#[cfg(not(target_os = "android"))]
+#[test]
+#[ignore = "requires the staged release transcription bundle and the public JFK recording"]
+fn bundled_transcription_inserts_real_speech_without_setup() {
+    let (_temp, mut app, sample) = sample_app("ui-transcribe-bundled");
+    let source = std::env::var("NOTECRAFT_TRANSCRIPTION_SAMPLE").expect("path to jfk.wav");
+    let page = sample.html_page.to_str().expect("page path");
+    app.session_mut().run("page.attach", &params(&[("path", page), ("source", &source)])).expect("attach public recording");
+    app.open_path(page);
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 850.0));
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Transcribe").click();
+    settle(&mut h);
+    h.get_by_label("jfk.wav").click();
+    h.get_by_label("Start transcription").click();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
+    let review_label = "Review the segments before inserting. You can correct the words here.";
+    while h.query_all_by_label(review_label).next().is_none() {
+        assert!(std::time::Instant::now() < deadline, "bundled speech recognition did not reach review");
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        settle(&mut h);
+    }
+    h.query_all_by_label("Insert").last().expect("insert transcript button").click();
+    settle(&mut h);
+    let body = h.state().body().expect("page").to_lowercase();
+    assert!(body.contains("what your country can do for you"), "{body}");
+    assert!(body.contains("[00:00:"), "{body}");
+    assert!(body.contains("jfk.wav"), "{body}");
 }
 
 #[cfg(not(target_os = "android"))]

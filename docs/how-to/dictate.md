@@ -155,9 +155,11 @@ new transcript. The words stay in review.
 
 On desktop, open an editable page and choose **Insert > Transcribe**. Select an
 audio attachment on the page or browse for a recording. The dialog accepts WAV,
-FLAC, MP3, and Ogg files up to 64 MiB with a compatible local whisper-cli build.
-Choose your existing recognizer and model. Set the language to a code such as
-`en` or `es`, or use `auto`. Microphone access is unnecessary for this workflow.
+FLAC, MP3, and Ogg files up to 64 MiB. Desktop packages include the CPU-based
+Whisper recognizer and its multilingual model. Transcription runs offline from
+the first use, with automatic language detection. You can enter a language code
+such as `en` or `es` if you already know the language. This workflow needs
+only the recording and an editable page.
 
 Start transcription and wait for the review. Use **Cancel** or **Esc** to discard
 the session. Correct the words in the review and choose **Insert**. Each segment

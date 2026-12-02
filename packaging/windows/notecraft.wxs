@@ -66,6 +66,7 @@
     <Feature Id="Main" Title="NoteCraft" Level="1">
       <ComponentGroupRef Id="NotecraftFiles" />
       <ComponentGroupRef Id="DemoFiles" />
+      <ComponentGroupRef Id="VoiceFiles" />
     </Feature>
   </Package>
 
@@ -102,6 +103,7 @@
         <Directory Id="DemoNotebookDir" Name="welcome-to-notecraft">
         </Directory>
       </Directory>
+      <Directory Id="VoiceDir" Name="voice" />
       <!-- The notices every copy must carry: the licences and the third-party notices. -->
       <Component Id="Notices" Guid="FD6430D6-FBDD-431D-9A3B-8267B72103B4">
         <File Id="NoticeFile" Source="$(var.BinDir)\NOTICE" KeyPath="yes" />
@@ -127,6 +129,9 @@
     </DirectoryRef>
     <ComponentGroup Id="DemoFiles" Directory="DemoNotebookDir">
       <Files Include="$(var.BinDir)\demo\welcome-to-notecraft\**" />
+    </ComponentGroup>
+    <ComponentGroup Id="VoiceFiles" Directory="VoiceDir">
+      <Files Include="$(var.BinDir)\voice\**" />
     </ComponentGroup>
   </Fragment>
 </Wix>

@@ -14,7 +14,7 @@
 
   Only x64 is built. Other targets are untested.
 
-  Needs: Rust (MSVC toolchain), the Windows SDK (signtool.exe, only when signing), and WiX v5
+  Needs: Rust (MSVC toolchain), CMake 3.20+, the Windows SDK (signtool.exe, only when signing), and WiX v5
   with its UI and Util extensions (installer dialogs, "Launch NoteCraft" on the finish page):
     dotnet tool install --global wix --version 5.0.2
     wix extension add -g WixToolset.UI.wixext/5.0.2
@@ -111,6 +111,11 @@ $Stage = Join-Path $TargetDir "windows-package\$Arch"
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
 Copy-Item (Join-Path $Bin 'notecraft.exe'), (Join-Path $Bin 'notecraft-cli.exe') $Stage
+$VoiceStage = Join-Path $Stage 'voice'
+$VoiceWork = Join-Path $TargetDir 'transcription-package'
+Invoke-Native 'stage bundled offline transcription' {
+  cmake "-DBIN_DIR=$VoiceStage" "-DMODEL_DIR=$VoiceStage" "-DWORK_DIR=$VoiceWork" -P (Join-Path $Root 'packaging\stage-transcription.cmake')
+}
 # The installer leaves this marker beside the app. The first launch after installing shows the first-use wizard again.
 [IO.File]::WriteAllText((Join-Path $Stage 'first-use.pending'), '')
 
@@ -145,7 +150,7 @@ $BridgeExe = Join-Path $BridgeStage 'importers\officeimo\win-x64\officeimo-notec
 if (-not (Test-Path $BridgeExe)) { throw "OfficeIMO bridge was not produced: $BridgeExe" }
 Copy-Item (Join-Path $BridgeStage 'importers') $Stage -Recurse
 
-& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'notecraft.exe') (Join-Path $Stage 'notecraft-cli.exe')
+& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'notecraft.exe') (Join-Path $Stage 'notecraft-cli.exe') (Join-Path $VoiceStage 'whisper-cli.exe')
 
 # The notices travel with the program: the installer and the portable zip both carry them, and the
 # licence texts they name, so a copy handed on alone still says what it contains.
@@ -213,6 +218,7 @@ Copy-Item (Join-Path $Stage '*.exe') $Portable
 Copy-Item (Join-Path $Stage 'importers') $Portable -Recurse
 Copy-Item (Join-Path $Stage 'licenses') $Portable -Recurse
 Copy-Item (Join-Path $Stage 'demo') $Portable -Recurse
+Copy-Item $VoiceStage $Portable -Recurse
 foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md') {
   $p = Join-Path $Root $f
   if (Test-Path $p) { Copy-Item $p $Portable }
