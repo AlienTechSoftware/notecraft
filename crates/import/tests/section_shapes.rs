@@ -29,7 +29,7 @@ fn parse(dir: &Path, text: &str) -> Page {
     if text.contains("<title>") {
         // HTML pages: the title in `<title>`, the order in a `notecraft:order` meta tag, the words in `<body>`.
         let title = between(text, "<title>", "</title>").trim().to_string();
-        let order = between(text, "name=\"notecraft:order\" content=\"", "\"").trim().parse().unwrap_or(0);
+        let order = between(text, "name=\"notecraft:order\" content=\"", "\"").trim().parse().expect("HTML page has a notecraft:order meta tag");
         let body = text.split_once("<body>").map_or("", |(_, rest)| rest).trim().to_string();
         return Page { dir: dir.to_path_buf(), title, order, body };
     }
@@ -38,7 +38,7 @@ fn parse(dir: &Path, text: &str) -> Page {
     let front = parts.next().unwrap_or("");
     let body = parts.next().unwrap_or("").trim().to_string();
     let title = front.lines().find_map(|l| l.strip_prefix("title:")).map(|t| t.trim().trim_matches('"').to_string()).unwrap_or_default();
-    let order = front.lines().find_map(|l| l.strip_prefix("order:")).and_then(|o| o.trim().parse().ok()).unwrap_or(0);
+    let order = front.lines().find_map(|l| l.strip_prefix("order:")).and_then(|o| o.trim().parse().ok()).expect("Markdown page has an order field");
     Page { dir: dir.to_path_buf(), title, order, body }
 }
 
@@ -123,16 +123,28 @@ fn section_groups_become_folders_with_their_sections_inside() {
         let (_temp, dest) = import(&fixture("groups"), format);
         let found = pages(&dest);
         let title_of = |text: &str| found.iter().find(|p| p.body.contains(text)).unwrap_or_else(|| panic!("{format:?}: page with {text:?}"));
+        // Folder names between the notebook root and the page, one per level.
+        let levels = |text: &str| -> Vec<String> {
+            let dir = &title_of(text).dir;
+            dir.strip_prefix(&dest)
+                .expect("page under the notebooks folder")
+                .components()
+                .map(|c| c.as_os_str().to_string_lossy().to_lowercase())
+                .collect()
+        };
 
-        let outer = title_of("synthetic outer section text").dir.to_string_lossy().to_lowercase();
-        assert!(outer.contains("outer"), "{format:?}: outer group folder: {outer}");
+        let inner = levels("synthetic inner section text");
+        let outer_at = inner.iter().position(|l| l == "outer").unwrap_or_else(|| panic!("{format:?}: outer group folder: {inner:?}"));
+        let inner_at = inner.iter().position(|l| l == "inner").unwrap_or_else(|| panic!("{format:?}: inner group folder: {inner:?}"));
+        assert!(outer_at < inner_at, "{format:?}: inner group nests under outer: {inner:?}");
 
-        let inner = title_of("synthetic inner section text").dir.to_string_lossy().to_lowercase();
-        let outer_at = inner.find("outer").unwrap_or_else(|| panic!("{format:?}: inner sits under outer: {inner}"));
-        let inner_at = inner.find("inner").unwrap_or_else(|| panic!("{format:?}: inner group folder: {inner}"));
-        assert!(outer_at < inner_at, "{format:?}: inner group nests under outer: {inner}");
+        let outer = levels("synthetic outer section text");
+        assert!(
+            outer.contains(&"outer".to_string()) && !outer.contains(&"inner".to_string()),
+            "{format:?}: outer section in the outer group only: {outer:?}"
+        );
 
-        let loose = title_of("synthetic loose section text").dir.to_string_lossy().to_lowercase();
-        assert!(!loose.contains("outer") && !loose.contains("inner"), "{format:?}: loose section sits at the top: {loose}");
+        let loose = levels("synthetic loose section text");
+        assert!(!loose.iter().any(|l| l == "outer" || l == "inner"), "{format:?}: loose section sits at the top: {loose:?}");
     }
 }
