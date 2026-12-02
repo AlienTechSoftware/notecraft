@@ -35,8 +35,8 @@ Work on a branch, not `main` (see "First day" below).
    ```
 
 3. Work on a branch, not `main`.
-4. Run the smallest useful check while working, then run the full local gate before
-   asking for review:
+4. Run the smallest useful check while working. CI runs the full gate on the pull request;
+   run the same gate locally first if you want it before pushing:
 
    ```bash
    cargo xtask ci
@@ -93,9 +93,9 @@ The levels are cumulative:
 | Level | Purpose | Main command or trigger |
 | --- | --- | --- |
 | L0 | Fast feedback while changing code | `cargo fmt`, focused `cargo clippy`, focused `cargo test` |
-| L1 | Commit safety | Pre-commit hook: branch, PII, format, layers, assets, docs, and text checks |
-| L2 | Push safety | Pre-push hook: branch freshness, PII, and full `cargo xtask ci` |
-| L3 | Merge safety | GitHub PR CI: quality checks plus build/test on Linux, Windows, and macOS |
+| L1 | Commit safety | Pre-commit hook: branch, format of the staged files, and message shape |
+| L2 | Push safety | Pre-push hook: branch freshness, PII, and format of the changed files |
+| L3 | Merge safety | GitHub PR CI: quality checks plus build/test on Linux, Windows, and macOS; merge with the Merge button once CI is green and the branch is up to date with `main` |
 
 L4 is the release process rather than an ordinary development gate: packaging,
 installation validation, release notes, and publication approval.
@@ -120,6 +120,8 @@ paid runners or signing services. Do not add a paid service or weaken a required
 gate without owner approval.
 
 ## Before asking for review
+
+CI runs the full gate on the pull request. To run the same checks locally first (optional):
 
 ```bash
 cargo fmt --all -- --check

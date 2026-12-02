@@ -295,15 +295,15 @@ cargo xtask ci
 ## Quality Levels
 
 Each level includes the ones before it. L1 runs automatically from the commit hooks once
-`git config core.hooksPath .githooks` is set (the setup script does it). Run `cargo xtask
-pre-push` manually before pushing; its fast hook checks that validation is still current. GitHub
-PR CI runs L3; L4 is the release signoff and delivery process.
+`git config core.hooksPath .githooks` is set (the setup script does it). The pre-push hook runs
+only the fast L2 checks; run `cargo xtask pre-push` first if you want the full gate locally.
+GitHub PR CI runs L3; L4 is the release signoff and delivery process.
 
 | Level | When | What runs | Where | Time |
 |---|---|---|---|---|
 | **L0** | After each task | `cargo fmt`, then clippy and the tests of the crates you changed: `cargo clippy -p <crate> --all-targets -- -D warnings`, `cargo test -p <crate>` | by hand | seconds |
-| **L1** | Before a commit | `cargo xtask check-branch`: not on `main`; a branch name starting `feat/ fix/ docs/ test/ chore/ refactor/ perf/ ci/ build/ release/` (a warning otherwise); nothing from `local/`, `target/`, `my-notebooks/` or a `.log` staged; no staged file over 10 MB; a warning when behind `origin/main`. Then PII, fmt, layers, assets, docs links and text. The message: `type(scope): what`, at most 72 characters | `.githooks/pre-commit`, `.githooks/commit-msg` | under 5 s |
-| **L2** | Before a push | Run `cargo xtask pre-push` before `git push`: fetch current `main`, check PII against `origin/main`, run full `cargo xtask ci`, then record the result for the clean commit and base. The fast `.githooks/pre-push` hook fetches again and verifies the record still matches; it refuses stale or missing validation. Merge commits are allowed. | `cargo xtask pre-push`, `.githooks/pre-push` | Full gate varies by machine/cache; hook is seconds |
+| **L1** | Before a commit | `cargo xtask check-branch`: not on `main`; a branch name starting `feat/ fix/ docs/ test/ chore/ refactor/ perf/ ci/ build/ release/` (a warning otherwise); nothing from `local/`, `target/`, `my-notebooks/` or a `.log` staged; no staged file over 10 MB; a warning when behind `origin/main`. Then `cargo xtask fmt-staged`: formatting of the staged Rust files only. PII, layers, assets, docs links and text run in CI, not here. The message: `type(scope): what`, at most 72 characters | `.githooks/pre-commit`, `.githooks/commit-msg` | under 5 s |
+| **L2** | Before a push | The `.githooks/pre-push` hook runs the fast checks: fetch current `main` and refuse the push when the branch is behind it, check PII against `origin/main`, and check formatting of the files the branch changes (`cargo xtask fmt-pushed`). The full gate runs in CI; `cargo xtask pre-push` runs it locally first, if you want it. Merge commits are allowed. | `.githooks/pre-push`; `cargo xtask pre-push` (opt-in full gate) | hook is seconds; full gate varies by machine/cache |
 | **L3** | Pull request | Code quality and cross-platform source validation: split fmt, clippy, static checks, demo checks, tests, and non-blocking coverage, plus build/test jobs for Linux, Windows, and macOS. No installers or publishing. | `.github/workflows/ci.yml`, `.github/pull_request_template.md` | CI |
 | **L4** | Release | Release signoff, packaging, installer validation, release notes, and deployment approval. Packaging and deployment are separate workflow concerns; neither is a shortcut around L3. | `.github/workflows/packaging.yml`, `.github/workflows/release.yml`, `docs/releasing.md` | release/manual |
 
@@ -568,26 +568,25 @@ Hooks are in `.githooks/` and run automatically after `git config core.hooksPath
 **File:** `.githooks/pre-commit`  
 **Speed:** ~2 seconds  
 **Checks:**
-- `cargo fmt --check` (code style)
-- `cargo xtask layers` (crate boundaries)
-- `cargo xtask assets` (ATTRIBUTION.md)
-- `cargo xtask docs` (link validity)
-- `cargo xtask text` (plain ASCII, no fancy quotes)
+- `cargo xtask check-branch` (not on `main`, branch prefix, nothing stray or huge staged)
+- `cargo xtask fmt-staged` (formatting of the staged Rust files only)
+
+The hook checks only what is staged, so another session's unfinished work cannot block
+your commit. The file checks (PII, i18n-audit, layers, assets, docs, text) run in CI.
 
 **If it blocks:**
 - Fix the issue and re-stage the files
 - Or use `--no-verify` as a last resort (and fix the underlying issue)
 
 ### Push Validation
-Run `cargo xtask pre-push` before `git push`. It checks branch freshness, scans for PII, and runs
-the full `cargo xtask ci` while no remote transport is open. On success, it records the current
-commit and `origin/main` in Git metadata. The `.githooks/pre-push` hook fetches `origin/main` again
-and checks that the working tree is clean and both hashes still match. Missing or stale validation
-refuses the push with the command to rerun. If `origin/main` advances during CI, rerun the command.
+The `.githooks/pre-push` hook runs the fast L2 checks before `git push`: branch freshness
+(fetch `origin/main` and refuse the push when the branch is behind it), PII against
+`origin/main`, and formatting of the files the branch changes (`cargo xtask fmt-pushed`).
+The full gate runs in CI. `cargo xtask pre-push` runs PII and the full `cargo xtask ci`
+locally first, if you want the same gate before pushing.
 
 **If it blocks:**
-- Fix the issue locally and rerun `cargo xtask pre-push` before pushing
-- Then push
+- Fix the issue locally and push again
 
 ---
 
@@ -682,8 +681,8 @@ Before submitting a PR:
 
 1. Verify git hooks are enabled: `git config core.hooksPath` should show `.githooks`
 2. Fix any failures and commit with a clear message
-3. Run `cargo xtask pre-push` after committing; it runs the full gate on the exact clean commit
-4. Push and open the PR; the pre-push hook checks that validation is still current
+3. Push; the pre-push hook runs the fast L2 checks (branch freshness, PII, formatting of the changed files). Run `cargo xtask pre-push` first if you want the full gate locally
+4. Open the PR; CI runs the full gate
 
 See [AGENTS.md](../../AGENTS.md) for submission guidelines.
 

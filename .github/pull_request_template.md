@@ -4,8 +4,7 @@
 
 ## Quality level L3 (see SKILLS/nc-devx/SKILL.md)
 
-- [ ] `cargo xtask pre-push` passes on the current branch before pushing
-- [ ] The pre-push hook confirms the validation still matches `origin/main`
+- [ ] The pre-push hook passes before pushing (branch current with `main`, PII, formatting)
 - [ ] CI checks pass for this pull request
 - [ ] Coverage: the `coverage` job's warnings are read; `cargo xtask coverage --update` is in
       this pull request if coverage rose

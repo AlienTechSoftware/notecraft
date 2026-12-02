@@ -18,8 +18,9 @@
 //!           `--update` writes this run as the new baseline
 //! devx-time PHASE -- COMMAND [ARGS...]  measure a build/test command and report timing regressions
 //! check-branch [--push]  the branch and history checks of quality levels L1 and L2
-//! pre-push  run PII and full CI before pushing; bind the result to the current clean commit
-//! check-push-validation  fast pre-push hook check for a current pre-push validation
+//! fmt-staged  cargo fmt --check on the staged Rust files only
+//! fmt-pushed  cargo fmt --check on the Rust files the branch changes against origin/main
+//! pre-push  run PII and the full CI gate before pushing (opt-in; the pre-push hook runs only the fast checks)
 //! commit-msg FILE        the commit message check, for the commit-msg hook
 //! version   print the workspace version; `version set X.Y.Z[-pre]` changes it
 //! demo [html|cmgfm|both]            build one or both official demo formats (default: both)
@@ -557,8 +558,6 @@ fn run(task: &str, options: &[String]) -> Result<(), String> {
         "devx-time" => devx_timing::run_timed_command(&root, options),
         "pre-push" if options.is_empty() => devx_push::prepare(&root),
         "pre-push" => Err("usage: cargo xtask pre-push".into()),
-        "check-push-validation" if options.is_empty() => devx_push::check(&root),
-        "check-push-validation" => Err("usage: cargo xtask check-push-validation".into()),
         _ => run_task(&root, task, options),
     }
 }
@@ -581,9 +580,57 @@ fn ocr_check(root: &Path, options: &[String]) -> Result<(), String> {
     cargo(root, &["run", "-q", "-p", "notecraft-ocr-lab", "--", "--check", "--folder", &folder, "--models", &models])
 }
 
+/// Output of a `git` command, or why it could not run.
+fn git_output(root: &Path, args: &[&str]) -> Result<String, String> {
+    let output = Command::new("git").args(args).current_dir(root).output().map_err(|e| format!("cannot run git {}: {e}", args.join(" ")))?;
+    if !output.status.success() {
+        return Err(format!("git {} failed", args.join(" ")));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// The Rust files in NUL-separated `git diff --name-only -z` output.
+fn changed_rs_files(output: &str) -> Vec<String> {
+    output.split('\0').filter(|p| p.ends_with(".rs")).map(str::to_string).collect()
+}
+
+/// `cargo fmt --check` on the given files, or nothing when the list is empty.
+fn fmt_files(root: &Path, files: &[String], what: &str) -> Result<(), String> {
+    if files.is_empty() {
+        println!("fmt: no {what} Rust files to check");
+        return Ok(());
+    }
+    let mut args: Vec<&str> = vec!["fmt", "--", "--check"];
+    args.extend(files.iter().map(String::as_str));
+    cargo(root, &args)
+}
+
+/// `cargo fmt --check` on the staged Rust files only, so another session's
+/// unfinished work cannot block a commit.
+fn fmt_staged(root: &Path) -> Result<(), String> {
+    let output = git_output(root, &["diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR"])?;
+    fmt_files(root, &changed_rs_files(&output), "staged")
+}
+
+/// `cargo fmt --check` on the Rust files this branch changes against
+/// `origin/main`, so another session's unfinished work cannot block a push.
+fn fmt_pushed(root: &Path) -> Result<(), String> {
+    let base = git_output(root, &["merge-base", "origin/main", "HEAD"]).map(|s| s.trim().to_string()).ok().filter(|b| !b.is_empty());
+    let Some(base) = base else {
+        println!("fmt-pushed: no origin/main to compare with; checking the whole tree");
+        return cargo(root, &["fmt", "--all", "--", "--check"]);
+    };
+    let output = git_output(root, &["diff", "--name-only", "-z", "--diff-filter=ACMR", &base, "HEAD"])?;
+    fmt_files(root, &changed_rs_files(&output), "changed against origin/main")
+}
+
 fn run_task(root: &Path, task: &str, options: &[String]) -> Result<(), String> {
     match task {
         "fmt" => cargo(root, &["fmt", "--all", "--", "--check"]),
+        "fmt-staged" if options.is_empty() => fmt_staged(root),
+        "fmt-staged" => Err("usage: cargo xtask fmt-staged".into()),
+        "fmt-pushed" if options.is_empty() => fmt_pushed(root),
+        "fmt-pushed" => Err("usage: cargo xtask fmt-pushed".into()),
         "clippy" => cargo(root, &["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]),
         "i18n-audit" => {
             if !options.is_empty() {
@@ -642,7 +689,7 @@ fn run_task(root: &Path, task: &str, options: &[String]) -> Result<(), String> {
         "demo-check" => cargo(root, &["run", "--quiet", "-p", "notecraft-demo", "--", "check"]),
         "demo-copy" => Err("demo-copy accepts options; use `cargo xtask demo-copy [html|cmgfm] [--replace]`".into()),
         other => Err(format!(
-            "unknown task '{other}'. Tasks: ci fmt clippy test i18n-audit layers assets docs text screenshots coverage check-branch pre-push check-push-validation commit-msg version demo demo-check demo-copy devx-time"
+            "unknown task '{other}'. Tasks: ci fmt fmt-staged fmt-pushed clippy test i18n-audit layers assets docs text screenshots coverage check-branch pre-push commit-msg version demo demo-check demo-copy devx-time"
         )),
     }
 }
@@ -885,6 +932,13 @@ mod tests {
             let name = package_name(&text).expect("name");
             assert!(layer_of(&name).is_some(), "{name} is missing from LAYERS");
         }
+    }
+
+    #[test]
+    fn changed_rs_files_keeps_only_rust_files() {
+        assert_eq!(changed_rs_files("a.rs\0b.md\0crates/x/c.rs\0"), vec!["a.rs".to_string(), "crates/x/c.rs".to_string()]);
+        assert!(changed_rs_files("").is_empty());
+        assert!(changed_rs_files("README.md\0").is_empty());
     }
 
     #[test]

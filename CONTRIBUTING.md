@@ -81,22 +81,27 @@ cargo xtask text         # text policy checks
 
 Use `cargo xtask demo` only after changing authored demo content under `docs/demo/scripts/content`; generated notebooks under `docs/demo/DemoNotebook` are outputs and should not be hand-edited.
 
-## 4. Run the full local gate
+## 4. Let CI run the full gate
 
-Before requesting review, run the same full quality gate used by the local pre-push hook:
+The full quality gate runs in CI on every pull request: formatting, clippy, workspace tests, and repository checks for layers, assets, documentation, text, and demo parity. The local hooks run fast checks only, so a commit or a push is never blocked by a long local run:
+
+- The pre-commit hook checks the branch and the formatting of the staged files only. The commit-msg hook checks the message shape.
+- The pre-push hook checks that the branch is current with `origin/main`, scans PII on the changes, and checks formatting of the files the branch changes.
+
+To run the full gate locally before pushing (optional):
 
 ```bash
-cargo xtask ci
+cargo xtask pre-push
 git diff --check
 ```
 
-`cargo xtask ci` covers formatting, clippy, workspace tests, and repository checks for layers, assets, documentation, text, and demo parity. Enable hooks once per clone if setup did not do it:
+Enable hooks once per clone if setup did not do it:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-The pre-commit gate checks branch naming, staged content, PII, formatting, crate layers, assets, docs, and text. The pre-push gate checks that the branch is current with `origin/main`, scans PII, and runs the full CI gate. Fix a failing check and rerun it; do not bypass hooks.
+Fix a failing check and rerun it; do not bypass hooks.
 
 ## 5. Commit and open a pull request
 
@@ -113,14 +118,14 @@ Push your task branch to your fork or to a branch on the official repository, th
 - The exact focused and full checks run, with results.
 - Screenshots or recordings for visible UI changes, and any platform-specific limits.
 
-Keep the pull request narrow and reviewable. Respond to review by updating the branch and rerunning affected checks. The required CI workflow runs formatting, clippy, static checks, demo checks, and builds/tests on Linux, Windows, and macOS. Coverage is reported as a warning and does not block a merge. A maintainer merges after required checks and review are satisfied.
+Keep the pull request narrow and reviewable. Respond to review by updating the branch and rerunning affected checks. The required CI workflow runs formatting, clippy, static checks, demo checks, and builds/tests on Linux, Windows, and macOS. Coverage is reported as a warning and does not block a merge. A maintainer merges after required checks and review are satisfied. Keep the branch up to date with `main` while it is open: GitHub requires the branch to be current before it can merge. Once PR CI is green and the branch is current, merge with the Merge button; CI then runs on `main` after the merge.
 
 The usual contributor path is:
 
 ```mermaid
 flowchart LR
     A[Task branch] --> B[Focused checks]
-    B --> C[cargo xtask ci]
+    B --> C[Optional full gate: cargo xtask pre-push]
     C --> D[Push branch]
     D --> E[Open pull request]
     E --> F[GitHub CI]

@@ -205,9 +205,9 @@ Each level includes the ones before it. The detail, with every check, is in
 | Level | When | What runs |
 |---|---|---|
 | **L0** | After each task | `cargo fmt`, clippy and tests for the crates changed |
-| **L1** | Before a commit (pre-commit and commit-msg hooks) | `cargo xtask check-branch` (not on `main`, branch prefix, nothing stray or huge staged, warns when behind `origin/main`), PII, fmt, layers, assets, docs, text; subject `type(scope): what` |
-| **L2** | Before a push | Run `cargo xtask pre-push` before `git push`: checks current `origin/main`, PII and full `cargo xtask ci`, then records validation for the clean commit. The fast pre-push hook re-fetches `origin/main` and verifies the record still matches; merge commits are allowed. |
-| **L3** | Pull request (CI) | L2 on Linux, branch name check, coverage compared per platform (warns, never blocks), the pull request template's checklist |
+| **L1** | Before a commit (pre-commit and commit-msg hooks) | `cargo xtask check-branch` (not on `main`, branch prefix, nothing stray or huge staged, warns when behind `origin/main`), `cargo xtask fmt-staged` (formatting of the staged files only); subject `type(scope): what`. PII, layers, assets, docs, text run in CI |
+| **L2** | Before a push | The `.githooks/pre-push` hook runs the fast checks: branch current with `origin/main`, PII against `origin/main`, formatting of the files the branch changes (`cargo xtask fmt-pushed`). The full gate runs in CI; `cargo xtask pre-push` runs it locally first. Merge commits are allowed. |
+| **L3** | Pull request (CI) | The full gate on Linux, Windows, and macOS, branch name check, coverage compared per platform (warns, never blocks), the pull request template's checklist |
 | **L4** | Release | `nc-reelase-signoff`; by hand today, automation planned, starting with the installer smoke test |
 
 Coverage runs on demand (`cargo xtask coverage`) and in CI on pull requests, not in a hook:
@@ -266,21 +266,21 @@ active settings file.
 - **Personal data.** No owner name, email or real notebook names in tracked files. Never copy
   the owner's `.one` files into the repository.
 - **Clean room.** Use only Microsoft's published specifications for the `.one` format.
-- **Versions.** The version on `main` matches the latest release. The `Nightly release` workflow takes the next patch number each night, lands the version bump on `main` through the merge queue (a pull request from the nightly GitHub App, queued like any other change), and tags the merged commit (rule changed by the owner; the 2026-11-12 "never pushes to main" rule is withdrawn; see PR #421 and [`docs/releasing.md`](docs/releasing.md)). Any other change happens only when the owner says so, in words, for that change. No agent bumps it, runs `cargo xtask version set`, tags a release or starts a release with a version override on its own judgement, and an earlier approval does not cover the next bump. Semantic versioning, `MAJOR.MINOR.PATCH`, as the sibling Craft apps do. Still 0.x. A patch (0.1.0 to 0.1.1) is bug fixes only, or a rebuild after a packaging or workflow fix, and never changes the folder format. A minor (0.1.x to 0.2.0) adds features or changes behaviour, and resets the patch to 0. A pre-release adds a tag, `0.2.0-rc.1`. The version lives only in `[workspace.package]`; change it with `cargo xtask version set`. Tags are `v<version>`. Details in [`docs/releasing.md`](docs/releasing.md).
+- **Versions.** The version on `main` matches the latest release. The `Nightly release` workflow takes the next patch number each night, lands the version bump on `main` through a pull request from the nightly GitHub App, merged once CI is green like any other change, and tags the merged commit (rule changed by the owner; the 2026-11-12 "never pushes to main" rule is withdrawn; see PR #421 and [`docs/releasing.md`](docs/releasing.md)). Any other change happens only when the owner says so, in words, for that change. No agent bumps it, runs `cargo xtask version set`, tags a release or starts a release with a version override on its own judgement, and an earlier approval does not cover the next bump. Semantic versioning, `MAJOR.MINOR.PATCH`, as the sibling Craft apps do. Still 0.x. A patch (0.1.0 to 0.1.1) is bug fixes only, or a rebuild after a packaging or workflow fix, and never changes the folder format. A minor (0.1.x to 0.2.0) adds features or changes behaviour, and resets the patch to 0. A pre-release adds a tag, `0.2.0-rc.1`. The version lives only in `[workspace.package]`; change it with `cargo xtask version set`. Tags are `v<version>`. Details in [`docs/releasing.md`](docs/releasing.md).
 - **Page model.** Read [`docs/dom_serialization/page-model.md`](docs/dom_serialization/page-model.md) before changing how a page is stored, edited on screen or shown as code. The page file names everything the page owns, and what the window shows and what the folder holds must never disagree. A new kind of page content is named in the page file, has a reader and writer in `notecraft_formats`, appears in the code view's list and has a round-trip test.
 - **Page representation changes.** Apply [`SKILLS/nc-dom-ser/SKILL.md`](SKILLS/nc-dom-ser/SKILL.md) for changes crossing the page model, HTML/CMGFM, rendering, storage, or editor. `cargo xtask ci` must keep the cross-format and whole-demo parity checks green.
 - **One feature at a time.** One feature, one branch. Do not start a second branch, or work on a second feature, unless the owner asks for more than one. A request that arrives while a branch is open is answered or written down and waits; it does not start another branch. Land the branch before the next one begins: update it from `origin/main`, run `cargo xtask ci`, check out `main`, pull it, and integrate it. Merge commits are allowed when they preserve useful integration provenance. The owner says when to push. Delete the branch once it is merged.
 - **Git.** Do not commit, push or publish without explicit permission.
 - **Hooks.** [`.githooks/pre-commit`](.githooks/pre-commit) runs quality level L1 (the branch
-  check and the cheap gates: fmt, layers, assets, docs, text), a few seconds, and
+  check and formatting of the staged files only), a few seconds, and
   [`.githooks/commit-msg`](.githooks/commit-msg) checks the subject line.
-  [`.githooks/pre-push`](.githooks/pre-push) quickly checks the validation produced by
-  `cargo xtask pre-push`; that command runs L2 before Git opens the remote transport. The
-  validation is bound to the clean commit and `origin/main`, and the hook fetches and checks
-  freshness again. CI records per-phase timings because total duration varies by platform,
-  machine and cache. See [`docs/devx-performance.md`](docs/devx-performance.md). Git does
-  not pick up a tracked hooks folder by itself, so each clone needs the `core.hooksPath` line
-  above once. They check the working tree, not the index, so another session's half-written file
-  will stop your commit; `--no-verify` is the way through that, and it is not a thing to reach
-  for otherwise.
+  [`.githooks/pre-push`](.githooks/pre-push) runs the fast L2 checks (branch freshness, PII,
+  formatting of the changed files) before Git opens the remote transport; `cargo xtask
+  pre-push` runs the full gate locally first, if you want it. CI records per-phase timings
+  because total duration varies by platform, machine and cache. See
+  [`docs/devx-performance.md`](docs/devx-performance.md). Git does not pick up a tracked hooks
+  folder by itself, so each clone needs the `core.hooksPath` line above once. The hooks check
+  only what is staged (commit) or what the branch changes (push), so another session's
+  half-written file cannot stop your commit or push; `--no-verify` is the way through a check
+  that fails on work that is not yours, and it is not a thing to reach for otherwise.
 - **Installs and downloads** (for example `cargo-llvm-cov`) need explicit permission.

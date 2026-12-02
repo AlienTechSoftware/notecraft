@@ -1,17 +1,33 @@
 #!/bin/sh
-# Full validation must run before invoking `git push`, while no SSH transport is open:
-#   cargo xtask pre-push
-# This hook is deliberately fast. It fetches origin/main and verifies the recorded gate result
-# still matches the pushed commit and a clean worktree.
+# Quality level L2, before a push: the fast checks only. PII on the changes against
+# origin/main, formatting of the files the branch changes, and the branch being current
+# with origin/main. The full gate (clippy, tests, layers, assets, docs, text, demo)
+# runs in CI; run `cargo xtask pre-push` first if you want the same gate locally.
 set -e
 
 # Git sends the list of refs being pushed on stdin. Drain it before starting child processes.
 cat > /dev/null
 exec < /dev/null
 
-echo "pre-push (quality level L2): checking full-gate validation and origin/main freshness"
-if ! cargo xtask check-push-validation; then
+echo "pre-push (quality level L2): branch, pii, fmt-pushed"
+
+if ! cargo xtask check-branch --push; then
     echo
-    echo "pre-push: run 'cargo xtask pre-push' before pushing. The full gate runs without an open SSH session."
+    echo "pre-push: the branch check failed. See SKILLS/nc-devx/SKILL.md, quality levels."
     exit 1
 fi
+
+# Check for PII on the changes against origin/main.
+if ! bash SKILLS/nc-devx/scripts/check-pii.sh origin/main; then
+    echo
+    echo "pre-push: PII check failed. Remove sensitive data and push again."
+    exit 1
+fi
+
+if ! cargo xtask fmt-pushed; then
+    echo
+    echo "pre-push: formatting failed on the files this branch changes. Run 'cargo fmt'"
+    echo "            and push again."
+    exit 1
+fi
+echo "pre-push: ok (the full gate runs in CI)"

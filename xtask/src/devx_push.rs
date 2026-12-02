@@ -1,7 +1,11 @@
-//! Prepare and verify a fast, hash-bound pre-push validation.
+//! Run the full local push gate, on request.
+//!
+//! The pre-push hook no longer requires this: it runs only the fast checks
+//! (branch freshness, PII, formatting of the changed files), and CI is the
+//! gate. `cargo xtask pre-push` stays for anyone who wants the same full
+//! gate locally before pushing.
 
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 fn git(root: &Path, args: &[&str]) -> Result<String, String> {
@@ -10,11 +14,6 @@ fn git(root: &Path, args: &[&str]) -> Result<String, String> {
         return Err(format!("git {} failed", args.join(" ")));
     }
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
-}
-
-fn validation_path(root: &Path) -> Result<PathBuf, String> {
-    let path = PathBuf::from(git(root, &["rev-parse", "--git-path", "notecraft-push-validation"])?);
-    Ok(if path.is_absolute() { path } else { root.join(path) })
 }
 
 fn require_clean_tree(root: &Path) -> Result<(), String> {
@@ -26,22 +25,13 @@ fn require_clean_tree(root: &Path) -> Result<(), String> {
     }
 }
 
-fn validation_stamp(root: &Path) -> Result<String, String> {
-    require_clean_tree(root)?;
-    let branch = git(root, &["symbolic-ref", "--short", "-q", "HEAD"])?;
-    let head = git(root, &["rev-parse", "HEAD"])?;
-    let main = git(root, &["rev-parse", "origin/main"])?;
-    Ok(format!("branch={branch}\nhead={head}\norigin_main={main}\n"))
-}
-
 fn assert_current_branch(root: &Path) -> Result<(), String> {
     super::quality::check_branch(root, &["--push".into()])
 }
 
-/// Run the complete local push gate before Git opens its network transport.
+/// Run the complete local push gate (PII and `cargo xtask ci`) on the clean commit.
+/// Opt-in: the pre-push hook runs only the fast checks, and CI is the gate.
 pub fn prepare(root: &Path) -> Result<(), String> {
-    let stamp_path = validation_path(root)?;
-    let _ = fs::remove_file(&stamp_path);
     assert_current_branch(root)?;
     require_clean_tree(root)?;
 
@@ -66,70 +56,20 @@ pub fn prepare(root: &Path) -> Result<(), String> {
         return Err("cargo xtask ci failed".into());
     }
 
-    // CI must not authorize a different tree or a base that moved while CI ran.
+    // The branch or its base may have moved while CI ran.
     assert_current_branch(root)?;
-    let stamp = validation_stamp(root)?;
-    let parent = stamp_path.parent().ok_or_else(|| "git validation path has no parent".to_string())?;
-    fs::create_dir_all(parent).map_err(|e| format!("create git metadata directory: {e}"))?;
-    fs::write(&stamp_path, stamp).map_err(|e| format!("write push validation: {e}"))?;
-    println!("pre-push: full gate passed; validation is bound to this clean commit and origin/main");
-    Ok(())
-}
-
-/// Verify that the completed full gate still applies to the current push.
-pub fn check(root: &Path) -> Result<(), String> {
-    assert_current_branch(root)?;
-    let stamp_path = validation_path(root)?;
-    let recorded =
-        fs::read_to_string(&stamp_path).map_err(|_| "no current push validation; run `cargo xtask pre-push` before pushing".to_string())?;
-    let current = validation_stamp(root)?;
-    if recorded != current {
-        return Err("push validation is stale; run `cargo xtask pre-push` again before pushing".into());
-    }
-    println!("pre-push: current validation found; allowing push");
+    println!("pre-push: full gate passed (opt-in local check; CI is the gate)");
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     fn git_ok(root: &Path, args: &[&str]) {
         let status = Command::new("git").args(args).current_dir(root).status().expect("run git");
         assert!(status.success(), "git {} failed", args.join(" "));
-    }
-
-    fn commit(root: &Path, file: &str, contents: &str) {
-        fs::write(root.join(file), contents).expect("write test commit file");
-        git_ok(root, &["add", file]);
-        git_ok(root, &["commit", "-qm", "test"]);
-    }
-
-    fn test_repo() -> PathBuf {
-        let root = std::env::temp_dir().join(format!("notecraft-push-stamp-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(&root).expect("create temporary repository");
-        git_ok(&root, &["init", "-q", "-b", "feat/test"]);
-        git_ok(&root, &["config", "user.name", "Test"]);
-        git_ok(&root, &["config", "user.email", "test@example.invalid"]);
-        root
-    }
-
-    #[test]
-    fn validation_stamp_changes_when_the_commit_or_base_moves() {
-        let root = test_repo();
-        commit(&root, "first.txt", "first\n");
-        git_ok(&root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
-        let initial = validation_stamp(&root).expect("stamp initial tree");
-
-        commit(&root, "second.txt", "second\n");
-        let changed_head = validation_stamp(&root).expect("stamp changed head");
-        assert_ne!(initial, changed_head, "a different commit must invalidate validation");
-
-        git_ok(&root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
-        let changed_base = validation_stamp(&root).expect("stamp changed base");
-        assert_ne!(changed_head, changed_base, "a different origin/main must invalidate validation");
-        let _ = fs::remove_dir_all(root);
     }
 
     #[test]
