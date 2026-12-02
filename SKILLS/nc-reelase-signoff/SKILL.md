@@ -19,8 +19,8 @@ requested `reelase` spelling for discoverability.
 ## Signoff gates
 
 1. The release version is the nightly tag (`vX.Y.Z`, published by `nightly-release.yml`), not
-   `[workspace.package]` on `main`. The nightly lands each patch bump on `main` through the merge
-   queue, so `main`'s version matches the latest release (owner-approved 2026-11-20, AGENTS.md).
+   `[workspace.package]` on `main`. The nightly lands each patch bump on `main` through a pull
+   request, merged once CI is green, so `main`'s version matches the latest release (owner-approved 2026-11-20, AGENTS.md).
    Minor and major bumps still need the owner's approval, each time. Confirm the tag and the
    release notes; do not bump `main` by hand.
    Where the official number comes from: the newest published, non-draft `vX.Y.Z` tag on GitHub
@@ -113,12 +113,12 @@ patch number.
    App token, not the default workflow token, opens the pull request, so CI runs on it.
 6. Commits `Cargo.toml`, `Cargo.lock` and `docs/demo/DemoNotebook` to a branch
    `nightly/release-vX.Y.Z` and pushes it with the App token. Nothing else is committed.
-7. Opens a pull request to `main` from that branch and queues it with
-   `gh pr merge --auto --merge`. The merge queue runs the required checks and merges it.
+7. Opens a pull request to `main` from that branch and enables auto-merge with
+   `gh pr merge --auto --merge`. CI runs on the pull request, and GitHub merges it once the required checks are green and the branch is up to date with `main`.
 8. Waits up to 150 minutes for the merge. Then it checks the merged commit's `Cargo.toml`
    and tags that commit `vX.Y.Z`, then deletes the bump branch.
 
-The nightly never pushes to `main` directly. `main` requires the merge queue, and a direct push
+The nightly never pushes to `main` directly. `main`'s branch protection restricts pushes to a named list, and a direct push
 fails with `GH006`.
 
 **Job 2, `test` ("Build and test the tagged commit", timeout 90 min).** Builds and runs the
@@ -147,7 +147,7 @@ DMGs and CLI archives, the Android APK.
 
 **Known failure modes (seen so far).**
 - Push refused with GH006: `main` is protected and the workflow pushed to it directly. Fixed by
-  the merge-queue design (PR #421).
+  landing the bump through a pull request instead (PR #421).
 - Push refused with `missing or corrupt local objects`: the runner did not have Git LFS objects.
   The fix is pending in PR #425 (fetch the objects, or the push flag). See the nc-devx skill,
   Git LFS section.

@@ -16,13 +16,12 @@ One run:
 2. Stops with an error when CI on `main`'s newest commit is not green.
 3. Takes the next patch number above every published release (0.0.9 becomes 0.0.10), runs
    `cargo xtask version set`, rebuilds the Welcome notebook for that number, and lands that
-   version bump on `main` through the merge queue: it mints a token for the nightly GitHub
-   App, opens a pull request with it, queues it like any other change, and waits for it to
+   version bump on `main` through a pull request: it mints a token for the nightly GitHub
+   App, opens a pull request with it, merges it once CI is green like any other change, and waits for it to
    merge, so the bump gets CI before it lands. The App token matters: a pull request opened
-   with `GITHUB_TOKEN` gets no CI without a manual approval, and the queue needs the PR's
-   own checks to pass before it can enter. Then it tags the merged commit `v<version>`.
-   The nightly never pushes to `main` directly: `main`'s branch protection requires the
-   merge queue, and a direct push fails (GH006; the 0.0.16 nightly failed this way on
+   with `GITHUB_TOKEN` gets no CI without a manual approval. Then it tags the merged commit `v<version>`.
+   The nightly never pushes to `main` directly: `main`'s branch protection restricts pushes
+   to a named list, and a direct push fails (GH006; the 0.0.16 nightly failed this way on
    2026-11-20). `main`'s `Cargo.toml` therefore matches the latest release, except after
    a failed run (see below).
 4. Builds and tests the tagged commit on Linux.
@@ -79,7 +78,7 @@ One run:
 
 - One source: `[workspace.package] version` in the root `Cargo.toml`. Every crate inherits it.
 - **Nightly releases bump the patch number by themselves, once a day, and land the bump on
-  `main` through the merge queue.** The owner approved that on 2026-11-20. It replaces the
+  `main` through a pull request.** The owner approved that on 2026-11-20. It replaces the
   2026-11-12 rule that nightly bumps live in the tag only. A minor or major number still
   needs the owner's approval in words, each time. The first release was
   `v0.0.1`. The owner approved 0.0.2 on 2026-10-19 for the title band, 0.0.3 on 2026-10-21, 0.0.6

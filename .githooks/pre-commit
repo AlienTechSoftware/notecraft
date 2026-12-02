@@ -1,18 +1,14 @@
 #!/bin/sh
-# Runs before every commit. The cheap half of the gate only: formatting and the four file
-# checks, about two seconds warm. The full gate runs with `cargo xtask pre-push` before a push,
-# so making a commit stays something you do without thinking about it.
+# Runs before every commit. Quality level L1, the fast half only: the branch check and
+# formatting of the staged files. It checks only what is staged, so another session's
+# unfinished work cannot block your commit. The file checks (PII, i18n-audit, layers,
+# assets, docs, text) run in CI, not here. The message shape is the commit-msg hook.
 #
 # Skip once:        git commit --no-verify
 # Turn off for good: git config --unset core.hooksPath
-#
-# It checks the working tree, not just what is staged. That is deliberate: stashing the rest
-# away to test the index in isolation can lose work, and this repository often has more than
-# one session editing at once. So a broken file somebody else is still writing will stop your
-# commit too, and --no-verify is the honest way through that.
 set -e
 
-echo "pre-commit (quality level L1): branch, pii, fmt, i18n-audit, layers, assets, docs, text"
+echo "pre-commit (quality level L1): branch, fmt-staged"
 
 # Not on main, and nothing from local/, target/ or my-notebooks/ staged. Being behind
 # origin/main is a warning here; the push stops on it.
@@ -22,19 +18,10 @@ if ! cargo xtask check-branch; then
     exit 1
 fi
 
-# Check for PII first (fail fast)
-if ! bash SKILLS/nc-devx/scripts/check-pii.sh; then
+if ! cargo xtask fmt-staged; then
     echo
-    echo "pre-commit: PII check failed. Remove sensitive data and re-stage."
+    echo "pre-commit: formatting failed on the staged files. Run 'cargo fmt' and re-stage,"
+    echo "            or commit with --no-verify if the failure is in work that is not yours."
     exit 1
 fi
-
-for task in fmt i18n-audit layers assets docs text; do
-    if ! cargo xtask "$task"; then
-        echo
-        echo "pre-commit: '$task' failed. Fix it, or commit with --no-verify if the failure is"
-        echo "            in work that is not yours."
-        exit 1
-    fi
-done
-echo "pre-commit: ok (run cargo xtask pre-push before pushing)"
+echo "pre-commit: ok (the full gate runs in CI)"
