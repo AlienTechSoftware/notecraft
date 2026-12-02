@@ -188,7 +188,16 @@ fn import_preserves_pictures_from_the_section_onefiles_folder() {
 #[test]
 fn generated_fixture_set_has_the_documented_cases() {
     let readme = fs::read_to_string(fixture("README.md")).expect("synthetic corpus README");
-    for case in ["rich-content.one", "page-hierarchy.one", "formatted-text.one", "asset-pack.one", "versions (On 1-2-2026).one", "broken.one"] {
+    for case in [
+        "rich-content.one",
+        "page-hierarchy.one",
+        "formatted-text.one",
+        "asset-pack.one",
+        "versions (On 1-2-2026).one",
+        "broken.one",
+        "issue-416-shape.one",
+        "nested-levels.one",
+    ] {
         assert!(fixture(case).is_file(), "documented synthetic case exists: {case}");
         assert!(readme.contains(case), "README describes synthetic case: {case}");
     }
@@ -220,8 +229,8 @@ fn synthetic_corpus_imports_without_loss_of_supported_content_in_both_formats() 
         options.format = format;
         let report = run(&options, &mut quiet).expect("import synthetic corpus");
 
-        assert_eq!((report.sections_planned, report.sections_imported), (8, 7), "{report}");
-        assert_eq!((report.pages, report.subpages, report.deepest, report.rtl_pages), (12, 3, 3, 1), "{report}");
+        assert_eq!((report.sections_planned, report.sections_imported), (13, 12), "{report}");
+        assert_eq!((report.pages, report.subpages, report.deepest, report.rtl_pages), (28, 9, 3, 1), "{report}");
         assert_eq!((report.images, report.files, report.loss.missing_data), (2, 1, 1), "{report}");
         assert_eq!(report.older_copies_left, 1);
         assert_eq!(report.skipped.len(), 1, "the damaged section is isolated: {report}");
