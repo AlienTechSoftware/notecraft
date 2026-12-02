@@ -67,6 +67,17 @@ pub fn delete(notebook: &Path, path: &Path) -> Result<usize> {
     }
     let node = tree::load_tree(&path).ok_or_else(|| StoreError::invalid(format!("{} is not a NoteCraft node", path.display())))?;
     let count = node.count();
+    // A password-protected section keeps no plain copy of what is in it outside its own folder
+    // (issue #523): a page deleted from it while it is unlocked is deleted, not kept in the bin,
+    // and the section itself goes to the bin only sealed.
+    if crate::protect::section_of(&path).is_some_and(|section| section != path) {
+        crate::protect::refuse_if_locked(&path)?;
+        crate::ops::remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
+        return Ok(count);
+    }
+    if crate::protect::protected_sections(&path).iter().any(|s| crate::protect::state(s) == Some(crate::protect::State::Unlocked)) {
+        return Err(StoreError::invalid("lock its password-protected sections before deleting it"));
+    }
     let id = new_id();
     let bin = checked_bin(&notebook, true)?;
     let entry = bin.join(&id);

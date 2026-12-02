@@ -15,6 +15,8 @@ default = []
 voice = ["dep:craft-voice-core", "dep:craft-voice-runtime", "craft-voice-runtime/microphone"]
 
 [dependencies]
+# Clears typed section passwords from memory once they are used (issue #523).
+zeroize = "1"
 craft-voice-core = { workspace = true, optional = true }
 craft-voice-runtime = { workspace = true, optional = true }
 craft-i18n = { workspace = true }

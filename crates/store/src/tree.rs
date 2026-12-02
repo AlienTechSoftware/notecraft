@@ -20,6 +20,9 @@ pub struct NodeInfo {
     /// For a page, whether it is locked read only, as its own head says (issue #441). Always
     /// false for a notebook, group or section.
     pub read_only: bool,
+    /// For a section with a password, whether it is locked or open (issue #523). `None` for
+    /// everything else.
+    pub protected: Option<crate::protect::State>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -110,6 +113,7 @@ pub fn read_node(dir: &Path) -> Option<NodeInfo> {
             id: id.unwrap_or_default(),
             order: order.unwrap_or(0),
             read_only: crate::page::read_only_in(format, &text),
+            protected: None,
         });
     }
     let text = fs::read_to_string(dir.join("_node.toml")).ok()?;
@@ -122,6 +126,7 @@ pub fn read_node(dir: &Path) -> Option<NodeInfo> {
         id: map.get("id").cloned().unwrap_or_default(),
         order: map.get("order").and_then(|v| v.parse().ok()).unwrap_or(0),
         read_only: false,
+        protected: crate::protect::state_in(dir, &map),
     })
 }
 

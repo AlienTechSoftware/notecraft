@@ -99,7 +99,7 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   Windows 10, are read too (`crates/onenote/src/packaged.rs`). Only the current version of
   each page is read; a data element split into fragments is skipped, and a cloud file card
   (a link to a file on OneDrive) has no bytes in the file to bring over.
-  Still missing: ink, tags, page dates and password-protected sections.
+  Still missing: ink, tags, page dates and importing password-protected sections.
   Underline and equation structure have nowhere to go in the page formats.
 - **Equations are KaTeX's TeX, not all of LaTeX.** No packages, no chemistry (`\ce`), no TikZ, and
   no visual formula editor. The engine (RaTeX) is young and has one main author; it is pinned to
@@ -439,7 +439,7 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   visual blocks, and paste of copied file lists. Those need the Windows clipboard API; see
   [ADR 0001](adr/0001-clipboard-boundary.md).
 - **A box's right-click menu is short.** It has Cut, Copy and Delete, then the page's entries. OneNote's also has
-  Paste Options, Copy Link to Paragraph, Select, Order, Move and Resize, and a small formatting
+  Paste Options, Select, Order, Move and Resize, and a small formatting
   toolbar above it; none of those are here yet, and no entry is shown that does nothing. Move and
   resize are the bar and the right edge. A box is deleted without asking, as OneNote does, and
   Ctrl+Z brings it back: the page's history holds whole states of the page, boxes included.
@@ -511,7 +511,24 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   they are not drawn. It does not appear on a box's menu (a selected box has no words for Bold to act
   on), beside a text selection, or on tables and pictures yet.
 - **Menu entries.** Rows carry OneNote's pictures. Still missing from a box's menu: Paste Options with
-  its pictures, Copy Link to Paragraph, Select, Order, Move and Resize.
+  its pictures, Select, Order, Move and Resize.
+- **Copy Link to Paragraph** (issue #530) is on the page's menu, for the paragraph it was opened
+  over. The paragraph's id is kept in the page's own head (`anchors`) and follows the paragraph
+  when NoteCraft saves the page, through edits above it and moves; a paragraph moved by another
+  program is found again by its words. A link whose paragraph is gone opens the page at its top
+  and says so. Not built: a link to a cell inside a table, a box's own menu entry, and finding a
+  paragraph whose words were changed elsewhere as well as moved.
+- **Linked Notes** (issue #522) ties each paragraph written while a session runs to a source the
+  person names (a web address, a file or a NoteCraft page); the pane lists the page's linked
+  paragraphs and opens their sources. NoteCraft does not watch other programs, so nothing is
+  linked that was not chosen, and the paragraphs carry no mark in the page's margin yet.
+- **Password-protected sections** (issue #523) are sealed whole while locked. While one is
+  unlocked its files are ordinary files on disk, readable by any program; a page deleted from it
+  then is deleted for good rather than kept in the bin, and a section that is open cannot be moved,
+  copied or deleted until it is locked. Locking deletes the plain files the ordinary way, so a
+  disk-recovery tool may still find them. A note window of its own (Dock to Desktop) is a separate
+  program and is not told when another window locks the section its page is in. A section is
+  sealed in memory whole, so a very large section needs as much free memory to lock.
 - **Containers are a first pass.** A page can hold several boxes, each with its own place,
   width and blocks; a box is moved by the bar along its top and resized by its right edge,
   and the arrangement is kept in the page's own file. Clicking open paper starts a new box

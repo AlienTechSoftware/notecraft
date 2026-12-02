@@ -159,6 +159,8 @@ tags: []
 | `order` | Position among siblings (integers; new nodes get 10, 20, 30, ...). Ties and missing values sort by folder name. | no |
 | `created`, `updated` | UTC time, `YYYY-MM-DDTHH:MM:SSZ`. | no |
 | `tags` | Reserved. | no |
+| `anchors` | Paragraph ids for links to a paragraph (issue #530): comma-separated `id@block:print`, where `block` is the paragraph's place on the page and `print` 16 hex digits made from its words. When the page is saved the ids follow their paragraphs; an id whose paragraph is gone is dropped. HTML: `notecraft:anchors`. | no |
+| `sources`, `linked` | Linked Notes (issue #522): `sources` lists the sources notes were taken against as `n\|kind\|target\|title` separated by `; ` (`kind` is `web`, `file` or `page`); `linked` ties paragraph ids from `anchors` to them as `id=n, ...`. Values are percent-encoded where they would clash with these separators. HTML: `notecraft:sources`, `notecraft:linked`. | no |
 
 Unknown keys are kept. Times in front matter and `<meta>` are the truth; file modification
 times are not used, because sync tools change them.
@@ -233,6 +235,26 @@ created = "2026-10-17T20:09:00Z"
 | `title`, `id`, `order`, `created` | As in 3.3. |
 | `format` | Optional. The default format for new pages below this node: `html` or `cmgfm`. A notebook always records one when it is created. |
 | `color` | Optional. The colour of this notebook cover or section tab, the way notebook apps colour them: `purple`, `blue`, `teal`, `green`, `yellow`, `orange`, `red`, `magenta` or `gray`. A name, not a hex value, so it stays readable in every theme. An unknown name is ignored. |
+| `protected` | Optional, sections only. `true` when the section has a password (issue #523); see 4.1. |
+
+### 4.1 Password-protected sections
+
+A protected section keeps all of its content (its pages and subpages with their attachments,
+ink and saved versions) in one sealed file, `_protected.ncsafe`, beside `_node.toml`. While it
+is locked the folder holds nothing else. The sealed file starts with `NCSAFE1\0`, a version
+byte (1), the Argon2id memory cost in KiB, passes and lanes as little-endian 32-bit numbers, a
+16-byte salt and a 24-byte nonce; the rest is the section's content sealed with
+XChaCha20-Poly1305 under the key Argon2id makes from the password, with that header as
+associated data. The content is a list of folders and files, each a kind byte (`d` or `f`), its
+path inside the section with `/`, and for a file its length and bytes.
+
+Unlocking writes the content back into the folder and leaves the sealed file in place. A file
+`_protected.open` says the section is not locked: it reads `opening` while the content is
+being written out, `open` once it is all out, and `sealed` while the plain files are being
+deleted after the section was sealed again. A reader finding `opening` or `sealed` may delete
+everything but `_node.toml` and `_protected.ncsafe`; one finding `open` must not, because what
+was written while the section was open is only in the plain files. A backup copies only
+`_node.toml` and `_protected.ncsafe` from a protected section, locked or not.
 
 The file is read with a small reader that understands `key = "value"` and `key = number`
 lines, `#` comments and blank lines. It is not a full TOML parser; NoteCraft writes only

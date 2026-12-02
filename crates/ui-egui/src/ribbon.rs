@@ -238,6 +238,10 @@ pub enum Act {
     CheckAccessibility,
     /// Review > Linked Notes: show or hide the Linked Notes pane (issue #522).
     LinkedNotes,
+    /// Review > Password: give the open section a password, or change it (issue #523).
+    SectionPassword,
+    /// Review > Lock All: lock every password-protected section this window unlocked (issue #523).
+    LockAllSections,
     /// Review > Spelling (F7): show or hide the spelling pane, which lists the words spelt wrong
     /// and marks them on the page (issue #276).
     Spelling,
@@ -4722,6 +4726,15 @@ fn review_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
     group(ui, crate::tl_id!("ui.notes_group"), t, |ui| {
         if big_on(ui, Icon::Link, crate::tl_id!("ui.linked_notes"), crate::tl_id!("ui.linked_notes_tip"), view.linked_notes_open, t).clicked() {
             acts.push(Act::LinkedNotes);
+        }
+    });
+    // OneNote's Review tab has Password in its Section group (issue #523).
+    group(ui, crate::tl_id!("ui.review_section_group"), t, |ui| {
+        if big(ui, Icon::Lock, crate::tl_id!("ui.section_password_button"), crate::tl_id!("ui.section_password_tip"), t).clicked() {
+            acts.push(Act::SectionPassword);
+        }
+        if big(ui, Icon::Lock, crate::tl_id!("ui.lock_all_sections"), crate::tl_id!("ui.lock_all_sections_tip"), t).clicked() {
+            acts.push(Act::LockAllSections);
         }
     });
 }

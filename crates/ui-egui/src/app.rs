@@ -93,6 +93,8 @@ const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
 mod linked_notes;
 #[path = "app/proofing.rs"]
 mod proofing;
+#[path = "app/section_locks.rs"]
+mod section_locks;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 mod transcribe;
 #[cfg(feature = "voice")]
@@ -1814,6 +1816,10 @@ enum Act {
     MoveOrCopy(PathBuf),
     /// Open Merge into Another Section for a section (issue #517).
     MergeSection(PathBuf),
+    /// Ask for a section's password, to give, change or take it away (issue #523).
+    SectionPassword(PathBuf, section_locks::Ask),
+    /// Lock a password-protected section this window unlocked (issue #523).
+    LockSection(PathBuf),
     MakeSubpage(PathBuf),
     PromoteSubpage(PathBuf),
     MovePageUp(PathBuf),
@@ -1984,6 +1990,8 @@ pub struct NoteCraftApp {
     accessibility_open: bool,
     /// Review > Linked Notes: the pane and the session (issue #522).
     linked_notes: linked_notes::LinkedNotes,
+    /// The keys of the password-protected sections this window unlocked (issue #523).
+    section_locks: section_locks::SectionLocks,
     /// Review > Spelling, Language and Thesaurus: the dictionaries, the language and the checker
     /// (issues #276 and #524).
     proofing: crate::spelling::Proofing,
@@ -2346,6 +2354,7 @@ impl NoteCraftApp {
             last_find: String::new(),
             accessibility_open: false,
             linked_notes: linked_notes::LinkedNotes::default(),
+            section_locks: section_locks::SectionLocks::default(),
             proofing: session_proofing,
             proofing_list: None,
             spelling: None,
@@ -2582,6 +2591,8 @@ impl NoteCraftApp {
     /// and how far down the page is scrolled.
     pub fn before_close(&mut self) {
         self.save_now();
+        // Nothing this window unlocked is left readable once it is gone (issue #523).
+        self.lock_all_sections();
         if self.secondary_window {
             return;
         }
@@ -5879,6 +5890,12 @@ impl NoteCraftApp {
             Act::Rename(path, title) => self.dialog = Some(Dialog::Rename { path, title }),
             Act::MoveOrCopy(path) => self.open_move_or_copy(&path),
             Act::MergeSection(path) => self.open_merge_section(&path),
+            Act::SectionPassword(path, ask) => self.ask_section_password(&path, ask),
+            Act::LockSection(path) => {
+                if let Err(e) = self.lock_section(&path) {
+                    self.complain(&e);
+                }
+            }
             Act::MakeSubpage(path) => self.reparent_page(&path, "node.demote"),
             Act::PromoteSubpage(path) => self.reparent_page(&path, "node.promote"),
             Act::MovePageUp(path) => {
@@ -6238,6 +6255,10 @@ impl NoteCraftApp {
         {
             acts.push(Act::MoveOrCopy(node.path.clone()));
             ui.close();
+        }
+        // A section's password (issue #523), with OneNote's Password Protect This Section.
+        if node.info.kind == NodeKind::Section {
+            self.section_menu_rows(ui, &node.path, acts);
         }
         // OneNote's Merge into Another Section, on a section's own menu (issue #517).
         if node.info.kind == NodeKind::Section
@@ -8453,6 +8474,11 @@ impl NoteCraftApp {
             ribbon::Act::PasteMerge => self.paste_merged(),
             ribbon::Act::CopyParagraphLink(block) => self.copy_link_to_paragraph(block),
             ribbon::Act::LinkedNotes => self.toggle_linked_notes(),
+            ribbon::Act::SectionPassword => self.section_password_for_current(),
+            ribbon::Act::LockAllSections => {
+                let locked = self.lock_all_sections();
+                self.say(crate::i18n::format_count_message_id("ui.sections_locked_n", locked as u64, &[]));
+            }
             ribbon::Act::SetReadOnly(locked) => {
                 if let Some(dir) = self.editor.as_ref().map(|e| e.dir.clone()) {
                     self.set_read_only(&dir, locked);
@@ -13610,6 +13636,8 @@ impl NoteCraftApp {
             });
         }
         let section = self.current_section(self.session.tree()).map(|n| (n.path.clone(), n.info.title.clone(), n.children.clone(), n.info.color));
+        // A locked section has no pages to list or add to (issue #523).
+        let locked = self.current_section(self.session.tree()).is_some_and(|n| n.info.protected == Some(notecraft_store::protect::State::Locked));
         // In the tabs layout the pages can be on the right of the page instead (issue #534): a
         // panel of its own name, so each side keeps the width it was dragged to.
         let panel = match (self.tabs_layout && self.pages_right, narrow) {
@@ -13648,6 +13676,11 @@ impl NoteCraftApp {
                     });
                     // The same create-and-open as Ctrl+N and the menu's New page (issue #366):
                     // one click is one new page, opened at its title, with no name to type first.
+                    if locked {
+                        ui.add_space(6.0);
+                        ui.label(egui::RichText::new(crate::tl_id!("ui.this_section_is_password_protected")).color(self.tokens.text));
+                        return;
+                    }
                     if self.add_page_row(ui, accent).clicked() {
                         acts.push(Act::NewPage(path.clone()));
                     }
@@ -13819,6 +13852,15 @@ impl NoteCraftApp {
                         format: None,
                     });
                 }
+                return;
+            }
+            // A locked section shows a box for its password where its pages would be (issue #523).
+            if self.editor.is_none()
+                && let Some((section, title)) = &empty_section
+                && notecraft_store::protect::state(section) == Some(notecraft_store::protect::State::Locked)
+            {
+                let (section, title) = (section.clone(), title.clone());
+                self.locked_section_panel(ui, &section, &title);
                 return;
             }
             if self.editor.is_none()
@@ -16200,7 +16242,11 @@ impl NoteCraftApp {
                                 *count as u64,
                                 &[("title", title)],
                             ));
-                            ui.label(egui::RichText::new(crate::tl_id!("ui.you_can_restore_it_from_history")).color(self.tokens.muted));
+                            if notecraft_store::protect::section_of(path).is_some_and(|s| s != *path) {
+                                ui.colored_label(self.tokens.warn, crate::tl_id!("ui.deleted_for_good_in_a_protected_section"));
+                            } else {
+                                ui.label(egui::RichText::new(crate::tl_id!("ui.you_can_restore_it_from_history")).color(self.tokens.muted));
+                            }
                         }
                         ui.add_space(12.0);
                         ui.horizontal(|ui| {
@@ -17462,6 +17508,7 @@ impl NoteCraftApp {
             "pinnedSearch": self.pinned_search.as_ref().map(|p| json!({"query": p.query, "scope": p.scope, "hits": p.hits.len(), "chosen": p.chosen})),
             "proofing": self.proofing_state(),
             "linkedNotes": self.linked_notes_state(),
+            "sectionLocks": self.section_locks_state(),
             "accessibility": json!({
                 "open": self.accessibility_open,
                 "findings": self.editor.as_ref().map(|ed| crate::accessibility::check(&ed.blocks)).unwrap_or_default()
@@ -17947,6 +17994,7 @@ impl NoteCraftApp {
         self.direction_keys(ctx);
         self.hierarchy_keys(ctx);
         self.restore_last_page();
+        self.section_locks_tick(ctx);
         self.attach_dropped(ctx);
         if matches!(self.backstage, Some("Export" | "Share"))
             && self.dialog.is_none()
@@ -20471,7 +20519,7 @@ mod band_title_tests {
     fn node(kind: NodeKind, path: &str, title: &str, children: Vec<Node>) -> Node {
         Node {
             path: PathBuf::from(path),
-            info: NodeInfo { kind, title: title.into(), color: None, format: None, id: title.into(), order: 0, read_only: false },
+            info: NodeInfo { kind, title: title.into(), color: None, format: None, id: title.into(), order: 0, read_only: false, protected: None },
             children,
         }
     }

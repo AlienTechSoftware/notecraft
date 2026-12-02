@@ -21432,11 +21432,7 @@ fn a_link_to_a_paragraph_finds_it_after_the_page_changes_and_says_when_it_is_gon
         assert_eq!(caret["block"], json!(3), "html={html}: the caret is in the paragraph, two lines further down: {caret}");
         assert_eq!(caret["text"], json!("Bravo line"), "html={html}");
         // The paragraph is deleted: the page still opens, and says so.
-        let cut = if html {
-            body(&["New one", "New two", "Alpha line", "Charlie line"])
-        } else {
-            body(&["New one", "New two", "Alpha line", "Charlie line"])
-        };
+        let cut = body(&["New one", "New two", "Alpha line", "Charlie line"]);
         ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": page.to_string_lossy(), "body": cut}})).expect("save cut");
         h.state_mut().open_path(&other.to_string_lossy());
         settle(&mut h);
@@ -21521,5 +21517,58 @@ fn linked_notes_tie_what_is_written_to_the_chosen_source() {
         h.state_mut().unlink_paragraph(1);
         settle(&mut h);
         assert_eq!(look_at(&mut h)["linkedNotes"]["paragraphs"], json!([]), "html={html}");
+    }
+}
+
+/// Issue #523: a section protected with a password holds nothing readable while it is locked,
+/// opens only with its password, is locked again when the window closes, and a section left
+/// unlocked by a program that stopped is offered to be locked when the window starts.
+#[test]
+fn a_password_protected_section_locks_unlocks_and_is_locked_again_on_close() {
+    for html in [false, true] {
+        let (t, app, s) = sample_app("ui-section-password");
+        let page = if html { s.html_page.clone() } else { s.md_page.clone() };
+        let word = if html { "Kickoff" } else { "outlive" };
+        let section = page.parent().expect("section").to_path_buf();
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("Review").click();
+        settle(&mut h);
+        assert!(h.query_all_by_label("Lock All").count() >= 1, "html={html}: Review has Lock All");
+        h.get_by_label("Password").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["sectionLocks"]["asking"]["ask"], json!("Protect"), "html={html}: Password asks for one");
+        assert!(h.query_all_by_label("A forgotten password cannot be recovered, and the section cannot be opened without it.").count() >= 1);
+
+        h.state_mut().protect_section(&section, "correct horse").expect("protect");
+        settle(&mut h);
+        let v = look_at(&mut h)["sectionLocks"].clone();
+        assert!(v["sections"].as_array().is_some_and(|all| all.iter().any(|s| s["locked"] == json!(true))), "html={html}: {v}");
+        assert!(!page.exists(), "html={html}: the page's plain files are gone");
+        assert!(h.query_all_by_label("This section is protected with a password.").count() >= 1, "html={html}: the section asks for its password");
+        let wrong = h.state_mut().unlock_section(&section, "wrong horse").expect_err("wrong password");
+        assert!(wrong.contains("not right"), "html={html}: {wrong}");
+
+        h.state_mut().unlock_section(&section, "correct horse").expect("unlock");
+        settle(&mut h);
+        assert!(std::fs::read_to_string(notecraft_store::tree::page_file(&page).expect("page").1).expect("read").contains(word));
+        assert_eq!(look_at(&mut h)["sectionLocks"]["unlockedHere"], json!(1));
+
+        // Closing the window locks what it unlocked.
+        h.state_mut().before_close();
+        assert!(!page.exists(), "html={html}: locked again on close");
+        assert_eq!(notecraft_store::protect::state(&section), Some(notecraft_store::protect::State::Locked));
+
+        // A run that stopped with the section unlocked: the next window asks to lock it.
+        drop(notecraft_store::protect::unlock(&section, "correct horse").expect("unlock elsewhere"));
+        drop(h);
+        let mut h = sized_harness(NoteCraftApp::new(session(&t)), LIGHT, egui::vec2(1500.0, 900.0));
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["sectionLocks"]["asking"]["ask"], json!("LockLeftOpen"), "html={html}");
+        assert!(h.query_all_by_label("Lock Protected Section").count() >= 1);
+        h.state_mut().lock_left_open_section(&section, "correct horse").expect("lock");
+        settle(&mut h);
+        assert!(!page.exists(), "html={html}");
     }
 }
