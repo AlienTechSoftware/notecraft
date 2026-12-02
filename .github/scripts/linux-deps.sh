@@ -45,7 +45,8 @@ if (( ${#missing[@]} )); then
   printf 'Installing %s\n' "${missing[*]}"
   apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
   sudo timeout --kill-after=20s 5m apt-get "${apt_options[@]}" update
-  sudo timeout --kill-after=20s 8m apt-get "${apt_options[@]}" install -y --no-install-recommends "${missing[@]}"
+  # Cold runners can fetch over 100 packages even when the mirror keeps responding.
+  sudo timeout --kill-after=20s 20m apt-get "${apt_options[@]}" install -y --no-install-recommends "${missing[@]}"
 fi
 
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
