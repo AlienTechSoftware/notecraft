@@ -214,6 +214,13 @@ fn check_destination(path: &Path, dest: &Path) -> Result<NodeKind> {
     if dest.starts_with(path) {
         return Err(StoreError::invalid("a page or section cannot go inside itself"));
     }
+    crate::protect::refuse_if_locked(dest)?;
+    // The key an unlocked section was opened with is held for its place: it is locked first
+    // (issue #523). Its content stays where it is while it is open, so nothing below it leaves
+    // the section by a move either way.
+    if crate::protect::state(path) == Some(crate::protect::State::Unlocked) {
+        return Err(StoreError::invalid("lock this section before moving or copying it"));
+    }
     Ok(kind)
 }
 
@@ -550,6 +557,9 @@ pub fn copy_node(path: &Path, dest: &Path) -> Result<PathBuf> {
     let path = fs::canonicalize(path).map_err(|e| StoreError::io("open", path, e))?;
     let dest = fs::canonicalize(dest).map_err(|e| StoreError::io("open", dest, e))?;
     check_destination(&path, &dest)?;
+    if crate::protect::is_protected(&path) {
+        return Err(StoreError::invalid("a section with a password cannot be copied; take its password away first"));
+    }
     let order = next_order(&dest);
     let target = unique_child(&dest, &tree::folder_name(&path));
     if let Err(e) = copy_tree(&path, &target) {
@@ -769,6 +779,7 @@ fn create_node_inner(
 ) -> Result<PathBuf> {
     let parent_info =
         read_node(parent).ok_or_else(|| StoreError::NotFound(format!("{} is not a notebook, section, group or page", parent.display())))?;
+    crate::protect::refuse_if_locked(parent)?;
     if !parent_info.kind.may_contain().contains(&kind) {
         return Err(StoreError::invalid(format!("a {} cannot contain a {}", parent_info.kind.label().to_lowercase(), kind.label().to_lowercase())));
     }

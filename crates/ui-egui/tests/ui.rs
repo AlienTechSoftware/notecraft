@@ -21378,3 +21378,197 @@ fn a_timestamped_transcript_matches_between_html_and_cmgfm() {
         assert!(different * 100 <= html.pixels().len(), "{}: {different} different pixels", theme.id());
     }
 }
+
+/// Issue #530: the page's menu over a paragraph copies a link to that paragraph. Followed from
+/// another page it opens the page with the caret in that paragraph, after lines were written above
+/// it, and once the paragraph is deleted it opens the page and says the paragraph is gone, in
+/// either page format.
+#[test]
+fn a_link_to_a_paragraph_finds_it_after_the_page_changes_and_says_when_it_is_gone() {
+    for html in [false, true] {
+        let board = MemoryBoard::new();
+        let (_t, app, s) = sample_app("ui-paragraph-link");
+        let app = app.with_clipboard(Box::new(board.clone()));
+        let (page, other) = if html { (&s.html_page, &s.md_page) } else { (&s.md_page, &s.html_page) };
+        let body = |lines: &[&str]| {
+            if html { lines.iter().map(|l| format!("<p>{l}</p>")).collect::<Vec<_>>().join("\n") } else { lines.join("\n\n") + "\n" }
+        };
+        notecraft_store::page::save_body(page, &body(&["Alpha line", "Bravo line", "Charlie line"])).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        // The page's menu, opened over the second paragraph.
+        let bravo = h.query_all_by_label_contains("Bravo line").map(|n| n.rect()).next().expect("the paragraph is drawn");
+        ask(&mut h, "ui.click", json!({"x": bravo.center().x, "y": bravo.center().y, "button": "right"})).expect("right click");
+        for _ in 0..6 {
+            pump(&mut h);
+        }
+        h.get_by_label("Copy Link to Paragraph").click();
+        for _ in 0..8 {
+            pump(&mut h);
+            forward_copies(&mut h, &board);
+        }
+        let text = board.read_text();
+        assert!(text.starts_with("Bravo line ("), "html={html}: the paragraph's words name the link: {text}");
+        let uri = text.rsplit_once('(').and_then(|(_, r)| r.strip_suffix(')')).map(str::to_owned).unwrap_or_default();
+        assert!(uri.starts_with("notecraft:") && uri.contains("p="), "html={html}: {uri}");
+        // Two lines are written above it, and the page saved.
+        let mut moved = h.state().body().unwrap_or_default().to_string();
+        moved = if html {
+            moved.replacen("<p>Alpha line</p>", "<p>New one</p>\n<p>New two</p>\n<p>Alpha line</p>", 1)
+        } else {
+            format!("New one\n\nNew two\n\n{moved}")
+        };
+        ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": page.to_string_lossy(), "body": moved}}))
+            .expect("save above");
+        // From another page, the link opens the page at the paragraph.
+        h.state_mut().open_path(&other.to_string_lossy());
+        settle(&mut h);
+        let ctx = h.ctx.clone();
+        h.state_mut().follow_link(&ctx, &uri);
+        settle(&mut h);
+        assert!(shown_page(&h).is_some_and(|p| same_dir(&p, page)), "html={html}: the page opened");
+        let caret = look_at(&mut h)["page"]["caret"].clone();
+        assert_eq!(caret["block"], json!(3), "html={html}: the caret is in the paragraph, two lines further down: {caret}");
+        assert_eq!(caret["text"], json!("Bravo line"), "html={html}");
+        // The paragraph is deleted: the page still opens, and says so.
+        let cut = body(&["New one", "New two", "Alpha line", "Charlie line"]);
+        ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": page.to_string_lossy(), "body": cut}})).expect("save cut");
+        h.state_mut().open_path(&other.to_string_lossy());
+        settle(&mut h);
+        h.state_mut().follow_link(&ctx, &uri);
+        settle(&mut h);
+        assert!(shown_page(&h).is_some_and(|p| same_dir(&p, page)), "html={html}: the page opened");
+        let status = look_at(&mut h);
+        assert_eq!(
+            status.pointer("/status/text").and_then(Value::as_str),
+            Some("The linked paragraph is no longer on this page. The page is open at its top."),
+            "html={html}"
+        );
+    }
+}
+
+/// Issue #522: Review > Linked Notes starts a session with a source the person chooses. What is
+/// written while it runs is tied to that source and listed in the pane, where the source can be
+/// opened again; what was there before, and what is written after Stop, is not. A source that is
+/// not there is refused. The links are kept in the page, in either format.
+#[test]
+fn linked_notes_tie_what_is_written_to_the_chosen_source() {
+    for html in [false, true] {
+        let (t, app, s) = sample_app("ui-linked-notes");
+        let (page, other) = if html { (&s.html_page, &s.md_page) } else { (&s.md_page, &s.html_page) };
+        let body = if html { "<p>Read before</p>".to_string() } else { "Read before\n".to_string() };
+        notecraft_store::page::save_body(page, &body).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("Review").click();
+        settle(&mut h);
+        h.get_by_label("Linked Notes").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["linkedNotes"]["open"], json!(true), "html={html}: the pane opened");
+        assert!(h.query_all_by_label("Start Taking Linked Notes").count() >= 1, "html={html}: and offers to start");
+        let ctx = h.ctx.clone();
+        // A file that is not there is not a source.
+        let missing = t.path().join("no-such-paper.pdf");
+        assert!(h.state_mut().start_linked_notes(&ctx, &missing.to_string_lossy()).is_err(), "html={html}");
+        assert_eq!(look_at(&mut h)["linkedNotes"]["running"], Value::Null);
+        h.state_mut().start_linked_notes(&ctx, "https://example.org/paper").expect("start");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["linkedNotes"]["running"]["target"], json!("https://example.org/paper"), "html={html}");
+        // A new paragraph is written and saved.
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        pump(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("new line");
+        pump(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "A note on the paper"})).expect("type");
+        pump(&mut h);
+        h.state_mut().save_page_now();
+        settle(&mut h);
+        let linked = look_at(&mut h)["linkedNotes"]["paragraphs"].clone();
+        assert_eq!(linked, json!([{"block": 1, "source": "https://example.org/paper", "kind": "web"}]), "html={html}: only the new paragraph");
+        assert!(h.query_all_by_label("A note on the paper").count() >= 1, "html={html}: the pane lists it");
+        assert!(h.query_all_by_label("Open source").count() >= 1, "html={html}: with its source to open");
+        // After Stop, what is written is not tied.
+        h.state_mut().stop_linked_notes();
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+        pump(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("new line");
+        pump(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "Written later"})).expect("type");
+        pump(&mut h);
+        h.state_mut().save_page_now();
+        settle(&mut h);
+        // Kept in the page: another page and back.
+        h.state_mut().open_path(&other.to_string_lossy());
+        settle(&mut h);
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let v = look_at(&mut h)["linkedNotes"].clone();
+        assert_eq!(v["running"], Value::Null, "html={html}");
+        assert_eq!(v["paragraphs"], json!([{"block": 1, "source": "https://example.org/paper", "kind": "web"}]), "html={html}: {v}");
+        // A file is a source too, and the pane's Remove link takes a source off.
+        let paper = t.path().join("paper.txt");
+        std::fs::write(&paper, "words").expect("paper");
+        h.state_mut().start_linked_notes(&ctx, &paper.to_string_lossy()).expect("a file");
+        assert_eq!(look_at(&mut h)["linkedNotes"]["running"]["kind"], json!("file"));
+        h.state_mut().stop_linked_notes();
+        h.state_mut().unlink_paragraph(1);
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["linkedNotes"]["paragraphs"], json!([]), "html={html}");
+    }
+}
+
+/// Issue #523: a section protected with a password holds nothing readable while it is locked,
+/// opens only with its password, is locked again when the window closes, and a section left
+/// unlocked by a program that stopped is offered to be locked when the window starts.
+#[test]
+fn a_password_protected_section_locks_unlocks_and_is_locked_again_on_close() {
+    for html in [false, true] {
+        let (t, app, s) = sample_app("ui-section-password");
+        let page = if html { s.html_page.clone() } else { s.md_page.clone() };
+        let word = if html { "Kickoff" } else { "outlive" };
+        let section = page.parent().expect("section").to_path_buf();
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("Review").click();
+        settle(&mut h);
+        assert!(h.query_all_by_label("Lock All").count() >= 1, "html={html}: Review has Lock All");
+        h.get_by_label("Password").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["sectionLocks"]["asking"]["ask"], json!("Protect"), "html={html}: Password asks for one");
+        assert!(h.query_all_by_label("A forgotten password cannot be recovered, and the section cannot be opened without it.").count() >= 1);
+
+        h.state_mut().protect_section(&section, "correct horse").expect("protect");
+        settle(&mut h);
+        let v = look_at(&mut h)["sectionLocks"].clone();
+        assert!(v["sections"].as_array().is_some_and(|all| all.iter().any(|s| s["locked"] == json!(true))), "html={html}: {v}");
+        assert!(!page.exists(), "html={html}: the page's plain files are gone");
+        assert!(h.query_all_by_label("This section is protected with a password.").count() >= 1, "html={html}: the section asks for its password");
+        let wrong = h.state_mut().unlock_section(&section, "wrong horse").expect_err("wrong password");
+        assert!(wrong.contains("not right"), "html={html}: {wrong}");
+
+        h.state_mut().unlock_section(&section, "correct horse").expect("unlock");
+        settle(&mut h);
+        assert!(std::fs::read_to_string(notecraft_store::tree::page_file(&page).expect("page").1).expect("read").contains(word));
+        assert_eq!(look_at(&mut h)["sectionLocks"]["unlockedHere"], json!(1));
+
+        // Closing the window locks what it unlocked.
+        h.state_mut().before_close();
+        assert!(!page.exists(), "html={html}: locked again on close");
+        assert_eq!(notecraft_store::protect::state(&section), Some(notecraft_store::protect::State::Locked));
+
+        // A run that stopped with the section unlocked: the next window asks to lock it.
+        drop(notecraft_store::protect::unlock(&section, "correct horse").expect("unlock elsewhere"));
+        drop(h);
+        let mut h = sized_harness(NoteCraftApp::new(session(&t)), LIGHT, egui::vec2(1500.0, 900.0));
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["sectionLocks"]["asking"]["ask"], json!("LockLeftOpen"), "html={html}");
+        assert!(h.query_all_by_label("Lock Protected Section").count() >= 1);
+        h.state_mut().lock_left_open_section(&section, "correct horse").expect("lock");
+        settle(&mut h);
+        assert!(!page.exists(), "html={html}");
+    }
+}

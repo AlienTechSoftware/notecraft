@@ -41,6 +41,26 @@ pub fn page_uri(roots: &[PathBuf], dir: &Path) -> Option<String> {
     })
 }
 
+/// A link to one paragraph of this page, as OneNote's Copy Link to Paragraph makes (issue #530):
+/// the page's link with `p=` and the paragraph's id (see [`crate::paragraphs`]). A link with an id
+/// the page no longer has still opens the page.
+pub fn paragraph_uri(roots: &[PathBuf], dir: &Path, paragraph: &str) -> Option<String> {
+    if !notecraft_model::anchors::valid_id(paragraph) {
+        return None;
+    }
+    let page = page_uri(roots, dir)?;
+    let joiner = if page.contains('?') { '&' } else { '?' };
+    Some(format!("{page}{joiner}p={paragraph}"))
+}
+
+/// The paragraph id a `notecraft:` link names, if it names one.
+pub fn paragraph_of(href: &str) -> Option<String> {
+    let href = href.trim();
+    href.get(..SCHEME.len()).filter(|head| head.eq_ignore_ascii_case(SCHEME))?;
+    let (_, query) = href.split('#').next()?.split_once('?')?;
+    query.split('&').find_map(|pair| pair.strip_prefix("p=")).map(percent_decode).filter(|id| notecraft_model::anchors::valid_id(id))
+}
+
 /// Where a link leads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Link {
@@ -478,6 +498,23 @@ mod tests {
         }
         std::fs::write(a.join("assets").join("日本語.txt"), b"text").expect("a file with a Japanese name");
         assert_eq!(resolve(&root, &a, "assets/日本語.txt"), Link::File(a.join("assets").join("日本語.txt")));
+    }
+
+    /// Issue #530: a link to a paragraph is the page's link with the paragraph's id; the page is
+    /// found as any page link finds it, and the id is read back.
+    #[test]
+    fn a_link_to_a_paragraph_names_its_page_and_the_paragraph() {
+        let (_t, root, a, _b) = fixture("links-paragraph");
+        let roots = vec![root.clone()];
+        let uri = paragraph_uri(&roots, &a, "a1b2c3d4").expect("a link");
+        assert!(uri.starts_with(&page_uri(&roots, &a).expect("page link")) && uri.ends_with("p=a1b2c3d4"), "{uri}");
+        assert_eq!(resolve_in(&roots, &a, &uri), Link::Node(a.clone()), "it opens the page");
+        assert_eq!(paragraph_of(&uri).as_deref(), Some("a1b2c3d4"));
+        assert_eq!(paragraph_of(&format!("{uri}#x")).as_deref(), Some("a1b2c3d4"), "a fragment after it");
+        assert_eq!(paragraph_of(&page_uri(&roots, &a).expect("page link")), None, "a page's link names no paragraph");
+        assert_eq!(paragraph_of("https://example.test/?p=a1b2c3d4"), None, "only our own links");
+        assert_eq!(paragraph_of("notecraft:/a/b?p=bad!id"), None);
+        assert_eq!(paragraph_uri(&roots, &a, "no good"), None);
     }
 
     #[test]

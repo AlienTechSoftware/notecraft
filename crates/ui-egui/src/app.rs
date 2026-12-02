@@ -89,8 +89,12 @@ fn fetch_page_files(dir: &Path, wait: Duration) -> Option<std::sync::mpsc::Recei
 /// How far a pen may move in a tap that is still a click, in points (egui allows a mouse 6).
 const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
+#[path = "app/linked_notes.rs"]
+mod linked_notes;
 #[path = "app/proofing.rs"]
 mod proofing;
+#[path = "app/section_locks.rs"]
+mod section_locks;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 mod transcribe;
 #[cfg(feature = "voice")]
@@ -1812,6 +1816,10 @@ enum Act {
     MoveOrCopy(PathBuf),
     /// Open Merge into Another Section for a section (issue #517).
     MergeSection(PathBuf),
+    /// Ask for a section's password, to give, change or take it away (issue #523).
+    SectionPassword(PathBuf, section_locks::Ask),
+    /// Lock a password-protected section this window unlocked (issue #523).
+    LockSection(PathBuf),
     MakeSubpage(PathBuf),
     PromoteSubpage(PathBuf),
     MovePageUp(PathBuf),
@@ -1980,6 +1988,10 @@ pub struct NoteCraftApp {
     last_find: String,
     /// Review > Check Accessibility's findings are shown beside the page (issue #520).
     accessibility_open: bool,
+    /// Review > Linked Notes: the pane and the session (issue #522).
+    linked_notes: linked_notes::LinkedNotes,
+    /// The keys of the password-protected sections this window unlocked (issue #523).
+    section_locks: section_locks::SectionLocks,
     /// Review > Spelling, Language and Thesaurus: the dictionaries, the language and the checker
     /// (issues #276 and #524).
     proofing: crate::spelling::Proofing,
@@ -2341,6 +2353,8 @@ impl NoteCraftApp {
             page_find: None,
             last_find: String::new(),
             accessibility_open: false,
+            linked_notes: linked_notes::LinkedNotes::default(),
+            section_locks: section_locks::SectionLocks::default(),
             proofing: session_proofing,
             proofing_list: None,
             spelling: None,
@@ -2577,6 +2591,8 @@ impl NoteCraftApp {
     /// and how far down the page is scrolled.
     pub fn before_close(&mut self) {
         self.save_now();
+        // Nothing this window unlocked is left readable once it is gone (issue #523).
+        self.lock_all_sections();
         if self.secondary_window {
             return;
         }
@@ -5874,6 +5890,12 @@ impl NoteCraftApp {
             Act::Rename(path, title) => self.dialog = Some(Dialog::Rename { path, title }),
             Act::MoveOrCopy(path) => self.open_move_or_copy(&path),
             Act::MergeSection(path) => self.open_merge_section(&path),
+            Act::SectionPassword(path, ask) => self.ask_section_password(&path, ask),
+            Act::LockSection(path) => {
+                if let Err(e) = self.lock_section(&path) {
+                    self.complain(&e);
+                }
+            }
             Act::MakeSubpage(path) => self.reparent_page(&path, "node.demote"),
             Act::PromoteSubpage(path) => self.reparent_page(&path, "node.promote"),
             Act::MovePageUp(path) => {
@@ -6233,6 +6255,10 @@ impl NoteCraftApp {
         {
             acts.push(Act::MoveOrCopy(node.path.clone()));
             ui.close();
+        }
+        // A section's password (issue #523), with OneNote's Password Protect This Section.
+        if node.info.kind == NodeKind::Section {
+            self.section_menu_rows(ui, &node.path, acts);
         }
         // OneNote's Merge into Another Section, on a section's own menu (issue #517).
         if node.info.kind == NodeKind::Section
@@ -7529,6 +7555,59 @@ impl NoteCraftApp {
         self.say(crate::i18n::format_message_id("ui.link_to_title_copied", &[("title", &title)]));
     }
 
+    /// The page's menu > Copy Link to Paragraph (issue #530): the paragraph is given an id kept in
+    /// the page's own file, and a link to the page with that id goes on the clipboard. The page is
+    /// saved first, so the paragraph numbered is the one on screen.
+    pub fn copy_link_to_paragraph(&mut self, block: usize) {
+        self.save_now();
+        if self.page_conflict {
+            return;
+        }
+        let Some(ed) = self.editor.as_ref() else { return };
+        let dir = ed.dir.clone();
+        let words = ed.blocks.get(block).map(|b| notecraft_formats::render::blocks_to_text(std::slice::from_ref(b))).unwrap_or_default();
+        let id = match notecraft_store::paragraphs::anchor_paragraph(&dir, block) {
+            Ok(id) => id,
+            Err(e) => {
+                self.complain(&e.to_string());
+                return;
+            }
+        };
+        // The id is in the page's head: the window's own write, not another's.
+        self.page_revision = crate::windows::Revision::read(&dir).ok();
+        let mut roots = vec![self.session.root().to_path_buf()];
+        roots.extend(self.session.opened_elsewhere().iter().cloned());
+        let Some(uri) = notecraft_store::links::paragraph_uri(&roots, &dir, &id) else {
+            self.complain(crate::tl_id!("ui.that_page_is_not_in_a_notebook_that_is_open"));
+            return;
+        };
+        let mut label: String = words.split_whitespace().collect::<Vec<_>>().join(" ");
+        if label.chars().count() > 60 {
+            label = format!("{}\u{2026}", label.chars().take(59).collect::<String>());
+        }
+        if label.is_empty() {
+            label = notecraft_store::tree::read_node(&dir).map(|n| n.title).unwrap_or_else(|| "Page".to_string());
+        }
+        self.pending_copy = Some(format!("{label} ({uri})"));
+        self.pending_copy_html = Some(crate::clipboard::html_link(&label, &uri));
+        self.say(crate::tl_id!("ui.link_to_paragraph_copied"));
+    }
+
+    /// After a link to a paragraph opened its page (issue #530): the caret goes to the paragraph,
+    /// brought into view, or the window says it is no longer there.
+    fn go_to_paragraph(&mut self, ctx: &Context, dir: &Path, id: &str) {
+        if self.editor.as_ref().is_none_or(|ed| ed.dir != dir) {
+            return;
+        }
+        match notecraft_store::paragraphs::find_paragraph(dir, id) {
+            Ok(Some(block)) => self.go_to_block(ctx, block),
+            _ => {
+                self.status = crate::tl_id!("ui.the_linked_paragraph_is_no_longer_on_this_page").to_string();
+                self.status_is_error = true;
+            }
+        }
+    }
+
     pub fn follow_link(&mut self, ctx: &Context, href: &str) {
         use notecraft_store::links::{Link, resolve_in};
         let Some(page) = self.editor.as_ref().map(|e| e.dir.clone()) else { return };
@@ -7545,6 +7624,9 @@ impl NoteCraftApp {
             Link::Node(dir) => {
                 if notecraft_store::tree::read_node(&dir).is_some_and(|n| n.kind == NodeKind::Page) {
                     self.open_path(&path_str(&dir));
+                    if let Some(id) = notecraft_store::links::paragraph_of(href) {
+                        self.go_to_paragraph(ctx, &dir, &id);
+                    }
                 } else if self.kind_in_tree(&dir) == Some(NodeKind::Section) {
                     // A section's link opens it where it was left, or its first page, or says
                     // it has none (issue #518), as choosing it in the notebooks does.
@@ -7672,6 +7754,7 @@ impl NoteCraftApp {
             can_ink_redo: self.pad.as_ref().is_some_and(crate::inkpad::Pad::can_redo),
             ink_held: self.pad.as_ref().is_some_and(|pad| pad.holding() > 0),
             accessibility_open: self.accessibility_open,
+            linked_notes_open: self.linked_notes.open || self.linked_notes.session.is_some(),
             spelling_open: self.spelling.is_some(),
             thesaurus_open: self.thesaurus.is_some(),
             proofing_language: self.proofing.chosen(),
@@ -8389,6 +8472,13 @@ impl NoteCraftApp {
             ribbon::Act::Paste => self.paste_here(),
             ribbon::Act::PastePlain => self.paste_plain(),
             ribbon::Act::PasteMerge => self.paste_merged(),
+            ribbon::Act::CopyParagraphLink(block) => self.copy_link_to_paragraph(block),
+            ribbon::Act::LinkedNotes => self.toggle_linked_notes(),
+            ribbon::Act::SectionPassword => self.section_password_for_current(),
+            ribbon::Act::LockAllSections => {
+                let locked = self.lock_all_sections();
+                self.say(crate::i18n::format_count_message_id("ui.sections_locked_n", locked as u64, &[]));
+            }
             ribbon::Act::SetReadOnly(locked) => {
                 if let Some(dir) = self.editor.as_ref().map(|e| e.dir.clone()) {
                     self.set_read_only(&dir, locked);
@@ -12189,14 +12279,20 @@ impl NoteCraftApp {
     /// Takes the page to a finding (issue #520): a picture block is selected, so its Alt Text is
     /// a right click away; anything else gets the caret at its start, brought into view.
     fn go_to_finding(&mut self, ctx: &Context, finding: &crate::accessibility::Finding) {
+        self.go_to_block(ctx, finding.block);
+    }
+
+    /// Takes the page to one of its blocks: a picture is selected; anything else gets the caret at
+    /// its start, brought into view.
+    fn go_to_block(&mut self, ctx: &Context, at: usize) {
         let Some(ed) = self.editor.as_mut() else { return };
-        let Some(block) = ed.blocks.get(finding.block) else { return };
+        let Some(block) = ed.blocks.get(at) else { return };
         if matches!(block, notecraft_formats::Block::Image { .. }) {
             ed.caret = None;
-            crate::containers::select_object(ctx, &ed.dir, finding.block, "image");
+            crate::containers::select_object(ctx, &ed.dir, at, "image");
         } else if pageedit::is_writable(block) {
             ed.caret = Some(pageedit::Caret {
-                block: finding.block,
+                block: at,
                 text: pageedit::caret_text(block),
                 focus: true,
                 selection: (0, 0),
@@ -12207,7 +12303,7 @@ impl NoteCraftApp {
             });
         }
         let id = pageedit::find_marks_id(ctx);
-        ctx.data_mut(|d| d.get_temp_mut_or_default::<pageedit::FindMarks>(id).reveal = Some(finding.block));
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<pageedit::FindMarks>(id).reveal = Some(at));
         pageedit::reveal_caret(ctx);
     }
 
@@ -13540,6 +13636,8 @@ impl NoteCraftApp {
             });
         }
         let section = self.current_section(self.session.tree()).map(|n| (n.path.clone(), n.info.title.clone(), n.children.clone(), n.info.color));
+        // A locked section has no pages to list or add to (issue #523).
+        let locked = self.current_section(self.session.tree()).is_some_and(|n| n.info.protected == Some(notecraft_store::protect::State::Locked));
         // In the tabs layout the pages can be on the right of the page instead (issue #534): a
         // panel of its own name, so each side keeps the width it was dragged to.
         let panel = match (self.tabs_layout && self.pages_right, narrow) {
@@ -13578,6 +13676,11 @@ impl NoteCraftApp {
                     });
                     // The same create-and-open as Ctrl+N and the menu's New page (issue #366):
                     // one click is one new page, opened at its title, with no name to type first.
+                    if locked {
+                        ui.add_space(6.0);
+                        ui.label(egui::RichText::new(crate::tl_id!("ui.this_section_is_password_protected")).color(self.tokens.text));
+                        return;
+                    }
                     if self.add_page_row(ui, accent).clicked() {
                         acts.push(Act::NewPage(path.clone()));
                     }
@@ -13749,6 +13852,15 @@ impl NoteCraftApp {
                         format: None,
                     });
                 }
+                return;
+            }
+            // A locked section shows a box for its password where its pages would be (issue #523).
+            if self.editor.is_none()
+                && let Some((section, title)) = &empty_section
+                && notecraft_store::protect::state(section) == Some(notecraft_store::protect::State::Locked)
+            {
+                let (section, title) = (section.clone(), title.clone());
+                self.locked_section_panel(ui, &section, &title);
                 return;
             }
             if self.editor.is_none()
@@ -16130,7 +16242,11 @@ impl NoteCraftApp {
                                 *count as u64,
                                 &[("title", title)],
                             ));
-                            ui.label(egui::RichText::new(crate::tl_id!("ui.you_can_restore_it_from_history")).color(self.tokens.muted));
+                            if notecraft_store::protect::section_of(path).is_some_and(|s| s != *path) {
+                                ui.colored_label(self.tokens.warn, crate::tl_id!("ui.deleted_for_good_in_a_protected_section"));
+                            } else {
+                                ui.label(egui::RichText::new(crate::tl_id!("ui.you_can_restore_it_from_history")).color(self.tokens.muted));
+                            }
                         }
                         ui.add_space(12.0);
                         ui.horizontal(|ui| {
@@ -17391,6 +17507,8 @@ impl NoteCraftApp {
             "pickedPages": self.picked_in_order().iter().map(|p| self.shown(p)).collect::<Vec<_>>(),
             "pinnedSearch": self.pinned_search.as_ref().map(|p| json!({"query": p.query, "scope": p.scope, "hits": p.hits.len(), "chosen": p.chosen})),
             "proofing": self.proofing_state(),
+            "linkedNotes": self.linked_notes_state(),
+            "sectionLocks": self.section_locks_state(),
             "accessibility": json!({
                 "open": self.accessibility_open,
                 "findings": self.editor.as_ref().map(|ed| crate::accessibility::check(&ed.blocks)).unwrap_or_default()
@@ -17876,6 +17994,7 @@ impl NoteCraftApp {
         self.direction_keys(ctx);
         self.hierarchy_keys(ctx);
         self.restore_last_page();
+        self.section_locks_tick(ctx);
         self.attach_dropped(ctx);
         if matches!(self.backstage, Some("Export" | "Share"))
             && self.dialog.is_none()
@@ -17913,6 +18032,7 @@ impl NoteCraftApp {
         self.templates_panel(ui);
         self.pinned_search_panel(ui);
         self.accessibility_panel(ui);
+        self.linked_notes_panel(ui);
         self.spelling_panel(ui);
         self.thesaurus_panel(ui);
         self.page_find_bar(ui);
@@ -20399,7 +20519,7 @@ mod band_title_tests {
     fn node(kind: NodeKind, path: &str, title: &str, children: Vec<Node>) -> Node {
         Node {
             path: PathBuf::from(path),
-            info: NodeInfo { kind, title: title.into(), color: None, format: None, id: title.into(), order: 0, read_only: false },
+            info: NodeInfo { kind, title: title.into(), color: None, format: None, id: title.into(), order: 0, read_only: false, protected: None },
             children,
         }
     }
