@@ -17,6 +17,7 @@ pub mod backups;
 pub mod bidi;
 pub mod block_emoji;
 pub mod clipboard;
+pub mod cmdline;
 pub mod codeview;
 pub mod collect;
 pub mod colour_picker;
@@ -33,6 +34,8 @@ pub mod fscache;
 pub mod screenclip;
 pub mod spelling;
 pub mod update;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub mod videorec;
 // The updater is desktop only: the web build has no installed copy to update.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod update_card;

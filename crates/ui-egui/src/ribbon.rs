@@ -242,6 +242,12 @@ pub enum Act {
     ScreenClip,
     /// Insert > Screen Clipping > Capture Command: choose the tool that clips the screen.
     ScreenClipTool,
+    /// Insert > Record Audio: record the microphone into a file beside the page (issue #261).
+    RecordAudio,
+    /// Insert > Record Video: record the camera into a file beside the page (issue #261).
+    RecordVideo,
+    /// Insert > Record Video > Recording Command: choose the program that records video.
+    VideoTool,
     /// Review > Password: give the open section a password, or change it (issue #523).
     SectionPassword,
     /// Review > Lock All: lock every password-protected section this window unlocked (issue #523).
@@ -1613,6 +1619,36 @@ fn screen_clip_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) -> bool {
             }
             if picture_menu_row(ui, Icon::Code, crate::tl_id!("ui.screen_clip_capture_command"), t, true).clicked() {
                 acts.push(Act::ScreenClipTool);
+                ui.close();
+            }
+        });
+    });
+    if was_open && !egui::Popup::is_id_open(ui.ctx(), popup_id) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        arrow.request_focus();
+    }
+    main.clicked()
+}
+
+/// Insert > Record Video (issue #261): the button records; its list also sets the recording
+/// command.
+fn record_video_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) -> bool {
+    let (main, arrow) = big_split(ui, Icon::Video, crate::tl_id!("ui.record_video"), crate::tl_id!("ui.record_video_tip"), t);
+    let popup_id = egui::Popup::default_response_id(&arrow);
+    let was_open = egui::Popup::is_id_open(ui.ctx(), popup_id);
+    if opened_by_keys(&arrow) && !was_open {
+        ui.data_mut(|d| d.insert_temp(first_choice_id(popup_id), true));
+    }
+    egui::Popup::menu(&arrow).show(|ui| {
+        egui::Frame::popup(ui.style()).corner_radius(8.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+            ui.set_min_width(228.0);
+            let record = picture_menu_row(ui, Icon::Video, crate::tl_id!("ui.record_video_now"), t, true);
+            first_choice(ui, popup_id, &record);
+            if record.clicked() {
+                acts.push(Act::RecordVideo);
+                ui.close();
+            }
+            if picture_menu_row(ui, Icon::Code, crate::tl_id!("ui.video_recording_command"), t, true).clicked() {
+                acts.push(Act::VideoTool);
                 ui.close();
             }
         });
@@ -3292,10 +3328,15 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         }
     });
     group(ui, crate::tl_id!("ui.recording"), t, |ui| {
+        if big(ui, Icon::Mic, crate::tl_id!("ui.record_audio"), crate::tl_id!("ui.record_audio_tip"), t).clicked() {
+            acts.push(Act::RecordAudio);
+        }
+        if record_video_menu(ui, t, acts) {
+            acts.push(Act::RecordVideo);
+        }
         if big(ui, Icon::Mic, crate::tl_id!("transcribe.title"), crate::tl_id!("transcribe.tip"), t).clicked() {
             acts.push(Act::Insert("transcribe"));
         }
-        soon(ui, Icon::Video, "Record\nVideo", t);
     });
     // Issue #374: three similar stamps as one compact stack rather than three large buttons, each
     // saying on its tip exactly what it puts on the page now.
