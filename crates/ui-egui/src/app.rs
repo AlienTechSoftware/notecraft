@@ -1154,19 +1154,6 @@ pub(crate) const DEFAULT_BODY_FONT: &str = "Noto Sans";
 /// The position of a pending format that has no place yet: the first text typed takes it.
 const UNPLACED: usize = usize::MAX;
 
-/// The size and font family the end of a line is written in, so a line that follows it can take them (#542).
-fn line_format(block: &notecraft_formats::markdown::Block) -> (Option<u8>, Option<String>) {
-    use notecraft_formats::markdown::Block;
-    let spans = match block {
-        Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. } => spans,
-        _ => return (None, None),
-    };
-    match spans.iter().rev().find(|span| !span.text.is_empty()) {
-        Some(span) => (span.font_size, span.font_family.clone()),
-        None => (None, None),
-    }
-}
-
 #[derive(Clone, Debug, Default)]
 struct PendingFormat {
     block: usize,
@@ -14607,9 +14594,6 @@ impl NoteCraftApp {
                                 ui.data_mut(|data| data.insert_temp(restore_id, selection));
                             }
                             let before_caret = ed.pending_format.as_ref().and_then(|_| ed.caret.clone());
-                            // Enter at the end of a line: the caret before this frame and the block count, to see it (#542).
-                            let caret_before_frame = ed.caret.clone();
-                            let blocks_before_frame = ed.blocks.len();
                             let mut moved = if ink_owns_canvas {
                                 crate::containers::show_ink_view(
                                     ui,
@@ -14647,18 +14631,6 @@ impl NoteCraftApp {
                                 && ed.caret.as_ref().is_none_or(|caret| caret.block != pending.block || caret.selection != (pending.at, pending.at))
                             {
                                 ed.pending_format = None;
-                            }
-                            // Enter at the end of a line: the new line takes the size and font the line ended with, so the
-                            // text typed there matches it, not the 11 point default (#542).
-                            if let (Some(before), Some(now)) = (caret_before_frame.as_ref(), ed.caret.as_ref())
-                                && ed.blocks.len() == blocks_before_frame + 1
-                                && now.block == before.block + 1
-                                && now.text.is_empty()
-                                && !before.text.is_empty()
-                                && let Some(line) = ed.blocks.get(before.block)
-                            {
-                                let (size, family) = line_format(line);
-                                ed.pending_format = Some(PendingFormat { block: now.block, at: 0, size, family, ..Default::default() });
                             }
                             page_acts.append(&mut moved.acts);
                             // Collect All (issue #23): the boxes and the strokes of ink, each as the

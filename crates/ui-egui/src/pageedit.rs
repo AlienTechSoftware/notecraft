@@ -23,19 +23,6 @@ fn spans_to_editor(spans: &[Span]) -> String {
     notecraft_formats::render::editable_spans(spans).0
 }
 
-/// The formatting the end of `line` has (its size, font, colour and marks) is kept on the empty `new`
-/// line, as an empty span the text typed there takes. Only an empty new line is given it.
-fn carry_line_format(line: &Block, new: &mut Block) {
-    let Some(last) = spans_of(line).and_then(|spans| spans.iter().rev().find(|span| !span.text.is_empty())).cloned() else { return };
-    let carried = Span { text: String::new(), ..last };
-    if let Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. } = new
-        && spans.iter().all(|span| span.text.is_empty())
-    {
-        spans.clear();
-        spans.push(carried);
-    }
-}
-
 fn spans_of(block: &Block) -> Option<&[Span]> {
     match block {
         Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. } => Some(spans),
@@ -4340,7 +4327,7 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
         }
         Action::Split(at) => {
             // Enter on an empty list item ends the list, as it does in every editor.
-            if matches!(blocks.get(at), Some(Block::Item { spans, .. }) if spans.is_empty()) {
+            if matches!(blocks.get(at), Some(Block::Item { spans, .. }) if spans.iter().all(|span| span.text.is_empty() && span.image.is_none())) {
                 if let Some(b) = blocks.get_mut(at) {
                     *b = Block::Paragraph(Vec::new(), b.emoji().to_vec());
                 }
@@ -4372,16 +4359,14 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
                 }
             }
             right.write(&mut new, &after);
-            // Enter at the end of a line keeps the line's formatting on the new line, so a 14 point line
-            // is followed by 14 point text, not the 11 point default (#542).
+            // Enter at the end of a line carries its text formatting in the caret, not
+            // as stored content. The otherwise empty list item can still end the list.
+            let mut typing = InlineEdit::new(&new, true);
             if after.is_empty()
-                && !before.is_empty()
-                && let Some(line) = blocks.get(at)
+                && let Some(last) = left.spans().last().filter(|span| !span.text.is_empty() && span.image.is_none())
             {
-                carry_line_format(line, &mut new);
+                typing.take_typing_style(last);
             }
-            // The caret types into the new line's own formatting, so the carried size reaches the text typed there.
-            let typing = InlineEdit::new(&new, true);
             blocks.insert(at + 1, new);
             renumber(blocks);
             *caret = Some(Caret {
@@ -5600,6 +5585,41 @@ A note to self.
         assert!(!round_trips(PageFormat::Html, "<p>Words</p><aside data-x=\"1\"><p>side note</p></aside>"));
         assert!(!round_trips(PageFormat::Html, "<p><span style=\"font-family: Noto Sans; color: red\">words</span></p>"));
         assert!(round_trips(PageFormat::Html, "<p><span style=\"font-family: Noto Sans; font-size: 18pt\">words</span></p>"));
+    }
+
+    #[test]
+    fn a_second_enter_exits_a_list_after_a_formatted_item() {
+        let mut b = blocks("- **word**\n");
+        let mut caret =
+            Some(Caret { block: 0, text: "word".into(), focus: true, selection: (4, 4), place: None, cell: None, span: None, inline: None });
+        let mut changed = Changed::default();
+        apply(Action::Split(0), &mut b, &mut caret, &mut changed);
+        assert!(matches!(b.get(1), Some(Block::Item { .. })));
+        apply(Action::Split(1), &mut b, &mut caret, &mut changed);
+        assert!(matches!(b.get(1), Some(Block::Paragraph(_, _))));
+        assert_eq!(b.len(), 2, "the second Enter must not add another list item");
+    }
+
+    #[test]
+    fn newly_typed_text_inherits_the_line_end_format() {
+        let first = Span {
+            text: "word".into(),
+            bold: true,
+            italic: true,
+            colour: Some("#802060".into()),
+            font_family: Some("Noto Sans".into()),
+            font_size: Some(14),
+            ..Default::default()
+        };
+        let mut b = vec![Block::Paragraph(vec![first.clone()], Vec::new())];
+        let mut caret =
+            Some(Caret { block: 0, text: "word".into(), focus: true, selection: (4, 4), place: None, cell: None, span: None, inline: None });
+        apply(Action::Split(0), &mut b, &mut caret, &mut Changed::default());
+        let caret = caret.as_mut().expect("next line's caret");
+        caret.text = "next".into();
+        caret.selection = (4, 4);
+        caret.write(&mut b[1]);
+        assert_eq!(spans_of(&b[1]).expect("new paragraph"), &[Span { text: "next".into(), ..first }]);
     }
 
     /// The actions are pure state changes, so they are tested without a window.
