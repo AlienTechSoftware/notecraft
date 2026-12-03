@@ -73,7 +73,8 @@ impl Command {
 
     /// Whether the program is FFmpeg, which stops cleanly when told `q`.
     pub fn is_ffmpeg(&self) -> bool {
-        std::path::Path::new(&self.program).file_stem().is_some_and(|s| s.eq_ignore_ascii_case("ffmpeg"))
+        let name = self.program.rsplit(['/', '\\']).next().unwrap_or_default();
+        std::path::Path::new(name).file_stem().is_some_and(|s| s.eq_ignore_ascii_case("ffmpeg"))
     }
 }
 

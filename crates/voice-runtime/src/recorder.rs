@@ -51,14 +51,33 @@ impl Recorder {
         {
             let shared = Arc::new(Shared::default());
             let (tell, events) = std::sync::mpsc::channel();
-            // The microphone is opened here, so a missing one is said at once.
-            let capture = crate::capture::Capture::start(device.as_deref())?;
-            let writer = crate::wav::WavWriter::create(path, capture.rate)?;
-            let (state, sender) = (shared.clone(), tell.clone());
+            // Keep the platform stream on the worker that opens it. Report startup errors
+            // synchronously without sending the native stream across threads.
+            let (started, startup) = std::sync::mpsc::sync_channel(1);
+            let (state, output) = (shared.clone(), path.to_path_buf());
             let worker = std::thread::Builder::new()
                 .name("craft-recorder".into())
-                .spawn(move || record(capture, writer, device, &state, &sender))
+                .spawn(move || {
+                    let setup = crate::capture::Capture::start(device.as_deref()).and_then(|capture| {
+                        let writer = crate::wav::WavWriter::create(&output, capture.rate)?;
+                        Ok((capture, writer))
+                    });
+                    match setup {
+                        Ok((capture, writer)) => {
+                            if started.send(Ok(())).is_ok() {
+                                record(capture, writer, device, &state, &tell);
+                            }
+                        }
+                        Err(why) => {
+                            let _ = started.send(Err(why));
+                        }
+                    }
+                })
                 .map_err(|e| format!("cannot start the recorder: {e}"))?;
+            if let Err(why) = startup.recv().map_err(|_| "the recorder stopped during startup".to_string()).and_then(|result| result) {
+                let _ = worker.join();
+                return Err(why);
+            }
             Ok(Self { shared, events, path: path.to_path_buf(), worker: Some(worker) })
         }
         #[cfg(not(all(feature = "microphone", not(target_arch = "wasm32"))))]

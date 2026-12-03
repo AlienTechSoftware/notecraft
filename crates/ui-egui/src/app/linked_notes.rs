@@ -130,6 +130,7 @@ impl NoteCraftApp {
     }
 
     /// The page's linked paragraphs changed outside a Linked Notes session: they are read again.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub(super) fn linked_paragraphs_changed(&mut self) {
         self.linked_notes.listed = None;
     }
