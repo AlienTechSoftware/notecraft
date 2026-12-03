@@ -1064,6 +1064,24 @@ fn typed_text_on_a_new_page_is_in_noto_sans_and_saved_that_way() {
     assert!(!body.contains("color"), "new text stays in the automatic colour: {body}");
 }
 
+/// #542: new text follows the theme's text colour, so it is light on a dark theme and dark on a light one.
+/// Set NOTECRAFT_UI_VISUAL_DIR to save the pictures.
+#[test]
+fn new_text_follows_the_theme_colour_in_dark_and_light() {
+    for (name, theme) in [("new-text-light", LIGHT), ("new-text-dark", DARK)] {
+        let (_t, app, s) = sample_app(name);
+        let mut h = harness(app, theme);
+        let section = s.html_page.parent().expect("section").to_path_buf();
+        h.state_mut().create_page_in(&section);
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "Automatic colour"})).expect("type");
+        settle(&mut h);
+        review(&mut h, name);
+    }
+}
+
 /// The caret lives in the page: clicking a block and typing changes that block, and the page
 /// is written back in its own format. This is the editor the owner asked for, so it is tested
 /// for both formats.
