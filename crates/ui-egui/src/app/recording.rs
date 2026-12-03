@@ -76,8 +76,11 @@ impl NoteCraftApp {
     /// Insert > Record Audio or Record Video: starts recording into a new file beside the page.
     pub fn start_recording(&mut self, media: Media) {
         if let Some(recording) = &self.recording {
-            let busy = if recording.media == Media::Audio { "ui.recording_audio_already" } else { "ui.recording_video_already" };
-            self.say(crate::tl!(busy));
+            self.say(if recording.media == Media::Audio {
+                crate::tl_id!("ui.recording_audio_already")
+            } else {
+                crate::tl_id!("ui.recording_video_already")
+            });
             return;
         }
         let Some((page, at, title)) = self
@@ -147,7 +150,7 @@ impl NoteCraftApp {
             },
         }
         self.recording = Some(recording);
-        self.say(crate::tl!(if media == Media::Audio { "ui.recording_audio_started" } else { "ui.recording_video_started" }));
+        self.say(if media == Media::Audio { crate::tl_id!("ui.recording_audio_started") } else { crate::tl_id!("ui.recording_video_started") });
     }
 
     /// Whether something is being recorded.

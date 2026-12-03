@@ -21723,6 +21723,7 @@ fn record_video_records_parts_beside_the_page_and_links_them_at_stop() {
         assert_eq!(state["media"], "video", "{format:?}: {state}");
         assert!(state["link"].as_str().is_some_and(|l| l.starts_with("assets/") && l.ends_with(".mkv")), "{state}");
         assert_eq!(h.query_all_by_label("Recording video").count(), 1, "the bar says it is recording");
+        assert_eq!(h.query_all_by_label_contains("Recording video. Notes you write now").count(), 1, "and the status line says what it does");
         review(&mut h, &format!("record_video_{format:?}"));
 
         std::thread::sleep(std::time::Duration::from_millis(400));
