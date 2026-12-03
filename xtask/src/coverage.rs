@@ -214,13 +214,9 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
         fs::create_dir_all(dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
     }
     let report_arg = report_path.to_string_lossy().into_owned();
-    // The two test invocations share a profile set. Start it fresh for each measurement.
-    crate::cargo(root, &["llvm-cov", "clean", "--workspace"])?;
-    // Pixel tests serialize their shared renderer; semantic UI tests use no renderer and can
-    // run concurrently during coverage, matching `cargo xtask ci`.
-    crate::cargo(root, &["llvm-cov", "--locked", "--workspace", "--exclude", "xtask", "--exclude-from-test", "notecraft-ui-egui", "--no-report"])?;
-    crate::cargo(root, &["llvm-cov", "--locked", "--package", "notecraft-ui-egui", "--no-report"])?;
-    crate::cargo(root, &["llvm-cov", "report", "--json", "--summary-only", "--output-path", &report_arg])?;
+    // Pixel tests serialize access to the shared renderer within each test binary.
+    // Include the UI suite in the workspace run so all tests share the same build graph.
+    crate::cargo(root, &["llvm-cov", "--locked", "--workspace", "--exclude", "xtask", "--json", "--summary-only", "--output-path", &report_arg])?;
     let report = read_report(&report_path)?;
     let now = summarize(&report)?;
     let platform = std::env::consts::OS;

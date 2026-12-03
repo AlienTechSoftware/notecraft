@@ -143,7 +143,7 @@ jobs:
             devx-timing-v1-${{ matrix.platform }}-${{ hashFiles('rust-toolchain.toml') }}-
       - name: Install Linux build dependencies
         if: matrix.platform == 'linux'
-        run: bash .github/scripts/linux-deps.sh test
+        run: bash .github/scripts/linux-deps.sh voice
       - name: Install Rust
         run: rustup install
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -162,27 +162,28 @@ jobs:
         run: cargo xtask devx-time build -- cargo build --workspace --exclude xtask --locked --timings
       - name: Build xtask
         run: cargo build -p xtask --locked
-      - name: Run workspace tests with infrastructure-only retry (Linux)
+      # A single feature selection covers workspace, UI and dictation tests.
+      - name: Run workspace and voice tests with infrastructure-only retry (Linux)
         if: matrix.platform == 'linux'
         shell: bash
         run: |
           cargo xtask devx-time tests -- bash -c '
             set -o pipefail
             set +e
-            cargo test --workspace --locked --timings 2>&1 | tee cargo-test.log
+            cargo test --workspace --locked --features notecraft/voice --timings 2>&1 | tee cargo-test.log
             status=${PIPESTATUS[0]}
             set -e
             if [[ "$status" -eq 0 ]]; then exit 0; fi
             if grep -Eq "No space left on device|IO failure on output stream|Bus error|signal 7" cargo-test.log; then
               echo "Retrying after an infrastructure/resource failure"
-              cargo test --workspace --locked --timings
+              cargo test --workspace --locked --features notecraft/voice --timings
               exit $?
             fi
             exit "$status"
           '
-      - name: Run workspace tests
+      - name: Run workspace and voice tests
         if: matrix.platform != 'linux'
-        run: cargo xtask devx-time tests -- cargo test --workspace --locked --timings
+        run: cargo xtask devx-time tests -- cargo test --workspace --locked --features notecraft/voice --timings
       - name: Upload Cargo compilation timings
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -205,16 +206,9 @@ jobs:
       - name: Lint voice feature
         if: matrix.platform == 'macos'
         run: &voice_clippy cargo clippy -p craft-voice-core -p craft-voice-runtime -p notecraft-ui-egui -p notecraft --all-targets --locked --features craft-voice-runtime/microphone,notecraft/voice -- -D warnings
-      - name: Test voice core and runtime
-        if: matrix.platform == 'macos'
-        run: &voice_runtime_test cargo test -p craft-voice-core -p craft-voice-runtime --locked --features craft-voice-runtime/microphone
-      - name: Test voice UI
-        if: matrix.platform == 'macos'
-        run: &voice_ui_test cargo test -p notecraft-ui-egui --locked --features voice --lib app::voice
 
   voice:
-    # The optional dictation feature is off in default builds. macOS runs it in
-    # build/test above; Linux and Windows keep separate jobs.
+    # Linux and Windows lint dictation in parallel with their workspace tests.
     name: voice (${{ matrix.platform }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -241,10 +235,6 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Lint voice feature
         run: *voice_clippy
-      - name: Test voice core and runtime
-        run: *voice_runtime_test
-      - name: Test voice UI
-        run: *voice_ui_test
 
   static:
     name: static checks
@@ -282,15 +272,21 @@ jobs:
           - platform: linux
             runner: ubuntu-24.04
             binary: cargo-llvm-cov
+            archive: cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz
+            sha256: b3f68e625481fed9b16444174f3fa5ebcdbde4a1878803a35eabe2dcefcdc41a
           - platform: windows
             runner: windows-2025
             binary: cargo-llvm-cov.exe
+            archive: cargo-llvm-cov-x86_64-pc-windows-msvc.tar.gz
+            sha256: 15eefd5b90fcdd4006b727c6e710d70a61aff509fcd7bb37f9c2a35c4f024948
           # Keep native Apple Silicon coverage for main and manual runs. On PRs and
           # merge groups, enforce the same macOS floor on Intel without using a second ARM runner.
           - platform: macos
             runner: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'macos-15-intel' || 'macos-26' }}
             retry-runner: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'macos-26-intel' || 'macos-15' }}
             binary: cargo-llvm-cov
+            archive: cargo-llvm-cov-universal-apple-darwin.tar.gz
+            sha256: cc00420e3a5500e4d603399fde223d76d84c1446102d1b60a9fbbbce1c1c2b52
     runs-on: ${{ github.run_attempt > 1 && matrix.retry-runner || matrix.runner }}
     timeout-minutes: 90
     env:
@@ -310,25 +306,26 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           key: coverage-v2
+          workspaces: . -> target/llvm-cov-target
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-      - name: Restore pinned coverage tool
-        id: coverage-tool-cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: ~/.cargo/bin/${{ matrix.binary }}
-          key: cargo-llvm-cov-${{ github.run_attempt > 1 && matrix.retry-runner || matrix.runner }}-${{ runner.arch }}-${{ env.NC_LLVM_COV_VERSION }}-${{ hashFiles('rust-toolchain.toml') }}
-      - name: Ensure pinned coverage tool
+      - name: Install pinned coverage tool
+        env:
+          COV_ARCHIVE: ${{ matrix.archive }}
+          COV_BINARY: ${{ matrix.binary }}
+          COV_SHA256: ${{ matrix.sha256 }}
         run: |
-          if [[ "$(cargo llvm-cov --version 2>/dev/null || true)" != "cargo-llvm-cov $NC_LLVM_COV_VERSION" ]]; then
-            cargo install cargo-llvm-cov --locked --version "$NC_LLVM_COV_VERSION" --force
-          fi
+          set -euo pipefail
+          archive=$(mktemp)
+          trap 'rm -f "$archive"' EXIT
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v$NC_LLVM_COV_VERSION/$COV_ARCHIVE" \
+            --output "$archive"
+          actual=$(openssl dgst -sha256 -r "$archive" | cut -d ' ' -f 1)
+          [[ "$actual" == "$COV_SHA256" ]]
+          bin_dir="${CARGO_HOME:-$HOME/.cargo}/bin"
+          mkdir -p "$bin_dir"
+          tar -xzf "$archive" -C "$bin_dir" "$COV_BINARY"
           [[ "$(cargo llvm-cov --version)" == "cargo-llvm-cov $NC_LLVM_COV_VERSION" ]]
-      - name: Save pinned coverage tool on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.coverage-tool-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: ~/.cargo/bin/${{ matrix.binary }}
-          key: ${{ steps.coverage-tool-cache.outputs.cache-primary-key }}
       - name: Measure coverage
         run: cargo xtask devx-time coverage -- cargo xtask coverage
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
