@@ -9255,9 +9255,11 @@ impl NoteCraftApp {
         } else {
             return;
         }
-        if Self::name_ink(ed) {
+        let (changed, marks) = Self::name_ink(ed);
+        if changed {
             Self::mark_dirty_from_blocks(ed);
         }
+        self.save_block_marks(marks);
     }
 
     /// Starts writing the ink off the window's thread, if it has changes.
@@ -9336,9 +9338,11 @@ impl NoteCraftApp {
         let Some(ed) = self.editor.as_mut() else { return };
         // The folder is asked again: the pen has just written or deleted a file.
         ed.ink_files = notecraft_store::page::ink_files(&ed.dir);
-        if Self::name_ink(ed) {
+        let (changed, marks) = Self::name_ink(ed);
+        if changed {
             Self::mark_dirty_from_blocks(ed);
         }
+        self.save_block_marks(marks);
     }
 
     /// The page names every ink file in its folder, and names no ink file that is gone.
@@ -9349,11 +9353,11 @@ impl NoteCraftApp {
     /// be lost - deleting the box that held it took it out - and nothing put it back until
     /// the pen next moved, so a page could say nothing about ink that was still there.
     ///
-    /// Returns true when the page's text had to be changed.
-    fn name_ink(ed: &mut Editor) -> bool {
+    /// Returns whether the text changed and which block-indexed layout marks need saving.
+    fn name_ink(ed: &mut Editor) -> (bool, (bool, bool)) {
         use notecraft_formats::markdown::Block;
         let files = ed.ink_files.clone();
-        let mut changed = false;
+        let (mut changed, mut cols_moved, mut justified_moved) = (false, false, false);
         // A line that names an ink file that is no longer in the folder goes.
         // One at a time, from the end, so each box that held one counts one fewer.
         let gone: Vec<usize> = ed
@@ -9368,7 +9372,9 @@ impl NoteCraftApp {
             .collect();
         for &at in gone.iter().rev() {
             ed.blocks.remove(at);
-            ed.count_removed_from_boxes(at);
+            let (cols, justified) = ed.blocks_removed(at..at + 1);
+            cols_moved |= cols;
+            justified_moved |= justified;
             changed = true;
         }
         // An ink file the page does not name is adopted: it is drawn, so it is named. The line
@@ -9384,7 +9390,7 @@ impl NoteCraftApp {
         if changed {
             ed.rebuild_body();
         }
-        changed
+        (changed, (cols_moved, justified_moved))
     }
 
     /// Writes the rack and which tool is in hand into the settings, so the next run opens
@@ -10627,7 +10633,6 @@ impl NoteCraftApp {
         Self::remember_edit(ed);
         pad.delete_held();
         let saved = pad.save();
-        pad.settle();
         // The boxes count every block, so the new box's blocks are its own (see `container::fit`).
         ed.boxes = notecraft_model::container::fit(&ed.boxes, ed.blocks.len(), 600.0);
         let count = lines.len();
@@ -10645,6 +10650,10 @@ impl NoteCraftApp {
         // Record that change with the text so one Undo and Redo cover both.
         if saved.is_ok() {
             self.sync_ink_reference();
+        }
+        // Keep the two history steps together even when the layout writes were slow.
+        if let Some(pad) = self.pad.as_mut() {
+            pad.settle();
         }
         if let Some(ed) = self.editor.as_mut() {
             Self::remember_edit(ed);
@@ -14995,8 +15004,11 @@ impl NoteCraftApp {
             // Before the step is remembered, so the page in the history is one that
             // names its ink: a box deleted with the ink line in it is repaired at once
             // rather than at the next open.
-            if (changed || from_blocks) && Self::name_ink(ed) {
-                from_blocks = true;
+            if changed || from_blocks {
+                let (renamed_ink, (cols, justified)) = Self::name_ink(ed);
+                from_blocks |= renamed_ink;
+                cols_moved |= cols;
+                justified_moved |= justified;
             }
             // A container was dragged or resized: the arrangement is the page's own, so it
             // is written into the page's file rather than kept in the window. Done before the
@@ -21355,6 +21367,45 @@ mod page_open_tests {
         assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "the pending page opens once the review closes");
     }
 
+    #[test]
+    fn ink_conversion_moves_saved_table_and_paragraph_layout_with_their_blocks() {
+        use notecraft_ink::{Dab, Rgb, Stroke, Tool};
+        use notecraft_model::{justify, tablecols};
+
+        let (_t, sample, mut h) = window("ink-text-table-layout");
+        let page = &sample.md_page;
+        notecraft_store::page::save_body(page, "![Ink](ink.svg)\n\n| A | B |\n| --- | --- |\n| C | D |\n\nParagraph\n").expect("page");
+        notecraft_store::page::set_table_columns(page, &tablecols::parse("1:210,290")).expect("table widths");
+        let mut marked = justify::Justified::default();
+        marked.set_align(2, Some(justify::Align::Center));
+        notecraft_store::page::set_justified(page, &marked).expect("paragraph layout");
+        let mut pad = crate::inkpad::Pad::of_page(page);
+        let mut stroke = Stroke::new(Tool::Pen, Rgb(0, 0, 0), 4.0);
+        stroke.dabs.extend([Dab::new(120.0, 40.0, 0.5), Dab::new(150.0, 40.0, 0.5)]);
+        assert!(pad.drawing.add(stroke));
+        pad.save().expect("ink file");
+
+        h.state_mut().open_page(page);
+        let assert_layout = |app: &NoteCraftApp, table: usize, paragraph: usize| {
+            let ed = app.editor.as_ref().expect("editor");
+            assert!(matches!(ed.blocks[table], notecraft_formats::Block::Table { .. }), "the table is at {table}");
+            assert_eq!(ed.columns.of(table), Some([210.0, 290.0].as_slice()), "table widths move with the table");
+            assert_eq!(ed.justified.align_of(paragraph), Some(justify::Align::Center), "alignment moves with the paragraph");
+            assert_eq!(notecraft_store::page::table_columns(page).expect("saved widths").of(table), ed.columns.of(table));
+            assert_eq!(notecraft_store::page::justified(page).expect("saved alignment").align_of(paragraph), ed.justified.align_of(paragraph));
+        };
+        assert_layout(h.state(), 1, 2);
+        let pad = h.state_mut().pad.as_mut().expect("page ink");
+        pad.hold_touching((100.0, 20.0, 170.0, 60.0));
+        let bounds = pad.held_bounds().expect("ink selected");
+        assert!(h.state_mut().insert_ink_text("Reviewed handwriting", bounds));
+        assert_layout(h.state(), 0, 1);
+        h.state_mut().undo();
+        assert_layout(h.state(), 1, 2);
+        h.state_mut().redo();
+        assert_layout(h.state(), 0, 1);
+    }
+
     /// #542: a new page's first text takes the default body font, Noto Sans.
     #[test]
     fn a_new_page_starts_in_the_default_body_font() {
@@ -21472,7 +21523,6 @@ mod page_open_tests {
     }
 
     /// Steps the window until `done` holds, for at most ten seconds.
-    #[cfg(unix)]
     fn step_until(h: &mut H, done: impl Fn(&H) -> bool) {
         let until = std::time::Instant::now() + Duration::from_secs(10);
         while !done(h) && std::time::Instant::now() < until {
