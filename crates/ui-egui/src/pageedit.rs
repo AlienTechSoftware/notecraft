@@ -2152,6 +2152,21 @@ pub(crate) fn after_picture_tops_id() -> egui::Id {
     egui::Id::new("blocks-after-a-picture-tops")
 }
 
+/// Where each block drawn this frame starts: its number, its top and the left and right of the
+/// column it is in. The page's menu reads it to know which paragraph it was opened over (issue #530).
+pub(crate) fn block_tops_id() -> egui::Id {
+    egui::Id::new("blocks-drawn-tops")
+}
+
+/// The block drawn under `at` this frame: the one in the same column that starts last above it.
+pub fn block_at(ctx: &egui::Context, at: egui::Pos2) -> Option<usize> {
+    ctx.data(|d| d.get_temp::<Vec<(usize, f32, f32, f32)>>(block_tops_id()))?
+        .into_iter()
+        .filter(|&(_, top, left, right)| top <= at.y + 1.0 && (left..=right).contains(&at.x))
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(block, ..)| block)
+}
+
 fn next_whole_block_image(blocks: &[Block], from: usize, shown_title: &str) -> Option<usize> {
     let image = from.checked_add(1)?;
     (blocks.get(image).is_some_and(|block| matches!(block, Block::Image { .. })) && !is_title_echo(blocks, image, shown_title)).then_some(image)
@@ -2732,6 +2747,8 @@ pub fn show_blocks(
         // Where this block starts, so a frame can be drawn around it afterwards: the block
         // the caret is in gets one, the way a container is outlined in OneNote.
         let top = ui.cursor().min.y;
+        let column = ui.max_rect().x_range();
+        ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<(usize, f32, f32, f32)>>(block_tops_id()).push((i, top, column.min, column.max)));
         // The block right after a picture: where it starts is where the words that follow stay
         // when the picture is lifted out of the box (see `containers`). Only these are noted, so
         // a long page does not pay for it.

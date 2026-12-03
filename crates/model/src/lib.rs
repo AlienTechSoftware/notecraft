@@ -4,6 +4,7 @@
 //! Node kinds, page formats, the rules for folder and file names, ids, time, and
 //! a few small text helpers. No file system access and no dependencies.
 
+pub mod anchors;
 pub mod color;
 pub mod container;
 pub mod format;
@@ -11,6 +12,7 @@ pub mod id;
 pub mod justify;
 pub mod kind;
 pub mod kv;
+pub mod linked;
 pub mod names;
 pub mod paper;
 pub mod tablecols;

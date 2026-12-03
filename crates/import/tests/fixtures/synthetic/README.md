@@ -21,6 +21,9 @@ in HTML and CMGFM formats.
 | `asset-pack.one` | PNG, SVG, attached text file, and a picture with missing data. |
 | `versions (On 1-2-2026).one` | Newest copy of one synthetic section. |
 | `versions (On 1-2-2025).one` | Older copy; excluded by default version selection. |
+| `issue-416-shape.one` | Blank titled page, a repeated title, and a last page with distinct synthetic text (issue #416). |
+| `nested-levels.one` | Page levels 1 to 3 in mixed order, with a level 3 page directly under a level 1 page. |
+| `groups/` | Section groups as folders: a loose section, an outer group with a section, and a nested inner group. |
 | `broken.one` | Truncated section beside valid sections; must be reported without stopping the import. |
 | `colors/Work/.onetoc2` | Synthetic notebook color, section colors, section identities, and an undefined TOC color. |
 | `colors/Work/Planning.one` | Synthetic section color overridden by the matching TOC entry. |
