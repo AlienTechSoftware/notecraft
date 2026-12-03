@@ -21807,46 +21807,12 @@ fn a_pdf_attachment_is_previewed_page_by_page_in_the_code_view() {
     }
 }
 
-/// A recogniser that says what the test tells it to, and records whether the microphone was
-/// closed.
-#[derive(Clone, Default)]
-struct ScriptedCaptions {
-    events: std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<craft_voice_runtime::RuntimeEvent>>>,
-    stopped: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
-}
-
-impl ScriptedCaptions {
-    fn say(&self, event: craft_voice_runtime::RuntimeEvent) {
-        self.events.lock().expect("script").push_back(event);
-    }
-    fn closed(&self) -> bool {
-        self.stopped.load(std::sync::atomic::Ordering::SeqCst) || self.cancelled.load(std::sync::atomic::Ordering::SeqCst)
-    }
-}
-
-impl notecraft_ui_egui::app::CaptionStream for ScriptedCaptions {
-    fn poll(&mut self) -> Vec<craft_voice_runtime::RuntimeEvent> {
-        self.events.lock().expect("script").drain(..).collect()
-    }
-    fn stop(&self) {
-        self.stopped.store(true, std::sync::atomic::Ordering::SeqCst);
-    }
-    fn cancel(&self) {
-        self.cancelled.store(true, std::sync::atomic::Ordering::SeqCst);
-        self.stop();
-    }
-}
-
 /// Issue #300: View > Live Captions shows a bar that says what it listens to (the microphone, not
-/// what apps play) and that words are recognised on this computer. The microphone is open only
-/// between Start and Stop, the dot and its words say when, and Stop, closing the bar, an error and
-/// closing the window all close it. Captions go on across the recogniser's stretches, and go in the
-/// page only when Insert into Page is pressed, in both page formats.
+/// what apps play) and that words are recognised on this computer. Opening it does not open the
+/// microphone; with no recogniser, Start says so and nothing listens; Close hides the bar. What
+/// the recogniser says, and its errors, are tested with the real runtime in `app::live_captions`.
 #[test]
-fn live_captions_listen_only_between_start_and_stop_and_go_in_the_page_only_when_inserted() {
-    use craft_voice_core::Transcript;
-    use craft_voice_runtime::RuntimeEvent;
+fn live_captions_bar_says_what_it_hears_and_opens_the_microphone_only_on_start() {
     use notecraft_model::PageFormat;
     for format in [PageFormat::Html, PageFormat::Cmgfm] {
         let (_t, app, s) = sample_app("ui-live-captions");
@@ -21854,14 +21820,6 @@ fn live_captions_listen_only_between_start_and_stop_and_go_in_the_page_only_when
         let mut h = sized_harness(app, if format == PageFormat::Html { DARK } else { LIGHT }, egui::vec2(1400.0, 900.0));
         h.state_mut().open_path(&page.to_string_lossy());
         settle(&mut h);
-        let streams: std::sync::Arc<std::sync::Mutex<Vec<(u64, ScriptedCaptions)>>> = Default::default();
-        let made = streams.clone();
-        h.state_mut().set_caption_starter(Box::new(move |session, _device, _language| {
-            let script = ScriptedCaptions::default();
-            made.lock().expect("streams").push((session, script.clone()));
-            Ok(Box::new(script))
-        }));
-        let stream = |n: usize| streams.lock().expect("streams")[n].clone();
         let captions = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["liveCaptions"].clone();
 
         h.get_by_label("View").click();
@@ -21870,93 +21828,22 @@ fn live_captions_listen_only_between_start_and_stop_and_go_in_the_page_only_when
         settle(&mut h);
         assert_eq!(captions(&mut h)["open"], true);
         assert_eq!(captions(&mut h)["listening"], "off", "opening the bar does not open the microphone");
-        assert!(streams.lock().expect("streams").is_empty());
         assert_eq!(h.query_all_by_label_contains("Captions come from the microphone only").count(), 1, "it says what is captioned");
         assert_eq!(h.query_all_by_label("Press Start to caption what the microphone hears.").count(), 1);
-
-        h.get_by_label("Start").click();
-        settle(&mut h);
-        assert_eq!(captions(&mut h)["listening"], "starting");
-        let (first_session, first) = stream(0);
-        first.say(RuntimeEvent::Ready { session: first_session });
-        first.say(RuntimeEvent::Progress { session: first_session, seconds: 1.0, level: 0.4 });
-        first.say(RuntimeEvent::Transcript(Transcript::new(first_session, 1, "the quarterly budget", false)));
-        settle(&mut h);
-        assert_eq!(captions(&mut h)["listening"], "on");
-        assert_eq!(h.query_all_by_label("Listening to the microphone").count(), 1, "the bar says the microphone is open");
-        assert_eq!(captions(&mut h)["text"], "the quarterly budget");
-        assert!(h.query_all_by_label_contains("the quarterly budget").count() >= 1, "the words are shown");
-        assert!(!h.state().body().unwrap_or_default().contains("quarterly"), "captions are not put in the page by themselves");
+        assert_eq!(h.query_all_by_label("Microphone closed").count(), 1, "the bar says the microphone is closed");
         review(&mut h, &format!("live_captions_{format:?}"));
 
-        // A full stretch: the next starts at once, and the last one's words are finished meanwhile.
-        first.say(RuntimeEvent::Stopped { session: first_session });
-        settle(&mut h);
-        assert_eq!(streams.lock().expect("streams").len(), 2, "the next stretch is listening");
-        let (second_session, second) = stream(1);
-        first.say(RuntimeEvent::Transcript(Transcript::new(first_session, 2, "the quarterly budget is ready", true)));
-        second.say(RuntimeEvent::Ready { session: second_session });
-        second.say(RuntimeEvent::Transcript(Transcript::new(second_session, 1, "ship it", false)));
-        settle(&mut h);
-        assert_eq!(captions(&mut h)["text"], "the quarterly budget is ready ship it");
-        assert_eq!(captions(&mut h)["finishing"], 0);
-
-        h.get_by_label("Stop").click();
-        settle(&mut h);
-        assert!(second.closed(), "Stop closes the microphone");
-        assert_eq!(captions(&mut h)["listening"], "off");
-        second.say(RuntimeEvent::Transcript(Transcript::new(second_session, 2, "ship it today", true)));
-        settle(&mut h);
-        assert_eq!(captions(&mut h)["text"], "the quarterly budget is ready ship it today", "the last words are still finished");
-        assert_eq!(h.query_all_by_label("Microphone closed").count(), 1);
-
-        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
-        settle(&mut h);
-        h.get_by_label("Insert into Page").click();
-        settle(&mut h);
-        assert!(
-            h.state().body().unwrap_or_default().contains("the quarterly budget is ready ship it today"),
-            "{format:?}: Insert into Page puts them in the page"
-        );
-
-        // Closing the bar closes the microphone and drops the captions.
+        // The test binary has no Whisper program beside it and none is chosen for dictation.
         h.get_by_label("Start").click();
         settle(&mut h);
-        let (third_session, third) = stream(2);
-        third.say(RuntimeEvent::Ready { session: third_session });
-        settle(&mut h);
-        h.state_mut().toggle_live_captions();
-        settle(&mut h);
-        assert!(third.closed(), "closing the bar closes the microphone");
-        assert_eq!(captions(&mut h)["open"], false);
-        assert_eq!(captions(&mut h)["text"], "", "captions are not kept");
-
-        // An error closes the microphone and says why.
-        h.state_mut().toggle_live_captions();
-        h.state_mut().start_live_captions();
-        settle(&mut h);
-        let (fourth_session, fourth) = stream(3);
-        fourth.say(RuntimeEvent::Error { session: fourth_session, message: "The microphone opened but sent no audio for 5 seconds.".into() });
-        settle(&mut h);
-        assert!(fourth.closed(), "an error closes the microphone");
-        assert_eq!(captions(&mut h)["listening"], "off");
-        assert_eq!(h.query_all_by_label_contains("Captions stopped: The microphone opened but sent no audio").count(), 1);
-
-        // Closing the window closes it too.
-        h.state_mut().start_live_captions();
-        settle(&mut h);
-        let (_, fifth) = stream(4);
-        h.state_mut().before_close();
-        assert!(fifth.closed(), "closing the window closes the microphone");
+        assert_eq!(captions(&mut h)["listening"], "off", "nothing listens without a recogniser");
+        assert!(captions(&mut h)["problem"].is_string(), "{format:?}: it says why");
+        assert_eq!(h.query_all_by_label_contains("Captions stopped:").count(), 1);
         assert_eq!(h.state().captions_listening(), notecraft_ui_egui::app::Listening::Off);
 
-        // A microphone that cannot be opened says so, and nothing listens.
-        h.state_mut().set_caption_starter(Box::new(|_, _, _| Err("no microphone is connected".into())));
         h.state_mut().toggle_live_captions();
         settle(&mut h);
-        h.get_by_label("Start").click();
-        settle(&mut h);
-        assert_eq!(captions(&mut h)["listening"], "off");
-        assert_eq!(h.query_all_by_label("Captions stopped: no microphone is connected").count(), 1);
+        assert_eq!(captions(&mut h)["open"], false, "View > Live Captions hides the bar again");
+        assert_eq!(captions(&mut h)["problem"], serde_json::Value::Null, "closing the bar clears what it said");
     }
 }

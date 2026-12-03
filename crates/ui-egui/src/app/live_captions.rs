@@ -23,32 +23,6 @@ use serde_json::{Value, json};
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 use super::microphone_privacy as platform;
 
-/// A stretch of listening: the voice runtime, or in tests a script of what it would say.
-pub trait CaptionStream {
-    /// What has happened since the last call.
-    fn poll(&mut self) -> Vec<RuntimeEvent>;
-    /// Close the microphone; the words heard are still finished.
-    fn stop(&self);
-    /// Close the microphone and drop the words not yet finished.
-    fn cancel(&self);
-}
-
-impl CaptionStream for Runtime {
-    fn poll(&mut self) -> Vec<RuntimeEvent> {
-        Runtime::poll(self)
-    }
-    fn stop(&self) {
-        Runtime::stop(self);
-    }
-    fn cancel(&self) {
-        Runtime::cancel(self);
-    }
-}
-
-/// Starts the recogniser for a stretch: its session number, the microphone (`None` for the
-/// system's default) and the language. Tests give one that needs no microphone.
-pub type CaptionStarter = Box<dyn Fn(u64, Option<String>, &str) -> Result<Box<dyn CaptionStream>, String>>;
-
 /// The settings captions keep: the microphone and the language chosen in the bar.
 const DEVICE_KEY: &str = "captions_device";
 const LANGUAGE_KEY: &str = "captions_language";
@@ -86,11 +60,11 @@ pub(super) struct Captions {
     pub open: bool,
     listening: Listening,
     /// The stretch being heard now.
-    runtime: Option<Box<dyn CaptionStream>>,
+    runtime: Option<Runtime>,
     /// Its session number; every stretch has a new one.
     session: u64,
     /// Stretches whose microphone is closed and whose last words are still being recognised.
-    finishing: Vec<(u64, Box<dyn CaptionStream>)>,
+    finishing: Vec<(u64, Runtime)>,
     /// What each stretch said, by session, in the order they were heard.
     heard: Vec<(u64, String)>,
     /// The loudest sound in the last moment, 0 to 1.
@@ -101,7 +75,6 @@ pub(super) struct Captions {
     device: Option<String>,
     language: String,
     devices: Option<Result<Vec<String>, String>>,
-    starter: Option<CaptionStarter>,
 }
 
 impl Captions {
@@ -119,7 +92,6 @@ impl Captions {
             device: settings.get(DEVICE_KEY).filter(|d| !d.trim().is_empty()),
             language: settings.get(LANGUAGE_KEY).filter(|l| LANGUAGES.iter().any(|(code, _)| code == l)).unwrap_or_else(|| "auto".into()),
             devices: None,
-            starter: None,
         }
     }
 
@@ -167,11 +139,6 @@ impl NoteCraftApp {
         self.captions.problem = None;
     }
 
-    /// Replaces how a stretch is started: tests use a recogniser that needs no microphone.
-    pub fn set_caption_starter(&mut self, starter: CaptionStarter) {
-        self.captions.starter = Some(starter);
-    }
-
     /// Whether the microphone is open for captions.
     pub fn captions_listening(&self) -> Listening {
         self.captions.listening
@@ -207,18 +174,13 @@ impl NoteCraftApp {
     fn start_caption_stretch(&mut self) -> Result<(), String> {
         self.captions.session += 1;
         let (session, device, language) = (self.captions.session, self.captions.device.clone(), self.captions.language.clone());
-        let runtime = match &self.captions.starter {
-            Some(start) => start(session, device, &language)?,
-            None => {
-                let mut config = self.caption_recogniser().ok_or_else(|| {
-                    self.captions.no_recogniser = true;
-                    crate::tl_id!("ui.captions_no_recogniser").to_string()
-                })?;
-                config.language = language;
-                Box::new(Runtime::start(session, Box::new(config), device)?)
-            }
-        };
-        self.captions.runtime = Some(runtime);
+        // The recogniser is looked for first, so a computer without one never opens the microphone.
+        let mut config = self.caption_recogniser().ok_or_else(|| {
+            self.captions.no_recogniser = true;
+            crate::tl_id!("ui.captions_no_recogniser").to_string()
+        })?;
+        config.language = language;
+        self.captions.runtime = Some(Runtime::start(session, Box::new(config), device)?);
         Ok(())
     }
 
@@ -243,6 +205,11 @@ impl NoteCraftApp {
         for (_, runtime) in &mut self.captions.finishing {
             events.extend(runtime.poll());
         }
+        self.take_caption_events(events);
+    }
+
+    /// Acts on what the recogniser said: words shown, the next stretch started, errors told.
+    fn take_caption_events(&mut self, events: Vec<RuntimeEvent>) {
         for event in events {
             match event {
                 RuntimeEvent::Ready { session } if session == self.captions.session && self.captions.runtime.is_some() => {
@@ -458,5 +425,121 @@ impl NoteCraftApp {
             "language": self.captions.language,
             "problem": self.captions.problem,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::*;
+    use super::Listening;
+    use craft_voice_core::Transcript;
+    use craft_voice_runtime::{Runtime, RuntimeEvent, WhisperConfig, audio::PcmAudio};
+    use notecraft_store::{Settings, testing::TempDir};
+
+    /// A window with a page open and the caret in its first paragraph, in `format`.
+    fn app(format: PageFormat) -> (TempDir, NoteCraftApp) {
+        let t = TempDir::new("live-captions");
+        let settings = Settings::at(t.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("privacy preference");
+        settings.set("pressure_unavailable_never", "true").expect("test preference");
+        let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        session.run("notebook.create", &params(&[("name", "Captions"), ("format", format.id())])).expect("notebook");
+        let body = if format == PageFormat::Html { "<p>Agenda</p>\n" } else { "Agenda\n" };
+        session.run("page.save", &params(&[("path", "captions/new-section-1/untitled-page"), ("body", body)])).expect("page");
+        let mut app = NoteCraftApp::new(session);
+        app.open_page(&t.path().join("notebooks/captions/new-section-1/untitled-page"));
+        let ed = app.editor.as_mut().expect("editor");
+        ed.caret = Some(pageedit::Caret { block: 0, text: pageedit::caret_text(&ed.blocks[0]), selection: (0, 0), ..Default::default() });
+        (t, app)
+    }
+
+    fn words(session: u64, revision: u64, text: &str, is_final: bool) -> RuntimeEvent {
+        RuntimeEvent::Transcript(Transcript::new(session, revision, text, is_final))
+    }
+
+    /// A recogniser run for real on a moment of silence, with a Whisper program that is not there:
+    /// it fails as a broken one would, and never opens a microphone.
+    fn broken_stretch(t: &TempDir, session: u64) -> Runtime {
+        let config = WhisperConfig::new(t.path().join("missing-whisper"), t.path().join("missing-model"), t.path().into());
+        Runtime::from_audio(session, Box::new(config), PcmAudio::new(vec![0; 160]).expect("audio")).expect("worker")
+    }
+
+    fn poll_until(app: &mut NoteCraftApp, done: impl Fn(&NoteCraftApp) -> bool) {
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !done(app) && std::time::Instant::now() < end {
+            app.poll_captions();
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+
+    /// Issue #300: what the recogniser says is shown as it is heard, a newer reading of a stretch
+    /// replaces the older one, words go on across stretches, and nothing goes in the page until
+    /// Insert into Page, in both page formats.
+    #[test]
+    fn captions_are_shown_as_heard_and_go_in_the_page_only_when_inserted() {
+        for format in PageFormat::ALL {
+            let (_t, mut app) = app(format);
+            app.toggle_live_captions();
+            assert!(app.captions.open);
+            assert_eq!(app.captions_listening(), Listening::Off, "opening the bar does not open the microphone");
+            app.captions.session = 1;
+            app.captions.listening = Listening::Starting;
+            app.take_caption_events(vec![
+                RuntimeEvent::Progress { session: 1, seconds: 0.5, level: 0.4 },
+                words(1, 1, "the quarterly budget", false),
+            ]);
+            assert_eq!(app.captions.level, 0.4);
+            assert_eq!(app.captions.text(), "the quarterly budget");
+            let before = app.editor.as_ref().expect("editor").blocks.clone();
+            app.take_caption_events(vec![words(1, 2, "the quarterly budget is ready", true), words(2, 1, "ship it", false)]);
+            assert_eq!(app.captions.text(), "the quarterly budget is ready ship it");
+            assert_eq!(app.editor.as_ref().expect("editor").blocks, before, "{format:?}: captions do not change the page by themselves");
+            app.insert_captions();
+            let body = app.body().unwrap_or_default();
+            assert!(body.contains("the quarterly budget is ready ship it"), "{format:?}: Insert into Page puts them in: {body}");
+            assert!(body.contains("Agenda"), "{format:?}: and keeps what was there");
+            app.close_live_captions();
+            assert!(!app.captions.open);
+            assert_eq!(app.captions.text(), "", "captions are not kept once the bar is closed");
+        }
+    }
+
+    /// Issue #300: an error from the stretch listening now closes the microphone and says why; one
+    /// from an older stretch being finished loses only that stretch's words. The error comes from
+    /// the real voice runtime with a Whisper program that is not there.
+    #[test]
+    fn errors_close_the_microphone_and_say_why() {
+        let (t, mut app) = app(PageFormat::Cmgfm);
+        app.toggle_live_captions();
+        app.captions.session = 3;
+        app.captions.listening = Listening::On;
+        app.captions.runtime = Some(broken_stretch(&t, 3));
+        poll_until(&mut app, |app| app.captions.problem.is_some());
+        assert_eq!(app.captions_listening(), Listening::Off, "an error closes the microphone");
+        assert!(app.captions.runtime.is_none());
+        assert!(app.captions.problem.is_some(), "and says why");
+
+        app.captions.problem = None;
+        app.captions.session = 5;
+        app.captions.listening = Listening::On;
+        app.captions.finishing.push((4, broken_stretch(&t, 4)));
+        poll_until(&mut app, |app| app.captions.problem.is_some());
+        assert!(app.captions.finishing.is_empty(), "the older stretch is dropped");
+        assert_eq!(app.captions_listening(), Listening::On, "the stretch listening now is not");
+        app.before_close();
+        assert_eq!(app.captions_listening(), Listening::Off, "closing the window closes the microphone");
+    }
+
+    /// Issue #300: with no Whisper program, neither the bundled one nor one chosen for dictation,
+    /// Start says so and the microphone is never opened.
+    #[test]
+    fn start_without_a_recogniser_says_so_and_never_opens_the_microphone() {
+        let (_t, mut app) = app(PageFormat::Html);
+        app.toggle_live_captions();
+        app.start_live_captions();
+        assert_eq!(app.captions_listening(), Listening::Off);
+        assert!(app.captions.runtime.is_none(), "nothing listens");
+        assert!(app.captions.no_recogniser);
+        assert_eq!(app.captions.problem.as_deref(), Some(crate::tl_id!("ui.captions_no_recogniser")));
     }
 }

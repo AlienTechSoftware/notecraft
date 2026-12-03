@@ -111,7 +111,7 @@ mod transcribe;
 #[cfg(feature = "voice")]
 mod voice;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
-pub use live_captions::{CaptionStarter, CaptionStream, Listening};
+pub use live_captions::Listening;
 
 #[cfg(any(feature = "voice", all(not(target_arch = "wasm32"), not(target_os = "android"))))]
 fn voice_cache_root(session: &Session) -> Result<PathBuf, String> {
