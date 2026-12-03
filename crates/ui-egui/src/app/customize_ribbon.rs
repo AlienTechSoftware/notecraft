@@ -95,12 +95,15 @@ impl NoteCraftApp {
                                 },
                             );
                             ui.checkbox(&mut group.shown, crate::tl_id!("ui.custom_group_shown"));
+                            // i18n-exempt: arrow and cross glyphs, named by their hover text
                             if ui.small_button("\u{25B2}").on_hover_text(crate::tl_id!("ui.move_up")).clicked() {
                                 shift = Some((i, -1));
                             }
+                            // i18n-exempt: arrow and cross glyphs, named by their hover text
                             if ui.small_button("\u{25BC}").on_hover_text(crate::tl_id!("ui.move_down")).clicked() {
                                 shift = Some((i, 1));
                             }
+                            // i18n-exempt: arrow and cross glyphs, named by their hover text
                             if ui.small_button("\u{2715}").on_hover_text(crate::tl_id!("ui.remove_custom_group")).clicked() {
                                 remove = Some(i);
                             }
@@ -127,12 +130,15 @@ impl NoteCraftApp {
                     for (i, command) in group.commands.iter().enumerate() {
                         ui.horizontal(|ui| {
                             ui.label(command.label());
+                            // i18n-exempt: arrow and cross glyphs, named by their hover text
                             if ui.small_button("\u{25B2}").on_hover_text(crate::tl_id!("ui.move_up")).clicked() {
                                 nudge = Some((i, -1));
                             }
+                            // i18n-exempt: arrow and cross glyphs, named by their hover text
                             if ui.small_button("\u{25BC}").on_hover_text(crate::tl_id!("ui.move_down")).clicked() {
                                 nudge = Some((i, 1));
                             }
+                            // i18n-exempt: arrow and cross glyphs, named by their hover text
                             if ui.small_button("\u{2715}").on_hover_text(crate::tl_id!("ui.remove_command")).clicked() {
                                 drop = Some(i);
                             }

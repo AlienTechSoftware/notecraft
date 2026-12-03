@@ -12845,7 +12845,7 @@ impl NoteCraftApp {
                             .small()
                             .color(tokens.muted),
                         )
-                        .on_hover_text(names.join("\n"));
+                        .on_hover_text(names.join("\n")); // i18n-exempt: line break between recording names
                     }
                     ui.add_space(2.0);
                 }
