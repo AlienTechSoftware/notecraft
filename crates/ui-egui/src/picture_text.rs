@@ -239,6 +239,7 @@ impl Dialog {
                         ui.colored_label(t.warn, crate::i18n::format_message_id("ui.picture_text_failed", &[("error", why)]));
                     }
                 }
+                let mut equation = None;
                 // The text to review: what was read, or for handwriting also what was not, where the
                 // person types what it says, so the ink can become text without recognition.
                 if self.state == State::Ready || (handwriting && !self.reading()) {
@@ -261,14 +262,15 @@ impl Dialog {
                     });
                     // The equation as it will look in the page, so a wrong symbol shows before it goes in.
                     if math {
+                        equation = crate::ink_text::equation(&self.text);
                         ui.add_space(6.0);
                         ui.label(crate::tl_id!("ui.ink_to_math_preview"));
                         egui::Frame::new().fill(t.panel).inner_margin(8.0).corner_radius(4.0).show(ui, |ui| {
                             ui.set_min_width(ui.available_width());
-                            if self.text.trim().is_empty() {
-                                ui.weak(crate::tl_id!("ui.ink_to_math_nothing_yet"));
+                            if let Some(tex) = &equation {
+                                crate::mathview::display(ui, tex, 20.0, t.text);
                             } else {
-                                crate::mathview::display(ui, self.text.trim(), 20.0, t.text);
+                                ui.weak(crate::tl_id!("ui.ink_to_math_nothing_yet"));
                             }
                         });
                     }
@@ -294,7 +296,7 @@ impl Dialog {
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if handwriting {
-                            let ready = !self.reading() && !self.text.trim().is_empty();
+                            let ready = !self.reading() && if math { equation.is_some() } else { !self.text.trim().is_empty() };
                             let insert = if math { crate::tl_id!("ui.ink_to_math_insert") } else { crate::tl_id!("ui.ink_to_text_insert") };
                             if crate::app::modal_button_enabled(ui, t, insert, true, ready).clicked() {
                                 out.insert = Some(self.text.clone());

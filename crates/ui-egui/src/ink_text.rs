@@ -128,12 +128,24 @@ pub fn save_picture(picture: &image::GrayImage) -> Result<(ReviewFolder, PathBuf
     Ok((folder, path))
 }
 
-/// The TeX of an equation as the page keeps it: one line, without the `$$` a person may have typed
-/// round it. `None` when nothing is left.
+/// The TeX of an equation as the page keeps it: one line, without a matching pair of outer
+/// dollar delimiters. A lone or escaped dollar within the TeX is not a delimiter.
 pub fn equation(tex: &str) -> Option<String> {
     let tex = tex.split_whitespace().collect::<Vec<_>>().join(" ");
-    let tex = tex.trim().trim_start_matches("$$").trim_end_matches("$$").trim().trim_matches('$').trim().to_string();
-    (!tex.is_empty()).then_some(tex)
+    if tex.is_empty() || tex.bytes().all(|b| b == b'$') {
+        return None;
+    }
+
+    let open = tex.bytes().take_while(|&b| b == b'$').count();
+    let trailing = tex.bytes().rev().take_while(|&b| b == b'$').count();
+    // A backslash escapes the first dollar of a trailing run, not the rest.
+    let escapes = tex[..tex.len() - trailing].bytes().rev().take_while(|&b| b == b'\\').count();
+    let close = trailing.saturating_sub(escapes % 2);
+    if matches!(open, 1 | 2) && close == open {
+        let inner = tex[open..tex.len() - close].trim();
+        return (!inner.is_empty()).then(|| inner.to_owned());
+    }
+    Some(tex)
 }
 
 /// The text as paragraphs: one a line, without the blank lines.
@@ -210,6 +222,20 @@ mod tests {
         assert_eq!(equation(r"$$\frac{a}{b}$$").as_deref(), Some(r"\frac{a}{b}"));
         assert_eq!(equation(r"$e^{i\pi}$").as_deref(), Some(r"e^{i\pi}"));
         assert_eq!(equation(" $$ \n $$ "), None);
+    }
+
+    #[test]
+    fn equation_keeps_escaped_and_unmatched_dollars() {
+        for input in [r"x + \$", r"$x + \$", r"x + \$$", "$x$$", "$$x$", "$x", "x$"] {
+            assert_eq!(equation(input).as_deref(), Some(input));
+        }
+        assert_eq!(equation(r"$x + \$$").as_deref(), Some(r"x + \$"));
+        assert_eq!(equation(r"$$x + \$$$").as_deref(), Some(r"x + \$"));
+        assert_eq!(equation(r"$$x + \$ $$").as_deref(), Some(r"x + \$"));
+        assert_eq!(equation(r"$x \\$").as_deref(), Some(r"x \\"));
+        for empty in ["", " ", "$", "$$", "$ $", "$$ $$"] {
+            assert_eq!(equation(empty), None, "{empty:?}");
+        }
     }
 
     #[test]

@@ -4568,6 +4568,10 @@ fn open_ink_review(h: &mut Harness<'_, NoteCraftApp>, button: &str) {
 /// test window has no recognition models, so the TeX is typed: the correction path.
 #[test]
 fn ink_to_math_reviews_the_equation_and_puts_it_where_the_ink_was() {
+    use egui_kittest::kittest::NodeT as _;
+
+    let _pixels = support::gui::pixel_test();
+    const TEX: &str = r"\frac{a}{b} = x^2";
     for (format, label) in [("md", "ui-ink-to-math-md"), ("html", "ui-ink-to-math-html")] {
         let (_t, mut app, s) = sample_app(label);
         let page = if format == "md" { &s.md_page } else { &s.html_page };
@@ -4604,12 +4608,34 @@ fn ink_to_math_reviews_the_equation_and_puts_it_where_the_ink_was() {
         let edit = h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).rect();
         ask(&mut h, "ui.click", json!({"x": edit.center().x, "y": edit.center().y})).expect("click the TeX");
         settle(&mut h);
-        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).type_text(r"\frac{a}{b} = x^2");
-        settle(&mut h);
-        assert!(h.query_by_label("Type the equation above to see it here.").is_none(), "the equation is drawn as it will look");
+        let enter_tex = |h: &mut Harness<'_, NoteCraftApp>, value: &str| {
+            ask(h, "ui.key", json!({"key": "A", "ctrl": true})).expect("select the TeX");
+            settle(h);
+            h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).type_text(value);
+            settle(h);
+        };
+        enter_tex(&mut h, "$$");
+        assert!(h.get_by_label("Insert Equation").accesskit_node().is_disabled(), "empty delimiters cannot replace the ink");
+        assert!(h.query_by_label("Type the equation above to see it here.").is_some());
+
         if format == "md" {
+            let preview = |h: &mut Harness<'_, NoteCraftApp>| {
+                let label = h.get_by_label("As it will look:").rect();
+                let img = support::gui::render(h).expect("render the equation review");
+                // Capture the centered equation below its label, not the source edit above it.
+                image::imageops::crop_imm(&img, img.width() / 2 - 140, label.bottom().round() as u32 + 10, 280, 40).to_image()
+            };
+            enter_tex(&mut h, TEX);
+            let expected = preview(&mut h);
+            enter_tex(&mut h, r"\frac{a}{b} = z^2");
+            assert!(expected != preview(&mut h), "the rendered preview must distinguish x and z");
+            enter_tex(&mut h, &format!("$$ {TEX} $$"));
+            assert!(expected == preview(&mut h), "outer delimiters must not change the rendered preview");
             review(&mut h, "ink-to-math-review");
+        } else {
+            enter_tex(&mut h, &format!("$$ {TEX} $$"));
         }
+        assert!(!h.get_by_label("Insert Equation").accesskit_node().is_disabled(), "a whole equation is insertable");
         h.get_by_label("Insert Equation").click();
         settle(&mut h);
         assert!(h.query_by_label("Insert Equation").is_none(), "the review closes");
@@ -4624,19 +4650,19 @@ fn ink_to_math_reviews_the_equation_and_puts_it_where_the_ink_was() {
         if format == "md" {
             review(&mut h, "ink-to-math-inserted");
         }
-        let file = page.join(if format == "md" { "index.md" } else { "index.html" });
-        let mut saved = String::new();
-        for _ in 0..150 {
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        loop {
             settle(&mut h);
-            saved = std::fs::read_to_string(&file).unwrap_or_default();
-            if saved.contains(r"\frac{a}{b} = x^2") {
-                break;
+            if let Ok(saved) = notecraft_store::page::load_page(page) {
+                let (blocks, _) = notecraft_formats::boxes::read(saved.format, &saved.body);
+                if matches!(blocks.last(), Some(notecraft_formats::Block::MathBlock(tex, _)) if tex == TEX) {
+                    break;
+                }
             }
-            std::thread::sleep(Duration::from_millis(20));
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            assert!(!remaining.is_zero(), "the last block in the {format} page was not saved as the expected display equation");
+            std::thread::sleep(Duration::from_millis(20).min(remaining));
         }
-        // A display equation in either format: `$$` lines in CMGFM, NoteCraft's display math in HTML.
-        let display = saved.contains(r"\frac{a}{b} = x^2") && (format != "md" || saved.contains("$$"));
-        assert!(display, "saved as a display equation in the {format} page: {saved}");
 
         ask(&mut h, "ui.undo", json!({})).expect("undo");
         settle(&mut h);
