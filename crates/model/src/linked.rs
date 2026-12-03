@@ -10,7 +10,8 @@
 //! linked: a1b2c3d4=1, 77e0ab12=2
 //! ```
 //!
-//! A source is only ever one the person chose: a web address, a file, or another NoteCraft page.
+//! A source is only ever one the person chose: a web address, a file, another NoteCraft page, or a
+//! moment in a recording they made of the page (issue #261).
 //! Nothing is recorded unless a session was started, and nothing leaves the page.
 
 /// What kind of thing a source is, which decides how it is opened again.
@@ -22,6 +23,9 @@ pub enum Kind {
     File,
     /// A NoteCraft page, by its `notecraft:` link.
     Page,
+    /// A moment in a recording beside the page (issue #261): `assets/<name>#t=<seconds>`, the
+    /// time the paragraph was written while it was being recorded. Played in NoteCraft.
+    Recording,
 }
 
 impl Kind {
@@ -30,6 +34,7 @@ impl Kind {
             Kind::Web => "web",
             Kind::File => "file",
             Kind::Page => "page",
+            Kind::Recording => "recording",
         }
     }
 
@@ -38,6 +43,7 @@ impl Kind {
             "web" => Some(Kind::Web),
             "file" => Some(Kind::File),
             "page" => Some(Kind::Page),
+            "recording" => Some(Kind::Recording),
             _ => None,
         }
     }
@@ -73,9 +79,35 @@ impl Source {
             Kind::Web => target.split("://").nth(1).unwrap_or(target).trim_end_matches('/').to_string(),
             Kind::File => target.rsplit(['/', '\\']).find(|p| !p.is_empty()).unwrap_or(target).to_string(),
             Kind::Page => target.split(['?', '#']).next().unwrap_or(target).rsplit('/').find(|p| !p.is_empty()).unwrap_or(target).to_string(),
+            // Never made from typed text: a recording's moments come from recording it.
+            Kind::Recording => target.to_string(),
         };
         Some(Source { kind, target: target.to_string(), title })
     }
+
+    /// The moment `seconds` into the recording `link` (`assets/<name>`), named by the file and
+    /// the time.
+    pub fn recording(link: &str, seconds: f64) -> Source {
+        let seconds = seconds.max(0.0);
+        let name = link.rsplit('/').next().unwrap_or(link);
+        Source { kind: Kind::Recording, target: format!("{link}#t={seconds:.1}"), title: format!("{name} {}", clock(seconds)) }
+    }
+
+    /// The recording a [`Kind::Recording`] source names, and the second in it.
+    pub fn recording_moment(&self) -> Option<(&str, f64)> {
+        if self.kind != Kind::Recording {
+            return None;
+        }
+        let (link, time) = self.target.rsplit_once("#t=")?;
+        Some((link, time.parse::<f64>().ok().filter(|t| t.is_finite() && *t >= 0.0)?))
+    }
+}
+
+/// A time as minutes and seconds, or hours, minutes and seconds past an hour: `2:05`, `1:02:05`.
+pub fn clock(seconds: f64) -> String {
+    let whole = seconds.max(0.0) as u64;
+    let (h, m, s) = (whole / 3600, whole / 60 % 60, whole % 60);
+    if h > 0 { format!("{h}:{m:02}:{s:02}") } else { format!("{m}:{s:02}") }
 }
 
 /// How many sources and links one page keeps.
@@ -238,6 +270,23 @@ mod tests {
         let file = Source::from_text("\"C:\\papers\\report.pdf\"").expect("file");
         assert_eq!((file.kind, file.target.as_str(), file.title.as_str()), (Kind::File, "C:\\papers\\report.pdf", "report.pdf"));
         assert_eq!(Source::from_text("   "), None);
+    }
+
+    #[test]
+    fn a_moment_in_a_recording_names_its_file_and_time_and_reads_back() {
+        let moment = Source::recording("assets/Meeting 2026-12-03.wav", 125.34);
+        assert_eq!(moment.kind, Kind::Recording);
+        assert_eq!(moment.target, "assets/Meeting 2026-12-03.wav#t=125.3");
+        assert_eq!(moment.title, "Meeting 2026-12-03.wav 2:05");
+        assert_eq!(moment.recording_moment(), Some(("assets/Meeting 2026-12-03.wav", 125.3)));
+        let mut l = Linked::default();
+        assert!(l.link("dddd4444", &moment));
+        let (sources, links) = write(&l);
+        assert_eq!(parse(&sources, &links).source_of("dddd4444"), Some(&moment));
+        assert_eq!(clock(3725.0), "1:02:05");
+        assert_eq!(Source::from_text("https://a.org").expect("web").recording_moment(), None);
+        let broken = Source { kind: Kind::Recording, target: "assets/a.wav#t=soon".into(), title: String::new() };
+        assert_eq!(broken.recording_moment(), None);
     }
 
     #[test]

@@ -22040,3 +22040,122 @@ fn live_captions_bar_says_what_it_hears_and_opens_the_microphone_only_on_start()
         assert_eq!(captions(&mut h)["problem"], serde_json::Value::Null, "closing the bar clears what it said");
     }
 }
+
+/// A recording command that does what a video recorder does: writes its file at once, then
+/// records until it is stopped.
+fn video_command_recording(sample: &std::path::Path) -> String {
+    if cfg!(windows) {
+        format!("cmd /c \"copy /y {} {{file}} >nul & ping -n 60 127.0.0.1 >nul\"", sample.display())
+    } else {
+        format!("sh -c \"cp {} $0; sleep 60\" {{file}}", sample.display())
+    }
+}
+
+fn wait_for_recording(h: &mut Harness<'_, NoteCraftApp>, done: impl Fn(&Value) -> bool) -> Value {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        h.run_steps(2);
+        let state = look_at(h)["recording"].clone();
+        if done(&state) || std::time::Instant::now() > end {
+            return state;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(30));
+    }
+}
+
+/// Issue #261: Insert > Record Video runs the recording command into a file beside the page,
+/// named by the page. The bar says it is recording; Pause ends the part and Resume starts the
+/// next; Stop puts a link to each part under the caret's paragraph in one step Undo takes back,
+/// in both formats. The command is a real program that writes its file and runs until stopped.
+#[test]
+fn record_video_records_parts_beside_the_page_and_links_them_at_stop() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (t, app, s) = sample_app("ui-record-video");
+        let page = if format == PageFormat::Html { &s.html_page } else { &s.md_page };
+        let mut h = sized_harness(app, if format == PageFormat::Html { DARK } else { LIGHT }, egui::vec2(1400.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let sample = t.path().join("camera.mkv");
+        std::fs::write(&sample, b"a recorded video").expect("sample");
+        h.state_mut().session_mut().settings.set("video_record_tool", &video_command_recording(&sample)).expect("command");
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        let before = h.state().body().unwrap_or_default().to_string();
+
+        h.get_by_label("Insert").click();
+        settle(&mut h);
+        h.get_by_label("Record Video").click();
+        settle(&mut h);
+        let state = look_at(&mut h)["recording"]["recording"].clone();
+        assert_eq!(state["media"], "video", "{format:?}: {state}");
+        assert!(state["link"].as_str().is_some_and(|l| l.starts_with("assets/") && l.ends_with(".mkv")), "{state}");
+        assert_eq!(h.query_all_by_label("Recording video").count(), 1, "the bar says it is recording");
+        assert_eq!(h.query_all_by_label_contains("Recording video. Notes you write now").count(), 1, "and the status line says what it does");
+        review(&mut h, &format!("record_video_{format:?}"));
+
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        h.get_by_label("Pause").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["recording"]["recording"]["paused"], true);
+        assert_eq!(h.query_all_by_label("Paused").count(), 1);
+        h.get_by_label("Resume").click();
+        settle(&mut h);
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        h.get_by_label("Stop").click();
+        let state = wait_for_recording(&mut h, |s| s["recording"].is_null());
+        settle(&mut h);
+        assert!(state["recording"].is_null(), "{format:?}: {state}");
+        let body = h.state().body().unwrap_or_default().to_string();
+        let links: Vec<&str> = body.match_indices("assets/").map(|(at, _)| &body[at..]).filter(|l| l.contains(".mkv")).collect();
+        assert!(links.len() >= 2, "{format:?}: both parts are linked: {body}");
+        let videos: Vec<_> = std::fs::read_dir(page.join("assets"))
+            .expect("assets")
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().extension().is_some_and(|x| x == "mkv"))
+            .collect();
+        assert_eq!(videos.len(), 2, "{format:?}: two parts beside the page");
+        assert!(videos.iter().any(|v| v.file_name().to_string_lossy().contains("-part-2.mkv")));
+        for video in &videos {
+            assert_eq!(std::fs::read(video.path()).expect("video"), b"a recorded video");
+        }
+
+        ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+        settle(&mut h);
+        assert_eq!(h.state().body().unwrap_or_default(), before, "{format:?}: one Undo takes the links back");
+    }
+}
+
+/// Issue #261: a recording that cannot start says why and leaves the page as it was: here a
+/// recording command that is not there, and, in a build without microphone support, Record Audio.
+#[test]
+fn a_recording_that_cannot_start_says_why_and_changes_nothing() {
+    let (t, app, s) = sample_app("ui-record-fails");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let before = h.state().body().unwrap_or_default().to_string();
+    let missing = t.path().join("no-such-recorder");
+    h.state_mut().session_mut().settings.set("video_record_tool", &format!("{} {{file}}", missing.display())).expect("command");
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Record Video").click();
+    settle(&mut h);
+    assert!(look_at(&mut h)["recording"]["recording"].is_null(), "nothing is recording");
+    assert_eq!(h.query_all_by_label_contains("Cannot run").count(), 1, "the recording command dialog says why");
+    assert_eq!(h.query_all_by_label("Recording command").count(), 1);
+    h.get_by_label("Cancel").click();
+    settle(&mut h);
+    if !cfg!(feature = "voice") {
+        h.get_by_label("Record Audio").click();
+        settle(&mut h);
+        assert!(look_at(&mut h)["recording"]["recording"].is_null());
+        assert_eq!(h.query_all_by_label_contains("Recording could not start").count(), 1);
+    }
+    assert_eq!(h.state().body().unwrap_or_default(), before);
+    let assets = s.md_page.join("assets");
+    let left: Vec<_> = std::fs::read_dir(&assets)
+        .map(|d| d.filter_map(|e| e.ok()).filter(|e| e.path().extension().is_some_and(|x| x == "mkv" || x == "wav")).collect())
+        .unwrap_or_default();
+    assert!(left.is_empty(), "no recording file is left behind: {left:?}");
+}
