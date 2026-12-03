@@ -22159,3 +22159,223 @@ fn a_recording_that_cannot_start_says_why_and_changes_nothing() {
         .unwrap_or_default();
     assert!(left.is_empty(), "no recording file is left behind: {left:?}");
 }
+
+/// One frame of contacts as the window layer (egui-winit) sends them, put through the app's
+/// touch routing as the window's host does before egui reads the frame (issues #667, #670).
+fn routed_frame(h: &mut Harness<'_, NoteCraftApp>, events: Vec<egui::Event>) {
+    let ctx = h.ctx.clone();
+    let time = ctx.input(|i| i.time);
+    let mut raw = egui::RawInput { events, time: Some(time), viewport_id: egui::ViewportId::ROOT, ..Default::default() };
+    h.state_mut().route_touches(&ctx, &mut raw);
+    h.input_mut().events.extend(raw.events);
+    h.step();
+}
+
+/// One contact's events in a frame, as egui-winit sends them: the touch, then, for the contact
+/// it follows, a move and a press as it starts, a move as it moves, and a release with the
+/// pointer leaving as it lifts. A finger reports no force; on Android it now reports none
+/// either (vendor/winit, issue #665).
+fn contact_events(id: u64, phase: egui::TouchPhase, pos: egui::Pos2, force: Option<f32>, followed: bool) -> Vec<egui::Event> {
+    let mut events = vec![egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(id), phase, pos, force }];
+    let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    if followed {
+        match phase {
+            egui::TouchPhase::Start => {
+                events.push(egui::Event::PointerMoved(pos));
+                events.push(button(true));
+            }
+            egui::TouchPhase::Move => events.push(egui::Event::PointerMoved(pos)),
+            egui::TouchPhase::End => {
+                events.push(button(false));
+                events.push(egui::Event::PointerGone);
+            }
+            egui::TouchPhase::Cancel => events.push(egui::Event::PointerGone),
+        }
+    }
+    events
+}
+
+fn finger_tap(h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2) {
+    routed_frame(h, contact_events(1, egui::TouchPhase::Start, at, None, true));
+    routed_frame(h, contact_events(1, egui::TouchPhase::End, at, None, true));
+}
+
+fn finger_drag(h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, by: egui::Vec2) {
+    routed_frame(h, contact_events(1, egui::TouchPhase::Start, from, None, true));
+    for n in 1..=5 {
+        routed_frame(h, contact_events(1, egui::TouchPhase::Move, from + by * (n as f32 / 5.0), None, true));
+    }
+    routed_frame(h, contact_events(1, egui::TouchPhase::End, from + by, None, true));
+}
+
+fn long_page(h: &mut Harness<'_, NoteCraftApp>, s: &Sample) {
+    let mut body = String::new();
+    for i in 0..60 {
+        body.push_str(&format!("Filler paragraph number {i} with nothing in it.\n\n"));
+    }
+    page_of(h, s, "Long page", &body);
+}
+
+/// Issues #665 and #670: in Type, a finger's tap on the page puts the caret where it lands and
+/// draws nothing, and a finger's drag moves the page instead of selecting words or drawing.
+#[test]
+fn in_type_a_finger_taps_the_caret_in_and_drags_the_page() {
+    let (_t, app, s) = sample_app("ui-finger-type");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1200.0, 760.0));
+    long_page(&mut h, &s);
+    let first = h.get_by_label_contains("Filler paragraph number 0 ").rect();
+    let at = egui::pos2(first.min.x + 30.0, first.center().y);
+    finger_tap(&mut h, at);
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/ink/pointer").and_then(Value::as_str), Some("write"), "a finger does not pick up the pen: {v}");
+    assert_eq!(v.pointer("/ink/strokes").and_then(Value::as_u64), Some(0), "and draws nothing: {v}");
+    let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert!(caret["text"].as_str().unwrap_or_default().contains("number 0"), "the tap put the caret in the first paragraph: {caret}");
+
+    let before = v.pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0);
+    // From low on the shown page, up: the page follows the finger.
+    finger_drag(&mut h, at + egui::vec2(0.0, 300.0), egui::vec2(0.0, -280.0));
+    settle(&mut h);
+    let v = look_at(&mut h);
+    let after = v.pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0);
+    assert!(after > before + 100.0, "the drag moved the page up under the finger: {before} -> {after}");
+    let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert_eq!(caret["at"], caret["anchor"], "nothing was selected: {caret}");
+    assert_eq!(v.pointer("/ink/strokes").and_then(Value::as_u64), Some(0), "nothing was drawn: {v}");
+}
+
+/// Issue #667: Draw with Touch. With it on, a finger draws with the pen in hand; with it off,
+/// a finger moves the page and only a pen draws. The choice is kept.
+#[test]
+fn draw_with_touch_decides_whether_a_finger_draws() {
+    let (t, app, s) = sample_app("ui-draw-with-touch");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    long_page(&mut h, &s);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    let strokes = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/ink/strokes").and_then(Value::as_u64).unwrap_or(0);
+    let words = h.state().page_rect().expect("the page's words");
+    let at = words.min + egui::vec2(200.0, 200.0);
+
+    // No pen used yet: a finger draws, as it always did.
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    finger_drag(&mut h, at, egui::vec2(80.0, 10.0));
+    settle(&mut h);
+    assert_eq!(strokes(&mut h), 1, "a finger draws while no pen has been used");
+
+    // Off: the finger moves the page, and leaves no ink.
+    h.get_by_label("Draw with Touch").click();
+    settle(&mut h);
+    let settings = std::fs::read_to_string(t.path().join("settings.toml")).unwrap_or_default();
+    assert!(settings.contains("draw_with_touch = \"false\""), "the choice is kept: {settings}");
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    finger_drag(&mut h, at + egui::vec2(0.0, 60.0), egui::vec2(60.0, -120.0));
+    settle(&mut h);
+    assert_eq!(strokes(&mut h), 1, "with Draw with Touch off a finger draws nothing");
+
+    // A pen still draws, and a palm that lands while it writes adds nothing.
+    let from = at + egui::vec2(0.0, 100.0);
+    routed_frame(&mut h, contact_events(9, egui::TouchPhase::Start, from, Some(0.6), true));
+    routed_frame(&mut h, contact_events(9, egui::TouchPhase::Move, from + egui::vec2(30.0, 0.0), Some(0.6), true));
+    let palm = from + egui::vec2(160.0, 140.0);
+    routed_frame(&mut h, contact_events(3, egui::TouchPhase::Start, palm, None, false));
+    routed_frame(&mut h, contact_events(9, egui::TouchPhase::Move, from + egui::vec2(60.0, 4.0), Some(0.6), true));
+    routed_frame(&mut h, contact_events(3, egui::TouchPhase::Move, palm + egui::vec2(20.0, 0.0), None, false));
+    routed_frame(&mut h, contact_events(9, egui::TouchPhase::End, from + egui::vec2(80.0, 4.0), Some(0.6), true));
+    routed_frame(&mut h, contact_events(3, egui::TouchPhase::End, palm + egui::vec2(20.0, 0.0), None, false));
+    settle(&mut h);
+    assert_eq!(strokes(&mut h), 2, "the pen's stroke, and nothing from the palm");
+}
+
+/// Issue #666: Draw > Add opened with a finger stays open. A finger's lift also tells egui the
+/// pointer has gone, and the menu used to read that as a tap outside it and close in the same
+/// frame. The next tap adds exactly one tool and closes it.
+#[test]
+fn a_finger_opens_add_and_picks_one_tool() {
+    let (_t, mut app, s) = sample_app("ui-finger-add-tool");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    let rack = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label("Pencil grey").count();
+    let before = rack(&h);
+    let add = h.get_by_label("Add").rect().center();
+    finger_tap(&mut h, add);
+    settle(&mut h);
+    let item = h.query_by_label("Add Pencil").map(|n| n.rect().center());
+    let item = item.expect("the Add menu stayed open after the tap that opened it");
+    finger_tap(&mut h, item);
+    settle(&mut h);
+    assert!(h.query_by_label("Add Pencil").is_none(), "picking a tool closed the menu");
+    assert_eq!(rack(&h), before + 1, "one pencil was added to the rack");
+}
+
+/// Issue #677: under a finger the ribbon slides with the swipe, so its overflow arrows give
+/// their room back; a mouse press brings them back for the mouse.
+#[test]
+fn the_ribbon_arrows_step_aside_for_a_finger() {
+    let (_t, mut app, s) = sample_app("ui-finger-ribbon-arrows");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(700.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    let right = "Show more of the ribbon to the right";
+    assert!(h.query_by_label(right).is_some(), "a mouse sees the arrow");
+    // A finger touches the ribbon (and lifts without moving): no arrow for it.
+    let undo = h.get_by_label("Undo stroke").rect().center();
+    routed_frame(&mut h, contact_events(1, egui::TouchPhase::Start, undo + egui::vec2(0.0, 200.0), None, true));
+    routed_frame(&mut h, contact_events(1, egui::TouchPhase::End, undo + egui::vec2(0.0, 200.0), None, true));
+    settle(&mut h);
+    assert!(h.query_by_label(right).is_none(), "the arrow steps aside for a finger");
+    // A mouse press, with no touch, brings it back.
+    let page = h.state().page_rect().map_or(egui::pos2(400.0, 600.0), |r| r.center());
+    h.input_mut().events.push(egui::Event::PointerMoved(page));
+    h.input_mut().events.push(egui::Event::PointerButton {
+        pos: page,
+        button: egui::PointerButton::Primary,
+        pressed: true,
+        modifiers: egui::Modifiers::NONE,
+    });
+    h.step();
+    h.input_mut().events.push(egui::Event::PointerButton {
+        pos: page,
+        button: egui::PointerButton::Primary,
+        pressed: false,
+        modifiers: egui::Modifiers::NONE,
+    });
+    settle(&mut h);
+    assert!(h.query_by_label(right).is_some(), "the mouse has its arrow again");
+}
+
+/// Issue #636: a status message too long for the footer opens whole when it is tapped, wrapped
+/// to the window, so a phone can read all of an error.
+#[test]
+fn a_cut_status_message_opens_whole() {
+    let (_t, mut app, s) = sample_app("ui-status-whole");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(420.0, 820.0));
+    settle(&mut h);
+    let long = "The folder could not be opened because Android did not let NoteCraft read it. The last part of this message is the one that matters: grant access and try again.";
+    h.state_mut().alert("status-test", "NoteCraft", long);
+    settle(&mut h);
+    h.get_by_label("OK").click();
+    settle(&mut h);
+    // The footer keeps the whole line as its name, for a screen reader, but shows it cut short.
+    let shown = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label_contains("grant access and try again").count();
+    let footer = shown(&h);
+    h.get_by_label_contains("The folder could not be opened").click();
+    settle(&mut h);
+    assert_eq!(shown(&h), footer + 1, "the tap opened the whole message");
+    for node in h.query_all_by_label_contains("grant access and try again") {
+        let r = node.rect();
+        assert!(r.max.x <= 420.0 + 0.5, "the message is wrapped inside the window: {r:?}");
+    }
+    h.get_by_label("OK").click();
+    settle(&mut h);
+    assert_eq!(shown(&h), footer, "OK closes it");
+}

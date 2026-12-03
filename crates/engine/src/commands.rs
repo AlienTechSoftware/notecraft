@@ -16,6 +16,9 @@ use std::path::{Path, PathBuf};
 pub type Params = BTreeMap<String, String>;
 
 pub const RIBBON_LAYOUT_KEY: &str = "ribbon_layout";
+/// Draw > Draw with Touch (issue #667): "true" when a finger draws with the tool in hand,
+/// "false" when only a pen draws and a finger moves the page. Absent until it is chosen.
+pub const DRAW_WITH_TOUCH_KEY: &str = "draw_with_touch";
 
 /// The saved preference for the ribbon's command layout.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
@@ -628,6 +631,16 @@ fn default_format_set(s: &mut Session, p: &Params) -> Result<Output, EngineError
 fn ribbon_layout_set(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let layout = RibbonLayout::parse(req(p, "layout")?).ok_or_else(|| EngineError::BadParam("layout must be classic or simplified".into()))?;
     s.settings.set(RIBBON_LAYOUT_KEY, layout.as_setting())?;
+    Ok(Output::None)
+}
+
+fn draw_with_touch_set(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let on = match req(p, "on")?.trim() {
+        "true" => "true",
+        "false" => "false",
+        _ => return Err(EngineError::BadParam("on must be true or false".into())),
+    };
+    s.settings.set(DRAW_WITH_TOUCH_KEY, on)?;
     Ok(Output::None)
 }
 
@@ -1368,6 +1381,13 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
         run: ribbon_layout_set,
     },
     CommandSpec {
+        id: "ink.draw_with_touch",
+        label: "Choose whether a finger draws",
+        params: "on (required): true, a finger draws with the tool in hand; false, a finger moves the page and only a pen draws",
+        changes_tree: false,
+        run: draw_with_touch_set,
+    },
+    CommandSpec {
         id: "ocr.refresh",
         label: "Read the text and boxes of the pictures in a page",
         params: "path (required): the page, relative to the notebooks folder
@@ -1652,6 +1672,21 @@ mod tests {
         assert_eq!(session(&t).settings.get("ribbon_layout").as_deref(), Some("simplified"));
         s.run("ribbon.layout", &layout("classic")).expect("restore Classic");
         assert_eq!(session(&t).settings.get("ribbon_layout").as_deref(), Some("classic"));
+    }
+
+    /// Issue #667: Draw > Draw with Touch is kept as the setting the window reads at start.
+    #[test]
+    fn draw_with_touch_command_keeps_the_choice() {
+        let t = TempDir::new("draw-with-touch-command");
+        let mut s = session(&t);
+        let on = |value| p(&[("on", value)]);
+        assert_eq!(s.settings.get(DRAW_WITH_TOUCH_KEY), None, "not chosen yet");
+        s.run("ink.draw_with_touch", &on("false")).expect("pen only");
+        assert_eq!(session(&t).settings.get(DRAW_WITH_TOUCH_KEY).as_deref(), Some("false"));
+        assert!(s.run("ink.draw_with_touch", &on("maybe")).is_err());
+        assert_eq!(session(&t).settings.get(DRAW_WITH_TOUCH_KEY).as_deref(), Some("false"), "a bad value changes nothing");
+        s.run("ink.draw_with_touch", &on("true")).expect("fingers draw");
+        assert_eq!(session(&t).settings.get(DRAW_WITH_TOUCH_KEY).as_deref(), Some("true"));
     }
 
     #[test]

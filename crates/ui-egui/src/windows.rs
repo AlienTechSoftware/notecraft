@@ -63,6 +63,13 @@ impl Host {
         self.with_view(id, |app| if plain { app.queue_keyboard_paste_plain() } else { app.queue_keyboard_paste() });
     }
 
+    /// What each finger and pen on the glass is, for the window this input is for (issues #667
+    /// and #670).
+    pub fn route_touches(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        let id = raw.viewport_id;
+        self.with_view(id, |app| app.route_touches(ctx, raw));
+    }
+
     pub fn take_events(&mut self, id: egui::ViewportId) -> Vec<egui::Event> {
         self.with_view(id, NoteCraftApp::take_events).unwrap_or_default()
     }

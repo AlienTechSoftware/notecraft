@@ -117,6 +117,9 @@ impl eframe::App for Shell {
         if back {
             self.app.system_back();
         }
+        // A finger on the page pans it and a tap puts the caret there; a palm under a pen goes
+        // nowhere (issues #665, #667, #670).
+        self.app.route_touches(ctx, raw_input);
         raw_input.events.extend(self.app.take_events());
     }
 

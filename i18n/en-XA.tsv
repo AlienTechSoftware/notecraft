@@ -52,6 +52,7 @@
 @id	ui.address	$$$Address@@@
 @id	ui.all_backups	$$$All backups@@@
 @id	ui.android_no_file_picker	$$$Android cannot show this file dialog yet. Notebooks are in Android/data/com.alientechsoftware.notecraft/files/NoteCraft.@@@
+@id	ui.show_the_whole_message	$$$Show the whole message@@@
 @id	ui.back_up_automatically	$$$Back up automatically@@@
 @id	ui.back_up_now	$$$Back Up Now@@@
 @id	ui.backed_up_n_notebooks	$$$Backed up {n} notebook(s).@@@
@@ -1232,6 +1233,10 @@
 @id	ui.auto_switch_not_saved	$$$The choice to switch tools with the pen and the trackpad was not saved: {error}@@@
 @id	ui.auto_switch_on	$$$Auto-switch is on: the pen picks up a pen, and typing or the trackpad puts it down.@@@
 @id	ui.auto_switch_tip	$$$When on, a pen touching the page picks up the pen last in hand, and typing or a click with the trackpad puts it down again.@@@
+@id	ui.draw_with_touch	$$$Draw with Touch@@@
+@id	ui.draw_with_touch_off	$$$Draw with Touch is off: a finger moves the page, and only a pen draws.@@@
+@id	ui.draw_with_touch_on	$$$Draw with Touch is on: a finger draws with the tool in hand.@@@
+@id	ui.draw_with_touch_tip	$$$When on, a finger draws with the tool in hand. When off, a finger moves the page and only a pen draws, so a hand resting on the screen leaves no ink.@@@
 @id	ui.recognised_line	$$$Drawn as a straight line. Undo brings back what you drew.@@@
 @id	ui.recognised_rectangle	$$$Drawn as a rectangle. Undo brings back what you drew.@@@
 @id	ui.recognised_ellipse	$$$Drawn as an ellipse. Undo brings back what you drew.@@@

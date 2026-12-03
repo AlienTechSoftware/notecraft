@@ -98,6 +98,7 @@ pub mod template_thumb;
 mod testing_dir;
 pub mod textcolour;
 pub mod theme;
+pub mod touch;
 
 pub use app::NoteCraftApp;
 

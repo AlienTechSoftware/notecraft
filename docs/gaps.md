@@ -21,13 +21,18 @@ Playground hosts with the Files API continue using their existing persistence pa
 The Android app (`android/`, from 2026-11-13) runs the same window as the desktop in an APK
 built by the Packaging workflow. What it does not do yet, each said in the window where it shows:
 
+- **Fingers and pens.** winit 0.30 gave every Android touch a force, so NoteCraft took every
+  finger for a pen: a tap on the page in Type picked up the pen (issue #665). The vendored winit
+  (`vendor/winit/NOTECRAFT.md`) now gives a force only to a stylus or its eraser end, and cancels
+  a contact Android marks as a palm. Checked by build and unit test, not yet on a device.
 - **Not run on a device by the change that added it.** The APK is built, signed and checked
   (`android/test.sh`), and the platform-neutral parts are tested on every CI run, but no emulator
   or phone was available to that change. Startup, drawing, the soft keyboard and the stylus need a
   device check before the first release that claims Android.
-- **No file pickers.** Open a notebook folder, Import, Add file or picture, Print out and Export
-  telemetry say "Android cannot show this file dialog yet". Android's pickers (the Storage Access
-  Framework) need a Java shell, which the APK does not have.
+- **No file pickers.** Open a notebook folder, Change notebooks folder, Import, Add file or
+  picture, Print out and Export telemetry open a message that says "Android cannot show this file
+  dialog yet" (issue #657). Android's pickers (the Storage Access Framework) need a Java shell,
+  which the APK does not have.
 - **No system clipboard.** Copy and paste work inside NoteCraft (egui's own clipboard), not with
   other apps. Android's clipboard is a Java service.
 - **Notebooks live in the app's own storage**, `Android/data/com.alientechsoftware.notecraft/files/NoteCraft`.
@@ -631,8 +636,16 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   caret is the pointer picks up the pen last in hand and that touch draws, and typing with an
   ink tool in hand goes back to the caret, the words landing where it was. Only a contact that
   reports a force counts as a pen, so this works where the pen's pressure arrives (Windows,
-  the web build); a mouse or a finger changes nothing. **Not built:** fingers panning and
-  pinching the canvas while a pen draws.
+  Android, the web build); a mouse or a finger changes nothing. On a touch screen a finger on
+  the page pans it in Type, and a tap puts the caret where it lands; a finger held still for
+  half a second acts as a mouse, so a long press and a drag still selects (issue #670).
+  Draw > Draw with Touch says whether a finger draws with the tool in hand (issue #667). It is
+  offered on Android, and elsewhere once a touch has reached the window, as OneNote offers it
+  only on a touch screen. Until it is chosen, a finger draws until a pen has been used in the window, and then only the pen
+  draws. While a pen is on the glass every finger is taken for a palm and goes nowhere, and a
+  palm already down when the pen lands lets go first. This is checked with recorded event
+  sequences, not yet on a pen tablet (`crates/ui-egui/src/touch.rs`). **Not built:** a palm
+  that lands before the pen and draws a stroke with Draw with Touch on keeps that stroke.
   Draw > Collect All gathers boxes and strokes that drifted apart on the open canvas: every
   empty stretch of the page wider than a small gap, across or down, is closed to that gap, so
   things keep their order and nothing ends up on anything it was not already on. Ink over a

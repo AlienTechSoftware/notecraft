@@ -342,6 +342,12 @@ fn single_letter(key: &egui::Key) -> Option<char> {
     }
 }
 
+/// How wide a message dialog is: 420 points, or the window less a margin when the window is
+/// narrower, so a phone shows the whole message wrapped rather than running off the screen.
+fn message_width(ctx: &Context) -> f32 {
+    420.0f32.min(ctx.content_rect().width() - 56.0).max(160.0)
+}
+
 /// The footer row under the ribbon's groups, where the display options button sits.
 const DISPLAY_FOOTER_H: f32 = 16.0;
 
@@ -1790,6 +1796,12 @@ enum Dialog {
         suppress: bool,
         suppress_forever: bool,
     },
+    /// A message in full, with only OK: the status line's whole text when the line was too
+    /// short to show it (issue #636), or why a button did nothing (issue #657).
+    Message {
+        title: String,
+        message: String,
+    },
     MissingAttachmentIcon {
         page: PathBuf,
         name: String,
@@ -2177,6 +2189,11 @@ pub struct NoteCraftApp {
     /// How readily the pen answers pressure, 0 to 100. 50 leaves the readings as the pen
     /// gave them; above that a light hand lays down more ink.
     sensitivity: u8,
+    /// Draw > Draw with Touch, once chosen (issue #667). `None` follows the pen: fingers draw
+    /// until a pen has been used in this window.
+    draw_with_touch: Option<bool>,
+    /// What each finger and pen on the glass is (issues #667 and #670). See `touch.rs`.
+    touch: crate::touch::Router,
     /// The drawing open in this page, if it has one.
     pad: Option<crate::inkpad::Pad>,
     /// Present only when the host supplies a download facility.
@@ -2329,6 +2346,11 @@ impl NoteCraftApp {
         let rack = notecraft_ink::rack::parse(&session.settings.get(RACK_KEY).unwrap_or_default());
         let nib = session.settings.get(NIB_KEY).and_then(|v| v.trim().parse::<usize>().ok()).unwrap_or(0).min(rack.len() - 1);
         let sensitivity = session.settings.get(SENSITIVITY_KEY).and_then(|v| v.trim().parse::<u8>().ok()).unwrap_or(DEFAULT_SENSITIVITY).min(100);
+        let draw_with_touch = match session.settings.get(notecraft_engine::DRAW_WITH_TOUCH_KEY).as_deref().map(str::trim) {
+            Some("true") => Some(true),
+            Some("false") => Some(false),
+            _ => None,
+        };
         let qat = quickaccess::Config::load(|k| session.settings.get(k));
         // `--first-use` clears the key to an empty value, which counts as not seen.
         let privacy_welcome = session.settings.first_use_pending();
@@ -2486,6 +2508,8 @@ impl NoteCraftApp {
             rack,
             nib,
             sensitivity,
+            draw_with_touch,
+            touch: crate::touch::Router::default(),
             pad: None,
             file_downloads: None,
             rules: session_rules,
@@ -3367,6 +3391,45 @@ impl NoteCraftApp {
                 self.undone.clear();
                 self.step_back(false);
             }
+        }
+    }
+
+    /// Draw > Draw with Touch (issue #667): whether a finger draws with the tool in hand. Until it
+    /// is chosen, a finger draws until a pen has been used in this window, and from then on only
+    /// the pen draws, as OneNote does on a pen tablet.
+    pub fn draws_with_touch(&self) -> bool {
+        self.draw_with_touch.unwrap_or(!self.stylus.sample().pen)
+    }
+
+    /// Whether a finger that comes down on the page pans it (issues #667 and #670). In Type it
+    /// always does: a tap still puts the caret where it lands. With an ink tool in hand it does
+    /// when fingers do not draw. The Panning Hand already pans with any contact.
+    fn fingers_pan(&self) -> bool {
+        match self.pointer {
+            ribbon::Pointer::Write => true,
+            ribbon::Pointer::Pan => false,
+            _ => !self.draws_with_touch(),
+        }
+    }
+
+    /// Decides what each finger and pen on the glass is, before egui reads this frame's input
+    /// (issues #667 and #670; see `touch.rs`). The window's host calls it from its raw input
+    /// hook. It reads where the page was drawn last frame.
+    pub fn route_touches(&mut self, ctx: &Context, raw: &mut egui::RawInput) {
+        let time = raw.time.unwrap_or_else(|| ctx.input(|i| i.time));
+        let page = if self.editor.is_some() && !self.show_source && self.dialog.is_none() && self.backstage.is_none() {
+            self.page_view.or(self.page_rect)
+        } else {
+            None
+        };
+        let fingers_pan = self.fingers_pan();
+        self.touch.route(&mut raw.events, time, |at| {
+            fingers_pan && page.is_some_and(|page| page.contains(at)) && ctx.layer_id_at(at).is_none_or(|layer| layer.order < egui::Order::Foreground)
+        });
+        // A finger held still turns into a mouse after a while: a frame is asked for then, as
+        // nothing else may come to wake the window.
+        if let Some(at) = self.touch.wakes_at() {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64((at - time).max(0.0)));
         }
     }
 
@@ -7857,6 +7920,8 @@ impl NoteCraftApp {
             eraser: self.eraser,
             sensitivity: self.sensitivity,
             pressure_available: self.stylus.sample().pen,
+            // Android always has a touch screen; elsewhere, once a touch has reached the window.
+            draw_with_touch: (cfg!(target_os = "android") || self.stylus.diagnostics().touch_events > 0).then(|| self.draws_with_touch()),
             has_page: self.editor.is_some(),
             has_recycle_notebook: self.recycle_notebook().is_some(),
             page_marked_unread: self.editor.as_ref().is_some_and(|e| self.unread.contains(&e.dir)),
@@ -8692,6 +8757,14 @@ impl NoteCraftApp {
             ribbon::Act::InkSensitivity(v) => {
                 self.sensitivity = v.min(100);
                 let _ = self.session.settings.set(SENSITIVITY_KEY, &self.sensitivity.to_string());
+            }
+            ribbon::Act::DrawWithTouch(on) => {
+                // Kept through the engine's command; not kept, not changed, so the next start
+                // agrees with what the window does now.
+                if self.run("ink.draw_with_touch", &params(&[("on", if on { "true" } else { "false" })])).is_some() {
+                    self.draw_with_touch = Some(on);
+                    self.say(if on { crate::tl_id!("ui.draw_with_touch_on") } else { crate::tl_id!("ui.draw_with_touch_off") });
+                }
             }
             ribbon::Act::InkUndo => self.ink_undo(),
             ribbon::Act::InkRedo => self.ink_redo(),
@@ -15112,10 +15185,32 @@ impl NoteCraftApp {
                 // long error never pushes the default-format control out of view.
                 let whole = self.status.clone();
                 let status_room = (ui.available_width() - 480.0).max(160.0);
-                ui.scope(|ui| {
-                    ui.set_max_width(status_room);
-                    ui.add(egui::Label::new(line).truncate()).on_hover_text(whole);
-                });
+                // A line cut short opens whole when it is clicked or tapped: a touch screen has
+                // no hover to show it (issue #636).
+                let font = egui::TextStyle::Body.resolve(ui.style());
+                let cut = ui.painter().layout_no_wrap(whole.clone(), font, self.tokens.text).size().x + 16.0 > status_room;
+                let open_whole = ui
+                    .scope(|ui| {
+                        ui.set_max_width(status_room);
+                        let label = egui::Label::new(line).truncate();
+                        let label = if cut { label.sense(egui::Sense::click()) } else { label };
+                        let tip = if cut {
+                            format!(
+                                "{whole}
+
+{}",
+                                crate::tl_id!("ui.show_the_whole_message")
+                            )
+                        } else {
+                            whole.clone()
+                        };
+                        let resp = ui.add(label).on_hover_text(tip);
+                        cut && resp.clicked()
+                    })
+                    .inner;
+                if open_whole && self.dialog.is_none() {
+                    self.dialog = Some(Dialog::Message { title: "NoteCraft".to_string(), message: whole });
+                }
                 if let Some(ed) = self.editor.as_ref() {
                     let state = self.page_save_state(ed);
                     ui.separator();
@@ -15415,8 +15510,10 @@ impl NoteCraftApp {
                     .frame(modal_frame(&self.tokens))
                     .show(ctx, |ui| {
                         modal_title(ui, &self.tokens, title.as_str());
-                        ui.set_min_width(420.0);
-                        ui.label(crate::i18n::pseudo_dynamic(message));
+                        let width = message_width(ctx);
+                        ui.set_min_width(width);
+                        ui.set_max_width(width);
+                        ui.add(egui::Label::new(crate::i18n::pseudo_dynamic(message)).wrap());
                         ui.add_space(8.0);
                         ui.checkbox(suppress, crate::tl_id!("ui.don_t_show_this_again_in_this_session"));
                         ui.checkbox(suppress_forever, crate::tl_id!("ui.don_t_show_this_ever"));
@@ -15432,6 +15529,34 @@ impl NoteCraftApp {
                     if *suppress_forever {
                         let _ = self.session.settings.set(&format!("{key}_never"), "true");
                     }
+                    keep = false;
+                }
+            }
+            Dialog::Message { title, message } => {
+                let mut ok = false;
+                egui::Window::new(title.as_str())
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        modal_title(ui, &self.tokens, title.as_str());
+                        let width = message_width(ctx);
+                        ui.set_min_width(width);
+                        ui.set_max_width(width);
+                        // Wrapped to the window, and selectable, so a long error can be read
+                        // whole and copied on a phone.
+                        egui::ScrollArea::vertical().max_height((ctx.content_rect().height() * 0.6).max(120.0)).show(ui, |ui| {
+                            ui.add(egui::Label::new(crate::i18n::pseudo_dynamic(message)).wrap().selectable(true));
+                        });
+                        ui.add_space(12.0);
+                        if modal_button(ui, &self.tokens, crate::tl_id!("ui.ok"), true).clicked() {
+                            ok = true;
+                        }
+                    });
+                if ok || ctx.input(|i| i.key_pressed(Key::Escape)) {
                     keep = false;
                 }
             }
@@ -18306,10 +18431,14 @@ impl NoteCraftApp {
             log::debug!("queued keyboard paste dispatched to paste_here");
             self.paste_here();
         }
-        // A button whose file dialog Android cannot show says so (filepicker.android.rs).
+        // A button whose file dialog Android cannot show says so (filepicker.android.rs), in a
+        // dialog: the status line is cut short on a phone, and the button looked dead (#657).
         #[cfg(target_os = "android")]
         if let Some(notice) = crate::filepicker::take_notice() {
-            self.say(notice);
+            self.say(notice.clone());
+            if self.dialog.is_none() {
+                self.dialog = Some(Dialog::Message { title: "NoteCraft".to_string(), message: notice });
+            }
         }
         if !emoji_picker_open && !modal && !search_focused {
             self.clipboard_keys(ctx);

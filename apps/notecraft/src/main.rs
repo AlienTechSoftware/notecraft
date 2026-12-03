@@ -25,7 +25,7 @@ struct Shell {
 
 impl eframe::App for Shell {
     /// Puts the clicks, keys and text that control requests queued into the next frame.
-    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         // Every key press in the app, for debugging (debug log level).
         for event in &raw_input.events {
             if let egui::Event::Key { key, pressed: true, modifiers, .. } = event {
@@ -37,6 +37,8 @@ impl eframe::App for Shell {
             log::debug!("raw keyboard paste captured before egui clipboard handling (text only: {plain})");
             self.windows.queue_keyboard_paste(raw_input.viewport_id, plain);
         }
+        // A finger on the page pans it, and a palm under a pen goes nowhere (issues #667, #670).
+        self.windows.route_touches(ctx, raw_input);
         raw_input.events.extend(self.windows.take_events(raw_input.viewport_id));
     }
 
