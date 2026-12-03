@@ -409,9 +409,10 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   its section, on sheets of the chosen paper, orientation and margins, preview them, save them as a
   PDF, and send them to a printer. Each sheet is a picture at 200 dots per inch, so the PDF's words
   cannot be selected or searched. A sheet ends at a blank row where it can, otherwise a line may be
-  cut. Sending to a printer uses CUPS on macOS and Linux; on Windows the PDF opens in the system's
-  PDF viewer and is printed from there; Android and the browser save the PDF only. Pages printed
-  together each start on a new sheet; headers, footers and page numbers are not drawn.
+  cut. Sending to a printer lists the system's printers in the dialog, with the default chosen, the
+  printer printed on last remembered, copies and two-sided printing; it uses CUPS on macOS and
+  Linux and the Windows print system on Windows; Android and the browser save the PDF only.
+  Pages printed together each start on a new sheet; headers, footers and page numbers are not drawn.
 - **A dropped file can be copied in, linked, or inserted as a printout.** PDF rasterization is
   native Rust. LibreOffice is still needed to convert Office documents; without a renderer, the
   printout action reports an error rather than creating an incomplete page. **Insert printout on
