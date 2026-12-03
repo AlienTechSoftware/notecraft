@@ -145,6 +145,15 @@ fn unique_name(dir: &Path, name: &str) -> String {
     candidate
 }
 
+/// A free name beside a page for a file about to be written there, such as a recording made as
+/// it is heard (issue #261): the relative link, `assets/<name>`, and the path. The folder is made
+/// if it is missing; the file is not.
+pub fn reserve(page_dir: &Path, name: &str) -> Result<(String, std::path::PathBuf)> {
+    let dir = assets_dir(page_dir)?;
+    let name = unique_name(&dir, &names::safe_file_name(name));
+    Ok((format!("assets/{name}"), dir.join(name)))
+}
+
 /// Stores bytes as an attachment of a page. Returns the relative link, `assets/<name>`.
 pub fn attach_bytes(page_dir: &Path, name: &str, bytes: &[u8]) -> Result<String> {
     if bytes.len() as u64 > MAX_ASSET_BYTES {

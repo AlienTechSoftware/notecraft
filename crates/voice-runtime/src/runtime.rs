@@ -102,6 +102,17 @@ impl Runtime {
         self.cancel.cancel();
         self.stop();
     }
+    /// Cancels and releases the event receiver without joining the worker.
+    pub fn cancel_pending(&mut self) {
+        self.cancel();
+        self.events.take();
+    }
+
+    /// True when joining no longer waits for capture or decoding to finish.
+    pub fn is_finished(&self) -> bool {
+        self.worker.as_ref().is_none_or(JoinHandle::is_finished)
+    }
+
     pub fn poll(&mut self) -> Vec<RuntimeEvent> {
         self.events.as_ref().map(|rx| rx.try_iter().take(32).collect()).unwrap_or_default()
     }
@@ -109,8 +120,7 @@ impl Runtime {
 
 impl Drop for Runtime {
     fn drop(&mut self) {
-        self.cancel();
-        self.events.take();
+        self.cancel_pending();
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }

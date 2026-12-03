@@ -93,14 +93,33 @@ const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
 mod customize_ribbon;
 #[path = "app/linked_notes.rs"]
 mod linked_notes;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+mod live_captions;
+/// The system's microphone privacy settings, for dictation and live captions.
+#[cfg(target_os = "windows")]
+#[path = "app/voice.win.rs"]
+mod microphone_privacy;
+#[cfg(target_os = "macos")]
+#[path = "app/voice.mac.rs"]
+mod microphone_privacy;
 #[path = "app/proofing.rs"]
 mod proofing;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+#[path = "app/recording.rs"]
+mod recording;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+#[path = "app/screen_clip.rs"]
+mod screen_clip;
 #[path = "app/section_locks.rs"]
 mod section_locks;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub use recording::Media;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 mod transcribe;
 #[cfg(feature = "voice")]
 mod voice;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub use live_captions::Listening;
 
 #[cfg(any(feature = "voice", all(not(target_arch = "wasm32"), not(target_os = "android"))))]
 fn voice_cache_root(session: &Session) -> Result<PathBuf, String> {
@@ -1657,6 +1676,22 @@ enum Dialog {
         address: String,
         first: bool,
     },
+    /// Insert > Screen Clipping > Capture Command (issue #172): the command that clips the
+    /// screen, empty for the system's own, and what went wrong with the last clipping, if anything.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    ScreenClipTool {
+        command: String,
+        problem: Option<String>,
+        first: bool,
+    },
+    /// Insert > Record Video > Recording Command (issue #261): the program that records video,
+    /// empty for FFmpeg, and what went wrong with the last recording, if anything.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    VideoTool {
+        command: String,
+        problem: Option<String>,
+        first: bool,
+    },
     /// Insert > Table > Insert Table...: a table of any size up to the limits, typed in.
     InsertTable {
         rows: String,
@@ -1999,6 +2034,9 @@ pub struct NoteCraftApp {
     accessibility_open: bool,
     /// Review > Linked Notes: the pane and the session (issue #522).
     linked_notes: linked_notes::LinkedNotes,
+    /// View > Live Captions: the bar and the microphone it listens to (issue #300).
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    captions: live_captions::Captions,
     /// The keys of the password-protected sections this window unlocked (issue #523).
     section_locks: section_locks::SectionLocks,
     /// Review > Spelling, Language and Thesaurus: the dictionaries, the language and the checker
@@ -2018,7 +2056,7 @@ pub struct NoteCraftApp {
     picture_text: Option<crate::picture_text::Dialog>,
     /// While Ink to Text's review is open (issue #271): the folder its picture is in, removed when the
     /// review closes, and the box round the handwriting, in page points, where the text goes.
-    ink_text: Option<(PathBuf, [f32; 4])>,
+    ink_text: Option<(crate::ink_text::ReviewFolder, [f32; 4])>,
     /// File > Print while its dialog is open (issue #168).
     print: Option<crate::print::Dialog>,
     /// A paste meant for the text box of such a dialog, held while the page is drawn.
@@ -2217,6 +2255,14 @@ pub struct NoteCraftApp {
     queued_alerts: VecDeque<Dialog>,
     /// The clipboard the app reads and writes. The system's, unless the app was built with another.
     clipboard: Box<dyn crate::clipboard::Board>,
+    /// Insert > Screen Clipping while it is in progress (issue #172).
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    screen_clip: Option<screen_clip::ScreenClip>,
+    /// Insert > Record Audio or Record Video in progress, and a recording being played (#261).
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    recording: Option<recording::Recording>,
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    playback: Option<recording::Playback>,
     open_attachment_warning_suppressed: bool,
     welcome_notebook_setup: Option<Box<dyn FnMut(&Path, &str) -> Result<PathBuf, String>>>,
 }
@@ -2263,6 +2309,8 @@ impl NoteCraftApp {
         let session_auto_shapes = session.settings.get("auto_shapes").is_some_and(|v| v.trim() == "true");
         let session_eraser = session.settings.get(ERASER_KEY).and_then(|v| crate::inkpad::Eraser::parse(&v)).unwrap_or_default();
         let session_scratch_out = session.settings.get(SCRATCH_OUT_KEY).is_some_and(|v| v.trim() == "true");
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        let captions = live_captions::Captions::new(&session.settings);
         let session_settings_groups = session.settings.get(crate::ribbon_custom::KEY).unwrap_or_default();
         let session_page_prefs = page_prefs_in(&session.settings);
         let session_auto_switch = session.settings.get("switch_by_device").is_none_or(|v| v.trim() != "false");
@@ -2370,6 +2418,8 @@ impl NoteCraftApp {
             last_find: String::new(),
             accessibility_open: false,
             linked_notes: linked_notes::LinkedNotes::default(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            captions,
             section_locks: section_locks::SectionLocks::default(),
             proofing: session_proofing,
             proofing_list: None,
@@ -2477,6 +2527,12 @@ impl NoteCraftApp {
             muted_alerts: HashSet::new(),
             queued_alerts: VecDeque::new(),
             clipboard: Box::new(crate::clipboard::System),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            screen_clip: None,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            recording: None,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            playback: None,
             open_attachment_warning_suppressed: false,
             #[cfg(feature = "voice")]
             voice,
@@ -2607,9 +2663,18 @@ impl NoteCraftApp {
     /// What the window keeps of where it was left when it closes: the open page written, the zoom,
     /// and how far down the page is scrolled.
     pub fn before_close(&mut self) {
+        // A recording is closed and linked before the page is saved for the last time (#261).
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        {
+            self.end_recording_now();
+            self.playback = None;
+        }
         self.save_now();
         // Nothing this window unlocked is left readable once it is gone (issue #523).
         self.lock_all_sections();
+        // The microphone is never left open behind a closed window (issue #300).
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        self.shut_down_live_captions();
         if self.secondary_window {
             return;
         }
@@ -3750,6 +3815,8 @@ impl NoteCraftApp {
         if shown {
             let clean = self.editor.as_ref().is_some_and(|ed| ed.dirty_since.is_none() && ed.saving.is_none());
             if locked {
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+                self.cancel_screen_clip();
                 if let Some(ed) = self.editor.as_mut() {
                     ed.writable = false;
                     ed.locked = true;
@@ -7665,6 +7732,15 @@ impl NoteCraftApp {
                 }
             }
             Link::File(file) => {
+                // A WAV recording beside the page plays in NoteCraft (issue #261); anything it
+                // cannot play opens as any other file does.
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+                if file.extension().is_some_and(|e| e.eq_ignore_ascii_case("wav"))
+                    && file.starts_with(page.join("assets"))
+                    && self.play_recording(&file, 0.0)
+                {
+                    return;
+                }
                 if self.open_attachment_warning_suppressed {
                     match open_file_for_viewer(&file) {
                         Ok(()) => self.say(crate::i18n::format_message_id("ui.opening_path", &[("path", &self.shown(&file))])),
@@ -8114,6 +8190,22 @@ impl NoteCraftApp {
     }
 
     /// Carries out one thing the ribbon asked for.
+    /// Insert > Screen Clipping for `ui.inspect`; never in progress where it cannot run.
+    fn screen_clip_inspect(&self) -> Value {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        return self.screen_clip_state();
+        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+        json!({ "active": false })
+    }
+
+    /// Recording and playback for `ui.inspect`; there is never either where they cannot run.
+    fn recording_inspect(&self) -> Value {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        return self.recording_state();
+        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+        json!({ "recording": null, "playback": null })
+    }
+
     fn ribbon_act(&mut self, act: ribbon::Act) {
         // A tool chosen is chosen by hand; the automatic switch marks its own choice after this.
         // A tool added to the rack or changed on it is chosen by hand too, once the rack has
@@ -8390,6 +8482,12 @@ impl NoteCraftApp {
                 self.custom_tags = Some(crate::customtags::Dialog::new(notecraft_model::tag::custom()));
             }
             ribbon::Act::InkHelp => self.open_ink_help(),
+            ribbon::Act::LiveCaptions => {
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+                self.toggle_live_captions();
+                #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+                self.say(crate::tl_id!("ui.captions_desktop_required"));
+            }
             ribbon::Act::ImmersiveReader => match self.editor.as_ref() {
                 Some(ed) => self.reader = Some(crate::reader::Reader::new(&ed.title_buf, &ed.blocks, !ed.ink_files.is_empty())),
                 None => self.say(crate::tl_id!("ui.reader_open_a_page")),
@@ -8497,6 +8595,26 @@ impl NoteCraftApp {
             ribbon::Act::PasteMerge => self.paste_merged(),
             ribbon::Act::CopyParagraphLink(block) => self.copy_link_to_paragraph(block),
             ribbon::Act::LinkedNotes => self.toggle_linked_notes(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ribbon::Act::ScreenClip => self.start_screen_clip(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ribbon::Act::ScreenClipTool => self.open_screen_clip_tool(None),
+            // A browser or a phone has no capture tool NoteCraft can run (issue #172).
+            #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+            ribbon::Act::ScreenClip | ribbon::Act::ScreenClipTool => {
+                self.alert("screen-clip-desktop", crate::tl_id!("ui.screen_clipping"), crate::tl_id!("ui.screen_clip_desktop_required"))
+            }
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ribbon::Act::RecordAudio => self.start_recording(recording::Media::Audio),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ribbon::Act::RecordVideo => self.start_recording(recording::Media::Video),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ribbon::Act::VideoTool => self.open_video_tool(None),
+            // A browser or a phone records with its own apps (issue #261).
+            #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+            ribbon::Act::RecordAudio | ribbon::Act::RecordVideo | ribbon::Act::VideoTool => {
+                self.alert("recording-desktop", crate::tl_id!("ui.recording_title"), crate::tl_id!("ui.recording_desktop_required"))
+            }
             ribbon::Act::SectionPassword => self.section_password_for_current(),
             ribbon::Act::LockAllSections => {
                 let locked = self.lock_all_sections();
@@ -8788,6 +8906,17 @@ impl NoteCraftApp {
     /// (each a paragraph), and what the source had for fonts, colours and links stays behind,
     /// since only the text flavour is read. One Undo takes it back.
     fn paste_plain(&mut self) {
+        if self.editor.as_ref().is_some_and(|ed| !ed.locked && ed.writable) {
+            let text = self.clipboard.text();
+            self.insert_plain_text(text, crate::tl_id!("ui.there_is_nothing_on_the_clipboard_to_paste"));
+        } else {
+            self.insert_plain_text(None, "");
+        }
+    }
+
+    /// Puts `text` in the page at the caret as plain words, one paragraph a line, as Keep Text
+    /// Only does with the clipboard's; says `nothing` when there is no text.
+    pub(super) fn insert_plain_text(&mut self, text: Option<String>, nothing: &str) {
         let Some(ed) = self.editor.as_ref() else {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
@@ -8796,8 +8925,8 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.page_is_read_only"));
             return;
         }
-        let Some(text) = self.clipboard.text().filter(|t| !t.is_empty()) else {
-            self.say(crate::tl_id!("ui.there_is_nothing_on_the_clipboard_to_paste"));
+        let Some(text) = text.filter(|t| !t.is_empty()) else {
+            self.say(nothing);
             return;
         };
         let text = text.replace("\r\n", "\n").replace('\r', "\n");
@@ -10447,9 +10576,7 @@ impl NoteCraftApp {
             _ => false,
         };
         if out.closed || inserted {
-            if let Some((folder, _)) = self.ink_text.take() {
-                let _ = std::fs::remove_dir_all(folder);
-            }
+            self.ink_text = None;
         } else {
             self.picture_text = Some(dialog);
         }
@@ -10472,16 +10599,12 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.ink_to_text_no_writing"));
             return;
         };
-        let folder = crate::ink_text::folder();
-        match crate::ink_text::save_picture(&picture, &folder) {
-            Ok(path) => {
-                if let Some((old, _)) = self.ink_text.replace((folder, bounds)) {
-                    let _ = std::fs::remove_dir_all(old);
-                }
+        match crate::ink_text::save_picture(&picture) {
+            Ok((folder, path)) => {
+                self.ink_text = Some((folder, bounds));
                 self.picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Handwriting, vec![path], self.ocr_models()));
             }
             Err(e) => {
-                let _ = std::fs::remove_dir_all(&folder);
                 self.complain(&crate::i18n::format_message_id("ui.ink_to_text_cannot_draw", &[("error", &e)]));
             }
         }
@@ -16177,6 +16300,130 @@ impl NoteCraftApp {
                     keep = false;
                 }
             }
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Dialog::ScreenClipTool { command, problem, first } => {
+                let (mut save, mut clip) = (false, false);
+                let line = command.trim().to_string();
+                let parsed = crate::screenclip::Tool::parse(&line);
+                let valid = line.is_empty() || parsed.is_some();
+                let system = crate::screenclip::system_tool().map(|t| t.line());
+                let backdrop = modal_backdrop(ctx, "screen-clip-backdrop");
+                egui::Window::new(crate::tl_id!("ui.screen_clipping"))
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .fixed_size(vec2(480.0, 0.0))
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        stay_above(ui, backdrop);
+                        modal_title(ui, &self.tokens, crate::tl_id!("ui.screen_clipping"));
+                        if let Some(problem) = problem.as_deref() {
+                            ui.colored_label(self.tokens.warn, problem);
+                            ui.add_space(4.0);
+                        }
+                        ui.label(crate::tl_id!("ui.screen_clip_command_label"));
+                        let field = ui.add(egui::TextEdit::singleline(command).desired_width(460.0).hint_text(system.clone().unwrap_or_default()));
+                        if *first {
+                            field.request_focus();
+                            *first = false;
+                        }
+                        if !valid {
+                            ui.colored_label(self.tokens.warn, crate::tl_id!("ui.screen_clip_bad_command"));
+                        }
+                        let own = match &system {
+                            Some(line) => crate::i18n::format_message_id("ui.screen_clip_system_tool", &[("command", line)]),
+                            None => crate::tl_id!("ui.screen_clip_no_system_tool").to_string(),
+                        };
+                        ui.label(egui::RichText::new(own).size(11.5).color(self.tokens.muted));
+                        ui.label(egui::RichText::new(crate::tl_id!("ui.screen_clip_command_explain")).size(11.5).color(self.tokens.muted));
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false).clicked() || ui.input(|i| i.key_pressed(Key::Escape))
+                            {
+                                keep = false;
+                            }
+                            if modal_button_enabled(ui, &self.tokens, crate::tl_id!("ui.screen_clip_save"), false, valid).clicked() {
+                                save = true;
+                            }
+                            if modal_button_enabled(ui, &self.tokens, crate::tl_id!("ui.screen_clip_save_and_clip"), true, valid).clicked() {
+                                save = true;
+                                clip = true;
+                            }
+                        });
+                    });
+                if save {
+                    let stored = parsed.map(|t| t.line()).unwrap_or_default();
+                    match self.session.settings.set(crate::screenclip::SETTING, &stored) {
+                        Ok(()) => self.say(crate::tl_id!("ui.screen_clip_command_saved")),
+                        Err(e) => self.complain(&e.to_string()),
+                    }
+                    keep = false;
+                }
+                if clip {
+                    self.start_screen_clip();
+                }
+            }
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Dialog::VideoTool { command, problem, first } => {
+                let (mut save, mut record) = (false, false);
+                let line = command.trim().to_string();
+                let parsed = crate::cmdline::Command::parse(&line);
+                let valid = line.is_empty() || parsed.as_ref().is_some_and(|c| c.writes_a_file());
+                let backdrop = modal_backdrop(ctx, "video-tool-backdrop");
+                egui::Window::new(crate::tl_id!("ui.record_video"))
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .fixed_size(vec2(500.0, 0.0))
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        stay_above(ui, backdrop);
+                        modal_title(ui, &self.tokens, crate::tl_id!("ui.record_video"));
+                        if let Some(problem) = problem.as_deref() {
+                            ui.colored_label(self.tokens.warn, problem);
+                            ui.add_space(4.0);
+                        }
+                        ui.label(crate::tl_id!("ui.video_command_label"));
+                        let field = ui.add(egui::TextEdit::singleline(command).desired_width(480.0).hint_text("ffmpeg ... {file}"));
+                        if *first {
+                            field.request_focus();
+                            *first = false;
+                        }
+                        if !valid {
+                            ui.colored_label(self.tokens.warn, crate::tl_id!("ui.video_command_needs_file"));
+                        }
+                        ui.label(egui::RichText::new(crate::tl_id!("ui.video_command_explain")).size(11.5).color(self.tokens.muted));
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false).clicked() || ui.input(|i| i.key_pressed(Key::Escape))
+                            {
+                                keep = false;
+                            }
+                            if modal_button_enabled(ui, &self.tokens, crate::tl_id!("ui.video_command_save"), false, valid).clicked() {
+                                save = true;
+                            }
+                            if modal_button_enabled(ui, &self.tokens, crate::tl_id!("ui.video_command_save_and_record"), true, valid).clicked() {
+                                save = true;
+                                record = true;
+                            }
+                        });
+                    });
+                if save {
+                    let stored = parsed.map(|c| c.line()).unwrap_or_default();
+                    match self.session.settings.set(crate::videorec::SETTING, &stored) {
+                        Ok(()) => self.say(crate::tl_id!("ui.video_command_saved")),
+                        Err(e) => self.complain(&e.to_string()),
+                    }
+                    keep = false;
+                }
+                if record {
+                    self.start_recording(recording::Media::Video);
+                }
+            }
             Dialog::Rename { path, title } => {
                 let mut go = false;
                 egui::Window::new(crate::tl_id!("ui.rename")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(
@@ -17725,6 +17972,9 @@ impl NoteCraftApp {
             "pinnedSearch": self.pinned_search.as_ref().map(|p| json!({"query": p.query, "scope": p.scope, "hits": p.hits.len(), "chosen": p.chosen})),
             "proofing": self.proofing_state(),
             "linkedNotes": self.linked_notes_state(),
+            "screenClip": self.screen_clip_inspect(),
+            "liveCaptions": self.live_captions_inspect(),
+            "recording": self.recording_inspect(),
             "customGroups": self.custom_groups_state(),
             "spokenSearch": self.spoken_search_state(),
             "sectionLocks": self.section_locks_state(),
@@ -17836,6 +18086,19 @@ impl NoteCraftApp {
                     "matches": self.code.find.matches.len(),
                     "current": if self.code.find.matches.is_empty() { Value::Null } else { json!(self.code.find.current + 1) },
                 },
+                // A PDF or Office document's pages (issue #305): whether its text is shown instead,
+                // and the preview's state, page (from 1), pages rendered and in the document, zoom.
+                "documentText": self.code.doc_text,
+                "preview": self.code.preview.as_ref().map(|p| {
+                    let (shown, total) = p.pages();
+                    let status = match &p.status {
+                        crate::docpreview::Status::Rendering(..) => json!("rendering"),
+                        crate::docpreview::Status::Ready => json!("ready"),
+                        crate::docpreview::Status::Cancelled => json!("cancelled"),
+                        crate::docpreview::Status::Failed(why) => json!({"failed": why}),
+                    };
+                    json!({"name": p.name, "status": status, "page": p.page + 1, "rendered": shown, "pages": total, "zoom": p.zoom})
+                }),
             },
             "pageDiagrams": {
                 "found": in_page.len(),
@@ -18102,11 +18365,13 @@ impl NoteCraftApp {
         // paste meant for the field went into the page.
         let find_field = Id::new(("page-find-field", ctx.viewport_id()));
         // On the File screen a paste goes to its text boxes (the Backups and Save a Copy folders),
-        // never into the page hidden behind it. And the Follow-up Task dialog's boxes (issue #551):
-        // its title and notes take a paste.
-        let task_dialog = matches!(self.dialog, Some(Dialog::FollowUp(_)));
+        // never into the page hidden behind it. The Follow-up Task dialog's fields
+        // and the Screen Clipping command field likewise own their clipboard shortcuts.
+        let text_dialog = matches!(self.dialog, Some(Dialog::FollowUp(_)));
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        let text_dialog = text_dialog || matches!(self.dialog, Some(Dialog::ScreenClipTool { .. }));
         let search_focused =
-            self.backstage.is_some() || task_dialog || ctx.memory(|memory| memory.has_focus(search_id) || memory.has_focus(find_field));
+            self.backstage.is_some() || text_dialog || ctx.memory(|memory| memory.has_focus(search_id) || memory.has_focus(find_field));
         if emoji_picker_open {
             self.paste_into_emoji_search(ctx, queued_paste);
         } else if modal {
@@ -18253,6 +18518,15 @@ impl NoteCraftApp {
         self.pinned_search_panel(ui);
         self.accessibility_panel(ui);
         self.linked_notes_panel(ui);
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        {
+            self.poll_screen_clip(&ui.ctx().clone());
+            self.screen_clip_bar(ui);
+        }
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        self.live_captions_bar(ui);
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        self.recording_bars(ui);
         self.spelling_panel(ui);
         self.thesaurus_panel(ui);
         self.page_find_bar(ui);
@@ -21343,5 +21617,15 @@ mod search_hit_tests {
         assert_eq!(find_words_in_blocks(&blocks[..2], "marker", "Marker notes"), Some((1, 7, 13)), "the title's echo is passed over");
         assert_eq!(find_words_in_blocks(&blocks[..2], "marker", ""), Some((0, 0, 6)), "a title not shown is the page's own heading");
         assert_eq!(find_words_in_blocks(&blocks, "absent", ""), None);
+    }
+}
+
+impl NoteCraftApp {
+    /// Live captions for `ui.inspect`; null where there are none (the web and Android).
+    fn live_captions_inspect(&self) -> Value {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        return self.live_captions_state();
+        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+        Value::Null
     }
 }

@@ -207,7 +207,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	इस सत्र में इसी तरह के गायब आइकों के बारे में फिर से चेतावनी न दें
 @id	ui.do_not_warn_again_for_this_file_type_this_session	इस सत्र में इस फ़ाइल प्रकार के लिए फिर से चेतावनी न दें
 @id	ui.dock_to_desktop	डेस्कटॉप पर डॉक करें
-@id	ui.document_renderer_coming_soon	दस्तावेज़ रेंडरर्स जल्द आ रहा है
 @id	ui.don_t_show_this_again_in_this_session	इस सत्र में इसे फिर से न दिखाएं
 @id	ui.don_t_show_this_ever	कभी भी इसे न दिखाएं
 @id	ui.draw	खींचें
@@ -324,7 +323,6 @@
 @id	ui.keep_this_window_above_the_others	इस विंडो को अन्य विंडोओं से ऊपर रखें
 @id	ui.kept_the_original_drawing_file_path	इस पेज की ड्रॉइंग फ़ाइल में ऐसी रेखाएँ थीं जिन्हें NoteCraft संपादित नहीं कर सकता। मूल फ़ाइल {path} के रूप में रखी गई है।
 @id	ui.label	लेबल
-@id	ui.label_not_built	{label} (बिल्ड नहीं हुआ)
 @id	ui.label_not_built_yet	{label}: अभी तक बिल्ड नहीं हुआ
 @id	ui.label_nothing_to_action	{label}: {action} के लिए कुछ नहीं
 @id	ui.language_click_to_change_it	{language}. इसे बदलने के लिए क्लिक करें।
@@ -559,7 +557,6 @@
 @id	ui.read_back_from_it_2	\n से वापस पढ़ें
 @id	ui.read_back_rows_rows_and_columns_columns	{rows} पंक्तियों और {columns} स्तंभों को वापस पढ़ें
 @id	ui.read_only	केवल-पठनीय
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	केवल-पठनीय पाठ निष्कर्षण। पूर्ण दस्तावेज़ रेंडरिंग जल्द आ रही है।
 @id	ui.ready_2	तैयार
 @id	ui.recently_opened	हाल ही में खोला गया
 @id	ui.recording	रिकॉर्डिंग
@@ -661,7 +658,6 @@
 @id	ui.text	पाठ
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	पाठ निरीक्षण नीचे दिखाया गया है।
 @id	ui.text_run_direction	पाठ चला की दिशा
 @id	ui.thank_you_for_trying_notecraft	NoteCraft का उपयोग करने के लिए धन्यवाद!
 @id	ui.that_file_has_nothing_in_it_to_put_back	इस फ़ाइल में वापस रखने के लिए कुछ नहीं है

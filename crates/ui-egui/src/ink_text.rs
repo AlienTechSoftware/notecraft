@@ -5,7 +5,7 @@
 //! The strokes are drawn dark on white whatever their colour, so pale ink reads as well as black.
 //! Highlighter strokes are left out: they lie over words rather than being words.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use notecraft_ink::{Stroke, Tool};
 
@@ -90,20 +90,38 @@ fn disk(out: &mut image::GrayImage, cx: f32, cy: f32, r: f32) {
     }
 }
 
-/// A folder of its own for one reading: the picture and what the recogniser writes beside it.
-/// The window removes it when the review closes.
-pub fn folder() -> PathBuf {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    std::env::temp_dir().join(format!("notecraft-ink-to-text-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
+/// Owns the scratch picture and recognition output for one review.
+pub struct ReviewFolder(PathBuf);
+
+impl ReviewFolder {
+    fn create(path: PathBuf) -> std::io::Result<Self> {
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt as _;
+            builder.mode(0o700);
+        }
+        // Never reuse or clean up a directory we did not create.
+        builder.create(&path)?;
+        Ok(Self(path))
+    }
 }
 
-/// Writes the picture of the writing into `folder` and gives its path.
-pub fn save_picture(picture: &image::GrayImage, folder: &Path) -> Result<PathBuf, String> {
-    std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
-    let path = folder.join("handwriting.png");
+impl Drop for ReviewFolder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Writes a review picture into its own private scratch directory.
+pub fn save_picture(picture: &image::GrayImage) -> Result<(ReviewFolder, PathBuf), String> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let path = std::env::temp_dir().join(format!("notecraft-ink-to-text-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+    let folder = ReviewFolder::create(path).map_err(|e| e.to_string())?;
+    let path = folder.0.join("handwriting.png");
     picture.save(&path).map_err(|e| e.to_string())?;
-    Ok(path)
+    Ok((folder, path))
 }
 
 /// The text as paragraphs: one a line, without the blank lines.
@@ -157,6 +175,21 @@ mod tests {
         let strokes = vec![line(Tool::Pen, Rgb::BLACK, (0.0, 0.0), (5000.0, 0.0))];
         let picture = picture(&strokes).expect("a picture");
         assert!(picture.width() <= LARGEST as u32 + 1, "{}", picture.width());
+    }
+
+    #[cfg(all(unix, not(target_os = "android")))]
+    #[test]
+    fn scratch_picture_is_private_and_a_preexisting_folder_is_not_used() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let sample = image::GrayImage::new(2, 2);
+        let (folder, path) = save_picture(&sample).unwrap();
+        let dir = folder.0.clone();
+        assert!(path.is_file());
+        assert_eq!(std::fs::metadata(&dir).unwrap().permissions().mode() & 0o077, 0);
+        assert!(ReviewFolder::create(dir.clone()).is_err());
+        assert!(path.is_file());
+        drop(folder);
+        assert!(!dir.exists());
     }
 
     #[test]

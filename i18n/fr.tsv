@@ -207,7 +207,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	Ne plus avertir des icônes manquantes similaires pendant cette session
 @id	ui.do_not_warn_again_for_this_file_type_this_session	Ne plus avertir pour ce type de fichier pendant cette session
 @id	ui.dock_to_desktop	Ancrer au bureau
-@id	ui.document_renderer_coming_soon	Moteur de rendu de documents bientôt disponible
 @id	ui.don_t_show_this_again_in_this_session	Ne plus afficher ceci dans cette session
 @id	ui.don_t_show_this_ever	Ne plus jamais afficher ceci
 @id	ui.draw	Dessin
@@ -324,7 +323,6 @@
 @id	ui.keep_this_window_above_the_others	Garder cette fenêtre au-dessus des autres
 @id	ui.kept_the_original_drawing_file_path	Le fichier de dessin de cette page contenait des traits que NoteCraft ne peut pas modifier. Le fichier d’origine est conservé sous {path}.
 @id	ui.label	label
-@id	ui.label_not_built	{label} (non implémenté)
 @id	ui.label_not_built_yet	{label} : pas encore implémenté
 @id	ui.label_nothing_to_action	{label} : rien à {action}
 @id	ui.language_click_to_change_it	{language}. Cliquez pour changer.
@@ -559,7 +557,6 @@
 @id	ui.read_back_from_it_2	Lire \n depuis celui-ci
 @id	ui.read_back_rows_rows_and_columns_columns	Lire {rows} lignes et {columns} colonnes
 @id	ui.read_only	lecture seule
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	Extraction de texte en lecture seule. Le rendu complet du document arrive bientôt.
 @id	ui.ready_2	Prêt
 @id	ui.recently_opened	Récemment ouverts
 @id	ui.recording	Enregistrement
@@ -661,7 +658,6 @@
 @id	ui.text	Texte
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	L'inspection du texte est affichée ci-dessous.
 @id	ui.text_run_direction	Direction du texte sélectionné
 @id	ui.thank_you_for_trying_notecraft	Merci d'avoir essayé NoteCraft !
 @id	ui.that_file_has_nothing_in_it_to_put_back	Ce fichier est vide et ne peut être restauré

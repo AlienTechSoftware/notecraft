@@ -540,6 +540,21 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   page at the line said at that time, with the recording's link above it. A recording with no
   timed transcript is counted and named but not searched; nothing transcribes it on its own. The
   pinned search pane does not list spoken results yet.
+- **Document previews** (issue #305) show a PDF attachment's pages in the code view, and a DOCX,
+  XLSX or PPTX attachment's when LibreOffice is installed (it turns the document into a PDF in a
+  temporary folder; the attachment is only read). A preview renders at most 200 pages, one shown
+  at a time, and is not searchable or selectable as text: the text tab beside it is. Older Office
+  formats (DOC, XLS, PPT, ODT) are listed as other files. LibreOffice is given two minutes
+  total. A page that would exceed the preview's image limits can still be opened in its usual
+  app, but is not rendered automatically.
+- **Live captions** (issue #300) caption the microphone chosen in the bar, recognised on this
+  computer by the Whisper program that comes with NoteCraft (or the one chosen for dictation).
+  Sound that NoteCraft or other programs play is not captioned: nothing records the computer's own
+  output. Words appear a few seconds after they are said, because the recogniser reads the stretch
+  heard so far every five seconds; a stretch is at most a minute, and the next starts at once. The
+  browser and Android versions have no captions, and a build without the `voice` feature cannot
+  open the microphone, which the bar says. Captions are not saved unless Insert into Page is
+  pressed. Clear discards earlier words and starts a fresh stretch if listening.
 - **Containers are a first pass.** A page can hold several boxes, each with its own place,
   width and blocks; a box is moved by the bar along its top and resized by its right edge,
   and the arrangement is kept in the page's own file. Clicking open paper starts a new box
@@ -727,8 +742,39 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   picture, a link, the three time stamps, an equation, a symbol picker, insert space, and
   NoteCraft's own Mermaid diagram. Desktop packages include a Whisper recognizer and model for
   offline transcription. The user reviews the recording's transcript and inserts editable text
-  linked to the audio. Screen clipping and recording remain
-  unbuilt. Stickers opens a gallery of twelve stickers drawn for NoteCraft (plain SVG shapes,
+  linked to the audio.
+- **Screen Clipping** (issue #172) runs the computer's own capture tool. On Windows that is the
+  system clipper, and NoteCraft waits for a new clipboard generation. An unchanged clipboard
+  is ignored, but a fresh copy with identical pixels is accepted. Custom clipboard commands
+  on systems without a generation counter use picture content to detect changes.
+  macOS uses `screencapture -i`. Linux uses the first of GNOME Screenshot,
+  Spectacle, grim with slurp, Flameshot, the Xfce screenshooter, maim or scrot found. The
+  button's list sets a capture command of the person's own: with `{file}` NoteCraft reads that
+  file when the command ends, and without it NoteCraft waits for the clipboard. The window
+  steps aside while an area is picked, unless the system cannot say whether it is minimised.
+  The picture goes under the paragraph the caret was in, as a file beside the page, in one
+  step Undo takes back. No area, Cancel, bringing the window back, or two minutes with no
+  picture leave the page as it was. In a browser or on Android use the system's screenshot
+  tool. NoteCraft on Android cannot paste a screenshot from the system clipboard.
+  **Verified:** synthetic capture commands covered insertion and cancellation. Native
+  capture tools and real window minimise/restore were not tested.
+  **Not built:** NoteCraft's own area picker, and browser screen-sharing as a capture source.
+- **Record Audio and Record Video** (issue #261). Record Audio writes the microphone to a WAV
+  file beside the page as it is heard. Builds without microphone support (the `voice` feature)
+  say so instead. Record Video runs FFmpeg with the system's camera and microphone, or a
+  recording command the person sets from the button's list (`{file}` is where it saves). The
+  file is named by the page and the time it began. A bar along the bottom shows the recording,
+  its length and level, with Pause, Resume and Stop. Pause closes the microphone; for video it
+  ends a part, and FFmpeg joins the parts at Stop (another recorder's parts are linked in
+  order). At Stop, or when the device fails, the link goes under the caret's paragraph in one
+  step Undo takes back, and what was recorded is kept; a recording with nothing in it leaves
+  no file. Closing the window ends the recording and links it. Paragraphs written on the page
+  while recording are tied to their moment with Linked Notes' `recording` sources
+  (`assets/<name>#t=<seconds>`); opening one in the Linked Notes pane plays the recording from
+  there. Clicking a WAV link plays it in a bar with Play, Pause, a position slider and Close;
+  videos open in the system's player. **Not built:** playing video inside NoteCraft, and
+  recording in a browser or on Android, where the buttons say to use the device's own app.
+- **Stickers** opens a gallery of twelve stickers drawn for NoteCraft (plain SVG shapes,
   no text; `ATTRIBUTION.md`); the one picked is copied into the page's folder
   (`assets/sticker-<name>.svg`, one file however often it is used) and put under the caret's
   line as a picture 96 points wide, so it moves, resizes, deletes and undoes as any picture
