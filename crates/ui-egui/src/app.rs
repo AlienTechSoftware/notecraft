@@ -5308,13 +5308,22 @@ impl NoteCraftApp {
     /// Writes the page now and returns once it is on disk, after any autosave still being
     /// written: what comes next (another page, closing, a command) may read the file.
     fn save_now(&mut self) {
+        if self.save_page_here() {
+            // The ink waits a moment after a stroke to be written; it is written now.
+            self.save_ink_here();
+            self.save_pending_title();
+        }
+    }
+
+    /// Writes the page body now, without writing any new ink or pending title.
+    fn save_page_here(&mut self) -> bool {
         self.take_saves(true);
         // Ink written off the window's thread is finished first, so the change check below sees
         // the file as this window left it.
         self.take_ink_save(true);
         self.check_page_changes();
         if self.page_conflict {
-            return;
+            return false;
         }
         if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dirty_since.is_some()) {
             let (dir, body, expected) = (ed.dir.clone(), ed.body_to_save(), ed.saved_body.clone());
@@ -5339,18 +5348,16 @@ impl NoteCraftApp {
                         self.page_revision = snapshot.and_then(|s| s.revision);
                         self.say(self.saved_caption(None));
                     }
-                    Ok(_) => {}
+                    Ok(_) => return false,
                     Err(e) => {
                         self.fail(&e);
                         self.check_page_changes();
-                        return;
+                        return false;
                     }
                 }
             }
         }
-        // The ink waits a moment after a stroke to be written; it is written now.
-        self.save_ink_here();
-        self.save_pending_title();
+        true
     }
 
     /// The autosave: hands the page to the saver and carries on, so the window is not held up
@@ -10624,15 +10631,16 @@ impl NoteCraftApp {
         if lines.is_empty() || self.page_conflict {
             return false;
         }
+        self.take_saves(true);
         self.take_ink_save(true);
-        let (Some(pad), Some(ed)) = (self.pad.as_mut().filter(|pad| pad.holding() > 0), self.editor.as_mut().filter(|ed| ed.writable)) else {
+        let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable && self.pad.as_ref().is_some_and(|pad| pad.holding() > 0)) else {
             self.say(crate::tl_id!("ui.ink_to_text_pick_up_first"));
             return false;
         };
         // The page as it is now is the step Undo comes back to, whatever was not yet remembered.
         Self::remember_edit(ed);
-        pad.delete_held();
-        let saved = pad.save();
+        let page = ed.dir.clone();
+        let before = (ed.body.clone(), ed.boxes.clone(), ed.blocks.len(), ed.caret.clone(), ed.arranged, ed.dirty_since);
         // The boxes count every block, so the new box's blocks are its own (see `container::fit`).
         ed.boxes = notecraft_model::container::fit(&ed.boxes, ed.blocks.len(), 600.0);
         let count = lines.len();
@@ -10646,6 +10654,37 @@ impl NoteCraftApp {
         ed.caret = None;
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
+
+        // Keep the original drawing until the replacement text is safely on disk. A stop
+        // between the two writes may leave both, but it must never leave neither.
+        if !self.save_page_here() {
+            if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page) {
+                let (body, boxes, blocks, caret, arranged, dirty_since) = before;
+                ed.body = body;
+                ed.boxes = boxes;
+                ed.blocks.truncate(blocks);
+                ed.caret = caret;
+                ed.arranged = arranged;
+                ed.dirty_since = dirty_since;
+            }
+            return false;
+        }
+        let saved = (|| {
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let (_, file) = notecraft_store::tree::page_file(&page).ok_or(std::io::ErrorKind::NotFound)?;
+                std::fs::OpenOptions::new().write(true).open(file)?.sync_all()?;
+                // Persist the page's atomic rename as well as its contents.
+                #[cfg(unix)]
+                std::fs::File::open(&page)?.sync_all()?;
+            }
+            // If writing the drawing fails, leave the live drawing and its selection intact.
+            let mut converted = self.pad.clone().ok_or(std::io::ErrorKind::NotFound)?;
+            converted.delete_held();
+            converted.save()?;
+            self.pad = Some(converted);
+            Ok::<(), std::io::Error>(())
+        })();
         // The new drawing no longer needs an ink line if its last strokes went.
         // Record that change with the text so one Undo and Redo cover both.
         if saved.is_ok() {
@@ -21398,7 +21437,20 @@ mod page_open_tests {
         let pad = h.state_mut().pad.as_mut().expect("page ink");
         pad.hold_touching((100.0, 20.0, 170.0, 60.0));
         let bounds = pad.held_bounds().expect("ink selected");
+        let (_, file) = notecraft_store::tree::page_file(page).expect("page file");
+        let blocked_write = file.with_extension("tmp-write");
+        std::fs::create_dir(&blocked_write).expect("block the page save");
+        let original_ink = std::fs::read(page.join("ink.svg")).expect("original ink");
+        assert!(!h.state_mut().insert_ink_text("Reviewed handwriting", bounds), "a failed page write refuses to convert");
+        assert_eq!(std::fs::read(page.join("ink.svg")).expect("ink still on disk"), original_ink);
+        assert_eq!(h.state().pad.as_ref().expect("page ink").holding(), 1, "the strokes remain selected for retry");
+        assert!(!h.state().body().unwrap_or_default().contains("Reviewed handwriting"), "failed conversion does not leave a second copy to save");
+        assert_layout(h.state(), 1, 2);
+        std::fs::remove_dir(&blocked_write).expect("allow the page save");
         assert!(h.state_mut().insert_ink_text("Reviewed handwriting", bounds));
+        let saved = notecraft_store::page::load_page(page).expect("read page before the next frame");
+        assert!(saved.body.contains("Reviewed handwriting"), "replacement text reaches the page before the ink is removed");
+        assert!(!page.join("ink.svg").exists(), "successful conversion removes the original ink");
         assert_layout(h.state(), 0, 1);
         h.state_mut().undo();
         assert_layout(h.state(), 1, 2);
