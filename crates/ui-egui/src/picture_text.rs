@@ -1,5 +1,7 @@
 //! Copy Text from Picture (issue #274): the printed text of a picture, or of one or every page
-//! of a printout, shown for review before it is copied.
+//! of a printout, shown for review before it is copied. Draw > Ink to Text (issue #271) uses the
+//! same review for handwriting drawn as a picture: there the text is inserted into the page in
+//! place of the ink, and it can be typed or corrected when recognition reads nothing.
 //!
 //! The text comes from [`notecraft_engine::picture_text`]: what was read when the page was
 //! opened, while the picture is unchanged, or else the picture read now with the models on this
@@ -22,6 +24,8 @@ pub enum Scope {
     PrintoutPage,
     /// Every page of a printout, in order.
     Printout,
+    /// Handwriting picked up on the page, drawn as a picture (Ink to Text).
+    Handwriting,
 }
 
 /// The reading, to run on a thread of its own or, where there is none, at once.
@@ -69,6 +73,8 @@ pub struct Outcome {
     pub copy: Option<String>,
     /// Ask for the folder with the recognition models, then read again.
     pub choose_models: bool,
+    /// Put this text in the page in place of the handwriting (Ink to Text).
+    pub insert: Option<String>,
 }
 
 impl Dialog {
@@ -172,7 +178,9 @@ impl Dialog {
             Scope::Picture => crate::tl_id!("ui.copy_text_from_picture"),
             Scope::PrintoutPage => crate::tl_id!("ui.copy_text_from_this_printout_page"),
             Scope::Printout => crate::tl_id!("ui.copy_text_from_all_printout_pages"),
+            Scope::Handwriting => crate::tl_id!("ui.ink_to_text"),
         };
+        let handwriting = self.scope == Scope::Handwriting;
         let screen = ctx.content_rect();
         let width = (screen.width() - 52.0).clamp(1.0, 560.0);
         egui::Window::new(title)
@@ -202,19 +210,11 @@ impl Dialog {
                             }
                         });
                     }
-                    State::Ready => {
-                        let label = ui.label(crate::tl_id!("ui.picture_text_review"));
-                        ui.add_space(6.0);
-                        egui::ScrollArea::vertical().max_height((screen.height() * 0.5).clamp(120.0, 360.0)).show(ui, |ui| {
-                            ui.add(
-                                egui::TextEdit::multiline(&mut self.text).desired_width(f32::INFINITY).desired_rows(8).id_salt("picture-text-edit"),
-                            )
-                            .labelled_by(label.id);
-                        });
-                    }
+                    State::Ready => {}
                     State::Empty => {
                         ui.label(match self.scope {
                             Scope::Printout => crate::tl_id!("ui.picture_text_none_in_printout"),
+                            Scope::Handwriting => crate::tl_id!("ui.ink_to_text_none_found"),
                             _ => crate::tl_id!("ui.picture_text_none_found"),
                         });
                     }
@@ -225,25 +225,41 @@ impl Dialog {
                         ui.colored_label(t.warn, crate::i18n::format_message_id("ui.picture_text_failed", &[("error", why)]));
                     }
                 }
+                // The text to review: what was read, or for handwriting also what was not, where the
+                // person types what it says, so the ink can become text without recognition.
+                if self.state == State::Ready || (handwriting && !self.reading()) {
+                    if handwriting && self.state != State::Ready {
+                        ui.add_space(6.0);
+                    }
+                    let label = ui.label(if handwriting { crate::tl_id!("ui.ink_to_text_review") } else { crate::tl_id!("ui.picture_text_review") });
+                    ui.add_space(6.0);
+                    egui::ScrollArea::vertical().max_height((screen.height() * 0.5).clamp(120.0, 360.0)).show(ui, |ui| {
+                        ui.add(egui::TextEdit::multiline(&mut self.text).desired_width(f32::INFINITY).desired_rows(8).id_salt("picture-text-edit"))
+                            .labelled_by(label.id);
+                    });
+                }
                 ui.add_space(8.0);
-                ui.weak(crate::tl_id!("ui.picture_text_language"));
+                ui.weak(if handwriting { crate::tl_id!("ui.ink_to_text_language") } else { crate::tl_id!("ui.picture_text_language") });
                 if self.copied {
                     ui.label(crate::tl_id!("ui.picture_text_copied"));
                 }
                 ui.add_space(12.0);
                 ui.horizontal(|ui| {
-                    if crate::app::modal_button(
-                        ui,
-                        t,
-                        crate::tl_id!("ui.close"),
-                        matches!(self.state, State::Reading { .. } | State::Empty | State::Failed(_)),
-                    )
-                    .clicked()
-                    {
+                    let (close, primary) = if handwriting {
+                        (crate::tl_id!("ui.cancel"), false)
+                    } else {
+                        (crate::tl_id!("ui.close"), matches!(self.state, State::Reading { .. } | State::Empty | State::Failed(_)))
+                    };
+                    if crate::app::modal_button(ui, t, close, primary).clicked() {
                         out.closed = true;
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if self.state == State::Ready && crate::app::modal_button(ui, t, crate::tl_id!("ui.copy_text"), true).clicked() {
+                        if handwriting {
+                            let ready = !self.reading() && !self.text.trim().is_empty();
+                            if crate::app::modal_button_enabled(ui, t, crate::tl_id!("ui.ink_to_text_insert"), true, ready).clicked() {
+                                out.insert = Some(self.text.clone());
+                            }
+                        } else if self.state == State::Ready && crate::app::modal_button(ui, t, crate::tl_id!("ui.copy_text"), true).clicked() {
                             out.copy = Some(self.text.clone());
                         }
                         if self.state == State::NotSetUp

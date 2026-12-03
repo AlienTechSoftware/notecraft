@@ -2052,8 +2052,11 @@ pub struct NoteCraftApp {
     tags_pane: Option<TagsPane>,
     /// Home > More tags > Customize Tags, while it is open (issue #259).
     custom_tags: Option<crate::customtags::Dialog>,
-    /// Copy Text from Picture while its dialog is open (issue #274).
+    /// Copy Text from Picture while its dialog is open (issue #274), and Ink to Text's review.
     picture_text: Option<crate::picture_text::Dialog>,
+    /// While Ink to Text's review is open (issue #271): the folder its picture is in, removed when the
+    /// review closes, and the box round the handwriting, in page points, where the text goes.
+    ink_text: Option<(crate::ink_text::ReviewFolder, [f32; 4])>,
     /// File > Print while its dialog is open (issue #168).
     print: Option<crate::print::Dialog>,
     /// A paste meant for the text box of such a dialog, held while the page is drawn.
@@ -2425,6 +2428,7 @@ impl NoteCraftApp {
             tags_pane: None,
             custom_tags: None,
             picture_text: None,
+            ink_text: None,
             print: None,
             modal_paste: None,
             templates_pane: None,
@@ -3499,7 +3503,7 @@ impl NoteCraftApp {
         }
         // Page navigation waits while a dialog is open: a modal (the recycle bin, a delete
         // confirmation) acts on the page behind it, which must not change underneath it.
-        if self.dialog.is_none() {
+        if self.dialog.is_none() && !self.own_modal_open() {
             if ctx.input_mut(|i| i.consume_key(Modifiers::ALT, Key::ArrowLeft))
                 || ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Extra1))
             {
@@ -4984,7 +4988,7 @@ impl NoteCraftApp {
         let Some(pending) = &self.opening else { return };
         // A dialog open on the page shown acts on that page: the other waits until it is closed,
         // or Insert Table, say, would put its table into the page that came in meanwhile.
-        if self.dialog.is_some() {
+        if self.dialog.is_some() || self.own_modal_open() {
             ctx.request_repaint_after(Duration::from_millis(100));
             return;
         }
@@ -5304,26 +5308,37 @@ impl NoteCraftApp {
     /// Writes the page now and returns once it is on disk, after any autosave still being
     /// written: what comes next (another page, closing, a command) may read the file.
     fn save_now(&mut self) {
+        if self.save_page_here((false, false)) {
+            // The ink waits a moment after a stroke to be written; it is written now.
+            self.save_ink_here();
+            self.save_pending_title();
+        }
+    }
+
+    /// Writes the page body and any changed layout now, without writing new ink or a pending title.
+    fn save_page_here(&mut self, (cols, justified): (bool, bool)) -> bool {
         self.take_saves(true);
         // Ink written off the window's thread is finished first, so the change check below sees
         // the file as this window left it.
         self.take_ink_save(true);
         self.check_page_changes();
         if self.page_conflict {
-            return;
+            return false;
         }
-        if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dirty_since.is_some()) {
+        if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dirty_since.is_some() || cols || justified) {
             let (dir, body, expected) = (ed.dir.clone(), ed.body_to_save(), ed.saved_body.clone());
-            if body == ed.saved_body {
+            if body == ed.saved_body && !cols && !justified {
                 ed.dirty_since = None;
             } else {
                 let author = self.author_name.clone().unwrap_or_default();
-                match self.session.run_with_page(
-                    "page.save",
-                    &params(&[("path", &path_str(&dir)), ("body", &body), ("expected_body", &expected), ("author", &author)]),
-                    &dir,
-                    &expected,
-                ) {
+                let mut save = params(&[("path", &path_str(&dir)), ("body", &body), ("expected_body", &expected), ("author", &author)]);
+                if cols {
+                    save.insert("columns".into(), notecraft_model::tablecols::write(&ed.columns));
+                }
+                if justified {
+                    save.insert("justify".into(), notecraft_model::justify::write(&ed.justified));
+                }
+                match self.session.run_with_page("page.save", &save, &dir, &expected) {
                     Ok((Output::Text(ts), snapshot)) => {
                         self.note_read(&dir, false);
                         if let Some(ed) = self.editor.as_mut() {
@@ -5335,18 +5350,16 @@ impl NoteCraftApp {
                         self.page_revision = snapshot.and_then(|s| s.revision);
                         self.say(self.saved_caption(None));
                     }
-                    Ok(_) => {}
+                    Ok(_) => return false,
                     Err(e) => {
                         self.fail(&e);
                         self.check_page_changes();
-                        return;
+                        return false;
                     }
                 }
             }
         }
-        // The ink waits a moment after a stroke to be written; it is written now.
-        self.save_ink_here();
-        self.save_pending_title();
+        true
     }
 
     /// The autosave: hands the page to the saver and carries on, so the window is not held up
@@ -8569,6 +8582,7 @@ impl NoteCraftApp {
                     self.ribbon_act(ribbon::Act::InkPen(self.nib));
                 }
             }
+            ribbon::Act::InkToText => self.start_ink_to_text(),
             ribbon::Act::CollectAll => {
                 if self.editor.as_ref().is_none_or(|ed| !ed.writable) {
                     self.say(crate::tl_id!("ui.open_a_page_first"));
@@ -9250,9 +9264,11 @@ impl NoteCraftApp {
         } else {
             return;
         }
-        if Self::name_ink(ed) {
+        let (changed, marks) = Self::name_ink(ed);
+        if changed {
             Self::mark_dirty_from_blocks(ed);
         }
+        self.save_block_marks(marks);
     }
 
     /// Starts writing the ink off the window's thread, if it has changes.
@@ -9331,9 +9347,11 @@ impl NoteCraftApp {
         let Some(ed) = self.editor.as_mut() else { return };
         // The folder is asked again: the pen has just written or deleted a file.
         ed.ink_files = notecraft_store::page::ink_files(&ed.dir);
-        if Self::name_ink(ed) {
+        let (changed, marks) = Self::name_ink(ed);
+        if changed {
             Self::mark_dirty_from_blocks(ed);
         }
+        self.save_block_marks(marks);
     }
 
     /// The page names every ink file in its folder, and names no ink file that is gone.
@@ -9344,11 +9362,11 @@ impl NoteCraftApp {
     /// be lost - deleting the box that held it took it out - and nothing put it back until
     /// the pen next moved, so a page could say nothing about ink that was still there.
     ///
-    /// Returns true when the page's text had to be changed.
-    fn name_ink(ed: &mut Editor) -> bool {
+    /// Returns whether the text changed and which block-indexed layout marks need saving.
+    fn name_ink(ed: &mut Editor) -> (bool, (bool, bool)) {
         use notecraft_formats::markdown::Block;
         let files = ed.ink_files.clone();
-        let mut changed = false;
+        let (mut changed, mut cols_moved, mut justified_moved) = (false, false, false);
         // A line that names an ink file that is no longer in the folder goes.
         // One at a time, from the end, so each box that held one counts one fewer.
         let gone: Vec<usize> = ed
@@ -9363,7 +9381,9 @@ impl NoteCraftApp {
             .collect();
         for &at in gone.iter().rev() {
             ed.blocks.remove(at);
-            ed.count_removed_from_boxes(at);
+            let (cols, justified) = ed.blocks_removed(at..at + 1);
+            cols_moved |= cols;
+            justified_moved |= justified;
             changed = true;
         }
         // An ink file the page does not name is adopted: it is drawn, so it is named. The line
@@ -9379,7 +9399,7 @@ impl NoteCraftApp {
         if changed {
             ed.rebuild_body();
         }
-        changed
+        (changed, (cols_moved, justified_moved))
     }
 
     /// Writes the rack and which tool is in hand into the settings, so the next run opens
@@ -10566,9 +10586,138 @@ impl NoteCraftApp {
                 self.complain(crate::tl_id!("ui.picture_text_models_folder_incomplete"));
             }
         }
-        if !out.closed {
+        let inserted = match (out.insert, self.ink_text.as_ref()) {
+            (Some(text), Some(&(_, bounds))) => self.insert_ink_text(&text, bounds),
+            _ => false,
+        };
+        if out.closed || inserted {
+            self.ink_text = None;
+        } else {
             self.picture_text = Some(dialog);
         }
+    }
+
+    /// Draw > Ink to Text (issue #271): the handwriting picked up is drawn as a picture and read on
+    /// this computer with the models Copy Text from Picture uses, then shown for review. The ink
+    /// stays as it is until the text is inserted; Cancel leaves the page alone.
+    fn start_ink_to_text(&mut self) {
+        if self.editor.as_ref().is_none_or(|ed| !ed.writable) {
+            self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        }
+        let Some(pad) = self.pad.as_ref().filter(|pad| pad.holding() > 0) else {
+            self.say(crate::tl_id!("ui.ink_to_text_pick_up_first"));
+            return;
+        };
+        let strokes = pad.held_strokes();
+        let (Some(picture), Some(bounds)) = (crate::ink_text::picture(&strokes), crate::ink_text::bounds(&strokes)) else {
+            self.say(crate::tl_id!("ui.ink_to_text_no_writing"));
+            return;
+        };
+        match crate::ink_text::save_picture(&picture) {
+            Ok((folder, path)) => {
+                self.ink_text = Some((folder, bounds));
+                self.picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Handwriting, vec![path], self.ocr_models()));
+            }
+            Err(e) => {
+                self.complain(&crate::i18n::format_message_id("ui.ink_to_text_cannot_draw", &[("error", &e)]));
+            }
+        }
+    }
+
+    /// Puts the reviewed text in a box of its own where the handwriting was, one paragraph a line,
+    /// and throws the handwriting away, as one step: Undo puts the ink back and takes the text out.
+    /// Returns whether it did.
+    fn insert_ink_text(&mut self, text: &str, bounds: [f32; 4]) -> bool {
+        let lines = crate::ink_text::paragraphs(text);
+        if lines.is_empty() || self.page_conflict {
+            return false;
+        }
+        self.take_saves(true);
+        self.take_ink_save(true);
+        let (Some(pad), Some(ed)) = (self.pad.as_ref().filter(|pad| pad.holding() > 0), self.editor.as_mut().filter(|ed| ed.writable)) else {
+            self.say(crate::tl_id!("ui.ink_to_text_pick_up_first"));
+            return false;
+        };
+        let mut converted = pad.clone();
+        if !converted.delete_held_writing() {
+            self.say(crate::tl_id!("ui.ink_to_text_no_writing"));
+            return false;
+        }
+        // The page as it is now is the step Undo comes back to, whatever was not yet remembered.
+        Self::remember_edit(ed);
+        let page = ed.dir.clone();
+        let before = (
+            ed.body.clone(),
+            ed.boxes.clone(),
+            ed.blocks.clone(),
+            ed.caret.clone(),
+            ed.arranged,
+            ed.dirty_since,
+            ed.ink_files.clone(),
+            ed.columns.clone(),
+            ed.justified.clone(),
+        );
+        // The boxes count every block, so the new box's blocks are its own (see `container::fit`).
+        ed.boxes = notecraft_model::container::fit(&ed.boxes, ed.blocks.len(), 600.0);
+        let count = lines.len();
+        ed.blocks.extend(lines.into_iter().map(|line| {
+            notecraft_formats::Block::Paragraph(vec![notecraft_formats::markdown::Span { text: line, ..Default::default() }], Vec::new())
+        }));
+        let (x, y) = crate::containers::box_for_words_at(bounds[0], bounds[1]);
+        let width = (bounds[2] - bounds[0]) + 2.0 * crate::containers::PAD;
+        ed.boxes.push(notecraft_model::Container::new(x, y, width, count));
+        ed.arranged = true;
+        ed.caret = None;
+        // Serialize the final reference state and its shifted layout in the same page write.
+        // The old drawing stays on disk until that succeeds. If interrupted before the ink
+        // write, the next open can adopt the surviving drawing without shifting other blocks.
+        ed.ink_files.retain(|name| name != crate::inkpad::FILE);
+        if converted.strokes() > 0 {
+            ed.ink_files.push(crate::inkpad::FILE.to_owned());
+            ed.ink_files.sort();
+        }
+        let (renamed_ink, marks) = Self::name_ink(ed);
+        if !renamed_ink {
+            ed.rebuild_body();
+        }
+        Self::mark_dirty_from_blocks(ed);
+
+        if !self.save_page_here(marks) {
+            if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page) {
+                (ed.body, ed.boxes, ed.blocks, ed.caret, ed.arranged, ed.dirty_since, ed.ink_files, ed.columns, ed.justified) = before;
+            }
+            return false;
+        }
+        let saved = (|| {
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let (_, file) = notecraft_store::tree::page_file(&page).ok_or(std::io::ErrorKind::NotFound)?;
+                std::fs::OpenOptions::new().write(true).open(file)?.sync_all()?;
+                // Persist the page's atomic rename as well as its contents.
+                #[cfg(unix)]
+                std::fs::File::open(&page)?.sync_all()?;
+            }
+            converted.save()
+        })();
+        if saved.is_ok() {
+            // Keep the two history steps together, regardless of how long the writes took.
+            converted.settle();
+            self.pad = Some(converted);
+        } else {
+            // Leave the live drawing selected and restore the reference to any surviving ink.
+            self.sync_ink_reference();
+        }
+        if let Some(ed) = self.editor.as_mut() {
+            Self::remember_edit(ed);
+        }
+        self.last_ink_change = Some(Instant::now());
+        match saved {
+            Ok(()) => self.say(crate::tl_id!("ui.ink_to_text_inserted")),
+            Err(e) => self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())])),
+        }
+        self.tell_kept_ink();
+        true
     }
 
     fn save_picture_as(&mut self, src: &str) {
@@ -14321,6 +14470,7 @@ impl NoteCraftApp {
         #[allow(clippy::cast_precision_loss)]
         let zoom_scale = self.zoom_percent as f32 / 100.0;
         let tokens = self.tokens;
+        let modal_owns_keys = self.dialog.is_some() || self.own_modal_open();
         let mut rename: Option<String> = None;
         let cursor = self.cursor;
         let mut changed = false;
@@ -14553,7 +14703,7 @@ impl NoteCraftApp {
                                     self.replaying = false;
                                 }
                                 crate::inkpad::set_replay(ink_ui.ctx(), self.replaying);
-                                ink_changed |= crate::inkpad::show(&mut ink_ui, ink_area, hit, top, pad, pen, pressure, &tokens, zoom_scale);
+                                ink_changed |= crate::inkpad::show(&mut ink_ui, ink_area, hit, top, pad, pen, pressure, &tokens, zoom_scale, modal_owns_keys);
                                 if let Some(kind) = pad.take_recognised() {
                                     recognised = Some(kind);
                                 }
@@ -14907,8 +15057,11 @@ impl NoteCraftApp {
             // Before the step is remembered, so the page in the history is one that
             // names its ink: a box deleted with the ink line in it is repaired at once
             // rather than at the next open.
-            if (changed || from_blocks) && Self::name_ink(ed) {
-                from_blocks = true;
+            if changed || from_blocks {
+                let (renamed_ink, (cols, justified)) = Self::name_ink(ed);
+                from_blocks |= renamed_ink;
+                cols_moved |= cols;
+                justified_moved |= justified;
             }
             // A container was dragged or resized: the arrangement is the page's own, so it
             // is written into the page's file rather than kept in the window. Done before the
@@ -21252,6 +21405,91 @@ mod page_open_tests {
         assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "and the page comes in once it is closed");
     }
 
+    #[test]
+    fn a_page_coming_in_waits_for_the_ink_to_text_review() {
+        let (_t, sample, mut h) = window("page-open-ink-text");
+        let (ready, done) = std::sync::mpsc::channel();
+        ready.send(()).expect("page files are in");
+        h.state_mut().opening = Some(PendingOpen { dir: sample.md_page.clone(), done, keep_list: false, retry_at: None });
+        h.state_mut().picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Handwriting, Vec::new(), None));
+        h.step();
+        assert_eq!(shown(&h).as_deref(), Some(sample.html_page.as_path()), "the review still belongs to the page it started on");
+        assert!(h.state().opening.is_some(), "the page request was not lost");
+        h.state_mut().picture_text = None;
+        step_until(&mut h, |h| shown(h).as_deref() == Some(sample.md_page.as_path()));
+        assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "the pending page opens once the review closes");
+    }
+
+    #[test]
+    fn page_navigation_keys_wait_for_the_ink_to_text_review() {
+        let (_t, sample, mut h) = window("page-open-review-keys");
+        h.state_mut().open_path(&sample.md_page.to_string_lossy());
+        assert!(h.state().nav.can_back(), "there is a previous page");
+        h.state_mut().picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Handwriting, Vec::new(), None));
+        let back = egui::Event::Key { key: Key::ArrowLeft, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::ALT };
+        h.input_mut().events.push(back.clone());
+        h.step();
+        assert!(h.state().nav.can_back(), "the review keeps the page history unchanged");
+        assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "the review stays on this page");
+        h.state_mut().picture_text = None;
+        h.input_mut().events.push(back);
+        step_until(&mut h, |h| shown(h).as_deref() == Some(sample.html_page.as_path()));
+        assert_eq!(shown(&h).as_deref(), Some(sample.html_page.as_path()), "Back works again after closing review");
+    }
+
+    #[test]
+    fn ink_conversion_moves_saved_table_and_paragraph_layout_with_their_blocks() {
+        use notecraft_ink::{Dab, Rgb, Stroke, Tool};
+        use notecraft_model::{justify, tablecols};
+
+        let (_t, sample, mut h) = window("ink-text-table-layout");
+        let page = &sample.md_page;
+        notecraft_store::page::save_body(page, "![Ink](ink.svg)\n\n| A | B |\n| --- | --- |\n| C | D |\n\nParagraph\n").expect("page");
+        notecraft_store::page::set_table_columns(page, &tablecols::parse("1:210,290")).expect("table widths");
+        let mut marked = justify::Justified::default();
+        marked.set_align(2, Some(justify::Align::Center));
+        notecraft_store::page::set_justified(page, &marked).expect("paragraph layout");
+        let mut pad = crate::inkpad::Pad::of_page(page);
+        let mut stroke = Stroke::new(Tool::Pen, Rgb(0, 0, 0), 4.0);
+        stroke.dabs.extend([Dab::new(120.0, 40.0, 0.5), Dab::new(150.0, 40.0, 0.5)]);
+        assert!(pad.drawing.add(stroke));
+        pad.save().expect("ink file");
+
+        h.state_mut().open_page(page);
+        let assert_layout = |app: &NoteCraftApp, table: usize, paragraph: usize| {
+            let ed = app.editor.as_ref().expect("editor");
+            assert!(matches!(ed.blocks[table], notecraft_formats::Block::Table { .. }), "the table is at {table}");
+            assert_eq!(ed.columns.of(table), Some([210.0, 290.0].as_slice()), "table widths move with the table");
+            assert_eq!(ed.justified.align_of(paragraph), Some(justify::Align::Center), "alignment moves with the paragraph");
+            assert_eq!(notecraft_store::page::table_columns(page).expect("saved widths").of(table), ed.columns.of(table));
+            assert_eq!(notecraft_store::page::justified(page).expect("saved alignment").align_of(paragraph), ed.justified.align_of(paragraph));
+        };
+        assert_layout(h.state(), 1, 2);
+        let pad = h.state_mut().pad.as_mut().expect("page ink");
+        pad.hold_touching((100.0, 20.0, 170.0, 60.0));
+        let bounds = pad.held_bounds().expect("ink selected");
+        let (_, file) = notecraft_store::tree::page_file(page).expect("page file");
+        let blocked_write = file.with_extension("tmp-write");
+        std::fs::create_dir(&blocked_write).expect("block the page save");
+        let original_ink = std::fs::read(page.join("ink.svg")).expect("original ink");
+        assert!(!h.state_mut().insert_ink_text("Reviewed handwriting", bounds), "a failed page write refuses to convert");
+        assert_eq!(std::fs::read(page.join("ink.svg")).expect("ink still on disk"), original_ink);
+        assert_eq!(h.state().pad.as_ref().expect("page ink").holding(), 1, "the strokes remain selected for retry");
+        assert!(!h.state().body().unwrap_or_default().contains("Reviewed handwriting"), "failed conversion does not leave a second copy to save");
+        assert_layout(h.state(), 1, 2);
+        std::fs::remove_dir(&blocked_write).expect("allow the page save");
+        assert!(h.state_mut().insert_ink_text("Reviewed handwriting", bounds));
+        let saved = notecraft_store::page::load_page(page).expect("read page before the next frame");
+        assert!(saved.body.contains("Reviewed handwriting"), "replacement text reaches the page before the ink is removed");
+        assert!(!saved.body.contains("ink.svg"), "the saved body and shifted layout must agree before the next frame");
+        assert!(!page.join("ink.svg").exists(), "successful conversion removes the original ink");
+        assert_layout(h.state(), 0, 1);
+        h.state_mut().undo();
+        assert_layout(h.state(), 1, 2);
+        h.state_mut().redo();
+        assert_layout(h.state(), 0, 1);
+    }
+
     /// #542: a new page's first text takes the default body font, Noto Sans.
     #[test]
     fn a_new_page_starts_in_the_default_body_font() {
@@ -21369,7 +21607,6 @@ mod page_open_tests {
     }
 
     /// Steps the window until `done` holds, for at most ten seconds.
-    #[cfg(unix)]
     fn step_until(h: &mut H, done: impl Fn(&H) -> bool) {
         let until = std::time::Instant::now() + Duration::from_secs(10);
         while !done(h) && std::time::Instant::now() < until {

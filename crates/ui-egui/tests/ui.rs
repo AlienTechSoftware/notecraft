@@ -4504,6 +4504,186 @@ fn ink_can_be_picked_up_moved_and_deleted() {
     assert_eq!(after["holding"].as_u64(), Some(0), "and nothing is held");
 }
 
+/// Draw > Ink to Text (issue #271), in both formats: the handwriting picked up is shown for review,
+/// Cancel leaves everything as it was, and Insert Text puts the reviewed text in a box where the ink
+/// was and throws the ink away, as one step that Undo takes back and Redo puts again. The test
+/// window has no recognition models, so the review says so and the text is typed: the same path a
+/// person takes to correct what was read.
+#[test]
+fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
+    for (format, label) in [("md", "ui-ink-to-text-md"), ("html", "ui-ink-to-text-html")] {
+        let (_t, mut app, s) = sample_app(label);
+        let page = if format == "md" { &s.md_page } else { &s.html_page };
+        app.open_path(&page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(2600.0, 1000.0));
+        settle(&mut h);
+        let look = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect");
+        h.get_by_label("Draw").click();
+        h.run();
+
+        // With nothing picked up, it says what to do and opens nothing.
+        h.get_by_label("Ink to Text").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Text").is_none(), "no review without handwriting");
+        assert_eq!(look(&mut h)["status"]["text"], "Pick up the handwriting with Select or Lasso Select first, then choose Ink to Text.");
+
+        // Two strokes side by side, like a short word, on the page's column right of the words.
+        h.get_by_label("Pen black").click();
+        h.run();
+        let body = h.state().page_rect().expect("the page");
+        let (x, y) = (body.center().x + 200.0, body.min.y + 420.0);
+        for (from, to) in [((x, y), (x, y + 30.0)), ((x + 20.0, y), (x + 40.0, y + 30.0))] {
+            ask(&mut h, "ui.press", json!({"x": from.0, "y": from.1})).expect("down");
+            pump(&mut h);
+            for step in 1..=4 {
+                let f = step as f32 / 4.0;
+                ask(&mut h, "ui.move", json!({"x": from.0 + (to.0 - from.0) * f, "y": from.1 + (to.1 - from.1) * f})).expect("move");
+                pump(&mut h);
+            }
+            ask(&mut h, "ui.release", json!({"x": to.0, "y": to.1})).expect("up");
+            pump(&mut h);
+        }
+        for _ in 0..20 {
+            settle(&mut h);
+            if look(&mut h)["ink"]["strokes"].as_u64() == Some(2) {
+                break;
+            }
+        }
+        let ink = look(&mut h)["ink"].clone();
+        assert_eq!(ink["strokes"].as_u64(), Some(2), "two strokes: {ink}");
+        let bounds: Vec<f64> = ink["bounds"].as_array().expect("bounds").iter().map(|v| v.as_f64().expect("a number")).collect();
+        let blocks = look(&mut h)["page"]["blocks"].as_u64().expect("blocks");
+        let before = h.state().body().unwrap_or_default().to_string();
+        assert!(before.contains("ink.svg"), "the original page names its ink");
+
+        // Lasso round both.
+        h.get_by_label("Lasso Select").click();
+        pump(&mut h);
+        let (lx, ly) = (x - 20.0, y - 20.0);
+        ask(&mut h, "ui.press", json!({"x": lx, "y": ly})).expect("down");
+        pump(&mut h);
+        for (dx, dy) in [(90.0, 0.0), (90.0, 70.0), (0.0, 70.0), (0.0, 2.0)] {
+            ask(&mut h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("move");
+            pump(&mut h);
+        }
+        ask(&mut h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("up");
+        settle(&mut h);
+        assert_eq!(look(&mut h)["ink"]["holding"].as_u64(), Some(2), "both strokes are picked up");
+
+        let open_review = |h: &mut Harness<'_, NoteCraftApp>| {
+            h.get_by_label("Ink to Text").click();
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            while std::time::Instant::now() < deadline {
+                settle(h);
+                if h.query_by_label("Reading the text in the picture...").is_none() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(20).min(deadline.saturating_duration_since(std::time::Instant::now())));
+            }
+            panic!("the handwriting was never read");
+        };
+        let review_label = "Check the text and correct it, or type what the handwriting says. The ink stays as it is until you insert the text.";
+
+        // Cancel changes nothing.
+        open_review(&mut h);
+        assert!(
+            h.query_all(egui_kittest::kittest::by().label_contains("Text recognition is not set up")).next().is_some(),
+            "it says why nothing was read"
+        );
+        assert!(h.query_by_label("Choose the models folder").is_some(), "and offers to set it up");
+        assert!(
+            h.query_all(egui_kittest::kittest::by().label_contains("Reads handwriting in the Latin alphabet")).next().is_some(),
+            "it names the languages it reads"
+        );
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).focus();
+        for key in [egui::Key::Backspace, egui::Key::Delete] {
+            h.key_press(key);
+            settle(&mut h);
+            assert_eq!(look(&mut h)["ink"]["holding"].as_u64(), Some(2), "review keys cannot remove the held strokes");
+        }
+        h.get_by_label("Cancel").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Text").is_none(), "Cancel closes it");
+        assert_eq!(h.state().body().unwrap_or_default().to_string(), before, "the page is unchanged");
+        assert_eq!(look(&mut h)["ink"]["strokes"].as_u64(), Some(2), "and the ink stays");
+
+        // Typed, reviewed and inserted.
+        open_review(&mut h);
+        if format == "md" {
+            review(&mut h, "ink-to-text-review");
+        }
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).focus();
+        settle(&mut h);
+        h.get_by_label("Insert Text").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Text").is_some(), "with no text there is nothing to insert, and the review stays");
+        let edit = h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).rect();
+        ask(&mut h, "ui.click", json!({"x": edit.center().x, "y": edit.center().y})).expect("click the text");
+        settle(&mut h);
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).type_text("Buy milk");
+        h.key_press(egui::Key::Enter);
+        h.key_press(egui::Key::Enter);
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).type_text("Call Sam");
+        settle(&mut h);
+        h.get_by_label("Insert Text").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Text").is_none(), "the review closes");
+        let now = look(&mut h);
+        assert_eq!(now["ink"]["strokes"].as_u64(), Some(0), "the ink is gone: {}", now["ink"]);
+        assert_eq!(now["page"]["blocks"].as_u64(), Some(blocks + 1), "two paragraphs without the blank one, replacing the ink line");
+        let body_now = h.state().body().unwrap_or_default().to_string();
+        assert!(body_now.contains("Buy milk") && body_now.contains("Call Sam"), "the text is in the page: {body_now}");
+        let last = now["page"]["containers"].as_array().expect("boxes").last().cloned().expect("a box");
+        assert_eq!(last["blocks"].as_u64(), Some(2), "in a box of its own: {last}");
+        let (bx, by) = (last["x"].as_f64().expect("x"), last["y"].as_f64().expect("y"));
+        assert!((bx - bounds[0]).abs() < 30.0 && (by - bounds[1]).abs() < 40.0, "where the ink was: box {last}, ink {bounds:?}");
+        if format == "md" {
+            review(&mut h, "ink-to-text-inserted");
+        }
+        let file = page.join(if format == "md" { "index.md" } else { "index.html" });
+        let mut saved = String::new();
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while std::time::Instant::now() < deadline {
+            settle(&mut h);
+            saved = std::fs::read_to_string(&file).unwrap_or_default();
+            if saved.contains("Call Sam") {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20).min(deadline.saturating_duration_since(std::time::Instant::now())));
+        }
+        assert!(saved.contains("Buy milk") && saved.contains("Call Sam"), "and saved in the {format} page: {saved}");
+
+        assert!(!saved.contains("ink.svg"), "the saved page does not name the deleted ink file");
+        assert!(!page.join("ink.svg").exists(), "the empty drawing file is gone");
+        let page_format = if format == "md" { notecraft_model::PageFormat::Cmgfm } else { notecraft_model::PageFormat::Html };
+        let saved_page = notecraft_store::page::load_page(page).expect("saved page loads");
+        let (_, saved_boxes) = notecraft_formats::boxes::read(page_format, &saved_page.body);
+        let saved_box = saved_boxes.and_then(|boxes| boxes.last().copied()).expect("the placement was serialized");
+        assert_eq!(saved_box.blocks, 2);
+        assert!((f64::from(saved_box.x) - bx).abs() < 1.0 && (f64::from(saved_box.y) - by).abs() < 1.0, "the box keeps its place");
+
+        // One Undo puts the ink back and takes the text out; Redo does it again.
+        ask(&mut h, "ui.undo", json!({})).expect("undo");
+        settle(&mut h);
+        let undone = look(&mut h);
+        assert_eq!(undone["ink"]["strokes"].as_u64(), Some(2), "the ink is back: {}", undone["ink"]);
+        assert_eq!(undone["page"]["blocks"].as_u64(), Some(blocks), "and the text is out");
+        assert!(
+            h.state().body().unwrap_or_default().contains("ink.svg") && page.join("ink.svg").is_file(),
+            "Undo restores the ink and its reference"
+        );
+        ask(&mut h, "ui.redo", json!({})).expect("redo");
+        settle(&mut h);
+        let redone = look(&mut h);
+        assert_eq!(redone["ink"]["strokes"].as_u64(), Some(0), "Redo takes the ink away again");
+        assert_eq!(redone["page"]["blocks"].as_u64(), Some(blocks + 1), "and puts the two paragraphs back");
+        assert!(
+            !h.state().body().unwrap_or_default().contains("ink.svg") && !page.join("ink.svg").exists(),
+            "Redo removes the ink and its reference"
+        );
+    }
+}
+
 /// The Insert tab, group for group as OneNote has it, with the stamps it can really put
 /// on a page actually putting them there.
 #[test]

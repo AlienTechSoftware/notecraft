@@ -658,7 +658,16 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   with play and pause (Space), restart, a stroke back or forward, and 0.5x to 4x. The ink file
   keeps the order of strokes but no times, so every stroke replays at an even speed; the replay
   changes nothing and takes no part in undo. It replays the whole page, not a selection.
-  **Not built:** other stencils (protractor); ink to text and ink to math; More Colours in the
+  Draw > Ink to Text (issue #271) reads the handwriting picked up with Select or Lasso Select:
+  the strokes are drawn dark on white (a highlighter is left out) and read on this computer by
+  the recogniser Copy Text from Picture uses, with the models set in `ocr_models`. The text is
+  shown for review and correction; with no models, or nothing read, the person types what it
+  says. Insert Text puts it in a box of its own where the ink was, one paragraph a line, and
+  removes the ink, as one step for Undo and Redo; Cancel changes nothing. The recogniser is
+  designed for printed Latin-alphabet text. The UI test verifies manual entry because the
+  recognition models were unavailable; handwriting accuracy compared with print is unverified.
+  No platform handwriting recogniser is used yet.
+  **Not built:** other stencils (protractor); ink to math; More Colours in the
   tool editor; replaying only selected ink. Pressure is real and measured on Windows (hardest 0.930 over 1223
   readings, 2026-10-18); on macOS, Linux and Wayland winit drops the tablet fields, so a
   pen there draws at full pressure like a mouse, and tilt and the eraser end are on no

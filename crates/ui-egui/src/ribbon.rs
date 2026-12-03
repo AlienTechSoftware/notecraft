@@ -369,6 +369,8 @@ pub enum Act {
     CustomizeTags,
     /// Gather what has drifted apart on the page, boxes and ink, back together (issue #23).
     CollectAll,
+    /// Draw > Ink to Text (issue #271): the handwriting picked up, read and reviewed, becomes text.
+    InkToText,
     /// Draw > Ink Help: open the drawing page of the Welcome notebook (issue #296).
     InkHelp,
     /// Draw > Ruler: put the ruler out on the page, or away (issue #293).
@@ -5065,13 +5067,9 @@ fn draw_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         }
     });
     group(ui, crate::tl_id!("ui.text"), t, |ui| {
-        soon(
-            ui,
-            Icon::InkToText,
-            "Ink to
-Text",
-            t,
-        );
+        if big(ui, Icon::InkToText, crate::tl_id!("ui.ink_to_text_2"), crate::tl_id!("ui.ink_to_text_tip"), t).clicked() {
+            acts.push(Act::InkToText);
+        }
     });
     group(ui, crate::tl_id!("ui.math"), t, |ui| {
         soon(

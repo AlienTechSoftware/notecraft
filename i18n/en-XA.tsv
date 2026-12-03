@@ -2191,3 +2191,14 @@
 @id	ui.video_no_recorder	$$$NoteCraft records video with FFmpeg, which is not installed. Install FFmpeg, or type a recording command below.@@@
 @id	ui.video_recorder_stopped	$$$The video recorder stopped by itself.@@@
 @id	ui.video_recording_command	$$$Recording command...@@@
+@id	ui.ink_to_text	$$$Ink to Text@@@
+@id	ui.ink_to_text_2	$$$Ink to\nText@@@
+@id	ui.ink_to_text_tip	$$$Turn the handwriting you picked up into text you can edit. You check the text first; the ink stays until you insert it.@@@
+@id	ui.ink_to_text_insert	$$$Insert Text@@@
+@id	ui.ink_to_text_review	$$$Check the text and correct it, or type what the handwriting says. The ink stays as it is until you insert the text.@@@
+@id	ui.ink_to_text_none_found	$$$No text was recognised in this handwriting.@@@
+@id	ui.ink_to_text_language	$$$Reads handwriting in the Latin alphabet, such as English, French or Spanish, on this computer. Nothing is uploaded.@@@
+@id	ui.ink_to_text_no_writing	$$$There is no handwriting to read: a highlighter is not read as writing.@@@
+@id	ui.ink_to_text_pick_up_first	$$$Pick up the handwriting with Select or Lasso Select first, then choose Ink to Text.@@@
+@id	ui.ink_to_text_inserted	$$$The handwriting is now text. Undo puts the ink back.@@@
+@id	ui.ink_to_text_cannot_draw	$$$The handwriting could not be prepared for reading: {error}@@@
