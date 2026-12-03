@@ -2014,8 +2014,11 @@ pub struct NoteCraftApp {
     tags_pane: Option<TagsPane>,
     /// Home > More tags > Customize Tags, while it is open (issue #259).
     custom_tags: Option<crate::customtags::Dialog>,
-    /// Copy Text from Picture while its dialog is open (issue #274).
+    /// Copy Text from Picture while its dialog is open (issue #274), and Ink to Text's review.
     picture_text: Option<crate::picture_text::Dialog>,
+    /// While Ink to Text's review is open (issue #271): the folder its picture is in, removed when the
+    /// review closes, and the box round the handwriting, in page points, where the text goes.
+    ink_text: Option<(PathBuf, [f32; 4])>,
     /// File > Print while its dialog is open (issue #168).
     print: Option<crate::print::Dialog>,
     /// A paste meant for the text box of such a dialog, held while the page is drawn.
@@ -2375,6 +2378,7 @@ impl NoteCraftApp {
             tags_pane: None,
             custom_tags: None,
             picture_text: None,
+            ink_text: None,
             print: None,
             modal_paste: None,
             templates_pane: None,
@@ -8471,6 +8475,7 @@ impl NoteCraftApp {
                     self.ribbon_act(ribbon::Act::InkPen(self.nib));
                 }
             }
+            ribbon::Act::InkToText => self.start_ink_to_text(),
             ribbon::Act::CollectAll => {
                 if self.editor.as_ref().is_none_or(|ed| !ed.writable) {
                     self.say(crate::tl_id!("ui.open_a_page_first"));
@@ -10437,9 +10442,89 @@ impl NoteCraftApp {
                 self.complain(crate::tl_id!("ui.picture_text_models_folder_incomplete"));
             }
         }
-        if !out.closed {
+        let inserted = match (out.insert, self.ink_text.as_ref()) {
+            (Some(text), Some(&(_, bounds))) => self.insert_ink_text(&text, bounds),
+            _ => false,
+        };
+        if out.closed || inserted {
+            if let Some((folder, _)) = self.ink_text.take() {
+                let _ = std::fs::remove_dir_all(folder);
+            }
+        } else {
             self.picture_text = Some(dialog);
         }
+    }
+
+    /// Draw > Ink to Text (issue #271): the handwriting picked up is drawn as a picture and read on
+    /// this computer with the models Copy Text from Picture uses, then shown for review. The ink
+    /// stays as it is until the text is inserted; Cancel leaves the page alone.
+    fn start_ink_to_text(&mut self) {
+        if self.editor.as_ref().is_none_or(|ed| !ed.writable) {
+            self.say(crate::tl_id!("ui.open_a_page_first"));
+            return;
+        }
+        let Some(pad) = self.pad.as_ref().filter(|pad| pad.holding() > 0) else {
+            self.say(crate::tl_id!("ui.ink_to_text_pick_up_first"));
+            return;
+        };
+        let strokes = pad.held_strokes();
+        let (Some(picture), Some(bounds)) = (crate::ink_text::picture(&strokes), pad.held_bounds()) else {
+            self.say(crate::tl_id!("ui.ink_to_text_no_writing"));
+            return;
+        };
+        let folder = crate::ink_text::folder();
+        match crate::ink_text::save_picture(&picture, &folder) {
+            Ok(path) => {
+                if let Some((old, _)) = self.ink_text.replace((folder, bounds)) {
+                    let _ = std::fs::remove_dir_all(old);
+                }
+                self.picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Handwriting, vec![path], self.ocr_models()));
+            }
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&folder);
+                self.complain(&crate::i18n::format_message_id("ui.ink_to_text_cannot_draw", &[("error", &e)]));
+            }
+        }
+    }
+
+    /// Puts the reviewed text in a box of its own where the handwriting was, one paragraph a line,
+    /// and throws the handwriting away, as one step: Undo puts the ink back and takes the text out.
+    /// Returns whether it did.
+    fn insert_ink_text(&mut self, text: &str, bounds: [f32; 4]) -> bool {
+        let lines = crate::ink_text::paragraphs(text);
+        if lines.is_empty() || self.page_conflict {
+            return false;
+        }
+        self.take_ink_save(true);
+        let (Some(pad), Some(ed)) = (self.pad.as_mut().filter(|pad| pad.holding() > 0), self.editor.as_mut().filter(|ed| ed.writable)) else {
+            self.say(crate::tl_id!("ui.ink_to_text_pick_up_first"));
+            return false;
+        };
+        // The page as it is now is the step Undo comes back to, whatever was not yet remembered.
+        Self::remember_edit(ed);
+        pad.delete_held();
+        pad.settle();
+        // The boxes count every block, so the new box's blocks are its own (see `container::fit`).
+        ed.boxes = notecraft_model::container::fit(&ed.boxes, ed.blocks.len(), 600.0);
+        let count = lines.len();
+        ed.blocks.extend(lines.into_iter().map(|line| {
+            notecraft_formats::Block::Paragraph(vec![notecraft_formats::markdown::Span { text: line, ..Default::default() }], Vec::new())
+        }));
+        let (x, y) = crate::containers::box_for_words_at(bounds[0], bounds[1]);
+        let width = (bounds[2] - bounds[0]) + 2.0 * crate::containers::PAD;
+        ed.boxes.push(notecraft_model::Container::new(x, y, width, count));
+        ed.caret = None;
+        ed.rebuild_body();
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
+        let saved = pad.save();
+        self.last_ink_change = Some(Instant::now());
+        match saved {
+            Ok(()) => self.say(crate::tl_id!("ui.ink_to_text_inserted")),
+            Err(e) => self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())])),
+        }
+        self.tell_kept_ink();
+        true
     }
 
     fn save_picture_as(&mut self, src: &str) {

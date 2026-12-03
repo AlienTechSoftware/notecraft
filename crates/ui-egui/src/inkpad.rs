@@ -542,6 +542,16 @@ impl Pad {
         true
     }
 
+    /// The strokes being held, for Ink to Text to read (issue #271).
+    pub fn held_strokes(&self) -> Vec<Stroke> {
+        self.held.iter().filter_map(|&i| self.drawing.strokes.get(i).cloned()).collect()
+    }
+
+    /// The box round the held ink, in page points: left, top, right, bottom.
+    pub fn held_bounds(&self) -> Option<[f32; 4]> {
+        pick::bounds(&self.drawing, &self.held).map(|(x0, y0, x1, y1)| [x0, y0, x1, y1])
+    }
+
     /// Throws away the held ink and says whether any went.
     pub fn delete_held(&mut self) -> bool {
         let went = pick::remove(&mut self.drawing, &self.held) > 0;

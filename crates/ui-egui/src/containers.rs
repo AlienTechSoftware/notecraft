@@ -2315,6 +2315,12 @@ fn paper_spot(at: Pos2, area: Rect, zoom: f32) -> Pos2 {
     pos2(((at.x - area.min.x) / zoom - PAD).max(0.0), ((at.y - area.min.y) / zoom - above_words).max(0.0))
 }
 
+/// Where a box goes for its words to begin at `(x, y)` on the page, in the page's own points: Ink to
+/// Text (issue #271) puts the text where the handwriting was. The inverse of [`paper_spot`] at 100 %.
+pub fn box_for_words_at(x: f32, y: f32) -> (f32, f32) {
+    ((x - PAD).max(0.0), (y - HANDLE - crate::block_emoji::HEADER_ROW).max(0.0))
+}
+
 /// How wide the page is for a box started on it, in page points.
 fn paper_room(area: Rect, zoom: f32) -> f32 {
     (area.width() / zoom.max(0.01) - 2.0 * PAD).max(container::MIN_WIDTH)
