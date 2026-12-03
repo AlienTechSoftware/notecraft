@@ -7,6 +7,11 @@ on:
   # The merge queue runs CI on the merged result; without this its required check never reports.
   merge_group:
   workflow_dispatch:
+    inputs:
+      warm_intel_coverage:
+        description: Warm the Intel macOS coverage cache from main
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -246,6 +251,11 @@ jobs:
           fetch-depth: 0
       - name: Install Rust
         run: rustup install
+      # The Linux build/test job already compiles xtask with the same dev profile.
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          shared-key: platform-build-test
+          save-if: false
       - name: Branch check
         run: cargo xtask check-branch
       - name: PII scanner
@@ -271,19 +281,22 @@ jobs:
         include:
           - platform: linux
             runner: ubuntu-24.04
+            build-jobs: "2"
             binary: cargo-llvm-cov
             archive: cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz
             sha256: b3f68e625481fed9b16444174f3fa5ebcdbde4a1878803a35eabe2dcefcdc41a
           - platform: windows
             runner: windows-2025
+            build-jobs: "4"
             binary: cargo-llvm-cov.exe
             archive: cargo-llvm-cov-x86_64-pc-windows-msvc.tar.gz
             sha256: 15eefd5b90fcdd4006b727c6e710d70a61aff509fcd7bb37f9c2a35c4f024948
-          # Keep native Apple Silicon coverage for main and manual runs. On PRs and
-          # merge groups, enforce the same macOS floor on Intel without using a second ARM runner.
+          # Keep Apple Silicon coverage on pushes to main. A trusted main dispatch can
+          # seed the Intel cache used by PRs and merge groups with the same coverage command.
           - platform: macos
-            runner: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'macos-15-intel' || 'macos-26' }}
-            retry-runner: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'macos-26-intel' || 'macos-15' }}
+            runner: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.warm_intel_coverage)) && 'macos-15-intel' || 'macos-26' }}
+            retry-runner: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.warm_intel_coverage)) && 'macos-26-intel' || 'macos-15' }}
+            build-jobs: "3"
             binary: cargo-llvm-cov
             archive: cargo-llvm-cov-universal-apple-darwin.tar.gz
             sha256: cc00420e3a5500e4d603399fde223d76d84c1446102d1b60a9fbbbce1c1c2b52
@@ -304,10 +317,12 @@ jobs:
           rustup install
           rustup component add llvm-tools
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        id: coverage-cache
         with:
           key: coverage-v2
           workspaces: . -> target/llvm-cov-target
-          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+          cache-on-failure: true
       - name: Install pinned coverage tool
         env:
           COV_ARCHIVE: ${{ matrix.archive }}
@@ -327,7 +342,17 @@ jobs:
           tar -xzf "$archive" -C "$bin_dir" "$COV_BINARY"
           [[ "$(cargo llvm-cov --version)" == "cargo-llvm-cov $NC_LLVM_COV_VERSION" ]]
       - name: Measure coverage
+        env:
+          # Parallelism does not alter the compiled artifacts. Set it after cache restore
+          # so tuning the number of jobs does not change the existing cache key.
+          CARGO_BUILD_JOBS: ${{ matrix.build-jobs }}
         run: cargo xtask devx-time coverage -- cargo xtask coverage
+      - name: Record coverage cache result
+        if: always()
+        env:
+          EXACT_CACHE_HIT: ${{ steps.coverage-cache.outputs.cache-hit }}
+        run: |
+          printf 'Exact Rust coverage cache hit (%s): %s\n' "$RUNNER_ARCH" "${EXACT_CACHE_HIT:-false}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-${{ matrix.platform }}
