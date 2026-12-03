@@ -314,10 +314,10 @@ impl NoteCraftApp {
                             }
                         }
                     });
-                    let named = LANGUAGES.iter().find(|(code, _)| *code == language).map_or("", |(_, id)| crate::tl!(id));
+                    let named = LANGUAGES.iter().find(|(code, _)| *code == language).map_or("", |(_, id)| crate::tl_id!(id));
                     egui::ComboBox::from_id_salt("captions-language").width(140.0).selected_text(named).show_ui(ui, |ui| {
                         for (code, id) in LANGUAGES {
-                            if ui.selectable_label(language == code, crate::tl!(id)).clicked() {
+                            if ui.selectable_label(language == code, crate::tl_id!(id)).clicked() {
                                 language = code.to_string();
                             }
                         }
