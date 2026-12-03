@@ -653,16 +653,91 @@ fn ocr_refresh(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let folder = models_setting(s).ok_or_else(|| {
         EngineError::BadParam("OCR is not set up: set ocr_models to the folder with text-detection.onnx and text-recognition.onnx".into())
     })?;
-    let reader = cached_ocr_reader(&folder)?;
+    // The models are loaded the first time something has to be read: a page whose pictures and
+    // handwriting are as they were when last read reads nothing, and does not wait for them.
+    let mut loaded: Option<std::sync::Arc<notecraft_ocr::OcrsReader>> = None;
+    let mut reader = || -> Result<std::sync::Arc<notecraft_ocr::OcrsReader>, EngineError> {
+        if let Some(reader) = &loaded {
+            return Ok(std::sync::Arc::clone(reader));
+        }
+        let reader = cached_ocr_reader(&folder)?;
+        loaded = Some(std::sync::Arc::clone(&reader));
+        Ok(reader)
+    };
     let (mut read, mut unchanged) = (0usize, 0usize);
     for name in picture_names(&page) {
-        match notecraft_ocr::refresh_companion(reader.as_ref(), &page.join("assets").join(&name)) {
+        let picture = page.join("assets").join(&name);
+        if notecraft_ocr::current_text(&picture).map_err(|e| EngineError::BadParam(format!("{name}: {e:?}")))?.is_some() {
+            unchanged += 1;
+            continue;
+        }
+        match notecraft_ocr::refresh_companion(reader()?.as_ref(), &picture) {
             Ok(notecraft_ocr::Refresh::Rewritten) => read += 1,
             Ok(notecraft_ocr::Refresh::Unchanged) => unchanged += 1,
             Err(e) => return Err(EngineError::BadParam(format!("{name}: {e:?}"))),
         }
     }
+    // The page's handwriting (issue #549), for search to find.
+    for name in notecraft_store::page::ink_files(&page) {
+        if refresh_ink(&page, &name, &mut reader)? {
+            read += 1;
+        } else {
+            unchanged += 1;
+        }
+    }
     Ok(Output::Text(format!("{read} read, {unchanged} unchanged")))
+}
+
+/// Where the text read from a page's ink file `name` is kept: `assets/<name>.ocr.json`, in the
+/// format a picture's text is kept in, with its boxes in page points (issue #549).
+pub fn ink_companion(page: &std::path::Path, name: &str) -> std::path::PathBuf {
+    page.join("assets").join(format!("{name}.ocr.json"))
+}
+
+/// Reads the handwriting in a page's ink file `name` when the file changed since it was last read
+/// (issue #549). The writing is drawn as a picture ([`crate::ink_picture`]) and read as a picture
+/// is; its lines are kept at [`ink_companion`] with their boxes in page points, for search to find
+/// and outline. A drawing with no writing in it, highlighter alone, is kept as read with no text,
+/// and needs no models. The drawing itself is never changed. Returns whether it was read.
+fn refresh_ink(
+    page: &std::path::Path,
+    name: &str,
+    reader: &mut impl FnMut() -> Result<std::sync::Arc<notecraft_ocr::OcrsReader>, EngineError>,
+) -> Result<bool, EngineError> {
+    use notecraft_ocr::PictureReader;
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let failed = |e: String| EngineError::BadParam(format!("{name}: {e}"));
+    let bytes = std::fs::read(page.join(name)).map_err(|e| failed(e.to_string()))?;
+    let hash = notecraft_ocr::fingerprint(&bytes);
+    let companion = ink_companion(page, name);
+    if notecraft_ocr::saved_at(&companion, &hash).is_some() {
+        return Ok(false);
+    }
+    let (drawing, _) = notecraft_ink::svg::read(&String::from_utf8_lossy(&bytes)).map_err(|e| failed(format!("{e:?}")))?;
+    let lines = match crate::ink_picture::draw(&drawing.strokes) {
+        None => Vec::new(),
+        Some(drawn) => {
+            let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let temp = std::env::temp_dir().join(format!("notecraft-ink-search-{}-{n}.png", std::process::id()));
+            drawn.image.save(&temp).map_err(|e| failed(e.to_string()))?;
+            let read = reader().and_then(|reader| reader.read_picture(&temp).map_err(|e| failed(e.to_string())));
+            let _ = std::fs::remove_file(&temp);
+            read?
+                .into_iter()
+                .map(|line| {
+                    let quad = line.quad.map(|p| {
+                        let (x, y) = drawn.to_page(p.x, p.y);
+                        notecraft_ocr::Point { x, y }
+                    });
+                    notecraft_ocr::Line::new(line.text, quad, line.confidence)
+                })
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| failed(e.to_string()))?
+        }
+    };
+    std::fs::create_dir_all(page.join("assets")).map_err(|e| failed(e.to_string()))?;
+    notecraft_ocr::write_companion(&companion, name, &hash, &lines).map_err(|e| failed(e.to_string()))?;
+    Ok(true)
 }
 
 /// Why the text of a picture could not be given (issue #274).
@@ -1369,9 +1444,9 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
     },
     CommandSpec {
         id: "ocr.refresh",
-        label: "Read the text and boxes of the pictures in a page",
+        label: "Read the text and boxes of the pictures and handwriting in a page",
         params: "path (required): the page, relative to the notebooks folder
-Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed",
+Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed. The page's ink is read the same way, for search; what is read is kept in assets/<ink file>.ocr.json with its boxes in page points",
         changes_tree: false,
         run: ocr_refresh,
     },
@@ -2009,6 +2084,52 @@ mod tests {
         assert_eq!(std::fs::read(&picture).expect("the picture"), b"not really a picture", "the picture is not changed");
         std::fs::write(&picture, b"a new picture").expect("the picture changes");
         assert_eq!(picture_text(None, &picture), Err(PictureTextError::NotSetUp), "an old reading is not given for a new picture");
+    }
+
+    /// Writes a page's ink file with one stroke drawn with `tool` across (100, 50) to (180, 50).
+    fn write_ink(page: &str, tool: notecraft_ink::Tool) -> std::path::PathBuf {
+        let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+        let mut stroke = notecraft_ink::Stroke::new(tool, notecraft_ink::Rgb::BLACK, 3.0);
+        stroke.dabs = vec![notecraft_ink::Dab::new(100.0, 50.0, 1.0), notecraft_ink::Dab::new(180.0, 50.0, 1.0)];
+        drawing.strokes.push(stroke);
+        let file = std::path::Path::new(page).join("ink.svg");
+        std::fs::write(&file, notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("the ink file");
+        file
+    }
+
+    #[test]
+    fn handwriting_is_read_once_and_kept_while_the_ink_is_unchanged() {
+        // Highlighter alone is not writing: it is kept as read with no text, without the models, so
+        // an empty models folder is enough to show the ink is read once and then left alone.
+        let t = TempDir::new("engine-ocr-ink-highlighter");
+        let (mut s, page) = one_page(&t);
+        let models = t.path().join("models");
+        std::fs::create_dir_all(&models).expect("the models folder");
+        s.settings.set("ocr_models", &models.to_string_lossy()).expect("the models setting");
+        let ink = write_ink(&page, notecraft_ink::Tool::Highlighter);
+        let first = text_of(s.run("ocr.refresh", &p(&[("path", &page)])).expect("first read"));
+        assert_eq!(first, "1 read, 0 unchanged");
+        let companion = ink_companion(std::path::Path::new(&page), "ink.svg");
+        let hash = notecraft_ocr::fingerprint(&std::fs::read(&ink).expect("the ink"));
+        let saved = notecraft_ocr::saved_at(&companion, &hash).expect("the reading is kept with the ink's fingerprint");
+        assert_eq!(saved.text, "");
+        assert!(saved.lines.is_empty());
+        let second = text_of(s.run("ocr.refresh", &p(&[("path", &page)])).expect("second read"));
+        assert_eq!(second, "0 read, 1 unchanged");
+        assert!(std::fs::read_to_string(&ink).expect("the ink").contains("<svg"), "the drawing is not changed");
+    }
+
+    #[test]
+    fn handwriting_that_cannot_be_read_keeps_no_reading() {
+        let t = TempDir::new("engine-ocr-ink-pen");
+        let (mut s, page) = one_page(&t);
+        let models = t.path().join("models");
+        std::fs::create_dir_all(&models).expect("the models folder");
+        s.settings.set("ocr_models", &models.to_string_lossy()).expect("the models setting");
+        write_ink(&page, notecraft_ink::Tool::Pen);
+        let err = s.run("ocr.refresh", &p(&[("path", &page)])).expect_err("the models folder is empty");
+        assert!(!format!("{err:?}").is_empty());
+        assert!(!ink_companion(std::path::Path::new(&page), "ink.svg").exists(), "no reading is kept for writing that was not read");
     }
 
     #[test]

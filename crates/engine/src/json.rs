@@ -44,6 +44,7 @@ pub fn output_json(o: &Output) -> Value {
                         notecraft_store::search::Source::Page => "page",
                         notecraft_store::search::Source::Alt => "alt",
                         notecraft_store::search::Source::Picture => "picture",
+                        notecraft_store::search::Source::Handwriting => "handwriting",
                     };
                     json!({
                         "path": display_path(&x.path),

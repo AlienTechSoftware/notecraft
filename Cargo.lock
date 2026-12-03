@@ -3775,7 +3775,9 @@ name = "notecraft-engine"
 version = "0.0.26"
 dependencies = [
  "craft-voice-core",
+ "image",
  "notecraft-formats",
+ "notecraft-ink",
  "notecraft-model",
  "notecraft-ocr",
  "notecraft-store",

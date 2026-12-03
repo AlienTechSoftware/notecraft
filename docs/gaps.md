@@ -540,6 +540,14 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   page at the line said at that time, with the recording's link above it. A recording with no
   timed transcript is counted and named but not searched; nothing transcribes it on its own. The
   pinned search pane does not list spoken results yet.
+- **Search in handwriting** (issue #549): once `ocr_models` is set, opening a page reads its ink
+  on this computer as Ink to Text does (drawn dark on white, the highlighter left out), and keeps
+  what was read in `assets/ink.svg.ocr.json`, with the boxes of its lines in page points. It is
+  read again only when the ink changed. Search finds those words like a picture's; the result
+  says "In handwriting", and opening it outlines the lines on the page and scrolls to them.
+  Pages are read when they are opened (or by `ocr.refresh`), so handwriting on a page not opened
+  since OCR was set up is not found yet. The recogniser reads printed Latin-alphabet text, so
+  handwriting is found less reliably than print, and other scripts not at all.
 - **Containers are a first pass.** A page can hold several boxes, each with its own place,
   width and blocks; a box is moved by the bar along its top and resized by its right edge,
   and the arrangement is kept in the page's own file. Clicking open paper starts a new box

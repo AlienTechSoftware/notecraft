@@ -76,13 +76,17 @@ pub enum Source {
     Alt,
     /// Text read from a picture by OCR (`<picture>.ocr.json`).
     Picture,
+    /// Text read from the page's handwriting (issue #549): an ink file's `assets/<ink>.ocr.json`,
+    /// whose boxes are in page points.
+    Handwriting,
 }
 
 /// A box in picture pixels: four corners, top left first, clockwise.
 pub type Quad = [[f32; 2]; 4];
 
 /// One page found by the ranked search, with the best of its texts. For a hit on a picture's
-/// text, `picture` is the picture and `boxes` are the boxes of the lines that match the query.
+/// text, `picture` is the picture and `boxes` are the boxes of the lines that match the query, in
+/// its pixels. For a hit on handwriting, `picture` is the ink file and `boxes` are in page points.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ranked {
     pub path: PathBuf,
@@ -160,22 +164,22 @@ fn pieces_of(dir: &Path) -> Vec<Piece> {
     let assets = dir.join("assets");
     let mut names: Vec<PathBuf> = std::fs::read_dir(&assets).map(|r| r.filter_map(|e| e.ok().map(|e| e.path())).collect()).unwrap_or_default();
     names.sort();
+    // The text read from the page's handwriting is kept in assets too, named after its ink file.
+    let inks = crate::page::ink_files(dir);
     for file in names {
         let Some(name) = file.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
         let Some(picture) = name.strip_suffix(".ocr.json") else { continue };
-        // Only the OCR file of a picture that is there: a file of the user's own is not one.
-        if !assets.join(picture).is_file() {
+        // Only the OCR file of a picture, or of the page's ink, that is there: a file of the
+        // user's own is not one.
+        let (source, of) = if assets.join(picture).is_file() {
+            (Source::Picture, assets.join(picture))
+        } else if inks.iter().any(|ink| ink == picture) {
+            (Source::Handwriting, dir.join(picture))
+        } else {
             continue;
-        }
+        };
         if let Some((text, lines)) = read_ocr_json(&file) {
-            out.push(Piece {
-                page: dir.to_path_buf(),
-                title: title.clone(),
-                source: Source::Picture,
-                text,
-                picture: Some(assets.join(picture)),
-                lines,
-            });
+            out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source, text, picture: Some(of), lines });
         }
     }
     out
@@ -696,6 +700,57 @@ mod tests {
         let t = TempDir::new("search-ranked-users-file");
         let (root, _) = picture_fixture(&t);
         assert!(ranked(&root, &[], "wrote", 10).is_empty(), "the user's own text file is not searched");
+    }
+
+    /// A page with handwriting in its ink file, and the text read from it kept in assets (issue #549).
+    fn ink_fixture(t: &TempDir) -> (PathBuf, PathBuf) {
+        let s = Settings::at(t.path().join("s.toml"));
+        let root = t.path().join("nb");
+        let nb = ops::create_notebook(&root, "NB", None, &s).expect("nb");
+        let a = ops::create_node(&nb, "Errands", NodeKind::Page, Some(PageFormat::Cmgfm), &s).expect("a");
+        save_body(&a, "# Errands\n\nTyped notes.\n").expect("save");
+        let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+        let mut stroke = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 3.0);
+        stroke.dabs = vec![notecraft_ink::Dab::new(100.0, 50.0, 1.0), notecraft_ink::Dab::new(180.0, 50.0, 1.0)];
+        drawing.strokes.push(stroke);
+        std::fs::write(a.join("ink.svg"), notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("ink");
+        let assets = a.join("assets");
+        std::fs::create_dir_all(&assets).expect("assets");
+        std::fs::write(
+            assets.join("ink.svg.ocr.json"),
+            ocr_json_for(&[
+                ("Buy marmalade", corners([100.0, 40.0, 180.0, 40.0, 180.0, 60.0, 100.0, 60.0])),
+                ("Call Sam", corners([100.0, 70.0, 150.0, 70.0, 150.0, 90.0, 100.0, 90.0])),
+            ]),
+        )
+        .expect("ocr file");
+        (root, a)
+    }
+
+    #[test]
+    fn handwriting_is_found_with_where_it_is_on_the_page() {
+        let t = TempDir::new("search-ranked-ink");
+        let (root, page) = ink_fixture(&t);
+        let hits = ranked(&root, &[], "marmalade", 10);
+        assert_eq!(hits.len(), 1, "{hits:?}");
+        assert_eq!(hits[0].source, Source::Handwriting);
+        assert_eq!(hits[0].path, page);
+        assert_eq!(hits[0].picture.as_deref(), Some(page.join("ink.svg").as_path()), "the hit names the ink file");
+        assert_eq!(hits[0].boxes.len(), 1, "only the line with the word is outlined: {hits:?}");
+        assert_eq!(hits[0].boxes[0][0], [100.0, 40.0], "the box is in page points");
+        assert!(hits[0].snippet.to_lowercase().contains("marmalade"), "{}", hits[0].snippet);
+        assert_eq!(ranked(&root, &[], "typed", 10)[0].source, Source::Page, "the typed text is still the page's own");
+    }
+
+    #[test]
+    fn a_handwriting_reading_without_its_ink_file_is_not_searched() {
+        let t = TempDir::new("search-ranked-ink-gone");
+        let (root, page) = ink_fixture(&t);
+        std::fs::remove_file(page.join("ink.svg")).expect("the ink file");
+        assert!(ranked(&root, &[], "marmalade", 10).is_empty(), "a reading left behind by ink that was removed is not found");
+        // Nor is a file named like a reading of a drawing that is not ink.
+        std::fs::write(page.join("ink.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>").expect("a plain drawing");
+        assert!(ranked(&root, &[], "marmalade", 10).is_empty(), "only a NoteCraft ink file has handwriting");
     }
 
     #[test]

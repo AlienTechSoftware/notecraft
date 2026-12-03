@@ -923,7 +923,13 @@ fn search_row(ui: &mut Ui, h: &notecraft_store::search::Ranked, trail: &str, cur
     let row_width = ui.available_width();
     let lines = if trail.is_empty() { 2.0 } else { 3.0 };
     let (rect, row) = ui.allocate_exact_size(vec2(row_width, 8.0 + 17.0 * lines), Sense::click());
-    let name = if trail.is_empty() { format!("{} {}", h.title, h.snippet) } else { format!("{} ({trail}) {}", h.title, h.snippet) };
+    // Words found in the page's handwriting say so (issue #549): they are not in its text.
+    let found = if h.source == notecraft_store::search::Source::Handwriting {
+        crate::i18n::format_message_id("ui.search_in_handwriting", &[("words", &h.snippet)])
+    } else {
+        h.snippet.clone()
+    };
+    let name = if trail.is_empty() { format!("{} {found}", h.title) } else { format!("{} ({trail}) {found}", h.title) };
     row.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, true, current, name.clone()));
     let painter = ui.painter_at(rect);
     if current {
@@ -949,7 +955,7 @@ fn search_row(ui: &mut Ui, h: &notecraft_store::search::Ranked, trail: &str, cur
         line(trail, 11.5, y, tokens.accent);
     }
     y += 17.0;
-    let snippet = fit_to_width(ui, &h.snippet, 12.0, room);
+    let snippet = fit_to_width(ui, &found, 12.0, room);
     paint_search_snippet(ui, &painter, egui::pos2(x, y), &snippet, searched, tokens);
     row
 }
@@ -4903,8 +4909,9 @@ impl NoteCraftApp {
         self.open_page_inner(dir);
     }
 
-    /// Reads the text and boxes of the pictures of a page, once OCR is set up (the setting
-    /// ocr_models). A picture that did not change is not read again; with no setting nothing runs.
+    /// Reads the text and boxes of the pictures and the handwriting of a page, once OCR is set up
+    /// (the setting ocr_models), for search to find (issue #549). A picture or drawing that did not
+    /// change is not read again; with no setting nothing runs.
     fn read_pictures(&mut self, dir: &Path) {
         if self.ocr_models().is_some() {
             let page = dir.to_string_lossy().into_owned();
@@ -12345,10 +12352,16 @@ impl NoteCraftApp {
     }
 
     /// Opens the page a search hit names. A hit on a picture's text outlines the matching lines
-    /// when the page shows the picture; any other has the words searched for found again in
-    /// the page once it is open, and the caret put on them (issue #529).
+    /// when the page shows the picture, and one on the page's handwriting outlines the lines of
+    /// ink and brings them into view (issue #549); any other has the words searched for found
+    /// again in the page once it is open, and the caret put on them (issue #529).
     fn open_hit(&mut self, ctx: &Context, path: &Path, hit: Option<&notecraft_store::search::Ranked>, words: &str) {
-        let highlight = hit.and_then(|hit| {
+        use notecraft_store::search::Source;
+        let in_ink = hit
+            .filter(|hit| hit.source == Source::Handwriting && !hit.boxes.is_empty())
+            .and_then(|hit| Some(crate::inkpad::FoundInInk { file: hit.picture.clone()?, boxes: hit.boxes.clone(), scroll: true }));
+        crate::inkpad::set_found_in_ink(ctx, in_ink);
+        let highlight = hit.filter(|hit| hit.source == Source::Picture).and_then(|hit| {
             let picture = hit.picture.as_ref()?;
             if hit.boxes.is_empty() {
                 return None;
@@ -17728,7 +17741,16 @@ impl NoteCraftApp {
                 "query": self.searched,
                 "scope": format!("{:?}", self.search_scope).to_lowercase(),
                 "sort": format!("{:?}", self.search_sort).to_lowercase(),
-                "hits": self.hits.iter().zip(&self.hit_trails).map(|(h, trail)| json!({"title": h.title, "trail": trail})).collect::<Vec<_>>(),
+                "hits": self.hits.iter().zip(&self.hit_trails).map(|(h, trail)| json!({
+                    "title": h.title,
+                    "trail": trail,
+                    "source": match h.source {
+                        notecraft_store::search::Source::Page => "page",
+                        notecraft_store::search::Source::Alt => "alt",
+                        notecraft_store::search::Source::Picture => "picture",
+                        notecraft_store::search::Source::Handwriting => "handwriting",
+                    },
+                })).collect::<Vec<_>>(),
             },
             // The pages picked to move or copy together (issue #533).
             "pickedPages": self.picked_in_order().iter().map(|p| self.shown(p)).collect::<Vec<_>>(),
@@ -17790,6 +17812,8 @@ impl NoteCraftApp {
                 "nib": self.nib,
                 "sensitivity": self.sensitivity,
                 "holding": self.pad.as_ref().map_or(0, crate::inkpad::Pad::holding),
+                // The lines of handwriting a search found, outlined on the page (issue #549).
+                "found": crate::inkpad::found_in_ink(ctx).map(|f| json!({"boxes": f.boxes, "scrolled": !f.scroll})),
                 // Which eraser the eraser is (issue #545).
                 "eraser": self.eraser.id(),
                 // Whether a scratch-out rubs ink out (issue #569).

@@ -250,8 +250,14 @@ fn parse_saved(value: &serde_json::Value) -> Option<Saved> {
 
 /// The saved OCR file, when it was made from the picture's bytes with this hash.
 fn saved_for(picture: &Path, hash: &str) -> Option<Saved> {
+    saved_at(&ocr_json_path(picture), hash)
+}
+
+/// The OCR file at `companion`, when it was made from bytes with this hash (see [`fingerprint`]).
+/// A drawing's text is kept this way (issue #549): its companion is not named after a picture.
+pub fn saved_at(companion: &Path, hash: &str) -> Option<Saved> {
     // One read of the file: the hash and the text come from the same snapshot.
-    let text = std::fs::read_to_string(ocr_json_path(picture)).ok()?;
+    let text = std::fs::read_to_string(companion).ok()?;
     let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
     if value.get("picture")?.get("sha256")?.as_str()? != hash {
         return None;
@@ -289,6 +295,19 @@ fn web_fetch(path: &str) -> Result<Vec<u8>, OcrError> {
         .collect())
 }
 
+/// The hash an OCR file is stamped with, of the bytes it was read from: SHA-256, in hex.
+pub fn fingerprint(bytes: &[u8]) -> String {
+    sha256_hex(bytes)
+}
+
+/// Writes the OCR file of a file that is not itself a picture (issue #549: a page's ink, read by
+/// way of a picture drawn from it) at `companion`, in the same format as a picture's: `name` is the
+/// file it was read from, `hash` its [`fingerprint`], and the lines' boxes are in that file's own
+/// units. Written through a temporary file, so a crash leaves the old one.
+pub fn write_companion(companion: &Path, name: &str, hash: &str, lines: &[Line]) -> Result<(), OcrError> {
+    write_replacing(companion, ocr_json_named(name, hash, 0, 0, lines).as_bytes())
+}
+
 /// The SHA-256 of the picture's bytes, in hex: the hash the saved file is stamped with.
 fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
@@ -303,6 +322,11 @@ fn sanitize(text: &str) -> String {
 /// The OCR file as JSON: schema notecraft.ocr, version 1 (see nc-info-ocr/references/ocr-json-schema.md).
 fn ocr_json(picture: &Path, hash: &str, width: u32, height: u32, lines: &[Line]) -> String {
     let name = picture.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    ocr_json_named(&name, hash, width, height, lines)
+}
+
+/// The OCR file as JSON, for the file named `name`.
+fn ocr_json_named(name: &str, hash: &str, width: u32, height: u32, lines: &[Line]) -> String {
     let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let text: Vec<String> = lines.iter().map(|l| sanitize(&l.text)).collect();
     let bounds = if lines.is_empty() {
