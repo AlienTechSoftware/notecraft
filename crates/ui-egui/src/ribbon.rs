@@ -373,6 +373,8 @@ pub enum Act {
     TogglePagesRight,
     /// View > Immersive Reader: the page as plain, large reading (issue #299).
     ImmersiveReader,
+    /// View > Live Captions: open or close the captions bar (issue #300).
+    LiveCaptions,
     /// Open the Page Templates pane: new pages from templates, and this page kept as one
     /// (issue #173).
     PageTemplates,
@@ -5213,7 +5215,10 @@ fn view_tab(ui: &mut Ui, source: bool, view: &View<'_>, t: &Tokens, acts: &mut V
             if small_labeled_icon(ui, Icon::AlignLeft, crate::tl_id!("ui.immersive_reader"), crate::tl_id!("ui.immersive_reader_tip"), t).clicked() {
                 acts.push(Act::ImmersiveReader);
             }
-            not_built(ui, crate::tl_id!("ui.live_captions"), t);
+            // Issue #300: captions of what the microphone hears, recognised on this computer.
+            if small_labeled_icon(ui, Icon::Mic, crate::tl_id!("ui.live_captions"), crate::tl_id!("ui.live_captions_tip"), t).clicked() {
+                acts.push(Act::LiveCaptions);
+            }
         });
     });
     group(ui, crate::tl_id!("ui.page_setup"), t, |ui| {
@@ -5334,26 +5339,6 @@ fn view_tab(ui: &mut Ui, source: bool, view: &View<'_>, t: &Tokens, acts: &mut V
     });
     // One Window group only (#256): it is the one above, with the working Always on top.
     // Dock to desktop is in Views, where OneNote has it.
-}
-
-/// A control that is listed so nobody goes looking for it, and says it is not built.
-/// Something OneNote has that NoteCraft does not, among the small controls: drawn as a
-/// greyed chip the size of a control rather than as a line of writing, so a row of them
-/// reads as buttons that are off and not as a paragraph.
-// i18n-ui-text: label
-fn not_built(ui: &mut Ui, label: &str, t: &Tokens) {
-    let label = crate::tl!(label);
-    let font = egui::FontId::proportional(11.5);
-    let width = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.muted).size().x + 12.0;
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, SMALL_H), Sense::hover());
-    let painter = ui.painter_at(rect);
-    painter.rect_stroke(rect, 4.0, egui::Stroke::new(1.0, crate::theme::mix(t.panel, t.text, 0.14)), egui::StrokeKind::Inside);
-    painter.text(rect.center(), Align2::CENTER_CENTER, label, font, t.muted);
-    // Unavailable, and said so to screen readers and automation as well as on screen: a
-    // placeholder is never an enabled button, whatever the ui around it is (#257).
-    let name = crate::i18n::format_message_id("ui.label_not_built", &[("label", label)]);
-    resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, false, &name));
-    resp.on_hover_text(crate::i18n::format_message_id("ui.label_not_built_yet", &[("label", crate::tl!(label))]));
 }
 
 /// A compact action in the ink-tool popup. The same treatment is used for unavailable

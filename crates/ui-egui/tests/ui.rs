@@ -13001,13 +13001,20 @@ fn not_built_placeholders_are_disabled_for_accessibility() {
     settle(&mut h);
     h.get_by_label("View").click();
     settle(&mut h);
-    let label = "Live captions (not built)";
-    let nodes: Vec<_> = h.query_all_by_label(label).collect();
-    assert!(!nodes.is_empty(), "{label} is listed");
-    assert!(nodes.iter().all(|n| n.accesskit_node().is_disabled()), "{label} is reported as unavailable");
-    for working in
-        ["Zoom In", "Zoom Out", "Always on top", "Dock to desktop", "Paper size", "Immersive reader", "Tabs layout", "New window", "New quick note"]
-    {
+    // Live captions was the View tab's last placeholder; it is built now (issue #300).
+    assert_eq!(h.query_all_by_label_contains("(not built)").count(), 0, "nothing on View is a placeholder");
+    for working in [
+        "Zoom In",
+        "Zoom Out",
+        "Always on top",
+        "Dock to desktop",
+        "Paper size",
+        "Immersive reader",
+        "Tabs layout",
+        "New window",
+        "New quick note",
+        "Live captions",
+    ] {
         assert!(!h.get_by_label(working).accesskit_node().is_disabled(), "{working} still works");
     }
     // Insert's placeholders were already right and stay so.
@@ -21670,5 +21677,174 @@ fn spoken_words_are_found_in_approved_transcripts_when_audio_search_is_on() {
         assert_eq!(seen["page"]["caret"]["block"].as_u64(), Some(block), "html={html}: the result opens the page at the timed line");
         assert!(h.state().body().unwrap_or_default().contains("zebra"), "the transcript's page is open");
         assert!(h.state().audio_search_on(), "the preference is kept");
+    }
+}
+
+/// A PDF of one page per line of text, written uncompressed with a standard font.
+fn pdf_of_pages(texts: &[&str]) -> Vec<u8> {
+    use std::io::Write as _;
+    let n = texts.len();
+    let mut objects = vec!["<< /Type /Catalog /Pages 2 0 R >>".to_owned()];
+    let kids: Vec<String> = (0..n).map(|i| format!("{} 0 R", 4 + 2 * i)).collect();
+    objects.push(format!("<< /Type /Pages /Kids [{}] /Count {n} >>", kids.join(" ")));
+    objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_owned());
+    for (i, text) in texts.iter().enumerate() {
+        objects.push(format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {} 0 R /Resources << /Font << /F1 3 0 R >> >> >>",
+            5 + 2 * i
+        ));
+        let content = format!("BT /F1 24 Tf 72 700 Td ({text}) Tj ET");
+        objects.push(format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()));
+    }
+    let mut pdf = b"%PDF-1.4\n".to_vec();
+    let mut offsets = Vec::new();
+    for (index, object) in objects.iter().enumerate() {
+        offsets.push(pdf.len());
+        write!(pdf, "{} 0 obj\n{object}\nendobj\n", index + 1).expect("object");
+    }
+    let xref = pdf.len();
+    write!(pdf, "xref\n0 {}\n0000000000 65535 f \n", offsets.len() + 1).expect("xref");
+    for offset in &offsets {
+        writeln!(pdf, "{offset:010} 00000 n ").expect("entry");
+    }
+    write!(pdf, "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", offsets.len() + 1).expect("trailer");
+    pdf
+}
+
+/// Steps frames until the code view's document preview is no longer rendering.
+fn wait_for_preview(h: &mut Harness<'_, NoteCraftApp>, name: &str) -> Value {
+    let deadline = std::time::Instant::now() + Duration::from_secs(12);
+    while std::time::Instant::now() < deadline {
+        pump(h);
+        let preview = look_at(h)["codeView"]["preview"].clone();
+        if preview["name"] == name && preview["status"] != "rendering" {
+            return preview;
+        }
+        std::thread::sleep(Duration::from_millis(20).min(deadline.saturating_duration_since(std::time::Instant::now())));
+    }
+    panic!("the preview did not finish: {}", look_at(h)["codeView"]);
+}
+
+/// Issue #305: a PDF attachment's pages are shown in the code view as they are laid out, with
+/// page navigation (buttons and Page Up, Page Down, Home and End), zoom and scrolling, from the
+/// attachment in the page's folder, which is only read. Its text is a tab away. A document that
+/// cannot be read says so and keeps the text view and Open with the Associated App. The same in
+/// both page formats.
+#[test]
+fn a_pdf_attachment_is_previewed_page_by_page_in_the_code_view() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, s) = sample_app("ui-document-preview");
+        let page = if format == PageFormat::Html { &s.html_page } else { &s.md_page };
+        let pdf = pdf_of_pages(&["Page one", "Page two", "The end"]);
+        std::fs::create_dir_all(page.join("assets")).expect("assets");
+        std::fs::write(page.join("assets/report.pdf"), &pdf).expect("pdf");
+        std::fs::write(page.join("assets/broken.pdf"), b"%PDF-1.4\nnot a document").expect("broken pdf");
+        // The cards an attachment is shown with on the page, so nothing asks to recover them.
+        for name in ["report.pdf", "broken.pdf"] {
+            if cfg!(target_os = "windows") {
+                std::fs::write(page.join(format!("assets/{name}.png")), LOGO_PNG).expect("card");
+            } else {
+                std::fs::write(page.join(format!("assets/{name}.svg")), "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>")
+                    .expect("card");
+            }
+        }
+        let links = format!(
+            "{}\n\n{}\n",
+            notecraft_ui_egui::snippets::attachment(format, "assets/report.pdf", "report.pdf"),
+            notecraft_ui_egui::snippets::attachment(format, "assets/broken.pdf", "broken.pdf")
+        );
+        notecraft_store::page::save_body(page, &links).expect("fixture");
+        let mut h = harness(app, if format == PageFormat::Html { DARK } else { LIGHT });
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        h.state_mut().set_show_source(true);
+        settle(&mut h);
+        let row = h.query_all_by_label_contains("assets/report.pdf (").next().expect("the document's row").rect();
+        ask(&mut h, "ui.click", json!({"x": row.center().x, "y": row.center().y})).expect("pick it");
+        let preview = wait_for_preview(&mut h, "assets/report.pdf");
+        assert_eq!(preview["status"], "ready", "{format:?}: {preview}");
+        assert_eq!((preview["page"].as_u64(), preview["pages"].as_u64()), (Some(1), Some(3)), "{preview}");
+        assert_eq!(h.query_all_by_label_contains("coming soon").count(), 0, "no placeholder is left");
+        assert!(h.query_all_by_label("Page 1 of 3").count() >= 1, "it says which page is shown");
+        review(&mut h, &format!("document_preview_{format:?}"));
+
+        h.get_by_label("Next Page").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["page"], 2, "Next Page turns the page");
+        ask(&mut h, "ui.key", json!({"key": "PageDown"})).expect("Page Down");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["page"], 3, "Page Down turns it as well");
+        h.get_by_label("Next Page").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["page"], 3, "the last page is as far as it goes");
+        ask(&mut h, "ui.key", json!({"key": "Home"})).expect("Home");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["page"], 1, "Home goes back to the first page");
+        h.get_by_label("Zoom In").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["zoom"], 1.25);
+        h.get_by_label("Fit Width").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["zoom"], 1.0);
+
+        h.get_by_label("PDF text inspection").click();
+        settle(&mut h);
+        let code = look_at(&mut h)["codeView"].clone();
+        assert_eq!(code["documentText"], true, "{code}");
+        assert!(code["characters"].as_u64().unwrap_or(0) > 0, "the text is a tab away: {code}");
+        assert!(h.query_all_by_label("Open with associated app").count() + h.query_all_by_label_contains("associated").count() > 0);
+        h.get_by_label("Pages").click();
+        settle(&mut h);
+        assert_eq!(std::fs::read(page.join("assets/report.pdf")).expect("read"), pdf, "{format:?}: the attachment is only read");
+
+        let row = h.query_all_by_label_contains("assets/broken.pdf (").next().expect("the broken document's row").rect();
+        ask(&mut h, "ui.click", json!({"x": row.center().x, "y": row.center().y})).expect("pick it");
+        let preview = wait_for_preview(&mut h, "assets/broken.pdf");
+        assert!(preview["status"]["failed"].is_string(), "{format:?}: a broken PDF says so: {preview}");
+        assert_eq!(h.query_all_by_label_contains("This document cannot be shown").count(), 1);
+        assert_eq!(h.query_all_by_label_contains("Its text is under the text tab").count(), 1, "the fallbacks are named");
+        assert_eq!(h.query_all_by_label("Try Again").count(), 1);
+    }
+}
+
+/// Issue #300: View > Live Captions shows a bar that says what it listens to (the microphone, not
+/// what apps play) and that words are recognised on this computer. Opening it does not open the
+/// microphone; with no recogniser, Start says so and nothing listens; Close hides the bar. What
+/// the recogniser says, and its errors, are tested with the real runtime in `app::live_captions`.
+#[test]
+fn live_captions_bar_says_what_it_hears_and_opens_the_microphone_only_on_start() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, s) = sample_app("ui-live-captions");
+        let page = if format == PageFormat::Html { &s.html_page } else { &s.md_page };
+        let mut h = sized_harness(app, if format == PageFormat::Html { DARK } else { LIGHT }, egui::vec2(1400.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let captions = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["liveCaptions"].clone();
+
+        h.get_by_label("View").click();
+        settle(&mut h);
+        h.get_by_label("Live captions").click();
+        settle(&mut h);
+        assert_eq!(captions(&mut h)["open"], true);
+        assert_eq!(captions(&mut h)["listening"], "off", "opening the bar does not open the microphone");
+        assert_eq!(h.query_all_by_label_contains("Captions come from the microphone only").count(), 1, "it says what is captioned");
+        assert_eq!(h.query_all_by_label("Press Start to caption what the microphone hears.").count(), 1);
+        assert_eq!(h.query_all_by_label("Microphone closed").count(), 1, "the bar says the microphone is closed");
+        review(&mut h, &format!("live_captions_{format:?}"));
+
+        // The test binary has no Whisper program beside it and none is chosen for dictation.
+        h.get_by_label("Start").click();
+        settle(&mut h);
+        assert_eq!(captions(&mut h)["listening"], "off", "nothing listens without a recogniser");
+        assert!(captions(&mut h)["problem"].is_string(), "{format:?}: it says why");
+        assert_eq!(h.query_all_by_label_contains("Captions stopped:").count(), 1);
+        assert_eq!(h.state().captions_listening(), notecraft_ui_egui::app::Listening::Off);
+
+        h.state_mut().toggle_live_captions();
+        settle(&mut h);
+        assert_eq!(captions(&mut h)["open"], false, "View > Live Captions hides the bar again");
+        assert_eq!(captions(&mut h)["problem"], serde_json::Value::Null, "closing the bar clears what it said");
     }
 }

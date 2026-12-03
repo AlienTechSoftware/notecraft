@@ -26,6 +26,7 @@ pub mod containers;
 pub mod control;
 pub mod customtags;
 pub mod datetime;
+pub mod docpreview;
 pub mod fling;
 pub mod fscache;
 pub mod spelling;

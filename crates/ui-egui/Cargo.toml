@@ -75,6 +75,8 @@ egui_kittest = { workspace = true }
 notecraft-ocr = { workspace = true }
 # The icon tests share one offscreen GPU device instead of building one per picture.
 egui-wgpu = "0.37"
+# Live captions' tests script what the recogniser says (issue #300).
+craft-voice-core = { workspace = true }
 
 
 
