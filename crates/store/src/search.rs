@@ -109,12 +109,26 @@ struct Piece {
     lines: Vec<(String, Quad)>,
 }
 
-/// Reads a picture's `<picture>.ocr.json` (schema notecraft.ocr): its text, and each line with its
-/// polygon. `None` when the file is missing or is not a file of this format.
-fn read_ocr_json(path: &Path) -> Option<(String, Vec<(String, Quad)>)> {
+fn ink_fingerprint(path: &Path) -> std::io::Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut file = std::fs::File::open(path)?;
+    let mut hash = Sha256::new();
+    std::io::copy(&mut file, &mut hash)?;
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+/// Reads OCR text and line polygons. For handwriting, only accept a reading of the current ink.
+fn read_ocr_json(path: &Path, ink: Option<&Path>) -> Option<(String, Vec<(String, Quad)>)> {
     let text = std::fs::read_to_string(path).ok()?;
     let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
     if value.get("schema")?.as_str()? != "notecraft.ocr" || value.get("version")?.as_u64()? != 1 {
+        return None;
+    }
+    // Do not index erased or edited handwriting from an older OCR snapshot. This hash is
+    // checked when rebuilding the page's cached search text, not on every keystroke.
+    if let Some(ink) = ink
+        && value.get("picture")?.get("sha256")?.as_str()? != ink_fingerprint(ink).ok()?
+    {
         return None;
     }
     let mut lines = Vec::new();
@@ -178,7 +192,7 @@ fn pieces_of(dir: &Path) -> Vec<Piece> {
         } else {
             continue;
         };
-        if let Some((text, lines)) = read_ocr_json(&file) {
+        if let Some((text, lines)) = read_ocr_json(&file, (source == Source::Handwriting).then_some(of.as_path())) {
             out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source, text, picture: Some(of), lines });
         }
     }
@@ -716,14 +730,14 @@ mod tests {
         std::fs::write(a.join("ink.svg"), notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("ink");
         let assets = a.join("assets");
         std::fs::create_dir_all(&assets).expect("assets");
-        std::fs::write(
-            assets.join("ink.svg.ocr.json"),
-            ocr_json_for(&[
-                ("Buy marmalade", corners([100.0, 40.0, 180.0, 40.0, 180.0, 60.0, 100.0, 60.0])),
-                ("Call Sam", corners([100.0, 70.0, 150.0, 70.0, 150.0, 90.0, 100.0, 90.0])),
-            ]),
-        )
-        .expect("ocr file");
+        let mut reading: serde_json::Value = serde_json::from_str(&ocr_json_for(&[
+            ("Buy marmalade", corners([100.0, 40.0, 180.0, 40.0, 180.0, 60.0, 100.0, 60.0])),
+            ("Call Sam", corners([100.0, 70.0, 150.0, 70.0, 150.0, 90.0, 100.0, 90.0])),
+        ]))
+        .expect("reading");
+        reading["picture"]["name"] = serde_json::json!("ink.svg");
+        reading["picture"]["sha256"] = serde_json::json!(ink_fingerprint(&a.join("ink.svg")).expect("fingerprint"));
+        std::fs::write(assets.join("ink.svg.ocr.json"), reading.to_string()).expect("ocr file");
         (root, a)
     }
 
@@ -740,6 +754,19 @@ mod tests {
         assert_eq!(hits[0].boxes[0][0], [100.0, 40.0], "the box is in page points");
         assert!(hits[0].snippet.to_lowercase().contains("marmalade"), "{}", hits[0].snippet);
         assert_eq!(ranked(&root, &[], "typed", 10)[0].source, Source::Page, "the typed text is still the page's own");
+    }
+
+    #[test]
+    fn changed_handwriting_is_not_found_until_its_reading_is_updated() {
+        let t = TempDir::new("search-stale-handwriting");
+        let (root, page) = ink_fixture(&t);
+        assert_eq!(ranked(&root, &[], "marmalade", 10).len(), 1);
+        let ink = page.join("ink.svg");
+        let (mut drawing, _) = notecraft_ink::svg::read(&std::fs::read_to_string(&ink).expect("ink")).expect("drawing");
+        drawing.strokes[0].dabs[0].x += 10.0;
+        std::fs::write(&ink, notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("changed ink");
+        assert!(ranked(&root, &[], "marmalade", 10).is_empty(), "an old reading no longer describes the ink");
+        assert_eq!(ranked(&root, &[], "typed", 10)[0].source, Source::Page);
     }
 
     #[test]

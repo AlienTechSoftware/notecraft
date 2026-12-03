@@ -6,7 +6,6 @@
 
 use std::path::{Path, PathBuf};
 
-use image::GenericImageView;
 use ocrs::TextItem;
 
 /// A corner of a line's box, in picture pixels, origin at the top left.
@@ -134,8 +133,12 @@ impl OcrsReader {
         // The bytes come through std::fs (the browser build's files on the web), then are decoded in memory.
         let bytes = std::fs::read(path).map_err(|e| OcrError::Io(format!("{}: {e}", path.display())))?;
         let decoded = image::load_from_memory(&bytes).map_err(|e| OcrError::Decode(format!("{}: {e}", path.display())))?;
-        let (width, height) = decoded.dimensions();
-        let rgb = decoded.into_rgb8();
+        self.read_pixels(decoded.into_rgb8())
+    }
+
+    /// Reads an in-memory picture without writing private content to a scratch file.
+    pub fn read_pixels(&self, rgb: image::RgbImage) -> Result<Vec<Line>, OcrError> {
+        let (width, height) = rgb.dimensions();
         let source = ocrs::ImageSource::from_bytes(rgb.as_raw(), (width, height)).map_err(|e| OcrError::Decode(e.to_string()))?;
         let engine = |e: ocrs::OcrError| OcrError::Engine(e.to_string());
         let input = self.ocr.prepare_input(source).map_err(engine)?;

@@ -127,11 +127,9 @@ via the [coverage backstop](../.github/workflows/coverage-backstop.yml).
 Coverage rebuilds the workspace with instrumentation and runs outside `cargo xtask ci`
 and the pre-push hook.
 
-CI caches the pinned `cargo-llvm-cov` binary separately, after restoring the Rust dependency
-cache. The key includes the runner image label, architecture, tool version and Rust toolchain.
-A cold cache installs the pinned tool; a warm cache reuses it. Both paths verify the version
-before running the complete coverage command. This does not install anything on a developer's
-machine or change the platform build/test jobs.
+CI restores the Rust dependency cache for the instrumented build and downloads the platform
+binary for the pinned `cargo-llvm-cov` release. It verifies the archive checksum and tool
+version. One instrumented workspace test run includes the UI suite and writes the report.
 
 When a change raises coverage, run `--update` in the same pull request, so the new figure
 lands with the code that earned it and git keeps the history.
@@ -160,6 +158,8 @@ retries and timeouts.
 
 [`ci.yml`](../.github/workflows/ci.yml) runs the same gates on every pull request and on main:
 fmt, clippy, the static checks, coverage, and a build and test on Linux, Windows and macOS.
+The desktop jobs build the default features and then run the workspace tests with
+`notecraft/voice` enabled. The UI and voice tests share that test build.
 
 - **Prose-only pull requests skip the Rust jobs.** When every changed path is top-level
   Markdown, `SKILLS/`, `work/`, or `docs/` other than the files tests read (`docs/demo/`,

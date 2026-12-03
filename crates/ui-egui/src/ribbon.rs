@@ -238,6 +238,16 @@ pub enum Act {
     CheckAccessibility,
     /// Review > Linked Notes: show or hide the Linked Notes pane (issue #522).
     LinkedNotes,
+    /// Insert > Screen Clipping: clip an area of the screen into the page (issue #172).
+    ScreenClip,
+    /// Insert > Screen Clipping > Capture Command: choose the tool that clips the screen.
+    ScreenClipTool,
+    /// Insert > Record Audio: record the microphone into a file beside the page (issue #261).
+    RecordAudio,
+    /// Insert > Record Video: record the camera into a file beside the page (issue #261).
+    RecordVideo,
+    /// Insert > Record Video > Recording Command: choose the program that records video.
+    VideoTool,
     /// Review > Password: give the open section a password, or change it (issue #523).
     SectionPassword,
     /// Review > Lock All: lock every password-protected section this window unlocked (issue #523).
@@ -377,6 +387,8 @@ pub enum Act {
     TogglePagesRight,
     /// View > Immersive Reader: the page as plain, large reading (issue #299).
     ImmersiveReader,
+    /// View > Live Captions: open or close the captions bar (issue #300).
+    LiveCaptions,
     /// Open the Page Templates pane: new pages from templates, and this page kept as one
     /// (issue #173).
     PageTemplates,
@@ -1589,6 +1601,66 @@ pub fn return_focus_from_symbols(ctx: &egui::Context) {
 fn picker_title(ui: &mut Ui, title: &str, t: &Tokens) {
     ui.add(egui::Label::new(egui::RichText::new(title).strong().color(t.text)).selectable(false));
     ui.add_space(2.0);
+}
+
+/// Insert > Screen Clipping (issue #172): the button clips an area of the screen; its list also
+/// sets the capture command.
+fn screen_clip_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) -> bool {
+    let (main, arrow) = big_split(ui, Icon::Clip, crate::tl_id!("ui.screen_clipping"), crate::tl_id!("ui.screen_clipping_tip"), t);
+    let popup_id = egui::Popup::default_response_id(&arrow);
+    let was_open = egui::Popup::is_id_open(ui.ctx(), popup_id);
+    if opened_by_keys(&arrow) && !was_open {
+        ui.data_mut(|d| d.insert_temp(first_choice_id(popup_id), true));
+    }
+    egui::Popup::menu(&arrow).show(|ui| {
+        egui::Frame::popup(ui.style()).corner_radius(8.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+            ui.set_min_width(228.0);
+            let clip = picture_menu_row(ui, Icon::Clip, crate::tl_id!("ui.screen_clip_an_area"), t, true);
+            first_choice(ui, popup_id, &clip);
+            if clip.clicked() {
+                acts.push(Act::ScreenClip);
+                ui.close();
+            }
+            if picture_menu_row(ui, Icon::Code, crate::tl_id!("ui.screen_clip_capture_command"), t, true).clicked() {
+                acts.push(Act::ScreenClipTool);
+                ui.close();
+            }
+        });
+    });
+    if was_open && !egui::Popup::is_id_open(ui.ctx(), popup_id) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        arrow.request_focus();
+    }
+    main.clicked()
+}
+
+/// Insert > Record Video (issue #261): the button records; its list also sets the recording
+/// command.
+fn record_video_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) -> bool {
+    let (main, arrow) = big_split(ui, Icon::Video, crate::tl_id!("ui.record_video"), crate::tl_id!("ui.record_video_tip"), t);
+    let popup_id = egui::Popup::default_response_id(&arrow);
+    let was_open = egui::Popup::is_id_open(ui.ctx(), popup_id);
+    if opened_by_keys(&arrow) && !was_open {
+        ui.data_mut(|d| d.insert_temp(first_choice_id(popup_id), true));
+    }
+    egui::Popup::menu(&arrow).show(|ui| {
+        egui::Frame::popup(ui.style()).corner_radius(8.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+            ui.set_min_width(228.0);
+            let record = picture_menu_row(ui, Icon::Video, crate::tl_id!("ui.record_video_now"), t, true);
+            first_choice(ui, popup_id, &record);
+            if record.clicked() {
+                acts.push(Act::RecordVideo);
+                ui.close();
+            }
+            if picture_menu_row(ui, Icon::Code, crate::tl_id!("ui.video_recording_command"), t, true).clicked() {
+                acts.push(Act::VideoTool);
+                ui.close();
+            }
+        });
+    });
+    if was_open && !egui::Popup::is_id_open(ui.ctx(), popup_id) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        arrow.request_focus();
+    }
+    main.clicked()
 }
 
 fn pictures_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) -> bool {
@@ -3242,7 +3314,9 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         }
     });
     group(ui, crate::tl_id!("ui.images"), t, |ui| {
-        soon(ui, Icon::Clip, "Screen\nClipping", t);
+        if screen_clip_menu(ui, t, acts) {
+            acts.push(Act::ScreenClip);
+        }
         if pictures_menu(ui, t, acts) {
             acts.push(Act::AddPicture);
         }
@@ -3258,10 +3332,15 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         }
     });
     group(ui, crate::tl_id!("ui.recording"), t, |ui| {
+        if big(ui, Icon::Mic, crate::tl_id!("ui.record_audio"), crate::tl_id!("ui.record_audio_tip"), t).clicked() {
+            acts.push(Act::RecordAudio);
+        }
+        if record_video_menu(ui, t, acts) {
+            acts.push(Act::RecordVideo);
+        }
         if big(ui, Icon::Mic, crate::tl_id!("transcribe.title"), crate::tl_id!("transcribe.tip"), t).clicked() {
             acts.push(Act::Insert("transcribe"));
         }
-        soon(ui, Icon::Video, "Record\nVideo", t);
     });
     // Issue #374: three similar stamps as one compact stack rather than three large buttons, each
     // saying on its tip exactly what it puts on the page now.
@@ -4706,12 +4785,6 @@ fn shape_button(ui: &mut Ui, shape: notecraft_ink::shapes::Shape, here: bool, t:
     resp.on_hover_text(crate::i18n::format_message_id("ui.shape_drag_on_the_page_to_draw_one", &[(crate::tl_id!("ui.shape"), shape_label)]))
 }
 
-fn soon(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens) {
-    let dim = Tokens { accent: t.muted, text: t.muted, ..*t };
-    let resp = ui.add_enabled_ui(false, |ui| big(ui, icon, label, crate::tl_id!("ui.not_built_yet"), &dim)).inner;
-    resp.on_hover_text(crate::i18n::format_message_id("ui.label_not_built_yet", &[(crate::tl_id!("ui.label"), crate::tl!(label))]));
-}
-
 /// OneNote's History tab, with the same groups and controls.
 /// The Review tab: its Proofing group (Spelling, Thesaurus and Language, issues #276 and #524)
 /// and its Accessibility group (issue #520), as OneNote's Review tab has them.
@@ -5209,7 +5282,10 @@ fn view_tab(ui: &mut Ui, source: bool, view: &View<'_>, t: &Tokens, acts: &mut V
             if small_labeled_icon(ui, Icon::AlignLeft, crate::tl_id!("ui.immersive_reader"), crate::tl_id!("ui.immersive_reader_tip"), t).clicked() {
                 acts.push(Act::ImmersiveReader);
             }
-            not_built(ui, crate::tl_id!("ui.live_captions"), t);
+            // Issue #300: captions of what the microphone hears, recognised on this computer.
+            if small_labeled_icon(ui, Icon::Mic, crate::tl_id!("ui.live_captions"), crate::tl_id!("ui.live_captions_tip"), t).clicked() {
+                acts.push(Act::LiveCaptions);
+            }
         });
     });
     group(ui, crate::tl_id!("ui.page_setup"), t, |ui| {
@@ -5330,26 +5406,6 @@ fn view_tab(ui: &mut Ui, source: bool, view: &View<'_>, t: &Tokens, acts: &mut V
     });
     // One Window group only (#256): it is the one above, with the working Always on top.
     // Dock to desktop is in Views, where OneNote has it.
-}
-
-/// A control that is listed so nobody goes looking for it, and says it is not built.
-/// Something OneNote has that NoteCraft does not, among the small controls: drawn as a
-/// greyed chip the size of a control rather than as a line of writing, so a row of them
-/// reads as buttons that are off and not as a paragraph.
-// i18n-ui-text: label
-fn not_built(ui: &mut Ui, label: &str, t: &Tokens) {
-    let label = crate::tl!(label);
-    let font = egui::FontId::proportional(11.5);
-    let width = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.muted).size().x + 12.0;
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, SMALL_H), Sense::hover());
-    let painter = ui.painter_at(rect);
-    painter.rect_stroke(rect, 4.0, egui::Stroke::new(1.0, crate::theme::mix(t.panel, t.text, 0.14)), egui::StrokeKind::Inside);
-    painter.text(rect.center(), Align2::CENTER_CENTER, label, font, t.muted);
-    // Unavailable, and said so to screen readers and automation as well as on screen: a
-    // placeholder is never an enabled button, whatever the ui around it is (#257).
-    let name = crate::i18n::format_message_id("ui.label_not_built", &[("label", label)]);
-    resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, false, &name));
-    resp.on_hover_text(crate::i18n::format_message_id("ui.label_not_built_yet", &[("label", crate::tl!(label))]));
 }
 
 /// A compact action in the ink-tool popup. The same treatment is used for unavailable

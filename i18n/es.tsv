@@ -207,7 +207,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	No advertir más sobre iconos faltantes similares en esta sesión
 @id	ui.do_not_warn_again_for_this_file_type_this_session	No volver a advertir para este tipo de archivo en esta sesión
 @id	ui.dock_to_desktop	Acoplar al escritorio
-@id	ui.document_renderer_coming_soon	Renderizador de documentos próximamente
 @id	ui.don_t_show_this_again_in_this_session	No mostrar esto de nuevo en esta sesión
 @id	ui.don_t_show_this_ever	No mostrarlo nunca
 @id	ui.draw	Dibujar
@@ -324,7 +323,6 @@
 @id	ui.keep_this_window_above_the_others	Mantener esta ventana por encima de las demás
 @id	ui.kept_the_original_drawing_file_path	El archivo de dibujo de esta página tenía trazos que NoteCraft no puede editar. El archivo original se conserva como {path}.
 @id	ui.label	label
-@id	ui.label_not_built	{label} (no compilado)
 @id	ui.label_not_built_yet	{label}: aún no compilado
 @id	ui.label_nothing_to_action	{label}: nada que {action}
 @id	ui.language_click_to_change_it	{language}. Haz clic para cambiarlo.
@@ -559,7 +557,6 @@
 @id	ui.read_back_from_it_2	Leer \ndesde él
 @id	ui.read_back_rows_rows_and_columns_columns	Leer {rows} filas y {columns} columnas
 @id	ui.read_only	solo lectura
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	Extracción de texto en solo lectura. La renderización completa del documento estará disponible pronto.
 @id	ui.ready_2	Listo
 @id	ui.recently_opened	Abiertos recientemente
 @id	ui.recording	Grabaci?n
@@ -661,7 +658,6 @@
 @id	ui.text	Texto
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	La inspección de texto se muestra a continuación.
 @id	ui.text_run_direction	Dirección de lectura del texto
 @id	ui.thank_you_for_trying_notecraft	¡Gracias por probar NoteCraft!
 @id	ui.that_file_has_nothing_in_it_to_put_back	Ese archivo no contiene nada para restaurar

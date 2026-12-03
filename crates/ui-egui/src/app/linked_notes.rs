@@ -129,6 +129,12 @@ impl NoteCraftApp {
         }
     }
 
+    /// The page's linked paragraphs changed outside a Linked Notes session: they are read again.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    pub(super) fn linked_paragraphs_changed(&mut self) {
+        self.linked_notes.listed = None;
+    }
+
     /// The open page's paragraphs that have a source.
     pub fn linked_paragraphs(&mut self) -> Vec<LinkedParagraph> {
         let Some(dir) = self.editor.as_ref().map(|ed| ed.dir.clone()) else { return Vec::new() };
@@ -153,6 +159,11 @@ impl NoteCraftApp {
                 self.say(crate::i18n::format_message_id("ui.opened_url_in_the_browser", &[("url", &source.target)]));
             }
             Kind::Page => self.follow_link(ctx, &source.target.clone()),
+            // A moment in a recording (issue #261) plays from that moment.
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Kind::Recording => self.play_recording_moment(source),
+            #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+            Kind::Recording => self.complain(crate::tl_id!("ui.recording_desktop_required")),
             Kind::File => {
                 let file = PathBuf::from(&source.target);
                 if !file.is_file() {

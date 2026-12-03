@@ -207,7 +207,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	In dieser Sitzung nicht mehr vor ähnlichen fehlenden Symbolen warnen
 @id	ui.do_not_warn_again_for_this_file_type_this_session	Für diesen Dateityp in dieser Sitzung nicht mehr warnen
 @id	ui.dock_to_desktop	Am Desktop andocken
-@id	ui.document_renderer_coming_soon	Dokument-Renderer kommt bald
 @id	ui.don_t_show_this_again_in_this_session	Dies in dieser Sitzung nicht mehr anzeigen
 @id	ui.don_t_show_this_ever	Nie wieder anzeigen
 @id	ui.draw	Zeichnen
@@ -324,7 +323,6 @@
 @id	ui.keep_this_window_above_the_others	Dieses Fenster immer im Vordergrund halten
 @id	ui.kept_the_original_drawing_file_path	Die Zeichnungsdatei dieser Seite enthielt Linien, die NoteCraft nicht bearbeiten kann. Die ursprüngliche Datei ist als {path} aufbewahrt.
 @id	ui.label	Beschriftung
-@id	ui.label_not_built	{label} (nicht implementiert)
 @id	ui.label_not_built_yet	{label}: noch nicht implementiert
 @id	ui.label_nothing_to_action	{label}: nichts zu {action}
 @id	ui.language_click_to_change_it	{language}. Klicken zum Ändern.
@@ -559,7 +557,6 @@
 @id	ui.read_back_from_it_2	\n daraus zurücklesen
 @id	ui.read_back_rows_rows_and_columns_columns	{rows} Zeilen und {columns} Spalten zurücklesen
 @id	ui.read_only	Schreibgeschützt
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	Schreibgeschützte Textextraktion. Vollständige Dokumentanzeige folgt bald.
 @id	ui.ready_2	Bereit
 @id	ui.recently_opened	Zuletzt geöffnet
 @id	ui.recording	Aufnahme
@@ -661,7 +658,6 @@
 @id	ui.text	Text
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	Die Textinspektion wird unten angezeigt.
 @id	ui.text_run_direction	Laufrichtung des Textes
 @id	ui.thank_you_for_trying_notecraft	Danke, dass Sie NoteCraft ausprobieren!
 @id	ui.that_file_has_nothing_in_it_to_put_back	Diese Datei enthält nichts zum Wiederherstellen

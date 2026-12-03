@@ -31,19 +31,28 @@ pub struct InkPicture {
 }
 
 impl InkPicture {
-    /// A point of the picture, in its pixels, as a point of the page.
-    pub fn to_page(&self, x: f32, y: f32) -> (f32, f32) {
-        ((x - MARGIN) / self.scale + self.left, (y - MARGIN) / self.scale + self.top)
+    /// Move out the image for OCR, keeping its coordinate mapping independently.
+    pub fn into_parts(self) -> (image::GrayImage, impl Fn(f32, f32) -> (f32, f32)) {
+        let Self { image, left, top, scale } = self;
+        (image, move |x, y| to_page(x, y, left, top, scale))
     }
 }
 
-/// The strokes that are writing: everything but the highlighter.
+fn to_page(x: f32, y: f32, left: f32, top: f32, scale: f32) -> (f32, f32) {
+    ((x - MARGIN) / scale + left, (y - MARGIN) / scale + top)
+}
+
+/// Whether a stroke is included in handwriting recognition.
+pub fn is_writing(stroke: &Stroke) -> bool {
+    stroke.tool != Tool::Highlighter && !stroke.dabs.is_empty()
+}
+
 fn writing(strokes: &[Stroke]) -> impl Iterator<Item = &Stroke> {
-    strokes.iter().filter(|s| s.tool != Tool::Highlighter && !s.dabs.is_empty())
+    strokes.iter().filter(|stroke| is_writing(stroke))
 }
 
 /// The box round the writing, in page points, with each stroke's width.
-fn bounds(strokes: &[Stroke]) -> Option<[f32; 4]> {
+pub fn bounds(strokes: &[Stroke]) -> Option<[f32; 4]> {
     let mut b: Option<[f32; 4]> = None;
     for stroke in writing(strokes) {
         let half = stroke.width.max(0.0) / 2.0;
@@ -132,9 +141,10 @@ mod tests {
         let strokes = vec![line(Tool::Pen, Rgb::BLACK, (100.0, 50.0), (140.0, 50.0))];
         let picture = draw(&strokes).expect("a picture");
         // The picture's middle is the stroke's middle; its margin corner is the box's corner.
-        let (x, y) = picture.to_page(picture.image.width() as f32 / 2.0, picture.image.height() as f32 / 2.0);
+        let (image, to_page) = picture.into_parts();
+        let (x, y) = to_page(image.width() as f32 / 2.0, image.height() as f32 / 2.0);
         assert!((x - 120.0).abs() < 0.5 && (y - 50.0).abs() < 0.5, "({x}, {y})");
-        assert_eq!(picture.to_page(MARGIN, MARGIN), (98.5, 48.5));
+        assert_eq!(to_page(MARGIN, MARGIN), (98.5, 48.5));
     }
 
     #[test]
@@ -160,8 +170,9 @@ mod tests {
     fn a_large_drawing_is_drawn_smaller_and_still_found_on_the_page() {
         let strokes = vec![line(Tool::Pen, Rgb::BLACK, (0.0, 0.0), (5000.0, 0.0))];
         let picture = draw(&strokes).expect("a picture");
-        assert!(picture.image.width() <= LARGEST as u32 + 1, "{}", picture.image.width());
-        let (right, _) = picture.to_page(picture.image.width() as f32 - MARGIN, 0.0);
+        let (image, to_page) = picture.into_parts();
+        assert!(image.width() <= LARGEST as u32 + 1, "{}", image.width());
+        let (right, _) = to_page(image.width() as f32 - MARGIN, 0.0);
         assert!((right - 5001.5).abs() < 3.0, "the right edge is the stroke's: {right}");
     }
 }

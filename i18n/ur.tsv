@@ -207,7 +207,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	اس سیشن میں مشابہ گمشدہ آئیکنز کے بارے میں دوبارہ خبردار نہ کریں
 @id	ui.do_not_warn_again_for_this_file_type_this_session	اس سیشن میں اس فائل کی قسم کے لیے دوبارہ خبردار نہ کریں
 @id	ui.dock_to_desktop	ڈیسک ٹاپ پر ڈاک کریں
-@id	ui.document_renderer_coming_soon	ڈاکومنٹ رینڈرر جلد آ رہا ہے
 @id	ui.don_t_show_this_again_in_this_session	اس سیشن میں اسے دوبارہ نہ دکھائیں
 @id	ui.don_t_show_this_ever	اسے کبھی نہ دکھائیں
 @id	ui.draw	بنائیں
@@ -324,7 +323,6 @@
 @id	ui.keep_this_window_above_the_others	اس ونڈو کو دوسروں کے اوپر رکھیں
 @id	ui.kept_the_original_drawing_file_path	اس صفحے کی ڈرائنگ فائل میں ایسی لکیریں تھیں جنہیں NoteCraft مدون نہیں کر سکتا۔ اصل فائل {path} کے نام سے محفوظ رکھی گئی ہے۔
 @id	ui.label	لیبل
-@id	ui.label_not_built	{label} (بنایا نہیں گیا)
 @id	ui.label_not_built_yet	{label}: ابھی تک نہیں بنایا گیا
 @id	ui.label_nothing_to_action	{label}: {action} کے لیے کچھ نہیں
 @id	ui.language_click_to_change_it	{language}۔ تبدیل کرنے کے لیے کلک کریں۔
@@ -559,7 +557,6 @@
 @id	ui.read_back_from_it_2	اس سے پڑھ کر واپس \n
 @id	ui.read_back_rows_rows_and_columns_columns	{rows} قطاریں اور {columns} کالم پڑھ کر واپس
 @id	ui.read_only	صرف پڑھنے کے لیے
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	صرف پڑھنے کے لیے متن کی اخراج۔ مکمل دستاویز رینڈرنگ جلد آ رہی ہے۔
 @id	ui.ready_2	تیار
 @id	ui.recently_opened	حال ہی میں کھولا گیا
 @id	ui.recording	ریکارڈنگ
@@ -661,7 +658,6 @@
 @id	ui.text	متن
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	متن کا معائنہ نیچے دکھایا گیا ہے۔
 @id	ui.text_run_direction	متن کی سمت
 @id	ui.thank_you_for_trying_notecraft	NoteCraft آزمانے کے لیے شکریہ!
 @id	ui.that_file_has_nothing_in_it_to_put_back	اس فائل میں واپس رکھنے کے لیے کچھ نہیں ہے

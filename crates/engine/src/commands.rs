@@ -533,10 +533,10 @@ fn page_save(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let body = req(p, "body")?;
     // A name given notes who saved the change, in the same write (issue #292).
     let author = p.get("author").map(String::as_str).filter(|a| !a.trim().is_empty());
-    let timestamp = match p.get("expected_body") {
-        Some(expected) => page::save_body_checked_by(&path, body, expected, author)?,
-        None => page::save_body_by(&path, body, author)?,
-    };
+    let expected = p.get("expected_body").map(String::as_str);
+    let columns = p.get("columns").map(|line| notecraft_model::tablecols::parse(line));
+    let justified = p.get("justify").map(|line| notecraft_model::justify::parse(line));
+    let timestamp = page::save_body_with_layout(&path, body, expected, author, columns.as_ref(), justified.as_ref())?;
     Ok(Output::Text(timestamp))
 }
 
@@ -704,8 +704,6 @@ fn refresh_ink(
     name: &str,
     reader: &mut impl FnMut() -> Result<std::sync::Arc<notecraft_ocr::OcrsReader>, EngineError>,
 ) -> Result<bool, EngineError> {
-    use notecraft_ocr::PictureReader;
-    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let failed = |e: String| EngineError::BadParam(format!("{name}: {e}"));
     let bytes = std::fs::read(page.join(name)).map_err(|e| failed(e.to_string()))?;
     let hash = notecraft_ocr::fingerprint(&bytes);
@@ -717,16 +715,15 @@ fn refresh_ink(
     let lines = match crate::ink_picture::draw(&drawing.strokes) {
         None => Vec::new(),
         Some(drawn) => {
-            let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let temp = std::env::temp_dir().join(format!("notecraft-ink-search-{}-{n}.png", std::process::id()));
-            drawn.image.save(&temp).map_err(|e| failed(e.to_string()))?;
-            let read = reader().and_then(|reader| reader.read_picture(&temp).map_err(|e| failed(e.to_string())));
-            let _ = std::fs::remove_file(&temp);
-            read?
+            let (image, to_page) = drawn.into_parts();
+            let pixels = image::DynamicImage::ImageLuma8(image).into_rgb8();
+            reader()?
+                .read_pixels(pixels)
+                .map_err(|e| failed(e.to_string()))?
                 .into_iter()
                 .map(|line| {
                     let quad = line.quad.map(|p| {
-                        let (x, y) = drawn.to_page(p.x, p.y);
+                        let (x, y) = to_page(p.x, p.y);
                         notecraft_ocr::Point { x, y }
                     });
                     notecraft_ocr::Line::new(line.text, quad, line.confidence)
@@ -1324,7 +1321,7 @@ name (required): the template's name",
     CommandSpec {
         id: "page.save",
         label: "Save a page",
-        params: "path (required): the page\nbody (required): the editable part (inside of the HTML body, or the Markdown after the front matter)\nexpected_body (optional): refuse a save if the editable part changed since loading\nauthor (optional): the name of who made the change, noted in the page beside the others who changed it",
+        params: "path (required): the page\nbody (required): the editable part (inside of the HTML body, or the Markdown after the front matter)\nexpected_body (optional): refuse a save if the editable part changed since loading\nauthor (optional): the name of who made the change, noted in the page beside the others who changed it\ncolumns (optional): updated block-indexed table widths and cell layout\njustify (optional): updated block-indexed paragraph alignment and spacing",
         changes_tree: false,
         run: page_save,
     },
