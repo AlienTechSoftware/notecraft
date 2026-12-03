@@ -207,7 +207,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	このセッションでは類似の欠落したアイコンについて再度警告しない
 @id	ui.do_not_warn_again_for_this_file_type_this_session	このセッションではこのファイルの種類について再度警告しない
 @id	ui.dock_to_desktop	デスクトップにドッキング
-@id	ui.document_renderer_coming_soon	ドキュメントレンダラーは近日公開予定
 @id	ui.don_t_show_this_again_in_this_session	このセッションでは今後このメッセージを表示しない
 @id	ui.don_t_show_this_ever	今後表示しない
 @id	ui.draw	描画
@@ -324,7 +323,6 @@
 @id	ui.keep_this_window_above_the_others	このウィンドウを他のウィンドウの上に固定する
 @id	ui.kept_the_original_drawing_file_path	このページの描画ファイルには NoteCraft で編集できない線が含まれていました。元のファイルは {path} として保存されています。
 @id	ui.label	ラベル
-@id	ui.label_not_built	{label} (未実装)
 @id	ui.label_not_built_yet	{label}: まだ実装されていません
 @id	ui.label_nothing_to_action	{label}: {action} するものがありません
 @id	ui.language_click_to_change_it	{language}。クリックして変更してください。
@@ -559,7 +557,6 @@
 @id	ui.read_back_from_it_2	\nから読み戻す
 @id	ui.read_back_rows_rows_and_columns_columns	{rows}行と{columns}列を読み戻す
 @id	ui.read_only	読み取り専用
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	読み取り専用テキスト抽出。完全な文書レンダリングは近日公開予定です。
 @id	ui.ready_2	準備完了
 @id	ui.recently_opened	最近開いたファイル
 @id	ui.recording	録画中
@@ -661,7 +658,6 @@
 @id	ui.text	テキスト
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	テキスト検査は以下に表示されます。
 @id	ui.text_run_direction	テキストの読み方向
 @id	ui.thank_you_for_trying_notecraft	NoteCraftをお試しいただきありがとうございます！
 @id	ui.that_file_has_nothing_in_it_to_put_back	このファイルには復元する内容がありません

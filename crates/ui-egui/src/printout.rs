@@ -20,13 +20,33 @@ const OFFICE_EXTENSIONS: &[&str] = &["doc", "docx", "ppt", "pptx", "xls", "xlsx"
 pub(crate) struct Rendered {
     workspace: PathBuf,
     pages: Vec<PathBuf>,
+    /// How many pages the document has: more than `pages` when only the first were rendered.
+    total: usize,
 }
 
 impl Rendered {
     pub(crate) fn pages(&self) -> &[PathBuf] {
         &self.pages
     }
+
+    pub(crate) fn total(&self) -> usize {
+        self.total
+    }
 }
+
+const DEFAULT_SCALE: f32 = 2.0;
+// Automatic previews should not allocate an unbounded pixmap or start eight renderers at once.
+const PREVIEW_MAX_SIDE: f32 = 4096.0;
+const PREVIEW_MAX_PIXELS: f32 = 4_000_000.0;
+
+fn preview_dimensions_fit(width: f32, height: f32) -> bool {
+    let width = (width * DEFAULT_SCALE).floor();
+    let height = (height * DEFAULT_SCALE).floor();
+    (1.0..=PREVIEW_MAX_SIDE).contains(&width) && (1.0..=PREVIEW_MAX_SIDE).contains(&height) && width * height <= PREVIEW_MAX_PIXELS
+}
+
+/// How long LibreOffice may take to turn an Office document into a PDF.
+const OFFICE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
 impl Drop for Rendered {
     fn drop(&mut self) {
@@ -44,14 +64,25 @@ pub(crate) fn supports(source: &Path) -> bool {
 /// workspace of its own that goes with the result, telling `progress` how many pages of how many
 /// are done as they finish.
 pub(crate) fn render_with(source: &Path, progress: &(dyn Fn(usize, usize) + Sync)) -> Result<Rendered, String> {
+    render_bounded(source, progress, &std::sync::atomic::AtomicBool::new(false), None)
+}
+
+/// As [`render_with`], stopping as soon as `cancel` is set and rendering at most `most` pages.
+/// The source document is only read: an Office document is turned into a PDF in the workspace.
+pub(crate) fn render_bounded(
+    source: &Path,
+    progress: &(dyn Fn(usize, usize) + Sync),
+    cancel: &std::sync::atomic::AtomicBool,
+    most: Option<usize>,
+) -> Result<Rendered, String> {
     if !supports(source) {
         return Err("Printout is supported for PDF and Office documents only".into());
     }
     let workspace = temporary_workspace()?;
     fs::create_dir_all(&workspace).map_err(|e| format!("cannot create printout workspace: {e}"))?;
-    let result = render_in_workspace(source, &workspace, progress);
+    let result = render_in_workspace(source, &workspace, progress, cancel, most);
     match result {
-        Ok(pages) => Ok(Rendered { workspace, pages }),
+        Ok((pages, total)) => Ok(Rendered { workspace, pages, total }),
         Err(error) => {
             let _ = fs::remove_dir_all(&workspace);
             Err(error)
@@ -59,33 +90,65 @@ pub(crate) fn render_with(source: &Path, progress: &(dyn Fn(usize, usize) + Sync
     }
 }
 
-fn render_in_workspace(source: &Path, workspace: &Path, progress: &(dyn Fn(usize, usize) + Sync)) -> Result<Vec<PathBuf>, String> {
+fn render_in_workspace(
+    source: &Path,
+    workspace: &Path,
+    progress: &(dyn Fn(usize, usize) + Sync),
+    cancel: &std::sync::atomic::AtomicBool,
+    most: Option<usize>,
+) -> Result<(Vec<PathBuf>, usize), String> {
     let pdf = if source.extension().and_then(OsStr::to_str).is_some_and(|e| e.eq_ignore_ascii_case("pdf")) {
         source.to_path_buf()
     } else {
-        office_to_pdf(source, workspace)?
+        office_to_pdf(source, workspace, cancel)?
     };
-    let pages = render_pdf_with(&pdf, workspace, progress)?;
+    let (pages, total) = render_pdf_with(&pdf, workspace, progress, cancel, most)?;
     if pages.is_empty() {
         return Err("the renderer produced no printout pages".into());
     }
-    Ok(pages)
+    Ok((pages, total))
 }
 
 #[cfg(test)]
 fn render_pdf(pdf_path: &Path, workspace: &Path) -> Result<Vec<PathBuf>, String> {
-    render_pdf_with(pdf_path, workspace, &|_, _| {})
+    render_pdf_with(pdf_path, workspace, &|_, _| {}, &std::sync::atomic::AtomicBool::new(false), None).map(|(pages, _)| pages)
 }
+
+/// What a stopped render says.
+pub(crate) const CANCELLED: &str = "cancelled";
 
 /// Renders every page of a PDF to a PNG in `workspace`, in the document's order. The pages are
 /// rendered side by side, one thread to a core, each with its own reading of the document: one
 /// after another, a fifteen-page printout took about two seconds.
-fn render_pdf_with(pdf_path: &Path, workspace: &Path, progress: &(dyn Fn(usize, usize) + Sync)) -> Result<Vec<PathBuf>, String> {
+fn render_pdf_with(
+    pdf_path: &Path,
+    workspace: &Path,
+    progress: &(dyn Fn(usize, usize) + Sync),
+    cancel: &std::sync::atomic::AtomicBool,
+    most: Option<usize>,
+) -> Result<(Vec<PathBuf>, usize), String> {
     let data = Arc::new(fs::read(pdf_path).map_err(|e| format!("cannot read PDF for rendering: {e}"))?);
-    let count = Pdf::new(data.clone()).map_err(|e| format!("cannot parse PDF for rendering: {e:?}"))?.pages().len();
+    let (total, count) = {
+        let pdf = Pdf::new(data.clone()).map_err(|e| format!("cannot parse PDF for rendering: {e:?}"))?;
+        let total = pdf.pages().len();
+        let count = most.map_or(total, |most| total.min(most));
+        if most.is_some() {
+            for (index, page) in pdf.pages().iter().take(count).enumerate() {
+                if cancel.load(std::sync::atomic::Ordering::Acquire) {
+                    return Err(CANCELLED.into());
+                }
+                let (width, height) = page.render_dimensions();
+                if !preview_dimensions_fit(width, height) {
+                    return Err(format!("PDF page {} is too large or has invalid dimensions for automatic preview", index + 1));
+                }
+            }
+        }
+        (total, count)
+    };
     let pages_dir = workspace.join("pages");
     fs::create_dir_all(&pages_dir).map_err(|e| format!("cannot create printout pages folder: {e}"))?;
-    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get).clamp(1, 8).min(count.max(1));
+    let thread_cap = if most.is_some() { 2 } else { 8 };
+    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get).clamp(1, thread_cap).min(count.max(1));
     let done = std::sync::atomic::AtomicUsize::new(0);
     let results: Vec<Result<Vec<(usize, PathBuf)>, String>> = std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
@@ -94,9 +157,12 @@ fn render_pdf_with(pdf_path: &Path, workspace: &Path, progress: &(dyn Fn(usize, 
                 scope.spawn(move || -> Result<Vec<(usize, PathBuf)>, String> {
                     let pdf = Pdf::new(data).map_err(|e| format!("cannot parse PDF for rendering: {e:?}"))?;
                     let interpreter = InterpreterSettings::default();
-                    let settings = RenderSettings { x_scale: 2.0, y_scale: 2.0, bg_color: WHITE, ..Default::default() };
+                    let settings = RenderSettings { x_scale: DEFAULT_SCALE, y_scale: DEFAULT_SCALE, bg_color: WHITE, ..Default::default() };
                     let mut mine = Vec::new();
-                    for (index, page) in pdf.pages().iter().enumerate().skip(worker).step_by(threads) {
+                    for (index, page) in pdf.pages().iter().enumerate().take(count).skip(worker).step_by(threads) {
+                        if cancel.load(std::sync::atomic::Ordering::Acquire) {
+                            return Err(CANCELLED.into());
+                        }
                         let pixmap = render_pdf_page(page, &interpreter, &settings);
                         let path = pages_dir.join(format!("page-{:03}.png", index + 1));
                         let png = pixmap.into_png().map_err(|e| format!("cannot encode PDF page {} as PNG: {e}", index + 1))?;
@@ -115,13 +181,50 @@ fn render_pdf_with(pdf_path: &Path, workspace: &Path, progress: &(dyn Fn(usize, 
         pages.extend(result?);
     }
     pages.sort_by_key(|(index, _)| *index);
-    Ok(pages.into_iter().map(|(_, path)| path).collect())
+    Ok((pages.into_iter().map(|(_, path)| path).collect(), total))
 }
 
-fn office_to_pdf(source: &Path, workspace: &Path) -> Result<PathBuf, String> {
+/// Runs LibreOffice to make a PDF, stopping it when `cancel` is set or it takes too long.
+fn run_office(
+    executable: &OsStr,
+    source: &Path,
+    workspace: &Path,
+    cancel: &std::sync::atomic::AtomicBool,
+    deadline: std::time::Instant,
+) -> std::io::Result<std::process::Output> {
+    let mut child = Command::new(executable)
+        .args(["--headless", "--convert-to", "pdf", "--outdir"])
+        .arg(workspace)
+        .arg(source)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .spawn()?;
+    loop {
+        if child.try_wait()?.is_some() {
+            return child.wait_with_output();
+        }
+        if cancel.load(std::sync::atomic::Ordering::Acquire) || std::time::Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            let why = if cancel.load(std::sync::atomic::Ordering::Acquire) { CANCELLED } else { "LibreOffice took too long" };
+            return Err(std::io::Error::other(why));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+fn office_to_pdf(source: &Path, workspace: &Path, cancel: &std::sync::atomic::AtomicBool) -> Result<PathBuf, String> {
     let mut last_error = String::new();
+    let deadline = std::time::Instant::now() + OFFICE_TIMEOUT;
     for executable in office_renderers() {
-        match Command::new(&executable).args(["--headless", "--convert-to", "pdf", "--outdir"]).arg(workspace).arg(source).output() {
+        if cancel.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        if std::time::Instant::now() >= deadline {
+            return Err("LibreOffice took too long".into());
+        }
+        match run_office(&executable, source, workspace, cancel, deadline) {
+            Err(error) if error.to_string() == CANCELLED => return Err(CANCELLED.into()),
             Ok(output) if output.status.success() => {
                 let stem: OsString = source.file_stem().map(OsStr::to_os_string).unwrap_or_else(|| OsString::from("printout"));
                 let pdf = workspace.join(stem).with_extension("pdf");
@@ -260,11 +363,22 @@ fn temporary_workspace() -> Result<PathBuf, String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::{render_pdf, supports, temporary_workspace};
     use std::fs;
     use std::io::Write as IoWrite;
     use std::path::Path;
+
+    #[test]
+    fn preview_bounds_keep_normal_pages_and_reject_oversize_or_invalid_dimensions() {
+        let fits = super::preview_dimensions_fit;
+        assert!(fits(595.0, 842.0));
+        assert!(!fits(1500.0, 1500.0));
+        assert!(!fits(2500.0, 100.0));
+        assert!(!fits(f32::NAN, 100.0));
+        assert!(!fits(0.0, 100.0));
+        assert!(!fits(0.1, 100.0));
+    }
 
     #[test]
     fn two_printout_workspaces_in_a_row_never_share_a_name() {
@@ -306,11 +420,18 @@ mod tests {
         let colours = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 1.0, 0.0), (0.0, 1.0, 1.0), (1.0, 0.0, 1.0), (0.0, 0.0, 0.0)];
         fs::write(&pdf_path, pdf_of_colours(&colours)).expect("write sample PDF");
         let seen = std::sync::atomic::AtomicUsize::new(0);
-        let pages = super::render_pdf_with(&pdf_path, &workspace, &|done, total| {
-            assert_eq!(total, colours.len());
-            seen.fetch_max(done, std::sync::atomic::Ordering::SeqCst);
-        })
-        .expect("render");
+        let pages = super::render_pdf_with(
+            &pdf_path,
+            &workspace,
+            &|done, total| {
+                assert_eq!(total, colours.len());
+                seen.fetch_max(done, std::sync::atomic::Ordering::SeqCst);
+            },
+            &std::sync::atomic::AtomicBool::new(false),
+            None,
+        )
+        .expect("render")
+        .0;
         assert_eq!(pages.len(), colours.len());
         assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), colours.len(), "progress reached the last page");
         for (page, (r, g, b)) in pages.iter().zip(colours) {
@@ -322,8 +443,30 @@ mod tests {
         fs::remove_dir_all(workspace).expect("remove temporary workspace");
     }
 
+    /// Issue #305: a preview renders at most so many pages, says how many the document has,
+    /// and stops when it is cancelled; a document that is not a PDF says so.
+    #[test]
+    fn a_bounded_render_stops_at_its_limit_and_when_cancelled() {
+        let workspace = temporary_workspace().expect("temporary workspace");
+        fs::create_dir_all(&workspace).expect("create temporary workspace");
+        let pdf_path = workspace.join("three.pdf");
+        fs::write(&pdf_path, pdf_of_colours(&[(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)])).expect("write sample PDF");
+        let before = fs::read(&pdf_path).expect("read");
+        let off = std::sync::atomic::AtomicBool::new(false);
+        let rendered = super::render_bounded(&pdf_path, &|_, _| {}, &off, Some(2)).expect("render");
+        assert_eq!((rendered.pages().len(), rendered.total()), (2, 3), "two pages rendered of three");
+        assert_eq!(fs::read(&pdf_path).expect("read"), before, "the document is only read");
+        let on = std::sync::atomic::AtomicBool::new(true);
+        assert_eq!(super::render_bounded(&pdf_path, &|_, _| {}, &on, None).err().as_deref(), Some(super::CANCELLED));
+        let broken = workspace.join("broken.pdf");
+        fs::write(&broken, b"%PDF-1.4\nthis is not a document").expect("write");
+        assert!(super::render_bounded(&broken, &|_, _| {}, &off, None).is_err(), "a broken PDF is an error, not a blank page");
+        drop(rendered);
+        fs::remove_dir_all(workspace).expect("remove temporary workspace");
+    }
+
     /// A PDF of one page per colour, each filled with it.
-    fn pdf_of_colours(colours: &[(f32, f32, f32)]) -> Vec<u8> {
+    pub(crate) fn pdf_of_colours(colours: &[(f32, f32, f32)]) -> Vec<u8> {
         let n = colours.len();
         let mut objects = vec!["<< /Type /Catalog /Pages 2 0 R >>".to_owned()];
         let kids: Vec<String> = (0..n).map(|i| format!("{} 0 R", 3 + 2 * i)).collect();

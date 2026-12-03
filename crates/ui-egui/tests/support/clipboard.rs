@@ -15,6 +15,8 @@ pub struct MemoryBoard(Arc<Mutex<Held>>);
 struct Held {
     text: Option<String>,
     html: Option<String>,
+    picture: Option<(Vec<u8>, u32, u32)>,
+    generation: u64,
 }
 
 impl MemoryBoard {
@@ -27,11 +29,21 @@ impl MemoryBoard {
         self.0.lock().ok().and_then(|held| held.text.clone()).unwrap_or_default()
     }
 
+    /// Puts a picture on the clipboard, as PNG, as a screen clipper or a paint program would.
+    pub fn put_picture(&self, png: Vec<u8>, width: u32, height: u32) {
+        if let Ok(mut held) = self.0.lock() {
+            held.picture = Some((png, width, height));
+            held.generation += 1;
+        }
+    }
+
     /// Puts plain text on the clipboard, as another program would.
     pub fn put_text(&self, text: &str) {
         if let Ok(mut held) = self.0.lock() {
             held.text = Some(text.to_string());
+            held.picture = None;
             held.html = None;
+            held.generation += 1;
         }
     }
 }
@@ -46,11 +58,16 @@ impl Board for MemoryBoard {
     }
 
     fn picture(&mut self) -> Option<Picture> {
-        None
+        let held = self.0.lock().ok()?;
+        held.picture.as_ref().map(|(png, width, height)| Picture { png: png.clone(), width: *width, height: *height })
+    }
+
+    fn generation(&self) -> Option<u64> {
+        self.0.lock().ok().map(|held| held.generation)
     }
 
     fn has_picture(&mut self) -> bool {
-        false
+        self.0.lock().is_ok_and(|held| held.picture.is_some())
     }
 
     fn set_text(&mut self, text: &str) -> Result<(), String> {
@@ -61,7 +78,9 @@ impl Board for MemoryBoard {
     fn set_html(&mut self, html: &str, text: &str) -> Result<(), String> {
         if let Ok(mut held) = self.0.lock() {
             held.text = Some(text.to_string());
+            held.picture = None;
             held.html = Some(html.to_string());
+            held.generation += 1;
         }
         Ok(())
     }

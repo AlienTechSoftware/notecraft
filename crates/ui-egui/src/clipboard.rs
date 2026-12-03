@@ -27,6 +27,10 @@ pub trait Board {
     fn html(&mut self) -> Option<String>;
     /// The picture on the clipboard, encoded as PNG.
     fn picture(&mut self) -> Option<Picture>;
+    /// A change counter when the platform exposes one.
+    fn generation(&self) -> Option<u64> {
+        None
+    }
     /// Whether a picture is on the clipboard now.
     fn has_picture(&mut self) -> bool;
     /// Puts plain text on the clipboard.
@@ -48,6 +52,10 @@ impl Board for System {
     }
     fn picture(&mut self) -> Option<Picture> {
         picture()
+    }
+    #[cfg(windows)]
+    fn generation(&self) -> Option<u64> {
+        clipboard_win::seq_num().map(|seq| u64::from(seq.get()))
     }
     fn has_picture(&mut self) -> bool {
         has_picture()

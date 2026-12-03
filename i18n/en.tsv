@@ -325,7 +325,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	Do not warn about similar missing icons again this session
 @id	ui.do_not_warn_again_for_this_file_type_this_session	Do not warn again for this file type this session
 @id	ui.dock_to_desktop	Dock to desktop
-@id	ui.document_renderer_coming_soon	Document renderer coming soon
 @id	ui.don_t_show_this_again_in_this_session	Don't show this again in this session
 @id	ui.don_t_show_this_ever	Don't show this ever
 @id	ui.draw	Draw
@@ -454,7 +453,6 @@
 @id	ui.keep_this_window_above_the_others	Keep this window above the others
 @id	ui.kept_the_original_drawing_file_path	This page's drawing file held lines NoteCraft cannot edit. The file as it was is kept as {path}.
 @id	ui.label	label
-@id	ui.label_not_built	{label} (not built)
 @id	ui.label_not_built_yet	{label}: not built yet
 @id	ui.label_nothing_to_action	{label}: nothing to {action}
 @id	ui.language_click_to_change_it	{language}. Click to change it.
@@ -697,7 +695,6 @@
 @id	ui.read_back_from_it_2	Read back\nfrom it
 @id	ui.read_back_rows_rows_and_columns_columns	Read back {rows} rows and {columns} columns
 @id	ui.read_only	read-only
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	Read-only text extraction. Full document rendering is coming soon.
 @id	ui.ready_2	Ready
 @id	ui.recently_opened	Recently opened
 @id	ui.recording	Recording
@@ -810,7 +807,6 @@
 @id	ui.text	Text
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	Text inspection is shown below.
 @id	ui.text_run_direction	Text run direction
 @id	ui.thank_you_for_trying_notecraft	Thank you for trying NoteCraft!
 @id	ui.that_file_has_nothing_in_it_to_put_back	That file has nothing in it to put back
@@ -2079,6 +2075,122 @@
 @id	ribbon_custom.page_templates	Page Templates
 @id	ribbon_custom.send_page	Send Page
 @id	ui.save_custom_groups	Save
+@id	ui.live_captions_tip	Show captions of what your microphone hears, recognised on this computer. Nothing is kept unless you insert it.
+@id	ui.captions_desktop_required	Live captions need the desktop app: the browser and Android versions cannot open the microphone.
+@id	ui.captions_no_recogniser	No speech recogniser is set up. Captions use the Whisper program that comes with NoteCraft, or the one chosen in dictation's settings.
+@id	ui.captions_nothing_to_insert	There are no captions to insert yet.
+@id	ui.captions_finishing	Microphone closed. Finishing the last words…
+@id	ui.captions_microphone_closed	Microphone closed
+@id	ui.captions_opening_microphone	Opening the microphone…
+@id	ui.captions_closing_microphone	Closing the microphone…
+@id	ui.captions_listening	Listening to the microphone
+@id	ui.captions_start	Start
+@id	ui.captions_start_tip	Open the chosen microphone and caption what it hears
+@id	ui.captions_stop	Stop
+@id	ui.captions_stop_tip	Close the microphone now
+@id	ui.captions_default_microphone	Default microphone
+@id	ui.captions_close_tip	Close the captions: the microphone is closed and the captions are gone
+@id	ui.captions_clear	Clear
+@id	ui.captions_copy	Copy
+@id	ui.captions_insert	Insert into Page
+@id	ui.captions_insert_tip	Put the captions in the page at the caret, as plain text
+@id	ui.captions_scope	Captions come from the microphone only: sound that NoteCraft or other apps play is not captioned. Words are recognised on this computer, not by a service, and are not kept unless you insert them.
+@id	ui.captions_problem	Captions stopped: {problem}
+@id	ui.captions_set_up_recognition	Set Up Speech Recognition…
+@id	ui.captions_microphone_privacy	Microphone Privacy Settings…
+@id	ui.captions_press_start	Press Start to caption what the microphone hears.
+@id	ui.captions_words_appear	Words appear a few seconds after they are said.
+@id	ui.captions_copied	The captions are copied.
+@id	ui.preview_supported_types	Pages are shown for PDF files, and for DOCX, XLSX and PPTX files when LibreOffice is installed.
+@id	ui.document_preview	Pages
+@id	ui.read_only_text_extraction	Read-only text taken from the document.
+@id	ui.preview_missing_file	the file is not in the page's folder
+@id	ui.preview_stopped	the preview stopped before it was done
+@id	ui.preview_preparing	Preparing the document…
+@id	ui.preview_rendering	Rendering page {done} of {total}…
+@id	ui.preview_cancel	Cancel
+@id	ui.preview_cancelled	The preview was stopped.
+@id	ui.preview_try_again	Try Again
+@id	ui.preview_failed	This document cannot be shown: {why}
+@id	ui.preview_fallback	Its text is under the text tab, or open it with the associated app.
+@id	ui.preview_previous_page	Previous Page
+@id	ui.preview_next_page	Next Page
+@id	ui.preview_page_of	Page {page} of {pages}
+@id	ui.preview_first_pages	Showing the first {shown} of {total} pages.
+@id	ui.preview_zoom_out	Zoom Out
+@id	ui.preview_zoom_in	Zoom In
+@id	ui.preview_fit_width	Fit Width
+@id	ui.screen_clipping	Screen Clipping
+@id	ui.screen_clipping_tip	Pick an area of the screen and put a picture of it in the page
+@id	ui.screen_clip_an_area	Clip an area of the screen
+@id	ui.screen_clip_capture_command	Capture command...
+@id	ui.screen_clip_desktop_required	Screen Clipping needs the NoteCraft desktop app. Here, take a screenshot with your system's own tool, then paste it into the page with Ctrl+V.
+@id	ui.screen_clip_bad_command	This command has a quote that is not closed.
+@id	ui.screen_clip_no_tool	NoteCraft found no screen capture tool on this computer. Install GNOME Screenshot, Spectacle, grim with slurp, Flameshot, maim or scrot, or type a capture command below.
+@id	ui.screen_clip_stopped	The screen capture stopped before it was done.
+@id	ui.screen_clip_cannot_run	Cannot run {program}: {error}
+@id	ui.screen_clip_too_large	The clipping is too large to put in the page.
+@id	ui.screen_clip_not_a_picture	The capture tool did not save a picture: {error}
+@id	ui.screen_clip_pick_an_area	Pick an area of the screen to clip. Press Escape in the capture tool to cancel.
+@id	ui.screen_clip_cancelled	Screen clipping cancelled. The page is unchanged.
+@id	ui.screen_clip_timed_out	Nothing was clipped in two minutes. The page is unchanged.
+@id	ui.screen_clip_nothing	No area was picked. The page is unchanged.
+@id	ui.screen_clip_page_changed	The page changed while the screen was being clipped, so the clipping was not inserted.
+@id	ui.screen_clip_alt	Screen clipping
+@id	ui.screen_clip_inserted	Inserted a screen clipping ({width} by {height})
+@id	ui.screen_clip_waiting_for_clipboard	Waiting for the clipping. Pick an area of the screen, or press Cancel.
+@id	ui.screen_clip_command_label	Capture command
+@id	ui.screen_clip_system_tool	Leave it empty to use this computer's own tool: {command}
+@id	ui.screen_clip_no_system_tool	This computer has no capture tool NoteCraft knows, so a command is needed.
+@id	ui.screen_clip_command_explain	Put {file} where the command saves its picture; NoteCraft reads it when the command ends. Without {file}, NoteCraft waits for the command to put a picture on the clipboard.
+@id	ui.screen_clip_save	Save
+@id	ui.screen_clip_save_and_clip	Save and Clip
+@id	ui.screen_clip_command_saved	Capture command saved.
+@id	ui.playback_pause	Pause
+@id	ui.playback_play	Play
+@id	ui.playing_recording	Playing {name} from {time}
+@id	ui.record_audio	Record\nAudio
+@id	ui.record_audio_tip	Record from the microphone into a file beside this page
+@id	ui.record_video	Record Video
+@id	ui.record_video_now	Record video from the camera
+@id	ui.record_video_tip	Record from the camera into a file beside this page
+@id	ui.recording_audio_already	Audio is already being recorded. Stop it first.
+@id	ui.recording_audio_now	Recording audio
+@id	ui.recording_audio_started	Recording audio. Notes you write now are linked to this moment in the recording.
+@id	ui.recording_cannot_play	This recording cannot be played here: {error}
+@id	ui.recording_cannot_start	Recording could not start: {error}
+@id	ui.recording_desktop_required	Recording needs the NoteCraft desktop app. Here, record with your device's own app, then attach the file to the page.
+@id	ui.recording_missing	The recording this note was written during is no longer beside the page.
+@id	ui.recording_needs_an_editable_page	Open a page you can edit to record into it.
+@id	ui.recording_nothing	nothing was recorded
+@id	ui.recording_nothing_kept	Nothing was recorded, so the page is unchanged: {error}
+@id	ui.recording_opening_microphone	Opening the microphone
+@id	ui.recording_pause	Pause
+@id	ui.recording_paused	Paused
+@id	ui.recording_resume	Resume
+@id	ui.recording_saved	Recorded {length} into {name}
+@id	ui.recording_saved_page_changed	Recorded into {name}, beside its page. That page is no longer open, so the link was not added.
+@id	ui.recording_saving	Saving the recording
+@id	ui.recording_stop	Stop
+@id	ui.recording_stopped_by_error	Recording stopped: {error}. The {length} recorded before that is kept and linked in the page.
+@id	ui.recording_title	Recording
+@id	ui.recording_untitled	Recording
+@id	ui.recording_video_already	Video is already being recorded. Stop it first.
+@id	ui.recording_video_now	Recording video
+@id	ui.recording_video_started	Recording video. Notes you write now are linked to this moment in the recording.
+@id	ui.video_bad_command	This command has a quote that is not closed.
+@id	ui.video_cannot_run	Cannot run {program}: {error}
+@id	ui.video_command_explain	Leave it empty to use FFmpeg with this computer's camera and microphone. Put {file} where the command saves the video; NoteCraft stops the command at Stop.
+@id	ui.video_command_label	Recording command
+@id	ui.video_command_needs_file	The command must have {file} where it saves the video.
+@id	ui.video_command_save	Save
+@id	ui.video_command_save_and_record	Save and Record
+@id	ui.video_command_saved	Recording command saved.
+@id	ui.video_join_failed	FFmpeg could not join the recorded parts.
+@id	ui.video_no_camera	No camera was found.
+@id	ui.video_no_recorder	NoteCraft records video with FFmpeg, which is not installed. Install FFmpeg, or type a recording command below.
+@id	ui.video_recorder_stopped	The video recorder stopped by itself.
+@id	ui.video_recording_command	Recording command...
 @id	ui.ink_to_text	Ink to Text
 @id	ui.ink_to_text_2	Ink to\nText
 @id	ui.ink_to_text_tip	Turn the handwriting you picked up into text you can edit. You check the text first; the ink stays until you insert it.

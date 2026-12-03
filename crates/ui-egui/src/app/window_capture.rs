@@ -265,6 +265,8 @@ impl NoteCraftApp {
         if notecraft_store::page::load_page(&dir).is_err() {
             return false;
         }
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        self.cancel_screen_clip();
         self.drop_unsaved_edits();
         if let Some(old) = self.current_page().map(Path::to_path_buf) {
             self.nav.relocate(&old, &dir);

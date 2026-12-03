@@ -199,12 +199,8 @@ fn system_name() -> &'static str {
 /// Whether this system has a microphone privacy page NoteCraft can open.
 const MIC_SETTINGS: bool = cfg!(any(target_os = "windows", target_os = "macos"));
 
-#[cfg(target_os = "windows")]
-#[path = "voice.win.rs"]
-mod platform;
-#[cfg(target_os = "macos")]
-#[path = "voice.mac.rs"]
-mod platform;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+use super::microphone_privacy as platform;
 
 /// Opens the system's microphone privacy settings.
 fn open_microphone_settings() -> Result<(), String> {

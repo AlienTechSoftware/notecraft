@@ -5,9 +5,12 @@
 pub mod audio;
 #[cfg(all(feature = "microphone", not(target_arch = "wasm32")))]
 mod capture;
+pub mod player;
 pub mod recorded;
+pub mod recorder;
 mod runtime;
 mod temporary;
+pub mod wav;
 pub mod whisper;
 
 use std::sync::{
