@@ -240,12 +240,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - name: Install Rust
         run: rustup install
       - name: Branch check
         run: cargo xtask check-branch
       - name: PII scanner
-        run: bash SKILLS/nc-devx/scripts/check-pii.sh
+        run: bash SKILLS/nc-devx/scripts/check-pii.sh origin/main
       - name: Layers
         run: cargo xtask layers
       - name: Assets
