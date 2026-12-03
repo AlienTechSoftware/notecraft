@@ -13017,10 +13017,10 @@ fn not_built_placeholders_are_disabled_for_accessibility() {
     ] {
         assert!(!h.get_by_label(working).accesskit_node().is_disabled(), "{working} still works");
     }
-    // Insert's placeholders were already right and stay so.
+    // Insert > Screen Clipping works now (issue #172).
     h.get_by_label("Insert").click();
     settle(&mut h);
-    assert!(h.get_by_label_contains("Screen").accesskit_node().is_disabled(), "Screen Clipping is unavailable");
+    assert!(!h.get_by_label("Screen Clipping").accesskit_node().is_disabled(), "Screen Clipping works");
 }
 
 /// Issue #256: the View tab had a second Window group after Source, repeating New window and
@@ -21678,6 +21678,198 @@ fn spoken_words_are_found_in_approved_transcripts_when_audio_search_is_on() {
         assert!(h.state().body().unwrap_or_default().contains("zebra"), "the transcript's page is open");
         assert!(h.state().audio_search_on(), "the preference is kept");
     }
+}
+
+/// A capture command that does what a screen capture tool does once an area is picked: saves
+/// `picture` where it is told to.
+fn capture_command_saving(picture: &std::path::Path) -> String {
+    if cfg!(windows) { format!("cmd /c copy /y \"{}\" {{file}}", picture.display()) } else { format!("cp \"{}\" {{file}}", picture.display()) }
+}
+
+/// A capture command that ends without saving anything, as a tool does when the person presses
+/// Escape instead of picking an area.
+fn capture_command_saving_nothing() -> &'static str {
+    if cfg!(windows) { "cmd /c rem {file}" } else { "true {file}" }
+}
+
+/// A capture command that puts its picture on the clipboard instead, as the Windows clipper does.
+fn capture_command_for_the_clipboard() -> &'static str {
+    if cfg!(windows) { "cmd /c rem" } else { "true" }
+}
+
+/// A capture command still waiting for an area to be picked.
+fn capture_command_still_picking() -> &'static str {
+    if cfg!(windows) { "ping -n 60 127.0.0.1" } else { "sleep 60" }
+}
+
+fn png_of(width: u32, height: u32, colour: [u8; 4]) -> Vec<u8> {
+    let picture = image::RgbaImage::from_pixel(width, height, image::Rgba(colour));
+    let mut png = Vec::new();
+    image::DynamicImage::ImageRgba8(picture).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).expect("png");
+    png
+}
+
+fn wait_for_clip(h: &mut Harness<'_, NoteCraftApp>) -> serde_json::Value {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        h.run_steps(2);
+        let state = look_at(h)["screenClip"].clone();
+        if state["active"] == false || std::time::Instant::now() > end {
+            return state;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(30));
+    }
+}
+
+/// Issue #172: Insert > Screen Clipping runs the capture tool and puts its picture in the page
+/// after the paragraph the caret was in, as a file beside the page, in one step Undo takes back.
+/// A tool that ends without a picture, and Cancel while the area is being picked, leave the page
+/// as it was. The capture command is a real program run for real: it saves a picture as a capture
+/// tool does once an area is picked.
+#[test]
+fn screen_clipping_puts_the_picked_area_in_the_page_and_cancel_leaves_it_unchanged() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (t, app, s) = sample_app("ui-screen-clipping");
+        let page = if format == PageFormat::Html { &s.html_page } else { &s.md_page };
+        let mut h = sized_harness(app, if format == PageFormat::Html { DARK } else { LIGHT }, egui::vec2(1400.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let shot = t.path().join("picked-area.png");
+        let png = png_of(64, 40, [30, 140, 220, 255]);
+        std::fs::write(&shot, &png).expect("picked area");
+        h.state_mut().session_mut().settings.set("screen_clip_tool", &capture_command_saving(&shot)).expect("capture command");
+        // The leading heading repeats the page title and is not editable; use
+        // the actual caret block the control reports, not the requested index.
+        let caret = ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        let index = caret["block"].as_u64().expect("caret block") as usize + 1;
+        settle(&mut h);
+        let before = h.state().body().unwrap_or_default().to_string();
+
+        h.get_by_label("Insert").click();
+        settle(&mut h);
+        h.get_by_label("Screen Clipping").click();
+        let state = wait_for_clip(&mut h);
+        settle(&mut h);
+        assert_eq!(state["active"], false, "{format:?}: {state}");
+        let body = h.state().body().unwrap_or_default().to_string();
+        assert!(body.contains("Screen clipping"), "{format:?}: the clipping is in the page: {body}");
+        let saved: Vec<_> = std::fs::read_dir(page.join("assets"))
+            .expect("assets")
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().starts_with("screen-clipping-"))
+            .collect();
+        assert_eq!(saved.len(), 1, "{format:?}: one file beside the page");
+        assert_eq!(std::fs::read(saved[0].path()).expect("clipping"), png, "the picture is the area picked");
+        let (original, _) = notecraft_formats::boxes::read(format, &before);
+        let (inserted, _) = notecraft_formats::boxes::read(format, &body);
+        assert_eq!(inserted.len(), original.len() + 1);
+        assert_eq!(&inserted[..index], &original[..index], "the blocks through the caret are unchanged");
+        assert!(
+            matches!(&inserted[index], notecraft_formats::markdown::Block::Image { alt, .. } if alt == "Screen clipping"),
+            "{format:?}: the clipping follows the caret: {:?}",
+            inserted[index]
+        );
+        assert_eq!(&inserted[index + 1..], &original[index..], "the later blocks are unchanged");
+        assert_eq!(h.query_all_by_label_contains("Inserted a screen clipping (64 by 40)").count(), 1);
+
+        ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+        settle(&mut h);
+        assert_eq!(h.state().body().unwrap_or_default(), before, "{format:?}: one Undo takes it back");
+
+        // The person pressed Escape in the tool: nothing is clipped.
+        h.state_mut().session_mut().settings.set("screen_clip_tool", capture_command_saving_nothing()).expect("capture command");
+        h.get_by_label("Screen Clipping").click();
+        wait_for_clip(&mut h);
+        settle(&mut h);
+        assert_eq!(h.state().body().unwrap_or_default(), before, "{format:?}: no area, no change");
+        assert_eq!(h.query_all_by_label_contains("No area was picked").count(), 1);
+
+        // Cancel while the area is still being picked stops the tool.
+        h.state_mut().session_mut().settings.set("screen_clip_tool", capture_command_still_picking()).expect("capture command");
+        h.get_by_label("Screen Clipping").click();
+        h.run_steps(3);
+        let state = look_at(&mut h)["screenClip"].clone();
+        assert_eq!(state["active"], true, "{state}");
+        assert_eq!(state["hidden"], false, "a window that cannot say it is minimised stays put");
+        review(&mut h, &format!("screen_clipping_{format:?}"));
+        h.get_by_label("Cancel").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["screenClip"]["active"], false);
+        assert_eq!(h.state().body().unwrap_or_default(), before, "{format:?}: Cancel leaves the page as it was");
+    }
+}
+
+#[test]
+fn screen_clipping_pastes_the_command_only_into_its_dialog() {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let mut board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-screen-clip-dialog-paste");
+    let mut h = harness(app.with_clipboard(Box::new(board.clone())), LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    h.state_mut().open_screen_clip_tool(None);
+    settle(&mut h);
+    board.set_text("clip-test --area {file}").expect("clipboard");
+    h.state_mut().queue_keyboard_paste();
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default(), body);
+    assert!(h.get_all_by_role(egui::accesskit::Role::TextInput).any(|n| n.value().as_deref() == Some("clip-test --area {file}")));
+}
+
+#[test]
+fn screen_clipping_refuses_read_only_pages_and_cancels_on_reload() {
+    let (_t, app, s) = sample_app("ui-screen-clip-page-lifetime");
+    let mut h = harness(app, LIGHT);
+    notecraft_store::page::set_read_only(&s.md_page, true).expect("mark read only");
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.state_mut().session_mut().settings.set("screen_clip_tool", capture_command_still_picking()).expect("capture command");
+    h.state_mut().start_screen_clip();
+    assert!(!h.state().screen_clipping(), "do not start a capture for a read-only page");
+
+    notecraft_store::page::set_read_only(&s.md_page, false).expect("unlock");
+    assert!(h.state_mut().reload_conflicted_page());
+    h.state_mut().start_screen_clip();
+    assert!(h.state().screen_clipping());
+    assert!(h.state_mut().reload_conflicted_page());
+    assert!(!h.state().screen_clipping(), "reload invalidates the capture's insertion point");
+}
+
+/// Issue #172: the Windows clipper puts its picture on the clipboard. A picture already there
+/// before Screen Clipping was pressed is not the clipping; the next one is.
+#[test]
+fn screen_clipping_from_the_clipboard_takes_only_a_new_picture() {
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-screen-clipping-clipboard");
+    let mut h = sized_harness(app.with_clipboard(Box::new(board.clone())), LIGHT, egui::vec2(1400.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let picture = png_of(10, 10, [200, 0, 0, 255]);
+    board.put_picture(picture.clone(), 10, 10);
+    h.state_mut().session_mut().settings.set("screen_clip_tool", capture_command_for_the_clipboard()).expect("capture command");
+    let before = h.state().body().unwrap_or_default().to_string();
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Screen Clipping").click();
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while look_at(&mut h)["screenClip"]["watchingClipboard"] != true && std::time::Instant::now() < end {
+        h.run_steps(2);
+        std::thread::sleep(std::time::Duration::from_millis(30));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    h.run_steps(3);
+    assert_eq!(look_at(&mut h)["screenClip"]["active"], true, "the picture already there is not the clipping");
+    assert_eq!(h.state().body().unwrap_or_default(), before);
+    // A fresh clipboard generation is accepted even with identical picture bytes.
+    board.put_picture(picture, 10, 10);
+    let state = wait_for_clip(&mut h);
+    settle(&mut h);
+    assert_eq!(state["active"], false, "{state}");
+    assert!(h.state().body().unwrap_or_default().contains("Screen clipping"));
+    assert_eq!(h.query_all_by_label_contains("Inserted a screen clipping (10 by 10)").count(), 1);
 }
 
 /// A PDF of one page per line of text, written uncompressed with a standard font.

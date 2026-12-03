@@ -734,8 +734,24 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   picture, a link, the three time stamps, an equation, a symbol picker, insert space, and
   NoteCraft's own Mermaid diagram. Desktop packages include a Whisper recognizer and model for
   offline transcription. The user reviews the recording's transcript and inserts editable text
-  linked to the audio. Screen clipping and recording remain
-  unbuilt. Stickers opens a gallery of twelve stickers drawn for NoteCraft (plain SVG shapes,
+  linked to the audio. Recording remains unbuilt.
+- **Screen Clipping** (issue #172) runs the computer's own capture tool. On Windows that is the
+  system clipper, and NoteCraft waits for a new clipboard generation. An unchanged clipboard
+  is ignored, but a fresh copy with identical pixels is accepted. Custom clipboard commands
+  on systems without a generation counter use picture content to detect changes.
+  macOS uses `screencapture -i`. Linux uses the first of GNOME Screenshot,
+  Spectacle, grim with slurp, Flameshot, the Xfce screenshooter, maim or scrot found. The
+  button's list sets a capture command of the person's own: with `{file}` NoteCraft reads that
+  file when the command ends, and without it NoteCraft waits for the clipboard. The window
+  steps aside while an area is picked, unless the system cannot say whether it is minimised.
+  The picture goes under the paragraph the caret was in, as a file beside the page, in one
+  step Undo takes back. No area, Cancel, bringing the window back, or two minutes with no
+  picture leave the page as it was. In a browser or on Android use the system's screenshot
+  tool. NoteCraft on Android cannot paste a screenshot from the system clipboard.
+  **Verified:** synthetic capture commands covered insertion and cancellation. Native
+  capture tools and real window minimise/restore were not tested.
+  **Not built:** NoteCraft's own area picker, and browser screen-sharing as a capture source.
+- **Stickers** opens a gallery of twelve stickers drawn for NoteCraft (plain SVG shapes,
   no text; `ATTRIBUTION.md`); the one picked is copied into the page's folder
   (`assets/sticker-<name>.svg`, one file however often it is used) and put under the caret's
   line as a picture 96 points wide, so it moves, resizes, deletes and undoes as any picture
