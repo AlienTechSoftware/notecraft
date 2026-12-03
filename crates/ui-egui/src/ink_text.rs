@@ -95,14 +95,14 @@ pub struct ReviewFolder(PathBuf);
 
 impl ReviewFolder {
     fn create(path: PathBuf) -> std::io::Result<Self> {
-        let mut builder = std::fs::DirBuilder::new();
+        // Never reuse or clean up a directory we did not create.
         #[cfg(unix)]
         {
             use std::os::unix::fs::DirBuilderExt as _;
-            builder.mode(0o700);
+            std::fs::DirBuilder::new().mode(0o700).create(&path)?;
         }
-        // Never reuse or clean up a directory we did not create.
-        builder.create(&path)?;
+        #[cfg(not(unix))]
+        std::fs::create_dir(&path)?;
         Ok(Self(path))
     }
 }
