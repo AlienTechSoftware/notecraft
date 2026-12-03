@@ -208,7 +208,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	本次会话不再警告类似的图标缺失问题
 @id	ui.do_not_warn_again_for_this_file_type_this_session	本次会话不再针对此文件类型发出警告
 @id	ui.dock_to_desktop	停靠到桌面
-@id	ui.document_renderer_coming_soon	文档渲染器即将推出
 @id	ui.don_t_show_this_again_in_this_session	本次会话不再显示此提示
 @id	ui.don_t_show_this_ever	永远不再显示
 @id	ui.draw	绘制
@@ -325,7 +324,6 @@
 @id	ui.keep_this_window_above_the_others	保持此窗口位于其他窗口之上
 @id	ui.kept_the_original_drawing_file_path	此页面的绘图文件包含 NoteCraft 无法编辑的线条。原始文件已保存为 {path}。
 @id	ui.label	标签
-@id	ui.label_not_built	{label}（未构建）
 @id	ui.label_not_built_yet	{label}：尚未构建
 @id	ui.label_nothing_to_action	{label}：无 {action}
 @id	ui.language_click_to_change_it	{language}。点击以更改。
@@ -560,7 +558,6 @@
 @id	ui.read_back_from_it_2	从\n中读回
 @id	ui.read_back_rows_rows_and_columns_columns	读回 {rows} 行和 {columns} 列
 @id	ui.read_only	只读
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	只读文本提取。完整的文档渲染功能即将推出。
 @id	ui.ready_2	就绪
 @id	ui.recently_opened	最近打开
 @id	ui.recording	正在录制
@@ -664,7 +661,6 @@
 @id	ui.text	文本
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	文本检查结果显示在下方。
 @id	ui.text_run_direction	文本运行方向
 @id	ui.thank_you_for_trying_notecraft	感谢您试用 NoteCraft！
 @id	ui.that_file_has_nothing_in_it_to_put_back	该文件没有内容可以恢复

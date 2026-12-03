@@ -102,6 +102,10 @@ pub struct State {
     pub coloured_for: u64,
     /// Width of the file list in the source view, in points.
     pub list_width: f32,
+    /// A PDF or Office document shows its text rather than its pages (issue #305).
+    pub doc_text: bool,
+    /// The pages of the PDF or Office document picked, as they are rendered (issue #305).
+    pub preview: Option<crate::docpreview::Preview>,
 }
 
 const DEFAULT_LIST_WIDTH: f32 = 240.0;
@@ -415,6 +419,111 @@ fn kind_of(path: &Path, name: &str, page_file: &str) -> Kind {
     }
 }
 
+/// A PDF or Office document's pages (issue #305): rendered off the window's thread, one page at a
+/// time with Previous and Next, zoomed to the view's width or in and out, and scrolled. Page Up,
+/// Page Down, Home and End turn the pages while nothing else has the keyboard.
+fn document_preview(ui: &mut Ui, state: &mut State, entry: &Entry, path: &Path, t: &Tokens) {
+    let current = crate::docpreview::stamp(path);
+    if state.preview.as_ref().is_none_or(|p| p.name != entry.name || (p.stamp != current && current.is_some())) {
+        state.preview = Some(crate::docpreview::Preview::start(&entry.name, path));
+    }
+    let Some(preview) = state.preview.as_mut() else { return };
+    preview.poll();
+    let mut again = false;
+    match preview.status.clone() {
+        crate::docpreview::Status::Rendering(done, total) => {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+            ui.horizontal(|ui| {
+                ui.spinner();
+                let said = if total == 0 {
+                    crate::tl_id!("ui.preview_preparing").to_string()
+                } else {
+                    crate::i18n::format_message_id("ui.preview_rendering", &[("done", &done.to_string()), ("total", &total.to_string())])
+                };
+                ui.label(said);
+                if ui.button(crate::tl_id!("ui.preview_cancel")).clicked() {
+                    preview.cancel();
+                }
+            });
+        }
+        crate::docpreview::Status::Cancelled => {
+            ui.label(egui::RichText::new(crate::tl_id!("ui.preview_cancelled")).color(t.muted));
+            again = ui.button(crate::tl_id!("ui.preview_try_again")).clicked();
+        }
+        crate::docpreview::Status::Failed(why) => {
+            ui.label(egui::RichText::new(crate::i18n::format_message_id("ui.preview_failed", &[("why", &why)])).color(t.warn));
+            ui.label(egui::RichText::new(crate::tl_id!("ui.preview_fallback")).small().color(t.muted));
+            again = ui.button(crate::tl_id!("ui.preview_try_again")).clicked();
+        }
+        crate::docpreview::Status::Ready => {
+            let (shown, total) = preview.pages();
+            if !ui.ctx().egui_wants_keyboard_input() {
+                let (back, on, first, last) =
+                    ui.input(|i| (i.key_pressed(Key::PageUp), i.key_pressed(Key::PageDown), i.key_pressed(Key::Home), i.key_pressed(Key::End)));
+                if back {
+                    preview.go_to(preview.page.saturating_sub(1));
+                }
+                if on {
+                    preview.go_to(preview.page + 1);
+                }
+                if first {
+                    preview.go_to(0);
+                }
+                if last {
+                    preview.go_to(shown.saturating_sub(1));
+                }
+            }
+            ui.horizontal_wrapped(|ui| {
+                if ui.add_enabled(preview.page > 0, egui::Button::new(crate::tl_id!("ui.preview_previous_page"))).clicked() {
+                    preview.go_to(preview.page.saturating_sub(1));
+                }
+                ui.label(crate::i18n::format_message_id(
+                    "ui.preview_page_of",
+                    &[("page", &(preview.page + 1).to_string()), ("pages", &total.to_string())],
+                ));
+                if ui.add_enabled(preview.page + 1 < shown, egui::Button::new(crate::tl_id!("ui.preview_next_page"))).clicked() {
+                    preview.go_to(preview.page + 1);
+                }
+                ui.separator();
+                if ui.add_enabled(preview.zoom > crate::docpreview::ZOOM_RANGE.0, egui::Button::new(crate::tl_id!("ui.preview_zoom_out"))).clicked() {
+                    preview.zoom_by(0.8);
+                }
+                ui.label(format!("{:.0}%", preview.zoom * 100.0));
+                if ui.add_enabled(preview.zoom < crate::docpreview::ZOOM_RANGE.1, egui::Button::new(crate::tl_id!("ui.preview_zoom_in"))).clicked() {
+                    preview.zoom_by(1.25);
+                }
+                if ui.button(crate::tl_id!("ui.preview_fit_width")).clicked() {
+                    preview.zoom = 1.0;
+                }
+            });
+            if total > shown {
+                ui.label(
+                    egui::RichText::new(crate::i18n::format_message_id(
+                        "ui.preview_first_pages",
+                        &[("shown", &shown.to_string()), ("total", &total.to_string())],
+                    ))
+                    .small()
+                    .color(t.muted),
+                );
+            }
+            let width = (ui.available_width() - 16.0).max(80.0) * preview.zoom;
+            let page = preview.page;
+            if let Some((uri, bytes)) = preview.page_picture() {
+                egui::ScrollArea::both().id_salt(("doc-preview", page)).auto_shrink([false, false]).show(ui, |ui| {
+                    let image = egui::Image::from_bytes(uri, bytes).fit_to_exact_size(vec2(width, f32::INFINITY));
+                    ui.add(image).on_hover_text(crate::i18n::format_message_id(
+                        "ui.preview_page_of",
+                        &[("page", &(page + 1).to_string()), ("pages", &total.to_string())],
+                    ));
+                });
+            }
+        }
+    }
+    if again {
+        state.preview = Some(crate::docpreview::Preview::start(&entry.name, path));
+    }
+}
+
 fn office_text(path: &Path) -> (String, bool) {
     let Ok(file) = std::fs::File::open(path) else { return ("The package could not be opened.".into(), false) };
     let Ok(mut archive) = zip::ZipArchive::new(file) else { return ("The file is not a readable Office Open XML package.".into(), false) };
@@ -634,7 +743,6 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
                 }
                 Kind::Office | Kind::Pdf => {
                     let path = dir.join(entry.name.replace('/', std::path::MAIN_SEPARATOR_STR));
-                    ui.label(egui::RichText::new(crate::tl_id!("ui.document_renderer_coming_soon")).small().color(t.muted));
                     let icon = attachment_icon_name(&entry.name);
                     let icon_path = dir.join(icon.replace('/', std::path::MAIN_SEPARATOR_STR));
                     let fallback_path = dir.join(format!("{}.svg", entry.name).replace('/', std::path::MAIN_SEPARATOR_STR));
@@ -654,13 +762,39 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
                                     })
                                     .color(t.muted),
                                 );
-                                ui.label(egui::RichText::new(crate::tl_id!("ui.text_inspection_is_shown_below")).small().color(t.muted));
+                                ui.label(egui::RichText::new(crate::tl_id!("ui.preview_supported_types")).small().color(t.muted));
                             });
                         });
                     } else {
                         ui.label(egui::RichText::new(crate::tl_id!("ui.no_generated_preview_icon_is_available")).color(t.warn));
                     }
                     ui.separator();
+                    ui.horizontal(|ui| {
+                        if ui.selectable_label(!state.doc_text, crate::tl_id!("ui.document_preview")).clicked() {
+                            state.doc_text = false;
+                        }
+                        if ui
+                            .selectable_label(
+                                state.doc_text,
+                                if entry.kind == Kind::Pdf {
+                                    crate::tl_id!("ui.pdf_text_inspection")
+                                } else {
+                                    crate::tl_id!("ui.office_text_inspection")
+                                },
+                            )
+                            .clicked()
+                        {
+                            state.doc_text = true;
+                        }
+                        if ui.button(crate::tl_id!("ui.open_with_associated_app")).clicked() {
+                            log::info!("source viewer opening associated application: file={:?}", path);
+                            let _ = crate::app::open_file_for_viewer(&path);
+                        }
+                    });
+                    if !state.doc_text {
+                        document_preview(ui, state, entry, &path, t);
+                        return;
+                    }
                     if state.loaded.as_deref() != Some(entry.name.as_str()) {
                         let (text, cut) = if entry.kind == Kind::Office { office_text(&path) } else { pdf_text(&path) };
                         state.text = text;
@@ -671,25 +805,7 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
                             state.text.push_str("\n\n... the rest of this file is not shown here.");
                         }
                     }
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            egui::RichText::new(if entry.kind == Kind::Pdf {
-                                crate::tl_id!("ui.pdf_text_inspection")
-                            } else {
-                                crate::tl_id!("ui.office_text_inspection")
-                            })
-                            .strong(),
-                        );
-                        if ui.button(crate::tl_id!("ui.open_with_associated_app")).clicked() {
-                            log::info!("source viewer opening associated application: file={:?}", path);
-                            let _ = crate::app::open_file_for_viewer(&path);
-                        }
-                    });
-                    ui.label(
-                        egui::RichText::new(crate::tl_id!("ui.read_only_text_extraction_full_document_rendering_is_coming_soon"))
-                            .small()
-                            .color(t.muted),
-                    );
+                    ui.label(egui::RichText::new(crate::tl_id!("ui.read_only_text_extraction")).small().color(t.muted));
                     egui::ScrollArea::vertical().id_salt("code-binary-text").show(ui, |ui| {
                         ui.add(
                             egui::TextEdit::multiline(&mut state.text)

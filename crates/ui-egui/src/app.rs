@@ -93,6 +93,15 @@ const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
 mod customize_ribbon;
 #[path = "app/linked_notes.rs"]
 mod linked_notes;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+mod live_captions;
+/// The system's microphone privacy settings, for dictation and live captions.
+#[cfg(target_os = "windows")]
+#[path = "app/voice.win.rs"]
+mod microphone_privacy;
+#[cfg(target_os = "macos")]
+#[path = "app/voice.mac.rs"]
+mod microphone_privacy;
 #[path = "app/proofing.rs"]
 mod proofing;
 #[path = "app/section_locks.rs"]
@@ -101,6 +110,8 @@ mod section_locks;
 mod transcribe;
 #[cfg(feature = "voice")]
 mod voice;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub use live_captions::{CaptionStarter, CaptionStream, Listening};
 
 #[cfg(any(feature = "voice", all(not(target_arch = "wasm32"), not(target_os = "android"))))]
 fn voice_cache_root(session: &Session) -> Result<PathBuf, String> {
@@ -1999,6 +2010,9 @@ pub struct NoteCraftApp {
     accessibility_open: bool,
     /// Review > Linked Notes: the pane and the session (issue #522).
     linked_notes: linked_notes::LinkedNotes,
+    /// View > Live Captions: the bar and the microphone it listens to (issue #300).
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    captions: live_captions::Captions,
     /// The keys of the password-protected sections this window unlocked (issue #523).
     section_locks: section_locks::SectionLocks,
     /// Review > Spelling, Language and Thesaurus: the dictionaries, the language and the checker
@@ -2260,6 +2274,8 @@ impl NoteCraftApp {
         let session_auto_shapes = session.settings.get("auto_shapes").is_some_and(|v| v.trim() == "true");
         let session_eraser = session.settings.get(ERASER_KEY).and_then(|v| crate::inkpad::Eraser::parse(&v)).unwrap_or_default();
         let session_scratch_out = session.settings.get(SCRATCH_OUT_KEY).is_some_and(|v| v.trim() == "true");
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        let captions = live_captions::Captions::new(&session.settings);
         let session_settings_groups = session.settings.get(crate::ribbon_custom::KEY).unwrap_or_default();
         let session_page_prefs = page_prefs_in(&session.settings);
         let session_auto_switch = session.settings.get("switch_by_device").is_none_or(|v| v.trim() != "false");
@@ -2367,6 +2383,8 @@ impl NoteCraftApp {
             last_find: String::new(),
             accessibility_open: false,
             linked_notes: linked_notes::LinkedNotes::default(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            captions,
             section_locks: section_locks::SectionLocks::default(),
             proofing: session_proofing,
             proofing_list: None,
@@ -2606,6 +2624,9 @@ impl NoteCraftApp {
         self.save_now();
         // Nothing this window unlocked is left readable once it is gone (issue #523).
         self.lock_all_sections();
+        // The microphone is never left open behind a closed window (issue #300).
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        self.close_live_captions();
         if self.secondary_window {
             return;
         }
@@ -8386,6 +8407,12 @@ impl NoteCraftApp {
                 self.custom_tags = Some(crate::customtags::Dialog::new(notecraft_model::tag::custom()));
             }
             ribbon::Act::InkHelp => self.open_ink_help(),
+            ribbon::Act::LiveCaptions => {
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+                self.toggle_live_captions();
+                #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+                self.say(crate::tl_id!("ui.captions_desktop_required"));
+            }
             ribbon::Act::ImmersiveReader => match self.editor.as_ref() {
                 Some(ed) => self.reader = Some(crate::reader::Reader::new(&ed.title_buf, &ed.blocks, !ed.ink_files.is_empty())),
                 None => self.say(crate::tl_id!("ui.reader_open_a_page")),
@@ -8783,6 +8810,17 @@ impl NoteCraftApp {
     /// (each a paragraph), and what the source had for fonts, colours and links stays behind,
     /// since only the text flavour is read. One Undo takes it back.
     fn paste_plain(&mut self) {
+        if self.editor.as_ref().is_some_and(|ed| !ed.locked && ed.writable) {
+            let text = self.clipboard.text();
+            self.insert_plain_text(text, crate::tl_id!("ui.there_is_nothing_on_the_clipboard_to_paste"));
+        } else {
+            self.insert_plain_text(None, "");
+        }
+    }
+
+    /// Puts `text` in the page at the caret as plain words, one paragraph a line, as Keep Text
+    /// Only does with the clipboard's; says `nothing` when there is no text.
+    pub(super) fn insert_plain_text(&mut self, text: Option<String>, nothing: &str) {
         let Some(ed) = self.editor.as_ref() else {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
@@ -8791,8 +8829,8 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.page_is_read_only"));
             return;
         }
-        let Some(text) = self.clipboard.text().filter(|t| !t.is_empty()) else {
-            self.say(crate::tl_id!("ui.there_is_nothing_on_the_clipboard_to_paste"));
+        let Some(text) = text.filter(|t| !t.is_empty()) else {
+            self.say(nothing);
             return;
         };
         let text = text.replace("\r\n", "\n").replace('\r', "\n");
@@ -17640,6 +17678,7 @@ impl NoteCraftApp {
             "pinnedSearch": self.pinned_search.as_ref().map(|p| json!({"query": p.query, "scope": p.scope, "hits": p.hits.len(), "chosen": p.chosen})),
             "proofing": self.proofing_state(),
             "linkedNotes": self.linked_notes_state(),
+            "liveCaptions": self.live_captions_inspect(),
             "customGroups": self.custom_groups_state(),
             "spokenSearch": self.spoken_search_state(),
             "sectionLocks": self.section_locks_state(),
@@ -17751,6 +17790,19 @@ impl NoteCraftApp {
                     "matches": self.code.find.matches.len(),
                     "current": if self.code.find.matches.is_empty() { Value::Null } else { json!(self.code.find.current + 1) },
                 },
+                // A PDF or Office document's pages (issue #305): whether its text is shown instead,
+                // and the preview's state, page (from 1), pages rendered and in the document, zoom.
+                "documentText": self.code.doc_text,
+                "preview": self.code.preview.as_ref().map(|p| {
+                    let (shown, total) = p.pages();
+                    let status = match &p.status {
+                        crate::docpreview::Status::Rendering(..) => json!("rendering"),
+                        crate::docpreview::Status::Ready => json!("ready"),
+                        crate::docpreview::Status::Cancelled => json!("cancelled"),
+                        crate::docpreview::Status::Failed(why) => json!({"failed": why}),
+                    };
+                    json!({"name": p.name, "status": status, "page": p.page + 1, "rendered": shown, "pages": total, "zoom": p.zoom})
+                }),
             },
             "pageDiagrams": {
                 "found": in_page.len(),
@@ -18168,6 +18220,8 @@ impl NoteCraftApp {
         self.pinned_search_panel(ui);
         self.accessibility_panel(ui);
         self.linked_notes_panel(ui);
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        self.live_captions_bar(ui);
         self.spelling_panel(ui);
         self.thesaurus_panel(ui);
         self.page_find_bar(ui);
@@ -21258,5 +21312,15 @@ mod search_hit_tests {
         assert_eq!(find_words_in_blocks(&blocks[..2], "marker", "Marker notes"), Some((1, 7, 13)), "the title's echo is passed over");
         assert_eq!(find_words_in_blocks(&blocks[..2], "marker", ""), Some((0, 0, 6)), "a title not shown is the page's own heading");
         assert_eq!(find_words_in_blocks(&blocks, "absent", ""), None);
+    }
+}
+
+impl NoteCraftApp {
+    /// Live captions for `ui.inspect`; null where there are none (the web and Android).
+    fn live_captions_inspect(&self) -> Value {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        return self.live_captions_state();
+        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+        Value::Null
     }
 }

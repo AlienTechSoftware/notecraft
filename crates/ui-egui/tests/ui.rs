@@ -21672,3 +21672,284 @@ fn spoken_words_are_found_in_approved_transcripts_when_audio_search_is_on() {
         assert!(h.state().audio_search_on(), "the preference is kept");
     }
 }
+
+/// A PDF of one page per line of text, written uncompressed with a standard font.
+fn pdf_of_pages(texts: &[&str]) -> Vec<u8> {
+    use std::io::Write as _;
+    let n = texts.len();
+    let mut objects = vec!["<< /Type /Catalog /Pages 2 0 R >>".to_owned()];
+    let kids: Vec<String> = (0..n).map(|i| format!("{} 0 R", 4 + 2 * i)).collect();
+    objects.push(format!("<< /Type /Pages /Kids [{}] /Count {n} >>", kids.join(" ")));
+    objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_owned());
+    for (i, text) in texts.iter().enumerate() {
+        objects.push(format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {} 0 R /Resources << /Font << /F1 3 0 R >> >> >>",
+            5 + 2 * i
+        ));
+        let content = format!("BT /F1 24 Tf 72 700 Td ({text}) Tj ET");
+        objects.push(format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()));
+    }
+    let mut pdf = b"%PDF-1.4\n".to_vec();
+    let mut offsets = Vec::new();
+    for (index, object) in objects.iter().enumerate() {
+        offsets.push(pdf.len());
+        write!(pdf, "{} 0 obj\n{object}\nendobj\n", index + 1).expect("object");
+    }
+    let xref = pdf.len();
+    write!(pdf, "xref\n0 {}\n0000000000 65535 f \n", offsets.len() + 1).expect("xref");
+    for offset in &offsets {
+        writeln!(pdf, "{offset:010} 00000 n ").expect("entry");
+    }
+    write!(pdf, "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", offsets.len() + 1).expect("trailer");
+    pdf
+}
+
+/// Steps frames until the code view's document preview is no longer rendering.
+fn wait_for_preview(h: &mut Harness<'_, NoteCraftApp>, name: &str) -> Value {
+    for _ in 0..600 {
+        pump(h);
+        let preview = look_at(h)["codeView"]["preview"].clone();
+        if preview["name"] == name && preview["status"] != "rendering" {
+            return preview;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    panic!("the preview did not finish: {}", look_at(h)["codeView"]);
+}
+
+/// Issue #305: a PDF attachment's pages are shown in the code view as they are laid out, with
+/// page navigation (buttons and Page Up, Page Down, Home and End), zoom and scrolling, from the
+/// attachment in the page's folder, which is only read. Its text is a tab away. A document that
+/// cannot be read says so and keeps the text view and Open with the Associated App. The same in
+/// both page formats.
+#[test]
+fn a_pdf_attachment_is_previewed_page_by_page_in_the_code_view() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, s) = sample_app("ui-document-preview");
+        let page = if format == PageFormat::Html { &s.html_page } else { &s.md_page };
+        let pdf = pdf_of_pages(&["Page one", "Page two", "The end"]);
+        std::fs::create_dir_all(page.join("assets")).expect("assets");
+        std::fs::write(page.join("assets/report.pdf"), &pdf).expect("pdf");
+        std::fs::write(page.join("assets/broken.pdf"), b"%PDF-1.4\nnot a document").expect("broken pdf");
+        // The cards an attachment is shown with on the page, so nothing asks to recover them.
+        for name in ["report.pdf", "broken.pdf"] {
+            if cfg!(target_os = "windows") {
+                std::fs::write(page.join(format!("assets/{name}.png")), LOGO_PNG).expect("card");
+            } else {
+                std::fs::write(page.join(format!("assets/{name}.svg")), "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"/>")
+                    .expect("card");
+            }
+        }
+        let links = format!(
+            "{}\n\n{}\n",
+            notecraft_ui_egui::snippets::attachment(format, "assets/report.pdf", "report.pdf"),
+            notecraft_ui_egui::snippets::attachment(format, "assets/broken.pdf", "broken.pdf")
+        );
+        notecraft_store::page::save_body(page, &links).expect("fixture");
+        let mut h = harness(app, if format == PageFormat::Html { DARK } else { LIGHT });
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        h.state_mut().set_show_source(true);
+        settle(&mut h);
+        let row = h.query_all_by_label_contains("assets/report.pdf (").next().expect("the document's row").rect();
+        ask(&mut h, "ui.click", json!({"x": row.center().x, "y": row.center().y})).expect("pick it");
+        let preview = wait_for_preview(&mut h, "assets/report.pdf");
+        assert_eq!(preview["status"], "ready", "{format:?}: {preview}");
+        assert_eq!((preview["page"].as_u64(), preview["pages"].as_u64()), (Some(1), Some(3)), "{preview}");
+        assert_eq!(h.query_all_by_label_contains("coming soon").count(), 0, "no placeholder is left");
+        assert!(h.query_all_by_label("Page 1 of 3").count() >= 1, "it says which page is shown");
+        review(&mut h, &format!("document_preview_{format:?}"));
+
+        h.get_by_label("Next Page").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["page"], 2, "Next Page turns the page");
+        ask(&mut h, "ui.key", json!({"key": "PageDown"})).expect("Page Down");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["page"], 3, "Page Down turns it as well");
+        h.get_by_label("Next Page").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["page"], 3, "the last page is as far as it goes");
+        ask(&mut h, "ui.key", json!({"key": "Home"})).expect("Home");
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["page"], 1, "Home goes back to the first page");
+        h.get_by_label("Zoom In").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["zoom"], 1.25);
+        h.get_by_label("Fit Width").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["codeView"]["preview"]["zoom"], 1.0);
+
+        h.get_by_label("PDF text inspection").click();
+        settle(&mut h);
+        let code = look_at(&mut h)["codeView"].clone();
+        assert_eq!(code["documentText"], true, "{code}");
+        assert!(code["characters"].as_u64().unwrap_or(0) > 0, "the text is a tab away: {code}");
+        assert!(h.query_all_by_label("Open with associated app").count() + h.query_all_by_label_contains("associated").count() > 0);
+        h.get_by_label("Pages").click();
+        settle(&mut h);
+        assert_eq!(std::fs::read(page.join("assets/report.pdf")).expect("read"), pdf, "{format:?}: the attachment is only read");
+
+        let row = h.query_all_by_label_contains("assets/broken.pdf (").next().expect("the broken document's row").rect();
+        ask(&mut h, "ui.click", json!({"x": row.center().x, "y": row.center().y})).expect("pick it");
+        let preview = wait_for_preview(&mut h, "assets/broken.pdf");
+        assert!(preview["status"]["failed"].is_string(), "{format:?}: a broken PDF says so: {preview}");
+        assert_eq!(h.query_all_by_label_contains("This document cannot be shown").count(), 1);
+        assert_eq!(h.query_all_by_label_contains("Its text is under the text tab").count(), 1, "the fallbacks are named");
+        assert_eq!(h.query_all_by_label("Try Again").count(), 1);
+    }
+}
+
+/// A recogniser that says what the test tells it to, and records whether the microphone was
+/// closed.
+#[derive(Clone, Default)]
+struct ScriptedCaptions {
+    events: std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<craft_voice_runtime::RuntimeEvent>>>,
+    stopped: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl ScriptedCaptions {
+    fn say(&self, event: craft_voice_runtime::RuntimeEvent) {
+        self.events.lock().expect("script").push_back(event);
+    }
+    fn closed(&self) -> bool {
+        self.stopped.load(std::sync::atomic::Ordering::SeqCst) || self.cancelled.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+impl notecraft_ui_egui::app::CaptionStream for ScriptedCaptions {
+    fn poll(&mut self) -> Vec<craft_voice_runtime::RuntimeEvent> {
+        self.events.lock().expect("script").drain(..).collect()
+    }
+    fn stop(&self) {
+        self.stopped.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+    fn cancel(&self) {
+        self.cancelled.store(true, std::sync::atomic::Ordering::SeqCst);
+        self.stop();
+    }
+}
+
+/// Issue #300: View > Live Captions shows a bar that says what it listens to (the microphone, not
+/// what apps play) and that words are recognised on this computer. The microphone is open only
+/// between Start and Stop, the dot and its words say when, and Stop, closing the bar, an error and
+/// closing the window all close it. Captions go on across the recogniser's stretches, and go in the
+/// page only when Insert into Page is pressed, in both page formats.
+#[test]
+fn live_captions_listen_only_between_start_and_stop_and_go_in_the_page_only_when_inserted() {
+    use craft_voice_core::Transcript;
+    use craft_voice_runtime::RuntimeEvent;
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, s) = sample_app("ui-live-captions");
+        let page = if format == PageFormat::Html { &s.html_page } else { &s.md_page };
+        let mut h = sized_harness(app, if format == PageFormat::Html { DARK } else { LIGHT }, egui::vec2(1400.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        let streams: std::sync::Arc<std::sync::Mutex<Vec<(u64, ScriptedCaptions)>>> = Default::default();
+        let made = streams.clone();
+        h.state_mut().set_caption_starter(Box::new(move |session, _device, _language| {
+            let script = ScriptedCaptions::default();
+            made.lock().expect("streams").push((session, script.clone()));
+            Ok(Box::new(script))
+        }));
+        let stream = |n: usize| streams.lock().expect("streams")[n].clone();
+        let captions = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["liveCaptions"].clone();
+
+        h.get_by_label("View").click();
+        settle(&mut h);
+        h.get_by_label("Live captions").click();
+        settle(&mut h);
+        assert_eq!(captions(&mut h)["open"], true);
+        assert_eq!(captions(&mut h)["listening"], "off", "opening the bar does not open the microphone");
+        assert!(streams.lock().expect("streams").is_empty());
+        assert_eq!(h.query_all_by_label_contains("Captions come from the microphone only").count(), 1, "it says what is captioned");
+        assert_eq!(h.query_all_by_label("Press Start to caption what the microphone hears.").count(), 1);
+
+        h.get_by_label("Start").click();
+        settle(&mut h);
+        assert_eq!(captions(&mut h)["listening"], "starting");
+        let (first_session, first) = stream(0);
+        first.say(RuntimeEvent::Ready { session: first_session });
+        first.say(RuntimeEvent::Progress { session: first_session, seconds: 1.0, level: 0.4 });
+        first.say(RuntimeEvent::Transcript(Transcript::new(first_session, 1, "the quarterly budget", false)));
+        settle(&mut h);
+        assert_eq!(captions(&mut h)["listening"], "on");
+        assert_eq!(h.query_all_by_label("Listening to the microphone").count(), 1, "the bar says the microphone is open");
+        assert_eq!(captions(&mut h)["text"], "the quarterly budget");
+        assert!(h.query_all_by_label_contains("the quarterly budget").count() >= 1, "the words are shown");
+        assert!(!h.state().body().unwrap_or_default().contains("quarterly"), "captions are not put in the page by themselves");
+        review(&mut h, &format!("live_captions_{format:?}"));
+
+        // A full stretch: the next starts at once, and the last one's words are finished meanwhile.
+        first.say(RuntimeEvent::Stopped { session: first_session });
+        settle(&mut h);
+        assert_eq!(streams.lock().expect("streams").len(), 2, "the next stretch is listening");
+        let (second_session, second) = stream(1);
+        first.say(RuntimeEvent::Transcript(Transcript::new(first_session, 2, "the quarterly budget is ready", true)));
+        second.say(RuntimeEvent::Ready { session: second_session });
+        second.say(RuntimeEvent::Transcript(Transcript::new(second_session, 1, "ship it", false)));
+        settle(&mut h);
+        assert_eq!(captions(&mut h)["text"], "the quarterly budget is ready ship it");
+        assert_eq!(captions(&mut h)["finishing"], 0);
+
+        h.get_by_label("Stop").click();
+        settle(&mut h);
+        assert!(second.closed(), "Stop closes the microphone");
+        assert_eq!(captions(&mut h)["listening"], "off");
+        second.say(RuntimeEvent::Transcript(Transcript::new(second_session, 2, "ship it today", true)));
+        settle(&mut h);
+        assert_eq!(captions(&mut h)["text"], "the quarterly budget is ready ship it today", "the last words are still finished");
+        assert_eq!(h.query_all_by_label("Microphone closed").count(), 1);
+
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        h.get_by_label("Insert into Page").click();
+        settle(&mut h);
+        assert!(
+            h.state().body().unwrap_or_default().contains("the quarterly budget is ready ship it today"),
+            "{format:?}: Insert into Page puts them in the page"
+        );
+
+        // Closing the bar closes the microphone and drops the captions.
+        h.get_by_label("Start").click();
+        settle(&mut h);
+        let (third_session, third) = stream(2);
+        third.say(RuntimeEvent::Ready { session: third_session });
+        settle(&mut h);
+        h.state_mut().toggle_live_captions();
+        settle(&mut h);
+        assert!(third.closed(), "closing the bar closes the microphone");
+        assert_eq!(captions(&mut h)["open"], false);
+        assert_eq!(captions(&mut h)["text"], "", "captions are not kept");
+
+        // An error closes the microphone and says why.
+        h.state_mut().toggle_live_captions();
+        h.state_mut().start_live_captions();
+        settle(&mut h);
+        let (fourth_session, fourth) = stream(3);
+        fourth.say(RuntimeEvent::Error { session: fourth_session, message: "The microphone opened but sent no audio for 5 seconds.".into() });
+        settle(&mut h);
+        assert!(fourth.closed(), "an error closes the microphone");
+        assert_eq!(captions(&mut h)["listening"], "off");
+        assert_eq!(h.query_all_by_label_contains("Captions stopped: The microphone opened but sent no audio").count(), 1);
+
+        // Closing the window closes it too.
+        h.state_mut().start_live_captions();
+        settle(&mut h);
+        let (_, fifth) = stream(4);
+        h.state_mut().before_close();
+        assert!(fifth.closed(), "closing the window closes the microphone");
+        assert_eq!(h.state().captions_listening(), notecraft_ui_egui::app::Listening::Off);
+
+        // A microphone that cannot be opened says so, and nothing listens.
+        h.state_mut().set_caption_starter(Box::new(|_, _, _| Err("no microphone is connected".into())));
+        h.state_mut().toggle_live_captions();
+        settle(&mut h);
+        h.get_by_label("Start").click();
+        settle(&mut h);
+        assert_eq!(captions(&mut h)["listening"], "off");
+        assert_eq!(h.query_all_by_label("Captions stopped: no microphone is connected").count(), 1);
+    }
+}
