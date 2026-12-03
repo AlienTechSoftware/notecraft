@@ -23,6 +23,19 @@ fn spans_to_editor(spans: &[Span]) -> String {
     notecraft_formats::render::editable_spans(spans).0
 }
 
+/// The formatting the end of `line` has (its size, font, colour and marks) is kept on the empty `new`
+/// line, as an empty span the text typed there takes. Only an empty new line is given it.
+fn carry_line_format(line: &Block, new: &mut Block) {
+    let Some(last) = spans_of(line).and_then(|spans| spans.iter().rev().find(|span| !span.text.is_empty())).cloned() else { return };
+    let carried = Span { text: String::new(), ..last };
+    if let Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. } = new
+        && spans.iter().all(|span| span.text.is_empty())
+    {
+        spans.clear();
+        spans.push(carried);
+    }
+}
+
 fn spans_of(block: &Block) -> Option<&[Span]> {
     match block {
         Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. } => Some(spans),
@@ -4359,6 +4372,16 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
                 }
             }
             right.write(&mut new, &after);
+            // Enter at the end of a line keeps the line's formatting on the new line, so a 14 point line
+            // is followed by 14 point text, not the 11 point default (#542).
+            if after.is_empty()
+                && !before.is_empty()
+                && let Some(line) = blocks.get(at)
+            {
+                carry_line_format(line, &mut new);
+            }
+            // The caret types into the new line's own formatting, so the carried size reaches the text typed there.
+            let typing = InlineEdit::new(&new, true);
             blocks.insert(at + 1, new);
             renumber(blocks);
             *caret = Some(Caret {
@@ -4369,7 +4392,7 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
                 place: Some(0),
                 cell: None,
                 span: None,
-                inline: Some(right),
+                inline: Some(typing),
             });
             changed.blocks = true;
             changed.caret = true;

@@ -1082,6 +1082,39 @@ fn new_text_follows_the_theme_colour_in_dark_and_light() {
     }
 }
 
+/// #542: Enter on a new page keeps the 14 point size, so the second line is not the 11 point default.
+/// Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
+#[test]
+fn enter_keeps_the_size_of_the_line_on_a_new_page() {
+    let (_t, app, s) = sample_app("ui-enter-size");
+    let mut h = harness(app, LIGHT);
+    let section = s.html_page.parent().expect("section").to_path_buf();
+    h.state_mut().create_page_in(&section);
+    settle(&mut h);
+    let page = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["path"].as_str().unwrap_or_default().to_string();
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "First line"})).expect("type");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "Second line"})).expect("type");
+    settle(&mut h);
+    review(&mut h, "enter-size");
+    h.state_mut().save_page_now();
+    let saved = ask(&mut h, "engine.execute", json!({"command": "page.load", "params": {"path": page}})).expect("load");
+    let body = saved["body"].as_str().unwrap_or_default();
+    h.state_mut().open_path(&page);
+    settle(&mut h);
+    review(&mut h, "enter-size-reloaded");
+    // The span that holds the second line's words is the one that must carry the size.
+    let second = body.find("Second line").expect("the second line is saved");
+    // The run that holds the words starts after the previous span closes, so only its own markup is read.
+    let run_start = body[..second].rfind("</span>").map_or(0, |i| i + "</span>".len());
+    let run = &body[run_start..second];
+    assert!(run.contains("font-size: 14pt"), "the second line's own run keeps 14 points: {body}");
+}
+
 /// The caret lives in the page: clicking a block and typing changes that block, and the page
 /// is written back in its own format. This is the editor the owner asked for, so it is tested
 /// for both formats.
