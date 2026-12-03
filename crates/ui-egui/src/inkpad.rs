@@ -552,6 +552,12 @@ impl Pad {
         pick::bounds(&self.drawing, &self.held).map(|(x0, y0, x1, y1)| [x0, y0, x1, y1])
     }
 
+    /// Removes only the held strokes used by Ink to Text, never the highlighter.
+    pub(crate) fn delete_held_writing(&mut self) -> bool {
+        self.held.retain(|&i| self.drawing.strokes.get(i).is_some_and(crate::ink_text::is_writing));
+        self.delete_held()
+    }
+
     /// Throws away the held ink and says whether any went.
     pub fn delete_held(&mut self) -> bool {
         let went = pick::remove(&mut self.drawing, &self.held) > 0;
@@ -586,7 +592,7 @@ fn held_area_id() -> egui::Id {
 /// Held ink in the ordinary pointer (a selection box picked it up): a drag inside its box moves
 /// it, one on a corner stretches it, Delete throws it away and Escape lets go. Only the box
 /// takes the pointer, so the words and boxes around it are as they always are.
-fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32) -> bool {
+fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32, modal_owns_keys: bool) -> bool {
     let Some(b) = pick::bounds(&pad.drawing, &pad.held) else {
         pad.let_go();
         ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
@@ -652,10 +658,12 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
             changed = true;
         }
     }
-    if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-        pad.let_go();
-    } else if !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
-        changed |= pad.delete_held();
+    if !modal_owns_keys {
+        if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            pad.let_go();
+        } else if !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
+            changed |= pad.delete_held();
+        }
     }
     changed
 }
@@ -789,7 +797,7 @@ pub fn show(
         if pad.held.is_empty() {
             ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
         } else {
-            changed |= held_in_write(ui, body, origin, pad, zoom);
+            changed |= held_in_write(ui, body, origin, pad, zoom, modal_owns_keys);
         }
         pad.dirty |= changed;
         pad.touched |= changed;
@@ -1778,6 +1786,45 @@ mod tests {
         s.dabs.push(Dab::new(x, 40.0, 0.3));
         s.dabs.push(Dab::new(x + 30.0, 40.0, 1.0));
         s
+    }
+
+    #[test]
+    fn converting_held_writing_leaves_the_highlighter_in_a_mixed_selection() {
+        let t = TempDir::new("ink-mixed-conversion");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(20.0)));
+        let mut highlight = stroke(60.0);
+        highlight.tool = Tool::Highlighter;
+        assert!(pad.drawing.add(highlight));
+        pad.save().expect("original ink");
+        let mut pad = Pad::of_page(t.path());
+        pad.hold_touching((0.0, 0.0, 120.0, 80.0));
+        assert_eq!(pad.holding(), 2);
+        assert!(pad.delete_held_writing());
+        pad.settle();
+        assert_eq!(pad.drawing.strokes.len(), 1);
+        assert_eq!(pad.drawing.strokes[0].tool, Tool::Highlighter);
+        assert!(pad.undo());
+        assert_eq!(pad.drawing.strokes.len(), 2);
+    }
+
+    #[test]
+    fn escape_leaves_held_ink_selected_when_a_dialog_owns_the_keys() {
+        let t = TempDir::new("ink-modal-escape");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(20.0)));
+        pad.hold_touching((0.0, 0.0, 100.0, 80.0));
+        let ctx = egui::Context::default();
+        let body = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(200.0, 200.0));
+        let escape = egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
+        for (modal, held) in [(true, 1), (false, 0)] {
+            let input = egui::RawInput { screen_rect: Some(body), events: vec![escape.clone()], ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                held_in_write(ui, body, body.min, &mut pad, 1.0, modal);
+            });
+            out.textures_delta.clear();
+            assert_eq!(pad.holding(), held);
+        }
     }
 
     /// Writing a page's ink out as SVG takes time that grows with the page: 80 ms for a page of

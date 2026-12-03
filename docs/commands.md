@@ -317,6 +317,8 @@ Parameters:
 - body (required): the editable part (inside of the HTML body, or the Markdown after the front matter)
 - expected_body (optional): refuse a save if the editable part changed since loading
 - author (optional): the name of who made the change, noted in the page beside the others who changed it
+- columns (optional): updated block-indexed table widths and cell layout
+- justify (optional): updated block-indexed paragraph alignment and spacing
 
 ## `page.versions`
 

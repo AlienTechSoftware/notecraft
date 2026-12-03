@@ -22,13 +22,17 @@ const LARGEST: f32 = 4000.0;
 /// The thinnest line drawn, in pixels, so a hairline still shows.
 const THINNEST: f32 = 2.0;
 
-/// The strokes that are writing: everything but the highlighter.
+/// Whether a stroke is included in handwriting recognition.
+pub(crate) fn is_writing(stroke: &Stroke) -> bool {
+    stroke.tool != Tool::Highlighter && !stroke.dabs.is_empty()
+}
+
 fn writing(strokes: &[Stroke]) -> impl Iterator<Item = &Stroke> {
-    strokes.iter().filter(|s| s.tool != Tool::Highlighter && !s.dabs.is_empty())
+    strokes.iter().filter(|stroke| is_writing(stroke))
 }
 
 /// The box round the writing, in page points, with each stroke's width.
-fn bounds(strokes: &[Stroke]) -> Option<[f32; 4]> {
+pub(crate) fn bounds(strokes: &[Stroke]) -> Option<[f32; 4]> {
     let mut b: Option<[f32; 4]> = None;
     for stroke in writing(strokes) {
         let half = stroke.width.max(0.0) / 2.0;
