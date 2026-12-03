@@ -8,8 +8,8 @@
 //!
 //! Captions are not kept. They are in the bar until the bar is closed or cleared, and go in the
 //! page only when the person presses Insert into Page. The microphone is open only between Start
-//! and Stop: Stop, Close, closing the window and every error close it at once, and the dot in the
-//! bar says when it is open.
+//! and Stop: Stop, Close, closing the window and every active-capture error close it, and the dot in
+//! the bar tracks its state.
 //!
 //! The recogniser hears a stretch of at most a minute at a time (the voice runtime's limit). When
 //! a stretch is full the next one starts straight away, and the last one's words are finished
@@ -52,6 +52,8 @@ pub enum Listening {
     Starting,
     /// Sound is coming in.
     On,
+    /// Cancelled during startup; waiting for the worker to release the device.
+    Stopping,
 }
 
 /// Live captions' state in a window.
@@ -61,6 +63,8 @@ pub(super) struct Captions {
     listening: Listening,
     /// The stretch being heard now.
     runtime: Option<Runtime>,
+    /// A cancelled startup whose worker has not exited yet.
+    stopping: Option<Runtime>,
     /// Its session number; every stretch has a new one.
     session: u64,
     /// Stretches whose microphone is closed and whose last words are still being recognised.
@@ -83,6 +87,7 @@ impl Captions {
             open: false,
             listening: Listening::Off,
             runtime: None,
+            stopping: None,
             session: 0,
             finishing: Vec::new(),
             heard: Vec::new(),
@@ -105,6 +110,7 @@ impl Captions {
         if let Some(runtime) = self.runtime.take() {
             runtime.cancel();
         }
+        drop(self.stopping.take());
         for (_, runtime) in self.finishing.drain(..) {
             runtime.cancel();
         }
@@ -147,7 +153,7 @@ impl NoteCraftApp {
 
     /// Opens the microphone and starts captioning.
     pub fn start_live_captions(&mut self) {
-        if self.captions.runtime.is_some() {
+        if self.captions.runtime.is_some() || self.captions.stopping.is_some() {
             return;
         }
         self.captions.open = true;
@@ -164,19 +170,23 @@ impl NoteCraftApp {
 
     /// Closes the microphone. Words already heard are still finished and shown.
     pub fn stop_live_captions(&mut self) {
-        if let Some(runtime) = self.captions.runtime.take() {
+        if self.captions.stopping.is_some() {
+            return;
+        }
+        self.captions.level = 0.0;
+        if let Some(mut runtime) = self.captions.runtime.take() {
             if self.captions.listening == Listening::Starting {
-                // No sound has been reported yet. Wait for the cancelled worker to
-                // release the device before showing the microphone as closed.
-                runtime.cancel();
-                drop(runtime);
-            } else {
-                runtime.stop();
-                self.captions.finishing.push((self.captions.session, runtime));
+                // A system device call may still be in progress. Do not join the
+                // worker on this frame or claim the microphone is already closed.
+                runtime.cancel_pending();
+                self.captions.stopping = Some(runtime);
+                self.captions.listening = Listening::Stopping;
+                return;
             }
+            runtime.stop();
+            self.captions.finishing.push((self.captions.session, runtime));
         }
         self.captions.listening = Listening::Off;
-        self.captions.level = 0.0;
     }
 
     fn start_caption_stretch(&mut self) -> Result<(), String> {
@@ -206,6 +216,10 @@ impl NoteCraftApp {
 
     /// Reads what the recogniser has said since the last frame.
     fn poll_captions(&mut self) {
+        if self.captions.stopping.as_ref().is_some_and(Runtime::is_finished) {
+            drop(self.captions.stopping.take());
+            self.captions.listening = Listening::Off;
+        }
         let mut events = Vec::new();
         if let Some(runtime) = self.captions.runtime.as_mut() {
             events.extend(runtime.poll());
@@ -245,14 +259,14 @@ impl NoteCraftApp {
                         self.captions.finishing.retain(|(s, _)| *s != words.session);
                     }
                 }
-                // Any failure closes the microphone: captions never go on listening after an
-                // error they cannot show.
+                // A capture failure closes the active microphone. A finishing stretch
+                // can fail without affecting any other stretch.
                 RuntimeEvent::Error { session, message } => {
-                    if session == self.captions.session {
+                    if session == self.captions.session && self.captions.runtime.is_some() {
                         self.captions.close_microphone();
                     } else {
-                        // An older stretch that could not be finished: its words are lost, the
-                        // microphone listening now is not.
+                        // Only this finishing stretch failed, even if it was the last one
+                        // to use the microphone.
                         self.captions.finishing.retain(|(s, _)| *s != session);
                     }
                     self.captions.problem = Some(message);
@@ -301,6 +315,7 @@ impl NoteCraftApp {
                     Listening::Off if finishing => crate::tl_id!("ui.captions_finishing"),
                     Listening::Off => crate::tl_id!("ui.captions_microphone_closed"),
                     Listening::Starting => crate::tl_id!("ui.captions_opening_microphone"),
+                    Listening::Stopping => crate::tl_id!("ui.captions_closing_microphone"),
                     Listening::On => crate::tl_id!("ui.captions_listening"),
                 };
                 rect.on_hover_text(state);
@@ -309,7 +324,11 @@ impl NoteCraftApp {
                     if ui.button(crate::tl_id!("ui.captions_start")).on_hover_text(crate::tl_id!("ui.captions_start_tip")).clicked() {
                         start = true;
                     }
-                } else if ui.button(crate::tl_id!("ui.captions_stop")).on_hover_text(crate::tl_id!("ui.captions_stop_tip")).clicked() {
+                } else if ui
+                    .add_enabled(listening != Listening::Stopping, egui::Button::new(crate::tl_id!("ui.captions_stop")))
+                    .on_hover_text(crate::tl_id!("ui.captions_stop_tip"))
+                    .clicked()
+                {
                     stop = true;
                 }
                 ui.add_enabled_ui(listening == Listening::Off, |ui| {
@@ -437,7 +456,7 @@ impl NoteCraftApp {
     pub(super) fn live_captions_state(&self) -> Value {
         json!({
             "open": self.captions.open,
-            "listening": match self.captions.listening { Listening::Off => "off", Listening::Starting => "starting", Listening::On => "on" },
+            "listening": match self.captions.listening { Listening::Off => "off", Listening::Starting => "starting", Listening::On => "on", Listening::Stopping => "stopping" },
             "finishing": self.captions.finishing.len(),
             "text": self.captions.text(),
             "device": self.captions.device,
@@ -554,6 +573,34 @@ mod tests {
         assert_eq!(app.captions_listening(), Listening::On, "the stretch listening now is not");
         app.before_close();
         assert_eq!(app.captions_listening(), Listening::Off, "closing the window closes the microphone");
+    }
+
+    #[test]
+    fn stopping_startup_waits_in_later_frames_and_prevents_restart() {
+        let (t, mut app) = app(PageFormat::Html);
+        app.captions.session = 1;
+        app.captions.listening = Listening::Starting;
+        app.captions.runtime = Some(broken_stretch(&t, 1));
+        app.stop_live_captions();
+        assert_eq!(app.captions_listening(), Listening::Stopping);
+        assert!(app.captions.stopping.is_some());
+        app.start_live_captions();
+        assert_eq!(app.captions.session, 1, "cannot reopen before shutdown");
+        poll_until(&mut app, |app| app.captions_listening() == Listening::Off);
+        assert_eq!(app.captions_listening(), Listening::Off);
+        assert!(app.captions.stopping.is_none());
+    }
+
+    #[test]
+    fn error_from_last_stopped_stretch_preserves_earlier_pending_words() {
+        let (t, mut app) = app(PageFormat::Html);
+        app.captions.session = 2;
+        app.captions.finishing.push((1, broken_stretch(&t, 1)));
+        app.captions.finishing.push((2, broken_stretch(&t, 2)));
+        app.take_caption_events(vec![RuntimeEvent::Error { session: 2, message: "recognition failed".into() }]);
+        assert_eq!(app.captions.finishing.iter().map(|(id, _)| *id).collect::<Vec<_>>(), vec![1]);
+        app.take_caption_events(vec![words(1, 1, "earlier words", true)]);
+        assert_eq!(app.captions.text(), "earlier words");
     }
 
     /// Issue #300: with no Whisper program, neither the bundled one nor one chosen for dictation,

@@ -545,7 +545,7 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   temporary folder; the attachment is only read). A preview renders at most 200 pages, one shown
   at a time, and is not searchable or selectable as text: the text tab beside it is. Older Office
   formats (DOC, XLS, PPT, ODT) are listed as other files. LibreOffice is given two minutes
-  total. A page that would exceed the preview’s image limits can still be opened in its usual
+  total. A page that would exceed the preview's image limits can still be opened in its usual
   app, but is not rendered automatically.
 - **Live captions** (issue #300) caption the microphone chosen in the bar, recognised on this
   computer by the Whisper program that comes with NoteCraft (or the one chosen for dictation).
