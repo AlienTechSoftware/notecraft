@@ -30,6 +30,7 @@ pub(super) struct ScreenClip {
     started: Instant,
     /// The picture on the clipboard before, which is not the clipping.
     before: Option<[u8; 32]>,
+    before_generation: Option<u64>,
     /// Waiting for the tool's picture on the clipboard, and when it was last looked at.
     watching: Option<Instant>,
     /// Whether the window was hidden for the clipping: `None` until the first frame decides.
@@ -66,9 +67,23 @@ impl NoteCraftApp {
         } else {
             None
         };
+        // Read the change counter after the original picture, so delayed rendering
+        // of that picture does not look like a new capture.
+        let before_generation = if tool.saves_a_file() { None } else { self.clipboard.generation() };
         let now = Instant::now();
-        self.screen_clip =
-            Some(ScreenClip { tool, capture: None, page, at, begin: now, started: now, before, watching: None, hidden: None, ctx: None });
+        self.screen_clip = Some(ScreenClip {
+            tool,
+            capture: None,
+            page,
+            at,
+            begin: now,
+            started: now,
+            before,
+            before_generation,
+            watching: None,
+            hidden: None,
+            ctx: None,
+        });
         self.say(crate::tl_id!("ui.screen_clip_pick_an_area"));
     }
 
@@ -153,11 +168,16 @@ impl NoteCraftApp {
             return;
         }
         job.watching = Some(now);
-        let before = job.before;
+        let (before, before_generation) = (job.before, job.before_generation);
         if !self.clipboard.has_picture() {
             return;
         }
-        if let Some(picture) = self.clipboard.picture().filter(|p| Some(screenclip::fingerprint(&p.png)) != before) {
+        let Some(picture) = self.clipboard.picture() else { return };
+        let changed = match (before_generation, self.clipboard.generation()) {
+            (Some(before), Some(now)) => now != before,
+            _ => Some(screenclip::fingerprint(&picture.png)) != before,
+        };
+        if changed {
             self.finish_screen_clip(picture.png, picture.width, picture.height);
         }
     }

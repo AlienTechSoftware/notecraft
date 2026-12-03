@@ -21732,7 +21732,10 @@ fn screen_clipping_puts_the_picked_area_in_the_page_and_cancel_leaves_it_unchang
         let png = png_of(64, 40, [30, 140, 220, 255]);
         std::fs::write(&shot, &png).expect("picked area");
         h.state_mut().session_mut().settings.set("screen_clip_tool", &capture_command_saving(&shot)).expect("capture command");
-        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        // The leading heading repeats the page title and is not editable; use
+        // the actual caret block the control reports, not the requested index.
+        let caret = ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        let index = caret["block"].as_u64().expect("caret block") as usize + 1;
         settle(&mut h);
         let before = h.state().body().unwrap_or_default().to_string();
 
@@ -21751,8 +21754,16 @@ fn screen_clipping_puts_the_picked_area_in_the_page_and_cancel_leaves_it_unchang
             .collect();
         assert_eq!(saved.len(), 1, "{format:?}: one file beside the page");
         assert_eq!(std::fs::read(saved[0].path()).expect("clipping"), png, "the picture is the area picked");
-        let first = body.lines().position(|l| l.contains("Screen clipping")).expect("clipping line");
-        assert!(first > 0, "{format:?}: it goes after the caret's paragraph, not before it");
+        let (original, _) = notecraft_formats::boxes::read(format, &before);
+        let (inserted, _) = notecraft_formats::boxes::read(format, &body);
+        assert_eq!(inserted.len(), original.len() + 1);
+        assert_eq!(&inserted[..index], &original[..index], "the blocks through the caret are unchanged");
+        assert!(
+            matches!(&inserted[index], notecraft_formats::markdown::Block::Image { alt, .. } if alt == "Screen clipping"),
+            "{format:?}: the clipping follows the caret: {:?}",
+            inserted[index]
+        );
+        assert_eq!(&inserted[index + 1..], &original[index..], "the later blocks are unchanged");
         assert_eq!(h.query_all_by_label_contains("Inserted a screen clipping (64 by 40)").count(), 1);
 
         ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
@@ -21829,7 +21840,8 @@ fn screen_clipping_from_the_clipboard_takes_only_a_new_picture() {
     let mut h = sized_harness(app.with_clipboard(Box::new(board.clone())), LIGHT, egui::vec2(1400.0, 900.0));
     h.state_mut().open_path(&s.md_page.to_string_lossy());
     settle(&mut h);
-    board.put_picture(png_of(10, 10, [200, 0, 0, 255]), 10, 10);
+    let picture = png_of(10, 10, [200, 0, 0, 255]);
+    board.put_picture(picture.clone(), 10, 10);
     h.state_mut().session_mut().settings.set("screen_clip_tool", capture_command_for_the_clipboard()).expect("capture command");
     let before = h.state().body().unwrap_or_default().to_string();
     h.get_by_label("Insert").click();
@@ -21844,11 +21856,11 @@ fn screen_clipping_from_the_clipboard_takes_only_a_new_picture() {
     h.run_steps(3);
     assert_eq!(look_at(&mut h)["screenClip"]["active"], true, "the picture already there is not the clipping");
     assert_eq!(h.state().body().unwrap_or_default(), before);
-    let clipping = png_of(30, 20, [0, 160, 0, 255]);
-    board.put_picture(clipping.clone(), 30, 20);
+    // A fresh clipboard generation is accepted even with identical picture bytes.
+    board.put_picture(picture, 10, 10);
     let state = wait_for_clip(&mut h);
     settle(&mut h);
     assert_eq!(state["active"], false, "{state}");
     assert!(h.state().body().unwrap_or_default().contains("Screen clipping"));
-    assert_eq!(h.query_all_by_label_contains("Inserted a screen clipping (30 by 20)").count(), 1);
+    assert_eq!(h.query_all_by_label_contains("Inserted a screen clipping (10 by 10)").count(), 1);
 }

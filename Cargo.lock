@@ -3928,6 +3928,7 @@ name = "notecraft-ui-egui"
 version = "0.0.27"
 dependencies = [
  "arboard",
+ "clipboard-win",
  "craft-i18n",
  "craft-print",
  "craft-update",
@@ -3957,10 +3958,12 @@ dependencies = [
  "notecraft-store",
  "notecraft-text",
  "rfd",
+ "rustix 1.1.5",
  "semver",
  "serde_json",
  "sha2",
  "sys-locale",
+ "tempfile",
  "ttf-parser",
  "unicode-segmentation",
  "ureq",

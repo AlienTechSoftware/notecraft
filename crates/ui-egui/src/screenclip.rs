@@ -121,8 +121,33 @@ fn installed(program: &str) -> bool {
     let Some(path) = std::env::var_os("PATH") else { return false };
     std::env::split_paths(&path).any(|dir| {
         let candidate = dir.join(program);
-        candidate.is_file() || (cfg!(windows) && candidate.with_extension("exe").is_file())
+        executable(&candidate) || (cfg!(windows) && candidate.with_extension("exe").is_file())
     })
+}
+
+fn executable(path: &Path) -> bool {
+    if !path.is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        rustix::fs::access(path, rustix::fs::Access::EXEC_OK).is_ok()
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
+}
+
+fn private_capture_dir(folder: &Path) -> std::io::Result<tempfile::TempDir> {
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("notecraft-clip-");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        builder.permissions(std::fs::Permissions::from_mode(0o700));
+    }
+    builder.tempdir_in(folder)
 }
 
 /// This computer's own capture tool, or `None` when it has none NoteCraft knows.
@@ -170,11 +195,13 @@ impl Capture {
         let (tell, news) = channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let stop = cancel.clone();
-        let file = folder.join(format!("notecraft-clip-{}-{}.png", std::process::id(), notecraft_model::time::iso_now().replace([':', '.'], "-")));
+        let folder = folder.to_path_buf();
         let tool = tool.clone();
         let spawned = std::thread::Builder::new().name("notecraft-screen-clip".into()).spawn(move || {
-            let outcome = run(&tool, &file, &stop);
-            let _ = std::fs::remove_file(&file);
+            let outcome = match private_capture_dir(&folder) {
+                Ok(dir) => run(&tool, &dir.path().join("capture.png"), &stop),
+                Err(error) => Outcome::Failed(error.to_string()),
+            };
             let _ = tell.send(outcome);
         });
         if let Err(e) = spawned {
@@ -211,6 +238,11 @@ fn run(tool: &Tool, file: &Path, stop: &AtomicBool) -> Outcome {
     let args: Vec<String> = tool.args.iter().map(|a| a.replace(FILE, &path)).collect();
     let mut command = Command::new(&tool.program);
     command.args(&args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -253,6 +285,14 @@ fn wait(mut child: Child, stop: &AtomicBool) -> std::io::Result<Option<ExitStatu
         match child.try_wait()? {
             Some(status) => return Ok(Some(status)),
             None if stop.load(Ordering::Acquire) || started.elapsed() > TIMEOUT => {
+                // Unix shell-based pickers can have a live selection helper. Only signal
+                // the separate group made for this capture, not the app's own group.
+                #[cfg(unix)]
+                if let Ok(pid) = i32::try_from(child.id())
+                    && let Some(pgid) = rustix::process::Pid::from_raw(pid)
+                {
+                    let _ = rustix::process::kill_process_group(pgid, rustix::process::Signal::KILL);
+                }
                 let _ = child.kill();
                 let _ = child.wait();
                 return Ok(None);
@@ -306,6 +346,21 @@ pub fn scratch_folder() -> PathBuf {
 mod tests {
     use super::{Capture, FILE, Outcome, Tool, linux_tools, read_picture};
     use notecraft_store::testing::TempDir;
+
+    #[cfg(unix)]
+    #[test]
+    fn capture_temp_directory_is_private_and_only_executables_are_found() {
+        use std::os::unix::fs::PermissionsExt;
+        let parent = TempDir::new("screen-clip-private");
+        let capture = super::private_capture_dir(parent.path()).expect("private folder");
+        assert_eq!(capture.path().metadata().expect("mode").permissions().mode() & 0o777, 0o700);
+        let helper = parent.path().join("capture-tool");
+        std::fs::write(&helper, "#!/bin/sh\n").expect("fixture");
+        std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o600)).expect("mode");
+        assert!(!super::executable(&helper));
+        std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o700)).expect("mode");
+        assert!(super::executable(&helper));
+    }
 
     fn png(width: u32, height: u32) -> Vec<u8> {
         let picture = image::RgbaImage::from_pixel(width, height, image::Rgba([10, 120, 200, 255]));
@@ -391,6 +446,26 @@ mod tests {
         assert_eq!(finish(&capture), Outcome::Picture { png: picture, width: 20, height: 10 });
         std::thread::sleep(std::time::Duration::from_millis(50));
         assert_eq!(std::fs::read_dir(&scratch).expect("scratch").count(), 0, "the tool's file does not stay behind");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cancellation_stops_a_capture_helpers_own_child() {
+        let t = TempDir::new("screen-clip-process-group");
+        let ready = t.path().join("ready");
+        let marker = t.path().join("should-not-run");
+        let script = r#"sh -c 'touch "$1"; sleep 1; touch "$2"' child "$1" "$2" & wait"#;
+        let tool = Tool::new("sh", &["-c", script, "parent", ready.to_str().expect("path"), marker.to_str().expect("path")]);
+        let capture = Capture::start(&tool, t.path());
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while !ready.exists() && std::time::Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(ready.exists(), "the helper subprocess started");
+        capture.cancel();
+        assert_eq!(finish(&capture), Outcome::Nothing);
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        assert!(!marker.exists(), "the subprocess was stopped along with the shell");
     }
 
     #[test]

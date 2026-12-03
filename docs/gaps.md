@@ -721,8 +721,10 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   offline transcription. The user reviews the recording's transcript and inserts editable text
   linked to the audio. Recording remains unbuilt.
 - **Screen Clipping** (issue #172) runs the computer's own capture tool. On Windows that is the
-  system clipper, and NoteCraft waits for its picture on the clipboard; a picture already there
-  is not taken. macOS uses `screencapture -i`. Linux uses the first of GNOME Screenshot,
+  system clipper, and NoteCraft waits for a new clipboard generation. An unchanged clipboard
+  is ignored, but a fresh copy with identical pixels is accepted. Custom clipboard commands
+  on systems without a generation counter use picture content to detect changes.
+  macOS uses `screencapture -i`. Linux uses the first of GNOME Screenshot,
   Spectacle, grim with slurp, Flameshot, the Xfce screenshooter, maim or scrot found. The
   button's list sets a capture command of the person's own: with `{file}` NoteCraft reads that
   file when the command ends, and without it NoteCraft waits for the clipboard. The window
