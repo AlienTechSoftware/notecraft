@@ -2079,3 +2079,29 @@
 @id	ribbon_custom.page_templates	Page Templates
 @id	ribbon_custom.send_page	Send Page
 @id	ui.save_custom_groups	Save
+@id	ui.screen_clipping	Screen Clipping
+@id	ui.screen_clipping_tip	Pick an area of the screen and put a picture of it in the page
+@id	ui.screen_clip_an_area	Clip an area of the screen
+@id	ui.screen_clip_capture_command	Capture command...
+@id	ui.screen_clip_desktop_required	Screen Clipping needs the NoteCraft desktop app. Here, take a screenshot with your system's own tool, then paste it into the page with Ctrl+V.
+@id	ui.screen_clip_bad_command	This command has a quote that is not closed.
+@id	ui.screen_clip_no_tool	NoteCraft found no screen capture tool on this computer. Install GNOME Screenshot, Spectacle, grim with slurp, Flameshot, maim or scrot, or type a capture command below.
+@id	ui.screen_clip_stopped	The screen capture stopped before it was done.
+@id	ui.screen_clip_cannot_run	Cannot run {program}: {error}
+@id	ui.screen_clip_too_large	The clipping is too large to put in the page.
+@id	ui.screen_clip_not_a_picture	The capture tool did not save a picture: {error}
+@id	ui.screen_clip_pick_an_area	Pick an area of the screen to clip. Press Escape in the capture tool to cancel.
+@id	ui.screen_clip_cancelled	Screen clipping cancelled. The page is unchanged.
+@id	ui.screen_clip_timed_out	Nothing was clipped in two minutes. The page is unchanged.
+@id	ui.screen_clip_nothing	No area was picked. The page is unchanged.
+@id	ui.screen_clip_page_changed	The page changed while the screen was being clipped, so the clipping was not inserted.
+@id	ui.screen_clip_alt	Screen clipping
+@id	ui.screen_clip_inserted	Inserted a screen clipping ({width} by {height})
+@id	ui.screen_clip_waiting_for_clipboard	Waiting for the clipping. Pick an area of the screen, or press Cancel.
+@id	ui.screen_clip_command_label	Capture command
+@id	ui.screen_clip_system_tool	Leave it empty to use this computer's own tool: {command}
+@id	ui.screen_clip_no_system_tool	This computer has no capture tool NoteCraft knows, so a command is needed.
+@id	ui.screen_clip_command_explain	Put {file} where the command saves its picture; NoteCraft reads it when the command ends. Without {file}, NoteCraft waits for the command to put a picture on the clipboard.
+@id	ui.screen_clip_save	Save
+@id	ui.screen_clip_save_and_clip	Save and Clip
+@id	ui.screen_clip_command_saved	Capture command saved.

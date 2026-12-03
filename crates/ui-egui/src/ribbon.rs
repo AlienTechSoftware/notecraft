@@ -238,6 +238,10 @@ pub enum Act {
     CheckAccessibility,
     /// Review > Linked Notes: show or hide the Linked Notes pane (issue #522).
     LinkedNotes,
+    /// Insert > Screen Clipping: clip an area of the screen into the page (issue #172).
+    ScreenClip,
+    /// Insert > Screen Clipping > Capture Command: choose the tool that clips the screen.
+    ScreenClipTool,
     /// Review > Password: give the open section a password, or change it (issue #523).
     SectionPassword,
     /// Review > Lock All: lock every password-protected section this window unlocked (issue #523).
@@ -1585,6 +1589,36 @@ pub fn return_focus_from_symbols(ctx: &egui::Context) {
 fn picker_title(ui: &mut Ui, title: &str, t: &Tokens) {
     ui.add(egui::Label::new(egui::RichText::new(title).strong().color(t.text)).selectable(false));
     ui.add_space(2.0);
+}
+
+/// Insert > Screen Clipping (issue #172): the button clips an area of the screen; its list also
+/// sets the capture command.
+fn screen_clip_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) -> bool {
+    let (main, arrow) = big_split(ui, Icon::Clip, crate::tl_id!("ui.screen_clipping"), crate::tl_id!("ui.screen_clipping_tip"), t);
+    let popup_id = egui::Popup::default_response_id(&arrow);
+    let was_open = egui::Popup::is_id_open(ui.ctx(), popup_id);
+    if opened_by_keys(&arrow) && !was_open {
+        ui.data_mut(|d| d.insert_temp(first_choice_id(popup_id), true));
+    }
+    egui::Popup::menu(&arrow).show(|ui| {
+        egui::Frame::popup(ui.style()).corner_radius(8.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+            ui.set_min_width(228.0);
+            let clip = picture_menu_row(ui, Icon::Clip, crate::tl_id!("ui.screen_clip_an_area"), t, true);
+            first_choice(ui, popup_id, &clip);
+            if clip.clicked() {
+                acts.push(Act::ScreenClip);
+                ui.close();
+            }
+            if picture_menu_row(ui, Icon::Code, crate::tl_id!("ui.screen_clip_capture_command"), t, true).clicked() {
+                acts.push(Act::ScreenClipTool);
+                ui.close();
+            }
+        });
+    });
+    if was_open && !egui::Popup::is_id_open(ui.ctx(), popup_id) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        arrow.request_focus();
+    }
+    main.clicked()
 }
 
 fn pictures_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) -> bool {
@@ -3238,7 +3272,9 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         }
     });
     group(ui, crate::tl_id!("ui.images"), t, |ui| {
-        soon(ui, Icon::Clip, "Screen\nClipping", t);
+        if screen_clip_menu(ui, t, acts) {
+            acts.push(Act::ScreenClip);
+        }
         if pictures_menu(ui, t, acts) {
             acts.push(Act::AddPicture);
         }

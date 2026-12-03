@@ -95,6 +95,9 @@ mod customize_ribbon;
 mod linked_notes;
 #[path = "app/proofing.rs"]
 mod proofing;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+#[path = "app/screen_clip.rs"]
+mod screen_clip;
 #[path = "app/section_locks.rs"]
 mod section_locks;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -1657,6 +1660,14 @@ enum Dialog {
         address: String,
         first: bool,
     },
+    /// Insert > Screen Clipping > Capture Command (issue #172): the command that clips the
+    /// screen, empty for the system's own, and what went wrong with the last clipping, if anything.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    ScreenClipTool {
+        command: String,
+        problem: Option<String>,
+        first: bool,
+    },
     /// Insert > Table > Insert Table...: a table of any size up to the limits, typed in.
     InsertTable {
         rows: String,
@@ -2214,6 +2225,9 @@ pub struct NoteCraftApp {
     queued_alerts: VecDeque<Dialog>,
     /// The clipboard the app reads and writes. The system's, unless the app was built with another.
     clipboard: Box<dyn crate::clipboard::Board>,
+    /// Insert > Screen Clipping while it is in progress (issue #172).
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    screen_clip: Option<screen_clip::ScreenClip>,
     open_attachment_warning_suppressed: bool,
     welcome_notebook_setup: Option<Box<dyn FnMut(&Path, &str) -> Result<PathBuf, String>>>,
 }
@@ -2473,6 +2487,8 @@ impl NoteCraftApp {
             muted_alerts: HashSet::new(),
             queued_alerts: VecDeque::new(),
             clipboard: Box::new(crate::clipboard::System),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            screen_clip: None,
             open_attachment_warning_suppressed: false,
             #[cfg(feature = "voice")]
             voice,
@@ -8110,6 +8126,14 @@ impl NoteCraftApp {
     }
 
     /// Carries out one thing the ribbon asked for.
+    /// Insert > Screen Clipping for `ui.inspect`; never in progress where it cannot run.
+    fn screen_clip_inspect(&self) -> Value {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        return self.screen_clip_state();
+        #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+        json!({ "active": false })
+    }
+
     fn ribbon_act(&mut self, act: ribbon::Act) {
         // A tool chosen is chosen by hand; the automatic switch marks its own choice after this.
         // A tool added to the rack or changed on it is chosen by hand too, once the rack has
@@ -8492,6 +8516,15 @@ impl NoteCraftApp {
             ribbon::Act::PasteMerge => self.paste_merged(),
             ribbon::Act::CopyParagraphLink(block) => self.copy_link_to_paragraph(block),
             ribbon::Act::LinkedNotes => self.toggle_linked_notes(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ribbon::Act::ScreenClip => self.start_screen_clip(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ribbon::Act::ScreenClipTool => self.open_screen_clip_tool(None),
+            // A browser or a phone has no capture tool NoteCraft can run (issue #172).
+            #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+            ribbon::Act::ScreenClip | ribbon::Act::ScreenClipTool => {
+                self.alert("screen-clip-desktop", crate::tl_id!("ui.screen_clipping"), crate::tl_id!("ui.screen_clip_desktop_required"))
+            }
             ribbon::Act::SectionPassword => self.section_password_for_current(),
             ribbon::Act::LockAllSections => {
                 let locked = self.lock_all_sections();
@@ -16092,6 +16125,71 @@ impl NoteCraftApp {
                     keep = false;
                 }
             }
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Dialog::ScreenClipTool { command, problem, first } => {
+                let (mut save, mut clip) = (false, false);
+                let line = command.trim().to_string();
+                let parsed = crate::screenclip::Tool::parse(&line);
+                let valid = line.is_empty() || parsed.is_some();
+                let system = crate::screenclip::system_tool().map(|t| t.line());
+                let backdrop = modal_backdrop(ctx, "screen-clip-backdrop");
+                egui::Window::new(crate::tl_id!("ui.screen_clipping"))
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .fixed_size(vec2(480.0, 0.0))
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        stay_above(ui, backdrop);
+                        modal_title(ui, &self.tokens, crate::tl_id!("ui.screen_clipping"));
+                        if let Some(problem) = problem.as_deref() {
+                            ui.colored_label(self.tokens.warn, problem);
+                            ui.add_space(4.0);
+                        }
+                        ui.label(crate::tl_id!("ui.screen_clip_command_label"));
+                        let field = ui.add(egui::TextEdit::singleline(command).desired_width(460.0).hint_text(system.clone().unwrap_or_default()));
+                        if *first {
+                            field.request_focus();
+                            *first = false;
+                        }
+                        if !valid {
+                            ui.colored_label(self.tokens.warn, crate::tl_id!("ui.screen_clip_bad_command"));
+                        }
+                        let own = match &system {
+                            Some(line) => crate::i18n::format_message_id("ui.screen_clip_system_tool", &[("command", line)]),
+                            None => crate::tl_id!("ui.screen_clip_no_system_tool").to_string(),
+                        };
+                        ui.label(egui::RichText::new(own).size(11.5).color(self.tokens.muted));
+                        ui.label(egui::RichText::new(crate::tl_id!("ui.screen_clip_command_explain")).size(11.5).color(self.tokens.muted));
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false).clicked() || ui.input(|i| i.key_pressed(Key::Escape))
+                            {
+                                keep = false;
+                            }
+                            if modal_button_enabled(ui, &self.tokens, crate::tl_id!("ui.screen_clip_save"), false, valid).clicked() {
+                                save = true;
+                            }
+                            if modal_button_enabled(ui, &self.tokens, crate::tl_id!("ui.screen_clip_save_and_clip"), true, valid).clicked() {
+                                save = true;
+                                clip = true;
+                            }
+                        });
+                    });
+                if save {
+                    let stored = parsed.map(|t| t.line()).unwrap_or_default();
+                    match self.session.settings.set(crate::screenclip::SETTING, &stored) {
+                        Ok(()) => self.say(crate::tl_id!("ui.screen_clip_command_saved")),
+                        Err(e) => self.complain(&e.to_string()),
+                    }
+                    keep = false;
+                }
+                if clip {
+                    self.start_screen_clip();
+                }
+            }
             Dialog::Rename { path, title } => {
                 let mut go = false;
                 egui::Window::new(crate::tl_id!("ui.rename")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(
@@ -17640,6 +17738,7 @@ impl NoteCraftApp {
             "pinnedSearch": self.pinned_search.as_ref().map(|p| json!({"query": p.query, "scope": p.scope, "hits": p.hits.len(), "chosen": p.chosen})),
             "proofing": self.proofing_state(),
             "linkedNotes": self.linked_notes_state(),
+            "screenClip": self.screen_clip_inspect(),
             "customGroups": self.custom_groups_state(),
             "spokenSearch": self.spoken_search_state(),
             "sectionLocks": self.section_locks_state(),
@@ -18168,6 +18267,11 @@ impl NoteCraftApp {
         self.pinned_search_panel(ui);
         self.accessibility_panel(ui);
         self.linked_notes_panel(ui);
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        {
+            self.poll_screen_clip(&ui.ctx().clone());
+            self.screen_clip_bar(ui);
+        }
         self.spelling_panel(ui);
         self.thesaurus_panel(ui);
         self.page_find_bar(ui);
