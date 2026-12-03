@@ -216,10 +216,7 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
     let report_arg = report_path.to_string_lossy().into_owned();
     // Pixel tests serialize access to the shared renderer within each test binary.
     // Include the UI suite in the workspace run so all tests share the same build graph.
-    crate::cargo(
-        root,
-        &["llvm-cov", "--locked", "--workspace", "--exclude", "xtask", "--json", "--summary-only", "--output-path", &report_arg],
-    )?;
+    crate::cargo(root, &["llvm-cov", "--locked", "--workspace", "--exclude", "xtask", "--json", "--summary-only", "--output-path", &report_arg])?;
     let report = read_report(&report_path)?;
     let now = summarize(&report)?;
     let platform = std::env::consts::OS;
