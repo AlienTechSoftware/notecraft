@@ -218,6 +218,12 @@ impl InlineEdit {
         result
     }
 
+    /// Use the previous line's style when typing into a fresh, empty line. Links and
+    /// inline objects end on their own line, rather than being extended by typing.
+    pub(super) fn take_typing_style(&mut self, previous: &Span) {
+        self.trailing_style = Some(Span { text: String::new(), link: None, image: None, code: false, math: false, ..previous.clone() });
+    }
+
     pub(super) fn text(&self) -> &str {
         &self.text
     }
