@@ -2626,7 +2626,7 @@ impl NoteCraftApp {
         self.lock_all_sections();
         // The microphone is never left open behind a closed window (issue #300).
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
-        self.close_live_captions();
+        self.shut_down_live_captions();
         if self.secondary_window {
             return;
         }

@@ -63,8 +63,10 @@ pub(super) struct Captions {
     listening: Listening,
     /// The stretch being heard now.
     runtime: Option<Runtime>,
-    /// A cancelled startup whose worker has not exited yet.
-    stopping: Option<Runtime>,
+    /// Cancelled workers retained until capture and decoding have exited.
+    stopping: Vec<Runtime>,
+    /// Clear starts a fresh stretch once the previous microphone is released.
+    restart_after_cleanup: bool,
     /// Its session number; every stretch has a new one.
     session: u64,
     /// Stretches whose microphone is closed and whose last words are still being recognised.
@@ -87,7 +89,8 @@ impl Captions {
             open: false,
             listening: Listening::Off,
             runtime: None,
-            stopping: None,
+            stopping: Vec::new(),
+            restart_after_cleanup: false,
             session: 0,
             finishing: Vec::new(),
             heard: Vec::new(),
@@ -105,16 +108,14 @@ impl Captions {
         self.heard.iter().map(|(_, words)| words.trim()).filter(|words| !words.is_empty()).collect::<Vec<_>>().join(" ")
     }
 
-    /// Closes the microphone and drops every stretch, without waiting for its words.
-    fn close_microphone(&mut self) {
-        if let Some(runtime) = self.runtime.take() {
-            runtime.cancel();
+    /// Cancel all capture and decoding without joining workers on the UI thread.
+    fn cancel_stretches(&mut self, restart: bool) {
+        for mut runtime in self.runtime.take().into_iter().chain(self.finishing.drain(..).map(|(_, runtime)| runtime)) {
+            runtime.cancel_pending();
+            self.stopping.push(runtime);
         }
-        drop(self.stopping.take());
-        for (_, runtime) in self.finishing.drain(..) {
-            runtime.cancel();
-        }
-        self.listening = Listening::Off;
+        self.restart_after_cleanup = restart;
+        self.listening = if self.stopping.is_empty() { Listening::Off } else { Listening::Stopping };
         self.level = 0.0;
     }
 
@@ -140,10 +141,24 @@ impl NoteCraftApp {
 
     /// Hides the bar: the microphone is closed and the captions are gone.
     pub fn close_live_captions(&mut self) {
-        self.captions.close_microphone();
+        self.captions.cancel_stretches(false);
         self.captions.open = false;
         self.captions.heard.clear();
         self.captions.problem = None;
+    }
+
+    /// A window that is actually closing has no future frames to reap its workers.
+    pub(super) fn shut_down_live_captions(&mut self) {
+        self.close_live_captions();
+        self.captions.stopping.clear();
+        self.captions.listening = Listening::Off;
+    }
+
+    /// Drop all pre-clear audio and captions, then resume with a new stretch if listening.
+    fn clear_live_captions(&mut self) {
+        let restart = self.captions.runtime.is_some() || self.captions.restart_after_cleanup;
+        self.captions.cancel_stretches(restart);
+        self.captions.heard.clear();
     }
 
     /// Whether the microphone is open for captions.
@@ -153,7 +168,7 @@ impl NoteCraftApp {
 
     /// Opens the microphone and starts captioning.
     pub fn start_live_captions(&mut self) {
-        if self.captions.runtime.is_some() || self.captions.stopping.is_some() {
+        if self.captions.runtime.is_some() || !self.captions.stopping.is_empty() {
             return;
         }
         self.captions.open = true;
@@ -170,7 +185,8 @@ impl NoteCraftApp {
 
     /// Closes the microphone. Words already heard are still finished and shown.
     pub fn stop_live_captions(&mut self) {
-        if self.captions.stopping.is_some() {
+        if !self.captions.stopping.is_empty() {
+            self.captions.restart_after_cleanup = false;
             return;
         }
         self.captions.level = 0.0;
@@ -179,7 +195,7 @@ impl NoteCraftApp {
                 // A system device call may still be in progress. Do not join the
                 // worker on this frame or claim the microphone is already closed.
                 runtime.cancel_pending();
-                self.captions.stopping = Some(runtime);
+                self.captions.stopping.push(runtime);
                 self.captions.listening = Listening::Stopping;
                 return;
             }
@@ -216,9 +232,12 @@ impl NoteCraftApp {
 
     /// Reads what the recogniser has said since the last frame.
     fn poll_captions(&mut self) {
-        if self.captions.stopping.as_ref().is_some_and(Runtime::is_finished) {
-            drop(self.captions.stopping.take());
+        self.captions.stopping.retain(|runtime| !runtime.is_finished());
+        if self.captions.stopping.is_empty() && self.captions.listening == Listening::Stopping {
             self.captions.listening = Listening::Off;
+            if std::mem::take(&mut self.captions.restart_after_cleanup) {
+                self.start_live_captions();
+            }
         }
         let mut events = Vec::new();
         if let Some(runtime) = self.captions.runtime.as_mut() {
@@ -263,7 +282,7 @@ impl NoteCraftApp {
                 // can fail without affecting any other stretch.
                 RuntimeEvent::Error { session, message } => {
                     if session == self.captions.session && self.captions.runtime.is_some() {
-                        self.captions.close_microphone();
+                        self.captions.cancel_stretches(false);
                     } else {
                         // Only this finishing stretch failed, even if it was the last one
                         // to use the microphone.
@@ -285,11 +304,11 @@ impl NoteCraftApp {
     /// The captions bar along the bottom of the window, while it is open.
     pub(super) fn live_captions_bar(&mut self, ui: &mut Ui) {
         self.poll_captions();
-        if !self.captions.open {
-            return;
-        }
         if self.captions.listening != Listening::Off || !self.captions.finishing.is_empty() {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+        }
+        if !self.captions.open {
+            return;
         }
         if self.captions.devices.is_none() {
             self.captions.devices = Some(craft_voice_runtime::microphone_devices());
@@ -325,7 +344,10 @@ impl NoteCraftApp {
                         start = true;
                     }
                 } else if ui
-                    .add_enabled(listening != Listening::Stopping, egui::Button::new(crate::tl_id!("ui.captions_stop")))
+                    .add_enabled(
+                        listening != Listening::Stopping || self.captions.restart_after_cleanup,
+                        egui::Button::new(crate::tl_id!("ui.captions_stop")),
+                    )
                     .on_hover_text(crate::tl_id!("ui.captions_stop_tip"))
                     .clicked()
                 {
@@ -425,14 +447,7 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.captions_copied"));
         }
         if clear {
-            // A decoder sends cumulative revisions, not an append-only stream. Drop the
-            // pre-clear audio and its pending revisions, then start a clean stretch.
-            let resume = self.captions.runtime.is_some();
-            self.captions.close_microphone();
-            self.captions.heard.clear();
-            if resume {
-                self.start_live_captions();
-            }
+            self.clear_live_captions();
         }
         if close {
             self.close_live_captions();
@@ -559,7 +574,7 @@ mod tests {
         app.captions.session = 3;
         app.captions.listening = Listening::On;
         app.captions.runtime = Some(broken_stretch(&t, 3));
-        poll_until(&mut app, |app| app.captions.problem.is_some());
+        poll_until(&mut app, |app| app.captions.problem.is_some() && app.captions_listening() == Listening::Off);
         assert_eq!(app.captions_listening(), Listening::Off, "an error closes the microphone");
         assert!(app.captions.runtime.is_none());
         assert!(app.captions.problem.is_some(), "and says why");
@@ -583,12 +598,34 @@ mod tests {
         app.captions.runtime = Some(broken_stretch(&t, 1));
         app.stop_live_captions();
         assert_eq!(app.captions_listening(), Listening::Stopping);
-        assert!(app.captions.stopping.is_some());
+        assert!(!app.captions.stopping.is_empty());
         app.start_live_captions();
         assert_eq!(app.captions.session, 1, "cannot reopen before shutdown");
         poll_until(&mut app, |app| app.captions_listening() == Listening::Off);
         assert_eq!(app.captions_listening(), Listening::Off);
-        assert!(app.captions.stopping.is_none());
+        assert!(app.captions.stopping.is_empty());
+    }
+
+    #[test]
+    fn closing_the_bar_defers_cleanup_and_cancels_a_pending_restart() {
+        let (t, mut app) = app(PageFormat::Html);
+        app.captions.open = true;
+        app.captions.session = 1;
+        app.captions.listening = Listening::Starting;
+        app.captions.runtime = Some(broken_stretch(&t, 1));
+        app.captions.heard_in(1, "old words");
+        app.clear_live_captions();
+        assert!(app.captions.restart_after_cleanup);
+        assert_eq!(app.captions.text(), "");
+        app.close_live_captions();
+        assert!(!app.captions.open);
+        assert!(!app.captions.restart_after_cleanup);
+        assert_eq!(app.captions_listening(), Listening::Stopping);
+        assert_eq!(app.captions.stopping.len(), 1, "the worker is reaped only in a later frame");
+        poll_until(&mut app, |app| app.captions_listening() == Listening::Off);
+        assert!(app.captions.stopping.is_empty());
+        assert_eq!(app.captions.session, 1, "closing never starts another microphone");
+        assert_eq!(app.captions.text(), "");
     }
 
     #[test]
