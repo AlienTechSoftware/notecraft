@@ -92,6 +92,8 @@ pub enum Act {
     SetAutoSwitch(bool),
     /// Erase ink with a scratch-out gesture, on or off (issue #569).
     SetScratchOut(bool),
+    /// Open Customize the Ribbon: the person's own groups of commands (issue #568).
+    CustomizeRibbon,
     /// The page layout preferences, as they are now.
     SetPagePrefs(PagePrefs),
     /// Options > Quick Notes (issue #567): new Quick Notes go into this section, or with `None`
@@ -942,6 +944,12 @@ fn options_page(
         acts.push(Act::SetScratchOut(scratching));
     }
     ui.label(egui::RichText::new(crate::tl_id!("ui.scratch_out_tip")).size(11.5).color(t.muted));
+    ui.add_space(12.0);
+    // Issue #568: groups of the commands the person uses most, on the tabs they choose.
+    if open_action(ui, crate::tl_id!("ui.customize_the_ribbon_ellipsis"), 230.0, 34.0, t, false).clicked() {
+        acts.push(Act::CustomizeRibbon);
+    }
+    ui.label(egui::RichText::new(crate::tl_id!("ui.customize_the_ribbon_hint")).size(11.5).color(t.muted));
     ui.add_space(12.0);
     page_prefs_options(ui, page_prefs, t, acts);
     section_heading(ui, 1);

@@ -529,6 +529,17 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   disk-recovery tool may still find them. A note window of its own (Dock to Desktop) is a separate
   program and is not told when another window locks the section its page is in. A section is
   sealed in memory whole, so a very large section needs as much free memory to lock.
+- **Customize the Ribbon** (issue #568) lets the person add, name, order, hide and fill groups of
+  their own on any of the Home, Insert, Draw, History, Review and View tabs, from File > Options.
+  A group holds a chosen set of 27 commands (the ones that work the same wherever they are
+  pressed); commands that need a choice of their own, such as a font or a colour, and the ribbon's
+  own groups cannot be moved or hidden yet. A group goes after the tab's own groups.
+- **Spoken-word search** (issue #550) searches the timed lines of transcripts approved with
+  Insert > Transcribe, once the search box's Spoken words is turned on (setting `audio_search`).
+  NoteCraft has no player that can start a recording part way through, so a result opens the
+  page at the line said at that time, with the recording's link above it. A recording with no
+  timed transcript is counted and named but not searched; nothing transcribes it on its own. The
+  pinned search pane does not list spoken results yet.
 - **Containers are a first pass.** A page can hold several boxes, each with its own place,
   width and blocks; a box is moved by the bar along its top and resized by its right edge,
   and the arrangement is kept in the page's own file. Clicking open paper starts a new box

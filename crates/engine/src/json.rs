@@ -65,6 +65,19 @@ pub fn output_json(o: &Output) -> Value {
                 })
                 .collect(),
         ),
+        Output::Spoken(found) => json!({
+            "clips": found.clips.iter().map(|c| json!({
+                "path": display_path(&c.page),
+                "title": c.title,
+                "recording": c.recording,
+                "start": notecraft_store::spoken::clock(c.start_ms),
+                "startMs": c.start_ms,
+                "endMs": c.end_ms,
+                "text": c.text,
+                "block": c.block,
+            })).collect::<Vec<_>>(),
+            "unindexed": found.unindexed.iter().map(|u| json!({"path": display_path(&u.page), "title": u.title, "recording": u.recording})).collect::<Vec<_>>(),
+        }),
         Output::Report(r) => {
             json!({"nodes": r.nodes, "problems": r.problems.iter().map(|p| json!({"path": display_path(&p.path), "message": p.message})).collect::<Vec<_>>()})
         }

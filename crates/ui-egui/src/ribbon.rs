@@ -720,6 +720,8 @@ fn first_grid_line(min: f32, anchor: f32, step: f32) -> f32 {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct View<'a> {
     pub layout: Layout,
+    /// The groups of commands the person made, on the tabs they chose (issue #568).
+    pub custom_groups: &'a [crate::ribbon_custom::Group],
     /// True when the side panel is two columns.
     pub split_panes: bool,
     /// True when the window is kept above the others.
@@ -896,6 +898,17 @@ fn classic_tab(ui: &mut Ui, chosen: &str, source: bool, view: &View<'_>, format:
         SOURCE_TAB => source_tab(ui, format, t, acts),
         _ => home_tab(ui, view, t, acts),
     }
+    // The person's own groups for this tab, after its own, as Office puts a custom group
+    // (issue #568). Each button does what the ribbon's own button for it does.
+    for custom in view.custom_groups.iter().filter(|g| g.shown && g.tab == chosen && !g.commands.is_empty()) {
+        group(ui, &custom.name, t, |ui| {
+            for command in &custom.commands {
+                if big(ui, command.icon(), command.label(), command.label(), t).clicked() {
+                    acts.push(command.act());
+                }
+            }
+        });
+    }
 }
 
 fn command_strip(ui: &mut Ui, key: egui::Id, t: &Tokens, add: impl FnOnce(&mut Ui)) {
@@ -988,6 +1001,19 @@ fn simplified_tab(ui: &mut Ui, chosen: &str, source: bool, view: &View<'_>, form
         if strip_button(ui, SplitIcon::Icon(icon), label, tip, false, t).clicked() {
             acts.push(act);
         }
+    }
+    // The person's own groups for this tab (issue #568): one button each, opening its commands.
+    for custom in view.custom_groups.iter().filter(|g| g.shown && g.tab == chosen && !g.commands.is_empty()) {
+        let icon = custom.commands.first().map_or(Icon::Plus, |c| c.icon());
+        let button = strip_button(ui, SplitIcon::Icon(icon), &custom.name, &custom.name, true, t);
+        command_popup(&button, acts, |ui, acts| {
+            for command in &custom.commands {
+                if ui.button(command.label()).clicked() {
+                    acts.push(command.act());
+                    ui.close();
+                }
+            }
+        });
     }
     let label = crate::tl_id!("ui.ribbon_more_commands");
     let more = strip_button(ui, SplitIcon::Icon(Icon::Bars), label, label, true, t);
