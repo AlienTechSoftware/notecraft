@@ -4504,6 +4504,179 @@ fn ink_can_be_picked_up_moved_and_deleted() {
     assert_eq!(after["holding"].as_u64(), Some(0), "and nothing is held");
 }
 
+/// On the Draw tab: draws two strokes side by side with the black pen, like a short word, on the
+/// page's column right of the words, and picks both up with Lasso Select. Gives the box round them.
+fn pick_up_two_strokes(h: &mut Harness<'_, NoteCraftApp>) -> Vec<f64> {
+    let look = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect");
+    h.get_by_label("Pen black").click();
+    h.run();
+    let body = h.state().page_rect().expect("the page");
+    let (x, y) = (body.center().x + 200.0, body.min.y + 420.0);
+    for (from, to) in [((x, y), (x, y + 30.0)), ((x + 20.0, y), (x + 40.0, y + 30.0))] {
+        ask(h, "ui.press", json!({"x": from.0, "y": from.1})).expect("down");
+        pump(h);
+        for step in 1..=4 {
+            let f = step as f32 / 4.0;
+            ask(h, "ui.move", json!({"x": from.0 + (to.0 - from.0) * f, "y": from.1 + (to.1 - from.1) * f})).expect("move");
+            pump(h);
+        }
+        ask(h, "ui.release", json!({"x": to.0, "y": to.1})).expect("up");
+        pump(h);
+    }
+    for _ in 0..20 {
+        settle(h);
+        if look(h)["ink"]["strokes"].as_u64() == Some(2) {
+            break;
+        }
+    }
+    let ink = look(h)["ink"].clone();
+    assert_eq!(ink["strokes"].as_u64(), Some(2), "two strokes: {ink}");
+    let bounds = ink["bounds"].as_array().expect("bounds").iter().map(|v| v.as_f64().expect("a number")).collect();
+    h.get_by_label("Lasso Select").click();
+    pump(h);
+    let (lx, ly) = (x - 20.0, y - 20.0);
+    ask(h, "ui.press", json!({"x": lx, "y": ly})).expect("down");
+    pump(h);
+    for (dx, dy) in [(90.0, 0.0), (90.0, 70.0), (0.0, 70.0), (0.0, 2.0)] {
+        ask(h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("move");
+        pump(h);
+    }
+    ask(h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("up");
+    settle(h);
+    assert_eq!(look(h)["ink"]["holding"].as_u64(), Some(2), "both strokes are picked up");
+    bounds
+}
+
+/// Presses `button` (Ink to Text or Ink to Math) and waits for the reading to finish.
+fn open_ink_review(h: &mut Harness<'_, NoteCraftApp>, button: &str) {
+    h.get_by_label(button).click();
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while std::time::Instant::now() < deadline {
+        settle(h);
+        if h.query_by_label("Reading the text in the picture...").is_none() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(20).min(deadline.saturating_duration_since(std::time::Instant::now())));
+    }
+    panic!("the handwriting was never read");
+}
+
+/// Draw > Ink to Math (issue #272), in both formats: a handwritten equation picked up is shown as TeX
+/// with the equation it makes drawn below, so a wrong symbol is seen and corrected before it goes
+/// in. Insert Equation puts it where the ink was as a display equation, saved as one in the page's
+/// own format, and throws the ink away, as one step for Undo and Redo. Cancel changes nothing. The
+/// test window has no recognition models, so the TeX is typed: the correction path.
+#[test]
+fn ink_to_math_reviews_the_equation_and_puts_it_where_the_ink_was() {
+    use egui_kittest::kittest::NodeT as _;
+
+    let _pixels = support::gui::pixel_test();
+    const TEX: &str = r"\frac{a}{b} = x^2";
+    for (format, label) in [("md", "ui-ink-to-math-md"), ("html", "ui-ink-to-math-html")] {
+        let (_t, mut app, s) = sample_app(label);
+        let page = if format == "md" { &s.md_page } else { &s.html_page };
+        app.open_path(&page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(2600.0, 1000.0));
+        settle(&mut h);
+        let look = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect");
+        h.get_by_label("Draw").click();
+        h.run();
+        h.get_by_label("Ink to Math").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Equation").is_none(), "no review without handwriting");
+        assert_eq!(look(&mut h)["status"]["text"], "Pick up the handwriting with Select or Lasso Select first, then choose Ink to Text.");
+
+        let bounds = pick_up_two_strokes(&mut h);
+        let blocks = look(&mut h)["page"]["blocks"].as_u64().expect("blocks");
+        let before = h.state().body().unwrap_or_default().to_string();
+        assert!(before.contains("ink.svg"), "the original page names its ink");
+        let review_label = "Check the equation, written in TeX, and correct any symbol read wrongly, or type it. The ink stays as it is until you insert the equation.";
+
+        open_ink_review(&mut h, "Ink to Math");
+        assert!(h.query_by_label("Type the equation above to see it here.").is_some(), "the preview waits for the TeX");
+        assert!(
+            h.query_all(egui_kittest::kittest::by().label_contains("Write fractions, roots and other layouts in TeX")).next().is_some(),
+            "it says what it reads"
+        );
+        h.get_by_label("Cancel").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Equation").is_none(), "Cancel closes it");
+        assert_eq!(h.state().body().unwrap_or_default().to_string(), before, "the page is unchanged");
+        assert_eq!(look(&mut h)["ink"]["strokes"].as_u64(), Some(2), "and the ink stays");
+
+        open_ink_review(&mut h, "Ink to Math");
+        let edit = h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).rect();
+        ask(&mut h, "ui.click", json!({"x": edit.center().x, "y": edit.center().y})).expect("click the TeX");
+        settle(&mut h);
+        let enter_tex = |h: &mut Harness<'_, NoteCraftApp>, value: &str| {
+            ask(h, "ui.key", json!({"key": "A", "ctrl": true})).expect("select the TeX");
+            settle(h);
+            h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).type_text(value);
+            settle(h);
+        };
+        enter_tex(&mut h, "$$");
+        assert!(h.get_by_label("Insert Equation").accesskit_node().is_disabled(), "empty delimiters cannot replace the ink");
+        assert!(h.query_by_label("Type the equation above to see it here.").is_some());
+
+        if format == "md" {
+            let preview = |h: &mut Harness<'_, NoteCraftApp>| {
+                let label = h.get_by_label("As it will look:").rect();
+                let img = support::gui::render(h).expect("render the equation review");
+                // Capture the centered equation below its label, not the source edit above it.
+                image::imageops::crop_imm(&img, img.width() / 2 - 140, label.bottom().round() as u32 + 10, 280, 40).to_image()
+            };
+            enter_tex(&mut h, TEX);
+            let expected = preview(&mut h);
+            enter_tex(&mut h, r"\frac{a}{b} = z^2");
+            assert!(expected != preview(&mut h), "the rendered preview must distinguish x and z");
+            enter_tex(&mut h, &format!("$$ {TEX} $$"));
+            assert!(expected == preview(&mut h), "outer delimiters must not change the rendered preview");
+            review(&mut h, "ink-to-math-review");
+        } else {
+            enter_tex(&mut h, &format!("$$ {TEX} $$"));
+        }
+        assert!(!h.get_by_label("Insert Equation").accesskit_node().is_disabled(), "a whole equation is insertable");
+        h.get_by_label("Insert Equation").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Equation").is_none(), "the review closes");
+        let now = look(&mut h);
+        assert_eq!(now["ink"]["strokes"].as_u64(), Some(0), "the ink is gone: {}", now["ink"]);
+        assert_eq!(now["page"]["blocks"].as_u64(), Some(blocks), "one equation replaces the ink reference");
+        assert_eq!(now["status"]["text"], "The handwriting is now an equation. Undo puts the ink back.");
+        let last = now["page"]["containers"].as_array().expect("boxes").last().cloned().expect("a box");
+        assert_eq!(last["blocks"].as_u64(), Some(1), "in a box of its own: {last}");
+        let (bx, by) = (last["x"].as_f64().expect("x"), last["y"].as_f64().expect("y"));
+        assert!((bx - bounds[0]).abs() < 30.0 && (by - bounds[1]).abs() < 40.0, "where the ink was: box {last}, ink {bounds:?}");
+        if format == "md" {
+            review(&mut h, "ink-to-math-inserted");
+        }
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        loop {
+            settle(&mut h);
+            if let Ok(saved) = notecraft_store::page::load_page(page) {
+                let (blocks, _) = notecraft_formats::boxes::read(saved.format, &saved.body);
+                if matches!(blocks.last(), Some(notecraft_formats::Block::MathBlock(tex, _)) if tex == TEX) {
+                    break;
+                }
+            }
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            assert!(!remaining.is_zero(), "the last block in the {format} page was not saved as the expected display equation");
+            std::thread::sleep(Duration::from_millis(20).min(remaining));
+        }
+
+        ask(&mut h, "ui.undo", json!({})).expect("undo");
+        settle(&mut h);
+        let undone = look(&mut h);
+        assert_eq!(undone["ink"]["strokes"].as_u64(), Some(2), "the ink is back: {}", undone["ink"]);
+        assert_eq!(undone["page"]["blocks"].as_u64(), Some(blocks), "and the equation is out");
+        ask(&mut h, "ui.redo", json!({})).expect("redo");
+        settle(&mut h);
+        let redone = look(&mut h);
+        assert_eq!(redone["ink"]["strokes"].as_u64(), Some(0), "Redo takes the ink away again");
+        assert_eq!(redone["page"]["blocks"].as_u64(), Some(blocks), "and puts the equation back in place of the ink reference");
+    }
+}
+
 /// Draw > Ink to Text (issue #271), in both formats: the handwriting picked up is shown for review,
 /// Cancel leaves everything as it was, and Insert Text puts the reviewed text in a box where the ink
 /// was and throws the ink away, as one step that Undo takes back and Redo puts again. The test
@@ -4527,61 +4700,11 @@ fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
         assert!(h.query_by_label("Insert Text").is_none(), "no review without handwriting");
         assert_eq!(look(&mut h)["status"]["text"], "Pick up the handwriting with Select or Lasso Select first, then choose Ink to Text.");
 
-        // Two strokes side by side, like a short word, on the page's column right of the words.
-        h.get_by_label("Pen black").click();
-        h.run();
-        let body = h.state().page_rect().expect("the page");
-        let (x, y) = (body.center().x + 200.0, body.min.y + 420.0);
-        for (from, to) in [((x, y), (x, y + 30.0)), ((x + 20.0, y), (x + 40.0, y + 30.0))] {
-            ask(&mut h, "ui.press", json!({"x": from.0, "y": from.1})).expect("down");
-            pump(&mut h);
-            for step in 1..=4 {
-                let f = step as f32 / 4.0;
-                ask(&mut h, "ui.move", json!({"x": from.0 + (to.0 - from.0) * f, "y": from.1 + (to.1 - from.1) * f})).expect("move");
-                pump(&mut h);
-            }
-            ask(&mut h, "ui.release", json!({"x": to.0, "y": to.1})).expect("up");
-            pump(&mut h);
-        }
-        for _ in 0..20 {
-            settle(&mut h);
-            if look(&mut h)["ink"]["strokes"].as_u64() == Some(2) {
-                break;
-            }
-        }
-        let ink = look(&mut h)["ink"].clone();
-        assert_eq!(ink["strokes"].as_u64(), Some(2), "two strokes: {ink}");
-        let bounds: Vec<f64> = ink["bounds"].as_array().expect("bounds").iter().map(|v| v.as_f64().expect("a number")).collect();
+        let bounds = pick_up_two_strokes(&mut h);
         let blocks = look(&mut h)["page"]["blocks"].as_u64().expect("blocks");
         let before = h.state().body().unwrap_or_default().to_string();
         assert!(before.contains("ink.svg"), "the original page names its ink");
-
-        // Lasso round both.
-        h.get_by_label("Lasso Select").click();
-        pump(&mut h);
-        let (lx, ly) = (x - 20.0, y - 20.0);
-        ask(&mut h, "ui.press", json!({"x": lx, "y": ly})).expect("down");
-        pump(&mut h);
-        for (dx, dy) in [(90.0, 0.0), (90.0, 70.0), (0.0, 70.0), (0.0, 2.0)] {
-            ask(&mut h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("move");
-            pump(&mut h);
-        }
-        ask(&mut h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("up");
-        settle(&mut h);
-        assert_eq!(look(&mut h)["ink"]["holding"].as_u64(), Some(2), "both strokes are picked up");
-
-        let open_review = |h: &mut Harness<'_, NoteCraftApp>| {
-            h.get_by_label("Ink to Text").click();
-            let deadline = std::time::Instant::now() + Duration::from_secs(5);
-            while std::time::Instant::now() < deadline {
-                settle(h);
-                if h.query_by_label("Reading the text in the picture...").is_none() {
-                    return;
-                }
-                std::thread::sleep(Duration::from_millis(20).min(deadline.saturating_duration_since(std::time::Instant::now())));
-            }
-            panic!("the handwriting was never read");
-        };
+        let open_review = |h: &mut Harness<'_, NoteCraftApp>| open_ink_review(h, "Ink to Text");
         let review_label = "Check the text and correct it, or type what the handwriting says. The ink stays as it is until you insert the text.";
 
         // Cancel changes nothing.

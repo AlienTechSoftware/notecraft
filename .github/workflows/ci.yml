@@ -239,8 +239,9 @@ jobs:
         run: |
           set -euo pipefail
           report="$PWD/target/coverage-summary.json"
+          # The standalone report command filters filenames, not Cargo packages.
           CARGO_LLVM_COV_TARGET_DIR=target/llvm-cov-target CARGO_LLVM_COV_BUILD_DIR=target/llvm-cov-target \
-            cargo llvm-cov report --exclude-from-report xtask --json --summary-only --output-path "$report"
+            cargo llvm-cov report --ignore-filename-regex '(^|/)xtask/' --json --summary-only --output-path "$report"
           cargo xtask coverage --report-existing
       - name: Upload macOS coverage report
         if: matrix.platform == 'macos' && steps.macos-coverage-report.outcome == 'success'

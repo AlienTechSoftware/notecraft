@@ -8582,7 +8582,8 @@ impl NoteCraftApp {
                     self.ribbon_act(ribbon::Act::InkPen(self.nib));
                 }
             }
-            ribbon::Act::InkToText => self.start_ink_to_text(),
+            ribbon::Act::InkToText => self.start_ink_to_text(crate::picture_text::Scope::Handwriting),
+            ribbon::Act::InkToMath => self.start_ink_to_text(crate::picture_text::Scope::Math),
             ribbon::Act::CollectAll => {
                 if self.editor.as_ref().is_none_or(|ed| !ed.writable) {
                     self.say(crate::tl_id!("ui.open_a_page_first"));
@@ -10587,7 +10588,7 @@ impl NoteCraftApp {
             }
         }
         let inserted = match (out.insert, self.ink_text.as_ref()) {
-            (Some(text), Some(&(_, bounds))) => self.insert_ink_text(&text, bounds),
+            (Some(text), Some(&(_, bounds))) => self.insert_ink_text(&text, bounds, dialog.scope() == crate::picture_text::Scope::Math),
             _ => false,
         };
         if out.closed || inserted {
@@ -10597,10 +10598,11 @@ impl NoteCraftApp {
         }
     }
 
-    /// Draw > Ink to Text (issue #271): the handwriting picked up is drawn as a picture and read on
-    /// this computer with the models Copy Text from Picture uses, then shown for review. The ink
-    /// stays as it is until the text is inserted; Cancel leaves the page alone.
-    fn start_ink_to_text(&mut self) {
+    /// Draw > Ink to Text (issue #271) and Ink to Math (issue #272), by `scope`: the handwriting
+    /// picked up is drawn as a picture and read on this computer with the models Copy Text from
+    /// Picture uses, then shown for review: as text, or as the TeX of an equation drawn beside it.
+    /// The ink stays as it is until the result is inserted; Cancel leaves the page alone.
+    fn start_ink_to_text(&mut self, scope: crate::picture_text::Scope) {
         if self.editor.as_ref().is_none_or(|ed| !ed.writable) {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
@@ -10617,7 +10619,7 @@ impl NoteCraftApp {
         match crate::ink_text::save_picture(&picture) {
             Ok((folder, path)) => {
                 self.ink_text = Some((folder, bounds));
-                self.picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Handwriting, vec![path], self.ocr_models()));
+                self.picture_text = Some(crate::picture_text::Dialog::start(scope, vec![path], self.ocr_models()));
             }
             Err(e) => {
                 self.complain(&crate::i18n::format_message_id("ui.ink_to_text_cannot_draw", &[("error", &e)]));
@@ -10626,11 +10628,20 @@ impl NoteCraftApp {
     }
 
     /// Puts the reviewed text in a box of its own where the handwriting was, one paragraph a line,
-    /// and throws the handwriting away, as one step: Undo puts the ink back and takes the text out.
-    /// Returns whether it did.
-    fn insert_ink_text(&mut self, text: &str, bounds: [f32; 4]) -> bool {
-        let lines = crate::ink_text::paragraphs(text);
-        if lines.is_empty() || self.page_conflict {
+    /// or with `math` the reviewed TeX as one equation, and throws the handwriting away, as one
+    /// step: Undo puts the ink back and takes the text out. Returns whether it did.
+    fn insert_ink_text(&mut self, text: &str, bounds: [f32; 4], math: bool) -> bool {
+        let blocks: Vec<notecraft_formats::Block> = if math {
+            crate::ink_text::equation(text).map(|tex| notecraft_formats::Block::MathBlock(tex, Vec::new())).into_iter().collect()
+        } else {
+            crate::ink_text::paragraphs(text)
+                .into_iter()
+                .map(|line| {
+                    notecraft_formats::Block::Paragraph(vec![notecraft_formats::markdown::Span { text: line, ..Default::default() }], Vec::new())
+                })
+                .collect()
+        };
+        if blocks.is_empty() || self.page_conflict {
             return false;
         }
         self.take_saves(true);
@@ -10660,10 +10671,8 @@ impl NoteCraftApp {
         );
         // The boxes count every block, so the new box's blocks are its own (see `container::fit`).
         ed.boxes = notecraft_model::container::fit(&ed.boxes, ed.blocks.len(), 600.0);
-        let count = lines.len();
-        ed.blocks.extend(lines.into_iter().map(|line| {
-            notecraft_formats::Block::Paragraph(vec![notecraft_formats::markdown::Span { text: line, ..Default::default() }], Vec::new())
-        }));
+        let count = blocks.len();
+        ed.blocks.extend(blocks);
         let (x, y) = crate::containers::box_for_words_at(bounds[0], bounds[1]);
         let width = (bounds[2] - bounds[0]) + 2.0 * crate::containers::PAD;
         ed.boxes.push(notecraft_model::Container::new(x, y, width, count));
@@ -10713,6 +10722,7 @@ impl NoteCraftApp {
         }
         self.last_ink_change = Some(Instant::now());
         match saved {
+            Ok(()) if math => self.say(crate::tl_id!("ui.ink_to_math_inserted")),
             Ok(()) => self.say(crate::tl_id!("ui.ink_to_text_inserted")),
             Err(e) => self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())])),
         }
@@ -21472,13 +21482,13 @@ mod page_open_tests {
         let blocked_write = file.with_extension("tmp-write");
         std::fs::create_dir(&blocked_write).expect("block the page save");
         let original_ink = std::fs::read(page.join("ink.svg")).expect("original ink");
-        assert!(!h.state_mut().insert_ink_text("Reviewed handwriting", bounds), "a failed page write refuses to convert");
+        assert!(!h.state_mut().insert_ink_text("Reviewed handwriting", bounds, false), "a failed page write refuses to convert");
         assert_eq!(std::fs::read(page.join("ink.svg")).expect("ink still on disk"), original_ink);
         assert_eq!(h.state().pad.as_ref().expect("page ink").holding(), 1, "the strokes remain selected for retry");
         assert!(!h.state().body().unwrap_or_default().contains("Reviewed handwriting"), "failed conversion does not leave a second copy to save");
         assert_layout(h.state(), 1, 2);
         std::fs::remove_dir(&blocked_write).expect("allow the page save");
-        assert!(h.state_mut().insert_ink_text("Reviewed handwriting", bounds));
+        assert!(h.state_mut().insert_ink_text("Reviewed handwriting", bounds, false));
         let saved = notecraft_store::page::load_page(page).expect("read page before the next frame");
         assert!(saved.body.contains("Reviewed handwriting"), "replacement text reaches the page before the ink is removed");
         assert!(!saved.body.contains("ink.svg"), "the saved body and shifted layout must agree before the next frame");
