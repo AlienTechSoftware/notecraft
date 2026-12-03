@@ -6,8 +6,19 @@
 //! Save is pressed; Cancel leaves the ribbon as it was.
 
 use super::{NoteCraftApp, modal_backdrop, modal_button, modal_frame, modal_title, stay_above};
+use crate::icons::{self, Icon};
 use crate::ribbon_custom::{self, Command, Group, MOST_COMMANDS, MOST_GROUPS, TABS};
 use egui::Context;
+
+/// A small button drawn with one of NoteCraft's own icons (no font glyph needed), named for
+/// screen readers and in its hover text by `name`.
+fn icon_button(ui: &mut egui::Ui, icon: Icon, name: &str) -> egui::Response {
+    let response = ui.add_sized([22.0, 18.0], egui::Button::new(""));
+    let colour = ui.visuals().widgets.style(&response).fg_stroke.color;
+    icons::paint(ui.painter(), response.rect.shrink2(egui::vec2(5.0, 3.0)), icon, colour);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
+    response.on_hover_text(name)
+}
 
 /// The groups as Customize the Ribbon is changing them.
 pub(super) struct Editing {
@@ -95,16 +106,13 @@ impl NoteCraftApp {
                                 },
                             );
                             ui.checkbox(&mut group.shown, crate::tl_id!("ui.custom_group_shown"));
-                            // i18n-exempt: arrow and cross glyphs, named by their hover text
-                            if ui.small_button("\u{25B2}").on_hover_text(crate::tl_id!("ui.move_up")).clicked() {
+                            if icon_button(ui, Icon::MoveUp, crate::tl_id!("ui.move_up")).clicked() {
                                 shift = Some((i, -1));
                             }
-                            // i18n-exempt: arrow and cross glyphs, named by their hover text
-                            if ui.small_button("\u{25BC}").on_hover_text(crate::tl_id!("ui.move_down")).clicked() {
+                            if icon_button(ui, Icon::MoveDown, crate::tl_id!("ui.move_down")).clicked() {
                                 shift = Some((i, 1));
                             }
-                            // i18n-exempt: arrow and cross glyphs, named by their hover text
-                            if ui.small_button("\u{2715}").on_hover_text(crate::tl_id!("ui.remove_custom_group")).clicked() {
+                            if icon_button(ui, Icon::Minus, crate::tl_id!("ui.remove_custom_group")).clicked() {
                                 remove = Some(i);
                             }
                         });
@@ -130,16 +138,13 @@ impl NoteCraftApp {
                     for (i, command) in group.commands.iter().enumerate() {
                         ui.horizontal(|ui| {
                             ui.label(command.label());
-                            // i18n-exempt: arrow and cross glyphs, named by their hover text
-                            if ui.small_button("\u{25B2}").on_hover_text(crate::tl_id!("ui.move_up")).clicked() {
+                            if icon_button(ui, Icon::MoveUp, crate::tl_id!("ui.move_up")).clicked() {
                                 nudge = Some((i, -1));
                             }
-                            // i18n-exempt: arrow and cross glyphs, named by their hover text
-                            if ui.small_button("\u{25BC}").on_hover_text(crate::tl_id!("ui.move_down")).clicked() {
+                            if icon_button(ui, Icon::MoveDown, crate::tl_id!("ui.move_down")).clicked() {
                                 nudge = Some((i, 1));
                             }
-                            // i18n-exempt: arrow and cross glyphs, named by their hover text
-                            if ui.small_button("\u{2715}").on_hover_text(crate::tl_id!("ui.remove_command")).clicked() {
+                            if icon_button(ui, Icon::Minus, crate::tl_id!("ui.remove_command")).clicked() {
                                 drop = Some(i);
                             }
                         });
