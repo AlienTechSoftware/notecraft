@@ -57,6 +57,8 @@ pub enum Output {
     Tagged(Vec<Tagged>),
     Report(Report),
     Count(usize),
+    /// Spoken words found in approved transcripts, and the recordings with none (issue #550).
+    Spoken(notecraft_store::spoken::Found),
 }
 
 pub struct CommandSpec {
@@ -778,6 +780,26 @@ fn search_query(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     Ok(Output::Hits(hits))
 }
 
+/// Spoken words in approved transcripts (issue #550): the timed lines that hold the query, with
+/// the recording and the time each was said, and the recordings in the scope with no timed
+/// transcript to search. Refused while the audio search setting is off.
+fn search_spoken(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    use notecraft_store::spoken;
+    if s.settings.get(spoken::SETTING).as_deref().map(str::trim) != Some("true") {
+        return Err(EngineError::BadParam(format!("searching spoken words is off; set {} to true to turn it on", spoken::SETTING)));
+    }
+    let limit = match p.get("limit") {
+        Some(l) => l.trim().parse::<usize>().map_err(|_| EngineError::BadParam("limit must be a number".into()))?.min(500),
+        None => 40,
+    };
+    let query = req(p, "q")?;
+    let found = match p.get("scope").map(|scope| scope.trim()).filter(|scope| !scope.is_empty()) {
+        Some(scope) => spoken::search([s.resolve(scope)?], query, limit),
+        None => spoken::search(tree::child_dirs(s.root()).into_iter().chain(s.opened_elsewhere().iter().cloned()), query, limit),
+    };
+    Ok(Output::Spoken(found))
+}
+
 /// The tagged notes in a scope: what Find Tags lists in its Tags Summary (issue #166).
 fn tags_find(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let limit = match p.get("limit") {
@@ -1377,6 +1399,13 @@ text (optional): the alt text; empty removes it",
         params: "q (required): text to find\nlimit (optional): at most this many hits (default 40, at most 500)\nscope (optional): page or folder to search, relative to the notebooks folder; every open notebook when left out",
         changes_tree: false,
         run: search_query,
+    },
+    CommandSpec {
+        id: "search.spoken",
+        label: "Search spoken words in recordings",
+        params: "q (required): words said in a recording\nlimit (optional): at most this many lines (default 40, at most 500)\nscope (optional): page or folder to search, relative to the notebooks folder; every open notebook when left out\nThe words searched are the timed lines of transcripts approved with Insert > Transcribe. Off until the setting audio_search is true",
+        changes_tree: false,
+        run: search_spoken,
     },
     CommandSpec {
         id: "tags.find",
@@ -2527,5 +2556,32 @@ mod tests {
             }
         }
         assert_eq!(std::fs::read_to_string(&outside).expect("outside"), "keep");
+    }
+
+    /// Issue #550: spoken words are searched only once the setting is on, and a recording with no
+    /// timed transcript is reported.
+    #[test]
+    fn spoken_words_are_searched_once_audio_search_is_on() {
+        let t = TempDir::new("engine-spoken");
+        let settings = Settings::at(t.path().join("settings").join("s.toml"));
+        let mut s = Session::new(&t.path().join("notebooks"), settings.clone()).expect("session");
+        let book = path_of(s.run("notebook.create", &p(&[("name", "Book")])).expect("notebook"));
+        let section =
+            path_of(s.run("node.create", &p(&[("parent", &book.to_string_lossy()), ("kind", "section"), ("title", "Talks")])).expect("section"));
+        let page =
+            path_of(s.run("node.create", &p(&[("parent", &section.to_string_lossy()), ("kind", "page"), ("title", "Kickoff")])).expect("page"));
+        std::fs::create_dir_all(page.join("assets")).expect("assets");
+        std::fs::write(page.join("assets").join("Talk.wav"), b"RIFF").expect("audio");
+        std::fs::write(page.join("assets").join("Other.mp3"), b"ID3").expect("audio");
+        let body = "<p><a href=\"assets/Talk.wav\">Talk.wav</a></p><p>[00:02:03.400 - 00:02:07.000] Ship the importer next</p>";
+        s.run("page.save", &p(&[("path", &page.to_string_lossy()), ("body", body)])).expect("save");
+        assert!(s.run("search.spoken", &p(&[("q", "importer")])).is_err(), "off until it is turned on");
+        settings.set(notecraft_store::spoken::SETTING, "true").expect("setting");
+        let Output::Spoken(found) = s.run("search.spoken", &p(&[("q", "importer")])).expect("search") else { panic!("spoken") };
+        assert_eq!(found.clips.len(), 1);
+        assert_eq!((found.clips[0].recording.as_str(), found.clips[0].start_ms), ("assets/Talk.wav", 123_400));
+        assert_eq!(found.unindexed.iter().map(|u| u.recording.as_str()).collect::<Vec<_>>(), ["assets/Other.mp3"]);
+        let json = crate::output_json(&Output::Spoken(found));
+        assert_eq!(json["clips"][0]["start"], "00:02:03");
     }
 }

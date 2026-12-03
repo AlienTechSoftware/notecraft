@@ -490,6 +490,17 @@ Parameters:
 - limit (optional): at most this many hits (default 40, at most 500)
 - scope (optional): page or folder to search, relative to the notebooks folder; every open notebook when left out
 
+## `search.spoken`
+
+Search spoken words in recordings.
+
+Parameters:
+
+- q (required): words said in a recording
+- limit (optional): at most this many lines (default 40, at most 500)
+- scope (optional): page or folder to search, relative to the notebooks folder; every open notebook when left out
+- The words searched are the timed lines of transcripts approved with Insert > Transcribe. Off until the setting audio_search is true
+
 ## `tags.find`
 
 Find tagged notes.

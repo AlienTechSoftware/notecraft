@@ -28,6 +28,7 @@ pub mod recent;
 pub mod recycle;
 pub mod search;
 pub mod settings;
+pub mod spoken;
 pub mod tags;
 pub mod testing;
 pub mod tree;

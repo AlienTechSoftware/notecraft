@@ -21572,3 +21572,103 @@ fn a_password_protected_section_locks_unlocks_and_is_locked_again_on_close() {
         assert!(!page.exists(), "html={html}");
     }
 }
+
+/// Issue #568: the person's own ribbon groups show on the tab they chose, after its own groups,
+/// and each button does what the ribbon's own button for that command does. A hidden group does
+/// not show; Reset takes the ribbon back to how it comes; File > Options opens the editor.
+#[test]
+fn custom_ribbon_groups_show_on_their_tab_and_work_like_the_ribbon() {
+    use notecraft_ui_egui::ribbon_custom::{Command, Group};
+    for theme in [LIGHT, DARK] {
+        let (_t, app, s) = sample_app("ui-custom-ribbon-groups");
+        let mut h = harness(app, theme);
+        h.state_mut().open_path(&s.md_page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("Review").click();
+        settle(&mut h);
+        let own = h.query_all_by_label("Spelling").count();
+        assert_eq!(h.query_all_by_label("My checks").count(), 0);
+
+        let mine = Group { name: "My checks".into(), tab: "Review", shown: true, commands: vec![Command::Spelling] };
+        let hidden = Group { name: "Put away".into(), tab: "Review", shown: false, commands: vec![Command::Thesaurus] };
+        h.state_mut().set_custom_groups(vec![mine, hidden]);
+        settle(&mut h);
+        assert_eq!(h.query_all_by_label("My checks").count(), 1, "the group's name shows on the Review tab");
+        assert_eq!(h.query_all_by_label("Spelling").count(), own + 1, "its Spelling button sits beside the ribbon's own");
+        assert_eq!(h.query_all_by_label("Put away").count(), 0, "a hidden group does not show");
+        assert_eq!(look_at(&mut h)["customGroups"].as_array().map(Vec::len), Some(2), "both groups are kept");
+
+        h.query_all_by_label("Spelling").last().expect("the group's button").click();
+        settle(&mut h);
+        assert!(!look_at(&mut h)["proofing"]["spelling"].is_null(), "the group's Spelling checks spelling, as the ribbon's own does");
+
+        h.get_by_label("Home").click();
+        settle(&mut h);
+        assert_eq!(h.query_all_by_label("My checks").count(), 0, "the group is only on the tab it was put on");
+
+        h.state_mut().reset_custom_groups();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["customGroups"], json!([]), "Reset leaves none of the person's groups");
+
+        h.state_mut().open_backstage_page("Options");
+        settle(&mut h);
+        h.get_by_label("Customize the Ribbon…").click();
+        settle(&mut h);
+        assert!(h.query_all_by_label("Customize the Ribbon").count() > 0, "Options opens Customize the Ribbon");
+        assert_eq!(h.query_all_by_label("No groups of your own yet.").count(), 1);
+        h.get_by_label("New Group").click();
+        settle(&mut h);
+        h.get_by_label("Save").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h)["customGroups"][0]["name"], "New Group", "Save keeps the new group");
+        review(&mut h, &format!("custom_ribbon_groups_{}", theme.mode.is_dark()));
+    }
+}
+
+/// Issue #550: with audio search on, the words said in a recording are found from its approved
+/// transcript, and the result opens the page at the line said at that time. A recording with no
+/// timed transcript is reported. With audio search off (as it comes), nothing is searched.
+#[test]
+fn spoken_words_are_found_in_approved_transcripts_when_audio_search_is_on() {
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-spoken-search");
+        let page = if html { &s.html_page } else { &s.md_page };
+        std::fs::create_dir_all(page.join("assets")).expect("assets");
+        std::fs::write(page.join("assets/Meeting.wav"), b"RIFF").expect("audio");
+        std::fs::write(page.join("assets/Silent.mp4"), b"video").expect("video");
+        let body = if html {
+            "<p>Notes</p><p><a href=\"assets/Meeting.wav\">Meeting.wav</a></p><p>[00:00:01.520 - 00:00:05.321] The zebra budget for the quarter</p><p>[00:01:05.000 - 00:01:09.800] Ship it</p>".to_string()
+        } else {
+            "Notes\n\n[Meeting.wav](assets/Meeting.wav)\n\n\\[00:00:01.520 - 00:00:05.321\\] The zebra budget for the quarter\n\n\\[00:01:05.000 - 00:01:09.800\\] Ship it\n".to_string()
+        };
+        notecraft_store::page::save_body(page, &body).expect("fixture");
+        let mut h = harness(app, if html { DARK } else { LIGHT });
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+
+        search_for(&mut h, "zebra");
+        let state = look_at(&mut h)["spokenSearch"].clone();
+        assert_eq!(state["on"], false, "audio search is off until turned on");
+        assert_eq!(state["clips"], json!([]), "with it off, no recording is searched");
+        assert_eq!(h.query_all_by_label("Said in recordings").count(), 0);
+
+        h.state_mut().set_audio_search(true);
+        settle(&mut h);
+        let state = look_at(&mut h)["spokenSearch"].clone();
+        assert_eq!(state["clips"].as_array().map(Vec::len), Some(1), "html={html}: {state}");
+        assert_eq!(state["clips"][0]["start"], "00:00:01");
+        assert_eq!(state["clips"][0]["recording"], "assets/Meeting.wav");
+        assert_eq!(state["unindexed"], json!(["assets/Silent.mp4"]), "the video with no transcript is reported");
+        assert_eq!(h.query_all_by_label("Said in recordings").count(), 1);
+        assert_eq!(h.query_all_by_label_contains("1 recording has no timed transcript").count(), 1);
+        review(&mut h, &format!("spoken_search_{html}"));
+
+        let block = state["clips"][0]["block"].as_u64().expect("block");
+        h.query_all_by_label_contains("The zebra budget").next().expect("the result").click();
+        settle(&mut h);
+        let seen = look_at(&mut h);
+        assert_eq!(seen["page"]["caret"]["block"].as_u64(), Some(block), "html={html}: the result opens the page at the timed line");
+        assert!(h.state().body().unwrap_or_default().contains("zebra"), "the transcript's page is open");
+        assert!(h.state().audio_search_on(), "the preference is kept");
+    }
+}

@@ -89,6 +89,8 @@ fn fetch_page_files(dir: &Path, wait: Duration) -> Option<std::sync::mpsc::Recei
 /// How far a pen may move in a tap that is still a click, in points (egui allows a mouse 6).
 const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
+#[path = "app/customize_ribbon.rs"]
+mod customize_ribbon;
 #[path = "app/linked_notes.rs"]
 mod linked_notes;
 #[path = "app/proofing.rs"]
@@ -1958,6 +1960,13 @@ pub struct NoteCraftApp {
     search: String,
     searched: String,
     hits: Vec<Ranked>,
+    /// The groups of commands the person made for the ribbon (issue #568).
+    custom_groups: Vec<crate::ribbon_custom::Group>,
+    /// Customize the Ribbon while it is open: the groups as they are being changed.
+    customizing: Option<customize_ribbon::Editing>,
+    /// Spoken words found in approved transcripts for the same query, while audio search is on
+    /// (issue #550), and the recordings in the scope that have no timed transcript.
+    spoken: notecraft_store::spoken::Found,
     /// Where each search result is, as its notebook and section titles (issue #370).
     hit_trails: Vec<String>,
     /// The result chosen with the arrow keys, if any (issue #370).
@@ -2251,6 +2260,7 @@ impl NoteCraftApp {
         let session_auto_shapes = session.settings.get("auto_shapes").is_some_and(|v| v.trim() == "true");
         let session_eraser = session.settings.get(ERASER_KEY).and_then(|v| crate::inkpad::Eraser::parse(&v)).unwrap_or_default();
         let session_scratch_out = session.settings.get(SCRATCH_OUT_KEY).is_some_and(|v| v.trim() == "true");
+        let session_settings_groups = session.settings.get(crate::ribbon_custom::KEY).unwrap_or_default();
         let session_page_prefs = page_prefs_in(&session.settings);
         let session_auto_switch = session.settings.get("switch_by_device").is_none_or(|v| v.trim() != "false");
         let session_update_check_off = session.settings.get("update_check_off_at_start").is_some_and(|v| v.trim() == "true");
@@ -2339,6 +2349,9 @@ impl NoteCraftApp {
             search: String::new(),
             searched: String::new(),
             hits: Vec::new(),
+            spoken: Default::default(),
+            custom_groups: crate::ribbon_custom::load(&session_settings_groups),
+            customizing: None,
             hit_trails: Vec::new(),
             search_pick: None,
             search_scope: SearchScope::default(),
@@ -7038,6 +7051,10 @@ impl NoteCraftApp {
                 backstage::Act::CheckForUpdates => crate::update::start(ui.ctx().clone(), self.update.clone()),
                 backstage::Act::OpenReleases => ui.ctx().open_url(egui::OpenUrl::new_tab(backstage::LATEST_RELEASE)),
                 backstage::Act::ResetPreferences => self.dialog = Some(Dialog::ResetPreferences),
+                backstage::Act::CustomizeRibbon => {
+                    self.backstage = None;
+                    self.open_customize_ribbon();
+                }
                 #[cfg(feature = "voice")]
                 backstage::Act::DictationSetup => {
                     self.backstage = None;
@@ -7724,6 +7741,7 @@ impl NoteCraftApp {
             pageedit::FontValue::Unavailable => Some("11".to_owned()),
         };
         let view = ribbon::View {
+            custom_groups: &self.custom_groups,
             layout: self.ribbon_layout,
             split_panes: self.split_panes,
             always_on_top: self.always_on_top,
@@ -12082,6 +12100,7 @@ impl NoteCraftApp {
         self.search.clear();
         self.searched.clear();
         self.hits.clear();
+        self.spoken = Default::default();
         self.hit_trails.clear();
         self.search_pick = None;
         self.search_scope = SearchScope::All;
@@ -12115,6 +12134,16 @@ impl NoteCraftApp {
         self.hits = match self.session.run("search.query", &query) {
             Ok(Output::Hits(hits)) => hits,
             _ => Vec::new(),
+        };
+        // Spoken words, only while audio search is on (issue #550): the same words, scope and
+        // number asked of the recordings' approved transcripts.
+        self.spoken = if self.audio_search_on() {
+            match self.session.run("search.spoken", &query) {
+                Ok(Output::Spoken(found)) => found,
+                _ => Default::default(),
+            }
+        } else {
+            Default::default()
         };
         self.hit_trails = self.hits.iter().map(|hit| search_trail(self.session.tree(), &hit.path)).collect();
         self.sort_hits();
@@ -12156,6 +12185,51 @@ impl NoteCraftApp {
             }
         }
         (self.hits, self.hit_trails) = rows.into_iter().unzip();
+    }
+
+    /// Whether search looks in the words said in recordings (issue #550). Off until it is turned
+    /// on, as OneNote's Audio Search is.
+    pub fn audio_search_on(&self) -> bool {
+        self.session.settings.get(notecraft_store::spoken::SETTING).as_deref().map(str::trim) == Some("true")
+    }
+
+    /// Turns searching spoken words on or off, and searches again.
+    pub fn set_audio_search(&mut self, on: bool) {
+        let _ = self.session.settings.set(notecraft_store::spoken::SETTING, if on { "true" } else { "false" });
+        if !self.search.trim().is_empty() {
+            self.refresh_search();
+        }
+    }
+
+    /// A spoken-words result chosen (issue #550): its page opens with the caret on the line said,
+    /// and the window says which recording it is in and when.
+    pub fn open_spoken_result(&mut self, ctx: &Context, clip: &notecraft_store::spoken::Clip) {
+        self.dismiss_search();
+        self.open_path(&path_str(&clip.page));
+        if self.editor.as_ref().is_some_and(|ed| ed.dir == clip.page) {
+            self.go_to_block(ctx, clip.block);
+        }
+        let recording = clip.recording.rsplit('/').next().unwrap_or(&clip.recording);
+        self.say(crate::i18n::format_message_id(
+            "ui.spoken_result_opened",
+            &[("recording", recording), ("time", &notecraft_store::spoken::clock(clip.start_ms))],
+        ));
+    }
+
+    /// What the last search found in recordings (issue #550), for `ui.inspect`: each line's page
+    /// title, recording, time and block, and the recordings it could not search.
+    fn spoken_search_state(&self) -> Value {
+        json!({
+            "on": self.audio_search_on(),
+            "clips": self.spoken.clips.iter().map(|c| json!({
+                "title": c.title,
+                "recording": c.recording,
+                "start": notecraft_store::spoken::clock(c.start_ms),
+                "block": c.block,
+                "text": c.text,
+            })).collect::<Vec<_>>(),
+            "unindexed": self.spoken.unindexed.iter().map(|u| u.recording.clone()).collect::<Vec<_>>(),
+        })
     }
 
     fn open_search_result(&mut self, ctx: &Context, path: &Path) {
@@ -12651,6 +12725,9 @@ impl NoteCraftApp {
             return;
         }
         let mut chosen: Option<PathBuf> = None;
+        let mut chosen_clip: Option<notecraft_store::spoken::Clip> = None;
+        let audio_on = self.audio_search_on();
+        let mut audio = audio_on;
         let mut scope = self.search_scope;
         let mut sort = self.search_sort;
         let mut pin = false;
@@ -12700,6 +12777,14 @@ impl NoteCraftApp {
                             scope = choice;
                         }
                     }
+                    // Issue #550: the words said in recordings, once turned on.
+                    if ui
+                        .add(egui::Button::selectable(audio, crate::tl_id!("ui.search_spoken_words")))
+                        .on_hover_text(crate::tl_id!("ui.search_spoken_words_tip"))
+                        .clicked()
+                    {
+                        audio = !audio;
+                    }
                 });
                 if !empty && !self.hits.is_empty() {
                     ui.horizontal_wrapped(|ui| {
@@ -12724,6 +12809,45 @@ impl NoteCraftApp {
                 if empty {
                     ui.weak(crate::tl_id!("ui.search_prompt"));
                     return;
+                }
+                // Issue #550: the lines said in recordings, each with its time, above the pages.
+                if audio_on {
+                    let spoken = &self.spoken;
+                    if !spoken.clips.is_empty() {
+                        ui.weak(crate::tl_id!("ui.spoken_words_heading"));
+                        for clip in spoken.clips.iter().take(8) {
+                            let recording = clip.recording.rsplit('/').next().unwrap_or(&clip.recording);
+                            let line = format!("\u{25B6} {}  {}  \u{2014} {}", notecraft_store::spoken::clock(clip.start_ms), clip.text, clip.title);
+                            if ui
+                                .add(egui::Button::new(egui::RichText::new(line).color(tokens.text)).frame(false).truncate())
+                                .on_hover_text(crate::i18n::format_message_id(
+                                    "ui.spoken_result_tip",
+                                    &[("recording", recording), ("time", &notecraft_store::spoken::clock(clip.start_ms))],
+                                ))
+                                .clicked()
+                            {
+                                chosen_clip = Some(clip.clone());
+                            }
+                        }
+                    }
+                    if !spoken.unindexed.is_empty() {
+                        let names: Vec<String> = spoken
+                            .unindexed
+                            .iter()
+                            .map(|u| format!("{} \u{2014} {}", u.recording.rsplit('/').next().unwrap_or(&u.recording), u.title))
+                            .collect();
+                        ui.label(
+                            egui::RichText::new(crate::i18n::format_count_message_id(
+                                "ui.recordings_not_searchable_n",
+                                spoken.unindexed.len() as u64,
+                                &[],
+                            ))
+                            .small()
+                            .color(tokens.muted),
+                        )
+                        .on_hover_text(names.join("\n"));
+                    }
+                    ui.add_space(2.0);
                 }
                 if self.hits.is_empty() {
                     ui.weak(crate::tl_id!("ui.no_pages_match"));
@@ -12758,6 +12882,14 @@ impl NoteCraftApp {
         });
         if pin {
             self.pin_search();
+            return;
+        }
+        if let Some(clip) = chosen_clip {
+            self.open_spoken_result(ctx, &clip);
+            return;
+        }
+        if audio != audio_on {
+            self.set_audio_search(audio);
             return;
         }
         if scope != self.search_scope {
@@ -17508,6 +17640,8 @@ impl NoteCraftApp {
             "pinnedSearch": self.pinned_search.as_ref().map(|p| json!({"query": p.query, "scope": p.scope, "hits": p.hits.len(), "chosen": p.chosen})),
             "proofing": self.proofing_state(),
             "linkedNotes": self.linked_notes_state(),
+            "customGroups": self.custom_groups_state(),
+            "spokenSearch": self.spoken_search_state(),
             "sectionLocks": self.section_locks_state(),
             "accessibility": json!({
                 "open": self.accessibility_open,
@@ -17994,6 +18128,7 @@ impl NoteCraftApp {
         self.direction_keys(ctx);
         self.hierarchy_keys(ctx);
         self.restore_last_page();
+        self.customize_ribbon_window(ctx);
         self.section_locks_tick(ctx);
         self.attach_dropped(ctx);
         if matches!(self.backstage, Some("Export" | "Share"))

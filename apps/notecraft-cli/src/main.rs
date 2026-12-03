@@ -202,6 +202,17 @@ fn describe(o: &Output) -> String {
         Output::Path(p) => display_path(p),
         Output::Text(t) => t.clone(),
         Output::Count(n) => n.to_string(),
+        Output::Spoken(found) => {
+            let mut lines: Vec<String> = found
+                .clips
+                .iter()
+                .map(|c| format!("{}  {} at {}\n    {}", c.title, c.recording, notecraft_store::spoken::clock(c.start_ms), c.text))
+                .collect();
+            for u in &found.unindexed {
+                lines.push(format!("not searchable (no timed transcript): {}  {}", u.title, u.recording));
+            }
+            lines.join("\n")
+        }
         Output::Page(p) => format!("{} page \"{}\" ({} characters)\n{}", p.format.id(), p.title, p.body.chars().count(), p.body),
         Output::Versions(versions) => versions.iter().map(|v| format!("{}  {}  {} bytes", v.id, v.created, v.bytes)).collect::<Vec<_>>().join("\n"),
         Output::Recycled(items) => {

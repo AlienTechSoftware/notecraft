@@ -80,6 +80,7 @@ pub mod quickaccess;
 pub mod reader;
 pub mod replay;
 pub mod ribbon;
+pub mod ribbon_custom;
 pub mod ribbon_icons;
 pub mod saver;
 pub mod sectiontabs;

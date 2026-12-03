@@ -2028,3 +2028,54 @@
 @id	ui.lock_all_sections_tip	$$$Lock every password-protected section that is unlocked.@@@
 @id	ui.sections_locked_n	$$$Locked {n} section.|Locked {n} sections.@@@
 @id	ui.review_section_group	$$$Section@@@
+@id	ui.search_spoken_words	$$$Spoken words@@@
+@id	ui.search_spoken_words_tip	$$$Also search the words said in recordings and videos, from the transcripts approved with Insert > Transcribe. Off until turned on.@@@
+@id	ui.spoken_words_heading	$$$Said in recordings@@@
+@id	ui.spoken_result_tip	$$$Open the page at the line said at {time} in {recording}@@@
+@id	ui.spoken_result_opened	$$$Said at {time} in {recording}. The recording's link is above the transcript.@@@
+@id	ui.recordings_not_searchable_n	$$${n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.@@@
+@id	ui.customize_the_ribbon_ellipsis	$$$Customize the Ribbon…@@@
+@id	ui.customize_the_ribbon_hint	$$$Make groups of the commands you use most, and put them on the tabs you choose.@@@
+@id	ui.customize_the_ribbon	$$$Customize the Ribbon@@@
+@id	ui.customize_the_ribbon_about	$$$Your groups come after a tab's own. Each button does what the ribbon's own button for it does. Nothing changes until you save.@@@
+@id	ui.ribbon_groups_saved	$$$The ribbon's groups are saved.@@@
+@id	ui.no_custom_groups_yet	$$$No groups of your own yet.@@@
+@id	ui.custom_group_commands_below	$$$Show this group's commands below@@@
+@id	ui.custom_group_name	$$$Group name@@@
+@id	ui.custom_group_shown	$$$Shown@@@
+@id	ui.remove_custom_group	$$$Remove this group@@@
+@id	ui.new_custom_group	$$$New Group@@@
+@id	ui.new_group_name	$$$New Group@@@
+@id	ui.commands_in_group	$$$Commands in {name}@@@
+@id	ui.remove_command	$$$Remove this command@@@
+@id	ui.add_a_command	$$$Add a command…@@@
+@id	ui.reset_ribbon_groups	$$$Reset@@@
+@id	ui.reset_ribbon_groups_tip	$$$Remove all your groups: the ribbon as it comes.@@@
+@id	ribbon_custom.paste	$$$Paste@@@
+@id	ribbon_custom.paste_text_only	$$$Keep Text Only@@@
+@id	ribbon_custom.clear_formatting	$$$Clear Formatting@@@
+@id	ribbon_custom.find_tags	$$$Find Tags@@@
+@id	ribbon_custom.meeting_details	$$$Meeting Details@@@
+@id	ribbon_custom.insert_table	$$$Insert Table@@@
+@id	ribbon_custom.add_file	$$$File@@@
+@id	ribbon_custom.add_picture	$$$Picture@@@
+@id	ribbon_custom.add_printout	$$$Printout@@@
+@id	ribbon_custom.symbols	$$$Symbol@@@
+@id	ribbon_custom.insert_space	$$$Insert Space@@@
+@id	ribbon_custom.spelling	$$$Spelling@@@
+@id	ribbon_custom.thesaurus	$$$Thesaurus@@@
+@id	ribbon_custom.check_accessibility	$$$Check Accessibility@@@
+@id	ribbon_custom.page_versions	$$$Page Versions@@@
+@id	ribbon_custom.recent_edits	$$$Recent Edits@@@
+@id	ribbon_custom.next_unread	$$$Next Unread@@@
+@id	ribbon_custom.find_by_author	$$$Find by Author@@@
+@id	ribbon_custom.recycle_bin	$$$Recycle Bin@@@
+@id	ribbon_custom.quick_note	$$$Quick Note@@@
+@id	ribbon_custom.new_window	$$$New Window@@@
+@id	ribbon_custom.dock_to_desktop	$$$Dock to Desktop@@@
+@id	ribbon_custom.always_on_top	$$$Always on Top@@@
+@id	ribbon_custom.full_page	$$$Full Page View@@@
+@id	ribbon_custom.immersive_reader	$$$Immersive Reader@@@
+@id	ribbon_custom.page_templates	$$$Page Templates@@@
+@id	ribbon_custom.send_page	$$$Send Page@@@
+@id	ui.save_custom_groups	$$$Save@@@
