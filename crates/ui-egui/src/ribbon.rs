@@ -361,6 +361,8 @@ pub enum Act {
     CollectAll,
     /// Draw > Ink to Text (issue #271): the handwriting picked up, read and reviewed, becomes text.
     InkToText,
+    /// Draw > Ink to Math (issue #272): a handwritten equation, read and reviewed as TeX, becomes one.
+    InkToMath,
     /// Draw > Ink Help: open the drawing page of the Welcome notebook (issue #296).
     InkHelp,
     /// Draw > Ruler: put the ruler out on the page, or away (issue #293).
@@ -4993,13 +4995,9 @@ fn draw_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         }
     });
     group(ui, crate::tl_id!("ui.math"), t, |ui| {
-        soon(
-            ui,
-            Icon::Equation,
-            "Ink to
-Math",
-            t,
-        );
+        if big(ui, Icon::Equation, crate::tl_id!("ui.ink_to_math_2"), crate::tl_id!("ui.ink_to_math_tip"), t).clicked() {
+            acts.push(Act::InkToMath);
+        }
     });
     group(ui, crate::tl_id!("ui.replay"), t, |ui| {
         if big_on(ui, Icon::Replay, crate::tl_id!("ui.ink_replay_2"), crate::tl_id!("ui.ink_replay_tip"), view.replaying, t).clicked() {

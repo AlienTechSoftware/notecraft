@@ -26,6 +26,17 @@ pub enum Scope {
     Printout,
     /// Handwriting picked up on the page, drawn as a picture (Ink to Text).
     Handwriting,
+    /// A handwritten equation picked up on the page, drawn as a picture (Ink to Math, issue #272).
+    /// What is read is the start of its TeX, shown drawn as the equation it makes.
+    Math,
+}
+
+impl Scope {
+    /// Whether the picture is ink on the page, whose review ends in the page rather than on the
+    /// clipboard.
+    pub fn is_ink(self) -> bool {
+        matches!(self, Scope::Handwriting | Scope::Math)
+    }
 }
 
 /// The reading, to run on a thread of its own or, where there is none, at once.
@@ -73,7 +84,8 @@ pub struct Outcome {
     pub copy: Option<String>,
     /// Ask for the folder with the recognition models, then read again.
     pub choose_models: bool,
-    /// Put this text in the page in place of the handwriting (Ink to Text).
+    /// Put this text in the page in place of the handwriting (Ink to Text), or this TeX as an
+    /// equation (Ink to Math).
     pub insert: Option<String>,
 }
 
@@ -179,8 +191,10 @@ impl Dialog {
             Scope::PrintoutPage => crate::tl_id!("ui.copy_text_from_this_printout_page"),
             Scope::Printout => crate::tl_id!("ui.copy_text_from_all_printout_pages"),
             Scope::Handwriting => crate::tl_id!("ui.ink_to_text"),
+            Scope::Math => crate::tl_id!("ui.ink_to_math"),
         };
-        let handwriting = self.scope == Scope::Handwriting;
+        let handwriting = self.scope.is_ink();
+        let math = self.scope == Scope::Math;
         let screen = ctx.content_rect();
         let width = (screen.width() - 52.0).clamp(1.0, 560.0);
         egui::Window::new(title)
@@ -214,7 +228,7 @@ impl Dialog {
                     State::Empty => {
                         ui.label(match self.scope {
                             Scope::Printout => crate::tl_id!("ui.picture_text_none_in_printout"),
-                            Scope::Handwriting => crate::tl_id!("ui.ink_to_text_none_found"),
+                            Scope::Handwriting | Scope::Math => crate::tl_id!("ui.ink_to_text_none_found"),
                             _ => crate::tl_id!("ui.picture_text_none_found"),
                         });
                     }
@@ -231,15 +245,40 @@ impl Dialog {
                     if handwriting && self.state != State::Ready {
                         ui.add_space(6.0);
                     }
-                    let label = ui.label(if handwriting { crate::tl_id!("ui.ink_to_text_review") } else { crate::tl_id!("ui.picture_text_review") });
-                    ui.add_space(6.0);
-                    egui::ScrollArea::vertical().max_height((screen.height() * 0.5).clamp(120.0, 360.0)).show(ui, |ui| {
-                        ui.add(egui::TextEdit::multiline(&mut self.text).desired_width(f32::INFINITY).desired_rows(8).id_salt("picture-text-edit"))
-                            .labelled_by(label.id);
+                    let label = ui.label(match self.scope {
+                        Scope::Math => crate::tl_id!("ui.ink_to_math_review"),
+                        Scope::Handwriting => crate::tl_id!("ui.ink_to_text_review"),
+                        _ => crate::tl_id!("ui.picture_text_review"),
                     });
+                    ui.add_space(6.0);
+                    let rows = if math { 3 } else { 8 };
+                    egui::ScrollArea::vertical().max_height((screen.height() * 0.5).clamp(120.0, 360.0)).show(ui, |ui| {
+                        let edit =
+                            egui::TextEdit::multiline(&mut self.text).desired_width(f32::INFINITY).desired_rows(rows).id_salt("picture-text-edit");
+                        // TeX is code: its backslashes and braces read best in a fixed-width font.
+                        let edit = if math { edit.code_editor() } else { edit };
+                        ui.add(edit).labelled_by(label.id);
+                    });
+                    // The equation as it will look in the page, so a wrong symbol shows before it goes in.
+                    if math {
+                        ui.add_space(6.0);
+                        ui.label(crate::tl_id!("ui.ink_to_math_preview"));
+                        egui::Frame::new().fill(t.panel).inner_margin(8.0).corner_radius(4.0).show(ui, |ui| {
+                            ui.set_min_width(ui.available_width());
+                            if self.text.trim().is_empty() {
+                                ui.weak(crate::tl_id!("ui.ink_to_math_nothing_yet"));
+                            } else {
+                                crate::mathview::display(ui, self.text.trim(), 20.0, t.text);
+                            }
+                        });
+                    }
                 }
                 ui.add_space(8.0);
-                ui.weak(if handwriting { crate::tl_id!("ui.ink_to_text_language") } else { crate::tl_id!("ui.picture_text_language") });
+                ui.weak(match self.scope {
+                    Scope::Math => crate::tl_id!("ui.ink_to_math_language"),
+                    Scope::Handwriting => crate::tl_id!("ui.ink_to_text_language"),
+                    _ => crate::tl_id!("ui.picture_text_language"),
+                });
                 if self.copied {
                     ui.label(crate::tl_id!("ui.picture_text_copied"));
                 }
@@ -256,7 +295,8 @@ impl Dialog {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if handwriting {
                             let ready = !self.reading() && !self.text.trim().is_empty();
-                            if crate::app::modal_button_enabled(ui, t, crate::tl_id!("ui.ink_to_text_insert"), true, ready).clicked() {
+                            let insert = if math { crate::tl_id!("ui.ink_to_math_insert") } else { crate::tl_id!("ui.ink_to_text_insert") };
+                            if crate::app::modal_button_enabled(ui, t, insert, true, ready).clicked() {
                                 out.insert = Some(self.text.clone());
                             }
                         } else if self.state == State::Ready && crate::app::modal_button(ui, t, crate::tl_id!("ui.copy_text"), true).clicked() {
@@ -282,6 +322,8 @@ fn join(texts: &[String], scope: Scope) -> String {
     let texts: Vec<&str> = texts.iter().map(|t| t.trim_end()).collect();
     match scope {
         Scope::Printout => texts.into_iter().filter(|t| !t.trim().is_empty()).collect::<Vec<_>>().join("\n\n"),
+        // An equation is one line of TeX, however the recogniser broke the writing into rows.
+        Scope::Math => texts.iter().flat_map(|t| t.lines()).map(str::trim).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" "),
         _ => texts.join("\n"),
     }
 }
@@ -316,5 +358,6 @@ mod tests {
         let texts = vec!["Page one\n".to_string(), String::new(), "Page three".to_string()];
         assert_eq!(join(&texts, Scope::Printout), "Page one\n\nPage three");
         assert_eq!(join(&["Total 4.50\n".to_string()], Scope::Picture), "Total 4.50");
+        assert_eq!(join(&["x^2 +\n\n y = 3\n".to_string()], Scope::Math), "x^2 + y = 3", "an equation read in rows is one line of TeX");
     }
 }

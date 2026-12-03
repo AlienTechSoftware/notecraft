@@ -8475,7 +8475,8 @@ impl NoteCraftApp {
                     self.ribbon_act(ribbon::Act::InkPen(self.nib));
                 }
             }
-            ribbon::Act::InkToText => self.start_ink_to_text(),
+            ribbon::Act::InkToText => self.start_ink_to_text(crate::picture_text::Scope::Handwriting),
+            ribbon::Act::InkToMath => self.start_ink_to_text(crate::picture_text::Scope::Math),
             ribbon::Act::CollectAll => {
                 if self.editor.as_ref().is_none_or(|ed| !ed.writable) {
                     self.say(crate::tl_id!("ui.open_a_page_first"));
@@ -10443,7 +10444,7 @@ impl NoteCraftApp {
             }
         }
         let inserted = match (out.insert, self.ink_text.as_ref()) {
-            (Some(text), Some(&(_, bounds))) => self.insert_ink_text(&text, bounds),
+            (Some(text), Some(&(_, bounds))) => self.insert_ink_text(&text, bounds, dialog.scope() == crate::picture_text::Scope::Math),
             _ => false,
         };
         if out.closed || inserted {
@@ -10455,10 +10456,11 @@ impl NoteCraftApp {
         }
     }
 
-    /// Draw > Ink to Text (issue #271): the handwriting picked up is drawn as a picture and read on
-    /// this computer with the models Copy Text from Picture uses, then shown for review. The ink
-    /// stays as it is until the text is inserted; Cancel leaves the page alone.
-    fn start_ink_to_text(&mut self) {
+    /// Draw > Ink to Text (issue #271) and Ink to Math (issue #272), by `scope`: the handwriting
+    /// picked up is drawn as a picture and read on this computer with the models Copy Text from
+    /// Picture uses, then shown for review: as text, or as the TeX of an equation drawn beside it.
+    /// The ink stays as it is until the result is inserted; Cancel leaves the page alone.
+    fn start_ink_to_text(&mut self, scope: crate::picture_text::Scope) {
         if self.editor.as_ref().is_none_or(|ed| !ed.writable) {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
@@ -10478,7 +10480,7 @@ impl NoteCraftApp {
                 if let Some((old, _)) = self.ink_text.replace((folder, bounds)) {
                     let _ = std::fs::remove_dir_all(old);
                 }
-                self.picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Handwriting, vec![path], self.ocr_models()));
+                self.picture_text = Some(crate::picture_text::Dialog::start(scope, vec![path], self.ocr_models()));
             }
             Err(e) => {
                 let _ = std::fs::remove_dir_all(&folder);
@@ -10488,11 +10490,20 @@ impl NoteCraftApp {
     }
 
     /// Puts the reviewed text in a box of its own where the handwriting was, one paragraph a line,
-    /// and throws the handwriting away, as one step: Undo puts the ink back and takes the text out.
-    /// Returns whether it did.
-    fn insert_ink_text(&mut self, text: &str, bounds: [f32; 4]) -> bool {
-        let lines = crate::ink_text::paragraphs(text);
-        if lines.is_empty() || self.page_conflict {
+    /// or with `math` the reviewed TeX as one equation, and throws the handwriting away, as one
+    /// step: Undo puts the ink back and takes the text out. Returns whether it did.
+    fn insert_ink_text(&mut self, text: &str, bounds: [f32; 4], math: bool) -> bool {
+        let blocks: Vec<notecraft_formats::Block> = if math {
+            crate::ink_text::equation(text).map(|tex| notecraft_formats::Block::MathBlock(tex, Vec::new())).into_iter().collect()
+        } else {
+            crate::ink_text::paragraphs(text)
+                .into_iter()
+                .map(|line| {
+                    notecraft_formats::Block::Paragraph(vec![notecraft_formats::markdown::Span { text: line, ..Default::default() }], Vec::new())
+                })
+                .collect()
+        };
+        if blocks.is_empty() || self.page_conflict {
             return false;
         }
         self.take_ink_save(true);
@@ -10506,10 +10517,8 @@ impl NoteCraftApp {
         pad.settle();
         // The boxes count every block, so the new box's blocks are its own (see `container::fit`).
         ed.boxes = notecraft_model::container::fit(&ed.boxes, ed.blocks.len(), 600.0);
-        let count = lines.len();
-        ed.blocks.extend(lines.into_iter().map(|line| {
-            notecraft_formats::Block::Paragraph(vec![notecraft_formats::markdown::Span { text: line, ..Default::default() }], Vec::new())
-        }));
+        let count = blocks.len();
+        ed.blocks.extend(blocks);
         let (x, y) = crate::containers::box_for_words_at(bounds[0], bounds[1]);
         let width = (bounds[2] - bounds[0]) + 2.0 * crate::containers::PAD;
         ed.boxes.push(notecraft_model::Container::new(x, y, width, count));
@@ -10520,6 +10529,7 @@ impl NoteCraftApp {
         let saved = pad.save();
         self.last_ink_change = Some(Instant::now());
         match saved {
+            Ok(()) if math => self.say(crate::tl_id!("ui.ink_to_math_inserted")),
             Ok(()) => self.say(crate::tl_id!("ui.ink_to_text_inserted")),
             Err(e) => self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())])),
         }

@@ -651,7 +651,13 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   removes the ink, as one step for Undo and Redo; Cancel changes nothing. The recogniser reads
   printed Latin-alphabet text, so handwriting is read less well than print and other scripts not
   at all; no platform handwriting recogniser is used yet.
-  **Not built:** other stencils (protractor); ink to math; More Colours in the
+  Draw > Ink to Math (issue #272) reads a handwritten equation the same way and shows what was
+  read as TeX, with the equation it makes drawn below as it will look, so a wrong symbol is seen
+  and corrected (or the TeX typed) before it goes in. Insert Equation puts it where the ink was as
+  a display equation (`$$` in CMGFM, display math in HTML) and removes the ink, as one step for
+  Undo and Redo. The recogniser reads letters, digits and signs in a row; fractions, roots and
+  other two-dimensional layouts are not recognised, and are written in TeX in the review.
+  **Not built:** other stencils (protractor); More Colours in the
   tool editor; replaying only selected ink. Pressure is real and measured on Windows (hardest 0.930 over 1223
   readings, 2026-10-18); on macOS, Linux and Wayland winit drops the tablet fields, so a
   pen there draws at full pressure like a mouse, and tilt and the eraser end are on no

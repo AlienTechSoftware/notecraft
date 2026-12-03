@@ -106,6 +106,14 @@ pub fn save_picture(picture: &image::GrayImage, folder: &Path) -> Result<PathBuf
     Ok(path)
 }
 
+/// The TeX of an equation as the page keeps it: one line, without the `$$` a person may have typed
+/// round it. `None` when nothing is left.
+pub fn equation(tex: &str) -> Option<String> {
+    let tex = tex.split_whitespace().collect::<Vec<_>>().join(" ");
+    let tex = tex.trim().trim_start_matches("$$").trim_end_matches("$$").trim().trim_matches('$').trim().to_string();
+    (!tex.is_empty()).then_some(tex)
+}
+
 /// The text as paragraphs: one a line, without the blank lines.
 pub fn paragraphs(text: &str) -> Vec<String> {
     text.lines().map(str::trim).filter(|line| !line.is_empty()).map(str::to_string).collect()
@@ -157,6 +165,14 @@ mod tests {
         let strokes = vec![line(Tool::Pen, Rgb::BLACK, (0.0, 0.0), (5000.0, 0.0))];
         let picture = picture(&strokes).expect("a picture");
         assert!(picture.width() <= LARGEST as u32 + 1, "{}", picture.width());
+    }
+
+    #[test]
+    fn an_equation_is_one_line_of_tex_without_its_dollars() {
+        assert_eq!(equation(" x^2 +\n y^2 = z^2 ").as_deref(), Some("x^2 + y^2 = z^2"));
+        assert_eq!(equation(r"$$\frac{a}{b}$$").as_deref(), Some(r"\frac{a}{b}"));
+        assert_eq!(equation(r"$e^{i\pi}$").as_deref(), Some(r"e^{i\pi}"));
+        assert_eq!(equation(" $$ \n $$ "), None);
     }
 
     #[test]
