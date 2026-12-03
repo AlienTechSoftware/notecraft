@@ -2079,3 +2079,48 @@
 @id	ribbon_custom.page_templates	$$$Page Templates@@@
 @id	ribbon_custom.send_page	$$$Send Page@@@
 @id	ui.save_custom_groups	$$$Save@@@
+@id	ui.playback_pause	$$$Pause@@@
+@id	ui.playback_play	$$$Play@@@
+@id	ui.playing_recording	$$$Playing {name} from {time}@@@
+@id	ui.record_audio	$$$Record\nAudio@@@
+@id	ui.record_audio_tip	$$$Record from the microphone into a file beside this page@@@
+@id	ui.record_video	$$$Record Video@@@
+@id	ui.record_video_now	$$$Record video from the camera@@@
+@id	ui.record_video_tip	$$$Record from the camera into a file beside this page@@@
+@id	ui.recording_audio_already	$$$Audio is already being recorded. Stop it first.@@@
+@id	ui.recording_audio_now	$$$Recording audio@@@
+@id	ui.recording_audio_started	$$$Recording audio. Notes you write now are linked to this moment in the recording.@@@
+@id	ui.recording_cannot_play	$$$This recording cannot be played here: {error}@@@
+@id	ui.recording_cannot_start	$$$Recording could not start: {error}@@@
+@id	ui.recording_desktop_required	$$$Recording needs the NoteCraft desktop app. Here, record with your device's own app, then attach the file to the page.@@@
+@id	ui.recording_missing	$$$The recording this note was written during is no longer beside the page.@@@
+@id	ui.recording_needs_an_editable_page	$$$Open a page you can edit to record into it.@@@
+@id	ui.recording_nothing	$$$nothing was recorded@@@
+@id	ui.recording_nothing_kept	$$$Nothing was recorded, so the page is unchanged: {error}@@@
+@id	ui.recording_opening_microphone	$$$Opening the microphone@@@
+@id	ui.recording_pause	$$$Pause@@@
+@id	ui.recording_paused	$$$Paused@@@
+@id	ui.recording_resume	$$$Resume@@@
+@id	ui.recording_saved	$$$Recorded {length} into {name}@@@
+@id	ui.recording_saved_page_changed	$$$Recorded into {name}, beside its page. That page is no longer open, so the link was not added.@@@
+@id	ui.recording_saving	$$$Saving the recording@@@
+@id	ui.recording_stop	$$$Stop@@@
+@id	ui.recording_stopped_by_error	$$$Recording stopped: {error}. The {length} recorded before that is kept and linked in the page.@@@
+@id	ui.recording_title	$$$Recording@@@
+@id	ui.recording_untitled	$$$Recording@@@
+@id	ui.recording_video_already	$$$Video is already being recorded. Stop it first.@@@
+@id	ui.recording_video_now	$$$Recording video@@@
+@id	ui.recording_video_started	$$$Recording video. Notes you write now are linked to this moment in the recording.@@@
+@id	ui.video_bad_command	$$$This command has a quote that is not closed.@@@
+@id	ui.video_cannot_run	$$$Cannot run {program}: {error}@@@
+@id	ui.video_command_explain	$$$Leave it empty to use FFmpeg with this computer's camera and microphone. Put {file} where the command saves the video; NoteCraft stops the command at Stop.@@@
+@id	ui.video_command_label	$$$Recording command@@@
+@id	ui.video_command_needs_file	$$$The command must have {file} where it saves the video.@@@
+@id	ui.video_command_save	$$$Save@@@
+@id	ui.video_command_save_and_record	$$$Save and Record@@@
+@id	ui.video_command_saved	$$$Recording command saved.@@@
+@id	ui.video_join_failed	$$$FFmpeg could not join the recorded parts.@@@
+@id	ui.video_no_camera	$$$No camera was found.@@@
+@id	ui.video_no_recorder	$$$NoteCraft records video with FFmpeg, which is not installed. Install FFmpeg, or type a recording command below.@@@
+@id	ui.video_recorder_stopped	$$$The video recorder stopped by itself.@@@
+@id	ui.video_recording_command	$$$Recording command...@@@

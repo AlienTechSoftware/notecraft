@@ -719,8 +719,23 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   picture, a link, the three time stamps, an equation, a symbol picker, insert space, and
   NoteCraft's own Mermaid diagram. Desktop packages include a Whisper recognizer and model for
   offline transcription. The user reviews the recording's transcript and inserts editable text
-  linked to the audio. Screen clipping and recording remain
-  unbuilt. Stickers opens a gallery of twelve stickers drawn for NoteCraft (plain SVG shapes,
+  linked to the audio. Screen clipping remains unbuilt.
+- **Record Audio and Record Video** (issue #261). Record Audio writes the microphone to a WAV
+  file beside the page as it is heard. Builds without microphone support (the `voice` feature)
+  say so instead. Record Video runs FFmpeg with the system's camera and microphone, or a
+  recording command the person sets from the button's list (`{file}` is where it saves). The
+  file is named by the page and the time it began. A bar along the bottom shows the recording,
+  its length and level, with Pause, Resume and Stop. Pause closes the microphone; for video it
+  ends a part, and FFmpeg joins the parts at Stop (another recorder's parts are linked in
+  order). At Stop, or when the device fails, the link goes under the caret's paragraph in one
+  step Undo takes back, and what was recorded is kept; a recording with nothing in it leaves
+  no file. Closing the window ends the recording and links it. Paragraphs written on the page
+  while recording are tied to their moment with Linked Notes' `recording` sources
+  (`assets/<name>#t=<seconds>`); opening one in the Linked Notes pane plays the recording from
+  there. Clicking a WAV link plays it in a bar with Play, Pause, a position slider and Close;
+  videos open in the system's player. **Not built:** playing video inside NoteCraft, and
+  recording in a browser or on Android, where the buttons say to use the device's own app.
+ Stickers opens a gallery of twelve stickers drawn for NoteCraft (plain SVG shapes,
   no text; `ATTRIBUTION.md`); the one picked is copied into the page's folder
   (`assets/sticker-<name>.svg`, one file however often it is used) and put under the caret's
   line as a picture 96 points wide, so it moves, resizes, deletes and undoes as any picture
