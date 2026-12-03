@@ -44,10 +44,15 @@ impl NoteCraftApp {
         if self.screen_clip.is_some() {
             return;
         }
-        let Some((page, at)) = self.editor.as_ref().map(|ed| (ed.dir.clone(), ed.caret.as_ref().map_or(ed.blocks.len(), |c| c.block + 1))) else {
+        let Some(ed) = self.editor.as_ref() else {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
         };
+        if !ed.writable {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
+            return;
+        }
+        let (page, at) = (ed.dir.clone(), ed.caret.as_ref().map_or(ed.blocks.len(), |c| c.block + 1));
         let chosen = self.session.settings.get(screenclip::SETTING);
         let tool = match screenclip::tool(chosen.as_deref()) {
             Ok(tool) => tool,
@@ -162,8 +167,12 @@ impl NoteCraftApp {
         let Some(job) = self.screen_clip.as_ref() else { return };
         let (page, at) = (job.page.clone(), job.at);
         self.end_screen_clip();
-        if self.editor.as_ref().map(|ed| &ed.dir) != Some(&page) {
+        let Some(ed) = self.editor.as_ref().filter(|ed| ed.dir == page) else {
             self.complain(crate::tl_id!("ui.screen_clip_page_changed"));
+            return;
+        };
+        if !ed.writable {
+            self.say(crate::tl_id!("ui.page_is_read_only"));
             return;
         }
         let stamp: String = notecraft_model::time::iso_now().chars().filter(char::is_ascii_alphanumeric).collect();

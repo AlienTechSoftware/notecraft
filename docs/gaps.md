@@ -729,9 +729,11 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   steps aside while an area is picked, unless the system cannot say whether it is minimised.
   The picture goes under the paragraph the caret was in, as a file beside the page, in one
   step Undo takes back. No area, Cancel, bringing the window back, or two minutes with no
-  picture leave the page as it was. In a browser or on Android the button says to use the
-  system's screenshot tool and paste. **Not built:** NoteCraft's own area picker, and the
-  browser's screen sharing permission as a capture source.
+  picture leave the page as it was. In a browser or on Android use the system's screenshot
+  tool. NoteCraft on Android cannot paste a screenshot from the system clipboard.
+  **Verified:** synthetic capture commands covered insertion and cancellation. Native
+  capture tools and real window minimise/restore were not tested.
+  **Not built:** NoteCraft's own area picker, and browser screen-sharing as a capture source.
  Stickers opens a gallery of twelve stickers drawn for NoteCraft (plain SVG shapes,
   no text; `ATTRIBUTION.md`); the one picked is copied into the page's folder
   (`assets/sticker-<name>.svg`, one file however often it is used) and put under the caret's

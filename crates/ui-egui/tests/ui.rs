@@ -21782,6 +21782,44 @@ fn screen_clipping_puts_the_picked_area_in_the_page_and_cancel_leaves_it_unchang
     }
 }
 
+#[test]
+fn screen_clipping_pastes_the_command_only_into_its_dialog() {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let mut board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-screen-clip-dialog-paste");
+    let mut h = harness(app.with_clipboard(Box::new(board.clone())), LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    h.state_mut().open_screen_clip_tool(None);
+    settle(&mut h);
+    board.set_text("clip-test --area {file}").expect("clipboard");
+    h.state_mut().queue_keyboard_paste();
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default(), body);
+    assert!(h.get_all_by_role(egui::accesskit::Role::TextInput).any(|n| n.value().as_deref() == Some("clip-test --area {file}")));
+}
+
+#[test]
+fn screen_clipping_refuses_read_only_pages_and_cancels_on_reload() {
+    let (_t, app, s) = sample_app("ui-screen-clip-page-lifetime");
+    let mut h = harness(app, LIGHT);
+    notecraft_store::page::set_read_only(&s.md_page, true).expect("mark read only");
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.state_mut().session_mut().settings.set("screen_clip_tool", capture_command_still_picking()).expect("capture command");
+    h.state_mut().start_screen_clip();
+    assert!(!h.state().screen_clipping(), "do not start a capture for a read-only page");
+
+    notecraft_store::page::set_read_only(&s.md_page, false).expect("unlock");
+    assert!(h.state_mut().reload_conflicted_page());
+    h.state_mut().start_screen_clip();
+    assert!(h.state().screen_clipping());
+    assert!(h.state_mut().reload_conflicted_page());
+    assert!(!h.state().screen_clipping(), "reload invalidates the capture's insertion point");
+}
+
 /// Issue #172: the Windows clipper puts its picture on the clipboard. A picture already there
 /// before Screen Clipping was pressed is not the clipping; the next one is.
 #[test]

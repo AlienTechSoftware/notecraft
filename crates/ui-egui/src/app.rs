@@ -3762,6 +3762,8 @@ impl NoteCraftApp {
         if shown {
             let clean = self.editor.as_ref().is_some_and(|ed| ed.dirty_since.is_none() && ed.saving.is_none());
             if locked {
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+                self.cancel_screen_clip();
                 if let Some(ed) = self.editor.as_mut() {
                     ed.writable = false;
                     ed.locked = true;
@@ -18116,11 +18118,13 @@ impl NoteCraftApp {
         // paste meant for the field went into the page.
         let find_field = Id::new(("page-find-field", ctx.viewport_id()));
         // On the File screen a paste goes to its text boxes (the Backups and Save a Copy folders),
-        // never into the page hidden behind it. And the Follow-up Task dialog's boxes (issue #551):
-        // its title and notes take a paste.
-        let task_dialog = matches!(self.dialog, Some(Dialog::FollowUp(_)));
+        // never into the page hidden behind it. The Follow-up Task dialog's fields
+        // and the Screen Clipping command field likewise own their clipboard shortcuts.
+        let text_dialog = matches!(self.dialog, Some(Dialog::FollowUp(_)));
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        let text_dialog = text_dialog || matches!(self.dialog, Some(Dialog::ScreenClipTool { .. }));
         let search_focused =
-            self.backstage.is_some() || task_dialog || ctx.memory(|memory| memory.has_focus(search_id) || memory.has_focus(find_field));
+            self.backstage.is_some() || text_dialog || ctx.memory(|memory| memory.has_focus(search_id) || memory.has_focus(find_field));
         if emoji_picker_open {
             self.paste_into_emoji_search(ctx, queued_paste);
         } else if modal {

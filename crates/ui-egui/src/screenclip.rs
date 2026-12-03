@@ -18,7 +18,7 @@
 //! and two minutes without a picture all leave the page as it was.
 
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
@@ -46,13 +46,19 @@ impl Tool {
     }
 
     /// Reads a command line: words split at spaces, with "double quotes" around a word that has
-    /// spaces in it. `None` for an empty line or an unclosed quote.
+    /// spaces in it. Double a quote inside a quoted word to keep it literal; backslashes
+    /// (including Windows paths) are ordinary characters. `None` for an empty line or an unclosed quote.
     pub fn parse(line: &str) -> Option<Tool> {
         let mut words = Vec::new();
         let mut word = String::new();
         let (mut quoted, mut started) = (false, false);
-        for c in line.trim().chars() {
+        let mut chars = line.trim().chars().peekable();
+        while let Some(c) = chars.next() {
             match c {
+                '"' if quoted && chars.peek() == Some(&'"') => {
+                    chars.next();
+                    word.push('"');
+                }
                 '"' => {
                     quoted = !quoted;
                     started = true;
@@ -89,7 +95,9 @@ impl Tool {
     pub fn line(&self) -> String {
         std::iter::once(&self.program)
             .chain(&self.args)
-            .map(|w| if w.is_empty() || w.contains(char::is_whitespace) { format!("\"{w}\"") } else { w.clone() })
+            .map(|w| {
+                if w.is_empty() || w.contains('"') || w.contains(char::is_whitespace) { format!("\"{}\"", w.replace('"', "\"\"")) } else { w.clone() }
+            })
             .collect::<Vec<_>>()
             .join(" ")
     }
@@ -209,17 +217,28 @@ fn run(tool: &Tool, file: &Path, stop: &AtomicBool) -> Outcome {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
+    let failed = |error: &dyn std::fmt::Display| {
+        Outcome::Failed(crate::i18n::format_message_id("ui.screen_clip_cannot_run", &[("program", &tool.program), ("error", &error.to_string())]))
+    };
     let child = match command.spawn() {
         Ok(child) => child,
-        Err(e) => {
-            return Outcome::Failed(crate::i18n::format_message_id(
-                "ui.screen_clip_cannot_run",
-                &[("program", &tool.program), ("error", &e.to_string())],
-            ));
-        }
+        Err(e) => return failed(&e),
     };
-    if !wait(child, stop) {
-        return Outcome::Nothing;
+    let status = match wait(child, stop) {
+        Ok(Some(status)) => status,
+        Ok(None) => return Outcome::Nothing,
+        Err(e) => return failed(&e),
+    };
+    // Explorer delegates to the system picker, whose result is a clipboard picture,
+    // not the launcher status.
+    let system_clipboard = cfg!(windows) && tool.program.eq_ignore_ascii_case("explorer.exe") && tool.args == ["ms-screenclip:"];
+    if !status.success() && !system_clipboard {
+        let program = Path::new(&tool.program).file_stem().and_then(|p| p.to_str());
+        // Flameshot documents exit code 2 as an aborted screenshot.
+        if matches!(program, Some("flameshot" | "flameshot-cli")) && status.code() == Some(2) {
+            return Outcome::Nothing;
+        }
+        return failed(&status);
     }
     if !tool.saves_a_file() {
         return Outcome::OnTheClipboard;
@@ -227,19 +246,18 @@ fn run(tool: &Tool, file: &Path, stop: &AtomicBool) -> Outcome {
     read_picture(file)
 }
 
-/// Waits for the tool to end. `false` when it was stopped or took too long.
-fn wait(mut child: Child, stop: &AtomicBool) -> bool {
+/// Waits for the tool to end; `None` when stopped or timed out.
+fn wait(mut child: Child, stop: &AtomicBool) -> std::io::Result<Option<ExitStatus>> {
     let started = Instant::now();
     loop {
-        match child.try_wait() {
-            Ok(Some(_)) => return true,
-            Ok(None) if stop.load(Ordering::Acquire) || started.elapsed() > TIMEOUT => {
+        match child.try_wait()? {
+            Some(status) => return Ok(Some(status)),
+            None if stop.load(Ordering::Acquire) || started.elapsed() > TIMEOUT => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return false;
+                return Ok(None);
             }
-            Ok(None) => std::thread::sleep(Duration::from_millis(50)),
-            Err(_) => return false,
+            None => std::thread::sleep(Duration::from_millis(50)),
         }
     }
 }
@@ -334,6 +352,7 @@ mod tests {
         for (needs, tool) in linux_tools() {
             assert!(!needs.is_empty());
             assert!(tool.saves_a_file(), "{tool:?}");
+            assert_eq!(Tool::parse(&tool.line()), Some(tool), "the displayed command preserves its arguments");
         }
     }
 
@@ -372,6 +391,16 @@ mod tests {
         assert_eq!(finish(&capture), Outcome::Picture { png: picture, width: 20, height: 10 });
         std::thread::sleep(std::time::Duration::from_millis(50));
         assert_eq!(std::fs::read_dir(&scratch).expect("scratch").count(), 0, "the tool's file does not stay behind");
+    }
+
+    #[test]
+    fn a_nonzero_command_exit_does_not_start_the_clipboard_wait() {
+        let t = TempDir::new("screen-clip-exit-status");
+        let broken = if cfg!(windows) { Tool::new("cmd", &["/c", "exit 17"]) } else { Tool::new("sh", &["-c", "exit 17"]) };
+        match finish(&Capture::start(&broken, t.path())) {
+            Outcome::Failed(reason) => assert!(reason.contains("17"), "{reason}"),
+            outcome => panic!("expected a command failure, got {outcome:?}"),
+        }
     }
 
     #[test]
