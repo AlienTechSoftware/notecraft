@@ -944,17 +944,7 @@ pub fn set_table_columns(dir: &Path, widths: &tablecols::Widths) -> Result<()> {
     let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
     let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
     let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let line = tablecols::write(widths);
-    let out = match format {
-        PageFormat::Html => html::set_meta(&text, COLUMNS_META, &line),
-        PageFormat::Cmgfm => {
-            let (front, rest) = frontmatter::split_front(&text);
-            let front =
-                if widths.is_empty() { frontmatter::remove_value(&front, COLUMNS_KEY) } else { frontmatter::set_value(&front, COLUMNS_KEY, &line) };
-            format!("{front}{rest}")
-        }
-    };
-    write_atomic(&file, &out)
+    write_atomic(&file, &set_layout_line(format, &text, COLUMNS_KEY, COLUMNS_META, &tablecols::write(widths)))
 }
 
 const READ_ONLY_KEY: &str = "read-only";
@@ -1036,17 +1026,18 @@ pub fn set_justified(dir: &Path, marked: &justify::Justified) -> Result<()> {
     let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
     let (format, file) = page_file(dir).ok_or_else(|| StoreError::NotFound(format!("{} is not a page", dir.display())))?;
     let text = fs::read_to_string(&file).map_err(|e| StoreError::io("read", &file, e))?;
-    let line = justify::write(marked);
-    let out = match format {
-        PageFormat::Html => html::set_meta(&text, JUSTIFY_META, &line),
+    write_atomic(&file, &set_layout_line(format, &text, JUSTIFY_KEY, JUSTIFY_META, &justify::write(marked)))
+}
+
+fn set_layout_line(format: PageFormat, text: &str, key: &str, meta: &str, line: &str) -> String {
+    match format {
+        PageFormat::Html => html::set_meta(text, meta, line),
         PageFormat::Cmgfm => {
-            let (front, rest) = frontmatter::split_front(&text);
-            let front =
-                if marked.is_empty() { frontmatter::remove_value(&front, JUSTIFY_KEY) } else { frontmatter::set_value(&front, JUSTIFY_KEY, &line) };
+            let (front, rest) = frontmatter::split_front(text);
+            let front = if line.is_empty() { frontmatter::remove_value(&front, key) } else { frontmatter::set_value(&front, key, line) };
             format!("{front}{rest}")
         }
-    };
-    write_atomic(&file, &out)
+    }
 }
 
 /// Saves the editable part of a page, keeping its metadata and updating `updated`.
@@ -1059,13 +1050,7 @@ pub fn save_body_checked(dir: &Path, body: &str, expected: &str) -> Result<Strin
 /// [`save_body_checked`], noting `author` as having changed the page when a name is given
 /// (issue #292).
 pub fn save_body_checked_by(dir: &Path, body: &str, expected: &str, author: Option<&str>) -> Result<String> {
-    let writer = crate::coordination::page_writer(dir)?;
-    let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
-    let current = load_page(dir)?;
-    if current.body != expected {
-        return Err(StoreError::invalid("This page changed in another window or on disk. Keep your edits as a copy or reload the newer page."));
-    }
-    save_body_inner(dir, body, author)
+    save_body_with_layout(dir, body, Some(expected), author, None, None)
 }
 
 pub fn save_body(dir: &Path, body: &str) -> Result<String> {
@@ -1075,12 +1060,27 @@ pub fn save_body(dir: &Path, body: &str) -> Result<String> {
 /// [`save_body`], noting `author` as having changed the page when a name is given. The name
 /// goes into the same write as the words, so the page is written once (issue #292).
 pub fn save_body_by(dir: &Path, body: &str, author: Option<&str>) -> Result<String> {
-    let writer = crate::coordination::page_writer(dir)?;
-    let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
-    save_body_inner(dir, body, author)
+    save_body_with_layout(dir, body, None, author, None, None)
 }
 
-fn save_body_inner(dir: &Path, body: &str, author: Option<&str>) -> Result<String> {
+/// Writes the body and any changed block-indexed layout in one atomic replacement. With no
+/// layout value the existing metadata is left alone; an empty value clears those marks.
+/// When given, the expected body is checked under the same writer lock.
+pub fn save_body_with_layout(
+    dir: &Path,
+    body: &str,
+    expected: Option<&str>,
+    author: Option<&str>,
+    columns: Option<&tablecols::Widths>,
+    justified: Option<&justify::Justified>,
+) -> Result<String> {
+    let writer = crate::coordination::page_writer(dir)?;
+    let _guard = writer.lock().map_err(|_| StoreError::invalid("the page writer is unavailable"))?;
+    if let Some(expected) = expected
+        && load_page(dir)?.body != expected
+    {
+        return Err(StoreError::invalid("This page changed in another window or on disk. Keep your edits as a copy or reload the newer page."));
+    }
     if body.len() > MAX_PAGE_BYTES {
         return Err(StoreError::invalid("this page is too large to save"));
     }
@@ -1091,7 +1091,13 @@ fn save_body_inner(dir: &Path, body: &str, author: Option<&str>) -> Result<Strin
         return Err(StoreError::invalid("this page is locked read only"));
     }
     let now = iso_now();
-    let out = update_body(format, &text, body, &now, false);
+    let mut out = update_body(format, &text, body, &now, false);
+    if let Some(columns) = columns {
+        out = set_layout_line(format, &out, COLUMNS_KEY, COLUMNS_META, &tablecols::write(columns));
+    }
+    if let Some(justified) = justified {
+        out = set_layout_line(format, &out, JUSTIFY_KEY, JUSTIFY_META, &justify::write(justified));
+    }
     let out = match author {
         Some(name) => crate::authors::note(format, &out, name),
         None => out,
@@ -1151,6 +1157,30 @@ fn write_atomic_file(path: &Path, text: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_checked_page_save_updates_body_and_layout_together_in_both_formats() {
+        let t = crate::testing::TempDir::new("page-body-layout");
+        let settings = crate::settings::Settings::at(t.path().join("settings.toml"));
+        let notebook = crate::ops::create_notebook(t.path(), "Notebook", None, &settings).expect("notebook");
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let page = crate::ops::create_node(&notebook, format.id(), notecraft_model::NodeKind::Page, Some(format), &settings).expect("page");
+            save_body(&page, "Before").expect("body");
+            let expected = load_page(&page).expect("old page").body;
+            let widths = tablecols::parse("0:210,290");
+            let mut marks = justify::Justified::default();
+            marks.set_align(1, Some(justify::Align::Center));
+            assert!(save_body_with_layout(&page, "After", Some("stale"), None, Some(&widths), Some(&marks)).is_err());
+            assert_eq!(load_page(&page).expect("page unchanged").body, expected);
+            assert!(table_columns(&page).expect("no widths persisted on a rejected write").is_empty());
+            assert!(justified(&page).expect("no alignment persisted on a rejected write").is_empty());
+
+            save_body_with_layout(&page, "After", Some(&expected), None, Some(&widths), Some(&marks)).expect("save body and layout");
+            assert_eq!(load_page(&page).expect("save persisted").body.trim(), "After");
+            assert_eq!(table_columns(&page).expect("widths"), widths);
+            assert_eq!(justified(&page).expect("alignment"), marks);
+        }
+    }
+
     /// Issue #113: a body at the limit was saved, but the page file round it was larger than
     /// the limit, so the page could not be opened again. A save that would make the file too
     /// large is refused and the page is left as it was; one that fits opens again.

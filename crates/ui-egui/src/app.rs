@@ -3503,7 +3503,7 @@ impl NoteCraftApp {
         }
         // Page navigation waits while a dialog is open: a modal (the recycle bin, a delete
         // confirmation) acts on the page behind it, which must not change underneath it.
-        if self.dialog.is_none() {
+        if self.dialog.is_none() && !self.own_modal_open() {
             if ctx.input_mut(|i| i.consume_key(Modifiers::ALT, Key::ArrowLeft))
                 || ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Extra1))
             {
@@ -5308,15 +5308,15 @@ impl NoteCraftApp {
     /// Writes the page now and returns once it is on disk, after any autosave still being
     /// written: what comes next (another page, closing, a command) may read the file.
     fn save_now(&mut self) {
-        if self.save_page_here() {
+        if self.save_page_here((false, false)) {
             // The ink waits a moment after a stroke to be written; it is written now.
             self.save_ink_here();
             self.save_pending_title();
         }
     }
 
-    /// Writes the page body now, without writing any new ink or pending title.
-    fn save_page_here(&mut self) -> bool {
+    /// Writes the page body and any changed layout now, without writing new ink or a pending title.
+    fn save_page_here(&mut self, (cols, justified): (bool, bool)) -> bool {
         self.take_saves(true);
         // Ink written off the window's thread is finished first, so the change check below sees
         // the file as this window left it.
@@ -5325,18 +5325,20 @@ impl NoteCraftApp {
         if self.page_conflict {
             return false;
         }
-        if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dirty_since.is_some()) {
+        if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dirty_since.is_some() || cols || justified) {
             let (dir, body, expected) = (ed.dir.clone(), ed.body_to_save(), ed.saved_body.clone());
-            if body == ed.saved_body {
+            if body == ed.saved_body && !cols && !justified {
                 ed.dirty_since = None;
             } else {
                 let author = self.author_name.clone().unwrap_or_default();
-                match self.session.run_with_page(
-                    "page.save",
-                    &params(&[("path", &path_str(&dir)), ("body", &body), ("expected_body", &expected), ("author", &author)]),
-                    &dir,
-                    &expected,
-                ) {
+                let mut save = params(&[("path", &path_str(&dir)), ("body", &body), ("expected_body", &expected), ("author", &author)]);
+                if cols {
+                    save.insert("columns".into(), notecraft_model::tablecols::write(&ed.columns));
+                }
+                if justified {
+                    save.insert("justify".into(), notecraft_model::justify::write(&ed.justified));
+                }
+                match self.session.run_with_page("page.save", &save, &dir, &expected) {
                     Ok((Output::Text(ts), snapshot)) => {
                         self.note_read(&dir, false);
                         if let Some(ed) = self.editor.as_mut() {
@@ -10608,7 +10610,7 @@ impl NoteCraftApp {
             return;
         };
         let strokes = pad.held_strokes();
-        let (Some(picture), Some(bounds)) = (crate::ink_text::picture(&strokes), pad.held_bounds()) else {
+        let (Some(picture), Some(bounds)) = (crate::ink_text::picture(&strokes), crate::ink_text::bounds(&strokes)) else {
             self.say(crate::tl_id!("ui.ink_to_text_no_writing"));
             return;
         };
@@ -10633,14 +10635,29 @@ impl NoteCraftApp {
         }
         self.take_saves(true);
         self.take_ink_save(true);
-        let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable && self.pad.as_ref().is_some_and(|pad| pad.holding() > 0)) else {
+        let (Some(pad), Some(ed)) = (self.pad.as_ref().filter(|pad| pad.holding() > 0), self.editor.as_mut().filter(|ed| ed.writable)) else {
             self.say(crate::tl_id!("ui.ink_to_text_pick_up_first"));
             return false;
         };
+        let mut converted = pad.clone();
+        if !converted.delete_held_writing() {
+            self.say(crate::tl_id!("ui.ink_to_text_no_writing"));
+            return false;
+        }
         // The page as it is now is the step Undo comes back to, whatever was not yet remembered.
         Self::remember_edit(ed);
         let page = ed.dir.clone();
-        let before = (ed.body.clone(), ed.boxes.clone(), ed.blocks.len(), ed.caret.clone(), ed.arranged, ed.dirty_since);
+        let before = (
+            ed.body.clone(),
+            ed.boxes.clone(),
+            ed.blocks.clone(),
+            ed.caret.clone(),
+            ed.arranged,
+            ed.dirty_since,
+            ed.ink_files.clone(),
+            ed.columns.clone(),
+            ed.justified.clone(),
+        );
         // The boxes count every block, so the new box's blocks are its own (see `container::fit`).
         ed.boxes = notecraft_model::container::fit(&ed.boxes, ed.blocks.len(), 600.0);
         let count = lines.len();
@@ -10652,20 +10669,23 @@ impl NoteCraftApp {
         ed.boxes.push(notecraft_model::Container::new(x, y, width, count));
         ed.arranged = true;
         ed.caret = None;
-        ed.rebuild_body();
+        // Serialize the final reference state and its shifted layout in the same page write.
+        // The old drawing stays on disk until that succeeds. If interrupted before the ink
+        // write, the next open can adopt the surviving drawing without shifting other blocks.
+        ed.ink_files.retain(|name| name != crate::inkpad::FILE);
+        if converted.strokes() > 0 {
+            ed.ink_files.push(crate::inkpad::FILE.to_owned());
+            ed.ink_files.sort();
+        }
+        let (renamed_ink, marks) = Self::name_ink(ed);
+        if !renamed_ink {
+            ed.rebuild_body();
+        }
         Self::mark_dirty_from_blocks(ed);
 
-        // Keep the original drawing until the replacement text is safely on disk. A stop
-        // between the two writes may leave both, but it must never leave neither.
-        if !self.save_page_here() {
+        if !self.save_page_here(marks) {
             if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dir == page) {
-                let (body, boxes, blocks, caret, arranged, dirty_since) = before;
-                ed.body = body;
-                ed.boxes = boxes;
-                ed.blocks.truncate(blocks);
-                ed.caret = caret;
-                ed.arranged = arranged;
-                ed.dirty_since = dirty_since;
+                (ed.body, ed.boxes, ed.blocks, ed.caret, ed.arranged, ed.dirty_since, ed.ink_files, ed.columns, ed.justified) = before;
             }
             return false;
         }
@@ -10678,21 +10698,15 @@ impl NoteCraftApp {
                 #[cfg(unix)]
                 std::fs::File::open(&page)?.sync_all()?;
             }
-            // If writing the drawing fails, leave the live drawing and its selection intact.
-            let mut converted = self.pad.clone().ok_or(std::io::ErrorKind::NotFound)?;
-            converted.delete_held();
-            converted.save()?;
-            self.pad = Some(converted);
-            Ok::<(), std::io::Error>(())
+            converted.save()
         })();
-        // The new drawing no longer needs an ink line if its last strokes went.
-        // Record that change with the text so one Undo and Redo cover both.
         if saved.is_ok() {
+            // Keep the two history steps together, regardless of how long the writes took.
+            converted.settle();
+            self.pad = Some(converted);
+        } else {
+            // Leave the live drawing selected and restore the reference to any surviving ink.
             self.sync_ink_reference();
-        }
-        // Keep the two history steps together even when the layout writes were slow.
-        if let Some(pad) = self.pad.as_mut() {
-            pad.settle();
         }
         if let Some(ed) = self.editor.as_mut() {
             Self::remember_edit(ed);
@@ -21407,6 +21421,23 @@ mod page_open_tests {
     }
 
     #[test]
+    fn page_navigation_keys_wait_for_the_ink_to_text_review() {
+        let (_t, sample, mut h) = window("page-open-review-keys");
+        h.state_mut().open_path(&sample.md_page.to_string_lossy());
+        assert!(h.state().nav.can_back(), "there is a previous page");
+        h.state_mut().picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Handwriting, Vec::new(), None));
+        let back = egui::Event::Key { key: Key::ArrowLeft, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::ALT };
+        h.input_mut().events.push(back.clone());
+        h.step();
+        assert!(h.state().nav.can_back(), "the review keeps the page history unchanged");
+        assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "the review stays on this page");
+        h.state_mut().picture_text = None;
+        h.input_mut().events.push(back);
+        step_until(&mut h, |h| shown(h).as_deref() == Some(sample.html_page.as_path()));
+        assert_eq!(shown(&h).as_deref(), Some(sample.html_page.as_path()), "Back works again after closing review");
+    }
+
+    #[test]
     fn ink_conversion_moves_saved_table_and_paragraph_layout_with_their_blocks() {
         use notecraft_ink::{Dab, Rgb, Stroke, Tool};
         use notecraft_model::{justify, tablecols};
@@ -21450,6 +21481,7 @@ mod page_open_tests {
         assert!(h.state_mut().insert_ink_text("Reviewed handwriting", bounds));
         let saved = notecraft_store::page::load_page(page).expect("read page before the next frame");
         assert!(saved.body.contains("Reviewed handwriting"), "replacement text reaches the page before the ink is removed");
+        assert!(!saved.body.contains("ink.svg"), "the saved body and shifted layout must agree before the next frame");
         assert!(!page.join("ink.svg").exists(), "successful conversion removes the original ink");
         assert_layout(h.state(), 0, 1);
         h.state_mut().undo();
