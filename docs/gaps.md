@@ -544,7 +544,9 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   XLSX or PPTX attachment's when LibreOffice is installed (it turns the document into a PDF in a
   temporary folder; the attachment is only read). A preview renders at most 200 pages, one shown
   at a time, and is not searchable or selectable as text: the text tab beside it is. Older Office
-  formats (DOC, XLS, PPT, ODT) are listed as other files. LibreOffice is given two minutes.
+  formats (DOC, XLS, PPT, ODT) are listed as other files. LibreOffice is given two minutes
+  total. A page that would exceed the preview’s image limits can still be opened in its usual
+  app, but is not rendered automatically.
 - **Live captions** (issue #300) caption the microphone chosen in the bar, recognised on this
   computer by the Whisper program that comes with NoteCraft (or the one chosen for dictation).
   Sound that NoteCraft or other programs play is not captioned: nothing records the computer's own
@@ -552,7 +554,7 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   heard so far every five seconds; a stretch is at most a minute, and the next starts at once. The
   browser and Android versions have no captions, and a build without the `voice` feature cannot
   open the microphone, which the bar says. Captions are not saved unless Insert into Page is
-  pressed.
+  pressed. Clear discards earlier words and starts a fresh stretch if listening.
 - **Containers are a first pass.** A page can hold several boxes, each with its own place,
   width and blocks; a box is moved by the bar along its top and resized by its right edge,
   and the arrangement is kept in the page's own file. Clicking open paper starts a new box

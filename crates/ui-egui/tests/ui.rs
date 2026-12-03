@@ -21713,13 +21713,14 @@ fn pdf_of_pages(texts: &[&str]) -> Vec<u8> {
 
 /// Steps frames until the code view's document preview is no longer rendering.
 fn wait_for_preview(h: &mut Harness<'_, NoteCraftApp>, name: &str) -> Value {
-    for _ in 0..600 {
+    let deadline = std::time::Instant::now() + Duration::from_secs(12);
+    while std::time::Instant::now() < deadline {
         pump(h);
         let preview = look_at(h)["codeView"]["preview"].clone();
         if preview["name"] == name && preview["status"] != "rendering" {
             return preview;
         }
-        std::thread::sleep(Duration::from_millis(20));
+        std::thread::sleep(Duration::from_millis(20).min(deadline.saturating_duration_since(std::time::Instant::now())));
     }
     panic!("the preview did not finish: {}", look_at(h)["codeView"]);
 }

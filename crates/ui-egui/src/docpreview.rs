@@ -46,6 +46,21 @@ impl Drop for StopWhenDropped {
     }
 }
 
+/// Keep only the current page in the image loaders. Release its URI when the last
+/// state holding it switches pages, replaces the preview, or drops the view.
+struct ShownPage {
+    index: usize,
+    uri: String,
+    bytes: egui::load::Bytes,
+    ctx: egui::Context,
+}
+
+impl Drop for ShownPage {
+    fn drop(&mut self) {
+        self.ctx.forget_image(&self.uri);
+    }
+}
+
 /// A preview of one attachment.
 #[derive(Clone)]
 pub struct Preview {
@@ -63,7 +78,7 @@ pub struct Preview {
     cancel: Arc<AtomicBool>,
     _guard: Arc<StopWhenDropped>,
     /// The bytes of the page shown, read once rather than every frame.
-    shown: Option<(usize, egui::load::Bytes)>,
+    shown: Option<Arc<ShownPage>>,
 }
 
 impl std::fmt::Debug for Preview {
@@ -182,15 +197,15 @@ impl Preview {
     }
 
     /// The picture of the page shown: its address for egui, and its bytes.
-    pub fn page_picture(&mut self) -> Option<(String, egui::load::Bytes)> {
+    pub fn page_picture(&mut self, ctx: &egui::Context) -> Option<(String, egui::load::Bytes)> {
         let rendered = self.rendered.clone()?;
         let path = rendered.pages().get(self.page)?;
         let uri = format!("bytes://preview/{}", path.to_string_lossy().replace('\\', "/"));
-        if self.shown.as_ref().map(|(page, _)| *page) != Some(self.page) {
+        if self.shown.as_ref().map(|page| page.index) != Some(self.page) {
             let bytes = std::fs::read(path).ok()?;
-            self.shown = Some((self.page, egui::load::Bytes::Shared(Arc::from(bytes))));
+            self.shown = Some(Arc::new(ShownPage { index: self.page, uri, bytes: egui::load::Bytes::Shared(Arc::from(bytes)), ctx: ctx.clone() }));
         }
-        self.shown.as_ref().map(|(_, bytes)| (uri, bytes.clone()))
+        self.shown.as_ref().map(|page| (page.uri.clone(), page.bytes.clone()))
     }
 }
 
@@ -217,7 +232,7 @@ mod tests {
         settle(&mut preview);
         assert_eq!(preview.status, Status::Ready);
         assert_eq!(preview.pages(), (3, 3));
-        let (_, bytes) = preview.page_picture().expect("the first page");
+        let (_, bytes) = preview.page_picture(&egui::Context::default()).expect("the first page");
         assert!(bytes.starts_with(b"\x89PNG"), "a page is a picture");
         preview.go_to(9);
         assert_eq!(preview.page, 2, "the last page is as far as it goes");

@@ -34,6 +34,17 @@ impl Rendered {
     }
 }
 
+const DEFAULT_SCALE: f32 = 2.0;
+// Automatic previews should not allocate an unbounded pixmap or start eight renderers at once.
+const PREVIEW_MAX_SIDE: f32 = 4096.0;
+const PREVIEW_MAX_PIXELS: f32 = 4_000_000.0;
+
+fn preview_dimensions_fit(width: f32, height: f32) -> bool {
+    let width = (width * DEFAULT_SCALE).floor();
+    let height = (height * DEFAULT_SCALE).floor();
+    (1.0..=PREVIEW_MAX_SIDE).contains(&width) && (1.0..=PREVIEW_MAX_SIDE).contains(&height) && width * height <= PREVIEW_MAX_PIXELS
+}
+
 /// How long LibreOffice may take to turn an Office document into a PDF.
 const OFFICE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
@@ -117,11 +128,27 @@ fn render_pdf_with(
     most: Option<usize>,
 ) -> Result<(Vec<PathBuf>, usize), String> {
     let data = Arc::new(fs::read(pdf_path).map_err(|e| format!("cannot read PDF for rendering: {e}"))?);
-    let total = Pdf::new(data.clone()).map_err(|e| format!("cannot parse PDF for rendering: {e:?}"))?.pages().len();
-    let count = most.map_or(total, |most| total.min(most));
+    let (total, count) = {
+        let pdf = Pdf::new(data.clone()).map_err(|e| format!("cannot parse PDF for rendering: {e:?}"))?;
+        let total = pdf.pages().len();
+        let count = most.map_or(total, |most| total.min(most));
+        if most.is_some() {
+            for (index, page) in pdf.pages().iter().take(count).enumerate() {
+                if cancel.load(std::sync::atomic::Ordering::Acquire) {
+                    return Err(CANCELLED.into());
+                }
+                let (width, height) = page.render_dimensions();
+                if !preview_dimensions_fit(width, height) {
+                    return Err(format!("PDF page {} is too large or has invalid dimensions for automatic preview", index + 1));
+                }
+            }
+        }
+        (total, count)
+    };
     let pages_dir = workspace.join("pages");
     fs::create_dir_all(&pages_dir).map_err(|e| format!("cannot create printout pages folder: {e}"))?;
-    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get).clamp(1, 8).min(count.max(1));
+    let thread_cap = if most.is_some() { 2 } else { 8 };
+    let threads = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get).clamp(1, thread_cap).min(count.max(1));
     let done = std::sync::atomic::AtomicUsize::new(0);
     let results: Vec<Result<Vec<(usize, PathBuf)>, String>> = std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
@@ -130,7 +157,7 @@ fn render_pdf_with(
                 scope.spawn(move || -> Result<Vec<(usize, PathBuf)>, String> {
                     let pdf = Pdf::new(data).map_err(|e| format!("cannot parse PDF for rendering: {e:?}"))?;
                     let interpreter = InterpreterSettings::default();
-                    let settings = RenderSettings { x_scale: 2.0, y_scale: 2.0, bg_color: WHITE, ..Default::default() };
+                    let settings = RenderSettings { x_scale: DEFAULT_SCALE, y_scale: DEFAULT_SCALE, bg_color: WHITE, ..Default::default() };
                     let mut mine = Vec::new();
                     for (index, page) in pdf.pages().iter().enumerate().take(count).skip(worker).step_by(threads) {
                         if cancel.load(std::sync::atomic::Ordering::Acquire) {
@@ -158,7 +185,13 @@ fn render_pdf_with(
 }
 
 /// Runs LibreOffice to make a PDF, stopping it when `cancel` is set or it takes too long.
-fn run_office(executable: &OsStr, source: &Path, workspace: &Path, cancel: &std::sync::atomic::AtomicBool) -> std::io::Result<std::process::Output> {
+fn run_office(
+    executable: &OsStr,
+    source: &Path,
+    workspace: &Path,
+    cancel: &std::sync::atomic::AtomicBool,
+    deadline: std::time::Instant,
+) -> std::io::Result<std::process::Output> {
     let mut child = Command::new(executable)
         .args(["--headless", "--convert-to", "pdf", "--outdir"])
         .arg(workspace)
@@ -166,12 +199,11 @@ fn run_office(executable: &OsStr, source: &Path, workspace: &Path, cancel: &std:
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::piped())
         .spawn()?;
-    let started = std::time::Instant::now();
     loop {
         if child.try_wait()?.is_some() {
             return child.wait_with_output();
         }
-        if cancel.load(std::sync::atomic::Ordering::Acquire) || started.elapsed() > OFFICE_TIMEOUT {
+        if cancel.load(std::sync::atomic::Ordering::Acquire) || std::time::Instant::now() >= deadline {
             let _ = child.kill();
             let _ = child.wait();
             let why = if cancel.load(std::sync::atomic::Ordering::Acquire) { CANCELLED } else { "LibreOffice took too long" };
@@ -183,11 +215,15 @@ fn run_office(executable: &OsStr, source: &Path, workspace: &Path, cancel: &std:
 
 fn office_to_pdf(source: &Path, workspace: &Path, cancel: &std::sync::atomic::AtomicBool) -> Result<PathBuf, String> {
     let mut last_error = String::new();
+    let deadline = std::time::Instant::now() + OFFICE_TIMEOUT;
     for executable in office_renderers() {
         if cancel.load(std::sync::atomic::Ordering::Acquire) {
             return Err(CANCELLED.into());
         }
-        match run_office(&executable, source, workspace, cancel) {
+        if std::time::Instant::now() >= deadline {
+            return Err("LibreOffice took too long".into());
+        }
+        match run_office(&executable, source, workspace, cancel, deadline) {
             Err(error) if error.to_string() == CANCELLED => return Err(CANCELLED.into()),
             Ok(output) if output.status.success() => {
                 let stem: OsString = source.file_stem().map(OsStr::to_os_string).unwrap_or_else(|| OsString::from("printout"));
@@ -332,6 +368,17 @@ pub(crate) mod tests {
     use std::fs;
     use std::io::Write as IoWrite;
     use std::path::Path;
+
+    #[test]
+    fn preview_bounds_keep_normal_pages_and_reject_oversize_or_invalid_dimensions() {
+        let fits = super::preview_dimensions_fit;
+        assert!(fits(595.0, 842.0));
+        assert!(!fits(1500.0, 1500.0));
+        assert!(!fits(2500.0, 100.0));
+        assert!(!fits(f32::NAN, 100.0));
+        assert!(!fits(0.0, 100.0));
+        assert!(!fits(0.1, 100.0));
+    }
 
     #[test]
     fn two_printout_workspaces_in_a_row_never_share_a_name() {

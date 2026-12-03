@@ -508,7 +508,7 @@ fn document_preview(ui: &mut Ui, state: &mut State, entry: &Entry, path: &Path, 
             }
             let width = (ui.available_width() - 16.0).max(80.0) * preview.zoom;
             let page = preview.page;
-            if let Some((uri, bytes)) = preview.page_picture() {
+            if let Some((uri, bytes)) = preview.page_picture(ui.ctx()) {
                 egui::ScrollArea::both().id_salt(("doc-preview", page)).auto_shrink([false, false]).show(ui, |ui| {
                     let image = egui::Image::from_bytes(uri, bytes).fit_to_exact_size(vec2(width, f32::INFINITY));
                     ui.add(image).on_hover_text(crate::i18n::format_message_id(

@@ -114,9 +114,10 @@ impl Captions {
 
     /// The text of stretch `session`, which a newer reading of it replaces.
     fn heard_in(&mut self, session: u64, words: &str) {
-        match self.heard.iter_mut().find(|(s, _)| *s == session) {
-            Some((_, text)) => *text = words.trim().to_string(),
-            None => self.heard.push((session, words.trim().to_string())),
+        let words = words.trim().to_string();
+        match self.heard.binary_search_by_key(&session, |(id, _)| *id) {
+            Ok(index) => self.heard[index].1 = words,
+            Err(index) => self.heard.insert(index, (session, words)),
         }
     }
 }
@@ -164,8 +165,15 @@ impl NoteCraftApp {
     /// Closes the microphone. Words already heard are still finished and shown.
     pub fn stop_live_captions(&mut self) {
         if let Some(runtime) = self.captions.runtime.take() {
-            runtime.stop();
-            self.captions.finishing.push((self.captions.session, runtime));
+            if self.captions.listening == Listening::Starting {
+                // No sound has been reported yet. Wait for the cancelled worker to
+                // release the device before showing the microphone as closed.
+                runtime.cancel();
+                drop(runtime);
+            } else {
+                runtime.stop();
+                self.captions.finishing.push((self.captions.session, runtime));
+            }
         }
         self.captions.listening = Listening::Off;
         self.captions.level = 0.0;
@@ -221,9 +229,13 @@ impl NoteCraftApp {
                 RuntimeEvent::Stopped { session } if session == self.captions.session => {
                     if let Some(runtime) = self.captions.runtime.take() {
                         self.captions.finishing.push((session, runtime));
-                        if let Err(why) = self.start_caption_stretch() {
-                            self.captions.problem = Some(why);
-                            self.captions.listening = Listening::Off;
+                        self.captions.level = 0.0;
+                        match self.start_caption_stretch() {
+                            Ok(()) => self.captions.listening = Listening::Starting,
+                            Err(why) => {
+                                self.captions.problem = Some(why);
+                                self.captions.listening = Listening::Off;
+                            }
                         }
                     }
                 }
@@ -394,7 +406,14 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.captions_copied"));
         }
         if clear {
+            // A decoder sends cumulative revisions, not an append-only stream. Drop the
+            // pre-clear audio and its pending revisions, then start a clean stretch.
+            let resume = self.captions.runtime.is_some();
+            self.captions.close_microphone();
             self.captions.heard.clear();
+            if resume {
+                self.start_live_captions();
+            }
         }
         if close {
             self.close_live_captions();
@@ -470,6 +489,13 @@ mod tests {
             app.poll_captions();
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
+    }
+
+    #[test]
+    fn late_caption_stretches_keep_recording_order() {
+        let (_t, mut app) = app(PageFormat::Html);
+        app.take_caption_events(vec![words(2, 1, "second", false), words(1, 1, "first", true), words(2, 2, "second revised", true)]);
+        assert_eq!(app.captions.text(), "first second revised");
     }
 
     /// Issue #300: what the recogniser says is shown as it is heard, a newer reading of a stretch
