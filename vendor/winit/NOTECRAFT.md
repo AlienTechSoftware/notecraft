@@ -6,7 +6,7 @@ not report two kinds of Wayland input that NoteCraft needs on Linux, and no
 0.30.x release will add them: the 0.30 backport of pinch gestures
 (rust-windowing/winit#4778) was closed without being merged.
 
-Two changes, both in the Wayland backend only:
+Two changes in the Wayland backend:
 
 - `src/platform_impl/linux/wayland/seat/pointer/pointer_gesture.rs` reports
   touchpad pinch and rotation (`zwp_pointer_gestures_v1`) as
@@ -19,6 +19,17 @@ Two changes, both in the Wayland backend only:
   tablet protocol gets them as tool buttons, and without this they did
   nothing, where every other program had a right click.
 
+A third change is in the Android backend:
+
+- `src/platform_impl/android/mod.rs` gives a touch a force only when Android
+  says the tool is a stylus or its eraser end. The released crate gave every
+  contact a force, fingers included, so NoteCraft took every finger for a pen:
+  a tap on the page in Type picked up the pen (NoteCraft #665), and fingers
+  could not be told from the pen (#667, #670). A contact Android marks as a
+  palm, by its tool type or by lifting it with `FLAG_CANCELED`, is reported as
+  cancelled rather than ended. Its tests compile only for Android:
+  `cargo check --lib --tests --target aarch64-linux-android --no-default-features --features android-native-activity,rwh_06`.
+
 `src/event.rs` and `src/changelog/unreleased.md` document the events on Wayland.
 Windows, macOS, X11 and the web build behave as the released crate does.
 
@@ -30,5 +41,6 @@ cd vendor/winit && cargo test --lib --features wayland,x11 --target-dir target -
 
 `cargo xtask pre-push` builds the copy as part of the app but does not run these tests.
 
-When egui moves to a winit release that reports these events on Wayland, remove
-this copy and its line in the workspace `[patch.crates-io]`.
+When egui moves to a winit release that reports these events on Wayland and
+gives an Android finger no force, remove this copy and its line in the
+workspace `[patch.crates-io]`.

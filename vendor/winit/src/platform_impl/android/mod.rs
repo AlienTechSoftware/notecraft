@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use android_activity::input::{InputEvent, KeyAction, Keycode, MotionAction};
+use android_activity::input::{InputEvent, KeyAction, Keycode, MotionAction, ToolType};
 use android_activity::{
     AndroidApp, AndroidAppWaker, ConfigurationRef, InputStatus, MainEvent, Rect,
 };
@@ -401,7 +401,18 @@ impl<T: 'static> EventLoop<T> {
                             },
                         };
 
+                    // NoteCraft patch: Android cancels a contact it has judged to be a palm by
+                    // lifting it with FLAG_CANCELED (MotionEvent, API 33). The NDK headers this
+                    // build uses do not name the flag, so its value is written out here.
+                    const FLAG_CANCELED: u32 = 0x20;
+                    let canceled = motion_event.flags().0 & FLAG_CANCELED != 0;
                     for pointer in pointers {
+                        let (phase, force) = touch_phase_and_force(
+                            phase,
+                            canceled,
+                            pointer.tool_type(),
+                            pointer.pressure(),
+                        );
                         let location =
                             PhysicalPosition { x: pointer.x() as _, y: pointer.y() as _ };
                         trace!(
@@ -415,7 +426,7 @@ impl<T: 'static> EventLoop<T> {
                                 phase,
                                 location,
                                 id: pointer.pointer_id() as u64,
-                                force: Some(Force::Normalized(pointer.pressure() as f64)),
+                                force,
                             }),
                         };
                         callback(event, self.window_target());
@@ -1137,5 +1148,67 @@ impl VideoModeHandle {
 
     pub fn monitor(&self) -> MonitorHandle {
         self.monitor.clone()
+    }
+}
+
+/// NoteCraft patch: what a contact on the glass is, as `Touch` says it.
+///
+/// The released crate gives every contact a force, the pressure Android reports, and a finger
+/// reports one too. Applications that read a force as a pen (as egui apps do: a pen on Windows
+/// is the only touch there that carries one) then took every finger for a pen. Android names
+/// the tool of each contact, so only a stylus or its eraser end reports a force here, and a
+/// finger, a mouse or an unknown tool reports none. A contact Android has judged to be a palm,
+/// by its tool or by lifting it with `FLAG_CANCELED`, is cancelled rather than ended, so it
+/// does not finish as a tap.
+fn touch_phase_and_force(
+    phase: event::TouchPhase,
+    canceled: bool,
+    tool: ToolType,
+    pressure: f32,
+) -> (event::TouchPhase, Option<Force>) {
+    let palm = tool == ToolType::Palm;
+    let phase = if palm || (canceled && phase == event::TouchPhase::Ended) {
+        event::TouchPhase::Cancelled
+    } else {
+        phase
+    };
+    let force = match tool {
+        ToolType::Stylus | ToolType::Eraser => Some(Force::Normalized(pressure as f64)),
+        _ => None,
+    };
+    (phase, force)
+}
+
+#[cfg(test)]
+mod notecraft_touch_tests {
+    use super::*;
+
+    #[test]
+    fn only_a_pen_reports_a_force() {
+        let (phase, force) =
+            touch_phase_and_force(event::TouchPhase::Started, false, ToolType::Finger, 0.7);
+        assert_eq!((phase, force), (event::TouchPhase::Started, None));
+        let (_, force) =
+            touch_phase_and_force(event::TouchPhase::Moved, false, ToolType::Stylus, 0.5);
+        assert_eq!(force, Some(Force::Normalized(0.5)));
+        let (_, force) =
+            touch_phase_and_force(event::TouchPhase::Moved, false, ToolType::Eraser, 0.25);
+        assert_eq!(force, Some(Force::Normalized(0.25)));
+        let (_, force) =
+            touch_phase_and_force(event::TouchPhase::Moved, false, ToolType::Mouse, 1.0);
+        assert_eq!(force, None);
+    }
+
+    #[test]
+    fn a_palm_is_cancelled_not_lifted() {
+        let (phase, _) =
+            touch_phase_and_force(event::TouchPhase::Ended, true, ToolType::Finger, 0.3);
+        assert_eq!(phase, event::TouchPhase::Cancelled);
+        let (phase, _) =
+            touch_phase_and_force(event::TouchPhase::Moved, false, ToolType::Palm, 0.3);
+        assert_eq!(phase, event::TouchPhase::Cancelled);
+        let (phase, _) =
+            touch_phase_and_force(event::TouchPhase::Ended, false, ToolType::Finger, 0.3);
+        assert_eq!(phase, event::TouchPhase::Ended);
     }
 }
