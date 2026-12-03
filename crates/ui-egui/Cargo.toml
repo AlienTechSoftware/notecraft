@@ -52,6 +52,13 @@ web-time = { workspace = true }
 
 [target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))'.dependencies]
 craft-voice-runtime = { workspace = true }
+tempfile = "3"
+
+[target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
+rustix = { version = "1", features = ["fs", "process"] }
+
+[target.'cfg(windows)'.dependencies]
+clipboard-win = "5.4.1"
 
 # The system file dialogs and the system clipboard. Android has neither through these crates:
 # its file picker and clipboard are Java services (see `filepicker.android.rs` and
@@ -75,6 +82,8 @@ egui_kittest = { workspace = true }
 notecraft-ocr = { workspace = true }
 # The icon tests share one offscreen GPU device instead of building one per picture.
 egui-wgpu = "0.37"
+# Live captions' tests script what the recogniser says (issue #300).
+craft-voice-core = { workspace = true }
 
 
 

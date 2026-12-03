@@ -27,8 +27,11 @@ pub mod containers;
 pub mod control;
 pub mod customtags;
 pub mod datetime;
+pub mod docpreview;
 pub mod fling;
 pub mod fscache;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub mod screenclip;
 pub mod spelling;
 pub mod update;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]

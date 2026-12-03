@@ -126,9 +126,10 @@ jobs:
             runner: macos-26
             retry-runner: macos-15
             build-jobs: "3"
+            timeout-minutes: 150
     # Try the other Apple Silicon image when the job is rerun.
     runs-on: ${{ github.run_attempt > 1 && matrix.retry-runner || matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.timeout-minutes || 90 }}
     env:
       CARGO_BUILD_JOBS: ${{ matrix.build-jobs }}
     steps:
@@ -197,9 +198,23 @@ jobs:
           path: target/devx/timings.jsonl
           key: devx-timing-v1-${{ matrix.platform }}-${{ hashFiles('rust-toolchain.toml') }}-${{ github.run_id }}
 
+      # On macOS, run the voice checks here to use the same Apple Silicon runner and Rust setup.
+      - name: Check macOS microphone metadata
+        if: matrix.platform == 'macos'
+        run: plutil -lint packaging/OSX/Info.plist.in packaging/OSX/entitlements.plist
+      - name: Lint voice feature
+        if: matrix.platform == 'macos'
+        run: &voice_clippy cargo clippy -p craft-voice-core -p craft-voice-runtime -p notecraft-ui-egui -p notecraft --all-targets --locked --features craft-voice-runtime/microphone,notecraft/voice -- -D warnings
+      - name: Test voice core and runtime
+        if: matrix.platform == 'macos'
+        run: &voice_runtime_test cargo test -p craft-voice-core -p craft-voice-runtime --locked --features craft-voice-runtime/microphone
+      - name: Test voice UI
+        if: matrix.platform == 'macos'
+        run: &voice_ui_test cargo test -p notecraft-ui-egui --locked --features voice --lib app::voice
+
   voice:
-    # The optional dictation feature is off in default builds, so the workspace jobs above never
-    # compile it. Build, lint and test it here, with the ALSA headers the microphone needs.
+    # The optional dictation feature is off in default builds. macOS runs it in
+    # build/test above; Linux and Windows keep separate jobs.
     name: voice (${{ matrix.platform }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -211,10 +226,7 @@ jobs:
             runner: ubuntu-24.04
           - platform: windows
             runner: windows-2025
-          - platform: macos
-            runner: macos-26
-            retry-runner: macos-15
-    runs-on: ${{ github.run_attempt > 1 && matrix.retry-runner || matrix.runner }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -227,12 +239,12 @@ jobs:
         with:
           key: voice
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: Check macOS microphone metadata
-        if: matrix.platform == 'macos'
-        run: plutil -lint packaging/OSX/Info.plist.in packaging/OSX/entitlements.plist
-      - run: cargo clippy -p craft-voice-core -p craft-voice-runtime -p notecraft-ui-egui -p notecraft --all-targets --locked --features craft-voice-runtime/microphone,notecraft/voice -- -D warnings
-      - run: cargo test -p craft-voice-core -p craft-voice-runtime --locked --features craft-voice-runtime/microphone
-      - run: cargo test -p notecraft-ui-egui --locked --features voice --lib app::voice
+      - name: Lint voice feature
+        run: *voice_clippy
+      - name: Test voice core and runtime
+        run: *voice_runtime_test
+      - name: Test voice UI
+        run: *voice_ui_test
 
   static:
     name: static checks
@@ -273,9 +285,11 @@ jobs:
           - platform: windows
             runner: windows-2025
             binary: cargo-llvm-cov.exe
+          # Keep native Apple Silicon coverage for main and manual runs. On PRs and
+          # merge groups, enforce the same macOS floor on Intel without using a second ARM runner.
           - platform: macos
-            runner: macos-26
-            retry-runner: macos-15
+            runner: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'macos-15-intel' || 'macos-26' }}
+            retry-runner: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && 'macos-26-intel' || 'macos-15' }}
             binary: cargo-llvm-cov
     runs-on: ${{ github.run_attempt > 1 && matrix.retry-runner || matrix.runner }}
     timeout-minutes: 90

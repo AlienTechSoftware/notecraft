@@ -269,7 +269,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	Bu oturumda benzer eksik simgeler hakkında bir daha uyarma
 @id	ui.do_not_warn_again_for_this_file_type_this_session	Bu oturumda bu dosya türü için bir daha uyarma
 @id	ui.dock_to_desktop	Masaüstüne sabitle
-@id	ui.document_renderer_coming_soon	Belge işleyici yakında geliyor
 @id	ui.don_t_show_this_again_in_this_session	Bu oturumda bunu bir daha gösterme
 @id	ui.don_t_show_this_ever	Bunu bir daha hiç gösterme
 @id	ui.draw	Çiz
@@ -398,7 +397,6 @@
 @id	ui.keep_this_window_above_the_others	Bu pencereyi diğerlerinin üzerinde tut
 @id	ui.kept_the_original_drawing_file_path	Bu sayfanın çizim dosyasında NoteCraft'ın düzenleyemediği çizgiler vardı. Dosyanın özgün hâli {path} olarak saklandı.
 @id	ui.label	etiket
-@id	ui.label_not_built	{label} (henüz geliştirilmedi)
 @id	ui.label_not_built_yet	{label}: henüz geliştirilmedi
 @id	ui.label_nothing_to_action	{label}: {action} için bir şey yok
 @id	ui.language_click_to_change_it	{language}. Değiştirmek için tıklayın.
@@ -636,7 +634,6 @@
 @id	ui.read_back_from_it_2	Buradan\ngeri oku
 @id	ui.read_back_rows_rows_and_columns_columns	{rows} satır ve {columns} sütun geri okundu
 @id	ui.read_only	salt okunur
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	Salt okunur metin çıkarma. Tam belge görüntüleme özelliği yakında geliyor.
 @id	ui.ready_2	Hazır
 @id	ui.recently_opened	Son açılanlar
 @id	ui.recording	Kayıt
@@ -747,7 +744,6 @@
 @id	ui.text	Metin
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	Metin incelemesi aşağıda gösterilmektedir.
 @id	ui.text_run_direction	Metin parçası yönü
 @id	ui.thank_you_for_trying_notecraft	NoteCraft'ı denediğiniz için teşekkür ederiz!
 @id	ui.that_file_has_nothing_in_it_to_put_back	Bu dosyada geri yüklenecek bir şey yok
