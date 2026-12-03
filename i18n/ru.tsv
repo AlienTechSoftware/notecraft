@@ -207,7 +207,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	Больше не предупреждать об аналогичных отсутствующих иконках в этой сессии
 @id	ui.do_not_warn_again_for_this_file_type_this_session	Больше не предупреждать для этого типа файлов в этой сессии
 @id	ui.dock_to_desktop	Закрепить на рабочем столе
-@id	ui.document_renderer_coming_soon	Рендерер документов скоро появится
 @id	ui.don_t_show_this_again_in_this_session	Больше не показывать это в этой сессии
 @id	ui.don_t_show_this_ever	Больше никогда не показывать
 @id	ui.draw	Рисовать
@@ -324,7 +323,6 @@
 @id	ui.keep_this_window_above_the_others	Держать это окно поверх остальных
 @id	ui.kept_the_original_drawing_file_path	Файл рисунка этой страницы содержал линии, которые NoteCraft не может изменить. Исходный файл сохранён как {path}.
 @id	ui.label	метка
-@id	ui.label_not_built	{label} (не реализовано)
 @id	ui.label_not_built_yet	{label}: ещё не реализовано
 @id	ui.label_nothing_to_action	{label}: нечего {action}
 @id	ui.language_click_to_change_it	{language}. Нажмите, чтобы изменить.
@@ -559,7 +557,6 @@
 @id	ui.read_back_from_it_2	Прочитать \n обратно из него
 @id	ui.read_back_rows_rows_and_columns_columns	Прочитать {rows} строк и {columns} столбцов
 @id	ui.read_only	только для чтения
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	Извлечение текста только для чтения. Полное отображение документа скоро будет доступно.
 @id	ui.ready_2	Готово
 @id	ui.recently_opened	Недавно открытые
 @id	ui.recording	Запись
@@ -661,7 +658,6 @@
 @id	ui.text	Текст
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	Инспекция текста показана ниже.
 @id	ui.text_run_direction	Направление текста
 @id	ui.thank_you_for_trying_notecraft	Спасибо за использование NoteCraft!
 @id	ui.that_file_has_nothing_in_it_to_put_back	В этом файле нет данных для восстановления

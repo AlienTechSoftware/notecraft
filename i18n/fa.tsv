@@ -207,7 +207,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	هشدار مشابه برای آیکون‌های گم‌شده در این جلسه نشان داده نشود
 @id	ui.do_not_warn_again_for_this_file_type_this_session	هشدار مشابه برای این نوع فایل در این جلسه نشان داده نشود
 @id	ui.dock_to_desktop	چسباندن به دسکتاپ
-@id	ui.document_renderer_coming_soon	رندرکننده سند به زودی
 @id	ui.don_t_show_this_again_in_this_session	این پیام را دیگر در این جلسه نشان نده
 @id	ui.don_t_show_this_ever	این پیام را هرگز نشان نده
 @id	ui.draw	نقاشی
@@ -324,7 +323,6 @@
 @id	ui.keep_this_window_above_the_others	این پنجره را بالای سایر پنجره‌ها نگه دارید
 @id	ui.kept_the_original_drawing_file_path	فایل طراحی این صفحه خط‌هایی داشت که NoteCraft نمی‌تواند ویرایش کند. فایل اصلی با نام {path} نگه داشته شد.
 @id	ui.label	برچسب
-@id	ui.label_not_built	{label} (ساخته نشده)
 @id	ui.label_not_built_yet	{label}: هنوز ساخته نشده
 @id	ui.label_nothing_to_action	{label}: چیزی برای {action} وجود ندارد
 @id	ui.language_click_to_change_it	{language}. برای تغییر کلیک کنید.
@@ -559,7 +557,6 @@
 @id	ui.read_back_from_it_2	بازخوانی \n از آن
 @id	ui.read_back_rows_rows_and_columns_columns	بازخوانی {rows} سطر و {columns} ستون
 @id	ui.read_only	فقط خواندنی
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	استخراج متن فقط خواندنی. رندر کامل سند به زودی.
 @id	ui.ready_2	آماده
 @id	ui.recently_opened	اخیراً باز شده
 @id	ui.recording	ضبط
@@ -661,7 +658,6 @@
 @id	ui.text	متن
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	بازرسی متن در زیر نمایش داده می‌شود.
 @id	ui.text_run_direction	جهت اجرای متن
 @id	ui.thank_you_for_trying_notecraft	ممنون که NoteCraft را امتحان کردید!
 @id	ui.that_file_has_nothing_in_it_to_put_back	این فایل چیزی برای بازگرداندن ندارد

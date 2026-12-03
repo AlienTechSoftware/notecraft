@@ -210,7 +210,6 @@
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	لا تنبه بشأن أيقونات مفقودة مماثلة مرة أخرى في هذه الجلسة
 @id	ui.do_not_warn_again_for_this_file_type_this_session	لا تنبه مرة أخرى لهذا النوع من الملفات في هذه الجلسة
 @id	ui.dock_to_desktop	ربط سطح المكتب
-@id	ui.document_renderer_coming_soon	عارض المستندات قريبًا
 @id	ui.don_t_show_this_again_in_this_session	لا تظهر هذا مرة أخرى في هذه الجلسة
 @id	ui.don_t_show_this_ever	لا تظهر هذا أبدًا
 @id	ui.draw	رسم
@@ -327,7 +326,6 @@
 @id	ui.keep_this_window_above_the_others	إبقاء هذه النافذة فوق النوافذ الأخرى
 @id	ui.kept_the_original_drawing_file_path	احتوى ملف الرسم في هذه الصفحة على خطوط لا يستطيع NoteCraft تحريرها. تم الاحتفاظ بالملف الأصلي باسم {path}.
 @id	ui.label	تسمية
-@id	ui.label_not_built	{label} (غير مبنٍ)
 @id	ui.label_not_built_yet	{label}: لم يُبنَ بعد
 @id	ui.label_nothing_to_action	{label}: لا شيء لـ {action}
 @id	ui.language_click_to_change_it	{language}. انقر لتغييره.
@@ -562,7 +560,6 @@
 @id	ui.read_back_from_it_2	\nقراءة منه
 @id	ui.read_back_rows_rows_and_columns_columns	{rows} قراءة الصفوف و{columns} قراءة الأعمدة
 @id	ui.read_only	للقراءة فقط
-@id	ui.read_only_text_extraction_full_document_rendering_is_coming_soon	استخراج النص للقراءة فقط. عرض المستند الكامل سيأتي قريباً.
 @id	ui.ready_2	جاهز
 @id	ui.recently_opened	مفتوح مؤخراً
 @id	ui.recording	تسجيل
@@ -664,7 +661,6 @@
 @id	ui.text	نص
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_inspection_is_shown_below	يظهر فحص النص أدناه.
 @id	ui.text_run_direction	اتجاه سريان النص
 @id	ui.thank_you_for_trying_notecraft	شكراً لمحاولة NoteCraft!
 @id	ui.that_file_has_nothing_in_it_to_put_back	هذا الملف لا يحتوي على شيء يمكن إعادته
