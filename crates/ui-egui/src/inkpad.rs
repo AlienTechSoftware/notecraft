@@ -677,6 +677,7 @@ pub fn show(
     pressure: f32,
     t: &Tokens,
     zoom: f32,
+    modal_owns_keys: bool,
 ) -> bool {
     use crate::ribbon::Pointer;
     let dark_page = crate::theme::luminance(t.editor) < DARK_PAGE;
@@ -1009,8 +1010,8 @@ pub fn show(
         }
         Pointer::Write | Pointer::Pan | Pointer::Laser | Pointer::Eyedropper(_) => {}
     }
-    // Delete throws away whatever is held, however it was picked up.
-    if !pad.held.is_empty() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
+    // Delete throws away whatever is held, unless the keyboard belongs to a dialog.
+    if !modal_owns_keys && !pad.held.is_empty() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
         changed |= pad.delete_held();
     }
     pad.dirty |= changed;
@@ -1824,7 +1825,7 @@ mod tests {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
             let mut out = ctx.run_ui(input, |ui| {
                 let body = egui::Rect::from_min_size(egui::pos2(0.0, -scrolled), vec2(800.0, 2000.0));
-                show(ui, body, body, body.min, pad, pen, 1.0, &tokens, zoom);
+                show(ui, body, body, body.min, pad, pen, 1.0, &tokens, zoom, false);
             });
             out.textures_delta.clear();
             out.shapes.len()
@@ -1864,7 +1865,7 @@ mod tests {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
             let mut out = ctx.run_ui(input, |ui| {
                 let body = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 2000.0));
-                show(ui, body, body, body.min, pad, pen, 1.0, &tokens, 1.5);
+                show(ui, body, body, body.min, pad, pen, 1.0, &tokens, 1.5, false);
             });
             out.textures_delta.clear();
             out.shapes.iter().map(|s| s.shape.visual_bounding_rect()).fold(egui::Rect::NOTHING, |a, b| a.union(b))
@@ -1905,7 +1906,7 @@ mod tests {
             ui.set_clip_rect(view);
             // The page, scrolled so its top is 300 points above the view.
             let body = egui::Rect::from_min_size(egui::pos2(0.0, -100.0), vec2(800.0, 2000.0));
-            show(ui, body, body, body.min, &mut pad, pen, 1.0, &tokens, 1.0);
+            show(ui, body, body, body.min, &mut pad, pen, 1.0, &tokens, 1.0, false);
         });
         out.textures_delta.clear();
         assert!(!out.shapes.is_empty(), "the stroke is painted");
@@ -1923,7 +1924,7 @@ mod tests {
         let tokens = crate::theme::Tokens::for_theme(crate::theme::Theme { mode: crate::theme::Mode::Light, accent: crate::theme::Accent::Default });
         let mut out = ctx.run_ui(input, |ui| {
             let body = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0));
-            show(ui, body, body, egui::Pos2::ZERO, pad, pen, pressure, &tokens, 1.0);
+            show(ui, body, body, egui::Pos2::ZERO, pad, pen, pressure, &tokens, 1.0, false);
         });
         // egui insists the frame's texture changes are taken; a test has nowhere to put them.
         out.textures_delta.clear();

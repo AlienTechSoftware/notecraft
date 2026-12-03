@@ -4554,6 +4554,7 @@ fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
         let bounds: Vec<f64> = ink["bounds"].as_array().expect("bounds").iter().map(|v| v.as_f64().expect("a number")).collect();
         let blocks = look(&mut h)["page"]["blocks"].as_u64().expect("blocks");
         let before = h.state().body().unwrap_or_default().to_string();
+        assert!(before.contains("ink.svg"), "the original page names its ink");
 
         // Lasso round both.
         h.get_by_label("Lasso Select").click();
@@ -4571,12 +4572,13 @@ fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
 
         let open_review = |h: &mut Harness<'_, NoteCraftApp>| {
             h.get_by_label("Ink to Text").click();
-            for _ in 0..100 {
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            while std::time::Instant::now() < deadline {
                 settle(h);
                 if h.query_by_label("Reading the text in the picture...").is_none() {
                     return;
                 }
-                std::thread::sleep(Duration::from_millis(20));
+                std::thread::sleep(Duration::from_millis(20).min(deadline.saturating_duration_since(std::time::Instant::now())));
             }
             panic!("the handwriting was never read");
         };
@@ -4593,6 +4595,12 @@ fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
             h.query_all(egui_kittest::kittest::by().label_contains("Reads handwriting in the Latin alphabet")).next().is_some(),
             "it names the languages it reads"
         );
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).focus();
+        for key in [egui::Key::Backspace, egui::Key::Delete] {
+            h.key_press(key);
+            settle(&mut h);
+            assert_eq!(look(&mut h)["ink"]["holding"].as_u64(), Some(2), "review keys cannot remove the held strokes");
+        }
         h.get_by_label("Cancel").click();
         settle(&mut h);
         assert!(h.query_by_label("Insert Text").is_none(), "Cancel closes it");
@@ -4622,7 +4630,7 @@ fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
         assert!(h.query_by_label("Insert Text").is_none(), "the review closes");
         let now = look(&mut h);
         assert_eq!(now["ink"]["strokes"].as_u64(), Some(0), "the ink is gone: {}", now["ink"]);
-        assert_eq!(now["page"]["blocks"].as_u64(), Some(blocks + 2), "one paragraph a line, without the blank one");
+        assert_eq!(now["page"]["blocks"].as_u64(), Some(blocks + 1), "two paragraphs without the blank one, replacing the ink line");
         let body_now = h.state().body().unwrap_or_default().to_string();
         assert!(body_now.contains("Buy milk") && body_now.contains("Call Sam"), "the text is in the page: {body_now}");
         let last = now["page"]["containers"].as_array().expect("boxes").last().cloned().expect("a box");
@@ -4634,15 +4642,25 @@ fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
         }
         let file = page.join(if format == "md" { "index.md" } else { "index.html" });
         let mut saved = String::new();
-        for _ in 0..150 {
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while std::time::Instant::now() < deadline {
             settle(&mut h);
             saved = std::fs::read_to_string(&file).unwrap_or_default();
             if saved.contains("Call Sam") {
                 break;
             }
-            std::thread::sleep(Duration::from_millis(20));
+            std::thread::sleep(Duration::from_millis(20).min(deadline.saturating_duration_since(std::time::Instant::now())));
         }
         assert!(saved.contains("Buy milk") && saved.contains("Call Sam"), "and saved in the {format} page: {saved}");
+
+        assert!(!saved.contains("ink.svg"), "the saved page does not name the deleted ink file");
+        assert!(!page.join("ink.svg").exists(), "the empty drawing file is gone");
+        let page_format = if format == "md" { notecraft_model::PageFormat::Cmgfm } else { notecraft_model::PageFormat::Html };
+        let saved_page = notecraft_store::page::load_page(page).expect("saved page loads");
+        let (_, saved_boxes) = notecraft_formats::boxes::read(page_format, &saved_page.body);
+        let saved_box = saved_boxes.and_then(|boxes| boxes.last().copied()).expect("the placement was serialized");
+        assert_eq!(saved_box.blocks, 2);
+        assert!((f64::from(saved_box.x) - bx).abs() < 1.0 && (f64::from(saved_box.y) - by).abs() < 1.0, "the box keeps its place");
 
         // One Undo puts the ink back and takes the text out; Redo does it again.
         ask(&mut h, "ui.undo", json!({})).expect("undo");
@@ -4650,11 +4668,19 @@ fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
         let undone = look(&mut h);
         assert_eq!(undone["ink"]["strokes"].as_u64(), Some(2), "the ink is back: {}", undone["ink"]);
         assert_eq!(undone["page"]["blocks"].as_u64(), Some(blocks), "and the text is out");
+        assert!(
+            h.state().body().unwrap_or_default().contains("ink.svg") && page.join("ink.svg").is_file(),
+            "Undo restores the ink and its reference"
+        );
         ask(&mut h, "ui.redo", json!({})).expect("redo");
         settle(&mut h);
         let redone = look(&mut h);
         assert_eq!(redone["ink"]["strokes"].as_u64(), Some(0), "Redo takes the ink away again");
-        assert_eq!(redone["page"]["blocks"].as_u64(), Some(blocks + 2), "and puts the text back");
+        assert_eq!(redone["page"]["blocks"].as_u64(), Some(blocks + 1), "and puts the two paragraphs back");
+        assert!(
+            !h.state().body().unwrap_or_default().contains("ink.svg") && !page.join("ink.svg").exists(),
+            "Redo removes the ink and its reference"
+        );
     }
 }
 

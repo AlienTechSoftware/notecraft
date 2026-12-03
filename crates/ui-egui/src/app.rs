@@ -4988,7 +4988,7 @@ impl NoteCraftApp {
         let Some(pending) = &self.opening else { return };
         // A dialog open on the page shown acts on that page: the other waits until it is closed,
         // or Insert Table, say, would put its table into the page that came in meanwhile.
-        if self.dialog.is_some() {
+        if self.dialog.is_some() || self.own_modal_open() {
             ctx.request_repaint_after(Duration::from_millis(100));
             return;
         }
@@ -10626,6 +10626,7 @@ impl NoteCraftApp {
         // The page as it is now is the step Undo comes back to, whatever was not yet remembered.
         Self::remember_edit(ed);
         pad.delete_held();
+        let saved = pad.save();
         pad.settle();
         // The boxes count every block, so the new box's blocks are its own (see `container::fit`).
         ed.boxes = notecraft_model::container::fit(&ed.boxes, ed.blocks.len(), 600.0);
@@ -10636,11 +10637,18 @@ impl NoteCraftApp {
         let (x, y) = crate::containers::box_for_words_at(bounds[0], bounds[1]);
         let width = (bounds[2] - bounds[0]) + 2.0 * crate::containers::PAD;
         ed.boxes.push(notecraft_model::Container::new(x, y, width, count));
+        ed.arranged = true;
         ed.caret = None;
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
-        Self::remember_edit(ed);
-        let saved = pad.save();
+        // The new drawing no longer needs an ink line if its last strokes went.
+        // Record that change with the text so one Undo and Redo cover both.
+        if saved.is_ok() {
+            self.sync_ink_reference();
+        }
+        if let Some(ed) = self.editor.as_mut() {
+            Self::remember_edit(ed);
+        }
         self.last_ink_change = Some(Instant::now());
         match saved {
             Ok(()) => self.say(crate::tl_id!("ui.ink_to_text_inserted")),
@@ -14400,6 +14408,7 @@ impl NoteCraftApp {
         #[allow(clippy::cast_precision_loss)]
         let zoom_scale = self.zoom_percent as f32 / 100.0;
         let tokens = self.tokens;
+        let modal_owns_keys = self.dialog.is_some() || self.own_modal_open();
         let mut rename: Option<String> = None;
         let cursor = self.cursor;
         let mut changed = false;
@@ -14632,7 +14641,7 @@ impl NoteCraftApp {
                                     self.replaying = false;
                                 }
                                 crate::inkpad::set_replay(ink_ui.ctx(), self.replaying);
-                                ink_changed |= crate::inkpad::show(&mut ink_ui, ink_area, hit, top, pad, pen, pressure, &tokens, zoom_scale);
+                                ink_changed |= crate::inkpad::show(&mut ink_ui, ink_area, hit, top, pad, pen, pressure, &tokens, zoom_scale, modal_owns_keys);
                                 if let Some(kind) = pad.take_recognised() {
                                     recognised = Some(kind);
                                 }
@@ -21329,6 +21338,21 @@ mod page_open_tests {
         h.state_mut().dialog = None;
         step_until(&mut h, |h| shown(h).as_deref() == Some(sample.md_page.as_path()));
         assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "and the page comes in once it is closed");
+    }
+
+    #[test]
+    fn a_page_coming_in_waits_for_the_ink_to_text_review() {
+        let (_t, sample, mut h) = window("page-open-ink-text");
+        let (ready, done) = std::sync::mpsc::channel();
+        ready.send(()).expect("page files are in");
+        h.state_mut().opening = Some(PendingOpen { dir: sample.md_page.clone(), done, keep_list: false, retry_at: None });
+        h.state_mut().picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Handwriting, Vec::new(), None));
+        h.step();
+        assert_eq!(shown(&h).as_deref(), Some(sample.html_page.as_path()), "the review still belongs to the page it started on");
+        assert!(h.state().opening.is_some(), "the page request was not lost");
+        h.state_mut().picture_text = None;
+        step_until(&mut h, |h| shown(h).as_deref() == Some(sample.md_page.as_path()));
+        assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()), "the pending page opens once the review closes");
     }
 
     /// #542: a new page's first text takes the default body font, Noto Sans.
