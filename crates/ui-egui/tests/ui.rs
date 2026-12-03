@@ -13001,13 +13001,20 @@ fn not_built_placeholders_are_disabled_for_accessibility() {
     settle(&mut h);
     h.get_by_label("View").click();
     settle(&mut h);
-    let label = "Live captions (not built)";
-    let nodes: Vec<_> = h.query_all_by_label(label).collect();
-    assert!(!nodes.is_empty(), "{label} is listed");
-    assert!(nodes.iter().all(|n| n.accesskit_node().is_disabled()), "{label} is reported as unavailable");
-    for working in
-        ["Zoom In", "Zoom Out", "Always on top", "Dock to desktop", "Paper size", "Immersive reader", "Tabs layout", "New window", "New quick note"]
-    {
+    // Live captions was the View tab's last placeholder; it is built now (issue #300).
+    assert_eq!(h.query_all_by_label_contains("(not built)").count(), 0, "nothing on View is a placeholder");
+    for working in [
+        "Zoom In",
+        "Zoom Out",
+        "Always on top",
+        "Dock to desktop",
+        "Paper size",
+        "Immersive reader",
+        "Tabs layout",
+        "New window",
+        "New quick note",
+        "Live captions",
+    ] {
         assert!(!h.get_by_label(working).accesskit_node().is_disabled(), "{working} still works");
     }
     // Insert's placeholders were already right and stay so.
