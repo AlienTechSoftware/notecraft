@@ -8905,6 +8905,173 @@ fn draws_select_tool_selects_a_picture_as_well_as_ink() {
     assert_eq!(ink["pointer"].as_str(), Some("select"), "and Select is still in hand: {ink}");
 }
 
+/// Draw > Select: a press on a stroke picks up that stroke alone, so a picture selected before it
+/// is let go of, and Delete then takes only the stroke.
+#[test]
+fn a_stroke_picked_with_select_lets_go_of_the_picture_so_delete_keeps_it() {
+    let (_t, mut app, s) = sample_app("ui-select-stroke-not-picture");
+    let md = s.md_page.to_string_lossy().to_string();
+    app.open_path(&md);
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": md.clone(), "body": "![the koala](assets/koala.png)\n"}}))
+        .expect("write one-picture page");
+    ask(&mut h, "engine.execute", json!({"command": "page.containers", "params": {"path": md.clone(), "boxes": "0,0,300,1"}}))
+        .expect("arrange the picture");
+    ask(&mut h, "ui.open", json!({"path": md})).expect("open the picture page");
+    settle(&mut h);
+    let origin = look_at(&mut h).pointer("/page/origin").and_then(Value::as_array).cloned().unwrap_or_default();
+    let ox = origin.first().and_then(Value::as_f64).unwrap_or(0.0) as f32;
+    let header = h.query_all_by_label_contains("Add emoji to block").next().expect("the header of the picture block").rect();
+    let picture_y = header.bottom() + 16.0;
+
+    // A line of writing right of the picture's box.
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen black").click();
+    h.run();
+    let (x, y) = (ox + 360.0, picture_y);
+    draw_across(&mut h, x, y);
+    assert_eq!(look_at(&mut h)["ink"]["strokes"].as_u64(), Some(1), "one stroke: {}", look_at(&mut h)["ink"]);
+
+    h.get_by_label("Select").click();
+    pump(&mut h);
+    ask(&mut h, "ui.click", json!({"x": ox + 120.0, "y": picture_y})).expect("click the picture");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h).pointer("/page/selectedImage").and_then(Value::as_u64), Some(0), "the picture is selected");
+    ask(&mut h, "ui.click", json!({"x": x + 80.0, "y": y})).expect("click the stroke");
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert_eq!(v["ink"]["holding"].as_u64(), Some(1), "the stroke is picked up: {}", v["ink"]);
+    assert!(v.pointer("/page/selectedImage").is_none_or(Value::is_null), "and the picture let go of: {}", v["page"]);
+
+    ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete");
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert_eq!(v["ink"]["strokes"].as_u64(), Some(0), "the stroke went: {}", v["ink"]);
+    assert!(h.state().body().unwrap_or_default().contains("koala"), "and the picture stayed: {}", h.state().body().unwrap_or_default());
+}
+
+/// Draw > Select: Ctrl and a click on a stroke inside the box round what is held takes it out of
+/// what is held, or puts it back, and moves nothing.
+#[test]
+fn ctrl_click_inside_the_held_box_takes_a_stroke_out_and_puts_it_back() {
+    let (_t, mut app, s) = sample_app("ui-select-ctrl-inside");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen black").click();
+    h.run();
+    let body = h.state().page_rect().expect("the page");
+    let (x, y) = (body.min.x + 40.0, body.min.y + 160.0);
+    draw_across(&mut h, x, y);
+    draw_across(&mut h, x, y + 60.0);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["ink"].clone();
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "two strokes: {}", ink(&mut h));
+    let before = ink(&mut h)["bounds"].clone();
+
+    h.get_by_label("Select").click();
+    pump(&mut h);
+    ask(&mut h, "ui.click", json!({"x": x + 80.0, "y": y})).expect("pick the first");
+    settle(&mut h);
+    ask(&mut h, "ui.press", json!({"x": x + 80.0, "y": y + 60.0, "ctrl": true})).expect("add the second");
+    pump(&mut h);
+    ask(&mut h, "ui.move", json!({"x": x + 125.0, "y": y + 60.0})).expect("move without Ctrl still held");
+    pump(&mut h);
+    ask(&mut h, "ui.release", json!({"x": x + 125.0, "y": y + 60.0})).expect("release the selection press");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"].as_u64(), Some(2), "both are held: {}", ink(&mut h));
+    assert_eq!(ink(&mut h)["bounds"], before, "adding a stroke does not start a drag");
+
+    // The first now lies inside the box round both.
+    ask(&mut h, "ui.click", json!({"x": x + 80.0, "y": y, "ctrl": true})).expect("take the first out");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"].as_u64(), Some(1), "one is let go of: {}", ink(&mut h));
+    ask(&mut h, "ui.click", json!({"x": x + 40.0, "y": y + 60.0, "ctrl": true})).expect("take the second out");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"].as_u64(), Some(0), "then the other: {}", ink(&mut h));
+    ask(&mut h, "ui.click", json!({"x": x + 80.0, "y": y + 60.0})).expect("pick the second alone");
+    settle(&mut h);
+    ask(&mut h, "ui.click", json!({"x": x + 80.0, "y": y, "ctrl": true})).expect("add the first back");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"].as_u64(), Some(2), "both again: {}", ink(&mut h));
+    assert_eq!(ink(&mut h)["bounds"], before, "and nothing moved");
+}
+
+/// Draw > Select: a stroke picked up with a box by a selection box, dragged, takes the box with
+/// it as it goes, not only once it is let go of.
+#[test]
+fn a_box_picked_up_with_ink_follows_the_ink_while_select_drags_it() {
+    let (_t, app, s) = sample_app("ui-select-box-follows");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    settle(&mut h);
+    let section = s.md_page.parent().expect("the section").to_string_lossy().into_owned();
+    let html = "<div class=\"nc-box\" data-x=\"40\" data-y=\"60\" data-width=\"200\" style=\"position:absolute;left:40px;top:60px;width:200px\">\n<p>words</p>\n</div>\n";
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Select follows", "format": "html"}}),
+    )
+    .expect("a page");
+    let dir = made.as_str().expect("its path").to_string();
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": dir, "body": html}})).expect("save it");
+    ask(&mut h, "ui.open", json!({"path": dir})).expect("open it");
+    settle(&mut h);
+    let page = look_at(&mut h)["page"].clone();
+    let (ox, oy) = (page["origin"][0].as_f64().unwrap_or(0.0) as f32, page["origin"][1].as_f64().unwrap_or(0.0) as f32);
+    let press_and_move = |h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, to: egui::Pos2| {
+        ask(h, "ui.move", json!({"x": from.x, "y": from.y})).expect("move");
+        settle(h);
+        ask(h, "ui.press", json!({"x": from.x, "y": from.y})).expect("down");
+        pump(h);
+        for step in 1..=8 {
+            let t = step as f32 / 8.0;
+            ask(h, "ui.move", json!({"x": from.x + (to.x - from.x) * t, "y": from.y + (to.y - from.y) * t})).expect("drag");
+            pump(h);
+        }
+    };
+
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen red").click();
+    h.run();
+    let (a, b) = (egui::pos2(ox + 400.0, oy + 100.0), egui::pos2(ox + 500.0, oy + 100.0));
+    press_and_move(&mut h, a, b);
+    ask(&mut h, "ui.release", json!({"x": b.x, "y": b.y})).expect("up");
+    settle(&mut h);
+    h.get_by_label("Select").click();
+    pump(&mut h);
+    press_and_move(&mut h, egui::pos2(ox + 10.0, oy + 10.0), egui::pos2(ox + 600.0, oy + 150.0));
+    ask(&mut h, "ui.release", json!({"x": ox + 600.0, "y": oy + 150.0})).expect("up");
+    settle(&mut h);
+    let picked = look_at(&mut h);
+    assert_eq!(picked["page"]["selectedContainers"], json!([0]), "the box is selected: {}", picked["page"]);
+    assert_eq!(picked["ink"]["holding"], json!(1), "and the writing is picked up: {}", picked["ink"]);
+
+    // Still holding the button: the box has already gone with the writing.
+    press_and_move(&mut h, egui::pos2(ox + 450.0, oy + 100.0), egui::pos2(ox + 510.0, oy + 100.0));
+    let during = look_at(&mut h);
+    assert_eq!(during["page"]["containers"][0]["x"], json!(100.0), "the box moves with the writing: {}", during["page"]);
+    // Finish after the usual undo grouping window, without moving again.
+    std::thread::sleep(std::time::Duration::from_millis(350));
+    ask(&mut h, "ui.release", json!({"x": ox + 510.0, "y": oy + 100.0})).expect("up");
+    settle(&mut h);
+    let after = look_at(&mut h);
+    assert_eq!(after["page"]["containers"][0]["x"], json!(100.0), "and stays there: {}", after["page"]);
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo the mixed drag");
+    settle(&mut h);
+    let undone = look_at(&mut h);
+    assert_eq!(undone["page"]["containers"][0]["x"], json!(40.0), "one undo restores the box with the drawing");
+    assert_eq!(undone["ink"]["bounds"], picked["ink"]["bounds"], "the same undo restores the ink");
+    ask(&mut h, "ui.key", json!({"key": "Y", "ctrl": true})).expect("redo the mixed drag");
+    settle(&mut h);
+    let redone = look_at(&mut h);
+    assert_eq!(redone["page"]["containers"][0]["x"], json!(100.0), "one redo moves the box again");
+    assert_eq!(redone["ink"]["bounds"], after["ink"]["bounds"], "the same redo moves the ink again");
+}
+
 #[test]
 fn dragging_a_picture_right_edge_resizes_it() {
     let (_t, mut app, s) = sample_app("ui-picture-right-edge-resize");
