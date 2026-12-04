@@ -15087,6 +15087,7 @@ impl NoteCraftApp {
                                     if let Some(c) = ed.boxes.get_mut(i) {
                                         *c = notecraft_model::container::Container::new(c.x + dx, c.y + dy, c.width, c.blocks);
                                         moved.boxes = true;
+                                        pad.box_move_press = ui.input(|i| i.pointer.press_start_time().map(f64::to_bits));
                                     }
                                 }
                             }
@@ -15433,7 +15434,13 @@ impl NoteCraftApp {
         if let Some(pad) = self.pad.as_mut()
             && !ui.input(|i| i.pointer.any_down())
         {
-            pad.settle();
+            let settled = pad.settle();
+            if let Some(press) = pad.box_move_press.take()
+                && settled
+                && let Some(ed) = self.editor.as_mut()
+            {
+                ed.history.finish_ink_move(press);
+            }
         }
         // The ink is written a moment after the last change, off the window's thread, once the
         // pen is lifted: the pen never waits for the disk.
