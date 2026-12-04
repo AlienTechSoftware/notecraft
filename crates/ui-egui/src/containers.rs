@@ -677,7 +677,9 @@ pub fn show(
         let pointer_on_resize_handle = image_object
             && object_sel.as_ref().is_some_and(|(block, kind)| *block == range.start && image_can_resize(kind))
             && pointer.is_some_and(|p| resize_handle_rects(image_rect).iter().any(|rect| rect.contains(p)));
-        if contains_image {
+        // Only when something was pressed: written every frame, it was a line in the log for every
+        // picture on the page sixty times a second, which at the debug level was most of a frame.
+        if contains_image && ui.input(|i| i.pointer.any_pressed()) {
             log::debug!(
                 "image candidate: container={i} blocks={}..{} standalone={} frame={:?} image_rect={:?} pointer={:?}",
                 range.start,

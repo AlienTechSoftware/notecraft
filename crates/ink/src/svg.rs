@@ -15,6 +15,7 @@
 //! the attributes it put there. A file it cannot make sense of gives an error, never a
 //! panic, and a file with some good strokes and some bad gives the good ones.
 
+use crate::thin;
 use crate::{Dab, Drawing, MAX_STROKES, Rgb, Stroke, Tool, shape};
 
 /// Our namespace for the readings kept beside the drawn outline.
@@ -102,7 +103,7 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
     ));
     out.push_str("  <title>Ink</title>\n");
     for stroke in &drawing.strokes {
-        let ring = shape::outline(stroke);
+        let ring = lean(shape::outline(stroke));
         if ring.is_empty() {
             continue;
         }
@@ -132,6 +133,16 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
     }
     out.push_str("</svg>\n");
     out
+}
+
+/// How far, in points, a written outline may stray from the one computed. The outline is
+/// sampled far more finely than a line needs; written whole, a page of handwriting (thousands
+/// of strokes) comes to more than [`MAX_BYTES`] and cannot be read back.
+const OUTLINE_TOLERANCE: f32 = 0.1;
+
+fn lean(ring: Vec<(f32, f32)>) -> Vec<(f32, f32)> {
+    let flat: Vec<[f32; 3]> = ring.iter().map(|(x, y)| [*x, *y, 0.0]).collect();
+    ring.into_iter().zip(thin::keep(&flat, OUTLINE_TOLERANCE)).filter_map(|(point, kept)| kept.then_some(point)).collect()
 }
 
 /// The readings as one attribute: `x,y,p x,y,p ...`.

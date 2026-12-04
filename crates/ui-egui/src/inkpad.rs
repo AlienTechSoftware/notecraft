@@ -189,6 +189,24 @@ pub struct Pad {
     touched: bool,
     /// What Automatic Shapes last made of a stroke, for the window to say (issue #294).
     recognised: Option<&'static str>,
+    /// The box round the whole drawing, with a summary of the strokes it was measured from
+    /// ([`Pad::bounds`]).
+    bounds_kept: std::cell::Cell<Option<(u64, Option<(f32, f32, f32, f32)>)>>,
+}
+
+/// A summary of everything the box round a drawing depends on: each stroke's width and where
+/// each of its readings is. Two drawings that summarise alike are taken to have the same box.
+fn bounds_summary(drawing: &Drawing) -> u64 {
+    const K: u64 = 0x517c_c1b7_2722_0a95;
+    let mix = |h: u64, v: u64| (h.rotate_left(5) ^ v).wrapping_mul(K);
+    let mut h = mix(0, drawing.strokes.len() as u64);
+    for stroke in &drawing.strokes {
+        h = mix(h, (u64::from(stroke.width.to_bits()) << 32) | stroke.dabs.len() as u64);
+        for d in &stroke.dabs {
+            h = mix(h, (u64::from(d.x.to_bits()) << 32) | u64::from(d.y.to_bits()));
+        }
+    }
+    h
 }
 
 /// How many changes to the ink undo can go back through.
@@ -221,6 +239,7 @@ impl Pad {
         };
         let (drawing, flat) = read.unwrap_or_else(|| (Drawing::new(SHEET_W, SHEET_H), 0));
         Pad {
+            bounds_kept: std::cell::Cell::new(None),
             outlines: Outlines::default(),
             file,
             drawing,
@@ -545,10 +564,21 @@ impl Pad {
         true
     }
 
-    /// The box round all the ink on the page, in page points.
+    /// The box round all the ink on the page, in page points. The window asks for it every frame, for how far the
+    /// page reaches sideways and above, and on a page of thousands of strokes measuring it took
+    /// 4 ms; so it is measured again only when the strokes are not the ones it was measured
+    /// from. Telling that reads every reading once, which is a tenth of the measuring.
     pub fn bounds(&self) -> Option<[f32; 4]> {
-        let all: Vec<usize> = (0..self.drawing.strokes.len()).collect();
-        pick::bounds(&self.drawing, &all).map(|(x0, y0, x1, y1)| [x0, y0, x1, y1])
+        let summary = bounds_summary(&self.drawing);
+        let found = match self.bounds_kept.get() {
+            Some((kept, found)) if kept == summary => found,
+            _ => {
+                let found = self.drawing.bounds();
+                self.bounds_kept.set(Some((summary, found)));
+                found
+            }
+        };
+        found.map(|(x0, y0, x1, y1)| [x0, y0, x1, y1])
     }
 
     /// Turns or mirrors the held ink as one group about the middle of the box round it, so it
@@ -835,17 +865,36 @@ pub fn show(
     let feather = 1.0 / ui.ctx().pixels_per_point();
     let frame = ui.ctx().cumulative_pass_nr();
     let at = origin.to_vec2();
-    for stroke in &pad.drawing.strokes {
+    // Only ink on or near the screen is built and painted. A full page of handwriting holds
+    // thousands of strokes, and handing every one to the painter each frame, to be cut away
+    // there, took seconds a frame.
+    let seen = painter.clip_rect();
+    let near = seen.expand2(egui::vec2(0.0, seen.height()));
+    #[cfg(not(target_arch = "wasm32"))]
+    let on_card = crate::inkgpu::on(ui.ctx());
+    #[cfg(target_arch = "wasm32")]
+    let on_card = false;
+    #[cfg(not(target_arch = "wasm32"))]
+    if on_card {
+        paint_on_card(&painter, pad, zoom, feather, dark_page, frame, at, near);
+    }
+    for stroke in pad.drawing.strokes.iter().filter(|_| !on_card) {
         let key = OutlineKey::of(stroke, zoom, feather, dark_page);
-        let kept = pad.outlines.kept.entry(key).or_insert_with(|| (frame, Vec::new(), None));
+        let kept = pad.outlines.kept.entry(key).or_default();
         // The key sums the points up, and two strokes can sum alike: the points themselves say
         // whether this is the stroke the shape was built from.
-        if kept.1 != stroke.dabs {
-            kept.1.clone_from(&stroke.dabs);
-            kept.2 = scaled_shape(stroke, zoom, dark_page, feather);
+        if kept.dabs != stroke.dabs {
+            kept.dabs.clone_from(&stroke.dabs);
+            kept.reach = reach_of(stroke, zoom, feather);
+            kept.shape = None;
         }
-        kept.0 = frame;
-        if let Some(shape) = &kept.2 {
+        kept.frame = frame;
+        if !kept.reach.translate(at).intersects(near) {
+            // Scrolled far away: its shape is let go, so memory follows the screen, not the page.
+            kept.shape = None;
+            continue;
+        }
+        if let Some(shape) = kept.shape.get_or_insert_with(|| scaled_shape(stroke, zoom, dark_page, feather)) {
             let mut shape = shape.clone();
             shape.translate(at);
             painter.add(shape);
@@ -1561,7 +1610,7 @@ pub fn shown_colour(colour: Rgb, dark_page: bool) -> Rgb {
 }
 
 pub fn paint_stroke(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke) {
-    if let Some(shape) = stroke_shape(stroke, origin, 1.0 / painter.ctx().pixels_per_point()) {
+    if let Some(shape) = stroke_shape(stroke, origin, 1.0 / painter.ctx().pixels_per_point(), 0.0) {
         painter.add(shape);
     }
 }
@@ -1585,17 +1634,39 @@ fn scaled_shape(stroke: &Stroke, zoom: f32, dark_page: bool, feather: f32) -> Op
         dab.x *= zoom;
         dab.y *= zoom;
     }
-    stroke_shape(&scaled, egui::Pos2::ZERO, feather)
+    stroke_shape(&scaled, egui::Pos2::ZERO, feather, SCREEN_STEP)
 }
 
+/// How far apart, in screen points, the points of a stroke's curve are when it is drawn at the
+/// zoom it is shown at ([`shape::centre_every`]).
+const SCREEN_STEP: f32 = 1.0;
+/// How far from the line through its neighbours, in screen points, a point of a stroke drawn on
+/// the screen may be and still be let go: well under the pixel of soft edge round it.
+const SCREEN_THIN: f32 = 0.15;
+
 /// The shape [`paint_stroke`] paints: a ribbon with feathered edges and round caps, or a blob for
-/// a stroke of one reading. `feather` is one screen pixel, in points.
-fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32) -> Option<egui::Shape> {
+/// a stroke of one reading. `feather` is one screen pixel, in points; `step` is how far apart the
+/// points of the curve are (the finest the ink crate allows, for nothing finer than that).
+fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32) -> Option<egui::Shape> {
     #[cfg(test)]
     STROKE_SHAPES.with(|n| n.set(n.get() + 1));
     let colour = egui::Color32::from_rgb(stroke.colour.0, stroke.colour.1, stroke.colour.2).gamma_multiply(stroke.tool.opacity());
     let put = |x: f32, y: f32| egui::pos2(origin.x + x, origin.y + y);
-    let (left, right) = shape::sides(stroke);
+    // The middle is worked out once, for the ribbon and for the way its ends face.
+    let line = shape::centre_every(stroke, step);
+    let (mut left, mut right) = shape::sides_along(stroke, &line, step);
+    if step > 0.0 && line.len() > 2 {
+        // Drawn at the zoom it is shown at: a point both of whose edges lie within a fraction of a
+        // screen point of the edge through the rest is let go. A page of long loops made millions
+        // of points, most of them along stretches that are all but straight. Each edge is asked
+        // for itself: the middle alone let the outside of a wide nib's sharp turn go flat.
+        let edge = |side: &[(f32, f32)]| notecraft_ink::thin::keep(&side.iter().map(|(x, y)| [*x, *y, 0.0]).collect::<Vec<_>>(), SCREEN_THIN);
+        let keep: Vec<bool> = edge(&left).into_iter().zip(edge(&right)).map(|(a, b)| a || b).collect();
+        let mut kept = keep.iter();
+        left.retain(|_| kept.next().copied().unwrap_or(true));
+        let mut kept = keep.iter();
+        right.retain(|_| kept.next().copied().unwrap_or(true));
+    }
     if left.len() < 2 {
         // A dot: one reading, so there is no ribbon, only a blob.
         return stroke.dabs.first().map(|d| egui::Shape::circle_filled(put(d.x, d.y), shape::width_at(stroke, d.pressure) / 2.0, colour));
@@ -1631,8 +1702,7 @@ fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32) -> Option<egu
     // Only the outward halves belong to the caps. Full circles would paint translucent
     // ink twice over the ribbon's ends, leaving darker patches within one highlighter stroke.
     // Facing the way the edges arrive, read over the same reach as `shape::sides` (#44).
-    let line = shape::centre(stroke);
-    let reach = shape::heading_reach(stroke).min(line.len().saturating_sub(1)).max(1);
+    let reach = shape::heading_reach_every(stroke, step).min(line.len().saturating_sub(1)).max(1);
     if let (Some(first), Some(next)) = (line.first(), line.get(reach)) {
         round_cap(
             &mut mesh,
@@ -1662,8 +1732,182 @@ fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32) -> Option<egu
 /// last painted in.
 #[derive(Clone, Debug, Default)]
 struct Outlines {
-    /// By key: the frame it was last painted in, the points it was built from, and its shape.
-    kept: std::collections::HashMap<OutlineKey, (u64, Vec<Dab>, Option<egui::Shape>)>,
+    kept: std::collections::HashMap<OutlineKey, Outline>,
+    /// The page's name on the graphics card; 0 until first drawn there.
+    page: u64,
+    /// The finished strokes in runs, when the graphics card draws them.
+    runs: Vec<RunOfStrokes>,
+    /// The edge and page colour the runs were built for.
+    style: Option<(u32, bool)>,
+    /// The zoom last painted at, and when it was first painted at it.
+    zoom: Option<u32>,
+    zoom_since: Option<std::time::Instant>,
+}
+
+/// Paints the finished strokes through the graphics card ([`crate::inkgpu`]): run by run, each
+/// run's triangles built and sent once, and only the runs on or near the screen drawn.
+///
+/// Zooming does not rebuild anything at once. While the zoom is changing, each run is drawn
+/// stretched from the zoom it was built at, which costs the graphics card nothing; once the zoom
+/// has held still for `SETTLE`, runs are built again at the new zoom, a few a frame, so the
+/// edges are sharp again without a frame that stalls. Zoomed out, a stroke keeps fewer of its
+/// readings: detail finer than a pixel cannot be seen.
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::too_many_arguments)]
+fn paint_on_card(painter: &egui::Painter, pad: &mut Pad, zoom: f32, feather: f32, dark_page: bool, frame: u64, at: egui::Vec2, near: egui::Rect) {
+    use crate::inkgpu::{Draw, RUN, fresh_id, mesh_of};
+    /// How long the zoom must hold still before runs are built again at it.
+    const SETTLE: std::time::Duration = std::time::Duration::from_millis(120);
+    /// How long a frame may spend building runs again at a new zoom.
+    const BUDGET: std::time::Duration = std::time::Duration::from_millis(6);
+    let start = std::time::Instant::now();
+    let outlines = &mut pad.outlines;
+    if outlines.page == 0 {
+        outlines.page = fresh_id();
+    }
+    let style = (feather.to_bits(), dark_page);
+    if outlines.style != Some(style) {
+        outlines.runs.clear();
+        outlines.style = Some(style);
+    }
+    if outlines.zoom != Some(zoom.to_bits()) {
+        outlines.zoom = Some(zoom.to_bits());
+        outlines.zoom_since = Some(start);
+    }
+    let settled = outlines.zoom_since.is_none_or(|since| start.duration_since(since) >= SETTLE);
+    let strokes = &pad.drawing.strokes;
+    outlines.runs.truncate(strokes.len().div_ceil(RUN));
+    let pixels_per_point = painter.ctx().pixels_per_point();
+    let mut draw = Vec::new();
+    // Runs left to build in a later frame, and runs waiting for the zoom to settle.
+    let (mut behind, mut unsettled) = (false, false);
+    let seen = painter.clip_rect();
+    for (i, part) in strokes.chunks(RUN).enumerate() {
+        if outlines.runs.len() <= i {
+            outlines.runs.push(RunOfStrokes::default());
+        }
+        let Some(run) = outlines.runs.get_mut(i) else { continue };
+        if run.strokes.as_slice() != part {
+            run.strokes = part.to_vec();
+            // In page points, so it holds at every zoom.
+            run.reach = part.iter().map(|s| reach_of(s, 1.0, feather)).fold(egui::Rect::NOTHING, |a, b| a.union(b));
+            run.mesh = None;
+        }
+        let reach = egui::Rect::from_min_max((run.reach.min.to_vec2() * zoom).to_pos2(), (run.reach.max.to_vec2() * zoom).to_pos2());
+        if !reach.translate(at).intersects(near) {
+            // Far off the screen: its triangles are let go, here and on the graphics card.
+            run.mesh = None;
+            continue;
+        }
+        // What is on the screen is built now, whatever it costs: left out, it would be missing.
+        // The rest, the runs just off the screen and those built at another zoom, are built
+        // while the frame has time, and the frames after build the rest.
+        let rezoom = run.mesh.is_some() && run.zoom.to_bits() != zoom.to_bits();
+        let missing = run.mesh.is_none();
+        let in_time = start.elapsed() < BUDGET;
+        let build = (missing && (in_time || reach.translate(at).intersects(seen))) || (rezoom && settled && in_time);
+        if !build {
+            if missing || (rezoom && settled) {
+                behind = true;
+            } else if rezoom {
+                unsettled = true;
+            }
+        } else {
+            // Each stroke's shape comes from the same store the painter path keeps, so a run
+            // rebuilt because one stroke in it moved builds only that stroke again.
+            let mut shapes = Vec::with_capacity(part.len());
+            for stroke in part {
+                let kept = outlines.kept.entry(OutlineKey::of(stroke, zoom, feather, dark_page)).or_default();
+                if kept.dabs != stroke.dabs {
+                    kept.dabs.clone_from(&stroke.dabs);
+                    kept.reach = reach_of(stroke, zoom, feather);
+                    kept.shape = None;
+                }
+                kept.frame = frame;
+                if let Some(shape) = kept.shape.get_or_insert_with(|| scaled_shape(&fewer_readings(stroke, zoom), zoom, dark_page, feather)) {
+                    shapes.push(shape.clone());
+                }
+            }
+            run.mesh = Some((fresh_id(), std::sync::Arc::new(mesh_of(shapes.iter(), pixels_per_point))));
+            run.zoom = zoom;
+        }
+        if let Some((id, mesh)) = &run.mesh {
+            draw.push((*id, std::sync::Arc::clone(mesh), zoom / run.zoom));
+        }
+    }
+    // Come back straight away to build the rest, or when the zoom has settled.
+    if behind {
+        painter.ctx().request_repaint();
+    } else if unsettled {
+        painter.ctx().request_repaint_after(SETTLE);
+    }
+    painter.add(egui_wgpu::Callback::new_paint_callback(painter.clip_rect(), Draw { page: outlines.page, runs: draw, offset: at }));
+}
+
+/// A stroke with the readings dropped that cannot show at `zoom`: those within a third of a
+/// screen point of the line through the rest, pressure counted as width. At full size and
+/// larger the stroke is kept as it is.
+#[cfg(not(target_arch = "wasm32"))]
+fn fewer_readings(stroke: &Stroke, zoom: f32) -> std::borrow::Cow<'_, Stroke> {
+    if zoom >= 1.0 || stroke.dabs.len() < 3 {
+        return std::borrow::Cow::Borrowed(stroke);
+    }
+    let tolerance = 0.33 / zoom.max(0.01);
+    let half = stroke.width / 2.0;
+    let points: Vec<[f32; 3]> = stroke.dabs.iter().map(|d| [d.x, d.y, d.pressure * half]).collect();
+    let keep = notecraft_ink::thin::keep(&points, tolerance);
+    let mut lean = stroke.clone();
+    lean.dabs = stroke.dabs.iter().zip(keep).filter_map(|(d, k)| k.then_some(*d)).collect();
+    std::borrow::Cow::Owned(lean)
+}
+
+/// A run of finished strokes as the graphics card has it ([`crate::inkgpu`]).
+#[derive(Clone, Debug)]
+struct RunOfStrokes {
+    /// The strokes as they were when the run was built, to see when one changes.
+    strokes: Vec<Stroke>,
+    /// Where its ink can lie, zoomed, about the page's top left corner.
+    reach: egui::Rect,
+    /// Its triangles and the name the graphics card keeps them under, while it is near the screen.
+    mesh: Option<(u64, std::sync::Arc<egui::epaint::Mesh>)>,
+    /// The zoom the triangles were built at.
+    zoom: f32,
+}
+
+impl Default for RunOfStrokes {
+    fn default() -> Self {
+        Self { strokes: Vec::new(), reach: egui::Rect::NOTHING, mesh: None, zoom: 1.0 }
+    }
+}
+
+/// What is kept of one stroke between frames.
+#[derive(Clone, Debug)]
+struct Outline {
+    /// The frame the stroke was last looked at in.
+    frame: u64,
+    /// The points `reach` and `shape` were made from.
+    dabs: Vec<Dab>,
+    /// Where its ink can lie, zoomed, about the page's top left corner.
+    reach: egui::Rect,
+    /// `None` until built, or after being let go; `Some(None)` for a stroke with nothing to draw.
+    shape: Option<Option<egui::Shape>>,
+}
+
+impl Default for Outline {
+    fn default() -> Self {
+        Self { frame: 0, dabs: Vec::new(), reach: egui::Rect::NOTHING, shape: None }
+    }
+}
+
+/// A box that holds all of a stroke's ink at `zoom`: the box of its readings, with room for the
+/// nib at its widest, the curve bowing past a reading and the feathered edge.
+fn reach_of(stroke: &Stroke, zoom: f32, feather: f32) -> egui::Rect {
+    let mut reach = egui::Rect::NOTHING;
+    for dab in &stroke.dabs {
+        reach.extend_with(egui::pos2(dab.x * zoom, dab.y * zoom));
+    }
+    let spread = (reach.width().max(reach.height()) / 8.0).min(32.0 * zoom);
+    reach.expand(stroke.width * stroke.gain.max(1.0) * zoom + spread + feather)
 }
 
 impl Outlines {
@@ -1671,7 +1915,7 @@ impl Outlines {
     /// another zoom), once there are many more kept than there are strokes.
     fn let_go(&mut self, frame: u64, strokes: usize) {
         if self.kept.len() > strokes * 2 + 64 {
-            self.kept.retain(|_, (painted, _, _)| *painted == frame);
+            self.kept.retain(|_, outline| outline.frame == frame);
         }
     }
 }
@@ -1964,6 +2208,45 @@ mod tests {
         assert!(written.on_disk());
         pad.apply_save(Ok(written), true).expect("taken in");
         assert!(!pad.dirty, "the saved drawing is the one on disk");
+    }
+
+    /// A page of thousands of strokes took seconds a frame when every stroke was handed to the
+    /// painter: only the ink on the screen, with a screen's margin round it, is built and painted.
+    #[test]
+    fn ink_far_off_the_screen_is_neither_built_nor_painted() {
+        let t = TempDir::new("ink-off-screen");
+        let mut pad = Pad::of_page(t.path());
+        // A very long page: 20 strokes at the top, 2,000 far below.
+        let line = |y: f32| {
+            let mut s = Stroke::new(Tool::Pen, Rgb(0, 0, 0), 2.0);
+            s.dabs.push(Dab::new(10.0, y, 0.5));
+            s.dabs.push(Dab::new(40.0, y, 1.0));
+            s
+        };
+        for n in 0..20u8 {
+            pad.drawing.add(line(40.0 + f32::from(n) * 12.0));
+        }
+        for n in 0..2000u16 {
+            pad.drawing.add(line(20_000.0 + f32::from(n) * 12.0));
+        }
+        let ctx = egui::Context::default();
+        let pen = Pen { pointer: crate::ribbon::Pointer::Write, ..Pen::default() };
+        let tokens = crate::theme::Tokens::for_theme(crate::theme::Theme { mode: crate::theme::Mode::Light, accent: crate::theme::Accent::Default });
+        let paint = |pad: &mut Pad, scrolled: f32| {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                let body = egui::Rect::from_min_size(egui::pos2(0.0, -scrolled), vec2(800.0, 50_000.0));
+                show(ui, body, body, body.min, pad, pen, 1.0, &tokens, 1.0, false);
+            });
+            out.textures_delta.clear();
+            out.shapes.len()
+        };
+        let before = stroke_shapes();
+        assert_eq!(paint(&mut pad, 0.0), 20, "only the ink on the screen");
+        assert_eq!(stroke_shapes() - before, 20, "and only that is built");
+        let there = paint(&mut pad, 20_000.0);
+        assert!((50..150).contains(&there), "the ink scrolled to, with a margin: {there}");
+        assert_eq!(paint(&mut pad, 0.0), 20, "and the top again on the way back");
     }
 
     /// The page's ink was built afresh, stroke by stroke, in every frame: the more was written

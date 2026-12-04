@@ -351,6 +351,10 @@ fn main() -> eframe::Result {
                 }
                 _ => None,
             });
+            // Ink is drawn by the graphics card when the window is (the usual case).
+            if let Some(render_state) = cc.wgpu_render_state.as_ref() {
+                notecraft_ui_egui::inkgpu::install(render_state, &cc.egui_ctx);
+            }
             // With no frame of the system's own, the band across the top is the title bar.
             app.set_frameless(own_frame);
             if let Some(port) = control_port {

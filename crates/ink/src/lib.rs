@@ -34,6 +34,7 @@ pub mod scratch;
 pub mod shape;
 pub mod shapes;
 pub mod svg;
+pub mod thin;
 
 /// One reading of the pen: where the tip was, and how hard it was pressed there.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -403,8 +404,46 @@ impl Drawing {
 
     /// The box all the ink covers, which may be larger than the sheet if a stroke ran over
     /// the edge. `None` for a drawing with no ink in it.
+    ///
+    /// The window asks for this every frame, and a stroke's own box follows its smoothed curve,
+    /// which is slow to work out for a page of thousands of strokes (35 ms for 7,000). So each
+    /// stroke is first boxed cheaply, by the hull its curve stays inside, and the curve itself is
+    /// followed only for the strokes whose cheap box could reach past what has been found.
     pub fn bounds(&self) -> Option<(f32, f32, f32, f32)> {
-        self.strokes.iter().filter_map(Stroke::bounds).reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))
+        let rough: Vec<Option<[f32; 4]>> = self
+            .strokes
+            .iter()
+            .map(|s| {
+                let (x0, y0, x1, y1) = shape::curve_bounds(s)?;
+                let rounding = x0.abs().max(y0.abs()).max(x1.abs()).max(y1.abs()).max(1.0) * f32::EPSILON * 8.0;
+                let edge = s.width / 2.0 + rounding;
+                Some([x0 - edge, y0 - edge, x1 + edge, y1 + edge])
+            })
+            .collect();
+        let mut exact: Vec<Option<Option<[f32; 4]>>> = vec![None; self.strokes.len()];
+        let mut found = [0.0f32; 4];
+        for (side, out) in found.iter_mut().enumerate() {
+            // The left and top are least, the right and bottom greatest: flipped, all four are least.
+            let sign = if side < 2 { 1.0 } else { -1.0 };
+            let mut order: Vec<(f32, usize)> = rough.iter().enumerate().filter_map(|(i, r)| r.map(|r| (sign * r[side], i))).collect();
+            order.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut best = f32::INFINITY;
+            for (reach, i) in order {
+                if reach >= best {
+                    break;
+                }
+                let Some(slot) = exact.get_mut(i) else { continue };
+                let stroke = self.strokes.get(i);
+                if let Some(b) = *slot.get_or_insert_with(|| stroke.and_then(Stroke::bounds).map(|b| [b.0, b.1, b.2, b.3])) {
+                    best = best.min(sign * b[side]);
+                }
+            }
+            if !best.is_finite() {
+                return None;
+            }
+            *out = sign * best;
+        }
+        Some((found[0], found[1], found[2], found[3]))
     }
 }
 
@@ -491,6 +530,30 @@ fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<Vec<Dab>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_box_round_a_drawing_is_the_box_round_its_strokes() {
+        // Wavy strokes of many widths, so smoothing bows past the readings at every edge.
+        let mut seed = 7u32;
+        let mut next = move || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 8) as f32 / (1u32 << 24) as f32
+        };
+        for _ in 0..40 {
+            let mut drawing = Drawing::default();
+            for _ in 0..(1 + (next() * 60.0) as usize) {
+                let mut stroke = Stroke::new(Tool::Pen, Rgb::BLACK, 0.5 + next() * 30.0);
+                let (x, y) = (next() * 800.0 - 100.0, next() * 1200.0 - 100.0);
+                for k in 0..(1 + (next() * 12.0) as usize) {
+                    stroke.dabs.push(Dab::new(x + k as f32 * 9.0 + next() * 40.0, y + next() * 60.0 - 30.0, next()));
+                }
+                drawing.strokes.push(stroke);
+            }
+            let each = drawing.strokes.iter().filter_map(Stroke::bounds).reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)));
+            assert_eq!(drawing.bounds(), each);
+        }
+        assert_eq!(Drawing::default().bounds(), None);
+    }
 
     /// Issue #545: the point eraser cuts a stroke where it crosses it, even between readings
     /// far apart, keeps the pieces' pen and order, and leaves ink it does not reach alone; at

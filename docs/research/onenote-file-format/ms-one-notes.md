@@ -167,6 +167,7 @@ develop implementations; read the patent notice before shipping).
   inside the revision store as unknown property sets (which the spec says to
   preserve) or elsewhere, is not answered by these documents. Needs a test file
   with ink and a look at how existing parsers treat it.
+- Done on 2026-12-04: see [ink.md](ink.md).
 
 ## Tags
 
