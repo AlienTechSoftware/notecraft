@@ -455,12 +455,12 @@ Parameters:
 
 ## `ocr.refresh`
 
-Read the text and boxes of the pictures in a page.
+Read the text and boxes of the pictures and handwriting in a page.
 
 Parameters:
 
 - path (required): the page, relative to the notebooks folder
-- Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed
+- Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed. The page's ink is read the same way, for search; what is read is kept in assets/<ink file>.ocr.json with its boxes in page points
 
 ## `ocr.text`
 

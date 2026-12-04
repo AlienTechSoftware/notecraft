@@ -153,6 +153,7 @@ pub struct Pad {
     /// Changed since it was last written.
     pub dirty: bool,
     saved_bytes: Option<Vec<u8>>,
+    saved_fingerprint: std::cell::OnceCell<Option<String>>,
     /// How many strokes in the file were a picture only, with no readings to give back.
     pub flat: usize,
     /// The file holds more than `drawing` does: it could not be read, or some of its lines are
@@ -207,7 +208,7 @@ impl Pad {
     pub fn of_page(page_dir: &Path) -> Pad {
         let file = page_dir.join(FILE);
         let saved_bytes = std::fs::read(&file).ok();
-        let read = std::fs::read_to_string(&file).ok().and_then(|text| svg::read(&text).ok());
+        let read = saved_bytes.as_deref().and_then(|bytes| std::str::from_utf8(bytes).ok()).and_then(|text| svg::read(text).ok());
         // A file that is there but could not be read, or that holds lines with no readings,
         // would lose them the first time the ink is written (issue #157).
         let incomplete = match &read {
@@ -221,6 +222,7 @@ impl Pad {
             drawing,
             dirty: false,
             saved_bytes,
+            saved_fingerprint: std::cell::OnceCell::new(),
             flat,
             incomplete,
             kept_original: None,
@@ -246,6 +248,12 @@ impl Pad {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => self.saved_bytes.is_none(),
             Err(_) => false,
         }
+    }
+
+    /// The fingerprint of the exact disk snapshot in this pad, computed only for a search hit.
+    fn fingerprint(&self) -> Option<&str> {
+        use sha2::{Digest, Sha256};
+        self.saved_fingerprint.get_or_init(|| self.saved_bytes.as_deref().map(|bytes| format!("{:x}", Sha256::digest(bytes)))).as_deref()
     }
 
     /// Writes the ink, with its readings, which is what the page keeps.
@@ -279,6 +287,7 @@ impl Pad {
     pub fn apply_save(&mut self, written: std::io::Result<Written>, still_current: bool) -> std::io::Result<()> {
         let written = written?;
         self.saved_bytes = written.bytes;
+        self.saved_fingerprint.take();
         self.incomplete = false;
         if written.kept.is_some() {
             self.kept_original = written.kept;
@@ -568,6 +577,58 @@ impl Pad {
     }
 }
 
+/// The lines of a page's handwriting a search found (issue #549): the ink file they were read
+/// from and their boxes in page points, outlined while that page is shown. `scroll` is true until
+/// the page has been scrolled to them once.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FoundInInk {
+    pub file: PathBuf,
+    pub fingerprint: String,
+    pub boxes: Vec<[[f32; 2]; 4]>,
+    pub scroll: bool,
+}
+
+fn found_in_ink_id() -> egui::Id {
+    egui::Id::new("notecraft-found-in-ink")
+}
+
+/// Sets, or with `None` clears, the handwriting a search found.
+pub fn set_found_in_ink(ctx: &egui::Context, found: Option<FoundInInk>) {
+    ctx.data_mut(|d| d.insert_temp(found_in_ink_id(), found));
+}
+
+/// The handwriting a search found, while it is outlined.
+pub fn found_in_ink(ctx: &egui::Context) -> Option<FoundInInk> {
+    ctx.data(|d| d.get_temp::<Option<FoundInInk>>(found_in_ink_id())).flatten()
+}
+
+/// Outlines the handwriting a search found when it is this page's ink, and the first time brings
+/// it into view.
+fn outline_found(ui: &mut Ui, painter: &egui::Painter, origin: egui::Pos2, pad: &Pad, zoom: f32) {
+    let Some(mut found) = found_in_ink(ui.ctx()).filter(|found| found.file == pad.file) else { return };
+    // Dirty pads no longer describe the reading. The fingerprint also catches already-saved
+    // edits, undo/redo and a pinned result opened after the drawing changed.
+    if pad.dirty || pad.grabbed.is_some() || pad.fingerprint() != Some(found.fingerprint.as_str()) {
+        set_found_in_ink(ui.ctx(), None);
+        return;
+    }
+    let stroke = egui::Stroke::new(2.0, ui.visuals().selection.stroke.color);
+    let mut all: Option<egui::Rect> = None;
+    for quad in &found.boxes {
+        let corners: Vec<egui::Pos2> = quad.iter().map(|p| origin + vec2(p[0] * zoom, p[1] * zoom)).collect();
+        let rect = egui::Rect::from_points(&corners).expand(4.0);
+        painter.rect_stroke(rect, 3.0, stroke, egui::StrokeKind::Outside);
+        all = Some(all.map_or(rect, |all| all.union(rect)));
+    }
+    if found.scroll
+        && let Some(all) = all
+    {
+        ui.scroll_to_rect(all, Some(egui::Align::Center));
+        found.scroll = false;
+        set_found_in_ink(ui.ctx(), Some(found));
+    }
+}
+
 /// Where held ink can be taken hold of on screen this frame, for the boxes under it: a press
 /// there is on the ink, not away from what is selected.
 pub fn held_area(ctx: &egui::Context) -> Option<egui::Rect> {
@@ -718,6 +779,7 @@ pub fn show(
         ui.ctx().data_mut(|d| d.insert_temp(replay_id(), replay));
         return false;
     }
+    outline_found(ui, &painter, origin, pad, zoom);
     // A finished stroke does not change, so its shape at this zoom is built once and moved to
     // where the page is each frame. Built afresh every frame, the page's ink cost more the more
     // was on it: 2 ms a frame for a page of 260 strokes, more while the pen moved.
