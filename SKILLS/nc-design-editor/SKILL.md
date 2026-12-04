@@ -30,8 +30,9 @@ register there, Undo does not reverse it, and that is a bug, whatever the featur
    caret where the text history records them.
 3. **Redo restores it.** A new change after an undo clears the redo stack.
 4. **Both kinds together.** When one action changes both ink and text (for example, Delete on
-   a box with ink picked up), it is one step for the user. `app.rs` already handles this with
-   the 300 ms window.
+   a box with ink picked up), it is one step for the user only when the text and ink changes
+   are recorded within 300 ms of each other. `app.rs` uses that timing test as a heuristic
+   (`together` in `undo`), not a guarantee. Test the timing of each such action.
 5. **Pages without an open pad.** Check that the change still registers when the page has no
    ink pad yet. The ink pad is created when the page is shown.
 6. **Derived data stays off the history.** OCR overlays and detected text change what is
