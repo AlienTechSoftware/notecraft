@@ -3808,6 +3808,7 @@ version = "0.0.27"
 dependencies = [
  "cab",
  "notecraft-formats",
+ "notecraft-ink",
  "notecraft-model",
  "notecraft-onenote",
  "notecraft-store",

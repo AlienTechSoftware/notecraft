@@ -1040,10 +1040,120 @@ pub mod build {
     #[derive(Default)]
     pub struct OneNote {
         pages: Vec<(String, u8, Vec<Line>, Vec<Attachment>)>,
+        /// Ink by page index.
+        ink: Vec<(usize, Pen, Vec<Vec<(i64, i64, i64)>>)>,
         color: Option<u32>,
         identity: u8,
         page_history: bool,
         stale_section_metadata: bool,
+    }
+
+    /// The pen of a synthetic drawing.
+    #[derive(Clone, Default)]
+    pub struct Pen {
+        /// A COLORREF, or none for the automatic colour.
+        pub colour: Option<u32>,
+        /// Nib width in ink units.
+        pub width: f32,
+        /// Whether the strokes carry the third value as pressure.
+        pub pressure: bool,
+        pub highlighter: bool,
+        /// Where the drawing sits, in half-inches.
+        pub offset: (f32, f32),
+        /// Scaling of the drawing; 0 leaves it out.
+        pub scale: (f32, f32),
+        /// How many of the first strokes have a path cut short.
+        pub damaged: usize,
+    }
+
+    /// A number as ink paths store it.
+    fn signed(out: &mut Vec<u8>, value: i64) {
+        unsigned(out, (value.unsigned_abs() << 1) | u64::from(value < 0));
+    }
+
+    fn unsigned(out: &mut Vec<u8>, mut value: u64) {
+        while value >= 0x80 {
+            out.push((value & 0x7F) as u8 | 0x80);
+            value >>= 7;
+        }
+        out.push(value as u8);
+    }
+
+    /// The objects of one drawing: a container, its data, the pen and a node per stroke.
+    fn drawing(pen: &Pen, strokes: &[Vec<(i64, i64, i64)>], decls: &mut Vec<Decl>) -> u32 {
+        const BASE: u32 = 0x80;
+        let oid = |n: u32| ((BASE + n) << 8) | 1;
+        let (container, data, properties) = (oid(0), oid(1), oid(2));
+        let stroke_oids: Vec<u32> = (0..strokes.len() as u32).map(|n| oid(3 + n)).collect();
+
+        let mut node = Build::default();
+        node.object(0x2000_3415, data);
+        node.u32(0x1400_1C14, pen.offset.0.to_bits());
+        node.u32(0x1400_1C15, pen.offset.1.to_bits());
+        if pen.scale.0 > 0.0 {
+            node.u32(0x1400_1C46, pen.scale.0.to_bits());
+            node.u32(0x1400_1C47, pen.scale.1.to_bits());
+        }
+        decls.push(Decl { oid: container, jcid: 0x0006_0014, props: node.finish() });
+        let mut node = Build::default();
+        node.objects(0x2400_3416, &stroke_oids);
+        decls.push(Decl { oid: data, jcid: JCID_PROP_SET | 0x003B, props: node.finish() });
+
+        // X, Y and, if asked for, normal pressure: GUID, lower, upper, unit, resolution.
+        let record = |guid: [u8; 16], upper: i32, unit: u32, resolution: f32| {
+            let mut out = guid.to_vec();
+            out.extend(0i32.to_le_bytes());
+            out.extend(upper.to_le_bytes());
+            out.extend(unit.to_le_bytes());
+            out.extend(resolution.to_le_bytes());
+            out
+        };
+        let x = [0x8F, 0x6A, 0x8A, 0x59, 0xC0, 0x52, 0xA0, 0x4B, 0x93, 0xAF, 0xAF, 0x35, 0x74, 0x11, 0xA5, 0x61];
+        let y = [0x75, 0x9F, 0x3F, 0xB5, 0xE0, 0x04, 0x98, 0x44, 0xA7, 0xEE, 0xC3, 0x0D, 0xBB, 0x5A, 0x90, 0x11];
+        let force = [0x2D, 0x50, 0x07, 0x73, 0xF4, 0xF9, 0x18, 0x4E, 0xB3, 0xF2, 0x2C, 0xE1, 0xB1, 0xA3, 0x61, 0x0C];
+        let mut dimensions = record(x, i32::MAX, 2, 1000.0);
+        dimensions.extend(record(y, i32::MAX, 2, 1000.0));
+        if pen.pressure {
+            dimensions.extend(record(force, 32767, 0, 0.0));
+        }
+        let mut node = Build::default();
+        node.data(0x1C00_340A, &dimensions);
+        if pen.width > 0.0 {
+            node.u32(0x1400_340C, pen.width.to_bits());
+            node.u32(0x1400_340D, pen.width.to_bits());
+        }
+        if let Some(colour) = pen.colour {
+            node.u32(0x1400_340F, colour);
+        }
+        if pen.highlighter {
+            node.u8(0x0C00_3413, 9);
+        }
+        decls.push(Decl { oid: properties, jcid: 0x0012_0048, props: node.finish() });
+
+        for (n, (stroke, stroke_oid)) in strokes.iter().zip(&stroke_oids).enumerate() {
+            let mut values = Vec::new();
+            for dimension in 0..if pen.pressure { 3 } else { 2 } {
+                let mut last = 0;
+                for point in stroke {
+                    let value = [point.0, point.1, point.2][dimension];
+                    values.push(value - last);
+                    last = value;
+                }
+            }
+            let mut path = Vec::new();
+            unsigned(&mut path, (values.len() as u64) << 1);
+            for value in values {
+                signed(&mut path, value);
+            }
+            if n < pen.damaged {
+                path.pop();
+            }
+            let mut node = Build::default();
+            node.data(0x1C00_340B, &path);
+            node.object(0x2000_3409, properties);
+            decls.push(Decl { oid: *stroke_oid, jcid: JCID_PROP_SET | 0x0047, props: node.finish() });
+        }
+        container
     }
 
     /// Synthetic picture or attached file on a page.
@@ -1145,6 +1255,13 @@ pub mod build {
             self.pages.push((title.to_string(), level, lines.to_vec(), attachments.to_vec()));
         }
 
+        /// Adds a page with a drawing on it. Each point is x and y in ink units and a
+        /// pressure from 0 to 32767.
+        pub fn page_with_ink(&mut self, title: &str, lines: &[Line], pen: Pen, strokes: &[&[(i64, i64, i64)]]) {
+            self.ink.push((self.pages.len(), pen, strokes.iter().map(|s| s.to_vec()).collect()));
+            self.page(title, 1, lines);
+        }
+
         pub fn picture(name: &str, alt: &str, extension: &str, bytes: &[u8]) -> Attachment {
             Attachment {
                 kind: AttachmentKind::Picture,
@@ -1207,8 +1324,12 @@ pub mod build {
                 let mut manifest = Build::default();
                 manifest.objects(P_CONTENT_CHILDREN, &[page_oid]);
                 decls.push(Decl { oid: manifest_oid, jcid: JCID_PROP_SET | J_PAGE_MANIFEST, props: manifest.finish() });
+                let mut children = vec![outline_oid];
+                for (_, pen, strokes) in self.ink.iter().filter(|(at, ..)| *at == i) {
+                    children.push(drawing(pen, strokes, &mut decls));
+                }
                 let mut page = Build::default();
-                page.objects(P_ELEMENT_CHILDREN, &[outline_oid]);
+                page.objects(P_ELEMENT_CHILDREN, &children);
                 decls.push(Decl { oid: page_oid, jcid: JCID_PROP_SET | J_PAGE, props: page.finish() });
                 // One outline element per line, each holding one rich text node.
                 let element_oids: Vec<u32> = (0..lines.len() + attachments.len()).map(|n| ((4 + n * 3) as u32) << 8 | 1).collect();

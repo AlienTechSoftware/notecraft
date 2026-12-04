@@ -5,9 +5,11 @@
 //! the caller to store beside the page. Nothing here touches the file system.
 
 use notecraft_formats::markdown::{Block, Span};
+use notecraft_model::Container;
 use notecraft_onenote::{Content, List, Page, Run, Store};
 
 use crate::file_data::FileData;
+use crate::ink::PER_HALF_INCH;
 
 /// What the conversion could not carry over, counted for the report.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -20,6 +22,8 @@ pub struct Loss {
     pub missing_data: usize,
     /// Pictures in a format a browser cannot show (for example Windows metafiles).
     pub unviewable_images: usize,
+    /// Pen strokes or drawings that were on a page and did not come over.
+    pub missing_ink: usize,
 }
 
 impl Loss {
@@ -28,6 +32,7 @@ impl Loss {
         self.math_runs += other.math_runs;
         self.missing_data += other.missing_data;
         self.unviewable_images += other.unviewable_images;
+        self.missing_ink += other.missing_ink;
     }
 }
 
@@ -39,6 +44,9 @@ pub struct Converted {
     pub files: usize,
     pub tables: usize,
     pub loss: Loss,
+    /// The page's boxes, kept only for a page with ink, whose strokes were drawn against
+    /// where things lay.
+    pub boxes: Option<Vec<Container>>,
 }
 
 /// Stores a picture or file and returns the relative link to it, or `None` if it could not.
@@ -60,13 +68,49 @@ pub fn convert_page(store: &Store, data: &[u8], page: &Page, first_row_header: b
 
 pub(crate) fn convert_with_assets(file_data: &FileData<'_>, page: &Page, first_row_header: bool, attach: Attach) -> Converted {
     let mut cx = Ctx { file_data, attach, out: Converted::default(), numbers: Vec::new(), next_image: 1 };
-    for content in &page.blocks {
-        cx.block(content, first_row_header);
+    if page.ink.strokes.is_empty() || page.places.iter().map(|p| p.blocks).sum::<usize>() != page.blocks.len() {
+        for content in &page.blocks {
+            cx.block(content, first_row_header);
+        }
+    } else {
+        cx.placed(page, first_row_header);
     }
     cx.out
 }
 
+/// How wide a box is when OneNote gave none, and where it starts when it gave no place.
+const BOX_WIDTH: f32 = 13.0 * PER_HALF_INCH;
+const BOX_LEFT: f32 = PER_HALF_INCH;
+const LINE_HEIGHT: f32 = 24.0;
+
 impl Ctx<'_, '_> {
+    /// Converts a page box by box, so each lands where it was and the ink stays on it.
+    fn placed(&mut self, page: &Page, first_row_header: bool) {
+        let mut contents = page.blocks.iter();
+        let mut boxes = Vec::new();
+        let mut below = PER_HALF_INCH;
+        for place in &page.places {
+            let before = self.out.blocks.len();
+            for content in contents.by_ref().take(place.blocks) {
+                self.block(content, first_row_header);
+            }
+            let made = self.out.blocks.len() - before;
+            if made == 0 {
+                continue;
+            }
+            let size = place.picture.map(|(w, h)| (w * PER_HALF_INCH, h * PER_HALF_INCH));
+            if let (Some((w, h)), Some(Block::Image { width, height, .. })) = (size, self.out.blocks.get_mut(before)) {
+                (*width, *height) = (Some(w), Some(h));
+            }
+            let x = place.x.map_or(BOX_LEFT, |x| x * PER_HALF_INCH);
+            let y = place.y.map_or(below, |y| y * PER_HALF_INCH);
+            let width = size.map(|s| s.0).or_else(|| place.width.map(|w| w * PER_HALF_INCH)).unwrap_or(BOX_WIDTH);
+            below = y + size.map_or(made as f32 * LINE_HEIGHT, |s| s.1) + LINE_HEIGHT;
+            boxes.push(Container::new(x, y, width, made));
+        }
+        self.out.boxes = Some(boxes);
+    }
+
     fn block(&mut self, content: &Content, first_row_header: bool) {
         match content {
             Content::Text { runs, list, depth } => {
@@ -369,6 +413,7 @@ mod tests {
                 list: None,
                 depth: 0,
             }],
+            ..Page::default()
         };
         let mut attach = |_: &str, _: &[u8]| None;
         let out = convert_page(&store, &[], &page, false, &mut attach);
@@ -406,6 +451,7 @@ mod tests {
             title: "t".into(),
             level: 1,
             blocks: vec![item(List::Number, 0), item(List::Number, 0), item(List::Number, 1), item(List::Number, 0), para, item(List::Number, 0)],
+            ..Page::default()
         };
         let mut attach = |_: &str, _: &[u8]| None;
         let out = convert_page(&store, &[], &page, false, &mut attach);
@@ -417,7 +463,12 @@ mod tests {
     fn a_table_is_padded_square_and_its_first_row_is_the_header_only_when_asked() {
         let store = empty_store();
         let cell = |t: &str| vec![Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0 }];
-        let page = Page { title: "t".into(), level: 1, blocks: vec![Content::Table { rows: vec![vec![cell("a"), cell("b")], vec![cell("c")]] }] };
+        let page = Page {
+            title: "t".into(),
+            level: 1,
+            blocks: vec![Content::Table { rows: vec![vec![cell("a"), cell("b")], vec![cell("c")]] }],
+            ..Page::default()
+        };
         let mut attach = |_: &str, _: &[u8]| None;
         let md = convert_page(&store, &[], &page, true, &mut attach);
         let Some(Block::Table { head, rows, .. }) = md.blocks.first() else { panic!("a table") };
@@ -439,6 +490,7 @@ mod tests {
                 file: Some("<ifndf>{00000000-0000-0000-0000-000000000000}".into()),
                 ext: String::new(),
             }],
+            ..Page::default()
         };
         let mut attach = |_: &str, _: &[u8]| Some("assets/x".to_string());
         let out = convert_page(&store, &[], &page, false, &mut attach);
@@ -449,5 +501,25 @@ mod tests {
     fn empty_store() -> Store {
         let data = notecraft_onenote::testing::OneNote::new().finish();
         notecraft_onenote::read(&data).expect("an empty section reads")
+    }
+
+    #[test]
+    fn a_page_with_ink_keeps_its_boxes_where_they_were_and_pictures_their_size() {
+        use notecraft_onenote::{Ink, InkPoint, InkStroke, Place};
+        let line = |t: &str| Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0 };
+        let stroke = InkStroke { points: vec![InkPoint { x: 1.0, y: 1.0, pressure: None }], colour: None, width: 0.1, highlighter: false };
+        let page = Page {
+            title: "t".into(),
+            level: 1,
+            blocks: vec![line("a"), line(" "), line("b"), line("c")],
+            places: vec![Place { x: Some(2.0), y: Some(5.0), width: Some(10.0), picture: None, blocks: 2 }, Place { blocks: 2, ..Place::default() }],
+            ink: Ink { strokes: vec![stroke], unread: 0 },
+        };
+        let store = notecraft_onenote::read(&notecraft_onenote::testing::OneNote::new().finish()).expect("an empty section");
+        let out = convert_page(&store, &[], &page, false, &mut |_, _| None);
+        let boxes = out.boxes.expect("boxes");
+        assert_eq!(boxes.iter().map(|b| b.blocks).sum::<usize>(), out.blocks.len());
+        assert_eq!(boxes.first().map(|b| (b.x, b.y, b.width, b.blocks)), Some((96.0, 240.0, 480.0, 1)));
+        assert_eq!(boxes.get(1).map(|b| (b.x, b.blocks)), Some((48.0, 2)));
     }
 }

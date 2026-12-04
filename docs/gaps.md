@@ -112,7 +112,11 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   Windows 10, are read too (`crates/onenote/src/packaged.rs`). Only the current version of
   each page is read; a data element split into fragments is skipped, and a cloud file card
   (a link to a file on OneDrive) has no bytes in the file to bring over.
-  Still missing: ink, tags, page dates and importing password-protected sections.
+  Handwriting and drawings are read as strokes, from facts [MS-ONE] does not give (see
+  `docs/research/onenote-file-format/ink.md`). A page with ink keeps its boxes where OneNote had
+  them; text wraps differently, so a mark over words can sit a little off. A very full page has
+  its pen readings thinned to fit one ink file. Not carried: recognised text of handwriting.
+  Still missing: tags, page dates and importing password-protected sections.
   Underline and equation structure have nowhere to go in the page formats.
 - **Equations are KaTeX's TeX, not all of LaTeX.** No packages, no chemistry (`\ce`), no TikZ, and
   no visual formula editor. The engine (RaTeX) is young and has one main author; it is pinned to
