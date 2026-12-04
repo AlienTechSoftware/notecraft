@@ -11,15 +11,19 @@ pub const SCHEMA_VERSION: u32 = 1;
 pub struct Point {
     pub x: f32,
     pub y: f32,
-    pub pressure: f32,
+    /// 0 to 1, or `None` when the pen gave no pressure.
+    pub pressure: Option<f32>,
 }
 
 /// One stroke: its points, colour and width.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stroke {
     pub points: Vec<Point>,
-    pub colour: String,
+    /// `#RRGGBB`, or `None` for the automatic colour.
+    pub colour: Option<String>,
     pub width: f32,
+    /// Drawn see-through, as a highlighter is.
+    pub highlighter: bool,
 }
 
 /// A drawing's stroke data and the metadata it carries. The map is open-ended: keys this version
@@ -36,12 +40,14 @@ impl InkData {
         let mut out = format!("{{\n  \"schema\": {SCHEMA_VERSION},\n  \"strokes\": [");
         for (i, stroke) in self.strokes.iter().enumerate() {
             out.push_str(if i == 0 { "\n" } else { ",\n" });
-            out.push_str(&format!("    {{\"colour\": {}, \"width\": {}, \"points\": [", json_string(&stroke.colour), stroke.width));
+            let colour = stroke.colour.as_deref().map_or("null".to_string(), json_string);
+            out.push_str(&format!("    {{\"colour\": {colour}, \"width\": {}, \"highlighter\": {}, \"points\": [", stroke.width, stroke.highlighter));
             for (j, p) in stroke.points.iter().enumerate() {
                 if j > 0 {
                     out.push_str(", ");
                 }
-                out.push_str(&format!("[{}, {}, {}]", p.x, p.y, p.pressure));
+                let pressure = p.pressure.map_or("null".to_string(), |v| v.to_string());
+                out.push_str(&format!("[{}, {}, {pressure}]", p.x, p.y));
             }
             out.push_str("]}");
         }
@@ -64,15 +70,24 @@ impl InkData {
         }
         let mut strokes = Vec::new();
         for stroke in root.field("strokes").and_then(Json::array).ok_or("no strokes")? {
-            let colour = stroke.field("colour").and_then(Json::string).ok_or("a stroke has no colour")?.to_string();
+            let colour = match stroke.field("colour") {
+                Some(Json::String(text)) => Some(text.clone()),
+                Some(Json::Null) | None => None,
+                Some(_) => return Err("a stroke colour is not text".into()),
+            };
             let width = stroke.field("width").and_then(Json::number).ok_or("a stroke has no width")? as f32;
+            let highlighter = matches!(stroke.field("highlighter"), Some(Json::Bool(true)));
             let mut points = Vec::new();
             for p in stroke.field("points").and_then(Json::array).ok_or("a stroke has no points")? {
                 let v = p.array().ok_or("a point is not a list")?;
                 let num = |i: usize| v.get(i).and_then(Json::number).map(|n| n as f32).ok_or("a point is short");
-                points.push(Point { x: num(0)?, y: num(1)?, pressure: num(2)? });
+                let pressure = match v.get(2) {
+                    Some(Json::Null) | None => None,
+                    Some(value) => Some(value.number().ok_or("a pressure is not a number")? as f32),
+                };
+                points.push(Point { x: num(0)?, y: num(1)?, pressure });
             }
-            strokes.push(Stroke { points, colour, width });
+            strokes.push(Stroke { points, colour, width, highlighter });
         }
         let mut meta = BTreeMap::new();
         if let Some(Json::Object(fields)) = root.field("meta") {
@@ -111,7 +126,7 @@ impl InkData {
             out.push_str(&format!(
                 "  <path d=\"{}\" stroke=\"{}\" stroke-width=\"{}\" fill=\"none\" stroke-linecap=\"round\"/>\n",
                 d.trim_end(),
-                xml_attr(&stroke.colour),
+                xml_attr(stroke.colour.as_deref().unwrap_or("#000000")),
                 stroke.width
             ));
         }
@@ -147,7 +162,8 @@ enum Json {
     String(String),
     Array(Vec<Json>),
     Object(Vec<(String, Json)>),
-    Other,
+    Bool(bool),
+    Null,
 }
 
 impl Json {
@@ -255,7 +271,9 @@ impl<'a> Parser<'a> {
                     word.push(self.chars.next().unwrap_or_default());
                 }
                 match word.as_str() {
-                    "true" | "false" | "null" => Ok(Json::Other),
+                    "true" => Ok(Json::Bool(true)),
+                    "false" => Ok(Json::Bool(false)),
+                    "null" => Ok(Json::Null),
                     _ => Err(format!("unexpected text {word}")),
                 }
             }
@@ -299,11 +317,12 @@ mod tests {
         InkData {
             strokes: vec![
                 Stroke {
-                    points: vec![Point { x: 1.5, y: 2.0, pressure: 0.25 }, Point { x: 3.0, y: 4.5, pressure: 1.0 }],
-                    colour: "#1E8A44".into(),
+                    points: vec![Point { x: 1.5, y: 2.0, pressure: Some(0.25) }, Point { x: 3.0, y: 4.5, pressure: None }],
+                    colour: Some("#1E8A44".into()),
                     width: 3.0,
+                    highlighter: false,
                 },
-                Stroke { points: vec![Point { x: 10.0, y: 10.0, pressure: 0.5 }], colour: "#000000".into(), width: 1.0 },
+                Stroke { points: vec![Point { x: 10.0, y: 10.0, pressure: Some(0.5) }], colour: None, width: 1.0, highlighter: true },
             ],
             meta,
         }
@@ -343,7 +362,7 @@ mod tests {
     #[test]
     fn the_svg_view_has_one_path_per_stroke_and_escapes_colour() {
         let mut data = sample();
-        data.strokes[0].colour = "red\"><script>".into();
+        data.strokes[0].colour = Some("red\"><script>".into());
         let svg = data.to_svg();
         assert_eq!(svg.matches("<path ").count(), 2);
         assert!(!svg.contains("<script>"), "{svg}");
