@@ -803,15 +803,17 @@ pub mod build {
             self.put(&body)
         }
 
-        pub fn guid(n: u8) -> Guid {
+        /// A made-up identity for compact index `n`. All four bytes of the index are kept, so
+        /// identities past 255 stay apart: a page of many lines and drawings numbers past it.
+        pub fn guid(n: u32) -> Guid {
             let mut g = [0u8; 16];
-            g[0] = n;
+            g[..4].copy_from_slice(&n.to_le_bytes());
             g[15] = 0xAA;
             Guid(g)
         }
 
         fn egid(n: u8) -> Vec<u8> {
-            let mut out = Self::guid(n).0.to_vec();
+            let mut out = Self::guid(u32::from(n)).0.to_vec();
             out.extend_from_slice(&1u32.to_le_bytes());
             out
         }
@@ -835,7 +837,7 @@ pub mod build {
             indexes.dedup();
             for i in &indexes {
                 let mut e = i.to_le_bytes().to_vec();
-                e.extend_from_slice(&Self::guid(*i as u8).0);
+                e.extend_from_slice(&Self::guid(*i).0);
                 nodes.push(One::node(0x024, 0, None, &e));
             }
             nodes.push(One::node(0x028, 0, None, &[]));
@@ -897,7 +899,7 @@ pub mod build {
             let mut revision_nodes = vec![One::node(0x014, 0, None, &Self::egid(gosid)), One::node(0x01E, 0, None, &manifest)];
             revision_nodes.push(One::node(0x0B0, 2, Some(group), &Self::egid(9)));
             for (root_oid, role) in roots {
-                let mut root = Self::guid((root_oid >> 8) as u8).0.to_vec();
+                let mut root = Self::guid(root_oid >> 8).0.to_vec();
                 root.extend_from_slice(&(root_oid & 0xFF).to_le_bytes());
                 root.extend_from_slice(&role.to_le_bytes());
                 revision_nodes.push(One::node(0x05A, 0, None, &root));
@@ -925,7 +927,7 @@ pub mod build {
                 }
                 Self::node(if context.is_some() { 0x01F } else { 0x01E }, 0, None, &data)
             };
-            let mut root = Self::guid((root_oid >> 8) as u8).0.to_vec();
+            let mut root = Self::guid(root_oid >> 8).0.to_vec();
             root.extend((root_oid & 0xFF).to_le_bytes());
             root.extend(1u32.to_le_bytes());
 
@@ -1233,7 +1235,7 @@ pub mod build {
         }
 
         pub fn file_identity(identity: u8) -> Guid {
-            One::guid(identity)
+            One::guid(u32::from(identity))
         }
 
         pub fn line(text: &str) -> Line {
@@ -1311,7 +1313,7 @@ pub mod build {
         /// Writes the file.
         pub fn finish(self) -> Vec<u8> {
             let mut one = One::new();
-            one.file_identity = One::guid(self.identity);
+            one.file_identity = One::guid(u32::from(self.identity));
             let mut spaces = Vec::new();
             // One object space per page: manifest, page, outline, elements and their text.
             let mut file_data = Vec::new();
@@ -1361,7 +1363,7 @@ pub mod build {
                     let element_oid = ((4 + content_index * 3) as u32) << 8 | 1;
                     let content_oid = ((5 + content_index * 3) as u32) << 8 | 1;
                     let container_oid = ((6 + content_index * 3) as u32) << 8 | 1;
-                    let guid = One::guid(128u8.wrapping_add(next_file));
+                    let guid = One::guid(u32::from(128u8.wrapping_add(next_file)));
                     next_file = next_file.wrapping_add(1);
                     let reference = attachment.reference.clone().unwrap_or_else(|| format!("<ifndf>{guid}"));
                     file_decls.push(FileDecl { oid: container_oid, reference, extension: attachment.extension.clone() });

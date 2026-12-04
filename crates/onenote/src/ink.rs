@@ -344,13 +344,17 @@ mod tests {
     /// 42nd line also took, and the line replaced it.
     #[test]
     fn a_page_of_many_lines_keeps_its_drawing() {
-        let mut one = OneNote::new();
-        let words: Vec<String> = (0..42).map(|n| format!("line {n}")).collect();
-        let lines: Vec<_> = words.iter().map(|w| OneNote::line(w)).collect();
-        one.page_with_ink("Long", &lines, Pen::default(), &[&[(1270, 2540, 0)]]);
-        let page = read(one);
-        assert_eq!(page.blocks.len(), 42);
-        assert_eq!((page.ink.strokes.len(), page.ink.unread, page.ink.cut_short), (1, 0, false));
+        // 42 lines put the drawing where a line's text was numbered; 83 and more number the
+        // stroke past 255, where an identity of one byte would have been the manifest's.
+        for count in [42, 83, 100] {
+            let mut one = OneNote::new();
+            let words: Vec<String> = (0..count).map(|n| format!("line {n}")).collect();
+            let lines: Vec<_> = words.iter().map(|w| OneNote::line(w)).collect();
+            one.page_with_ink("Long", &lines, Pen::default(), &[&[(1270, 2540, 0)]]);
+            let page = read(one);
+            assert_eq!((page.title.as_str(), page.blocks.len()), ("Long", count), "{count} lines");
+            assert_eq!((page.ink.strokes.len(), page.ink.unread, page.ink.cut_short), (1, 0, false), "{count} lines");
+        }
     }
 
     /// The walk's limits stop it, and the ink says so, whether it ran out of references to
