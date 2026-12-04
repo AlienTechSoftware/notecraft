@@ -4010,20 +4010,22 @@ fn sensitivity(ui: &mut Ui, now: u8, pressure_available: bool, t: &Tokens, acts:
         let (rect, resp) = ui.allocate_exact_size(vec2(96.0, 20.0), Sense::click_and_drag());
         let share = f32::from(now.min(100)) / 100.0;
         let painter = ui.painter_at(rect);
-        let track = rect.shrink2(vec2(6.0, 3.0));
+        // Leave room for the thumb around the tip of the wedge at zero.
+        let track = Rect::from_min_max(rect.min + vec2(6.0, 3.0), rect.max - vec2(6.0, 6.0));
         let accent = if pressure_available { t.accent } else { t.muted };
         // The wedge: nothing at the left, full at the right.
         let wedge = vec![egui::pos2(track.min.x, track.max.y), egui::pos2(track.max.x, track.max.y), egui::pos2(track.max.x, track.min.y)];
         painter.add(egui::Shape::convex_polygon(wedge, crate::theme::mix(t.panel, t.text, 0.14), egui::Stroke::NONE));
         // The part that is turned on is filled in the accent, cut at the handle.
         let x = track.min.x + track.width() * share;
-        let h = track.max.y - track.height() * share;
+        let edge_top = track.max.y - track.height() * share;
         painter.add(egui::Shape::convex_polygon(
-            vec![egui::pos2(track.min.x, track.max.y), egui::pos2(x, track.max.y), egui::pos2(x, h)],
+            vec![egui::pos2(track.min.x, track.max.y), egui::pos2(x, track.max.y), egui::pos2(x, edge_top)],
             accent,
             egui::Stroke::NONE,
         ));
-        painter.circle(egui::pos2(x, rect.center().y), 5.0, t.panel, egui::Stroke::new(1.4, accent));
+        let edge_center = (edge_top + track.bottom()) / 2.0;
+        painter.circle(egui::pos2(x, edge_center), 5.0, t.panel, egui::Stroke::new(1.4, accent));
         if resp.has_focus() {
             painter.rect_stroke(rect.shrink(0.5), 4.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
         }
@@ -5558,6 +5560,45 @@ mod tests {
         assert_ne!(on_dark.colour, black);
         let red = notecraft_ink::Rgb(220, 30, 30);
         assert_eq!(rack_swatch(Nib::new(Tool::Pen, red, 20), band, true).colour, red, "a real colour stays itself");
+    }
+
+    #[test]
+    fn the_pressure_thumb_is_centered_on_the_filled_edge() {
+        for mode in [crate::theme::Mode::Light, crate::theme::Mode::Dark] {
+            let t = Theme { mode, ..Theme::DEFAULT }.tokens();
+            for available in [false, true] {
+                let accent = if available { t.accent } else { t.muted };
+                for value in [0, 50, 100] {
+                    let ctx = egui::Context::default();
+                    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                        sensitivity(ui, value, available, &t, &mut Vec::new());
+                    });
+                    out.textures_delta.clear();
+                    let track_fill = crate::theme::mix(t.panel, t.text, 0.14);
+                    let track = out
+                        .shapes
+                        .iter()
+                        .find_map(|egui::epaint::ClippedShape { shape, .. }| match shape {
+                            egui::Shape::Path(path) if path.fill == track_fill => Some(shape.visual_bounding_rect()),
+                            _ => None,
+                        })
+                        .expect("the pressure wedge is painted");
+                    let (clip, thumb) = out
+                        .shapes
+                        .iter()
+                        .find_map(|egui::epaint::ClippedShape { clip_rect, shape, .. }| match shape {
+                            egui::Shape::Circle(circle) if circle.stroke.color == accent => Some((*clip_rect, circle)),
+                            _ => None,
+                        })
+                        .expect("the pressure thumb is painted");
+                    let fraction = f32::from(value) / 100.0;
+                    let expected = egui::pos2(track.left() + track.width() * fraction, track.bottom() - track.height() * fraction / 2.0);
+                    assert!(thumb.center.distance(expected) < 0.01, "{mode:?}, pressure available {available}, value {value}");
+                    let outer_radius = thumb.radius + thumb.stroke.width / 2.0;
+                    assert!(clip.contains_rect(Rect::from_center_size(thumb.center, vec2(2.0, 2.0) * outer_radius)));
+                }
+            }
+        }
     }
 
     #[test]

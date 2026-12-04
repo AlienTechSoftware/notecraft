@@ -212,13 +212,16 @@ pub fn shapes(rect: Rect, mark: Mark, color: Color32) -> Vec<Shape> {
             line((10.5, 20.0), (13.5, 20.0)),
         ],
         Mark::Critical => vec![thick_line((12.0, 4.5), (12.0, 14.5)), Shape::circle_filled(g.p(12.0, 18.5), w / 13.0, color)],
-        // A B with two bowls.
-        Mark::Bold => vec![
-            thick_line((8.0, 5.0), (8.0, 19.0)),
-            path(&[(8.0, 5.0), (14.0, 5.0), (16.5, 7.5), (14.0, 11.5), (8.0, 11.5)]),
-            path(&[(8.0, 11.5), (15.5, 11.5), (18.0, 15.0), (15.0, 19.0), (8.0, 19.0)]),
-        ],
-        Mark::Italic => vec![line((9.0, 5.0), (16.0, 5.0)), line((8.0, 19.0), (15.0, 19.0)), line((13.5, 5.0), (10.0, 19.0))],
+        // The lower bowl is wider than the upper one, and both use the stem's weight.
+        Mark::Bold => {
+            let bowl = |points: &[(f32, f32)]| Shape::line(points.iter().map(|&(x, y)| g.p(x, y)).collect(), thick);
+            vec![
+                thick_line((6.5, 4.0), (6.5, 20.5)),
+                bowl(&[(6.5, 4.0), (12.5, 4.0), (15.5, 4.7), (17.0, 6.4), (17.0, 8.7), (15.5, 10.4), (13.0, 11.3), (6.5, 11.3)]),
+                bowl(&[(13.0, 11.3), (16.0, 11.8), (18.0, 13.7), (18.5, 15.6), (18.0, 18.0), (16.0, 19.8), (13.0, 20.5), (6.5, 20.5)]),
+            ]
+        }
+        Mark::Italic => vec![thick_line((10.5, 4.0), (19.0, 4.0)), thick_line((5.0, 20.5), (13.5, 20.5)), thick_line((15.3, 4.0), (8.7, 20.5))],
         Mark::Underline => vec![path(&[(8.0, 4.5), (8.0, 12.5), (12.0, 16.0), (16.0, 12.5), (16.0, 4.5)]), thick_line((6.5, 19.5), (17.5, 19.5))],
         Mark::Strike => vec![
             path(&[(8.0, 6.0), (16.0, 6.0)]),
@@ -297,6 +300,20 @@ mod tests {
         for (i, (a, da)) in drawings.iter().enumerate() {
             for (b, db) in drawings.iter().skip(i + 1) {
                 assert_ne!(da, db, "{} and {} are the same drawing", a.name(), b.name());
+            }
+        }
+    }
+
+    #[test]
+    fn emphasis_marks_use_the_available_space_at_ribbon_sizes() {
+        for size in [16.0, 20.0] {
+            let rect = Rect::from_min_size(Pos2::ZERO, vec2(size, size));
+            for mark in [Mark::Bold, Mark::Italic] {
+                let bounds =
+                    shapes(rect, mark, Color32::BLACK).iter().fold(Rect::NOTHING, |bounds, shape| bounds.union(shape.visual_bounding_rect()));
+                assert!(rect.contains_rect(bounds), "{mark:?} fits in its {size}-point icon");
+                assert!(bounds.width() >= size * 0.56, "{mark:?} is wide enough to read at {size} points");
+                assert!(bounds.height() >= size * 0.78, "{mark:?} is tall enough to read at {size} points");
             }
         }
     }
