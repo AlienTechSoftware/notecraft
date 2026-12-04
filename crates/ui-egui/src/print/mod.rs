@@ -1,5 +1,6 @@
 //! File > Print and Ctrl+P (issue #168): the open page, or every page of its section, laid out on
-//! sheets of paper, shown in a preview, saved as a PDF and sent to a printer.
+//! sheets of paper, shown in a preview, saved as a PDF and sent to the printer chosen in the dialog
+//! ([`send`]: CUPS on macOS and Linux, the Windows print system on Windows).
 //!
 //! The note is drawn by the window's own drawing code ([`crate::containers::show_ink_view`], the
 //! page's ink, its title) into a context of its own at the paper's printable width, then painted
@@ -15,6 +16,8 @@
 
 pub mod pdf;
 pub mod raster;
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+pub mod send;
 
 use crate::theme::Tokens;
 use egui::{Align2, Context, vec2};
@@ -250,10 +253,6 @@ enum News {
     Done(Result<(Vec<RgbImage>, bool), String>),
 }
 
-/// News from a print job sent to a printer.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-type Sent = Receiver<Result<String, String>>;
-
 /// The Print dialog while it is open.
 pub struct Dialog {
     page: PathBuf,
@@ -270,14 +269,9 @@ pub struct Dialog {
     shown: usize,
     preview: Option<(usize, egui::TextureHandle)>,
     status: Option<String>,
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    printers: Vec<String>,
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    printer: Option<String>,
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    copies: u32,
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    sending: Option<Sent>,
+    /// The printers, the one chosen and the job being sent.
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+    pub spooler: send::Spooler,
 }
 
 /// What a frame of the dialog asked for.
@@ -292,12 +286,13 @@ pub struct Outcome {
 
 impl Dialog {
     /// The dialog for the page in `page`: on the page's own paper when it has one, else on the
-    /// paper printed on last (`remembered`), else on A4.
-    pub fn new(page: &Path, remembered: Option<Paper>) -> Dialog {
+    /// paper printed on last (`remembered`), else on A4; to the printer printed on last
+    /// (`printer`) while it is there, else to the default printer.
+    pub fn new(page: &Path, remembered: Option<Paper>, printer: Option<String>) -> Dialog {
         let paper = notecraft_store::page::paper_size(page).ok().flatten().or(remembered).unwrap_or_else(|| Paper::new(Size::A4));
         let title = notecraft_store::page::load_page(page).map(|p| p.title).unwrap_or_default();
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
-        let printers: Vec<String> = craft_print::printers().into_iter().map(|p| p.name).collect();
+        #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+        let _ = printer;
         Dialog {
             page: page.to_path_buf(),
             title,
@@ -312,15 +307,18 @@ impl Dialog {
             shown: 0,
             preview: None,
             status: None,
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
-            printer: None,
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
-            printers,
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
-            copies: 1,
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
-            sending: None,
+            #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+            spooler: send::Spooler::new(printer),
         }
+    }
+
+    /// The printer chosen, to choose it again next time: `None` is the default printer, and so it
+    /// is where nothing is printed on but PDFs.
+    pub fn chosen_printer(&self) -> Option<String> {
+        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+        return self.spooler.printer.clone();
+        #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+        None
     }
 
     /// Whether the sheets are being drawn.
@@ -425,27 +423,20 @@ impl Dialog {
             self.draw();
         }
         self.take_news();
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
-        if let Some(sending) = &self.sending {
-            match sending.try_recv() {
-                Ok(Ok(_)) => {
-                    self.sending = None;
-                    self.status = Some(crate::tl_id!("ui.print_sent").to_string());
-                    out.said = self.status.clone();
+        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+        match self.spooler.poll(ctx) {
+            Some(Ok(_)) => {
+                self.status = Some(crate::tl_id!("ui.print_sent").to_string());
+                out.said = self.status.clone();
+            }
+            Some(Err(e)) => self.status = Some(crate::i18n::format_message_id("ui.print_send_failed", &[("error", &e)])),
+            None => {
+                if let Some(progress) = self.spooler.progress() {
+                    self.status = Some(progress);
                 }
-                Ok(Err(e)) => {
-                    self.sending = None;
-                    self.status = Some(crate::i18n::format_message_id("ui.print_send_failed", &[("error", &e)]));
-                }
-                Err(TryRecvError::Disconnected) => self.sending = None,
-                Err(TryRecvError::Empty) => {}
             }
         }
         if self.drawing() {
-            ctx.request_repaint_after(std::time::Duration::from_millis(100));
-        }
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
-        if self.sending.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         }
         let backdrop = crate::app::modal_backdrop(ctx, "print-modal-backdrop");
@@ -492,19 +483,15 @@ impl Dialog {
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let ready = !self.drawing() && self.failed.is_none() && !self.sheets.is_empty();
-                        #[cfg(any(target_os = "linux", target_os = "macos"))]
+                        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
                         if ui
-                            .add_enabled_ui(ready && self.sending.is_none(), |ui| {
+                            .add_enabled_ui(ready && self.spooler.can_send(), |ui| {
                                 crate::app::modal_button(ui, t, crate::tl_id!("ui.print_send"), true)
                             })
                             .inner
                             .clicked()
                         {
                             self.send(ctx);
-                        }
-                        #[cfg(target_os = "windows")]
-                        if ui.add_enabled_ui(ready, |ui| crate::app::modal_button(ui, t, crate::tl_id!("ui.print_send"), true)).inner.clicked() {
-                            self.open_in_viewer();
                         }
                         if ui
                             .add_enabled_ui(ready, |ui| crate::app::modal_button(ui, t, crate::tl_id!("ui.print_save_as_pdf"), false))
@@ -562,24 +549,10 @@ impl Dialog {
         }
         ui.add_space(4.0);
         ui.checkbox(&mut self.layout.fit_width, crate::tl_id!("ui.print_fit_width"));
-        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
         {
             ui.add_space(8.0);
-            ui.label(egui::RichText::new(crate::tl_id!("ui.print_printer")).strong());
-            let shown = self.printer.clone().unwrap_or_else(|| crate::tl_id!("ui.print_default_printer").to_string());
-            egui::ComboBox::from_id_salt("print-printer").selected_text(shown).width(220.0).show_ui(ui, |ui| {
-                ui.selectable_value(&mut self.printer, None, crate::tl_id!("ui.print_default_printer"));
-                for name in &self.printers {
-                    ui.selectable_value(&mut self.printer, Some(name.clone()), name);
-                }
-            });
-            if self.printers.is_empty() {
-                ui.weak(crate::tl_id!("ui.print_no_printers"));
-            }
-            ui.horizontal(|ui| {
-                ui.label(crate::tl_id!("ui.print_copies"));
-                ui.add(egui::DragValue::new(&mut self.copies).range(1..=99));
-            });
+            ui.add_enabled_ui(!self.spooler.sending(), |ui| self.spooler.choices(ui));
         }
     }
 
@@ -636,43 +609,12 @@ impl Dialog {
     }
 
     /// Sends the sheets to the chosen printer, on a thread of its own.
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     fn send(&mut self, ctx: &Context) {
         let pdf = self.pdf();
-        let job = craft_print::Job {
-            printer: self.printer.clone(),
-            copies: self.copies.max(1),
-            collate: true,
-            title: if self.title.is_empty() { "NoteCraft".to_string() } else { self.title.clone() },
-            ..Default::default()
-        };
-        let (tell, sent) = std::sync::mpsc::channel();
-        let ctx = ctx.clone();
-        let spawned = std::thread::Builder::new().name("notecraft-print-job".into()).spawn(move || {
-            let _ = tell.send(craft_print::submit(&pdf, &job).map_err(|e| e.to_string()));
-            ctx.request_repaint();
-        });
-        match spawned {
-            Ok(_) => {
-                self.sending = Some(sent);
-                self.status = Some(crate::tl_id!("ui.print_sending").to_string());
-            }
-            Err(e) => self.status = Some(crate::i18n::format_message_id("ui.print_send_failed", &[("error", &e.to_string())])),
-        }
-    }
-}
-
-impl Dialog {
-    /// Windows: the sheets go to the system's PDF viewer as a file in the temporary folder, and are
-    /// printed from there, with the printer's own dialog.
-    #[cfg(target_os = "windows")]
-    fn open_in_viewer(&mut self) {
-        let stamp = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default();
-        let file = std::env::temp_dir().join(format!("notecraft-print-{stamp}-{}", pdf_name(&self.title)));
-        let opened = std::fs::write(&file, self.pdf()).and_then(|()| crate::app::open_file_for_viewer(&file));
-        self.status = Some(match opened {
-            Ok(()) => crate::tl_id!("ui.print_opened_in_viewer").to_string(),
-            Err(e) => crate::i18n::format_message_id("ui.print_send_failed", &[("error", &e.to_string())]),
+        self.status = Some(match self.spooler.send(pdf, &self.title, ctx) {
+            Ok(()) => crate::tl_id!("ui.print_sending").to_string(),
+            Err(e) => crate::i18n::format_message_id("ui.print_send_failed", &[("error", &e)]),
         });
     }
 }

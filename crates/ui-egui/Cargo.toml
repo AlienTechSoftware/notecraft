@@ -98,10 +98,13 @@ craft-voice-core = { workspace = true }
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 craft-update = { path = "../craft-update" }
 
-# File > Print sends its PDF to a printer through CUPS on macOS and Linux (issue #168), with the
-# suite's shared print crate from craft-libs at the same commit as craft-i18n, as PdfCraft and
-# DesignCraft use it. Not on Windows: there the crate's printing backend brings a build-time
-# download tool chain (reqwest, aws-lc, sigstore) into the build, so Windows opens the PDF in the
-# system's PDF viewer to print instead.
-[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
-craft-print = { git = "https://github.com/storytold/craft-libs", rev = "92d392cff132eaf53e13afff77f38b5c11b73aa0" }
+# File > Print lists the printers and sends its PDF to the chosen one (issue #168) with the suite's
+# shared print crate from craft-libs, as PdfCraft and DesignCraft use it: CUPS on macOS and Linux,
+# and on Windows in this process (EnumPrinters, then Windows.Data.Pdf drawn into the XPS print
+# API), with no viewer, script or other program started. Pinned later than craft-i18n for the
+# Windows fixes: a multi-threaded Direct2D factory, since Windows.Data.Pdf draws on threads of its
+# own (#605), and sheets drawn at the job's resolution rather than about 96 dpi (#761). The
+# Windows backend's `pdfium` download is off; its crate still compiles reqwest and sigstore as
+# build dependencies, which download nothing.
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
+craft-print = { git = "https://github.com/storytold/craft-libs", rev = "60ede99985ef1e5df87a2aca66ed538eb23dec99" }

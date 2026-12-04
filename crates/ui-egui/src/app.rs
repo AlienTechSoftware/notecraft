@@ -197,6 +197,9 @@ fn page_prefs_in(settings: &notecraft_store::Settings) -> backstage::PagePrefs {
 const UI_SCALE_KEY: &str = "ui_scale";
 /// The paper File > Print used last, for the next print of a page with no paper of its own.
 const PRINT_PAPER_KEY: &str = "print_paper";
+/// The printer printed on last, chosen again in the Print dialog while it is there; empty for the
+/// default printer.
+const PRINT_PRINTER_KEY: &str = "print_printer";
 const NIB_KEY: &str = "pen_in_hand";
 const SENSITIVITY_KEY: &str = "pen_sensitivity";
 const DEFAULT_SENSITIVITY: u8 = 50;
@@ -10679,7 +10682,8 @@ impl NoteCraftApp {
             return;
         }
         let remembered = self.session.settings.get(PRINT_PAPER_KEY).and_then(|p| notecraft_model::paper::Paper::parse(&p));
-        self.print = Some(crate::print::Dialog::new(&dir, remembered));
+        let printer = self.session.settings.get(PRINT_PRINTER_KEY).filter(|name| !name.is_empty());
+        self.print = Some(crate::print::Dialog::new(&dir, remembered, printer));
     }
 
     /// Whether the Print dialog is open.
@@ -10695,6 +10699,7 @@ impl NoteCraftApp {
         if let Some(said) = out.said {
             self.say(said);
             let _ = self.session.settings.set(PRINT_PAPER_KEY, &dialog.layout.paper.write());
+            let _ = self.session.settings.set(PRINT_PRINTER_KEY, &dialog.chosen_printer().unwrap_or_default());
         }
         if let Some((bytes, name)) = out.save_pdf {
             let _ = self.session.settings.set(PRINT_PAPER_KEY, &dialog.layout.paper.write());

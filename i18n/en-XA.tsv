@@ -1609,7 +1609,16 @@
 @id	ui.print_saved_pdf	$$$Saved the PDF as {path}.@@@
 @id	ui.print_could_not_save_pdf	$$$The PDF could not be saved: {error}@@@
 @id	ui.print_save_first	$$$The page could not be saved, so it was not printed.@@@
-@id	ui.print_opened_in_viewer	$$$The sheets are open in your PDF viewer. Print them from there.@@@
+@id	ui.print_default_printer_named	$$$The default printer ({name})@@@
+@id	ui.print_finding_printers	$$$Looking for printers...@@@
+@id	ui.print_sides	$$$Sides@@@
+@id	ui.print_sides_as_set	$$$As the printer is set@@@
+@id	ui.print_one_sided	$$$One-sided@@@
+@id	ui.print_two_sided_long_edge	$$$Two-sided, long edge@@@
+@id	ui.print_two_sided_short_edge	$$$Two-sided, short edge@@@
+@id	ui.print_fit_printer_paper	$$$Shrink to the printer's paper if it lacks this size@@@
+@id	ui.print_sending_sheet_of	$$$Sending sheet {sheet} of {total} to the printer...@@@
+@id	ui.print_job_stopped	$$$the print job stopped before it finished@@@
 @id	ui.zoom_out_tip	$$$Make the page smaller (Ctrl+Alt+-)@@@
 @id	ui.zoom_in_tip	$$$Make the page larger (Ctrl+Alt+=)@@@
 @id	ui.zoom_percent_tip	$$$The page's zoom now; pick another@@@
