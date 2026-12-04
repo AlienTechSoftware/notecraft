@@ -75,6 +75,15 @@ pub enum Block {
         height: Option<f32>,
         emoji: Vec<String>,
     },
+    /// A drawing made of ink (RFC 0003). `svg` is the rendered view; `data` and `raw` are the
+    /// stored stroke data and the original ink bytes, both kept in the page's assets folder.
+    Drawing {
+        alt: String,
+        svg: String,
+        data: String,
+        raw: String,
+        emoji: Vec<String>,
+    },
 }
 
 impl Block {
@@ -86,6 +95,7 @@ impl Block {
             | Block::Code { emoji, .. }
             | Block::Table { emoji, .. }
             | Block::Image { emoji, .. }
+            | Block::Drawing { emoji, .. }
             | Block::Paragraph(_, emoji)
             | Block::Quote(_, emoji)
             | Block::MathBlock(_, emoji)
@@ -101,6 +111,7 @@ impl Block {
             | Block::Code { emoji, .. }
             | Block::Table { emoji, .. }
             | Block::Image { emoji, .. }
+            | Block::Drawing { emoji, .. }
             | Block::Paragraph(_, emoji)
             | Block::Quote(_, emoji)
             | Block::MathBlock(_, emoji)
@@ -733,6 +744,15 @@ fn parse_attr(tag: &str, name: &str) -> Option<String> {
     tag.get(start..start + end).map(crate::html::unescape)
 }
 
+/// The data and raw-ink links of a drawing, from its links line:
+/// `[ink data](assets/x.json) · [original ink](assets/x.ink)`.
+pub(crate) fn drawing_links(line: &str) -> Option<(String, String)> {
+    let rest = line.trim().strip_prefix("[ink data](")?;
+    let (data, rest) = rest.split_once(") · [original ink](")?;
+    let raw = rest.strip_suffix(')')?;
+    (!data.is_empty() && !raw.is_empty()).then(|| (data.to_string(), raw.to_string()))
+}
+
 fn try_parse_img_block(line: &str) -> Option<Block> {
     let trimmed = line.trim();
     if !trimmed.starts_with("<img ") || !trimmed.ends_with('>') {
@@ -872,6 +892,16 @@ pub fn parse(src: &str) -> Vec<Block> {
                 i += 1;
             }
             let joined = parts.join(" ");
+            // The links line that follows a drawing's picture makes the pair one drawing (RFC 0003).
+            if let Some((data, raw)) = drawing_links(&joined)
+                && let Some(Block::Image { alt, src, .. }) = out.last()
+                && src.ends_with(".svg")
+            {
+                let drawing = Block::Drawing { alt: alt.clone(), svg: src.clone(), data, raw, emoji: Vec::new() };
+                out.pop();
+                out.push(drawing);
+                continue;
+            }
             let spans = parse_inline(&joined);
             // A line that is only an image becomes an image block.
             if let [only] = spans.as_slice()

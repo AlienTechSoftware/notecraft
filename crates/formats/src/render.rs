@@ -79,6 +79,15 @@ pub fn blocks_to_markdown(blocks: &[Block]) -> String {
                 }
             }
             Block::Rule(_) => out.push_str("---\n"),
+            Block::Drawing { alt, svg, data, raw, .. } => {
+                out.push_str(&format!(
+                    "![{alt}]({})
+
+[ink data]({data}) · [original ink]({raw})
+",
+                    destination(svg)
+                ));
+            }
             Block::Image { alt, src, width, height, .. } => {
                 if width.is_some() || height.is_some() {
                     // Escaped, so a quote in the text cannot end the attribute (issue #109).
@@ -142,6 +151,7 @@ fn block_to_text(block: &Block) -> String {
             .join("\n"),
         Block::Rule(_) => String::new(),
         Block::Image { alt, src, .. } => readable_link(alt, src),
+        Block::Drawing { alt, svg, .. } => readable_link(alt, svg),
     }
 }
 
@@ -530,6 +540,16 @@ pub fn blocks_to_html(blocks: &[Block]) -> String {
                 out.push_str("</table>\n");
             }
             Block::Rule(_) => out.push_str(&format!("<hr{attr}>\n")),
+            Block::Drawing { alt, svg, data, raw, .. } => {
+                out.push_str(&format!(
+                    "<figure class=\"drawing\" data-ink=\"{}\" data-raw=\"{}\"><img src=\"{}\" alt=\"{}\"></figure>
+",
+                    escape(data),
+                    escape(raw),
+                    escape(svg),
+                    escape(alt)
+                ));
+            }
             Block::Image { alt, src, width, height, .. } => {
                 let mut img_tag = format!("<img src=\"{}\" alt=\"{}\"", escape(src), escape(alt));
                 if let Some(w) = width {
