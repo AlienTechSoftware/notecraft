@@ -748,6 +748,8 @@ pub mod build {
         pub oid: u32,
         pub reference: String,
         pub extension: String,
+        /// The container's type: a picture container or an embedded file container.
+        pub jcid: u32,
     }
 
     impl One {
@@ -812,6 +814,22 @@ pub mod build {
             Guid(g)
         }
 
+        /// RevisionManifestListStartFND body: the extended GUID, then nInstance (MS-ONESTORE 2.4.x).
+        fn revision_list_start(n: u8) -> Vec<u8> {
+            let mut out = Self::egid(n);
+            out.extend_from_slice(&0u32.to_le_bytes());
+            out
+        }
+
+        /// The fields an outline element must carry: its times, child level and authors.
+        fn element_common(element: &mut Build, author: u32) {
+            element.u32(0x1400_1D7A, 0x5F00_0000); // LastModifiedTime
+            element.u32(0x1400_1D09, 0x5F00_0000); // CreationTimeStamp
+            element.u8(0x0C00_1C03, 0); // OutlineElementChildLevel
+            element.object(0x2000_1D78, author); // AuthorOriginal
+            element.object(0x2000_1D79, author); // AuthorMostRecent
+        }
+
         fn egid(n: u8) -> Vec<u8> {
             let mut out = Self::guid(u32::from(n)).0.to_vec();
             out.extend_from_slice(&1u32.to_le_bytes());
@@ -851,7 +869,7 @@ pub mod build {
             }
             for file in files {
                 let mut rest = file.oid.to_le_bytes().to_vec();
-                rest.extend_from_slice(&0u32.to_le_bytes()); // the reader uses only the file reference
+                rest.extend_from_slice(&file.jcid.to_le_bytes()); // the container's type
                 rest.push(1); // reference count
                 rest.extend_from_slice(&stored_string(&file.reference));
                 rest.extend_from_slice(&stored_string(&file.extension));
@@ -896,7 +914,7 @@ pub mod build {
             manifest.extend_from_slice(&[0; 20]); // no dependency
             manifest.extend_from_slice(&1u32.to_le_bytes()); // role 1
             manifest.extend_from_slice(&if encrypted { 2u16 } else { 0 }.to_le_bytes());
-            let mut revision_nodes = vec![One::node(0x014, 0, None, &Self::egid(gosid)), One::node(0x01E, 0, None, &manifest)];
+            let mut revision_nodes = vec![One::node(0x014, 0, None, &Self::revision_list_start(gosid)), One::node(0x01E, 0, None, &manifest)];
             revision_nodes.push(One::node(0x0B0, 2, Some(group), &Self::egid(9)));
             for (root_oid, role) in roots {
                 let mut root = Self::guid(root_oid >> 8).0.to_vec();
@@ -935,6 +953,9 @@ pub mod build {
             let mut outline_group = |children: &[u32]| {
                 let mut outline = Build::default();
                 outline.objects(P_ELEMENT_CHILDREN, children);
+                outline.u32(0x1400_1D7A, 0x5F00_0000); // LastModifiedTime
+                outline.u8(0x0C00_1C03, 0); // OutlineElementChildLevel
+                outline.data(0x1C00_1C12, &[1, 0, 0, 0, 0, 0, 0, 0]); // RgOutlineIndentDistance
                 let indexes: Vec<_> = children.iter().map(|oid| oid >> 8).collect();
                 self.group_with_ids(&[Decl { oid: outline_oid, jcid: JCID_PROP_SET | J_OUTLINE, props: outline.finish() }], &indexes)
             };
@@ -946,7 +967,7 @@ pub mod build {
             self.space_from_revisions(
                 gosid,
                 vec![
-                    Self::node(0x014, 0, None, &Self::egid(gosid)),
+                    Self::node(0x014, 0, None, &Self::revision_list_start(gosid)),
                     start(0x90, None, 1, None),
                     Self::node(0x0B0, 2, Some(base), &Self::egid(9)),
                     Self::node(0x05A, 0, None, &root),
@@ -1197,15 +1218,18 @@ pub mod build {
     const P_RUN_FORMATTING: u32 = 0x2400_1E13;
     const P_BOLD: u32 = 0x0800_1C04;
     const P_ITALIC: u32 = 0x0800_1C05;
-    const J_SECTION: u32 = 0x0007;
-    const J_PAGE_SERIES: u32 = 0x0008;
-    const J_PAGE: u32 = 0x000B;
-    const J_OUTLINE: u32 = 0x000C;
-    const J_OUTLINE_ELEMENT: u32 = 0x000D;
-    const J_RICH_TEXT: u32 = 0x000E;
-    const J_PAGE_META: u32 = 0x0030;
-    const J_PAGE_MANIFEST: u32 = 0x0037;
-    const J_STYLE: u32 = 0x004D;
+    const P_CREATED: u32 = 0x1800_1C65; // TopologyCreationTimeStamp
+    const AUTHOR_OID: u32 = 0x0082_0001; // the page author object
+    const SYNTHETIC_TIME: u64 = 133_500_000_000_000_000; // a fixed FILETIME, so the files are stable
+    const J_SECTION: u32 = 0x0006_0007; // SectionNode
+    const J_PAGE_SERIES: u32 = 0x0006_0008; // PageSeriesNode
+    const J_PAGE: u32 = 0x0006_000B; // PageNode
+    const J_OUTLINE: u32 = 0x0006_000C; // OutlineNode
+    const J_OUTLINE_ELEMENT: u32 = 0x0006_000D; // OutlineElementNode
+    const J_RICH_TEXT: u32 = 0x0006_000E; // RichTextNode
+    const J_PAGE_META: u32 = 0x0002_0030; // PageMetadata
+    const J_PAGE_MANIFEST: u32 = 0x0006_0037; // PageManifestNode
+    const J_STYLE: u32 = 0x0012_004D; // ParagraphStyleObject
 
     impl OneNote {
         pub fn new() -> OneNote {
@@ -1343,6 +1367,9 @@ pub mod build {
                 let element_oids: Vec<u32> = (0..lines.len() + attachments.len()).map(|n| ((4 + n * 3) as u32) << 8 | 1).collect();
                 let mut outline = Build::default();
                 outline.objects(P_ELEMENT_CHILDREN, &element_oids);
+                outline.u32(0x1400_1D7A, 0x5F00_0000); // LastModifiedTime
+                outline.u8(0x0C00_1C03, 0); // OutlineElementChildLevel
+                outline.data(0x1C00_1C12, &[1, 0, 0, 0, 0, 0, 0, 0]); // RgOutlineIndentDistance: one zero distance
                 decls.push(Decl { oid: outline_oid, jcid: JCID_PROP_SET | J_OUTLINE, props: outline.finish() });
                 for (n, line) in lines.iter().enumerate() {
                     let element_oid = element_oids.get(n).copied().unwrap_or(0);
@@ -1350,9 +1377,11 @@ pub mod build {
                     let style_oid = ((6 + n * 3) as u32) << 8 | 1;
                     let mut element = Build::default();
                     element.objects(P_CONTENT_CHILDREN, &[text_oid]);
+                    One::element_common(&mut element, AUTHOR_OID);
                     decls.push(Decl { oid: element_oid, jcid: JCID_PROP_SET | J_OUTLINE_ELEMENT, props: element.finish() });
                     let mut text = Build::default();
                     text.text(P_TEXT, &line.text);
+                    text.u32(0x1400_1D7A, 0x5F00_0000); // LastModifiedTime
                     text.objects(P_RUN_FORMATTING, &[style_oid]);
                     decls.push(Decl { oid: text_oid, jcid: JCID_PROP_SET | J_RICH_TEXT, props: text.finish() });
                     let mut style = Build::default();
@@ -1368,13 +1397,18 @@ pub mod build {
                     let guid = One::guid(u32::from(128u8.wrapping_add(next_file)));
                     next_file = next_file.wrapping_add(1);
                     let reference = attachment.reference.clone().unwrap_or_else(|| format!("<ifndf>{guid}"));
-                    file_decls.push(FileDecl { oid: container_oid, reference, extension: attachment.extension.clone() });
+                    let jcid = match attachment.kind {
+                        AttachmentKind::Picture => 0x0008_0039, // PictureContainer
+                        AttachmentKind::File => 0x0008_0036,    // EmbeddedFileContainer
+                    };
+                    file_decls.push(FileDecl { oid: container_oid, reference, extension: attachment.extension.clone(), jcid });
                     if let Some(bytes) = &attachment.bytes {
                         file_data.push(one.file_data(guid, bytes));
                     }
 
                     let mut element = Build::default();
                     element.objects(P_CONTENT_CHILDREN, &[content_oid]);
+                    One::element_common(&mut element, AUTHOR_OID);
                     decls.push(Decl { oid: element_oid, jcid: JCID_PROP_SET | J_OUTLINE_ELEMENT, props: element.finish() });
                     let mut content = Build::default();
                     match attachment.kind {
@@ -1382,19 +1416,23 @@ pub mod build {
                             content.text(0x1C00_1DD7, &attachment.name);
                             content.text(0x1C00_1E58, &attachment.alt);
                             content.object(0x2000_1C3F, container_oid);
-                            decls.push(Decl { oid: content_oid, jcid: JCID_PROP_SET | 0x0011, props: content.finish() });
+                            decls.push(Decl { oid: content_oid, jcid: 0x0006_0011, props: content.finish() });
                         }
                         AttachmentKind::File => {
                             content.text(0x1C00_1D9C, &attachment.name);
+                            content.u32(0x1400_1D7A, 0x5F00_0000); // LastModifiedTime
                             content.object(0x2000_1D9B, container_oid);
-                            decls.push(Decl { oid: content_oid, jcid: JCID_PROP_SET | 0x0035, props: content.finish() });
+                            decls.push(Decl { oid: content_oid, jcid: 0x0006_0035, props: content.finish() });
                         }
                     }
                 }
+                // The author the elements cite, declared in the page's own space.
+                decls.push(Decl { oid: AUTHOR_OID, jcid: 0x0012_0001, props: Build::default().finish() });
                 let list = if self.stale_section_metadata {
-                    let meta_oid = ((4 + (lines.len() + attachments.len()) * 3) as u32) << 8 | 1;
+                    let meta_oid = ((0x8000 + gosid as u32) << 8) | 1; // far from the line ids
                     let mut meta = Build::default();
                     meta.text(P_CACHED_TITLE, title);
+                    meta.u64(P_CREATED, SYNTHETIC_TIME);
                     meta.u32(P_PAGE_LEVEL, u32::from(*level));
                     decls.push(Decl { oid: meta_oid, jcid: JCID_PROP_SET | J_PAGE_META, props: meta.finish() });
                     let group = one.group_with_files(&decls, &file_decls, &[]);
@@ -1403,7 +1441,16 @@ pub mod build {
                     let base = one.group_with_files(&decls, &file_decls, &[]);
                     one.page_with_history(gosid, base, manifest_oid, outline_oid, &element_oids)
                 } else {
-                    one.space_with_files(gosid, &decls, &file_decls, manifest_oid, &[])
+                    // Every page space has its own metadata root (role 2), as OneNote writes one.
+                    let meta_oid = ((0x8000 + gosid as u32) << 8) | 1; // far from the line ids
+                    let mut meta = Build::default();
+                    meta.text(P_CACHED_TITLE, title);
+                    meta.u32(P_PAGE_LEVEL, u32::from(*level));
+                    meta.u64(P_CREATED, SYNTHETIC_TIME);
+                    meta.data(0x1C00_1C30, &One::guid(u32::from(gosid)).0); // NotebookManagementEntityGuid
+                    decls.push(Decl { oid: meta_oid, jcid: J_PAGE_META, props: meta.finish() });
+                    let group = one.group_with_files(&decls, &file_decls, &[]);
+                    one.space_from_group(gosid, group, &[(manifest_oid, 1), (meta_oid, 2)], false)
                 };
                 spaces.push((gosid, list));
             }
@@ -1414,6 +1461,7 @@ pub mod build {
             let mut decls = Vec::new();
             let mut section = Build::default();
             section.objects(P_ELEMENT_CHILDREN, &[series_oid]);
+            section.u64(P_CREATED, SYNTHETIC_TIME); // TopologyCreationTimeStamp (a FILETIME)
             decls.push(Decl { oid: section_oid, jcid: JCID_PROP_SET | J_SECTION, props: section.finish() });
             let mut series = Build::default();
             series.spaces(P_CHILD_SPACES, &space_ids);
@@ -1428,19 +1476,30 @@ pub mod build {
             for (i, (title, level, _, _)) in self.pages.iter().enumerate() {
                 let mut meta = Build::default();
                 meta.text(P_CACHED_TITLE, title);
+                meta.u64(P_CREATED, SYNTHETIC_TIME);
                 meta.u32(P_PAGE_LEVEL, u32::from(*level));
                 decls.push(Decl { oid: meta_oids.get(i).copied().unwrap_or(0), jcid: JCID_PROP_SET | J_PAGE_META, props: meta.finish() });
             }
             // The page spaces are named by compact id, so their identities join the table.
             let extra: Vec<u32> = (0..self.pages.len()).map(|i| (10 + i) as u32).collect();
-            let section_list = if let Some(color) = self.color {
-                let metadata_oid = 0x0000_0301;
-                let mut metadata = Build::default();
+            // Every section has a metadata root (role 2), as OneNote writes one; the colour is optional.
+            let metadata_oid = 0x0000_0301;
+            let mut metadata = Build::default();
+            // SchemaRevisionInOrderToRead and ...ToWrite ([MS-ONE] 2.2.x): required on a section.
+            metadata.u32(0x1400_1D82, 1);
+            metadata.u32(0x1400_348B, 1);
+            if let Some(color) = self.color {
                 metadata.u32(crate::toc::NOTEBOOK_COLOR_COMPATIBILITY_ID, color);
+            }
+            if !self.page_history {
                 decls.push(Decl { oid: metadata_oid, jcid: JCID_PROP_SET | 0x0031, props: metadata.finish() });
-                one.space_with_metadata(1, &decls, section_oid, metadata_oid, &extra)
-            } else {
+            }
+            // The revision-history case keeps the layout NoteCraft's own tests were written against:
+            // it has no section metadata root. Every other section has one, as OneNote writes it.
+            let section_list = if self.page_history {
                 one.space_ids(1, &decls, section_oid, &extra)
+            } else {
+                one.space_with_metadata(1, &decls, section_oid, metadata_oid, &extra)
             };
             spaces.insert(0, (1, section_list));
             one.finish(&spaces, 1, file_data)

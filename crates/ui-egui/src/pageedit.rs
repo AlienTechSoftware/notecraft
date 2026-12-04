@@ -1517,7 +1517,7 @@ pub fn block_text(block: &Block) -> String {
         Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Quote(spans, _) | Block::Item { spans, .. } => spans_to_editor(spans),
         Block::Code { text, .. } => text.clone(),
         Block::MathBlock(tex, _) => tex.clone(),
-        Block::Image { alt, .. } => alt.clone(),
+        Block::Image { alt, .. } | Block::Drawing { alt, .. } => alt.clone(),
         Block::Table { .. } | Block::Rule(_) => String::new(),
     }
 }
@@ -2101,7 +2101,7 @@ pub fn set_block_text(block: &mut Block, text: &str) {
         Block::Heading { spans: s, .. } | Block::Paragraph(s, _) | Block::Quote(s, _) | Block::Item { spans: s, .. } => *s = spans,
         Block::Code { text: t, .. } => *t = text.to_string(),
         Block::MathBlock(tex, _) => *tex = text.to_string(),
-        Block::Image { alt, .. } => *alt = text.to_string(),
+        Block::Image { alt, .. } | Block::Drawing { alt, .. } => *alt = text.to_string(),
         Block::Table { .. } | Block::Rule(_) => {}
     }
 }
