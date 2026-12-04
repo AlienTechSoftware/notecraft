@@ -2226,3 +2226,4 @@
 @id	ui.ink_to_math_inserted	[[RLI]]$$$The handwriting is now an equation. Undo puts the ink back.@@@[[PDI]]
 @id	ui.ink_to_math_language	[[RLI]]$$$Reads handwritten letters, digits and signs on this computer. Write fractions, roots and other layouts in TeX. Nothing is uploaded.@@@[[PDI]]
 @id	ui.attach_page_changed	[[RLI]]$$$Another page was opened before the file was added. Open the page and add the file again.@@@[[PDI]]
+@id	ui.search_in_handwriting	[[RLI]]$$$In handwriting: {words}@@@[[PDI]]

@@ -12,6 +12,7 @@
 
 mod commands;
 mod error;
+pub mod ink_picture;
 mod json;
 pub mod sample;
 mod session;

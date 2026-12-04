@@ -4561,6 +4561,64 @@ fn open_ink_review(h: &mut Harness<'_, NoteCraftApp>, button: &str) {
     panic!("the handwriting was never read");
 }
 
+/// Issue #549: words written by hand are found by search. The text read from a page's ink is kept
+/// beside it in assets (written by `ocr.refresh`, which needs the models; here it is written as
+/// the reader would), the result says it is in the handwriting, and opening it outlines the
+/// handwriting where it is on the page.
+#[test]
+fn search_finds_handwriting_and_outlines_it_on_the_page() {
+    let (_t, mut app, s) = sample_app("ui-search-handwriting");
+    let page = &s.md_page;
+    let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+    let mut stroke = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 3.0);
+    stroke.dabs = vec![notecraft_ink::Dab::new(120.0, 420.0, 1.0), notecraft_ink::Dab::new(260.0, 430.0, 1.0)];
+    drawing.strokes.push(stroke);
+    std::fs::write(page.join("ink.svg"), notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("ink");
+    let assets = page.join("assets");
+    std::fs::create_dir_all(&assets).expect("assets");
+    let lines = [("Buy marmalade", [[118.0, 410.0], [262.0, 410.0], [262.0, 440.0], [118.0, 440.0]])];
+    let reading = notecraft_ocr::Line::new(lines[0].0, lines[0].1.map(|[x, y]| notecraft_ocr::Point { x, y }), None).expect("a line");
+    let hash = notecraft_ocr::fingerprint(&std::fs::read(page.join("ink.svg")).expect("the ink"));
+    notecraft_ocr::write_companion(&assets.join("ink.svg.ocr.json"), "ink.svg", &hash, &[reading]).expect("the reading");
+    app.open_path(&s.html_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 860.0));
+    settle(&mut h);
+
+    search_for(&mut h, "marmalade");
+    let v = look_at(&mut h);
+    let hits = v.pointer("/search/hits").and_then(Value::as_array).cloned().unwrap_or_default();
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0]["source"], "handwriting");
+    review(&mut h, "search-handwriting-result");
+    h.get_by_label("Pin results").click();
+    settle(&mut h);
+    let row = h.query_all(egui_kittest::kittest::by().label_contains("In handwriting: ")).next().expect("the result says where the words are");
+    row.click();
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert!(
+        v["page"]["path"].as_str().unwrap_or_default().contains(&*page.file_name().expect("name").to_string_lossy()),
+        "the page opens: {}",
+        v["page"]
+    );
+    let found = &v["ink"]["found"];
+    assert_eq!(found["boxes"], json!([[[118.0, 410.0], [262.0, 410.0], [262.0, 440.0], [118.0, 440.0]]]), "the line is outlined: {found}");
+    assert_eq!(found["scrolled"], true, "and brought into view");
+    review(&mut h, "search-handwriting-outlined");
+
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    let ink = page.join("ink.svg");
+    drawing.strokes[0].dabs[0].x += 25.0;
+    std::fs::write(&ink, notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("edited ink");
+    // Reopen the pinned result, which still carries the old coordinates.
+    h.query_all(egui_kittest::kittest::by().label_contains("In handwriting: ")).next().expect("pinned result").click();
+    settle(&mut h);
+    let ink = &look_at(&mut h)["ink"];
+    assert_eq!(ink["lastStroke"][0], json!([145.0, 420.0]), "the changed drawing opened: {ink}");
+    assert!(ink["found"].is_null(), "a pinned hit must not outline an older drawing: {ink}");
+}
+
 /// Draw > Ink to Math (issue #272), in both formats: a handwritten equation picked up is shown as TeX
 /// with the equation it makes drawn below, so a wrong symbol is seen and corrected before it goes
 /// in. Insert Equation puts it where the ink was as a display equation, saved as one in the page's
