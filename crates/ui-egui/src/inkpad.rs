@@ -197,6 +197,8 @@ const INK_UNDO_STEPS: usize = 40;
 /// What a press on held ink began.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Grab {
+    /// Owns the Ctrl-add press without moving or stretching the selection.
+    PickOnly,
     /// Moving the whole of it.
     Move,
     /// Stretching it by the corner opposite this one.
@@ -722,8 +724,8 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
         }
         return false;
     }
-    // A grab already taken, by Draw > Select's press on a stroke (`pick_stroke`), is kept: it
-    // is a move, wherever on the box the stroke was. A drag Ctrl began is not a move.
+    // Keep a grab already taken by Draw > Select's press on a stroke. A plain press moves
+    // the ink, even on an endpoint; a Ctrl-add press only keeps ownership of the pointer.
     if resp.drag_started() && pad.grabbed.is_none() && !ctrl {
         let from = ui.input(|i| i.pointer.press_origin()).unwrap_or(here);
         pad.grabbed = Some((from, b, grab_corner(held_box, from).unwrap_or(Grab::Move)));
@@ -735,6 +737,7 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
         if resp.dragged() {
             let now = pick::bounds(&pad.drawing, &pad.held).unwrap_or(was);
             match grab {
+                Grab::PickOnly => {}
                 Grab::Move => {
                     let step = (x0 + dx - now.0, y0 + dy - now.1);
                     pick::move_by(&mut pad.drawing, &pad.held, step.0, step.1);
@@ -772,7 +775,7 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
 /// Both release and Escape finish a move already shown on screen. A click that moved nothing
 /// is not an edit and should not be saved or added to undo history.
 fn finish_held_drag(pad: &mut Pad) -> bool {
-    pad.grabbed.take().is_some_and(|(_, was, _)| pick::bounds(&pad.drawing, &pad.held) != Some(was))
+    pad.grabbed.take().is_some_and(|(_, was, grab)| grab != Grab::PickOnly && pick::bounds(&pad.drawing, &pad.held) != Some(was))
 }
 
 /// How near a corner of the box the pointer has to be to take hold of it.
@@ -1126,7 +1129,8 @@ fn pick_stroke(ui: &mut Ui, hit: egui::Rect, origin: egui::Pos2, pad: &mut Pad, 
         crate::containers::let_go_of_selection(&ctx);
     }
     if let Some(b) = pick::bounds(&pad.drawing, &pad.held) {
-        pad.grabbed = Some((p, b, Grab::Move));
+        let grab = if ctrl { Grab::PickOnly } else { Grab::Move };
+        pad.grabbed = Some((p, b, grab));
     }
     // The press is the held ink's from its first frame, so the words under the stroke do not
     // take it, and Delete reaches the ink rather than a line that had the caret.
