@@ -99,34 +99,60 @@ fn margin_column(area: Rect, width: f32, rtl: bool) -> Rect {
 /// Repeats one picture across `area` at `side` points a tile, clipped to `area`. A margin strip
 /// repeats down the column only; a page is covered in both directions.
 fn tile(ui: &mut Ui, area: Rect, key: &str, bytes: Bytes, side: f32, down_only: bool, pan: Vec2) {
+    let shown = area.intersect(ui.clip_rect());
+    if !shown.is_positive() || !side.is_finite() || side <= 0.0 {
+        return;
+    }
+    // Skip hidden rows and columns without moving the pattern's origin.
+    let first_x = if down_only { area.left() } else { first_visible_tile(shown.left(), area.left(), pan.x, side) };
+    let first_y = first_visible_tile(shown.top(), area.top(), pan.y, side);
     // egui picks the image loader from the extension, so a bundled SVG needs `.svg` on its URI
     // (without it every tile shows the missing-image mark). A picture the user chose keeps its
     // own file name, which already has one.
     let uri =
         if key.contains('.') { format!("bytes://notecraft-page-background/{key}") } else { format!("bytes://notecraft-page-background/{key}.svg") };
     ui.scope_builder(UiBuilder::new().id_salt(("page-background", key, down_only)).max_rect(area), |ui| {
-        ui.set_clip_rect(area);
-        // The tiles move with the page's words when the canvas is panned: the first tile starts
-        // one tile above or to the left of the area, at the phase the pan puts it in.
-        let mut y = area.top() + pan.y.rem_euclid(side) - side;
-        while y < area.bottom() {
-            let mut x = if down_only { area.left() } else { area.left() + pan.x.rem_euclid(side) - side };
-            loop {
+        ui.set_clip_rect(shown);
+        let mut y = first_y;
+        while y < shown.bottom() {
+            let mut x = first_x;
+            while x < shown.right() {
                 let cell = Rect::from_min_size(pos2(x, y), vec2(side, side));
                 egui::Image::from_bytes(uri.clone(), bytes.clone()).fit_to_exact_size(vec2(side, side)).paint_at(ui, cell);
-                x += side;
-                if down_only || x >= area.right() {
+                if down_only {
                     break;
                 }
+                x += side;
             }
             y += side;
         }
     });
 }
 
+/// The tile overlapping the visible edge, on the grid fixed to the page and pan.
+fn first_visible_tile(edge: f32, origin: f32, pan: f32, side: f32) -> f32 {
+    let phase = origin + pan.rem_euclid(side);
+    phase + ((edge - phase) / side).floor() * side
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_deep_clip_skips_hidden_tiles_without_resetting_the_pan_phase() {
+        for side in [TILE, MARGIN_W, TILE * 0.5] {
+            for pan in [-17.0, 0.0, 23.0] {
+                let origin = -30_000.0;
+                let phase = origin + pan.rem_euclid(side);
+                for edge in [0.0, 37.0, 211.0] {
+                    let tile = first_visible_tile(edge, origin, pan, side);
+                    assert!(tile <= edge && edge < tile + side, "{tile} covers {edge}");
+                    assert_eq!((tile - phase).rem_euclid(side), 0.0);
+                }
+            }
+        }
+    }
 
     #[test]
     fn every_bundled_picture_is_an_svg() {
