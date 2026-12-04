@@ -175,6 +175,8 @@ pub struct Pad {
     /// How far held ink was moved by hand in the ordinary pointer since the window last asked,
     /// in page points: the boxes picked up with it follow ([`Pad::take_shift`]).
     shift: (f32, f32),
+    /// The pointer press whose ink translation also moved page boxes.
+    pub(crate) box_move_press: Option<u64>,
     /// The strokes as they were after the last finished change, and before each change the ones
     /// undo can go back to, newest last, with when that change was made. Whatever the change (a
     /// stroke drawn, rubbed out, deleted, moved or stretched), undo puts back what was there.
@@ -232,6 +234,7 @@ impl Pad {
             shape_from: None,
             grabbed: None,
             shift: (0.0, 0.0),
+            box_move_press: None,
             kept: Vec::new(),
             undo_steps: Vec::new(),
             redo_steps: Vec::new(),
@@ -431,13 +434,13 @@ impl Pad {
 
     /// Ends a change once the hand is off: what the ink was before it becomes a step undo can go
     /// back to. Called by the window when no button is down, so a drag is one step, not one a frame.
-    pub fn settle(&mut self) {
+    pub fn settle(&mut self) -> bool {
         if !self.touched || self.drawing_now.is_some() || self.grabbed.is_some() {
-            return;
+            return false;
         }
         self.touched = false;
         if self.drawing.strokes == self.kept {
-            return;
+            return false;
         }
         let before = std::mem::replace(&mut self.kept, self.drawing.strokes.clone());
         self.undo_steps.push((before, std::time::Instant::now()));
@@ -445,6 +448,7 @@ impl Pad {
         if self.undo_steps.len() > INK_UNDO_STEPS {
             self.undo_steps.remove(0);
         }
+        true
     }
 
     /// Keeps a stroke the hand drew and then the shape it was read as, as two steps (issue
