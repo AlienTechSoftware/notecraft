@@ -26,12 +26,13 @@ static EMBEDDED: &craft_i18n::Embedded = &[
     ("hi", "", include_str!("../../../i18n/hi.tsv")),
     ("ja", "", include_str!("../../../i18n/ja.tsv")),
     ("ko", "", include_str!("../../../i18n/ko.tsv")),
+    ("nl", "", include_str!("../../../i18n/nl.tsv")),
     ("ru", "", include_str!("../../../i18n/ru.tsv")),
     ("tr", "", include_str!("../../../i18n/tr.tsv")),
     ("ur", "", include_str!("../../../i18n/ur.tsv")),
     ("zh", "", include_str!("../../../i18n/zh.tsv")),
 ];
-static OFFERED: &[&str] = &["en-XA", "ar-XB", "ar", "de", "es", "fa", "fr", "he", "hi", "ja", "ko", "ru", "tr", "ur", "zh"];
+static OFFERED: &[&str] = &["en-XA", "ar-XB", "ar", "de", "es", "fa", "fr", "he", "hi", "ja", "ko", "nl", "ru", "tr", "ur", "zh"];
 static PSEUDO_LOOKED_UP: LazyLock<Mutex<std::collections::BTreeSet<String>>> = LazyLock::new(|| Mutex::new(std::collections::BTreeSet::new()));
 static AR_XB_RENDERED: LazyLock<Mutex<BTreeMap<String, &'static str>>> = LazyLock::new(|| Mutex::new(BTreeMap::new()));
 
@@ -258,9 +259,9 @@ mod tests {
     fn embedded_languages_and_ltr_pseudo_locale_are_offered() {
         let languages = available_languages();
         let codes: Vec<&str> = languages.iter().map(|language| language.code.as_str()).collect();
-        assert_eq!(codes, ["en", "ar", "de", "es", "fa", "fr", "he", "hi", "ja", "ko", "ru", "tr", "ur", "zh", "en-XA", "ar-XB"]);
-        assert_eq!(languages[14].name, "English (Pseudo, LTR)");
-        assert_eq!(languages[15].name, "Arabic (Pseudo, RTL)");
+        assert_eq!(codes, ["en", "ar", "de", "es", "fa", "fr", "he", "hi", "ja", "ko", "nl", "ru", "tr", "ur", "zh", "en-XA", "ar-XB"]);
+        assert_eq!(languages[15].name, "English (Pseudo, LTR)");
+        assert_eq!(languages[16].name, "Arabic (Pseudo, RTL)");
         for (code, name) in [
             ("ar", "العربية"),
             ("de", "Deutsch"),
@@ -271,6 +272,7 @@ mod tests {
             ("hi", "हिन्दी"),
             ("ja", "日本語"),
             ("ko", "한국어"),
+            ("nl", "Nederlands"),
             ("ru", "Русский"),
             ("tr", "Türkçe"),
             ("ur", "اردو"),
@@ -294,6 +296,23 @@ mod tests {
         assert_eq!(I18N.trn(spanish, 1, "{n} item", "{n} items"), "1 elemento");
         assert_eq!(I18N.trn(spanish, 2, "{n} item", "{n} items"), "2 elementos");
         assert!(I18N.check_all().is_empty(), "invalid embedded catalog rows: {:?}", I18N.check_all());
+    }
+
+    #[test]
+    fn dutch_catalog_resolves_regional_tags_translates_and_falls_back() {
+        assert_eq!(normalize_preference("NL"), "nl");
+        assert_eq!(resolve_preference(AUTO, &["nl-NL", "en-US"]), "nl");
+        assert_eq!(resolve_preference(AUTO, &["nl-BE", "fr-FR"]), "nl");
+        assert_eq!(translate_for("nl", "Interface language"), "Interfacetaal");
+        assert_eq!(translate_for("nl", "Search all pages"), "Alle pagina’s doorzoeken");
+        assert_eq!(translate_for("nl", "Phone storage"), "Phone storage");
+        assert_eq!(
+            format_message_for("nl", "Could not save the interface language: {error}", &[("error", "disk full")]),
+            "De interfacetaal opslaan is mislukt: disk full"
+        );
+        let dutch = I18N.from_code("nl").expect("embedded Dutch");
+        assert_eq!(I18N.trn(dutch, 1, "{n} notebook", "{n} notebooks"), "1 notitieblok");
+        assert_eq!(I18N.trn(dutch, 2, "{n} notebook", "{n} notebooks"), "2 notitieblokken");
     }
 
     #[test]
