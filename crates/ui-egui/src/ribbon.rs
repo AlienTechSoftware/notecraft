@@ -446,6 +446,8 @@ pub enum Act {
     InkRack(RackEdit),
     /// How readily the pen answers pressure, 0 to 100 along the wedge.
     InkSensitivity(u8),
+    /// Draw > Draw with Touch turned on or off (issue #667).
+    DrawWithTouch(bool),
     /// Take the last stroke back.
     InkUndo,
     /// Put back the stroke Undo stroke last took back.
@@ -810,6 +812,10 @@ pub struct View<'a> {
     pub sensitivity: u8,
     /// Whether the current input path has reported a pressure-capable pen.
     pub pressure_available: bool,
+    /// Draw > Draw with Touch (issue #667): whether a finger draws with the tool in hand. `None`
+    /// where no touch screen has been seen: the button is offered only where it means something,
+    /// as OneNote does.
+    pub draw_with_touch: Option<bool>,
     /// A page is open for page-specific History commands.
     pub has_page: bool,
     pub has_recycle_notebook: bool,
@@ -956,7 +962,7 @@ fn command_strip(ui: &mut Ui, key: egui::Id, t: &Tokens, add: impl FnOnce(&mut U
             });
         });
     let last_id = key.with("arrows-last");
-    if let Some(x) = overflow_arrows(ui, &out, t) {
+    if let Some(x) = overflow_arrows(ui, &out, finger_in_hand(ui.ctx()), t) {
         // Ask for another frame only when the arrows move: asking every frame keeps the window redrawing.
         if ui.data(|d| d.get_temp::<f32>(last_id)) != Some(x) {
             ui.ctx().request_repaint();
@@ -1114,8 +1120,12 @@ const OVERFLOW_STEP: f32 = 0.7;
 /// an arrow appears at each end that has more beyond it, over a fade into the ribbon, and a
 /// click (or Enter on it from the keyboard) brings the next stretch into view. The mouse wheel
 /// over the ribbon scrolls it sideways as well.
+///
+/// Under a finger (issue #677) the ribbon slides with the swipe, so the arrows give their room
+/// back to the commands: only the fade stays, a quiet sign that more lies past that edge. A
+/// mouse press brings the arrows back.
 /// Returns where the ribbon should scroll to, when that changed.
-fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>, t: &Tokens) -> Option<f32> {
+fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>, touch: bool, t: &Tokens) -> Option<f32> {
     let view = out.inner_rect;
     let spare = (out.content_size.x - view.width()).max(0.0);
     if spare < 1.0 {
@@ -1135,9 +1145,7 @@ fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>,
         } else {
             egui::Rect::from_min_size(egui::pos2(view.max.x - side, view.min.y), vec2(side, view.height()))
         };
-        let id = ui.id().with(("ribbon-overflow", left));
-        let resp = ui.interact(rect, id, Sense::click());
-        let painter = ui.painter();
+        let painter = ui.painter().clone();
         // A fade from the ribbon's colour, so the words under the arrow do not show through.
         let fade = rect.expand2(vec2(10.0, 0.0)).translate(vec2(if left { 10.0 } else { -10.0 }, 0.0));
         let mut mesh = egui::Mesh::default();
@@ -1150,6 +1158,11 @@ fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>,
         mesh.add_triangle(0, 1, 2);
         mesh.add_triangle(0, 2, 3);
         painter.add(egui::Shape::mesh(mesh));
+        if touch {
+            return false;
+        }
+        let id = ui.id().with(("ribbon-overflow", left));
+        let resp = ui.interact(rect, id, Sense::click());
         if resp.hovered() || resp.has_focus() {
             painter.rect_filled(rect.shrink2(vec2(2.0, 8.0)), 4.0, t.row_hover);
         }
@@ -2781,8 +2794,7 @@ fn align_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
                 });
             })
             .response;
-        let clicked_away =
-            ui.input(|i| i.pointer.any_click()) && !area.rect.contains(ui.ctx().pointer_latest_pos().unwrap_or_default()) && !resp.clicked();
+        let clicked_away = click_at(ui).is_some_and(|at| !area.rect.contains(at)) && !resp.clicked();
         if picked || clicked_away || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
             open = false;
         }
@@ -2836,8 +2848,7 @@ fn run_direction_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
                 });
             })
             .response;
-        let clicked_away =
-            ui.input(|i| i.pointer.any_click()) && !area.rect.contains(ui.ctx().pointer_latest_pos().unwrap_or_default()) && !resp.clicked();
+        let clicked_away = click_at(ui).is_some_and(|at| !area.rect.contains(at)) && !resp.clicked();
         if picked || clicked_away || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
             open = false;
         }
@@ -3553,8 +3564,7 @@ fn shading_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             });
         })
         .response;
-    let clicked_away =
-        ui.input(|i| i.pointer.any_click()) && !area.rect.contains(ui.ctx().pointer_latest_pos().unwrap_or_default()) && !resp.clicked();
+    let clicked_away = click_at(ui).is_some_and(|at| !area.rect.contains(at)) && !resp.clicked();
     if picked || clicked_away || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         open = false;
     }
@@ -3731,8 +3741,7 @@ fn table_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             });
         })
         .response;
-    let clicked_away =
-        ui.input(|i| i.pointer.any_click()) && !area.rect.contains(ui.ctx().pointer_latest_pos().unwrap_or_default()) && !resp.clicked();
+    let clicked_away = click_at(ui).is_some_and(|at| !area.rect.contains(at)) && !resp.clicked();
     let escaped = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     if escaped {
         // Back where the grid was opened from, so the keyboard carries on from there.
@@ -3958,8 +3967,7 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
                 });
             })
             .response;
-        let clicked_away =
-            ui.input(|i| i.pointer.any_click()) && !area.rect.contains(ui.ctx().pointer_latest_pos().unwrap_or_default()) && !resp.clicked();
+        let clicked_away = click_at(ui).is_some_and(|at| !area.rect.contains(at)) && !resp.clicked();
         if picked || clicked_away || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
             open = false;
         }
@@ -4150,6 +4158,23 @@ fn add_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
     ui.data_mut(|d| d.insert_temp(id, open));
 }
 
+/// Where a click landed this frame, if one did. It is read from the release itself. When a
+/// finger lifts, egui is also told the pointer has gone, so by the time a popup asks, the
+/// pointer has no position. Asked that way, every tap landed in the window's corner, outside
+/// the popup, and a menu opened by a tap closed in the same frame (issue #666).
+pub(crate) fn click_at(ui: &Ui) -> Option<egui::Pos2> {
+    ui.input(|i| {
+        if !i.pointer.any_click() {
+            return None;
+        }
+        let released = i.events.iter().rev().find_map(|e| match e {
+            egui::Event::PointerButton { pos, pressed: false, .. } => Some(*pos),
+            _ => None,
+        });
+        released.or_else(|| i.pointer.latest_pos())
+    })
+}
+
 /// True when the pointer was clicked anywhere but in this popup or on the button that
 /// opened it, or Escape was pressed: either way the popup should close.
 ///
@@ -4157,8 +4182,7 @@ fn add_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
 /// press and its release land on different frames, so on the release the button has not
 /// "clicked" and the popup it had just opened closed itself again.
 fn away(ui: &Ui, area: &egui::Response, button: &egui::Response) -> bool {
-    let at = ui.ctx().pointer_latest_pos().unwrap_or_default();
-    let out = ui.input(|i| i.pointer.any_click()) && !area.rect.contains(at) && !button.rect.contains(at);
+    let out = click_at(ui).is_some_and(|at| !area.rect.contains(at) && !button.rect.contains(at));
     // Escape closes it and gives the keyboard back to the button it came from (issue #374).
     let escaped = ui.input(|i| i.key_pressed(egui::Key::Escape));
     if escaped {
@@ -4490,8 +4514,7 @@ fn modify_tool(ui: &mut Ui, id: egui::Id, under: Rect, i: usize, nib: Nib, rack_
         })
         .response;
     ui.data_mut(|d| d.insert_temp(more_colours_id, more_colours));
-    let at = ui.ctx().pointer_latest_pos().unwrap_or_default();
-    let outside = ui.input(|i| i.pointer.any_click()) && !area.rect.contains(at) && !under.contains(at);
+    let outside = click_at(ui).is_some_and(|at| !area.rect.contains(at) && !under.contains(at));
     let close = done || outside || ui.input(|i| i.key_pressed(egui::Key::Escape));
     if close {
         ui.data_mut(|d| d.remove::<bool>(id.with("confirm-delete")));
@@ -5021,6 +5044,13 @@ fn draw_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         let on = view.pointer == Pointer::Pan;
         if big_on(ui, Icon::Hand, crate::tl_id!("ui.panning_hand_2"), crate::tl_id!("ui.drag_to_move_around_the_page"), on, t).clicked() {
             acts.push(Act::InkPointer(if on { Pointer::Write } else { Pointer::Pan }));
+        }
+        // OneNote's Draw with Touch (issue #667): off, a finger pans the page and only a pen
+        // draws, so a hand resting on the glass leaves no ink.
+        if let Some(touch) = view.draw_with_touch
+            && big_on(ui, Icon::Pen, crate::tl_id!("ui.draw_with_touch"), crate::tl_id!("ui.draw_with_touch_tip"), touch, t).clicked()
+        {
+            acts.push(Act::DrawWithTouch(!touch));
         }
     });
     group(ui, crate::tl_id!("ui.stencils"), t, |ui| {
@@ -5602,18 +5632,27 @@ fn finger_id() -> egui::Id {
 }
 
 /// Notes, once a frame and whether the ribbon is shown or not, whether the last touch to come
-/// down was a finger (a touch that reports no force) or a pen (one that reports a force).
+/// down was a finger (a touch that reports no force) or a pen (one that reports a force). A
+/// mouse press that no touch came with puts the hand back on the mouse (issue #677): the
+/// ribbon's overflow arrows come back for it.
 pub fn note_touches(ctx: &egui::Context) {
     let was = ctx.data(|d| d.get_temp::<bool>(finger_id())).unwrap_or(false);
     let now = ctx.input(|i| {
+        let touched = i.events.iter().any(|e| matches!(e, egui::Event::Touch { .. }));
         i.events.iter().fold(was, |finger, e| match e {
             egui::Event::Touch { phase: egui::TouchPhase::Start, force, .. } => force.is_none(),
+            egui::Event::PointerButton { pressed: true, .. } if !touched => false,
             _ => finger,
         })
     });
     if now != was {
         ctx.data_mut(|d| d.insert_temp(finger_id(), now));
     }
+}
+
+/// Whether the last touch to come down was a finger, and no mouse has been pressed since.
+pub fn finger_in_hand(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(finger_id())).unwrap_or(false)
 }
 
 /// Whether a drag on the ribbon scrolls it. egui's `OnTouch` asks whether a touch screen was
@@ -5623,9 +5662,5 @@ pub fn note_touches(ctx: &egui::Context) {
 /// `OnTouch` does once a finger has been seen, and not once a pen has come down. It is decided
 /// before a press, not on it: egui finds what a press is on among the last frame's widgets.
 fn finger_drag(ctx: &egui::Context) -> egui::scroll_area::DragScroll {
-    if ctx.data(|d| d.get_temp::<bool>(finger_id())).unwrap_or(false) {
-        egui::scroll_area::DragScroll::Always
-    } else {
-        egui::scroll_area::DragScroll::Never
-    }
+    if finger_in_hand(ctx) { egui::scroll_area::DragScroll::Always } else { egui::scroll_area::DragScroll::Never }
 }

@@ -343,6 +343,12 @@ fn single_letter(key: &egui::Key) -> Option<char> {
     }
 }
 
+/// How wide a message dialog is: 420 points, or the window less a margin when the window is
+/// narrower, so a phone shows the whole message wrapped rather than running off the screen.
+fn message_width(ctx: &Context) -> f32 {
+    420.0f32.min(ctx.content_rect().width() - 56.0).max(160.0)
+}
+
 /// The footer row under the ribbon's groups, where the display options button sits.
 const DISPLAY_FOOTER_H: f32 = 16.0;
 
@@ -1602,6 +1608,24 @@ enum FileChoice {
     PrintoutPages,
 }
 
+/// What to do with the folder or file chosen in the window's own browser ([`Dialog::Browse`]).
+/// Each names what the button that opened the browser does after a system dialog answers.
+#[derive(Clone, Debug)]
+enum Picked {
+    /// Browse for a notebook: open the notebooks in the folder.
+    OpenNotebooks,
+    /// Import a OneNote notebook folder or file.
+    Import,
+    /// The notebooks folder NoteCraft uses.
+    NotebooksRoot,
+    /// Attach a file or picture to the page in `dir`.
+    Attach { dir: PathBuf },
+    /// Print a document out onto the page in `dir`.
+    Printout { dir: PathBuf },
+    /// Nothing: the browser was only for looking.
+    Look,
+}
+
 enum Dialog {
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     Transcribe(Box<transcribe::Review>),
@@ -1796,6 +1820,20 @@ enum Dialog {
         message: String,
         suppress: bool,
         suppress_forever: bool,
+    },
+    /// A message in full, with only OK: the status line's whole text when the line was too
+    /// short to show it (issue #636), or why a button did nothing (issue #657).
+    Message {
+        title: String,
+        message: String,
+    },
+    /// Folders and files browsed in the window, where the system has no dialog NoteCraft can wait
+    /// on (Android, issues #636 and #657). `access` is whether NoteCraft could read shared
+    /// storage last frame, so the folder is listed again once Android allows it.
+    Browse {
+        browser: Box<crate::browse::Browser>,
+        then: Picked,
+        access: bool,
     },
     MissingAttachmentIcon {
         page: PathBuf,
@@ -2187,6 +2225,11 @@ pub struct NoteCraftApp {
     /// How readily the pen answers pressure, 0 to 100. 50 leaves the readings as the pen
     /// gave them; above that a light hand lays down more ink.
     sensitivity: u8,
+    /// Draw > Draw with Touch, once chosen (issue #667). `None` follows the pen: fingers draw
+    /// until a pen has been used in this window.
+    draw_with_touch: Option<bool>,
+    /// What each finger and pen on the glass is (issues #667 and #670). See `touch.rs`.
+    touch: crate::touch::Router,
     /// The drawing open in this page, if it has one.
     pad: Option<crate::inkpad::Pad>,
     /// Present only when the host supplies a download facility.
@@ -2339,6 +2382,11 @@ impl NoteCraftApp {
         let rack = notecraft_ink::rack::parse(&session.settings.get(RACK_KEY).unwrap_or_default());
         let nib = session.settings.get(NIB_KEY).and_then(|v| v.trim().parse::<usize>().ok()).unwrap_or(0).min(rack.len() - 1);
         let sensitivity = session.settings.get(SENSITIVITY_KEY).and_then(|v| v.trim().parse::<u8>().ok()).unwrap_or(DEFAULT_SENSITIVITY).min(100);
+        let draw_with_touch = match session.settings.get(notecraft_engine::DRAW_WITH_TOUCH_KEY).as_deref().map(str::trim) {
+            Some("true") => Some(true),
+            Some("false") => Some(false),
+            _ => None,
+        };
         let qat = quickaccess::Config::load(|k| session.settings.get(k));
         // `--first-use` clears the key to an empty value, which counts as not seen.
         let privacy_welcome = session.settings.first_use_pending();
@@ -2497,6 +2545,8 @@ impl NoteCraftApp {
             rack,
             nib,
             sensitivity,
+            draw_with_touch,
+            touch: crate::touch::Router::default(),
             pad: None,
             file_downloads: None,
             rules: session_rules,
@@ -2878,6 +2928,11 @@ impl NoteCraftApp {
 
     fn choose_default_notebooks_folder(&mut self) {
         // The dialog opens where the notebooks are now, not in Documents.
+        if cfg!(target_os = "android") {
+            let root = self.session.root().to_path_buf();
+            self.browse(crate::tl_id!("ui.choose_the_notebooks_folder"), crate::browse::Want::Folder, Some(&root), Picked::NotebooksRoot);
+            return;
+        }
         let Some(picked) = pick_notebooks_folder(self.session.root()) else {
             return;
         };
@@ -3378,6 +3433,45 @@ impl NoteCraftApp {
                 self.undone.clear();
                 self.step_back(false);
             }
+        }
+    }
+
+    /// Draw > Draw with Touch (issue #667): whether a finger draws with the tool in hand. Until it
+    /// is chosen, a finger draws until a pen has been used in this window, and from then on only
+    /// the pen draws, as OneNote does on a pen tablet.
+    pub fn draws_with_touch(&self) -> bool {
+        self.draw_with_touch.unwrap_or(!self.stylus.sample().pen)
+    }
+
+    /// Whether a finger that comes down on the page pans it (issues #667 and #670). In Type it
+    /// always does: a tap still puts the caret where it lands. With an ink tool in hand it does
+    /// when fingers do not draw. The Panning Hand already pans with any contact.
+    fn fingers_pan(&self) -> bool {
+        match self.pointer {
+            ribbon::Pointer::Write => true,
+            ribbon::Pointer::Pan => false,
+            _ => !self.draws_with_touch(),
+        }
+    }
+
+    /// Decides what each finger and pen on the glass is, before egui reads this frame's input
+    /// (issues #667 and #670; see `touch.rs`). The window's host calls it from its raw input
+    /// hook. It reads where the page was drawn last frame.
+    pub fn route_touches(&mut self, ctx: &Context, raw: &mut egui::RawInput) {
+        let time = raw.time.unwrap_or_else(|| ctx.input(|i| i.time));
+        let page = if self.editor.is_some() && !self.show_source && self.dialog.is_none() && self.backstage.is_none() {
+            self.page_view.or(self.page_rect)
+        } else {
+            None
+        };
+        let fingers_pan = self.fingers_pan();
+        self.touch.route(&mut raw.events, time, |at| {
+            fingers_pan && page.is_some_and(|page| page.contains(at)) && ctx.layer_id_at(at).is_none_or(|layer| layer.order < egui::Order::Foreground)
+        });
+        // A finger held still turns into a mouse after a while: a frame is asked for then, as
+        // nothing else may come to wake the window.
+        if let Some(at) = self.touch.wakes_at() {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64((at - time).max(0.0)));
         }
     }
 
@@ -5635,6 +5729,12 @@ impl NoteCraftApp {
 
     /// Carries out one of the choices of the file dialog.
     fn add_file(&mut self, dir: &Path, file: &Path, how: FileChoice) {
+        // The browser and the File options dialog wait for an answer, and another page can be
+        // opened meanwhile: the file would be copied into one page and shown on the other.
+        if self.editor.as_ref().is_none_or(|e| e.dir != dir) {
+            self.say(crate::tl_id!("ui.attach_page_changed"));
+            return;
+        }
         let Some(format) = self.editor.as_ref().map(|e| e.format) else { return };
         let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         match how {
@@ -7443,6 +7543,15 @@ impl NoteCraftApp {
     /// is already open. A folder that is itself a notebook opens as one; a folder that
     /// holds notebooks opens all of them. Nothing is closed and nothing is moved.
     fn choose_notebooks_folder(&mut self) {
+        if cfg!(target_os = "android") {
+            self.browse(
+                crate::tl_id!("ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f"),
+                crate::browse::Want::Folder,
+                None,
+                Picked::OpenNotebooks,
+            );
+            return;
+        }
         let Some(picked) =
             rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f")).pick_folder()
         else {
@@ -7482,6 +7591,10 @@ impl NoteCraftApp {
     }
 
     fn import_notebook_folder(&mut self) {
+        if cfg!(target_os = "android") {
+            self.browse(crate::tl_id!("ui.choose_a_onenote_notebook_folder"), crate::browse::Want::Folder, None, Picked::Import);
+            return;
+        }
         let mut dialog = rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_a_onenote_notebook_folder"));
         if let Some(backup) = notecraft_import::discover::default_source() {
             dialog = dialog.set_directory(backup);
@@ -7491,6 +7604,10 @@ impl NoteCraftApp {
     }
 
     fn import_file(&mut self) {
+        if cfg!(target_os = "android") {
+            self.browse(crate::tl_id!("ui.choose_a_file_to_import"), crate::browse::Want::File(Vec::new()), None, Picked::Import);
+            return;
+        }
         let mut dialog = rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_a_file_to_import"));
         if let Some(backup) = notecraft_import::discover::default_source() {
             dialog = dialog.set_directory(backup);
@@ -7633,6 +7750,12 @@ impl NoteCraftApp {
     }
 
     fn reveal(&mut self, path: &Path) {
+        // Android has no file manager NoteCraft can open on a folder: the window shows it.
+        if cfg!(target_os = "android") {
+            let title = self.shown(path);
+            self.browse(&title, crate::browse::Want::Show, Some(path), Picked::Look);
+            return;
+        }
         match open_folder(path) {
             Ok(()) => self.say(crate::i18n::format_message_id("ui.opened_path", &[("path", &self.shown(path))])),
             Err(e) => {
@@ -7886,6 +8009,8 @@ impl NoteCraftApp {
             eraser: self.eraser,
             sensitivity: self.sensitivity,
             pressure_available: self.stylus.sample().pen,
+            // Android always has a touch screen; elsewhere, once a touch has reached the window.
+            draw_with_touch: (cfg!(target_os = "android") || self.stylus.diagnostics().touch_events > 0).then(|| self.draws_with_touch()),
             has_page: self.editor.is_some(),
             has_recycle_notebook: self.recycle_notebook().is_some(),
             page_marked_unread: self.editor.as_ref().is_some_and(|e| self.unread.contains(&e.dir)),
@@ -8390,6 +8515,12 @@ impl NoteCraftApp {
                     self.say(crate::tl_id!("ui.open_a_page_first"));
                     return;
                 };
+                if cfg!(target_os = "android") {
+                    let documents = ["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "odt", "odp", "ods", "rtf"];
+                    let want = crate::browse::Want::File(documents.iter().map(|e| e.to_string()).collect());
+                    self.browse(crate::tl_id!("ui.choose_a_pdf_or_office_document_to_print_out"), want, None, Picked::Printout { dir });
+                    return;
+                }
                 let picker = rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_a_pdf_or_office_document_to_print_out")).add_filter(
                     crate::tl_id!("ui.pdf_and_office_documents"),
                     &["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "odt", "odp", "ods", "rtf"],
@@ -8403,6 +8534,16 @@ impl NoteCraftApp {
                     self.say(crate::tl_id!("ui.open_a_page_first"));
                     return;
                 };
+                if cfg!(target_os = "android") {
+                    let (title, want) = if matches!(act, ribbon::Act::AddPicture) {
+                        let pictures = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "jxl"];
+                        (crate::tl_id!("ui.choose_a_picture"), crate::browse::Want::File(pictures.iter().map(|e| e.to_string()).collect()))
+                    } else {
+                        (crate::tl_id!("ui.choose_a_file_to_attach"), crate::browse::Want::File(Vec::new()))
+                    };
+                    self.browse(title, want, None, Picked::Attach { dir });
+                    return;
+                }
                 let mut picker = rfd::FileDialog::new().set_title(if matches!(act, ribbon::Act::AddPicture) {
                     crate::tl_id!("ui.choose_a_picture")
                 } else {
@@ -8723,6 +8864,14 @@ impl NoteCraftApp {
             ribbon::Act::InkSensitivity(v) => {
                 self.sensitivity = v.min(100);
                 let _ = self.session.settings.set(SENSITIVITY_KEY, &self.sensitivity.to_string());
+            }
+            ribbon::Act::DrawWithTouch(on) => {
+                // Kept through the engine's command; not kept, not changed, so the next start
+                // agrees with what the window does now.
+                if self.run("ink.draw_with_touch", &params(&[("on", if on { "true" } else { "false" })])).is_some() {
+                    self.draw_with_touch = Some(on);
+                    self.say(if on { crate::tl_id!("ui.draw_with_touch_on") } else { crate::tl_id!("ui.draw_with_touch_off") });
+                }
             }
             ribbon::Act::InkUndo => self.ink_undo(),
             ribbon::Act::InkRedo => self.ink_redo(),
@@ -15170,7 +15319,11 @@ impl NoteCraftApp {
                     }
                 }
                 crate::codeview::FileAction::AddFile => {
-                    if let Some(dir) = self.editor.as_ref().map(|ed| ed.dir.clone())
+                    if cfg!(target_os = "android")
+                        && let Some(dir) = self.editor.as_ref().map(|ed| ed.dir.clone())
+                    {
+                        self.browse(crate::tl_id!("ui.add_file_to_this_page"), crate::browse::Want::File(Vec::new()), None, Picked::Attach { dir });
+                    } else if let Some(dir) = self.editor.as_ref().map(|ed| ed.dir.clone())
                         && let Some(file) = rfd::FileDialog::new().set_title(crate::tl_id!("ui.add_file_to_this_page")).pick_file()
                     {
                         self.dialog = Some(Dialog::FileOptions { dir, files: vec![file] });
@@ -15302,10 +15455,32 @@ impl NoteCraftApp {
                 // long error never pushes the default-format control out of view.
                 let whole = self.status.clone();
                 let status_room = (ui.available_width() - 480.0).max(160.0);
-                ui.scope(|ui| {
-                    ui.set_max_width(status_room);
-                    ui.add(egui::Label::new(line).truncate()).on_hover_text(whole);
-                });
+                // A line cut short opens whole when it is clicked or tapped: a touch screen has
+                // no hover to show it (issue #636).
+                let font = egui::TextStyle::Body.resolve(ui.style());
+                let cut = ui.painter().layout_no_wrap(whole.clone(), font, self.tokens.text).size().x + 16.0 > status_room;
+                let open_whole = ui
+                    .scope(|ui| {
+                        ui.set_max_width(status_room);
+                        let label = egui::Label::new(line).truncate();
+                        let label = if cut { label.sense(egui::Sense::click()) } else { label };
+                        let tip = if cut {
+                            format!(
+                                "{whole}
+
+{}",
+                                crate::tl_id!("ui.show_the_whole_message")
+                            )
+                        } else {
+                            whole.clone()
+                        };
+                        let resp = ui.add(label).on_hover_text(tip);
+                        cut && resp.clicked()
+                    })
+                    .inner;
+                if open_whole && self.dialog.is_none() {
+                    self.dialog = Some(Dialog::Message { title: "NoteCraft".to_string(), message: whole });
+                }
                 if let Some(ed) = self.editor.as_ref() {
                     let state = self.page_save_state(ed);
                     ui.separator();
@@ -15436,6 +15611,7 @@ impl NoteCraftApp {
             return;
         }
         let mut keep = true;
+        let mut chosen: Option<(Picked, PathBuf)> = None;
         let mut next = dialog;
         match &mut next {
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -15605,8 +15781,10 @@ impl NoteCraftApp {
                     .frame(modal_frame(&self.tokens))
                     .show(ctx, |ui| {
                         modal_title(ui, &self.tokens, title.as_str());
-                        ui.set_min_width(420.0);
-                        ui.label(crate::i18n::pseudo_dynamic(message));
+                        let width = message_width(ctx);
+                        ui.set_min_width(width);
+                        ui.set_max_width(width);
+                        ui.add(egui::Label::new(crate::i18n::pseudo_dynamic(message)).wrap());
                         ui.add_space(8.0);
                         ui.checkbox(suppress, crate::tl_id!("ui.don_t_show_this_again_in_this_session"));
                         ui.checkbox(suppress_forever, crate::tl_id!("ui.don_t_show_this_ever"));
@@ -15623,6 +15801,68 @@ impl NoteCraftApp {
                         let _ = self.session.settings.set(&format!("{key}_never"), "true");
                     }
                     keep = false;
+                }
+            }
+            Dialog::Message { title, message } => {
+                let mut ok = false;
+                egui::Window::new(title.as_str())
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        modal_title(ui, &self.tokens, title.as_str());
+                        let width = message_width(ctx);
+                        ui.set_min_width(width);
+                        ui.set_max_width(width);
+                        // Wrapped to the window, and selectable, so a long error can be read
+                        // whole and copied on a phone.
+                        egui::ScrollArea::vertical().max_height((ctx.content_rect().height() * 0.6).max(120.0)).show(ui, |ui| {
+                            ui.add(egui::Label::new(crate::i18n::pseudo_dynamic(message)).wrap().selectable(true));
+                        });
+                        ui.add_space(12.0);
+                        if modal_button(ui, &self.tokens, crate::tl_id!("ui.ok"), true).clicked() {
+                            ok = true;
+                        }
+                    });
+                if ok || ctx.input(|i| i.key_pressed(Key::Escape)) {
+                    keep = false;
+                }
+            }
+            Dialog::Browse { browser, then, access } => {
+                let now = shared_storage_access();
+                if now && !*access {
+                    browser.reload();
+                }
+                *access = now;
+                let mut outcome = None;
+                egui::Window::new(browser.title.as_str())
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        modal_title(ui, &self.tokens, browser.title.as_str());
+                        let width = (ctx.content_rect().width() - 56.0).clamp(160.0, 560.0);
+                        ui.set_min_width(width);
+                        ui.set_max_width(width);
+                        outcome = browser.ui(ui, &self.tokens, !now);
+                    });
+                if ctx.input(|i| i.key_pressed(Key::Escape)) {
+                    outcome = Some(crate::browse::Outcome::Cancelled);
+                }
+                match outcome {
+                    Some(crate::browse::Outcome::Chosen(path)) => {
+                        keep = false;
+                        chosen = Some((then.clone(), path));
+                    }
+                    Some(crate::browse::Outcome::Cancelled) => keep = false,
+                    Some(crate::browse::Outcome::AskAccess) => ask_shared_storage_access(),
+                    None => {}
                 }
             }
             Dialog::ResetPreferences => {
@@ -17754,6 +17994,55 @@ impl NoteCraftApp {
         if keep {
             self.dialog = Some(next);
         }
+        if let Some((then, path)) = chosen {
+            self.picked(then, path);
+        }
+    }
+
+    /// Opens the window's own folder and file browser ([`Dialog::Browse`]); `then` says what the
+    /// choice is for. Android starts in shared storage when NoteCraft may read it, and in the
+    /// notebooks folder otherwise.
+    fn browse(&mut self, title: &str, want: crate::browse::Want, start: Option<&Path>, then: Picked) {
+        let places = self.browse_places();
+        let access = shared_storage_access();
+        let start = match start {
+            Some(start) => start.to_path_buf(),
+            None if access && places.len() > 1 => places[1].path.clone(),
+            None => self.session.root().to_path_buf(),
+        };
+        let browser = crate::browse::Browser::new(title, want, &start, places);
+        self.dialog = Some(Dialog::Browse { browser: Box::new(browser), then, access });
+    }
+
+    /// The browser's starting points: the notebooks folder, then each storage volume Android has.
+    fn browse_places(&self) -> Vec<crate::browse::Place> {
+        // Only Android adds to the list.
+        #[cfg_attr(not(target_os = "android"), allow(unused_mut))]
+        let mut places =
+            vec![crate::browse::Place { label: crate::tl_id!("ui.browse_place_notebooks").to_string(), path: self.session.root().to_path_buf() }];
+        #[cfg(target_os = "android")]
+        for (i, root) in crate::java::storage_roots().into_iter().enumerate() {
+            let label = if i == 0 {
+                crate::tl_id!("ui.browse_place_phone").to_string()
+            } else {
+                let name = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                crate::i18n::format_message_id("ui.browse_place_other", &[("name", &name)])
+            };
+            places.push(crate::browse::Place { label, path: root });
+        }
+        places
+    }
+
+    /// Does what the button that opened the browser does with a system dialog's answer.
+    fn picked(&mut self, then: Picked, path: PathBuf) {
+        match then {
+            Picked::OpenNotebooks => self.open_notebooks_from_folder(path),
+            Picked::Import => self.import_onenote_source(path),
+            Picked::NotebooksRoot => self.apply_notebooks_root_choice(Some(&path)),
+            Picked::Attach { dir } => self.dialog = Some(Dialog::FileOptions { dir, files: vec![path] }),
+            Picked::Printout { dir } => self.add_file(&dir, &path, FileChoice::Printout),
+            Picked::Look => {}
+        }
     }
 
     // ---------- control channel ----------
@@ -18507,10 +18796,14 @@ impl NoteCraftApp {
             log::debug!("queued keyboard paste dispatched to paste_here");
             self.paste_here();
         }
-        // A button whose file dialog Android cannot show says so (filepicker.android.rs).
+        // A button whose file dialog Android cannot show says so (filepicker.android.rs), in a
+        // dialog: the status line is cut short on a phone, and the button looked dead (#657).
         #[cfg(target_os = "android")]
         if let Some(notice) = crate::filepicker::take_notice() {
-            self.say(notice);
+            self.say(notice.clone());
+            if self.dialog.is_none() {
+                self.dialog = Some(Dialog::Message { title: "NoteCraft".to_string(), message: notice });
+            }
         }
         if !emoji_picker_open && !modal && !search_focused {
             self.clipboard_keys(ctx);
@@ -18763,6 +19056,21 @@ fn color_swatch(ui: &mut Ui, color: NodeColor, dark: bool, selected: bool) -> eg
     let label = crate::tl!(color.label());
     resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, enabled, selected, label));
     resp.on_hover_text(label)
+}
+
+/// Whether NoteCraft may read folders anywhere in shared storage. Only Android asks: elsewhere
+/// the system's own permissions decide, and the browser just says when a folder cannot be read.
+fn shared_storage_access() -> bool {
+    #[cfg(target_os = "android")]
+    return crate::java::has_all_files_access();
+    #[cfg(not(target_os = "android"))]
+    return true;
+}
+
+/// Asks Android to let NoteCraft into shared storage ("All files access").
+fn ask_shared_storage_access() {
+    #[cfg(target_os = "android")]
+    crate::java::ask_all_files_access();
 }
 
 /// Shows a folder in the operating system's file manager. An optional extra: everything the

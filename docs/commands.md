@@ -453,6 +453,14 @@ Parameters:
 
 - layout (required): classic or simplified
 
+## `ink.draw_with_touch`
+
+Choose whether a finger draws.
+
+Parameters:
+
+- on (required): true, a finger draws with the tool in hand; false, a finger moves the page and only a pen draws
+
 ## `ocr.refresh`
 
 Read the text and boxes of the pictures and handwriting in a page.
