@@ -1079,10 +1079,10 @@ pub mod build {
         out.push(value as u8);
     }
 
-    /// The objects of one drawing: a container, its data, the pen and a node per stroke.
-    fn drawing(pen: &Pen, strokes: &[Vec<(i64, i64, i64)>], decls: &mut Vec<Decl>) -> u32 {
-        const BASE: u32 = 0x80;
-        let oid = |n: u32| ((BASE + n) << 8) | 1;
+    /// The objects of one drawing: a container, its data, the pen and a node per stroke,
+    /// numbered from `base` up. The page's own objects must all lie below `base`.
+    fn drawing(pen: &Pen, strokes: &[Vec<(i64, i64, i64)>], base: u32, decls: &mut Vec<Decl>) -> u32 {
+        let oid = |n: u32| ((base + n) << 8) | 1;
         let (container, data, properties) = (oid(0), oid(1), oid(2));
         let stroke_oids: Vec<u32> = (0..strokes.len() as u32).map(|n| oid(3 + n)).collect();
 
@@ -1325,8 +1325,12 @@ pub mod build {
                 manifest.objects(P_CONTENT_CHILDREN, &[page_oid]);
                 decls.push(Decl { oid: manifest_oid, jcid: JCID_PROP_SET | J_PAGE_MANIFEST, props: manifest.finish() });
                 let mut children = vec![outline_oid];
+                // Drawings are numbered after everything else on the page: three objects for
+                // each line or attachment from 4 up, then the page's metadata.
+                let mut base = (5 + (lines.len() + attachments.len()) * 3) as u32;
                 for (_, pen, strokes) in self.ink.iter().filter(|(at, ..)| *at == i) {
-                    children.push(drawing(pen, strokes, &mut decls));
+                    children.push(drawing(pen, strokes, base, &mut decls));
+                    base += 3 + strokes.len() as u32;
                 }
                 let mut page = Build::default();
                 page.objects(P_ELEMENT_CHILDREN, &children);

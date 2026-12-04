@@ -114,8 +114,14 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   (a link to a file on OneDrive) has no bytes in the file to bring over.
   Handwriting and drawings are read as strokes, from facts [MS-ONE] does not give (see
   `docs/research/onenote-file-format/ink.md`). A page with ink keeps its boxes where OneNote had
-  them; text wraps differently, so a mark over words can sit a little off. A very full page has
-  its pen readings thinned to fit one ink file. Not carried: recognised text of handwriting.
+  them only when OneNote's boxes hold all of the page's blocks. Otherwise the text is laid out
+  in order, the ink keeps its page positions, and the page gives no notice. Text wraps
+  differently, so a mark over words can sit a little off. A very full page has its pen
+  readings thinned, then strokes from the end left out, and the page says how many. A page
+  nested too deep or too large to read whole says that some ink may be missing.
+  Not checked: placement against OneNote side by side, ink inside outlines, and replay order.
+  The tests use ink built by the test writer; one real three-page section was imported by
+  hand. Not carried: recognised text of handwriting.
   Still missing: tags, page dates and importing password-protected sections.
   Underline and equation structure have nowhere to go in the page formats.
 - **Equations are KaTeX's TeX, not all of LaTeX.** No packages, no chemistry (`\ce`), no TikZ, and

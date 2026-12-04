@@ -556,7 +556,7 @@ fn write_pages(
     // The folder each level's latest page lives in; index 0 is the section.
     let mut stack: Vec<PathBuf> = vec![section_dir.to_path_buf()];
     for p in &section.pages {
-        let no_ink = p.ink.strokes.is_empty() && p.ink.unread == 0;
+        let no_ink = p.ink.strokes.is_empty() && p.ink.unread == 0 && !p.ink.cut_short;
         if p.blocks.is_empty() && no_ink && (p.title.is_empty() || p.title == "Untitled page") {
             report.empty_pages_left += 1;
             continue;
@@ -577,14 +577,31 @@ fn write_pages(
     Ok(())
 }
 
+/// What a page says about ink it does not carry: strokes that could not be read or did not
+/// fit (`left_out`), and ink the reader stopped short of.
+fn ink_notes(ink: &notecraft_onenote::Ink, left_out: usize) -> Vec<String> {
+    let mut notes = Vec::new();
+    let missing = ink.unread + left_out;
+    if missing > 0 {
+        notes.push(format!("[OneNote import: {missing} pen strokes or drawings on this page were not imported.]"));
+    }
+    if ink.cut_short {
+        // The page nests deeper, or holds more, than the reader follows: ink past that point
+        // was not looked at, so how much is missing, if any, is not known.
+        notes
+            .push("[OneNote import: this page is too deeply nested or too large to read whole. Some pen strokes or drawings may be missing.]".into());
+    }
+    notes
+}
+
 fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path, report: &mut Report) -> Result<(), String> {
     let mut attach = |name: &str, bytes: &[u8]| assets::attach_bytes(dir, name, bytes).ok();
     let mut converted = convert_with_assets(file_data, p, format == PageFormat::Cmgfm, &mut attach);
     let written = ink::drawing(&p.ink);
-    let missing = p.ink.unread + written.as_ref().map_or(0, |w| w.left_out);
-    if missing > 0 {
+    let left_out = written.as_ref().map_or(0, |w| w.left_out);
+    let missing = p.ink.unread + left_out;
+    for note in ink_notes(&p.ink, left_out) {
         // Said on the page itself, so nobody takes it for whole.
-        let note = format!("[OneNote import: {missing} pen strokes or drawings on this page were not imported.]");
         add_block(&mut converted, Block::Paragraph(vec![Span { text: note, italic: true, ..Span::default() }], Vec::new()));
     }
     if let Some(written) = &written {
@@ -903,6 +920,21 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A page whose ink the reader stopped short of says on the page that some may be missing,
+    /// beside any count of strokes it could not read.
+    #[test]
+    fn a_page_read_short_says_ink_may_be_missing() {
+        let short = notecraft_onenote::Ink { cut_short: true, ..Default::default() };
+        let notes = ink_notes(&short, 0);
+        assert_eq!(notes.len(), 1);
+        assert!(notes.iter().all(|n| n.contains("may be missing")), "{notes:?}");
+        let both = notecraft_onenote::Ink { unread: 2, cut_short: true, ..Default::default() };
+        let notes = ink_notes(&both, 1);
+        assert_eq!(notes.len(), 2, "{notes:?}");
+        assert!(notes.iter().any(|n| n.contains("3 pen strokes")), "{notes:?}");
+        assert!(ink_notes(&notecraft_onenote::Ink::default(), 0).is_empty());
     }
 
     fn walk(dir: &Path) -> Vec<PathBuf> {

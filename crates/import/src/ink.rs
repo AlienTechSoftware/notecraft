@@ -108,7 +108,7 @@ mod tests {
 
     #[test]
     fn strokes_keep_their_place_colour_width_and_pen() {
-        let ink = Ink { strokes: vec![stroke(3, false), stroke(3, true)], unread: 0 };
+        let ink = Ink { strokes: vec![stroke(3, false), stroke(3, true)], unread: 0, ..Ink::default() };
         let written = drawing(&ink).expect("ink");
         assert_eq!((written.strokes, written.left_out), (2, 0));
         let drawing = read(&written);
@@ -127,7 +127,7 @@ mod tests {
 
     #[test]
     fn a_stroke_longer_than_allowed_is_cut_not_shortened() {
-        let written = drawing(&Ink { strokes: vec![stroke(MAX_DABS + 10, false)], unread: 0 }).expect("ink");
+        let written = drawing(&Ink { strokes: vec![stroke(MAX_DABS + 10, false)], unread: 0, ..Ink::default() }).expect("ink");
         assert_eq!((written.strokes, written.left_out), (1, 0));
         let drawing = read(&written);
         assert_eq!(drawing.strokes.iter().map(|s| s.dabs.len()).sum::<usize>(), MAX_DABS + 11);
@@ -135,7 +135,7 @@ mod tests {
 
     #[test]
     fn a_page_too_full_to_fit_says_how_much_was_left_out() {
-        let ink = Ink { strokes: (0..40).map(|_| stroke(50, false)).collect(), unread: 0 };
+        let ink = Ink { strokes: (0..40).map(|_| stroke(50, false)).collect(), unread: 0, ..Ink::default() };
         let whole = drawing(&ink).expect("ink").svg.len();
         let written = drawing_within(&ink, whole / 4, whole / 4).expect("some of it");
         assert!(written.svg.len() <= whole / 4);

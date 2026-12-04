@@ -90,12 +90,21 @@ pub struct Ink {
     pub strokes: Vec<InkStroke>,
     /// Strokes or drawings that were there and could not be read, so an import can say so.
     pub unread: usize,
+    /// The walk stopped at its depth or node limit, so ink below where it stopped, if any, was
+    /// not looked at. An import says so, as it does for strokes it could not read.
+    pub cut_short: bool,
 }
 
 /// Gathers the ink under a page node, wherever it sits: on the page itself, in a group of
 /// drawings, or inside an outline.
 pub(crate) fn of_page(space: &ObjectSpace, page: &PropertySet) -> Ink {
-    let mut reader = Reader { space, ink: Ink::default(), points: 0, nodes: 0 };
+    of_page_within(space, page, MAX_DEPTH, MAX_NODES)
+}
+
+/// [`of_page`] with the walk's limits given: how deep it goes and how many references it
+/// follows, at most.
+fn of_page_within(space: &ObjectSpace, page: &PropertySet, max_depth: usize, max_nodes: usize) -> Ink {
+    let mut reader = Reader { space, ink: Ink::default(), points: 0, nodes: 0, max_depth, max_nodes };
     for id in page.object_ids(ELEMENT_CHILD_NODES) {
         reader.walk(*id, (0.0, 0.0), 0);
     }
@@ -107,19 +116,28 @@ struct Reader<'a> {
     ink: Ink,
     points: usize,
     nodes: usize,
+    max_depth: usize,
+    max_nodes: usize,
 }
 
 impl Reader<'_> {
     /// `origin` is the sum of the offsets above this node.
     fn walk(&mut self, id: CompactId, origin: (f32, f32), depth: usize) {
+        // Every reference followed counts, found or not: a list of references to nothing
+        // would otherwise cost nothing against the limit and could be walked over and over.
+        self.nodes += 1;
+        if self.nodes > self.max_nodes {
+            self.ink.cut_short = true;
+            return;
+        }
         let space = self.space;
         let Some(object) = space.object(id) else { return };
         let Some(props) = object.props() else { return };
-        let origin = (origin.0 + float(props, OFFSET_HORIZ).unwrap_or(0.0), origin.1 + float(props, OFFSET_VERT).unwrap_or(0.0));
-        self.nodes += 1;
-        if depth > MAX_DEPTH || self.nodes > MAX_NODES {
+        if depth > self.max_depth {
+            self.ink.cut_short = true;
             return;
         }
+        let origin = (origin.0 + float(props, OFFSET_HORIZ).unwrap_or(0.0), origin.1 + float(props, OFFSET_VERT).unwrap_or(0.0));
         if object.kind() == INK_CONTAINER
             && let Some(data) = props.object_ids(INK_DATA).first()
         {
@@ -127,6 +145,10 @@ impl Reader<'_> {
         }
         for list in [ELEMENT_CHILD_NODES, CONTENT_CHILD_NODES] {
             for child in props.object_ids(list) {
+                if self.nodes >= self.max_nodes {
+                    self.ink.cut_short = true;
+                    return;
+                }
                 self.walk(*child, origin, depth + 1);
             }
         }
@@ -316,6 +338,42 @@ mod tests {
         let [a, b] = stroke.points.as_slice() else { panic!("{stroke:?}") };
         assert!(close(a.x, 1.0) && close(a.y, 2.0) && close(b.x, 2.0) && close(b.y, 2.0), "{stroke:?}");
         assert_eq!((a.pressure, b.pressure), (Some(0.0), Some(1.0)));
+    }
+
+    /// A page of 42 lines and a drawing: the test writer numbered the drawing at 128, which the
+    /// 42nd line also took, and the line replaced it.
+    #[test]
+    fn a_page_of_many_lines_keeps_its_drawing() {
+        let mut one = OneNote::new();
+        let words: Vec<String> = (0..42).map(|n| format!("line {n}")).collect();
+        let lines: Vec<_> = words.iter().map(|w| OneNote::line(w)).collect();
+        one.page_with_ink("Long", &lines, Pen::default(), &[&[(1270, 2540, 0)]]);
+        let page = read(one);
+        assert_eq!(page.blocks.len(), 42);
+        assert_eq!((page.ink.strokes.len(), page.ink.unread, page.ink.cut_short), (1, 0, false));
+    }
+
+    /// The walk's limits stop it, and the ink says so, whether it ran out of references to
+    /// follow or of depth.
+    #[test]
+    fn a_walk_stopped_at_its_limits_says_so() {
+        let mut one = OneNote::new();
+        one.page_with_ink("Marked", &[OneNote::line("words")], Pen::default(), &[&[(1270, 2540, 0)]]);
+        let data = one.finish();
+        let store = crate::store::read(&data).expect("read");
+        let (space, page) = store
+            .spaces
+            .iter()
+            .find_map(|s| s.objects.values().find(|o| o.kind() == 0x000B).and_then(Object::props).map(|p| (s, p)))
+            .expect("a page");
+        let whole = of_page_within(space, page, MAX_DEPTH, MAX_NODES);
+        assert_eq!((whole.strokes.len(), whole.cut_short), (1, false), "{whole:?}");
+        // One reference: the words' outline, and nothing below it or beside it.
+        let few = of_page_within(space, page, MAX_DEPTH, 1);
+        assert_eq!((few.strokes.len(), few.cut_short), (0, true), "{few:?}");
+        // No depth: the drawing on the page is read, the lines in the outline are not.
+        let shallow = of_page_within(space, page, 0, MAX_NODES);
+        assert_eq!((shallow.strokes.len(), shallow.cut_short), (1, true), "{shallow:?}");
     }
 
     #[test]

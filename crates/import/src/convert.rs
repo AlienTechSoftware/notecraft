@@ -513,7 +513,7 @@ mod tests {
             level: 1,
             blocks: vec![line("a"), line(" "), line("b"), line("c")],
             places: vec![Place { x: Some(2.0), y: Some(5.0), width: Some(10.0), picture: None, blocks: 2 }, Place { blocks: 2, ..Place::default() }],
-            ink: Ink { strokes: vec![stroke], unread: 0 },
+            ink: Ink { strokes: vec![stroke], unread: 0, ..Ink::default() },
         };
         let store = notecraft_onenote::read(&notecraft_onenote::testing::OneNote::new().finish()).expect("an empty section");
         let out = convert_page(&store, &[], &page, false, &mut |_, _| None);
