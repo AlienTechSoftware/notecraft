@@ -1066,6 +1066,8 @@ pub mod build {
         pub scale: (f32, f32),
         /// How many of the first strokes have a path cut short.
         pub damaged: usize,
+        /// The lower limit of the pressure dimension; its upper limit is 32767.
+        pub pressure_floor: i32,
     }
 
     /// A number as ink paths store it.
@@ -1102,9 +1104,9 @@ pub mod build {
         decls.push(Decl { oid: data, jcid: JCID_PROP_SET | 0x003B, props: node.finish() });
 
         // X, Y and, if asked for, normal pressure: GUID, lower, upper, unit, resolution.
-        let record = |guid: [u8; 16], upper: i32, unit: u32, resolution: f32| {
+        let record = |guid: [u8; 16], lower: i32, upper: i32, unit: u32, resolution: f32| {
             let mut out = guid.to_vec();
-            out.extend(0i32.to_le_bytes());
+            out.extend(lower.to_le_bytes());
             out.extend(upper.to_le_bytes());
             out.extend(unit.to_le_bytes());
             out.extend(resolution.to_le_bytes());
@@ -1113,10 +1115,10 @@ pub mod build {
         let x = [0x8F, 0x6A, 0x8A, 0x59, 0xC0, 0x52, 0xA0, 0x4B, 0x93, 0xAF, 0xAF, 0x35, 0x74, 0x11, 0xA5, 0x61];
         let y = [0x75, 0x9F, 0x3F, 0xB5, 0xE0, 0x04, 0x98, 0x44, 0xA7, 0xEE, 0xC3, 0x0D, 0xBB, 0x5A, 0x90, 0x11];
         let force = [0x2D, 0x50, 0x07, 0x73, 0xF4, 0xF9, 0x18, 0x4E, 0xB3, 0xF2, 0x2C, 0xE1, 0xB1, 0xA3, 0x61, 0x0C];
-        let mut dimensions = record(x, i32::MAX, 2, 1000.0);
-        dimensions.extend(record(y, i32::MAX, 2, 1000.0));
+        let mut dimensions = record(x, 0, i32::MAX, 2, 1000.0);
+        dimensions.extend(record(y, 0, i32::MAX, 2, 1000.0));
         if pen.pressure {
-            dimensions.extend(record(force, 32767, 0, 0.0));
+            dimensions.extend(record(force, pen.pressure_floor, 32767, 0, 0.0));
         }
         let mut node = Build::default();
         node.data(0x1C00_340A, &dimensions);

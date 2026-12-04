@@ -183,6 +183,7 @@ impl Reader<'_> {
 /// What a dimension record says about one of the values of a path.
 struct Dimension {
     id: [u8; 16],
+    lower: i32,
     upper: i32,
     per_half_inch: f32,
 }
@@ -203,6 +204,7 @@ fn dimensions(bytes: &[u8]) -> Vec<Dimension> {
             };
             Some(Dimension {
                 id: record.get(..16).and_then(|b| <[u8; 16]>::try_from(b).ok())?,
+                lower: i32::from_le_bytes(word(16)?),
                 upper: i32::from_le_bytes(word(20)?),
                 per_half_inch: if per_half_inch.is_finite() && per_half_inch > 0.0 { per_half_inch } else { DEFAULT_PER_HALF_INCH },
             })
@@ -239,8 +241,10 @@ fn stroke_of(space: &ObjectSpace, stroke: &PropertySet, scale: (f32, f32), origi
     let units_x = dims.get(x)?.per_half_inch;
     let units_y = dims.get(y)?.per_half_inch;
     let pressure = at(DIMENSION_PRESSURE).filter(|_| pen.bool(INK_IGNORE_PRESSURE) != Some(true)).and_then(|p| {
-        let upper = dims.get(p)?.upper;
-        (upper > 0).then(|| run(p).map(|v| (v as f32 / upper as f32).clamp(0.0, 1.0)).collect::<Vec<_>>())
+        // From the dimension's lower limit to its upper one, which need not start at 0.
+        let d = dims.get(p)?;
+        let (lower, span) = (d.lower as f32, d.upper as f32 - d.lower as f32);
+        (span > 0.0).then(|| run(p).map(|v| ((v as f32 - lower) / span).clamp(0.0, 1.0)).collect::<Vec<_>>())
     });
     let points = run(x)
         .zip(run(y))
@@ -256,7 +260,8 @@ fn stroke_of(space: &ObjectSpace, stroke: &PropertySet, scale: (f32, f32), origi
         .filter_map(|id| float(pen, id))
         .filter(|v| *v > 0.0)
         .reduce(f32::max)
-        .map_or(DEFAULT_WIDTH, |v| v / units_x);
+        .map_or(DEFAULT_WIDTH, |v| v / units_x)
+        * stretch(scale);
     // COLORREF: red in the low byte. A high byte of 0xFF is "automatic".
     let colour = pen.number(INK_COLOR).and_then(|v| {
         let [r, g, b, auto] = u32::try_from(v).ok()?.to_le_bytes();
@@ -264,6 +269,13 @@ fn stroke_of(space: &ObjectSpace, stroke: &PropertySet, scale: (f32, f32), origi
     });
     let highlighter = pen.number(INK_RASTER_OPERATION) == Some(RASTER_MASK_PEN) || pen.number(INK_TRANSPARENCY).is_some_and(|t| t >= 128);
     Some(InkStroke { points, colour, width, highlighter })
+}
+
+/// How much a drawing's scaling thickens or thins its pen: the mean of the two scales, as
+/// areas go (assumed, as positions are scaled; see the ink research note).
+fn stretch(scale: (f32, f32)) -> f32 {
+    let s = (scale.0 * scale.1).abs().sqrt();
+    if s.is_finite() && s > 0.0 { s } else { 1.0 }
 }
 
 /// The numbers of a path: a count, then that many signed numbers, all as little-endian base
@@ -393,6 +405,33 @@ mod tests {
         let point = stroke.points.first().expect("a point");
         assert!(close(point.x, 5.0) && close(point.y, 5.0), "{point:?}");
         assert_eq!(point.pressure, None);
+    }
+
+    /// A drawing made larger or smaller in OneNote has its pen made thicker or thinner with it.
+    #[test]
+    fn scaling_a_drawing_scales_its_pen() {
+        let width = |scale: (f32, f32)| {
+            let mut one = OneNote::new();
+            one.page_with_ink("Pen", &[], Pen { width: 127.0, scale, ..Pen::default() }, &[&[(1270, 2540, 0)]]);
+            read(one).ink.strokes.first().expect("a stroke").width
+        };
+        let plain = width((1.0, 1.0));
+        assert!(close(width((3.0, 3.0)), plain * 3.0), "{} vs {plain}", width((3.0, 3.0)));
+        assert!(close(width((0.25, 0.25)), plain * 0.25));
+        assert!(close(width((2.0, 0.5)), plain), "a drawing stretched one way and squeezed the other keeps its pen");
+    }
+
+    /// Pressure runs from the dimension's lower limit to its upper one.
+    #[test]
+    fn pressure_is_read_from_the_lower_limit_up() {
+        let mut one = OneNote::new();
+        let pen = Pen { pressure: true, pressure_floor: 16384, ..Pen::default() };
+        one.page_with_ink("Pressed", &[], pen, &[&[(0, 0, 16384), (10, 10, 24575), (20, 20, 32767)]]);
+        let page = read(one);
+        let pressures: Vec<f32> = page.ink.strokes[0].points.iter().filter_map(|p| p.pressure).collect();
+        assert_eq!(pressures.len(), 3, "{pressures:?}");
+        assert!(close(pressures[0], 0.0) && close(pressures[2], 1.0), "{pressures:?}");
+        assert!((pressures[1] - 0.5).abs() < 0.01, "{pressures:?}");
     }
 
     #[test]

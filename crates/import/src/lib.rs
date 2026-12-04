@@ -692,6 +692,8 @@ fn page_dir(
 fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path, report: &mut Report) -> Result<(), String> {
     let mut attach = |name: &str, bytes: &[u8]| assets::attach_bytes(dir, name, bytes).ok();
     let mut converted = convert_with_assets(file_data, p, format == PageFormat::Cmgfm, &mut attach);
+    // The page's own words decide its direction, not the notes in English this adds to it.
+    let rtl = reads_right_to_left(&p.title, &converted.blocks);
     let written = ink::drawing(&p.ink);
     let left_out = written.as_ref().map_or(0, |w| w.left_out);
     let missing = p.ink.unread + left_out;
@@ -699,7 +701,7 @@ fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path
         // Said on the page itself, so nobody takes it for whole.
         add_block(&mut converted, Block::Paragraph(vec![Span { text: note, italic: true, ..Span::default() }], Vec::new()));
     }
-    if let Some(written) = &written {
+    if let Some(written) = written.as_ref().filter(|w| w.strokes > 0) {
         fs::write(dir.join(INK_FILE), &written.svg).map_err(|e| format!("could not write a page's ink: {e}"))?;
         add_block(&mut converted, Block::Image { alt: "Ink".into(), src: INK_FILE.into(), width: None, height: None, emoji: Vec::new() });
         report.ink_pages += 1;
@@ -707,7 +709,7 @@ fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path
     }
     let body = boxes::write(format, &converted.blocks, converted.boxes.as_deref());
     page::save_body(dir, &body).map_err(|e| e.to_string())?;
-    if reads_right_to_left(&p.title, &converted.blocks) {
+    if rtl {
         page::set_direction(dir, Some(Dir::Rtl)).map_err(|e| e.to_string())?;
         report.rtl_pages += 1;
     }
@@ -975,6 +977,20 @@ mod tests {
         assert!(page.contains("دفتر") && page.contains("صفحة"), "the names kept their letters: {page}");
     }
 
+    /// The notes the import adds in English about missing ink do not outvote a page's own
+    /// right-to-left words.
+    #[test]
+    fn notes_about_missing_ink_leave_a_right_to_left_page_right_to_left() {
+        use notecraft_onenote::testing::Pen;
+        let t = TempDir::new("import-rtl-ink");
+        let (src, dest) = (t.path().join("src"), t.path().join("dest"));
+        let mut one = OneNote::new();
+        one.page_with_ink("رسم", &[], Pen { damaged: 1, ..Pen::default() }, &[&[(0, 0, 0)]]);
+        section_file(&src, &["دفتر"], "قسم.one", one);
+        let r = run(&Options::new(&src, &dest), &mut quiet).expect("import");
+        assert_eq!((r.pages, r.rtl_pages, r.loss.missing_ink), (1, 1, 1), "{r}");
+    }
+
     /// Every page body under `dir`, read in both page formats' file names.
     fn page_bodies(dir: &Path, out: &mut Vec<String>) {
         for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
@@ -1019,6 +1035,26 @@ mod tests {
         assert_eq!(clean_title("  a\tb\nc  ", "x"), "a b c");
         assert_eq!(clean_title("\u{7}", "fallback"), "fallback");
         assert_eq!(clean_title(&"y".repeat(500), "x").chars().count(), ops::MAX_TITLE);
+    }
+
+    /// The tag reader does not carry ink, so a section with any ink, even ink that could not be
+    /// read, stays with the reader that brings it over or says what it left out.
+    #[test]
+    fn a_section_with_ink_keeps_the_reader_that_carries_ink() {
+        use notecraft_onenote::testing::Pen;
+        let section_of = |one: OneNote| {
+            let data = one.finish();
+            notecraft_onenote::section(&notecraft_onenote::read(&data).expect("read"))
+        };
+        let mut words = OneNote::new();
+        words.page("Words", 1, &[OneNote::line("no ink here")]);
+        assert!(!section_of(words).pages.iter().any(|p| has_ink(&p.ink)));
+        let mut drawn = OneNote::new();
+        drawn.page_with_ink("Drawn", &[OneNote::line("beside")], Pen::default(), &[&[(1270, 2540, 0)]]);
+        assert!(section_of(drawn).pages.iter().any(|p| has_ink(&p.ink)));
+        let mut unreadable = OneNote::new();
+        unreadable.page_with_ink("Damaged", &[], Pen { damaged: 1, ..Pen::default() }, &[&[(0, 0, 0)]]);
+        assert!(section_of(unreadable).pages.iter().any(|p| has_ink(&p.ink)));
     }
 
     #[test]
