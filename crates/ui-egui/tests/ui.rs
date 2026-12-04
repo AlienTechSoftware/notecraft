@@ -1064,6 +1064,140 @@ fn typed_text_on_a_new_page_is_in_noto_sans_and_saved_that_way() {
     assert!(!body.contains("color"), "new text stays in the automatic colour: {body}");
 }
 
+/// Renders the beginning of the page body, away from the chrome and save status.
+fn render_note_body(h: &mut Harness<'_, NoteCraftApp>) -> image::RgbaImage {
+    let note = h.state().page_rect().expect("page rectangle");
+    let scale = h.ctx.pixels_per_point();
+    let image = support::gui::render(h).expect("render note");
+    let (x, y) = ((note.min.x * scale).floor() as u32, (note.min.y * scale).floor() as u32);
+    let right = (((note.min.x + 450.0) * scale).ceil() as u32).min(image.width());
+    let bottom = (((note.min.y + 195.0) * scale).ceil() as u32).min(image.height());
+    assert!(x < right && y < bottom, "the note body is in view");
+    image::imageops::crop_imm(&image, x, y, right - x, bottom - y).to_image()
+}
+
+fn render_reopened_note(h: &mut Harness<'_, NoteCraftApp>, page: &str, words: &str) -> image::RgbaImage {
+    h.state_mut().open_path(page);
+    settle(h);
+    assert!(h.state().body().is_some_and(|body| body.contains(words)), "the typed text reopened");
+    assert_eq!(ask(h, "ui.inspect", json!({})).expect("inspect")["page"]["writable"], true, "use the editable renderer for both pages");
+    render_note_body(h)
+}
+
+/// An independently painted colour reference using the same renderer as the window.
+fn rendered_swatch(colour: egui::Color32) -> image::Rgba<u8> {
+    let mut h = Harness::builder().with_size(egui::vec2(64.0, 64.0)).renderer(support::gui::renderer()).build_ui(move |ui| {
+        ui.painter().rect_filled(ui.max_rect(), 0.0, colour);
+    });
+    h.run();
+    *support::gui::render(&mut h).expect("render swatch").get_pixel(32, 32)
+}
+
+/// Replaces the style of only the span containing `line` for an independent rendered reference.
+fn with_note_run_style(body: &str, line: &str, style: &str) -> String {
+    let at = body.find(line).expect("line in saved page");
+    let open = body[..at].rfind("<span style=\"").expect("opening span for the line");
+    assert!(!body[open..at].contains("</span>"), "the line belongs to this span");
+    let end = body[open..at].find('>').expect("end of the opening tag") + open + 1;
+    format!("{}<span style=\"{style}\">{}", &body[..open], &body[end..])
+}
+
+fn render_note_reference(h: &mut Harness<'_, NoteCraftApp>, other: &str, page: &str, words: &str, body: &str) -> image::RgbaImage {
+    h.state_mut().open_path(other);
+    ask(h, "engine.execute", json!({"command": "page.save", "params": {"path": page, "body": body}})).expect("write reference");
+    render_reopened_note(h, page, words)
+}
+
+/// Click the paper below the existing date stamp, so the test exercises regular note text.
+fn click_new_note_body(h: &mut Harness<'_, NoteCraftApp>) {
+    let state = ask(h, "ui.inspect", json!({})).expect("inspect");
+    let origin = state.pointer("/page/origin").and_then(Value::as_array).expect("note origin");
+    let (x, y) = (origin[0].as_f64().expect("x"), origin[1].as_f64().expect("y"));
+    ask(h, "ui.click", json!({"x": x + 60.0, "y": y + 95.0})).expect("place the caret under the stamp");
+    settle(h);
+}
+
+/// #542: newly typed text matches an explicitly coloured reference in each theme.
+#[test]
+fn new_text_follows_the_theme_colour_in_dark_and_light() {
+    const LINE: &str = "Automatic colour";
+    let _pixels = support::gui::pixel_test();
+    for (name, theme) in [("new-text-light", LIGHT), ("new-text-dark", DARK)] {
+        let (_t, app, sample) = sample_app(name);
+        let mut h = harness(app, theme);
+        let section = sample.html_page.parent().expect("section").to_path_buf();
+        h.state_mut().create_page_in(&section);
+        settle(&mut h);
+        let page = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["path"].as_str().expect("page path").to_owned();
+        let blank = render_note_body(&mut h);
+        click_new_note_body(&mut h);
+        ask(&mut h, "ui.text", json!({"text": LINE})).expect("type");
+        settle(&mut h);
+        h.state_mut().save_page_now();
+        let saved = ask(&mut h, "engine.execute", json!({"command": "page.load", "params": {"path": &page}})).expect("load");
+        let body = saved["body"].as_str().expect("saved body");
+        assert!(!body.contains("color:"), "{name}: new text must not store a fixed colour");
+
+        // Reopen each version so the caret, selection and cursor blink never affect the crop.
+        let other = sample.html_page.to_string_lossy();
+        h.state_mut().open_path(&other);
+        let automatic = render_reopened_note(&mut h, &page, LINE);
+        assert_eq!(blank.dimensions(), automatic.dimensions());
+        let expected = rendered_swatch(theme.visuals().text_color());
+        let wrong = rendered_swatch(egui::Color32::from_rgb(0xd0, 0x20, 0x70));
+        let matching = |colour: image::Rgba<u8>| {
+            automatic
+                .pixels()
+                .zip(blank.pixels())
+                .filter(|(after, before)| *after != *before && after.0.iter().zip(colour.0).all(|(a, b)| a.abs_diff(b) <= 3))
+                .count()
+        };
+        // Ignore antialiased edges: solid glyph pixels should match the theme, not the
+        // deliberately wrong reference. Unchanged pixels cannot satisfy the assertion.
+        assert!(matching(expected) >= 8, "{name}: the new glyphs must use the theme foreground");
+        assert!(matching(wrong) < 8, "{name}: the same comparison must reject the wrong colour");
+    }
+}
+
+/// #542: Enter on a new page keeps the 14 point size, including after reopening.
+#[test]
+fn enter_keeps_the_size_of_the_line_on_a_new_page() {
+    const SECOND: &str = "Second line";
+    let _pixels = support::gui::pixel_test();
+    let (_t, app, sample) = sample_app("ui-enter-size");
+    let mut h = harness(app, LIGHT);
+    let section = sample.html_page.parent().expect("section").to_path_buf();
+    h.state_mut().create_page_in(&section);
+    settle(&mut h);
+    let page = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["path"].as_str().expect("page path").to_owned();
+    click_new_note_body(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "First line"})).expect("type");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": SECOND})).expect("type");
+    settle(&mut h);
+    h.state_mut().save_page_now();
+    let saved = ask(&mut h, "engine.execute", json!({"command": "page.load", "params": {"path": &page}})).expect("load");
+    let body = saved["body"].as_str().expect("saved body");
+    // Inspect only the second line's own run, not formatting on the first line.
+    let second = body.find(SECOND).expect("the second line is saved");
+    let run_start = body[..second].rfind("</span>").map_or(0, |i| i + "</span>".len());
+    assert!(body[run_start..second].contains("font-size: 14pt"), "the second line's own run keeps 14 points: {body}");
+
+    let other = sample.html_page.to_string_lossy();
+    h.state_mut().open_path(&other);
+    let actual = render_reopened_note(&mut h, &page, SECOND);
+    let reference = |h: &mut Harness<'_, NoteCraftApp>, size| {
+        let explicit = with_note_run_style(body, SECOND, &format!("font-family: Noto Sans; font-size: {size}pt"));
+        render_note_reference(h, &other, &page, SECOND, &explicit)
+    };
+    let expected = reference(&mut h, 14);
+    let wrong = reference(&mut h, 11);
+    assert!(expected != wrong, "the 11-point reference must not look like the 14-point reference");
+    assert!(actual == expected, "after reopening, the new line must render at the expected 14 points");
+}
+
 /// The caret lives in the page: clicking a block and typing changes that block, and the page
 /// is written back in its own format. This is the editor the owner asked for, so it is tested
 /// for both formats.

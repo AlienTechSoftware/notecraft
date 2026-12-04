@@ -1370,6 +1370,13 @@ impl Editor {
             pending.at = before.selection.0;
         }
         let (block, at) = (pending.block, pending.at);
+        log::info!(
+            "pending format applied to typed text: block={block} at={at} family={:?} size={:?} bold={} italic={}",
+            pending.family,
+            pending.size,
+            pending.bold,
+            pending.italic
+        );
         // Font markup is never written into code or math: the pending format is dropped there (review of #612).
         if matches!(
             self.blocks.get(block),
@@ -4275,6 +4282,11 @@ impl NoteCraftApp {
                 size: Some(self.page_prefs.body_size),
                 ..Default::default()
             });
+            log::info!(
+                "new page format set: font={:?} size={}pt (options) until the first text is typed",
+                self.page_prefs.body_font,
+                self.page_prefs.body_size
+            );
         }
     }
 
