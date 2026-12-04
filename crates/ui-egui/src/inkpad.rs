@@ -724,19 +724,24 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
         // Let go when the button comes up. Not when this widget is not dragged: in the frame a
         // press on a stroke takes hold, egui has not yet counted it as dragged.
         if !resp.dragged() && !ui.input(|i| i.pointer.primary_down()) {
-            pad.grabbed = None;
-            // A click that moved nothing changed nothing: no write, no step to undo.
-            changed = pick::bounds(&pad.drawing, &pad.held) != Some(was);
+            changed |= finish_held_drag(pad);
         }
     }
     if !modal_owns_keys {
         if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            changed |= finish_held_drag(pad);
             pad.let_go();
         } else if !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
             changed |= pad.delete_held();
         }
     }
     changed
+}
+
+/// Both release and Escape finish a move already shown on screen. A click that moved nothing
+/// is not an edit and should not be saved or added to undo history.
+fn finish_held_drag(pad: &mut Pad) -> bool {
+    pad.grabbed.take().is_some_and(|(_, was, _)| pick::bounds(&pad.drawing, &pad.held) != Some(was))
 }
 
 /// How near a corner of the box the pointer has to be to take hold of it.
@@ -1051,9 +1056,8 @@ pub fn show(
     changed
 }
 
-/// Draw > Select's own part: a press on a stroke, outside the ink already held, picks that stroke
-/// up and takes hold of it, so a drag from it moves it. Everything else on the page, words,
-/// pictures and boxes, answers Select as it answers the caret.
+/// Draw > Select moves ink when pressed directly on a stroke, even at an endpoint of a held
+/// stroke. Away from the stroke, the held box's handles can still stretch the selection.
 fn pick_stroke(ui: &mut Ui, hit: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32) {
     let z = zoom.max(0.01);
     let to_ink = |p: egui::Pos2| ((p.x - origin.x) / z, (p.y - origin.y) / z);
@@ -1068,12 +1072,16 @@ fn pick_stroke(ui: &mut Ui, hit: egui::Rect, origin: egui::Pos2, pad: &mut Pad, 
     }
     let (pressed, ctrl) =
         ui.input(|i| (i.pointer.primary_pressed().then(|| i.pointer.press_origin()).flatten(), i.modifiers.command || i.modifiers.ctrl));
-    let Some(p) = pressed.filter(|p| on_page(*p) && !over_held(*p)) else { return };
+    let Some(p) = pressed.filter(|p| on_page(*p)) else { return };
     let (x, y) = to_ink(p);
     let Some(i) = pick::at(&pad.drawing, x, y, 3.0) else { return };
-    // With Ctrl the stroke joins what is held already; inside the held box, Ctrl and a click
-    // takes one out again (`held_in_write`).
-    if ctrl {
+    // Leave Ctrl-click inside the held box to its toggle handler. A normal press on a
+    // held stroke moves the whole group, even when the endpoint is near a resize handle.
+    if over_held(p) {
+        if ctrl || !pad.held.contains(&i) {
+            return;
+        }
+    } else if ctrl {
         if !pad.held.contains(&i) {
             pad.held.push(i);
         }
