@@ -1219,7 +1219,7 @@ pub mod build {
     const P_BOLD: u32 = 0x0800_1C04;
     const P_ITALIC: u32 = 0x0800_1C05;
     const P_CREATED: u32 = 0x1800_1C65; // TopologyCreationTimeStamp
-    const AUTHOR_OID: u32 = 0x0000_C801; // the page author object
+    const AUTHOR_OID: u32 = 0x0082_0001; // the page author object
     const SYNTHETIC_TIME: u64 = 133_500_000_000_000_000; // a fixed FILETIME, so the files are stable
     const J_SECTION: u32 = 0x0006_0007; // SectionNode
     const J_PAGE_SERIES: u32 = 0x0006_0008; // PageSeriesNode
@@ -1429,7 +1429,7 @@ pub mod build {
                 // The author the elements cite, declared in the page's own space.
                 decls.push(Decl { oid: AUTHOR_OID, jcid: 0x0012_0001, props: Build::default().finish() });
                 let list = if self.stale_section_metadata {
-                    let meta_oid = ((4 + (lines.len() + attachments.len()) * 3) as u32) << 8 | 1;
+                    let meta_oid = ((0x8000 + gosid as u32) << 8) | 1; // far from the line ids
                     let mut meta = Build::default();
                     meta.text(P_CACHED_TITLE, title);
                     meta.u64(P_CREATED, SYNTHETIC_TIME);
@@ -1442,7 +1442,7 @@ pub mod build {
                     one.page_with_history(gosid, base, manifest_oid, outline_oid, &element_oids)
                 } else {
                     // Every page space has its own metadata root (role 2), as OneNote writes one.
-                    let meta_oid = ((4 + (lines.len() + attachments.len()) * 3) as u32) << 8 | 1;
+                    let meta_oid = ((0x8000 + gosid as u32) << 8) | 1; // far from the line ids
                     let mut meta = Build::default();
                     meta.text(P_CACHED_TITLE, title);
                     meta.u32(P_PAGE_LEVEL, u32::from(*level));
