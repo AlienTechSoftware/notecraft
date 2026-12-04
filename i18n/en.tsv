@@ -2225,3 +2225,4 @@
 @id	ui.ink_to_math_nothing_yet	Type the equation above to see it here.
 @id	ui.ink_to_math_inserted	The handwriting is now an equation. Undo puts the ink back.
 @id	ui.ink_to_math_language	Reads handwritten letters, digits and signs on this computer. Write fractions, roots and other layouts in TeX. Nothing is uploaded.
+@id	ui.attach_page_changed	Another page was opened before the file was added. Open the page and add the file again.

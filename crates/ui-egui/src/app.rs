@@ -5713,6 +5713,12 @@ impl NoteCraftApp {
 
     /// Carries out one of the choices of the file dialog.
     fn add_file(&mut self, dir: &Path, file: &Path, how: FileChoice) {
+        // The browser and the File options dialog wait for an answer, and another page can be
+        // opened meanwhile: the file would be copied into one page and shown on the other.
+        if self.editor.as_ref().is_none_or(|e| e.dir != dir) {
+            self.say(crate::tl_id!("ui.attach_page_changed"));
+            return;
+        }
         let Some(format) = self.editor.as_ref().map(|e| e.format) else { return };
         let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         match how {

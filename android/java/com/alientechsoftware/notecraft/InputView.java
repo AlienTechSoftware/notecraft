@@ -10,6 +10,7 @@ import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
+import java.text.BreakIterator;
 
 /**
  * The view the soft keyboard talks to (issue #672), and the screen reader's host (issue #673).
@@ -202,7 +203,9 @@ final class InputView extends View {
             boolean ok = super.setComposingRegion(start, end);
             String after = composing();
             if (ok && before.isEmpty() && !after.isEmpty() && Math.max(start, end) == caret) {
-                for (int i = 0; i < after.codePointCount(0, after.length()); i++) {
+                // One Backspace takes one character as the reader sees it (a grapheme cluster)
+                // off the page, so a letter with a combining mark is one, not two.
+                for (int i = 0; i < graphemes(after, 0, after.length()); i++) {
                     key(KeyEvent.KEYCODE_DEL);
                 }
                 send('p', after);
@@ -240,23 +243,60 @@ final class InputView extends View {
             if (!live()) {
                 return false;
             }
-            // Counted in UTF-16 units: an emoji is two of them but one Backspace.
+            // Counted in UTF-16 units, and the page deletes a grapheme cluster per key: an emoji
+            // is two units but one Backspace, and so is a letter with a combining mark.
             Editable text = getEditable();
             int before = beforeLength;
             int after = afterLength;
             if (text != null) {
                 int caret = Math.max(0, Selection.getSelectionStart(text));
                 int known = Math.min(beforeLength, caret);
-                before = Character.codePointCount(text, caret - known, caret) + (beforeLength - known);
+                before = graphemes(text, caret - known, caret) + (beforeLength - known);
                 int end = Math.max(0, Selection.getSelectionEnd(text));
                 int knownAfter = Math.min(afterLength, text.length() - end);
-                after = Character.codePointCount(text, end, end + knownAfter) + (afterLength - knownAfter);
+                after = graphemes(text, end, end + knownAfter) + (afterLength - knownAfter);
             }
             super.deleteSurroundingText(beforeLength, afterLength);
             for (int i = 0; i < before; i++) {
                 key(KeyEvent.KEYCODE_DEL);
             }
             for (int i = 0; i < after; i++) {
+                key(KeyEvent.KEYCODE_FORWARD_DEL);
+            }
+            return true;
+        }
+
+        /**
+         * The same deletion counted in code points (API 24). The inherited method edits only this
+         * editor and does not call deleteSurroundingText, so the page would keep the text.
+         */
+        @Override
+        public boolean deleteSurroundingTextInCodePoints(int beforeLength, int afterLength) {
+            if (!live()) {
+                return false;
+            }
+            Editable text = getEditable();
+            if (text == null) {
+                return deleteSurroundingText(beforeLength, afterLength);
+            }
+            int caret = Math.max(0, Selection.getSelectionStart(text));
+            int end = Math.max(caret, Selection.getSelectionEnd(text));
+            int from = caret;
+            for (int i = 0; i < beforeLength && from > 0; i++) {
+                from = Character.offsetByCodePoints(text, from, -1);
+            }
+            int to = end;
+            for (int i = 0; i < afterLength && to < text.length(); i++) {
+                to = Character.offsetByCodePoints(text, to, 1);
+            }
+            // Code points beyond what this editor holds are on the page: one key each.
+            int unknownBefore = beforeLength - Character.codePointCount(text, from, caret);
+            int unknownAfter = afterLength - Character.codePointCount(text, end, to);
+            deleteSurroundingText(caret - from, to - end);
+            for (int i = 0; i < unknownBefore; i++) {
+                key(KeyEvent.KEYCODE_DEL);
+            }
+            for (int i = 0; i < unknownAfter; i++) {
                 key(KeyEvent.KEYCODE_FORWARD_DEL);
             }
             return true;
@@ -273,9 +313,15 @@ final class InputView extends View {
             if (!isEditingKey(code) && unicode != 0 && !event.isCtrlPressed() && !event.isAltPressed()) {
                 // A keyboard that types digits or letters as key presses: they are text.
                 if (down) {
-                    commit(new String(Character.toChars(unicode)));
+                    String typed = new String(Character.toChars(unicode));
+                    super.commitText(typed, 1);
+                    commit(typed);
+                    trim();
                 }
                 return true;
+            }
+            if (down) {
+                mirror(code);
             }
             send('k', code + "," + (down ? 1 : 0) + "," + event.getMetaState());
             return true;
@@ -295,6 +341,40 @@ final class InputView extends View {
             }
         }
 
+        /**
+         * Keeps this editor in step with a key sent to the page, so a word the keyboard reopens
+         * later is the one the page has. Backspace and Delete take a grapheme cluster here too.
+         * Any other key (Enter, Tab, an arrow) moves the caret somewhere this editor cannot
+         * follow, so what it held is dropped and the keyboard starts again from nothing.
+         */
+        private void mirror(int code) {
+            Editable text = getEditable();
+            if (text == null) {
+                return;
+            }
+            int start = Math.max(0, Selection.getSelectionStart(text));
+            int end = Math.max(start, Selection.getSelectionEnd(text));
+            if (code == KeyEvent.KEYCODE_DEL || code == KeyEvent.KEYCODE_FORWARD_DEL) {
+                if (start == end) {
+                    BreakIterator clusters = BreakIterator.getCharacterInstance();
+                    clusters.setText(text.toString());
+                    if (code == KeyEvent.KEYCODE_DEL && start > 0) {
+                        start = clusters.preceding(start);
+                    } else if (code == KeyEvent.KEYCODE_FORWARD_DEL && end < text.length()) {
+                        end = clusters.following(end);
+                    }
+                }
+                if (start != end) {
+                    removeComposingSpans(text);
+                    text.delete(start, end);
+                }
+                return;
+            }
+            removeComposingSpans(text);
+            text.clear();
+            Selection.setSelection(text, 0);
+        }
+
         /** Committed text, with each line break as an Enter key, as the page expects it. */
         private void commit(String text) {
             int start = 0;
@@ -310,6 +390,20 @@ final class InputView extends View {
             if (start < text.length() || text.isEmpty()) {
                 send('c', text.substring(start));
             }
+        }
+
+        /** Grapheme clusters in text between from and to. */
+        private static int graphemes(CharSequence text, int from, int to) {
+            if (to <= from) {
+                return 0;
+            }
+            BreakIterator clusters = BreakIterator.getCharacterInstance();
+            clusters.setText(text.subSequence(from, to).toString());
+            int count = 0;
+            while (clusters.next() != BreakIterator.DONE) {
+                count++;
+            }
+            return count;
         }
 
         private static void key(int code) {
