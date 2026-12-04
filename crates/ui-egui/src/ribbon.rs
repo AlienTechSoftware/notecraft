@@ -705,6 +705,11 @@ pub fn paint_paper_canvas(
     if !rules.on() {
         return;
     }
+    // Allow strokes on the clip edge to keep their antialiased fringe.
+    let area = area.intersect(painter.clip_rect().expand(1.0));
+    if !area.is_positive() {
+        return;
+    }
     let step = (rules.step() * scale).max(4.0);
     let index = |screen: f32, anchor: f32| {
         let line = ((screen - anchor) / step).round();

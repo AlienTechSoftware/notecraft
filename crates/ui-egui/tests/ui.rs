@@ -7705,6 +7705,60 @@ fn the_code_view_lists_the_pages_files_and_shows_the_one_that_is_picked() {
 }
 
 /// Issue #137: the direct colour entry shares the existing page-colour state/actions.
+/// A page's colour reaches the bottom of the window however far the page is scrolled. It used to
+/// cover one window's height from the top of the page: scrolled down, the page showed the window's
+/// own colour below a line across it, and scrolled further, no colour at all.
+#[test]
+fn a_page_colour_reaches_the_bottom_of_the_window_when_scrolled() {
+    let _pixels = support::gui::pixel_test();
+    for theme in [LIGHT, DARK] {
+        let (_t, mut app, s) = sample_app("ui-page-colour-scrolled");
+        // A page several windows long, of short lines, so its right side stays bare.
+        let file = s.md_page.join("index.md");
+        let mut text = std::fs::read_to_string(&file).expect("the page");
+        for n in 0..200 {
+            text.push_str(&format!(
+                "
+Line {n}
+"
+            ));
+        }
+        std::fs::write(&file, text).expect("a long page");
+        app.open_path(&s.md_page.to_string_lossy());
+        let size = egui::vec2(1200.0, 800.0);
+        let mut h = sized_harness(app, theme, size);
+        settle(&mut h);
+        h.get_by_label("View").click();
+        settle(&mut h);
+        h.get_by_label("Page colour").click();
+        settle(&mut h);
+        h.get_by_label("Yellow").click();
+        settle(&mut h);
+        let page = h.state().page_rect().expect("the page");
+        // Low on the page, above the status bar, at the right of the page's column, past the
+        // end of every line.
+        let spot = egui::pos2(page.max.x - 24.0, size.y - 80.0);
+        let colour_at = |h: &mut Harness<'_, NoteCraftApp>| {
+            let image = support::gui::render(h).expect("render the page");
+            let scale = image.width() as f32 / size.x;
+            image.get_pixel((spot.x * scale) as u32, (spot.y * scale) as u32).0
+        };
+        let paper = colour_at(&mut h);
+        ask(&mut h, "ui.move", json!({"x": spot.x, "y": spot.y - 200.0})).expect("over the page");
+        pump(&mut h);
+        for _ in 0..12 {
+            ask(&mut h, "ui.scroll", json!({"y": -200.0})).expect("scroll down");
+            pump(&mut h);
+        }
+        settle(&mut h);
+        let shown = ask(&mut h, "ui.inspect", json!({})).expect("scrolled");
+        assert_eq!(shown["pageColour"], json!("yellow"));
+        let scrolled = shown["page"]["scrolled"].as_f64().unwrap_or_default();
+        assert!(scrolled > 1000.0, "the page scrolled more than a window down: {scrolled}");
+        assert_eq!(colour_at(&mut h), paper, "{}: low on the page is still the page's colour", theme.id());
+    }
+}
+
 #[test]
 fn view_page_colour_uses_the_existing_palette_and_persists_only_on_its_page() {
     use egui_kittest::kittest::NodeT as _;
