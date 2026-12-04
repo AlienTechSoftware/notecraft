@@ -129,33 +129,12 @@ fn choose_demo_payload(candidates: &[PathBuf], fallback: &Path) -> PathBuf {
     candidates.iter().find(|path| path.is_dir()).cloned().unwrap_or_else(|| fallback.to_path_buf())
 }
 
-/// The file the MSI leaves beside the app to ask for the first-use wizard once.
-const INSTALL_MARKER: &str = "first-use.pending";
-
-/// Acknowledge the installer marker in per-user settings before trying to remove it. A normal
-/// user cannot necessarily delete files in the install directory. A retained marker must not
-/// clear completed setup on every launch. A replaced marker can request setup again.
-fn take_install_marker(install_dir: &std::path::Path, settings: &Settings) -> Result<bool, String> {
-    let marker = install_dir.join(INSTALL_MARKER);
-    let metadata = match std::fs::metadata(&marker) {
-        Ok(metadata) if metadata.is_file() => metadata,
-        Ok(_) => return Ok(false),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        Err(error) => return Err(format!("Could not read the first-use installation marker: {error}")),
-    };
-    let modified = metadata.modified().map_err(|error| format!("Could not read the installation marker timestamp: {error}"))?;
-    let stamp = modified.duration_since(std::time::UNIX_EPOCH).map_err(|error| format!("Invalid installation marker timestamp: {error}"))?;
-    let identity = format!("{}:{}:{}", marker.display(), stamp.as_nanos(), metadata.len());
-    if settings.get("first_use_install_marker").as_deref() == Some(identity.as_str()) {
-        return Ok(false);
+/// An explicit first-use request reopens setup with the user's saved preferences.
+fn apply_first_use_flag(args: &[String], settings: &Settings) -> notecraft_store::Result<()> {
+    if args.iter().any(|arg| arg == "--first-use") {
+        settings.set("privacy_welcome_seen", "")?;
     }
-    if settings.welcome_notebook_update_prompt() {
-        settings.set("privacy_welcome_seen", "").map_err(|error| format!("Could not save first-use preferences: {error}"))?;
-    }
-    settings.set("first_use_install_marker", &identity).map_err(|error| format!("Could not acknowledge this installation: {error}"))?;
-    // Cleanup is optional once this user has acknowledged the marker.
-    let _ = std::fs::remove_file(&marker);
-    Ok(true)
+    Ok(())
 }
 
 fn flag_value(args: &[String], name: &str) -> Option<String> {
@@ -313,18 +292,11 @@ fn main() -> eframe::Result {
         let remembered = std::fs::canonicalize(&root).unwrap_or_else(|_| root.clone());
         let _ = session.settings.set("last_notebooks_root", &remembered.to_string_lossy());
     }
-    // Reset first-use flags so both current first-run prompts can be reviewed again.
-    if args.iter().any(|arg| arg == "--first-use") {
-        let _ = session.settings.set("privacy_welcome_seen", "");
-        applog::info("First-use flag set: the first-use wizard will show");
-    }
     let mut startup_alerts: Vec<(&str, String)> = Vec::new();
-    // The installer leaves a marker beside the app. Acknowledge it once for this user.
-    if let Some(dir) = executable.parent()
-        && let Err(error) = take_install_marker(dir, &session.settings)
-    {
-        applog::line("ERROR", &error);
-        startup_alerts.push(("install-marker", error));
+    if let Err(error) = apply_first_use_flag(&args, &session.settings) {
+        let message = format!("Could not reopen first-use setup: {error}");
+        applog::line("ERROR", &message);
+        startup_alerts.push(("first-use", message));
     }
 
     // NoteCraft draws its own title bar unless the settings say the system's is wanted.
@@ -454,133 +426,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_installer_marker_asks_for_the_first_use_wizard_once() {
-        let t = notecraft_store::testing::TempDir::new("install-marker");
-        let settings = Settings::at(t.path().join("settings.toml"));
-        settings.set("privacy_welcome_seen", "true").expect("seen before install");
-        std::fs::write(t.path().join(INSTALL_MARKER), "").expect("installer marker");
-
-        assert!(take_install_marker(t.path(), &settings).expect("acknowledge marker"));
-        assert_eq!(settings.get("privacy_welcome_seen").as_deref(), Some(""), "the wizard shows again");
-        assert!(!t.path().join(INSTALL_MARKER).exists(), "the marker is used up");
-        assert!(!take_install_marker(t.path(), &settings).expect("read marker"), "a second launch does not ask again");
-    }
-
-    #[test]
-    fn no_installer_marker_is_not_consumed() {
-        let t = notecraft_store::testing::TempDir::new("install-marker-absent");
-        let settings = Settings::at(t.path().join("settings.toml"));
-        assert!(!take_install_marker(t.path(), &settings).expect("read marker"));
-        assert!(!t.path().join(INSTALL_MARKER).exists());
-    }
-
-    #[test]
-    fn welcome_update_opt_out_survives_new_install_markers() {
-        let t = notecraft_store::testing::TempDir::new("welcome-update-opt-out");
-        let marker = t.path().join(INSTALL_MARKER);
-        let settings = Settings::at(t.path().join("settings.toml"));
+    fn normal_startup_preserves_completed_setup_and_saved_preferences() {
+        let temp = notecraft_store::testing::TempDir::new("welcome-upgrades");
+        let path = temp.path().join("settings.toml");
+        let settings = Settings::at(&path);
         settings.set("privacy_welcome_seen", "true").expect("finish setup");
-        settings.set_welcome_notebook_update_prompt(false).expect("opt out");
+        settings.set("first_use_install_marker", "previous install").expect("save legacy installer state");
+        settings.set("welcome_notebook_update_prompt", "true").expect("save legacy update choice");
+        settings.set("telemetry_level", "warning").expect("save logging choice");
+        settings.set_default_format(notecraft_model::PageFormat::Cmgfm).expect("save format choice");
+        settings.set("theme_mode", "dark").expect("save theme");
 
-        let settings = Settings::at(settings.path());
-        for contents in ["first upgrade", "next upgrade"] {
-            std::fs::write(&marker, contents).expect("installer marker");
-            assert!(take_install_marker(t.path(), &settings).expect("acknowledge marker"));
-            assert!(!settings.first_use_pending(), "completed setup stays completed");
-        }
-
-        settings.set_welcome_notebook_update_prompt(true).expect("opt back in");
-        std::fs::write(&marker, "another upgrade").expect("installer marker");
-        assert!(take_install_marker(t.path(), &settings).expect("acknowledge marker"));
-        assert!(settings.first_use_pending(), "a later upgrade prompts after opting back in");
+        let saved = std::fs::read(&path).expect("read settings");
+        let reopened = Settings::at(&path);
+        apply_first_use_flag(&[], &reopened).expect("start after upgrade");
+        assert!(!reopened.first_use_pending(), "completed setup stays completed after an upgrade");
+        assert_eq!(std::fs::read(&path).expect("read settings"), saved, "startup preserves preferences");
     }
 
     #[test]
-    fn welcome_update_opt_out_keeps_pending_first_use() {
-        let t = notecraft_store::testing::TempDir::new("welcome-update-first-use");
-        let settings = Settings::at(t.path().join("settings.toml"));
-        settings.set_welcome_notebook_update_prompt(false).expect("opt out");
-        std::fs::write(t.path().join(INSTALL_MARKER), "").expect("installer marker");
-
-        assert!(take_install_marker(t.path(), &settings).expect("acknowledge marker"));
-        assert!(settings.first_use_pending(), "first-use setup is still pending");
-    }
-
-    #[test]
-    fn an_already_acknowledged_install_marker_does_not_reset_preferences() {
-        let t = notecraft_store::testing::TempDir::new("install-marker-retained");
-        let marker = t.path().join(INSTALL_MARKER);
-        let settings = Settings::at(t.path().join("settings.toml"));
-        std::fs::write(&marker, "installed").expect("installer marker");
-        let modified = std::fs::metadata(&marker).expect("metadata").modified().expect("modified");
-        assert!(take_install_marker(t.path(), &settings).expect("acknowledge marker"));
+    fn first_use_flag_reopens_setup_without_resetting_saved_preferences() {
+        let temp = notecraft_store::testing::TempDir::new("welcome-rerun");
+        let path = temp.path().join("settings.toml");
+        let settings = Settings::at(&path);
         settings.set("privacy_welcome_seen", "true").expect("finish setup");
+        settings.set("telemetry_level", "warning").expect("save logging choice");
+        settings.set_default_format(notecraft_model::PageFormat::Cmgfm).expect("save format choice");
+        settings.set("theme_mode", "dark").expect("save theme");
 
-        // An installer can restore the same marker during repair. Its identity is unchanged.
-        std::fs::write(&marker, "installed").expect("restore installer marker");
-        std::fs::File::options().write(true).open(&marker).expect("open marker").set_modified(modified).expect("restore timestamp");
-        assert!(!take_install_marker(t.path(), &settings).expect("read marker"), "the same installation is acknowledged per user");
-        assert_eq!(settings.get("privacy_welcome_seen").as_deref(), Some("true"), "completed preferences stay completed");
-    }
+        apply_first_use_flag(&["--first-use".to_string()], &settings).expect("request first-use setup");
 
-    #[cfg(windows)]
-    #[test]
-    fn a_locked_install_marker_only_requests_setup_once() {
-        use std::os::windows::fs::OpenOptionsExt;
-
-        let t = notecraft_store::testing::TempDir::new("install-marker-locked");
-        let marker = t.path().join(INSTALL_MARKER);
-        let settings = Settings::at(t.path().join("settings.toml"));
-        std::fs::write(&marker, "installed").expect("installer marker");
-        // Permit reads and writes but deny deletion, as an install directory can do.
-        let held = std::fs::OpenOptions::new().read(true).share_mode(3).open(&marker).expect("hold marker without delete sharing");
-        let first = take_install_marker(t.path(), &settings).expect("acknowledge marker");
-        assert!(marker.is_file(), "the real filesystem refuses marker cleanup");
-        settings.set("privacy_welcome_seen", "true").expect("finish setup");
-        let second = take_install_marker(t.path(), &settings).expect("read marker");
-        let seen = settings.get("privacy_welcome_seen");
-        drop(held);
-        assert!(first, "first launch requests setup");
-        assert!(!second, "a marker that cannot be deleted does not reset setup on every launch");
-        assert_eq!(seen.as_deref(), Some("true"));
-    }
-
-    #[test]
-    fn a_new_install_marker_and_a_new_user_each_request_setup() {
-        let t = notecraft_store::testing::TempDir::new("install-marker-new-cycle");
-        let marker = t.path().join(INSTALL_MARKER);
-        let first = Settings::at(t.path().join("first-user.toml"));
-        let second = Settings::at(t.path().join("second-user.toml"));
-        std::fs::write(&marker, "installed").expect("installer marker");
-        let modified = std::fs::metadata(&marker).expect("metadata").modified().expect("modified");
-        assert!(take_install_marker(t.path(), &first).expect("first user"));
-        first.set("privacy_welcome_seen", "true").expect("finish setup");
-        std::fs::write(&marker, "installed").expect("restore marker");
-        std::fs::File::options().write(true).open(&marker).expect("marker").set_modified(modified).expect("original timestamp");
-        assert!(take_install_marker(t.path(), &second).expect("second user"), "acknowledgement is per user");
-        assert_eq!(first.get("privacy_welcome_seen").as_deref(), Some("true"));
-        std::fs::write(&marker, "installed").expect("new installer marker");
-        std::fs::File::options()
-            .write(true)
-            .open(&marker)
-            .expect("marker")
-            .set_modified(modified + std::time::Duration::from_secs(2))
-            .expect("new installation timestamp");
-        assert!(take_install_marker(t.path(), &first).expect("new installation"));
-        assert_eq!(first.get("privacy_welcome_seen").as_deref(), Some(""));
-    }
-
-    #[test]
-    fn installer_marker_stays_when_settings_cannot_be_saved() {
-        let t = notecraft_store::testing::TempDir::new("install-marker-settings-failure");
-        let marker = t.path().join(INSTALL_MARKER);
-        std::fs::write(&marker, "pending").expect("write marker");
-        let settings_parent = t.path().join("settings-parent");
-        std::fs::write(&settings_parent, "a file where the settings directory should be").expect("block settings directory");
-        let settings = Settings::at(settings_parent.join("settings.toml"));
-
-        assert!(take_install_marker(t.path(), &settings).is_err(), "a save failure is actionable at startup");
-        assert!(marker.is_file(), "the next launch must retry the first-use wizard");
+        let reopened = Settings::at(&path);
+        assert!(reopened.first_use_pending(), "the wizard opens after an explicit request");
+        assert_eq!(reopened.get("telemetry_level").as_deref(), Some("warning"));
+        assert_eq!(reopened.default_format(), Some(notecraft_model::PageFormat::Cmgfm));
+        assert_eq!(reopened.get("theme_mode").as_deref(), Some("dark"));
     }
 
     #[test]

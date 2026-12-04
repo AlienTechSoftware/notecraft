@@ -116,10 +116,8 @@ $VoiceWork = Join-Path $TargetDir 'transcription-package'
 Invoke-Native 'stage bundled offline transcription' {
   cmake "-DBIN_DIR=$VoiceStage" "-DMODEL_DIR=$VoiceStage" "-DWORK_DIR=$VoiceWork" -P (Join-Path $Root 'packaging\stage-transcription.cmake')
 }
-# The installer leaves this marker beside the app. The first launch after installing shows the first-use wizard again.
-[IO.File]::WriteAllText((Join-Path $Stage 'first-use.pending'), '')
 
-  # The app copies both generated formats into the user's notebooks folder at startup.
+  # Bundle both generated formats for the first-use wizard.
   $DemoSource = Join-Path $Root 'docs\demo\DemoNotebook'
   foreach ($format in 'html', 'cmgfm') {
     $FormatRoot = Join-Path $DemoSource $format
