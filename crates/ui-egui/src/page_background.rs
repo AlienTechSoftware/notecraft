@@ -142,7 +142,7 @@ mod tests {
     #[test]
     fn a_deep_clip_skips_hidden_tiles_without_resetting_the_pan_phase() {
         for side in [TILE, MARGIN_W, TILE * 0.5] {
-            for pan in [-17.0, 0.0, 23.0] {
+            for pan in [-17.0_f32, 0.0, 23.0] {
                 let origin = -30_000.0;
                 let phase = origin + pan.rem_euclid(side);
                 for edge in [0.0, 37.0, 211.0] {
