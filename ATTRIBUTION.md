@@ -130,6 +130,7 @@ data.
 | `docs/images/equations.png` | Inline and display equations |
 | `docs/images/dark-default.png` | The default dark theme |
 | `docs/images/theme-switcher.png` | The theme menu open |
+| `docs/images/freebsd-0.0.25.png` | NoteCraft 0.0.25 showing its sample notebook in a FreeBSD VM. Screenshot by [mameen, shared in issue #627](https://github.com/AlienTechSoftware/notecraft/issues/627#issuecomment-7413660715). |
 
 ## PDF printout rendering
 
