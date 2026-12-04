@@ -1,0 +1,1962 @@
+@plural	Move "{title}" and everything inside it ({n} item) to this notebook's recycle bin?|Move "{title}" and everything inside it ({n} items) to this notebook's recycle bin?	Naar de prullenbak van dit notitieblok verplaatsen: "{title}" en alles erin ({n} item)?|Naar de prullenbak van dit notitieblok verplaatsen: "{title}" en alles erin ({n} items)?
+@plural	{n} item|{n} items	{n} item|{n} items
+@plural	{n} notebook opened|{n} notebooks opened	{n} notitieblok geopend|{n} notitieblokken geopend
+@plural	{n} notebook|{n} notebooks	{n} notitieblok|{n} notitieblokken
+@plural	{n} stroke|{n} strokes	{n} penstreek|{n} penstreken
+@id	language.name	Nederlands
+@id	product.about	NoteCraft is een project dat volledig in Rust is geschreven. Het wordt open ontwikkeld op basis van originele, onafhankelijk geschreven code en openbare documentatie. Het doel is de vertrouwde indeling van OneNote te combineren met lokale, overdraagbare bestanden die je kunt bekijken, back-uppen en synchroniseren met de diensten en hulpmiddelen van jouw keuze.
+@id	product.long_description	NoteCraft is een opensource-reconstructie van de OneNote-notitieblokervaring, onafhankelijk ontwikkeld op basis van openbare informatie. Notitieblokken, secties, pagina’s, afbeeldingen en bijlagen worden gewoon bewaard als mappen en bestanden op je apparaat. Je kiest zelf hoe je ze synchroniseert en er back-ups van maakt, met hulpmiddelen die je al vertrouwt. Daarvoor heb je geen NoteCraft-server of -account nodig.
+@id	product.short_description	NoteCraft is een opensource-reconstructie van de OneNote-notitieblokervaring, gebouwd rond lokale bestanden. Bewaar je notities op je apparaat en synchroniseer ze of maak er back-ups van met de hulpmiddelen van jouw keuze.
+@id	product.tagline	Een onafhankelijke reconstructie van OneNote, met lokale bestanden en synchronisatie zoals jij dat wilt.
+@id	ui.a_bullet_list	Een lijst met opsommingstekens
+@id	ui.a_column_left_of_the_caret_s	Een kolom links van de cursor
+@id	ui.a_column_right_of_the_caret_s	Een kolom rechts van de cursor
+@id	ui.a_copy_goes_into_this_page_s_folder_so_the_notebook_5f331e4138	Er wordt een kopie opgeslagen in de map van deze pagina, zodat het notitieblok het bestand overal meeneemt.
+@id	ui.a_direction_goes_on_a_paragraph_of_text	Een schrijfrichting voor een alinea tekst
+@id	ui.a_file_copied_in_or_linked_where_it_is	Een bestand: gekopieerd naar deze locatie of gekoppeld vanaf de oorspronkelijke locatie
+@id	ui.a_link	Een koppeling
+@id	ui.a_link_to_a_page_or_an_address	Een koppeling naar een pagina of adres
+@id	ui.a_link_to_paste_into_another_page	Een koppeling om in een andere pagina te plakken
+@id	ui.a_mermaid_diagram_kept_as_its_source	Een Mermaid-diagram, bewaard als broncode
+@id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Een nieuw notitieblok is een map in {folder}, met één sectie en één pagina erin.
+@id	ui.a_new_page_in_this_section	Een nieuwe pagina in deze sectie
+@id	ui.a_new_section_in_the_chosen_notebook	Een nieuwe sectie in het gekozen notitieblok
+@id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	Een nieuw spreadsheet naast de pagina, geopend in GridCraft
+@id	ui.a_numbered_list	Een genummerde lijst
+@id	ui.a_page_here	Een pagina hier
+@id	ui.a_row_above_the_caret_s	Een rij boven de cursor
+@id	ui.a_row_below_the_caret_s	Een rij onder de cursor
+@id	ui.a_table_keeps_its_heading_row_and_at_least_one_column	Een tabel bevat een koptekstrij en minstens één kolom
+@id	ui.a_table_pick_its_size	Een tabel: kies de grootte
+@id	ui.a_tag_goes_on_a_line_of_text	Een tag op een tekstregel
+@id	ui.a_to_do_box_on_this_line_ctrl_1	Een selectievakje voor een taak op deze regel (Ctrl+1)
+@id	ui.a_tour_of_notecraft_shown_on_its_own_pages_it_is_add_96221451f0	Een rondleiding door NoteCraft op eigen pagina’s. Deze wordt bij de eerste start toegevoegd aan een lege map met notitieblokken. Hiermee voeg je de rondleiding opnieuw toe of open je hem als hij er nog staat.
+@id	ui.about_notecraft	Over NoteCraft
+@id	ui.accent_accent	Accent: {accent}
+@id	ui.accept	Accepteren
+@id	ui.add	Toevoegen
+@id	ui.add_a_blank_paragraph_at_the_caret	Een lege alinea invoegen op de plek van de cursor
+@id	ui.add_a_page_here	Hier een pagina toevoegen
+@id	ui.add_a_sub_page	Een subpagina toevoegen
+@id	ui.add_another_tool	Nog een {tool} toevoegen
+@id	ui.add_file	Bestand toevoegen
+@id	ui.add_file_to_this_page	Bestand aan deze pagina toevoegen
+@id	ui.add_inside_this_kind	Toevoegen aan deze {kind}
+@id	ui.add_name	{name} toevoegen
+@id	ui.add_name_left_more	{name} toevoegen ({left} resterend)
+@id	ui.add_page	Pagina toevoegen
+@id	ui.add_the_welcome_notebook	Het welkomstnotitieblok toevoegen
+@id	ui.add_tool	{tool} toevoegen
+@id	ui.added_a_link_to_name_at_the_end_of_the_page	Een koppeling naar {name} toegevoegd aan het einde van de pagina
+@id	ui.added_a_tool	Een {tool} toegevoegd
+@id	ui.address	Adres
+@id	ui.all_backups	Alle back-ups
+@id	ui.android_no_file_picker	Android kan dit bestandsvenster nog niet weergeven. De notitieblokken staan in Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
+@id	ui.back_up_automatically	Automatisch back-ups maken
+@id	ui.back_up_now	Nu een back-up maken
+@id	ui.backed_up_n_notebooks	Van {n} notitieblok(ken) is een back-up gemaakt.
+@id	ui.backed_up_n_notebooks_failed	Van {n} notitieblok(ken) is een back-up gemaakt. Van sommige kon geen back-up worden gemaakt: {why}
+@id	ui.backed_up_old_ones_not_removed	Van {n} notitieblok(ken) is een back-up gemaakt, maar oude back-ups konden niet worden verwijderd: {why}
+@id	ui.backing_up	Bezig met back-ups maken…
+@id	ui.backup_choose_a_folder_first	Kies eerst een map voor back-ups. Er wordt pas een back-up gemaakt nadat je dat hebt gedaan.
+@id	ui.backup_detail	{when}. Pagina’s: {pages}. Grootte: {size}.
+@id	ui.backup_every_hours	Elke zoveel uur:
+@id	ui.backup_folder	Locatie voor back-ups
+@id	ui.backup_keep	Aantal back-ups per notitieblok:
+@id	ui.backup_page_not_saved	De geopende pagina kon niet worden opgeslagen, dus er is geen back-up gemaakt. Sla de pagina op en probeer het opnieuw.
+@id	ui.backup_restored_a_copy	Een kopie teruggezet: {path}
+@id	ui.backups	Back-ups
+@id	ui.backups_back_to_info	Terug naar informatie
+@id	ui.backups_explainer	Een back-up is een kopie van een heel notitieblok: de pagina’s in beide indelingen, de bijbehorende bestanden, inkt en opgeslagen versies. Back-ups worden opgeslagen in een map die je kiest. De oudste worden verwijderd zodra er meer zijn dan je hebt ingesteld. Terugzetten maakt een kopie naast je notities en overschrijft ze nooit.
+@id	ui.backups_info_explainer	Bewaar gedateerde kopieën van je notitieblokken in een map naar keuze en kopieer pagina’s of secties daaruit terug.
+@id	ui.backups_not_in_the_browser	Back-ups worden gemaakt in de desktop-app. Gebruik in de browser Exporteren om je notities te bewaren.
+@id	ui.block_emoji_clear_search	Wissen
+@id	ui.block_emoji_no_matches	Geen emoji gevonden.
+@id	ui.block_emoji_search	Emoji zoeken
+@id	ui.choose_the_backup_folder	Kies de map voor back-ups
+@id	ui.look_inside_title	In {title} kijken
+@id	ui.open_backups	Back-ups openen
+@id	ui.restore_a_copy	Een kopie terugzetten
+@id	ui.restore_a_copy_explainer	Met een kopie terugzetten plaats je de pagina, sectie of groep terug in het oorspronkelijke notitieblok, op de laatste plek ervan. De huidige inhoud wordt niet gewijzigd. De titel van een teruggezette sectie of groep krijgt de datum van de back-up.
+@id	ui.restore_a_copy_of_title	{title} terugkopiëren naar het notitieblok
+@id	ui.restore_as_a_new_notebook	Terugzetten als nieuw notitieblok
+@id	ui.choose_the_folder_for_the_task	Kies de map voor het taakbestand
+@id	ui.follow_up_task	Vervolgtaak
+@id	ui.follow_up_task_due	Vervaldatum
+@id	ui.follow_up_task_explainer	De taak wordt als agendataakbestand (.ics) aan je takenlijst toegevoegd, met een koppeling naar deze pagina. NoteCraft meldt zich nergens aan en verstuurt niets. Controleer het bestand eerst. De pagina en de taaklabels worden niet gewijzigd.
+@id	ui.follow_up_task_tip	Maak een taak van de geselecteerde woorden, met een vervaldatum en een koppeling naar deze pagina. Je kunt de taak bekijken voordat die ergens wordt toegevoegd.
+@id	ui.follow_up_task_title	Vervolgtaak
+@id	ui.task_due	Vervaldatum
+@id	ui.task_due_custom	Kies een datum…
+@id	ui.task_due_next_week	Volgende week
+@id	ui.task_due_no_date	Geen datum
+@id	ui.task_due_not_a_day	Voer de datum in als jaar-maand-dag, bijvoorbeeld 2026-12-04, of laat dit veld leeg als er geen datum is.
+@id	ui.task_due_this_week	Deze week
+@id	ui.task_due_today	Vandaag
+@id	ui.task_due_tomorrow	Morgen
+@id	ui.task_link_back	Koppeling naar deze pagina
+@id	ui.task_notes	Notities
+@id	ui.task_open_in_task_list	Openen in takenlijst
+@id	ui.task_opened_in_task_list	De taak is geopend in je takenlijst. Sla de taak daar op om deze te bewaren.
+@id	ui.task_save_file	Opslaan als bestand…
+@id	ui.task_saved_in_path	Het taakbestand is opgeslagen: {path}
+@id	ui.task_saved_not_opened	Het taakbestand is opgeslagen ({path}), maar kon niet worden geopend: {why}
+@id	ui.task_title	Taak
+@id	ui.the_line_changed_put_the_link_in_again	De regel is gewijzigd. Voeg de koppeling opnieuw in.
+@id	ui.select_words_in_one_line_for_a_link	Selecteer woorden op één regel om er een koppeling van te maken
+@id	ui.that_address_cannot_be_used_for_a_link	Dit adres kan niet als koppeling worden gebruikt
+@id	ui.remove_link	Koppeling verwijderen
+@id	ui.text_to_display	Weer te geven tekst
+@id	ui.alignment	Uitlijning
+@id	ui.alignment_and_direction	Uitlijning en schrijfrichting
+@id	ui.alignment_and_which_way_this_paragraph_reads	Uitlijning en leesrichting van deze alinea
+@id	ui.all_of_them_live_in_folder	Ze staan allemaal in {folder}
+@id	ui.always_on_top	Altijd op voorgrond
+@id	ui.an_equation_written_in_tex_pick_one_to_start_from	Een vergelijking in TeX-notatie: kies een voorbeeld om mee te beginnen
+@id	ui.app_preferences_reset_restart_notecraft_to_apply_every_default	Appvoorkeuren zijn teruggezet. Start NoteCraft opnieuw om alle standaardinstellingen toe te passen.
+@id	ui.appearance	Weergave
+@id	ui.append_link	Koppeling toevoegen
+@id	ui.application_preferences	Applicatievoorkeuren
+@id	ui.arrow	Pijl
+@id	ui.attach_the_file	Bestand bijvoegen
+@id	ui.attachment_icon_missing	Bijlagepictogram ontbreekt
+@id	ui.attachment_not_linked	Bijlage is niet gekoppeld
+@id	ui.attachment_recovery	Bijlage herstellen
+@id	ui.authors	Auteurs
+@id	ui.auto	Automatisch
+@id	ui.automatic_system_language	Automatisch (systeemtaal)
+@id	ui.back	Terug
+@id	ui.back_to_the_notebook	Terug naar het notitieblok
+@id	ui.back_to_the_page_before_alt_left	Terug naar de vorige pagina (Alt+Links)
+@id	ui.basic_text	Basistekst
+@id	ui.font_size	Tekengrootte
+@id	ui.font_size_box	Tekengrootte
+@id	ui.font_family	Lettertypefamilie
+@id	ui.font_family_box	Lettertypenaam
+@id	ui.recent_fonts	Recent gebruikte lettertypen
+@id	ui.all_fonts	Alle lettertypen
+@id	ui.font_missing	Dit lettertype is niet geïnstalleerd. De pagina gebruikt een vervangend lettertype.
+@id	ui.font_add_none	Er is geen lettertype toegevoegd.
+@id	ui.script_latin	Latijns
+@id	ui.script_greek	Grieks
+@id	ui.script_cyrillic	Cyrillisch
+@id	ui.script_arabic	Arabisch
+@id	ui.script_hebrew	Hebreeuws
+@id	ui.script_devanagari	Devanagari
+@id	ui.script_thai	Thai
+@id	ui.script_han	Chinees
+@id	ui.script_kana	Japans
+@id	ui.script_hangul	Koreaans
+@id	ui.script_other	Andere schriften
+@id	ui.add_font	Lettertype toevoegen…
+@id	ui.add_font_dialog_title	Kies lettertypebestanden om toe te voegen
+@id	ui.font_files_filter	Lettertypebestanden
+@id	ui.pick_date	Een datum kiezen
+@id	ui.pick_time	Een tijd kiezen
+@id	ui.am	AM
+@id	ui.pm	PM
+@id	ui.pick_date_and_time	Een datum en tijd kiezen
+@id	ui.there_are_no_backups_yet	Er staan nog geen back-ups in deze map.
+@id	ui.this_backup_has_no_sections_or_pages	Deze back-up bevat geen secties of pagina’s.
+@id	ui.title_as_it_was_on_when	{title}, zoals op {when}
+@id	ui.today	Vandaag
+@id	ui.month_1	januari
+@id	ui.month_2	februari
+@id	ui.month_3	maart
+@id	ui.month_4	april
+@id	ui.month_5	mei
+@id	ui.month_6	juni
+@id	ui.month_7	juli
+@id	ui.month_8	augustus
+@id	ui.month_9	september
+@id	ui.month_10	oktober
+@id	ui.month_11	november
+@id	ui.month_12	december
+@id	ui.weekday_short_0	zo
+@id	ui.weekday_short_1	ma
+@id	ui.weekday_short_2	di
+@id	ui.weekday_short_3	wo
+@id	ui.weekday_short_4	do
+@id	ui.weekday_short_5	vr
+@id	ui.weekday_short_6	za
+@id	ui.loading_fonts	Lettertypen laden…
+@id	ui.page_on_its_way	{page} openen: de bestanden worden nog opgehaald uit de gesynchroniseerde map.
+@id	ui.loading_picture	Afbeelding laden…
+@id	ui.mixed	Gemengd
+@id	ui.font_catalog_unavailable	De geïnstalleerde lettertypen kunnen niet op dit apparaat worden weergegeven.
+@id	ui.underline	Onderstrepen
+@id	ui.subscript	Subscript
+@id	ui.superscript	Superscript
+@id	ui.inline_mark_whole_line	Deze opmaak is nog niet beschikbaar voor deze selectie of cursorpositie. Selecteer een hele regel.
+@id	ui.fonts_unavailable	Deze lettertypen konden niet worden geladen. Er worden vervangende lettertypen gebruikt: {fonts}
+@id	ui.select_text_before_changing_font_size	Selecteer eerst tekst voordat je de tekengrootte wijzigt.
+@id	ui.black	zwart
+@id	ui.blue	blauw
+@id	ui.blue_2	Blauw
+@id	ui.bold	Vet
+@id	ui.bold_ctrl_b	Vet (Ctrl+B)
+@id	ui.both_as_the_page_s_own_stamp_is_written	Beide, zoals de paginastempel zelf wordt weergegeven
+@id	ui.browse_for_a_notebook	Bladeren naar een notitieblok…
+@id	ui.browse_notebooks_in_folder_or_choose_another_folder	Blader door de notitieblokken in {folder} of kies een andere map.
+@id	ui.brush_pen	Brushpen
+@id	ui.built_with	Gemaakt met
+@id	ui.bullets	Opsommingstekens
+@id	ui.cancel	Annuleren
+@id	ui.cancel_import	Importeren annuleren
+@id	ui.cannot_open_gridcraft_error	Kan GridCraft niet openen: {error}
+@id	ui.cannot_open_the_table_in_gridcraft_error	Kan de tabel niet openen in GridCraft: {error}
+@id	ui.cannot_read_the_picture_error	Kan de afbeelding niet lezen: {error}
+@id	ui.cannot_save_the_pasted_picture_error	Kan de geplakte afbeelding niet opslaan: {error}
+@id	ui.cannot_write_name_error	Kan {name} niet schrijven: {error}
+@id	ui.cannot_write_the_drawing_error	Kan de tekening niet schrijven: {error}
+@id	ui.cannot_write_the_picture_error	Kan de afbeelding niet schrijven: {error}
+@id	ui.cannot_write_this_page_s_ink	Kan de inkt op deze pagina niet opslaan
+@id	ui.choose_a_custom_ink_colour	Een aangepaste inktkleur kiezen
+@id	ui.choose_a_file_to_attach	Kies een bestand om bij te voegen
+@id	ui.choose_a_file_to_import	Kies een bestand om te importeren
+@id	ui.choose_a_local_collection_level_logging_is_off_by_de_5dfbe386e0	Kies het gewenste niveau voor lokale logboekregistratie. In releaseversies staat deze standaard uit.
+@id	ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f	Kies een notitieblok, een map met notitieblokken of een lege map voor een nieuw notitieblok
+@id	ui.choose_a_onenote_notebook_folder	Kies een OneNote-notitieblokmap
+@id	ui.choose_a_pdf_or_office_document_to_print_out	Kies een PDF- of Office-document om af te drukken
+@id	ui.choose_a_picture	Kies een afbeelding
+@id	ui.choose_a_section_to_see_its_pages	Kies een sectie om de pagina’s ervan te bekijken.
+@id	ui.choose_a_symbol_to_insert_at_the_caret	Kies een symbool om op de plek van de cursor in te voegen
+@id	ui.choose_how_to_insert_a_picture	Kies hoe je een afbeelding wilt invoegen
+@id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Kies wat NoteCraft lokaal registreert. Er wordt niets automatisch geüpload.
+@id	ui.chosen_for_this_page	gekozen voor deze pagina
+@id	ui.circle	Cirkel
+@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Alle lokale telemetriesessies en geëxporteerde telemetrie-zipbestanden wissen?
+@id	ui.clear_formatting	Opmaak wissen
+@id	ui.clear_formatting_2	Opmaak wissen
+@id	ui.clear_telemetry	Telemetrie wissen
+@id	ui.click_a_stroke_to_pick_it_up_then_move_stretch_or_delete_it	Klik op een penstreek om die te selecteren. Verplaats, rek of verwijder de penstreek.
+@id	ui.click_in_a_table_first	Klik eerst in een tabel
+@id	ui.click_in_the_page_first	Klik eerst op de pagina
+@id	ui.click_in_the_page_first_then_use_the_ribbon	Klik eerst op de pagina en gebruik daarna het lint
+@id	ui.click_in_the_table_first	Klik eerst in de tabel
+@id	ui.clipboard	Klembord
+@id	ui.close	Sluiten
+@id	ui.close_notebook	Notitieblok sluiten
+@id	ui.close_the_find_bar_escape	Zoekbalk sluiten (Escape)
+@id	ui.close_the_source_pane	Bronvenster sluiten
+@id	ui.cloud_import_is_not_implemented_yet	Importeren uit de cloud is nog niet beschikbaar.
+@id	ui.code_2	Code
+@id	ui.code_in_one_line	Code op één regel
+@id	ui.collapse	Inklappen
+@id	ui.collapse_all	Alles inklappen
+@id	ui.collapse_subpages	Subpagina’s inklappen
+@id	ui.collapse_the_ribbon_ctrl_f1	Het lint inklappen (Ctrl+F1)
+@id	ui.college	Collegeblok
+@id	ui.college_ruled	Gelijnd papier
+@id	ui.colour	Kleur
+@id	ui.colour_hex	{colour} {hex}
+@id	ui.colour_removed	Kleur verwijderd
+@id	ui.colour_set_to_colour	Kleur ingesteld op {colour}
+@id	ui.colours	Kleuren
+@id	ui.columns_x_rows_table	Tabel met {columns} kolommen en {rows} rijen
+@id	ui.commonmark_gfm	CommonMark + GFM
+@id	ui.contact	Contact
+@id	ui.convert	Converteren
+@id	ui.convert_to_gridcraft_2	Converteren naar\nGridCraft
+@id	ui.convert_to_gridcraft_gridcraft_is_not_installed	Converteren naar GridCraft: GridCraft is niet geïnstalleerd
+@id	ui.copied	Gekopieerd
+@id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopieert het bestand en voegt één afbeelding in voor elke afgedrukte pagina.
+@id	ui.copy	Kopiëren
+@id	ui.copy_full_path	Volledig pad kopiëren
+@id	ui.copy_link_to_page	Koppeling naar pagina kopiëren
+@id	ui.copy_the_selection	Selectie kopiëren
+@id	ui.could_not_attach_name_before_rendering_its_pages	Kon {name} niet bijvoegen voordat de pagina’s ervan waren weergegeven
+@id	ui.could_not_attach_name_to_this_page	Kon {name} niet aan deze pagina bijvoegen.
+@id	ui.could_not_complete_the_action_error	Actie niet voltooid: {error}
+@id	ui.could_not_import_the_notebook_error	Notitieblok importeren is mislukt: {error}
+@id	ui.could_not_open_the_containing_folder_error	De bovenliggende map openen is mislukt: {error}
+@id	ui.could_not_open_the_file_error	Bestand openen is mislukt: {error}
+@id	ui.could_not_repair_the_icon_for_name_error	Het pictogram voor {name} herstellen is mislukt: {error}
+@id	ui.could_not_reset_app_preferences_error	Appvoorkeuren terugzetten is mislukt: {error}
+@id	ui.could_not_restore_the_link_for_name_error	De koppeling voor {name} herstellen is mislukt: {error}
+@id	ui.could_not_save_the_interface_language_error	De interfacetaal opslaan is mislukt: {error}
+@id	ui.could_not_save_the_interface_size_error	De interfacegrootte opslaan is mislukt: {error}
+@id	ui.could_not_store_printout_page_page_error	Afdrukpagina {page} opslaan is mislukt: {error}
+@id	ui.count_deleted	{count} · {deleted}
+@id	ui.count_items_colour_colour	{count} items, kleur {colour}
+@id	ui.create	Maken
+@id	ui.created	Gemaakt
+@id	ui.critical	Kritiek
+@id	ui.ctrl_v_pastes_into_the_page	Ctrl+V plakt op de pagina
+@id	ui.ctrl_y_puts_it_back	Ctrl+Y herstelt de wijziging
+@id	ui.ctrl_z_takes_back_the_last_change	Ctrl+Z maakt de laatste wijziging ongedaan
+@id	ui.current_session_id	Huidige sessie: {id}
+@id	ui.custom	aangepast
+@id	ui.customize_quick_access_toolbar	Werkbalk Snelle toegang aanpassen
+@id	ui.cut	Knippen
+@id	ui.cut_2	knippen
+@id	ui.cut_the_selection	Selectie knippen
+@id	ui.dark	Donker
+@id	ui.data	Gegevens
+@id	ui.date	Datum
+@id	ui.date_time_2	Datum en tijd
+@id	ui.debug	debug
+@id	ui.decrease_indentation	Inspringing verkleinen
+@id	ui.decrease_indentation_shift_tab	Inspringing verkleinen (Shift+Tab)
+@id	ui.default	Standaard
+@id	ui.default_format	Standaardopmaak
+@id	ui.default_format_for_pages_below	Standaardopmaak voor onderstaande pagina’s
+@id	ui.definition	Definitie
+@id	ui.delete	Verwijderen
+@id	ui.delete_assets_name_from_this_page_s_folder	assets/{name} verwijderen uit de map van deze pagina?
+@id	ui.delete_columns_2	Kolommen\nverwijderen
+@id	ui.delete_ellipsis	Verwijderen…
+@id	ui.delete_file	Bestand verwijderen
+@id	ui.delete_notebook	Notitieblok verwijderen
+@id	ui.delete_notebook_2	Notitieblok verwijderen…
+@id	ui.delete_notebook_title_and_everything_inside_it	Notitieblok "{title}" en alles erin verwijderen?
+@id	ui.delete_permanently	Definitief verwijderen
+@id	ui.delete_rows_2	Rijen\nverwijderen
+@id	ui.delete_tool	Hulpmiddel verwijderen
+@id	ui.delete_tool_2	{tool} verwijderen
+@id	ui.deleted_notebook	Notitieblok verwijderd
+@id	ui.deleted_notebook_path	Notitieblok {path} verwijderd
+@id	ui.deny	Weigeren
+@id	ui.diagram	Diagram
+@id	ui.diamond	Ruit
+@id	ui.direction_from_the_words	Richting van de woorden
+@id	ui.discovering_sections	Secties zoeken…
+@id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	Deze sessie niet meer waarschuwen voor vergelijkbare bijlageproblemen
+@id	ui.do_not_warn_about_similar_missing_icons_again_this_session	Deze sessie niet meer waarschuwen voor vergelijkbare ontbrekende pictogrammen
+@id	ui.do_not_warn_again_for_this_file_type_this_session	Deze sessie niet meer waarschuwen voor dit bestandstype
+@id	ui.dock_to_desktop	Aan bureaublad vastmaken
+@id	ui.don_t_show_this_again_in_this_session	Dit deze sessie niet meer tonen
+@id	ui.don_t_show_this_ever	Nooit meer tonen
+@id	ui.draw	Tekenen
+@id	ui.draw_a_loop_round_ink_to_pick_it_up	Teken een lus rond de inkt om die te selecteren
+@id	ui.draw_here_2	Teken\nhier
+@id	ui.drawing	Tekenen..
+@id	ui.drawing_saved_count_strokes	Tekening opgeslagen, {count} penstreken
+@id	ui.drawing_tools	Tekengereedschappen
+@id	ui.drop_a_file_onto_the_page_to_add_it	Sleep een bestand naar de pagina om het toe te voegen
+@id	ui.edit	Bewerken
+@id	ui.editing	Bezig met bewerken…
+@id	ui.egui_and_eframe	egui en eframe
+@id	ui.ellipse	Ellips
+@id	ui.email	E-mail
+@id	ui.english	Engels
+@id	ui.equation	Vergelijking
+@id	ui.equation_name	Vergelijking: {name}
+@id	ui.eraser	Gum
+@id	ui.error	fout
+@id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	Elke vijfde lijn is iets dikker om tellen makkelijker te maken.
+@id	ui.every_line_of_this_page_decides_for_itself	Elke regel op deze pagina bepaalt dit zelf
+@id	ui.every_paragraph_decides_for_itself	Elke alinea bepaalt dit zelf
+@id	ui.expand	Uitklappen
+@id	ui.expand_all	Alles uitklappen
+@id	ui.expand_subpages	Subpagina’s uitklappen
+@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Exporteren maakt een ZIP-bestand op een locatie naar keuze en verwijdert daarna de geëxporteerde sessiemap.
+@id	ui.export_current_session_zip	Huidige sessie exporteren als ZIP
+@id	ui.export_telemetry_zip	Telemetrie exporteren als ZIP
+@id	ui.eyedropper	Kleurpipet
+@id	ui.eyedropper_not_built	De kleurpipet is nog niet beschikbaar
+@id	ui.file	Bestand
+@id	ui.file_attachment_2	Bestandsbijlage
+@id	ui.file_options	Bestandsopties
+@id	ui.file_printout_2	Bestandsafdruk
+@id	ui.files	Bestanden
+@id	ui.files_in_this_page	BESTANDEN OP DEZE PAGINA
+@id	ui.find	Zoeken
+@id	ui.find_in_this_file	In dit bestand zoeken
+@id	ui.find_tags	Labels zoeken
+@id	ui.find_tags_3	Labels\nzoeken
+@id	ui.fit_the_page_to_the_available_width	Pagina aanpassen aan beschikbare breedte
+@id	ui.folder_folder	Map: {folder}
+@id	ui.follow_the_system_light_or_dark_setting	Systeeminstelling voor lichte of donkere modus volgen
+@id	ui.format	Opmaak
+@id	ui.format_background_2	Achtergrond\nopmaken
+@id	ui.format_for_this_page	Opmaak voor deze pagina
+@id	ui.format_painter	Opmaak kopiëren
+@id	ui.click_in_the_words_whose_formatting_to_copy	Klik in de tekst waarvan je de opmaak wilt kopiëren
+@id	ui.pick_the_words_to_give_that_formatting	Selecteer de tekst waarop je die opmaak wilt toepassen
+@id	ui.format_painter_keeps_painting_until_escape	Opmaak kopiëren blijft actief tot je op Escape drukt
+@id	ui.format_painter_put_down	Opmaak kopiëren gestopt
+@id	ui.format_painter_tip	Kopieer de opmaak op de cursorpositie naar de volgende tekst die je selecteert. Dubbelklik om dit actief te houden tot je op Escape drukt.
+@id	ui.forward	Vooruit
+@id	ui.forward_to_the_page_after_alt_right	Vooruit naar de volgende pagina (Alt+Rechts)
+@id	ui.fountain_pen	Vulpen
+@id	ui.from_camera	Van camera
+@id	ui.from_online	Online
+@id	ui.full_page	Volledige pagina
+@id	ui.full_page_view_2	Volledige paginaweergave
+@id	ui.full_path_copied	Volledig pad gekopieerd
+@id	ui.give_the_page_the_whole_window	De pagina het volledige venster laten vullen
+@id	ui.gray	Grijs
+@id	ui.green	Groen
+@id	ui.green_2	groen
+@id	ui.grey	grijs
+@id	ui.gridcraft_is_not_installed	GridCraft is niet geïnstalleerd
+@id	ui.help	Help
+@id	ui.hide	Verbergen
+@id	ui.hide_everything_but_the_page	Alles behalve de pagina verbergen
+@id	ui.hide_page_title	Paginatitel verbergen
+@id	ui.hide_the_page_source	Paginabron verbergen
+@id	ui.hide_the_page_title	De paginatitel verbergen
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	Lijn kaders uit op het raster van de pagina wanneer je ze verplaatst of vergroot/verkleint. Houd Alt ingedrukt om ze vrij te plaatsen.
+@id	ui.snap_to_grid	Uitlijnen op raster
+@id	ui.sort_ascending_2	Oplopend\nsorteren
+@id	ui.sort_descending_2	Aflopend\nsorteren
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	Sorteer de rijen op de kolom van de cursor, van A tot Z en van 1 tot 9. De kop blijft bovenaan.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	Sorteer de rijen op de kolom van de cursor, van Z tot A en van 9 tot 1. De kop blijft bovenaan.
+@id	ui.the_rows_are_already_in_that_order	De rijen staan al in die volgorde
+@id	ui.highlight	Markeren
+@id	ui.highlighter	Markeerstift
+@id	ui.history	Geschiedenis
+@id	ui.home	Start
+@id	ui.html_3	HTML
+@id	ui.html_4	html
+@id	ui.idea_3	Idee
+@id	ui.images	Afbeeldingen
+@id	ui.immersive_reader	Insluitende lezer
+@id	ui.import_file	Bestand importeren
+@id	ui.import_from_the_cloud	Importeren uit de cloud
+@id	ui.import_notebook_folder	Notitieblokmap importeren
+@id	ui.important	Belangrijk
+@id	ui.importing	Bezig met importeren…
+@id	ui.importing_onenote	OneNote importeren
+@id	ui.increase_indentation	Inspringing vergroten
+@id	ui.increase_indentation_tab	Inspringing vergroten (Tab)
+@id	ui.index_of_total_sections	{index} van {total} secties
+@id	ui.info	informatie
+@id	ui.inherit_notebook_section_or_global_setting	Overnemen (instelling van notitieblok, sectie of app)
+@id	ui.input_mode	Invoermodus
+@id	ui.insert	Invoegen
+@id	ui.insert_a_common_symbol	Een gangbaar symbool invoegen
+@id	ui.insert_column_left_2	Kolom links\ninvoegen
+@id	ui.insert_column_right_2	Kolom rechts\ninvoegen
+@id	ui.insert_printout	Afdruk invoegen
+@id	ui.insert_row_above_2	Rij boven\ninvoegen
+@id	ui.insert_row_below_2	Rij onder\ninvoegen
+@id	ui.insert_space_2	Ruimte\ninvoegen
+@id	ui.insert_symbol	Symbool invoegen
+@id	ui.insert_table_not_built	Tabel invoegen… (nog niet beschikbaar)
+@id	ui.insert_the_picture	De afbeelding invoegen
+@id	ui.insert_the_recording	De opname invoegen
+@id	ui.insert_the_video	De video invoegen
+@id	ui.inserted_name_and_count_printout_pages	{name} en {count} afgedrukte pagina’s ingevoegd
+@id	ui.interface_language	Interfacetaal
+@id	ui.interface_language_language	Interfacetaal: {language}
+@id	ui.interface_size	Interfacegrootte
+@id	ui.interface_size_hint	Hiermee maak je het lint, de menu’s en de pagina op dit scherm groter of kleiner.
+@id	ui.interface_size_percent	{percent}%
+@id	ui.issues_the_roadmap_and_the_documentation_are_all_the_2beb6e100f	Meldingen, de roadmap en de documentatie zijn daar te vinden. NoteCraft maakt zelf geen verbinding met die of andere diensten.
+@id	ui.it_is_listed_so_the_page_s_folder_is_not_a_secret	De map van deze pagina wordt vermeld zodat de locatie niet verborgen is.
+@id	ui.italic	Cursief
+@id	ui.italic_ctrl_i	Cursief (Ctrl+I)
+@id	ui.json	JSON
+@id	ui.justification_goes_on_a_paragraph_of_text	Uitvullen geldt voor een alinea tekst
+@id	ui.keep_this_window_above_the_others	Dit venster boven de andere vensters houden
+@id	ui.kept_the_original_drawing_file_path	Dit tekenbestand van deze pagina bevatte lijnen die NoteCraft niet kan bewerken. Het oorspronkelijke bestand is bewaard als {path}.
+@id	ui.label	label
+@id	ui.label_not_built_yet	{label}: nog niet beschikbaar
+@id	ui.label_nothing_to_action	{label}: niets om te {action}
+@id	ui.language_click_to_change_it	{language}. Klik om de taal te wijzigen.
+@id	ui.large	Groot
+@id	ui.large_squares	Grote vierkanten
+@id	ui.laser_pointer	Laserpointer
+@id	ui.lasso_select	Lasso selecteren
+@id	ui.layout	Indeling
+@id	ui.leave_it	Laten staan
+@id	ui.left_to_right	Van links naar rechts
+@id	ui.level	Niveau:
+@id	ui.licence	Licentie
+@id	ui.light	Licht
+@id	ui.light_or_dark_and_the_accent_colour	Licht of donker en de accentkleur
+@id	ui.line	Lijn
+@id	ui.lines_or_squares_behind_the_page_as_on_paper	Lijnen of vierkanten achter de pagina, zoals op papier
+@id	ui.link	Koppeling
+@id	ui.link_to_the_file_where_it_is	Een koppeling naar het bestand op de huidige locatie
+@id	ui.link_to_title_copied	Koppeling naar "{title}" gekopieerd
+@id	ui.linked_name_where_it_is_the_file_was_not_copied	Koppeling naar {name} op de huidige locatie; het bestand is niet gekopieerd
+@id	ui.links	Koppelingen
+@id	ui.live_captions	Livebijschriften
+@id	ui.local_collection_level	Niveau van lokale gegevensverzameling
+@id	ui.local_diagnostics	Lokale diagnostiek
+@id	ui.local_diagnostics_and_usage	Lokale diagnostiek en gebruik
+@id	ui.logging_folder_folder	Logmap: {folder}
+@id	ui.logs_and_telemetry_stay_on_this_device_notecraft_doe_87b8387dee	Logboeken en telemetrie blijven op dit apparaat. NoteCraft verstuurt ze niet automatisch.
+@id	ui.magenta	Magenta
+@id	ui.make_subpage	Subpagina maken
+@id	ui.make_the_page_larger	Pagina vergroten
+@id	ui.make_the_page_smaller	Pagina verkleinen
+@id	ui.making_a_printout_of_name	Afdruk maken van {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	Afdruk maken van {name}: pagina {done} van {total}
+@id	ui.many_thanks_to_its_authors_and_contributors	Met dank aan de auteurs en bijdragers.
+@id	ui.markdown	Markdown
+@id	ui.match_case	Hoofdletters en kleine letters onderscheiden
+@id	ui.math	Wiskunde
+@id	ui.maximize	Maximaliseren
+@id	ui.md_2	md
+@id	ui.media	Media
+@id	ui.medium	Gemiddeld
+@id	ui.medium_squares	Middelgrote vierkanten
+@id	ui.meeting_details	Vergadergegevens
+@id	ui.meeting_details_3	Vergader-\ngegevens
+@id	ui.meetings	Vergaderingen
+@id	ui.merge	Samenvoegen
+@id	ui.mermaid	Mermaid
+@id	ui.mint	mint
+@id	ui.mit_license	MIT-licentie
+@id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT- of Apache-2.0-licentie, naar keuze. De koala-afbeelding valt hier niet onder; zie ATTRIBUTION.md.
+@id	ui.mode	Modus
+@id	ui.modify_tool	Hulpmiddel aanpassen
+@id	ui.more	Meer…
+@id	ui.more_2	Meer
+@id	ui.more_colours	Meer kleuren…
+@id	ui.more_styles	Meer stijlen
+@id	ui.more_tags	Meer labels
+@id	ui.move_down	Omlaag verplaatsen
+@id	ui.move_left	Naar links verplaatsen
+@id	ui.move_right	Naar rechts verplaatsen
+@id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	"{title}" en alles erin ({n} item) naar de prullenbak van dit notitieblok verplaatsen?|"{title}" en alles erin ({n} items) naar de prullenbak van dit notitieblok verplaatsen?
+@id	ui.move_to_recycle_bin	Naar de prullenbak verplaatsen
+@id	ui.move_up	Omhoog verplaatsen
+@id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	{moved} penstreken van de oude tekening van deze pagina naar de pagina zelf verplaatst
+@id	ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef	{moved} penstreken naar de pagina verplaatst. {left} oude tekenbestanden konden niet worden verwijderd.
+@id	ui.moved_to_the_notebook_recycle_bin	Naar de prullenbak van het notitieblok verplaatst
+@id	ui.n_item_n_items	{n} item|{n} items
+@id	ui.n_notebook_n_notebooks	{n} notitieblok|{n} notitieblokken
+@id	ui.n_notebook_opened_n_notebooks_opened	{n} notitieblok geopend|{n} notitieblokken geopend
+@id	ui.n_stroke_n_strokes	{n} penstreek|{n} penstreken
+@id	ui.name_2	Naam
+@id	ui.name_is_not_built_yet_see_the_roadmap_for_what_is_coming	{name} is nog niet beschikbaar. Bekijk de routekaart voor wat eraan komt.
+@id	ui.name_is_now_a_file_in_this_page_s_folder	{name} is nu een bestand in de map van deze pagina
+@id	ui.name_is_open_in_gridcraft	{name} is geopend in GridCraft
+@id	ui.name_not_used_by_the_page	{name}: niet gebruikt door de pagina
+@id	ui.narrow	Smal
+@id	ui.narrow_ruled	Smal gelijnd
+@id	ui.new_gridcraft_spreadsheet	Nieuw GridCraft-spreadsheet
+@id	ui.new_gridcraft_spreadsheet_not_installed	Nieuw GridCraft-spreadsheet (niet geïnstalleerd)
+@id	ui.new_notebook	Nieuw notitieblok
+@id	ui.new_notebook_2	Nieuw notitieblok…
+@id	ui.new_page	Nieuwe pagina
+@id	ui.new_section_button	+ Nieuwe sectie
+@id	ui.new_page_2	Nieuwe pagina…
+@id	ui.new_page_cmd_n	Nieuwe pagina (Cmd+N)
+@id	ui.new_page_ctrl_n	Nieuwe pagina (Ctrl+N)
+@id	ui.new_pages	Nieuwe pagina’s:
+@id	ui.new_pages_use_format_unless_the_notebook_or_section_2678c9f7e6	Nieuwe pagina’s gebruiken {format}, tenzij het notitieblok of de sectie anders is ingesteld
+@id	ui.new_quick_note	Nieuwe snelle notitie
+@id	ui.new_window	Nieuw venster
+@id	ui.next	Volgende
+@id	ui.next_match_enter_f3	Volgende resultaat (Enter, F3)
+@id	ui.no	nee
+@id	ui.no_colour	Geen kleur
+@id	ui.no_generated_preview_icon_is_available	Er is geen gegenereerd voorbeeldpictogram beschikbaar.
+@id	ui.no_lines_behind_the_page	Geen lijnen achter de pagina
+@id	ui.no_name_beside_this_page_hand_the_table_over_first	Geen {name} naast deze pagina: draag de tabel eerst over
+@id	ui.no_notebooks_yet_use_new_notebook	Nog geen notitieblokken. Kies Nieuw notitieblok.
+@id	ui.no_pages_in_this_section_yet	Er staan nog geen pagina’s in deze sectie.
+@id	ui.no_pages_match	Geen overeenkomende pagina’s.
+@id	ui.no_saved_versions_yet_notecraft_keeps_a_copy_when_th_aa2e25acad	Er zijn nog geen opgeslagen versies. NoteCraft bewaart een kopie wanneer de pagina verandert.
+@id	ui.none	Geen
+@id	ui.normal_view	Normale\nweergave
+@id	ui.not_built	Niet beschikbaar
+@id	ui.not_built_2	niet beschikbaar
+@id	ui.not_built_yet	Nog niet beschikbaar
+@id	ui.not_drawn_why	Niet getekend: {why}
+@id	ui.not_used_by_the_page	niet gebruikt door de pagina
+@id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Notities maken en ordenen in Rust. Je notities zijn gewone mappen en bestanden.
+@id	ui.notebook	Notitieblok
+@id	ui.notebook_closed_its_files_are_still_on_disk	Notitieblok gesloten; de bestanden staan nog op schijf
+@id	ui.notebook_created	Notitieblok gemaakt
+@id	ui.notebook_information	Notitieblokgegevens
+@id	ui.notebook_recycle_bin_2	Prullenbak van notitieblok
+@id	ui.notebook_recycle_bin_3	Prullenbak van\nnotitieblok
+@id	ui.notebooks_2	NOTITIEBLOKKEN
+@id	ui.save_the_page_before_locking_it	Sla de pagina op voordat je deze vergrendelt
+@id	ui.page_is_read_only	Deze pagina is vergrendeld en alleen-lezen
+@id	ui.lock_read_only	Vergrendelen als alleen-lezen
+@id	ui.unlock_read_only	Ontgrendelen
+@id	ui.page_locked_read_only	Pagina vergrendeld als alleen-lezen
+@id	ui.page_unlocked	Pagina ontgrendeld
+@id	ui.page_unlocked_reopen_to_edit	Pagina ontgrendeld. Open deze opnieuw om te bewerken.
+@id	ui.notebook_details	Notitieblokgegevens
+@id	ui.notebooks_and_pages_in_their_own_columns	Notitieblokken en pagina’s in aparte kolommen
+@id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	Notitieblokken en secties in één kolom, pagina’s in de volgende
+@id	ui.notebooks_folder_folder	Map met notitieblokken: {folder}
+@id	ui.notebooks_items_folder	{notebooks} notitieblokken · {items} items | {folder}
+@id	ui.notebooks_you_open_will_appear_here	Notitieblokken die je opent, verschijnen hier.
+@id	ui.notecraft	NoteCraft
+@id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft heeft een bijlage gevonden waarnaar deze pagina niet verwijst:
+@id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft heeft een bijlage zonder gegenereerd pictogram gevonden:
+@id	ui.notecraft_ruled	Gelijnd papier van NoteCraft
+@id	ui.notecraft_squares	NoteCraft-vierkanten
+@id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	Notities als gewone mappen. Open een pagina of maak een notitieblok om te beginnen.
+@id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	Niets op {path}: de koppeling verwijst naar een pagina of bestand dat niet bestaat
+@id	ui.nothing_here_can_show_this_kind_of_file	Er is hier niets waarmee dit bestandstype kan worden weergegeven.
+@id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	Er wordt niets gekopieerd. De koppeling werkt niet meer als het bestand wordt verplaatst.
+@id	ui.nothing_to_redo	Niets om opnieuw uit te voeren
+@id	ui.nothing_to_undo	Niets om ongedaan te maken
+@id	ui.numbering	Nummering
+@id	ui.off	UIT
+@id	ui.off_2	uit
+@id	ui.office_document	Office-document
+@id	ui.office_text_inspection	Office-tekstinspectie
+@id	ui.officeimo	OfficeIMO
+@id	ui.ok	OK
+@id	ui.one_tree_of_notebooks	Eén structuur met alle notitieblokken
+@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive en SharePoint zijn nog niet beschikbaar. Wijs NoteCraft naar een map die je synchronisatietool al bewaakt; dat werkt op dezelfde manier.
+@id	ui.onenote_import	OneNote importeren
+@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Online notitieblokken (OneDrive, SharePoint) zijn nog niet beschikbaar. Een notitieblok in een map die je synchronisatietool bewaakt, wordt daarmee gesynchroniseerd.
+@id	ui.only_a_list_item_can_be_indented	Alleen een lijstitem kan worden ingesprongen
+@id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Open het alleen als je het bestand en de maker ervan vertrouwt.
+@id	ui.open	Openen
+@id	ui.open_a_folder	Een map openen…
+@id	ui.open_a_notebook	Een notitieblok openen
+@id	ui.open_a_page_first	Open eerst een pagina
+@id	ui.open_a_page_first_then_drop_files_onto_it	Open eerst een pagina en sleep er daarna bestanden naartoe.
+@id	ui.open_attachment	Bijlage openen
+@id	ui.open_every_level	Alle niveaus openen
+@id	ui.open_folder	Map openen
+@id	ui.open_in_folder	Openen in map
+@id	ui.open_name	{name} openen
+@id	ui.open_telemetry_folder	Telemetriemap openen
+@id	ui.open_the_artcraft_discord	ArtCraft Discord openen
+@id	ui.open_this_notebook	Dit notitieblok openen
+@id	ui.open_using_shell	Openen via shell
+@id	ui.open_with_associated_app	Openen met de bijbehorende app
+@id	ui.opened	Geopend
+@id	ui.opened_path	{path} geopend
+@id	ui.opened_path_it_has_no_pages_yet	{path} geopend; er staan nog geen pagina’s in
+@id	ui.opened_the_containing_folder	Bovenliggende map geopend
+@id	ui.opened_url_in_the_browser	{url} geopend in de browser
+@id	ui.opened_using_the_associated_application	Geopend met de bijbehorende toepassing
+@id	ui.opening_path	{path} openen
+@id	ui.options	Opties
+@id	ui.orange	Oranje
+@id	ui.page	Pagina
+@id	ui.page_colour	Paginakleur
+@id	ui.page_direction_from_the_words	Paginaherschrijving afleiden uit de woorden
+@id	ui.page_format	Paginaopmaak
+@id	ui.page_left_to_right	Pagina van links naar rechts
+@id	ui.page_right_to_left	Pagina van rechts naar links
+@id	ui.page_setup	Pagina-instelling
+@id	ui.page_source	Paginabron
+@id	ui.page_versions_2	Paginaversies
+@id	ui.page_versions_4	Pagina\nversies
+@id	ui.page_width	Paginabreedte
+@id	ui.pages	Pagina’s
+@id	ui.paper_behind_the_page	{paper} achter de pagina
+@id	ui.paper_size	Papierformaat
+@id	ui.para	Alinea
+@id	ui.paragraph_direction_from_the_words	Alinearichting afleiden uit de woorden
+@id	ui.paragraph_left_to_right	Alinea van links naar rechts
+@id	ui.paragraph_right_to_left	Alinea van rechts naar links
+@id	ui.paragraph_selected	Alinea geselecteerd
+@id	ui.paste	Plakken
+@id	ui.pasted	Geplakt
+@id	ui.pasted_a_picture_width_by_height	Afbeelding geplakt, {width} bij {height}
+@id	ui.pasted_formatted_content	Opgemaakte inhoud geplakt
+@id	ui.path_opened_as_an_empty_notebook	{path} geopend als leeg notitieblok
+@id	ui.pdf_and_office_documents	PDF- en Office-documenten
+@id	ui.pdf_document	PDF-document
+@id	ui.pdf_text_inspection	PDF-tekstinspectie
+@id	ui.pen	Pen
+@id	ui.pencil	Potlood
+@id	ui.permanently_delete	Definitief verwijderen?
+@id	ui.permanently_delete_title_and_everything_inside_it	"{title}" en alles erin definitief verwijderen?
+@id	ui.permanently_deleted	Definitief verwijderd
+@id	ui.phone_number	Telefoonnummer
+@id	ui.pick_a_pdf_or_office_document_and_insert_its_pages_as_pictures	Kies een PDF- of Office-document en voeg de pagina’s ervan in als afbeeldingen
+@id	ui.pick_the_caret_s_column	Kies de kolom van de cursor
+@id	ui.pick_the_caret_s_row	Kies de rij van de cursor
+@id	ui.pick_the_whole_table	Kies de hele tabel
+@id	ui.picture_from_a_file	Afbeelding uit bestand
+@id	ui.pictures	Afbeeldingen
+@id	ui.plain	Eenvoudig
+@id	ui.plain_text	Platte tekst
+@id	ui.powered_by	Mogelijk gemaakt door
+@id	ui.pressure_sensitivity_now_of_100	Drukgevoeligheid: {now} van 100
+@id	ui.pressure_sensitivity_tip	Bepaalt hoe sterk de pen op druk reageert. Bij een hogere instelling geeft lichte druk meer inkt.
+@id	ui.pressure_sensitivity_unavailable	Drukgevoeligheid niet beschikbaar
+@id	ui.pressure_unavailable_tip_linux	Er zijn nog geen pen-drukwaarnemingen ontvangen. Gebruik op Linux een drukgevoelige pen op een Wayland-sessie.
+@id	ui.pressure_unavailable_tip_other	Er zijn nog geen pen-drukwaarnemingen ontvangen. Gebruik een drukgevoelige pen.
+@id	ui.pressure_unavailable_tip_windows	Er zijn nog geen pen-drukwaarnemingen ontvangen. Gebruik een drukgevoelige pen met Windows Ink ingeschakeld.
+@id	ui.previous	Vorige
+@id	ui.previous_match_shift_enter	Vorig resultaat (Shift+Enter)
+@id	ui.printout_is_available_for_pdf_and_office_documents	Afdrukken is beschikbaar voor PDF- en Office-documenten.
+@id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	Privacy staat voorop. Alle logboeken en telemetrie blijven op dit apparaat. NoteCraft verstuurt ze nooit automatisch.
+@id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	Privacy staat voorop. Logboeken en telemetrie blijven op dit apparaat. NoteCraft verstuurt ze niet naar ons.
+@id	ui.promote_subpage	Subpagina promoveren
+@id	ui.purple	Paars
+@id	ui.put_a_sheet_to_draw_on_into_the_page	Een tekenvel op de pagina plaatsen
+@id	ui.put_another_tool_on_the_rack	Nog een hulpmiddel op de werkbalk plaatsen
+@id	ui.put_the_pointer_back_to_the_words_and_the_caret	De aanwijzer terugzetten bij de tekst en de cursor
+@id	ui.put_what_the_spreadsheet_holds_back_into_this_table	De inhoud van het spreadsheet terugplaatsen in deze tabel
+@id	ui.question	Vraag
+@id	ui.quote_2	Citaat
+@id	ui.quote_this_paragraph	Deze alinea citeren
+@id	ui.read_back_from_it_2	Teruglezen
+@id	ui.read_back_rows_rows_and_columns_columns	{rows} rijen en {columns} kolommen teruggelezen
+@id	ui.read_only	alleen-lezen
+@id	ui.ready_2	Gereed
+@id	ui.recently_opened	Recent geopend
+@id	ui.recording	Opnemen
+@id	ui.rectangle	Rechthoek
+@id	ui.red	rood
+@id	ui.red_2	Rood
+@id	ui.redo	Opnieuw uitvoeren
+@id	ui.redo_ctrl_y	Opnieuw uitvoeren (Ctrl+Y)
+@id	ui.remember_for_later	Onthouden voor later
+@id	ui.remove_from_list	Uit lijst verwijderen
+@id	ui.remove_this_tool_from_the_rack	Dit hulpmiddel van de werkbalk verwijderen
+@id	ui.removed_notebook_from_the_known_notebooks_list	Notitieblok verwijderd uit de lijst met bekende notitieblokken
+@id	ui.rename	Naam wijzigen
+@id	ui.rename_ellipsis	Naam wijzigen…
+@id	ui.it_is_in_place_now	Het staat nu in {place}
+@id	ui.move_or_copy_title_to	"{title}" verplaatsen of kopiëren naar:
+@id	ui.moved	Verplaatst
+@id	ui.move	Verplaatsen
+@id	ui.move_or_copy	Verplaatsen of kopiëren
+@id	ui.move_or_copy_ellipsis	Verplaatsen of kopiëren…
+@id	ui.renamed	Naam gewijzigd
+@id	ui.rendered_svg_preview	Weergegeven SVG-voorbeeld
+@id	ui.repair_icon	Pictogram herstellen
+@id	ui.repaired_the_attachment_icon_for_name	Bijlagepictogram voor {name} hersteld
+@id	ui.replay	Opnieuw afspelen
+@id	ui.reset_app_preferences	Appvoorkeuren terugzetten
+@id	ui.reset_app_preferences_2	Appvoorkeuren terugzetten…
+@id	ui.reset_notecraft_s_saved_preferences_to_their_built_in_defaults	De opgeslagen voorkeuren van NoteCraft terugzetten naar de ingebouwde standaardwaarden?
+@id	ui.reset_preferences	Voorkeuren terugzetten
+@id	ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb	Thema’s, indeling, lintkeuzes en andere opgeslagen voorkeuren van NoteCraft terugzetten naar de standaardwaarden.
+@id	ui.restore	Herstellen
+@id	ui.restore_pages_sections_and_groups_removed_from_this_notebook	Pagina’s, secties en groepen herstellen die uit dit notitieblok zijn verwijderd
+@id	ui.restored_the_saved_page_version	Opgeslagen paginaversie hersteld
+@id	ui.restored_to_the_original_location	Teruggezet op de oorspronkelijke locatie
+@id	ui.right_to_left	Van rechts naar links
+@id	ui.rounded	Afgerond
+@id	ui.rub_out_whatever_the_pointer_passes_over	Wis alles waar de aanwijzer overheen beweegt
+@id	ui.rule_line_colour_not_built	Lijnkleur (nog niet beschikbaar)
+@id	ui.ruled	Gelijnd
+@id	ui.save_picture_as	Afbeelding opslaan als…
+@id	ui.take_out_of_box	Uit het kader halen
+@id	ui.save_picture_2	Afbeelding\nopslaan
+@id	ui.saved	Opgeslagen
+@id	ui.saved_copies_of_this_page	Opgeslagen kopieën van deze pagina
+@id	ui.saved_picture_as_path	Afbeelding opgeslagen als: {path}
+@id	ui.saved_the_drawing_as_a_picture_path	Tekening opgeslagen als afbeelding: {path}
+@id	ui.saved_time	Opgeslagen {time}
+@id	ui.saving	Bezig met opslaan…
+@id	ui.search	Zoeken
+@id	ui.search_all_pages	Alle pagina’s doorzoeken
+@id	ui.section	Sectie
+@id	ui.section_group	Sectiegroep
+@id	ui.see_and_restore_saved_copies_of_this_page	Opgeslagen kopieën van deze pagina bekijken en terugzetten
+@id	ui.select	Selecteren
+@id	ui.select_columns_2	Kolommen\nselecteren
+@id	ui.select_rows_2	Rijen\nselecteren
+@id	ui.select_some_words_first	Selecteer eerst enkele woorden
+@id	ui.select_table_2	Tabel\nselecteren
+@id	ui.selected_text_next_typing	Geselecteerde tekst / volgende invoer
+@id	ui.selection	Selectie
+@id	ui.send_page	Pagina verzenden
+@id	ui.send_page_3	Pagina\nverzenden
+@id	ui.separate_pages	Pagina’s scheiden
+@id	ui.session_id_id	Sessie-ID: {id}
+@id	ui.set_the_direction_of_selected_text_or_the_text_typed_next	De richting van de geselecteerde tekst of de volgende invoer instellen
+@id	ui.shape	vorm
+@id	ui.shape_drag_on_the_page_to_draw_one	{shape}: sleep over de pagina om de vorm te tekenen
+@id	ui.shapes	Vormen
+@id	ui.show	Tonen
+@id	ui.show_notebooks_folder	Map met notitieblokken weergeven
+@id	ui.show_or_hide_the_notebooks_column	Kolom met notitieblokken tonen of verbergen
+@id	ui.show_the_code	De code weergeven
+@id	ui.show_the_notebooks_again	Notitieblokken opnieuw weergeven
+@id	ui.show_the_notebooks_folder	De map met notitieblokken weergeven
+@id	ui.show_the_page_at_100	Pagina weergeven op 100%
+@id	ui.show_the_page_source	Paginabron weergeven
+@id	ui.show_the_ribbon_ctrl_f1	Het lint weergeven (Ctrl+F1)
+@id	ui.show_the_strokes	De penstreken weergeven
+@id	ui.size_kb	{size} KB
+@id	ui.size_pt	{size} pt
+@id	ui.small	Klein
+@id	ui.small_squares	Kleine vierkanten
+@id	ui.somewhere_else	Ergens anders
+@id	ui.source	Bron
+@id	ui.split	Splitsen
+@id	ui.spreadsheet	Spreadsheet
+@id	ui.square	Vierkant
+@id	ui.squares	Vierkanten
+@id	ui.standard	Standaard
+@id	ui.standard_ruled	Standaard gelijnd
+@id	ui.star	Ster
+@id	ui.stencils	Sjablonen
+@id	ui.strike_through	Doorhalen
+@id	ui.strikethrough	Doorhalen
+@id	ui.styles	Stijlen
+@id	ui.styles_2	stijlen
+@id	ui.svg_source	SVG-bron
+@id	ui.symbol	Symbool
+@id	ui.symbols	Symbolen
+@id	ui.table_3	Tabel
+@id	ui.tables	Tabellen
+@id	ui.tabs_layout	Tabbladindeling
+@id	ui.tag_tag	label {tag}
+@id	ui.tags	Labels
+@id	ui.take_the_caret_s_column_out	De kolom van de cursor verwijderen
+@id	ui.take_the_caret_s_row_out	De rij van de cursor verwijderen
+@id	ui.take_the_last_stroke_back	Laatste penstreek ongedaan maken
+@id	ui.take_the_marks_off	Markeringen verwijderen
+@id	ui.teal_2	Turkoois
+@id	ui.text	Tekst
+@id	ui.text_122	█
+@id	ui.text_74	{} {}
+@id	ui.text_run_direction	Tekstrichting
+@id	ui.thank_you_for_trying_notecraft	Bedankt dat je NoteCraft probeerd!
+@id	ui.that_file_has_nothing_in_it_to_put_back	Dit bestand bevat niets om terug te zetten
+@id	ui.that_file_is_not_in_this_page_s_folder	Dit bestand staat niet in de map van deze pagina
+@id	ui.that_is_not_something_a_page_can_hold	Dit kan niet op een pagina worden opgeslagen
+@id	ui.that_link_points_outside_the_notebooks_folder_so_it_3a37bd9b91	Deze koppeling verwijst buiten de map met notitieblokken en is daarom niet gevolgd
+@id	ui.that_page_is_not_in_a_notebook_that_is_open	Deze pagina staat niet in een geopend notitieblok
+@id	ui.the_attachment_returned_an_invalid_page_link	De bijlage heeft een ongeldige paginakoppeling teruggegeven
+@id	ui.the_built_in_default	de ingebouwde standaardinstelling
+@id	ui.the_code	De code
+@id	ui.the_diagnostics_folder_could_not_be_created_error	De map voor diagnostiek kon niet worden gemaakt: {error}
+@id	ui.the_file_could_not_be_opened_error	Het bestand kon niet worden geopend: {error}
+@id	ui.the_file_is_gone	Het bestand bestaat niet meer
+@id	ui.the_file_is_removed_from_disk_undo_does_not_bring_a_file_back	Het bestand is van de schijf verwijderd. Ongedaan maken zet het bestand niet terug.
+@id	ui.the_file_is_safe_notecraft_can_append_a_link_to_it_a_c31b3d9716	Het bestand is veilig. NoteCraft kan aan het einde van de pagina een koppeling ernaartoe toevoegen.
+@id	ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0	Het bestand is niet bijgevoegd: de opdracht om het bij te voegen gaf een onverwacht resultaat.
+@id	ui.the_folder_could_not_be_opened_error	De map kon niet worden geopend: {error}
+@id	ui.the_format_is_set_when_the_page_is_created	De indeling wordt ingesteld wanneer de pagina wordt gemaakt
+@id	ui.the_global_setting	de algemene instelling
+@id	ui.the_last_tool_stays_on_the_rack	Het laatste hulpmiddel blijft op de werkbalk staan
+@id	ui.the_notebook_could_not_be_deleted_error	Het notitieblok kon niet worden verwijderd: {error}
+@id	ui.the_notebook_or_section_setting	de instelling van het notitieblok of de sectie
+@id	ui.the_original_file_is_still_safe_notecraft_can_regene_f10ded524a	Het oorspronkelijke bestand is veilig. NoteCraft kan het pictogram opnieuw genereren naast het bestand.
+@id	ui.the_page_beside_the_notebooks	De pagina naast de notitieblokken
+@id	ui.the_page_is_colour	De paginakleur is {colour}
+@id	ui.the_page_is_the_theme_s_own_colour	De pagina gebruikt de eigen kleur van het thema
+@id	ui.the_page_source_beside_the_page	De paginabron naast de pagina
+@id	ui.the_paper_and_colour_apply_to_this_page_only	Papier en kleur gelden alleen voor deze pagina.
+@id	ui.the_theme_could_not_be_saved_error	Het thema kon niet worden opgeslagen: {error}
+@id	ui.the_time_now	De huidige tijd
+@id	ui.the_welcome_notebook	Het welkomstnotitieblok
+@id	ui.the_whole_page_reads_left_to_right	De hele pagina loopt van links naar rechts
+@id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	De hele pagina loopt van rechts naar links (Arabisch, Hebreeuws)
+@id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Het venster wordt door de GPU getekend. De pictogrammen worden in code getekend. Alleen het logo is een afbeelding.
+@id	ui.theme	Thema
+@id	ui.theme_theme	Thema {theme}
+@id	ui.theme_theme_2	Thema: {theme}
+@id	ui.theme_theme_click_to_change_it	Thema {theme}. Klik om het te wijzigen.
+@id	ui.there_are_no_notebooks_yet_new_starts_one	Er zijn nog geen notitieblokken. Kies Nieuw om er een te maken.
+@id	ui.there_is_no_drawing_on_this_page	Er staat geen tekening op deze pagina
+@id	ui.there_is_no_earlier_page	Er is geen eerdere pagina
+@id	ui.there_is_no_later_page	Er is geen volgende pagina
+@id	ui.there_is_no_room_on_the_rack_for_another_tool	Er is geen ruimte op de werkbalk voor nog een hulpmiddel
+@id	ui.there_is_no_stroke_to_take_back	Er is geen penstreek om ongedaan te maken
+@id	ui.there_is_nothing_on_the_clipboard_to_paste	Er staat niets op het klembord om te plakken
+@id	ui.thickness	Dikte
+@id	ui.this_cannot_be_undone	Dit kan niet ongedaan worden gemaakt.
+@id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	Dit kon niet naar de prullenbak worden verplaatst. Er is niets verwijderd.
+@id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	Hiermee worden geen notitieblokken of pagina’s verwijderd. Dit kan niet ongedaan worden gemaakt.
+@id	ui.this_file_will_be_opened_by_its_associated_application	Dit bestand wordt geopend met de bijbehorende toepassing.
+@id	ui.this_is_the_first_page	Dit is de eerste pagina
+@id	ui.this_is_the_last_page	Dit is de laatste pagina
+@id	ui.this_notebook_s_recycle_bin_is_empty	De prullenbak van dit notitieblok is leeg.
+@id	ui.this_page	Deze pagina
+@id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	Deze pagina bevat opmaak die NoteCraft nog niet kan bewerken en wordt daarom weergegeven zoals die is.
+@id	ui.this_page_reads_left_to_right	Deze pagina loopt van links naar rechts
+@id	ui.this_page_reads_right_to_left	Deze pagina loopt van rechts naar links
+@id	ui.this_paragraph_decides_from_its_own_first_letter	De richting van deze alinea wordt bepaald door de eerste letter
+@id	ui.this_paragraph_fills_the_column	Deze alinea vult de kolom
+@id	ui.this_paragraph_fills_the_column_stretched_hard	Deze alinea vult de kolom met ruime spreiding
+@id	ui.this_paragraph_fills_the_column_stretched_lightly	Deze alinea vult de kolom met lichte spreiding
+@id	ui.this_paragraph_is_ragged_again	Deze alinea is weer links uitgelijnd
+@id	ui.this_paragraph_reads_left_to_right	Deze alinea loopt van links naar rechts
+@id	ui.this_paragraph_reads_right_to_left	Deze alinea loopt van rechts naar links
+@id	ui.this_paragraph_reads_right_to_left_arabic_hebrew	Deze alinea loopt van rechts naar links (Arabisch, Hebreeuws)
+@id	ui.this_paragraph_reads_whichever_way_its_words_do	De leesrichting van deze alinea volgt die van de woorden
+@id	ui.this_picture_cannot_be_shown_here	Deze afbeelding kan hier niet worden weergegeven.
+@id	ui.this_removes_the_notebook_folder_from_disk_and_cannot_be_undone	Hiermee wordt de map van het notitieblok van de schijf verwijderd. Dit kan niet ongedaan worden gemaakt.
+@id	ui.this_run_reads_left_to_right_a_mixed_line_is_still_d_af62d34d2f	Deze tekst loopt van links naar rechts. Een gemengde regel wordt nog steeds in één volgorde getekend. Bekijk de roadmap
+@id	ui.this_run_reads_right_to_left_a_mixed_line_is_still_d_d2a74de074	Deze tekst loopt van rechts naar links. Een gemengde regel wordt nog steeds in één volgorde getekend. Bekijk de roadmap
+@id	ui.this_svg_cannot_be_rendered_here	Deze SVG kan hier niet worden weergegeven.
+@id	ui.this_window_behaves_like_the_others	Dit venster gedraagt zich als de andere vensters
+@id	ui.this_window_stays_on_top	Dit venster blijft bovenaan
+@id	ui.time	Tijd
+@id	ui.time_stamp	Tijdstempel
+@id	ui.title_2	Titel
+@id	ui.title_saved	Titel opgeslagen
+@id	ui.title_the_folder_name_does_not_change	Titel (de mapnaam verandert niet)
+@id	ui.to_do_2	Taak
+@id	ui.to_do_tag_2	Taak\nlabel
+@id	ui.today_s_date	Datum van vandaag
+@id	ui.toml	TOML
+@id	ui.took_it_off_the_rack	Van de werkbalk verwijderd
+@id	ui.took_the_last_stroke_back_count_left	Laatste penstreek ongedaan gemaakt; nog {count}
+@id	ui.tool_colour	{tool} {colour}
+@id	ui.tools	Hulpmiddelen
+@id	ui.top	Boven
+@id	ui.triangle	Driehoek
+@id	ui.type	Typen
+@id	ui.under_the	onder de
+@id	ui.undo	Ongedaan maken
+@id	ui.undo_ctrl_z	Ongedaan maken (Ctrl+Z)
+@id	ui.undo_stroke	Penstreek\nongedaan maken
+@id	ui.unread	Ongelezen
+@id	ui.updated_the_welcome_notebook	Welkomstnotitieblok bijgewerkt
+@id	ui.use_notecraft_s_own_title_bar	De eigen titelbalk van NoteCraft gebruiken
+@id	ui.use_the_system_title_bar	De systeemtitelbalk gebruiken
+@id	ui.version_version_alpha	Versie {version} (alfaversie)
+@id	ui.very_large	Zeer groot
+@id	ui.very_large_squares	Zeer grote vierkanten
+@id	ui.view	Weergave
+@id	ui.views	Weergaven
+@id	ui.warn	waarschuwen
+@id	ui.web_site_to_visit	Website om te bezoeken
+@id	ui.welcome_to_notecraft	Welkom bij NoteCraft
+@id	ui.what_should_happen_to_this_file	Wat moet er met dit bestand gebeuren?
+@id	ui.what_to_add	Wat toevoegen
+@id	ui.wide	Breed
+@id	ui.wide_ruled	Breed gelijnd
+@id	ui.window	Venster
+@id	ui.write_anywhere_on_the_page	Overal op de pagina schrijven
+@id	ui.write_the_drawing_again_with_no_pen_readings_in_it_f_09e93dbd9f	De tekening opnieuw opslaan zonder pen-drukwaarnemingen, zodat je deze kunt versturen
+@id	ui.write_the_table_out_and_open_it_in_gridcraft	De tabel opslaan en openen in GridCraft
+@id	ui.xml_2	XML
+@id	ui.yaml	YAML
+@id	ui.yellow	Geel
+@id	ui.yellow_2	geel
+@id	ui.you_can_continue_working_while_the_import_runs	Je kunt blijven werken terwijl het importeren bezig is.
+@id	ui.you_can_restore_it_from_history	Je kunt dit herstellen vanuit Geschiedenis.
+@id	ui.zoom	Zoom
+@id	ui.zoom_in	Inzoomen
+@id	ui.zoom_out	Uitzoomen
+@id	ui.zoom_to_100	Zoomen naar 100%
+@id	ui.welcome_format_title	Kies een pagina-indeling
+@id	ui.welcome_format_body	NoteCraft slaat elke pagina op als HTML (aanbevolen) of als CommonMark + GFM Markdown. Nieuwe pagina’s gebruiken de indeling die je hier kiest. Je kunt dit later wijzigen.
+@id	ui.welcome_format_next	Volgende
+@id	ui.welcome_notebook_prompt_format	Indeling: {format}.
+@id	ui.welcome_notebook_prompt_title	Het welkomstnotitieblok toevoegen?
+@id	ui.welcome_notebook_prompt_body	Het welkomstnotitieblok van deze versie toevoegen aan je notitieblokken? Als er al een bestaat, wordt die verwijderd en vervangen door de nieuwe kopie.
+@id	ui.welcome_notebook_replace_warning	Wijzigingen in het bestaande welkomstnotitieblok gaan verloren. Andere notitieblokken blijven ongewijzigd.
+@id	ui.welcome_notebook_add_yes	Ja, toevoegen
+@id	ui.welcome_notebook_add_no	Nee, nu niet
+@id	ui.welcome_notebook_action_failed	Het welkomstnotitieblok kon niet worden bijgewerkt: {error}
+@id	ui.welcome_wizard_back	Terug
+@id	ui.welcome_wizard_finish	Voltooien
+@id	ui.welcome_wizard_done_title	Bedankt
+@id	ui.welcome_wizard_done_body	NoteCraft is klaar voor gebruik. Je keuzes zijn opgeslagen. Deze instelling verschijnt pas opnieuw nadat je de voorkeuren terugzet.
+@id	ui.kept_in_this_tab	Bewaard in dit tabblad
+@id	ui.session_only_storage_notice	Notities zijn alleen tijdens deze sessie beschikbaar. Wijzigingen verdwijnen wanneer je dit tabblad vernieuwt of sluit.
+@id	ui.session_storage_guard_failed	Waarschuwing bij sluiten van het tabblad kon niet worden ingeschakeld. Kopieer je notities voordat je het tabblad vernieuwt of sluit.
+@id	ui.table_align_left	Links\nuitlijnen
+@id	ui.table_align_left_tip	Lijn de tekst uit met de linkerkant van de cel
+@id	ui.table_align_center	Centreren
+@id	ui.table_align_center_tip	Zet de tekst in het midden van de cel
+@id	ui.table_align_right	Rechts\nuitlijnen
+@id	ui.table_align_right_tip	Lijn de tekst uit met de rechterkant van de cel
+@id	ui.table_shading	Arcering
+@id	ui.table_shading_tip	Een kleur achter de geselecteerde cellen
+@id	ui.list_the_tagged_notes_and_go_to_them	Lijst met getagde notities weergeven en ernaartoe gaan
+@id	ui.tags_summary	Tagoverzicht
+@id	ui.close_the_tags_summary	Tagoverzicht sluiten
+@id	ui.tags_look_in	Zoeken in
+@id	ui.tags_scope_this_page	Deze pagina
+@id	ui.tags_scope_this_section	Deze sectie
+@id	ui.tags_scope_this_notebook	Dit notitieblok
+@id	ui.tags_scope_all_notebooks	Alle notitieblokken
+@id	ui.tags_only_unchecked_to_do_items	Alleen niet-aangevinkte taken
+@id	ui.refresh	Vernieuwen
+@id	ui.look_again_for_tagged_notes	Opnieuw zoeken naar getagde notities
+@id	ui.no_tagged_notes_here	Hier zijn geen getagde notities.
+@id	ui.tags_empty_line	(lege regel)
+@id	ui.scroll_the_page_sideways	Horizontaal door de pagina scrollen
+@id	ui.collect_all	Alles bij\nelkaar zetten
+@id	ui.collect_all_tip	Breng kaders en penstreken die op de pagina uit elkaar zijn geraakt weer bij elkaar
+@id	ui.page_templates	Pagina-\nsjablonen
+@id	ui.page_templates_tip	Begin een nieuwe pagina met een sjabloon of sla deze pagina op als sjabloon
+@id	ui.page_templates_title	Paginasjablonen
+@id	ui.close_the_page_templates	Paginasjablonen sluiten
+@id	ui.page_templates_hint	Klik op een sjabloon om een pagina toe te voegen aan deze sectie.
+@id	ui.add_a_page_from_this_template	Een pagina vanuit dit sjabloon aan deze sectie toevoegen
+@id	ui.no_saved_templates	Er zijn nog geen opgeslagen sjablonen.
+@id	ui.save_current_page_as_a_template	Huidige pagina opslaan als sjabloon:
+@id	ui.template_name	Sjabloonnaam
+@id	ui.save_as_template	Opslaan als sjabloon
+@id	ui.page_from_template	Nieuwe pagina op basis van het sjabloon {name}
+@id	ui.saved_as_template	Deze pagina opgeslagen als sjabloon {name}
+@id	ui.open_a_section_first_for_a_template	Open eerst een sectie. De nieuwe pagina wordt daarin geplaatst.
+@id	ui.template_category_academic	Academisch
+@id	ui.template_category_blank	Leeg
+@id	ui.template_category_business	Zakelijk
+@id	ui.template_category_planners	Planners
+@id	ui.template_category_mine	Mijn sjablonen
+@id	ui.template_lecture_notes	Aantekeningen bij colleges
+@id	ui.template_study_guide	Studiegids
+@id	ui.template_college_ruled	Gelijnd papier
+@id	ui.template_grid	Raster
+@id	ui.template_meeting_notes	Vergadernotities
+@id	ui.template_project_overview	Projectoverzicht
+@id	ui.template_to_do_list	Takenlijst
+@id	ui.template_weekly_planner	Weekplanner
+@id	ui.insert_space_tip	Sleep omlaag op de pagina om ruimte toe te voegen, of omhoog om ruimte weg te halen
+@id	ui.insert_space_how	Sleep omlaag op de plek waar je meer ruimte wilt, of omhoog om ruimte weg te halen. Druk op Esc om het hulpmiddel neer te leggen.
+@id	ui.pen_keys_typing	Typen (Alt+0)
+@id	ui.pen_keys_picked	Pen {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	Spreadsheet: GridCraft is niet geïnstalleerd
+@id	ui.redo_stroke	Penstreek\nopnieuw uitvoeren
+@id	ui.put_back_the_stroke_undo_stroke_took_back	De penstreek terugzetten die met Penstreek ongedaan maken is verwijderd
+@id	ui.version_and_updates	Versie en updates
+@id	ui.you_are_running_version	Je gebruikt NoteCraft {version}.
+@id	ui.check_for_updates	Controleren op updates
+@id	ui.check_for_updates_hint	Controleert bij het starten van NoteCraft en wanneer je op Controleren op updates drukt of er op GitHub een nieuwere versie is. De update wordt alleen gedownload en geïnstalleerd wanneer je op Bijwerken en opnieuw starten drukt.
+@id	ui.update_check_off_at_start	Bij het opstarten niet op updates controleren
+@id	ui.update_check_not_saved	De update-instelling kon niet worden opgeslagen: {error}
+@id	ui.open_the_releases_page	Releasepagina openen
+@id	ui.update_checking	Zoeken naar een nieuwere versie…
+@id	ui.update_up_to_date	NoteCraft is bijgewerkt. De nieuwste versie is {version}.
+@id	ui.update_downloading_of	NoteCraft {version} downloaden: {done} van {total} MB…
+@id	ui.update_downloading	NoteCraft {version} downloaden: {done} MB…
+@id	ui.update_verifying	De download van NoteCraft {version} controleren aan de hand van de gepubliceerde controlesom…
+@id	ui.update_restarting	NoteCraft {version} is klaar. NoteCraft sluit nu om de update te installeren en start daarna opnieuw.
+@id	ui.update_handed	NoteCraft {version} is gedownload en geopend in het software-installatieprogramma van je systeem.
+@id	ui.update_manual	NoteCraft {version} is beschikbaar, maar kan vanaf deze computer niet hier worden geïnstalleerd. Download de versie vanaf de releasepagina.
+@id	ui.update_manual_this_build	Deze versie kan zichzelf niet bijwerken. De nieuwste versie staat op de releasepagina.
+@id	ui.update_failed	De update is mislukt: {reason}
+@id	ui.panning_hand_2	Handje om te\nverschuiven
+@id	ui.drag_to_move_around_the_page	Sleep om over de pagina te bewegen
+@id	ui.insert_table	Tabel invoegen
+@id	ui.insert_table_2	Tabel invoegen…
+@id	ui.number_of_columns	Aantal kolommen
+@id	ui.number_of_rows	Aantal rijen
+@id	ui.table_size_limits	Kolommen: 1 tot en met {columns}. Rijen: 1 tot en met {rows}.
+@id	ui.delete_table_2	Tabel\nverwijderen
+@id	ui.take_the_whole_table_out	De hele tabel verwijderen
+@id	ui.put_the_caret_in_a_table_first	Plaats de cursor eerst in een tabel
+@id	ui.deleted_the_table	Tabel verwijderd
+@id	ui.align_left_ctrl_l	Links uitlijnen (Ctrl+L)
+@id	ui.center	Centreren
+@id	ui.align_right_ctrl_r	Rechts uitlijnen (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	Uitlijning geldt voor een alinea of kop
+@id	ui.the_paragraph_follows_its_words_again	De alinea volgt weer de leesrichting van de woorden
+@id	ui.aligned_left	Links uitgelijnd
+@id	ui.centred	Gecentreerd
+@id	ui.aligned_right	Rechts uitgelijnd
+@id	ui.point_at_the_page_without_drawing_on_it	Wijs naar de pagina zonder erop te tekenen
+@id	ui.laser_pointer_put_down	Laserpointer neergelegd
+@id	ui.rule_line_colour	Lijnkleur
+@id	ui.automatic_rule_lines	Automatische lijnen
+@id	ui.the_lines_are_colour	De lijnen op de pagina zijn {colour}
+@id	ui.the_lines_are_the_theme_s_own_colour	De lijnen op de pagina gebruiken de eigen kleur van het thema
+@id	ui.colour_lines	{colour}e lijnen
+@id	ui.rotate_right_90	90° naar rechts draaien
+@id	ui.rotate_left_90	90° naar links draaien
+@id	ui.flip_horizontal	Horizontaal spiegelen
+@id	ui.flip_vertical	Verticaal spiegelen
+@id	ui.this_picture_cannot_be_turned_here	Deze afbeelding kan hier niet worden gedraaid of gespiegeld
+@id	ui.rotated_the_picture	Afbeelding gedraaid
+@id	ui.flipped_the_picture	Afbeelding gespiegeld
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	Afbeelding gedraaid. De penstreken op de pagina blijven staan.
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	Afbeelding gespiegeld. De penstreken op de pagina blijven staan.
+@id	ui.save_a_copy	Een kopie opslaan
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	Open eerst een pagina. Met een kopie opslaan kun je de pagina, de sectie of het notitieblok kopiëren.
+@id	ui.what_to_copy	Wat kopiëren
+@id	ui.this_section	Deze sectie
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	Naar deze map kopiëren
+@id	ui.folder	Map
+@id	ui.choose	Kiezen…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	De kopie krijgt een eigen map met de paginabestanden, afbeeldingen en penstreken, maar zonder opgeslagen versies of prullenbak. Het origineel blijft geopend en ongewijzigd.
+@id	ui.saved_a_copy_in_path	Kopie opgeslagen in {path}
+@id	ui.could_not_save_the_copy_why	Kopie opslaan mislukt: {why}
+@id	ui.choose_the_folder_for_the_copy	Kies de map voor de kopie
+@id	ui.this_notebook	Dit notitieblok
+@id	ui.save_the_copy	Kopie opslaan
+@id	ui.next_unread_2	Volgende\nongelezen
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	Ga naar de volgende pagina die is gewijzigd sinds je deze voor het laatst hebt gelezen
+@id	ui.mark_as_read_2	Markeren als\ngelezen
+@id	ui.mark_as_unread_2	Markeren als\nongelezen
+@id	ui.mark_this_page_as_read	Deze pagina markeren als gelezen
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	Deze pagina markeren als ongelezen om er later op terug te komen
+@id	ui.there_are_no_unread_pages	Er zijn geen ongelezen pagina’s.
+@id	ui.marked_as_read	Gemarkeerd als gelezen
+@id	ui.marked_as_unread	Gemarkeerd als ongelezen
+@id	ui.title_unread	{title}, ongelezen
+@id	ui.recent_edits_2	Recente wijzigingen
+@id	ui.see_the_pages_changed_lately	Recent gewijzigde pagina’s bekijken
+@id	ui.recent_edits	Recente wijzigingen
+@id	ui.all_open_notebooks	Alle geopende notitieblokken
+@id	ui.filter_by_title_section_or_notebook	Filteren op titel, sectie of notitieblok
+@id	ui.no_pages_were_changed_in_this_time	Er zijn in deze periode geen pagina’s gewijzigd.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	Deze pagina heeft geen eigen tijdstempel. Dit is het tijdstip waarop het bestand voor het laatst is gewijzigd.
+@id	ui.last_7_days	Afgelopen 7 dagen
+@id	ui.last_30_days	Afgelopen 30 dagen
+@id	ui.all_time	Altijd
+@id	ui.untitled_page	Pagina zonder titel
+@id	ui.place_separator	›
+@id	ui.filter	Filter
+@id	ui.version_saved_when	Versie opgeslagen {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	Een oudere, alleen-lezen versie. De pagina verandert niet tenzij je deze terugzet.
+@id	ui.this_version	Deze versie
+@id	ui.compare_with_the_page	Vergelijken met de pagina
+@id	ui.page_version_comparison_truncated	Alleen de eerste 4.000 niet-lege regels van elke versie worden vergeleken. Verderop kunnen nog wijzigingen staan.
+@id	ui.this_version_has_the_same_words_as_the_page	Deze versie bevat dezelfde woorden als de pagina.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	Regels met − staan alleen in deze versie. Regels met + staan alleen op de huidige pagina.
+@id	ui.restore_this_version	Deze versie terugzetten
+@id	ui.back_to_the_list	Terug naar de lijst
+@id	ui.preview	Voorbeeld
+@id	ui.cannot_open_that_version_error	Kan die versie niet openen: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	Het papierformaat, de afdrukrichting en de marges waarvoor deze pagina is opgemaakt
+@id	ui.size	Formaat
+@id	ui.auto_the_page_grows_with_what_is_on_it	Automatisch (de pagina groeit mee met de inhoud)
+@id	ui.custom_size	Aangepast formaat
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	Een automatische pagina heeft geen randen. Kies een formaat om het papier en de marges te zien.
+@id	ui.width_mm	Breedte (mm)
+@id	ui.height_mm	Hoogte (mm)
+@id	ui.orientation	Afdrukstand
+@id	ui.portrait	Staand
+@id	ui.landscape	Liggend
+@id	ui.margins_mm	Marges (mm)
+@id	ui.top_margin_mm	Boven
+@id	ui.bottom_margin_mm	Onder
+@id	ui.left_margin_mm	Links
+@id	ui.right_margin_mm	Rechts
+@id	ui.restore_default_margins	Standaardmarges herstellen
+@id	ui.the_page_is_written_on_size_turn	De pagina is opgemaakt voor {size}, {turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	De pagina is automatisch en groeit mee met de inhoud
+@id	ui.paper_letter	Letter
+@id	ui.paper_legal	Legal
+@id	ui.paper_tabloid	Tabloid
+@id	ui.paper_executive	Executive
+@id	ui.index_card_3_x_5_in	Indexkaart (3 x 5 inch)
+@id	ui.index_card_4_x_6_in	Indexkaart (4 x 6 inch)
+@id	ui.index_card_5_x_8_in	Indexkaart (5 x 8 inch)
+@id	ui.customize_tags	Labels aanpassen…
+@id	ui.customize_tags_title	Labels aanpassen
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	Maak je eigen labels, elk met een naam, symbool en kleur
+@id	ui.custom_tags_none_yet	Je hebt nog geen eigen labels.
+@id	ui.custom_tags_explained	Je labels worden opgeslagen in je instellingen en werken in elk notitieblok. Als je een label hernoemt, verandert het op elke regel waar het staat. Als je een label verwijdert, blijven de regels ongewijzigd, inclusief het labelwoord. Als je hetzelfde label opnieuw maakt, wordt het weer actief.
+@id	ui.tag_name	Labelnaam
+@id	ui.tag_symbol_for_name	Symbool voor {name}
+@id	ui.tag_colour_for_name	Kleur voor {name}
+@id	ui.move_name_up	{name} omhoog verplaatsen
+@id	ui.move_name_down	{name} omlaag verplaatsen
+@id	ui.remove_name	{name} verwijderen
+@id	ui.new_tag_name	Nieuwe labelnaam
+@id	ui.add_tag	Label toevoegen
+@id	ui.tag_name_added	Label {name} toegevoegd
+@id	ui.tag_name_removed	Label {name} verwijderd. De woorden op de regels waar het stond, blijven staan.
+@id	ui.the_word_written_in_the_page	Het woord dat op de pagina is geschreven
+@id	ui.could_not_save_your_tags_error	Je labels konden niet worden opgeslagen: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	Een kleur kiezen uit de inkt op de pagina
+@id	ui.no_ink_here	Hier staat geen inkt
+@id	ui.the_pen_takes_colour	De pen gebruikt de kleur {colour}
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	Kleurpipet neergelegd. De pen is weer zoals daarvoor.
+@id	ui.show_more_of_the_ribbon_to_the_left	Meer van het lint links weergeven
+@id	ui.show_more_of_the_ribbon_to_the_right	Meer van het lint rechts weergeven
+@id	ui.paragraph_spacing_options	Alinea-afstand opties…
+@id	ui.paragraph_spacing	Alinea-afstand
+@id	ui.space_before_points	Ruimte ervoor (punten)
+@id	ui.space_after_points	Ruimte erna (punten)
+@id	ui.least_line_height_points	Regelhoogte, minimaal (punten)
+@id	ui.spacing_mixed	Gemengd
+@id	ui.spacing_reset	Terugzetten
+@id	ui.spacing_limits	Elke waarde is een geheel aantal punten van 0 tot {max}. Laat een veld leeg om de huidige waarde van elke alinea te behouden.
+@id	ui.spacing_goes_on_text	Afstand geldt voor een alinea, kop, lijstitem of citaat
+@id	ui.paragraph_spacing_set	Alinea-afstand ingesteld
+@id	ui.reading_the_onenote_files	OneNote-bestanden lezen…
+@id	ui.the_import_stopped_unexpectedly	Het importeren is onverwacht gestopt
+@id	ui.portable_export_title	Draagbare export en delen
+@id	ui.portable_export_explanation	Bekijk een draagbare map met het geselecteerde notitieblok, bijbehorende bestanden en gekoppelde lokale pagina’s. Voorbereiden verstuurt geen gegevens en wijzigt de bron niet.
+@id	ui.portable_share_fallback	Delen via het systeem is nog niet geïntegreerd. Sla de export op en deel daarna de hele map via de app van je keuze. Een lokaal pad geeft geen toegang op afstand. Je hebt geen account nodig.
+@id	ui.portable_open_page	Open een pagina om te kiezen of je de pagina, sectie of het notitieblok wilt exporteren.
+@id	ui.portable_original_formats	Indeling: oorspronkelijke HTML- en CMGFM-bestanden, zonder conversie. Dit is een momentopname voor export, geen kopie opslaan of afdruk. Exporteren naar OneNote of PDF is hier niet mogelijk.
+@id	ui.portable_download_destination	Bestemming: de downloadmap van je browser. De gecontroleerde bestanden worden verpakt als ZIP. Pak de hele map uit voordat je deze opent in NoteCraft.
+@id	ui.portable_destination	Doelmap voor export
+@id	ui.portable_no_overwrite	Er wordt een nieuwe exportmap gemaakt. Bestaande bestanden worden nooit overschreven. Opgeslagen versies, prullenbakken en sjablonen worden niet meegenomen.
+@id	ui.portable_review	Export controleren
+@id	ui.portable_cancel	Export annuleren
+@id	ui.portable_review_summary	{title} | Pagina’s: {pages} | Bestanden: {files} | Bytes: {bytes}
+@id	ui.portable_dependencies	Inbegrepen gekoppelde inhoud buiten de geselecteerde scope. Controleer deze extra bestanden voordat je exporteert:
+@id	ui.portable_external_links	Externe koppelingen blijven behouden. De inhoud wordt niet gedownload en kan een netwerkverbinding of een andere app vereisen:
+@id	ui.portable_included_files	Inbegrepen bestanden
+@id	ui.portable_page_contents	Voorbeeld van paginainhoud
+@id	ui.portable_review_snapshot	Bij het opslaan wordt deze gecontroleerde momentopname gebruikt, inclusief niet-opgeslagen tekst op de pagina. Controleer opnieuw om latere wijzigingen mee te nemen. Deel alle geëxporteerde bestanden samen.
+@id	ui.portable_write	Gecontroleerde export opslaan
+@id	ui.portable_download_ready	Het gecontroleerde archief is overgedragen aan je browser om te downloaden.
+@id	ui.portable_saved	Export opgeslagen in {path}
+@id	ui.portable_no_snapshot	Controleer de export voordat je deze opslaat.
+@id	ui.portable_send_hint	Controleer een draagbare kopie van deze pagina voordat je die deelt
+@id	ui.ink_help_2	Inkt\nhulp
+@id	ui.ink_help_tip	Open de pagina over handschrift en tekenen in het welkomstnotitieblok
+@id	ui.ink_help_missing	De tekengids staat in het welkomstnotitieblok, dat niet geopend is. Voeg het opnieuw toe via de eerste-startprompt of open de map via Bestand > Openen.
+@id	ui.online_video_2	Online\nvideo
+@id	ui.online_video_tip	Een koppeling naar een onlinevideo op de pagina plaatsen
+@id	ui.online_video_title	Onlinevideo
+@id	ui.online_video_address	Video-adres
+@id	ui.online_video_line	Video ({site}): {address}
+@id	ui.online_video_explain	De pagina bevat een koppeling. Er wordt niets geladen totdat je erop klikt. De video wordt dan geopend in je browser.
+@id	ui.online_video_bad_address	Plak het adres van een onlinevideo, beginnend met https://
+@id	ui.online_video_inserted	Videokoppeling toegevoegd.
+@id	ui.ruler_2	Liniaal
+@id	ui.ruler_tip	Leg een liniaal op de pagina. Inkt die je langs de rand tekent, wordt recht. Sleep de liniaal om die te verplaatsen en sleep aan het ronde handvat om die te draaien. Druk op [ en ] (met Shift in stappen van 15 graden). Druk nogmaals om de liniaal weg te leggen.
+@id	ui.reader_focus_off	Uit
+@id	ui.reader_focus_one	1 regel
+@id	ui.reader_focus_three	3 regels
+@id	ui.reader_focus_five	5 regels
+@id	ui.reader_picture_without_description	Afbeelding (geen beschrijving)
+@id	ui.reader_picture_alt	Afbeelding: {alt}
+@id	ui.reader_handwriting_not_shown	Deze pagina bevat handschrift dat de lezer niet kan weergeven. Sluit de lezer om het te bekijken.
+@id	ui.reader_text_size	Tekengrootte
+@id	ui.reader_smaller	Kleiner
+@id	ui.reader_larger	Groter
+@id	ui.reader_smaller_text	Tekst kleiner maken
+@id	ui.reader_larger_text	Tekst groter maken
+@id	ui.reader_line_spacing	Regelafstand
+@id	ui.reader_less	Minder
+@id	ui.reader_more	Meer
+@id	ui.reader_less_space	Minder ruimte tussen regels
+@id	ui.reader_more_space	Meer ruimte tussen regels
+@id	ui.reader_line_focus	Regelfocus
+@id	ui.reader_close	Sluiten
+@id	ui.reader_close_tip	Terug naar de pagina (Escape)
+@id	ui.reader_read_aloud_not_available	Met Omhoog en Omlaag verplaats je de regelfocus. Voorlezen is nog niet beschikbaar: NoteCraft heeft op geen enkel platform een spraakdienst.
+@id	ui.immersive_reader_tip	Lees de pagina in grote, eenvoudige tekst met regelfocus. De pagina wordt niet gewijzigd.
+@id	ui.reader_open_a_page	Open een pagina om deze te lezen in de insluitende lezer.
+@id	ui.automatic_shapes_2	Automatische\nvormen
+@id	ui.automatic_shapes_tip	Als dit is ingeschakeld, worden lijnen, rechthoeken, ellipsen en driehoeken die je met de hand tekent netjes nagetekend zodra je de pen optilt. Ongedaan maken herstelt je oorspronkelijke tekening.
+@id	ui.automatic_shapes_on	Automatische vormen staan aan: eenvoudige lijnen, rechthoeken, ellipsen en driehoeken worden netjes nagetekend.
+@id	ui.automatic_shapes_off	Automatische vormen staan uit.
+@id	ui.auto_switch	Hulpmiddelen wisselen met pen en trackpad
+@id	ui.auto_switch_off	Automatisch wisselen staat uit: hulpmiddelen veranderen alleen wanneer je ze zelf kiest.
+@id	ui.auto_switch_not_saved	De keuze om met pen en trackpad tussen hulpmiddelen te wisselen kon niet worden opgeslagen: {error}
+@id	ui.auto_switch_on	Automatisch wisselen staat aan: de pen activeert een pen; typen of het trackpad legt die weer neer.
+@id	ui.auto_switch_tip	Als deze optie aanstaat, activeert een pen die de pagina aanraakt de laatst gebruikte pen. Door te typen of met het trackpad te klikken, leg je de pen weer neer.
+@id	ui.recognised_line	Als rechte lijn getekend. Ongedaan maken herstelt je oorspronkelijke tekening.
+@id	ui.recognised_rectangle	Als rechthoek getekend. Ongedaan maken herstelt je oorspronkelijke tekening.
+@id	ui.recognised_ellipse	Als ellips getekend. Ongedaan maken herstelt je oorspronkelijke tekening.
+@id	ui.recognised_triangle	Als driehoek getekend. Ongedaan maken herstelt je oorspronkelijke tekening.
+@id	ui.ink_replay_2	Inkt\nherhalen
+@id	ui.ink_replay_tip	Teken de penstreken op de pagina opnieuw, één voor één en in de oorspronkelijke volgorde. De pagina wordt niet gewijzigd.
+@id	ui.ink_replay_title	Inkt herhalen
+@id	ui.replay_restart	Opnieuw beginnen
+@id	ui.replay_previous	Vorige penstreek
+@id	ui.replay_previous_tip	Eén penstreek terug
+@id	ui.replay_pause	Pauzeren
+@id	ui.replay_pause_tip	Pauzeren (spatiebalk)
+@id	ui.replay_play	Afspelen
+@id	ui.replay_play_tip	Afspelen (spatiebalk)
+@id	ui.replay_next	Volgende penstreek
+@id	ui.replay_next_tip	Eén penstreek vooruit
+@id	ui.replay_speed	Snelheid {speed}x
+@id	ui.replay_speed_tip	Snelheid wijzigen: 0,5x, 1x, 2x of 4x
+@id	ui.replay_count	{shown} van {total} penstreken
+@id	ui.replay_close_tip	Herhalen stoppen en teruggaan naar de pagina (Escape)
+@id	ui.replay_order_note	Penstreken worden opnieuw getekend in de oorspronkelijke volgorde en met een gelijkmatige snelheid. NoteCraft bewaart de volgorde, niet de tijdstippen.
+@id	ui.replay_nothing_to_replay	Er staat geen inkt op deze pagina om opnieuw af te spelen.
+@id	ui.tabs_layout_tip	De secties van dit notitieblok als gekleurde tabbladen bovenaan de pagina weergeven. De boomstructuur blijft in het zijpaneel staan.
+@id	ui.tabs_layout_on	Secties worden als tabbladen boven de pagina weergegeven.
+@id	ui.tabs_layout_off	Secties worden alleen in de boomstructuur weergegeven.
+@id	ui.section_group_tab	{name} (groep)
+@id	ui.this_group_has_no_sections	Deze groep bevat geen secties.
+@id	ui.this_section_has_no_pages_yet	Er staan nog geen pagina’s in deze sectie.
+@id	ui.colour_dark_red	Donkerrood
+@id	ui.colour_red	Rood
+@id	ui.colour_orange	Oranje
+@id	ui.colour_yellow	Geel
+@id	ui.colour_light_green	Lichtgroen
+@id	ui.colour_green	Groen
+@id	ui.colour_light_blue	Lichtblauw
+@id	ui.colour_blue	Blauw
+@id	ui.colour_dark_blue	Donkerblauw
+@id	ui.colour_purple	Paars
+@id	ui.colour_bright_green	Felgroen
+@id	ui.colour_turquoise	Turkoois
+@id	ui.colour_pink	Roze
+@id	ui.colour_gray	Grijs
+@id	ui.font_colour	Tekstkleur
+@id	ui.font_colour_tip	De geselecteerde woorden of de tekst die je hierna typt een kleur geven
+@id	ui.text_highlight_colour	Tekstmarkeringskleur
+@id	ui.text_highlight_colour_tip	De geselecteerde woorden of de tekst die je hierna typt markeren met een kleur
+@id	ui.automatic_colour	Automatisch
+@id	ui.notebooks_folder	Map met notitieblokken
+@id	ui.notebooks_folder_hint	Notitieblokken in de gekozen map worden nu geopend. Nieuwe notitieblokken worden vanaf de volgende start daar opgeslagen. Er wordt niets verplaatst.
+@id	ui.change_notebooks_folder	Map met notitieblokken wijzigen…
+@id	ui.use_the_default_notebooks_folder	Standaardmap gebruiken
+@id	ui.choose_the_notebooks_folder	Map met notitieblokken kiezen
+@id	ui.could_not_save_the_notebooks_folder_error	Map met notitieblokken kon niet worden opgeslagen: {error}
+@id	ui.notebooks_folder_current	NoteCraft slaat nieuwe notitieblokken op in {folder}.
+@id	ui.window_native_only	Extra notitievensters zijn beschikbaar in de desktop-app. Open in deze browser of mobiele app een ander tabblad of een andere pagina.
+@id	ui.window_conflict_title	Deze pagina is elders gewijzigd
+@id	ui.window_conflict_detail	Je niet-opgeslagen wijzigingen zijn nog beschikbaar. Bewaar ze als een nieuwe pagina of verwijder ze en laad de nieuwere pagina opnieuw. Los dit op voordat je het venster sluit.
+@id	ui.window_keep_copy	Mijn wijzigingen bewaren als nieuwe pagina
+@id	ui.window_reload	Mijn wijzigingen verwijderen en opnieuw laden
+@id	ui.window_quick_title	Snelle notities - NoteCraft
+@id	ui.window_new_tip	Huidige pagina in een ander venster openen (Ctrl+M)
+@id	ui.window_quick_tip	Een blijvende snelle notitie maken (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	Dit notitievenster is niet beschikbaar in de renderthread.
+@id	ui.notebooks_folder_changed	De map met notitieblokken is nu {folder}.
+@id	ui.could_not_open_the_notebooks_folder_error	De map met notitieblokken kon niet worden geopend: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	Een ander programma heeft deze pagina gewijzigd. Laad de pagina opnieuw en dicteer daarna opnieuw.
+@id	voice.at_the_end_of_the_page_24302b0e	aan het einde van de pagina
+@id	voice.at_your_cursor_e3b613bb	op de cursorpositie
+@id	voice.browse_c1b20f52	Bladeren…
+@id	voice.cannot_create_the_voice_cache_error_05777284	De stemcache kan niet worden gemaakt: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	De map met lokale instellingen kan niet worden gevonden.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	De microfooninstellingen kunnen niet worden geopend: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	De pagina kan niet van schijf worden gelezen. Laad de pagina opnieuw en dicteer daarna opnieuw.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	De paginabron kan niet worden gelezen: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	De stemcache kan niet worden gevonden: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	De dicteerinstellingen kunnen niet worden opgeslagen: {error}
+@id	voice.check_your_setup_b61b421a	Controleer de instellingen
+@id	voice.chinese_15dc1886	Chinees
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	Kies een cursorpositie in de tekst van de alinea, buiten opmaakmarkeringen.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	Kies een cursorpositie buiten opmaakmarkeringen.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	Kies eerst een alinea voordat je tekst invoegt.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	Kies voordat je dicteert een alinea zonder inline-code of vergelijkingen.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	Kies een programma en een model om de installatie af te ronden.
+@id	voice.choose_a_speech_model_f18c2ce5	Kies een spraakmodel
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	Kies de spraakherkenner en een model om te beginnen met dicteren.
+@id	voice.choose_whisper_cli_db09c1c2	whisper-cli kiezen
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	Klik waar de tekst moet komen en kies opnieuw Invoegen.
+@id	voice.detect_automatically_25a36033	Automatisch detecteren
+@id	voice.dictate_3eaff69c	Dicteren
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	Dicteer op de cursorpositie of aan het einde van de pagina
+@id	voice.dictated_words_8c96e44a	Gedicteerde woorden
+@id	voice.dictation_2a7fe421	Dicteren
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	Dicteren ondersteunt momenteel alinea’s, koppen, citaten en tekst in lijsten.
+@id	voice.dictation_discarded_2159761f	Dicteren geannuleerd.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	Dicteertekst ingevoegd. Druk op Ctrl+Z om dit ongedaan te maken.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	Dicteren werkt op deze computer met whisper.cpp. Kies het programma whisper-cli en een spraakmodel dat je hebt gedownload. NoteCraft downloadt deze niet en verstuurt nooit audio.
+@id	voice.dictation_setup_6be1e51d	Dicteerinstellingen…
+@id	voice.dictation_setup_b70a0aa8	Dicteerinstellingen
+@id	voice.discard_36fff63c	Verwerpen
+@id	voice.dismiss_70afe9ef	Sluiten
+@id	voice.done_e9b450d1	Gereed
+@id	voice.done_editing_b4938456	Bewerken voltooid
+@id	voice.dutch_334a85f1	Nederlands
+@id	voice.enter_or_shortcut_25ef81f2	Enter of {shortcut}
+@id	voice.esc_1f7a4f9e	Esc
+@id	voice.finish_dictating_0f7d9f4b	Dicteren voltooien
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	Dicteren voltooien (Enter). Esc annuleert.
+@id	voice.finishing_90218af7	Bezig met afronden…
+@id	voice.found_bbba8413	Gevonden
+@id	voice.french_44389f6a	Frans
+@id	voice.german_da91388c	Duits
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	Je stem is gehoord. Hardste geluid: {decibels} dB.
+@id	voice.insert_here_1fe34d33	Hier invoegen
+@id	voice.insert_on_this_page_f7f93d5b	Op deze pagina invoegen
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	Voeg de gedicteerde woorden eerst in of verwerp ze
+@id	voice.italian_485b57ad	Italiaans
+@id	voice.japanese_9239c22d	Japans
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	Plaats de map met instellingen buiten de notitieblokken voordat je dicteren inschakelt.
+@id	voice.korean_dec66c5b	Koreaans
+@id	voice.language_89b86ab0	Taal
+@id	voice.listening_dc353487	Luistert
+@id	voice.loading_the_model_45a4f448	Model laden…
+@id	voice.microphone_24280537	Microfoon
+@id	voice.microphone_level_7b9bf79a	Microfoonniveau
+@id	voice.microphone_settings_2a04af24	Microfooninstellingen
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	Modellen waarvan de naam eindigt op .en herkennen alleen Engels.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	Er is geen audio van de microfoon ontvangen. Controleer de geselecteerde microfoon en de systeemtoestemming voor de microfoon.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	Er komt nog geen geluid van de microfoon. Controleer of de juiste microfoon is geselecteerd en niet is gedempt.
+@id	voice.no_speech_was_recognized_7ff9a913	Er is geen spraak herkend.
+@id	voice.not_found_475c8486	Niet gevonden
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft kan je microfoon niet horen. Controleer of die is aangesloten en niet is gedempt, of de juiste microfoon is gekozen in de dicteerinstellingen en of {system} desktopapps toegang geeft.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft kon de pagina niet opslaan en kan de gedicteerde woorden er daarom nog niet aan toevoegen.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	Open een pagina om in te dicteren.
+@id	voice.open_system_microphone_settings_11e3ebb5	Microfooninstellingen van {system} openen
+@id	voice.page_view_6a49efac	Paginaview
+@id	voice.portuguese_23882c57	Portugees
+@id	voice.preview_going_place_2eeaa180	Voorbeeld, gaat naar {place}
+@id	voice.ready_to_insert_place_7f3f4d09	Klaar om in te voegen op {place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	Spraakherkenning duurde te lang. Een kleiner model, zoals base of tiny, werkt sneller.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	Spraakherkenningsprogramma (whisper-cli)
+@id	voice.refresh_56e3badc	Vernieuwen
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	Open de app opnieuw om een nieuwe doelreeks te starten.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	Ga terug naar de pagina voordat je gaat dicteren.
+@id	voice.say_something_9aa1505d	Zeg iets…
+@id	voice.shortcut_e2012dea	Sneltoets
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	De woorden vóór het invoegen ter controle weergeven
+@id	voice.spanish_8df7f1b3	Spaans
+@id	voice.speech_model_3c5f0bfe	Spraakmodel
+@id	voice.starting_the_microphone_26a22bd2	Microfoon starten…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	Ga terug naar de pagina om te dicteren.
+@id	voice.system_default_9d8d3808	Systeemstandaard
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	Druk op {shortcut} om te beginnen en nogmaals om te stoppen, of houd de toets ingedrukt terwijl je spreekt.
+@id	voice.test_microphone_49e76fed	Microfoon testen
+@id	voice.test_recognizer_f042c45f	Spraakherkenner testen
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	De computer liep achter tijdens de opname. Probeer het opnieuw. Sluit drukke apps als dit blijft gebeuren.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	Het getoonde concept is niet de goedgekeurde versie. Controleer het opnieuw voordat je het invoegt.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	De microfoon verstuurt audio, maar er is stilte. Controleer de dempknoppen en of de juiste microfoon is gekozen.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	De pagina is gewijzigd terwijl je sprak. Klik waar de woorden moeten komen en kies opnieuw Invoegen.
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	De pagina of cursor is gewijzigd. De woorden zijn op de huidige cursorpositie ingevoegd. Druk op Ctrl+Z om dit ongedaan te maken.
+@id	voice.the_page_closed_fc708395	De pagina is gesloten.
+@id	voice.the_paragraph_closed_868b6d17	De alinea is afgesloten.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	De spraakherkenner en het model werken.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	De spraakherkenner is niet goed ingesteld. Open de dicteerinstellingen om het programma en model te controleren.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	De spraakherkenner, het model, de taal, de microfoon en de sneltoets voor dicteren op pagina’s.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	De stemcache staat in een notitieblok. Kies een lokale map met instellingen buiten de notitieblokken.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	De tekst is langer dan 64 KiB. Kort deze in voordat je de tekst invoegt.
+@id	voice.there_are_no_words_to_insert_d397d6a5	Er zijn geen woorden om in te voegen.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	Deze woorden waren bedoeld voor de paginatitel "{title}"
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	Deze woorden waren bedoeld voor de pagina "{title}". Kies Invoegen op deze pagina om ze hier te plaatsen.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	Deze woorden vormen een paginalabel. Pas de labelmarkering aan voordat je ze invoegt.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	Op deze cursorpositie kan de bestaande tekst niet behouden blijven. Klik onder de pagina om de woorden achteraan toe te voegen.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	Deze pagina-indeling kan deze letterlijke woorden nog niet behouden. Bewerk de leestekens in het concept of kopieer het concept voordat je het verwerpt.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	Deze pagina is hier alleen-lezen, dus dicteren kan er geen tekst in plaatsen.
+@id	voice.try_again_042c862e	Opnieuw proberen
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	Probeer het opnieuw, iets dichter bij de microfoon.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	Waar je whisper-cli en een model kunt vinden
+@id	voice.your_system_3a1356ff	je systeem
+@id	voice.layout_would_shift	Deze invoeging zou de indeling van alinea’s of tabellen verschuiven. Voeg één regel in of klik onder de pagina om de woorden achteraan toe te voegen.
+@id	voice.target_changed_review_required	De pagina of cursor is gewijzigd. Controleer de woorden en kies Invoegen om de huidige positie te gebruiken.
+@id	voice.multiline_needs_line_end	Voor meerdere regels moet de cursor aan het einde van een alinea staan. Verplaats de cursor daarheen of klik onder de pagina om de woorden achteraan toe te voegen.
+@id	ui.merge_cells	Cellen\nsamenvoegen
+@id	ui.merge_cells_tip	Maak van de geselecteerde cellen één cel. De tekst blijft behouden in leesvolgorde.
+@id	ui.split_cells	Cellen\nsplitsen
+@id	ui.split_cells_tip	Splits de samengevoegde cel waarin de cursor staat weer in afzonderlijke cellen. De tekst blijft in de eerste cel staan.
+@id	ui.pick_two_or_more_cells_to_merge	Selecteer minstens twee cellen om samen te voegen. Sleep eerst over de cellen.
+@id	ui.these_cells_cannot_be_merged	Deze cellen kunnen niet worden samengevoegd.
+@id	ui.the_cells_are_merged	De cellen zijn samengevoegd.
+@id	ui.this_cell_is_not_merged	Deze cel is niet samengevoegd.
+@id	ui.the_merged_cell_is_split	De samengevoegde cel is gesplitst.
+@id	ui.account	Account
+@id	ui.account_signed_out	Je bent niet aangemeld en dat is ook niet nodig.
+@id	ui.account_no_account_needed	NoteCraft heeft geen account nodig. Je notitieblokken zijn mappen op deze computer en alles werkt zonder aanmelden.
+@id	ui.account_no_online_services	Deze versie maakt geen verbinding met online diensten. Er zijn geen accounts om toe te voegen, te koppelen of af te melden. Online notitieblokken zijn nog niet beschikbaar.
+@id	ui.your_name_on_your_changes	Je naam bij je wijzigingen
+@id	ui.your_name_on_your_changes_hint	Als je hier een naam opgeeft, wordt die voortaan vermeld op elke pagina die je wijzigt. Zo kun je je pagina’s vinden via Geschiedenis > Zoeken op auteur. De naam wordt opgeslagen in de instellingen van deze computer en opgenomen in de pagina’s die je wijzigt, zodat die ook in kopieën blijft staan. Op eerder gewijzigde pagina’s blijft de bestaande naam staan.
+@id	ui.your_name	Naam
+@id	ui.keep_this_name	Deze naam bewaren
+@id	ui.keep_no_name	Geen naam gebruiken
+@id	ui.your_changes_are_marked_name	Je wijzigingen zijn gemarkeerd met {name}.
+@id	ui.your_changes_are_marked_with_no_name	Je wijzigingen zijn niet met een naam gemarkeerd.
+@id	ui.find_by_author	Zoeken op\nauteur
+@id	ui.find_by_author_tip	De pagina’s tonen die elke persoon heeft gewijzigd
+@id	ui.hide_authors	Auteurs\nverbergen
+@id	ui.hide_authors_tip	De naam van de auteur onder de paginatitel verbergen. De namen blijven wel op de pagina staan.
+@id	ui.who_changed_a_page_is_hidden	De auteur van een pagina wordt verborgen. De namen blijven wel op de pagina staan.
+@id	ui.who_changed_a_page_is_shown_under_its_title	De auteur van een pagina wordt onder de titel weergegeven.
+@id	ui.find_by_author_title	Zoeken op auteur
+@id	ui.find_by_author_hint	Een pagina vermeldt de naam van iedereen die er een wijziging met naam op heeft opgeslagen via Bestand > Account. Kies een naam om diens pagina’s te bekijken.
+@id	ui.no_page_keeps_a_name_yet	Geen van de geopende notitieblokken bevat al pagina’s met een naam. Stel een naam in via Bestand > Account. Pagina’s die je daarna wijzigt, krijgen die naam.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	Onbekende auteur ({n})
+@id	ui.unknown_author_tip	Pagina’s die niet zijn gewijzigd door iemand die een naam heeft opgeslagen: geschreven voordat namen werden bijgehouden, geïmporteerd of gewijzigd door een ander programma.
+@id	ui.pages_changed_by_name	Pagina’s gewijzigd door {name}
+@id	ui.pages_whose_author_is_unknown	Pagina’s waarvan de auteur onbekend is
+@id	ui.back_to_the_names	Terug naar de namen
+@id	ui.changed_by_names	Gewijzigd door {names}
+@id	ui.changed_by_names_last_by_name	Gewijzigd door {names}; laatst door {name}
+@id	ui.stickers	Stickers
+@id	ui.stickers_tip	Een sticker op de pagina plaatsen
+@id	ui.stickers_gallery	Stickers
+@id	ui.sticker_star	Stersticker
+@id	ui.sticker_heart	Hartsticker
+@id	ui.sticker_check	Vinkjesticker
+@id	ui.sticker_smile	Sticker met lachend gezicht
+@id	ui.sticker_sun	Zonsticker
+@id	ui.sticker_lightbulb	Gloeilampsticker
+@id	ui.sticker_warning	Waarschuwingssticker
+@id	ui.sticker_question	Vraagtekensticker
+@id	ui.sticker_flower	Bloemensticker
+@id	ui.sticker_trophy	Bekersticker
+@id	ui.sticker_rainbow	Regenboogsticker
+@id	ui.sticker_pin	Speldsticker
+@id	ui.cannot_add_the_sticker_error	Sticker toevoegen mislukt: {error}
+@id	ui.added_the_name_sticker	Toegevoegd: {name}.
+@id	ui.meeting_details_tip	De gegevens van een vergadering uit een agenda-bestand op de pagina plaatsen
+@id	ui.meeting_details_title	Vergadergegevens
+@id	ui.meetings_from_file	Vergaderingen uit agendabestand {file}
+@id	ui.meeting_details_privacy	NoteCraft leest alleen dit bestand. Het maakt geen verbinding met een agendaservice en verstuurt niets.
+@id	ui.previous_day	Vorige dag
+@id	ui.next_day	Volgende dag
+@id	ui.no_meetings_on_this_day	Geen vergaderingen op deze dag.
+@id	ui.meeting_details_preview	Dit wordt op de pagina geplaatst:
+@id	ui.insert_meeting_details	Gegevens invoegen
+@id	ui.choose_another_calendar_file	Een ander agendabestand kiezen
+@id	ui.choose_a_calendar_file	Een agendabestand kiezen
+@id	ui.calendar_files	Agendabestanden
+@id	ui.meeting_details_added	De vergadergegevens staan op de pagina.
+@id	ui.meeting_file_too_large	Dit agendabestand is te groot om te lezen.
+@id	ui.meeting_file_has_no_events	Dit bestand bevat geen gebeurtenissen die NoteCraft kan lezen. Is het een iCalendar-bestand (.ics)?
+@id	ui.meeting_file_unreadable_error	Agendabestand kan niet worden gelezen: {error}
+@id	ui.meeting_to	tot
+@id	ui.meeting_with_no_title	Vergadering zonder titel
+@id	ui.meeting_when	Wanneer
+@id	ui.meeting_where	Waar
+@id	ui.meeting_link	Koppeling
+@id	ui.meeting_organizer	Organisator
+@id	ui.meeting_participants	Deelnemers
+@id	ui.meeting_recurrence	Herhaling
+@id	ui.meeting_repeats	Ja, dit is een van de vergaderingen
+@id	ui.meeting_repeats_not_followed	Ja, maar NoteCraft kan de herhaling niet weergeven. Dit is de eerste vergadering.
+@id	ui.meeting_agenda	Agenda
+@id	ui.dock_to_desktop_tip	Maak het venster een smalle kolom aan de zijkant van het scherm, boven andere vensters, zodat je ernaast notities kunt maken. Kies opnieuw om het venster terug te zetten.
+@id	ui.the_window_is_docked	Aan de rechterkant van het scherm vastgezet. Andere vensters worden niet opzijgeschoven. Kies opnieuw voor Vastzetten op bureaublad om het venster terug te zetten.
+@id	ui.the_window_is_undocked	Het venster is teruggezet.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	De schermgrootte is hier onbekend, dus het venster kan niet worden vastgezet.
+@id	ui.back_to_notes	Terug naar notities
+@id	ui.recycle_bin_explainer	Verwijderde pagina’s, secties en sectiegroepen komen hier terecht. Zet een item terug om het op de oorspronkelijke plek terug te zetten.
+@id	ui.recycle_bin_deleted_from	{when} verwijderd uit {place}
+@id	ui.recycle_bin_deleted_at	Verwijderd {when}
+@id	ui.delete_permanently_ellipsis	Definitief verwijderen…
+@id	ui.add_page_empty_hint	Kies hierboven Pagina toevoegen om te beginnen.
+@id	ui.search_scope_all_notebooks	Zoeken in alle notitieblokken. Druk op Enter om de geselecteerde pagina te openen. Gebruik Omhoog en Omlaag om te kiezen.
+@id	ui.all_sections	Alle secties
+@id	ui.reset_zoom	Zoom herstellen
+@id	ui.new_version_title	NoteCraft {version} is beschikbaar
+@id	ui.new_version_body	Je gebruikt NoteCraft {current}. De nieuwste versie staat op de releasepagina.
+@id	ui.new_version_open_releases	Releasepagina openen
+@id	ui.new_version_later	Later
+@id	ui.update_prompt.available	{app} {version} is beschikbaar, met de nieuwste functies en foutoplossingen.
+@id	ui.update_prompt.newest_available	{app} {version} is de nieuwste beschikbare versie.
+@id	ui.update_prompt.by_developer	door {developer}
+@id	ui.update_prompt.version_change	v{from} naar {to}
+@id	ui.update_prompt.whats_new	Wat is er nieuw
+@id	ui.update_prompt.download	Downloaden
+@id	ui.update_prompt.later	Later
+@id	ui.update_prompt.dismiss	Sluiten
+@id	ui.update_prompt.all_releases	Alle releases staan op {url}
+@id	ui.update_prompt.update	Bijwerken
+@id	ui.update_prompt.restart_to_update	Opnieuw starten om bij te werken
+@id	ui.update_prompt.update_and_restart	Bijwerken en opnieuw starten
+@id	ui.update_prompt.downloading	Update downloaden en installeren…
+@id	ui.update_prompt.close	Sluiten
+@id	ui.appearance_and_language	Weergave en taal
+@id	ui.notebook_storage	Opslag van notitieblokken
+@id	ui.local_notebook	Lokaal notitieblok
+@id	ui.expand_navigation_node	{title} uitklappen
+@id	ui.collapse_navigation_node	{title} inklappen
+@id	ui.find_in_current_note	In huidige notitie zoeken
+@id	ui.find_on_this_page	Op deze pagina zoeken
+@id	ui.search_prompt	Typ om notities te zoeken.
+@id	ui.copy_text_from_picture	Tekst uit afbeelding kopiëren
+@id	ui.copy_text_from_this_printout_page	Tekst van deze afdrukpagina kopiëren
+@id	ui.copy_text_from_all_printout_pages	Tekst van alle afdrukpagina’s kopiëren
+@id	ui.copy_text	Tekst kopiëren
+@id	ui.choose_the_models_folder	Map met modellen kiezen
+@id	ui.picture_text_reading	Tekst in afbeelding lezen…
+@id	ui.picture_text_reading_page_of	Tekst van pagina {done} van {total} lezen…
+@id	ui.picture_text_review	Controleer de tekst en pas deze desgewenst aan. Kopieer de tekst daarna.
+@id	ui.picture_text_none_found	Er is geen tekst gevonden in deze afbeelding.
+@id	ui.picture_text_none_in_printout	Er is geen tekst gevonden in deze afdruk.
+@id	ui.picture_text_not_set_up	Tekstherkenning is niet ingesteld. Deze functie werkt op deze computer met de modelbestanden text-detection.onnx en text-recognition.onnx. Kies de map waarin ze staan. Er wordt niets geüpload.
+@id	ui.picture_text_failed	De tekst kon niet worden gelezen: {error}
+@id	ui.picture_text_reading_stopped	Lezen is gestopt voordat het was voltooid
+@id	ui.picture_text_language	Leest gedrukte tekst in het Latijnse alfabet, zoals Engels, Frans of Spaans. Je afbeeldingen blijven ongewijzigd.
+@id	ui.picture_text_copied	De tekst staat op het klembord.
+@id	ui.picture_text_models_folder_incomplete	In deze map staan niet de bestanden text-detection.onnx en text-recognition.onnx.
+@id	ui.image_text_detect	Tekst herkennen
+@id	ui.image_text_hide	Herkenning verbergen
+@id	ui.image_text_none_yet	Er is nog geen tekst uit deze afbeelding gelezen.
+@id	ui.image_text_models_not_set	Stel eerst de modellen voor tekstherkenning in: kies de map met OCR-modellen bij Tekst uit afbeelding kopiëren.
+@id	ui.image_text_detect_first	Lees eerst de tekst: kies Tekst herkennen bij deze afbeelding.
+@id	ui.save_ocr_file	Dit OCR-bestand opslaan
+@id	ui.image_text_convert_text	Omzetten naar tekst
+@id	ui.image_text_convert_equation	Omzetten naar vergelijking
+@id	ui.image_text_convert_permanent	(!) Definitief omzetten
+@id	ui.image_text_why_page_format	Hiervoor moet eerst de pagina-indeling worden gekozen. De pagina bevat nog geen tekstconversie.
+@id	ui.image_text_why_equation_model	Hiervoor is een formulemodel nodig. Er is nog geen model gekozen.
+@id	ui.choose_the_ocr_models_folder	Kies de map met modellen voor tekstherkenning
+@id	ui.picture_text_copy_failed	De tekst kon niet naar het klembord worden gekopieerd: {error}
+@id	ui.print	Afdrukken
+@id	ui.print_what	Wat afdrukken
+@id	ui.print_this_page	Deze pagina
+@id	ui.print_this_section	Alle pagina’s van deze sectie
+@id	ui.print_paper	Papier
+@id	ui.print_portrait	Staand
+@id	ui.print_landscape	Liggend
+@id	ui.print_margins_mm	Marges (mm)
+@id	ui.print_top	Boven
+@id	ui.print_right	Rechts
+@id	ui.print_bottom	Onder
+@id	ui.print_left	Links
+@id	ui.print_fit_width	Passend maken op de papierbreedte
+@id	ui.print_printer	Printer
+@id	ui.print_default_printer	De standaardprinter
+@id	ui.print_no_printers	Er zijn geen printers gevonden. Je kunt wel opslaan als PDF.
+@id	ui.print_copies	Exemplaren
+@id	ui.print_drawing	Pagina-indeling maken…
+@id	ui.print_drawing_page_of	Pagina {done} van {total} indelen…
+@id	ui.print_drawing_stopped	Indelen is gestopt voordat het was voltooid
+@id	ui.print_failed	De pagina kon niet worden ingedeeld: {error}
+@id	ui.print_preview	Afdrukvoorbeeld
+@id	ui.print_previous_sheet	Vorig blad
+@id	ui.print_next_sheet	Volgend blad
+@id	ui.print_sheet_of	Blad {sheet} van {total}
+@id	ui.print_cut_off	De notitie is breder dan het papier. Alles voorbij de rechtermarge wordt niet afgedrukt. Schakel Passend maken op de papierbreedte in om alles af te drukken.
+@id	ui.print_send	Afdrukken
+@id	ui.print_sending	Naar de printer verzenden…
+@id	ui.print_sent	Naar de printer verzonden.
+@id	ui.print_send_failed	De printer heeft de afdruktaak niet aangenomen: {error}
+@id	ui.print_save_as_pdf	Opslaan als PDF
+@id	ui.print_saved_pdf	PDF opgeslagen als {path}.
+@id	ui.print_could_not_save_pdf	De PDF kon niet worden opgeslagen: {error}
+@id	ui.print_save_first	De pagina kon niet worden opgeslagen en is daarom niet afgedrukt.
+@id	ui.zoom_out_tip	Pagina verkleinen (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	Pagina vergroten (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	Huidige zoomniveau van de pagina. Kies een ander niveau.
+@id	ui.page_colour_tip	De achtergrondkleur van deze pagina
+@id	ui.rule_lines	Lijnen
+@id	ui.custom_paper_mm	Aangepast, {w} x {h} mm
+@id	ui.full_page_off_tip	De pagina het volledige venster laten vullen (F11). De pagina blijft hetzelfde; alleen de notitieblokken en pagina’s worden verborgen.
+@id	ui.full_page_on_tip	Notitieblokken en pagina’s weergeven (F11)
+@id	ui.zoom_level	Zoomniveau
+@id	ui.modify_named_tool	{tool} aanpassen
+@id	ui.thickness_now	Dikte: {size}
+@id	ui.colour_now	Kleur: {colour}
+@id	ui.delete_tool_confirm	Dit hulpmiddel van de werkbalk verwijderen? De penstreken op pagina’s blijven staan.
+@id	ui.keep_tool	Hulpmiddel behouden
+@id	ui.keep_tool_tip	Het hulpmiddel op de werkbalk laten staan
+@id	ui.delete_tool_ellipsis	Hulpmiddel verwijderen…
+@id	ui.pressure_why	Waarom?
+@id	ui.pressure_on	Drukgevoeligheid aan
+@id	ui.pressure_off	Drukgevoeligheid uit
+@id	ui.dark_grey	donkergrijs
+@id	ui.mid_grey	middengrijs
+@id	ui.light_grey	lichtgrijs
+@id	ui.pale_grey	bleekgrijs
+@id	ui.white	wit
+@id	ui.dark_red	donkerrood
+@id	ui.amber	amber
+@id	ui.pale_yellow	lichtgeel
+@id	ui.dark_green	donkergroen
+@id	ui.light_green	lichtgroen
+@id	ui.teal	blauwgroen
+@id	ui.aqua	aqua
+@id	ui.navy	marineblauw
+@id	ui.sky_blue	hemelsblauw
+@id	ui.light_blue	lichtblauw
+@id	ui.violet	violet
+@id	ui.plum	pruim
+@id	ui.pink	roze
+@id	ui.light_pink	lichtroze
+@id	ui.brown	bruin
+@id	ui.tan	beige
+@id	ui.orange_2	oranje
+@id	ui.purple_2	paars
+@id	ui.magenta_2	magenta
+@id	ui.current_page	Huidige pagina
+@id	ui.saved_version	Opgeslagen versie
+@id	ui.saved_when	Opgeslagen {when}
+@id	ui.the_page_as_it_is_now	De huidige pagina
+@id	ui.current_page_explainer	Dit is de pagina zoals die er nu uitziet. Kies een opgeslagen versie in de lijst om deze hier te bekijken en met de pagina te vergelijken.
+@id	ui.saved_version_when	Opgeslagen versie, {when}
+@id	ui.return_to_page	Terug naar pagina
+@id	ui.stamp_tip_example	{what}. Wordt ingevoegd: {example}
+@id	ui.date_and_time	Datum en tijd
+@id	ui.this_picture	Deze afbeelding
+@id	ui.select_note_container	Notitiekader selecteren
+@id	ui.this_box	Dit kader
+@id	ui.lock_page_named	“{title}” vergrendelen als alleen-lezen
+@id	ui.unlock_page_named	“{title}” ontgrendelen
+@id	ui.name_options	Opties voor {name}
+@id	ui.insert_a_picture_from	Een afbeelding invoegen uit
+@id	ui.start_from_an_equation	Beginnen met een vergelijking
+@id	ui.font_mixed_tip	De geselecteerde woorden gebruiken meerdere lettertypen of tekengroottes
+@id	ui.font_default_tip	Het eigen lettertype en de tekengrootte van de pagina worden gebruikt
+@id	ui.paragraph_row	Alinea
+@id	ui.add_the_first_page	Eerste pagina toevoegen
+@id	ui.the_page_title_is_hidden	De paginatitel is verborgen. Schakel Weergave > Paginatitel verbergen uit om de titel te tonen.
+@id	ui.notebooks_switch	Van notitieblok wisselen
+@id	ui.notebooks_switch_hint	Gebruik Omhoog en Omlaag om te kiezen, Enter om te openen en Escape om te blijven.
+@id	ui.copy_link_to_notebook	Koppeling naar notitieblok kopiëren
+@id	ui.copy_link_to_section_group	Koppeling naar sectiegroep kopiëren
+@id	ui.copy_link_to_section	Koppeling naar sectie kopiëren
+@id	ui.paste_options	Plakopties
+@id	ui.keep_source_formatting	Bronopmaak behouden
+@id	ui.keep_text_only	Alleen tekst behouden
+@id	ui.pasted_as_text	Als tekst geplakt
+@id	ui.it_is_at_the_top_of_its_box	Dit staat al bovenaan het kader.
+@id	ui.it_is_at_the_bottom_of_its_box	Dit staat al onderaan het kader.
+@id	ui.page_cut_paste_it	“{title}” geknipt. Plak de pagina op een pagina of in een sectie.
+@id	ui.page_copied_paste_it	“{title}” gekopieerd. Plak de pagina op een pagina of in een sectie.
+@id	ui.the_page_held_is_no_longer_there	De geknipte of gekopieerde pagina bestaat niet meer.
+@id	ui.a_page_cannot_go_inside_itself	Een pagina kan niet in zichzelf worden geplakt.
+@id	ui.paste_page	Pagina plakken
+@id	ui.the_copy_is_last_in_the_section	De kopie is gemaakt onderaan de sectie. Deze kon niet na die pagina worden geplaatst.
+@id	ui.this_section_group	Deze sectiegroep
+@id	ui.this_section_group_name	Deze sectiegroep ({name})
+@id	ui.sort_by	Sorteren op
+@id	ui.sort_best_match	Beste overeenkomst
+@id	ui.sort_page_title	Paginatitel
+@id	ui.sort_recently_changed	Recent gewijzigd
+@id	ui.the_note_container_is_selected	Het notitiekader is geselecteerd. Druk nogmaals op Ctrl+A om de hele pagina te selecteren.
+@id	ui.the_whole_page_is_selected	De hele pagina is geselecteerd.
+@id	ui.this_page_has_one_note_container	Deze pagina bevat één notitiekader.
+@id	ui.this_is_the_last_note_container	Dit is het laatste notitiekader op de pagina.
+@id	ui.this_is_the_first_note_container	Dit is het eerste notitiekader op de pagina.
+@id	ui.that_note_container_has_nothing_to_write_in	Er staat geen tekst in dat notitiekader.
+@id	ui.print_the_page_ctrl_p	Pagina afdrukken (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	Voorbeeld van de afdruk van de pagina
+@id	ui.tags_group_by	Groeperen op
+@id	ui.tags_group_tag_name	Labelnaam
+@id	ui.tags_group_section	Sectie
+@id	ui.tags_group_page	Pagina
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	Samenvattingspagina maken
+@id	ui.create_summary_page_hint	Schrijf de hier vermelde regels op een nieuwe pagina in deze sectie, met bij elke regel een koppeling naar de bijbehorende pagina
+@id	ui.open_a_section_for_the_summary_page	Open eerst een sectie. Daar wordt de samenvattingspagina gemaakt.
+@id	ui.tags_summary_page_title	Tagoverzicht
+@id	ui.summary_page_created	De samenvattingspagina is gemaakt, met een koppeling naar de pagina van elke regel.
+@id	ui.up_to_name	Omhoog naar {name}
+@id	ui.this_section_group_has_no_sections_yet	Deze sectiegroep bevat nog geen secties.
+@id	ui.no_sections_in_this_group_yet	Deze groep bevat nog geen secties.
+@id	ui.add_the_first_section	Eerste sectie toevoegen
+@id	ui.page_list_on_right	Paginalijst rechts
+@id	ui.page_list_on_right_tip	Toon in de tabbladindeling de paginalijst rechts van de pagina in plaats van links
+@id	ui.page_list_on_the_right	De paginalijst staat rechts van de pagina.
+@id	ui.page_list_on_the_left	De paginalijst staat links van de pagina.
+@id	ui.quick_notes	Snelle notities
+@id	ui.quick_notes_row_hint	De sectie waarin je snelle notities worden bewaard
+@id	ui.no_quick_notes_yet	Er zijn nog geen snelle notities. De snelle notities die je maakt, worden hier bewaard.
+@id	ui.quick_notes_section	Sectie voor snelle notities
+@id	ui.quick_notes_notebook	Het notitieblok voor snelle notities
+@id	ui.quick_notes_go_to	Nieuwe snelle notities worden opgeslagen in {place}.
+@id	ui.quick_notes_go_to_the_default	Nieuwe snelle notities worden opgeslagen in het notitieblok Snelle notities.
+@id	ui.quick_notes_section_missing	De gekozen sectie voor snelle notities bestaat niet meer. Kies een andere via Bestand > Opties.
+@id	ui.quick_notes_section_hint	Bestaande snelle notities blijven op de plek waar ze zijn opgeslagen.
+@id	ui.quick_notes_need_a_section	Snelle notities worden in een sectie opgeslagen. Kies een van de vermelde secties.
+@id	ui.open_quick_notes	Snelle notities openen
+@id	ui.always_use_a_template	Altijd een sjabloon gebruiken
+@id	ui.no_default_template	Geen sjabloon: lege pagina’s
+@id	ui.section_template_missing_short	Sjabloon bestaat niet meer
+@id	ui.template_for_new_pages	Sjabloon voor nieuwe pagina’s in deze sectie
+@id	ui.always_use_a_template_hint	Pagina toevoegen en Ctrl+N starten hier met dit sjabloon. Bestaande pagina’s in de sectie worden niet gewijzigd.
+@id	ui.section_template_is_gone	Nieuwe pagina: het sjabloon waarmee deze sectie pagina’s maakt, bestaat niet meer. De pagina is daarom leeg.
+@id	ui.new_pages_here_start_from	Nieuwe pagina’s in deze sectie gebruiken {name}.
+@id	ui.new_pages_here_start_blank	Nieuwe pagina’s in deze sectie zijn leeg.
+@id	ui.pages_picked	Geselecteerde pagina’s: {count}. Verplaatsen of kopiëren neemt ze samen mee. Klik ergens om de selectie op te heffen.
+@id	ui.no_pages_picked	Er zijn geen pagina’s geselecteerd.
+@id	ui.move_or_copy_pages_to	De {count} geselecteerde pagina’s verplaatsen of kopiëren naar:
+@id	ui.pages_moved	Pagina’s verplaatst: {count}.
+@id	ui.pages_copied	Pagina’s gekopieerd: {count}.
+@id	ui.or_link_to_a_place_in_your_notebooks	Of maak een koppeling naar een locatie in je notitieblokken:
+@id	ui.find_a_notebook_section_or_page	Notitieblok, sectie of pagina zoeken
+@id	ui.more_places_type_to_narrow	Meer locaties: typ meer letters van de naam om de lijst te verfijnen.
+@id	ui.no_place_has_those_words	Geen notitieblok, sectie of pagina bevat die woorden.
+@id	ui.pin_results	Zoekresultaten vastzetten
+@id	ui.pin_results_hint	Toon deze resultaten naast de pagina terwijl je ze opent
+@id	ui.search_results	Zoekresultaten
+@id	ui.close_the_pinned_results	Vastgezette resultaten sluiten
+@id	ui.pinned_results_about	“{query}” in {scope}: {count} gevonden
+@id	ui.image_text_read_failed	De tekst in de afbeeldingen kon niet worden gelezen. Probeer het opnieuw.
+@id	ui.eraser_stroke	Penstreekgum
+@id	ui.eraser_small	Kleine gum
+@id	ui.eraser_medium	Middelgrote gum
+@id	ui.eraser_large	Grote gum
+@id	ui.eraser_now	Gum: {eraser}
+@id	ui.eraser_options	Gumopties
+@id	ui.eraser_chosen	{eraser} geselecteerd.
+@id	ui.rotate_ink	Draaien
+@id	ui.rotate_ink_tip	Geselecteerde inkt draaien of spiegelen
+@id	ui.ink_turned	De geselecteerde inkt is gedraaid.
+@id	ui.pick_up_ink_first	Selecteer eerst inkt met Selecteren of Lasso selecteren.
+@id	ui.new_docked_window	Nieuw vastgezet venster
+@id	ui.new_docked_window_tip	Open deze pagina in een tweede venster dat aan de zijkant van het scherm wordt vastgezet. Dit venster blijft ongewijzigd.
+@id	ui.merge_into_another_section	Samenvoegen met een andere sectie…
+@id	ui.merge_section	Sectie samenvoegen
+@id	ui.merge_section_into	Pagina’s van {title} samenvoegen met:
+@id	ui.merge_section_note	De pagina’s worden daar in hun huidige volgorde achteraan geplaatst. Daarna wordt {title} verwijderd. Een kopie van de oorspronkelijke sectie wordt in de prullenbak geplaatst.
+@id	ui.section_merged	{title} samengevoegd met {place}. Pagina’s verplaatst: {count}.
+@id	ui.find_no_matches	Geen overeenkomsten op deze pagina
+@id	ui.find_count	{current} van {count}
+@id	ui.find_on_page_hint	Te zoeken woorden
+@id	ui.find_on_page_field	Zoeken op pagina:
+@id	ui.find_previous	Vorig resultaat
+@id	ui.find_previous_tip	Het vorige zoekresultaat (Shift+F3)
+@id	ui.find_next	Volgend resultaat
+@id	ui.find_next_tip	Het volgende zoekresultaat (F3)
+@id	ui.find_close	Zoeken sluiten
+@id	ui.find_close_tip	Zoekbalk sluiten en teruggaan naar de pagina (Escape)
+@id	ui.discard_ocr_edits	Niet-opgeslagen wijzigingen in dit OCR-bestand verwerpen
+@id	ui.image_text_why_web	Tekst uit afbeeldingen lezen is nog niet beschikbaar in de browserversie.
+@id	ui.ribbon_display_options	Weergaveopties voor het lint
+@id	ui.ribbon_more_commands	Meer opdrachten
+@id	ui.classic_ribbon	Klassiek lint
+@id	ui.simplified_ribbon	Vereenvoudigd lint
+@id	ui.full_screen_mode	Volledig scherm
+@id	ui.show_tabs_only	Alleen tabbladen weergeven
+@id	ui.always_show_ribbon	Lint altijd weergeven
+@id	ui.hide_quick_access_toolbar	Werkbalk Snelle toegang verbergen
+@id	ui.merge_formatting	Opmaak samenvoegen
+@id	ui.pasted_merged	Geplakt met de eigen lettertypen en kleuren van de pagina.
+@id	ui.version_words_only	alleen woorden
+@id	ui.version_with_files	inkt en bestanden: {count}
+@id	ui.scratch_out	Inkt verwijderen met een doorhaalbeweging
+@id	ui.scratch_out_tip	Krab snel heen en weer over getekende inkt om deze te wissen. Een krabbeweging over lege ruimte, of een beweging die niet duidelijk bedoeld is om te wissen, blijft als inkt staan.
+@id	ui.centre_the_page	Pagina centreren
+@id	ui.centre_the_page_tip	In een breed venster staat de pagina in het midden. Schakel dit uit om de pagina dicht bij de linkerrand te plaatsen. Een pagina met papierformaat blijft gecentreerd.
+@id	ui.fit_the_date_box	Datumbox aanpassen
+@id	ui.fit_the_date_box_tip	De datumbox van een nieuwe pagina is even hoog als de datum, net als andere kaders, en bevat geen twintig lege regels. Klik eronder om een nieuw kader te beginnen.
+@id	ui.outline_new_boxes	Nieuwe kaders omlijnen
+@id	ui.outline_new_boxes_tip	Als je op het papier klikt, verschijnen meteen de randen en het handvat van het nieuwe kader. Schakel dit uit om alleen de cursor te zien tot je iets schrijft.
+@id	ui.scratch_out_on	Met krabben over inkt wordt die nu gewist.
+@id	ui.scratch_out_off	Een krabbeweging blijft nu staan als gewone inkt.
+@id	ui.change_page_date	Datum en tijd wijzigen…
+@id	ui.page_date_title	Datum en tijd
+@id	ui.page_date_show_date	Datum weergeven
+@id	ui.page_date_show_time	Tijd weergeven
+@id	ui.page_date_day	Dag
+@id	ui.page_date_month	Maand
+@id	ui.page_date_year	Jaar
+@id	ui.page_date_hour	Uur
+@id	ui.page_date_minute	Minuut
+@id	ui.page_date_none	Geen van beide. De regel onder de titel wordt verwijderd.
+@id	ui.page_date_removed	De datum en tijd onder de titel zijn verwijderd.
+@id	ui.page_date_changed	De datum en tijd onder de titel zijn gewijzigd.
+@id	ui.the_page_changed_try_again	De pagina is gewijzigd. Probeer het opnieuw.
+@id	ui.review	Controleren
+@id	ui.accessibility	Toegankelijkheid
+@id	ui.check_accessibility	Toegankelijkheid controleren
+@id	ui.check_accessibility_tip	Toon welke onderdelen op deze pagina problemen kunnen geven voor een schermlezer of toetsenbord en ga naar elk onderdeel
+@id	ui.a11y_picture_without_description	Een afbeelding heeft geen beschrijving
+@id	ui.a11y_picture_without_description_how	Klik met rechts op de afbeelding en kies Alt-tekst om deze te beschrijven.
+@id	ui.a11y_unclear_link	Een koppeling geeft niet aan waar deze naartoe gaat
+@id	ui.a11y_unclear_link_how	Schrijf in plaats daarvan tekst die de bestemming beschrijft, bijvoorbeeld de pagina of website.
+@id	ui.a11y_empty_heading	Een kop bevat geen tekst
+@id	ui.a11y_empty_heading_how	Voeg tekst toe aan de kop of wijzig de regel in gewone tekst.
+@id	ui.a11y_skipped_heading_level	Een kop slaat een niveau over
+@id	ui.a11y_skipped_heading_level_how	Gebruik het volgende kopniveau, zodat de structuur van de pagina geen hiaten bevat.
+@id	ui.a11y_table_without_header	Een tabel heeft een lege koprij
+@id	ui.a11y_table_without_header_how	Geef elke kolom een naam in de eerste rij van de tabel.
+@id	ui.a11y_none	Er is niets gevonden op deze pagina.
+@id	ui.a11y_count	Gevonden op deze pagina: {count}
+@id	ui.a11y_go_to	Ga naar
+@id	ui.printout_page_title	{name}, pagina {page} van {count}
+@id	ui.printout_from	Uit {name}, pagina {page} van {count}
+@id	ui.printout_pages_failed	er kon geen pagina worden gemaakt
+@id	ui.printout_pages_failed_error	De afdruk van {name} is niet verdeeld over nieuwe pagina’s en er is niets gewijzigd: {error}
+@id	ui.printout_pages_made	Elke pagina van {name} staat nu op een eigen pagina. Aantal pagina’s: {count}
+@id	ui.insert_printout_on_new_pages	Afdruk op nieuwe pagina’s invoegen
+@id	ui.insert_printout_on_new_pages_tip	Kopieert het bestand en plaatst elke afgedrukte pagina in de juiste volgorde op een eigen nieuwe pagina na deze pagina.
+@id	ui.more_tabs	Meer tabbladen
+@id	ui.colour_black	Zwart
+@id	ui.theme_colors	Themakleuren
+@id	ui.standard_colors	Standaardkleuren
+@id	ui.colour_standard_tab	Tabblad Standaard
+@id	ui.colour_custom_tab	Tabblad Aangepast
+@id	ui.highlight_colors	Markeringskleuren
+@id	ui.colour_teal	Blauwgroen
+@id	ui.colour_violet	Violet
+@id	ui.colour_dark_yellow	Donkergeel
+@id	ui.colour_gray50	Grijs 50%
+@id	ui.colour_gray25	Grijs 25%
+@id	ui.colour_white	Wit
+@id	ui.colour_new	Nieuw
+@id	ui.colour_current	Huidig
+@id	ui.colours_title	Kleuren
+@id	ui.colours_label	Kleuren:
+@id	ui.colour_model	Kleurmodel:
+@id	ui.colour_rgb	RGB
+@id	ui.colour_red_field	Rood:
+@id	ui.colour_green_field	Groen:
+@id	ui.colour_blue_field	Blauw:
+@id	ui.colour_hex_field	Hex:
+@id	ui.new_page_font	Lettertype voor nieuwe pagina’s
+@id	ui.new_page_font_noto	Noto Sans
+@id	ui.new_page_font_interface	Interfacelettertype
+@id	ui.new_page_size	Tekengrootte voor nieuwe pagina’s
+@id	ui.new_page_size_tip	Wordt gebruikt voor tekst die je op een nieuwe pagina typt. Bestaande pagina’s behouden hun eigen tekengrootte.
+@id	ui.template_pale_yellow_page	Lichtgele pagina
+@id	ui.template_mint_page	Mintgroene pagina
+@id	ui.template_sky_blue_page	Hemelsblauwe pagina
+@id	ui.template_pink_page	Roze pagina
+@id	ui.template_grey_page	Grijze pagina
+@id	ui.template_category_decorative	Decoratief
+@id	ui.template_leaves_page	Bladeren
+@id	ui.template_butterflies_page	Vlinders
+@id	ui.template_cats_page	Katten
+@id	ui.template_dogs_page	Honden
+@id	ui.template_bows_page	Strikken
+@id	ui.set_picture_as_background	Afbeelding als achtergrond instellen
+@id	ui.template_leaves_rtl_page	Bladeren (van rechts naar links)
+@id	ui.template_cats_rtl_page	Katten (van rechts naar links)
+@id	ui.template_butterflies_rtl_page	Vlinders (van rechts naar links)
+@id	ui.picture_background_needs_own_box	Verplaats de afbeelding of afdruk naar een eigen kader voordat je deze vastzet
+@id	ui.make_background_editable	{name} bewerkbaar maken
+@id	ui.bullet_library	Bibliotheek met opsommingstekens
+@id	ui.numbering_library	Nummeringsbibliotheek
+@id	ui.list_none	Geen
+@id	ui.template_arabesque_page	Arabesk
+@id	ui.template_arabesque_edge_ltr_page	Arabeskrand
+@id	ui.template_arabesque_edge_rtl_page	Arabeskrand (van rechts naar links)
+@id	ui.proofing	Taalcontrole
+@id	ui.proofing_add_dictionaries	Woordenboeken toevoegen…
+@id	ui.proofing_add_dictionaries_tip	Open de map waarin NoteCraft ook zoekt naar Hunspell-woordenboeken (.aff en .dic) en MyThes-woordenboeken (th_*.dat)
+@id	ui.proofing_automatic	Automatisch
+@id	ui.proofing_automatic_is	Automatisch: {language}
+@id	ui.proofing_dictionaries_folder	Plaats woordenboeken in {folder}
+@id	ui.proofing_dictionaries_opened	{folder} geopend. Woordenboeken in deze map worden gevonden wanneer de talenlijst de volgende keer wordt weergegeven.
+@id	ui.proofing_language	Taal
+@id	ui.proofing_language_tip	Kies de taal waarin de spelling wordt gecontroleerd. Dit staat los van de interfacetaal van NoteCraft.
+@id	ui.proofing_language_chosen	Spelling wordt gecontroleerd in {language}
+@id	ui.proofing_languages_looking	Zoeken naar woordenboeken…
+@id	ui.proofing_no_dictionaries	Er zijn geen woordenboeken gevonden op deze computer.
+@id	ui.spelling	Spelling
+@id	ui.spelling_tip	Controleer de spelling op deze pagina en bekijk de fout gespelde woorden (F7)
+@id	ui.spelling_add	Toevoegen aan woordenboek
+@id	ui.spelling_add_tip	Voeg dit woord toe aan je eigen woordenboek, zodat het nooit meer wordt gemarkeerd
+@id	ui.spelling_added	{word} toegevoegd aan je woordenboek
+@id	ui.spelling_cannot_add	Het woord kon niet aan je woordenboek worden toegevoegd
+@id	ui.spelling_change	Wijzigen
+@id	ui.spelling_change_tip	Vervang dit woord door de eerste suggestie
+@id	ui.spelling_change_all	Alles wijzigen
+@id	ui.spelling_change_all_tip	Vervang dit woord overal op de pagina door de eerste suggestie
+@id	ui.spelling_change_to	{word} wijzigen in {with}
+@id	ui.spelling_changed	{word} gewijzigd in {with}
+@id	ui.spelling_changed_all	{word} op {count} plaatsen gewijzigd in {with}
+@id	ui.spelling_close_tip	Spellingvenster sluiten
+@id	ui.spelling_count	Fout gespelde woorden in {language}: {count}
+@id	ui.spelling_dictionary_unreadable	Het woordenboek kon niet worden gelezen: {why}
+@id	ui.spelling_from_dictionary	Gecontroleerd met het {language}-woordenboek op deze computer
+@id	ui.spelling_from_native	Gecontroleerd met de spellingcontrole {checker} voor {language}
+@id	ui.spelling_go_to_word	Ga naar {word}
+@id	ui.spelling_how_to_add	Voeg de taal toe in de systeeminstellingen of plaats een Hunspell-woordenboek ervoor in de woordenboekmap.
+@id	ui.spelling_ignore	Negeren
+@id	ui.spelling_ignore_tip	Dit woord negeren totdat NoteCraft wordt afgesloten
+@id	ui.spelling_ignored	{word} wordt genegeerd
+@id	ui.spelling_no_dictionary	Er staat geen woordenboek voor {language} op deze computer. De spelling wordt daarom niet gecontroleerd.
+@id	ui.spelling_no_suggestions	Geen suggesties
+@id	ui.spelling_none	Geen spelfouten gevonden in {language}.
+@id	ui.spelling_not_checked	De spelling van {language} wordt niet gecontroleerd, omdat die taal woorden zonder spaties schrijft.
+@id	ui.spelling_not_in_dictionary	Niet in het woordenboek:
+@id	ui.spelling_other_script	Woorden in andere schriften worden niet gecontroleerd op basis van {language}: {count}
+@id	ui.spelling_page_locked	Deze pagina kan hier niet worden gewijzigd
+@id	ui.spelling_suggestions	Suggesties:
+@id	ui.spelling_word_moved	Dat woord is gewijzigd sinds de controle. Controleer het opnieuw.
+@id	ui.thesaurus	Synoniemenlijst
+@id	ui.thesaurus_tip	Andere woorden zoeken voor het woord bij de cursor (Shift+F7)
+@id	ui.thesaurus_close_tip	Synoniemenlijst sluiten
+@id	ui.thesaurus_found	{word}: {count} betekenissen
+@id	ui.thesaurus_how_to_add	Plaats een MyThes-synoniemenbestand (th_*_v2.dat) voor deze taal in de woordenboekmap.
+@id	ui.thesaurus_insert	Invoegen
+@id	ui.thesaurus_insert_word	{word} invoegen in plaats van het woord op de pagina
+@id	ui.thesaurus_look_up	Opzoeken
+@id	ui.thesaurus_look_up_word	{word} opzoeken
+@id	ui.thesaurus_none	Er staat geen synoniemenlijst voor {language} op deze computer.
+@id	ui.thesaurus_nothing	Geen resultaten voor {word}
+@id	ui.thesaurus_put_caret	Plaats de cursor in een woord of schrijf hierboven een woord.
+@id	ui.thesaurus_unreadable	De synoniemenlijst kon niet worden gelezen: {why}
+@id	ui.thesaurus_word	Woord
+@id	transcribe.title	Transcriberen
+@id	transcribe.tip	Een transcript van lokale audio controleren en op de pagina invoegen
+@id	transcribe.local_requirements	NoteCraft bevat Whisper en het spraakmodel. WAV-, FLAC-, MP3- en Ogg-bestanden tot 64 MiB blijven op dit apparaat.
+@id	transcribe.bundle_missing	In deze versie van NoteCraft ontbreken de offline transcriptiebestanden. Gebruik het volledige desktop-pakket.
+@id	transcribe.page_audio	Audio bijgevoegd aan deze pagina
+@id	transcribe.no_audio	Deze pagina bevat geen ondersteunde audio-bijlagen.
+@id	transcribe.browse_audio	Een audiobestand kiezen
+@id	transcribe.audio_files	Audiobestanden
+@id	transcribe.language	Taal (automatisch of een taalcode)
+@id	transcribe.start	Transcriptie starten
+@id	transcribe.choose_audio	Kies eerst een opname.
+@id	transcribe.preparing	Lokale spraakherkenning en audio voorbereiden…
+@id	transcribe.recognizing	Audio lokaal transcriberen…
+@id	transcribe.review	Controleer de segmenten voordat je ze invoegt. Je kunt de woorden hier corrigeren.
+@id	transcribe.time_unavailable	Tijdstempel niet beschikbaar
+@id	transcribe.editable_page	Open een bewerkbare pagina om een transcript in te voegen.
+@id	transcribe.desktop_required	Transcriptie van opgenomen audio is beschikbaar in de verpakte desktop-app.
+@id	transcribe.no_transcript	Er is geen transcript om in te voegen.
+@id	transcribe.invalid_path	Het opnamepad kon niet worden gelezen.
+@id	transcribe.page_changed	De doelpagina is gewijzigd. Open de bewerkbare weergave om het transcript in te voegen.
+@id	transcribe.inserted	Transcript ingevoegd met de bijbehorende audio.
