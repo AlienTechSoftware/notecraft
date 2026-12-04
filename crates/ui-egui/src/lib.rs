@@ -72,6 +72,8 @@ pub mod input_language {
 }
 pub mod image_text;
 pub mod ink_text;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod inkgpu;
 pub mod inkpad;
 pub mod mathview;
 pub mod navdrag;

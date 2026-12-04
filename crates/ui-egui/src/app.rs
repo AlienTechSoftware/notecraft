@@ -14516,7 +14516,7 @@ impl NoteCraftApp {
     fn ink_above_page(&self) -> f32 {
         #[allow(clippy::cast_precision_loss)]
         let zoom = self.zoom_percent as f32 / 100.0;
-        let top = self.pad.as_ref().and_then(|pad| pad.drawing.bounds()).map_or(0.0, |(_, y0, _, _)| y0);
+        let top = self.pad.as_ref().and_then(crate::inkpad::Pad::bounds).map_or(0.0, |[_, y0, _, _]| y0);
         if top < 0.0 { (-top + INK_ABOVE_ROOM) * zoom } else { 0.0 }
     }
 

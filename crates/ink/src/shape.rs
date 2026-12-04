@@ -24,6 +24,15 @@ const CAP: usize = 6;
 ///
 /// A stroke of one reading comes back as that reading: a dot is a dot.
 pub fn centre(stroke: &Stroke) -> Vec<Dab> {
+    centre_every(stroke, STEP)
+}
+
+/// As [`centre`], with a point every `step` along the curve instead of every third of a point.
+/// The window draws a stroke at the zoom it is shown at with a point every screen point: a
+/// third of one is finer than a screen shows, and zoomed in it made thousands of points a
+/// stroke for the graphics card to take.
+pub fn centre_every(stroke: &Stroke, step: f32) -> Vec<Dab> {
+    let step = step.max(STEP);
     let dabs = &stroke.dabs;
     if dabs.len() < 3 {
         return dabs.clone();
@@ -38,7 +47,7 @@ pub fn centre(stroke: &Stroke) -> Vec<Dab> {
         let (p0, p1, p2, p3) = (at(i as isize - 1), at(i as isize), at(i as isize + 1), at(i as isize + 2));
         // One point every STEP along this piece, from however long it is end to end.
         let span = ((p2.x - p1.x).powi(2) + (p2.y - p1.y).powi(2)).sqrt();
-        let steps = ((span / STEP).ceil() as usize).clamp(1, 400);
+        let steps = ((span / step).ceil() as usize).clamp(1, 400);
         for s in 0..steps {
             #[allow(clippy::cast_precision_loss)]
             let t = s as f32 / steps as f32;
@@ -81,8 +90,13 @@ pub fn width_at(stroke: &Stroke, pressure: f32) -> f32 {
 /// How many points of the smoothed middle apart the direction of a stroke is read from:
 /// one for a fine pen, more for a wide one, so that it covers about a quarter of the width.
 pub fn heading_reach(stroke: &Stroke) -> usize {
+    heading_reach_every(stroke, STEP)
+}
+
+/// As [`heading_reach`], for a middle with a point every `step` ([`centre_every`]).
+pub fn heading_reach_every(stroke: &Stroke, step: f32) -> usize {
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let reach = (stroke.width / 4.0 / STEP).round() as usize;
+    let reach = (stroke.width / 4.0 / step.max(STEP)).round() as usize;
     reach.clamp(1, 12)
 }
 
@@ -90,10 +104,14 @@ pub fn heading_reach(stroke: &Stroke) -> usize {
 /// with it. A painter that fills triangles wants these; SVG wants them joined up, which is
 /// what [`outline`] does. Both come from here, so the file and the screen agree.
 pub fn sides(stroke: &Stroke) -> (Vec<(f32, f32)>, Vec<(f32, f32)>) {
-    let line = centre(stroke);
+    sides_along(stroke, &centre(stroke), STEP)
+}
+
+/// As [`sides`], along a middle already worked out with a point every `step` ([`centre_every`]).
+pub fn sides_along(stroke: &Stroke, line: &[Dab], step: f32) -> (Vec<(f32, f32)>, Vec<(f32, f32)>) {
     let mut left: Vec<(f32, f32)> = Vec::with_capacity(line.len());
     let mut right: Vec<(f32, f32)> = Vec::with_capacity(line.len());
-    let reach = heading_reach(stroke);
+    let reach = heading_reach_every(stroke, step);
     for (i, d) in line.iter().enumerate() {
         // The direction here is the way the line is going, taken from the points either
         // side so a corner leans the right way. For a wide nib the points are taken a little
@@ -195,7 +213,7 @@ pub fn touches(stroke: &Stroke, x: f32, y: f32, radius: f32) -> bool {
 /// A Catmull-Rom segment stays inside the hull of its equivalent Bezier controls.
 /// Unlike the raw readings' box, this also contains the curve's overshoot. Rejecting
 /// distant eraser movements here avoids building every stroke's outline each frame.
-fn curve_bounds(stroke: &Stroke) -> Option<(f32, f32, f32, f32)> {
+pub(crate) fn curve_bounds(stroke: &Stroke) -> Option<(f32, f32, f32, f32)> {
     let first = stroke.dabs.first()?;
     let (mut x0, mut y0, mut x1, mut y1) = (first.x, first.y, first.x, first.y);
     for (i, pair) in stroke.dabs.windows(2).enumerate() {
