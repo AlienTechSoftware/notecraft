@@ -748,6 +748,8 @@ pub mod build {
         pub oid: u32,
         pub reference: String,
         pub extension: String,
+        /// The container's type: a picture container or an embedded file container.
+        pub jcid: u32,
     }
 
     impl One {
@@ -867,7 +869,7 @@ pub mod build {
             }
             for file in files {
                 let mut rest = file.oid.to_le_bytes().to_vec();
-                rest.extend_from_slice(&0u32.to_le_bytes()); // the reader uses only the file reference
+                rest.extend_from_slice(&file.jcid.to_le_bytes()); // the container's type
                 rest.push(1); // reference count
                 rest.extend_from_slice(&stored_string(&file.reference));
                 rest.extend_from_slice(&stored_string(&file.extension));
@@ -1395,7 +1397,11 @@ pub mod build {
                     let guid = One::guid(u32::from(128u8.wrapping_add(next_file)));
                     next_file = next_file.wrapping_add(1);
                     let reference = attachment.reference.clone().unwrap_or_else(|| format!("<ifndf>{guid}"));
-                    file_decls.push(FileDecl { oid: container_oid, reference, extension: attachment.extension.clone() });
+                    let jcid = match attachment.kind {
+                        AttachmentKind::Picture => 0x0008_0039, // PictureContainer
+                        AttachmentKind::File => 0x0008_0036,    // EmbeddedFileContainer
+                    };
+                    file_decls.push(FileDecl { oid: container_oid, reference, extension: attachment.extension.clone(), jcid });
                     if let Some(bytes) = &attachment.bytes {
                         file_data.push(one.file_data(guid, bytes));
                     }
@@ -1414,6 +1420,7 @@ pub mod build {
                         }
                         AttachmentKind::File => {
                             content.text(0x1C00_1D9C, &attachment.name);
+                            content.u32(0x1400_1D7A, 0x5F00_0000); // LastModifiedTime
                             content.object(0x2000_1D9B, container_oid);
                             decls.push(Decl { oid: content_oid, jcid: 0x0006_0035, props: content.finish() });
                         }
