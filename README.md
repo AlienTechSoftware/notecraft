@@ -275,10 +275,12 @@ the earlier versions and their notes. `<ver>` in a file name is the version numb
 |---|---|---|
 | Windows x64 (64-bit Intel and AMD) | `notecraft-<ver>-windows-x64.msi` | `notecraft-<ver>-windows-x64-portable.zip` |
 | Linux x64 (glibc, 64-bit Intel and AMD) | - | `notecraft-<ver>-linux-x86_64.tar.gz` |
+| FreeBSD x86_64 (FreeBSD 15.1 or later, 64-bit Intel and AMD) | - | `notecraft-<ver>-freebsd-x86_64.tar.gz` |
 | Android (64-bit ARM, Android 8 or later) | `notecraft-<ver>-android-arm64.apk` | - |
 
 Windows x64 and Linux x64 builds are available. macOS is untested, so there is no build for it; the
 [Quick start](#quick-start) builds from source.
+
 
 **The builds are not code-signed yet.** Windows SmartScreen may show "Windows protected your PC".
 Choose More info, then Run anyway. Check the download against `SHA256SUMS.txt`, and for a release
@@ -293,7 +295,7 @@ run `notecraft.exe` to start without setup. User notebooks remain plain folders,
 leaves them in place.
 
 For the Linux tar archive, extract it and run `./notecraft-setup` from the extracted package's
-`bin` directory. Debian packages and the AppImage start the helper from their application entry.
+`bin` directory. Debian packages and the AppImage start the helper from their application entry. For FreeBSD, extract the tarball into `/usr/local` (`tar -xzf notecraft-<ver>-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local`); it needs FreeBSD 15.1 or later — 14.5 does not start (setgroups symbol).
 
 The Android APK is new and has not yet been checked on a phone; [android/README.md](android/README.md)
 says how it works and [docs/gaps.md](docs/gaps.md) what it cannot do yet. Allow installs from your
