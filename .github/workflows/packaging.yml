@@ -323,6 +323,9 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
+          # Headless CI drives the UI through the supported SwiftShader GLES path.
+          # This does not change the backends available in the shipped APK.
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash android/smoke.sh && SMOKE_REPORT=dist/android/smoke-report-arm64.txt bash android/smoke.sh "$(ls dist/android/*-android-arm64.apk)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

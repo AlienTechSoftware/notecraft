@@ -23,7 +23,8 @@ pub(crate) struct Written {
     pub left_out: usize,
 }
 
-/// `None` when the page has no ink that can be written.
+/// `None` when the page has no ink. Ink too large to write at all comes back with no strokes
+/// and every stroke left out, so the page and the report still say what was lost.
 pub(crate) fn drawing(ink: &Ink) -> Option<Written> {
     drawing_within(ink, svg::MAX_BYTES - ROOM, svg::MAX_BYTES)
 }
@@ -59,7 +60,7 @@ fn drawing_within(ink: &Ink, wanted: usize, limit: usize) -> Option<Written> {
         } else {
             most = drawing.strokes.len() * 9 / 10;
             if most == 0 {
-                return None;
+                return Some(Written { svg: String::new(), strokes: 0, left_out: total });
             }
         }
     }
@@ -142,5 +143,15 @@ mod tests {
         assert!(written.left_out > 0);
         assert_eq!(written.strokes + written.left_out, 40);
         assert_eq!(read(&written).strokes.len(), written.strokes);
+    }
+
+    /// Ink that cannot be made small enough even as one stroke is not dropped without a word:
+    /// every stroke is counted as left out, for the page's note and the report.
+    #[test]
+    fn ink_that_cannot_fit_at_all_is_all_counted_as_left_out() {
+        let ink = Ink { strokes: (0..3).map(|_| stroke(50, false)).collect(), unread: 0, ..Ink::default() };
+        let written = drawing_within(&ink, 10, 10).expect("an account of the ink");
+        assert_eq!((written.strokes, written.left_out), (0, 3));
+        assert!(written.svg.is_empty());
     }
 }

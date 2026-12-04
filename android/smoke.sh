@@ -51,7 +51,11 @@ mkdir -p "$DIST"
 pass() { echo "PASS $*" | tee -a "$REPORT"; }
 fail() {
     echo "FAIL $*" | tee -a "$REPORT"
-    adb logcat -d -t 400 > "$DIST/smoke-logcat.txt" 2>&1 || true
+    # Keep the startup messages even when emulator services fill the last few hundred lines.
+    adb logcat -b main -b system -b crash -d -v threadtime -s \
+        'NoteCraft:V' 'AndroidRuntime:E' 'NativeActivity:V' 'ActivityTaskManager:I' \
+        'WindowManager:W' 'DEBUG:F' 'libc:F' 'libEGL:W' 'EGL_emulation:W' \
+        > "$DIST/smoke-logcat.txt" 2>&1 || true
     adb exec-out screencap -p > "$DIST/smoke-failure.png" 2>/dev/null || true
     echo "The log is in $DIST/smoke-logcat.txt and the screen in $DIST/smoke-failure.png." >&2
     exit 1
@@ -59,7 +63,9 @@ fail() {
 
 # Fails when NoteCraft is not running or crashed since the log was cleared.
 alive() {
-    if adb logcat -d | grep -qE "FATAL EXCEPTION|Fatal signal|AndroidRuntime: Process: $PACKAGE"; then
+    local crash
+    crash="$(adb logcat -b crash -d 2>/dev/null || true)"
+    if grep -Fq -e "Process: $PACKAGE, PID:" -e ">>> $PACKAGE <<<" <<< "$crash"; then
         fail "$1: NoteCraft crashed"
     fi
     [[ -n "$(adb shell pidof "$PACKAGE" | tr -d '\r')" ]] || fail "$1: NoteCraft is not running"
@@ -67,12 +73,30 @@ alive() {
 
 # Waits up to $2 seconds for a line matching $1 in NoteCraft's log.
 wait_log() {
-    local i
+    local i marker="$1"
     for ((i = 0; i < $2; i++)); do
-        adb logcat -d -s NoteCraft:I | grep -q "$1" && return 0
+        # Read the entire stream: grep -q can otherwise close the pipe early, turning a match
+        # into an adb failure under pipefail.
+        if adb logcat -d -s NoteCraft:I | grep -F -- "$marker" > /dev/null; then
+            return 0
+        fi
         sleep 1
     done
     return 1
+}
+
+# Preserve Activity Manager's startup result. It can report an error or wait timeout
+# even when adb itself returns zero; neither is a substitute for the app's ready marker.
+start_activity() {
+    local stage="$1" outcome
+    if ! outcome="$(adb shell am start -W -n "$PACKAGE/.NoteCraftActivity" 2>&1)"; then
+        printf '%s\n' "$outcome" | tee -a "$REPORT"
+        fail "$stage: Activity Manager could not start NoteCraft"
+    fi
+    printf '%s\n' "$outcome" | tee -a "$REPORT"
+    if grep -qE '^(Error|Exception)(:| )' <<< "$outcome"; then
+        fail "$stage: Activity Manager reported an error"
+    fi
 }
 
 # The accessibility tree, as uiautomator reads it, in $WORK/ui.xml.
@@ -129,7 +153,7 @@ adb uninstall "$PACKAGE" >/dev/null 2>&1 || true
 adb install -r "$APK" >/dev/null || fail "install"
 pass "install"
 adb logcat -c
-adb shell am start -W -n "$PACKAGE/.NoteCraftActivity" >/dev/null || fail "launch"
+start_activity "launch"
 wait_log "window ready" 90 || fail "launch: the window did not open within 90 seconds"
 sleep 3
 alive "launch"
@@ -169,7 +193,7 @@ adb shell input keyevent KEYCODE_HOME
 sleep 4
 adb shell am force-stop "$PACKAGE"
 adb logcat -c
-adb shell am start -W -n "$PACKAGE/.NoteCraftActivity" >/dev/null || fail "relaunch"
+start_activity "relaunch"
 wait_log "window ready" 90 || fail "relaunch: the window did not open"
 sleep 4
 alive "relaunch"
