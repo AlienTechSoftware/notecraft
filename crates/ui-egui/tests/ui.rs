@@ -8976,9 +8976,14 @@ fn ctrl_click_inside_the_held_box_takes_a_stroke_out_and_puts_it_back() {
     pump(&mut h);
     ask(&mut h, "ui.click", json!({"x": x + 80.0, "y": y})).expect("pick the first");
     settle(&mut h);
-    ask(&mut h, "ui.click", json!({"x": x + 80.0, "y": y + 60.0, "ctrl": true})).expect("add the second");
+    ask(&mut h, "ui.press", json!({"x": x + 80.0, "y": y + 60.0, "ctrl": true})).expect("add the second");
+    pump(&mut h);
+    ask(&mut h, "ui.move", json!({"x": x + 125.0, "y": y + 60.0})).expect("move without Ctrl still held");
+    pump(&mut h);
+    ask(&mut h, "ui.release", json!({"x": x + 125.0, "y": y + 60.0})).expect("release the selection press");
     settle(&mut h);
     assert_eq!(ink(&mut h)["holding"].as_u64(), Some(2), "both are held: {}", ink(&mut h));
+    assert_eq!(ink(&mut h)["bounds"], before, "adding a stroke does not start a drag");
 
     // The first now lies inside the box round both.
     ask(&mut h, "ui.click", json!({"x": x + 80.0, "y": y, "ctrl": true})).expect("take the first out");
