@@ -1,5 +1,5 @@
 ---
-name: nc-reelase-signoff
+name: nc-release-signoff
 description: Run NoteCraft's complete pre-release signoff, including the OneNote feature and serialization matrix, version, demo parity, tests, lint, packaging, installers, assets, and release evidence.
 license: MIT
 metadata:
@@ -7,14 +7,13 @@ metadata:
   related_skills: [nc-ua, nc-prod, nc-hl-design]
 ---
 
-# nc-reelase-signoff
+# nc-release-signoff
 
 ## Job to be done
 
 Verify NoteCraft release readiness with complete version, demo, test, packaging, installer, asset, and evidence checks.
 
-Use this skill before declaring a NoteCraft release ready. The name preserves the repository's
-requested `reelase` spelling for discoverability.
+Use this skill before declaring a NoteCraft release ready.
 
 ## Signoff gates
 
