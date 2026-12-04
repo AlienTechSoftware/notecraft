@@ -143,6 +143,8 @@ pub struct EventLoop<T: 'static> {
     cause: StartCause,
     ignore_volume_keys: bool,
     combining_accent: Option<char>,
+    // NoteCraft patch: the modifiers last reported, from the meta state of key events.
+    modifiers: crate::keyboard::ModifiersState,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -192,6 +194,7 @@ impl<T: 'static> EventLoop<T> {
             cause: StartCause::Init,
             ignore_volume_keys: attributes.ignore_volume_keys,
             combining_accent: None,
+            modifiers: crate::keyboard::ModifiersState::empty(),
         })
     }
 
@@ -384,6 +387,14 @@ impl<T: 'static> EventLoop<T> {
                     MotionAction::Up | MotionAction::PointerUp => Some(event::TouchPhase::Ended),
                     MotionAction::Move => Some(event::TouchPhase::Moved),
                     MotionAction::Cancel => Some(event::TouchPhase::Cancelled),
+                    // NoteCraft patch: with TalkBack on, a finger exploring the screen arrives as
+                    // hover events. Left unhandled, Android passes them on to the activity's
+                    // views, where the screen reader's view hears them; winit made nothing of
+                    // them anyway.
+                    MotionAction::HoverEnter | MotionAction::HoverMove | MotionAction::HoverExit => {
+                        input_status = InputStatus::Unhandled;
+                        None
+                    },
                     _ => {
                         None // TODO mouse events
                     },
@@ -445,6 +456,24 @@ impl<T: 'static> EventLoop<T> {
                         input_status = InputStatus::Unhandled
                     },
                     keycode => {
+                        // NoteCraft patch: the released crate never reports modifiers on
+                        // Android, so Ctrl+C, Ctrl+V and the other shortcuts from a hardware
+                        // keyboard arrived as plain letters and typed them. Each key event
+                        // carries the meta state, and a change is reported before the key.
+                        let meta = key.meta_state();
+                        let mut modifiers = crate::keyboard::ModifiersState::empty();
+                        modifiers.set(crate::keyboard::ModifiersState::SHIFT, meta.shift_on());
+                        modifiers.set(crate::keyboard::ModifiersState::CONTROL, meta.ctrl_on());
+                        modifiers.set(crate::keyboard::ModifiersState::ALT, meta.alt_on());
+                        modifiers.set(crate::keyboard::ModifiersState::SUPER, meta.meta_on());
+                        if modifiers != self.modifiers {
+                            self.modifiers = modifiers;
+                            let event = event::Event::WindowEvent {
+                                window_id: window::WindowId(WindowId),
+                                event: event::WindowEvent::ModifiersChanged(modifiers.into()),
+                            };
+                            callback(event, self.window_target());
+                        }
                         let state = match key.action() {
                             KeyAction::Down => event::ElementState::Pressed,
                             KeyAction::Up => event::ElementState::Released,

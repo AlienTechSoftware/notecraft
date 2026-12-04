@@ -19,7 +19,7 @@ Two changes in the Wayland backend:
   tablet protocol gets them as tool buttons, and without this they did
   nothing, where every other program had a right click.
 
-A third change is in the Android backend:
+Three changes are in the Android backend:
 
 - `src/platform_impl/android/mod.rs` gives a touch a force only when Android
   says the tool is a stylus or its eraser end. The released crate gave every
@@ -29,6 +29,14 @@ A third change is in the Android backend:
   palm, by its tool type or by lifting it with `FLAG_CANCELED`, is reported as
   cancelled rather than ended. Its tests compile only for Android:
   `cargo check --lib --tests --target aarch64-linux-android --no-default-features --features android-native-activity,rwh_06`.
+- The same file leaves hover events unhandled. With TalkBack on, a finger
+  exploring the screen arrives as hover events; the released crate swallowed
+  them, so the screen reader's view never heard them. Unhandled, Android passes
+  them on to the activity's views (NoteCraft #673).
+- The same file reports modifier keys (`WindowEvent::ModifiersChanged`) from
+  the meta state each Android key event carries. The released crate never did,
+  so with a hardware keyboard Ctrl+C, Ctrl+V, Ctrl+A and the other shortcuts
+  typed their letter instead (NoteCraft #671).
 
 `src/event.rs` and `src/changelog/unreleased.md` document the events on Wayland.
 Windows, macOS, X11 and the web build behave as the released crate does.
