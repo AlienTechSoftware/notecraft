@@ -655,16 +655,38 @@ fn held_area_id() -> egui::Id {
     egui::Id::new("inkpad-held-area")
 }
 
+/// The box round the held ink on screen, with the page where it is this frame.
+fn held_box(pad: &Pad, origin: egui::Pos2, zoom: f32) -> Option<egui::Rect> {
+    let (x0, y0, x1, y1) = pick::bounds(&pad.drawing, &pad.held)?;
+    Some(egui::Rect::from_min_max(origin + vec2(x0 * zoom, y0 * zoom), origin + vec2(x1 * zoom, y1 * zoom)).expand(3.0))
+}
+
+/// Whether Ctrl (Command on a Mac) is down for a press this frame. The press says so itself, as
+/// the boxes' Ctrl and a click reads it, as well as the keys held.
+fn ctrl_press(ui: &Ui) -> bool {
+    ui.input(|i| {
+        i.modifiers.command
+            || i.modifiers.ctrl
+            || i.events.iter().any(|e| {
+                matches!(e, egui::Event::PointerButton { button: egui::PointerButton::Primary, pressed: true, modifiers, .. } if modifiers.command || modifiers.ctrl)
+            })
+    })
+}
+
+/// Whether a press at `p` is on the page, rather than on a menu or palette over it.
+fn on_page_layer(ctx: &egui::Context, p: egui::Pos2) -> bool {
+    ctx.layer_id_at(p).is_none_or(|layer| layer.order < egui::Order::Foreground)
+}
+
 /// Held ink in the ordinary pointer (a selection box picked it up): a drag inside its box moves
 /// it, one on a corner stretches it, Delete throws it away and Escape lets go. Only the box
 /// takes the pointer, so the words and boxes around it are as they always are.
 fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32, modal_owns_keys: bool) -> bool {
-    let Some(b) = pick::bounds(&pad.drawing, &pad.held) else {
+    let (Some(b), Some(held_box)) = (pick::bounds(&pad.drawing, &pad.held), held_box(pad, origin, zoom)) else {
         pad.let_go();
         ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
         return false;
     };
-    let held_box = egui::Rect::from_min_max(origin + vec2(b.0 * zoom, b.1 * zoom), origin + vec2(b.2 * zoom, b.3 * zoom)).expand(3.0);
     let area = held_box.expand(HANDLE / 2.0).intersect(body);
     ui.data_mut(|d| d.insert_temp(held_area_id(), area));
     let resp = ui.interact(area, ui.id().with("ink-held"), Sense::drag());
@@ -677,23 +699,28 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
             _ => egui::CursorIcon::Move,
         });
     }
-    // Ctrl and a click on held ink takes the stroke under it out of what is held, or puts it in.
-    let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
-    if resp.clicked() && ctrl {
-        let (x, y) = ((here.x - origin.x) / zoom, (here.y - origin.y) / zoom);
-        if let Some(i) = pick::at(&pad.drawing, x, y, 3.0) {
-            match pad.held.iter().position(|h| *h == i) {
-                Some(k) => {
-                    pad.held.remove(k);
-                }
-                None => pad.held.push(i),
+    // Ctrl and a press on a stroke inside the held box takes it out of what is held, or puts it
+    // in, and takes hold of nothing. It is the press that does it, not a click: the box senses
+    // only drags, so that a press on it moves the ink at once, and egui counts no clicks on it.
+    // A press Draw > Select has already taken hold with (`pick_stroke`) is left alone.
+    let ctrl = ctrl_press(ui);
+    let pressed = ui.input(|i| i.pointer.primary_pressed().then(|| i.pointer.press_origin()).flatten());
+    if ctrl
+        && pad.grabbed.is_none()
+        && let Some(p) = pressed.filter(|p| area.contains(*p) && on_page_layer(ui.ctx(), *p))
+        && let Some(i) = pick::at(&pad.drawing, (p.x - origin.x) / zoom, (p.y - origin.y) / zoom, 3.0)
+    {
+        match pad.held.iter().position(|h| *h == i) {
+            Some(k) => {
+                pad.held.remove(k);
             }
+            None => pad.held.push(i),
         }
         return false;
     }
     // A grab already taken, by Draw > Select's press on a stroke (`pick_stroke`), is kept: it
-    // is a move, wherever on the box the stroke was.
-    if resp.drag_started() && pad.grabbed.is_none() {
+    // is a move, wherever on the box the stroke was. A drag Ctrl began is not a move.
+    if resp.drag_started() && pad.grabbed.is_none() && !ctrl {
         let from = ui.input(|i| i.pointer.press_origin()).unwrap_or(here);
         pad.grabbed = Some((from, b, grab_corner(held_box, from).unwrap_or(Grab::Move)));
     }
@@ -1062,16 +1089,19 @@ fn pick_stroke(ui: &mut Ui, hit: egui::Rect, origin: egui::Pos2, pad: &mut Pad, 
     let z = zoom.max(0.01);
     let to_ink = |p: egui::Pos2| ((p.x - origin.x) / z, (p.y - origin.y) / z);
     let ctx = ui.ctx().clone();
-    let over_held = |p: egui::Pos2| held_area(&ctx).is_some_and(|r| r.contains(p));
-    let on_page = |p: egui::Pos2| hit.contains(p) && ctx.layer_id_at(p).is_none_or(|layer| layer.order < egui::Order::Foreground);
+    // The held box as the page puts it this frame, not as the last frame left it: a page that
+    // scrolls in the frame of the press has moved it.
+    let held_now = held_box(pad, origin, z).map(|r| r.expand(HANDLE / 2.0));
+    let over_held = |p: egui::Pos2| held_now.is_some_and(|r| r.contains(p));
+    let on_page = |p: egui::Pos2| hit.contains(p) && on_page_layer(&ctx, p);
     if let Some(p) = ctx.pointer_hover_pos().filter(|p| on_page(*p) && !over_held(*p)) {
         let (x, y) = to_ink(p);
         if pick::at(&pad.drawing, x, y, 3.0).is_some() {
             ctx.set_cursor_icon(egui::CursorIcon::Grab);
         }
     }
-    let (pressed, ctrl) =
-        ui.input(|i| (i.pointer.primary_pressed().then(|| i.pointer.press_origin()).flatten(), i.modifiers.command || i.modifiers.ctrl));
+    let pressed = ui.input(|i| i.pointer.primary_pressed().then(|| i.pointer.press_origin()).flatten());
+    let ctrl = ctrl_press(ui);
     let Some(p) = pressed.filter(|p| on_page(*p)) else { return };
     let (x, y) = to_ink(p);
     let Some(i) = pick::at(&pad.drawing, x, y, 3.0) else { return };
@@ -1086,7 +1116,10 @@ fn pick_stroke(ui: &mut Ui, hit: egui::Rect, origin: egui::Pos2, pad: &mut Pad, 
             pad.held.push(i);
         }
     } else {
+        // A press on a stroke alone selects that stroke alone, as a press on a picture lets go
+        // of the ink: Delete then takes only the stroke, not a picture or box still selected.
         pad.held = vec![i];
+        crate::containers::let_go_of_selection(&ctx);
     }
     if let Some(b) = pick::bounds(&pad.drawing, &pad.held) {
         pad.grabbed = Some((p, b, Grab::Move));

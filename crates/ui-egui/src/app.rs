@@ -15076,6 +15076,20 @@ impl NoteCraftApp {
                             // The selection box takes ink as well as boxes, as in OneNote, and what
                             // it took moves together: boxes dragged take the ink with them, ink
                             // dragged takes the boxes.
+                            // Ink dragged takes the boxes picked up with it every frame it moves,
+                            // so they go with it rather than jumping there when it is let go:
+                            // while Draw > Select moves a stroke the ink owns the page, so this
+                            // is not kept for when the page is answering.
+                            if let Some(pad) = pad.as_mut()
+                                && let Some((dx, dy)) = pad.take_shift()
+                            {
+                                for i in crate::containers::selected_boxes(ui.ctx(), &ed.dir) {
+                                    if let Some(c) = ed.boxes.get_mut(i) {
+                                        *c = notecraft_model::container::Container::new(c.x + dx, c.y + dy, c.width, c.blocks);
+                                        moved.boxes = true;
+                                    }
+                                }
+                            }
                             if let Some(pad) = pad.as_mut()
                                 && !ink_owns_canvas
                             {
@@ -15090,14 +15104,6 @@ impl NoteCraftApp {
                                 if let Some((dx, dy)) = moved.selected_shift {
                                     pad.move_held(dx, dy);
                                     ink_changed |= pad.holding() > 0;
-                                }
-                                if let Some((dx, dy)) = pad.take_shift() {
-                                    for i in crate::containers::selected_boxes(ui.ctx(), &ed.dir) {
-                                        if let Some(c) = ed.boxes.get_mut(i) {
-                                            *c = notecraft_model::container::Container::new(c.x + dx, c.y + dy, c.width, c.blocks);
-                                            moved.boxes = true;
-                                        }
-                                    }
                                 }
                                 // A press anywhere else on the page lets go of the ink, unless it
                                 // went on something still selected.
