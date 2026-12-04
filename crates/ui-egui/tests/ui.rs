@@ -5743,6 +5743,26 @@ fn ctrl_f1_folds_the_ribbon_and_a_tab_shows_it_over_the_page() {
     assert_eq!(Settings::at(t.path().join("settings.toml")).get("ribbon_collapsed").as_deref(), Some("false"));
 }
 
+/// A shortcut can leave the previous page visible while the requested page loads in the
+/// background. Wait for that page, without sending another shortcut on a slow runner.
+#[track_caller]
+fn wait_for_navigation<T: std::fmt::Debug + PartialEq>(
+    h: &mut Harness<'_, NoteCraftApp>,
+    read: impl Fn(&mut Harness<'_, NoteCraftApp>) -> T,
+    expected: T,
+    action: &str,
+) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        let shown = read(h);
+        if shown == expected {
+            return;
+        }
+        assert!(std::time::Instant::now() < deadline, "{action}: expected {expected:?}, got {shown:?}");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 /// OneNote's Ctrl+Page Up and Ctrl+Page Down step through the section's page list, from the
 /// page as well as from the list, and stop at either end (issue #162).
 #[test]
@@ -5781,8 +5801,7 @@ fn ctrl_page_up_and_down_step_through_the_pages_of_the_section() {
     settle(&mut h);
     for want in &listed[1..] {
         ask(&mut h, "ui.key", json!({"key": "PageDown", "ctrl": true})).expect("Ctrl+PageDown");
-        settle(&mut h);
-        assert_eq!(open_now(&mut h), canon(want), "Ctrl+Page Down opens the next page");
+        wait_for_navigation(&mut h, open_now, canon(want), "Ctrl+Page Down opens the next page");
     }
     // At the last page it stays, and says so.
     ask(&mut h, "ui.key", json!({"key": "PageDown", "ctrl": true})).expect("Ctrl+PageDown at the end");
@@ -5792,12 +5811,13 @@ fn ctrl_page_up_and_down_step_through_the_pages_of_the_section() {
     assert_eq!(status, json!("This is the last page"), "and the window says why");
 
     ask(&mut h, "ui.key", json!({"key": "PageUp", "ctrl": true})).expect("Ctrl+PageUp");
-    settle(&mut h);
-    assert_eq!(open_now(&mut h), canon(&listed[listed.len() - 2]), "Ctrl+Page Up opens the page before");
-    for _ in 0..listed.len() {
+    wait_for_navigation(&mut h, open_now, canon(&listed[listed.len() - 2]), "Ctrl+Page Up opens the page before");
+    for want in listed[..listed.len() - 2].iter().rev() {
         ask(&mut h, "ui.key", json!({"key": "PageUp", "ctrl": true})).expect("Ctrl+PageUp");
-        settle(&mut h);
+        wait_for_navigation(&mut h, open_now, canon(want), "Ctrl+Page Up opens the page before");
     }
+    ask(&mut h, "ui.key", json!({"key": "PageUp", "ctrl": true})).expect("Ctrl+PageUp at the start");
+    settle(&mut h);
     assert_eq!(open_now(&mut h), canon(&listed[0]), "and stops at the first page");
     let _ = made;
 }
@@ -17090,8 +17110,7 @@ fn ctrl_page_down_does_not_change_the_page_under_a_dialog() {
     ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("close");
     settle(&mut h);
     ask(&mut h, "ui.key", json!({"key": "PageDown", "ctrl": true})).expect("next page");
-    settle(&mut h);
-    assert_eq!(title(&mut h), json!("Deep page"), "with the dialog closed the shortcut works");
+    wait_for_navigation(&mut h, title, json!("Deep page"), "with the dialog closed the shortcut works");
 }
 
 /// A pen touching a folded ribbon shown over the page is a touch on the ribbon, not on the
