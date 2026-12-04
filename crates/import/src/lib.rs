@@ -17,12 +17,33 @@ mod ink;
 pub mod notebook;
 pub mod officeimo;
 pub mod package;
+#[cfg(not(target_arch = "wasm32"))]
+mod tagged;
+/// The browser build cannot read a section file itself, so it has no tag reader: every section
+/// is read by the other reader.
+#[cfg(target_arch = "wasm32")]
+mod tagged {
+    use notecraft_formats::markdown::Block;
+    use std::path::Path;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct TaggedPage {
+        pub title: String,
+        pub level: i32,
+        pub blocks: Vec<Block>,
+    }
+
+    pub fn read(_path: &Path, _first_row_header: bool) -> Result<Option<Vec<TaggedPage>>, String> {
+        Ok(None)
+    }
+}
 
 use convert::{Loss, convert_with_assets};
 use discover::{Planned, Scan};
 use file_data::FileData;
 use notecraft_formats::boxes;
 use notecraft_formats::markdown::{Block, Span};
+use notecraft_formats::render::{blocks_to_html, blocks_to_markdown};
 use notecraft_model::text::{Dir, direction};
 use notecraft_model::{NodeKind, PageFormat};
 use notecraft_onenote::{OneError, Page, Section, Toc};
@@ -136,6 +157,10 @@ pub struct Report {
     /// Pages that had handwriting or drawings, and the strokes brought over.
     pub ink_pages: usize,
     pub ink_strokes: usize,
+    /// Pages written from a section the tag reader read (see [`tagged`]).
+    pub tagged_pages: usize,
+    /// Sections read by the tag reader rather than the other reader.
+    pub tagged_sections: usize,
     pub loss: Loss,
     pub skipped: Vec<Skipped>,
     /// The run was stopped before every section was read.
@@ -448,7 +473,21 @@ fn import_section(
         ops::set_color(&section_dir, Some(color)).map_err(|e| e.to_string())?;
     }
     let file_data = FileData::new(&store, &data, Some(&item.file.path));
-    write_pages(options, settings, &file_data, &section, &section_dir, report)?;
+    // A section with tags is read by the tag reader when that reader can carry all of it. A
+    // section with ink, pictures or files keeps the reader that carries those; if the tag
+    // reader fails, the section is written as before.
+    let tagged = if section.pages.iter().any(|p| has_ink(&p.ink)) || has_pictures_or_files(&file_data, &section) {
+        None
+    } else {
+        tagged::read(&item.file.path, options.format == PageFormat::Cmgfm).unwrap_or(None)
+    };
+    match tagged {
+        Some(pages) => {
+            report.tagged_sections += 1;
+            write_tagged_pages(options, settings, &pages, &section_dir, report)?
+        }
+        None => write_pages(options, settings, &file_data, &section, &section_dir, report)?,
+    }
     report.sections_imported += 1;
     if section.recovered {
         report.sections_recovered += 1;
@@ -461,6 +500,17 @@ fn import_section(
         });
     }
     Ok(())
+}
+
+/// Whether a page of `section` has a picture or an embedded file, which the tag reader does not
+/// carry yet.
+fn has_pictures_or_files(file_data: &FileData<'_>, section: &Section) -> bool {
+    section.pages.iter().any(|p| {
+        // Counting only: the picture is not written, and a picture the attach refuses counts as lost.
+        let mut attach = |_: &str, _: &[u8]| Some(String::new());
+        let converted = convert_with_assets(file_data, p, false, &mut attach);
+        converted.images + converted.files + converted.loss.unviewable_images > 0
+    })
 }
 
 fn notebook_color_for(section_folders: &[String], tocs: &[LoadedToc]) -> Option<u32> {
@@ -556,25 +606,20 @@ fn write_pages(
     // The folder each level's latest page lives in; index 0 is the section.
     let mut stack: Vec<PathBuf> = vec![section_dir.to_path_buf()];
     for p in &section.pages {
-        let no_ink = p.ink.strokes.is_empty() && p.ink.unread == 0 && !p.ink.cut_short;
-        if p.blocks.is_empty() && no_ink && (p.title.is_empty() || p.title == "Untitled page") {
+        if p.blocks.is_empty() && !has_ink(&p.ink) && (p.title.is_empty() || p.title == "Untitled page") {
             report.empty_pages_left += 1;
             continue;
         }
         let level = usize::from(p.level.clamp(1, 3));
-        let parent = stack.get(level - 1).or_else(|| stack.last()).cloned().unwrap_or_else(|| section_dir.to_path_buf());
-        let title = clean_title(&p.title, "Untitled page");
-        let dir = ops::create_node(&parent, &title, NodeKind::Page, Some(options.format), settings).map_err(|e| e.to_string())?;
-        stack.truncate(level);
-        stack.push(dir.clone());
-        report.pages += 1;
-        if level > 1 {
-            report.subpages += 1;
-        }
-        report.deepest = report.deepest.max(level);
+        let dir = page_dir(options, settings, &mut stack, section_dir, level, &p.title, report)?;
         write_page(options.format, file_data, p, &dir, report)?;
     }
     Ok(())
+}
+
+/// A reader that cannot carry ink would also drop the warnings about incomplete ink.
+fn has_ink(ink: &notecraft_onenote::Ink) -> bool {
+    !ink.strokes.is_empty() || ink.unread != 0 || ink.cut_short
 }
 
 /// What a page says about ink it does not carry: strokes that could not be read or did not
@@ -592,6 +637,56 @@ fn ink_notes(ink: &notecraft_onenote::Ink, left_out: usize) -> Vec<String> {
             .push("[OneNote import: this page is too deeply nested or too large to read whole. Some pen strokes or drawings may be missing.]".into());
     }
     notes
+}
+
+/// The pages of a section read by the tag reader, written the same way as [`write_pages`].
+fn write_tagged_pages(
+    options: &Options,
+    settings: &Settings,
+    pages: &[tagged::TaggedPage],
+    section_dir: &Path,
+    report: &mut Report,
+) -> Result<(), String> {
+    let mut stack: Vec<PathBuf> = vec![section_dir.to_path_buf()];
+    for p in pages {
+        if p.blocks.is_empty() && (p.title.is_empty() || p.title == "Untitled page") {
+            report.empty_pages_left += 1;
+            continue;
+        }
+        let level = usize::try_from(p.level.clamp(1, 3)).unwrap_or(1);
+        let dir = page_dir(options, settings, &mut stack, section_dir, level, &p.title, report)?;
+        let body = match options.format {
+            PageFormat::Html => blocks_to_html(&p.blocks),
+            PageFormat::Cmgfm => blocks_to_markdown(&p.blocks),
+        };
+        page::save_body(&dir, &body).map_err(|e| e.to_string())?;
+        report.tagged_pages += 1;
+        report.tables += p.blocks.iter().filter(|b| matches!(b, Block::Table { .. })).count();
+    }
+    Ok(())
+}
+
+/// Makes the folder of a page at `level` under the page above it, and records it in `stack`.
+fn page_dir(
+    options: &Options,
+    settings: &Settings,
+    stack: &mut Vec<PathBuf>,
+    section_dir: &Path,
+    level: usize,
+    title: &str,
+    report: &mut Report,
+) -> Result<PathBuf, String> {
+    let parent = stack.get(level - 1).or_else(|| stack.last()).cloned().unwrap_or_else(|| section_dir.to_path_buf());
+    let title = clean_title(title, "Untitled page");
+    let dir = ops::create_node(&parent, &title, NodeKind::Page, Some(options.format), settings).map_err(|e| e.to_string())?;
+    stack.truncate(level);
+    stack.push(dir.clone());
+    report.pages += 1;
+    if level > 1 {
+        report.subpages += 1;
+    }
+    report.deepest = report.deepest.max(level);
+    Ok(dir)
 }
 
 fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path, report: &mut Report) -> Result<(), String> {
@@ -878,6 +973,45 @@ mod tests {
         assert_eq!((r.pages, r.rtl_pages), (1, 1), "{r}");
         let page = child_dirs(&dest).first().and_then(|d| load_tree(d)).map(|n| format!("{n:?}")).unwrap_or_default();
         assert!(page.contains("دفتر") && page.contains("صفحة"), "the names kept their letters: {page}");
+    }
+
+    /// Every page body under `dir`, read in both page formats' file names.
+    fn page_bodies(dir: &Path, out: &mut Vec<String>) {
+        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.file_name().is_some_and(|n| n == ".notecraft") {
+                // Version history: earlier copies of the same pages, not the pages themselves.
+                continue;
+            }
+            if path.is_dir() {
+                page_bodies(&path, out);
+            } else if matches!(path.file_name().and_then(|n| n.to_str()), Some("index.md" | "index.html")) {
+                out.extend(fs::read_to_string(&path));
+            }
+        }
+    }
+
+    #[test]
+    fn a_section_with_tags_keeps_its_tags_and_to_do_boxes_in_the_page() {
+        let t = TempDir::new("import-tags");
+        let (src, dest) = (t.path().join("src"), t.path().join("dest"));
+        fs::create_dir_all(&src).expect("src");
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tags/tags-and-todo.one");
+        fs::copy(&fixture, src.join("tags-and-todo.one")).expect("copy the fixture");
+        run(&Options::new(&src, &dest), &mut quiet).expect("import");
+        let mut bodies = Vec::new();
+        page_bodies(&dest, &mut bodies);
+        let body = bodies.join("\n");
+        assert!(body.contains("&#9744; Todo") && body.contains("&#9745; Done"), "{body}");
+        assert!(body.contains("#important Important"), "{body}");
+        assert!(body.contains("Movie to see: Movie"), "{body}");
+    }
+
+    #[test]
+    fn a_section_without_tags_is_not_read_by_the_tag_reader() {
+        // A section the tag reader cannot read, or reads without tags, is left to the other reader.
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/synthetic/formatted-text.one");
+        assert!(!matches!(tagged::read(&fixture, false), Ok(Some(_))));
     }
 
     #[test]

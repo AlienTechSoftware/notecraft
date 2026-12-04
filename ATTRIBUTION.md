@@ -184,3 +184,12 @@ dictionaries already on the computer, or ones the person puts in their own folde
 | `assets/demo/ocr-letter-ar.jpg` | A handwritten Arabic page with a date at the top | Humans in the Loop, Arabic Documents OCR Dataset, class Handwritten text (`Handwritten text/img/001.jpg`), unchanged | CC0 1.0 (public domain dedication by Humans in the Loop); the page has no credit line, which CC0 does not require. Source: https://www.kaggle.com/datasets/humansintheloop/arabic-documents-ocr-dataset |
 | `assets/demo/ocr-letter-en.png` | A ruled sheet with a short handwritten English letter and crossed-out words | if-this-finds-you, `docs/writing/the-writing-page.png`, unchanged | MIT (the project's own writing interaction); letter forms may derive from volunteer tracings under CC BY 4.0 (see its LICENSES.md); credit given on the page |
 | `assets/demo/ocr-crossing-out-en.png` | The word "terribly" crossed out in four stages | if-this-finds-you, `docs/writing/crossing-out-again.png`, unchanged | MIT (the project's own writing interaction); letter forms may derive from volunteer tracings under CC BY 4.0 (see its LICENSES.md); credit given on the page |
+
+## Tag reader
+
+Read by `crates/import/src/tagged.rs` for OneNote sections that carry tags. The crate is used as a library and is not modified.
+
+| File | What | Origin | Licence status |
+|---|---|---|---|
+| `onenote_parser` 2.1.0 (Cargo dependency of `notecraft-import`) | Reads OneNote section files so tags (To Do boxes, markers) can be imported | Markus Siemens, <https://github.com/msiemens/onenote.rs>, published on crates.io as <https://crates.io/crates/onenote_parser> | **MPL-2.0** (the crate's `license` field and its repository licence). Licence facts for future reference: (1) used as an unmodified dependency, NoteCraft's own code stays under its own licence; (2) any change to a file that belongs to `onenote_parser` must stay MPL-2.0 and its source must be available to whoever receives the change; (3) keep its copyright and licence notices; (4) the source is on crates.io and GitHub, so no source is vendored here. The MPL-2.0 text for the test samples is `crates/import/tests/fixtures/3p/onenote.rs/LICENSE-MPL-2.0.txt` |
+| `typed-path` 0.12.x (Cargo dependency; the path type `onenote_parser` takes) | Path type for the parser call | Chip Senkbeil, <https://github.com/chipsenkbeil/typed-path> | **MIT OR Apache-2.0** (the crate's `license` field). Used unmodified |
