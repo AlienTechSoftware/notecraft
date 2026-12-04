@@ -1447,7 +1447,7 @@ pub mod build {
                     meta.text(P_CACHED_TITLE, title);
                     meta.u32(P_PAGE_LEVEL, u32::from(*level));
                     meta.u64(P_CREATED, SYNTHETIC_TIME);
-                    meta.data(0x1C00_1C30, &One::guid(gosid).0); // NotebookManagementEntityGuid
+                    meta.data(0x1C00_1C30, &One::guid(u32::from(gosid)).0); // NotebookManagementEntityGuid
                     decls.push(Decl { oid: meta_oid, jcid: J_PAGE_META, props: meta.finish() });
                     let group = one.group_with_files(&decls, &file_decls, &[]);
                     one.space_from_group(gosid, group, &[(manifest_oid, 1), (meta_oid, 2)], false)
