@@ -56,6 +56,7 @@ struct PendingOpen {
     /// The files are in, but the page shown could not be saved, so the page asked for did not
     /// open yet: it is tried again from this moment on, not every frame.
     retry_at: Option<Instant>,
+    refresh_ocr: bool,
 }
 
 /// Reads the files a page is opened from (its own, and those in `.notecraft`, but not its pictures,
@@ -4972,8 +4973,7 @@ impl NoteCraftApp {
             self.remember_recent_notebook(&notebook);
         }
         self.nav.visit(dir);
-        self.read_pictures(dir);
-        self.open_page_inner(dir);
+        self.open_page_inner_with_ocr(dir, true);
     }
 
     /// Reads the text and boxes of the pictures and the handwriting of a page, once OCR is set up
@@ -5012,9 +5012,9 @@ impl NoteCraftApp {
         // Read, or the reading stopped: opened now, from what is on this computer. Opening
         // clears the request once the page shown is saved; if it could not be, the request is
         // kept and tried again in a moment, so the page asked for still comes.
-        let (dir, keep_list) = (pending.dir.clone(), pending.keep_list);
+        let (dir, keep_list, refresh_ocr) = (pending.dir.clone(), pending.keep_list, pending.refresh_ocr);
         self.fetched = Some(dir.clone());
-        self.open_page_inner(&dir);
+        self.open_page_inner_with_ocr(&dir, refresh_ocr);
         if let Some(still) = self.opening.as_mut().filter(|o| o.dir == dir) {
             still.retry_at = Some(Instant::now() + Duration::from_secs(1));
             ctx.request_repaint_after(Duration::from_secs(1));
@@ -5069,6 +5069,10 @@ impl NoteCraftApp {
 
     /// Opens a page without counting it as a visit: what Back and Forward do.
     fn open_page_inner(&mut self, dir: &Path) {
+        self.open_page_inner_with_ocr(dir, false);
+    }
+
+    fn open_page_inner_with_ocr(&mut self, dir: &Path, refresh_ocr: bool) {
         // A page opened is looked at afresh, not through what was kept about the last one's files.
         crate::fscache::forget_all();
         self.dismiss_search();
@@ -5091,7 +5095,7 @@ impl NoteCraftApp {
             && let Some(done) = fetch_page_files(dir, OPEN_WAIT)
         {
             let name = self.title_in_tree(dir).unwrap_or_else(|| notecraft_store::tree::folder_name(dir));
-            self.opening = Some(PendingOpen { dir: dir.to_path_buf(), done, keep_list: false, retry_at: None });
+            self.opening = Some(PendingOpen { dir: dir.to_path_buf(), done, keep_list: false, retry_at: None, refresh_ocr });
             self.say(crate::i18n::format_message_id("ui.page_on_its_way", &[("page", &name)]));
             return;
         }
@@ -5110,6 +5114,11 @@ impl NoteCraftApp {
                 .as_ref()
                 .is_some_and(|pane| pane.scope != TagScope::All && pane.scope.path(self.current_page()) != pane.scope.path(Some(dir)));
         if let Some(Output::Page(page)) = self.run("page.load", &params(&[("path", &path_str(dir))])) {
+            // OCR must describe the ink we just saved, even when reopening the current page.
+            // Do not read the drawing when a save blocked opening or the files are still syncing.
+            if refresh_ocr {
+                self.read_pictures(dir);
+            }
             // A view belongs to the page it was made on: a pan kept showed every other page as far
             // off the screen, blank until the window was started again. Another page opens at its
             // top left, unless the window is putting back where it was left; the same page read
@@ -12550,9 +12559,14 @@ impl NoteCraftApp {
     /// again in the page once it is open, and the caret put on them (issue #529).
     fn open_hit(&mut self, ctx: &Context, path: &Path, hit: Option<&notecraft_store::search::Ranked>, words: &str) {
         use notecraft_store::search::Source;
-        let in_ink = hit
-            .filter(|hit| hit.source == Source::Handwriting && !hit.boxes.is_empty())
-            .and_then(|hit| Some(crate::inkpad::FoundInInk { file: hit.picture.clone()?, boxes: hit.boxes.clone(), scroll: true }));
+        let in_ink = hit.filter(|hit| hit.source == Source::Handwriting && !hit.boxes.is_empty()).and_then(|hit| {
+            Some(crate::inkpad::FoundInInk {
+                file: hit.picture.clone()?,
+                fingerprint: hit.ink_fingerprint.clone()?,
+                boxes: hit.boxes.clone(),
+                scroll: true,
+            })
+        });
         crate::inkpad::set_found_in_ink(ctx, in_ink);
         let highlight = hit.filter(|hit| hit.source == Source::Picture).and_then(|hit| {
             let picture = hit.picture.as_ref()?;
@@ -20413,6 +20427,37 @@ mod literal_formatting_tests {
     }
 
     #[test]
+    fn reopening_refreshes_handwriting_only_after_pending_ink_is_saved() {
+        for block_save in [false, true] {
+            let (temp, mut app, path) = opened_literal_page(&[], notecraft_model::PageFormat::Cmgfm);
+            let ink = path.join("ink.svg");
+            let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+            let mut stroke = notecraft_ink::Stroke::new(notecraft_ink::Tool::Highlighter, notecraft_ink::Rgb::BLACK, 8.0);
+            stroke.dabs = vec![notecraft_ink::Dab::new(100.0, 50.0, 1.0), notecraft_ink::Dab::new(180.0, 50.0, 1.0)];
+            drawing.strokes.push(stroke);
+            std::fs::write(&ink, notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("original ink");
+            app.open_page(&path);
+            assert!(app.pad.as_mut().expect("pad").shift_below(0.0, 30.0), "move the stroke without saving");
+            let before = std::fs::read(&ink).expect("before reopening");
+            let models = temp.path().join("models");
+            std::fs::create_dir_all(&models).expect("empty models folder: highlighter ink needs no model");
+            app.session.settings.set("ocr_models", &models.to_string_lossy()).expect("OCR setting");
+            app.page_conflict = block_save;
+            app.open_page(&path);
+            let reading = path.join("assets/ink.svg.ocr.json");
+            let after = std::fs::read(ink).expect("after reopening");
+            if block_save {
+                assert_eq!(before, after);
+                assert!(app.pad.as_ref().expect("pad").dirty, "keep the unsaved drawing");
+                assert!(!reading.exists(), "do not read stale ink when a conflict prevents saving");
+            } else {
+                assert_ne!(before, after, "opening flushed the pending ink");
+                assert!(notecraft_ocr::saved_at(&reading, &notecraft_ocr::fingerprint(&after)).is_some(), "OCR read the new drawing");
+            }
+        }
+    }
+
+    #[test]
     fn clearing_cell_formatting_then_leaving_preserves_the_cell_text() {
         for format in notecraft_model::PageFormat::ALL {
             let text = "*literal* $5 or $6";
@@ -21444,7 +21489,7 @@ mod page_open_tests {
         let (_t, sample, mut h) = window("page-open-ink-text");
         let (ready, done) = std::sync::mpsc::channel();
         ready.send(()).expect("page files are in");
-        h.state_mut().opening = Some(PendingOpen { dir: sample.md_page.clone(), done, keep_list: false, retry_at: None });
+        h.state_mut().opening = Some(PendingOpen { dir: sample.md_page.clone(), done, keep_list: false, retry_at: None, refresh_ocr: false });
         h.state_mut().picture_text = Some(crate::picture_text::Dialog::start(crate::picture_text::Scope::Handwriting, Vec::new(), None));
         h.step();
         assert_eq!(shown(&h).as_deref(), Some(sample.html_page.as_path()), "the review still belongs to the page it started on");

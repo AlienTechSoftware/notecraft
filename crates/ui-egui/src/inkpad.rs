@@ -153,6 +153,7 @@ pub struct Pad {
     /// Changed since it was last written.
     pub dirty: bool,
     saved_bytes: Option<Vec<u8>>,
+    saved_fingerprint: std::cell::OnceCell<Option<String>>,
     /// How many strokes in the file were a picture only, with no readings to give back.
     pub flat: usize,
     /// The file holds more than `drawing` does: it could not be read, or some of its lines are
@@ -207,7 +208,7 @@ impl Pad {
     pub fn of_page(page_dir: &Path) -> Pad {
         let file = page_dir.join(FILE);
         let saved_bytes = std::fs::read(&file).ok();
-        let read = std::fs::read_to_string(&file).ok().and_then(|text| svg::read(&text).ok());
+        let read = saved_bytes.as_deref().and_then(|bytes| std::str::from_utf8(bytes).ok()).and_then(|text| svg::read(text).ok());
         // A file that is there but could not be read, or that holds lines with no readings,
         // would lose them the first time the ink is written (issue #157).
         let incomplete = match &read {
@@ -221,6 +222,7 @@ impl Pad {
             drawing,
             dirty: false,
             saved_bytes,
+            saved_fingerprint: std::cell::OnceCell::new(),
             flat,
             incomplete,
             kept_original: None,
@@ -246,6 +248,12 @@ impl Pad {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => self.saved_bytes.is_none(),
             Err(_) => false,
         }
+    }
+
+    /// The fingerprint of the exact disk snapshot in this pad, computed only for a search hit.
+    fn fingerprint(&self) -> Option<&str> {
+        use sha2::{Digest, Sha256};
+        self.saved_fingerprint.get_or_init(|| self.saved_bytes.as_deref().map(|bytes| format!("{:x}", Sha256::digest(bytes)))).as_deref()
     }
 
     /// Writes the ink, with its readings, which is what the page keeps.
@@ -279,6 +287,7 @@ impl Pad {
     pub fn apply_save(&mut self, written: std::io::Result<Written>, still_current: bool) -> std::io::Result<()> {
         let written = written?;
         self.saved_bytes = written.bytes;
+        self.saved_fingerprint.take();
         self.incomplete = false;
         if written.kept.is_some() {
             self.kept_original = written.kept;
@@ -574,6 +583,7 @@ impl Pad {
 #[derive(Clone, Debug, PartialEq)]
 pub struct FoundInInk {
     pub file: PathBuf,
+    pub fingerprint: String,
     pub boxes: Vec<[[f32; 2]; 4]>,
     pub scroll: bool,
 }
@@ -596,6 +606,12 @@ pub fn found_in_ink(ctx: &egui::Context) -> Option<FoundInInk> {
 /// it into view.
 fn outline_found(ui: &mut Ui, painter: &egui::Painter, origin: egui::Pos2, pad: &Pad, zoom: f32) {
     let Some(mut found) = found_in_ink(ui.ctx()).filter(|found| found.file == pad.file) else { return };
+    // Dirty pads no longer describe the reading. The fingerprint also catches already-saved
+    // edits, undo/redo and a pinned result opened after the drawing changed.
+    if pad.dirty || pad.grabbed.is_some() || pad.fingerprint() != Some(found.fingerprint.as_str()) {
+        set_found_in_ink(ui.ctx(), None);
+        return;
+    }
     let stroke = egui::Stroke::new(2.0, ui.visuals().selection.stroke.color);
     let mut all: Option<egui::Rect> = None;
     for quad in &found.boxes {

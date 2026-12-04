@@ -4590,6 +4590,8 @@ fn search_finds_handwriting_and_outlines_it_on_the_page() {
     assert_eq!(hits.len(), 1, "{hits:?}");
     assert_eq!(hits[0]["source"], "handwriting");
     review(&mut h, "search-handwriting-result");
+    h.get_by_label("Pin results").click();
+    settle(&mut h);
     let row = h.query_all(egui_kittest::kittest::by().label_contains("In handwriting: ")).next().expect("the result says where the words are");
     row.click();
     settle(&mut h);
@@ -4603,6 +4605,18 @@ fn search_finds_handwriting_and_outlines_it_on_the_page() {
     assert_eq!(found["boxes"], json!([[[118.0, 410.0], [262.0, 410.0], [262.0, 440.0], [118.0, 440.0]]]), "the line is outlined: {found}");
     assert_eq!(found["scrolled"], true, "and brought into view");
     review(&mut h, "search-handwriting-outlined");
+
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    let ink = page.join("ink.svg");
+    drawing.strokes[0].dabs[0].x += 25.0;
+    std::fs::write(&ink, notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("edited ink");
+    // Reopen the pinned result, which still carries the old coordinates.
+    h.query_all(egui_kittest::kittest::by().label_contains("In handwriting: ")).next().expect("pinned result").click();
+    settle(&mut h);
+    let ink = &look_at(&mut h)["ink"];
+    assert_eq!(ink["lastStroke"][0], json!([145.0, 420.0]), "the changed drawing opened: {ink}");
+    assert!(ink["found"].is_null(), "a pinned hit must not outline an older drawing: {ink}");
 }
 
 /// Draw > Ink to Math (issue #272), in both formats: a handwritten equation picked up is shown as TeX

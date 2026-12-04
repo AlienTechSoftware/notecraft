@@ -96,6 +96,8 @@ pub struct Ranked {
     pub score: f64,
     pub picture: Option<PathBuf>,
     pub boxes: Vec<Quad>,
+    /// The specific drawing these handwriting boxes came from.
+    pub ink_fingerprint: Option<String>,
 }
 
 /// A text unit of one page, kept beside its index entry.
@@ -107,6 +109,13 @@ struct Piece {
     /// For picture text: the picture and its lines with their boxes (from the `.ocr.json` file).
     picture: Option<PathBuf>,
     lines: Vec<(String, Quad)>,
+    ink_fingerprint: Option<String>,
+}
+
+struct OcrReading {
+    text: String,
+    lines: Vec<(String, Quad)>,
+    ink_fingerprint: Option<String>,
 }
 
 fn ink_fingerprint(path: &Path) -> std::io::Result<String> {
@@ -118,7 +127,7 @@ fn ink_fingerprint(path: &Path) -> std::io::Result<String> {
 }
 
 /// Reads OCR text and line polygons. For handwriting, only accept a reading of the current ink.
-fn read_ocr_json(path: &Path, ink: Option<&Path>) -> Option<(String, Vec<(String, Quad)>)> {
+fn read_ocr_json(path: &Path, ink: Option<&Path>) -> Option<OcrReading> {
     let text = std::fs::read_to_string(path).ok()?;
     let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
     if value.get("schema")?.as_str()? != "notecraft.ocr" || value.get("version")?.as_u64()? != 1 {
@@ -126,11 +135,15 @@ fn read_ocr_json(path: &Path, ink: Option<&Path>) -> Option<(String, Vec<(String
     }
     // Do not index erased or edited handwriting from an older OCR snapshot. This hash is
     // checked when rebuilding the page's cached search text, not on every keystroke.
-    if let Some(ink) = ink
-        && value.get("picture")?.get("sha256")?.as_str()? != ink_fingerprint(ink).ok()?
-    {
-        return None;
-    }
+    let fingerprint = if let Some(ink) = ink {
+        let read = value.get("picture")?.get("sha256")?.as_str()?;
+        if read != ink_fingerprint(ink).ok()? {
+            return None;
+        }
+        Some(read.to_owned())
+    } else {
+        None
+    };
     let mut lines = Vec::new();
     for item in value.get("lines")?.as_array()? {
         // A line without a polygon, four finite corners or text is skipped; the rest of the file still counts.
@@ -149,7 +162,7 @@ fn read_ocr_json(path: &Path, ink: Option<&Path>) -> Option<(String, Vec<(String
         lines.push((line_text.to_string(), quad));
     }
     let text = value.get("text")?.as_str()?.to_string();
-    Some((text, lines))
+    Some(OcrReading { text, lines, ink_fingerprint: fingerprint })
 }
 
 /// The texts of one page: its own text, then each picture's alt text and OCR text. A picture's
@@ -169,10 +182,19 @@ fn pieces_of(dir: &Path) -> Vec<Piece> {
             text: format!("{title} {plain}"),
             picture: None,
             lines: Vec::new(),
+            ink_fingerprint: None,
         });
         // Alt text lives in the page markup, next to the picture it describes.
         for (_, alt) in crate::assets::alt_texts(&page.body, page.format) {
-            out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source: Source::Alt, text: alt, picture: None, lines: Vec::new() });
+            out.push(Piece {
+                page: dir.to_path_buf(),
+                title: title.clone(),
+                source: Source::Alt,
+                text: alt,
+                picture: None,
+                lines: Vec::new(),
+                ink_fingerprint: None,
+            });
         }
     }
     let assets = dir.join("assets");
@@ -183,17 +205,17 @@ fn pieces_of(dir: &Path) -> Vec<Piece> {
     for file in names {
         let Some(name) = file.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
         let Some(picture) = name.strip_suffix(".ocr.json") else { continue };
-        // Only the OCR file of a picture, or of the page's ink, that is there: a file of the
-        // user's own is not one.
-        let (source, of) = if assets.join(picture).is_file() {
-            (Source::Picture, assets.join(picture))
-        } else if inks.iter().any(|ink| ink == picture) {
+        // Root ink and an SVG attachment may have the same basename. An SVG companion is
+        // only produced for a drawing: do not fall back to an attachment when its ink is gone.
+        let (source, of) = if inks.iter().any(|ink| ink == picture) {
             (Source::Handwriting, dir.join(picture))
+        } else if !picture.rsplit_once('.').is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("svg")) && assets.join(picture).is_file() {
+            (Source::Picture, assets.join(picture))
         } else {
             continue;
         };
-        if let Some((text, lines)) = read_ocr_json(&file, (source == Source::Handwriting).then_some(of.as_path())) {
-            out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source, text, picture: Some(of), lines });
+        if let Some(OcrReading { text, lines, ink_fingerprint }) = read_ocr_json(&file, (source == Source::Handwriting).then_some(of.as_path())) {
+            out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source, text, picture: Some(of), lines, ink_fingerprint });
         }
     }
     out
@@ -405,6 +427,7 @@ fn ranked_pages(mut pages: Vec<PathBuf>, query: &str, limit: usize) -> Vec<Ranke
             score: hit.score,
             picture: piece.picture.clone(),
             boxes,
+            ink_fingerprint: piece.ink_fingerprint.clone(),
         });
         if best.len() >= limit {
             break;
@@ -754,6 +777,20 @@ mod tests {
         assert_eq!(hits[0].boxes[0][0], [100.0, 40.0], "the box is in page points");
         assert!(hits[0].snippet.to_lowercase().contains("marmalade"), "{}", hits[0].snippet);
         assert_eq!(ranked(&root, &[], "typed", 10)[0].source, Source::Page, "the typed text is still the page's own");
+    }
+
+    #[test]
+    fn attached_svg_with_the_same_name_does_not_take_over_ink_search() {
+        let t = TempDir::new("search-ink-name-collision");
+        let (root, page) = ink_fixture(&t);
+        let ink = page.join("ink.svg");
+        std::fs::write(page.join("assets/ink.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>").expect("attachment");
+        let hits = ranked(&root, &[], "marmalade", 10);
+        assert_eq!(hits[0].source, Source::Handwriting);
+        assert_eq!(hits[0].picture.as_deref(), Some(ink.as_path()));
+        assert_eq!(hits[0].ink_fingerprint, Some(ink_fingerprint(&ink).expect("hash")));
+        std::fs::remove_file(ink).expect("remove the ink");
+        assert!(ranked(&root, &[], "marmalade", 10).is_empty(), "an ink reading cannot become attached-picture text");
     }
 
     #[test]
