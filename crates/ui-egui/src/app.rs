@@ -14532,6 +14532,13 @@ impl NoteCraftApp {
         if canvas_pan_enabled { delta } else { egui::vec2(delta.x, 0.0) }
     }
 
+    /// Spend the part of normal page scroll that brings an existing canvas pan back to zero.
+    fn recover_select_pan(pan: &mut f32, delta: f32) -> f32 {
+        let recovered = if *pan < 0.0 { delta.clamp(0.0, -*pan) } else { delta.clamp(-*pan, 0.0) };
+        *pan += recovered;
+        delta - recovered
+    }
+
     fn editor_ui(&mut self, ui: &mut Ui) {
         // The spelling entries for the page's menu, once it is open over a word spelt wrong.
         let spell_menu = if crate::pagemenu::is_open(ui.ctx()) { self.spell_menu() } else { None };
@@ -14548,7 +14555,8 @@ impl NoteCraftApp {
         }
         // Where a pinch or a wheel acts on the page: the part of it the window shows.
         let page_input_rect = self.page_view.or(self.page_rect);
-        let wheel_canvas_pan_enabled = self.pointer != ribbon::Pointer::Write;
+        // Draw > Select leaves the page as the caret does, the wheel scrolling it included.
+        let wheel_canvas_pan_enabled = !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick);
         if self.editor.is_some() && !self.show_source {
             // Draw > Panning Hand: the main button drags the page as the middle one always does
             // (issue #270), but not from the scroll bar, which keeps its own drag.
@@ -14601,8 +14609,24 @@ impl NoteCraftApp {
             if self.fling.moving() {
                 ui.ctx().request_repaint();
             }
-            let carried_down = if wheel_canvas_pan_enabled { 0.0 } else { carried.y };
-            let wheel = wheel + egui::vec2(carried.x, carried.y - carried_down);
+            if self.pointer == ribbon::Pointer::Pick && self.canvas_pan.y != 0.0 {
+                // Undo Draw's vertical pan before the same scroll reaches the page's scroll bar.
+                // Spending only the part that returns to zero keeps ordinary Select scrolling.
+                ui.input_mut(|i| {
+                    if !i.modifiers.ctrl
+                        && !i.modifiers.command
+                        && !i.modifiers.shift
+                        && page_input_rect.is_some_and(|rect| i.pointer.hover_pos().is_some_and(|p| rect.contains(p)))
+                    {
+                        i.smooth_scroll_delta.y = Self::recover_select_pan(&mut self.canvas_pan.y, i.smooth_scroll_delta.y);
+                    }
+                });
+            }
+            let mut carried_down = if wheel_canvas_pan_enabled { 0.0 } else { carried.y };
+            if self.pointer == ribbon::Pointer::Pick && self.canvas_pan.y != 0.0 {
+                carried_down = Self::recover_select_pan(&mut self.canvas_pan.y, carried_down);
+            }
+            let wheel = wheel + egui::vec2(carried.x, if wheel_canvas_pan_enabled { carried.y } else { 0.0 });
             if carried_down != 0.0 {
                 self.scroll_to = Some((self.page_offset_y - carried_down).max(0.0));
             }
@@ -14920,7 +14944,13 @@ impl NoteCraftApp {
                             // follow it builds a new one. Done here, once a frame, rather
                             // than inside the blocks, where a container drawn later would
                             // clear what an earlier one had just set.
-                            let ink_owns_canvas = pen.pointer != ribbon::Pointer::Write;
+                            // Draw > Select leaves the page to answer as it does the caret: it
+                            // selects words, pictures and boxes as well as ink, as OneNote's does.
+                            // While it moves a stroke it picked up, the page is the pen's view, as
+                            // it is for the other ink tools, so the press on the stroke cannot also
+                            // reach the words, picture or box under it.
+                            let ink_owns_canvas = !matches!(pen.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick)
+                                || (pen.pointer == ribbon::Pointer::Pick && pad.as_ref().is_some_and(|p| p.grabbing()));
                             // Only a primary press moves or clears the selection. A right click
                             // opens the page menu and keeps the words it acts on.
                             let pressed = ui.input(|i| i.pointer.primary_pressed().then(|| i.pointer.interact_pos()).flatten());
@@ -19510,6 +19540,21 @@ mod alert_tests {
     }
 
     #[test]
+    fn select_scroll_recovers_draw_pan_before_passing_the_rest_to_the_page() {
+        let mut pan = -90.0;
+        assert_eq!(NoteCraftApp::recover_select_pan(&mut pan, -20.0), -20.0);
+        assert_eq!(pan, -90.0);
+        assert_eq!(NoteCraftApp::recover_select_pan(&mut pan, 40.0), 0.0);
+        assert_eq!(pan, -50.0);
+        assert_eq!(NoteCraftApp::recover_select_pan(&mut pan, 75.0), 25.0);
+        assert_eq!(pan, 0.0);
+        assert_eq!(NoteCraftApp::recover_select_pan(&mut pan, 13.0), 13.0);
+        let mut pan = 45.0;
+        assert_eq!(NoteCraftApp::recover_select_pan(&mut pan, -65.0), -20.0);
+        assert_eq!(pan, 0.0);
+    }
+
+    #[test]
     fn fresh_preferences_start_with_neutral_sensitivity() {
         let t = notecraft_store::testing::TempDir::new("default-sensitivity");
         let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
@@ -21616,6 +21661,18 @@ mod canvas_pan_tests {
         swipe(&mut h, 8000.0);
         let (pan, ceiling) = (h.state().canvas_pan.y, h.state().page_offset_y);
         assert!((pan - ceiling).abs() < 0.5, "back at the top and no further: pan {pan}, top at {ceiling}");
+    }
+
+    #[test]
+    fn select_can_scroll_back_from_a_draw_pan() {
+        let (_t, _sample, mut h) = drawing("select-after-pan");
+        swipe(&mut h, -900.0);
+        assert!(h.state().canvas_pan.y < -500.0, "Draw panned the page");
+        h.state_mut().pointer = ribbon::Pointer::Pick;
+        settle(&mut h);
+        assert!(h.state().canvas_pan.y < -500.0, "switching to Select did not jump");
+        swipe(&mut h, 1600.0);
+        assert!(h.state().canvas_pan.y.abs() < 1.0, "Select scrolled back to the page origin");
     }
 
     /// Ink already drawn above the page can still be reached: the canvas pans up as far as it.

@@ -4999,6 +4999,70 @@ fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
     }
 }
 
+/// A short stroke dragged with Draw > Select moves, whole: its box is small enough that a press
+/// anywhere on it is near a corner, and it used to be stretched by that corner instead.
+#[test]
+fn a_small_stroke_dragged_with_select_moves_and_keeps_its_size() {
+    let (_t, mut app, s) = sample_app("ui-select-drag");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen black").click();
+    h.run();
+    let body = h.state().page_rect().expect("the page");
+    let (x, y) = (body.min.x + 300.0, body.min.y + 300.0);
+    ask(&mut h, "ui.press", json!({"x": x, "y": y})).expect("down");
+    pump(&mut h);
+    for step in 1..=3 {
+        ask(&mut h, "ui.move", json!({"x": x + step as f32 * 4.0, "y": y})).expect("move");
+        pump(&mut h);
+    }
+    ask(&mut h, "ui.release", json!({"x": x + 12.0, "y": y})).expect("up");
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    let bounds = |v: &Value| -> Vec<f64> { v["bounds"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default() };
+    let mut before = Vec::new();
+    for _ in 0..20 {
+        settle(&mut h);
+        before = bounds(&ink(&mut h));
+        if before.len() == 4 {
+            break;
+        }
+    }
+    assert_eq!(before.len(), 4, "a dash on the page: {}", ink(&mut h));
+
+    h.get_by_label("Select").click();
+    pump(&mut h);
+    // Near one end of the dash, where the old code took a press for its corner.
+    let (sx, sy) = (x + 1.0, y);
+    ask(&mut h, "ui.press", json!({"x": sx, "y": sy})).expect("pick the dash");
+    pump(&mut h);
+    ask(&mut h, "ui.release", json!({"x": sx, "y": sy})).expect("hold without moving");
+    settle(&mut h);
+    assert_eq!(bounds(&ink(&mut h)), before, "picking alone does not move the dash");
+    ask(&mut h, "ui.press", json!({"x": sx, "y": sy})).expect("press on the held endpoint");
+    pump(&mut h);
+    for step in 1..=6 {
+        ask(&mut h, "ui.move", json!({"x": sx + step as f32 * 10.0, "y": sy + step as f32 * 8.0})).expect("drag");
+        pump(&mut h);
+    }
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("finish the drag before release");
+    pump(&mut h);
+    ask(&mut h, "ui.release", json!({"x": sx + 60.0, "y": sy + 48.0})).expect("let go");
+    settle(&mut h);
+    let after = bounds(&ink(&mut h));
+    assert_eq!(after.len(), 4, "still on the page: {}", ink(&mut h));
+    let size = |b: &[f64]| (b[2] - b[0], b[3] - b[1]);
+    let (w0, h0) = size(&before);
+    let (w1, h1) = size(&after);
+    assert!((w0 - w1).abs() < 0.5 && (h0 - h1).abs() < 0.5, "the same size: {before:?} -> {after:?}");
+    assert!(after[0] - before[0] > 20.0 && after[1] - before[1] > 20.0, "and moved down and right: {before:?} -> {after:?}");
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo the escaped drag");
+    settle(&mut h);
+    assert_eq!(bounds(&ink(&mut h)), before, "Escape recorded the drag as one undo step");
+}
+
 /// The Insert tab, group for group as OneNote has it, with the stamps it can really put
 /// on a page actually putting them there.
 #[test]
@@ -8802,6 +8866,43 @@ fn clicking_a_picture_selects_the_picture_only() {
     let v = look_at(&mut h);
     assert_eq!(v.pointer("/page/selectedImage").and_then(Value::as_u64), Some(0), "right-clicking selects the picture: {v}");
     assert!(v.pointer("/page/selectedContainer").is_none_or(Value::is_null), "right-clicking the picture does not select its container: {v}");
+}
+
+/// Draw > Select is OneNote's Select Objects or Type Text: it picks up pictures and words as well
+/// as ink, and a click on a stroke still takes the stroke.
+#[test]
+fn draws_select_tool_selects_a_picture_as_well_as_ink() {
+    let (_t, mut app, s) = sample_app("ui-select-picture");
+    let md = s.md_page.to_string_lossy().to_string();
+    app.open_path(&md);
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "page.save", "params": {"path": md.clone(), "body": "![the koala](assets/koala.png)
+"}}),
+    )
+    .expect("write one-picture page");
+    ask(&mut h, "engine.execute", json!({"command": "page.containers", "params": {"path": md.clone(), "boxes": "0,0,300,1"}}))
+        .expect("arrange the picture");
+    ask(&mut h, "ui.open", json!({"path": md})).expect("open the picture page");
+    settle(&mut h);
+    let origin = look_at(&mut h).pointer("/page/origin").and_then(Value::as_array).cloned().unwrap_or_default();
+    let ox = origin.first().and_then(Value::as_f64).unwrap_or(0.0);
+    let header = h.query_all_by_label_contains("Add emoji to block").next().expect("the header of the picture block").rect();
+    let picture_y = header.bottom() as f64 + 16.0;
+
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Select").click();
+    pump(&mut h);
+    ask(&mut h, "ui.click", json!({"x": ox + 120.0, "y": picture_y})).expect("click the picture");
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/page/selectedImage").and_then(Value::as_u64), Some(0), "Select picks the picture: {v}");
+    let ink = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    assert_eq!(ink["pointer"].as_str(), Some("select"), "and Select is still in hand: {ink}");
 }
 
 #[test]
