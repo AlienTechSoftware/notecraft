@@ -141,6 +141,16 @@ machine-readable result. Keep the source unchanged where users or integrations d
    available locale rows. Report missing and stale rows without making normal English-only builds
    impossible. Validate every catalog with `I18N.check_all()` and the shared catalog checker when
    available.
+   - **Ownership of every change.** A change that adds or edits a UI string owns its rows in all
+     16 catalogs: `en.tsv` (source), the 13 real locales (`ar`, `de`, `es`, `fa`, `fr`, `he`, `hi`,
+     `ja`, `ko`, `ru`, `tr`, `ur`, `zh`), and the pseudo-locales `en-XA` and `ar-XB`. It is not
+     done while a row is missing from any of them. A missing row is reported as a known gap with
+     its ID and the catalogs it is missing from.
+   - **Say where each translation lives.** The PR description lists each new or changed ID, the
+     catalog file that holds its row, and the code site that looks it up (file and line). A
+     reviewer must be able to find any string's translation from the PR alone.
+   - **Gap report on every change.** Run the gap enumeration and include its output (missing and
+     stale rows, per locale) in the PR. A PR that adds strings without that output is incomplete.
 8. **Verify the real UI.** Run focused localization/UI tests, `cargo fmt --check`, clippy for the
    changed crates, and the required build targets. Review each translated screen at the same
    viewport, theme, and scale as English. Have a fluent reviewer check meaning, grammar, shortcuts,
@@ -148,6 +158,13 @@ machine-readable result. Keep the source unchanged where users or integrations d
 9. **Update coverage records.** Record translated locales and known gaps in the canonical
    localization plan. Keep the Welcome demo source, generated HTML/CMGFM outputs, and standalone
    `docs/how-to/` translations distinct; use their own source and generation rules.
+10. **Keep the demo current.** A major user-visible improvement (a new feature, a changed
+    workflow, or a new dialog or command a user would look for) updates the Welcome demo in the
+    same PR. That means the authored demo source under `docs/demo/scripts/content/<locale>/` for
+    every locale that has that page, the regenerated HTML and CMGFM outputs, and the feature's
+    entry in `SKILLS/nc-ua/product-coverage.json`. `nc-ua` owns those rules and the demo parity
+    checks; this skill only requires that the change is not merged without them. Pseudo-locales
+    never go into demo content.
 
 ## Pseudo-localization
 
