@@ -14548,7 +14548,8 @@ impl NoteCraftApp {
         }
         // Where a pinch or a wheel acts on the page: the part of it the window shows.
         let page_input_rect = self.page_view.or(self.page_rect);
-        let wheel_canvas_pan_enabled = self.pointer != ribbon::Pointer::Write;
+        // Draw > Select leaves the page as the caret does, the wheel scrolling it included.
+        let wheel_canvas_pan_enabled = !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick);
         if self.editor.is_some() && !self.show_source {
             // Draw > Panning Hand: the main button drags the page as the middle one always does
             // (issue #270), but not from the scroll bar, which keeps its own drag.
@@ -14915,7 +14916,13 @@ impl NoteCraftApp {
                             // follow it builds a new one. Done here, once a frame, rather
                             // than inside the blocks, where a container drawn later would
                             // clear what an earlier one had just set.
-                            let ink_owns_canvas = pen.pointer != ribbon::Pointer::Write;
+                            // Draw > Select leaves the page to answer as it does the caret: it
+                            // selects words, pictures and boxes as well as ink, as OneNote's does.
+                            // While it moves a stroke it picked up, the page is the pen's view, as
+                            // it is for the other ink tools, so the press on the stroke cannot also
+                            // reach the words, picture or box under it.
+                            let ink_owns_canvas = !matches!(pen.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick)
+                                || (pen.pointer == ribbon::Pointer::Pick && pad.as_ref().is_some_and(|p| p.grabbing()));
                             // Only a primary press moves or clears the selection. A right click
                             // opens the page menu and keeps the words it acts on.
                             let pressed = ui.input(|i| i.pointer.primary_pressed().then(|| i.pointer.interact_pos()).flatten());

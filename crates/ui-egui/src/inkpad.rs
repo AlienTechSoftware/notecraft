@@ -411,6 +411,11 @@ impl Pad {
         self.held.len()
     }
 
+    /// Whether held ink is being moved or stretched by hand right now.
+    pub fn grabbing(&self) -> bool {
+        self.grabbed.is_some()
+    }
+
     /// Lets go of whatever is held, which is what happens when the tool changes or the
     /// page does.
     pub fn let_go(&mut self) {
@@ -686,7 +691,9 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
         }
         return false;
     }
-    if resp.drag_started() {
+    // A grab already taken, by Draw > Select's press on a stroke (`pick_stroke`), is kept: it
+    // is a move, wherever on the box the stroke was.
+    if resp.drag_started() && pad.grabbed.is_none() {
         let from = ui.input(|i| i.pointer.press_origin()).unwrap_or(here);
         pad.grabbed = Some((from, b, grab_corner(held_box, from).unwrap_or(Grab::Move)));
     }
@@ -714,9 +721,12 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
             }
             ui.ctx().request_repaint();
         }
-        if !resp.dragged() {
+        // Let go when the button comes up. Not when this widget is not dragged: in the frame a
+        // press on a stroke takes hold, egui has not yet counted it as dragged.
+        if !resp.dragged() && !ui.input(|i| i.pointer.primary_down()) {
             pad.grabbed = None;
-            changed = true;
+            // A click that moved nothing changed nothing: no write, no step to undo.
+            changed = pick::bounds(&pad.drawing, &pad.held) != Some(was);
         }
     }
     if !modal_owns_keys {
@@ -832,12 +842,17 @@ pub fn show(
     }
 
     // The ruler is drawn whatever is in hand, and handled only while an ink tool owns the
-    // page: with the caret as the pointer a press belongs to the words (issue #293).
-    if pen.pointer == Pointer::Write {
+    // page: with the caret or Select as the pointer a press belongs to the words (issue #293).
+    if matches!(pen.pointer, Pointer::Write | Pointer::Pick) {
         ruler_frame(ui, &painter, body, origin, zoom, t, false);
     }
 
-    if pen.pointer == Pointer::Write {
+    // Draw > Select is OneNote's Select Objects or Type Text: the page answers it as it answers
+    // the caret, words, pictures and boxes alike, and a press on a stroke picks that stroke up.
+    if matches!(pen.pointer, Pointer::Write | Pointer::Pick) {
+        if pen.pointer == Pointer::Pick {
+            pick_stroke(ui, hit, origin, pad, zoom);
+        }
         // A selection box being drawn: the writing it would take is outlined, so it can be aimed.
         if let Some(shown) = crate::containers::selection_preview(ui.ctx()) {
             let to_ink = |p: egui::Pos2| ((p.x - origin.x) / zoom.max(0.01), (p.y - origin.y) / zoom.max(0.01));
@@ -891,7 +906,6 @@ pub fn show(
     }
     ui.ctx().set_cursor_icon(match pen.pointer {
         Pointer::Erase => egui::CursorIcon::NotAllowed,
-        Pointer::Pick => egui::CursorIcon::Grab,
         // The page itself moves under the hand (the window does the moving, `app.rs`).
         Pointer::Pan if resp.is_pointer_button_down_on() => egui::CursorIcon::Grabbing,
         Pointer::Pan => egui::CursorIcon::Grab,
@@ -1025,60 +1039,8 @@ pub fn show(
                 pad.held = pick::inside(&pad.drawing, &loop_);
             }
         }
-        Pointer::Pick => {
-            let held_box = pick::bounds(&pad.drawing, &pad.held).map(|(x0, y0, x1, y1)| {
-                egui::Rect::from_min_max(origin + vec2(x0 * zoom, y0 * zoom), origin + vec2(x1 * zoom, y1 * zoom)).expand(3.0)
-            });
-            let here = ui.ctx().pointer_interact_pos().unwrap_or(egui::Pos2::ZERO);
-            if down && pad.grabbed.is_none() {
-                // A press on a corner stretches, inside the box moves, on a stroke picks
-                // that stroke up, and anywhere else lets go.
-                let corner = held_box.and_then(|b| grab_corner(b, here));
-                match (corner, held_box, at) {
-                    (Some(c), Some(b), _) => pad.grabbed = Some((here, as_tuple(b, origin, zoom), c)),
-                    (None, Some(b), _) if b.contains(here) => pad.grabbed = Some((here, as_tuple(b, origin, zoom), Grab::Move)),
-                    (_, _, Some((x, y))) => match pick::at(&pad.drawing, x, y, 3.0) {
-                        Some(i) => {
-                            pad.held = vec![i];
-                            if let Some(b) = pick::bounds(&pad.drawing, &pad.held) {
-                                pad.grabbed = Some((here, b, Grab::Move));
-                            }
-                        }
-                        None => pad.let_go(),
-                    },
-                    _ => {}
-                }
-            }
-            if let Some((from, was, grab)) = pad.grabbed {
-                let (dx, dy) = ((here.x - from.x) / zoom, (here.y - from.y) / zoom);
-                if down {
-                    // The ink follows the pointer from where it was taken hold of, so a
-                    // long drag cannot drift away from the hand.
-                    let (x0, y0, x1, y1) = was;
-                    match grab {
-                        Grab::Move => {
-                            let now = pick::bounds(&pad.drawing, &pad.held).unwrap_or(was);
-                            pick::move_by(&mut pad.drawing, &pad.held, x0 + dx - now.0, y0 + dy - now.1);
-                        }
-                        Grab::Corner(right, bottom) => {
-                            let (ox, oy) = (if right { x0 } else { x1 }, if bottom { y0 } else { y1 });
-                            let (w, h) = ((x1 - x0).max(1.0), (y1 - y0).max(1.0));
-                            let want_w = if right { w + dx } else { w - dx };
-                            let want_h = if bottom { h + dy } else { h - dy };
-                            let now = pick::bounds(&pad.drawing, &pad.held).unwrap_or(was);
-                            let have_w = (now.2 - now.0).max(0.001);
-                            let have_h = (now.3 - now.1).max(0.001);
-                            pick::scale_about(&mut pad.drawing, &pad.held, ox, oy, want_w.max(4.0) / have_w, want_h.max(4.0) / have_h);
-                        }
-                    }
-                    ui.ctx().request_repaint();
-                } else {
-                    pad.grabbed = None;
-                    changed = true;
-                }
-            }
-        }
-        Pointer::Write | Pointer::Pan | Pointer::Laser | Pointer::Eyedropper(_) => {}
+        // Write and Pick were answered above, with the page.
+        Pointer::Write | Pointer::Pick | Pointer::Pan | Pointer::Laser | Pointer::Eyedropper(_) => {}
     }
     // Delete throws away whatever is held, unless the keyboard belongs to a dialog.
     if !modal_owns_keys && !pad.held.is_empty() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
@@ -1087,6 +1049,48 @@ pub fn show(
     pad.dirty |= changed;
     pad.touched |= changed;
     changed
+}
+
+/// Draw > Select's own part: a press on a stroke, outside the ink already held, picks that stroke
+/// up and takes hold of it, so a drag from it moves it. Everything else on the page, words,
+/// pictures and boxes, answers Select as it answers the caret.
+fn pick_stroke(ui: &mut Ui, hit: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32) {
+    let z = zoom.max(0.01);
+    let to_ink = |p: egui::Pos2| ((p.x - origin.x) / z, (p.y - origin.y) / z);
+    let ctx = ui.ctx().clone();
+    let over_held = |p: egui::Pos2| held_area(&ctx).is_some_and(|r| r.contains(p));
+    let on_page = |p: egui::Pos2| hit.contains(p) && ctx.layer_id_at(p).is_none_or(|layer| layer.order < egui::Order::Foreground);
+    if let Some(p) = ctx.pointer_hover_pos().filter(|p| on_page(*p) && !over_held(*p)) {
+        let (x, y) = to_ink(p);
+        if pick::at(&pad.drawing, x, y, 3.0).is_some() {
+            ctx.set_cursor_icon(egui::CursorIcon::Grab);
+        }
+    }
+    let (pressed, ctrl) =
+        ui.input(|i| (i.pointer.primary_pressed().then(|| i.pointer.press_origin()).flatten(), i.modifiers.command || i.modifiers.ctrl));
+    let Some(p) = pressed.filter(|p| on_page(*p) && !over_held(*p)) else { return };
+    let (x, y) = to_ink(p);
+    let Some(i) = pick::at(&pad.drawing, x, y, 3.0) else { return };
+    // With Ctrl the stroke joins what is held already; inside the held box, Ctrl and a click
+    // takes one out again (`held_in_write`).
+    if ctrl {
+        if !pad.held.contains(&i) {
+            pad.held.push(i);
+        }
+    } else {
+        pad.held = vec![i];
+    }
+    if let Some(b) = pick::bounds(&pad.drawing, &pad.held) {
+        pad.grabbed = Some((p, b, Grab::Move));
+    }
+    // The press is the held ink's from its first frame, so the words under the stroke do not
+    // take it, and Delete reaches the ink rather than a line that had the caret.
+    ctx.set_dragged_id(ui.id().with("ink-held"));
+    ctx.memory_mut(|m| {
+        if let Some(focused) = m.focused() {
+            m.surrender_focus(focused);
+        }
+    });
 }
 
 /// The corner of `box_` the pointer has hold of, if it is near one. The two flags say
@@ -1106,11 +1110,6 @@ fn grab_corner(box_: egui::Rect, at: egui::Pos2) -> Option<Grab> {
         return Some(Grab::Corner(false, false));
     }
     None
-}
-
-/// A rectangle on the screen as the ink's own coordinates.
-fn as_tuple(b: egui::Rect, origin: egui::Pos2, zoom: f32) -> (f32, f32, f32, f32) {
-    ((b.min.x - origin.x) / zoom, (b.min.y - origin.y) / zoom, (b.max.x - origin.x) / zoom, (b.max.y - origin.y) / zoom)
 }
 
 /// One stroke, as triangles between the two edges of its ribbon, with a round cap at each
