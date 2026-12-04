@@ -16,6 +16,8 @@ notecraft-formats = { workspace = true }
 notecraft-onenote = { workspace = true }
 notecraft-store = { workspace = true }
 cab = { workspace = true }
+onenote_parser = { workspace = true }
+typed-path = { workspace = true }
 
 [dev-dependencies]
 notecraft-onenote = { workspace = true, features = ["testing"] }
