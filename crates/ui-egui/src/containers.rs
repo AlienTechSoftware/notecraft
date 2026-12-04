@@ -62,6 +62,17 @@ pub fn select_object(ctx: &egui::Context, page: &std::path::Path, block: usize, 
     ctx.data_mut(|d| d.insert_temp(selected_object_id(), (block, kind.to_string(), key)));
 }
 
+/// Lets go of every box, picture and embedded object selected on the page, as a press away from
+/// them does: Draw > Select's press on a stroke selects that stroke alone.
+pub fn let_go_of_selection(ctx: &egui::Context) {
+    ctx.data_mut(|d| {
+        d.remove::<(usize, String)>(selected_id());
+        d.remove::<(Vec<usize>, String)>(group_id());
+        d.remove::<(usize, String, String)>(selected_object_id());
+        d.remove::<(usize, String)>(selected_image_id());
+    });
+}
+
 pub fn selected_image(ctx: &egui::Context, page: &std::path::Path) -> Option<usize> {
     selected_object(ctx, page).and_then(|(i, kind)| (kind == "image").then_some(i))
 }

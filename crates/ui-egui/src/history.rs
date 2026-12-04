@@ -134,6 +134,15 @@ impl History {
         self.steps.get(self.at).map(|s| s.when)
     }
 
+    /// A box dragged by ink is visible during the drag, but its undo step finishes with the ink.
+    pub(crate) fn finish_ink_move(&mut self, press: u64) {
+        if let Some(step) = self.here_mut()
+            && step.kind == Kind::Moving(press)
+        {
+            step.when = Instant::now();
+        }
+    }
+
     pub fn can_undo(&self) -> bool {
         self.at > 0
     }
