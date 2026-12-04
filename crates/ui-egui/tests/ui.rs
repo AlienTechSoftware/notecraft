@@ -9049,10 +9049,22 @@ fn a_box_picked_up_with_ink_follows_the_ink_while_select_drags_it() {
     press_and_move(&mut h, egui::pos2(ox + 450.0, oy + 100.0), egui::pos2(ox + 510.0, oy + 100.0));
     let during = look_at(&mut h);
     assert_eq!(during["page"]["containers"][0]["x"], json!(100.0), "the box moves with the writing: {}", during["page"]);
+    // Finish after the usual undo grouping window, without moving again.
+    std::thread::sleep(std::time::Duration::from_millis(350));
     ask(&mut h, "ui.release", json!({"x": ox + 510.0, "y": oy + 100.0})).expect("up");
     settle(&mut h);
     let after = look_at(&mut h);
     assert_eq!(after["page"]["containers"][0]["x"], json!(100.0), "and stays there: {}", after["page"]);
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo the mixed drag");
+    settle(&mut h);
+    let undone = look_at(&mut h);
+    assert_eq!(undone["page"]["containers"][0]["x"], json!(40.0), "one undo restores the box with the drawing");
+    assert_eq!(undone["ink"]["bounds"], picked["ink"]["bounds"], "the same undo restores the ink");
+    ask(&mut h, "ui.key", json!({"key": "Y", "ctrl": true})).expect("redo the mixed drag");
+    settle(&mut h);
+    let redone = look_at(&mut h);
+    assert_eq!(redone["page"]["containers"][0]["x"], json!(100.0), "one redo moves the box again");
+    assert_eq!(redone["ink"]["bounds"], after["ink"]["bounds"], "the same redo moves the ink again");
 }
 
 #[test]
