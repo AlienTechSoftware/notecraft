@@ -57,6 +57,9 @@ fail() {
         'WindowManager:W' 'DEBUG:F' 'libc:F' 'libEGL:W' 'EGL_emulation:W' \
         > "$DIST/smoke-logcat.txt" 2>&1 || true
     adb exec-out screencap -p > "$DIST/smoke-failure.png" 2>/dev/null || true
+    if [[ -s "$WORK/ui.xml" ]]; then
+        cp "$WORK/ui.xml" "$DIST/smoke-ui.txt"
+    fi
     echo "The log is in $DIST/smoke-logcat.txt and the screen in $DIST/smoke-failure.png." >&2
     exit 1
 }
@@ -104,8 +107,9 @@ start_activity() {
 
 # The accessibility tree, as uiautomator reads it, in $WORK/ui.xml.
 dump() {
-    adb shell uiautomator dump /sdcard/notecraft-ui.xml >/dev/null 2>&1 || true
-    adb pull /sdcard/notecraft-ui.xml "$WORK/ui.xml" >/dev/null 2>&1 || : > "$WORK/ui.xml"
+    # A failed dump must not let the previous screen satisfy the next assertion.
+    adb shell 'rm -f /sdcard/notecraft-ui.xml && uiautomator dump /sdcard/notecraft-ui.xml' >/dev/null 2>&1 &&
+        adb pull /sdcard/notecraft-ui.xml "$WORK/ui.xml" >/dev/null 2>&1 || : > "$WORK/ui.xml"
 }
 
 # Prints "x y" for the centre of the first node whose text or description is $1 (exactly, or
@@ -152,6 +156,33 @@ shown() {
     [[ -n "$(find_node "$1" "${2:-exact}")" ]]
 }
 
+wait_for_title() {
+    local i words="$1" committed="$2"
+    for ((i = 0; i < 5; i++)); do
+        dump
+        if python3 - "$WORK/ui.xml" "$words" "$committed" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+path, words, committed = sys.argv[1:]
+try:
+    root = ET.parse(path).getroot()
+except (ET.ParseError, OSError):
+    sys.exit(1)
+sys.exit(not any(
+    node.get("content-desc") == "Title"
+    and words in node.get("text", "")
+    and (committed == "false" or node.get("focused") == "false")
+    for node in root.iter("node")
+))
+PY
+        then
+            return 0
+        fi
+        sleep 2
+    done
+    return 1
+}
+
 adb uninstall "$PACKAGE" >/dev/null 2>&1 || true
 adb install -r "$APK" >/dev/null || fail "install"
 pass "install"
@@ -184,14 +215,11 @@ WORDS="smoke check"
 tap "Title"
 adb shell input keyevent KEYCODE_MOVE_END
 adb shell input text "%s${WORDS// /%s}"
-sleep 2
-shown "Welcome to NoteCraft" prefix || fail "the title is gone after typing"
-dump
-grep -q "$WORDS" "$WORK/ui.xml" || fail "typing: the title does not show \"$WORDS\""
+wait_for_title "$WORDS" false || fail "typing: the title does not show \"$WORDS\""
 pass "typing: the title shows the typed words"
-# The title is saved when it loses the caret: tap the page's first line, then leave the app.
-tap "Notes as plain files" prefix
-sleep 2
+# Enter finishes editing the title and saves it before Android stops the app.
+adb shell input keyevent KEYCODE_ENTER
+wait_for_title "$WORDS" true || fail "saving: Enter did not finish editing the title"
 adb shell input keyevent KEYCODE_HOME
 sleep 4
 adb shell am force-stop "$PACKAGE"
@@ -200,8 +228,7 @@ start_activity "relaunch"
 wait_for_window "relaunch"
 sleep 4
 alive "relaunch"
-dump
-grep -q "$WORDS" "$WORK/ui.xml" || fail "reopen: the typed words were not saved"
+wait_for_title "$WORDS" true || fail "reopen: the typed words were not saved"
 pass "reopen: the typed words were saved"
 
 # Draw and Type.
