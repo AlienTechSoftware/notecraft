@@ -23215,3 +23215,62 @@ fn a_cut_status_message_opens_whole() {
     settle(&mut h);
     assert_eq!(shown(&h), footer, "OK closes it");
 }
+
+/// A lasso delete is an edit, so Undo puts the held strokes back and Redo takes them away again.
+#[test]
+fn lasso_delete_of_ink_is_undone_and_redone() {
+    let (_t, mut app, s) = sample_app("ui-lasso-delete-undo");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen black").click();
+    h.run();
+
+    let body = h.state().page_rect().expect("the page");
+    let draw = |h: &mut Harness<'_, NoteCraftApp>, x: f32, y: f32| {
+        ask(h, "ui.press", json!({"x": x, "y": y})).expect("down");
+        pump(h);
+        for step in 1..=4 {
+            ask(h, "ui.move", json!({"x": x + step as f32 * 20.0, "y": y})).expect("move");
+            pump(h);
+        }
+        ask(h, "ui.release", json!({"x": x + 80.0, "y": y})).expect("up");
+        pump(h);
+    };
+    draw(&mut h, body.min.x + 40.0, body.min.y + 120.0);
+    draw(&mut h, body.min.x + 40.0, body.min.y + 260.0);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    for _ in 0..20 {
+        settle(&mut h);
+        if ink(&mut h)["strokes"].as_u64() == Some(2) {
+            break;
+        }
+    }
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "two strokes on the page");
+
+    // Lasso round the lower stroke only, then Delete.
+    h.get_by_label("Lasso Select").click();
+    pump(&mut h);
+    let (lx, ly) = (body.min.x + 20.0, body.min.y + 230.0);
+    ask(&mut h, "ui.press", json!({"x": lx, "y": ly})).expect("down");
+    pump(&mut h);
+    for (dx, dy) in [(180.0, 0.0), (180.0, 70.0), (0.0, 70.0), (0.0, 2.0)] {
+        ask(&mut h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("move");
+        pump(&mut h);
+    }
+    ask(&mut h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("up");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(1), "the lasso delete removed one stroke");
+
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "undo puts the deleted stroke back");
+
+    ask(&mut h, "ui.redo", json!({})).expect("redo");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(1), "redo takes it away again");
+}
