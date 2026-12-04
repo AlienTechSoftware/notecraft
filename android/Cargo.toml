@@ -45,6 +45,7 @@ accesskit_winit = { version = "0.34", default-features = false, features = ["acc
 # Only to name AndroidApp, which eframe takes in NativeOptions; the same winit eframe uses.
 winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }
 android_logger = "0.15"
+pollster = "1.0"
 time = { workspace = true }
 
 [dev-dependencies]
