@@ -52,6 +52,15 @@
 @id	ui.address	$$$Address@@@
 @id	ui.all_backups	$$$All backups@@@
 @id	ui.android_no_file_picker	$$$Android cannot show this file dialog yet. Notebooks are in Android/data/com.alientechsoftware.notecraft/files/NoteCraft.@@@
+@id	ui.browse_access_note	$$$Android has not let NoteCraft into the phone's shared storage yet, so only NoteCraft's own folders can be read. Allow "All files access" to open notebooks kept anywhere, such as a synced folder.@@@
+@id	ui.browse_allow_access	$$$Allow access…@@@
+@id	ui.browse_empty	$$$Nothing here.@@@
+@id	ui.browse_place_notebooks	$$$Notebooks@@@
+@id	ui.browse_place_other	$$$Storage: {name}@@@
+@id	ui.browse_place_phone	$$$Phone storage@@@
+@id	ui.browse_unreadable	$$$This folder cannot be read: {error}@@@
+@id	ui.browse_up	$$$Up@@@
+@id	ui.browse_use_this_folder	$$$Use this folder@@@
 @id	ui.show_the_whole_message	$$$Show the whole message@@@
 @id	ui.back_up_automatically	$$$Back up automatically@@@
 @id	ui.back_up_now	$$$Back Up Now@@@

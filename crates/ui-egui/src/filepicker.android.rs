@@ -1,10 +1,11 @@
 //! File and folder dialogs on Android, under the name `rfd` that `app.rs` calls.
 //!
-//! `rfd` has no Android backend. Android's pickers (the Storage Access Framework) are Java
-//! activities that answer through `onActivityResult`, which a native activity cannot receive
-//! without a Java shell and JNI. Until that shell exists, every dialog here picks nothing and
-//! leaves a note, which the window shows in its status line, so a button that needs a picker
-//! says why nothing happened instead of doing nothing.
+//! `rfd` has no Android backend. Android's pickers (the Storage Access Framework) answer with
+//! `content://` addresses, and NoteCraft reads notebooks as plain folders. Opening and choosing
+//! therefore go to the window's own browser (`browse.rs`, issues #636 and #657) before they get
+//! here. What still reaches this stand-in is saving a file somewhere (a picture, a PDF, a
+//! diagnostics bundle, a backup folder): each dialog here picks nothing and leaves a note, which
+//! the window shows in its status line, so the button says why nothing happened.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};

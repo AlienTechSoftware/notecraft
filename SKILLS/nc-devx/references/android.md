@@ -80,13 +80,20 @@ Install the APK `android/build.sh` printed and launch the app:
 
 ```bash
 adb install -r dist/android/notecraft-<version>-android-arm64.apk
-adb shell am start -n com.alientechsoftware.notecraft/android.app.NativeActivity
+adb shell am start -n com.alientechsoftware.notecraft/.NoteCraftActivity
 adb logcat -s NoteCraft
 ```
 
 If WSL cannot see a USB-connected device, use a configured ADB connection over wireless debugging
 or run the Windows `adb` client. A successful APK build does not prove that installation, startup,
 storage access, text input, or stylus interaction works on a device; check those separately.
+
+`bash android/smoke.sh` installs the APK on the connected device or emulator, steps through the
+first-use wizard, types into a page, reopens NoteCraft and switches tabs, finding each control
+through the accessibility tree (it uninstalls NoteCraft first, so use a test device). An x86_64
+emulator (`sdkmanager "system-images;android-35;google_apis;x86_64"`, then `avdmanager` and
+`emulator -avd <name>`) runs the x86_64 APK from `NOTECRAFT_ANDROID_ABI=x86_64 bash android/build.sh`;
+the arm64 APK there runs through ARM translation and only its launch is checked.
 
 ## Troubleshooting
 

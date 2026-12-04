@@ -16,6 +16,7 @@ pub mod backstage;
 pub mod backups;
 pub mod bidi;
 pub mod block_emoji;
+pub mod browse;
 pub mod clipboard;
 pub mod cmdline;
 pub mod codeview;
@@ -30,8 +31,12 @@ pub mod datetime;
 pub mod docpreview;
 pub mod fling;
 pub mod fscache;
+#[cfg(target_os = "android")]
+#[path = "java.android.rs"]
+pub mod java;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub mod screenclip;
+pub mod softkeyboard;
 pub mod spelling;
 pub mod update;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]

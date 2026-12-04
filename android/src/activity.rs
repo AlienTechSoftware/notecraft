@@ -50,8 +50,7 @@ fn run(app: AndroidApp) -> Result<(), String> {
     let root = notecraft_store::settings::configured_notebooks_dir(&settings).filter(|p| p.is_dir()).unwrap_or_else(|| layout.notebooks.clone());
     let session = Session::new(&root, settings).map_err(|e| format!("cannot open the notebooks folder {}: {e}", root.display()))?;
 
-    // arboard has no Android backend, so this says the clipboard is not connected and the
-    // window shows that once; copy and paste inside NoteCraft still work.
+    // Android's clipboard, through the APK's Java activity (crates/ui-egui/src/java.android.rs).
     let clipboard: Box<dyn notecraft_ui_egui::clipboard::Board> = match notecraft_ui_egui::clipboard::open() {
         Ok(board) => board,
         Err(error) => {
@@ -65,7 +64,9 @@ fn run(app: AndroidApp) -> Result<(), String> {
     eframe::run_native(
         "NoteCraft",
         options,
-        Box::new(move |_cc| {
+        Box::new(move |cc| {
+            // Wakes the window when the soft keyboard sends text (issue #672).
+            notecraft_ui_egui::java::start_keyboard_waker(cc.egui_ctx.clone());
             let setup_payload: PathBuf = payload.clone();
             let mut app = NoteCraftApp::new(session)
                 .with_welcome_notebook_setup(move |notebooks_root, format| {
@@ -76,7 +77,7 @@ fn run(app: AndroidApp) -> Result<(), String> {
                 app.alert(key, "NoteCraft", &message);
             }
             log::info!("window ready");
-            Ok(Box::new(Shell { app, focused: true, window }))
+            Ok(Box::new(Shell { app, focused: true, window, keyboard: Keyboard::default() }))
         }),
     )
     .map_err(|e| format!("the window failed: {e}"))
@@ -89,6 +90,19 @@ struct Shell {
     focused: bool,
     /// The activity, asked each frame where the system bars are.
     window: AndroidApp,
+    /// The soft keyboard, through the Java activity's input view.
+    keyboard: Keyboard,
+}
+
+/// The soft keyboard's state between frames (issue #672).
+#[derive(Default)]
+struct Keyboard {
+    /// Whether the window asked for the keyboard last frame.
+    shown: bool,
+    /// The text box or block that had the keyboard last frame.
+    target: Option<egui::Id>,
+    /// What the keyboard is composing, carried across frames.
+    decoder: notecraft_ui_egui::softkeyboard::Decoder,
 }
 
 impl eframe::App for Shell {
@@ -117,6 +131,22 @@ impl eframe::App for Shell {
         if back {
             self.app.system_back();
         }
+        // What the soft keyboard sent: committed text, composing text and keys, in order. A tap
+        // moves the caret, so the keyboard starts afresh and what it was composing stays typed.
+        // The keyboard's events go first: they were sent before this frame's touches.
+        if self.keyboard.shown {
+            if let Some(input) = notecraft_ui_egui::java::take_keyboard_input() {
+                let typed = self.keyboard.decoder.events(&input);
+                raw_input.events.splice(0..0, typed);
+            }
+            let tapped = raw_input.events.iter().any(|event| {
+                matches!(event, egui::Event::Touch { phase: egui::TouchPhase::Start, .. } | egui::Event::PointerButton { pressed: true, .. })
+            });
+            if tapped {
+                self.keyboard.decoder.reset();
+                notecraft_ui_egui::java::reset_keyboard();
+            }
+        }
         // A finger on the page pans it and a tap puts the caret there; a palm under a pen goes
         // nowhere (issues #665, #667, #670).
         self.app.route_touches(ctx, raw_input);
@@ -128,11 +158,18 @@ impl eframe::App for Shell {
         // Android may stop the app at any time once it leaves the screen: losing the focus
         // writes the page now rather than when the autosave would.
         let focused = ctx.input(|i| i.focused);
-        if self.focused && !focused {
-            self.app.save_page_now();
+        let leaving = self.focused && !focused;
+        if leaving {
+            // The page title is kept when it loses the caret. Taking the caret away before the
+            // window is drawn keeps a title typed just before leaving, which was lost when
+            // Android stopped the app in the background.
+            ctx.memory_mut(|m| m.stop_text_input());
         }
         self.focused = focused;
         self.app.show(ui);
+        if leaving {
+            self.app.save_page_now();
+        }
         // The page editor reads keys itself rather than through a TextEdit, so it asks for the
         // soft keyboard here while a block has the caret. A TextEdit asks on its own.
         if let Some(cursor) = self.app.keyboard_caret_rect() {
@@ -147,6 +184,29 @@ impl eframe::App for Shell {
                 }
             });
         }
+        // The soft keyboard follows what egui asked for, through the Java input view; a new text
+        // box or block starts it afresh.
+        let shown = ctx.output(|o| o.ime.is_some());
+        let target = ctx.memory(|m| m.focused());
+        if shown != self.keyboard.shown {
+            notecraft_ui_egui::java::set_keyboard(shown);
+        } else if shown && target != self.keyboard.target {
+            self.keyboard.decoder.reset();
+            notecraft_ui_egui::java::reset_keyboard();
+        }
+        self.keyboard.shown = shown;
+        self.keyboard.target = target;
+        // Copies egui makes itself (a text box's Ctrl+C, a fallback when HTML could not be set)
+        // go to Android's clipboard too; eframe has no Android clipboard of its own.
+        ctx.output(|o| {
+            for command in &o.commands {
+                if let egui::OutputCommand::CopyText(text) = command
+                    && !notecraft_ui_egui::java::set_clipboard(text, None)
+                {
+                    log::warn!("copied text did not reach the Android clipboard");
+                }
+            }
+        });
     }
 
     fn on_exit(&mut self) {

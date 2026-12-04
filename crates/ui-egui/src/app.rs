@@ -1601,6 +1601,24 @@ enum FileChoice {
     PrintoutPages,
 }
 
+/// What to do with the folder or file chosen in the window's own browser ([`Dialog::Browse`]).
+/// Each names what the button that opened the browser does after a system dialog answers.
+#[derive(Clone, Debug)]
+enum Picked {
+    /// Browse for a notebook: open the notebooks in the folder.
+    OpenNotebooks,
+    /// Import a OneNote notebook folder or file.
+    Import,
+    /// The notebooks folder NoteCraft uses.
+    NotebooksRoot,
+    /// Attach a file or picture to the page in `dir`.
+    Attach { dir: PathBuf },
+    /// Print a document out onto the page in `dir`.
+    Printout { dir: PathBuf },
+    /// Nothing: the browser was only for looking.
+    Look,
+}
+
 enum Dialog {
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     Transcribe(Box<transcribe::Review>),
@@ -1801,6 +1819,14 @@ enum Dialog {
     Message {
         title: String,
         message: String,
+    },
+    /// Folders and files browsed in the window, where the system has no dialog NoteCraft can wait
+    /// on (Android, issues #636 and #657). `access` is whether NoteCraft could read shared
+    /// storage last frame, so the folder is listed again once Android allows it.
+    Browse {
+        browser: Box<crate::browse::Browser>,
+        then: Picked,
+        access: bool,
     },
     MissingAttachmentIcon {
         page: PathBuf,
@@ -2891,6 +2917,11 @@ impl NoteCraftApp {
 
     fn choose_default_notebooks_folder(&mut self) {
         // The dialog opens where the notebooks are now, not in Documents.
+        if cfg!(target_os = "android") {
+            let root = self.session.root().to_path_buf();
+            self.browse(crate::tl_id!("ui.choose_the_notebooks_folder"), crate::browse::Want::Folder, Some(&root), Picked::NotebooksRoot);
+            return;
+        }
         let Some(picked) = pick_notebooks_folder(self.session.root()) else {
             return;
         };
@@ -7477,6 +7508,15 @@ impl NoteCraftApp {
     /// is already open. A folder that is itself a notebook opens as one; a folder that
     /// holds notebooks opens all of them. Nothing is closed and nothing is moved.
     fn choose_notebooks_folder(&mut self) {
+        if cfg!(target_os = "android") {
+            self.browse(
+                crate::tl_id!("ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f"),
+                crate::browse::Want::Folder,
+                None,
+                Picked::OpenNotebooks,
+            );
+            return;
+        }
         let Some(picked) =
             rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f")).pick_folder()
         else {
@@ -7516,6 +7556,10 @@ impl NoteCraftApp {
     }
 
     fn import_notebook_folder(&mut self) {
+        if cfg!(target_os = "android") {
+            self.browse(crate::tl_id!("ui.choose_a_onenote_notebook_folder"), crate::browse::Want::Folder, None, Picked::Import);
+            return;
+        }
         let mut dialog = rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_a_onenote_notebook_folder"));
         if let Some(backup) = notecraft_import::discover::default_source() {
             dialog = dialog.set_directory(backup);
@@ -7525,6 +7569,10 @@ impl NoteCraftApp {
     }
 
     fn import_file(&mut self) {
+        if cfg!(target_os = "android") {
+            self.browse(crate::tl_id!("ui.choose_a_file_to_import"), crate::browse::Want::File(Vec::new()), None, Picked::Import);
+            return;
+        }
         let mut dialog = rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_a_file_to_import"));
         if let Some(backup) = notecraft_import::discover::default_source() {
             dialog = dialog.set_directory(backup);
@@ -7667,6 +7715,12 @@ impl NoteCraftApp {
     }
 
     fn reveal(&mut self, path: &Path) {
+        // Android has no file manager NoteCraft can open on a folder: the window shows it.
+        if cfg!(target_os = "android") {
+            let title = self.shown(path);
+            self.browse(&title, crate::browse::Want::Show, Some(path), Picked::Look);
+            return;
+        }
         match open_folder(path) {
             Ok(()) => self.say(crate::i18n::format_message_id("ui.opened_path", &[("path", &self.shown(path))])),
             Err(e) => {
@@ -8426,6 +8480,12 @@ impl NoteCraftApp {
                     self.say(crate::tl_id!("ui.open_a_page_first"));
                     return;
                 };
+                if cfg!(target_os = "android") {
+                    let documents = ["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "odt", "odp", "ods", "rtf"];
+                    let want = crate::browse::Want::File(documents.iter().map(|e| e.to_string()).collect());
+                    self.browse(crate::tl_id!("ui.choose_a_pdf_or_office_document_to_print_out"), want, None, Picked::Printout { dir });
+                    return;
+                }
                 let picker = rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_a_pdf_or_office_document_to_print_out")).add_filter(
                     crate::tl_id!("ui.pdf_and_office_documents"),
                     &["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "odt", "odp", "ods", "rtf"],
@@ -8439,6 +8499,16 @@ impl NoteCraftApp {
                     self.say(crate::tl_id!("ui.open_a_page_first"));
                     return;
                 };
+                if cfg!(target_os = "android") {
+                    let (title, want) = if matches!(act, ribbon::Act::AddPicture) {
+                        let pictures = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "jxl"];
+                        (crate::tl_id!("ui.choose_a_picture"), crate::browse::Want::File(pictures.iter().map(|e| e.to_string()).collect()))
+                    } else {
+                        (crate::tl_id!("ui.choose_a_file_to_attach"), crate::browse::Want::File(Vec::new()))
+                    };
+                    self.browse(title, want, None, Picked::Attach { dir });
+                    return;
+                }
                 let mut picker = rfd::FileDialog::new().set_title(if matches!(act, ribbon::Act::AddPicture) {
                     crate::tl_id!("ui.choose_a_picture")
                 } else {
@@ -15053,7 +15123,11 @@ impl NoteCraftApp {
                     }
                 }
                 crate::codeview::FileAction::AddFile => {
-                    if let Some(dir) = self.editor.as_ref().map(|ed| ed.dir.clone())
+                    if cfg!(target_os = "android")
+                        && let Some(dir) = self.editor.as_ref().map(|ed| ed.dir.clone())
+                    {
+                        self.browse(crate::tl_id!("ui.add_file_to_this_page"), crate::browse::Want::File(Vec::new()), None, Picked::Attach { dir });
+                    } else if let Some(dir) = self.editor.as_ref().map(|ed| ed.dir.clone())
                         && let Some(file) = rfd::FileDialog::new().set_title(crate::tl_id!("ui.add_file_to_this_page")).pick_file()
                     {
                         self.dialog = Some(Dialog::FileOptions { dir, files: vec![file] });
@@ -15341,6 +15415,7 @@ impl NoteCraftApp {
             return;
         }
         let mut keep = true;
+        let mut chosen: Option<(Picked, PathBuf)> = None;
         let mut next = dialog;
         match &mut next {
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -15558,6 +15633,40 @@ impl NoteCraftApp {
                     });
                 if ok || ctx.input(|i| i.key_pressed(Key::Escape)) {
                     keep = false;
+                }
+            }
+            Dialog::Browse { browser, then, access } => {
+                let now = shared_storage_access();
+                if now && !*access {
+                    browser.reload();
+                }
+                *access = now;
+                let mut outcome = None;
+                egui::Window::new(browser.title.as_str())
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        modal_title(ui, &self.tokens, browser.title.as_str());
+                        let width = (ctx.content_rect().width() - 56.0).clamp(160.0, 560.0);
+                        ui.set_min_width(width);
+                        ui.set_max_width(width);
+                        outcome = browser.ui(ui, &self.tokens, !now);
+                    });
+                if ctx.input(|i| i.key_pressed(Key::Escape)) {
+                    outcome = Some(crate::browse::Outcome::Cancelled);
+                }
+                match outcome {
+                    Some(crate::browse::Outcome::Chosen(path)) => {
+                        keep = false;
+                        chosen = Some((then.clone(), path));
+                    }
+                    Some(crate::browse::Outcome::Cancelled) => keep = false,
+                    Some(crate::browse::Outcome::AskAccess) => ask_shared_storage_access(),
+                    None => {}
                 }
             }
             Dialog::ResetPreferences => {
@@ -17689,6 +17798,55 @@ impl NoteCraftApp {
         if keep {
             self.dialog = Some(next);
         }
+        if let Some((then, path)) = chosen {
+            self.picked(then, path);
+        }
+    }
+
+    /// Opens the window's own folder and file browser ([`Dialog::Browse`]); `then` says what the
+    /// choice is for. Android starts in shared storage when NoteCraft may read it, and in the
+    /// notebooks folder otherwise.
+    fn browse(&mut self, title: &str, want: crate::browse::Want, start: Option<&Path>, then: Picked) {
+        let places = self.browse_places();
+        let access = shared_storage_access();
+        let start = match start {
+            Some(start) => start.to_path_buf(),
+            None if access && places.len() > 1 => places[1].path.clone(),
+            None => self.session.root().to_path_buf(),
+        };
+        let browser = crate::browse::Browser::new(title, want, &start, places);
+        self.dialog = Some(Dialog::Browse { browser: Box::new(browser), then, access });
+    }
+
+    /// The browser's starting points: the notebooks folder, then each storage volume Android has.
+    fn browse_places(&self) -> Vec<crate::browse::Place> {
+        // Only Android adds to the list.
+        #[cfg_attr(not(target_os = "android"), allow(unused_mut))]
+        let mut places =
+            vec![crate::browse::Place { label: crate::tl_id!("ui.browse_place_notebooks").to_string(), path: self.session.root().to_path_buf() }];
+        #[cfg(target_os = "android")]
+        for (i, root) in crate::java::storage_roots().into_iter().enumerate() {
+            let label = if i == 0 {
+                crate::tl_id!("ui.browse_place_phone").to_string()
+            } else {
+                let name = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                crate::i18n::format_message_id("ui.browse_place_other", &[("name", &name)])
+            };
+            places.push(crate::browse::Place { label, path: root });
+        }
+        places
+    }
+
+    /// Does what the button that opened the browser does with a system dialog's answer.
+    fn picked(&mut self, then: Picked, path: PathBuf) {
+        match then {
+            Picked::OpenNotebooks => self.open_notebooks_from_folder(path),
+            Picked::Import => self.import_onenote_source(path),
+            Picked::NotebooksRoot => self.apply_notebooks_root_choice(Some(&path)),
+            Picked::Attach { dir } => self.dialog = Some(Dialog::FileOptions { dir, files: vec![path] }),
+            Picked::Printout { dir } => self.add_file(&dir, &path, FileChoice::Printout),
+            Picked::Look => {}
+        }
     }
 
     // ---------- control channel ----------
@@ -18691,6 +18849,21 @@ fn color_swatch(ui: &mut Ui, color: NodeColor, dark: bool, selected: bool) -> eg
     let label = crate::tl!(color.label());
     resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, enabled, selected, label));
     resp.on_hover_text(label)
+}
+
+/// Whether NoteCraft may read folders anywhere in shared storage. Only Android asks: elsewhere
+/// the system's own permissions decide, and the browser just says when a folder cannot be read.
+fn shared_storage_access() -> bool {
+    #[cfg(target_os = "android")]
+    return crate::java::has_all_files_access();
+    #[cfg(not(target_os = "android"))]
+    return true;
+}
+
+/// Asks Android to let NoteCraft into shared storage ("All files access").
+fn ask_shared_storage_access() {
+    #[cfg(target_os = "android")]
+    crate::java::ask_all_files_access();
 }
 
 /// Shows a folder in the operating system's file manager. An optional extra: everything the
