@@ -369,6 +369,10 @@ pub enum Act {
     CustomizeTags,
     /// Gather what has drifted apart on the page, boxes and ink, back together (issue #23).
     CollectAll,
+    /// Draw > Ink to Text (issue #271): the handwriting picked up, read and reviewed, becomes text.
+    InkToText,
+    /// Draw > Ink to Math (issue #272): a handwritten equation, read and reviewed as TeX, becomes one.
+    InkToMath,
     /// Draw > Ink Help: open the drawing page of the Welcome notebook (issue #296).
     InkHelp,
     /// Draw > Ruler: put the ruler out on the page, or away (issue #293).
@@ -4804,12 +4808,6 @@ fn shape_button(ui: &mut Ui, shape: notecraft_ink::shapes::Shape, here: bool, t:
     resp.on_hover_text(crate::i18n::format_message_id("ui.shape_drag_on_the_page_to_draw_one", &[(crate::tl_id!("ui.shape"), shape_label)]))
 }
 
-fn soon(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens) {
-    let dim = Tokens { accent: t.muted, text: t.muted, ..*t };
-    let resp = ui.add_enabled_ui(false, |ui| big(ui, icon, label, crate::tl_id!("ui.not_built_yet"), &dim)).inner;
-    resp.on_hover_text(crate::i18n::format_message_id("ui.label_not_built_yet", &[(crate::tl_id!("ui.label"), crate::tl!(label))]));
-}
-
 /// OneNote's History tab, with the same groups and controls.
 /// The Review tab: its Proofing group (Spelling, Thesaurus and Language, issues #276 and #524)
 /// and its Accessibility group (issue #520), as OneNote's Review tab has them.
@@ -5095,22 +5093,14 @@ fn draw_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         }
     });
     group(ui, crate::tl_id!("ui.text"), t, |ui| {
-        soon(
-            ui,
-            Icon::InkToText,
-            "Ink to
-Text",
-            t,
-        );
+        if big(ui, Icon::InkToText, crate::tl_id!("ui.ink_to_text_2"), crate::tl_id!("ui.ink_to_text_tip"), t).clicked() {
+            acts.push(Act::InkToText);
+        }
     });
     group(ui, crate::tl_id!("ui.math"), t, |ui| {
-        soon(
-            ui,
-            Icon::Equation,
-            "Ink to
-Math",
-            t,
-        );
+        if big(ui, Icon::Equation, crate::tl_id!("ui.ink_to_math_2"), crate::tl_id!("ui.ink_to_math_tip"), t).clicked() {
+            acts.push(Act::InkToMath);
+        }
     });
     group(ui, crate::tl_id!("ui.replay"), t, |ui| {
         if big_on(ui, Icon::Replay, crate::tl_id!("ui.ink_replay_2"), crate::tl_id!("ui.ink_replay_tip"), view.replaying, t).clicked() {

@@ -536,10 +536,10 @@ fn page_save(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let body = req(p, "body")?;
     // A name given notes who saved the change, in the same write (issue #292).
     let author = p.get("author").map(String::as_str).filter(|a| !a.trim().is_empty());
-    let timestamp = match p.get("expected_body") {
-        Some(expected) => page::save_body_checked_by(&path, body, expected, author)?,
-        None => page::save_body_by(&path, body, author)?,
-    };
+    let expected = p.get("expected_body").map(String::as_str);
+    let columns = p.get("columns").map(|line| notecraft_model::tablecols::parse(line));
+    let justified = p.get("justify").map(|line| notecraft_model::justify::parse(line));
+    let timestamp = page::save_body_with_layout(&path, body, expected, author, columns.as_ref(), justified.as_ref())?;
     Ok(Output::Text(timestamp))
 }
 
@@ -1262,7 +1262,7 @@ name (required): the template's name",
     CommandSpec {
         id: "page.save",
         label: "Save a page",
-        params: "path (required): the page\nbody (required): the editable part (inside of the HTML body, or the Markdown after the front matter)\nexpected_body (optional): refuse a save if the editable part changed since loading\nauthor (optional): the name of who made the change, noted in the page beside the others who changed it",
+        params: "path (required): the page\nbody (required): the editable part (inside of the HTML body, or the Markdown after the front matter)\nexpected_body (optional): refuse a save if the editable part changed since loading\nauthor (optional): the name of who made the change, noted in the page beside the others who changed it\ncolumns (optional): updated block-indexed table widths and cell layout\njustify (optional): updated block-indexed paragraph alignment and spacing",
         changes_tree: false,
         run: page_save,
     },

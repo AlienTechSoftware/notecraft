@@ -1,4 +1,4 @@
-//! `cargo xtask coverage [--update | --check-floor]`: line, function and region coverage with cargo-llvm-cov,
+//! `cargo xtask coverage`: line, function and region coverage with cargo-llvm-cov,
 //! compared with this platform's baseline in `docs/coverage.json`.
 //!
 //! Each platform has its own baseline, because code for one platform only (Windows' keyboard
@@ -195,6 +195,9 @@ fn read_report(path: &Path) -> Result<Value, String> {
 
 pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
     let report_path = target_dir(root).join("coverage-summary.json");
+    if matches!(options, [option] if option == "--report-existing") {
+        return report(root, &read_report(&report_path)?, None);
+    }
     let update = match options {
         [] => false,
         [o] if o == "--update" => true,
@@ -202,7 +205,7 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
             let report = read_report(&report_path).map_err(|e| format!("coverage evidence unavailable: {e}"))?;
             return check_floor(&report);
         }
-        _ => return Err("usage: cargo xtask coverage [--update | --check-floor]".into()),
+        _ => return Err("usage: cargo xtask coverage [--update | --check-floor | --report-existing]".into()),
     };
     let tool = first_line("cargo", &["llvm-cov", "--version"], root);
     if tool.is_empty() {
@@ -217,8 +220,11 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
     // Pixel tests serialize access to the shared renderer within each test binary.
     // Include the UI suite in the workspace run so all tests share the same build graph.
     crate::cargo(root, &["llvm-cov", "--locked", "--workspace", "--exclude", "xtask", "--json", "--summary-only", "--output-path", &report_arg])?;
-    let report = read_report(&report_path)?;
-    let now = summarize(&report)?;
+    report(root, &read_report(&report_path)?, update.then_some(tool.as_str()))
+}
+
+fn report(root: &Path, coverage: &Value, update_tool: Option<&str>) -> Result<(), String> {
+    let now = summarize(coverage)?;
     let platform = std::env::consts::OS;
     let shown = table(&now, platform);
     println!("\n{shown}");
@@ -229,7 +235,7 @@ pub fn run(root: &Path, options: &[String]) -> Result<(), String> {
         Err(_) => None,
     };
     let mut notes = Vec::new();
-    if update {
+    if let Some(tool) = update_tool {
         let measured = json!({
             "commit": first_line("git", &["rev-parse", "--short", "HEAD"], root),
             "date": first_line("git", &["log", "-1", "--format=%cs"], root),
