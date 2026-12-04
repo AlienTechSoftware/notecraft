@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a problem with NoteCraft.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Search the [open issues](https://github.com/AlienTechSoftware/notecraft/issues) first — the problem may already be reported. Remove private data from notebooks, screenshots, and logs, and use synthetic notes for reproduction.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Android
+        - Web demo (notecraft.cloud)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: NoteCraft version
+      description: The version from the app or the release, for example 0.0.27.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Start from a new notebook where possible.
+      placeholder: |
+        1. Open a new notebook.
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots, a sample notebook, or anything else that helps. Optional.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the open issues and did not find this problem reported.
+          required: true
+        - label: I removed private data from everything attached.
+          required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: NoteCraft documentation
+    url: https://github.com/AlienTechSoftware/notecraft/tree/main/docs
+    about: How-to guides, the feature-parity list, and what is missing or unproven.
+  - name: NoteCraft Discord
+    url: https://discord.gg/KZfCj8SDr
+    about: Ask questions and discuss NoteCraft with the community.
