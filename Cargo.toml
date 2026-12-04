@@ -67,6 +67,9 @@ rten = { version = "0.28", default-features = false, features = ["rten_format", 
 # OneNote packages (.onepkg) are Windows cabinet files, usually LZX compressed (issue #17).
 # Pure Rust, reading only; only crates/import names it.
 cab = "0.6"
+# Reads OneNote tags (To Do boxes, markers). MPL-2.0; see ATTRIBUTION.md.
+onenote_parser = "=2.1.0"
+typed-path = "0.12.3"
 # JPEG XL pictures (issue #29): a pure Rust decoder. It plugs into `image` through image's decoding
 # hooks, so egui_extras' loader draws a .jxl like any other picture. Decoding only; NoteCraft never
 # writes JPEG XL.
