@@ -133,3 +133,10 @@ dropped silently.
 ## 9. Status of work
 
 Accepted. Implementation follows section 7; the page-format change lands with its tests.
+
+## 10. Decision: both layers (owner, later)
+
+Import writes each page's ink into the page's `ink.svg` through the app's normal drawing path, so
+imported ink renders and edits like app-drawn ink. The original stroke data is also kept as a file in
+the page folder (`ink-original.json`), as metadata. Nothing renders from that file; it is kept for
+future use. Per-object `Drawing` blocks stay for drawings that must be separate objects.
