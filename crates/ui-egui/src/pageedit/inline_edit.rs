@@ -224,6 +224,11 @@ impl InlineEdit {
         self.trailing_style = Some(Span { text: String::new(), link: None, image: None, code: false, math: false, ..previous.clone() });
     }
 
+    /// The typing style an empty line carries without any stored content.
+    pub(super) fn empty_line_style(&self) -> Option<&Span> {
+        self.trailing_style.as_ref().filter(|_| self.text.is_empty())
+    }
+
     pub(super) fn text(&self) -> &str {
         &self.text
     }
