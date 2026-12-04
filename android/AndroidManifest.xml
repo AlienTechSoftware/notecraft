@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  NoteCraft for Android. The APK has no Java code: Android's own NativeActivity loads
-  libnotecraft_android.so (android/src) and calls its android_main. android/build.sh passes the
-  version name and code, and the SDK levels, to aapt2.
+  NoteCraft for Android. The activity is android/java's NoteCraftActivity, a NativeActivity that
+  loads libnotecraft_android.so (android/src) and calls its android_main; its Java adds what only
+  Java can reach (the clipboard, the soft keyboard's composing text, the screen reader's view,
+  storage access). android/build.sh passes the version name and code, and the SDK levels, to aapt2.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.alientechsoftware.notecraft">
@@ -13,6 +14,15 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <!--
+      Notebook folders outside the app's own storage, such as a folder Syncthing or a cloud app
+      keeps in step (issues #636, #657). Asked for only when the user browses for a folder:
+      Android 11 and later grant it on the "All files access" screen, Android 8 to 10 in a dialog.
+    -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+
+    <!--
       hasFragileUserData: the notebooks live in the app's own storage, which Android removes with
       the app. With this, Android 10 and later ask on uninstall whether to keep that data.
     -->
@@ -20,9 +30,10 @@
         android:label="NoteCraft"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/NoteCraft"
-        android:hasCode="false"
+        android:hasCode="true"
         android:allowBackup="false"
         android:hasFragileUserData="true"
+        android:requestLegacyExternalStorage="true"
         android:resizeableActivity="true">
 
         <!--
@@ -31,7 +42,7 @@
           activity and start the app again, losing the open page's place.
         -->
         <activity
-            android:name="android.app.NativeActivity"
+            android:name="com.alientechsoftware.notecraft.NoteCraftActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"

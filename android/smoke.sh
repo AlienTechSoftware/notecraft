@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# Installs the APK android/build.sh wrote on a running emulator or phone and exercises it
+# (issue #676): launch, the first-use wizard, the Welcome notebook, typing into a page,
+# saving and reopening, and switching between Type and Draw. It finds what it taps through
+# the accessibility tree NoteCraft gives TalkBack, so it does not depend on the screen size.
+#
+#   bash android/smoke.sh                  # the APK for the device's own ABI, from dist/android
+#   bash android/smoke.sh path/to/app.apk  # a given APK
+#
+# An x86_64 emulator runs the arm64 APK through ARM translation, where NoteCraft offers no
+# accessibility tree (NoteCraftActivity.getAccessibilityHost). There the check stops after
+# launch: it installs, starts, and checks the window opened without a crash. Build the x86_64
+# APK (NOTECRAFT_ANDROID_ABI=x86_64 bash android/build.sh) to exercise the editor on one.
+#
+# Needs adb on PATH (or under ANDROID_HOME) and python3. It uninstalls NoteCraft first, which
+# deletes NoteCraft's own storage on the device: run it on a test device or emulator only.
+# The results, with the build and the device, go to dist/android/smoke-report.txt (or
+# SMOKE_REPORT).
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+command -v adb >/dev/null || PATH="$SDK/platform-tools:$PATH"
+VERSION="$(tr -d '\r' < "$ROOT/Cargo.toml" | sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([^"]*\)"$/\1/p' | head -n 1)"
+DIST="${DIST:-$ROOT/dist/android}"
+PACKAGE=com.alientechsoftware.notecraft
+REPORT="${SMOKE_REPORT:-$DIST/smoke-report.txt}"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+adb wait-for-device
+abi="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
+case "$abi" in
+    x86_64) arch=x86_64 ;;
+    arm64-v8a) arch=arm64 ;;
+    *) echo "unsupported device ABI: $abi" >&2; exit 1 ;;
+esac
+APK="${1:-$DIST/notecraft-$VERSION-android-$arch.apk}"
+[[ -s "$APK" ]] || { echo "missing package: $APK" >&2; exit 1; }
+translated=false
+[[ "$abi" == x86_64 && "$APK" == *arm64* ]] && translated=true
+
+mkdir -p "$DIST"
+{
+    echo "NoteCraft Android smoke check"
+    echo "APK: $(basename "$APK") ($(sha256sum "$APK" | cut -c1-16))"
+    echo "Device: $(adb shell getprop ro.product.model | tr -d '\r'), Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r')), $abi"
+    [[ "$translated" == true ]] && echo "The arm64 APK runs through ARM translation: launch only."
+} > "$REPORT"
+
+pass() { echo "PASS $*" | tee -a "$REPORT"; }
+fail() {
+    echo "FAIL $*" | tee -a "$REPORT"
+    adb logcat -d -t 400 > "$DIST/smoke-logcat.txt" 2>&1 || true
+    adb exec-out screencap -p > "$DIST/smoke-failure.png" 2>/dev/null || true
+    echo "The log is in $DIST/smoke-logcat.txt and the screen in $DIST/smoke-failure.png." >&2
+    exit 1
+}
+
+# Fails when NoteCraft is not running or crashed since the log was cleared.
+alive() {
+    if adb logcat -d | grep -qE "FATAL EXCEPTION|Fatal signal|AndroidRuntime: Process: $PACKAGE"; then
+        fail "$1: NoteCraft crashed"
+    fi
+    [[ -n "$(adb shell pidof "$PACKAGE" | tr -d '\r')" ]] || fail "$1: NoteCraft is not running"
+}
+
+# Waits up to $2 seconds for a line matching $1 in NoteCraft's log.
+wait_log() {
+    local i
+    for ((i = 0; i < $2; i++)); do
+        adb logcat -d -s NoteCraft:I | grep -q "$1" && return 0
+        sleep 1
+    done
+    return 1
+}
+
+# The accessibility tree, as uiautomator reads it, in $WORK/ui.xml.
+dump() {
+    adb shell uiautomator dump /sdcard/notecraft-ui.xml >/dev/null 2>&1 || true
+    adb pull /sdcard/notecraft-ui.xml "$WORK/ui.xml" >/dev/null 2>&1 || : > "$WORK/ui.xml"
+}
+
+# Prints "x y" for the centre of the first node whose text or description is $1 (exactly, or
+# starting with it when $2 is "prefix"), or nothing.
+find_node() {
+    python3 - "$WORK/ui.xml" "$1" "${2:-exact}" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    sys.exit(0)
+want, mode = sys.argv[2], sys.argv[3]
+for node in root.iter("node"):
+    for label in (node.get("content-desc", ""), node.get("text", "")):
+        if label == want or (mode == "prefix" and label.startswith(want)):
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+            if x2 > x1 and y2 > y1:
+                print((x1 + x2) // 2, (y1 + y2) // 2)
+                sys.exit(0)
+PY
+}
+
+# Taps the node named $1, waiting up to 20 seconds for it to appear.
+tap() {
+    local i at
+    for ((i = 0; i < 10; i++)); do
+        dump
+        at="$(find_node "$1" "${2:-exact}")"
+        if [[ -n "$at" ]]; then
+            # shellcheck disable=SC2086
+            adb shell input tap $at
+            sleep 1
+            return 0
+        fi
+        sleep 2
+    done
+    fail "no \"$1\" on screen"
+}
+
+# Succeeds when a node named $1 is on screen.
+shown() {
+    dump
+    [[ -n "$(find_node "$1" "${2:-exact}")" ]]
+}
+
+adb uninstall "$PACKAGE" >/dev/null 2>&1 || true
+adb install -r "$APK" >/dev/null || fail "install"
+pass "install"
+adb logcat -c
+adb shell am start -W -n "$PACKAGE/.NoteCraftActivity" >/dev/null || fail "launch"
+wait_log "window ready" 90 || fail "launch: the window did not open within 90 seconds"
+sleep 3
+alive "launch"
+pass "launch: the window opened"
+
+if [[ "$translated" == true ]]; then
+    echo "Launch only: the editor checks need an APK for the device's own ABI." | tee -a "$REPORT"
+    exit 0
+fi
+
+# The first-use wizard: privacy, the notebooks folder, the page format, the Welcome notebook,
+# then Finish. The choices stay as offered.
+for step in Next Next Next Next Finish; do
+    tap "$step"
+    sleep 1
+done
+alive "wizard"
+pass "wizard: finished"
+
+shown "Welcome to NoteCraft" prefix || fail "the Welcome notebook did not open"
+pass "the Welcome notebook opened"
+
+# Type into the page title and check it is saved: reopen NoteCraft and look for the words.
+WORDS="smoke check"
+tap "Title"
+adb shell input keyevent KEYCODE_MOVE_END
+adb shell input text "%s${WORDS// /%s}"
+sleep 2
+shown "Welcome to NoteCraft" prefix || fail "the title is gone after typing"
+dump
+grep -q "$WORDS" "$WORK/ui.xml" || fail "typing: the title does not show \"$WORDS\""
+pass "typing: the title shows the typed words"
+# The title is saved when it loses the caret: tap the page's first line, then leave the app.
+tap "Notes as plain files" prefix
+sleep 2
+adb shell input keyevent KEYCODE_HOME
+sleep 4
+adb shell am force-stop "$PACKAGE"
+adb logcat -c
+adb shell am start -W -n "$PACKAGE/.NoteCraftActivity" >/dev/null || fail "relaunch"
+wait_log "window ready" 90 || fail "relaunch: the window did not open"
+sleep 4
+alive "relaunch"
+dump
+grep -q "$WORDS" "$WORK/ui.xml" || fail "reopen: the typed words were not saved"
+pass "reopen: the typed words were saved"
+
+# Draw and Type.
+tap "Draw"
+alive "Draw tab"
+shown "Draw" || fail "the Draw tab is gone"
+tap "Home"
+alive "Home tab"
+pass "Draw and Home tabs switch"
+
+echo "All checks passed." | tee -a "$REPORT"

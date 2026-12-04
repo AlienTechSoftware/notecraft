@@ -37,9 +37,11 @@ notecraft-store = { workspace = true }
 notecraft-ui-egui = { workspace = true }
 notecraft-setup = { path = "../apps/notecraft-setup" }
 egui = { workspace = true }
-# No accesskit: it needs GameActivity, and winit 0.30 drops GameActivity's text input. The
-# native activity delivers the soft keyboard's keys, which the page editor reads.
-eframe = { workspace = true, default-features = false, features = ["android-native-activity", "default_fonts", "wgpu"] }
+# accesskit: egui's tree for TalkBack (#673). The vendored accesskit_winit finds the view TalkBack
+# explores through the Java activity (vendor/accesskit_winit/NOTECRAFT.md).
+eframe = { workspace = true, default-features = false, features = ["accesskit", "android-native-activity", "default_fonts", "wgpu"] }
+# Only to turn on its Android adapter, which it leaves off by default.
+accesskit_winit = { version = "0.34", default-features = false, features = ["accesskit_android", "rwh_06"] }
 # Only to name AndroidApp, which eframe takes in NativeOptions; the same winit eframe uses.
 winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }
 android_logger = "0.15"

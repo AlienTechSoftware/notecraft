@@ -16,6 +16,7 @@ pub mod backstage;
 pub mod backups;
 pub mod bidi;
 pub mod block_emoji;
+pub mod browse;
 pub mod clipboard;
 pub mod cmdline;
 pub mod codeview;
@@ -30,8 +31,12 @@ pub mod datetime;
 pub mod docpreview;
 pub mod fling;
 pub mod fscache;
+#[cfg(target_os = "android")]
+#[path = "java.android.rs"]
+pub mod java;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub mod screenclip;
+pub mod softkeyboard;
 pub mod spelling;
 pub mod update;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -66,6 +71,7 @@ pub mod input_language {
     pub use notecraft_input_language::{Watcher, is_rtl, watch_changes};
 }
 pub mod image_text;
+pub mod ink_text;
 pub mod inkpad;
 pub mod mathview;
 pub mod navdrag;
@@ -98,6 +104,7 @@ pub mod template_thumb;
 mod testing_dir;
 pub mod textcolour;
 pub mod theme;
+pub mod touch;
 
 pub use app::NoteCraftApp;
 

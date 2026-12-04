@@ -12,13 +12,14 @@
 
 mod commands;
 mod error;
+pub mod ink_picture;
 mod json;
 pub mod sample;
 mod session;
 mod voice;
 pub mod watch;
 
-pub use commands::{CommandSpec, Output, Params, PictureTextError, RIBBON_LAYOUT_KEY, RibbonLayout, picture_text, registry};
+pub use commands::{CommandSpec, DRAW_WITH_TOUCH_KEY, Output, Params, PictureTextError, RIBBON_LAYOUT_KEY, RibbonLayout, picture_text, registry};
 pub use error::EngineError;
 pub use json::{commands_json, output_json, params_from_json};
 pub use session::Session;

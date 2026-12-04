@@ -3,6 +3,11 @@
 #
 #   bash android/build.sh [--skip-build]
 #
+# NOTECRAFT_ANDROID_ABI=x86_64 builds for an x86_64 emulator instead
+# (dist/android/notecraft-<version>-android-x86_64.apk): android/smoke.sh runs that one, because an
+# emulator's ARM translation cannot call the native methods the screen reader's bridge registers.
+# Releases are arm64.
+#
 # Needs (SKILLS/nc-devx/scripts/setup.android.sh installs them): the Rust target
 # aarch64-linux-android for the toolchain in rust-toolchain.toml, cargo-ndk, JDK 17 or newer, and
 # the Android SDK (ANDROID_HOME or ANDROID_SDK_ROOT, default ~/Android/Sdk) with build-tools,
@@ -38,8 +43,12 @@ VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
 
 MIN_SDK=26
 TARGET_SDK=35
-ABI=arm64-v8a
-TARGET=aarch64-linux-android
+ABI="${NOTECRAFT_ANDROID_ABI:-arm64-v8a}"
+case "$ABI" in
+    arm64-v8a) TARGET=aarch64-linux-android; ARCH=arm64 ;;
+    x86_64) TARGET=x86_64-linux-android; ARCH=x86_64 ;;
+    *) echo "NOTECRAFT_ANDROID_ABI must be arm64-v8a or x86_64, not $ABI" >&2; exit 2 ;;
+esac
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 BUILD_TOOLS_VERSION="${ARTCRAFT_BUILD_TOOLS_VERSION:-35.0.0}"
 BUILD_TOOLS="$SDK/build-tools/$BUILD_TOOLS_VERSION"
@@ -54,7 +63,7 @@ done
 
 DIST="${DIST:-$ROOT/dist/android}"
 WORK="$ROOT/target/android-apk"
-NAME="notecraft-$VERSION-android-arm64"
+NAME="notecraft-$VERSION-android-$ARCH"
 rm -rf "$WORK"
 mkdir -p "$WORK" "$DIST"
 
@@ -108,7 +117,22 @@ cp "$ROOT/assets/brand/notecraft-256.png" "$WORK/res/mipmap-xxxhdpi/ic_launcher.
     -A "$WORK/assets" \
     "$WORK/resources.zip"
 
-# 4. The library goes in as lib/<abi>/, without its symbol table (a fifth of its size) and
+# 4. The Java activity (android/java): NativeActivity plus the clipboard, the soft keyboard's
+# composing text, the screen reader's view and storage access, which only Java can reach.
+command -v javac >/dev/null || { echo "missing javac (JDK 17 or newer)" >&2; exit 1; }
+[[ -x "$BUILD_TOOLS/d8" ]] || { echo "missing $BUILD_TOOLS/d8; run SKILLS/nc-devx/scripts/setup.android.sh" >&2; exit 1; }
+mkdir -p "$WORK/classes" "$WORK/dex"
+mapfile -t JAVA_SOURCES < <(find "$ROOT/android/java" -name '*.java' | sort)
+javac --release 11 -Xlint:all,-options -Werror -encoding UTF-8 -classpath "$PLATFORM" -d "$WORK/classes" "${JAVA_SOURCES[@]}"
+mapfile -t JAVA_CLASSES < <(find "$WORK/classes" -name '*.class' | sort)
+"$BUILD_TOOLS/d8" --release --min-api "$MIN_SDK" --lib "$PLATFORM" --output "$WORK/dex" "${JAVA_CLASSES[@]}"
+python3 - "$WORK/unaligned.apk" "$WORK/dex/classes.dex" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "a") as archive:
+    archive.write(sys.argv[2], "classes.dex", compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+PY
+
+# 5. The library goes in as lib/<abi>/, without its symbol table (a fifth of its size) and
 # deflated: the manifest leaves extractNativeLibs at its default, so Android unpacks it on install
 # and the download stays small.
 NDK_HOME="${ANDROID_NDK_HOME:-$SDK/ndk/${ARTCRAFT_NDK_VERSION:-27.2.12479018}}"
@@ -124,7 +148,7 @@ with zipfile.ZipFile(apk, "a") as archive:
 PY
 )
 
-# 5. Align and sign (v1 to v3 signatures; no separate v4 .idsig file).
+# 6. Align and sign (v1 to v3 signatures; no separate v4 .idsig file).
 "$BUILD_TOOLS/zipalign" -P 16 -f 4 "$WORK/unaligned.apk" "$WORK/aligned.apk"
 KEYSTORE="${ANDROID_KEYSTORE:-}"
 if [[ -n "$KEYSTORE" ]]; then

@@ -12,8 +12,8 @@
 //! other program on the machine: it can be empty, held open by something else, or hold
 //! something of a kind we do not want, and none of that is an error worth a message.
 
-// Android has no `arboard`: a stand-in under the same name says the clipboard is not
-// connected there (see clipboard.android.rs).
+// Android has no `arboard`: a stand-in under the same name reaches Android's clipboard through
+// the APK's Java activity (see clipboard.android.rs).
 #[cfg(target_os = "android")]
 #[path = "clipboard.android.rs"]
 mod arboard;
@@ -130,8 +130,16 @@ pub fn picture() -> Option<Picture> {
 
 /// Whether a picture is on the clipboard now. Used to decide whether to offer a menu item,
 /// so it must be cheap enough to ask while drawing a frame and must never block.
+#[cfg(not(target_os = "android"))]
 pub fn has_picture() -> bool {
     image_on_board().is_some()
+}
+
+/// On Android the clipboard's description says whether a picture is there: reading the picture
+/// itself would show Android's "pasted from your clipboard" notice each time a menu is drawn.
+#[cfg(target_os = "android")]
+pub fn has_picture() -> bool {
+    arboard::has_picture()
 }
 
 /// Another program can hold the clipboard open for a moment (VirtualBox's clipboard sync

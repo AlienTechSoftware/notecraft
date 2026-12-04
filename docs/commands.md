@@ -317,6 +317,8 @@ Parameters:
 - body (required): the editable part (inside of the HTML body, or the Markdown after the front matter)
 - expected_body (optional): refuse a save if the editable part changed since loading
 - author (optional): the name of who made the change, noted in the page beside the others who changed it
+- columns (optional): updated block-indexed table widths and cell layout
+- justify (optional): updated block-indexed paragraph alignment and spacing
 
 ## `page.versions`
 
@@ -451,14 +453,22 @@ Parameters:
 
 - layout (required): classic or simplified
 
+## `ink.draw_with_touch`
+
+Choose whether a finger draws.
+
+Parameters:
+
+- on (required): true, a finger draws with the tool in hand; false, a finger moves the page and only a pen draws
+
 ## `ocr.refresh`
 
-Read the text and boxes of the pictures in a page.
+Read the text and boxes of the pictures and handwriting in a page.
 
 Parameters:
 
 - path (required): the page, relative to the notebooks folder
-- Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed
+- Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed. The page's ink is read the same way, for search; what is read is kept in assets/<ink file>.ocr.json with its boxes in page points
 
 ## `ocr.text`
 

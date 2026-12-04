@@ -61,11 +61,17 @@ rustix = { version = "1", features = ["fs", "process"] }
 clipboard-win = "5.4.1"
 
 # The system file dialogs and the system clipboard. Android has neither through these crates:
-# its file picker and clipboard are Java services (see `filepicker.android.rs` and
-# `clipboard.android.rs`), so the window says they are missing there instead.
+# its clipboard is a Java service and its folders are browsed in the window (see
+# `clipboard.android.rs`, `filepicker.android.rs` and `java.android.rs`).
 [target.'cfg(not(target_os = "android"))'.dependencies]
 rfd = { workspace = true }
 arboard = { workspace = true }
+
+# The APK's Java activity (android/java), reached with safe calls only: android-activity sets up
+# this version's JavaVM singleton and the app's class loader before android_main runs, so no
+# raw pointer is ever taken. It must stay the version android-activity uses.
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22.4"
 
 [target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
 fontdb = "0.23"

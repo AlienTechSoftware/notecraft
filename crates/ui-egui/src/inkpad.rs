@@ -153,6 +153,7 @@ pub struct Pad {
     /// Changed since it was last written.
     pub dirty: bool,
     saved_bytes: Option<Vec<u8>>,
+    saved_fingerprint: std::cell::OnceCell<Option<String>>,
     /// How many strokes in the file were a picture only, with no readings to give back.
     pub flat: usize,
     /// The file holds more than `drawing` does: it could not be read, or some of its lines are
@@ -207,7 +208,7 @@ impl Pad {
     pub fn of_page(page_dir: &Path) -> Pad {
         let file = page_dir.join(FILE);
         let saved_bytes = std::fs::read(&file).ok();
-        let read = std::fs::read_to_string(&file).ok().and_then(|text| svg::read(&text).ok());
+        let read = saved_bytes.as_deref().and_then(|bytes| std::str::from_utf8(bytes).ok()).and_then(|text| svg::read(text).ok());
         // A file that is there but could not be read, or that holds lines with no readings,
         // would lose them the first time the ink is written (issue #157).
         let incomplete = match &read {
@@ -221,6 +222,7 @@ impl Pad {
             drawing,
             dirty: false,
             saved_bytes,
+            saved_fingerprint: std::cell::OnceCell::new(),
             flat,
             incomplete,
             kept_original: None,
@@ -246,6 +248,12 @@ impl Pad {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => self.saved_bytes.is_none(),
             Err(_) => false,
         }
+    }
+
+    /// The fingerprint of the exact disk snapshot in this pad, computed only for a search hit.
+    fn fingerprint(&self) -> Option<&str> {
+        use sha2::{Digest, Sha256};
+        self.saved_fingerprint.get_or_init(|| self.saved_bytes.as_deref().map(|bytes| format!("{:x}", Sha256::digest(bytes)))).as_deref()
     }
 
     /// Writes the ink, with its readings, which is what the page keeps.
@@ -279,6 +287,7 @@ impl Pad {
     pub fn apply_save(&mut self, written: std::io::Result<Written>, still_current: bool) -> std::io::Result<()> {
         let written = written?;
         self.saved_bytes = written.bytes;
+        self.saved_fingerprint.take();
         self.incomplete = false;
         if written.kept.is_some() {
             self.kept_original = written.kept;
@@ -542,6 +551,22 @@ impl Pad {
         true
     }
 
+    /// The strokes being held, for Ink to Text to read (issue #271).
+    pub fn held_strokes(&self) -> Vec<Stroke> {
+        self.held.iter().filter_map(|&i| self.drawing.strokes.get(i).cloned()).collect()
+    }
+
+    /// The box round the held ink, in page points: left, top, right, bottom.
+    pub fn held_bounds(&self) -> Option<[f32; 4]> {
+        pick::bounds(&self.drawing, &self.held).map(|(x0, y0, x1, y1)| [x0, y0, x1, y1])
+    }
+
+    /// Removes only the held strokes used by Ink to Text, never the highlighter.
+    pub(crate) fn delete_held_writing(&mut self) -> bool {
+        self.held.retain(|&i| self.drawing.strokes.get(i).is_some_and(crate::ink_text::is_writing));
+        self.delete_held()
+    }
+
     /// Throws away the held ink and says whether any went.
     pub fn delete_held(&mut self) -> bool {
         let went = pick::remove(&mut self.drawing, &self.held) > 0;
@@ -549,6 +574,58 @@ impl Pad {
         self.dirty |= went;
         self.touched |= went;
         went
+    }
+}
+
+/// The lines of a page's handwriting a search found (issue #549): the ink file they were read
+/// from and their boxes in page points, outlined while that page is shown. `scroll` is true until
+/// the page has been scrolled to them once.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FoundInInk {
+    pub file: PathBuf,
+    pub fingerprint: String,
+    pub boxes: Vec<[[f32; 2]; 4]>,
+    pub scroll: bool,
+}
+
+fn found_in_ink_id() -> egui::Id {
+    egui::Id::new("notecraft-found-in-ink")
+}
+
+/// Sets, or with `None` clears, the handwriting a search found.
+pub fn set_found_in_ink(ctx: &egui::Context, found: Option<FoundInInk>) {
+    ctx.data_mut(|d| d.insert_temp(found_in_ink_id(), found));
+}
+
+/// The handwriting a search found, while it is outlined.
+pub fn found_in_ink(ctx: &egui::Context) -> Option<FoundInInk> {
+    ctx.data(|d| d.get_temp::<Option<FoundInInk>>(found_in_ink_id())).flatten()
+}
+
+/// Outlines the handwriting a search found when it is this page's ink, and the first time brings
+/// it into view.
+fn outline_found(ui: &mut Ui, painter: &egui::Painter, origin: egui::Pos2, pad: &Pad, zoom: f32) {
+    let Some(mut found) = found_in_ink(ui.ctx()).filter(|found| found.file == pad.file) else { return };
+    // Dirty pads no longer describe the reading. The fingerprint also catches already-saved
+    // edits, undo/redo and a pinned result opened after the drawing changed.
+    if pad.dirty || pad.grabbed.is_some() || pad.fingerprint() != Some(found.fingerprint.as_str()) {
+        set_found_in_ink(ui.ctx(), None);
+        return;
+    }
+    let stroke = egui::Stroke::new(2.0, ui.visuals().selection.stroke.color);
+    let mut all: Option<egui::Rect> = None;
+    for quad in &found.boxes {
+        let corners: Vec<egui::Pos2> = quad.iter().map(|p| origin + vec2(p[0] * zoom, p[1] * zoom)).collect();
+        let rect = egui::Rect::from_points(&corners).expand(4.0);
+        painter.rect_stroke(rect, 3.0, stroke, egui::StrokeKind::Outside);
+        all = Some(all.map_or(rect, |all| all.union(rect)));
+    }
+    if found.scroll
+        && let Some(all) = all
+    {
+        ui.scroll_to_rect(all, Some(egui::Align::Center));
+        found.scroll = false;
+        set_found_in_ink(ui.ctx(), Some(found));
     }
 }
 
@@ -576,7 +653,7 @@ fn held_area_id() -> egui::Id {
 /// Held ink in the ordinary pointer (a selection box picked it up): a drag inside its box moves
 /// it, one on a corner stretches it, Delete throws it away and Escape lets go. Only the box
 /// takes the pointer, so the words and boxes around it are as they always are.
-fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32) -> bool {
+fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32, modal_owns_keys: bool) -> bool {
     let Some(b) = pick::bounds(&pad.drawing, &pad.held) else {
         pad.let_go();
         ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
@@ -642,10 +719,12 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
             changed = true;
         }
     }
-    if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-        pad.let_go();
-    } else if !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
-        changed |= pad.delete_held();
+    if !modal_owns_keys {
+        if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            pad.let_go();
+        } else if !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
+            changed |= pad.delete_held();
+        }
     }
     changed
 }
@@ -667,6 +746,7 @@ pub fn show(
     pressure: f32,
     t: &Tokens,
     zoom: f32,
+    modal_owns_keys: bool,
 ) -> bool {
     use crate::ribbon::Pointer;
     let dark_page = crate::theme::luminance(t.editor) < DARK_PAGE;
@@ -699,6 +779,7 @@ pub fn show(
         ui.ctx().data_mut(|d| d.insert_temp(replay_id(), replay));
         return false;
     }
+    outline_found(ui, &painter, origin, pad, zoom);
     // A finished stroke does not change, so its shape at this zoom is built once and moved to
     // where the page is each frame. Built afresh every frame, the page's ink cost more the more
     // was on it: 2 ms a frame for a page of 260 strokes, more while the pen moved.
@@ -778,7 +859,7 @@ pub fn show(
         if pad.held.is_empty() {
             ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
         } else {
-            changed |= held_in_write(ui, body, origin, pad, zoom);
+            changed |= held_in_write(ui, body, origin, pad, zoom, modal_owns_keys);
         }
         pad.dirty |= changed;
         pad.touched |= changed;
@@ -999,8 +1080,8 @@ pub fn show(
         }
         Pointer::Write | Pointer::Pan | Pointer::Laser | Pointer::Eyedropper(_) => {}
     }
-    // Delete throws away whatever is held, however it was picked up.
-    if !pad.held.is_empty() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
+    // Delete throws away whatever is held, unless the keyboard belongs to a dialog.
+    if !modal_owns_keys && !pad.held.is_empty() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
         changed |= pad.delete_held();
     }
     pad.dirty |= changed;
@@ -1769,6 +1850,45 @@ mod tests {
         s
     }
 
+    #[test]
+    fn converting_held_writing_leaves_the_highlighter_in_a_mixed_selection() {
+        let t = TempDir::new("ink-mixed-conversion");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(20.0)));
+        let mut highlight = stroke(60.0);
+        highlight.tool = Tool::Highlighter;
+        assert!(pad.drawing.add(highlight));
+        pad.save().expect("original ink");
+        let mut pad = Pad::of_page(t.path());
+        pad.hold_touching((0.0, 0.0, 120.0, 80.0));
+        assert_eq!(pad.holding(), 2);
+        assert!(pad.delete_held_writing());
+        pad.settle();
+        assert_eq!(pad.drawing.strokes.len(), 1);
+        assert_eq!(pad.drawing.strokes[0].tool, Tool::Highlighter);
+        assert!(pad.undo());
+        assert_eq!(pad.drawing.strokes.len(), 2);
+    }
+
+    #[test]
+    fn escape_leaves_held_ink_selected_when_a_dialog_owns_the_keys() {
+        let t = TempDir::new("ink-modal-escape");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(20.0)));
+        pad.hold_touching((0.0, 0.0, 100.0, 80.0));
+        let ctx = egui::Context::default();
+        let body = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(200.0, 200.0));
+        let escape = egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
+        for (modal, held) in [(true, 1), (false, 0)] {
+            let input = egui::RawInput { screen_rect: Some(body), events: vec![escape.clone()], ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                held_in_write(ui, body, body.min, &mut pad, 1.0, modal);
+            });
+            out.textures_delta.clear();
+            assert_eq!(pad.holding(), held);
+        }
+    }
+
     /// Writing a page's ink out as SVG takes time that grows with the page: 80 ms for a page of
     /// 260 strokes. Done when a save was prepared, on the window's thread, it froze the pen for
     /// that long after every stroke. A save is now prepared from a copy of the strokes, and the
@@ -1814,7 +1934,7 @@ mod tests {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
             let mut out = ctx.run_ui(input, |ui| {
                 let body = egui::Rect::from_min_size(egui::pos2(0.0, -scrolled), vec2(800.0, 2000.0));
-                show(ui, body, body, body.min, pad, pen, 1.0, &tokens, zoom);
+                show(ui, body, body, body.min, pad, pen, 1.0, &tokens, zoom, false);
             });
             out.textures_delta.clear();
             out.shapes.len()
@@ -1854,7 +1974,7 @@ mod tests {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
             let mut out = ctx.run_ui(input, |ui| {
                 let body = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 2000.0));
-                show(ui, body, body, body.min, pad, pen, 1.0, &tokens, 1.5);
+                show(ui, body, body, body.min, pad, pen, 1.0, &tokens, 1.5, false);
             });
             out.textures_delta.clear();
             out.shapes.iter().map(|s| s.shape.visual_bounding_rect()).fold(egui::Rect::NOTHING, |a, b| a.union(b))
@@ -1895,7 +2015,7 @@ mod tests {
             ui.set_clip_rect(view);
             // The page, scrolled so its top is 300 points above the view.
             let body = egui::Rect::from_min_size(egui::pos2(0.0, -100.0), vec2(800.0, 2000.0));
-            show(ui, body, body, body.min, &mut pad, pen, 1.0, &tokens, 1.0);
+            show(ui, body, body, body.min, &mut pad, pen, 1.0, &tokens, 1.0, false);
         });
         out.textures_delta.clear();
         assert!(!out.shapes.is_empty(), "the stroke is painted");
@@ -1913,7 +2033,7 @@ mod tests {
         let tokens = crate::theme::Tokens::for_theme(crate::theme::Theme { mode: crate::theme::Mode::Light, accent: crate::theme::Accent::Default });
         let mut out = ctx.run_ui(input, |ui| {
             let body = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0));
-            show(ui, body, body, egui::Pos2::ZERO, pad, pen, pressure, &tokens, 1.0);
+            show(ui, body, body, egui::Pos2::ZERO, pad, pen, pressure, &tokens, 1.0, false);
         });
         // egui insists the frame's texture changes are taken; a test has nowhere to put them.
         out.textures_delta.clear();

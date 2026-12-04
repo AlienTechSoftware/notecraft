@@ -4504,6 +4504,367 @@ fn ink_can_be_picked_up_moved_and_deleted() {
     assert_eq!(after["holding"].as_u64(), Some(0), "and nothing is held");
 }
 
+/// On the Draw tab: draws two strokes side by side with the black pen, like a short word, on the
+/// page's column right of the words, and picks both up with Lasso Select. Gives the box round them.
+fn pick_up_two_strokes(h: &mut Harness<'_, NoteCraftApp>) -> Vec<f64> {
+    let look = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect");
+    h.get_by_label("Pen black").click();
+    h.run();
+    let body = h.state().page_rect().expect("the page");
+    let (x, y) = (body.center().x + 200.0, body.min.y + 420.0);
+    for (from, to) in [((x, y), (x, y + 30.0)), ((x + 20.0, y), (x + 40.0, y + 30.0))] {
+        ask(h, "ui.press", json!({"x": from.0, "y": from.1})).expect("down");
+        pump(h);
+        for step in 1..=4 {
+            let f = step as f32 / 4.0;
+            ask(h, "ui.move", json!({"x": from.0 + (to.0 - from.0) * f, "y": from.1 + (to.1 - from.1) * f})).expect("move");
+            pump(h);
+        }
+        ask(h, "ui.release", json!({"x": to.0, "y": to.1})).expect("up");
+        pump(h);
+    }
+    for _ in 0..20 {
+        settle(h);
+        if look(h)["ink"]["strokes"].as_u64() == Some(2) {
+            break;
+        }
+    }
+    let ink = look(h)["ink"].clone();
+    assert_eq!(ink["strokes"].as_u64(), Some(2), "two strokes: {ink}");
+    let bounds = ink["bounds"].as_array().expect("bounds").iter().map(|v| v.as_f64().expect("a number")).collect();
+    h.get_by_label("Lasso Select").click();
+    pump(h);
+    let (lx, ly) = (x - 20.0, y - 20.0);
+    ask(h, "ui.press", json!({"x": lx, "y": ly})).expect("down");
+    pump(h);
+    for (dx, dy) in [(90.0, 0.0), (90.0, 70.0), (0.0, 70.0), (0.0, 2.0)] {
+        ask(h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("move");
+        pump(h);
+    }
+    ask(h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("up");
+    settle(h);
+    assert_eq!(look(h)["ink"]["holding"].as_u64(), Some(2), "both strokes are picked up");
+    bounds
+}
+
+/// Presses `button` (Ink to Text or Ink to Math) and waits for the reading to finish.
+fn open_ink_review(h: &mut Harness<'_, NoteCraftApp>, button: &str) {
+    h.get_by_label(button).click();
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while std::time::Instant::now() < deadline {
+        settle(h);
+        if h.query_by_label("Reading the text in the picture...").is_none() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(20).min(deadline.saturating_duration_since(std::time::Instant::now())));
+    }
+    panic!("the handwriting was never read");
+}
+
+/// Issue #549: words written by hand are found by search. The text read from a page's ink is kept
+/// beside it in assets (written by `ocr.refresh`, which needs the models; here it is written as
+/// the reader would), the result says it is in the handwriting, and opening it outlines the
+/// handwriting where it is on the page.
+#[test]
+fn search_finds_handwriting_and_outlines_it_on_the_page() {
+    let (_t, mut app, s) = sample_app("ui-search-handwriting");
+    let page = &s.md_page;
+    let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+    let mut stroke = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 3.0);
+    stroke.dabs = vec![notecraft_ink::Dab::new(120.0, 420.0, 1.0), notecraft_ink::Dab::new(260.0, 430.0, 1.0)];
+    drawing.strokes.push(stroke);
+    std::fs::write(page.join("ink.svg"), notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("ink");
+    let assets = page.join("assets");
+    std::fs::create_dir_all(&assets).expect("assets");
+    let lines = [("Buy marmalade", [[118.0, 410.0], [262.0, 410.0], [262.0, 440.0], [118.0, 440.0]])];
+    let reading = notecraft_ocr::Line::new(lines[0].0, lines[0].1.map(|[x, y]| notecraft_ocr::Point { x, y }), None).expect("a line");
+    let hash = notecraft_ocr::fingerprint(&std::fs::read(page.join("ink.svg")).expect("the ink"));
+    notecraft_ocr::write_companion(&assets.join("ink.svg.ocr.json"), "ink.svg", &hash, &[reading]).expect("the reading");
+    app.open_path(&s.html_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 860.0));
+    settle(&mut h);
+
+    search_for(&mut h, "marmalade");
+    let v = look_at(&mut h);
+    let hits = v.pointer("/search/hits").and_then(Value::as_array).cloned().unwrap_or_default();
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0]["source"], "handwriting");
+    review(&mut h, "search-handwriting-result");
+    h.get_by_label("Pin results").click();
+    settle(&mut h);
+    let row = h.query_all(egui_kittest::kittest::by().label_contains("In handwriting: ")).next().expect("the result says where the words are");
+    row.click();
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert!(
+        v["page"]["path"].as_str().unwrap_or_default().contains(&*page.file_name().expect("name").to_string_lossy()),
+        "the page opens: {}",
+        v["page"]
+    );
+    let found = &v["ink"]["found"];
+    assert_eq!(found["boxes"], json!([[[118.0, 410.0], [262.0, 410.0], [262.0, 440.0], [118.0, 440.0]]]), "the line is outlined: {found}");
+    assert_eq!(found["scrolled"], true, "and brought into view");
+    review(&mut h, "search-handwriting-outlined");
+
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    let ink = page.join("ink.svg");
+    drawing.strokes[0].dabs[0].x += 25.0;
+    std::fs::write(&ink, notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("edited ink");
+    // Reopen the pinned result, which still carries the old coordinates.
+    h.query_all(egui_kittest::kittest::by().label_contains("In handwriting: ")).next().expect("pinned result").click();
+    settle(&mut h);
+    let ink = &look_at(&mut h)["ink"];
+    assert_eq!(ink["lastStroke"][0], json!([145.0, 420.0]), "the changed drawing opened: {ink}");
+    assert!(ink["found"].is_null(), "a pinned hit must not outline an older drawing: {ink}");
+}
+
+/// Draw > Ink to Math (issue #272), in both formats: a handwritten equation picked up is shown as TeX
+/// with the equation it makes drawn below, so a wrong symbol is seen and corrected before it goes
+/// in. Insert Equation puts it where the ink was as a display equation, saved as one in the page's
+/// own format, and throws the ink away, as one step for Undo and Redo. Cancel changes nothing. The
+/// test window has no recognition models, so the TeX is typed: the correction path.
+#[test]
+fn ink_to_math_reviews_the_equation_and_puts_it_where_the_ink_was() {
+    use egui_kittest::kittest::NodeT as _;
+
+    let _pixels = support::gui::pixel_test();
+    const TEX: &str = r"\frac{a}{b} = x^2";
+    for (format, label) in [("md", "ui-ink-to-math-md"), ("html", "ui-ink-to-math-html")] {
+        let (_t, mut app, s) = sample_app(label);
+        let page = if format == "md" { &s.md_page } else { &s.html_page };
+        app.open_path(&page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(2600.0, 1000.0));
+        settle(&mut h);
+        let look = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect");
+        h.get_by_label("Draw").click();
+        h.run();
+        h.get_by_label("Ink to Math").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Equation").is_none(), "no review without handwriting");
+        assert_eq!(look(&mut h)["status"]["text"], "Pick up the handwriting with Select or Lasso Select first, then choose Ink to Text.");
+
+        let bounds = pick_up_two_strokes(&mut h);
+        let blocks = look(&mut h)["page"]["blocks"].as_u64().expect("blocks");
+        let before = h.state().body().unwrap_or_default().to_string();
+        assert!(before.contains("ink.svg"), "the original page names its ink");
+        let review_label = "Check the equation, written in TeX, and correct any symbol read wrongly, or type it. The ink stays as it is until you insert the equation.";
+
+        open_ink_review(&mut h, "Ink to Math");
+        assert!(h.query_by_label("Type the equation above to see it here.").is_some(), "the preview waits for the TeX");
+        assert!(
+            h.query_all(egui_kittest::kittest::by().label_contains("Write fractions, roots and other layouts in TeX")).next().is_some(),
+            "it says what it reads"
+        );
+        h.get_by_label("Cancel").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Equation").is_none(), "Cancel closes it");
+        assert_eq!(h.state().body().unwrap_or_default().to_string(), before, "the page is unchanged");
+        assert_eq!(look(&mut h)["ink"]["strokes"].as_u64(), Some(2), "and the ink stays");
+
+        open_ink_review(&mut h, "Ink to Math");
+        let edit = h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).rect();
+        ask(&mut h, "ui.click", json!({"x": edit.center().x, "y": edit.center().y})).expect("click the TeX");
+        settle(&mut h);
+        let enter_tex = |h: &mut Harness<'_, NoteCraftApp>, value: &str| {
+            ask(h, "ui.key", json!({"key": "A", "ctrl": true})).expect("select the TeX");
+            settle(h);
+            h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).type_text(value);
+            settle(h);
+        };
+        enter_tex(&mut h, "$$");
+        assert!(h.get_by_label("Insert Equation").accesskit_node().is_disabled(), "empty delimiters cannot replace the ink");
+        assert!(h.query_by_label("Type the equation above to see it here.").is_some());
+
+        if format == "md" {
+            let preview = |h: &mut Harness<'_, NoteCraftApp>| {
+                let label = h.get_by_label("As it will look:").rect();
+                let img = support::gui::render(h).expect("render the equation review");
+                // Capture the centered equation below its label, not the source edit above it.
+                image::imageops::crop_imm(&img, img.width() / 2 - 140, label.bottom().round() as u32 + 10, 280, 40).to_image()
+            };
+            enter_tex(&mut h, TEX);
+            let expected = preview(&mut h);
+            enter_tex(&mut h, r"\frac{a}{b} = z^2");
+            assert!(expected != preview(&mut h), "the rendered preview must distinguish x and z");
+            enter_tex(&mut h, &format!("$$ {TEX} $$"));
+            assert!(expected == preview(&mut h), "outer delimiters must not change the rendered preview");
+            review(&mut h, "ink-to-math-review");
+        } else {
+            enter_tex(&mut h, &format!("$$ {TEX} $$"));
+        }
+        assert!(!h.get_by_label("Insert Equation").accesskit_node().is_disabled(), "a whole equation is insertable");
+        h.get_by_label("Insert Equation").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Equation").is_none(), "the review closes");
+        let now = look(&mut h);
+        assert_eq!(now["ink"]["strokes"].as_u64(), Some(0), "the ink is gone: {}", now["ink"]);
+        assert_eq!(now["page"]["blocks"].as_u64(), Some(blocks), "one equation replaces the ink reference");
+        assert_eq!(now["status"]["text"], "The handwriting is now an equation. Undo puts the ink back.");
+        let last = now["page"]["containers"].as_array().expect("boxes").last().cloned().expect("a box");
+        assert_eq!(last["blocks"].as_u64(), Some(1), "in a box of its own: {last}");
+        let (bx, by) = (last["x"].as_f64().expect("x"), last["y"].as_f64().expect("y"));
+        assert!((bx - bounds[0]).abs() < 30.0 && (by - bounds[1]).abs() < 40.0, "where the ink was: box {last}, ink {bounds:?}");
+        if format == "md" {
+            review(&mut h, "ink-to-math-inserted");
+        }
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        loop {
+            settle(&mut h);
+            if let Ok(saved) = notecraft_store::page::load_page(page) {
+                let (blocks, _) = notecraft_formats::boxes::read(saved.format, &saved.body);
+                if matches!(blocks.last(), Some(notecraft_formats::Block::MathBlock(tex, _)) if tex == TEX) {
+                    break;
+                }
+            }
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            assert!(!remaining.is_zero(), "the last block in the {format} page was not saved as the expected display equation");
+            std::thread::sleep(Duration::from_millis(20).min(remaining));
+        }
+
+        ask(&mut h, "ui.undo", json!({})).expect("undo");
+        settle(&mut h);
+        let undone = look(&mut h);
+        assert_eq!(undone["ink"]["strokes"].as_u64(), Some(2), "the ink is back: {}", undone["ink"]);
+        assert_eq!(undone["page"]["blocks"].as_u64(), Some(blocks), "and the equation is out");
+        ask(&mut h, "ui.redo", json!({})).expect("redo");
+        settle(&mut h);
+        let redone = look(&mut h);
+        assert_eq!(redone["ink"]["strokes"].as_u64(), Some(0), "Redo takes the ink away again");
+        assert_eq!(redone["page"]["blocks"].as_u64(), Some(blocks), "and puts the equation back in place of the ink reference");
+    }
+}
+
+/// Draw > Ink to Text (issue #271), in both formats: the handwriting picked up is shown for review,
+/// Cancel leaves everything as it was, and Insert Text puts the reviewed text in a box where the ink
+/// was and throws the ink away, as one step that Undo takes back and Redo puts again. The test
+/// window has no recognition models, so the review says so and the text is typed: the same path a
+/// person takes to correct what was read.
+#[test]
+fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
+    for (format, label) in [("md", "ui-ink-to-text-md"), ("html", "ui-ink-to-text-html")] {
+        let (_t, mut app, s) = sample_app(label);
+        let page = if format == "md" { &s.md_page } else { &s.html_page };
+        app.open_path(&page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(2600.0, 1000.0));
+        settle(&mut h);
+        let look = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect");
+        h.get_by_label("Draw").click();
+        h.run();
+
+        // With nothing picked up, it says what to do and opens nothing.
+        h.get_by_label("Ink to Text").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Text").is_none(), "no review without handwriting");
+        assert_eq!(look(&mut h)["status"]["text"], "Pick up the handwriting with Select or Lasso Select first, then choose Ink to Text.");
+
+        let bounds = pick_up_two_strokes(&mut h);
+        let blocks = look(&mut h)["page"]["blocks"].as_u64().expect("blocks");
+        let before = h.state().body().unwrap_or_default().to_string();
+        assert!(before.contains("ink.svg"), "the original page names its ink");
+        let open_review = |h: &mut Harness<'_, NoteCraftApp>| open_ink_review(h, "Ink to Text");
+        let review_label = "Check the text and correct it, or type what the handwriting says. The ink stays as it is until you insert the text.";
+
+        // Cancel changes nothing.
+        open_review(&mut h);
+        assert!(
+            h.query_all(egui_kittest::kittest::by().label_contains("Text recognition is not set up")).next().is_some(),
+            "it says why nothing was read"
+        );
+        assert!(h.query_by_label("Choose the models folder").is_some(), "and offers to set it up");
+        assert!(
+            h.query_all(egui_kittest::kittest::by().label_contains("Reads handwriting in the Latin alphabet")).next().is_some(),
+            "it names the languages it reads"
+        );
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).focus();
+        for key in [egui::Key::Backspace, egui::Key::Delete] {
+            h.key_press(key);
+            settle(&mut h);
+            assert_eq!(look(&mut h)["ink"]["holding"].as_u64(), Some(2), "review keys cannot remove the held strokes");
+        }
+        h.get_by_label("Cancel").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Text").is_none(), "Cancel closes it");
+        assert_eq!(h.state().body().unwrap_or_default().to_string(), before, "the page is unchanged");
+        assert_eq!(look(&mut h)["ink"]["strokes"].as_u64(), Some(2), "and the ink stays");
+
+        // Typed, reviewed and inserted.
+        open_review(&mut h);
+        if format == "md" {
+            review(&mut h, "ink-to-text-review");
+        }
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).focus();
+        settle(&mut h);
+        h.get_by_label("Insert Text").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Text").is_some(), "with no text there is nothing to insert, and the review stays");
+        let edit = h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).rect();
+        ask(&mut h, "ui.click", json!({"x": edit.center().x, "y": edit.center().y})).expect("click the text");
+        settle(&mut h);
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).type_text("Buy milk");
+        h.key_press(egui::Key::Enter);
+        h.key_press(egui::Key::Enter);
+        h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, review_label).type_text("Call Sam");
+        settle(&mut h);
+        h.get_by_label("Insert Text").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Insert Text").is_none(), "the review closes");
+        let now = look(&mut h);
+        assert_eq!(now["ink"]["strokes"].as_u64(), Some(0), "the ink is gone: {}", now["ink"]);
+        assert_eq!(now["page"]["blocks"].as_u64(), Some(blocks + 1), "two paragraphs without the blank one, replacing the ink line");
+        let body_now = h.state().body().unwrap_or_default().to_string();
+        assert!(body_now.contains("Buy milk") && body_now.contains("Call Sam"), "the text is in the page: {body_now}");
+        let last = now["page"]["containers"].as_array().expect("boxes").last().cloned().expect("a box");
+        assert_eq!(last["blocks"].as_u64(), Some(2), "in a box of its own: {last}");
+        let (bx, by) = (last["x"].as_f64().expect("x"), last["y"].as_f64().expect("y"));
+        assert!((bx - bounds[0]).abs() < 30.0 && (by - bounds[1]).abs() < 40.0, "where the ink was: box {last}, ink {bounds:?}");
+        if format == "md" {
+            review(&mut h, "ink-to-text-inserted");
+        }
+        let file = page.join(if format == "md" { "index.md" } else { "index.html" });
+        let mut saved = String::new();
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while std::time::Instant::now() < deadline {
+            settle(&mut h);
+            saved = std::fs::read_to_string(&file).unwrap_or_default();
+            if saved.contains("Call Sam") {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20).min(deadline.saturating_duration_since(std::time::Instant::now())));
+        }
+        assert!(saved.contains("Buy milk") && saved.contains("Call Sam"), "and saved in the {format} page: {saved}");
+
+        assert!(!saved.contains("ink.svg"), "the saved page does not name the deleted ink file");
+        assert!(!page.join("ink.svg").exists(), "the empty drawing file is gone");
+        let page_format = if format == "md" { notecraft_model::PageFormat::Cmgfm } else { notecraft_model::PageFormat::Html };
+        let saved_page = notecraft_store::page::load_page(page).expect("saved page loads");
+        let (_, saved_boxes) = notecraft_formats::boxes::read(page_format, &saved_page.body);
+        let saved_box = saved_boxes.and_then(|boxes| boxes.last().copied()).expect("the placement was serialized");
+        assert_eq!(saved_box.blocks, 2);
+        assert!((f64::from(saved_box.x) - bx).abs() < 1.0 && (f64::from(saved_box.y) - by).abs() < 1.0, "the box keeps its place");
+
+        // One Undo puts the ink back and takes the text out; Redo does it again.
+        ask(&mut h, "ui.undo", json!({})).expect("undo");
+        settle(&mut h);
+        let undone = look(&mut h);
+        assert_eq!(undone["ink"]["strokes"].as_u64(), Some(2), "the ink is back: {}", undone["ink"]);
+        assert_eq!(undone["page"]["blocks"].as_u64(), Some(blocks), "and the text is out");
+        assert!(
+            h.state().body().unwrap_or_default().contains("ink.svg") && page.join("ink.svg").is_file(),
+            "Undo restores the ink and its reference"
+        );
+        ask(&mut h, "ui.redo", json!({})).expect("redo");
+        settle(&mut h);
+        let redone = look(&mut h);
+        assert_eq!(redone["ink"]["strokes"].as_u64(), Some(0), "Redo takes the ink away again");
+        assert_eq!(redone["page"]["blocks"].as_u64(), Some(blocks + 1), "and puts the two paragraphs back");
+        assert!(
+            !h.state().body().unwrap_or_default().contains("ink.svg") && !page.join("ink.svg").exists(),
+            "Redo removes the ink and its reference"
+        );
+    }
+}
+
 /// The Insert tab, group for group as OneNote has it, with the stamps it can really put
 /// on a page actually putting them there.
 #[test]
@@ -22158,4 +22519,224 @@ fn a_recording_that_cannot_start_says_why_and_changes_nothing() {
         .map(|d| d.filter_map(|e| e.ok()).filter(|e| e.path().extension().is_some_and(|x| x == "mkv" || x == "wav")).collect())
         .unwrap_or_default();
     assert!(left.is_empty(), "no recording file is left behind: {left:?}");
+}
+
+/// One frame of contacts as the window layer (egui-winit) sends them, put through the app's
+/// touch routing as the window's host does before egui reads the frame (issues #667, #670).
+fn routed_frame(h: &mut Harness<'_, NoteCraftApp>, events: Vec<egui::Event>) {
+    let ctx = h.ctx.clone();
+    let time = ctx.input(|i| i.time);
+    let mut raw = egui::RawInput { events, time: Some(time), viewport_id: egui::ViewportId::ROOT, ..Default::default() };
+    h.state_mut().route_touches(&ctx, &mut raw);
+    h.input_mut().events.extend(raw.events);
+    h.step();
+}
+
+/// One contact's events in a frame, as egui-winit sends them: the touch, then, for the contact
+/// it follows, a move and a press as it starts, a move as it moves, and a release with the
+/// pointer leaving as it lifts. A finger reports no force; on Android it now reports none
+/// either (vendor/winit, issue #665).
+fn contact_events(id: u64, phase: egui::TouchPhase, pos: egui::Pos2, force: Option<f32>, followed: bool) -> Vec<egui::Event> {
+    let mut events = vec![egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(id), phase, pos, force }];
+    let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    if followed {
+        match phase {
+            egui::TouchPhase::Start => {
+                events.push(egui::Event::PointerMoved(pos));
+                events.push(button(true));
+            }
+            egui::TouchPhase::Move => events.push(egui::Event::PointerMoved(pos)),
+            egui::TouchPhase::End => {
+                events.push(button(false));
+                events.push(egui::Event::PointerGone);
+            }
+            egui::TouchPhase::Cancel => events.push(egui::Event::PointerGone),
+        }
+    }
+    events
+}
+
+fn finger_tap(h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2) {
+    routed_frame(h, contact_events(1, egui::TouchPhase::Start, at, None, true));
+    routed_frame(h, contact_events(1, egui::TouchPhase::End, at, None, true));
+}
+
+fn finger_drag(h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, by: egui::Vec2) {
+    routed_frame(h, contact_events(1, egui::TouchPhase::Start, from, None, true));
+    for n in 1..=5 {
+        routed_frame(h, contact_events(1, egui::TouchPhase::Move, from + by * (n as f32 / 5.0), None, true));
+    }
+    routed_frame(h, contact_events(1, egui::TouchPhase::End, from + by, None, true));
+}
+
+fn long_page(h: &mut Harness<'_, NoteCraftApp>, s: &Sample) {
+    let mut body = String::new();
+    for i in 0..60 {
+        body.push_str(&format!("Filler paragraph number {i} with nothing in it.\n\n"));
+    }
+    page_of(h, s, "Long page", &body);
+}
+
+/// Issues #665 and #670: in Type, a finger's tap on the page puts the caret where it lands and
+/// draws nothing, and a finger's drag moves the page instead of selecting words or drawing.
+#[test]
+fn in_type_a_finger_taps_the_caret_in_and_drags_the_page() {
+    let (_t, app, s) = sample_app("ui-finger-type");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1200.0, 760.0));
+    long_page(&mut h, &s);
+    let first = h.get_by_label_contains("Filler paragraph number 0 ").rect();
+    let at = egui::pos2(first.min.x + 30.0, first.center().y);
+    finger_tap(&mut h, at);
+    settle(&mut h);
+    let v = look_at(&mut h);
+    assert_eq!(v.pointer("/ink/pointer").and_then(Value::as_str), Some("write"), "a finger does not pick up the pen: {v}");
+    assert_eq!(v.pointer("/ink/strokes").and_then(Value::as_u64), Some(0), "and draws nothing: {v}");
+    let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert!(caret["text"].as_str().unwrap_or_default().contains("number 0"), "the tap put the caret in the first paragraph: {caret}");
+
+    let before = v.pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0);
+    // From low on the shown page, up: the page follows the finger.
+    finger_drag(&mut h, at + egui::vec2(0.0, 300.0), egui::vec2(0.0, -280.0));
+    settle(&mut h);
+    let v = look_at(&mut h);
+    let after = v.pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0);
+    assert!(after > before + 100.0, "the drag moved the page up under the finger: {before} -> {after}");
+    let caret = v.pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert_eq!(caret["at"], caret["anchor"], "nothing was selected: {caret}");
+    assert_eq!(v.pointer("/ink/strokes").and_then(Value::as_u64), Some(0), "nothing was drawn: {v}");
+}
+
+/// Issue #667: Draw with Touch. With it on, a finger draws with the pen in hand; with it off,
+/// a finger moves the page and only a pen draws. The choice is kept.
+#[test]
+fn draw_with_touch_decides_whether_a_finger_draws() {
+    let (t, app, s) = sample_app("ui-draw-with-touch");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    long_page(&mut h, &s);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    let strokes = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/ink/strokes").and_then(Value::as_u64).unwrap_or(0);
+    let words = h.state().page_rect().expect("the page's words");
+    let at = words.min + egui::vec2(200.0, 200.0);
+
+    // No pen used yet: a finger draws, as it always did.
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    finger_drag(&mut h, at, egui::vec2(80.0, 10.0));
+    settle(&mut h);
+    assert_eq!(strokes(&mut h), 1, "a finger draws while no pen has been used");
+
+    // Off: the finger moves the page, and leaves no ink.
+    h.get_by_label("Draw with Touch").click();
+    settle(&mut h);
+    let settings = std::fs::read_to_string(t.path().join("settings.toml")).unwrap_or_default();
+    assert!(settings.contains("draw_with_touch = \"false\""), "the choice is kept: {settings}");
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    finger_drag(&mut h, at + egui::vec2(0.0, 60.0), egui::vec2(60.0, -120.0));
+    settle(&mut h);
+    assert_eq!(strokes(&mut h), 1, "with Draw with Touch off a finger draws nothing");
+
+    // A pen still draws, and a palm that lands while it writes adds nothing.
+    let from = at + egui::vec2(0.0, 100.0);
+    routed_frame(&mut h, contact_events(9, egui::TouchPhase::Start, from, Some(0.6), true));
+    routed_frame(&mut h, contact_events(9, egui::TouchPhase::Move, from + egui::vec2(30.0, 0.0), Some(0.6), true));
+    let palm = from + egui::vec2(160.0, 140.0);
+    routed_frame(&mut h, contact_events(3, egui::TouchPhase::Start, palm, None, false));
+    routed_frame(&mut h, contact_events(9, egui::TouchPhase::Move, from + egui::vec2(60.0, 4.0), Some(0.6), true));
+    routed_frame(&mut h, contact_events(3, egui::TouchPhase::Move, palm + egui::vec2(20.0, 0.0), None, false));
+    routed_frame(&mut h, contact_events(9, egui::TouchPhase::End, from + egui::vec2(80.0, 4.0), Some(0.6), true));
+    routed_frame(&mut h, contact_events(3, egui::TouchPhase::End, palm + egui::vec2(20.0, 0.0), None, false));
+    settle(&mut h);
+    assert_eq!(strokes(&mut h), 2, "the pen's stroke, and nothing from the palm");
+}
+
+/// Issue #666: Draw > Add opened with a finger stays open. A finger's lift also tells egui the
+/// pointer has gone, and the menu used to read that as a tap outside it and close in the same
+/// frame. The next tap adds exactly one tool and closes it.
+#[test]
+fn a_finger_opens_add_and_picks_one_tool() {
+    let (_t, mut app, s) = sample_app("ui-finger-add-tool");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    let rack = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label("Pencil grey").count();
+    let before = rack(&h);
+    let add = h.get_by_label("Add").rect().center();
+    finger_tap(&mut h, add);
+    settle(&mut h);
+    let item = h.query_by_label("Add Pencil").map(|n| n.rect().center());
+    let item = item.expect("the Add menu stayed open after the tap that opened it");
+    finger_tap(&mut h, item);
+    settle(&mut h);
+    assert!(h.query_by_label("Add Pencil").is_none(), "picking a tool closed the menu");
+    assert_eq!(rack(&h), before + 1, "one pencil was added to the rack");
+}
+
+/// Issue #677: under a finger the ribbon slides with the swipe, so its overflow arrows give
+/// their room back; a mouse press brings them back for the mouse.
+#[test]
+fn the_ribbon_arrows_step_aside_for_a_finger() {
+    let (_t, mut app, s) = sample_app("ui-finger-ribbon-arrows");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(700.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    let right = "Show more of the ribbon to the right";
+    assert!(h.query_by_label(right).is_some(), "a mouse sees the arrow");
+    // A finger touches the ribbon (and lifts without moving): no arrow for it.
+    let undo = h.get_by_label("Undo stroke").rect().center();
+    routed_frame(&mut h, contact_events(1, egui::TouchPhase::Start, undo + egui::vec2(0.0, 200.0), None, true));
+    routed_frame(&mut h, contact_events(1, egui::TouchPhase::End, undo + egui::vec2(0.0, 200.0), None, true));
+    settle(&mut h);
+    assert!(h.query_by_label(right).is_none(), "the arrow steps aside for a finger");
+    // A mouse press, with no touch, brings it back.
+    let page = h.state().page_rect().map_or(egui::pos2(400.0, 600.0), |r| r.center());
+    h.input_mut().events.push(egui::Event::PointerMoved(page));
+    h.input_mut().events.push(egui::Event::PointerButton {
+        pos: page,
+        button: egui::PointerButton::Primary,
+        pressed: true,
+        modifiers: egui::Modifiers::NONE,
+    });
+    h.step();
+    h.input_mut().events.push(egui::Event::PointerButton {
+        pos: page,
+        button: egui::PointerButton::Primary,
+        pressed: false,
+        modifiers: egui::Modifiers::NONE,
+    });
+    settle(&mut h);
+    assert!(h.query_by_label(right).is_some(), "the mouse has its arrow again");
+}
+
+/// Issue #636: a status message too long for the footer opens whole when it is tapped, wrapped
+/// to the window, so a phone can read all of an error.
+#[test]
+fn a_cut_status_message_opens_whole() {
+    let (_t, mut app, s) = sample_app("ui-status-whole");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(420.0, 820.0));
+    settle(&mut h);
+    let long = "The folder could not be opened because Android did not let NoteCraft read it. The last part of this message is the one that matters: grant access and try again.";
+    h.state_mut().alert("status-test", "NoteCraft", long);
+    settle(&mut h);
+    h.get_by_label("OK").click();
+    settle(&mut h);
+    // The footer keeps the whole line as its name, for a screen reader, but shows it cut short.
+    let shown = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label_contains("grant access and try again").count();
+    let footer = shown(&h);
+    h.get_by_label_contains("The folder could not be opened").click();
+    settle(&mut h);
+    assert_eq!(shown(&h), footer + 1, "the tap opened the whole message");
+    for node in h.query_all_by_label_contains("grant access and try again") {
+        let r = node.rect();
+        assert!(r.max.x <= 420.0 + 0.5, "the message is wrapped inside the window: {r:?}");
+    }
+    h.get_by_label("OK").click();
+    settle(&mut h);
+    assert_eq!(shown(&h), footer, "OK closes it");
 }
