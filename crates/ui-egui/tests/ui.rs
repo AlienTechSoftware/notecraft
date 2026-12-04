@@ -5036,12 +5036,19 @@ fn a_small_stroke_dragged_with_select_moves_and_keeps_its_size() {
     pump(&mut h);
     // Near one end of the dash, where the old code took a press for its corner.
     let (sx, sy) = (x + 1.0, y);
-    ask(&mut h, "ui.press", json!({"x": sx, "y": sy})).expect("press on the dash");
+    ask(&mut h, "ui.press", json!({"x": sx, "y": sy})).expect("pick the dash");
+    pump(&mut h);
+    ask(&mut h, "ui.release", json!({"x": sx, "y": sy})).expect("hold without moving");
+    settle(&mut h);
+    assert_eq!(bounds(&ink(&mut h)), before, "picking alone does not move the dash");
+    ask(&mut h, "ui.press", json!({"x": sx, "y": sy})).expect("press on the held endpoint");
     pump(&mut h);
     for step in 1..=6 {
         ask(&mut h, "ui.move", json!({"x": sx + step as f32 * 10.0, "y": sy + step as f32 * 8.0})).expect("drag");
         pump(&mut h);
     }
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("finish the drag before release");
+    pump(&mut h);
     ask(&mut h, "ui.release", json!({"x": sx + 60.0, "y": sy + 48.0})).expect("let go");
     settle(&mut h);
     let after = bounds(&ink(&mut h));
@@ -5051,6 +5058,9 @@ fn a_small_stroke_dragged_with_select_moves_and_keeps_its_size() {
     let (w1, h1) = size(&after);
     assert!((w0 - w1).abs() < 0.5 && (h0 - h1).abs() < 0.5, "the same size: {before:?} -> {after:?}");
     assert!(after[0] - before[0] > 20.0 && after[1] - before[1] > 20.0, "and moved down and right: {before:?} -> {after:?}");
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo the escaped drag");
+    settle(&mut h);
+    assert_eq!(bounds(&ink(&mut h)), before, "Escape recorded the drag as one undo step");
 }
 
 /// The Insert tab, group for group as OneNote has it, with the stamps it can really put
