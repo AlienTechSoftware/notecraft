@@ -179,10 +179,10 @@ purpose summary.
 | `nc-uiux-drawing` | MVC specialist: ink | Handwriting, drawing tools, stylus pressure, ink selection, and OneNote-compatible drawing workflows. | Does not own page serialization or theme tokens. Consult `nc-dom-ser` for stored ink and `nc-themes` for colours. Apply `nc-uiux-z-order` whenever ink, page content, or controls overlap. |
 | `nc-uiux-z-order` | MVC specialist: visual and interaction priority | Visual stacking, pointer ownership, modality, focus, and hit testing across page content, ink, controls, dialogs, and overlays. | Does not own individual control, dialog, drawing, or page-serialization behavior. Routes details to `nc-uiux-controls`, `nc-uiux-dialogs`, `nc-uiux-drawing`, and `nc-dom-ser`. |
 | `nc-uiux-icons` | UI foundation specialist | Licensed icon selection, local asset integration, semantic mapping, accessibility, and icon-state consistency. | Does not own Windows Shell asset extraction or page serialization. Consult `nc-dom-ser` and `nc-themes` where applicable. |
-| `nc-uiux-testing` | UI automation and visual verification specialist | NoteCraft UI automation, semantic interaction tests, headless and real-window screenshot capture, visual assertions, accessibility-test integration, platform automation boundaries, and test evidence. | Does not own product documentation or demo content. Routes User Assistance assets and public screenshot selection to `nc-ua`; routes release acceptance evidence to `nc-reelase-signoff`. |
+| `nc-uiux-testing` | UI automation and visual verification specialist | NoteCraft UI automation, semantic interaction tests, headless and real-window screenshot capture, visual assertions, accessibility-test integration, platform automation boundaries, and test evidence. | Does not own product documentation or demo content. Routes User Assistance assets and public screenshot selection to `nc-ua`; routes release acceptance evidence to `nc-release-signoff`. |
 | `nc-runtime-diagnostics` | Runtime diagnostics specialist | Local application logs, telemetry sessions, settings and diagnostic paths, session correlation, event schemas, redaction, export/clear behavior, and troubleshooting evidence. | Does not set product privacy policy, implement logging, or own CI/machine setup. Routes privacy decisions to `nc-prod`, Rust implementation to `nc-code-rust`, architecture to `nc-arch`, and developer environment issues to `nc-devx`. |
 | `nc-ua` | Product coverage specialist | User assistance, product coverage, multilingual demo content, generated outputs, scratch copies, public documentation screenshots, and demo-notebook consistency. | Does not own screenshot capture mechanics or UI automation. Consumes `nc-uiux-testing` and does not replace implementation or design skills. |
-| `nc-reelase-signoff` | Release gate | Versioning, demo parity, tests, lint, packaging, installers, assets, and release evidence. | Does not implement features or waive failing gates. |
+| `nc-release-signoff` | Release gate | Versioning, demo parity, tests, lint, packaging, installers, assets, and release evidence. | Does not implement features or waive failing gates. |
 | `nc-devx` | Developer experience | Machine setup and its check scripts, the quality levels L0 to L4, git hooks, coverage, the PII scanner, and the daily workflow. | Does not decide product or architecture. Owns how work is checked, not what is built. |
 
 Use the smallest set that covers the work, in this order when the change is substantial:
@@ -192,7 +192,7 @@ When a change integrates with ArtCraft conventions or tooling, also consult
 boundaries, consult `nc-design-egui-integration`.
 Add `nc-prod` when product requirements are involved, `nc-dom-ser` when page or DOM
 representation is involved, `nc-runtime-diagnostics` when logs, telemetry, sessions, or
-runtime evidence are involved, and `nc-reelase-signoff` for release work. `nc-ua` owns the
+runtime evidence are involved, and `nc-release-signoff` for release work. `nc-ua` owns the
 user-facing coverage map, but it does not replace the implementation or design skills.
 Apply `nc-uiux-z-order` to UI work involving overlapping surfaces, overlays, layered content,
 hit-test priority, modal blocking, or focus priority.
@@ -208,7 +208,7 @@ Each level includes the ones before it. The detail, with every check, is in
 | **L1** | Before a commit (pre-commit and commit-msg hooks) | `cargo xtask check-branch` (not on `main`, branch prefix, nothing stray or huge staged, warns when behind `origin/main`), `cargo xtask fmt-staged` (formatting of the staged files only); subject `type(scope): what`. PII, layers, assets, docs, text run in CI |
 | **L2** | Before a push | The `.githooks/pre-push` hook runs the fast checks: branch current with `origin/main`, PII against `origin/main`, formatting of the files the branch changes (`cargo xtask fmt-pushed`). The full gate runs in CI; `cargo xtask pre-push` runs it locally first. Merge commits are allowed. |
 | **L3** | Pull request (CI) | The full gate on Linux, Windows, and macOS, branch name check, coverage compared per platform (warns, never blocks), the pull request template's checklist |
-| **L4** | Release | `nc-reelase-signoff`; by hand today, automation planned, starting with the installer smoke test |
+| **L4** | Release | `nc-release-signoff`; by hand today, automation planned, starting with the installer smoke test |
 
 Coverage runs on demand (`cargo xtask coverage`) and in CI on pull requests, not in a hook:
 it takes minutes.
