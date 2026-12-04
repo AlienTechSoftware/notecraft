@@ -677,6 +677,9 @@ impl Lab {
             eraser: notecraft_ui_egui::inkpad::Eraser::Stroke,
             sensitivity: self.sensitivity,
             pressure_available: self.stylus.sample().pen,
+            // The lab's canvas has no page to pan: a finger draws, as it always did, and the
+            // button is not offered.
+            draw_with_touch: None,
             has_page: false,
             has_recycle_notebook: false,
             page_marked_unread: false,

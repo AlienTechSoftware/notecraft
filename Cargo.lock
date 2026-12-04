@@ -28,6 +28,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "accesskit_android"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "039f2421a22320d0c3ceee3f388a3bd01fe7aeb528b996c3ae34da8ad40a45d5"
+dependencies = [
+ "accesskit",
+ "accesskit_consumer",
+ "jni 0.21.1",
+ "log",
+]
+
+[[package]]
 name = "accesskit_atspi_common"
 version = "0.21.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -114,10 +126,9 @@ dependencies = [
 [[package]]
 name = "accesskit_winit"
 version = "0.34.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd4ab4437b520ff03088fbe48676a11e7d44a929535e64b31432c1073e48dbcc"
 dependencies = [
  "accesskit",
+ "accesskit_android",
  "accesskit_ios",
  "accesskit_macos",
  "accesskit_unix",
@@ -1493,8 +1504,6 @@ dependencies = [
 [[package]]
 name = "eframe"
 version = "0.37.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c5642501a65ca657d05f00c643a5c14ff2346cb3818032bfe23d58e1f8e5f84"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -3727,6 +3736,7 @@ dependencies = [
 name = "notecraft-android"
 version = "0.0.27"
 dependencies = [
+ "accesskit_winit",
  "android_logger",
  "eframe",
  "egui",
@@ -3775,7 +3785,9 @@ name = "notecraft-engine"
 version = "0.0.27"
 dependencies = [
  "craft-voice-core",
+ "image",
  "notecraft-formats",
+ "notecraft-ink",
  "notecraft-model",
  "notecraft-ocr",
  "notecraft-store",
@@ -3912,6 +3924,7 @@ dependencies = [
  "notecraft-model",
  "notecraft-search",
  "serde_json",
+ "sha2",
  "zeroize",
 ]
 
@@ -3943,6 +3956,7 @@ dependencies = [
  "fontdb",
  "hayro",
  "image",
+ "jni 0.22.4",
  "jxl-oxide",
  "log",
  "notecraft-diagram",

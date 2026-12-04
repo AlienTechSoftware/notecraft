@@ -2,8 +2,8 @@
 resolver = "3"
 members = ["crates/*", "apps/*", "tools/ocr-lab", "android", "xtask", "docs/demo/scripts"]
 default-members = ["crates/*", "apps/notecraft", "apps/notecraft-cli", "apps/notecraft-setup", "xtask"]
-# A patched dependency, not ours: kept out so its own tests run from its folder (vendor/winit/NOTECRAFT.md).
-exclude = ["vendor/winit"]
+# Patched dependencies, not ours: kept out so their own tests run from their folders (NOTECRAFT.md in each).
+exclude = ["vendor/winit", "vendor/accesskit_winit", "vendor/eframe"]
 
 [workspace.package]
 version = "0.0.27"
@@ -88,6 +88,11 @@ mermaid-rs-renderer = { path = "vendor/mermaid-rs-renderer" }
 # winit 0.30.13 does not report touchpad pinch (#64) or pen tablets (#8) on Wayland, and no 0.30.x
 # release will. Keep the patched copy until egui uses a winit release that does; see its NOTECRAFT.md.
 winit = { path = "vendor/winit" }
+# accesskit_winit 0.34.2 finds TalkBack's view only under GameActivity; NoteCraft's NativeActivity
+# names its own (#673). See its NOTECRAFT.md.
+accesskit_winit = { path = "vendor/accesskit_winit" }
+# eframe 0.37.0 refuses accesskit with NativeActivity for the same reason; the patch drops that check.
+eframe = { path = "vendor/eframe" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

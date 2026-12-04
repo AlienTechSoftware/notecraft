@@ -16,6 +16,9 @@ use std::path::{Path, PathBuf};
 pub type Params = BTreeMap<String, String>;
 
 pub const RIBBON_LAYOUT_KEY: &str = "ribbon_layout";
+/// Draw > Draw with Touch (issue #667): "true" when a finger draws with the tool in hand,
+/// "false" when only a pen draws and a finger moves the page. Absent until it is chosen.
+pub const DRAW_WITH_TOUCH_KEY: &str = "draw_with_touch";
 
 /// The saved preference for the ribbon's command layout.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
@@ -533,10 +536,10 @@ fn page_save(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let body = req(p, "body")?;
     // A name given notes who saved the change, in the same write (issue #292).
     let author = p.get("author").map(String::as_str).filter(|a| !a.trim().is_empty());
-    let timestamp = match p.get("expected_body") {
-        Some(expected) => page::save_body_checked_by(&path, body, expected, author)?,
-        None => page::save_body_by(&path, body, author)?,
-    };
+    let expected = p.get("expected_body").map(String::as_str);
+    let columns = p.get("columns").map(|line| notecraft_model::tablecols::parse(line));
+    let justified = p.get("justify").map(|line| notecraft_model::justify::parse(line));
+    let timestamp = page::save_body_with_layout(&path, body, expected, author, columns.as_ref(), justified.as_ref())?;
     Ok(Output::Text(timestamp))
 }
 
@@ -631,6 +634,16 @@ fn ribbon_layout_set(s: &mut Session, p: &Params) -> Result<Output, EngineError>
     Ok(Output::None)
 }
 
+fn draw_with_touch_set(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let on = match req(p, "on")?.trim() {
+        "true" => "true",
+        "false" => "false",
+        _ => return Err(EngineError::BadParam("on must be true or false".into())),
+    };
+    s.settings.set(DRAW_WITH_TOUCH_KEY, on)?;
+    Ok(Output::None)
+}
+
 /// The picture file names a page holds (png, jpg and jpeg), in name order.
 fn picture_names(page: &std::path::Path) -> Vec<String> {
     let mut names: Vec<String> = notecraft_store::assets::list(page)
@@ -653,16 +666,88 @@ fn ocr_refresh(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let folder = models_setting(s).ok_or_else(|| {
         EngineError::BadParam("OCR is not set up: set ocr_models to the folder with text-detection.onnx and text-recognition.onnx".into())
     })?;
-    let reader = cached_ocr_reader(&folder)?;
+    // The models are loaded the first time something has to be read: a page whose pictures and
+    // handwriting are as they were when last read reads nothing, and does not wait for them.
+    let mut loaded: Option<std::sync::Arc<notecraft_ocr::OcrsReader>> = None;
+    let mut reader = || -> Result<std::sync::Arc<notecraft_ocr::OcrsReader>, EngineError> {
+        if let Some(reader) = &loaded {
+            return Ok(std::sync::Arc::clone(reader));
+        }
+        let reader = cached_ocr_reader(&folder)?;
+        loaded = Some(std::sync::Arc::clone(&reader));
+        Ok(reader)
+    };
     let (mut read, mut unchanged) = (0usize, 0usize);
     for name in picture_names(&page) {
-        match notecraft_ocr::refresh_companion(reader.as_ref(), &page.join("assets").join(&name)) {
+        let picture = page.join("assets").join(&name);
+        if notecraft_ocr::current_text(&picture).map_err(|e| EngineError::BadParam(format!("{name}: {e:?}")))?.is_some() {
+            unchanged += 1;
+            continue;
+        }
+        match notecraft_ocr::refresh_companion(reader()?.as_ref(), &picture) {
             Ok(notecraft_ocr::Refresh::Rewritten) => read += 1,
             Ok(notecraft_ocr::Refresh::Unchanged) => unchanged += 1,
             Err(e) => return Err(EngineError::BadParam(format!("{name}: {e:?}"))),
         }
     }
+    // The page's handwriting (issue #549), for search to find.
+    for name in notecraft_store::page::ink_files(&page) {
+        if refresh_ink(&page, &name, &mut reader)? {
+            read += 1;
+        } else {
+            unchanged += 1;
+        }
+    }
     Ok(Output::Text(format!("{read} read, {unchanged} unchanged")))
+}
+
+/// Where the text read from a page's ink file `name` is kept: `assets/<name>.ocr.json`, in the
+/// format a picture's text is kept in, with its boxes in page points (issue #549).
+pub fn ink_companion(page: &std::path::Path, name: &str) -> std::path::PathBuf {
+    page.join("assets").join(format!("{name}.ocr.json"))
+}
+
+/// Reads the handwriting in a page's ink file `name` when the file changed since it was last read
+/// (issue #549). The writing is drawn as a picture ([`crate::ink_picture`]) and read as a picture
+/// is; its lines are kept at [`ink_companion`] with their boxes in page points, for search to find
+/// and outline. A drawing with no writing in it, highlighter alone, is kept as read with no text,
+/// and needs no models. The drawing itself is never changed. Returns whether it was read.
+fn refresh_ink(
+    page: &std::path::Path,
+    name: &str,
+    reader: &mut impl FnMut() -> Result<std::sync::Arc<notecraft_ocr::OcrsReader>, EngineError>,
+) -> Result<bool, EngineError> {
+    let failed = |e: String| EngineError::BadParam(format!("{name}: {e}"));
+    let bytes = std::fs::read(page.join(name)).map_err(|e| failed(e.to_string()))?;
+    let hash = notecraft_ocr::fingerprint(&bytes);
+    let companion = ink_companion(page, name);
+    if notecraft_ocr::saved_at(&companion, &hash).is_some() {
+        return Ok(false);
+    }
+    let (drawing, _) = notecraft_ink::svg::read(&String::from_utf8_lossy(&bytes)).map_err(|e| failed(format!("{e:?}")))?;
+    let lines = match crate::ink_picture::draw(&drawing.strokes) {
+        None => Vec::new(),
+        Some(drawn) => {
+            let (image, to_page) = drawn.into_parts();
+            let pixels = image::DynamicImage::ImageLuma8(image).into_rgb8();
+            reader()?
+                .read_pixels(pixels)
+                .map_err(|e| failed(e.to_string()))?
+                .into_iter()
+                .map(|line| {
+                    let quad = line.quad.map(|p| {
+                        let (x, y) = to_page(p.x, p.y);
+                        notecraft_ocr::Point { x, y }
+                    });
+                    notecraft_ocr::Line::new(line.text, quad, line.confidence)
+                })
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| failed(e.to_string()))?
+        }
+    };
+    std::fs::create_dir_all(page.join("assets")).map_err(|e| failed(e.to_string()))?;
+    notecraft_ocr::write_companion(&companion, name, &hash, &lines).map_err(|e| failed(e.to_string()))?;
+    Ok(true)
 }
 
 /// Why the text of a picture could not be given (issue #274).
@@ -1249,7 +1334,7 @@ name (required): the template's name",
     CommandSpec {
         id: "page.save",
         label: "Save a page",
-        params: "path (required): the page\nbody (required): the editable part (inside of the HTML body, or the Markdown after the front matter)\nexpected_body (optional): refuse a save if the editable part changed since loading\nauthor (optional): the name of who made the change, noted in the page beside the others who changed it",
+        params: "path (required): the page\nbody (required): the editable part (inside of the HTML body, or the Markdown after the front matter)\nexpected_body (optional): refuse a save if the editable part changed since loading\nauthor (optional): the name of who made the change, noted in the page beside the others who changed it\ncolumns (optional): updated block-indexed table widths and cell layout\njustify (optional): updated block-indexed paragraph alignment and spacing",
         changes_tree: false,
         run: page_save,
     },
@@ -1368,10 +1453,17 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
         run: ribbon_layout_set,
     },
     CommandSpec {
+        id: "ink.draw_with_touch",
+        label: "Choose whether a finger draws",
+        params: "on (required): true, a finger draws with the tool in hand; false, a finger moves the page and only a pen draws",
+        changes_tree: false,
+        run: draw_with_touch_set,
+    },
+    CommandSpec {
         id: "ocr.refresh",
-        label: "Read the text and boxes of the pictures in a page",
+        label: "Read the text and boxes of the pictures and handwriting in a page",
         params: "path (required): the page, relative to the notebooks folder
-Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed",
+Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed. The page's ink is read the same way, for search; what is read is kept in assets/<ink file>.ocr.json with its boxes in page points",
         changes_tree: false,
         run: ocr_refresh,
     },
@@ -1652,6 +1744,21 @@ mod tests {
         assert_eq!(session(&t).settings.get("ribbon_layout").as_deref(), Some("simplified"));
         s.run("ribbon.layout", &layout("classic")).expect("restore Classic");
         assert_eq!(session(&t).settings.get("ribbon_layout").as_deref(), Some("classic"));
+    }
+
+    /// Issue #667: Draw > Draw with Touch is kept as the setting the window reads at start.
+    #[test]
+    fn draw_with_touch_command_keeps_the_choice() {
+        let t = TempDir::new("draw-with-touch-command");
+        let mut s = session(&t);
+        let on = |value| p(&[("on", value)]);
+        assert_eq!(s.settings.get(DRAW_WITH_TOUCH_KEY), None, "not chosen yet");
+        s.run("ink.draw_with_touch", &on("false")).expect("pen only");
+        assert_eq!(session(&t).settings.get(DRAW_WITH_TOUCH_KEY).as_deref(), Some("false"));
+        assert!(s.run("ink.draw_with_touch", &on("maybe")).is_err());
+        assert_eq!(session(&t).settings.get(DRAW_WITH_TOUCH_KEY).as_deref(), Some("false"), "a bad value changes nothing");
+        s.run("ink.draw_with_touch", &on("true")).expect("fingers draw");
+        assert_eq!(session(&t).settings.get(DRAW_WITH_TOUCH_KEY).as_deref(), Some("true"));
     }
 
     #[test]
@@ -2009,6 +2116,52 @@ mod tests {
         assert_eq!(std::fs::read(&picture).expect("the picture"), b"not really a picture", "the picture is not changed");
         std::fs::write(&picture, b"a new picture").expect("the picture changes");
         assert_eq!(picture_text(None, &picture), Err(PictureTextError::NotSetUp), "an old reading is not given for a new picture");
+    }
+
+    /// Writes a page's ink file with one stroke drawn with `tool` across (100, 50) to (180, 50).
+    fn write_ink(page: &str, tool: notecraft_ink::Tool) -> std::path::PathBuf {
+        let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+        let mut stroke = notecraft_ink::Stroke::new(tool, notecraft_ink::Rgb::BLACK, 3.0);
+        stroke.dabs = vec![notecraft_ink::Dab::new(100.0, 50.0, 1.0), notecraft_ink::Dab::new(180.0, 50.0, 1.0)];
+        drawing.strokes.push(stroke);
+        let file = std::path::Path::new(page).join("ink.svg");
+        std::fs::write(&file, notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("the ink file");
+        file
+    }
+
+    #[test]
+    fn handwriting_is_read_once_and_kept_while_the_ink_is_unchanged() {
+        // Highlighter alone is not writing: it is kept as read with no text, without the models, so
+        // an empty models folder is enough to show the ink is read once and then left alone.
+        let t = TempDir::new("engine-ocr-ink-highlighter");
+        let (mut s, page) = one_page(&t);
+        let models = t.path().join("models");
+        std::fs::create_dir_all(&models).expect("the models folder");
+        s.settings.set("ocr_models", &models.to_string_lossy()).expect("the models setting");
+        let ink = write_ink(&page, notecraft_ink::Tool::Highlighter);
+        let first = text_of(s.run("ocr.refresh", &p(&[("path", &page)])).expect("first read"));
+        assert_eq!(first, "1 read, 0 unchanged");
+        let companion = ink_companion(std::path::Path::new(&page), "ink.svg");
+        let hash = notecraft_ocr::fingerprint(&std::fs::read(&ink).expect("the ink"));
+        let saved = notecraft_ocr::saved_at(&companion, &hash).expect("the reading is kept with the ink's fingerprint");
+        assert_eq!(saved.text, "");
+        assert!(saved.lines.is_empty());
+        let second = text_of(s.run("ocr.refresh", &p(&[("path", &page)])).expect("second read"));
+        assert_eq!(second, "0 read, 1 unchanged");
+        assert!(std::fs::read_to_string(&ink).expect("the ink").contains("<svg"), "the drawing is not changed");
+    }
+
+    #[test]
+    fn handwriting_that_cannot_be_read_keeps_no_reading() {
+        let t = TempDir::new("engine-ocr-ink-pen");
+        let (mut s, page) = one_page(&t);
+        let models = t.path().join("models");
+        std::fs::create_dir_all(&models).expect("the models folder");
+        s.settings.set("ocr_models", &models.to_string_lossy()).expect("the models setting");
+        write_ink(&page, notecraft_ink::Tool::Pen);
+        let err = s.run("ocr.refresh", &p(&[("path", &page)])).expect_err("the models folder is empty");
+        assert!(!format!("{err:?}").is_empty());
+        assert!(!ink_companion(std::path::Path::new(&page), "ink.svg").exists(), "no reading is kept for writing that was not read");
     }
 
     #[test]

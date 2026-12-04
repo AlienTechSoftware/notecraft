@@ -1,0 +1,290 @@
+package com.alientechsoftware.notecraft;
+
+import android.Manifest;
+import android.app.NativeActivity;
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
+import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
+import java.util.ArrayList;
+
+/**
+ * NoteCraft's activity: Android's NativeActivity, which runs libnotecraft_android.so, plus what
+ * only Java can reach. The Rust side (crates/ui-egui/src/java.android.rs) calls the static
+ * methods here through JNI from the app's own thread; nothing here calls into Rust.
+ *
+ * <ul>
+ *   <li>The system clipboard (issue #671).
+ *   <li>A view the soft keyboard can talk to, so composing input works (issue #672): see
+ *       {@link InputView}.
+ *   <li>The same view hosts the screen reader's tree (issue #673): the vendored accesskit_winit
+ *       asks for it through {@link #getAccessibilityHost()}.
+ *   <li>Access to folders outside the app's own storage (issues #636, #657).
+ * </ul>
+ */
+public class NoteCraftActivity extends NativeActivity {
+    /** The activity on screen, or null between onDestroy and the next onCreate. */
+    static volatile NoteCraftActivity current;
+
+    /** Pictures larger than this are not read from the clipboard. */
+    private static final int MAX_PICTURE_BYTES = 64 * 1024 * 1024;
+
+    private static final int STORAGE_REQUEST = 7301;
+
+    InputView input;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        input = new InputView(this);
+        // On the window itself, not in the content area under the status bar: the native window
+        // draws from the window's top corner, so egui's coordinates are the window's, and the
+        // screen reader places its tree by this view's position. In the content area every
+        // focus box and touch landed a status bar's height too low.
+        ViewGroup window = (ViewGroup) getWindow().getDecorView();
+        window.addView(input, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        current = this;
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (current == this) {
+            current = null;
+        }
+        super.onDestroy();
+    }
+
+    /**
+     * The view the screen reader explores, called by the vendored accesskit_winit; null when
+     * there is none to offer. The screen reader's bridge registers native methods, and an x86
+     * device running this arm64 library through ARM translation (an emulator, a Chromebook)
+     * calls them as x86 code and crashes, so there the window runs without it.
+     */
+    public View getAccessibilityHost() {
+        if (translated()) {
+            Log.w("NoteCraft", "running under ARM translation: no screen reader bridge");
+            return null;
+        }
+        return input;
+    }
+
+    private boolean translated() {
+        String libraries = getApplicationInfo().nativeLibraryDir;
+        String[] abis = Build.SUPPORTED_ABIS;
+        return libraries != null && abis.length > 0 && abis[0].startsWith("x86") && (libraries.endsWith("/arm64") || libraries.endsWith("/arm"));
+    }
+
+    // ---- The clipboard ----
+
+    private static ClipboardManager clipboard() {
+        NoteCraftActivity activity = current;
+        return activity == null ? null : (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+    }
+
+    /** The clipboard's text, or null when it holds none. */
+    public static String clipboardText() {
+        ClipboardManager board = clipboard();
+        NoteCraftActivity activity = current;
+        if (board == null || activity == null || !board.hasPrimaryClip()) {
+            return null;
+        }
+        ClipData clip = board.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) {
+            return null;
+        }
+        CharSequence text = clip.getItemAt(0).coerceToText(activity);
+        return text == null || text.length() == 0 ? null : text.toString();
+    }
+
+    /** The clipboard's HTML, or null when the app that copied supplied none. */
+    public static String clipboardHtml() {
+        ClipboardManager board = clipboard();
+        if (board == null || !board.hasPrimaryClip()) {
+            return null;
+        }
+        ClipData clip = board.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) {
+            return null;
+        }
+        return clip.getItemAt(0).getHtmlText();
+    }
+
+    /** Puts text on the clipboard, and HTML beside it when html is not null. */
+    public static boolean setClipboard(String text, String html) {
+        ClipboardManager board = clipboard();
+        if (board == null) {
+            return false;
+        }
+        ClipData clip = html == null ? ClipData.newPlainText("NoteCraft", text) : ClipData.newHtmlText("NoteCraft", text, html);
+        board.setPrimaryClip(clip);
+        return true;
+    }
+
+    /**
+     * Whether the clipboard holds a picture, from its description only. Reading the clip itself
+     * makes Android 12 and later show a "pasted from your clipboard" notice, and this is asked
+     * while a menu is drawn.
+     */
+    public static boolean clipboardHasPicture() {
+        ClipboardManager board = clipboard();
+        if (board == null || !board.hasPrimaryClip()) {
+            return false;
+        }
+        ClipDescription description = board.getPrimaryClipDescription();
+        return description != null && description.hasMimeType("image/*");
+    }
+
+    /** The encoded bytes (PNG, JPEG, WebP, ...) of the picture on the clipboard, or null. */
+    public static byte[] clipboardPicture() {
+        NoteCraftActivity activity = current;
+        Uri uri = pictureUri();
+        if (activity == null || uri == null) {
+            return null;
+        }
+        try (InputStream in = activity.getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                return null;
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                out.write(buffer, 0, read);
+                if (out.size() > MAX_PICTURE_BYTES) {
+                    return null;
+                }
+            }
+            return out.toByteArray();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Uri pictureUri() {
+        ClipboardManager board = clipboard();
+        if (board == null || !clipboardHasPicture()) {
+            return null;
+        }
+        ClipData clip = board.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) {
+            return null;
+        }
+        return clip.getItemAt(0).getUri();
+    }
+
+    // ---- The soft keyboard ----
+
+    /** Shows or hides the soft keyboard for the block or text box with the caret. */
+    public static void setKeyboard(final boolean shown) {
+        final NoteCraftActivity activity = current;
+        if (activity == null) {
+            return;
+        }
+        activity.runOnUiThread(() -> activity.input.setKeyboard(shown));
+    }
+
+    /** Drops what the keyboard was composing: the caret moved somewhere else. */
+    public static void resetKeyboard() {
+        final NoteCraftActivity activity = current;
+        if (activity == null) {
+            return;
+        }
+        activity.runOnUiThread(() -> activity.input.reset());
+    }
+
+    /** What the keyboard sent since the last call, encoded as InputView.take() describes. */
+    public static String takeKeyboardInput() {
+        NoteCraftActivity activity = current;
+        return activity == null ? null : activity.input.take();
+    }
+
+    /** Blocks for up to timeoutMs until the keyboard has sent something. Returns whether it has. */
+    public static boolean waitForKeyboardInput(long timeoutMs) {
+        return InputView.waitForInput(timeoutMs);
+    }
+
+    // ---- Folders outside the app's own storage ----
+
+    /** Whether NoteCraft may read and write folders anywhere in shared storage. */
+    public static boolean hasAllFilesAccess() {
+        NoteCraftActivity activity = current;
+        if (activity == null) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            return Environment.isExternalStorageManager();
+        }
+        return activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * Asks for access to shared storage. Android 11 and later grant it only on the system's
+     * "All files access" screen, which this opens; Android 8 to 10 ask in a dialog.
+     */
+    public static void askAllFilesAccess() {
+        final NoteCraftActivity activity = current;
+        if (activity == null) {
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + activity.getPackageName()));
+                    try {
+                        activity.startActivity(intent);
+                    } catch (Exception e) {
+                        activity.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                    }
+                } else {
+                    activity.requestPermissions(
+                            new String[] {Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_REQUEST);
+                }
+            } catch (Exception e) {
+                // The window says access is still missing; nothing else to do here.
+            }
+        });
+    }
+
+    /**
+     * The roots of shared storage, one per line: the phone's own storage first, then any SD card
+     * or USB drive Android has mounted.
+     */
+    public static String storageRoots() {
+        NoteCraftActivity activity = current;
+        ArrayList<String> roots = new ArrayList<>();
+        File primary = Environment.getExternalStorageDirectory();
+        if (primary != null) {
+            roots.add(primary.getAbsolutePath());
+        }
+        if (activity != null) {
+            for (File dir : activity.getExternalFilesDirs(null)) {
+                if (dir == null) {
+                    continue;
+                }
+                // .../<volume>/Android/data/<package>/files: the volume is four levels up.
+                File volume = dir.getParentFile();
+                for (int i = 0; i < 3 && volume != null; i++) {
+                    volume = volume.getParentFile();
+                }
+                if (volume != null && !roots.contains(volume.getAbsolutePath())) {
+                    roots.add(volume.getAbsolutePath());
+                }
+            }
+        }
+        return String.join("\n", roots);
+    }
+}

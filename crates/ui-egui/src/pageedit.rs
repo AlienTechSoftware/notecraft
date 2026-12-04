@@ -4089,12 +4089,14 @@ pub fn write_rtl(ui: &mut Ui, c: &mut Caret, size: f32, t: &Tokens, id: egui::Id
         if moved && !shift {
             anchor = at;
         }
-        // What was typed goes in at the caret, in the text's own order.
+        // What was typed goes in at the caret, in the text's own order. A composing keyboard
+        // (Android's, an input method on the desktop) sends its words as a commit once they are
+        // final; the words being composed are not shown here, so nothing is typed twice.
         let typed: String = ui.input(|i| {
             i.events
                 .iter()
                 .filter_map(|e| match e {
-                    egui::Event::Text(s) => Some(s.clone()),
+                    egui::Event::Text(s) | egui::Event::Ime(egui::ImeEvent::Commit(s)) => Some(s.clone()),
                     _ => None,
                 })
                 .collect()
@@ -4782,6 +4784,41 @@ pub fn round_trips(format: notecraft_model::PageFormat, body: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    /// A composing keyboard sends a word as a commit once it is final (Android's soft keyboard,
+    /// a desktop input method). In a right-to-left paragraph the word goes in once, at the caret.
+    #[test]
+    fn a_composing_keyboards_commit_types_into_a_right_to_left_paragraph() {
+        let ctx = egui::Context::default();
+        let tokens = crate::theme::Theme::DEFAULT.tokens();
+        let id = egui::Id::new("rtl-commit");
+        let start = "\u{645}\u{631}\u{62d}\u{628}\u{627} ";
+        let end = start.chars().count();
+        let mut caret = super::Caret {
+            block: 0,
+            text: start.to_string(),
+            focus: true,
+            selection: (end, end),
+            place: Some(end),
+            cell: None,
+            span: None,
+            inline: None,
+        };
+        let word = "\u{633}\u{644}\u{627}\u{645}";
+        let composing = vec![
+            egui::Event::Ime(egui::ImeEvent::Preedit { text: word.into(), active_range_chars: None }),
+            egui::Event::Ime(egui::ImeEvent::Commit(word.into())),
+        ];
+        for events in [Vec::new(), composing, Vec::new()] {
+            let input = egui::RawInput { events, ..Default::default() };
+            let mut frame = ctx.run_ui(input, |ui| {
+                crate::fonts::install_once(ui.ctx());
+                super::write_rtl(ui, &mut caret, 16.0, &tokens, id, None);
+            });
+            frame.textures_delta.clear();
+        }
+        assert_eq!(caret.text, format!("{start}{word}"), "the committed word is typed once, at the caret");
+    }
+
     /// The cursor is lit from the moment the caret is put somewhere, for the first half of each
     /// blink, and the window is woken when that changes.
     #[test]

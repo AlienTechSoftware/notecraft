@@ -76,13 +76,17 @@ pub enum Source {
     Alt,
     /// Text read from a picture by OCR (`<picture>.ocr.json`).
     Picture,
+    /// Text read from the page's handwriting (issue #549): an ink file's `assets/<ink>.ocr.json`,
+    /// whose boxes are in page points.
+    Handwriting,
 }
 
 /// A box in picture pixels: four corners, top left first, clockwise.
 pub type Quad = [[f32; 2]; 4];
 
 /// One page found by the ranked search, with the best of its texts. For a hit on a picture's
-/// text, `picture` is the picture and `boxes` are the boxes of the lines that match the query.
+/// text, `picture` is the picture and `boxes` are the boxes of the lines that match the query, in
+/// its pixels. For a hit on handwriting, `picture` is the ink file and `boxes` are in page points.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ranked {
     pub path: PathBuf,
@@ -92,6 +96,8 @@ pub struct Ranked {
     pub score: f64,
     pub picture: Option<PathBuf>,
     pub boxes: Vec<Quad>,
+    /// The specific drawing these handwriting boxes came from.
+    pub ink_fingerprint: Option<String>,
 }
 
 /// A text unit of one page, kept beside its index entry.
@@ -103,16 +109,41 @@ struct Piece {
     /// For picture text: the picture and its lines with their boxes (from the `.ocr.json` file).
     picture: Option<PathBuf>,
     lines: Vec<(String, Quad)>,
+    ink_fingerprint: Option<String>,
 }
 
-/// Reads a picture's `<picture>.ocr.json` (schema notecraft.ocr): its text, and each line with its
-/// polygon. `None` when the file is missing or is not a file of this format.
-fn read_ocr_json(path: &Path) -> Option<(String, Vec<(String, Quad)>)> {
+struct OcrReading {
+    text: String,
+    lines: Vec<(String, Quad)>,
+    ink_fingerprint: Option<String>,
+}
+
+fn ink_fingerprint(path: &Path) -> std::io::Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut file = std::fs::File::open(path)?;
+    let mut hash = Sha256::new();
+    std::io::copy(&mut file, &mut hash)?;
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+/// Reads OCR text and line polygons. For handwriting, only accept a reading of the current ink.
+fn read_ocr_json(path: &Path, ink: Option<&Path>) -> Option<OcrReading> {
     let text = std::fs::read_to_string(path).ok()?;
     let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
     if value.get("schema")?.as_str()? != "notecraft.ocr" || value.get("version")?.as_u64()? != 1 {
         return None;
     }
+    // Do not index erased or edited handwriting from an older OCR snapshot. This hash is
+    // checked when rebuilding the page's cached search text, not on every keystroke.
+    let fingerprint = if let Some(ink) = ink {
+        let read = value.get("picture")?.get("sha256")?.as_str()?;
+        if read != ink_fingerprint(ink).ok()? {
+            return None;
+        }
+        Some(read.to_owned())
+    } else {
+        None
+    };
     let mut lines = Vec::new();
     for item in value.get("lines")?.as_array()? {
         // A line without a polygon, four finite corners or text is skipped; the rest of the file still counts.
@@ -131,7 +162,7 @@ fn read_ocr_json(path: &Path) -> Option<(String, Vec<(String, Quad)>)> {
         lines.push((line_text.to_string(), quad));
     }
     let text = value.get("text")?.as_str()?.to_string();
-    Some((text, lines))
+    Some(OcrReading { text, lines, ink_fingerprint: fingerprint })
 }
 
 /// The texts of one page: its own text, then each picture's alt text and OCR text. A picture's
@@ -151,31 +182,40 @@ fn pieces_of(dir: &Path) -> Vec<Piece> {
             text: format!("{title} {plain}"),
             picture: None,
             lines: Vec::new(),
+            ink_fingerprint: None,
         });
         // Alt text lives in the page markup, next to the picture it describes.
         for (_, alt) in crate::assets::alt_texts(&page.body, page.format) {
-            out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source: Source::Alt, text: alt, picture: None, lines: Vec::new() });
+            out.push(Piece {
+                page: dir.to_path_buf(),
+                title: title.clone(),
+                source: Source::Alt,
+                text: alt,
+                picture: None,
+                lines: Vec::new(),
+                ink_fingerprint: None,
+            });
         }
     }
     let assets = dir.join("assets");
     let mut names: Vec<PathBuf> = std::fs::read_dir(&assets).map(|r| r.filter_map(|e| e.ok().map(|e| e.path())).collect()).unwrap_or_default();
     names.sort();
+    // The text read from the page's handwriting is kept in assets too, named after its ink file.
+    let inks = crate::page::ink_files(dir);
     for file in names {
         let Some(name) = file.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
         let Some(picture) = name.strip_suffix(".ocr.json") else { continue };
-        // Only the OCR file of a picture that is there: a file of the user's own is not one.
-        if !assets.join(picture).is_file() {
+        // Root ink and an SVG attachment may have the same basename. An SVG companion is
+        // only produced for a drawing: do not fall back to an attachment when its ink is gone.
+        let (source, of) = if inks.iter().any(|ink| ink == picture) {
+            (Source::Handwriting, dir.join(picture))
+        } else if !picture.rsplit_once('.').is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("svg")) && assets.join(picture).is_file() {
+            (Source::Picture, assets.join(picture))
+        } else {
             continue;
-        }
-        if let Some((text, lines)) = read_ocr_json(&file) {
-            out.push(Piece {
-                page: dir.to_path_buf(),
-                title: title.clone(),
-                source: Source::Picture,
-                text,
-                picture: Some(assets.join(picture)),
-                lines,
-            });
+        };
+        if let Some(OcrReading { text, lines, ink_fingerprint }) = read_ocr_json(&file, (source == Source::Handwriting).then_some(of.as_path())) {
+            out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source, text, picture: Some(of), lines, ink_fingerprint });
         }
     }
     out
@@ -387,6 +427,7 @@ fn ranked_pages(mut pages: Vec<PathBuf>, query: &str, limit: usize) -> Vec<Ranke
             score: hit.score,
             picture: piece.picture.clone(),
             boxes,
+            ink_fingerprint: piece.ink_fingerprint.clone(),
         });
         if best.len() >= limit {
             break;
@@ -696,6 +737,84 @@ mod tests {
         let t = TempDir::new("search-ranked-users-file");
         let (root, _) = picture_fixture(&t);
         assert!(ranked(&root, &[], "wrote", 10).is_empty(), "the user's own text file is not searched");
+    }
+
+    /// A page with handwriting in its ink file, and the text read from it kept in assets (issue #549).
+    fn ink_fixture(t: &TempDir) -> (PathBuf, PathBuf) {
+        let s = Settings::at(t.path().join("s.toml"));
+        let root = t.path().join("nb");
+        let nb = ops::create_notebook(&root, "NB", None, &s).expect("nb");
+        let a = ops::create_node(&nb, "Errands", NodeKind::Page, Some(PageFormat::Cmgfm), &s).expect("a");
+        save_body(&a, "# Errands\n\nTyped notes.\n").expect("save");
+        let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+        let mut stroke = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 3.0);
+        stroke.dabs = vec![notecraft_ink::Dab::new(100.0, 50.0, 1.0), notecraft_ink::Dab::new(180.0, 50.0, 1.0)];
+        drawing.strokes.push(stroke);
+        std::fs::write(a.join("ink.svg"), notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("ink");
+        let assets = a.join("assets");
+        std::fs::create_dir_all(&assets).expect("assets");
+        let mut reading: serde_json::Value = serde_json::from_str(&ocr_json_for(&[
+            ("Buy marmalade", corners([100.0, 40.0, 180.0, 40.0, 180.0, 60.0, 100.0, 60.0])),
+            ("Call Sam", corners([100.0, 70.0, 150.0, 70.0, 150.0, 90.0, 100.0, 90.0])),
+        ]))
+        .expect("reading");
+        reading["picture"]["name"] = serde_json::json!("ink.svg");
+        reading["picture"]["sha256"] = serde_json::json!(ink_fingerprint(&a.join("ink.svg")).expect("fingerprint"));
+        std::fs::write(assets.join("ink.svg.ocr.json"), reading.to_string()).expect("ocr file");
+        (root, a)
+    }
+
+    #[test]
+    fn handwriting_is_found_with_where_it_is_on_the_page() {
+        let t = TempDir::new("search-ranked-ink");
+        let (root, page) = ink_fixture(&t);
+        let hits = ranked(&root, &[], "marmalade", 10);
+        assert_eq!(hits.len(), 1, "{hits:?}");
+        assert_eq!(hits[0].source, Source::Handwriting);
+        assert_eq!(hits[0].path, page);
+        assert_eq!(hits[0].picture.as_deref(), Some(page.join("ink.svg").as_path()), "the hit names the ink file");
+        assert_eq!(hits[0].boxes.len(), 1, "only the line with the word is outlined: {hits:?}");
+        assert_eq!(hits[0].boxes[0][0], [100.0, 40.0], "the box is in page points");
+        assert!(hits[0].snippet.to_lowercase().contains("marmalade"), "{}", hits[0].snippet);
+        assert_eq!(ranked(&root, &[], "typed", 10)[0].source, Source::Page, "the typed text is still the page's own");
+    }
+
+    #[test]
+    fn attached_svg_with_the_same_name_does_not_take_over_ink_search() {
+        let t = TempDir::new("search-ink-name-collision");
+        let (root, page) = ink_fixture(&t);
+        let ink = page.join("ink.svg");
+        std::fs::write(page.join("assets/ink.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>").expect("attachment");
+        let hits = ranked(&root, &[], "marmalade", 10);
+        assert_eq!(hits[0].source, Source::Handwriting);
+        assert_eq!(hits[0].picture.as_deref(), Some(ink.as_path()));
+        assert_eq!(hits[0].ink_fingerprint, Some(ink_fingerprint(&ink).expect("hash")));
+        std::fs::remove_file(ink).expect("remove the ink");
+        assert!(ranked(&root, &[], "marmalade", 10).is_empty(), "an ink reading cannot become attached-picture text");
+    }
+
+    #[test]
+    fn changed_handwriting_is_not_found_until_its_reading_is_updated() {
+        let t = TempDir::new("search-stale-handwriting");
+        let (root, page) = ink_fixture(&t);
+        assert_eq!(ranked(&root, &[], "marmalade", 10).len(), 1);
+        let ink = page.join("ink.svg");
+        let (mut drawing, _) = notecraft_ink::svg::read(&std::fs::read_to_string(&ink).expect("ink")).expect("drawing");
+        drawing.strokes[0].dabs[0].x += 10.0;
+        std::fs::write(&ink, notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("changed ink");
+        assert!(ranked(&root, &[], "marmalade", 10).is_empty(), "an old reading no longer describes the ink");
+        assert_eq!(ranked(&root, &[], "typed", 10)[0].source, Source::Page);
+    }
+
+    #[test]
+    fn a_handwriting_reading_without_its_ink_file_is_not_searched() {
+        let t = TempDir::new("search-ranked-ink-gone");
+        let (root, page) = ink_fixture(&t);
+        std::fs::remove_file(page.join("ink.svg")).expect("the ink file");
+        assert!(ranked(&root, &[], "marmalade", 10).is_empty(), "a reading left behind by ink that was removed is not found");
+        // Nor is a file named like a reading of a drawing that is not ink.
+        std::fs::write(page.join("ink.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>").expect("a plain drawing");
+        assert!(ranked(&root, &[], "marmalade", 10).is_empty(), "only a NoteCraft ink file has handwriting");
     }
 
     #[test]

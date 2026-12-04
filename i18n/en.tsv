@@ -52,6 +52,16 @@
 @id	ui.address	Address
 @id	ui.all_backups	All backups
 @id	ui.android_no_file_picker	Android cannot show this file dialog yet. Notebooks are in Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
+@id	ui.browse_access_note	Android has not let NoteCraft into the phone's shared storage yet, so only NoteCraft's own folders can be read. Allow "All files access" to open notebooks kept anywhere, such as a synced folder.
+@id	ui.browse_allow_access	Allow access…
+@id	ui.browse_empty	Nothing here.
+@id	ui.browse_place_notebooks	Notebooks
+@id	ui.browse_place_other	Storage: {name}
+@id	ui.browse_place_phone	Phone storage
+@id	ui.browse_unreadable	This folder cannot be read: {error}
+@id	ui.browse_up	Up
+@id	ui.browse_use_this_folder	Use this folder
+@id	ui.show_the_whole_message	Show the whole message
 @id	ui.back_up_automatically	Back up automatically
 @id	ui.back_up_now	Back Up Now
 @id	ui.backed_up_n_notebooks	Backed up {n} notebook(s).
@@ -1232,6 +1242,10 @@
 @id	ui.auto_switch_not_saved	The choice to switch tools with the pen and the trackpad was not saved: {error}
 @id	ui.auto_switch_on	Auto-switch is on: the pen picks up a pen, and typing or the trackpad puts it down.
 @id	ui.auto_switch_tip	When on, a pen touching the page picks up the pen last in hand, and typing or a click with the trackpad puts it down again.
+@id	ui.draw_with_touch	Draw with Touch
+@id	ui.draw_with_touch_off	Draw with Touch is off: a finger moves the page, and only a pen draws.
+@id	ui.draw_with_touch_on	Draw with Touch is on: a finger draws with the tool in hand.
+@id	ui.draw_with_touch_tip	When on, a finger draws with the tool in hand. When off, a finger moves the page and only a pen draws, so a hand resting on the screen leaves no ink.
 @id	ui.recognised_line	Drawn as a straight line. Undo brings back what you drew.
 @id	ui.recognised_rectangle	Drawn as a rectangle. Undo brings back what you drew.
 @id	ui.recognised_ellipse	Drawn as an ellipse. Undo brings back what you drew.
@@ -2191,3 +2205,25 @@
 @id	ui.video_no_recorder	NoteCraft records video with FFmpeg, which is not installed. Install FFmpeg, or type a recording command below.
 @id	ui.video_recorder_stopped	The video recorder stopped by itself.
 @id	ui.video_recording_command	Recording command...
+@id	ui.ink_to_text	Ink to Text
+@id	ui.ink_to_text_2	Ink to\nText
+@id	ui.ink_to_text_tip	Turn the handwriting you picked up into text you can edit. You check the text first; the ink stays until you insert it.
+@id	ui.ink_to_text_insert	Insert Text
+@id	ui.ink_to_text_review	Check the text and correct it, or type what the handwriting says. The ink stays as it is until you insert the text.
+@id	ui.ink_to_text_none_found	No text was recognised in this handwriting.
+@id	ui.ink_to_text_language	Reads handwriting in the Latin alphabet, such as English, French or Spanish, on this computer. Nothing is uploaded.
+@id	ui.ink_to_text_no_writing	There is no handwriting to read: a highlighter is not read as writing.
+@id	ui.ink_to_text_pick_up_first	Pick up the handwriting with Select or Lasso Select first, then choose Ink to Text.
+@id	ui.ink_to_text_inserted	The handwriting is now text. Undo puts the ink back.
+@id	ui.ink_to_text_cannot_draw	The handwriting could not be prepared for reading: {error}
+@id	ui.ink_to_math	Ink to Math
+@id	ui.ink_to_math_2	Ink to\nMath
+@id	ui.ink_to_math_tip	Turn a handwritten equation you picked up into an equation you can edit. You check and correct it first; the ink stays until you insert it.
+@id	ui.ink_to_math_insert	Insert Equation
+@id	ui.ink_to_math_review	Check the equation, written in TeX, and correct any symbol read wrongly, or type it. The ink stays as it is until you insert the equation.
+@id	ui.ink_to_math_preview	As it will look:
+@id	ui.ink_to_math_nothing_yet	Type the equation above to see it here.
+@id	ui.ink_to_math_inserted	The handwriting is now an equation. Undo puts the ink back.
+@id	ui.ink_to_math_language	Reads handwritten letters, digits and signs on this computer. Write fractions, roots and other layouts in TeX. Nothing is uploaded.
+@id	ui.attach_page_changed	Another page was opened before the file was added. Open the page and add the file again.
+@id	ui.search_in_handwriting	In handwriting: {words}
