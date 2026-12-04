@@ -284,8 +284,6 @@ the earlier versions and their notes. `<ver>` in a file name is the version numb
 Windows x64 and Linux x64 builds are available. macOS is untested, so there is no build for it; the
 
 [Quick start](#quick-start) builds from source.
-
-
 **The builds are not code-signed yet.** Windows SmartScreen may show "Windows protected your PC".
 Choose More info, then Run anyway. Check the download against `SHA256SUMS.txt`, and for a release
 built on GitHub, against its build attestation:
