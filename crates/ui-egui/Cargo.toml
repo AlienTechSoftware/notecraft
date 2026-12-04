@@ -97,6 +97,8 @@ craft-voice-core = { workspace = true }
 # Desktop only: the web build has no installed copy to update, and the TLS stack does not build for wasm32.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 craft-update = { path = "../craft-update" }
+# Ink drawn by the graphics card (`src/inkgpu.rs`); the same egui-wgpu eframe draws the window with.
+egui-wgpu = "0.37"
 
 # File > Print lists the printers and sends its PDF to the chosen one (issue #168) with the suite's
 # shared print crate from craft-libs, as PdfCraft and DesignCraft use it: CUPS on macOS and Linux,

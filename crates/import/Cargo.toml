@@ -14,6 +14,7 @@ workspace = true
 notecraft-model = { workspace = true }
 notecraft-formats = { workspace = true }
 notecraft-onenote = { workspace = true }
+notecraft-ink = { workspace = true }
 notecraft-store = { workspace = true }
 cab = { workspace = true }
 

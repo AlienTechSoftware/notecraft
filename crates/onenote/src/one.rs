@@ -10,6 +10,7 @@
 //! here can panic on a damaged file: every step is an `Option` or a bounded loop.
 
 use crate::guid::CompactId;
+use crate::ink::{self, Ink};
 use crate::props::PropertySet;
 use crate::store::{Object, ObjectData, ObjectSpace, Store};
 use crate::toc::NOTEBOOK_COLOR_COMPATIBILITY_ID;
@@ -65,6 +66,11 @@ const EMBEDDED_FILE_NAME: u32 = 0x1C00_1D9C;
 const ROW_COUNT: u32 = 0x1400_1D57;
 const COLUMN_COUNT: u32 = 0x1400_1D58;
 const IS_TITLE_TEXT: u32 = 0x0800_1CB4;
+const OFFSET_FROM_PARENT_HORIZ: u32 = 0x1400_1C14;
+const OFFSET_FROM_PARENT_VERT: u32 = 0x1400_1C15;
+const LAYOUT_MAX_WIDTH: u32 = 0x1400_1C1B;
+const PICTURE_WIDTH: u32 = 0x1400_34CD;
+const PICTURE_HEIGHT: u32 = 0x1400_34CE;
 /// A damaged file must not be able to make the walk run away.
 const MAX_DEPTH: usize = 24;
 const MAX_PAGES: usize = 10_000;
@@ -89,6 +95,24 @@ pub struct Page {
     pub title: String,
     pub level: u8,
     pub blocks: Vec<Content>,
+    /// Where the page's boxes sat, in the order of `blocks`. Their counts add up to the
+    /// number of blocks.
+    pub places: Vec<Place>,
+    /// Handwriting and drawings, placed on the same page.
+    pub ink: Ink,
+}
+
+/// Where one box of a page sat: an outline, a picture or a file placed on the sheet.
+/// Offsets are in half-inches from the page's origin.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Place {
+    pub x: Option<f32>,
+    pub y: Option<f32>,
+    pub width: Option<f32>,
+    /// The size the page shows it at, when the box is a picture.
+    pub picture: Option<(f32, f32)>,
+    /// How many of the page's blocks, in order, are this box's.
+    pub blocks: usize,
 }
 
 /// A line of a page, flattened from OneNote's outlines.
@@ -203,9 +227,23 @@ fn page_of(store: &Store, root: &ObjectSpace, space_id: CompactId, meta: Option<
             title = text;
         }
     }
+    let mut places = Vec::new();
     for id in props.object_ids(ELEMENT_CHILD_NODES) {
+        let before = blocks.len();
         collect(space, *id, 0, 0, &mut blocks);
+        if blocks.len() > before
+            && let Some(node) = resolve(space, *id).and_then(Object::props)
+        {
+            places.push(Place {
+                x: ink::float(node, OFFSET_FROM_PARENT_HORIZ),
+                y: ink::float(node, OFFSET_FROM_PARENT_VERT),
+                width: ink::float(node, LAYOUT_MAX_WIDTH),
+                picture: ink::float(node, PICTURE_WIDTH).zip(ink::float(node, PICTURE_HEIGHT)).filter(|(w, h)| *w > 0.0 && *h > 0.0),
+                blocks: blocks.len() - before,
+            });
+        }
     }
+    let ink = ink::of_page(space, props);
     if title.is_empty() {
         // No title anywhere: the first line of the page stands in, as OneNote shows it.
         title = blocks
@@ -219,7 +257,7 @@ fn page_of(store: &Store, root: &ObjectSpace, space_id: CompactId, meta: Option<
             })
             .unwrap_or_else(|| "Untitled page".to_string());
     }
-    Some(Page { title, level, blocks })
+    Some(Page { title, level, blocks, places, ink })
 }
 
 /// The text of a page's title outline.

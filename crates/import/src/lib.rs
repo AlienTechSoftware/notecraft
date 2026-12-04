@@ -13,6 +13,7 @@
 pub mod convert;
 pub mod discover;
 mod file_data;
+mod ink;
 pub mod notebook;
 pub mod officeimo;
 pub mod package;
@@ -40,7 +41,8 @@ mod tagged {
 use convert::{Loss, convert_with_assets};
 use discover::{Planned, Scan};
 use file_data::FileData;
-use notecraft_formats::markdown::Block;
+use notecraft_formats::boxes;
+use notecraft_formats::markdown::{Block, Span};
 use notecraft_formats::render::{blocks_to_html, blocks_to_markdown};
 use notecraft_model::text::{Dir, direction};
 use notecraft_model::{NodeKind, PageFormat};
@@ -152,6 +154,9 @@ pub struct Report {
     pub images: usize,
     pub files: usize,
     pub tables: usize,
+    /// Pages that had handwriting or drawings, and the strokes brought over.
+    pub ink_pages: usize,
+    pub ink_strokes: usize,
     /// Pages written from a section the tag reader read (see [`tagged`]).
     pub tagged_pages: usize,
     /// Sections read by the tag reader rather than the other reader.
@@ -192,6 +197,12 @@ impl fmt::Display for Report {
                 "  pictures: {}  attached files: {}  tables: {}  right-to-left pages: {}",
                 self.images, self.files, self.tables, self.rtl_pages
             )?;
+            if self.ink_pages > 0 {
+                writeln!(f, "  handwriting and drawings: {} strokes on {} pages", self.ink_strokes, self.ink_pages)?;
+            }
+            if self.loss.missing_ink > 0 {
+                writeln!(f, "  pen strokes or drawings NOT carried over: {} (each such page says so)", self.loss.missing_ink)?;
+            }
             if self.sections_recovered > 0 {
                 writeln!(f, "  sections whose page order is a guess (no section node in the file): {}", self.sections_recovered)?;
             }
@@ -463,9 +474,9 @@ fn import_section(
     }
     let file_data = FileData::new(&store, &data, Some(&item.file.path));
     // A section with tags is read by the tag reader when that reader can carry all of it. A
-    // section with pictures or files keeps the reader that carries those; if the tag reader
-    // fails, the section is written as before.
-    let tagged = if has_pictures_or_files(&file_data, &section) {
+    // section with ink, pictures or files keeps the reader that carries those; if the tag
+    // reader fails, the section is written as before.
+    let tagged = if section.pages.iter().any(|p| has_ink(&p.ink)) || has_pictures_or_files(&file_data, &section) {
         None
     } else {
         tagged::read(&item.file.path, options.format == PageFormat::Cmgfm).unwrap_or(None)
@@ -595,7 +606,7 @@ fn write_pages(
     // The folder each level's latest page lives in; index 0 is the section.
     let mut stack: Vec<PathBuf> = vec![section_dir.to_path_buf()];
     for p in &section.pages {
-        if p.blocks.is_empty() && (p.title.is_empty() || p.title == "Untitled page") {
+        if p.blocks.is_empty() && !has_ink(&p.ink) && (p.title.is_empty() || p.title == "Untitled page") {
             report.empty_pages_left += 1;
             continue;
         }
@@ -604,6 +615,28 @@ fn write_pages(
         write_page(options.format, file_data, p, &dir, report)?;
     }
     Ok(())
+}
+
+/// A reader that cannot carry ink would also drop the warnings about incomplete ink.
+fn has_ink(ink: &notecraft_onenote::Ink) -> bool {
+    !ink.strokes.is_empty() || ink.unread != 0 || ink.cut_short
+}
+
+/// What a page says about ink it does not carry: strokes that could not be read or did not
+/// fit (`left_out`), and ink the reader stopped short of.
+fn ink_notes(ink: &notecraft_onenote::Ink, left_out: usize) -> Vec<String> {
+    let mut notes = Vec::new();
+    let missing = ink.unread + left_out;
+    if missing > 0 {
+        notes.push(format!("[OneNote import: {missing} pen strokes or drawings on this page were not imported.]"));
+    }
+    if ink.cut_short {
+        // The page nests deeper, or holds more, than the reader follows: ink past that point
+        // was not looked at, so how much is missing, if any, is not known.
+        notes
+            .push("[OneNote import: this page is too deeply nested or too large to read whole. Some pen strokes or drawings may be missing.]".into());
+    }
+    notes
 }
 
 /// The pages of a section read by the tag reader, written the same way as [`write_pages`].
@@ -658,13 +691,25 @@ fn page_dir(
 
 fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path, report: &mut Report) -> Result<(), String> {
     let mut attach = |name: &str, bytes: &[u8]| assets::attach_bytes(dir, name, bytes).ok();
-    let converted = convert_with_assets(file_data, p, format == PageFormat::Cmgfm, &mut attach);
-    let body = match format {
-        PageFormat::Html => blocks_to_html(&converted.blocks),
-        PageFormat::Cmgfm => blocks_to_markdown(&converted.blocks),
-    };
+    let mut converted = convert_with_assets(file_data, p, format == PageFormat::Cmgfm, &mut attach);
+    // The page's own words decide its direction, not the notes in English this adds to it.
+    let rtl = reads_right_to_left(&p.title, &converted.blocks);
+    let written = ink::drawing(&p.ink);
+    let left_out = written.as_ref().map_or(0, |w| w.left_out);
+    let missing = p.ink.unread + left_out;
+    for note in ink_notes(&p.ink, left_out) {
+        // Said on the page itself, so nobody takes it for whole.
+        add_block(&mut converted, Block::Paragraph(vec![Span { text: note, italic: true, ..Span::default() }], Vec::new()));
+    }
+    if let Some(written) = written.as_ref().filter(|w| w.strokes > 0) {
+        fs::write(dir.join(INK_FILE), &written.svg).map_err(|e| format!("could not write a page's ink: {e}"))?;
+        add_block(&mut converted, Block::Image { alt: "Ink".into(), src: INK_FILE.into(), width: None, height: None, emoji: Vec::new() });
+        report.ink_pages += 1;
+        report.ink_strokes += written.strokes;
+    }
+    let body = boxes::write(format, &converted.blocks, converted.boxes.as_deref());
     page::save_body(dir, &body).map_err(|e| e.to_string())?;
-    if reads_right_to_left(&p.title, &converted.blocks) {
+    if rtl {
         page::set_direction(dir, Some(Dir::Rtl)).map_err(|e| e.to_string())?;
         report.rtl_pages += 1;
     }
@@ -672,7 +717,19 @@ fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path
     report.files += converted.files;
     report.tables += converted.tables;
     report.loss.add(converted.loss);
+    report.loss.missing_ink += missing;
     Ok(())
+}
+
+/// The name NoteCraft gives a page's ink.
+const INK_FILE: &str = "ink.svg";
+
+/// Puts a block at the end of a page, in its last box if it has boxes.
+fn add_block(converted: &mut convert::Converted, block: Block) {
+    converted.blocks.push(block);
+    if let Some(last) = converted.boxes.as_mut().and_then(|b| b.last_mut()) {
+        last.blocks += 1;
+    }
 }
 
 /// Whether most of a page's paragraphs read right to left, which is how the page is marked.
@@ -920,6 +977,20 @@ mod tests {
         assert!(page.contains("دفتر") && page.contains("صفحة"), "the names kept their letters: {page}");
     }
 
+    /// The notes the import adds in English about missing ink do not outvote a page's own
+    /// right-to-left words.
+    #[test]
+    fn notes_about_missing_ink_leave_a_right_to_left_page_right_to_left() {
+        use notecraft_onenote::testing::Pen;
+        let t = TempDir::new("import-rtl-ink");
+        let (src, dest) = (t.path().join("src"), t.path().join("dest"));
+        let mut one = OneNote::new();
+        one.page_with_ink("رسم", &[], Pen { damaged: 1, ..Pen::default() }, &[&[(0, 0, 0)]]);
+        section_file(&src, &["دفتر"], "قسم.one", one);
+        let r = run(&Options::new(&src, &dest), &mut quiet).expect("import");
+        assert_eq!((r.pages, r.rtl_pages, r.loss.missing_ink), (1, 1, 1), "{r}");
+    }
+
     /// Every page body under `dir`, read in both page formats' file names.
     fn page_bodies(dir: &Path, out: &mut Vec<String>) {
         for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
@@ -964,5 +1035,87 @@ mod tests {
         assert_eq!(clean_title("  a\tb\nc  ", "x"), "a b c");
         assert_eq!(clean_title("\u{7}", "fallback"), "fallback");
         assert_eq!(clean_title(&"y".repeat(500), "x").chars().count(), ops::MAX_TITLE);
+    }
+
+    /// The tag reader does not carry ink, so a section with any ink, even ink that could not be
+    /// read, stays with the reader that brings it over or says what it left out.
+    #[test]
+    fn a_section_with_ink_keeps_the_reader_that_carries_ink() {
+        use notecraft_onenote::testing::Pen;
+        let section_of = |one: OneNote| {
+            let data = one.finish();
+            notecraft_onenote::section(&notecraft_onenote::read(&data).expect("read"))
+        };
+        let mut words = OneNote::new();
+        words.page("Words", 1, &[OneNote::line("no ink here")]);
+        assert!(!section_of(words).pages.iter().any(|p| has_ink(&p.ink)));
+        let mut drawn = OneNote::new();
+        drawn.page_with_ink("Drawn", &[OneNote::line("beside")], Pen::default(), &[&[(1270, 2540, 0)]]);
+        assert!(section_of(drawn).pages.iter().any(|p| has_ink(&p.ink)));
+        let mut unreadable = OneNote::new();
+        unreadable.page_with_ink("Damaged", &[], Pen { damaged: 1, ..Pen::default() }, &[&[(0, 0, 0)]]);
+        assert!(section_of(unreadable).pages.iter().any(|p| has_ink(&p.ink)));
+    }
+
+    #[test]
+    fn ink_alone_and_ink_beside_words_arrive_in_both_page_formats() {
+        use notecraft_onenote::testing::Pen;
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let temp = TempDir::new("import-ink");
+            let (src, dest) = (temp.path().join("src"), temp.path().join("dest"));
+            fs::create_dir_all(&dest).expect("dest");
+            let mut one = OneNote::new();
+            let pen = Pen { colour: Some(0x0025_12E7), width: 127.0, ..Pen::default() };
+            one.page_with_ink("Drawing", &[], pen.clone(), &[&[(1270, 2540, 0), (5080, 2540, 0)]]);
+            one.page_with_ink("Mixed", &[OneNote::line("beside the ink")], Pen { damaged: 1, ..pen }, &[&[(0, 0, 0)], &[(1270, 1270, 0)]]);
+            section_file(&src, &["Work"], "Ink.one", one);
+            let mut options = Options::new(&src, &dest);
+            options.format = format;
+            let report = run(&options, &mut quiet).expect("import");
+            assert_eq!((report.pages, report.ink_pages, report.ink_strokes, report.loss.missing_ink), (2, 2, 2, 1), "{report}");
+            let pages: Vec<PathBuf> = walk(&dest).into_iter().filter(|p| p.file_name().is_some_and(|n| n == "ink.svg")).collect();
+            assert_eq!(pages.len(), 2, "{pages:?}");
+            for ink in pages {
+                let dir = ink.parent().expect("a page folder");
+                let (drawing, lost) = notecraft_ink::svg::read(&fs::read_to_string(&ink).expect("ink")).expect("our ink");
+                assert_eq!((drawing.strokes.len(), lost), (1, 0));
+                let body: String = walk(dir)
+                    .iter()
+                    .filter(|p| p.extension().is_some_and(|e| e == "html" || e == "md"))
+                    .filter_map(|p| fs::read_to_string(p).ok())
+                    .collect();
+                assert!(body.contains("ink.svg"), "{body}");
+                if body.contains("beside the ink") {
+                    assert!(body.contains("were not imported"), "{body}");
+                }
+            }
+        }
+    }
+
+    /// A page whose ink the reader stopped short of says on the page that some may be missing,
+    /// beside any count of strokes it could not read.
+    #[test]
+    fn a_page_read_short_says_ink_may_be_missing() {
+        let short = notecraft_onenote::Ink { cut_short: true, ..Default::default() };
+        let notes = ink_notes(&short, 0);
+        assert_eq!(notes.len(), 1);
+        assert!(notes.iter().all(|n| n.contains("may be missing")), "{notes:?}");
+        let both = notecraft_onenote::Ink { unread: 2, cut_short: true, ..Default::default() };
+        let notes = ink_notes(&both, 1);
+        assert_eq!(notes.len(), 2, "{notes:?}");
+        assert!(notes.iter().any(|n| n.contains("3 pen strokes")), "{notes:?}");
+        assert!(ink_notes(&notecraft_onenote::Ink::default(), 0).is_empty());
+    }
+
+    fn walk(dir: &Path) -> Vec<PathBuf> {
+        let mut out = Vec::new();
+        for entry in fs::read_dir(dir).expect("a folder").flatten() {
+            if entry.path().is_dir() {
+                out.extend(walk(&entry.path()));
+            } else {
+                out.push(entry.path());
+            }
+        }
+        out
     }
 }
