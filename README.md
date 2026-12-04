@@ -277,6 +277,8 @@ the earlier versions and their notes. `<ver>` in a file name is the version numb
 | Linux x64 (glibc, 64-bit Intel and AMD) | - | `notecraft-<ver>-linux-x86_64.tar.gz` |
 | FreeBSD x86_64 (FreeBSD 15.1 or later, 64-bit Intel and AMD) | - | `notecraft-<ver>-freebsd-x86_64.tar.gz` |
 | Android (64-bit ARM, Android 8 or later) | `notecraft-<ver>-android-arm64.apk` | - |
+![Tested on FreeBSD, NoteCraft 0.0.25](docs/images/freebsd-0.0.25.png)
+*Tested on FreeBSD, NoteCraft 0.0.25*
 
 Windows x64 and Linux x64 builds are available. macOS is untested, so there is no build for it; the
 [Quick start](#quick-start) builds from source.
