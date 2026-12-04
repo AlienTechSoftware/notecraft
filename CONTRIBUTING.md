@@ -55,7 +55,7 @@ For questions, ask in the
 
 ```sh
 cargo run --release -p notecraft                      # the app
-cargo run -p notecraft-cli -- --notebooks ./demo sample  # sample notebooks
+cargo run -p notecraft-cli -- --notebooks ./my-notebooks sample  # sample notebooks
 cargo xtask ci     # fmt, clippy -D warnings, every test, layers, assets, links, text style
 ```
 
@@ -82,12 +82,13 @@ and confirm it fails before implementing.
 6. For page or demo changes, run `cargo xtask demo-check` and the format
    parity test, and compare both page formats side by side. For UI changes,
    look at the pictures; run `cargo xtask screenshots` if they changed.
-7. Read the `coverage` job warnings. If coverage rose, include the
-   `cargo xtask coverage --update` output in the pull request.
+7. Read the `coverage` job warnings. If coverage rose on your platform, run
+   `cargo xtask coverage --update` there and commit the updated
+   [`docs/coverage.json`](docs/coverage.json) with the change.
 
-Pull requests are reviewed oldest first, and only once all checks are green.
-A review gives findings; it does not block unless the owner asks for a
-blocking review. Address the findings, or say why a finding does not apply.
+Address review findings, or explain why a finding does not apply. Keep the
+branch up to date with `main`; a maintainer merges after required CI and
+review requirements pass.
 
 ## Clean-room rule
 
