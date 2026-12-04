@@ -1,6 +1,7 @@
 //! The native activity: Android's entry point into NoteCraft.
 
 use crate::{insets, storage, welcome};
+use eframe::{egui_wgpu::WgpuSetupCreateNew, wgpu};
 use notecraft_engine::Session;
 use notecraft_store::Settings;
 use notecraft_ui_egui::NoteCraftApp;
@@ -60,7 +61,7 @@ fn run(app: AndroidApp) -> Result<(), String> {
     };
 
     let window = app.clone();
-    let options = eframe::NativeOptions { android_app: Some(app), ..Default::default() };
+    let options = eframe::NativeOptions { android_app: Some(app), wgpu_options: graphics(), ..Default::default() };
     eframe::run_native(
         "NoteCraft",
         options,
@@ -81,6 +82,26 @@ fn run(app: AndroidApp) -> Result<(), String> {
         }),
     )
     .map_err(|e| format!("the window failed: {e}"))
+}
+
+fn graphics() -> eframe::WgpuConfiguration {
+    let mut setup = WgpuSetupCreateNew::without_display_handle();
+    let backends = setup.instance_descriptor.backends & wgpu::Instance::enabled_backend_features();
+    if backends.contains(wgpu::Backends::VULKAN | wgpu::Backends::GL) {
+        // Both graphics APIs can claim the same Android native window when wgpu creates
+        // its surfaces. Find a usable Vulkan adapter before either API sees that window.
+        let mut descriptor = setup.clone().instance_descriptor;
+        descriptor.backends = wgpu::Backends::VULKAN;
+        let instance = wgpu::Instance::new(descriptor);
+        let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::VULKAN));
+        let supports_vulkan = adapters.iter().any(|adapter| {
+            let device = (setup.device_descriptor)(adapter);
+            adapter.features().contains(device.required_features) && device.required_limits.check_limits(&adapter.limits())
+        });
+        setup.instance_descriptor.backends = if supports_vulkan { wgpu::Backends::VULKAN } else { wgpu::Backends::GL };
+    }
+    log::info!("Android graphics backends: {:?}", setup.instance_descriptor.backends);
+    eframe::WgpuConfiguration { wgpu_setup: setup.into(), ..Default::default() }
 }
 
 /// The egui app inside Android's window.

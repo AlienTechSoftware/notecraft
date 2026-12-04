@@ -57,6 +57,35 @@ pub fn generate(root: &Path) -> io::Result<()> {
     write_case(root, "versions (On 1-2-2025).one", previous)?;
     write_case(root, "broken.one", broken)?;
 
+    // Every picture format OneNote stores, a picture with no extension recorded, an SVG, and a text
+    // file. All carry their data, so the section is complete for any reader.
+    let mut formats = OneNote::new();
+    let png = include_bytes!("../fixtures/synthetic/attachments/sample.png");
+    let jpg = include_bytes!("../fixtures/synthetic/attachments/sample.jpg");
+    let gif = include_bytes!("../fixtures/synthetic/attachments/sample.gif");
+    let bmp = include_bytes!("../fixtures/synthetic/attachments/sample.bmp");
+    let vector = br##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="#c83c28"/></svg>"##;
+    formats.page_with_attachments(
+        "Picture formats",
+        1,
+        &[OneNote::line("synthetic pictures and files")],
+        &[
+            OneNote::picture("sample-png.png", "png picture", "png", png),
+            OneNote::picture("sample-jpg.jpg", "jpeg picture", "jpg", jpg),
+            OneNote::picture("sample-gif.gif", "gif picture", "gif", gif),
+            OneNote::picture("sample-bmp.bmp", "bmp picture", "bmp", bmp),
+            OneNote::picture("no-extension", "picture without a recorded type", "", png),
+            OneNote::picture("sample-svg.svg", "svg picture", "svg", vector),
+            OneNote::file(
+                "notes.txt",
+                "txt",
+                b"Synthetic attachment text.
+",
+            ),
+        ],
+    );
+    write_case(root, "attachment-formats.one", formats.finish())?;
+
     // Issue #416 shape: a blank titled page, then a repeated title and a last page.
     let mut shape = OneNote::new();
     shape.page("Overview", 1, &[]);

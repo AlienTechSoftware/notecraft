@@ -1078,6 +1078,11 @@ fn draw_block(
     zoom: f32,
     interactive: bool,
 ) -> BlockResponse {
+    // A drawing is shown as its picture until it has an editor of its own (RFC 0003, stage 1).
+    if let Block::Drawing { alt, svg, emoji, .. } = block {
+        let picture = Block::Image { alt: alt.clone(), src: svg.clone(), width: None, height: None, emoji: emoji.clone() };
+        return draw_block(ui, &picture, i, page_dir, tokens, live, page, justified, selected, id, zoom, interactive);
+    }
     let start = ui.cursor().min;
     // The least height of a line this block was given, left for it by `make_room`.
     let floor = take_line_floor(ui.ctx());
@@ -1226,6 +1231,8 @@ fn draw_block(
             // the words. Another program opening the page sees the handwriting; here the
             // line itself takes no room.
             Block::Image { src, .. } if crate::inkpad::is_page_ink(src) => {}
+            // A drawing is drawn as its picture by the early return above.
+            Block::Drawing { .. } => {}
             Block::Image { alt, src, width, height, .. } => {
                 match picture(ui.ctx(), page_dir, src) {
                     Picture::Loading => {
@@ -1343,6 +1350,7 @@ fn draw_block(
 pub(crate) fn object_kind(block: &Block) -> Option<&'static str> {
     match block {
         Block::Image { .. } => Some("image"),
+        Block::Drawing { .. } => Some("drawing"),
         Block::Code { lang, .. } if lang == "mermaid" => Some("diagram"),
         // Code is page text like a paragraph: a click places the caret in it (owner, 2026-11-11).
         Block::Code { .. } => None,

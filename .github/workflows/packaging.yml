@@ -9,6 +9,11 @@ name: Packaging
 # which ("release" or "throwaway"), so the release notes can say so. docs/releasing.md has more.
 on:
   workflow_dispatch:
+    inputs:
+      android_only:
+        description: Build and smoke-test Android only
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       ref:
@@ -37,6 +42,7 @@ env:
 
 jobs:
   linux:
+    if: ${{ inputs.android_only != true }}
     name: Linux ${{ matrix.arch }} packages
     strategy:
       fail-fast: false
@@ -140,6 +146,7 @@ jobs:
         run: echo "::warning::the Arch package or Flatpak bundle failed for ${{ matrix.arch }}; the release goes out without them"
 
   windows:
+    if: ${{ inputs.android_only != true }}
     name: Windows x64 package
     runs-on: windows-2025
     timeout-minutes: 90
@@ -180,6 +187,7 @@ jobs:
           if-no-files-found: error
 
   macos:
+    if: ${{ inputs.android_only != true }}
     name: macOS ${{ matrix.arch }} package
     strategy:
       fail-fast: false
@@ -323,9 +331,8 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          # Headless CI drives the UI through the supported SwiftShader GLES path.
-          # This does not change the backends available in the shipped APK.
-          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          # Use a software Vulkan device for the headless runner.
+          emulator-options: -no-window -gpu lavapipe -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash android/smoke.sh && SMOKE_REPORT=dist/android/smoke-report-arm64.txt bash android/smoke.sh "$(ls dist/android/*-android-arm64.apk)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -338,6 +345,7 @@ jobs:
           if-no-files-found: ignore
 
   freebsd:
+    if: ${{ inputs.android_only != true }}
     name: FreeBSD x86_64 package
     runs-on: ubuntu-24.04
     timeout-minutes: 180

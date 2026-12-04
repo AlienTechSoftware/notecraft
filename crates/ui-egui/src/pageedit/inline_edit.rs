@@ -673,7 +673,7 @@ impl InlineEdit {
                 *value = spans
             }
             Block::Code { text: value, .. } | Block::MathBlock(value, _) => *value = self.text.clone(),
-            Block::Image { alt, .. } => *alt = self.text.clone(),
+            Block::Image { alt, .. } | Block::Drawing { alt, .. } => *alt = self.text.clone(),
             Block::Table { .. } | Block::Rule(_) => {}
         }
     }
@@ -754,7 +754,7 @@ impl InlineEdit {
                 *value = spans
             }
             Block::Code { text: value, .. } | Block::MathBlock(value, _) => *value = text.to_owned(),
-            Block::Image { alt, .. } => *alt = text.to_owned(),
+            Block::Image { alt, .. } | Block::Drawing { alt, .. } => *alt = text.to_owned(),
             Block::Table { .. } | Block::Rule(_) => {}
         }
     }

@@ -398,6 +398,8 @@ struct Writer {
     in_cell: bool,
     rows_in_table: usize,
     quote: bool,
+    /// The stored data and raw-ink links of the drawing whose `<figure>` is open (RFC 0003).
+    drawing: Option<(String, String)>,
 }
 
 impl Writer {
@@ -691,6 +693,16 @@ impl Writer {
                 } else {
                     self.in_math = false;
                 }
+            }
+            ("figure", false) if attr(attrs, "class").is_some_and(|c| c.split_whitespace().any(|w| w == "drawing")) => {
+                self.block_break();
+                self.drawing = Some((attr(attrs, "data-ink").unwrap_or_default(), attr(attrs, "data-raw").unwrap_or_default()));
+            }
+            ("figure", true) if self.drawing.is_some() => {
+                let (data, raw) = self.drawing.take().unwrap_or_default();
+                self.block_break();
+                self.push(&format!("[ink data]({data}) · [original ink]({raw})"));
+                self.block_break();
             }
             ("a", false) => {
                 let href = attr(attrs, "href");
