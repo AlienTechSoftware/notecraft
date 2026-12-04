@@ -314,7 +314,7 @@ fn styled_spans_in(block: &Block) -> usize {
         Block::Heading { spans, .. } | Block::Item { spans, .. } => vec![spans],
         Block::Paragraph(spans, _) | Block::Quote(spans, _) => vec![spans],
         Block::Table { head, rows, .. } => head.iter().chain(rows.iter().flatten()).collect(),
-        Block::Code { .. } | Block::MathBlock(..) | Block::Rule(_) | Block::Image { .. } => Vec::new(),
+        Block::Code { .. } | Block::MathBlock(..) | Block::Rule(_) | Block::Image { .. } | Block::Drawing { .. } => Vec::new(),
     };
     lines
         .iter()

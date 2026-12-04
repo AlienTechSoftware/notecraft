@@ -136,10 +136,10 @@ fn the_full_demo_notebooks_have_matching_pages_and_blocks() {
 /// A canonical fixture protects every semantic block kind at the HTML and CMGFM boundaries.
 #[test]
 fn every_page_model_block_round_trips_through_both_formats_and_boxes() {
-    let source = "# Heading\n\nA **bold**, *italic*, ~~struck~~, `code`, [link](../target/), inline ![picture](assets/inline.png), and $x^2$.\n\n- bullet\n  - nested bullet\n- [ ] open task\n- [x] completed task\n1. ordered\n\n> quoted words\n\n```rust\nlet value = 1;\n```\n\n```mermaid\ngraph TD; A-->B;\n```\n\n$$\nx = \\frac{1}{2}\n$$\n\n| Name | Value |\n| --- | --- |\n| one | **two** |\n\n---\n\n![standalone](assets/standalone.png)\n";
+    let source = "# Heading\n\nA **bold**, *italic*, ~~struck~~, `code`, [link](../target/), inline ![picture](assets/inline.png), and $x^2$.\n\n- bullet\n  - nested bullet\n- [ ] open task\n- [x] completed task\n1. ordered\n\n> quoted words\n\n```rust\nlet value = 1;\n```\n\n```mermaid\ngraph TD; A-->B;\n```\n\n$$\nx = \\frac{1}{2}\n$$\n\n| Name | Value |\n| --- | --- |\n| one | **two** |\n\n---\n\n![standalone](assets/standalone.png)\n\n![Hand-drawn sketch](assets/drawing-3.svg)\n\n[ink data](assets/drawing-3.json) · [original ink](assets/drawing-3.ink)\n";
     let expected = markdown::parse(source);
 
-    let mut kinds = [false; 9];
+    let mut kinds = [false; 10];
     for block in &expected {
         let kind = match block {
             Block::Heading { .. } => 0,
@@ -151,6 +151,7 @@ fn every_page_model_block_round_trips_through_both_formats_and_boxes() {
             Block::Table { .. } => 6,
             Block::Rule(_) => 7,
             Block::Image { .. } => 8,
+            Block::Drawing { .. } => 9,
         };
         kinds[kind] = true;
     }

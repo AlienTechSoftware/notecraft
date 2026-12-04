@@ -1,5 +1,6 @@
 //! OneNote handwriting and drawings as NoteCraft ink.
 
+use notecraft_formats::ink::{InkData, Point, Stroke as Original};
 use notecraft_ink::{Dab, Drawing, MAX_DABS, MAX_STROKES, Rgb, Stroke, Tool, svg, thin};
 use notecraft_onenote::{Ink, InkStroke};
 
@@ -21,6 +22,28 @@ pub(crate) struct Written {
     pub strokes: usize,
     /// Strokes that did not fit in one page's ink.
     pub left_out: usize,
+}
+
+/// The page's strokes exactly as OneNote read them, kept beside the ink file so nothing is lost
+/// to the page's own limit (RFC 0003). `None` when the page has no strokes.
+pub(crate) fn original(ink: &Ink) -> Option<String> {
+    if ink.strokes.is_empty() {
+        return None;
+    }
+    let mut data = InkData::default();
+    data.meta.insert("source".into(), "OneNote ink".into());
+    data.meta.insert("unread".into(), ink.unread.to_string());
+    data.strokes = ink
+        .strokes
+        .iter()
+        .map(|stroke| Original {
+            points: stroke.points.iter().map(|p| Point { x: p.x, y: p.y, pressure: p.pressure }).collect(),
+            colour: stroke.colour.map(|(r, g, b)| format!("#{r:02X}{g:02X}{b:02X}")),
+            width: stroke.width,
+            highlighter: stroke.highlighter,
+        })
+        .collect();
+    Some(data.to_json())
 }
 
 /// `None` when the page has no ink. Ink too large to write at all comes back with no strokes

@@ -215,6 +215,7 @@ pub fn lines(title: &str, blocks: &[Block], has_ink: bool) -> Vec<Line> {
                 }
             }
             Block::Rule(_) => {}
+            Block::Drawing { alt, .. } => push(Kind::Text, alt.clone()),
             Block::Image { alt, src, .. } => {
                 // The page's own ink is drawn as a layer, not a picture; it is named once below.
                 if crate::inkpad::is_page_ink(src) {

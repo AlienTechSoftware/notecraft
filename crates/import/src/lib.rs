@@ -703,6 +703,9 @@ fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path
     }
     if let Some(written) = written.as_ref().filter(|w| w.strokes > 0) {
         fs::write(dir.join(INK_FILE), &written.svg).map_err(|e| format!("could not write a page's ink: {e}"))?;
+        if let Some(original) = ink::original(&p.ink) {
+            fs::write(dir.join(ORIGINAL_FILE), original).map_err(|e| format!("could not write a page's original ink: {e}"))?;
+        }
         add_block(&mut converted, Block::Image { alt: "Ink".into(), src: INK_FILE.into(), width: None, height: None, emoji: Vec::new() });
         report.ink_pages += 1;
         report.ink_strokes += written.strokes;
@@ -723,6 +726,8 @@ fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path
 
 /// The name NoteCraft gives a page's ink.
 const INK_FILE: &str = "ink.svg";
+/// The page's strokes as OneNote read them (RFC 0003).
+const ORIGINAL_FILE: &str = "ink-original.json";
 
 /// Puts a block at the end of a page, in its last box if it has boxes.
 fn add_block(converted: &mut convert::Converted, block: Block) {
