@@ -2721,10 +2721,12 @@ pub fn show_blocks(
         return changed;
     }
 
+    // Resolve the viewport-specific IDs before ui.data takes the egui context lock.
+    let find_id = find_marks_id(ui.ctx());
+    let spell_id = spell_marks_id(ui.ctx());
     // Find on this page (issue #526): every place the words are, lit, the current one more so.
-    let found = ui.data(|d| d.get_temp::<FindMarks>(find_marks_id(ui.ctx())));
     // The words spelt wrong (issue #276), underlined while the spelling pane is open.
-    let spelt = ui.data(|d| d.get_temp::<SpellMarks>(spell_marks_id(ui.ctx())));
+    let (found, spelt) = ui.data(|d| (d.get_temp::<FindMarks>(find_id), d.get_temp::<SpellMarks>(spell_id)));
     for i in range.start..range.end.min(count) {
         let Some(block) = blocks.get(i).cloned() else { continue };
         // The title area above the page is already showing this; see `is_title_echo`.
