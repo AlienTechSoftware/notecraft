@@ -71,18 +71,21 @@ alive() {
     [[ -n "$(adb shell pidof "$PACKAGE" | tr -d '\r')" ]] || fail "$1: NoteCraft is not running"
 }
 
-# Waits up to $2 seconds for a line matching $1 in NoteCraft's log.
-wait_log() {
-    local i marker="$1"
-    for ((i = 0; i < $2; i++)); do
-        # Read the entire stream: grep -q can otherwise close the pipe early, turning a match
-        # into an adb failure under pipefail.
-        if adb logcat -d -s NoteCraft:I | grep -F -- "$marker" > /dev/null; then
-            return 0
+# Waits for the ready marker, failing immediately if the native activity reports an error.
+wait_for_window() {
+    local i logs stage="$1"
+    for ((i = 0; i < 90; i++)); do
+        if logs="$(adb logcat -d -s NoteCraft:I)"; then
+            if grep -Fq -e "NoteCraft stopped:" -e "NoteCraft could not start:" <<< "$logs"; then
+                fail "$stage: NoteCraft reported a startup error"
+            fi
+            if grep -Fq "window ready" <<< "$logs"; then
+                return 0
+            fi
         fi
         sleep 1
     done
-    return 1
+    fail "$stage: the window did not open within 90 seconds"
 }
 
 # Preserve Activity Manager's startup result. It can report an error or wait timeout
@@ -154,7 +157,7 @@ adb install -r "$APK" >/dev/null || fail "install"
 pass "install"
 adb logcat -c
 start_activity "launch"
-wait_log "window ready" 90 || fail "launch: the window did not open within 90 seconds"
+wait_for_window "launch"
 sleep 3
 alive "launch"
 pass "launch: the window opened"
@@ -194,7 +197,7 @@ sleep 4
 adb shell am force-stop "$PACKAGE"
 adb logcat -c
 start_activity "relaunch"
-wait_log "window ready" 90 || fail "relaunch: the window did not open"
+wait_for_window "relaunch"
 sleep 4
 alive "relaunch"
 dump
