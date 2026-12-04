@@ -135,6 +135,8 @@ pub struct Report {
     pub tables: usize,
     /// Pages written from a section the tag reader read (see [`tagged`]).
     pub tagged_pages: usize,
+    /// Sections read by the tag reader rather than the other reader.
+    pub tagged_sections: usize,
     pub loss: Loss,
     pub skipped: Vec<Skipped>,
     /// The run was stopped before every section was read.
@@ -450,7 +452,10 @@ fn import_section(
         tagged::read(&item.file.path, options.format == PageFormat::Cmgfm).unwrap_or(None)
     };
     match tagged {
-        Some(pages) => write_tagged_pages(options, settings, &pages, &section_dir, report)?,
+        Some(pages) => {
+            report.tagged_sections += 1;
+            write_tagged_pages(options, settings, &pages, &section_dir, report)?
+        }
         None => write_pages(options, settings, &file_data, &section, &section_dir, report)?,
     }
     report.sections_imported += 1;
