@@ -14803,23 +14803,28 @@ impl NoteCraftApp {
                             rename: &mut Option<String>| {
                 let viewport = ui.available_rect_before_wrap().shrink2(vec2(0.0, 1.0));
                 let visible_paper = viewport.intersect(ui.clip_rect());
+                // The paper reaches down to the bottom of what the window shows. The viewport is one
+                // view tall from the top of the page, and a page scrolled further down than that
+                // showed the window's own colour below a line across the page, which moved as the
+                // page was zoomed.
+                let paper = viewport.with_max_y(viewport.max.y.max(ui.clip_rect().max.y));
                 if wide {
-                    ui.painter_at(viewport).rect_filled(viewport, 0.0, page_colour.unwrap_or(tokens.editor));
+                    ui.painter_at(paper).rect_filled(paper, 0.0, page_colour.unwrap_or(tokens.editor));
                     // The picture repeats behind the words, over the colour.
                     if let Some(picture) = ed.background.as_deref() {
                         if let Some(bytes) = ed.background_image.clone() {
-                            crate::page_background::paint_image(ui, viewport, picture, bytes, self.canvas_pan);
+                            crate::page_background::paint_image(ui, paper, picture, bytes, self.canvas_pan);
                         } else {
                             let rtl = ui.layout().prefer_right_to_left();
-                            crate::page_background::paint(ui, viewport, picture, rtl, self.canvas_pan);
+                            crate::page_background::paint(ui, paper, picture, rtl, self.canvas_pan);
                         }
                     }
                 }
                 if wide && rules.on() {
                     let lines = crate::theme::rule_lines_in(&tokens, ed.rule_colour);
                     crate::ribbon::paint_paper_canvas(
-                        &ui.painter_at(viewport),
-                        viewport,
+                        &ui.painter_at(paper),
+                        paper,
                         rules,
                         zoom_scale,
                         // Through the page's origin, so a box on the grid sits on a line. A page
