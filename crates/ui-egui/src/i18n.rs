@@ -299,13 +299,13 @@ mod tests {
     }
 
     #[test]
-    fn dutch_catalog_resolves_regional_tags_translates_and_falls_back() {
+    fn dutch_catalog_resolves_regional_tags_and_translates_ui() {
         assert_eq!(normalize_preference("NL"), "nl");
         assert_eq!(resolve_preference(AUTO, &["nl-NL", "en-US"]), "nl");
         assert_eq!(resolve_preference(AUTO, &["nl-BE", "fr-FR"]), "nl");
         assert_eq!(translate_for("nl", "Interface language"), "Interfacetaal");
         assert_eq!(translate_for("nl", "Search all pages"), "Alle pagina’s doorzoeken");
-        assert_eq!(translate_for("nl", "Phone storage"), "Phone storage");
+        assert_eq!(translate_for("nl", "Phone storage"), "Telefoonopslag");
         assert_eq!(
             format_message_for("nl", "Could not save the interface language: {error}", &[("error", "disk full")]),
             "De interfacetaal opslaan is mislukt: disk full"
