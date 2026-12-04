@@ -16,7 +16,26 @@ mod file_data;
 pub mod notebook;
 pub mod officeimo;
 pub mod package;
+#[cfg(not(target_arch = "wasm32"))]
 mod tagged;
+/// The browser build cannot read a section file itself, so it has no tag reader: every section
+/// is read by the other reader.
+#[cfg(target_arch = "wasm32")]
+mod tagged {
+    use notecraft_formats::markdown::Block;
+    use std::path::Path;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct TaggedPage {
+        pub title: String,
+        pub level: i32,
+        pub blocks: Vec<Block>,
+    }
+
+    pub fn read(_path: &Path, _first_row_header: bool) -> Result<Option<Vec<TaggedPage>>, String> {
+        Ok(None)
+    }
+}
 
 use convert::{Loss, convert_with_assets};
 use discover::{Planned, Scan};

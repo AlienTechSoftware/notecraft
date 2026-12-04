@@ -16,8 +16,11 @@ notecraft-formats = { workspace = true }
 notecraft-onenote = { workspace = true }
 notecraft-store = { workspace = true }
 cab = { workspace = true }
-onenote_parser = { workspace = true }
-typed-path = { workspace = true }
 
 [dev-dependencies]
 notecraft-onenote = { workspace = true, features = ["testing"] }
+
+# The tag reader reads the file itself, which the browser build cannot; see src/tagged.rs.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+onenote_parser = { workspace = true }
+typed-path = { workspace = true }
