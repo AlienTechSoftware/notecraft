@@ -4224,13 +4224,56 @@ fn apply_keeping_widths(
     changed.columns |= moved;
 }
 
+/// An empty line has no styled span of its own. When the caret returns to one,
+/// resume the preceding text run within the same run of paragraphs, quotes or list items.
+fn empty_line_typing(blocks: &[Block], at: usize) -> Option<InlineEdit> {
+    let block = blocks.get(at)?;
+    let mut inline = InlineEdit::new(block, true);
+    if !inline.text().is_empty() {
+        return None;
+    }
+    for before in blocks[..at].iter().rev() {
+        let continues = match (block, before) {
+            (Block::Paragraph(..), Block::Paragraph(..) | Block::Heading { .. }) | (Block::Quote(..), Block::Quote(..)) => true,
+            (Block::Item { ordered, depth, task, .. }, Block::Item { ordered: prev, depth: prev_depth, task: prev_task, .. }) => {
+                ordered == prev && depth == prev_depth && task.is_some() == prev_task.is_some()
+            }
+            _ => false,
+        };
+        if !continues {
+            break;
+        }
+        let previous = InlineEdit::new(before, true);
+        if let Some(span) = last_typing_run(previous.spans()) {
+            inline.take_typing_style(span);
+            return Some(inline);
+        }
+        if !previous.text().is_empty() || matches!(before, Block::Heading { .. }) {
+            break;
+        }
+    }
+    None
+}
+
+fn last_typing_run(spans: &[Span]) -> Option<&Span> {
+    spans.iter().rev().find(|span| !span.text.is_empty() && span.image.is_none())
+}
+
 fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, changed: &mut Changed) {
     commit(blocks, caret);
     match action {
         Action::Move(to) => {
             let text = text_for_caret(blocks, to);
-            *caret =
-                blocks.get(to).map(|_| Caret { block: to, text, focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None });
+            *caret = blocks.get(to).map(|_| Caret {
+                block: to,
+                text,
+                focus: true,
+                selection: (0, 0),
+                place: None,
+                cell: None,
+                span: None,
+                inline: empty_line_typing(blocks, to),
+            });
             changed.caret = true;
         }
         Action::MoveStart(to) => {
@@ -4243,7 +4286,7 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
                 place: Some(0),
                 cell: None,
                 span: None,
-                inline: None,
+                inline: empty_line_typing(blocks, to),
             });
             changed.caret = true;
         }
@@ -4263,7 +4306,7 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
                 place: at.or(Some(end)),
                 cell: None,
                 span: None,
-                inline: None,
+                inline: empty_line_typing(blocks, to),
             });
             changed.caret = true;
         }
@@ -4362,8 +4405,7 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
             // Enter at the end of a line carries its text formatting in the caret, not
             // as stored content. The otherwise empty list item can still end the list.
             if after.is_empty()
-                && let Some(style) =
-                    left.spans().last().filter(|span| !span.text.is_empty() && span.image.is_none()).or_else(|| source.empty_line_style())
+                && let Some(style) = last_typing_run(left.spans()).or_else(|| source.empty_line_style())
             {
                 right.take_typing_style(style);
             }
@@ -5630,6 +5672,24 @@ A note to self.
         c.selection = (5, 5);
         c.write(&mut b[2]);
         assert_eq!(spans_of(&b[2]).expect("new paragraph"), &[Span { text: "third".into(), ..style }]);
+    }
+
+    #[test]
+    fn after_an_inline_image_and_caret_navigation_a_blank_line_still_inherits_text_style() {
+        for action in [Action::Move(1), Action::MoveStart(1), Action::MoveTo(1, Some(0))] {
+            let mut b = blocks("**word**![picture](assets/p.png)\n");
+            let text = text_for_caret(&b, 0);
+            let end = text.chars().count();
+            let mut caret = Some(Caret { block: 0, text, focus: true, selection: (end, end), place: None, cell: None, span: None, inline: None });
+            apply(Action::Split(0), &mut b, &mut caret, &mut Changed::default());
+            assert!(caret.as_ref().and_then(|c| c.inline.as_ref()?.empty_line_style()).is_some_and(|span| span.bold));
+            apply(Action::Move(0), &mut b, &mut caret, &mut Changed::default());
+            apply(action, &mut b, &mut caret, &mut Changed::default());
+            let c = caret.as_mut().expect("return to empty line");
+            c.text = "next".into();
+            c.write(&mut b[1]);
+            assert_eq!(spans_of(&b[1]).expect("text"), &[Span { text: "next".into(), bold: true, ..Default::default() }]);
+        }
     }
 
     #[test]
