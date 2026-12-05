@@ -609,6 +609,31 @@ fn light_job(job: &mut egui::text::LayoutJob, spans: &[Span]) {
 pub(crate) const FOUND_OTHER: egui::Color32 = egui::Color32::from_rgba_premultiplied(110, 92, 0, 110);
 pub(crate) const FOUND_CURRENT: egui::Color32 = egui::Color32::from_rgba_premultiplied(170, 85, 0, 170);
 
+/// The text bounds and, when asked, the character hit in the layout actually drawn.
+pub(crate) struct DrawnWords {
+    pub(crate) bounds: egui::Rect,
+    pub(crate) character: Option<usize>,
+}
+
+impl DrawnWords {
+    fn from_bounds(bounds: egui::Rect) -> Self {
+        Self { bounds, character: None }
+    }
+}
+
+/// The ink view owns pointer input. On the frame it resolves a text tap, retain the exact
+/// galley the label lays out while still painting the same label and accessibility information.
+fn draw_words_label(ui: &mut Ui, label: egui::Label, hit: Option<egui::Pos2>) -> DrawnWords {
+    let Some(hit) = hit else { return DrawnWords::from_bounds(ui.add(label).rect) };
+    let (origin, galley, response) = label.layout_in_ui(ui);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, ui.is_enabled(), galley.text()));
+    let character = response.rect.contains(hit).then(|| galley.cursor_from_pos(hit - origin).index.0);
+    if ui.is_rect_visible(response.rect) {
+        ui.painter().galley(origin, galley, ui.visuals().text_color());
+    }
+    DrawnWords { bounds: response.rect, character }
+}
+
 /// Draws spans as wrapped text. A paragraph with inline math flows text and formulas
 /// together; one without math is a single label. Right-to-left text hangs from the right
 /// edge, which is where a reader of Arabic or Hebrew starts.
@@ -633,7 +658,8 @@ fn draw_spans(
     selected: Option<(usize, usize)>,
     // The least height of a line (issue #275), already scaled to the zoom; 0 asks for nothing.
     floor: f32,
-) -> egui::Rect {
+    hit: Option<egui::Pos2>,
+) -> DrawnWords {
     let justify = mark.and_then(Mark::strength);
     let align = mark.and_then(Mark::align);
     if !spans.iter().any(|s| s.math) {
@@ -652,7 +678,8 @@ fn draw_spans(
             let stretch = justify.filter(|_| dir_of(spans, page).is_rtl());
             let sel = selected.map(|range| crate::bidi::Selected { range, color: tokens.selection });
             let _floor = crate::bidi::floor(floor);
-            return crate::bidi::show(ui, &text, &pieces, size, width, page, stretch, align, sel);
+            let (bounds, character) = crate::bidi::show_with_hit(ui, &text, &pieces, size, width, page, stretch, align, sel, hit);
+            return DrawnWords { bounds, character };
         }
         let mut job = job(ui, spans, size, color, tokens, page);
         crate::pagetext::floor_lines(ui.ctx(), &mut job, floor);
@@ -666,7 +693,7 @@ fn draw_spans(
             // placed in the whole width of the column, the way a centred paragraph reads.
             let h = egui_align(align);
             let Some((a, b)) = selected else {
-                return ui.with_layout(egui::Layout::top_down(h), |ui| ui.add(egui::Label::new(job).halign(h).wrap())).inner.rect;
+                return ui.with_layout(egui::Layout::top_down(h), |ui| draw_words_label(ui, egui::Label::new(job).halign(h).wrap(), hit)).inner;
             };
             // Something is selected: laid out here so the selection goes behind the words.
             job.halign = h;
@@ -685,12 +712,12 @@ fn draw_spans(
                 ui.painter().rect_filled(band.translate(at.to_vec2()), 1.0, tokens.selection);
             }
             ui.painter().galley(at, galley, color);
-            return resp.rect;
+            return DrawnWords::from_bounds(resp.rect);
         }
         return match selected {
             // Nothing selected here: egui's own label, which is what this has always been.
-            None if !dir_of(spans, page).is_rtl() => ui.label(job).rect,
-            None => ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| ui.label(job)).inner.rect,
+            None if !dir_of(spans, page).is_rtl() => draw_words_label(ui, egui::Label::new(job), hit),
+            None => ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| draw_words_label(ui, egui::Label::new(job), hit)).inner,
             // Something is. The galley is laid out here so the selection can go behind the
             // words rather than over them, which a label gives no way to do.
             Some((a, b)) => {
@@ -702,40 +729,42 @@ fn draw_spans(
                     ui.painter().rect_filled(band.translate(rect.min.to_vec2()), 1.0, tokens.selection);
                 }
                 ui.painter().galley(rect.min, galley, color);
-                rect
+                DrawnWords::from_bounds(rect)
             }
         };
     }
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing.x = 0.0;
-        let mut run: Vec<Span> = Vec::new();
-        for s in spans {
-            if s.math {
-                if !run.is_empty() {
-                    let mut text = job(ui, &run, size, color, tokens, page);
-                    crate::pagetext::floor_lines(ui.ctx(), &mut text, floor);
-                    ui.label(text);
-                    run.clear();
+    let bounds = ui
+        .horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            let mut run: Vec<Span> = Vec::new();
+            for s in spans {
+                if s.math {
+                    if !run.is_empty() {
+                        let mut text = job(ui, &run, size, color, tokens, page);
+                        crate::pagetext::floor_lines(ui.ctx(), &mut text, floor);
+                        ui.label(text);
+                        run.clear();
+                    }
+                    crate::mathview::inline(ui, &s.text, size * 1.05, color);
+                    // A zero-wide strut the least line height tall, on the formula's own row (it
+                    // follows the formula, so a formula that wrapped takes it along): a row that holds
+                    // only a formula is opened up like the rows of words (issue #275).
+                    if floor > 0.0 {
+                        ui.allocate_exact_size(egui::vec2(0.0, floor), egui::Sense::hover());
+                    }
+                } else {
+                    run.push(s.clone());
                 }
-                crate::mathview::inline(ui, &s.text, size * 1.05, color);
-                // A zero-wide strut the least line height tall, on the formula's own row (it
-                // follows the formula, so a formula that wrapped takes it along): a row that holds
-                // only a formula is opened up like the rows of words (issue #275).
-                if floor > 0.0 {
-                    ui.allocate_exact_size(egui::vec2(0.0, floor), egui::Sense::hover());
-                }
-            } else {
-                run.push(s.clone());
             }
-        }
-        if !run.is_empty() {
-            let mut text = job(ui, &run, size, color, tokens, page);
-            crate::pagetext::floor_lines(ui.ctx(), &mut text, floor);
-            ui.label(text);
-        }
-    })
-    .response
-    .rect
+            if !run.is_empty() {
+                let mut text = job(ui, &run, size, color, tokens, page);
+                crate::pagetext::floor_lines(ui.ctx(), &mut text, floor);
+                ui.label(text);
+            }
+        })
+        .response
+        .rect;
+    DrawnWords::from_bounds(bounds)
 }
 
 /// The egui alignment of a paragraph's edge.
@@ -931,7 +960,7 @@ pub struct BlockResponse {
     /// The area the block took, sensing clicks: this is how the caret lands in it.
     pub response: egui::Response,
     /// Bounds of the text, separate from any pictures in a mixed block.
-    pub(crate) words: Option<egui::Rect>,
+    pub(crate) words: Option<DrawnWords>,
     /// A to-do box the user ticked or cleared, and its new state.
     pub task_set: Option<bool>,
 }
@@ -1051,13 +1080,31 @@ pub(crate) fn show_block_zoomed(
     id: egui::Id,
     zoom: f32,
 ) -> BlockResponse {
-    draw_block(ui, block, i, page_dir, tokens, live, page, justified, selected, id, zoom, true)
+    draw_block(ui, block, i, page_dir, tokens, live, page, justified, selected, id, zoom, true, None)
+}
+
+/// The ink view can ask where a finger tap fell in the rendered words without changing
+/// the ordinary block hit area or making images editable.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn show_ink_block(
+    ui: &mut Ui,
+    block: &Block,
+    i: usize,
+    page_dir: &Path,
+    tokens: &Tokens,
+    page: Option<Dir>,
+    justified: Option<Mark>,
+    id: egui::Id,
+    zoom: f32,
+    word_hit: Option<egui::Pos2>,
+) -> BlockResponse {
+    draw_block(ui, block, i, page_dir, tokens, false, page, justified, None, id, zoom, true, word_hit)
 }
 
 /// A background uses the same layout and image cache as a normal block. Its pictures are
 /// still recorded for the secondary-click menu, while primary input goes to the foreground.
 pub(crate) fn paint_background_block(ui: &mut Ui, block: &Block, i: usize, page_dir: &Path, tokens: &Tokens, page: Option<Dir>, zoom: f32) {
-    let _ = draw_block(ui, block, i, page_dir, tokens, false, page, None, None, ui.id().with(i), zoom, false);
+    let _ = draw_block(ui, block, i, page_dir, tokens, false, page, None, None, ui.id().with(i), zoom, false, None);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1074,11 +1121,12 @@ fn draw_block(
     id: egui::Id,
     zoom: f32,
     interactive: bool,
+    word_hit: Option<egui::Pos2>,
 ) -> BlockResponse {
     // A drawing is shown as its picture until it has an editor of its own (RFC 0003, stage 1).
     if let Block::Drawing { alt, svg, emoji, .. } = block {
         let picture = Block::Image { alt: alt.clone(), src: svg.clone(), width: None, height: None, emoji: emoji.clone() };
-        return draw_block(ui, &picture, i, page_dir, tokens, live, page, justified, selected, id, zoom, interactive);
+        return draw_block(ui, &picture, i, page_dir, tokens, live, page, justified, selected, id, zoom, interactive, word_hit);
     }
     let start = ui.cursor().min;
     // The least height of a line this block was given, left for it by `make_room`.
@@ -1097,9 +1145,11 @@ fn draw_block(
                 match tagged(spans) {
                     // A heading is aligned as a paragraph is, but never justified.
                     Some((tag, spans)) => with_tag(ui, tag, tokens, |ui| {
-                        words = Some(draw_spans(ui, &spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor));
+                        words = Some(draw_spans(ui, &spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor, word_hit));
                     }),
-                    None => words = Some(draw_spans(ui, spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor)),
+                    None => {
+                        words = Some(draw_spans(ui, spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor, word_hit))
+                    }
                 }
                 ui.add_space(2.0 * zoom);
             }
@@ -1109,14 +1159,14 @@ fn draw_block(
                     Some((tag, spans)) => {
                         with_tag(ui, tag, tokens, |ui| {
                             draw_inline_images(ui, &spans, page_dir, zoom, i, &mut rendered_object_rect);
-                            words = Some(draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, justified, selected, floor));
+                            words = Some(draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, justified, selected, floor, word_hit));
                         });
                         ui.add_space(4.0 * zoom);
                     }
                     None => {
                         draw_inline_images(ui, spans, page_dir, zoom, i, &mut rendered_object_rect);
                         if !text_of(spans).is_empty() || spans.iter().any(|s| s.math) {
-                            words = Some(draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, justified, selected, floor));
+                            words = Some(draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, justified, selected, floor, word_hit));
                         }
                         ui.add_space(4.0 * zoom);
                     }
@@ -1148,11 +1198,11 @@ fn draw_block(
                     }
                     ui.vertical(|ui| match tagged(spans) {
                         Some((tag, spans)) => with_tag(ui, tag, tokens, |ui| {
-                            words = Some(draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, None, selected, floor));
+                            words = Some(draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, None, selected, floor, word_hit));
                             draw_inline_images(ui, &spans, page_dir, zoom, i, &mut rendered_object_rect);
                         }),
                         None => {
-                            words = Some(draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, None, selected, floor));
+                            words = Some(draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, None, selected, floor, word_hit));
                             draw_inline_images(ui, spans, page_dir, zoom, i, &mut rendered_object_rect);
                         }
                     });
@@ -1162,7 +1212,7 @@ fn draw_block(
                 egui::Frame::new().inner_margin(egui::Margin { left: 12, right: 4, top: 2, bottom: 2 }).show(ui, |ui| {
                     let rect = ui.available_rect_before_wrap();
                     ui.painter().rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(3.0, 18.0)), 1.0, tokens.quote_bar);
-                    words = Some(draw_spans(ui, spans, 14.5 * zoom, tokens.muted, tokens, page, None, selected, floor));
+                    words = Some(draw_spans(ui, spans, 14.5 * zoom, tokens.muted, tokens, page, None, selected, floor, word_hit));
                 });
                 ui.add_space(4.0 * zoom);
             }
@@ -1508,6 +1558,39 @@ fn with_tag(ui: &mut Ui, tag: notecraft_model::Tag, tokens: &Tokens, body: impl 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn taps_use_the_wrapped_labels_rendered_character_positions() {
+        use egui::{Align, Label, Layout, RawInput, Rect, pos2, text::CCursor, vec2};
+        let text = "one two three four five six seven eight nine ten eleven twelve";
+        let width = 135.0;
+        for align in [Align::Min, Align::Center, Align::Max] {
+            let ctx = egui::Context::default();
+            let input = || RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 260.0))), ..RawInput::default() };
+            let label = || Label::new(text).halign(align).wrap();
+            let mut point = None;
+            let mut expected = 0;
+            let mut first = ctx.run_ui(input(), |ui| {
+                ui.with_layout(Layout::top_down(align).with_cross_justify(align == Align::Min), |ui| {
+                    let (origin, galley, _) = label().layout_in_ui(ui);
+                    assert!(galley.rows.len() > 1, "the label spans multiple rows");
+                    let cursor = CCursor::new(34_usize);
+                    let tap = galley.pos_from_cursor(cursor).center();
+                    assert!(tap.y > galley.rows[0].rect().bottom());
+                    expected = galley.cursor_from_pos(tap.to_vec2()).index.0;
+                    point = Some(origin + tap.to_vec2());
+                });
+            });
+            first.textures_delta.clear();
+            let mut second = ctx.run_ui(input(), |ui| {
+                ui.with_layout(Layout::top_down(align).with_cross_justify(align == Align::Min), |ui| {
+                    let hit = super::draw_words_label(ui, label(), point);
+                    assert_eq!(hit.character, Some(expected), "{align:?}");
+                });
+            });
+            second.textures_delta.clear();
+        }
+    }
+
     /// A printout's page is drawn as wide as its box, the way a sheet of paper fills the page
     /// it is put on; other pictures stay no taller than 480 points.
     #[test]
