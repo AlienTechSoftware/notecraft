@@ -4576,7 +4576,15 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
 /// `zoom`. The words are drawn at their size times the zoom, so the pointer is measured in the
 /// page's own points: measured on screen, a click zoomed in put the caret further along the
 /// line than the pointer.
-fn char_under(ui: &Ui, block: &Block, resp: &egui::Response, pos: egui::Pos2, t: &Tokens, page: Option<notecraft_model::Dir>, zoom: f32) -> usize {
+pub(crate) fn char_under(
+    ui: &Ui,
+    block: &Block,
+    resp: &egui::Response,
+    pos: egui::Pos2,
+    t: &Tokens,
+    page: Option<notecraft_model::Dir>,
+    zoom: f32,
+) -> usize {
     if let Some(at) = char_under_drawn(ui, block, resp, pos, t, page, zoom) {
         return at;
     }

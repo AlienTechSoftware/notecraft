@@ -23126,6 +23126,95 @@ fn draw_with_touch_decides_whether_a_finger_draws() {
     assert_eq!(strokes(&mut h), 2, "the pen's stroke, and nothing from the palm");
 }
 
+#[test]
+fn tablet_finger_inking_survives_pen_and_type_tool_changes() {
+    let (_tmp, app, sample) = sample_app("tablet-ink-tool-switch");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    long_page(&mut h, &sample);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    let strokes = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["ink"]["strokes"].as_u64().expect("stroke count");
+    let blank = h.state().page_rect().expect("page").min + egui::vec2(500.0, 150.0);
+    finger_drag(&mut h, blank, egui::vec2(60.0, 12.0));
+    settle(&mut h);
+    assert_eq!(strokes(&mut h), 1, "the finger was deliberately used for ink before the pen");
+
+    let from = blank + egui::vec2(0.0, 55.0);
+    for (phase, at) in [
+        (egui::TouchPhase::Start, from),
+        (egui::TouchPhase::Move, from + egui::vec2(35.0, 12.0)),
+        (egui::TouchPhase::End, from + egui::vec2(60.0, 22.0)),
+    ] {
+        routed_frame(&mut h, contact_events(9, phase, at, Some(0.6), true));
+    }
+    settle(&mut h);
+    assert_eq!(strokes(&mut h), 2, "the active pen also drew");
+    h.get_by_label("Type").click();
+    settle(&mut h);
+    let words = h.get_by_label_contains("Filler paragraph number 1 ").rect();
+    finger_tap(&mut h, words.center());
+    settle(&mut h);
+    routed_frame(&mut h, vec![egui::Event::Text("tablet text ".to_owned())]);
+    settle(&mut h);
+    assert!(look_at(&mut h)["page"]["caret"]["text"].as_str().is_some_and(|s| s.contains("tablet text")));
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    finger_drag(&mut h, blank + egui::vec2(0.0, 115.0), egui::vec2(60.0, 12.0));
+    settle(&mut h);
+    assert_eq!(strokes(&mut h), 3, "finger inking resumes after typing");
+}
+
+#[test]
+fn tablet_finger_tap_enters_type_but_drag_keeps_its_tool() {
+    for draw_with_touch in [true, false] {
+        let (tmp, app, sample) = sample_app("tablet-tap-on-text");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        long_page(&mut h, &sample);
+        h.get_by_label("Draw").click();
+        settle(&mut h);
+        h.get_by_label("Pen red").click();
+        settle(&mut h);
+        let words = h.get_by_label_contains("Filler paragraph number 2 ").rect();
+        let at = egui::pos2(words.min.x + 25.0, words.center().y);
+        // The initial setting permits finger ink. Turn it off using the real control once
+        // the ribbon has seen a touch and can show that control.
+        if !draw_with_touch {
+            let title = h.get_by_label("Draw").rect().center();
+            finger_tap(&mut h, title);
+            settle(&mut h);
+            h.get_by_label("Draw with Touch").click();
+            settle(&mut h);
+            let settings = std::fs::read_to_string(tmp.path().join("settings.toml")).expect("touch preference");
+            assert!(settings.contains("draw_with_touch = \"false\""));
+            finger_tap(&mut h, at + egui::vec2(500.0, 0.0));
+            settle(&mut h);
+            let state = look_at(&mut h);
+            assert_eq!(state["ink"]["pointer"], "draw", "blank paper does not enter Type");
+            assert_eq!(state["ink"]["strokes"].as_u64(), Some(0), "a tap on blank paper does not ink in pen-only mode");
+        }
+        finger_drag(&mut h, at, egui::vec2(12.0, -80.0));
+        settle(&mut h);
+        let state = look_at(&mut h);
+        assert_eq!(state["ink"]["pointer"], "draw", "{state}");
+        assert_eq!(state["ink"]["strokes"].as_u64(), Some(u64::from(draw_with_touch)), "{state}");
+        if !draw_with_touch {
+            assert!(state["page"]["scrolled"].as_f64().unwrap_or_default() > 10.0, "the drag pans: {state}");
+        }
+        let words = h.get_by_label_contains("Filler paragraph number 5 ").rect();
+        finger_tap(&mut h, egui::pos2(words.min.x + 25.0, words.center().y));
+        settle(&mut h);
+        let state = look_at(&mut h);
+        assert_eq!(state["ink"]["pointer"], "write", "a tap enters Type: {state}");
+        assert_eq!(state["ink"]["strokes"].as_u64(), Some(u64::from(draw_with_touch)), "the tap adds no ink");
+        let caret = &state["page"]["caret"];
+        assert!(caret["text"].as_str().is_some_and(|s| s.contains("number 5")), "{caret}");
+        assert!(caret["at"].as_u64().is_some_and(|at| (1..9).contains(&at)), "caret at the tapped character: {caret}");
+        assert!(h.state().keyboard_caret_rect().is_some(), "the editor is ready for the soft keyboard");
+    }
+}
+
 /// Issue #666: Draw > Add opened with a finger stays open. A finger's lift also tells egui the
 /// pointer has gone, and the menu used to read that as a tap outside it and close in the same
 /// frame. The next tap adds exactly one tool and closes it.

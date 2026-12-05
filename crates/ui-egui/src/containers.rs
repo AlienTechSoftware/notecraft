@@ -282,6 +282,10 @@ pub struct Moved {
     /// Where each box was drawn, in page points from the page's top left, handle and all: what
     /// Collect All (issue #23) gathers.
     pub frames: Vec<Rect>,
+    /// Editable text in the ink view that can receive a deliberate finger tap.
+    pub(crate) touch_targets: Vec<Rect>,
+    /// The block and character under the tap, if it landed on editable text.
+    pub(crate) touch_caret: Option<(usize, usize)>,
     /// How far right of the page's left edge, in page points, the containers reach: the page's
     /// sideways scroll bar (issue #188) reaches that far.
     pub right: f32,
@@ -1711,6 +1715,7 @@ pub fn show_ink_view(
     columns: &notecraft_model::tablecols::Widths,
     shown_title: &str,
     zoom: f32,
+    touch_tap: Option<egui::Pos2>,
 ) -> Moved {
     let mut out = Moved::default();
     // What was drawn last frame is let go, as the ordinary view does: kept, the list of pictures
@@ -1770,7 +1775,7 @@ pub fn show_ink_view(
             // scope from the next block as it spaces the block itself, and drawn straight into
             // the column the blocks sat a little closer, so the page jumped when the pen was
             // picked up or put down.
-            let _ = child.scope(|ui| {
+            let shown = child.scope(|ui| {
                 crate::preview::show_block_zoomed(
                     ui,
                     block,
@@ -1785,6 +1790,19 @@ pub fn show_ink_view(
                     zoom,
                 )
             });
+            let target = shown.response.rect.intersect(child.clip_rect());
+            if target.is_positive()
+                && pageedit::is_writable(block)
+                && !crate::preview::is_blank(block)
+                && crate::preview::object_kind(block).is_none()
+            {
+                out.touch_targets.push(target);
+                if let Some(at) = touch_tap.filter(|&at| target.contains(at)) {
+                    let _floor = crate::preview::hold_floor(justified, index, zoom);
+                    let character = pageedit::char_under(&child, block, &shown.inner.response, at, t, page, zoom);
+                    out.touch_caret = Some((index, character));
+                }
+            }
         }
         let used = child.min_rect().height().max(18.0);
         bottom = bottom.max(area.min.y + container.y * zoom + HANDLE * zoom + used + PAD * zoom);

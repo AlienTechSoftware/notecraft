@@ -2235,11 +2235,15 @@ pub struct NoteCraftApp {
     /// How readily the pen answers pressure, 0 to 100. 50 leaves the readings as the pen
     /// gave them; above that a light hand lays down more ink.
     sensitivity: u8,
-    /// Draw > Draw with Touch, once chosen (issue #667). `None` follows the pen: fingers draw
-    /// until a pen has been used in this window.
+    /// Draw > Draw with Touch, once chosen (issue #667). Without a choice, using a pen makes
+    /// the window pen-only unless the finger has already been used for inking.
     draw_with_touch: Option<bool>,
     /// What each finger and pen on the glass is (issues #667 and #670). See `touch.rs`.
     touch: crate::touch::Router,
+    /// Editable text drawn in the ink view on the last frame, clipped to the page.
+    ink_text_targets: Vec<egui::Rect>,
+    /// A confirmed finger tap to resolve against the page when it is next drawn.
+    ink_text_tap: Option<egui::Pos2>,
     /// The drawing open in this page, if it has one.
     pad: Option<crate::inkpad::Pad>,
     /// Present only when the host supplies a download facility.
@@ -2557,6 +2561,8 @@ impl NoteCraftApp {
             sensitivity,
             draw_with_touch,
             touch: crate::touch::Router::default(),
+            ink_text_targets: Vec::new(),
+            ink_text_tap: None,
             pad: None,
             file_downloads: None,
             rules: session_rules,
@@ -3446,21 +3452,22 @@ impl NoteCraftApp {
         }
     }
 
-    /// Draw > Draw with Touch (issue #667): whether a finger draws with the tool in hand. Until it
-    /// is chosen, a finger draws until a pen has been used in this window, and from then on only
-    /// the pen draws, as OneNote does on a pen tablet.
+    /// Draw > Draw with Touch (issue #667). An explicit choice wins. In automatic mode, using
+    /// a finger for ink keeps finger drawing available after the first pen stroke (issue #712).
     pub fn draws_with_touch(&self) -> bool {
-        self.draw_with_touch.unwrap_or(!self.stylus.sample().pen)
+        self.draw_with_touch.unwrap_or(!self.stylus.sample().pen || self.touch.finger_has_inked())
     }
 
-    /// Whether a finger that comes down on the page pans it (issues #667 and #670). In Type it
-    /// always does: a tap still puts the caret where it lands. With an ink tool in hand it does
-    /// when fingers do not draw. The Panning Hand already pans with any contact.
-    fn fingers_pan(&self) -> bool {
+    fn finger_drag_on_page(&self) -> crate::touch::Drag {
+        use crate::touch::Drag;
+        let draws = self.draws_with_touch();
         match self.pointer {
-            ribbon::Pointer::Write => true,
-            ribbon::Pointer::Pan => false,
-            _ => !self.draws_with_touch(),
+            ribbon::Pointer::Write => Drag::PanOrClick,
+            ribbon::Pointer::Pan => Drag::Pointer,
+            ribbon::Pointer::Draw if draws => Drag::Ink,
+            ribbon::Pointer::Draw | ribbon::Pointer::Erase | ribbon::Pointer::Lasso | ribbon::Pointer::Shape(_) if !draws => Drag::Pan,
+            _ if !draws => Drag::PanOrClick,
+            _ => Drag::Pointer,
         }
     }
 
@@ -3474,10 +3481,16 @@ impl NoteCraftApp {
         } else {
             None
         };
-        let fingers_pan = self.fingers_pan();
-        self.touch.route(&mut raw.events, time, |at| {
-            fingers_pan && page.is_some_and(|page| page.contains(at)) && ctx.layer_id_at(at).is_none_or(|layer| layer.order < egui::Order::Foreground)
-        });
+        let drag = self.finger_drag_on_page();
+        let type_tap = self.auto_switch
+            && !self.space_tool
+            && matches!(self.pointer, ribbon::Pointer::Draw | ribbon::Pointer::Erase | ribbon::Pointer::Lasso | ribbon::Pointer::Shape(_))
+            && self.editor.as_ref().is_some_and(|ed| ed.writable && !ed.locked);
+        let on_page =
+            |at| page.is_some_and(|page| page.contains(at)) && ctx.layer_id_at(at).is_none_or(|layer| layer.order < egui::Order::Foreground);
+        let on_text = |at| type_tap && self.ink_text_targets.iter().any(|rect| rect.contains(at));
+        let tap = self.touch.route(&mut raw.events, time, |at| if on_page(at) { (drag, on_text(at)) } else { (crate::touch::Drag::Pointer, false) });
+        self.ink_text_tap = tap.filter(|&at| on_page(at) && on_text(at));
         // A finger held still turns into a mouse after a while: a frame is asked for then, as
         // nothing else may come to wake the window.
         if let Some(at) = self.touch.wakes_at() {
@@ -14736,6 +14749,9 @@ impl NoteCraftApp {
         let mut ink_changed = false;
         // What Automatic Shapes made of a stroke this frame, to say after the save (#294).
         let mut recognised: Option<&'static str> = None;
+        let touch_tap = self.ink_text_tap.take();
+        let mut touch_targets = Vec::new();
+        let mut touch_caret = None;
         let mut page_rect = None;
         let mut hbar = crate::hscroll::Shown::default();
         // Coming back to where the window was left: the page is scrolled there once it is drawn.
@@ -14973,6 +14989,7 @@ impl NoteCraftApp {
                                     &ed.columns,
                                     if hide_title { "" } else { &shown_title },
                                     zoom_scale,
+                                    touch_tap,
                                 )
                             } else {
                                 crate::containers::show(
@@ -14999,6 +15016,8 @@ impl NoteCraftApp {
                             {
                                 ed.pending_format = None;
                             }
+                            touch_targets = std::mem::take(&mut moved.touch_targets);
+                            touch_caret = moved.touch_caret;
                             page_acts.append(&mut moved.acts);
                             // Collect All (issue #23): the boxes and the strokes of ink, each as the
                             // rectangle it covers, gathered so no empty stretch of the page between
@@ -15399,6 +15418,22 @@ impl NoteCraftApp {
         // The drawing comes back from the page, and a stroke laid down this frame is
         // written at once: ink is its own file, so it does not wait for the page to save.
         self.pad = pad;
+        self.ink_text_targets = touch_targets;
+        if let Some((block, at)) = touch_caret {
+            self.ribbon_act(ribbon::Act::InkPointer(ribbon::Pointer::Write));
+            if let Some(ed) = self.editor.as_mut() {
+                ed.across = None;
+                ed.caret = Some(pageedit::Caret {
+                    block,
+                    text: pageedit::text_for_caret(&ed.blocks, block),
+                    focus: true,
+                    selection: (at, at),
+                    place: Some(at),
+                    ..pageedit::Caret::default()
+                });
+            }
+            ui.ctx().request_repaint();
+        }
         if page_rect.is_some() {
             self.page_rect = page_rect;
         }
@@ -18646,6 +18681,7 @@ impl NoteCraftApp {
     }
 
     pub fn show(&mut self, ui: &mut Ui) {
+        self.ink_text_targets.clear();
         self.take_saves(false);
         self.tick_backups(ui.ctx());
         self.dock_if_asked(ui.ctx());

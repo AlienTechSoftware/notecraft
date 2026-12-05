@@ -664,13 +664,16 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   caret is the pointer picks up the pen last in hand and that touch draws, and typing with an
   ink tool in hand goes back to the caret, the words landing where it was. Only a contact that
   reports a force counts as a pen, so this works where the pen's pressure arrives (Windows,
-  Android, the web build); a mouse or a finger changes nothing. On a touch screen a finger on
-  the page pans it in Type, and a tap puts the caret where it lands; a finger held still for
-  half a second acts as a mouse, so a long press and a drag still selects (issue #670).
+  Android, the web build). On a touch screen a finger pans the page in Type, and a tap puts the
+  caret where it lands. A finger held still for half a second acts as a mouse, so a long press
+  and a drag still selects (issue #670). With automatic switching on, a short finger tap on
+  existing editable text while using a drawing tool enters Type and places the caret
+  (issue #713). A drag still draws or pans, as set in Draw with Touch.
   Draw > Draw with Touch says whether a finger draws with the tool in hand (issue #667). It is
-  offered on Android, and elsewhere once a touch has reached the window, as OneNote offers it
-  only on a touch screen. Until it is chosen, a finger draws until a pen has been used in the window, and then only the pen
-  draws. While a pen is on the glass every finger is taken for a palm and goes nowhere, and a
+  offered on Android, and elsewhere once a touch has reached the window. Without an explicit
+  choice, the window switches to pen-only when a pen is first used unless the user has
+  already drawn with a finger. Finger drawing then remains available through tool switches
+  (issue #712). While a pen is on the glass every finger is taken for a palm and goes nowhere, and a
   palm already down when the pen lands lets go first. This is checked with recorded event
   sequences, not yet on a pen tablet (`crates/ui-egui/src/touch.rs`). **Not built:** a palm
   that lands before the pen and draws a stroke with Draw with Touch on keeps that stroke.
