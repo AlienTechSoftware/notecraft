@@ -354,7 +354,6 @@
 @id	ui.make_subpage	उपपृष्ठ बनाएँ
 @id	ui.make_the_page_larger	पृष्ठ को बड़ा करें
 @id	ui.make_the_page_smaller	पृष्ठ को छोटा करें
-@id	ui.many_thanks_to_its_authors_and_contributors	— इसके लेखकों और योगदानकर्ताओं को अनेक-अनेक धन्यवाद।
 @id	ui.markdown	मार्कडाउन
 @id	ui.match_case	केस मिलाएं
 @id	ui.math	गणित
@@ -369,7 +368,6 @@
 @id	ui.merge	मर्ज करें
 @id	ui.mermaid	Mermaid
 @id	ui.mint	mint
-@id	ui.mit_license	MIT लाइसेंस
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT या Apache-2.0, आपकी पसंद के अनुसार। कोआला कलाकृति इसके अंतर्गत नहीं है; ATTRIBUTION.md देखें।
 @id	ui.mode	मोड
 @id	ui.modify_tool	टूल संशोधित करें
@@ -464,11 +462,9 @@
 @id	ui.off_2	बंद
 @id	ui.office_document	ऑफिस दस्तावेज़
 @id	ui.office_text_inspection	ऑफिस पाठ निरीक्षण
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	ठीक है
 @id	ui.one_tree_of_notebooks	नोटबुक्स का एक वृक्ष
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive और SharePoint: बनाया नहीं गया। NoteCraft को उस फ़ोल्डर की ओर इशारा करें जो आपका सिंक टूल पहले से देख रहा है, तो यह वही है।
-@id	ui.onenote_import	OneNote आयात
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	ऑनलाइन नोटबुक्स (OneDrive, SharePoint) बनाए नहीं गए हैं। आपके सिंक टूल द्वारा देखे जाने वाले फ़ोल्डर में एक नोटबुक उसी द्वारा सिंक होती है।
 @id	ui.only_a_list_item_can_be_indented	केवल सूची आइटम को इंडेंट किया जा सकता है
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	इसे केवल तभी खोलें यदि आप फ़ाइल और इसे बनाने वाले व्यक्ति पर भरोसा करते हैं।
@@ -537,7 +533,6 @@
 @id	ui.pictures	तस्वीरें
 @id	ui.plain	सादा
 @id	ui.plain_text	सादा पाठ
-@id	ui.powered_by	द्वारा संचालित
 @id	ui.pressure_sensitivity_now_of_100	100 की {now} दबाव संवेदनशीलता
 @id	ui.pressure_sensitivity_unavailable	दबाव संवेदनशीलता अनुपलब्ध
 @id	ui.previous	पिछला
@@ -745,7 +740,6 @@
 @id	ui.top	शीर्ष
 @id	ui.triangle	त्रिभुज
 @id	ui.type	प्रकार
-@id	ui.under_the	के नीचे
 @id	ui.undo	पूर्ववत करें
 @id	ui.undo_ctrl_z	पूर्ववत करें (Ctrl+Z)
 @id	ui.undo_stroke	Stroke पूर्ववत \n

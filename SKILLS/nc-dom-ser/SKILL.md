@@ -175,4 +175,4 @@ See `references/object-types.md` for the object identifiers, Rust names, WordCra
 
 See `references/naming-convention.md` for the rules that the identifiers, Rust names, HTML classes and data attributes follow.
 
-RFC 0001, the proposed NoteCraft document model with its integration appendix: `references/rfc-0001-notecraft-dom.md`.
+RFC 0001, the proposed NoteCraft document model with its integration appendix: `docs/rfc/dom-ser/0001-notecraft-dom.md` in the repository (the old `references/rfc-0001-notecraft-dom.md` is a pointer to it).

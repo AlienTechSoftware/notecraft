@@ -123,17 +123,11 @@ section file at a time, so memory is bounded by the largest file, and a file tha
 read costs that file and not the run. The tree it writes comes from `store` (notebook, section
 group, section, page, and sub-pages nested to any depth), and the pages from `formats`, so an
 imported page is the same as a typed one. The window's Import runs it through
-`import::notebook`, which brings one notebook folder in as one notebook and hands only the
-sections it cannot read to the OfficeIMO bridge. `crates/onenote` reads both encodings of a section: the desktop
-revision store, and the OneDrive packaging ([MS-ONESTORE] 2.8) through
-`packaged.rs`, into the same object spaces, so nothing after the reader knows which it was. Run it with `notecraft-cli import onenote`; see
+`import::notebook`, which brings one notebook folder in as one notebook. Sections the native
+reader cannot read are named in the result and `import-errors.txt`; if none can be read, no
+notebook is created and the error gives recovery steps. Run it with
+`notecraft-cli import onenote`; see
 [`how-to/move-your-notes.md`](how-to/move-your-notes.md).
-
-The optional OfficeIMO path is an external bridge, not a Rust dependency. The resolver looks
-for `NOTECRAFT_OFFICEIMO_BRIDGE` first, then for a pinned platform artifact under the NoteCraft
-data directory. The bridge receives `--source`, `--out` and `--format html|cmgfm`; its output can
-then be checked as a normal NoteCraft folder by the existing store checks. Artifact download and
-checksum metadata are release tooling, not an implicit network operation during Cargo builds.
 
 ## Equations and diagrams
 

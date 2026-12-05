@@ -39,10 +39,9 @@ MEMORY.md
 *.exe
 *.dmp
 
-# OfficeIMO bridge build output and temporary upstream source inspection.
+# Preserve existing ignored build output from the removed bridge.
 /tools/officeimo/OfficeIMO.NoteCraft.Bridge/bin/
 /tools/officeimo/OfficeIMO.NoteCraft.Bridge/obj/
-/.work-officeimo-*/
 
 # website/demo is the compiled WASM build of notecraft-web. It is built fresh
 # by the deploy workflow (.github/workflows/deploy-website.yml), never

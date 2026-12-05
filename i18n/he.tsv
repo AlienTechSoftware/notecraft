@@ -354,7 +354,6 @@
 @id	ui.make_subpage	הפוך לעמוד משנה
 @id	ui.make_the_page_larger	הגדלת הדף
 @id	ui.make_the_page_smaller	הקטנת הדף
-@id	ui.many_thanks_to_its_authors_and_contributors	— תודה רבה למחבריו ותורמיו.
 @id	ui.markdown	Markdown
 @id	ui.match_case	התאמת אותיות גדולות/קטנות
 @id	ui.math	מתמטיקה
@@ -369,7 +368,6 @@
 @id	ui.merge	מיזוג
 @id	ui.mermaid	Mermaid
 @id	ui.mint	מנטה
-@id	ui.mit_license	רישיון MIT
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT או Apache-2.0, לפי בחירתך. אמנות הקואלה אינה מכוסה בכך; ראה ATTRIBUTION.md.
 @id	ui.mode	מצב
 @id	ui.modify_tool	כלי עריכה
@@ -464,11 +462,9 @@
 @id	ui.off_2	כבוי
 @id	ui.office_document	מסמך אופיס
 @id	ui.office_text_inspection	בדיקת טקסט אופיס
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	אישור
 @id	ui.one_tree_of_notebooks	עץ מחברות אחד
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive ו-SharePoint: טרם נבנו. הפנה את NoteCraft לתיקייה שכבר מופקחת על ידי כלי הסינכרון שלך והיא תהיה אותו הדבר.
-@id	ui.onenote_import	ייבוא OneNote
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	מחברות מקוונות (OneDrive, SharePoint) טרם נבנו. מחברת בתיקייה שכבר מופקחת על ידי כלי הסינכרון שלך מסונכרנת על ידו.
 @id	ui.only_a_list_item_can_be_indented	רק פריט רשימה ניתן להזחה
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	פתח אותו רק אם אתה סומך על הקובץ ועל מי שיצר אותו.
@@ -537,7 +533,6 @@
 @id	ui.pictures	תמונות
 @id	ui.plain	רגיל
 @id	ui.plain_text	טקסט רגיל
-@id	ui.powered_by	באמצעות
 @id	ui.pressure_sensitivity_now_of_100	רגישות ללחץ {now} מתוך 100
 @id	ui.pressure_sensitivity_unavailable	רגישות ללחץ אינה זמינה
 @id	ui.previous	הקודם
@@ -745,7 +740,6 @@
 @id	ui.top	למעלה
 @id	ui.triangle	משולש
 @id	ui.type	סוג
-@id	ui.under_the	מתחת ל-
 @id	ui.undo	ביטול פעולה
 @id	ui.undo_ctrl_z	ביטול פעולה (Ctrl+Z)
 @id	ui.undo_stroke	קו \n

@@ -1782,7 +1782,11 @@ fn big_inner(ui: &mut Ui, icon: Icon, label: &str, tip: &str, menu: bool, on: bo
             _ => t.accent,
         }
     };
-    icons::paint_ribbon(ui, Rect::from_center_size(egui::pos2(rect.center().x, rect.min.y + ICON_Y), vec2(28.0, 28.0)), icon, colour);
+    if icon == Icon::Todo {
+        painter.text(egui::pos2(rect.center().x, rect.min.y + ICON_Y), Align2::CENTER_CENTER, "✅", egui::FontId::proportional(24.0), t.text);
+    } else {
+        icons::paint_ribbon(ui, Rect::from_center_size(egui::pos2(rect.center().x, rect.min.y + ICON_Y), vec2(28.0, 28.0)), icon, colour);
+    }
     for (i, line) in lines.iter().enumerate() {
         #[allow(clippy::cast_precision_loss)]
         let y = rect.min.y + LABEL_Y + i as f32 * LINE_H;
@@ -2926,7 +2930,22 @@ fn tag_row(ui: &mut Ui, tag: Tag, height: f32, t: &Tokens) -> egui::Response {
     if resp.has_focus() {
         painter.rect_stroke(rect.shrink(0.5), 3.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
     }
-    paint_tag(&painter, Rect::from_min_size(egui::pos2(rect.min.x + 2.0, rect.center().y - 9.0), vec2(18.0, 18.0)), tag, t.text, t.accent);
+    let emoji = match tag {
+        Tag::ToDo => "✅",
+        Tag::Important => "⭐",
+        Tag::Question => "❓",
+        Tag::Remember => "🟨",
+        Tag::Definition => "🟩",
+        Tag::Highlight => "🖍️",
+        Tag::Contact => "👤",
+        Tag::Address => "🏠",
+        Tag::Phone => "📞",
+        Tag::Website => "🔗",
+        Tag::Idea => "💡",
+        Tag::Critical => "❗",
+        Tag::Custom(_) => "🏷️",
+    };
+    painter.text(egui::pos2(rect.min.x + 11.0, rect.center().y), Align2::CENTER_CENTER, emoji, egui::FontId::proportional(14.0), t.text);
     // Issue #373: icon, name and shortcut in three columns, the shortcut right-aligned in the quiet
     // colour as a menu draws it, so the names line up and the keys can be scanned on their own.
     // A screen reader still hears the name with its keys.

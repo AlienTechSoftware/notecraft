@@ -777,6 +777,73 @@ fn drawing_over_text_keeps_ink_above_the_page_without_editing_words() {
 }
 
 #[test]
+fn imported_ink_loads_into_the_editable_page_layer() {
+    let t = TempDir::new("ui-imported-ink-layer");
+    let mut s = session(&t);
+    let notebooks = t.path().join("notebooks");
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("import")
+        .join("tests")
+        .join("fixtures")
+        .join("3p")
+        .join("onenote.rs")
+        .join("samples")
+        .join("joplin")
+        .join("desktop_missing_ink.one");
+    let options = notecraft_import::Options::new(source, &notebooks);
+    let mut quiet = |_: &notecraft_import::Event<'_>| {};
+    let report = notecraft_import::run(&options, &mut quiet).expect("import the public ink sample");
+    assert_eq!((report.ink_pages, report.ink_strokes), (1, 14));
+    s.refresh();
+
+    fn find_ink_page(root: &std::path::Path) -> Option<PathBuf> {
+        for entry in std::fs::read_dir(root).ok()? {
+            let path = entry.ok()?.path();
+            if !path.is_dir() {
+                continue;
+            }
+            if path.join("ink.svg").is_file() {
+                return Some(path);
+            }
+            if let Some(page) = find_ink_page(&path) {
+                return Some(page);
+            }
+        }
+        None
+    }
+
+    let page = find_ink_page(&notebooks).expect("the imported drawing page");
+    let mut app = NoteCraftApp::new(s);
+    app.set_redact_paths(true);
+    app.open_path(&page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let before = ask(&mut h, "ui.inspect", json!({})).expect("inspect imported ink");
+    assert_eq!(before["ink"]["strokes"], json!(14), "the imported strokes load into the page layer");
+
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    let page_state = ask(&mut h, "ui.inspect", json!({})).expect("inspect page origin");
+    let origin = page_state["page"]["origin"].as_array().expect("page origin");
+    let (x, y) = (origin[0].as_f64().unwrap_or_default() + 700.0, origin[1].as_f64().unwrap_or_default() + 100.0);
+    ask(&mut h, "ui.press", json!({"x": x, "y": y})).expect("start a new layer stroke");
+    pump(&mut h);
+    ask(&mut h, "ui.move", json!({"x": x + 30.0, "y": y + 10.0})).expect("continue the layer stroke");
+    pump(&mut h);
+    ask(&mut h, "ui.release", json!({"x": x + 30.0, "y": y + 10.0})).expect("finish the layer stroke");
+    settle(&mut h);
+
+    let after = ask(&mut h, "ui.inspect", json!({})).expect("inspect edited imported ink");
+    assert_eq!(after["ink"]["strokes"], json!(15), "the layer keeps all imported strokes and accepts new ink");
+    let (drawing, lost) =
+        notecraft_ink::svg::read(&std::fs::read_to_string(page.join("ink.svg")).expect("saved layer")).expect("read the edited layer");
+    assert_eq!((drawing.strokes.len(), lost), (15, 0), "the edited layer remains fully readable");
+}
+
+#[test]
 fn pen_palette_owns_pointer_input_over_the_page_canvas() {
     let _pixel_test = support::gui::pixel_test();
     let (_t, mut app, sample) = sample_app("ui-ink-below-pen-palette");
@@ -2191,7 +2258,7 @@ fn insert_table_dialog_makes_a_table_of_the_typed_size() {
         assert_eq!(tables(&h), before, "html={html}: zero rows is refused");
         h.state_mut().set_insert_table_size("25", "12");
         settle(&mut h);
-        h.get_by_label("OK").click();
+        h.get_all_by_label("OK").last().expect("New Tag OK").click();
         settle(&mut h);
         let blocks = h.state().editor_blocks();
         let made = blocks.iter().find_map(|b| match b {
@@ -4120,28 +4187,30 @@ fn customize_tags_makes_a_tag_that_goes_on_a_line() {
     h.run_steps(2);
     h.get_by_label("Customize Tags...").click();
     h.run_steps(2);
-    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "New tag name").click();
-    pump(&mut h);
-    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "New tag name").type_text("Ask legal");
+    h.get_by_label("New Tag...").click();
     h.run_steps(2);
-    h.get_by_label("Add tag").click();
-    settle(&mut h);
-    h.get_by_label("Symbol for Ask legal").click();
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Display name:").click();
+    pump(&mut h);
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Display name:").type_text("Ask legal");
+    h.run_steps(2);
+    h.get_by_label("Symbol").click();
     h.run_steps(2);
     h.get_by_label("♣").click();
     h.run_steps(2);
-    h.get_by_label("Colour for Ask legal").click();
+    h.get_by_label("Font Color").click();
     h.run_steps(2);
     h.get_by_label("Red").click();
     h.run_steps(2);
+    h.get_all_by_label("OK").last().expect("New Tag OK").click();
+    h.run_steps(2);
     review(&mut h, "customize_tags");
+    h.get_all_by_label("OK").last().expect("New Tag OK").click();
+    h.run_steps(2);
     let mine = notecraft_model::tag::custom();
     assert!(
         mine.iter().any(|c| c.id == "asklegal" && c.name == "Ask legal" && c.symbol == "♣" && c.color == notecraft_model::NodeColor::Red),
         "the tag is defined: {mine:?}"
     );
-    h.get_by_label("Close").click();
-    h.run_steps(2);
 
     // The tag is in the gallery and goes on the line the caret is in.
     ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
@@ -4159,25 +4228,35 @@ fn customize_tags_makes_a_tag_that_goes_on_a_line() {
     h.run_steps(2);
     h.get_by_label("Customize Tags...").click();
     h.run_steps(2);
-    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Tag name").click();
+    h.get_by_label("Modify Tag...").click();
+    h.run_steps(2);
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Display name:").click();
     pump(&mut h);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     pump(&mut h);
-    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Tag name").type_text("Legal review");
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Display name:").type_text("Legal review");
+    h.run_steps(2);
+    h.get_all_by_label("OK").last().expect("Modify Tag OK").click();
+    h.run_steps(2);
+    h.get_all_by_label("OK").last().expect("Customize Tags OK").click();
     h.run_steps(2);
     assert_eq!(notecraft_model::Tag::parse("asklegal").map(|t| t.label()), Some("Legal review"), "renamed");
     let body = h.state().body().unwrap_or_default().to_string();
     assert!(body.contains("#asklegal NoteCraft pages"), "the line keeps its tag:\n{body}");
 
     // Removed, the line keeps its words.
+    h.get_by_label("More tags").click();
+    h.run_steps(2);
+    h.get_by_label("Customize Tags...").click();
+    h.run_steps(2);
     h.get_by_label("Remove Legal review").click();
+    h.run_steps(2);
+    h.get_all_by_label("OK").last().expect("Customize Tags OK").click();
     h.run_steps(2);
     assert!(notecraft_model::tag::custom().iter().all(|c| c.id != "asklegal"), "removed");
     assert_eq!(notecraft_model::Tag::split("#asklegal NoteCraft").0, None);
     let body = h.state().body().unwrap_or_default().to_string();
     assert!(body.contains("#asklegal NoteCraft pages"), "nothing is taken out of the page:\n{body}");
-    h.get_by_label("Close").click();
-    h.run_steps(2);
 }
 
 /// Issue #290: the pen settings' Eyedropper was "not built". It is a pointer mode started from
@@ -7996,7 +8075,7 @@ fn the_link_dialog_puts_in_edits_and_removes_a_link() {
         ask(&mut h, "ui.text", json!({"text": "https://example.test/plan"})).expect("type the address");
         settle(&mut h);
         review(&mut h, "link_dialog");
-        h.get_by_label("OK").click();
+        h.get_all_by_label("OK").last().expect("New Tag OK").click();
         settle(&mut h);
         h.state_mut().save();
         let body = notecraft_store::page::load_page(page).expect("load").body;
@@ -11800,7 +11879,7 @@ fn paragraph_spacing_opens_room_around_a_paragraph_saves_and_undoes() {
             h.run_steps(3);
             h.state_mut().set_paragraph_spacing_values(before, after, line);
             h.run_steps(2);
-            h.get_by_label("OK").click();
+            h.get_all_by_label("OK").last().expect("New Tag OK").click();
             settle(h);
         };
         caret(&mut h, 2);
@@ -11886,7 +11965,7 @@ fn paragraph_spacing_opens_room_around_a_paragraph_saves_and_undoes() {
         h.run_steps(3);
         h.get_by_label("Reset").click();
         h.run_steps(2);
-        h.get_by_label("OK").click();
+        h.get_all_by_label("OK").last().expect("New Tag OK").click();
         settle(&mut h);
         assert_eq!(saved(0), None, "{format:?}: Reset takes the room off");
         assert!(notecraft_store::page::justified(page).expect("read").is_empty(), "{format:?}");
@@ -11936,7 +12015,7 @@ fn a_least_line_height_opens_up_right_to_left_and_inline_math_paragraphs() {
         h.run_steps(3);
         h.state_mut().set_paragraph_spacing_values("0", "0", "60");
         h.run_steps(2);
-        h.get_by_label("OK").click();
+        h.get_all_by_label("OK").last().expect("New Tag OK").click();
         settle(&mut h);
         assert_eq!(
             notecraft_store::page::justified(page).expect("read").spacing_of(0).map(|s| s.line),
@@ -11959,7 +12038,7 @@ fn a_least_line_height_opens_up_right_to_left_and_inline_math_paragraphs() {
         h.run_steps(3);
         h.get_by_label("Reset").click();
         h.run_steps(2);
-        h.get_by_label("OK").click();
+        h.get_all_by_label("OK").last().expect("New Tag OK").click();
         settle(&mut h);
         caret(&mut h, 2);
         assert!((tail_of(&h) - start).abs() < 1.5, "{format:?} {label}: Reset gives the page its own lines back: {start} vs {}", tail_of(&h));
@@ -15271,7 +15350,7 @@ fn online_video_puts_a_link_to_the_video_at_the_caret() {
         ask(&mut h, "ui.text", json!({"text": "https://youtu.be/dQw4w9WgXcQ"})).expect("type");
         settle(&mut h);
         review(&mut h, "online_video");
-        h.get_by_label("OK").click();
+        h.get_all_by_label("OK").last().expect("New Tag OK").click();
         settle(&mut h);
         h.state_mut().save();
         let body = notecraft_store::page::load_page(page).expect("load").body;
@@ -20567,7 +20646,7 @@ fn the_link_dialog_links_to_a_place_in_the_notebooks() {
         assert!(h.query_all_by_label_contains("Format ideas \u{b7} Page").next().is_none(), "html={html}: only the places with the words");
         h.get_all_by_label_contains("Deep page \u{b7} Page").next().expect("row").click();
         settle(&mut h);
-        h.get_by_label("OK").click();
+        h.get_all_by_label("OK").last().expect("New Tag OK").click();
         settle(&mut h);
         h.state_mut().save();
         let body = notecraft_store::page::load_page(page).expect("load").body;
@@ -21314,7 +21393,7 @@ fn the_date_and_time_below_the_title_can_be_changed_or_hidden() {
         open_menu(&mut h, "26 November 2026");
         h.get_by_label("Show the time").click();
         settle(&mut h);
-        h.get_by_label("OK").click();
+        h.get_all_by_label("OK").last().expect("New Tag OK").click();
         settle(&mut h);
         let saved = || notecraft_store::page::load_page(page).expect("page").body;
         h.state_mut().save_page_now();
@@ -21324,7 +21403,7 @@ fn the_date_and_time_below_the_title_can_be_changed_or_hidden() {
         h.get_by_label("Show the time").click();
         h.get_by_label("Show the date").click();
         settle(&mut h);
-        h.get_by_label("OK").click();
+        h.get_all_by_label("OK").last().expect("New Tag OK").click();
         settle(&mut h);
         h.state_mut().save_page_now();
         let first = saved().lines().next().unwrap_or_default().to_string();
@@ -21335,7 +21414,7 @@ fn the_date_and_time_below_the_title_can_be_changed_or_hidden() {
         open_menu(&mut h, &words);
         h.get_by_label("Show the time").click();
         settle(&mut h);
-        h.get_by_label("OK").click();
+        h.get_all_by_label("OK").last().expect("New Tag OK").click();
         settle(&mut h);
         h.state_mut().save_page_now();
         assert!(!saved().contains(&words) && saved().contains("Words here."), "the line is taken off: {}", saved());
@@ -23333,7 +23412,7 @@ fn a_cut_status_message_opens_whole() {
     let long = "The folder could not be opened because Android did not let NoteCraft read it. The last part of this message is the one that matters: grant access and try again.";
     h.state_mut().alert("status-test", "NoteCraft", long);
     settle(&mut h);
-    h.get_by_label("OK").click();
+    h.get_all_by_label("OK").last().expect("New Tag OK").click();
     settle(&mut h);
     // The footer keeps the whole line as its name, for a screen reader, but shows it cut short.
     let shown = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label_contains("grant access and try again").count();
@@ -23345,7 +23424,7 @@ fn a_cut_status_message_opens_whole() {
         let r = node.rect();
         assert!(r.max.x <= 420.0 + 0.5, "the message is wrapped inside the window: {r:?}");
     }
-    h.get_by_label("OK").click();
+    h.get_all_by_label("OK").last().expect("New Tag OK").click();
     settle(&mut h);
     assert_eq!(shown(&h), footer, "OK closes it");
 }

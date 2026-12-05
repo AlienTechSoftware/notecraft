@@ -354,7 +354,6 @@
 @id	ui.make_subpage	Сделать подстраницей
 @id	ui.make_the_page_larger	Увеличить страницу
 @id	ui.make_the_page_smaller	Уменьшить страницу
-@id	ui.many_thanks_to_its_authors_and_contributors	— большое спасибо авторам и участникам.
 @id	ui.markdown	Markdown
 @id	ui.match_case	С учётом регистра
 @id	ui.math	Математика
@@ -369,7 +368,6 @@
 @id	ui.merge	Объединить
 @id	ui.mermaid	Mermaid
 @id	ui.mint	мята
-@id	ui.mit_license	Лицензия MIT
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT или Apache-2.0, на ваш выбор. Искусство с коалой не подпадает под него; см. ATTRIBUTION.md.
 @id	ui.mode	Режим
 @id	ui.modify_tool	Изменить инструмент
@@ -464,11 +462,9 @@
 @id	ui.off_2	выкл
 @id	ui.office_document	Документ Office
 @id	ui.office_text_inspection	Анализ текста Office
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	ОК
 @id	ui.one_tree_of_notebooks	Одно дерево блокнотов
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive и SharePoint: не реализовано. Укажите NoteCraft на папку, которую уже отслеживает ваш инструмент синхронизации, и всё будет работать.
-@id	ui.onenote_import	Импорт из OneNote
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Онлайн-блокноты (OneDrive, SharePoint) не реализованы. Блокнот в папке, отслеживаемой вашим инструментом синхронизации, будет синхронизироваться этим инструментом.
 @id	ui.only_a_list_item_can_be_indented	Отступить можно только элемент списка
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Открывайте его только если вы доверяете файлу и человеку, который его создал.
@@ -537,7 +533,6 @@
 @id	ui.pictures	Изображения
 @id	ui.plain	Обычный
 @id	ui.plain_text	Простой текст
-@id	ui.powered_by	Работает на базе
 @id	ui.pressure_sensitivity_now_of_100	Чувствительность к давлению {now} из 100
 @id	ui.pressure_sensitivity_unavailable	Чувствительность к давлению недоступна
 @id	ui.previous	Предыдущий
@@ -745,7 +740,6 @@
 @id	ui.top	Верх
 @id	ui.triangle	Треугольник
 @id	ui.type	Тип
-@id	ui.under_the	под
 @id	ui.undo	Отменить
 @id	ui.undo_ctrl_z	Отменить (Ctrl+Z)
 @id	ui.undo_stroke	Отменить\nstroke

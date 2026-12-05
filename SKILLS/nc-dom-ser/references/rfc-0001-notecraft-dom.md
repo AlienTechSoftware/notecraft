@@ -1,3 +1,6 @@
+> **Moved.** This RFC now lives at `docs/rfc/dom-ser/0001-notecraft-dom.md` in the repository.
+> This file is kept only as a pointer and will be removed once every reference is updated.
+
 # RFC 0001: The NoteCraft document object model (DOM)
 
 | Field | Value |
