@@ -87,9 +87,66 @@ impl Fling {
     }
 }
 
+/// Turns a precision touchpad's wheel events into point deltas before egui reads them (issue
+/// #710). A Windows precision touchpad reports ordinary wheel events in fractions of a line, with
+/// no phase, and keeps sending them after the fingers lift as its own momentum. egui smooths
+/// line events as a mouse wheel's, paying them out by a fraction of the backlog each frame, so
+/// uneven frames (pictures decoding as they come into view) turned that momentum into waves of
+/// speed. As points of the same length they reach the page as they come and follow the system's
+/// own momentum. A real mouse wheel's whole notches stay lines, and keep egui's smoothing.
+/// `line` is how many points a line is (egui's `line_scroll_speed`).
+pub fn touchpad_lines_to_points(events: &mut [egui::Event], line: f32) {
+    for event in events {
+        if let egui::Event::MouseWheel { unit, delta, modifiers, .. } = event
+            && *unit == egui::MouseWheelUnit::Line
+            && !modifiers.ctrl
+            && !modifiers.command
+            && (delta.x.fract() != 0.0 || delta.y.fract() != 0.0)
+        {
+            *unit = egui::MouseWheelUnit::Point;
+            *delta *= line;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn wheel(unit: egui::MouseWheelUnit, delta: Vec2) -> egui::Event {
+        egui::Event::MouseWheel {
+            unit,
+            delta,
+            phase: egui::TouchPhase::Move,
+            modifiers: egui::Modifiers::NONE,
+            source: egui::MouseWheelSource::Trackpad,
+        }
+    }
+
+    #[test]
+    fn a_touchpad_s_fractional_lines_reach_the_page_as_points() {
+        let mut events = vec![wheel(egui::MouseWheelUnit::Line, Vec2::new(0.0, -0.35)), wheel(egui::MouseWheelUnit::Line, Vec2::new(0.25, 0.0))];
+        touchpad_lines_to_points(&mut events, 40.0);
+        assert_eq!(events, vec![wheel(egui::MouseWheelUnit::Point, Vec2::new(0.0, -14.0)), wheel(egui::MouseWheelUnit::Point, Vec2::new(10.0, 0.0))]);
+    }
+
+    #[test]
+    fn a_mouse_wheel_s_whole_notches_stay_lines_and_other_events_are_untouched() {
+        let notch = wheel(egui::MouseWheelUnit::Line, Vec2::new(0.0, -1.0));
+        let points = wheel(egui::MouseWheelUnit::Point, Vec2::new(0.0, -3.5));
+        let page = wheel(egui::MouseWheelUnit::Page, Vec2::new(0.0, 0.5));
+        let zoom = egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: Vec2::new(0.0, 0.3),
+            phase: egui::TouchPhase::Move,
+            modifiers: egui::Modifiers::CTRL,
+            source: egui::MouseWheelSource::Trackpad,
+        };
+        let key = egui::Event::Text("a".into());
+        let mut events = vec![notch.clone(), points.clone(), page.clone(), zoom.clone(), key.clone()];
+        touchpad_lines_to_points(&mut events, 40.0);
+        assert_eq!(events, vec![notch, points, page, zoom, key], "a Ctrl+wheel zoom keeps its unit too");
+    }
 
     /// Swipes `per_frame` points a frame for `frames` frames at 60 a second, then lifts.
     fn swipe(f: &mut Fling, per_frame: Vec2, frames: usize) -> f64 {
