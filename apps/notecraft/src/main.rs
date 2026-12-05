@@ -345,6 +345,10 @@ fn main() -> eframe::Result {
                     notecraft_setup::install_edition(&setup_payload, notebooks_root, format).map_err(|error| error.to_string())
                 })
                 .with_clipboard(clipboard);
+            // A newer bundled Welcome notebook replaces the installed copy when it is
+            // untouched, or asks once when it was changed. First-use setup is untouched:
+            // the wizard asks about the notebook itself.
+            app.check_welcome_notebook_update(env!("CARGO_PKG_VERSION"));
             for (key, message) in startup_alerts.drain(..) {
                 app.alert(key, "NoteCraft", &message);
             }

@@ -286,6 +286,17 @@ const INDENT: f32 = 14.0;
 const WIZARD_SCREEN_MARGIN: f32 = 2.0 * (16.0 + 2.0 + 8.0);
 /// The height kept below the wizard's scrolling body for its Back, Next and Finish buttons.
 const WIZARD_BUTTON_ROW: f32 = 56.0;
+/// The height kept above the wizard's scrolling body for its close button.
+const WIZARD_CLOSE_ROW: f32 = 36.0;
+
+/// The folder name of the installed Welcome notebook, matching `notecraft_setup::NOTEBOOK_NAME`.
+const WELCOME_NOTEBOOK_DIR: &str = "welcome-to-notecraft";
+/// Settings keys for the Welcome notebook update check: the installed edition's version,
+/// a hash of its files at install time, and the version the update prompt was already
+/// shown for. See `NoteCraftApp::check_welcome_notebook_update`.
+const WELCOME_NOTEBOOK_VERSION_KEY: &str = "welcome_notebook_version";
+const WELCOME_NOTEBOOK_MANIFEST_KEY: &str = "welcome_notebook_manifest";
+const WELCOME_NOTEBOOK_PROMPTED_VERSION_KEY: &str = "welcome_notebook_prompted_version";
 
 /// One result of a History search (Recent Edits, Find by Author; issue #382): the page's title as
 /// the link that opens it, and under it where it is and when it was last changed, so two pages
@@ -1822,6 +1833,12 @@ enum Dialog {
         add_demo: bool,
         error: Option<String>,
     },
+    /// The bundled Welcome notebook is newer than the installed copy, and the installed
+    /// copy was changed: update it (replacing the person's edits) or keep it.
+    WelcomeNotebookUpdate {
+        version: String,
+        error: Option<String>,
+    },
     /// A problem told to the user in a box.    /// A problem told to the user in a box. Ticking "do not alert me again" stops the box for
     /// this `key` for the rest of the session; the status line still says what happened.
     Alert {
@@ -2642,17 +2659,7 @@ impl NoteCraftApp {
         self.session.settings.set("telemetry_level", level).map_err(|error| error.to_string())?;
         self.session.settings.set_default_format(format).map_err(|error| error.to_string())?;
         if add_demo {
-            self.save_now();
-            if self.is_dirty() {
-                return Err("the current page could not be saved before replacing the Welcome notebook".to_string());
-            }
-            let installed = {
-                let setup = self.welcome_notebook_setup.as_mut().ok_or_else(|| "the bundled Welcome notebook setup is unavailable".to_string())?;
-                setup(self.session.root(), format.id())?
-            };
-            self.editor = None;
-            self.pad = None;
-            self.session.refresh();
+            let installed = self.install_welcome_notebook(format)?;
             self.status_is_error = false;
             self.open_path(&installed.join("00-start/welcome").to_string_lossy());
             if self.status_is_error {
@@ -2661,6 +2668,152 @@ impl NoteCraftApp {
         }
         self.session.settings.set("privacy_welcome_seen", "true").map_err(|error| error.to_string())?;
         Ok(())
+    }
+
+    /// Replaces the installed Welcome notebook with the bundled edition, in the given
+    /// format. Saves the open page first and refuses when it cannot be saved, so the
+    /// replacement never strands unsaved work. Records the installed version and a hash
+    /// of its files, so a later release can tell whether the notebook was changed since
+    /// it was installed; a failed record leaves it unrecorded, and the next update asks
+    /// instead of silently replacing.
+    fn install_welcome_notebook(&mut self, format: PageFormat) -> Result<PathBuf, String> {
+        self.save_now();
+        if self.is_dirty() {
+            return Err("the current page could not be saved before replacing the Welcome notebook".to_string());
+        }
+        let installed = {
+            let setup = self.welcome_notebook_setup.as_mut().ok_or_else(|| "the bundled Welcome notebook setup is unavailable".to_string())?;
+            setup(self.session.root(), format.id())?
+        };
+        self.editor = None;
+        self.pad = None;
+        self.session.refresh();
+        Self::record_welcome_notebook(&self.session.settings, &installed);
+        Ok(installed)
+    }
+
+    /// Records the installed Welcome notebook's version and manifest. Best-effort: a
+    /// failed record leaves the notebook unrecorded, and the next update asks instead of
+    /// silently replacing.
+    fn record_welcome_notebook(settings: &notecraft_store::Settings, installed: &Path) {
+        if settings.set(WELCOME_NOTEBOOK_VERSION_KEY, crate::backstage::VERSION).is_err() {
+            log::warn!("could not record the Welcome notebook version");
+            return;
+        }
+        match Self::welcome_notebook_manifest(installed) {
+            Ok(manifest) => {
+                let _ = settings.set(WELCOME_NOTEBOOK_MANIFEST_KEY, &manifest);
+            }
+            Err(error) => log::warn!("could not record the Welcome notebook manifest: {error}"),
+        }
+    }
+
+    /// Aggregate SHA-256 of a directory tree, for telling whether the installed Welcome
+    /// notebook was changed since it was installed. Sorted relative paths; each file
+    /// contributes its contents' hash, each directory and link its path, so a file the
+    /// person added, or a link they made, counts as a change. Contents only: times and
+    /// permissions do not matter. A read failure is an error, so a tree that cannot be
+    /// read is treated as changed, never as untouched.
+    fn welcome_notebook_manifest(dir: &Path) -> Result<String, String> {
+        use sha2::Digest;
+        fn visit(dir: &Path, base: &Path, hasher: &mut sha2::Sha256) -> Result<(), String> {
+            use sha2::Digest;
+            let mut entries: Vec<PathBuf> = std::fs::read_dir(dir)
+                .map_err(|error| format!("could not list {}: {error}", dir.display()))?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| format!("could not list {}: {error}", dir.display()))?
+                .into_iter()
+                .map(|entry| entry.path())
+                .collect();
+            entries.sort();
+            for path in entries {
+                let relative = path.strip_prefix(base).map_err(|_| format!("{} is not under {}", path.display(), base.display()))?;
+                let relative = relative.to_string_lossy();
+                let kind = std::fs::symlink_metadata(&path).map_err(|error| format!("could not read {}: {error}", path.display()))?;
+                if kind.file_type().is_symlink() {
+                    let target = std::fs::read_link(&path).map_err(|error| format!("could not read {}: {error}", path.display()))?;
+                    hasher.update(format!("L {relative} -> {}\n", target.display()));
+                } else if kind.is_dir() {
+                    hasher.update(format!("D {relative}\n"));
+                    visit(&path, base, hasher)?;
+                } else {
+                    let mut file = std::fs::File::open(&path).map_err(|error| format!("could not read {}: {error}", path.display()))?;
+                    let mut file_hasher = sha2::Sha256::new();
+                    std::io::copy(&mut file, &mut file_hasher).map_err(|error| format!("could not read {}: {error}", path.display()))?;
+                    hasher.update(format!("F {relative} {:x}\n", file_hasher.finalize()));
+                }
+            }
+            Ok(())
+        }
+        let mut hasher = sha2::Sha256::new();
+        visit(dir, dir, &mut hasher)?;
+        Ok(format!("{:x}", hasher.finalize()))
+    }
+
+    /// The edition the installed Welcome notebook is in: the welcome page's file says
+    /// which one it is. Falls back to the saved default format when the page is gone
+    /// (the person deleted it, so the update asks anyway).
+    fn installed_welcome_format(&self) -> PageFormat {
+        let welcome = self.session.root().join(WELCOME_NOTEBOOK_DIR).join("00-start/welcome");
+        if welcome.join("index.html").is_file() {
+            PageFormat::Html
+        } else if welcome.join("index.md").is_file() {
+            PageFormat::Cmgfm
+        } else {
+            self.session.settings.global_format().0
+        }
+    }
+
+    /// Checks whether the bundled Welcome notebook is newer than the installed one, for
+    /// a user whose first-use setup is already done. First-use setup is untouched: the
+    /// wizard asks about the notebook itself.
+    ///
+    /// When the installed copy is untouched, it is replaced silently. When it was
+    /// changed, or its version was never recorded, a prompt asks once for this version.
+    /// A missing notebook, or a bundled version that is not newer, does nothing. The
+    /// check runs at startup, whatever installed the app: it reads the installed
+    /// version from settings, never an installer marker.
+    pub fn check_welcome_notebook_update(&mut self, bundled_version: &str) {
+        if self.session.settings.first_use_pending() {
+            return;
+        }
+        let installed_dir = self.session.root().join(WELCOME_NOTEBOOK_DIR);
+        if !installed_dir.is_dir() {
+            if self.session.settings.get(WELCOME_NOTEBOOK_VERSION_KEY).is_some() {
+                let _ = self.session.settings.set(WELCOME_NOTEBOOK_VERSION_KEY, "");
+                let _ = self.session.settings.set(WELCOME_NOTEBOOK_MANIFEST_KEY, "");
+            }
+            return;
+        }
+        let Some(bundled) = crate::update::parse_version(bundled_version) else {
+            return;
+        };
+        let bundled_version = bundled.to_string();
+        let installed_version = self.session.settings.get(WELCOME_NOTEBOOK_VERSION_KEY).unwrap_or_default();
+        if !crate::update::is_newer(&bundled, &installed_version) {
+            return;
+        }
+        let untouched = match self.session.settings.get(WELCOME_NOTEBOOK_MANIFEST_KEY) {
+            Some(stored) => Self::welcome_notebook_manifest(&installed_dir).is_ok_and(|current| current == stored),
+            None => false,
+        };
+        if untouched {
+            if let Err(error) = self.install_welcome_notebook(self.installed_welcome_format()) {
+                self.alert(
+                    "welcome-notebook-update",
+                    "NoteCraft",
+                    &crate::i18n::format_message_id("ui.welcome_notebook_action_failed", &[("error", &error)]),
+                );
+            }
+            return;
+        }
+        if self.session.settings.get(WELCOME_NOTEBOOK_PROMPTED_VERSION_KEY).as_deref() == Some(bundled_version.as_str()) {
+            return;
+        }
+        let _ = self.session.settings.set(WELCOME_NOTEBOOK_PROMPTED_VERSION_KEY, &bundled_version);
+        if self.dialog.is_none() {
+            self.dialog = Some(Dialog::WelcomeNotebookUpdate { version: bundled_version, error: None });
+        }
     }
 
     pub fn session(&self) -> &Session {
@@ -15782,6 +15935,7 @@ impl NoteCraftApp {
                 let mut back = false;
                 let mut next = false;
                 let mut finish = false;
+                let mut close = false;
                 let last_step: u8 = 4;
                 let escape = ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
                 let backdrop = modal_backdrop(ctx, "first-use-wizard-modal-backdrop");
@@ -15806,7 +15960,7 @@ impl NoteCraftApp {
                 let screen = ctx.content_rect();
                 let width = (screen.width() - WIZARD_SCREEN_MARGIN).clamp(1.0, 520.0);
                 let banner_width = width.min(480.0);
-                let body_height = (screen.height() - WIZARD_SCREEN_MARGIN - WIZARD_BUTTON_ROW).max(80.0);
+                let body_height = (screen.height() - WIZARD_SCREEN_MARGIN - WIZARD_BUTTON_ROW - WIZARD_CLOSE_ROW).max(80.0);
                 egui::Window::new(title.as_str())
                     .title_bar(false)
                     .collapsible(false)
@@ -15819,6 +15973,11 @@ impl NoteCraftApp {
                         stay_above(ui, backdrop);
                         ui.set_min_width(width);
                         ui.set_max_width(width);
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {
+                            if ui.button("×").clicked() {
+                                close = true;
+                            }
+                        });
                         egui::ScrollArea::vertical().max_height(body_height).auto_shrink([false, true]).show(ui, |ui| {
                             if *step == 0 {
                                 ui.add(egui::Image::from_bytes(banner_uri, banner_bytes).fit_to_exact_size(vec2(banner_width, banner_width / 2.0)));
@@ -15896,6 +16055,62 @@ impl NoteCraftApp {
                     let level = level.clone();
                     match self.finish_first_use_wizard(&level, *format, *add_demo) {
                         Ok(()) => keep = false,
+                        Err(message) => *error = Some(message),
+                    }
+                }
+                if close {
+                    // Closing skips setup without installing the demo notebook. Marking
+                    // setup seen keeps the wizard from opening again on the next launch.
+                    let _ = self.session.settings.set("privacy_welcome_seen", "true");
+                    keep = false;
+                }
+            }
+            Dialog::WelcomeNotebookUpdate { version, error } => {
+                let mut update = false;
+                let mut keep_mine = false;
+                let escape = ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
+                let backdrop = modal_backdrop(ctx, "welcome-notebook-update-modal-backdrop");
+                egui::Window::new(crate::tl_id!("ui.welcome_notebook_update_title"))
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        stay_above(ui, backdrop);
+                        modal_title(ui, &self.tokens, crate::tl_id!("ui.welcome_notebook_update_title"));
+                        let width = message_width(ctx);
+                        ui.set_min_width(width);
+                        ui.set_max_width(width);
+                        ui.label(crate::i18n::format_message_id("ui.welcome_notebook_update_body", &[("version", version.as_str())]));
+                        ui.add_space(6.0);
+                        ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
+                        if let Some(message) = error {
+                            ui.add_space(8.0);
+                            ui.colored_label(
+                                self.tokens.warn,
+                                crate::i18n::format_message_id("ui.welcome_notebook_action_failed", &[("error", message.as_str())]),
+                            );
+                        }
+                        ui.add_space(14.0);
+                        ui.horizontal(|ui| {
+                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.welcome_notebook_keep_mine"), false).clicked() {
+                                keep_mine = true;
+                            }
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                if modal_button(ui, &self.tokens, crate::tl_id!("ui.welcome_notebook_update"), true).clicked() {
+                                    update = true;
+                                }
+                            });
+                        });
+                    });
+                if escape || keep_mine {
+                    keep = false;
+                }
+                if update {
+                    match self.install_welcome_notebook(self.installed_welcome_format()) {
+                        Ok(_) => keep = false,
                         Err(message) => *error = Some(message),
                     }
                 }
@@ -19870,6 +20085,133 @@ mod alert_tests {
         let _ = app.finish_first_use_wizard("none", PageFormat::Cmgfm, true);
 
         assert_eq!(installed_format.borrow().as_str(), "cmgfm", "the chosen format reaches the install");
+    }
+
+    #[test]
+    fn welcome_notebook_manifest_tells_changed_files_apart() {
+        let t = notecraft_store::testing::TempDir::new("welcome-manifest");
+        let first = t.path().join("first");
+        let second = t.path().join("second");
+        for root in [&first, &second] {
+            std::fs::create_dir_all(root.join("00-start/welcome")).expect("tree");
+            std::fs::write(root.join("00-start/welcome/index.html"), "welcome").expect("page");
+            std::fs::write(root.join("_node.toml"), "node").expect("node");
+        }
+        let manifest = NoteCraftApp::welcome_notebook_manifest(&first).expect("manifest");
+        assert_eq!(NoteCraftApp::welcome_notebook_manifest(&second).expect("same tree"), manifest, "identical trees share a manifest");
+        std::fs::write(second.join("00-start/welcome/index.html"), "welcome, edited").expect("edit");
+        assert_ne!(NoteCraftApp::welcome_notebook_manifest(&second).expect("changed tree"), manifest, "an edited page changes the manifest");
+        std::fs::write(second.join("00-start/welcome/index.html"), "welcome").expect("restore");
+        std::fs::write(second.join("extra.txt"), "added").expect("added file");
+        assert_ne!(NoteCraftApp::welcome_notebook_manifest(&second).expect("added file"), manifest, "an added file changes the manifest");
+    }
+
+    #[test]
+    fn welcome_notebook_install_records_version_and_manifest() {
+        let t = notecraft_store::testing::TempDir::new("welcome-record-install");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let session = Session::new(&t.path().join("notebooks"), settings.clone()).expect("session");
+        let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|root, _format| {
+            let installed = root.join("welcome-to-notecraft");
+            std::fs::create_dir_all(installed.join("00-start/welcome")).map_err(|error| error.to_string())?;
+            std::fs::write(installed.join("00-start/welcome/index.html"), "welcome").map_err(|error| error.to_string())?;
+            Ok(installed)
+        });
+        // Opening the fake folder's page can fail; the install and its record happen first.
+        let _ = app.finish_first_use_wizard("none", PageFormat::Html, true);
+        assert_eq!(settings.get("welcome_notebook_version").as_deref(), Some(crate::backstage::VERSION), "the installed version is recorded");
+        let installed = t.path().join("notebooks/welcome-to-notecraft");
+        assert_eq!(
+            settings.get("welcome_notebook_manifest").as_deref(),
+            Some(NoteCraftApp::welcome_notebook_manifest(&installed).expect("manifest").as_str()),
+            "the manifest follows the installed tree"
+        );
+    }
+
+    #[test]
+    fn welcome_notebook_update_is_silent_when_untouched() {
+        let t = notecraft_store::testing::TempDir::new("welcome-update-silent");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("settings");
+        let notebooks = t.path().join("notebooks");
+        let installed = notebooks.join("welcome-to-notecraft");
+        std::fs::create_dir_all(installed.join("00-start/welcome")).expect("installed tree");
+        std::fs::write(installed.join("00-start/welcome/index.html"), "old welcome").expect("old page");
+        let manifest = NoteCraftApp::welcome_notebook_manifest(&installed).expect("manifest");
+        settings.set("welcome_notebook_version", "0.0.29").expect("old version");
+        settings.set("welcome_notebook_manifest", &manifest).expect("manifest");
+        let session = Session::new(&notebooks, settings.clone()).expect("session");
+        let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(move |root, _format| {
+            let installed = root.join("welcome-to-notecraft");
+            std::fs::create_dir_all(installed.join("00-start/welcome")).map_err(|error| error.to_string())?;
+            std::fs::write(installed.join("00-start/welcome/index.html"), "new welcome").map_err(|error| error.to_string())?;
+            Ok(installed)
+        });
+        app.check_welcome_notebook_update("0.0.30");
+        assert!(app.dialog.is_none(), "an untouched notebook updates without asking");
+        assert_eq!(settings.get("welcome_notebook_version").as_deref(), Some(crate::backstage::VERSION), "the installed version is recorded");
+        assert_eq!(std::fs::read_to_string(installed.join("00-start/welcome/index.html")).expect("new page"), "new welcome");
+        assert_eq!(
+            settings.get("welcome_notebook_manifest").as_deref(),
+            Some(NoteCraftApp::welcome_notebook_manifest(&installed).expect("new manifest").as_str()),
+            "the manifest follows the new edition"
+        );
+    }
+
+    #[test]
+    fn welcome_notebook_update_prompts_when_edited() {
+        let t = notecraft_store::testing::TempDir::new("welcome-update-prompt");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("settings");
+        let notebooks = t.path().join("notebooks");
+        let installed = notebooks.join("welcome-to-notecraft");
+        std::fs::create_dir_all(installed.join("00-start/welcome")).expect("installed tree");
+        std::fs::write(installed.join("00-start/welcome/index.html"), "old welcome").expect("old page");
+        let manifest = NoteCraftApp::welcome_notebook_manifest(&installed).expect("manifest");
+        settings.set("welcome_notebook_version", "0.0.29").expect("old version");
+        settings.set("welcome_notebook_manifest", &manifest).expect("manifest");
+        std::fs::write(installed.join("00-start/welcome/index.html"), "my notes").expect("edit");
+        let called = std::rc::Rc::new(std::cell::Cell::new(false));
+        let called_flag = called.clone();
+        let session = Session::new(&notebooks, settings.clone()).expect("session");
+        let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(move |_, _| {
+            called_flag.set(true);
+            Err("must not install".to_string())
+        });
+        app.check_welcome_notebook_update("0.0.30");
+        assert!(matches!(app.dialog, Some(Dialog::WelcomeNotebookUpdate { ref version, .. }) if version == "0.0.30"), "an edited notebook asks once");
+        assert!(!called.get(), "asking does not install");
+        assert_eq!(settings.get("welcome_notebook_prompted_version").as_deref(), Some("0.0.30"), "asking records the version");
+        assert_eq!(
+            std::fs::read_to_string(installed.join("00-start/welcome/index.html")).expect("kept page"),
+            "my notes",
+            "asking does not replace the notebook"
+        );
+    }
+
+    #[test]
+    fn welcome_notebook_update_asks_once_per_version() {
+        let t = notecraft_store::testing::TempDir::new("welcome-update-once");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("settings");
+        let notebooks = t.path().join("notebooks");
+        let installed = notebooks.join("welcome-to-notecraft");
+        std::fs::create_dir_all(installed.join("00-start/welcome")).expect("installed tree");
+        std::fs::write(installed.join("00-start/welcome/index.html"), "old welcome").expect("old page");
+        settings.set("welcome_notebook_version", "0.0.29").expect("old version");
+        settings.set("welcome_notebook_manifest", "stale").expect("stale manifest");
+        let session = Session::new(&notebooks, settings.clone()).expect("session");
+        let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|_, _| Err("must not install".to_string()));
+        app.check_welcome_notebook_update("0.0.30");
+        assert!(matches!(app.dialog, Some(Dialog::WelcomeNotebookUpdate { .. })), "asks the first time");
+        app.dialog = None;
+        app.check_welcome_notebook_update("0.0.30");
+        assert!(app.dialog.is_none(), "does not ask again for the same version");
+        app.check_welcome_notebook_update("0.0.31");
+        assert!(
+            matches!(app.dialog, Some(Dialog::WelcomeNotebookUpdate { ref version, .. }) if version == "0.0.31"),
+            "asks again for a newer version"
+        );
     }
 
     /// `--first-use` writes `privacy_welcome_seen = ""` and keeps every other setting.
