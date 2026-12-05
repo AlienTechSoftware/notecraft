@@ -96,11 +96,11 @@ fn visit(dir: &Path, base: &Path, entries: &mut Vec<(PathBuf, Entry)>) -> io::Re
             .strip_prefix(base)
             .map_err(|_| io::Error::new(io::ErrorKind::Other, format!("{} is not under {}", path.display(), base.display())))?
             .to_path_buf();
-        let kind = std::fs::symlink_metadata(&path)
-            .map_err(|error| io::Error::new(error.kind(), format!("could not read {}: {error}", path.display())))?;
+        let kind =
+            std::fs::symlink_metadata(&path).map_err(|error| io::Error::new(error.kind(), format!("could not read {}: {error}", path.display())))?;
         if kind.file_type().is_symlink() {
-            let target = std::fs::read_link(&path)
-                .map_err(|error| io::Error::new(error.kind(), format!("could not read {}: {error}", path.display())))?;
+            let target =
+                std::fs::read_link(&path).map_err(|error| io::Error::new(error.kind(), format!("could not read {}: {error}", path.display())))?;
             entries.push((relative, Entry::Link(target)));
         } else if kind.is_dir() {
             entries.push((relative, Entry::Dir));

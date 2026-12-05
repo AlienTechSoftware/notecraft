@@ -28,12 +28,7 @@ pub fn install_edition(payload: &Path, notebooks_root: &Path, format: &str) -> i
 /// reports no replacement and the installed tree is left as it was, so the caller can
 /// ask the person instead. Returns the installed notebook folder, or `None` when the
 /// tree changed.
-pub fn install_edition_if_unchanged(
-    payload: &Path,
-    notebooks_root: &Path,
-    format: &str,
-    expected_manifest: &str,
-) -> io::Result<Option<PathBuf>> {
+pub fn install_edition_if_unchanged(payload: &Path, notebooks_root: &Path, format: &str, expected_manifest: &str) -> io::Result<Option<PathBuf>> {
     install_guarded(payload, notebooks_root, format, Some(expected_manifest))
 }
 
@@ -43,12 +38,7 @@ pub fn install_edition_if_unchanged(
 /// tree is checked again after the swap, before its backup is deleted: a write that
 /// landed between the first check and the swap is caught by the second check, and the
 /// previous tree is restored. A tree that cannot be read counts as changed.
-fn install_guarded(
-    payload: &Path,
-    notebooks_root: &Path,
-    format: &str,
-    expected_manifest: Option<&str>,
-) -> io::Result<Option<PathBuf>> {
+fn install_guarded(payload: &Path, notebooks_root: &Path, format: &str, expected_manifest: Option<&str>) -> io::Result<Option<PathBuf>> {
     validate_edition(payload, format)?;
     let destination = notebooks_root.join(NOTEBOOK_NAME);
     if std::fs::symlink_metadata(&destination).is_ok_and(|metadata| metadata.file_type().is_symlink()) {

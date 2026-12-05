@@ -2638,10 +2638,7 @@ impl NoteCraftApp {
     /// installed notebook folder, or nothing when the guarded upgrade found the tree
     /// changed and replaced nothing. The wizard opens once: on the first launch after installation, or
     /// after the preferences are reset. It does not reopen for later versions.
-    pub fn with_welcome_notebook_setup(
-        mut self,
-        setup: impl FnMut(&Path, &str, Option<&str>) -> Result<Option<PathBuf>, String> + 'static,
-    ) -> Self {
+    pub fn with_welcome_notebook_setup(mut self, setup: impl FnMut(&Path, &str, Option<&str>) -> Result<Option<PathBuf>, String> + 'static) -> Self {
         self.welcome_notebook_setup = Some(Box::new(setup));
         self
     }
@@ -2682,9 +2679,8 @@ impl NoteCraftApp {
     /// it was installed; a failed record leaves it unrecorded, and the next update asks
     /// instead of silently replacing.
     fn install_welcome_notebook(&mut self, format: PageFormat) -> Result<PathBuf, String> {
-        let installed = self
-            .run_welcome_notebook_setup(format, None)?
-            .ok_or_else(|| "the bundled Welcome notebook setup reported no install".to_string())?;
+        let installed =
+            self.run_welcome_notebook_setup(format, None)?.ok_or_else(|| "the bundled Welcome notebook setup reported no install".to_string())?;
         self.finish_welcome_notebook_install(&installed);
         Ok(installed)
     }
@@ -20087,8 +20083,8 @@ mod alert_tests {
         let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
         settings.set("privacy_welcome_seen", "true").expect("settings");
         let upgraded = Session::new(&t.path().join("notebooks"), settings.clone()).expect("upgraded session");
-        let upgraded = NoteCraftApp::new(upgraded)
-            .with_welcome_notebook_setup(|root, _format, _expected| Ok(Some(root.join("welcome-to-notecraft"))));
+        let upgraded =
+            NoteCraftApp::new(upgraded).with_welcome_notebook_setup(|root, _format, _expected| Ok(Some(root.join("welcome-to-notecraft"))));
         assert!(upgraded.dialog.is_none(), "an existing user is not shown the wizard again for a later version");
 
         // A fresh install opens the wizard at the welcome page; finishing it saves every answer.
