@@ -7167,7 +7167,6 @@ impl NoteCraftApp {
                 self.page_prefs,
                 &quick_notes,
                 self.update_check_off,
-                self.session.settings.welcome_notebook_update_prompt(),
                 &update,
                 &mut copy,
                 &mut account,
@@ -7262,14 +7261,6 @@ impl NoteCraftApp {
                     match self.session.settings.set("update_check_off_at_start", if off { "true" } else { "false" }) {
                         Ok(()) => self.update_check_off = off,
                         Err(e) => self.complain(&crate::i18n::format_message_id("ui.update_check_not_saved", &[("error", &e.to_string())])),
-                    }
-                }
-                backstage::Act::SetWelcomeNotebookUpdatePrompt(enabled) => {
-                    if let Err(error) = self.session.settings.set_welcome_notebook_update_prompt(enabled) {
-                        self.complain(&crate::i18n::format_message_id(
-                            "ui.welcome_notebook_update_prompt_not_saved",
-                            &[("error", &error.to_string())],
-                        ));
                     }
                 }
                 backstage::Act::ChooseNotebooksFolder => self.choose_default_notebooks_folder(),
@@ -19883,14 +19874,19 @@ mod alert_tests {
 
     /// `--first-use` writes `privacy_welcome_seen = ""` and keeps every other setting.
     #[test]
-    fn first_use_flag_value_shows_the_privacy_welcome_again() {
+    fn first_use_flag_value_opens_setup_with_the_saved_choices() {
         let t = notecraft_store::testing::TempDir::new("privacy-first-use-flag");
         let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
         settings.set("privacy_welcome_seen", "").expect("settings");
         settings.set("theme_mode", "dark").expect("settings");
+        settings.set("telemetry_level", "warning").expect("save logging choice");
+        settings.set_default_format(PageFormat::Cmgfm).expect("save format choice");
         let session = Session::new(&t.path().join("notebooks"), settings).expect("session");
         let app = NoteCraftApp::new(session);
-        assert!(matches!(app.dialog, Some(Dialog::FirstUseWizard { .. })), "an emptied key counts as not seen");
+        assert!(
+            matches!(app.dialog, Some(Dialog::FirstUseWizard { step: 0, ref level, format: PageFormat::Cmgfm, .. }) if level == "warning"),
+            "the reopened wizard starts with the saved logging level and format"
+        );
         assert_eq!(app.session.settings.get("theme_mode").as_deref(), Some("dark"), "other settings are kept");
     }
 
@@ -19908,7 +19904,7 @@ mod alert_tests {
         let app1 = NoteCraftApp::new(session1);
         assert!(app1.dialog.is_none(), "Dialog should not show when privacy_welcome_seen is set");
 
-        // Delete the settings file (simulates what run.cmd does with --first-use)
+        // Removing the settings file resets all preferences.
         let _ = std::fs::remove_file(&settings_path);
 
         // Create new settings from deleted file (triggers fresh initialization)
