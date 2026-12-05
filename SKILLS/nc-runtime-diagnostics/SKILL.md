@@ -4,7 +4,7 @@ description: Diagnose NoteCraft runtime failures using its local logs, telemetry
 license: MIT
 metadata:
   version: "0.0.20261101"
-  related_skills: [nc-prod, nc-code-rust, nc-devx, nc-arch, nc-reelase-signoff]
+  related_skills: [nc-prod, nc-code-rust, nc-devx, nc-arch, nc-release-signoff]
 ---
 
 # nc-runtime-diagnostics
@@ -42,7 +42,7 @@ It does not own product policy. Route as follows:
   quality;
 - `nc-devx`: developer machine setup, WSLg, build profiles, hooks, and CI;
 - `nc-arch`: ownership and lifecycle of the engine `Session` and data flow;
-- `nc-reelase-signoff`: release verification and evidence requirements.
+- `nc-release-signoff`: release verification and evidence requirements.
 
 ## Core invariants
 
