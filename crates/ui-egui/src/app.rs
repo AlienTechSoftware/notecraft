@@ -1981,6 +1981,7 @@ pub struct NoteCraftApp {
     #[cfg(feature = "voice")]
     voice: voice::VoiceUi,
     session: Session,
+    host_default_notebooks_root: Option<PathBuf>,
     /// Writes autosaves off the window's thread (see [`crate::saver`]).
     saver: crate::saver::Saver,
     /// The name File > Account keeps, which every save notes in the page it changed (issues
@@ -2420,6 +2421,7 @@ impl NoteCraftApp {
         saver.set_author(author_name.clone());
         NoteCraftApp {
             session,
+            host_default_notebooks_root: None,
             saver,
             author_name,
             hide_authors,
@@ -2942,11 +2944,17 @@ impl NoteCraftApp {
         self.session.settings.set("last_notebooks_root", &value).map_err(|error| error.to_string())
     }
 
+    /// Sets the reset destination for hosts that supply their own startup notebooks folder.
+    pub fn with_default_notebooks_root(mut self, root: PathBuf) -> Self {
+        self.host_default_notebooks_root = Some(root);
+        self
+    }
+
     fn choose_default_notebooks_folder(&mut self) {
         // The dialog opens where the notebooks are now, not in Documents.
         if cfg!(target_os = "android") {
             let root = self.session.root().to_path_buf();
-            self.browse(crate::tl_id!("ui.choose_the_notebooks_folder"), crate::browse::Want::Folder, Some(&root), Picked::NotebooksRoot);
+            self.browse(crate::tl_id!("ui.choose_the_notebooks_folder"), crate::browse::Want::NotebooksRoot, Some(&root), Picked::NotebooksRoot);
             return;
         }
         let Some(picked) = pick_notebooks_folder(self.session.root()) else {
@@ -2958,7 +2966,9 @@ impl NoteCraftApp {
     /// Moves NoteCraft to the chosen notebooks folder now, or to the default folder for this build
     /// when `folder` is None, and remembers the choice for the next start.
     fn apply_notebooks_root_choice(&mut self, folder: Option<&std::path::Path>) {
-        let target = folder.map_or_else(notecraft_store::settings::build_default_notebooks_dir, std::path::Path::to_path_buf);
+        let target = folder
+            .or(self.host_default_notebooks_root.as_deref())
+            .map_or_else(notecraft_store::settings::build_default_notebooks_dir, Path::to_path_buf);
         if let Err(error) = self.save_notebooks_root(folder) {
             let message = crate::i18n::format_message_id("ui.could_not_save_the_notebooks_folder_error", &[("error", &error)]);
             self.complain(&message);
@@ -19670,6 +19680,25 @@ mod alert_tests {
 
         // Dialog should not be shown because privacy_welcome_seen is set
         assert!(app.dialog.is_none(), "PrivacyWelcome dialog should not show after being dismissed");
+    }
+
+    #[test]
+    fn resetting_the_notebooks_folder_returns_to_the_hosts_startup_default() {
+        let tmp = notecraft_store::testing::TempDir::new("host-notebooks-default");
+        let settings = notecraft_store::Settings::at(tmp.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("settings");
+        let default = tmp.path().join("app-specific").join("NoteCraft");
+        let custom = tmp.path().join("custom");
+        let session = Session::new(&default, settings.clone()).expect("session");
+        let mut app = NoteCraftApp::new(session).with_default_notebooks_root(default.clone());
+        app.apply_notebooks_root_choice(Some(&custom));
+        std::fs::write(custom.join("keep.txt"), "keep").expect("custom folder is in use");
+
+        app.apply_notebooks_root_choice(None);
+
+        assert_eq!(app.session().root(), std::fs::canonicalize(&default).expect("canonical default"));
+        assert_eq!(settings.get("last_notebooks_root").as_deref(), Some(""));
+        assert_eq!(std::fs::read_to_string(custom.join("keep.txt")).expect("custom data"), "keep");
     }
 
     #[test]

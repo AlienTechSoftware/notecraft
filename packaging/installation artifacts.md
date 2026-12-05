@@ -65,7 +65,7 @@ do not guess a home or storage path when the platform provides an API.
 |---|---|---|---|
 | Website demo | Browser app (JavaScript and WebAssembly) | `/NoteCraft/welcome-to-notecraft`, containing HTML and CMGFM | Browser prompt must ask before copying from the two-format archive |
 | Windows | Normal per-machine or per-user app location | Current user's Documents/NoteCraft/welcome-to-notecraft | First-use wizard copies the chosen edition from the package's bundled source after Yes |
-| Linux | Normal package or portable-app location | Current user's Documents/NoteCraft/welcome-to-notecraft | First-use wizard copies the chosen edition from the package's bundled source after Yes |
+| Linux | Normal package or portable-app location | Current user's XDG Documents folder, under NoteCraft/welcome-to-notecraft | First-use wizard copies the chosen edition from the package's bundled source after Yes |
 | macOS | `NoteCraft.app` copied to Applications | Current user's Documents/NoteCraft/welcome-to-notecraft | First-use wizard copies the chosen edition from app resources after Yes |
 | Android | Installed APK application package | App-specific external files/NoteCraft/welcome-to-notecraft | APK startup must ask before copying the asset formats |
 

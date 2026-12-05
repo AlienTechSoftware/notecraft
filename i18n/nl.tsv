@@ -2234,3 +2234,4 @@
 @id	ui.ink_to_math_language	Leest op deze computer handgeschreven letters, cijfers en tekens. Schrijf breuken, wortels en andere indelingen in TeX. Er wordt niets geüpload.
 @id	ui.attach_page_changed	Er is een andere pagina geopend voordat het bestand werd toegevoegd. Open de pagina en voeg het bestand opnieuw toe.
 @id	ui.search_in_handwriting	In handschrift: {words}
+@id	ui.browse_new_folder	Nieuwe map
