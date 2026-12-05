@@ -1775,24 +1775,23 @@ pub fn show_ink_view(
             // scope from the next block as it spaces the block itself, and drawn straight into
             // the column the blocks sat a little closer, so the page jumped when the pen was
             // picked up or put down.
+            let mixed = pageedit::mixed_text_spans(block);
             let shown = child.scope(|ui| {
-                crate::preview::show_block_zoomed(
+                crate::preview::show_ink_block(
                     ui,
                     block,
                     index,
                     page_dir,
                     t,
-                    false,
                     page,
                     justified.mark_of(index),
-                    None,
                     child_id.with(("ink-view-block", index)),
                     zoom,
+                    touch_tap.filter(|_| mixed.is_some()),
                 )
             });
-            let mixed = pageedit::mixed_text_spans(block);
             let text_rect = if mixed.is_some() {
-                shown.inner.words
+                shown.inner.words.as_ref().map(|words| words.bounds)
             } else if pageedit::is_writable(block) && !crate::preview::is_blank(block) && crate::preview::object_kind(block).is_none() {
                 Some(shown.response.rect)
             } else {
@@ -1805,7 +1804,10 @@ pub fn show_ink_view(
                     if let Some(at) = touch_tap.filter(|&at| target.contains(at)) {
                         let _floor = crate::preview::hold_floor(justified, index, zoom);
                         let character = if let Some(spans) = mixed {
-                            pageedit::mixed_text_char_under(&child, block, spans, rect, at, t, page, zoom)
+                            shown.inner.words.as_ref().and_then(|words| words.character).map_or_else(
+                                || pageedit::mixed_text_char_under(&child, block, spans, rect, at, t, page, zoom),
+                                |drawn| pageedit::mixed_text_edit_offset(spans, drawn),
+                            )
                         } else {
                             pageedit::char_under(&child, block, &shown.inner.response, at, t, page, zoom)
                         };

@@ -373,6 +373,23 @@ pub fn show(
     align: Option<notecraft_model::justify::Align>,
     selected: Option<Selected>,
 ) -> Rect {
+    show_with_hit(ui, text, pieces, size, max_width, page, justify, align, selected, None).0
+}
+
+/// Draw a paragraph and optionally hit-test it with the same stretched text and origin.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn show_with_hit(
+    ui: &mut Ui,
+    text: &str,
+    pieces: &[Piece],
+    size: f32,
+    max_width: f32,
+    page: Option<notecraft_model::Dir>,
+    justify: Option<Strength>,
+    align: Option<notecraft_model::justify::Align>,
+    selected: Option<Selected>,
+    tap: Option<egui::Pos2>,
+) -> (Rect, Option<usize>) {
     // A justified paragraph is drawn from its stretched words, but it is still the words
     // the writer typed that a screen reader is told and that the page file holds: a tatweel
     // is the shape of a join, not a letter anybody meant to write.
@@ -412,8 +429,38 @@ pub fn show(
             ui.painter().rect_filled(band.translate(origin.to_vec2()), 1.0, sel.color);
         }
     }
+    let character = tap.filter(|&at| rect.contains(at)).map(|at| {
+        let stretched_byte = hit(&long, at - origin, size, max_width, page);
+        original_chars_before(text, &long, stretched_byte)
+    });
     paint(ui, origin, &drawn);
-    rect
+    (rect, character)
+}
+
+// Count original characters up to this rendered position, ignoring only inserted joins.
+fn original_chars_before(text: &str, drawn: &str, at: usize) -> usize {
+    let mut original = text.chars().peekable();
+    let mut count = 0;
+    for (byte, ch) in drawn.char_indices() {
+        if byte >= at {
+            break;
+        }
+        if original.peek() == Some(&ch) {
+            original.next();
+            count += 1;
+        }
+    }
+    count
+}
+
+#[cfg(test)]
+#[test]
+fn a_tap_index_in_stretched_words_ignores_only_inserted_joins() {
+    let text = "سلام سـلام";
+    let drawn = "ســلام سـلام";
+    assert_eq!(original_chars_before(text, drawn, "ســ".len()), 1);
+    assert_eq!(original_chars_before(text, drawn, "ســلام سـ".len()), 7);
+    assert_eq!(original_chars_before(text, drawn, drawn.len()), text.chars().count());
 }
 
 /// Where a byte of `text` ended up in `stretched`, which is `text` with tatweels put in.

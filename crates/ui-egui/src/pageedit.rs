@@ -4633,8 +4633,21 @@ pub(crate) fn mixed_text_char_under(
         pagetext::floor_lines(ui.ctx(), &mut job, crate::bidi::current_floor());
         char_at_laid(ui, job, &text, offset)
     };
+    mixed_text_edit_offset_in(&spans, index)
+}
+
+/// Map a cursor in the drawn words to the editor's words and object characters.
+pub(crate) fn mixed_text_edit_offset(spans: &[Span], index: usize) -> usize {
+    if let Some((_, stripped)) = preview::tagged(spans) {
+        mixed_text_edit_offset_in(&stripped, index)
+    } else {
+        mixed_text_edit_offset_in(spans, index)
+    }
+}
+
+fn mixed_text_edit_offset_in(spans: &[Span], index: usize) -> usize {
     let (mut drawn, mut edited) = (0, 0);
-    for span in &spans {
+    for span in spans {
         if span.image.is_some() {
             edited += 1;
         } else {
