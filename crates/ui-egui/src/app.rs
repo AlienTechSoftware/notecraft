@@ -5301,6 +5301,11 @@ impl NoteCraftApp {
             // display fallback, so losing focus on an empty box is correctly seen as "no
             // change" rather than a rename to the fallback word itself.
             let title_buf = if page.has_title { page.title.clone() } else { String::new() };
+            // A tap and a page open can arrive in the same frame. Never transfer
+            // the old page's hit targets or pending caret tap to the new editor.
+            self.ink_text_tap = None;
+            self.ink_text_targets.clear();
+            self.touch.cancel_text_taps();
             self.editor = Some(Editor {
                 generation: 0,
                 authors: notecraft_store::authors::of(dir),
@@ -21872,6 +21877,19 @@ mod page_open_tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         assert_eq!(shown(&h).as_deref(), Some(sample.deep_page.as_path()), "the first, coming in late, did not open over it");
+    }
+
+    #[test]
+    fn replacing_the_page_discards_the_previous_pages_pending_finger_tap() {
+        let (_t, sample, mut h) = window("page-open-with-pending-finger-tap");
+        let at = egui::pos2(300.0, 200.0);
+        let app = h.state_mut();
+        app.ink_text_tap = Some(at);
+        app.ink_text_targets.push(egui::Rect::from_center_size(at, vec2(120.0, 20.0)));
+        app.open_page(&sample.md_page);
+        assert_eq!(shown(&h).as_deref(), Some(sample.md_page.as_path()));
+        assert!(h.state().ink_text_tap.is_none());
+        assert!(h.state().ink_text_targets.is_empty());
     }
 
     /// Anything that opens a page and goes on with it, a command, a link, an agent, opens it in
