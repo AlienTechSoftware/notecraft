@@ -357,7 +357,6 @@
 @id	ui.make_subpage	اجعلها صفحة فرعية
 @id	ui.make_the_page_larger	تكبير الصفحة
 @id	ui.make_the_page_smaller	تصغير الصفحة
-@id	ui.many_thanks_to_its_authors_and_contributors	— شكرًا جزيلاً لمؤلفيه ومساهמיه.
 @id	ui.markdown	Markdown
 @id	ui.match_case	مطابقة حالة الأحرف
 @id	ui.math	رياضيات
@@ -372,7 +371,6 @@
 @id	ui.merge	دمج
 @id	ui.mermaid	Mermaid
 @id	ui.mint	نعناع
-@id	ui.mit_license	ترخيص MIT
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT أو Apache-2.0، حسب اختيارك. لا يغطي هذا عمل الكوالا الفني؛ انظر ATTRIBUTION.md.
 @id	ui.mode	الوضع
 @id	ui.modify_tool	أداة التعديل
@@ -467,11 +465,9 @@
 @id	ui.off_2	إيقاف
 @id	ui.office_document	مستند Office
 @id	ui.office_text_inspection	فحص نص Office
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	موافق
 @id	ui.one_tree_of_notebooks	شجرة واحدة من الدفترة
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive و SharePoint: غير مبنين. وجه NoteCraft إلى مجلد يراقه أداة المزامنة الخاصة بك بالفعل، وسيكون الأمر نفسه.
-@id	ui.onenote_import	استيراد OneNote
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	الدفترة عبر الإنترنت (OneDrive، SharePoint) غير مبنية. الدفتر في مجلد تراقه أداة المزامنة الخاصة بك يتم مزامنته بواسطةها.
 @id	ui.only_a_list_item_can_be_indented	يمكن فقط لعنصر قائمة أن يكون مسنداً
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	افتحه فقط إذا كنت تثق في الملف والشخص الذي أنشأه.
@@ -540,7 +536,6 @@
 @id	ui.pictures	الصور
 @id	ui.plain	عادي
 @id	ui.plain_text	نص عادي
-@id	ui.powered_by	مدعوم بواسطة
 @id	ui.pressure_sensitivity_now_of_100	حساسية الضغط {now} تساوي 100
 @id	ui.pressure_sensitivity_unavailable	حساسية الضغط غير متاحة
 @id	ui.previous	السابق
@@ -748,7 +743,6 @@
 @id	ui.top	أعلى
 @id	ui.triangle	مثلث
 @id	ui.type	النوع
-@id	ui.under_the	تحت الـ
 @id	ui.undo	تراجع
 @id	ui.undo_ctrl_z	تراجع (Ctrl+Z)
 @id	ui.undo_stroke	تراجع \nstroke

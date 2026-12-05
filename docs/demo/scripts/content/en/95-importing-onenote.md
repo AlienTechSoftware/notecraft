@@ -4,10 +4,9 @@ title: Import OneNote into NoteCraft
 
 # Import OneNote into NoteCraft
 
-NoteCraft can import a complete notebook folder or one importable file. The OfficeIMO bridge
-converts the source into NoteCraft's plain folder format. The source stays unchanged.
-
-OneNote parsing is provided by [OfficeIMO](https://github.com/EvotecIT/OfficeIMO), an open-source project distributed under the [MIT license](https://github.com/EvotecIT/OfficeIMO/blob/master/LICENSE).
+NoteCraft's native reader imports supported OneNote sections into its plain folder format. The
+source stays unchanged. Sections it cannot read are listed with recovery steps; open each in
+OneNote and save it as a `.one` section before retrying. Unlock password-protected sections first.
 
 On **File > Open**, use the two import actions:
 
@@ -39,7 +38,7 @@ Windows-style suffix: `2026`, `2026 (1)`, `2026 (2)`, and so on.
 Folder imports recurse through nested folders. Folders become section groups, `.one` files become
 sections, and pages and nested pages keep their names and hierarchy.
 
-![Imported notebook](assets/imported-notebook.png)
+![Notebook view](assets/imported-notebook.png)
 
 While an import is running, NoteCraft shows one themed progress dialog with the current section,
 progress count, and a Cancel import button.

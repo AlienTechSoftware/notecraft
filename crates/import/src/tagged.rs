@@ -1,8 +1,8 @@
 //! Sections that carry OneNote tags, read with `onenote_parser` (MPL-2.0, see ATTRIBUTION.md).
 //!
-//! NoteCraft's own reader and the OfficeIMO bridge both lose a tag: the To Do box and the
-//! star or question mark beside a line come out as plain words. So a section with a tag in it
-//! is read here instead, and a tag becomes what a person writes in NoteCraft: a To Do is a task
+//! The ordinary OneNote reader loses a tag: the To Do box and the star or question mark beside
+//! a line come out as plain words. So a section with a tag in it is read here instead, and a
+//! tag becomes what a person writes in NoteCraft: a To Do is a task
 //! item, and every other tag that NoteCraft knows is its marker word at the start of the line
 //! (see `notecraft_model::tag`). A tag NoteCraft does not know keeps its name as words in front
 //! of the line, so nothing is lost.

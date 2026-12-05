@@ -4,11 +4,9 @@ title: OneNote'u NoteCraft'a aktarmak
 
 # OneNote'u NoteCraft'a aktarmak
 
-NoteCraft tam bir defter klasörünü ya da aktarılabilir tek bir dosyayı içe aktarabilir. OfficeIMO köprüsü
-kaynağı NoteCraft'ın düz klasör biçimine dönüştürür. Kaynak değişmeden kalır.
-
-OneNote ayrıştırması, [MIT lisansı](https://github.com/EvotecIT/OfficeIMO/blob/master/LICENSE) altında
-dağıtılan açık kaynaklı bir proje olan [OfficeIMO](https://github.com/EvotecIT/OfficeIMO) tarafından sağlanır.
+NoteCraft, OneNote bölümlerini yerel okuyucusuyla düz klasör biçimine aktarır. Kaynak değişmeden
+kalır. Okunamayan bölümler, yeniden deneme yönergeleriyle listelenir; her birini OneNote'ta açıp
+yeniden denemeden önce `.one` bölümü olarak kaydedin. Parolayla korunan bölümlerin kilidini önce açın.
 
 **Dosya > Aç**'ta iki içe aktarma eylemini kullanın:
 
@@ -40,7 +38,7 @@ Aynı adda bir defter zaten varsa, NoteCraft Windows tarzı bir sonek ekleyerek 
 Klasör içe aktarmaları iç içe klasörlerin içinde ilerler. Klasörler bölüm gruplarına, `.one` dosyaları bölümlere
 dönüşür; sayfalar ve iç içe sayfalar adlarını ve hiyerarşilerini korur.
 
-![İçe aktarılan defter](assets/imported-notebook.png)
+![Defter görünümü](assets/imported-notebook.png)
 
 Bir içe aktarma çalışırken NoteCraft, geçerli bölümü, ilerleme sayısını ve bir İçe aktarmayı iptal et düğmesini
 gösteren tek bir temalı ilerleme penceresi gösterir.

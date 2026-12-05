@@ -1,24 +1,39 @@
 //! One OneNote notebook into the notebooks folder: what the window's Import does (issue #19).
 //!
-//! NoteCraft's own reader comes first, so a section arrives with its pages, sub-pages,
-//! pictures and attached files. A section it cannot read is given to the OfficeIMO bridge
-//! when one is installed. Nothing is made until a section arrives: a notebook or a section
-//! group that would hold nothing never appears, and whatever could not be brought over is
-//! named in the result and in `import-errors.txt` beside the notebook.
+//! NoteCraft's native reader brings over supported sections with their pages, sub-pages,
+//! pictures and attached files. A section it cannot read is reported with a recovery step.
+//! Nothing is made until a section arrives: a notebook or a section group that would hold
+//! nothing never appears, and whatever could not be brought over is named in the result and in
+//! `import-errors.txt` beside the notebook.
 
-use crate::officeimo::{self, Format, Progress};
 use crate::package::Scratch;
-use crate::{Event, Options, Report, Skipped, child_by_title, clean_title, discover, notebook_and_groups, run};
+use crate::{Event, Options, Report, Skipped, child_by_title, clean_title, discover, run};
 use notecraft_model::{NodeKind, PageFormat};
-use notecraft_store::{Settings, ops};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
+
+/// Progress reported while a notebook import is being materialized.
+#[derive(Clone, Debug)]
+pub enum Progress {
+    Found {
+        total: usize,
+    },
+    /// The actual notebook folder chosen by the importer, including collision suffixes.
+    Destination {
+        path: PathBuf,
+    },
+    Section {
+        index: usize,
+        total: usize,
+        label: String,
+    },
+}
 
 /// Imports `source` (a notebook folder, a `.one` section, a notebook's `.onetoc2` or a
-/// `.onepkg` package) as one new notebook under `notebooks`. Any other file is handed to the
-/// OfficeIMO bridge whole, as before. The notebook's folder is reported through
+/// `.onepkg` package) as one new notebook under `notebooks`. Unsupported source types fail
+/// before any destination is created. The notebook's folder is reported through
 /// [`Progress::Destination`] once it exists.
 pub fn import(
     source: &Path,
@@ -27,41 +42,31 @@ pub fn import(
     cancelled: &Arc<AtomicBool>,
     progress: &mut impl FnMut(Progress),
 ) -> Result<String, String> {
-    if !is_onenote(source) {
-        // Not a OneNote file: only the bridge knows what to do with it.
-        return officeimo::run_with_progress(source, notebooks, bridge_format(format), cancelled, progress);
-    }
-    let bridge = officeimo::locate().ok();
-    import_with(source, notebooks, format, cancelled, progress, &Settings::default_location(), bridge.as_deref())
+    import_inner(source, notebooks, format, cancelled, progress)
 }
 
-fn bridge_format(format: PageFormat) -> Format {
-    match format {
-        PageFormat::Html => Format::Html,
-        PageFormat::Cmgfm => Format::Cmgfm,
-    }
-}
-
-/// A folder, or a file NoteCraft's reader knows.
-fn is_onenote(source: &Path) -> bool {
+/// A folder, or a OneNote file type this importer understands.
+fn is_supported_source(source: &Path) -> bool {
     source.is_dir()
         || crate::package::is_package(source)
         || source.extension().is_some_and(|e| ["one", "onetoc2", "onepkg"].iter().any(|x| e.eq_ignore_ascii_case(x)))
 }
 
-/// [`import`], with the settings and the OfficeIMO bridge to use given (`None` when there is
-/// no bridge).
-pub fn import_with(
+fn import_inner(
     source: &Path,
     notebooks: &Path,
     format: PageFormat,
     cancelled: &Arc<AtomicBool>,
     progress: &mut impl FnMut(Progress),
-    settings: &Settings,
-    bridge: Option<&Path>,
 ) -> Result<String, String> {
     if !source.exists() {
         return Err(format!("{} does not exist", source.display()));
+    }
+    if !is_supported_source(source) {
+        return Err(format!(
+            "unsupported OneNote import source {}: choose a folder of .one sections, one .one section, a .onetoc2 table of contents, or a .onepkg package",
+            source.display()
+        ));
     }
     // What is read, and what the notebook is called.
     let mut _unpacked: Option<Scratch> = None;
@@ -85,13 +90,12 @@ pub fn import_with(
         (source.to_path_buf(), source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())
     };
     let title = unique_title(notebooks, &clean_title(&name, "OneNote import"));
-    let base = if folder.is_file() { folder.parent().unwrap_or(&folder).to_path_buf() } else { folder.clone() };
 
     let mut options = Options::new(&folder, notebooks);
     options.format = format;
     options.notebook = Some(title.clone());
     options.cancelled = Some(Arc::clone(cancelled));
-    let mut report = {
+    let report = {
         let mut relay = |event: &Event| match event {
             Event::Found { sections, .. } => progress(Progress::Found { total: *sections }),
             Event::Section { index, total, label } => progress(Progress::Section { index: *index, total: *total, label: (*label).to_string() }),
@@ -99,37 +103,6 @@ pub fn import_with(
         };
         run(&options, &mut relay)?
     };
-
-    // The sections NoteCraft could not read go to the bridge, one at a time.
-    let mut bridged = 0;
-    let mut combined = 0;
-    if let Some(bridge) = bridge {
-        let retry: Vec<Skipped> = report.skipped.iter().filter(|s| worth_the_bridge(s)).cloned().collect();
-        for (i, skipped) in retry.iter().enumerate() {
-            if cancelled.load(Ordering::Relaxed) {
-                report.cancelled = true;
-                break;
-            }
-            let Some(file) = skipped.file.as_deref() else { continue };
-            progress(Progress::Section { index: i + 1, total: retry.len(), label: format!("{} (OfficeIMO)", skipped.label) });
-            match bridge_one(bridge, cancelled, file, &base, notebooks, &title, format, settings) {
-                Ok(whole) => {
-                    bridged += 1;
-                    combined += usize::from(whole);
-                    report.skipped.retain(|s| s.file.as_deref() != Some(file));
-                }
-                Err(error) => {
-                    if let Some(s) = report.skipped.iter_mut().find(|s| s.file.as_deref() == Some(file)) {
-                        s.reason = format!("{}; OfficeIMO could not convert it either: {error}", s.reason);
-                    }
-                }
-            }
-        }
-    } else if report.skipped.iter().any(worth_the_bridge) {
-        for s in report.skipped.iter_mut().filter(|s| worth_the_bridge(s)) {
-            s.reason = format!("{} (the OfficeIMO bridge, which may read it, is not installed)", s.reason);
-        }
-    }
 
     let Some(notebook) = child_by_title(notebooks, &title, NodeKind::Notebook) else {
         // Nothing arrived, so nothing was made.
@@ -139,49 +112,25 @@ pub fn import_with(
         if report.sections_planned == 0 {
             return Err(format!("no OneNote sections (.one files) were found in {}", source.display()));
         }
-        return Err(format!("no section could be imported from {}: {}", source.display(), not_imported(&report.skipped)));
+        return Err(format!(
+            "no section could be imported from {}: {}. NoteCraft's native reader could not read the listed sections. \
+             Open each unreadable section in OneNote and save it as a .one section, then retry. \
+             Unlock password-protected sections first. No empty notebook was created.",
+            source.display(),
+            not_imported(&report.skipped)
+        ));
     };
     progress(Progress::Destination { path: notebook.clone() });
     if !report.skipped.is_empty() {
         let lines: Vec<String> = report.skipped.iter().map(|s| format!("{}: {}", s.label, s.reason)).collect();
-        let text = format!("Not imported from {}\n{}\n", source.display(), lines.join("\n"));
+        let text = format!(
+            "Not imported from {}\n{}\n\nResolve each listed reason and retry. Open unreadable sections in OneNote and save them as .one sections; unlock password-protected sections first.\n",
+            source.display(),
+            lines.join("\n")
+        );
         fs::write(notebook.join("import-errors.txt"), text).map_err(|e| format!("cannot write the import error report: {e}"))?;
     }
-    Ok(summary(&title, &report, bridged, combined))
-}
-
-/// Whether a section NoteCraft left out may be read by the bridge instead. A password, or a
-/// section already there, is not something the bridge changes.
-fn worth_the_bridge(s: &Skipped) -> bool {
-    s.file.is_some() && s.reason != "password protected" && s.reason != "already in the destination"
-}
-
-#[allow(clippy::too_many_arguments)]
-fn bridge_one(
-    bridge: &Path,
-    cancelled: &AtomicBool,
-    file: &Path,
-    base: &Path,
-    notebooks: &Path,
-    title: &str,
-    format: PageFormat,
-    settings: &Settings,
-) -> Result<bool, String> {
-    let (_scratch, converted, whole) = officeimo::convert_section(bridge, file, bridge_format(format), cancelled)?;
-    let groups: Vec<String> = file
-        .parent()
-        .and_then(|p| p.strip_prefix(base).ok())
-        .map(|rel| rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect())
-        .unwrap_or_default();
-    let (_, parent) = notebook_and_groups(notebooks, title, &groups, format, settings)?;
-    let file_name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let section_title = clean_title(&discover::parse_file_name(&file_name).0, "Section");
-    let dir = ops::create_node(&parent, &section_title, NodeKind::Section, None, settings).map_err(|e| e.to_string())?;
-    if let Err(error) = officeimo::place_section(&converted, &dir, &section_title, bridge_format(format)) {
-        let _ = fs::remove_dir_all(&dir);
-        return Err(error);
-    }
-    Ok(whole)
+    Ok(summary(&title, &report))
 }
 
 /// `title`, or `title (2)`, `title (3)` …: the first no notebook in `notebooks` is called.
@@ -201,22 +150,19 @@ fn not_imported(skipped: &[Skipped]) -> String {
     if more > 0 { format!("{}; and {more} more", shown.join("; ")) } else { shown.join("; ") }
 }
 
-fn summary(title: &str, report: &Report, bridged: usize, combined: usize) -> String {
-    let sections = report.sections_imported + bridged;
+fn summary(title: &str, report: &Report) -> String {
+    let sections = report.sections_imported;
     let mut text = format!(
         "Imported {sections} {} with {} {} into the notebook {title}.",
         if sections == 1 { "section" } else { "sections" },
         report.pages,
         if report.pages == 1 { "page" } else { "pages" },
     );
-    if bridged > 0 {
-        text.push_str(&format!(" OfficeIMO converted {bridged} of them that NoteCraft could not read."));
-    }
-    if combined > 0 {
-        text.push_str(&format!(" {combined} of those came as one combined page each; their own page boundaries are unavailable."));
-    }
     if !report.skipped.is_empty() {
-        text.push_str(&format!(" Not imported: {} (listed in import-errors.txt).", not_imported(&report.skipped)));
+        text.push_str(&format!(
+            " Not imported: {} (listed in import-errors.txt). Resolve each listed reason and retry.",
+            not_imported(&report.skipped)
+        ));
     }
     if report.cancelled {
         text.push_str(" The import was cancelled before every section was read.");
@@ -248,9 +194,9 @@ mod tests {
         fs::write(dir.join(file), vec![7u8; 4096]).expect("write");
     }
 
-    fn import_here(source: &Path, notebooks: &Path, bridge: Option<&Path>) -> Result<String, String> {
+    fn import_here(source: &Path, notebooks: &Path) -> Result<String, String> {
         let cancelled = Arc::new(AtomicBool::new(false));
-        import_with(source, notebooks, PageFormat::Html, &cancelled, &mut |_| {}, &Settings::at(notebooks.with_file_name("settings.toml")), bridge)
+        import_inner(source, notebooks, PageFormat::Html, &cancelled, &mut |_| {})
     }
 
     /// The titles of the nodes under `dir`, with their kinds, depth first.
@@ -280,7 +226,7 @@ mod tests {
         section(&src, "Recipes.one", &[("Soup", "onion and leek"), ("Bread", "flour and water")]);
         section(&src.join("Work"), "Plans.one", &[("Monday", "the plan")]);
         section(&src.join("OneNote_RecycleBin"), "Deleted.one", &[("Gone", "deleted page")]);
-        let message = import_here(&src, &notebooks, None).expect("import");
+        let message = import_here(&src, &notebooks).expect("import");
         assert!(message.contains("2 sections with 3 pages"), "{message}");
         let nb = notebook_dir(&notebooks, "Life");
         let shape = tree(&nb).join("\n");
@@ -301,33 +247,37 @@ mod tests {
         let notebooks = t.path().join("notebooks");
         section(&src, "Recipes.one", &[("Soup", "onion")]);
         unreadable(&src.join("Archive"), "Old.one");
-        let message = import_here(&src, &notebooks, None).expect("the readable part comes in");
+        let message = import_here(&src, &notebooks).expect("the readable part comes in");
         let nb = notebook_dir(&notebooks, "Life");
         let shape = tree(&nb).join("\n");
         assert!(shape.contains("Page Soup"), "{shape}");
         assert!(!shape.contains("Archive"), "no group is made for a section that never arrived:\n{shape}");
         assert!(message.contains("Not imported") && message.contains("Old"), "{message}");
-        assert!(message.contains("not installed"), "says the bridge could have been tried: {message}");
         let errors = fs::read_to_string(nb.join("import-errors.txt")).expect("the report");
-        assert!(errors.contains("Old"), "{errors}");
+        assert!(errors.contains("Old") && errors.contains("save them as .one sections"), "{errors}");
     }
 
-    /// With a bridge given, a section NoteCraft cannot read is offered to it. One that fails
-    /// there too is reported with both reasons and still leaves no empty group. (The bridge
-    /// converting a section is covered by the opt-in test with a real installed bridge.)
     #[test]
-    fn a_section_notecraft_cannot_read_is_offered_to_the_bridge() {
-        let t = TempDir::new("nb-import-bridge");
-        let src = t.path().join("Life");
+    fn a_native_supported_attachment_imports_without_a_converter() {
+        let t = TempDir::new("nb-import-native-attachment");
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/synthetic/attachment-formats.one");
         let notebooks = t.path().join("notebooks");
-        section(&src, "Recipes.one", &[("Soup", "onion")]);
-        unreadable(&src.join("Archive"), "Old.one");
-        let no_such_bridge = t.path().join("no-such-bridge");
-        let message = import_here(&src, &notebooks, Some(&no_such_bridge)).expect("the readable part comes in");
-        assert!(message.contains("OfficeIMO could not convert it either") && message.contains("Old"), "{message}");
-        let nb = notebook_dir(&notebooks, "Life");
-        let shape = tree(&nb).join("\n");
-        assert!(shape.contains("Page Soup") && !shape.contains("Archive"), "{shape}");
+        let message = import_here(&source, &notebooks).expect("the native reader imports attachments");
+        assert!(message.contains("Imported 1 section"), "{message}");
+
+        let notebook = notebook_dir(&notebooks, "attachment-formats");
+        let section = child_dirs(&notebook)
+            .into_iter()
+            .find(|path| read_node(path).is_some_and(|node| node.kind == NodeKind::Section))
+            .expect("the imported section");
+        let page =
+            child_dirs(&section).into_iter().find(|path| read_node(path).is_some_and(|node| node.kind == NodeKind::Page)).expect("the imported page");
+        let assets = fs::read_dir(page.join("assets"))
+            .expect("page assets")
+            .flatten()
+            .map(|entry| fs::read(entry.path()).expect("asset bytes"))
+            .collect::<Vec<_>>();
+        assert!(assets.iter().any(|bytes| bytes == b"Synthetic attachment text.\n"), "{assets:?}");
     }
 
     /// A section in OneNote's OneDrive packaging is named as such, not as "not a section".
@@ -340,7 +290,7 @@ mod tests {
         let mut packaged = OneNote::new().with_page("Cloud", &[OneNote::line("x")]).finish();
         packaged.splice(48..64, notecraft_onenote::FILE_FORMAT_PACKAGED.0);
         fs::write(src.join("Cloud.one"), packaged).expect("write");
-        let message = import_here(&src, &notebooks, None).expect("import");
+        let message = import_here(&src, &notebooks).expect("import");
         assert!(message.contains("Cloud") && message.contains("OneDrive format"), "{message}");
     }
 
@@ -350,13 +300,27 @@ mod tests {
         let src = t.path().join("Life");
         let notebooks = t.path().join("notebooks");
         unreadable(&src.join("Archive"), "Old.one");
-        let error = import_here(&src, &notebooks, None).expect_err("nothing to import");
+        let error = import_here(&src, &notebooks).expect_err("nothing to import");
         assert!(error.contains("Old"), "{error}");
+        assert!(error.contains("native reader") && error.contains("save it as a .one section"), "{error}");
         assert!(tree(&notebooks).is_empty(), "no notebook was left behind: {:?}", tree(&notebooks));
         let empty = t.path().join("Empty");
         fs::create_dir_all(&empty).unwrap();
-        let error = import_here(&empty, &notebooks, None).expect_err("no sections");
+        let error = import_here(&empty, &notebooks).expect_err("no sections");
         assert!(error.contains("no OneNote sections"), "{error}");
+    }
+
+    #[test]
+    fn unsupported_source_type_is_rejected_with_supported_choices() {
+        let t = TempDir::new("nb-import-unsupported");
+        let source = t.path().join("notes.pdf");
+        let notebooks = t.path().join("notebooks");
+        fs::write(&source, b"not a OneNote file").unwrap();
+
+        let error = import_here(&source, &notebooks).expect_err("unsupported source");
+        assert!(error.contains("unsupported OneNote import source"), "{error}");
+        assert!(error.contains(".onepkg"), "{error}");
+        assert!(tree(&notebooks).is_empty(), "no notebook was created: {:?}", tree(&notebooks));
     }
 
     #[test]
@@ -365,8 +329,8 @@ mod tests {
         let src = t.path().join("Life");
         let notebooks = t.path().join("notebooks");
         section(&src, "Recipes.one", &[("Soup", "onion")]);
-        import_here(&src, &notebooks, None).expect("first");
-        import_here(&src, &notebooks, None).expect("second");
+        import_here(&src, &notebooks).expect("first");
+        import_here(&src, &notebooks).expect("second");
         notebook_dir(&notebooks, "Life");
         let again = notebook_dir(&notebooks, "Life (2)");
         assert!(tree(&again).join("\n").contains("Page Soup"));
@@ -379,12 +343,12 @@ mod tests {
         let notebooks = t.path().join("notebooks");
         section(&src, "Recipes (On 1-2-2024).one", &[("Soup", "onion")]);
         section(&src, "Garden.one", &[("Beans", "water")]);
-        import_here(&src.join("Recipes (On 1-2-2024).one"), &notebooks, None).expect("a section");
+        import_here(&src.join("Recipes (On 1-2-2024).one"), &notebooks).expect("a section");
         let one = notebook_dir(&notebooks, "Recipes");
         let shape = tree(&one).join("\n");
         assert!(shape.contains("Section Recipes") && shape.contains("Page Soup") && !shape.contains("Garden"), "{shape}");
         fs::write(src.join("Open Notebook.onetoc2"), b"toc").unwrap();
-        import_here(&src.join("Open Notebook.onetoc2"), &notebooks, None).expect("the whole notebook");
+        import_here(&src.join("Open Notebook.onetoc2"), &notebooks).expect("the whole notebook");
         let whole = tree(&notebook_dir(&notebooks, "Life")).join("\n");
         assert!(whole.contains("Page Soup") && whole.contains("Page Beans"), "{whole}");
     }

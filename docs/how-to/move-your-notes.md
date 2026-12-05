@@ -19,17 +19,13 @@ sub-pages, pictures and attached files. NoteCraft's own reader does this, the sa
 command line below. OneNote's `OneNote_RecycleBin` folder of deleted sections is left out, and
 of several backup copies of a section only the newest comes in.
 
-A section NoteCraft cannot read is given to the OfficeIMO bridge, when one is installed. A
-notebook or section group is made only when a section arrives in it, so nothing empty appears.
-If no section can be imported, no notebook is made and the message names the files and why.
-If some cannot, the notebook holds the rest and lists the others in `import-errors.txt` inside
-it. The imported notebook opens when the import ends.
-
-Some installed bridges export a whole section as one combined page. NoteCraft keeps that
-page and its assets together and reports this limitation after import; it cannot reconstruct
-the original page boundaries from that output. HTML that the editor cannot safely rewrite
-opens read-only. Each import creates a new notebook under the destination folder; existing
-notebooks stay intact.
+Sections the native reader cannot read are listed with their reasons in `import-errors.txt`
+inside the imported notebook. Readable sections still import. If no section can be imported,
+no notebook is created and the error names the files and explains why. Open unreadable sections
+in OneNote and save each as a `.one` section before retrying; unlock password-protected sections
+first. A notebook or section group is made only when a section arrives in it, so nothing empty
+appears. The imported notebook opens when the import ends. Each import creates a new notebook
+under the destination folder; existing notebooks stay intact.
 
 The built-in command-line importer is also available:
 

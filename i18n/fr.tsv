@@ -354,7 +354,6 @@
 @id	ui.make_subpage	Créer une sous-page
 @id	ui.make_the_page_larger	Agrandir la page
 @id	ui.make_the_page_smaller	Réduire la page
-@id	ui.many_thanks_to_its_authors_and_contributors	— avec tous nos remerciements à ses auteurs et contributeurs.
 @id	ui.markdown	Markdown
 @id	ui.match_case	Respecter la casse
 @id	ui.math	Maths
@@ -369,7 +368,6 @@
 @id	ui.merge	Fusionner
 @id	ui.mermaid	Mermaid
 @id	ui.mint	mint
-@id	ui.mit_license	Licence MIT
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	Licence MIT ou Apache-2.0, au choix. L’illustration du koala n’est pas couverte par ces licences ; consultez ATTRIBUTION.md.
 @id	ui.mode	Mode
 @id	ui.modify_tool	Modifier l'outil
@@ -464,11 +462,9 @@
 @id	ui.off_2	off
 @id	ui.office_document	Document de bureau
 @id	ui.office_text_inspection	Inspection du texte de bureau
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	OK
 @id	ui.one_tree_of_notebooks	Un seul arbre de cahiers
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive et SharePoint ne sont pas encore pris en charge. Indiquez à NoteCraft un dossier déjà surveillé par votre outil de synchronisation : le résultat est le même.
-@id	ui.onenote_import	Importation depuis OneNote
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Les blocs-notes en ligne (OneDrive, SharePoint) ne sont pas encore pris en charge. Un bloc-notes placé dans un dossier surveillé par votre outil de synchronisation sera synchronisé par celui-ci.
 @id	ui.only_a_list_item_can_be_indented	Seul un élément de liste peut être indenté
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Ouvrez-le uniquement si vous faites confiance au fichier et à son créateur.
@@ -537,7 +533,6 @@
 @id	ui.pictures	Images
 @id	ui.plain	Simple
 @id	ui.plain_text	Plain text
-@id	ui.powered_by	Propulsé par
 @id	ui.pressure_sensitivity_now_of_100	Sensibilité à la pression {now} de 100
 @id	ui.pressure_sensitivity_unavailable	Sensibilité à la pression non disponible
 @id	ui.previous	Précédent
@@ -745,7 +740,6 @@
 @id	ui.top	Top
 @id	ui.triangle	Triangle
 @id	ui.type	Type
-@id	ui.under_the	sous licence
 @id	ui.undo	Annuler
 @id	ui.undo_ctrl_z	Undo (Ctrl+Z)
 @id	ui.undo_stroke	Annuler\ntrait

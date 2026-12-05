@@ -496,7 +496,6 @@
 @id	ui.make_the_page_smaller	$$$Make the page smaller@@@
 @id	ui.making_a_printout_of_name	$$$Making a printout of {name}…@@@
 @id	ui.making_a_printout_of_name_page_done_of_total	$$$Making a printout of {name}: page {done} of {total}@@@
-@id	ui.many_thanks_to_its_authors_and_contributors	$$$— many thanks to its authors and contributors.@@@
 @id	ui.markdown	$$$Markdown@@@
 @id	ui.match_case	$$$Match case@@@
 @id	ui.math	$$$Math@@@
@@ -511,7 +510,6 @@
 @id	ui.merge	$$$Merge@@@
 @id	ui.mermaid	$$$Mermaid@@@
 @id	ui.mint	$$$mint@@@
-@id	ui.mit_license	$$$MIT license@@@
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	$$$MIT or Apache-2.0, at your option. The koala artwork is not covered by it; see ATTRIBUTION.md.@@@
 @id	ui.mode	$$$Mode@@@
 @id	ui.modify_tool	$$$Modify Tool@@@
@@ -608,11 +606,9 @@
 @id	ui.off_2	$$$off@@@
 @id	ui.office_document	$$$Office document@@@
 @id	ui.office_text_inspection	$$$Office text inspection@@@
-@id	ui.officeimo	$$$OfficeIMO@@@
 @id	ui.ok	$$$OK@@@
 @id	ui.one_tree_of_notebooks	$$$One tree of notebooks@@@
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	$$$OneDrive and SharePoint: not built. Point NoteCraft at a folder your sync tool already watches and it is the same thing.@@@
-@id	ui.onenote_import	$$$OneNote import@@@
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	$$$Online notebooks (OneDrive, SharePoint) are not built. A notebook in a folder your sync tool watches is synced by it.@@@
 @id	ui.only_a_list_item_can_be_indented	$$$Only a list item can be indented@@@
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	$$$Only open it if you trust the file and the person who created it.@@@
@@ -681,7 +677,6 @@
 @id	ui.pictures	$$$Pictures@@@
 @id	ui.plain	$$$Plain@@@
 @id	ui.plain_text	$$$Plain text@@@
-@id	ui.powered_by	$$$Powered by@@@
 @id	ui.pressure_sensitivity_now_of_100	$$$Pressure sensitivity {now} of 100@@@
 @id	ui.pressure_sensitivity_tip	$$$How readily the pen answers pressure: turned up, a light hand lays down more ink@@@
 @id	ui.pressure_sensitivity_unavailable	$$$Pressure sensitivity unavailable@@@
@@ -906,7 +901,6 @@
 @id	ui.top	$$$Top@@@
 @id	ui.triangle	$$$Triangle@@@
 @id	ui.type	$$$Type@@@
-@id	ui.under_the	$$$under the@@@
 @id	ui.undo	$$$Undo@@@
 @id	ui.undo_ctrl_z	$$$Undo (Ctrl+Z)@@@
 @id	ui.undo_stroke	$$$Undo@@@\n$$$stroke@@@

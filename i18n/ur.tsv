@@ -354,7 +354,6 @@
 @id	ui.make_subpage	ذیلی صفحہ بنائیں
 @id	ui.make_the_page_larger	صفحے کو بڑا کریں
 @id	ui.make_the_page_smaller	صفحے کو چھوٹا کریں
-@id	ui.many_thanks_to_its_authors_and_contributors	— اس کے مصنفین اور تعاون کرنے والوں کا بہت بہت شکریہ۔
 @id	ui.markdown	مارک ڈاؤن
 @id	ui.match_case	کیس میچ
 @id	ui.math	ریاضی
@@ -369,7 +368,6 @@
 @id	ui.merge	میج
 @id	ui.mermaid	Mermaid
 @id	ui.mint	mint
-@id	ui.mit_license	MIT لائسنس
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT یا Apache-2.0، آپ کی مرضی سے۔ کوآلا آرٹ ورک اس کے تحت نہیں ہے؛ ATTRIBUTION.md دیکھیں۔
 @id	ui.mode	موڈ
 @id	ui.modify_tool	ٹول میں ترمیم
@@ -464,11 +462,9 @@
 @id	ui.off_2	آف
 @id	ui.office_document	آفس دستاویز
 @id	ui.office_text_inspection	آفس ٹیکسٹ معائنہ
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	ٹھیک ہے
 @id	ui.one_tree_of_notebooks	نوٹ بکس کا ایک درخت
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive اور SharePoint: تیار نہیں۔ NoteCraft کو اس فولڈر کی طرف اشارہ کریں جسے آپ کا سنک ٹول پہلے سے دیکھ رہا ہے، یہ وہی چیز ہے۔
-@id	ui.onenote_import	OneNote امپورٹ
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	آن لائن نوٹ بکس (OneDrive، SharePoint) تیار نہیں ہیں۔ آپ کے سنک ٹول کے ذریعے دیکھے جانے والے فولڈر میں موجود نوٹ بک اس کے ذریعے سنک ہوتی ہے۔
 @id	ui.only_a_list_item_can_be_indented	صرف فہرست کا ایک آئٹم انڈینٹ کیا جا سکتا ہے
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	صرف اس صورت میں کھولیں جب آپ فائل اور اسے بنانے والے شخص پر بھروسہ کریں۔
@@ -537,7 +533,6 @@
 @id	ui.pictures	تصاویر
 @id	ui.plain	سادہ
 @id	ui.plain_text	سادہ متن
-@id	ui.powered_by	چلانے والا
 @id	ui.pressure_sensitivity_now_of_100	دباؤ حساسیت {now} 100 کا
 @id	ui.pressure_sensitivity_unavailable	دباؤ حساسیت دستیاب نہیں
 @id	ui.previous	پچھلا
@@ -745,7 +740,6 @@
 @id	ui.top	اوپر
 @id	ui.triangle	مثلث
 @id	ui.type	ٹائپ
-@id	ui.under_the	کے تحت
 @id	ui.undo	واپس لیں
 @id	ui.undo_ctrl_z	واپس لیں (Ctrl+Z)
 @id	ui.undo_stroke	\n اسٹروک واپس لیں

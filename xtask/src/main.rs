@@ -176,7 +176,6 @@ fn generated_root_entry(root: &Path, path: &Path) -> bool {
         return false;
     };
     matches!(name, ".git" | ".phase1" | "dist" | "target" | "out" | "prototypes" | "snapshots" | "my-notebooks")
-        || name.starts_with(".work-officeimo-")
 }
 
 fn files_under(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
@@ -810,7 +809,7 @@ mod tests {
     #[test]
     fn walker_excludes_generated_root_directories() {
         let tree = TestTree::new();
-        for name in [".git", ".phase1", "dist", "target", "out", "prototypes", "snapshots", "my-notebooks", ".work-officeimo-test"] {
+        for name in [".git", ".phase1", "dist", "target", "out", "prototypes", "snapshots", "my-notebooks"] {
             let generated = tree.0.join(name);
             fs::create_dir(&generated).expect("generated directory");
             fs::write(generated.join("not-source.md"), "generated").expect("generated file");

@@ -70,9 +70,9 @@ pub enum Act {
     OpenNotebooksFolder,
     /// Ask the system for a folder, and work from the notebooks in it.
     ChooseFolder,
-    /// Choose a OneNote notebook folder and pass it to the OfficeIMO bridge.
+    /// Choose a OneNote notebook folder for the native importer.
     ImportNotebookFolder,
-    /// Choose one importable file and pass it to the OfficeIMO bridge.
+    /// Choose one file for the native OneNote importer.
     ImportFile,
     /// Cloud import is intentionally visible but unavailable.
     ImportCloud,
@@ -739,15 +739,6 @@ fn about_page(
     ui.label(egui::RichText::new(crate::tl_id!("ui.built_with")).size(14.0).color(t.strong));
     ui.hyperlink_to(crate::tl_id!("ui.egui_and_eframe"), "https://github.com/emilk/egui");
     ui.label(egui::RichText::new(crate::tl_id!("ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f")).size(11.5).color(t.muted));
-    ui.add_space(14.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.onenote_import")).size(14.0).color(t.strong));
-    ui.horizontal_wrapped(|ui| {
-        ui.label(egui::RichText::new(crate::tl_id!("ui.powered_by")).size(11.5).color(t.muted));
-        ui.hyperlink_to(crate::tl_id!("ui.officeimo"), "https://github.com/EvotecIT/OfficeIMO");
-        ui.label(egui::RichText::new(crate::tl_id!("ui.under_the")).size(11.5).color(t.muted));
-        ui.hyperlink_to(crate::tl_id!("ui.mit_license"), "https://github.com/EvotecIT/OfficeIMO/blob/master/LICENSE");
-        ui.label(egui::RichText::new(crate::tl_id!("ui.many_thanks_to_its_authors_and_contributors")).size(11.5).color(t.muted));
-    });
     ui.add_space(14.0);
     ui.label(egui::RichText::new(crate::tl_id!("ui.local_diagnostics")).strong().size(14.0).color(t.strong));
     ui.label(egui::RichText::new(crate::tl_id!("ui.logs_and_telemetry_stay_on_this_device_notecraft_doe_87b8387dee")).size(11.5).color(t.muted));

@@ -355,7 +355,6 @@
 @id	ui.make_subpage	设为子页面
 @id	ui.make_the_page_larger	放大页面
 @id	ui.make_the_page_smaller	缩小页面
-@id	ui.many_thanks_to_its_authors_and_contributors	—— 衷心感谢其作者和贡献者。
 @id	ui.markdown	Markdown
 @id	ui.match_case	区分大小写
 @id	ui.math	数学
@@ -370,7 +369,6 @@
 @id	ui.merge	合并
 @id	ui.mermaid	Mermaid
 @id	ui.mint	薄荷色
-@id	ui.mit_license	MIT 许可证
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT 或 Apache-2.0，由您选择。考拉图案不受其覆盖；请参阅 ATTRIBUTION.md。
 @id	ui.mode	模式
 @id	ui.modify_tool	修改工具
@@ -465,11 +463,9 @@
 @id	ui.off_2	关闭
 @id	ui.office_document	Office 文档
 @id	ui.office_text_inspection	Office 文本检查
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	确定
 @id	ui.one_tree_of_notebooks	一个笔记本树
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive 和 SharePoint：未内置。将 NoteCraft 指向同步工具已监控的文件夹即可实现相同效果。
-@id	ui.onenote_import	OneNote 导入
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	在线笔记本（OneDrive、SharePoint）未内置。位于同步工具监控文件夹中的笔记本将由该工具同步。
 @id	ui.only_a_list_item_can_be_indented	只有列表项可以缩进
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	仅当您信任该文件及其创建者时才打开。
@@ -538,7 +534,6 @@
 @id	ui.pictures	图片
 @id	ui.plain	纯文本
 @id	ui.plain_text	纯文本
-@id	ui.powered_by	技术支持
 @id	ui.pressure_sensitivity_now_of_100	压感 {now} 为 100
 @id	ui.pressure_sensitivity_unavailable	压感不可用
 @id	ui.previous	上一个
@@ -748,7 +743,6 @@
 @id	ui.top	顶部
 @id	ui.triangle	三角形
 @id	ui.type	类型
-@id	ui.under_the	在……下方
 @id	ui.undo	撤销
 @id	ui.undo_ctrl_z	撤销 (Ctrl+Z)
 @id	ui.undo_stroke	撤销\n笔画
