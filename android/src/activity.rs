@@ -70,6 +70,7 @@ fn run(app: AndroidApp) -> Result<(), String> {
             notecraft_ui_egui::java::start_keyboard_waker(cc.egui_ctx.clone());
             let setup_payload: PathBuf = payload.clone();
             let mut app = NoteCraftApp::new(session)
+                .with_default_notebooks_root(layout.notebooks)
                 .with_welcome_notebook_setup(move |notebooks_root, format| {
                     notecraft_setup::install_edition(&setup_payload, notebooks_root, format).map_err(|error| error.to_string())
                 })

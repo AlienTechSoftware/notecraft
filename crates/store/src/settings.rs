@@ -5,6 +5,10 @@ use crate::error::{Result, StoreError};
 use notecraft_model::{PageFormat, kv};
 use std::path::{Path, PathBuf};
 
+#[cfg(any(target_os = "linux", test))]
+#[path = "settings.lnx.rs"]
+mod linux;
+
 /// Where the format for a new page came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FormatSource {
@@ -29,13 +33,22 @@ impl FormatSource {
     }
 }
 
-/// The default notebooks folder: `NOTECRAFT_NOTEBOOKS`, else `Documents/NoteCraft` in the home folder.
+/// The default notebooks folder: `NOTECRAFT_NOTEBOOKS`, or `NoteCraft` in the user's Documents folder.
 pub fn default_notebooks_dir() -> PathBuf {
     if let Some(p) = std::env::var_os("NOTECRAFT_NOTEBOOKS") {
         return PathBuf::from(p);
     }
-    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    default_notebooks_dir_for_home(home)
+    #[cfg(target_os = "linux")]
+    {
+        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+        let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
+        linux::notebooks_dir(&home, config.as_deref())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+        default_notebooks_dir_for_home(home)
+    }
 }
 
 /// The notebooks folder this build starts with: the development folder in a debug build, and the

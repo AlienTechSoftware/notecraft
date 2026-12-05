@@ -38,6 +38,8 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   permission (8 to 10), which the browser asks for. Saving to a chosen place (a picture, a PDF,
   diagnostics, a backup or copy folder) still shows "Android cannot show this file dialog yet".
   Android's own pickers return `content://` addresses, which NoteCraft cannot read as folders.
+  Change notebooks folder can create a subfolder before choosing it. Use the default notebooks
+  folder returns to the app-specific location used at startup (issue #725).
 - **The system clipboard holds text and HTML** (issue #671), through the Java activity. Pictures
   can be pasted from it, not copied to it. Ctrl shortcuts from a hardware keyboard depend on the
   vendored winit's modifier report, which was not tried on a device.

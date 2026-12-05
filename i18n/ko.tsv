@@ -849,3 +849,4 @@
 @id	ui.template_arabesque_page	아라베스크
 @id	ui.template_arabesque_edge_ltr_page	아라베스크 (edge)
 @id	ui.template_arabesque_edge_rtl_page	아라베스크 (edge, RTL)
+@id	ui.browse_new_folder	새 폴더
