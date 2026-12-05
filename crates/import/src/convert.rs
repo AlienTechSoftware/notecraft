@@ -83,11 +83,30 @@ const BOX_WIDTH: f32 = 13.0 * PER_HALF_INCH;
 const BOX_LEFT: f32 = PER_HALF_INCH;
 const LINE_HEIGHT: f32 = 24.0;
 
+/// How tall a block stands in a box of this width: a picture at its size, fitted to the box
+/// when it is wider, and anything else as one line.
+fn block_height(block: &Block, box_width: f32) -> f32 {
+    match block {
+        Block::Image { width, height: Some(h), .. } => {
+            let fit = width.filter(|w| *w > box_width && *w > 0.0).map_or(1.0, |w| box_width / w);
+            h * fit
+        }
+        _ => LINE_HEIGHT,
+    }
+}
+
 impl Ctx<'_, '_> {
     /// Converts a page box by box, so each lands where it was and the ink stays on it.
+    ///
+    /// A box keeps OneNote's place unless a box above it, overlapping it across the page, has
+    /// grown past that place: NoteCraft's boxes carry a header and padding OneNote's do not,
+    /// so boxes OneNote stacked edge to edge would otherwise overlap. Such a box moves down
+    /// just below the one above.
     fn placed(&mut self, page: &Page, first_row_header: bool) {
         let mut contents = page.blocks.iter();
-        let mut boxes = Vec::new();
+        let mut boxes: Vec<Container> = Vec::new();
+        // Each placed box's left, right and estimated bottom, to push later boxes down.
+        let mut extents: Vec<(f32, f32, f32, f32)> = Vec::new();
         let mut below = PER_HALF_INCH;
         for place in &page.places {
             let before = self.out.blocks.len();
@@ -103,9 +122,17 @@ impl Ctx<'_, '_> {
                 (*width, *height) = (Some(w), Some(h));
             }
             let x = place.x.map_or(BOX_LEFT, |x| x * PER_HALF_INCH);
-            let y = place.y.map_or(below, |y| y * PER_HALF_INCH);
             let width = size.map(|s| s.0).or_else(|| place.width.map(|w| w * PER_HALF_INCH)).unwrap_or(BOX_WIDTH);
-            below = y + size.map_or(made as f32 * LINE_HEIGHT, |s| s.1) + LINE_HEIGHT;
+            let mut y = place.y.map_or(below, |y| y * PER_HALF_INCH);
+            for &(left, right, top, bottom) in &extents {
+                if top <= y && y < bottom && left < x + width && x < right {
+                    y = bottom;
+                }
+            }
+            let content: f32 = self.out.blocks.get(before..).unwrap_or(&[]).iter().map(|b| block_height(b, width)).sum();
+            let bottom = y + content + LINE_HEIGHT;
+            below = bottom;
+            extents.push((x, x + width, y, bottom));
             boxes.push(Container::new(x, y, width, made));
         }
         self.out.boxes = Some(boxes);
@@ -135,7 +162,13 @@ impl Ctx<'_, '_> {
                 self.numbers.clear();
                 if let Some(span) = self.attachment(content) {
                     let block = match span.image.clone() {
-                        Some(src) => Block::Image { alt: span.text, src, width: None, height: None, emoji: Vec::new() },
+                        Some(src) => {
+                            let size = match content {
+                                Content::Picture { size, .. } => size.map(|(w, h)| (w * PER_HALF_INCH, h * PER_HALF_INCH)),
+                                _ => None,
+                            };
+                            Block::Image { alt: span.text, src, width: size.map(|s| s.0), height: size.map(|s| s.1), emoji: Vec::new() }
+                        }
                         None => Block::Paragraph(vec![span], Vec::new()),
                     };
                     self.out.blocks.push(block);
@@ -202,7 +235,7 @@ impl Ctx<'_, '_> {
     /// A picture as an image span, or a file as a link span. `None` when its bytes are gone.
     fn attachment(&mut self, content: &Content) -> Option<Span> {
         match content {
-            Content::Picture { name, alt, file, ext } => {
+            Content::Picture { name, alt, file, ext, .. } => {
                 let Some(bytes) = file.as_deref().and_then(|r| self.file_data.read(r)) else {
                     self.out.loss.missing_data += 1;
                     return None;
@@ -489,6 +522,7 @@ mod tests {
                 alt: String::new(),
                 file: Some("<ifndf>{00000000-0000-0000-0000-000000000000}".into()),
                 ext: String::new(),
+                size: None,
             }],
             ..Page::default()
         };
@@ -521,5 +555,59 @@ mod tests {
         assert_eq!(boxes.iter().map(|b| b.blocks).sum::<usize>(), out.blocks.len());
         assert_eq!(boxes.first().map(|b| (b.x, b.y, b.width, b.blocks)), Some((96.0, 240.0, 480.0, 1)));
         assert_eq!(boxes.get(1).map(|b| (b.x, b.blocks)), Some((48.0, 2)));
+    }
+
+    #[test]
+    fn a_scaled_picture_inside_an_outline_keeps_its_size_and_pushes_the_box_below_down() {
+        use notecraft_onenote::testing::OneNote;
+        use notecraft_onenote::{Ink, InkPoint, InkStroke, Place};
+        let png = include_bytes!("../tests/fixtures/synthetic-pixel.png");
+        let mut one = OneNote::new();
+        let shots = [OneNote::picture("a.png", "", "png", png).sized(8.0, 4.5), OneNote::picture("b.png", "", "png", png).sized(8.0, 4.5)];
+        one.page_with_attachments("Shots", 1, &[], &shots);
+        let data = one.finish();
+        let store = notecraft_onenote::read(&data).expect("a synthetic section");
+        let mut page = notecraft_onenote::section(&store).pages.into_iter().next().expect("a page");
+        assert_eq!(page.blocks.len(), 2, "{:?}", page.blocks);
+        // Two boxes OneNote stacked edge to edge: the second starts one half-inch below the
+        // first, but the first holds a picture four and a half half-inches tall.
+        page.places = vec![
+            Place { x: Some(1.0), y: Some(1.0), width: Some(10.0), picture: None, blocks: 1 },
+            Place { x: Some(1.0), y: Some(2.0), width: Some(10.0), picture: None, blocks: 1 },
+        ];
+        page.ink = Ink {
+            strokes: vec![InkStroke { points: vec![InkPoint { x: 1.0, y: 1.0, pressure: None }], colour: None, width: 0.1, highlighter: false }],
+            ..Ink::default()
+        };
+        let out = convert_page(&store, &data, &page, false, &mut |name: &str, _: &[u8]| Some(format!("assets/{name}")));
+        let sizes: Vec<_> =
+            out.blocks.iter().filter_map(|b| if let Block::Image { width, height, .. } = b { Some((*width, *height)) } else { None }).collect();
+        assert_eq!(sizes, [(Some(8.0 * PER_HALF_INCH), Some(4.5 * PER_HALF_INCH)); 2], "the picture keeps OneNote's displayed size");
+        let boxes = out.boxes.expect("boxes");
+        let (first, second) = (&boxes[0], &boxes[1]);
+        assert!(second.y >= first.y + 4.5 * PER_HALF_INCH, "the box below moves down past the picture: {} then {}", first.y, second.y);
+    }
+
+    #[test]
+    fn boxes_side_by_side_keep_their_own_places() {
+        use notecraft_onenote::{Ink, InkPoint, InkStroke, Place};
+        let line = |t: &str| Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0 };
+        let lines: Vec<Content> = (0..6).map(|n| line(&format!("line {n}"))).collect();
+        let page = Page {
+            title: "t".into(),
+            level: 1,
+            blocks: lines,
+            places: vec![
+                Place { x: Some(1.0), y: Some(1.0), width: Some(5.0), picture: None, blocks: 5 },
+                Place { x: Some(8.0), y: Some(1.0), width: Some(5.0), picture: None, blocks: 1 },
+            ],
+            ink: Ink {
+                strokes: vec![InkStroke { points: vec![InkPoint { x: 1.0, y: 1.0, pressure: None }], colour: None, width: 0.1, highlighter: false }],
+                ..Ink::default()
+            },
+        };
+        let out = convert_page(&empty_store(), &[], &page, false, &mut |_, _| None);
+        let boxes = out.boxes.expect("boxes");
+        assert_eq!(boxes.iter().map(|b| b.y).collect::<Vec<_>>(), [PER_HALF_INCH, PER_HALF_INCH], "a box beside another is not pushed down");
     }
 }
