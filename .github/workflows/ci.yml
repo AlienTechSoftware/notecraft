@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   # The merge queue runs CI on the merged result; without this its required check never reports.
   merge_group:
   workflow_dispatch:
@@ -479,6 +480,8 @@ jobs:
     # Coverage is advisory and can finish after the required check.
     needs: [changes, fmt, clippy, platform-build-test, android, voice, static]
     if: always()
+    permissions:
+      pull-requests: read
     steps:
       - name: Check CI result
         env:
@@ -511,4 +514,20 @@ jobs:
             fi
           done
           if [[ "$CODE" != "true" ]]; then echo "Only prose changed: build, test, clippy, voice and coverage were skipped"; fi
-          echo "CI checks passed"
+          echo "Quality checks passed"
+      # Keep this in the required job so every attempt checks the current label,
+      # even if a job rerun reuses the original event or successful dependencies.
+      - name: Check current merge-hold label
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          hold=$(gh api "repos/$REPO/pulls/$PR" --jq '[.labels[].name | ascii_downcase] | index("do-not-merge") != null')
+          case "$hold" in
+            false) ;;
+            true) echo "::error::This PR carries the do-not-merge label"; exit 1 ;;
+            *) echo "::error::Could not determine whether the PR is on hold"; exit 1 ;;
+          esac
