@@ -341,8 +341,10 @@ fn main() -> eframe::Result {
         Box::new(move |cc| {
             let setup_payload = payload.clone();
             let mut app = NoteCraftApp::new(session)
-                .with_welcome_notebook_setup(move |notebooks_root, format| {
-                    notecraft_setup::install_edition(&setup_payload, notebooks_root, format).map_err(|error| error.to_string())
+                .with_welcome_notebook_setup(move |notebooks_root, format, expected_manifest| match expected_manifest {
+                    Some(expected) => notecraft_setup::install_edition_if_unchanged(&setup_payload, notebooks_root, format, expected)
+                        .map_err(|error| error.to_string()),
+                    None => notecraft_setup::install_edition(&setup_payload, notebooks_root, format).map(Some).map_err(|error| error.to_string()),
                 })
                 .with_clipboard(clipboard);
             // A newer bundled Welcome notebook replaces the installed copy when it is

@@ -2515,7 +2515,7 @@ fn the_first_use_wizard_fits_a_phone_and_every_step_can_be_reached() {
     let s = session(&t);
     s.settings.set("ui_language", "en").expect("English UI setting");
     s.settings.set("privacy_welcome_seen", "").expect("first use: the wizard opens");
-    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(|root, _format| Ok(root.join("welcome-to-notecraft")));
+    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(|root, _format, _expected| Ok(Some(root.join("welcome-to-notecraft"))));
     let size = egui::vec2(360.0, 740.0);
     let mut h = sized_harness(app, LIGHT, size);
     settle(&mut h);
@@ -2548,13 +2548,13 @@ fn welcome_notebook_prompt_can_replace_and_open_the_release_copy() {
     let destination = notebooks.join("welcome-to-notecraft");
     std::fs::create_dir_all(&destination).expect("old Welcome notebook");
     std::fs::write(destination.join("old-user-edit.txt"), "replace this managed copy").expect("old Welcome edit");
-    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(move |root, format| {
+    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(move |root, format, _expected| {
         let destination = root.join("welcome-to-notecraft");
         if destination.exists() {
             std::fs::remove_dir_all(&destination).map_err(|error| error.to_string())?;
         }
         copy_tree(&source.join(format), &destination);
-        Ok(destination)
+        Ok(Some(destination))
     });
     let mut h = harness(app, LIGHT);
     // Welcome, logging, format, demo, thank you.
@@ -2592,10 +2592,10 @@ fn declining_the_welcome_notebook_prompt_does_not_create_it() {
     let s = session(&t);
     s.settings.set("ui_language", "en").expect("English UI setting");
     s.settings.set("privacy_welcome_seen", "").expect("first use: the wizard opens");
-    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(|root, _format| {
+    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(|root, _format, _expected| {
         let destination = root.join("welcome-to-notecraft");
         std::fs::create_dir_all(&destination).map_err(|error| error.to_string())?;
-        Ok(destination)
+        Ok(Some(destination))
     });
     let mut h = harness(app, LIGHT);
     h.get_by_label("Next").click();
@@ -2622,7 +2622,7 @@ fn clicking_outside_the_first_use_wizard_keeps_its_buttons_working() {
     let s = session(&t);
     s.settings.set("ui_language", "en").expect("English UI setting");
     s.settings.set("privacy_welcome_seen", "").expect("first use: the wizard opens");
-    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(|root, _format| Ok(root.join("welcome-to-notecraft")));
+    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(|root, _format, _expected| Ok(Some(root.join("welcome-to-notecraft"))));
     let mut h = harness(app, LIGHT);
     settle(&mut h);
 
@@ -2654,7 +2654,7 @@ fn failed_welcome_notebook_generation_keeps_the_prompt_open() {
     let s = session(&t);
     s.settings.set("ui_language", "en").expect("English UI setting");
     s.settings.set("privacy_welcome_seen", "").expect("first use: the wizard opens");
-    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(|_, _| Err("permission denied".to_string()));
+    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(|_, _, _| Err("permission denied".to_string()));
     let mut h = harness(app, LIGHT);
     h.get_by_label("Next").click();
     settle(&mut h);
@@ -2679,18 +2679,15 @@ fn first_use_wizard_close_button_skips_setup_without_installing_the_demo() {
     let s = session(&t);
     s.settings.set("ui_language", "en").expect("English UI setting");
     s.settings.set("privacy_welcome_seen", "").expect("first use: the wizard opens");
-    let installed = std::rc::Rc::new(std::cell::Cell::new(false));
-    let installed_flag = installed.clone();
-    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(move |_, _| {
-        installed_flag.set(true);
-        Err("must not install".to_string())
+    let payload = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook");
+    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(move |root, format, _expected| {
+        notecraft_setup::install_edition(&payload, root, format).map(Some).map_err(|error| error.to_string())
     });
     let mut h = harness(app, LIGHT);
     h.get_by_label("×").click();
     settle(&mut h);
     assert_eq!(h.query_all_by_label("Finish").count(), 0, "closing dismisses the wizard");
     assert_eq!(h.state().session().settings.get("privacy_welcome_seen").as_deref(), Some("true"), "closing marks setup seen");
-    assert!(!installed.get(), "closing does not install the demo notebook");
     assert!(!t.path().join("notebooks/welcome-to-notecraft").exists(), "closing creates no notebook");
 }
 
@@ -2705,7 +2702,10 @@ fn welcome_notebook_update_prompt_keep_mine_asks_once_per_version() {
     std::fs::write(installed.join("00-start/welcome/index.html"), "my notes").expect("edited page");
     s.settings.set("welcome_notebook_version", "0.0.29").expect("old version");
     s.settings.set("welcome_notebook_manifest", "stale").expect("stale manifest");
-    let mut app = NoteCraftApp::new(s).with_welcome_notebook_setup(|_, _| Err("must not install".to_string()));
+    let payload = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook");
+    let mut app = NoteCraftApp::new(s).with_welcome_notebook_setup(move |root, format, _expected| {
+        notecraft_setup::install_edition(&payload, root, format).map(Some).map_err(|error| error.to_string())
+    });
     app.check_welcome_notebook_update("0.0.30");
     let mut h = harness(app, LIGHT);
     h.get_by_label("Keep mine").click();
