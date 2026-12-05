@@ -1,3 +1,6 @@
+> **Moved.** This RFC now lives at `docs/rfc/dom-ser/0002-edit-render-modes.md` in the repository.
+> This file is kept only as a pointer and will be removed once every reference is updated.
+
 # RFC 0002: Edit and render modes for page objects (interim)
 
 | Field | Value |

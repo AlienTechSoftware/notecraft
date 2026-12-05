@@ -1,3 +1,6 @@
+> **Moved.** This RFC now lives at `docs/rfc/dom-ser/0003-ink-drawing-block.md` in the repository.
+> This file is kept only as a pointer and will be removed once every reference is updated.
+
 # RFC 0003: Ink drawings as a model block that keeps the original stroke data
 
 | Field | Value |
