@@ -4003,6 +4003,7 @@ dependencies = [
  "notecraft-model",
  "notecraft-ocr",
  "notecraft-proofing",
+ "notecraft-setup",
  "notecraft-store",
  "notecraft-text",
  "rfd",
