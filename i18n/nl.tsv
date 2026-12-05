@@ -318,7 +318,7 @@
 @id	ui.delete_ellipsis	Verwijderen…
 @id	ui.delete_file	Bestand verwijderen
 @id	ui.delete_ink	Inkt verwijderen
-@id	ui.delete_ink_tip	De geselecteerde inkt verwijderen
+@id	ui.delete_ink_tip	Geselecteerde inkt verwijderen
 @id	ui.delete_notebook	Notitieblok verwijderen
 @id	ui.delete_notebook_2	Notitieblok verwijderen…
 @id	ui.delete_notebook_title_and_everything_inside_it	Notitieblok "{title}" en alles erin verwijderen?
