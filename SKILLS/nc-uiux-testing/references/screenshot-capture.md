@@ -46,5 +46,5 @@ that the application failed; report the capture limitation separately.
 ## Review and ownership
 
 For public documentation or demo images, follow `nc-ua/screenshot-audit.md`.
-For release evidence, follow `nc-reelase-signoff`. For protocol details, use
+For release evidence, follow `nc-release-signoff`. For protocol details, use
 `docs/control-protocol.md`; do not copy the full protocol into this skill.

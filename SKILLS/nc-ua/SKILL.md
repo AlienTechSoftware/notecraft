@@ -4,7 +4,7 @@ description: Maintain NoteCraft's user-facing product coverage, multilingual dem
 license: MIT
 metadata:
   version: "0.0.20261024"
-  related_skills: [nc-prod, nc-reelase-signoff, nc-uiux-bidi]
+  related_skills: [nc-prod, nc-release-signoff, nc-uiux-bidi]
 ---
 
 # nc-ua - User assistant and demo steward

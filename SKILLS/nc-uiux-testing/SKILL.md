@@ -4,7 +4,7 @@ description: Test and automate NoteCraft's desktop UI, including semantic intera
 license: MIT
 metadata:
   version: "0.0.20261102"
-  related_skills: [nc-uiux-features, nc-ua, nc-reelase-signoff, nc-devx]
+  related_skills: [nc-uiux-features, nc-ua, nc-release-signoff, nc-devx]
 ---
 
 # nc-uiux-testing
