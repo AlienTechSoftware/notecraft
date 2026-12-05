@@ -7,6 +7,8 @@ use notecraft_model::PageFormat;
 use notecraft_onenote::testing::OneNote;
 use notecraft_store::testing::TempDir;
 use notecraft_store::tree::{child_dirs, read_node};
+use onenote_parser::Parser;
+use typed_path::TypedPath;
 
 #[path = "support/synthetic_corpus.rs"]
 mod synthetic_corpus;
@@ -101,6 +103,18 @@ fn package_import_keeps_current_text_links_and_images_in_both_formats() {
         let asset_path = path.parent().expect("page folder").join("assets").join("preview.png");
         assert_eq!(fs::read(asset_path).expect("image bytes"), pixel);
     }
+}
+
+#[test]
+fn revision_history_section_has_the_metadata_root_required_by_onenote_parser() {
+    let temp = TempDir::new("revision-history-parser");
+    let mut source = OneNote::new().with_page_history();
+    source.page("Current", 1, &[OneNote::line("current revision")]);
+    let path = temp.path().join("revision-history.one");
+    fs::write(&path, source.finish()).expect("write revision-history section");
+
+    let text = path.to_string_lossy();
+    Parser::new().parse_section(TypedPath::derive(text.as_bytes())).expect("the generated section has the required metadata root");
 }
 
 const SIDECAR_NAME: &str = "9f6cfb04-7ceb-4995-872d-6b7585b4bd3e.onebin";

@@ -51,7 +51,7 @@ See `references/doc-map.md` for the full map. In short:
 |---|---|
 | Product and user documentation | `docs/` (`page-model.md`, `folder-format.md`, `how-to/`) |
 | Engineering reference | `docs/architecture.md`, `docs/testing.md`, `docs/coverage.json`, `docs/feature-parity.md` |
-| Decisions | `docs/adr/` (short records of a single decision) |
+| Decisions | `docs/rfc/uiux/` and `docs/rfc/release/` (short records of a single decision, ADRs) |
 | Proposals | `docs/rfc/` (versioned by product line) and `SKILLS/nc-dom-ser/references/rfc-*.md` |
 | Research | `docs/research/` |
 | Status of work in progress | `docs/onenote-migration-status.md`, `docs/onenote-reader-replacement.md` |
