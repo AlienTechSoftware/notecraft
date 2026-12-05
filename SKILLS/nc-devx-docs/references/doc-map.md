@@ -19,7 +19,6 @@ relying on it: a status older than the code means the document needs checking.
 | `docs/prioritization.md` | How work is prioritised (S/F/U scoring) | Owner's framework |
 | `docs/releasing.md` | How a release is cut | Pair with `nc-release-signoff` |
 | `docs/ink-and-pressure.md` | Ink thickness, pressure and edges | Paired with `nc-uiux-drawing` |
-| `docs/officeimo-bridge.md` | The OfficeIMO bridge (being removed) | Stale once the bridge is removed |
 | `docs/onenote-migration-status.md` | Open items of the OneNote migration | Status 2026-12-04 |
 | `docs/onenote-reader-replacement.md` | What replaced the bridge, and what is left | Status 2026-12-04 |
 | `docs/rtl-in-word-and-onenote.md` | Right-to-left behaviour | Check against `nc-uiux-bidi` |

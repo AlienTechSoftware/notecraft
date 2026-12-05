@@ -15,7 +15,6 @@ pub mod discover;
 mod file_data;
 mod ink;
 pub mod notebook;
-pub mod officeimo;
 pub mod package;
 #[cfg(not(target_arch = "wasm32"))]
 mod tagged;
@@ -346,31 +345,6 @@ fn loose_notebook_name(source: &Path) -> String {
     let dir = if source.is_file() { source.parent().unwrap_or(source) } else { source };
     let name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     if name.trim().is_empty() || name.eq_ignore_ascii_case("backup") { "OneNote import".to_string() } else { name }
-}
-
-/// The notebook folder a section reaches, made the first time one does, and the section
-/// group folders under it. Nothing is made for a section that is never written, so a
-/// notebook or group that holds nothing never appears (issue #19).
-pub(crate) fn notebook_and_groups(
-    dest: &Path,
-    notebook_title: &str,
-    groups: &[String],
-    format: PageFormat,
-    settings: &Settings,
-) -> Result<(PathBuf, PathBuf), String> {
-    let notebook = match child_by_title(dest, notebook_title, NodeKind::Notebook) {
-        Some(p) => p,
-        None => ops::create_notebook(dest, notebook_title, Some(format), settings).map_err(|e| e.to_string())?,
-    };
-    let mut parent = notebook.clone();
-    for group in groups {
-        let title = clean_title(group, "Section group");
-        parent = match child_by_title(&parent, &title, NodeKind::SectionGroup) {
-            Some(p) => p,
-            None => ops::create_node(&parent, &title, NodeKind::SectionGroup, None, settings).map_err(|e| e.to_string())?,
-        };
-    }
-    Ok((notebook, parent))
 }
 
 fn label_of(p: &Planned, fallback: &str) -> String {

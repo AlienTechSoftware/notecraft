@@ -9,8 +9,7 @@
 <meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
 </head>
 <body>
-<p>NoteCraft can import a complete notebook folder or one importable file. The OfficeIMO bridge converts the source into NoteCraft's plain folder format. The source stays unchanged.</p>
-<p>OneNote parsing is provided by <a href="https://github.com/EvotecIT/OfficeIMO">OfficeIMO</a>, an open-source project distributed under the <a href="https://github.com/EvotecIT/OfficeIMO/blob/master/LICENSE">MIT license</a>.</p>
+<p>NoteCraft's native reader imports supported OneNote sections into its plain folder format. The source stays unchanged. Sections it cannot read are listed with recovery steps; open each in OneNote and save it as a <code>.one</code> section before retrying. Unlock password-protected sections first.</p>
 <p>On <b>File &gt; Open</b>, use the two import actions:</p>
 <ul>
 <li><b>Import notebook folder</b> imports a complete folder tree.</li>
@@ -25,7 +24,7 @@
 <p>NoteCraft creates the destination inside the configured notebooks folder, opens the imported notebook after a successful import, and adds it to Recently opened. The original OneNote files are never changed. A progress dialog shows the current section and lets you cancel safely.</p>
 <p>If a notebook with the same name already exists, NoteCraft avoids overwriting it by adding a Windows-style suffix: <code>2026</code>, <code>2026 (1)</code>, <code>2026 (2)</code>, and so on.</p>
 <p>Folder imports recurse through nested folders. Folders become section groups, <code>.one</code> files become sections, and pages and nested pages keep their names and hierarchy.</p>
-<p><img src="assets/imported-notebook.png" alt="Imported notebook"></p>
+<p><img src="assets/imported-notebook.png" alt="Notebook view"></p>
 <p>While an import is running, NoteCraft shows one themed progress dialog with the current section, progress count, and a Cancel import button.</p>
 <p><img src="assets/import-progress.png" alt="Import progress"></p>
 <p>Encrypted or unsupported sections are reported in the imported notebook's <code>import-errors.txt</code>. Readable sections still open when a folder contains a mixture of readable and unsupported files.</p>

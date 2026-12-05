@@ -354,7 +354,6 @@
 @id	ui.make_subpage	サブページにする
 @id	ui.make_the_page_larger	ページを大きくする
 @id	ui.make_the_page_smaller	ページを小さくする
-@id	ui.many_thanks_to_its_authors_and_contributors	— 著者および貢献者に心より感謝いたします。
 @id	ui.markdown	Markdown
 @id	ui.match_case	大文字と小文字を区別
 @id	ui.math	数学
@@ -369,7 +368,6 @@
 @id	ui.merge	結合
 @id	ui.mermaid	Mermaid
 @id	ui.mint	ミント
-@id	ui.mit_license	MIT ライセンス
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT または Apache-2.0、お選びください。コアラのイラストはこれに含まれません；ATTRIBUTION.md を参照してください。
 @id	ui.mode	モード
 @id	ui.modify_tool	ツールを編集
@@ -464,11 +462,9 @@
 @id	ui.off_2	オフ
 @id	ui.office_document	オフィス文書
 @id	ui.office_text_inspection	オフィステキストの検査
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	OK
 @id	ui.one_tree_of_notebooks	ノートブックの単一ツリー
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive および SharePoint: 構築されていません。NoteCraft をすでに同期ツールが監視しているフォルダを指すように設定すると、同じようになります。
-@id	ui.onenote_import	OneNote インポート
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	オンラインノートブック（OneDrive、SharePoint）は構築されていません。同期ツールが監視しているフォルダ内のノートブックはそれによって同期されます。
 @id	ui.only_a_list_item_can_be_indented	リスト項目のみがインデントできます
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	ファイルと作成者を信頼できる場合のみ開いてください。
@@ -537,7 +533,6 @@
 @id	ui.pictures	画像
 @id	ui.plain	プレーン
 @id	ui.plain_text	プレーンテキスト
-@id	ui.powered_by	提供元
 @id	ui.pressure_sensitivity_now_of_100	100の圧力感度{now}
 @id	ui.pressure_sensitivity_unavailable	圧力感度が利用できません
 @id	ui.previous	前へ
@@ -745,7 +740,6 @@
 @id	ui.top	トップ
 @id	ui.triangle	三角形
 @id	ui.type	タイプ
-@id	ui.under_the	下にある
 @id	ui.undo	元に戻す
 @id	ui.undo_ctrl_z	元に戻す (Ctrl+Z)
 @id	ui.undo_stroke	Undo\nstroke

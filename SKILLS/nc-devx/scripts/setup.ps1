@@ -5,7 +5,7 @@
 # What is missing is installed:
 #   - the MSVC C++ build tools (the Rust linker on Windows), through winget
 #   - rustup, and the Rust named in rust-toolchain.toml with clippy and rustfmt
-#   - with -Packaging: a .NET 8 or later SDK and WiX 5 with its UI and Util extensions
+#   - with -Packaging: a .NET 8 or later SDK for WiX 5, with its UI and Util extensions
 # Then it turns the git hooks on and builds xtask.
 #
 #   -SkipRust    leave Rust alone
@@ -126,7 +126,7 @@ if (-not $SkipRust) {
 }
 
 if ($Packaging) {
-    Step ".NET SDK (for the OfficeIMO bridge and WiX)"
+    Step ".NET SDK (for WiX)"
     $major = DotNet-SdkMajor
     if ($major -ge 8) {
         Ok ".NET SDK $major"

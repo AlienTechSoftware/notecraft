@@ -430,7 +430,6 @@
 @id	ui.make_the_page_smaller	Sayfayı küçült
 @id	ui.making_a_printout_of_name	{name} çıktısı oluşturuluyor…
 @id	ui.making_a_printout_of_name_page_done_of_total	{name} çıktısı oluşturuluyor: {done} / {total} sayfa
-@id	ui.many_thanks_to_its_authors_and_contributors	— yazarlarına ve katkıda bulunanlara çok teşekkürler.
 @id	ui.markdown	Markdown
 @id	ui.match_case	Büyük/küçük harf eşleştir
 @id	ui.math	Matematik
@@ -445,7 +444,6 @@
 @id	ui.merge	Birleştir
 @id	ui.mermaid	Mermaid
 @id	ui.mint	nane yeşili
-@id	ui.mit_license	MIT lisansı
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	İsteğinize bağlı olarak MIT veya Apache-2.0. Koala çizimi bunun kapsamında değildir; ATTRIBUTION.md dosyasına bakın.
 @id	ui.mode	Mod
 @id	ui.modify_tool	Aracı Düzenle
@@ -541,11 +539,9 @@
 @id	ui.off_2	kapalı
 @id	ui.office_document	Office belgesi
 @id	ui.office_text_inspection	Office metin incelemesi
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	Tamam
 @id	ui.one_tree_of_notebooks	Tek not defteri ağacı
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive ve SharePoint: geliştirilmedi. NoteCraft'ı eşitleme aracınızın zaten izlediği bir klasöre yönlendirmeniz aynı işi görür.
-@id	ui.onenote_import	OneNote içe aktarma
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Çevrimiçi not defterleri (OneDrive, SharePoint) geliştirilmedi. Eşitleme aracınızın izlediği bir klasördeki not defteri onun tarafından eşitlenir.
 @id	ui.only_a_list_item_can_be_indented	Yalnızca bir liste öğesi girintilenebilir
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Yalnızca dosyaya ve onu oluşturan kişiye güveniyorsanız açın.
@@ -614,7 +610,6 @@
 @id	ui.pictures	Resimler
 @id	ui.plain	Düz
 @id	ui.plain_text	Düz metin
-@id	ui.powered_by	Destekleyen:
 @id	ui.pressure_sensitivity_now_of_100	Basınç hassasiyeti: {now} / 100
 @id	ui.pressure_sensitivity_unavailable	Basınç hassasiyeti kullanılamıyor
 @id	ui.previous	Önceki
@@ -833,7 +828,6 @@
 @id	ui.top	Üst
 @id	ui.triangle	Üçgen
 @id	ui.type	Tür
-@id	ui.under_the	altında
 @id	ui.undo	Geri al
 @id	ui.undo_ctrl_z	Geri al (Ctrl+Z)
 @id	ui.undo_stroke	Çizgiyi\ngeri al

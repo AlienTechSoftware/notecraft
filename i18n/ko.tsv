@@ -354,7 +354,6 @@
 @id	ui.make_subpage	하위 페이지로 만들기
 @id	ui.make_the_page_larger	페이지 크기 키우기
 @id	ui.make_the_page_smaller	페이지 크기 줄이기
-@id	ui.many_thanks_to_its_authors_and_contributors	— 저자와 기여자들에게 깊은 감사를 드립니다.
 @id	ui.markdown	마크다운
 @id	ui.match_case	대소문자 구분
 @id	ui.math	수학
@@ -369,7 +368,6 @@
 @id	ui.merge	병합
 @id	ui.mermaid	Mermaid
 @id	ui.mint	민트
-@id	ui.mit_license	MIT 라이선스
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	선택에 따라 MIT 또는 Apache-2.0. 코알라 일러스트레이션은 해당 라이선스로 커버되지 않습니다. ATTRIBUTION.md를 참조하세요.
 @id	ui.mode	모드
 @id	ui.modify_tool	도구 수정
@@ -464,11 +462,9 @@
 @id	ui.off_2	꺼짐
 @id	ui.office_document	오피스 문서
 @id	ui.office_text_inspection	오피스 텍스트 검사
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	확인
 @id	ui.one_tree_of_notebooks	노트북의 단일 트리
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive 및 SharePoint: 구축되지 않았습니다. 동기화 도구가 이미 감시하는 폴더를 NoteCraft에 지정하면 동일한 효과를 얻습니다.
-@id	ui.onenote_import	OneNote 가져오기
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	온라인 노트북(OneDrive, SharePoint)은 구축되지 않았습니다. 동기화 도구가 감시하는 폴더의 노트북은 해당 도구로 동기화됩니다.
 @id	ui.only_a_list_item_can_be_indented	목록 항목만 들여쓰기할 수 있습니다
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	파일과 작성자를 신뢰할 때만 여십시오.
@@ -537,7 +533,6 @@
 @id	ui.pictures	이미지
 @id	ui.plain	일반
 @id	ui.plain_text	일반 텍스트
-@id	ui.powered_by	제공:
 @id	ui.pressure_sensitivity_now_of_100	100의 압력 감도 {now}
 @id	ui.pressure_sensitivity_unavailable	압력 감도 사용 불가
 @id	ui.previous	이전
@@ -745,7 +740,6 @@
 @id	ui.top	상단
 @id	ui.triangle	삼각형
 @id	ui.type	유형
-@id	ui.under_the	아래의
 @id	ui.undo	실행 취소
 @id	ui.undo_ctrl_z	실행 취소 (Ctrl+Z)
 @id	ui.undo_stroke	실행 취소 \n 스트로크

@@ -354,7 +354,6 @@
 @id	ui.make_subpage	تبدیل به زیرصفحه
 @id	ui.make_the_page_larger	بزرگ‌تر کردن صفحه
 @id	ui.make_the_page_smaller	کوچک‌تر کردن صفحه
-@id	ui.many_thanks_to_its_authors_and_contributors	— تشکر فراوان از نویسندگان و مشارکت‌کنندگان.
 @id	ui.markdown	Markdown
 @id	ui.match_case	تطبیق با حالت بزرگ/کوچک
 @id	ui.math	ریاضی
@@ -369,7 +368,6 @@
 @id	ui.merge	ادغام
 @id	ui.mermaid	Mermaid
 @id	ui.mint	سبز نعنایی
-@id	ui.mit_license	مجوز MIT
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT یا Apache-2.0، به انتخاب شما. هنر تصویر کوالا تحت پوشش آن نیست؛ به ATTRIBUTION.md مراجعه کنید.
 @id	ui.mode	حالت
 @id	ui.modify_tool	ابزار تغییر
@@ -464,11 +462,9 @@
 @id	ui.off_2	خاموش
 @id	ui.office_document	سند اداری
 @id	ui.office_text_inspection	بازرسی متن اداری
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	تأیید
 @id	ui.one_tree_of_notebooks	یک درخت از دفترچه‌ها
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive و SharePoint: ساخته نشده است. NoteCraft را به پوشه‌ای که ابزار همگام‌سازی شما نظارت می‌کند هدایت کنید؛ همان کار را انجام می‌دهد.
-@id	ui.onenote_import	وارد کردن OneNote
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	دفترچه‌های آنلاین (OneDrive، SharePoint) ساخته نشده‌اند. دفترچه‌ای در پوشه‌ای که ابزار همگام‌سازی شما نظارت می‌کند توسط آن همگام می‌شود.
 @id	ui.only_a_list_item_can_be_indented	فقط یک مورد فهرست می‌تواند تورفتگی داشته باشد
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	تنها در صورتی آن را باز کنید که به فایل و شخصی که آن را ایجاد کرده اعتماد دارید.
@@ -537,7 +533,6 @@
 @id	ui.pictures	تصاویر
 @id	ui.plain	ساده
 @id	ui.plain_text	متن ساده
-@id	ui.powered_by	قدرت گرفته از
 @id	ui.pressure_sensitivity_now_of_100	حساسیت فشار {now} از 100
 @id	ui.pressure_sensitivity_unavailable	حساسیت فشار در دسترس نیست
 @id	ui.previous	قبلی
@@ -745,7 +740,6 @@
 @id	ui.top	بالا
 @id	ui.triangle	مثلث
 @id	ui.type	نوع
-@id	ui.under_the	زیرِ
 @id	ui.undo	واگردانی
 @id	ui.undo_ctrl_z	واگردانی (Ctrl+Z)
 @id	ui.undo_stroke	واگردان\nخط
