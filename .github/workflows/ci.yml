@@ -473,11 +473,26 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo ndk --target arm64-v8a --platform 26 clippy --locked -p notecraft-android -- -D warnings
 
+    # A label alone cannot block a merge on GitHub, so this job turns the
+  # `do-not-merge` label into a failing required check. The PR stays open
+  # for review, but it cannot merge until the label is removed.
+  do-not-merge:
+    name: Do not merge
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Check for do-not-merge label
+        if: contains(github.event.pull_request.labels.*.name, 'do-not-merge')
+        run: |
+          echo "This PR carries the do-not-merge label and cannot merge."
+          echo "Remove the label when the PR is ready to merge."
+          exit 1
+
   ci-status:
     name: CI
     runs-on: ubuntu-latest
     # Coverage is advisory and can finish after the required check.
-    needs: [changes, fmt, clippy, platform-build-test, android, voice, static]
+    needs: [changes, fmt, clippy, platform-build-test, android, voice, static, do-not-merge]
     if: always()
     steps:
       - name: Check CI result
@@ -490,6 +505,7 @@ jobs:
           ANDROID: ${{ needs.android.result }}
           VOICE: ${{ needs.voice.result }}
           STATIC: ${{ needs.static.result }}
+          DO_NOT_MERGE: ${{ needs.do-not-merge.result }}
         run: |
           # The change filter must have succeeded: if it failed, the jobs it gates were skipped,
           # and a skip must never pass as a green run.
@@ -499,6 +515,12 @@ jobs:
           fi
           if [[ "$CODE" != "true" && "$CODE" != "false" ]]; then
             echo "Unexpected change filter output: '$CODE'"
+            exit 1
+          fi
+          # A skipped result is fine: the job only runs on pull requests, so a
+          # push to main or a manual run skips it. Only a failure blocks.
+          if [[ "$DO_NOT_MERGE" == "failure" ]]; then
+            echo "PR carries the do-not-merge label"
             exit 1
           fi
           for result in "$FMT" "$STATIC"; do
