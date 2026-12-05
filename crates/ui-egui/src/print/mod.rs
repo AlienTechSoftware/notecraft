@@ -121,7 +121,8 @@ pub fn print_page(dir: &Path, layout: &Layout) -> Result<PrintedPage, String> {
                     ui.add_space(10.0 * zoom);
                 }
                 let top = ui.cursor().min;
-                let moved = crate::containers::show_ink_view(ui, &blocks, &mut boxes, dir, &tokens, page.dir, &justified, &columns, &title, zoom);
+                let moved =
+                    crate::containers::show_ink_view(ui, &blocks, &mut boxes, dir, &tokens, page.dir, &justified, &columns, &title, zoom, None);
                 for stroke in &ink {
                     crate::inkpad::paint_zoomed(ui.painter(), top, stroke, zoom);
                 }

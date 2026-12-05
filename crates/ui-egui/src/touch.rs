@@ -9,13 +9,14 @@
 //! contact is. It only reads and rewrites the frame's input events; nothing is guessed from
 //! timing alone.
 //!
-//! - A finger that comes down where the window says fingers pan (the page in Type, or in Draw
-//!   when fingers do not draw) holds its press back. If it lifts without travelling, it was a
-//!   tap: the press and the release go through together, and the caret goes where it landed.
-//!   If it travels, it pans: its moves become scroll moves, phased as a trackpad's are so the
-//!   page coasts on when it lifts, and its press never reaches the page. A finger held still
-//!   for [`LONG_PRESS`] lets its press through and goes on as a mouse, so a long press and then
-//!   a drag still selects.
+//! - A finger holds its press back where a drag pans or where a tap could enter Type.
+//!   If it lifts without travelling, it was a
+//!   tap. In Type the press and release go through together and place the caret. On editable
+//!   text with an ink tool in hand, the tap enters Type without passing a button to the tool.
+//!   If the finger travels, its moves either pan the page, with trackpad-style phases, or go
+//!   to the original tool with the press at the point of contact. A long press in Type still
+//!   lets the finger act as a mouse to select. In pen-only Draw, holding on the page keeps
+//!   the finger available to pan.
 //! - A second finger turns a held or panning finger into a two-finger gesture: egui's own pinch
 //!   and two-finger scroll take it from there.
 //! - A pen (a contact that reports a force) always writes. Every finger on the glass when it
@@ -34,12 +35,27 @@ pub const SLOP: f32 = 6.0;
 /// How long, in seconds, a finger held still waits before its press goes through as a mouse's.
 pub const LONG_PRESS: f64 = 0.5;
 
+/// What a finger drag does where the contact began.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Drag {
+    Pointer,
+    Ink,
+    Pan,
+    PanOrClick,
+}
+
+impl Drag {
+    fn pans(self) -> bool {
+        matches!(self, Self::Pan | Self::PanOrClick)
+    }
+}
+
 /// What one finger on the glass is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Finger {
-    /// Down where fingers pan and not yet moved. Its press (with the modifiers it came with) is
+    /// Down where the target distinguishes a tap from a drag. The press and its modifiers are
     /// held back; `None` when the window layer did not press for it.
-    Held { start: Pos2, since: f64, press: Option<Modifiers> },
+    Held { start: Pos2, since: f64, press: Option<Modifiers>, drag: Drag, type_tap: bool },
     /// Travelled: its moves are scroll moves.
     Panning { last: Pos2 },
     /// One of two or more fingers: egui's gesture code has it, and its button never goes out.
@@ -47,7 +63,7 @@ enum Finger {
     /// A palm under a pen: nothing of it goes further until it lifts.
     Palm,
     /// As the window layer sends it: a mouse.
-    Mouse { last: Pos2 },
+    Mouse { last: Pos2, ink_start: Option<Pos2> },
 }
 
 /// The pen on the glass.
@@ -83,12 +99,14 @@ enum Follow {
 pub struct Router {
     fingers: Vec<(TouchId, Finger)>,
     pen: Option<Pen>,
+    finger_has_inked: bool,
 }
 
 impl Router {
-    /// Rewrites one frame's input `events`, read at `time` seconds. `pans` says whether a finger
-    /// that comes down at a point pans the page there rather than acting as a mouse.
-    pub fn route(&mut self, events: &mut Vec<Event>, time: f64, pans: impl Fn(Pos2) -> bool) {
+    /// Rewrites a frame's input and returns a short finger tap on editable text, if any.
+    /// The target says what a finger drag does there and whether a tap enters Type.
+    pub(crate) fn route(&mut self, events: &mut Vec<Event>, time: f64, target: impl Fn(Pos2) -> (Drag, bool)) -> Option<Pos2> {
+        let mut tap_to_type = None;
         let input = std::mem::take(events);
         let mut out = Vec::with_capacity(input.len() + 4);
         let mut follow = Follow::Pass;
@@ -98,9 +116,10 @@ impl Router {
                     self.settle_pen(&mut follow, &mut out);
                     let pen = force.is_some() || self.pen.is_some_and(|p| p.id == id);
                     follow = if pen {
+                        tap_to_type = None;
                         self.pen_touch(event, id, phase, pos, &mut out)
                     } else {
-                        self.finger_touch(event, id, phase, pos, time, &pans, &mut out)
+                        self.finger_touch(event, id, phase, pos, time, &target, &mut tap_to_type, &mut out)
                     };
                 }
                 Event::PointerMoved(_) | Event::PointerButton { .. } | Event::PointerGone => {
@@ -144,17 +163,24 @@ impl Router {
         // now on: its press goes out where it came down. Its moves are read first, so a finger
         // that travelled pans however long the frame was.
         for (_, finger) in &mut self.fingers {
-            if let Finger::Held { start, since, press } = *finger
+            if let Finger::Held { start, since, press, drag, .. } = *finger
+                && drag != Drag::Pan
                 && time - since >= LONG_PRESS
             {
                 if let Some(modifiers) = press {
                     out.push(Event::PointerMoved(start));
                     out.push(press_event(start, true, modifiers));
                 }
-                *finger = Finger::Mouse { last: start };
+                *finger = Finger::Mouse { last: start, ink_start: (drag == Drag::Ink && press.is_some()).then_some(start) };
             }
         }
         *events = out;
+        tap_to_type
+    }
+
+    /// A finger has been used to draw in this window, so keep that available when a pen arrives.
+    pub(crate) fn finger_has_inked(&self) -> bool {
+        self.finger_has_inked
     }
 
     /// Whether any finger is on the glass now, a palm included.
@@ -168,7 +194,7 @@ impl Router {
         self.fingers
             .iter()
             .filter_map(|(_, f)| match f {
-                Finger::Held { since, .. } => Some(since + LONG_PRESS),
+                Finger::Held { since, drag, .. } if *drag != Drag::Pan => Some(since + LONG_PRESS),
                 _ => None,
             })
             .reduce(f64::min)
@@ -210,7 +236,8 @@ impl Router {
         phase: TouchPhase,
         pos: Pos2,
         time: f64,
-        pans: &impl Fn(Pos2) -> bool,
+        target: &impl Fn(Pos2) -> (Drag, bool),
+        tap_to_type: &mut Option<Pos2>,
         out: &mut Vec<Event>,
     ) -> Follow {
         // Under a pen every finger is a palm.
@@ -241,22 +268,32 @@ impl Router {
                         }
                     }
                     self.set(id, Finger::Gesture);
-                    Follow::MovesOnly
-                } else if pans(pos) {
-                    self.set(id, Finger::Held { start: pos, since: time, press: None });
+                    return Follow::MovesOnly;
+                }
+                let (drag, type_tap) = target(pos);
+                if drag.pans() || type_tap {
+                    self.set(id, Finger::Held { start: pos, since: time, press: None, drag, type_tap });
                     Follow::Hold(id)
                 } else {
-                    self.set(id, Finger::Mouse { last: pos });
+                    self.set(id, Finger::Mouse { last: pos, ink_start: (drag == Drag::Ink).then_some(pos) });
                     Follow::Pass
                 }
             }
             TouchPhase::Move => match state {
-                Some(Finger::Held { start, .. }) if (pos - start).length() > SLOP => {
+                Some(Finger::Held { start, drag, press, .. }) if start.distance(pos) > SLOP => {
                     out.push(event);
-                    out.push(wheel(Vec2::ZERO, TouchPhase::Start));
-                    out.push(wheel(pos - start, TouchPhase::Move));
-                    self.set(id, Finger::Panning { last: pos });
-                    Follow::MovesOnly
+                    if drag.pans() {
+                        out.push(wheel(Vec2::ZERO, TouchPhase::Start));
+                        out.push(wheel(pos - start, TouchPhase::Move));
+                        self.set(id, Finger::Panning { last: pos });
+                        return Follow::MovesOnly;
+                    }
+                    if let Some(modifiers) = press {
+                        out.push(press_event(start, true, modifiers));
+                        self.finger_has_inked |= drag == Drag::Ink;
+                    }
+                    self.set(id, Finger::Mouse { last: pos, ink_start: None });
+                    Follow::Pass
                 }
                 Some(Finger::Held { .. }) => {
                     out.push(event);
@@ -273,9 +310,10 @@ impl Router {
                     Follow::MovesOnly
                 }
                 Some(Finger::Palm) => Follow::Drop,
-                Some(Finger::Mouse { .. }) => {
+                Some(Finger::Mouse { ink_start, .. }) => {
                     out.push(event);
-                    self.set(id, Finger::Mouse { last: pos });
+                    self.finger_has_inked |= ink_start.is_some_and(|start| start.distance(pos) > SLOP);
+                    self.set(id, Finger::Mouse { last: pos, ink_start });
                     Follow::Pass
                 }
                 None => {
@@ -287,17 +325,20 @@ impl Router {
                 self.remove(id);
                 let lifted = phase == TouchPhase::End;
                 match state {
-                    Some(Finger::Held { start, press, .. }) => {
+                    Some(Finger::Held { start, since, press, drag, type_tap }) => {
                         out.push(event);
-                        // A tap: the press it held back goes out now, before the release that
-                        // follows it, so the two make a click where the finger came down.
-                        match press {
-                            Some(modifiers) if lifted => {
-                                out.push(press_event(start, true, modifiers));
-                                Follow::Pass
-                            }
-                            _ => Follow::MovesOnly,
+                        let Some(modifiers) = press.filter(|_| lifted) else { return Follow::MovesOnly };
+                        let short = time - since < LONG_PRESS && start.distance(pos) <= SLOP;
+                        if type_tap && short {
+                            *tap_to_type = Some(start);
+                            return Follow::MovesOnly;
                         }
+                        if drag == Drag::Pan {
+                            return Follow::MovesOnly;
+                        }
+                        // Without a Type gesture, return the held press to the original tool.
+                        out.push(press_event(start, true, modifiers));
+                        Follow::Pass
                     }
                     Some(Finger::Panning { .. }) => {
                         out.push(event);
@@ -330,7 +371,7 @@ impl Router {
                             out.push(wheel(Vec2::ZERO, TouchPhase::Cancel));
                             out.push(touch_event(*finger_id, TouchPhase::Cancel, last));
                         }
-                        Finger::Mouse { last } => {
+                        Finger::Mouse { last, .. } => {
                             // A finger that was drawing or dragging lets go where it is, so its
                             // stroke does not run on to where the pen came down.
                             out.push(press_event(last, false, Modifiers::NONE));
@@ -434,7 +475,7 @@ mod tests {
     }
 
     fn routed(router: &mut Router, mut events: Vec<Event>, time: f64, pans: bool) -> Vec<Event> {
-        router.route(&mut events, time, |_| pans);
+        let _ = router.route(&mut events, time, |_| (if pans { Drag::PanOrClick } else { Drag::Pointer }, false));
         events
     }
 
