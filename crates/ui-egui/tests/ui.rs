@@ -2254,7 +2254,7 @@ fn creating_a_notebook_through_the_dialog() {
     h.run();
     review(&mut h, "new_notebook_dialog");
     h.get_by_label("Create").click();
-    h.run();
+    settle(&mut h);
     let titles: Vec<String> = h.state().session().tree().iter().map(|n| n.info.title.clone()).collect();
     assert_eq!(titles, vec!["Work".to_string()]);
 }
