@@ -317,6 +317,8 @@
 @id	ui.delete_columns_2	[[RLI]]$$$Delete@@@[[PDI]]\n[[RLI]]$$$Columns@@@[[PDI]]
 @id	ui.delete_ellipsis	[[RLI]]$$$Delete...@@@[[PDI]]
 @id	ui.delete_file	[[RLI]]$$$Delete file@@@[[PDI]]
+@id	ui.delete_ink	[[RLI]]$$$Delete ink@@@[[PDI]]
+@id	ui.delete_ink_tip	[[RLI]]$$$Delete the selected ink@@@[[PDI]]
 @id	ui.delete_notebook	[[RLI]]$$$Delete notebook@@@[[PDI]]
 @id	ui.delete_notebook_2	[[RLI]]$$$Delete notebook...@@@[[PDI]]
 @id	ui.delete_notebook_title_and_everything_inside_it	[[RLI]]$$$Delete notebook "{title}" and everything inside it?@@@[[PDI]]

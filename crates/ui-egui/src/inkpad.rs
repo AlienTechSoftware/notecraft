@@ -714,17 +714,55 @@ fn on_page_layer(ctx: &egui::Context, p: egui::Pos2) -> bool {
     ctx.layer_id_at(p).is_none_or(|layer| layer.order < egui::Order::Foreground)
 }
 
+/// The Delete button shown beside held ink (issue #715), so a finger, a pen or a mouse can throw
+/// the selection away without a keyboard. It sits just under the held box, or above it when the
+/// box reaches the bottom of the view, on a layer over the page so a press on it reaches it and
+/// not the words, the ink or the lasso underneath. Gives whether it was clicked and where it is.
+fn held_delete_button(ui: &Ui, held_box: egui::Rect, body: egui::Rect, t: &Tokens) -> (bool, egui::Rect) {
+    const GAP: f32 = 6.0;
+    const HEIGHT: f32 = 30.0;
+    let view = body.intersect(ui.clip_rect());
+    let below = held_box.max.y + GAP + HEIGHT <= view.max.y;
+    let (pivot, y) = if below { (egui::Align2::LEFT_TOP, held_box.max.y + GAP) } else { (egui::Align2::LEFT_BOTTOM, held_box.min.y - GAP) };
+    let x = held_box.min.x.clamp(view.min.x, (view.max.x - 120.0).max(view.min.x));
+    let shown = egui::Area::new(egui::Id::new("ink-held-delete")).order(egui::Order::Foreground).pivot(pivot).fixed_pos(egui::pos2(x, y)).show(
+        ui.ctx(),
+        |ui| {
+            egui::Frame::NONE
+                .fill(t.panel)
+                .stroke(egui::Stroke::new(1.0, t.container_border))
+                .corner_radius(6.0)
+                .inner_margin(egui::Margin::same(2))
+                .show(ui, |ui| {
+                    ui.add(egui::Button::new(crate::tl_id!("ui.delete_ink")).min_size(vec2(0.0, HEIGHT - 4.0)))
+                        .on_hover_text(crate::tl_id!("ui.delete_ink_tip"))
+                })
+        },
+    );
+    (shown.inner.inner.clicked(), shown.response.rect)
+}
+
 /// Held ink in the ordinary pointer (a selection box picked it up): a drag inside its box moves
 /// it, one on a corner stretches it, Delete throws it away and Escape lets go. Only the box
 /// takes the pointer, so the words and boxes around it are as they always are.
-fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32, modal_owns_keys: bool) -> bool {
+fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32, modal_owns_keys: bool, t: &Tokens) -> bool {
     let (Some(b), Some(held_box)) = (pick::bounds(&pad.drawing, &pad.held), held_box(pad, origin, zoom)) else {
         pad.let_go();
         ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
         return false;
     };
     let area = held_box.expand(HANDLE / 2.0).intersect(body);
-    ui.data_mut(|d| d.insert_temp(held_area_id(), area));
+    // The Delete beside the box counts as part of it: a press there must not let go of the ink
+    // before the click lands (issue #715). Not while the ink is being moved or stretched.
+    if pad.grabbed.is_none() {
+        let (clicked, button) = held_delete_button(ui, held_box, body, t);
+        ui.data_mut(|d| d.insert_temp(held_area_id(), area.union(button)));
+        if clicked {
+            return pad.delete_held();
+        }
+    } else {
+        ui.data_mut(|d| d.insert_temp(held_area_id(), area));
+    }
     let resp = ui.interact(area, ui.id().with("ink-held"), Sense::drag());
     let here = ui.ctx().pointer_interact_pos().unwrap_or(egui::Pos2::ZERO);
     if resp.hovered() || resp.dragged() {
@@ -962,7 +1000,7 @@ pub fn show(
         if pad.held.is_empty() {
             ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
         } else {
-            changed |= held_in_write(ui, body, origin, pad, zoom, modal_owns_keys);
+            changed |= held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t);
         }
         pad.dirty |= changed;
         pad.touched |= changed;
@@ -1129,6 +1167,13 @@ pub fn show(
         }
         // Write and Pick were answered above, with the page.
         Pointer::Write | Pointer::Pick | Pointer::Pan | Pointer::Laser | Pointer::Eyedropper(_) => {}
+    }
+    // Ink the lasso holds offers Delete beside it too, for a finger or a mouse (issue #715).
+    if pad.loop_now.is_empty()
+        && let Some(held) = held_box(pad, origin, zoom)
+        && held_delete_button(ui, held, body, t).0
+    {
+        changed |= pad.delete_held();
     }
     // Delete throws away whatever is held, unless the keyboard belongs to a dialog.
     if !modal_owns_keys && !pad.held.is_empty() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {
@@ -2170,11 +2215,12 @@ mod tests {
         pad.hold_touching((0.0, 0.0, 100.0, 80.0));
         let ctx = egui::Context::default();
         let body = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(200.0, 200.0));
+        let tokens = crate::theme::Tokens::for_theme(crate::theme::Theme { mode: crate::theme::Mode::Light, accent: crate::theme::Accent::Default });
         let escape = egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
         for (modal, held) in [(true, 1), (false, 0)] {
             let input = egui::RawInput { screen_rect: Some(body), events: vec![escape.clone()], ..Default::default() };
             let mut out = ctx.run_ui(input, |ui| {
-                held_in_write(ui, body, body.min, &mut pad, 1.0, modal);
+                held_in_write(ui, body, body.min, &mut pad, 1.0, modal, &tokens);
             });
             out.textures_delta.clear();
             assert_eq!(pad.holding(), held);
