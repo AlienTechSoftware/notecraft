@@ -641,11 +641,12 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
 
         ask(&mut h, "ui.press", json!({"x": x, "y": y, "button": "middle"})).expect("start pan");
         pump(&mut h);
-        // Right, past the page's left edge, and up, into the page: the canvas does not pan
-        // above the page's top, which is where it starts.
-        ask(&mut h, "ui.move", json!({"x": x + 80.0, "y": y - 60.0})).expect("move canvas");
+        // Left, into the open canvas beside the words, and up, into the page: the canvas does not
+        // pan above the page's top, which is where it starts, nor right past the page's left
+        // edge, where the page lines up (issue #726).
+        ask(&mut h, "ui.move", json!({"x": x - 80.0, "y": y - 60.0})).expect("move canvas");
         pump(&mut h);
-        ask(&mut h, "ui.release", json!({"x": x + 80.0, "y": y - 60.0, "button": "middle"})).expect("finish pan");
+        ask(&mut h, "ui.release", json!({"x": x - 80.0, "y": y - 60.0, "button": "middle"})).expect("finish pan");
         settle(&mut h);
 
         let after = ask(&mut h, "ui.inspect", json!({})).expect("inspect canvas after pan");
@@ -654,7 +655,7 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
         assert_ne!(after_offset[1].as_f64(), Some(oy), "vertical pan moves the {label} canvas");
         let after_origin = after.pointer("/page/origin").and_then(Value::as_array).expect("page origin after pan");
         assert!(
-            after_origin[0].as_f64().unwrap_or_default() > before_origin[0].as_f64().unwrap_or_default()
+            after_origin[0].as_f64().unwrap_or_default() < before_origin[0].as_f64().unwrap_or_default()
                 && after_origin[1].as_f64().unwrap_or_default() < before_origin[1].as_f64().unwrap_or_default(),
             "middle drag moves page content with the {label} canvas: before={before_origin:?}, after={after_origin:?}"
         );
@@ -664,8 +665,10 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
 
         h.get_by_label("Pen red").click();
         settle(&mut h);
+        // Open canvas to the right of the words, where the pan took the view.
         let origin = after.pointer("/page/origin").and_then(Value::as_array).expect("page origin after pan");
-        let (start_x, y) = (origin[0].as_f64().unwrap_or(0.0) - 15.0, origin[1].as_f64().unwrap_or(0.0) + 220.0);
+        let view = h.state().page_rect().expect("the page");
+        let (start_x, y) = (f64::from(view.max.x) - 200.0, origin[1].as_f64().unwrap_or(0.0) + 220.0);
         let end_x = start_x + 80.0;
         ask(&mut h, "ui.press", json!({"x": start_x, "y": y})).expect("draw in open canvas space");
         pump(&mut h);
@@ -690,7 +693,6 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
             })
             .count();
         assert!(red_canvas_pixels > 5, "the outside-page stroke is visible in the canvas for {label}: {red_canvas_pixels} red pixels; {svg}");
-        assert!(svg.contains("viewBox=\"-"), "ink outside the former page bounds is framed in the SVG: {svg}");
         ask(&mut h, "ui.open", json!({"path": path.to_string_lossy()})).expect("reload page and its ink");
         settle(&mut h);
         let reloaded = ask(&mut h, "ui.inspect", json!({})).expect("inspect reloaded ink");
