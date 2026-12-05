@@ -37,6 +37,10 @@ impl eframe::App for Shell {
             log::debug!("raw keyboard paste captured before egui clipboard handling (text only: {plain})");
             self.windows.queue_keyboard_paste(raw_input.viewport_id, plain);
         }
+        // A precision touchpad's fractional wheel lines reach the page as points, so egui does
+        // not smooth the system's own momentum into waves of speed (issue #710).
+        let line = ctx.options(|o| o.input_options.line_scroll_speed);
+        notecraft_ui_egui::fling::touchpad_lines_to_points(&mut raw_input.events, line);
         // A finger on the page pans it, and a palm under a pen goes nowhere (issues #667, #670).
         self.windows.route_touches(ctx, raw_input);
         raw_input.events.extend(self.windows.take_events(raw_input.viewport_id));

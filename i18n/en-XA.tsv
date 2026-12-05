@@ -317,6 +317,8 @@
 @id	ui.delete_columns_2	$$$Delete@@@\n$$$Columns@@@
 @id	ui.delete_ellipsis	$$$Delete...@@@
 @id	ui.delete_file	$$$Delete file@@@
+@id	ui.delete_ink	$$$Delete ink@@@
+@id	ui.delete_ink_tip	$$$Delete the selected ink@@@
 @id	ui.delete_notebook	$$$Delete notebook@@@
 @id	ui.delete_notebook_2	$$$Delete notebook...@@@
 @id	ui.delete_notebook_title_and_everything_inside_it	$$$Delete notebook "{title}" and everything inside it?@@@

@@ -508,7 +508,19 @@ fn collect_rust_files(root: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(files)
 }
 
+/// The standalone audit (`cargo xtask i18n-audit`): untranslated locale entries count as
+/// problems, so the nightly warning job fails when a locale falls behind English.
 pub(crate) fn run(root: &Path) -> Result<(), String> {
+    audit(root, true)
+}
+
+/// The audit as run by `cargo xtask ci`: source and catalog problems fail, untranslated
+/// locale entries are only reported, so an incomplete translation never blocks a change.
+pub(crate) fn run_for_ci(root: &Path) -> Result<(), String> {
+    audit(root, false)
+}
+
+fn audit(root: &Path, strict_translations: bool) -> Result<(), String> {
     let catalogs = load_catalogs(root).map_err(|problems| problems.join("\n"))?;
     let mut problems = validate_catalogs(&catalogs);
     let english_ids: BTreeSet<String> = catalogs.english.keys().cloned().collect();
@@ -545,7 +557,11 @@ pub(crate) fn run(root: &Path) -> Result<(), String> {
         let actual_plurals = catalogs.locale_plurals.get(code);
         let missing_plural = catalogs.english_plurals.iter().filter(|source| actual_plurals.is_none_or(|actual| !actual.contains(*source))).count();
         if missing > 0 || missing_plural > 0 {
-            println!("i18n-audit: {code}: {missing} untranslated IDs, {missing_plural} untranslated plural forms (English fallback)");
+            let note = format!("{code}: {missing} untranslated IDs, {missing_plural} untranslated plural forms (English fallback)");
+            println!("i18n-audit: {note}");
+            if strict_translations {
+                problems.push(note);
+            }
         }
     }
     println!("i18n-audit: checked {} Rust files, {} English IDs, {} source findings", files.len(), catalogs.english.len(), findings);
@@ -619,5 +635,38 @@ mod tests {
     fn cfg_test_literals_do_not_block_audit() {
         let source = "#[cfg(test)] mod tests { fn draw(ui: &mut Ui) { ui.label(\"test-only text\"); } }";
         assert!(scan_source("sample.rs", source, &BTreeSet::new()).is_empty());
+    }
+
+    fn audit_fixture(name: &str, german: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("notecraft-i18n-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("i18n")).unwrap();
+        fs::write(root.join("i18n/en.tsv"), "@id\tui.save\tSave\n@id\tui.open\tOpen\n").unwrap();
+        fs::write(root.join("i18n/en-XA.tsv"), "@id\tui.save\t$$$Save@@@\n@id\tui.open\t$$$Open@@@\n").unwrap();
+        fs::write(root.join("i18n/ar-XB.tsv"), "@id\tui.save\t[[RLI]]$$$Save@@@[[PDI]]\n@id\tui.open\t[[RLI]]$$$Open@@@[[PDI]]\n").unwrap();
+        fs::write(root.join("i18n/de.tsv"), german).unwrap();
+        root
+    }
+
+    #[test]
+    fn missing_translations_fail_the_standalone_audit() {
+        let root = audit_fixture("missing", "@id\tui.save\tSpeichern\n");
+        let error = run(&root).expect_err("untranslated IDs must make i18n-audit exit non-zero");
+        assert!(error.contains("de") && error.contains("1 untranslated"), "{error}");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn missing_translations_stay_a_note_in_the_ci_gate() {
+        let root = audit_fixture("ci", "@id\tui.save\tSpeichern\n");
+        assert!(run_for_ci(&root).is_ok());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn complete_translations_pass_the_standalone_audit() {
+        let root = audit_fixture("complete", "@id\tui.save\tSpeichern\n@id\tui.open\tÖffnen\n");
+        assert!(run(&root).is_ok());
+        let _ = fs::remove_dir_all(&root);
     }
 }

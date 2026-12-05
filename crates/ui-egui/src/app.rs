@@ -14539,6 +14539,24 @@ impl NoteCraftApp {
         if top < 0.0 { (-top + INK_ABOVE_ROOM) * zoom } else { 0.0 }
     }
 
+    /// How far, in screen points, the sideways pan may take the view past the edge the open page
+    /// lines up on (issue #726): the left edge of a left-to-right page, the right edge of a
+    /// right-to-left one. Nothing, unless ink or a box already reaches past that edge, in which
+    /// case as far as it with a little room beyond. Gives whether the page is right to left too.
+    fn room_past_page_edge(&self) -> (bool, f32) {
+        #[allow(clippy::cast_precision_loss)]
+        let zoom = self.zoom_percent as f32 / 100.0;
+        let rtl = self.editor.as_ref().is_some_and(|ed| ed.page_dir == Some(notecraft_model::Dir::Rtl));
+        if rtl {
+            let (Some(ed), Some((_, right)), Some(view)) = (self.editor.as_ref(), self.page_hspan, self.page_view) else { return (true, 0.0) };
+            let past = right - (ed.origin.x + view.width());
+            (true, if past > 0.5 { past + INK_ABOVE_ROOM * zoom } else { 0.0 })
+        } else {
+            let left = self.pad.as_ref().and_then(crate::inkpad::Pad::bounds).map_or(0.0, |[x0, _, _, _]| x0);
+            (false, if left < 0.0 { (-left + INK_ABOVE_ROOM) * zoom } else { 0.0 })
+        }
+    }
+
     fn wheel_canvas_pan_delta(delta: egui::Vec2, modifiers: Modifiers, canvas_pan_enabled: bool) -> egui::Vec2 {
         if modifiers.ctrl {
             return egui::Vec2::ZERO;
@@ -14679,6 +14697,12 @@ impl NoteCraftApp {
             if self.canvas_pan.y > top {
                 self.canvas_pan.y = top;
             }
+            // Sideways the page lines up on one edge, where typing starts: the left for a
+            // left-to-right page, the right for a right-to-left one. Panned past it, a finger or a
+            // pen reached space where only ink could go (issue #726). The other way the canvas is
+            // endless, as down the page.
+            let (rtl, room) = self.room_past_page_edge();
+            self.canvas_pan.x = if rtl { self.canvas_pan.x.max(-room) } else { self.canvas_pan.x.min(room) };
         } else {
             self.canvas_drag = None;
         }
@@ -21807,6 +21831,68 @@ mod canvas_pan_tests {
         h.state_mut().open_page(&sample.md_page.with_file_name("no-such-page"));
         settle(&mut h);
         assert_eq!(h.state().canvas_pan, pan, "a page that did not open did not move this one");
+    }
+
+    /// Two fingers on the touchpad, moved `dx` points sideways (positive: the page moves right).
+    fn swipe_sideways(h: &mut H, dx: f32) {
+        let over = h.state().page_view.expect("the page is shown").center();
+        h.event(egui::Event::PointerMoved(over));
+        h.step();
+        for _ in 0..20 {
+            h.event(egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: vec2(dx / 20.0, 0.0),
+                phase: egui::TouchPhase::Move,
+                modifiers: egui::Modifiers::NONE,
+                source: egui::MouseWheelSource::Trackpad,
+            });
+            h.step();
+        }
+        settle(h);
+    }
+
+    /// Issue #726: a left-to-right page lines up on its left edge, where typing starts, so a
+    /// finger or a pen cannot pan the page right past that edge into space where only ink could
+    /// go. To the right, where there is room to draw, the canvas is still endless.
+    #[test]
+    fn a_left_to_right_page_cannot_be_panned_past_its_left_edge() {
+        let (_t, _sample, mut h) = drawing("pan-left-edge");
+        swipe_sideways(&mut h, 3000.0);
+        assert!(h.state().canvas_pan.x <= 0.5, "no pan left of the page's edge: {:?}", h.state().canvas_pan);
+        swipe_sideways(&mut h, -3000.0);
+        assert!(h.state().canvas_pan.x < -2000.0, "the canvas still pans to the right: {:?}", h.state().canvas_pan);
+        swipe_sideways(&mut h, 8000.0);
+        assert!(h.state().canvas_pan.x.abs() < 0.5, "back to the edge and no further: {:?}", h.state().canvas_pan);
+    }
+
+    /// Issue #726, the other way round: a right-to-left page lines up on its right edge, so it
+    /// cannot be panned left past that edge, and the room to draw is to its left.
+    #[test]
+    fn a_right_to_left_page_cannot_be_panned_past_its_right_edge() {
+        let (_t, _sample, mut h) = drawing("pan-right-edge");
+        h.state_mut().editor.as_mut().expect("editor").page_dir = Some(notecraft_model::Dir::Rtl);
+        settle(&mut h);
+        swipe_sideways(&mut h, -3000.0);
+        assert!(h.state().canvas_pan.x >= -0.5, "no pan right of the page's edge: {:?}", h.state().canvas_pan);
+        swipe_sideways(&mut h, 3000.0);
+        assert!(h.state().canvas_pan.x > 2000.0, "the canvas still pans to the left: {:?}", h.state().canvas_pan);
+    }
+
+    /// Ink already drawn left of a left-to-right page can still be reached.
+    #[test]
+    fn ink_left_of_the_page_can_still_be_panned_to() {
+        let (_t, _sample, mut h) = drawing("pan-to-ink-left");
+        {
+            let pad = h.state_mut().pad.as_mut().expect("a pad for the page");
+            let mut stroke = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb(0, 0, 0), 2.0);
+            stroke.add(notecraft_ink::Dab::new(-400.0, 100.0, 1.0));
+            stroke.add(notecraft_ink::Dab::new(-380.0, 140.0, 1.0));
+            pad.drawing.add(stroke);
+        }
+        settle(&mut h);
+        swipe_sideways(&mut h, 8000.0);
+        let pan = h.state().canvas_pan.x;
+        assert!(pan > 350.0 && pan < 500.0, "left as far as the ink beside the page, and no further: {pan}");
     }
 }
 

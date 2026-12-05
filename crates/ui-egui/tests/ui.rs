@@ -641,11 +641,12 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
 
         ask(&mut h, "ui.press", json!({"x": x, "y": y, "button": "middle"})).expect("start pan");
         pump(&mut h);
-        // Right, past the page's left edge, and up, into the page: the canvas does not pan
-        // above the page's top, which is where it starts.
-        ask(&mut h, "ui.move", json!({"x": x + 80.0, "y": y - 60.0})).expect("move canvas");
+        // Left, into the open canvas beside the words, and up, into the page: the canvas does not
+        // pan above the page's top, which is where it starts, nor right past the page's left
+        // edge, where the page lines up (issue #726).
+        ask(&mut h, "ui.move", json!({"x": x - 80.0, "y": y - 60.0})).expect("move canvas");
         pump(&mut h);
-        ask(&mut h, "ui.release", json!({"x": x + 80.0, "y": y - 60.0, "button": "middle"})).expect("finish pan");
+        ask(&mut h, "ui.release", json!({"x": x - 80.0, "y": y - 60.0, "button": "middle"})).expect("finish pan");
         settle(&mut h);
 
         let after = ask(&mut h, "ui.inspect", json!({})).expect("inspect canvas after pan");
@@ -654,7 +655,7 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
         assert_ne!(after_offset[1].as_f64(), Some(oy), "vertical pan moves the {label} canvas");
         let after_origin = after.pointer("/page/origin").and_then(Value::as_array).expect("page origin after pan");
         assert!(
-            after_origin[0].as_f64().unwrap_or_default() > before_origin[0].as_f64().unwrap_or_default()
+            after_origin[0].as_f64().unwrap_or_default() < before_origin[0].as_f64().unwrap_or_default()
                 && after_origin[1].as_f64().unwrap_or_default() < before_origin[1].as_f64().unwrap_or_default(),
             "middle drag moves page content with the {label} canvas: before={before_origin:?}, after={after_origin:?}"
         );
@@ -664,8 +665,10 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
 
         h.get_by_label("Pen red").click();
         settle(&mut h);
+        // Open canvas to the right of the words, where the pan took the view.
         let origin = after.pointer("/page/origin").and_then(Value::as_array).expect("page origin after pan");
-        let (start_x, y) = (origin[0].as_f64().unwrap_or(0.0) - 15.0, origin[1].as_f64().unwrap_or(0.0) + 220.0);
+        let view = h.state().page_rect().expect("the page");
+        let (start_x, y) = (f64::from(view.max.x) - 200.0, origin[1].as_f64().unwrap_or(0.0) + 220.0);
         let end_x = start_x + 80.0;
         ask(&mut h, "ui.press", json!({"x": start_x, "y": y})).expect("draw in open canvas space");
         pump(&mut h);
@@ -690,7 +693,6 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
             })
             .count();
         assert!(red_canvas_pixels > 5, "the outside-page stroke is visible in the canvas for {label}: {red_canvas_pixels} red pixels; {svg}");
-        assert!(svg.contains("viewBox=\"-"), "ink outside the former page bounds is framed in the SVG: {svg}");
         ask(&mut h, "ui.open", json!({"path": path.to_string_lossy()})).expect("reload page and its ink");
         settle(&mut h);
         let reloaded = ask(&mut h, "ui.inspect", json!({})).expect("inspect reloaded ink");
@@ -23424,4 +23426,83 @@ fn lasso_delete_of_ink_is_undone_and_redone() {
     settle(&mut h);
     assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(1), "redo takes it away again");
     assert_eq!(render_strokes(&mut h), upper_only, "redo leaves the same rendered stroke as Delete");
+}
+
+/// Issue #715: ink picked up with Lasso Select or Select offers a visible Delete beside it, so a
+/// touch or mouse user without a keyboard can throw it away. A real click on it (press and release
+/// over it, as a finger or a mouse gives) takes only the held strokes, and Undo and Redo treat it
+/// as the edit Delete is.
+#[test]
+fn held_ink_offers_a_visible_delete_that_undo_reverses() {
+    let (_t, mut app, s) = sample_app("ui-held-ink-delete-button");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen black").click();
+    h.run();
+
+    let body = h.state().page_rect().expect("the page");
+    let draw = |h: &mut Harness<'_, NoteCraftApp>, x: f32, y: f32| {
+        ask(h, "ui.press", json!({"x": x, "y": y})).expect("down");
+        pump(h);
+        for step in 1..=4 {
+            ask(h, "ui.move", json!({"x": x + step as f32 * 20.0, "y": y})).expect("move");
+            pump(h);
+        }
+        ask(h, "ui.release", json!({"x": x + 80.0, "y": y})).expect("up");
+        pump(h);
+    };
+    draw(&mut h, body.min.x + 40.0, body.min.y + 120.0);
+    draw(&mut h, body.min.x + 40.0, body.min.y + 260.0);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    for _ in 0..20 {
+        settle(&mut h);
+        if ink(&mut h)["strokes"].as_u64() == Some(2) {
+            break;
+        }
+    }
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "two strokes on the page");
+    assert!(h.query_by_label("Delete ink").is_none(), "nothing is held, so there is nothing to delete");
+
+    // Lasso round the lower stroke only.
+    h.get_by_label("Lasso Select").click();
+    pump(&mut h);
+    let (lx, ly) = (body.min.x + 20.0, body.min.y + 230.0);
+    ask(&mut h, "ui.press", json!({"x": lx, "y": ly})).expect("down");
+    pump(&mut h);
+    for (dx, dy) in [(180.0, 0.0), (180.0, 70.0), (0.0, 70.0), (0.0, 2.0)] {
+        ask(&mut h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("move");
+        pump(&mut h);
+    }
+    ask(&mut h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("up");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"].as_u64(), Some(1), "the lasso took the lower stroke");
+
+    let at = h.get_by_label("Delete ink").rect().center();
+    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click Delete");
+    settle(&mut h);
+    let after = ink(&mut h);
+    assert_eq!(after["strokes"].as_u64(), Some(1), "Delete removed only the held stroke: {after}");
+    assert_eq!(after["holding"].as_u64(), Some(0), "and nothing is held");
+    assert!(h.query_by_label("Delete ink").is_none(), "the button goes with the selection");
+
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "undo puts the deleted stroke back");
+    ask(&mut h, "ui.redo", json!({})).expect("redo");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(1), "redo takes it away again");
+
+    // The same button is there for ink held in Select, the ordinary pointer's ink selection.
+    h.get_by_label("Select").click();
+    pump(&mut h);
+    ask(&mut h, "ui.click", json!({"x": body.min.x + 80.0, "y": body.min.y + 120.0})).expect("pick");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"].as_u64(), Some(1), "the upper stroke is held");
+    let at = h.get_by_label("Delete ink").rect().center();
+    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click Delete");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(0), "the last stroke went too");
 }

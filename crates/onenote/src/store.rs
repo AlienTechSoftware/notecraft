@@ -1190,6 +1190,17 @@ pub mod build {
         extension: String,
         bytes: Option<Vec<u8>>,
         reference: Option<String>,
+        /// The size OneNote shows a picture at, in half-inches (PictureWidth, PictureHeight).
+        size: Option<(f32, f32)>,
+    }
+
+    impl Attachment {
+        /// Gives a picture the size OneNote shows it at, in half-inches, as a page scaled
+        /// for a high-DPI display stores it.
+        pub fn sized(mut self, width: f32, height: f32) -> Attachment {
+            self.size = Some((width, height));
+            self
+        }
     }
 
     #[derive(Clone)]
@@ -1298,6 +1309,7 @@ pub mod build {
                 extension: extension.to_string(),
                 bytes: Some(bytes.to_vec()),
                 reference: None,
+                size: None,
             }
         }
 
@@ -1310,6 +1322,7 @@ pub mod build {
                 extension: extension.to_string(),
                 bytes: None,
                 reference: None,
+                size: None,
             }
         }
 
@@ -1328,6 +1341,7 @@ pub mod build {
                 extension: extension.to_string(),
                 bytes: Some(bytes.to_vec()),
                 reference: None,
+                size: None,
             }
         }
 
@@ -1415,6 +1429,10 @@ pub mod build {
                         AttachmentKind::Picture => {
                             content.text(0x1C00_1DD7, &attachment.name);
                             content.text(0x1C00_1E58, &attachment.alt);
+                            if let Some((width, height)) = attachment.size {
+                                content.u32(0x1400_34CD, width.to_bits()); // PictureWidth
+                                content.u32(0x1400_34CE, height.to_bits()); // PictureHeight
+                            }
                             content.object(0x2000_1C3F, container_oid);
                             decls.push(Decl { oid: content_oid, jcid: 0x0006_0011, props: content.finish() });
                         }

@@ -12,7 +12,7 @@
 //! text      check text files: no byte order mark in source, manifests or Markdown, and plain
 //!           punctuation (no em or en dashes, no curly quotes) in Markdown, per .agents/TONE.md;
 //!           add `--fix` to rewrite those issues
-//! i18n-audit check UI string IDs, hard-coded text, and locale catalog coverage
+//! i18n-audit check UI string IDs, hard-coded text, and locale catalog coverage (fails on untranslated IDs; ci only reports them)
 //! screenshots  regenerate docs/images from the real window with the headless runner
 //! coverage  measure coverage, compare platform baselines, or check the 80% line coverage floor;
 //!           `--update` writes this run as the new baseline
@@ -530,7 +530,13 @@ fn run_ci(root: &Path) -> Result<(), String> {
     let mut recorder = devx_timing::Recorder::new(root, "ci");
     for task in ["fmt", "clippy", "test", "i18n-audit", "layers", "assets", "docs", "text", "demo-check"] {
         println!("\n== {task} ==");
-        let result = if task == "test" { run_test(root, &mut recorder) } else { recorder.measure(task, || run_task(root, task, &[])) };
+        let result = match task {
+            "test" => run_test(root, &mut recorder),
+            // Untranslated locale entries are reported but do not block the local gate; the
+            // standalone `cargo xtask i18n-audit` (the nightly warning job) fails on them.
+            "i18n-audit" => recorder.measure(task, || i18n_audit::run_for_ci(root)),
+            _ => recorder.measure(task, || run_task(root, task, &[])),
+        };
         if let Err(error) = result {
             recorder.finish(false);
             return Err(format!("{task}: {error}"));

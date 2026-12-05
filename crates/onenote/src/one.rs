@@ -121,7 +121,8 @@ pub enum Content {
     /// Text, with its runs and, if it is a list item, what kind of list.
     Text { runs: Vec<Run>, list: Option<List>, depth: usize },
     /// A picture. `file` names the data in the store ([MS-ONESTORE] file data reference).
-    Picture { name: String, alt: String, file: Option<String>, ext: String },
+    /// `size` is the size the page shows it at, in half-inches, wherever the picture sits.
+    Picture { name: String, alt: String, file: Option<String>, ext: String, size: Option<(f32, f32)> },
     /// A file someone put on the page.
     File { name: String, file: Option<String>, ext: String },
     /// A table of cells, each cell a list of lines.
@@ -336,6 +337,7 @@ fn content(space: &ObjectSpace, id: CompactId, depth: usize, indent: usize, list
                 alt: props.text(IMAGE_ALT_TEXT).unwrap_or_default(),
                 file,
                 ext: ext.unwrap_or_default(),
+                size: ink::float(props, PICTURE_WIDTH).zip(ink::float(props, PICTURE_HEIGHT)).filter(|(w, h)| *w > 0.0 && *h > 0.0),
             })
         }
         EMBEDDED_FILE_NODE => {
@@ -530,5 +532,18 @@ mod tests {
         // Junk where the section node should be.
         let store = crate::store::read(&good).expect("read");
         assert!(!section(&store).pages.is_empty());
+    }
+
+    #[test]
+    fn a_picture_inside_an_outline_keeps_the_size_the_page_shows_it_at() {
+        let mut one = OneNote::new();
+        one.page_with_attachments("Shots", 1, &[], &[OneNote::picture("shot.png", "", "png", b"png bytes").sized(8.0, 4.5)]);
+        let store = crate::store::read(&one.finish()).expect("read");
+        let page = section(&store).pages.into_iter().next().expect("a page");
+        let size = page.blocks.iter().find_map(|b| match b {
+            Content::Picture { size, .. } => Some(*size),
+            _ => None,
+        });
+        assert_eq!(size, Some(Some((8.0, 4.5))), "{:?}", page.blocks);
     }
 }
