@@ -16,13 +16,7 @@ Version 0.0.9 focuses on three high-impact product and engineering outcomes.
 - **Internationalization** - prepare the app interface for translated catalogs, with persistent
   language selection, English fallback, and an initial language proof. Add French and Spanish
   versions of the standalone User Assistance guides as well. Follow the ArtCraft shared catalog
-  and runtime pattern; scope, estimate, and the compiler-version decision are recorded in
-  [`workspace_1.md`](workspace_1.md).
-
-### Issue candidates
-
-`_3` will review current GitHub votes and propose a limited set of issues. Add the selected issue
-numbers and acceptance criteria here after verifying the current list.
+  and runtime pattern.
 
 ### Cross-platform quality gate
 
@@ -52,12 +46,6 @@ See the private host proposal:
 - `rc_perf.md` - Performance instrumentation and profiling plan
 - [`adr-onenote-rs-import-evaluation.html`](adr-onenote-rs-import-evaluation.html) - Proposal to consolidate on one import backend, with acknowledgements, tradeoffs, and cost analysis
 - `feature_plan.md` - Implementation plan
-
-## Parallel Workspaces
-
-- [`workspace_1.md`](workspace_1.md) - Internationalization
-- [`workspace_2.md`](workspace_2.md) - Infinite canvas
-- [`workspace_3.md`](workspace_3.md) - Performance markers and voted GitHub issues
 
 ## Links
 - **GitHub Issue #20:** https://github.com/AlienTechSoftware/notecraft/issues/20
