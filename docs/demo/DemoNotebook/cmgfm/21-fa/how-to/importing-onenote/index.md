@@ -10,8 +10,6 @@ tags: []
 
 This guide explains importing a complete notebook folder or one importable file. The source stays unchanged.
 
-تجزیه OneNote توسط [OfficeIMO](https://github.com/EvotecIT/OfficeIMO)، یک پروژه متن‌باز با [مجوز MIT](https://github.com/EvotecIT/OfficeIMO/blob/master/LICENSE)، انجام می‌شود.
-
 ![Notebook folder import](assets/import-open.png)
 
 ## Import notebook folder
@@ -30,7 +28,7 @@ If a notebook with the same name already exists, NoteCraft avoids overwriting it
 
 Folder imports recurse through nested folders. Folders become section groups, `.one` files become sections, and pages and nested pages keep their names and hierarchy.
 
-![Imported notebook](assets/imported-notebook.png)
+![Notebook view](assets/imported-notebook.png)
 
 While an import is running, NoteCraft shows one themed progress dialog with the current section, progress count, and a Cancel import button.
 

@@ -76,11 +76,9 @@ Tests are not a substitute for looking.
 
 The tests render with egui's bundled fonts, so they do not depend on installed fonts.
 
-The real OfficeIMO bridge acceptance test is opt-in. Set `NOTECRAFT_OFFICEIMO_BRIDGE` to an
-installed bridge, then run `cargo test -p notecraft-cli --test officeimo_bridge -- --ignored`.
-It imports the public fixture in both formats as a section and a folder, repeats each import,
-and checks the notebook tree, source preservation and existing notes. It uses isolated child
-process settings and environment; default CI does not need an installed bridge.
+The native OneNote notebook-import tests cover attachment bytes, partial import reporting,
+unsupported sections, supported source choices and the no-empty-notebook error:
+`cargo test -p notecraft-import --lib notebook::tests`.
 
 ## Hostile input
 

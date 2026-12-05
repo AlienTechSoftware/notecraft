@@ -7651,9 +7651,8 @@ impl NoteCraftApp {
     }
 
     /// Imports a OneNote notebook folder, section, table of contents or package as a new
-    /// notebook (issue #19). NoteCraft's own reader brings the pages over, and a section it
-    /// cannot read goes to the OfficeIMO bridge when one is installed; any other file goes to
-    /// the bridge as before. Runs on a thread, so the window stays usable.
+    /// notebook (issue #19). NoteCraft's native reader brings the pages over and reports
+    /// sections it cannot read with a recovery step. Runs on a thread, so the window stays usable.
     fn import_onenote_source(&mut self, source: PathBuf) {
         let format = self
             .session
@@ -7673,9 +7672,9 @@ impl NoteCraftApp {
         std::thread::spawn(move || {
             let mut progress = |event| {
                 let message = match event {
-                    notecraft_import::officeimo::Progress::Found { total } => ImportMessage::Found(total),
-                    notecraft_import::officeimo::Progress::Destination { path } => ImportMessage::Destination(path),
-                    notecraft_import::officeimo::Progress::Section { index, total, label } => {
+                    notecraft_import::notebook::Progress::Found { total } => ImportMessage::Found(total),
+                    notecraft_import::notebook::Progress::Destination { path } => ImportMessage::Destination(path),
+                    notecraft_import::notebook::Progress::Section { index, total, label } => {
                         ImportMessage::Section { index, total, label: label.to_string() }
                     }
                 };

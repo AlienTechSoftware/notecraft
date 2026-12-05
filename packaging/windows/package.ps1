@@ -27,9 +27,7 @@
 #>
 param(
   [switch] $SkipBuild,
-  [switch] $ZipOnly,
-  [string] $BridgeProject = (Join-Path $PSScriptRoot '..\..\tools\officeimo\OfficeIMO.NoteCraft.Bridge\OfficeIMO.NoteCraft.Bridge.csproj'),
-  [string] $BridgeBinary = $env:NOTECRAFT_OFFICEIMO_BRIDGE
+  [switch] $ZipOnly
 )
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -135,18 +133,6 @@ Invoke-Native 'stage bundled offline transcription' {
       -not (Test-Path (Join-Path $DemoStage 'cmgfm\00-start\welcome\index.md'))) {
     throw 'demo staging failed: a format start page is missing'
   }
-
-# The importer is part of the Windows product, not an optional file that can silently be
-# omitted from a release. Build and stage the self-contained OfficeIMO bridge beside NoteCraft.
-$BridgeStage = Join-Path $TargetDir 'officeimo-package'
-Remove-Item -Recurse -Force $BridgeStage -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force -Path $BridgeStage | Out-Null
-$LASTEXITCODE = 0
-& (Join-Path $Root 'tools\officeimo\package.ps1') -BridgeProject $BridgeProject -BridgeBinary $BridgeBinary -Rid 'win-x64' -Version $Version -OutputRoot $BridgeStage
-if ($LASTEXITCODE -ne 0) { throw "OfficeIMO bridge packaging failed with exit code $LASTEXITCODE" }
-$BridgeExe = Join-Path $BridgeStage 'importers\officeimo\win-x64\officeimo-notecraft.exe'
-if (-not (Test-Path $BridgeExe)) { throw "OfficeIMO bridge was not produced: $BridgeExe" }
-Copy-Item (Join-Path $BridgeStage 'importers') $Stage -Recurse
 
 & (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'notecraft.exe') (Join-Path $Stage 'notecraft-cli.exe') (Join-Path $VoiceStage 'whisper-cli.exe')
 

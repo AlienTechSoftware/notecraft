@@ -354,7 +354,6 @@
 @id	ui.make_subpage	Als Unterseite einrücken
 @id	ui.make_the_page_larger	Seite vergrößern
 @id	ui.make_the_page_smaller	Seite verkleinern
-@id	ui.many_thanks_to_its_authors_and_contributors	— vielen Dank an die Autoren und Mitwirkenden.
 @id	ui.markdown	Markdown
 @id	ui.match_case	Groß-/Kleinschreibung beachten
 @id	ui.math	Mathematik
@@ -369,7 +368,6 @@
 @id	ui.merge	Zusammenführen
 @id	ui.mermaid	Mermaid
 @id	ui.mint	mint
-@id	ui.mit_license	MIT-Lizenz
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT oder Apache-2.0, nach Ihrer Wahl. Die Koala-Grafik ist davon nicht abgedeckt; siehe ATTRIBUTION.md.
 @id	ui.mode	Modus
 @id	ui.modify_tool	Werkzeug ändern
@@ -464,11 +462,9 @@
 @id	ui.off_2	aus
 @id	ui.office_document	Office-Dokument
 @id	ui.office_text_inspection	Inspektion von Office-Texten
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	OK
 @id	ui.one_tree_of_notebooks	Ein Baum von Notizbüchern
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive und SharePoint: nicht implementiert. Verweisen Sie NoteCraft auf einen Ordner, den Ihr Synchronisierungstool bereits überwacht, und es ist dasselbe.
-@id	ui.onenote_import	OneNote-Import
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Online-Notizbücher (OneDrive, SharePoint) sind nicht implementiert. Ein Notizbuch in einem Ordner, den Ihr Synchronisierungstool überwacht, wird von diesem synchronisiert.
 @id	ui.only_a_list_item_can_be_indented	Nur ein Listenelement kann eingerückt werden
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Öffnen Sie es nur, wenn Sie der Datei und der Person, die sie erstellt hat, vertrauen.
@@ -537,7 +533,6 @@
 @id	ui.pictures	Bilder
 @id	ui.plain	Einfach
 @id	ui.plain_text	Klartext
-@id	ui.powered_by	Unterstützt von
 @id	ui.pressure_sensitivity_now_of_100	Druckempfindlichkeit {now} von 100
 @id	ui.pressure_sensitivity_unavailable	Druckempfindlichkeit nicht verfügbar
 @id	ui.previous	Vorherige
@@ -745,7 +740,6 @@
 @id	ui.top	Oben
 @id	ui.triangle	Dreieck
 @id	ui.type	Typ
-@id	ui.under_the	unter dem
 @id	ui.undo	Rückgängig
 @id	ui.undo_ctrl_z	Rückgängig (Strg+Z)
 @id	ui.undo_stroke	Rückgängig \nstrich

@@ -498,7 +498,6 @@
 @id	ui.make_the_page_smaller	Pagina verkleinen
 @id	ui.making_a_printout_of_name	Afdruk maken van {name}…
 @id	ui.making_a_printout_of_name_page_done_of_total	Afdruk maken van {name}: pagina {done} van {total}
-@id	ui.many_thanks_to_its_authors_and_contributors	Met dank aan de auteurs en bijdragers.
 @id	ui.markdown	Markdown
 @id	ui.match_case	Hoofdletters en kleine letters onderscheiden
 @id	ui.math	Wiskunde
@@ -513,7 +512,6 @@
 @id	ui.merge	Samenvoegen
 @id	ui.mermaid	Mermaid
 @id	ui.mint	mint
-@id	ui.mit_license	MIT-licentie
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT- of Apache-2.0-licentie, naar keuze. De koala-afbeelding valt hier niet onder. Zie ATTRIBUTION.md.
 @id	ui.mode	Modus
 @id	ui.modify_tool	Hulpmiddel aanpassen
@@ -610,11 +608,9 @@
 @id	ui.off_2	uit
 @id	ui.office_document	Office-document
 @id	ui.office_text_inspection	Office-tekstinspectie
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	OK
 @id	ui.one_tree_of_notebooks	Eén structuur met alle notitieblokken
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive en SharePoint zijn nog niet beschikbaar. Wijs NoteCraft naar een map die je synchronisatietool al bewaakt; dat werkt op dezelfde manier.
-@id	ui.onenote_import	OneNote importeren
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Online notitieblokken (OneDrive, SharePoint) zijn nog niet beschikbaar. Een notitieblok in een map die je synchronisatietool bewaakt, wordt daarmee gesynchroniseerd.
 @id	ui.only_a_list_item_can_be_indented	Alleen een lijstitem kan worden ingesprongen
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Open het alleen als je het bestand en de maker ervan vertrouwt.
@@ -683,7 +679,6 @@
 @id	ui.pictures	Afbeeldingen
 @id	ui.plain	Eenvoudig
 @id	ui.plain_text	Platte tekst
-@id	ui.powered_by	Mogelijk gemaakt door
 @id	ui.pressure_sensitivity_now_of_100	Drukgevoeligheid: {now} van 100
 @id	ui.pressure_sensitivity_tip	Bepaalt hoe sterk de pen op druk reageert. Bij een hogere instelling geeft lichte druk meer inkt.
 @id	ui.pressure_sensitivity_unavailable	Drukgevoeligheid niet beschikbaar
@@ -908,7 +903,6 @@
 @id	ui.top	Boven
 @id	ui.triangle	Driehoek
 @id	ui.type	Type
-@id	ui.under_the	onder de
 @id	ui.undo	Ongedaan maken
 @id	ui.undo_ctrl_z	Ongedaan maken (Ctrl+Z)
 @id	ui.undo_stroke	Penstreek\nongedaan maken

@@ -102,11 +102,11 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   the folder, is unpacked (LZX or MSZIP cabinet) into a temporary folder named after it and
   imported as a notebook of that name. A package's names are checked so nothing is written
   outside that folder. The window's Import notebook folder and Import File use the same reader
-  (issue #19): the chosen folder is one notebook, its subfolders section groups, and only a
-  section the reader cannot read goes to the optional OfficeIMO bridge.
-  Older bundled OfficeIMO bridges export each section as a single HTML or Markdown document.
-  The window and CLI now keep that document as one combined page with its assets, and report
-  that the original page boundaries are unavailable. Unsupported HTML remains read-only.
+  (issue #19): the chosen folder is one notebook, its subfolders section groups, and each
+  section is read by NoteCraft's native reader. Sections it cannot read are listed with their
+  reasons in `import-errors.txt`; readable sections still import. If no section can be read,
+  no notebook is created, and the error explains how to retry after saving the section from
+  OneNote as a `.one` file or unlocking it.
   Sections keep the order the notebook's `.onetoc2` gives them, and OneNote's
   `OneNote_RecycleBin` of deleted sections is left out.
   Sections and tables of contents in OneNote's OneDrive packaging ([MS-ONESTORE] 2.8 over

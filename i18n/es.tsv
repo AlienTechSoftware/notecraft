@@ -354,7 +354,6 @@
 @id	ui.make_subpage	Convertir en subpágina
 @id	ui.make_the_page_larger	Aumentar el tamaño de la página
 @id	ui.make_the_page_smaller	Reducir el tamaño de la página
-@id	ui.many_thanks_to_its_authors_and_contributors	— muchas gracias a sus autores y colaboradores.
 @id	ui.markdown	Markdown
 @id	ui.match_case	Coincidir mayúsculas y minúsculas
 @id	ui.math	Matem?ticas
@@ -369,7 +368,6 @@
 @id	ui.merge	Combinar
 @id	ui.mermaid	Mermaid
 @id	ui.mint	mint
-@id	ui.mit_license	Licencia MIT
 @id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT o Apache-2.0, a tu elección. La obra de arte del koala no está cubierta por ella; consulta ATTRIBUTION.md.
 @id	ui.mode	Modo
 @id	ui.modify_tool	Herramienta de modificación
@@ -464,11 +462,9 @@
 @id	ui.off_2	off
 @id	ui.office_document	Documento de oficina
 @id	ui.office_text_inspection	Inspección de texto de oficina
-@id	ui.officeimo	OfficeIMO
 @id	ui.ok	Aceptar
 @id	ui.one_tree_of_notebooks	Un árbol de cuadernos
 @id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive y SharePoint: no compilados. Señala NoteCraft a una carpeta que tu herramienta de sincronización ya vigila y es lo mismo.
-@id	ui.onenote_import	Importación de OneNote
 @id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Los cuadernos en línea (OneDrive, SharePoint) no están compilados. Un cuaderno en una carpeta que tu herramienta de sincronización vigila se sincroniza por ella.
 @id	ui.only_a_list_item_can_be_indented	Solo un elemento de lista puede estar sangrado
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Ábrelo solo si confías en el archivo y en la persona que lo creó.
@@ -537,7 +533,6 @@
 @id	ui.pictures	Imágenes
 @id	ui.plain	Sin formato
 @id	ui.plain_text	Texto sin formato
-@id	ui.powered_by	Desarrollado por
 @id	ui.pressure_sensitivity_now_of_100	Sensibilidad a la presión {now} de 100
 @id	ui.pressure_sensitivity_unavailable	Sensibilidad a la presión no disponible
 @id	ui.previous	Anterior
@@ -745,7 +740,6 @@
 @id	ui.top	Top
 @id	ui.triangle	Triangle
 @id	ui.type	Tipo
-@id	ui.under_the	debajo de
 @id	ui.undo	Deshacer
 @id	ui.undo_ctrl_z	Undo (Ctrl+Z)
 @id	ui.undo_stroke	Deshacer \ntrazo
