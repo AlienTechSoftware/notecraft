@@ -946,6 +946,10 @@
 @id	ui.welcome_notebook_add_yes	Yes, add it
 @id	ui.welcome_notebook_add_no	No, not now
 @id	ui.welcome_notebook_action_failed	Could not update the Welcome notebook: {error}
+@id	ui.welcome_notebook_update_title	Update the Welcome notebook?
+@id	ui.welcome_notebook_update_body	A new Welcome notebook is available in this release (version {version}). Your copy was changed, so updating will replace it.
+@id	ui.welcome_notebook_update	Update
+@id	ui.welcome_notebook_keep_mine	Keep mine
 @id	ui.welcome_wizard_back	Back
 @id	ui.welcome_wizard_finish	Finish
 @id	ui.welcome_wizard_done_title	Thank you
