@@ -145,6 +145,96 @@ mod tests {
     }
 
     #[test]
+    fn width_units_and_neutral_pressure_are_converted() {
+        let points = vec![InkPoint { x: 0.0, y: 0.0, pressure: None }, InkPoint { x: 0.5, y: 0.5, pressure: None }];
+        let ink = Ink { strokes: vec![InkStroke { points, colour: None, width: 50.0, highlighter: false }], unread: 0, ..Ink::default() };
+        let written = drawing(&ink).expect("ink");
+        let drawing = read(&written);
+        let [stroke] = drawing.strokes.as_slice() else { panic!("{drawing:?}") };
+        assert!((stroke.width - 80.0).abs() < 0.01, "{}", stroke.width);
+        let first = stroke.dabs.first().expect("first dab");
+        assert!((first.pressure - 1.0).abs() < 0.01, "{}", first.pressure);
+    }
+
+    #[test]
+    fn variable_pressure_low_to_high_is_preserved() {
+        let points = vec![
+            InkPoint { x: 0.0, y: 0.0, pressure: Some(0.2) },
+            InkPoint { x: 0.5, y: 0.5, pressure: Some(0.5) },
+            InkPoint { x: 1.0, y: 0.0, pressure: Some(0.9) },
+        ];
+        let ink = Ink { strokes: vec![InkStroke { points, colour: None, width: 0.1, highlighter: false }], unread: 0, ..Ink::default() };
+        let drawing = read(&drawing(&ink).expect("ink"));
+        let [stroke] = drawing.strokes.as_slice() else { panic!("{drawing:?}") };
+        assert!(stroke.dabs.len() >= 2, "expected multiple dabs: {:?}", stroke.dabs);
+        let first = stroke.dabs.first().expect("first");
+        let last = stroke.dabs.last().expect("last");
+        assert!(first.pressure < last.pressure, "expected low-to-high pressure: {first:?} -> {last:?}");
+    }
+
+    #[test]
+    fn single_dot_preserves_varying_pressures() {
+        for p in [0.2_f32, 0.85_f32] {
+            let ink = Ink {
+                strokes: vec![InkStroke {
+                    points: vec![InkPoint { x: 0.25, y: 0.25, pressure: Some(p) }],
+                    colour: None,
+                    width: 0.1,
+                    highlighter: false,
+                }],
+                unread: 0,
+                ..Ink::default()
+            };
+            let drawing = read(&drawing(&ink).expect("ink"));
+            let [stroke] = drawing.strokes.as_slice() else { panic!("{drawing:?}") };
+            assert_eq!(stroke.dabs.len(), 1);
+            assert!((stroke.dabs[0].pressure - p).abs() < 0.01, "expected {p}, got {}", stroke.dabs[0].pressure);
+        }
+    }
+
+    #[test]
+    fn open_closed_and_intersecting_shapes_are_preserved() {
+        let open = InkStroke {
+            points: vec![
+                InkPoint { x: 0.0, y: 0.0, pressure: Some(0.5) },
+                InkPoint { x: 1.0, y: 0.0, pressure: Some(0.5) },
+                InkPoint { x: 1.0, y: 1.0, pressure: Some(0.5) },
+            ],
+            colour: None,
+            width: 0.1,
+            highlighter: false,
+        };
+        let closed = InkStroke {
+            points: vec![
+                InkPoint { x: 2.0, y: 0.0, pressure: Some(0.5) },
+                InkPoint { x: 3.0, y: 0.0, pressure: Some(0.5) },
+                InkPoint { x: 3.0, y: 1.0, pressure: Some(0.5) },
+                InkPoint { x: 2.0, y: 0.0, pressure: Some(0.5) },
+            ],
+            colour: None,
+            width: 0.1,
+            highlighter: false,
+        };
+        let cross_a = InkStroke {
+            points: vec![InkPoint { x: 0.0, y: 2.0, pressure: Some(0.5) }, InkPoint { x: 1.0, y: 3.0, pressure: Some(0.5) }],
+            colour: None,
+            width: 0.1,
+            highlighter: false,
+        };
+        let cross_b = InkStroke {
+            points: vec![InkPoint { x: 0.0, y: 3.0, pressure: Some(0.5) }, InkPoint { x: 1.0, y: 2.0, pressure: Some(0.5) }],
+            colour: None,
+            width: 0.1,
+            highlighter: false,
+        };
+        let ink = Ink { strokes: vec![open, closed, cross_a, cross_b], unread: 0, ..Ink::default() };
+        let written = drawing(&ink).expect("ink");
+        assert_eq!((written.strokes, written.left_out), (4, 0));
+        let drawing = read(&written);
+        assert_eq!(drawing.strokes.len(), 4);
+    }
+
+    #[test]
     fn a_page_without_ink_has_no_ink_file() {
         assert!(drawing(&Ink::default()).is_none());
     }
