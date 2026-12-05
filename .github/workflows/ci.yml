@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   # The merge queue runs CI on the merged result; without this its required check never reports.
   merge_group:
   workflow_dispatch:
@@ -473,7 +474,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo ndk --target arm64-v8a --platform 26 clippy --locked -p notecraft-android -- -D warnings
 
-    # A label alone cannot block a merge on GitHub, so this job turns the
+  # A label alone cannot block a merge on GitHub, so this job turns the
   # `do-not-merge` label into a failing required check. The PR stays open
   # for review, but it cannot merge until the label is removed.
   do-not-merge:
@@ -505,6 +506,7 @@ jobs:
           ANDROID: ${{ needs.android.result }}
           VOICE: ${{ needs.voice.result }}
           STATIC: ${{ needs.static.result }}
+          EVENT: ${{ github.event_name }}
           DO_NOT_MERGE: ${{ needs.do-not-merge.result }}
         run: |
           # The change filter must have succeeded: if it failed, the jobs it gates were skipped,
@@ -517,10 +519,9 @@ jobs:
             echo "Unexpected change filter output: '$CODE'"
             exit 1
           fi
-          # A skipped result is fine: the job only runs on pull requests, so a
-          # push to main or a manual run skips it. Only a failure blocks.
-          if [[ "$DO_NOT_MERGE" == "failure" ]]; then
-            echo "PR carries the do-not-merge label"
+          # A PR must pass the hold check. Other events do not run it.
+          if [[ "$EVENT" == "pull_request" && "$DO_NOT_MERGE" != "success" ]]; then
+            echo "The PR merge-hold check did not pass ($DO_NOT_MERGE)"
             exit 1
           fi
           for result in "$FMT" "$STATIC"; do
