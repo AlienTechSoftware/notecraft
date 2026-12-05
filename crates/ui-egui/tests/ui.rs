@@ -777,6 +777,73 @@ fn drawing_over_text_keeps_ink_above_the_page_without_editing_words() {
 }
 
 #[test]
+fn imported_ink_loads_into_the_editable_page_layer() {
+    let t = TempDir::new("ui-imported-ink-layer");
+    let mut s = session(&t);
+    let notebooks = t.path().join("notebooks");
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("import")
+        .join("tests")
+        .join("fixtures")
+        .join("3p")
+        .join("onenote.rs")
+        .join("samples")
+        .join("joplin")
+        .join("desktop_missing_ink.one");
+    let options = notecraft_import::Options::new(source, &notebooks);
+    let mut quiet = |_: &notecraft_import::Event<'_>| {};
+    let report = notecraft_import::run(&options, &mut quiet).expect("import the public ink sample");
+    assert_eq!((report.ink_pages, report.ink_strokes), (1, 14));
+    s.refresh();
+
+    fn find_ink_page(root: &std::path::Path) -> Option<PathBuf> {
+        for entry in std::fs::read_dir(root).ok()? {
+            let path = entry.ok()?.path();
+            if !path.is_dir() {
+                continue;
+            }
+            if path.join("ink.svg").is_file() {
+                return Some(path);
+            }
+            if let Some(page) = find_ink_page(&path) {
+                return Some(page);
+            }
+        }
+        None
+    }
+
+    let page = find_ink_page(&notebooks).expect("the imported drawing page");
+    let mut app = NoteCraftApp::new(s);
+    app.set_redact_paths(true);
+    app.open_path(&page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let before = ask(&mut h, "ui.inspect", json!({})).expect("inspect imported ink");
+    assert_eq!(before["ink"]["strokes"], json!(14), "the imported strokes load into the page layer");
+
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    let page_state = ask(&mut h, "ui.inspect", json!({})).expect("inspect page origin");
+    let origin = page_state["page"]["origin"].as_array().expect("page origin");
+    let (x, y) = (origin[0].as_f64().unwrap_or_default() + 700.0, origin[1].as_f64().unwrap_or_default() + 100.0);
+    ask(&mut h, "ui.press", json!({"x": x, "y": y})).expect("start a new layer stroke");
+    pump(&mut h);
+    ask(&mut h, "ui.move", json!({"x": x + 30.0, "y": y + 10.0})).expect("continue the layer stroke");
+    pump(&mut h);
+    ask(&mut h, "ui.release", json!({"x": x + 30.0, "y": y + 10.0})).expect("finish the layer stroke");
+    settle(&mut h);
+
+    let after = ask(&mut h, "ui.inspect", json!({})).expect("inspect edited imported ink");
+    assert_eq!(after["ink"]["strokes"], json!(15), "the layer keeps all imported strokes and accepts new ink");
+    let (drawing, lost) =
+        notecraft_ink::svg::read(&std::fs::read_to_string(page.join("ink.svg")).expect("saved layer")).expect("read the edited layer");
+    assert_eq!((drawing.strokes.len(), lost), (15, 0), "the edited layer remains fully readable");
+}
+
+#[test]
 fn pen_palette_owns_pointer_input_over_the_page_canvas() {
     let _pixel_test = support::gui::pixel_test();
     let (_t, mut app, sample) = sample_app("ui-ink-below-pen-palette");

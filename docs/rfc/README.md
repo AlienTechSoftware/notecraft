@@ -7,6 +7,8 @@ document itself. RFC versions are independent of app versions.
 | Folder | Kind | RFCs |
 |---|---|---|
 | [`dom-ser/`](dom-ser/) | The page document object model and its serialization | [0001](dom-ser/0001-notecraft-dom.md) (draft), [0002](dom-ser/0002-edit-render-modes.md) (draft, interim), [0003](dom-ser/0003-ink-drawing-block.md) (accepted) |
+| [`uiux/`](uiux/) | UI and interaction decisions (ADRs) | [0001](uiux/0001-clipboard-boundary.md) (accepted) |
+| [`release/`](release/) | Release, versioning and update decisions | [0002](release/0002-release-detection.md) (accepted in part) |
 
 ## Rules
 

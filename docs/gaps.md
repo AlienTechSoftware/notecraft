@@ -463,7 +463,7 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   Wayland, and enables Wayland data-control. Not built yet: RTF output and paste, NoteCraft's own
   page format on the clipboard, URL and other registered formats, copy-as-image for selected
   visual blocks, and paste of copied file lists. Those need the Windows clipboard API; see
-  [ADR 0001](adr/0001-clipboard-boundary.md).
+  [ADR 0001](rfc/uiux/0001-clipboard-boundary.md).
 - **A box's right-click menu is short.** It has Cut, Copy and Delete, then the page's entries. OneNote's also has
   Paste Options, Select, Order, Move and Resize, and a small formatting
   toolbar above it; none of those are here yet, and no entry is shown that does nothing. Move and
@@ -788,7 +788,7 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   as it was written, and shows as a link to something no longer there.
 - **Pasting** puts a picture on the page as a file beside it, which egui alone cannot do:
   the clipboard is read through the app's clipboard boundary, because egui hands a window text
-  only (see [ADR 0001](adr/0001-clipboard-boundary.md)). The page also has
+  only (see [ADR 0001](rfc/uiux/0001-clipboard-boundary.md)). The page also has
   its own menu under the right button, with paste, cut, copy and the things the Insert tab
   can put there.
 - **The Insert tab** carries OneNote's groups. Working: tables, a file attachment, a

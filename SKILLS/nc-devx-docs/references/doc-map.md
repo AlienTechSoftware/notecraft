@@ -47,7 +47,8 @@ relying on it: a status older than the code means the document needs checking.
 
 | Location | Owns | Status |
 |---|---|---|
-| `docs/adr/` | Short records of single decisions (`0001-clipboard-boundary.md`, `0002-release-detection.md`) | Accepted records |
+| `docs/rfc/uiux/` | UI and interaction decisions (ADRs: `0001-clipboard-boundary.md`) | Accepted records |
+| `docs/rfc/release/` | Release and update decisions (`0002-release-detection.md`) | Accepted records |
 | `docs/rfc/README.md` | RFC index | |
 | `docs/rfc/ver.0.1.x/rfc-mve-v1-branching.md` | MVE architecture and the three-branch model for 0.1.x | **Draft for review; not adopted** |
 | `docs/rfc/dom-ser/` | DOM serialization RFCs | |
@@ -87,7 +88,7 @@ relying on it: a status older than the code means the document needs checking.
 
 ## Where a new document goes
 
-- A decision that is settled and small: `docs/adr/NNNN-title.md`.
+- A decision that is settled and small: `docs/rfc/architecture/NNNN-title.md`.
 - A proposal for review: `docs/rfc/<line>/rfc-<name>.md`, with a status line that says "Draft".
 - A design contract that code must follow: a skill under `SKILLS/`.
 - A how-to for users: `docs/how-to/`, and link it from `docs/how-to/README.md`.

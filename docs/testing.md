@@ -182,7 +182,7 @@ The desktop jobs build the default features and then run the workspace tests wit
 ## Clipboard in tests
 
 No test reads or writes the system clipboard. The app takes its clipboard as a boundary (see
-[ADR 0001](adr/0001-clipboard-boundary.md)), and the UI tests give it an in-memory clipboard from
+[ADR 0001](rfc/uiux/0001-clipboard-boundary.md)), and the UI tests give it an in-memory clipboard from
 `crates/ui-egui/tests/support/clipboard.rs`. That double is the one mock the rules allow (see
 `AGENTS.md`). Copies are read from it, and the UI suite runs in parallel.
 

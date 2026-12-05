@@ -725,6 +725,17 @@ pub mod build {
     use super::*;
     use crate::props::tests_support::Build;
 
+    fn onestore_crc32(bytes: &[u8]) -> u32 {
+        let mut crc = u32::MAX;
+        for byte in bytes {
+            crc ^= u32::from(*byte);
+            for _ in 0..8 {
+                crc = (crc >> 1) ^ (0xEDB8_8320 & 0u32.wrapping_sub(crc & 1));
+            }
+        }
+        !crc
+    }
+
     /// The JCID flag that says an object holds a property set ([MS-ONESTORE] 2.6.14).
     pub const JCID_PROP_SET: u32 = 0x0002_0000; // IsPropertySet
 
@@ -934,7 +945,7 @@ pub mod build {
 
         /// A page whose current revision inherits its content and removes the first outline
         /// element. The last revision in the file is a snapshot from before the removal.
-        fn page_with_history(&mut self, gosid: u8, base: ChunkRef, root_oid: u32, outline_oid: u32, elements: &[u32]) -> ChunkRef {
+        fn page_with_history(&mut self, gosid: u8, base: ChunkRef, root_oid: u32, metadata_oid: u32, outline_oid: u32, elements: &[u32]) -> ChunkRef {
             let start = |id, dependency: Option<u8>, role: u32, context: Option<u8>| {
                 let mut data = Self::egid(id);
                 data.extend(dependency.map_or_else(|| vec![0; 20], Self::egid));
@@ -945,9 +956,12 @@ pub mod build {
                 }
                 Self::node(if context.is_some() { 0x01F } else { 0x01E }, 0, None, &data)
             };
-            let mut root = Self::guid(root_oid >> 8).0.to_vec();
-            root.extend((root_oid & 0xFF).to_le_bytes());
-            root.extend(1u32.to_le_bytes());
+            let root = |oid: u32, role: u32| {
+                let mut data = Self::guid(oid >> 8).0.to_vec();
+                data.extend((oid & 0xFF).to_le_bytes());
+                data.extend(role.to_le_bytes());
+                Self::node(0x05A, 0, None, &data)
+            };
 
             let (removed, kept) = elements.split_at(elements.len().min(1));
             let mut outline_group = |children: &[u32]| {
@@ -970,7 +984,8 @@ pub mod build {
                     Self::node(0x014, 0, None, &Self::revision_list_start(gosid)),
                     start(0x90, None, 1, None),
                     Self::node(0x0B0, 2, Some(base), &Self::egid(9)),
-                    Self::node(0x05A, 0, None, &root),
+                    root(root_oid, 1),
+                    root(metadata_oid, 2),
                     Self::node(0x01C, 0, None, &[]),
                     start(0x91, Some(0x90), 4, None),
                     Self::node(0x0B0, 2, Some(current), &Self::egid(10)),
@@ -1015,8 +1030,9 @@ pub mod build {
                 log.extend_from_slice(&id.to_le_bytes());
                 log.extend_from_slice(&count.to_le_bytes());
             }
+            let checksum = onestore_crc32(&log);
             log.extend_from_slice(&1u32.to_le_bytes());
-            log.extend_from_slice(&0u32.to_le_bytes());
+            log.extend_from_slice(&checksum.to_le_bytes());
             log.extend_from_slice(&[0xFF; 8]); // nextFragment: nil
             log.extend_from_slice(&0u32.to_le_bytes());
             let log_ref = self.put(&log);
@@ -1456,8 +1472,15 @@ pub mod build {
                     let group = one.group_with_files(&decls, &file_decls, &[]);
                     one.space_from_group(gosid, group, &[(manifest_oid, 1), (meta_oid, 2)], false)
                 } else if self.page_history {
+                    let meta_oid = ((0x8000 + gosid as u32) << 8) | 1;
+                    let mut meta = Build::default();
+                    meta.text(P_CACHED_TITLE, title);
+                    meta.u32(P_PAGE_LEVEL, u32::from(*level));
+                    meta.u64(P_CREATED, SYNTHETIC_TIME);
+                    meta.data(0x1C00_1C30, &One::guid(u32::from(gosid)).0);
+                    decls.push(Decl { oid: meta_oid, jcid: J_PAGE_META, props: meta.finish() });
                     let base = one.group_with_files(&decls, &file_decls, &[]);
-                    one.page_with_history(gosid, base, manifest_oid, outline_oid, &element_oids)
+                    one.page_with_history(gosid, base, manifest_oid, meta_oid, outline_oid, &element_oids)
                 } else {
                     // Every page space has its own metadata root (role 2), as OneNote writes one.
                     let meta_oid = ((0x8000 + gosid as u32) << 8) | 1; // far from the line ids
@@ -1501,7 +1524,8 @@ pub mod build {
             // The page spaces are named by compact id, so their identities join the table.
             let extra: Vec<u32> = (0..self.pages.len()).map(|i| (10 + i) as u32).collect();
             // Every section has a metadata root (role 2), as OneNote writes one; the colour is optional.
-            let metadata_oid = 0x0000_0301;
+            // Keep the section metadata root outside the page metadata identity range.
+            let metadata_oid = ((3 + self.pages.len()) as u32) << 8 | 1;
             let mut metadata = Build::default();
             // SchemaRevisionInOrderToRead and ...ToWrite ([MS-ONE] 2.2.x): required on a section.
             metadata.u32(0x1400_1D82, 1);
@@ -1509,16 +1533,8 @@ pub mod build {
             if let Some(color) = self.color {
                 metadata.u32(crate::toc::NOTEBOOK_COLOR_COMPATIBILITY_ID, color);
             }
-            if !self.page_history {
-                decls.push(Decl { oid: metadata_oid, jcid: JCID_PROP_SET | 0x0031, props: metadata.finish() });
-            }
-            // The revision-history case keeps the layout NoteCraft's own tests were written against:
-            // it has no section metadata root. Every other section has one, as OneNote writes it.
-            let section_list = if self.page_history {
-                one.space_ids(1, &decls, section_oid, &extra)
-            } else {
-                one.space_with_metadata(1, &decls, section_oid, metadata_oid, &extra)
-            };
+            decls.push(Decl { oid: metadata_oid, jcid: JCID_PROP_SET | 0x0031, props: metadata.finish() });
+            let section_list = one.space_with_metadata(1, &decls, section_oid, metadata_oid, &extra);
             spaces.insert(0, (1, section_list));
             one.finish(&spaces, 1, file_data)
         }
@@ -1643,6 +1659,33 @@ mod tests {
         assert_eq!(h.file_type, FILE_TYPE_ONE);
         assert_eq!(h.transactions, 1);
         assert_eq!(h.expected_length, data.len() as u64, "the header's length matches the file");
+    }
+
+    fn onestore_crc32(bytes: &[u8]) -> u32 {
+        let mut crc = u32::MAX;
+        for byte in bytes {
+            crc ^= u32::from(*byte);
+            for _ in 0..8 {
+                crc = (crc >> 1) ^ (0xEDB8_8320 & 0u32.wrapping_sub(crc & 1));
+            }
+        }
+        !crc
+    }
+
+    #[test]
+    fn transaction_log_sentinel_checksums_the_prior_entries() {
+        assert_eq!(onestore_crc32(b"123456789"), 0xCBF4_3926);
+
+        let data = simple();
+        let header = read_header(&data).expect("header");
+        let log = slice(&data, header.transaction_log.stp, header.transaction_log.cb, "test transaction log").expect("log");
+        let entries_end = log.len() - 12;
+        let sentinel_start = entries_end - 8;
+        assert_eq!(u32::from_le_bytes(log[sentinel_start..sentinel_start + 4].try_into().expect("sentinel srcID")), 1);
+
+        let expected = onestore_crc32(&log[..sentinel_start]);
+        let actual = u32::from_le_bytes(log[sentinel_start + 4..entries_end].try_into().expect("sentinel checksum"));
+        assert_eq!(actual, expected, "the sentinel stores the CRC of earlier transaction entries");
     }
 
     #[test]
