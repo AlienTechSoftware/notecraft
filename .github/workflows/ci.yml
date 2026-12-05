@@ -474,27 +474,14 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo ndk --target arm64-v8a --platform 26 clippy --locked -p notecraft-android -- -D warnings
 
-  # A label alone cannot block a merge on GitHub, so this job turns the
-  # `do-not-merge` label into a failing required check. The PR stays open
-  # for review, but it cannot merge until the label is removed.
-  do-not-merge:
-    name: Do not merge
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-    steps:
-      - name: Check for do-not-merge label
-        if: contains(github.event.pull_request.labels.*.name, 'do-not-merge')
-        run: |
-          echo "This PR carries the do-not-merge label and cannot merge."
-          echo "Remove the label when the PR is ready to merge."
-          exit 1
-
   ci-status:
     name: CI
     runs-on: ubuntu-latest
     # Coverage is advisory and can finish after the required check.
-    needs: [changes, fmt, clippy, platform-build-test, android, voice, static, do-not-merge]
+    needs: [changes, fmt, clippy, platform-build-test, android, voice, static]
     if: always()
+    permissions:
+      pull-requests: read
     steps:
       - name: Check CI result
         env:
@@ -506,8 +493,6 @@ jobs:
           ANDROID: ${{ needs.android.result }}
           VOICE: ${{ needs.voice.result }}
           STATIC: ${{ needs.static.result }}
-          EVENT: ${{ github.event_name }}
-          DO_NOT_MERGE: ${{ needs.do-not-merge.result }}
         run: |
           # The change filter must have succeeded: if it failed, the jobs it gates were skipped,
           # and a skip must never pass as a green run.
@@ -517,11 +502,6 @@ jobs:
           fi
           if [[ "$CODE" != "true" && "$CODE" != "false" ]]; then
             echo "Unexpected change filter output: '$CODE'"
-            exit 1
-          fi
-          # A PR must pass the hold check. Other events do not run it.
-          if [[ "$EVENT" == "pull_request" && "$DO_NOT_MERGE" != "success" ]]; then
-            echo "The PR merge-hold check did not pass ($DO_NOT_MERGE)"
             exit 1
           fi
           for result in "$FMT" "$STATIC"; do
@@ -534,4 +514,20 @@ jobs:
             fi
           done
           if [[ "$CODE" != "true" ]]; then echo "Only prose changed: build, test, clippy, voice and coverage were skipped"; fi
-          echo "CI checks passed"
+          echo "Quality checks passed"
+      # Keep this in the required job so every attempt checks the current label,
+      # even if a job rerun reuses the original event or successful dependencies.
+      - name: Check current merge-hold label
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          hold=$(gh api "repos/$REPO/pulls/$PR" --jq '[.labels[].name | ascii_downcase] | index("do-not-merge") != null')
+          case "$hold" in
+            false) ;;
+            true) echo "::error::This PR carries the do-not-merge label"; exit 1 ;;
+            *) echo "::error::Could not determine whether the PR is on hold"; exit 1 ;;
+          esac
