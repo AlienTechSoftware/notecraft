@@ -2,7 +2,7 @@
 
 Status: product contract updated by the owner on 2026-11-07. This is the single authority for
 installation artifact responsibilities and the User Assistance demo notebook. The application
-bundles the generated notebook and asks during first-use setup before creating or replacing the
+bundles the generated notebook and asks once per app version before creating or replacing the
 per-user Welcome notebook.
 
 ## Separate installation artifacts
@@ -34,9 +34,8 @@ The running app owns the per-user copy after the user confirms:
   are reset. It is one dialog with five pages and Next at the bottom right: the welcome page with
   the brand banner; the local logging level; the page format, HTML or CommonMark + GFM, saved as the
   default; whether to create the demo notebook in that format; and a thank-you page with Finish.
-- Upgrades preserve the first-use completion state and saved preferences. Run NoteCraft with
-  `--first-use` to reopen the wizard with the saved settings. The package ships the generated
-  editions as the wizard's source.
+- The wizard does not reopen for later app versions. Installation copies nothing into the notebooks
+  folder; the package ships the generated editions only as the wizard's source.
 - On Yes on the demo page, create or completely replace only `welcome-to-notecraft` from the bundled
   edition for the chosen format when Finish is pressed. The edition's notebook folder becomes the
   managed notebook, so the notebook list finds it, and the Welcome page opens. The other format is
@@ -50,7 +49,7 @@ The running app owns the per-user copy after the user confirms:
 Desktop apps copy the chosen edition from the installed package or app bundle into the selected
 user notebook root only after Yes in step 3. The desktop setup launcher installs nothing; it starts
 NoteCraft. Android and the browser have separate startup paths; each must
-ask for confirmation before replacing a user's Welcome notebook. Android
+apply the same per-version confirmation before replacing a user's Welcome notebook. Android
 app-specific storage follows Android's normal uninstall lifecycle.
 
 ## Platform installation contract

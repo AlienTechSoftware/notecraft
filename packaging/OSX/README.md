@@ -20,7 +20,7 @@ bash packaging/OSX/test-provenance.sh
 ```
 
 The DMG contains `NoteCraft.app`, an Applications link and a read-me file at its root. Drag the
-app to Applications and open it. During first-use setup, NoteCraft asks whether to add
+app to Applications and open it. On first launch of each version, NoteCraft asks whether to add
 the bundled Welcome notebook to the user's notebook folder.
 
 The default `--arch universal` builds both Apple targets and combines the GUI and CLI with
