@@ -23219,6 +23219,7 @@ fn a_cut_status_message_opens_whole() {
 /// A lasso delete is an edit, so Undo puts the held strokes back and Redo takes them away again.
 #[test]
 fn lasso_delete_of_ink_is_undone_and_redone() {
+    let _pixels = support::gui::pixel_test();
     let (_t, mut app, s) = sample_app("ui-lasso-delete-undo");
     app.open_path(&s.md_page.to_string_lossy());
     let mut h = harness(app, LIGHT);
@@ -23250,6 +23251,17 @@ fn lasso_delete_of_ink_is_undone_and_redone() {
     }
     assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "two strokes on the page");
 
+    // Keep the pointer and tool the same in each render, and exclude the rest of the window.
+    let render_strokes = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.move", json!({"x": body.min.x + 205.0, "y": body.min.y + 300.0})).expect("park pointer");
+        settle(h);
+        let image = support::gui::render(h).expect("render ink");
+        let px = |points: f32| (points * h.ctx.pixels_per_point()).round() as u32;
+        let crop = |y: f32| image::imageops::crop_imm(&image, px(body.min.x + 28.0), px(body.min.y + y), px(117.0), px(36.0)).to_image();
+        (crop(102.0), crop(242.0))
+    };
+    let both = render_strokes(&mut h);
+
     // Lasso round the lower stroke only, then Delete.
     h.get_by_label("Lasso Select").click();
     pump(&mut h);
@@ -23266,11 +23278,18 @@ fn lasso_delete_of_ink_is_undone_and_redone() {
     settle(&mut h);
     assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(1), "the lasso delete removed one stroke");
 
+    h.get_by_label("Pen black").click();
+    let upper_only = render_strokes(&mut h);
+    assert_eq!(upper_only.0, both.0, "delete leaves the upper stroke unchanged");
+    assert_ne!(upper_only.1, both.1, "delete changes the rendered lower stroke region");
+
     ask(&mut h, "ui.undo", json!({})).expect("undo");
     settle(&mut h);
     assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "undo puts the deleted stroke back");
+    assert_eq!(render_strokes(&mut h), both, "undo restores the original rendered strokes");
 
     ask(&mut h, "ui.redo", json!({})).expect("redo");
     settle(&mut h);
     assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(1), "redo takes it away again");
+    assert_eq!(render_strokes(&mut h), upper_only, "redo leaves the same rendered stroke as Delete");
 }
