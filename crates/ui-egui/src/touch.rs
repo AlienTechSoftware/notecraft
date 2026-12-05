@@ -119,6 +119,9 @@ impl Router {
                         tap_to_type = None;
                         self.pen_touch(event, id, phase, pos, &mut out)
                     } else {
+                        if phase == TouchPhase::Start {
+                            tap_to_type = None;
+                        }
                         self.finger_touch(event, id, phase, pos, time, &target, &mut tap_to_type, &mut out)
                     };
                 }
@@ -176,6 +179,15 @@ impl Router {
         }
         *events = out;
         tap_to_type
+    }
+
+    /// A text gesture begun in the old editor must not become a tap or ink in its replacement.
+    pub(crate) fn cancel_text_taps(&mut self) {
+        for (_, finger) in &mut self.fingers {
+            if matches!(finger, Finger::Held { type_tap: true, .. }) {
+                *finger = Finger::Gesture;
+            }
+        }
     }
 
     /// A finger has been used to draw in this window, so keep that available when a pen arrives.
@@ -289,6 +301,7 @@ impl Router {
                         return Follow::MovesOnly;
                     }
                     if let Some(modifiers) = press {
+                        out.push(Event::PointerMoved(start));
                         out.push(press_event(start, true, modifiers));
                         self.finger_has_inked |= drag == Drag::Ink;
                     }
@@ -480,6 +493,50 @@ mod tests {
     }
 
     const AT: Pos2 = Pos2::new(200.0, 300.0);
+
+    #[test]
+    fn a_finger_drag_from_text_replays_its_original_ink_point() {
+        let mut r = Router::default();
+        let mut down = finger(TouchPhase::Start, AT);
+        assert_eq!(r.route(&mut down, 0.0, |_| (Drag::Ink, true)), None);
+        assert!(presses(&down).is_empty());
+
+        let end = AT + Vec2::new(20.0, 0.0);
+        let mut moved = finger(TouchPhase::Move, end);
+        assert_eq!(r.route(&mut moved, 0.1, |_| (Drag::Ink, true)), None);
+        assert!(matches!(moved.as_slice(), [
+            Event::Touch { .. },
+            Event::PointerMoved(start),
+            Event::PointerButton { pos, pressed: true, .. },
+            Event::PointerMoved(next),
+        ] if *start == AT && *pos == AT && *next == end));
+        assert!(r.finger_has_inked());
+    }
+
+    #[test]
+    fn a_text_contact_cannot_continue_into_a_replacement_editor() {
+        let mut r = Router::default();
+        let target = |_| (Drag::Ink, true);
+        let mut down = finger(TouchPhase::Start, AT);
+        r.route(&mut down, 0.0, target);
+        r.cancel_text_taps();
+        let mut up = finger(TouchPhase::End, AT);
+        assert_eq!(r.route(&mut up, 0.1, target), None);
+        assert!(presses(&up).is_empty());
+    }
+
+    #[test]
+    fn a_new_finger_contact_cancels_a_type_tap_in_the_same_frame() {
+        let mut r = Router::default();
+        let target = |point| (Drag::Ink, point == AT);
+        let mut down = finger(TouchPhase::Start, AT);
+        r.route(&mut down, 0.0, target);
+        let blank = AT + Vec2::new(30.0, 0.0);
+        let mut next_frame = finger(TouchPhase::End, AT);
+        next_frame.extend(contact(2, TouchPhase::Start, blank, None, true));
+        assert_eq!(r.route(&mut next_frame, 0.1, target), None);
+        assert_eq!(presses(&next_frame), vec![(blank, true)]);
+    }
 
     #[test]
     fn a_tap_where_fingers_pan_is_a_click_where_it_came_down() {

@@ -23215,6 +23215,49 @@ fn tablet_finger_tap_enters_type_but_drag_keeps_its_tool() {
     }
 }
 
+#[test]
+fn tablet_taps_the_words_but_not_the_picture_in_a_mixed_paragraph() {
+    use notecraft_ui_egui::preview::{RenderedImage, rendered_images_id};
+    let t = TempDir::new("tablet-mixed-paragraph");
+    let mut session = session(&t);
+    let sample = create_sample(&mut session, Some(LOGO_PNG)).expect("sample");
+    let path = sample.md_page.to_string_lossy().into_owned();
+    session.attach_bytes(&path, "mixed.png", LOGO_PNG).expect("picture");
+    let body = "Words before ![picture](assets/mixed.png) and after.\n";
+    session.run("page.save", &params(&[("path", &path), ("body", body)])).expect("page");
+    let mut app = NoteCraftApp::new(session);
+    app.open_path(&path);
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1000.0));
+    // Use the production fallback for the editor's inline object character (U+FFFC).
+    h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Pen red").click();
+    let picture = (0..30)
+        .find_map(|_| {
+            settle(&mut h);
+            h.ctx
+                .data(|d| d.get_temp::<Vec<RenderedImage>>(rendered_images_id()))
+                .unwrap_or_default()
+                .into_iter()
+                .find(|image| image.src.ends_with("/mixed.png"))
+                .map(|image| image.rect)
+        })
+        .expect("painted inline picture");
+    finger_tap(&mut h, picture.center());
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["ink"]["pointer"], "draw", "the picture is not an editable text target");
+    let words = h.get_by_label_contains("Words before").rect();
+    finger_tap(&mut h, egui::pos2(words.right() - 12.0, words.center().y));
+    settle(&mut h);
+    let state = look_at(&mut h);
+    assert_eq!(state["ink"]["pointer"], "write", "the words still enter Type: {state}");
+    let caret = &state["page"]["caret"];
+    assert!(caret["text"].as_str().is_some_and(|text| text.contains(" and after.")));
+    assert!(caret["at"].as_u64().is_some_and(|at| at > 14), "the hit is after the picture: {caret}");
+}
+
 /// Issue #666: Draw > Add opened with a finger stays open. A finger's lift also tells egui the
 /// pointer has gone, and the menu used to read that as a tap outside it and close in the same
 /// frame. The next tap adds exactly one tool and closes it.

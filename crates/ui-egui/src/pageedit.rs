@@ -4598,6 +4598,57 @@ pub(crate) fn char_under(
     char_at(ui, &text, size, strong, t, resp.rect.width() / z, offset, page)
 }
 
+/// Returns the editable words of a mixed text/image block, excluding image-only blocks.
+pub(crate) fn mixed_text_spans(block: &Block) -> Option<&[Span]> {
+    let spans = spans_of(block)?;
+    (spans.iter().any(|s| s.image.is_some()) && spans.iter().any(|s| s.image.is_none() && !s.text.trim().is_empty())).then_some(spans)
+}
+
+/// Convert a tap on the rendered words into an editor offset, where each image is one character.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn mixed_text_char_under(
+    ui: &Ui,
+    block: &Block,
+    spans: &[Span],
+    words: egui::Rect,
+    at: egui::Pos2,
+    t: &Tokens,
+    page: Option<notecraft_model::Dir>,
+    zoom: f32,
+) -> usize {
+    let spans = preview::tagged(spans).map(|(_, stripped)| stripped).unwrap_or_else(|| spans.to_vec());
+    let visible: Vec<_> = spans.iter().filter(|s| s.image.is_none()).cloned().collect();
+    let z = zoom.max(0.01);
+    let (size, strong) = size_of(block);
+    let offset = (at - words.min) / z;
+    let width = (words.width() / z).max(1.0);
+    let text: String = visible.iter().map(|s| s.text.as_str()).collect();
+    let index = if crate::bidi::paints(&text, page) {
+        let byte = crate::bidi::hit(&text, offset, size, width, page);
+        text.get(..byte).unwrap_or(&text).chars().count()
+    } else {
+        let colour = if strong { t.strong } else { t.text };
+        let mut job = preview::job(ui, &visible, size, colour, t, page);
+        job.wrap.max_width = width;
+        pagetext::floor_lines(ui.ctx(), &mut job, crate::bidi::current_floor());
+        char_at_laid(ui, job, &text, offset)
+    };
+    let (mut drawn, mut edited) = (0, 0);
+    for span in &spans {
+        if span.image.is_some() {
+            edited += 1;
+        } else {
+            let count = span.text.chars().count();
+            if index < drawn + count {
+                return edited + index - drawn;
+            }
+            drawn += count;
+            edited += count;
+        }
+    }
+    edited
+}
+
 /// Where a click on a finished block lands in the text the caret writes in.
 ///
 /// A finished block is drawn from its parsed words, with no Markdown marks in sight, while

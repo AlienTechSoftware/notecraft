@@ -1790,17 +1790,27 @@ pub fn show_ink_view(
                     zoom,
                 )
             });
-            let target = shown.response.rect.intersect(child.clip_rect());
-            if target.is_positive()
-                && pageedit::is_writable(block)
-                && !crate::preview::is_blank(block)
-                && crate::preview::object_kind(block).is_none()
-            {
-                out.touch_targets.push(target);
-                if let Some(at) = touch_tap.filter(|&at| target.contains(at)) {
-                    let _floor = crate::preview::hold_floor(justified, index, zoom);
-                    let character = pageedit::char_under(&child, block, &shown.inner.response, at, t, page, zoom);
-                    out.touch_caret = Some((index, character));
+            let mixed = pageedit::mixed_text_spans(block);
+            let text_rect = if mixed.is_some() {
+                shown.inner.words
+            } else if pageedit::is_writable(block) && !crate::preview::is_blank(block) && crate::preview::object_kind(block).is_none() {
+                Some(shown.response.rect)
+            } else {
+                None
+            };
+            if let Some(rect) = text_rect {
+                let target = rect.intersect(child.clip_rect());
+                if target.is_positive() {
+                    out.touch_targets.push(target);
+                    if let Some(at) = touch_tap.filter(|&at| target.contains(at)) {
+                        let _floor = crate::preview::hold_floor(justified, index, zoom);
+                        let character = if let Some(spans) = mixed {
+                            pageedit::mixed_text_char_under(&child, block, spans, rect, at, t, page, zoom)
+                        } else {
+                            pageedit::char_under(&child, block, &shown.inner.response, at, t, page, zoom)
+                        };
+                        out.touch_caret = Some((index, character));
+                    }
                 }
             }
         }

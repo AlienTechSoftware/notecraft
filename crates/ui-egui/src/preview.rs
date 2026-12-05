@@ -633,7 +633,7 @@ fn draw_spans(
     selected: Option<(usize, usize)>,
     // The least height of a line (issue #275), already scaled to the zoom; 0 asks for nothing.
     floor: f32,
-) {
+) -> egui::Rect {
     let justify = mark.and_then(Mark::strength);
     let align = mark.and_then(Mark::align);
     if !spans.iter().any(|s| s.math) {
@@ -652,9 +652,7 @@ fn draw_spans(
             let stretch = justify.filter(|_| dir_of(spans, page).is_rtl());
             let sel = selected.map(|range| crate::bidi::Selected { range, color: tokens.selection });
             let _floor = crate::bidi::floor(floor);
-            let rect = crate::bidi::show(ui, &text, &pieces, size, width, page, stretch, align, sel);
-            let _ = rect;
-            return;
+            return crate::bidi::show(ui, &text, &pieces, size, width, page, stretch, align, sel);
         }
         let mut job = job(ui, spans, size, color, tokens, page);
         crate::pagetext::floor_lines(ui.ctx(), &mut job, floor);
@@ -668,8 +666,7 @@ fn draw_spans(
             // placed in the whole width of the column, the way a centred paragraph reads.
             let h = egui_align(align);
             let Some((a, b)) = selected else {
-                ui.with_layout(egui::Layout::top_down(h), |ui| ui.add(egui::Label::new(job).halign(h).wrap()));
-                return;
+                return ui.with_layout(egui::Layout::top_down(h), |ui| ui.add(egui::Label::new(job).halign(h).wrap())).inner.rect;
             };
             // Something is selected: laid out here so the selection goes behind the words.
             job.halign = h;
@@ -688,16 +685,12 @@ fn draw_spans(
                 ui.painter().rect_filled(band.translate(at.to_vec2()), 1.0, tokens.selection);
             }
             ui.painter().galley(at, galley, color);
-            return;
+            return resp.rect;
         }
-        match selected {
+        return match selected {
             // Nothing selected here: egui's own label, which is what this has always been.
-            None if !dir_of(spans, page).is_rtl() => {
-                ui.label(job);
-            }
-            None => {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| ui.label(job));
-            }
+            None if !dir_of(spans, page).is_rtl() => ui.label(job).rect,
+            None => ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| ui.label(job)).inner.rect,
             // Something is. The galley is laid out here so the selection can go behind the
             // words rather than over them, which a label gives no way to do.
             Some((a, b)) => {
@@ -709,9 +702,9 @@ fn draw_spans(
                     ui.painter().rect_filled(band.translate(rect.min.to_vec2()), 1.0, tokens.selection);
                 }
                 ui.painter().galley(rect.min, galley, color);
+                rect
             }
-        }
-        return;
+        };
     }
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
@@ -740,7 +733,9 @@ fn draw_spans(
             crate::pagetext::floor_lines(ui.ctx(), &mut text, floor);
             ui.label(text);
         }
-    });
+    })
+    .response
+    .rect
 }
 
 /// The egui alignment of a paragraph's edge.
@@ -935,6 +930,8 @@ pub fn show_rich(ui: &mut Ui, blocks: &[Block], page_dir: &Path, tokens: &Tokens
 pub struct BlockResponse {
     /// The area the block took, sensing clicks: this is how the caret lands in it.
     pub response: egui::Response,
+    /// Bounds of the text, separate from any pictures in a mixed block.
+    pub(crate) words: Option<egui::Rect>,
     /// A to-do box the user ticked or cleared, and its new state.
     pub task_set: Option<bool>,
 }
@@ -1088,6 +1085,7 @@ fn draw_block(
     let floor = take_line_floor(ui.ctx());
     let body = ui.style().visuals.text_color();
     let mut task_set = None;
+    let mut words = None;
     // Keep the actual painted bounds for rich-object hit testing.  The block's
     // layout row may be as wide as the page even when an image is narrower.
     let mut rendered_object_rect = None;
@@ -1099,9 +1097,9 @@ fn draw_block(
                 match tagged(spans) {
                     // A heading is aligned as a paragraph is, but never justified.
                     Some((tag, spans)) => with_tag(ui, tag, tokens, |ui| {
-                        draw_spans(ui, &spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor);
+                        words = Some(draw_spans(ui, &spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor));
                     }),
-                    None => draw_spans(ui, spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor),
+                    None => words = Some(draw_spans(ui, spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor)),
                 }
                 ui.add_space(2.0 * zoom);
             }
@@ -1111,14 +1109,14 @@ fn draw_block(
                     Some((tag, spans)) => {
                         with_tag(ui, tag, tokens, |ui| {
                             draw_inline_images(ui, &spans, page_dir, zoom, i, &mut rendered_object_rect);
-                            draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, justified, selected, floor);
+                            words = Some(draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, justified, selected, floor));
                         });
                         ui.add_space(4.0 * zoom);
                     }
                     None => {
                         draw_inline_images(ui, spans, page_dir, zoom, i, &mut rendered_object_rect);
                         if !text_of(spans).is_empty() || spans.iter().any(|s| s.math) {
-                            draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, justified, selected, floor);
+                            words = Some(draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, justified, selected, floor));
                         }
                         ui.add_space(4.0 * zoom);
                     }
@@ -1150,11 +1148,11 @@ fn draw_block(
                     }
                     ui.vertical(|ui| match tagged(spans) {
                         Some((tag, spans)) => with_tag(ui, tag, tokens, |ui| {
-                            draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, None, selected, floor);
+                            words = Some(draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, None, selected, floor));
                             draw_inline_images(ui, &spans, page_dir, zoom, i, &mut rendered_object_rect);
                         }),
                         None => {
-                            draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, None, selected, floor);
+                            words = Some(draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, None, selected, floor));
                             draw_inline_images(ui, spans, page_dir, zoom, i, &mut rendered_object_rect);
                         }
                     });
@@ -1164,7 +1162,7 @@ fn draw_block(
                 egui::Frame::new().inner_margin(egui::Margin { left: 12, right: 4, top: 2, bottom: 2 }).show(ui, |ui| {
                     let rect = ui.available_rect_before_wrap();
                     ui.painter().rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(3.0, 18.0)), 1.0, tokens.quote_bar);
-                    draw_spans(ui, spans, 14.5 * zoom, tokens.muted, tokens, page, None, selected, floor);
+                    words = Some(draw_spans(ui, spans, 14.5 * zoom, tokens.muted, tokens, page, None, selected, floor));
                 });
                 ui.add_space(4.0 * zoom);
             }
@@ -1344,7 +1342,7 @@ fn draw_block(
             log::debug!("embedded object click: block={i} kind={kind} rect={:?} pointer={pointer:?}", response.rect);
         }
     }
-    BlockResponse { response, task_set }
+    BlockResponse { response, words, task_set }
 }
 
 pub(crate) fn object_kind(block: &Block) -> Option<&'static str> {
