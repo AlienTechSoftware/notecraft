@@ -2254,7 +2254,7 @@ fn creating_a_notebook_through_the_dialog() {
     h.run();
     review(&mut h, "new_notebook_dialog");
     h.get_by_label("Create").click();
-    h.run();
+    settle(&mut h);
     let titles: Vec<String> = h.state().session().tree().iter().map(|n| n.info.title.clone()).collect();
     assert_eq!(titles, vec!["Work".to_string()]);
 }
@@ -23214,4 +23214,82 @@ fn a_cut_status_message_opens_whole() {
     h.get_by_label("OK").click();
     settle(&mut h);
     assert_eq!(shown(&h), footer, "OK closes it");
+}
+
+/// A lasso delete is an edit, so Undo puts the held strokes back and Redo takes them away again.
+#[test]
+fn lasso_delete_of_ink_is_undone_and_redone() {
+    let _pixels = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-lasso-delete-undo");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen black").click();
+    h.run();
+
+    let body = h.state().page_rect().expect("the page");
+    let draw = |h: &mut Harness<'_, NoteCraftApp>, x: f32, y: f32| {
+        ask(h, "ui.press", json!({"x": x, "y": y})).expect("down");
+        pump(h);
+        for step in 1..=4 {
+            ask(h, "ui.move", json!({"x": x + step as f32 * 20.0, "y": y})).expect("move");
+            pump(h);
+        }
+        ask(h, "ui.release", json!({"x": x + 80.0, "y": y})).expect("up");
+        pump(h);
+    };
+    draw(&mut h, body.min.x + 40.0, body.min.y + 120.0);
+    draw(&mut h, body.min.x + 40.0, body.min.y + 260.0);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    for _ in 0..20 {
+        settle(&mut h);
+        if ink(&mut h)["strokes"].as_u64() == Some(2) {
+            break;
+        }
+    }
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "two strokes on the page");
+
+    // Keep the pointer and tool the same in each render, and exclude the rest of the window.
+    let render_strokes = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.move", json!({"x": body.min.x + 205.0, "y": body.min.y + 300.0})).expect("park pointer");
+        settle(h);
+        let image = support::gui::render(h).expect("render ink");
+        let px = |points: f32| (points * h.ctx.pixels_per_point()).round() as u32;
+        let crop = |y: f32| image::imageops::crop_imm(&image, px(body.min.x + 28.0), px(body.min.y + y), px(117.0), px(36.0)).to_image();
+        (crop(102.0), crop(242.0))
+    };
+    let both = render_strokes(&mut h);
+
+    // Lasso round the lower stroke only, then Delete.
+    h.get_by_label("Lasso Select").click();
+    pump(&mut h);
+    let (lx, ly) = (body.min.x + 20.0, body.min.y + 230.0);
+    ask(&mut h, "ui.press", json!({"x": lx, "y": ly})).expect("down");
+    pump(&mut h);
+    for (dx, dy) in [(180.0, 0.0), (180.0, 70.0), (0.0, 70.0), (0.0, 2.0)] {
+        ask(&mut h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("move");
+        pump(&mut h);
+    }
+    ask(&mut h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("up");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(1), "the lasso delete removed one stroke");
+
+    h.get_by_label("Pen black").click();
+    let upper_only = render_strokes(&mut h);
+    assert_eq!(upper_only.0, both.0, "delete leaves the upper stroke unchanged");
+    assert_ne!(upper_only.1, both.1, "delete changes the rendered lower stroke region");
+
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "undo puts the deleted stroke back");
+    assert_eq!(render_strokes(&mut h), both, "undo restores the original rendered strokes");
+
+    ask(&mut h, "ui.redo", json!({})).expect("redo");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(1), "redo takes it away again");
+    assert_eq!(render_strokes(&mut h), upper_only, "redo leaves the same rendered stroke as Delete");
 }
