@@ -2607,6 +2607,52 @@ fn failed_welcome_notebook_generation_keeps_the_prompt_open() {
 }
 
 #[test]
+fn first_use_wizard_close_button_skips_setup_without_installing_the_demo() {
+    let t = TempDir::new("ui-welcome-wizard-close");
+    let s = session(&t);
+    s.settings.set("ui_language", "en").expect("English UI setting");
+    s.settings.set("privacy_welcome_seen", "").expect("first use: the wizard opens");
+    let installed = std::rc::Rc::new(std::cell::Cell::new(false));
+    let installed_flag = installed.clone();
+    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(move |_, _| {
+        installed_flag.set(true);
+        Err("must not install".to_string())
+    });
+    let mut h = harness(app, LIGHT);
+    h.get_by_label("×").click();
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Finish").count(), 0, "closing dismisses the wizard");
+    assert_eq!(h.state().session().settings.get("privacy_welcome_seen").as_deref(), Some("true"), "closing marks setup seen");
+    assert!(!installed.get(), "closing does not install the demo notebook");
+    assert!(!t.path().join("notebooks/welcome-to-notecraft").exists(), "closing creates no notebook");
+}
+
+#[test]
+fn welcome_notebook_update_prompt_keep_mine_asks_once_per_version() {
+    let t = TempDir::new("ui-welcome-update-prompt");
+    let s = session(&t);
+    s.settings.set("ui_language", "en").expect("English UI setting");
+    let notebooks = t.path().join("notebooks");
+    let installed = notebooks.join("welcome-to-notecraft");
+    std::fs::create_dir_all(installed.join("00-start/welcome")).expect("installed tree");
+    std::fs::write(installed.join("00-start/welcome/index.html"), "my notes").expect("edited page");
+    s.settings.set("welcome_notebook_version", "0.0.29").expect("old version");
+    s.settings.set("welcome_notebook_manifest", "stale").expect("stale manifest");
+    let mut app = NoteCraftApp::new(s).with_welcome_notebook_setup(|_, _| Err("must not install".to_string()));
+    app.check_welcome_notebook_update("0.0.30");
+    let mut h = harness(app, LIGHT);
+    h.get_by_label("Keep mine").click();
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Keep mine").count(), 0, "Keep mine closes the prompt");
+    assert_eq!(h.state().session().settings.get("welcome_notebook_prompted_version").as_deref(), Some("0.0.30"), "keeping records the version");
+    assert_eq!(
+        std::fs::read_to_string(installed.join("00-start/welcome/index.html")).expect("kept page"),
+        "my notes",
+        "keeping does not replace the notebook"
+    );
+}
+
+#[test]
 fn an_empty_notebooks_folder_stays_empty_when_the_app_opens() {
     let t = TempDir::new("ui-empty-notebooks");
     let app = NoteCraftApp::new(session(&t));
