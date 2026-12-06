@@ -126,16 +126,13 @@ fn installed(program: &str) -> bool {
 }
 
 fn executable(path: &Path) -> bool {
-    if !path.is_file() {
-        return false;
-    }
     #[cfg(unix)]
     {
-        rustix::fs::access(path, rustix::fs::Access::EXEC_OK).is_ok()
+        path.is_file() && rustix::fs::access(path, rustix::fs::Access::EXEC_OK).is_ok()
     }
     #[cfg(not(unix))]
     {
-        true
+        path.is_file()
     }
 }
 
