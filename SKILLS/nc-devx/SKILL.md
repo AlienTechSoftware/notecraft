@@ -153,7 +153,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 source "$HOME/.cargo/env"  # On Linux/macOS
 
 # 3. Install the Rust pinned in rust-toolchain.toml
-rustup toolchain install 1.99.1 --profile minimal --component clippy --component rustfmt
+rustup toolchain install 1.100.1 --profile minimal --component clippy --component rustfmt
 
 # 4. Build the dev helper tool
 cargo build -p xtask
