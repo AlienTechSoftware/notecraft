@@ -18,7 +18,7 @@ pub fn macos_dmg_payload(executable: &Path) -> Option<PathBuf> {
 pub fn install_edition(payload: &Path, notebooks_root: &Path, format: &str) -> io::Result<PathBuf> {
     match install_guarded(payload, notebooks_root, format, None)? {
         Some(installed) => Ok(installed),
-        None => Err(io::Error::new(io::ErrorKind::Other, "the install reported no replacement")),
+        None => Err(io::Error::other("the install reported no replacement")),
     }
 }
 
@@ -115,8 +115,7 @@ fn restore_displaced(destination: &Path, backup: &Path, notebooks_root: &Path) -
     let discarded = notebooks_root.join(format!(".{NOTEBOOK_NAME}-discarded-{}", unique_suffix()));
     if rename_with_retry(destination, &discarded).is_err() || rename_with_retry(backup, destination).is_err() {
         let _ = rename_with_retry(&discarded, destination);
-        return Err(io::Error::new(
-            io::ErrorKind::Other,
+        return Err(io::Error::other(
             "the Welcome notebook changed while the update was prepared and the previous copy could not be restored; the previous copy is kept beside the notebooks folder",
         ));
     }
