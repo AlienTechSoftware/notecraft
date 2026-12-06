@@ -2792,22 +2792,20 @@ impl NoteCraftApp {
             Some(stored) => Self::welcome_notebook_manifest(&installed_dir).is_ok_and(|current| current == *stored),
             None => false,
         };
-        if untouched {
-            if let Some(expected) = stored_manifest.as_deref() {
-                match self.update_welcome_notebook(self.installed_welcome_format(), expected) {
-                    Ok(Some(_)) => return,
-                    Ok(None) => {
-                        // The tree changed while the new edition was staged: fall
-                        // through and ask instead of silently replacing it.
-                    }
-                    Err(error) => {
-                        self.alert(
-                            "welcome-notebook-update",
-                            "NoteCraft",
-                            &crate::i18n::format_message_id("ui.welcome_notebook_action_failed", &[("error", &error)]),
-                        );
-                        return;
-                    }
+        if untouched && let Some(expected) = stored_manifest.as_deref() {
+            match self.update_welcome_notebook(self.installed_welcome_format(), expected) {
+                Ok(Some(_)) => return,
+                Ok(None) => {
+                    // The tree changed while the new edition was staged: fall
+                    // through and ask instead of silently replacing it.
+                }
+                Err(error) => {
+                    self.alert(
+                        "welcome-notebook-update",
+                        "NoteCraft",
+                        &crate::i18n::format_message_id("ui.welcome_notebook_action_failed", &[("error", &error)]),
+                    );
+                    return;
                 }
             }
         }
@@ -16016,6 +16014,7 @@ impl NoteCraftApp {
                         ui.set_min_width(width);
                         ui.set_max_width(width);
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {
+                            // i18n-exempt: the wizard close affordance is a universal symbol, not translatable text.
                             if ui.button("×").clicked() {
                                 close = true;
                             }

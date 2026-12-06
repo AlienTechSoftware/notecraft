@@ -594,7 +594,7 @@ index 0000000..f4394fb
 +                        let session = Session::new(Path::new(ROOT), Settings::at(SETTINGS)).map_err(|e| e.to_string())?;
 +                        // The web demo has no first-use wizard: mark it seen, so it never opens here.
 +                        session.settings.set("privacy_welcome_seen", "true").map_err(|e| e.to_string())?;
-+                        let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|_root, format, _expected| install_edition(format));
++                        let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|_root, format, _expected| install_edition(format).map(Some).map_err(|error| error.to_string()));
 +                        if !persist {
 +                            app = app.with_session_only_storage();
 +                        }
