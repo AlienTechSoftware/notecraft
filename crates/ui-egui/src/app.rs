@@ -3499,6 +3499,10 @@ impl NoteCraftApp {
         let unobscured = |at| ctx.layer_id_at(at).is_none_or(|layer| layer.order < egui::Order::Foreground);
         let on_page = |at| page.is_some_and(|page| page.contains(at)) && unobscured(at);
         let on_text = |at| type_tap && self.ink_text_targets.iter().any(|rect| rect.contains(at));
+        // A stylus held still opens the page's menu only where a pen on the page does not draw (#714).
+        self.touch.pen_menu = page.is_some()
+            && (matches!(self.pointer, ribbon::Pointer::Pick | ribbon::Pointer::Pan)
+                || (self.pointer == ribbon::Pointer::Write && !self.auto_switch));
         let file = self.backstage.is_some() && self.dialog.is_none();
         let tap = self.touch.route(&mut raw.events, time, |at| {
             if on_page(at) {

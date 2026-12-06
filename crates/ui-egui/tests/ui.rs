@@ -23734,3 +23734,44 @@ fn ink_picked_up_with_the_lasso_can_be_moved() {
     settle(&mut h);
     assert_eq!(ink(&mut h)["holding"].as_u64(), Some(0), "a loop elsewhere picks up what is inside it: nothing");
 }
+
+/// Issue #714: a finger held still on the page and lifted where it came down opens the page's own
+/// menu there, as a right click does, in Type and in pen-only Draw (Draw with Touch off) alike,
+/// and draws nothing. Where a finger draws, its press is ink and opens no menu.
+#[test]
+fn a_finger_long_press_on_the_page_opens_its_menu() {
+    for draw in [false, true] {
+        let (_t, mut app, s) = sample_app(if draw { "ui-long-press-draw" } else { "ui-long-press-type" });
+        app.open_path(&s.md_page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        settle(&mut h);
+        if draw {
+            h.get_by_label("Draw").click();
+            h.run();
+            h.get_by_label("Pen black").click();
+            settle(&mut h);
+            // Pen-only Draw: a finger moves the page and does not draw. The switch shows once a
+            // touch has been seen, so a finger draws once first.
+            let words = h.state().page_rect().expect("the page");
+            finger_drag(&mut h, words.min + egui::vec2(200.0, 120.0), egui::vec2(80.0, 10.0));
+            settle(&mut h);
+            h.get_by_label("Draw with Touch").click();
+            settle(&mut h);
+        }
+        let strokes_before = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["strokes"].as_u64().unwrap_or_default();
+        assert!(h.query_by_label("This page").is_none(), "no menu yet");
+        let body = h.state().page_rect().expect("the page");
+        let at = egui::pos2(body.min.x + 300.0, body.min.y + 320.0);
+        routed_frame(&mut h, contact_events(1, egui::TouchPhase::Start, at, None, true));
+        // Held still for longer than a long press, with the finger trembling a little.
+        let started = h.ctx.input(|i| i.time);
+        while h.ctx.input(|i| i.time) - started < 0.7 {
+            routed_frame(&mut h, contact_events(1, egui::TouchPhase::Move, at + egui::vec2(1.0, 1.0), None, true));
+        }
+        routed_frame(&mut h, contact_events(1, egui::TouchPhase::End, at + egui::vec2(1.0, 1.0), None, true));
+        settle(&mut h);
+        assert!(h.query_by_label("This page").is_some(), "the page's menu opened (draw: {draw})");
+        let strokes = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["strokes"].as_u64().unwrap_or_default();
+        assert_eq!(strokes, strokes_before, "the long press drew nothing (draw: {draw})");
+    }
+}
