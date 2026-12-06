@@ -316,6 +316,21 @@ fn wait_until_quiet(h: &mut Harness<'_, NoteCraftApp>) {
     panic!("the window was still asking for repaints after {LIMIT:?}");
 }
 
+/// How soon a window doing background work asks to be drawn again: NoteCraft polls a page being
+/// opened, a save, an ink save or a printout every 50 to 100 ms. A repaint asked for further off
+/// is a timer, not work: autosave's countdown (up to 900 ms), a retry in a second, a finger held
+/// still. Settling waits for the work and not for the timers, which used to hold four in ten
+/// settles to the full half second (issue #397).
+const POLLING: Duration = Duration::from_millis(100);
+
+/// Whether the window is still busy: work it polls for, a repaint it asked for at once, or a
+/// picture still loading. Unsaved changes alone are not work until autosave starts the save,
+/// which then polls.
+fn busy(h: &Harness<'_, NoteCraftApp>) -> bool {
+    let next = h.output().viewport_output.get(&egui::ViewportId::ROOT).map_or(Duration::MAX, |v| v.repaint_delay);
+    next <= POLLING || h.ctx.requested_repaint_last_pass() || h.ctx.has_pending_images()
+}
+
 fn settle(h: &mut Harness<'_, NoteCraftApp>) {
     const BACKGROUND: Duration = Duration::from_millis(500);
     const QUIET: Duration = Duration::from_millis(40);
@@ -325,7 +340,7 @@ fn settle(h: &mut Harness<'_, NoteCraftApp>) {
     for _ in 0..25 {
         pump(h);
         let now = std::time::Instant::now();
-        let background_active = h.state().is_dirty() || h.ctx.has_requested_repaint() || h.ctx.requested_repaint_last_pass();
+        let background_active = busy(h);
         if background_active {
             quiet_since = None;
         } else if quiet_since.is_some_and(|quiet: std::time::Instant| now.duration_since(quiet) >= QUIET) {
@@ -340,6 +355,22 @@ fn settle(h: &mut Harness<'_, NoteCraftApp>) {
         std::thread::sleep(left.min(Duration::from_millis(20)));
     }
     pump(h);
+}
+
+/// Settles, then steps until the page and its ink are saved. Autosave waits most of a second
+/// after the last change, longer than `settle` waits for anything, so a test that reads the saved
+/// file, or the status a save leaves, waits for the save itself.
+#[track_caller]
+fn settle_saved(h: &mut Harness<'_, NoteCraftApp>) {
+    const LIMIT: Duration = Duration::from_secs(10);
+    settle(h);
+    let deadline = std::time::Instant::now() + LIMIT;
+    while h.state().is_dirty() {
+        assert!(std::time::Instant::now() < deadline, "the page still had unsaved changes after {LIMIT:?}");
+        std::thread::sleep(Duration::from_millis(20));
+        pump(h);
+    }
+    settle(h);
 }
 
 /// Writes a review picture when `NOTECRAFT_UI_VISUAL_DIR` is set. Never asserts.
@@ -7790,7 +7821,7 @@ fn the_code_view_lists_the_pages_files_and_shows_the_one_that_is_picked() {
     settle(&mut h);
 
     h.state_mut().set_show_source(true);
-    settle(&mut h);
+    settle_saved(&mut h);
 
     // The list: the page file first, then what sits beside it, then what is in assets.
     for row in ["index.md", "ink.svg", "assets/"] {
@@ -8940,8 +8971,7 @@ fn deleting_a_box_on_an_html_page_removes_it_from_the_file() {
 
     select_box_by_handle(&mut h, ox, oy, 160.0);
     ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("press Delete");
-    settle(&mut h);
-    settle(&mut h);
+    settle_saved(&mut h);
     let v = look_at(&mut h);
     assert_eq!(v.pointer("/page/blocks").and_then(Value::as_u64), Some(blocks - 2), "its two blocks are gone: {v}");
     // The page's own title stays in its <title>; what goes is the body's heading and paragraph.
@@ -8969,8 +8999,7 @@ fn deleting_a_box_with_a_picture_in_it_removes_the_picture_from_the_page() {
     }
     assert_eq!(look_at(&mut h).pointer("/page/selectedContainer").and_then(Value::as_u64), Some(1), "the second box is selected");
     ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("press Delete");
-    settle(&mut h);
-    settle(&mut h);
+    settle_saved(&mut h);
     let v = look_at(&mut h);
     assert_eq!(v.pointer("/page/blocks").and_then(Value::as_u64), Some(2), "only the first box's two blocks are left of {blocks}: {v}");
     assert!(!file(&s).contains("koala.png"), "the saved page no longer names the picture");
@@ -20877,6 +20906,8 @@ fn held_ink_is_turned_and_mirrored_from_the_draw_tab() {
     let body = h.state().page_rect().expect("the page");
     let (x, y) = (body.min.x + 40.0, body.min.y + 160.0);
     draw_across(&mut h, x, y);
+    // The stroke is saved before it is turned, so the status the save leaves cannot land after the turn's.
+    settle_saved(&mut h);
     let ink = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["ink"].clone();
     let size = |v: &Value| {
         let b: Vec<f64> = v["bounds"].as_array().map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_default();
