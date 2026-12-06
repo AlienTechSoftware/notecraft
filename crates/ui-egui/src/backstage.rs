@@ -249,6 +249,16 @@ pub struct QuickNotes {
     pub sections: Vec<(std::path::PathBuf, String)>,
 }
 
+fn scroll_regions_id(ctx: &egui::Context) -> egui::Id {
+    egui::Id::new(("file-scroll-regions", ctx.viewport_id()))
+}
+
+/// Whether File drew a scroll area at this point on the previous frame.
+pub(crate) fn scrolls_at(ctx: &egui::Context, at: egui::Pos2) -> bool {
+    let id = scroll_regions_id(ctx);
+    ctx.data(|data| data.get_temp::<[egui::Rect; 2]>(id)).is_some_and(|areas| areas.iter().any(|area| area.contains(at)))
+}
+
 /// Draws the File screen over the whole window. Returns what the user asked for.
 pub fn show(
     ui: &mut Ui,
@@ -279,11 +289,16 @@ pub fn show(
     t: &Tokens,
 ) -> Vec<Act> {
     let mut acts = Vec::new();
+    let mut scroll_regions = [egui::Rect::NOTHING; 2];
     egui::Frame::NONE.fill(t.panel).show(ui, |ui| {
         ui.horizontal_top(|ui| {
-            egui::ScrollArea::vertical().id_salt("file-sections").auto_shrink([true, false]).show(ui, |ui| {
-                side_bar(ui, page, t, &mut acts);
-            });
+            scroll_regions[0] = egui::ScrollArea::vertical()
+                .id_salt("file-sections")
+                .auto_shrink([true, false])
+                .show(ui, |ui| {
+                    side_bar(ui, page, t, &mut acts);
+                })
+                .inner_rect;
             ui.add_space(14.0);
             let render_page = |ui: &mut Ui| {
                 ui.set_max_width(ui.available_width().min(760.0));
@@ -323,14 +338,22 @@ pub fn show(
                 }
             };
             if !matches!(page, "Share" | "Export") {
-                egui::ScrollArea::vertical().id_salt(("file-content", page)).auto_shrink([false, false]).show(ui, |ui| {
-                    ui.vertical(render_page);
-                });
+                scroll_regions[1] = egui::ScrollArea::vertical()
+                    .id_salt(("file-content", page))
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.vertical(render_page);
+                    })
+                    .inner_rect;
             } else {
+                // Share and Export manage their own scroll area inside this column.
+                scroll_regions[1] = ui.available_rect_before_wrap().intersect(ui.clip_rect());
                 ui.vertical(render_page);
             }
         });
     });
+    let id = scroll_regions_id(ui.ctx());
+    ui.data_mut(|data| data.insert_temp(id, scroll_regions));
     acts
 }
 

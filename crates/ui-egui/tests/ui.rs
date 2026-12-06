@@ -18565,6 +18565,42 @@ fn locked_pages_explain_the_lock_and_keep_version_preview_available() {
 }
 
 #[test]
+fn file_options_finger_swipes_scroll_and_taps_still_select() {
+    let (_tmp, app, _sample) = sample_app("ui-file-touch");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(635.0, 425.0));
+    h.state_mut().open_backstage_page("Options");
+    settle(&mut h);
+    let label = "Switch tools with the pen and the trackpad";
+    let at = h.get_by_label(label).rect().center();
+    assert!((50.0..425.0).contains(&at.y), "the swipe starts on a visible setting");
+    let ctx = h.ctx.clone();
+    let mut raw = egui::RawInput {
+        events: contact_events(1, egui::TouchPhase::Start, at, None, true),
+        time: Some(ctx.input(|i| i.time)),
+        ..Default::default()
+    };
+    h.state_mut().route_touches(&ctx, &mut raw);
+    assert!(
+        !raw.events.iter().any(|event| matches!(event, egui::Event::PointerButton { pressed: true, .. })),
+        "a finger-down in File waits to distinguish a tap from a swipe"
+    );
+    h.input_mut().events.extend(raw.events);
+    h.step();
+    for step in 1..=5 {
+        routed_frame(&mut h, contact_events(1, egui::TouchPhase::Move, at - egui::vec2(0.0, 15.0 * step as f32), None, true));
+    }
+    routed_frame(&mut h, contact_events(1, egui::TouchPhase::End, at - egui::vec2(0.0, 75.0), None, true));
+    settle(&mut h);
+    let after = h.get_by_label(label).rect().center().y;
+    assert!(after < at.y - 50.0, "File Options follows the swipe: {} -> {after}", at.y);
+
+    let open = h.get_by_label("Open").rect().center();
+    finger_tap(&mut h, open);
+    settle(&mut h);
+    assert!(h.query_by_label("Recently opened").is_some(), "the File navigation still accepts finger taps");
+}
+
+#[test]
 fn file_copy_and_account_controls_are_reachable_at_large_interface_sizes() {
     // At 200% scaling, 820 by 520 native pixels give this much usable layout room.
     let (_t, app, s) = sample_app("ui-file-large-type");
