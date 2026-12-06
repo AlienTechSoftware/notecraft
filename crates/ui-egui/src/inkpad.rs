@@ -614,11 +614,11 @@ impl Pad {
         let mut changed = false;
         let width = Stroke::new(tool, colour, width).width;
         for &i in &self.held {
-            if let Some(stroke) = self.drawing.strokes.get_mut(i) {
-                if stroke.tool != tool || stroke.colour != colour || (stroke.width - width).abs() > f32::EPSILON {
-                    (stroke.tool, stroke.colour, stroke.width) = (tool, colour, width);
-                    changed = true;
-                }
+            if let Some(stroke) = self.drawing.strokes.get_mut(i)
+                && (stroke.tool != tool || stroke.colour != colour || (stroke.width - width).abs() > f32::EPSILON)
+            {
+                (stroke.tool, stroke.colour, stroke.width) = (tool, colour, width);
+                changed = true;
             }
         }
         self.dirty |= changed;
