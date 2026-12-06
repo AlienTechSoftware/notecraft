@@ -844,3 +844,5 @@
 @id	ui.template_arabesque_edge_ltr_page	ארבסקה (edge)
 @id	ui.template_arabesque_edge_rtl_page	ארבסקה (edge, RTL)
 @id	ui.browse_new_folder	תיקייה חדשה
+@id	ui.page_menu_date_and_time	תאריך ושעה
+@id	ui.page_menu_attach_a_file	צירוף קובץ

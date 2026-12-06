@@ -844,3 +844,5 @@
 @id	ui.template_arabesque_edge_ltr_page	Arabesco (edge)
 @id	ui.template_arabesque_edge_rtl_page	Arabesco (edge, RTL)
 @id	ui.browse_new_folder	Nueva carpeta
+@id	ui.page_menu_date_and_time	Fecha y hora
+@id	ui.page_menu_attach_a_file	Adjuntar un archivo

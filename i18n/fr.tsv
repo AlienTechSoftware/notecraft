@@ -844,3 +844,5 @@
 @id	ui.template_arabesque_edge_ltr_page	Arabesque (edge)
 @id	ui.template_arabesque_edge_rtl_page	Arabesque (edge, RTL)
 @id	ui.browse_new_folder	Nouveau dossier
+@id	ui.page_menu_date_and_time	Date et heure
+@id	ui.page_menu_attach_a_file	Joindre un fichier

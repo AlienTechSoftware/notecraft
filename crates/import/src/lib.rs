@@ -671,7 +671,11 @@ fn write_page(format: PageFormat, file_data: &FileData<'_>, p: &Page, dir: &Path
     let written = ink::drawing(&p.ink);
     let left_out = written.as_ref().map_or(0, |w| w.left_out);
     let missing = p.ink.unread + left_out;
-    for note in ink_notes(&p.ink, left_out) {
+    let mut notes = ink_notes(&p.ink, left_out);
+    if converted.boxes.is_none() && !converted.blocks.is_empty() && written.as_ref().is_some_and(|ink| ink.strokes > 0) {
+        notes.push("The original OneNote layout could not be kept. The imported pen strokes may not line up with the page content.".into());
+    }
+    for note in notes {
         // Said on the page itself, so nobody takes it for whole.
         add_block(&mut converted, Block::Paragraph(vec![Span { text: note, italic: true, ..Span::default() }], Vec::new()));
     }
@@ -1067,6 +1071,43 @@ mod tests {
                 if body.contains("beside the ink") {
                     assert!(body.contains("were not imported"), "{body}");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn an_imported_ink_page_says_when_its_original_layout_could_not_be_kept() {
+        use notecraft_onenote::testing::Pen;
+        let mut one = OneNote::new();
+        one.page_with_ink("Ink notes", &[OneNote::line("Label under the ink")], Pen::default(), &[&[(1270, 2540, 0), (5080, 2540, 0)]]);
+        let data = one.finish();
+        let store = notecraft_onenote::read(&data).expect("read section");
+        let mut section = notecraft_onenote::section(&store);
+        let source = section.pages.first_mut().expect("page");
+        assert!(!source.places.is_empty(), "the source normally has placed content");
+        let file_data = FileData::new(&store, &data, None);
+        let tmp = TempDir::new("ink-layout-notice");
+        let settings = Settings::at(tmp.path().join("settings.toml"));
+        let notebook = ops::create_notebook(tmp.path(), "Imported", None, &settings).expect("notebook");
+        let section = ops::create_node(&notebook, "Ink", NodeKind::Section, None, &settings).expect("section");
+
+        for keeps_layout in [true, false] {
+            if !keeps_layout {
+                // Model a reader that returned the text and strokes but has no placement metadata.
+                source.places.clear();
+            }
+            for format in [PageFormat::Html, PageFormat::Cmgfm] {
+                let title = format!("Ink {format:?} {keeps_layout}");
+                let dir = ops::create_node(&section, &title, NodeKind::Page, Some(format), &settings).expect("page");
+                let mut report = Report::default();
+                write_page(format, &file_data, source, &dir, &mut report).expect("write imported page");
+                let saved = page::load_page(&dir).expect("imported page");
+                assert!(saved.body.contains("Label under the ink"), "the page text stayed");
+                assert_eq!(saved.body.contains("strokes may not line up"), !keeps_layout, "{format:?}: {}", saved.body);
+                let svg = fs::read_to_string(dir.join(INK_FILE)).expect("the ink stayed");
+                let (drawing, lost) = notecraft_ink::svg::read(&svg).expect("read the saved ink");
+                assert_eq!((drawing.strokes.len(), lost), (1, 0));
+                assert!(drawing.bounds().is_some_and(|(x, y, _, _)| x > 30.0 && y > 60.0), "the ink kept its position");
             }
         }
     }

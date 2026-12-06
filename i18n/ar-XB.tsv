@@ -2231,3 +2231,5 @@
 @id	ui.attach_page_changed	[[RLI]]$$$Another page was opened before the file was added. Open the page and add the file again.@@@[[PDI]]
 @id	ui.search_in_handwriting	[[RLI]]$$$In handwriting: {words}@@@[[PDI]]
 @id	ui.browse_new_folder	[[RLI]]$$$New Folder@@@[[PDI]]
+@id	ui.page_menu_date_and_time	[[RLI]]$$$Date and time@@@[[PDI]]
+@id	ui.page_menu_attach_a_file	[[RLI]]$$$Attach a file@@@[[PDI]]
