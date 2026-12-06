@@ -90,6 +90,8 @@ notecraft-ocr = { workspace = true }
 egui-wgpu = "0.37"
 # Live captions' tests script what the recogniser says (issue #300).
 craft-voice-core = { workspace = true }
+# The Welcome notebook tests install the real bundled edition instead of stubbing the installer.
+notecraft-setup = { path = "../../apps/notecraft-setup" }
 
 
 

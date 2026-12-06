@@ -1,3 +1,4 @@
+use notecraft_store::{TreeSnapshot, file_hash, snapshot_tree, tree_manifest};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -15,6 +16,29 @@ pub fn macos_dmg_payload(executable: &Path) -> Option<PathBuf> {
 /// notebook folder, so the notebook list finds it. Other notebooks in `notebooks_root` are never
 /// visited or changed. Returns the installed notebook folder.
 pub fn install_edition(payload: &Path, notebooks_root: &Path, format: &str) -> io::Result<PathBuf> {
+    match install_guarded(payload, notebooks_root, format, None)? {
+        Some(installed) => Ok(installed),
+        None => Err(io::Error::other("the install reported no replacement")),
+    }
+}
+
+/// Installs one generated edition, but only when the installed tree still matches
+/// `expected_manifest`, the manifest recorded when it was installed. A note that landed
+/// in the tree while the new edition was staged is never silently replaced: the install
+/// reports no replacement and the installed tree is left as it was, so the caller can
+/// ask the person instead. Returns the installed notebook folder, or `None` when the
+/// tree changed.
+pub fn install_edition_if_unchanged(payload: &Path, notebooks_root: &Path, format: &str, expected_manifest: &str) -> io::Result<Option<PathBuf>> {
+    install_guarded(payload, notebooks_root, format, Some(expected_manifest))
+}
+
+/// The shared install: stages the new edition, then swaps it in for the installed
+/// tree. With an expected manifest, the installed tree must still match it when the
+/// swap happens. The tree is checked once the staging copy is done, and the displaced
+/// tree is checked again after the swap, before its backup is deleted: a write that
+/// landed between the first check and the swap is caught by the second check, and the
+/// previous tree is restored. A tree that cannot be read counts as changed.
+fn install_guarded(payload: &Path, notebooks_root: &Path, format: &str, expected_manifest: Option<&str>) -> io::Result<Option<PathBuf>> {
     validate_edition(payload, format)?;
     let destination = notebooks_root.join(NOTEBOOK_NAME);
     if std::fs::symlink_metadata(&destination).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
@@ -29,6 +53,13 @@ pub fn install_edition(payload: &Path, notebooks_root: &Path, format: &str) -> i
         return Err(error);
     }
     let had_previous = destination.exists();
+    if had_previous && let Some(expected) = expected_manifest {
+        let unchanged = tree_manifest(&destination).is_ok_and(|current| current == expected);
+        if !unchanged {
+            remove_tree_if_present(&staging);
+            return Ok(None);
+        }
+    }
     if had_previous && let Err(error) = rename_with_retry(&destination, &backup) {
         // On Windows a folder cannot be moved while a file under it is open, by NoteCraft
         // itself, a virus scanner, a search indexer or a sync client: "Access is denied"
@@ -38,9 +69,19 @@ pub fn install_edition(payload: &Path, notebooks_root: &Path, format: &str) -> i
             remove_tree_if_present(&staging);
             return Err(error);
         }
-        let replaced = replace_in_place(&staging, &destination);
+        let snapshot = match expected_manifest {
+            Some(_) => match snapshot_tree(&destination) {
+                Ok(snapshot) => Some(snapshot),
+                Err(_) => {
+                    remove_tree_if_present(&staging);
+                    return Ok(None);
+                }
+            },
+            None => None,
+        };
+        let replaced = replace_in_place(&staging, &destination, snapshot.as_ref())?;
         remove_tree_if_present(&staging);
-        return replaced.map(|()| destination);
+        return Ok(replaced.then_some(destination));
     }
     if let Err(error) = rename_with_retry(&staging, &destination) {
         if had_previous {
@@ -49,8 +90,37 @@ pub fn install_edition(payload: &Path, notebooks_root: &Path, format: &str) -> i
         remove_tree_if_present(&staging);
         return Err(error);
     }
-    remove_tree_if_present(&backup);
-    Ok(destination)
+    if had_previous {
+        match expected_manifest {
+            Some(expected) => {
+                let unchanged = tree_manifest(&backup).is_ok_and(|current| current == expected);
+                if unchanged {
+                    remove_tree_if_present(&backup);
+                } else {
+                    restore_displaced(&destination, &backup, notebooks_root)?;
+                    return Ok(None);
+                }
+            }
+            None => remove_tree_if_present(&backup),
+        }
+    }
+    Ok(Some(destination))
+}
+
+/// Moves the displaced tree back over a replacement that must not stand: the new
+/// tree goes aside first, the displaced tree moves back, then the new tree is
+/// dropped. When a move fails the displaced tree is left in place for recovery
+/// and the failure is reported instead of deleting anything.
+fn restore_displaced(destination: &Path, backup: &Path, notebooks_root: &Path) -> io::Result<()> {
+    let discarded = notebooks_root.join(format!(".{NOTEBOOK_NAME}-discarded-{}", unique_suffix()));
+    if rename_with_retry(destination, &discarded).is_err() || rename_with_retry(backup, destination).is_err() {
+        let _ = rename_with_retry(&discarded, destination);
+        return Err(io::Error::other(
+            "the Welcome notebook changed while the update was prepared and the previous copy could not be restored; the previous copy is kept beside the notebooks folder",
+        ));
+    }
+    remove_tree_if_present(&discarded);
+    Ok(())
 }
 
 /// Renames, trying again for a few seconds while the system refuses with "Access is denied".
@@ -75,24 +145,47 @@ fn rename_with_retry(from: &Path, to: &Path) -> io::Result<()> {
 /// Makes `destination` hold exactly what `staging` holds, without moving `destination` itself:
 /// every staged file is written over its counterpart, and what the new edition no longer has is
 /// removed. A file that cannot be removed is left; a file that cannot be written fails the install.
-fn replace_in_place(staging: &Path, destination: &Path) -> io::Result<()> {
+///
+/// With a snapshot, the destination is checked before each file is written over, before a
+/// directory or file is removed to make way for the other kind, and before the new edition's
+/// leftovers are removed: a note that landed while the new edition was staged stops the
+/// replacement at once instead of being overwritten or removed. The tree is then left partly
+/// replaced, so the caller can ask the person instead of silently finishing. Returns false
+/// in that case.
+fn replace_in_place(staging: &Path, destination: &Path, snapshot: Option<&TreeSnapshot>) -> io::Result<bool> {
+    replace_dir(staging, destination, Path::new(""), snapshot)
+}
+
+fn replace_dir(staging: &Path, destination: &Path, relative: &Path, snapshot: Option<&TreeSnapshot>) -> io::Result<bool> {
     let mut wanted = std::collections::HashSet::new();
     for entry in std::fs::read_dir(staging)? {
         let entry = entry?;
         let name = entry.file_name();
         let target = destination.join(&name);
+        let entry_relative = relative.join(&name);
         wanted.insert(name);
         if entry.file_type()?.is_dir() {
             if target.is_file() {
+                if snapshot.is_some_and(|guard| !target_still_matches(guard, &target, &entry_relative)) {
+                    return Ok(false);
+                }
                 std::fs::remove_file(&target)?;
             }
             if !target.is_dir() {
                 std::fs::create_dir(&target)?;
             }
-            replace_in_place(&entry.path(), &target)?;
+            if !replace_dir(&entry.path(), &target, &entry_relative, snapshot)? {
+                return Ok(false);
+            }
         } else {
             if target.is_dir() {
+                if snapshot.is_some_and(|guard| !subtree_still_matches(guard, &target, &entry_relative)) {
+                    return Ok(false);
+                }
                 std::fs::remove_dir_all(&target)?;
+            }
+            if target.exists() && snapshot.is_some_and(|guard| !target_still_matches(guard, &target, &entry_relative)) {
+                return Ok(false);
             }
             make_writable(&target);
             write_over(&entry.path(), &target)?;
@@ -103,10 +196,64 @@ fn replace_in_place(staging: &Path, destination: &Path) -> io::Result<()> {
         if wanted.contains(&entry.file_name()) {
             continue;
         }
+        let entry_relative = relative.join(entry.file_name());
+        if let Some(snapshot) = snapshot {
+            if !snapshot.contains(&entry_relative) {
+                continue;
+            }
+            let path = entry.path();
+            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                if !subtree_still_matches(snapshot, &path, &entry_relative) {
+                    return Ok(false);
+                }
+            } else if entry.file_type().is_ok_and(|kind| kind.is_file()) && !target_still_matches(snapshot, &path, &entry_relative) {
+                return Ok(false);
+            }
+        }
         let path = entry.path();
         let _ = if entry.file_type().is_ok_and(|kind| kind.is_dir()) { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) };
     }
-    Ok(())
+    Ok(true)
+}
+
+/// Whether the file at `target` still holds what the snapshot recorded for
+/// `relative`: it must be there, be a regular file, and hash the same.
+/// Anything else, a new file, a changed file, a file that cannot be read,
+/// counts as changed, never as untouched.
+fn target_still_matches(snapshot: &TreeSnapshot, target: &Path, relative: &Path) -> bool {
+    let Some(expected) = snapshot.file_hash(relative) else {
+        return false;
+    };
+    file_hash(target).is_ok_and(|current| current == expected)
+}
+
+/// Whether everything under `dir` still holds what the snapshot recorded for
+/// `relative`: every file hashes the same and nothing was added. A directory
+/// that cannot be listed counts as changed.
+fn subtree_still_matches(snapshot: &TreeSnapshot, dir: &Path, relative: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return false;
+    };
+    for entry in entries {
+        let Ok(entry) = entry else {
+            return false;
+        };
+        let entry_relative = relative.join(entry.file_name());
+        if !snapshot.contains(&entry_relative) {
+            return false;
+        }
+        let Ok(kind) = entry.file_type() else {
+            return false;
+        };
+        if kind.is_dir() {
+            if !subtree_still_matches(snapshot, &entry.path(), &entry_relative) {
+                return false;
+            }
+        } else if kind.is_file() && !target_still_matches(snapshot, &entry.path(), &entry_relative) {
+            return false;
+        }
+    }
+    true
 }
 
 /// Writes `source` over `target` through the file's own contents, never by deleting or replacing
@@ -325,7 +472,7 @@ mod tests {
         copy_tree(&source.join("html"), &staging).expect("stage the new edition");
         fs::write(staging.join("00-start/welcome/index.html"), "new welcome").expect("the new welcome page");
 
-        replace_in_place(&staging, &destination).expect("replace in place");
+        assert!(replace_in_place(&staging, &destination, None).expect("replace in place"), "an unguarded replacement replaces the tree");
 
         assert_eq!(fs::read(destination.join("00-start/welcome/index.html")).expect("welcome page"), b"new welcome");
         assert!(destination.join("_node.toml").is_file());
@@ -347,7 +494,7 @@ mod tests {
         copy_tree(&source.join("html"), &staging).expect("stage the new edition");
         fs::write(staging.join("00-start/welcome/index.html"), "new welcome").expect("the new welcome page");
 
-        replace_in_place(&staging, &destination).expect("replace in place");
+        assert!(replace_in_place(&staging, &destination, None).expect("replace in place"), "an unguarded replacement replaces the tree");
 
         assert_eq!(fs::read(&page).expect("welcome page"), b"new welcome");
     }
@@ -417,5 +564,92 @@ mod tests {
         let (_temp, source, notebooks) = fixture();
         assert_eq!(install_edition(&source, &notebooks, "docx").expect_err("reject unknown format").kind(), io::ErrorKind::InvalidInput);
         assert!(!notebooks.join(NOTEBOOK_NAME).exists());
+    }
+
+    fn assert_no_leftovers(notebooks: &Path) {
+        let leftovers: Vec<_> = fs::read_dir(notebooks)
+            .expect("notebooks folder")
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with('.'))
+            .collect();
+        assert!(leftovers.is_empty(), "no staging or backup folder is left behind: {leftovers:?}");
+    }
+
+    #[test]
+    fn guarded_install_replaces_a_matching_tree() {
+        let (_temp, source, notebooks) = fixture();
+        let destination = install_edition(&source, &notebooks, "html").expect("initial install");
+        fs::write(source.join("html/00-start/welcome/index.html"), "updated HTML").expect("update payload");
+        let manifest = notecraft_store::tree_manifest(&destination).expect("manifest");
+
+        assert_eq!(
+            install_edition_if_unchanged(&source, &notebooks, "html", &manifest).expect("guarded install"),
+            Some(destination.clone()),
+            "a tree that still matches its manifest is replaced"
+        );
+        assert_eq!(fs::read(destination.join("00-start/welcome/index.html")).expect("new page"), b"updated HTML");
+        assert_no_leftovers(&notebooks);
+    }
+
+    #[test]
+    fn guarded_install_refuses_a_changed_tree_and_keeps_it() {
+        let (_temp, source, notebooks) = fixture();
+        let destination = install_edition(&source, &notebooks, "html").expect("initial install");
+        let manifest = notecraft_store::tree_manifest(&destination).expect("manifest");
+        fs::write(destination.join("00-start/welcome/index.html"), "my notes").expect("edit");
+        fs::write(source.join("html/00-start/welcome/index.html"), "updated HTML").expect("update payload");
+
+        assert_eq!(
+            install_edition_if_unchanged(&source, &notebooks, "html", &manifest).expect("guarded install"),
+            None,
+            "a tree that changed since its manifest was recorded is not replaced"
+        );
+        assert_eq!(fs::read(destination.join("00-start/welcome/index.html")).expect("kept page"), b"my notes");
+        assert_no_leftovers(&notebooks);
+    }
+
+    #[test]
+    fn guarded_install_refuses_a_tree_with_an_added_file() {
+        let (_temp, source, notebooks) = fixture();
+        let destination = install_edition(&source, &notebooks, "html").expect("initial install");
+        let manifest = notecraft_store::tree_manifest(&destination).expect("manifest");
+        fs::write(destination.join("my-note.txt"), "my note").expect("added file");
+
+        assert_eq!(
+            install_edition_if_unchanged(&source, &notebooks, "html", &manifest).expect("guarded install"),
+            None,
+            "an added file changes the tree, so it is not replaced"
+        );
+        assert_eq!(fs::read(destination.join("my-note.txt")).expect("kept note"), b"my note");
+        assert_no_leftovers(&notebooks);
+    }
+
+    #[test]
+    fn guarded_in_place_replacement_stops_when_a_file_changes() {
+        let (_temp, source, notebooks) = fixture();
+        let destination = install_edition(&source, &notebooks, "html").expect("initial install");
+        let staging = notebooks.join("staged");
+        fs::create_dir_all(&staging).expect("staging folder");
+        copy_tree(&source.join("html"), &staging).expect("stage the new edition");
+        fs::write(staging.join("00-start/welcome/index.html"), "new welcome").expect("the new welcome page");
+        let snapshot = notecraft_store::snapshot_tree(&destination).expect("snapshot");
+        fs::write(destination.join("00-start/welcome/index.html"), "my notes").expect("a note that lands during staging");
+
+        assert!(!replace_in_place(&staging, &destination, Some(&snapshot)).expect("guarded replacement"), "a changed file stops the replacement");
+        assert_eq!(fs::read(destination.join("00-start/welcome/index.html")).expect("kept page"), b"my notes");
+    }
+
+    #[test]
+    fn guarded_in_place_replacement_replaces_an_unchanged_tree() {
+        let (_temp, source, notebooks) = fixture();
+        let destination = install_edition(&source, &notebooks, "html").expect("initial install");
+        let staging = notebooks.join("staged");
+        fs::create_dir_all(&staging).expect("staging folder");
+        copy_tree(&source.join("html"), &staging).expect("stage the new edition");
+        fs::write(staging.join("00-start/welcome/index.html"), "new welcome").expect("the new welcome page");
+        let snapshot = notecraft_store::snapshot_tree(&destination).expect("snapshot");
+
+        assert!(replace_in_place(&staging, &destination, Some(&snapshot)).expect("guarded replacement"), "an unchanged tree is replaced");
+        assert_eq!(fs::read(destination.join("00-start/welcome/index.html")).expect("new page"), b"new welcome");
     }
 }

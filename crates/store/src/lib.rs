@@ -32,10 +32,12 @@ pub mod spoken;
 pub mod tags;
 pub mod testing;
 pub mod tree;
+pub mod tree_hash;
 
 pub use error::{Result, StoreError};
 pub use notecraft_model::{NodeKind, PageFormat};
 pub use settings::{FormatSource, Settings};
 pub use tree::{Node, NodeInfo};
+pub use tree_hash::{TreeSnapshot, file_hash, snapshot_tree, tree_manifest};
 
 pub mod coordination;

@@ -47,7 +47,10 @@ class BundleDemoTests(unittest.TestCase):
 
     def test_first_run_installs_only_the_html_edition_at_the_notebook_root(self) -> None:
         patch = (self.root / ".github" / "web-build" / "web.diff").read_text(encoding="utf-8")
-        self.assertIn("with_welcome_notebook_setup(|_root, format| install_edition(format))", patch)
+        self.assertIn(
+            "with_welcome_notebook_setup(|_root, format, _expected| install_edition(format).map(Some).map_err(|error| error.to_string()))",
+            patch,
+        )
         self.assertIn('session.settings.set("privacy_welcome_seen", "true")', patch)
         self.assertIn('relative.strip_prefix(format)', patch)
         self.assertIn("Ok(Some(notebook.to_string_lossy().into_owned()))", patch)
