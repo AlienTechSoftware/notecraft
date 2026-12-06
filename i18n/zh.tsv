@@ -847,3 +847,5 @@
 @id	ui.template_arabesque_edge_ltr_page	阿拉伯花纹 (edge)
 @id	ui.template_arabesque_edge_rtl_page	阿拉伯花纹 (edge, RTL)
 @id	ui.browse_new_folder	新建文件夹
+@id	ui.page_menu_date_and_time	日期和时间
+@id	ui.page_menu_attach_a_file	附加文件

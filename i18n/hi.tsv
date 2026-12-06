@@ -844,3 +844,5 @@
 @id	ui.template_arabesque_edge_ltr_page	अरबेस्क (edge)
 @id	ui.template_arabesque_edge_rtl_page	अरबेस्क (edge, RTL)
 @id	ui.browse_new_folder	नया फ़ोल्डर
+@id	ui.page_menu_date_and_time	तारीख और समय
+@id	ui.page_menu_attach_a_file	फ़ाइल संलग्न करें

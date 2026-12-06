@@ -848,3 +848,5 @@
 @id	ui.template_arabesque_edge_ltr_page	أرابيسك (edge)
 @id	ui.template_arabesque_edge_rtl_page	أرابيسك (edge, RTL)
 @id	ui.browse_new_folder	مجلد جديد
+@id	ui.page_menu_date_and_time	التاريخ والوقت
+@id	ui.page_menu_attach_a_file	إرفاق ملف

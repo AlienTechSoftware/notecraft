@@ -206,9 +206,29 @@ pub fn items_with(ui: &mut Ui, acts: &mut Vec<Act>, clipboard: bool, t: &Tokens,
     item(ui, Glyph::Icon(Icon::Table), "Table", Act::Insert("table"), true);
     item(ui, Glyph::Icon(Icon::Link), "Link", Act::Insert("link"), true);
     item(ui, Glyph::Icon(Icon::Equation), "Equation", Act::Insert("equation"), true);
-    item(ui, Glyph::Icon(Icon::Calendar), "Date and time", Act::Insert("datetime"), true);
+    item(ui, Glyph::Icon(Icon::Calendar), crate::tl_id!("ui.page_menu_date_and_time"), Act::Insert("datetime"), true);
     floating::menu_separator(ui, t);
     item(ui, Glyph::Icon(Icon::Picture), "Picture from a file", Act::AddPicture, true);
-    item(ui, Glyph::Icon(Icon::Attach), "Attach a file", Act::AddFile, true);
+    item(ui, Glyph::Icon(Icon::Attach), crate::tl_id!("ui.page_menu_attach_a_file"), Act::AddFile, true);
     picked
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui_kittest::kittest::Queryable as _;
+
+    #[test]
+    fn page_menu_localizes_date_and_attachment_actions() {
+        for (language, date, file) in [("de", "Datum und Uhrzeit", "Datei anh\u{e4}ngen"), ("en-XA", "$$$Date and time@@@", "$$$Attach a file@@@")] {
+            crate::i18n::set_current(language);
+            let theme = crate::theme::Theme::DEFAULT.tokens();
+            let mut harness = egui_kittest::Harness::builder().with_accessibility_check(false).build_ui(move |ui| {
+                items_with(ui, &mut Vec::new(), false, &theme, true);
+            });
+            harness.run();
+            assert!(harness.query_by_label(date).is_some(), "{language}: missing {date}");
+            assert!(harness.query_by_label(file).is_some(), "{language}: missing {file}");
+        }
+    }
 }

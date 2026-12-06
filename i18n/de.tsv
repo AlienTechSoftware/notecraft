@@ -844,3 +844,5 @@
 @id	ui.template_arabesque_edge_ltr_page	Arabeske (edge)
 @id	ui.template_arabesque_edge_rtl_page	Arabeske (edge, RTL)
 @id	ui.browse_new_folder	Neuer Ordner
+@id	ui.page_menu_date_and_time	Datum und Uhrzeit
+@id	ui.page_menu_attach_a_file	Datei anhängen

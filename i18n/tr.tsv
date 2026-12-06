@@ -1440,3 +1440,5 @@
 @id	ui.template_arabesque_edge_ltr_page	Arabesk (edge)
 @id	ui.template_arabesque_edge_rtl_page	Arabesk (edge, RTL)
 @id	ui.browse_new_folder	Yeni klasör
+@id	ui.page_menu_date_and_time	Tarih ve saat
+@id	ui.page_menu_attach_a_file	Dosya ekle

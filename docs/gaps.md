@@ -117,7 +117,8 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   Handwriting and drawings are read as strokes, from facts [MS-ONE] does not give (see
   `docs/research/onenote-file-format/ink.md`). A page with ink keeps its boxes where OneNote had
   them only when OneNote's boxes hold all of the page's blocks. Otherwise the text is laid out
-  in order, the ink keeps its page positions, and the page gives no notice. Text wraps
+  in order, the ink keeps its page positions, and the page warns that the strokes may not line up
+  with the content. Text wraps
   differently, so a mark over words can sit a little off. A very full page has its pen
   readings thinned, then strokes from the end left out, and the page says how many. A page
   nested too deep or too large to read whole says that some ink may be missing.

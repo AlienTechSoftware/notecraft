@@ -2231,3 +2231,5 @@
 @id	ui.attach_page_changed	Er is een andere pagina geopend voordat het bestand werd toegevoegd. Open de pagina en voeg het bestand opnieuw toe.
 @id	ui.search_in_handwriting	In handschrift: {words}
 @id	ui.browse_new_folder	Nieuwe map
+@id	ui.page_menu_date_and_time	Datum en tijd
+@id	ui.page_menu_attach_a_file	Een bestand bijvoegen

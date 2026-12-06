@@ -2231,3 +2231,5 @@
 @id	ui.attach_page_changed	$$$Another page was opened before the file was added. Open the page and add the file again.@@@
 @id	ui.search_in_handwriting	$$$In handwriting: {words}@@@
 @id	ui.browse_new_folder	$$$New Folder@@@
+@id	ui.page_menu_date_and_time	$$$Date and time@@@
+@id	ui.page_menu_attach_a_file	$$$Attach a file@@@
