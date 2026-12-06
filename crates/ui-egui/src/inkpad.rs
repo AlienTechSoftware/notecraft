@@ -608,6 +608,27 @@ impl Pad {
         self.delete_held()
     }
 
+    /// Gives the held ink a pen's kind, colour and thickness (issue #664) and says whether any
+    /// changed. It stays held, and the change is one step for undo.
+    pub fn restyle_held(&mut self, tool: Tool, colour: Rgb, width: f32) -> bool {
+        let mut changed = false;
+        let width = Stroke::new(tool, colour, width).width;
+        for &i in &self.held {
+            if let Some(stroke) = self.drawing.strokes.get_mut(i) {
+                if stroke.tool != tool || stroke.colour != colour || (stroke.width - width).abs() > f32::EPSILON {
+                    (stroke.tool, stroke.colour, stroke.width) = (tool, colour, width);
+                    changed = true;
+                }
+            }
+        }
+        self.dirty |= changed;
+        self.touched |= changed;
+        if changed {
+            self.settle();
+        }
+        changed
+    }
+
     /// Throws away the held ink and says whether any went.
     pub fn delete_held(&mut self) -> bool {
         let went = pick::remove(&mut self.drawing, &self.held) > 0;
@@ -1046,11 +1067,21 @@ pub fn show(
         let colour = ui.visuals().text_color().gamma_multiply(0.6);
         painter.circle_stroke(p, r.max(1.5), egui::Stroke::new(1.0, colour));
     }
+    // Ink the lasso holds is moved, stretched and deleted as in Select (issues #664, #715): its box
+    // and its Delete take the pointer over the ink layer, and a press anywhere else draws a new loop.
+    let mut held_changed = false;
+    if pen.pointer == Pointer::Lasso && pad.loop_now.is_empty() {
+        if pad.held.is_empty() {
+            ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
+        } else {
+            held_changed = held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t);
+        }
+    }
     // Not egui's drag, which only begins once the pointer has travelled far enough: a pen
     // put down and lifted in one place is a dot, and a dot is ink.
     let down = resp.is_pointer_button_down_on();
     let at = ui.ctx().pointer_interact_pos().filter(|p| body.contains(*p)).map(|p| ((p.x - origin.x) / zoom, (p.y - origin.y) / zoom));
-    let mut changed = false;
+    let mut changed = held_changed;
     match pen.pointer {
         Pointer::Erase => {
             if let Some((x, y)) = at.filter(|_| down) {
@@ -1167,13 +1198,6 @@ pub fn show(
         }
         // Write and Pick were answered above, with the page.
         Pointer::Write | Pointer::Pick | Pointer::Pan | Pointer::Laser | Pointer::Eyedropper(_) => {}
-    }
-    // Ink the lasso holds offers Delete beside it too, for a finger or a mouse (issue #715).
-    if pad.loop_now.is_empty()
-        && let Some(held) = held_box(pad, origin, zoom)
-        && held_delete_button(ui, held, body, t).0
-    {
-        changed |= pad.delete_held();
     }
     // Delete throws away whatever is held, unless the keyboard belongs to a dialog.
     if !modal_owns_keys && !pad.held.is_empty() && ui.input(|i| i.key_pressed(egui::Key::Delete) || i.key_pressed(egui::Key::Backspace)) {

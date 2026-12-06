@@ -1770,6 +1770,7 @@
 @id	ui.eraser_chosen	{eraser} geselecteerd.
 @id	ui.rotate_ink	Draaien
 @id	ui.rotate_ink_tip	Geselecteerde inkt draaien of spiegelen
+@id	ui.ink_restyled	De geselecteerde inkt gebruikt nu de gekozen pen.
 @id	ui.ink_turned	De geselecteerde inkt is gedraaid.
 @id	ui.pick_up_ink_first	Selecteer eerst inkt met Selecteren of Lasso selecteren.
 @id	ui.new_docked_window	Nieuw vastgezet venster

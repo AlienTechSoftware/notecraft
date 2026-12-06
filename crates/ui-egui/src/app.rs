@@ -8848,8 +8848,14 @@ impl NoteCraftApp {
             ribbon::Act::InkPointer(p) => self.pointer = p,
             ribbon::Act::InkPen(i) => {
                 self.nib = i.min(self.rack.len().saturating_sub(1));
-                self.pointer = ribbon::Pointer::Draw;
                 self.remember_rack();
+                // With ink picked up, the pen chosen restyles it, as in OneNote (issue #664): the
+                // ink stays picked up and the pointer stays as it was, to go on editing it.
+                if self.pad.as_ref().is_some_and(|pad| pad.holding() > 0) {
+                    self.restyle_held_ink();
+                } else {
+                    self.pointer = ribbon::Pointer::Draw;
+                }
             }
             ribbon::Act::InkRack(edit) => self.edit_rack(edit),
             ribbon::Act::Table(what) => self.edit_table(what),
@@ -9735,6 +9741,22 @@ impl NoteCraftApp {
         } else {
             crate::tl_id!("ui.page_date_changed")
         });
+    }
+
+    /// Gives the ink picked up the chosen pen's kind, colour and thickness (issue #664), and writes
+    /// the drawing.
+    fn restyle_held_ink(&mut self) {
+        self.take_ink_save(true);
+        let Some(nib) = self.rack.get(self.nib).copied() else { return };
+        let Some(pad) = self.pad.as_mut().filter(|pad| pad.holding() > 0) else { return };
+        if !pad.restyle_held(nib.tool, nib.colour, nib.width()) {
+            return;
+        }
+        match pad.save() {
+            Ok(()) => self.say(crate::tl_id!("ui.ink_restyled")),
+            Err(e) => self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())])),
+        }
+        self.tell_kept_ink();
     }
 
     /// Draw > Rotate (issue #544): turns or mirrors the ink picked up, as one group about its
@@ -18590,6 +18612,8 @@ impl NoteCraftApp {
                 "bounds": self.pad.as_ref().and_then(crate::inkpad::Pad::bounds),
                 "gain": self.gain(),
                 "strokes": self.pad.as_ref().map(crate::inkpad::Pad::strokes),
+                // Each stroke's colour, in order, so a restyle can be seen (issue #664).
+                "strokeColours": self.pad.as_ref().map(|p| p.drawing().strokes.iter().map(|s| s.colour.hex()).collect::<Vec<_>>()),
                 "inked": self.pad.as_ref().is_some_and(|p| !p.is_empty()),
                 // The readings of the newest stroke, in page points (issues #44, #293).
                 "lastStroke": self.pad.as_ref().map(crate::inkpad::Pad::last_stroke),

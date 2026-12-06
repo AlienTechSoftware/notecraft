@@ -23621,3 +23621,116 @@ fn held_ink_offers_a_visible_delete_that_undo_reverses() {
     settle(&mut h);
     assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(0), "the last stroke went too");
 }
+
+/// Draws one stroke with the black pen across the page at `y` below its top. Gives the page.
+fn draw_one_black_stroke(h: &mut Harness<'_, NoteCraftApp>, y: f32) -> egui::Rect {
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen black").click();
+    h.run();
+    let body = h.state().page_rect().expect("the page");
+    let (x, y) = (body.min.x + 40.0, body.min.y + y);
+    ask(h, "ui.press", json!({"x": x, "y": y})).expect("down");
+    pump(h);
+    for step in 1..=4 {
+        ask(h, "ui.move", json!({"x": x + step as f32 * 20.0, "y": y})).expect("move");
+        pump(h);
+    }
+    ask(h, "ui.release", json!({"x": x + 80.0, "y": y})).expect("up");
+    pump(h);
+    for _ in 0..20 {
+        settle(h);
+        if ask(h, "ui.inspect", json!({})).expect("inspect")["ink"]["strokes"].as_u64() == Some(1) {
+            break;
+        }
+    }
+    body
+}
+
+/// Issue #664: with ink picked up, choosing a pen gives the picked-up ink that pen's colour and
+/// thickness, as OneNote does, rather than leaving it as it was and starting to draw. The ink stays
+/// picked up, and Undo takes the change back.
+#[test]
+fn choosing_a_pen_restyles_the_ink_that_is_picked_up() {
+    let (_t, mut app, s) = sample_app("ui-held-ink-restyle");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let body = draw_one_black_stroke(&mut h, 120.0);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    let black = ink(&mut h)["strokeColours"].clone();
+    assert_eq!(black.as_array().map(Vec::len), Some(1), "one stroke: {}", ink(&mut h));
+
+    h.get_by_label("Select").click();
+    pump(&mut h);
+    ask(&mut h, "ui.click", json!({"x": body.min.x + 80.0, "y": body.min.y + 120.0})).expect("pick");
+    settle(&mut h);
+    let picked = ink(&mut h);
+    assert_eq!(picked["holding"].as_u64(), Some(1), "the stroke is picked up: {picked}");
+
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    let after = ink(&mut h);
+    assert_eq!(after["strokeColours"], json!([after["colour"]]), "the stroke took the red pen's colour: {after}");
+    assert_ne!(after["strokeColours"], black, "and is no longer black");
+    assert_eq!(after["holding"].as_u64(), Some(1), "it stays picked up");
+    assert_eq!(after["pointer"], picked["pointer"], "choosing the pen did not start drawing");
+
+    ask(&mut h, "ui.undo", json!({})).expect("undo");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokeColours"], black, "undo puts the colour back");
+}
+
+/// Issue #664: ink picked up with Lasso Select can be moved by dragging inside its box, as with
+/// Select, and a loop drawn elsewhere still picks up something else.
+#[test]
+fn ink_picked_up_with_the_lasso_can_be_moved() {
+    let (_t, mut app, s) = sample_app("ui-lasso-move");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let body = draw_one_black_stroke(&mut h, 260.0);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    let left = |v: &Value| v["bounds"][0].as_f64().unwrap_or_default();
+    let before = left(&ink(&mut h));
+
+    h.get_by_label("Lasso Select").click();
+    pump(&mut h);
+    let (lx, ly) = (body.min.x + 20.0, body.min.y + 230.0);
+    ask(&mut h, "ui.press", json!({"x": lx, "y": ly})).expect("down");
+    pump(&mut h);
+    for (dx, dy) in [(180.0, 0.0), (180.0, 70.0), (0.0, 70.0), (0.0, 2.0)] {
+        ask(&mut h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("move");
+        pump(&mut h);
+    }
+    ask(&mut h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("up");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"].as_u64(), Some(1), "the lasso took the stroke");
+
+    // A drag from the middle of the stroke moves it, and draws no new loop.
+    let (sx, sy) = (body.min.x + 80.0, body.min.y + 260.0);
+    ask(&mut h, "ui.press", json!({"x": sx, "y": sy})).expect("down");
+    pump(&mut h);
+    for step in 1..=5 {
+        ask(&mut h, "ui.move", json!({"x": sx + step as f32 * 20.0, "y": sy + step as f32 * 10.0})).expect("move");
+        pump(&mut h);
+    }
+    ask(&mut h, "ui.release", json!({"x": sx + 100.0, "y": sy + 50.0})).expect("up");
+    settle(&mut h);
+    let moved = ink(&mut h);
+    assert!((left(&moved) - before - 100.0).abs() < 4.0, "the stroke moved 100 points right: {before} -> {}", left(&moved));
+    assert_eq!(moved["holding"].as_u64(), Some(1), "and is still picked up");
+    assert_eq!(moved["strokes"].as_u64(), Some(1), "nothing was drawn");
+
+    // A loop round bare page picks up nothing, and lets go of the stroke.
+    let (lx, ly) = (body.min.x + 300.0, body.min.y + 120.0);
+    ask(&mut h, "ui.press", json!({"x": lx, "y": ly})).expect("down");
+    pump(&mut h);
+    for (dx, dy) in [(80.0, 0.0), (80.0, 60.0), (0.0, 60.0), (0.0, 2.0)] {
+        ask(&mut h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("move");
+        pump(&mut h);
+    }
+    ask(&mut h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("up");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"].as_u64(), Some(0), "a loop elsewhere picks up what is inside it: nothing");
+}
