@@ -16102,8 +16102,10 @@ impl NoteCraftApp {
                 if close {
                     // Closing skips setup without installing the demo notebook. Marking
                     // setup seen keeps the wizard from opening again on the next launch.
-                    let _ = self.session.settings.set("privacy_welcome_seen", "true");
-                    keep = false;
+                    match self.session.settings.set("privacy_welcome_seen", "true") {
+                        Ok(()) => keep = false,
+                        Err(save_error) => *error = Some(save_error.to_string()),
+                    }
                 }
             }
             Dialog::WelcomeNotebookUpdate { version, error } => {
@@ -16147,7 +16149,10 @@ impl NoteCraftApp {
                         });
                     });
                 if escape || keep_mine {
-                    keep = false;
+                    match self.session.settings.set(WELCOME_NOTEBOOK_PROMPTED_VERSION_KEY, version) {
+                        Ok(()) => keep = false,
+                        Err(save_error) => *error = Some(save_error.to_string()),
+                    }
                 }
                 if update {
                     match self.install_welcome_notebook(self.installed_welcome_format()) {
