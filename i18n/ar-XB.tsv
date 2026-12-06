@@ -1770,6 +1770,7 @@
 @id	ui.eraser_chosen	[[RLI]]$$${eraser} in hand.@@@[[PDI]]
 @id	ui.rotate_ink	[[RLI]]$$$Rotate@@@[[PDI]]
 @id	ui.rotate_ink_tip	[[RLI]]$$$Turn or mirror the ink picked up@@@[[PDI]]
+@id	ui.ink_restyled	[[RLI]]$$$The ink picked up now uses the chosen pen.@@@[[PDI]]
 @id	ui.ink_turned	[[RLI]]$$$The ink picked up is turned.@@@[[PDI]]
 @id	ui.pick_up_ink_first	[[RLI]]$$$Pick up some ink with Select or Lasso Select first.@@@[[PDI]]
 @id	ui.new_docked_window	[[RLI]]$$$New docked window@@@[[PDI]]

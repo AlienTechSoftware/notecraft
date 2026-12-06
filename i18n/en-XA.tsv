@@ -1770,6 +1770,7 @@
 @id	ui.eraser_chosen	$$${eraser} in hand.@@@
 @id	ui.rotate_ink	$$$Rotate@@@
 @id	ui.rotate_ink_tip	$$$Turn or mirror the ink picked up@@@
+@id	ui.ink_restyled	$$$The ink picked up now uses the chosen pen.@@@
 @id	ui.ink_turned	$$$The ink picked up is turned.@@@
 @id	ui.pick_up_ink_first	$$$Pick up some ink with Select or Lasso Select first.@@@
 @id	ui.new_docked_window	$$$New docked window@@@
