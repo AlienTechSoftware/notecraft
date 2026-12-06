@@ -169,6 +169,14 @@ The desktop jobs build the default features and then run the workspace tests wit
   `crates/ui-egui/tests/ui.rs` gives background work half a second measured with a clock. The
   hosted macOS runners oversleep about five times, so counting twenty-five 20 ms sleeps made the
   UI suite take 14 minutes there instead of 3.
+- **`settle` waits for work, not for timers.** It waits while the window polls for background
+  work (a repaint due within 100 ms: a page opening, a save, a printout), asked for a repaint
+  at once, or has a picture still loading. A repaint asked for later is a timer (autosave's
+  countdown, a retry in a second) and is not waited for, and unsaved changes alone are not work
+  until autosave starts the save. A test that reads the saved file, or the status a save
+  leaves, calls `settle_saved`, which waits until nothing is unsaved. Waiting for timers held
+  four settles in ten to the full half second; measured on 4 cores with 4 test threads, the UI
+  suite went from 450 s to 308 s (issue #397).
 - **UI tests share one offscreen GPU device per test binary** (`tests/support/gui.rs`), as the
   icon tests do. Each window still gets its own renderer and textures.
 - **Independent matrix scenarios are separate tests.** The formatting-shortcut matrix keeps
