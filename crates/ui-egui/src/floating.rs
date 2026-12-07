@@ -432,7 +432,7 @@ pub fn show_bar(ctx: &Context, id: Id, anchor: Rect, bar: &Bar, t: &Tokens, acts
         let pivot = Align2::RIGHT_CENTER;
         let mut pos = egui::pos2(right_edge, anchor.center().y);
         // Ensure vertical position stays within window
-        pos.y = pos.y.clamp(ctx.content_rect().min.y + want/2.0, ctx.content_rect().max.y - want/2.0);
+        pos.y = pos.y.clamp(ctx.content_rect().min.y + want / 2.0, ctx.content_rect().max.y - want / 2.0);
         (pivot, pos)
     } else {
         // Window too narrow, fall back to original positioning above/below anchor
