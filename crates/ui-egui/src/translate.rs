@@ -87,11 +87,20 @@ fn words(spans: &[Span]) -> String {
     spans.iter().map(|s| s.text.as_str()).collect()
 }
 
+fn has_inline_object(spans: &[Span]) -> bool {
+    spans.iter().any(|span| span.image.is_some() || span.math || span.code)
+}
+
 /// The words of a page to send, in order, each with where it goes back. Code, equations,
 /// pictures and drawings are not words to translate, and blocks with no words are left out.
 pub fn pieces(blocks: &[Block]) -> Vec<(Slot, String)> {
     let mut out = Vec::new();
     let mut push = |slot: Slot, spans: &[Span]| {
+        // Word order can change. Do not send a paragraph or cell whose inline
+        // objects could not be put back in their original positions.
+        if has_inline_object(spans) {
+            return;
+        }
         let text = words(spans);
         if text.chars().any(char::is_alphabetic) {
             out.push((slot, text));
@@ -121,6 +130,9 @@ pub fn pieces(blocks: &[Block]) -> Vec<(Slot, String)> {
 /// The words translated, in one span. Words that all had one look keep it (a bold heading stays
 /// bold); words of mixed looks become plain, since the translation does not keep their order.
 fn translated(spans: &[Span], text: &str) -> Vec<Span> {
+    if has_inline_object(spans) {
+        return spans.to_vec();
+    }
     let mut look = spans.first().cloned().unwrap_or_default();
     let same = spans.iter().all(|s| Span { text: String::new(), ..s.clone() } == Span { text: String::new(), ..look.clone() });
     if !same {
@@ -241,6 +253,32 @@ mod tests {
         assert_eq!(back[1], blocks[1], "code is left alone");
         let Block::Table { head, rows, .. } = &back[4] else { panic!() };
         assert_eq!((words(&head[0]), words(&rows[0][0]), words(&rows[0][1])), ("Tag".into(), "Montag".into(), "3".into()));
+    }
+
+    #[test]
+    fn page_translation_does_not_send_or_replace_inline_objects() {
+        let picture = Span { text: "chart".into(), image: Some("assets/chart.png".into()), ..Default::default() };
+        let equation = Span { text: "x^2".into(), math: true, ..Default::default() };
+        let blocks = vec![
+            Block::Paragraph(vec![Span { text: "See ".into(), ..Default::default() }, picture], vec![]),
+            Block::Paragraph(plain("Normal text"), vec![]),
+            Block::Table {
+                head: vec![vec![Span { text: "Equation: ".into(), ..Default::default() }, equation], plain("Heading")],
+                rows: vec![],
+                emoji: vec![],
+            },
+        ];
+        let slots: Vec<_> = pieces(&blocks).into_iter().map(|(slot, _)| slot).collect();
+        assert_eq!(slots, [Slot { block: 1, cell: None }, Slot { block: 2, cell: Some((0, 1)) }]);
+        let all = [Slot { block: 0, cell: None }, slots[0], Slot { block: 2, cell: Some((0, 0)) }, slots[1]];
+        let text = ["Ignored".into(), "Bonjour".into(), "Ignored".into(), "Titre".into()];
+        let back = put_back(&blocks, &all, &text);
+        assert_eq!(back[0], blocks[0]);
+        assert_eq!(back[1], Block::Paragraph(plain("Bonjour"), vec![]));
+        let Block::Table { head: before, .. } = &blocks[2] else { panic!() };
+        let Block::Table { head: after, .. } = &back[2] else { panic!() };
+        assert_eq!(after[0], before[0]);
+        assert_eq!(after[1], plain("Titre"));
     }
 
     #[test]

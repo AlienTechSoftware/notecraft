@@ -16143,7 +16143,10 @@ impl NoteCraftApp {
         match &mut next {
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Dialog::Transcribe(dialog) => keep = self.transcribe_dialog(ctx, dialog),
-            Dialog::Translate(dialog) => keep = self.translate_dialog(ctx, dialog),
+            Dialog::Translate(dialog) => {
+                self.give_modal_paste(ctx);
+                keep = self.translate_dialog(ctx, dialog);
+            }
             Dialog::ClearTelemetry { path } => {
                 let mut clear = false;
                 let mut cancel = false;
@@ -17212,6 +17215,7 @@ impl NoteCraftApp {
             }
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Dialog::OnlinePicture { page, address, first } => {
+                self.give_modal_paste(ctx);
                 let mut go = false;
                 let wanted = crate::picturesource::address(address);
                 let backdrop = modal_backdrop(ctx, "online-picture-backdrop");
@@ -19440,9 +19444,10 @@ impl NoteCraftApp {
         self.autolink_typed_address(ctx);
         let queued_paste = std::mem::take(&mut self.keyboard_paste_requested);
         let queued_plain = std::mem::take(&mut self.keyboard_paste_plain);
-        // A dialog of the window's own (Copy Text from Picture) owns the keyboard: a paste goes into
-        // its text box, never into the page behind it.
-        let modal = self.own_modal_open();
+        // Hold native paste until the dialog's field is drawn so the page editor cannot consume it first.
+        let modal = self.own_modal_open() || matches!(self.dialog, Some(Dialog::Translate(_)));
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        let modal = modal || matches!(self.dialog, Some(Dialog::OnlinePicture { .. }));
         // So does the search box when it has the keyboard: Ctrl+V there was pasted into the page
         // (issue #498).
         // And the find bar's field (issue #526): the caret is put down while it is open, and a
@@ -21745,6 +21750,57 @@ mod keep_boxes_tests {
         h.state_mut().follow_link(&ctx, "https://www.youtube.com/watch?v=abc");
         h.run_steps(2);
         assert!(h.state().video.is_none(), "a watch page opens in the browser");
+    }
+    /// The native clipboard request goes only to the field of the active dialog.
+    /// A simultaneous egui Paste event wins over the clipboard read and is not duplicated.
+    #[test]
+    fn native_paste_is_routed_to_translate_and_online_picture_fields() {
+        use egui_kittest::kittest::Queryable as _;
+
+        struct TestBoard;
+        impl crate::clipboard::Board for TestBoard {
+            fn text(&mut self) -> Option<String> {
+                Some("https://translate.example.test".into())
+            }
+            fn html(&mut self) -> Option<String> {
+                None
+            }
+            fn picture(&mut self) -> Option<crate::clipboard::Picture> {
+                None
+            }
+            fn has_picture(&mut self) -> bool {
+                false
+            }
+            fn set_text(&mut self, _: &str) -> Result<(), String> {
+                Ok(())
+            }
+            fn set_html(&mut self, _: &str, _: &str) -> Result<(), String> {
+                Ok(())
+            }
+        }
+
+        let (_t, _page, mut h) = two_boxes(false, "paste-in-new-dialogs");
+        let before = h.state().editor.as_ref().expect("editor").blocks.clone();
+        h.state_mut().clipboard = Box::new(TestBoard);
+        h.state_mut().open_translate(false);
+        h.run_steps(2);
+        h.ctx.memory_mut(|m| m.request_focus(Id::new("translate-service-field")));
+        h.step();
+        h.state_mut().queue_keyboard_paste_plain();
+        h.run_steps(2);
+        assert!(h.query_all_by_label_contains("sends these words to translate.example.test").next().is_some());
+
+        h.state_mut().dialog = None;
+        h.state_mut().open_online_picture();
+        h.run_steps(2);
+        h.state_mut().queue_keyboard_paste();
+        h.input_mut().events.push(egui::Event::Paste("https://images.example.test/sample.png".into()));
+        h.run_steps(2);
+        match h.state().dialog.as_ref() {
+            Some(Dialog::OnlinePicture { address, .. }) => assert_eq!(address, "https://images.example.test/sample.png"),
+            _ => panic!("the picture address dialog is open"),
+        }
+        assert_eq!(h.state().editor.as_ref().expect("editor").blocks, before, "pasting in either dialog leaves the note alone");
     }
     /// Issue #307: Pictures > From Online asks for the picture's address, and checks it.
     #[test]

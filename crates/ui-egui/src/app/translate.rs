@@ -6,20 +6,54 @@ use super::{NoteCraftApp, modal_backdrop, modal_button, modal_button_enabled, mo
 use crate::translate::{self, Slot};
 use egui::{Align2, Context, Key, vec2};
 use notecraft_engine::Output;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 /// What is being translated.
 pub(super) enum Scope {
     /// Words of the caret's line: the selection, or the whole line when nothing is selected.
-    Line { block: usize, cell: Option<(usize, usize)>, range: (usize, usize), selected: bool },
+    Line { block: usize, cell: Option<(usize, usize)>, range: (usize, usize), selected: bool, line: String },
     /// The open page: its title and the words of its blocks.
-    Page { dir: PathBuf, title: String, slots: Vec<Slot> },
+    Page { title: String, slots: Vec<Slot> },
+}
+
+/// The page and editing revision the text/slots came from. A save of that same
+/// revision is harmless, but a reload or a different edit can invalidate its offsets.
+struct Source {
+    dir: PathBuf,
+    page_id: Option<String>,
+    generation: u64,
+    body: String,
+    title: String,
+    title_buf: String,
+}
+
+impl Source {
+    fn capture(ed: &super::Editor) -> Self {
+        Self {
+            dir: ed.dir.clone(),
+            page_id: ed.page_id.clone(),
+            generation: ed.generation,
+            body: ed.body_to_save(),
+            title: ed.title.clone(),
+            title_buf: ed.title_buf.clone(),
+        }
+    }
+
+    fn matches(&self, ed: &super::Editor) -> bool {
+        self.dir == ed.dir
+            && self.page_id == ed.page_id
+            && self.generation == ed.generation
+            && self.title == ed.title
+            && self.title_buf == ed.title_buf
+            && self.body == ed.body_to_save()
+    }
 }
 
 /// Review > Translate's dialog.
 pub(super) struct Translate {
     scope: Scope,
+    source: Source,
     /// The words sent, in order: for a page, its title first.
     texts: Vec<String>,
     target: String,
@@ -63,7 +97,7 @@ impl NoteCraftApp {
             let title = ed.title.trim().to_string();
             let mut texts = vec![title.clone()];
             texts.extend(pieces.iter().map(|(_, t)| t.clone()));
-            (Scope::Page { dir: ed.dir.clone(), title, slots: pieces.into_iter().map(|(s, _)| s).collect() }, texts)
+            (Scope::Page { title, slots: pieces.into_iter().map(|(s, _)| s).collect() }, texts)
         } else {
             Self::place_caret_for_format(ed);
             let Some(caret) = ed.caret.as_ref() else {
@@ -74,14 +108,24 @@ impl NoteCraftApp {
             let selected = hi > lo;
             let range = if selected { (lo, hi) } else { (0, caret.text.chars().count()) };
             let words: String = caret.text.chars().skip(range.0).take(range.1 - range.0).collect();
-            (Scope::Line { block: caret.block, cell: caret.cell, range, selected }, vec![words])
+            (Scope::Line { block: caret.block, cell: caret.cell, range, selected, line: caret.text.clone() }, vec![words])
         };
         if !texts.iter().any(|t| t.chars().any(char::is_alphabetic)) {
             self.say(crate::tl_id!("ui.translate_nothing"));
             return;
         }
-        self.dialog =
-            Some(super::Dialog::Translate(Box::new(Translate { scope, texts, target, service, key, busy: None, answer: None, problem: None })));
+        let source = Source::capture(ed);
+        self.dialog = Some(super::Dialog::Translate(Box::new(Translate {
+            scope,
+            source,
+            texts,
+            target,
+            service,
+            key,
+            busy: None,
+            answer: None,
+            problem: None,
+        })));
     }
 
     /// Draws the dialog; false once it is done with.
@@ -149,7 +193,12 @@ impl NoteCraftApp {
                 });
                 ui.add_space(4.0);
                 ui.label(crate::tl_id!("ui.translate_service"));
-                ui.add(egui::TextEdit::singleline(&mut dialog.service).desired_width(460.0).hint_text(crate::tl_id!("ui.translate_service_hint")));
+                ui.add(
+                    egui::TextEdit::singleline(&mut dialog.service)
+                        .id(egui::Id::new("translate-service-field"))
+                        .desired_width(460.0)
+                        .hint_text(crate::tl_id!("ui.translate_service_hint")),
+                );
                 ui.label(egui::RichText::new(crate::tl_id!("ui.translate_key")).size(11.5).color(t.muted));
                 ui.add(egui::TextEdit::singleline(&mut dialog.key).desired_width(460.0).password(true));
                 match &service {
@@ -223,6 +272,23 @@ impl NoteCraftApp {
                 });
             });
         let Some(choice) = choice else { return true };
+        if matches!(choice, Choice::Replace | Choice::Below) {
+            self.take_saves(true);
+            self.take_ink_save(true);
+            self.check_page_changes();
+            if let Err(why) = self.check_translation_source(&dialog.source).and_then(|ed| {
+                let current = match (&dialog.scope, &ed.caret) {
+                    (Scope::Line { block, cell, line, .. }, Some(caret)) => {
+                        !ed.locked && ed.writable && caret.block == *block && caret.cell == *cell && caret.text == *line
+                    }
+                    _ => false,
+                };
+                if current { Ok(()) } else { Err(Self::stale_translation()) }
+            }) {
+                dialog.problem = Some(why);
+                return true;
+            }
+        }
         let answer = dialog.answer.clone().unwrap_or_default();
         match choice {
             Choice::Cancel => return false,
@@ -276,10 +342,8 @@ impl NoteCraftApp {
                 }
             }
             Choice::Page => {
-                if let Scope::Page { dir, title, slots } = &dialog.scope {
-                    let (dir, title, slots) = (dir.clone(), title.clone(), slots.clone());
-                    let target = dialog.target.clone();
-                    if let Err(why) = self.make_translated_page(&dir, &title, &slots, &answer, &target) {
+                if let Scope::Page { title, slots } = &dialog.scope {
+                    if let Err(why) = self.make_translated_page(&dialog.source, title, slots, &answer, &dialog.target) {
                         dialog.problem = Some(why);
                         return true;
                     }
@@ -289,15 +353,64 @@ impl NoteCraftApp {
         false
     }
 
-    /// Copies the page in `dir` beside it, in its section, with the translation in place of its
-    /// words and a title that names the language, and opens the copy.
-    fn make_translated_page(&mut self, dir: &std::path::Path, title: &str, slots: &[Slot], answer: &[String], target: &str) -> Result<(), String> {
-        self.save_now();
-        let section = dir.parent().ok_or_else(|| crate::tl_id!("ui.page_is_read_only").to_string())?;
-        let Some(Output::Path(copy)) = self.run("node.copy", &params(&[("path", &path_str(dir)), ("to", &path_str(section))])) else {
+    fn stale_translation() -> String {
+        crate::tl_id!("ui.the_page_changed_try_again").to_string()
+    }
+
+    fn check_translation_source(&self, source: &Source) -> Result<&super::Editor, String> {
+        let Some(ed) = self.editor.as_ref().filter(|ed| !self.page_conflict && !self.show_source && source.matches(ed)) else {
+            return Err(Self::stale_translation());
+        };
+        // The watcher may not yet have seen an external change (or may be unavailable).
+        // Compare the live file with what this window last loaded/saved as well.
+        let node = notecraft_store::tree::read_node(&ed.dir).ok_or_else(Self::stale_translation)?;
+        let page = notecraft_store::page::load_page(&ed.dir).map_err(|e| e.to_string())?;
+        if node.kind != notecraft_model::NodeKind::Page
+            || ed.page_id.as_ref().is_some_and(|id| id != &node.id)
+            || page.body != ed.saved_body
+            || page.title != ed.title
+            || page.read_only != ed.locked
+            || page.format != ed.format
+        {
+            return Err(Self::stale_translation());
+        }
+        Ok(ed)
+    }
+
+    /// Copies the source beside itself with its translation and opens the copy.
+    fn make_translated_page(&mut self, source: &Source, title: &str, slots: &[Slot], answer: &[String], target: &str) -> Result<(), String> {
+        self.take_saves(true);
+        self.take_ink_save(true);
+        self.check_page_changes();
+        let ed = self.check_translation_source(source)?;
+        if ed.locked || !ed.writable {
+            return Err(crate::tl_id!("ui.page_is_read_only").to_string());
+        }
+        if !self.save_page_here((false, false)) {
+            return Err(if self.page_conflict { Self::stale_translation() } else { self.status.clone() });
+        }
+        self.save_ink_here();
+        self.save_pending_title();
+        if self.is_dirty() {
             return Err(self.status.clone());
+        }
+        let expected = self.check_translation_source(source)?.saved_body.clone();
+        let dir: &Path = &source.dir;
+        let section = dir.parent().ok_or_else(|| crate::tl_id!("ui.page_is_read_only").to_string())?;
+        // Check again under the notebook writer used by other windows before copying.
+        let (output, _) = self
+            .session
+            .run_with_page("node.copy", &params(&[("path", &path_str(dir)), ("to", &path_str(section))]), dir, &expected)
+            .map_err(|e| e.to_string())?;
+        let Output::Path(copy) = output else {
+            return Err(Self::stale_translation());
         };
         let page = notecraft_store::page::load_page(&copy).map_err(|e| e.to_string())?;
+        if page.body != expected {
+            // An outside file writer does not share the notebook lock. Never put
+            // translations back by slot if even the copied body has changed.
+            return Err(Self::stale_translation());
+        }
         let (blocks, boxes) = notecraft_formats::boxes::read(page.format, &page.body);
         let words = answer.get(1..).unwrap_or_default();
         let translated = translate::put_back(&blocks, slots, words);
@@ -320,5 +433,50 @@ impl NoteCraftApp {
         self.open_page(&copy);
         self.say(crate::i18n::format_message_id("ui.translate_page_made", &[("title", &new_title)]));
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fixture() -> (notecraft_store::testing::TempDir, NoteCraftApp, PathBuf) {
+        let tmp = notecraft_store::testing::TempDir::new("translate-checked-copy");
+        let settings = notecraft_store::Settings::at(tmp.path().join("settings.toml"));
+        let mut session = notecraft_engine::Session::new(&tmp.path().join("notebooks"), settings).expect("session");
+        let sample = notecraft_engine::sample::create_sample(&mut session, None).expect("sample");
+        let page = sample.html_page;
+        notecraft_store::page::save_body(&page, "<p>Hello</p>").expect("set source body");
+        let mut app = NoteCraftApp::new(session);
+        app.open_path(&page.to_string_lossy());
+        (tmp, app, page)
+    }
+
+    #[test]
+    fn stale_translation_source_is_rejected_before_making_a_copy() {
+        let (_tmp, mut app, page) = fixture();
+        let source = Source::capture(app.editor.as_ref().expect("editor"));
+        assert!(app.check_translation_source(&source).is_ok());
+        notecraft_store::page::save_body(&page, "<p>Updated text</p>").expect("outside update");
+        assert!(app.check_translation_source(&source).is_err(), "rejected even before the watcher reloads");
+        let section = page.parent().expect("section");
+        let entries = || std::fs::read_dir(section).expect("section entries").count();
+        let before = entries();
+        let result = app.make_translated_page(&source, "Title", &[Slot { block: 0, cell: None }], &["New title".into(), "Bonjour".into()], "fr");
+        assert!(result.is_err());
+        assert_eq!(entries(), before, "no stale copy is created");
+        assert!(notecraft_store::page::load_page(&page).expect("source").body.contains("Updated text"));
+    }
+
+    #[test]
+    fn a_current_translation_can_make_a_copy_without_changing_its_source() {
+        let (_tmp, mut app, page) = fixture();
+        let source = Source::capture(app.editor.as_ref().expect("editor"));
+        app.make_translated_page(&source, "Title", &[Slot { block: 0, cell: None }], &["New title".into(), "Bonjour".into()], "fr")
+            .expect("translated copy");
+        let copy = &app.editor.as_ref().expect("copy editor").dir;
+        assert_ne!(copy, &page);
+        assert!(notecraft_store::page::load_page(copy).expect("copy").body.contains("Bonjour"));
+        assert!(notecraft_store::page::load_page(&page).expect("source").body.contains("Hello"));
     }
 }

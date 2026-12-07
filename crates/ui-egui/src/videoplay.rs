@@ -11,18 +11,22 @@
 //! Sites that show a video in a web page of their own (YouTube, Vimeo) are not played here: their
 //! links open in the browser (see [`crate::onlinevideo`]).
 
-use std::io::Read;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{self, Receiver, TryRecvError};
-use std::time::Instant;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
+use std::time::{Duration, Instant};
 
 /// The file kinds played here.
 pub const EXTENSIONS: [&str; 8] = ["mp4", "m4v", "webm", "mkv", "mov", "avi", "ogv", "mpg"];
-/// The widest picture decoded: enough for a player over the page, and light to draw.
-const MOST_WIDTH: u32 = 640;
-/// Pictures a second.
-const RATE: f64 = 25.0;
+/// Bound both dimensions of the decoded picture, including portrait and very tall videos.
+const MOST_DIMENSION: u32 = 640;
+/// The explicit output video timeline, in pictures per second.
+const RATE: u32 = 25;
+const PROBE_TIMEOUT: Duration = Duration::from_secs(15);
+const PROBE_POLL: Duration = Duration::from_millis(20);
 
 fn has_video_extension(path: &str) -> bool {
     path.rsplit_once('.').is_some_and(|(_, ext)| EXTENSIONS.iter().any(|e| e.eq_ignore_ascii_case(ext)))
@@ -79,11 +83,12 @@ pub fn read_probe(said: &str) -> Option<Probe> {
     (probe.width > 0).then_some(probe)
 }
 
-/// The size the pictures are decoded at: no wider than [`MOST_WIDTH`], even numbers both ways.
+/// The size the pictures are decoded at: bounded, even numbers in both dimensions.
 pub fn shown_size(probe: &Probe) -> (u32, u32) {
-    let width = probe.width.clamp(2, MOST_WIDTH) & !1;
-    let height = ((u64::from(width) * u64::from(probe.height) / u64::from(probe.width.max(1))) as u32).max(2) & !1;
-    (width, height)
+    let longest = u64::from(probe.width.max(probe.height).max(1));
+    let scale = u64::from(MOST_DIMENSION).min(longest);
+    let fit = |n| ((u64::from(n) * scale / longest) as u32).max(2) & !1;
+    (fit(probe.width), fit(probe.height))
 }
 
 /// `m:ss`, or `h:mm:ss` past an hour.
@@ -102,6 +107,98 @@ fn quiet(command: &mut Command) {
 #[cfg(not(windows))]
 fn quiet(_command: &mut Command) {}
 
+/// Owns the running probe request. Dropping it (Pause, Close, or a different video)
+/// cancels the process without waiting for the worker from the UI thread.
+struct PendingProbe {
+    cancel: Arc<AtomicBool>,
+    result: Receiver<Result<(PathBuf, Probe), String>>,
+}
+
+impl Drop for PendingProbe {
+    fn drop(&mut self) {
+        self.cancel.store(true, Ordering::Relaxed);
+    }
+}
+
+fn wait_for_probe(mut child: Child, cancel: &AtomicBool, timeout: Duration) -> io::Result<Vec<u8>> {
+    let Some(mut stderr) = child.stderr.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(io::Error::other("Missing FFmpeg diagnostic pipe"));
+    };
+    // Drain the pipe concurrently or a full pipe could keep FFmpeg from exiting. Keep
+    // only the first 128 KiB, where stream descriptions live, but continue draining.
+    let (send, output) = mpsc::channel();
+    let read = std::thread::Builder::new().spawn(move || {
+        let mut read = || -> io::Result<Vec<u8>> {
+            let mut output = Vec::new();
+            stderr.by_ref().take(128 * 1024).read_to_end(&mut output)?;
+            io::copy(&mut stderr, &mut io::sink())?;
+            Ok(output)
+        };
+        let _ = send.send(read());
+    });
+    if let Err(err) = read {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(err);
+    }
+    let start = Instant::now();
+    let time_left = || {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(io::Error::from(io::ErrorKind::Interrupted));
+        }
+        let left = timeout.saturating_sub(start.elapsed());
+        if left.is_zero() { Err(io::Error::from(io::ErrorKind::TimedOut)) } else { Ok(left.min(PROBE_POLL)) }
+    };
+    let finish = loop {
+        let wait = match time_left() {
+            Ok(wait) => wait,
+            Err(err) => break Err(err),
+        };
+        match child.try_wait() {
+            Ok(Some(_)) => break Ok(()), // FFmpeg -i without an output normally exits nonzero.
+            Ok(None) => std::thread::sleep(wait),
+            Err(err) => break Err(err),
+        }
+    };
+    if finish.is_err() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    finish?;
+    // A process launched through a wrapper can exit while a descendant still owns
+    // stderr. Never let that pipe extend the probe beyond the same deadline.
+    loop {
+        match output.recv_timeout(time_left()?) {
+            Ok(output) => return output,
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return Err(io::Error::other("FFmpeg diagnostic reader stopped")),
+        }
+    }
+}
+
+fn start_probe(ffmpeg: PathBuf, source: String) -> io::Result<PendingProbe> {
+    let (send, result) = mpsc::channel();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let stop = Arc::clone(&cancel);
+    std::thread::Builder::new().spawn(move || {
+        let run = || {
+            if stop.load(Ordering::Relaxed) {
+                return Err(io::Error::from(io::ErrorKind::Interrupted));
+            }
+            let mut look = Command::new(&ffmpeg);
+            look.args(["-hide_banner", "-i", &source]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+            quiet(&mut look);
+            wait_for_probe(look.spawn()?, &stop, PROBE_TIMEOUT)
+        };
+        let result = run().ok().and_then(|said| read_probe(&String::from_utf8_lossy(&said)));
+        let unreadable = || crate::tl_id!("ui.video_player_unreadable").to_string();
+        let _ = send.send(result.map(|probe| (ffmpeg, probe)).ok_or_else(unreadable));
+    })?;
+    Ok(PendingProbe { cancel, result })
+}
+
 /// One picture of the video.
 pub struct Frame {
     pub size: [usize; 2],
@@ -113,13 +210,16 @@ pub struct Video {
     /// The file or address played.
     pub source: String,
     probe: Option<Probe>,
+    probing: Option<PendingProbe>,
     /// The pictures on their way, while playing.
     frames: Option<Receiver<Frame>>,
     pictures: Option<Child>,
     sound: Option<Child>,
-    /// Where playback was when it last started, and when that was.
+    /// Start offset of this run and count of its consumed frames. The output filter
+    /// emits exactly one frame per tick, so the displayed frame is on this media clock
+    /// regardless of how long delivery took.
     from: f64,
-    started: Option<Instant>,
+    consumed: u64,
     /// The newest picture, taken by the window to draw.
     latest: Option<Frame>,
     /// The sound is not heard: FFplay was not found.
@@ -130,7 +230,19 @@ pub struct Video {
 impl Video {
     /// A video in the player, not loaded.
     pub fn new(source: String) -> Video {
-        Video { source, probe: None, frames: None, pictures: None, sound: None, from: 0.0, started: None, latest: None, silent: false, ended: false }
+        Video {
+            source,
+            probe: None,
+            probing: None,
+            frames: None,
+            pictures: None,
+            sound: None,
+            from: 0.0,
+            consumed: 0,
+            latest: None,
+            silent: false,
+            ended: false,
+        }
     }
 
     /// A video whose pictures come from `frames` rather than FFmpeg: for tests.
@@ -138,7 +250,6 @@ impl Video {
         let mut video = Video::new(source);
         video.probe = Some(probe);
         video.frames = Some(frames);
-        video.started = Some(Instant::now());
         video.silent = true;
         video
     }
@@ -148,7 +259,25 @@ impl Video {
     }
 
     pub fn playing(&self) -> bool {
-        self.started.is_some()
+        self.frames.is_some()
+    }
+
+    pub fn probing(&self) -> bool {
+        self.probing.is_some()
+    }
+
+    /// Consume a finished probe and start decoding without blocking the UI.
+    pub fn poll_probe(&mut self) -> Result<(), String> {
+        let Some(pending) = self.probing.as_ref() else { return Ok(()) };
+        let result = match pending.result.try_recv() {
+            Ok(result) => result,
+            Err(TryRecvError::Empty) => return Ok(()),
+            Err(TryRecvError::Disconnected) => Err(crate::tl_id!("ui.video_player_unreadable").to_string()),
+        };
+        self.probing = None;
+        let (ffmpeg, probe) = result?;
+        self.probe = Some(probe);
+        self.start_playback(&ffmpeg, probe)
     }
 
     pub fn seconds(&self) -> Option<f64> {
@@ -157,36 +286,46 @@ impl Video {
 
     /// Where playback is, in seconds.
     pub fn position(&self) -> f64 {
-        let at = self.from + self.started.map_or(0.0, |s| s.elapsed().as_secs_f64());
+        let at = self.from + self.consumed.saturating_sub(1) as f64 / f64::from(RATE);
         self.seconds().map_or(at, |end| at.min(end))
     }
 
-    /// Plays from where it was: loads the video the first time. Runs FFmpeg, so call it on a
-    /// press of Play.
+    /// Play from the displayed moment. The first request starts a cancellable probe
+    /// and returns immediately; later requests reuse the stream description.
     pub fn play(&mut self) -> Result<(), String> {
-        if self.playing() {
+        if self.playing() || self.probing() {
             return Ok(());
         }
         let ffmpeg = crate::cmdline::find("ffmpeg").ok_or_else(|| crate::tl_id!("ui.video_player_needs_ffmpeg").to_string())?;
-        if self.probe.is_none() {
-            let mut look = Command::new(&ffmpeg);
-            look.args(["-hide_banner", "-i", &self.source]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
-            quiet(&mut look);
-            let said = look.output().map(|o| String::from_utf8_lossy(&o.stderr).into_owned()).map_err(|e| e.to_string())?;
-            let probe = read_probe(&said).ok_or_else(|| crate::tl_id!("ui.video_player_unreadable").to_string())?;
-            self.probe = Some(probe);
+        if let Some(probe) = self.probe {
+            self.start_playback(&ffmpeg, probe)
+        } else {
+            self.probing = Some(start_probe(ffmpeg, self.source.clone()).map_err(|err| err.to_string())?);
+            Ok(())
         }
-        let probe = self.probe.unwrap_or_default();
+    }
+
+    fn start_playback(&mut self, ffmpeg: &Path, probe: Probe) -> Result<(), String> {
         if self.ended {
             self.from = 0.0;
             self.ended = false;
         }
         let (width, height) = shown_size(&probe);
         let at = format!("{:.3}", self.from);
-        let mut pictures = Command::new(&ffmpeg);
+        let mut pictures = Command::new(ffmpeg);
         pictures
             .args(["-hide_banner", "-loglevel", "error", "-re", "-ss", &at, "-i", &self.source, "-an"])
-            .args(["-vf", &format!("scale={width}:{height}"), "-r", &RATE.to_string(), "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
+            .args([
+                "-vf",
+                &format!("fps={RATE}:start_time=0,scale={width}:{height}"),
+                "-fps_mode",
+                "passthrough",
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "rgba",
+                "-",
+            ])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
@@ -220,14 +359,15 @@ impl Video {
                 self.sound = sound.spawn().ok();
             }
         }
-        self.started = Some(Instant::now());
+        self.consumed = 0;
         Ok(())
     }
 
     /// Stops where it is, keeping the place.
     pub fn pause(&mut self) {
         self.from = self.position();
-        self.started = None;
+        self.consumed = 0;
+        self.probing = None;
         self.stop_processes();
     }
 
@@ -255,7 +395,10 @@ impl Video {
         if let Some(frames) = self.frames.as_ref() {
             loop {
                 match frames.try_recv() {
-                    Ok(frame) => newest = Some(frame),
+                    Ok(frame) => {
+                        self.consumed += 1;
+                        newest = Some(frame);
+                    }
                     Err(TryRecvError::Empty) => break,
                     Err(TryRecvError::Disconnected) => {
                         if newest.is_none() {
@@ -267,8 +410,8 @@ impl Video {
             }
         }
         if self.ended && newest.is_none() && self.playing() {
-            self.started = None;
-            self.from = self.seconds().unwrap_or(self.from);
+            self.from = self.position();
+            self.consumed = 0;
             self.stop_processes();
         }
         self.latest = newest;
@@ -313,12 +456,51 @@ mod tests {
         assert_eq!(shown_size(&probe), (640, 360));
         assert_eq!(read_probe("Stream #0:0: Audio: mp3, 44100 Hz"), None, "no pictures, no video");
         assert_eq!(shown_size(&Probe { width: 321, height: 241, seconds: None, sound: false }), (320, 240));
+        assert_eq!(shown_size(&Probe { width: 1080, height: 1920, seconds: None, sound: false }), (360, 640));
     }
 
     #[test]
     fn the_clock_reads_minutes_and_hours() {
         assert_eq!(clock(62.5), "1:02");
         assert_eq!(clock(3725.0), "1:02:05");
+    }
+
+    #[test]
+    fn pause_uses_the_last_displayed_frame_not_time_spent_waiting() {
+        let (send, frames) = mpsc::sync_channel(4);
+        let mut video = Video::from_frames("clip.mp4".into(), Probe { width: 2, height: 2, seconds: Some(20.0), sound: false }, frames);
+        video.from = 5.0;
+        assert_eq!(video.position(), 5.0, "buffering has not displayed a frame");
+        for _ in 0..3 {
+            send.send(Frame { size: [2, 2], rgba: vec![1; 16] }).expect("frame");
+        }
+        let _ = video.take_frame();
+        // Another packet arrives, but has not been displayed when Pause is pressed.
+        send.send(Frame { size: [2, 2], rgba: vec![1; 16] }).expect("frame");
+        video.pause();
+        assert!((video.position() - 5.08).abs() < 1e-9);
+        assert!(!video.playing());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn probe_process_is_bounded_and_a_cancelled_probe_does_not_wait() {
+        let child = || Command::new("sleep").arg("10").stderr(Stdio::piped()).spawn().expect("sleep process");
+        let start = Instant::now();
+        let cancel = AtomicBool::new(false);
+        assert_eq!(wait_for_probe(child(), &cancel, Duration::from_millis(40)).unwrap_err().kind(), io::ErrorKind::TimedOut);
+        cancel.store(true, Ordering::Relaxed);
+        assert_eq!(wait_for_probe(child(), &cancel, Duration::from_secs(10)).unwrap_err().kind(), io::ErrorKind::Interrupted);
+        assert!(start.elapsed() < Duration::from_secs(5), "neither call waits for the sleeping child");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_process_exiting_does_not_let_an_inherited_probe_pipe_extend_the_deadline() {
+        // This shell exits immediately, but the harmless timer inherits its stderr.
+        let child = Command::new("sh").args(["-c", "sleep 1 &"]).stderr(Stdio::piped()).spawn().expect("probe child");
+        let cancel = AtomicBool::new(false);
+        assert_eq!(wait_for_probe(child, &cancel, Duration::from_millis(60)).unwrap_err().kind(), io::ErrorKind::TimedOut);
     }
 
     #[test]

@@ -80,7 +80,7 @@ new file mode 100644
 index 0000000..f4394fb
 --- /dev/null
 +++ b/apps/notecraft-web/src/main.rs
-@@ -0,0 +1,547 @@
+@@ -0,0 +1,523 @@
 +// SPDX-License-Identifier: MIT OR Apache-2.0
 +//! NoteCraft in the browser, for Playground (patches/onenote.yaml in github.com/daijro/openplayground): the desktop
 +//! window (crates/ui-egui) on the page's canvas.
@@ -94,7 +94,7 @@ index 0000000..f4394fb
 +//! Also: pictures in pages load from the in-memory folder, files dropped on the page can be inserted, and "Open in
 +//! NoteCraft" on a page file opens it (one of these notebooks') or copies it into a Quick Notes notebook. The CJK face
 +//! (16 MB) is a file next to the page, fetched the first time a page or a title needs it, and a pen's pressure
-+//! (pointer events, which eframe passes on without it) reaches the window as the touch force its ink reads.
++//! (from the browser's pen pointer events) reaches the window as the touch force its ink reads.
 +
 +#[cfg(any(target_arch = "wasm32", test))]
 +#[path = "../../../.github/web-build/session_storage.web.rs"]
@@ -124,13 +124,9 @@ index 0000000..f4394fb
 +        static OPENED: RefCell<Vec<JsValue>> = const { RefCell::new(Vec::new()) };
 +        static CTX: std::cell::OnceCell<egui::Context> = const { std::cell::OnceCell::new() };
 +        static CJK: RefCell<Face> = const { RefCell::new(Face::Wanted) };
-+        static PEN: RefCell<Vec<PenReading>> = const { RefCell::new(Vec::new()) };
 +        /// The release Welcome archive's files (html/… and cmgfm/…), kept so Finish can install the chosen edition.
 +        static WELCOME: RefCell<Vec<(std::path::PathBuf, Vec<u8>)>> = const { RefCell::new(Vec::new()) };
 +    }
-+
-+    /// A pen's reading from the canvas's pointer events: phase, pointer, where (CSS pixels), pressure.
-+    type PenReading = (egui::TouchPhase, f64, f64, f64, f32);
 +
 +    /// The CJK face, which crates/text leaves out of the wasm (patches/onenote.yaml): its file beside the page.
 +    const CJK_FILE: &str = "NotoSansCJKsc-Regular.otf";
@@ -229,21 +225,6 @@ index 0000000..f4394fb
 +        }
 +        Ok(notebook)
 +    }
-+    /// Follows the canvas's pen pointers: eframe turns them into mouse events and drops their pressure.
-+    fn listen_to_the_pen(canvas: &web_sys::HtmlCanvasElement) {
-+        use egui::TouchPhase::{Cancel, End, Move, Start};
-+        for (name, phase) in [("pointerdown", Start), ("pointermove", Move), ("pointerup", End), ("pointercancel", Cancel)] {
-+            let read = Closure::<dyn Fn(JsValue)>::new(move |e: JsValue| {
-+                if get(&e, "pointerType").as_string().as_deref() == Some("pen") {
-+                    let n = |k: &str| get(&e, k).as_f64().unwrap_or(0.0);
-+                    PEN.with_borrow_mut(|p| p.push((phase, n("pointerId"), n("offsetX"), n("offsetY"), n("pressure") as f32)));
-+                }
-+            });
-+            let _ = canvas.add_event_listener_with_callback(name, read.as_ref().unchecked_ref());
-+            read.forget();
-+        }
-+    }
-+
 +    fn api() -> Option<JsValue> {
 +        js_sys::Reflect::get(&js_sys::global(), &"playgroundFiles".into()).ok().filter(JsValue::is_object)
 +    }
@@ -522,13 +503,6 @@ index 0000000..f4394fb
 +    impl eframe::App for Web {
 +        fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
 +            raw_input.events.extend(self.app.take_events());
-+            // The pen's pressure, as the touch force the window's stylus reader takes (as it gets it on Windows).
-+            let zoom = f64::from(ctx.zoom_factor());
-+            for (phase, id, x, y, pressure) in PEN.take() {
-+                let pos = egui::pos2((x / zoom) as f32, (y / zoom) as f32);
-+                let (device_id, id) = (egui::TouchDeviceId(1), egui::TouchId(id as u64));
-+                raw_input.events.push(egui::Event::Touch { device_id, id, phase, pos, force: Some(pressure) });
-+            }
 +            // A finger on the page pans it and a tap places the caret, as in the desktop and Android
 +            // builds (issue #668): without this a finger was a mouse, so a drag drew or selected.
 +            self.app.route_touches(ctx, raw_input);
@@ -586,7 +560,6 @@ index 0000000..f4394fb
 +                .get_element_by_id("notecraft_canvas")
 +                .and_then(|c| c.dyn_into::<web_sys::HtmlCanvasElement>().ok())
 +                .expect("no #notecraft_canvas");
-+            listen_to_the_pen(&canvas);
 +            let started = eframe::WebRunner::new()
 +                .start(
 +                    canvas,
