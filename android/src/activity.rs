@@ -214,6 +214,29 @@ impl eframe::App for Shell {
             ctx.memory_mut(|m| m.stop_text_input());
         }
         self.focused = focused;
+        let keyboard_navigation = ctx.input(|input| {
+            input.events.iter().any(|event| {
+                matches!(
+                    event,
+                    egui::Event::Key {
+                        key: egui::Key::Enter
+                            | egui::Key::Tab
+                            | egui::Key::ArrowLeft
+                            | egui::Key::ArrowRight
+                            | egui::Key::ArrowUp
+                            | egui::Key::ArrowDown
+                            | egui::Key::Home
+                            | egui::Key::End
+                            | egui::Key::PageUp
+                            | egui::Key::PageDown
+                            | egui::Key::Backspace
+                            | egui::Key::Delete,
+                        pressed: true,
+                        ..
+                    }
+                )
+            })
+        });
         self.app.show(ui);
         if leaving {
             self.app.save_page_now();
@@ -236,7 +259,7 @@ impl eframe::App for Shell {
         // box or block starts it afresh, once for each tap.
         let wanted = ctx.output(|o| o.ime.is_some());
         let focus = ctx.memory(|m| m.focused());
-        let request = self.keyboard.tracker.frame(wanted, focus);
+        let request = self.keyboard.tracker.frame(wanted, focus, keyboard_navigation);
         self.keyboard.ask(request);
         // Copies egui makes itself (a text box's Ctrl+C, a fallback when HTML could not be set)
         // go to Android's clipboard too; eframe has no Android clipboard of its own.

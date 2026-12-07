@@ -112,10 +112,10 @@ impl Tracker {
     }
 
     /// After a frame: whether the window wants the keyboard, and the widget with the focus.
-    pub fn frame(&mut self, wanted: bool, focus: Option<egui::Id>) -> Option<Request> {
+    pub fn frame(&mut self, wanted: bool, focus: Option<egui::Id>, keyboard_navigation: bool) -> Option<Request> {
         let request = if wanted != self.shown {
             Some(if wanted { Request::Show } else { Request::Hide })
-        } else if wanted && focus.is_some() && focus != self.target && self.settling == 0 {
+        } else if wanted && focus.is_some() && focus != self.target && (self.settling == 0 || keyboard_navigation) {
             Some(Request::Restart)
         } else {
             None
@@ -257,16 +257,16 @@ mod tests {
     fn a_tap_to_another_block_restarts_the_keyboard_once_and_keeps_it_up() {
         let (first, second) = (Some(egui::Id::new("block 0")), Some(egui::Id::new("block 2")));
         let mut keyboard = Tracker::default();
-        assert_eq!(keyboard.frame(true, first), Some(Request::Show), "the caret asks for it");
-        assert_eq!(keyboard.frame(true, first), None);
+        assert_eq!(keyboard.frame(true, first, false), Some(Request::Show), "the caret asks for it");
+        assert_eq!(keyboard.frame(true, first, false), None);
         let mut requests = vec![keyboard.pressed()];
         for _ in 0..30 {
-            requests.push(keyboard.frame(true, first)); // the finger is held
+            requests.push(keyboard.frame(true, first, false)); // the finger is held
         }
         keyboard.lifted();
         // As the harness saw it: no focus for the frame the tap lifts, then the new block.
         for focus in [None, second, second, second, second] {
-            requests.push(keyboard.frame(true, focus));
+            requests.push(keyboard.frame(true, focus, false));
         }
         let asked: Vec<Request> = requests.into_iter().flatten().collect();
         assert_eq!(asked, vec![Request::Restart], "one restart, and nothing hides it");
@@ -281,12 +281,26 @@ mod tests {
         let mut keyboard = Tracker::default();
         assert_eq!(keyboard.pressed(), None, "a tap with the keyboard down asks nothing");
         keyboard.lifted();
-        assert_eq!(keyboard.frame(true, first), Some(Request::Show));
-        assert_eq!(keyboard.frame(true, None), None, "a frame with no focus changes nothing");
-        assert_eq!(keyboard.frame(true, first), None, "the same block is not a new one");
-        assert_eq!(keyboard.frame(true, second), Some(Request::Restart));
-        assert_eq!(keyboard.frame(false, None), Some(Request::Hide));
-        assert_eq!(keyboard.frame(true, first), Some(Request::Show), "and it comes back with the caret");
+        assert_eq!(keyboard.frame(true, first, false), Some(Request::Show));
+        assert_eq!(keyboard.frame(true, None, false), None, "a frame with no focus changes nothing");
+        assert_eq!(keyboard.frame(true, first, false), None, "the same block is not a new one");
+        assert_eq!(keyboard.frame(true, second, false), Some(Request::Restart));
+        assert_eq!(keyboard.frame(false, None, false), Some(Request::Hide));
+        assert_eq!(keyboard.frame(true, first, false), Some(Request::Show), "and it comes back with the caret");
+    }
+
+    #[test]
+    fn keyboard_navigation_restarts_during_tap_settling() {
+        let first = Some(egui::Id::new("block 0"));
+        let second = Some(egui::Id::new("block 1"));
+        let third = Some(egui::Id::new("block 2"));
+        let mut keyboard = Tracker::default();
+        assert_eq!(keyboard.frame(true, first, false), Some(Request::Show));
+        assert_eq!(keyboard.pressed(), Some(Request::Restart));
+        keyboard.lifted();
+        assert_eq!(keyboard.frame(true, second, false), None, "the tap already restarted");
+        assert_eq!(keyboard.frame(true, third, true), Some(Request::Restart), "a subsequent key gets its own restart");
+        assert_eq!(keyboard.frame(true, third, false), None);
     }
 
     #[test]

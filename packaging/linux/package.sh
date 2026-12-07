@@ -159,7 +159,8 @@ if has_format appimage; then
         UPDATE_ARGS=(--updateinformation "gh-releases-zsync|${UPDATE_REPO%%/*}|${UPDATE_REPO#*/}|latest|notecraft-*-linux-$ARCH.AppImage.zsync")
     fi
     rm -f "$DIST/$BASENAME.AppImage" "$DIST/$BASENAME.AppImage.zsync"
-    (cd "$DIST" && appimagetool "${UPDATE_ARGS[@]}" "$APPDIR" "$DIST/$BASENAME.AppImage")
+    APPDIR="$(cd "$APPDIR" && pwd)"
+    (cd "$DIST" && appimagetool "${UPDATE_ARGS[@]}" "$APPDIR" "$BASENAME.AppImage")
     echo "wrote $DIST/$BASENAME.AppImage"
     if [ -n "$UPDATE_REPO" ]; then
         # appimagetool writes the .zsync itself when it can; otherwise zsyncmake does.

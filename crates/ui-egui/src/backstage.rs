@@ -92,8 +92,6 @@ pub enum Act {
     SetAutoSwitch(bool),
     /// Erase ink with a scratch-out gesture, on or off (issue #569).
     SetScratchOut(bool),
-    /// Options > Date and time formats (issue #657).
-    SetDateFormats(DateFormats),
     /// Open Customize the Ribbon: the person's own groups of commands (issue #568).
     CustomizeRibbon,
     /// The page layout preferences, as they are now.
@@ -277,7 +275,6 @@ pub fn show(
     ui_scale: u16,
     auto_switch: bool,
     scratch_out: bool,
-    date_formats: &DateFormats,
     page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
     update_check_off: bool,
@@ -330,7 +327,6 @@ pub fn show(
                         ui_scale,
                         auto_switch,
                         scratch_out,
-                        date_formats,
                         page_prefs,
                         quick_notes,
                         update_check_off,
@@ -783,71 +779,6 @@ fn about_page(
 /// ribbon and the menus come out too small to read (issue #63).
 pub const UI_SCALES: [u16; 5] = [100, 125, 150, 175, 200];
 
-/// The date and time formats Insert > Date and Time write with (issue #657). Each is a pattern
-/// `notecraft_model::time::format_iso` reads; empty for NoteCraft's own.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct DateFormats {
-    pub date: String,
-    pub time: String,
-}
-
-/// NoteCraft's own formats, for a ribbon `View` made without the app's.
-impl Default for &DateFormats {
-    fn default() -> Self {
-        static OWN: DateFormats = DateFormats { date: String::new(), time: String::new() };
-        &OWN
-    }
-}
-
-/// The date formats offered in Options, besides NoteCraft's own and one typed in.
-pub const DATE_FORMATS: [&str; 6] = ["dd/MM/yyyy", "d/M/yyyy", "MM/dd/yyyy", "yyyy-MM-dd", "d MMMM yyyy", "dddd, MMMM d, yyyy"];
-/// The time formats offered in Options, besides NoteCraft's own and one typed in.
-pub const TIME_FORMATS: [&str; 3] = ["h:mm tt", "HH:mm:ss", "h:mm:ss tt"];
-
-/// Options > Date and time formats (issue #657): a list of common formats for each, NoteCraft's
-/// own first, a box to type one's own pattern in, and what the date and time would read now.
-fn date_format_options(ui: &mut Ui, formats: &DateFormats, field_width: f32, t: &Tokens, acts: &mut Vec<Act>) {
-    let now = notecraft_model::time::iso_now();
-    let own = crate::tl_id!("ui.notecraft_s_own_format");
-    let mut picked = formats.clone();
-    let mut changed = false;
-    let mut row = |ui: &mut Ui, label: &str, id: &str, value: &mut String, offered: &[&str], example: &dyn Fn(&str) -> Option<String>| {
-        let shown = |pattern: &str| {
-            let sample = example(pattern).unwrap_or_default();
-            if pattern.is_empty() { format!("{own} ({sample})") } else { format!("{pattern} ({sample})") }
-        };
-        egui::ComboBox::new(id, label)
-            .width(field_width)
-            .truncate()
-            .selected_text(shown(value))
-            .popup_style(crate::theme::picker_popup_style(*t))
-            .show_ui(ui, |ui| {
-                for pattern in std::iter::once("").chain(offered.iter().copied()) {
-                    if ui.selectable_label(value.as_str() == pattern, shown(pattern)).clicked() {
-                        *value = pattern.to_string();
-                        changed = true;
-                        ui.close();
-                    }
-                }
-            });
-        // Any pattern of one's own, kept as it is typed.
-        let mut typed = value.clone();
-        let edit = ui.add(egui::TextEdit::singleline(&mut typed).desired_width(field_width).hint_text(crate::tl_id!("ui.custom_format_hint")));
-        let edit = edit.on_hover_text(crate::tl_id!("ui.custom_format_tip"));
-        if edit.changed() && typed != *value {
-            *value = typed;
-            changed = true;
-        }
-    };
-    row(ui, crate::tl_id!("ui.date_format"), "date-format", &mut picked.date, &DATE_FORMATS[..], &|p| notecraft_model::time::inserted_date(&now, p));
-    ui.add_space(6.0);
-    row(ui, crate::tl_id!("ui.time_format"), "time-format", &mut picked.time, &TIME_FORMATS[..], &|p| notecraft_model::time::inserted_time(&now, p));
-    ui.label(egui::RichText::new(crate::tl_id!("ui.date_format_tip")).size(11.5).color(t.muted));
-    if changed {
-        acts.push(Act::SetDateFormats(picked));
-    }
-}
-
 /// The interface size as it is shown in the Options list.
 fn scale_label(percent: u16) -> String {
     crate::i18n::format_message_id("ui.interface_size_percent", &[("percent", &percent.to_string())])
@@ -929,7 +860,6 @@ fn options_page(
     ui_scale: u16,
     auto_switch: bool,
     scratch_out: bool,
-    date_formats: &DateFormats,
     page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
     update_check_off: bool,
@@ -1109,9 +1039,6 @@ fn options_page(
         }
     }
     section_heading(ui, 4);
-    // Issue #657: the formats Insert > Date and Time write with.
-    date_format_options(ui, date_formats, field_width, t, acts);
-    ui.add_space(12.0);
     ui.label(egui::RichText::new(crate::tl_id!("ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb")).size(11.5).color(t.muted));
     ui.colored_label(t.warn, crate::tl_id!("ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone"));
     if warning_action(ui, crate::tl_id!("ui.reset_app_preferences_2"), 210.0, 34.0, t).clicked() {
@@ -1170,7 +1097,6 @@ mod tests {
                 100,
                 true,
                 false,
-                &DateFormats::default(),
                 PagePrefs::default(),
                 &QuickNotes::default(),
                 false,

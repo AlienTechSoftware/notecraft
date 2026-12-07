@@ -746,8 +746,6 @@ fn first_grid_line(min: f32, anchor: f32, step: f32) -> f32 {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct View<'a> {
     pub layout: Layout,
-    /// The date and time formats Insert > Date and Time write with (issue #657).
-    pub date_formats: &'a crate::backstage::DateFormats,
     /// The groups of commands the person made, on the tabs they chose (issue #568).
     pub custom_groups: &'a [crate::ribbon_custom::Group],
     /// True when the side panel is two columns.
@@ -3427,19 +3425,15 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             crate::i18n::format_message_id("ui.stamp_tip_example", &[("what", crate::tl!(what)), ("example", &example.unwrap_or_default())])
         };
         rows(ui, |ui| {
-            let formats = view.date_formats;
-            let date_tip = tip(crate::tl_id!("ui.today_s_date"), notecraft_model::time::inserted_date(&now, &formats.date));
+            let date_tip = tip(crate::tl_id!("ui.today_s_date"), notecraft_model::time::date_from_iso(&now));
             if small_labeled_icon(ui, Icon::Calendar, crate::tl_id!("ui.date"), &date_tip, t).clicked() {
                 acts.push(Act::Insert("date"));
             }
-            let time_tip = tip(crate::tl_id!("ui.the_time_now"), notecraft_model::time::inserted_time(&now, &formats.time));
+            let time_tip = tip(crate::tl_id!("ui.the_time_now"), notecraft_model::time::clock_from_iso(&now));
             if small_labeled_icon(ui, Icon::Clock, crate::tl_id!("ui.time"), &time_tip, t).clicked() {
                 acts.push(Act::Insert("time"));
             }
-            let both_tip = tip(
-                crate::tl_id!("ui.both_as_the_page_s_own_stamp_is_written"),
-                notecraft_model::time::inserted_date_and_time(&now, &formats.date, &formats.time),
-            );
+            let both_tip = tip(crate::tl_id!("ui.both_as_the_page_s_own_stamp_is_written"), notecraft_model::time::long_from_iso(&now));
             if small_labeled_icon(ui, Icon::Calendar, crate::tl_id!("ui.date_and_time"), &both_tip, t).clicked() {
                 acts.push(Act::Insert("datetime"));
             }

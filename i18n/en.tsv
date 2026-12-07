@@ -2245,9 +2245,3 @@
 @id	ui.browse_new_folder	New Folder
 @id	ui.page_menu_date_and_time	Date and time
 @id	ui.page_menu_attach_a_file	Attach a file
-@id	ui.date_format	Date format
-@id	ui.time_format	Time format
-@id	ui.notecraft_s_own_format	NoteCraft's own
-@id	ui.custom_format_hint	Or type your own, such as dd.MM.yyyy
-@id	ui.custom_format_tip	Letters stand for parts of the date and time: yyyy or yy the year, M, MM, MMM or MMMM the month, d or dd the day, ddd or dddd the weekday, H or HH the hour of 24, h or hh the hour of 12, mm the minutes, ss the seconds, tt AM or PM. Put other words in single quotes.
-@id	ui.date_format_tip	Insert > Date, Time, and Date & Time write the date and time in these formats. The date under a page's title keeps its own.
