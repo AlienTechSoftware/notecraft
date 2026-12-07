@@ -2,7 +2,8 @@
 //! that a link points straight at, plays in a player over the page.
 //!
 //! Nothing is loaded until Play is pressed: opening a page, or the player, reaches no site and
-//! reads no video. NoteCraft has no video decoder of its own. It runs FFmpeg, the recorder Record
+//! reads no video. HTTPS files are downloaded with verified TLS to a temporary file.
+//! NoteCraft has no video decoder of its own. It runs FFmpeg, the recorder Record
 //! Video uses, which turns the video into pictures at the pace they are meant to be seen, and
 //! FFplay, which comes with it, for the sound, with no window of its own. Pause stops both;
 //! Play and a move along the bar start them again from that moment. Where FFmpeg is not
@@ -11,12 +12,12 @@
 //! Sites that show a video in a web page of their own (YouTube, Vimeo) are not played here: their
 //! links open in the browser (see [`crate::onlinevideo`]).
 
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TryRecvError};
 use std::time::{Duration, Instant};
 
 /// The file kinds played here.
@@ -25,9 +26,15 @@ pub const EXTENSIONS: [&str; 8] = ["mp4", "m4v", "webm", "mkv", "mov", "avi", "o
 const MOST_DIMENSION: u32 = 640;
 /// The explicit output video timeline, in pictures per second.
 const RATE: u32 = 25;
+const PICTURE_PERIOD: Duration = Duration::from_millis(1000 / RATE as u64);
+const MAX_WEB_VIDEO: u64 = 128 * 1024 * 1024;
+const WEB_VIDEO_TIMEOUT: Duration = Duration::from_secs(60);
+// Do not interpret a downloaded file as a playlist or a manifest that opens other inputs.
+const WEB_VIDEO_FORMATS: &str = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,ogg,mpeg";
 const PROBE_TIMEOUT: Duration = Duration::from_secs(15);
 const PROBE_POLL: Duration = Duration::from_millis(20);
 const DIAGNOSTIC_GRACE: Duration = Duration::from_millis(200);
+const PICTURE_STALL: Duration = Duration::from_millis(320);
 
 fn has_video_extension(path: &str) -> bool {
     path.rsplit_once('.').is_some_and(|(_, ext)| EXTENSIONS.iter().any(|e| e.eq_ignore_ascii_case(ext)))
@@ -112,7 +119,7 @@ fn quiet(_command: &mut Command) {}
 /// cancels the process without waiting for the worker from the UI thread.
 struct PendingProbe {
     cancel: Arc<AtomicBool>,
-    result: Receiver<Result<(PathBuf, Probe), String>>,
+    result: Receiver<Result<PreparedVideo, String>>,
 }
 
 impl Drop for PendingProbe {
@@ -179,25 +186,169 @@ fn wait_for_probe(mut child: Child, cancel: &AtomicBool, timeout: Duration) -> i
     }
 }
 
-fn start_probe(ffmpeg: PathBuf, source: String) -> io::Result<PendingProbe> {
+struct PreparedVideo {
+    decoder: PathBuf,
+    probe: Probe,
+    download: Option<tempfile::NamedTempFile>,
+}
+
+/// Keep the response off the UI thread and enforce the size bound even for a
+/// response with no Content-Length (or one that supplied an inaccurate length).
+fn copy_web_video(mut reader: impl Read, mut output: impl Write, cancel: &AtomicBool, limit: u64) -> io::Result<()> {
+    let mut buffer = [0; 32 * 1024];
+    let mut bytes_left = limit;
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(io::Error::from(io::ErrorKind::Interrupted));
+        }
+        let count = reader.read(&mut buffer)?;
+        if count == 0 {
+            return Ok(());
+        }
+        bytes_left = bytes_left.checked_sub(count as u64).ok_or_else(|| io::Error::other("Video download exceeds limit"))?;
+        output.write_all(&buffer[..count])?;
+    }
+}
+
+fn download_video(source: &str, cancel: &AtomicBool) -> io::Result<tempfile::NamedTempFile> {
+    // FFmpeg TLS verification is backend/version dependent. Let the existing
+    // verified client own the only network connection. Do not redirect to another
+    // host after the Play prompt names the original one.
+    let config = ureq::Agent::config_builder()
+        .https_only(true)
+        .max_redirects(0)
+        .timeout_connect(Some(Duration::from_secs(10)))
+        .timeout_global(Some(WEB_VIDEO_TIMEOUT))
+        .tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build())
+        .build();
+    let mut response = ureq::Agent::new_with_config(config).get(source).call().map_err(io::Error::other)?;
+    if !response.status().is_success() || response.body().content_length().is_some_and(|length| length > MAX_WEB_VIDEO) {
+        return Err(io::Error::other("Video download rejected"));
+    }
+    let mut file = tempfile::NamedTempFile::new()?;
+    copy_web_video(response.body_mut().as_reader(), file.as_file_mut(), cancel, MAX_WEB_VIDEO)?;
+    Ok(file)
+}
+
+fn media_input(command: &mut Command, source: &str, download: Option<&tempfile::NamedTempFile>) {
+    command.args(["-protocol_whitelist", "file"]);
+    if let Some(download) = download {
+        command.args(["-format_whitelist", WEB_VIDEO_FORMATS, "-i"]).arg(download.path());
+    } else {
+        command.args(["-i", source]);
+    }
+}
+
+fn start_probe(decoder: PathBuf, source: String) -> io::Result<PendingProbe> {
     let (send, result) = mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     let stop = Arc::clone(&cancel);
     std::thread::Builder::new().spawn(move || {
         let run = || {
+            let interrupted = || io::Error::from(io::ErrorKind::Interrupted);
             if stop.load(Ordering::Relaxed) {
-                return Err(io::Error::from(io::ErrorKind::Interrupted));
+                return Err(interrupted());
             }
-            let mut look = Command::new(&ffmpeg);
-            look.args(["-hide_banner", "-i", &source]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+            let download = if is_video_address(&source) { Some(download_video(&source, &stop)?) } else { None };
+            if stop.load(Ordering::Relaxed) {
+                return Err(interrupted());
+            }
+            let mut look = Command::new(&decoder);
+            look.arg("-hide_banner").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+            media_input(&mut look, &source, download.as_ref());
             quiet(&mut look);
-            wait_for_probe(look.spawn()?, &stop, PROBE_TIMEOUT)
+            let said = wait_for_probe(look.spawn()?, &stop, PROBE_TIMEOUT)?;
+            let probe = read_probe(&String::from_utf8_lossy(&said)).ok_or_else(|| io::Error::other("No video stream"))?;
+            Ok(PreparedVideo { decoder, probe, download })
         };
-        let result = run().ok().and_then(|said| read_probe(&String::from_utf8_lossy(&said)));
-        let unreadable = || crate::tl_id!("ui.video_player_unreadable").to_string();
-        let _ = send.send(result.map(|probe| (ffmpeg, probe)).ok_or_else(unreadable));
+        let _ = send.send(run().map_err(|_: io::Error| crate::tl_id!("ui.video_player_unreadable").to_string()));
     })?;
     Ok(PendingProbe { cancel, result })
+}
+
+struct SoundProcess(Child);
+
+impl Drop for SoundProcess {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// Keep sound on the displayed picture's timeline. The worker starts after the
+/// first picture, stops even if the UI itself stops polling, and restarts at the
+/// currently displayed position when pictures resume. This bounds drift during a
+/// stall without starting a process on the UI thread or relying on OS signals.
+fn follow_pictures<S>(positions: Receiver<(Instant, f64)>, stall: Duration, start: impl Fn(f64) -> Option<S>) {
+    let mut audio = None;
+    let mut last = None::<Instant>;
+    loop {
+        let next = if let Some(at) = last {
+            match positions.recv_timeout(stall.saturating_sub(at.elapsed())) {
+                Ok(next) => Some(next),
+                Err(RecvTimeoutError::Timeout) => {
+                    audio = None;
+                    last = None;
+                    continue;
+                }
+                Err(RecvTimeoutError::Disconnected) => None,
+            }
+        } else {
+            positions.recv().ok()
+        };
+        let Some((now, position)) = next else { return };
+        if now.elapsed() >= stall {
+            continue;
+        }
+        // A queued update may be waiting after a decoder stall or worker delay.
+        if last.is_some_and(|at| now.saturating_duration_since(at) >= stall) {
+            audio = None;
+        }
+        if audio.is_none() {
+            audio = start(position);
+        }
+        last = Some(now);
+    }
+}
+
+struct SoundTrack {
+    positions: SyncSender<(Instant, f64)>,
+    failed: Arc<AtomicBool>,
+    thread: std::thread::JoinHandle<()>,
+}
+
+impl SoundTrack {
+    fn start(decoder: PathBuf, source: String, download: Option<Arc<tempfile::NamedTempFile>>) -> io::Result<Self> {
+        // One latest position is enough for the worker watchdog; avoid a backlog.
+        let (positions, receive) = mpsc::sync_channel(1);
+        let failed = Arc::new(AtomicBool::new(false));
+        let report = Arc::clone(&failed);
+        let thread = std::thread::Builder::new().spawn(move || {
+            follow_pictures(receive, PICTURE_STALL, |position| {
+                if report.load(Ordering::Relaxed) {
+                    return None;
+                }
+                let at = format!("{position:.3}");
+                let mut command = Command::new(&decoder);
+                command
+                    .args(["-hide_banner", "-loglevel", "error", "-nodisp", "-autoexit", "-vn", "-ss", &at])
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null());
+                media_input(&mut command, &source, download.as_deref());
+                quiet(&mut command);
+                let process = command.spawn().ok().map(SoundProcess);
+                report.store(process.is_none(), Ordering::Relaxed);
+                process
+            });
+        })?;
+        Ok(Self { positions, failed, thread })
+    }
+
+    fn stop(self) {
+        drop(self.positions);
+        let _ = self.thread.join();
+    }
 }
 
 /// One picture of the video.
@@ -211,6 +362,7 @@ pub struct Video {
     /// The file or address played.
     pub source: String,
     probe: Option<Probe>,
+    download: Option<Arc<tempfile::NamedTempFile>>,
     probing: Option<PendingProbe>,
     /// The pictures on their way, while playing.
     frames: Option<Receiver<Frame>>,
@@ -218,12 +370,13 @@ pub struct Video {
     diagnostics: Option<Receiver<Vec<u8>>>,
     diagnostic_deadline: Option<Instant>,
     playback_error: Option<String>,
-    sound: Option<Child>,
+    sound: Option<SoundTrack>,
     /// Start offset of this run and count of its consumed frames. The output filter
     /// emits exactly one frame per tick, so the displayed frame is on this media clock
     /// regardless of how long delivery took.
     from: f64,
     consumed: u64,
+    next_picture: Option<Instant>,
     /// The newest picture, taken by the window to draw.
     latest: Option<Frame>,
     /// The sound is not heard: FFplay was not found.
@@ -237,6 +390,7 @@ impl Video {
         Video {
             source,
             probe: None,
+            download: None,
             probing: None,
             frames: None,
             pictures: None,
@@ -246,6 +400,7 @@ impl Video {
             sound: None,
             from: 0.0,
             consumed: 0,
+            next_picture: None,
             latest: None,
             silent: false,
             ended: false,
@@ -282,9 +437,10 @@ impl Video {
             Err(TryRecvError::Disconnected) => Err(crate::tl_id!("ui.video_player_unreadable").to_string()),
         };
         self.probing = None;
-        let (ffmpeg, probe) = result?;
+        let PreparedVideo { decoder, probe, download } = result?;
+        self.download = download.map(Arc::new);
         self.probe = Some(probe);
-        self.start_playback(&ffmpeg, probe)
+        self.start_playback(&decoder, probe)
     }
 
     pub fn seconds(&self) -> Option<f64> {
@@ -322,8 +478,10 @@ impl Video {
         let mut pictures = Command::new(ffmpeg);
         // The fps filter already emits regular RATE timestamps. Raw video needs no
         // additional sync option (notably -fps_mode is missing on older FFmpeg).
+        pictures.args(["-hide_banner", "-loglevel", "error", "-ss", &at]);
+        media_input(&mut pictures, &self.source, self.download.as_deref());
         pictures
-            .args(["-hide_banner", "-loglevel", "error", "-re", "-ss", &at, "-i", &self.source, "-an"])
+            .arg("-an")
             .args(["-vf", &format!("fps={RATE}:start_time=0,scale={width}:{height}"), "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -358,24 +516,14 @@ impl Video {
             }
         });
         self.pictures = Some(child);
+        self.next_picture = Some(Instant::now());
         self.diagnostics = Some(diagnostics);
         self.playback_error = None;
         self.frames = Some(frames);
         self.silent = !probe.sound;
         if probe.sound {
-            let ffplay = crate::cmdline::find("ffplay");
-            self.silent = ffplay.is_none();
-            if let Some(ffplay) = ffplay {
-                let mut sound = Command::new(ffplay);
-                sound
-                    .args(["-hide_banner", "-loglevel", "error", "-nodisp", "-autoexit", "-vn", "-ss", &at, "-i", &self.source])
-                    .stdin(Stdio::null())
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null());
-                quiet(&mut sound);
-                self.sound = sound.spawn().ok();
-                self.silent = self.sound.is_none();
-            }
+            self.sound = crate::cmdline::find("ffplay").and_then(|ffplay| SoundTrack::start(ffplay, self.source.clone(), self.download.clone()).ok());
+            self.silent = self.sound.is_none();
         }
         self.consumed = 0;
         Ok(())
@@ -400,12 +548,15 @@ impl Video {
 
     fn stop_processes(&mut self) {
         self.frames = None;
+        self.next_picture = None;
         self.diagnostics = None;
         self.diagnostic_deadline = None;
-        for child in [self.pictures.take(), self.sound.take()].into_iter().flatten() {
-            let mut child = child;
+        if let Some(mut child) = self.pictures.take() {
             let _ = child.kill();
             let _ = child.wait();
+        }
+        if let Some(sound) = self.sound.take() {
+            sound.stop();
         }
     }
 
@@ -454,6 +605,10 @@ impl Video {
 
     /// The newest picture that has come, if one came since the last call; notes the end.
     pub fn take_frame(&mut self) -> Option<&Frame> {
+        let now = Instant::now();
+        if self.next_picture.is_some_and(|at| now < at) {
+            return None;
+        }
         let mut newest = None;
         let mut exhausted = false;
         if let Some(frames) = self.frames.as_ref() {
@@ -462,6 +617,16 @@ impl Video {
                     Ok(frame) => {
                         self.consumed += 1;
                         newest = Some(frame);
+                        if let Some(at) = self.next_picture.as_mut() {
+                            // Drive presentation at the decoded output rate, not at the
+                            // rate FFmpeg happens to emit buffered packets. Do not catch
+                            // up in a burst after a stall.
+                            if now.saturating_duration_since(*at) >= PICTURE_PERIOD {
+                                *at = now;
+                            }
+                            *at += PICTURE_PERIOD;
+                            break;
+                        }
                     }
                     Err(TryRecvError::Empty) => break,
                     Err(TryRecvError::Disconnected) => {
@@ -473,6 +638,12 @@ impl Video {
         }
         if exhausted && newest.is_none() {
             self.finish_playback();
+        }
+        if let Some(sound) = &self.sound {
+            self.silent = sound.failed.load(Ordering::Relaxed);
+            if newest.is_some() {
+                let _ = sound.positions.try_send((Instant::now(), self.position()));
+            }
         }
         self.latest = newest;
         self.latest.as_ref()
@@ -493,6 +664,63 @@ pub fn file_source(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sound_waits_for_pictures_and_restarts_from_the_picture_after_a_stall() {
+        struct Running(mpsc::Sender<Option<f64>>);
+        impl Drop for Running {
+            fn drop(&mut self) {
+                let _ = self.0.send(None);
+            }
+        }
+        let (positions, receive) = mpsc::channel();
+        let (notify, events) = mpsc::channel();
+        let stall = Duration::from_millis(100);
+        let worker = std::thread::spawn(move || {
+            follow_pictures(receive, stall, |position| {
+                notify.send(Some(position)).expect("notify test");
+                Some(Running(notify.clone()))
+            });
+        });
+        let timeout = Duration::from_secs(3);
+        assert!(matches!(events.try_recv(), Err(TryRecvError::Empty)));
+        positions.send((Instant::now(), 5.0)).expect("send picture");
+        assert_eq!(events.recv_timeout(timeout).expect("audio starts"), Some(5.0));
+        assert_eq!(events.recv_timeout(timeout).expect("audio stops with no pictures"), None);
+        positions.send((Instant::now(), 5.5)).expect("send resumed picture");
+        assert_eq!(events.recv_timeout(timeout).expect("audio restarts"), Some(5.5));
+        drop(positions);
+        assert_eq!(events.recv_timeout(timeout).expect("audio stops on close"), None);
+        worker.join().expect("worker exits");
+    }
+
+    #[test]
+    fn web_video_download_does_not_exceed_the_limit_or_write_after_cancel() {
+        let canceled = AtomicBool::new(false);
+        let mut received = Vec::new();
+        assert!(copy_web_video(&b"abcd"[..], &mut received, &canceled, 3).is_err());
+        assert!(received.is_empty());
+        assert!(copy_web_video(&b"abc"[..], &mut received, &canceled, 3).is_ok());
+        assert_eq!(received, b"abc");
+        canceled.store(true, Ordering::Relaxed);
+        assert_eq!(copy_web_video(&b"z"[..], &mut received, &canceled, 3).expect_err("canceled").kind(), io::ErrorKind::Interrupted);
+        assert_eq!(received, b"abc");
+    }
+
+    #[test]
+    fn a_verified_web_video_only_passes_a_local_file_to_the_decoder() {
+        let file = tempfile::NamedTempFile::new().expect("test file");
+        let mut command = Command::new("ffmpeg");
+        media_input(&mut command, "https://example.test/video.mp4?sensitive=1", Some(&file));
+        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(args[0], "-protocol_whitelist");
+        assert_eq!(args[1], "file");
+        assert_eq!(args[2], "-format_whitelist");
+        assert_eq!(args[3], WEB_VIDEO_FORMATS);
+        assert_eq!(args[4], "-i");
+        assert_eq!(args[5], file.path().as_os_str());
+        assert_eq!(args.len(), 6);
+    }
 
     #[test]
     fn video_files_and_addresses_straight_to_one_are_played() {

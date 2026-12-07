@@ -860,9 +860,11 @@ browser build has not been tried on a physical phone.
   other site's watch page opens in the browser. A link straight to a video file (`https`, ending
   in `.mp4`, `.webm` and the like), and a video file beside the page, open in NoteCraft's player
   over the page instead (issue #548): it reads or fetches nothing until Play is pressed, then
-  plays the pictures with FFmpeg and the sound with FFplay, with Pause, a position bar and Open
-  outside NoteCraft. Without FFmpeg it says so and the link opens outside as before. Desktop only;
-  the player is not part of the page and nothing about it is saved. No preview picture is kept.
+  downloads HTTPS video files to temporary storage using verified TLS (up to 128 MiB, with no
+  redirects). FFmpeg plays the pictures and FFplay follows the displayed picture for sound. The
+  player has Pause, a position bar, and Open outside NoteCraft. If a download is too large,
+  redirects, or cannot be verified, open it outside NoteCraft instead. Desktop only; no player
+  settings or preview picture are saved with the page.
   Not checked by the tests: playback with a real FFmpeg (the tests feed the player pictures).
 - **View > Immersive Reader** shows the open page as plain reading with text size, line
   spacing and a line focus (issue #299). Boxes are read in the order the page keeps them;
