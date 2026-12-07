@@ -189,6 +189,15 @@ pub fn close(ctx: &Context) {
     }
 }
 
+/// Give a modal exclusive keyboard ownership, without returning focus to the page.
+pub fn suspend(ctx: &Context) {
+    with(ctx, |s| {
+        if s.level != Level::Off || s.alt_down || s.alt_alone {
+            *s = State::default();
+        }
+    });
+}
+
 fn open(ctx: &Context, level: Level) {
     let focus = ctx.memory(|m| m.focused());
     with(ctx, |s| {

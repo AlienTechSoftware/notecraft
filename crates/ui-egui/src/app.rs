@@ -8189,36 +8189,40 @@ impl NoteCraftApp {
 
     /// The ribbon under the title row: tabs and their groups.
     fn ribbon_bar(&mut self, ui: &mut Ui) {
-        // Issue #515: on a Mac, Option with a letter also types a character: drop every text
-        // event, as the pen keys do, so none of it lands in the note (review of #599, #600).
-        let alt_key = ui.ctx().input(|i| {
-            i.events.iter().find_map(|e| match e {
-                egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt => single_letter(key),
-                _ => None,
-            })
-        });
-        if alt_key.is_some() {
-            ui.ctx().input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
-        }
-        // The Alt KeyTips (issue #515): Alt alone or F10 marks the tabs, a tab's letter opens it
-        // and marks its commands, and a command's tip presses it. Table and Source open only while
-        // they are there (review of #600).
-        let (in_table, source_shown) = (self.caret_in_table(), self.show_source);
-        let tab_for_key = |letter: char| {
-            ribbon::tab_for_key(letter).filter(|name| match *name {
-                "Table" => in_table,
-                ribbon::SOURCE_TAB => source_shown,
-                _ => true,
-            })
-        };
-        match crate::keytips::begin_frame(ui.ctx(), tab_for_key) {
-            Some(crate::keytips::Step::File) => self.ribbon_act(ribbon::Act::File),
-            Some(crate::keytips::Step::Tab(name)) => {
-                self.ribbon_tab = name.to_owned();
-                // Folded, the tab opens over the page as a peek; expanded, it is already shown.
-                self.ribbon_peek = self.ribbon_folded();
+        if self.dialog.is_some() || self.own_modal_open() {
+            crate::keytips::suspend(ui.ctx());
+        } else {
+            // Issue #515: on a Mac, Option with a letter also types a character: drop every text
+            // event, as the pen keys do, so none of it lands in the note (review of #599, #600).
+            let alt_key = ui.ctx().input(|i| {
+                i.events.iter().find_map(|e| match e {
+                    egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt => single_letter(key),
+                    _ => None,
+                })
+            });
+            if alt_key.is_some() {
+                ui.ctx().input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
             }
-            None => {}
+            // The Alt KeyTips (issue #515): Alt alone or F10 marks the tabs, a tab's letter opens it
+            // and marks its commands, and a command's tip presses it. Table and Source open only while
+            // they are there (review of #600).
+            let (in_table, source_shown) = (self.caret_in_table(), self.show_source);
+            let tab_for_key = |letter: char| {
+                ribbon::tab_for_key(letter).filter(|name| match *name {
+                    "Table" => in_table,
+                    ribbon::SOURCE_TAB => source_shown,
+                    _ => true,
+                })
+            };
+            match crate::keytips::begin_frame(ui.ctx(), tab_for_key) {
+                Some(crate::keytips::Step::File) => self.ribbon_act(ribbon::Act::File),
+                Some(crate::keytips::Step::Tab(name)) => {
+                    self.ribbon_tab = name.to_owned();
+                    // Folded, the tab opens over the page as a peek; expanded, it is already shown.
+                    self.ribbon_peek = self.ribbon_folded();
+                }
+                None => {}
+            }
         }
         let (tab, source, tokens) = (self.ribbon_tab.clone(), self.show_source, self.tokens);
         let font_selection = self.font_selection(ui.ctx());
@@ -21804,6 +21808,26 @@ mod keep_boxes_tests {
             _ => panic!("the picture address dialog is open"),
         }
         assert_eq!(h.state().editor.as_ref().expect("editor").blocks, before, "pasting in either dialog leaves the note alone");
+    }
+    #[test]
+    fn keytips_leave_typing_and_the_ribbon_alone_while_a_dialog_is_open() {
+        use crate::keytips::Level;
+        let (_t, _page, mut h) = two_boxes(false, "keytips-dialog");
+        let tab = h.state().ribbon_tab.clone();
+        tap_alt(&mut h);
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Tabs);
+
+        h.state_mut().open_online_picture();
+        h.run_steps(2);
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Off);
+        h.key_press(egui::Key::F10);
+        h.step();
+        h.key_press(egui::Key::I);
+        h.event(egui::Event::Text("i".into()));
+        h.run_steps(2);
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Off);
+        assert_eq!(h.state().ribbon_tab, tab);
+        assert!(matches!(h.state().dialog.as_ref(), Some(Dialog::OnlinePicture { address, .. }) if address == "i"));
     }
     /// Issue #307: Pictures > From Online asks for the picture's address, and checks it.
     #[test]

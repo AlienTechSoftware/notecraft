@@ -81,6 +81,24 @@ impl Translate {
 impl NoteCraftApp {
     /// Review > Translate Selection (`page` false) or Translate Page.
     pub(super) fn open_translate(&mut self, page: bool) {
+        let title_pending = |ed: &super::Editor| ed.title_buf.trim() != if ed.titled { ed.title.as_str() } else { "" };
+        if page && self.editor.as_ref().is_some_and(title_pending) {
+            // Save the body first: committing a matching title can rewrite its first heading.
+            // Neither change should occur between capturing the translation and applying it.
+            self.take_saves(true);
+            self.check_page_changes();
+            if self.page_conflict {
+                self.say(crate::tl_id!("ui.page_is_read_only"));
+                return;
+            }
+            if !self.save_page_here((false, false)) {
+                return;
+            }
+            self.save_pending_title();
+            if self.editor.as_ref().is_some_and(title_pending) {
+                return;
+            }
+        }
         let settings = &self.session.settings;
         let service = settings.get(translate::SERVICE_SETTING).unwrap_or_default();
         let key = settings.get(translate::KEY_SETTING).unwrap_or_default();
@@ -500,6 +518,20 @@ mod tests {
         let body = notecraft_store::page::load_page(copy).expect("copy").body;
         assert_eq!(body.trim(), "Bonjour\n\nMonde");
         assert_eq!(notecraft_store::page::load_page(&page).expect("source").body.trim(), "Hello\n\nWorld");
+    }
+
+    #[test]
+    fn page_translation_commits_a_pending_title_before_taking_its_snapshot() {
+        let (_tmp, mut app, page) = fixture(false);
+        app.editor.as_mut().expect("editor").title_buf = "Renamed source".into();
+        app.open_translate(true);
+        let Some(super::super::Dialog::Translate(dialog)) = app.dialog.take() else { panic!("translation dialog") };
+        let Scope::Page { title, slots } = &dialog.scope else { panic!("page scope") };
+        assert_eq!(title, "Renamed source");
+        assert_eq!(dialog.texts.first().map(String::as_str), Some("Renamed source"));
+        app.make_translated_page(&dialog.source, title, slots, &["Titre traduit".into(), "Bonjour".into()], "fr").expect("make copy");
+        assert_eq!(notecraft_store::page::load_page(&page).expect("source").title, "Renamed source");
+        assert_eq!(app.editor.as_ref().expect("copy").title, "Titre traduit");
     }
 
     #[test]

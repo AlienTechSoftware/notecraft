@@ -59,6 +59,9 @@ impl NoteCraftApp {
                 None => panel.texture = Some(ctx.load_texture("video-player", image, egui::TextureOptions::LINEAR)),
             }
         }
+        if let Some(problem) = panel.video.take_playback_error() {
+            panel.problem = Some(problem);
+        }
         if panel.video.playing() || panel.video.probing() {
             ctx.request_repaint_after(std::time::Duration::from_millis(20));
         }

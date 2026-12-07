@@ -6,7 +6,7 @@
 //! Video uses, which turns the video into pictures at the pace they are meant to be seen, and
 //! FFplay, which comes with it, for the sound, with no window of its own. Pause stops both;
 //! Play and a move along the bar start them again from that moment. Where FFmpeg is not
-//! installed, the player says so and the video opens outside NoteCraft as before.
+//! installed, the player says so and offers to open the video outside NoteCraft.
 //!
 //! Sites that show a video in a web page of their own (YouTube, Vimeo) are not played here: their
 //! links open in the browser (see [`crate::onlinevideo`]).
@@ -214,6 +214,8 @@ pub struct Video {
     /// The pictures on their way, while playing.
     frames: Option<Receiver<Frame>>,
     pictures: Option<Child>,
+    diagnostics: Option<Receiver<Vec<u8>>>,
+    playback_error: Option<String>,
     sound: Option<Child>,
     /// Start offset of this run and count of its consumed frames. The output filter
     /// emits exactly one frame per tick, so the displayed frame is on this media clock
@@ -236,6 +238,8 @@ impl Video {
             probing: None,
             frames: None,
             pictures: None,
+            diagnostics: None,
+            playback_error: None,
             sound: None,
             from: 0.0,
             consumed: 0,
@@ -313,25 +317,33 @@ impl Video {
         let (width, height) = shown_size(&probe);
         let at = format!("{:.3}", self.from);
         let mut pictures = Command::new(ffmpeg);
+        // The fps filter already emits regular RATE timestamps. Raw video needs no
+        // additional sync option (notably -fps_mode is missing on older FFmpeg).
         pictures
             .args(["-hide_banner", "-loglevel", "error", "-re", "-ss", &at, "-i", &self.source, "-an"])
-            .args([
-                "-vf",
-                &format!("fps={RATE}:start_time=0,scale={width}:{height}"),
-                "-fps_mode",
-                "passthrough",
-                "-f",
-                "rawvideo",
-                "-pix_fmt",
-                "rgba",
-                "-",
-            ])
+            .args(["-vf", &format!("fps={RATE}:start_time=0,scale={width}:{height}"), "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null());
+            .stderr(Stdio::piped());
         quiet(&mut pictures);
         let mut child = pictures.spawn().map_err(|e| e.to_string())?;
-        let Some(mut out) = child.stdout.take() else { return Err(crate::tl_id!("ui.video_player_unreadable").to_string()) };
+        let (Some(mut out), Some(mut stderr)) = (child.stdout.take(), child.stderr.take()) else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(crate::tl_id!("ui.video_player_unreadable").to_string());
+        };
+        let (diagnostic_send, diagnostics) = mpsc::sync_channel(1);
+        if let Err(err) = std::thread::Builder::new().spawn(move || {
+            let mut first = Vec::new();
+            let _ = stderr.by_ref().take(4096).read_to_end(&mut first);
+            let _ = diagnostic_send.send(first);
+            // Drain beyond the captured prefix, so diagnostics cannot stall the decoder.
+            let _ = io::copy(&mut stderr, &mut io::sink());
+        }) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(err.to_string());
+        }
         let (send, frames) = mpsc::sync_channel(3);
         let size = [width as usize, height as usize];
         std::thread::spawn(move || {
@@ -343,6 +355,8 @@ impl Video {
             }
         });
         self.pictures = Some(child);
+        self.diagnostics = Some(diagnostics);
+        self.playback_error = None;
         self.frames = Some(frames);
         self.silent = !probe.sound;
         if probe.sound {
@@ -357,6 +371,7 @@ impl Video {
                     .stderr(Stdio::null());
                 quiet(&mut sound);
                 self.sound = sound.spawn().ok();
+                self.silent = self.sound.is_none();
             }
         }
         self.consumed = 0;
@@ -382,6 +397,7 @@ impl Video {
 
     fn stop_processes(&mut self) {
         self.frames = None;
+        self.diagnostics = None;
         for child in [self.pictures.take(), self.sound.take()].into_iter().flatten() {
             let mut child = child;
             let _ = child.kill();
@@ -389,9 +405,41 @@ impl Video {
         }
     }
 
+    /// A decoder failure, distinct from normal end-of-stream.
+    pub fn take_playback_error(&mut self) -> Option<String> {
+        self.playback_error.take()
+    }
+
+    fn finish_playback(&mut self) {
+        let unreadable = || crate::tl_id!("ui.video_player_unreadable");
+        if let Some(child) = self.pictures.as_mut() {
+            match child.try_wait() {
+                Ok(None) => return, // The pipe can close just before the process exits.
+                Ok(Some(status)) if status.success() => self.ended = true,
+                Ok(Some(status)) => {
+                    let detail = self.diagnostics.as_ref().and_then(|output| output.try_recv().ok());
+                    let detail = detail.as_deref().map(String::from_utf8_lossy);
+                    let line = detail.as_deref().and_then(|text| text.lines().find(|line| !line.trim().is_empty()));
+                    let failure = format!("{} ({status})", unreadable());
+                    self.playback_error = Some(match line {
+                        Some(line) => format!("{failure}: {}", line.replace(&self.source, "…")),
+                        None => failure,
+                    });
+                }
+                Err(err) => self.playback_error = Some(format!("{} ({err})", unreadable())),
+            }
+        } else {
+            self.ended = true;
+        }
+        self.from = self.position();
+        self.consumed = 0;
+        self.stop_processes();
+    }
+
     /// The newest picture that has come, if one came since the last call; notes the end.
     pub fn take_frame(&mut self) -> Option<&Frame> {
         let mut newest = None;
+        let mut exhausted = false;
         if let Some(frames) = self.frames.as_ref() {
             loop {
                 match frames.try_recv() {
@@ -401,18 +449,14 @@ impl Video {
                     }
                     Err(TryRecvError::Empty) => break,
                     Err(TryRecvError::Disconnected) => {
-                        if newest.is_none() {
-                            self.ended = true;
-                        }
+                        exhausted = true;
                         break;
                     }
                 }
             }
         }
-        if self.ended && newest.is_none() && self.playing() {
-            self.from = self.position();
-            self.consumed = 0;
-            self.stop_processes();
+        if exhausted && newest.is_none() {
+            self.finish_playback();
         }
         self.latest = newest;
         self.latest.as_ref()
@@ -501,6 +545,26 @@ mod tests {
         let child = Command::new("sh").args(["-c", "sleep 1 &"]).stderr(Stdio::piped()).spawn().expect("probe child");
         let cancel = AtomicBool::new(false);
         assert_eq!(wait_for_probe(child, &cancel, Duration::from_millis(60)).unwrap_err().kind(), io::ErrorKind::TimedOut);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn decoder_error_reports_its_diagnostic_instead_of_reaching_the_end() {
+        let (send, frames) = mpsc::sync_channel(1);
+        let (report, diagnostics) = mpsc::sync_channel(1);
+        let mut video = Video::from_frames("clip.mp4".into(), Probe { width: 2, height: 2, seconds: Some(20.0), sound: false }, frames);
+        let mut child = Command::new("sh").args(["-c", "exit 42"]).spawn().expect("test process");
+        assert!(!child.wait().expect("exit status").success());
+        video.pictures = Some(child);
+        video.diagnostics = Some(diagnostics);
+        report.send(b"Cannot decode clip.mp4".to_vec()).expect("test diagnostic");
+        drop(send);
+        video.from = 3.0;
+        assert!(video.take_frame().is_none());
+        assert!(!video.ended && !video.playing());
+        assert_eq!(video.position(), 3.0);
+        let problem = video.take_playback_error().expect("decoder error");
+        assert!(problem.contains("42") && problem.contains("Cannot decode") && !problem.contains("clip.mp4"), "{problem}");
     }
 
     #[test]

@@ -362,11 +362,15 @@
 - file: vendor/eframe/src/web/events.rs
   find: 'fn install_pointerdown\('
   replace: |2-
+    fn pen_touch_id(event: &web_sys::PointerEvent) -> egui::TouchId {
+        egui::TouchId((1_u64 << 32) | u64::from(event.pointer_id() as u32))
+    }
+
     // Use the same canvas coordinates for the real pen and its companion pointer.
     fn push_pen_contact(runner: &mut AppRunner, event: &web_sys::PointerEvent, phase: egui::TouchPhase, pos: egui::Pos2) {
         runner.input.raw.events.push(egui::Event::Touch {
             device_id: egui::TouchDeviceId(1),
-            id: egui::TouchId((1_u64 << 32) | u64::from(event.pointer_id() as u32)),
+            id: pen_touch_id(event),
             phase,
             pos,
             force: Some(event.pressure()),
@@ -385,7 +389,21 @@
             }
         })?;
         runner_ref.add_event_listener(target, "pointercancel", |event: web_sys::PointerEvent, runner| {
-            if event.pointer_type() == "pen" && runner.egui_ctx().input(|input| input.any_touches()) {
+            if event.pointer_type() != "pen" {
+                return;
+            }
+            let id = pen_touch_id(&event);
+            // egui does not yet know about a down event queued in this frame.
+            let queued_start = runner.input.raw.events.iter().rev().find_map(|queued| match queued {
+                egui::Event::Touch { device_id, id: touch_id, phase, .. }
+                    if *device_id == egui::TouchDeviceId(1) && *touch_id == id => match phase {
+                        egui::TouchPhase::Start => Some(true),
+                        egui::TouchPhase::End | egui::TouchPhase::Cancel => Some(false),
+                        egui::TouchPhase::Move => None,
+                    },
+                _ => None,
+            });
+            if queued_start.unwrap_or_else(|| runner.egui_ctx().input(|input| input.any_touches())) {
                 let pos = pos_from_mouse_event(runner.canvas(), &event, runner.egui_ctx());
                 push_pen_contact(runner, &event, egui::TouchPhase::Cancel, pos);
                 runner.input.raw.events.push(egui::Event::PointerButton {
