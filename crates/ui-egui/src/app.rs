@@ -162,6 +162,10 @@ const BARS: &str = "\u{2630}";
 /// The ArtCraft community chat. Opened in the browser, never fetched by the app.
 const DISCORD_URL: &str = "https://discord.gg/artcraft";
 
+/// The person's own date and time formats for Insert > Date and Time (issue #657); empty for
+/// NoteCraft's own.
+const DATE_FORMAT_KEY: &str = "date_format";
+const TIME_FORMAT_KEY: &str = "time_format";
 /// Where the pen rack and the tool in hand are remembered between runs.
 const RACK_KEY: &str = "pen_rack";
 /// Which eraser the Draw tab's eraser is (issue #545).
@@ -2224,6 +2228,9 @@ pub struct NoteCraftApp {
     /// A scratch-out gesture rubs out the ink under it (issue #569). Off unless turned on in
     /// Options; kept in the settings.
     scratch_out: bool,
+    /// The date and time formats Insert > Date and Time write with (issue #657). Kept in the
+    /// settings.
+    date_formats: backstage::DateFormats,
     /// The boxes selected on the open page as of this frame, for Draw > Group and Ungroup
     /// (#738), which run where the selection itself cannot be read.
     boxes_picked: Vec<usize>,
@@ -2394,6 +2401,10 @@ impl NoteCraftApp {
         let session_auto_shapes = session.settings.get("auto_shapes").is_some_and(|v| v.trim() == "true");
         let session_eraser = session.settings.get(ERASER_KEY).and_then(|v| crate::inkpad::Eraser::parse(&v)).unwrap_or_default();
         let session_scratch_out = session.settings.get(SCRATCH_OUT_KEY).is_some_and(|v| v.trim() == "true");
+        let session_date_formats = backstage::DateFormats {
+            date: session.settings.get(DATE_FORMAT_KEY).map(|v| v.trim().to_string()).unwrap_or_default(),
+            time: session.settings.get(TIME_FORMAT_KEY).map(|v| v.trim().to_string()).unwrap_or_default(),
+        };
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         let captions = live_captions::Captions::new(&session.settings);
         let session_settings_groups = session.settings.get(crate::ribbon_custom::KEY).unwrap_or_default();
@@ -2566,6 +2577,7 @@ impl NoteCraftApp {
             auto_shapes: session_auto_shapes,
             eraser: session_eraser,
             scratch_out: session_scratch_out,
+            date_formats: session_date_formats,
             boxes_picked: Vec::new(),
             page_prefs: session_page_prefs,
             auto_switch: session_auto_switch,
@@ -7340,6 +7352,7 @@ impl NoteCraftApp {
                 self.ui_scale,
                 self.auto_switch,
                 self.scratch_out,
+                &self.date_formats,
                 self.page_prefs,
                 &quick_notes,
                 self.update_check_off,
@@ -7405,6 +7418,17 @@ impl NoteCraftApp {
                 }
                 backstage::Act::SetUiScale(percent) => self.set_ui_scale(percent),
                 backstage::Act::SetQuickNotesSection(section) => self.set_quick_notes_section(section.as_deref()),
+                backstage::Act::SetDateFormats(formats) => {
+                    let saved = self
+                        .session
+                        .settings
+                        .set(DATE_FORMAT_KEY, formats.date.trim())
+                        .and_then(|()| self.session.settings.set(TIME_FORMAT_KEY, formats.time.trim()));
+                    match saved {
+                        Ok(()) => self.date_formats = formats,
+                        Err(e) => self.complain(&e.to_string()),
+                    }
+                }
                 backstage::Act::SetScratchOut(on) => match self.session.settings.set(SCRATCH_OUT_KEY, if on { "true" } else { "false" }) {
                     Ok(()) => {
                         self.scratch_out = on;
@@ -8180,6 +8204,7 @@ impl NoteCraftApp {
         self.boxes_picked = self.editor.as_ref().map(|e| crate::containers::selected_boxes(ui.ctx(), &e.dir)).unwrap_or_default();
         let (can_group, can_ungroup) = self.group_offers();
         let view = ribbon::View {
+            date_formats: &self.date_formats,
             can_group,
             can_ungroup,
             custom_groups: &self.custom_groups,
@@ -8714,10 +8739,12 @@ impl NoteCraftApp {
                 "equation" => self.insert_in_page("$E = mc^2$"),
                 "date" | "time" | "datetime" => {
                     let now = notecraft_model::time::iso_now();
+                    // In the person's own formats when they chose some in Options (issue #657).
+                    let formats = &self.date_formats;
                     let stamp = match what {
-                        "time" => notecraft_model::time::clock_from_iso(&now),
-                        "datetime" => notecraft_model::time::long_from_iso(&now),
-                        _ => notecraft_model::time::date_from_iso(&now),
+                        "time" => notecraft_model::time::inserted_time(&now, &formats.time),
+                        "datetime" => notecraft_model::time::inserted_date_and_time(&now, &formats.date, &formats.time),
+                        _ => notecraft_model::time::inserted_date(&now, &formats.date),
                     };
                     self.insert_in_page(&stamp.unwrap_or(now));
                 }

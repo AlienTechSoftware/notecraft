@@ -639,6 +639,7 @@ impl Lab {
     fn ribbon_view(&self) -> ribbon::View<'_> {
         ribbon::View {
             layout: ribbon::Layout::Classic,
+            date_formats: Default::default(),
             split_panes: false,
             always_on_top: false,
             docked: false,

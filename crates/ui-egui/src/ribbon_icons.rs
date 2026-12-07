@@ -155,7 +155,9 @@ pub fn shapes(rect: Rect, mark: Mark, color: Color32) -> Vec<Shape> {
     let fill = |pts: &[(f32, f32)]| Shape::convex_polygon(pts.iter().map(|&(x, y)| g.p(x, y)).collect(), color, Stroke::NONE);
     match mark {
         Mark::ToDo => vec![closed(&[(4.0, 5.0), (20.0, 5.0), (20.0, 19.0), (4.0, 19.0)]), path(&[(7.5, 12.0), (10.5, 15.5), (16.5, 8.5)])],
-        // A five pointed star, filled.
+        // A five pointed star, filled. A star is not convex, and egui fills only convex shapes
+        // truly: drawn as one, its points were cut off into a lopsided blob (issue #751). It is
+        // the inner pentagon and a triangle for each point instead.
         Mark::Important => {
             let mut pts = Vec::new();
             for i in 0..10 {
@@ -163,7 +165,12 @@ pub fn shapes(rect: Rect, mark: Mark, color: Color32) -> Vec<Shape> {
                 let r = if i % 2 == 0 { 8.5 } else { 3.6 };
                 pts.push((12.0 + a.cos() * r, 12.0 + a.sin() * r));
             }
-            vec![fill(&pts)]
+            let inner: Vec<(f32, f32)> = pts.iter().skip(1).step_by(2).copied().collect();
+            let mut star = vec![fill(&inner)];
+            for i in (0..10).step_by(2) {
+                star.push(fill(&[pts[(i + 9) % 10], pts[i], pts[i + 1]]));
+            }
+            star
         }
         Mark::Question => vec![
             path(&[(8.0, 8.5), (9.5, 6.0), (13.5, 6.0), (15.0, 8.5), (14.0, 11.0), (12.0, 12.5), (12.0, 14.5)]),
@@ -300,6 +307,32 @@ mod tests {
         for (i, (a, da)) in drawings.iter().enumerate() {
             for (b, db) in drawings.iter().skip(i + 1) {
                 assert_ne!(da, db, "{} and {} are the same drawing", a.name(), b.name());
+            }
+        }
+    }
+
+    /// Issue #751: egui fills a polygon truly only when it is convex. The Important star was
+    /// filled as one ten-point polygon and drew as a lopsided blob. Every filled shape of every
+    /// mark is convex.
+    #[test]
+    fn every_filled_shape_is_convex() {
+        let rect = Rect::from_min_size(Pos2::ZERO, vec2(20.0, 20.0));
+        for mark in Mark::ALL {
+            for shape in shapes(rect, mark, Color32::BLACK) {
+                let Shape::Path(path) = shape else { continue };
+                if !path.closed || path.fill == Color32::TRANSPARENT || path.points.len() < 4 {
+                    continue;
+                }
+                let n = path.points.len();
+                let turns: Vec<f32> = (0..n)
+                    .map(|i| {
+                        let (a, b, c) = (path.points[i], path.points[(i + 1) % n], path.points[(i + 2) % n]);
+                        (b - a).x * (c - b).y - (b - a).y * (c - b).x
+                    })
+                    .filter(|turn| turn.abs() > 1e-3)
+                    .collect();
+                let convex = turns.iter().all(|t| *t > 0.0) || turns.iter().all(|t| *t < 0.0);
+                assert!(convex, "{} fills a shape that is not convex: {:?}", mark.name(), path.points);
             }
         }
     }

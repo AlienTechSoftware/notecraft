@@ -746,6 +746,8 @@ fn first_grid_line(min: f32, anchor: f32, step: f32) -> f32 {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct View<'a> {
     pub layout: Layout,
+    /// The date and time formats Insert > Date and Time write with (issue #657).
+    pub date_formats: &'a crate::backstage::DateFormats,
     /// The groups of commands the person made, on the tabs they chose (issue #568).
     pub custom_groups: &'a [crate::ribbon_custom::Group],
     /// True when the side panel is two columns.
@@ -881,6 +883,10 @@ const BIG: f32 = 50.0;
 const BIG_PAD: f32 = 12.0;
 const SMALL_W: f32 = 30.0;
 const SMALL_H: f32 = 18.0;
+/// Basic Text's two rows in the Classic ribbon: the room above the first and between the two,
+/// so they take the height Clipboard's three rows take (issue #751).
+const BASIC_TEXT_TOP: f32 = 4.0;
+const BASIC_TEXT_ROW_GAP: f32 = 12.0;
 /// Where the group's name sits above the ribbon's bottom edge.
 const GROUP_NAME_Y: f32 = 10.0;
 /// How far the tool in use sinks into the rack.
@@ -1008,7 +1014,7 @@ fn simplified_tab(ui: &mut Ui, chosen: &str, source: bool, view: &View<'_>, form
             strip_button(ui, SplitIcon::Mark(Mark::Bold), label, label, true, t)
         })
         .inner;
-    command_popup(&basic, acts, |ui, acts| home_basic_text(ui, view, t, acts));
+    command_popup(&basic, acts, |ui, acts| home_basic_text(ui, view, false, t, acts));
 
     let label = crate::tl_id!("ui.styles");
     let styles = strip_button(ui, SplitIcon::Icon(Icon::Page), label, label, true, t);
@@ -1856,7 +1862,9 @@ fn small(ui: &mut Ui, icon: Option<Icon>, letter: &str, label: &str, tip: &str, 
     small_back(&painter, rect, &resp, on, t);
     let live = ui.is_enabled();
     match icon {
-        Some(i) => icons::paint_ribbon(ui, Rect::from_center_size(rect.center(), vec2(16.0, 16.0)), i, if live { t.accent } else { t.muted }),
+        // In the text's colour, as the marks beside them (Bold, Italic) are: drawn in the accent
+        // colour, Quote, Link and Code stood out from their row in a different hue (issue #751).
+        Some(i) => icons::paint_ribbon(ui, Rect::from_center_size(rect.center(), vec2(16.0, 16.0)), i, if live { t.text } else { t.muted }),
         None => {
             painter.text(rect.center(), Align2::CENTER_CENTER, letter, egui::FontId::proportional(12.5), if live { t.strong } else { t.muted });
         }
@@ -1865,6 +1873,26 @@ fn small(ui: &mut Ui, icon: Option<Icon>, letter: &str, label: &str, tip: &str, 
     let name = label.to_string();
     resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, on, name.clone()));
     resp.on_hover_text(tip)
+}
+
+/// Subscript or superscript: an x with a small 2 set below or above it, as Office draws them.
+/// They were the letters "x2" and "x^2", which read as text rather than as the marks they make
+/// (issue #751).
+// i18n-ui-text: label
+fn script_button(ui: &mut Ui, raised: bool, label: &str, on: bool, t: &Tokens) -> egui::Response {
+    let label = crate::tl!(label);
+    let (rect, resp) = ui.allocate_exact_size(vec2(SMALL_W, SMALL_H), Sense::click());
+    let painter = ui.painter_at(rect);
+    small_back(&painter, rect, &resp, on, t);
+    let colour = if ui.is_enabled() { t.text } else { t.muted };
+    let x = rect.center() + vec2(-2.5, 0.0);
+    painter.text(x, Align2::CENTER_CENTER, "x", egui::FontId::proportional(13.0), colour);
+    let two = egui::pos2(x.x + 6.5, if raised { rect.center().y - 4.0 } else { rect.center().y + 4.0 });
+    painter.text(two, Align2::CENTER_CENTER, "2", egui::FontId::proportional(8.5), colour);
+    let enabled = ui.is_enabled();
+    let name = label.to_string();
+    resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, on, name.clone()));
+    resp.on_hover_text(label)
 }
 
 /// A setting that is on or off, shown as a box with a tick and its name (issue #376), so the
@@ -1992,7 +2020,7 @@ fn home_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             }
         });
     });
-    group(ui, crate::tl_id!("ui.basic_text"), t, |ui| home_basic_text(ui, view, t, acts));
+    group(ui, crate::tl_id!("ui.basic_text"), t, |ui| home_basic_text(ui, view, true, t, acts));
     group(ui, crate::tl_id!("ui.styles"), t, |ui| {
         gallery(ui, "styles", view.style, t, acts, |ui, acts| {
             // The box shows two rows, as OneNote's does: the first two, or, when the caret is in
@@ -2129,13 +2157,19 @@ fn update_font_boxes(ui: &Ui, view: &View<'_>) {
     ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(crate::floating::FONT_BOXES_KEY), boxes));
 }
 
-/// Basic Text is shared by the Classic group and its Simplified popup.
-fn home_basic_text(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
+/// Basic Text is shared by the Classic group and its Simplified popup. In the group (`spread`),
+/// its two rows are set apart down the group's height, as Office sets them: packed at the top,
+/// they left a band of empty ribbon under them beside the three rows of Clipboard (issue #751).
+fn home_basic_text(ui: &mut Ui, view: &View<'_>, spread: bool, t: &Tokens, acts: &mut Vec<Act>) {
     if !view.text_editable {
         ui.disable();
     }
     let boxes: crate::floating::FontBoxes = ui.data(|d| d.get_temp(egui::Id::new(crate::floating::FONT_BOXES_KEY))).unwrap_or_default();
     rows(ui, |ui| {
+        if spread {
+            ui.spacing_mut().item_spacing.y = BASIC_TEXT_ROW_GAP;
+            ui.add_space(BASIC_TEXT_TOP);
+        }
         ui.horizontal(|ui| {
             let family_out = crate::combo::show(
                 ui,
@@ -2233,12 +2267,10 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
             if mark_button(ui, Mark::Strike, crate::tl_id!("ui.strikethrough"), crate::tl_id!("ui.strike_through"), view.marks.strike, t).clicked() {
                 acts.push(Act::Mark("strike"));
             }
-            // i18n-exempt: x2 is the compact mathematical symbol for subscript.
-            if small(ui, None, "x2", crate::tl_id!("ui.subscript"), crate::tl_id!("ui.subscript"), view.marks.subscript, t).clicked() {
+            if script_button(ui, false, crate::tl_id!("ui.subscript"), view.marks.subscript, t).clicked() {
                 acts.push(Act::Mark("subscript"));
             }
-            // i18n-exempt: x^2 is the compact mathematical symbol for superscript.
-            if small(ui, None, "x^2", crate::tl_id!("ui.superscript"), crate::tl_id!("ui.superscript"), view.marks.superscript, t).clicked() {
+            if script_button(ui, true, crate::tl_id!("ui.superscript"), view.marks.superscript, t).clicked() {
                 acts.push(Act::Mark("superscript"));
             }
             colour_palette(ui, true, view.text_highlight, view.text_highlight_mixed, t, acts);
@@ -2262,7 +2294,9 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
 /// Keep page and paragraph direction reachable from a secondary Home control.
 fn page_setup_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
     let label = crate::tl_id!("ui.page_setup");
-    let response = small_labeled_icon(ui, Icon::DirLtr, label, label, t);
+    // A sheet, as the page it sets up: the reading-direction lines read as a text command
+    // beside Quote, Link and Code (issue #751).
+    let response = small_labeled_icon(ui, Icon::Page, label, label, t);
     egui::Popup::menu(&response).show(|ui| {
         rows(ui, |ui| {
             ui.horizontal(|ui| {
@@ -3393,15 +3427,19 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             crate::i18n::format_message_id("ui.stamp_tip_example", &[("what", crate::tl!(what)), ("example", &example.unwrap_or_default())])
         };
         rows(ui, |ui| {
-            let date_tip = tip(crate::tl_id!("ui.today_s_date"), notecraft_model::time::date_from_iso(&now));
+            let formats = view.date_formats;
+            let date_tip = tip(crate::tl_id!("ui.today_s_date"), notecraft_model::time::inserted_date(&now, &formats.date));
             if small_labeled_icon(ui, Icon::Calendar, crate::tl_id!("ui.date"), &date_tip, t).clicked() {
                 acts.push(Act::Insert("date"));
             }
-            let time_tip = tip(crate::tl_id!("ui.the_time_now"), notecraft_model::time::clock_from_iso(&now));
+            let time_tip = tip(crate::tl_id!("ui.the_time_now"), notecraft_model::time::inserted_time(&now, &formats.time));
             if small_labeled_icon(ui, Icon::Clock, crate::tl_id!("ui.time"), &time_tip, t).clicked() {
                 acts.push(Act::Insert("time"));
             }
-            let both_tip = tip(crate::tl_id!("ui.both_as_the_page_s_own_stamp_is_written"), notecraft_model::time::long_from_iso(&now));
+            let both_tip = tip(
+                crate::tl_id!("ui.both_as_the_page_s_own_stamp_is_written"),
+                notecraft_model::time::inserted_date_and_time(&now, &formats.date, &formats.time),
+            );
             if small_labeled_icon(ui, Icon::Calendar, crate::tl_id!("ui.date_and_time"), &both_tip, t).clicked() {
                 acts.push(Act::Insert("datetime"));
             }

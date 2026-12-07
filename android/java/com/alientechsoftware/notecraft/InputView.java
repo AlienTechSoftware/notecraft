@@ -1,11 +1,14 @@
 package com.alientechsoftware.notecraft;
 
 import android.content.Context;
+import android.os.Build;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Selection;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -43,8 +46,15 @@ final class InputView extends View {
     private static final StringBuilder PENDING = new StringBuilder();
     private static boolean signalled;
 
+    /** How many times a show the keyboard ignored is asked again, and how far apart. */
+    private static final int SHOW_TRIES = 5;
+    private static final long SHOW_RETRY_MS = 80;
+
     private boolean wanted;
     private int generation;
+    private int showTries;
+    /** Shows the keyboard again when a show came before the keyboard was ready for it. */
+    private final Runnable showAgain = this::showKeyboard;
 
     InputView(Context context) {
         super(context);
@@ -88,12 +98,40 @@ final class InputView extends View {
                 requestFocus();
                 keyboard.restartInput(this);
             }
-            keyboard.showSoftInput(this, 0);
+            showTries = SHOW_TRIES;
+            showKeyboard();
         } else if (wanted) {
             wanted = false;
             generation++;
+            removeCallbacks(showAgain);
             keyboard.hideSoftInputFromWindow(getWindowToken(), 0);
             keyboard.restartInput(this);
+        }
+    }
+
+    /**
+     * Asks for the keyboard (issue #727). On Android 11 and later the window's insets controller
+     * asks too: Samsung Keyboard did not come up for showSoftInput alone. A show that comes while
+     * the keyboard is still binding to a restarted connection is refused, so a refused one is
+     * asked again a moment later, a few times.
+     */
+    private void showKeyboard() {
+        removeCallbacks(showAgain);
+        InputMethodManager keyboard = keyboard();
+        if (keyboard == null || !wanted) {
+            return;
+        }
+        if (!hasFocus()) {
+            requestFocus();
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController insets = getWindowInsetsController();
+            if (insets != null) {
+                insets.show(WindowInsets.Type.ime());
+            }
+        }
+        if (!keyboard.showSoftInput(this, 0) && showTries-- > 0) {
+            postDelayed(showAgain, SHOW_RETRY_MS);
         }
     }
 
@@ -104,7 +142,8 @@ final class InputView extends View {
         if (keyboard != null && wanted) {
             requestFocus();
             keyboard.restartInput(this);
-            keyboard.showSoftInput(this, 0);
+            showTries = SHOW_TRIES;
+            showKeyboard();
         }
     }
 

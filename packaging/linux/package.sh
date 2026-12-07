@@ -136,11 +136,39 @@ if has_format appimage; then
     APPDIR="$WORK/NoteCraft.AppDir"
     cp -R "$STAGE" "$APPDIR"
     install -Dm755 "$ROOT/packaging/linux/AppRun" "$APPDIR/AppRun"
-    sed 's/^Exec=.*/Exec=AppRun %U/; s/^TryExec=.*/TryExec=AppRun/' \
-        "$ROOT/packaging/linux/com.alientechsoftware.notecraft.desktop" > "$APPDIR/com.alientechsoftware.notecraft.desktop"
+    # AppImage managers (AppImageUpdate, AppManager) find newer releases from the update information
+    # embedded in the image and the .zsync file published beside it (issue #743). The release
+    # assets are named notecraft-<version>-linux-<arch>.AppImage, so the pattern matches any version.
+    # Set APPIMAGE_UPDATE_REPO to "" to build an image without update information.
+    UPDATE_REPO="${APPIMAGE_UPDATE_REPO-${GITHUB_REPOSITORY:-AlienTechSoftware/notecraft}}"
+    HOMEPAGE="https://github.com/${UPDATE_REPO:-AlienTechSoftware/notecraft}"
+    {
+        sed 's/^Exec=.*/Exec=AppRun %U/; s/^TryExec=.*/TryExec=AppRun/' \
+            "$ROOT/packaging/linux/com.alientechsoftware.notecraft.desktop"
+        echo "X-AppImage-Name=NoteCraft"
+        echo "X-AppImage-Version=$VERSION"
+        echo "X-AppImage-Arch=$ARCH"
+        echo "X-AppImage-Homepage=$HOMEPAGE"
+        if [ -n "$UPDATE_REPO" ]; then
+            echo "X-AppImage-UpdateURL=$HOMEPAGE"
+        fi
+    } > "$APPDIR/com.alientechsoftware.notecraft.desktop"
     install -Dm644 "$ROOT/assets/brand/notecraft-256.png" "$APPDIR/com.alientechsoftware.notecraft.png"
-    (cd "$DIST" && appimagetool "$APPDIR" "$DIST/$BASENAME.AppImage")
+    UPDATE_ARGS=()
+    if [ -n "$UPDATE_REPO" ]; then
+        UPDATE_ARGS=(--updateinformation "gh-releases-zsync|${UPDATE_REPO%%/*}|${UPDATE_REPO#*/}|latest|notecraft-*-linux-$ARCH.AppImage.zsync")
+    fi
+    rm -f "$DIST/$BASENAME.AppImage" "$DIST/$BASENAME.AppImage.zsync"
+    (cd "$DIST" && appimagetool "${UPDATE_ARGS[@]}" "$APPDIR" "$DIST/$BASENAME.AppImage")
     echo "wrote $DIST/$BASENAME.AppImage"
+    if [ -n "$UPDATE_REPO" ]; then
+        # appimagetool writes the .zsync itself when it can; otherwise zsyncmake does.
+        if [ ! -f "$DIST/$BASENAME.AppImage.zsync" ]; then
+            need_command zsyncmake
+            (cd "$DIST" && zsyncmake -u "$BASENAME.AppImage" -o "$BASENAME.AppImage.zsync" "$BASENAME.AppImage")
+        fi
+        echo "wrote $DIST/$BASENAME.AppImage.zsync"
+    fi
 fi
 
 "$STAGE/usr/bin/notecraft" --version
