@@ -164,16 +164,21 @@ jobs:
           echo "CPUs: $(nproc)"
           free -h
           df -h /
-      - name: Build workspace
+      - name: Build workspace and tests
         if: matrix.platform != 'macos'
-        # Keep the running xtask timing wrapper out of its own build on Windows. Build xtask
-        # in the next step so the workflow still builds the complete workspace.
-        run: cargo xtask devx-time build -- cargo build --workspace --exclude xtask --locked --timings
+        # Built once, as the tests run: every target, with the tests' features. A plain build
+        # resolves features without the tests' dev-dependencies, so the test step compiled the UI
+        # crate and its neighbours a second time (#397). Keep the running xtask timing wrapper out
+        # of its own build on Windows. Build xtask in the next step so the workflow still builds
+        # the complete workspace.
+        run: cargo xtask devx-time build -- cargo build --workspace --exclude xtask --all-targets --locked --features notecraft/voice --timings
       - name: Build xtask
         if: matrix.platform != 'macos'
         run: cargo build -p xtask --locked
-      - name: Check default-feature workspace (macOS)
-        if: matrix.platform == 'macos'
+      # The build above has the voice feature on, so the default-feature workspace is checked on
+      # its own. On Linux the clippy job checks it, every target included.
+      - name: Check default-feature workspace
+        if: matrix.platform != 'linux'
         run: cargo xtask devx-time check -- cargo check --workspace --locked --timings
       # A single feature selection covers workspace, UI and dictation tests.
       - name: Run workspace and voice tests with infrastructure-only retry (Linux)

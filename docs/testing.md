@@ -156,8 +156,11 @@ retries and timeouts.
 
 [`ci.yml`](../.github/workflows/ci.yml) runs the same gates on every pull request and on main:
 fmt, clippy, the static checks, coverage, and a build and test on Linux, Windows and macOS.
-The desktop jobs build the default features and then run the workspace tests with
-`notecraft/voice` enabled. The UI and voice tests share that test build.
+The desktop jobs build every target once with `notecraft/voice` enabled, as the tests run, and
+then run the workspace tests from that build. The UI and voice tests share it. The
+default-feature workspace is checked on its own: by `cargo check` on Windows and macOS, and by
+the clippy job on Linux. A plain `cargo build` before the tests resolved features without the
+tests' dev-dependencies, so the test step compiled the UI crate a second time.
 
 - **Prose-only pull requests skip the Rust jobs.** When every changed path is top-level
   Markdown, `SKILLS/`, `work/`, or `docs/` other than the files tests read (`docs/demo/`,
