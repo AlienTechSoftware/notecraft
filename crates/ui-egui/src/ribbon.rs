@@ -980,6 +980,7 @@ fn command_strip(ui: &mut Ui, key: egui::Id, t: &Tokens, add: impl FnOnce(&mut U
     if let Some(x) = jump {
         area = area.horizontal_scroll_offset(x);
     }
+    let center_pad = ui.data(|d| d.get_temp::<f32>(key.with("center-pad"))).unwrap_or(0.0);
     let out = area
         .id_salt(key)
         // The ribbon is an Office-style command band, not a document scroller.  A
@@ -990,7 +991,7 @@ fn command_strip(ui: &mut Ui, key: egui::Id, t: &Tokens, add: impl FnOnce(&mut U
         .scroll_source(egui::scroll_area::ScrollSource { drag: finger_drag(ui.ctx()), ..egui::scroll_area::ScrollSource::default() })
         .show(ui, |ui| {
             ui.horizontal_top(|ui| {
-                ui.add_space(4.0);
+                ui.add_space(4.0 + center_pad);
                 add(ui);
             });
         });
@@ -1006,6 +1007,15 @@ fn command_strip(ui: &mut Ui, key: egui::Id, t: &Tokens, add: impl FnOnce(&mut U
         });
     } else {
         ui.data_mut(|d| d.remove::<f32>(last_id));
+    }
+    // When groups fit with spare room, center them as OneNote does (issue #751).
+    let spare = (out.content_size.x - out.inner_rect.width()).max(0.0);
+    if spare < 1.0 && out.content_size.x < out.inner_rect.width() - 20.0 {
+        // Content fits with at least 20px to spare; center it next frame.
+        let center_pad = (out.inner_rect.width() - out.content_size.x) / 2.0;
+        ui.data_mut(|d| d.insert_temp(key.with("center-pad"), center_pad));
+    } else {
+        ui.data_mut(|d| d.remove::<f32>(key.with("center-pad")));
     }
 }
 
