@@ -219,6 +219,12 @@ release's `SHA256SUMS.txt`), and puts it in place:
 The updater finds files by these name endings, so **renaming a release file breaks updates
 for that platform**. A download that does not match its checksum is deleted and never run.
 
+Each AppImage also carries `gh-releases-zsync` update information and `X-AppImage-*` desktop
+entry keys, with its version taken from `Cargo.toml`. Its `.AppImage.zsync` file is published
+beside it, so AppImageUpdate and AppImage managers such as AppManager can find and apply newer
+releases (issue #743). `APPIMAGE_UPDATE_REPO` names the repository the information points at
+(by default the one the workflow runs in); set it empty to build an AppImage without it.
+
 ## Signing
 
 `packaging/windows/sign.ps1` signs with `WINDOWS_CERTIFICATE` (a base64 PFX) or with Azure Trusted

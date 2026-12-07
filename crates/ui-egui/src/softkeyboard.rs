@@ -56,6 +56,81 @@ impl Decoder {
     }
 }
 
+/// What the platform's keyboard is asked to do after a frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Request {
+    Show,
+    Hide,
+    /// Start the keyboard afresh for a new caret, showing it if it was put away.
+    Restart,
+}
+
+/// Frames after a tap lifts during which the caret settles into the block it landed in. A tap
+/// has already started the keyboard afresh, so the move does not do it again.
+const SETTLE_FRAMES: u8 = 3;
+
+/// Decides, frame by frame, when the soft keyboard is shown, hidden or started afresh (issues
+/// #727, #756).
+///
+/// When a tap moves the caret to another block, egui's focus is on no widget for a frame between
+/// the old block and the new one. Taking each change of focus for a new text box restarted the
+/// keyboard two or three times for one tap, and Samsung Keyboard put itself away under that: it
+/// came up while the finger was held and went as it lifted. Here a tap starts the keyboard
+/// afresh once, a frame with no focus while the keyboard is wanted changes nothing, and the
+/// block the caret settles in after the tap is not a second restart.
+#[derive(Debug, Default)]
+pub struct Tracker {
+    shown: bool,
+    /// The widget that last had the keyboard.
+    target: Option<egui::Id>,
+    /// A finger or a button is down after a tap restarted the keyboard.
+    touching: bool,
+    /// Frames left for the caret to settle after the tap lifted.
+    settling: u8,
+}
+
+impl Tracker {
+    /// Whether the keyboard was wanted after the last frame.
+    pub fn shown(&self) -> bool {
+        self.shown
+    }
+
+    /// A finger or a button came down. With the keyboard up, the caret is about to move, so the
+    /// keyboard starts afresh now, once.
+    pub fn pressed(&mut self) -> Option<Request> {
+        if !self.shown {
+            return None;
+        }
+        self.touching = true;
+        self.settling = SETTLE_FRAMES;
+        Some(Request::Restart)
+    }
+
+    /// The finger or button lifted: the caret lands within the next few frames.
+    pub fn lifted(&mut self) {
+        self.touching = false;
+    }
+
+    /// After a frame: whether the window wants the keyboard, and the widget with the focus.
+    pub fn frame(&mut self, wanted: bool, focus: Option<egui::Id>, keyboard_navigation: bool) -> Option<Request> {
+        let request = if wanted != self.shown {
+            Some(if wanted { Request::Show } else { Request::Hide })
+        } else if wanted && focus.is_some() && focus != self.target && (self.settling == 0 || keyboard_navigation) {
+            Some(Request::Restart)
+        } else {
+            None
+        };
+        self.shown = wanted;
+        if focus.is_some() || !wanted {
+            self.target = focus;
+        }
+        if !self.touching {
+            self.settling = self.settling.saturating_sub(1);
+        }
+        request
+    }
+}
+
 /// `<keycode>,<1|0>,<meta>` as an egui key event, for the keys egui names.
 fn key_event(payload: &str) -> Option<Event> {
     let mut fields = payload.split(',');
@@ -174,6 +249,58 @@ mod tests {
         let events = decoder.events("k21,1,4097");
         let Some(Event::Key { key: Key::ArrowLeft, modifiers, .. }) = events.first() else { panic!("no arrow key: {events:?}") };
         assert!(modifiers.shift && modifiers.ctrl && modifiers.command && !modifiers.alt);
+    }
+
+    /// Issue #756: a tap that moves the caret to another block restarts the keyboard once and
+    /// never hides it, though egui's focus is on nothing for a frame between the two blocks.
+    #[test]
+    fn a_tap_to_another_block_restarts_the_keyboard_once_and_keeps_it_up() {
+        let (first, second) = (Some(egui::Id::new("block 0")), Some(egui::Id::new("block 2")));
+        let mut keyboard = Tracker::default();
+        assert_eq!(keyboard.frame(true, first, false), Some(Request::Show), "the caret asks for it");
+        assert_eq!(keyboard.frame(true, first, false), None);
+        let mut requests = vec![keyboard.pressed()];
+        for _ in 0..30 {
+            requests.push(keyboard.frame(true, first, false)); // the finger is held
+        }
+        keyboard.lifted();
+        // As the harness saw it: no focus for the frame the tap lifts, then the new block.
+        for focus in [None, second, second, second, second] {
+            requests.push(keyboard.frame(true, focus, false));
+        }
+        let asked: Vec<Request> = requests.into_iter().flatten().collect();
+        assert_eq!(asked, vec![Request::Restart], "one restart, and nothing hides it");
+        assert!(keyboard.shown());
+    }
+
+    /// Moving the caret to another block without a tap (Enter, an arrow key) still starts the
+    /// keyboard afresh, and losing the caret puts it away.
+    #[test]
+    fn a_new_block_without_a_tap_restarts_and_losing_the_caret_hides() {
+        let (first, second) = (Some(egui::Id::new("block 0")), Some(egui::Id::new("block 1")));
+        let mut keyboard = Tracker::default();
+        assert_eq!(keyboard.pressed(), None, "a tap with the keyboard down asks nothing");
+        keyboard.lifted();
+        assert_eq!(keyboard.frame(true, first, false), Some(Request::Show));
+        assert_eq!(keyboard.frame(true, None, false), None, "a frame with no focus changes nothing");
+        assert_eq!(keyboard.frame(true, first, false), None, "the same block is not a new one");
+        assert_eq!(keyboard.frame(true, second, false), Some(Request::Restart));
+        assert_eq!(keyboard.frame(false, None, false), Some(Request::Hide));
+        assert_eq!(keyboard.frame(true, first, false), Some(Request::Show), "and it comes back with the caret");
+    }
+
+    #[test]
+    fn keyboard_navigation_restarts_during_tap_settling() {
+        let first = Some(egui::Id::new("block 0"));
+        let second = Some(egui::Id::new("block 1"));
+        let third = Some(egui::Id::new("block 2"));
+        let mut keyboard = Tracker::default();
+        assert_eq!(keyboard.frame(true, first, false), Some(Request::Show));
+        assert_eq!(keyboard.pressed(), Some(Request::Restart));
+        keyboard.lifted();
+        assert_eq!(keyboard.frame(true, second, false), None, "the tap already restarted");
+        assert_eq!(keyboard.frame(true, third, true), Some(Request::Restart), "a subsequent key gets its own restart");
+        assert_eq!(keyboard.frame(true, third, false), None);
     }
 
     #[test]
