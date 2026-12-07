@@ -63,8 +63,8 @@ impl Dab {
 }
 
 /// What was drawing. The nibs OneNote offers under its Add button, and what each one
-/// means here. They differ in two things only: how see-through the ink is, and how much of
-/// the width the lightest touch still lays down.
+/// means here. They differ in how see-through the ink is, how much of the width the lightest
+/// touch still lays down, and the shape of the nib ([`shape::nib`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tool {
     /// Opaque, and the width follows the pressure.
@@ -73,12 +73,15 @@ pub enum Tool {
     /// See-through and flat: a highlighter does not thin when pressed lightly, and it is
     /// drawn under the words rather than over them.
     Highlighter,
-    /// Opaque and thin, with less of a swell than the pen.
+    /// Thin, with less of a swell than the pen, and grainy: its edge wavers where graphite
+    /// catches the paper, and the line is a little see-through, as graphite is.
     Pencil,
     /// A split nib: it answers pressure more than a pen does, so a light hand gives a
-    /// hairline and a firm one a broad stroke.
+    /// hairline and a firm one a broad stroke. Its nib is flat and slanted, so a stroke down
+    /// and to the right is broad and one up and to the right a hairline, as in calligraphy.
     FountainPen,
-    /// A loaded brush: the widest range of all, nearly nothing at a touch.
+    /// A loaded brush: the widest range of all, nearly nothing at a touch, and each stroke
+    /// comes to a point at both ends however evenly it is pressed.
     BrushPen,
 }
 
@@ -113,7 +116,8 @@ impl Tool {
     /// How see-through the ink is, 0 to 1.
     pub fn opacity(self) -> f32 {
         match self {
-            Tool::Pen | Tool::Pencil | Tool::FountainPen | Tool::BrushPen => 1.0,
+            Tool::Pen | Tool::FountainPen | Tool::BrushPen => 1.0,
+            Tool::Pencil => 0.85,
             Tool::Highlighter => 0.4,
         }
     }
@@ -635,6 +639,8 @@ mod tests {
         assert!(Tool::Pen.floor() < Tool::Pencil.floor());
         assert!(Tool::Pencil.floor() < Tool::Highlighter.floor());
         assert!(Tool::Highlighter.opacity() < Tool::Pen.opacity(), "a highlighter is see-through");
+        // Graphite is a little see-through, but far less than a highlighter (#745).
+        assert!(Tool::Pencil.opacity() < Tool::Pen.opacity() && Tool::Pencil.opacity() > 0.7, "graphite is a little see-through");
         assert_eq!(Tool::Highlighter.floor(), 1.0, "and it is a flat chisel, so pressure does not thin it");
     }
 

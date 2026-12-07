@@ -1771,28 +1771,16 @@ fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32) ->
     // Only the outward halves belong to the caps. Full circles would paint translucent
     // ink twice over the ribbon's ends, leaving darker patches within one highlighter stroke.
     // Facing the way the edges arrive, read over the same reach as `shape::sides` (#44).
+    // Each cap is as wide as the ribbon ends, which a nib may have thinned (#745): a brush's
+    // point stays a point rather than growing a round blob.
+    let end = |l: Option<&(f32, f32)>, r: Option<&(f32, f32)>| l.zip(r).map_or(0.0, |(l, r)| (l.0 - r.0).hypot(l.1 - r.1) / 2.0);
+    let (r_first, r_last) = (end(left.first(), right.first()), end(left.last(), right.last()));
     let reach = shape::heading_reach_every(stroke, step).min(line.len().saturating_sub(1)).max(1);
     if let (Some(first), Some(next)) = (line.first(), line.get(reach)) {
-        round_cap(
-            &mut mesh,
-            put(first.x, first.y),
-            vec2(first.x - next.x, first.y - next.y),
-            vec2(-1.0, 0.0),
-            shape::width_at(stroke, first.pressure) / 2.0,
-            feather,
-            colour,
-        );
+        round_cap(&mut mesh, put(first.x, first.y), vec2(first.x - next.x, first.y - next.y), vec2(-1.0, 0.0), r_first, feather, colour);
     }
     if let (Some(before), Some(last)) = (line.len().checked_sub(1 + reach).and_then(|i| line.get(i)), line.last()) {
-        round_cap(
-            &mut mesh,
-            put(last.x, last.y),
-            vec2(last.x - before.x, last.y - before.y),
-            vec2(1.0, 0.0),
-            shape::width_at(stroke, last.pressure) / 2.0,
-            feather,
-            colour,
-        );
+        round_cap(&mut mesh, put(last.x, last.y), vec2(last.x - before.x, last.y - before.y), vec2(1.0, 0.0), r_last, feather, colour);
     }
     Some(egui::Shape::mesh(mesh))
 }
