@@ -904,6 +904,7 @@ pub fn show(
             let mut scaled = stroke.clone();
             scaled.colour = shown_colour(scaled.colour, dark_page);
             scaled.width *= zoom;
+            scaled.brush_trim = scaled.brush_trim.map(|d| d * zoom);
             for dab in &mut scaled.dabs {
                 dab.x *= zoom;
                 dab.y *= zoom;
@@ -1699,6 +1700,7 @@ fn scaled_shape(stroke: &Stroke, zoom: f32, dark_page: bool, feather: f32) -> Op
     let mut scaled = stroke.clone();
     scaled.colour = shown_colour(scaled.colour, dark_page);
     scaled.width *= zoom;
+    scaled.brush_trim = scaled.brush_trim.map(|d| d * zoom);
     for dab in &mut scaled.dabs {
         dab.x *= zoom;
         dab.y *= zoom;
@@ -1722,8 +1724,7 @@ fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32) ->
     let colour = egui::Color32::from_rgb(stroke.colour.0, stroke.colour.1, stroke.colour.2).gamma_multiply(stroke.tool.opacity());
     let put = |x: f32, y: f32| egui::pos2(origin.x + x, origin.y + y);
     // The middle is worked out once, for the ribbon and for the way its ends face.
-    let line = shape::centre_every(stroke, step);
-    let (mut left, mut right) = shape::sides_along(stroke, &line, step);
+    let (line, mut left, mut right) = shape::ribbon_every(stroke, step);
     if step > 0.0 && line.len() > 2 {
         // Drawn at the zoom it is shown at: a point both of whose edges lie within a fraction of a
         // screen point of the edge through the rest is let go. A page of long loops made millions
@@ -1737,8 +1738,8 @@ fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32) ->
         right.retain(|_| kept.next().copied().unwrap_or(true));
     }
     if left.len() < 2 {
-        // A dot: one reading, so there is no ribbon, only a blob.
-        return stroke.dabs.first().map(|d| egui::Shape::circle_filled(put(d.x, d.y), shape::width_at(stroke, d.pressure) / 2.0, colour));
+        // A stationary press has no ribbon; use the dot from the shared centre.
+        return line.first().map(|d| egui::Shape::circle_filled(put(d.x, d.y), shape::width_at(stroke, d.pressure) / 2.0, colour));
     }
     // egui smooths the edges of the shapes it builds itself, but not of a mesh: a ribbon of bare
     // triangles has hard, stair-stepped edges. So each edge gets a fringe one screen pixel wide
@@ -1906,7 +1907,7 @@ fn paint_on_card(painter: &egui::Painter, pad: &mut Pad, zoom: f32, feather: f32
 /// larger the stroke is kept as it is.
 #[cfg(not(target_arch = "wasm32"))]
 fn fewer_readings(stroke: &Stroke, zoom: f32) -> std::borrow::Cow<'_, Stroke> {
-    if zoom >= 1.0 || stroke.dabs.len() < 3 {
+    if zoom >= 1.0 || stroke.dabs.len() < 3 || stroke.tool == notecraft_ink::Tool::BrushPen {
         return std::borrow::Cow::Borrowed(stroke);
     }
     let tolerance = 0.33 / zoom.max(0.01);
@@ -1985,6 +1986,8 @@ struct OutlineKey {
     colour: (u8, u8, u8),
     width: u32,
     gain: u32,
+    fountain_flipped: bool,
+    brush_trim: [u32; 2],
     zoom: u32,
     feather: u32,
     dark_page: bool,
@@ -2008,6 +2011,8 @@ impl OutlineKey {
             colour: (stroke.colour.0, stroke.colour.1, stroke.colour.2),
             width: stroke.width.to_bits(),
             gain: stroke.gain.to_bits(),
+            fountain_flipped: stroke.fountain_flipped,
+            brush_trim: stroke.brush_trim.map(f32::to_bits),
             zoom: zoom.to_bits(),
             feather: feather.to_bits(),
             dark_page,

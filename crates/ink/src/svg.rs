@@ -122,6 +122,13 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
             if (stroke.gain - 1.0).abs() > 0.001 {
                 out.push_str(&format!(" nc:gain=\"{}\"", num(stroke.gain)));
             }
+            if stroke.tool == Tool::FountainPen && stroke.fountain_flipped {
+                out.push_str(" nc:fountain-flipped=\"1\"");
+            }
+            if stroke.tool == Tool::BrushPen && stroke.brush_trim.iter().any(|d| *d > 0.0) {
+                let [before, after] = stroke.brush_trim;
+                out.push_str(&format!(" nc:brush-trim=\"{before},{after}\""));
+            }
             out.push_str(&format!(" nc:dabs=\"{}\"", dabs_text(&stroke.dabs)));
         }
         out.push_str(&format!(" fill=\"{}\"", stroke.colour.hex()));
@@ -203,6 +210,13 @@ pub fn read(text: &str) -> Result<(Drawing, usize), InkError> {
             colour: attr(tag, "fill").and_then(|v| Rgb::parse(&v)).unwrap_or(Rgb::BLACK),
             width: attr(tag, "nc:width").and_then(|v| v.trim().parse().ok()).unwrap_or(3.0),
             gain: attr(tag, "nc:gain").and_then(|v| v.trim().parse().ok()).unwrap_or(1.0),
+            fountain_flipped: attr(tag, "nc:fountain-flipped").is_some_and(|v| v == "1"),
+            brush_trim: attr(tag, "nc:brush-trim")
+                .and_then(|v| {
+                    let (before, after) = v.split_once(',')?;
+                    Some([before.parse().ok()?, after.parse().ok()?])
+                })
+                .unwrap_or_default(),
             dabs: dabs_from(&dabs),
         }
         .sane();

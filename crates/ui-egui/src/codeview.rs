@@ -1024,6 +1024,8 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
 /// The same stroke at a different size, for drawing a whole sheet in a small space.
 fn scale_stroke(stroke: &notecraft_ink::Stroke, scale: f32) -> notecraft_ink::Stroke {
     let mut out = notecraft_ink::Stroke::with_gain(stroke.tool, stroke.colour, (stroke.width * scale).max(0.4), stroke.gain);
+    out.brush_trim = stroke.brush_trim.map(|d| d * scale);
+    out.fountain_flipped = stroke.fountain_flipped;
     for dab in &stroke.dabs {
         out.add(notecraft_ink::Dab { x: dab.x * scale, y: dab.y * scale, pressure: dab.pressure });
     }

@@ -120,7 +120,9 @@ mod tests {
     use notecraft_ink::{Dab, Rgb};
 
     fn line(tool: Tool, colour: Rgb, from: (f32, f32), to: (f32, f32)) -> Stroke {
-        Stroke { tool, colour, width: 3.0, gain: 1.0, dabs: vec![Dab::new(from.0, from.1, 1.0), Dab::new(to.0, to.1, 1.0)] }
+        let mut stroke = Stroke::new(tool, colour, 3.0);
+        stroke.dabs = vec![Dab::new(from.0, from.1, 1.0), Dab::new(to.0, to.1, 1.0)];
+        stroke
     }
 
     #[test]

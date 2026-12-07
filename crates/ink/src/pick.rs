@@ -230,9 +230,15 @@ pub fn scale_about(drawing: &mut Drawing, held: &[usize], ox: f32, oy: f32, fx: 
     let (fx, fy) = (sane(fx), sane(fy));
     for i in held {
         if let Some(s) = drawing.strokes.get_mut(*i) {
+            let travel = |s: &Stroke| s.dabs.windows(2).map(|w| w[0].distance_to(w[1])).sum::<f32>();
+            let before = if s.brush_trim.iter().any(|d| *d > 0.0) { travel(s) } else { 0.0 };
             for d in &mut s.dabs {
                 d.x = ox + (d.x - ox) * fx;
                 d.y = oy + (d.y - oy) * fy;
+            }
+            if before > 0.0 {
+                let factor = travel(s) / before;
+                s.brush_trim = s.brush_trim.map(|d| d * factor);
             }
             s.width = (s.width * fx.min(fy)).clamp(crate::MIN_WIDTH, crate::MAX_WIDTH);
         }
@@ -261,6 +267,10 @@ pub fn turn_about(drawing: &mut Drawing, held: &[usize], ox: f32, oy: f32, turn:
     }
     for i in held {
         if let Some(s) = drawing.strokes.get_mut(*i) {
+            // All four transforms swap the diagonal axes (the nib has no forward end).
+            if s.tool == crate::Tool::FountainPen {
+                s.fountain_flipped = !s.fountain_flipped;
+            }
             for d in &mut s.dabs {
                 let (dx, dy) = (d.x - ox, d.y - oy);
                 // The page's y grows downward, so a clockwise turn takes right to down.
@@ -336,6 +346,26 @@ mod tests {
             for (p, q) in a.dabs.iter().zip(&b.dabs) {
                 assert!((p.x - q.x).abs() < 0.01 && (p.y - q.y).abs() < 0.01);
             }
+        }
+    }
+
+    #[test]
+    fn turning_fountain_ink_preserves_its_thickness_after_saving() {
+        let mut d = Drawing::new(200.0, 200.0);
+        let mut s = Stroke::new(Tool::FountainPen, Rgb::BLACK, 10.0);
+        s.dabs = vec![Dab::new(20.0, 20.0, 1.0), Dab::new(80.0, 80.0, 1.0)];
+        d.add(s);
+        let width = |d: &Drawing| {
+            let (left, right) = crate::shape::sides(&d.strokes[0]);
+            (left[0].0 - right[0].0).hypot(left[0].1 - right[0].1)
+        };
+        let before = width(&d);
+        for turn in [Turn::Right, Turn::FlipHorizontal, Turn::Left, Turn::FlipVertical] {
+            turn_about(&mut d, &[0], 50.0, 50.0, turn);
+            let svg = crate::svg::write(&d, crate::svg::Flavour::Editable);
+            d = crate::svg::read(&svg).expect("editable ink").0;
+            let after = width(&d);
+            assert!((before - after).abs() < 0.01, "{turn:?} changed width from {before} to {after}");
         }
     }
 
