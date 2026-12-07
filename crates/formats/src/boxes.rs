@@ -40,7 +40,7 @@ const STRAY_WIDTH: f32 = 360.0;
 /// One run of a body: a box, or text outside any box.
 enum Piece {
     Stray(String),
-    Box { x: f32, y: f32, width: f32, background: bool, inner: String },
+    Box { x: f32, y: f32, width: f32, background: bool, group: u32, inner: String },
 }
 
 /// Reads a page body. The boxes are `None` when the body has none in its text: it is one column.
@@ -56,9 +56,9 @@ pub fn read(format: PageFormat, body: &str) -> (Vec<Block>, Option<Vec<Container
     let mut boxes: Vec<Container> = Vec::new();
     for piece in pieces {
         match piece {
-            Piece::Box { x, y, width, background, inner } => {
+            Piece::Box { x, y, width, background, group, inner } => {
                 let inside = plain(format, &inner);
-                boxes.push(Container { background, ..Container::new(x, y, width, inside.len()) });
+                boxes.push(Container { background, group, ..Container::new(x, y, width, inside.len()) });
                 blocks.extend(inside);
             }
             Piece::Stray(text) => {
@@ -130,7 +130,7 @@ fn pt(v: f32) -> i64 {
 
 fn html_box(c: &Container, inside: &str) -> String {
     let (x, y, w) = (pt(c.x), pt(c.y), pt(c.width));
-    let background = background_attribute(c);
+    let background = extra_attributes(c);
     let open = format!(
         "<div class=\"{CLASS}\" data-x=\"{x}\" data-y=\"{y}\" data-width=\"{w}\"{background} style=\"position:absolute;left:{x}px;top:{y}px;width:{w}px\">"
     );
@@ -138,13 +138,28 @@ fn html_box(c: &Container, inside: &str) -> String {
 }
 
 fn markdown_box(c: &Container, inside: &str) -> String {
-    let background = background_attribute(c);
+    let background = extra_attributes(c);
     let open = format!("<div class=\"{CLASS}\" data-x=\"{}\" data-y=\"{}\" data-width=\"{}\"{background}>", pt(c.x), pt(c.y), pt(c.width));
     if inside.trim().is_empty() { format!("{open}\n\n</div>\n") } else { format!("{open}\n\n{}\n\n</div>\n", inside.trim_matches('\n')) }
 }
 
-fn background_attribute(c: &Container) -> &'static str {
-    if c.background { " data-background=\"1\"" } else { "" }
+/// What a box says besides its place: that it is the background, and the group it is in (#738).
+/// Nothing for an ordinary box, so a page without either writes as it always did.
+fn extra_attributes(c: &Container) -> String {
+    let mut out = String::new();
+    if c.background {
+        out.push_str(" data-background=\"1\"");
+    }
+    if c.group != 0 {
+        out.push_str(&format!(" data-group=\"{}\"", c.group));
+    }
+    out
+}
+
+/// The group a box's tag names, or 0 when it names none or something that is not one.
+fn group_of(tag: &str) -> u32 {
+    let g = number(tag, "data-group");
+    if g.is_finite() && g >= 1.0 && g.fract() == 0.0 && g <= u32::MAX as f32 { g as u32 } else { 0 }
 }
 
 /// The value of an attribute in a tag, as a number. Missing or unreadable is zero.
@@ -220,6 +235,7 @@ fn html_pieces(body: &str) -> Vec<Piece> {
             y: number(tag, "data-y"),
             width: number(tag, "data-width"),
             background: number(tag, "data-background") == 1.0,
+            group: group_of(tag),
             inner: after.get(..inner_len).unwrap_or("").to_string(),
         });
         rest = after.get(inner_len + close_len..).unwrap_or("");
@@ -255,6 +271,7 @@ fn markdown_pieces(body: &str) -> Vec<Piece> {
             y: number(tag, "data-y"),
             width: number(tag, "data-width"),
             background: number(tag, "data-background") == 1.0,
+            group: group_of(tag),
             inner: lines.join("\n"),
         });
     };
@@ -370,6 +387,23 @@ mod tests {
             let body = write(format, &blocks, Some(&boxes));
             assert_eq!(body.matches("data-background=\"1\"").count(), 1);
             assert_eq!(read(format, &body), (blocks.clone(), Some(boxes.to_vec())));
+        }
+    }
+
+    /// Issue #738: a box's group is written on its element in both formats and read back; a box
+    /// in no group writes nothing new.
+    #[test]
+    fn a_group_is_written_on_its_box_in_both_formats() {
+        let blocks = markdown::parse("One\n\nTwo\n\nThree\n");
+        let boxes = [
+            Container { group: 2, ..Container::new(20.0, 30.0, 200.0, 1) },
+            Container { group: 2, background: true, ..Container::new(40.0, 60.0, 300.0, 1) },
+            Container::new(400.0, 60.0, 300.0, 1),
+        ];
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let body = write(format, &blocks, Some(&boxes));
+            assert_eq!(body.matches("data-group=\"2\"").count(), 2, "{format:?}:\n{body}");
+            assert_eq!(read(format, &body), (blocks.clone(), Some(boxes.to_vec())), "{format:?}");
         }
     }
 

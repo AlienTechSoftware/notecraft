@@ -1772,6 +1772,13 @@
 @id	ui.rotate_ink_tip	Geselecteerde inkt draaien of spiegelen
 @id	ui.ink_restyled	De geselecteerde inkt gebruikt nu de gekozen pen.
 @id	ui.ink_turned	De geselecteerde inkt is gedraaid.
+@id	ui.group	Groeperen
+@id	ui.group_tip	Maak van de geselecteerde vakken en inkt één groep, die als geheel wordt geselecteerd en verplaatst
+@id	ui.grouped	Gegroepeerd: wie er één selecteert, selecteert ze allemaal.
+@id	ui.pick_up_two_things_to_group	Selecteer twee of meer vakken of streken om ze te groeperen.
+@id	ui.ungroup	Groepering opheffen
+@id	ui.ungroup_tip	Haal de selectie uit de groep, zodat elk deel weer apart wordt geselecteerd
+@id	ui.ungrouped	Ze zijn niet langer gegroepeerd.
 @id	ui.pick_up_ink_first	Selecteer eerst inkt met Selecteren of Lasso selecteren.
 @id	ui.new_docked_window	Nieuw vastgezet venster
 @id	ui.new_docked_window_tip	Open deze pagina in een tweede venster dat aan de zijkant van het scherm wordt vastgezet. Dit venster blijft ongewijzigd.

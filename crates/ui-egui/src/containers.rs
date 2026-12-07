@@ -131,6 +131,33 @@ pub fn selected_boxes(ctx: &egui::Context, page: &std::path::Path) -> Vec<usize>
     if group.is_empty() { selected(ctx, page).into_iter().collect() } else { group }
 }
 
+/// Selects these boxes on `page` (#738): more than one is a group picked together, one is the
+/// selected box, none lets go of the boxes.
+pub fn select_boxes(ctx: &egui::Context, page: &std::path::Path, picked: &[usize]) {
+    let key = page.to_string_lossy().into_owned();
+    ctx.data_mut(|d| match picked {
+        [] => {
+            d.remove::<(Vec<usize>, String)>(group_id());
+            d.remove::<(usize, String)>(selected_id());
+        }
+        [one] => {
+            d.remove::<(Vec<usize>, String)>(group_id());
+            d.insert_temp(selected_id(), (*one, key));
+        }
+        many => {
+            d.insert_temp(group_id(), (many.to_vec(), key));
+        }
+    });
+}
+
+/// The boxes grouped with box `i` (#738), itself among them, when there are two or more; empty
+/// when it is in no group or alone in its group, which is then not a group of boxes to select.
+fn grouped_with(boxes: &[Container], i: usize) -> Vec<usize> {
+    let Some(g) = boxes.get(i).map(|b| b.group).filter(|g| *g != 0) else { return Vec::new() };
+    let members: Vec<usize> = (0..boxes.len()).filter(|j| boxes.get(*j).is_some_and(|b| b.group == g)).collect();
+    if members.len() > 1 { members } else { Vec::new() }
+}
+
 /// The selection box being drawn, on screen, while it is drawn: the ink layer outlines the
 /// writing it would take.
 pub fn selection_preview(ctx: &egui::Context) -> Option<Rect> {
@@ -768,7 +795,7 @@ pub fn show(
                         let pull = scroll_at_edges(ui, area.min.y, zoom);
                         if let Some(c) = boxes.get_mut(i) {
                             let to = moved_to(ui, picture_grab_id(ui, *block), area.min, (c.x, c.y), body.drag_started(), zoom, pull, snap);
-                            *c = Container::new(to.0, to.1, c.width, c.blocks);
+                            *c = c.at(to.0, to.1);
                         }
                         out.boxes = true;
                     }
@@ -851,8 +878,10 @@ pub fn show(
         let image_right_click = image_hit.as_ref().is_some_and(|response| response.secondary_clicked());
         let right_here = move_enabled && right_click && pointer.is_some_and(|p| bar.contains(p)) && !words_selected && !image_right_click;
         if drag.clicked() || right_here {
-            // One box picked by its strip is the selection, not the group it may have been in.
-            group.clear();
+            // One box picked by its strip is the selection, not the group a selection box may
+            // have made of it, unless the box is grouped (#738): then the boxes grouped with it
+            // come too, and the window picks up the ink grouped with them.
+            group = grouped_with(boxes, i);
             sel = Some(i);
             *caret = None;
             out.changed.caret = true;
@@ -878,7 +907,7 @@ pub fn show(
             let pull = scroll_at_edges(ui, area.min.y, zoom);
             if let Some(c) = boxes.get_mut(i) {
                 let to = moved_to(ui, picture_grab_id(ui, range.start), area.min, (c.x, c.y), response.drag_started(), zoom, pull, snap);
-                *c = Container::new(to.0, to.1, c.width, c.blocks);
+                *c = c.at(to.0, to.1);
             }
             out.boxes = true;
             log::debug!("image moved: container={i} block={} delta={d:?}", range.start);
@@ -941,6 +970,14 @@ pub fn show(
                 ui.painter().rect_filled(mark, 1.5, if grip.hovered() || grip.dragged() { t.accent } else { t.muted });
             }
         }
+        // A grouped box dragged by its strip without being picked first takes its group along
+        // (#738), from the first frame of the drag.
+        if drag.drag_started() && !group.contains(&i) && boxes.get(i).is_some_and(|b| b.group != 0) {
+            group = grouped_with(boxes, i);
+            sel = Some(i);
+            *caret = None;
+            out.changed.caret = true;
+        }
         if drag.drag_started() || drag.dragged() || drag.drag_stopped() {
             let phase = if drag.drag_started() {
                 "start"
@@ -962,7 +999,7 @@ pub fn show(
                 let old = *c;
                 let (requested_x, requested_y) =
                     moved_to(ui, ui.id().with(("grab", i)), area.min, (old.x, old.y), drag.drag_started(), zoom, pull, snap);
-                let moved = Container::new(requested_x, requested_y, old.width, old.blocks);
+                let moved = old.at(requested_x, requested_y);
                 log::debug!(
                     "CONTAINER_MOVE: container={i} delta_screen=({:.2},{:.2}) delta_page=({:.2},{:.2}) old=({:.2},{:.2}) requested=({requested_x:.2},{requested_y:.2}) stored=({:.2},{:.2}) clamped_x={} clamped_y={}",
                     d.x,
@@ -998,7 +1035,7 @@ pub fn show(
                     grip.drag_started(),
                     snap,
                 );
-                *c = Container::new(c.x, c.y, right - c.x, c.blocks);
+                *c = c.sized(right - c.x);
             }
             out.boxes = true;
         }
@@ -1053,7 +1090,7 @@ pub fn show(
             {
                 let pull = scroll_at_edges(ui, area.min.y, zoom);
                 let to = moved_to(ui, picture_grab_id(ui, lift.block), area.min, (c.x, c.y), true, zoom, pull, snap);
-                *c = Container::new(to.0, to.1, c.width, c.blocks);
+                *c = c.at(to.0, to.1);
             }
             // Boxes were renumbered: what was picked by number is let go, the picture is what is
             // picked now.
@@ -1570,7 +1607,7 @@ pub fn show(
     if let Some((moved, dx, dy)) = group_shift {
         for &j in group.iter().filter(|j| **j != moved) {
             if let Some(c) = boxes.get_mut(j) {
-                *c = Container::new(c.x + dx, c.y + dy, c.width, c.blocks);
+                *c = c.at(c.x + dx, c.y + dy);
             }
         }
         out.boxes = true;
@@ -2383,7 +2420,7 @@ fn start_a_box(blocks: &mut Vec<Block>, boxes: &mut Vec<Container>, caret: &mut 
     blocks.push(Block::Paragraph(Vec::new(), Vec::new()));
     let block_idx = blocks.len() - 1;
     let box_idx = boxes.len();
-    boxes.push(Container { x: at.x, y: at.y, width, blocks: 1, background: false });
+    boxes.push(Container { x: at.x, y: at.y, width, blocks: 1, background: false, group: 0 });
     log::debug!("CREATE_BOX: i={} at_pos=({:.0},{:.0}) width={:.0} holds_block={} (triggered by click)", box_idx, at.x, at.y, width, block_idx);
     *caret = Some(pageedit::Caret {
         block: block_idx,

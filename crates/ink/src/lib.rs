@@ -181,11 +181,14 @@ pub struct Stroke {
     /// Its surviving ribbon keeps the same position in the original taper.
     pub brush_trim: [f32; 2],
     pub dabs: Vec<Dab>,
+    /// The group the stroke is in (#738), shared with the strokes and boxes picked up and moved
+    /// with it; 0 is none.
+    pub group: u32,
 }
 
 impl Default for Stroke {
     fn default() -> Self {
-        Self { tool: Tool::Pen, colour: Rgb::BLACK, width: 3.0, gain: 1.0, fountain_flipped: false, brush_trim: [0.0; 2], dabs: Vec::new() }
+        Self { tool: Tool::Pen, colour: Rgb::BLACK, width: 3.0, gain: 1.0, fountain_flipped: false, brush_trim: [0.0; 2], dabs: Vec::new(), group: 0 }
     }
 }
 
@@ -207,7 +210,7 @@ pub const MAX_STROKES: usize = 20_000;
 
 impl Stroke {
     pub fn new(tool: Tool, colour: Rgb, width: f32) -> Self {
-        Self { tool, colour, width: Self::sane_width(width), gain: 1.0, fountain_flipped: false, brush_trim: [0.0; 2], dabs: Vec::new() }
+        Self { tool, colour, width: Self::sane_width(width), gain: 1.0, fountain_flipped: false, brush_trim: [0.0; 2], dabs: Vec::new(), group: 0 }
     }
 
     /// The same, drawn with a pen set to answer pressure more or less readily.

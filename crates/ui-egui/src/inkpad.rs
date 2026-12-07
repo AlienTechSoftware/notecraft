@@ -629,6 +629,49 @@ impl Pad {
         changed
     }
 
+    /// The strokes being held, by their place in the drawing, in order.
+    pub fn held_places(&self) -> Vec<usize> {
+        let mut out = self.held.clone();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// Each stroke's group (#738), in the drawing's order; 0 is none.
+    pub fn stroke_groups(&self) -> Vec<u32> {
+        self.drawing.strokes.iter().map(|s| s.group).collect()
+    }
+
+    /// Picks these strokes up as well as what is already held: the rest of a group picked up
+    /// by one of its members (#738). Places past the end of the drawing are ignored.
+    pub fn hold_also(&mut self, places: &[usize]) {
+        for &i in places {
+            if i < self.drawing.strokes.len() && !self.held.contains(&i) {
+                self.held.push(i);
+            }
+        }
+    }
+
+    /// Puts the held ink in group `group`, or in none with 0 (#738), and says whether any
+    /// changed. It stays held, and the change is one step for undo.
+    pub fn group_held(&mut self, group: u32) -> bool {
+        let mut changed = false;
+        for &i in &self.held {
+            if let Some(stroke) = self.drawing.strokes.get_mut(i)
+                && stroke.group != group
+            {
+                stroke.group = group;
+                changed = true;
+            }
+        }
+        self.dirty |= changed;
+        self.touched |= changed;
+        if changed {
+            self.settle();
+        }
+        changed
+    }
+
     /// Throws away the held ink and says whether any went.
     pub fn delete_held(&mut self) -> bool {
         let went = pick::remove(&mut self.drawing, &self.held) > 0;

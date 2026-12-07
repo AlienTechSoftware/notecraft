@@ -8,6 +8,7 @@ pub mod anchors;
 pub mod color;
 pub mod container;
 pub mod format;
+pub mod group;
 pub mod id;
 pub mod justify;
 pub mod kind;

@@ -2224,6 +2224,9 @@ pub struct NoteCraftApp {
     /// A scratch-out gesture rubs out the ink under it (issue #569). Off unless turned on in
     /// Options; kept in the settings.
     scratch_out: bool,
+    /// The boxes selected on the open page as of this frame, for Draw > Group and Ungroup
+    /// (#738), which run where the selection itself cannot be read.
+    boxes_picked: Vec<usize>,
     /// How a page is laid out (File > Options): centred or at the left, the date box fitted or
     /// tall, new boxes outlined or not. Kept in the settings.
     page_prefs: backstage::PagePrefs,
@@ -2563,6 +2566,7 @@ impl NoteCraftApp {
             auto_shapes: session_auto_shapes,
             eraser: session_eraser,
             scratch_out: session_scratch_out,
+            boxes_picked: Vec::new(),
             page_prefs: session_page_prefs,
             auto_switch: session_auto_switch,
             update_check_off: session_update_check_off,
@@ -8173,7 +8177,11 @@ impl NoteCraftApp {
             // With no caret in the page the box shows the base size, as OneNote does.
             pageedit::FontValue::Unavailable => Some("11".to_owned()),
         };
+        self.boxes_picked = self.editor.as_ref().map(|e| crate::containers::selected_boxes(ui.ctx(), &e.dir)).unwrap_or_default();
+        let (can_group, can_ungroup) = self.group_offers();
         let view = ribbon::View {
+            can_group,
+            can_ungroup,
             custom_groups: &self.custom_groups,
             layout: self.ribbon_layout,
             split_panes: self.split_panes,
@@ -8893,6 +8901,7 @@ impl NoteCraftApp {
                 self.say(crate::i18n::format_message_id("ui.eraser_chosen", &[("eraser", crate::tl!(eraser.label()))]));
             }
             ribbon::Act::TurnInk(how) => self.turn_ink(how),
+            ribbon::Act::Group(together) => self.group_picked(together),
             ribbon::Act::EditPageStamp(block) => self.open_page_stamp(block),
             ribbon::Act::Spelling => self.toggle_spelling(),
             ribbon::Act::Thesaurus => self.toggle_thesaurus(),
@@ -9915,6 +9924,59 @@ impl NoteCraftApp {
             Ok(()) => self.say(crate::tl_id!("ui.ink_restyled")),
             Err(e) => self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())])),
         }
+        self.tell_kept_ink();
+    }
+
+    /// Whether Draw > Group and Ungroup have something to do (#738): two things or more picked
+    /// up to group, or something picked up that is in a group.
+    fn group_offers(&self) -> (bool, bool) {
+        let Some(ed) = self.editor.as_ref().filter(|e| !e.locked) else { return (false, false) };
+        let strokes = self.pad.as_ref().map(crate::inkpad::Pad::held_places).unwrap_or_default();
+        let box_groups: Vec<u32> = ed.boxes.iter().map(|b| b.group).collect();
+        let stroke_groups = self.pad.as_ref().map(crate::inkpad::Pad::stroke_groups).unwrap_or_default();
+        let boxes: Vec<usize> = self.boxes_picked.iter().copied().filter(|i| *i < box_groups.len()).collect();
+        (
+            notecraft_model::group::can_group(boxes.len(), strokes.len()),
+            notecraft_model::group::any_grouped(&box_groups, &stroke_groups, &boxes, &strokes),
+        )
+    }
+
+    /// Draw > Group (#738): puts the boxes and ink picked up in one new group, so they are
+    /// picked up and moved as one from now on; with `together` false, Ungroup takes them out of
+    /// whatever group they were in. The page and the drawing are both written, and what was
+    /// picked up stays picked up.
+    fn group_picked(&mut self, together: bool) {
+        self.take_ink_save(true);
+        let (can_group, can_ungroup) = self.group_offers();
+        if !(if together { can_group } else { can_ungroup }) {
+            self.say(crate::tl_id!("ui.pick_up_two_things_to_group"));
+            return;
+        }
+        let Some(ed) = self.editor.as_mut() else { return };
+        let box_groups: Vec<u32> = ed.boxes.iter().map(|b| b.group).collect();
+        let stroke_groups = self.pad.as_ref().map(crate::inkpad::Pad::stroke_groups).unwrap_or_default();
+        let group = if together { notecraft_model::group::fresh(&box_groups, &stroke_groups) } else { 0 };
+        let boxes: Vec<usize> = self.boxes_picked.iter().copied().filter(|i| *i < ed.boxes.len()).collect();
+        if boxes.iter().any(|&i| ed.boxes.get(i).is_some_and(|b| b.group != group)) {
+            Self::remember_step(ed);
+            for &i in &boxes {
+                if let Some(b) = ed.boxes.get_mut(i) {
+                    b.group = group;
+                }
+            }
+            ed.arranged = true;
+            ed.rebuild_body();
+            Self::mark_dirty_from_blocks(ed);
+            Self::remember_edit(ed);
+        }
+        if let Some(pad) = self.pad.as_mut()
+            && pad.group_held(group)
+            && let Err(e) = pad.save()
+        {
+            self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())]));
+            return;
+        }
+        self.say(if together { crate::tl_id!("ui.grouped") } else { crate::tl_id!("ui.ungrouped") });
         self.tell_kept_ink();
     }
 
@@ -15267,7 +15329,7 @@ impl NoteCraftApp {
                                     if let Some(b) = ed.boxes.get_mut(i)
                                         && *d != egui::Vec2::ZERO
                                     {
-                                        *b = notecraft_model::container::Container::new(b.x + d.x, b.y + d.y, b.width, b.blocks);
+                                        *b = b.at(b.x + d.x, b.y + d.y);
                                         moved.boxes = true;
                                     }
                                 }
@@ -15300,7 +15362,7 @@ impl NoteCraftApp {
                                     let by = if by < 0.0 && highest.is_finite() { by.max(-highest) } else { by };
                                     for i in &below {
                                         if let Some(b) = ed.boxes.get_mut(*i) {
-                                            *b = notecraft_model::container::Container::new(b.x, b.y + by, b.width, b.blocks);
+                                            *b = b.at(b.x, b.y + by);
                                         }
                                     }
                                     if !below.is_empty() && by != 0.0 {
@@ -15327,7 +15389,7 @@ impl NoteCraftApp {
                             {
                                 for i in crate::containers::selected_boxes(ui.ctx(), &ed.dir) {
                                     if let Some(c) = ed.boxes.get_mut(i) {
-                                        *c = notecraft_model::container::Container::new(c.x + dx, c.y + dy, c.width, c.blocks);
+                                        *c = c.at(c.x + dx, c.y + dy);
                                         moved.boxes = true;
                                         pad.box_move_press = ui.input(|i| i.pointer.press_start_time().map(f64::to_bits));
                                     }
@@ -15343,6 +15405,11 @@ impl NoteCraftApp {
                                     let to_ink = |p: egui::Pos2| ((p.x - top.x) / zoom_scale.max(0.01), (p.y - top.y) / zoom_scale.max(0.01));
                                     let (a, b) = (to_ink(shown.min), to_ink(shown.max));
                                     pad.hold_touching((a.0, a.1, b.0, b.1));
+                                }
+                                // Grouped things are picked up whole (#738): whatever picked up one
+                                // of them, the rest come too, before a drag this frame moves them.
+                                if moved.selected_shift.is_some() || moved.selection_box.is_some() {
+                                    widen_to_groups(ui.ctx(), &ed.dir, &ed.boxes, ed.caret.is_some(), pad);
                                 }
                                 if let Some((dx, dy)) = moved.selected_shift {
                                     pad.move_held(dx, dy);
@@ -15365,6 +15432,12 @@ impl NoteCraftApp {
                                 {
                                     pad.let_go();
                                 }
+                            }
+                            // Once a press away has let go of what it lets go of, whatever is still
+                            // picked up is widened to its groups: a box picked by its strip brings
+                            // the ink grouped with it, and so does what the lasso picks up.
+                            if let Some(pad) = pad.as_mut() {
+                                widen_to_groups(ui.ctx(), &ed.dir, &ed.boxes, ed.caret.is_some(), pad);
                             }
                             if let Some((html, text)) = moved.copy.take()
                                 && self.clipboard.set_html(&html, &text).is_err()
@@ -18847,6 +18920,8 @@ impl NoteCraftApp {
                 "strokes": self.pad.as_ref().map(crate::inkpad::Pad::strokes),
                 // Each stroke's colour, in order, so a restyle can be seen (issue #664).
                 "strokeColours": self.pad.as_ref().map(|p| p.drawing().strokes.iter().map(|s| s.colour.hex()).collect::<Vec<_>>()),
+                // Each stroke's group, in order (#738); 0 is none.
+                "strokeGroups": self.pad.as_ref().map(crate::inkpad::Pad::stroke_groups),
                 "inked": self.pad.as_ref().is_some_and(|p| !p.is_empty()),
                 // The readings of the newest stroke, in page points (issues #44, #293).
                 "lastStroke": self.pad.as_ref().map(crate::inkpad::Pad::last_stroke),
@@ -18939,7 +19014,7 @@ impl NoteCraftApp {
                 // end. Null for the ordinary selection inside one block, which `caret` has.
                 "across": e.across.map(|a| json!({"from": [a.from.0, a.from.1], "to": [a.to.0, a.to.1]})),
                 // The boxes the blocks are arranged in, as the page keeps them.
-                "containers": e.boxes.iter().map(|b| json!({"x": b.x, "y": b.y, "width": b.width, "blocks": b.blocks})).collect::<Vec<_>>(),
+                "containers": e.boxes.iter().map(|b| json!({"x": b.x, "y": b.y, "width": b.width, "blocks": b.blocks, "group": b.group})).collect::<Vec<_>>(),
                 // The container that is selected, with everything in it, or null.
                 "selectedContainer": crate::containers::selected(ctx, &e.dir),
                 // The boxes whose edges are showing, by number.
@@ -19740,6 +19815,33 @@ fn pick_calendar_file() -> Option<PathBuf> {
 #[cfg(not(target_arch = "wasm32"))]
 fn pick_ocr_models_folder() -> Option<PathBuf> {
     rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_the_ocr_models_folder")).pick_folder()
+}
+
+/// Widens what is picked up on the page to whole groups (#738): every box and stroke that shares
+/// a group with something picked up is picked up too, so a group is never pulled apart by a
+/// drag. Nothing is done while the caret is in words, where a box is being written in rather
+/// than picked up.
+fn widen_to_groups(ctx: &egui::Context, page: &Path, boxes: &[notecraft_model::Container], writing: bool, pad: &mut crate::inkpad::Pad) {
+    if writing {
+        return;
+    }
+    let mut picked = crate::containers::selected_boxes(ctx, page);
+    let held = pad.held_places();
+    if picked.is_empty() && held.is_empty() {
+        return;
+    }
+    let box_groups: Vec<u32> = boxes.iter().map(|b| b.group).collect();
+    let stroke_groups = pad.stroke_groups();
+    let (all_boxes, all_strokes) = notecraft_model::group::expand(&box_groups, &stroke_groups, &picked, &held);
+    picked.sort_unstable();
+    picked.dedup();
+    picked.retain(|i| *i < boxes.len());
+    if all_boxes != picked {
+        crate::containers::select_boxes(ctx, page, &all_boxes);
+    }
+    if all_strokes != held {
+        pad.hold_also(&all_strokes);
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
