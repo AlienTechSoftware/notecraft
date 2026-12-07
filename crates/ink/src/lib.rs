@@ -63,8 +63,8 @@ impl Dab {
 }
 
 /// What was drawing. The nibs OneNote offers under its Add button, and what each one
-/// means here. They differ in two things only: how see-through the ink is, and how much of
-/// the width the lightest touch still lays down.
+/// means here. They differ in how see-through the ink is, how much of the width the lightest
+/// touch still lays down, and the shape of the nib ([`shape::nib`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tool {
     /// Opaque, and the width follows the pressure.
@@ -73,12 +73,15 @@ pub enum Tool {
     /// See-through and flat: a highlighter does not thin when pressed lightly, and it is
     /// drawn under the words rather than over them.
     Highlighter,
-    /// Opaque and thin, with less of a swell than the pen.
+    /// Thin, with less of a swell than the pen, and grainy: its edge wavers where graphite
+    /// catches the paper, and the line is a little see-through, as graphite is.
     Pencil,
     /// A split nib: it answers pressure more than a pen does, so a light hand gives a
-    /// hairline and a firm one a broad stroke.
+    /// hairline and a firm one a broad stroke. Its nib is flat and slanted, so a stroke down
+    /// and to the right is broad and one up and to the right a hairline, as in calligraphy.
     FountainPen,
-    /// A loaded brush: the widest range of all, nearly nothing at a touch.
+    /// A loaded brush: the widest range of all, nearly nothing at a touch, and each stroke
+    /// comes to a point at both ends however evenly it is pressed.
     BrushPen,
 }
 
@@ -113,7 +116,8 @@ impl Tool {
     /// How see-through the ink is, 0 to 1.
     pub fn opacity(self) -> f32 {
         match self {
-            Tool::Pen | Tool::Pencil | Tool::FountainPen | Tool::BrushPen => 1.0,
+            Tool::Pen | Tool::FountainPen | Tool::BrushPen => 1.0,
+            Tool::Pencil => 0.85,
             Tool::Highlighter => 0.4,
         }
     }
@@ -171,12 +175,17 @@ pub struct Stroke {
     /// readings are kept as they came, and this shapes them when the stroke is drawn, so
     /// a stroke can be re-weighted later without the readings having been thrown away.
     pub gain: f32,
+    /// Whether a fountain nib was turned or mirrored onto the opposite diagonal.
+    pub fountain_flipped: bool,
+    /// Raw distances trimmed from the start and end of a brush stroke, in page points.
+    /// Its surviving ribbon keeps the same position in the original taper.
+    pub brush_trim: [f32; 2],
     pub dabs: Vec<Dab>,
 }
 
 impl Default for Stroke {
     fn default() -> Self {
-        Self { tool: Tool::Pen, colour: Rgb::BLACK, width: 3.0, gain: 1.0, dabs: Vec::new() }
+        Self { tool: Tool::Pen, colour: Rgb::BLACK, width: 3.0, gain: 1.0, fountain_flipped: false, brush_trim: [0.0; 2], dabs: Vec::new() }
     }
 }
 
@@ -198,7 +207,7 @@ pub const MAX_STROKES: usize = 20_000;
 
 impl Stroke {
     pub fn new(tool: Tool, colour: Rgb, width: f32) -> Self {
-        Self { tool, colour, width: Self::sane_width(width), gain: 1.0, dabs: Vec::new() }
+        Self { tool, colour, width: Self::sane_width(width), gain: 1.0, fountain_flipped: false, brush_trim: [0.0; 2], dabs: Vec::new() }
     }
 
     /// The same, drawn with a pen set to answer pressure more or less readily.
@@ -239,6 +248,8 @@ impl Stroke {
     pub fn sane(mut self) -> Self {
         self.width = Self::sane_width(self.width);
         self.gain = Self::sane_gain(self.gain);
+        self.brush_trim =
+            if self.tool == Tool::BrushPen { self.brush_trim.map(|d| if d.is_finite() { d.clamp(0.0, 1.0e11) } else { 0.0 }) } else { [0.0; 2] };
         self.dabs.truncate(MAX_DABS);
         for d in &mut self.dabs {
             *d = d.sane();
@@ -389,13 +400,15 @@ impl Drawing {
                 continue;
             }
             let pieces = cut_round(&stroke, x, y, radius.max(0.0) + stroke.width / 2.0);
-            if pieces.len() == 1 && pieces[0] == stroke.dabs {
+            if pieces.len() == 1 && pieces[0].dabs == stroke.dabs {
                 kept.push(stroke);
                 continue;
             }
             changed = true;
-            for dabs in pieces {
-                kept.push(Stroke { dabs, ..stroke.clone() });
+            for piece in pieces {
+                let brush_trim =
+                    if stroke.tool == Tool::BrushPen { [stroke.brush_trim[0] + piece.before, stroke.brush_trim[1] + piece.after] } else { [0.0; 2] };
+                kept.push(Stroke { dabs: piece.dabs, brush_trim, ..stroke.clone() });
             }
         }
         self.strokes = kept;
@@ -447,16 +460,22 @@ impl Drawing {
     }
 }
 
+struct CutPiece {
+    dabs: Vec<Dab>,
+    before: f32,
+    after: f32,
+}
+
 /// The runs of a stroke's readings that lie outside a circle, for the point eraser. Each line
 /// from one reading to the next is followed in small steps, and where it goes into the circle
 /// or comes out of it the run is cut at the edge itself, found by halving, so a stroke rubbed
 /// at its very end is shortened rather than lost, and a fast stroke with readings far apart is
 /// cut where the eraser crossed it. A run of one reading is no line, and is dropped; a stroke
 /// that was a single dot outside the circle is kept as it was.
-fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<Vec<Dab>> {
+fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<CutPiece> {
     let inside = |d: Dab| (d.x - x).hypot(d.y - y) <= reach;
     if let [only] = stroke.dabs.as_slice() {
-        return if inside(*only) { Vec::new() } else { vec![vec![*only]] };
+        return if inside(*only) { Vec::new() } else { vec![CutPiece { dabs: vec![*only], before: 0.0, after: 0.0 }] };
     }
     let lerp =
         |a: Dab, b: Dab, t: f32| Dab { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, pressure: a.pressure + (b.pressure - a.pressure) * t };
@@ -476,9 +495,10 @@ fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<Vec<Dab>> {
     let step = (reach / 3.0).max(0.25);
     let mut pieces = Vec::new();
     let mut run: Vec<Dab> = Vec::new();
-    let finish = |run: &mut Vec<Dab>, pieces: &mut Vec<Vec<Dab>>| {
+    // `after` holds the finishing coordinate until total travel is known.
+    let finish = |run: &mut Vec<Dab>, pieces: &mut Vec<CutPiece>, before, end| {
         if run.len() >= 2 {
-            pieces.push(std::mem::take(run));
+            pieces.push(CutPiece { dabs: std::mem::take(run), before, after: end });
         } else {
             run.clear();
         }
@@ -491,6 +511,8 @@ fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<Vec<Dab>> {
         }
     };
     let mut previous: Option<Dab> = None;
+    let mut travel = 0.0;
+    let mut start = 0.0;
     for &d in &stroke.dabs {
         match previous {
             None => {
@@ -499,7 +521,8 @@ fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<Vec<Dab>> {
                 }
             }
             Some(a) => {
-                let steps = ((a.distance_to(d) / step).ceil() as usize).clamp(1, 512);
+                let span = a.distance_to(d);
+                let steps = ((span / step).ceil() as usize).clamp(1, 512);
                 let (mut last, mut last_in) = (a, inside(a));
                 for k in 1..=steps {
                     let p = if k == steps { d } else { lerp(a, d, k as f32 / steps as f32) };
@@ -507,11 +530,16 @@ fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<Vec<Dab>> {
                     match (last_in, p_in) {
                         // Going in: the run ends at the edge.
                         (false, true) => {
-                            push(&mut run, edge(last, p));
-                            finish(&mut run, &mut pieces);
+                            let cut = edge(last, p);
+                            push(&mut run, cut);
+                            finish(&mut run, &mut pieces, start, travel + a.distance_to(cut));
                         }
                         // Coming out: a new run starts at the edge.
-                        (true, false) => push(&mut run, edge(p, last)),
+                        (true, false) => {
+                            let cut = edge(p, last);
+                            start = travel + a.distance_to(cut);
+                            push(&mut run, cut);
+                        }
                         _ => {}
                     }
                     if k == steps && !p_in {
@@ -519,11 +547,15 @@ fn cut_round(stroke: &Stroke, x: f32, y: f32, reach: f32) -> Vec<Vec<Dab>> {
                     }
                     (last, last_in) = (p, p_in);
                 }
+                travel += span;
             }
         }
         previous = Some(d);
     }
-    finish(&mut run, &mut pieces);
+    finish(&mut run, &mut pieces, start, travel);
+    for piece in &mut pieces {
+        piece.after = (travel - piece.after).max(0.0);
+    }
     pieces
 }
 
@@ -553,6 +585,46 @@ mod tests {
             assert_eq!(drawing.bounds(), each);
         }
         assert_eq!(Drawing::default().bounds(), None);
+    }
+
+    #[test]
+    fn cutting_a_brush_keeps_the_taper_outside_the_eraser() {
+        let mut drawing = Drawing::new(200.0, 200.0);
+        let mut brush = Stroke::new(Tool::BrushPen, Rgb::BLACK, 12.0);
+        brush.dabs = vec![Dab::new(0.0, 20.0, 1.0), Dab::new(120.0, 20.0, 1.0)];
+        drawing.add(brush);
+        let hit = |d: &Drawing, x, y| d.strokes.iter().any(|stroke| shape::touches(stroke, x, y, 0.0));
+        assert!(!hit(&drawing, 8.0, 23.0));
+        assert!(hit(&drawing, 100.0, 22.0));
+        assert!(drawing.erase_points_at(50.0, 20.0, 5.0));
+        assert!(!hit(&drawing, 8.0, 23.0), "cutting the middle added ink near the original tip");
+        assert!(hit(&drawing, 100.0, 22.0));
+        assert!(!hit(&drawing, 50.0, 20.0));
+    }
+
+    #[test]
+    fn cuts_keep_the_width_of_a_curved_brush_after_saving_and_cutting_again() {
+        let (x, y) = (8.0, 21.0);
+        let mut drawing = Drawing::new(200.0, 200.0);
+        let mut brush = Stroke::new(Tool::BrushPen, Rgb::BLACK, 12.0);
+        brush.dabs = [(0.0, 20.0), (x, y), (22.0, 28.0), (38.0, 34.0), (53.0, 32.0), (70.0, 20.0), (100.0, 24.0), (120.0, 20.0)]
+            .into_iter()
+            .map(|(x, y)| Dab::new(x, y, 1.0))
+            .collect();
+        drawing.add(brush);
+        let width_at_dab = |d: &Drawing| {
+            let (centre, left, right) = shape::ribbon_every(&d.strokes[0], 0.34);
+            let i = centre.iter().position(|p| (p.x - x).abs() < 0.001 && (p.y - y).abs() < 0.001).expect("original dab");
+            (left[i].0 - right[i].0).hypot(left[i].1 - right[i].1)
+        };
+        let original = width_at_dab(&drawing);
+        assert!(drawing.erase_points_at(70.0, 20.0, 5.0));
+        assert!((width_at_dab(&drawing) - original).abs() < 0.005);
+        let svg = svg::write(&drawing, svg::Flavour::Editable);
+        drawing = svg::read(&svg).expect("editable SVG").0;
+        assert!((width_at_dab(&drawing) - original).abs() < 0.005);
+        assert!(drawing.erase_points_at(38.0, 34.0, 4.0));
+        assert!((width_at_dab(&drawing) - original).abs() < 0.005);
     }
 
     /// Issue #545: the point eraser cuts a stroke where it crosses it, even between readings
@@ -635,6 +707,8 @@ mod tests {
         assert!(Tool::Pen.floor() < Tool::Pencil.floor());
         assert!(Tool::Pencil.floor() < Tool::Highlighter.floor());
         assert!(Tool::Highlighter.opacity() < Tool::Pen.opacity(), "a highlighter is see-through");
+        // Graphite is a little see-through, but far less than a highlighter (#745).
+        assert!(Tool::Pencil.opacity() < Tool::Pen.opacity() && Tool::Pencil.opacity() > 0.7, "graphite is a little see-through");
         assert_eq!(Tool::Highlighter.floor(), 1.0, "and it is a flat chisel, so pressure does not thin it");
     }
 

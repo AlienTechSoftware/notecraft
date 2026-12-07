@@ -3,14 +3,14 @@
 //! A pen reports a scatter of points. Joining them with straight lines gives handwriting
 //! that looks like a seismograph, so the readings are first smoothed into a curve
 //! ([`centre`]), and then the curve is given width: at each point the ribbon is pushed out
-//! on both sides by half the width there, which is what the pressure decides. Walking the
+//! on both sides by half the width there, which is what the pressure and the nib decide. Walking the
 //! left side forwards and the right side back gives one closed polygon ([`outline`]) that
 //! any painter can fill and that SVG can hold as a path.
 //!
 //! All of it is plain arithmetic on points, so it is tested without a window and draws the
 //! same everywhere.
 
-use crate::{Dab, Stroke};
+use crate::{Dab, Stroke, Tool};
 
 /// How far apart the points of the smoothed curve are, in points. Smaller is smoother and
 /// slower; at a third of a point the joins are invisible at any zoom a page is read at.
@@ -32,32 +32,77 @@ pub fn centre(stroke: &Stroke) -> Vec<Dab> {
 /// third of one is finer than a screen shows, and zoomed in it made thousands of points a
 /// stroke for the graphics card to take.
 pub fn centre_every(stroke: &Stroke, step: f32) -> Vec<Dab> {
+    let mut out = Vec::new();
+    sample_centre(stroke, step, |d, _| out.push(d));
+    out
+}
+
+// Emit each smoothed point with its position projected onto the corresponding raw
+// segment. The brush and point eraser use this same distance coordinate so cutting
+// a segment does not make the remaining ink acquire a new taper.
+fn sample_centre(stroke: &Stroke, step: f32, mut emit: impl FnMut(Dab, f32)) {
     let step = step.max(STEP);
     let dabs = &stroke.dabs;
-    if dabs.len() < 3 {
-        return dabs.clone();
+    let brush = stroke.tool == Tool::BrushPen;
+    if brush {
+        if let Some(first) = dabs.first()
+            && dabs.iter().all(|d| d.distance_to(*first) <= 0.0)
+        {
+            let pressure = dabs.iter().map(|d| d.pressure).fold(first.pressure, f32::max);
+            emit(Dab { pressure, ..*first }, 0.0);
+            return;
+        }
+        if let [a, b] = dabs.as_slice() {
+            // Straight brush strokes still need interior points for the taper.
+            let span = a.distance_to(*b);
+            let steps = ((span / step).ceil() as usize).clamp(2, 400);
+            let steps = steps + steps % 2;
+            for i in 0..=steps {
+                let t = i as f32 / steps as f32;
+                let dab = if i == steps {
+                    *b
+                } else {
+                    Dab { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, pressure: a.pressure + (b.pressure - a.pressure) * t }
+                };
+                emit(dab, span * t);
+            }
+            return;
+        }
     }
-    let mut out = Vec::new();
+    if dabs.len() < 3 {
+        for &d in dabs {
+            emit(d, 0.0);
+        }
+        return;
+    }
     let at = |i: isize| -> Dab {
         let last = dabs.len() as isize - 1;
         let i = i.clamp(0, last).max(0) as usize;
         dabs.get(i).copied().unwrap_or(Dab { x: 0.0, y: 0.0, pressure: 1.0 })
     };
+    let mut distance = 0.0;
     for i in 0..dabs.len().saturating_sub(1) {
         let (p0, p1, p2, p3) = (at(i as isize - 1), at(i as isize), at(i as isize + 1), at(i as isize + 2));
-        // One point every STEP along this piece, from however long it is end to end.
-        let span = ((p2.x - p1.x).powi(2) + (p2.y - p1.y).powi(2)).sqrt();
+        let span = p1.distance_to(p2);
         let steps = ((span / step).ceil() as usize).clamp(1, 400);
         for s in 0..steps {
             #[allow(clippy::cast_precision_loss)]
             let t = s as f32 / steps as f32;
-            out.push(spline(p0, p1, p2, p3, t));
+            let d = spline(p0, p1, p2, p3, t);
+            let projected = if brush && span > 0.0 {
+                ((d.x - p1.x) * ((p2.x - p1.x) / span) + (d.y - p1.y) * ((p2.y - p1.y) / span)).clamp(0.0, span)
+            } else {
+                0.0
+            };
+            emit(d, distance + projected);
+        }
+        if brush {
+            distance += span;
         }
     }
     if let Some(last) = dabs.last() {
-        out.push(*last);
+        emit(*last, distance);
     }
-    out
 }
 
 /// Catmull-Rom between `p1` and `p2`, with `p0` and `p3` giving the curve its lean.
@@ -104,13 +149,26 @@ pub fn heading_reach_every(stroke: &Stroke, step: f32) -> usize {
 /// with it. A painter that fills triangles wants these; SVG wants them joined up, which is
 /// what [`outline`] does. Both come from here, so the file and the screen agree.
 pub fn sides(stroke: &Stroke) -> (Vec<(f32, f32)>, Vec<(f32, f32)>) {
-    sides_along(stroke, &centre(stroke), STEP)
+    let (_, left, right) = ribbon_every(stroke, STEP);
+    (left, right)
 }
 
-/// As [`sides`], along a middle already worked out with a point every `step` ([`centre_every`]).
-pub fn sides_along(stroke: &Stroke, line: &[Dab], step: f32) -> (Vec<(f32, f32)>, Vec<(f32, f32)>) {
-    let mut left: Vec<(f32, f32)> = Vec::with_capacity(line.len());
-    let mut right: Vec<(f32, f32)> = Vec::with_capacity(line.len());
+/// The smoothed middle and its two edges at the requested resolution.
+pub fn ribbon_every(stroke: &Stroke, step: f32) -> (Vec<Dab>, Vec<(f32, f32)>, Vec<(f32, f32)>) {
+    let mut line = Vec::new();
+    let mut along = Vec::new();
+    let mut run = 0.0;
+    sample_centre(stroke, step, |d, raw| {
+        run = match stroke.tool {
+            Tool::BrushPen => raw,
+            Tool::Pencil => run + line.last().map_or(0.0, |p: &Dab| d.distance_to(*p)),
+            _ => 0.0,
+        };
+        along.push(run);
+        line.push(d);
+    });
+    let mut left = Vec::with_capacity(line.len());
+    let mut right = Vec::with_capacity(line.len());
     let reach = heading_reach_every(stroke, step);
     for (i, d) in line.iter().enumerate() {
         // The direction here is the way the line is going, taken from the points either
@@ -124,36 +182,102 @@ pub fn sides_along(stroke: &Stroke, line: &[Dab], step: f32) -> (Vec<(f32, f32)>
         // Two readings in the same place say nothing about direction; the ends are round
         // anyway, so across the page is as good a guess as any.
         let (nx, ny) = if len > f32::EPSILON { (-dy / len, dx / len) } else { (0.0, 1.0) };
-        let half = width_at(stroke, d.pressure) / 2.0;
+        let heading = if len > f32::EPSILON { Some((dx / len, dy / len)) } else { None };
+        let half = width_at(stroke, d.pressure) * nib(stroke, heading, along[i], run) / 2.0;
         left.push((d.x + nx * half, d.y + ny * half));
         right.push((d.x - nx * half, d.y - ny * half));
     }
-    (left, right)
+    (line, left, right)
+}
+
+/// How much of its width a tool's nib lays down at one point of a stroke, from 0 to 1, besides
+/// what the pressure decides (#745). `heading` is the unit direction the pen is going, if it
+/// is going anywhere; `at` is how far along the stroke the point is and `length` how long the
+/// stroke is. Never more than 1, so the widest a stroke can be is still [`width_at`] at full
+/// pressure, which the eraser's quick reject in [`touches`] counts on.
+pub fn nib(stroke: &Stroke, heading: Option<(f32, f32)>, at: f32, length: f32) -> f32 {
+    match stroke.tool {
+        crate::Tool::FountainPen => {
+            // A flat nib held at 45 degrees, its edge running up and to the right on the page
+            // (y grows downwards). Drawn across the edge it lays down its whole breadth; drawn
+            // along it, a hairline. The share across is the sine of the angle between the two.
+            let Some((ux, uy)) = heading else { return 1.0 };
+            let diagonal = std::f32::consts::FRAC_1_SQRT_2;
+            let (ex, ey) = (diagonal, if stroke.fountain_flipped { diagonal } else { -diagonal });
+            HAIRLINE + (1.0 - HAIRLINE) * (ux * ey - uy * ex).abs().min(1.0)
+        }
+        crate::Tool::BrushPen => {
+            // A loaded brush is set down and lifted off on its point, however hard it is
+            // pressed between: both ends taper over a couple of widths, or a third of a short
+            // stroke each, so a mouse, which presses evenly, still draws a brush stroke.
+            if length <= 0.0 || stroke.width <= 0.0 {
+                return 1.0;
+            }
+            let [before, after] = stroke.brush_trim;
+            let reach = (stroke.width * 2.5).min((before + length + after) * 0.35);
+            let t = ((before + at).min(after + length - at) / reach).clamp(0.0, 1.0);
+            BRUSH_TIP + (1.0 - BRUSH_TIP) * t * t * (3.0 - 2.0 * t)
+        }
+        crate::Tool::Pencil => {
+            // Graphite catches on the paper's tooth, so its edge wavers. The grain is measured
+            // in widths along the stroke, not in points on the screen, so a zoomed stroke keeps
+            // the same grain, only larger, and the file draws it as the screen does.
+            let s = at / stroke.width.max(crate::MIN_WIDTH) * 1.7;
+            GRAIN + (1.0 - GRAIN) * value_noise(s)
+        }
+        _ => 1.0,
+    }
+}
+
+/// The share of a fountain pen's breadth drawn along its nib's edge.
+const HAIRLINE: f32 = 0.18;
+/// The share of a brush pen's width at the very point of each end.
+const BRUSH_TIP: f32 = 0.08;
+/// The thinnest a pencil's grain makes its line, as a share of the width.
+const GRAIN: f32 = 0.78;
+
+/// Smooth noise from 0 to 1 along one axis: a made-up value at each whole number, eased between.
+/// The same `s` always gives the same value, so a stroke draws the same every time.
+fn value_noise(s: f32) -> f32 {
+    let cell = s.floor();
+    let f = s - cell;
+    #[allow(clippy::cast_possible_truncation)]
+    let i = cell as i64;
+    let hash = |n: i64| -> f32 {
+        #[allow(clippy::cast_sign_loss)]
+        let mut x = (n as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        x ^= x >> 29;
+        x = x.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        x ^= x >> 32;
+        #[allow(clippy::cast_precision_loss)]
+        let v = (x >> 40) as f32 / (1u64 << 24) as f32;
+        v
+    };
+    let (a, b) = (hash(i), hash(i + 1));
+    a + (b - a) * f * f * (3.0 - 2.0 * f)
 }
 
 /// The closed polygon to fill for one stroke: down one side of the ribbon, round the end,
 /// back up the other, round the start. Empty for a stroke with no readings.
 pub fn outline(stroke: &Stroke) -> Vec<(f32, f32)> {
-    let line = centre(stroke);
+    let (line, left, right) = ribbon_every(stroke, STEP);
     let Some(first) = line.first().copied() else { return Vec::new() };
     if line.len() == 1 {
         return circle(first.x, first.y, width_at(stroke, first.pressure) / 2.0);
     }
-    let (left, right) = sides(stroke);
     let last = line.last().copied().unwrap_or(first);
+    // Each end is as wide as the ribbon arrives there, which a nib may have thinned: a brush's
+    // point stays a point, a fountain pen's hairline ends in a hairline.
+    let end = |i: usize| left.get(i).zip(right.get(i)).map_or(0.0, |(l, r)| (l.0 - r.0).hypot(l.1 - r.1) / 2.0);
+    let (r_first, r_last) = (end(0), end(line.len() - 1));
     let mut out = left;
     // Where the readings give no direction, `sides` assumed the pen was going across the
     // page, left to right; each end assumes the same, so a tap still closes into a dot.
     // The ends face the way the ribbon's edges arrive there, read over the same reach.
     let reach = heading_reach(stroke).min(line.len() - 1);
-    out.extend(half_circle(
-        last,
-        width_at(stroke, last.pressure) / 2.0,
-        line.get(line.len().saturating_sub(1 + reach)).copied().unwrap_or(first),
-        (1.0, 0.0),
-    ));
+    out.extend(half_circle(last, r_last, line.get(line.len().saturating_sub(1 + reach)).copied().unwrap_or(first), (1.0, 0.0)));
     out.extend(right.into_iter().rev());
-    out.extend(half_circle(first, width_at(stroke, first.pressure) / 2.0, line.get(reach).copied().unwrap_or(last), (-1.0, 0.0)));
+    out.extend(half_circle(first, r_first, line.get(reach).copied().unwrap_or(last), (-1.0, 0.0)));
     out
 }
 
@@ -532,6 +656,126 @@ mod tests {
         // A tap is many readings in one place; it is a whole dot, not half of one.
         for (x, y) in [(8.3, 7.0), (5.7, 7.0), (7.0, 8.3), (7.0, 5.7)] {
             assert!(encloses(&ring, x, y), "({x}, {y}) is inside the dot");
+        }
+    }
+
+    /// A straight line from `from` to `to` at one pressure, a reading every two points.
+    fn line_of(tool: Tool, width: f32, from: (f32, f32), to: (f32, f32), pressure: f32) -> Stroke {
+        let mut s = Stroke::new(tool, Rgb::BLACK, width);
+        let n = ((to.0 - from.0).hypot(to.1 - from.1) / 2.0).ceil().max(1.0) as usize;
+        for i in 0..=n {
+            let t = i as f32 / n as f32;
+            s.dabs.push(Dab::new(from.0 + (to.0 - from.0) * t, from.1 + (to.1 - from.1) * t, pressure));
+        }
+        s
+    }
+
+    /// How wide the ribbon is at each point of the smoothed middle.
+    fn widths(s: &Stroke) -> Vec<f32> {
+        let (left, right) = sides(s);
+        left.iter().zip(&right).map(|(l, r)| (l.0 - r.0).hypot(l.1 - r.1)).collect()
+    }
+
+    fn middle(w: &[f32]) -> f32 {
+        let n = w.len();
+        w[n / 3..2 * n / 3].iter().sum::<f32>() / (n / 3).max(1) as f32
+    }
+
+    /// Issue #745: a fountain pen has a flat, slanted nib. A stroke drawn across the nib (down and
+    /// to the right) is broad and one drawn along it (up and to the right) is a hairline, as with
+    /// a calligraphy pen. An ordinary pen's round tip draws both alike.
+    #[test]
+    fn a_fountain_pen_is_broad_across_its_nib_and_thin_along_it() {
+        let across = |tool| middle(&widths(&line_of(tool, 10.0, (0.0, 0.0), (60.0, 60.0), 1.0)));
+        let along = |tool| middle(&widths(&line_of(tool, 10.0, (0.0, 60.0), (60.0, 0.0), 1.0)));
+        let (broad, thin) = (across(Tool::FountainPen), along(Tool::FountainPen));
+        assert!(broad > thin * 3.0, "broad {broad} against hairline {thin}");
+        assert!(broad <= 10.0 + 0.01, "never wider than the nib: {broad}");
+        let (a, b) = (across(Tool::Pen), along(Tool::Pen));
+        assert!((a - b).abs() < 0.01, "a pen draws both ways alike: {a} and {b}");
+    }
+
+    /// Issue #745: a brush pen comes to a point at both ends of a stroke, however evenly it is
+    /// pressed (a mouse presses evenly), as a loaded brush lifted off the paper does.
+    #[test]
+    fn a_brush_pen_tapers_to_a_point_at_both_ends() {
+        let w = widths(&line_of(Tool::BrushPen, 12.0, (0.0, 0.0), (120.0, 0.0), 1.0));
+        let mid = middle(&w);
+        let (first, last) = (w[0], w[w.len() - 1]);
+        assert!(first < mid * 0.3 && last < mid * 0.3, "pointed ends: {first} and {last} against {mid}");
+        let pen = widths(&line_of(Tool::Pen, 12.0, (0.0, 0.0), (120.0, 0.0), 1.0));
+        assert!((pen[0] - middle(&pen)).abs() < 0.01, "a pen keeps its width to the end");
+        // The ends of the outline are as fine as the ribbon there: no round blob is put back on.
+        let ring = outline(&line_of(Tool::BrushPen, 12.0, (0.0, 0.0), (120.0, 0.0), 1.0));
+        let left_most = ring.iter().map(|p| p.0).fold(f32::MAX, f32::min);
+        assert!(left_most > -2.0, "the brush's start is a point, not a 6-point round cap: {left_most}");
+    }
+
+    #[test]
+    fn a_two_reading_brush_has_a_full_middle_even_at_coarse_sampling() {
+        let s = drawn(Tool::BrushPen, &[(0.0, 0.0, 1.0), (120.0, 0.0, 1.0)]);
+        for step in [STEP, 1.0, 200.0] {
+            let (_, left, right) = ribbon_every(&s, step);
+            let widths: Vec<_> = left.iter().zip(&right).map(|(l, r)| (l.1 - r.1).abs()).collect();
+            assert!(widths.first().unwrap() < &(s.width * 0.1));
+            assert!(widths.last().unwrap() < &(s.width * 0.1));
+            assert!(widths.iter().any(|w| *w >= s.width * 0.99), "step {step}: no full-width middle");
+        }
+    }
+
+    #[test]
+    fn a_stationary_brush_uses_its_peak_pressure_for_the_dot() {
+        let repeated = drawn(Tool::BrushPen, &[(10.0, 5.0, 0.3), (10.0, 5.0, 0.9), (10.0, 5.0, 0.2)]);
+        let peak = drawn(Tool::BrushPen, &[(10.0, 5.0, 0.9)]);
+        assert_eq!(centre(&repeated), centre(&peak));
+        assert_eq!(outline(&repeated), outline(&peak));
+    }
+
+    #[test]
+    fn a_short_brush_taper_scales_with_zoom() {
+        let mut s = Stroke::new(Tool::BrushPen, Rgb::BLACK, 1.0);
+        let before = nib(&s, Some((1.0, 0.0)), 0.5, 4.0);
+        s.width *= 2.0;
+        let after = nib(&s, Some((1.0, 0.0)), 1.0, 8.0);
+        assert!((before - after).abs() < 0.001);
+    }
+
+    /// Issue #745: a pencil's line is grainy: its edge wavers a little along an even stroke, and
+    /// never beyond the width it was given. The grain follows the stroke, not the screen, so the
+    /// same stroke zoomed in has the same grain, only larger.
+    #[test]
+    fn a_pencil_line_has_a_grain_that_zooms_with_it() {
+        let s = line_of(Tool::Pencil, 6.0, (0.0, 0.0), (120.0, 0.0), 1.0);
+        let w = widths(&s);
+        let (lo, hi) = w[5..w.len() - 5].iter().fold((f32::MAX, f32::MIN), |(lo, hi), x| (lo.min(*x), hi.max(*x)));
+        assert!(hi - lo > 0.4, "the edge wavers: {lo} to {hi}");
+        assert!(hi <= 6.0 + 0.01, "never wider than the pencil: {hi}");
+        let mut zoomed = s.clone();
+        zoomed.width *= 2.0;
+        for d in &mut zoomed.dabs {
+            (d.x, d.y) = (d.x * 2.0, d.y * 2.0);
+        }
+        let z = widths(&zoomed);
+        // Compare at the same places along the stroke: twice the points, twice the width.
+        for (i, wi) in w.iter().enumerate().step_by(7).skip(1) {
+            let at = (i as f32 / (w.len() - 1) as f32 * (z.len() - 1) as f32).round() as usize;
+            assert!((z[at] - wi * 2.0).abs() < 0.6, "the grain zooms with the stroke at {i}: {wi} and {}", z[at]);
+        }
+        let pen = widths(&line_of(Tool::Pen, 6.0, (0.0, 0.0), (120.0, 0.0), 1.0));
+        let spread = pen.iter().fold(0.0_f32, |m, x| m.max((x - pen[0]).abs()));
+        assert!(spread < 0.01, "a pen's edge is clean: {spread}");
+    }
+
+    /// The width a stroke can reach, which the eraser's quick reject uses, still holds for every
+    /// nib: no point of any ribbon is further from the middle than half of it.
+    #[test]
+    fn no_nib_reaches_beyond_its_widest() {
+        for tool in Tool::ALL {
+            for (from, to) in [((0.0, 0.0), (80.0, 30.0)), ((0.0, 80.0), (50.0, 0.0)), ((0.0, 0.0), (0.0, 90.0))] {
+                let s = line_of(tool, 9.0, from, to, 0.7);
+                let widest = width_at(&s, 1.0);
+                assert!(widths(&s).iter().all(|w| *w <= widest + 0.01), "{tool:?} {from:?}->{to:?}");
+            }
         }
     }
 }
