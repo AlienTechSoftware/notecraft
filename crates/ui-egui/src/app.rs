@@ -21611,6 +21611,9 @@ mod keep_boxes_tests {
             let target = request["target"].as_str().unwrap_or("").to_string();
             let answer: Vec<String> =
                 request["q"].as_array().into_iter().flatten().map(|q| format!("[{target}] {}", q.as_str().unwrap_or(""))).collect();
+            // A real service takes a while. Answering at once hid a test that pressed a button
+            // before the dialog had settled, which only a slow CI runner showed.
+            std::thread::sleep(std::time::Duration::from_millis(250));
             let reply = serde_json::json!({ "translatedText": answer }).to_string();
             let mut stream = stream;
             let _ = write!(
