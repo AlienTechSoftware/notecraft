@@ -104,14 +104,17 @@ fn add(ui: &egui::Ui, response: &egui::Response, label: &str, keep: bool) {
 
 /// The tip of each name, in order: a name whose first letter no other name shares gets that
 /// letter; names that share one get that letter and another of their own, and, failing that,
-/// a digit. Tips are upper case, and no tip is the start of another.
+/// a digit. Every tip uses keys the input router accepts, and none starts another.
 pub fn assign(labels: &[String]) -> Vec<String> {
-    let initial = |label: &str| label.chars().find(|c| c.is_alphanumeric()).map(|c| c.to_uppercase().collect::<String>());
+    // Keep 0 free for the fallback group, including labels written entirely in
+    // scripts that have no corresponding egui letter keys.
+    let initial = |label: &str| label.chars().find(char::is_ascii_alphanumeric).map(|c| c.to_ascii_uppercase()).filter(|c| *c != '0');
+    let keys = ('0'..='9').chain('A'..='Z');
     let mut tips: Vec<Option<String>> = vec![None; labels.len()];
     let mut taken: Vec<String> = Vec::new();
     let clashes = |tip: &str, taken: &[String]| taken.iter().any(|t| t.starts_with(tip) || tip.starts_with(t.as_str()));
     // A letter shared by several names stands for none of them alone.
-    let mut count = std::collections::HashMap::<String, usize>::new();
+    let mut count = std::collections::HashMap::<char, usize>::new();
     for label in labels {
         if let Some(first) = initial(label) {
             *count.entry(first).or_default() += 1;
@@ -119,9 +122,10 @@ pub fn assign(labels: &[String]) -> Vec<String> {
     }
     for (i, label) in labels.iter().enumerate() {
         let Some(first) = initial(label) else { continue };
-        if count[&first] == 1 && !clashes(&first, &taken) {
-            taken.push(first.clone());
-            tips[i] = Some(first);
+        let tip = first.to_string();
+        if count[&first] == 1 && !clashes(&tip, &taken) {
+            taken.push(tip.clone());
+            tips[i] = Some(tip);
         }
     }
     for (i, label) in labels.iter().enumerate() {
@@ -129,13 +133,18 @@ pub fn assign(labels: &[String]) -> Vec<String> {
             continue;
         }
         let Some(first) = initial(label) else { continue };
-        let seconds = label.chars().filter(|c| c.is_alphanumeric()).skip(1).map(|c| c.to_uppercase().collect::<String>());
-        let digits = (1..=9).map(|d| d.to_string());
-        let letters = ('A'..='Z').map(|c| c.to_string());
-        let tip = seconds.chain(digits).chain(letters).map(|second| format!("{first}{second}")).find(|tip| !clashes(tip, &taken));
+        let seconds = label.chars().filter(char::is_ascii_alphanumeric).skip(1).map(|c| c.to_ascii_uppercase());
+        let ordinary = ('1'..='9').chain('A'..='Z').chain(std::iter::once('0'));
+        let tip = seconds.chain(ordinary).map(|second| format!("{first}{second}")).find(|tip| !clashes(tip, &taken));
         if let Some(tip) = tip {
             taken.push(tip.clone());
             tips[i] = Some(tip);
+        }
+    }
+    let mut fallback = keys.clone().flat_map(|first| keys.clone().map(move |second| format!("0{first}{second}")));
+    for (tip, label) in tips.iter_mut().zip(labels) {
+        if tip.is_none() && label.chars().any(char::is_alphanumeric) {
+            *tip = fallback.next();
         }
     }
     tips.into_iter().map(Option::unwrap_or_default).collect()
@@ -320,7 +329,8 @@ pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static 
     // The keys were the tips': none of them reaches the page.
     ctx.input_mut(|i| {
         i.events.retain(|e| {
-            !matches!(e, Event::Text(_)) && !matches!(e, Event::Key { modifiers, .. } if !(modifiers.ctrl || modifiers.command || modifiers.alt))
+            !matches!(e, Event::Text(_) | Event::Ime(_))
+                && !matches!(e, Event::Key { modifiers, .. } if !(modifiers.ctrl || modifiers.command || modifiers.alt))
         })
     });
     step
@@ -400,6 +410,33 @@ mod tests {
                 assert!(i == j || !b.starts_with(a.as_str()), "{a} starts {b}");
             }
         }
+    }
+
+    #[test]
+    fn localized_names_get_only_pressable_tips() {
+        let tips = assign(&names(&["Épingler", "نسخ", "貼り付け", "コピー", "0 Preset", "Pause"]));
+        assert!(tips.iter().all(|tip| !tip.is_empty() && tip.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())));
+        for (i, a) in tips.iter().enumerate() {
+            assert!(tips.iter().enumerate().all(|(j, b)| i == j || !b.starts_with(a.as_str())));
+        }
+    }
+
+    #[test]
+    fn composition_is_suppressed_only_while_tips_are_active() {
+        let ctx = Context::default();
+        let input = || egui::RawInput { events: vec![Event::Ime(egui::ImeEvent::Commit("あ".into()))], ..Default::default() };
+        let tab = |_| None;
+        let mut inactive = ctx.run_ui(input(), |_| {
+            begin_frame(&ctx, tab);
+            assert!(ctx.input(|input| input.events.iter().any(|e| matches!(e, Event::Ime(_)))));
+        });
+        inactive.textures_delta.clear();
+        let mut active = ctx.run_ui(input(), |_| {
+            open(&ctx, Level::Tabs);
+            begin_frame(&ctx, tab);
+            assert!(ctx.input(|input| input.events.iter().all(|e| !matches!(e, Event::Ime(_)))));
+        });
+        active.textures_delta.clear();
     }
 
     #[test]

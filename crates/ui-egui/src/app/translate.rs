@@ -9,6 +9,11 @@ use notecraft_engine::Output;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
+fn default_target(locale: &str) -> &str {
+    let code = locale.split(['-', '_']).next().unwrap_or_default();
+    if code != "en" && translate::LANGUAGES.iter().any(|(known, _)| *known == code) { code } else { "fr" }
+}
+
 /// What is being translated.
 pub(super) enum Scope {
     /// Words of the caret's line: the selection, or the whole line when nothing is selected.
@@ -81,19 +86,22 @@ impl NoteCraftApp {
         let key = settings.get(translate::KEY_SETTING).unwrap_or_default();
         let target = settings.get(translate::TARGET_SETTING).filter(|t| translate::LANGUAGES.iter().any(|(c, _)| c == t)).unwrap_or_else(|| {
             let ui = crate::i18n::current_code();
-            let ui = ui.split(['-', '_']).next().unwrap_or("en").to_string();
-            if ui == "en" { "fr".to_string() } else { ui }
+            default_target(&ui).to_string()
         });
         let Some(ed) = self.editor.as_mut() else {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
         };
+        let source = Source::capture(ed);
         let (scope, texts) = if page {
             if self.page_conflict {
                 self.say(crate::tl_id!("ui.page_is_read_only"));
                 return;
             }
-            let pieces = translate::pieces(&ed.blocks);
+            // Derive the slots from the serialized snapshot the copy will read,
+            // not transient editor blocks (Markdown can omit empty paragraphs).
+            let (blocks, _) = notecraft_formats::boxes::read(ed.format, &source.body);
+            let pieces = translate::pieces(&blocks);
             let title = ed.title.trim().to_string();
             let mut texts = vec![title.clone()];
             texts.extend(pieces.iter().map(|(_, t)| t.clone()));
@@ -114,7 +122,6 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.translate_nothing"));
             return;
         }
-        let source = Source::capture(ed);
         self.dialog = Some(super::Dialog::Translate(Box::new(Translate {
             scope,
             source,
@@ -182,13 +189,15 @@ impl NoteCraftApp {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     ui.label(crate::tl_id!("ui.translate_into"));
-                    egui::ComboBox::from_id_salt("translate-target").selected_text(translate::language_name(&dialog.target)).show_ui(ui, |ui| {
-                        for (code, name) in translate::LANGUAGES {
-                            if ui.selectable_label(dialog.target == code, name).clicked() && dialog.target != code {
-                                dialog.target = code.to_string();
-                                dialog.answer = None;
+                    ui.add_enabled_ui(dialog.busy.is_none(), |ui| {
+                        egui::ComboBox::from_id_salt("translate-target").selected_text(translate::language_name(&dialog.target)).show_ui(ui, |ui| {
+                            for (code, name) in translate::LANGUAGES {
+                                if ui.selectable_label(dialog.target == code, name).clicked() && dialog.busy.is_none() && dialog.target != code {
+                                    dialog.target = code.to_string();
+                                    dialog.answer = None;
+                                }
                             }
-                        }
+                        });
                     });
                 });
                 ui.add_space(4.0);
@@ -440,21 +449,28 @@ impl NoteCraftApp {
 mod tests {
     use super::*;
 
-    fn fixture() -> (notecraft_store::testing::TempDir, NoteCraftApp, PathBuf) {
+    fn fixture(markdown: bool) -> (notecraft_store::testing::TempDir, NoteCraftApp, PathBuf) {
         let tmp = notecraft_store::testing::TempDir::new("translate-checked-copy");
         let settings = notecraft_store::Settings::at(tmp.path().join("settings.toml"));
         let mut session = notecraft_engine::Session::new(&tmp.path().join("notebooks"), settings).expect("session");
         let sample = notecraft_engine::sample::create_sample(&mut session, None).expect("sample");
-        let page = sample.html_page;
-        notecraft_store::page::save_body(&page, "<p>Hello</p>").expect("set source body");
+        let (page, body) = if markdown { (sample.md_page, "Hello\n\nWorld\n") } else { (sample.html_page, "<p>Hello</p>") };
+        notecraft_store::page::save_body(&page, body).expect("set source body");
         let mut app = NoteCraftApp::new(session);
         app.open_path(&page.to_string_lossy());
         (tmp, app, page)
     }
 
     #[test]
+    fn default_target_is_a_selectable_service_language() {
+        assert_eq!(default_target("ur-PK"), "fr");
+        assert_eq!(default_target("en"), "fr");
+        assert_eq!(default_target("de-DE"), "de");
+    }
+
+    #[test]
     fn stale_translation_source_is_rejected_before_making_a_copy() {
-        let (_tmp, mut app, page) = fixture();
+        let (_tmp, mut app, page) = fixture(false);
         let source = Source::capture(app.editor.as_ref().expect("editor"));
         assert!(app.check_translation_source(&source).is_ok());
         notecraft_store::page::save_body(&page, "<p>Updated text</p>").expect("outside update");
@@ -469,8 +485,26 @@ mod tests {
     }
 
     #[test]
+    fn markdown_copy_uses_saved_slots_when_empty_editor_blocks_disappear() {
+        use notecraft_formats::markdown::Block;
+        let (_tmp, mut app, page) = fixture(true);
+        app.editor.as_mut().expect("markdown editor").blocks.insert(0, Block::Paragraph(vec![], vec![]));
+        app.open_translate(true);
+        let Some(super::super::Dialog::Translate(dialog)) = app.dialog.take() else { panic!("translation dialog") };
+        let Scope::Page { title, slots } = &dialog.scope else { panic!("page scope") };
+        assert_eq!(&dialog.texts[1..], ["Hello", "World"]);
+        app.make_translated_page(&dialog.source, title, slots, &["New title".into(), "Bonjour".into(), "Monde".into()], "fr")
+            .expect("translated markdown copy");
+        let copy = &app.editor.as_ref().expect("translated editor").dir;
+        assert_ne!(*copy, page);
+        let body = notecraft_store::page::load_page(copy).expect("copy").body;
+        assert_eq!(body.trim(), "Bonjour\n\nMonde");
+        assert_eq!(notecraft_store::page::load_page(&page).expect("source").body.trim(), "Hello\n\nWorld");
+    }
+
+    #[test]
     fn a_current_translation_can_make_a_copy_without_changing_its_source() {
-        let (_tmp, mut app, page) = fixture();
+        let (_tmp, mut app, page) = fixture(false);
         let source = Source::capture(app.editor.as_ref().expect("editor"));
         app.make_translated_page(&source, "Title", &[Slot { block: 0, cell: None }], &["New title".into(), "Bonjour".into()], "fr")
             .expect("translated copy");

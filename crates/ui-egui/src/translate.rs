@@ -172,15 +172,14 @@ pub fn read_answer(answer: &serde_json::Value, sent: usize) -> Result<Vec<String
     if let Some(error) = answer.get("error").and_then(|e| e.as_str()) {
         return Err(crate::i18n::format_message_id("ui.translate_service_said", &[("why", error)]));
     }
-    let texts: Vec<String> = match answer.get("translatedText") {
-        Some(serde_json::Value::Array(list)) => list.iter().map(|t| t.as_str().unwrap_or("").to_string()).collect(),
-        Some(serde_json::Value::String(one)) => vec![one.clone()],
-        _ => Vec::new(),
-    };
-    if texts.len() != sent {
-        return Err(crate::tl_id!("ui.translate_service_odd_answer").to_string());
+    let invalid = || crate::tl_id!("ui.translate_service_odd_answer").to_string();
+    match answer.get("translatedText") {
+        Some(serde_json::Value::Array(list)) if list.len() == sent => {
+            list.iter().map(|text| text.as_str().map(str::to_owned).ok_or_else(invalid)).collect()
+        }
+        Some(serde_json::Value::String(one)) if sent == 1 => Ok(vec![one.clone()]),
+        _ => Err(invalid()),
     }
-    Ok(texts)
 }
 
 /// Sends the words to the service and waits for their translation. Runs on a thread of its own.
@@ -189,7 +188,7 @@ pub fn request(service: &str, key: &str, target: &str, texts: &[String]) -> Resu
     let config = ureq::Agent::config_builder()
         .user_agent(format!("NoteCraft/{}", crate::backstage::VERSION))
         .timeout_connect(Some(Duration::from_secs(15)))
-        .timeout_recv_response(Some(Duration::from_secs(60)))
+        .timeout_global(Some(Duration::from_secs(60)))
         .http_status_as_error(false)
         .tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build())
         .build();
@@ -286,6 +285,9 @@ mod tests {
         let answer = serde_json::json!({ "translatedText": ["Hallo", "Welt"] });
         assert_eq!(read_answer(&answer, 2), Ok(vec!["Hallo".into(), "Welt".into()]));
         assert!(read_answer(&answer, 3).is_err());
+        assert!(read_answer(&serde_json::json!({ "translatedText": [null] }), 1).is_err());
+        assert!(read_answer(&serde_json::json!({ "translatedText": ["Hallo", 123] }), 2).is_err());
+        assert_eq!(read_answer(&serde_json::json!({ "translatedText": "Hallo" }), 1), Ok(vec!["Hallo".into()]));
         assert!(read_answer(&serde_json::json!({ "error": "Invalid API key" }), 1).unwrap_err().contains("Invalid API key"));
     }
 }
