@@ -129,6 +129,9 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
                 let [before, after] = stroke.brush_trim;
                 out.push_str(&format!(" nc:brush-trim=\"{before},{after}\""));
             }
+            if stroke.group != 0 {
+                out.push_str(&format!(" nc:group=\"{}\"", stroke.group));
+            }
             out.push_str(&format!(" nc:dabs=\"{}\"", dabs_text(&stroke.dabs)));
         }
         out.push_str(&format!(" fill=\"{}\"", stroke.colour.hex()));
@@ -218,6 +221,7 @@ pub fn read(text: &str) -> Result<(Drawing, usize), InkError> {
                 })
                 .unwrap_or_default(),
             dabs: dabs_from(&dabs),
+            group: attr(tag, "nc:group").and_then(|v| v.trim().parse().ok()).unwrap_or(0),
         }
         .sane();
         if stroke.is_empty() {
@@ -452,6 +456,19 @@ mod tests {
         let (drawing, flat) = read(&plain).expect("read");
         assert!(drawing.is_empty(), "there are no strokes to give back");
         assert_eq!(flat, 2, "and it says how many were only a picture");
+    }
+
+    /// Issue #738: a stroke's group is kept in the file and read back; a stroke in no group
+    /// writes the line it always did, and the plain copy, a picture only, keeps no groups.
+    #[test]
+    fn a_stroke_keeps_its_group() {
+        let mut drawing = sample();
+        drawing.strokes[0].group = 4;
+        let text = write(&drawing, Flavour::Editable);
+        assert_eq!(text.matches("nc:group=\"4\"").count(), 1, "only the grouped stroke says so:\n{text}");
+        let (back, _) = read(&text).expect("read");
+        assert_eq!(back.strokes.iter().map(|s| s.group).collect::<Vec<_>>(), vec![4, 0]);
+        assert!(!write(&drawing, Flavour::Plain).contains("group"), "the plain copy is only a picture");
     }
 
     #[test]

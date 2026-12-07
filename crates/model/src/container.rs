@@ -27,6 +27,9 @@ pub struct Container {
     /// drawn behind the page, where a normal click does not reach it. Cleared, the box is an
     /// ordinary one again, in the same place.
     pub background: bool,
+    /// The group the box is in (#738), shared with the other boxes and strokes that are picked
+    /// up and moved with it; 0 is none. See [`crate::group`].
+    pub group: u32,
 }
 
 /// The narrowest a container may be, so one cannot be dragged into nothing.
@@ -34,14 +37,26 @@ pub const MIN_WIDTH: f32 = 120.0;
 
 impl Container {
     pub fn new(x: f32, y: f32, width: f32, blocks: usize) -> Container {
-        Container { x: x.max(0.0), y: y.max(0.0), width: width.max(MIN_WIDTH), blocks, background: false }
+        Container { x: x.max(0.0), y: y.max(0.0), width: width.max(MIN_WIDTH), blocks, background: false, group: 0 }
+    }
+
+    /// The same box put somewhere else: its width, blocks, group and background stay as they are.
+    #[must_use]
+    pub fn at(self, x: f32, y: f32) -> Container {
+        Container { x: x.max(0.0), y: y.max(0.0), ..self }
+    }
+
+    /// The same box made this wide, never narrower than [`MIN_WIDTH`].
+    #[must_use]
+    pub fn sized(self, width: f32) -> Container {
+        Container { width: width.max(MIN_WIDTH), ..self }
     }
 }
 
-/// Reads the line a page keeps its containers on: `x,y,width,blocks[,background]` per box,
-/// separated by semicolons. The fifth field is `1` for a background box and is left out
-/// otherwise, so a page without one reads and writes as it always did. Anything that does not
-/// parse is skipped rather than guessed at.
+/// Reads the line a page keeps its containers on: `x,y,width,blocks[,background][,gGROUP]` per
+/// box, separated by semicolons. The fifth field is `1` for a background box and is left out
+/// otherwise; a grouped box ends with `g` and its group (#738). A page with neither reads and
+/// writes as it always did. Anything that does not parse is skipped rather than guessed at.
 pub fn parse(text: &str) -> Vec<Container> {
     text.split(';')
         .filter_map(|part| {
@@ -50,16 +65,19 @@ pub fn parse(text: &str) -> Vec<Container> {
             let y: f32 = fields.next()?.parse().ok()?;
             let width: f32 = fields.next()?.parse().ok()?;
             let blocks: usize = fields.next()?.parse().ok()?;
-            let background = match fields.next() {
-                None => false,
-                Some("1") => true,
-                Some("0") => false,
-                Some(_) => return None,
+            let mut next = fields.next();
+            let background = next == Some("1");
+            if matches!(next, Some("1" | "0")) {
+                next = fields.next();
+            }
+            let group = match next {
+                None => 0,
+                Some(g) => g.strip_prefix('g')?.parse().ok()?,
             };
             if fields.next().is_some() || !x.is_finite() || !y.is_finite() || !width.is_finite() {
                 return None;
             }
-            Some(Container { background, ..Container::new(x, y, width, blocks) })
+            Some(Container { background, group, ..Container::new(x, y, width, blocks) })
         })
         .collect()
 }
@@ -71,7 +89,8 @@ pub fn write(containers: &[Container]) -> String {
         .iter()
         .map(|c| {
             let base = format!("{},{},{},{}", c.x.round() as i64, c.y.round() as i64, c.width.round() as i64, c.blocks);
-            if c.background { format!("{base},1") } else { base }
+            let base = if c.background { format!("{base},1") } else { base };
+            if c.group == 0 { base } else { format!("{base},g{}", c.group) }
         })
         .collect::<Vec<_>>()
         .join("; ")
@@ -199,6 +218,31 @@ mod tests {
         assert_eq!(parse(&line), vec![back, Container::new(0.0, 0.0, 420.0, 2)]);
         assert!(!parse("1,2,3,4,0")[0].background);
         assert!(parse("1,2,3,4,yes").is_empty(), "the flag is 1 or 0, nothing else");
+    }
+
+    /// Issue #738: a grouped box keeps its group on the line, after the background flag when it
+    /// has one; a box in no group writes the line it always did.
+    #[test]
+    fn a_grouped_box_keeps_its_group_on_the_line() {
+        let grouped = Container { group: 3, ..Container::new(10.0, 20.0, 300.0, 1) };
+        let both = Container { background: true, group: 7, ..Container::new(0.0, 0.0, 420.0, 2) };
+        let line = write(&[grouped, both, Container::new(5.0, 5.0, 200.0, 1)]);
+        assert_eq!(line, "10,20,300,1,g3; 0,0,420,2,1,g7; 5,5,200,1");
+        assert_eq!(parse(&line), vec![grouped, both, Container::new(5.0, 5.0, 200.0, 1)]);
+        assert!(parse("1,2,300,4,gx").is_empty(), "a group is a number");
+        assert!(parse("1,2,300,4,g3,1").is_empty(), "and comes last");
+    }
+
+    /// Moving or resizing a box keeps what it is: its group and whether it is the background.
+    #[test]
+    fn a_box_moved_or_resized_keeps_its_group() {
+        let c = Container { group: 5, background: true, ..Container::new(10.0, 20.0, 300.0, 2) };
+        let moved = c.at(40.0, 60.0);
+        assert_eq!((moved.x, moved.y, moved.width, moved.blocks, moved.group, moved.background), (40.0, 60.0, 300.0, 2, 5, true));
+        assert_eq!(c.at(-5.0, -1.0).x, 0.0, "never off the top left of the page");
+        let wider = c.sized(500.0);
+        assert_eq!((wider.width, wider.group), (500.0, 5));
+        assert_eq!(c.sized(1.0).width, MIN_WIDTH);
     }
 
     #[test]

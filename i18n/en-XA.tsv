@@ -1776,6 +1776,13 @@
 @id	ui.rotate_ink_tip	$$$Turn or mirror the ink picked up@@@
 @id	ui.ink_restyled	$$$The ink picked up now uses the chosen pen.@@@
 @id	ui.ink_turned	$$$The ink picked up is turned.@@@
+@id	ui.group	$$$Group@@@
+@id	ui.group_tip	$$$Make the boxes and ink picked up one group, picked up and moved as one@@@
+@id	ui.grouped	$$$Grouped: picking up one picks up them all.@@@
+@id	ui.pick_up_two_things_to_group	$$$Pick up two boxes or strokes or more to group them.@@@
+@id	ui.ungroup	$$$Ungroup@@@
+@id	ui.ungroup_tip	$$$Take what is picked up out of its group, so each part is picked up on its own again@@@
+@id	ui.ungrouped	$$$They are no longer grouped.@@@
 @id	ui.pick_up_ink_first	$$$Pick up some ink with Select or Lasso Select first.@@@
 @id	ui.new_docked_window	$$$New docked window@@@
 @id	ui.new_docked_window_tip	$$$Open this page in a second window docked to the side of the screen, and leave this window as it is@@@

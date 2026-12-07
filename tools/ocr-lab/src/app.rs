@@ -666,6 +666,8 @@ impl Lab {
             paper_size: None,
             can_ink_redo: false,
             ink_held: false,
+            can_group: false,
+            can_ungroup: false,
             accessibility_open: false,
             custom_groups: &[],
             linked_notes_open: false,
