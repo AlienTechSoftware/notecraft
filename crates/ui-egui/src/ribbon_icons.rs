@@ -135,15 +135,52 @@ impl Grid {
     }
 }
 
+fn star_mesh(grid: &Grid, color: Color32, pixels_per_point: f32) -> Shape {
+    const EDGES: u32 = 10;
+    let outline: [Pos2; EDGES as usize] = std::array::from_fn(|index| {
+        let angle = std::f32::consts::TAU * f32::from(index as u8) / 10.0 - std::f32::consts::FRAC_PI_2;
+        let radius = if index % 2 == 0 { 8.5 } else { 3.6 };
+        grid.p(12.0 + angle.cos() * radius, 12.0 + angle.sin() * radius)
+    });
+    let feather = (0.5 / pixels_per_point.max(0.01)).min(grid.rect.width().min(grid.rect.height()).max(0.0) * 0.03);
+    let normal = |from: Pos2, to: Pos2| {
+        let edge = to - from;
+        egui::vec2(edge.y, -edge.x).normalized()
+    };
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(grid.p(12.0, 12.0), color);
+    for (index, &point) in outline.iter().enumerate() {
+        let before = normal(outline[(index + outline.len() - 1) % outline.len()], point);
+        let after = normal(point, outline[(index + 1) % outline.len()]);
+        let bisector = (before + after).normalized();
+        let offset = bisector * (feather / bisector.dot(after).max(0.35));
+        mesh.colored_vertex(point - offset, color);
+        mesh.colored_vertex(point + offset, Color32::TRANSPARENT);
+    }
+    for index in 0..EDGES {
+        let inner = 1 + index * 2;
+        let next = 1 + ((index + 1) % EDGES) * 2;
+        mesh.add_triangle(0, inner, next);
+        mesh.add_triangle(inner, inner + 1, next + 1);
+        mesh.add_triangle(inner, next + 1, next);
+    }
+    Shape::mesh(mesh)
+}
+
 /// Draws one mark. `color` is what it is drawn in; [`Mark::color`] picks the usual one.
 pub fn paint(painter: &Painter, rect: Rect, mark: Mark, color: Color32) {
-    for s in shapes(rect, mark, color) {
+    for s in shapes_at_scale(rect, mark, color, painter.ctx().pixels_per_point()) {
         painter.add(s);
     }
 }
 
 /// The shapes one mark is made of. Pure, so the tests can compare drawings without a window.
-pub fn shapes(rect: Rect, mark: Mark, color: Color32) -> Vec<Shape> {
+#[cfg(test)]
+fn shapes(rect: Rect, mark: Mark, color: Color32) -> Vec<Shape> {
+    shapes_at_scale(rect, mark, color, 1.0)
+}
+
+fn shapes_at_scale(rect: Rect, mark: Mark, color: Color32, pixels_per_point: f32) -> Vec<Shape> {
     let g = Grid { rect };
     let w = rect.width().max(1.0);
     let stroke = Stroke::new((w / 13.0).max(1.2), color);
@@ -155,16 +192,8 @@ pub fn shapes(rect: Rect, mark: Mark, color: Color32) -> Vec<Shape> {
     let fill = |pts: &[(f32, f32)]| Shape::convex_polygon(pts.iter().map(|&(x, y)| g.p(x, y)).collect(), color, Stroke::NONE);
     match mark {
         Mark::ToDo => vec![closed(&[(4.0, 5.0), (20.0, 5.0), (20.0, 19.0), (4.0, 19.0)]), path(&[(7.5, 12.0), (10.5, 15.5), (16.5, 8.5)])],
-        // A five pointed star, filled.
-        Mark::Important => {
-            let mut pts = Vec::new();
-            for i in 0..10 {
-                let a = std::f32::consts::TAU * f32::from(i as u8) / 10.0 - std::f32::consts::FRAC_PI_2;
-                let r = if i % 2 == 0 { 8.5 } else { 3.6 };
-                pts.push((12.0 + a.cos() * r, 12.0 + a.sin() * r));
-            }
-            vec![fill(&pts)]
-        }
+        // Triangulate the concave star as one mesh, feathering only its outer contour (#751).
+        Mark::Important => vec![star_mesh(&g, color, pixels_per_point)],
         Mark::Question => vec![
             path(&[(8.0, 8.5), (9.5, 6.0), (13.5, 6.0), (15.0, 8.5), (14.0, 11.0), (12.0, 12.5), (12.0, 14.5)]),
             Shape::circle_filled(g.p(12.0, 18.0), w / 16.0, color),
@@ -302,6 +331,49 @@ mod tests {
                 assert_ne!(da, db, "{} and {} are the same drawing", a.name(), b.name());
             }
         }
+    }
+
+    /// Issue #751: egui fills a polygon truly only when it is convex. The Important star was
+    /// filled as one ten-point polygon and drew as a lopsided blob. Every filled shape of every
+    /// mark is convex.
+    #[test]
+    fn every_filled_shape_is_convex() {
+        let rect = Rect::from_min_size(Pos2::ZERO, vec2(20.0, 20.0));
+        for mark in Mark::ALL {
+            for shape in shapes(rect, mark, Color32::BLACK) {
+                let Shape::Path(path) = shape else { continue };
+                if !path.closed || path.fill == Color32::TRANSPARENT || path.points.len() < 4 {
+                    continue;
+                }
+                let n = path.points.len();
+                let turns: Vec<f32> = (0..n)
+                    .map(|i| {
+                        let (a, b, c) = (path.points[i], path.points[(i + 1) % n], path.points[(i + 2) % n]);
+                        (b - a).x * (c - b).y - (b - a).y * (c - b).x
+                    })
+                    .filter(|turn| turn.abs() > 1e-3)
+                    .collect();
+                let convex = turns.iter().all(|t| *t > 0.0) || turns.iter().all(|t| *t < 0.0);
+                assert!(convex, "{} fills a shape that is not convex: {:?}", mark.name(), path.points);
+            }
+        }
+    }
+
+    #[test]
+    fn important_star_feathers_only_the_perimeter() {
+        let rect = Rect::from_min_size(Pos2::ZERO, vec2(20.0, 20.0));
+        let color = Color32::YELLOW;
+        let shapes = shapes(rect, Mark::Important, color);
+        let [Shape::Mesh(mesh)] = shapes.as_slice() else { panic!("the star must be a single mesh") };
+        assert!(mesh.is_valid());
+        let (triangles, remainder) = mesh.indices.as_chunks::<3>();
+        assert!(remainder.is_empty());
+        let fan: Vec<_> = triangles.iter().filter(|face| face.contains(&0)).collect();
+        assert_eq!(fan.len(), 10, "solid fill reaches each side");
+        for face in fan {
+            assert!(face.iter().all(|&i| mesh.vertices[i as usize].color == color), "no feathering across the interior");
+        }
+        assert_eq!(mesh.vertices.iter().filter(|point| point.color == Color32::TRANSPARENT).count(), 10);
     }
 
     #[test]

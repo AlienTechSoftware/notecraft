@@ -121,12 +121,26 @@ struct Shell {
 /// The soft keyboard's state between frames (issue #672).
 #[derive(Default)]
 struct Keyboard {
-    /// Whether the window asked for the keyboard last frame.
-    shown: bool,
-    /// The text box or block that had the keyboard last frame.
-    target: Option<egui::Id>,
+    /// When the keyboard is shown, hidden or started afresh (issues #727, #756).
+    tracker: notecraft_ui_egui::softkeyboard::Tracker,
     /// What the keyboard is composing, carried across frames.
     decoder: notecraft_ui_egui::softkeyboard::Decoder,
+}
+
+impl Keyboard {
+    /// Passes a request on to the Java input view.
+    fn ask(&mut self, request: Option<notecraft_ui_egui::softkeyboard::Request>) {
+        use notecraft_ui_egui::softkeyboard::Request;
+        match request {
+            Some(Request::Show) => notecraft_ui_egui::java::set_keyboard(true),
+            Some(Request::Hide) => notecraft_ui_egui::java::set_keyboard(false),
+            Some(Request::Restart) => {
+                self.decoder.reset();
+                notecraft_ui_egui::java::reset_keyboard();
+            }
+            None => {}
+        }
+    }
 }
 
 impl eframe::App for Shell {
@@ -158,18 +172,28 @@ impl eframe::App for Shell {
         // What the soft keyboard sent: committed text, composing text and keys, in order. A tap
         // moves the caret, so the keyboard starts afresh and what it was composing stays typed.
         // The keyboard's events go first: they were sent before this frame's touches.
-        if self.keyboard.shown {
-            if let Some(input) = notecraft_ui_egui::java::take_keyboard_input() {
-                let typed = self.keyboard.decoder.events(&input);
-                raw_input.events.splice(0..0, typed);
-            }
-            let tapped = raw_input.events.iter().any(|event| {
-                matches!(event, egui::Event::Touch { phase: egui::TouchPhase::Start, .. } | egui::Event::PointerButton { pressed: true, .. })
-            });
-            if tapped {
-                self.keyboard.decoder.reset();
-                notecraft_ui_egui::java::reset_keyboard();
-            }
+        if self.keyboard.tracker.shown()
+            && let Some(input) = notecraft_ui_egui::java::take_keyboard_input()
+        {
+            let typed = self.keyboard.decoder.events(&input);
+            raw_input.events.splice(0..0, typed);
+        }
+        let tapped = raw_input.events.iter().any(|event| {
+            matches!(event, egui::Event::Touch { phase: egui::TouchPhase::Start, .. } | egui::Event::PointerButton { pressed: true, .. })
+        });
+        let lifted = raw_input.events.iter().any(|event| {
+            matches!(
+                event,
+                egui::Event::Touch { phase: egui::TouchPhase::End | egui::TouchPhase::Cancel, .. }
+                    | egui::Event::PointerButton { pressed: false, .. }
+            )
+        });
+        if tapped {
+            let request = self.keyboard.tracker.pressed();
+            self.keyboard.ask(request);
+        }
+        if lifted {
+            self.keyboard.tracker.lifted();
         }
         // A finger on the page pans it and a tap puts the caret there; a palm under a pen goes
         // nowhere (issues #665, #667, #670).
@@ -190,6 +214,29 @@ impl eframe::App for Shell {
             ctx.memory_mut(|m| m.stop_text_input());
         }
         self.focused = focused;
+        let keyboard_navigation = ctx.input(|input| {
+            input.events.iter().any(|event| {
+                matches!(
+                    event,
+                    egui::Event::Key {
+                        key: egui::Key::Enter
+                            | egui::Key::Tab
+                            | egui::Key::ArrowLeft
+                            | egui::Key::ArrowRight
+                            | egui::Key::ArrowUp
+                            | egui::Key::ArrowDown
+                            | egui::Key::Home
+                            | egui::Key::End
+                            | egui::Key::PageUp
+                            | egui::Key::PageDown
+                            | egui::Key::Backspace
+                            | egui::Key::Delete,
+                        pressed: true,
+                        ..
+                    }
+                )
+            })
+        });
         self.app.show(ui);
         if leaving {
             self.app.save_page_now();
@@ -209,17 +256,11 @@ impl eframe::App for Shell {
             });
         }
         // The soft keyboard follows what egui asked for, through the Java input view; a new text
-        // box or block starts it afresh.
-        let shown = ctx.output(|o| o.ime.is_some());
-        let target = ctx.memory(|m| m.focused());
-        if shown != self.keyboard.shown {
-            notecraft_ui_egui::java::set_keyboard(shown);
-        } else if shown && target != self.keyboard.target {
-            self.keyboard.decoder.reset();
-            notecraft_ui_egui::java::reset_keyboard();
-        }
-        self.keyboard.shown = shown;
-        self.keyboard.target = target;
+        // box or block starts it afresh, once for each tap.
+        let wanted = ctx.output(|o| o.ime.is_some());
+        let focus = ctx.memory(|m| m.focused());
+        let request = self.keyboard.tracker.frame(wanted, focus, keyboard_navigation);
+        self.keyboard.ask(request);
         // Copies egui makes itself (a text box's Ctrl+C, a fallback when HTML could not be set)
         // go to Android's clipboard too; eframe has no Android clipboard of its own.
         ctx.output(|o| {
