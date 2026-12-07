@@ -15575,8 +15575,17 @@ fn automatic_shapes_redraws_a_hand_drawn_box_and_undo_brings_it_back() {
     let squiggle: Vec<(f32, f32)> = (0..30).map(|i| (500.0 + i as f32 * 4.0, 300.0 + 12.0 * (i as f32 * 0.8).sin())).collect();
     draw_through(&mut h, &squiggle);
     assert_eq!(strokes(&mut h), before + 1);
-    assert!(!h.state().status().contains("Drawn as"), "{}", h.state().status());
     settle_saved(&mut h);
+    // Autosave can replace the recognition message. Check the ink itself: a recognised
+    // shape would not keep the alternating peaks and valleys from the middle of this stroke.
+    let written = last_stroke(&mut h);
+    for &i in &[6, 10, 14, 18, 22, 26] {
+        let (x, y) = squiggle[i];
+        assert!(
+            written.iter().any(|&(sx, sy)| (sx - x).abs() <= 4.0 && (sy - y).abs() <= 4.0),
+            "the squiggle keeps its bend near ({x}, {y}): {written:?}"
+        );
+    }
     let before = strokes(&mut h);
 
     // A wobbly box, corner to corner.
