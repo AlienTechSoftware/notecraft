@@ -4,6 +4,10 @@ title: Hazlo tuyo
 
 # Hazlo tuyo
 
+## Formatos de fecha y hora
+
+En **Archivo > Opciones**, introduce un formato de fecha como `%Y-%m-%d` y uno de hora como `%I:%M %p`. Revisa la vista previa y elige **Guardar formatos**. Se aplican a las marcas de las páginas y a las fechas y horas que insertes. Borra un campo y guarda para recuperar su formato predeterminado.
+
 ## Temas
 
 El sol o la luna de arriba a la derecha abren el selector de temas: claro y oscuro, cada uno

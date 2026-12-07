@@ -322,3 +322,120 @@ mod tests {
         assert!(n.ends_with('Z'));
     }
 }
+
+/// User-selected presentation for a page stamp or a new date/time insertion.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct StampFormats {
+    pub date: String,
+    pub time: String,
+}
+
+/// A stable date and time for live format previews.
+pub const FORMAT_EXAMPLE: Stamp = Stamp { date: Some((2001, 2, 3)), time: Some((17, 8)) };
+
+impl StampFormats {
+    /// Whether both patterns can be used. An empty field selects the built-in format.
+    pub fn is_valid(&self) -> bool {
+        FORMAT_EXAMPLE.date.is_some_and(|date| format_date_pattern(&self.date, date).is_some())
+            && FORMAT_EXAMPLE.time.is_some_and(|time| format_time_pattern(&self.time, time).is_some())
+    }
+
+    /// Formats a stamp in the current preferences. Empty or invalid patterns use the default.
+    pub fn display(&self, stamp: Stamp) -> String {
+        let date = stamp.date.map(|date| {
+            format_date_pattern(&self.date, date).filter(|s| !s.is_empty()).unwrap_or_else(|| format_stamp(Stamp { date: Some(date), time: None }))
+        });
+        let time =
+            stamp.time.map(|(h, m)| format_time_pattern(&self.time, (h, m)).filter(|s| !s.is_empty()).unwrap_or_else(|| format!("{h:02}:{m:02}")));
+        match (date, time) {
+            (Some(date), Some(time)) => format!("{date}, {time}"),
+            (Some(date), None) => date,
+            (None, Some(time)) => time,
+            (None, None) => String::new(),
+        }
+    }
+}
+
+fn format_pattern(pattern: &str, specifier: impl Fn(char) -> Option<String>) -> Option<String> {
+    if pattern.is_empty() {
+        return Some(String::new());
+    }
+    if pattern.len() > 96 || pattern.chars().any(char::is_control) {
+        return None;
+    }
+    let mut result = String::new();
+    let mut pattern = pattern.chars();
+    let mut has_value = false;
+    while let Some(ch) = pattern.next() {
+        if ch != '%' {
+            result.push(ch);
+        } else {
+            let code = pattern.next()?;
+            if code == '%' {
+                result.push('%');
+            } else {
+                result.push_str(&specifier(code)?);
+                has_value = true;
+            }
+        }
+    }
+    has_value.then_some(result)
+}
+
+/// A date pattern uses these strftime directives: %Y %y %m %d %e %A %a %B %b and %%.
+pub fn format_date_pattern(pattern: &str, (y, m, d): (i64, u32, u32)) -> Option<String> {
+    if !(1..=9999).contains(&y) || !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return None;
+    }
+    let day = days_from_civil(y, m, d);
+    if civil_from_days(day) != (y, m, d) {
+        return None;
+    }
+    let weekday = WEEKDAYS.get(day.rem_euclid(7) as usize)?;
+    let month = MONTHS.get(usize::try_from(m.checked_sub(1)?).ok()?)?;
+    format_pattern(pattern, |code| {
+        Some(match code {
+            'Y' => format!("{y:04}"),
+            'y' => format!("{:02}", y.rem_euclid(100)),
+            'm' => format!("{m:02}"),
+            'd' => format!("{d:02}"),
+            'e' => format!("{d:2}"),
+            'A' => (*weekday).to_owned(),
+            'a' => weekday.get(..3)?.to_owned(),
+            'B' => (*month).to_owned(),
+            'b' => month.get(..3)?.to_owned(),
+            _ => return None,
+        })
+    })
+}
+
+/// A clock pattern uses these strftime directives: %H %I %M %p and %%.
+pub fn format_time_pattern(pattern: &str, (h, m): (u32, u32)) -> Option<String> {
+    if h > 23 || m > 59 {
+        return None;
+    }
+    format_pattern(pattern, |code| {
+        Some(match code {
+            'H' => format!("{h:02}"),
+            'I' => format!("{:02}", if h % 12 == 0 { 12 } else { h % 12 }),
+            'M' => format!("{m:02}"),
+            'p' => if h < 12 { "AM" } else { "PM" }.to_owned(),
+            _ => return None,
+        })
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn custom_stamp_patterns_support_literals_and_reject_invalid_directives() {
+    let stamp = FORMAT_EXAMPLE;
+    let custom = StampFormats { date: "%d/%m/%y".into(), time: "%I.%M %p %%".into() };
+    assert_eq!(custom.display(stamp), "03/02/01, 05.08 PM %");
+    let date = (2001, 2, 3);
+    assert_eq!(format_date_pattern("%a %e %b %Y", date).as_deref(), Some("Sat  3 Feb 2001"));
+    for invalid in ["Only a literal", "%", "%H", "%Q", "%m\n%d"] {
+        assert_eq!(format_date_pattern(invalid, date), None);
+    }
+    assert_eq!(format_time_pattern("%d", (17, 8)), None);
+    assert_eq!(StampFormats::default().display(stamp), format_stamp(stamp));
+}

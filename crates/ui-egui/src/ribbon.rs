@@ -3388,20 +3388,21 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
     // Issue #374: three similar stamps as one compact stack rather than three large buttons, each
     // saying on its tip exactly what it puts on the page now.
     group(ui, crate::tl_id!("ui.time_stamp"), t, |ui| {
+        let formats = crate::date_formats::current(ui.ctx());
         let now = notecraft_model::time::iso_now();
         let tip = |what: &str, example: Option<String>| {
             crate::i18n::format_message_id("ui.stamp_tip_example", &[("what", crate::tl!(what)), ("example", &example.unwrap_or_default())])
         };
         rows(ui, |ui| {
-            let date_tip = tip(crate::tl_id!("ui.today_s_date"), notecraft_model::time::date_from_iso(&now));
+            let date_tip = tip(crate::tl_id!("ui.today_s_date"), crate::date_formats::at(&formats, &now, true, false));
             if small_labeled_icon(ui, Icon::Calendar, crate::tl_id!("ui.date"), &date_tip, t).clicked() {
                 acts.push(Act::Insert("date"));
             }
-            let time_tip = tip(crate::tl_id!("ui.the_time_now"), notecraft_model::time::clock_from_iso(&now));
+            let time_tip = tip(crate::tl_id!("ui.the_time_now"), crate::date_formats::at(&formats, &now, false, true));
             if small_labeled_icon(ui, Icon::Clock, crate::tl_id!("ui.time"), &time_tip, t).clicked() {
                 acts.push(Act::Insert("time"));
             }
-            let both_tip = tip(crate::tl_id!("ui.both_as_the_page_s_own_stamp_is_written"), notecraft_model::time::long_from_iso(&now));
+            let both_tip = tip(crate::tl_id!("ui.both_as_the_page_s_own_stamp_is_written"), crate::date_formats::at(&formats, &now, true, true));
             if small_labeled_icon(ui, Icon::Calendar, crate::tl_id!("ui.date_and_time"), &both_tip, t).clicked() {
                 acts.push(Act::Insert("datetime"));
             }

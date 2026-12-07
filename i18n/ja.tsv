@@ -846,3 +846,9 @@
 @id	ui.browse_new_folder	新しいフォルダー
 @id	ui.page_menu_date_and_time	日付と時刻
 @id	ui.page_menu_attach_a_file	ファイルを添付
+@id	ui.date_format	日付の形式
+@id	ui.time_format	時刻の形式
+@id	ui.date_time_format_hint	既定の形式を使うには、欄を空にします。日付コード: %Y %y %m %d %e %A %a %B %b。時刻コード: %H %I %M %p。パーセント記号には %% を使います。
+@id	ui.date_time_format_invalid	無効な形式
+@id	ui.date_time_format_save	形式を保存
+@id	ui.date_time_formats	日付と時刻の形式

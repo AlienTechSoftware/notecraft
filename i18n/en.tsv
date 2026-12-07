@@ -2245,3 +2245,9 @@
 @id	ui.browse_new_folder	New Folder
 @id	ui.page_menu_date_and_time	Date and time
 @id	ui.page_menu_attach_a_file	Attach a file
+@id	ui.date_format	Date format
+@id	ui.time_format	Time format
+@id	ui.date_time_format_hint	Leave a field empty to use the default. Date codes: %Y %y %m %d %e %A %a %B %b. Time codes: %H %I %M %p. Use %% for a percent sign.
+@id	ui.date_time_format_invalid	Invalid format
+@id	ui.date_time_format_save	Save formats
+@id	ui.date_time_formats	Date and time formats

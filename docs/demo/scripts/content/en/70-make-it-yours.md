@@ -4,6 +4,10 @@ title: Make it yours
 
 # Make it yours
 
+## Date and time formats
+
+In **File > Options**, enter a date format such as `%Y-%m-%d` and a time format such as `%I:%M %p`. Check the preview, then choose **Save formats**. The formats apply to page timestamps and to new dates and times inserted in your notes. Clear a field and save to restore its default.
+
 ## Themes
 
 The sun or moon at the top right opens the theme chooser: light and dark, each in seven accents,

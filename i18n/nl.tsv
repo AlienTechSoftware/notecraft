@@ -2241,3 +2241,9 @@
 @id	ui.browse_new_folder	Nieuwe map
 @id	ui.page_menu_date_and_time	Datum en tijd
 @id	ui.page_menu_attach_a_file	Een bestand bijvoegen
+@id	ui.date_format	Datumnotatie
+@id	ui.time_format	Tijdnotatie
+@id	ui.date_time_format_hint	Laat een veld leeg om de standaard te gebruiken. Datumcodes: %Y %y %m %d %e %A %a %B %b. Tijdcodes: %H %I %M %p. Gebruik %% voor een procentteken.
+@id	ui.date_time_format_invalid	Ongeldige notatie
+@id	ui.date_time_format_save	Notaties opslaan
+@id	ui.date_time_formats	Datum- en tijdnotaties

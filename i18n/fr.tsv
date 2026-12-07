@@ -846,3 +846,9 @@
 @id	ui.browse_new_folder	Nouveau dossier
 @id	ui.page_menu_date_and_time	Date et heure
 @id	ui.page_menu_attach_a_file	Joindre un fichier
+@id	ui.date_format	Format de date
+@id	ui.time_format	Format d’heure
+@id	ui.date_time_format_hint	Laissez le champ vide pour utiliser le format par défaut. Codes de date : %Y %y %m %d %e %A %a %B %b. Codes d’heure : %H %I %M %p. Utilisez %% pour le signe de pourcentage.
+@id	ui.date_time_format_invalid	Format non valide
+@id	ui.date_time_format_save	Enregistrer les formats
+@id	ui.date_time_formats	Formats de date et d'heure

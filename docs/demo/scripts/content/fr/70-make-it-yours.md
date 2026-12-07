@@ -4,6 +4,10 @@ title: À votre goût
 
 # À votre goût
 
+## Formats de date et d'heure
+
+Dans **Fichier > Options**, saisissez un format de date comme `%Y-%m-%d` et un format d'heure comme `%I:%M %p`. Vérifiez l'aperçu et choisissez **Enregistrer les formats**. Ces formats s'appliquent à l'horodatage des pages et aux nouvelles dates et heures insérées dans les notes. Videz un champ et enregistrez pour rétablir sa valeur par défaut.
+
 ## Thèmes
 
 Le soleil ou la lune en haut à droite ouvre le sélecteur de thèmes : clair et sombre, chacun en

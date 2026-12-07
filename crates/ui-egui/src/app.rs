@@ -2230,6 +2230,7 @@ pub struct NoteCraftApp {
     /// How a page is laid out (File > Options): centred or at the left, the date box fitted or
     /// tall, new boxes outlined or not. Kept in the settings.
     page_prefs: backstage::PagePrefs,
+    date_formats: notecraft_model::time::StampFormats,
     /// Draw > Auto-switch (issue #9): the pen picks up a pen, and typing or the trackpad puts it
     /// down. On unless turned off.
     auto_switch: bool,
@@ -2398,6 +2399,7 @@ impl NoteCraftApp {
         let captions = live_captions::Captions::new(&session.settings);
         let session_settings_groups = session.settings.get(crate::ribbon_custom::KEY).unwrap_or_default();
         let session_page_prefs = page_prefs_in(&session.settings);
+        let date_formats = session.settings.date_time_formats();
         let session_auto_switch = session.settings.get("switch_by_device").is_none_or(|v| v.trim() != "false");
         let session_update_check_off = session.settings.get("update_check_off_at_start").is_some_and(|v| v.trim() == "true");
         let session_tabs_layout = session.settings.get("tabs_layout").is_some_and(|v| v.trim() == "true");
@@ -2568,6 +2570,7 @@ impl NoteCraftApp {
             scratch_out: session_scratch_out,
             boxes_picked: Vec::new(),
             page_prefs: session_page_prefs,
+            date_formats,
             auto_switch: session_auto_switch,
             update_check_off: session_update_check_off,
             pen_picked_by_pen: false,
@@ -7412,6 +7415,13 @@ impl NoteCraftApp {
                     }
                     Err(e) => self.complain(&e.to_string()),
                 },
+                backstage::Act::SetDateFormats(formats) => {
+                    let params = Params::from([("date".into(), formats.date.clone()), ("time".into(), formats.time.clone())]);
+                    match self.session.run("settings.date_time_formats.set", &params) {
+                        Ok(_) => self.date_formats = formats,
+                        Err(e) => self.complain(&e.to_string()),
+                    }
+                }
                 backstage::Act::SetPagePrefs(prefs) => {
                     let flag = |on: bool| if on { "true" } else { "false" };
                     let saved = self.session.settings.set(CENTRE_PAGE_KEY, flag(prefs.centre_page)).and_then(|()| {
@@ -8714,11 +8724,7 @@ impl NoteCraftApp {
                 "equation" => self.insert_in_page("$E = mc^2$"),
                 "date" | "time" | "datetime" => {
                     let now = notecraft_model::time::iso_now();
-                    let stamp = match what {
-                        "time" => notecraft_model::time::clock_from_iso(&now),
-                        "datetime" => notecraft_model::time::long_from_iso(&now),
-                        _ => notecraft_model::time::date_from_iso(&now),
-                    };
+                    let stamp = crate::date_formats::at(&self.date_formats, &now, what != "time", what != "date");
                     self.insert_in_page(&stamp.unwrap_or(now));
                 }
                 other => self.insert_block(other),
@@ -16837,7 +16843,7 @@ impl NoteCraftApp {
                             });
                         });
                         let stamp = notecraft_model::time::Stamp { date: show_date.then_some(*date), time: show_time.then_some(*time) };
-                        let shown = notecraft_model::time::format_stamp(stamp);
+                        let shown = self.date_formats.display(stamp);
                         ui.add_space(6.0);
                         ui.label(
                             egui::RichText::new(if shown.is_empty() { crate::tl_id!("ui.page_date_none").to_string() } else { shown })
@@ -19106,6 +19112,10 @@ impl NoteCraftApp {
     }
 
     pub fn show(&mut self, ui: &mut Ui) {
+        crate::date_formats::set_display(ui.ctx(), &self.date_formats);
+        if self.backstage != Some("Options") {
+            crate::date_formats::discard_draft(ui.ctx());
+        }
         self.ink_text_targets.clear();
         self.take_saves(false);
         self.tick_backups(ui.ctx());

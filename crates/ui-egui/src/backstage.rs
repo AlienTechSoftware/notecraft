@@ -96,6 +96,7 @@ pub enum Act {
     CustomizeRibbon,
     /// The page layout preferences, as they are now.
     SetPagePrefs(PagePrefs),
+    SetDateFormats(notecraft_model::time::StampFormats),
     /// Options > Quick Notes (issue #567): new Quick Notes go into this section, or with `None`
     /// into the Quick Notes notebook NoteCraft keeps for them.
     SetQuickNotesSection(Option<std::path::PathBuf>),
@@ -894,6 +895,12 @@ fn options_page(
         }
     };
     section_heading(ui, 0);
+    egui::CollapsingHeader::new(crate::tl_id!("ui.date_time_formats")).id_salt("date-time-formats").show(ui, |ui| {
+        let saved_formats = crate::date_formats::current(ui.ctx());
+        if let Some(formats) = crate::date_formats::options(ui, &saved_formats, t) {
+            acts.push(Act::SetDateFormats(formats));
+        }
+    });
     let field_width = (ui.available_width() * 0.57).clamp(125.0, 205.0);
     let automatic = crate::tl_id!("ui.automatic_system_language");
     let selected = if ui_language == crate::i18n::AUTO {

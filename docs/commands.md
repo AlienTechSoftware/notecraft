@@ -445,6 +445,14 @@ Parameters:
 
 - format (required): html or cmgfm
 
+## `settings.date_time_formats.set`
+
+Set how NoteCraft displays and inserts dates and times.
+
+Parameters:
+
+- date, time (both required): date codes %Y %y %m %d %e %A %a %B %b; time codes %H %I %M %p; %% for a percent sign. An empty string restores the default for that field
+
 ## `ribbon.layout`
 
 Set the ribbon layout.

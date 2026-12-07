@@ -5236,6 +5236,84 @@ fn a_small_stroke_dragged_with_select_moves_and_keeps_its_size() {
     assert_eq!(bounds(&ink(&mut h)), before, "Escape recorded the drag as one undo step");
 }
 
+#[test]
+fn custom_date_time_formats_are_validated_saved_and_used() {
+    let _pixels = std::env::var_os("NOTECRAFT_UI_VISUAL_DIR").map(|_| support::gui::pixel_test());
+    let (_tmp, mut app, sample) = sample_app("custom-date-time-formats");
+    let page = &sample.md_page;
+    let stamp = "Saturday, 3 February 2001, 17:08";
+    notecraft_store::page::save_body(page, &format!("{stamp}\n\nNotes.\n")).expect("Markdown timestamp fixture");
+    notecraft_store::page::save_body(&sample.html_page, &format!("<p>{stamp}</p><p>Notes.</p>")).expect("HTML timestamp fixture");
+    let original = notecraft_store::page::load_page(page).expect("page").body;
+    app.open_path(&page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1080.0));
+    h.state_mut().open_backstage_page("Options");
+    settle(&mut h);
+    h.get_by_label("Date and time formats").click();
+    settle(&mut h);
+    let input = |h: &mut Harness<'_, NoteCraftApp>, field: &str, value: &str| {
+        let edit = h.get_by_role_and_label(egui::accesskit::Role::TextInput, field).rect().center();
+        ask(h, "ui.click", json!({ "x": edit.x, "y": edit.y })).expect("focus a format field");
+        settle(h);
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        pump(h);
+        h.get_by_role_and_label(egui::accesskit::Role::TextInput, field).type_text(value);
+        settle(h);
+        assert_eq!(h.get_by_role_and_label(egui::accesskit::Role::TextInput, field).value().as_deref(), Some(value));
+    };
+    input(&mut h, "Date format", "%Q");
+    assert_eq!(h.query_all_by_label("Invalid format").count(), 1);
+    input(&mut h, "Date format", "%Y/%m/%d");
+    input(&mut h, "Time format", "%I.%M %p");
+    assert!(h.query_by_label("2001/02/03, 05.08 PM").is_some(), "the preview reflects both drafts");
+    review(&mut h, "date-time-settings");
+    h.set_size(egui::vec2(400.0, 760.0));
+    settle(&mut h);
+    review(&mut h, "date-time-settings-phone");
+    h.set_size(egui::vec2(1600.0, 1080.0));
+    settle(&mut h);
+    h.get_by_label("Save formats").click();
+    settle(&mut h);
+    h.state_mut().close_backstage();
+    settle(&mut h);
+    assert_eq!(h.state().body().expect("open page"), original, "preferences do not edit this page");
+    assert!(h.query_all_by_label_contains("2001/02/03, 05.08 PM").count() > 0, "show the reformatted Markdown page timestamp");
+    h.state_mut().open_path(&sample.html_page.to_string_lossy());
+    settle(&mut h);
+    assert!(h.query_all_by_label_contains("2001/02/03, 05.08 PM").count() > 0, "show the reformatted HTML page timestamp");
+    assert!(h.state().body().expect("HTML page").contains(stamp), "the HTML timestamp stays portable");
+
+    let settings = h.state().session().settings.clone();
+    let root = h.state().session().root().to_path_buf();
+    drop(h);
+    let mut app = NoteCraftApp::new(Session::new(&root, settings).expect("reopen session"));
+    app.open_path(&page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1080.0));
+    settle(&mut h);
+    h.state_mut().open_backstage_page("Options");
+    settle(&mut h);
+    h.get_by_label("Date and time formats").click();
+    settle(&mut h);
+    assert_eq!(h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Date format").value().as_deref(), Some("%Y/%m/%d"));
+    assert_eq!(h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Time format").value().as_deref(), Some("%I.%M %p"));
+    h.state_mut().close_backstage();
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({ "block": 1 })).expect("caret");
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    h.get_by_label("Date & Time").click();
+    settle(&mut h);
+    let body = h.state().body().expect("open page");
+    let expected_date = notecraft_model::time::long_from_iso(&notecraft_model::time::iso_now())
+        .and_then(|text| notecraft_model::time::parse_stamp(&text))
+        .and_then(|stamp| stamp.date)
+        .expect("current date");
+    let (y, m, d) = expected_date;
+    let (_, clock) = body.split_once(&format!("{y:04}/{m:02}/{d:02}, ")).expect("inserted custom date");
+    assert_eq!(clock.as_bytes().get(2), Some(&b'.'));
+    assert!(clock.get(5..8).is_some_and(|half| [" AM", " PM"].contains(&half)));
+}
+
 /// The Insert tab, group for group as OneNote has it, with the stamps it can really put
 /// on a page actually putting them there.
 #[test]

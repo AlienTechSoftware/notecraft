@@ -3270,6 +3270,8 @@ pub fn show_blocks(
                 })
                 .unwrap_or_default();
             let _wrong = preview::mark_misspelled(wrong);
+            let display_stamp =
+                (stamp && found.is_none() && across.is_none()).then(|| crate::date_formats::display_block(ui.ctx(), &block)).flatten();
             let out = ui
                 .scope(|ui| {
                     if stamp {
@@ -3277,7 +3279,7 @@ pub fn show_blocks(
                     }
                     preview::show_block_zoomed(
                         ui,
-                        &block,
+                        display_stamp.as_ref().unwrap_or(&block),
                         i,
                         page_dir,
                         t,
