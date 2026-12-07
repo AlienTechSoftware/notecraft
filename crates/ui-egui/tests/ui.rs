@@ -17298,6 +17298,94 @@ fn no_ribbon_control_runs_into_its_group_name() {
     }
 }
 
+/// Issue #372: on Home, Insert, Draw, History and View, at a narrow, an ordinary and a wide
+/// window, at 150% and in the long pseudo-locale, no two ribbon targets overlap, every group's name
+/// sits on the same line, and the overflow arrow brings the last group into the window.
+#[test]
+fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
+    use egui_kittest::kittest::NodeT as _;
+    let anchors = [("Home", "Clipboard"), ("Insert", "Tables"), ("Draw", "Selection"), ("History", "Unread"), ("View", "Views")];
+    let controls = [
+        egui::accesskit::Role::Button,
+        egui::accesskit::Role::CheckBox,
+        egui::accesskit::Role::ComboBox,
+        egui::accesskit::Role::Slider,
+        egui::accesskit::Role::TextInput,
+    ];
+    for (language, width, scale) in [("en", 900.0, 1.0), ("en", 1400.0, 1.0), ("en", 2200.0, 1.0), ("en", 1100.0, 1.5), ("en-XA", 1100.0, 1.0)] {
+        let t = TempDir::new("ui-ribbon-overlap");
+        let mut s = session(&t);
+        if language != "en" {
+            s.settings.set("ui_language", language).expect("pseudo-locale");
+        }
+        let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+        let mut app = NoteCraftApp::new(s);
+        app.set_theme(LIGHT);
+        let mut h = Harness::builder()
+            .with_size(egui::vec2(width, 820.0))
+            .with_pixels_per_point(scale)
+            .with_accessibility_check(false)
+            .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+        h.state_mut().open_path(&sample.md_page.to_string_lossy());
+        settle(&mut h);
+        let say = |words: &str| if language == "en-XA" { format!("$$${words}@@@") } else { words.to_string() };
+        for (tab, group) in anchors {
+            let case = format!("{tab} in {language} at {width} and {scale}x");
+            h.get_by_label(&say(tab)).click();
+            settle(&mut h);
+            let top = h.get_by_role_and_label(egui::accesskit::Role::Label, &say(group)).rect().min.y;
+            let band = top - 1.0..top + 92.0;
+            // Every group's name is painted the same distance below its top, so the groups'
+            // named areas all start on the same line.
+            let groups: Vec<_> = h
+                .query_all_by_role(egui::accesskit::Role::Label)
+                .map(|n| n.rect())
+                .filter(|r| r.height() > 60.0 && band.contains(&r.min.y) && r.width() > 0.0)
+                .collect();
+            assert!(groups.len() > 1, "{case}: the groups are named");
+            assert!(groups.iter().all(|r| (r.min.y - top).abs() < 0.5), "{case}: the group names share a line: {groups:?}");
+            let mut targets = Vec::new();
+            for role in controls {
+                for node in h.query_all_by_role(role) {
+                    let r = node.rect();
+                    // The arrows that scroll the ribbon run its full height on purpose, over its edges.
+                    if r.height() < 80.0 && band.contains(&r.min.y) && r.width() > 0.5 && r.height() > 0.5 {
+                        targets.push((node.accesskit_node().label().unwrap_or_default(), r));
+                    }
+                }
+            }
+            assert!(targets.len() > 5, "{case}: the ribbon's targets are found");
+            let mut overlaps = Vec::new();
+            for (i, (a, ra)) in targets.iter().enumerate() {
+                for (b, rb) in &targets[i + 1..] {
+                    let both = ra.intersect(*rb);
+                    if both.width() > 1.0 && both.height() > 1.0 {
+                        overlaps.push(format!("{a} {ra:?} / {b} {rb:?}"));
+                    }
+                }
+            }
+            assert!(overlaps.is_empty(), "{case}: ribbon targets overlap: {overlaps:#?}");
+            // The last group: the arrow brings it into sight.
+            let right = say("Show more of the ribbon to the right");
+            let mut clicks = 0;
+            while h.query_by_label(&right).is_some() && clicks < 20 {
+                h.get_by_label(&right).click();
+                settle(&mut h);
+                clicks += 1;
+            }
+            assert!(h.query_by_label(&right).is_none(), "{case}: the arrow reaches the end of the ribbon");
+            let last = groups.iter().map(|r| r.max.x).fold(f32::MIN, f32::max);
+            let shown = h
+                .query_all_by_role(egui::accesskit::Role::Label)
+                .map(|n| n.rect())
+                .filter(|r| r.height() > 60.0 && band.contains(&r.min.y))
+                .map(|r| r.max.x)
+                .fold(f32::MIN, f32::max);
+            assert!(shown <= width + 0.5, "{case}: the last group ends inside the window after scrolling (was at {last}, now {shown})");
+        }
+    }
+}
+
 /// Issue #375: the tool in hand is marked (selected state as well as colour), its properties open
 /// from its own named control, the thickness and colour picked there are what the rack then holds,
 /// and Escape closes them with the page untouched. A pen, a pencil and a highlighter alike.
@@ -24249,4 +24337,43 @@ fn a_finger_long_press_on_the_page_opens_its_menu() {
         let strokes = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["strokes"].as_u64().unwrap_or_default();
         assert_eq!(strokes, strokes_before, "the long press drew nothing (draw: {draw})");
     }
+}
+
+/// Issue #515: the Alt KeyTips over the real ribbon. Alt alone marks every tab with its letter,
+/// and the Insert tab's letter marks each of its commands with a tip of its own: no two tips
+/// alike, and none the start of another. Writes review pictures of both steps.
+#[test]
+fn alt_key_tips_mark_the_tabs_then_every_command_of_the_tab() {
+    let (_t, app, s) = sample_app("ui-keytips");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.event(egui::Event::ModifiersChanged(egui::Modifiers::ALT));
+    h.step();
+    h.event(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
+    h.step();
+    h.step();
+    assert_eq!(notecraft_ui_egui::keytips::level(&h.ctx), notecraft_ui_egui::keytips::Level::Tabs);
+    review(&mut h, "keytips-tabs");
+    h.key_press(egui::Key::I);
+    h.step();
+    h.step();
+    let shown = notecraft_ui_egui::keytips::shown(&h.ctx);
+    assert!(shown.len() > 15, "Insert's commands are marked: {shown:?}");
+    for name in ["Table", "Pictures options", "Link", "Online Video"] {
+        assert!(shown.iter().any(|(label, tip)| label.replace('\n', " ") == name && !tip.is_empty()), "{name} has a tip: {shown:?}");
+    }
+    let tips: Vec<&String> = shown.iter().map(|(_, tip)| tip).filter(|tip| !tip.is_empty()).collect();
+    for (i, a) in tips.iter().enumerate() {
+        for (j, b) in tips.iter().enumerate() {
+            assert!(i == j || !b.starts_with(a.as_str()), "{a} is the start of {b}");
+        }
+    }
+    review(&mut h, "keytips-insert");
+    h.key_press(egui::Key::Escape);
+    h.step();
+    h.key_press(egui::Key::H);
+    h.step();
+    h.step();
+    review(&mut h, "keytips-home");
 }

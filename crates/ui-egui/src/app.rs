@@ -103,6 +103,9 @@ mod microphone_privacy;
 #[cfg(target_os = "macos")]
 #[path = "app/voice.mac.rs"]
 mod microphone_privacy;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+#[path = "app/picture_source.rs"]
+mod picture_source;
 #[path = "app/proofing.rs"]
 mod proofing;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -113,6 +116,11 @@ mod recording;
 mod screen_clip;
 #[path = "app/section_locks.rs"]
 mod section_locks;
+#[path = "app/translate.rs"]
+mod translate;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+#[path = "app/video_player.rs"]
+mod video_player;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub use recording::Media;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -1650,6 +1658,8 @@ enum Picked {
 enum Dialog {
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     Transcribe(Box<transcribe::Review>),
+    /// Review > Translate (issue #521).
+    Translate(Box<translate::Translate>),
     /// A dropped file: copy it in, or link to it where it is.
     FileOptions {
         dir: PathBuf,
@@ -1719,6 +1729,13 @@ enum Dialog {
         first: bool,
         /// Words to find a notebook, section or page by, to link to it (issue #539).
         find: String,
+    },
+    /// Pictures > From Online: the address of a picture to fetch into the page (issue #307).
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    OnlinePicture {
+        page: PathBuf,
+        address: String,
+        first: bool,
     },
     /// Insert > Online Video: the address of a video to link to at the caret (issue #284).
     OnlineVideo {
@@ -2046,6 +2063,9 @@ pub struct NoteCraftApp {
     always_on_top: bool,
     /// Set when that has just changed and the window manager has not been told yet.
     window_level_pending: bool,
+    /// The window fills the screen (the ribbon display menu's Full-screen mode, issue #307).
+    full_screen: bool,
+    full_screen_pending: bool,
     /// View > Dock to Desktop (issue #267): what docking changed, to put back on undocking.
     docked: Option<Docked>,
     /// A window opened with View > New Docked Window docks itself once its screen is known: the
@@ -2341,6 +2361,12 @@ pub struct NoteCraftApp {
     /// The clipboard the app reads and writes. The system's, unless the app was built with another.
     clipboard: Box<dyn crate::clipboard::Board>,
     /// Insert > Screen Clipping while it is in progress (issue #172).
+    /// Pictures > From Online or From Camera while the picture is on its way (issue #307).
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    picture_job: Option<picture_source::PictureJob>,
+    /// The video player over the page, while a video is in it (issue #548).
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    video: Option<video_player::VideoPanel>,
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     screen_clip: Option<screen_clip::ScreenClip>,
     /// Insert > Record Audio or Record Video in progress, and a recording being played (#261).
@@ -2463,6 +2489,8 @@ impl NoteCraftApp {
             organisers: true,
             always_on_top: false,
             window_level_pending: false,
+            full_screen: false,
+            full_screen_pending: false,
             docked: None,
             dock_when_shown: None,
             dock_pending: false,
@@ -2624,6 +2652,9 @@ impl NoteCraftApp {
             queued_alerts: VecDeque::new(),
             clipboard: Box::new(crate::clipboard::System),
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            picture_job: None,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            video: None,
             screen_clip: None,
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             recording: None,
@@ -4003,6 +4034,11 @@ impl NoteCraftApp {
     }
 
     /// The Quick Access Toolbar, drawn in whatever row it is given.
+    /// What the ribbon's display menu shows as chosen.
+    fn ribbon_display(&self, collapsed: bool) -> ribbon::Display {
+        ribbon::Display { collapsed, layout: self.ribbon_layout, compact: self.compact, full_screen: self.full_screen, qat_hidden: self.qat.hidden }
+    }
+
     fn quick_access(&mut self, ui: &mut Ui, tokens: Tokens) {
         let enabled = quickaccess::Enabled {
             back: self.nav.can_back(),
@@ -7036,7 +7072,7 @@ impl NoteCraftApp {
             ui.spacing_mut().item_spacing = vec2(4.0, 0.0);
             self.title_row(ui, title.as_deref());
             if with_tabs {
-                let display = ribbon::Display { collapsed, layout: self.ribbon_layout, compact: self.compact };
+                let display = self.ribbon_display(collapsed);
                 ribbon::tab_strip(ui, &tab, source, in_table, display, mic, &t, &mut acts);
             }
         });
@@ -8062,6 +8098,10 @@ impl NoteCraftApp {
         let mut roots = vec![self.session.root().to_path_buf()];
         roots.extend(self.session.opened_elsewhere().iter().cloned());
         match resolve_in(&roots, &page, href) {
+            // A link straight to a video file plays over the page (issue #548); nothing is
+            // fetched until Play is pressed.
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Link::Web(url) if crate::videoplay::is_video_address(&url) => self.open_video_address(url),
             Link::Web(url) => {
                 ctx.open_url(egui::OpenUrl::new_tab(url.clone()));
                 self.say(crate::i18n::format_message_id("ui.opened_url_in_the_browser", &[("url", &url)]));
@@ -8098,6 +8138,12 @@ impl NoteCraftApp {
                 {
                     return;
                 }
+                // A video beside the page plays over it (issue #548).
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+                if crate::videoplay::is_video_file(&file) && file.starts_with(&page) && file.is_file() {
+                    self.open_video_file(file);
+                    return;
+                }
                 if self.open_attachment_warning_suppressed {
                     match open_file_for_viewer(&file) {
                         Ok(()) => self.say(crate::i18n::format_message_id("ui.opening_path", &[("path", &self.shown(&file))])),
@@ -8125,19 +8171,8 @@ impl NoteCraftApp {
 
     /// The ribbon under the title row: tabs and their groups.
     fn ribbon_bar(&mut self, ui: &mut Ui) {
-        // Alt+F opens the File backstage, as the File tab does (issue #515).
-        if ui.ctx().input(|i| {
-            i.events
-                .iter()
-                .any(|e| matches!(e, egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt && single_letter(key) == Some('F')))
-        }) {
-            self.ribbon_act(ribbon::Act::File);
-            // On a Mac, Option+F also types a character: drop it, as the pen keys do, so it
-            // does not land in the note (review of #600).
-            ui.ctx().input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
-        }
-        // Issue #515: Alt and the letter a tab is marked with opens that tab. The text it types
-        // on a Mac is dropped, so Alt+letter never types into the page (review of #599, #600).
+        // Issue #515: on a Mac, Option with a letter also types a character: drop every text
+        // event, as the pen keys do, so none of it lands in the note (review of #599, #600).
         let alt_key = ui.ctx().input(|i| {
             i.events.iter().find_map(|e| match e {
                 egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt => single_letter(key),
@@ -8145,20 +8180,27 @@ impl NoteCraftApp {
             })
         });
         if alt_key.is_some() {
-            // On a Mac, Option with a letter also types a character: drop every text event, as
-            // the pen keys do, so none of it lands in the note.
             ui.ctx().input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
         }
-        // Table and Source open only while they are there (review of #600).
-        let alt_tab = alt_key.and_then(ribbon::tab_for_key).filter(|name| match *name {
-            "Table" => self.caret_in_table(),
-            ribbon::SOURCE_TAB => self.show_source,
-            _ => true,
-        });
-        if let Some(name) = alt_tab {
-            self.ribbon_tab = name.to_owned();
-            // Folded, the tab opens over the page as a peek; expanded, it is already shown.
-            self.ribbon_peek = self.ribbon_folded();
+        // The Alt KeyTips (issue #515): Alt alone or F10 marks the tabs, a tab's letter opens it
+        // and marks its commands, and a command's tip presses it. Table and Source open only while
+        // they are there (review of #600).
+        let (in_table, source_shown) = (self.caret_in_table(), self.show_source);
+        let tab_for_key = |letter: char| {
+            ribbon::tab_for_key(letter).filter(|name| match *name {
+                "Table" => in_table,
+                ribbon::SOURCE_TAB => source_shown,
+                _ => true,
+            })
+        };
+        match crate::keytips::begin_frame(ui.ctx(), tab_for_key) {
+            Some(crate::keytips::Step::File) => self.ribbon_act(ribbon::Act::File),
+            Some(crate::keytips::Step::Tab(name)) => {
+                self.ribbon_tab = name.to_owned();
+                // Folded, the tab opens over the page as a peek; expanded, it is already shown.
+                self.ribbon_peek = self.ribbon_folded();
+            }
+            None => {}
         }
         let (tab, source, tokens) = (self.ribbon_tab.clone(), self.show_source, self.tokens);
         let font_selection = self.font_selection(ui.ctx());
@@ -8261,7 +8303,7 @@ impl NoteCraftApp {
                     // The display options sit in a footer row under the groups, at the bottom right, as OneNote has them.
                     let body = ui.max_rect();
                     let at = egui::Rect::from_min_size(egui::pos2(body.max.x - 26.0, body.max.y - DISPLAY_FOOTER_H + 1.0), vec2(22.0, 14.0));
-                    let display = ribbon::Display { collapsed: self.ribbon_collapsed, layout: self.ribbon_layout, compact: self.compact };
+                    let display = self.ribbon_display(self.ribbon_collapsed);
                     ribbon::display_options(ui, at, display, &tokens, &mut acts);
                 });
             // The full-width edge uses about one point, rounded to whole device pixels.
@@ -8302,6 +8344,7 @@ impl NoteCraftApp {
                 self.ribbon_peek = false;
             }
         }
+        crate::keytips::paint(ui.ctx(), &tokens);
         let picked = self.editor.as_ref().and_then(|e| crate::containers::selected(ui.ctx(), &e.dir));
         for a in acts {
             if let Some(i) = picked
@@ -8630,6 +8673,17 @@ impl NoteCraftApp {
             }
             ribbon::Act::ToggleRibbon => self.toggle_ribbon(),
             ribbon::Act::SetRibbonCollapsed(collapsed) => self.set_ribbon_collapsed(collapsed),
+            ribbon::Act::ToggleFullScreen => {
+                // Asked for on the next frame, where the context is at hand.
+                self.full_screen = !self.full_screen;
+                self.full_screen_pending = true;
+            }
+            ribbon::Act::ToggleQuickAccess => {
+                self.qat.hidden = !self.qat.hidden;
+                self.qat.save(|k, v| {
+                    let _ = self.session.settings.set(k, v);
+                });
+            }
             ribbon::Act::OpenMoreColours { highlight, current } => {
                 let colour = current.as_deref().and_then(crate::textcolour::parse).unwrap_or(egui::Color32::BLACK);
                 self.dialog = Some(Dialog::MoreColours { highlight, colour });
@@ -8905,6 +8959,7 @@ impl NoteCraftApp {
             ribbon::Act::EditPageStamp(block) => self.open_page_stamp(block),
             ribbon::Act::Spelling => self.toggle_spelling(),
             ribbon::Act::Thesaurus => self.toggle_thesaurus(),
+            ribbon::Act::Translate { page } => self.open_translate(page),
             ribbon::Act::ProofingLanguage(tag) => self.choose_proofing_language(&tag),
             ribbon::Act::LoadProofingLanguages => {
                 let list = self.proofing.languages();
@@ -8976,6 +9031,15 @@ impl NoteCraftApp {
             ribbon::Act::PasteMerge => self.paste_merged(),
             ribbon::Act::CopyParagraphLink(block) => self.copy_link_to_paragraph(block),
             ribbon::Act::LinkedNotes => self.toggle_linked_notes(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ribbon::Act::PictureFromCamera => self.picture_from_camera(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            ribbon::Act::PictureFromOnline => self.open_online_picture(),
+            // A browser or a phone picks a picture with its own apps and puts it in with From a File.
+            #[cfg(any(target_arch = "wasm32", target_os = "android"))]
+            ribbon::Act::PictureFromCamera | ribbon::Act::PictureFromOnline => {
+                self.alert("picture-source-desktop", crate::tl_id!("ui.pictures"), crate::tl_id!("ui.picture_source_desktop_required"))
+            }
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             ribbon::Act::ScreenClip => self.start_screen_clip(),
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -16054,6 +16118,7 @@ impl NoteCraftApp {
         match &mut next {
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Dialog::Transcribe(dialog) => keep = self.transcribe_dialog(ctx, dialog),
+            Dialog::Translate(dialog) => keep = self.translate_dialog(ctx, dialog),
             Dialog::ClearTelemetry { path } => {
                 let mut clear = false;
                 let mut cancel = false;
@@ -17114,6 +17179,52 @@ impl NoteCraftApp {
                         let spans = notecraft_formats::markdown::parse_inline(&replacement);
                         self.insert_blocks_after_caret(vec![notecraft_formats::Block::Paragraph(spans, Vec::new())]);
                     }
+                    keep = false;
+                }
+            }
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Dialog::OnlinePicture { page, address, first } => {
+                let mut go = false;
+                let wanted = crate::picturesource::address(address);
+                let backdrop = modal_backdrop(ctx, "online-picture-backdrop");
+                egui::Window::new(crate::tl_id!("ui.online_picture_title"))
+                    .title_bar(false)
+                    .collapsible(false)
+                    .resizable(false)
+                    .order(egui::Order::Foreground)
+                    .fixed_size(vec2(420.0, 0.0))
+                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .frame(modal_frame(&self.tokens))
+                    .show(ctx, |ui| {
+                        stay_above(ui, backdrop);
+                        modal_title(ui, &self.tokens, crate::tl_id!("ui.online_picture_title"));
+                        ui.label(crate::tl_id!("ui.online_picture_address"));
+                        let field = ui.add(egui::TextEdit::singleline(address).desired_width(400.0).hint_text("https://"));
+                        if *first {
+                            field.request_focus();
+                            *first = false;
+                        }
+                        if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) && wanted.is_some() {
+                            go = true;
+                        }
+                        if !address.trim().is_empty() && wanted.is_none() {
+                            ui.colored_label(self.tokens.warn, crate::tl_id!("ui.online_picture_bad_address"));
+                        }
+                        ui.label(egui::RichText::new(crate::tl_id!("ui.online_picture_explain")).size(11.5).color(self.tokens.muted));
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false).clicked() || ui.input(|i| i.key_pressed(Key::Escape))
+                            {
+                                keep = false;
+                            }
+                            if modal_button_enabled(ui, &self.tokens, crate::tl_id!("ui.insert"), true, wanted.is_some()).clicked() {
+                                go = true;
+                            }
+                        });
+                    });
+                if go && let Some(wanted) = wanted {
+                    let page = page.clone();
+                    self.start_picture_job(page, picture_source::Source::Online(wanted));
                     keep = false;
                 }
             }
@@ -19258,6 +19369,13 @@ impl NoteCraftApp {
             ctx.set_zoom_factor(f32::from(self.ui_scale) / 100.0);
             self.ui_scale_pending = false;
         }
+        if self.full_screen_pending {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.full_screen));
+            self.full_screen_pending = false;
+        } else if let Some(full) = ctx.input(|i| i.viewport().fullscreen) {
+            // Left full screen some other way (the system's own key or menu).
+            self.full_screen = full;
+        }
         if self.window_level_pending {
             let level = if self.always_on_top { egui::viewport::WindowLevel::AlwaysOnTop } else { egui::viewport::WindowLevel::Normal };
             ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(level));
@@ -19452,6 +19570,8 @@ impl NoteCraftApp {
         self.linked_notes_panel(ui);
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         {
+            self.poll_picture_job(&ui.ctx().clone());
+            self.video_panel(&ui.ctx().clone());
             self.poll_screen_clip(&ui.ctx().clone());
             self.screen_clip_bar(ui);
         }
@@ -21322,6 +21442,279 @@ mod keep_boxes_tests {
         h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Y);
         h.run_steps(2);
         assert_eq!(h.state().ribbon_tab, "History", "Alt+Y opens the History tab");
+    }
+    /// Taps Alt on its own: pressed for a frame, then released.
+    fn tap_alt(h: &mut egui_kittest::Harness<'static, NoteCraftApp>) {
+        h.event(egui::Event::ModifiersChanged(egui::Modifiers::ALT));
+        h.run_steps(1);
+        h.event(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
+        h.run_steps(2);
+    }
+    /// Types a key tip, letter by letter.
+    fn type_tip(h: &mut egui_kittest::Harness<'static, NoteCraftApp>, tip: &str) {
+        for letter in tip.chars() {
+            let key = egui::Key::from_name(&letter.to_string()).expect("a letter key");
+            h.key_press(key);
+            h.run_steps(1);
+        }
+        h.run_steps(2);
+    }
+    fn tip_for(h: &egui_kittest::Harness<'static, NoteCraftApp>, label: &str) -> String {
+        let shown = crate::keytips::shown(&h.ctx);
+        shown.iter().find(|(name, _)| name == label).map(|(_, tip)| tip.clone()).unwrap_or_else(|| panic!("no tip for {label}: {shown:?}"))
+    }
+    /// Issue #515: Alt pressed and released alone marks the tabs; a tab's letter opens it and marks
+    /// its commands; a command's tip presses it, and a menu's tip opens the menu. Escape goes back
+    /// a step at a time, and the keys never reach the page.
+    #[test]
+    fn alt_key_tips_reach_a_command_through_its_tab() {
+        use crate::keytips::Level;
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, _page, mut h) = two_boxes(false, "keytips-commands");
+        let before = h.state().editor.as_ref().map(|e| e.blocks.clone());
+        tap_alt(&mut h);
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Tabs, "Alt alone marks the tabs");
+        h.key_press(egui::Key::I);
+        h.run_steps(3);
+        assert_eq!(h.state().ribbon_tab, "Insert", "I opens Insert");
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Commands, "and marks its commands");
+        let tip = tip_for(&h, "Pictures options");
+        type_tip(&mut h, &tip);
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Off, "a command's tip puts the tips away");
+        assert!(h.query_all_by_label("From Online").next().is_some(), "the tip opened the Pictures menu");
+        h.key_press(egui::Key::Escape);
+        h.run_steps(2);
+        // Back up through the steps: Escape from the commands goes to the tabs, then away.
+        tap_alt(&mut h);
+        h.key_press(egui::Key::H);
+        h.run_steps(3);
+        assert_eq!(h.state().ribbon_tab, "Home");
+        h.key_press(egui::Key::Escape);
+        h.run_steps(2);
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Tabs, "Escape goes back to the tabs");
+        h.key_press(egui::Key::Escape);
+        h.run_steps(2);
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Off, "and then away");
+        assert_eq!(h.state().editor.as_ref().map(|e| e.blocks.clone()), before, "no key reached the page");
+    }
+    /// Issue #515: a tip on a toggle presses it; Alt held with a tab's letter goes straight to its
+    /// commands; F10 brings the tips up as Alt does, and a click puts them away.
+    #[test]
+    fn a_key_tip_presses_a_toggle_and_f10_or_a_click_work_too() {
+        use crate::keytips::Level;
+        let (_t, _page, mut h) = two_boxes(false, "keytips-toggle");
+        h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::V);
+        h.run_steps(3);
+        assert_eq!(h.state().ribbon_tab, "View");
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Commands, "Alt+V marks View's commands");
+        let was = h.state().full_page;
+        let tip = tip_for(&h, "Full Page View");
+        type_tip(&mut h, &tip);
+        assert_ne!(h.state().full_page, was, "the tip pressed Full Page View");
+        h.key_press(egui::Key::F10);
+        h.run_steps(2);
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Tabs, "F10 marks the tabs");
+        let centre = h.ctx.content_rect().center();
+        h.event(egui::Event::PointerButton { pos: centre, button: egui::PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE });
+        h.event(egui::Event::PointerButton { pos: centre, button: egui::PointerButton::Primary, pressed: false, modifiers: egui::Modifiers::NONE });
+        h.run_steps(2);
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Off, "a click puts them away");
+    }
+    /// Issue #307: the ribbon's display menu has a working Full-screen mode and Hide Quick Access
+    /// Toolbar; neither is a not-built placeholder any more.
+    #[test]
+    fn the_display_menu_goes_full_screen_and_hides_the_quick_access_toolbar() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, _page, mut h) = two_boxes(false, "display-full-screen");
+        h.get_by_label("Ribbon display options").click();
+        h.run_steps(2);
+        h.get_by_label("Full-screen mode").click();
+        h.run_steps(2);
+        assert!(h.state().full_screen, "the window is asked to fill the screen");
+        h.get_by_label("Ribbon display options").click();
+        h.run_steps(2);
+        h.get_by_label("Hide Quick Access Toolbar").click();
+        h.run_steps(2);
+        assert!(h.state().qat.hidden, "the toolbar is hidden");
+        assert_eq!(h.state().session.settings.get("qat_hidden").as_deref(), Some("true"), "and that is kept");
+        h.get_by_label("Ribbon display options").click();
+        h.run_steps(2);
+        assert!(h.query_all_by_label("Show Quick Access Toolbar").next().is_some(), "the menu offers it back");
+    }
+    /// A stand-in translation service on this computer for one request, answering in the
+    /// LibreTranslate way: each piece sent comes back marked with the language asked for.
+    /// Returns its address and what it was sent.
+    fn fake_translation_service() -> (String, std::sync::mpsc::Receiver<serde_json::Value>) {
+        use std::io::{BufRead as _, Read as _, Write as _};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("listen");
+        let address = format!("http://127.0.0.1:{}", listener.local_addr().expect("address").port());
+        let (send, receive) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let Ok((stream, _)) = listener.accept() else { return };
+            let mut reader = std::io::BufReader::new(stream.try_clone().expect("stream"));
+            let mut length = 0usize;
+            loop {
+                let mut line = String::new();
+                if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
+                    break;
+                }
+                if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                    length = value.trim().parse().unwrap_or(0);
+                }
+            }
+            let mut body = vec![0; length];
+            let _ = reader.read_exact(&mut body);
+            let request: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+            let target = request["target"].as_str().unwrap_or("").to_string();
+            let answer: Vec<String> =
+                request["q"].as_array().into_iter().flatten().map(|q| format!("[{target}] {}", q.as_str().unwrap_or(""))).collect();
+            let reply = serde_json::json!({ "translatedText": answer }).to_string();
+            let mut stream = stream;
+            let _ = write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+                reply.len()
+            );
+            let _ = send.send(request);
+        });
+        (address, receive)
+    }
+    /// Issue #521: Review > Translate Page names the service before anything is sent, shows the
+    /// translation, and makes a translated copy of the page beside it; the page itself is left
+    /// as it was.
+    #[test]
+    fn translate_page_previews_then_makes_a_translated_copy() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, page, mut h) = two_boxes(false, "translate-page");
+        let before = std::fs::read_to_string(page.join("index.md")).expect("page");
+        h.state_mut().ribbon_tab = "Review".into();
+        h.run_steps(2);
+        h.get_by_label("Translate").click();
+        h.run_steps(2);
+        h.get_by_label("Translate Page").click();
+        h.run_steps(2);
+        assert!(matches!(h.state().dialog, Some(Dialog::Translate(_))), "the dialog opens");
+        assert!(h.query_all_by_label_contains("has no translation service of its own").next().is_some(), "with no service, it says so");
+        let (service, sent) = fake_translation_service();
+        if let Some(Dialog::Translate(dialog)) = h.state_mut().dialog.as_mut() {
+            dialog.set_for_test(&service, "de");
+        }
+        h.run_steps(2);
+        assert!(h.query_all_by_label_contains("sends these words to 127.0.0.1").next().is_some(), "the service is named first");
+        assert!(sent.try_recv().is_err(), "nothing is sent before Translate is pressed");
+        h.get_by_label_contains("and translate").click();
+        h.run_steps(2);
+        let request = sent.recv_timeout(std::time::Duration::from_secs(10)).expect("the words were sent");
+        assert_eq!(request["target"], "de");
+        for _ in 0..40 {
+            h.run_steps(1);
+            if h.query_all_by_label("Make a translated page").next().is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        assert!(h.query_all_by_label_contains("[de]").next().is_some(), "the translation is shown first");
+        h.get_by_label("Make a translated page").click();
+        h.run_steps(4);
+        let copy = h.state().editor.as_ref().map(|e| e.dir.clone()).expect("a page is open");
+        assert_ne!(copy, page, "the translated copy is opened");
+        let written = std::fs::read_to_string(copy.join("index.md")).expect("copy");
+        assert!(written.contains("[de] "), "the copy is in the language chosen: {written}");
+        assert_eq!(std::fs::read_to_string(page.join("index.md")).expect("page"), before, "the page itself is unchanged");
+        assert_eq!(h.state().session.settings.get("translate_service").as_deref(), Some(service.as_str()), "the service is remembered");
+    }
+    /// Issue #521: Translate Selection with nothing selected translates the caret's paragraph,
+    /// and Replace puts the translation in its place, as one step Undo takes back.
+    #[test]
+    fn translate_selection_replaces_the_paragraph_after_the_preview() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, _page, mut h) = two_boxes(false, "translate-line");
+        let (block, was) = {
+            let ed = h.state().editor.as_ref().expect("editor");
+            let caret = ed.caret.as_ref().expect("caret");
+            (caret.block, caret.text.clone())
+        };
+        h.state_mut().open_translate(false);
+        h.run_steps(2);
+        let (service, sent) = fake_translation_service();
+        if let Some(Dialog::Translate(dialog)) = h.state_mut().dialog.as_mut() {
+            dialog.set_for_test(&service, "fr");
+        }
+        h.run_steps(2);
+        h.get_by_label_contains("and translate").click();
+        h.run_steps(2);
+        let request = sent.recv_timeout(std::time::Duration::from_secs(10)).expect("the words were sent");
+        assert_eq!(request["q"][0].as_str(), Some(was.as_str()), "the whole paragraph is sent");
+        for _ in 0..40 {
+            h.run_steps(1);
+            if h.query_all_by_label("Replace the paragraph").next().is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        h.get_by_label("Replace the paragraph").click();
+        h.run_steps(3);
+        let now = h.state().editor.as_ref().and_then(|e| e.blocks.get(block)).map(pageedit::caret_text).unwrap_or_default();
+        assert_eq!(now, format!("[fr] {was}"), "the paragraph is translated");
+        assert!(h.state().dialog.is_none(), "and the dialog is done");
+    }
+    /// Issue #548: a video beside the page, and a link straight to a video file on the web, open
+    /// in the player over the page instead of outside NoteCraft, and nothing is read or fetched
+    /// until Play. The pictures that come are drawn in the player.
+    #[test]
+    fn a_video_link_opens_the_player_over_the_page_and_waits_for_play() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, page, mut h) = two_boxes(false, "video-player");
+        std::fs::create_dir_all(page.join("assets")).expect("assets");
+        std::fs::write(page.join("assets").join("clip.mp4"), b"not really a video").expect("video");
+        let ctx = h.ctx.clone();
+        h.state_mut().follow_link(&ctx, "assets/clip.mp4");
+        h.run_steps(2);
+        let panel = h.state().video.as_ref().expect("the player opened");
+        assert_eq!(panel.name, "clip.mp4");
+        assert!(!panel.video.loaded() && !panel.video.playing(), "nothing is read before Play");
+        assert!(h.query_all_by_label_contains("Press Play to play the video here").next().is_some(), "it says so");
+        // The pictures FFmpeg would send are drawn as they come.
+        let (send, frames) = std::sync::mpsc::sync_channel(2);
+        let probe = crate::videoplay::Probe { width: 4, height: 2, seconds: Some(10.0), sound: false };
+        if let Some(panel) = h.state_mut().video.as_mut() {
+            panel.video = crate::videoplay::Video::from_frames("clip.mp4".into(), probe, frames);
+        }
+        send.send(crate::videoplay::Frame { size: [4, 2], rgba: vec![200; 32] }).expect("frame");
+        h.run_steps(2);
+        assert!(h.query_all_by_label_contains("Press Play").next().is_none(), "a picture is shown");
+        assert!(h.query_all_by_label("Pause").next().is_some(), "and it is playing");
+        h.get_by_label("Close").click();
+        h.run_steps(2);
+        assert!(h.state().video.is_none(), "Close puts the player away");
+        // On the web: only a link straight to a video file; a site's watch page opens in the browser.
+        h.state_mut().follow_link(&ctx, "https://media.example.org/talks/one.mp4");
+        h.run_steps(2);
+        assert!(h.state().video.as_ref().is_some_and(|p| !p.video.loaded()), "a video file on the web waits for Play");
+        assert!(h.query_all_by_label_contains("from media.example.org here").next().is_some(), "and names the site");
+        h.state_mut().video = None;
+        h.state_mut().follow_link(&ctx, "https://www.youtube.com/watch?v=abc");
+        h.run_steps(2);
+        assert!(h.state().video.is_none(), "a watch page opens in the browser");
+    }
+    /// Issue #307: Pictures > From Online asks for the picture's address, and checks it.
+    #[test]
+    fn pictures_from_online_asks_for_an_address() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, _page, mut h) = two_boxes(false, "picture-online");
+        h.state_mut().ribbon_tab = "Insert".into();
+        h.run_steps(2);
+        h.get_by_label("Pictures options").click();
+        h.run_steps(2);
+        assert!(h.query_all_by_label("From Camera").next().is_some(), "From Camera is offered");
+        h.get_by_label("From Online").click();
+        h.run_steps(2);
+        assert!(matches!(h.state().dialog, Some(Dialog::OnlinePicture { .. })), "the address is asked for");
+        if let Some(Dialog::OnlinePicture { address, .. }) = h.state_mut().dialog.as_mut() {
+            *address = "ftp://example.com/x.png".into();
+        }
+        h.run_steps(2);
+        assert!(h.query_all_by_label_contains("not a web address a picture can come from").next().is_some(), "a bad address is said to be one");
     }
     /// Issue #505 follow-up: the ribbon's display menu, at its bottom right, folds and unfolds the
     /// ribbon. Other display options stay available in the same menu.

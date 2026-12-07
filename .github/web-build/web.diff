@@ -529,6 +529,9 @@ index 0000000..f4394fb
 +                let (device_id, id) = (egui::TouchDeviceId(1), egui::TouchId(id as u64));
 +                raw_input.events.push(egui::Event::Touch { device_id, id, phase, pos, force: Some(pressure) });
 +            }
++            // A finger on the page pans it and a tap places the caret, as in the desktop and Android
++            // builds (issue #668): without this a finger was a mouse, so a drag drew or selected.
++            self.app.route_touches(ctx, raw_input);
 +            // A dropped file is only a name on the web: its bytes go where that name points in the in-memory
 +            // folder, so the window's "Insert the picture" / "Attach the file" copy it into the page.
 +            for f in raw_input.dropped_files.clone() {

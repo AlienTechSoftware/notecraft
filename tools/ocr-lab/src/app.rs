@@ -1165,7 +1165,8 @@ impl Lab {
                 .frame(egui::Frame::new().fill(tokens.band).inner_margin(egui::Margin::symmetric(4, 0)))
                 .show_separator_line(false)
                 .show(ui, |ui| {
-                    let display = ribbon::Display { collapsed: folded, layout: ribbon::Layout::Classic, compact: false };
+                    let display =
+                        ribbon::Display { collapsed: folded, layout: ribbon::Layout::Classic, compact: false, full_screen: false, qat_hidden: false };
                     ribbon::tab_strip(ui, &self.ribbon_tab, false, false, display, ribbon::Mic::default(), &tokens, &mut acts);
                 });
             if !folded {

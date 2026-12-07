@@ -1,0 +1,409 @@
+//! Alt KeyTips for the ribbon (issue #515).
+//!
+//! Pressing and releasing Alt on its own, or F10, marks each ribbon tab with its letter. Typing
+//! a tab's letter opens that tab and marks each of its commands with a key tip; typing a tip
+//! presses that command, as a click would. Escape goes back one step: from the commands to the
+//! tabs, and from the tabs to where the keyboard was before. A click anywhere, or Alt again,
+//! puts the tips away. Holding Alt and pressing a tab's letter goes straight to that tab's
+//! commands.
+//!
+//! The ribbon offers its commands here as it draws them ([`offer`]); the tips are worked out
+//! from their names ([`assign`]) and drawn over the ribbon after it ([`paint`]). A tip presses
+//! its command through egui's accessibility click, so the command does exactly what its click
+//! does: a menu button opens its menu, a toggle toggles. Commands scrolled out of a narrow
+//! ribbon are offered too, and the strip's scroll arrows have tips of their own.
+
+use egui::{Context, Event, Id, Key, Rect};
+
+/// How far the tips have gone.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Level {
+    #[default]
+    Off,
+    /// The tabs carry their letters.
+    Tabs,
+    /// The open tab's commands carry their tips.
+    Commands,
+}
+
+/// What the window is asked to do after the keys of a frame.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Step {
+    /// Open this tab (its name, as [`crate::ribbon::tab_for_key`] gives it).
+    Tab(&'static str),
+    /// Open the File screen.
+    File,
+}
+
+/// One command the ribbon drew this frame.
+#[derive(Clone, Debug)]
+struct Offer {
+    id: Id,
+    rect: Rect,
+    /// The part of the ribbon it is seen in: a command scrolled away is not marked.
+    clip: Rect,
+    label: String,
+    /// Pressing it leaves the tips up (the ribbon's scroll arrows).
+    keep: bool,
+}
+
+#[derive(Clone, Debug, Default)]
+struct State {
+    level: Level,
+    /// The letters typed so far of a command's tip.
+    typed: String,
+    /// The widget that had the keyboard before the tips came up.
+    return_focus: Option<Id>,
+    /// Alt is down, and nothing else has been pressed with it yet.
+    alt_alone: bool,
+    alt_down: bool,
+    /// The commands offered in the last frame finished, and in this one.
+    last: Vec<Offer>,
+    this: Vec<Offer>,
+}
+
+fn state_id() -> Id {
+    Id::new("notecraft-keytips")
+}
+
+fn with<R>(ctx: &Context, f: impl FnOnce(&mut State) -> R) -> R {
+    ctx.data_mut(|d| f(d.get_temp_mut_or_default::<State>(state_id())))
+}
+
+/// How far the tips have gone now.
+pub fn level(ctx: &Context) -> Level {
+    ctx.data(|d| d.get_temp::<State>(state_id()).map(|s| s.level).unwrap_or_default())
+}
+
+/// Whether the tabs show their letters: the tips are up at the tabs, or Alt is held.
+pub fn tab_letters_shown(ctx: &Context) -> bool {
+    level(ctx) == Level::Tabs || ctx.input(|i| i.modifiers.alt && !i.modifiers.ctrl && !i.modifiers.command)
+}
+
+/// The ribbon drew a command, with this name: it gets a tip while the commands carry theirs.
+pub fn offer(ui: &egui::Ui, response: &egui::Response, label: &str) {
+    add(ui, response, label, false);
+}
+
+/// The same, for a command that leaves the tips up once pressed.
+pub fn offer_keeping(ui: &egui::Ui, response: &egui::Response, label: &str) {
+    add(ui, response, label, true);
+}
+
+fn add(ui: &egui::Ui, response: &egui::Response, label: &str, keep: bool) {
+    if label.trim().is_empty() || !response.sense.senses_click() || !ui.is_enabled() {
+        return;
+    }
+    let ctx = ui.ctx();
+    if level(ctx) != Level::Commands {
+        return;
+    }
+    let offer = Offer { id: response.id, rect: response.rect, clip: ui.clip_rect(), label: label.to_string(), keep };
+    with(ctx, |s| s.this.push(offer));
+}
+
+/// The tip of each name, in order: a name whose first letter no other name shares gets that
+/// letter; names that share one get that letter and another of their own, and, failing that,
+/// a digit. Tips are upper case, and no tip is the start of another.
+pub fn assign(labels: &[String]) -> Vec<String> {
+    let initial = |label: &str| label.chars().find(|c| c.is_alphanumeric()).map(|c| c.to_uppercase().collect::<String>());
+    let mut tips: Vec<Option<String>> = vec![None; labels.len()];
+    let mut taken: Vec<String> = Vec::new();
+    let clashes = |tip: &str, taken: &[String]| taken.iter().any(|t| t.starts_with(tip) || tip.starts_with(t.as_str()));
+    // A letter shared by several names stands for none of them alone.
+    let mut count = std::collections::HashMap::<String, usize>::new();
+    for label in labels {
+        if let Some(first) = initial(label) {
+            *count.entry(first).or_default() += 1;
+        }
+    }
+    for (i, label) in labels.iter().enumerate() {
+        let Some(first) = initial(label) else { continue };
+        if count[&first] == 1 && !clashes(&first, &taken) {
+            taken.push(first.clone());
+            tips[i] = Some(first);
+        }
+    }
+    for (i, label) in labels.iter().enumerate() {
+        if tips[i].is_some() {
+            continue;
+        }
+        let Some(first) = initial(label) else { continue };
+        let seconds = label.chars().filter(|c| c.is_alphanumeric()).skip(1).map(|c| c.to_uppercase().collect::<String>());
+        let digits = (1..=9).map(|d| d.to_string());
+        let letters = ('A'..='Z').map(|c| c.to_string());
+        let tip = seconds.chain(digits).chain(letters).map(|second| format!("{first}{second}")).find(|tip| !clashes(tip, &taken));
+        if let Some(tip) = tip {
+            taken.push(tip.clone());
+            tips[i] = Some(tip);
+        }
+    }
+    tips.into_iter().map(Option::unwrap_or_default).collect()
+}
+
+/// Presses the command, as a click would, and brings it into view first when the ribbon is
+/// scrolled away from it.
+fn click(ctx: &Context, id: Id) {
+    let request = |action| {
+        Event::AccessKitActionRequest(egui::accesskit::ActionRequest {
+            action,
+            target_tree: egui::accesskit::TreeId::ROOT,
+            target_node: id.accesskit_id(),
+            data: None,
+        })
+    };
+    ctx.input_mut(|i| {
+        i.events.push(request(egui::accesskit::Action::ScrollIntoView));
+        i.events.push(request(egui::accesskit::Action::Click));
+    });
+}
+
+/// The letter a key stands for, if it is a letter or a digit.
+fn key_char(key: Key) -> Option<char> {
+    let name = key.name();
+    let mut chars = name.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) if c.is_ascii_alphanumeric() => Some(c.to_ascii_uppercase()),
+        _ => None,
+    }
+}
+
+/// Puts the tips away and gives the keyboard back.
+pub fn close(ctx: &Context) {
+    let back = with(ctx, |s| {
+        s.level = Level::Off;
+        s.typed.clear();
+        s.return_focus.take()
+    });
+    if let Some(id) = back {
+        ctx.memory_mut(|m| m.request_focus(id));
+    }
+}
+
+fn open(ctx: &Context, level: Level) {
+    let focus = ctx.memory(|m| m.focused());
+    with(ctx, |s| {
+        if s.level == Level::Off {
+            s.return_focus = focus;
+        }
+        s.level = level;
+        s.typed.clear();
+        s.this.clear();
+    });
+}
+
+/// Reads this frame's keys before the ribbon is drawn. `tab_for_key` names the tab a letter
+/// opens, among those shown now. While the tips are up, the keys they use go to them and not to
+/// the page.
+pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static str>) -> Option<Step> {
+    let (alt, events, pointer, focused) =
+        ctx.input(|i| (i.modifiers.alt && !i.modifiers.ctrl && !i.modifiers.command, i.events.clone(), i.pointer.any_pressed(), i.focused));
+    with(ctx, |s| {
+        s.last = std::mem::take(&mut s.this);
+    });
+    let mut step = None;
+
+    // Alt pressed and released alone brings the tips up, or puts them away.
+    let pressed_with_alt = events.iter().any(|e| matches!(e, Event::Key { pressed: true, .. } | Event::Text(_)));
+    let alt_tap = with(ctx, |s| {
+        let mut tap = false;
+        if alt && !s.alt_down {
+            s.alt_alone = true;
+        }
+        if alt && (pressed_with_alt || pointer || !focused) {
+            s.alt_alone = false;
+        }
+        if !alt && s.alt_down && s.alt_alone {
+            tap = focused && !pointer;
+        }
+        if !alt {
+            s.alt_alone = false;
+        }
+        s.alt_down = alt;
+        tap
+    });
+    if alt_tap {
+        if level(ctx) == Level::Off {
+            open(ctx, Level::Tabs);
+        } else {
+            close(ctx);
+        }
+        return None;
+    }
+
+    // Alt and a tab's letter: that tab, with its commands marked.
+    if alt
+        && let Some(letter) = events.iter().find_map(|e| match e {
+            Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt => key_char(*key),
+            _ => None,
+        })
+    {
+        if letter == 'F' {
+            close(ctx);
+            return Some(Step::File);
+        }
+        if let Some(tab) = tab_for_key(letter) {
+            open(ctx, Level::Commands);
+            return Some(Step::Tab(tab));
+        }
+        return None;
+    }
+
+    if events.iter().any(|e| matches!(e, Event::Key { key: Key::F10, pressed: true, modifiers, .. } if modifiers.is_none())) {
+        if level(ctx) == Level::Off {
+            open(ctx, Level::Tabs);
+        } else {
+            close(ctx);
+        }
+        ctx.input_mut(|i| i.events.retain(|e| !matches!(e, Event::Key { key: Key::F10, .. })));
+        return None;
+    }
+
+    if level(ctx) == Level::Off {
+        return None;
+    }
+    if pointer {
+        close(ctx);
+        return None;
+    }
+    for event in &events {
+        let Event::Key { key, pressed: true, modifiers, .. } = event else { continue };
+        if modifiers.ctrl || modifiers.command || modifiers.alt {
+            continue;
+        }
+        if *key == Key::Escape {
+            if level(ctx) == Level::Commands {
+                with(ctx, |s| {
+                    s.level = Level::Tabs;
+                    s.typed.clear();
+                });
+            } else {
+                close(ctx);
+            }
+            continue;
+        }
+        let Some(letter) = key_char(*key) else { continue };
+        match level(ctx) {
+            Level::Tabs => {
+                if letter == 'F' {
+                    close(ctx);
+                    step = Some(Step::File);
+                } else if let Some(tab) = tab_for_key(letter) {
+                    with(ctx, |s| {
+                        s.level = Level::Commands;
+                        s.typed.clear();
+                    });
+                    step = Some(Step::Tab(tab));
+                }
+            }
+            Level::Commands => {
+                let (offers, typed) = with(ctx, |s| (s.last.clone(), format!("{}{letter}", s.typed)));
+                let labels: Vec<String> = offers.iter().map(|o| o.label.clone()).collect();
+                let tips = assign(&labels);
+                if let Some(at) = tips.iter().position(|t| *t == typed) {
+                    let (id, keep) = (offers[at].id, offers[at].keep);
+                    with(ctx, |s| {
+                        s.typed.clear();
+                        if !keep {
+                            s.level = Level::Off;
+                            s.return_focus = None;
+                        }
+                    });
+                    click(ctx, id);
+                } else if tips.iter().any(|t| t.starts_with(&typed)) {
+                    with(ctx, |s| s.typed = typed);
+                }
+            }
+            Level::Off => {}
+        }
+    }
+    // The keys were the tips': none of them reaches the page.
+    ctx.input_mut(|i| {
+        i.events.retain(|e| {
+            !matches!(e, Event::Text(_)) && !matches!(e, Event::Key { modifiers, .. } if !(modifiers.ctrl || modifiers.command || modifiers.alt))
+        })
+    });
+    step
+}
+
+/// The tips of the commands offered this frame, where they are drawn: for tests and the
+/// control protocol.
+pub fn shown(ctx: &Context) -> Vec<(String, String)> {
+    let offers = ctx.data(|d| d.get_temp::<State>(state_id()).map(|s| s.this).unwrap_or_default());
+    let labels: Vec<String> = offers.iter().map(|o| o.label.clone()).collect();
+    labels.iter().cloned().zip(assign(&labels)).collect()
+}
+
+/// Draws the tips over the commands offered this frame. Call after the ribbon is drawn.
+pub fn paint(ctx: &Context, t: &crate::theme::Tokens) {
+    if level(ctx) != Level::Commands {
+        return;
+    }
+    let (offers, typed) = ctx.data(|d| d.get_temp::<State>(state_id()).map(|s| (s.this, s.typed)).unwrap_or_default());
+    let labels: Vec<String> = offers.iter().map(|o| o.label.clone()).collect();
+    let tips = assign(&labels);
+    let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, Id::new("keytips-layer")));
+    let font = egui::FontId::monospace(11.0);
+    for (offer, tip) in offers.iter().zip(&tips) {
+        if tip.is_empty() || !tip.starts_with(typed.as_str()) || !offer.clip.contains(offer.rect.center()) {
+            continue;
+        }
+        // A tall command carries its tip under its picture, as the tabs do; a one-line row
+        // carries it over its icon at the start, so the name stays readable.
+        let at = if offer.rect.height() < 30.0 {
+            egui::pos2(offer.rect.left() + 12.0, offer.rect.center().y)
+        } else {
+            egui::pos2(offer.rect.center().x, offer.rect.bottom() - 7.0)
+        };
+        badge(&painter, at, tip, &font, t);
+    }
+}
+
+/// One tip: the letters in a small tag, in the window's accent colour.
+pub fn badge(painter: &egui::Painter, at: egui::Pos2, tip: &str, font: &egui::FontId, t: &crate::theme::Tokens) {
+    let galley = painter.layout_no_wrap(tip.to_string(), font.clone(), t.panel);
+    let rect = Rect::from_center_size(at, galley.size() + egui::vec2(8.0, 3.0));
+    painter.rect_filled(rect, 3.0, t.accent);
+    painter.rect_stroke(rect, 3.0, egui::Stroke::new(1.0, t.panel), egui::StrokeKind::Outside);
+    painter.galley(rect.center() - galley.size() / 2.0, galley, t.panel);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn a_name_alone_with_its_letter_gets_that_letter() {
+        assert_eq!(assign(&names(&["Paste", "Cut", "Bold"])), ["P", "C", "B"]);
+    }
+
+    #[test]
+    fn names_that_share_a_letter_get_a_second_one() {
+        let tips = assign(&names(&["Bold", "Bullets", "Italic", "Bold again"]));
+        assert_eq!(tips[2], "I");
+        assert_eq!(tips[0], "BO");
+        assert_eq!(tips[1], "BU");
+        assert_eq!(tips[3], "BL", "O is taken by the first Bold, so its next letter");
+    }
+
+    #[test]
+    fn no_tip_starts_another_and_every_command_has_one() {
+        let labels: Vec<String> = (0..30).map(|i| format!("Same {i}")).collect();
+        let tips = assign(&labels);
+        assert!(tips.iter().all(|t| !t.is_empty()), "{tips:?}");
+        for (i, a) in tips.iter().enumerate() {
+            for (j, b) in tips.iter().enumerate() {
+                assert!(i == j || !b.starts_with(a.as_str()), "{a} starts {b}");
+            }
+        }
+    }
+
+    #[test]
+    fn names_with_no_letter_get_no_tip() {
+        assert_eq!(assign(&names(&["", "Undo"])), ["", "U"]);
+    }
+}

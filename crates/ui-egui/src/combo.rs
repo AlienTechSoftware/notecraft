@@ -280,6 +280,7 @@ pub fn show(ui: &mut Ui, text: Color32, spec: Spec<'_>) -> Outcome {
         info.current_text_value = Some(spec.shown.to_owned());
         info
     });
+    crate::keytips::offer(ui, &arrow, spec.arrow_label);
     let arrow = arrow.on_hover_text(spec.arrow_label);
     if arrow.clicked() {
         open = !open;

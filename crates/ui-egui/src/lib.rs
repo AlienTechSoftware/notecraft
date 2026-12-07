@@ -35,10 +35,14 @@ pub mod fscache;
 #[path = "java.android.rs"]
 pub mod java;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub mod picturesource;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub mod screenclip;
 pub mod softkeyboard;
 pub mod spelling;
 pub mod update;
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+pub mod videoplay;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub mod videorec;
 // The updater is desktop only: the web build has no installed copy to update.
@@ -64,6 +68,7 @@ pub mod hscroll;
 pub mod i18n;
 pub mod icons;
 pub mod imagemenu;
+pub mod keytips;
 pub mod language_flag;
 pub mod turn;
 pub mod versions;
@@ -107,6 +112,7 @@ mod testing_dir;
 pub mod textcolour;
 pub mod theme;
 pub mod touch;
+pub mod translate;
 
 pub use app::NoteCraftApp;
 
