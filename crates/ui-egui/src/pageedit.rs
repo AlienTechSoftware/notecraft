@@ -5031,6 +5031,18 @@ mod tests {
         assert!(!autolink_typed(&mut caret, &block), "code stays code");
     }
 
+    /// Issue #540: a web address inside a code span is not linked.
+    #[test]
+    fn an_address_inside_a_code_span_is_not_linked() {
+        // The block has a code span containing the URL.
+        let block = blocks("`https://example.test/code`").remove(0);
+        let typed = "https://example.test/code ";
+        let end = typed.chars().count();
+        let mut caret =
+            Caret { block: 0, text: typed.to_string(), focus: true, selection: (end, end), place: None, cell: None, span: None, inline: None };
+        assert!(!autolink_typed(&mut caret, &block), "URL inside code span should not be linked");
+    }
+
     /// Issue #165: the Format Painter picks up the formatting at the caret and puts exactly that
     /// on other words: what the source has goes on, what it has not comes off, the words stay.
     #[test]
