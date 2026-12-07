@@ -7126,6 +7126,59 @@ fn deleting_a_group_from_a_strip_or_lasso_leaves_unrelated_content() {
     }
 }
 
+#[test]
+fn deleting_a_mixed_selection_after_switching_to_lasso_takes_selected_ungrouped_boxes_too() {
+    use notecraft_ink::{Dab, Drawing, Rgb, Stroke, Tool, svg};
+    let (_t, app, s) = sample_app("ui-rectangle-then-lasso-delete");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 950.0));
+    settle(&mut h);
+    let section = s.md_page.parent().expect("section").to_string_lossy();
+    let html = concat!(
+        "<div class=\"nc-box\" data-x=\"40\" data-y=\"60\" data-width=\"200\" data-group=\"6\"><p>grouped box</p></div>\n",
+        "<div class=\"nc-box\" data-x=\"40\" data-y=\"215\" data-width=\"200\"><p>also selected</p></div>\n",
+        "<div class=\"nc-box\" data-x=\"40\" data-y=\"480\" data-width=\"200\"><p>left alone</p></div>\n"
+    );
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Mixed deletion", "format": "html"}}),
+    )
+    .expect("make a page");
+    let dir = made.as_str().expect("page path");
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": dir, "body": html}})).expect("save page");
+    let mut drawing = Drawing::new(900.0, 600.0);
+    let mut ink = Stroke::new(Tool::Pen, Rgb::BLACK, 3.0);
+    ink.group = 6;
+    ink.dabs = vec![Dab::new(400.0, 100.0, 1.0), Dab::new(490.0, 100.0, 1.0)];
+    drawing.add(ink);
+    std::fs::write(std::path::Path::new(dir).join("ink.svg"), svg::write(&drawing, svg::Flavour::Editable)).expect("save ink");
+    ask(&mut h, "ui.open", json!({"path": dir})).expect("open page");
+    settle(&mut h);
+    let origin = page_origin(&mut h);
+    let from = origin + egui::vec2(10.0, 10.0);
+    let to = origin + egui::vec2(560.0, 355.0);
+    ask(&mut h, "ui.press", json!({"x": from.x, "y": from.y})).expect("start rectangle");
+    pump(&mut h);
+    ask(&mut h, "ui.move", json!({"x": to.x, "y": to.y})).expect("grow rectangle");
+    pump(&mut h);
+    ask(&mut h, "ui.release", json!({"x": to.x, "y": to.y})).expect("select rectangle");
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    pump(&mut h);
+    h.get_by_label("Lasso Select").click();
+    settle(&mut h);
+    let held = look_at(&mut h);
+    assert_eq!(held["page"]["selectedContainers"], json!([0, 1]), "both boxes remain selected");
+    assert_eq!(held["ink"]["holding"], json!(1), "the stroke remains selected");
+    ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete mixed selection");
+    settle(&mut h);
+    let state = look_at(&mut h);
+    let boxes = state["page"]["containers"].as_array().expect("remaining boxes");
+    assert_eq!(boxes.len(), 1, "{boxes:?}");
+    assert_eq!(boxes[0]["y"], json!(480.0), "the box outside the original rectangle survives");
+    assert_eq!(state["ink"]["strokes"], json!(0));
+}
+
 /// While a selection box is being drawn, what it would pick up if let go now is shown, so it
 /// can be aimed. Ctrl and a click on something picked up takes it out of the selection, and
 /// Delete then leaves it alone; undo puts back what Delete took.
@@ -9226,6 +9279,48 @@ fn clicking_a_picture_selects_the_picture_only() {
     let v = look_at(&mut h);
     assert_eq!(v.pointer("/page/selectedImage").and_then(Value::as_u64), Some(0), "right-clicking selects the picture: {v}");
     assert!(v.pointer("/page/selectedContainer").is_none_or(Value::is_null), "right-clicking the picture does not select its container: {v}");
+}
+
+#[test]
+fn clicking_a_grouped_picture_selects_and_deletes_its_group() {
+    let (_t, app, s) = sample_app("ui-grouped-picture-click");
+    let md = s.md_page.to_string_lossy().into_owned();
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    settle(&mut h);
+    ask(
+        &mut h,
+        "engine.execute",
+        json!({
+            "command": "page.save",
+            "params": {"path": md, "body": "![the koala](assets/koala.png)\n\nGrouped words.\n\nUnrelated words.\n"},
+        }),
+    )
+    .expect("write grouped picture and words");
+    use notecraft_model::Container;
+    notecraft_store::page::set_containers(
+        &s.md_page,
+        &[
+            Container { group: 6, ..Container::new(0.0, 0.0, 300.0, 1) },
+            Container { group: 6, ..Container::new(400.0, 60.0, 200.0, 1) },
+            Container::new(400.0, 300.0, 200.0, 1),
+        ],
+    )
+    .expect("arrange the group and one unrelated box");
+    ask(&mut h, "ui.open", json!({"path": md})).expect("open the group");
+    settle(&mut h);
+    let ox = page_origin(&mut h).x;
+    let header = h.query_all_by_label_contains("Add emoji to block").next().expect("picture block header").rect();
+    ask(&mut h, "ui.click", json!({"x": ox + 120.0, "y": header.bottom() + 16.0})).expect("click picture");
+    settle(&mut h);
+    let page = &look_at(&mut h)["page"];
+    assert_eq!(page["selectedContainers"], json!([0, 1]), "picture selects its group: {page}");
+    assert!(page["selectedImage"].is_null(), "not a separate object selection: {page}");
+    ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete group");
+    settle(&mut h);
+    let state = look_at(&mut h);
+    let boxes = state["page"]["containers"].as_array().expect("remaining boxes");
+    assert_eq!(boxes.len(), 1, "{boxes:?}");
+    assert_eq!(boxes[0]["y"], json!(300.0), "the unrelated box survives");
 }
 
 /// Draw > Select is OneNote's Select Objects or Type Text: it picks up pictures and words as well

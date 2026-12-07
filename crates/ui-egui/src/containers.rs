@@ -151,6 +151,15 @@ pub fn select_boxes(ctx: &egui::Context, page: &std::path::Path, picked: &[usize
     });
 }
 
+/// Widen the picked set without losing the explicit target of a box menu already open.
+pub(crate) fn expand_selection(ctx: &egui::Context, page: &std::path::Path, picked: &[usize]) {
+    let menu_target = selected(ctx, page).filter(|i| picked.contains(i) && ctx.data(|d| d.get_temp::<Pos2>(menu_id()).is_some()));
+    select_boxes(ctx, page, picked);
+    if let Some(i) = menu_target {
+        ctx.data_mut(|d| d.insert_temp(selected_id(), (i, page.to_string_lossy().into_owned())));
+    }
+}
+
 /// The boxes grouped with box `i` (#738), itself among them, when there are two or more; empty
 /// when it is in no group or alone in its group, which is then not a group of boxes to select.
 fn grouped_with(boxes: &[Container], i: usize) -> Vec<usize> {
@@ -780,8 +789,14 @@ pub fn show(
                     if body.clicked() {
                         picture_clicked(ui, blocks, page_dir, *block, &mut out.changed.link);
                     }
-                    object_sel = Some((*block, "image".to_string()));
-                    sel = None;
+                    if !body.secondary_clicked() && b.group != 0 {
+                        group = grouped_with(boxes, i);
+                        sel = Some(i);
+                        object_sel = None;
+                    } else {
+                        object_sel = Some((*block, "image".to_string()));
+                        sel = None;
+                    }
                     *caret = None;
                     out.changed.caret = true;
                     log::debug!("picture in a shared box hit: container={i} block={block}");
@@ -836,8 +851,14 @@ pub fn show(
             if response.clicked() {
                 picture_clicked(ui, blocks, page_dir, range.start, &mut out.changed.link);
             }
-            object_sel = Some((range.start, "image".to_string()));
-            sel = None;
+            if !response.secondary_clicked() && b.group != 0 {
+                group = grouped_with(boxes, i);
+                sel = Some(i);
+                object_sel = None;
+            } else {
+                object_sel = Some((range.start, "image".to_string()));
+                sel = None;
+            }
             *caret = None;
             out.changed.caret = true;
             log::debug!("image hit: container={i} block={}", range.start);

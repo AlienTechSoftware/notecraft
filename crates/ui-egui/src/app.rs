@@ -15217,7 +15217,7 @@ impl NoteCraftApp {
                             // that block's own type. The markup is never shown here. The
                             // blocks sit in containers, which is where they are placed.
                             let top = ui.cursor().min;
-                            let mut group_delete = Vec::new();
+                            let (mut group_deleted, mut group_columns, mut group_justified) = (false, false, false);
                             if let Some(pad) = pad.as_mut() {
                                 // Lasso and the other ink-owned views do not run the box editor.
                                 // Snapshot the boxes grouped with held ink before the ink layer
@@ -15232,13 +15232,23 @@ impl NoteCraftApp {
                                     let held = pad.held_places();
                                     if !held.is_empty() {
                                         let groups: Vec<_> = ed.boxes.iter().map(|b| b.group).collect();
-                                        let (boxes, whole) = notecraft_model::group::expand(&groups, &pad.stroke_groups(), &[], &held);
-                                        group_delete = boxes;
-                                        if !group_delete.is_empty() {
+                                        let picked = crate::containers::selected_boxes(ui.ctx(), &ed.dir);
+                                        let (boxes, whole) = notecraft_model::group::expand(&groups, &pad.stroke_groups(), &picked, &held);
+                                        if !boxes.is_empty() {
                                             pad.hold_also(&whole);
                                             ink_changed |= pad.delete_held();
                                             crate::containers::select_boxes(ui.ctx(), &ed.dir, &[]);
                                             ed.caret = None;
+                                            // The box renderer can discard abandoned blank boxes.
+                                            // Remove the selection before that can renumber it.
+                                            for i in boxes.into_iter().rev() {
+                                                let gone = notecraft_model::container::blocks_of(&ed.boxes, i);
+                                                if crate::containers::remove_container(&mut ed.blocks, &mut ed.boxes, i) {
+                                                    group_columns |= ed.columns.remove_blocks(gone.clone());
+                                                    group_justified |= ed.justified.remove_blocks(gone);
+                                                    group_deleted = true;
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -15326,16 +15336,11 @@ impl NoteCraftApp {
                                     snap,
                                 )
                             };
-                            for i in group_delete.into_iter().rev() {
-                                let gone = notecraft_model::container::blocks_of(&ed.boxes, i);
-                                if crate::containers::remove_container(&mut ed.blocks, &mut ed.boxes, i) {
-                                    moved.changed.columns |= ed.columns.remove_blocks(gone.clone());
-                                    moved.justified |= ed.justified.remove_blocks(gone);
-                                    moved.changed.blocks = true;
-                                    moved.changed.caret = true;
-                                    moved.boxes = true;
-                                }
-                            }
+                            moved.changed.columns |= group_columns;
+                            moved.justified |= group_justified;
+                            moved.changed.blocks |= group_deleted;
+                            moved.changed.caret |= group_deleted;
+                            moved.boxes |= group_deleted;
                             if moved.changed.blocks && ui.input(|input| input.events.iter().any(|event| matches!(event, egui::Event::Text(_)))) {
                                 ed.apply_pending_format(before_caret.as_ref());
                             } else if let Some(pending) = ed.pending_format.as_ref()
@@ -19871,7 +19876,7 @@ fn widen_to_groups(ctx: &egui::Context, page: &Path, boxes: &[notecraft_model::C
     picked.dedup();
     picked.retain(|i| *i < boxes.len());
     if all_boxes != picked {
-        crate::containers::select_boxes(ctx, page, &all_boxes);
+        crate::containers::expand_selection(ctx, page, &all_boxes);
     }
     if all_strokes != held {
         pad.hold_also(&all_strokes);
