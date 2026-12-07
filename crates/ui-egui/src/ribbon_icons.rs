@@ -366,7 +366,9 @@ mod tests {
         let shapes = shapes(rect, Mark::Important, color);
         let [Shape::Mesh(mesh)] = shapes.as_slice() else { panic!("the star must be a single mesh") };
         assert!(mesh.is_valid());
-        let fan: Vec<_> = mesh.indices.chunks_exact(3).filter(|face| face.contains(&0)).collect();
+        let (triangles, remainder) = mesh.indices.as_chunks::<3>();
+        assert!(remainder.is_empty());
+        let fan: Vec<_> = triangles.iter().filter(|face| face.contains(&0)).collect();
         assert_eq!(fan.len(), 10, "solid fill reaches each side");
         for face in fan {
             assert!(face.iter().all(|&i| mesh.vertices[i as usize].color == color), "no feathering across the interior");
