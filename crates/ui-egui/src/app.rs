@@ -21652,8 +21652,17 @@ mod keep_boxes_tests {
             std::thread::sleep(std::time::Duration::from_millis(25));
         }
         assert!(h.query_all_by_label_contains("[de]").next().is_some(), "the translation is shown first");
-        h.get_by_label("Make a translated page").click();
-        h.run_steps(4);
+        // The appearance of the preview changes the height of the centered dialog.
+        // Let it settle, then activate the action by its accessible identity.
+        h.run_steps(2);
+        h.get_by_label("Make a translated page").click_accesskit();
+        for _ in 0..100 {
+            h.run_steps(1);
+            if h.state().editor.as_ref().is_some_and(|ed| ed.dir != page) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
         let copy = h.state().editor.as_ref().map(|e| e.dir.clone()).expect("a page is open");
         assert_ne!(copy, page, "the translated copy is opened");
         let written = std::fs::read_to_string(copy.join("index.md")).expect("copy");
@@ -21690,7 +21699,9 @@ mod keep_boxes_tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(25));
         }
-        h.get_by_label("Replace the paragraph").click();
+        // The preview has just resized the dialog; don't click old screen coordinates.
+        h.run_steps(2);
+        h.get_by_label("Replace the paragraph").click_accesskit();
         h.run_steps(3);
         let now = h.state().editor.as_ref().and_then(|e| e.blocks.get(block)).map(pageedit::caret_text).unwrap_or_default();
         assert_eq!(now, format!("[fr] {was}"), "the paragraph is translated");
