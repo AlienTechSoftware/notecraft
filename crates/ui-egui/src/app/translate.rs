@@ -342,11 +342,11 @@ impl NoteCraftApp {
                 }
             }
             Choice::Page => {
-                if let Scope::Page { title, slots } = &dialog.scope {
-                    if let Err(why) = self.make_translated_page(&dialog.source, title, slots, &answer, &dialog.target) {
-                        dialog.problem = Some(why);
-                        return true;
-                    }
+                if let Scope::Page { title, slots } = &dialog.scope
+                    && let Err(why) = self.make_translated_page(&dialog.source, title, slots, &answer, &dialog.target)
+                {
+                    dialog.problem = Some(why);
+                    return true;
                 }
             }
         }

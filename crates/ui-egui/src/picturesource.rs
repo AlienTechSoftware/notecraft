@@ -120,7 +120,11 @@ fn camera_output(command: &mut Process, timeout: Duration) -> io::Result<(ExitSt
     let timed_out = || io::Error::from(io::ErrorKind::TimedOut);
     let start = Instant::now();
     let mut child = command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn()?;
-    let mut stderr = child.stderr.take().expect("stderr was piped");
+    let Some(mut stderr) = child.stderr.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(io::Error::other("camera diagnostic pipe is unavailable"));
+    };
     let (send, receive) = std::sync::mpsc::sync_channel(1);
     let reader = std::thread::Builder::new().spawn(move || {
         let mut bytes = Vec::new();
