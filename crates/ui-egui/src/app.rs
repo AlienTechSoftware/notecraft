@@ -8187,21 +8187,21 @@ impl NoteCraftApp {
         }
     }
 
-    /// The ribbon under the title row: tabs and their groups.
-    fn ribbon_bar(&mut self, ui: &mut Ui) {
-        if self.dialog.is_some() || self.own_modal_open() {
-            crate::keytips::suspend(ui.ctx());
+    /// Give the ribbon first use of its keyboard input before page shortcuts or text widgets.
+    fn ribbon_keys(&mut self, ctx: &Context, other_keyboard_owner: bool) {
+        if other_keyboard_owner || self.backstage.is_some() || self.dialog.is_some() || self.own_modal_open() {
+            crate::keytips::suspend(ctx);
         } else {
             // Issue #515: on a Mac, Option with a letter also types a character: drop every text
             // event, as the pen keys do, so none of it lands in the note (review of #599, #600).
-            let alt_key = ui.ctx().input(|i| {
+            let alt_key = ctx.input(|i| {
                 i.events.iter().find_map(|e| match e {
                     egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt => single_letter(key),
                     _ => None,
                 })
             });
             if alt_key.is_some() {
-                ui.ctx().input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
+                ctx.input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
             }
             // The Alt KeyTips (issue #515): Alt alone or F10 marks the tabs, a tab's letter opens it
             // and marks its commands, and a command's tip presses it. Table and Source open only while
@@ -8214,7 +8214,8 @@ impl NoteCraftApp {
                     _ => true,
                 })
             };
-            match crate::keytips::begin_frame(ui.ctx(), tab_for_key) {
+            let escape = crate::keytips::level(ctx) != crate::keytips::Level::Off && ctx.input(|i| i.key_pressed(Key::Escape));
+            match crate::keytips::begin_frame(ctx, tab_for_key) {
                 Some(crate::keytips::Step::File) => self.ribbon_act(ribbon::Act::File),
                 Some(crate::keytips::Step::Tab(name)) => {
                     self.ribbon_tab = name.to_owned();
@@ -8223,6 +8224,17 @@ impl NoteCraftApp {
                 }
                 None => {}
             }
+            if escape && crate::keytips::level(ctx) == crate::keytips::Level::Off {
+                self.ribbon_peek = false;
+            }
+        }
+    }
+
+    /// The ribbon under the title row: tabs and their groups.
+    fn ribbon_bar(&mut self, ui: &mut Ui) {
+        // A shortcut handled later in this frame may have just opened a modal.
+        if self.dialog.is_some() || self.own_modal_open() {
+            crate::keytips::suspend(ui.ctx());
         }
         let (tab, source, tokens) = (self.ribbon_tab.clone(), self.show_source, self.tokens);
         let font_selection = self.font_selection(ui.ctx());
@@ -19374,7 +19386,8 @@ impl NoteCraftApp {
         if self.dialog.is_none() {
             crate::block_emoji::handle_escape(ctx);
         }
-        // Search owns Escape before text widgets and the page can consume it.
+        self.ribbon_keys(ctx, emoji_picker_open);
+        // Search owns Escape before text widgets and the page can consume it, unless KeyTips used it.
         let search_id = Id::new(("page-search", ctx.viewport_id()));
         if self.dialog.is_none()
             && (!self.search.is_empty() || ctx.memory(|memory| memory.has_focus(search_id)))
@@ -21809,6 +21822,34 @@ mod keep_boxes_tests {
         }
         assert_eq!(h.state().editor.as_ref().expect("editor").blocks, before, "pasting in either dialog leaves the note alone");
     }
+    #[test]
+    fn active_keytips_handle_escape_before_search_and_block_page_shortcuts() {
+        use crate::keytips::Level;
+        let (_t, _page, mut h) = two_boxes(false, "keytips-before-search");
+        h.state_mut().search = "search terms".into();
+        tap_alt(&mut h);
+        h.key_press(egui::Key::I);
+        h.run_steps(2);
+        assert_eq!(crate::keytips::level(&h.ctx), Level::Commands);
+        let full = h.state().full_page;
+        h.key_press(egui::Key::F11);
+        h.run_steps(2);
+        assert_eq!(h.state().full_page, full, "F11 is not a page shortcut while tips are active");
+
+        for level in [Level::Tabs, Level::Off] {
+            h.key_press(egui::Key::Escape);
+            h.run_steps(2);
+            assert_eq!(crate::keytips::level(&h.ctx), level);
+            assert_eq!(h.state().search, "search terms", "Escape belonged to KeyTips");
+        }
+        h.key_press(egui::Key::Escape);
+        h.run_steps(2);
+        assert!(h.state().search.is_empty(), "ordinary search Escape is restored");
+        h.key_press(egui::Key::F11);
+        h.run_steps(2);
+        assert_ne!(h.state().full_page, full, "the page shortcut is restored");
+    }
+
     #[test]
     fn keytips_leave_typing_and_the_ribbon_alone_while_a_dialog_is_open() {
         use crate::keytips::Level;

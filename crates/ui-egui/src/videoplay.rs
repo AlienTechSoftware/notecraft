@@ -27,6 +27,7 @@ const MOST_DIMENSION: u32 = 640;
 const RATE: u32 = 25;
 const PROBE_TIMEOUT: Duration = Duration::from_secs(15);
 const PROBE_POLL: Duration = Duration::from_millis(20);
+const DIAGNOSTIC_GRACE: Duration = Duration::from_millis(200);
 
 fn has_video_extension(path: &str) -> bool {
     path.rsplit_once('.').is_some_and(|(_, ext)| EXTENSIONS.iter().any(|e| e.eq_ignore_ascii_case(ext)))
@@ -215,6 +216,7 @@ pub struct Video {
     frames: Option<Receiver<Frame>>,
     pictures: Option<Child>,
     diagnostics: Option<Receiver<Vec<u8>>>,
+    diagnostic_deadline: Option<Instant>,
     playback_error: Option<String>,
     sound: Option<Child>,
     /// Start offset of this run and count of its consumed frames. The output filter
@@ -239,6 +241,7 @@ impl Video {
             frames: None,
             pictures: None,
             diagnostics: None,
+            diagnostic_deadline: None,
             playback_error: None,
             sound: None,
             from: 0.0,
@@ -398,6 +401,7 @@ impl Video {
     fn stop_processes(&mut self) {
         self.frames = None;
         self.diagnostics = None;
+        self.diagnostic_deadline = None;
         for child in [self.pictures.take(), self.sound.take()].into_iter().flatten() {
             let mut child = child;
             let _ = child.kill();
@@ -417,7 +421,19 @@ impl Video {
                 Ok(None) => return, // The pipe can close just before the process exits.
                 Ok(Some(status)) if status.success() => self.ended = true,
                 Ok(Some(status)) => {
-                    let detail = self.diagnostics.as_ref().and_then(|output| output.try_recv().ok());
+                    let detail = match self.diagnostics.as_ref().map(Receiver::try_recv) {
+                        Some(Ok(detail)) => Some(detail),
+                        Some(Err(TryRecvError::Empty)) => {
+                            // Repaint polls can wait for stderr without blocking on a reader
+                            // or a wrapper that keeps the pipe open after FFmpeg exits.
+                            let now = Instant::now();
+                            if now < *self.diagnostic_deadline.get_or_insert(now + DIAGNOSTIC_GRACE) {
+                                return;
+                            }
+                            None
+                        }
+                        _ => None,
+                    };
                     let detail = detail.as_deref().map(String::from_utf8_lossy);
                     let line = detail.as_deref().and_then(|text| text.lines().find(|line| !line.trim().is_empty()));
                     let failure = format!("{} ({status})", unreadable());
@@ -557,14 +573,35 @@ mod tests {
         assert!(!child.wait().expect("exit status").success());
         video.pictures = Some(child);
         video.diagnostics = Some(diagnostics);
-        report.send(b"Cannot decode clip.mp4".to_vec()).expect("test diagnostic");
         drop(send);
         video.from = 3.0;
+        assert!(video.take_frame().is_none());
+        assert!(video.playing() && video.take_playback_error().is_none(), "the diagnostic reader has not sent yet");
+        report.send(b"Cannot decode clip.mp4".to_vec()).expect("test diagnostic");
         assert!(video.take_frame().is_none());
         assert!(!video.ended && !video.playing());
         assert_eq!(video.position(), 3.0);
         let problem = video.take_playback_error().expect("decoder error");
         assert!(problem.contains("42") && problem.contains("Cannot decode") && !problem.contains("clip.mp4"), "{problem}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn decoder_failure_does_not_wait_indefinitely_for_a_diagnostic() {
+        let (send, frames) = mpsc::sync_channel(1);
+        let (_report, diagnostics) = mpsc::sync_channel(1);
+        let mut video = Video::from_frames("clip.mp4".into(), Probe { width: 2, height: 2, seconds: None, sound: false }, frames);
+        let mut child = Command::new("sh").args(["-c", "exit 42"]).spawn().expect("test process");
+        assert!(!child.wait().expect("exit status").success());
+        video.pictures = Some(child);
+        video.diagnostics = Some(diagnostics);
+        drop(send);
+        assert!(video.take_frame().is_none());
+        assert!(video.playing());
+        video.diagnostic_deadline = Some(Instant::now());
+        assert!(video.take_frame().is_none());
+        assert!(!video.playing() && !video.ended);
+        assert!(video.take_playback_error().expect("generic decoder error").contains("42"));
     }
 
     #[test]
