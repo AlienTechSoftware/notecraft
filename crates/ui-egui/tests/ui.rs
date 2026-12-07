@@ -5301,15 +5301,21 @@ fn custom_date_time_formats_are_validated_saved_and_used() {
     ask(&mut h, "ui.caret", json!({ "block": 1 })).expect("caret");
     h.get_by_label("Insert").click();
     settle(&mut h);
+    let current_date = || {
+        notecraft_model::time::long_from_iso(&notecraft_model::time::iso_now())
+            .and_then(|text| notecraft_model::time::parse_stamp(&text))
+            .and_then(|stamp| stamp.date)
+            .expect("current date")
+    };
+    let date_before = current_date();
     h.get_by_label("Date & Time").click();
     settle(&mut h);
     let body = h.state().body().expect("open page");
-    let expected_date = notecraft_model::time::long_from_iso(&notecraft_model::time::iso_now())
-        .and_then(|text| notecraft_model::time::parse_stamp(&text))
-        .and_then(|stamp| stamp.date)
-        .expect("current date");
-    let (y, m, d) = expected_date;
-    let (_, clock) = body.split_once(&format!("{y:04}/{m:02}/{d:02}, ")).expect("inserted custom date");
+    // The clock may cross midnight while the click is being handled.
+    let clock = [date_before, current_date()]
+        .into_iter()
+        .find_map(|(y, m, d)| body.split_once(&format!("{y:04}/{m:02}/{d:02}, ")).map(|(_, clock)| clock))
+        .expect("inserted custom date");
     assert_eq!(clock.as_bytes().get(2), Some(&b'.'));
     assert!(clock.get(5..8).is_some_and(|half| [" AM", " PM"].contains(&half)));
 }

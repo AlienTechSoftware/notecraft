@@ -8725,7 +8725,7 @@ impl NoteCraftApp {
                 "date" | "time" | "datetime" => {
                     let now = notecraft_model::time::iso_now();
                     let stamp = crate::date_formats::at(&self.date_formats, &now, what != "time", what != "date");
-                    self.insert_in_page(&stamp.unwrap_or(now));
+                    self.insert_literal_text(Some(stamp), "", false);
                 }
                 other => self.insert_block(other),
             },
@@ -9318,6 +9318,10 @@ impl NoteCraftApp {
     /// Puts `text` in the page at the caret as plain words, one paragraph a line, as Keep Text
     /// Only does with the clipboard's; says `nothing` when there is no text.
     pub(super) fn insert_plain_text(&mut self, text: Option<String>, nothing: &str) {
+        self.insert_literal_text(text, nothing, true);
+    }
+
+    fn insert_literal_text(&mut self, text: Option<String>, nothing: &str, paste: bool) {
         let Some(ed) = self.editor.as_ref() else {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
@@ -9343,8 +9347,11 @@ impl NoteCraftApp {
             ed.caret = Some(pageedit::Caret { block, text, focus: true, selection: (at, at), place: Some(at), cell: None, span: None, inline: None });
         }
         ed.across = None;
-        Self::place_caret_for_format(ed);
-        // A page with nothing to write in yet gets a line to paste into.
+        if paste {
+            Self::place_caret_for_format(ed);
+        }
+        // Paste begins at the last writable block if possible. With no caret, a stamp
+        // goes in its own paragraph at the end, including after a table or image.
         if ed.caret.is_none() {
             ed.blocks.push(notecraft_formats::Block::Paragraph(Vec::new(), Vec::new()));
             let block = ed.blocks.len() - 1;
@@ -9387,7 +9394,9 @@ impl NoteCraftApp {
             Self::mark_dirty_from_blocks(ed);
             Self::remember_edit(ed);
             self.save_block_marks(marks);
-            self.say(crate::tl_id!("ui.pasted_as_text"));
+            if paste {
+                self.say(crate::tl_id!("ui.pasted_as_text"));
+            }
             return;
         }
         let lines: Vec<&str> = text.split('\n').collect();
@@ -9402,7 +9411,9 @@ impl NoteCraftApp {
         Self::mark_dirty_from_blocks(ed);
         Self::remember_edit(ed);
         self.save_block_marks(marks);
-        self.say(crate::tl_id!("ui.pasted_as_text"));
+        if paste {
+            self.say(crate::tl_id!("ui.pasted_as_text"));
+        }
     }
 
     /// Pastes `new` blocks at the caret, or after the last block. False, with nothing done,
@@ -16416,6 +16427,9 @@ impl NoteCraftApp {
                             self.ui_scale = 100;
                             self.ui_scale_pending = true;
                             self.page_prefs = backstage::PagePrefs::default();
+                            self.date_formats = Default::default();
+                            crate::date_formats::set_display(ctx, &self.date_formats);
+                            crate::date_formats::discard_draft(ctx);
                             self.dialog = Some(self.first_use_wizard());
                         }
                         Err(e) => {
@@ -21717,6 +21731,48 @@ mod structural_undo_tests {
     }
 
     #[test]
+    fn custom_date_insertion_preserves_literal_markup_and_is_undoable() {
+        for html in [false, true] {
+            for at_caret in [false, true] {
+                let (_t, mut h) = page_with_table(html, "literal-date-undo");
+                h.state_mut().date_formats.date = "<b>**%Y**</b> &".into();
+                if at_caret {
+                    put_caret(&mut h, 0, None);
+                }
+                assert_undoable(&mut h, "literal date", ribbon::Act::Insert("date"));
+                let editor = h.state().editor.as_ref().expect("editor");
+                let (saved, _) = notecraft_formats::boxes::read(editor.format, &editor.body);
+                let text: Vec<_> = saved.iter().map(pageedit::caret_text).collect();
+                assert!(
+                    text.iter().any(|s| s.contains("<b>**") && s.contains("**</b> &")),
+                    "the literal format survives a body round trip: {text:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn resetting_preferences_clears_the_live_custom_date_format_and_draft() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, mut h) = page_with_table(false, "reset-custom-date-format");
+        let formats = notecraft_model::time::StampFormats { date: "%d/%m/%Y".into(), time: "%I.%M %p".into() };
+        h.state().session.settings.set_date_time_formats(&formats).expect("save custom formats");
+        h.state_mut().date_formats = formats.clone();
+        h.state_mut().backstage = Some("Options");
+        settle(&mut h);
+        let draft = egui::Id::new(("date-time-format-draft", h.ctx.viewport_id()));
+        h.ctx.data_mut(|data| data.insert_temp(draft, formats));
+        h.state_mut().dialog = Some(Dialog::ResetPreferences);
+        settle(&mut h);
+        h.get_by_label("Reset preferences").click();
+        settle(&mut h);
+        assert_eq!(h.state().session.settings.date_time_formats(), Default::default());
+        assert_eq!(h.state().date_formats, Default::default());
+        assert_eq!(crate::date_formats::current(&h.ctx), Default::default());
+        assert!(h.ctx.data(|data| data.get_temp::<notecraft_model::time::StampFormats>(draft)).is_none());
+    }
+
+    #[test]
     fn insert_space_can_be_undone() {
         for html in [false, true] {
             let (_t, mut h) = page_with_table(html, "undo-insert-space");
@@ -23027,8 +23083,12 @@ mod tabs_layout_tests {
                 .expect("the section's tab");
             tab.click();
         }
-        for _ in 0..5 {
+        // The tab may hand file loading to a worker. Wait for the target, not a fixed
+        // number of fast harness frames, so busy Windows runners can finish that load.
+        let until = std::time::Instant::now() + Duration::from_secs(10);
+        while !h.state().editor.as_ref().is_some_and(|e| e.dir.starts_with(&section)) && std::time::Instant::now() < until {
             h.step();
+            std::thread::sleep(Duration::from_millis(5));
         }
         let open = h.state().editor.as_ref().map(|e| e.dir.clone()).expect("a page open");
         assert!(open.starts_with(&section), "a tab opens a page of its section: {open:?}");

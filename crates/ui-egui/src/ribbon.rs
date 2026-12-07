@@ -3390,8 +3390,8 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
     group(ui, crate::tl_id!("ui.time_stamp"), t, |ui| {
         let formats = crate::date_formats::current(ui.ctx());
         let now = notecraft_model::time::iso_now();
-        let tip = |what: &str, example: Option<String>| {
-            crate::i18n::format_message_id("ui.stamp_tip_example", &[("what", crate::tl!(what)), ("example", &example.unwrap_or_default())])
+        let tip = |what: &str, example: String| {
+            crate::i18n::format_message_id("ui.stamp_tip_example", &[("what", crate::tl!(what)), ("example", &example)])
         };
         rows(ui, |ui| {
             let date_tip = tip(crate::tl_id!("ui.today_s_date"), crate::date_formats::at(&formats, &now, true, false));

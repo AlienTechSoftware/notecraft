@@ -4,9 +4,12 @@ use notecraft_formats::Block;
 use notecraft_model::time::{FORMAT_EXAMPLE, Stamp, StampFormats, parse_stamp};
 
 /// Make a current local stamp through the same clock as automatically generated page stamps.
-pub fn at(formats: &StampFormats, iso: &str, date: bool, time: bool) -> Option<String> {
-    let stamp = parse_stamp(&notecraft_model::time::long_from_iso(iso)?)?;
-    Some(formats.display(Stamp { date: stamp.date.filter(|_| date), time: stamp.time.filter(|_| time) }))
+pub fn at(formats: &StampFormats, iso: &str, date: bool, time: bool) -> String {
+    if let Some(stamp) = notecraft_model::time::long_from_iso(iso).as_deref().and_then(parse_stamp) {
+        return formats.display(Stamp { date: stamp.date.filter(|_| date), time: stamp.time.filter(|_| time) });
+    }
+    // The ribbon preview and insertion use this same fallback.
+    iso.to_owned()
 }
 
 fn display_id(ctx: &egui::Context) -> egui::Id {
