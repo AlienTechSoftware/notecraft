@@ -8196,7 +8196,7 @@ impl NoteCraftApp {
             // event, as the pen keys do, so none of it lands in the note (review of #599, #600).
             let alt_key = ctx.input(|i| {
                 i.events.iter().find_map(|e| match e {
-                    egui::Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt => single_letter(key),
+                    egui::Event::Key { key, pressed: true, modifiers, .. } if crate::keytips::plain_alt(*modifiers) => single_letter(key),
                     _ => None,
                 })
             });

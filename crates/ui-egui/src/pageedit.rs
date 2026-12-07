@@ -2362,6 +2362,12 @@ pub fn autolink_typed(caret: &mut Caret, block: &Block) -> bool {
     if inside_link {
         return false;
     }
+    // An address typed inside inline code stays code: it is not made into a link.
+    let in_code =
+        caret.inline.clone().and_then(|mut inline| inline.selected(&caret.text, start..end)).is_some_and(|spans| spans.iter().any(|s| s.code));
+    if in_code {
+        return false;
+    }
     caret.replace_range(block, (start, end), &markup);
     caret.selection = (at, at);
     caret.place = Some(at);
@@ -5012,6 +5018,29 @@ mod tests {
         let mut caret =
             Caret { block: 0, text: typed.to_string(), focus: true, selection: (end, end), place: None, cell: None, span: None, inline: None };
         assert!(!autolink_typed(&mut caret, &block), "the link keeps its own target");
+    }
+
+    /// Review of #592: an address typed inside inline code stays literal code, not a link.
+    #[test]
+    fn an_address_inside_code_is_not_linked() {
+        let block = blocks("use `https://example.test/x` here").remove(0);
+        let typed = "use https://example.test/x ";
+        let end = typed.chars().count();
+        let mut caret =
+            Caret { block: 0, text: typed.to_string(), focus: true, selection: (end, end), place: None, cell: None, span: None, inline: None };
+        assert!(!autolink_typed(&mut caret, &block), "code stays code");
+    }
+
+    /// Issue #540: a web address inside a code span is not linked.
+    #[test]
+    fn an_address_inside_a_code_span_is_not_linked() {
+        // The block has a code span containing the URL.
+        let block = blocks("`https://example.test/code`").remove(0);
+        let typed = "https://example.test/code ";
+        let end = typed.chars().count();
+        let mut caret =
+            Caret { block: 0, text: typed.to_string(), focus: true, selection: (end, end), place: None, cell: None, span: None, inline: None };
+        assert!(!autolink_typed(&mut caret, &block), "URL inside code span should not be linked");
     }
 
     /// Issue #165: the Format Painter picks up the formatting at the caret and puts exactly that

@@ -13,7 +13,7 @@
 //! does: a menu button opens its menu, a toggle toggles. Commands scrolled out of a narrow
 //! ribbon are offered too, and the strip's scroll arrows have tips of their own.
 
-use egui::{Context, Event, Id, Key, Rect};
+use egui::{Context, Event, Id, Key, Modifiers, Rect};
 
 /// How far the tips have gone.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -75,9 +75,14 @@ pub fn level(ctx: &Context) -> Level {
     ctx.data(|d| d.get_temp::<State>(state_id()).map(|s| s.level).unwrap_or_default())
 }
 
-/// Whether the tabs show their letters: the tips are up at the tabs, or Alt is held.
+/// The KeyTips chord is plain Alt, not a modified application shortcut.
+pub fn plain_alt(modifiers: Modifiers) -> bool {
+    modifiers == Modifiers::ALT
+}
+
+/// Whether the tabs show their letters: the tips are up at the tabs, or plain Alt is held.
 pub fn tab_letters_shown(ctx: &Context) -> bool {
-    level(ctx) == Level::Tabs || ctx.input(|i| i.modifiers.alt && !i.modifiers.ctrl && !i.modifiers.command)
+    level(ctx) == Level::Tabs || ctx.input(|i| plain_alt(i.modifiers))
 }
 
 /// The ribbon drew a command, with this name: it gets a tip while the commands carry theirs.
@@ -214,8 +219,9 @@ fn open(ctx: &Context, level: Level) {
 /// opens, among those shown now. While the tips are up, the keys they use go to them and not to
 /// the page.
 pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static str>) -> Option<Step> {
-    let (alt, events, pointer, focused) =
-        ctx.input(|i| (i.modifiers.alt && !i.modifiers.ctrl && !i.modifiers.command, i.events.clone(), i.pointer.any_pressed(), i.focused));
+    let (modifiers, events, pointer, focused) = ctx.input(|i| (i.modifiers, i.events.clone(), i.pointer.any_pressed(), i.focused));
+    let alt_held = modifiers.alt;
+    let alt = plain_alt(modifiers);
     with(ctx, |s| {
         s.last = std::mem::take(&mut s.this);
     });
@@ -225,19 +231,17 @@ pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static 
     let pressed_with_alt = events.iter().any(|e| matches!(e, Event::Key { pressed: true, .. } | Event::Text(_)));
     let alt_tap = with(ctx, |s| {
         let mut tap = false;
-        if alt && !s.alt_down {
-            s.alt_alone = true;
+        if alt_held && !s.alt_down {
+            s.alt_alone = alt;
         }
-        if alt && (pressed_with_alt || pointer || !focused) {
+        if alt_held && (!alt || pressed_with_alt || pointer || !focused) {
             s.alt_alone = false;
         }
-        if !alt && s.alt_down && s.alt_alone {
-            tap = focused && !pointer;
-        }
-        if !alt {
+        if !alt_held {
+            tap = s.alt_down && s.alt_alone && focused && !pointer;
             s.alt_alone = false;
         }
-        s.alt_down = alt;
+        s.alt_down = alt_held;
         tap
     });
     if alt_tap {
@@ -252,7 +256,7 @@ pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static 
     // Alt and a tab's letter: that tab, with its commands marked.
     if alt
         && let Some(letter) = events.iter().find_map(|e| match e {
-            Event::Key { key, pressed: true, modifiers, .. } if modifiers.alt => key_char(*key),
+            Event::Key { key, pressed: true, modifiers, .. } if plain_alt(*modifiers) => key_char(*key),
             _ => None,
         })
     {
@@ -427,6 +431,31 @@ mod tests {
         assert!(tips.iter().all(|tip| !tip.is_empty() && tip.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())));
         for (i, a) in tips.iter().enumerate() {
             assert!(tips.iter().enumerate().all(|(j, b)| i == j || !b.starts_with(a.as_str())));
+        }
+    }
+
+    #[test]
+    fn modified_alt_shortcuts_do_not_open_file_or_leave_tips_active() {
+        let ctx = Context::default();
+        for modifiers in [Modifiers::ALT | Modifiers::SHIFT, Modifiers::ALT | Modifiers::CTRL] {
+            let mut frame = ctx.run_ui(
+                egui::RawInput {
+                    modifiers,
+                    events: vec![Event::Key { key: Key::F, physical_key: None, pressed: true, repeat: false, modifiers }],
+                    ..Default::default()
+                },
+                |_| {
+                    assert_eq!(begin_frame(&ctx, |_| None), None);
+                    assert_eq!(level(&ctx), Level::Off);
+                    assert!(ctx.input(|input| input.key_pressed(Key::F)), "the application's shortcut still has the key");
+                },
+            );
+            frame.textures_delta.clear();
+            let mut frame = ctx.run_ui(egui::RawInput::default(), |_| {
+                assert_eq!(begin_frame(&ctx, |_| None), None);
+                assert_eq!(level(&ctx), Level::Off);
+            });
+            frame.textures_delta.clear();
         }
     }
 
