@@ -280,6 +280,9 @@ pub enum Act {
     EditPageStamp(usize),
     /// Draw > Rotate: turn or mirror the ink picked up (issue #544).
     TurnInk(notecraft_ink::pick::Turn),
+    /// Draw > Group (true) or Ungroup (false): the boxes and ink picked up become one group, to
+    /// be picked up and moved as one, or leave the group they were in (#738).
+    Group(bool),
     /// The eraser's menu: which eraser it is (issue #545).
     InkEraser(crate::inkpad::Eraser),
     /// Copy Text from Picture (issue #274): the picture's source, and whether every page of the
@@ -797,6 +800,11 @@ pub struct View<'a> {
     pub can_ink_redo: bool,
     /// Whether ink is picked up, which is when Draw > Rotate can turn it (issue #544).
     pub ink_held: bool,
+    /// Whether two things or more are picked up, boxes or ink, which Draw > Group can make one
+    /// group of (#738).
+    pub can_group: bool,
+    /// Whether something picked up is in a group, which Draw > Ungroup can take it out of.
+    pub can_ungroup: bool,
     /// Whether the accessibility findings are shown beside the page (issue #520).
     pub accessibility_open: bool,
     /// Whether the Linked Notes pane is shown or a session runs (issue #522).
@@ -5035,6 +5043,13 @@ fn draw_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
         // would fold another group away for nothing.
         if view.ink_held {
             rotate_ink_menu(ui, t, acts);
+        }
+        // Group and Ungroup, likewise offered only when they would do something (#738).
+        if view.can_group && big(ui, Icon::Link, crate::tl_id!("ui.group"), crate::tl_id!("ui.group_tip"), t).clicked() {
+            acts.push(Act::Group(true));
+        }
+        if view.can_ungroup && big(ui, Icon::Unlock, crate::tl_id!("ui.ungroup"), crate::tl_id!("ui.ungroup_tip"), t).clicked() {
+            acts.push(Act::Group(false));
         }
         // OneNote has no such button: there, the pointer is always the caret until a pen
         // is picked up. Ours needs one, because picking ink up and writing words are both

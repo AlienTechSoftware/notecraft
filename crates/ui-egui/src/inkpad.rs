@@ -175,6 +175,9 @@ pub struct Pad {
     /// How far held ink was moved by hand in the ordinary pointer since the window last asked,
     /// in page points: the boxes picked up with it follow ([`Pad::take_shift`]).
     shift: (f32, f32),
+    /// The current boxes' shared translation limit, in page points, set before drawing.
+    /// None when no boxes share the ink's movement.
+    pub(crate) minimum_box_shift: Option<(f32, f32)>,
     /// The pointer press whose ink translation also moved page boxes.
     pub(crate) box_move_press: Option<u64>,
     /// The strokes as they were after the last finished change, and before each change the ones
@@ -255,6 +258,7 @@ impl Pad {
             shape_from: None,
             grabbed: None,
             shift: (0.0, 0.0),
+            minimum_box_shift: None,
             box_move_press: None,
             kept: Vec::new(),
             undo_steps: Vec::new(),
@@ -629,6 +633,66 @@ impl Pad {
         changed
     }
 
+    /// The strokes being held, by their place in the drawing, in order.
+    pub fn held_places(&self) -> Vec<usize> {
+        let mut out = self.held.clone();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// Each stroke's group (#738), in the drawing's order; 0 is none.
+    pub fn stroke_groups(&self) -> Vec<u32> {
+        self.drawing.strokes.iter().map(|s| s.group).collect()
+    }
+
+    /// Picks these strokes up as well as what is already held: the rest of a group picked up
+    /// by one of its members (#738). Places past the end of the drawing are ignored.
+    pub fn hold_also(&mut self, places: &[usize]) {
+        self.held.extend(places.iter().copied().filter(|&i| i < self.drawing.strokes.len()));
+        self.held.sort_unstable();
+        self.held.dedup();
+    }
+
+    /// Puts the held ink in group `group`, or in none with 0 (#738), and says whether any
+    /// changed. It stays held, and the change is one step for undo.
+    pub fn group_held(&mut self, group: u32) -> bool {
+        let mut changed = false;
+        for &i in &self.held {
+            if let Some(stroke) = self.drawing.strokes.get_mut(i)
+                && stroke.group != group
+            {
+                stroke.group = group;
+                changed = true;
+            }
+        }
+        self.dirty |= changed;
+        self.touched |= changed;
+        if changed {
+            self.settle();
+        }
+        changed
+    }
+
+    /// Saves the new groups without changing the live drawing or its undo history if the
+    /// write fails. Record the ink edit afterwards so it stays paired with the box edit.
+    pub(crate) fn save_held_group(&mut self, group: u32) -> std::io::Result<()> {
+        if !self.held.iter().any(|&i| self.drawing.strokes.get(i).is_some_and(|stroke| stroke.group != group)) {
+            return Ok(());
+        }
+        let mut write = self.prepare_save();
+        if let Some(drawing) = &mut write.drawing {
+            for &i in &self.held {
+                if let Some(stroke) = drawing.strokes.get_mut(i) {
+                    stroke.group = group;
+                }
+            }
+        }
+        let written = write.run()?;
+        self.group_held(group);
+        self.apply_save(Ok(written), true)
+    }
+
     /// Throws away the held ink and says whether any went.
     pub fn delete_held(&mut self) -> bool {
         let went = pick::remove(&mut self.drawing, &self.held) > 0;
@@ -828,7 +892,10 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
             match grab {
                 Grab::PickOnly => {}
                 Grab::Move => {
-                    let step = (x0 + dx - now.0, y0 + dy - now.1);
+                    // Boxes moving with the ink cannot cross the page origin. Stop the
+                    // whole selection at the first such edge rather than separating it.
+                    let (min_dx, min_dy) = pad.minimum_box_shift.unwrap_or((f32::NEG_INFINITY, f32::NEG_INFINITY));
+                    let step = ((x0 + dx - now.0).max(min_dx), (y0 + dy - now.1).max(min_dy));
                     pick::move_by(&mut pad.drawing, &pad.held, step.0, step.1);
                     pad.shift = (pad.shift.0 + step.0, pad.shift.1 + step.1);
                 }
@@ -1194,6 +1261,9 @@ pub fn show(
                 }
             } else if !pad.loop_now.is_empty() {
                 let loop_ = std::mem::take(&mut pad.loop_now);
+                // A new lasso replaces the old selection, including its boxes, before
+                // the page widens the result to the groups actually touched by the lasso.
+                crate::containers::let_go_of_selection(ui.ctx());
                 pad.held = pick::inside(&pad.drawing, &loop_);
             }
         }
@@ -1246,7 +1316,10 @@ fn pick_stroke(ui: &mut Ui, hit: egui::Rect, origin: egui::Pos2, pad: &mut Pad, 
         // of the ink: Delete then takes only the stroke, not a picture or box still selected.
         pad.held = vec![i];
         crate::containers::let_go_of_selection(&ctx);
+        pad.minimum_box_shift = None;
     }
+    let (_, whole_ink) = notecraft_model::group::expand(&[], &pad.stroke_groups(), &[], &pad.held);
+    pad.held = whole_ink;
     if let Some(b) = pick::bounds(&pad.drawing, &pad.held) {
         let grab = if ctrl { Grab::PickOnly } else { Grab::Move };
         pad.grabbed = Some((p, b, grab));

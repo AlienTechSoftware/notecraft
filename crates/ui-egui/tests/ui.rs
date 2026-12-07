@@ -6942,6 +6942,263 @@ fn a_selection_box_picks_up_ink_with_the_boxes_and_they_move_and_go_together() {
     assert_eq!(back["page"]["containers"].as_array().map_or(0, Vec::len), 1, "and so is the box: {}", back["page"]);
 }
 
+/// Issue #738: boxes and writing picked up together can be grouped. Grouped, picking up any one
+/// of them, by a box's strip, picks up the rest, so they move as one; the group is kept with the
+/// page, and Ungroup lets them go their own ways again.
+#[test]
+fn grouped_boxes_and_ink_are_picked_up_and_moved_as_one_until_ungrouped() {
+    let (_t, app, s) = sample_app("ui-group-elements");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    settle(&mut h);
+    let section = s.md_page.parent().expect("the section").to_string_lossy().into_owned();
+    let html = "<div class=\"nc-box\" data-x=\"40\" data-y=\"60\" data-width=\"200\" style=\"position:absolute;left:40px;top:60px;width:200px\">\n<p>first</p>\n</div>\n<div class=\"nc-box\" data-x=\"80\" data-y=\"300\" data-width=\"200\" style=\"position:absolute;left:80px;top:300px;width:200px\">\n<p>second</p>\n</div>\n";
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Group things", "format": "html"}}),
+    )
+    .expect("a page");
+    let dir = made.as_str().expect("its path").to_string();
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": dir, "body": html}})).expect("save it");
+    ask(&mut h, "ui.open", json!({"path": dir})).expect("open it");
+    settle(&mut h);
+    let page = look_at(&mut h)["page"].clone();
+    let (ox, oy) = (page["origin"][0].as_f64().unwrap_or(0.0) as f32, page["origin"][1].as_f64().unwrap_or(0.0) as f32);
+    let drag = |h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, to: egui::Pos2| {
+        ask(h, "ui.move", json!({"x": from.x, "y": from.y})).expect("move");
+        settle(h);
+        ask(h, "ui.press", json!({"x": from.x, "y": from.y})).expect("down");
+        pump(h);
+        for step in 1..=8 {
+            let t = step as f32 / 8.0;
+            ask(h, "ui.move", json!({"x": from.x + (to.x - from.x) * t, "y": from.y + (to.y - from.y) * t})).expect("drag");
+            pump(h);
+        }
+        ask(h, "ui.release", json!({"x": to.x, "y": to.y})).expect("up");
+        settle(h);
+    };
+    let click = |h: &mut Harness<'_, NoteCraftApp>, at: egui::Pos2| {
+        ask(h, "ui.move", json!({"x": at.x, "y": at.y})).expect("move");
+        settle(h);
+        ask(h, "ui.press", json!({"x": at.x, "y": at.y})).expect("down");
+        pump(h);
+        ask(h, "ui.release", json!({"x": at.x, "y": at.y})).expect("up");
+        settle(h);
+    };
+    let groups = |v: &Value| -> (Vec<u64>, Vec<u64>) {
+        let of = |a: &Value| a.as_array().map(|a| a.iter().map(|g| g.as_u64().unwrap_or(u64::MAX)).collect()).unwrap_or_default();
+        let boxes =
+            v["page"]["containers"].as_array().map(|a| a.iter().map(|c| c["group"].as_u64().unwrap_or(u64::MAX)).collect()).unwrap_or_default();
+        (boxes, of(&v["ink"]["strokeGroups"]))
+    };
+    let strip = |y: f32| egui::pos2(ox + 140.0, oy + y + 7.0 + HEADER_ROW);
+    let away = egui::pos2(ox + 650.0, oy + 250.0);
+
+    // A line of writing beside the first box, then back to the ordinary pointer.
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen red").click();
+    h.run();
+    drag(&mut h, egui::pos2(ox + 400.0, oy + 100.0), egui::pos2(ox + 500.0, oy + 100.0));
+    h.get_by_label("Type").click();
+    settle(&mut h);
+    assert!(h.query_by_label("Group").is_none(), "nothing picked up, nothing to group");
+
+    // A selection box over all three, then Group.
+    drag(&mut h, egui::pos2(ox + 10.0, oy + 10.0), egui::pos2(ox + 600.0, oy + 400.0));
+    let picked = look_at(&mut h);
+    assert_eq!(picked["page"]["selectedContainers"], json!([0, 1]), "both boxes: {}", picked["page"]);
+    assert_eq!(picked["ink"]["holding"], json!(1), "and the writing: {}", picked["ink"]);
+    h.get_by_label("Group").click();
+    settle(&mut h);
+    let grouped = look_at(&mut h);
+    let (boxes, strokes) = groups(&grouped);
+    assert!(boxes[0] != 0 && boxes[0] == boxes[1] && strokes == vec![boxes[0]], "one group for all three: {boxes:?} {strokes:?}");
+
+    // Let go, then pick up only the second box by its strip: the rest of the group comes too.
+    click(&mut h, away);
+    let none = look_at(&mut h);
+    assert_eq!(none["page"]["selectedContainers"], json!([]), "let go: {}", none["page"]);
+    assert_eq!(none["ink"]["holding"], json!(0), "of the writing too: {}", none["ink"]);
+    click(&mut h, strip(300.0));
+    let whole = look_at(&mut h);
+    assert_eq!(whole["page"]["selectedContainers"], json!([0, 1]), "the second box brings the first: {}", whole["page"]);
+    assert_eq!(whole["ink"]["holding"], json!(1), "and the writing: {}", whole["ink"]);
+
+    // Dragging it moves the whole group.
+    let b0 = whole["ink"]["bounds"][1].as_f64().unwrap_or(f64::NAN);
+    drag(&mut h, strip(300.0), strip(400.0));
+    let moved = look_at(&mut h);
+    assert_eq!(moved["page"]["containers"][1]["y"], json!(400.0), "the dragged box moved: {}", moved["page"]);
+    assert_eq!(moved["page"]["containers"][0]["y"], json!(160.0), "and the other box with it: {}", moved["page"]);
+    let b1 = moved["ink"]["bounds"][1].as_f64().unwrap_or(f64::NAN);
+    assert!((b1 - b0 - 100.0).abs() < 1.0, "and the writing: {b0} -> {b1}");
+    assert_eq!(groups(&moved), groups(&grouped), "still one group");
+
+    // Moving ink left stops the entire group when the leftmost box reaches the origin.
+    let x_before = moved["ink"]["bounds"][0].as_f64().expect("ink x before moving");
+    click(&mut h, away);
+    h.get_by_label("Select").click();
+    settle(&mut h);
+    drag(&mut h, egui::pos2(ox + 450.0, oy + 200.0), egui::pos2(ox + 330.0, oy + 200.0));
+    let boundary = look_at(&mut h);
+    assert_eq!(boundary["page"]["containers"][0]["x"], json!(0.0), "leftmost box stops at the page edge");
+    assert_eq!(boundary["page"]["containers"][1]["x"], json!(40.0), "the right box keeps its offset");
+    let x_after = boundary["ink"]["bounds"][0].as_f64().expect("ink x at the boundary");
+    assert!((x_before - x_after - 40.0).abs() < 1.0, "ink stops with its boxes: {x_before} -> {x_after}");
+    h.get_by_label("Type").click();
+    settle(&mut h);
+
+    // Dragging the right box into the boundary cannot move it on its own either.
+    drag(&mut h, strip(400.0), strip(400.0) - egui::vec2(65.0, 0.0));
+    let blocked = look_at(&mut h);
+    assert_eq!(blocked["page"]["containers"][1]["x"], json!(40.0), "right box stops with its group");
+    assert_eq!(blocked["ink"]["bounds"][0], boundary["ink"]["bounds"][0], "writing stays with the boxes");
+
+    // The group is kept with the page: opened again, it is still there.
+    click(&mut h, away);
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open another page");
+    settle(&mut h);
+    ask(&mut h, "ui.open", json!({"path": dir})).expect("and this one again");
+    settle(&mut h);
+    let again = look_at(&mut h);
+    assert_eq!(groups(&again), groups(&grouped), "the group was saved: {} {}", again["page"]["containers"], again["ink"]);
+
+    // Ungroup: each goes its own way again.
+    h.get_by_label("Draw").click();
+    h.run();
+    click(&mut h, strip(160.0));
+    assert_eq!(look_at(&mut h)["ink"]["holding"], json!(1), "the first box brings the writing");
+    h.get_by_label("Ungroup").click();
+    settle(&mut h);
+    let apart = look_at(&mut h);
+    assert_eq!(groups(&apart), (vec![0, 0], vec![0]), "no group left: {} {}", apart["page"]["containers"], apart["ink"]);
+    click(&mut h, away);
+    click(&mut h, strip(160.0));
+    let alone = look_at(&mut h);
+    assert_eq!(alone["page"]["selectedContainers"], json!([0]), "the first box alone: {}", alone["page"]);
+    assert_eq!(alone["ink"]["holding"], json!(0), "without the writing: {}", alone["ink"]);
+}
+
+#[test]
+fn deleting_a_group_from_a_strip_or_lasso_leaves_unrelated_content() {
+    for lasso in [false, true] {
+        let (_t, app, s) = sample_app(if lasso { "ui-lasso-group-delete" } else { "ui-strip-group-delete" });
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+        settle(&mut h);
+        let section = s.md_page.parent().expect("section").to_string_lossy().into_owned();
+        let html = concat!(
+            "<div class=\"nc-box\" data-x=\"40\" data-y=\"60\" data-width=\"200\" data-group=\"6\"><p>first group box</p></div>\n",
+            "<div class=\"nc-box\" data-x=\"40\" data-y=\"215\" data-width=\"200\" data-group=\"6\"><p>second group box</p></div>\n",
+            "<div class=\"nc-box\" data-x=\"40\" data-y=\"380\" data-width=\"200\"><p>unrelated box</p></div>\n"
+        );
+        let made = ask(
+            &mut h,
+            "engine.execute",
+            json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Group deletion", "format": "html"}}),
+        )
+        .expect("make a page");
+        let dir = made.as_str().expect("page path");
+        ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": dir, "body": html}})).expect("save page");
+        use notecraft_ink::{Dab, Drawing, Rgb, Stroke, Tool, svg};
+        let mut drawing = Drawing::new(900.0, 600.0);
+        let mut ink = Stroke::new(Tool::Pen, Rgb::BLACK, 3.0);
+        ink.group = 6;
+        ink.dabs = vec![Dab::new(400.0, 100.0, 1.0), Dab::new(490.0, 100.0, 1.0)];
+        drawing.add(ink);
+        let mut alone = Stroke::new(Tool::Pen, Rgb::BLACK, 3.0);
+        alone.dabs = vec![Dab::new(400.0, 300.0, 1.0), Dab::new(490.0, 300.0, 1.0)];
+        drawing.add(alone);
+        std::fs::write(std::path::Path::new(dir).join("ink.svg"), svg::write(&drawing, svg::Flavour::Editable)).expect("save ink");
+        ask(&mut h, "ui.open", json!({"path": dir})).expect("open page");
+        settle(&mut h);
+        let page = look_at(&mut h)["page"].clone();
+        let (x, y) = (page["origin"][0].as_f64().expect("origin x") as f32, page["origin"][1].as_f64().expect("origin y") as f32);
+        if lasso {
+            ask(&mut h, "ui.click", json!({"x": x + 80.0, "y": y + 60.0 + HEADER_ROW + 30.0})).expect("place a text caret");
+            settle(&mut h);
+            h.get_by_label("Draw").click();
+            h.run();
+            h.get_by_label("Lasso Select").click();
+            pump(&mut h);
+            let (lx, ly) = (x + 380.0, y + 78.0);
+            ask(&mut h, "ui.press", json!({"x": lx, "y": ly})).expect("start lasso");
+            pump(&mut h);
+            for (dx, dy) in [(135.0, 0.0), (135.0, 52.0), (0.0, 52.0), (0.0, 2.0)] {
+                ask(&mut h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("lasso point");
+                pump(&mut h);
+            }
+            ask(&mut h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("finish lasso");
+        } else {
+            ask(&mut h, "ui.click", json!({"x": x + 140.0, "y": y + 215.0 + 7.0 + HEADER_ROW})).expect("select via strip");
+        }
+        settle(&mut h);
+        let held = look_at(&mut h);
+        assert_eq!(held["page"]["selectedContainers"], json!([0, 1]), "lasso={lasso}: {}", held["page"]);
+        assert_eq!(held["ink"]["holding"], json!(1), "lasso={lasso}: {}", held["ink"]);
+        ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete selected group");
+        settle(&mut h);
+        let after = look_at(&mut h);
+        let boxes = after["page"]["containers"].as_array().expect("boxes");
+        assert_eq!(boxes.len(), 1, "lasso={lasso}: {boxes:?}");
+        assert_eq!(boxes[0]["y"], json!(380.0), "the unrelated box survives");
+        assert_eq!(after["ink"]["strokeGroups"], json!([0]), "the unrelated stroke survives");
+    }
+}
+
+#[test]
+fn deleting_a_mixed_selection_after_switching_to_lasso_takes_selected_ungrouped_boxes_too() {
+    use notecraft_ink::{Dab, Drawing, Rgb, Stroke, Tool, svg};
+    let (_t, app, s) = sample_app("ui-rectangle-then-lasso-delete");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 950.0));
+    settle(&mut h);
+    let section = s.md_page.parent().expect("section").to_string_lossy();
+    let html = concat!(
+        "<div class=\"nc-box\" data-x=\"40\" data-y=\"60\" data-width=\"200\" data-group=\"6\"><p>grouped box</p></div>\n",
+        "<div class=\"nc-box\" data-x=\"40\" data-y=\"215\" data-width=\"200\"><p>also selected</p></div>\n",
+        "<div class=\"nc-box\" data-x=\"40\" data-y=\"480\" data-width=\"200\"><p>left alone</p></div>\n"
+    );
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Mixed deletion", "format": "html"}}),
+    )
+    .expect("make a page");
+    let dir = made.as_str().expect("page path");
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": dir, "body": html}})).expect("save page");
+    let mut drawing = Drawing::new(900.0, 600.0);
+    let mut ink = Stroke::new(Tool::Pen, Rgb::BLACK, 3.0);
+    ink.group = 6;
+    ink.dabs = vec![Dab::new(400.0, 100.0, 1.0), Dab::new(490.0, 100.0, 1.0)];
+    drawing.add(ink);
+    std::fs::write(std::path::Path::new(dir).join("ink.svg"), svg::write(&drawing, svg::Flavour::Editable)).expect("save ink");
+    ask(&mut h, "ui.open", json!({"path": dir})).expect("open page");
+    settle(&mut h);
+    let origin = page_origin(&mut h);
+    let from = origin + egui::vec2(10.0, 10.0);
+    let to = origin + egui::vec2(560.0, 355.0);
+    ask(&mut h, "ui.press", json!({"x": from.x, "y": from.y})).expect("start rectangle");
+    pump(&mut h);
+    ask(&mut h, "ui.move", json!({"x": to.x, "y": to.y})).expect("grow rectangle");
+    pump(&mut h);
+    ask(&mut h, "ui.release", json!({"x": to.x, "y": to.y})).expect("select rectangle");
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    pump(&mut h);
+    h.get_by_label("Lasso Select").click();
+    settle(&mut h);
+    let held = look_at(&mut h);
+    assert_eq!(held["page"]["selectedContainers"], json!([0, 1]), "both boxes remain selected");
+    assert_eq!(held["ink"]["holding"], json!(1), "the stroke remains selected");
+    ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete mixed selection");
+    settle(&mut h);
+    let state = look_at(&mut h);
+    let boxes = state["page"]["containers"].as_array().expect("remaining boxes");
+    assert_eq!(boxes.len(), 1, "{boxes:?}");
+    assert_eq!(boxes[0]["y"], json!(480.0), "the box outside the original rectangle survives");
+    assert_eq!(state["ink"]["strokes"], json!(0));
+}
+
 /// While a selection box is being drawn, what it would pick up if let go now is shown, so it
 /// can be aimed. Ctrl and a click on something picked up takes it out of the selection, and
 /// Delete then leaves it alone; undo puts back what Delete took.
@@ -9042,6 +9299,74 @@ fn clicking_a_picture_selects_the_picture_only() {
     let v = look_at(&mut h);
     assert_eq!(v.pointer("/page/selectedImage").and_then(Value::as_u64), Some(0), "right-clicking selects the picture: {v}");
     assert!(v.pointer("/page/selectedContainer").is_none_or(Value::is_null), "right-clicking the picture does not select its container: {v}");
+}
+
+#[test]
+fn clicking_a_grouped_picture_selects_and_deletes_its_group() {
+    let (_t, app, s) = sample_app("ui-grouped-picture-click");
+    let md = s.md_page.to_string_lossy().into_owned();
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+    settle(&mut h);
+    ask(
+        &mut h,
+        "engine.execute",
+        json!({
+            "command": "page.save",
+            "params": {"path": md, "body": "![the koala](assets/koala.png)\n\nGrouped words.\n\n![another koala](assets/koala.png)\n"},
+        }),
+    )
+    .expect("write grouped picture and words");
+    use notecraft_model::Container;
+    notecraft_store::page::set_containers(
+        &s.md_page,
+        &[
+            Container { group: 6, ..Container::new(40.0, 55.0, 300.0, 1) },
+            Container { group: 6, ..Container::new(400.0, 60.0, 200.0, 1) },
+            Container::new(400.0, 300.0, 200.0, 1),
+        ],
+    )
+    .expect("arrange the group and one unrelated box");
+    ask(&mut h, "ui.open", json!({"path": md})).expect("open the group");
+    settle(&mut h);
+    // A rectangle picks up the picture's group and one additional, ungrouped box.
+    draw_through(&mut h, &[(10.0, 10.0), (650.0, 400.0)]);
+    let picked = look_at(&mut h);
+    assert_eq!(picked["page"]["selectedContainers"], json!([0, 1, 2]));
+    let origin = page_origin(&mut h);
+    let header = h.query_all_by_label_contains("Add emoji to block").next().expect("picture block header").rect();
+    let y = header.bottom() - origin.y + 16.0;
+    draw_through(&mut h, &[(160.0, y), (190.0, y), (220.0, y)]);
+    let moved = look_at(&mut h);
+    let xs: Vec<_> = moved["page"]["containers"].as_array().expect("moved boxes").iter().map(|b| b["x"].as_f64().expect("box x")).collect();
+    let dx = xs[0] - 40.0;
+    assert!(dx > 35.0, "the picture moved: {xs:?}");
+    assert!((xs[1] - 400.0 - dx).abs() < 0.01, "the grouped box moved: {xs:?}");
+    assert!((xs[2] - 400.0 - dx).abs() < 0.01, "the additional picked box moved: {xs:?}");
+
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("clear rectangle selection");
+    settle(&mut h);
+    let header = h.query_all_by_label_contains("Add emoji to block").next().expect("picture block header").rect();
+    ask(&mut h, "ui.click", json!({"x": origin.x as f64 + 160.0 + dx, "y": header.bottom() + 16.0})).expect("click picture");
+    settle(&mut h);
+    let page = &look_at(&mut h)["page"];
+    assert_eq!(page["selectedContainers"], json!([0, 1]), "picture selects its group: {page}");
+    assert!(page["selectedImage"].is_null(), "not a separate object selection: {page}");
+    let unrelated = h.query_all_by_label_contains("Add emoji to block").nth(2).expect("unrelated picture block header").rect();
+    ask(&mut h, "ui.click", json!({"x": xs[2] + origin.x as f64 + 70.0, "y": unrelated.bottom() + 16.0})).expect("select the unrelated picture");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["page"]["selectedImage"], json!(2));
+    ask(&mut h, "ui.click", json!({"x": xs[1] + origin.x as f64 + 100.0, "y": origin.y + 60.0 + HEADER_ROW + 7.0}))
+        .expect("pick the grouped text box by its strip");
+    settle(&mut h);
+    let switched = &look_at(&mut h)["page"];
+    assert_eq!(switched["selectedContainers"], json!([0, 1]), "strip selects the group: {switched}");
+    assert!(switched["selectedImage"].is_null(), "strip clears the old picture selection: {switched}");
+    ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete group");
+    settle(&mut h);
+    let state = look_at(&mut h);
+    let boxes = state["page"]["containers"].as_array().expect("remaining boxes");
+    assert_eq!(boxes.len(), 1, "{boxes:?}");
+    assert_eq!(boxes[0]["y"], json!(300.0), "the unrelated box survives");
 }
 
 /// Draw > Select is OneNote's Select Objects or Type Text: it picks up pictures and words as well
