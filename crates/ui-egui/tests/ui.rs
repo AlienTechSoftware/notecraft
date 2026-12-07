@@ -12339,6 +12339,10 @@ fn legacy_font_marks_toggle_partial_selection_without_losing_other_styles() {
     let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
     for (page, format) in [(&s.md_page, notecraft_model::PageFormat::Cmgfm), (&s.html_page, notecraft_model::PageFormat::Html)] {
         for label in ["Bold", "Italic", "Strikethrough"] {
+            // A slow runner can autosave a change from the last round before its undo, which
+            // leaves the page unsaved again. Saved first, the fixture written next is not a
+            // change made elsewhere to a page with edits of its own.
+            settle_saved(&mut h);
             notecraft_store::page::save_body(
                 page,
                 if format == notecraft_model::PageFormat::Html { "<p><u>alpha bravo omega</u></p>" } else { "<u>alpha bravo omega</u>" },
@@ -15565,6 +15569,16 @@ fn automatic_shapes_redraws_a_hand_drawn_box_and_undo_brings_it_back() {
     let strokes = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"]["strokes"].as_u64().unwrap_or(0);
     let before = strokes(&mut h);
 
+    // A squiggle like writing is left as it was drawn. It goes first: the first ink on a page
+    // adds the line that names its ink file, and the autosave that writes that line says
+    // "Saved" over whatever the status said. Once it is written, the box changes only the ink.
+    let squiggle: Vec<(f32, f32)> = (0..30).map(|i| (500.0 + i as f32 * 4.0, 300.0 + 12.0 * (i as f32 * 0.8).sin())).collect();
+    draw_through(&mut h, &squiggle);
+    assert_eq!(strokes(&mut h), before + 1);
+    assert!(!h.state().status().contains("Drawn as"), "{}", h.state().status());
+    settle_saved(&mut h);
+    let before = strokes(&mut h);
+
     // A wobbly box, corner to corner.
     let mut boxed = Vec::new();
     for (k, (a, b)) in
@@ -15599,12 +15613,6 @@ fn automatic_shapes_redraws_a_hand_drawn_box_and_undo_brings_it_back() {
     h.get_by_label("Redo stroke").click();
     settle(&mut h);
     assert_eq!(last_stroke(&mut h), clean, "redo gives the rectangle again");
-
-    // A squiggle like writing is left as it was drawn.
-    let squiggle: Vec<(f32, f32)> = (0..30).map(|i| (500.0 + i as f32 * 4.0, 300.0 + 12.0 * (i as f32 * 0.8).sin())).collect();
-    draw_through(&mut h, &squiggle);
-    assert_eq!(strokes(&mut h), before + 2);
-    assert!(!h.state().status().contains("Drawn as"), "{}", h.state().status());
 }
 
 /// Issue #295: Draw > Ink Replay was "not built". It draws the page's strokes again in the
@@ -21498,7 +21506,12 @@ fn the_date_and_time_below_the_title_can_be_changed_or_hidden() {
         h.state_mut().open_path(&page.to_string_lossy());
         settle(&mut h);
         let open_menu = |h: &mut Harness<'_, NoteCraftApp>, words: &str| {
-            h.get_by_label_contains(words).click_secondary();
+            // A stamp that is a time alone is also in the status bar's "Saved <date>T<time>":
+            // the line itself is the node that is exactly those words.
+            match h.query_by_label(words) {
+                Some(line) => line.click_secondary(),
+                None => h.get_by_label_contains(words).click_secondary(),
+            }
             settle(h);
             h.get_by_label("Change date and time…").click();
             settle(h);
@@ -22780,6 +22793,10 @@ fn screen_clipping_puts_the_picked_area_in_the_page_and_cancel_leaves_it_unchang
         settle(&mut h);
         h.get_by_label("Screen Clipping").click();
         let state = wait_for_clip(&mut h);
+        // Read before the autosave the clipping starts can say "Saved" over it, one frame on so
+        // the status bar has drawn it.
+        pump(&mut h);
+        let said = h.query_all_by_label_contains("Inserted a screen clipping (64 by 40)").count();
         settle(&mut h);
         assert_eq!(state["active"], false, "{format:?}: {state}");
         let body = h.state().body().unwrap_or_default().to_string();
@@ -22801,7 +22818,7 @@ fn screen_clipping_puts_the_picked_area_in_the_page_and_cancel_leaves_it_unchang
             inserted[index]
         );
         assert_eq!(&inserted[index + 1..], &original[index..], "the later blocks are unchanged");
-        assert_eq!(h.query_all_by_label_contains("Inserted a screen clipping (64 by 40)").count(), 1);
+        assert_eq!(said, 1, "{format:?}: the status says what was inserted");
 
         ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
         settle(&mut h);
@@ -22896,10 +22913,14 @@ fn screen_clipping_from_the_clipboard_takes_only_a_new_picture() {
     // A fresh clipboard generation is accepted even with identical picture bytes.
     board.put_picture(picture, 10, 10);
     let state = wait_for_clip(&mut h);
+    // Read before the autosave the clipping starts can say "Saved" over it, one frame on so
+    // the status bar has drawn it.
+    pump(&mut h);
+    let said = h.query_all_by_label_contains("Inserted a screen clipping (10 by 10)").count();
     settle(&mut h);
     assert_eq!(state["active"], false, "{state}");
     assert!(h.state().body().unwrap_or_default().contains("Screen clipping"));
-    assert_eq!(h.query_all_by_label_contains("Inserted a screen clipping (10 by 10)").count(), 1);
+    assert_eq!(said, 1, "the status says what was inserted");
 }
 
 /// A PDF of one page per line of text, written uncompressed with a standard font.
