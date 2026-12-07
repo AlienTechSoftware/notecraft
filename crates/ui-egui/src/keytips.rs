@@ -229,6 +229,11 @@ pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static 
 
     // Alt pressed and released alone brings the tips up, or puts them away.
     let pressed_with_alt = events.iter().any(|e| matches!(e, Event::Key { pressed: true, .. } | Event::Text(_)));
+    let used_alt = events.iter().any(|e| match e {
+        Event::Key { modifiers, pressed: true, .. } => modifiers.alt,
+        Event::ModifiersChanged(modifiers) => modifiers.alt && !plain_alt(*modifiers),
+        _ => false,
+    });
     let alt_tap = with(ctx, |s| {
         let mut tap = false;
         if alt_held && !s.alt_down {
@@ -238,7 +243,7 @@ pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static 
             s.alt_alone = false;
         }
         if !alt_held {
-            tap = s.alt_down && s.alt_alone && focused && !pointer;
+            tap = s.alt_down && s.alt_alone && !used_alt && focused && !pointer;
             s.alt_alone = false;
         }
         s.alt_down = alt_held;
@@ -250,47 +255,56 @@ pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static 
         } else {
             close(ctx);
         }
-        return None;
     }
-
-    // Alt and a tab's letter: that tab, with its commands marked.
-    if alt
-        && let Some(letter) = events.iter().find_map(|e| match e {
-            Event::Key { key, pressed: true, modifiers, .. } if plain_alt(*modifiers) => key_char(*key),
-            _ => None,
-        })
-    {
-        if letter == 'F' {
-            close(ctx);
-            return Some(Step::File);
-        }
-        if let Some(tab) = tab_for_key(letter) {
-            open(ctx, Level::Commands);
-            return Some(Step::Tab(tab));
-        }
-        return None;
-    }
-
-    if events.iter().any(|e| matches!(e, Event::Key { key: Key::F10, pressed: true, modifiers, .. } if modifiers.is_none())) {
-        if level(ctx) == Level::Off {
-            open(ctx, Level::Tabs);
-        } else {
-            close(ctx);
-        }
-        ctx.input_mut(|i| i.events.retain(|e| !matches!(e, Event::Key { key: Key::F10, .. })));
-        return None;
-    }
-
-    if level(ctx) == Level::Off {
-        return None;
-    }
-    if pointer {
+    if pointer || !focused {
         close(ctx);
         return None;
     }
-    for event in &events {
-        let Event::Key { key, pressed: true, modifiers, .. } = event else { continue };
-        if modifiers.ctrl || modifiers.command || modifiers.alt {
+    let mut consumed = vec![false; events.len()];
+    let mut capture_tail = false;
+    for (index, event) in events.iter().enumerate() {
+        let Event::Key { key, pressed, repeat, modifiers, .. } = event else {
+            consumed[index] = (level(ctx) != Level::Off || capture_tail) && matches!(event, Event::Text(_) | Event::Ime(_));
+            continue;
+        };
+        // A chord may press its letter and release Alt before the next frame.
+        // Recognize the letter using its event's modifier state, not the final state.
+        if *pressed
+            && !repeat
+            && plain_alt(*modifiers)
+            && let Some(letter) = key_char(*key)
+        {
+            if letter == 'F' {
+                close(ctx);
+                step = Some(Step::File);
+            } else if let Some(tab) = tab_for_key(letter) {
+                open(ctx, Level::Commands);
+                step = Some(Step::Tab(tab));
+            } else {
+                continue;
+            }
+            consumed[index] = true;
+            capture_tail = true;
+            continue;
+        }
+        if *key == Key::F10 && modifiers.is_none() {
+            if *pressed && !repeat {
+                if level(ctx) == Level::Off {
+                    open(ctx, Level::Tabs);
+                } else {
+                    close(ctx);
+                    capture_tail = true;
+                }
+            }
+            consumed[index] = true;
+            continue;
+        }
+        if modifiers.ctrl || modifiers.command || modifiers.alt || (level(ctx) == Level::Off && !capture_tail) {
+            continue;
+        }
+        consumed[index] = true;
+        if !pressed || step.is_some() || level(ctx) == Level::Off {
+            // The commands of a tab selected this frame have not been drawn yet.
             continue;
         }
         if *key == Key::Escape {
@@ -301,6 +315,7 @@ pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static 
                 });
             } else {
                 close(ctx);
+                capture_tail = true;
             }
             continue;
         }
@@ -310,6 +325,7 @@ pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static 
                 if letter == 'F' {
                     close(ctx);
                     step = Some(Step::File);
+                    capture_tail = true;
                 } else if let Some(tab) = tab_for_key(letter) {
                     with(ctx, |s| {
                         s.level = Level::Commands;
@@ -332,6 +348,7 @@ pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static 
                         }
                     });
                     click(ctx, id);
+                    capture_tail = true;
                 } else if tips.iter().any(|t| t.starts_with(&typed)) {
                     with(ctx, |s| s.typed = typed);
                 }
@@ -339,13 +356,14 @@ pub fn begin_frame(ctx: &Context, tab_for_key: impl Fn(char) -> Option<&'static 
             Level::Off => {}
         }
     }
-    // The keys were the tips': none of them reaches the page.
-    ctx.input_mut(|i| {
-        i.events.retain(|e| {
-            !matches!(e, Event::Text(_) | Event::Ime(_))
-                && !matches!(e, Event::Key { modifiers, .. } if !(modifiers.ctrl || modifiers.command || modifiers.alt))
-        })
-    });
+    // Suppress the actual tip input, including the Text/IME events paired with
+    // it, without stealing editor input queued before F10 opened the tips.
+    if consumed.iter().any(|used| *used) {
+        ctx.input_mut(|i| {
+            let mut flags = consumed.into_iter();
+            i.events.retain(|_| !flags.next().unwrap_or(false));
+        });
+    }
     step
 }
 
@@ -460,6 +478,56 @@ mod tests {
             });
             frame.textures_delta.clear();
         }
+    }
+
+    fn key_event(key: Key, modifiers: Modifiers) -> Event {
+        Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers }
+    }
+
+    #[test]
+    fn alt_chord_uses_the_key_event_even_if_alt_was_released_in_the_same_frame() {
+        let ctx = Context::default();
+        let tab = |letter| (letter == 'H').then_some("Home");
+        let mut frame = ctx.run_ui(egui::RawInput { events: vec![Event::ModifiersChanged(Modifiers::ALT)], ..Default::default() }, |_| {
+            assert_eq!(begin_frame(&ctx, tab), None);
+            assert_eq!(level(&ctx), Level::Off);
+        });
+        frame.textures_delta.clear();
+        let mut frame = ctx.run_ui(
+            egui::RawInput { events: vec![key_event(Key::H, Modifiers::ALT), Event::ModifiersChanged(Modifiers::NONE)], ..Default::default() },
+            |_| {
+                assert_eq!(begin_frame(&ctx, tab), Some(Step::Tab("Home")));
+                assert_eq!(level(&ctx), Level::Commands);
+                assert!(!ctx.input(|input| input.key_pressed(Key::H)));
+            },
+        );
+        frame.textures_delta.clear();
+    }
+
+    #[test]
+    fn opening_tips_with_f10_routes_later_keys_without_stealing_earlier_text() {
+        let ctx = Context::default();
+        let mut frame = ctx.run_ui(
+            egui::RawInput {
+                events: vec![
+                    Event::Text("a".into()),
+                    key_event(Key::F10, Modifiers::NONE),
+                    key_event(Key::H, Modifiers::NONE),
+                    Event::Text("h".into()),
+                ],
+                ..Default::default()
+            },
+            |_| {
+                assert_eq!(begin_frame(&ctx, |letter| (letter == 'H').then_some("Home")), Some(Step::Tab("Home")));
+                assert_eq!(level(&ctx), Level::Commands);
+                ctx.input(|input| {
+                    assert!(input.events.contains(&Event::Text("a".into())));
+                    assert!(!input.events.contains(&Event::Text("h".into())));
+                    assert!(!input.key_pressed(Key::F10) && !input.key_pressed(Key::H));
+                });
+            },
+        );
+        frame.textures_delta.clear();
     }
 
     #[test]

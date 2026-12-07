@@ -65,6 +65,7 @@ pub struct Probe {
 /// Reads FFmpeg's description of its input (`ffmpeg -i file`, on its error output).
 pub fn read_probe(said: &str) -> Option<Probe> {
     let mut probe = Probe::default();
+    let mut selected_video = false;
     for line in said.lines() {
         let line = line.trim();
         if let Some(rest) = line.strip_prefix("Duration:") {
@@ -74,15 +75,32 @@ pub fn read_probe(said: &str) -> Option<Probe> {
                 probe.seconds = Some(h * 3600.0 + m * 60.0 + s);
             }
         }
-        if line.starts_with("Stream") && line.contains("Video:") && probe.width == 0 {
+        if line.starts_with("Stream") {
+            selected_video = false;
+        }
+        if line.starts_with("Stream") && line.contains("Video:") && !line.contains("(attached pic)") && probe.width == 0 {
             let size = line.split([' ', ',']).find_map(|word| {
                 let (w, h) = word.split_once('x')?;
                 Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))
             });
             if let Some((w, h)) = size.filter(|(w, h)| *w > 0 && *h > 0) {
-                probe.width = w;
+                selected_video = true;
+                let aspect = line.split_once("[SAR ").and_then(|(_, rest)| {
+                    let (n, d) = rest.split([' ', ']']).next()?.split_once(':')?;
+                    let (n, d) = (n.parse::<u32>().ok()?, d.parse::<u32>().ok()?);
+                    (n > 0 && d > 0).then_some(f64::from(n) / f64::from(d))
+                });
+                probe.width = aspect.map_or(w, |ratio| (f64::from(w) * ratio).round().clamp(1.0, f64::from(u32::MAX)) as u32);
                 probe.height = h;
             }
+        }
+        if selected_video
+            && let Some(rotation) = line.strip_prefix("displaymatrix: rotation of ")
+            && let Some(angle) = rotation.split_whitespace().next().and_then(|degrees| degrees.parse::<f64>().ok())
+            && (angle.rem_euclid(180.0) - 90.0).abs() < 0.1
+        {
+            // FFmpeg autorotates this input before the scale filter.
+            std::mem::swap(&mut probe.width, &mut probe.height);
         }
         if line.starts_with("Stream") && line.contains("Audio:") {
             probe.sound = true;
@@ -481,8 +499,8 @@ impl Video {
         pictures.args(["-hide_banner", "-loglevel", "error", "-ss", &at]);
         media_input(&mut pictures, &self.source, self.download.as_deref());
         pictures
-            .arg("-an")
-            .args(["-vf", &format!("fps={RATE}:start_time=0,scale={width}:{height}"), "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
+            .args(["-map", "0:V:0", "-an"])
+            .args(["-vf", &format!("fps={RATE}:start_time=0,scale={width}:{height},setsar=1"), "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -745,6 +763,18 @@ mod tests {
         assert_eq!(read_probe("Stream #0:0: Audio: mp3, 44100 Hz"), None, "no pictures, no video");
         assert_eq!(shown_size(&Probe { width: 321, height: 241, seconds: None, sound: false }), (320, 240));
         assert_eq!(shown_size(&Probe { width: 1080, height: 1920, seconds: None, sound: false }), (360, 640));
+    }
+
+    #[test]
+    fn probe_uses_rotation_and_pixel_aspect_of_the_actual_video_stream() {
+        let said = "Stream #0:0: Video: mjpeg, 1280x720 (attached pic)\n\
+                    Stream #0:1: Video: h264, 720x480 [SAR 4:3 DAR 2:1]\n  \
+                    Side data:\n    displaymatrix: rotation of -90.00 degrees\n\
+                    Stream #0:2: Video: h264, 1920x1080\n  \
+                    Side data:\n    displaymatrix: rotation of 90.00 degrees\n";
+        let probe = read_probe(said).expect("a movie");
+        assert_eq!((probe.width, probe.height), (480, 960));
+        assert_eq!(shown_size(&probe), (320, 640));
     }
 
     #[test]
