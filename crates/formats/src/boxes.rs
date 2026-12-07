@@ -158,16 +158,18 @@ fn extra_attributes(c: &Container) -> String {
 
 /// The group a box's tag names, or 0 when it names none or something that is not one.
 fn group_of(tag: &str) -> u32 {
-    let g = number(tag, "data-group");
-    if g.is_finite() && g >= 1.0 && g.fract() == 0.0 && g <= u32::MAX as f32 { g as u32 } else { 0 }
+    attribute(tag, "data-group").and_then(|v| v.trim().parse::<u32>().ok()).unwrap_or_default()
 }
 
 /// The value of an attribute in a tag, as a number. Missing or unreadable is zero.
 fn number(tag: &str, name: &str) -> f32 {
+    attribute(tag, name).and_then(|v| v.trim().parse::<f32>().ok()).filter(|v| v.is_finite()).unwrap_or_default()
+}
+
+fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     let key = format!("{name}=\"");
-    let Some(start) = tag.find(&key).map(|i| i + key.len()) else { return 0.0 };
-    let value = tag.get(start..).and_then(|rest| rest.split('"').next()).unwrap_or("");
-    value.trim().parse::<f32>().ok().filter(|v| v.is_finite()).unwrap_or(0.0)
+    let (start, _) = tag.match_indices(&key).find(|(i, _)| i.checked_sub(1).is_some_and(|j| tag.as_bytes()[j].is_ascii_whitespace()))?;
+    tag.get(start + key.len()..)?.split_once('"').map(|(value, _)| value)
 }
 
 fn is_box_tag(tag: &str) -> bool {
@@ -396,14 +398,22 @@ mod tests {
     fn a_group_is_written_on_its_box_in_both_formats() {
         let blocks = markdown::parse("One\n\nTwo\n\nThree\n");
         let boxes = [
-            Container { group: 2, ..Container::new(20.0, 30.0, 200.0, 1) },
-            Container { group: 2, background: true, ..Container::new(40.0, 60.0, 300.0, 1) },
+            Container { group: 16_777_217, ..Container::new(20.0, 30.0, 200.0, 1) },
+            Container { group: 16_777_217, background: true, ..Container::new(40.0, 60.0, 300.0, 1) },
             Container::new(400.0, 60.0, 300.0, 1),
         ];
         for format in [PageFormat::Html, PageFormat::Cmgfm] {
             let body = write(format, &blocks, Some(&boxes));
-            assert_eq!(body.matches("data-group=\"2\"").count(), 2, "{format:?}:\n{body}");
+            assert_eq!(body.matches("data-group=\"16777217\"").count(), 2, "{format:?}:\n{body}");
             assert_eq!(read(format, &body), (blocks.clone(), Some(boxes.to_vec())), "{format:?}");
+        }
+    }
+
+    #[test]
+    fn group_ids_accept_only_whole_unsigned_values() {
+        assert_eq!(group_of(r#"<div data-group="4294967295">"#), u32::MAX);
+        for invalid in ["-1", "1.0", "1e2", "4294967296", "bad"] {
+            assert_eq!(group_of(&format!(r#"<div data-group="{invalid}">"#)), 0);
         }
     }
 

@@ -7060,6 +7060,72 @@ fn grouped_boxes_and_ink_are_picked_up_and_moved_as_one_until_ungrouped() {
     assert_eq!(alone["ink"]["holding"], json!(0), "without the writing: {}", alone["ink"]);
 }
 
+#[test]
+fn deleting_a_group_from_a_strip_or_lasso_leaves_unrelated_content() {
+    for lasso in [false, true] {
+        let (_t, app, s) = sample_app(if lasso { "ui-lasso-group-delete" } else { "ui-strip-group-delete" });
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
+        settle(&mut h);
+        let section = s.md_page.parent().expect("section").to_string_lossy().into_owned();
+        let html = concat!(
+            "<div class=\"nc-box\" data-x=\"40\" data-y=\"60\" data-width=\"200\" data-group=\"6\"><p>first group box</p></div>\n",
+            "<div class=\"nc-box\" data-x=\"40\" data-y=\"215\" data-width=\"200\" data-group=\"6\"><p>second group box</p></div>\n",
+            "<div class=\"nc-box\" data-x=\"40\" data-y=\"380\" data-width=\"200\"><p>unrelated box</p></div>\n"
+        );
+        let made = ask(
+            &mut h,
+            "engine.execute",
+            json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Group deletion", "format": "html"}}),
+        )
+        .expect("make a page");
+        let dir = made.as_str().expect("page path");
+        ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": dir, "body": html}})).expect("save page");
+        use notecraft_ink::{Dab, Drawing, Rgb, Stroke, Tool, svg};
+        let mut drawing = Drawing::new(900.0, 600.0);
+        let mut ink = Stroke::new(Tool::Pen, Rgb::BLACK, 3.0);
+        ink.group = 6;
+        ink.dabs = vec![Dab::new(400.0, 100.0, 1.0), Dab::new(490.0, 100.0, 1.0)];
+        drawing.add(ink);
+        let mut alone = Stroke::new(Tool::Pen, Rgb::BLACK, 3.0);
+        alone.dabs = vec![Dab::new(400.0, 300.0, 1.0), Dab::new(490.0, 300.0, 1.0)];
+        drawing.add(alone);
+        std::fs::write(std::path::Path::new(dir).join("ink.svg"), svg::write(&drawing, svg::Flavour::Editable)).expect("save ink");
+        ask(&mut h, "ui.open", json!({"path": dir})).expect("open page");
+        settle(&mut h);
+        let page = look_at(&mut h)["page"].clone();
+        let (x, y) = (page["origin"][0].as_f64().expect("origin x") as f32, page["origin"][1].as_f64().expect("origin y") as f32);
+        if lasso {
+            ask(&mut h, "ui.click", json!({"x": x + 80.0, "y": y + 60.0 + HEADER_ROW + 30.0})).expect("place a text caret");
+            settle(&mut h);
+            h.get_by_label("Draw").click();
+            h.run();
+            h.get_by_label("Lasso Select").click();
+            pump(&mut h);
+            let (lx, ly) = (x + 380.0, y + 78.0);
+            ask(&mut h, "ui.press", json!({"x": lx, "y": ly})).expect("start lasso");
+            pump(&mut h);
+            for (dx, dy) in [(135.0, 0.0), (135.0, 52.0), (0.0, 52.0), (0.0, 2.0)] {
+                ask(&mut h, "ui.move", json!({"x": lx + dx, "y": ly + dy})).expect("lasso point");
+                pump(&mut h);
+            }
+            ask(&mut h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("finish lasso");
+        } else {
+            ask(&mut h, "ui.click", json!({"x": x + 140.0, "y": y + 215.0 + 7.0 + HEADER_ROW})).expect("select via strip");
+        }
+        settle(&mut h);
+        let held = look_at(&mut h);
+        assert_eq!(held["page"]["selectedContainers"], json!([0, 1]), "lasso={lasso}: {}", held["page"]);
+        assert_eq!(held["ink"]["holding"], json!(1), "lasso={lasso}: {}", held["ink"]);
+        ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete selected group");
+        settle(&mut h);
+        let after = look_at(&mut h);
+        let boxes = after["page"]["containers"].as_array().expect("boxes");
+        assert_eq!(boxes.len(), 1, "lasso={lasso}: {boxes:?}");
+        assert_eq!(boxes[0]["y"], json!(380.0), "the unrelated box survives");
+        assert_eq!(after["ink"]["strokeGroups"], json!([0]), "the unrelated stroke survives");
+    }
+}
+
 /// While a selection box is being drawn, what it would pick up if let go now is shown, so it
 /// can be aimed. Ctrl and a click on something picked up takes it out of the selection, and
 /// Delete then leaves it alone; undo puts back what Delete took.

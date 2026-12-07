@@ -145,6 +145,7 @@ pub fn select_boxes(ctx: &egui::Context, page: &std::path::Path, picked: &[usize
             d.insert_temp(selected_id(), (*one, key));
         }
         many => {
+            d.remove::<(usize, String)>(selected_id());
             d.insert_temp(group_id(), (many.to_vec(), key));
         }
     });
@@ -228,6 +229,11 @@ pub fn took_right_click(ctx: &egui::Context) -> bool {
 pub fn claim_right_click(ctx: &egui::Context) {
     let pass = ctx.cumulative_pass_nr();
     ctx.data_mut(|d| d.insert_temp(claimed_id(), pass));
+}
+
+// A remembered index is gone at the removed position and shifts down after it.
+fn index_after_removal(index: usize, removed: usize) -> Option<usize> {
+    (index != removed).then_some(index - usize::from(index > removed))
 }
 
 /// Takes container `at` off the page together with the blocks it holds. False, and nothing
@@ -378,13 +384,15 @@ pub fn show(
     // picked and saved. Last first, so the numbers of the ones still to look at hold.
     let page_key = page_dir.to_string_lossy().into_owned();
     let caret_box_now = caret.as_ref().and_then(|c| container::place(boxes, c.block)).map(|(i, _)| i);
-    let picked = selected(ui.ctx(), page_dir);
+    let picked: std::collections::HashSet<_> = selected_boxes(ui.ctx(), page_dir).into_iter().collect();
     for left in (0..boxes.len()).rev() {
-        if caret_box_now == Some(left) || picked == Some(left) {
+        if caret_box_now == Some(left) || picked.contains(&left) {
             continue;
         }
         if let Some(gone) = drop_if_blank(blocks, boxes, caret, left) {
             log::debug!("BLANK_BOX_GONE: i={left} blocks={gone:?}");
+            let kept: Vec<_> = selected_boxes(ui.ctx(), page_dir).into_iter().filter_map(|i| index_after_removal(i, left)).collect();
+            select_boxes(ui.ctx(), page_dir, &kept);
             out.changed.columns |= cols.remove_blocks(gone.clone());
             out.justified |= justified.remove_blocks(gone);
             out.changed.blocks = true;
@@ -790,12 +798,28 @@ pub fn show(
                         lift_picture = Some(PictureLift { container: i, block: *block, blocks: lifted.clone(), rect: drawn(), drag: false });
                     }
                 }
-                if printout.as_ref() == Some(&range) {
+                if printout.as_ref() == Some(&range) || boxes.get(i).is_some_and(|b| b.group != 0) {
                     if body.dragged() {
                         let pull = scroll_at_edges(ui, area.min.y, zoom);
+                        let persistent_group = boxes.get(i).is_some_and(|box_| box_.group != 0);
+                        if persistent_group {
+                            if !group.contains(&i) {
+                                group = grouped_with(boxes, i);
+                            }
+                            sel = Some(i);
+                            object_sel = None;
+                            *caret = None;
+                            out.changed.caret = true;
+                        }
                         if let Some(c) = boxes.get_mut(i) {
-                            let to = moved_to(ui, picture_grab_id(ui, *block), area.min, (c.x, c.y), body.drag_started(), zoom, pull, snap);
-                            *c = c.at(to.0, to.1);
+                            let old = *c;
+                            let to = moved_to(ui, picture_grab_id(ui, *block), area.min, (old.x, old.y), body.drag_started(), zoom, pull, snap);
+                            *c = old.at(to.0, to.1);
+                            if persistent_group {
+                                let delta = (c.x - old.x, c.y - old.y);
+                                group_shift = Some((i, delta.0, delta.1));
+                                out.selected_shift = Some(delta);
+                            }
                         }
                         out.boxes = true;
                     }
@@ -905,9 +929,25 @@ pub fn show(
         {
             let d = response.drag_delta();
             let pull = scroll_at_edges(ui, area.min.y, zoom);
+            let persistent_group = boxes.get(i).is_some_and(|box_| box_.group != 0);
+            if persistent_group {
+                if !group.contains(&i) {
+                    group = grouped_with(boxes, i);
+                }
+                sel = Some(i);
+                object_sel = None;
+                *caret = None;
+                out.changed.caret = true;
+            }
             if let Some(c) = boxes.get_mut(i) {
-                let to = moved_to(ui, picture_grab_id(ui, range.start), area.min, (c.x, c.y), response.drag_started(), zoom, pull, snap);
-                *c = c.at(to.0, to.1);
+                let old = *c;
+                let to = moved_to(ui, picture_grab_id(ui, range.start), area.min, (old.x, old.y), response.drag_started(), zoom, pull, snap);
+                *c = old.at(to.0, to.1);
+                if persistent_group {
+                    let delta = (c.x - old.x, c.y - old.y);
+                    group_shift = Some((i, delta.0, delta.1));
+                    out.selected_shift = Some(delta);
+                }
             }
             out.boxes = true;
             log::debug!("image moved: container={i} block={} delta={d:?}", range.start);
@@ -923,9 +963,6 @@ pub fn show(
             // Everything in the box is selected: shade it all, behind the words.
             ui.painter().set(shading, egui::Shape::rect_filled(frame, 3.0, t.row_selected));
             ui.painter().rect_stroke(frame, 3.0 * zoom, egui::Stroke::new(1.5 * zoom, t.accent), egui::StrokeKind::Inside);
-            if caret.is_none() && !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace)) {
-                delete_at = Some(i);
-            }
         }
 
         // Drawn only when the pointer is in the container, the caret is in it, or it is
@@ -1462,16 +1499,40 @@ pub fn show(
         ui.ctx().request_repaint();
     }
 
-    // Delete (the key, or the menu's Cut and Delete): the container and everything in it go.
-    // Done after the drawing above so the blocks are not taken out from under it.
-    if let Some(i) = delete_at
-        && remove_container(blocks, boxes, i)
-    {
+    // One keyboard deletion per selection. Menu actions such as Cut still target their
+    // explicit container, not a group that did not supply the clipboard contents.
+    let delete_selection = delete_object.is_none()
+        && caret.is_none()
+        && !ui.ctx().egui_wants_keyboard_input()
+        && ui.input(|i| i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace));
+    let mut deleting: Vec<usize> = if let Some(i) = delete_at {
+        vec![i]
+    } else if delete_selection && !group.is_empty() {
+        group.clone()
+    } else if delete_selection {
+        sel.into_iter().collect()
+    } else {
+        Vec::new()
+    };
+    deleting.sort_unstable();
+    deleting.dedup();
+    let mut deleted_selection = false;
+    for &i in deleting.iter().rev() {
+        let gone = container::blocks_of(boxes, i);
+        if remove_container(blocks, boxes, i) {
+            out.changed.columns |= cols.remove_blocks(gone.clone());
+            out.justified |= justified.remove_blocks(gone);
+            deleted_selection = true;
+        }
+    }
+    if deleted_selection {
         out.changed.blocks = true;
         out.changed.caret = true;
         out.boxes = true;
         *caret = None;
         sel = None;
+        group.clear();
+        group_shift = None;
         menu_at = None;
         ui.ctx().request_repaint();
     }
@@ -1569,13 +1630,17 @@ pub fn show(
     let caret_now = caret.as_ref().and_then(|c| container::place(boxes, c.block)).map(|(i, _)| i);
     if let Some(left) = caret_box
         && caret_now != Some(left)
-        && delete_at.is_none()
+        && !deleted_selection
         && delete_object.is_none()
         && sel != Some(left)
+        && !group.contains(&left)
         && let Some(gone) = drop_if_blank(blocks, boxes, caret, left)
     {
         // What was remembered this frame by box or block number moves up past the box that went.
         let n = gone.len();
+        sel = sel.and_then(|i| index_after_removal(i, left));
+        group = group.into_iter().filter_map(|i| index_after_removal(i, left)).collect();
+        group_shift = group_shift.and_then(|(i, dx, dy)| index_after_removal(i, left).map(|i| (i, dx, dy)));
         ui.data_mut(|d| {
             if let Some((k, on)) = d.get_temp::<(usize, String)>(selected_id())
                 && k > left
@@ -1611,23 +1676,6 @@ pub fn show(
             }
         }
         out.boxes = true;
-    }
-    // Delete or Backspace takes the whole group away, last box first so the numbers hold.
-    if group.len() > 1
-        && caret.is_none()
-        && !ui.ctx().egui_wants_keyboard_input()
-        && ui.input(|i| i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace))
-    {
-        let mut gone = group.clone();
-        gone.sort_unstable();
-        for &j in gone.iter().rev() {
-            remove_container(blocks, boxes, j);
-        }
-        group.clear();
-        out.changed.blocks = true;
-        out.changed.caret = true;
-        out.boxes = true;
-        ui.ctx().request_repaint();
     }
     // A group is let go like a single box: Escape, the caret going into words, or a press on the
     // page away from it.
@@ -2353,22 +2401,18 @@ fn lift_out(
     // dropped a row as they came out.
     let above = HANDLE + crate::block_emoji::HEADER_ROW;
     let mut parts = Vec::with_capacity(3);
+    let piece = |x, y, width, blocks| Container { group: whole.group, ..Container::new(x, y, width, blocks) };
     let before = lifted.start - range.start;
     if before > 0 {
-        parts.push(Container::new(whole.x, whole.y, whole.width, before));
+        parts.push(piece(whole.x, whole.y, whole.width, before));
     }
     let picture_at = parts.len();
     // The box's inside starts a pad in from its left edge and a handle's height below its top.
-    parts.push(Container::new(
-        (picture.min.x - origin.x) / zoom - PAD,
-        (picture.min.y - origin.y) / zoom - above,
-        picture.width() / zoom,
-        lifted.len(),
-    ));
+    parts.push(piece((picture.min.x - origin.x) / zoom - PAD, (picture.min.y - origin.y) / zoom - above, picture.width() / zoom, lifted.len()));
     let after = range.end - lifted.end;
     if after > 0 {
         let top = next_top.map_or(picture.max.y + BETWEEN * zoom, |y| y.max(picture.max.y));
-        parts.push(Container::new(whole.x, (top - origin.y) / zoom - above, whole.width, after));
+        parts.push(piece(whole.x, (top - origin.y) / zoom - above, whole.width, after));
     }
     (parts, picture_at)
 }
@@ -2895,6 +2939,15 @@ more
     /// Issue #344: a picture taken out of a box it shares with other blocks. The words before
     /// stay put, the picture's box is where the picture was, and the words after stay where the
     /// first of them was drawn: nothing on the page moves.
+    #[test]
+    fn splitting_a_grouped_box_preserves_the_group_on_every_part() {
+        let whole = Container { group: 6, ..Container::new(40.0, 20.0, 400.0, 5) };
+        let origin = pos2(100.0, 50.0);
+        let picture = Rect::from_min_size(pos2(146.0, 154.0), vec2(200.0, 120.0));
+        let (parts, _) = lift_out(whole, 0..5, 2..3, origin, 1.0, picture, Some(290.0));
+        assert_eq!(parts.iter().map(|c| c.group).collect::<Vec<_>>(), vec![6, 6, 6]);
+    }
+
     #[test]
     fn lifting_a_picture_out_of_a_shared_box_keeps_every_part_where_it_was() {
         let whole = Container::new(40.0, 20.0, 400.0, 5);

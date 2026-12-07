@@ -645,11 +645,9 @@ impl Pad {
     /// Picks these strokes up as well as what is already held: the rest of a group picked up
     /// by one of its members (#738). Places past the end of the drawing are ignored.
     pub fn hold_also(&mut self, places: &[usize]) {
-        for &i in places {
-            if i < self.drawing.strokes.len() && !self.held.contains(&i) {
-                self.held.push(i);
-            }
-        }
+        self.held.extend(places.iter().copied().filter(|&i| i < self.drawing.strokes.len()));
+        self.held.sort_unstable();
+        self.held.dedup();
     }
 
     /// Puts the held ink in group `group`, or in none with 0 (#738), and says whether any
@@ -1237,6 +1235,9 @@ pub fn show(
                 }
             } else if !pad.loop_now.is_empty() {
                 let loop_ = std::mem::take(&mut pad.loop_now);
+                // A new lasso replaces the old selection, including its boxes, before
+                // the page widens the result to the groups actually touched by the lasso.
+                crate::containers::let_go_of_selection(ui.ctx());
                 pad.held = pick::inside(&pad.drawing, &loop_);
             }
         }
@@ -1290,6 +1291,8 @@ fn pick_stroke(ui: &mut Ui, hit: egui::Rect, origin: egui::Pos2, pad: &mut Pad, 
         pad.held = vec![i];
         crate::containers::let_go_of_selection(&ctx);
     }
+    let (_, whole_ink) = notecraft_model::group::expand(&[], &pad.stroke_groups(), &[], &pad.held);
+    pad.held = whole_ink;
     if let Some(b) = pick::bounds(&pad.drawing, &pad.held) {
         let grab = if ctrl { Grab::PickOnly } else { Grab::Move };
         pad.grabbed = Some((p, b, grab));

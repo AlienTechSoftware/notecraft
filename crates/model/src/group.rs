@@ -6,14 +6,14 @@
 //! group. The number means nothing beyond "the same as the others": it is not shown, and a page
 //! numbers its groups as it likes.
 
+use std::collections::HashSet;
+
 /// What a selection becomes once every group it touches is taken whole: the boxes and strokes
 /// picked, and every other box and stroke that shares a group with any of them. `box_groups` and
 /// `stroke_groups` give each box's and each stroke's group, by its place on the page. Both
 /// lists come back sorted, without repeats; a place past the end of the page is dropped.
 pub fn expand(box_groups: &[u32], stroke_groups: &[u32], boxes: &[usize], strokes: &[usize]) -> (Vec<usize>, Vec<usize>) {
-    let boxes: Vec<usize> = boxes.iter().copied().filter(|&i| i < box_groups.len()).collect();
-    let strokes: Vec<usize> = strokes.iter().copied().filter(|&i| i < stroke_groups.len()).collect();
-    let touched: Vec<u32> = boxes
+    let touched: HashSet<u32> = boxes
         .iter()
         .filter_map(|&i| box_groups.get(i))
         .chain(strokes.iter().filter_map(|&i| stroke_groups.get(i)))
@@ -21,16 +21,21 @@ pub fn expand(box_groups: &[u32], stroke_groups: &[u32], boxes: &[usize], stroke
         .filter(|&g| g != 0)
         .collect();
     let whole = |groups: &[u32], picked: &[usize]| -> Vec<usize> {
-        let mut out: Vec<usize> = (0..groups.len()).filter(|i| picked.contains(i) || groups.get(*i).is_some_and(|g| touched.contains(g))).collect();
-        out.dedup();
-        out
+        let picked: HashSet<usize> = picked.iter().copied().collect();
+        groups.iter().enumerate().filter_map(|(i, g)| (picked.contains(&i) || touched.contains(g)).then_some(i)).collect()
     };
-    (whole(box_groups, &boxes), whole(stroke_groups, &strokes))
+    (whole(box_groups, boxes), whole(stroke_groups, strokes))
 }
 
 /// A group number no box or stroke on the page has yet.
 pub fn fresh(box_groups: &[u32], stroke_groups: &[u32]) -> u32 {
-    box_groups.iter().chain(stroke_groups).copied().max().unwrap_or(0).saturating_add(1)
+    let groups = || box_groups.iter().chain(stroke_groups).copied();
+    let max = groups().max().unwrap_or_default();
+    if let Some(next) = max.checked_add(1) {
+        return next;
+    }
+    let occupied: HashSet<_> = groups().collect();
+    (1..u32::MAX).find(|g| !occupied.contains(g)).unwrap_or(0)
 }
 
 /// Whether grouping these would make a group worth having: two things or more.
@@ -73,7 +78,7 @@ mod tests {
     fn a_fresh_group_is_one_no_one_has_yet() {
         assert_eq!(fresh(&[], &[]), 1);
         assert_eq!(fresh(&[0, 3], &[5, 0]), 6);
-        assert_eq!(fresh(&[u32::MAX], &[]), u32::MAX, "never wraps round to 0, which is no group");
+        assert_eq!(fresh(&[u32::MAX, 1], &[2]), 3, "does not reuse an occupied group on overflow");
     }
 
     #[test]
