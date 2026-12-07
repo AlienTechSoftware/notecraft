@@ -440,8 +440,11 @@ mod tests {
         for modifiers in [Modifiers::ALT | Modifiers::SHIFT, Modifiers::ALT | Modifiers::CTRL] {
             let mut frame = ctx.run_ui(
                 egui::RawInput {
-                    modifiers,
-                    events: vec![Event::Key { key: Key::F, physical_key: None, pressed: true, repeat: false, modifiers }],
+                    // egui 0.37 takes the held modifiers from this event, not a field of the input.
+                    events: vec![
+                        Event::ModifiersChanged(modifiers),
+                        Event::Key { key: Key::F, physical_key: None, pressed: true, repeat: false, modifiers },
+                    ],
                     ..Default::default()
                 },
                 |_| {
