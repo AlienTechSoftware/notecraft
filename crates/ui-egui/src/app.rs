@@ -2250,6 +2250,7 @@ pub struct NoteCraftApp {
     /// How a page is laid out (File > Options): centred or at the left, the date box fitted or
     /// tall, new boxes outlined or not. Kept in the settings.
     page_prefs: backstage::PagePrefs,
+    date_formats: notecraft_model::time::StampFormats,
     /// Draw > Auto-switch (issue #9): the pen picks up a pen, and typing or the trackpad puts it
     /// down. On unless turned off.
     auto_switch: bool,
@@ -2424,6 +2425,7 @@ impl NoteCraftApp {
         let captions = live_captions::Captions::new(&session.settings);
         let session_settings_groups = session.settings.get(crate::ribbon_custom::KEY).unwrap_or_default();
         let session_page_prefs = page_prefs_in(&session.settings);
+        let date_formats = session.settings.date_time_formats();
         let session_auto_switch = session.settings.get("switch_by_device").is_none_or(|v| v.trim() != "false");
         let session_update_check_off = session.settings.get("update_check_off_at_start").is_some_and(|v| v.trim() == "true");
         let session_tabs_layout = session.settings.get("tabs_layout").is_some_and(|v| v.trim() == "true");
@@ -2596,6 +2598,7 @@ impl NoteCraftApp {
             scratch_out: session_scratch_out,
             boxes_picked: Vec::new(),
             page_prefs: session_page_prefs,
+            date_formats,
             auto_switch: session_auto_switch,
             update_check_off: session_update_check_off,
             pen_picked_by_pen: false,
@@ -7448,6 +7451,20 @@ impl NoteCraftApp {
                     }
                     Err(e) => self.complain(&e.to_string()),
                 },
+                backstage::Act::SetDateFormats(formats) => {
+                    let params = Params::from([("date".into(), formats.date.clone()), ("time".into(), formats.time.clone())]);
+                    match self.session.run("settings.date_time_formats.set", &params) {
+                        Ok(_) => {
+                            self.date_formats = formats;
+                            crate::date_formats::set_display(ui.ctx(), &self.date_formats);
+                            crate::date_formats::set_save_error(ui.ctx(), None);
+                        }
+                        Err(e) => {
+                            self.fail(&e);
+                            crate::date_formats::set_save_error(ui.ctx(), Some(self.status.clone()));
+                        }
+                    }
+                }
                 backstage::Act::SetPagePrefs(prefs) => {
                     let flag = |on: bool| if on { "true" } else { "false" };
                     let saved = self.session.settings.set(CENTRE_PAGE_KEY, flag(prefs.centre_page)).and_then(|()| {
@@ -8768,12 +8785,8 @@ impl NoteCraftApp {
                 "equation" => self.insert_in_page("$E = mc^2$"),
                 "date" | "time" | "datetime" => {
                     let now = notecraft_model::time::iso_now();
-                    let stamp = match what {
-                        "time" => notecraft_model::time::clock_from_iso(&now),
-                        "datetime" => notecraft_model::time::long_from_iso(&now),
-                        _ => notecraft_model::time::date_from_iso(&now),
-                    };
-                    self.insert_in_page(&stamp.unwrap_or(now));
+                    let stamp = crate::date_formats::at(&self.date_formats, &now, what != "time", what != "date");
+                    self.insert_literal_text(Some(stamp), "", false);
                 }
                 other => self.insert_block(other),
             },
@@ -9376,6 +9389,10 @@ impl NoteCraftApp {
     /// Puts `text` in the page at the caret as plain words, one paragraph a line, as Keep Text
     /// Only does with the clipboard's; says `nothing` when there is no text.
     pub(super) fn insert_plain_text(&mut self, text: Option<String>, nothing: &str) {
+        self.insert_literal_text(text, nothing, true);
+    }
+
+    fn insert_literal_text(&mut self, text: Option<String>, nothing: &str, paste: bool) {
         let Some(ed) = self.editor.as_ref() else {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
@@ -9401,8 +9418,11 @@ impl NoteCraftApp {
             ed.caret = Some(pageedit::Caret { block, text, focus: true, selection: (at, at), place: Some(at), cell: None, span: None, inline: None });
         }
         ed.across = None;
-        Self::place_caret_for_format(ed);
-        // A page with nothing to write in yet gets a line to paste into.
+        if paste {
+            Self::place_caret_for_format(ed);
+        }
+        // Paste begins at the last writable block if possible. With no caret, a stamp
+        // goes in its own paragraph at the end, including after a table or image.
         if ed.caret.is_none() {
             ed.blocks.push(notecraft_formats::Block::Paragraph(Vec::new(), Vec::new()));
             let block = ed.blocks.len() - 1;
@@ -9445,7 +9465,9 @@ impl NoteCraftApp {
             Self::mark_dirty_from_blocks(ed);
             Self::remember_edit(ed);
             self.save_block_marks(marks);
-            self.say(crate::tl_id!("ui.pasted_as_text"));
+            if paste {
+                self.say(crate::tl_id!("ui.pasted_as_text"));
+            }
             return;
         }
         let lines: Vec<&str> = text.split('\n').collect();
@@ -9460,7 +9482,9 @@ impl NoteCraftApp {
         Self::mark_dirty_from_blocks(ed);
         Self::remember_edit(ed);
         self.save_block_marks(marks);
-        self.say(crate::tl_id!("ui.pasted_as_text"));
+        if paste {
+            self.say(crate::tl_id!("ui.pasted_as_text"));
+        }
     }
 
     /// Pastes `new` blocks at the caret, or after the last block. False, with nothing done,
@@ -16475,6 +16499,9 @@ impl NoteCraftApp {
                             self.ui_scale = 100;
                             self.ui_scale_pending = true;
                             self.page_prefs = backstage::PagePrefs::default();
+                            self.date_formats = Default::default();
+                            crate::date_formats::set_display(ctx, &self.date_formats);
+                            crate::date_formats::discard_draft(ctx);
                             self.dialog = Some(self.first_use_wizard());
                         }
                         Err(e) => {
@@ -16902,7 +16929,7 @@ impl NoteCraftApp {
                             });
                         });
                         let stamp = notecraft_model::time::Stamp { date: show_date.then_some(*date), time: show_time.then_some(*time) };
-                        let shown = notecraft_model::time::format_stamp(stamp);
+                        let shown = self.date_formats.display(stamp);
                         ui.add_space(6.0);
                         ui.label(
                             egui::RichText::new(if shown.is_empty() { crate::tl_id!("ui.page_date_none").to_string() } else { shown })
@@ -18748,6 +18775,12 @@ impl NoteCraftApp {
                 let out = if id.starts_with("export.") { self.session.run(id, &params) } else { self.run_recording(id, &params) };
                 self.after_template_command(id);
                 let out = out.map_err(|e| e.to_string())?;
+                if id == "settings.date_time_formats.set" {
+                    let formats = self.session.settings.date_time_formats();
+                    crate::date_formats::saved_formats_changed(ctx, &self.date_formats, &formats);
+                    self.date_formats = formats;
+                    ctx.request_repaint();
+                }
                 if matches!(id, "window.new" | "window.quick-note")
                     && let Output::Path(path) = &out
                 {
@@ -19217,6 +19250,10 @@ impl NoteCraftApp {
     }
 
     pub fn show(&mut self, ui: &mut Ui) {
+        crate::date_formats::set_display(ui.ctx(), &self.date_formats);
+        if self.backstage != Some("Options") {
+            crate::date_formats::discard_draft(ui.ctx());
+        }
         self.ink_text_targets.clear();
         self.take_saves(false);
         self.tick_backups(ui.ctx());
@@ -22100,6 +22137,114 @@ mod structural_undo_tests {
     }
 
     #[test]
+    fn custom_date_insertion_preserves_literal_markup_and_is_undoable() {
+        for html in [false, true] {
+            for at_caret in [false, true] {
+                let (_t, mut h) = page_with_table(html, "literal-date-undo");
+                h.state_mut().date_formats.date = "<b>**%Y**</b> &".into();
+                if at_caret {
+                    put_caret(&mut h, 0, None);
+                }
+                assert_undoable(&mut h, "literal date", ribbon::Act::Insert("date"));
+                let editor = h.state().editor.as_ref().expect("editor");
+                let (saved, _) = notecraft_formats::boxes::read(editor.format, &editor.body);
+                let text: Vec<_> = saved.iter().map(pageedit::caret_text).collect();
+                assert!(
+                    text.iter().any(|s| s.contains("<b>**") && s.contains("**</b> &")),
+                    "the literal format survives a body round trip: {text:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn control_date_formats_update_the_open_window_and_preserve_an_edited_draft() {
+        let (_t, mut h) = page_with_table(false, "control-date-formats");
+        let ctx = h.ctx.clone();
+        let command = |date: &str| json!({"command": "settings.date_time_formats.set", "params": {"date": date, "time": "%H.%M"}});
+        let draft = egui::Id::new(("date-time-format-draft", ctx.viewport_id()));
+        ctx.data_mut(|data| data.insert_temp(draft, notecraft_model::time::StampFormats::default()));
+        h.state_mut().control_method(&ctx, "engine.execute", &command("%Y")).expect("set formats");
+        assert_eq!(h.state().date_formats.date, "%Y");
+        assert_eq!(crate::date_formats::current(&ctx), h.state().date_formats);
+        let get_draft = || ctx.data(|data| data.get_temp::<notecraft_model::time::StampFormats>(draft));
+        assert_eq!(get_draft().expect("updated draft").date, "%Y");
+        ctx.data_mut(|data| data.insert_temp(draft, notecraft_model::time::StampFormats { date: "%d".into(), time: "%M".into() }));
+        h.state_mut().control_method(&ctx, "engine.execute", &command("%m")).expect("set formats again");
+        assert_eq!(h.state().date_formats.date, "%m");
+        assert_eq!(get_draft().expect("untouched draft").date, "%d");
+        assert!(h.state_mut().control_method(&ctx, "engine.execute", &command("%Q")).is_err());
+        assert_eq!(h.state().date_formats.date, "%m");
+    }
+
+    #[test]
+    fn date_format_save_failure_is_visible_in_options_and_can_be_retried() {
+        use egui_kittest::kittest::Queryable as _;
+        let (t, mut h) = page_with_table(false, "date-format-save-error");
+        let ctx = h.ctx.clone();
+        let path = t.path().join("settings.toml");
+        let settings = std::fs::read(&path).expect("original settings");
+        std::fs::remove_file(&path).expect("remove settings");
+        std::fs::create_dir(&path).expect("force a write failure");
+        h.state_mut().backstage = Some("Options");
+        settle(&mut h);
+        h.get_by_label("Date and time formats").click();
+        settle(&mut h);
+        let draft = notecraft_model::time::StampFormats { date: "%Y".into(), time: "%H.%M".into() };
+        let draft_id = egui::Id::new(("date-time-format-draft", ctx.viewport_id()));
+        ctx.data_mut(|data| data.insert_temp(draft_id, draft.clone()));
+        settle(&mut h);
+        h.get_by_label("Save formats").click();
+        settle(&mut h);
+        assert!(h.query_all_by_label_contains("Could not complete the action").count() > 0);
+        assert_eq!(h.state().date_formats, Default::default());
+        std::fs::remove_dir(&path).expect("unblock settings");
+        std::fs::write(&path, settings).expect("restore settings");
+        h.get_by_label("Save formats").click();
+        settle(&mut h);
+        assert_eq!(h.state().session.settings.date_time_formats(), draft);
+        assert_eq!(h.query_all_by_label_contains("Could not complete the action").count(), 0);
+    }
+
+    #[test]
+    fn clicking_a_short_custom_stamp_enters_at_the_end_of_the_portable_text() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, mut h) = page_with_table(false, "click-short-date-format");
+        let page = h.state().editor.as_ref().expect("editor").dir.clone();
+        let stamp = "Saturday, 3 February 2001, 17:08";
+        notecraft_store::page::save_body(&page, &format!("{stamp}\n\nAlpha\n")).expect("stamp");
+        h.state_mut().open_path(&page.to_string_lossy());
+        h.state_mut().date_formats.date = "%Y".into();
+        settle(&mut h);
+        h.get_by_label("2001, 17:08").click();
+        settle(&mut h);
+        let caret = h.state().editor.as_ref().and_then(|ed| ed.caret.as_ref()).expect("stamp caret");
+        assert_eq!(caret.text, stamp);
+        assert_eq!(caret.selection, (stamp.len(), stamp.len()));
+    }
+
+    #[test]
+    fn resetting_preferences_clears_the_live_custom_date_format_and_draft() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, mut h) = page_with_table(false, "reset-custom-date-format");
+        let formats = notecraft_model::time::StampFormats { date: "%d/%m/%Y".into(), time: "%I.%M %p".into() };
+        h.state().session.settings.set_date_time_formats(&formats).expect("save custom formats");
+        h.state_mut().date_formats = formats.clone();
+        h.state_mut().backstage = Some("Options");
+        settle(&mut h);
+        let draft = egui::Id::new(("date-time-format-draft", h.ctx.viewport_id()));
+        h.ctx.data_mut(|data| data.insert_temp(draft, formats));
+        h.state_mut().dialog = Some(Dialog::ResetPreferences);
+        settle(&mut h);
+        h.get_by_label("Reset preferences").click();
+        settle(&mut h);
+        assert_eq!(h.state().session.settings.date_time_formats(), Default::default());
+        assert_eq!(h.state().date_formats, Default::default());
+        assert_eq!(crate::date_formats::current(&h.ctx), Default::default());
+        assert!(h.ctx.data(|data| data.get_temp::<notecraft_model::time::StampFormats>(draft)).is_none());
+    }
+
+    #[test]
     fn insert_space_can_be_undone() {
         for html in [false, true] {
             let (_t, mut h) = page_with_table(html, "undo-insert-space");
@@ -23410,8 +23555,12 @@ mod tabs_layout_tests {
                 .expect("the section's tab");
             tab.click();
         }
-        for _ in 0..5 {
+        // The tab may hand file loading to a worker. Wait for the target, not a fixed
+        // number of fast harness frames, so busy Windows runners can finish that load.
+        let until = std::time::Instant::now() + Duration::from_secs(10);
+        while !h.state().editor.as_ref().is_some_and(|e| e.dir.starts_with(&section)) && std::time::Instant::now() < until {
             h.step();
+            std::thread::sleep(Duration::from_millis(5));
         }
         let open = h.state().editor.as_ref().map(|e| e.dir.clone()).expect("a page open");
         assert!(open.starts_with(&section), "a tab opens a page of its section: {open:?}");

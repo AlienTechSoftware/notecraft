@@ -846,3 +846,9 @@
 @id	ui.browse_new_folder	Новая папка
 @id	ui.page_menu_date_and_time	Дата и время
 @id	ui.page_menu_attach_a_file	Прикрепить файл
+@id	ui.date_format	Формат даты
+@id	ui.time_format	Формат времени
+@id	ui.date_time_format_hint	Оставьте поле пустым, чтобы использовать формат по умолчанию. Коды даты: %Y %y %m %d %e %A %a %B %b. Коды времени: %H %I %M %p. Для знака процента используйте %%.
+@id	ui.date_time_format_invalid	Недопустимый формат
+@id	ui.date_time_format_save	Сохранить форматы
+@id	ui.date_time_formats	Форматы даты и времени

@@ -239,4 +239,28 @@ tap "Home"
 alive "Home tab"
 pass "Draw and Home tabs switch"
 
+# File > Options saves the formats as a pair. A fixed preview makes this independent of
+# the emulator's date, clock, and time zone.
+tap "File"
+tap "Options"
+tap "Date and time formats"
+tap "Date format"
+adb shell input text '%Y/%m/%d'
+tap "Time format"
+adb shell input text '%H.%M'
+if adb shell dumpsys input_method | grep 'mInputShown=true' >/dev/null; then
+    adb shell input keyevent KEYCODE_BACK
+fi
+shown "2001/02/03, 17.08" || fail "date/time: the preview did not use both formats"
+tap "Save formats"
+adb shell am force-stop "$PACKAGE"
+adb logcat -c
+start_activity "relaunch to verify formats"
+wait_for_window "relaunch to verify formats"
+tap "File"
+tap "Options"
+tap "Date and time formats"
+shown "2001/02/03, 17.08" || fail "date/time: the formats did not persist after restart"
+pass "date/time: custom formats previewed, saved, and persisted after restart"
+
 echo "All checks passed." | tee -a "$REPORT"

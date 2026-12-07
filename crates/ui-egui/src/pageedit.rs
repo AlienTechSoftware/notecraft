@@ -3270,6 +3270,8 @@ pub fn show_blocks(
                 })
                 .unwrap_or_default();
             let _wrong = preview::mark_misspelled(wrong);
+            let display_stamp =
+                (stamp && found.is_none() && across.is_none()).then(|| crate::date_formats::display_block(ui.ctx(), &block)).flatten();
             let out = ui
                 .scope(|ui| {
                     if stamp {
@@ -3277,7 +3279,7 @@ pub fn show_blocks(
                     }
                     preview::show_block_zoomed(
                         ui,
-                        &block,
+                        display_stamp.as_ref().unwrap_or(&block),
                         i,
                         page_dir,
                         t,
@@ -3312,6 +3314,12 @@ pub fn show_blocks(
                 resp.rect.width(),
                 resp.rect.height()
             );
+            // Custom stamps are a display-only summary of editable portable text. Some
+            // fields can be omitted or reordered, so enter editing at the original end
+            // rather than guessing a character from the unformatted layout.
+            let edit_at = |ui: &mut Ui, p| {
+                if display_stamp.is_some() { text_for_caret(blocks, i).chars().count() } else { char_under(ui, &block, &resp, p, t, page, zoom) }
+            };
             // Dragging across words is how a reader selects them, and until now a drag that
             // began on a paragraph the caret was not already in did nothing at all: the
             // block answered a click and nothing answered a press that moved. So the caret
@@ -3326,7 +3334,7 @@ pub fn show_blocks(
                 && out.task_set.is_none()
                 && let Some(p) = drag_began_in(ui, resp.rect)
             {
-                let at = char_under(ui, &block, &resp, p, t, page, zoom);
+                let at = edit_at(ui, p);
                 if across.is_none() {
                     *across = Some(Across { from: (i, byte_of_caret(&block, at)), to: (i, byte_of_caret(&block, at)) });
                 }
@@ -3339,7 +3347,7 @@ pub fn show_blocks(
                 && let Some(p) = ui.ctx().pointer_latest_pos()
                 && resp.rect.contains(p)
             {
-                let at = byte_of_caret(&block, char_under(ui, &block, &resp, p, t, page, zoom));
+                let at = byte_of_caret(&block, edit_at(ui, p));
                 match across.as_mut() {
                     // Already open: this is where it reaches now, the block it began in
                     // included, so dragging back the way it came shortens it again.
@@ -3376,7 +3384,7 @@ pub fn show_blocks(
                 match link {
                     Some(href) => changed.link = Some(href),
                     None => {
-                        let at = resp.interact_pointer_pos().map(|p| char_under(ui, &block, &resp, p, t, page, zoom));
+                        let at = resp.interact_pointer_pos().map(|p| edit_at(ui, p));
                         action = Some(Action::MoveTo(i, at));
                     }
                 }

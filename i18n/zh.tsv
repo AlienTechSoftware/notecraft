@@ -849,3 +849,9 @@
 @id	ui.browse_new_folder	新建文件夹
 @id	ui.page_menu_date_and_time	日期和时间
 @id	ui.page_menu_attach_a_file	附加文件
+@id	ui.date_format	日期格式
+@id	ui.time_format	时间格式
+@id	ui.date_time_format_hint	留空可使用默认格式。日期代码：%Y %y %m %d %e %A %a %B %b。时间代码：%H %I %M %p。用 %% 输入百分号。
+@id	ui.date_time_format_invalid	格式无效
+@id	ui.date_time_format_save	保存格式
+@id	ui.date_time_formats	日期和时间格式

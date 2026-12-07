@@ -628,6 +628,15 @@ fn default_format_set(s: &mut Session, p: &Params) -> Result<Output, EngineError
     Ok(Output::None)
 }
 
+fn date_time_formats_set(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let formats = notecraft_model::time::StampFormats { date: req(p, "date")?.into(), time: req(p, "time")?.into() };
+    if !formats.is_valid() {
+        return Err(EngineError::BadParam("Invalid date or time format".into()));
+    }
+    s.settings.set_date_time_formats(&formats)?;
+    Ok(Output::None)
+}
+
 fn ribbon_layout_set(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let layout = RibbonLayout::parse(req(p, "layout")?).ok_or_else(|| EngineError::BadParam("layout must be classic or simplified".into()))?;
     s.settings.set(RIBBON_LAYOUT_KEY, layout.as_setting())?;
@@ -1446,6 +1455,13 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
         run: default_format_set,
     },
     CommandSpec {
+        id: "settings.date_time_formats.set",
+        label: "Set how NoteCraft displays and inserts dates and times",
+        params: "date, time (both required): date codes %Y %y %m %d %e %A %a %B %b; time codes %H %I %M %p; %% for a percent sign. An empty string restores the default for that field",
+        changes_tree: false,
+        run: date_time_formats_set,
+    },
+    CommandSpec {
         id: "ribbon.layout",
         label: "Set the ribbon layout",
         params: "layout (required): classic or simplified",
@@ -1731,6 +1747,21 @@ mod tests {
         assert!(made(&mut s, &[("title", " ")]).is_err(), "a task needs a title");
         assert!(made(&mut s, &[("title", "x"), ("due", "next friday")]).is_err(), "a due day is a date");
         assert!(s.run("task.create", &p(&[("path", &section.to_string_lossy()), ("title", "x"), ("folder", &folder.to_string_lossy())])).is_err());
+    }
+
+    #[test]
+    fn date_time_formats_command_validates_and_saves_the_pair() {
+        let t = TempDir::new("date-time-formats-command");
+        let mut s = session(&t);
+        let set = |s: &mut Session, date, time| s.run("settings.date_time_formats.set", &p(&[("date", date), ("time", time)]));
+        set(&mut s, "%d/%m/%Y", "%I:%M %p").expect("save both formats");
+        let saved = session(&t).settings.date_time_formats();
+        assert_eq!(saved.date, "%d/%m/%Y");
+        assert_eq!(saved.time, "%I:%M %p");
+        assert!(set(&mut s, "%H", "").is_err());
+        assert_eq!(session(&t).settings.date_time_formats(), saved);
+        set(&mut s, "", "").expect("restore defaults");
+        assert_eq!(session(&t).settings.date_time_formats(), Default::default());
     }
 
     #[test]

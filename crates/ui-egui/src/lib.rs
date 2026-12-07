@@ -27,6 +27,7 @@ pub mod compact;
 pub mod containers;
 pub mod control;
 pub mod customtags;
+mod date_formats;
 pub mod datetime;
 pub mod docpreview;
 pub mod fling;

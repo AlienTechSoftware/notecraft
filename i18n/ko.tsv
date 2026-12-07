@@ -846,3 +846,9 @@
 @id	ui.browse_new_folder	새 폴더
 @id	ui.page_menu_date_and_time	날짜 및 시간
 @id	ui.page_menu_attach_a_file	파일 첨부
+@id	ui.date_format	날짜 형식
+@id	ui.time_format	시간 형식
+@id	ui.date_time_format_hint	기본값을 사용하려면 입력란을 비워 두세요. 날짜 코드: %Y %y %m %d %e %A %a %B %b. 시간 코드: %H %I %M %p. 퍼센트 기호는 %%로 입력하세요.
+@id	ui.date_time_format_invalid	잘못된 형식
+@id	ui.date_time_format_save	형식 저장
+@id	ui.date_time_formats	날짜 및 시간 형식

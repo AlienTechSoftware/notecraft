@@ -1442,3 +1442,9 @@
 @id	ui.browse_new_folder	Yeni klasör
 @id	ui.page_menu_date_and_time	Tarih ve saat
 @id	ui.page_menu_attach_a_file	Dosya ekle
+@id	ui.date_format	Tarih biçimi
+@id	ui.time_format	Saat biçimi
+@id	ui.date_time_format_hint	Varsayılanı kullanmak için alanı boş bırakın. Tarih kodları: %Y %y %m %d %e %A %a %B %b. Saat kodları: %H %I %M %p. Yüzde işareti için %% kullanın.
+@id	ui.date_time_format_invalid	Geçersiz biçim
+@id	ui.date_time_format_save	Biçimleri kaydet
+@id	ui.date_time_formats	Tarih ve saat biçimleri

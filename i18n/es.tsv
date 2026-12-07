@@ -846,3 +846,9 @@
 @id	ui.browse_new_folder	Nueva carpeta
 @id	ui.page_menu_date_and_time	Fecha y hora
 @id	ui.page_menu_attach_a_file	Adjuntar un archivo
+@id	ui.date_format	Formato de fecha
+@id	ui.time_format	Formato de hora
+@id	ui.date_time_format_hint	Deja el campo vacío para usar el valor predeterminado. Códigos de fecha: %Y %y %m %d %e %A %a %B %b. Códigos de hora: %H %I %M %p. Usa %% para el signo de porcentaje.
+@id	ui.date_time_format_invalid	Formato no válido
+@id	ui.date_time_format_save	Guardar formatos
+@id	ui.date_time_formats	Formatos de fecha y hora

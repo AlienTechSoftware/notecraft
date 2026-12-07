@@ -7,6 +7,18 @@
   "coverage_values": ["verified", "demonstrated", "not_covered", "stale", "unknown"],
   "features": [
     {
+      "id": "custom-date-time-formats",
+      "name": "Set the format of page timestamps and date/time insertions",
+      "product_status": "implemented",
+      "discoverability": "file-options-and-welcome-make-it-yours",
+      "demo": "demonstrated",
+      "redmesa": "unknown",
+      "online": "unknown",
+      "verification_path": "cargo test -p notecraft-ui-egui --test ui custom_date_time_formats",
+      "limitation": "Format patterns use the codes listed in Options. Stored page timestamps remain portable.",
+      "notes": "The formatter and the Options flow have regression tests. Android smoke checks the preview and persistence after app restart."
+    },
+    {
       "id": "portable-export-sharing",
       "name": "Review portable folders through Export, Share and Send Page",
       "product_status": "implemented",
