@@ -10,7 +10,7 @@ tags: []
 
 ## Formate für Datum und Uhrzeit
 
-Geben Sie unter **Datei > Optionen** ein Datumsformat wie `%Y-%m-%d` und ein Uhrzeitformat wie `%I:%M %p` ein. Prüfen Sie die Vorschau und wählen Sie **Formate speichern**. Die Formate gelten für Zeitstempel auf Seiten und für neu eingefügte Datums- und Uhrzeitangaben. Leeren Sie ein Feld und speichern Sie, um den Standard wiederherzustellen.
+Öffnen Sie **File > Optionen > Datums- und Uhrzeitformate** und geben Sie ein Datumsformat wie `%Y-%m-%d` und ein Uhrzeitformat wie `%I:%M %p` ein. Prüfen Sie die Vorschau und wählen Sie **Formate speichern**. Die Formate gelten für Zeitstempel auf Seiten und für neu eingefügte Datums- und Uhrzeitangaben. Leeren Sie ein Feld und speichern Sie, um den Standard wiederherzustellen.
 
 ## Designs
 

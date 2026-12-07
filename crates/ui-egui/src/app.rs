@@ -7418,8 +7418,15 @@ impl NoteCraftApp {
                 backstage::Act::SetDateFormats(formats) => {
                     let params = Params::from([("date".into(), formats.date.clone()), ("time".into(), formats.time.clone())]);
                     match self.session.run("settings.date_time_formats.set", &params) {
-                        Ok(_) => self.date_formats = formats,
-                        Err(e) => self.complain(&e.to_string()),
+                        Ok(_) => {
+                            self.date_formats = formats;
+                            crate::date_formats::set_display(ui.ctx(), &self.date_formats);
+                            crate::date_formats::set_save_error(ui.ctx(), None);
+                        }
+                        Err(e) => {
+                            self.fail(&e);
+                            crate::date_formats::set_save_error(ui.ctx(), Some(self.status.clone()));
+                        }
                     }
                 }
                 backstage::Act::SetPagePrefs(prefs) => {
@@ -18657,6 +18664,12 @@ impl NoteCraftApp {
                 let out = if id.starts_with("export.") { self.session.run(id, &params) } else { self.run_recording(id, &params) };
                 self.after_template_command(id);
                 let out = out.map_err(|e| e.to_string())?;
+                if id == "settings.date_time_formats.set" {
+                    let formats = self.session.settings.date_time_formats();
+                    crate::date_formats::saved_formats_changed(ctx, &self.date_formats, &formats);
+                    self.date_formats = formats;
+                    ctx.request_repaint();
+                }
                 if matches!(id, "window.new" | "window.quick-note")
                     && let Output::Path(path) = &out
                 {
@@ -21749,6 +21762,72 @@ mod structural_undo_tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn control_date_formats_update_the_open_window_and_preserve_an_edited_draft() {
+        let (_t, mut h) = page_with_table(false, "control-date-formats");
+        let ctx = h.ctx.clone();
+        let command = |date: &str| json!({"command": "settings.date_time_formats.set", "params": {"date": date, "time": "%H.%M"}});
+        let draft = egui::Id::new(("date-time-format-draft", ctx.viewport_id()));
+        ctx.data_mut(|data| data.insert_temp(draft, notecraft_model::time::StampFormats::default()));
+        h.state_mut().control_method(&ctx, "engine.execute", &command("%Y")).expect("set formats");
+        assert_eq!(h.state().date_formats.date, "%Y");
+        assert_eq!(crate::date_formats::current(&ctx), h.state().date_formats);
+        let get_draft = || ctx.data(|data| data.get_temp::<notecraft_model::time::StampFormats>(draft));
+        assert_eq!(get_draft().expect("updated draft").date, "%Y");
+        ctx.data_mut(|data| data.insert_temp(draft, notecraft_model::time::StampFormats { date: "%d".into(), time: "%M".into() }));
+        h.state_mut().control_method(&ctx, "engine.execute", &command("%m")).expect("set formats again");
+        assert_eq!(h.state().date_formats.date, "%m");
+        assert_eq!(get_draft().expect("untouched draft").date, "%d");
+        assert!(h.state_mut().control_method(&ctx, "engine.execute", &command("%Q")).is_err());
+        assert_eq!(h.state().date_formats.date, "%m");
+    }
+
+    #[test]
+    fn date_format_save_failure_is_visible_in_options_and_can_be_retried() {
+        use egui_kittest::kittest::Queryable as _;
+        let (t, mut h) = page_with_table(false, "date-format-save-error");
+        let ctx = h.ctx.clone();
+        let path = t.path().join("settings.toml");
+        let settings = std::fs::read(&path).expect("original settings");
+        std::fs::remove_file(&path).expect("remove settings");
+        std::fs::create_dir(&path).expect("force a write failure");
+        h.state_mut().backstage = Some("Options");
+        settle(&mut h);
+        h.get_by_label("Date and time formats").click();
+        settle(&mut h);
+        let draft = notecraft_model::time::StampFormats { date: "%Y".into(), time: "%H.%M".into() };
+        let draft_id = egui::Id::new(("date-time-format-draft", ctx.viewport_id()));
+        ctx.data_mut(|data| data.insert_temp(draft_id, draft.clone()));
+        settle(&mut h);
+        h.get_by_label("Save formats").click();
+        settle(&mut h);
+        assert!(h.query_all_by_label_contains("Could not complete the action").count() > 0);
+        assert_eq!(h.state().date_formats, Default::default());
+        std::fs::remove_dir(&path).expect("unblock settings");
+        std::fs::write(&path, settings).expect("restore settings");
+        h.get_by_label("Save formats").click();
+        settle(&mut h);
+        assert_eq!(h.state().session.settings.date_time_formats(), draft);
+        assert_eq!(h.query_all_by_label_contains("Could not complete the action").count(), 0);
+    }
+
+    #[test]
+    fn clicking_a_short_custom_stamp_enters_at_the_end_of_the_portable_text() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, mut h) = page_with_table(false, "click-short-date-format");
+        let page = h.state().editor.as_ref().expect("editor").dir.clone();
+        let stamp = "Saturday, 3 February 2001, 17:08";
+        notecraft_store::page::save_body(&page, &format!("{stamp}\n\nAlpha\n")).expect("stamp");
+        h.state_mut().open_path(&page.to_string_lossy());
+        h.state_mut().date_formats.date = "%Y".into();
+        settle(&mut h);
+        h.get_by_label("2001, 17:08").click();
+        settle(&mut h);
+        let caret = h.state().editor.as_ref().and_then(|ed| ed.caret.as_ref()).expect("stamp caret");
+        assert_eq!(caret.text, stamp);
+        assert_eq!(caret.selection, (stamp.len(), stamp.len()));
     }
 
     #[test]

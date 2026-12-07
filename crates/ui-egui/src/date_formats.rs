@@ -33,9 +33,14 @@ pub fn display_block(ctx: &egui::Context, block: &Block) -> Option<Block> {
         return None;
     }
     let Block::Paragraph(spans, emoji) = block else { return None };
-    let mut span = spans.first()?.clone();
-    let words: String = spans.iter().map(|span| span.text.as_str()).collect();
-    span.text = formats.display(parse_stamp(&words)?);
+    // A custom pattern can reorder fields and replace their punctuation. Only substitute
+    // a single text run: keep the original when it has distinct styles, links or images.
+    let [span] = spans.as_slice() else { return None };
+    if span.link.is_some() || span.image.is_some() {
+        return None;
+    }
+    let mut span = span.clone();
+    span.text = formats.display(parse_stamp(&span.text)?);
     Some(Block::Paragraph(vec![span], emoji.clone()))
 }
 
@@ -43,9 +48,37 @@ fn draft_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::new(("date-time-format-draft", ctx.viewport_id()))
 }
 
+fn save_error_id(ctx: &egui::Context) -> egui::Id {
+    egui::Id::new(("date-time-format-save-error", ctx.viewport_id()))
+}
+
+pub fn set_save_error(ctx: &egui::Context, error: Option<String>) {
+    let id = save_error_id(ctx);
+    ctx.data_mut(|data| match error {
+        Some(error) => {
+            data.insert_temp(id, error);
+        }
+        None => data.remove::<String>(id),
+    });
+}
+
 pub fn discard_draft(ctx: &egui::Context) {
     let id = draft_id(ctx);
     ctx.data_mut(|data| data.remove::<StampFormats>(id));
+    set_save_error(ctx, None);
+}
+
+/// A change through the control channel replaces an untouched Options draft, but
+/// must not erase anything the user is still entering.
+pub fn saved_formats_changed(ctx: &egui::Context, before: &StampFormats, after: &StampFormats) {
+    let id = draft_id(ctx);
+    ctx.data_mut(|data| {
+        if data.get_temp::<StampFormats>(id).as_ref() == Some(before) {
+            data.insert_temp(id, after.clone());
+        }
+    });
+    set_display(ctx, after);
+    set_save_error(ctx, None);
 }
 
 pub fn options(ui: &mut egui::Ui, saved: &StampFormats, t: &crate::theme::Tokens) -> Option<StampFormats> {
@@ -68,7 +101,29 @@ pub fn options(ui: &mut egui::Ui, saved: &StampFormats, t: &crate::theme::Tokens
     } else {
         ui.label(egui::RichText::new(crate::tl_id!("ui.date_time_format_invalid")).color(t.warn));
     }
+    let error_id = save_error_id(ui.ctx());
+    if let Some(error) = ui.data(|data| data.get_temp::<String>(error_id)) {
+        ui.label(egui::RichText::new(error).color(t.warn));
+    }
     let save = ui.add_enabled(valid && draft != *saved, egui::Button::new(crate::tl_id!("ui.date_time_format_save"))).clicked();
     ui.data_mut(|data| data.insert_temp(id, draft.clone()));
     save.then_some(draft)
+}
+
+#[cfg(test)]
+#[test]
+fn custom_stamp_display_reformats_a_plain_span_but_leaves_mixed_styles_alone() {
+    use notecraft_formats::Span;
+    let ctx = egui::Context::default();
+    set_display(&ctx, &StampFormats { date: "%Y".into(), time: "%H.%M".into() });
+    let plain = Block::Paragraph(vec![Span { text: "Saturday, 3 February 2001, 17:08".into(), ..Default::default() }], vec![]);
+    let mixed = Block::Paragraph(
+        vec![
+            Span { text: "Saturday, 3 February 2001".into(), italic: true, ..Default::default() },
+            Span { text: ", 17:08".into(), ..Default::default() },
+        ],
+        vec![],
+    );
+    assert_eq!(display_block(&ctx, &plain), Some(Block::Paragraph(vec![Span { text: "2001, 17.08".into(), ..Default::default() }], vec![])));
+    assert_eq!(display_block(&ctx, &mixed), None, "keep both original text styles");
 }
