@@ -154,6 +154,19 @@ impl Settings {
         std::fs::write(&self.path, kv::render(&map)).map_err(|e| StoreError::io("write", &self.path, e))
     }
 
+    /// Presentation preferences for dates and times. Older settings use the built-in defaults.
+    pub fn date_time_formats(&self) -> notecraft_model::time::StampFormats {
+        let Some([date, time]) = self.get("date_time_formats").and_then(|value| serde_json::from_str::<[String; 2]>(&value).ok()) else {
+            return notecraft_model::time::StampFormats::default();
+        };
+        notecraft_model::time::StampFormats { date, time }
+    }
+
+    /// Store both preferences in one settings update.
+    pub fn set_date_time_formats(&self, formats: &notecraft_model::time::StampFormats) -> Result<()> {
+        self.set("date_time_formats", &serde_json::json!([formats.date, formats.time]).to_string())
+    }
+
     /// Whether first-use setup is unfinished or was explicitly requested again.
     pub fn first_use_pending(&self) -> bool {
         self.get("privacy_welcome_seen").is_none_or(|value| value.trim().is_empty())

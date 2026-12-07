@@ -8,6 +8,10 @@ page-color: teal
 tags: []
 ---
 
+## Tarih ve saat biçimleri
+
+**File > Seçenekler > Tarih ve saat biçimleri** bölümünü açın ve `%Y-%m-%d` gibi bir tarih biçimi ve `%I:%M %p` gibi bir saat biçimi girin. Önizlemeyi kontrol edip **Biçimleri kaydet** seçeneğine dokunun. Biçimler sayfa zaman damgalarına ve notlara yeni eklenen tarih ve saatlere uygulanır. Varsayılana dönmek için alanı boşaltıp kaydedin.
+
 ## Temalar
 
 Sağ üstteki güneş ya da ay, tema seçiciyi açar: açık ve koyu, her biri yedi vurgu renginde, toplam 14.

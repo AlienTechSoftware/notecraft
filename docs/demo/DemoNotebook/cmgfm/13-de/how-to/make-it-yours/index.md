@@ -8,6 +8,10 @@ page-color: teal
 tags: []
 ---
 
+## Formate für Datum und Uhrzeit
+
+Öffnen Sie **File > Optionen > Datums- und Uhrzeitformate** und geben Sie ein Datumsformat wie `%Y-%m-%d` und ein Uhrzeitformat wie `%I:%M %p` ein. Prüfen Sie die Vorschau und wählen Sie **Formate speichern**. Die Formate gelten für Zeitstempel auf Seiten und für neu eingefügte Datums- und Uhrzeitangaben. Leeren Sie ein Feld und speichern Sie, um den Standard wiederherzustellen.
+
 ## Designs
 
 Die Sonne oder der Mond oben rechts öffnet die Designauswahl: hell und dunkel, jeweils in

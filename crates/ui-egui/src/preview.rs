@@ -1025,7 +1025,9 @@ pub fn show_zoomed(
         make_room(ui, justified, i, 0, zoom);
         let _floor = hold_floor(justified, i, zoom);
         // Block headers belong to the box's frame controls, not the page content (see `pageedit`).
-        let out = show_block_zoomed(ui, block, i, page_dir, tokens, false, page, justified.mark_of(i), None, ui.id().with(("block", i)), zoom);
+        let display_stamp = crate::pageedit::is_page_stamp(blocks, i).then(|| crate::date_formats::display_block(ui.ctx(), block)).flatten();
+        let shown = display_stamp.as_ref().unwrap_or(block);
+        let out = show_block_zoomed(ui, shown, i, page_dir, tokens, false, page, justified.mark_of(i), None, ui.id().with(("block", i)), zoom);
         let resp = out.response;
         if resp.clicked()
             && let Some(p) = resp.interact_pointer_pos()

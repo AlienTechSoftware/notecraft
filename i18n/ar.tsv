@@ -850,3 +850,9 @@
 @id	ui.browse_new_folder	مجلد جديد
 @id	ui.page_menu_date_and_time	التاريخ والوقت
 @id	ui.page_menu_attach_a_file	إرفاق ملف
+@id	ui.date_format	تنسيق التاريخ
+@id	ui.time_format	تنسيق الوقت
+@id	ui.date_time_format_hint	اترك الحقل فارغًا لاستخدام الإعداد الافتراضي. رموز التاريخ: %Y %y %m %d %e %A %a %B %b. رموز الوقت: %H %I %M %p. استخدم %% لعلامة النسبة المئوية.
+@id	ui.date_time_format_invalid	تنسيق غير صالح
+@id	ui.date_time_format_save	حفظ التنسيقات
+@id	ui.date_time_formats	تنسيقات التاريخ والوقت

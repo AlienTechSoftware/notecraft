@@ -846,3 +846,9 @@
 @id	ui.browse_new_folder	नया फ़ोल्डर
 @id	ui.page_menu_date_and_time	तारीख और समय
 @id	ui.page_menu_attach_a_file	फ़ाइल संलग्न करें
+@id	ui.date_format	तारीख का प्रारूप
+@id	ui.time_format	समय का प्रारूप
+@id	ui.date_time_format_hint	डिफ़ॉल्ट इस्तेमाल करने के लिए फ़ील्ड खाली रखें। तारीख के कोड: %Y %y %m %d %e %A %a %B %b। समय के कोड: %H %I %M %p। प्रतिशत चिह्न के लिए %% इस्तेमाल करें।
+@id	ui.date_time_format_invalid	अमान्य प्रारूप
+@id	ui.date_time_format_save	प्रारूप सहेजें
+@id	ui.date_time_formats	तारीख और समय के प्रारूप
