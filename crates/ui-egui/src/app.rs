@@ -9930,7 +9930,9 @@ impl NoteCraftApp {
     /// Whether Draw > Group and Ungroup have something to do (#738): two things or more picked
     /// up to group, or something picked up that is in a group.
     fn group_offers(&self) -> (bool, bool) {
-        let Some(ed) = self.editor.as_ref().filter(|e| !e.locked && e.writable && !self.show_source) else { return (false, false) };
+        let Some(ed) = self.editor.as_ref().filter(|e| !e.locked && e.writable && !self.show_source && !self.page_conflict) else {
+            return (false, false);
+        };
         let strokes = self.pad.as_ref().map(crate::inkpad::Pad::held_places).unwrap_or_default();
         let box_groups: Vec<u32> = ed.boxes.iter().map(|b| b.group).collect();
         let stroke_groups = self.pad.as_ref().map(crate::inkpad::Pad::stroke_groups).unwrap_or_default();
@@ -9946,18 +9948,36 @@ impl NoteCraftApp {
     /// whatever group they were in. The page and the drawing are both written, and what was
     /// picked up stays picked up.
     fn group_picked(&mut self, together: bool) {
+        // A group may write both files. Resolve earlier saves and recheck the live page
+        // before we change either side, rather than saving ink into a conflicted page.
+        self.take_saves(true);
+        self.take_ink_save(true);
+        let revision = self.page_revision.clone();
+        self.check_page_changes();
+        // A reload can change what the previously picked box indices point to.
+        if self.page_conflict || self.page_revision != revision {
+            return;
+        }
         let (can_group, can_ungroup) = self.group_offers();
         if !(if together { can_group } else { can_ungroup }) {
             self.say(crate::tl_id!("ui.pick_up_two_things_to_group"));
             return;
         }
-        self.take_ink_save(true);
-        let Some(ed) = self.editor.as_mut() else { return };
+        let Some(ed) = self.editor.as_ref() else { return };
         let box_groups: Vec<u32> = ed.boxes.iter().map(|b| b.group).collect();
         let stroke_groups = self.pad.as_ref().map(crate::inkpad::Pad::stroke_groups).unwrap_or_default();
         let group = if together { notecraft_model::group::fresh(&box_groups, &stroke_groups) } else { 0 };
         let boxes: Vec<usize> = self.boxes_picked.iter().copied().filter(|i| *i < ed.boxes.len()).collect();
-        if boxes.iter().any(|&i| ed.boxes.get(i).is_some_and(|b| b.group != group)) {
+        // If the drawing cannot be written, leave the box groups alone too.
+        if let Some(pad) = self.pad.as_mut()
+            && let Err(e) = pad.save_held_group(group)
+        {
+            self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())]));
+            return;
+        }
+        if let Some(ed) = self.editor.as_mut()
+            && boxes.iter().any(|&i| ed.boxes.get(i).is_some_and(|b| b.group != group))
+        {
             Self::remember_step(ed);
             for &i in &boxes {
                 if let Some(b) = ed.boxes.get_mut(i) {
@@ -9968,13 +9988,6 @@ impl NoteCraftApp {
             ed.rebuild_body();
             Self::mark_dirty_from_blocks(ed);
             Self::remember_edit(ed);
-        }
-        if let Some(pad) = self.pad.as_mut()
-            && pad.group_held(group)
-            && let Err(e) = pad.save()
-        {
-            self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())]));
-            return;
         }
         self.say(if together { crate::tl_id!("ui.grouped") } else { crate::tl_id!("ui.ungrouped") });
         self.tell_kept_ink();
@@ -21487,7 +21500,7 @@ mod literal_formatting_tests {
     }
 
     #[test]
-    fn grouping_is_disabled_in_source_view_and_on_pages_the_editor_cannot_write() {
+    fn grouping_is_disabled_in_source_view_and_on_unwritable_or_conflicted_pages() {
         let (_temp, mut app, _path) = opened_literal_page(&notecraft_formats::markdown::parse("words"), PageFormat::Html);
         let ed = app.editor.as_mut().expect("editor");
         assert!(ed.writable);
@@ -21501,6 +21514,39 @@ mod literal_formatting_tests {
         app.show_source = false;
         app.editor.as_mut().expect("editor").writable = false;
         assert_eq!(app.group_offers(), (false, false));
+        app.editor.as_mut().expect("editor").writable = true;
+        app.page_conflict = true;
+        assert_eq!(app.group_offers(), (false, false));
+        app.group_picked(true);
+        assert!(app.editor.as_ref().expect("editor").boxes.iter().all(|b| b.group == 0));
+    }
+
+    #[test]
+    fn grouping_keeps_box_and_ink_groups_when_the_drawing_cannot_save() {
+        let (_temp, mut app, path) = opened_literal_page(&notecraft_formats::markdown::parse("words"), PageFormat::Html);
+        let ink = path.join("ink.svg");
+        let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+        let mut stroke = notecraft_ink::Stroke::new(notecraft_ink::Tool::Highlighter, notecraft_ink::Rgb::BLACK, 8.0);
+        stroke.dabs = vec![notecraft_ink::Dab::new(100.0, 50.0, 1.0), notecraft_ink::Dab::new(180.0, 50.0, 1.0)];
+        drawing.strokes.push(stroke);
+        std::fs::write(&ink, notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable)).expect("original ink");
+        app.open_page(&path);
+        let ed = app.editor.as_mut().expect("editor");
+        ed.boxes = vec![notecraft_model::Container::new(20.0, 30.0, 200.0, 1)];
+        app.boxes_picked = vec![0];
+        app.pad.as_mut().expect("pad").hold_also(&[0]);
+        assert_eq!(app.group_offers(), (true, false));
+        // Force the save check in InkWrite, independently of the desktop revision watcher.
+        app.page_revision = None;
+        let original = std::fs::read_to_string(&ink).expect("original drawing");
+        let changed = format!("{original}<!-- edited elsewhere -->");
+        std::fs::write(&ink, &changed).expect("outside write");
+        app.group_picked(true);
+        let ed = app.editor.as_ref().expect("editor");
+        assert_eq!(ed.boxes[0].group, 0);
+        assert!(ed.dirty_since.is_none());
+        assert_eq!(app.pad.as_ref().expect("pad").stroke_groups(), [0]);
+        assert_eq!(std::fs::read_to_string(&ink).expect("drawing after group attempt"), changed);
     }
 
     #[test]

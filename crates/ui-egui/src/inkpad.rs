@@ -674,6 +674,25 @@ impl Pad {
         changed
     }
 
+    /// Saves the new groups without changing the live drawing or its undo history if the
+    /// write fails. Record the ink edit afterwards so it stays paired with the box edit.
+    pub(crate) fn save_held_group(&mut self, group: u32) -> std::io::Result<()> {
+        if !self.held.iter().any(|&i| self.drawing.strokes.get(i).is_some_and(|stroke| stroke.group != group)) {
+            return Ok(());
+        }
+        let mut write = self.prepare_save();
+        if let Some(drawing) = &mut write.drawing {
+            for &i in &self.held {
+                if let Some(stroke) = drawing.strokes.get_mut(i) {
+                    stroke.group = group;
+                }
+            }
+        }
+        let written = write.run()?;
+        self.group_held(group);
+        self.apply_save(Ok(written), true)
+    }
+
     /// Throws away the held ink and says whether any went.
     pub fn delete_held(&mut self) -> bool {
         let went = pick::remove(&mut self.drawing, &self.held) > 0;
