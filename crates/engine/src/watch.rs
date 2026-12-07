@@ -446,15 +446,17 @@ mod tests {
 
         let baseline_deadline = std::time::Instant::now() + Duration::from_secs(2);
         let mut baseline_refreshed = false;
+        // The worker publishes changes before calling wake. Wait for both parts of the
+        // initial refresh before resetting the counter used to detect unexpected wakes.
         while std::time::Instant::now() < baseline_deadline {
-            if watcher.take_changes().tree {
-                baseline_refreshed = true;
+            baseline_refreshed |= watcher.take_changes().tree;
+            if baseline_refreshed && wakes.load(Ordering::SeqCst) > 0 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(10));
         }
         assert!(baseline_refreshed, "initial tree baseline must request a refresh");
-        wakes.store(0, Ordering::SeqCst);
+        assert!(wakes.swap(0, Ordering::SeqCst) > 0, "initial tree baseline must wake the UI");
 
         // Wait longer than DEBOUNCE while nothing external changes; sync temp files must not wake.
         std::fs::write(page.join(".syncthing.index.md.tmp"), "staging").expect("write sync tmp");
