@@ -164,13 +164,18 @@ jobs:
           echo "CPUs: $(nproc)"
           free -h
           df -h /
-      - name: Build workspace
-        if: matrix.platform != 'macos'
-        # Keep the running xtask timing wrapper out of its own build on Windows. Build xtask
-        # in the next step so the workflow still builds the complete workspace.
+      - name: Build workspace and tests (Linux)
+        if: matrix.platform == 'linux'
+        # Match the test step's feature graph, including xtask. Excluding xtask changes
+        # shared dependency features and makes Linux build the UI crate a second time.
+        run: cargo xtask devx-time build -- cargo build --workspace --all-targets --locked --features notecraft/voice --timings
+      - name: Build default-feature workspace (Windows)
+        if: matrix.platform == 'windows'
+        # Keep the timing wrapper out of its own build on Windows. A test-feature build
+        # plus a separate default-feature check was slower on the hosted Windows runner.
         run: cargo xtask devx-time build -- cargo build --workspace --exclude xtask --locked --timings
-      - name: Build xtask
-        if: matrix.platform != 'macos'
+      - name: Build xtask (Windows)
+        if: matrix.platform == 'windows'
         run: cargo build -p xtask --locked
       - name: Check default-feature workspace (macOS)
         if: matrix.platform == 'macos'
