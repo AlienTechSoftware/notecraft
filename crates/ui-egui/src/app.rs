@@ -171,8 +171,8 @@ const SCRATCH_OUT_KEY: &str = "scratch_out";
 /// How a page is laid out (File > Options): each kept as "true" or "false", each defaulting to the
 /// window's own way.
 const CENTRE_PAGE_KEY: &str = "centre_page";
-/// How far in from the window's left edge a page starts when it is not centred, in points.
-const PAGE_AT_LEFT_MARGIN: f32 = 16.0;
+/// Preferred clearance between the page and the viewport edge, in points.
+const PAGE_EDGE_PADDING: f32 = 8.0;
 const FIT_DATE_BOX_KEY: &str = "fit_date_box";
 const OUTLINE_NEW_BOXES_KEY: &str = "outline_new_boxes";
 const BODY_FONT_KEY: &str = "new_page_body_font";
@@ -15013,7 +15013,6 @@ impl NoteCraftApp {
         let cursor = self.cursor;
         let mut changed = false;
         let show_source = self.show_source;
-        let full_page = self.full_page;
         let (hide_title, rules) = (self.hide_title, self.paper_now());
         let hide_authors = self.hide_authors;
         // The grid a moved or resized box snaps to: the paper's own lines, or 12 points on plain
@@ -15035,8 +15034,6 @@ impl NoteCraftApp {
         });
         // What the title area is showing, so the page's words do not say it again.
         let shown_title = self.editor.as_ref().map(|e| e.title.clone()).unwrap_or_default();
-        let find_open = self.page_find.is_some();
-        let (mut toggle_source, mut toggle_full_page, mut find_on_page) = (false, false, false);
         let mut from_blocks = false;
         let mut boxes_moved = false;
         let mut cols_moved = false;
@@ -15079,50 +15076,9 @@ impl NoteCraftApp {
             }
             // One id for the title, whether it is drawn as words or as a text box.
             let title_id = page_title_id(ui.ctx());
-            ui.horizontal_wrapped(|ui| {
-                // File details live in the status bar. Keep only compact page controls
-                // here, with a drop instruction while a file is actually over the window.
-                if ui.input(|i| !i.raw.hovered_files.is_empty()) {
-                    ui.label(egui::RichText::new(crate::tl_id!("ui.drop_a_file_onto_the_page_to_add_it")).small().color(tokens.muted));
-                }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    egui::Frame::new()
-                        .fill(tokens.faint)
-                        .stroke(egui::Stroke::new(1.0, tokens.container_border))
-                        .corner_radius(5.0)
-                        .inner_margin(egui::Margin::symmetric(4, 2))
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                ui.spacing_mut().item_spacing.x = 2.0;
-                                toggle_full_page = icon_toggle(
-                                    ui,
-                                    if full_page { Icon::ExitFullPage } else { Icon::FullPage },
-                                    full_page,
-                                    &tokens,
-                                    crate::tl_id!("ui.full_page"),
-                                    if full_page {
-                                        crate::tl_id!("ui.show_the_notebooks_again")
-                                    } else {
-                                        crate::tl_id!("ui.give_the_page_the_whole_window")
-                                    },
-                                )
-                                .clicked();
-                                let find_label = crate::tl_id!("ui.find_in_current_note");
-                                find_on_page = icon_toggle(ui, Icon::Search, find_open && !show_source, &tokens, find_label, find_label).clicked();
-                                toggle_source = icon_toggle(
-                                    ui,
-                                    Icon::Code,
-                                    show_source,
-                                    &tokens,
-                                    crate::tl_id!("ui.page_source"),
-                                    if show_source { crate::tl_id!("ui.hide_the_page_source") } else { crate::tl_id!("ui.show_the_page_source") },
-                                )
-                                .clicked();
-                            });
-                        });
-                });
-            });
-            ui.add_space(4.0);
+            if ui.input(|i| !i.raw.hovered_files.is_empty()) {
+                ui.label(egui::RichText::new(crate::tl_id!("ui.drop_a_file_onto_the_page_to_add_it")).small().color(tokens.muted));
+            }
             let height = ui.available_height();
             // How far the page's content reaches sideways on screen this frame (issue #188).
             let mut page_span: Option<(f32, f32)> = None;
@@ -15133,7 +15089,6 @@ impl NoteCraftApp {
                             wide: bool,
                             _changed: &mut bool,
                             from_blocks: &mut bool,
-                            _toggle: &mut bool,
                             boxes_moved: &mut bool,
                             cols_moved: &mut bool,
                             justified_moved: &mut bool,
@@ -15182,24 +15137,30 @@ impl NoteCraftApp {
                     // sheet is drawn behind it; an Auto page is the usual column (issue #269).
                     let sheet = ed.paper_size.filter(|_| wide).map(|p| crate::paper::Sheet::of(p, zoom_scale));
                     let page_column = sheet.map_or(780.0 * zoom_scale, crate::paper::Sheet::column);
-                    let margin = if let Some(sheet) = sheet.filter(|s| s.size.x <= available_width) {
-                        (available_width - sheet.size.x) / 2.0 + sheet.margins[3]
-                    } else if wide && page_prefs.centre_page {
-                        ((available_width - page_column) / 2.0).max(8.0)
-                    } else if wide {
-                        // Options: the page starts near the left of a wide window, rather than
-                        // centred with an empty strip on its left. A page with a paper size stays
-                        // centred above, as a sheet on a desk.
-                        ((available_width - page_column) / 2.0).clamp(8.0, PAGE_AT_LEFT_MARGIN)
+                    let fitted_sheet = sheet.filter(|s| s.size.x <= available_width);
+                    let column = if fitted_sheet.is_some() {
+                        page_column
                     } else {
-                        0.0
+                        page_column.min((available_width - 2.0 * PAGE_EDGE_PADDING).max(1.0))
                     };
+                    let layout_width = fitted_sheet.map_or(column, |s| s.size.x);
+                    let free = (available_width - layout_width).max(0.0);
+                    let edge = PAGE_EDGE_PADDING.min(free / 2.0);
+                    let rtl = notecraft_model::direction_in(&ed.title, page_dir).is_rtl();
+                    let offset = if !wide {
+                        0.0
+                    } else if page_prefs.centre_page {
+                        free / 2.0
+                    } else if rtl {
+                        free - edge
+                    } else {
+                        edge
+                    };
+                    let margin = offset + fitted_sheet.map_or(0.0, |s| s.margins[3]);
                     let top_pad = sheet.map_or(8.0 * zoom_scale, |s| s.margins[0].max(4.0));
                     let content = ui.max_rect();
-                    // egui's Frame margins are i8. Use a float layout rect so a small
-                    // sheet stays centered in a wide window and shares its text origin.
+                    // Use a float layout rect so the sheet and its text share the same origin.
                     let body_min = content.min + vec2(margin, top_pad);
-                    let column = if available_width >= page_column { page_column } else { (available_width - 16.0).max(1.0) };
                     let body_rect = egui::Rect::from_min_max(body_min, egui::pos2(body_min.x + column, (content.max.y - 8.0).max(body_min.y)));
                     if let Some(sheet) = sheet {
                         let left = body_rect.min.x - sheet.margins[3];
@@ -15616,7 +15577,6 @@ impl NoteCraftApp {
                         true,
                         &mut changed,
                         &mut from_blocks,
-                        &mut toggle_source,
                         &mut boxes_moved,
                         &mut cols_moved,
                         &mut justified_moved,
@@ -15760,21 +15720,6 @@ impl NoteCraftApp {
                 }
             }
         }
-        if toggle_source {
-            self.set_show_source(!show_source);
-        }
-        if toggle_full_page {
-            self.full_page = !full_page;
-        }
-        if find_on_page {
-            self.set_show_source(false);
-            if let Some(find) = self.page_find.as_mut() {
-                find.focus = true;
-            } else {
-                self.start_page_find(ui.ctx(), "");
-            }
-            ui.ctx().request_repaint();
-        }
         // The drawing comes back from the page, and a stroke laid down this frame is
         // written at once: ink is its own file, so it does not wait for the page to save.
         self.pad = pad;
@@ -15892,9 +15837,51 @@ impl NoteCraftApp {
         }
     }
 
+    fn page_status_tools(&mut self, ui: &mut Ui) {
+        let source = icon_toggle(
+            ui,
+            Icon::Code,
+            self.show_source,
+            &self.tokens,
+            crate::tl_id!("ui.page_source"),
+            if self.show_source { crate::tl_id!("ui.hide_the_page_source") } else { crate::tl_id!("ui.show_the_page_source") },
+        );
+        if source.clicked() {
+            self.set_show_source(!self.show_source);
+        }
+
+        let find_label = crate::tl_id!("ui.find_in_current_note");
+        if icon_toggle(ui, Icon::Search, self.page_find.is_some() && !self.show_source, &self.tokens, find_label, find_label).clicked() {
+            self.set_show_source(false);
+            if let Some(find) = self.page_find.as_mut() {
+                find.focus = true;
+            } else {
+                self.start_page_find(ui.ctx(), "");
+            }
+            ui.ctx().request_repaint();
+        }
+
+        if icon_toggle(
+            ui,
+            if self.full_page { Icon::ExitFullPage } else { Icon::FullPage },
+            self.full_page,
+            &self.tokens,
+            crate::tl_id!("ui.full_page"),
+            if self.full_page { crate::tl_id!("ui.show_the_notebooks_again") } else { crate::tl_id!("ui.give_the_page_the_whole_window") },
+        )
+        .clicked()
+        {
+            self.full_page = !self.full_page;
+        }
+    }
+
     fn status_bar(&mut self, ui: &mut Ui) {
         egui::Panel::bottom("status").show(ui, |ui| {
             ui.horizontal(|ui| {
+                if self.editor.is_some() && !self.compact_list_fills() {
+                    self.page_status_tools(ui);
+                    ui.separator();
+                }
                 // Issue #371: an error gets its own mark and a heavier weight, not only a colour.
                 let shown = crate::i18n::pseudo_dynamic(&self.status);
                 let line = if self.status_is_error {
@@ -15905,7 +15892,7 @@ impl NoteCraftApp {
                 // Cut to the room the footer's controls leave, with the whole line on hover, so a
                 // long error never pushes the default-format control out of view.
                 let whole = self.status.clone();
-                let status_room = (ui.available_width() - 480.0).max(160.0);
+                let status_room = if self.compact { (ui.available_width() - 160.0).max(24.0) } else { (ui.available_width() - 480.0).max(160.0) };
                 // A line cut short opens whole when it is clicked or tapped: a touch screen has
                 // no hover to show it (issue #636).
                 let font = egui::TextStyle::Body.resolve(ui.style());

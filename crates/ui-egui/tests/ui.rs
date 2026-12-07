@@ -3485,6 +3485,21 @@ fn picture_export_delivers_plain_svg_to_the_host_once_in_both_formats() {
 }
 
 #[test]
+fn page_toolbar_is_docked_below_the_notes_even_at_phone_width() {
+    let (_tmp, mut app, sample) = sample_app("docked-page-toolbar");
+    app.open_path(&sample.html_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(400.0, 660.0));
+    settle(&mut h);
+
+    let page = h.state().page_rect().expect("notes viewport");
+    for label in ["Page source", "Find in current note", "Full page"] {
+        let control = h.get_by_label(label).rect();
+        assert!(control.top() >= page.bottom(), "{label} is below the notes: {control:?}, {page:?}");
+        assert!(control.left() >= 0.0 && control.right() <= 400.0, "{label} fits at phone width: {control:?}");
+    }
+}
+
+#[test]
 fn page_toolbar_opens_a_focused_find_field_for_the_current_page() {
     for theme in [LIGHT, DARK] {
         let (_t, mut app, sample) = sample_app("ui-page-toolbar-find");
@@ -3494,7 +3509,7 @@ fn page_toolbar_opens_a_focused_find_field_for_the_current_page() {
         let canvas = h.state().page_rect().expect("page canvas");
         assert_eq!(h.query_all_by_label("Find in current note").count(), 1, "the page toolbar has a Find button");
         let find = h.get_by_label("Find in current note");
-        assert!(find.rect().max.y <= canvas.min.y, "the toolbar is outside the scrollable paper");
+        assert!(find.rect().min.y >= canvas.max.y, "the toolbar is below the scrollable paper");
         find.click();
         settle(&mut h);
         ask(&mut h, "ui.text", json!({"text": "a unique search phrase"})).expect("type in the find field");
@@ -3556,7 +3571,7 @@ fn the_canvas_matches_between_formats_at_each_zoom() {
                 assert_eq!(h.state().zoom_percent(), zoom);
                 let title_rect = h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").rect();
                 let toolbar = h.get_by_label("Find in current note").rect();
-                assert!(toolbar.max.y < title_rect.min.y, "the page utilities stay above the title");
+                assert!(toolbar.min.y > title_rect.max.y, "the page utilities are below the title");
                 if content {
                     let picture = h.get_by_label("Canvas picture").rect();
                     assert!((picture.min.x - title_rect.min.x).abs() <= 1.0, "{name}: the title and body share a leading edge");
@@ -3568,8 +3583,8 @@ fn the_canvas_matches_between_formats_at_each_zoom() {
                     img.save(dir.join(format!("canvas-{name}-{}-{format:?}.png", theme.id()))).expect("review picture");
                 }
                 let left = title_rect.min.x.floor() as u32;
-                let top = toolbar.min.y.floor() as u32;
-                let right = (toolbar.max.x.ceil() as u32 + 28).min(img.width());
+                let top = title_rect.min.y.floor() as u32;
+                let right = img.width() - 16;
                 image::imageops::crop_imm(&img, left, top, right - left, 380).to_image()
             };
 
@@ -3603,7 +3618,7 @@ fn page_file_details_stay_below_the_canvas_and_drop_hint_is_transient() {
             let details = h.get_by_label(&format!("{format} - Saved")).rect();
             assert!(details.min.y >= canvas.max.y, "file details are in the status bar: {details:?}, canvas {canvas:?}");
             for label in ["Full page", "Find in current note", "Page source"] {
-                assert!(h.get_by_label(label).rect().max.y <= canvas.min.y, "{label} stays outside the page content");
+                assert!(h.get_by_label(label).rect().min.y >= canvas.max.y, "{label} stays below the page content");
             }
             review(&mut h, &format!("compact_page_chrome_{html}_{}", theme.id()));
             let relative = page_dir.strip_prefix(h.state().session().root()).expect("sample page").to_string_lossy().replace('\\', "/");
@@ -18912,8 +18927,13 @@ fn a_small_fixed_sheet_recenters_when_the_window_grows() {
     let origin = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["page"]["origin"][0].as_f64().expect("page x");
     let mut h = sized_harness(app, LIGHT, egui::vec2(1280.0, 900.0));
     settle(&mut h);
-    let before = origin(&mut h);
+    let at_left = origin(&mut h);
     h.set_size(egui::vec2(1500.0, 900.0));
+    settle(&mut h);
+    assert_eq!(origin(&mut h), at_left, "the default keeps the sheet at the leading edge");
+    toggle_page_pref(&mut h, "Centre the page");
+    let before = origin(&mut h);
+    h.set_size(egui::vec2(1720.0, 900.0));
     settle(&mut h);
     let delta = origin(&mut h) - before;
     assert!((delta - 110.0).abs() < 2.0, "the fixed sheet moves half the width added: {delta}");
@@ -22386,26 +22406,49 @@ fn toggle_page_pref(h: &mut Harness<'_, NoteCraftApp>, label: &str) {
 /// new boxes. Each starts as the window's own way, and a click on each is kept in the settings and
 /// is there again in a new window.
 #[test]
-fn the_page_layout_preferences_start_as_they_were_and_are_kept() {
+fn the_page_layout_preferences_have_defaults_and_are_kept() {
     let t = TempDir::new("ui-page-prefs");
     let s = session(&t);
     let mut h = sized_harness(NoteCraftApp::new(s), LIGHT, egui::vec2(1400.0, 1400.0));
     pump(&mut h);
     let prefs = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["pagePrefs"].clone();
-    assert_eq!(prefs(&mut h), json!({"centrePage": true, "fitDateBox": false, "outlineNewBoxes": true}), "the window's own way to begin with");
+    assert_eq!(prefs(&mut h), json!({"centrePage": false, "fitDateBox": false, "outlineNewBoxes": true}), "the window's own way to begin with");
     for label in ["Centre the page", "Fit the date box", "Outline new boxes"] {
         toggle_page_pref(&mut h, label);
     }
-    assert_eq!(prefs(&mut h), json!({"centrePage": false, "fitDateBox": true, "outlineNewBoxes": false}), "each click turned one over");
+    assert_eq!(prefs(&mut h), json!({"centrePage": true, "fitDateBox": true, "outlineNewBoxes": false}), "each click turned one over");
     drop(h);
 
     let settings = Settings::at(t.path().join("settings.toml"));
     let kept = ["centre_page", "fit_date_box", "outline_new_boxes"].map(|k| settings.get(k));
-    assert_eq!(kept, [Some("false".into()), Some("true".into()), Some("false".into())], "all three are saved");
+    assert_eq!(kept, [Some("true".into()), Some("true".into()), Some("false".into())], "all three are saved");
     let restored = NoteCraftApp::new(Session::new(&t.path().join("notebooks"), settings).expect("reopen session"));
     let mut restored = sized_harness(restored, LIGHT, egui::vec2(1400.0, 1400.0));
     pump(&mut restored);
-    assert_eq!(prefs(&mut restored), json!({"centrePage": false, "fitDateBox": true, "outlineNewBoxes": false}), "and read again at start");
+    assert_eq!(prefs(&mut restored), json!({"centrePage": true, "fitDateBox": true, "outlineNewBoxes": false}), "and read again at start");
+}
+
+#[test]
+fn a_new_page_uses_its_directional_edge_at_wide_and_narrow_sizes() {
+    let _pixels = std::env::var_os("NOTECRAFT_UI_VISUAL_DIR").map(|_| support::gui::pixel_test());
+    for dir in [notecraft_model::Dir::Ltr, notecraft_model::Dir::Rtl] {
+        for width in [1800.0, 400.0] {
+            let (_tmp, mut app, sample) = sample_app("default-page-edge");
+            notecraft_store::page::set_direction(&sample.html_page, Some(dir)).expect("page direction");
+            app.open_path(&sample.html_page.to_string_lossy());
+            let mut h = sized_harness(app, LIGHT, egui::vec2(width, 900.0));
+            settle(&mut h);
+            let page = h.state().page_rect().expect("notes viewport");
+            let label = if dir.is_rtl() { "Project X" } else { "Title" };
+            let title = h.query_all_by_label(label).map(|node| node.rect()).find(|rect| page.contains(rect.center())).expect("title on the page");
+            let left = title.left() - page.left();
+            let right = page.right() - title.right();
+            assert!(left >= 0.0 && right >= 0.0, "{dir:?}, {width}: title stays inside the page");
+            let leading = if dir.is_rtl() { right } else { left };
+            assert!(leading < 32.0, "{dir:?}, {width}: title is near the leading edge: {leading}");
+            review(&mut h, &format!("page-edge-{dir:?}-{width}"));
+        }
+    }
 }
 
 /// File > Options: Centre the page. Off, a wide window starts the page near its left edge, not in
@@ -22417,12 +22460,12 @@ fn the_page_starts_near_the_left_when_it_is_not_centred() {
     ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
     settle(&mut h);
     let left = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/page/origin/0").and_then(Value::as_f64).expect("page origin") as f32;
-    let centred = left(&mut h);
-    toggle_page_pref(&mut h, "Centre the page");
     let at_left = left(&mut h);
-    assert!(at_left < centred - 200.0, "the page moved to the left: from {centred} to {at_left}");
     toggle_page_pref(&mut h, "Centre the page");
-    assert_eq!(left(&mut h), centred, "and back to the middle");
+    let centred = left(&mut h);
+    assert!(centred > at_left + 200.0, "the page moved to the middle: from {at_left} to {centred}");
+    toggle_page_pref(&mut h, "Centre the page");
+    assert_eq!(left(&mut h), at_left, "and back to the left");
 }
 
 /// File > Options: Fit the date box. A new page's date box is given twenty lines to write on, so a

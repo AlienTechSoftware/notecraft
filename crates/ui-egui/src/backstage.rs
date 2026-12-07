@@ -52,7 +52,7 @@ pub const BODY_SIZE_RANGE: std::ops::RangeInclusive<u8> = 10..=24;
 
 impl Default for PagePrefs {
     fn default() -> Self {
-        PagePrefs { centre_page: true, fit_date_box: false, outline_new_boxes: true, body_font: BodyFont::NotoSans, body_size: 14 }
+        PagePrefs { centre_page: false, fit_date_box: false, outline_new_boxes: true, body_font: BodyFont::NotoSans, body_size: 14 }
     }
 }
 
