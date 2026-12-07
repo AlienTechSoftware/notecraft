@@ -1811,6 +1811,7 @@
 @id	ui.show_tabs_only	Show tabs only
 @id	ui.always_show_ribbon	Always show Ribbon
 @id	ui.hide_quick_access_toolbar	Hide Quick Access Toolbar
+@id	ui.show_quick_access_toolbar	Show Quick Access Toolbar
 @id	ui.merge_formatting	Merge formatting
 @id	ui.pasted_merged	Pasted in the page's own fonts and colours.
 @id	ui.version_words_only	words only
@@ -2217,6 +2218,60 @@
 @id	ui.video_command_saved	Recording command saved.
 @id	ui.video_join_failed	FFmpeg could not join the recorded parts.
 @id	ui.video_no_camera	No camera was found.
+@id	ui.online_picture_title	Picture from Online
+@id	ui.online_picture_address	The picture's web address
+@id	ui.online_picture_bad_address	This is not a web address a picture can come from. It starts with https:// and names a site.
+@id	ui.online_picture_explain	NoteCraft fetches the picture once, when you press Insert, and keeps a copy beside the page, so the page opens offline afterwards.
+@id	ui.online_picture_fetching	Fetching the picture...
+@id	ui.online_picture_failed	The picture could not be fetched: {why}
+@id	ui.online_picture_not_a_picture	That address is not a picture NoteCraft can show (PNG, JPEG, GIF, WebP, BMP, SVG or JPEG XL).
+@id	ui.online_picture_too_large	That picture is larger than 40 MB, so it was not inserted.
+@id	ui.camera_picture_taking	Taking a picture with the camera...
+@id	ui.camera_picture_no_ffmpeg	From Camera takes the picture with FFmpeg, which is not installed. Install FFmpeg, or take the picture with your camera app and use From a File.
+@id	ui.camera_picture_failed	The camera did not take a picture: {why}
+@id	ui.picture_on_its_way	A picture is already on its way into the page.
+@id	ui.picture_not_inserted	The picture was not inserted.
+@id	ui.picture_source_desktop_required	Here, take or save the picture with your device's own apps, then use Pictures > From a File.
+@id	ui.translate	Translate
+@id	ui.translate_tip	Translate the words selected, or the whole page, into another language. Nothing is sent until you choose a translation service and press Translate.
+@id	ui.translate_selection	Translate Selection
+@id	ui.translate_page	Translate Page
+@id	ui.translate_title_selection	Translate the selected words
+@id	ui.translate_title_paragraph	Translate this paragraph
+@id	ui.translate_title_page	Translate this page
+@id	ui.translate_into	Into
+@id	ui.translate_service	Translation service
+@id	ui.translate_service_hint	https://translate.example.org
+@id	ui.translate_key	Key, if the service asks for one
+@id	ui.translate_no_service	NoteCraft has no translation service of its own. Type the address of one that works like LibreTranslate: a public one, or one you run yourself.
+@id	ui.translate_service_bad	That is not an address words can be sent to. Use https://, or http:// for a service on this computer.
+@id	ui.translate_will_send	Pressing Translate sends these words to {host}, and to nowhere else. Nothing is changed until you choose what to do with the translation.
+@id	ui.translate_send	Send to {host} and translate
+@id	ui.translate_busy	Translating...
+@id	ui.translate_preview	Translation
+@id	ui.translate_replace	Replace the selection
+@id	ui.translate_insert_below	Insert below
+@id	ui.translate_copy	Copy
+@id	ui.translate_make_page	Make a translated page
+@id	ui.translate_page_note	A copy of the page is made in this section, in the language chosen. This page stays as it is.
+@id	ui.translate_nothing	There are no words here to translate.
+@id	ui.translate_service_said	The translation service said: {why}
+@id	ui.translate_service_odd_answer	The translation service answered with something other than a translation.
+@id	ui.translate_service_unreached	The translation service could not be reached: {why}
+@id	ui.translate_desktop_required	Translation is in the desktop version of NoteCraft.
+@id	ui.translate_page_made	Made "{title}", a translated copy of the page.
+@id	ui.translate_copied	The translation is on the clipboard.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	Replace the paragraph
+@id	ui.translation_group	Translation
+@id	ui.video_player	Video
+@id	ui.video_player_waits	Press Play to play the video here. Nothing is read until then.
+@id	ui.video_player_web_waits	Press Play to play the video from {host} here. Nothing is fetched until then.
+@id	ui.video_player_position	Where the video is. Drag to go to another moment.
+@id	ui.video_player_silent	No sound: the video has none, or FFplay, which comes with FFmpeg, was not found.
+@id	ui.video_player_outside	Open outside NoteCraft
+@id	ui.video_player_needs_ffmpeg	Playing a video in NoteCraft needs FFmpeg, which is not installed. Install FFmpeg, or open the video outside NoteCraft.
+@id	ui.video_player_unreadable	FFmpeg could not read this video.
 @id	ui.video_no_recorder	NoteCraft records video with FFmpeg, which is not installed. Install FFmpeg, or type a recording command below.
 @id	ui.video_recorder_stopped	The video recorder stopped by itself.
 @id	ui.video_recording_command	Recording command...

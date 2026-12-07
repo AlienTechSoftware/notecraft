@@ -120,3 +120,21 @@ opens with the keyboard on its first row.
 Pickers that open from the ribbon (Pictures options, Equation, Stickers, the Styles and Tags
 galleries, Symbol) work the same way: from the keyboard they open on their first choice (Styles on
 the style the caret is in), and `Escape` gives the keyboard back to the button that opened them.
+
+## The ribbon's key tips
+
+Key tips reach every ribbon command from the keyboard (issue #515). They are NoteCraft's own: a
+command's tip comes from its name, one letter when no other command on the tab starts with it, two
+when several do.
+
+| Action | Windows and Linux | macOS |
+|---|---|---|
+| Show the tabs' letters, or put the tips away | `Alt` pressed and released alone, or `F10` | `Option` pressed and released alone, or `F10` |
+| Open a tab and show its commands' tips | the tab's letter, or `Alt` with it | the tab's letter, or `Option` with it |
+| Press a command | its tip, letter by letter | its tip, letter by letter |
+| Go back from the commands to the tabs, then away | `Escape` | `Escape` |
+| Fold the ribbon away or bring it back | `Ctrl+F1` | `Ctrl+F1` |
+
+A tip on a menu button opens its menu, which then works as above. A ribbon too narrow for all its
+commands has tips on its scroll arrows, which leave the tips up while they move the ribbon. A click
+anywhere puts the tips away, and putting them away gives the keyboard back to where it was.

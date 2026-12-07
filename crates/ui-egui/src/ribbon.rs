@@ -213,8 +213,16 @@ pub enum Act {
     AddFile,
     /// Pick a document and insert it as a printout.
     AddPrintout,
+    /// Review > Translate: the selection (or the caret's paragraph), or the whole page (issue #521).
+    Translate {
+        page: bool,
+    },
     /// Add a picture to the page.
     AddPicture,
+    /// Pictures > From Online: fetch a picture from a web address into the page (issue #307).
+    PictureFromOnline,
+    /// Pictures > From Camera: one still from the computer's camera (issue #307).
+    PictureFromCamera,
     /// Save picture as... exports an image file from the page.
     SavePictureAs(String),
     /// Rotate or flip the picture with this source (issue #273).
@@ -307,6 +315,10 @@ pub enum Act {
     ToggleRibbon,
     /// The display menu's choice: `true` shows tabs only, `false` always shows the ribbon.
     SetRibbonCollapsed(bool),
+    /// The display menu's Full-screen mode: the window takes the whole screen, or gives it back.
+    ToggleFullScreen,
+    /// The display menu's Hide (or Show) Quick Access Toolbar.
+    ToggleQuickAccess,
     /// Font Colour or Highlight > More Colors: open the colour picker, starting at the colour in use.
     OpenMoreColours {
         highlight: bool,
@@ -898,6 +910,10 @@ pub struct Display {
     pub layout: Layout,
     /// A window too narrow for the ribbon: folded here, so the layout choice stays on the folded strip.
     pub compact: bool,
+    /// The window fills the screen (the menu's Full-screen mode).
+    pub full_screen: bool,
+    /// The Quick Access Toolbar is hidden.
+    pub qat_hidden: bool,
 }
 
 const SIMPLIFIED_CONTROL_H: f32 = 36.0;
@@ -1124,6 +1140,7 @@ fn strip_button(ui: &mut Ui, icon: SplitIcon, label: &str, tip: &str, menu: bool
     if menu {
         chevron(&painter, egui::pos2(rect.right() - 11.0, rect.center().y), if enabled { t.text } else { t.muted });
     }
+    crate::keytips::offer(ui, &response, label);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
     response.on_hover_text(crate::tl!(tip))
 }
@@ -1175,6 +1192,13 @@ fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>,
         mesh.add_triangle(0, 1, 2);
         mesh.add_triangle(0, 2, 3);
         painter.add(egui::Shape::mesh(mesh));
+        // A rule on the arrow's inner edge, so the arrow reads as the ribbon's edge and not as one
+        // more command of its last group (issue #372).
+        let edge = if left { rect.max.x } else { rect.min.x }.round() + 0.5;
+        painter.line_segment(
+            [egui::pos2(edge, rect.min.y + 8.0), egui::pos2(edge, rect.max.y - 8.0)],
+            egui::Stroke::new(1.0, crate::theme::mix(t.panel, t.accent, 0.45)),
+        );
         if touch {
             return false;
         }
@@ -1191,6 +1215,8 @@ fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>,
         let name =
             if left { crate::tl_id!("ui.show_more_of_the_ribbon_to_the_left") } else { crate::tl_id!("ui.show_more_of_the_ribbon_to_the_right") };
         let enabled = ui.is_enabled();
+        // Its key tip scrolls the ribbon and leaves the tips up, for the commands it brings in.
+        crate::keytips::offer_keeping(ui, &resp, name);
         resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name));
         resp.on_hover_text(name).clicked()
     };
@@ -1309,9 +1335,11 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             }
             let colour = if selected { t.accent } else { t.band_text };
             painter.text(rect.center() + vec2(0.0, 1.0), Align2::CENTER_CENTER, display_name, font.clone(), colour);
-            // Alt held: the tab's key letter is shown on it, as the Alt KeyTip (issue #515).
-            if let Some(letter) = ui.input(|i| i.modifiers.alt).then(|| tab_key(name)).flatten() {
-                painter.text(rect.center_top() + vec2(0.0, 2.0), Align2::CENTER_TOP, letter.to_string(), egui::FontId::proportional(10.0), t.accent);
+            // Alt held, or the KeyTips up: the tab's key letter is shown on it (issue #515).
+            if let Some(letter) = crate::keytips::tab_letters_shown(ui.ctx()).then(|| tab_key(name)).flatten() {
+                let at = egui::pos2(rect.center().x, rect.bottom() - 5.0);
+                let over = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("keytips-layer")));
+                crate::keytips::badge(&over, at, &letter.to_string(), &egui::FontId::monospace(11.0), t);
             }
             let enabled = ui.is_enabled();
             let label = display_name.to_string();
@@ -1402,7 +1430,7 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
 
 /// The layout and visibility choices are available from both the expanded and folded ribbon.
 pub fn display_options(ui: &mut Ui, at: egui::Rect, display: Display, t: &Tokens, acts: &mut Vec<Act>) {
-    let Display { collapsed, layout, .. } = display;
+    let Display { collapsed, layout, full_screen, qat_hidden, .. } = display;
     let (rect, resp) = (at, ui.interact(at, ui.id().with("ribbon-display-options"), Sense::click()));
     if resp.hovered() {
         ui.painter().rect_filled(rect, 3.0, t.band_hover);
@@ -1425,9 +1453,12 @@ pub fn display_options(ui: &mut Ui, at: egui::Rect, display: Display, t: &Tokens
                 ui.close();
             }
         }
-        let not_built = crate::tl_id!("ui.not_built_yet");
         ui.separator();
-        ui.add_enabled(false, egui::Button::new(crate::tl_id!("ui.full_screen_mode"))).on_disabled_hover_text(not_built);
+        // The window takes the whole screen, and the same choice gives it back (issue #307).
+        if ui.selectable_label(full_screen, crate::tl_id!("ui.full_screen_mode")).clicked() {
+            acts.push(Act::ToggleFullScreen);
+            ui.close();
+        }
         if ui.selectable_label(collapsed, crate::tl_id!("ui.show_tabs_only")).clicked() {
             acts.push(Act::SetRibbonCollapsed(true));
             ui.close();
@@ -1437,7 +1468,11 @@ pub fn display_options(ui: &mut Ui, at: egui::Rect, display: Display, t: &Tokens
             ui.close();
         }
         ui.separator();
-        ui.add_enabled(false, egui::Button::new(crate::tl_id!("ui.hide_quick_access_toolbar"))).on_disabled_hover_text(not_built);
+        let qat = if qat_hidden { crate::tl_id!("ui.show_quick_access_toolbar") } else { crate::tl_id!("ui.hide_quick_access_toolbar") };
+        if ui.button(qat).clicked() {
+            acts.push(Act::ToggleQuickAccess);
+            ui.close();
+        }
     });
 }
 
@@ -1459,6 +1494,7 @@ fn ribbon_fold(ui: &mut Ui, collapsed: bool, t: &Tokens) -> egui::Response {
     let label = if collapsed { crate::tl_id!("ui.show_the_ribbon_ctrl_f1") } else { crate::tl_id!("ui.collapse_the_ribbon_ctrl_f1") }.to_string();
     let enabled = ui.is_enabled();
     let name = label.clone();
+    crate::keytips::offer(ui, &resp, &label);
     resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &name));
     resp.on_hover_text(label)
 }
@@ -1580,6 +1616,8 @@ fn big_split(ui: &mut Ui, icon: impl Into<SplitIconArg>, label: &str, tip: &str,
     main.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name.clone()));
     let options_tip = options.clone();
     open.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, options.clone()));
+    crate::keytips::offer(ui, &main, label);
+    crate::keytips::offer(ui, &open, &options_tip);
     (main.on_hover_text(tip), open.on_hover_text(options_tip))
 }
 
@@ -1710,8 +1748,14 @@ fn pictures_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) -> bool {
                 acts.push(Act::AddPicture);
                 ui.close();
             }
-            let _ = picture_menu_row(ui, Icon::Attach, crate::tl_id!("ui.from_camera"), t, false);
-            let _ = picture_menu_row(ui, Icon::Link, crate::tl_id!("ui.from_online"), t, false);
+            if picture_menu_row(ui, Icon::Video, crate::tl_id!("ui.from_camera"), t, true).clicked() {
+                acts.push(Act::PictureFromCamera);
+                ui.close();
+            }
+            if picture_menu_row(ui, Icon::Link, crate::tl_id!("ui.from_online"), t, true).clicked() {
+                acts.push(Act::PictureFromOnline);
+                ui.close();
+            }
         });
     });
     // Escape closes the list and gives the keyboard back to the part that opened it.
@@ -1813,6 +1857,7 @@ fn big_inner(ui: &mut Ui, icon: Icon, label: &str, tip: &str, menu: bool, on: bo
     let enabled = ui.is_enabled();
     // The name a test or a screen reader hears: one line, no matter how the label wraps.
     let name = label.replace('\n', " ");
+    crate::keytips::offer(ui, &resp, &name);
     resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, on, name.clone()));
     resp.on_hover_text(tip)
 }
@@ -1869,6 +1914,7 @@ fn small(ui: &mut Ui, icon: Option<Icon>, letter: &str, label: &str, tip: &str, 
     }
     let enabled = ui.is_enabled();
     let name = label.to_string();
+    crate::keytips::offer(ui, &resp, label);
     resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, on, name.clone()));
     resp.on_hover_text(tip)
 }
@@ -1889,6 +1935,7 @@ fn script_button(ui: &mut Ui, raised: bool, label: &str, on: bool, t: &Tokens) -
     painter.text(two, Align2::CENTER_CENTER, "2", egui::FontId::proportional(8.5), colour);
     let enabled = ui.is_enabled();
     let name = label.to_string();
+    crate::keytips::offer(ui, &resp, label);
     resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, on, name.clone()));
     resp.on_hover_text(label)
 }
@@ -1922,6 +1969,7 @@ fn small_check(ui: &mut Ui, label: &str, tip: &str, on: bool, t: &Tokens) -> egu
     painter.text(egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, egui::FontId::proportional(12.0), t.text);
     let enabled = ui.is_enabled();
     let name = label.to_string();
+    crate::keytips::offer(ui, &resp, label);
     resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, on, name.clone()));
     resp.on_hover_text(tip)
 }
@@ -1939,6 +1987,7 @@ fn small_labeled_icon(ui: &mut Ui, icon: Icon, label: &str, tip: &str, t: &Token
     painter.text(egui::pos2(rect.min.x + 27.0, rect.center().y), Align2::LEFT_CENTER, label, egui::FontId::proportional(12.0), t.text);
     let enabled = ui.is_enabled();
     let name = label.to_string();
+    crate::keytips::offer(ui, &resp, label);
     resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, false, name.clone()));
     resp.on_hover_text(tip)
 }
@@ -2550,6 +2599,7 @@ fn gallery(ui: &mut Ui, which: &'static str, current: &str, t: &Tokens, acts: &m
     painter.line_segment([c, egui::pos2(c.x + 4.0, c.y - 2.0)], egui::Stroke::new(1.4, ink));
     let enabled = ui.is_enabled();
     let name = if which == "styles" { crate::tl_id!("ui.more_styles") } else { crate::tl_id!("ui.more_tags") };
+    crate::keytips::offer(ui, &resp, name);
     resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name));
     let resp = resp.on_hover_text(name);
     // The list opens over the box it belongs to, as OneNote's galleries do: same left edge,
@@ -2955,6 +3005,7 @@ fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, t: &Tokens) ->
     ui.painter().galley(at, galley, color);
     let enabled = ui.is_enabled();
     let name = label.to_string();
+    crate::keytips::offer(ui, &resp, label);
     resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, current, name.clone()));
     resp
 }
@@ -3005,6 +3056,7 @@ fn tag_row(ui: &mut Ui, tag: Tag, height: f32, t: &Tokens) -> egui::Response {
     }
     let label = tag_label(tag);
     let enabled = ui.is_enabled();
+    crate::keytips::offer(ui, &resp, &label);
     let name = label;
     resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name.clone()));
     resp
@@ -3080,6 +3132,7 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
     painter.text(egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, font, t.text);
     let enabled = ui.is_enabled();
     let name = label.to_string();
+    crate::keytips::offer(ui, &resp, label);
     resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, on, name.clone()));
     resp.on_hover_text(tip)
 }
@@ -3111,6 +3164,7 @@ fn popup_button(ui: &mut Ui, glyph: impl FnOnce(&mut Ui, egui::Rect), tip: &str,
     // It alone carries the name, so the control is one node for the screen reader and for the tests.
     let whole = ui.interact(rect, ui.id().with(("popup-whole", tip)), Sense::click());
     let tip_text = tip.to_owned();
+    crate::keytips::offer(ui, &whole, tip);
     whole.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tip_text.clone()));
     let _ = (arrow_resp, glyph_resp);
     whole.on_hover_text(tip)
@@ -3332,6 +3386,7 @@ fn mark_button(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
     ribbon_icons::paint(&painter, Rect::from_center_size(rect.center(), vec2(16.0, 16.0)), mark, colour);
     let enabled = ui.is_enabled();
     let name = label.to_string();
+    crate::keytips::offer(ui, &resp, label);
     resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, on, name.clone()));
     resp.on_hover_text(tip)
 }
@@ -3855,6 +3910,7 @@ fn value_row(ui: &mut Ui, label: &str, value: &str, tip: &str, open: bool, t: &T
     chevron(&painter, egui::pos2(rect.max.x - 7.0, rect.center().y - 1.0), quiet_colour);
     let enabled = ui.is_enabled();
     let (name, said) = (label.to_string(), value.to_string());
+    crate::keytips::offer(ui, &resp, &name);
     resp.widget_info(move || {
         let mut info = egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &name);
         info.current_text_value = Some(said.clone());
@@ -4870,6 +4926,7 @@ fn shape_button(ui: &mut Ui, shape: notecraft_ink::shapes::Shape, here: bool, t:
     let at = egui::pos2(rect.min.x + 24.0, rect.center().y);
     let shape_label = crate::tl!(shape.label());
     ui.painter().text(at, egui::Align2::LEFT_CENTER, shape_label, egui::FontId::proportional(11.5), t.text);
+    crate::keytips::offer(ui, &resp, shape_label);
     let enabled = ui.is_enabled();
     resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, here, shape_label));
     resp.on_hover_text(crate::i18n::format_message_id("ui.shape_drag_on_the_page_to_draw_one", &[(crate::tl_id!("ui.shape"), shape_label)]))
@@ -4897,6 +4954,24 @@ fn review_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             acts.push(Act::Thesaurus);
         }
         proofing_language_menu(ui, view, t, acts);
+    });
+    // Translate has a group of its own beside Proofing, whose Language button picks the language
+    // spelling is checked in (issue #521).
+    group(ui, crate::tl_id!("ui.translation_group"), t, |ui| {
+        let translate = ui
+            .add_enabled_ui(view.has_page, |ui| big_menu(ui, Icon::Language, crate::tl_id!("ui.translate"), crate::tl_id!("ui.translate_tip"), t))
+            .inner;
+        egui::Popup::menu(&translate).show(|ui| {
+            ui.set_min_width(200.0);
+            if ui.button(crate::tl_id!("ui.translate_selection")).clicked() {
+                acts.push(Act::Translate { page: false });
+                ui.close();
+            }
+            if ui.button(crate::tl_id!("ui.translate_page")).clicked() {
+                acts.push(Act::Translate { page: true });
+                ui.close();
+            }
+        });
     });
     group(ui, crate::tl_id!("ui.accessibility"), t, |ui| {
         let resp = ui

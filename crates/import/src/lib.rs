@@ -1006,6 +1006,31 @@ mod tests {
         assert!(body.contains("Movie to see: Movie"), "{body}");
     }
 
+    /// Issue #575: the imported tags are found by Find Tags in both page formats: the To Do pair
+    /// with its ticks, and a built-in tag by its own tag.
+    #[test]
+    fn imported_tags_are_found_by_find_tags_in_both_formats() {
+        for format in [PageFormat::Html, PageFormat::Cmgfm] {
+            let t = TempDir::new("import-tags-found");
+            let (src, dest) = (t.path().join("src"), t.path().join("dest"));
+            fs::create_dir_all(&src).expect("src");
+            let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tags/tags-and-todo.one");
+            fs::copy(&fixture, src.join("tags-and-todo.one")).expect("copy the fixture");
+            let mut options = Options::new(&src, &dest);
+            options.format = format;
+            run(&options, &mut quiet).expect("import");
+            let found = notecraft_store::tags::find(std::slice::from_ref(&dest), false, notecraft_store::tags::MAX);
+            let lines: Vec<(notecraft_model::Tag, String, Option<bool>)> = found.into_iter().map(|t| (t.tag, t.text, t.done)).collect();
+            for (tag, text, done) in [
+                (notecraft_model::Tag::ToDo, "Todo", Some(false)),
+                (notecraft_model::Tag::ToDo, "Done", Some(true)),
+                (notecraft_model::Tag::Important, "Important", None),
+            ] {
+                assert!(lines.iter().any(|(t, w, d)| *t == tag && w == text && *d == done), "{format:?}: {tag:?} {text} in {lines:?}");
+            }
+        }
+    }
+
     #[test]
     fn a_section_without_tags_is_not_read_by_the_tag_reader() {
         // A section the tag reader cannot read, or reads without tags, is left to the other reader.

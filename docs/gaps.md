@@ -58,6 +58,9 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
 
 The phone-width layout (`crates/ui-egui/src/compact.rs`, issue #12) applies to any window
 narrower than 600 points, on Android, a narrow desktop window or the browser build on a phone.
+In the browser build a finger pans the page and a tap places the caret, as on Android (issue
+#668); before, the web shell passed a finger on as a mouse, so a drag selected or drew. The
+browser build has not been tried on a physical phone.
 
 ## Product
 
@@ -125,7 +128,11 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   Not checked: placement against OneNote side by side, ink inside outlines, and replay order.
   The tests use ink built by the test writer; one real three-page section was imported by
   hand. Not carried: recognised text of handwriting.
-  Still missing: tags, page dates and importing password-protected sections.
+  Tags come over in a section of text and tables (issue #575): To Do and Done become task boxes
+  with their ticks, the built-in tags NoteCraft has become their marks, and other tags keep
+  their names as words; Find Tags finds them in both page formats. A section that also has
+  pictures, attached files or ink is read by the reader that carries those, which does not keep
+  its tags yet. Still missing: page dates and importing password-protected sections.
   Underline and equation structure have nowhere to go in the page formats.
 - **Equations are KaTeX's TeX, not all of LaTeX.** No packages, no chemistry (`\ce`), no TikZ, and
   no visual formula editor. The engine (RaTeX) is young and has one main author; it is pinned to
@@ -826,8 +833,9 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   while recording are tied to their moment with Linked Notes' `recording` sources
   (`assets/<name>#t=<seconds>`); opening one in the Linked Notes pane plays the recording from
   there. Clicking a WAV link plays it in a bar with Play, Pause, a position slider and Close;
-  videos open in the system's player. **Not built:** playing video inside NoteCraft, and
-  recording in a browser or on Android, where the buttons say to use the device's own app.
+  a video beside the page plays in a player over the page (issue #548; see Online Video below).
+  **Not built:** recording in a browser or on Android, where the buttons say to use the device's
+  own app.
 - **Stickers** opens a gallery of twelve stickers drawn for NoteCraft (plain SVG shapes,
   no text; `ATTRIBUTION.md`); the one picked is copied into the page's folder
   (`assets/sticker-<name>.svg`, one file however often it is used) and put under the caret's
@@ -848,8 +856,16 @@ narrower than 600 points, on Android, a narrow desktop window or the browser bui
   containers: it does not open a gap between two lines inside one box.
 - **Insert > Online Video** puts a link to the video at the caret (issue #284): YouTube and
   Vimeo addresses are tidied to their watch page, any other `https` address is kept as it was
-  pasted. Nothing is embedded, loaded or played in the window; the video opens in the browser
-  when the link is clicked. No preview picture is kept.
+  pasted. Nothing is embedded or loaded when the page opens. A link to YouTube, Vimeo or any
+  other site's watch page opens in the browser. A link straight to a video file (`https`, ending
+  in `.mp4`, `.webm` and the like), and a video file beside the page, open in NoteCraft's player
+  over the page instead (issue #548): it reads or fetches nothing until Play is pressed, then
+  downloads HTTPS video files to temporary storage using verified TLS (up to 128 MiB, with no
+  redirects). FFmpeg plays the pictures and FFplay follows the displayed picture for sound. The
+  player has Pause, a position bar, and Open outside NoteCraft. If a download is too large,
+  redirects, or cannot be verified, open it outside NoteCraft instead. Desktop only; no player
+  settings or preview picture are saved with the page.
+  Not checked by the tests: playback with a real FFmpeg (the tests feed the player pictures).
 - **View > Immersive Reader** shows the open page as plain reading with text size, line
   spacing and a line focus (issue #299). Boxes are read in the order the page keeps them;
   pictures are named by their description and handwriting is said to be there but not shown.
