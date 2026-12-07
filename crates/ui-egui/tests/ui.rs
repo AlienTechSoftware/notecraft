@@ -9300,7 +9300,7 @@ fn clicking_a_grouped_picture_selects_and_deletes_its_group() {
     notecraft_store::page::set_containers(
         &s.md_page,
         &[
-            Container { group: 6, ..Container::new(0.0, 0.0, 300.0, 1) },
+            Container { group: 6, ..Container::new(40.0, 55.0, 300.0, 1) },
             Container { group: 6, ..Container::new(400.0, 60.0, 200.0, 1) },
             Container::new(400.0, 300.0, 200.0, 1),
         ],
@@ -9308,9 +9308,25 @@ fn clicking_a_grouped_picture_selects_and_deletes_its_group() {
     .expect("arrange the group and one unrelated box");
     ask(&mut h, "ui.open", json!({"path": md})).expect("open the group");
     settle(&mut h);
-    let ox = page_origin(&mut h).x;
+    // A rectangle picks up the picture's group and one additional, ungrouped box.
+    draw_through(&mut h, &[(10.0, 10.0), (650.0, 400.0)]);
+    let picked = look_at(&mut h);
+    assert_eq!(picked["page"]["selectedContainers"], json!([0, 1, 2]));
+    let origin = page_origin(&mut h);
     let header = h.query_all_by_label_contains("Add emoji to block").next().expect("picture block header").rect();
-    ask(&mut h, "ui.click", json!({"x": ox + 120.0, "y": header.bottom() + 16.0})).expect("click picture");
+    let y = header.bottom() - origin.y + 16.0;
+    draw_through(&mut h, &[(160.0, y), (190.0, y), (220.0, y)]);
+    let moved = look_at(&mut h);
+    let xs: Vec<_> = moved["page"]["containers"].as_array().expect("moved boxes").iter().map(|b| b["x"].as_f64().expect("box x")).collect();
+    let dx = xs[0] - 40.0;
+    assert!(dx > 35.0, "the picture moved: {xs:?}");
+    assert!((xs[1] - 400.0 - dx).abs() < 0.01, "the grouped box moved: {xs:?}");
+    assert!((xs[2] - 400.0 - dx).abs() < 0.01, "the additional picked box moved: {xs:?}");
+
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("clear rectangle selection");
+    settle(&mut h);
+    let header = h.query_all_by_label_contains("Add emoji to block").next().expect("picture block header").rect();
+    ask(&mut h, "ui.click", json!({"x": origin.x as f64 + 160.0 + dx, "y": header.bottom() + 16.0})).expect("click picture");
     settle(&mut h);
     let page = &look_at(&mut h)["page"];
     assert_eq!(page["selectedContainers"], json!([0, 1]), "picture selects its group: {page}");

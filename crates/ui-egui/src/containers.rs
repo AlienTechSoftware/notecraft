@@ -790,7 +790,9 @@ pub fn show(
                         picture_clicked(ui, blocks, page_dir, *block, &mut out.changed.link);
                     }
                     if !body.secondary_clicked() && b.group != 0 {
-                        group = grouped_with(boxes, i);
+                        if !body.dragged() || !group.contains(&i) {
+                            group = grouped_with(boxes, i);
+                        }
                         sel = Some(i);
                         object_sel = None;
                     } else {
@@ -852,7 +854,9 @@ pub fn show(
                 picture_clicked(ui, blocks, page_dir, range.start, &mut out.changed.link);
             }
             if !response.secondary_clicked() && b.group != 0 {
-                group = grouped_with(boxes, i);
+                if !response.dragged() || !group.contains(&i) {
+                    group = grouped_with(boxes, i);
+                }
                 sel = Some(i);
                 object_sel = None;
             } else {

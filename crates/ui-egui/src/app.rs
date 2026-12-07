@@ -15239,6 +15239,7 @@ impl NoteCraftApp {
                                             ink_changed |= pad.delete_held();
                                             crate::containers::select_boxes(ui.ctx(), &ed.dir, &[]);
                                             ed.caret = None;
+                                            ed.across = None;
                                             // The box renderer can discard abandoned blank boxes.
                                             // Remove the selection before that can renumber it.
                                             for i in boxes.into_iter().rev() {
