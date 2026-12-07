@@ -160,6 +160,11 @@ pub(crate) fn expand_selection(ctx: &egui::Context, page: &std::path::Path, pick
     }
 }
 
+/// The most a picked set can move left or up without any box crossing the page origin.
+pub(crate) fn minimum_shift(boxes: &[Container], picked: &[usize]) -> (f32, f32) {
+    picked.iter().filter_map(|&i| boxes.get(i)).fold((f32::NEG_INFINITY, f32::NEG_INFINITY), |(x, y), b| (x.max(-b.x), y.max(-b.y)))
+}
+
 /// The boxes grouped with box `i` (#738), itself among them, when there are two or more; empty
 /// when it is in no group or alone in its group, which is then not a group of boxes to select.
 fn grouped_with(boxes: &[Container], i: usize) -> Vec<usize> {
@@ -828,10 +833,11 @@ pub fn show(
                             *caret = None;
                             out.changed.caret = true;
                         }
+                        let (min_dx, min_dy) = minimum_shift(boxes, if persistent_group { &group } else { &[] });
                         if let Some(c) = boxes.get_mut(i) {
                             let old = *c;
                             let to = moved_to(ui, picture_grab_id(ui, *block), area.min, (old.x, old.y), body.drag_started(), zoom, pull, snap);
-                            *c = old.at(to.0, to.1);
+                            *c = old.at(to.0.max(old.x + min_dx), to.1.max(old.y + min_dy));
                             if persistent_group {
                                 let delta = (c.x - old.x, c.y - old.y);
                                 group_shift = Some((i, delta.0, delta.1));
@@ -964,10 +970,11 @@ pub fn show(
                 *caret = None;
                 out.changed.caret = true;
             }
+            let (min_dx, min_dy) = minimum_shift(boxes, if persistent_group { &group } else { &[] });
             if let Some(c) = boxes.get_mut(i) {
                 let old = *c;
                 let to = moved_to(ui, picture_grab_id(ui, range.start), area.min, (old.x, old.y), response.drag_started(), zoom, pull, snap);
-                *c = old.at(to.0, to.1);
+                *c = old.at(to.0.max(old.x + min_dx), to.1.max(old.y + min_dy));
                 if persistent_group {
                     let delta = (c.x - old.x, c.y - old.y);
                     group_shift = Some((i, delta.0, delta.1));
@@ -1057,11 +1064,12 @@ pub fn show(
         if drag.dragged() {
             let d = drag.drag_delta();
             let pull = scroll_at_edges(ui, area.min.y, zoom);
+            let (min_dx, min_dy) = minimum_shift(boxes, if group.contains(&i) { &group } else { &[] });
             if let Some(c) = boxes.get_mut(i) {
                 let old = *c;
                 let (requested_x, requested_y) =
                     moved_to(ui, ui.id().with(("grab", i)), area.min, (old.x, old.y), drag.drag_started(), zoom, pull, snap);
-                let moved = old.at(requested_x, requested_y);
+                let moved = old.at(requested_x.max(old.x + min_dx), requested_y.max(old.y + min_dy));
                 log::debug!(
                     "CONTAINER_MOVE: container={i} delta_screen=({:.2},{:.2}) delta_page=({:.2},{:.2}) old=({:.2},{:.2}) requested=({requested_x:.2},{requested_y:.2}) stored=({:.2},{:.2}) clamped_x={} clamped_y={}",
                     d.x,

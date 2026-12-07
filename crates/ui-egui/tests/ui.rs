@@ -6951,7 +6951,7 @@ fn grouped_boxes_and_ink_are_picked_up_and_moved_as_one_until_ungrouped() {
     let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 900.0));
     settle(&mut h);
     let section = s.md_page.parent().expect("the section").to_string_lossy().into_owned();
-    let html = "<div class=\"nc-box\" data-x=\"40\" data-y=\"60\" data-width=\"200\" style=\"position:absolute;left:40px;top:60px;width:200px\">\n<p>first</p>\n</div>\n<div class=\"nc-box\" data-x=\"40\" data-y=\"300\" data-width=\"200\" style=\"position:absolute;left:40px;top:300px;width:200px\">\n<p>second</p>\n</div>\n";
+    let html = "<div class=\"nc-box\" data-x=\"40\" data-y=\"60\" data-width=\"200\" style=\"position:absolute;left:40px;top:60px;width:200px\">\n<p>first</p>\n</div>\n<div class=\"nc-box\" data-x=\"80\" data-y=\"300\" data-width=\"200\" style=\"position:absolute;left:80px;top:300px;width:200px\">\n<p>second</p>\n</div>\n";
     let made = ask(
         &mut h,
         "engine.execute",
@@ -7034,6 +7034,26 @@ fn grouped_boxes_and_ink_are_picked_up_and_moved_as_one_until_ungrouped() {
     let b1 = moved["ink"]["bounds"][1].as_f64().unwrap_or(f64::NAN);
     assert!((b1 - b0 - 100.0).abs() < 1.0, "and the writing: {b0} -> {b1}");
     assert_eq!(groups(&moved), groups(&grouped), "still one group");
+
+    // Moving ink left stops the entire group when the leftmost box reaches the origin.
+    let x_before = moved["ink"]["bounds"][0].as_f64().expect("ink x before moving");
+    click(&mut h, away);
+    h.get_by_label("Select").click();
+    settle(&mut h);
+    drag(&mut h, egui::pos2(ox + 450.0, oy + 200.0), egui::pos2(ox + 330.0, oy + 200.0));
+    let boundary = look_at(&mut h);
+    assert_eq!(boundary["page"]["containers"][0]["x"], json!(0.0), "leftmost box stops at the page edge");
+    assert_eq!(boundary["page"]["containers"][1]["x"], json!(40.0), "the right box keeps its offset");
+    let x_after = boundary["ink"]["bounds"][0].as_f64().expect("ink x at the boundary");
+    assert!((x_before - x_after - 40.0).abs() < 1.0, "ink stops with its boxes: {x_before} -> {x_after}");
+    h.get_by_label("Type").click();
+    settle(&mut h);
+
+    // Dragging the right box into the boundary cannot move it on its own either.
+    drag(&mut h, strip(400.0), strip(400.0) - egui::vec2(65.0, 0.0));
+    let blocked = look_at(&mut h);
+    assert_eq!(blocked["page"]["containers"][1]["x"], json!(40.0), "right box stops with its group");
+    assert_eq!(blocked["ink"]["bounds"][0], boundary["ink"]["bounds"][0], "writing stays with the boxes");
 
     // The group is kept with the page: opened again, it is still there.
     click(&mut h, away);

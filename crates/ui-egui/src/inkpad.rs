@@ -807,7 +807,16 @@ fn held_delete_button(ui: &Ui, held_box: egui::Rect, body: egui::Rect, t: &Token
 /// Held ink in the ordinary pointer (a selection box picked it up): a drag inside its box moves
 /// it, one on a corner stretches it, Delete throws it away and Escape lets go. Only the box
 /// takes the pointer, so the words and boxes around it are as they always are.
-fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32, modal_owns_keys: bool, t: &Tokens) -> bool {
+fn held_in_write(
+    ui: &mut Ui,
+    body: egui::Rect,
+    origin: egui::Pos2,
+    pad: &mut Pad,
+    zoom: f32,
+    modal_owns_keys: bool,
+    t: &Tokens,
+    (min_dx, min_dy): (f32, f32),
+) -> bool {
     let (Some(b), Some(held_box)) = (pick::bounds(&pad.drawing, &pad.held), held_box(pad, origin, zoom)) else {
         pad.let_go();
         ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
@@ -869,7 +878,9 @@ fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pa
             match grab {
                 Grab::PickOnly => {}
                 Grab::Move => {
-                    let step = (x0 + dx - now.0, y0 + dy - now.1);
+                    // Boxes moving with the ink cannot cross the page origin. Stop the
+                    // whole selection at the first such edge rather than separating it.
+                    let step = ((x0 + dx - now.0).max(min_dx), (y0 + dy - now.1).max(min_dy));
                     pick::move_by(&mut pad.drawing, &pad.held, step.0, step.1);
                     pad.shift = (pad.shift.0 + step.0, pad.shift.1 + step.1);
                 }
@@ -926,6 +937,7 @@ pub fn show(
     t: &Tokens,
     zoom: f32,
     modal_owns_keys: bool,
+    minimum_box_shift: (f32, f32),
 ) -> bool {
     use crate::ribbon::Pointer;
     let dark_page = crate::theme::luminance(t.editor) < DARK_PAGE;
@@ -1063,7 +1075,7 @@ pub fn show(
         if pad.held.is_empty() {
             ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
         } else {
-            changed |= held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t);
+            changed |= held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t, minimum_box_shift);
         }
         pad.dirty |= changed;
         pad.touched |= changed;
@@ -1116,7 +1128,7 @@ pub fn show(
         if pad.held.is_empty() {
             ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
         } else {
-            held_changed = held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t);
+            held_changed = held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t, minimum_box_shift);
         }
     }
     // Not egui's drag, which only begins once the pointer has travelled far enough: a pen
