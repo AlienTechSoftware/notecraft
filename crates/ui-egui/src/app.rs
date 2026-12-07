@@ -2658,6 +2658,7 @@ impl NoteCraftApp {
             picture_job: None,
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             video: None,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             screen_clip: None,
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             recording: None,
