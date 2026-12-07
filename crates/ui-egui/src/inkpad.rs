@@ -175,6 +175,9 @@ pub struct Pad {
     /// How far held ink was moved by hand in the ordinary pointer since the window last asked,
     /// in page points: the boxes picked up with it follow ([`Pad::take_shift`]).
     shift: (f32, f32),
+    /// The current boxes' shared translation limit, in page points, set before drawing.
+    /// None when no boxes share the ink's movement.
+    pub(crate) minimum_box_shift: Option<(f32, f32)>,
     /// The pointer press whose ink translation also moved page boxes.
     pub(crate) box_move_press: Option<u64>,
     /// The strokes as they were after the last finished change, and before each change the ones
@@ -255,6 +258,7 @@ impl Pad {
             shape_from: None,
             grabbed: None,
             shift: (0.0, 0.0),
+            minimum_box_shift: None,
             box_move_press: None,
             kept: Vec::new(),
             undo_steps: Vec::new(),
@@ -807,16 +811,7 @@ fn held_delete_button(ui: &Ui, held_box: egui::Rect, body: egui::Rect, t: &Token
 /// Held ink in the ordinary pointer (a selection box picked it up): a drag inside its box moves
 /// it, one on a corner stretches it, Delete throws it away and Escape lets go. Only the box
 /// takes the pointer, so the words and boxes around it are as they always are.
-fn held_in_write(
-    ui: &mut Ui,
-    body: egui::Rect,
-    origin: egui::Pos2,
-    pad: &mut Pad,
-    zoom: f32,
-    modal_owns_keys: bool,
-    t: &Tokens,
-    (min_dx, min_dy): (f32, f32),
-) -> bool {
+fn held_in_write(ui: &mut Ui, body: egui::Rect, origin: egui::Pos2, pad: &mut Pad, zoom: f32, modal_owns_keys: bool, t: &Tokens) -> bool {
     let (Some(b), Some(held_box)) = (pick::bounds(&pad.drawing, &pad.held), held_box(pad, origin, zoom)) else {
         pad.let_go();
         ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
@@ -880,6 +875,7 @@ fn held_in_write(
                 Grab::Move => {
                     // Boxes moving with the ink cannot cross the page origin. Stop the
                     // whole selection at the first such edge rather than separating it.
+                    let (min_dx, min_dy) = pad.minimum_box_shift.unwrap_or((f32::NEG_INFINITY, f32::NEG_INFINITY));
                     let step = ((x0 + dx - now.0).max(min_dx), (y0 + dy - now.1).max(min_dy));
                     pick::move_by(&mut pad.drawing, &pad.held, step.0, step.1);
                     pad.shift = (pad.shift.0 + step.0, pad.shift.1 + step.1);
@@ -937,7 +933,6 @@ pub fn show(
     t: &Tokens,
     zoom: f32,
     modal_owns_keys: bool,
-    minimum_box_shift: (f32, f32),
 ) -> bool {
     use crate::ribbon::Pointer;
     let dark_page = crate::theme::luminance(t.editor) < DARK_PAGE;
@@ -1075,7 +1070,7 @@ pub fn show(
         if pad.held.is_empty() {
             ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
         } else {
-            changed |= held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t, minimum_box_shift);
+            changed |= held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t);
         }
         pad.dirty |= changed;
         pad.touched |= changed;
@@ -1128,7 +1123,7 @@ pub fn show(
         if pad.held.is_empty() {
             ui.data_mut(|d| d.remove::<egui::Rect>(held_area_id()));
         } else {
-            held_changed = held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t, minimum_box_shift);
+            held_changed = held_in_write(ui, body, origin, pad, zoom, modal_owns_keys, t);
         }
     }
     // Not egui's drag, which only begins once the pointer has travelled far enough: a pen
@@ -1302,6 +1297,7 @@ fn pick_stroke(ui: &mut Ui, hit: egui::Rect, origin: egui::Pos2, pad: &mut Pad, 
         // of the ink: Delete then takes only the stroke, not a picture or box still selected.
         pad.held = vec![i];
         crate::containers::let_go_of_selection(&ctx);
+        pad.minimum_box_shift = None;
     }
     let (_, whole_ink) = notecraft_model::group::expand(&[], &pad.stroke_groups(), &[], &pad.held);
     pad.held = whole_ink;

@@ -9312,7 +9312,7 @@ fn clicking_a_grouped_picture_selects_and_deletes_its_group() {
         "engine.execute",
         json!({
             "command": "page.save",
-            "params": {"path": md, "body": "![the koala](assets/koala.png)\n\nGrouped words.\n\nUnrelated words.\n"},
+            "params": {"path": md, "body": "![the koala](assets/koala.png)\n\nGrouped words.\n\n![another koala](assets/koala.png)\n"},
         }),
     )
     .expect("write grouped picture and words");
@@ -9351,6 +9351,16 @@ fn clicking_a_grouped_picture_selects_and_deletes_its_group() {
     let page = &look_at(&mut h)["page"];
     assert_eq!(page["selectedContainers"], json!([0, 1]), "picture selects its group: {page}");
     assert!(page["selectedImage"].is_null(), "not a separate object selection: {page}");
+    let unrelated = h.query_all_by_label_contains("Add emoji to block").nth(2).expect("unrelated picture block header").rect();
+    ask(&mut h, "ui.click", json!({"x": xs[2] + origin.x as f64 + 70.0, "y": unrelated.bottom() + 16.0})).expect("select the unrelated picture");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["page"]["selectedImage"], json!(2));
+    ask(&mut h, "ui.click", json!({"x": xs[1] + origin.x as f64 + 100.0, "y": origin.y + 60.0 + HEADER_ROW + 7.0}))
+        .expect("pick the grouped text box by its strip");
+    settle(&mut h);
+    let switched = &look_at(&mut h)["page"];
+    assert_eq!(switched["selectedContainers"], json!([0, 1]), "strip selects the group: {switched}");
+    assert!(switched["selectedImage"].is_null(), "strip clears the old picture selection: {switched}");
     ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete group");
     settle(&mut h);
     let state = look_at(&mut h);

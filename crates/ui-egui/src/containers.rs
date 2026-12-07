@@ -939,6 +939,7 @@ pub fn show(
             group = grouped_with(boxes, i);
             sel = Some(i);
             *caret = None;
+            object_sel = None;
             out.changed.caret = true;
         }
         if right_here {
@@ -1045,6 +1046,7 @@ pub fn show(
             group = grouped_with(boxes, i);
             sel = Some(i);
             *caret = None;
+            object_sel = None;
             out.changed.caret = true;
         }
         if drag.drag_started() || drag.dragged() || drag.drag_stopped() {
@@ -1393,6 +1395,9 @@ pub fn show(
                 None => members.push(i),
             }
             members.sort_unstable();
+            if !members.is_empty() {
+                object_sel = None;
+            }
         }
         match members.as_slice() {
             [] => {
