@@ -19,7 +19,7 @@ of these desktop apps by itself:
 | Provider | Windows | macOS | Linux |
 |---|---|---|---|
 | OneDrive | the `OneDrive`, `OneDriveConsumer` and `OneDriveCommercial` variables the app sets | `~/Library/CloudStorage/OneDrive-*` | `sync_dir` in `~/.config/onedrive/config` (the open source `onedrive` client), else `~/OneDrive` |
-| Google Drive | `My Drive` on the Google Drive for desktop drive (`G:` by default), or `~/My Drive` when mirrored | `~/Library/CloudStorage/GoogleDrive-*/My Drive` | no official app; `~/GoogleDrive` or `~/Google Drive` (rclone, Insync) |
+| Google Drive | `My Drive` on the Google Drive for desktop drive (`G:` by default), or `~/My Drive` when mirrored | `~/Library/CloudStorage/GoogleDrive-*/My Drive` | no official app; `~/Insync/<account>/Google Drive` or `My Drive` (Insync), else `~/GoogleDrive` or `~/Google Drive` (rclone) |
 | Dropbox | `personal` and `business` paths in `%APPDATA%\Dropbox\info.json` or `%LOCALAPPDATA%\Dropbox\info.json`, else `~/Dropbox` | `~/.dropbox/info.json`, `~/Library/CloudStorage/Dropbox*`, else `~/Dropbox` | `~/.dropbox/info.json`, else `~/Dropbox` |
 | kDrive (Infomaniak) | `~/kDrive` | `~/Library/CloudStorage/kDrive*`, `~/kDrive` | `~/kDrive` |
 | Nextcloud | every `localPath` in `%APPDATA%\Nextcloud\nextcloud.cfg`, else `~/Nextcloud` | `~/Library/Preferences/Nextcloud/nextcloud.cfg`, `~/Library/CloudStorage/Nextcloud*`, else `~/Nextcloud` | `~/.config/Nextcloud/nextcloud.cfg`, else `~/Nextcloud` |

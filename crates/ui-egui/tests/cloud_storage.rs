@@ -109,10 +109,15 @@ fn file_info_says_which_cloud_a_notebook_is_stored_in() {
     let t = TempDir::new("ui-cloud-info");
     let cloud = home_with_clouds(&t);
     let in_dropbox = notebook(&cloud[0].path.join("recipes"), "Recipes");
+    // A notebook opened from a cloud folder is known by its canonical path, which on Windows
+    // starts `\\?\`, while the cloud folder came from a variable or config file without it.
+    let mut opened = notebook(&cloud[1].path.join("minutes"), "Minutes");
+    opened.path = std::fs::canonicalize(&opened.path).expect("canonical path");
     let local = notebook(&t.path().join("local").join("diary"), "Diary");
-    let mut h = file_screen("Info", vec![in_dropbox, local], cloud);
+    let mut h = file_screen("Info", vec![in_dropbox, opened, local], cloud);
     h.run();
     assert!(h.query_by_label("Stored in Dropbox").is_some());
+    assert!(h.query_by_label("Stored in Nextcloud (Team docs)").is_some());
     assert!(h.query_by_label("Local notebook").is_some());
 }
 

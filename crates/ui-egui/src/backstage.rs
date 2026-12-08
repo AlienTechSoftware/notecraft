@@ -631,8 +631,11 @@ fn new_page(
     if ui.button(crate::tl_id!("ui.new_notebook")).clicked() {
         acts.push(Act::NewNotebook);
     }
-    ui.add_space(14.0);
-    cloud_buttons(ui, cloud, "ui.new_notebook_in_name", Act::NewNotebookIn, show_path, t, acts);
+    // Android and the browser have no cloud folders to find (see File > Open).
+    if !cfg!(any(target_arch = "wasm32", target_os = "android")) {
+        ui.add_space(14.0);
+        cloud_buttons(ui, cloud, "ui.new_notebook_in_name", Act::NewNotebookIn, show_path, t, acts);
+    }
 }
 
 fn open_page(

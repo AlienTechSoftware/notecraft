@@ -172,11 +172,16 @@ pub fn detect(env: &Env) -> Vec<CloudFolder> {
             let label =
                 path.file_name().map(|n| n.to_string_lossy().into_owned()).filter(|n| !n.is_empty()).unwrap_or_else(|| path.display().to_string());
             let label = match provider {
-                // `My Drive` says nothing; the account folder above it names the account.
-                Provider::GoogleDrive if label == "My Drive" => match path.parent() {
-                    Some(parent) => parent.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| parent.display().to_string()),
-                    None => label,
-                },
+                // `My Drive` says nothing; the account folder above it names the account. So
+                // does Insync's, above its `Google Drive`.
+                Provider::GoogleDrive
+                    if label == "My Drive" || path.parent().and_then(Path::parent).and_then(Path::file_name).is_some_and(|n| n == "Insync") =>
+                {
+                    match path.parent() {
+                        Some(parent) => parent.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| parent.display().to_string()),
+                        None => label,
+                    }
+                }
                 _ => label,
             };
             out.push(CloudFolder { provider, label, path });
@@ -188,7 +193,32 @@ pub fn detect(env: &Env) -> Vec<CloudFolder> {
 /// The cloud folder of this machine that a path is inside, if any: a notebook kept in Dropbox
 /// says so in File > Info.
 pub fn containing<'a>(folders: &'a [CloudFolder], path: &Path) -> Option<&'a CloudFolder> {
-    folders.iter().filter(|f| path.starts_with(&f.path)).max_by_key(|f| f.path.components().count())
+    let path = comparable(path);
+    folders
+        .iter()
+        .filter(|f| {
+            let folder = comparable(&f.path);
+            path == folder || path.strip_prefix(&folder).is_some_and(|rest| rest.starts_with('/'))
+        })
+        .max_by_key(|f| f.path.components().count())
+}
+
+/// A path as text that two spellings of one folder share, without touching the disk (File >
+/// Info draws every frame). The engine opens notebooks by their canonical path, which Windows
+/// writes as `\\?\C:\...` or `\\?\UNC\server\...`, while the cloud folders come from variables
+/// and config files as `C:\...`; and Windows paths ignore letter case.
+fn comparable(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('\\', "/");
+    let text = if let Some(rest) = text.strip_prefix("//?/UNC/") {
+        format!("//{rest}")
+    } else if let Some(rest) = text.strip_prefix("//?/") {
+        rest.to_string()
+    } else {
+        text
+    };
+    let text = text.trim_end_matches('/').to_string();
+    let windows = text.starts_with("//") || text.as_bytes().get(1) == Some(&b':');
+    if windows { text.to_lowercase() } else { text }
 }
 
 fn same_folder(a: &Path, b: &Path) -> bool {
@@ -228,9 +258,15 @@ fn candidates(provider: Provider, env: &Env) -> Vec<PathBuf> {
             c.push(home.join("My Drive"));
             c.push(home.join("Google Drive"));
         }
-        // No official client on Linux; `Google Drive` is the usual name for an rclone or
-        // insync folder.
+        // No official client on Linux. Insync keeps each account in `~/Insync/<account>`;
+        // `Google Drive` is the usual name for an rclone folder.
         (Provider::GoogleDrive, Platform::Linux) => {
+            let mut accounts: Vec<PathBuf> = std::fs::read_dir(home.join("Insync")).into_iter().flatten().flatten().map(|e| e.path()).collect();
+            accounts.sort();
+            for account in accounts {
+                c.push(account.join("Google Drive"));
+                c.push(account.join("My Drive"));
+            }
             c.push(home.join("GoogleDrive"));
             c.push(home.join("Google Drive"));
         }
@@ -489,6 +525,37 @@ mod tests {
         assert_eq!(containing(&folders, Path::new("/c/Dropbox/Notes")).map(|f| f.provider), Some(Provider::Dropbox));
         assert_eq!(containing(&folders, Path::new("/c/Notes")).map(|f| f.provider), Some(Provider::Nextcloud));
         assert_eq!(containing(&folders, Path::new("/elsewhere")), None);
+    }
+
+    /// A notebook opened by the engine has a canonical path, which Windows writes as `\\?\C:\...`;
+    /// it is still in the OneDrive folder its variable names as `C:\...`, whatever the letter case.
+    #[test]
+    fn a_canonical_windows_path_is_placed_in_its_cloud_folder() {
+        let onedrive = CloudFolder { provider: Provider::OneDrive, label: "OneDrive".into(), path: PathBuf::from(r"C:\Users\me\OneDrive") };
+        let share = CloudFolder { provider: Provider::Nextcloud, label: "Team".into(), path: PathBuf::from(r"\\server\team") };
+        let folders = [onedrive, share];
+        let placed = |p: &str| containing(&folders, Path::new(p)).map(|f| f.provider);
+        assert_eq!(placed(r"\\?\C:\Users\me\OneDrive\Notes"), Some(Provider::OneDrive));
+        assert_eq!(placed(r"\\?\c:\users\ME\onedrive\Notes"), Some(Provider::OneDrive));
+        assert_eq!(placed(r"C:\Users\me\OneDrive"), Some(Provider::OneDrive));
+        assert_eq!(placed(r"\\?\UNC\server\team\Notes"), Some(Provider::Nextcloud));
+        assert_eq!(placed(r"\\?\C:\Users\me\OneDriveOld\Notes"), None);
+        assert_eq!(placed(r"\\?\D:\Users\me\OneDrive\Notes"), None);
+    }
+
+    /// Insync, the usual Google Drive app on Linux, keeps each account under `~/Insync/<account>`.
+    #[test]
+    fn insync_google_drive_folders_are_found_on_linux() {
+        let temp = TempDir::new("cloud-insync");
+        let home = temp.path();
+        let mine = mkdir(&home.join("Insync").join("me@example.com").join("Google Drive"));
+        let work = mkdir(&home.join("Insync").join("work@example.com").join("My Drive"));
+        let folders = detect(&env(Platform::Linux, home));
+        let got: Vec<(Provider, PathBuf, String)> = folders.into_iter().map(|f| (f.provider, f.path, f.label)).collect();
+        assert_eq!(
+            got,
+            vec![(Provider::GoogleDrive, mine, "me@example.com".to_string()), (Provider::GoogleDrive, work, "work@example.com".to_string()),]
+        );
     }
 
     #[test]
