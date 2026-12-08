@@ -98,13 +98,18 @@ wait_for_window() {
 # Keeps what a hung start leaves behind: NoteCraft's log and, where the device allows it, the
 # native stack of each of its threads (smoke-hang-*.txt, uploaded with the report).
 HANGS=0
+apk_id="$(basename -- "$APK" .apk)"
+apk_id="${apk_id//[^a-zA-Z0-9._-]/_}"
+# Both APKs use the same emulator and artifact directory, and local runs can reuse them.
+HANG_PREFIX="smoke-hang-$arch-${apk_id:0:80}-${WORK##*.}"
 keep_hang() {
-    local pid prefix
+    local pid pids prefix
     HANGS=$((HANGS + 1))
-    prefix="$DIST/smoke-hang-$arch-$HANGS"
+    prefix="$DIST/$HANG_PREFIX-$HANGS"
     save_logcat "$prefix-logcat.txt"
-    pid="$(adb shell pidof "$PACKAGE" | tr -d '\r')"
-    if [[ -n "$pid" ]]; then
+    pids="$(adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\r' || true)"
+    read -r pid _ <<< "$pids"
+    if [[ "$pid" =~ ^[0-9]+$ ]]; then
         # The emulator's google_apis image has su; a phone without it may refuse the dump.
         adb shell "su 0 debuggerd -b $pid" > "$prefix-stacks.txt" 2>&1 ||
             adb shell "debuggerd -b $pid" > "$prefix-stacks.txt" 2>&1 || true
@@ -126,8 +131,11 @@ open_window() {
     adb shell am force-stop "$PACKAGE"
     adb logcat -c
     start_activity "$stage, second try"
-    wait_for_window "$stage, second try" || fail "$stage: the window did not open within 90 seconds, twice"
-    local note="$stage: the first start hung for 90 seconds; the second opened (log and stacks in smoke-hang-$arch-$HANGS-*.txt)"
+    if ! wait_for_window "$stage, second try"; then
+        keep_hang
+        fail "$stage: the window did not open within 90 seconds, twice"
+    fi
+    local note="$stage: the first start hung for 90 seconds; the second opened (log and stacks in $HANG_PREFIX-$HANGS-*.txt)"
     echo "WARN $note" | tee -a "$REPORT"
     if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::warning title=Android smoke ($arch)::$note"; fi
 }
