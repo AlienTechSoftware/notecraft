@@ -53,7 +53,7 @@ if (( ${#missing[@]} )); then
         install --download-only -y --no-install-recommends "${missing[@]}"
   }
 
-  if [[ ${GITHUB_ACTIONS:-} == true && ${ImageOS:-} == ubuntu24 ]]; then
+  if [[ ${GITHUB_ACTIONS:-} == true && ${ImageOS:-} =~ ^ubuntu24(-arm64)?$ ]]; then
     # Give the runner's regional mirror a head start, then use Ubuntu's archive if it stalls.
     if ! download_dependencies 8m; then
       echo "::warning::Ubuntu runner mirror failed; trying the official Ubuntu archive."
