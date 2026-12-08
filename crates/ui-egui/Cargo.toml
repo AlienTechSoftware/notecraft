@@ -53,6 +53,12 @@ web-time = { workspace = true }
 [target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))'.dependencies]
 craft-voice-runtime = { workspace = true }
 tempfile = "3"
+# Here, not with fontdb, because the code that uses it (picturesource, translate, videoplay and
+# File > About > "Check for updates") is built on every system but the web and Android, FreeBSD
+# included. "Check for updates" asks GitHub for the newest release, downloads the file for this
+# computer and checks it against the release's SHA-256 before running it. Nothing is sent until
+# the button is pressed.
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "json"] }
 
 [target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
 rustix = { version = "1", features = ["fs", "process"] }
@@ -76,10 +82,6 @@ jni = "0.22.4"
 [target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
 fontdb = "0.23"
 ttf-parser = "0.25.1"
-# File > About > "Check for updates": asks GitHub for the newest release, downloads the file for
-# this computer and checks it against the release's SHA-256 before running it. Nothing is sent
-# until the button is pressed.
-ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "json"] }
 
 [dev-dependencies]
 egui_kittest = { workspace = true }
