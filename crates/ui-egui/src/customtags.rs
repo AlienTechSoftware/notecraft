@@ -6,6 +6,7 @@
 //! - **New Tag**: Display name, Symbol popup, Font Color popup, Highlight Color popup, Preview, OK/Cancel.
 //! - **Modify Tag**: same fields pre-populated for the selected tag.
 
+use crate::app::{modal_backdrop, modal_button, modal_button_enabled, modal_frame, modal_title, stay_above};
 use crate::theme::Tokens;
 use egui::{Align2, Context, Sense, Ui, vec2};
 use notecraft_model::tag::SYMBOLS;
@@ -75,6 +76,7 @@ impl Dialog {
         let mut out = Outcome::default();
         let mut open = true;
         let sub_open = self.sub.is_some();
+        let backdrop = modal_backdrop(ctx, "custom-tags-backdrop");
 
         const BUILT_IN_TAGS: &[(&str, &str)] = &[
             ("✅", "To Do (Ctrl+1)"),
@@ -92,14 +94,18 @@ impl Dialog {
         ];
 
         egui::Window::new(crate::tl_id!("ui.customize_tags_title"))
-            .frame(egui::Frame::window(&ctx.global_style()).fill(t.panel))
+            .title_bar(false)
+            .order(egui::Order::Foreground)
+            .frame(modal_frame(t))
             .collapsible(false)
             .resizable(false)
             .open(&mut open)
             .enabled(!sub_open)
             .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
             .show(ctx, |ui| {
+                stay_above(ui, backdrop);
                 ui.set_width(420.0);
+                modal_title(ui, t, crate::tl_id!("ui.customize_tags_title"));
                 ui.horizontal_top(|ui| {
                     // Left: selectable tag list (built-in + custom)
                     egui::Frame::NONE.stroke(egui::Stroke::new(1.0, t.faint)).inner_margin(4.0).show(ui, |ui| {
@@ -197,11 +203,10 @@ impl Dialog {
 
                 ui.separator();
                 ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(crate::tl_id!("ui.close")).clicked() {
+                    if modal_button(ui, t, crate::tl_id!("ui.close"), false).clicked() {
                         out.closed = true;
                     }
-                    // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
-                    if ui.button("OK").clicked() {
+                    if modal_button(ui, t, crate::tl_id!("ui.ok"), true).clicked() {
                         let keep: Vec<CustomTag> = self
                             .list
                             .iter()
@@ -225,13 +230,17 @@ impl Dialog {
             };
             let mut sub_win_open = true;
             egui::Window::new(title)
-                .frame(egui::Frame::window(&ctx.global_style()).fill(t.panel))
+                .title_bar(false)
+                .order(egui::Order::Foreground)
+                .frame(modal_frame(t))
                 .collapsible(false)
                 .resizable(false)
                 .fixed_size(vec2(340.0, 0.0))
                 .open(&mut sub_win_open)
                 .anchor(Align2::CENTER_CENTER, vec2(20.0, 20.0))
                 .show(ctx, |ui| {
+                    stay_above(ui, backdrop);
+                    modal_title(ui, t, title);
                     // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
                     let name_label = ui.label("Display name:");
                     ui.add(egui::TextEdit::singleline(&mut editor.name).desired_width(f32::INFINITY)).labelled_by(name_label.id);
@@ -339,13 +348,11 @@ impl Dialog {
 
                     ui.add_space(6.0);
                     ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
-                        if ui.button("Cancel").clicked() {
+                        if modal_button(ui, t, crate::tl_id!("ui.cancel"), false).clicked() {
                             keep_sub = false;
                         }
                         let valid = !editor.name.trim().is_empty();
-                        // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
-                        if ui.add_enabled(valid, egui::Button::new("OK")).clicked() {
+                        if modal_button_enabled(ui, t, crate::tl_id!("ui.ok"), true, valid).clicked() {
                             if let Some(idx) = edit_idx {
                                 if let Some(tag) = self.list.get_mut(idx) {
                                     tag.name = editor.name.trim().to_string();
