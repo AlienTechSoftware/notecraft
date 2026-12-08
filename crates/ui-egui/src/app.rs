@@ -371,8 +371,11 @@ fn message_width(ctx: &Context) -> f32 {
     420.0f32.min(ctx.content_rect().width() - 56.0).max(160.0)
 }
 
-/// The footer row under the ribbon's groups, where the display options button sits.
+/// The footer row under the Simplified ribbon's controls, where the display options button sits.
 const DISPLAY_FOOTER_H: f32 = 16.0;
+/// The room kept at the right of the Classic ribbon for the display options button, which sits on
+/// the line of the group names there rather than on a row of its own (issue #766).
+const DISPLAY_SIDE_W: f32 = 24.0;
 
 pub(crate) fn modal_frame(tokens: &Tokens) -> egui::Frame {
     // Snug, as the dialog skill asks: 10 points down the sides and top and bottom.
@@ -8328,15 +8331,25 @@ impl NoteCraftApp {
         let mut acts = Vec::new();
         let command_height = ribbon::command_height(self.ribbon_layout) + 8.0;
         if !self.ribbon_folded() {
+            let classic = self.ribbon_layout == ribbon::Layout::Classic;
+            let footer = if classic { 0.0 } else { DISPLAY_FOOTER_H };
             egui::Panel::top("ribbon")
-                .exact_size(command_height + DISPLAY_FOOTER_H)
+                .exact_size(command_height + footer)
                 .frame(egui::Frame::new().fill(tokens.panel).inner_margin(egui::Margin::symmetric(4, 0)))
                 .show_separator_line(false)
                 .show(ui, |ui| {
-                    acts = ribbon::show(ui, &tab, source, &view, format, &tokens);
-                    // The display options sit in a footer row under the groups, at the bottom right, as OneNote has them.
+                    // The display options sit at the bottom right, as OneNote has them.
                     let body = ui.max_rect();
-                    let at = egui::Rect::from_min_size(egui::pos2(body.max.x - 26.0, body.max.y - DISPLAY_FOOTER_H + 1.0), vec2(22.0, 14.0));
+                    let mut commands = body;
+                    if classic {
+                        commands.max.x -= DISPLAY_SIDE_W;
+                    }
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(commands), |ui| {
+                        acts = ribbon::show(ui, &tab, source, &view, format, &tokens);
+                    });
+                    // In the Classic ribbon, level with the group names, which end 5 points above the edge.
+                    let bottom = if classic { body.max.y - 6.0 } else { body.max.y - 1.0 };
+                    let at = egui::Rect::from_min_size(egui::pos2(body.max.x - 22.0, bottom - 14.0), vec2(22.0, 14.0));
                     let display = self.ribbon_display(self.ribbon_collapsed);
                     ribbon::display_options(ui, at, display, &tokens, &mut acts);
                 });
@@ -9327,8 +9340,55 @@ impl NoteCraftApp {
                     self.pen_picked_by_pen = false;
                 }
             }
+            ribbon::RackEdit::Save => {
+                self.save_pens();
+                return;
+            }
+            ribbon::RackEdit::Load => {
+                let Some(pens) = self.saved_pens() else { return };
+                self.rack = pens;
+                self.nib = self.nib.min(self.rack.len() - 1);
+                self.say(crate::tl_id!("ui.loaded_the_pens_from_the_notebooks_folder"));
+            }
         }
         self.remember_rack();
+    }
+
+    /// Where the rack is kept for other devices (issue #669): beside the saved templates, in the
+    /// notebooks folder, so whatever syncs the notes carries it too.
+    fn pens_file(&self) -> std::path::PathBuf {
+        self.session.root().join(".notecraft").join("pens.txt")
+    }
+
+    /// Writes the rack there. The last save wins; nothing reads the file until it is asked for.
+    fn save_pens(&mut self) {
+        let file = self.pens_file();
+        let text = notecraft_ink::rack::write_file(&self.rack);
+        let made = file.parent().map_or(Ok(()), std::fs::create_dir_all).map_err(|e| e.to_string());
+        match made.and_then(|()| notecraft_store::page::write_atomic(&file, &text).map_err(|e| e.to_string())) {
+            Ok(()) => self.say(crate::tl_id!("ui.saved_the_pens_to_the_notebooks_folder")),
+            Err(e) => self.say(crate::i18n::format_message_id("ui.the_pens_could_not_be_saved", &[("error", &e)])),
+        }
+    }
+
+    /// The rack kept in the notebooks folder, or `None` once the reason there is none is said.
+    fn saved_pens(&mut self) -> Option<Vec<notecraft_ink::rack::Nib>> {
+        use std::io::Read as _;
+        let mut text = String::new();
+        // A full rack is under a kilobyte: anything past this is not a pens file.
+        let read = std::fs::File::open(self.pens_file()).and_then(|f| f.take(16 * 1024).read_to_string(&mut text));
+        let pens = match read {
+            Ok(_) => notecraft_ink::rack::read_file(&text),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                self.say(crate::tl_id!("ui.no_pens_are_saved_in_the_notebooks_folder"));
+                return None;
+            }
+            Err(_) => None,
+        };
+        if pens.is_none() {
+            self.say(crate::tl_id!("ui.the_saved_pens_could_not_be_read"));
+        }
+        pens
     }
 
     /// Puts whatever is on the clipboard into the page: a picture becomes a file beside

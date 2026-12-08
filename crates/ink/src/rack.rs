@@ -92,6 +92,31 @@ pub fn parse(text: &str) -> Vec<Nib> {
     if nibs.is_empty() { fresh() } else { nibs }
 }
 
+/// The first line of a pens file, with the version of its layout.
+const FILE_HEADER: &str = "notecraft-pens 1";
+
+/// The rack as a file of its own, to carry to another device (issue #669): the header, then one
+/// nib to a line in rack order. Nothing else about the device that wrote it goes in.
+pub fn write_file(rack: &[Nib]) -> String {
+    let mut text = format!("{FILE_HEADER}\n");
+    for nib in rack {
+        text.push_str(&nib.write());
+        text.push('\n');
+    }
+    text
+}
+
+/// Reads a pens file back. `None` when it is not one, or holds no readable nib: unlike [`parse`]
+/// there is no fresh rack to fall back on, because that would replace the pens already there.
+pub fn read_file(text: &str) -> Option<Vec<Nib>> {
+    let mut lines = text.lines();
+    if lines.next()?.trim() != FILE_HEADER {
+        return None;
+    }
+    let nibs: Vec<Nib> = lines.filter_map(Nib::parse).take(MAX_NIBS).collect();
+    (!nibs.is_empty()).then_some(nibs)
+}
+
 /// Moves the nib at `from` one place along, and says where it ended up. A nib at either
 /// end stays where it is.
 pub fn shift(rack: &mut [Nib], from: usize, left: bool) -> usize {
@@ -164,6 +189,22 @@ mod tests {
         // And a file that tries to fill the ribbon is cut short.
         let many = vec!["pen:#202020:30"; MAX_NIBS + 20].join("|");
         assert_eq!(parse(&many).len(), MAX_NIBS);
+    }
+
+    #[test]
+    fn a_pens_file_carries_the_rack_and_nothing_less_than_one() {
+        let mut rack = fresh();
+        shift(&mut rack, 1, true);
+        let text = write_file(&rack);
+        assert_eq!(read_file(&text), Some(rack.clone()), "kind, order, colour and width come back");
+        // A sync tool or an editor may leave Windows line ends behind.
+        assert_eq!(read_file(&text.replace('\n', "\r\n")), Some(rack));
+        // Not a pens file, a later layout, or no readable nib: nothing, never the fresh rack.
+        for junk in ["", "pen:#202020:30", "notecraft-pens 2\npen:#202020:30", "notecraft-pens 1\n", "notecraft-pens 1\nnonsense"] {
+            assert_eq!(read_file(junk), None, "{junk:?}");
+        }
+        let many = format!("notecraft-pens 1\n{}", "pen:#202020:30\n".repeat(MAX_NIBS + 5));
+        assert_eq!(read_file(&many).map(|r| r.len()), Some(MAX_NIBS));
     }
 
     #[test]

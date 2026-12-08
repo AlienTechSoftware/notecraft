@@ -370,6 +370,11 @@ and are not verified for every sync tool.
   its subpages and its hidden `.notecraft` folder, in `.notecraft/templates/<name>/` in the
   notebooks folder. A page made from it is a copy of that folder with new ids, put last in
   the section, with no title yet. Built-in templates are not stored there.
+- Draw > Add > Save pens for other devices writes `.notecraft/pens.txt` there: the line
+  `notecraft-pens 1`, then one pen to a line as `kind:#rrggbb:tenths`, in rack order. A folder
+  sync carries it with the notes, and Load saved pens on another device
+  replaces that device's pens with it. Nothing else is kept in it, and nothing reads or writes
+  it unasked: the last save wins, and a copy the sync tool keeps of two saves is left alone.
 - Deletes are confined to NoteCraft nodes inside a notebook.
 
 ## 10. What this format does not define yet
