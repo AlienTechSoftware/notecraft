@@ -986,7 +986,8 @@ fn command_strip(ui: &mut Ui, key: egui::Id, center_home: bool, t: &Tokens, add:
     if let Some(x) = jump {
         area = area.horizontal_scroll_offset(x);
     }
-    let width_id = key.with("unpadded-width");
+    // Secondary note windows share the context but can have different ribbon groups.
+    let width_id = key.with(("unpadded-width", ui.ctx().viewport_id()));
     let viewport = ui.available_width();
     let old_width = if center_home { ui.data(|d| d.get_temp::<f32>(width_id)) } else { None };
     let center_pad = old_width.map_or(0.0, |width| home_center_pad(viewport, width));
@@ -5708,6 +5709,36 @@ mod tests {
             assert!((draw(520.0, true) - centered).abs() < 0.5, "stable on later frames");
         }
         assert!((draw(175.0, true) - origin).abs() < 0.5, "no stale pad when the strip starts to overflow");
+    }
+
+    #[test]
+    fn home_strip_width_is_independent_in_each_window() {
+        let ctx = egui::Context::default();
+        let t = Theme::DEFAULT.tokens();
+        let key = egui::Id::new("test-home-strip");
+        let root = egui::ViewportId::ROOT;
+        let child = egui::ViewportId::from_hash_of("second-note-window");
+        let draw = |viewport_id, width| {
+            let screen_rect = Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(520.0, 72.0)));
+            let mut input = egui::RawInput { viewport_id, screen_rect, ..Default::default() };
+            input.viewports.insert(child, egui::ViewportInfo { parent: Some(root), ..Default::default() });
+            let mut left = 0.0;
+            let mut out = ctx.run_ui(input, |ui| {
+                command_strip(ui, key, true, &t, |ui| {
+                    let (control, _) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click());
+                    left = control.min.x;
+                });
+            });
+            out.textures_delta.clear();
+            left
+        };
+        let _ = draw(root, 200.0);
+        let _ = draw(child, 320.0);
+        for _ in 0..3 {
+            let root_left = draw(root, 200.0);
+            let child_left = draw(child, 320.0);
+            assert!((root_left - child_left - 60.0).abs() < 0.5, "each window centers its own strip");
+        }
     }
 
     #[test]
