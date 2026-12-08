@@ -85,7 +85,6 @@
       <Component Id="NotecraftCli" Guid="E3061CAE-99C3-48E0-8250-8C192AABBFFA">
         <File Id="NotecraftCliExe" Source="$(var.BinDir)\notecraft-cli.exe" KeyPath="yes" />
       </Component>
-      <ComponentRef Id="OfficeimoBridge" />
       <ComponentRef Id="Notices" />
       <ComponentRef Id="PdfRenderingNotices" />
     </ComponentGroup>
