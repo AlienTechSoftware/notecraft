@@ -348,6 +348,8 @@ jobs:
         run: cargo xtask text
       - name: Demo check
         run: cargo xtask demo-check
+      - name: Test nightly version selection
+        run: bash .github/scripts/test-nightly-version.sh
 
   coverage:
     name: coverage (${{ matrix.platform }})
