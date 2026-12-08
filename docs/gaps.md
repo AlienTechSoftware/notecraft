@@ -31,6 +31,11 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   NoteCraft is stopped and reopened failed and is not yet explained. The arm64 APK starts there
   through ARM translation. No physical phone or pen was tried; the Packaging workflow's
   `android-smoke` job runs the same check, and does not yet hold back a release.
+- **Android start can hang on the CI emulator.** In 2 of the 5 nightlies from 2026-12-05 to
+  2026-12-08, NoteCraft logged that it picked Vulkan and then never opened its window, on the
+  emulator's software Vulkan device (`-gpu lavapipe`). Not explained yet, and not seen on a phone
+  because none was tried. `android/smoke.sh` now keeps the log and thread stacks of a hung start
+  (`smoke-hang-*.txt` in the `notecraft-android-smoke` artifact) and tries once more.
 - **Folders are browsed in the window, not with Android's pickers.** Open, Import, Change
   notebooks folder, Add file or picture and Print out list folders in NoteCraft's own browser
   (`crates/ui-egui/src/browse.rs`, issues #636, #657). Folders outside the app's storage (a

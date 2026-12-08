@@ -58,7 +58,9 @@ bash android/smoke.sh   # installs the APK on a running emulator or phone and ex
 `smoke.sh` uninstalls NoteCraft first, which deletes its own storage on that device: use a test
 device. It writes what it checked to `dist/android/smoke-report.txt`. On an x86_64 emulator the
 arm64 APK runs through ARM translation, where TalkBack's bridge is off, so it checks only that
-the APK starts there; the x86_64 APK gets the whole check.
+the APK starts there; the x86_64 APK gets the whole check. When a start hangs before the window
+opens, it keeps NoteCraft's log and thread stacks in `dist/android/smoke-hang-*.txt`, then tries
+once more from a cold start and reports the hang as a warning; a second hang fails the check.
 
 `build.sh` signs with the key in `ANDROID_KEYSTORE` when it is set, and otherwise with a key made
 for that build only (see [`docs/releasing.md`](../docs/releasing.md), Android signing).

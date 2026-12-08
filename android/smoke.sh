@@ -49,13 +49,16 @@ mkdir -p "$DIST"
 } > "$REPORT"
 
 pass() { echo "PASS $*" | tee -a "$REPORT"; }
-fail() {
-    echo "FAIL $*" | tee -a "$REPORT"
-    # Keep the startup messages even when emulator services fill the last few hundred lines.
+# Keep the startup messages even when emulator services fill the last few hundred lines.
+save_logcat() {
     adb logcat -b main -b system -b crash -d -v threadtime -s \
         'NoteCraft:V' 'AndroidRuntime:E' 'NativeActivity:V' 'ActivityTaskManager:I' \
         'WindowManager:W' 'DEBUG:F' 'libc:F' 'libEGL:W' 'EGL_emulation:W' \
-        > "$DIST/smoke-logcat.txt" 2>&1 || true
+        > "$1" 2>&1 || true
+}
+fail() {
+    echo "FAIL $*" | tee -a "$REPORT"
+    save_logcat "$DIST/smoke-logcat.txt"
     adb exec-out screencap -p > "$DIST/smoke-failure.png" 2>/dev/null || true
     if [[ -s "$WORK/ui.xml" ]]; then
         cp "$WORK/ui.xml" "$DIST/smoke-ui.txt"
@@ -74,7 +77,8 @@ alive() {
     [[ -n "$(adb shell pidof "$PACKAGE" | tr -d '\r')" ]] || fail "$1: NoteCraft is not running"
 }
 
-# Waits for the ready marker, failing immediately if the native activity reports an error.
+# Waits up to 90 seconds for the ready marker, failing immediately if the native activity
+# reports an error. Returns 1 when the window has not opened by then.
 wait_for_window() {
     local i logs stage="$1"
     for ((i = 0; i < 90; i++)); do
@@ -88,7 +92,44 @@ wait_for_window() {
         fi
         sleep 1
     done
-    fail "$stage: the window did not open within 90 seconds"
+    return 1
+}
+
+# Keeps what a hung start leaves behind: NoteCraft's log and, where the device allows it, the
+# native stack of each of its threads (smoke-hang-*.txt, uploaded with the report).
+HANGS=0
+keep_hang() {
+    local pid prefix
+    HANGS=$((HANGS + 1))
+    prefix="$DIST/smoke-hang-$arch-$HANGS"
+    save_logcat "$prefix-logcat.txt"
+    pid="$(adb shell pidof "$PACKAGE" | tr -d '\r')"
+    if [[ -n "$pid" ]]; then
+        # The emulator's google_apis image has su; a phone without it may refuse the dump.
+        adb shell "su 0 debuggerd -b $pid" > "$prefix-stacks.txt" 2>&1 ||
+            adb shell "debuggerd -b $pid" > "$prefix-stacks.txt" 2>&1 || true
+    else
+        echo "NoteCraft was not running" > "$prefix-stacks.txt"
+    fi
+}
+
+# Starts NoteCraft and waits for its window. On the CI emulator's software Vulkan device the
+# start sometimes hangs after NoteCraft picks Vulkan, before the window opens (2 of the 5
+# nightlies after the renderer fix of 2026-12-04). Keep the hang's log and stacks, then try
+# once more from a cold start; a second hang fails the check.
+open_window() {
+    local stage="$1"
+    adb logcat -c
+    start_activity "$stage"
+    wait_for_window "$stage" && return 0
+    keep_hang
+    adb shell am force-stop "$PACKAGE"
+    adb logcat -c
+    start_activity "$stage, second try"
+    wait_for_window "$stage, second try" || fail "$stage: the window did not open within 90 seconds, twice"
+    local note="$stage: the first start hung for 90 seconds; the second opened (log and stacks in smoke-hang-$arch-$HANGS-*.txt)"
+    echo "WARN $note" | tee -a "$REPORT"
+    if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::warning title=Android smoke ($arch)::$note"; fi
 }
 
 # Preserve Activity Manager's startup result. It can report an error or wait timeout
@@ -186,9 +227,7 @@ PY
 adb uninstall "$PACKAGE" >/dev/null 2>&1 || true
 adb install -r "$APK" >/dev/null || fail "install"
 pass "install"
-adb logcat -c
-start_activity "launch"
-wait_for_window "launch"
+open_window "launch"
 sleep 3
 alive "launch"
 pass "launch: the window opened"
@@ -223,9 +262,7 @@ wait_for_title "$WORDS" true || fail "saving: Enter did not finish editing the t
 adb shell input keyevent KEYCODE_HOME
 sleep 4
 adb shell am force-stop "$PACKAGE"
-adb logcat -c
-start_activity "relaunch"
-wait_for_window "relaunch"
+open_window "relaunch"
 sleep 4
 alive "relaunch"
 wait_for_title "$WORDS" true || fail "reopen: the typed words were not saved"
@@ -254,9 +291,7 @@ fi
 shown "2001/02/03, 17.08" || fail "date/time: the preview did not use both formats"
 tap "Save formats"
 adb shell am force-stop "$PACKAGE"
-adb logcat -c
-start_activity "relaunch to verify formats"
-wait_for_window "relaunch to verify formats"
+open_window "relaunch to verify formats"
 tap "File"
 tap "Options"
 tap "Date and time formats"
