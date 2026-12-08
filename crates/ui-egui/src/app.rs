@@ -7874,11 +7874,7 @@ impl NoteCraftApp {
             self.choose_notebooks_folder();
             return;
         }
-        let Some(picked) = rfd::FileDialog::new()
-            .set_title(crate::tl_id!("ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f"))
-            .set_directory(&folder)
-            .pick_folder()
-        else {
+        let Some(picked) = pick_cloud_folder(&folder) else {
             return;
         };
         self.open_notebooks_from_folder(picked);
@@ -20213,6 +20209,22 @@ fn pick_pdf_destination(name: &str) -> Option<PathBuf> {
 
 #[cfg(target_arch = "wasm32")]
 fn pick_pdf_destination(_name: &str) -> Option<PathBuf> {
+    None
+}
+
+/// File > Open > a cloud folder (issue #730): the folder chooser starts in the cloud folder.
+/// Last of the choosers and gated in its own right, for the same reason as the ones above: the
+/// web build's rules rewrite the dialogs by where they sit. A browser has no cloud folders.
+#[cfg(not(target_arch = "wasm32"))]
+fn pick_cloud_folder(start: &std::path::Path) -> Option<PathBuf> {
+    rfd::FileDialog::new()
+        .set_title(crate::tl_id!("ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f"))
+        .set_directory(start)
+        .pick_folder()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn pick_cloud_folder(_start: &std::path::Path) -> Option<PathBuf> {
     None
 }
 
