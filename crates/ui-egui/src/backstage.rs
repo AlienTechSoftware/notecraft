@@ -632,9 +632,6 @@ fn new_page(
         acts.push(Act::NewNotebook);
     }
     ui.add_space(14.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.somewhere_else")).size(14.0).color(t.strong));
-    ui.label(egui::RichText::new(crate::tl_id!("ui.somewhere_else_explainer")).size(11.5).color(t.muted));
-    ui.add_space(10.0);
     cloud_buttons(ui, cloud, "ui.new_notebook_in_name", Act::NewNotebookIn, show_path, t, acts);
 }
 

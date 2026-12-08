@@ -621,7 +621,6 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	작게
 @id	ui.small_squares	작은 사각형
-@id	ui.somewhere_else	다른 곳
 @id	ui.source	소스
 @id	ui.split	분할
 @id	ui.spreadsheet	스프레드시트
