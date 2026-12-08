@@ -935,7 +935,7 @@ pub fn show(ui: &mut Ui, tab: &str, source: bool, view: &View<'_>, format: Optio
         update_font_boxes(ui, view);
     }
     let key = egui::Id::new(("ribbon", view.layout, chosen));
-    command_strip(ui, key, t, |ui| match view.layout {
+    command_strip(ui, key, view.layout == Layout::Classic && chosen == "Home", t, |ui| match view.layout {
         Layout::Classic => classic_tab(ui, chosen, source, view, format, t, &mut acts),
         Layout::Simplified => simplified_tab(ui, chosen, source, view, format, t, &mut acts),
     });
@@ -966,7 +966,13 @@ fn classic_tab(ui: &mut Ui, chosen: &str, source: bool, view: &View<'_>, format:
     }
 }
 
-fn command_strip(ui: &mut Ui, key: egui::Id, t: &Tokens, add: impl FnOnce(&mut Ui)) {
+/// Center the fitting Home strip only; other tabs and overflow keep their existing positions.
+fn home_center_pad(viewport: f32, unpadded: f32) -> f32 {
+    let spare = viewport - unpadded;
+    if spare >= 20.0 { spare / 2.0 } else { 0.0 }
+}
+
+fn command_strip(ui: &mut Ui, key: egui::Id, center_home: bool, t: &Tokens, add: impl FnOnce(&mut Ui)) {
     // A tab with many groups is wider than a narrow window: the Draw tab alone has eleven,
     // as OneNote's does. Rather than clipping the last of them, the groups scroll sideways.
     // A mouse drag must not scroll: the controls here are clicked and dragged themselves, and a
@@ -980,7 +986,10 @@ fn command_strip(ui: &mut Ui, key: egui::Id, t: &Tokens, add: impl FnOnce(&mut U
     if let Some(x) = jump {
         area = area.horizontal_scroll_offset(x);
     }
-    let center_pad = ui.data(|d| d.get_temp::<f32>(key.with("center-pad"))).unwrap_or(0.0);
+    let width_id = key.with("unpadded-width");
+    let viewport = ui.available_width();
+    let old_width = if center_home { ui.data(|d| d.get_temp::<f32>(width_id)) } else { None };
+    let center_pad = old_width.map_or(0.0, |width| home_center_pad(viewport, width));
     let out = area
         .id_salt(key)
         // The ribbon is an Office-style command band, not a document scroller.  A
@@ -1008,14 +1017,16 @@ fn command_strip(ui: &mut Ui, key: egui::Id, t: &Tokens, add: impl FnOnce(&mut U
     } else {
         ui.data_mut(|d| d.remove::<f32>(last_id));
     }
-    // When groups fit with spare room, center them as OneNote does (issue #751).
-    let spare = (out.content_size.x - out.inner_rect.width()).max(0.0);
-    if spare < 1.0 && out.content_size.x < out.inner_rect.width() - 20.0 {
-        // Content fits with at least 20px to spare; center it next frame.
-        let center_pad = (out.inner_rect.width() - out.content_size.x) / 2.0;
-        ui.data_mut(|d| d.insert_temp(key.with("center-pad"), center_pad));
-    } else {
-        ui.data_mut(|d| d.remove::<f32>(key.with("center-pad")));
+    if center_home {
+        // The scroll area reports the width including our leading pad. Keep only
+        // the intrinsic width and recompute the pad against the current viewport.
+        // This avoids feedback across frames and stale offsets on a resize.
+        let width = (out.content_size.x - center_pad).max(0.0);
+        ui.data_mut(|d| d.insert_temp(width_id, width));
+        let next_pad = home_center_pad(viewport, width);
+        if (next_pad - center_pad).abs() >= 0.5 {
+            ui.ctx().request_repaint();
+        }
     }
 }
 
@@ -1085,7 +1096,7 @@ fn simplified_tab(ui: &mut Ui, chosen: &str, source: bool, view: &View<'_>, form
     command_popup(&more, acts, |ui, acts| {
         ui.set_width((ui.ctx().content_rect().width() - 24.0).max(100.0));
         let key = ui.id().with(("ribbon-tab-commands", chosen));
-        command_strip(ui, key, t, |ui| classic_tab(ui, chosen, source, view, format, t, acts));
+        command_strip(ui, key, false, t, |ui| classic_tab(ui, chosen, source, view, format, t, acts));
     });
 }
 
@@ -5663,6 +5674,40 @@ mod tests {
         });
         out.textures_delta.clear();
         acts
+    }
+
+    #[test]
+    fn home_strip_includes_the_twenty_point_boundary() {
+        assert_eq!(home_center_pad(500.0, 480.0), 10.0);
+        assert_eq!(home_center_pad(499.0, 480.0), 0.0);
+        assert_eq!(home_center_pad(300.0, 480.0), 0.0);
+    }
+
+    #[test]
+    fn the_fitting_home_strip_stays_centered_and_releases_padding_for_overflow() {
+        let ctx = egui::Context::default();
+        let t = Theme::DEFAULT.tokens();
+        let key = egui::Id::new("test-home-strip");
+        let draw = |viewport: f32, center: bool| {
+            let rect = Rect::from_min_size(egui::Pos2::ZERO, vec2(viewport, 72.0));
+            let mut left = 0.0;
+            let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(rect), ..Default::default() }, |ui| {
+                command_strip(ui, key, center, &t, |ui| {
+                    let (control, _) = ui.allocate_exact_size(vec2(200.0, 24.0), Sense::click());
+                    left = control.min.x;
+                });
+            });
+            out.textures_delta.clear();
+            left
+        };
+        let origin = draw(520.0, false);
+        let _ = draw(520.0, true);
+        let centered = draw(520.0, true);
+        assert!(centered > origin + 100.0);
+        for _ in 0..3 {
+            assert!((draw(520.0, true) - centered).abs() < 0.5, "stable on later frames");
+        }
+        assert!((draw(175.0, true) - origin).abs() < 0.5, "no stale pad when the strip starts to overflow");
     }
 
     #[test]
