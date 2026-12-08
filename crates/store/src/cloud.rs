@@ -187,6 +187,14 @@ pub fn detect(env: &Env) -> Vec<CloudFolder> {
             out.push(CloudFolder { provider, label, path });
         }
     }
+    // Two folders of one provider with the same name (a second account kept elsewhere) would
+    // be two buttons that read the same: they go by their whole path instead.
+    let shared: Vec<bool> = out.iter().map(|f| out.iter().filter(|g| g.provider == f.provider && g.label == f.label).count() > 1).collect();
+    for (folder, shared) in out.iter_mut().zip(shared) {
+        if shared {
+            folder.label = folder.path.display().to_string();
+        }
+    }
     out
 }
 
@@ -555,6 +563,28 @@ mod tests {
         assert_eq!(
             got,
             vec![(Provider::GoogleDrive, mine, "me@example.com".to_string()), (Provider::GoogleDrive, work, "work@example.com".to_string()),]
+        );
+    }
+
+    /// Two OneDrive folders both named `OneDrive` (the variable names one, the home folder has
+    /// another) are told apart by their paths; a provider's only folder keeps its short name.
+    #[test]
+    fn folders_of_one_provider_with_the_same_name_go_by_their_paths() {
+        let temp = TempDir::new("cloud-same-name");
+        let home = mkdir(&temp.path().join("home"));
+        let own = mkdir(&home.join("OneDrive"));
+        let other = mkdir(&temp.path().join("elsewhere").join("OneDrive"));
+        mkdir(&home.join("Dropbox"));
+        let mut e = env(Platform::Windows, &home);
+        e.vars.insert("OneDrive".into(), other.display().to_string());
+        let labels: Vec<(Provider, String)> = detect(&e).into_iter().map(|f| (f.provider, f.label)).collect();
+        assert_eq!(
+            labels,
+            vec![
+                (Provider::OneDrive, other.display().to_string()),
+                (Provider::OneDrive, own.display().to_string()),
+                (Provider::Dropbox, "Dropbox".to_string()),
+            ]
         );
     }
 
