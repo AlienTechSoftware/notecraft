@@ -53,11 +53,11 @@ web-time = { workspace = true }
 [target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))'.dependencies]
 craft-voice-runtime = { workspace = true }
 tempfile = "3"
-# Here, not with fontdb, because the code that uses it (picturesource, translate, videoplay and
-# File > About > "Check for updates") is built on every system but the web and Android, FreeBSD
-# included. "Check for updates" asks GitHub for the newest release, downloads the file for this
-# computer and checks it against the release's SHA-256 before running it. Nothing is sent until
-# the button is pressed.
+# Here, not with fontdb, because picturesource, translate and videoplay use it on every system but
+# the web and Android, FreeBSD included. On Linux, Windows and macOS, File > About > "Check for
+# updates" also uses it: it asks GitHub for the newest release, downloads the file for this
+# computer and checks it against the release's SHA-256 before running it. Elsewhere, FreeBSD
+# included, that button opens the releases page instead. Nothing is sent until a button is pressed.
 ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "json"] }
 
 [target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
