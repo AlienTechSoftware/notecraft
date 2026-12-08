@@ -159,6 +159,9 @@ pub struct CloudFolder {
     /// `OneDrive - Contoso` or `GoogleDrive-name@example.com`.
     pub label: String,
     pub path: PathBuf,
+    /// The folder's real path, with links followed, as found when it was detected: a notebook
+    /// opened from a linked cloud folder is known by this path. `None` when it could not be read.
+    pub real: Option<PathBuf>,
 }
 
 /// Every cloud folder that exists on this machine, in [`Provider::ALL`] order, each once.
@@ -166,7 +169,11 @@ pub fn detect(env: &Env) -> Vec<CloudFolder> {
     let mut out: Vec<CloudFolder> = Vec::new();
     for provider in Provider::ALL {
         for path in candidates(provider, env) {
-            if !path.is_dir() || out.iter().any(|f| same_folder(&f.path, &path)) {
+            if !path.is_dir() {
+                continue;
+            }
+            let real = std::fs::canonicalize(&path).ok();
+            if out.iter().any(|f| f.path == path || (real.is_some() && f.real == real)) {
                 continue;
             }
             let label =
@@ -184,7 +191,7 @@ pub fn detect(env: &Env) -> Vec<CloudFolder> {
                 }
                 _ => label,
             };
-            out.push(CloudFolder { provider, label, path });
+            out.push(CloudFolder { provider, label, path, real });
         }
     }
     // Two folders of one provider with the same name (a second account kept elsewhere) would
@@ -202,13 +209,16 @@ pub fn detect(env: &Env) -> Vec<CloudFolder> {
 /// says so in File > Info.
 pub fn containing<'a>(folders: &'a [CloudFolder], path: &Path) -> Option<&'a CloudFolder> {
     let path = comparable(path);
+    let inside = |folder: &Path| {
+        let folder = comparable(folder);
+        (path == folder || path.strip_prefix(&folder).is_some_and(|rest| rest.starts_with('/'))).then(|| folder.matches('/').count())
+    };
+    // As written or by its real path (a linked folder); the deepest folder holding it wins.
     folders
         .iter()
-        .filter(|f| {
-            let folder = comparable(&f.path);
-            path == folder || path.strip_prefix(&folder).is_some_and(|rest| rest.starts_with('/'))
-        })
-        .max_by_key(|f| f.path.components().count())
+        .filter_map(|f| inside(&f.path).max(f.real.as_deref().and_then(inside)).map(|depth| (f, depth)))
+        .max_by_key(|(_, depth)| *depth)
+        .map(|(f, _)| f)
 }
 
 /// A path as text that two spellings of one folder share, without touching the disk (File >
@@ -227,10 +237,6 @@ fn comparable(path: &Path) -> String {
     let text = text.trim_end_matches('/').to_string();
     let windows = text.starts_with("//") || text.as_bytes().get(1) == Some(&b':');
     if windows { text.to_lowercase() } else { text }
-}
-
-fn same_folder(a: &Path, b: &Path) -> bool {
-    a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y)
 }
 
 /// Where each provider's app keeps its folder, most specific first. Paths may not exist.
@@ -527,20 +533,48 @@ mod tests {
 
     #[test]
     fn a_path_is_placed_in_the_deepest_cloud_folder_holding_it() {
-        let outer = CloudFolder { provider: Provider::Nextcloud, label: "Nextcloud".into(), path: PathBuf::from("/c") };
-        let inner = CloudFolder { provider: Provider::Dropbox, label: "Dropbox".into(), path: PathBuf::from("/c/Dropbox") };
+        let outer = CloudFolder { provider: Provider::Nextcloud, label: "Nextcloud".into(), path: PathBuf::from("/c"), real: None };
+        let inner = CloudFolder { provider: Provider::Dropbox, label: "Dropbox".into(), path: PathBuf::from("/c/Dropbox"), real: None };
         let folders = [outer, inner];
         assert_eq!(containing(&folders, Path::new("/c/Dropbox/Notes")).map(|f| f.provider), Some(Provider::Dropbox));
         assert_eq!(containing(&folders, Path::new("/c/Notes")).map(|f| f.provider), Some(Provider::Nextcloud));
         assert_eq!(containing(&folders, Path::new("/elsewhere")), None);
     }
 
+    /// A cloud folder reached through a link (`~/Dropbox` pointing at `/data/Dropbox`) holds a
+    /// notebook the engine knows by its real path; the folder's real path places it.
+    #[test]
+    fn a_notebook_under_a_linked_cloud_folder_is_placed_by_the_real_path() {
+        let dropbox = CloudFolder {
+            provider: Provider::Dropbox,
+            label: "Dropbox".into(),
+            path: PathBuf::from("/home/me/Dropbox"),
+            real: Some(PathBuf::from("/data/Dropbox")),
+        };
+        let folders = [dropbox];
+        assert_eq!(containing(&folders, Path::new("/data/Dropbox/Notes")).map(|f| f.provider), Some(Provider::Dropbox));
+        assert_eq!(containing(&folders, Path::new("/home/me/Dropbox/Notes")).map(|f| f.provider), Some(Provider::Dropbox));
+        assert_eq!(containing(&folders, Path::new("/data/Other")), None);
+    }
+
+    /// Detection records each folder's real path, so the window need not ask the disk again.
+    #[test]
+    fn detection_records_the_real_path_of_each_folder() {
+        let temp = TempDir::new("cloud-real");
+        let home = temp.path();
+        let dropbox = mkdir(&home.join("Dropbox"));
+        let found = detect(&env(Platform::Linux, home));
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].real.as_deref(), Some(fs::canonicalize(&dropbox).expect("canonical").as_path()));
+    }
+
     /// A notebook opened by the engine has a canonical path, which Windows writes as `\\?\C:\...`;
     /// it is still in the OneDrive folder its variable names as `C:\...`, whatever the letter case.
     #[test]
     fn a_canonical_windows_path_is_placed_in_its_cloud_folder() {
-        let onedrive = CloudFolder { provider: Provider::OneDrive, label: "OneDrive".into(), path: PathBuf::from(r"C:\Users\me\OneDrive") };
-        let share = CloudFolder { provider: Provider::Nextcloud, label: "Team".into(), path: PathBuf::from(r"\\server\team") };
+        let onedrive =
+            CloudFolder { provider: Provider::OneDrive, label: "OneDrive".into(), path: PathBuf::from(r"C:\Users\me\OneDrive"), real: None };
+        let share = CloudFolder { provider: Provider::Nextcloud, label: "Team".into(), path: PathBuf::from(r"\\server\team"), real: None };
         let folders = [onedrive, share];
         let placed = |p: &str| containing(&folders, Path::new(p)).map(|f| f.provider);
         assert_eq!(placed(r"\\?\C:\Users\me\OneDrive\Notes"), Some(Provider::OneDrive));
