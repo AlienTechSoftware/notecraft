@@ -199,7 +199,6 @@ $Portable = Join-Path $TargetDir "windows-package\notecraft-$Version-windows-$Ar
 Remove-Item -Recurse -Force $Portable -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 Copy-Item (Join-Path $Stage '*.exe') $Portable
-Copy-Item (Join-Path $Stage 'importers') $Portable -Recurse
 Copy-Item (Join-Path $Stage 'licenses') $Portable -Recurse
 Copy-Item (Join-Path $Stage 'demo') $Portable -Recurse
 Copy-Item $VoiceStage $Portable -Recurse
