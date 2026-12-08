@@ -1669,6 +1669,8 @@ enum Dialog {
         name: String,
         format: Option<PageFormat>,
         first: bool,
+        /// Issue #730: make it in this folder (a cloud folder) instead of the notebooks folder.
+        folder: Option<PathBuf>,
     },
     Add {
         parent: PathBuf,
@@ -2324,6 +2326,8 @@ pub struct NoteCraftApp {
     keyboard_paste_plain: bool,
     /// The File screen, when it is open, and which of its pages.
     backstage: Option<&'static str>,
+    /// The cloud folders found on this computer and when they were looked for (issue #730).
+    cloud_cache: Option<(std::time::Instant, Vec<notecraft_store::cloud::CloudFolder>)>,
     /// File > Save a Copy as it is being filled in (issue #301).
     copy_choice: backstage::CopyChoice,
     /// File > Account as it is being filled in (issue #304).
@@ -2637,6 +2641,7 @@ impl NoteCraftApp {
             keyboard_paste_requested: false,
             keyboard_paste_plain: false,
             backstage: None,
+            cloud_cache: None,
             copy_choice: backstage::CopyChoice::default(),
             account_choice: backstage::AccountChoice::default(),
             backup_choice: crate::backups::Choice::default(),
@@ -5267,7 +5272,7 @@ impl NoteCraftApp {
         // chosen, or the one around the chosen section or page, so an empty section group
         // that is selected takes the new section too.
         let Some((parent, parent_kind)) = self.new_section_parent() else {
-            self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true });
+            self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: None });
             return;
         };
         self.dialog = Some(Dialog::Add { parent, parent_kind, title: String::new(), kind: NodeKind::Section, format: None });
@@ -6294,7 +6299,7 @@ impl NoteCraftApp {
                 let kind = if parent_kind == NodeKind::Notebook || parent_kind == NodeKind::SectionGroup { NodeKind::Section } else { kind };
                 self.dialog = Some(Dialog::Add { parent, parent_kind, title: String::new(), kind, format: None });
             }
-            Act::NewNotebook => self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true }),
+            Act::NewNotebook => self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: None }),
             Act::CloseNotebook(path) => {
                 self.save_now();
                 let was_showing = self.editor.as_ref().is_some_and(|ed| ed.dir.starts_with(&path));
@@ -7354,6 +7359,7 @@ impl NoteCraftApp {
         let quick_notes = if options { self.quick_notes_choice() } else { backstage::QuickNotes::default() };
         let folder = self.shown(self.session.root());
         let recent = if page == "Open" { self.recent_notebooks() } else { Vec::new() };
+        let cloud = if matches!(page, "New" | "Open" | "Info") { self.cloud_folders() } else { Vec::new() };
         let (root, redact) = (self.session.root().to_path_buf(), self.redact_paths);
         let show_path = move |p: &Path| shown_in(&root, p, redact);
         let ui_language = self.ui_language.clone();
@@ -7370,6 +7376,7 @@ impl NoteCraftApp {
                 self.session.tree(),
                 &recent,
                 &folder,
+                &cloud,
                 page,
                 &show_path,
                 &telemetry_root,
@@ -7411,12 +7418,17 @@ impl NoteCraftApp {
                 }
                 backstage::Act::NewNotebook => {
                     self.backstage = None;
-                    self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true });
+                    self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: None });
                 }
                 backstage::Act::OpenFolder(p) => self.reveal(&p),
                 backstage::Act::ChooseFolder => self.choose_notebooks_folder(),
                 backstage::Act::ImportNotebookFolder => self.import_notebook_folder(),
                 backstage::Act::ImportFile => self.import_file(),
+                backstage::Act::OpenFromCloud(folder) => self.open_from_cloud(folder),
+                backstage::Act::NewNotebookIn(folder) => {
+                    self.backstage = None;
+                    self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: Some(folder) });
+                }
                 backstage::Act::ImportCloud => {
                     self.status = crate::tl_id!("ui.cloud_import_is_not_implemented_yet").to_string();
                     self.status_is_error = false;
@@ -7852,6 +7864,34 @@ impl NoteCraftApp {
         if !self.status_is_error {
             self.say(crate::i18n::format_count_id("ui.n_notebook_opened_n_notebooks_opened", opened_count));
         }
+    }
+
+    /// Issue #730: File > Open > a cloud folder. The system's folder chooser starts in it, and
+    /// the folder picked opens as any other: a notebook, a folder of notebooks, or an empty
+    /// folder made into one.
+    fn open_from_cloud(&mut self, folder: PathBuf) {
+        if cfg!(target_os = "android") {
+            self.choose_notebooks_folder();
+            return;
+        }
+        let Some(picked) = rfd::FileDialog::new()
+            .set_title(crate::tl_id!("ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f"))
+            .set_directory(&folder)
+            .pick_folder()
+        else {
+            return;
+        };
+        self.open_notebooks_from_folder(picked);
+    }
+
+    /// The cloud folders on this computer (issue #730), looked for again after a few seconds so a
+    /// provider's app installed while NoteCraft runs shows up without a restart.
+    fn cloud_folders(&mut self) -> Vec<notecraft_store::cloud::CloudFolder> {
+        let fresh = self.cloud_cache.as_ref().is_some_and(|(at, _)| at.elapsed() < std::time::Duration::from_secs(10));
+        if !fresh {
+            self.cloud_cache = Some((std::time::Instant::now(), notecraft_store::cloud::detect(&notecraft_store::cloud::Env::current())));
+        }
+        self.cloud_cache.as_ref().map(|(_, folders)| folders.clone()).unwrap_or_default()
     }
 
     fn import_notebook_folder(&mut self) {
@@ -14419,7 +14459,7 @@ impl NoteCraftApp {
             });
             ui.horizontal_wrapped(|ui| {
                 if ui.small_button(crate::tl_id!("ui.new_notebook")).clicked() {
-                    self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true });
+                    self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: None });
                 }
                 if ui.small_button(crate::tl_id!("ui.expand_all")).on_hover_text(crate::tl_id!("ui.open_every_level")).clicked() {
                     self.open = self.collect_branches().into_iter().collect();
@@ -16870,7 +16910,7 @@ impl NoteCraftApp {
                     }
                 }
             }
-            Dialog::NewNotebook { name, format, first } => {
+            Dialog::NewNotebook { name, format, first, folder } => {
                 let mut go = false;
                 egui::Window::new(crate::tl_id!("ui.new_notebook"))
                     .title_bar(false)
@@ -16882,6 +16922,11 @@ impl NoteCraftApp {
                     .show(ctx, |ui| {
                         modal_title(ui, &self.tokens, crate::tl_id!("ui.new_notebook"));
                         ui.set_min_width(420.0);
+                        if let Some(folder) = folder.as_ref() {
+                            let shown = self.shown(folder);
+                            ui.label(crate::i18n::format_message_id("ui.new_notebook_goes_in_folder", &[("folder", &shown)]));
+                            ui.add_space(4.0);
+                        }
                         ui.label(crate::tl_id!("ui.name_2"));
                         let r = ui.text_edit_singleline(name);
                         let enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
@@ -16911,7 +16956,14 @@ impl NoteCraftApp {
                     if let Some(f) = format {
                         p.insert("format".into(), f.id().into());
                     }
+                    if let Some(folder) = folder.as_ref() {
+                        p.insert("folder".into(), path_str(folder));
+                    }
                     if let Some(Output::Path(dir)) = self.run("notebook.create", &p) {
+                        if folder.is_some() {
+                            self.remember_recent_notebook(&dir);
+                            self.open_notebook_from_path(&dir);
+                        }
                         self.open.insert(dir);
                         self.say(crate::tl_id!("ui.notebook_created"));
                     }
@@ -23424,7 +23476,7 @@ mod page_open_tests {
         let pipe = sample.md_page.join("still-coming.bin");
         assert!(std::process::Command::new("mkfifo").arg(&pipe).status().expect("mkfifo").success());
         h.state_mut().open_page_soon(&sample.md_page);
-        h.state_mut().dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true });
+        h.state_mut().dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: None });
         assert!(write_when_read(&pipe, b"in"), "the page's files were being read");
         for _ in 0..20 {
             h.step();

@@ -13,6 +13,13 @@ Parameters:
 - name (required): the notebook's title
 - format (optional): html or cmgfm; default: the global setting
 - empty (optional): true to leave the notebook empty instead of creating the first section and page
+- folder (optional): the full path of an existing folder to make the notebook in, such as a cloud folder from cloud.folders; the notebooks folder when left out. A notebook made elsewhere is opened from there
+
+## `cloud.folders`
+
+List the cloud storage folders on this machine (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive).
+
+No parameters.
 
 ## `node.create`
 

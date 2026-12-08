@@ -93,7 +93,9 @@ to name the command to throw anything away.
   assistant uses.
 - No prompts or sampling capability.
 - A tool cannot reach outside the notebooks folder: paths are resolved and confined by the
-  engine, the same as for the window.
+  engine, the same as for the window. The exceptions are the commands that take a full folder
+  on purpose, run through `execute`: `notebook.open`, `notebook.create` with `folder` (a cloud
+  folder, issue #730) and `backup.now` with `folder`.
 
 ## Tests
 

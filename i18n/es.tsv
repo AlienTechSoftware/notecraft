@@ -464,8 +464,6 @@
 @id	ui.office_text_inspection	Inspección de texto de oficina
 @id	ui.ok	Aceptar
 @id	ui.one_tree_of_notebooks	Un árbol de cuadernos
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive y SharePoint: no compilados. Señala NoteCraft a una carpeta que tu herramienta de sincronización ya vigila y es lo mismo.
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Los cuadernos en línea (OneDrive, SharePoint) no están compilados. Un cuaderno en una carpeta que tu herramienta de sincronización vigila se sincroniza por ella.
 @id	ui.only_a_list_item_can_be_indented	Solo un elemento de lista puede estar sangrado
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Ábrelo solo si confías en el archivo y en la persona que lo creó.
 @id	ui.open	Abrir

@@ -464,8 +464,6 @@
 @id	ui.office_text_inspection	オフィステキストの検査
 @id	ui.ok	OK
 @id	ui.one_tree_of_notebooks	ノートブックの単一ツリー
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive および SharePoint: 構築されていません。NoteCraft をすでに同期ツールが監視しているフォルダを指すように設定すると、同じようになります。
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	オンラインノートブック（OneDrive、SharePoint）は構築されていません。同期ツールが監視しているフォルダ内のノートブックはそれによって同期されます。
 @id	ui.only_a_list_item_can_be_indented	リスト項目のみがインデントできます
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	ファイルと作成者を信頼できる場合のみ開いてください。
 @id	ui.open	開く

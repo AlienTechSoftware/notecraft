@@ -610,8 +610,6 @@
 @id	ui.office_text_inspection	Office-tekstinspectie
 @id	ui.ok	OK
 @id	ui.one_tree_of_notebooks	Eén structuur met alle notitieblokken
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive en SharePoint zijn nog niet beschikbaar. Wijs NoteCraft naar een map die je synchronisatietool al bewaakt; dat werkt op dezelfde manier.
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Online notitieblokken (OneDrive, SharePoint) zijn nog niet beschikbaar. Een notitieblok in een map die je synchronisatietool bewaakt, wordt daarmee gesynchroniseerd.
 @id	ui.only_a_list_item_can_be_indented	Alleen een lijstitem kan worden ingesprongen
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Open het alleen als je het bestand en de maker ervan vertrouwt.
 @id	ui.open	Openen

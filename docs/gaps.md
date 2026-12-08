@@ -894,6 +894,12 @@ browser build has not been tried on a physical phone.
   are not captured by those snapshots. (Tags are: to-do boxes and the other familiar marks,
   stored as plain text in the page.)
 - **Sync conflicts** are only detected by name by the checker; there is no merge or resolve UI.
+- **Cloud storage** (issue #730) works through the provider's own desktop app: File > New and
+  File > Open find the local folders of OneDrive, Google Drive, Dropbox, kDrive, Nextcloud,
+  ownCloud and iCloud Drive. Not built: talking to any of these services directly (their web
+  APIs or WebDAV), so Android and the browser demo cannot reach a cloud notebook through
+  NoteCraft. The folder locations are the apps' documented defaults and config files, tested
+  with folders laid out the same way, not against every real app on every platform.
 
 ## Engineering
 

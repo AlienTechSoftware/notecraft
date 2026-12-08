@@ -464,8 +464,6 @@
 @id	ui.office_text_inspection	آفس ٹیکسٹ معائنہ
 @id	ui.ok	ٹھیک ہے
 @id	ui.one_tree_of_notebooks	نوٹ بکس کا ایک درخت
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive اور SharePoint: تیار نہیں۔ NoteCraft کو اس فولڈر کی طرف اشارہ کریں جسے آپ کا سنک ٹول پہلے سے دیکھ رہا ہے، یہ وہی چیز ہے۔
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	آن لائن نوٹ بکس (OneDrive، SharePoint) تیار نہیں ہیں۔ آپ کے سنک ٹول کے ذریعے دیکھے جانے والے فولڈر میں موجود نوٹ بک اس کے ذریعے سنک ہوتی ہے۔
 @id	ui.only_a_list_item_can_be_indented	صرف فہرست کا ایک آئٹم انڈینٹ کیا جا سکتا ہے
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	صرف اس صورت میں کھولیں جب آپ فائل اور اسے بنانے والے شخص پر بھروسہ کریں۔
 @id	ui.open	کھولیں

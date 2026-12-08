@@ -610,8 +610,6 @@
 @id	ui.office_text_inspection	$$$Office text inspection@@@
 @id	ui.ok	$$$OK@@@
 @id	ui.one_tree_of_notebooks	$$$One tree of notebooks@@@
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	$$$OneDrive and SharePoint: not built. Point NoteCraft at a folder your sync tool already watches and it is the same thing.@@@
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	$$$Online notebooks (OneDrive, SharePoint) are not built. A notebook in a folder your sync tool watches is synced by it.@@@
 @id	ui.only_a_list_item_can_be_indented	$$$Only a list item can be indented@@@
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	$$$Only open it if you trust the file and the person who created it.@@@
 @id	ui.open	$$$Open@@@
@@ -2315,3 +2313,12 @@
 @id	ui.the_saved_pens_could_not_be_read	$$$The saved pens could not be read, so yours are unchanged.@@@
 @id	ui.save_pens_tip	$$$Keeps your pens in the notebooks folder, so a synced folder carries them to your other devices@@@
 @id	ui.load_saved_pens_tip	$$$Replaces your pens with the ones saved in the notebooks folder@@@
+@id	ui.cloud_storage	$$$Cloud storage@@@
+@id	ui.cloud_storage_explainer	$$$A notebook kept in a cloud folder is synced by that provider's own app, and every device with the same folder can open it. NoteCraft looks for OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud and iCloud Drive.@@@
+@id	ui.no_cloud_folder_found	$$$No cloud folder was found on this computer. Install the provider's desktop app, or browse for any folder your sync tool watches.@@@
+@id	ui.new_notebook_in_name	$$$New notebook in {name}@@@
+@id	ui.open_from_name	$$$Open from {name}@@@
+@id	ui.stored_in_name	$$$Stored in {name}@@@
+@id	ui.cloud_notebooks_info	$$$A notebook in a cloud folder (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud) is synced by that provider's app. NoteCraft itself never uploads anything.@@@
+@id	ui.somewhere_else_explainer	$$$Make the notebook in a folder your cloud storage app syncs, and open it from any device with that folder.@@@
+@id	ui.new_notebook_goes_in_folder	$$$The notebook is made in {folder}.@@@
