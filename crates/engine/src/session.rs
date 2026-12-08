@@ -134,6 +134,12 @@ impl Session {
         Ok(path)
     }
 
+    /// Whether the notebooks folder lists this notebook by itself: it lists only the notebooks
+    /// directly in it, so one deeper inside (`notebooks/Archive/old`) is opened from elsewhere.
+    fn listed_by_root(&self, notebook: &Path) -> bool {
+        notebook.parent() == Some(self.root.as_path())
+    }
+
     /// The notebooks opened from outside the notebooks folder.
     pub fn opened_elsewhere(&self) -> &[PathBuf] {
         &self.extra
@@ -151,7 +157,7 @@ impl Session {
         if info.kind != notecraft_store::NodeKind::Notebook {
             return Err(EngineError::BadParam(format!("{} is a {}, not a notebook", path.display(), info.kind.label().to_lowercase())));
         }
-        if !path.starts_with(&self.root) && !self.extra.contains(&path) {
+        if !self.listed_by_root(&path) && !self.extra.contains(&path) {
             self.extra.push(path.clone());
             self.remember();
         }
@@ -164,7 +170,7 @@ impl Session {
     /// Puts a notebook away again. Nothing is deleted.
     pub fn close_notebook(&mut self, path: &Path) -> bool {
         let canon = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-        if canon.starts_with(&self.root) {
+        if self.listed_by_root(&canon) {
             if self.closed.contains(&canon) || !tree::read_node(&canon).is_some_and(|n| n.kind == notecraft_store::NodeKind::Notebook) {
                 return false;
             }
@@ -203,7 +209,7 @@ impl Session {
         let canon = std::fs::canonicalize(&joined).map_err(|_| StoreError::NotFound(path.to_string()))?;
         let notebook = canon.ancestors().find(|a| tree::read_node(a).is_some_and(|n| n.kind == notecraft_store::NodeKind::Notebook));
         if let Some(notebook) = notebook.map(Path::to_path_buf) {
-            let known = notebook.starts_with(&self.root) || self.extra.contains(&notebook);
+            let known = self.listed_by_root(&notebook) || self.extra.contains(&notebook);
             if !known || self.closed.contains(&notebook) {
                 self.open_notebook(&notebook)?;
             }

@@ -2726,6 +2726,29 @@ mod tests {
         }
     }
 
+    /// Issue #730: a folder inside the notebooks folder but not the notebooks folder itself
+    /// (`notebooks/Archive`) is "another folder" too. The notebooks folder lists only the
+    /// notebooks directly in it, so the new notebook is opened from where it is: it shows, it
+    /// is still open after a restart, and it can be closed again.
+    #[test]
+    fn a_notebook_created_in_a_subfolder_of_the_notebooks_folder_stays_open() {
+        let t = TempDir::new("engine-cloud-nested");
+        let mut s = session(&t);
+        let archive = s.root().join("Archive");
+        std::fs::create_dir_all(&archive).expect("archive folder");
+        let arg = archive.to_string_lossy().to_string();
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Old trips"), ("folder", &arg)])).expect("notebook"));
+        assert!(s.tree().iter().any(|n| n.path == nb), "the new notebook shows");
+
+        let mut again = session(&t);
+        assert!(again.tree().iter().any(|n| n.path == nb), "it is still open after a restart");
+        let nb_arg = nb.to_string_lossy().to_string();
+        again.run("notebook.close", &p(&[("path", &nb_arg)])).expect("close");
+        assert!(!again.tree().iter().any(|n| n.path == nb), "it can be closed");
+        assert!(!session(&t).tree().iter().any(|n| n.path == nb), "and stays closed");
+        assert!(nb.join("new-section-1").is_dir(), "closing deletes nothing");
+    }
+
     /// Issue #730: a notebook made in another folder, such as a cloud folder, is made there and
     /// opened from there; a folder that is not there is refused and nothing is made.
     #[test]
