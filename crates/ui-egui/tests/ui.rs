@@ -17432,9 +17432,11 @@ fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
             for role in controls {
                 for node in h.query_all_by_role(role) {
                     let r = node.rect();
-                    // The arrows that scroll the ribbon run its full height on purpose, over its edges.
-                    if r.height() < 80.0 && band.contains(&r.min.y) && r.width() > 0.5 && r.height() > 0.5 {
-                        targets.push((node.accesskit_node().label().unwrap_or_default(), r));
+                    // The arrows that scroll the ribbon lie over its edges on purpose.
+                    let label = node.accesskit_node().label().unwrap_or_default();
+                    let arrow = label.contains("Show more of the ribbon");
+                    if !arrow && band.contains(&r.min.y) && r.width() > 0.5 && r.height() > 0.5 {
+                        targets.push((label, r));
                     }
                 }
             }

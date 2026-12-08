@@ -373,9 +373,6 @@ fn message_width(ctx: &Context) -> f32 {
 
 /// The footer row under the Simplified ribbon's controls, where the display options button sits.
 const DISPLAY_FOOTER_H: f32 = 16.0;
-/// The room kept at the right of the Classic ribbon for the display options button, which sits on
-/// the line of the group names there rather than on a row of its own (issue #766).
-const DISPLAY_SIDE_W: f32 = 24.0;
 
 pub(crate) fn modal_frame(tokens: &Tokens) -> egui::Frame {
     // Snug, as the dialog skill asks: 10 points down the sides and top and bottom.
@@ -8338,16 +8335,11 @@ impl NoteCraftApp {
                 .frame(egui::Frame::new().fill(tokens.panel).inner_margin(egui::Margin::symmetric(4, 0)))
                 .show_separator_line(false)
                 .show(ui, |ui| {
-                    // The display options sit at the bottom right, as OneNote has them.
+                    acts = ribbon::show(ui, &tab, source, &view, format, &tokens);
+                    // The display options sit at the bottom right, as OneNote has them. In the
+                    // Classic ribbon that is the corner level with the group names, which no
+                    // command reaches, rather than a row of their own under them (issue #766).
                     let body = ui.max_rect();
-                    let mut commands = body;
-                    if classic {
-                        commands.max.x -= DISPLAY_SIDE_W;
-                    }
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(commands), |ui| {
-                        acts = ribbon::show(ui, &tab, source, &view, format, &tokens);
-                    });
-                    // In the Classic ribbon, level with the group names, which end 5 points above the edge.
                     let bottom = if classic { body.max.y - 6.0 } else { body.max.y - 1.0 };
                     let at = egui::Rect::from_min_size(egui::pos2(body.max.x - 22.0, bottom - 14.0), vec2(22.0, 14.0));
                     let display = self.ribbon_display(self.ribbon_collapsed);
