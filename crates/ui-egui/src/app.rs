@@ -9346,20 +9346,48 @@ impl NoteCraftApp {
         self.remember_rack();
     }
 
-    /// Where the rack is kept for other devices (issue #669): beside the saved templates, in the
-    /// notebooks folder, so whatever syncs the notes carries it too.
-    fn pens_file(&self) -> std::path::PathBuf {
-        self.session.root().join(".notecraft").join("pens.txt")
+    /// Keep exported pens within this notebooks folder. Don't follow a linked metadata
+    /// directory or open a non-file that a sync tool may have put at the destination.
+    fn pens_file(&self, make_dir: bool) -> std::io::Result<std::path::PathBuf> {
+        use std::io::{Error, ErrorKind};
+        let dir = self.session.root().join(".notecraft");
+        if make_dir {
+            match std::fs::create_dir(&dir) {
+                Ok(()) => {}
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(e),
+            }
+        }
+        if !std::fs::symlink_metadata(&dir)?.is_dir() {
+            return Err(Error::new(ErrorKind::InvalidData, "the notebook metadata path is not a directory"));
+        }
+        let file = dir.join("pens.txt");
+        match std::fs::symlink_metadata(&file) {
+            Ok(m) if m.is_file() => Ok(file),
+            Ok(_) => Err(Error::new(ErrorKind::InvalidData, "the pens path is not a regular file")),
+            Err(e) if e.kind() == ErrorKind::NotFound && make_dir => Ok(file),
+            Err(e) => Err(e),
+        }
     }
 
-    /// Writes the rack there. The last save wins; nothing reads the file until it is asked for.
+    /// Writes the rack there. The last completed save wins without sharing a staging file.
     fn save_pens(&mut self) {
-        let file = self.pens_file();
+        use std::io::Write as _;
         let text = notecraft_ink::rack::write_file(&self.rack);
-        let made = file.parent().map_or(Ok(()), std::fs::create_dir_all).map_err(|e| e.to_string());
-        match made.and_then(|()| notecraft_store::page::write_atomic(&file, &text).map_err(|e| e.to_string())) {
+        let saved = self.pens_file(true).and_then(|file| {
+            let staging = file.with_file_name(format!(".pens-{}.tmp", notecraft_model::id::new_id()));
+            let mut out = std::fs::OpenOptions::new().write(true).create_new(true).open(&staging)?;
+            let written = out.write_all(text.as_bytes());
+            drop(out);
+            let result = written.and_then(|()| std::fs::rename(&staging, &file));
+            if result.is_err() {
+                let _ = std::fs::remove_file(&staging);
+            }
+            result
+        });
+        match saved {
             Ok(()) => self.say(crate::tl_id!("ui.saved_the_pens_to_the_notebooks_folder")),
-            Err(e) => self.say(crate::i18n::format_message_id("ui.the_pens_could_not_be_saved", &[("error", &e)])),
+            Err(e) => self.say(crate::i18n::format_message_id("ui.the_pens_could_not_be_saved", &[("error", &e.to_string())])),
         }
     }
 
@@ -9367,15 +9395,16 @@ impl NoteCraftApp {
     fn saved_pens(&mut self) -> Option<Vec<notecraft_ink::rack::Nib>> {
         use std::io::Read as _;
         let mut text = String::new();
-        // A full rack is under a kilobyte: anything past this is not a pens file.
-        let read = std::fs::File::open(self.pens_file()).and_then(|f| f.take(16 * 1024).read_to_string(&mut text));
+        // A full rack is under a kilobyte. Read one extra byte to detect, not import, an oversized file.
+        const MAX_PENS_FILE: u64 = 16 * 1024;
+        let read = self.pens_file(false).and_then(std::fs::File::open).and_then(|f| f.take(MAX_PENS_FILE + 1).read_to_string(&mut text));
         let pens = match read {
-            Ok(_) => notecraft_ink::rack::read_file(&text),
+            Ok(bytes) if bytes as u64 <= MAX_PENS_FILE => notecraft_ink::rack::read_file(&text),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 self.say(crate::tl_id!("ui.no_pens_are_saved_in_the_notebooks_folder"));
                 return None;
             }
-            Err(_) => None,
+            _ => None,
         };
         if pens.is_none() {
             self.say(crate::tl_id!("ui.the_saved_pens_could_not_be_read"));

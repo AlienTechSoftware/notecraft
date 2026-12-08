@@ -44,6 +44,11 @@ impl Nib {
     /// Reads one back. Anything it cannot make sense of is `None`, so a damaged line costs
     /// that nib and not the whole rack.
     pub fn parse(text: &str) -> Option<Nib> {
+        let (tool, colour, tenths) = Self::parse_fields(text)?;
+        Some(Self::new(tool, colour, tenths))
+    }
+
+    fn parse_fields(text: &str) -> Option<(Tool, Rgb, u16)> {
         let mut parts = text.trim().split(':');
         let tool = Tool::parse(parts.next()?)?;
         let colour = Rgb::parse(parts.next()?)?;
@@ -51,7 +56,7 @@ impl Nib {
         if parts.next().is_some() {
             return None;
         }
-        Some(Nib::new(tool, colour, tenths))
+        Some((tool, colour, tenths))
     }
 }
 
@@ -106,14 +111,21 @@ pub fn write_file(rack: &[Nib]) -> String {
     text
 }
 
-/// Reads a pens file back. `None` when it is not one, or holds no readable nib: unlike [`parse`]
-/// there is no fresh rack to fall back on, because that would replace the pens already there.
+/// Read a complete rack, rejecting damaged or oversized files rather than replacing the person's
+/// pens with only the readable entries. Local settings still use the more forgiving [`parse`].
 pub fn read_file(text: &str) -> Option<Vec<Nib>> {
     let mut lines = text.lines();
     if lines.next()?.trim() != FILE_HEADER {
         return None;
     }
-    let nibs: Vec<Nib> = lines.filter_map(Nib::parse).take(MAX_NIBS).collect();
+    let mut nibs = Vec::new();
+    for line in lines {
+        let (tool, colour, tenths) = Nib::parse_fields(line)?;
+        if nibs.len() == MAX_NIBS || !(MIN_TENTHS..=MAX_TENTHS).contains(&tenths) {
+            return None;
+        }
+        nibs.push(Nib::new(tool, colour, tenths));
+    }
     (!nibs.is_empty()).then_some(nibs)
 }
 
@@ -203,8 +215,17 @@ mod tests {
         for junk in ["", "pen:#202020:30", "notecraft-pens 2\npen:#202020:30", "notecraft-pens 1\n", "notecraft-pens 1\nnonsense"] {
             assert_eq!(read_file(junk), None, "{junk:?}");
         }
-        let many = format!("notecraft-pens 1\n{}", "pen:#202020:30\n".repeat(MAX_NIBS + 5));
-        assert_eq!(read_file(&many).map(|r| r.len()), Some(MAX_NIBS));
+        let full = format!("notecraft-pens 1\n{}", "pen:#202020:30\n".repeat(MAX_NIBS));
+        assert_eq!(read_file(&full).map(|r| r.len()), Some(MAX_NIBS));
+        assert_eq!(read_file(&(full + "pen:#202020:30\n")), None);
+    }
+
+    #[test]
+    fn a_pens_file_does_not_import_only_the_readable_rows() {
+        for invalid in ["unreadable", "pen:#202020:999", "pen:#202020:2"] {
+            let text = format!("notecraft-pens 1\npen:#202020:30\n{invalid}\n");
+            assert_eq!(read_file(&text), None, "{invalid:?}");
+        }
     }
 
     #[test]

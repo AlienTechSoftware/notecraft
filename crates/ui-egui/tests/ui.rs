@@ -24566,9 +24566,15 @@ fn pens_travel_with_the_notebooks_folder() {
     choose(&mut h, "Load saved pens");
     assert_eq!(rack(&mut h), notecraft_ink::rack::write(&mine), "the desk's pens, in their order");
 
-    std::fs::write(&file, "half a sync").expect("damage");
-    choose(&mut h, "Load saved pens");
-    assert_eq!(rack(&mut h), notecraft_ink::rack::write(&mine), "a damaged file changes nothing");
+    let one_valid = notecraft_ink::rack::write_file(&mine[..1]);
+    let oversized = format!("{}{}", " ".repeat(16 * 1024 - one_valid.len()), one_valid);
+    for damaged in [format!("{one_valid}half a sync"), format!("{oversized}extra bytes")] {
+        std::fs::write(&file, damaged).expect("damage");
+        choose(&mut h, "Load saved pens");
+        assert_eq!(rack(&mut h), notecraft_ink::rack::write(&mine), "a damaged file changes nothing");
+    }
+    choose(&mut h, "Save pens for other devices");
+    assert_eq!(std::fs::read_to_string(&file).expect("replacement"), notecraft_ink::rack::write_file(&mine));
     std::fs::remove_file(&file).expect("remove");
     choose(&mut h, "Load saved pens");
     assert_eq!(rack(&mut h), notecraft_ink::rack::write(&mine), "nor does a missing one");
