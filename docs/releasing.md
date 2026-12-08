@@ -14,9 +14,11 @@ One run:
 
 1. Stops, and releases nothing, when no commit reached `main` since the last release.
 2. Stops with an error when CI on `main`'s newest commit is not green.
-3. Takes the next patch number above every published release (0.0.9 becomes 0.0.10), runs
-   `cargo xtask version set`, rebuilds the Welcome notebook for that number, and lands that
-   version bump on `main` through a pull request: it mints a token for the nightly GitHub
+3. Takes the next patch after the highest published version (0.0.30 becomes 0.0.31). When no
+   published version exists, it uses the workspace version as the starting point. If `main` already
+   has the selected version, the workflow tags that CI-checked commit. Otherwise, it runs
+   `cargo xtask version set`, rebuilds the Welcome notebook, and lands the change through a pull
+   request. It mints a token for the nightly GitHub
    App, opens a pull request with it, merges it once CI is green like any other change, and waits for it to
    merge, so the bump gets CI before it lands. The App token matters: a pull request opened
    with `GITHUB_TOKEN` gets no CI without a manual approval. Then it tags the merged commit `v<version>`.
@@ -42,18 +44,13 @@ One run:
 - From a terminal: `gh workflow run nightly-release.yml --repo AlienTechSoftware/notecraft --ref main`.
 - When nothing has merged since the last release the run stops early. Tick **force** (or add
   `-f force=true`) to release anyway, for example after a failed run.
-- A failed run leaves no tag if it failed before the tag push: the tag is pushed only
-  after the version bump merges. What the next run does depends on where the run
-  failed. If the bump did not merge, the next run reuses the number and reopens or
-  reuses the bump pull request. If the bump merged but the tag push failed, `main`
-  already carries the version and the next run skips that number: no release ever
-  carries it, and the version in `main` is one ahead of the latest release until the
-  next release lands.
-- If the tag push succeeded but a later job failed (test, packaging, deployment, or
-  publication), the tag stays in place without a release. `main` already carries the
-  version, so the next run also skips that number, and the orphaned tag is left
-  behind. An operator can delete it, or leave it: it points at the commit that
-  would have been released.
+- The patch number advances when GitHub publishes the release. A failed run reuses the
+  same number on the next attempt. If `main` already carries that number, the workflow
+  uses the CI-checked commit directly. Otherwise, it opens or updates the version-bump
+  pull request.
+- If a failed run left a tag without a GitHub Release, the nightly updates that tag to
+  the commit being released. An existing GitHub Release for that tag, including a draft,
+  stops the run.
 - To update only the website, run Actions, Deploy website. It builds `main` and needs no release.
 
 ### What it needs

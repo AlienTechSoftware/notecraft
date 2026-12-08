@@ -6,9 +6,9 @@
 #
 # What one run does (docs/releasing.md has the long form):
 #   1. prepare: stops when nothing merged to main since the last release, or when main's own CI is
-#      not green. Otherwise takes the next patch number above every released version, sets it with
-#      `cargo xtask version set`, regenerates the Welcome notebook for that number, and lands that
-#      version bump on main through the merge queue: it mints a token for the nightly GitHub App
+#      not green. Otherwise takes the next patch number above the highest published release.
+#      If main already has that version, it tags the checked commit. Otherwise it sets the version,
+#      regenerates the Welcome notebook and lands the bump. It mints a token for the nightly GitHub App
 #      (see Needs), opens a pull request with it, queues it like any other change, and waits for it
 #      to merge, so the bump gets CI before it lands. The App token matters: a pull request opened
 #      with GITHUB_TOKEN gets no CI without a manual approval, and the queue needs the PR's own
@@ -96,25 +96,21 @@ jobs:
         run: |
           set -euo pipefail
           head="$(git rev-parse HEAD)"
-          semver='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
-
-          # Released versions: tags with a published (non-draft) GitHub Release.
-          released="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 \
-            --json tagName --jq '.[].tagName' | grep -E "$semver" || true)"
+          # Only published releases advance the patch number. Main may carry a failed attempt's version.
+          published_tags="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 \
+            --json tagName --jq '.[].tagName')"
           cargo_version="$(awk '/^\[/ { p = ($0 == "[workspace.package]"); next } p && $1 == "version" { gsub(/[" ]/, "", $3); print $3; exit }' Cargo.toml)"
-          highest="$(printf '%s\n' $released "v${cargo_version%%-*}" | sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)"
-          IFS=. read -r major minor patch <<<"$highest"
-          version="$major.$minor.$((patch + 1))"
+          plan="$(bash .github/scripts/nightly-version.sh "$cargo_version" <<<"$published_tags")"
+          read -r last version needs_bump <<<"$plan"
           tag="v$version"
 
-          # The newest release by version: has main moved since then?
-          last="$(printf '%s\n' $released | sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)"
-          if [ -n "$last" ] && git rev-parse -q --verify "refs/tags/v$last" >/dev/null; then
+          # Has main moved since the last published release?
+          if [ "$last" != none ] && git rev-parse -q --verify "refs/tags/v$last" >/dev/null; then
             new_commits="$(git rev-list --count "v$last..$head")"
           else
             new_commits=unknown
           fi
-          echo "main $head, last release ${last:-none}, commits since: $new_commits, next $tag"
+          echo "main $head, last release $last, commits since: $new_commits, next $tag"
 
           release=true
           if [ "$new_commits" = 0 ] && [ "$FORCE" != true ]; then
@@ -135,6 +131,7 @@ jobs:
             echo "release=$release"
             echo "version=$version"
             echo "tag=$tag"
+            echo "needs_bump=$needs_bump"
           } >>"$GITHUB_OUTPUT"
 
       - name: Require main's CI to be green
@@ -151,11 +148,11 @@ jobs:
           fi
 
       - name: Install Rust
-        if: steps.decide.outputs.release == 'true'
+        if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
         run: rustup install
 
       - name: Set the version and regenerate the Welcome notebook
-        if: steps.decide.outputs.release == 'true'
+        if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
         env:
           VERSION: ${{ steps.decide.outputs.version }}
         run: |
@@ -170,7 +167,7 @@ jobs:
 
       - name: Mint a token for the nightly App
         id: app-token
-        if: steps.decide.outputs.release == 'true'
+        if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.NIGHTLY_APP_ID }}
@@ -181,7 +178,7 @@ jobs:
 
       - name: Commit the version bump and open its pull request
         id: pr
-        if: steps.decide.outputs.release == 'true'
+        if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
         env:
           TAG: ${{ steps.decide.outputs.tag }}
           VERSION: ${{ steps.decide.outputs.version }}
@@ -219,7 +216,7 @@ jobs:
 
       - name: Queue the version bump and wait for it to land
         id: wait
-        if: steps.decide.outputs.release == 'true'
+        if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
         env:
           PR: ${{ steps.pr.outputs.number }}
           APP_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -261,9 +258,17 @@ jobs:
         env:
           TAG: ${{ steps.decide.outputs.tag }}
           VERSION: ${{ steps.decide.outputs.version }}
+          NEEDS_BUMP: ${{ steps.decide.outputs.needs_bump }}
+          MERGED_SHA: ${{ steps.wait.outputs.merged_commit }}
+          VERSION_BRANCH: ${{ steps.pr.outputs.branch }}
         run: |
           set -euo pipefail
-          sha="${{ steps.wait.outputs.merged_commit }}"
+          if [ "$NEEDS_BUMP" = true ]; then
+            sha="${MERGED_SHA:?Missing merged version commit}"
+          else
+            # The checked-out main commit already has the version and passed the CI check.
+            sha="$(git rev-parse HEAD)"
+          fi
           # Fetch needs no credential: the repository is public.
           git fetch origin main --tags --force
           # The merged commit must carry the release version.
@@ -272,8 +277,9 @@ jobs:
           # The checkout stored no credential, so the tag push and the branch delete
           # carry GITHUB_TOKEN in the URL.
           git -c lfs.allowincompletepush=true push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$TAG"
-          # The version branch served its purpose; the pull request is merged.
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" --delete "${{ steps.pr.outputs.branch }}" || true
+          if [ -n "$VERSION_BRANCH" ]; then
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" --delete "$VERSION_BRANCH" || true
+          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "### NoteCraft $TAG (\`$(git rev-parse --short "$sha")\`)" >>"$GITHUB_STEP_SUMMARY"
 

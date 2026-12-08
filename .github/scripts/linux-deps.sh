@@ -44,9 +44,49 @@ echo "Linux dependencies ($1): ${#packages[@]} requested, ${#missing[@]} absent.
 if (( ${#missing[@]} )); then
   printf 'Installing %s\n' "${missing[*]}"
   apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
-  sudo timeout --kill-after=20s 5m apt-get "${apt_options[@]}" update
-  # Cold runners can fetch over 100 packages even when the mirror keeps responding.
-  sudo timeout --kill-after=20s 20m apt-get "${apt_options[@]}" install -y --no-install-recommends "${missing[@]}"
+  source_options=()
+  download_dependencies() {
+    local limit=$1
+    sudo timeout --kill-after=20s 5m apt-get "${apt_options[@]}" "${source_options[@]}" \
+      -o APT::Update::Error-Mode=any update &&
+      sudo timeout --kill-after=20s "$limit" apt-get "${apt_options[@]}" "${source_options[@]}" \
+        install --download-only -y --no-install-recommends "${missing[@]}"
+  }
+
+  if [[ ${GITHUB_ACTIONS:-} == true && ${ImageOS:-} == ubuntu24 ]]; then
+    # Give the runner's regional mirror a head start, then use Ubuntu's archive if it stalls.
+    if ! download_dependencies 8m; then
+      echo "::warning::Ubuntu runner mirror failed; trying the official Ubuntu archive."
+      case "$(dpkg --print-architecture)" in
+        amd64)
+          archive=https://archive.ubuntu.com/ubuntu/
+          security=https://security.ubuntu.com/ubuntu/
+          ;;
+        arm64)
+          archive=https://ports.ubuntu.com/ubuntu-ports/
+          security=$archive
+          ;;
+        *) echo "No Ubuntu archive fallback for this architecture." >&2; exit 1 ;;
+      esac
+      sources=$(mktemp --suffix=.list)
+      trap 'rm -f -- "$sources"' EXIT
+      keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
+      cat >"$sources" <<EOF
+deb [signed-by=$keyring] $archive noble main restricted universe multiverse
+deb [signed-by=$keyring] $archive noble-updates main restricted universe multiverse
+deb [signed-by=$keyring] $archive noble-backports main restricted universe multiverse
+deb [signed-by=$keyring] $security noble-security main restricted universe multiverse
+EOF
+      source_options=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=false)
+      download_dependencies 20m
+    fi
+  else
+    download_dependencies 20m
+  fi
+
+  # Only the download may be retried. Installation uses the complete local archive.
+  sudo timeout --kill-after=20s 20m apt-get "${apt_options[@]}" "${source_options[@]}" \
+    install --no-download -y --no-install-recommends "${missing[@]}"
 fi
 
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
