@@ -417,34 +417,15 @@ pub struct BarOut {
 /// can be open at once.
 pub fn show_bar(ctx: &Context, id: Id, anchor: Rect, bar: &Bar, t: &Tokens, acts: &mut Vec<Act>) -> BarOut {
     let rows = bar.rows.len() as f32 + if bar.fonts.is_some() { 1.0 } else { 0.0 };
+    let room_above = anchor.min.y - ctx.content_rect().min.y;
     let want = rows * (BTN + 2.0) + 14.0;
-
-    // Position toolbar at right edge of window to avoid overlapping notes area (issue #750)
-    // Estimate toolbar width: fonts row (~140px) + button rows (max 6 buttons * 26px = 156px) + padding
-    let max_row_len = bar.rows.iter().map(|r| r.len()).max().unwrap_or(0) as f32;
-    let estimated_width = if bar.fonts.is_some() { 140.0 } else { 0.0 } + (max_row_len * BTN).max(156.0) + 20.0;
-    let right_edge = ctx.content_rect().max.x - 10.0;
-    let left_edge = ctx.content_rect().min.x + 10.0;
-
-    // Check if placing at right edge would fit
-    let (pivot, at_pos) = if right_edge - estimated_width > left_edge + 50.0 {
-        // Position at right edge, vertically centered on anchor
-        let pivot = Align2::RIGHT_CENTER;
-        let mut pos = egui::pos2(right_edge, anchor.center().y);
-        // Ensure vertical position stays within window
-        pos.y = pos.y.clamp(ctx.content_rect().min.y + want / 2.0, ctx.content_rect().max.y - want / 2.0);
-        (pivot, pos)
+    let (pivot, at) = if room_above >= want + 4.0 {
+        (Align2::LEFT_BOTTOM, egui::pos2(anchor.min.x, anchor.min.y - 4.0))
     } else {
-        // Window too narrow, fall back to original positioning above/below anchor
-        let room_above = anchor.min.y - ctx.content_rect().min.y;
-        if room_above >= want + 4.0 {
-            (Align2::LEFT_BOTTOM, egui::pos2(anchor.min.x, anchor.min.y - 4.0))
-        } else {
-            (Align2::LEFT_TOP, egui::pos2(anchor.min.x, anchor.max.y + 4.0))
-        }
+        (Align2::LEFT_TOP, egui::pos2(anchor.min.x, anchor.max.y + 4.0))
     };
     let mut picked = false;
-    let area = Area::new(id).order(Order::Foreground).pivot(pivot).fixed_pos(at_pos).constrain(true).show(ctx, |ui| {
+    let area = Area::new(id).order(Order::Foreground).pivot(pivot).fixed_pos(at).constrain(true).show(ctx, |ui| {
         Frame::popup(ui.style()).inner_margin(egui::Margin::same(4)).show(ui, |ui| {
             ui.spacing_mut().item_spacing = vec2(2.0, 2.0);
             if let Some(fonts) = &bar.fonts {
