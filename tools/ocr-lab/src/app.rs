@@ -719,6 +719,10 @@ impl Lab {
                     self.pen.selected = i.min(self.pen.rack.len().saturating_sub(1));
                     self.set_pointer(ribbon::Pointer::Draw);
                 }
+                // The lab has no notebooks folder, where the saved pens are kept.
+                ribbon::Act::InkRack(ribbon::RackEdit::Save | ribbon::RackEdit::Load) => {
+                    self.status = "That drawing command is not in the lab yet.".to_string();
+                }
                 ribbon::Act::InkRack(edit) => self.edit_rack(edit),
                 ribbon::Act::RuleLines(rules) => self.rules = rules,
                 ribbon::Act::InkSensitivity(value) => self.sensitivity = value,
@@ -791,6 +795,8 @@ impl Lab {
                     *slot = nib;
                 }
             }
+            // Answered in `apply_ribbon`.
+            ribbon::RackEdit::Save | ribbon::RackEdit::Load => {}
         }
         self.pen.selected = self.pen.selected.min(self.pen.rack.len().saturating_sub(1));
     }

@@ -530,6 +530,10 @@ pub enum RackEdit {
     Move(usize, bool),
     /// Change the one at this place to this.
     Set(usize, Nib),
+    /// Write the rack to the notebooks folder, for another device to load (issue #669).
+    Save,
+    /// Replace the rack with the one kept in the notebooks folder.
+    Load,
 }
 
 /// What is drawn behind the page: nothing, ruled lines, or squares. OneNote calls this
@@ -897,6 +901,9 @@ const SMALL_H: f32 = 18.0;
 /// so they take the height Clipboard's three rows take (issue #751).
 const BASIC_TEXT_TOP: f32 = 4.0;
 const BASIC_TEXT_ROW_GAP: f32 = 12.0;
+/// The room between one family of commands and the next in a row of the Classic Basic Text group
+/// (issue #767); inside a family the buttons keep the rows' own small spacing.
+const FAMILY_GAP: f32 = 6.0;
 /// Where the group's name sits above the ribbon's bottom edge.
 const GROUP_NAME_Y: f32 = 10.0;
 /// How far the tool in use sinks into the rack.
@@ -935,7 +942,8 @@ pub fn show(ui: &mut Ui, tab: &str, source: bool, view: &View<'_>, format: Optio
         update_font_boxes(ui, view);
     }
     let key = egui::Id::new(("ribbon", view.layout, chosen));
-    command_strip(ui, key, view.layout == Layout::Classic && chosen == "Home", t, |ui| match view.layout {
+    let classic = view.layout == Layout::Classic;
+    command_strip(ui, key, classic && chosen == "Home", classic, t, |ui| match view.layout {
         Layout::Classic => classic_tab(ui, chosen, source, view, format, t, &mut acts),
         Layout::Simplified => simplified_tab(ui, chosen, source, view, format, t, &mut acts),
     });
@@ -972,7 +980,7 @@ fn home_center_pad(viewport: f32, unpadded: f32) -> f32 {
     if spare >= 20.0 { spare / 2.0 } else { 0.0 }
 }
 
-fn command_strip(ui: &mut Ui, key: egui::Id, center_home: bool, t: &Tokens, add: impl FnOnce(&mut Ui)) {
+fn command_strip(ui: &mut Ui, key: egui::Id, center_home: bool, corner: bool, t: &Tokens, add: impl FnOnce(&mut Ui)) {
     // A tab with many groups is wider than a narrow window: the Draw tab alone has eleven,
     // as OneNote's does. Rather than clipping the last of them, the groups scroll sideways.
     // A mouse drag must not scroll: the controls here are clicked and dragged themselves, and a
@@ -1006,7 +1014,7 @@ fn command_strip(ui: &mut Ui, key: egui::Id, center_home: bool, t: &Tokens, add:
             });
         });
     let last_id = key.with("arrows-last");
-    if let Some(x) = overflow_arrows(ui, &out, finger_in_hand(ui.ctx()), t) {
+    if let Some(x) = overflow_arrows(ui, &out, finger_in_hand(ui.ctx()), corner, t) {
         // Ask for another frame only when the arrows move: asking every frame keeps the window redrawing.
         if ui.data(|d| d.get_temp::<f32>(last_id)) != Some(x) {
             ui.ctx().request_repaint();
@@ -1097,7 +1105,7 @@ fn simplified_tab(ui: &mut Ui, chosen: &str, source: bool, view: &View<'_>, form
     command_popup(&more, acts, |ui, acts| {
         ui.set_width((ui.ctx().content_rect().width() - 24.0).max(100.0));
         let key = ui.id().with(("ribbon-tab-commands", chosen));
-        command_strip(ui, key, false, t, |ui| classic_tab(ui, chosen, source, view, format, t, acts));
+        command_strip(ui, key, false, false, t, |ui| classic_tab(ui, chosen, source, view, format, t, acts));
     });
 }
 
@@ -1181,7 +1189,7 @@ const OVERFLOW_STEP: f32 = 0.7;
 /// back to the commands: only the fade stays, a quiet sign that more lies past that edge. A
 /// mouse press brings the arrows back.
 /// Returns where the ribbon should scroll to, when that changed.
-fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>, touch: bool, t: &Tokens) -> Option<f32> {
+fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>, touch: bool, corner: bool, t: &Tokens) -> Option<f32> {
     let view = out.inner_rect;
     let spare = (out.content_size.x - view.width()).max(0.0);
     if spare < 1.0 {
@@ -1199,7 +1207,10 @@ fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>,
         let rect = if left {
             egui::Rect::from_min_size(view.min, vec2(side, view.height()))
         } else {
-            egui::Rect::from_min_size(egui::pos2(view.max.x - side, view.min.y), vec2(side, view.height()))
+            // In the Classic ribbon the display options button has the bottom right corner, so
+            // the right arrow stops where the commands do (issue #766).
+            let height = if corner { view.height().min(GROUP_H - 18.0) } else { view.height() };
+            egui::Rect::from_min_size(egui::pos2(view.max.x - side, view.min.y), vec2(side, height))
         };
         let painter = ui.painter().clone();
         // A fade from the ribbon's colour, so the words under the arrow do not show through.
@@ -2229,17 +2240,26 @@ fn update_font_boxes(ui: &Ui, view: &View<'_>) {
 /// Basic Text is shared by the Classic group and its Simplified popup. In the group (`spread`),
 /// its two rows are set apart down the group's height, as Office sets them: packed at the top,
 /// they left a band of empty ribbon under them beside the three rows of Clipboard (issue #751).
+/// There too the alignment menu goes with the list and indent commands on the top row, and Page
+/// Setup and More... make a column of their own at the right, so the rows end together instead of
+/// the bottom one running on past the top one (issue #767).
 fn home_basic_text(ui: &mut Ui, view: &View<'_>, spread: bool, t: &Tokens, acts: &mut Vec<Act>) {
     if !view.text_editable {
         ui.disable();
     }
     let boxes: crate::floating::FontBoxes = ui.data(|d| d.get_temp(egui::Id::new(crate::floating::FONT_BOXES_KEY))).unwrap_or_default();
+    let family_gap = |ui: &mut Ui| {
+        if spread {
+            ui.add_space(FAMILY_GAP);
+        }
+    };
+    let mut centres = [0.0_f32; 2];
     rows(ui, |ui| {
         if spread {
             ui.spacing_mut().item_spacing.y = BASIC_TEXT_ROW_GAP;
             ui.add_space(BASIC_TEXT_TOP);
         }
-        ui.horizontal(|ui| {
+        let top = ui.horizontal(|ui| {
             let family_out = crate::combo::show(
                 ui,
                 t.text,
@@ -2299,6 +2319,7 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, spread: bool, t: &Tokens, acts:
             if let Some(size) = size_out.chosen.and_then(|typed| typed.parse::<u8>().ok()) {
                 acts.push(Act::FontSize(size));
             }
+            family_gap(ui);
             list_button(ui, false, t, acts);
             list_button(ui, true, t, acts);
             if mark_button(
@@ -2318,12 +2339,17 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, spread: bool, t: &Tokens, acts:
             {
                 acts.push(Act::Indent(true));
             }
+            if spread {
+                align_menu(ui, t, acts);
+            }
+            family_gap(ui);
             if mark_button(ui, Mark::ClearFormat, crate::tl_id!("ui.clear_formatting_2"), crate::tl_id!("ui.take_the_marks_off"), false, t).clicked()
             {
                 acts.push(Act::ClearFormatting);
             }
         });
-        ui.horizontal(|ui| {
+        centres[0] = top.response.rect.center().y;
+        let bottom = ui.horizontal(|ui| {
             if mark_button(ui, Mark::Bold, crate::tl_id!("ui.bold"), crate::tl_id!("ui.bold_ctrl_b"), view.marks.bold, t).clicked() {
                 acts.push(Act::Mark("bold"));
             }
@@ -2344,7 +2370,10 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, spread: bool, t: &Tokens, acts:
             }
             colour_palette(ui, true, view.text_highlight, view.text_highlight_mixed, t, acts);
             colour_palette(ui, false, view.text_colour, view.text_colour_mixed, t, acts);
-            align_menu(ui, t, acts);
+            if !spread {
+                align_menu(ui, t, acts);
+            }
+            family_gap(ui);
             if small(ui, Some(Icon::Quote), "", crate::tl_id!("ui.quote_2"), crate::tl_id!("ui.quote_this_paragraph"), false, t).clicked() {
                 acts.push(Act::Block("quote"));
             }
@@ -2354,10 +2383,36 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, spread: bool, t: &Tokens, acts:
             if small(ui, Some(Icon::Code), "", crate::tl_id!("ui.code_2"), crate::tl_id!("ui.code_in_one_line"), false, t).clicked() {
                 acts.push(Act::Mark("code"));
             }
-            page_setup_menu(ui, t, acts);
-            run_direction_menu(ui, t, acts);
+            if !spread {
+                page_setup_menu(ui, t, acts);
+                run_direction_menu(ui, t, acts);
+            }
         });
+        centres[1] = bottom.response.rect.center().y;
     });
+    if spread {
+        basic_text_menus(ui, centres, t, acts);
+    }
+}
+
+/// Page Setup over More..., each on the line of one of Basic Text's rows, with one right edge.
+fn basic_text_menus(ui: &mut Ui, centres: [f32; 2], t: &Tokens, acts: &mut Vec<Act>) {
+    // Measured from the words as they are written, so a longer translation widens the column.
+    let text_width = |words: &str, size: f32| ui.painter().layout_no_wrap(words.to_owned(), egui::FontId::proportional(size), t.text).size().x;
+    let setup = text_width(crate::tl_id!("ui.page_setup"), 12.0) + 34.0;
+    let more = (text_width(crate::tl_id!("ui.more"), 12.5) + 14.0).max(SMALL_W);
+    let width = setup.max(more);
+    ui.add_space(FAMILY_GAP);
+    let left = ui.cursor().min.x;
+    let place = |ui: &mut Ui, own: f32, centre: f32, add: &mut dyn FnMut(&mut Ui)| {
+        let at = Rect::from_min_size(egui::pos2(left + width - own, centre - SMALL_H / 2.0), vec2(own, SMALL_H));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(at), |ui| add(ui));
+    };
+    let top = ui.cursor().min.y;
+    place(ui, setup, centres[0], &mut |ui| page_setup_menu(ui, t, acts));
+    place(ui, more, centres[1], &mut |ui| run_direction_menu(ui, t, acts));
+    // The group is as wide as what it holds, so the column's whole width is taken here.
+    ui.expand_to_include_rect(Rect::from_min_max(egui::pos2(left, top), egui::pos2(left + width, centres[1] + SMALL_H / 2.0)));
 }
 
 /// Keep page and paragraph direction reachable from a secondary Home control.
@@ -4293,6 +4348,16 @@ fn add_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
                         acts.push(Act::InkPointer(Pointer::Laser));
                         picked = true;
                     }
+                    ui.separator();
+                    for (edit, label, tip) in [
+                        (RackEdit::Save, crate::tl_id!("ui.save_pens_for_other_devices"), crate::tl_id!("ui.save_pens_tip")),
+                        (RackEdit::Load, crate::tl_id!("ui.load_saved_pens"), crate::tl_id!("ui.load_saved_pens_tip")),
+                    ] {
+                        if floating::menu_row(ui, None, label, t).on_hover_text(crate::tl!(tip)).clicked() {
+                            acts.push(Act::InkRack(edit));
+                            picked = true;
+                        }
+                    }
                 });
             })
             .response;
@@ -5693,7 +5758,7 @@ mod tests {
             let rect = Rect::from_min_size(egui::Pos2::ZERO, vec2(viewport, 72.0));
             let mut left = 0.0;
             let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(rect), ..Default::default() }, |ui| {
-                command_strip(ui, key, center, &t, |ui| {
+                command_strip(ui, key, center, false, &t, |ui| {
                     let (control, _) = ui.allocate_exact_size(vec2(200.0, 24.0), Sense::click());
                     left = control.min.x;
                 });
@@ -5724,7 +5789,7 @@ mod tests {
             input.viewports.insert(child, egui::ViewportInfo { parent: Some(root), ..Default::default() });
             let mut left = 0.0;
             let mut out = ctx.run_ui(input, |ui| {
-                command_strip(ui, key, true, &t, |ui| {
+                command_strip(ui, key, true, false, &t, |ui| {
                     let (control, _) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click());
                     left = control.min.x;
                 });

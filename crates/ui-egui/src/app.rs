@@ -371,7 +371,7 @@ fn message_width(ctx: &Context) -> f32 {
     420.0f32.min(ctx.content_rect().width() - 56.0).max(160.0)
 }
 
-/// The footer row under the ribbon's groups, where the display options button sits.
+/// The footer row under the Simplified ribbon's controls, where the display options button sits.
 const DISPLAY_FOOTER_H: f32 = 16.0;
 
 pub(crate) fn modal_frame(tokens: &Tokens) -> egui::Frame {
@@ -8328,15 +8328,20 @@ impl NoteCraftApp {
         let mut acts = Vec::new();
         let command_height = ribbon::command_height(self.ribbon_layout) + 8.0;
         if !self.ribbon_folded() {
+            let classic = self.ribbon_layout == ribbon::Layout::Classic;
+            let footer = if classic { 0.0 } else { DISPLAY_FOOTER_H };
             egui::Panel::top("ribbon")
-                .exact_size(command_height + DISPLAY_FOOTER_H)
+                .exact_size(command_height + footer)
                 .frame(egui::Frame::new().fill(tokens.panel).inner_margin(egui::Margin::symmetric(4, 0)))
                 .show_separator_line(false)
                 .show(ui, |ui| {
                     acts = ribbon::show(ui, &tab, source, &view, format, &tokens);
-                    // The display options sit in a footer row under the groups, at the bottom right, as OneNote has them.
+                    // The display options sit at the bottom right, as OneNote has them. In the
+                    // Classic ribbon that is the corner level with the group names, which no
+                    // command reaches, rather than a row of their own under them (issue #766).
                     let body = ui.max_rect();
-                    let at = egui::Rect::from_min_size(egui::pos2(body.max.x - 26.0, body.max.y - DISPLAY_FOOTER_H + 1.0), vec2(22.0, 14.0));
+                    let bottom = if classic { body.max.y - 6.0 } else { body.max.y - 1.0 };
+                    let at = egui::Rect::from_min_size(egui::pos2(body.max.x - 22.0, bottom - 14.0), vec2(22.0, 14.0));
                     let display = self.ribbon_display(self.ribbon_collapsed);
                     ribbon::display_options(ui, at, display, &tokens, &mut acts);
                 });
@@ -9327,8 +9332,84 @@ impl NoteCraftApp {
                     self.pen_picked_by_pen = false;
                 }
             }
+            ribbon::RackEdit::Save => {
+                self.save_pens();
+                return;
+            }
+            ribbon::RackEdit::Load => {
+                let Some(pens) = self.saved_pens() else { return };
+                self.rack = pens;
+                self.nib = self.nib.min(self.rack.len() - 1);
+                self.say(crate::tl_id!("ui.loaded_the_pens_from_the_notebooks_folder"));
+            }
         }
         self.remember_rack();
+    }
+
+    /// Keep exported pens within this notebooks folder. Don't follow a linked metadata
+    /// directory or open a non-file that a sync tool may have put at the destination.
+    fn pens_file(&self, make_dir: bool) -> std::io::Result<std::path::PathBuf> {
+        use std::io::{Error, ErrorKind};
+        let dir = self.session.root().join(".notecraft");
+        if make_dir {
+            match std::fs::create_dir(&dir) {
+                Ok(()) => {}
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(e),
+            }
+        }
+        if !std::fs::symlink_metadata(&dir)?.is_dir() {
+            return Err(Error::new(ErrorKind::InvalidData, "the notebook metadata path is not a directory"));
+        }
+        let file = dir.join("pens.txt");
+        match std::fs::symlink_metadata(&file) {
+            Ok(m) if m.is_file() => Ok(file),
+            Ok(_) => Err(Error::new(ErrorKind::InvalidData, "the pens path is not a regular file")),
+            Err(e) if e.kind() == ErrorKind::NotFound && make_dir => Ok(file),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Writes the rack there. The last completed save wins without sharing a staging file.
+    fn save_pens(&mut self) {
+        use std::io::Write as _;
+        let text = notecraft_ink::rack::write_file(&self.rack);
+        let saved = self.pens_file(true).and_then(|file| {
+            let staging = file.with_file_name(format!(".pens-{}.tmp", notecraft_model::id::new_id()));
+            let mut out = std::fs::OpenOptions::new().write(true).create_new(true).open(&staging)?;
+            let written = out.write_all(text.as_bytes());
+            drop(out);
+            let result = written.and_then(|()| std::fs::rename(&staging, &file));
+            if result.is_err() {
+                let _ = std::fs::remove_file(&staging);
+            }
+            result
+        });
+        match saved {
+            Ok(()) => self.say(crate::tl_id!("ui.saved_the_pens_to_the_notebooks_folder")),
+            Err(e) => self.say(crate::i18n::format_message_id("ui.the_pens_could_not_be_saved", &[("error", &e.to_string())])),
+        }
+    }
+
+    /// The rack kept in the notebooks folder, or `None` once the reason there is none is said.
+    fn saved_pens(&mut self) -> Option<Vec<notecraft_ink::rack::Nib>> {
+        use std::io::Read as _;
+        let mut text = String::new();
+        // A full rack is under a kilobyte. Read one extra byte to detect, not import, an oversized file.
+        const MAX_PENS_FILE: u64 = 16 * 1024;
+        let read = self.pens_file(false).and_then(std::fs::File::open).and_then(|f| f.take(MAX_PENS_FILE + 1).read_to_string(&mut text));
+        let pens = match read {
+            Ok(bytes) if bytes as u64 <= MAX_PENS_FILE => notecraft_ink::rack::read_file(&text),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                self.say(crate::tl_id!("ui.no_pens_are_saved_in_the_notebooks_folder"));
+                return None;
+            }
+            _ => None,
+        };
+        if pens.is_none() {
+            self.say(crate::tl_id!("ui.the_saved_pens_could_not_be_read"));
+        }
+        pens
     }
 
     /// Puts whatever is on the clipboard into the page: a picture becomes a file beside

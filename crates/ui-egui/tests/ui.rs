@@ -17432,9 +17432,11 @@ fn ribbon_targets_never_overlap_and_group_names_share_a_line() {
             for role in controls {
                 for node in h.query_all_by_role(role) {
                     let r = node.rect();
-                    // The arrows that scroll the ribbon run its full height on purpose, over its edges.
-                    if r.height() < 80.0 && band.contains(&r.min.y) && r.width() > 0.5 && r.height() > 0.5 {
-                        targets.push((node.accesskit_node().label().unwrap_or_default(), r));
+                    // The arrows that scroll the ribbon lie over its edges on purpose.
+                    let label = node.accesskit_node().label().unwrap_or_default();
+                    let arrow = label.contains("Show more of the ribbon");
+                    if !arrow && band.contains(&r.min.y) && r.width() > 0.5 && r.height() > 0.5 {
+                        targets.push((label, r));
                     }
                 }
             }
@@ -24460,4 +24462,120 @@ fn alt_key_tips_mark_the_tabs_then_every_command_of_the_tab() {
     h.step();
     h.step();
     review(&mut h, "keytips-home");
+}
+
+/// Issue #766: the Classic ribbon ends just under its group names. The display options button used
+/// to have a row of its own below them, which left an empty band across the window.
+#[test]
+fn the_classic_ribbon_ends_just_below_its_group_names() {
+    for (width, scale) in [(1890.0, 1.0), (1280.0, 1.0), (1280.0, 1.25)] {
+        let (_t, mut app, s) = sample_app("ui-ribbon-band");
+        app.set_theme(LIGHT);
+        app.open_path(&s.md_page.to_string_lossy());
+        let mut h = Harness::builder()
+            .with_size(egui::vec2(width, 820.0))
+            .with_pixels_per_point(scale)
+            .with_accessibility_check(false)
+            .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+        settle(&mut h);
+        let group = h.get_by_role_and_label(egui::accesskit::Role::Label, "Clipboard").rect();
+        let options = h.get_by_label("Ribbon display options").rect();
+        let below = h.get_by_label("NOTEBOOKS").rect().min.y;
+        // A group is 92 points tall, and its name is written in the last of them.
+        assert!(options.max.y <= group.min.y + 93.0, "{width} at {scale}x: the options button sits in the name row: {options:?} {group:?}");
+        assert!(below - group.min.y < 118.0, "{width} at {scale}x: no empty band under the ribbon: {} {group:?}", below);
+        for node in h.query_all_by_role(egui::accesskit::Role::Button) {
+            let r = node.rect();
+            let same = (r.min - options.min).length() < 0.5;
+            assert!(same || !r.intersects(options.shrink(1.0)), "{width} at {scale}x: nothing under the options button: {r:?}");
+        }
+    }
+}
+
+/// Issue #767: in Classic Home, Page Setup and More... make one column at the right of Basic Text,
+/// one to a row, and the two rows of commands before them end near each other.
+#[test]
+fn basic_text_ends_in_a_column_of_page_setup_and_more() {
+    use egui::accesskit::Role::Button;
+    for width in [1890.0, 1280.0] {
+        let (_t, mut app, s) = sample_app("ui-basic-text-column");
+        app.open_path(&s.md_page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(width, 820.0));
+        settle(&mut h);
+        let rect = |name: &str| h.get_by_role_and_label(Button, name).rect();
+        let (setup, more) = (rect("Page Setup"), rect("Text run direction"));
+        let (clear, code, bold) = (rect("Clear formatting"), rect("Code"), rect("Bold"));
+        assert!((setup.max.x - more.max.x).abs() < 1.0, "{width}: one right edge: {setup:?} {more:?}");
+        assert!((setup.center().y - clear.center().y).abs() < 2.0, "{width}: Page Setup on the top row: {setup:?} {clear:?}");
+        assert!((more.center().y - bold.center().y).abs() < 2.0, "{width}: More on the bottom row: {more:?} {bold:?}");
+        let column = setup.min.x.min(more.min.x);
+        let top_end = rect("Alignment and direction").max.x.max(clear.max.x);
+        assert!(top_end <= column && code.max.x <= column, "{width}: both rows stop before the column");
+        assert!((top_end - code.max.x).abs() < 48.0, "{width}: the two rows end near each other: {top_end} {}", code.max.x);
+    }
+}
+
+/// Issue #669: Draw > Add can save the pen rack to the notebooks folder, where a folder sync
+/// carries it with the notes, and another device with that folder can load it. A file that is
+/// missing or damaged leaves the pens as they are.
+#[test]
+fn pens_travel_with_the_notebooks_folder() {
+    let t = TempDir::new("ui-pens-travel");
+    let mut desk = session(&t);
+    let sample = create_sample(&mut desk, Some(LOGO_PNG)).expect("sample");
+    let root = desk.root().to_path_buf();
+    let mine = vec![
+        notecraft_ink::rack::Nib::new(notecraft_ink::Tool::FountainPen, notecraft_ink::Rgb(0x8c, 0x12, 0x12), 44),
+        notecraft_ink::rack::Nib::new(notecraft_ink::Tool::Highlighter, notecraft_ink::Rgb(0x6f, 0xe3, 0x9a), 140),
+    ];
+    desk.settings.set("pen_rack", &notecraft_ink::rack::write(&mine)).expect("the desk's pens");
+    let open = |session: Session| {
+        let mut app = NoteCraftApp::new(session);
+        app.set_redact_paths(true);
+        app.open_path(&sample.md_page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 1000.0));
+        settle(&mut h);
+        h.get_by_label("Draw").click();
+        settle(&mut h);
+        h
+    };
+    let choose = |h: &mut Harness<'_, NoteCraftApp>, item: &str| {
+        h.get_by_label("Add").click();
+        settle(h);
+        h.get_by_label(item).click();
+        settle(h);
+    };
+    let rack = |h: &mut Harness<'_, NoteCraftApp>| {
+        let v = ask(h, "ui.inspect", json!({})).expect("inspect");
+        v.pointer("/ink/rack").and_then(Value::as_str).unwrap_or_default().to_string()
+    };
+    let mut h = open(desk);
+    choose(&mut h, "Save pens for other devices");
+    let file = root.join(".notecraft").join("pens.txt");
+    assert_eq!(std::fs::read_to_string(&file).expect("the pens file"), notecraft_ink::rack::write_file(&mine));
+    drop(h);
+
+    // The other device: the same notebooks folder, its own settings and so its own pens.
+    let settings = Settings::at(t.path().join("tablet-settings.toml"));
+    for (key, value) in [("privacy_welcome_seen", "true"), ("pressure_unavailable_never", "true")] {
+        settings.set(key, value).expect("the tablet's settings");
+    }
+    let tablet = Session::new(&root, settings).expect("tablet");
+    let mut h = open(tablet);
+    assert_eq!(rack(&mut h), notecraft_ink::rack::write(&notecraft_ink::rack::fresh()), "it starts with its own");
+    choose(&mut h, "Load saved pens");
+    assert_eq!(rack(&mut h), notecraft_ink::rack::write(&mine), "the desk's pens, in their order");
+
+    let one_valid = notecraft_ink::rack::write_file(&mine[..1]);
+    let oversized = format!("{}{}", " ".repeat(16 * 1024 - one_valid.len()), one_valid);
+    for damaged in [format!("{one_valid}half a sync"), format!("{oversized}extra bytes")] {
+        std::fs::write(&file, damaged).expect("damage");
+        choose(&mut h, "Load saved pens");
+        assert_eq!(rack(&mut h), notecraft_ink::rack::write(&mine), "a damaged file changes nothing");
+    }
+    choose(&mut h, "Save pens for other devices");
+    assert_eq!(std::fs::read_to_string(&file).expect("replacement"), notecraft_ink::rack::write_file(&mine));
+    std::fs::remove_file(&file).expect("remove");
+    choose(&mut h, "Load saved pens");
+    assert_eq!(rack(&mut h), notecraft_ink::rack::write(&mine), "nor does a missing one");
 }

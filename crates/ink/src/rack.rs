@@ -44,6 +44,11 @@ impl Nib {
     /// Reads one back. Anything it cannot make sense of is `None`, so a damaged line costs
     /// that nib and not the whole rack.
     pub fn parse(text: &str) -> Option<Nib> {
+        let (tool, colour, tenths) = Self::parse_fields(text)?;
+        Some(Self::new(tool, colour, tenths))
+    }
+
+    fn parse_fields(text: &str) -> Option<(Tool, Rgb, u16)> {
         let mut parts = text.trim().split(':');
         let tool = Tool::parse(parts.next()?)?;
         let colour = Rgb::parse(parts.next()?)?;
@@ -51,7 +56,7 @@ impl Nib {
         if parts.next().is_some() {
             return None;
         }
-        Some(Nib::new(tool, colour, tenths))
+        Some((tool, colour, tenths))
     }
 }
 
@@ -90,6 +95,38 @@ pub fn write(rack: &[Nib]) -> String {
 pub fn parse(text: &str) -> Vec<Nib> {
     let nibs: Vec<Nib> = text.split('|').filter_map(Nib::parse).take(MAX_NIBS).collect();
     if nibs.is_empty() { fresh() } else { nibs }
+}
+
+/// The first line of a pens file, with the version of its layout.
+const FILE_HEADER: &str = "notecraft-pens 1";
+
+/// The rack as a file of its own, to carry to another device (issue #669): the header, then one
+/// nib to a line in rack order. Nothing else about the device that wrote it goes in.
+pub fn write_file(rack: &[Nib]) -> String {
+    let mut text = format!("{FILE_HEADER}\n");
+    for nib in rack {
+        text.push_str(&nib.write());
+        text.push('\n');
+    }
+    text
+}
+
+/// Read a complete rack, rejecting damaged or oversized files rather than replacing the person's
+/// pens with only the readable entries. Local settings still use the more forgiving [`parse`].
+pub fn read_file(text: &str) -> Option<Vec<Nib>> {
+    let mut lines = text.lines();
+    if lines.next()?.trim() != FILE_HEADER {
+        return None;
+    }
+    let mut nibs = Vec::new();
+    for line in lines {
+        let (tool, colour, tenths) = Nib::parse_fields(line)?;
+        if nibs.len() == MAX_NIBS || !(MIN_TENTHS..=MAX_TENTHS).contains(&tenths) {
+            return None;
+        }
+        nibs.push(Nib::new(tool, colour, tenths));
+    }
+    (!nibs.is_empty()).then_some(nibs)
 }
 
 /// Moves the nib at `from` one place along, and says where it ended up. A nib at either
@@ -164,6 +201,31 @@ mod tests {
         // And a file that tries to fill the ribbon is cut short.
         let many = vec!["pen:#202020:30"; MAX_NIBS + 20].join("|");
         assert_eq!(parse(&many).len(), MAX_NIBS);
+    }
+
+    #[test]
+    fn a_pens_file_carries_the_rack_and_nothing_less_than_one() {
+        let mut rack = fresh();
+        shift(&mut rack, 1, true);
+        let text = write_file(&rack);
+        assert_eq!(read_file(&text), Some(rack.clone()), "kind, order, colour and width come back");
+        // A sync tool or an editor may leave Windows line ends behind.
+        assert_eq!(read_file(&text.replace('\n', "\r\n")), Some(rack));
+        // Not a pens file, a later layout, or no readable nib: nothing, never the fresh rack.
+        for junk in ["", "pen:#202020:30", "notecraft-pens 2\npen:#202020:30", "notecraft-pens 1\n", "notecraft-pens 1\nnonsense"] {
+            assert_eq!(read_file(junk), None, "{junk:?}");
+        }
+        let full = format!("notecraft-pens 1\n{}", "pen:#202020:30\n".repeat(MAX_NIBS));
+        assert_eq!(read_file(&full).map(|r| r.len()), Some(MAX_NIBS));
+        assert_eq!(read_file(&(full + "pen:#202020:30\n")), None);
+    }
+
+    #[test]
+    fn a_pens_file_does_not_import_only_the_readable_rows() {
+        for invalid in ["unreadable", "pen:#202020:999", "pen:#202020:2"] {
+            let text = format!("notecraft-pens 1\npen:#202020:30\n{invalid}\n");
+            assert_eq!(read_file(&text), None, "{invalid:?}");
+        }
     }
 
     #[test]
