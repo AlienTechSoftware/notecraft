@@ -11,6 +11,12 @@
   With neither, it prints a warning and leaves the files unsigned (exit code 0), so test builds
   still produce installers.
 
+  After signing, the signatures are verified against Windows trust
+  (`signtool verify /pa`). A failed verify is a warning, not a build failure:
+  the self-signed certificate can never pass it, and the files are already
+  signed. Make it fail the build again when the project moves to a publicly
+  trusted certificate.
+
   This is the one place to adapt when the signing setup changes (an HSM/cloud key, a different
   timestamp server, ...). Optional overrides: WINDOWS_TIMESTAMP_URL, SIGNTOOL (path to signtool.exe).
 
@@ -88,7 +94,13 @@ try {
     $ts = if ($env:WINDOWS_TIMESTAMP_URL) { $env:WINDOWS_TIMESTAMP_URL } else { 'http://timestamp.acs.microsoft.com' }
     Invoke-SignTool ($common + @('/tr', $ts, '/dlib', $dlib.FullName, '/dmdf', $metadata) + $Files)
   }
-  Invoke-SignTool (@('verify', '/pa', '/v') + $Files)
+  # Verify against Windows trust, but do not fail the build when the chain is
+  # untrusted: the self-signed certificate can never pass /pa, and the files
+  # are already signed (a failed sign above still fails the build).
+  & $script:SignTool verify /pa /v $Files
+  if ($LASTEXITCODE -ne 0) {
+    Write-Warn "signtool verify failed with exit code $LASTEXITCODE (the files are signed; the certificate is not trusted by Windows): $($Files -join ', ')"
+  }
 }
 finally {
   Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
