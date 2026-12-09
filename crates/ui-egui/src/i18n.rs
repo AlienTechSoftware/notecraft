@@ -28,11 +28,12 @@ static EMBEDDED: &craft_i18n::Embedded = &[
     ("ko", "", include_str!("../../../i18n/ko.tsv")),
     ("nl", "", include_str!("../../../i18n/nl.tsv")),
     ("ru", "", include_str!("../../../i18n/ru.tsv")),
+    ("sv", "", include_str!("../../../i18n/sv.tsv")),
     ("tr", "", include_str!("../../../i18n/tr.tsv")),
     ("ur", "", include_str!("../../../i18n/ur.tsv")),
     ("zh", "", include_str!("../../../i18n/zh.tsv")),
 ];
-static OFFERED: &[&str] = &["en-XA", "ar-XB", "ar", "de", "es", "fa", "fr", "he", "hi", "ja", "ko", "nl", "ru", "tr", "ur", "zh"];
+static OFFERED: &[&str] = &["en-XA", "ar-XB", "ar", "de", "es", "fa", "fr", "he", "hi", "ja", "ko", "nl", "ru", "sv", "tr", "ur", "zh"];
 static PSEUDO_LOOKED_UP: LazyLock<Mutex<std::collections::BTreeSet<String>>> = LazyLock::new(|| Mutex::new(std::collections::BTreeSet::new()));
 static AR_XB_RENDERED: LazyLock<Mutex<BTreeMap<String, &'static str>>> = LazyLock::new(|| Mutex::new(BTreeMap::new()));
 
@@ -259,9 +260,9 @@ mod tests {
     fn embedded_languages_and_ltr_pseudo_locale_are_offered() {
         let languages = available_languages();
         let codes: Vec<&str> = languages.iter().map(|language| language.code.as_str()).collect();
-        assert_eq!(codes, ["en", "ar", "de", "es", "fa", "fr", "he", "hi", "ja", "ko", "nl", "ru", "tr", "ur", "zh", "en-XA", "ar-XB"]);
-        assert_eq!(languages[15].name, "English (Pseudo, LTR)");
-        assert_eq!(languages[16].name, "Arabic (Pseudo, RTL)");
+        assert_eq!(codes, ["en", "ar", "de", "es", "fa", "fr", "he", "hi", "ja", "ko", "nl", "ru", "sv", "tr", "ur", "zh", "en-XA", "ar-XB"]);
+        assert_eq!(languages[16].name, "English (Pseudo, LTR)");
+        assert_eq!(languages[17].name, "Arabic (Pseudo, RTL)");
         for (code, name) in [
             ("ar", "العربية"),
             ("de", "Deutsch"),
@@ -274,6 +275,7 @@ mod tests {
             ("ko", "한국어"),
             ("nl", "Nederlands"),
             ("ru", "Русский"),
+            ("sv", "Svenska"),
             ("tr", "Türkçe"),
             ("ur", "اردو"),
             ("zh", "中文（简体）"),
@@ -313,6 +315,42 @@ mod tests {
         let dutch = I18N.from_code("nl").expect("embedded Dutch");
         assert_eq!(I18N.trn(dutch, 1, "{n} notebook", "{n} notebooks"), "1 notitieblok");
         assert_eq!(I18N.trn(dutch, 2, "{n} notebook", "{n} notebooks"), "2 notitieblokken");
+    }
+
+    #[test]
+    fn swedish_catalog_resolves_regional_tags_and_translates_ui() {
+        // Issue #784.
+        assert_eq!(normalize_preference("SV"), "sv");
+        assert_eq!(resolve_preference(AUTO, &["sv-SE", "en-US"]), "sv");
+        assert_eq!(resolve_preference(AUTO, &["sv-FI", "fi-FI"]), "sv");
+        assert_eq!(resolve_preference("en", &["sv-SE"]), "en", "an explicit English choice still wins");
+        assert_eq!(translate_for("sv", "Interface language"), "Gränssnittsspråk");
+        assert_eq!(translate_for("sv", "Search all pages"), "Sök på alla sidor");
+        assert_eq!(
+            format_message_for("sv", "Could not save the interface language: {error}", &[("error", "disk full")]),
+            "Det gick inte att spara gränssnittsspråket: disk full"
+        );
+        let swedish = I18N.from_code("sv").expect("embedded Swedish");
+        assert_eq!(I18N.trn(swedish, 1, "{n} notebook", "{n} notebooks"), "1 anteckningsbok");
+        assert_eq!(I18N.trn(swedish, 2, "{n} notebook", "{n} notebooks"), "2 anteckningsböcker");
+        // A row the partial catalog lacks falls back to English.
+        assert_eq!(translate_for("sv", "Phone storage"), "Phone storage");
+        assert!(I18N.check_all().is_empty(), "invalid embedded catalog rows: {:?}", I18N.check_all());
+    }
+
+    #[test]
+    fn simplified_chinese_catalog_covers_every_interface_string() {
+        // Issue #788: parts of the interface stayed in English.
+        let source = include_str!("../../../i18n/en.tsv");
+        let chinese = include_str!("../../../i18n/zh.tsv");
+        let ids = |catalog: &str| -> std::collections::BTreeSet<String> {
+            catalog.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
+        };
+        let missing: Vec<String> = ids(source).difference(&ids(chinese)).cloned().collect();
+        assert!(missing.is_empty(), "zh.tsv lacks {} interface strings, such as {:?}", missing.len(), missing.iter().take(5).collect::<Vec<_>>());
+        assert_eq!(translate_for("zh", "Phone storage"), "手机存储");
+        assert_eq!(translate_for("zh", "Back Up Now"), "立即备份");
+        assert_eq!(resolve_preference(AUTO, &["zh-CN", "en-US"]), "zh");
     }
 
     #[test]

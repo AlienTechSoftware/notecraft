@@ -290,6 +290,42 @@ main {
   margin: 0 auto;
 }
 
+.celebration {
+  text-align: center;
+  background: var(--editor);
+  border: 1px solid var(--faint);
+  border-radius: 20px;
+  padding: 32px 24px;
+  margin: 8px 0 28px;
+}
+
+.celebration h2 {
+  margin: 0 0 10px;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.celebration p {
+  color: var(--muted);
+  max-width: 720px;
+  margin: 0 auto 20px;
+}
+
+.celebration-banner {
+  display: block;
+  width: 100%;
+  max-width: 880px;
+  height: auto;
+  margin: 0 auto 20px;
+  border-radius: 16px;
+}
+
+.celebration-cta {
+  margin-bottom: 0;
+  font-weight: 600;
+}
+
 .wordmark-banner {
   display: block;
   margin: 8px auto 28px;
