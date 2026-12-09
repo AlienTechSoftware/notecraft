@@ -1194,6 +1194,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-gpu"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=d01306be70fc35274744368a6faf37aa91ba859f#d01306be70fc35274744368a6faf37aa91ba859f"
+dependencies = [
+ "egui-wgpu",
+ "log",
+ "pollster 1.0.1",
+]
+
+[[package]]
 name = "craft-i18n"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=92d392cff132eaf53e13afff77f38b5c11b73aa0#92d392cff132eaf53e13afff77f38b5c11b73aa0"
@@ -3744,6 +3754,7 @@ dependencies = [
 name = "notecraft"
 version = "0.0.31"
 dependencies = [
+ "craft-gpu",
  "craft-update",
  "eframe",
  "egui",
