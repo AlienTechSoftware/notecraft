@@ -1410,6 +1410,7 @@ pub fn is_title_echo(blocks: &[Block], i: usize, title: &str) -> bool {
 /// Where the page's stamp, the date and time below its title, was drawn: its block and its
 /// rectangle, with the pass it was drawn in, so the page's menu can offer to change it when it
 /// is opened over it (issue #541).
+/// Takes egui's context lock, so call it before `ctx.data`, never inside it (see `block_emoji::open_id`).
 fn stamp_place_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::new(("page-stamp-place", ctx.viewport_id()))
 }
@@ -1433,9 +1434,8 @@ fn note_stamp(ui: &mut Ui, blocks: &[Block], i: usize, top: f32) {
 /// The page's stamp block and where it was drawn, if it was drawn this pass or the one before.
 pub fn stamp_place(ctx: &egui::Context) -> Option<(usize, egui::Rect)> {
     let pass = ctx.cumulative_pass_nr();
-    ctx.data(|d| d.get_temp::<(usize, egui::Rect, u64)>(stamp_place_id(ctx)))
-        .filter(|(_, _, drawn)| pass.saturating_sub(*drawn) <= 1)
-        .map(|(i, rect, _)| (i, rect))
+    let id = stamp_place_id(ctx);
+    ctx.data(|d| d.get_temp::<(usize, egui::Rect, u64)>(id)).filter(|(_, _, drawn)| pass.saturating_sub(*drawn) <= 1).map(|(i, rect, _)| (i, rect))
 }
 
 pub fn is_page_stamp(blocks: &[Block], i: usize) -> bool {
@@ -4960,6 +4960,17 @@ pub fn round_trips(format: notecraft_model::PageFormat, body: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    /// Where the stamp was drawn is read once per frame while the file watcher may be asking for
+    /// a repaint from its own thread; reading the context inside another read of it froze the
+    /// window when the two met.
+    #[test]
+    fn the_stamp_place_never_waits_on_a_repaint_from_another_thread() {
+        let ctx = egui::Context::default();
+        crate::testing_context::under_repaint_storm(&ctx, std::time::Duration::from_secs(2), |ctx| {
+            assert_eq!(super::stamp_place(ctx), None);
+        });
+    }
+
     /// A composing keyboard sends a word as a commit once it is final (Android's soft keyboard,
     /// a desktop input method). In a right-to-left paragraph the word goes in once, at the caret.
     #[test]

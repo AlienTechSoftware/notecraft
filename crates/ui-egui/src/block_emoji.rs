@@ -181,6 +181,8 @@ struct Picker {
     trigger: Option<egui::Id>,
 }
 
+/// Takes egui's context lock, so call it before `ctx.data` or `ctx.memory`, never inside one:
+/// a read inside a read waits forever once another thread (the file watcher) wants to write.
 fn open_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::new(("block-emoji-open", ctx.viewport_id()))
 }
@@ -198,11 +200,13 @@ fn close(ctx: &egui::Context) {
 
 /// Picker state is scoped to this viewport, just like its modal and input focus.
 pub(crate) fn is_open_for_page(ctx: &egui::Context, page: &std::path::Path) -> bool {
-    ctx.data(|data| data.get_temp::<Picker>(open_id(ctx)).is_some_and(|picker| picker.block.0 == page))
+    let id = open_id(ctx);
+    ctx.data(|data| data.get_temp::<Picker>(id).is_some_and(|picker| picker.block.0 == page))
 }
 
 pub(crate) fn search_has_focus(ctx: &egui::Context) -> bool {
-    ctx.memory(|memory| memory.has_focus(popup_id(ctx).with("search")))
+    let search = popup_id(ctx).with("search");
+    ctx.memory(|memory| memory.has_focus(search))
 }
 
 /// The active picker owns Escape before page widgets or global search can consume it.
@@ -384,6 +388,19 @@ pub fn add(emojis: &mut Vec<String>, pick: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue: the main window froze (a debug build panicked "Deadlock?") when the file watcher
+    /// asked for a repaint while the page asked whether this picker was open, because the
+    /// question read the context inside another read of it.
+    #[test]
+    fn asking_about_the_picker_never_waits_on_a_repaint_from_another_thread() {
+        let ctx = egui::Context::default();
+        let page = std::path::Path::new("page");
+        crate::testing_context::under_repaint_storm(&ctx, std::time::Duration::from_secs(2), |ctx| {
+            assert!(!is_open_for_page(ctx, page));
+            assert!(!search_has_focus(ctx));
+        });
+    }
 
     fn s(v: &[&str]) -> Vec<String> {
         v.iter().map(|x| x.to_string()).collect()
