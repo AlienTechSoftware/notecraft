@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	{n} नोटबुक खोली गई|{n} नोटबुक खोली गईं
 @plural	{n} notebook|{n} notebooks	{n} नोटबुक|{n} नोटबुक
 @plural	{n} stroke|{n} strokes	{n} स्ट्रोक|{n} स्ट्रोक
+@plural	Locked {n} section.|Locked {n} sections.	{n} खंड लॉक किया गया।|{n} खंड लॉक किए गए।
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} रिकॉर्डिंग का कोई समयबद्ध ट्रांसक्रिप्ट नहीं है, इसलिए उसके शब्द नहीं खोजे जाते।|{n} रिकॉर्डिंग का कोई समयबद्ध ट्रांसक्रिप्ट नहीं है, इसलिए उनके शब्द नहीं खोजे जाते।
 @id	language.name	हिन्दी
 @id	product.about	NoteCraft एक शुद्ध Rust प्रोजेक्ट है, जिसे सार्वजनिक दस्तावेज़ों और स्वतंत्र रूप से लिखे गए मूल कोड के आधार पर खुले तौर पर विकसित किया जाता है। इसका उद्देश्य OneNote की परिचित व्यवस्था को स्थानीय, पोर्टेबल फ़ाइलों के साथ जोड़ना है, जिन्हें आप देख सकते हैं, बैकअप ले सकते हैं और अपनी पसंद की सेवाओं व टूल से सिंक कर सकते हैं।
 @id	product.long_description	NoteCraft OneNote नोटबुक अनुभव का एक ओपन-सोर्स, स्वतंत्र क्लीन-रूम पुनर्निर्माण है। नोटबुक, सेक्शन, पेज, तस्वीरें और अटैचमेंट आपके डिवाइस पर सामान्य फ़ोल्डरों और फ़ाइलों के रूप में रहते हैं। आप अपने भरोसेमंद टूल से सिंक और बैकअप का तरीका चुन सकते हैं; NoteCraft सर्वर या अकाउंट की ज़रूरत नहीं है।
@@ -20,6 +22,7 @@
 @id	ui.a_mermaid_diagram_kept_as_its_source	एक Mermaid आरेख, अपने स्रोत के रूप में संरक्षित
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	एक नई नोटबुक {folder} में एक फ़ोल्डर है, जिसके अंदर एक खंड और एक पृष्ठ है।
 @id	ui.a_new_page_in_this_section	इस खंड में एक नया पृष्ठ
+@id	ui.a_new_section_in_the_chosen_notebook	चुनी गई नोटबुक में एक नया खंड
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	पृष्ठ के बगल में एक नई स्प्रैडशीट, GridCraft में खोली गई
 @id	ui.a_numbered_list	एक क्रमांकित सूची
 @id	ui.a_page_here	यहाँ एक पृष्ठ
@@ -49,6 +52,73 @@
 @id	ui.added_a_link_to_name_at_the_end_of_the_page	पृष्ठ के अंत में {name} का लिंक जोड़ा गया
 @id	ui.added_a_tool	एक {tool} जोड़ा गया
 @id	ui.address	पता
+@id	ui.all_backups	सभी बैकअप
+@id	ui.android_no_file_picker	Android अभी यह फ़ाइल संवाद नहीं दिखा सकता। नोटबुक Android/data/com.alientechsoftware.notecraft/files/NoteCraft में हैं।
+@id	ui.browse_access_note	Android ने अभी तक NoteCraft को फ़ोन के साझा स्टोरेज तक पहुँच नहीं दी है, इसलिए केवल NoteCraft के अपने फ़ोल्डर पढ़े जा सकते हैं। कहीं भी रखी नोटबुक, जैसे सिंक किया गया फ़ोल्डर, खोलने के लिए "सभी फ़ाइलों का ऐक्सेस" की अनुमति दें।
+@id	ui.browse_allow_access	ऐक्सेस की अनुमति दें…
+@id	ui.browse_empty	यहाँ कुछ नहीं है।
+@id	ui.browse_place_notebooks	नोटबुक
+@id	ui.browse_place_other	स्टोरेज: {name}
+@id	ui.browse_place_phone	फ़ोन स्टोरेज
+@id	ui.browse_unreadable	यह फ़ोल्डर पढ़ा नहीं जा सकता: {error}
+@id	ui.browse_up	ऊपर
+@id	ui.browse_use_this_folder	इस फ़ोल्डर का उपयोग करें
+@id	ui.show_the_whole_message	पूरा संदेश दिखाएं
+@id	ui.back_up_automatically	स्वचालित रूप से बैकअप लें
+@id	ui.back_up_now	अभी बैकअप लें
+@id	ui.backed_up_n_notebooks	{n} नोटबुक का बैकअप लिया गया।
+@id	ui.backed_up_n_notebooks_failed	{n} नोटबुक का बैकअप लिया गया। कुछ का बैकअप नहीं लिया जा सका: {why}
+@id	ui.backed_up_old_ones_not_removed	{n} नोटबुक का बैकअप लिया गया, लेकिन पुराने बैकअप हटाए नहीं जा सके: {why}
+@id	ui.backing_up	बैकअप लिया जा रहा है...
+@id	ui.backup_choose_a_folder_first	पहले बैकअप के लिए एक फ़ोल्डर चुनें। जब तक आप ऐसा नहीं करते, किसी चीज़ का बैकअप नहीं लिया जाएगा।
+@id	ui.backup_detail	{when}। पृष्ठ: {pages}। आकार: {size}।
+@id	ui.backup_every_hours	हर इतने घंटे में:
+@id	ui.backup_folder	बैकअप कहाँ जाते हैं
+@id	ui.backup_keep	प्रत्येक नोटबुक के रखे जाने वाले बैकअप:
+@id	ui.backup_page_not_saved	खुला पृष्ठ सहेजा नहीं जा सका, इसलिए किसी चीज़ का बैकअप नहीं लिया गया। इसे सहेजें, फिर दोबारा बैकअप लें।
+@id	ui.backup_restored_a_copy	एक प्रतिलिपि पुनर्स्थापित की गई: {path}
+@id	ui.backups	बैकअप
+@id	ui.backups_back_to_info	जानकारी पर वापस
+@id	ui.backups_explainer	बैकअप पूरी नोटबुक की एक प्रतिलिपि है: उसके पृष्ठ (किसी भी प्रारूप में), उनकी फ़ाइलें, इंक और सहेजे गए संस्करण। बैकअप आपके चुने हुए फ़ोल्डर में जाते हैं, और जब वे आपकी तय संख्या से अधिक हो जाते हैं तो सबसे पुराने हटा दिए जाते हैं। पुनर्स्थापित करने पर आपके नोट्स के बगल में एक प्रतिलिपि बनती है। यह उन्हें कभी अधिलेखित नहीं करता।
+@id	ui.backups_info_explainer	अपनी नोटबुक की दिनांकित प्रतियाँ अपने चुने हुए फ़ोल्डर में रखें, और उनसे पृष्ठ या खंड वापस कॉपी करें।
+@id	ui.backups_not_in_the_browser	बैकअप डेस्कटॉप ऐप बनाता है। ब्राउज़र में, इसके बजाय निर्यात से अपने नोट्स सुरक्षित रखें।
+@id	ui.block_emoji_clear_search	साफ़ करें
+@id	ui.block_emoji_no_matches	कोई इमोजी मेल नहीं खाता।
+@id	ui.block_emoji_search	इमोजी खोजें
+@id	ui.choose_the_backup_folder	बैकअप के लिए फ़ोल्डर चुनें
+@id	ui.look_inside_title	{title} के अंदर देखें
+@id	ui.open_backups	बैकअप खोलें
+@id	ui.restore_a_copy	एक प्रतिलिपि पुनर्स्थापित करें
+@id	ui.restore_a_copy_explainer	"एक प्रतिलिपि पुनर्स्थापित करें" पृष्ठ, खंड या समूह को उसी नोटबुक में वापस रखता है जिससे वह आया था, उसके पुराने स्थान पर सबसे अंत में। अभी जो वहाँ है, वह नहीं बदलता। खंड या समूह के शीर्षक में बैकअप की तारीख जुड़ जाती है।
+@id	ui.restore_a_copy_of_title	{title} को वापस नोटबुक में कॉपी करें
+@id	ui.restore_as_a_new_notebook	नई नोटबुक के रूप में पुनर्स्थापित करें
+@id	ui.choose_the_folder_for_the_task	कार्य फ़ाइल के लिए फ़ोल्डर चुनें
+@id	ui.follow_up_task	फ़ॉलो-अप कार्य
+@id	ui.follow_up_task_due	नियत तिथि
+@id	ui.follow_up_task_explainer	कार्य आपकी कार्य सूची में कैलेंडर कार्य फ़ाइल (.ics) के रूप में जाता है, जिसमें इस पृष्ठ पर वापस आने का लिंक होता है। NoteCraft किसी भी सेवा में साइन इन नहीं करता और कुछ नहीं भेजता। पहले इसे जाँच लें। पृष्ठ और उसके टू-डू टैग नहीं बदलते।
+@id	ui.follow_up_task_tip	चयनित शब्दों से एक कार्य बनाएं, जिसमें नियत दिन और इस पृष्ठ पर वापस आने का लिंक हो। कहीं भी जाने से पहले आप इसे देख सकते हैं।
+@id	ui.follow_up_task_title	फ़ॉलो-अप कार्य
+@id	ui.task_due	नियत तिथि
+@id	ui.task_due_custom	एक दिन चुनें...
+@id	ui.task_due_next_week	अगला सप्ताह
+@id	ui.task_due_no_date	कोई तारीख नहीं
+@id	ui.task_due_not_a_day	दिन को वर्ष-माह-दिन के रूप में लिखें, उदाहरण के लिए 2026-12-04, या बिना तारीख के लिए इसे खाली छोड़ें।
+@id	ui.task_due_this_week	यह सप्ताह
+@id	ui.task_due_today	आज
+@id	ui.task_due_tomorrow	कल
+@id	ui.task_link_back	इस पृष्ठ पर वापस आने का लिंक
+@id	ui.task_notes	नोट्स
+@id	ui.task_open_in_task_list	कार्य सूची में खोलें
+@id	ui.task_opened_in_task_list	कार्य आपकी कार्य सूची में खोला गया। इसे रखने के लिए वहीं सहेजें।
+@id	ui.task_save_file	फ़ाइल के रूप में सहेजें...
+@id	ui.task_saved_in_path	कार्य फ़ाइल सहेजी गई: {path}
+@id	ui.task_saved_not_opened	कार्य फ़ाइल सहेजी गई ({path}), लेकिन खोली नहीं जा सकी: {why}
+@id	ui.task_title	कार्य
+@id	ui.the_line_changed_put_the_link_in_again	पंक्ति बदल गई; लिंक फिर से डालें
+@id	ui.select_words_in_one_line_for_a_link	लिंक के लिए एक ही पंक्ति में शब्द चुनें
+@id	ui.that_address_cannot_be_used_for_a_link	उस पते का उपयोग लिंक के लिए नहीं किया जा सकता
+@id	ui.remove_link	लिंक हटाएं
+@id	ui.text_to_display	प्रदर्शित करने के लिए पाठ
 @id	ui.alignment	संरेखण
 @id	ui.alignment_and_direction	संरेखण और दिशा
 @id	ui.alignment_and_which_way_this_paragraph_reads	संरेखण, और यह पैराग्राफ किस दिशा में पढ़ा जाता है
@@ -72,6 +142,65 @@
 @id	ui.back_to_the_page_before_alt_left	पिछले पृष्ठ पर वापस (Alt+Left)
 @id	ui.basic_text	मूल पाठ
 @id	ui.font_size	फ़ॉन्ट आकार
+@id	ui.font_size_box	फ़ॉन्ट आकार
+@id	ui.font_family	फ़ॉन्ट परिवार
+@id	ui.font_family_box	फ़ॉन्ट का नाम
+@id	ui.recent_fonts	हाल ही में उपयोग किए गए फ़ॉन्ट
+@id	ui.all_fonts	सभी फ़ॉन्ट
+@id	ui.font_missing	यह फ़ॉन्ट स्थापित नहीं है। पृष्ठ एक वैकल्पिक फ़ॉन्ट दिखाता है।
+@id	ui.font_add_none	कोई फ़ॉन्ट नहीं जोड़ा गया।
+@id	ui.script_latin	लैटिन
+@id	ui.script_greek	ग्रीक
+@id	ui.script_cyrillic	सिरिलिक
+@id	ui.script_arabic	अरबी
+@id	ui.script_hebrew	हिब्रू
+@id	ui.script_devanagari	देवनागरी
+@id	ui.script_thai	थाई
+@id	ui.script_han	चीनी
+@id	ui.script_kana	जापानी
+@id	ui.script_hangul	कोरियाई
+@id	ui.script_other	अन्य लिपियाँ
+@id	ui.add_font	फ़ॉन्ट जोड़ें…
+@id	ui.add_font_dialog_title	जोड़ने के लिए फ़ॉन्ट फ़ाइलें चुनें
+@id	ui.font_files_filter	फ़ॉन्ट फ़ाइलें
+@id	ui.pick_date	तारीख चुनें
+@id	ui.pick_time	समय चुनें
+@id	ui.am	पूर्वाह्न
+@id	ui.pm	अपराह्न
+@id	ui.pick_date_and_time	तारीख और समय चुनें
+@id	ui.there_are_no_backups_yet	इस फ़ोल्डर में अभी तक कोई बैकअप नहीं है।
+@id	ui.this_backup_has_no_sections_or_pages	इस बैकअप में कोई खंड या पृष्ठ नहीं है।
+@id	ui.title_as_it_was_on_when	{title}, जैसा वह {when} को था
+@id	ui.today	आज
+@id	ui.month_1	जनवरी
+@id	ui.month_2	फ़रवरी
+@id	ui.month_3	मार्च
+@id	ui.month_4	अप्रैल
+@id	ui.month_5	मई
+@id	ui.month_6	जून
+@id	ui.month_7	जुलाई
+@id	ui.month_8	अगस्त
+@id	ui.month_9	सितंबर
+@id	ui.month_10	अक्टूबर
+@id	ui.month_11	नवंबर
+@id	ui.month_12	दिसंबर
+@id	ui.weekday_short_0	रवि
+@id	ui.weekday_short_1	सोम
+@id	ui.weekday_short_2	मंगल
+@id	ui.weekday_short_3	बुध
+@id	ui.weekday_short_4	गुरु
+@id	ui.weekday_short_5	शुक्र
+@id	ui.weekday_short_6	शनि
+@id	ui.loading_fonts	फ़ॉन्ट लोड हो रहे हैं...
+@id	ui.page_on_its_way	"{page}" खोला जा रहा है: इसकी फ़ाइलें अभी भी सिंक किए गए फ़ोल्डर से आ रही हैं।
+@id	ui.loading_picture	छवि लोड हो रही है...
+@id	ui.mixed	मिश्रित
+@id	ui.font_catalog_unavailable	इस डिवाइस पर स्थापित फ़ॉन्ट की सूची नहीं बनाई जा सकी।
+@id	ui.underline	रेखांकित
+@id	ui.subscript	सबस्क्रिप्ट
+@id	ui.superscript	सुपरस्क्रिप्ट
+@id	ui.inline_mark_whole_line	यह प्रारूपण इस चयन या केरेट की स्थिति के लिए अभी उपलब्ध नहीं है। इसके बजाय पूरी पंक्ति चुनें।
+@id	ui.fonts_unavailable	ये फ़ॉन्ट लोड नहीं हो सके; उनकी जगह वैकल्पिक फ़ॉन्ट दिखाए गए हैं: {fonts}
 @id	ui.select_text_before_changing_font_size	फ़ॉन्ट आकार बदलने से पहले पाठ चुनें।
 @id	ui.black	काला
 @id	ui.blue	नीला
@@ -88,6 +217,7 @@
 @id	ui.cancel_import	आयात रद्द करें
 @id	ui.cannot_open_gridcraft_error	GridCraft खोलने में असमर्थ: {error}
 @id	ui.cannot_open_the_table_in_gridcraft_error	GridCraft में तालिका खोलने में असमर्थ: {error}
+@id	ui.cannot_read_the_picture_error	छवि पढ़ने में असमर्थ: {error}
 @id	ui.cannot_save_the_pasted_picture_error	पेस्ट की गई छवि सहेजने में असमर्थ: {error}
 @id	ui.cannot_write_name_error	{name} लिखने में असमर्थ: {error}
 @id	ui.cannot_write_the_drawing_error	ड्राइंग लिखने में असमर्थ: {error}
@@ -127,6 +257,7 @@
 @id	ui.collapse	संकुचित करें
 @id	ui.collapse_all	सभी को संपादित करें
 @id	ui.collapse_subpages	उपपृष्ठ समेटें
+@id	ui.collapse_the_ribbon_ctrl_f1	रिबन संकुचित करें (Ctrl+F1)
 @id	ui.college	कॉलेज
 @id	ui.college_ruled	कॉलेज नियम
 @id	ui.colour	रंग
@@ -170,6 +301,157 @@
 @id	ui.custom	कस्टम
 @id	ui.customize_quick_access_toolbar	त्वरित एक्सेस टूलबार को अनुकूलित करें
 @id	ui.customize_tags	टैग अनुकूलित करें...
+@id	ui.customize_tags_title	टैग अनुकूलित करें
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	अपने स्वयं के टैग बनाएं, हर एक के साथ एक नाम, एक प्रतीक और एक रंग
+@id	ui.custom_tags_none_yet	अभी तक आपका कोई अपना टैग नहीं है।
+@id	ui.custom_tags_explained	आपके टैग आपकी सेटिंग में रखे जाते हैं और हर नोटबुक में काम करते हैं। किसी टैग का नाम बदलने पर वह उन सभी पंक्तियों पर बना रहता है जिन पर वह लगा है। किसी टैग को हटाने पर वे पंक्तियाँ अपने चिह्न शब्द सहित जैसी हैं वैसी ही रहती हैं, इसलिए वही टैग फिर से बनाने पर वह वापस आ जाता है।
+@id	ui.tag_name	टैग का नाम
+@id	ui.tag_symbol_for_name	{name} के लिए प्रतीक
+@id	ui.tag_colour_for_name	{name} के लिए रंग
+@id	ui.move_name_up	{name} को ऊपर ले जाएँ
+@id	ui.move_name_down	{name} को नीचे ले जाएँ
+@id	ui.remove_name	{name} हटाएं
+@id	ui.new_tag_name	नए टैग का नाम
+@id	ui.add_tag	टैग जोड़ें
+@id	ui.tag_name_added	टैग {name} जोड़ा गया
+@id	ui.tag_name_removed	टैग {name} हटाया गया; जिन पंक्तियों पर यह था, उनके शब्द बने रहते हैं
+@id	ui.the_word_written_in_the_page	पृष्ठ में लिखा गया शब्द
+@id	ui.could_not_save_your_tags_error	आपके टैग सहेजे नहीं जा सके: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	पृष्ठ पर इंक से एक रंग लें
+@id	ui.no_ink_here	यहाँ कोई इंक नहीं है
+@id	ui.the_pen_takes_colour	पेन ने रंग {colour} ले लिया
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	आइड्रॉपर रख दिया गया; पेन पहले जैसा है
+@id	ui.show_more_of_the_ribbon_to_the_left	रिबन का बाईं ओर का और भाग दिखाएं
+@id	ui.show_more_of_the_ribbon_to_the_right	रिबन का दाईं ओर का और भाग दिखाएं
+@id	ui.paragraph_spacing_options	पैराग्राफ अंतराल विकल्प…
+@id	ui.paragraph_spacing	पैराग्राफ अंतराल
+@id	ui.space_before_points	पहले का अंतराल (पॉइंट)
+@id	ui.space_after_points	बाद का अंतराल (पॉइंट)
+@id	ui.least_line_height_points	पंक्ति की ऊँचाई, कम से कम (पॉइंट)
+@id	ui.spacing_mixed	मिश्रित
+@id	ui.spacing_reset	रीसेट करें
+@id	ui.spacing_limits	प्रत्येक मान 0 से {max} तक पॉइंट की पूर्ण संख्या है। हर पैराग्राफ का मौजूदा मान रखने के लिए किसी को खाली छोड़ दें।
+@id	ui.spacing_goes_on_text	अंतराल किसी पैराग्राफ, शीर्षक, सूची आइटम या उद्धरण पर लागू होता है
+@id	ui.paragraph_spacing_set	पैराग्राफ अंतराल सेट किया गया
+@id	ui.reading_the_onenote_files	OneNote फ़ाइलें पढ़ी जा रही हैं…
+@id	ui.the_import_stopped_unexpectedly	आयात अप्रत्याशित रूप से रुक गया
+@id	ui.portable_export_title	पोर्टेबल निर्यात और साझाकरण
+@id	ui.portable_export_explanation	चयनित सामग्री, उसकी एसेट्स और लिंक किए गए स्थानीय पृष्ठों वाले पोर्टेबल नोटबुक फ़ोल्डर की समीक्षा करें। तैयारी के दौरान न तो कोई डेटा भेजा जाता है और न ही स्रोत बदलता है।
+@id	ui.portable_share_fallback	सिस्टम साझाकरण अभी एकीकृत नहीं है। निर्यात सहेजें, फिर पूरा फ़ोल्डर अपने चुने हुए ऐप से साझा करें। स्थानीय पथ दूरस्थ पहुँच नहीं देता। किसी अकाउंट की ज़रूरत नहीं है।
+@id	ui.portable_open_page	उसका पृष्ठ, खंड या नोटबुक चुनने के लिए एक पृष्ठ खोलें।
+@id	ui.portable_original_formats	प्रारूप: मूल HTML / CMGFM फ़ाइलें, बिना किसी रूपांतरण के। यह एक निर्यात स्नैपशॉट है, "प्रतिलिपि सहेजें" या प्रिंट नहीं। OneNote और PDF निर्यात यहाँ उपलब्ध नहीं हैं।
+@id	ui.portable_download_destination	गंतव्य: आपके ब्राउज़र का डाउनलोड फ़ोल्डर। समीक्षा की गई फ़ाइलें ZIP के रूप में पैक की जाएंगी। NoteCraft में खोलने से पहले पूरा फ़ोल्डर अनज़िप करें।
+@id	ui.portable_destination	निर्यात गंतव्य फ़ोल्डर
+@id	ui.portable_no_overwrite	एक नया निर्यात फ़ोल्डर बनाया जाता है। मौजूदा फ़ाइलें कभी अधिलेखित नहीं होतीं। सहेजे गए संस्करण, रिसाइकिल बिन और टेम्पलेट शामिल नहीं किए जाते।
+@id	ui.portable_review	निर्यात की समीक्षा करें
+@id	ui.portable_cancel	निर्यात रद्द करें
+@id	ui.portable_review_summary	{title} | पृष्ठ: {pages} | फ़ाइलें: {files} | बाइट: {bytes}
+@id	ui.portable_dependencies	चयनित दायरे के बाहर की लिंक की गई सामग्री शामिल की गई है। निर्यात करने से पहले इन अतिरिक्त फ़ाइलों की समीक्षा करें:
+@id	ui.portable_external_links	बाहरी लिंक बनाए रखे जाते हैं। उनकी सामग्री डाउनलोड नहीं की जाती और उसके लिए नेटवर्क कनेक्शन या किसी अन्य ऐप की ज़रूरत हो सकती है:
+@id	ui.portable_included_files	शामिल फ़ाइलें
+@id	ui.portable_page_contents	पृष्ठ पाठ पूर्वावलोकन
+@id	ui.portable_review_snapshot	लिखते समय इसी समीक्षित स्नैपशॉट का उपयोग होता है, जिसमें बिना सहेजा गया पृष्ठ पाठ भी शामिल है। बाद के संपादन शामिल करने के लिए फिर से समीक्षा करें। सभी निर्यात की गई फ़ाइलें एक साथ साझा करें।
+@id	ui.portable_write	समीक्षित निर्यात लिखें
+@id	ui.portable_download_ready	समीक्षित आर्काइव डाउनलोड के लिए आपके ब्राउज़र को सौंप दिया गया।
+@id	ui.portable_saved	निर्यात {path} में सहेजा गया
+@id	ui.portable_no_snapshot	लिखने से पहले निर्यात की समीक्षा करें।
+@id	ui.portable_send_hint	साझा करने से पहले इस पृष्ठ की पोर्टेबल प्रतिलिपि की समीक्षा करें
+@id	ui.ink_help_2	इंक\nसहायता
+@id	ui.ink_help_tip	हस्तलेखन और ड्रॉइंग के बारे में स्वागत नोटबुक का पृष्ठ खोलें
+@id	ui.ink_help_missing	ड्रॉइंग सहायता स्वागत नोटबुक में है, जो खुली नहीं है। इसे पहली बार उपयोग वाले संकेत से फिर से जोड़ें, या फ़ाइल > खोलें से इसका फ़ोल्डर खोलें।
+@id	ui.online_video_2	ऑनलाइन\nवीडियो
+@id	ui.online_video_tip	पृष्ठ में वेब पर किसी वीडियो का लिंक डालें
+@id	ui.online_video_title	ऑनलाइन वीडियो
+@id	ui.online_video_address	वीडियो का पता
+@id	ui.online_video_line	वीडियो ({site}): {address}
+@id	ui.online_video_explain	पृष्ठ एक लिंक रखता है। जब तक आप उस पर क्लिक नहीं करते, कुछ भी लोड नहीं होता, और फिर वह आपके ब्राउज़र में खुलता है।
+@id	ui.online_video_bad_address	वेब पर किसी वीडियो का पता पेस्ट करें, जो https:// से शुरू होता हो
+@id	ui.online_video_inserted	वीडियो का लिंक जोड़ा गया।
+@id	ui.ruler_2	रूलर
+@id	ui.ruler_tip	पृष्ठ पर एक रूलर रखें: उसके किनारे के साथ खींची गई इंक सीधी बनती है। खिसकाने के लिए इसे खींचें, घुमाने के लिए इसके गोल हैंडल को खींचें, या [ और ] दबाएँ (Shift के साथ, 15 डिग्री)। हटाने के लिए फिर से दबाएँ।
+@id	ui.reader_focus_off	बंद
+@id	ui.reader_focus_one	1 पंक्ति
+@id	ui.reader_focus_three	3 पंक्तियाँ
+@id	ui.reader_focus_five	5 पंक्तियाँ
+@id	ui.reader_picture_without_description	छवि (कोई विवरण नहीं)
+@id	ui.reader_picture_alt	छवि: {alt}
+@id	ui.reader_handwriting_not_shown	इस पृष्ठ पर हस्तलेखन है, जिसे रीडर नहीं दिखाता। उसे देखने के लिए रीडर बंद करें।
+@id	ui.reader_text_size	पाठ का आकार
+@id	ui.reader_smaller	छोटा
+@id	ui.reader_larger	बड़ा
+@id	ui.reader_smaller_text	पाठ को छोटा करें
+@id	ui.reader_larger_text	पाठ को बड़ा करें
+@id	ui.reader_line_spacing	पंक्ति अंतराल
+@id	ui.reader_less	कम
+@id	ui.reader_more	अधिक
+@id	ui.reader_less_space	पंक्तियों के बीच कम जगह
+@id	ui.reader_more_space	पंक्तियों के बीच अधिक जगह
+@id	ui.reader_line_focus	पंक्ति फ़ोकस
+@id	ui.reader_close	बंद करें
+@id	ui.reader_close_tip	पृष्ठ पर वापस (Escape)
+@id	ui.reader_read_aloud_not_available	Up और Down पंक्ति फ़ोकस को खिसकाते हैं। पढ़कर सुनाना अभी नहीं बना है: NoteCraft के पास किसी भी प्लेटफ़ॉर्म पर कोई वाक् सेवा नहीं है।
+@id	ui.immersive_reader_tip	पृष्ठ को बड़े, सादे अक्षरों में पंक्ति फ़ोकस के साथ पढ़ें। पृष्ठ नहीं बदलता।
+@id	ui.reader_open_a_page	इमर्सिव रीडर में पढ़ने के लिए एक पृष्ठ खोलें।
+@id	ui.automatic_shapes_2	स्वचालित\nआकृतियाँ
+@id	ui.automatic_shapes_tip	चालू होने पर, हाथ से बनाई गई रेखा, आयत, अंडाकार या त्रिभुज पेन उठाते ही साफ़-सुथरे रूप में फिर से बन जाता है। पूर्ववत करने से आपका बनाया हुआ वापस आ जाता है।
+@id	ui.automatic_shapes_on	स्वचालित आकृतियाँ चालू है: साधारण रेखाएँ, आयत, अंडाकार और त्रिभुज साफ़-सुथरे रूप में फिर से बनाए जाते हैं।
+@id	ui.automatic_shapes_off	स्वचालित आकृतियाँ बंद है।
+@id	ui.auto_switch	पेन और ट्रैकपैड से उपकरण बदलें
+@id	ui.auto_switch_off	स्वतः-स्विच बंद है: उपकरण केवल तभी बदलते हैं जब आप उन्हें चुनते हैं।
+@id	ui.auto_switch_not_saved	पेन और ट्रैकपैड से उपकरण बदलने का विकल्प सहेजा नहीं गया: {error}
+@id	ui.auto_switch_on	स्वतः-स्विच चालू है: पेन लगाने पर पेन उठ जाता है, और टाइप करने या ट्रैकपैड से वह रख दिया जाता है।
+@id	ui.auto_switch_tip	चालू होने पर, पृष्ठ को छूता पेन आखिरी बार हाथ में रहा पेन उठा लेता है, और टाइप करने या ट्रैकपैड से क्लिक करने पर वह फिर रख दिया जाता है।
+@id	ui.draw_with_touch	स्पर्श से ड्रॉ करें
+@id	ui.draw_with_touch_off	स्पर्श से ड्रॉ करें बंद है: उंगली पृष्ठ को खिसकाती है, और केवल पेन ड्रॉ करता है।
+@id	ui.draw_with_touch_on	स्पर्श से ड्रॉ करें चालू है: उंगली हाथ में लिए उपकरण से ड्रॉ करती है।
+@id	ui.draw_with_touch_tip	चालू होने पर, उंगली हाथ में लिए उपकरण से ड्रॉ करती है। बंद होने पर, उंगली पृष्ठ को खिसकाती है और केवल पेन ड्रॉ करता है, ताकि स्क्रीन पर टिका हाथ कोई इंक न छोड़े।
+@id	ui.recognised_line	सीधी रेखा के रूप में बनाया गया। पूर्ववत करने से आपका बनाया हुआ वापस आ जाता है।
+@id	ui.recognised_rectangle	आयत के रूप में बनाया गया। पूर्ववत करने से आपका बनाया हुआ वापस आ जाता है।
+@id	ui.recognised_ellipse	अंडाकार के रूप में बनाया गया। पूर्ववत करने से आपका बनाया हुआ वापस आ जाता है।
+@id	ui.recognised_triangle	त्रिभुज के रूप में बनाया गया। पूर्ववत करने से आपका बनाया हुआ वापस आ जाता है।
+@id	ui.ink_replay_2	इंक\nरीप्ले
+@id	ui.ink_replay_tip	पृष्ठ की इंक को स्ट्रोक-दर-स्ट्रोक उसी क्रम में फिर से बनाएं जिसमें वह बनाई गई थी। पृष्ठ नहीं बदलता।
+@id	ui.ink_replay_title	इंक रीप्ले
+@id	ui.replay_restart	फिर से शुरू करें
+@id	ui.replay_previous	पिछला स्ट्रोक
+@id	ui.replay_previous_tip	एक स्ट्रोक पीछे
+@id	ui.replay_pause	रोकें
+@id	ui.replay_pause_tip	रोकें (Space)
+@id	ui.replay_play	चलाएँ
+@id	ui.replay_play_tip	चलाएँ (Space)
+@id	ui.replay_next	अगला स्ट्रोक
+@id	ui.replay_next_tip	एक स्ट्रोक आगे
+@id	ui.replay_speed	गति {speed}x
+@id	ui.replay_speed_tip	गति बदलें: 0.5x, 1x, 2x, 4x
+@id	ui.replay_count	{total} में से {shown} स्ट्रोक
+@id	ui.replay_close_tip	रीप्ले रोकें और पृष्ठ पर वापस जाएं (Escape)
+@id	ui.replay_order_note	स्ट्रोक उसी क्रम में वापस आते हैं जिसमें वे बनाए गए थे, हर एक समान गति से: NoteCraft क्रम रखता है, समय नहीं।
+@id	ui.replay_nothing_to_replay	इस पृष्ठ पर रीप्ले करने के लिए कोई इंक नहीं है।
+@id	ui.tabs_layout_tip	इस नोटबुक के खंडों को पृष्ठ के ऊपर रंगीन टैब के रूप में दिखाएं। वृक्ष साइड पैनल में बना रहता है।
+@id	ui.tabs_layout_on	खंड पृष्ठ के ऊपर टैब के रूप में दिखाए जाते हैं।
+@id	ui.tabs_layout_off	खंड केवल वृक्ष में दिखाए जाते हैं।
+@id	ui.section_group_tab	{name} (समूह)
+@id	ui.this_group_has_no_sections	इस समूह में कोई खंड नहीं है।
+@id	ui.this_section_has_no_pages_yet	इस खंड में अभी तक कोई पृष्ठ नहीं है।
+@id	ui.colour_dark_red	गहरा लाल
+@id	ui.colour_red	लाल
+@id	ui.colour_orange	नारंगी
+@id	ui.colour_yellow	पीला
+@id	ui.colour_light_green	हल्का हरा
+@id	ui.colour_green	हरा
+@id	ui.colour_light_blue	हल्का नीला
+@id	ui.colour_blue	नीला
+@id	ui.colour_dark_blue	गहरा नीला
+@id	ui.colour_purple	बैंगनी
+@id	ui.colour_bright_green	चमकीला हरा
+@id	ui.colour_turquoise	फ़िरोज़ी
+@id	ui.colour_pink	गुलाबी
+@id	ui.colour_gray	धूसर
+@id	ui.font_colour	फ़ॉन्ट का रंग
+@id	ui.font_colour_tip	चयनित शब्दों को, या आगे टाइप किए जाने वाले पाठ को रंग दें
+@id	ui.text_highlight_colour	पाठ हाइलाइट रंग
+@id	ui.text_highlight_colour_tip	चयनित शब्दों को, या आगे टाइप किए जाने वाले पाठ को हाइलाइट रंग से चिह्नित करें
+@id	ui.automatic_colour	स्वचालित
 @id	ui.cut	काटें
 @id	ui.cut_2	काटा गया
 @id	ui.cut_the_selection	चयन काटें
@@ -189,6 +471,8 @@
 @id	ui.delete_columns_2	\n स्तंभ हटाएं
 @id	ui.delete_ellipsis	हटाएं...
 @id	ui.delete_file	फ़ाइल हटाएं
+@id	ui.delete_ink	इंक हटाएं
+@id	ui.delete_ink_tip	चयनित इंक हटाएं
 @id	ui.delete_notebook	नोटबुक हटाएं
 @id	ui.delete_notebook_2	नोटबुक हटाएं...
 @id	ui.delete_notebook_title_and_everything_inside_it	नोटबुक "{title}" और इसके अंदर सब कुछ हटाएं?
@@ -254,6 +538,11 @@
 @id	ui.format_background_2	\n पृष्ठभूमि के लिए प्रारूप
 @id	ui.format_for_this_page	इस पृष्ठ के लिए प्रारूप
 @id	ui.format_painter	फॉर्मेट पेन्टर
+@id	ui.click_in_the_words_whose_formatting_to_copy	उन शब्दों में क्लिक करें जिनका प्रारूपण कॉपी करना है
+@id	ui.pick_the_words_to_give_that_formatting	वे शब्द चुनें जिन्हें यह प्रारूपण देना है
+@id	ui.format_painter_keeps_painting_until_escape	फॉर्मेट पेन्टर Escape दबाने तक पेंट करता रहता है
+@id	ui.format_painter_put_down	फॉर्मेट पेन्टर रख दिया गया
+@id	ui.format_painter_tip	केरेट पर मौजूद प्रारूपण को आपके द्वारा चुने गए अगले शब्दों पर कॉपी करें। Escape दबाने तक पेंट करते रहने के लिए डबल-क्लिक करें।
 @id	ui.forward	आगे बढ़ें
 @id	ui.forward_to_the_page_after_alt_right	अगले पृष्ठ पर जाएं (Alt+Right)
 @id	ui.fountain_pen	फाउंटेन पेन
@@ -274,6 +563,13 @@
 @id	ui.hide_page_title	पृष्ठ शीर्षक छुपाएं
 @id	ui.hide_the_page_source	पृष्ठ स्रोत छुपाएं
 @id	ui.hide_the_page_title	पृष्ठ शीर्षक छुपाएं
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	बॉक्स को खिसकाते या उनका आकार बदलते समय उन्हें पृष्ठ की ग्रिड पर स्नैप करें। किसी बॉक्स को मुक्त रूप से रखने के लिए Alt दबाए रखें।
+@id	ui.snap_to_grid	ग्रिड पर स्नैप करें
+@id	ui.sort_ascending_2	आरोही\nक्रम
+@id	ui.sort_descending_2	अवरोही\nक्रम
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	पंक्तियों को केरेट वाले कॉलम के अनुसार A से Z और 1 से 9 के क्रम में लगाएँ। शीर्षक पंक्ति सबसे ऊपर रहती है।
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	पंक्तियों को केरेट वाले कॉलम के अनुसार Z से A और 9 से 1 के क्रम में लगाएँ। शीर्षक पंक्ति सबसे ऊपर रहती है।
+@id	ui.the_rows_are_already_in_that_order	पंक्तियाँ पहले से उसी क्रम में हैं
 @id	ui.highlight	हाइलाइट
 @id	ui.highlighter	हाइलाइटर
 @id	ui.history	इतिहास
@@ -354,6 +650,8 @@
 @id	ui.make_subpage	उपपृष्ठ बनाएँ
 @id	ui.make_the_page_larger	पृष्ठ को बड़ा करें
 @id	ui.make_the_page_smaller	पृष्ठ को छोटा करें
+@id	ui.making_a_printout_of_name	{name} का प्रिंटआउट बनाया जा रहा है…
+@id	ui.making_a_printout_of_name_page_done_of_total	{name} का प्रिंटआउट बनाया जा रहा है: {total} में से पृष्ठ {done}
 @id	ui.markdown	मार्कडाउन
 @id	ui.match_case	केस मिलाएं
 @id	ui.math	गणित
@@ -401,6 +699,7 @@
 @id	ui.new_notebook	नई नोटबुक
 @id	ui.new_notebook_2	नई नोटबुक...
 @id	ui.new_page	नया पृष्ठ
+@id	ui.new_section_button	+ नया खंड
 @id	ui.new_page_2	नया पृष्ठ...
 @id	ui.new_page_cmd_n	नया पृष्ठ (Cmd+N)
 @id	ui.new_page_ctrl_n	नया पृष्ठ (Ctrl+N)
@@ -441,6 +740,7 @@
 @id	ui.page_locked_read_only	पेज केवल-पढ़ने के लिए लॉक किया गया
 @id	ui.page_unlocked	पेज अनलॉक किया गया
 @id	ui.page_unlocked_reopen_to_edit	पेज अनलॉक किया गया। संपादित करने के लिए इसे फिर से खोलें।
+@id	ui.notebook_details	नोटबुक विवरण
 @id	ui.notebooks_and_pages_in_their_own_columns	अपनी स्तंभों में नोटबुक्स और पृष्ठ
 @id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	एक स्तंभ में नोटबुक्स और खंड, अगले में पृष्ठ
 @id	ui.notebooks_folder_folder	नोटबुक्स फ़ोल्डर: {folder}
@@ -532,7 +832,11 @@
 @id	ui.plain	सादा
 @id	ui.plain_text	सादा पाठ
 @id	ui.pressure_sensitivity_now_of_100	100 की {now} दबाव संवेदनशीलता
+@id	ui.pressure_sensitivity_tip	पेन दबाव पर कितनी आसानी से प्रतिक्रिया देता है: बढ़ाने पर हल्के हाथ से भी अधिक इंक लगती है
 @id	ui.pressure_sensitivity_unavailable	दबाव संवेदनशीलता अनुपलब्ध
+@id	ui.pressure_unavailable_tip_linux	इस विंडो तक अभी तक पेन दबाव की कोई रीडिंग नहीं पहुँची है। Linux पर, Wayland सत्र में दबाव-संवेदी पेन टैबलेट का उपयोग करें।
+@id	ui.pressure_unavailable_tip_other	इस विंडो तक अभी तक पेन दबाव की कोई रीडिंग नहीं पहुँची है। दबाव-संवेदी पेन का उपयोग करें।
+@id	ui.pressure_unavailable_tip_windows	इस विंडो तक अभी तक पेन दबाव की कोई रीडिंग नहीं पहुँची है। Windows Ink सक्षम करके दबाव-संवेदी पेन का उपयोग करें।
 @id	ui.previous	पिछला
 @id	ui.previous_match_shift_enter	पिछला मिलान (Shift+Enter)
 @id	ui.printout_is_available_for_pdf_and_office_documents	PDF और Office दस्तावेज़ों के लिए प्रिंटआउट उपलब्ध है।
@@ -564,6 +868,12 @@
 @id	ui.removed_notebook_from_the_known_notebooks_list	ज्ञात नोटबुक सूची से नोटबुक हटाया गया
 @id	ui.rename	पुनर्नामांकित करें
 @id	ui.rename_ellipsis	पुनर्नामांकित करें...
+@id	ui.it_is_in_place_now	अब यह {place} में है
+@id	ui.move_or_copy_title_to	"{title}" को यहाँ ले जाएँ या कॉपी करें:
+@id	ui.moved	ले जाया गया
+@id	ui.move	ले जाएँ
+@id	ui.move_or_copy	ले जाएँ या कॉपी करें
+@id	ui.move_or_copy_ellipsis	ले जाएँ या कॉपी करें...
 @id	ui.renamed	पुनर्नामांकित
 @id	ui.rendered_svg_preview	रेंडर किया गया SVG पूर्वावलोकन
 @id	ui.repair_icon	आइकन मरम्मत
@@ -583,11 +893,15 @@
 @id	ui.rub_out_whatever_the_pointer_passes_over	जो कुछ भी सूचक के पास से गुजरता है उसे मिटाएं
 @id	ui.rule_line_colour_not_built	रेखा रंग (बिल्ड नहीं)
 @id	ui.ruled	रेखित
+@id	ui.save_picture_as	छवि इस रूप में सहेजें...
+@id	ui.take_out_of_box	बॉक्स से बाहर निकालें
 @id	ui.save_picture_2	\n तस्वीर सहेजें
 @id	ui.saved	सहेजा गया
 @id	ui.saved_copies_of_this_page	इस पृष्ठ की सहेजी गई प्रतियां
+@id	ui.saved_picture_as_path	छवि इस रूप में सहेजी गई: {path}
 @id	ui.saved_the_drawing_as_a_picture_path	चित्र को एक तस्वीर के रूप में सहेजा: {path}
 @id	ui.saved_time	{time} सहेजा गया
+@id	ui.saving	सहेजा जा रहा है...
 @id	ui.search	खोजें
 @id	ui.search_all_pages	सभी पृष्ठों में खोजें
 @id	ui.section	खंड
@@ -616,6 +930,7 @@
 @id	ui.show_the_notebooks_folder	नोटबुक फ़ोल्डर दिखाएं
 @id	ui.show_the_page_at_100	पृष्ठ को 100% पर दिखाएं
 @id	ui.show_the_page_source	पृष्ठ स्रोत दिखाएं
+@id	ui.show_the_ribbon_ctrl_f1	रिबन दिखाएं (Ctrl+F1)
 @id	ui.show_the_strokes	स्ट्रोक दिखाएं
 @id	ui.size_kb	{size} KB
 @id	ui.size_pt	{size} pt
@@ -700,6 +1015,8 @@
 @id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	इसे रिसाइकिल बिन में नहीं हटाया जा सका। कुछ भी हटाया नहीं गया।
 @id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	यह नोटबुक्स या पृष्ठों को हटाता नहीं है। इसे पूर्ववत नहीं किया जा सकता।
 @id	ui.this_file_will_be_opened_by_its_associated_application	यह फ़ाइल इसके संबंधित अनुप्रयोग द्वारा खोली जाएगी।
+@id	ui.this_is_the_first_page	यह पहला पृष्ठ है
+@id	ui.this_is_the_last_page	यह अंतिम पृष्ठ है
 @id	ui.this_notebook_s_recycle_bin_is_empty	इस नोटबुक का रिसाइकिल बिन खाली है।
 @id	ui.this_page	यह पृष्ठ
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	यह पृष्ठ ऐसा मार्कअप धारण करता है जिसे NoteCraft अभी संपादित नहीं करता, इसलिए इसे जैसे पढ़ा जाता है वैसा ही दिखाया गया है।
@@ -780,14 +1097,177 @@
 @id	ui.welcome_notebook_add_yes	हाँ, जोड़ें
 @id	ui.welcome_notebook_add_no	नहीं, अभी नहीं
 @id	ui.welcome_notebook_action_failed	स्वागत नोटबुक अपडेट नहीं हो सकी: {error}
+@id	ui.welcome_notebook_update_title	स्वागत नोटबुक अपडेट करें?
+@id	ui.welcome_notebook_update_body	इस रिलीज़ में एक नई स्वागत नोटबुक उपलब्ध है (संस्करण {version})। आपकी प्रति में बदलाव किए गए थे, इसलिए अपडेट करने पर वह बदल दी जाएगी।
+@id	ui.welcome_notebook_update	अपडेट करें
+@id	ui.welcome_notebook_keep_mine	मेरी वाली रखें
 @id	ui.welcome_wizard_back	पीछे
 @id	ui.welcome_wizard_finish	समाप्त
 @id	ui.welcome_wizard_done_title	धन्यवाद
 @id	ui.welcome_wizard_done_body	NoteCraft उपयोग के लिए तैयार है। आपकी पसंद सहेज ली गई है। यह सेटअप केवल प्राथमिकताएँ रीसेट करने के बाद फिर दिखेगा।
+@id	ui.kept_in_this_tab	इस टैब में रखे गए
+@id	ui.session_only_storage_notice	केवल इस सत्र के नोट्स: इस टैब को रीलोड या बंद करने पर बदलाव गायब हो जाते हैं।
+@id	ui.session_storage_guard_failed	टैब बंद करने की चेतावनी सक्षम नहीं की जा सकी। इस टैब को रीलोड या बंद करने से पहले अपने नोट्स कॉपी कर लें।
+@id	ui.table_align_left	बाएँ\nसंरेखित
+@id	ui.table_align_left_tip	शब्दों को सेल के बाएँ किनारे से संरेखित करें
+@id	ui.table_align_center	केंद्र में
+@id	ui.table_align_center_tip	शब्दों को सेल के बीच में रखें
+@id	ui.table_align_right	दाएँ\nसंरेखित
+@id	ui.table_align_right_tip	शब्दों को सेल के दाएँ किनारे से संरेखित करें
+@id	ui.table_shading	छायांकन
+@id	ui.table_shading_tip	चुने गए सेल के पीछे एक रंग
+@id	ui.list_the_tagged_notes_and_go_to_them	टैग किए गए नोट्स की सूची बनाएं और उन पर जाएं
+@id	ui.tags_summary	टैग सारांश
+@id	ui.close_the_tags_summary	टैग सारांश बंद करें
+@id	ui.tags_look_in	यहाँ देखें
+@id	ui.tags_scope_this_page	यह पृष्ठ
+@id	ui.tags_scope_this_section	यह खंड
+@id	ui.tags_scope_this_notebook	यह नोटबुक
+@id	ui.tags_scope_all_notebooks	सभी नोटबुक
+@id	ui.tags_only_unchecked_to_do_items	केवल अनचेक टू-डू आइटम
+@id	ui.refresh	रीफ़्रेश करें
+@id	ui.look_again_for_tagged_notes	टैग किए गए नोट्स फिर से खोजें
+@id	ui.no_tagged_notes_here	यहाँ कोई टैग किया गया नोट नहीं है।
+@id	ui.tags_empty_line	(एक खाली पंक्ति)
+@id	ui.scroll_the_page_sideways	पृष्ठ को बगल की ओर स्क्रॉल करें
+@id	ui.collect_all	सभी\nएकत्र करें
+@id	ui.collect_all_tip	पृष्ठ पर बिखर गए बॉक्स और इंक को फिर से एक साथ लाएं
+@id	ui.page_templates	पृष्ठ\nटेम्पलेट
+@id	ui.page_templates_tip	टेम्पलेट से नया पृष्ठ शुरू करें, या इस पृष्ठ को टेम्पलेट के रूप में रखें
+@id	ui.page_templates_title	पृष्ठ टेम्पलेट
+@id	ui.close_the_page_templates	पृष्ठ टेम्पलेट बंद करें
+@id	ui.page_templates_hint	इस खंड में पृष्ठ जोड़ने के लिए किसी टेम्पलेट पर क्लिक करें।
+@id	ui.add_a_page_from_this_template	इस टेम्पलेट से इस खंड में एक पृष्ठ जोड़ें
+@id	ui.no_saved_templates	अभी तक कोई सहेजा गया टेम्पलेट नहीं है।
+@id	ui.save_current_page_as_a_template	वर्तमान पृष्ठ को टेम्पलेट के रूप में सहेजें:
+@id	ui.template_name	टेम्पलेट का नाम
+@id	ui.save_as_template	टेम्पलेट के रूप में सहेजें
+@id	ui.page_from_template	{name} टेम्पलेट से नया पृष्ठ
+@id	ui.saved_as_template	इस पृष्ठ को टेम्पलेट {name} के रूप में सहेजा गया
+@id	ui.open_a_section_first_for_a_template	पहले एक खंड खोलें: नया पृष्ठ उसी में जाएगा
 @id	ui.update_prompt.available	{app} {version} नए फ़ीचर और बग सुधारों के साथ उपलब्ध है।
 @id	ui.check_for_updates_hint	NoteCraft शुरू होने पर और जब आप अपडेट जांचें दबाते हैं, GitHub पर नई रिलीज़ की जांच होती है। डाउनलोड और इंस्टॉल तभी होता है जब आप अपडेट करें और पुनः आरंभ करें दबाते हैं।
 @id	ui.update_check_off_at_start	शुरू होने पर अपडेट न जांचें
 @id	ui.update_check_not_saved	अपडेट सेटिंग सहेजी नहीं जा सकी: {error}
+@id	ui.open_the_releases_page	रिलीज़ पेज खोलें
+@id	ui.update_checking	नया संस्करण खोजा जा रहा है…
+@id	ui.update_up_to_date	NoteCraft अप-टू-डेट है। नवीनतम रिलीज़ {version} है।
+@id	ui.update_downloading_of	NoteCraft {version} डाउनलोड हो रहा है: {total} MB में से {done}…
+@id	ui.update_downloading	NoteCraft {version} डाउनलोड हो रहा है: {done} MB…
+@id	ui.update_verifying	NoteCraft {version} के डाउनलोड को उसके प्रकाशित चेकसम से जाँचा जा रहा है…
+@id	ui.update_restarting	NoteCraft {version} तैयार है। इसे स्थापित करने के लिए NoteCraft अब बंद होगा, फिर दोबारा शुरू होगा।
+@id	ui.update_handed	NoteCraft {version} डाउनलोड हो गया और आपके सिस्टम के सॉफ़्टवेयर इंस्टॉलर में खोला गया।
+@id	ui.update_manual	NoteCraft {version} जारी हो गया है, लेकिन इस कंप्यूटर पर इसे यहाँ से इंस्टॉल नहीं किया जा सकता। इसे रिलीज़ पेज से डाउनलोड करें।
+@id	ui.update_manual_this_build	यह बिल्ड स्वयं अपडेट इंस्टॉल नहीं कर सकता। नवीनतम संस्करण रिलीज़ पेज पर उपलब्ध है।
+@id	ui.update_failed	अपडेट नहीं हो सका: {reason}
+@id	ui.panning_hand_2	पैनिंग\nहैंड
+@id	ui.drag_to_move_around_the_page	पृष्ठ पर इधर-उधर जाने के लिए खींचें
+@id	ui.insert_table	तालिका सम्मिलित करें
+@id	ui.insert_table_2	तालिका सम्मिलित करें…
+@id	ui.number_of_columns	कॉलम की संख्या
+@id	ui.number_of_rows	पंक्तियों की संख्या
+@id	ui.table_size_limits	कॉलम: 1 से {columns}। पंक्तियाँ: 1 से {rows}।
+@id	ui.delete_table_2	तालिका\nहटाएं
+@id	ui.take_the_whole_table_out	पूरी तालिका हटाएं
+@id	ui.put_the_caret_in_a_table_first	पहले केरेट को किसी तालिका में रखें
+@id	ui.deleted_the_table	तालिका हटाई गई
+@id	ui.align_left_ctrl_l	बाएँ संरेखित करें (Ctrl+L)
+@id	ui.center	केंद्र में
+@id	ui.align_right_ctrl_r	दाएँ संरेखित करें (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	संरेखण किसी पैराग्राफ या शीर्षक पर लागू होता है
+@id	ui.the_paragraph_follows_its_words_again	पैराग्राफ फिर से अपने शब्दों की पढ़ने की दिशा के अनुसार संरेखित है
+@id	ui.aligned_left	बाएँ संरेखित
+@id	ui.centred	केंद्र में संरेखित
+@id	ui.aligned_right	दाएँ संरेखित
+@id	ui.point_at_the_page_without_drawing_on_it	पृष्ठ पर बिना कुछ बनाए उसकी ओर संकेत करें
+@id	ui.laser_pointer_put_down	लेज़र पॉइंटर रख दिया गया
+@id	ui.rule_line_colour	रेखा का रंग
+@id	ui.automatic_rule_lines	स्वचालित रेखाएँ
+@id	ui.the_lines_are_colour	पृष्ठ की रेखाएँ {colour} हैं
+@id	ui.the_lines_are_the_theme_s_own_colour	पृष्ठ की रेखाएँ थीम के अपने रंग की हैं
+@id	ui.colour_lines	{colour} रेखाएँ
+@id	ui.rotate_right_90	दाएँ 90° घुमाएँ
+@id	ui.rotate_left_90	बाएँ 90° घुमाएँ
+@id	ui.flip_horizontal	क्षैतिज रूप से पलटें
+@id	ui.flip_vertical	लंबवत रूप से पलटें
+@id	ui.this_picture_cannot_be_turned_here	इस छवि को घुमाया या पलटा नहीं जा सकता
+@id	ui.rotated_the_picture	छवि घुमाई गई
+@id	ui.flipped_the_picture	छवि पलटी गई
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	छवि घुमाई गई। पृष्ठ पर इंक जहाँ है वहीं रहती है
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	छवि पलटी गई। पृष्ठ पर इंक जहाँ है वहीं रहती है
+@id	ui.save_a_copy	प्रतिलिपि सहेजें
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	पहले एक पृष्ठ खोलें: "प्रतिलिपि सहेजें" उसे, उसके खंड को या उसकी नोटबुक को कॉपी करता है।
+@id	ui.what_to_copy	क्या कॉपी करना है
+@id	ui.this_section	यह खंड
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	इस फ़ोल्डर में कॉपी करें
+@id	ui.folder	फ़ोल्डर
+@id	ui.choose	चुनें…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	प्रतिलिपि अपना अलग फ़ोल्डर होती है, जिसमें पृष्ठ फ़ाइलें, छवियाँ और इंक होती हैं, लेकिन सहेजे गए संस्करण या रिसाइकिल बिन नहीं। मूल खुला और अपरिवर्तित रहता है।
+@id	ui.saved_a_copy_in_path	प्रतिलिपि {path} में सहेजी गई
+@id	ui.could_not_save_the_copy_why	प्रतिलिपि सहेजी नहीं जा सकी: {why}
+@id	ui.choose_the_folder_for_the_copy	प्रतिलिपि के लिए फ़ोल्डर चुनें
+@id	ui.this_notebook	यह नोटबुक
+@id	ui.save_the_copy	प्रतिलिपि सहेजें
+@id	ui.next_unread_2	अगला\nअपठित
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	पिछली बार पढ़ने के बाद से बदले गए अगले पृष्ठ पर जाएं
+@id	ui.mark_as_read_2	पठित के रूप में\nचिह्नित करें
+@id	ui.mark_as_unread_2	अपठित के रूप में\nचिह्नित करें
+@id	ui.mark_this_page_as_read	इस पृष्ठ को पठित के रूप में चिह्नित करें
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	बाद में वापस आने के लिए इस पृष्ठ को अपठित के रूप में चिह्नित करें
+@id	ui.there_are_no_unread_pages	कोई अपठित पृष्ठ नहीं है।
+@id	ui.marked_as_read	पठित के रूप में चिह्नित किया गया
+@id	ui.marked_as_unread	अपठित के रूप में चिह्नित किया गया
+@id	ui.title_unread	{title}, अपठित
+@id	ui.recent_edits_2	हाल के\nसंपादन
+@id	ui.see_the_pages_changed_lately	हाल ही में बदले गए पृष्ठ देखें
+@id	ui.recent_edits	हाल के संपादन
+@id	ui.all_open_notebooks	सभी खुली नोटबुक
+@id	ui.filter_by_title_section_or_notebook	शीर्षक, खंड या नोटबुक के अनुसार फ़िल्टर करें
+@id	ui.no_pages_were_changed_in_this_time	इस अवधि में कोई पृष्ठ नहीं बदला गया।
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	यह पृष्ठ अपना कोई समय नहीं रखता: यह वह समय है जब इसकी फ़ाइल पिछली बार बदली गई थी।
+@id	ui.last_7_days	पिछले 7 दिन
+@id	ui.last_30_days	पिछले 30 दिन
+@id	ui.all_time	सभी समय
+@id	ui.untitled_page	बिना शीर्षक का पृष्ठ
+@id	ui.place_separator	›
+@id	ui.filter	फ़िल्टर
+@id	ui.version_saved_when	संस्करण {when} सहेजा गया
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	एक पुराना संस्करण, केवल-पठनीय। जब तक आप इसे पुनर्स्थापित नहीं करते, पृष्ठ नहीं बदलता।
+@id	ui.this_version	यह संस्करण
+@id	ui.compare_with_the_page	पृष्ठ से तुलना करें
+@id	ui.page_version_comparison_truncated	प्रत्येक संस्करण की केवल पहली 4,000 गैर-रिक्त पंक्तियों की तुलना की जाती है। नीचे और बदलाव हो सकते हैं।
+@id	ui.this_version_has_the_same_words_as_the_page	इस संस्करण में पृष्ठ जैसे ही शब्द हैं।
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	− से चिह्नित पंक्तियाँ केवल इस संस्करण में हैं; + से चिह्नित पंक्तियाँ केवल अभी के पृष्ठ में हैं।
+@id	ui.restore_this_version	यह संस्करण पुनर्स्थापित करें
+@id	ui.back_to_the_list	सूची पर वापस
+@id	ui.preview	पूर्वावलोकन
+@id	ui.cannot_open_that_version_error	वह संस्करण खोलने में असमर्थ: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	वह शीट जिसके लिए यह पृष्ठ लिखा गया है: उसका आकार, उसका अभिविन्यास और उसके हाशिये
+@id	ui.size	आकार
+@id	ui.auto_the_page_grows_with_what_is_on_it	स्वचालित (पृष्ठ अपनी सामग्री के साथ बढ़ता है)
+@id	ui.custom_size	कस्टम आकार
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	स्वचालित पृष्ठ के किनारे नहीं होते। शीट और उसके हाशिये देखने के लिए एक आकार चुनें।
+@id	ui.width_mm	चौड़ाई (mm)
+@id	ui.height_mm	ऊँचाई (mm)
+@id	ui.orientation	अभिविन्यास
+@id	ui.portrait	पोर्ट्रेट
+@id	ui.landscape	लैंडस्केप
+@id	ui.margins_mm	हाशिये (mm)
+@id	ui.top_margin_mm	ऊपर
+@id	ui.bottom_margin_mm	नीचे
+@id	ui.left_margin_mm	बाएँ
+@id	ui.right_margin_mm	दाएँ
+@id	ui.restore_default_margins	डिफ़ॉल्ट हाशिये पुनर्स्थापित करें
+@id	ui.the_page_is_written_on_size_turn	पृष्ठ {size}, {turn} पर लिखा गया है
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	पृष्ठ स्वचालित है: यह अपनी सामग्री के साथ बढ़ता है
+@id	ui.paper_letter	लेटर
+@id	ui.paper_legal	लीगल
+@id	ui.paper_tabloid	टैब्लॉइड
+@id	ui.paper_executive	एग्ज़ीक्यूटिव
+@id	ui.index_card_3_x_5_in	इंडेक्स कार्ड (3 x 5 इंच)
+@id	ui.index_card_4_x_6_in	इंडेक्स कार्ड (4 x 6 इंच)
+@id	ui.index_card_5_x_8_in	इंडेक्स कार्ड (5 x 8 इंच)
 @id	ui.update_prompt.newest_available	{app} {version} उपलब्ध सबसे नया संस्करण है।
 @id	ui.update_prompt.by_developer	{developer} द्वारा
 @id	ui.update_prompt.version_change	v{from} से {to}
@@ -801,15 +1281,592 @@
 @id	ui.update_prompt.update_and_restart	अपडेट करें और फिर से शुरू करें
 @id	ui.update_prompt.downloading	अपडेट डाउनलोड और इंस्टॉल हो रहा है…
 @id	ui.update_prompt.close	बंद करें
+@id	ui.appearance_and_language	दिखावट और भाषा
+@id	ui.notebook_storage	नोटबुक संग्रहण
+@id	ui.local_notebook	स्थानीय नोटबुक
+@id	ui.expand_navigation_node	{title} विस्तारित करें
+@id	ui.collapse_navigation_node	{title} संकुचित करें
+@id	ui.find_in_current_note	वर्तमान नोट में खोजें
+@id	ui.find_on_this_page	इस पृष्ठ पर खोजें
+@id	ui.search_prompt	नोट्स खोजने के लिए टाइप करें।
+@id	ui.copy_text_from_picture	छवि से पाठ कॉपी करें
+@id	ui.copy_text_from_this_printout_page	प्रिंटआउट के इस पृष्ठ से पाठ कॉपी करें
+@id	ui.copy_text_from_all_printout_pages	प्रिंटआउट के सभी पृष्ठों से पाठ कॉपी करें
+@id	ui.copy_text	पाठ कॉपी करें
+@id	ui.choose_the_models_folder	मॉडल फ़ोल्डर चुनें
+@id	ui.picture_text_reading	छवि में पाठ पढ़ा जा रहा है...
+@id	ui.picture_text_reading_page_of	{total} में से पृष्ठ {done} का पाठ पढ़ा जा रहा है...
+@id	ui.picture_text_review	पाठ जाँचें, चाहें तो उसे बदलें, फिर उसे कॉपी करें।
+@id	ui.picture_text_none_found	इस छवि में कोई पाठ नहीं मिला।
+@id	ui.picture_text_none_in_printout	इस प्रिंटआउट में कोई पाठ नहीं मिला।
+@id	ui.picture_text_not_set_up	पाठ पहचान सेट नहीं है। यह इसी कंप्यूटर पर दो मॉडल फ़ाइलों, text-detection.onnx और text-recognition.onnx, के साथ चलती है। उन्हें रखने वाला फ़ोल्डर चुनें। कुछ भी अपलोड नहीं किया जाता।
+@id	ui.picture_text_failed	पाठ पढ़ा नहीं जा सका: {error}
+@id	ui.picture_text_reading_stopped	पढ़ना पूरा होने से पहले रुक गया
+@id	ui.picture_text_language	लैटिन वर्णमाला में छपा पाठ पढ़ता है, जैसे अंग्रेज़ी, फ़्रेंच या स्पेनिश। आपकी छवियाँ जैसी हैं वैसी ही रहती हैं।
+@id	ui.picture_text_copied	पाठ क्लिपबोर्ड पर है।
+@id	ui.picture_text_models_folder_incomplete	उस फ़ोल्डर में text-detection.onnx और text-recognition.onnx नहीं हैं।
+@id	ui.image_text_detect	पाठ पहचानें
+@id	ui.image_text_hide	पहचाना गया पाठ छुपाएं
+@id	ui.image_text_none_yet	इस छवि से अभी तक कोई पाठ नहीं पढ़ा गया है।
+@id	ui.image_text_models_not_set	पहले पाठ पहचान मॉडल सेट करें: "छवि से पाठ कॉपी करें" में OCR मॉडल फ़ोल्डर चुनें।
+@id	ui.image_text_detect_first	पहले पाठ पढ़ें: इस छवि पर "पाठ पहचानें" चुनें।
+@id	ui.save_ocr_file	यह OCR फ़ाइल सहेजें
+@id	ui.image_text_convert_text	पाठ में रूपांतरित करें
+@id	ui.image_text_convert_equation	समीकरण में रूपांतरित करें
+@id	ui.image_text_convert_permanent	(!) स्थायी रूप से रूपांतरित करें
+@id	ui.image_text_why_page_format	पृष्ठ प्रारूप पर निर्णय की ज़रूरत है: पृष्ठ अभी पाठ रूपांतरण संग्रहीत नहीं करता।
+@id	ui.image_text_why_equation_model	सूत्र मॉडल की ज़रूरत है: अभी कोई नहीं चुना गया है।
+@id	ui.choose_the_ocr_models_folder	पाठ पहचान मॉडल वाला फ़ोल्डर चुनें
+@id	ui.picture_text_copy_failed	पाठ क्लिपबोर्ड पर नहीं रखा जा सका: {error}
+@id	ui.print	प्रिंट करें
+@id	ui.print_what	क्या प्रिंट करना है
+@id	ui.print_this_page	यह पृष्ठ
+@id	ui.print_this_section	इस खंड का हर पृष्ठ
+@id	ui.print_paper	कागज़
+@id	ui.print_portrait	पोर्ट्रेट
+@id	ui.print_landscape	लैंडस्केप
+@id	ui.print_margins_mm	हाशिये (mm)
+@id	ui.print_top	ऊपर
+@id	ui.print_right	दाएँ
+@id	ui.print_bottom	नीचे
+@id	ui.print_left	बाएँ
+@id	ui.print_fit_width	कागज़ की चौड़ाई में फिट करें
+@id	ui.print_printer	प्रिंटर
+@id	ui.print_default_printer	डिफ़ॉल्ट प्रिंटर
+@id	ui.print_no_printers	कोई प्रिंटर नहीं मिला। आप फिर भी PDF सहेज सकते हैं।
+@id	ui.print_copies	प्रतियाँ
+@id	ui.print_drawing	पृष्ठ का लेआउट बनाया जा रहा है...
+@id	ui.print_drawing_page_of	{total} में से पृष्ठ {done} का लेआउट बनाया जा रहा है...
+@id	ui.print_drawing_stopped	लेआउट बनाना पूरा होने से पहले रुक गया
+@id	ui.print_failed	पृष्ठ का लेआउट नहीं बनाया जा सका: {error}
+@id	ui.print_preview	प्रिंट पूर्वावलोकन
+@id	ui.print_previous_sheet	पिछली शीट
+@id	ui.print_next_sheet	अगली शीट
+@id	ui.print_sheet_of	{total} में से शीट {sheet}
+@id	ui.print_cut_off	नोट कागज़ से अधिक चौड़ा है। दाएँ हाशिये के बाहर का भाग प्रिंट नहीं होगा। पूरा प्रिंट करने के लिए "कागज़ की चौड़ाई में फिट करें" चालू करें।
+@id	ui.print_send	प्रिंट करें
+@id	ui.print_sending	प्रिंटर को भेजा जा रहा है...
+@id	ui.print_sent	प्रिंटर को भेज दिया गया।
+@id	ui.print_send_failed	प्रिंटर ने कार्य स्वीकार नहीं किया: {error}
+@id	ui.print_save_as_pdf	PDF के रूप में सहेजें
+@id	ui.print_saved_pdf	PDF को {path} के रूप में सहेजा गया।
+@id	ui.print_could_not_save_pdf	PDF सहेजा नहीं जा सका: {error}
+@id	ui.print_save_first	पृष्ठ सहेजा नहीं जा सका, इसलिए उसे प्रिंट नहीं किया गया।
+@id	ui.print_default_printer_named	डिफ़ॉल्ट प्रिंटर ({name})
+@id	ui.print_finding_printers	प्रिंटर खोजे जा रहे हैं...
+@id	ui.print_sides	पक्ष
+@id	ui.print_sides_as_set	प्रिंटर की सेटिंग के अनुसार
+@id	ui.print_one_sided	एक-तरफ़ा
+@id	ui.print_two_sided_long_edge	दो-तरफ़ा, लंबा किनारा
+@id	ui.print_two_sided_short_edge	दो-तरफ़ा, छोटा किनारा
+@id	ui.print_fit_printer_paper	यदि प्रिंटर में यह आकार नहीं है तो उसके कागज़ के अनुसार छोटा करें
+@id	ui.print_sending_sheet_of	शीट {sheet} ({total} में से) प्रिंटर को भेजी जा रही है...
+@id	ui.print_job_stopped	प्रिंट कार्य पूरा होने से पहले रुक गया
+@id	ui.zoom_out_tip	पृष्ठ को छोटा करें (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	पृष्ठ को बड़ा करें (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	पृष्ठ का वर्तमान ज़ूम; कोई दूसरा चुनें
+@id	ui.page_colour_tip	इस पृष्ठ के पीछे का रंग
+@id	ui.rule_lines	रेखाएँ
+@id	ui.custom_paper_mm	कस्टम, {w} x {h} mm
+@id	ui.full_page_off_tip	पृष्ठ को पूरी विंडो दें (F11)। पृष्ठ वही रहता है; केवल नोटबुक और पृष्ठ सूची छुप जाती हैं।
+@id	ui.full_page_on_tip	नोटबुक और पृष्ठ सूची वापस लाएं (F11)
+@id	ui.zoom_level	ज़ूम स्तर
+@id	ui.modify_named_tool	{tool} संशोधित करें
+@id	ui.thickness_now	मोटाई: {size}
+@id	ui.colour_now	रंग: {colour}
+@id	ui.delete_tool_confirm	इस उपकरण को रैक से हटाएं? पृष्ठों पर इसके स्ट्रोक बने रहेंगे।
+@id	ui.keep_tool	उपकरण रखें
+@id	ui.keep_tool_tip	उपकरण को रैक पर ही रहने दें
+@id	ui.delete_tool_ellipsis	उपकरण हटाएं...
+@id	ui.pressure_why	क्यों?
+@id	ui.pressure_on	दबाव चालू
+@id	ui.pressure_off	दबाव बंद
+@id	ui.dark_grey	गहरा धूसर
+@id	ui.mid_grey	मध्यम धूसर
+@id	ui.light_grey	हल्का धूसर
+@id	ui.pale_grey	फीका धूसर
+@id	ui.white	सफ़ेद
+@id	ui.dark_red	गहरा लाल
+@id	ui.amber	अंबर
+@id	ui.pale_yellow	फीका पीला
+@id	ui.dark_green	गहरा हरा
+@id	ui.light_green	हल्का हरा
+@id	ui.teal	नीला-हरा
+@id	ui.aqua	एक्वा
+@id	ui.navy	नेवी
+@id	ui.sky_blue	आसमानी
+@id	ui.light_blue	हल्का नीला
+@id	ui.violet	बैंगनी
+@id	ui.plum	प्लम
+@id	ui.pink	गुलाबी
+@id	ui.light_pink	हल्का गुलाबी
+@id	ui.brown	भूरा
+@id	ui.tan	हल्का भूरा
+@id	ui.orange_2	नारंगी
+@id	ui.purple_2	जामुनी
+@id	ui.magenta_2	मैजेंटा
+@id	ui.current_page	वर्तमान पृष्ठ
+@id	ui.saved_version	सहेजा गया संस्करण
+@id	ui.saved_when	{when} सहेजा गया
+@id	ui.the_page_as_it_is_now	पृष्ठ जैसा अभी है
+@id	ui.current_page_explainer	यह पृष्ठ अभी जैसा है वैसा है। किसी सहेजे गए संस्करण को यहाँ पढ़ने और पृष्ठ से उसकी तुलना करने के लिए सूची में उसे चुनें।
+@id	ui.saved_version_when	सहेजा गया संस्करण, {when}
+@id	ui.return_to_page	पृष्ठ पर लौटें
+@id	ui.stamp_tip_example	{what}। सम्मिलित करता है: {example}
+@id	ui.date_and_time	तारीख और समय
+@id	ui.this_picture	यह छवि
+@id	ui.select_note_container	नोट कंटेनर चुनें
+@id	ui.this_box	यह बॉक्स
+@id	ui.lock_page_named	“{title}” को केवल-पढ़ने के लिए लॉक करें
+@id	ui.unlock_page_named	“{title}” अनलॉक करें
+@id	ui.name_options	{name} विकल्प
+@id	ui.insert_a_picture_from	यहाँ से छवि सम्मिलित करें
+@id	ui.start_from_an_equation	किसी समीकरण से शुरू करें
+@id	ui.font_mixed_tip	चयनित शब्दों में एक से अधिक फ़ॉन्ट या आकार हैं
+@id	ui.font_default_tip	पृष्ठ का अपना फ़ॉन्ट और आकार उपयोग हो रहा है
+@id	ui.paragraph_row	पैराग्राफ
+@id	ui.add_the_first_page	पहला पृष्ठ जोड़ें
+@id	ui.the_page_title_is_hidden	पृष्ठ शीर्षक छुपा हुआ है। इसे दिखाने के लिए दृश्य > पृष्ठ शीर्षक छुपाएं बंद करें।
+@id	ui.notebooks_switch	नोटबुक बदलें
+@id	ui.notebooks_switch_hint	चुनने के लिए Up और Down, खोलने के लिए Enter, यहीं रहने के लिए Escape।
+@id	ui.copy_link_to_notebook	नोटबुक का लिंक कॉपी करें
+@id	ui.copy_link_to_section_group	खंड समूह का लिंक कॉपी करें
+@id	ui.copy_link_to_section	खंड का लिंक कॉपी करें
+@id	ui.paste_options	कैसे पेस्ट करें
+@id	ui.keep_source_formatting	स्रोत प्रारूपण रखें
+@id	ui.keep_text_only	केवल पाठ रखें
+@id	ui.pasted_as_text	पाठ के रूप में पेस्ट किया गया
+@id	ui.it_is_at_the_top_of_its_box	यह पहले से अपने बॉक्स में सबसे ऊपर है।
+@id	ui.it_is_at_the_bottom_of_its_box	यह पहले से अपने बॉक्स में सबसे नीचे है।
+@id	ui.page_cut_paste_it	“{title}” काटा गया। इसे किसी पृष्ठ या खंड पर पेस्ट करें।
+@id	ui.page_copied_paste_it	“{title}” कॉपी किया गया। इसे किसी पृष्ठ या खंड पर पेस्ट करें।
+@id	ui.the_page_held_is_no_longer_there	जो पृष्ठ काटा या कॉपी किया गया था, वह अब मौजूद नहीं है।
+@id	ui.a_page_cannot_go_inside_itself	किसी पृष्ठ को उसी के अंदर पेस्ट नहीं किया जा सकता।
+@id	ui.paste_page	पृष्ठ पेस्ट करें
+@id	ui.the_copy_is_last_in_the_section	प्रतिलिपि बना दी गई, खंड में सबसे अंत में: वह उस पृष्ठ के बाद नहीं जा सकी।
+@id	ui.this_section_group	यह खंड समूह
+@id	ui.this_section_group_name	यह खंड समूह ({name})
+@id	ui.sort_by	इसके अनुसार क्रमबद्ध करें
+@id	ui.sort_best_match	सर्वोत्तम मिलान
+@id	ui.sort_page_title	पृष्ठ शीर्षक
+@id	ui.sort_recently_changed	हाल ही में बदला गया
+@id	ui.the_note_container_is_selected	नोट कंटेनर चयनित है। Ctrl+A फिर से दबाने पर पूरा पृष्ठ चयनित होता है।
+@id	ui.the_whole_page_is_selected	पूरा पृष्ठ चयनित है।
+@id	ui.this_page_has_one_note_container	इस पृष्ठ पर एक ही नोट कंटेनर है।
+@id	ui.this_is_the_last_note_container	यह पृष्ठ का अंतिम नोट कंटेनर है।
+@id	ui.this_is_the_first_note_container	यह पृष्ठ का पहला नोट कंटेनर है।
+@id	ui.that_note_container_has_nothing_to_write_in	उस नोट कंटेनर में लिखने के लिए कुछ नहीं है।
+@id	ui.print_the_page_ctrl_p	पृष्ठ प्रिंट करें (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	देखें कि पृष्ठ कैसा प्रिंट होगा
+@id	ui.tags_group_by	इसके अनुसार समूहित करें
+@id	ui.tags_group_tag_name	टैग का नाम
+@id	ui.tags_group_section	खंड
+@id	ui.tags_group_page	पृष्ठ
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	सारांश पृष्ठ बनाएं
+@id	ui.create_summary_page_hint	यहाँ सूचीबद्ध पंक्तियों को इस खंड के एक नए पृष्ठ पर लिखें, हर एक के साथ उसके पृष्ठ पर वापस जाने का लिंक हो
+@id	ui.open_a_section_for_the_summary_page	पहले एक खंड खोलें: सारांश पृष्ठ वहीं बनाया जाता है।
+@id	ui.tags_summary_page_title	टैग सारांश
+@id	ui.summary_page_created	सारांश पृष्ठ बन गया है, जिसमें हर पंक्ति के पृष्ठ पर वापस जाने का लिंक है।
+@id	ui.up_to_name	ऊपर {name} पर
+@id	ui.this_section_group_has_no_sections_yet	इस खंड समूह में अभी तक कोई खंड नहीं है।
+@id	ui.no_sections_in_this_group_yet	इस समूह में अभी तक कोई खंड नहीं है।
+@id	ui.add_the_first_section	पहला खंड जोड़ें
+@id	ui.page_list_on_right	पृष्ठ सूची दाईं ओर
+@id	ui.page_list_on_right_tip	टैब लेआउट में, पृष्ठों की सूची पृष्ठ के बाईं ओर के बजाय दाईं ओर दिखाएं
+@id	ui.page_list_on_the_right	पृष्ठों की सूची पृष्ठ के दाईं ओर है।
+@id	ui.page_list_on_the_left	पृष्ठों की सूची पृष्ठ के बाईं ओर है।
+@id	ui.quick_notes	त्वरित नोट्स
+@id	ui.quick_notes_row_hint	वह खंड जिसमें आपके त्वरित नोट्स रखे जाते हैं
+@id	ui.no_quick_notes_yet	अभी तक कोई त्वरित नोट नहीं। आपके बनाए त्वरित नोट्स यहाँ रखे जाते हैं।
+@id	ui.quick_notes_section	त्वरित नोट्स खंड
+@id	ui.quick_notes_notebook	त्वरित नोट्स नोटबुक
+@id	ui.quick_notes_go_to	नए त्वरित नोट्स {place} में जाते हैं।
+@id	ui.quick_notes_go_to_the_default	नए त्वरित नोट्स, त्वरित नोट्स नोटबुक में जाते हैं।
+@id	ui.quick_notes_section_missing	त्वरित नोट्स के लिए चुना गया खंड अब मौजूद नहीं है। फ़ाइल > विकल्प में कोई दूसरा चुनें।
+@id	ui.quick_notes_section_hint	पहले से बने त्वरित नोट्स वहीं रहते हैं जहाँ वे सहेजे गए थे।
+@id	ui.quick_notes_need_a_section	त्वरित नोट्स किसी खंड में जाते हैं: सूचीबद्ध खंडों में से एक चुनें।
+@id	ui.open_quick_notes	त्वरित नोट्स खोलें
+@id	ui.always_use_a_template	हमेशा एक टेम्पलेट का उपयोग करें
+@id	ui.no_default_template	कोई टेम्पलेट नहीं: खाली पृष्ठ
+@id	ui.section_template_missing_short	एक टेम्पलेट जो अब मौजूद नहीं है
+@id	ui.template_for_new_pages	इस खंड में नए पृष्ठों के लिए टेम्पलेट
+@id	ui.always_use_a_template_hint	यहाँ "पृष्ठ जोड़ें" और Ctrl+N इसी से शुरू होते हैं। खंड में पहले से मौजूद पृष्ठ नहीं बदलते।
+@id	ui.section_template_is_gone	नया पृष्ठ: यह खंड जिस टेम्पलेट से पृष्ठ शुरू करता है वह अब मौजूद नहीं है, इसलिए पृष्ठ खाली है।
+@id	ui.new_pages_here_start_from	इस खंड में नए पृष्ठ {name} से शुरू होते हैं।
+@id	ui.new_pages_here_start_blank	इस खंड में नए पृष्ठ खाली शुरू होते हैं।
+@id	ui.pages_picked	चुने गए पृष्ठ: {count}। "ले जाएँ या कॉपी करें" उन्हें एक साथ ले जाता है; साधारण क्लिक चयन हटा देता है।
+@id	ui.no_pages_picked	कोई पृष्ठ नहीं चुना गया।
+@id	ui.move_or_copy_pages_to	चुने गए {count} पृष्ठों को यहाँ ले जाएँ या कॉपी करें:
+@id	ui.pages_moved	ले जाए गए पृष्ठ: {count}।
+@id	ui.pages_copied	कॉपी किए गए पृष्ठ: {count}।
+@id	ui.or_link_to_a_place_in_your_notebooks	या अपनी नोटबुक में किसी स्थान से लिंक करें:
+@id	ui.find_a_notebook_section_or_page	कोई नोटबुक, खंड या पृष्ठ खोजें
+@id	ui.more_places_type_to_narrow	और स्थान: सूची छोटी करने के लिए नाम का और भाग टाइप करें।
+@id	ui.no_place_has_those_words	किसी नोटबुक, खंड या पृष्ठ में ये शब्द नहीं हैं।
+@id	ui.pin_results	परिणाम पिन करें
+@id	ui.pin_results_hint	जब आप इन परिणामों को खोलें, तब इन्हें पृष्ठ के बगल में रखें
+@id	ui.search_results	खोज परिणाम
+@id	ui.close_the_pinned_results	पिन किए गए परिणाम बंद करें
+@id	ui.pinned_results_about	{scope} में “{query}”: {count} मिले
+@id	ui.image_text_read_failed	छवियों का पाठ पढ़ा नहीं जा सका। फिर से प्रयास करें।
+@id	ui.eraser_stroke	स्ट्रोक इरेज़र
+@id	ui.eraser_small	छोटा इरेज़र
+@id	ui.eraser_medium	मध्यम इरेज़र
+@id	ui.eraser_large	बड़ा इरेज़र
+@id	ui.eraser_now	इरेज़र: {eraser}
+@id	ui.eraser_options	इरेज़र विकल्प
+@id	ui.eraser_chosen	{eraser} हाथ में है।
+@id	ui.rotate_ink	घुमाएँ
+@id	ui.rotate_ink_tip	उठाई गई इंक को घुमाएँ या उसका दर्पण प्रतिबिंब बनाएं
+@id	ui.ink_restyled	उठाई गई इंक अब चुने गए पेन का उपयोग करती है।
+@id	ui.ink_turned	उठाई गई इंक घुमा दी गई है।
+@id	ui.group	समूह बनाएं
+@id	ui.group_tip	उठाए गए बॉक्स और इंक को एक समूह बनाएं, जो एक साथ उठाया और खिसकाया जाए
+@id	ui.grouped	समूहित: एक को उठाने पर सभी उठ जाते हैं।
+@id	ui.pick_up_two_things_to_group	समूह बनाने के लिए दो या अधिक बॉक्स या स्ट्रोक उठाएं।
+@id	ui.ungroup	समूह तोड़ें
+@id	ui.ungroup_tip	जो उठाया गया है उसे उसके समूह से बाहर निकालें, ताकि हर भाग फिर से अलग से उठाया जा सके
+@id	ui.ungrouped	अब वे समूहित नहीं हैं।
+@id	ui.pick_up_ink_first	पहले "चयन करें" या "लैसो चयन" से कुछ इंक उठाएं।
+@id	ui.new_docked_window	नई डॉक की गई विंडो
+@id	ui.new_docked_window_tip	इस पृष्ठ को स्क्रीन के किनारे डॉक की गई दूसरी विंडो में खोलें, और इस विंडो को जैसी है वैसी रहने दें
+@id	ui.merge_into_another_section	किसी अन्य खंड में मर्ज करें…
+@id	ui.merge_section	खंड मर्ज करें
+@id	ui.merge_section_into	{title} के पृष्ठों को इसमें मर्ज करें:
+@id	ui.merge_section_note	वे वहाँ के पृष्ठों के बाद, अपने क्रम में जाते हैं, और फिर {title} हटा दिया जाता है। उसकी पहले जैसी एक प्रतिलिपि रिसाइकिल बिन में जाती है।
+@id	ui.section_merged	{title} को {place} में मर्ज किया गया। ले जाए गए पृष्ठ: {count}।
+@id	ui.find_no_matches	इस पृष्ठ पर कोई मिलान नहीं
+@id	ui.find_count	{count} में से {current}
+@id	ui.find_on_page_hint	खोजने के लिए शब्द
+@id	ui.find_on_page_field	पृष्ठ पर खोजें:
+@id	ui.find_previous	पिछला मिलान
+@id	ui.find_previous_tip	इससे पहले मिला स्थान (Shift+F3)
+@id	ui.find_next	अगला मिलान
+@id	ui.find_next_tip	अगला मिला स्थान (F3)
+@id	ui.find_close	खोज बंद करें
+@id	ui.find_close_tip	खोज बार बंद करें और पृष्ठ पर वापस जाएं (Escape)
+@id	ui.discard_ocr_edits	इस OCR फ़ाइल के बिना सहेजे संपादन छोड़ें
+@id	ui.image_text_why_web	छवियों से पाठ पढ़ना अभी ब्राउज़र संस्करण में उपलब्ध नहीं है।
+@id	ui.ribbon_display_options	रिबन प्रदर्शन विकल्प
+@id	ui.ribbon_more_commands	और कमांड
+@id	ui.classic_ribbon	क्लासिक रिबन
+@id	ui.simplified_ribbon	सरलीकृत रिबन
+@id	ui.full_screen_mode	पूर्ण-स्क्रीन मोड
+@id	ui.show_tabs_only	केवल टैब दिखाएं
+@id	ui.always_show_ribbon	रिबन हमेशा दिखाएं
+@id	ui.hide_quick_access_toolbar	त्वरित एक्सेस टूलबार छुपाएं
+@id	ui.show_quick_access_toolbar	त्वरित एक्सेस टूलबार दिखाएं
+@id	ui.merge_formatting	प्रारूपण मर्ज करें
+@id	ui.pasted_merged	पृष्ठ के अपने फ़ॉन्ट और रंगों में पेस्ट किया गया।
+@id	ui.version_words_only	केवल शब्द
+@id	ui.version_with_files	इंक और फ़ाइलें: {count}
+@id	ui.scratch_out	स्क्रैच-आउट इशारे से इंक मिटाएं
+@id	ui.scratch_out_tip	जो इंक आपने बनाई है उसे मिटाने के लिए उस पर तेज़ी से आगे-पीछे घसीटें। बिना इंक वाली जगह पर घसीटा गया निशान, या जो साफ़ तौर पर मिटाने का इशारा न हो, इंक के रूप में ही रहता है।
+@id	ui.centre_the_page	पृष्ठ को केंद्र में रखें
+@id	ui.centre_the_page_tip	चौड़ी विंडो में पृष्ठ बीच में रहता है। इसे बाएँ किनारे के पास से शुरू करने के लिए यह बंद करें। कागज़ के आकार वाला पृष्ठ केंद्र में ही रहता है।
+@id	ui.fit_the_date_box	तारीख बॉक्स को फिट करें
+@id	ui.fit_the_date_box_tip	नए पृष्ठ का तारीख बॉक्स, किसी अन्य बॉक्स की तरह, अपनी तारीख जितना ही ऊँचा होता है, बीस खाली पंक्तियों वाला नहीं। दूसरा बॉक्स शुरू करने के लिए इसके नीचे क्लिक करें।
+@id	ui.outline_new_boxes	नए बॉक्स की रूपरेखा दिखाएं
+@id	ui.outline_new_boxes_tip	कागज़ पर क्लिक करते ही नए बॉक्स के किनारे और हैंडल दिख जाते हैं। कुछ लिखने तक केवल केरेट देखने के लिए यह बंद करें।
+@id	ui.scratch_out_on	इंक पर मिटाने का इशारा अब उसे मिटा देता है।
+@id	ui.scratch_out_off	मिटाने का इशारा अब अन्य इंक की तरह ही इंक है।
+@id	ui.change_page_date	तारीख और समय बदलें…
+@id	ui.page_date_title	तारीख और समय
+@id	ui.page_date_show_date	तारीख दिखाएं
+@id	ui.page_date_show_time	समय दिखाएं
+@id	ui.page_date_day	दिन
+@id	ui.page_date_month	माह
+@id	ui.page_date_year	वर्ष
+@id	ui.page_date_hour	घंटा
+@id	ui.page_date_minute	मिनट
+@id	ui.page_date_none	कोई नहीं: शीर्षक के नीचे की पंक्ति हटा दी जाती है।
+@id	ui.page_date_removed	शीर्षक के नीचे की तारीख और समय हटा दिए गए।
+@id	ui.page_date_changed	शीर्षक के नीचे की तारीख और समय बदल दिए गए।
+@id	ui.the_page_changed_try_again	पृष्ठ बदल गया; फिर से प्रयास करें।
+@id	ui.review	समीक्षा
+@id	ui.accessibility	सुगम्यता
+@id	ui.check_accessibility	सुगम्यता जाँचें
+@id	ui.check_accessibility_tip	इस पृष्ठ पर उन चीज़ों की सूची बनाएं जिनमें स्क्रीन रीडर या कीबोर्ड को कठिनाई होगी, और हर एक पर जाएं
+@id	ui.a11y_picture_without_description	एक छवि का कोई विवरण नहीं है
+@id	ui.a11y_picture_without_description_how	छवि का वर्णन करने के लिए उस पर राइट-क्लिक करें और वैकल्पिक पाठ चुनें।
+@id	ui.a11y_unclear_link	एक लिंक यह नहीं बताता कि वह कहाँ जाता है
+@id	ui.a11y_unclear_link_how	इसके बजाय ऐसे शब्द लिखें जो स्थान का नाम बताएं, जैसे पृष्ठ या साइट।
+@id	ui.a11y_empty_heading	एक शीर्षक में कोई शब्द नहीं है
+@id	ui.a11y_empty_heading_how	शीर्षक लिखें, या पंक्ति को साधारण पाठ बनाएं।
+@id	ui.a11y_skipped_heading_level	एक शीर्षक एक स्तर छोड़ देता है
+@id	ui.a11y_skipped_heading_level_how	अगले निचले शीर्षक स्तर का उपयोग करें, ताकि पृष्ठ की रूपरेखा में कोई अंतराल न हो।
+@id	ui.a11y_table_without_header	एक तालिका की शीर्ष पंक्ति खाली है
+@id	ui.a11y_table_without_header_how	तालिका की पहली पंक्ति में हर कॉलम का नाम लिखें।
+@id	ui.a11y_none	इस पृष्ठ पर कुछ नहीं मिला।
+@id	ui.a11y_count	इस पृष्ठ पर मिले: {count}
+@id	ui.a11y_go_to	यहाँ जाएं
+@id	ui.printout_page_title	{name}, {count} में से पृष्ठ {page}
+@id	ui.printout_from	{name} से, {count} में से पृष्ठ {page}
+@id	ui.printout_pages_failed	एक पृष्ठ नहीं बनाया जा सका
+@id	ui.printout_pages_failed_error	{name} का प्रिंटआउट नए पृष्ठों पर नहीं रखा गया, और कुछ नहीं बदला गया: {error}
+@id	ui.printout_pages_made	{name} का हर पृष्ठ अब एक अलग पृष्ठ है। बनाए गए पृष्ठ: {count}
+@id	ui.insert_printout_on_new_pages	नए पृष्ठों पर प्रिंटआउट सम्मिलित करें
+@id	ui.insert_printout_on_new_pages_tip	फ़ाइल को कॉपी करता है, और हर मुद्रित पृष्ठ को इस पृष्ठ के बाद क्रम से एक अलग नए पृष्ठ पर रखता है।
+@id	ui.more_tabs	और टैब
+@id	ui.colour_black	काला
+@id	ui.theme_colors	थीम रंग
+@id	ui.standard_colors	मानक रंग
+@id	ui.colour_standard_tab	मानक
+@id	ui.colour_custom_tab	कस्टम
+@id	ui.highlight_colors	हाइलाइट रंग
+@id	ui.colour_teal	नीला-हरा
+@id	ui.colour_violet	बैंगनी
+@id	ui.colour_dark_yellow	गहरा पीला
+@id	ui.colour_gray50	धूसर 50%
+@id	ui.colour_gray25	धूसर 25%
+@id	ui.colour_white	सफ़ेद
+@id	ui.colour_new	नया
+@id	ui.colour_current	वर्तमान
+@id	ui.colours_title	रंग
+@id	ui.colours_label	रंग:
+@id	ui.colour_model	रंग मॉडल:
+@id	ui.colour_rgb	RGB (लाल, हरा, नीला)
+@id	ui.colour_red_field	लाल:
+@id	ui.colour_green_field	हरा:
+@id	ui.colour_blue_field	नीला:
+@id	ui.colour_hex_field	हेक्स:
+@id	ui.new_page_font	नए पृष्ठ का फ़ॉन्ट
+@id	ui.new_page_font_noto	Noto Sans फ़ॉन्ट
+@id	ui.new_page_font_interface	इंटरफ़ेस फ़ॉन्ट
+@id	ui.new_page_size	नए पृष्ठ के पाठ का आकार
+@id	ui.new_page_size_tip	नए पृष्ठ पर टाइप किए जाने वाले पाठ के लिए उपयोग होता है। मौजूदा पृष्ठ अपना आकार रखते हैं।
 @id	ui.notebooks_folder	नोटबुक फ़ोल्डर
 @id	ui.notebooks_folder_hint	आप जिस फ़ोल्डर को चुनते हैं, उसकी नोटबुक अभी खुल जाती हैं। नई नोटबुक अगली बार शुरू होने पर वहीं बनेंगी। कुछ भी स्थानांतरित नहीं होता।
 @id	ui.notebooks_folder_current	NoteCraft नई नोटबुक {folder} में रखता है।
+@id	ui.window_native_only	अतिरिक्त नोट विंडो डेस्कटॉप ऐप में उपलब्ध हैं। इस ब्राउज़र या मोबाइल ऐप में, इसके बजाय दूसरा टैब या पृष्ठ खोलें।
+@id	ui.window_conflict_title	यह पृष्ठ कहीं और बदला गया
+@id	ui.window_conflict_detail	आपके बिना सहेजे बदलाव अभी भी यहाँ हैं। उन्हें नए पृष्ठ के रूप में रखें, या उन्हें छोड़कर पृष्ठ का नया संस्करण लोड करें। विंडो बंद करने से पहले इसे सुलझाएँ।
+@id	ui.window_keep_copy	मेरे संपादन नए पृष्ठ के रूप में रखें
+@id	ui.window_reload	मेरे संपादन छोड़ें और फिर से लोड करें
+@id	ui.window_quick_title	त्वरित नोट्स - NoteCraft
+@id	ui.window_new_tip	वर्तमान पृष्ठ को दूसरी विंडो में खोलें (Ctrl+M)
+@id	ui.window_quick_tip	एक स्थायी त्वरित नोट बनाएं (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	यह नोट विंडो रेंडरिंग थ्रेड पर उपलब्ध नहीं है।
 @id	ui.change_notebooks_folder	नोटबुक फ़ोल्डर बदलें...
 @id	ui.use_the_default_notebooks_folder	डिफ़ॉल्ट फ़ोल्डर का उपयोग करें
 @id	ui.choose_the_notebooks_folder	नोटबुक फ़ोल्डर चुनें
 @id	ui.notebooks_folder_changed	नोटबुक फ़ोल्डर अब {folder} है।
 @id	ui.could_not_save_the_notebooks_folder_error	नोटबुक फ़ोल्डर सहेजा नहीं जा सका: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	नोटबुक फ़ोल्डर खोला नहीं जा सका: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	किसी अन्य प्रोग्राम ने यह पृष्ठ बदल दिया। इसे फिर से लोड करें, फिर दोबारा बोलकर लिखें।
+@id	voice.at_the_end_of_the_page_24302b0e	पृष्ठ के अंत में
+@id	voice.at_your_cursor_e3b613bb	आपके कर्सर पर
+@id	voice.browse_c1b20f52	ब्राउज़ करें…
+@id	voice.cannot_create_the_voice_cache_error_05777284	वॉइस कैश नहीं बनाया जा सकता: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	स्थानीय सेटिंग फ़ोल्डर नहीं मिल रहा।
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	माइक्रोफ़ोन सेटिंग नहीं खोली जा सकती: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	डिस्क से पृष्ठ पढ़ा नहीं जा सकता। इसे फिर से लोड करें, फिर दोबारा बोलकर लिखें।
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	पृष्ठ स्रोत पढ़ा नहीं जा सकता: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	वॉइस कैश का पथ निर्धारित नहीं किया जा सकता: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	श्रुतलेख सेटिंग सहेजी नहीं जा सकती: {error}
+@id	voice.check_your_setup_b61b421a	अपना सेटअप जाँचें
+@id	voice.chinese_15dc1886	चीनी
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	पैराग्राफ के शब्दों में, प्रारूपण चिह्नों के बाहर, कर्सर की स्थिति चुनें।
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	प्रारूपण चिह्नों के बाहर कर्सर की स्थिति चुनें।
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	सम्मिलित करने से पहले एक पैराग्राफ चुनें।
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	बोलकर लिखने से पहले ऐसा पैराग्राफ चुनें जिसमें इनलाइन कोड या समीकरण न हों।
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	पूरा करने के लिए एक प्रोग्राम और एक मॉडल चुनें।
+@id	voice.choose_a_speech_model_f18c2ce5	एक वाक् मॉडल चुनें
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	बोलकर लिखना शुरू करने के लिए वाक् पहचानकर्ता और एक मॉडल चुनें।
+@id	voice.choose_whisper_cli_db09c1c2	whisper-cli चुनें
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	जहाँ शब्द जाने चाहिए वहाँ क्लिक करें और फिर से सम्मिलित करें चुनें।
+@id	voice.detect_automatically_25a36033	स्वचालित रूप से पहचानें
+@id	voice.dictate_3eaff69c	बोलकर लिखें
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	कर्सर पर, या पृष्ठ के अंत में बोलकर लिखें
+@id	voice.dictated_words_8c96e44a	बोले गए शब्द
+@id	voice.dictation_2a7fe421	श्रुतलेख
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	श्रुतलेख अभी पैराग्राफ, शीर्षक, उद्धरण और सूची के पाठ का समर्थन करता है।
+@id	voice.dictation_discarded_2159761f	श्रुतलेख छोड़ दिया गया।
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	श्रुतलेख सम्मिलित किया गया। Ctrl+Z इसे वापस लेता है।
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	श्रुतलेख इसी कंप्यूटर पर whisper.cpp से चलता है। इसका whisper-cli प्रोग्राम और अपना डाउनलोड किया हुआ कोई वाक् मॉडल चुनें। NoteCraft इन्हें कभी डाउनलोड नहीं करता और ऑडियो कभी कहीं नहीं भेजता।
+@id	voice.dictation_setup_6be1e51d	श्रुतलेख सेटअप…
+@id	voice.dictation_setup_b70a0aa8	श्रुतलेख सेटअप
+@id	voice.discard_36fff63c	छोड़ें
+@id	voice.dismiss_70afe9ef	खारिज करें
+@id	voice.done_e9b450d1	हो गया
+@id	voice.done_editing_b4938456	संपादन पूरा हुआ
+@id	voice.dutch_334a85f1	डच
+@id	voice.enter_or_shortcut_25ef81f2	Enter या {shortcut}
+@id	voice.esc_1f7a4f9e	Esc कुंजी
+@id	voice.finish_dictating_0f7d9f4b	बोलकर लिखना समाप्त करें
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	बोलकर लिखना समाप्त करें (Enter)। Esc रद्द करता है।
+@id	voice.finishing_90218af7	समाप्त हो रहा है…
+@id	voice.found_bbba8413	मिला
+@id	voice.french_44389f6a	फ़्रेंच
+@id	voice.german_da91388c	जर्मन
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	आपकी आवाज़ सुनाई दी। सबसे तेज़ ध्वनि: {decibels} dB।
+@id	voice.insert_here_1fe34d33	यहाँ सम्मिलित करें
+@id	voice.insert_on_this_page_f7f93d5b	इस पृष्ठ पर सम्मिलित करें
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	पहले बोले गए शब्दों को सम्मिलित करें या छोड़ दें
+@id	voice.italian_485b57ad	इतालवी
+@id	voice.japanese_9239c22d	जापानी
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	श्रुतलेख सक्षम करने से पहले सेटिंग फ़ोल्डर को नोटबुक से बाहर रखें।
+@id	voice.korean_dec66c5b	कोरियाई
+@id	voice.language_89b86ab0	भाषा
+@id	voice.listening_dc353487	सुन रहा है
+@id	voice.loading_the_model_45a4f448	मॉडल लोड हो रहा है…
+@id	voice.microphone_24280537	माइक्रोफ़ोन
+@id	voice.microphone_level_7b9bf79a	माइक्रोफ़ोन स्तर
+@id	voice.microphone_settings_2a04af24	माइक्रोफ़ोन सेटिंग
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	जिन मॉडलों का नाम .en पर समाप्त होता है, वे केवल अंग्रेज़ी समझते हैं।
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	माइक्रोफ़ोन से कोई ऑडियो नहीं आया। चयनित माइक्रोफ़ोन और सिस्टम की माइक्रोफ़ोन अनुमति जाँचें।
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	माइक्रोफ़ोन से अभी तक कोई ध्वनि नहीं आई। जाँचें कि सही माइक्रोफ़ोन चुना गया है और म्यूट नहीं है।
+@id	voice.no_speech_was_recognized_7ff9a913	कोई वाणी पहचानी नहीं गई।
+@id	voice.not_found_475c8486	नहीं मिला
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft आपका माइक्रोफ़ोन नहीं सुन पा रहा। जाँचें कि वह जुड़ा है और म्यूट नहीं है, श्रुतलेख सेटअप में सही माइक्रोफ़ोन चुना गया है, और {system} डेस्कटॉप ऐप को उसका उपयोग करने देता है।
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft पृष्ठ सहेज नहीं सका, इसलिए वह अभी उसमें बोले गए शब्द नहीं जोड़ेगा।
+@id	voice.open_a_page_to_dictate_into_0300e9a6	बोलकर लिखने के लिए एक पृष्ठ खोलें।
+@id	voice.open_system_microphone_settings_11e3ebb5	{system} माइक्रोफ़ोन सेटिंग खोलें
+@id	voice.page_view_6a49efac	पृष्ठ दृश्य
+@id	voice.portuguese_23882c57	पुर्तगाली
+@id	voice.preview_going_place_2eeaa180	पूर्वावलोकन, {place} जाएगा
+@id	voice.ready_to_insert_place_7f3f4d09	{place} सम्मिलित करने के लिए तैयार
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	पहचान में बहुत अधिक समय लगा। base या tiny जैसा छोटा मॉडल तेज़ होता है।
+@id	voice.recognizer_program_whisper_cli_eb53d9da	पहचानकर्ता प्रोग्राम (whisper-cli)
+@id	voice.refresh_56e3badc	रीफ़्रेश करें
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	नया लक्ष्य क्रम शुरू करने के लिए ऐप फिर से खोलें।
+@id	voice.return_to_the_page_view_before_dictating_2c363339	बोलकर लिखने से पहले पृष्ठ दृश्य पर लौटें।
+@id	voice.say_something_9aa1505d	कुछ बोलें…
+@id	voice.shortcut_e2012dea	शॉर्टकट
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	सम्मिलित करने से पहले समीक्षा के लिए शब्द दिखाएं
+@id	voice.spanish_8df7f1b3	स्पेनिश
+@id	voice.speech_model_3c5f0bfe	वाक् मॉडल
+@id	voice.starting_the_microphone_26a22bd2	माइक्रोफ़ोन शुरू हो रहा है…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	बोलकर लिखने के लिए पृष्ठ दृश्य पर वापस जाएं।
+@id	voice.system_default_9d8d3808	सिस्टम डिफ़ॉल्ट
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	शुरू करने के लिए {shortcut} दबाएँ और समाप्त करने के लिए फिर से दबाएँ, या बोलते समय इसे दबाए रखें।
+@id	voice.test_microphone_49e76fed	माइक्रोफ़ोन जाँचें
+@id	voice.test_recognizer_f042c45f	पहचानकर्ता जाँचें
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	रिकॉर्डिंग के दौरान कंप्यूटर पीछे रह गया। फिर से प्रयास करें; यदि ऐसा बार-बार हो, तो व्यस्त ऐप बंद करने से मदद मिलती है।
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	दिखाया गया मसौदा स्वीकृत संशोधन नहीं है। सम्मिलित करने से पहले इसकी फिर से समीक्षा करें।
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	माइक्रोफ़ोन ऑडियो भेज रहा है, लेकिन वह मौन है। म्यूट स्विच जाँचें और यह भी कि सही माइक्रोफ़ोन चुना गया है।
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	आपके बोलते समय पृष्ठ बदल गया। जहाँ शब्द जाने चाहिए वहाँ क्लिक करें और फिर से सम्मिलित करें चुनें।
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	पृष्ठ या कर्सर बदल गया, इसलिए शब्द वहाँ गए जहाँ अभी आपका कर्सर है। Ctrl+Z उन्हें वापस लेता है।
+@id	voice.the_page_closed_fc708395	पृष्ठ बंद हो गया।
+@id	voice.the_paragraph_closed_868b6d17	पैराग्राफ बंद हो गया।
+@id	voice.the_recognizer_and_the_model_work_11e481ee	पहचानकर्ता और मॉडल काम कर रहे हैं।
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	वाक् पहचानकर्ता सही तरह से सेट नहीं है। प्रोग्राम और मॉडल जाँचने के लिए श्रुतलेख सेटअप खोलें।
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	पृष्ठों में बोलकर लिखने के लिए उपयोग होने वाले वाक् पहचानकर्ता, मॉडल, भाषा, माइक्रोफ़ोन और शॉर्टकट।
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	वॉइस कैश किसी नोटबुक के अंदर पड़ता है। नोटबुक से बाहर कोई स्थानीय सेटिंग फ़ोल्डर चुनें।
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	शब्द 64 KiB से लंबे हैं। सम्मिलित करने से पहले उन्हें छोटा करें।
+@id	voice.there_are_no_words_to_insert_d397d6a5	सम्मिलित करने के लिए कोई शब्द नहीं है।
+@id	voice.these_words_were_for_the_page_title_c7a50f95	ये शब्द पृष्ठ "{title}" के लिए थे
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	ये शब्द पृष्ठ "{title}" के लिए थे। इसके बजाय उन्हें यहाँ रखने के लिए "इस पृष्ठ पर सम्मिलित करें" चुनें।
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	ये शब्द पृष्ठ टैग बन जाएंगे। सम्मिलित करने से पहले टैग चिह्न संपादित करें।
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	इस कर्सर स्थिति पर मौजूदा पाठ सुरक्षित नहीं रह सकता। इसके बजाय शब्दों को अंत में जोड़ने के लिए पृष्ठ के नीचे क्लिक करें।
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	यह पृष्ठ प्रारूप अभी इन शब्दों को अक्षरशः सुरक्षित नहीं रख सकता। मसौदे में विराम चिह्न संपादित करें, या छोड़ने से पहले मसौदा कॉपी कर लें।
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	यह पृष्ठ यहाँ केवल-पठनीय है, इसलिए श्रुतलेख इसमें नहीं लिख सकता।
+@id	voice.try_again_042c862e	फिर से प्रयास करें
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	माइक्रोफ़ोन के थोड़ा और पास से फिर से प्रयास करें।
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	whisper-cli और मॉडल कहाँ से प्राप्त करें
+@id	voice.your_system_3a1356ff	आपका सिस्टम
+@id	voice.layout_would_shift	इस प्रविष्टि से पैराग्राफ या तालिका का लेआउट खिसक जाएगा। एक पंक्ति सम्मिलित करें, या शब्दों को अंत में जोड़ने के लिए पृष्ठ के नीचे क्लिक करें।
+@id	voice.target_changed_review_required	पृष्ठ या कर्सर बदल गया। शब्दों की समीक्षा करें और वर्तमान स्थिति का उपयोग करने के लिए सम्मिलित करें चुनें।
+@id	voice.multiline_needs_line_end	कई पंक्तियों के लिए कर्सर का पैराग्राफ के अंत में होना ज़रूरी है। वहाँ जाएं, या शब्दों को अंत में जोड़ने के लिए पृष्ठ के नीचे क्लिक करें।
+@id	ui.merge_cells	सेल\nमर्ज करें
+@id	ui.merge_cells_tip	चुने गए सेल को एक सेल बनाएं। उनके शब्द पढ़ने के क्रम में बने रहते हैं।
+@id	ui.split_cells	सेल\nविभाजित करें
+@id	ui.split_cells_tip	केरेट वाले मर्ज किए गए सेल को फिर से अलग-अलग सेल बनाएं। उसके शब्द पहले सेल में रहते हैं।
+@id	ui.pick_two_or_more_cells_to_merge	मर्ज करने के लिए दो या अधिक सेल चुनें: पहले उन पर खींचें।
+@id	ui.these_cells_cannot_be_merged	इन सेल को मर्ज नहीं किया जा सकता।
+@id	ui.the_cells_are_merged	सेल मर्ज कर दिए गए।
+@id	ui.this_cell_is_not_merged	यह सेल मर्ज किया गया सेल नहीं है।
+@id	ui.the_merged_cell_is_split	मर्ज किया गया सेल विभाजित कर दिया गया।
+@id	ui.account	अकाउंट
+@id	ui.account_signed_out	आपने साइन इन नहीं किया है, और इसकी ज़रूरत भी नहीं है।
+@id	ui.account_no_account_needed	NoteCraft को किसी अकाउंट की ज़रूरत नहीं है। आपकी नोटबुक इस कंप्यूटर पर फ़ोल्डर हैं, और सब कुछ बिना साइन इन किए काम करता है।
+@id	ui.account_no_online_services	यह बिल्ड किसी ऑनलाइन सेवा से नहीं जुड़ता: जोड़ने, कनेक्ट करने या साइन आउट करने के लिए कोई अकाउंट नहीं है। ऑनलाइन नोटबुक अभी नहीं बनी हैं।
+@id	ui.your_name_on_your_changes	आपके बदलावों पर आपका नाम
+@id	ui.your_name_on_your_changes_hint	यहाँ नाम रखने पर, अब से आप जो भी पृष्ठ बदलेंगे उसमें यह दर्ज होगा, ताकि इतिहास > लेखक से खोजें आपके पृष्ठ ढूँढ सके। नाम इस कंप्यूटर की सेटिंग में रखा जाता है और आपके बदले गए पृष्ठों में लिखा जाता है, इसलिए पृष्ठ की प्रतिलिपि में भी यह रहता है। पहले बदले गए पृष्ठों में वही रहता है जो उनमें था।
+@id	ui.your_name	नाम
+@id	ui.keep_this_name	यह नाम रखें
+@id	ui.keep_no_name	कोई नाम न रखें
+@id	ui.your_changes_are_marked_name	आपके बदलाव {name} के नाम से चिह्नित हैं।
+@id	ui.your_changes_are_marked_with_no_name	आपके बदलाव बिना नाम के चिह्नित हैं।
+@id	ui.find_by_author	लेखक से\nखोजें
+@id	ui.find_by_author_tip	हर व्यक्ति द्वारा बदले गए पृष्ठों की सूची बनाएं
+@id	ui.hide_authors	लेखक\nछुपाएं
+@id	ui.hide_authors_tip	पृष्ठ के शीर्षक के नीचे से यह छुपाएं कि उसे किसने बदला। नाम पृष्ठ में बने रहते हैं।
+@id	ui.who_changed_a_page_is_hidden	पृष्ठ किसने बदला, यह छुपा हुआ है। पृष्ठों में नाम अब भी रहते हैं।
+@id	ui.who_changed_a_page_is_shown_under_its_title	पृष्ठ किसने बदला, यह उसके शीर्षक के नीचे दिखाया जाता है।
+@id	ui.find_by_author_title	लेखक से खोजें
+@id	ui.find_by_author_hint	पृष्ठ हर उस व्यक्ति का नाम दर्ज करता है जिसने फ़ाइल > अकाउंट में रखे नाम के साथ उसमें बदलाव सहेजा। किसी नाम के पृष्ठ देखने के लिए उसे चुनें।
+@id	ui.no_page_keeps_a_name_yet	खुली नोटबुक में अभी तक किसी पृष्ठ में नाम दर्ज नहीं है। फ़ाइल > अकाउंट में एक नाम रखें, फिर उसके बाद आप जो पृष्ठ बदलेंगे उनमें यह दर्ज होगा।
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	अज्ञात लेखक ({n})
+@id	ui.unknown_author_tip	ऐसे पृष्ठ जिन्हें किसी नाम वाले सहेजने ने नहीं बदला: नाम रखे जाने से पहले लिखे गए, आयात किए गए, या किसी अन्य प्रोग्राम द्वारा बदले गए।
+@id	ui.pages_changed_by_name	{name} द्वारा बदले गए पृष्ठ
+@id	ui.pages_whose_author_is_unknown	ऐसे पृष्ठ जिनका लेखक अज्ञात है
+@id	ui.back_to_the_names	नामों पर वापस
+@id	ui.changed_by_names	{names} द्वारा बदला गया
+@id	ui.changed_by_names_last_by_name	{names} द्वारा बदला गया; अंतिम बार {name} द्वारा
+@id	ui.stickers	स्टिकर
+@id	ui.stickers_tip	पृष्ठ पर एक स्टिकर लगाएं
+@id	ui.stickers_gallery	स्टिकर
+@id	ui.sticker_star	तारा स्टिकर
+@id	ui.sticker_heart	दिल स्टिकर
+@id	ui.sticker_check	सही का निशान स्टिकर
+@id	ui.sticker_smile	मुस्कुराता चेहरा स्टिकर
+@id	ui.sticker_sun	सूरज स्टिकर
+@id	ui.sticker_lightbulb	बल्ब स्टिकर
+@id	ui.sticker_warning	चेतावनी स्टिकर
+@id	ui.sticker_question	प्रश्न स्टिकर
+@id	ui.sticker_flower	फूल स्टिकर
+@id	ui.sticker_trophy	ट्रॉफ़ी स्टिकर
+@id	ui.sticker_rainbow	इंद्रधनुष स्टिकर
+@id	ui.sticker_pin	पिन स्टिकर
+@id	ui.cannot_add_the_sticker_error	स्टिकर नहीं जोड़ा जा सकता: {error}
+@id	ui.added_the_name_sticker	जोड़ा गया: {name}।
+@id	ui.meeting_details_tip	कैलेंडर फ़ाइल से किसी मीटिंग का विवरण पृष्ठ पर डालें
+@id	ui.meeting_details_title	मीटिंग विवरण
+@id	ui.meetings_from_file	कैलेंडर फ़ाइल {file} से मीटिंग्स
+@id	ui.meeting_details_privacy	NoteCraft केवल इस फ़ाइल को पढ़ता है। यह किसी कैलेंडर सेवा से नहीं जुड़ता और कहीं कुछ नहीं भेजता।
+@id	ui.previous_day	पिछला दिन
+@id	ui.next_day	अगला दिन
+@id	ui.no_meetings_on_this_day	इस दिन कोई मीटिंग नहीं है।
+@id	ui.meeting_details_preview	पृष्ठ पर क्या डाला जाएगा:
+@id	ui.insert_meeting_details	विवरण सम्मिलित करें
+@id	ui.choose_another_calendar_file	कोई दूसरी कैलेंडर फ़ाइल चुनें
+@id	ui.choose_a_calendar_file	एक कैलेंडर फ़ाइल चुनें
+@id	ui.calendar_files	कैलेंडर फ़ाइलें
+@id	ui.meeting_details_added	मीटिंग का विवरण पृष्ठ पर है।
+@id	ui.meeting_file_too_large	यह कैलेंडर फ़ाइल पढ़ने के लिए बहुत बड़ी है।
+@id	ui.meeting_file_has_no_events	इस फ़ाइल में ऐसा कोई इवेंट नहीं है जिसे NoteCraft पढ़ सके। क्या यह iCalendar (.ics) फ़ाइल है?
+@id	ui.meeting_file_unreadable_error	कैलेंडर फ़ाइल पढ़ने में असमर्थ: {error}
+@id	ui.meeting_to	से
+@id	ui.meeting_with_no_title	बिना शीर्षक की मीटिंग
+@id	ui.meeting_when	कब
+@id	ui.meeting_where	कहाँ
+@id	ui.meeting_link	लिंक
+@id	ui.meeting_organizer	आयोजक
+@id	ui.meeting_participants	प्रतिभागी
+@id	ui.meeting_recurrence	दोहराव
+@id	ui.meeting_repeats	हाँ, यह इसकी मीटिंग्स में से एक है
+@id	ui.meeting_repeats_not_followed	हाँ, ऐसे तरीके से जिसे NoteCraft नहीं दिखाता; यह इसकी पहली मीटिंग है
+@id	ui.meeting_agenda	कार्यसूची
+@id	ui.dock_to_desktop_tip	विंडो को स्क्रीन के किनारे एक संकरे कॉलम में बदलें, जो अन्य विंडो के ऊपर रहे, ताकि उनके बगल में नोट्स ले सकें। फिर से दबाने पर यह वापस पहले जैसी हो जाती है।
+@id	ui.the_window_is_docked	स्क्रीन के दाईं ओर डॉक की गई। अन्य विंडो एक तरफ़ नहीं खिसकाई जातीं; "डेस्कटॉप पर डॉक करें" फिर से चुनने पर विंडो वापस पहले जैसी हो जाती है।
+@id	ui.the_window_is_undocked	विंडो पहले जैसी हो गई है।
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	यहाँ स्क्रीन का आकार ज्ञात नहीं है, इसलिए विंडो डॉक नहीं की जा सकती।
+@id	ui.back_to_notes	नोट्स पर वापस
+@id	ui.recycle_bin_explainer	आपके द्वारा हटाए गए पृष्ठ, खंड और खंड समूह यहाँ रहते हैं। किसी को वापस उसकी जगह रखने के लिए उसे पुनर्स्थापित करें।
+@id	ui.recycle_bin_deleted_from	{when} को {place} से हटाया गया
+@id	ui.recycle_bin_deleted_at	{when} को हटाया गया
+@id	ui.delete_permanently_ellipsis	स्थायी रूप से हटाएं...
+@id	ui.add_page_empty_hint	एक पृष्ठ शुरू करने के लिए ऊपर "पृष्ठ जोड़ें" चुनें।
+@id	ui.search_scope_all_notebooks	सभी नोटबुक में खोजा जा रहा है। Enter चुना गया पृष्ठ खोलता है; Up और Down से चुनें।
+@id	ui.all_sections	सभी खंड
+@id	ui.reset_zoom	ज़ूम रीसेट करें
+@id	ui.new_version_title	NoteCraft {version} उपलब्ध है
+@id	ui.new_version_body	आप NoteCraft {current} चला रहे हैं। नवीनतम रिलीज़ रिलीज़ पेज पर है।
+@id	ui.new_version_open_releases	रिलीज़ पेज खोलें
+@id	ui.new_version_later	बाद में
 @id	ui.template_study_guide	अध्ययन मार्गदर्शिका
 @id	ui.template_category_mine	मेरे टेम्पलेट
 @id	ui.template_meeting_notes	बैठक नोट्स
@@ -822,6 +1879,16 @@
 @id	ui.template_project_overview	परियोजना अवलोकन
 @id	ui.template_college_ruled	रूल्ड
 @id	ui.template_weekly_planner	साप्ताहिक योजनाकार
+@id	ui.insert_space_tip	जगह बढ़ाने के लिए पृष्ठ पर नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर
+@id	ui.insert_space_how	जहाँ अधिक जगह चाहिए वहाँ नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर। Esc उपकरण को रख देता है।
+@id	ui.pen_keys_typing	टाइपिंग (Alt+0)
+@id	ui.pen_keys_picked	पेन {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	स्प्रेडशीट: GridCraft स्थापित नहीं है
+@id	ui.redo_stroke	स्ट्रोक\nरीडो
+@id	ui.put_back_the_stroke_undo_stroke_took_back	"स्ट्रोक पूर्ववत करें" द्वारा वापस लिया गया स्ट्रोक फिर से लगाएं
+@id	ui.version_and_updates	संस्करण और अपडेट
+@id	ui.you_are_running_version	आप NoteCraft {version} चला रहे हैं।
+@id	ui.check_for_updates	अपडेट जांचें
 @id	ui.template_category_business	व्यवसाय
 @id	ui.template_pale_yellow_page	हल्का पीला पेज
 @id	ui.template_mint_page	पुदीना पेज
@@ -834,12 +1901,401 @@
 @id	ui.template_cats_page	बिल्लियाँ
 @id	ui.template_dogs_page	कुत्ते
 @id	ui.template_bows_page	फ़ीते
+@id	ui.set_picture_as_background	छवि को पृष्ठभूमि के रूप में सेट करें
 @id	ui.template_leaves_rtl_page	पत्तियाँ (RTL)
 @id	ui.template_cats_rtl_page	बिल्लियाँ (RTL)
 @id	ui.template_butterflies_rtl_page	तितलियाँ (RTL)
+@id	ui.picture_background_needs_own_box	पिन करने से पहले छवि या प्रिंटआउट को उसके अपने बॉक्स में ले जाएं
+@id	ui.make_background_editable	{name} को संपादन योग्य बनाएं
+@id	ui.bullet_library	बुलेट लाइब्रेरी
+@id	ui.numbering_library	क्रमांकन लाइब्रेरी
+@id	ui.list_none	कोई नहीं
 @id	ui.template_arabesque_page	अरबेस्क
 @id	ui.template_arabesque_edge_ltr_page	अरबेस्क (edge)
 @id	ui.template_arabesque_edge_rtl_page	अरबेस्क (edge, RTL)
+@id	ui.proofing	प्रूफ़िंग
+@id	ui.proofing_add_dictionaries	शब्दकोश जोड़ें…
+@id	ui.proofing_add_dictionaries_tip	वह फ़ोल्डर खोलें जिसमें NoteCraft Hunspell शब्दकोश (.aff और .dic) और MyThes थिसॉरस (th_*.dat) भी खोजता है
+@id	ui.proofing_automatic	स्वचालित
+@id	ui.proofing_automatic_is	स्वचालित: {language}
+@id	ui.proofing_dictionaries_folder	शब्दकोश {folder} में रखें
+@id	ui.proofing_dictionaries_opened	{folder} खोला गया। वहाँ रखे गए शब्दकोश अगली बार भाषाओं की सूची बनने पर मिल जाते हैं।
+@id	ui.proofing_language	भाषा
+@id	ui.proofing_language_tip	वह भाषा चुनें जिसमें वर्तनी जाँची जाती है, NoteCraft की अपनी भाषा से अलग
+@id	ui.proofing_language_chosen	वर्तनी {language} में जाँची जाती है
+@id	ui.proofing_languages_looking	शब्दकोश खोजे जा रहे हैं…
+@id	ui.proofing_no_dictionaries	इस कंप्यूटर पर कोई शब्दकोश नहीं मिला।
+@id	ui.spelling	वर्तनी
+@id	ui.spelling_tip	इस पृष्ठ की वर्तनी जाँचें और गलत वर्तनी वाले शब्दों को एक-एक करके देखें (F7)
+@id	ui.spelling_add	शब्दकोश में जोड़ें
+@id	ui.spelling_add_tip	इस शब्द को अपने शब्दकोश में जोड़ें, ताकि यह फिर कभी चिह्नित न हो
+@id	ui.spelling_added	{word} को आपके शब्दकोश में जोड़ा गया
+@id	ui.spelling_cannot_add	शब्द को आपके शब्दकोश में नहीं जोड़ा जा सका
+@id	ui.spelling_change	बदलें
+@id	ui.spelling_change_tip	इस शब्द की जगह पहला सुझाव रखें
+@id	ui.spelling_change_all	सभी बदलें
+@id	ui.spelling_change_all_tip	पृष्ठ पर हर जगह इस शब्द की जगह पहला सुझाव रखें
+@id	ui.spelling_change_to	{word} को {with} में बदलें
+@id	ui.spelling_changed	{word} को {with} में बदला गया
+@id	ui.spelling_changed_all	{count} जगहों पर {word} को {with} में बदला गया
+@id	ui.spelling_close_tip	वर्तनी पैनल बंद करें
+@id	ui.spelling_count	{language} में गलत वर्तनी वाले शब्द: {count}
+@id	ui.spelling_dictionary_unreadable	शब्दकोश पढ़ा नहीं जा सका: {why}
+@id	ui.spelling_from_dictionary	इस कंप्यूटर पर {language} शब्दकोश से जाँचा गया
+@id	ui.spelling_from_native	{language} के लिए {checker} वर्तनी जाँचक से जाँचा गया
+@id	ui.spelling_go_to_word	{word} पर जाएं
+@id	ui.spelling_how_to_add	अपने सिस्टम की सेटिंग में भाषा जोड़ें, या उसके लिए Hunspell शब्दकोश अपने शब्दकोश फ़ोल्डर में रखें।
+@id	ui.spelling_ignore	अनदेखा करें
+@id	ui.spelling_ignore_tip	NoteCraft बंद होने तक इस शब्द को हर जगह अनदेखा करें
+@id	ui.spelling_ignored	{word} को अनदेखा किया जा रहा है
+@id	ui.spelling_no_dictionary	इस कंप्यूटर पर कोई {language} शब्दकोश नहीं है, इसलिए वर्तनी नहीं जाँची जाती।
+@id	ui.spelling_no_suggestions	कोई सुझाव नहीं
+@id	ui.spelling_none	{language} में कोई वर्तनी त्रुटि नहीं मिली।
+@id	ui.spelling_not_checked	{language} के लिए वर्तनी नहीं जाँची जाती, क्योंकि यह शब्दों के बीच रिक्त स्थान के बिना लिखी जाती है।
+@id	ui.spelling_not_in_dictionary	शब्दकोश में नहीं है:
+@id	ui.spelling_other_script	अन्य लिपियों के शब्द {language} के आधार पर नहीं जाँचे जाते: {count}
+@id	ui.spelling_page_locked	इस पृष्ठ को यहाँ नहीं बदला जा सकता
+@id	ui.spelling_suggestions	सुझाव:
+@id	ui.spelling_word_moved	जाँच के बाद से वह शब्द बदल गया है; फिर से जाँचें
+@id	ui.thesaurus	थिसॉरस
+@id	ui.thesaurus_tip	कर्सर वाले शब्द के लिए दूसरे शब्द खोजें (Shift+F7)
+@id	ui.thesaurus_close_tip	थिसॉरस बंद करें
+@id	ui.thesaurus_found	{word}: {count} अर्थ
+@id	ui.thesaurus_how_to_add	उस भाषा के लिए MyThes थिसॉरस (th_*_v2.dat) अपने शब्दकोश फ़ोल्डर में रखें।
+@id	ui.thesaurus_insert	सम्मिलित करें
+@id	ui.thesaurus_insert_word	पृष्ठ पर शब्द की जगह {word} सम्मिलित करें
+@id	ui.thesaurus_look_up	खोजें
+@id	ui.thesaurus_look_up_word	{word} खोजें
+@id	ui.thesaurus_none	इस कंप्यूटर पर कोई {language} थिसॉरस नहीं है।
+@id	ui.thesaurus_nothing	{word} के लिए कुछ नहीं मिला
+@id	ui.thesaurus_put_caret	कर्सर को किसी शब्द में रखें, या ऊपर एक शब्द लिखें।
+@id	ui.thesaurus_unreadable	थिसॉरस पढ़ा नहीं जा सका: {why}
+@id	ui.thesaurus_word	शब्द
+@id	transcribe.title	ट्रांसक्राइब करें
+@id	transcribe.tip	स्थानीय ऑडियो से बने ट्रांसक्रिप्ट की समीक्षा करें और उसे पृष्ठ पर सम्मिलित करें
+@id	transcribe.local_requirements	NoteCraft में Whisper और उसका वाक् मॉडल शामिल है। 64 MiB तक की WAV, FLAC, MP3 और Ogg फ़ाइलें इसी डिवाइस पर रहती हैं।
+@id	transcribe.bundle_missing	NoteCraft की इस प्रति में ऑफ़लाइन ट्रांसक्रिप्शन फ़ाइलें नहीं हैं। पूरे डेस्कटॉप पैकेज का उपयोग करें।
+@id	transcribe.page_audio	इस पृष्ठ से संलग्न ऑडियो
+@id	transcribe.no_audio	इस पृष्ठ पर कोई समर्थित ऑडियो संलग्नक नहीं है।
+@id	transcribe.browse_audio	एक ऑडियो फ़ाइल चुनें
+@id	transcribe.audio_files	ऑडियो फ़ाइलें
+@id	transcribe.language	भाषा (auto या कोई भाषा कोड)
+@id	transcribe.start	ट्रांसक्रिप्शन शुरू करें
+@id	transcribe.choose_audio	पहले एक रिकॉर्डिंग चुनें।
+@id	transcribe.preparing	स्थानीय पहचानकर्ता और ऑडियो तैयार किए जा रहे हैं...
+@id	transcribe.recognizing	ऑडियो स्थानीय रूप से ट्रांसक्राइब किया जा रहा है...
+@id	transcribe.review	सम्मिलित करने से पहले खंडों की समीक्षा करें। आप यहाँ शब्द सुधार सकते हैं।
+@id	transcribe.time_unavailable	टाइमस्टैम्प उपलब्ध नहीं
+@id	transcribe.editable_page	ट्रांसक्रिप्ट सम्मिलित करने के लिए संपादन योग्य पृष्ठ खोलें।
+@id	transcribe.desktop_required	रिकॉर्ड किए गए ऑडियो का ट्रांसक्रिप्शन पैकेज्ड डेस्कटॉप ऐप में उपलब्ध है।
+@id	transcribe.no_transcript	सम्मिलित करने के लिए कोई ट्रांसक्रिप्ट नहीं है।
+@id	transcribe.invalid_path	रिकॉर्डिंग का पथ पढ़ा नहीं जा सका।
+@id	transcribe.page_changed	गंतव्य पृष्ठ बदल गया। ट्रांसक्रिप्ट सम्मिलित करने के लिए उसका संपादन योग्य दृश्य खोलें।
+@id	transcribe.inserted	ट्रांसक्रिप्ट अपने स्रोत ऑडियो के साथ सम्मिलित किया गया।
+@id	ui.copy_link_to_paragraph	पैराग्राफ का लिंक कॉपी करें
+@id	ui.link_to_paragraph_copied	पैराग्राफ का लिंक कॉपी किया गया
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	लिंक किया गया पैराग्राफ अब इस पृष्ठ पर नहीं है। पृष्ठ ऊपर से खोला गया है।
+@id	ui.notes_group	नोट्स
+@id	ui.linked_notes	लिंक्ड नोट्स
+@id	ui.linked_notes_tip	किसी वेब पेज, फ़ाइल या जिस पृष्ठ को आप पढ़ रहे हैं उससे जुड़े नोट्स लिखें, और बाद में स्रोत फिर से खोलें
+@id	ui.linked_notes_no_source	पहले कोई वेब पता, फ़ाइल या NoteCraft लिंक टाइप या पेस्ट करें।
+@id	ui.linked_notes_no_such_file	वह फ़ाइल इस कंप्यूटर पर नहीं है।
+@id	ui.linked_notes_no_such_page	वह NoteCraft लिंक किसी खुली नोटबुक के पृष्ठ तक नहीं ले जाता।
+@id	ui.linked_notes_started	लिंक्ड नोट्स शुरू हुए: आप जो लिखते हैं वह {source} से लिंक होता है
+@id	ui.linked_notes_stopped	लिंक्ड नोट्स बंद हुए
+@id	ui.linked_notes_choose_file	वह फ़ाइल चुनें जिसके बारे में आपके नोट्स हैं
+@id	ui.linked_notes_linking_to	नोट्स को {source} से लिंक किया जा रहा है
+@id	ui.linked_notes_stop	लिंक्ड नोट्स लेना बंद करें
+@id	ui.linked_notes_about	चुनें कि आप क्या पढ़ रहे हैं। लिंक्ड नोट्स चलते समय, आपका लिखा हर पैराग्राफ उससे लिंक होता है, ताकि आप उसे यहाँ से फिर खोल सकें।
+@id	ui.linked_notes_source_hint	कोई वेब पता, फ़ाइल, या NoteCraft लिंक
+@id	ui.linked_notes_source	स्रोत
+@id	ui.linked_notes_browse	फ़ाइल ब्राउज़ करें…
+@id	ui.linked_notes_start	लिंक्ड नोट्स लेना शुरू करें
+@id	ui.linked_notes_on_this_page	इस पृष्ठ पर लिंक्ड नोट्स
+@id	ui.linked_notes_none	इस पृष्ठ का कोई पैराग्राफ किसी स्रोत से लिंक नहीं है।
+@id	ui.linked_notes_open_source	{source} खोलें
+@id	ui.linked_notes_open	स्रोत खोलें
+@id	ui.linked_notes_unlink	लिंक हटाएं
+@id	ui.section_lock_save_first	इस खंड का खुला पृष्ठ सहेजा नहीं जा सका, इसलिए खंड लॉक नहीं किया गया।
+@id	ui.section_lock_failed	खंड लॉक नहीं किया जा सका।
+@id	ui.section_protected	खंड पासवर्ड से सुरक्षित और लॉक है।
+@id	ui.section_wrong_password	वह पासवर्ड सही नहीं है। पासवर्ड केस-संवेदी होते हैं।
+@id	ui.section_unlocked	खंड अनलॉक है।
+@id	ui.section_password_changed	खंड का पासवर्ड बदल दिया गया है।
+@id	ui.section_password_removed	खंड का पासवर्ड हटा दिया गया है।
+@id	ui.section_password_no_section	पहले एक खंड खोलें।
+@id	ui.sections_locked_after_idle	कुछ समय तक कोई गतिविधि न होने पर सुरक्षित खंड लॉक कर दिए गए।
+@id	ui.password_protect_section	इस खंड को पासवर्ड से सुरक्षित करें
+@id	ui.password_protect_about	खंड की हर चीज़ इस पासवर्ड से सील की जाती है। लॉक रहने के दौरान, इसके पृष्ठ, छवियाँ और पिछले संस्करण इस कंप्यूटर पर कहीं भी, बैकअप में या खोज में पढ़े नहीं जा सकते।
+@id	ui.change_section_password	पासवर्ड बदलें
+@id	ui.change_section_password_about	वर्तमान पासवर्ड दर्ज करें, फिर नया पासवर्ड दो बार।
+@id	ui.remove_section_password	पासवर्ड हटाएं
+@id	ui.remove_section_password_about	खंड अनलॉक हो जाता है और एक साधारण खंड के रूप में रखा जाता है, जिसे बिना पासवर्ड के पढ़ा जा सकता है।
+@id	ui.lock_section_left_open	सुरक्षित खंड लॉक करें
+@id	ui.lock_section_left_open_about	पिछली बार NoteCraft बंद होने पर यह खंड अनलॉक छोड़ दिया गया था। इसे फिर से लॉक करने के लिए इसका पासवर्ड दर्ज करें।
+@id	ui.section_password	पासवर्ड
+@id	ui.confirm_section_password	पासवर्ड की पुष्टि करें
+@id	ui.old_section_password	वर्तमान पासवर्ड
+@id	ui.new_section_password	नया पासवर्ड
+@id	ui.section_password_cannot_be_recovered	भूला हुआ पासवर्ड पुनर्प्राप्त नहीं किया जा सकता, और उसके बिना खंड खोला नहीं जा सकता।
+@id	ui.section_password_empty	पासवर्ड दर्ज करें।
+@id	ui.section_passwords_differ	पासवर्ड मेल नहीं खाते।
+@id	ui.this_section_is_password_protected	यह खंड पासवर्ड से सुरक्षित है।
+@id	ui.unlock_section	अनलॉक करें
+@id	ui.password_protect_this_section_ellipsis	इस खंड को पासवर्ड से सुरक्षित करें…
+@id	ui.lock_section	खंड लॉक करें
+@id	ui.change_password_ellipsis	पासवर्ड बदलें…
+@id	ui.remove_password_ellipsis	पासवर्ड हटाएं…
+@id	ui.deleted_for_good_in_a_protected_section	इस खंड पर पासवर्ड है, इसलिए इससे जो हटाया जाता है वह हमेशा के लिए हट जाता है, रिसाइकिल बिन में नहीं रखा जाता।
+@id	ui.section_password_button	पासवर्ड
+@id	ui.section_password_tip	खुले खंड को पासवर्ड से सुरक्षित करें, या उसका पासवर्ड बदलें।
+@id	ui.lock_all_sections	सभी लॉक करें
+@id	ui.lock_all_sections_tip	पासवर्ड से सुरक्षित हर अनलॉक खंड को लॉक करें।
+@id	ui.sections_locked_n	{n} खंड लॉक किया गया।|{n} खंड लॉक किए गए।
+@id	ui.review_section_group	खंड
+@id	ui.search_spoken_words	बोले गए शब्द
+@id	ui.search_spoken_words_tip	सम्मिलित करें > ट्रांसक्राइब करें से स्वीकृत ट्रांसक्रिप्ट के आधार पर, रिकॉर्डिंग और वीडियो में बोले गए शब्द भी खोजें। चालू किए जाने तक बंद।
+@id	ui.spoken_words_heading	रिकॉर्डिंग में बोला गया
+@id	ui.spoken_result_tip	{recording} में {time} पर बोली गई पंक्ति पर पृष्ठ खोलें
+@id	ui.spoken_result_opened	{recording} में {time} पर बोला गया। रिकॉर्डिंग का लिंक ट्रांसक्रिप्ट के ऊपर है।
+@id	ui.recordings_not_searchable_n	{n} रिकॉर्डिंग का कोई समयबद्ध ट्रांसक्रिप्ट नहीं है, इसलिए उसके शब्द नहीं खोजे जाते।|{n} रिकॉर्डिंग का कोई समयबद्ध ट्रांसक्रिप्ट नहीं है, इसलिए उनके शब्द नहीं खोजे जाते।
+@id	ui.customize_the_ribbon_ellipsis	रिबन अनुकूलित करें…
+@id	ui.customize_the_ribbon_hint	सबसे अधिक उपयोग होने वाले कमांड के समूह बनाएं, और उन्हें अपनी पसंद के टैब पर रखें।
+@id	ui.customize_the_ribbon	रिबन अनुकूलित करें
+@id	ui.customize_the_ribbon_about	आपके समूह किसी टैब के अपने समूहों के बाद आते हैं। हर बटन वही करता है जो रिबन पर उसका अपना बटन करता है। सहेजने तक कुछ नहीं बदलता।
+@id	ui.ribbon_groups_saved	रिबन के समूह सहेजे गए।
+@id	ui.no_custom_groups_yet	अभी तक आपका कोई अपना समूह नहीं है।
+@id	ui.custom_group_commands_below	इस समूह के कमांड नीचे दिखाएं
+@id	ui.custom_group_name	समूह का नाम
+@id	ui.custom_group_shown	दिखाया गया
+@id	ui.remove_custom_group	यह समूह हटाएं
+@id	ui.new_custom_group	नया समूह
+@id	ui.new_group_name	नया समूह
+@id	ui.commands_in_group	{name} में कमांड
+@id	ui.remove_command	यह कमांड हटाएं
+@id	ui.add_a_command	एक कमांड जोड़ें…
+@id	ui.reset_ribbon_groups	रीसेट करें
+@id	ui.reset_ribbon_groups_tip	अपने सभी समूह हटाएं: रिबन वैसा ही जैसा वह आता है।
+@id	ribbon_custom.paste	पेस्ट करें
+@id	ribbon_custom.paste_text_only	केवल पाठ रखें
+@id	ribbon_custom.clear_formatting	प्रारूपण साफ़ करें
+@id	ribbon_custom.find_tags	टैग खोजें
+@id	ribbon_custom.meeting_details	मीटिंग विवरण
+@id	ribbon_custom.insert_table	तालिका सम्मिलित करें
+@id	ribbon_custom.add_file	फ़ाइल
+@id	ribbon_custom.add_picture	छवि
+@id	ribbon_custom.add_printout	प्रिंटआउट
+@id	ribbon_custom.symbols	प्रतीक
+@id	ribbon_custom.insert_space	स्थान सम्मिलित करें
+@id	ribbon_custom.spelling	वर्तनी
+@id	ribbon_custom.thesaurus	थिसॉरस
+@id	ribbon_custom.check_accessibility	सुगम्यता जाँचें
+@id	ribbon_custom.page_versions	पृष्ठ संस्करण
+@id	ribbon_custom.recent_edits	हाल के संपादन
+@id	ribbon_custom.next_unread	अगला अपठित
+@id	ribbon_custom.find_by_author	लेखक से खोजें
+@id	ribbon_custom.recycle_bin	रिसाइकिल बिन
+@id	ribbon_custom.quick_note	त्वरित नोट
+@id	ribbon_custom.new_window	नई विंडो
+@id	ribbon_custom.dock_to_desktop	डेस्कटॉप पर डॉक करें
+@id	ribbon_custom.always_on_top	हमेशा शीर्ष पर
+@id	ribbon_custom.full_page	पूर्ण पृष्ठ दृश्य
+@id	ribbon_custom.immersive_reader	इमर्सिव रीडर
+@id	ribbon_custom.page_templates	पृष्ठ टेम्पलेट
+@id	ribbon_custom.send_page	पृष्ठ भेजें
+@id	ui.save_custom_groups	सहेजें
+@id	ui.live_captions_tip	आपका माइक्रोफ़ोन जो सुनता है उसके कैप्शन दिखाएं, जो इसी कंप्यूटर पर पहचाने जाते हैं। जब तक आप उन्हें सम्मिलित न करें, कुछ भी नहीं रखा जाता।
+@id	ui.captions_desktop_required	लाइव कैप्शन के लिए डेस्कटॉप ऐप चाहिए: ब्राउज़र और Android संस्करण माइक्रोफ़ोन नहीं खोल सकते।
+@id	ui.captions_no_recogniser	कोई वाक् पहचानकर्ता सेट नहीं है। कैप्शन NoteCraft के साथ आने वाले Whisper प्रोग्राम का, या श्रुतलेख सेटिंग में चुने गए प्रोग्राम का उपयोग करते हैं।
+@id	ui.captions_nothing_to_insert	अभी सम्मिलित करने के लिए कोई कैप्शन नहीं है।
+@id	ui.captions_finishing	माइक्रोफ़ोन बंद हुआ। अंतिम शब्द पूरे किए जा रहे हैं…
+@id	ui.captions_microphone_closed	माइक्रोफ़ोन बंद
+@id	ui.captions_opening_microphone	माइक्रोफ़ोन खोला जा रहा है…
+@id	ui.captions_closing_microphone	माइक्रोफ़ोन बंद किया जा रहा है…
+@id	ui.captions_listening	माइक्रोफ़ोन को सुन रहा है
+@id	ui.captions_start	शुरू करें
+@id	ui.captions_start_tip	चुना गया माइक्रोफ़ोन खोलें और जो वह सुनता है उसके कैप्शन बनाएं
+@id	ui.captions_stop	रोकें
+@id	ui.captions_stop_tip	माइक्रोफ़ोन अभी बंद करें
+@id	ui.captions_default_microphone	डिफ़ॉल्ट माइक्रोफ़ोन
+@id	ui.captions_close_tip	कैप्शन बंद करें: माइक्रोफ़ोन बंद हो जाता है और कैप्शन हट जाते हैं
+@id	ui.captions_clear	साफ़ करें
+@id	ui.captions_copy	कॉपी करें
+@id	ui.captions_insert	पृष्ठ में सम्मिलित करें
+@id	ui.captions_insert_tip	कैप्शन को सादे पाठ के रूप में पृष्ठ में केरेट पर रखें
+@id	ui.captions_scope	कैप्शन केवल माइक्रोफ़ोन से आते हैं: NoteCraft या अन्य ऐप जो ध्वनि चलाते हैं उसके कैप्शन नहीं बनते। शब्द इसी कंप्यूटर पर पहचाने जाते हैं, किसी सेवा द्वारा नहीं, और जब तक आप उन्हें सम्मिलित न करें, रखे नहीं जाते।
+@id	ui.captions_problem	कैप्शन रुक गए: {problem}
+@id	ui.captions_set_up_recognition	वाक् पहचान सेट करें…
+@id	ui.captions_microphone_privacy	माइक्रोफ़ोन गोपनीयता सेटिंग…
+@id	ui.captions_press_start	माइक्रोफ़ोन जो सुनता है उसके कैप्शन बनाने के लिए "शुरू करें" दबाएँ।
+@id	ui.captions_words_appear	शब्द बोले जाने के कुछ सेकंड बाद दिखाई देते हैं।
+@id	ui.captions_copied	कैप्शन कॉपी कर दिए गए।
+@id	ui.preview_supported_types	PDF फ़ाइलों के पृष्ठ दिखाए जाते हैं, और LibreOffice स्थापित होने पर DOCX, XLSX और PPTX फ़ाइलों के भी।
+@id	ui.document_preview	पृष्ठ
+@id	ui.read_only_text_extraction	दस्तावेज़ से लिया गया केवल-पठनीय पाठ।
+@id	ui.preview_missing_file	फ़ाइल पृष्ठ के फ़ोल्डर में नहीं है
+@id	ui.preview_stopped	पूर्वावलोकन पूरा होने से पहले रुक गया
+@id	ui.preview_preparing	दस्तावेज़ तैयार किया जा रहा है…
+@id	ui.preview_rendering	{total} में से पृष्ठ {done} रेंडर किया जा रहा है…
+@id	ui.preview_cancel	रद्द करें
+@id	ui.preview_cancelled	पूर्वावलोकन रोक दिया गया।
+@id	ui.preview_try_again	फिर से प्रयास करें
+@id	ui.preview_failed	यह दस्तावेज़ दिखाया नहीं जा सकता: {why}
+@id	ui.preview_fallback	इसका पाठ पाठ टैब में है, या इसे संबंधित ऐप से खोलें।
+@id	ui.preview_previous_page	पिछला पृष्ठ
+@id	ui.preview_next_page	अगला पृष्ठ
+@id	ui.preview_page_of	{pages} में से पृष्ठ {page}
+@id	ui.preview_first_pages	{total} में से पहले {shown} पृष्ठ दिखाए जा रहे हैं।
+@id	ui.preview_zoom_out	ज़ूम आउट
+@id	ui.preview_zoom_in	ज़ूम इन
+@id	ui.preview_fit_width	चौड़ाई में फिट करें
+@id	ui.screen_clipping	स्क्रीन क्लिपिंग
+@id	ui.screen_clipping_tip	स्क्रीन का कोई भाग चुनें और उसकी छवि पृष्ठ में रखें
+@id	ui.screen_clip_an_area	स्क्रीन का एक भाग क्लिप करें
+@id	ui.screen_clip_capture_command	कैप्चर कमांड...
+@id	ui.screen_clip_desktop_required	स्क्रीन क्लिपिंग के लिए NoteCraft डेस्कटॉप ऐप चाहिए। यहाँ, अपने सिस्टम के अपने टूल से स्क्रीनशॉट लें, फिर उसे Ctrl+V से पृष्ठ में पेस्ट करें।
+@id	ui.screen_clip_bad_command	इस कमांड में एक उद्धरण चिह्न बंद नहीं है।
+@id	ui.screen_clip_no_tool	NoteCraft को इस कंप्यूटर पर कोई स्क्रीन कैप्चर टूल नहीं मिला। GNOME Screenshot, Spectacle, slurp के साथ grim, Flameshot, maim या scrot स्थापित करें, या नीचे एक कैप्चर कमांड टाइप करें।
+@id	ui.screen_clip_stopped	स्क्रीन कैप्चर पूरा होने से पहले रुक गया।
+@id	ui.screen_clip_cannot_run	{program} नहीं चलाया जा सकता: {error}
+@id	ui.screen_clip_too_large	क्लिपिंग पृष्ठ में रखने के लिए बहुत बड़ी है।
+@id	ui.screen_clip_not_a_picture	कैप्चर टूल ने कोई छवि नहीं सहेजी: {error}
+@id	ui.screen_clip_pick_an_area	क्लिप करने के लिए स्क्रीन का कोई भाग चुनें। रद्द करने के लिए कैप्चर टूल में Escape दबाएँ।
+@id	ui.screen_clip_cancelled	स्क्रीन क्लिपिंग रद्द की गई। पृष्ठ अपरिवर्तित है।
+@id	ui.screen_clip_timed_out	दो मिनट में कुछ भी क्लिप नहीं किया गया। पृष्ठ अपरिवर्तित है।
+@id	ui.screen_clip_nothing	कोई भाग नहीं चुना गया। पृष्ठ अपरिवर्तित है।
+@id	ui.screen_clip_page_changed	स्क्रीन क्लिप किए जाने के दौरान पृष्ठ बदल गया, इसलिए क्लिपिंग सम्मिलित नहीं की गई।
+@id	ui.screen_clip_alt	स्क्रीन क्लिपिंग
+@id	ui.screen_clip_inserted	एक स्क्रीन क्लिपिंग सम्मिलित की गई ({width} x {height})
+@id	ui.screen_clip_waiting_for_clipboard	क्लिपिंग की प्रतीक्षा की जा रही है। स्क्रीन का कोई भाग चुनें, या रद्द करें दबाएँ।
+@id	ui.screen_clip_command_label	कैप्चर कमांड
+@id	ui.screen_clip_system_tool	इस कंप्यूटर के अपने टूल का उपयोग करने के लिए इसे खाली छोड़ें: {command}
+@id	ui.screen_clip_no_system_tool	इस कंप्यूटर पर ऐसा कोई कैप्चर टूल नहीं है जिसे NoteCraft जानता हो, इसलिए एक कमांड ज़रूरी है।
+@id	ui.screen_clip_command_explain	जहाँ कमांड अपनी छवि सहेजता है वहाँ {file} रखें; कमांड समाप्त होने पर NoteCraft उसे पढ़ता है। {file} के बिना, NoteCraft कमांड द्वारा क्लिपबोर्ड पर छवि रखे जाने की प्रतीक्षा करता है।
+@id	ui.screen_clip_save	सहेजें
+@id	ui.screen_clip_save_and_clip	सहेजें और क्लिप करें
+@id	ui.screen_clip_command_saved	कैप्चर कमांड सहेजा गया।
+@id	ui.playback_pause	रोकें
+@id	ui.playback_play	चलाएँ
+@id	ui.playing_recording	{name} को {time} से चलाया जा रहा है
+@id	ui.record_audio	ऑडियो\nरिकॉर्ड करें
+@id	ui.record_audio_tip	माइक्रोफ़ोन से इस पृष्ठ के बगल की एक फ़ाइल में रिकॉर्ड करें
+@id	ui.record_video	वीडियो रिकॉर्ड करें
+@id	ui.record_video_now	कैमरे से वीडियो रिकॉर्ड करें
+@id	ui.record_video_tip	कैमरे से इस पृष्ठ के बगल की एक फ़ाइल में रिकॉर्ड करें
+@id	ui.recording_audio_already	ऑडियो पहले से रिकॉर्ड हो रहा है। पहले उसे रोकें।
+@id	ui.recording_audio_now	ऑडियो रिकॉर्ड हो रहा है
+@id	ui.recording_audio_started	ऑडियो रिकॉर्ड हो रहा है। अभी आप जो नोट्स लिखते हैं वे रिकॉर्डिंग के इस क्षण से लिंक होते हैं।
+@id	ui.recording_cannot_play	यह रिकॉर्डिंग यहाँ नहीं चलाई जा सकती: {error}
+@id	ui.recording_cannot_start	रिकॉर्डिंग शुरू नहीं हो सकी: {error}
+@id	ui.recording_desktop_required	रिकॉर्डिंग के लिए NoteCraft डेस्कटॉप ऐप चाहिए। यहाँ, अपने डिवाइस के अपने ऐप से रिकॉर्ड करें, फिर फ़ाइल को पृष्ठ से संलग्न करें।
+@id	ui.recording_missing	जिस रिकॉर्डिंग के दौरान यह नोट लिखा गया था, वह अब पृष्ठ के बगल में नहीं है।
+@id	ui.recording_needs_an_editable_page	रिकॉर्ड करने के लिए ऐसा पृष्ठ खोलें जिसे आप संपादित कर सकें।
+@id	ui.recording_nothing	कुछ भी रिकॉर्ड नहीं हुआ
+@id	ui.recording_nothing_kept	कुछ भी रिकॉर्ड नहीं हुआ, इसलिए पृष्ठ अपरिवर्तित है: {error}
+@id	ui.recording_opening_microphone	माइक्रोफ़ोन खोला जा रहा है
+@id	ui.recording_pause	रोकें
+@id	ui.recording_paused	रुका हुआ
+@id	ui.recording_resume	फिर से शुरू करें
+@id	ui.recording_saved	{name} में {length} रिकॉर्ड किया गया
+@id	ui.recording_saved_page_changed	{name} में रिकॉर्ड किया गया, उसके पृष्ठ के बगल में। वह पृष्ठ अब खुला नहीं है, इसलिए लिंक नहीं जोड़ा गया।
+@id	ui.recording_saving	रिकॉर्डिंग सहेजी जा रही है
+@id	ui.recording_stop	बंद करें
+@id	ui.recording_stopped_by_error	रिकॉर्डिंग रुक गई: {error}। उससे पहले रिकॉर्ड किया गया {length} रखा गया है और पृष्ठ में लिंक किया गया है।
+@id	ui.recording_title	रिकॉर्डिंग
+@id	ui.recording_untitled	रिकॉर्डिंग
+@id	ui.recording_video_already	वीडियो पहले से रिकॉर्ड हो रहा है। पहले उसे रोकें।
+@id	ui.recording_video_now	वीडियो रिकॉर्ड हो रहा है
+@id	ui.recording_video_started	वीडियो रिकॉर्ड हो रहा है। अभी आप जो नोट्स लिखते हैं वे रिकॉर्डिंग के इस क्षण से लिंक होते हैं।
+@id	ui.video_bad_command	इस कमांड में एक उद्धरण चिह्न बंद नहीं है।
+@id	ui.video_cannot_run	{program} नहीं चलाया जा सकता: {error}
+@id	ui.video_command_explain	इस कंप्यूटर के कैमरे और माइक्रोफ़ोन के साथ FFmpeg का उपयोग करने के लिए इसे खाली छोड़ें। जहाँ कमांड वीडियो सहेजता है वहाँ {file} रखें; "बंद करें" दबाने पर NoteCraft कमांड को रोक देता है।
+@id	ui.video_command_label	रिकॉर्डिंग कमांड
+@id	ui.video_command_needs_file	कमांड में वहाँ {file} होना चाहिए जहाँ वह वीडियो सहेजता है।
+@id	ui.video_command_save	सहेजें
+@id	ui.video_command_save_and_record	सहेजें और रिकॉर्ड करें
+@id	ui.video_command_saved	रिकॉर्डिंग कमांड सहेजा गया।
+@id	ui.video_join_failed	FFmpeg रिकॉर्ड किए गए भागों को जोड़ नहीं सका।
+@id	ui.video_no_camera	कोई कैमरा नहीं मिला।
+@id	ui.online_picture_title	ऑनलाइन से छवि
+@id	ui.online_picture_address	छवि का वेब पता
+@id	ui.online_picture_bad_address	यह ऐसा वेब पता नहीं है जिससे छवि आ सके। यह https:// से शुरू होता है और किसी साइट का नाम बताता है।
+@id	ui.online_picture_explain	जब आप "सम्मिलित करें" दबाते हैं, तब NoteCraft छवि को एक बार लाता है और उसकी एक प्रतिलिपि पृष्ठ के बगल में रखता है, ताकि बाद में पृष्ठ ऑफ़लाइन भी खुल सके।
+@id	ui.online_picture_fetching	छवि लाई जा रही है...
+@id	ui.online_picture_failed	छवि लाई नहीं जा सकी: {why}
+@id	ui.online_picture_not_a_picture	वह पता ऐसी छवि नहीं है जिसे NoteCraft दिखा सके (PNG, JPEG, GIF, WebP, BMP, SVG या JPEG XL)।
+@id	ui.online_picture_too_large	वह छवि 40 MB से बड़ी है, इसलिए उसे सम्मिलित नहीं किया गया।
+@id	ui.camera_picture_taking	कैमरे से छवि ली जा रही है...
+@id	ui.camera_picture_no_ffmpeg	"कैमरे से" FFmpeg से छवि लेता है, जो स्थापित नहीं है। FFmpeg स्थापित करें, या अपने कैमरा ऐप से छवि लें और "फ़ाइल से" का उपयोग करें।
+@id	ui.camera_picture_failed	कैमरे ने छवि नहीं ली: {why}
+@id	ui.picture_on_its_way	एक छवि पहले से पृष्ठ में आ रही है।
+@id	ui.picture_not_inserted	छवि सम्मिलित नहीं की गई।
+@id	ui.picture_source_desktop_required	यहाँ, अपने डिवाइस के अपने ऐप से छवि लें या सहेजें, फिर छवियाँ > फ़ाइल से का उपयोग करें।
+@id	ui.translate	अनुवाद करें
+@id	ui.translate_tip	चयनित शब्दों का, या पूरे पृष्ठ का, किसी दूसरी भाषा में अनुवाद करें। जब तक आप कोई अनुवाद सेवा चुनकर "अनुवाद करें" न दबाएँ, कुछ नहीं भेजा जाता।
+@id	ui.translate_selection	चयन का अनुवाद करें
+@id	ui.translate_page	पृष्ठ का अनुवाद करें
+@id	ui.translate_title_selection	चयनित शब्दों का अनुवाद करें
+@id	ui.translate_title_paragraph	इस पैराग्राफ का अनुवाद करें
+@id	ui.translate_title_page	इस पृष्ठ का अनुवाद करें
+@id	ui.translate_into	इस भाषा में
+@id	ui.translate_service	अनुवाद सेवा
+@id	ui.translate_service_hint	उदा. https://translate.example.org
+@id	ui.translate_key	कुंजी, यदि सेवा माँगे
+@id	ui.translate_no_service	NoteCraft की अपनी कोई अनुवाद सेवा नहीं है। LibreTranslate की तरह काम करने वाली किसी सेवा का पता टाइप करें: कोई सार्वजनिक सेवा, या जिसे आप स्वयं चलाते हैं।
+@id	ui.translate_service_bad	यह ऐसा पता नहीं है जिस पर शब्द भेजे जा सकें। https:// का उपयोग करें, या इस कंप्यूटर पर चल रही सेवा के लिए http:// का।
+@id	ui.translate_will_send	"अनुवाद करें" दबाने पर ये शब्द {host} को भेजे जाते हैं, और कहीं नहीं। जब तक आप यह न चुनें कि अनुवाद का क्या करना है, कुछ नहीं बदलता।
+@id	ui.translate_send	{host} को भेजें और अनुवाद करें
+@id	ui.translate_busy	अनुवाद किया जा रहा है...
+@id	ui.translate_preview	अनुवाद
+@id	ui.translate_replace	चयन को बदलें
+@id	ui.translate_insert_below	नीचे सम्मिलित करें
+@id	ui.translate_copy	कॉपी करें
+@id	ui.translate_make_page	अनुवादित पृष्ठ बनाएं
+@id	ui.translate_page_note	चुनी गई भाषा में इस खंड में पृष्ठ की एक प्रतिलिपि बनाई जाती है। यह पृष्ठ जैसा है वैसा ही रहता है।
+@id	ui.translate_nothing	यहाँ अनुवाद करने के लिए कोई शब्द नहीं है।
+@id	ui.translate_service_said	अनुवाद सेवा ने कहा: {why}
+@id	ui.translate_service_odd_answer	अनुवाद सेवा ने अनुवाद के बजाय कुछ और उत्तर दिया।
+@id	ui.translate_service_unreached	अनुवाद सेवा तक पहुँचा नहीं जा सका: {why}
+@id	ui.translate_desktop_required	अनुवाद NoteCraft के डेस्कटॉप संस्करण में उपलब्ध है।
+@id	ui.translate_page_made	"{title}" बनाया गया, जो पृष्ठ की अनुवादित प्रतिलिपि है।
+@id	ui.translate_copied	अनुवाद क्लिपबोर्ड पर है।
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	पैराग्राफ को बदलें
+@id	ui.translation_group	अनुवाद
+@id	ui.video_player	वीडियो
+@id	ui.video_player_waits	वीडियो यहाँ चलाने के लिए "चलाएँ" दबाएँ। तब तक कुछ नहीं पढ़ा जाता।
+@id	ui.video_player_web_waits	{host} से वीडियो यहाँ चलाने के लिए "चलाएँ" दबाएँ। तब तक कुछ नहीं लाया जाता।
+@id	ui.video_player_position	वीडियो कहाँ तक चला है। किसी दूसरे क्षण पर जाने के लिए खींचें।
+@id	ui.video_player_silent	कोई ध्वनि नहीं: वीडियो में ध्वनि नहीं है, या FFmpeg के साथ आने वाला FFplay नहीं मिला।
+@id	ui.video_player_outside	NoteCraft के बाहर खोलें
+@id	ui.video_player_needs_ffmpeg	NoteCraft में वीडियो चलाने के लिए FFmpeg चाहिए, जो स्थापित नहीं है। FFmpeg स्थापित करें, या वीडियो को NoteCraft के बाहर खोलें।
+@id	ui.video_player_unreadable	FFmpeg यह वीडियो पढ़ नहीं सका।
+@id	ui.video_no_recorder	NoteCraft FFmpeg से वीडियो रिकॉर्ड करता है, जो स्थापित नहीं है। FFmpeg स्थापित करें, या नीचे एक रिकॉर्डिंग कमांड टाइप करें।
+@id	ui.video_recorder_stopped	वीडियो रिकॉर्डर अपने आप रुक गया।
+@id	ui.video_recording_command	रिकॉर्डिंग कमांड...
+@id	ui.ink_to_text	इंक से पाठ
+@id	ui.ink_to_text_2	इंक से\nपाठ
+@id	ui.ink_to_text_tip	उठाए गए हस्तलेखन को संपादन योग्य पाठ में बदलें। पहले आप पाठ जाँचते हैं; सम्मिलित करने तक इंक बनी रहती है।
+@id	ui.ink_to_text_insert	पाठ सम्मिलित करें
+@id	ui.ink_to_text_review	पाठ जाँचें और सुधारें, या हस्तलेखन में जो लिखा है वह टाइप करें। पाठ सम्मिलित करने तक इंक जैसी है वैसी रहती है।
+@id	ui.ink_to_text_none_found	इस हस्तलेखन में कोई पाठ नहीं पहचाना गया।
+@id	ui.ink_to_text_language	इसी कंप्यूटर पर लैटिन वर्णमाला का हस्तलेखन पढ़ता है, जैसे अंग्रेज़ी, फ़्रेंच या स्पेनिश। कुछ भी अपलोड नहीं किया जाता।
+@id	ui.ink_to_text_no_writing	पढ़ने के लिए कोई हस्तलेखन नहीं है: हाइलाइटर को लेखन के रूप में नहीं पढ़ा जाता।
+@id	ui.ink_to_text_pick_up_first	पहले "चयन करें" या "लैसो चयन" से हस्तलेखन उठाएं, फिर "इंक से पाठ" चुनें।
+@id	ui.ink_to_text_inserted	हस्तलेखन अब पाठ है। पूर्ववत करने से इंक वापस आ जाती है।
+@id	ui.ink_to_text_cannot_draw	हस्तलेखन को पढ़ने के लिए तैयार नहीं किया जा सका: {error}
+@id	ui.ink_to_math	इंक से गणित
+@id	ui.ink_to_math_2	इंक से\nगणित
+@id	ui.ink_to_math_tip	उठाए गए हस्तलिखित समीकरण को संपादन योग्य समीकरण में बदलें। पहले आप उसे जाँचते और सुधारते हैं; सम्मिलित करने तक इंक बनी रहती है।
+@id	ui.ink_to_math_insert	समीकरण सम्मिलित करें
+@id	ui.ink_to_math_review	TeX में लिखे समीकरण को जाँचें और गलत पढ़े गए किसी भी प्रतीक को सुधारें, या उसे टाइप करें। समीकरण सम्मिलित करने तक इंक जैसी है वैसी रहती है।
+@id	ui.ink_to_math_preview	यह ऐसा दिखेगा:
+@id	ui.ink_to_math_nothing_yet	इसे यहाँ देखने के लिए ऊपर समीकरण टाइप करें।
+@id	ui.ink_to_math_inserted	हस्तलेखन अब एक समीकरण है। पूर्ववत करने से इंक वापस आ जाती है।
+@id	ui.ink_to_math_language	इसी कंप्यूटर पर हस्तलिखित अक्षर, अंक और चिह्न पढ़ता है। भिन्न, मूल और अन्य संरचनाएँ TeX में लिखें। कुछ भी अपलोड नहीं किया जाता।
+@id	ui.attach_page_changed	फ़ाइल जोड़े जाने से पहले कोई दूसरा पृष्ठ खोला गया। पृष्ठ खोलें और फ़ाइल फिर से जोड़ें।
+@id	ui.search_in_handwriting	हस्तलेखन में: {words}
 @id	ui.browse_new_folder	नया फ़ोल्डर
 @id	ui.page_menu_date_and_time	तारीख और समय
 @id	ui.page_menu_attach_a_file	फ़ाइल संलग्न करें
@@ -849,3 +2305,20 @@
 @id	ui.date_time_format_invalid	अमान्य प्रारूप
 @id	ui.date_time_format_save	प्रारूप सहेजें
 @id	ui.date_time_formats	तारीख और समय के प्रारूप
+@id	ui.save_pens_for_other_devices	अन्य डिवाइस के लिए पेन सहेजें
+@id	ui.load_saved_pens	सहेजे गए पेन लोड करें
+@id	ui.saved_the_pens_to_the_notebooks_folder	पेन नोटबुक फ़ोल्डर में सहेजे गए।
+@id	ui.loaded_the_pens_from_the_notebooks_folder	पेन नोटबुक फ़ोल्डर से लोड किए गए।
+@id	ui.the_pens_could_not_be_saved	पेन सहेजे नहीं जा सके: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	नोटबुक फ़ोल्डर में कोई पेन सहेजा नहीं गया है।
+@id	ui.the_saved_pens_could_not_be_read	सहेजे गए पेन पढ़े नहीं जा सके, इसलिए आपके पेन अपरिवर्तित हैं।
+@id	ui.save_pens_tip	आपके पेन नोटबुक फ़ोल्डर में रखता है, ताकि सिंक किया गया फ़ोल्डर उन्हें आपके अन्य डिवाइस तक ले जाए
+@id	ui.load_saved_pens_tip	आपके पेन को नोटबुक फ़ोल्डर में सहेजे गए पेन से बदल देता है
+@id	ui.cloud_storage	क्लाउड स्टोरेज
+@id	ui.cloud_storage_explainer	क्लाउड फ़ोल्डर में रखी नोटबुक उस प्रदाता के अपने ऐप से सिंक होती है, और उसी फ़ोल्डर वाला हर डिवाइस उसे खोल सकता है। NoteCraft OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud और iCloud Drive खोजता है।
+@id	ui.no_cloud_folder_found	इस कंप्यूटर पर कोई क्लाउड फ़ोल्डर नहीं मिला। प्रदाता का डेस्कटॉप ऐप स्थापित करें, या कोई भी ऐसा फ़ोल्डर ब्राउज़ करें जिस पर आपका सिंक टूल नज़र रखता है।
+@id	ui.new_notebook_in_name	{name} में नई नोटबुक
+@id	ui.open_from_name	{name} से खोलें
+@id	ui.stored_in_name	{name} में संग्रहीत
+@id	ui.cloud_notebooks_info	क्लाउड फ़ोल्डर (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) में रखी नोटबुक उस प्रदाता के ऐप से सिंक होती है। NoteCraft स्वयं कभी कुछ अपलोड नहीं करता।
+@id	ui.new_notebook_goes_in_folder	नोटबुक {folder} में बनाई जाती है।

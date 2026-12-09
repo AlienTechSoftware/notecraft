@@ -363,8 +363,9 @@ mod tests {
         let swedish = I18N.from_code("sv").expect("embedded Swedish");
         assert_eq!(I18N.trn(swedish, 1, "{n} notebook", "{n} notebooks"), "1 anteckningsbok");
         assert_eq!(I18N.trn(swedish, 2, "{n} notebook", "{n} notebooks"), "2 anteckningsböcker");
-        // A row the partial catalog lacks falls back to English.
-        assert_eq!(translate_for("sv", "Phone storage"), "Phone storage");
+        assert_eq!(translate_for("sv", "Phone storage"), "Telefonens lagring");
+        // A language with no catalog falls back to English.
+        assert_eq!(translate_for("xx", "Phone storage"), "Phone storage");
         assert!(I18N.check_all().is_empty(), "invalid embedded catalog rows: {:?}", I18N.check_all());
     }
 
@@ -501,6 +502,22 @@ mod tests {
         CURRENT.set(Lang::EN);
         assert_eq!(format_count("{n} item", "{n} items", 1), "1 item");
         assert_eq!(format_count("{n} item", "{n} items", 2), "2 items");
+    }
+
+    #[test]
+    fn count_messages_take_each_language_s_plural_forms() {
+        // `format_count_message_id` finds a language's forms by the English one|other value, so
+        // the message needs an `@plural` row; its `@id` row alone leaves every language English.
+        CURRENT.set(I18N.from_code("ru").expect("embedded Russian"));
+        assert_eq!(format_count_message_id("ui.sections_locked_n", 1, &[]), "Заблокирован 1 раздел.");
+        assert_eq!(format_count_message_id("ui.sections_locked_n", 3, &[]), "Заблокировано 3 раздела.");
+        assert_eq!(format_count_message_id("ui.sections_locked_n", 5, &[]), "Заблокировано 5 разделов.");
+        CURRENT.set(I18N.from_code("de").expect("embedded German"));
+        assert_eq!(format_count_message_id("ui.sections_locked_n", 2, &[]), "2 Abschnitte gesperrt.");
+        assert!(format_count_message_id("ui.recordings_not_searchable_n", 1, &[]).starts_with("1 Aufnahme hat"));
+        CURRENT.set(Lang::EN);
+        assert_eq!(format_count_message_id("ui.sections_locked_n", 1, &[]), "Locked 1 section.");
+        assert_eq!(format_count_message_id("ui.sections_locked_n", 4, &[]), "Locked 4 sections.");
     }
 
     #[test]

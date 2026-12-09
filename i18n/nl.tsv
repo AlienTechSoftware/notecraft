@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	{n} notitieblok geopend|{n} notitieblokken geopend
 @plural	{n} notebook|{n} notebooks	{n} notitieblok|{n} notitieblokken
 @plural	{n} stroke|{n} strokes	{n} penstreek|{n} penstreken
+@plural	Locked {n} section.|Locked {n} sections.	{n} sectie vergrendeld.|{n} secties vergrendeld.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} opname heeft geen transcript met tijdstempels. De woorden ervan worden niet doorzocht.|{n} opnamen hebben geen transcript met tijdstempels. De woorden ervan worden niet doorzocht.
 @id	language.name	Nederlands
 @id	product.about	NoteCraft is een project dat volledig in Rust is geschreven. Het wordt open ontwikkeld op basis van originele, onafhankelijk geschreven code en openbare documentatie. Het doel is de vertrouwde indeling van OneNote te combineren met lokale, overdraagbare bestanden die je kunt bekijken, back-uppen en synchroniseren met de diensten en hulpmiddelen van jouw keuze.
 @id	product.long_description	NoteCraft is een opensource-reconstructie van de OneNote-notitieblokervaring, onafhankelijk ontwikkeld op basis van openbare informatie. Notitieblokken, secties, pagina’s, afbeeldingen en bijlagen worden gewoon bewaard als mappen en bestanden op je apparaat. Je kiest zelf hoe je ze synchroniseert en er back-ups van maakt, met hulpmiddelen die je al vertrouwt. Daarvoor heb je geen NoteCraft-server of -account nodig.
@@ -943,6 +945,10 @@
 @id	ui.welcome_notebook_add_yes	Ja, toevoegen
 @id	ui.welcome_notebook_add_no	Nee, nu niet
 @id	ui.welcome_notebook_action_failed	Het welkomstnotitieblok kon niet worden bijgewerkt: {error}
+@id	ui.welcome_notebook_update_title	Het welkomstnotitieblok bijwerken?
+@id	ui.welcome_notebook_update_body	Deze versie bevat een nieuw welkomstnotitieblok (versie {version}). Je eigen exemplaar is gewijzigd. Als je bijwerkt, wordt het vervangen.
+@id	ui.welcome_notebook_update	Bijwerken
+@id	ui.welcome_notebook_keep_mine	Mijn versie behouden
 @id	ui.welcome_wizard_back	Terug
 @id	ui.welcome_wizard_finish	Voltooien
 @id	ui.welcome_wizard_done_title	Bedankt
@@ -1804,6 +1810,7 @@
 @id	ui.show_tabs_only	Alleen tabbladen weergeven
 @id	ui.always_show_ribbon	Lint altijd weergeven
 @id	ui.hide_quick_access_toolbar	Werkbalk Snelle toegang verbergen
+@id	ui.show_quick_access_toolbar	Werkbalk Snelle toegang weergeven
 @id	ui.merge_formatting	Opmaak samenvoegen
 @id	ui.pasted_merged	Geplakt met de eigen lettertypen en kleuren van de pagina.
 @id	ui.version_words_only	alleen woorden
@@ -2210,6 +2217,60 @@
 @id	ui.video_command_saved	Opdracht voor video-opname opgeslagen.
 @id	ui.video_join_failed	FFmpeg kon de opgenomen videodelen niet samenvoegen.
 @id	ui.video_no_camera	Er is geen camera gevonden.
+@id	ui.online_picture_title	Onlineafbeelding
+@id	ui.online_picture_address	Webadres van de afbeelding
+@id	ui.online_picture_bad_address	Dit is geen webadres waar een afbeelding vandaan kan komen. Een geldig adres begint met https:// en bevat de naam van een site.
+@id	ui.online_picture_explain	NoteCraft haalt de afbeelding één keer op, wanneer je op Invoegen drukt, en bewaart een kopie naast de pagina. Daarna kan de pagina ook offline worden geopend.
+@id	ui.online_picture_fetching	Afbeelding ophalen…
+@id	ui.online_picture_failed	De afbeelding kon niet worden opgehaald: {why}
+@id	ui.online_picture_not_a_picture	Dit adres verwijst niet naar een afbeelding die NoteCraft kan weergeven (PNG, JPEG, GIF, WebP, BMP, SVG of JPEG XL).
+@id	ui.online_picture_too_large	Deze afbeelding is groter dan 40 MB en is daarom niet ingevoegd.
+@id	ui.camera_picture_taking	Foto maken met de camera…
+@id	ui.camera_picture_no_ffmpeg	Van camera maakt de foto met FFmpeg, maar dat is niet geïnstalleerd. Installeer FFmpeg of maak de foto met je camera-app en gebruik Uit bestand.
+@id	ui.camera_picture_failed	De camera heeft geen foto gemaakt: {why}
+@id	ui.picture_on_its_way	Er wordt al een afbeelding aan de pagina toegevoegd.
+@id	ui.picture_not_inserted	De afbeelding is niet ingevoegd.
+@id	ui.picture_source_desktop_required	Maak of bewaar de afbeelding hier met de eigen apps van je apparaat en gebruik daarna Afbeeldingen > Uit bestand.
+@id	ui.translate	Vertalen
+@id	ui.translate_tip	Vertaal de geselecteerde woorden of de hele pagina naar een andere taal. Er wordt niets verzonden totdat je een vertaaldienst kiest en op Vertalen drukt.
+@id	ui.translate_selection	Selectie vertalen
+@id	ui.translate_page	Pagina vertalen
+@id	ui.translate_title_selection	De geselecteerde woorden vertalen
+@id	ui.translate_title_paragraph	Deze alinea vertalen
+@id	ui.translate_title_page	Deze pagina vertalen
+@id	ui.translate_into	Naar
+@id	ui.translate_service	Vertaaldienst
+@id	ui.translate_service_hint	https://translate.example.org
+@id	ui.translate_key	Sleutel, als de dienst erom vraagt
+@id	ui.translate_no_service	NoteCraft heeft geen eigen vertaaldienst. Typ het adres van een dienst die werkt zoals LibreTranslate: een openbare dienst of een die je zelf draait.
+@id	ui.translate_service_bad	Naar dit adres kunnen geen woorden worden verzonden. Gebruik https://, of http:// voor een dienst op deze computer.
+@id	ui.translate_will_send	Als je op Vertalen drukt, worden deze woorden naar {host} verzonden en nergens anders naartoe. Er wordt niets gewijzigd totdat je kiest wat je met de vertaling doet.
+@id	ui.translate_send	Naar {host} verzenden en vertalen
+@id	ui.translate_busy	Vertalen…
+@id	ui.translate_preview	Vertaling
+@id	ui.translate_replace	De selectie vervangen
+@id	ui.translate_insert_below	Hieronder invoegen
+@id	ui.translate_copy	Kopiëren
+@id	ui.translate_make_page	Een vertaalde pagina maken
+@id	ui.translate_page_note	Er wordt in deze sectie een kopie van de pagina gemaakt in de gekozen taal. Deze pagina blijft ongewijzigd.
+@id	ui.translate_nothing	Er staan hier geen woorden om te vertalen.
+@id	ui.translate_service_said	De vertaaldienst meldde: {why}
+@id	ui.translate_service_odd_answer	De vertaaldienst gaf een antwoord dat geen vertaling is.
+@id	ui.translate_service_unreached	De vertaaldienst kon niet worden bereikt: {why}
+@id	ui.translate_desktop_required	Vertalen is beschikbaar in de desktopversie van NoteCraft.
+@id	ui.translate_page_made	Vertaalde kopie van de pagina gemaakt: "{title}".
+@id	ui.translate_copied	De vertaling staat op het klembord.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	De alinea vervangen
+@id	ui.translation_group	Vertaling
+@id	ui.video_player	Video
+@id	ui.video_player_waits	Druk op Afspelen om de video hier af te spelen. Tot dan wordt er niets gelezen.
+@id	ui.video_player_web_waits	Druk op Afspelen om de video van {host} hier af te spelen. Tot dan wordt er niets opgehaald.
+@id	ui.video_player_position	Positie in de video. Sleep om naar een ander moment te gaan.
+@id	ui.video_player_silent	Geen geluid: de video heeft geen geluid, of FFplay (onderdeel van FFmpeg) is niet gevonden.
+@id	ui.video_player_outside	Buiten NoteCraft openen
+@id	ui.video_player_needs_ffmpeg	Voor het afspelen van video in NoteCraft is FFmpeg nodig, maar dat is niet geïnstalleerd. Installeer FFmpeg of open de video buiten NoteCraft.
+@id	ui.video_player_unreadable	FFmpeg kon deze video niet lezen.
 @id	ui.video_no_recorder	NoteCraft neemt video op met FFmpeg, maar dat is niet geïnstalleerd. Installeer FFmpeg of typ hieronder een opdracht voor video-opname.
 @id	ui.video_recorder_stopped	De video-opname is vanzelf gestopt.
 @id	ui.video_recording_command	Opdracht voor video-opname…
@@ -2244,3 +2305,20 @@
 @id	ui.date_time_format_invalid	Ongeldige notatie
 @id	ui.date_time_format_save	Notaties opslaan
 @id	ui.date_time_formats	Datum- en tijdnotaties
+@id	ui.save_pens_for_other_devices	Pennen opslaan voor andere apparaten
+@id	ui.load_saved_pens	Opgeslagen pennen laden
+@id	ui.saved_the_pens_to_the_notebooks_folder	Pennen opgeslagen in de map met notitieblokken.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	Pennen geladen uit de map met notitieblokken.
+@id	ui.the_pens_could_not_be_saved	De pennen konden niet worden opgeslagen: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	Er zijn geen pennen opgeslagen in de map met notitieblokken.
+@id	ui.the_saved_pens_could_not_be_read	De opgeslagen pennen konden niet worden gelezen. Je pennen zijn niet gewijzigd.
+@id	ui.save_pens_tip	Bewaart je pennen in de map met notitieblokken, zodat een gesynchroniseerde map ze naar je andere apparaten meeneemt
+@id	ui.load_saved_pens_tip	Vervangt je pennen door de pennen die in de map met notitieblokken zijn opgeslagen
+@id	ui.cloud_storage	Cloudopslag
+@id	ui.cloud_storage_explainer	Een notitieblok in een cloudmap wordt gesynchroniseerd door de eigen app van die aanbieder, en elk apparaat met dezelfde map kan het openen. NoteCraft zoekt naar OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud en iCloud Drive.
+@id	ui.no_cloud_folder_found	Er is geen cloudmap gevonden op deze computer. Installeer de desktop-app van de aanbieder of blader naar een map die je synchronisatieprogramma bijhoudt.
+@id	ui.new_notebook_in_name	Nieuw notitieblok in {name}
+@id	ui.open_from_name	Openen vanuit {name}
+@id	ui.stored_in_name	Opgeslagen in {name}
+@id	ui.cloud_notebooks_info	Een notitieblok in een cloudmap (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wordt gesynchroniseerd door de app van die aanbieder. NoteCraft uploadt zelf nooit iets.
+@id	ui.new_notebook_goes_in_folder	Het notitieblok wordt gemaakt in {folder}.

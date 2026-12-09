@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	otwarto {n} notatnik|otwarto {n} notatniki|otwarto {n} notatników
 @plural	{n} notebook|{n} notebooks	{n} notatnik|{n} notatniki|{n} notatników
 @plural	{n} stroke|{n} strokes	{n} kreska|{n} kreski|{n} kresek
+@plural	Locked {n} section.|Locked {n} sections.	Zablokowano {n} sekcję.|Zablokowano {n} sekcje.|Zablokowano {n} sekcji.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} nagranie nie ma transkrypcji ze znacznikami czasu, więc jego słowa nie są przeszukiwane.|{n} nagrania nie mają transkrypcji ze znacznikami czasu, więc ich słowa nie są przeszukiwane.|{n} nagrań nie ma transkrypcji ze znacznikami czasu, więc ich słowa nie są przeszukiwane.
 @id	language.name	Polski
 @id	product.about	NoteCraft to otwarty projekt napisany w całości w języku Rust na podstawie oryginalnego, niezależnie napisanego kodu i publicznej dokumentacji. Jego celem jest połączenie znajomej struktury OneNote z lokalnymi, przenośnymi plikami, które można przeglądać, zapisywać w kopiach zapasowych i synchronizować za pomocą wybranych usług i narzędzi.
 @id	product.long_description	NoteCraft to otwartoźródłowe, niezależnie napisane od podstaw odwzorowanie środowiska notatników OneNote. Przechowuje notatniki, sekcje, strony, obrazy i załączniki jako zwykłe foldery i pliki na Twoim urządzeniu. Możesz samodzielnie wybrać sposób ich synchronizacji i tworzenia kopii zapasowych za pomocą zaufanych narzędzi, bez serwera ani konta NoteCraft.

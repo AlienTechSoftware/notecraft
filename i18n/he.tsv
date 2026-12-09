@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	נפתחה {n} מחברת|נפתחו {n} מחברות|נפתחו {n} מחברות
 @plural	{n} notebook|{n} notebooks	{n} מחברת|{n} מחברות|{n} מחברות
 @plural	{n} stroke|{n} strokes	{n} קו|{n} קווים|{n} קווים
+@plural	Locked {n} section.|Locked {n} sections.	ננעל מקטע {n}.|ננעלו {n} מקטעים.|ננעלו {n} מקטעים.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	להקלטה {n} אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלה.|ל-{n} הקלטות אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלהן.|ל-{n} הקלטות אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלהן.
 @id	language.name	עברית
 @id	product.about	NoteCraft הוא פרויקט Rust טהור, שמפותח בגלוי על בסיס קוד שנכתב באופן עצמאי ותיעוד ציבורי. מטרתו לשלב את הארגון המוכר של OneNote עם קבצים מקומיים וניידים שאפשר לעיין בהם, לגבות ולסנכרן באמצעות השירותים והכלים שתבחרו.
 @id	product.long_description	NoteCraft הוא מימוש מחדש בקוד פתוח ועצמאי של חוויית המחברות של OneNote, שנעשה בשיטת clean-room. מחברות, מקטעים, עמודים, תמונות וקבצים מצורפים נשמרים כתיקיות וקבצים רגילים במכשיר שלכם. בחרו בעצמכם איך לסנכרן ולגבות אותם בעזרת כלים שאתם כבר סומכים עליהם, בלי שרת או חשבון של NoteCraft.
@@ -20,6 +22,7 @@
 @id	ui.a_mermaid_diagram_kept_as_its_source	תרשים Mermaid, שמור כמקור שלו
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	מחברת חדשה היא תיקייה ב-{folder}, עם חלק אחד ודף אחד בתוכה.
 @id	ui.a_new_page_in_this_section	דף חדש בחלק זה
+@id	ui.a_new_section_in_the_chosen_notebook	מקטע חדש במחברת שנבחרה
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	גיליון אלקטרוני חדש ליד הדף, נפתח ב-GridCraft
 @id	ui.a_numbered_list	רשימה ממוספרת
 @id	ui.a_page_here	דף כאן
@@ -69,6 +72,7 @@
 @id	ui.automatic_system_language	אוטומטי (שפת המערכת)
 @id	ui.back	חזרה
 @id	ui.all_backups	כל הגיבויים
+@id	ui.android_no_file_picker	Android עדיין לא יכול להציג את חלון הקבצים הזה. המחברות נמצאות ב-Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
 @id	ui.back_up_automatically	גבה אוטומטית
 @id	ui.back_up_now	גבה כעת
 @id	ui.backed_up_n_notebooks	מספר המחברות שגובו: {n}.
@@ -87,22 +91,165 @@
 @id	ui.backups_explainer	גיבוי הוא עותק של מחברת שלמה: הדפים שלה בכל אחת מתבניות הקובץ הנתמכות, הקבצים שלהם, הדיו והגרסאות השמורות. הגיבויים נשמרים בתיקייה שתבחר. הגיבויים הישנים ביותר נמחקים כשמספר הגיבויים עולה על הכמות שנקבעה לשמירה. בעת שחזור נוצר עותק לצד ההערות הקיימות, מבלי לדרוס אותן.
 @id	ui.backups_info_explainer	שמור עותקים מתוארכים של המחברות בתיקייה שתבחר, ושחזר מהם דפים או מקטעים.
 @id	ui.backups_not_in_the_browser	הגיבויים נוצרים באפליקציית שולחן העבודה. בדפדפן אפשר לשמור את ההערות באמצעות ייצוא.
+@id	ui.block_emoji_clear_search	נקה
+@id	ui.block_emoji_no_matches	אין אמוג'י תואם.
+@id	ui.block_emoji_search	חפש אמוג'י
 @id	ui.choose_the_backup_folder	בחירת תיקיית הגיבויים
 @id	ui.look_inside_title	עיון בתוכן של {title}
 @id	ui.open_backups	פתח גיבויים
 @id	ui.refresh	רענן
+@id	ui.look_again_for_tagged_notes	חפש שוב הערות מתויגות
+@id	ui.no_tagged_notes_here	אין כאן הערות מתויגות.
+@id	ui.tags_empty_line	(שורה ריקה)
+@id	ui.scroll_the_page_sideways	גלול את הדף הצידה
+@id	ui.collect_all	אסוף\nהכל
+@id	ui.collect_all_tip	קבץ מחדש את התיבות והדיו שהתפזרו בדף
+@id	ui.page_templates	תבניות\nדף
+@id	ui.page_templates_tip	התחל דף חדש מתבנית, או שמור דף זה כתבנית
+@id	ui.page_templates_title	תבניות דף
+@id	ui.close_the_page_templates	סגור את תבניות הדף
+@id	ui.page_templates_hint	לחצו על תבנית כדי להוסיף דף למקטע זה.
+@id	ui.add_a_page_from_this_template	הוסף דף למקטע זה מתבנית זו
+@id	ui.no_saved_templates	אין עדיין תבניות שמורות.
+@id	ui.save_current_page_as_a_template	שמור את הדף הנוכחי כתבנית:
+@id	ui.template_name	שם התבנית
+@id	ui.save_as_template	שמור כתבנית
+@id	ui.page_from_template	דף חדש מהתבנית {name}
+@id	ui.saved_as_template	דף זה נשמר כתבנית {name}
+@id	ui.open_a_section_first_for_a_template	פתחו מקטע תחילה: הדף החדש ייכנס אליו
 @id	ui.restore_a_copy	שחזר עותק
 @id	ui.restore_a_copy_explainer	שחזור עותק מחזיר את הדף, המקטע או הקבוצה למחברת המקורית ומוסיף את העותק בסוף הרשימה במיקומו המקורי. התוכן הקיים אינו משתנה. לשם המקטע או הקבוצה מתווסף תאריך הגיבוי.
 @id	ui.restore_a_copy_of_title	העתק את {title} בחזרה למחברת
 @id	ui.restore_as_a_new_notebook	שחזר כמחברת חדשה
+@id	ui.choose_the_folder_for_the_task	בחירת התיקייה לקובץ המשימה
+@id	ui.follow_up_task	משימת המשך
+@id	ui.follow_up_task_due	תאריך יעד
+@id	ui.follow_up_task_explainer	המשימה נוספת לרשימת המשימות שלכם כקובץ משימה של לוח שנה (.ics), עם קישור חזרה לדף זה. NoteCraft אינו מתחבר לשום שירות ואינו שולח דבר. בדקו אותה תחילה. הדף ותגיות "לעשות" שבו אינם משתנים.
+@id	ui.follow_up_task_tip	צרו משימה מהמילים שנבחרו, עם יום יעד וקישור חזרה לדף זה. תוכלו לראות אותה לפני שהיא נשלחת לאנשהו.
+@id	ui.follow_up_task_title	משימת המשך
+@id	ui.task_due	תאריך יעד
+@id	ui.task_due_custom	בחר יום...
+@id	ui.task_due_next_week	בשבוע הבא
+@id	ui.task_due_no_date	ללא תאריך
+@id	ui.task_due_not_a_day	כתבו את היום בתבנית שנה-חודש-יום, לדוגמה 2026-12-04, או השאירו את השדה ריק כדי לא לקבוע תאריך.
+@id	ui.task_due_this_week	השבוע
+@id	ui.task_due_today	היום
+@id	ui.task_due_tomorrow	מחר
+@id	ui.task_link_back	קישור חזרה לדף זה
+@id	ui.task_notes	הערות
+@id	ui.task_open_in_task_list	פתח ברשימת המשימות
+@id	ui.task_opened_in_task_list	המשימה נפתחה ברשימת המשימות שלכם. שמרו אותה שם כדי לשמור עליה.
+@id	ui.task_save_file	שמור כקובץ...
+@id	ui.task_saved_in_path	קובץ המשימה נשמר: {path}
+@id	ui.task_saved_not_opened	קובץ המשימה נשמר ({path}) אך לא ניתן היה לפתוח אותו: {why}
+@id	ui.task_title	משימה
+@id	ui.the_line_changed_put_the_link_in_again	השורה השתנתה; הוסיפו את הקישור שוב
+@id	ui.select_words_in_one_line_for_a_link	בחרו מילים בשורה אחת כדי ליצור קישור
+@id	ui.that_address_cannot_be_used_for_a_link	לא ניתן להשתמש בכתובת זו לקישור
+@id	ui.remove_link	הסר קישור
+@id	ui.text_to_display	טקסט לתצוגה
 @id	ui.there_are_no_backups_yet	אין עדיין גיבויים בתיקייה זו.
 @id	ui.this_backup_has_no_sections_or_pages	אין בגיבוי זה מקטעים או דפים.
 @id	ui.title_as_it_was_on_when	{title}, כפי שהייתה ב-{when}
+@id	ui.today	היום
+@id	ui.month_1	ינואר
+@id	ui.month_2	פברואר
+@id	ui.month_3	מרץ
+@id	ui.month_4	אפריל
+@id	ui.month_5	מאי
+@id	ui.month_6	יוני
+@id	ui.month_7	יולי
+@id	ui.month_8	אוגוסט
+@id	ui.month_9	ספטמבר
+@id	ui.month_10	אוקטובר
+@id	ui.month_11	נובמבר
+@id	ui.month_12	דצמבר
+@id	ui.weekday_short_0	א׳
+@id	ui.weekday_short_1	ב׳
+@id	ui.weekday_short_2	ג׳
+@id	ui.weekday_short_3	ד׳
+@id	ui.weekday_short_4	ה׳
+@id	ui.weekday_short_5	ו׳
+@id	ui.weekday_short_6	ש׳
+@id	ui.loading_fonts	טוען גופנים...
+@id	ui.page_on_its_way	פותח את "{page}": הקבצים שלו עדיין מגיעים מהתיקייה המסונכרנת.
+@id	ui.loading_picture	טוען תמונה...
+@id	ui.mixed	מעורב
+@id	ui.font_catalog_unavailable	לא ניתן היה להציג את רשימת הגופנים המותקנים במכשיר זה.
+@id	ui.underline	קו תחתון
+@id	ui.subscript	כתב תחתי
+@id	ui.superscript	כתב עילי
+@id	ui.inline_mark_whole_line	עיצוב זה עדיין אינו זמין עבור הבחירה או מיקום הסמן הנוכחיים. בחרו שורה שלמה במקום זאת.
+@id	ui.fonts_unavailable	לא ניתן היה לטעון את הגופנים האלה; מוצגים גופנים חלופיים: {fonts}
 @id	ui.untitled_page	דף ללא כותרת
+@id	ui.place_separator	›
+@id	ui.filter	סינון
+@id	ui.version_saved_when	גרסה שנשמרה {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	גרסה ישנה יותר, לקריאה בלבד. הדף אינו משתנה אלא אם תשחזרו אותה.
+@id	ui.this_version	גרסה זו
+@id	ui.compare_with_the_page	השווה לדף
+@id	ui.page_version_comparison_truncated	רק 4,000 השורות הראשונות שאינן ריקות בכל גרסה מושוות. ייתכנו שינויים בהמשך.
+@id	ui.this_version_has_the_same_words_as_the_page	בגרסה זו אותן מילים כמו בדף.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	שורות שמסומנות ב־− נמצאות רק בגרסה זו; שורות שמסומנות ב־+ נמצאות כעת רק בדף.
+@id	ui.restore_this_version	שחזר גרסה זו
+@id	ui.back_to_the_list	חזרה לרשימה
+@id	ui.preview	תצוגה מקדימה
+@id	ui.cannot_open_that_version_error	לא ניתן לפתוח את הגרסה הזו: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	הגיליון שעבורו נכתב הדף: הגודל שלו, הכיוון שלו והשוליים שלו
+@id	ui.size	גודל
+@id	ui.auto_the_page_grows_with_what_is_on_it	אוטומטי (הדף גדל לפי התוכן שבו)
+@id	ui.custom_size	גודל מותאם אישית
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	לדף אוטומטי אין גבולות. בחרו גודל כדי לראות את הגיליון ואת השוליים שלו.
+@id	ui.width_mm	רוחב (מ"מ)
+@id	ui.height_mm	גובה (מ"מ)
+@id	ui.orientation	כיוון
+@id	ui.portrait	לאורך
+@id	ui.landscape	לרוחב
+@id	ui.margins_mm	שוליים (מ"מ)
+@id	ui.top_margin_mm	עליונים
+@id	ui.bottom_margin_mm	תחתונים
+@id	ui.left_margin_mm	שמאליים
+@id	ui.right_margin_mm	ימניים
+@id	ui.restore_default_margins	שחזר את שולי ברירת המחדל
+@id	ui.the_page_is_written_on_size_turn	הדף נכתב על {size}, {turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	הדף אוטומטי: הוא גדל לפי התוכן שבו
+@id	ui.paper_letter	מכתב (Letter)
+@id	ui.paper_legal	משפטי (Legal)
+@id	ui.paper_tabloid	טבלואיד
+@id	ui.paper_executive	מנהלים (Executive)
+@id	ui.index_card_3_x_5_in	כרטיסייה (3 x 5 אינץ')
+@id	ui.index_card_4_x_6_in	כרטיסייה (4 x 6 אינץ')
+@id	ui.index_card_5_x_8_in	כרטיסייה (5 x 8 אינץ')
 @id	ui.back_to_the_notebook	חזרה למחברת
 @id	ui.back_to_the_page_before_alt_left	חזרה לדף הקודם (Alt+Left)
 @id	ui.basic_text	טקסט בסיסי
 @id	ui.font_size	גודל גופן
+@id	ui.font_size_box	גודל גופן
+@id	ui.font_family	משפחת גופנים
+@id	ui.font_family_box	שם גופן
+@id	ui.recent_fonts	גופנים שהיו בשימוש לאחרונה
+@id	ui.all_fonts	כל הגופנים
+@id	ui.font_missing	גופן זה אינו מותקן. הדף מציג גופן חלופי.
+@id	ui.font_add_none	לא נוסף גופן.
+@id	ui.script_latin	לטיני
+@id	ui.script_greek	יווני
+@id	ui.script_cyrillic	קירילי
+@id	ui.script_arabic	ערבי
+@id	ui.script_hebrew	עברי
+@id	ui.script_devanagari	דוואנגרי
+@id	ui.script_thai	תאי
+@id	ui.script_han	סיני
+@id	ui.script_kana	יפני
+@id	ui.script_hangul	קוריאני
+@id	ui.script_other	כתבים אחרים
+@id	ui.add_font	הוסף גופן…
+@id	ui.add_font_dialog_title	בחירת קובצי גופן להוספה
+@id	ui.font_files_filter	קובצי גופן
+@id	ui.pick_date	בחר תאריך
+@id	ui.pick_time	בחר שעה
+@id	ui.am	לפנה"צ
+@id	ui.pm	אחה"צ
+@id	ui.pick_date_and_time	בחר תאריך ושעה
 @id	ui.select_text_before_changing_font_size	בחרו טקסט לפני שינוי גודל הגופן.
 @id	ui.black	שחור
 @id	ui.blue	כחול
@@ -119,6 +266,7 @@
 @id	ui.cancel_import	ביטול ייבוא
 @id	ui.cannot_open_gridcraft_error	לא ניתן לפתוח את GridCraft: {error}
 @id	ui.cannot_open_the_table_in_gridcraft_error	לא ניתן לפתוח את הטבלה ב-GridCraft: {error}
+@id	ui.cannot_read_the_picture_error	לא ניתן לקרוא את התמונה: {error}
 @id	ui.cannot_save_the_pasted_picture_error	לא ניתן לשמור את התמונה שהודבקה: {error}
 @id	ui.cannot_write_name_error	לא ניתן לכתוב {name}: {error}
 @id	ui.cannot_write_the_drawing_error	לא ניתן לכתוב את הציור: {error}
@@ -158,6 +306,7 @@
 @id	ui.collapse	כיווץ
 @id	ui.collapse_all	צמצם הכל
 @id	ui.collapse_subpages	כיווץ עמודי משנה
+@id	ui.collapse_the_ribbon_ctrl_f1	כווץ את הרצועה (Ctrl+F1)
 @id	ui.college	מכללה
 @id	ui.college_ruled	החלטת מכללה
 @id	ui.colour	צבע
@@ -201,6 +350,157 @@
 @id	ui.custom	מותאם אישית
 @id	ui.customize_quick_access_toolbar	התאמה אישית של סרגל הגישה המהירה
 @id	ui.customize_tags	התאמה אישית של תגיות...
+@id	ui.customize_tags_title	התאמה אישית של תגיות
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	צרו תגיות משלכם, כל אחת עם שם, סמל וצבע
+@id	ui.custom_tags_none_yet	עדיין אין לכם תגיות משלכם.
+@id	ui.custom_tags_explained	התגיות שלכם נשמרות בהגדרות ופועלות בכל מחברת. שינוי שם של תגית שומר אותה בכל שורה שבה היא מופיעה. הסרת תגית משאירה את השורות האלה כמו שהן, כולל מילת הסימון, כך שיצירת אותה תגית מחדש מחזירה אותה.
+@id	ui.tag_name	שם התגית
+@id	ui.tag_symbol_for_name	סמל עבור {name}
+@id	ui.tag_colour_for_name	צבע עבור {name}
+@id	ui.move_name_up	הזז את {name} למעלה
+@id	ui.move_name_down	הזז את {name} למטה
+@id	ui.remove_name	הסר את {name}
+@id	ui.new_tag_name	שם תגית חדשה
+@id	ui.add_tag	הוסף תגית
+@id	ui.tag_name_added	התגית {name} נוספה
+@id	ui.tag_name_removed	התגית {name} הוסרה; השורות שבהן הופיעה שומרות על המילים שלהן
+@id	ui.the_word_written_in_the_page	המילה שנכתבת בדף
+@id	ui.could_not_save_your_tags_error	לא ניתן לשמור את התגיות שלכם: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	קח צבע מהדיו שבדף
+@id	ui.no_ink_here	אין כאן דיו
+@id	ui.the_pen_takes_colour	העט מקבל את הצבע {colour}
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	מכשיר מציצת הצבע כובה; העט נשאר כפי שהיה
+@id	ui.show_more_of_the_ribbon_to_the_left	הצג עוד מהרצועה משמאל
+@id	ui.show_more_of_the_ribbon_to_the_right	הצג עוד מהרצועה מימין
+@id	ui.paragraph_spacing_options	אפשרויות ריווח פסקאות…
+@id	ui.paragraph_spacing	ריווח פסקאות
+@id	ui.space_before_points	ריווח לפני (נקודות)
+@id	ui.space_after_points	ריווח אחרי (נקודות)
+@id	ui.least_line_height_points	גובה שורה, לפחות (נקודות)
+@id	ui.spacing_mixed	מעורב
+@id	ui.spacing_reset	אפס
+@id	ui.spacing_limits	כל ערך הוא מספר שלם של נקודות בין 0 ל-{max}. השאירו שדה ריק כדי לשמור על מה שיש בכל פסקה.
+@id	ui.spacing_goes_on_text	ריווח חל על פסקה, כותרת, פריט רשימה או ציטוט
+@id	ui.paragraph_spacing_set	ריווח הפסקאות הוגדר
+@id	ui.reading_the_onenote_files	קורא את קובצי OneNote…
+@id	ui.the_import_stopped_unexpectedly	הייבוא נעצר באופן בלתי צפוי
+@id	ui.portable_export_title	ייצוא נייד ושיתוף
+@id	ui.portable_export_explanation	סקרו תיקיית מחברת ניידת עם התוכן שנבחר, הקבצים שלו והדפים המקומיים המקושרים. ההכנה לעולם אינה שולחת נתונים ואינה משנה את המקור.
+@id	ui.portable_share_fallback	שיתוף דרך המערכת עדיין אינו משולב. שמרו את הייצוא, ואז שתפו את התיקייה כולה באפליקציה שתבחרו. נתיב מקומי אינו מעניק גישה מרחוק. לא נדרש חשבון.
+@id	ui.portable_open_page	פתחו דף כדי לבחור את הדף, המקטע או המחברת שלו.
+@id	ui.portable_original_formats	פורמט: קובצי HTML / CMGFM המקוריים, ללא המרה. זוהי תמונת מצב של ייצוא, לא "שמור עותק" או הדפסה. ייצוא ל-OneNote ול-PDF אינו זמין כאן.
+@id	ui.portable_download_destination	יעד: תיקיית ההורדות של הדפדפן. הקבצים שנסקרו יאוגדו כ-ZIP. חלצו את התיקייה כולה לפני פתיחתה ב-NoteCraft.
+@id	ui.portable_destination	תיקיית היעד לייצוא
+@id	ui.portable_no_overwrite	נוצרת תיקיית ייצוא חדשה. קבצים קיימים לעולם אינם נדרסים. גרסאות שמורות, סלי מיחזור ותבניות אינם נכללים.
+@id	ui.portable_review	סקור ייצוא
+@id	ui.portable_cancel	בטל ייצוא
+@id	ui.portable_review_summary	{title} | דפים: {pages} | קבצים: {files} | בתים: {bytes}
+@id	ui.portable_dependencies	נכלל תוכן מקושר מחוץ לטווח שנבחר. סקרו את הקבצים הנוספים האלה לפני הייצוא:
+@id	ui.portable_external_links	קישורים חיצוניים נשמרים. התוכן שלהם אינו מורד, וייתכן שיידרשו חיבור לרשת או אפליקציה אחרת:
+@id	ui.portable_included_files	קבצים כלולים
+@id	ui.portable_page_contents	תצוגה מקדימה של טקסט הדף
+@id	ui.portable_review_snapshot	הכתיבה משתמשת בתמונת המצב שנסקרה, כולל טקסט דף שלא נשמר. סקרו שוב כדי לכלול עריכות מאוחרות יותר. שתפו את כל הקבצים שיוצאו יחד.
+@id	ui.portable_write	כתוב את הייצוא שנסקר
+@id	ui.portable_download_ready	הארכיון שנסקר הועבר לדפדפן להורדה.
+@id	ui.portable_saved	הייצוא נשמר ב-{path}
+@id	ui.portable_no_snapshot	סקרו את הייצוא לפני כתיבתו.
+@id	ui.portable_send_hint	סקרו עותק נייד של דף זה לפני שיתופו
+@id	ui.ink_help_2	עזרה\nבדיו
+@id	ui.ink_help_tip	פתח את הדף על כתב יד וציור במחברת הברוכים הבאים
+@id	ui.ink_help_missing	העזרה לציור נמצאת במחברת הברוכים הבאים, שאינה פתוחה. הוסיפו אותה שוב מההודעה שבהפעלה הראשונה, או פתחו את התיקייה שלה דרך קובץ > פתח.
+@id	ui.online_video_2	וידאו\nמקוון
+@id	ui.online_video_tip	הוסף לדף קישור לסרטון באינטרנט
+@id	ui.online_video_title	וידאו מקוון
+@id	ui.online_video_address	כתובת הסרטון
+@id	ui.online_video_line	סרטון ({site}): {address}
+@id	ui.online_video_explain	הדף שומר קישור. דבר אינו נטען עד שתלחצו עליו, ואז הוא ייפתח בדפדפן.
+@id	ui.online_video_bad_address	הדביקו כתובת של סרטון באינטרנט, שמתחילה ב-https://
+@id	ui.online_video_inserted	נוסף קישור לסרטון.
+@id	ui.ruler_2	סרגל
+@id	ui.ruler_tip	הניחו סרגל על הדף: דיו שמצויר לאורך הקצה שלו יוצא ישר. גררו אותו כדי להזיז אותו, גררו את הידית העגולה כדי לסובב אותו, או הקישו [ ו-] (עם Shift, ב-15 מעלות). לחצו שוב כדי להסיר אותו.
+@id	ui.reader_focus_off	כבוי
+@id	ui.reader_focus_one	שורה אחת
+@id	ui.reader_focus_three	3 שורות
+@id	ui.reader_focus_five	5 שורות
+@id	ui.reader_picture_without_description	תמונה (ללא תיאור)
+@id	ui.reader_picture_alt	תמונה: {alt}
+@id	ui.reader_handwriting_not_shown	בדף זה יש כתב יד, שהקורא אינו מציג. סגרו את הקורא כדי לראות אותו.
+@id	ui.reader_text_size	גודל טקסט
+@id	ui.reader_smaller	קטן יותר
+@id	ui.reader_larger	גדול יותר
+@id	ui.reader_smaller_text	הקטן את הטקסט
+@id	ui.reader_larger_text	הגדל את הטקסט
+@id	ui.reader_line_spacing	ריווח שורות
+@id	ui.reader_less	פחות
+@id	ui.reader_more	יותר
+@id	ui.reader_less_space	פחות מרווח בין השורות
+@id	ui.reader_more_space	יותר מרווח בין השורות
+@id	ui.reader_line_focus	מיקוד שורה
+@id	ui.reader_close	סגור
+@id	ui.reader_close_tip	חזרה לדף (Escape)
+@id	ui.reader_read_aloud_not_available	החצים למעלה ולמטה מזיזים את מיקוד השורה. הקראה בקול עדיין לא נבנתה: ל-NoteCraft אין שירות דיבור באף פלטפורמה.
+@id	ui.immersive_reader_tip	קרא את הדף בגופן גדול ופשוט עם מיקוד שורה. הדף אינו משתנה.
+@id	ui.reader_open_a_page	פתחו דף כדי לקרוא אותו בקורא האימרסיבי.
+@id	ui.automatic_shapes_2	צורות\nאוטומטיות
+@id	ui.automatic_shapes_tip	כשהאפשרות פועלת, קו, מלבן, אליפסה או משולש שצוירו ביד מצוירים מחדש בצורה נקייה כשהעט מורם. ביטול פעולה מחזיר את מה שציירתם.
+@id	ui.automatic_shapes_on	צורות אוטומטיות פועלות: קווים, מלבנים, אליפסות ומשולשים פשוטים מצוירים מחדש בצורה נקייה.
+@id	ui.automatic_shapes_off	צורות אוטומטיות כבויות.
+@id	ui.auto_switch	החלף כלים באמצעות העט ומשטח המגע
+@id	ui.auto_switch_off	החלפה אוטומטית כבויה: הכלים מתחלפים רק כשאתם בוחרים בהם.
+@id	ui.auto_switch_not_saved	הבחירה להחליף כלים באמצעות העט ומשטח המגע לא נשמרה: {error}
+@id	ui.auto_switch_on	החלפה אוטומטית פועלת: העט בוחר בכלי עט, והקלדה או משטח המגע מניחים אותו.
+@id	ui.auto_switch_tip	כשהאפשרות פועלת, עט שנוגע בדף בוחר בעט האחרון שהיה בשימוש, והקלדה או לחיצה במשטח המגע מניחות אותו שוב.
+@id	ui.draw_with_touch	ציור במגע
+@id	ui.draw_with_touch_off	ציור במגע כבוי: אצבע מזיזה את הדף, ורק עט מצייר.
+@id	ui.draw_with_touch_on	ציור במגע פועל: אצבע מציירת עם הכלי שנבחר.
+@id	ui.draw_with_touch_tip	כשהאפשרות פועלת, אצבע מציירת עם הכלי שנבחר. כשהיא כבויה, אצבע מזיזה את הדף ורק עט מצייר, כך שיד שמונחת על המסך אינה משאירה דיו.
+@id	ui.recognised_line	צויר כקו ישר. ביטול פעולה מחזיר את מה שציירתם.
+@id	ui.recognised_rectangle	צויר כמלבן. ביטול פעולה מחזיר את מה שציירתם.
+@id	ui.recognised_ellipse	צויר כאליפסה. ביטול פעולה מחזיר את מה שציירתם.
+@id	ui.recognised_triangle	צויר כמשולש. ביטול פעולה מחזיר את מה שציירתם.
+@id	ui.ink_replay_2	הפעלה חוזרת\nשל דיו
+@id	ui.ink_replay_tip	צייר שוב את הדיו של הדף, קו אחר קו, בסדר שבו צויר. הדף אינו משתנה.
+@id	ui.ink_replay_title	הפעלה חוזרת של דיו
+@id	ui.replay_restart	התחל מחדש
+@id	ui.replay_previous	הקו הקודם
+@id	ui.replay_previous_tip	קו אחד אחורה
+@id	ui.replay_pause	השהה
+@id	ui.replay_pause_tip	השהה (Space)
+@id	ui.replay_play	הפעל
+@id	ui.replay_play_tip	הפעל (Space)
+@id	ui.replay_next	הקו הבא
+@id	ui.replay_next_tip	קו אחד קדימה
+@id	ui.replay_speed	מהירות {speed}x
+@id	ui.replay_speed_tip	שנה את המהירות: 0.5x, 1x, 2x, 4x
+@id	ui.replay_count	{shown} מתוך {total} קווים
+@id	ui.replay_close_tip	עצור את ההפעלה החוזרת וחזור לדף (Escape)
+@id	ui.replay_order_note	הקווים חוזרים בסדר שבו צוירו, כל אחד במהירות אחידה: NoteCraft שומר את הסדר, לא את הזמנים.
+@id	ui.replay_nothing_to_replay	בדף זה אין דיו להפעלה חוזרת.
+@id	ui.tabs_layout_tip	הצג את המקטעים של מחברת זו כלשוניות צבעוניות לרוחב החלק העליון של הדף. העץ נשאר בחלונית הצדדית.
+@id	ui.tabs_layout_on	המקטעים מוצגים כלשוניות מעל הדף.
+@id	ui.tabs_layout_off	המקטעים מוצגים בעץ בלבד.
+@id	ui.section_group_tab	{name} (קבוצה)
+@id	ui.this_group_has_no_sections	בקבוצה זו אין מקטעים.
+@id	ui.this_section_has_no_pages_yet	במקטע זה אין עדיין דפים.
+@id	ui.colour_dark_red	אדום כהה
+@id	ui.colour_red	אדום
+@id	ui.colour_orange	כתום
+@id	ui.colour_yellow	צהוב
+@id	ui.colour_light_green	ירוק בהיר
+@id	ui.colour_green	ירוק
+@id	ui.colour_light_blue	כחול בהיר
+@id	ui.colour_blue	כחול
+@id	ui.colour_dark_blue	כחול כהה
+@id	ui.colour_purple	סגול
+@id	ui.colour_bright_green	ירוק עז
+@id	ui.colour_turquoise	טורקיז
+@id	ui.colour_pink	ורוד
+@id	ui.colour_gray	אפור
+@id	ui.font_colour	צבע גופן
+@id	ui.font_colour_tip	צבע את המילים שנבחרו, או את מה שתקלידו בהמשך
+@id	ui.text_highlight_colour	צבע סימון טקסט
+@id	ui.text_highlight_colour_tip	סמן את המילים שנבחרו בצבע סימון, או את מה שתקלידו בהמשך
+@id	ui.automatic_colour	אוטומטי
 @id	ui.cut	גזור
 @id	ui.cut_2	גזור
 @id	ui.cut_the_selection	גזור את הבחירה
@@ -220,6 +520,8 @@
 @id	ui.delete_columns_2	מחק עמודות \n
 @id	ui.delete_ellipsis	מחק...
 @id	ui.delete_file	מחק קובץ
+@id	ui.delete_ink	מחק דיו
+@id	ui.delete_ink_tip	מחק את הדיו שנבחר
 @id	ui.delete_notebook	מחק מחברת
 @id	ui.delete_notebook_2	מחק מחברת...
 @id	ui.delete_notebook_title_and_everything_inside_it	למחוק את המחברת "{title}" ואת כל מה שבתוכה?
@@ -285,6 +587,11 @@
 @id	ui.format_background_2	רקע של פורמט \n
 @id	ui.format_for_this_page	פורמט לדף זה
 @id	ui.format_painter	מברשת עיצוב
+@id	ui.click_in_the_words_whose_formatting_to_copy	לחצו בתוך המילים שאת העיצוב שלהן תרצו להעתיק
+@id	ui.pick_the_words_to_give_that_formatting	בחרו את המילים שיקבלו את העיצוב הזה
+@id	ui.format_painter_keeps_painting_until_escape	מברשת העיצוב ממשיכה לפעול עד הקשה על Escape
+@id	ui.format_painter_put_down	מברשת העיצוב כובתה
+@id	ui.format_painter_tip	העתק את העיצוב שבמיקום הסמן אל המילים הבאות שתבחרו. לחצו פעמיים כדי להמשיך להחיל עיצוב עד הקשה על Escape.
 @id	ui.forward	קדימה
 @id	ui.forward_to_the_page_after_alt_right	מעבר לדף הבא (Alt+Right)
 @id	ui.fountain_pen	עט נובע
@@ -305,6 +612,13 @@
 @id	ui.hide_page_title	הסתר כותרת דף
 @id	ui.hide_the_page_source	הסתר את מקור הדף
 @id	ui.hide_the_page_title	הסתר כותרת דף
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	הצמד תיבות לרשת הדף בעת הזזה או שינוי גודל. החזיקו את Alt כדי למקם תיבה בחופשיות.
+@id	ui.snap_to_grid	הצמד לרשת
+@id	ui.sort_ascending_2	מיין\nבסדר עולה
+@id	ui.sort_descending_2	מיין\nבסדר יורד
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	מיין את השורות לפי העמודה שבה נמצא הסמן, מ-א' עד ת' ומ-1 עד 9. שורת הכותרת נשארת למעלה.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	מיין את השורות לפי העמודה שבה נמצא הסמן, מ-ת' עד א' ומ-9 עד 1. שורת הכותרת נשארת למעלה.
+@id	ui.the_rows_are_already_in_that_order	השורות כבר מסודרות בסדר הזה
 @id	ui.highlight	סימון
 @id	ui.highlighter	מסמן טקסט
 @id	ui.history	היסטוריה
@@ -385,6 +699,8 @@
 @id	ui.make_subpage	הפוך לעמוד משנה
 @id	ui.make_the_page_larger	הגדלת הדף
 @id	ui.make_the_page_smaller	הקטנת הדף
+@id	ui.making_a_printout_of_name	יוצר הדפסה של {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	יוצר הדפסה של {name}: עמוד {done} מתוך {total}
 @id	ui.markdown	Markdown
 @id	ui.match_case	התאמת אותיות גדולות/קטנות
 @id	ui.math	מתמטיקה
@@ -432,6 +748,7 @@
 @id	ui.new_notebook	מחברת חדשה
 @id	ui.new_notebook_2	מחברת חדשה...
 @id	ui.new_page	דף חדש
+@id	ui.new_section_button	+ מקטע חדש
 @id	ui.new_page_2	דף חדש...
 @id	ui.new_page_cmd_n	דף חדש (Cmd+N)
 @id	ui.new_page_ctrl_n	דף חדש (Ctrl+N)
@@ -472,6 +789,7 @@
 @id	ui.page_locked_read_only	הדף ננעל לקריאה בלבד
 @id	ui.page_unlocked	נעילת הדף בוטלה
 @id	ui.page_unlocked_reopen_to_edit	נעילת הדף בוטלה. פתחו אותו מחדש כדי לערוך.
+@id	ui.notebook_details	פרטי המחברת
 @id	ui.notebooks_and_pages_in_their_own_columns	מחברות ודפים בעמודות נפרדות
 @id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	מחברות וסעיפים בעמודה אחת, דפים בעמודה הבאה
 @id	ui.notebooks_folder_folder	תיקיית מחברות: {folder}
@@ -563,7 +881,11 @@
 @id	ui.plain	רגיל
 @id	ui.plain_text	טקסט רגיל
 @id	ui.pressure_sensitivity_now_of_100	רגישות ללחץ {now} מתוך 100
+@id	ui.pressure_sensitivity_tip	עד כמה העט מגיב ללחץ: בערך גבוה, נגיעה קלה מניחה יותר דיו
 @id	ui.pressure_sensitivity_unavailable	רגישות ללחץ אינה זמינה
+@id	ui.pressure_unavailable_tip_linux	טרם התקבלו בחלון זה קריאות לחץ מהעט. ב-Linux, השתמשו בלוח עט התומך בלחץ בסשן Wayland.
+@id	ui.pressure_unavailable_tip_other	טרם התקבלו בחלון זה קריאות לחץ מהעט. השתמשו בעט התומך בלחץ.
+@id	ui.pressure_unavailable_tip_windows	טרם התקבלו בחלון זה קריאות לחץ מהעט. השתמשו בעט התומך בלחץ כש-Windows Ink מופעל.
 @id	ui.previous	הקודם
 @id	ui.previous_match_shift_enter	התאמה קודמת (Shift+Enter)
 @id	ui.printout_is_available_for_pdf_and_office_documents	הדפסה זמינה למסמכי PDF ו-Office.
@@ -595,6 +917,12 @@
 @id	ui.removed_notebook_from_the_known_notebooks_list	הסר מחברת מרשימת המחברות המוכרות
 @id	ui.rename	שנה שם
 @id	ui.rename_ellipsis	שנה שם...
+@id	ui.it_is_in_place_now	הוא נמצא כעת ב-{place}
+@id	ui.move_or_copy_title_to	העבר או העתק את "{title}" אל:
+@id	ui.moved	הועבר
+@id	ui.move	העבר
+@id	ui.move_or_copy	העבר או העתק
+@id	ui.move_or_copy_ellipsis	העבר או העתק...
 @id	ui.renamed	שם שונה
 @id	ui.rendered_svg_preview	תצוגה מקדימה של SVG שהודמה
 @id	ui.repair_icon	תקן סמל
@@ -614,11 +942,15 @@
 @id	ui.rub_out_whatever_the_pointer_passes_over	מחק את כל מה שהסמן עובר עליו
 @id	ui.rule_line_colour_not_built	צבע קווי רשת (לא בנוי)
 @id	ui.ruled	משורטט
+@id	ui.save_picture_as	שמור תמונה בשם...
+@id	ui.take_out_of_box	הוצא מהתיבה
 @id	ui.save_picture_2	שמור תמונת \n
 @id	ui.saved	נשמר
 @id	ui.saved_copies_of_this_page	עותקים שמורים של דף זה
+@id	ui.saved_picture_as_path	התמונה נשמרה בשם: {path}
 @id	ui.saved_the_drawing_as_a_picture_path	הציור נשמר כתמונה: {path}
 @id	ui.saved_time	{time} נשמר
+@id	ui.saving	שומר...
 @id	ui.search	חפש
 @id	ui.search_all_pages	חפש בכל הדפים
 @id	ui.section	מקטע
@@ -647,6 +979,7 @@
 @id	ui.show_the_notebooks_folder	הצג תיקיית מחברות
 @id	ui.show_the_page_at_100	הצג את הדף ב-100%
 @id	ui.show_the_page_source	הצג את מקור הדף
+@id	ui.show_the_ribbon_ctrl_f1	הצג את הרצועה (Ctrl+F1)
 @id	ui.show_the_strokes	הצג את הקווים
 @id	ui.size_kb	{size} KB
 @id	ui.size_pt	{size} pt
@@ -731,6 +1064,8 @@
 @id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	לא ניתן להעביר את זה לסל המחסלים. לא נמחק דבר.
 @id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	פעולה זו אינה מוחקת מחברות או דפים. היא אינה ניתנת לביטול.
 @id	ui.this_file_will_be_opened_by_its_associated_application	הקובץ ייפתח באמצעות היישום המשויך אליו.
+@id	ui.this_is_the_first_page	זהו הדף הראשון
+@id	ui.this_is_the_last_page	זהו הדף האחרון
 @id	ui.this_notebook_s_recycle_bin_is_empty	סל המחסלים של המחברת הזו ריק.
 @id	ui.this_page	דף זה
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	דף זה מכיל סימון ש-NoteCraft עדיין לא עורך, ולכן הוא מוצג כפי שהוא נקרא.
@@ -811,14 +1146,84 @@
 @id	ui.welcome_notebook_add_yes	כן, הוסף
 @id	ui.welcome_notebook_add_no	לא, לא עכשיו
 @id	ui.welcome_notebook_action_failed	לא ניתן לעדכן את מחברת הברוכים הבאים: {error}
+@id	ui.welcome_notebook_update_title	לעדכן את מחברת הברוכים הבאים?
+@id	ui.welcome_notebook_update_body	מחברת ברוכים הבאים חדשה זמינה בגרסה זו (גרסה {version}). העותק שלכם שונה, ולכן העדכון יחליף אותו.
+@id	ui.welcome_notebook_update	עדכן
+@id	ui.welcome_notebook_keep_mine	שמור את שלי
 @id	ui.welcome_wizard_back	הקודם
 @id	ui.welcome_wizard_finish	סיום
 @id	ui.welcome_wizard_done_title	תודה
 @id	ui.welcome_wizard_done_body	NoteCraft מוכן לשימוש. הבחירות שלכם נשמרו. ההגדרה הזו תופיע שוב רק אחרי איפוס ההעדפות.
+@id	ui.kept_in_this_tab	נשמר בלשונית זו
+@id	ui.session_only_storage_notice	הערות לסשן בלבד: השינויים ייעלמו כשתטענו מחדש או תסגרו את הלשונית הזו.
+@id	ui.session_storage_guard_failed	לא ניתן היה להפעיל אזהרה בעת סגירת הלשונית. העתיקו את ההערות שלכם לפני טעינה מחדש או סגירה של הלשונית.
+@id	ui.table_align_left	יישור\nלשמאל
+@id	ui.table_align_left_tip	יישר את המילים לצד השמאלי של התא
+@id	ui.table_align_center	מרכז
+@id	ui.table_align_center_tip	מקם את המילים באמצע התא
+@id	ui.table_align_right	יישור\nלימין
+@id	ui.table_align_right_tip	יישר את המילים לצד הימני של התא
+@id	ui.table_shading	הצללה
+@id	ui.table_shading_tip	צבע מאחורי התאים שנבחרו
+@id	ui.list_the_tagged_notes_and_go_to_them	הצג את ההערות המתויגות ועבור אליהן
+@id	ui.tags_summary	סיכום תגיות
+@id	ui.close_the_tags_summary	סגור את סיכום התגיות
+@id	ui.tags_look_in	חפש ב:
+@id	ui.tags_scope_this_page	דף זה
+@id	ui.tags_scope_this_section	מקטע זה
+@id	ui.tags_scope_this_notebook	מחברת זו
+@id	ui.tags_scope_all_notebooks	כל המחברות
+@id	ui.tags_only_unchecked_to_do_items	רק פריטי "לעשות" שלא סומנו
 @id	ui.update_prompt.available	{app} {version} זמין עם התכונות החדשות ותיקוני השגיאות האחרונים.
 @id	ui.check_for_updates_hint	בודק ב-GitHub אם יש גרסה חדשה בכל הפעלה של NoteCraft, וכשלוחצים על בדיקת עדכונים. ההורדה וההתקנה מתבצעות רק אחרי לחיצה על עדכון והפעלה מחדש.
 @id	ui.update_check_off_at_start	לא לבדוק עדכונים בהפעלה
 @id	ui.update_check_not_saved	לא ניתן לשמור את הגדרת העדכונים: {error}
+@id	ui.open_the_releases_page	פתח את דף הגרסאות
+@id	ui.update_checking	מחפש גרסה חדשה יותר…
+@id	ui.update_up_to_date	NoteCraft מעודכן. הגרסה העדכנית ביותר היא {version}.
+@id	ui.update_downloading_of	מוריד את NoteCraft {version}: {done} מתוך {total} MB…
+@id	ui.update_downloading	מוריד את NoteCraft {version}: {done} MB…
+@id	ui.update_verifying	בודק את ההורדה של NoteCraft {version} מול סכום הביקורת שפורסם…
+@id	ui.update_restarting	NoteCraft {version} מוכן. NoteCraft ייסגר כעת כדי להתקין אותו, ואז יופעל מחדש.
+@id	ui.update_handed	NoteCraft {version} הורד ונפתח במתקין התוכנות של המערכת.
+@id	ui.update_manual	NoteCraft {version} יצא, אך לא ניתן להתקין אותו מכאן במחשב זה. הורידו אותו מדף הגרסאות.
+@id	ui.update_manual_this_build	גרסה זו אינה יכולה להתקין עדכונים בעצמה. הגרסה העדכנית ביותר זמינה בדף הגרסאות.
+@id	ui.update_failed	העדכון נכשל: {reason}
+@id	ui.panning_hand_2	יד\nלהזזה
+@id	ui.drag_to_move_around_the_page	גררו כדי לנוע בדף
+@id	ui.insert_table	הוסף טבלה
+@id	ui.insert_table_2	הוסף טבלה…
+@id	ui.number_of_columns	מספר עמודות
+@id	ui.number_of_rows	מספר שורות
+@id	ui.table_size_limits	עמודות: 1 עד {columns}. שורות: 1 עד {rows}.
+@id	ui.delete_table_2	מחק\nטבלה
+@id	ui.take_the_whole_table_out	הסר את הטבלה כולה
+@id	ui.put_the_caret_in_a_table_first	מקמו תחילה את הסמן בטבלה
+@id	ui.deleted_the_table	הטבלה נמחקה
+@id	ui.align_left_ctrl_l	יישר לשמאל (Ctrl+L)
+@id	ui.center	מרכז
+@id	ui.align_right_ctrl_r	יישר לימין (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	יישור חל על פסקה או על כותרת
+@id	ui.the_paragraph_follows_its_words_again	הפסקה מיושרת שוב לפי כיוון הקריאה של המילים שבה
+@id	ui.aligned_left	יושר לשמאל
+@id	ui.centred	ממורכז
+@id	ui.aligned_right	יושר לימין
+@id	ui.point_at_the_page_without_drawing_on_it	הצבע על הדף בלי לצייר עליו
+@id	ui.laser_pointer_put_down	מצביע הלייזר כובה
+@id	ui.rule_line_colour	צבע קווי השורות
+@id	ui.automatic_rule_lines	קווים אוטומטיים
+@id	ui.the_lines_are_colour	צבע הקווים בדף הוא {colour}
+@id	ui.the_lines_are_the_theme_s_own_colour	הקווים בדף בצבע של ערכת הנושא
+@id	ui.colour_lines	קווים בצבע {colour}
+@id	ui.rotate_right_90	סובב ימינה 90°
+@id	ui.rotate_left_90	סובב שמאלה 90°
+@id	ui.flip_horizontal	הפוך אופקית
+@id	ui.flip_vertical	הפוך אנכית
+@id	ui.this_picture_cannot_be_turned_here	לא ניתן לסובב או להפוך תמונה זו
+@id	ui.rotated_the_picture	התמונה סובבה
+@id	ui.flipped_the_picture	התמונה הופכה
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	התמונה סובבה. הדיו בדף נשאר במקומו
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	התמונה הופכה. הדיו בדף נשאר במקומו
 @id	ui.update_prompt.newest_available	{app} {version} היא הגרסה העדכנית ביותר הזמינה.
 @id	ui.update_prompt.by_developer	מאת {developer}
 @id	ui.update_prompt.version_change	מ-v{from} ל-{to}
@@ -832,15 +1237,238 @@
 @id	ui.update_prompt.update_and_restart	עדכון והפעלה מחדש
 @id	ui.update_prompt.downloading	מוריד ומתקין את העדכון…
 @id	ui.update_prompt.close	סגירה
+@id	ui.appearance_and_language	מראה ושפה
 @id	ui.notebooks_folder	תיקיית המחברות
 @id	ui.notebooks_folder_hint	מחברות שכבר נמצאות בתיקייה שתבחר ייפתחו עכשיו. מחברות חדשות ייווצרו שם מההפעלה הבאה. דבר לא יועבר.
 @id	ui.notebooks_folder_current	NoteCraft שומר מחברות חדשות ב-{folder}.
+@id	ui.window_native_only	חלונות הערות נוספים זמינים באפליקציית שולחן העבודה. בדפדפן או באפליקציה לנייד, פתחו לשונית או דף אחרים במקום זאת.
+@id	ui.window_conflict_title	דף זה שונה במקום אחר
+@id	ui.window_conflict_detail	השינויים שלא נשמרו עדיין כאן. שמרו אותם כדף חדש, או בטלו אותם וטענו מחדש את הדף החדש יותר. יש לפתור זאת לפני סגירת החלון.
+@id	ui.window_keep_copy	שמור את העריכות שלי כדף חדש
+@id	ui.window_reload	בטל את העריכות שלי וטען מחדש
+@id	ui.window_quick_title	הערות מהירות - NoteCraft
+@id	ui.window_new_tip	פתח את הדף הנוכחי בחלון אחר (Ctrl+M)
+@id	ui.window_quick_tip	צור הערה מהירה קבועה (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	חלון ההערה הזה אינו זמין בתהליכון העיבוד.
 @id	ui.change_notebooks_folder	שינוי תיקיית המחברות...
 @id	ui.use_the_default_notebooks_folder	שימוש בתיקייה ברירת המחדל
 @id	ui.choose_the_notebooks_folder	בחירת תיקיית המחברות
 @id	ui.notebooks_folder_changed	תיקיית המחברות עכשיו היא {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	לא ניתן לשמור את תיקיית המחברות: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	לא ניתן לפתוח את תיקיית המחברות: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	תוכנה אחרת שינתה את הדף הזה. טענו אותו מחדש ואז הכתיבו שוב.
+@id	voice.at_the_end_of_the_page_24302b0e	בסוף הדף
+@id	voice.at_your_cursor_e3b613bb	במיקום הסמן
+@id	voice.browse_c1b20f52	עיון…
+@id	voice.cannot_create_the_voice_cache_error_05777284	לא ניתן ליצור את מטמון הקול: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	לא ניתן למצוא את תיקיית ההגדרות המקומית.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	לא ניתן לפתוח את הגדרות המיקרופון: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	לא ניתן לקרוא את הדף מהדיסק. טענו אותו מחדש ואז הכתיבו שוב.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	לא ניתן לקרוא את מקור הדף: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	לא ניתן לאתר את מטמון הקול: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	לא ניתן לשמור את הגדרות ההכתבה: {error}
+@id	voice.check_your_setup_b61b421a	בדקו את ההגדרות
+@id	voice.chinese_15dc1886	סינית
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	בחרו מיקום סמן בתוך המילים של הפסקה, מחוץ לסימני עיצוב.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	בחרו מיקום סמן מחוץ לסימני עיצוב.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	בחרו פסקה לפני ההוספה.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	בחרו פסקה ללא קוד מוטבע או משוואות לפני ההכתבה.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	בחרו תוכנה ומודל כדי לסיים.
+@id	voice.choose_a_speech_model_f18c2ce5	בחירת מודל דיבור
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	בחרו את מזהה הדיבור ומודל כדי להתחיל להכתיב.
+@id	voice.choose_whisper_cli_db09c1c2	בחירת whisper-cli
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	לחצו במקום שבו המילים צריכות להופיע ובחרו שוב "הוסף".
+@id	voice.detect_automatically_25a36033	זיהוי אוטומטי
+@id	voice.dictate_3eaff69c	הכתב
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	הכתב במיקום הסמן, או בסוף הדף
+@id	voice.dictated_words_8c96e44a	מילים שהוכתבו
+@id	voice.dictation_2a7fe421	הכתבה
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	ההכתבה תומכת כרגע בפסקאות, כותרות, ציטוטים וטקסט של רשימות.
+@id	voice.dictation_discarded_2159761f	ההכתבה בוטלה.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	ההכתבה נוספה. Ctrl+Z מבטל אותה.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	ההכתבה פועלת במחשב זה באמצעות whisper.cpp. בחרו את תוכנת whisper-cli שלה ומודל דיבור שהורדתם. NoteCraft לעולם אינו מוריד אותם ולעולם אינו שולח שמע לשום מקום.
+@id	voice.dictation_setup_6be1e51d	הגדרת הכתבה…
+@id	voice.dictation_setup_b70a0aa8	הגדרת הכתבה
+@id	voice.discard_36fff63c	בטל
+@id	voice.dismiss_70afe9ef	סגור
+@id	voice.done_e9b450d1	סיום
+@id	voice.done_editing_b4938456	סיום עריכה
+@id	voice.dutch_334a85f1	הולנדית
+@id	voice.enter_or_shortcut_25ef81f2	Enter או {shortcut}
+@id	voice.esc_1f7a4f9e	מקש Esc
+@id	voice.finish_dictating_0f7d9f4b	סיים הכתבה
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	סיים הכתבה (Enter). Esc מבטל.
+@id	voice.finishing_90218af7	מסיים…
+@id	voice.found_bbba8413	נמצא
+@id	voice.french_44389f6a	צרפתית
+@id	voice.german_da91388c	גרמנית
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	שמענו אתכם. הצליל החזק ביותר: {decibels} dB.
+@id	voice.insert_here_1fe34d33	הוסף כאן
+@id	voice.insert_on_this_page_f7f93d5b	הוסף בדף זה
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	הוסיפו או בטלו תחילה את המילים שהוכתבו
+@id	voice.italian_485b57ad	איטלקית
+@id	voice.japanese_9239c22d	יפנית
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	שמרו את תיקיית ההגדרות מחוץ למחברות לפני הפעלת ההכתבה.
+@id	voice.korean_dec66c5b	קוריאנית
+@id	voice.language_89b86ab0	שפה
+@id	voice.listening_dc353487	מאזין
+@id	voice.loading_the_model_45a4f448	טוען את המודל…
+@id	voice.microphone_24280537	מיקרופון
+@id	voice.microphone_level_7b9bf79a	עוצמת המיקרופון
+@id	voice.microphone_settings_2a04af24	הגדרות מיקרופון
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	מודלים ששמם מסתיים ב-.en מבינים אנגלית בלבד.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	לא התקבל שמע מהמיקרופון. בדקו את המיקרופון שנבחר ואת הרשאת המיקרופון של המערכת.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	עדיין אין צליל מהמיקרופון. ודאו שנבחר המיקרופון הנכון ושהוא אינו מושתק.
+@id	voice.no_speech_was_recognized_7ff9a913	לא זוהה דיבור.
+@id	voice.not_found_475c8486	לא נמצא
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft לא שומע את המיקרופון שלכם. ודאו שהוא מחובר ואינו מושתק, שהמיקרופון הנכון נבחר בהגדרת ההכתבה, ושמערכת {system} מאפשרת לאפליקציות שולחן עבודה להשתמש בו.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft לא הצליח לשמור את הדף, ולכן הוא עדיין לא יוסיף אליו מילים שהוכתבו.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	פתחו דף כדי להכתיב לתוכו.
+@id	voice.open_system_microphone_settings_11e3ebb5	פתח את הגדרות המיקרופון של {system}
+@id	voice.page_view_6a49efac	תצוגת דף
+@id	voice.portuguese_23882c57	פורטוגזית
+@id	voice.preview_going_place_2eeaa180	תצוגה מקדימה, יתווסף {place}
+@id	voice.ready_to_insert_place_7f3f4d09	מוכן להוספה {place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	הזיהוי ארך זמן רב מדי. מודל קטן יותר, כמו base או tiny, מהיר יותר.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	תוכנת הזיהוי (whisper-cli)
+@id	voice.refresh_56e3badc	רענן
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	פתחו מחדש את האפליקציה כדי להתחיל רצף יעדים חדש.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	חזרו לתצוגת הדף לפני ההכתבה.
+@id	voice.say_something_9aa1505d	אמרו משהו…
+@id	voice.shortcut_e2012dea	קיצור מקשים
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	הצג את המילים לבדיקה לפני הוספתן
+@id	voice.spanish_8df7f1b3	ספרדית
+@id	voice.speech_model_3c5f0bfe	מודל דיבור
+@id	voice.starting_the_microphone_26a22bd2	מפעיל את המיקרופון…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	עברו חזרה לתצוגת הדף כדי להכתיב.
+@id	voice.system_default_9d8d3808	ברירת המחדל של המערכת
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	הקישו {shortcut} כדי להתחיל ושוב כדי לסיים, או החזיקו אותו בזמן שאתם מדברים.
+@id	voice.test_microphone_49e76fed	בדוק מיקרופון
+@id	voice.test_recognizer_f042c45f	בדוק את מזהה הדיבור
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	המחשב לא עמד בקצב בזמן ההקלטה. נסו שוב; אם זה ממשיך לקרות, סגירת אפליקציות עמוסות יכולה לעזור.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	הטיוטה המוצגת אינה הגרסה שאושרה. בדקו אותה שוב לפני ההוספה.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	המיקרופון שולח שמע, אך הוא שקט. בדקו מתגי השתקה וודאו שנבחר המיקרופון הנכון.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	הדף השתנה בזמן שדיברתם. לחצו במקום שבו המילים צריכות להופיע ובחרו שוב "הוסף".
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	הדף או הסמן השתנו, ולכן המילים נוספו במקום שבו נמצא הסמן כעת. Ctrl+Z מבטל אותן.
+@id	voice.the_page_closed_fc708395	הדף נסגר.
+@id	voice.the_paragraph_closed_868b6d17	הפסקה נסגרה.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	מזהה הדיבור והמודל פועלים.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	מזהה הדיבור אינו מוגדר כראוי. פתחו את הגדרת ההכתבה כדי לבדוק את התוכנה ואת המודל.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	מזהה הדיבור, המודל, השפה, המיקרופון וקיצור המקשים שמשמשים להכתבה לדפים.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	מטמון הקול נמצא בתוך מחברת. בחרו תיקיית הגדרות מקומית מחוץ למחברות.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	המילים ארוכות מ-64 KiB. קצרו אותן לפני ההוספה.
+@id	voice.there_are_no_words_to_insert_d397d6a5	אין מילים להוספה.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	המילים האלה נועדו לדף "{title}"
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	המילים האלה נועדו לדף "{title}". בחרו "הוסף בדף זה" כדי להוסיף אותן כאן במקום זאת.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	המילים האלה יהפכו לתגית דף. ערכו את סימון התגית לפני ההוספה.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	מיקום סמן זה אינו יכול לשמר את הטקסט הקיים. לחצו מתחת לדף כדי להוסיף את המילים בסופו במקום זאת.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	פורמט דף זה עדיין אינו יכול לשמר את המילים האלה כלשונן. ערכו את הפיסוק בטיוטה, או העתיקו את הטיוטה לפני שתבטלו אותה.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	דף זה מיועד כאן לקריאה בלבד, ולכן ההכתבה אינה יכולה לכתוב בו.
+@id	voice.try_again_042c862e	נסה שוב
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	נסו שוב, קצת יותר קרוב למיקרופון.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	מאיפה להשיג את whisper-cli ומודל
+@id	voice.your_system_3a1356ff	המערכת שלכם
+@id	voice.layout_would_shift	הוספה זו תזיז את פריסת הפסקה או הטבלה. הוסיפו שורה אחת, או לחצו מתחת לדף כדי להוסיף את המילים בסופו.
+@id	voice.target_changed_review_required	הדף או הסמן השתנו. בדקו את המילים ובחרו "הוסף" כדי להשתמש במיקום הנוכחי.
+@id	voice.multiline_needs_line_end	שורות מרובות דורשות שהסמן יהיה בסוף פסקה. עברו לשם, או לחצו מתחת לדף כדי להוסיף את המילים בסופו.
+@id	ui.merge_cells	מזג\nתאים
+@id	ui.merge_cells_tip	הפוך את התאים שנבחרו לתא אחד. המילים שבהם נשמרות, לפי סדר הקריאה.
+@id	ui.split_cells	פצל\nתאים
+@id	ui.split_cells_tip	פצל את התא הממוזג שבו נמצא הסמן חזרה לתאים שלו. המילים שבו נשארות בתא הראשון.
+@id	ui.pick_two_or_more_cells_to_merge	בחרו שני תאים או יותר למיזוג: גררו עליהם תחילה.
+@id	ui.these_cells_cannot_be_merged	לא ניתן למזג תאים אלה.
+@id	ui.the_cells_are_merged	התאים מוזגו.
+@id	ui.this_cell_is_not_merged	תא זה אינו תא ממוזג.
+@id	ui.the_merged_cell_is_split	התא הממוזג פוצל.
+@id	ui.account	חשבון
+@id	ui.account_signed_out	אינכם מחוברים, ואין צורך להתחבר.
+@id	ui.account_no_account_needed	NoteCraft אינו דורש חשבון. המחברות שלכם הן תיקיות במחשב זה, והכול פועל בלי להתחבר.
+@id	ui.account_no_online_services	גרסה זו אינה מתחברת לשום שירות מקוון: אין חשבונות להוסיף, לחבר או להתנתק מהם. מחברות מקוונות עדיין לא נבנו.
+@id	ui.your_name_on_your_changes	השם שלכם על השינויים שלכם
+@id	ui.your_name_on_your_changes_hint	כששם שמור כאן, כל דף שתשנו מעתה ירשום אותו, כך ש"היסטוריה > חיפוש לפי מחבר" יוכל למצוא את הדפים שלכם. השם נשמר בהגדרות של מחשב זה ונכתב בדפים שאתם משנים, כך שעותק של דף נושא אותו איתו. דפים ששונו קודם לכן שומרים את מה שהיה בהם.
+@id	ui.your_name	שם
+@id	ui.keep_this_name	שמור שם זה
+@id	ui.keep_no_name	אל תשמור שם
+@id	ui.your_changes_are_marked_name	השינויים שלכם מסומנים בשם {name}.
+@id	ui.your_changes_are_marked_with_no_name	השינויים שלכם מסומנים ללא שם.
+@id	ui.find_by_author	חיפוש\nלפי מחבר
+@id	ui.find_by_author_tip	הצג את הדפים שכל אדם שינה
+@id	ui.hide_authors	הסתר\nמחברים
+@id	ui.hide_authors_tip	הסתר את שמות מי ששינו דף מתחת לכותרת שלו. השמות נשארים בדף.
+@id	ui.who_changed_a_page_is_hidden	שמות מי ששינו דף מוסתרים. הדפים עדיין שומרים את השמות.
+@id	ui.who_changed_a_page_is_shown_under_its_title	שמות מי ששינו דף מוצגים מתחת לכותרת שלו.
+@id	ui.find_by_author_title	חיפוש לפי מחבר
+@id	ui.find_by_author_hint	דף רושם את שמו של כל אדם ששמר בו שינוי עם שם שמור ב"קובץ > חשבון". בחרו שם כדי לראות את הדפים שלו.
+@id	ui.no_page_keeps_a_name_yet	אף דף במחברות הפתוחות עדיין אינו שומר שם. שמרו שם ב"קובץ > חשבון", והדפים שתשנו מאותו רגע ישמרו אותו.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	מחבר לא ידוע ({n})
+@id	ui.unknown_author_tip	דפים שלא שונו באף שמירה עם שם: נכתבו לפני ששמות נשמרו, יובאו, או שונו על ידי תוכנה אחרת.
+@id	ui.pages_changed_by_name	דפים ששונו על ידי {name}
+@id	ui.pages_whose_author_is_unknown	דפים שהמחבר שלהם אינו ידוע
+@id	ui.back_to_the_names	חזרה לשמות
+@id	ui.changed_by_names	שונה על ידי {names}
+@id	ui.changed_by_names_last_by_name	שונה על ידי {names}; לאחרונה על ידי {name}
+@id	ui.stickers	מדבקות
+@id	ui.stickers_tip	הוסף מדבקה לדף
+@id	ui.stickers_gallery	מדבקות
+@id	ui.sticker_star	מדבקת כוכב
+@id	ui.sticker_heart	מדבקת לב
+@id	ui.sticker_check	מדבקת סימן וי
+@id	ui.sticker_smile	מדבקת פרצוף מחייך
+@id	ui.sticker_sun	מדבקת שמש
+@id	ui.sticker_lightbulb	מדבקת נורה
+@id	ui.sticker_warning	מדבקת אזהרה
+@id	ui.sticker_question	מדבקת שאלה
+@id	ui.sticker_flower	מדבקת פרח
+@id	ui.sticker_trophy	מדבקת גביע
+@id	ui.sticker_rainbow	מדבקת קשת בענן
+@id	ui.sticker_pin	מדבקת נעץ
+@id	ui.cannot_add_the_sticker_error	לא ניתן להוסיף את המדבקה: {error}
+@id	ui.added_the_name_sticker	נוספה: {name}.
+@id	ui.meeting_details_tip	הוסף לדף את פרטי הפגישה מקובץ לוח שנה
+@id	ui.meeting_details_title	פרטי פגישה
+@id	ui.meetings_from_file	פגישות מקובץ לוח השנה {file}
+@id	ui.meeting_details_privacy	NoteCraft רק קורא את הקובץ הזה. הוא אינו מתחבר לשום שירות לוח שנה ואינו שולח דבר לשום מקום.
+@id	ui.previous_day	היום הקודם
+@id	ui.next_day	היום הבא
+@id	ui.no_meetings_on_this_day	אין פגישות ביום זה.
+@id	ui.meeting_details_preview	מה יתווסף לדף:
+@id	ui.insert_meeting_details	הוסף פרטים
+@id	ui.choose_another_calendar_file	בחר קובץ לוח שנה אחר
+@id	ui.choose_a_calendar_file	בחירת קובץ לוח שנה
+@id	ui.calendar_files	קובצי לוח שנה
+@id	ui.meeting_details_added	פרטי הפגישה נוספו לדף.
+@id	ui.meeting_file_too_large	קובץ לוח השנה הזה גדול מכדי לקרוא אותו.
+@id	ui.meeting_file_has_no_events	קובץ זה אינו מכיל אירועים ש-NoteCraft יכול לקרוא. האם זהו קובץ iCalendar (.ics)?
+@id	ui.meeting_file_unreadable_error	לא ניתן לקרוא את קובץ לוח השנה: {error}
+@id	ui.meeting_to	עד
+@id	ui.meeting_with_no_title	פגישה ללא כותרת
+@id	ui.meeting_when	מתי
+@id	ui.meeting_where	איפה
+@id	ui.meeting_link	קישור
+@id	ui.meeting_organizer	מארגן
+@id	ui.meeting_participants	משתתפים
+@id	ui.meeting_recurrence	חוזרת
+@id	ui.meeting_repeats	כן, זוהי אחת מהפגישות בסדרה
+@id	ui.meeting_repeats_not_followed	כן, בתבנית ש-NoteCraft אינו מציג; זוהי הפגישה הראשונה בסדרה
+@id	ui.meeting_agenda	סדר יום
+@id	ui.dock_to_desktop_tip	הפוך את החלון לעמודה צרה בצד המסך, שנשארת מעל חלונות אחרים, כדי לרשום הערות לצדם. לחיצה נוספת מחזירה אותו.
+@id	ui.the_window_is_docked	מעוגן בצד ימין של המסך. חלונות אחרים אינם מוזזים הצידה; לחיצה נוספת על "עגן לשולחן העבודה" מחזירה את החלון.
+@id	ui.the_window_is_undocked	החלון חזר למצבו הקודם.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	גודל המסך אינו ידוע כאן, ולכן לא ניתן לעגן את החלון.
+@id	ui.back_to_notes	חזרה להערות
+@id	ui.recycle_bin_explainer	דפים, מקטעים וקבוצות מקטעים שתמחקו ממתינים כאן. שחזרו פריט כדי להחזיר אותו למקומו.
+@id	ui.recycle_bin_deleted_from	נמחק {when} מ-{place}
+@id	ui.recycle_bin_deleted_at	נמחק {when}
+@id	ui.delete_permanently_ellipsis	מחק לצמיתות...
+@id	ui.add_page_empty_hint	בחרו "הוסף דף" למעלה כדי ליצור דף.
+@id	ui.search_scope_all_notebooks	מחפש בכל המחברות. Enter פותח את הדף שנבחר; החצים למעלה ולמטה בוחרים.
+@id	ui.all_sections	כל המקטעים
+@id	ui.reset_zoom	אפס תקריב
+@id	ui.new_version_title	NoteCraft {version} זמין
+@id	ui.new_version_body	הגרסה המותקנת היא NoteCraft {current}. הגרסה העדכנית ביותר נמצאת בדף הגרסאות.
+@id	ui.new_version_open_releases	פתח את דף הגרסאות
+@id	ui.new_version_later	לא עכשיו
 @id	ui.template_study_guide	מדריך לימוד
 @id	ui.template_category_mine	התבניות שלי
 @id	ui.template_meeting_notes	הערות פגישה
@@ -853,6 +1481,16 @@
 @id	ui.template_project_overview	סקירת פרויקט
 @id	ui.template_college_ruled	משובץ שורות
 @id	ui.template_weekly_planner	מתכנן שבועי
+@id	ui.insert_space_tip	גררו בדף למטה כדי להוסיף מקום, או למעלה כדי להסיר אותו
+@id	ui.insert_space_how	גררו למטה במקום שבו תרצו עוד מקום, או למעלה כדי להסיר מקום. Esc מניח את הכלי.
+@id	ui.pen_keys_typing	הקלדה (Alt+0)
+@id	ui.pen_keys_picked	עט {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	גיליון נתונים: GridCraft אינו מותקן
+@id	ui.redo_stroke	החזר\nקו
+@id	ui.put_back_the_stroke_undo_stroke_took_back	החזר את הקו שבוטל באמצעות "בטל קו"
+@id	ui.version_and_updates	גרסה ועדכונים
+@id	ui.you_are_running_version	הגרסה המותקנת היא NoteCraft {version}.
+@id	ui.check_for_updates	בדיקת עדכונים
 @id	ui.template_category_business	עסקים
 @id	ui.template_pale_yellow_page	דף צהוב בהיר
 @id	ui.template_mint_page	דף מנטה
@@ -865,12 +1503,401 @@
 @id	ui.template_cats_page	חתולים
 @id	ui.template_dogs_page	כלבים
 @id	ui.template_bows_page	פפיונים
+@id	ui.set_picture_as_background	הגדר תמונה כרקע
 @id	ui.template_leaves_rtl_page	עלים (RTL)
 @id	ui.template_cats_rtl_page	חתולים (RTL)
 @id	ui.template_butterflies_rtl_page	פרפרים (RTL)
+@id	ui.picture_background_needs_own_box	העבירו את התמונה או ההדפסה לתיבה משלה לפני הצמדתה
+@id	ui.make_background_editable	הפוך את {name} לניתן לעריכה
+@id	ui.bullet_library	ספריית תבליטים
+@id	ui.numbering_library	ספריית מספור
+@id	ui.list_none	ללא
 @id	ui.template_arabesque_page	ארבסקה
 @id	ui.template_arabesque_edge_ltr_page	ארבסקה (edge)
 @id	ui.template_arabesque_edge_rtl_page	ארבסקה (edge, RTL)
+@id	ui.proofing	הגהה
+@id	ui.proofing_add_dictionaries	הוסף מילונים…
+@id	ui.proofing_add_dictionaries_tip	פתח את התיקייה שבה NoteCraft מחפש גם מילוני Hunspell (.aff ו-.dic) ואוצרות מילים של MyThes (th_*.dat)
+@id	ui.proofing_automatic	אוטומטי
+@id	ui.proofing_automatic_is	אוטומטי: {language}
+@id	ui.proofing_dictionaries_folder	שימו מילונים ב-{folder}
+@id	ui.proofing_dictionaries_opened	התיקייה {folder} נפתחה. מילונים שיונחו בה יימצאו בפעם הבאה שהשפות יוצגו ברשימה.
+@id	ui.proofing_language	שפה
+@id	ui.proofing_language_tip	בחר את השפה שבה נבדק האיות, בנפרד משפת הממשק של NoteCraft
+@id	ui.proofing_language_chosen	האיות נבדק ב{language}
+@id	ui.proofing_languages_looking	מחפש מילונים…
+@id	ui.proofing_no_dictionaries	לא נמצאו מילונים במחשב זה.
+@id	ui.spelling	איות
+@id	ui.spelling_tip	בדוק את האיות בדף זה ועבור על המילים השגויות (F7)
+@id	ui.spelling_add	הוסף למילון
+@id	ui.spelling_add_tip	הוסף מילה זו למילון האישי שלכם, כך שלא תסומן שוב לעולם
+@id	ui.spelling_added	{word} נוספה למילון שלכם
+@id	ui.spelling_cannot_add	לא ניתן היה להוסיף את המילה למילון שלכם
+@id	ui.spelling_change	שנה
+@id	ui.spelling_change_tip	החלף מילה זו בהצעה הראשונה
+@id	ui.spelling_change_all	שנה הכל
+@id	ui.spelling_change_all_tip	החלף מילה זו בהצעה הראשונה בכל מקום בדף
+@id	ui.spelling_change_to	שנה את {word} ל-{with}
+@id	ui.spelling_changed	{word} שונתה ל-{with}
+@id	ui.spelling_changed_all	{word} שונתה ל-{with} ב-{count} מקומות
+@id	ui.spelling_close_tip	סגור את חלונית האיות
+@id	ui.spelling_count	מילים שגויות ב{language}: {count}
+@id	ui.spelling_dictionary_unreadable	לא ניתן היה לקרוא את המילון: {why}
+@id	ui.spelling_from_dictionary	נבדק באמצעות המילון ל{language} שבמחשב זה
+@id	ui.spelling_from_native	נבדק באמצעות בודק האיות {checker} עבור {language}
+@id	ui.spelling_go_to_word	עבור אל {word}
+@id	ui.spelling_how_to_add	הוסיפו את השפה בהגדרות המערכת, או שימו מילון Hunspell עבורה בתיקיית המילונים שלכם.
+@id	ui.spelling_ignore	התעלם
+@id	ui.spelling_ignore_tip	התעלם ממילה זו בכל מקום עד לסגירת NoteCraft
+@id	ui.spelling_ignored	מתעלם מ-{word}
+@id	ui.spelling_no_dictionary	אין במחשב זה מילון עבור {language}, ולכן האיות אינו נבדק.
+@id	ui.spelling_no_suggestions	אין הצעות
+@id	ui.spelling_none	לא נמצאו שגיאות איות ב{language}.
+@id	ui.spelling_not_checked	האיות אינו נבדק עבור {language}, שנכתבת ללא רווחים בין מילים.
+@id	ui.spelling_not_in_dictionary	לא במילון:
+@id	ui.spelling_other_script	מילים בכתבים אחרים אינן נבדקות מול {language}: {count}
+@id	ui.spelling_page_locked	לא ניתן לשנות דף זה כאן
+@id	ui.spelling_suggestions	הצעות:
+@id	ui.spelling_word_moved	המילה הזו השתנתה מאז שנבדקה; בדקו שוב
+@id	ui.thesaurus	אוצר מילים
+@id	ui.thesaurus_tip	מצא מילים אחרות למילה שבמיקום הסמן (Shift+F7)
+@id	ui.thesaurus_close_tip	סגור את אוצר המילים
+@id	ui.thesaurus_found	{word}: {count} משמעויות
+@id	ui.thesaurus_how_to_add	שימו אוצר מילים של MyThes (th_*_v2.dat) עבור השפה בתיקיית המילונים שלכם.
+@id	ui.thesaurus_insert	הוסף
+@id	ui.thesaurus_insert_word	הוסף את {word} במקום המילה שבדף
+@id	ui.thesaurus_look_up	חפש
+@id	ui.thesaurus_look_up_word	חפש את {word}
+@id	ui.thesaurus_none	אין במחשב זה אוצר מילים עבור {language}.
+@id	ui.thesaurus_nothing	לא נמצא דבר עבור {word}
+@id	ui.thesaurus_put_caret	מקמו את הסמן בתוך מילה, או כתבו מילה למעלה.
+@id	ui.thesaurus_unreadable	לא ניתן היה לקרוא את אוצר המילים: {why}
+@id	ui.thesaurus_word	מילה
+@id	transcribe.title	תמלול
+@id	transcribe.tip	סקרו תמליל משמע מקומי והוסיפו אותו לדף
+@id	transcribe.local_requirements	NoteCraft כולל את Whisper ואת מודל הדיבור שלו. קובצי WAV, FLAC, MP3 ו-Ogg בגודל של עד 64 MiB נשארים במכשיר זה.
+@id	transcribe.bundle_missing	בעותק זה של NoteCraft חסרים קובצי התמלול הלא-מקוון. השתמשו בחבילת שולחן העבודה המלאה.
+@id	transcribe.page_audio	שמע שמצורף לדף זה
+@id	transcribe.no_audio	לדף זה אין קובצי שמע מצורפים נתמכים.
+@id	transcribe.browse_audio	בחר קובץ שמע
+@id	transcribe.audio_files	קובצי שמע
+@id	transcribe.language	שפה (auto או קוד שפה)
+@id	transcribe.start	התחל תמלול
+@id	transcribe.choose_audio	בחרו הקלטה תחילה.
+@id	transcribe.preparing	מכין את מזהה הדיבור המקומי ואת השמע...
+@id	transcribe.recognizing	מתמלל את השמע באופן מקומי...
+@id	transcribe.review	סקרו את המקטעים לפני ההוספה. ניתן לתקן כאן את המילים.
+@id	transcribe.time_unavailable	חותמת זמן אינה זמינה
+@id	transcribe.editable_page	פתחו דף הניתן לעריכה כדי להוסיף תמליל.
+@id	transcribe.desktop_required	תמלול שמע מוקלט זמין באפליקציית שולחן העבודה הארוזה.
+@id	transcribe.no_transcript	אין תמליל להוספה.
+@id	transcribe.invalid_path	לא ניתן היה לקרוא את נתיב ההקלטה.
+@id	transcribe.page_changed	דף היעד השתנה. פתחו את התצוגה הניתנת לעריכה שלו כדי להוסיף את התמליל.
+@id	transcribe.inserted	התמליל נוסף יחד עם שמע המקור שלו.
+@id	ui.copy_link_to_paragraph	העתק קישור לפסקה
+@id	ui.link_to_paragraph_copied	הקישור לפסקה הועתק
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	הפסקה המקושרת כבר אינה בדף זה. הדף נפתח בראשו.
+@id	ui.notes_group	הערות
+@id	ui.linked_notes	הערות מקושרות
+@id	ui.linked_notes_tip	כתבו הערות שקשורות לדף אינטרנט, לקובץ או לדף שאתם קוראים, ופתחו שוב את המקור מאוחר יותר
+@id	ui.linked_notes_no_source	הקלידו או הדביקו תחילה כתובת אינטרנט, קובץ או קישור של NoteCraft.
+@id	ui.linked_notes_no_such_file	הקובץ הזה אינו נמצא במחשב זה.
+@id	ui.linked_notes_no_such_page	קישור NoteCraft זה אינו מוביל לדף במחברת פתוחה.
+@id	ui.linked_notes_started	הערות מקושרות הופעלו: מה שתכתבו מקושר אל {source}
+@id	ui.linked_notes_stopped	הערות מקושרות הופסקו
+@id	ui.linked_notes_choose_file	בחירת הקובץ שההערות שלכם עוסקות בו
+@id	ui.linked_notes_linking_to	מקשר הערות אל {source}
+@id	ui.linked_notes_stop	הפסק לרשום הערות מקושרות
+@id	ui.linked_notes_about	בחרו את מה שאתם קוראים. כל עוד "הערות מקושרות" פועל, כל פסקה שתכתבו מקושרת אליו, כך שתוכלו לפתוח אותו שוב מכאן.
+@id	ui.linked_notes_source_hint	כתובת אינטרנט, קובץ או קישור של NoteCraft
+@id	ui.linked_notes_source	מקור
+@id	ui.linked_notes_browse	חפש קובץ…
+@id	ui.linked_notes_start	התחל לרשום הערות מקושרות
+@id	ui.linked_notes_on_this_page	הערות מקושרות בדף זה
+@id	ui.linked_notes_none	אף פסקה בדף זה אינה מקושרת למקור.
+@id	ui.linked_notes_open_source	פתח את {source}
+@id	ui.linked_notes_open	פתח מקור
+@id	ui.linked_notes_unlink	הסר קישור
+@id	ui.section_lock_save_first	לא ניתן היה לשמור את הדף הפתוח במקטע זה, ולכן המקטע לא ננעל.
+@id	ui.section_lock_failed	לא ניתן היה לנעול את המקטע.
+@id	ui.section_protected	המקטע מוגן בסיסמה וננעל.
+@id	ui.section_wrong_password	הסיסמה שגויה. יש הבדל בין אותיות גדולות לקטנות בסיסמאות.
+@id	ui.section_unlocked	נעילת המקטע בוטלה.
+@id	ui.section_password_changed	הסיסמה של המקטע שונתה.
+@id	ui.section_password_removed	הסיסמה של המקטע הוסרה.
+@id	ui.section_password_no_section	פתחו מקטע תחילה.
+@id	ui.sections_locked_after_idle	מקטעים מוגנים ננעלו לאחר פרק זמן ללא פעילות.
+@id	ui.password_protect_section	הגן על מקטע זה בסיסמה
+@id	ui.password_protect_about	כל התוכן במקטע מוצפן בסיסמה זו. כל עוד הוא נעול, הדפים, התמונות והגרסאות הקודמות שלו אינם קריאים בשום מקום במחשב זה, בגיבויים או בחיפוש.
+@id	ui.change_section_password	שנה סיסמה
+@id	ui.change_section_password_about	הזינו את הסיסמה הנוכחית, ואז את החדשה פעמיים.
+@id	ui.remove_section_password	הסר סיסמה
+@id	ui.remove_section_password_about	נעילת המקטע תבוטל והוא יישמר כמקטע רגיל, שניתן לקרוא אותו ללא סיסמה.
+@id	ui.lock_section_left_open	נעל מקטע מוגן
+@id	ui.lock_section_left_open_about	מקטע זה נשאר לא נעול כאשר NoteCraft נסגר בפעם האחרונה. הזינו את הסיסמה שלו כדי לנעול אותו שוב.
+@id	ui.section_password	סיסמה
+@id	ui.confirm_section_password	אשר סיסמה
+@id	ui.old_section_password	סיסמה נוכחית
+@id	ui.new_section_password	סיסמה חדשה
+@id	ui.section_password_cannot_be_recovered	לא ניתן לשחזר סיסמה שנשכחה, ולא ניתן לפתוח את המקטע בלעדיה.
+@id	ui.section_password_empty	הזינו סיסמה.
+@id	ui.section_passwords_differ	הסיסמאות אינן תואמות.
+@id	ui.this_section_is_password_protected	מקטע זה מוגן בסיסמה.
+@id	ui.unlock_section	בטל נעילה
+@id	ui.password_protect_this_section_ellipsis	הגן על מקטע זה בסיסמה…
+@id	ui.lock_section	נעל מקטע
+@id	ui.change_password_ellipsis	שנה סיסמה…
+@id	ui.remove_password_ellipsis	הסר סיסמה…
+@id	ui.deleted_for_good_in_a_protected_section	למקטע זה יש סיסמה, ולכן מה שנמחק ממנו נמחק לצמיתות ואינו נשמר בסל המיחזור.
+@id	ui.section_password_button	סיסמה
+@id	ui.section_password_tip	הגן על המקטע הפתוח בסיסמה, או שנה את הסיסמה שלו.
+@id	ui.lock_all_sections	נעל הכל
+@id	ui.lock_all_sections_tip	נעל כל מקטע מוגן בסיסמה שאינו נעול.
+@id	ui.sections_locked_n	ננעל מקטע {n}.|ננעלו {n} מקטעים.
+@id	ui.review_section_group	מקטע
+@id	ui.search_spoken_words	מילים מדוברות
+@id	ui.search_spoken_words_tip	חפש גם במילים שנאמרו בהקלטות ובסרטונים, מתוך התמלילים שאושרו באמצעות "הוספה > תמלול". כבוי עד להפעלה.
+@id	ui.spoken_words_heading	נאמר בהקלטות
+@id	ui.spoken_result_tip	פתח את הדף בשורה שנאמרה ב-{time} ב-{recording}
+@id	ui.spoken_result_opened	נאמר ב-{time} ב-{recording}. הקישור להקלטה נמצא מעל התמליל.
+@id	ui.recordings_not_searchable_n	להקלטה {n} אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלה.|ל-{n} הקלטות אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלהן.
+@id	ui.customize_the_ribbon_ellipsis	התאמה אישית של הרצועה…
+@id	ui.customize_the_ribbon_hint	צרו קבוצות של הפקודות שאתם משתמשים בהן הכי הרבה, והציבו אותן בלשוניות שתבחרו.
+@id	ui.customize_the_ribbon	התאמה אישית של הרצועה
+@id	ui.customize_the_ribbon_about	הקבוצות שלכם מופיעות אחרי הקבוצות של הלשונית עצמה. כל לחצן עושה את מה שהלחצן המקורי שלו ברצועה עושה. דבר אינו משתנה עד שתשמרו.
+@id	ui.ribbon_groups_saved	הקבוצות של הרצועה נשמרו.
+@id	ui.no_custom_groups_yet	אין עדיין קבוצות משלכם.
+@id	ui.custom_group_commands_below	הצג את הפקודות של קבוצה זו למטה
+@id	ui.custom_group_name	שם הקבוצה
+@id	ui.custom_group_shown	מוצגת
+@id	ui.remove_custom_group	הסר קבוצה זו
+@id	ui.new_custom_group	קבוצה חדשה
+@id	ui.new_group_name	קבוצה חדשה
+@id	ui.commands_in_group	פקודות ב-{name}
+@id	ui.remove_command	הסר פקודה זו
+@id	ui.add_a_command	הוסף פקודה…
+@id	ui.reset_ribbon_groups	אפס
+@id	ui.reset_ribbon_groups_tip	הסר את כל הקבוצות שלכם: הרצועה כפי שהיא במקור.
+@id	ribbon_custom.paste	הדבק
+@id	ribbon_custom.paste_text_only	שמור טקסט בלבד
+@id	ribbon_custom.clear_formatting	ניקוי עיצוב
+@id	ribbon_custom.find_tags	חפש תגיות
+@id	ribbon_custom.meeting_details	פרטי פגישה
+@id	ribbon_custom.insert_table	הוסף טבלה
+@id	ribbon_custom.add_file	קובץ
+@id	ribbon_custom.add_picture	תמונה
+@id	ribbon_custom.add_printout	הדפסה
+@id	ribbon_custom.symbols	סמל
+@id	ribbon_custom.insert_space	הוספת מרווח
+@id	ribbon_custom.spelling	איות
+@id	ribbon_custom.thesaurus	אוצר מילים
+@id	ribbon_custom.check_accessibility	בדוק נגישות
+@id	ribbon_custom.page_versions	גרסאות הדף
+@id	ribbon_custom.recent_edits	עריכות אחרונות
+@id	ribbon_custom.next_unread	הבא שלא נקרא
+@id	ribbon_custom.find_by_author	חיפוש לפי מחבר
+@id	ribbon_custom.recycle_bin	סל המיחזור
+@id	ribbon_custom.quick_note	הערה מהירה
+@id	ribbon_custom.new_window	חלון חדש
+@id	ribbon_custom.dock_to_desktop	עגן לשולחן העבודה
+@id	ribbon_custom.always_on_top	תמיד בחזית
+@id	ribbon_custom.full_page	תצוגת דף מלא
+@id	ribbon_custom.immersive_reader	קורא אימרסיבי
+@id	ribbon_custom.page_templates	תבניות דף
+@id	ribbon_custom.send_page	שלח דף
+@id	ui.save_custom_groups	שמור
+@id	ui.live_captions_tip	הצג כתוביות של מה שהמיקרופון שומע, שמזוהות במחשב זה. דבר אינו נשמר אלא אם תוסיפו אותו.
+@id	ui.captions_desktop_required	כתוביות חיות דורשות את אפליקציית שולחן העבודה: גרסאות הדפדפן ו-Android אינן יכולות לפתוח את המיקרופון.
+@id	ui.captions_no_recogniser	לא הוגדר מזהה דיבור. הכתוביות משתמשות בתוכנת Whisper שמגיעה עם NoteCraft, או בזו שנבחרה בהגדרות ההכתבה.
+@id	ui.captions_nothing_to_insert	אין עדיין כתוביות להוספה.
+@id	ui.captions_finishing	המיקרופון נסגר. מסיים את המילים האחרונות…
+@id	ui.captions_microphone_closed	המיקרופון נסגר
+@id	ui.captions_opening_microphone	פותח את המיקרופון…
+@id	ui.captions_closing_microphone	סוגר את המיקרופון…
+@id	ui.captions_listening	מאזין למיקרופון
+@id	ui.captions_start	התחל
+@id	ui.captions_start_tip	פתח את המיקרופון שנבחר והצג כתוביות למה שהוא שומע
+@id	ui.captions_stop	עצור
+@id	ui.captions_stop_tip	סגור את המיקרופון עכשיו
+@id	ui.captions_default_microphone	מיקרופון ברירת המחדל
+@id	ui.captions_close_tip	סגור את הכתוביות: המיקרופון נסגר והכתוביות נמחקות
+@id	ui.captions_clear	נקה
+@id	ui.captions_copy	העתק
+@id	ui.captions_insert	הוסף לדף
+@id	ui.captions_insert_tip	הוסף את הכתוביות לדף במיקום הסמן, כטקסט רגיל
+@id	ui.captions_scope	הכתוביות מגיעות מהמיקרופון בלבד: צלילים ש-NoteCraft או אפליקציות אחרות מנגנים אינם מתומללים. המילים מזוהות במחשב זה, לא על ידי שירות, ואינן נשמרות אלא אם תוסיפו אותן.
+@id	ui.captions_problem	הכתוביות נעצרו: {problem}
+@id	ui.captions_set_up_recognition	הגדר זיהוי דיבור…
+@id	ui.captions_microphone_privacy	הגדרות פרטיות של המיקרופון…
+@id	ui.captions_press_start	לחצו על "התחל" כדי להציג כתוביות למה שהמיקרופון שומע.
+@id	ui.captions_words_appear	המילים מופיעות כמה שניות אחרי שנאמרו.
+@id	ui.captions_copied	הכתוביות הועתקו.
+@id	ui.preview_supported_types	דפים מוצגים עבור קובצי PDF, ועבור קובצי DOCX, XLSX ו-PPTX כאשר LibreOffice מותקן.
+@id	ui.document_preview	דפים
+@id	ui.read_only_text_extraction	טקסט לקריאה בלבד שנלקח מהמסמך.
+@id	ui.preview_missing_file	הקובץ אינו נמצא בתיקיית הדף
+@id	ui.preview_stopped	התצוגה המקדימה נעצרה לפני שהסתיימה
+@id	ui.preview_preparing	מכין את המסמך…
+@id	ui.preview_rendering	מעבד את עמוד {done} מתוך {total}…
+@id	ui.preview_cancel	ביטול
+@id	ui.preview_cancelled	התצוגה המקדימה נעצרה.
+@id	ui.preview_try_again	נסה שוב
+@id	ui.preview_failed	לא ניתן להציג מסמך זה: {why}
+@id	ui.preview_fallback	הטקסט שלו נמצא בלשונית הטקסט, או פתחו אותו באפליקציה המקושרת.
+@id	ui.preview_previous_page	העמוד הקודם
+@id	ui.preview_next_page	העמוד הבא
+@id	ui.preview_page_of	עמוד {page} מתוך {pages}
+@id	ui.preview_first_pages	מוצגים {shown} העמודים הראשונים מתוך {total}.
+@id	ui.preview_zoom_out	הקטן תקריב
+@id	ui.preview_zoom_in	הגדל תקריב
+@id	ui.preview_fit_width	התאם לרוחב
+@id	ui.screen_clipping	גזיר מסך
+@id	ui.screen_clipping_tip	בחר אזור במסך והוסף תמונה שלו לדף
+@id	ui.screen_clip_an_area	גזור אזור במסך
+@id	ui.screen_clip_capture_command	פקודת לכידה...
+@id	ui.screen_clip_desktop_required	גזיר מסך דורש את אפליקציית שולחן העבודה של NoteCraft. כאן, צלמו את המסך בכלי של המערכת, ואז הדביקו אותו לדף באמצעות Ctrl+V.
+@id	ui.screen_clip_bad_command	בפקודה זו יש מירכאה שלא נסגרה.
+@id	ui.screen_clip_no_tool	NoteCraft לא מצא כלי לצילום מסך במחשב זה. התקינו את GNOME Screenshot, Spectacle, grim עם slurp, Flameshot, maim או scrot, או הקלידו פקודת לכידה למטה.
+@id	ui.screen_clip_stopped	צילום המסך נעצר לפני שהסתיים.
+@id	ui.screen_clip_cannot_run	לא ניתן להפעיל את {program}: {error}
+@id	ui.screen_clip_too_large	הגזיר גדול מכדי להוסיף אותו לדף.
+@id	ui.screen_clip_not_a_picture	כלי הלכידה לא שמר תמונה: {error}
+@id	ui.screen_clip_pick_an_area	בחרו אזור במסך לגזירה. הקישו Escape בכלי הלכידה כדי לבטל.
+@id	ui.screen_clip_cancelled	גזיר המסך בוטל. הדף לא השתנה.
+@id	ui.screen_clip_timed_out	דבר לא נגזר במשך שתי דקות. הדף לא השתנה.
+@id	ui.screen_clip_nothing	לא נבחר אזור. הדף לא השתנה.
+@id	ui.screen_clip_page_changed	הדף השתנה בזמן גזירת המסך, ולכן הגזיר לא נוסף.
+@id	ui.screen_clip_alt	גזיר מסך
+@id	ui.screen_clip_inserted	נוסף גזיר מסך ({width} על {height})
+@id	ui.screen_clip_waiting_for_clipboard	ממתין לגזיר. בחרו אזור במסך, או לחצו על "ביטול".
+@id	ui.screen_clip_command_label	פקודת לכידה
+@id	ui.screen_clip_system_tool	השאירו ריק כדי להשתמש בכלי של מחשב זה: {command}
+@id	ui.screen_clip_no_system_tool	במחשב זה אין כלי לכידה ש-NoteCraft מכיר, ולכן נדרשת פקודה.
+@id	ui.screen_clip_command_explain	שימו את {file} במקום שבו הפקודה שומרת את התמונה; NoteCraft קורא אותה כשהפקודה מסתיימת. ללא {file}, NoteCraft ממתין שהפקודה תעתיק תמונה ללוח הגזירים.
+@id	ui.screen_clip_save	שמור
+@id	ui.screen_clip_save_and_clip	שמור וגזור
+@id	ui.screen_clip_command_saved	פקודת הלכידה נשמרה.
+@id	ui.playback_pause	השהה
+@id	ui.playback_play	הפעל
+@id	ui.playing_recording	מפעיל את {name} מ-{time}
+@id	ui.record_audio	הקלט\nשמע
+@id	ui.record_audio_tip	הקלט מהמיקרופון לקובץ לצד דף זה
+@id	ui.record_video	הקלט וידאו
+@id	ui.record_video_now	הקלט וידאו מהמצלמה
+@id	ui.record_video_tip	הקלט מהמצלמה לקובץ לצד דף זה
+@id	ui.recording_audio_already	שמע כבר מוקלט. עצרו אותו תחילה.
+@id	ui.recording_audio_now	מקליט שמע
+@id	ui.recording_audio_started	מקליט שמע. הערות שתכתבו עכשיו מקושרות לרגע הזה בהקלטה.
+@id	ui.recording_cannot_play	לא ניתן להפעיל הקלטה זו כאן: {error}
+@id	ui.recording_cannot_start	לא ניתן היה להתחיל להקליט: {error}
+@id	ui.recording_desktop_required	הקלטה דורשת את אפליקציית שולחן העבודה של NoteCraft. כאן, הקליטו באפליקציה של המכשיר, ואז צרפו את הקובץ לדף.
+@id	ui.recording_missing	ההקלטה שבמהלכה נכתבה הערה זו כבר אינה לצד הדף.
+@id	ui.recording_needs_an_editable_page	פתחו דף שניתן לערוך כדי להקליט לתוכו.
+@id	ui.recording_nothing	דבר לא הוקלט
+@id	ui.recording_nothing_kept	דבר לא הוקלט, ולכן הדף לא השתנה: {error}
+@id	ui.recording_opening_microphone	פותח את המיקרופון
+@id	ui.recording_pause	השהה
+@id	ui.recording_paused	מושהה
+@id	ui.recording_resume	המשך
+@id	ui.recording_saved	הוקלטו {length} לתוך {name}
+@id	ui.recording_saved_page_changed	הוקלט לתוך {name}, לצד הדף שלו. הדף הזה כבר אינו פתוח, ולכן הקישור לא נוסף.
+@id	ui.recording_saving	שומר את ההקלטה
+@id	ui.recording_stop	עצור
+@id	ui.recording_stopped_by_error	ההקלטה נעצרה: {error}. {length} שהוקלטו לפני כן נשמרים ומקושרים בדף.
+@id	ui.recording_title	הקלטה
+@id	ui.recording_untitled	הקלטה
+@id	ui.recording_video_already	וידאו כבר מוקלט. עצרו אותו תחילה.
+@id	ui.recording_video_now	מקליט וידאו
+@id	ui.recording_video_started	מקליט וידאו. הערות שתכתבו עכשיו מקושרות לרגע הזה בהקלטה.
+@id	ui.video_bad_command	בפקודה זו יש מירכאה שלא נסגרה.
+@id	ui.video_cannot_run	לא ניתן להפעיל את {program}: {error}
+@id	ui.video_command_explain	השאירו ריק כדי להשתמש ב-FFmpeg עם המצלמה והמיקרופון של מחשב זה. שימו את {file} במקום שבו הפקודה שומרת את הווידאו; NoteCraft עוצר את הפקודה בלחיצה על "עצור".
+@id	ui.video_command_label	פקודת הקלטה
+@id	ui.video_command_needs_file	הפקודה חייבת לכלול את {file} במקום שבו היא שומרת את הווידאו.
+@id	ui.video_command_save	שמור
+@id	ui.video_command_save_and_record	שמור והקלט
+@id	ui.video_command_saved	פקודת ההקלטה נשמרה.
+@id	ui.video_join_failed	FFmpeg לא הצליח לחבר את החלקים שהוקלטו.
+@id	ui.video_no_camera	לא נמצאה מצלמה.
+@id	ui.online_picture_title	תמונה מהאינטרנט
+@id	ui.online_picture_address	כתובת האינטרנט של התמונה
+@id	ui.online_picture_bad_address	זו אינה כתובת אינטרנט שתמונה יכולה להגיע ממנה. היא מתחילה ב-https:// ומציינת אתר.
+@id	ui.online_picture_explain	NoteCraft מוריד את התמונה פעם אחת, כשלוחצים על "הוסף", ושומר עותק לצד הדף, כך שהדף נפתח לאחר מכן גם ללא חיבור.
+@id	ui.online_picture_fetching	מוריד את התמונה...
+@id	ui.online_picture_failed	לא ניתן היה להוריד את התמונה: {why}
+@id	ui.online_picture_not_a_picture	הכתובת הזו אינה תמונה ש-NoteCraft יכול להציג (PNG, JPEG, GIF, WebP, BMP, SVG או JPEG XL).
+@id	ui.online_picture_too_large	התמונה גדולה מ-40 MB, ולכן היא לא נוספה.
+@id	ui.camera_picture_taking	מצלם תמונה במצלמה...
+@id	ui.camera_picture_no_ffmpeg	"ממצלמה" מצלם את התמונה באמצעות FFmpeg, שאינו מותקן. התקינו את FFmpeg, או צלמו את התמונה באפליקציית המצלמה והשתמשו ב"מקובץ".
+@id	ui.camera_picture_failed	המצלמה לא צילמה תמונה: {why}
+@id	ui.picture_on_its_way	תמונה כבר בדרך לדף.
+@id	ui.picture_not_inserted	התמונה לא נוספה.
+@id	ui.picture_source_desktop_required	כאן, צלמו או שמרו את התמונה באפליקציות של המכשיר, ואז השתמשו ב"תמונות > מקובץ".
+@id	ui.translate	תרגם
+@id	ui.translate_tip	תרגם את המילים שנבחרו, או את הדף כולו, לשפה אחרת. דבר אינו נשלח עד שתבחרו שירות תרגום ותלחצו על "תרגם".
+@id	ui.translate_selection	תרגם את הבחירה
+@id	ui.translate_page	תרגם דף
+@id	ui.translate_title_selection	תרגם את המילים שנבחרו
+@id	ui.translate_title_paragraph	תרגם פסקה זו
+@id	ui.translate_title_page	תרגם דף זה
+@id	ui.translate_into	אל
+@id	ui.translate_service	שירות תרגום
+@id	ui.translate_service_hint	לדוגמה: https://translate.example.org
+@id	ui.translate_key	מפתח, אם השירות מבקש
+@id	ui.translate_no_service	ל-NoteCraft אין שירות תרגום משלו. הקלידו כתובת של שירות שפועל כמו LibreTranslate: שירות ציבורי, או שירות שאתם מפעילים בעצמכם.
+@id	ui.translate_service_bad	זו אינה כתובת שאפשר לשלוח אליה מילים. השתמשו ב-https://, או ב-http:// עבור שירות במחשב זה.
+@id	ui.translate_will_send	לחיצה על "תרגם" שולחת את המילים האלה אל {host}, ולשום מקום אחר. דבר אינו משתנה עד שתבחרו מה לעשות עם התרגום.
+@id	ui.translate_send	שלח אל {host} ותרגם
+@id	ui.translate_busy	מתרגם...
+@id	ui.translate_preview	תרגום
+@id	ui.translate_replace	החלף את הבחירה
+@id	ui.translate_insert_below	הוסף למטה
+@id	ui.translate_copy	העתק
+@id	ui.translate_make_page	צור דף מתורגם
+@id	ui.translate_page_note	עותק של הדף נוצר במקטע זה, בשפה שנבחרה. דף זה נשאר כפי שהוא.
+@id	ui.translate_nothing	אין כאן מילים לתרגום.
+@id	ui.translate_service_said	שירות התרגום השיב: {why}
+@id	ui.translate_service_odd_answer	שירות התרגום השיב במשהו שאינו תרגום.
+@id	ui.translate_service_unreached	לא ניתן היה להתחבר לשירות התרגום: {why}
+@id	ui.translate_desktop_required	תרגום זמין בגרסת שולחן העבודה של NoteCraft.
+@id	ui.translate_page_made	נוצר "{title}", עותק מתורגם של הדף.
+@id	ui.translate_copied	התרגום הועתק ללוח הגזירים.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	החלף את הפסקה
+@id	ui.translation_group	תרגום
+@id	ui.video_player	וידאו
+@id	ui.video_player_waits	לחצו על "הפעל" כדי להפעיל את הווידאו כאן. דבר אינו נקרא עד אז.
+@id	ui.video_player_web_waits	לחצו על "הפעל" כדי להפעיל כאן את הווידאו מ-{host}. דבר אינו מורד עד אז.
+@id	ui.video_player_position	המיקום בווידאו. גררו כדי לעבור לרגע אחר.
+@id	ui.video_player_silent	אין קול: לווידאו אין פס קול, או ש-FFplay, שמגיע עם FFmpeg, לא נמצא.
+@id	ui.video_player_outside	פתח מחוץ ל-NoteCraft
+@id	ui.video_player_needs_ffmpeg	הפעלת וידאו ב-NoteCraft דורשת את FFmpeg, שאינו מותקן. התקינו את FFmpeg, או פתחו את הווידאו מחוץ ל-NoteCraft.
+@id	ui.video_player_unreadable	FFmpeg לא הצליח לקרוא את הווידאו הזה.
+@id	ui.video_no_recorder	NoteCraft מקליט וידאו באמצעות FFmpeg, שאינו מותקן. התקינו את FFmpeg, או הקלידו פקודת הקלטה למטה.
+@id	ui.video_recorder_stopped	מקליט הווידאו נעצר מעצמו.
+@id	ui.video_recording_command	פקודת הקלטה...
+@id	ui.ink_to_text	דיו לטקסט
+@id	ui.ink_to_text_2	דיו\nלטקסט
+@id	ui.ink_to_text_tip	הפוך את כתב היד שנבחר לטקסט שניתן לערוך. תחילה תבדקו את הטקסט; הדיו נשאר עד שתוסיפו אותו.
+@id	ui.ink_to_text_insert	הוסף טקסט
+@id	ui.ink_to_text_review	בדקו את הטקסט ותקנו אותו, או הקלידו את מה שכתוב בכתב היד. הדיו נשאר כפי שהוא עד שתוסיפו את הטקסט.
+@id	ui.ink_to_text_none_found	לא זוהה טקסט בכתב היד הזה.
+@id	ui.ink_to_text_language	קורא כתב יד באלפבית הלטיני, כמו אנגלית, צרפתית או ספרדית, במחשב זה. דבר אינו מועלה.
+@id	ui.ink_to_text_no_writing	אין כתב יד לקריאה: מסמן טקסט אינו נקרא ככתיבה.
+@id	ui.ink_to_text_pick_up_first	בחרו תחילה את כתב היד באמצעות "בחר" או "בחירה בלולאה", ואז בחרו "דיו לטקסט".
+@id	ui.ink_to_text_inserted	כתב היד הפך לטקסט. ביטול פעולה מחזיר את הדיו.
+@id	ui.ink_to_text_cannot_draw	לא ניתן היה להכין את כתב היד לקריאה: {error}
+@id	ui.ink_to_math	דיו למתמטיקה
+@id	ui.ink_to_math_2	דיו\nלמתמטיקה
+@id	ui.ink_to_math_tip	הפוך משוואה בכתב יד שנבחרה למשוואה שניתן לערוך. תחילה תבדקו ותתקנו אותה; הדיו נשאר עד שתוסיפו אותה.
+@id	ui.ink_to_math_insert	הוסף משוואה
+@id	ui.ink_to_math_review	בדקו את המשוואה, שכתובה ב-TeX, ותקנו כל סמל שזוהה בטעות, או הקלידו אותה. הדיו נשאר כפי שהוא עד שתוסיפו את המשוואה.
+@id	ui.ink_to_math_preview	כך היא תיראה:
+@id	ui.ink_to_math_nothing_yet	הקלידו את המשוואה למעלה כדי לראות אותה כאן.
+@id	ui.ink_to_math_inserted	כתב היד הפך למשוואה. ביטול פעולה מחזיר את הדיו.
+@id	ui.ink_to_math_language	קורא אותיות, ספרות וסימנים בכתב יד במחשב זה. כתבו שברים, שורשים ומבנים אחרים ב-TeX. דבר אינו מועלה.
+@id	ui.attach_page_changed	דף אחר נפתח לפני שהקובץ נוסף. פתחו את הדף והוסיפו את הקובץ שוב.
+@id	ui.search_in_handwriting	בכתב יד: {words}
 @id	ui.browse_new_folder	תיקייה חדשה
 @id	ui.page_menu_date_and_time	תאריך ושעה
 @id	ui.page_menu_attach_a_file	צירוף קובץ
@@ -880,19 +1907,387 @@
 @id	ui.date_time_format_invalid	תבנית לא תקינה
 @id	ui.date_time_format_save	שמירת תבניות
 @id	ui.date_time_formats	תבניות תאריך ושעה
+@id	ui.save_pens_for_other_devices	שמור עטים למכשירים אחרים
+@id	ui.load_saved_pens	טען עטים שמורים
+@id	ui.saved_the_pens_to_the_notebooks_folder	העטים נשמרו בתיקיית המחברות.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	העטים נטענו מתיקיית המחברות.
+@id	ui.the_pens_could_not_be_saved	לא ניתן היה לשמור את העטים: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	אין עטים שמורים בתיקיית המחברות.
+@id	ui.the_saved_pens_could_not_be_read	לא ניתן היה לקרוא את העטים השמורים, ולכן העטים שלכם לא השתנו.
+@id	ui.save_pens_tip	שומר את העטים שלכם בתיקיית המחברות, כך שתיקייה מסונכרנת מעבירה אותם למכשירים האחרים שלכם
+@id	ui.load_saved_pens_tip	מחליף את העטים שלכם בעטים שנשמרו בתיקיית המחברות
 @id	ui.browse_access_note	עדיין לא ניתנה ל-NoteCraft גישה לאחסון המשותף של הטלפון, ולכן אפשר לקרוא רק את התיקיות של NoteCraft. כדי לפתוח מחברות שנשמרות בכל מקום, למשל בתיקייה מסונכרנת, יש לאפשר גישה לכל הקבצים.
 @id	ui.browse_allow_access	אפשר גישה…
 @id	ui.browse_empty	אין כאן פריטים.
+@id	ui.browse_place_notebooks	מחברות
+@id	ui.browse_place_other	אחסון: {name}
+@id	ui.browse_place_phone	אחסון הטלפון
 @id	ui.browse_unreadable	לא ניתן לקרוא את התיקייה הזו: {error}
 @id	ui.browse_up	למעלה
 @id	ui.browse_use_this_folder	בחר תיקייה זו
+@id	ui.show_the_whole_message	הצג את ההודעה המלאה
 @id	ui.notebook_storage	אחסון מחברות
 @id	ui.local_notebook	מחברת מקומית
+@id	ui.expand_navigation_node	הרחב את {title}
+@id	ui.collapse_navigation_node	כווץ את {title}
+@id	ui.find_in_current_note	חפש בהערה הנוכחית
+@id	ui.find_on_this_page	חפש בדף זה
+@id	ui.search_prompt	הקלידו כדי למצוא הערות.
+@id	ui.copy_text_from_picture	העתק טקסט מתמונה
+@id	ui.copy_text_from_this_printout_page	העתק טקסט מעמוד זה של ההדפסה
+@id	ui.copy_text_from_all_printout_pages	העתק טקסט מכל עמודי ההדפסה
+@id	ui.copy_text	העתק טקסט
+@id	ui.choose_the_models_folder	בחירת תיקיית המודלים
+@id	ui.picture_text_reading	קורא את הטקסט שבתמונה...
+@id	ui.picture_text_reading_page_of	קורא את הטקסט של עמוד {done} מתוך {total}...
+@id	ui.picture_text_review	בדקו את הטקסט, שנו אותו אם תרצו, ואז העתיקו אותו.
+@id	ui.picture_text_none_found	לא נמצא טקסט בתמונה זו.
+@id	ui.picture_text_none_in_printout	לא נמצא טקסט בהדפסה זו.
+@id	ui.picture_text_not_set_up	זיהוי טקסט אינו מוגדר. הוא פועל במחשב זה עם שני קובצי מודל, text-detection.onnx ו-text-recognition.onnx. בחרו את התיקייה שמכילה אותם. דבר אינו מועלה.
+@id	ui.picture_text_failed	לא ניתן היה לקרוא את הטקסט: {error}
+@id	ui.picture_text_reading_stopped	הקריאה נעצרה לפני שהסתיימה
+@id	ui.picture_text_language	קורא טקסט מודפס באלפבית הלטיני, כמו אנגלית, צרפתית או ספרדית. התמונות שלכם נשארות כפי שהן.
+@id	ui.picture_text_copied	הטקסט הועתק ללוח הגזירים.
+@id	ui.picture_text_models_folder_incomplete	התיקייה הזו אינה מכילה את text-detection.onnx ואת text-recognition.onnx.
+@id	ui.image_text_detect	זהה טקסט
+@id	ui.image_text_hide	הסתר טקסט שזוהה
+@id	ui.image_text_none_yet	עדיין לא נקרא טקסט מתמונה זו.
+@id	ui.image_text_models_not_set	הגדירו תחילה את מודלי זיהוי הטקסט: בחרו את תיקיית מודלי ה-OCR ב"העתק טקסט מתמונה".
+@id	ui.image_text_detect_first	קראו תחילה את הטקסט: בחרו "זהה טקסט" בתמונה זו.
+@id	ui.save_ocr_file	שמור קובץ OCR זה
+@id	ui.image_text_convert_text	המר לטקסט
+@id	ui.image_text_convert_equation	המר למשוואה
+@id	ui.image_text_convert_permanent	(!) המר לצמיתות
+@id	ui.image_text_why_page_format	דורש החלטה לגבי פורמט הדף: הדף עדיין אינו שומר המרת טקסט.
+@id	ui.image_text_why_equation_model	דורש מודל נוסחאות: עדיין לא נבחר אף מודל.
+@id	ui.choose_the_ocr_models_folder	בחירת התיקייה עם מודלי זיהוי הטקסט
+@id	ui.picture_text_copy_failed	לא ניתן היה להעתיק את הטקסט ללוח הגזירים: {error}
+@id	ui.print	הדפס
+@id	ui.print_what	מה להדפיס
+@id	ui.print_this_page	דף זה
+@id	ui.print_this_section	כל הדפים במקטע זה
+@id	ui.print_paper	נייר
+@id	ui.print_portrait	לאורך
+@id	ui.print_landscape	לרוחב
+@id	ui.print_margins_mm	שוליים (מ"מ)
+@id	ui.print_top	למעלה
+@id	ui.print_right	ימין
+@id	ui.print_bottom	למטה
+@id	ui.print_left	שמאל
+@id	ui.print_fit_width	התאם לרוחב הנייר
+@id	ui.print_printer	מדפסת
+@id	ui.print_default_printer	מדפסת ברירת המחדל
+@id	ui.print_no_printers	לא נמצאו מדפסות. עדיין אפשר לשמור קובץ PDF.
+@id	ui.print_copies	עותקים
+@id	ui.print_drawing	מסדר את הדף...
+@id	ui.print_drawing_page_of	מסדר את עמוד {done} מתוך {total}...
+@id	ui.print_drawing_stopped	סידור הדף נעצר לפני שהסתיים
+@id	ui.print_failed	לא ניתן היה לסדר את הדף: {error}
+@id	ui.print_preview	תצוגה מקדימה לפני הדפסה
+@id	ui.print_previous_sheet	הגיליון הקודם
+@id	ui.print_next_sheet	הגיליון הבא
+@id	ui.print_sheet_of	גיליון {sheet} מתוך {total}
+@id	ui.print_cut_off	ההערה רחבה יותר מהנייר. מה שנמצא מעבר לשוליים הימניים לא יודפס. הפעילו את "התאם לרוחב הנייר" כדי להדפיס את כולה.
+@id	ui.print_send	הדפס
+@id	ui.print_sending	שולח למדפסת...
+@id	ui.print_sent	נשלח למדפסת.
+@id	ui.print_send_failed	המדפסת לא קיבלה את העבודה: {error}
+@id	ui.print_save_as_pdf	שמור כ-PDF
+@id	ui.print_saved_pdf	קובץ ה-PDF נשמר בשם {path}.
+@id	ui.print_could_not_save_pdf	לא ניתן היה לשמור את קובץ ה-PDF: {error}
+@id	ui.print_save_first	לא ניתן היה לשמור את הדף, ולכן הוא לא הודפס.
+@id	ui.print_default_printer_named	מדפסת ברירת המחדל ({name})
+@id	ui.print_finding_printers	מחפש מדפסות...
+@id	ui.print_sides	צדדים
+@id	ui.print_sides_as_set	לפי הגדרות המדפסת
+@id	ui.print_one_sided	חד-צדדי
+@id	ui.print_two_sided_long_edge	דו-צדדי, לאורך הקצה הארוך
+@id	ui.print_two_sided_short_edge	דו-צדדי, לאורך הקצה הקצר
+@id	ui.print_fit_printer_paper	כווץ לנייר של המדפסת אם אין לה גודל זה
+@id	ui.print_sending_sheet_of	שולח את גיליון {sheet} מתוך {total} למדפסת...
+@id	ui.print_job_stopped	עבודת ההדפסה נעצרה לפני שהסתיימה
+@id	ui.zoom_out_tip	הקטן את הדף (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	הגדל את הדף (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	רמת התקריב הנוכחית של הדף; בחרו רמה אחרת
+@id	ui.page_colour_tip	הצבע שמאחורי הדף
+@id	ui.rule_lines	קווי שורות
+@id	ui.custom_paper_mm	מותאם אישית, {w} x {h} מ"מ
+@id	ui.full_page_off_tip	מלא את כל החלון בדף (F11). הדף נשאר זהה; רק המחברות והדפים מוסתרים.
+@id	ui.full_page_on_tip	הצג שוב את המחברות והדפים (F11)
+@id	ui.zoom_level	רמת תקריב
+@id	ui.modify_named_tool	ערוך את {tool}
+@id	ui.thickness_now	עובי: {size}
+@id	ui.colour_now	צבע: {colour}
+@id	ui.delete_tool_confirm	להסיר את הכלי הזה מהמדף? הקווים שצויר בו בדפים יישארו.
+@id	ui.keep_tool	השאר את הכלי
+@id	ui.keep_tool_tip	השאר את הכלי על המדף
+@id	ui.delete_tool_ellipsis	מחק כלי...
+@id	ui.pressure_why	למה?
+@id	ui.pressure_on	לחץ פועל
+@id	ui.pressure_off	לחץ כבוי
+@id	ui.dark_grey	אפור כהה
+@id	ui.mid_grey	אפור בינוני
+@id	ui.light_grey	אפור בהיר
+@id	ui.pale_grey	אפור חיוור
+@id	ui.white	לבן
+@id	ui.dark_red	אדום כהה
+@id	ui.amber	ענבר
+@id	ui.pale_yellow	צהוב חיוור
+@id	ui.dark_green	ירוק כהה
+@id	ui.light_green	ירוק בהיר
+@id	ui.teal	טורקיז כהה
+@id	ui.aqua	תכלת
+@id	ui.navy	כחול נייבי
+@id	ui.sky_blue	כחול שמיים
+@id	ui.light_blue	כחול בהיר
+@id	ui.violet	סגול-כחלחל
+@id	ui.plum	שזיף
+@id	ui.pink	ורוד
+@id	ui.light_pink	ורוד בהיר
+@id	ui.brown	חום
+@id	ui.tan	חום בהיר
+@id	ui.orange_2	כתום
+@id	ui.purple_2	סגול
+@id	ui.magenta_2	מג'נטה
+@id	ui.current_page	הדף הנוכחי
+@id	ui.saved_version	גרסה שמורה
+@id	ui.saved_when	נשמר {when}
+@id	ui.the_page_as_it_is_now	הדף כפי שהוא כעת
+@id	ui.current_page_explainer	זהו הדף כפי שהוא כעת. בחרו גרסה שמורה ברשימה כדי לקרוא אותה כאן ולהשוות אותה לדף.
+@id	ui.saved_version_when	גרסה שמורה, {when}
+@id	ui.return_to_page	חזרה לדף
+@id	ui.stamp_tip_example	{what}. מוסיף: {example}
+@id	ui.date_and_time	תאריך ושעה
+@id	ui.this_picture	תמונה זו
+@id	ui.select_note_container	בחר מכל הערות
+@id	ui.this_box	תיבה זו
+@id	ui.lock_page_named	נעל את “{title}” לקריאה בלבד
+@id	ui.unlock_page_named	בטל נעילה של “{title}”
+@id	ui.name_options	אפשרויות {name}
+@id	ui.insert_a_picture_from	הוסף תמונה מ:
+@id	ui.start_from_an_equation	התחל ממשוואה
+@id	ui.font_mixed_tip	המילים שנבחרו משתמשות ביותר מגופן או גודל אחד
+@id	ui.font_default_tip	נעשה שימוש בגופן ובגודל של הדף עצמו
+@id	ui.paragraph_row	פסקה
+@id	ui.add_the_first_page	הוסף את הדף הראשון
+@id	ui.the_page_title_is_hidden	כותרת הדף מוסתרת. כבו את "תצוגה > הסתר כותרת דף" כדי להציג אותה.
+@id	ui.notebooks_switch	החלף מחברת
+@id	ui.notebooks_switch_hint	החצים למעלה ולמטה לבחירה, Enter לפתיחה, Escape כדי להישאר.
+@id	ui.copy_link_to_notebook	העתק קישור למחברת
+@id	ui.copy_link_to_section_group	העתק קישור לקבוצת המקטעים
+@id	ui.copy_link_to_section	העתק קישור למקטע
+@id	ui.paste_options	אופן ההדבקה
+@id	ui.keep_source_formatting	שמור על עיצוב המקור
+@id	ui.keep_text_only	שמור טקסט בלבד
+@id	ui.pasted_as_text	הודבק כטקסט
+@id	ui.it_is_at_the_top_of_its_box	הוא כבר בראש התיבה שלו.
+@id	ui.it_is_at_the_bottom_of_its_box	הוא כבר בתחתית התיבה שלו.
+@id	ui.page_cut_paste_it	“{title}” נגזר. הדביקו אותו בדף או במקטע.
+@id	ui.page_copied_paste_it	“{title}” הועתק. הדביקו אותו בדף או במקטע.
+@id	ui.the_page_held_is_no_longer_there	הדף שנגזר או הועתק כבר אינו קיים.
+@id	ui.a_page_cannot_go_inside_itself	לא ניתן להדביק דף בתוך עצמו.
+@id	ui.paste_page	הדבק דף
+@id	ui.the_copy_is_last_in_the_section	העותק נוצר בסוף המקטע: לא ניתן היה למקם אותו אחרי הדף הזה.
+@id	ui.this_section_group	קבוצת מקטעים זו
+@id	ui.this_section_group_name	קבוצת מקטעים זו ({name})
+@id	ui.sort_by	מיין לפי
+@id	ui.sort_best_match	ההתאמה הטובה ביותר
+@id	ui.sort_page_title	כותרת הדף
+@id	ui.sort_recently_changed	שונו לאחרונה
+@id	ui.the_note_container_is_selected	מכל ההערות נבחר. Ctrl+A שוב בוחר את הדף כולו.
+@id	ui.the_whole_page_is_selected	הדף כולו נבחר.
+@id	ui.this_page_has_one_note_container	בדף זה יש מכל הערות אחד.
+@id	ui.this_is_the_last_note_container	זהו מכל ההערות האחרון בדף.
+@id	ui.this_is_the_first_note_container	זהו מכל ההערות הראשון בדף.
+@id	ui.that_note_container_has_nothing_to_write_in	במכל הערות זה אין מקום לכתוב בו.
+@id	ui.print_the_page_ctrl_p	הדפס את הדף (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	הצג את הדף כפי שיודפס
+@id	ui.tags_group_by	קבץ לפי
+@id	ui.tags_group_tag_name	שם התגית
+@id	ui.tags_group_section	מקטע
+@id	ui.tags_group_page	דף
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	צור דף סיכום
+@id	ui.create_summary_page_hint	כתוב את השורות שמופיעות כאן בדף חדש במקטע זה, כל אחת עם קישור חזרה לדף שלה
+@id	ui.open_a_section_for_the_summary_page	פתחו מקטע תחילה: דף הסיכום ייווצר בו.
+@id	ui.tags_summary_page_title	סיכום תגיות
+@id	ui.summary_page_created	דף הסיכום נוצר, עם קישור חזרה לדף של כל שורה.
+@id	ui.up_to_name	למעלה אל {name}
+@id	ui.this_section_group_has_no_sections_yet	בקבוצת מקטעים זו אין עדיין מקטעים.
+@id	ui.no_sections_in_this_group_yet	אין עדיין מקטעים בקבוצה זו.
+@id	ui.add_the_first_section	הוסף את המקטע הראשון
+@id	ui.page_list_on_right	רשימת הדפים מימין
+@id	ui.page_list_on_right_tip	בפריסת הלשוניות, הצג את רשימת הדפים מימין לדף במקום משמאל
+@id	ui.page_list_on_the_right	רשימת הדפים נמצאת מימין לדף.
+@id	ui.page_list_on_the_left	רשימת הדפים נמצאת משמאל לדף.
+@id	ui.quick_notes	הערות מהירות
+@id	ui.quick_notes_row_hint	המקטע שבו נשמרות ההערות המהירות שלכם
+@id	ui.no_quick_notes_yet	אין עדיין הערות מהירות. ההערות המהירות שתיצרו יישמרו כאן.
+@id	ui.quick_notes_section	מקטע ההערות המהירות
+@id	ui.quick_notes_notebook	מחברת ההערות המהירות
+@id	ui.quick_notes_go_to	הערות מהירות חדשות נשמרות ב-{place}.
+@id	ui.quick_notes_go_to_the_default	הערות מהירות חדשות נשמרות במחברת ההערות המהירות.
+@id	ui.quick_notes_section_missing	המקטע שנבחר להערות מהירות כבר אינו קיים. בחרו מקטע אחר ב"קובץ > אפשרויות".
+@id	ui.quick_notes_section_hint	הערות מהירות שכבר נוצרו נשארות במקום שבו נשמרו.
+@id	ui.quick_notes_need_a_section	הערות מהירות נשמרות במקטע: בחרו אחד מהמקטעים ברשימה.
+@id	ui.open_quick_notes	פתח הערות מהירות
+@id	ui.always_use_a_template	השתמש תמיד בתבנית
+@id	ui.no_default_template	ללא תבנית: דפים ריקים
+@id	ui.section_template_missing_short	תבנית שכבר אינה קיימת
+@id	ui.template_for_new_pages	תבנית לדפים חדשים במקטע זה
+@id	ui.always_use_a_template_hint	"הוסף דף" ו-Ctrl+N יתחילו ממנה כאן. הדפים שכבר נמצאים במקטע אינם משתנים.
+@id	ui.section_template_is_gone	דף חדש: התבנית שממנה המקטע הזה מתחיל דפים כבר אינה קיימת, ולכן הדף ריק.
+@id	ui.new_pages_here_start_from	דפים חדשים במקטע זה מתחילים מ-{name}.
+@id	ui.new_pages_here_start_blank	דפים חדשים במקטע זה מתחילים ריקים.
+@id	ui.pages_picked	דפים שנבחרו: {count}. "העבר או העתק" לוקח את כולם יחד; לחיצה רגילה מבטלת את הבחירה.
+@id	ui.no_pages_picked	לא נבחרו דפים.
+@id	ui.move_or_copy_pages_to	העבר או העתק את {count} הדפים שנבחרו אל:
+@id	ui.pages_moved	דפים שהועברו: {count}.
+@id	ui.pages_copied	דפים שהועתקו: {count}.
+@id	ui.or_link_to_a_place_in_your_notebooks	או קשר למקום במחברות שלכם:
+@id	ui.find_a_notebook_section_or_page	חפש מחברת, מקטע או דף
+@id	ui.more_places_type_to_narrow	מקומות נוספים: הקלידו עוד מהשם כדי לצמצם את הרשימה.
+@id	ui.no_place_has_those_words	אין מחברת, מקטע או דף שמכילים את המילים האלה.
+@id	ui.pin_results	הצמד תוצאות
+@id	ui.pin_results_hint	השאר את התוצאות האלה לצד הדף בזמן שאתם פותחים אותן
+@id	ui.search_results	תוצאות חיפוש
+@id	ui.close_the_pinned_results	סגור את התוצאות המוצמדות
+@id	ui.pinned_results_about	“{query}” ב-{scope}: נמצאו {count}
+@id	ui.image_text_read_failed	לא ניתן היה לקרוא את הטקסט של התמונות. נסו שוב.
+@id	ui.eraser_stroke	מחק קווים
+@id	ui.eraser_small	מחק קטן
+@id	ui.eraser_medium	מחק בינוני
+@id	ui.eraser_large	מחק גדול
+@id	ui.eraser_now	מחק: {eraser}
+@id	ui.eraser_options	אפשרויות מחק
+@id	ui.eraser_chosen	{eraser} נבחר.
+@id	ui.rotate_ink	סובב
+@id	ui.rotate_ink_tip	סובב או שקף את הדיו שנבחר
+@id	ui.ink_restyled	הדיו שנבחר משתמש כעת בעט שנבחר.
+@id	ui.ink_turned	הדיו שנבחר סובב.
+@id	ui.group	קבץ
+@id	ui.group_tip	הפוך את התיבות והדיו שנבחרו לקבוצה אחת, שנבחרת ומוזזת כיחידה אחת
+@id	ui.grouped	קובץ: בחירה באחד בוחרת את כולם.
+@id	ui.pick_up_two_things_to_group	בחרו שתי תיבות או קווים או יותר כדי לקבץ אותם.
+@id	ui.ungroup	בטל קיבוץ
+@id	ui.ungroup_tip	הוצא את מה שנבחר מהקבוצה שלו, כך שכל חלק ייבחר שוב בנפרד
+@id	ui.ungrouped	הם כבר אינם מקובצים.
+@id	ui.pick_up_ink_first	בחרו תחילה דיו באמצעות "בחר" או "בחירה בלולאה".
+@id	ui.new_docked_window	חלון מעוגן חדש
+@id	ui.new_docked_window_tip	פתח דף זה בחלון שני המעוגן לצד המסך, והשאר חלון זה כפי שהוא
+@id	ui.merge_into_another_section	מזג לתוך מקטע אחר…
+@id	ui.merge_section	מזג מקטע
+@id	ui.merge_section_into	מזג את הדפים של {title} לתוך:
+@id	ui.merge_section_note	הם יתווספו אחרי הדפים שנמצאים שם, לפי הסדר שלהם, ואז {title} יוסר. עותק שלו כפי שהיה יועבר לסל המיחזור.
+@id	ui.section_merged	{title} מוזג לתוך {place}. דפים שהועברו: {count}.
+@id	ui.find_no_matches	אין התאמות בדף זה
+@id	ui.find_count	{current} מתוך {count}
+@id	ui.find_on_page_hint	מילים לחיפוש
+@id	ui.find_on_page_field	חפש בדף:
+@id	ui.find_previous	ההתאמה הקודמת
+@id	ui.find_previous_tip	המקום שנמצא לפני המקום הזה (Shift+F3)
+@id	ui.find_next	ההתאמה הבאה
+@id	ui.find_next_tip	המקום הבא שנמצא (F3)
+@id	ui.find_close	סגור חיפוש
+@id	ui.find_close_tip	סגור את סרגל החיפוש וחזור לדף (Escape)
+@id	ui.discard_ocr_edits	בטל את העריכות שלא נשמרו בקובץ OCR זה
+@id	ui.image_text_why_web	קריאת טקסט מתמונות עדיין אינה זמינה בגרסת הדפדפן.
+@id	ui.ribbon_display_options	אפשרויות תצוגה של הרצועה
+@id	ui.ribbon_more_commands	פקודות נוספות
+@id	ui.classic_ribbon	רצועה קלאסית
+@id	ui.simplified_ribbon	רצועה פשוטה
+@id	ui.full_screen_mode	מצב מסך מלא
+@id	ui.show_tabs_only	הצג לשוניות בלבד
+@id	ui.always_show_ribbon	הצג תמיד את הרצועה
+@id	ui.hide_quick_access_toolbar	הסתר את סרגל הגישה המהירה
+@id	ui.show_quick_access_toolbar	הצג את סרגל הגישה המהירה
+@id	ui.merge_formatting	מזג עיצוב
+@id	ui.pasted_merged	הודבק בגופנים ובצבעים של הדף עצמו.
+@id	ui.version_words_only	מילים בלבד
+@id	ui.version_with_files	דיו וקבצים: {count}
+@id	ui.scratch_out	מחק דיו באמצעות תנועת קשקוש
+@id	ui.scratch_out_tip	קשקשו במהירות הלוך ושוב על דיו שציירתם כדי למחוק אותו. קשקוש שאינו על דיו, או שאינו בבירור תנועת מחיקה, נשאר כדיו.
+@id	ui.centre_the_page	מרכז את הדף
+@id	ui.centre_the_page_tip	בחלון רחב הדף ממוקם באמצע. כבו אפשרות זו כדי להתחיל אותו ליד הקצה השמאלי. דף עם גודל נייר נשאר ממורכז.
+@id	ui.fit_the_date_box	התאם את תיבת התאריך
+@id	ui.fit_the_date_box_tip	תיבת התאריך של דף חדש גבוהה בדיוק כמו התאריך, כמו כל תיבה אחרת, במקום להכיל עשרים שורות ריקות. לחצו מתחתיה כדי להתחיל תיבה נוספת.
+@id	ui.outline_new_boxes	הצג מסגרת לתיבות חדשות
+@id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את הסמן עד שתכתבו משהו.
+@id	ui.scratch_out_on	קשקוש מחיקה על דיו מוחק אותו כעת.
+@id	ui.scratch_out_off	קשקוש מחיקה הוא כעת דיו כמו כל דיו אחר.
+@id	ui.change_page_date	שנה תאריך ושעה…
+@id	ui.page_date_title	תאריך ושעה
+@id	ui.page_date_show_date	הצג את התאריך
+@id	ui.page_date_show_time	הצג את השעה
+@id	ui.page_date_day	יום
+@id	ui.page_date_month	חודש
+@id	ui.page_date_year	שנה
+@id	ui.page_date_hour	שעה
+@id	ui.page_date_minute	דקה
+@id	ui.page_date_none	אף אחד מהם: השורה שמתחת לכותרת תוסר.
+@id	ui.page_date_removed	התאריך והשעה שמתחת לכותרת הוסרו.
+@id	ui.page_date_changed	התאריך והשעה שמתחת לכותרת שונו.
+@id	ui.the_page_changed_try_again	הדף השתנה; נסו שוב.
+@id	ui.review	סקירה
+@id	ui.accessibility	נגישות
+@id	ui.check_accessibility	בדוק נגישות
+@id	ui.check_accessibility_tip	הצג את מה שבדף זה עלול להכשיל קורא מסך או ניווט במקלדת, ועבור לכל פריט
+@id	ui.a11y_picture_without_description	לתמונה אין תיאור
+@id	ui.a11y_picture_without_description_how	לחצו לחיצה ימנית על התמונה ובחרו "טקסט חלופי" כדי לתאר אותה.
+@id	ui.a11y_unclear_link	קישור אינו מציין לאן הוא מוביל
+@id	ui.a11y_unclear_link_how	כתבו במקום זאת מילים שמציינות את היעד, כמו הדף או האתר.
+@id	ui.a11y_empty_heading	לכותרת אין מילים
+@id	ui.a11y_empty_heading_how	כתבו את הכותרת, או הפכו את השורה לטקסט רגיל.
+@id	ui.a11y_skipped_heading_level	כותרת מדלגת על רמה
+@id	ui.a11y_skipped_heading_level_how	השתמשו ברמת הכותרת הבאה כלפי מטה, כדי שבמתאר הדף לא יהיו פערים.
+@id	ui.a11y_table_without_header	לטבלה יש שורת כותרת ריקה
+@id	ui.a11y_table_without_header_how	תנו שם לכל עמודה בשורה הראשונה של הטבלה.
+@id	ui.a11y_none	לא נמצא דבר בדף זה.
+@id	ui.a11y_count	נמצאו בדף זה: {count}
+@id	ui.a11y_go_to	עבור אל
+@id	ui.printout_page_title	{name}, עמוד {page} מתוך {count}
+@id	ui.printout_from	מתוך {name}, עמוד {page} מתוך {count}
+@id	ui.printout_pages_failed	לא ניתן היה ליצור דף
+@id	ui.printout_pages_failed_error	ההדפסה של {name} לא הועברה לדפים חדשים, ודבר לא שונה: {error}
+@id	ui.printout_pages_made	כל עמוד של {name} הוא כעת דף נפרד. דפים שנוצרו: {count}
+@id	ui.insert_printout_on_new_pages	הוסף הדפסה בדפים חדשים
+@id	ui.insert_printout_on_new_pages_tip	מעתיק את הקובץ פנימה, ומציב כל עמוד מודפס בדף חדש משלו אחרי דף זה, לפי הסדר.
+@id	ui.more_tabs	לשוניות נוספות
+@id	ui.colour_black	שחור
+@id	ui.theme_colors	צבעי ערכת הנושא
+@id	ui.standard_colors	צבעים רגילים
+@id	ui.colour_standard_tab	רגיל
+@id	ui.colour_custom_tab	מותאם אישית
+@id	ui.highlight_colors	צבעי סימון
+@id	ui.colour_teal	טורקיז
+@id	ui.colour_violet	סגול
+@id	ui.colour_dark_yellow	צהוב כהה
+@id	ui.colour_gray50	אפור 50%
+@id	ui.colour_gray25	אפור 25%
+@id	ui.colour_white	לבן
+@id	ui.colour_new	חדש
+@id	ui.colour_current	נוכחי
+@id	ui.colours_title	צבעים
+@id	ui.colours_label	צבעים:
+@id	ui.colour_model	מודל צבע:
+@id	ui.colour_rgb	RGB (אדום, ירוק, כחול)
+@id	ui.colour_red_field	אדום:
+@id	ui.colour_green_field	ירוק:
+@id	ui.colour_blue_field	כחול:
+@id	ui.colour_hex_field	הקסדצימלי:
+@id	ui.new_page_font	גופן לדף חדש
+@id	ui.new_page_font_noto	הגופן Noto Sans
+@id	ui.new_page_font_interface	גופן הממשק
+@id	ui.new_page_size	גודל טקסט לדף חדש
+@id	ui.new_page_size_tip	משמש לטקסט שאתם מקלידים בדף חדש. דפים קיימים שומרים על הגודל שלהם.
 @id	ui.stored_in_name	מאוחסנת ב-{name}
 @id	ui.cloud_storage	אחסון בענן
 @id	ui.cloud_storage_explainer	מחברת שנשמרת בתיקיית ענן מסונכרנת באמצעות האפליקציה של ספק השירות, וכל מכשיר שמסנכרן את אותה תיקייה יכול לפתוח אותה. NoteCraft מזהה תיקיות של OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud ו-iCloud Drive.
 @id	ui.no_cloud_folder_found	לא נמצאה במחשב הזה תיקיית ענן. התקינו את אפליקציית שולחן העבודה של ספק השירות, או בחרו תיקייה כלשהי שתוכנת הסנכרון שלכם מסנכרנת.
+@id	ui.new_notebook_in_name	מחברת חדשה ב-{name}
+@id	ui.open_from_name	פתח מ-{name}
 @id	ui.cloud_notebooks_info	מחברת שנשמרת בתיקיית ענן (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud או iCloud Drive) מסונכרנת באמצעות האפליקציה של ספק השירות. NoteCraft עצמה אינה מעלה דבר.
+@id	ui.new_notebook_goes_in_folder	המחברת נוצרת ב-{folder}.
 @id	ui.choose	בחר…
 @id	ui.folder	תיקייה
 @id	ui.this_notebook	מחברת זו
@@ -900,8 +2295,29 @@
 @id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	יש לפתוח תחילה דף. האפשרות „שמירת עותק” מעתיקה את הדף, את המקטע שלו או את המחברת כולה.
 @id	ui.copy_into_this_folder	העתקה לתיקייה זו
 @id	ui.could_not_save_the_copy_why	לא ניתן לשמור את העותק: {why}
+@id	ui.choose_the_folder_for_the_copy	בחירת התיקייה לעותק
 @id	ui.save_a_copy	שמירת עותק
 @id	ui.save_the_copy	שמור את העותק
+@id	ui.next_unread_2	הבא\nשלא נקרא
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	עבור לדף הבא שהשתנה מאז שקראתם אותו לאחרונה
+@id	ui.mark_as_read_2	סמן\nכנקרא
+@id	ui.mark_as_unread_2	סמן\nכלא נקרא
+@id	ui.mark_this_page_as_read	סמן דף זה כנקרא
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	סמן דף זה כלא נקרא, כדי לחזור אליו
+@id	ui.there_are_no_unread_pages	אין דפים שלא נקראו.
+@id	ui.marked_as_read	סומן כנקרא
+@id	ui.marked_as_unread	סומן כלא נקרא
+@id	ui.title_unread	{title}, לא נקרא
+@id	ui.recent_edits_2	עריכות\nאחרונות
+@id	ui.see_the_pages_changed_lately	הצג את הדפים ששונו לאחרונה
+@id	ui.recent_edits	עריכות אחרונות
+@id	ui.all_open_notebooks	כל המחברות הפתוחות
+@id	ui.filter_by_title_section_or_notebook	סנן לפי כותרת, מקטע או מחברת
+@id	ui.no_pages_were_changed_in_this_time	לא שונו דפים בפרק זמן זה.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	דף זה אינו שומר זמן משלו: זהו המועד שבו הקובץ שלו שונה לאחרונה.
+@id	ui.last_7_days	7 הימים האחרונים
+@id	ui.last_30_days	30 הימים האחרונים
+@id	ui.all_time	כל הזמנים
 @id	ui.saved_a_copy_in_path	העותק נשמר ב-{path}
 @id	ui.scope_title	{scope}: {title}
 @id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	העותק הוא תיקייה נפרדת, ובה קובצי הדף, התמונות והדיו, אך לא הגרסאות השמורות או סל המיחזור. המחברת המקורית נשארת פתוחה וללא שינוי.

@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	{n} cuaderno abierto|{n} cuadernos abiertos
 @plural	{n} notebook|{n} notebooks	{n} cuaderno|{n} cuadernos
 @plural	{n} stroke|{n} strokes	{n} trazo|{n} trazos
+@plural	Locked {n} section.|Locked {n} sections.	Se ha bloqueado {n} sección.|Se han bloqueado {n} secciones.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} grabación no tiene transcripción con marcas de tiempo, así que no se buscan sus palabras.|{n} grabaciones no tienen transcripción con marcas de tiempo, así que no se buscan sus palabras.
 @id	language.name	Español
 @id	product.about	NoteCraft es un proyecto escrito íntegramente en Rust y desarrollado de forma abierta a partir de código propio, escrito de manera independiente, y documentación pública. Su objetivo es combinar la organización familiar de OneNote con archivos locales y portátiles que puedes inspeccionar, respaldar y sincronizar con los servicios y herramientas que elijas.
 @id	product.long_description	NoteCraft es una recreación independiente y de código abierto de la experiencia de cuadernos de OneNote, desarrollada mediante un proceso de sala limpia. Guarda cuadernos, secciones, páginas, imágenes y archivos adjuntos como carpetas y archivos normales en tu dispositivo. Elige cómo sincronizarlos y hacer copias de seguridad con herramientas en las que ya confías, sin necesitar un servidor ni una cuenta de NoteCraft.
@@ -20,6 +22,7 @@
 @id	ui.a_mermaid_diagram_kept_as_its_source	Un diagrama Mermaid, guardado como su código fuente
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Un nuevo cuaderno es una carpeta en {folder}, con una sección y una página dentro.
 @id	ui.a_new_page_in_this_section	Una nueva página en esta sección
+@id	ui.a_new_section_in_the_chosen_notebook	Una nueva sección en el cuaderno elegido
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	Una nueva hoja de cálculo junto a la página, abierta en GridCraft
 @id	ui.a_numbered_list	Una lista numerada
 @id	ui.a_page_here	Una página aquí
@@ -49,6 +52,73 @@
 @id	ui.added_a_link_to_name_at_the_end_of_the_page	Se ha añadido un enlace a {name} al final de la página
 @id	ui.added_a_tool	Se ha añadido un {tool}
 @id	ui.address	Dirección
+@id	ui.all_backups	Todas las copias de seguridad
+@id	ui.android_no_file_picker	Android aún no puede mostrar este cuadro de diálogo de archivos. Los cuadernos están en Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
+@id	ui.browse_access_note	Android aún no ha dado a NoteCraft acceso al almacenamiento compartido del teléfono, así que solo se pueden leer las carpetas propias de NoteCraft. Permite "Acceso a todos los archivos" para abrir cuadernos guardados en cualquier lugar, como una carpeta sincronizada.
+@id	ui.browse_allow_access	Permitir acceso…
+@id	ui.browse_empty	No hay nada aquí.
+@id	ui.browse_place_notebooks	Cuadernos
+@id	ui.browse_place_other	Almacenamiento: {name}
+@id	ui.browse_place_phone	Almacenamiento del teléfono
+@id	ui.browse_unreadable	No se puede leer esta carpeta: {error}
+@id	ui.browse_up	Subir
+@id	ui.browse_use_this_folder	Usar esta carpeta
+@id	ui.show_the_whole_message	Mostrar el mensaje completo
+@id	ui.back_up_automatically	Hacer copias de seguridad automáticamente
+@id	ui.back_up_now	Hacer copia ahora
+@id	ui.backed_up_n_notebooks	Copia de seguridad hecha de {n} cuaderno(s).
+@id	ui.backed_up_n_notebooks_failed	Copia de seguridad hecha de {n} cuaderno(s). No se pudo hacer copia de algunos: {why}
+@id	ui.backed_up_old_ones_not_removed	Copia de seguridad hecha de {n} cuaderno(s), pero no se pudieron eliminar las copias antiguas: {why}
+@id	ui.backing_up	Haciendo copia de seguridad...
+@id	ui.backup_choose_a_folder_first	Elige primero una carpeta para las copias de seguridad. No se hará ninguna copia hasta que lo hagas.
+@id	ui.backup_detail	{when}. Páginas: {pages}. Tamaño: {size}.
+@id	ui.backup_every_hours	Cada cuántas horas:
+@id	ui.backup_folder	Dónde se guardan las copias
+@id	ui.backup_keep	Copias que se conservan de cada cuaderno:
+@id	ui.backup_page_not_saved	No se pudo guardar la página abierta, así que no se ha hecho ninguna copia de seguridad. Guárdala y vuelve a hacer la copia.
+@id	ui.backup_restored_a_copy	Se ha restaurado una copia: {path}
+@id	ui.backups	Copias de seguridad
+@id	ui.backups_back_to_info	Volver a Información
+@id	ui.backups_explainer	Una copia de seguridad es una copia de un cuaderno completo: sus páginas en cualquiera de los dos formatos, sus archivos, la tinta y las versiones guardadas. Las copias se guardan en la carpeta que elijas, y las más antiguas se eliminan cuando hay más de las que conservas. Al restaurar se crea una copia junto a tus notas. Nunca las sobrescribe.
+@id	ui.backups_info_explainer	Guarda copias fechadas de tus cuadernos en la carpeta que elijas y recupera de ellas páginas o secciones.
+@id	ui.backups_not_in_the_browser	Las copias de seguridad las hace la aplicación de escritorio. En el navegador, conserva tus notas con Exportar.
+@id	ui.block_emoji_clear_search	Borrar
+@id	ui.block_emoji_no_matches	Ningún emoji coincide.
+@id	ui.block_emoji_search	Buscar emoji
+@id	ui.choose_the_backup_folder	Elige la carpeta para las copias de seguridad
+@id	ui.look_inside_title	Ver el contenido de {title}
+@id	ui.open_backups	Abrir copias de seguridad
+@id	ui.restore_a_copy	Restaurar una copia
+@id	ui.restore_a_copy_explainer	Restaurar una copia devuelve la página, sección o grupo al cuaderno del que procede, al final de su ubicación anterior. Lo que hay ahora no cambia. Una sección o un grupo lleva la fecha de la copia de seguridad en su título.
+@id	ui.restore_a_copy_of_title	Copiar {title} de vuelta al cuaderno
+@id	ui.restore_as_a_new_notebook	Restaurar como un cuaderno nuevo
+@id	ui.choose_the_folder_for_the_task	Elige la carpeta para el archivo de la tarea
+@id	ui.follow_up_task	Tarea de seguimiento
+@id	ui.follow_up_task_due	Vencimiento
+@id	ui.follow_up_task_explainer	La tarea va a tu lista de tareas como un archivo de tarea de calendario (.ics), con un enlace a esta página. NoteCraft no inicia sesión en nada ni envía nada. Revísala primero. La página y sus etiquetas Por hacer no cambian.
+@id	ui.follow_up_task_tip	Crea una tarea a partir de las palabras seleccionadas, con un día de vencimiento y un enlace a esta página. La verás antes de que vaya a ninguna parte.
+@id	ui.follow_up_task_title	Tarea de seguimiento
+@id	ui.task_due	Vencimiento
+@id	ui.task_due_custom	Elegir un día...
+@id	ui.task_due_next_week	La próxima semana
+@id	ui.task_due_no_date	Sin fecha
+@id	ui.task_due_not_a_day	Escribe el día como año-mes-día, por ejemplo 2026-12-04, o déjalo vacío para no poner fecha.
+@id	ui.task_due_this_week	Esta semana
+@id	ui.task_due_today	Hoy
+@id	ui.task_due_tomorrow	Mañana
+@id	ui.task_link_back	Enlace a esta página
+@id	ui.task_notes	Notas
+@id	ui.task_open_in_task_list	Abrir en la lista de tareas
+@id	ui.task_opened_in_task_list	La tarea se ha abierto en tu lista de tareas. Guárdala allí para conservarla.
+@id	ui.task_save_file	Guardar como archivo...
+@id	ui.task_saved_in_path	Se ha guardado el archivo de la tarea: {path}
+@id	ui.task_saved_not_opened	Se ha guardado el archivo de la tarea ({path}), pero no se pudo abrir: {why}
+@id	ui.task_title	Tarea
+@id	ui.the_line_changed_put_the_link_in_again	La línea ha cambiado; vuelve a insertar el enlace
+@id	ui.select_words_in_one_line_for_a_link	Selecciona palabras de una sola línea para crear un enlace
+@id	ui.that_address_cannot_be_used_for_a_link	Esa dirección no se puede usar para un enlace
+@id	ui.remove_link	Quitar enlace
+@id	ui.text_to_display	Texto que se mostrará
 @id	ui.alignment	Alineaci?n
 @id	ui.alignment_and_direction	Alineación y dirección
 @id	ui.alignment_and_which_way_this_paragraph_reads	Alineación y sentido de lectura del párrafo
@@ -72,6 +142,65 @@
 @id	ui.back_to_the_page_before_alt_left	Back to the page before (Alt+Left)
 @id	ui.basic_text	Texto básico
 @id	ui.font_size	Tamaño de fuente
+@id	ui.font_size_box	Tamaño de fuente
+@id	ui.font_family	Familia de fuentes
+@id	ui.font_family_box	Nombre de fuente
+@id	ui.recent_fonts	Fuentes usadas recientemente
+@id	ui.all_fonts	Todas las fuentes
+@id	ui.font_missing	Esta fuente no está instalada. La página muestra una fuente alternativa.
+@id	ui.font_add_none	No se ha añadido ninguna fuente.
+@id	ui.script_latin	Latino
+@id	ui.script_greek	Griego
+@id	ui.script_cyrillic	Cirílico
+@id	ui.script_arabic	Árabe
+@id	ui.script_hebrew	Hebreo
+@id	ui.script_devanagari	Devanagari
+@id	ui.script_thai	Tailandés
+@id	ui.script_han	Chino
+@id	ui.script_kana	Japonés
+@id	ui.script_hangul	Coreano
+@id	ui.script_other	Otros sistemas de escritura
+@id	ui.add_font	Añadir fuente…
+@id	ui.add_font_dialog_title	Elige los archivos de fuente que quieres añadir
+@id	ui.font_files_filter	Archivos de fuente
+@id	ui.pick_date	Elegir una fecha
+@id	ui.pick_time	Elegir una hora
+@id	ui.am	a. m.
+@id	ui.pm	p. m.
+@id	ui.pick_date_and_time	Elegir fecha y hora
+@id	ui.there_are_no_backups_yet	Aún no hay copias de seguridad en esta carpeta.
+@id	ui.this_backup_has_no_sections_or_pages	Esta copia de seguridad no tiene secciones ni páginas.
+@id	ui.title_as_it_was_on_when	{title}, tal como estaba el {when}
+@id	ui.today	Hoy
+@id	ui.month_1	Enero
+@id	ui.month_2	Febrero
+@id	ui.month_3	Marzo
+@id	ui.month_4	Abril
+@id	ui.month_5	Mayo
+@id	ui.month_6	Junio
+@id	ui.month_7	Julio
+@id	ui.month_8	Agosto
+@id	ui.month_9	Septiembre
+@id	ui.month_10	Octubre
+@id	ui.month_11	Noviembre
+@id	ui.month_12	Diciembre
+@id	ui.weekday_short_0	Do
+@id	ui.weekday_short_1	Lu
+@id	ui.weekday_short_2	Ma
+@id	ui.weekday_short_3	Mi
+@id	ui.weekday_short_4	Ju
+@id	ui.weekday_short_5	Vi
+@id	ui.weekday_short_6	Sá
+@id	ui.loading_fonts	Cargando fuentes...
+@id	ui.page_on_its_way	Abriendo "{page}": sus archivos aún están llegando desde la carpeta sincronizada.
+@id	ui.loading_picture	Cargando imagen...
+@id	ui.mixed	Mixto
+@id	ui.font_catalog_unavailable	No se han podido enumerar las fuentes instaladas en este dispositivo.
+@id	ui.underline	Subrayado
+@id	ui.subscript	Subíndice
+@id	ui.superscript	Superíndice
+@id	ui.inline_mark_whole_line	Este formato aún no está disponible para esta selección o posición del cursor. Selecciona una línea completa.
+@id	ui.fonts_unavailable	No se han podido cargar estas fuentes; se muestran fuentes alternativas: {fonts}
 @id	ui.select_text_before_changing_font_size	Selecciona texto antes de cambiar el tamaño de fuente.
 @id	ui.black	black
 @id	ui.blue	blue
@@ -88,6 +217,7 @@
 @id	ui.cancel_import	Cancelar importación
 @id	ui.cannot_open_gridcraft_error	No se puede abrir GridCraft: {error}
 @id	ui.cannot_open_the_table_in_gridcraft_error	No se puede abrir la tabla en GridCraft: {error}
+@id	ui.cannot_read_the_picture_error	No se puede leer la imagen: {error}
 @id	ui.cannot_save_the_pasted_picture_error	No se puede guardar la imagen pegada: {error}
 @id	ui.cannot_write_name_error	No se puede escribir {name}: {error}
 @id	ui.cannot_write_the_drawing_error	No se puede escribir el dibujo: {error}
@@ -127,6 +257,7 @@
 @id	ui.collapse	Contraer
 @id	ui.collapse_all	Contraer todo
 @id	ui.collapse_subpages	Contraer subpáginas
+@id	ui.collapse_the_ribbon_ctrl_f1	Contraer la cinta de opciones (Ctrl+F1)
 @id	ui.college	Colegio
 @id	ui.college_ruled	Cuadriculado de colegio
 @id	ui.colour	Color
@@ -170,6 +301,157 @@
 @id	ui.custom	custom
 @id	ui.customize_quick_access_toolbar	Personalizar barra de acceso rápido
 @id	ui.customize_tags	Personalizar etiquetas...
+@id	ui.customize_tags_title	Personalizar etiquetas
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	Crea tus propias etiquetas, cada una con un nombre, un símbolo y un color
+@id	ui.custom_tags_none_yet	Aún no tienes etiquetas propias.
+@id	ui.custom_tags_explained	Tus etiquetas se guardan en tu configuración y funcionan en todos los cuadernos. Al cambiar el nombre de una etiqueta, se mantiene en todas las líneas que la tienen. Al quitar una, esas líneas se quedan como están, con su palabra marcadora incluida, así que si vuelves a crear la misma etiqueta, reaparece.
+@id	ui.tag_name	Nombre de la etiqueta
+@id	ui.tag_symbol_for_name	Símbolo de {name}
+@id	ui.tag_colour_for_name	Color de {name}
+@id	ui.move_name_up	Subir {name}
+@id	ui.move_name_down	Bajar {name}
+@id	ui.remove_name	Quitar {name}
+@id	ui.new_tag_name	Nombre de la nueva etiqueta
+@id	ui.add_tag	Añadir etiqueta
+@id	ui.tag_name_added	Se ha añadido la etiqueta {name}
+@id	ui.tag_name_removed	Se ha quitado la etiqueta {name}; las líneas que la tenían conservan sus palabras
+@id	ui.the_word_written_in_the_page	La palabra escrita en la página
+@id	ui.could_not_save_your_tags_error	No se pudieron guardar tus etiquetas: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	Tomar un color de la tinta de la página
+@id	ui.no_ink_here	No hay tinta aquí
+@id	ui.the_pen_takes_colour	El bolígrafo toma el color {colour}
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	Cuentagotas desactivado; el bolígrafo sigue como estaba
+@id	ui.show_more_of_the_ribbon_to_the_left	Mostrar más de la cinta de opciones a la izquierda
+@id	ui.show_more_of_the_ribbon_to_the_right	Mostrar más de la cinta de opciones a la derecha
+@id	ui.paragraph_spacing_options	Opciones de espaciado de párrafo…
+@id	ui.paragraph_spacing	Espaciado de párrafo
+@id	ui.space_before_points	Espacio anterior (puntos)
+@id	ui.space_after_points	Espacio posterior (puntos)
+@id	ui.least_line_height_points	Alto de línea mínimo (puntos)
+@id	ui.spacing_mixed	Mixto
+@id	ui.spacing_reset	Restablecer
+@id	ui.spacing_limits	Cada valor es un número entero de puntos entre 0 y {max}. Deja uno vacío para mantener el que tiene cada párrafo.
+@id	ui.spacing_goes_on_text	El espaciado se aplica a un párrafo, un encabezado, un elemento de lista o una cita
+@id	ui.paragraph_spacing_set	Espaciado de párrafo establecido
+@id	ui.reading_the_onenote_files	Leyendo los archivos de OneNote…
+@id	ui.the_import_stopped_unexpectedly	La importación se detuvo de forma inesperada
+@id	ui.portable_export_title	Exportación portátil y uso compartido
+@id	ui.portable_export_explanation	Revisa una carpeta de cuaderno portátil con el contenido seleccionado, sus recursos y las páginas locales enlazadas. La preparación nunca envía datos ni modifica el origen.
+@id	ui.portable_share_fallback	El uso compartido del sistema aún no está integrado. Guarda la exportación y luego comparte la carpeta completa con la aplicación que elijas. Una ruta local no concede acceso remoto. No se necesita ninguna cuenta.
+@id	ui.portable_open_page	Abre una página para elegir su página, sección o cuaderno.
+@id	ui.portable_original_formats	Formato: archivos HTML / CMGFM originales, sin conversión. Es una instantánea de exportación, no Guardar una copia ni Imprimir. La exportación a OneNote y PDF no se ofrece aquí.
+@id	ui.portable_download_destination	Destino: la carpeta de descargas de tu navegador. Los archivos revisados se empaquetarán en un ZIP. Descomprime la carpeta completa antes de abrirla en NoteCraft.
+@id	ui.portable_destination	Carpeta de destino de la exportación
+@id	ui.portable_no_overwrite	Se crea una nueva carpeta de exportación. Los archivos existentes nunca se sobrescriben. Se excluyen las versiones guardadas, las papeleras de reciclaje y las plantillas.
+@id	ui.portable_review	Revisar exportación
+@id	ui.portable_cancel	Cancelar exportación
+@id	ui.portable_review_summary	{title} | Páginas: {pages} | Archivos: {files} | Bytes: {bytes}
+@id	ui.portable_dependencies	Se ha incluido contenido enlazado fuera del ámbito seleccionado. Revisa estos archivos adicionales antes de exportar:
+@id	ui.portable_external_links	Los enlaces externos se conservan. Su contenido no se descarga y puede necesitar una conexión de red u otra aplicación:
+@id	ui.portable_included_files	Archivos incluidos
+@id	ui.portable_page_contents	Vista previa del texto de la página
+@id	ui.portable_review_snapshot	La escritura usa esta instantánea revisada, incluido el texto de página sin guardar. Vuelve a revisar para incluir ediciones posteriores. Comparte todos los archivos exportados juntos.
+@id	ui.portable_write	Escribir la exportación revisada
+@id	ui.portable_download_ready	El archivo revisado se ha entregado a tu navegador para su descarga.
+@id	ui.portable_saved	Exportación guardada en {path}
+@id	ui.portable_no_snapshot	Revisa la exportación antes de escribirla.
+@id	ui.portable_send_hint	Revisa una copia portátil de esta página antes de compartirla
+@id	ui.ink_help_2	Ayuda \ncon la tinta
+@id	ui.ink_help_tip	Abrir la página sobre escritura a mano y dibujo del cuaderno de bienvenida
+@id	ui.ink_help_missing	La ayuda de dibujo está en el cuaderno de bienvenida, que no está abierto. Vuelve a añadirlo desde el aviso del primer uso o abre su carpeta desde Archivo > Abrir.
+@id	ui.online_video_2	Vídeo \nen línea
+@id	ui.online_video_tip	Insertar en la página un enlace a un vídeo de la web
+@id	ui.online_video_title	Vídeo en línea
+@id	ui.online_video_address	Dirección del vídeo
+@id	ui.online_video_line	Vídeo ({site}): {address}
+@id	ui.online_video_explain	La página guarda un enlace. No se carga nada hasta que haces clic en él, y entonces se abre en tu navegador.
+@id	ui.online_video_bad_address	Pega la dirección de un vídeo de la web que empiece por https://
+@id	ui.online_video_inserted	Se ha añadido un enlace al vídeo.
+@id	ui.ruler_2	Regla
+@id	ui.ruler_tip	Coloca una regla sobre la página: la tinta que trazas a lo largo de su borde sale recta. Arrástrala para moverla, arrastra su asa redonda para girarla o pulsa [ y ] (con Mayús, 15 grados). Pulsa de nuevo para guardarla.
+@id	ui.reader_focus_off	Desactivado
+@id	ui.reader_focus_one	1 línea
+@id	ui.reader_focus_three	3 líneas
+@id	ui.reader_focus_five	5 líneas
+@id	ui.reader_picture_without_description	Imagen (sin descripción)
+@id	ui.reader_picture_alt	Imagen: {alt}
+@id	ui.reader_handwriting_not_shown	Esta página tiene escritura a mano, que el lector no muestra. Cierra el lector para verla.
+@id	ui.reader_text_size	Tamaño del texto
+@id	ui.reader_smaller	Más pequeño
+@id	ui.reader_larger	Más grande
+@id	ui.reader_smaller_text	Reducir el texto
+@id	ui.reader_larger_text	Agrandar el texto
+@id	ui.reader_line_spacing	Interlineado
+@id	ui.reader_less	Menos
+@id	ui.reader_more	Más
+@id	ui.reader_less_space	Menos espacio entre líneas
+@id	ui.reader_more_space	Más espacio entre líneas
+@id	ui.reader_line_focus	Enfoque de línea
+@id	ui.reader_close	Cerrar
+@id	ui.reader_close_tip	Volver a la página (Escape)
+@id	ui.reader_read_aloud_not_available	Las flechas Arriba y Abajo mueven el enfoque de línea. La lectura en voz alta aún no está disponible: NoteCraft no tiene servicio de voz en ninguna plataforma.
+@id	ui.immersive_reader_tip	Lee la página en letra grande y sencilla con enfoque de línea. La página no cambia.
+@id	ui.reader_open_a_page	Abre una página para leerla en el Lector inmersivo.
+@id	ui.automatic_shapes_2	Formas \nautomáticas
+@id	ui.automatic_shapes_tip	Si está activado, una línea, un rectángulo, una elipse o un triángulo dibujados a mano se vuelven a dibujar limpios al levantar el lápiz. Deshacer recupera lo que dibujaste.
+@id	ui.automatic_shapes_on	Formas automáticas está activado: las líneas, rectángulos, elipses y triángulos simples se vuelven a dibujar limpios.
+@id	ui.automatic_shapes_off	Formas automáticas está desactivado.
+@id	ui.auto_switch	Cambiar de herramienta con el lápiz y el panel táctil
+@id	ui.auto_switch_off	El cambio automático está desactivado: las herramientas solo cambian cuando las eliges.
+@id	ui.auto_switch_not_saved	No se pudo guardar la opción de cambiar de herramienta con el lápiz y el panel táctil: {error}
+@id	ui.auto_switch_on	El cambio automático está activado: el lápiz toma un bolígrafo, y al escribir o usar el panel táctil se deja.
+@id	ui.auto_switch_tip	Si está activado, al tocar la página con el lápiz se toma el último bolígrafo usado, y al escribir o hacer clic con el panel táctil se vuelve a dejar.
+@id	ui.draw_with_touch	Dibujar con el dedo
+@id	ui.draw_with_touch_off	Dibujar con el dedo está desactivado: el dedo mueve la página y solo el lápiz dibuja.
+@id	ui.draw_with_touch_on	Dibujar con el dedo está activado: el dedo dibuja con la herramienta seleccionada.
+@id	ui.draw_with_touch_tip	Si está activado, el dedo dibuja con la herramienta seleccionada. Si está desactivado, el dedo mueve la página y solo el lápiz dibuja, así que una mano apoyada en la pantalla no deja tinta.
+@id	ui.recognised_line	Dibujado como una línea recta. Deshacer recupera lo que dibujaste.
+@id	ui.recognised_rectangle	Dibujado como un rectángulo. Deshacer recupera lo que dibujaste.
+@id	ui.recognised_ellipse	Dibujado como una elipse. Deshacer recupera lo que dibujaste.
+@id	ui.recognised_triangle	Dibujado como un triángulo. Deshacer recupera lo que dibujaste.
+@id	ui.ink_replay_2	Reproducir \ntinta
+@id	ui.ink_replay_tip	Vuelve a dibujar la tinta de la página, trazo a trazo, en el orden en que se dibujó. La página no cambia.
+@id	ui.ink_replay_title	Reproducir tinta
+@id	ui.replay_restart	Reiniciar
+@id	ui.replay_previous	Trazo anterior
+@id	ui.replay_previous_tip	Retroceder un trazo
+@id	ui.replay_pause	Pausa
+@id	ui.replay_pause_tip	Pausa (Espacio)
+@id	ui.replay_play	Reproducir
+@id	ui.replay_play_tip	Reproducir (Espacio)
+@id	ui.replay_next	Trazo siguiente
+@id	ui.replay_next_tip	Avanzar un trazo
+@id	ui.replay_speed	Velocidad {speed}x
+@id	ui.replay_speed_tip	Cambiar la velocidad: 0,5x, 1x, 2x, 4x
+@id	ui.replay_count	{shown} de {total} trazos
+@id	ui.replay_close_tip	Detener la reproducción y volver a la página (Escape)
+@id	ui.replay_order_note	Los trazos vuelven en el orden en que se dibujaron, cada uno a velocidad constante: NoteCraft guarda el orden, no los tiempos.
+@id	ui.replay_nothing_to_replay	Esta página no tiene tinta que reproducir.
+@id	ui.tabs_layout_tip	Muestra las secciones de este cuaderno como pestañas de colores en la parte superior de la página. El árbol permanece en el panel lateral.
+@id	ui.tabs_layout_on	Las secciones se muestran como pestañas sobre la página.
+@id	ui.tabs_layout_off	Las secciones solo se muestran en el árbol.
+@id	ui.section_group_tab	{name} (grupo)
+@id	ui.this_group_has_no_sections	Este grupo no tiene secciones.
+@id	ui.this_section_has_no_pages_yet	Esta sección aún no tiene páginas.
+@id	ui.colour_dark_red	Rojo oscuro
+@id	ui.colour_red	Rojo
+@id	ui.colour_orange	Naranja
+@id	ui.colour_yellow	Amarillo
+@id	ui.colour_light_green	Verde claro
+@id	ui.colour_green	Verde
+@id	ui.colour_light_blue	Azul claro
+@id	ui.colour_blue	Azul
+@id	ui.colour_dark_blue	Azul oscuro
+@id	ui.colour_purple	Púrpura
+@id	ui.colour_bright_green	Verde brillante
+@id	ui.colour_turquoise	Turquesa
+@id	ui.colour_pink	Rosa
+@id	ui.colour_gray	Gris
+@id	ui.font_colour	Color de fuente
+@id	ui.font_colour_tip	Colorea las palabras seleccionadas o lo que escribas a continuación
+@id	ui.text_highlight_colour	Color de resaltado del texto
+@id	ui.text_highlight_colour_tip	Marca las palabras seleccionadas, o lo que escribas a continuación, con un color de resaltado
+@id	ui.automatic_colour	Automático
 @id	ui.cut	Cortar
 @id	ui.cut_2	cortar
 @id	ui.cut_the_selection	Cortar la selección
@@ -189,6 +471,8 @@
 @id	ui.delete_columns_2	Eliminar \ncolumnas
 @id	ui.delete_ellipsis	Eliminar...
 @id	ui.delete_file	Eliminar archivo
+@id	ui.delete_ink	Eliminar tinta
+@id	ui.delete_ink_tip	Eliminar la tinta seleccionada
 @id	ui.delete_notebook	Eliminar cuaderno
 @id	ui.delete_notebook_2	Eliminar cuaderno...
 @id	ui.delete_notebook_title_and_everything_inside_it	¿Eliminar el cuaderno "{title}" y todo su contenido?
@@ -254,6 +538,11 @@
 @id	ui.format_background_2	Formato \ndel fondo
 @id	ui.format_for_this_page	Formato para esta página
 @id	ui.format_painter	Copiar formato
+@id	ui.click_in_the_words_whose_formatting_to_copy	Haz clic en las palabras cuyo formato quieres copiar
+@id	ui.pick_the_words_to_give_that_formatting	Selecciona las palabras a las que quieres dar ese formato
+@id	ui.format_painter_keeps_painting_until_escape	Copiar formato sigue aplicándose hasta pulsar Escape
+@id	ui.format_painter_put_down	Copiar formato desactivado
+@id	ui.format_painter_tip	Copia el formato del cursor en las siguientes palabras que selecciones. Haz doble clic para seguir aplicándolo hasta pulsar Escape.
 @id	ui.forward	Adelante
 @id	ui.forward_to_the_page_after_alt_right	Forward to the page after (Alt+Right)
 @id	ui.fountain_pen	Fountain Pen
@@ -274,6 +563,13 @@
 @id	ui.hide_page_title	Ocultar título de la página
 @id	ui.hide_the_page_source	Ocultar el código fuente de la página
 @id	ui.hide_the_page_title	Ocultar el título de la página
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	Ajusta los cuadros a la cuadrícula de la página al moverlos o cambiar su tamaño. Mantén pulsado Alt para colocar uno libremente.
+@id	ui.snap_to_grid	Ajustar a la cuadrícula
+@id	ui.sort_ascending_2	Orden \nascendente
+@id	ui.sort_descending_2	Orden \ndescendente
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	Ordena las filas según la columna del cursor, de la A a la Z y del 1 al 9. El encabezado se queda arriba.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	Ordena las filas según la columna del cursor, de la Z a la A y del 9 al 1. El encabezado se queda arriba.
+@id	ui.the_rows_are_already_in_that_order	Las filas ya están en ese orden
 @id	ui.highlight	Resaltar
 @id	ui.highlighter	Highlighter
 @id	ui.history	Historial
@@ -354,6 +650,8 @@
 @id	ui.make_subpage	Convertir en subpágina
 @id	ui.make_the_page_larger	Aumentar el tamaño de la página
 @id	ui.make_the_page_smaller	Reducir el tamaño de la página
+@id	ui.making_a_printout_of_name	Creando una impresión de {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	Creando una impresión de {name}: página {done} de {total}
 @id	ui.markdown	Markdown
 @id	ui.match_case	Coincidir mayúsculas y minúsculas
 @id	ui.math	Matem?ticas
@@ -401,6 +699,7 @@
 @id	ui.new_notebook	Nuevo cuaderno
 @id	ui.new_notebook_2	Nuevo cuaderno...
 @id	ui.new_page	Nueva página
+@id	ui.new_section_button	+ Nueva sección
 @id	ui.new_page_2	Nueva página...
 @id	ui.new_page_cmd_n	Página nueva (Cmd+N)
 @id	ui.new_page_ctrl_n	Página nueva (Ctrl+N)
@@ -441,6 +740,7 @@
 @id	ui.page_locked_read_only	Página bloqueada como solo lectura
 @id	ui.page_unlocked	Página desbloqueada
 @id	ui.page_unlocked_reopen_to_edit	Página desbloqueada. Vuelva a abrirla para editarla.
+@id	ui.notebook_details	Detalles del cuaderno
 @id	ui.notebooks_and_pages_in_their_own_columns	Cuadernos y páginas en sus propias columnas
 @id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	Cuadernos y secciones en una columna, páginas en la siguiente
 @id	ui.notebooks_folder_folder	Carpeta de cuadernos: {folder}
@@ -532,7 +832,11 @@
 @id	ui.plain	Sin formato
 @id	ui.plain_text	Texto sin formato
 @id	ui.pressure_sensitivity_now_of_100	Sensibilidad a la presión {now} de 100
+@id	ui.pressure_sensitivity_tip	Con qué facilidad responde el bolígrafo a la presión: cuanto más alta, más tinta deja un trazo suave
 @id	ui.pressure_sensitivity_unavailable	Sensibilidad a la presión no disponible
+@id	ui.pressure_unavailable_tip_linux	Aún no han llegado lecturas de presión del bolígrafo a esta ventana. En Linux, usa una tableta gráfica con sensibilidad a la presión en una sesión de Wayland.
+@id	ui.pressure_unavailable_tip_other	Aún no han llegado lecturas de presión del bolígrafo a esta ventana. Usa un lápiz con sensibilidad a la presión.
+@id	ui.pressure_unavailable_tip_windows	Aún no han llegado lecturas de presión del bolígrafo a esta ventana. Usa un lápiz con sensibilidad a la presión y con Windows Ink activado.
 @id	ui.previous	Anterior
 @id	ui.previous_match_shift_enter	Coincidencia anterior (Shift+Enter)
 @id	ui.printout_is_available_for_pdf_and_office_documents	La impresión está disponible para documentos PDF y Office.
@@ -564,6 +868,12 @@
 @id	ui.removed_notebook_from_the_known_notebooks_list	Cuaderno eliminado de la lista de cuadernos conocidos
 @id	ui.rename	Cambiar nombre
 @id	ui.rename_ellipsis	Renombrar...
+@id	ui.it_is_in_place_now	Ahora está en {place}
+@id	ui.move_or_copy_title_to	Mover o copiar "{title}" a:
+@id	ui.moved	Movido
+@id	ui.move	Mover
+@id	ui.move_or_copy	Mover o copiar
+@id	ui.move_or_copy_ellipsis	Mover o copiar...
 @id	ui.renamed	Renombrado
 @id	ui.rendered_svg_preview	Vista previa SVG renderizada
 @id	ui.repair_icon	Reparar icono
@@ -583,11 +893,15 @@
 @id	ui.rub_out_whatever_the_pointer_passes_over	Borrar lo que el puntero recorra
 @id	ui.rule_line_colour_not_built	Color de línea de regla (no integrado)
 @id	ui.ruled	Cuadriculado
+@id	ui.save_picture_as	Guardar imagen como...
+@id	ui.take_out_of_box	Sacar del cuadro
 @id	ui.save_picture_2	Guardar \nimagen
 @id	ui.saved	Guardado
 @id	ui.saved_copies_of_this_page	Copias guardadas de esta página
+@id	ui.saved_picture_as_path	Imagen guardada como: {path}
 @id	ui.saved_the_drawing_as_a_picture_path	Dibujo guardado como imagen: {path}
 @id	ui.saved_time	Guardado {time}
+@id	ui.saving	Guardando...
 @id	ui.search	Buscar
 @id	ui.search_all_pages	Buscar en todas las páginas
 @id	ui.section	Sección
@@ -616,6 +930,7 @@
 @id	ui.show_the_notebooks_folder	Mostrar la carpeta de cuadernos
 @id	ui.show_the_page_at_100	Mostrar la página al 100 %
 @id	ui.show_the_page_source	Mostrar el código fuente de la página
+@id	ui.show_the_ribbon_ctrl_f1	Mostrar la cinta de opciones (Ctrl+F1)
 @id	ui.show_the_strokes	Mostrar los trazos
 @id	ui.size_kb	{size} KB
 @id	ui.size_pt	{size} pt
@@ -700,6 +1015,8 @@
 @id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	No se ha podido mover a la papelera. No se ha eliminado nada.
 @id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	Esto no elimina cuadernos ni páginas. No se puede deshacer.
 @id	ui.this_file_will_be_opened_by_its_associated_application	Este archivo se abrirá con su aplicación asociada.
+@id	ui.this_is_the_first_page	Esta es la primera página
+@id	ui.this_is_the_last_page	Esta es la última página
 @id	ui.this_notebook_s_recycle_bin_is_empty	La papelera de este cuaderno está vacía.
 @id	ui.this_page	Esta p?gina
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	Esta página contiene anotaciones que NoteCraft aún no edita, por lo que se muestra tal como las lee.
@@ -780,14 +1097,177 @@
 @id	ui.welcome_notebook_add_yes	Sí, añadirlo
 @id	ui.welcome_notebook_add_no	No, ahora no
 @id	ui.welcome_notebook_action_failed	No se pudo actualizar el cuaderno de bienvenida: {error}
+@id	ui.welcome_notebook_update_title	¿Actualizar el cuaderno de bienvenida?
+@id	ui.welcome_notebook_update_body	Hay un nuevo cuaderno de bienvenida disponible en esta versión ({version}). Tu copia ha cambiado, así que al actualizar se sustituirá.
+@id	ui.welcome_notebook_update	Actualizar
+@id	ui.welcome_notebook_keep_mine	Conservar el mío
 @id	ui.welcome_wizard_back	Atrás
 @id	ui.welcome_wizard_finish	Terminar
 @id	ui.welcome_wizard_done_title	Gracias
 @id	ui.welcome_wizard_done_body	NoteCraft está listo para usar. Tus opciones están guardadas. Esta configuración solo volverá a aparecer si restableces las preferencias.
+@id	ui.kept_in_this_tab	Guardado en esta pestaña
+@id	ui.session_only_storage_notice	Notas solo de esta sesión: los cambios desaparecen al recargar o cerrar esta pestaña.
+@id	ui.session_storage_guard_failed	No se pudo activar el aviso al cerrar la pestaña. Copia tus notas antes de recargar o cerrar esta pestaña.
+@id	ui.table_align_left	Alinear \na la izquierda
+@id	ui.table_align_left_tip	Alinea las palabras con el borde izquierdo de la celda
+@id	ui.table_align_center	Centrar
+@id	ui.table_align_center_tip	Coloca las palabras en el centro de la celda
+@id	ui.table_align_right	Alinear \na la derecha
+@id	ui.table_align_right_tip	Alinea las palabras con el borde derecho de la celda
+@id	ui.table_shading	Sombreado
+@id	ui.table_shading_tip	Un color detrás de las celdas seleccionadas
+@id	ui.list_the_tagged_notes_and_go_to_them	Enumera las notas etiquetadas y ve a ellas
+@id	ui.tags_summary	Resumen de etiquetas
+@id	ui.close_the_tags_summary	Cerrar el resumen de etiquetas
+@id	ui.tags_look_in	Buscar en
+@id	ui.tags_scope_this_page	Esta página
+@id	ui.tags_scope_this_section	Esta sección
+@id	ui.tags_scope_this_notebook	Este cuaderno
+@id	ui.tags_scope_all_notebooks	Todos los cuadernos
+@id	ui.tags_only_unchecked_to_do_items	Solo elementos Por hacer sin marcar
+@id	ui.refresh	Actualizar
+@id	ui.look_again_for_tagged_notes	Volver a buscar notas etiquetadas
+@id	ui.no_tagged_notes_here	No hay notas etiquetadas aquí.
+@id	ui.tags_empty_line	(una línea vacía)
+@id	ui.scroll_the_page_sideways	Desplazar la página horizontalmente
+@id	ui.collect_all	Reunir \ntodo
+@id	ui.collect_all_tip	Vuelve a juntar los cuadros y la tinta que se han separado en la página
+@id	ui.page_templates	Plantillas \nde página
+@id	ui.page_templates_tip	Empieza una página nueva a partir de una plantilla o guarda esta página como plantilla
+@id	ui.page_templates_title	Plantillas de página
+@id	ui.close_the_page_templates	Cerrar las plantillas de página
+@id	ui.page_templates_hint	Haz clic en una plantilla para añadir una página a esta sección.
+@id	ui.add_a_page_from_this_template	Añadir una página a esta sección a partir de esta plantilla
+@id	ui.no_saved_templates	Aún no hay plantillas guardadas.
+@id	ui.save_current_page_as_a_template	Guardar la página actual como plantilla:
+@id	ui.template_name	Nombre de la plantilla
+@id	ui.save_as_template	Guardar como plantilla
+@id	ui.page_from_template	Nueva página a partir de la plantilla {name}
+@id	ui.saved_as_template	Esta página se ha guardado como la plantilla {name}
+@id	ui.open_a_section_first_for_a_template	Abre primero una sección: la nueva página irá en ella
 @id	ui.update_prompt.available	{app} {version} está disponible con las últimas novedades y correcciones.
 @id	ui.check_for_updates_hint	Consulta GitHub por una versión más reciente cada vez que se inicia NoteCraft y cuando pulsas Buscar actualizaciones. Solo se descarga e instala cuando pulsas Actualizar y reiniciar.
 @id	ui.update_check_off_at_start	No buscar actualizaciones al iniciar
 @id	ui.update_check_not_saved	No se pudo guardar el ajuste de actualizaciones: {error}
+@id	ui.open_the_releases_page	Abrir la página de versiones
+@id	ui.update_checking	Buscando una versión más reciente…
+@id	ui.update_up_to_date	NoteCraft está actualizado. La versión más reciente es {version}.
+@id	ui.update_downloading_of	Descargando NoteCraft {version}: {done} de {total} MB…
+@id	ui.update_downloading	Descargando NoteCraft {version}: {done} MB…
+@id	ui.update_verifying	Comprobando la descarga de NoteCraft {version} con su suma de comprobación publicada…
+@id	ui.update_restarting	NoteCraft {version} está listo. NoteCraft se cierra ahora para instalarlo y luego se vuelve a iniciar.
+@id	ui.update_handed	NoteCraft {version} se ha descargado y abierto en el instalador de software de tu sistema.
+@id	ui.update_manual	Ya está disponible NoteCraft {version}, pero no se puede instalar desde aquí en este equipo. Descárgalo desde la página de versiones.
+@id	ui.update_manual_this_build	Esta compilación no puede instalar actualizaciones por sí misma. La página de versiones tiene la versión más reciente.
+@id	ui.update_failed	La actualización no ha funcionado: {reason}
+@id	ui.panning_hand_2	Mano \nde desplazamiento
+@id	ui.drag_to_move_around_the_page	Arrastra para moverte por la página
+@id	ui.insert_table	Insertar tabla
+@id	ui.insert_table_2	Insertar tabla…
+@id	ui.number_of_columns	Número de columnas
+@id	ui.number_of_rows	Número de filas
+@id	ui.table_size_limits	Columnas: de 1 a {columns}. Filas: de 1 a {rows}.
+@id	ui.delete_table_2	Eliminar \ntabla
+@id	ui.take_the_whole_table_out	Eliminar toda la tabla
+@id	ui.put_the_caret_in_a_table_first	Coloca primero el cursor en una tabla
+@id	ui.deleted_the_table	Se ha eliminado la tabla
+@id	ui.align_left_ctrl_l	Alinear a la izquierda (Ctrl+L)
+@id	ui.center	Centrar
+@id	ui.align_right_ctrl_r	Alinear a la derecha (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	La alineación se aplica a un párrafo o a un encabezado
+@id	ui.the_paragraph_follows_its_words_again	El párrafo vuelve a alinearse según el sentido de lectura de sus palabras
+@id	ui.aligned_left	Alineado a la izquierda
+@id	ui.centred	Centrado
+@id	ui.aligned_right	Alineado a la derecha
+@id	ui.point_at_the_page_without_drawing_on_it	Señalar la página sin dibujar en ella
+@id	ui.laser_pointer_put_down	Puntero láser desactivado
+@id	ui.rule_line_colour	Color de las líneas
+@id	ui.automatic_rule_lines	Líneas automáticas
+@id	ui.the_lines_are_colour	Las líneas de la página son de color {colour}
+@id	ui.the_lines_are_the_theme_s_own_colour	Las líneas de la página son del color propio del tema
+@id	ui.colour_lines	Líneas de color {colour}
+@id	ui.rotate_right_90	Girar 90° a la derecha
+@id	ui.rotate_left_90	Girar 90° a la izquierda
+@id	ui.flip_horizontal	Voltear horizontalmente
+@id	ui.flip_vertical	Voltear verticalmente
+@id	ui.this_picture_cannot_be_turned_here	Esta imagen no se puede girar ni voltear
+@id	ui.rotated_the_picture	Se ha girado la imagen
+@id	ui.flipped_the_picture	Se ha volteado la imagen
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	Se ha girado la imagen. La tinta de la página se queda donde está
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	Se ha volteado la imagen. La tinta de la página se queda donde está
+@id	ui.save_a_copy	Guardar una copia
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	Abre primero una página: Guardar una copia copia la página, su sección o su cuaderno.
+@id	ui.what_to_copy	Qué copiar
+@id	ui.this_section	Esta sección
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	Copiar en esta carpeta
+@id	ui.folder	Carpeta
+@id	ui.choose	Elegir…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	La copia es una carpeta independiente, con los archivos de las páginas, las imágenes y la tinta, pero sin las versiones guardadas ni la papelera de reciclaje. El original sigue abierto y sin cambios.
+@id	ui.saved_a_copy_in_path	Se ha guardado una copia en {path}
+@id	ui.could_not_save_the_copy_why	No se pudo guardar la copia: {why}
+@id	ui.choose_the_folder_for_the_copy	Elige la carpeta para la copia
+@id	ui.this_notebook	Este cuaderno
+@id	ui.save_the_copy	Guardar la copia
+@id	ui.next_unread_2	Siguiente \nno leída
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	Ir a la siguiente página que ha cambiado desde la última vez que la leíste
+@id	ui.mark_as_read_2	Marcar \ncomo leída
+@id	ui.mark_as_unread_2	Marcar \ncomo no leída
+@id	ui.mark_this_page_as_read	Marcar esta página como leída
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	Marcar esta página como no leída para volver a ella
+@id	ui.there_are_no_unread_pages	No hay páginas sin leer.
+@id	ui.marked_as_read	Marcada como leída
+@id	ui.marked_as_unread	Marcada como no leída
+@id	ui.title_unread	{title}, no leída
+@id	ui.recent_edits_2	Cambios \nrecientes
+@id	ui.see_the_pages_changed_lately	Ver las páginas que han cambiado últimamente
+@id	ui.recent_edits	Cambios recientes
+@id	ui.all_open_notebooks	Todos los cuadernos abiertos
+@id	ui.filter_by_title_section_or_notebook	Filtrar por título, sección o cuaderno
+@id	ui.no_pages_were_changed_in_this_time	No ha cambiado ninguna página en este periodo.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	Esta página no guarda su propia hora: esta es la última vez que cambió su archivo.
+@id	ui.last_7_days	Últimos 7 días
+@id	ui.last_30_days	Últimos 30 días
+@id	ui.all_time	Desde siempre
+@id	ui.untitled_page	Página sin título
+@id	ui.place_separator	›
+@id	ui.filter	Filtrar
+@id	ui.version_saved_when	Versión guardada {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	Una versión anterior, de solo lectura. La página no cambia a menos que la restaures.
+@id	ui.this_version	Esta versión
+@id	ui.compare_with_the_page	Comparar con la página
+@id	ui.page_version_comparison_truncated	Solo se comparan las primeras 4.000 líneas no vacías de cada versión. Puede haber cambios más abajo.
+@id	ui.this_version_has_the_same_words_as_the_page	Esta versión tiene las mismas palabras que la página.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	Las líneas marcadas con − solo están en esta versión; las marcadas con + solo están ahora en la página.
+@id	ui.restore_this_version	Restaurar esta versión
+@id	ui.back_to_the_list	Volver a la lista
+@id	ui.preview	Vista previa
+@id	ui.cannot_open_that_version_error	No se puede abrir esa versión: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	La hoja para la que está escrita esta página: su tamaño, su orientación y sus márgenes
+@id	ui.size	Tamaño
+@id	ui.auto_the_page_grows_with_what_is_on_it	Automático (la página crece con su contenido)
+@id	ui.custom_size	Tamaño personalizado
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	Una página automática no tiene bordes. Elige un tamaño para ver la hoja y sus márgenes.
+@id	ui.width_mm	Ancho (mm)
+@id	ui.height_mm	Alto (mm)
+@id	ui.orientation	Orientación
+@id	ui.portrait	Vertical
+@id	ui.landscape	Horizontal
+@id	ui.margins_mm	Márgenes (mm)
+@id	ui.top_margin_mm	Superior
+@id	ui.bottom_margin_mm	Inferior
+@id	ui.left_margin_mm	Izquierdo
+@id	ui.right_margin_mm	Derecho
+@id	ui.restore_default_margins	Restablecer los márgenes predeterminados
+@id	ui.the_page_is_written_on_size_turn	La página está escrita en {size}, {turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	La página es automática: crece con su contenido
+@id	ui.paper_letter	Carta
+@id	ui.paper_legal	Oficio
+@id	ui.paper_tabloid	Tabloide
+@id	ui.paper_executive	Ejecutivo
+@id	ui.index_card_3_x_5_in	Ficha (3 x 5 in)
+@id	ui.index_card_4_x_6_in	Ficha (4 x 6 in)
+@id	ui.index_card_5_x_8_in	Ficha (5 x 8 in)
 @id	ui.update_prompt.newest_available	{app} {version} es la versión más reciente disponible.
 @id	ui.update_prompt.by_developer	por {developer}
 @id	ui.update_prompt.version_change	v{from} a {to}
@@ -801,15 +1281,592 @@
 @id	ui.update_prompt.update_and_restart	Actualizar y reiniciar
 @id	ui.update_prompt.downloading	Descargando e instalando la actualización…
 @id	ui.update_prompt.close	Cerrar
+@id	ui.appearance_and_language	Apariencia e idioma
+@id	ui.notebook_storage	Almacenamiento de cuadernos
+@id	ui.local_notebook	Cuaderno local
+@id	ui.expand_navigation_node	Expandir {title}
+@id	ui.collapse_navigation_node	Contraer {title}
+@id	ui.find_in_current_note	Buscar en la nota actual
+@id	ui.find_on_this_page	Buscar en esta página
+@id	ui.search_prompt	Escribe para buscar notas.
+@id	ui.copy_text_from_picture	Copiar texto de la imagen
+@id	ui.copy_text_from_this_printout_page	Copiar texto de esta página de la impresión
+@id	ui.copy_text_from_all_printout_pages	Copiar texto de todas las páginas de la impresión
+@id	ui.copy_text	Copiar texto
+@id	ui.choose_the_models_folder	Elige la carpeta de modelos
+@id	ui.picture_text_reading	Leyendo el texto de la imagen...
+@id	ui.picture_text_reading_page_of	Leyendo el texto de la página {done} de {total}...
+@id	ui.picture_text_review	Revisa el texto, cámbialo si quieres y luego cópialo.
+@id	ui.picture_text_none_found	No se ha encontrado texto en esta imagen.
+@id	ui.picture_text_none_in_printout	No se ha encontrado texto en esta impresión.
+@id	ui.picture_text_not_set_up	El reconocimiento de texto no está configurado. Se ejecuta en este equipo con dos archivos de modelo, text-detection.onnx y text-recognition.onnx. Elige la carpeta que los contiene. No se sube nada.
+@id	ui.picture_text_failed	No se ha podido leer el texto: {error}
+@id	ui.picture_text_reading_stopped	la lectura se detuvo antes de terminar
+@id	ui.picture_text_language	Lee texto impreso en alfabeto latino, como inglés, francés o español. Tus imágenes se quedan como están.
+@id	ui.picture_text_copied	El texto está en el portapapeles.
+@id	ui.picture_text_models_folder_incomplete	Esa carpeta no contiene text-detection.onnx y text-recognition.onnx.
+@id	ui.image_text_detect	Detectar texto
+@id	ui.image_text_hide	Ocultar el texto detectado
+@id	ui.image_text_none_yet	Aún no se ha leído texto de esta imagen.
+@id	ui.image_text_models_not_set	Configura primero los modelos de reconocimiento de texto: elige la carpeta de modelos de OCR en Copiar texto de la imagen.
+@id	ui.image_text_detect_first	Lee primero el texto: elige Detectar texto en esta imagen.
+@id	ui.save_ocr_file	Guardar este archivo de OCR
+@id	ui.image_text_convert_text	Convertir en texto
+@id	ui.image_text_convert_equation	Convertir en ecuación
+@id	ui.image_text_convert_permanent	(!) Convertir permanentemente
+@id	ui.image_text_why_page_format	Depende de la decisión sobre el formato de página: la página aún no guarda una conversión de texto.
+@id	ui.image_text_why_equation_model	Necesita un modelo de fórmulas: aún no se ha elegido ninguno.
+@id	ui.choose_the_ocr_models_folder	Elige la carpeta con los modelos de reconocimiento de texto
+@id	ui.picture_text_copy_failed	No se ha podido poner el texto en el portapapeles: {error}
+@id	ui.print	Imprimir
+@id	ui.print_what	Qué imprimir
+@id	ui.print_this_page	Esta página
+@id	ui.print_this_section	Todas las páginas de esta sección
+@id	ui.print_paper	Papel
+@id	ui.print_portrait	Vertical
+@id	ui.print_landscape	Horizontal
+@id	ui.print_margins_mm	Márgenes (mm)
+@id	ui.print_top	Superior
+@id	ui.print_right	Derecho
+@id	ui.print_bottom	Inferior
+@id	ui.print_left	Izquierdo
+@id	ui.print_fit_width	Ajustar al ancho del papel
+@id	ui.print_printer	Impresora
+@id	ui.print_default_printer	La impresora predeterminada
+@id	ui.print_no_printers	No se han encontrado impresoras. Aún puedes guardar un PDF.
+@id	ui.print_copies	Copias
+@id	ui.print_drawing	Maquetando la página...
+@id	ui.print_drawing_page_of	Maquetando la página {done} de {total}...
+@id	ui.print_drawing_stopped	la maquetación se detuvo antes de terminar
+@id	ui.print_failed	No se ha podido maquetar la página: {error}
+@id	ui.print_preview	Vista previa de impresión
+@id	ui.print_previous_sheet	Hoja anterior
+@id	ui.print_next_sheet	Hoja siguiente
+@id	ui.print_sheet_of	Hoja {sheet} de {total}
+@id	ui.print_cut_off	La nota es más ancha que el papel. Lo que queda más allá del margen derecho no se imprime. Activa Ajustar al ancho del papel para imprimirla entera.
+@id	ui.print_send	Imprimir
+@id	ui.print_sending	Enviando a la impresora...
+@id	ui.print_sent	Enviado a la impresora.
+@id	ui.print_send_failed	La impresora no ha aceptado el trabajo: {error}
+@id	ui.print_save_as_pdf	Guardar como PDF
+@id	ui.print_saved_pdf	PDF guardado como {path}.
+@id	ui.print_could_not_save_pdf	No se ha podido guardar el PDF: {error}
+@id	ui.print_save_first	No se ha podido guardar la página, así que no se ha impreso.
+@id	ui.print_default_printer_named	La impresora predeterminada ({name})
+@id	ui.print_finding_printers	Buscando impresoras...
+@id	ui.print_sides	Caras
+@id	ui.print_sides_as_set	Según la configuración de la impresora
+@id	ui.print_one_sided	Una cara
+@id	ui.print_two_sided_long_edge	Doble cara, borde largo
+@id	ui.print_two_sided_short_edge	Doble cara, borde corto
+@id	ui.print_fit_printer_paper	Reducir al papel de la impresora si no tiene este tamaño
+@id	ui.print_sending_sheet_of	Enviando la hoja {sheet} de {total} a la impresora...
+@id	ui.print_job_stopped	el trabajo de impresión se detuvo antes de terminar
+@id	ui.zoom_out_tip	Reducir la página (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	Ampliar la página (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	El zoom actual de la página; elige otro
+@id	ui.page_colour_tip	El color de fondo de esta página
+@id	ui.rule_lines	Líneas de pauta
+@id	ui.custom_paper_mm	Personalizado, {w} x {h} mm
+@id	ui.full_page_off_tip	Ocupar toda la ventana con la página (F11). La página es la misma; solo se ocultan los cuadernos y las páginas.
+@id	ui.full_page_on_tip	Volver a mostrar los cuadernos y las páginas (F11)
+@id	ui.zoom_level	Nivel de zoom
+@id	ui.modify_named_tool	Modificar {tool}
+@id	ui.thickness_now	Grosor: {size}
+@id	ui.colour_now	Color: {colour}
+@id	ui.delete_tool_confirm	¿Quitar esta herramienta del estante? Sus trazos en las páginas se conservan.
+@id	ui.keep_tool	Conservar herramienta
+@id	ui.keep_tool_tip	Dejar la herramienta en el estante
+@id	ui.delete_tool_ellipsis	Eliminar herramienta...
+@id	ui.pressure_why	¿Por qué?
+@id	ui.pressure_on	Presión activada
+@id	ui.pressure_off	Presión desactivada
+@id	ui.dark_grey	gris oscuro
+@id	ui.mid_grey	gris medio
+@id	ui.light_grey	gris claro
+@id	ui.pale_grey	gris pálido
+@id	ui.white	blanco
+@id	ui.dark_red	rojo oscuro
+@id	ui.amber	ámbar
+@id	ui.pale_yellow	amarillo pálido
+@id	ui.dark_green	verde oscuro
+@id	ui.light_green	verde claro
+@id	ui.teal	verde azulado
+@id	ui.aqua	aguamarina
+@id	ui.navy	azul marino
+@id	ui.sky_blue	azul cielo
+@id	ui.light_blue	azul claro
+@id	ui.violet	violeta
+@id	ui.plum	ciruela
+@id	ui.pink	rosa
+@id	ui.light_pink	rosa claro
+@id	ui.brown	marrón
+@id	ui.tan	canela
+@id	ui.orange_2	naranja
+@id	ui.purple_2	púrpura
+@id	ui.magenta_2	magenta
+@id	ui.current_page	Página actual
+@id	ui.saved_version	Versión guardada
+@id	ui.saved_when	Guardada {when}
+@id	ui.the_page_as_it_is_now	La página tal como está ahora
+@id	ui.current_page_explainer	Esta es la página tal como está ahora. Elige una versión guardada en la lista para leerla aquí y compararla con la página.
+@id	ui.saved_version_when	Versión guardada, {when}
+@id	ui.return_to_page	Volver a la página
+@id	ui.stamp_tip_example	{what}. Inserta: {example}
+@id	ui.date_and_time	Fecha y hora
+@id	ui.this_picture	Esta imagen
+@id	ui.select_note_container	Seleccionar contenedor de notas
+@id	ui.this_box	Este cuadro
+@id	ui.lock_page_named	Bloquear “{title}” como solo lectura
+@id	ui.unlock_page_named	Desbloquear “{title}”
+@id	ui.name_options	Opciones de {name}
+@id	ui.insert_a_picture_from	Insertar una imagen desde
+@id	ui.start_from_an_equation	Empezar a partir de una ecuación
+@id	ui.font_mixed_tip	Las palabras seleccionadas usan más de una fuente o tamaño
+@id	ui.font_default_tip	Se usan la fuente y el tamaño propios de la página
+@id	ui.paragraph_row	Párrafo
+@id	ui.add_the_first_page	Añadir la primera página
+@id	ui.the_page_title_is_hidden	El título de la página está oculto. Desactiva Vista > Ocultar título de la página para mostrarlo.
+@id	ui.notebooks_switch	Cambiar de cuaderno
+@id	ui.notebooks_switch_hint	Arriba y Abajo para elegir, Enter para abrir, Escape para quedarse.
+@id	ui.copy_link_to_notebook	Copiar enlace al cuaderno
+@id	ui.copy_link_to_section_group	Copiar enlace al grupo de secciones
+@id	ui.copy_link_to_section	Copiar enlace a la sección
+@id	ui.paste_options	Cómo pegar
+@id	ui.keep_source_formatting	Mantener formato de origen
+@id	ui.keep_text_only	Mantener solo texto
+@id	ui.pasted_as_text	Pegado como texto
+@id	ui.it_is_at_the_top_of_its_box	Ya está en la parte superior de su cuadro.
+@id	ui.it_is_at_the_bottom_of_its_box	Ya está en la parte inferior de su cuadro.
+@id	ui.page_cut_paste_it	Se ha cortado “{title}”. Pégala en una página o una sección.
+@id	ui.page_copied_paste_it	Se ha copiado “{title}”. Pégala en una página o una sección.
+@id	ui.the_page_held_is_no_longer_there	La página que se cortó o copió ya no existe.
+@id	ui.a_page_cannot_go_inside_itself	No se puede pegar una página dentro de sí misma.
+@id	ui.paste_page	Pegar página
+@id	ui.the_copy_is_last_in_the_section	Se ha hecho la copia al final de la sección: no se podía colocar después de esa página.
+@id	ui.this_section_group	Este grupo de secciones
+@id	ui.this_section_group_name	Este grupo de secciones ({name})
+@id	ui.sort_by	Ordenar por
+@id	ui.sort_best_match	Mejor coincidencia
+@id	ui.sort_page_title	Título de la página
+@id	ui.sort_recently_changed	Cambiadas recientemente
+@id	ui.the_note_container_is_selected	El contenedor de notas está seleccionado. Ctrl+A de nuevo selecciona toda la página.
+@id	ui.the_whole_page_is_selected	Toda la página está seleccionada.
+@id	ui.this_page_has_one_note_container	Esta página tiene un contenedor de notas.
+@id	ui.this_is_the_last_note_container	Este es el último contenedor de notas de la página.
+@id	ui.this_is_the_first_note_container	Este es el primer contenedor de notas de la página.
+@id	ui.that_note_container_has_nothing_to_write_in	Ese contenedor de notas no tiene dónde escribir.
+@id	ui.print_the_page_ctrl_p	Imprimir la página (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	Ver la página tal como se imprimirá
+@id	ui.tags_group_by	Agrupar por
+@id	ui.tags_group_tag_name	Nombre de la etiqueta
+@id	ui.tags_group_section	Sección
+@id	ui.tags_group_page	Página
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	Crear página de resumen
+@id	ui.create_summary_page_hint	Escribe las líneas enumeradas aquí en una página nueva de esta sección, cada una con un enlace a su página
+@id	ui.open_a_section_for_the_summary_page	Abre primero una sección: la página de resumen se crea allí.
+@id	ui.tags_summary_page_title	Resumen de etiquetas
+@id	ui.summary_page_created	Se ha creado la página de resumen, con un enlace a la página de cada línea.
+@id	ui.up_to_name	Subir a {name}
+@id	ui.this_section_group_has_no_sections_yet	Este grupo de secciones aún no tiene secciones.
+@id	ui.no_sections_in_this_group_yet	Aún no hay secciones en este grupo.
+@id	ui.add_the_first_section	Añadir la primera sección
+@id	ui.page_list_on_right	Lista de páginas a la derecha
+@id	ui.page_list_on_right_tip	En el diseño con pestañas, mostrar la lista de páginas a la derecha de la página en lugar de a la izquierda
+@id	ui.page_list_on_the_right	La lista de páginas está a la derecha de la página.
+@id	ui.page_list_on_the_left	La lista de páginas está a la izquierda de la página.
+@id	ui.quick_notes	Notas rápidas
+@id	ui.quick_notes_row_hint	La sección en la que se guardan tus notas rápidas
+@id	ui.no_quick_notes_yet	Aún no hay notas rápidas. Las notas rápidas que crees se guardan aquí.
+@id	ui.quick_notes_section	Sección de notas rápidas
+@id	ui.quick_notes_notebook	El cuaderno de notas rápidas
+@id	ui.quick_notes_go_to	Las nuevas notas rápidas van a {place}.
+@id	ui.quick_notes_go_to_the_default	Las nuevas notas rápidas van al cuaderno de notas rápidas.
+@id	ui.quick_notes_section_missing	La sección elegida para las notas rápidas ya no existe. Elige otra en Archivo > Opciones.
+@id	ui.quick_notes_section_hint	Las notas rápidas ya creadas se quedan donde se guardaron.
+@id	ui.quick_notes_need_a_section	Las notas rápidas van en una sección: elige una de las secciones de la lista.
+@id	ui.open_quick_notes	Abrir notas rápidas
+@id	ui.always_use_a_template	Usar siempre una plantilla
+@id	ui.no_default_template	Sin plantilla: páginas en blanco
+@id	ui.section_template_missing_short	Una plantilla que ya no existe
+@id	ui.template_for_new_pages	Plantilla para las páginas nuevas de esta sección
+@id	ui.always_use_a_template_hint	Añadir página y Ctrl+N parten de ella aquí. Las páginas que ya están en la sección no cambian.
+@id	ui.section_template_is_gone	Página nueva: la plantilla de la que parten las páginas de esta sección ya no existe, así que la página está en blanco.
+@id	ui.new_pages_here_start_from	Las páginas nuevas de esta sección parten de {name}.
+@id	ui.new_pages_here_start_blank	Las páginas nuevas de esta sección empiezan en blanco.
+@id	ui.pages_picked	Páginas seleccionadas: {count}. Mover o copiar las lleva juntas; un clic normal las suelta.
+@id	ui.no_pages_picked	No hay páginas seleccionadas.
+@id	ui.move_or_copy_pages_to	Mover o copiar las {count} páginas seleccionadas a:
+@id	ui.pages_moved	Páginas movidas: {count}.
+@id	ui.pages_copied	Páginas copiadas: {count}.
+@id	ui.or_link_to_a_place_in_your_notebooks	O enlaza a un lugar de tus cuadernos:
+@id	ui.find_a_notebook_section_or_page	Buscar un cuaderno, una sección o una página
+@id	ui.more_places_type_to_narrow	Hay más lugares: escribe más letras de un nombre para acotar la lista.
+@id	ui.no_place_has_those_words	Ningún cuaderno, sección o página contiene esas palabras.
+@id	ui.pin_results	Anclar resultados
+@id	ui.pin_results_hint	Mantener estos resultados junto a la página mientras los abres
+@id	ui.search_results	Resultados de la búsqueda
+@id	ui.close_the_pinned_results	Cerrar los resultados anclados
+@id	ui.pinned_results_about	“{query}” en {scope}: {count} encontrados
+@id	ui.image_text_read_failed	No se ha podido leer el texto de las imágenes. Inténtalo de nuevo.
+@id	ui.eraser_stroke	Borrador de trazos
+@id	ui.eraser_small	Borrador pequeño
+@id	ui.eraser_medium	Borrador mediano
+@id	ui.eraser_large	Borrador grande
+@id	ui.eraser_now	Borrador: {eraser}
+@id	ui.eraser_options	Opciones del borrador
+@id	ui.eraser_chosen	{eraser} en la mano.
+@id	ui.rotate_ink	Girar
+@id	ui.rotate_ink_tip	Gira o refleja la tinta seleccionada
+@id	ui.ink_restyled	La tinta seleccionada usa ahora el bolígrafo elegido.
+@id	ui.ink_turned	La tinta seleccionada se ha girado.
+@id	ui.group	Agrupar
+@id	ui.group_tip	Convierte los cuadros y la tinta seleccionados en un grupo, que se selecciona y se mueve como uno solo
+@id	ui.grouped	Agrupados: al seleccionar uno se seleccionan todos.
+@id	ui.pick_up_two_things_to_group	Selecciona dos o más cuadros o trazos para agruparlos.
+@id	ui.ungroup	Desagrupar
+@id	ui.ungroup_tip	Saca lo seleccionado de su grupo, para que cada parte se vuelva a seleccionar por separado
+@id	ui.ungrouped	Ya no están agrupados.
+@id	ui.pick_up_ink_first	Selecciona primero algo de tinta con Seleccionar o Selección con lazo.
+@id	ui.new_docked_window	Nueva ventana acoplada
+@id	ui.new_docked_window_tip	Abre esta página en una segunda ventana acoplada al lado de la pantalla y deja esta ventana como está
+@id	ui.merge_into_another_section	Combinar con otra sección…
+@id	ui.merge_section	Combinar sección
+@id	ui.merge_section_into	Combinar las páginas de {title} con:
+@id	ui.merge_section_note	Se colocan después de las páginas de allí, en su orden, y luego se quita {title}. Una copia de cómo estaba va a la papelera de reciclaje.
+@id	ui.section_merged	{title} se ha combinado con {place}. Páginas movidas: {count}.
+@id	ui.find_no_matches	No hay coincidencias en esta página
+@id	ui.find_count	{current} de {count}
+@id	ui.find_on_page_hint	Palabras que buscar
+@id	ui.find_on_page_field	Buscar en la página:
+@id	ui.find_previous	Coincidencia anterior
+@id	ui.find_previous_tip	El resultado anterior a este (Mayús+F3)
+@id	ui.find_next	Coincidencia siguiente
+@id	ui.find_next_tip	El siguiente resultado (F3)
+@id	ui.find_close	Cerrar Buscar
+@id	ui.find_close_tip	Cerrar la barra Buscar y volver a la página (Escape)
+@id	ui.discard_ocr_edits	Descartar los cambios sin guardar de este archivo de OCR
+@id	ui.image_text_why_web	La lectura de texto en imágenes aún no está en la versión para navegador.
+@id	ui.ribbon_display_options	Opciones de presentación de la cinta de opciones
+@id	ui.ribbon_more_commands	Más comandos
+@id	ui.classic_ribbon	Cinta de opciones clásica
+@id	ui.simplified_ribbon	Cinta de opciones simplificada
+@id	ui.full_screen_mode	Modo de pantalla completa
+@id	ui.show_tabs_only	Mostrar solo las pestañas
+@id	ui.always_show_ribbon	Mostrar siempre la cinta de opciones
+@id	ui.hide_quick_access_toolbar	Ocultar la barra de acceso rápido
+@id	ui.show_quick_access_toolbar	Mostrar la barra de acceso rápido
+@id	ui.merge_formatting	Combinar formato
+@id	ui.pasted_merged	Pegado con las fuentes y los colores propios de la página.
+@id	ui.version_words_only	solo palabras
+@id	ui.version_with_files	tinta y archivos: {count}
+@id	ui.scratch_out	Borrar tinta tachándola
+@id	ui.scratch_out_tip	Garabatea rápidamente de un lado a otro sobre la tinta que dibujaste para borrarla. Un garabato sobre una zona sin tinta, o que no sea claramente un tachón, se queda como tinta.
+@id	ui.centre_the_page	Centrar la página
+@id	ui.centre_the_page_tip	En una ventana ancha, la página queda en el centro. Desactívalo para que empiece cerca del borde izquierdo. Una página con tamaño de papel sigue centrada.
+@id	ui.fit_the_date_box	Ajustar el cuadro de fecha
+@id	ui.fit_the_date_box_tip	El cuadro de fecha de una página nueva es tan alto como su fecha, como cualquier otro cuadro, en lugar de contener veinte líneas vacías. Haz clic debajo de él para empezar otro cuadro.
+@id	ui.outline_new_boxes	Mostrar el contorno de los cuadros nuevos
+@id	ui.outline_new_boxes_tip	Un clic en el papel muestra de inmediato los bordes y el asa del cuadro nuevo. Desactívalo para ver solo el cursor hasta que escribas algo.
+@id	ui.scratch_out_on	Ahora, un tachón sobre la tinta la borra.
+@id	ui.scratch_out_off	Ahora, un tachón es tinta como cualquier otra.
+@id	ui.change_page_date	Cambiar fecha y hora…
+@id	ui.page_date_title	Fecha y hora
+@id	ui.page_date_show_date	Mostrar la fecha
+@id	ui.page_date_show_time	Mostrar la hora
+@id	ui.page_date_day	Día
+@id	ui.page_date_month	Mes
+@id	ui.page_date_year	Año
+@id	ui.page_date_hour	Hora
+@id	ui.page_date_minute	Minuto
+@id	ui.page_date_none	Ninguna: se quita la línea debajo del título.
+@id	ui.page_date_removed	Se han quitado la fecha y la hora de debajo del título.
+@id	ui.page_date_changed	Se han cambiado la fecha y la hora de debajo del título.
+@id	ui.the_page_changed_try_again	La página ha cambiado; inténtalo de nuevo.
+@id	ui.review	Revisar
+@id	ui.accessibility	Accesibilidad
+@id	ui.check_accessibility	Comprobar accesibilidad
+@id	ui.check_accessibility_tip	Enumera lo que en esta página daría problemas a un lector de pantalla o al teclado, y ve a cada elemento
+@id	ui.a11y_picture_without_description	Una imagen no tiene descripción
+@id	ui.a11y_picture_without_description_how	Haz clic con el botón derecho en la imagen y elige Texto alternativo para describirla.
+@id	ui.a11y_unclear_link	Un enlace no indica adónde lleva
+@id	ui.a11y_unclear_link_how	Escribe en su lugar palabras que nombren el destino, como la página o el sitio.
+@id	ui.a11y_empty_heading	Un encabezado no tiene palabras
+@id	ui.a11y_empty_heading_how	Escribe el encabezado o convierte la línea en texto normal.
+@id	ui.a11y_skipped_heading_level	Un encabezado se salta un nivel
+@id	ui.a11y_skipped_heading_level_how	Usa el siguiente nivel de encabezado inferior para que el esquema de la página no tenga huecos.
+@id	ui.a11y_table_without_header	Una tabla tiene la fila de encabezado vacía
+@id	ui.a11y_table_without_header_how	Pon nombre a cada columna en la primera fila de la tabla.
+@id	ui.a11y_none	No se ha encontrado nada en esta página.
+@id	ui.a11y_count	Encontrado en esta página: {count}
+@id	ui.a11y_go_to	Ir a
+@id	ui.printout_page_title	{name}, página {page} de {count}
+@id	ui.printout_from	De {name}, página {page} de {count}
+@id	ui.printout_pages_failed	no se pudo crear una página
+@id	ui.printout_pages_failed_error	La impresión de {name} no se ha colocado en páginas nuevas y no se ha cambiado nada: {error}
+@id	ui.printout_pages_made	Cada página de {name} es ahora una página independiente. Páginas creadas: {count}
+@id	ui.insert_printout_on_new_pages	Insertar impresión en páginas nuevas
+@id	ui.insert_printout_on_new_pages_tip	Copia el archivo y coloca cada página impresa en una página nueva independiente después de esta, en orden.
+@id	ui.more_tabs	Más pestañas
+@id	ui.colour_black	Negro
+@id	ui.theme_colors	Colores del tema
+@id	ui.standard_colors	Colores estándar
+@id	ui.colour_standard_tab	Estándar
+@id	ui.colour_custom_tab	Personalizado
+@id	ui.highlight_colors	Colores de resaltado
+@id	ui.colour_teal	Verde azulado
+@id	ui.colour_violet	Violeta
+@id	ui.colour_dark_yellow	Amarillo oscuro
+@id	ui.colour_gray50	Gris 50 %
+@id	ui.colour_gray25	Gris 25 %
+@id	ui.colour_white	Blanco
+@id	ui.colour_new	Nuevo
+@id	ui.colour_current	Actual
+@id	ui.colours_title	Colores
+@id	ui.colours_label	Colores:
+@id	ui.colour_model	Modelo de color:
+@id	ui.colour_rgb	RGB
+@id	ui.colour_red_field	Rojo:
+@id	ui.colour_green_field	Verde:
+@id	ui.colour_blue_field	Azul:
+@id	ui.colour_hex_field	Hex.:
+@id	ui.new_page_font	Fuente de las páginas nuevas
+@id	ui.new_page_font_noto	Noto Sans
+@id	ui.new_page_font_interface	Fuente de la interfaz
+@id	ui.new_page_size	Tamaño del texto de las páginas nuevas
+@id	ui.new_page_size_tip	Se usa para el texto que escribes en una página nueva. Las páginas existentes conservan su propio tamaño.
 @id	ui.notebooks_folder	Carpeta de cuadernos
 @id	ui.notebooks_folder_hint	Los cuadernos que ya están en la carpeta elegida se abren ahora. Los nuevos cuadernos se guardan allí desde el próximo inicio. No se mueve nada.
 @id	ui.notebooks_folder_current	NoteCraft guarda los cuadernos nuevos en {folder}.
+@id	ui.window_native_only	Las ventanas de notas adicionales están disponibles en la aplicación de escritorio. En este navegador o aplicación móvil, abre otra pestaña u otra página.
+@id	ui.window_conflict_title	Esta página ha cambiado en otro lugar
+@id	ui.window_conflict_detail	Tus cambios sin guardar siguen aquí. Consérvalos como una página nueva, o descártalos y recarga la página más reciente. Resuelve esto antes de cerrar la ventana.
+@id	ui.window_keep_copy	Conservar mis cambios como una página nueva
+@id	ui.window_reload	Descartar mis cambios y recargar
+@id	ui.window_quick_title	Notas rápidas - NoteCraft
+@id	ui.window_new_tip	Abrir la página actual en otra ventana (Ctrl+M)
+@id	ui.window_quick_tip	Crear una nota rápida persistente (Ctrl+Mayús+M)
+@id	ui.window_owner_unavailable	Esta ventana de notas no está disponible en el hilo de renderizado.
 @id	ui.change_notebooks_folder	Cambiar carpeta de cuadernos...
 @id	ui.use_the_default_notebooks_folder	Usar la carpeta predeterminada
 @id	ui.choose_the_notebooks_folder	Elige la carpeta de cuadernos
 @id	ui.notebooks_folder_changed	La carpeta de cuadernos es ahora {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	No se pudo guardar la carpeta de cuadernos: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	No se pudo abrir la carpeta de cuadernos: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	Otro programa ha cambiado esta página. Recárgala y vuelve a dictar.
+@id	voice.at_the_end_of_the_page_24302b0e	al final de la página
+@id	voice.at_your_cursor_e3b613bb	en el cursor
+@id	voice.browse_c1b20f52	Examinar…
+@id	voice.cannot_create_the_voice_cache_error_05777284	No se puede crear la caché de voz: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	No se encuentra la carpeta de configuración local.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	No se puede abrir la configuración del micrófono: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	No se puede leer la página del disco. Recárgala y vuelve a dictar.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	No se puede leer el código fuente de la página: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	No se puede resolver la caché de voz: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	No se puede guardar la configuración del dictado: {error}
+@id	voice.check_your_setup_b61b421a	Revisa tu configuración
+@id	voice.chinese_15dc1886	Chino
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	Elige una posición del cursor entre las palabras del párrafo, fuera de las marcas de formato.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	Elige una posición del cursor fuera de las marcas de formato.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	Elige un párrafo antes de insertar.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	Elige un párrafo sin código en línea ni ecuaciones antes de dictar.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	Elige un programa y un modelo para terminar.
+@id	voice.choose_a_speech_model_f18c2ce5	Elige un modelo de voz
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	Elige el reconocedor de voz y un modelo para empezar a dictar.
+@id	voice.choose_whisper_cli_db09c1c2	Elige whisper-cli
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	Haz clic donde deben ir las palabras y vuelve a elegir Insertar.
+@id	voice.detect_automatically_25a36033	Detectar automáticamente
+@id	voice.dictate_3eaff69c	Dictar
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	Dicta en el cursor o al final de la página
+@id	voice.dictated_words_8c96e44a	Palabras dictadas
+@id	voice.dictation_2a7fe421	Dictado
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	Por ahora, el dictado admite párrafos, encabezados, citas y texto de listas.
+@id	voice.dictation_discarded_2159761f	Dictado descartado.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	Dictado insertado. Ctrl+Z lo deshace.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	El dictado se ejecuta en este equipo con whisper.cpp. Elige su programa whisper-cli y un modelo de voz que hayas descargado. NoteCraft nunca los descarga ni envía audio a ningún sitio.
+@id	voice.dictation_setup_6be1e51d	Configuración del dictado…
+@id	voice.dictation_setup_b70a0aa8	Configuración del dictado
+@id	voice.discard_36fff63c	Descartar
+@id	voice.dismiss_70afe9ef	Descartar
+@id	voice.done_e9b450d1	Listo
+@id	voice.done_editing_b4938456	Edición terminada
+@id	voice.dutch_334a85f1	Neerlandés
+@id	voice.enter_or_shortcut_25ef81f2	Enter o {shortcut}
+@id	voice.esc_1f7a4f9e	Esc
+@id	voice.finish_dictating_0f7d9f4b	Terminar el dictado
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	Terminar el dictado (Enter). Esc cancela.
+@id	voice.finishing_90218af7	Terminando…
+@id	voice.found_bbba8413	Encontrado
+@id	voice.french_44389f6a	Francés
+@id	voice.german_da91388c	Alemán
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	Se te ha oído. Sonido más fuerte: {decibels} dB.
+@id	voice.insert_here_1fe34d33	Insertar aquí
+@id	voice.insert_on_this_page_f7f93d5b	Insertar en esta página
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	Inserta o descarta primero las palabras dictadas
+@id	voice.italian_485b57ad	Italiano
+@id	voice.japanese_9239c22d	Japonés
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	Mantén la carpeta de configuración fuera de los cuadernos antes de activar el dictado.
+@id	voice.korean_dec66c5b	Coreano
+@id	voice.language_89b86ab0	Idioma
+@id	voice.listening_dc353487	Escuchando
+@id	voice.loading_the_model_45a4f448	Cargando el modelo…
+@id	voice.microphone_24280537	Micrófono
+@id	voice.microphone_level_7b9bf79a	Nivel del micrófono
+@id	voice.microphone_settings_2a04af24	Configuración del micrófono
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	Los modelos cuyo nombre termina en .en solo entienden inglés.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	No ha llegado audio del micrófono. Comprueba el micrófono seleccionado y el permiso de micrófono del sistema.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	Aún no llega sonido del micrófono. Comprueba que está seleccionado el micrófono correcto y que no está silenciado.
+@id	voice.no_speech_was_recognized_7ff9a913	No se ha reconocido ninguna voz.
+@id	voice.not_found_475c8486	No encontrado
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft no oye tu micrófono. Comprueba que está conectado y no silenciado, que el correcto está elegido en Configuración del dictado y que {system} permite que las aplicaciones de escritorio lo usen.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft no ha podido guardar la página, así que todavía no le añadirá palabras dictadas.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	Abre una página en la que dictar.
+@id	voice.open_system_microphone_settings_11e3ebb5	Abrir la configuración del micrófono de {system}
+@id	voice.page_view_6a49efac	Vista de página
+@id	voice.portuguese_23882c57	Portugués
+@id	voice.preview_going_place_2eeaa180	Vista previa, irá {place}
+@id	voice.ready_to_insert_place_7f3f4d09	Listo para insertar {place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	El reconocimiento ha tardado demasiado. Un modelo más pequeño, como base o tiny, es más rápido.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	Programa de reconocimiento (whisper-cli)
+@id	voice.refresh_56e3badc	Actualizar
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	Vuelve a abrir la aplicación para iniciar una nueva secuencia de destino.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	Vuelve a la vista de página antes de dictar.
+@id	voice.say_something_9aa1505d	Di algo…
+@id	voice.shortcut_e2012dea	Atajo
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	Mostrar las palabras para revisarlas antes de insertarlas
+@id	voice.spanish_8df7f1b3	Español
+@id	voice.speech_model_3c5f0bfe	Modelo de voz
+@id	voice.starting_the_microphone_26a22bd2	Iniciando el micrófono…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	Vuelve a la vista de página para dictar.
+@id	voice.system_default_9d8d3808	Predeterminado del sistema
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	Pulsa {shortcut} para empezar y otra vez para terminar, o mantenlo pulsado mientras hablas.
+@id	voice.test_microphone_49e76fed	Probar el micrófono
+@id	voice.test_recognizer_f042c45f	Probar el reconocedor
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	El equipo se ha quedado atrás durante la grabación. Inténtalo de nuevo; si sigue pasando, cerrar aplicaciones que consumen recursos ayuda.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	El borrador mostrado no es la revisión aceptada. Revísalo de nuevo antes de insertarlo.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	El micrófono envía audio, pero está en silencio. Comprueba los interruptores de silencio y que está elegido el micrófono correcto.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	La página ha cambiado mientras hablabas. Haz clic donde deben ir las palabras y vuelve a elegir Insertar.
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	La página o el cursor han cambiado, así que las palabras se han colocado donde está ahora el cursor. Ctrl+Z las deshace.
+@id	voice.the_page_closed_fc708395	La página se ha cerrado.
+@id	voice.the_paragraph_closed_868b6d17	El párrafo se ha cerrado.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	El reconocedor y el modelo funcionan.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	El reconocedor de voz no está bien configurado. Abre Configuración del dictado para revisar el programa y el modelo.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	El reconocedor de voz, el modelo, el idioma, el micrófono y el atajo que se usan para dictar en las páginas.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	La caché de voz queda dentro de un cuaderno. Elige una carpeta de configuración local fuera de los cuadernos.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	Las palabras ocupan más de 64 KiB. Acórtalas antes de insertarlas.
+@id	voice.there_are_no_words_to_insert_d397d6a5	No hay palabras que insertar.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	Estas palabras eran para la página "{title}"
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	Estas palabras eran para la página "{title}". Elige Insertar en esta página para ponerlas aquí.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	Estas palabras se convertirían en una etiqueta de página. Edita el marcador de etiqueta antes de insertarlas.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	Esta posición del cursor no puede conservar el texto existente. Haz clic debajo de la página para añadir las palabras al final.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	Este formato de página aún no puede conservar estas palabras literales. Edita la puntuación en el borrador o copia el borrador antes de descartarlo.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	Esta página es de solo lectura aquí, así que el dictado no puede escribir en ella.
+@id	voice.try_again_042c862e	Reintentar
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	Inténtalo de nuevo, un poco más cerca del micrófono.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	Dónde conseguir whisper-cli y un modelo
+@id	voice.your_system_3a1356ff	tu sistema
+@id	voice.layout_would_shift	Esta inserción movería el diseño de un párrafo o una tabla. Inserta una sola línea o haz clic debajo de la página para añadir las palabras al final.
+@id	voice.target_changed_review_required	La página o el cursor han cambiado. Revisa las palabras y elige Insertar para usar la posición actual.
+@id	voice.multiline_needs_line_end	Para varias líneas, el cursor debe estar al final de un párrafo. Muévelo allí o haz clic debajo de la página para añadir las palabras al final.
+@id	ui.merge_cells	Combinar \nceldas
+@id	ui.merge_cells_tip	Convierte las celdas seleccionadas en una sola. Sus palabras se conservan, en orden de lectura.
+@id	ui.split_cells	Dividir \nceldas
+@id	ui.split_cells_tip	Vuelve a dividir en sus celdas la celda combinada en la que está el cursor. Sus palabras se quedan en la primera.
+@id	ui.pick_two_or_more_cells_to_merge	Selecciona dos o más celdas para combinarlas: arrastra primero sobre ellas.
+@id	ui.these_cells_cannot_be_merged	Estas celdas no se pueden combinar.
+@id	ui.the_cells_are_merged	Las celdas se han combinado.
+@id	ui.this_cell_is_not_merged	Esta celda no es una celda combinada.
+@id	ui.the_merged_cell_is_split	La celda combinada se ha dividido.
+@id	ui.account	Cuenta
+@id	ui.account_signed_out	No has iniciado sesión, y no lo necesitas.
+@id	ui.account_no_account_needed	NoteCraft no necesita ninguna cuenta. Tus cuadernos son carpetas en este equipo y todo funciona sin iniciar sesión.
+@id	ui.account_no_online_services	Esta compilación no se conecta a ningún servicio en línea: no hay cuentas que añadir, conectar ni cerrar. Los cuadernos en línea aún no están disponibles.
+@id	ui.your_name_on_your_changes	Tu nombre en tus cambios
+@id	ui.your_name_on_your_changes_hint	Si guardas aquí un nombre, cada página que cambies a partir de ahora lo anotará, para que Historial > Buscar por autor encuentre tus páginas. El nombre se guarda en la configuración de este equipo y se escribe en las páginas que cambias, así que una copia de una página lo lleva consigo. Las páginas cambiadas antes conservan lo que tenían.
+@id	ui.your_name	Nombre
+@id	ui.keep_this_name	Guardar este nombre
+@id	ui.keep_no_name	No guardar ningún nombre
+@id	ui.your_changes_are_marked_name	Tus cambios se marcan como {name}.
+@id	ui.your_changes_are_marked_with_no_name	Tus cambios se marcan sin nombre.
+@id	ui.find_by_author	Buscar \npor autor
+@id	ui.find_by_author_tip	Enumera las páginas que ha cambiado cada persona
+@id	ui.hide_authors	Ocultar \nautores
+@id	ui.hide_authors_tip	Oculta quién cambió una página debajo de su título. Los nombres se quedan en la página.
+@id	ui.who_changed_a_page_is_hidden	Se oculta quién cambió una página. Las páginas siguen guardando los nombres.
+@id	ui.who_changed_a_page_is_shown_under_its_title	Se muestra quién cambió una página debajo de su título.
+@id	ui.find_by_author_title	Buscar por autor
+@id	ui.find_by_author_hint	Una página anota el nombre de cada persona que guardó un cambio en ella con un nombre guardado en Archivo > Cuenta. Elige un nombre para ver sus páginas.
+@id	ui.no_page_keeps_a_name_yet	Ninguna página de los cuadernos abiertos guarda aún un nombre. Guarda un nombre en Archivo > Cuenta y las páginas que cambies a partir de entonces lo guardarán.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	Autor desconocido ({n})
+@id	ui.unknown_author_tip	Páginas que ningún guardado con nombre ha cambiado: escritas antes de que se guardaran nombres, importadas o cambiadas por otro programa.
+@id	ui.pages_changed_by_name	Páginas cambiadas por {name}
+@id	ui.pages_whose_author_is_unknown	Páginas de autor desconocido
+@id	ui.back_to_the_names	Volver a los nombres
+@id	ui.changed_by_names	Cambiada por {names}
+@id	ui.changed_by_names_last_by_name	Cambiada por {names}; la última vez por {name}
+@id	ui.stickers	Adhesivos
+@id	ui.stickers_tip	Pegar un adhesivo en la página
+@id	ui.stickers_gallery	Adhesivos
+@id	ui.sticker_star	Adhesivo de estrella
+@id	ui.sticker_heart	Adhesivo de corazón
+@id	ui.sticker_check	Adhesivo de marca de verificación
+@id	ui.sticker_smile	Adhesivo de cara sonriente
+@id	ui.sticker_sun	Adhesivo de sol
+@id	ui.sticker_lightbulb	Adhesivo de bombilla
+@id	ui.sticker_warning	Adhesivo de advertencia
+@id	ui.sticker_question	Adhesivo de pregunta
+@id	ui.sticker_flower	Adhesivo de flor
+@id	ui.sticker_trophy	Adhesivo de trofeo
+@id	ui.sticker_rainbow	Adhesivo de arcoíris
+@id	ui.sticker_pin	Adhesivo de chincheta
+@id	ui.cannot_add_the_sticker_error	No se puede añadir el adhesivo: {error}
+@id	ui.added_the_name_sticker	Añadido: {name}.
+@id	ui.meeting_details_tip	Insertar en la página los detalles de una reunión de un archivo de calendario
+@id	ui.meeting_details_title	Detalles de la reunión
+@id	ui.meetings_from_file	Reuniones del archivo de calendario {file}
+@id	ui.meeting_details_privacy	NoteCraft solo lee este archivo. No se conecta a ningún servicio de calendario ni envía nada a ningún sitio.
+@id	ui.previous_day	Día anterior
+@id	ui.next_day	Día siguiente
+@id	ui.no_meetings_on_this_day	No hay reuniones este día.
+@id	ui.meeting_details_preview	Lo que se insertará en la página:
+@id	ui.insert_meeting_details	Insertar detalles
+@id	ui.choose_another_calendar_file	Elegir otro archivo de calendario
+@id	ui.choose_a_calendar_file	Elegir un archivo de calendario
+@id	ui.calendar_files	Archivos de calendario
+@id	ui.meeting_details_added	Los detalles de la reunión están en la página.
+@id	ui.meeting_file_too_large	Este archivo de calendario es demasiado grande para leerlo.
+@id	ui.meeting_file_has_no_events	Este archivo no contiene eventos que NoteCraft pueda leer. ¿Es un archivo iCalendar (.ics)?
+@id	ui.meeting_file_unreadable_error	No se puede leer el archivo de calendario: {error}
+@id	ui.meeting_to	a
+@id	ui.meeting_with_no_title	Reunión sin título
+@id	ui.meeting_when	Cuándo
+@id	ui.meeting_where	Dónde
+@id	ui.meeting_link	Enlace
+@id	ui.meeting_organizer	Organizador
+@id	ui.meeting_participants	Participantes
+@id	ui.meeting_recurrence	Se repite
+@id	ui.meeting_repeats	Sí, esta es una de sus reuniones
+@id	ui.meeting_repeats_not_followed	Sí, de una forma que NoteCraft no detalla; esta es su primera reunión
+@id	ui.meeting_agenda	Orden del día
+@id	ui.dock_to_desktop_tip	Convierte la ventana en una columna estrecha a un lado de la pantalla, por encima de las demás ventanas, para tomar notas junto a ellas. Pulsa de nuevo para restaurarla.
+@id	ui.the_window_is_docked	Acoplada a la derecha de la pantalla. Las demás ventanas no se apartan; Acoplar al escritorio de nuevo restaura la ventana.
+@id	ui.the_window_is_undocked	La ventana ha vuelto a como estaba.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	Aquí no se conoce el tamaño de la pantalla, así que no se puede acoplar la ventana.
+@id	ui.back_to_notes	Volver a las notas
+@id	ui.recycle_bin_explainer	Las páginas, secciones y grupos de secciones que eliminas esperan aquí. Restaura uno para devolverlo a donde estaba.
+@id	ui.recycle_bin_deleted_from	Eliminado {when} de {place}
+@id	ui.recycle_bin_deleted_at	Eliminado {when}
+@id	ui.delete_permanently_ellipsis	Eliminar permanentemente...
+@id	ui.add_page_empty_hint	Elige Añadir página arriba para crear una.
+@id	ui.search_scope_all_notebooks	Buscando en todos los cuadernos. Enter abre la página elegida; Arriba y Abajo eligen.
+@id	ui.all_sections	Todas las secciones
+@id	ui.reset_zoom	Restablecer zoom
+@id	ui.new_version_title	NoteCraft {version} está disponible
+@id	ui.new_version_body	Estás usando NoteCraft {current}. La versión más reciente está en la página de versiones.
+@id	ui.new_version_open_releases	Abrir la página de versiones
+@id	ui.new_version_later	Más tarde
 @id	ui.template_study_guide	Guía de estudio
 @id	ui.template_category_mine	Mis plantillas
 @id	ui.template_meeting_notes	Notas de reunión
@@ -822,6 +1879,16 @@
 @id	ui.template_project_overview	Resumen del proyecto
 @id	ui.template_college_ruled	Con renglones
 @id	ui.template_weekly_planner	Planificador semanal
+@id	ui.insert_space_tip	Arrastra hacia abajo en la página para añadir espacio, o hacia arriba para quitarlo
+@id	ui.insert_space_how	Arrastra hacia abajo donde quieras más espacio, o hacia arriba para quitarlo. Esc desactiva la herramienta.
+@id	ui.pen_keys_typing	Escritura (Alt+0)
+@id	ui.pen_keys_picked	Bolígrafo {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	Hoja de cálculo: GridCraft no está instalado
+@id	ui.redo_stroke	Rehacer \ntrazo
+@id	ui.put_back_the_stroke_undo_stroke_took_back	Restaurar el trazo que se quitó con Deshacer trazo
+@id	ui.version_and_updates	Versión y actualizaciones
+@id	ui.you_are_running_version	Estás usando NoteCraft {version}.
+@id	ui.check_for_updates	Buscar actualizaciones
 @id	ui.template_category_business	Negocios
 @id	ui.template_pale_yellow_page	Página amarilla
 @id	ui.template_mint_page	Página menta
@@ -834,12 +1901,401 @@
 @id	ui.template_cats_page	Gatos
 @id	ui.template_dogs_page	Perros
 @id	ui.template_bows_page	Lazos
+@id	ui.set_picture_as_background	Establecer imagen como fondo
 @id	ui.template_leaves_rtl_page	Hojas (RTL)
 @id	ui.template_cats_rtl_page	Gatos (RTL)
 @id	ui.template_butterflies_rtl_page	Mariposas (RTL)
+@id	ui.picture_background_needs_own_box	Mueve la imagen o la impresión a su propio cuadro antes de fijarla
+@id	ui.make_background_editable	Hacer editable {name}
+@id	ui.bullet_library	Biblioteca de viñetas
+@id	ui.numbering_library	Biblioteca de numeración
+@id	ui.list_none	Ninguna
 @id	ui.template_arabesque_page	Arabesco
 @id	ui.template_arabesque_edge_ltr_page	Arabesco (edge)
 @id	ui.template_arabesque_edge_rtl_page	Arabesco (edge, RTL)
+@id	ui.proofing	Revisión
+@id	ui.proofing_add_dictionaries	Añadir diccionarios…
+@id	ui.proofing_add_dictionaries_tip	Abre la carpeta en la que NoteCraft también busca diccionarios Hunspell (.aff y .dic) y tesauros MyThes (th_*.dat)
+@id	ui.proofing_automatic	Automático
+@id	ui.proofing_automatic_is	Automático: {language}
+@id	ui.proofing_dictionaries_folder	Coloca los diccionarios en {folder}
+@id	ui.proofing_dictionaries_opened	Se ha abierto {folder}. Los diccionarios que coloques ahí se encontrarán la próxima vez que se enumeren los idiomas.
+@id	ui.proofing_language	Idioma
+@id	ui.proofing_language_tip	Elige el idioma en el que se revisa la ortografía, independientemente del idioma de NoteCraft
+@id	ui.proofing_language_chosen	La ortografía se revisa en {language}
+@id	ui.proofing_languages_looking	Buscando diccionarios…
+@id	ui.proofing_no_dictionaries	No se han encontrado diccionarios en este equipo.
+@id	ui.spelling	Ortografía
+@id	ui.spelling_tip	Revisa la ortografía de esta página y recorre las palabras mal escritas (F7)
+@id	ui.spelling_add	Añadir al diccionario
+@id	ui.spelling_add_tip	Añade esta palabra a tu propio diccionario para que no se vuelva a marcar
+@id	ui.spelling_added	Se ha añadido {word} a tu diccionario
+@id	ui.spelling_cannot_add	No se ha podido añadir la palabra a tu diccionario
+@id	ui.spelling_change	Cambiar
+@id	ui.spelling_change_tip	Sustituye esta palabra por la primera sugerencia
+@id	ui.spelling_change_all	Cambiar todas
+@id	ui.spelling_change_all_tip	Sustituye esta palabra por la primera sugerencia en toda la página
+@id	ui.spelling_change_to	Cambiar {word} por {with}
+@id	ui.spelling_changed	Se ha cambiado {word} por {with}
+@id	ui.spelling_changed_all	Se ha cambiado {word} por {with} en {count} lugares
+@id	ui.spelling_close_tip	Cerrar el panel de ortografía
+@id	ui.spelling_count	Palabras mal escritas en {language}: {count}
+@id	ui.spelling_dictionary_unreadable	No se ha podido leer el diccionario: {why}
+@id	ui.spelling_from_dictionary	Revisado con el diccionario de {language} de este equipo
+@id	ui.spelling_from_native	Revisado con el corrector ortográfico {checker} para {language}
+@id	ui.spelling_go_to_word	Ir a {word}
+@id	ui.spelling_how_to_add	Añade el idioma en la configuración del sistema o coloca un diccionario Hunspell para él en tu carpeta de diccionarios.
+@id	ui.spelling_ignore	Omitir
+@id	ui.spelling_ignore_tip	No marcar esta palabra en ningún sitio hasta que se cierre NoteCraft
+@id	ui.spelling_ignored	Se omite {word}
+@id	ui.spelling_no_dictionary	No hay ningún diccionario de {language} en este equipo, así que no se revisa la ortografía.
+@id	ui.spelling_no_suggestions	No hay sugerencias
+@id	ui.spelling_none	No se han encontrado errores ortográficos en {language}.
+@id	ui.spelling_not_checked	No se revisa la ortografía en {language}, que se escribe sin espacios entre palabras.
+@id	ui.spelling_not_in_dictionary	No está en el diccionario:
+@id	ui.spelling_other_script	Palabras en otros sistemas de escritura que no se revisan con {language}: {count}
+@id	ui.spelling_page_locked	Esta página no se puede cambiar aquí
+@id	ui.spelling_suggestions	Sugerencias:
+@id	ui.spelling_word_moved	Esa palabra ha cambiado desde que se revisó; vuelve a revisar
+@id	ui.thesaurus	Sinónimos
+@id	ui.thesaurus_tip	Busca otras palabras para la palabra del cursor (Mayús+F7)
+@id	ui.thesaurus_close_tip	Cerrar los sinónimos
+@id	ui.thesaurus_found	{word}: {count} significados
+@id	ui.thesaurus_how_to_add	Coloca un tesauro MyThes (th_*_v2.dat) para el idioma en tu carpeta de diccionarios.
+@id	ui.thesaurus_insert	Insertar
+@id	ui.thesaurus_insert_word	Insertar {word} en lugar de la palabra de la página
+@id	ui.thesaurus_look_up	Buscar
+@id	ui.thesaurus_look_up_word	Buscar {word}
+@id	ui.thesaurus_none	No hay ningún tesauro de {language} en este equipo.
+@id	ui.thesaurus_nothing	No se ha encontrado nada para {word}
+@id	ui.thesaurus_put_caret	Coloca el cursor en una palabra o escribe una arriba.
+@id	ui.thesaurus_unreadable	No se ha podido leer el tesauro: {why}
+@id	ui.thesaurus_word	Palabra
+@id	transcribe.title	Transcribir
+@id	transcribe.tip	Revisa la transcripción de un audio local e insértala en la página
+@id	transcribe.local_requirements	NoteCraft incluye Whisper y su modelo de voz. Los archivos WAV, FLAC, MP3 y Ogg de hasta 64 MiB se quedan en este dispositivo.
+@id	transcribe.bundle_missing	A esta copia de NoteCraft le faltan los archivos de transcripción sin conexión. Usa el paquete de escritorio completo.
+@id	transcribe.page_audio	Audio adjunto a esta página
+@id	transcribe.no_audio	Esta página no tiene archivos de audio adjuntos compatibles.
+@id	transcribe.browse_audio	Elegir un archivo de audio
+@id	transcribe.audio_files	Archivos de audio
+@id	transcribe.language	Idioma (auto o un código de idioma)
+@id	transcribe.start	Iniciar transcripción
+@id	transcribe.choose_audio	Elige primero una grabación.
+@id	transcribe.preparing	Preparando el reconocedor local y el audio...
+@id	transcribe.recognizing	Transcribiendo el audio localmente...
+@id	transcribe.review	Revisa los segmentos antes de insertarlos. Puedes corregir las palabras aquí.
+@id	transcribe.time_unavailable	Marca de tiempo no disponible
+@id	transcribe.editable_page	Abre una página editable para insertar una transcripción.
+@id	transcribe.desktop_required	La transcripción de audio grabado está disponible en la aplicación de escritorio empaquetada.
+@id	transcribe.no_transcript	No hay ninguna transcripción que insertar.
+@id	transcribe.invalid_path	No se ha podido leer la ruta de la grabación.
+@id	transcribe.page_changed	La página de destino ha cambiado. Abre su vista editable para insertar la transcripción.
+@id	transcribe.inserted	Transcripción insertada con su audio de origen.
+@id	ui.copy_link_to_paragraph	Copiar enlace al párrafo
+@id	ui.link_to_paragraph_copied	Enlace al párrafo copiado
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	El párrafo vinculado ya no está en esta página. La página se ha abierto por el principio.
+@id	ui.notes_group	Notas
+@id	ui.linked_notes	Notas vinculadas
+@id	ui.linked_notes_tip	Escribe notas vinculadas a una página web, un archivo o una página que estés leyendo, y vuelve a abrir el origen más tarde
+@id	ui.linked_notes_no_source	Escribe o pega primero una dirección web, un archivo o un enlace de NoteCraft.
+@id	ui.linked_notes_no_such_file	Ese archivo no está en este equipo.
+@id	ui.linked_notes_no_such_page	Ese enlace de NoteCraft no lleva a una página de un cuaderno abierto.
+@id	ui.linked_notes_started	Notas vinculadas iniciadas: lo que escribas se vincula a {source}
+@id	ui.linked_notes_stopped	Notas vinculadas detenidas
+@id	ui.linked_notes_choose_file	Elige el archivo sobre el que tratan tus notas
+@id	ui.linked_notes_linking_to	Vinculando notas a {source}
+@id	ui.linked_notes_stop	Dejar de tomar notas vinculadas
+@id	ui.linked_notes_about	Elige lo que estás leyendo. Mientras Notas vinculadas está activo, cada párrafo que escribas se vincula a ello, para que puedas volver a abrirlo desde aquí.
+@id	ui.linked_notes_source_hint	Una dirección web, un archivo o un enlace de NoteCraft
+@id	ui.linked_notes_source	Origen
+@id	ui.linked_notes_browse	Buscar un archivo…
+@id	ui.linked_notes_start	Empezar a tomar notas vinculadas
+@id	ui.linked_notes_on_this_page	Notas vinculadas en esta página
+@id	ui.linked_notes_none	Ningún párrafo de esta página está vinculado a un origen.
+@id	ui.linked_notes_open_source	Abrir {source}
+@id	ui.linked_notes_open	Abrir origen
+@id	ui.linked_notes_unlink	Quitar enlace
+@id	ui.section_lock_save_first	No se ha podido guardar la página abierta de esta sección, así que la sección no se ha bloqueado.
+@id	ui.section_lock_failed	No se ha podido bloquear la sección.
+@id	ui.section_protected	La sección está protegida con contraseña y bloqueada.
+@id	ui.section_wrong_password	La contraseña no es correcta. Las contraseñas distinguen entre mayúsculas y minúsculas.
+@id	ui.section_unlocked	La sección está desbloqueada.
+@id	ui.section_password_changed	Se ha cambiado la contraseña de la sección.
+@id	ui.section_password_removed	Se ha quitado la contraseña de la sección.
+@id	ui.section_password_no_section	Abre primero una sección.
+@id	ui.sections_locked_after_idle	Las secciones protegidas se han bloqueado tras un tiempo sin actividad.
+@id	ui.password_protect_section	Proteger esta sección con contraseña
+@id	ui.password_protect_about	Todo el contenido de la sección se sella con esta contraseña. Mientras está bloqueada, sus páginas, imágenes y versiones anteriores no se pueden leer en ningún lugar de este equipo, ni en las copias de seguridad ni en la búsqueda.
+@id	ui.change_section_password	Cambiar contraseña
+@id	ui.change_section_password_about	Escribe la contraseña actual y luego la nueva dos veces.
+@id	ui.remove_section_password	Quitar contraseña
+@id	ui.remove_section_password_about	La sección se desbloquea y se conserva como una sección normal, legible sin contraseña.
+@id	ui.lock_section_left_open	Bloquear sección protegida
+@id	ui.lock_section_left_open_about	Esta sección se quedó desbloqueada la última vez que se cerró NoteCraft. Escribe su contraseña para volver a bloquearla.
+@id	ui.section_password	Contraseña
+@id	ui.confirm_section_password	Confirmar contraseña
+@id	ui.old_section_password	Contraseña actual
+@id	ui.new_section_password	Contraseña nueva
+@id	ui.section_password_cannot_be_recovered	Una contraseña olvidada no se puede recuperar, y la sección no se puede abrir sin ella.
+@id	ui.section_password_empty	Escribe una contraseña.
+@id	ui.section_passwords_differ	Las contraseñas no coinciden.
+@id	ui.this_section_is_password_protected	Esta sección está protegida con contraseña.
+@id	ui.unlock_section	Desbloquear
+@id	ui.password_protect_this_section_ellipsis	Proteger esta sección con contraseña…
+@id	ui.lock_section	Bloquear sección
+@id	ui.change_password_ellipsis	Cambiar contraseña…
+@id	ui.remove_password_ellipsis	Quitar contraseña…
+@id	ui.deleted_for_good_in_a_protected_section	Esta sección tiene contraseña, así que lo que se elimina de ella se elimina definitivamente, sin pasar por la papelera de reciclaje.
+@id	ui.section_password_button	Contraseña
+@id	ui.section_password_tip	Protege la sección abierta con una contraseña o cambia su contraseña.
+@id	ui.lock_all_sections	Bloquear todas
+@id	ui.lock_all_sections_tip	Bloquea todas las secciones protegidas con contraseña que estén desbloqueadas.
+@id	ui.sections_locked_n	Se ha bloqueado {n} sección.|Se han bloqueado {n} secciones.
+@id	ui.review_section_group	Sección
+@id	ui.search_spoken_words	Palabras habladas
+@id	ui.search_spoken_words_tip	Busca también las palabras dichas en grabaciones y vídeos, a partir de las transcripciones aprobadas con Insertar > Transcribir. Desactivado hasta que se active.
+@id	ui.spoken_words_heading	Dicho en grabaciones
+@id	ui.spoken_result_tip	Abrir la página en la línea dicha en {time} de {recording}
+@id	ui.spoken_result_opened	Dicho en {time} de {recording}. El enlace de la grabación está encima de la transcripción.
+@id	ui.recordings_not_searchable_n	{n} grabación no tiene transcripción con marcas de tiempo, así que no se buscan sus palabras.|{n} grabaciones no tienen transcripción con marcas de tiempo, así que no se buscan sus palabras.
+@id	ui.customize_the_ribbon_ellipsis	Personalizar la cinta de opciones…
+@id	ui.customize_the_ribbon_hint	Crea grupos con los comandos que más usas y colócalos en las pestañas que elijas.
+@id	ui.customize_the_ribbon	Personalizar la cinta de opciones
+@id	ui.customize_the_ribbon_about	Tus grupos van después de los propios de cada pestaña. Cada botón hace lo mismo que el botón correspondiente de la cinta de opciones. No cambia nada hasta que guardes.
+@id	ui.ribbon_groups_saved	Los grupos de la cinta de opciones se han guardado.
+@id	ui.no_custom_groups_yet	Aún no tienes grupos propios.
+@id	ui.custom_group_commands_below	Mostrar abajo los comandos de este grupo
+@id	ui.custom_group_name	Nombre del grupo
+@id	ui.custom_group_shown	Visible
+@id	ui.remove_custom_group	Quitar este grupo
+@id	ui.new_custom_group	Nuevo grupo
+@id	ui.new_group_name	Nuevo grupo
+@id	ui.commands_in_group	Comandos de {name}
+@id	ui.remove_command	Quitar este comando
+@id	ui.add_a_command	Añadir un comando…
+@id	ui.reset_ribbon_groups	Restablecer
+@id	ui.reset_ribbon_groups_tip	Quita todos tus grupos: la cinta de opciones tal como viene.
+@id	ribbon_custom.paste	Pegar
+@id	ribbon_custom.paste_text_only	Mantener solo texto
+@id	ribbon_custom.clear_formatting	Borrar formato
+@id	ribbon_custom.find_tags	Buscar etiquetas
+@id	ribbon_custom.meeting_details	Detalles de la reunión
+@id	ribbon_custom.insert_table	Insertar tabla
+@id	ribbon_custom.add_file	Archivo
+@id	ribbon_custom.add_picture	Imagen
+@id	ribbon_custom.add_printout	Impresión
+@id	ribbon_custom.symbols	Símbolo
+@id	ribbon_custom.insert_space	Insertar espacio
+@id	ribbon_custom.spelling	Ortografía
+@id	ribbon_custom.thesaurus	Sinónimos
+@id	ribbon_custom.check_accessibility	Comprobar accesibilidad
+@id	ribbon_custom.page_versions	Versiones de página
+@id	ribbon_custom.recent_edits	Cambios recientes
+@id	ribbon_custom.next_unread	Siguiente no leída
+@id	ribbon_custom.find_by_author	Buscar por autor
+@id	ribbon_custom.recycle_bin	Papelera de reciclaje
+@id	ribbon_custom.quick_note	Nota rápida
+@id	ribbon_custom.new_window	Nueva ventana
+@id	ribbon_custom.dock_to_desktop	Acoplar al escritorio
+@id	ribbon_custom.always_on_top	Siempre visible
+@id	ribbon_custom.full_page	Vista de página completa
+@id	ribbon_custom.immersive_reader	Lector inmersivo
+@id	ribbon_custom.page_templates	Plantillas de página
+@id	ribbon_custom.send_page	Enviar página
+@id	ui.save_custom_groups	Guardar
+@id	ui.live_captions_tip	Muestra subtítulos de lo que oye tu micrófono, reconocidos en este equipo. No se guarda nada a menos que lo insertes.
+@id	ui.captions_desktop_required	Los subtítulos en directo necesitan la aplicación de escritorio: las versiones para navegador y Android no pueden abrir el micrófono.
+@id	ui.captions_no_recogniser	No hay ningún reconocedor de voz configurado. Los subtítulos usan el programa Whisper incluido con NoteCraft o el elegido en la configuración del dictado.
+@id	ui.captions_nothing_to_insert	Aún no hay subtítulos que insertar.
+@id	ui.captions_finishing	Micrófono cerrado. Terminando las últimas palabras…
+@id	ui.captions_microphone_closed	Micrófono cerrado
+@id	ui.captions_opening_microphone	Abriendo el micrófono…
+@id	ui.captions_closing_microphone	Cerrando el micrófono…
+@id	ui.captions_listening	Escuchando el micrófono
+@id	ui.captions_start	Iniciar
+@id	ui.captions_start_tip	Abre el micrófono elegido y subtitula lo que oye
+@id	ui.captions_stop	Detener
+@id	ui.captions_stop_tip	Cerrar el micrófono ahora
+@id	ui.captions_default_microphone	Micrófono predeterminado
+@id	ui.captions_close_tip	Cerrar los subtítulos: el micrófono se cierra y los subtítulos desaparecen
+@id	ui.captions_clear	Borrar
+@id	ui.captions_copy	Copiar
+@id	ui.captions_insert	Insertar en la página
+@id	ui.captions_insert_tip	Coloca los subtítulos en la página, en el cursor, como texto sin formato
+@id	ui.captions_scope	Los subtítulos solo proceden del micrófono: el sonido que reproducen NoteCraft u otras aplicaciones no se subtitula. Las palabras se reconocen en este equipo, no mediante un servicio, y no se guardan a menos que las insertes.
+@id	ui.captions_problem	Los subtítulos se han detenido: {problem}
+@id	ui.captions_set_up_recognition	Configurar el reconocimiento de voz…
+@id	ui.captions_microphone_privacy	Configuración de privacidad del micrófono…
+@id	ui.captions_press_start	Pulsa Iniciar para subtitular lo que oye el micrófono.
+@id	ui.captions_words_appear	Las palabras aparecen unos segundos después de decirse.
+@id	ui.captions_copied	Los subtítulos se han copiado.
+@id	ui.preview_supported_types	Se muestran las páginas de los archivos PDF, y de los archivos DOCX, XLSX y PPTX si LibreOffice está instalado.
+@id	ui.document_preview	Páginas
+@id	ui.read_only_text_extraction	Texto de solo lectura extraído del documento.
+@id	ui.preview_missing_file	el archivo no está en la carpeta de la página
+@id	ui.preview_stopped	la vista previa se detuvo antes de terminar
+@id	ui.preview_preparing	Preparando el documento…
+@id	ui.preview_rendering	Representando la página {done} de {total}…
+@id	ui.preview_cancel	Cancelar
+@id	ui.preview_cancelled	Se ha detenido la vista previa.
+@id	ui.preview_try_again	Reintentar
+@id	ui.preview_failed	Este documento no se puede mostrar: {why}
+@id	ui.preview_fallback	Su texto está en la pestaña de texto; también puedes abrirlo con la aplicación asociada.
+@id	ui.preview_previous_page	Página anterior
+@id	ui.preview_next_page	Página siguiente
+@id	ui.preview_page_of	Página {page} de {pages}
+@id	ui.preview_first_pages	Se muestran las primeras {shown} de {total} páginas.
+@id	ui.preview_zoom_out	Alejar
+@id	ui.preview_zoom_in	Acercar
+@id	ui.preview_fit_width	Ajustar al ancho
+@id	ui.screen_clipping	Recorte de pantalla
+@id	ui.screen_clipping_tip	Selecciona una zona de la pantalla e inserta una imagen de ella en la página
+@id	ui.screen_clip_an_area	Recortar una zona de la pantalla
+@id	ui.screen_clip_capture_command	Comando de captura...
+@id	ui.screen_clip_desktop_required	Recorte de pantalla necesita la aplicación de escritorio de NoteCraft. Aquí, haz una captura de pantalla con la herramienta de tu sistema y luego pégala en la página con Ctrl+V.
+@id	ui.screen_clip_bad_command	Este comando tiene unas comillas sin cerrar.
+@id	ui.screen_clip_no_tool	NoteCraft no ha encontrado ninguna herramienta de captura de pantalla en este equipo. Instala GNOME Screenshot, Spectacle, grim con slurp, Flameshot, maim o scrot, o escribe un comando de captura abajo.
+@id	ui.screen_clip_stopped	La captura de pantalla se detuvo antes de terminar.
+@id	ui.screen_clip_cannot_run	No se puede ejecutar {program}: {error}
+@id	ui.screen_clip_too_large	El recorte es demasiado grande para insertarlo en la página.
+@id	ui.screen_clip_not_a_picture	La herramienta de captura no ha guardado ninguna imagen: {error}
+@id	ui.screen_clip_pick_an_area	Selecciona la zona de la pantalla que quieres recortar. Pulsa Escape en la herramienta de captura para cancelar.
+@id	ui.screen_clip_cancelled	Recorte de pantalla cancelado. La página no ha cambiado.
+@id	ui.screen_clip_timed_out	No se ha recortado nada en dos minutos. La página no ha cambiado.
+@id	ui.screen_clip_nothing	No se ha seleccionado ninguna zona. La página no ha cambiado.
+@id	ui.screen_clip_page_changed	La página cambió mientras se recortaba la pantalla, así que el recorte no se ha insertado.
+@id	ui.screen_clip_alt	Recorte de pantalla
+@id	ui.screen_clip_inserted	Se ha insertado un recorte de pantalla ({width} por {height})
+@id	ui.screen_clip_waiting_for_clipboard	Esperando el recorte. Selecciona una zona de la pantalla o pulsa Cancelar.
+@id	ui.screen_clip_command_label	Comando de captura
+@id	ui.screen_clip_system_tool	Déjalo vacío para usar la herramienta de este equipo: {command}
+@id	ui.screen_clip_no_system_tool	Este equipo no tiene ninguna herramienta de captura que NoteCraft conozca, así que hace falta un comando.
+@id	ui.screen_clip_command_explain	Pon {file} donde el comando guarda su imagen; NoteCraft la lee cuando el comando termina. Sin {file}, NoteCraft espera a que el comando ponga una imagen en el portapapeles.
+@id	ui.screen_clip_save	Guardar
+@id	ui.screen_clip_save_and_clip	Guardar y recortar
+@id	ui.screen_clip_command_saved	Comando de captura guardado.
+@id	ui.playback_pause	Pausa
+@id	ui.playback_play	Reproducir
+@id	ui.playing_recording	Reproduciendo {name} desde {time}
+@id	ui.record_audio	Grabar \naudio
+@id	ui.record_audio_tip	Graba desde el micrófono en un archivo junto a esta página
+@id	ui.record_video	Grabar vídeo
+@id	ui.record_video_now	Grabar vídeo desde la cámara
+@id	ui.record_video_tip	Graba desde la cámara en un archivo junto a esta página
+@id	ui.recording_audio_already	Ya se está grabando audio. Detén primero la grabación.
+@id	ui.recording_audio_now	Grabando audio
+@id	ui.recording_audio_started	Grabando audio. Las notas que escribas ahora se vinculan a este momento de la grabación.
+@id	ui.recording_cannot_play	Esta grabación no se puede reproducir aquí: {error}
+@id	ui.recording_cannot_start	No se ha podido iniciar la grabación: {error}
+@id	ui.recording_desktop_required	La grabación necesita la aplicación de escritorio de NoteCraft. Aquí, graba con la aplicación de tu dispositivo y luego adjunta el archivo a la página.
+@id	ui.recording_missing	La grabación durante la que se escribió esta nota ya no está junto a la página.
+@id	ui.recording_needs_an_editable_page	Abre una página que puedas editar para grabar en ella.
+@id	ui.recording_nothing	no se ha grabado nada
+@id	ui.recording_nothing_kept	No se ha grabado nada, así que la página no ha cambiado: {error}
+@id	ui.recording_opening_microphone	Abriendo el micrófono
+@id	ui.recording_pause	Pausar
+@id	ui.recording_paused	En pausa
+@id	ui.recording_resume	Reanudar
+@id	ui.recording_saved	Se han grabado {length} en {name}
+@id	ui.recording_saved_page_changed	Se ha grabado en {name}, junto a su página. Esa página ya no está abierta, así que no se ha añadido el enlace.
+@id	ui.recording_saving	Guardando la grabación
+@id	ui.recording_stop	Detener
+@id	ui.recording_stopped_by_error	La grabación se ha detenido: {error}. Lo grabado antes ({length}) se conserva y está enlazado en la página.
+@id	ui.recording_title	Grabación
+@id	ui.recording_untitled	Grabación
+@id	ui.recording_video_already	Ya se está grabando vídeo. Detén primero la grabación.
+@id	ui.recording_video_now	Grabando vídeo
+@id	ui.recording_video_started	Grabando vídeo. Las notas que escribas ahora se vinculan a este momento de la grabación.
+@id	ui.video_bad_command	Este comando tiene unas comillas sin cerrar.
+@id	ui.video_cannot_run	No se puede ejecutar {program}: {error}
+@id	ui.video_command_explain	Déjalo vacío para usar FFmpeg con la cámara y el micrófono de este equipo. Pon {file} donde el comando guarda el vídeo; NoteCraft detiene el comando al pulsar Detener.
+@id	ui.video_command_label	Comando de grabación
+@id	ui.video_command_needs_file	El comando debe incluir {file} donde guarda el vídeo.
+@id	ui.video_command_save	Guardar
+@id	ui.video_command_save_and_record	Guardar y grabar
+@id	ui.video_command_saved	Comando de grabación guardado.
+@id	ui.video_join_failed	FFmpeg no ha podido unir las partes grabadas.
+@id	ui.video_no_camera	No se ha encontrado ninguna cámara.
+@id	ui.online_picture_title	Imagen desde Internet
+@id	ui.online_picture_address	La dirección web de la imagen
+@id	ui.online_picture_bad_address	Esta no es una dirección web de la que pueda proceder una imagen. Empieza por https:// e indica un sitio.
+@id	ui.online_picture_explain	NoteCraft descarga la imagen una sola vez, al pulsar Insertar, y guarda una copia junto a la página, para que después la página se abra sin conexión.
+@id	ui.online_picture_fetching	Descargando la imagen...
+@id	ui.online_picture_failed	No se ha podido descargar la imagen: {why}
+@id	ui.online_picture_not_a_picture	Esa dirección no es una imagen que NoteCraft pueda mostrar (PNG, JPEG, GIF, WebP, BMP, SVG o JPEG XL).
+@id	ui.online_picture_too_large	Esa imagen ocupa más de 40 MB, así que no se ha insertado.
+@id	ui.camera_picture_taking	Haciendo una foto con la cámara...
+@id	ui.camera_picture_no_ffmpeg	Desde cámara hace la foto con FFmpeg, que no está instalado. Instala FFmpeg o haz la foto con la aplicación de la cámara y usa Desde un archivo.
+@id	ui.camera_picture_failed	La cámara no ha hecho ninguna foto: {why}
+@id	ui.picture_on_its_way	Ya se está insertando una imagen en la página.
+@id	ui.picture_not_inserted	La imagen no se ha insertado.
+@id	ui.picture_source_desktop_required	Aquí, haz o guarda la imagen con las aplicaciones de tu dispositivo y luego usa Imágenes > Desde un archivo.
+@id	ui.translate	Traducir
+@id	ui.translate_tip	Traduce las palabras seleccionadas, o toda la página, a otro idioma. No se envía nada hasta que eliges un servicio de traducción y pulsas Traducir.
+@id	ui.translate_selection	Traducir selección
+@id	ui.translate_page	Traducir página
+@id	ui.translate_title_selection	Traducir las palabras seleccionadas
+@id	ui.translate_title_paragraph	Traducir este párrafo
+@id	ui.translate_title_page	Traducir esta página
+@id	ui.translate_into	A
+@id	ui.translate_service	Servicio de traducción
+@id	ui.translate_service_hint	https://translate.example.org
+@id	ui.translate_key	Clave, si el servicio la pide
+@id	ui.translate_no_service	NoteCraft no tiene ningún servicio de traducción propio. Escribe la dirección de uno que funcione como LibreTranslate: uno público o uno que ejecutes tú mismo.
+@id	ui.translate_service_bad	Esa no es una dirección a la que se puedan enviar palabras. Usa https://, o http:// para un servicio en este equipo.
+@id	ui.translate_will_send	Al pulsar Traducir, estas palabras se envían a {host} y a ningún otro sitio. No se cambia nada hasta que eliges qué hacer con la traducción.
+@id	ui.translate_send	Enviar a {host} y traducir
+@id	ui.translate_busy	Traduciendo...
+@id	ui.translate_preview	Traducción
+@id	ui.translate_replace	Reemplazar la selección
+@id	ui.translate_insert_below	Insertar debajo
+@id	ui.translate_copy	Copiar
+@id	ui.translate_make_page	Crear una página traducida
+@id	ui.translate_page_note	Se crea una copia de la página en esta sección, en el idioma elegido. Esta página se queda como está.
+@id	ui.translate_nothing	Aquí no hay palabras que traducir.
+@id	ui.translate_service_said	El servicio de traducción ha respondido: {why}
+@id	ui.translate_service_odd_answer	El servicio de traducción ha respondido con algo que no es una traducción.
+@id	ui.translate_service_unreached	No se ha podido conectar con el servicio de traducción: {why}
+@id	ui.translate_desktop_required	La traducción está en la versión de escritorio de NoteCraft.
+@id	ui.translate_page_made	Se ha creado "{title}", una copia traducida de la página.
+@id	ui.translate_copied	La traducción está en el portapapeles.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	Reemplazar el párrafo
+@id	ui.translation_group	Traducción
+@id	ui.video_player	Vídeo
+@id	ui.video_player_waits	Pulsa Reproducir para reproducir el vídeo aquí. No se lee nada hasta entonces.
+@id	ui.video_player_web_waits	Pulsa Reproducir para reproducir aquí el vídeo de {host}. No se descarga nada hasta entonces.
+@id	ui.video_player_position	Posición del vídeo. Arrastra para ir a otro momento.
+@id	ui.video_player_silent	Sin sonido: el vídeo no tiene, o no se ha encontrado FFplay, que viene con FFmpeg.
+@id	ui.video_player_outside	Abrir fuera de NoteCraft
+@id	ui.video_player_needs_ffmpeg	Para reproducir un vídeo en NoteCraft se necesita FFmpeg, que no está instalado. Instala FFmpeg o abre el vídeo fuera de NoteCraft.
+@id	ui.video_player_unreadable	FFmpeg no ha podido leer este vídeo.
+@id	ui.video_no_recorder	NoteCraft graba vídeo con FFmpeg, que no está instalado. Instala FFmpeg o escribe un comando de grabación abajo.
+@id	ui.video_recorder_stopped	La grabadora de vídeo se ha detenido sola.
+@id	ui.video_recording_command	Comando de grabación...
+@id	ui.ink_to_text	Tinta a texto
+@id	ui.ink_to_text_2	Tinta \na texto
+@id	ui.ink_to_text_tip	Convierte la escritura a mano seleccionada en texto que puedes editar. Primero revisas el texto; la tinta se queda hasta que lo insertes.
+@id	ui.ink_to_text_insert	Insertar texto
+@id	ui.ink_to_text_review	Revisa el texto y corrígelo, o escribe lo que dice la escritura a mano. La tinta se queda como está hasta que insertes el texto.
+@id	ui.ink_to_text_none_found	No se ha reconocido texto en esta escritura a mano.
+@id	ui.ink_to_text_language	Lee en este equipo escritura a mano en alfabeto latino, como inglés, francés o español. No se sube nada.
+@id	ui.ink_to_text_no_writing	No hay escritura a mano que leer: el resaltador no se lee como escritura.
+@id	ui.ink_to_text_pick_up_first	Selecciona primero la escritura a mano con Seleccionar o Selección con lazo y luego elige Tinta a texto.
+@id	ui.ink_to_text_inserted	La escritura a mano es ahora texto. Deshacer devuelve la tinta.
+@id	ui.ink_to_text_cannot_draw	No se ha podido preparar la escritura a mano para leerla: {error}
+@id	ui.ink_to_math	Tinta a matemáticas
+@id	ui.ink_to_math_2	Tinta a \nmatemáticas
+@id	ui.ink_to_math_tip	Convierte una ecuación escrita a mano seleccionada en una ecuación que puedes editar. Primero la revisas y corriges; la tinta se queda hasta que la insertes.
+@id	ui.ink_to_math_insert	Insertar ecuación
+@id	ui.ink_to_math_review	Revisa la ecuación, escrita en TeX, y corrige cualquier símbolo mal leído, o escríbela. La tinta se queda como está hasta que insertes la ecuación.
+@id	ui.ink_to_math_preview	Así se verá:
+@id	ui.ink_to_math_nothing_yet	Escribe la ecuación arriba para verla aquí.
+@id	ui.ink_to_math_inserted	La escritura a mano es ahora una ecuación. Deshacer devuelve la tinta.
+@id	ui.ink_to_math_language	Lee en este equipo letras, dígitos y signos escritos a mano. Escribe en TeX las fracciones, raíces y otras disposiciones. No se sube nada.
+@id	ui.attach_page_changed	Se abrió otra página antes de añadir el archivo. Abre la página y vuelve a añadir el archivo.
+@id	ui.search_in_handwriting	En escritura a mano: {words}
 @id	ui.browse_new_folder	Nueva carpeta
 @id	ui.page_menu_date_and_time	Fecha y hora
 @id	ui.page_menu_attach_a_file	Adjuntar un archivo
@@ -849,3 +2305,20 @@
 @id	ui.date_time_format_invalid	Formato no válido
 @id	ui.date_time_format_save	Guardar formatos
 @id	ui.date_time_formats	Formatos de fecha y hora
+@id	ui.save_pens_for_other_devices	Guardar los bolígrafos para otros dispositivos
+@id	ui.load_saved_pens	Cargar los bolígrafos guardados
+@id	ui.saved_the_pens_to_the_notebooks_folder	Se han guardado los bolígrafos en la carpeta de cuadernos.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	Se han cargado los bolígrafos desde la carpeta de cuadernos.
+@id	ui.the_pens_could_not_be_saved	No se han podido guardar los bolígrafos: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	No hay bolígrafos guardados en la carpeta de cuadernos.
+@id	ui.the_saved_pens_could_not_be_read	No se han podido leer los bolígrafos guardados, así que los tuyos no han cambiado.
+@id	ui.save_pens_tip	Guarda tus bolígrafos en la carpeta de cuadernos, para que una carpeta sincronizada los lleve a tus otros dispositivos
+@id	ui.load_saved_pens_tip	Sustituye tus bolígrafos por los guardados en la carpeta de cuadernos
+@id	ui.cloud_storage	Almacenamiento en la nube
+@id	ui.cloud_storage_explainer	Un cuaderno guardado en una carpeta en la nube lo sincroniza la aplicación de ese proveedor, y cualquier dispositivo con la misma carpeta puede abrirlo. NoteCraft busca OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud e iCloud Drive.
+@id	ui.no_cloud_folder_found	No se ha encontrado ninguna carpeta en la nube en este equipo. Instala la aplicación de escritorio del proveedor o busca cualquier carpeta que vigile tu herramienta de sincronización.
+@id	ui.new_notebook_in_name	Nuevo cuaderno en {name}
+@id	ui.open_from_name	Abrir desde {name}
+@id	ui.stored_in_name	Guardado en {name}
+@id	ui.cloud_notebooks_info	Un cuaderno en una carpeta en la nube (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) lo sincroniza la aplicación de ese proveedor. NoteCraft nunca sube nada por sí mismo.
+@id	ui.new_notebook_goes_in_folder	El cuaderno se crea en {folder}.

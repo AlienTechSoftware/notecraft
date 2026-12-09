@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	{n} دفترچه باز شد|{n} دفترچه باز شد
 @plural	{n} notebook|{n} notebooks	{n} دفترچه|{n} دفترچه
 @plural	{n} stroke|{n} strokes	{n} خط|{n} خط
+@plural	Locked {n} section.|Locked {n} sections.	{n} بخش قفل شد.|{n} بخش قفل شد.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} ضبط رونوشت زمان‌دار ندارد، بنابراین کلماتش جستجو نمی‌شوند.|{n} ضبط رونوشت زمان‌دار ندارند، بنابراین کلماتشان جستجو نمی‌شوند.
 @id	language.name	فارسی
 @id	product.about	NoteCraft پروژه‌ای خالص به زبان Rust است که به‌صورت باز با کد مستقل و مستندات عمومی توسعه می‌یابد. هدف آن پیوند دادن سازمان‌دهی آشنای OneNote با فایل‌های محلی و قابل‌حمل است؛ فایل‌هایی که می‌توانید بررسی، پشتیبان‌گیری و با سرویس‌ها و ابزارهای دلخواهتان همگام‌سازی کنید.
 @id	product.long_description	NoteCraft بازآفرینی مستقل و متن‌بازِ تجربه دفترچه‌های OneNote است. دفترچه‌ها، بخش‌ها، صفحه‌ها، تصاویر و پیوست‌ها به‌صورت پوشه‌ها و فایل‌های معمولی روی دستگاه شما ذخیره می‌شوند. می‌توانید روش همگام‌سازی و پشتیبان‌گیری را با ابزارهایی که به آن‌ها اعتماد دارید انتخاب کنید؛ به سرور یا حساب NoteCraft نیازی نیست.
@@ -20,6 +22,7 @@
 @id	ui.a_mermaid_diagram_kept_as_its_source	یک نمودار Mermaid، که به عنوان منبع آن حفظ می‌شود
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	یک دفترچه جدید یک پوشه در {folder} است که شامل یک بخش و یک صفحه درون آن می‌باشد.
 @id	ui.a_new_page_in_this_section	یک صفحه جدید در این بخش
+@id	ui.a_new_section_in_the_chosen_notebook	یک بخش جدید در دفترچه انتخاب‌شده
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	یک جدول گسترده جدید در کنار صفحه، که در GridCraft باز می‌شود
 @id	ui.a_numbered_list	یک فهرست شماره‌دار
 @id	ui.a_page_here	یک صفحه در اینجا
@@ -49,6 +52,73 @@
 @id	ui.added_a_link_to_name_at_the_end_of_the_page	یک پیوند به انتهای صفحه برای {name} اضافه شد
 @id	ui.added_a_tool	یک {tool} اضافه شد
 @id	ui.address	آدرس
+@id	ui.all_backups	همه پشتیبان‌ها
+@id	ui.android_no_file_picker	Android هنوز نمی‌تواند این پنجره انتخاب فایل را نشان دهد. دفترچه‌ها در Android/data/com.alientechsoftware.notecraft/files/NoteCraft هستند.
+@id	ui.browse_access_note	Android هنوز به NoteCraft اجازه دسترسی به حافظه مشترک گوشی را نداده است، بنابراین فقط پوشه‌های خود NoteCraft خوانده می‌شوند. برای باز کردن دفترچه‌هایی که هر جای دیگری نگه داشته شده‌اند، مانند یک پوشه همگام‌سازی‌شده، «دسترسی به همه فایل‌ها» را مجاز کنید.
+@id	ui.browse_allow_access	اجازه دسترسی…
+@id	ui.browse_empty	اینجا چیزی نیست.
+@id	ui.browse_place_notebooks	دفترچه‌ها
+@id	ui.browse_place_other	حافظه: {name}
+@id	ui.browse_place_phone	حافظه گوشی
+@id	ui.browse_unreadable	این پوشه خوانده نمی‌شود: {error}
+@id	ui.browse_up	بالا
+@id	ui.browse_use_this_folder	استفاده از این پوشه
+@id	ui.show_the_whole_message	نمایش کامل پیام
+@id	ui.back_up_automatically	پشتیبان‌گیری خودکار
+@id	ui.back_up_now	پشتیبان‌گیری اکنون
+@id	ui.backed_up_n_notebooks	از {n} دفترچه پشتیبان گرفته شد.
+@id	ui.backed_up_n_notebooks_failed	از {n} دفترچه پشتیبان گرفته شد. از برخی پشتیبان گرفته نشد: {why}
+@id	ui.backed_up_old_ones_not_removed	از {n} دفترچه پشتیبان گرفته شد، اما پشتیبان‌های قدیمی حذف نشدند: {why}
+@id	ui.backing_up	در حال پشتیبان‌گیری...
+@id	ui.backup_choose_a_folder_first	ابتدا پوشه‌ای برای پشتیبان‌ها انتخاب کنید. تا این کار را نکنید، از چیزی پشتیبان گرفته نمی‌شود.
+@id	ui.backup_detail	{when}. صفحه‌ها: {pages}. اندازه: {size}.
+@id	ui.backup_every_hours	هر چند ساعت یک بار:
+@id	ui.backup_folder	محل ذخیره پشتیبان‌ها
+@id	ui.backup_keep	تعداد پشتیبان‌های نگه‌داشته‌شده از هر دفترچه:
+@id	ui.backup_page_not_saved	صفحه باز ذخیره نشد، بنابراین از چیزی پشتیبان گرفته نشد. آن را ذخیره کنید، سپس دوباره پشتیبان بگیرید.
+@id	ui.backup_restored_a_copy	یک کپی بازیابی شد: {path}
+@id	ui.backups	پشتیبان‌ها
+@id	ui.backups_back_to_info	بازگشت به اطلاعات
+@id	ui.backups_explainer	پشتیبان یک کپی از کل دفترچه است: صفحه‌های آن در هر دو قالب، فایل‌ها، جوهر و نسخه‌های ذخیره‌شده آن‌ها. پشتیبان‌ها در پوشه‌ای که انتخاب می‌کنید ذخیره می‌شوند و وقتی تعدادشان از حدی که نگه می‌دارید بیشتر شود، قدیمی‌ترین‌ها حذف می‌شوند. بازیابی یک کپی در کنار یادداشت‌های شما می‌سازد و هرگز روی آن‌ها نمی‌نویسد.
+@id	ui.backups_info_explainer	کپی‌های تاریخ‌دار از دفترچه‌هایتان را در پوشه‌ای که انتخاب می‌کنید نگه دارید و صفحه‌ها یا بخش‌ها را از آن‌ها بازگردانید.
+@id	ui.backups_not_in_the_browser	پشتیبان‌ها را برنامه دسکتاپ می‌سازد. در مرورگر، یادداشت‌هایتان را با «خروجی» نگه دارید.
+@id	ui.block_emoji_clear_search	پاک کردن
+@id	ui.block_emoji_no_matches	هیچ ایموجی‌ای مطابقت ندارد.
+@id	ui.block_emoji_search	جستجوی ایموجی
+@id	ui.choose_the_backup_folder	پوشه پشتیبان‌ها را انتخاب کنید
+@id	ui.look_inside_title	نگاه به درون {title}
+@id	ui.open_backups	باز کردن پشتیبان‌ها
+@id	ui.restore_a_copy	بازیابی یک کپی
+@id	ui.restore_a_copy_explainer	«بازیابی یک کپی» صفحه، بخش یا گروه را به دفترچه‌ای که از آن آمده بازمی‌گرداند و آن را در آخر جای قبلی‌اش قرار می‌دهد. آنچه اکنون آنجاست تغییر نمی‌کند. بخش یا گروه، تاریخ پشتیبان را در عنوان خود می‌گیرد.
+@id	ui.restore_a_copy_of_title	بازگرداندن کپی {title} به دفترچه
+@id	ui.restore_as_a_new_notebook	بازیابی به‌عنوان دفترچه جدید
+@id	ui.choose_the_folder_for_the_task	پوشه فایل کار را انتخاب کنید
+@id	ui.follow_up_task	کار پیگیری
+@id	ui.follow_up_task_due	سررسید
+@id	ui.follow_up_task_explainer	کار به‌صورت یک فایل کار تقویم (.ics) همراه با پیوندی به این صفحه به فهرست کارهای شما می‌رود. NoteCraft به هیچ حسابی وارد نمی‌شود و چیزی ارسال نمی‌کند. ابتدا آن را بررسی کنید. صفحه و برچسب‌های «برای انجام» آن تغییر نمی‌کنند.
+@id	ui.follow_up_task_tip	از کلمات انتخاب‌شده یک کار با روز سررسید و پیوندی به این صفحه بسازید. پیش از آنکه به جایی برود، آن را می‌بینید.
+@id	ui.follow_up_task_title	کار پیگیری
+@id	ui.task_due	سررسید
+@id	ui.task_due_custom	انتخاب روز...
+@id	ui.task_due_next_week	هفته بعد
+@id	ui.task_due_no_date	بدون تاریخ
+@id	ui.task_due_not_a_day	روز را به‌صورت سال-ماه-روز بنویسید، برای مثال 2026-12-04، یا برای بدون تاریخ آن را خالی بگذارید.
+@id	ui.task_due_this_week	این هفته
+@id	ui.task_due_today	امروز
+@id	ui.task_due_tomorrow	فردا
+@id	ui.task_link_back	پیوند به این صفحه
+@id	ui.task_notes	یادداشت‌ها
+@id	ui.task_open_in_task_list	باز کردن در فهرست کارها
+@id	ui.task_opened_in_task_list	کار در فهرست کارهای شما باز شد. برای نگه داشتن، آن را همان‌جا ذخیره کنید.
+@id	ui.task_save_file	ذخیره به‌عنوان فایل...
+@id	ui.task_saved_in_path	فایل کار ذخیره شد: {path}
+@id	ui.task_saved_not_opened	فایل کار ذخیره شد ({path}) اما باز نشد: {why}
+@id	ui.task_title	کار
+@id	ui.the_line_changed_put_the_link_in_again	خط تغییر کرد؛ پیوند را دوباره بگذارید
+@id	ui.select_words_in_one_line_for_a_link	برای پیوند، کلماتی را در یک خط انتخاب کنید
+@id	ui.that_address_cannot_be_used_for_a_link	از این آدرس نمی‌توان برای پیوند استفاده کرد
+@id	ui.remove_link	حذف پیوند
+@id	ui.text_to_display	متن نمایشی
 @id	ui.alignment	ترازبندی
 @id	ui.alignment_and_direction	ترازبندی و جهت
 @id	ui.alignment_and_which_way_this_paragraph_reads	ترازبندی، و اینکه این پاراگراف به کدام سمت خوانده می‌شود
@@ -72,6 +142,65 @@
 @id	ui.back_to_the_page_before_alt_left	بازگشت به صفحه قبل (Alt+Left)
 @id	ui.basic_text	متن ساده
 @id	ui.font_size	اندازه قلم
+@id	ui.font_size_box	اندازه قلم
+@id	ui.font_family	خانواده قلم
+@id	ui.font_family_box	نام قلم
+@id	ui.recent_fonts	قلم‌های اخیراً استفاده‌شده
+@id	ui.all_fonts	همه قلم‌ها
+@id	ui.font_missing	این قلم نصب نیست. صفحه یک قلم جایگزین نشان می‌دهد.
+@id	ui.font_add_none	هیچ قلمی اضافه نشد.
+@id	ui.script_latin	لاتین
+@id	ui.script_greek	یونانی
+@id	ui.script_cyrillic	سیریلیک
+@id	ui.script_arabic	عربی
+@id	ui.script_hebrew	عبری
+@id	ui.script_devanagari	دوناگری
+@id	ui.script_thai	تایلندی
+@id	ui.script_han	چینی
+@id	ui.script_kana	ژاپنی
+@id	ui.script_hangul	کره‌ای
+@id	ui.script_other	خط‌های دیگر
+@id	ui.add_font	افزودن قلم…
+@id	ui.add_font_dialog_title	فایل‌های قلم را برای افزودن انتخاب کنید
+@id	ui.font_files_filter	فایل‌های قلم
+@id	ui.pick_date	انتخاب تاریخ
+@id	ui.pick_time	انتخاب زمان
+@id	ui.am	ق.ظ
+@id	ui.pm	ب.ظ
+@id	ui.pick_date_and_time	انتخاب تاریخ و زمان
+@id	ui.there_are_no_backups_yet	هنوز پشتیبانی در این پوشه وجود ندارد.
+@id	ui.this_backup_has_no_sections_or_pages	این پشتیبان هیچ بخش یا صفحه‌ای ندارد.
+@id	ui.title_as_it_was_on_when	{title}، به همان شکلی که در {when} بود
+@id	ui.today	امروز
+@id	ui.month_1	ژانویه
+@id	ui.month_2	فوریه
+@id	ui.month_3	مارس
+@id	ui.month_4	آوریل
+@id	ui.month_5	مه
+@id	ui.month_6	ژوئن
+@id	ui.month_7	ژوئیه
+@id	ui.month_8	اوت
+@id	ui.month_9	سپتامبر
+@id	ui.month_10	اکتبر
+@id	ui.month_11	نوامبر
+@id	ui.month_12	دسامبر
+@id	ui.weekday_short_0	ی
+@id	ui.weekday_short_1	د
+@id	ui.weekday_short_2	س
+@id	ui.weekday_short_3	چ
+@id	ui.weekday_short_4	پ
+@id	ui.weekday_short_5	ج
+@id	ui.weekday_short_6	ش
+@id	ui.loading_fonts	در حال بارگذاری قلم‌ها...
+@id	ui.page_on_its_way	در حال باز کردن «{page}»: فایل‌های آن هنوز از پوشه همگام‌سازی‌شده در راه هستند.
+@id	ui.loading_picture	در حال بارگذاری تصویر...
+@id	ui.mixed	ترکیبی
+@id	ui.font_catalog_unavailable	فهرست قلم‌های نصب‌شده در این دستگاه به دست نیامد.
+@id	ui.underline	زیرخط
+@id	ui.subscript	زیرنویس
+@id	ui.superscript	بالانویس
+@id	ui.inline_mark_whole_line	این قالب‌بندی هنوز برای این انتخاب یا محل نشانگر در دسترس نیست. به‌جای آن یک خط کامل را انتخاب کنید.
+@id	ui.fonts_unavailable	این قلم‌ها بارگذاری نشدند؛ قلم‌های جایگزین نمایش داده می‌شوند: {fonts}
 @id	ui.select_text_before_changing_font_size	پیش از تغییر اندازه قلم، متنی را انتخاب کنید.
 @id	ui.black	سیاه
 @id	ui.blue	آبی تیره
@@ -88,6 +217,7 @@
 @id	ui.cancel_import	لغو وارد کردن
 @id	ui.cannot_open_gridcraft_error	نمی‌توان GridCraft را باز کرد: {error}
 @id	ui.cannot_open_the_table_in_gridcraft_error	نمی‌توان جدول را در GridCraft باز کرد: {error}
+@id	ui.cannot_read_the_picture_error	نمی‌توان تصویر را خواند: {error}
 @id	ui.cannot_save_the_pasted_picture_error	نمی‌توان تصویر چسبانده شده را ذخیره کرد: {error}
 @id	ui.cannot_write_name_error	نمی‌توان {name} را نوشت: {error}
 @id	ui.cannot_write_the_drawing_error	نمی‌توان نقاشی را نوشت: {error}
@@ -127,6 +257,7 @@
 @id	ui.collapse	جمع کردن
 @id	ui.collapse_all	جمع همه
 @id	ui.collapse_subpages	جمع کردن زیرصفحه‌ها
+@id	ui.collapse_the_ribbon_ctrl_f1	جمع کردن نوار ابزار (Ctrl+F1)
 @id	ui.college	کالج
 @id	ui.college_ruled	قانون کالج
 @id	ui.colour	رنگ
@@ -170,6 +301,157 @@
 @id	ui.custom	سفارشی
 @id	ui.customize_quick_access_toolbar	نوار دسترسی سریع را سفارشی کنید
 @id	ui.customize_tags	برچسب‌ها را سفارشی کنید...
+@id	ui.customize_tags_title	سفارشی‌سازی برچسب‌ها
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	برچسب‌های خودتان را بسازید، هر کدام با یک نام، یک نماد و یک رنگ
+@id	ui.custom_tags_none_yet	هنوز برچسب شخصی ندارید.
+@id	ui.custom_tags_explained	برچسب‌های شما در تنظیماتتان نگه داشته می‌شوند و در همه دفترچه‌ها کار می‌کنند. تغییر نام یک برچسب، آن را روی همه خط‌هایی که آن را دارند حفظ می‌کند. حذف یک برچسب، آن خط‌ها را همان‌طور که هستند، همراه با کلمه علامتشان، باقی می‌گذارد؛ بنابراین ساختن دوباره همان برچسب آن را بازمی‌گرداند.
+@id	ui.tag_name	نام برچسب
+@id	ui.tag_symbol_for_name	نماد برای {name}
+@id	ui.tag_colour_for_name	رنگ برای {name}
+@id	ui.move_name_up	انتقال {name} به بالا
+@id	ui.move_name_down	انتقال {name} به پایین
+@id	ui.remove_name	حذف {name}
+@id	ui.new_tag_name	نام برچسب جدید
+@id	ui.add_tag	افزودن برچسب
+@id	ui.tag_name_added	برچسب {name} اضافه شد
+@id	ui.tag_name_removed	برچسب {name} حذف شد؛ خط‌هایی که آن را داشتند کلماتشان را نگه می‌دارند
+@id	ui.the_word_written_in_the_page	کلمه‌ای که در صفحه نوشته می‌شود
+@id	ui.could_not_save_your_tags_error	برچسب‌های شما ذخیره نشدند: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	برداشتن رنگ از جوهر روی صفحه
+@id	ui.no_ink_here	اینجا جوهری نیست
+@id	ui.the_pen_takes_colour	قلم رنگ {colour} را می‌گیرد
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	قطره‌چکان کنار گذاشته شد؛ قلم همان‌طور که بود ماند
+@id	ui.show_more_of_the_ribbon_to_the_left	نمایش بخش بیشتری از نوار ابزار در سمت چپ
+@id	ui.show_more_of_the_ribbon_to_the_right	نمایش بخش بیشتری از نوار ابزار در سمت راست
+@id	ui.paragraph_spacing_options	گزینه‌های فاصله پاراگراف…
+@id	ui.paragraph_spacing	فاصله پاراگراف
+@id	ui.space_before_points	فاصله قبل (پوینت)
+@id	ui.space_after_points	فاصله بعد (پوینت)
+@id	ui.least_line_height_points	ارتفاع خط، حداقل (پوینت)
+@id	ui.spacing_mixed	ترکیبی
+@id	ui.spacing_reset	بازنشانی
+@id	ui.spacing_limits	هر مقدار یک عدد صحیح پوینت از 0 تا {max} است. برای حفظ مقدار فعلی هر پاراگراف، آن را خالی بگذارید.
+@id	ui.spacing_goes_on_text	فاصله‌گذاری روی پاراگراف، عنوان، مورد فهرست یا نقل قول اعمال می‌شود
+@id	ui.paragraph_spacing_set	فاصله پاراگراف تنظیم شد
+@id	ui.reading_the_onenote_files	در حال خواندن فایل‌های OneNote…
+@id	ui.the_import_stopped_unexpectedly	وارد کردن به‌طور غیرمنتظره متوقف شد
+@id	ui.portable_export_title	خروجی قابل‌حمل و اشتراک‌گذاری
+@id	ui.portable_export_explanation	یک پوشه دفترچه قابل‌حمل را با محتوای انتخاب‌شده، دارایی‌های آن و صفحه‌های محلی پیوندشده بررسی کنید. آماده‌سازی هرگز داده‌ای ارسال نمی‌کند و منبع را تغییر نمی‌دهد.
+@id	ui.portable_share_fallback	اشتراک‌گذاری سیستمی هنوز یکپارچه نشده است. خروجی را ذخیره کنید، سپس کل پوشه را با برنامه دلخواهتان به اشتراک بگذارید. یک مسیر محلی دسترسی از راه دور نمی‌دهد. به حساب کاربری نیازی نیست.
+@id	ui.portable_open_page	یک صفحه را باز کنید تا صفحه، بخش یا دفترچه آن را انتخاب کنید.
+@id	ui.portable_original_formats	قالب: فایل‌های اصلی HTML / CMGFM، بدون تبدیل. این یک نمای لحظه‌ای خروجی است، نه «ذخیره یک کپی» یا «چاپ». خروجی OneNote و PDF اینجا ارائه نمی‌شود.
+@id	ui.portable_download_destination	مقصد: پوشه بارگیری مرورگر شما. فایل‌های بررسی‌شده به‌صورت ZIP بسته‌بندی می‌شوند. پیش از باز کردن در NoteCraft، کل پوشه را از حالت فشرده خارج کنید.
+@id	ui.portable_destination	پوشه مقصد خروجی
+@id	ui.portable_no_overwrite	یک پوشه خروجی جدید ساخته می‌شود. فایل‌های موجود هرگز بازنویسی نمی‌شوند. نسخه‌های ذخیره‌شده، سطل‌های بازیافت و الگوها کنار گذاشته می‌شوند.
+@id	ui.portable_review	بررسی خروجی
+@id	ui.portable_cancel	لغو خروجی
+@id	ui.portable_review_summary	{title} | صفحه‌ها: {pages} | فایل‌ها: {files} | بایت‌ها: {bytes}
+@id	ui.portable_dependencies	محتوای پیوندشده خارج از محدوده انتخاب‌شده گنجانده شد. پیش از گرفتن خروجی، این فایل‌های اضافی را بررسی کنید:
+@id	ui.portable_external_links	پیوندهای خارجی حفظ می‌شوند. محتوای آن‌ها بارگیری نمی‌شود و ممکن است به اتصال شبکه یا برنامه دیگری نیاز داشته باشد:
+@id	ui.portable_included_files	فایل‌های گنجانده‌شده
+@id	ui.portable_page_contents	پیش‌نمایش متن صفحه
+@id	ui.portable_review_snapshot	نوشتن از همین نمای لحظه‌ای بررسی‌شده، از جمله متن ذخیره‌نشده صفحه، استفاده می‌کند. برای گنجاندن ویرایش‌های بعدی، دوباره بررسی کنید. همه فایل‌های خروجی را با هم به اشتراک بگذارید.
+@id	ui.portable_write	نوشتن خروجی بررسی‌شده
+@id	ui.portable_download_ready	بایگانی بررسی‌شده برای بارگیری به مرورگر شما سپرده شد.
+@id	ui.portable_saved	خروجی در {path} ذخیره شد
+@id	ui.portable_no_snapshot	پیش از نوشتن خروجی، آن را بررسی کنید.
+@id	ui.portable_send_hint	پیش از اشتراک‌گذاری، یک کپی قابل‌حمل از این صفحه را بررسی کنید
+@id	ui.ink_help_2	راهنمای\nجوهر
+@id	ui.ink_help_tip	باز کردن صفحه دست‌نویسی و نقاشی در دفترچه خوش‌آمدگویی
+@id	ui.ink_help_missing	راهنمای نقاشی در دفترچه خوش‌آمدگویی است که باز نیست. آن را دوباره از پیام اولین استفاده اضافه کنید، یا پوشه‌اش را از فایل > باز کردن باز کنید.
+@id	ui.online_video_2	ویدیوی\nآنلاین
+@id	ui.online_video_tip	قرار دادن پیوند یک ویدیوی وب در صفحه
+@id	ui.online_video_title	ویدیوی آنلاین
+@id	ui.online_video_address	آدرس ویدیو
+@id	ui.online_video_line	ویدیو ({site}): {address}
+@id	ui.online_video_explain	صفحه یک پیوند نگه می‌دارد. تا روی آن کلیک نکنید چیزی بارگذاری نمی‌شود و سپس در مرورگر شما باز می‌شود.
+@id	ui.online_video_bad_address	آدرس یک ویدیو در وب را بچسبانید که با https:// شروع شود
+@id	ui.online_video_inserted	پیوندی به ویدیو اضافه شد.
+@id	ui.ruler_2	خط‌کش
+@id	ui.ruler_tip	یک خط‌کش روی صفحه بگذارید: جوهری که در امتداد لبه آن کشیده شود صاف درمی‌آید. برای جابه‌جایی آن را بکشید، برای چرخاندن دستگیره گرد آن را بکشید، یا [ و ] را فشار دهید (با Shift، 15 درجه). برای کنار گذاشتن، دوباره فشار دهید.
+@id	ui.reader_focus_off	خاموش
+@id	ui.reader_focus_one	1 خط
+@id	ui.reader_focus_three	3 خط
+@id	ui.reader_focus_five	5 خط
+@id	ui.reader_picture_without_description	تصویر (بدون توضیح)
+@id	ui.reader_picture_alt	تصویر: {alt}
+@id	ui.reader_handwriting_not_shown	این صفحه دست‌نوشته دارد که خواننده نشان نمی‌دهد. برای دیدن آن، خواننده را ببندید.
+@id	ui.reader_text_size	اندازه متن
+@id	ui.reader_smaller	کوچک‌تر
+@id	ui.reader_larger	بزرگ‌تر
+@id	ui.reader_smaller_text	کوچک‌تر کردن متن
+@id	ui.reader_larger_text	بزرگ‌تر کردن متن
+@id	ui.reader_line_spacing	فاصله خطوط
+@id	ui.reader_less	کمتر
+@id	ui.reader_more	بیشتر
+@id	ui.reader_less_space	فاصله کمتر بین خطوط
+@id	ui.reader_more_space	فاصله بیشتر بین خطوط
+@id	ui.reader_line_focus	تمرکز خط
+@id	ui.reader_close	بستن
+@id	ui.reader_close_tip	بازگشت به صفحه (Escape)
+@id	ui.reader_read_aloud_not_available	کلیدهای Up و Down تمرکز خط را جابه‌جا می‌کنند. خواندن با صدای بلند هنوز ساخته نشده است: NoteCraft روی هیچ سکویی سرویس گفتار ندارد.
+@id	ui.immersive_reader_tip	صفحه را با حروف بزرگ و ساده و با تمرکز خط بخوانید. صفحه تغییر نمی‌کند.
+@id	ui.reader_open_a_page	یک صفحه را باز کنید تا آن را در خواننده غوطه‌ور بخوانید.
+@id	ui.automatic_shapes_2	شکل‌های\nخودکار
+@id	ui.automatic_shapes_tip	وقتی روشن است، خط، مستطیل، بیضی یا مثلثی که با دست کشیده شود، با برداشتن قلم به‌صورت تمیز دوباره کشیده می‌شود. واگردانی آنچه را کشیده بودید بازمی‌گرداند.
+@id	ui.automatic_shapes_on	شکل‌های خودکار روشن است: خط‌ها، مستطیل‌ها، بیضی‌ها و مثلث‌های ساده به‌صورت تمیز دوباره کشیده می‌شوند.
+@id	ui.automatic_shapes_off	شکل‌های خودکار خاموش است.
+@id	ui.auto_switch	تغییر ابزار با قلم و صفحه لمسی
+@id	ui.auto_switch_off	تعویض خودکار خاموش است: ابزارها فقط وقتی انتخابشان کنید تغییر می‌کنند.
+@id	ui.auto_switch_not_saved	انتخاب تغییر ابزار با قلم و صفحه لمسی ذخیره نشد: {error}
+@id	ui.auto_switch_on	تعویض خودکار روشن است: قلم نوری، قلم را برمی‌دارد و تایپ یا صفحه لمسی آن را کنار می‌گذارد.
+@id	ui.auto_switch_tip	وقتی روشن است، تماس قلم نوری با صفحه آخرین قلمی را که در دست بود برمی‌دارد و تایپ یا کلیک با صفحه لمسی دوباره آن را کنار می‌گذارد.
+@id	ui.draw_with_touch	نقاشی با لمس
+@id	ui.draw_with_touch_off	نقاشی با لمس خاموش است: انگشت صفحه را جابه‌جا می‌کند و فقط قلم نقاشی می‌کند.
+@id	ui.draw_with_touch_on	نقاشی با لمس روشن است: انگشت با ابزاری که در دست است نقاشی می‌کند.
+@id	ui.draw_with_touch_tip	وقتی روشن است، انگشت با ابزاری که در دست است نقاشی می‌کند. وقتی خاموش است، انگشت صفحه را جابه‌جا می‌کند و فقط قلم نقاشی می‌کند، بنابراین دستی که روی صفحه‌نمایش تکیه داده شود جوهری به جا نمی‌گذارد.
+@id	ui.recognised_line	به‌صورت خط صاف کشیده شد. واگردانی آنچه را کشیده بودید بازمی‌گرداند.
+@id	ui.recognised_rectangle	به‌صورت مستطیل کشیده شد. واگردانی آنچه را کشیده بودید بازمی‌گرداند.
+@id	ui.recognised_ellipse	به‌صورت بیضی کشیده شد. واگردانی آنچه را کشیده بودید بازمی‌گرداند.
+@id	ui.recognised_triangle	به‌صورت مثلث کشیده شد. واگردانی آنچه را کشیده بودید بازمی‌گرداند.
+@id	ui.ink_replay_2	بازپخش\nجوهر
+@id	ui.ink_replay_tip	جوهر صفحه را دوباره، خط به خط، به همان ترتیبی که کشیده شده بود بکشید. صفحه تغییر نمی‌کند.
+@id	ui.ink_replay_title	بازپخش جوهر
+@id	ui.replay_restart	شروع دوباره
+@id	ui.replay_previous	خط قبلی
+@id	ui.replay_previous_tip	یک خط به عقب
+@id	ui.replay_pause	مکث
+@id	ui.replay_pause_tip	مکث (Space)
+@id	ui.replay_play	پخش
+@id	ui.replay_play_tip	پخش (Space)
+@id	ui.replay_next	خط بعدی
+@id	ui.replay_next_tip	یک خط به جلو
+@id	ui.replay_speed	سرعت {speed}x
+@id	ui.replay_speed_tip	تغییر سرعت: 0.5x، 1x، 2x، 4x
+@id	ui.replay_count	{shown} از {total} خط
+@id	ui.replay_close_tip	توقف بازپخش و بازگشت به صفحه (Escape)
+@id	ui.replay_order_note	خط‌ها به همان ترتیبی که کشیده شده بودند، هر کدام با سرعتی یکنواخت بازمی‌گردند: NoteCraft ترتیب را نگه می‌دارد، نه زمان‌ها را.
+@id	ui.replay_nothing_to_replay	این صفحه جوهری برای بازپخش ندارد.
+@id	ui.tabs_layout_tip	بخش‌های این دفترچه را به‌صورت زبانه‌های رنگی در بالای صفحه نشان دهید. درخت در پنل کناری می‌ماند.
+@id	ui.tabs_layout_on	بخش‌ها به‌صورت زبانه بالای صفحه نمایش داده می‌شوند.
+@id	ui.tabs_layout_off	بخش‌ها فقط در درخت نمایش داده می‌شوند.
+@id	ui.section_group_tab	{name} (گروه)
+@id	ui.this_group_has_no_sections	این گروه هیچ بخشی ندارد.
+@id	ui.this_section_has_no_pages_yet	این بخش هنوز صفحه‌ای ندارد.
+@id	ui.colour_dark_red	قرمز تیره
+@id	ui.colour_red	قرمز
+@id	ui.colour_orange	نارنجی
+@id	ui.colour_yellow	زرد
+@id	ui.colour_light_green	سبز روشن
+@id	ui.colour_green	سبز
+@id	ui.colour_light_blue	آبی روشن
+@id	ui.colour_blue	آبی
+@id	ui.colour_dark_blue	آبی تیره
+@id	ui.colour_purple	بنفش
+@id	ui.colour_bright_green	سبز درخشان
+@id	ui.colour_turquoise	فیروزه‌ای
+@id	ui.colour_pink	صورتی
+@id	ui.colour_gray	خاکستری
+@id	ui.font_colour	رنگ قلم
+@id	ui.font_colour_tip	رنگ کردن کلمات انتخاب‌شده، یا آنچه بعداً تایپ می‌کنید
+@id	ui.text_highlight_colour	رنگ برجسته‌سازی متن
+@id	ui.text_highlight_colour_tip	علامت زدن کلمات انتخاب‌شده با رنگ برجسته‌سازی، یا آنچه بعداً تایپ می‌کنید
+@id	ui.automatic_colour	خودکار
 @id	ui.cut	برش
 @id	ui.cut_2	برش
 @id	ui.cut_the_selection	برش انتخاب
@@ -189,6 +471,8 @@
 @id	ui.delete_columns_2	حذف ستون‌های \n
 @id	ui.delete_ellipsis	حذف...
 @id	ui.delete_file	حذف فایل
+@id	ui.delete_ink	حذف جوهر
+@id	ui.delete_ink_tip	حذف جوهر انتخاب‌شده
 @id	ui.delete_notebook	حذف دفترچه یادداشت
 @id	ui.delete_notebook_2	حذف دفترچه یادداشت...
 @id	ui.delete_notebook_title_and_everything_inside_it	آیا دفترچه یادداشت "{title}" و همه محتویات آن حذف شود؟
@@ -254,6 +538,11 @@
 @id	ui.format_background_2	پس‌زمینه قالب\n
 @id	ui.format_for_this_page	قالب این صفحه
 @id	ui.format_painter	قلم‌گیر قالب
+@id	ui.click_in_the_words_whose_formatting_to_copy	روی کلماتی که می‌خواهید قالب‌بندی‌شان کپی شود کلیک کنید
+@id	ui.pick_the_words_to_give_that_formatting	کلماتی را که باید آن قالب‌بندی را بگیرند انتخاب کنید
+@id	ui.format_painter_keeps_painting_until_escape	قلم‌گیر قالب تا فشردن Escape فعال می‌ماند
+@id	ui.format_painter_put_down	قلم‌گیر قالب کنار گذاشته شد
+@id	ui.format_painter_tip	قالب‌بندی محل نشانگر را روی کلمات بعدی که انتخاب می‌کنید کپی کنید. برای ادامه دادن تا فشردن Escape، دوبار کلیک کنید.
 @id	ui.forward	جلو
 @id	ui.forward_to_the_page_after_alt_right	رفتن به صفحه بعدی (Alt+Right)
 @id	ui.fountain_pen	خودنویس
@@ -274,6 +563,13 @@
 @id	ui.hide_page_title	مخفی کردن عنوان صفحه
 @id	ui.hide_the_page_source	مخفی کردن منبع صفحه
 @id	ui.hide_the_page_title	مخفی کردن عنوان صفحه
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	کادرها هنگام جابه‌جایی یا تغییر اندازه به شبکه صفحه می‌چسبند. برای قرار دادن آزادانه، Alt را نگه دارید.
+@id	ui.snap_to_grid	چسبیدن به شبکه
+@id	ui.sort_ascending_2	مرتب‌سازی\nصعودی
+@id	ui.sort_descending_2	مرتب‌سازی\nنزولی
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	مرتب‌سازی سطرها بر اساس ستون نشانگر، از الف تا ی و از 1 تا 9. سطر عنوان در بالا می‌ماند.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	مرتب‌سازی سطرها بر اساس ستون نشانگر، از ی تا الف و از 9 تا 1. سطر عنوان در بالا می‌ماند.
+@id	ui.the_rows_are_already_in_that_order	سطرها از قبل به همین ترتیب هستند
 @id	ui.highlight	برجسته‌سازی
 @id	ui.highlighter	ماژیک متنی
 @id	ui.history	تاریخچه
@@ -354,6 +650,8 @@
 @id	ui.make_subpage	تبدیل به زیرصفحه
 @id	ui.make_the_page_larger	بزرگ‌تر کردن صفحه
 @id	ui.make_the_page_smaller	کوچک‌تر کردن صفحه
+@id	ui.making_a_printout_of_name	در حال ساخت نسخه چاپی از {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	در حال ساخت نسخه چاپی از {name}: صفحه {done} از {total}
 @id	ui.markdown	Markdown
 @id	ui.match_case	تطبیق با حالت بزرگ/کوچک
 @id	ui.math	ریاضی
@@ -401,6 +699,7 @@
 @id	ui.new_notebook	دفترچه جدید
 @id	ui.new_notebook_2	دفترچه جدید...
 @id	ui.new_page	صفحه جدید
+@id	ui.new_section_button	+ بخش جدید
 @id	ui.new_page_2	صفحه جدید...
 @id	ui.new_page_cmd_n	صفحه جدید (Cmd+N)
 @id	ui.new_page_ctrl_n	صفحه جدید (Ctrl+N)
@@ -441,6 +740,7 @@
 @id	ui.page_locked_read_only	صفحه به‌صورت فقط‌خواندنی قفل شد
 @id	ui.page_unlocked	قفل صفحه باز شد
 @id	ui.page_unlocked_reopen_to_edit	قفل باز شد. برای ویرایش، صفحه را دوباره باز کنید.
+@id	ui.notebook_details	جزئیات دفترچه
 @id	ui.notebooks_and_pages_in_their_own_columns	دفترچه‌ها و صفحات در ستون‌های جداگانه
 @id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	دفترچه‌ها و بخش‌ها در یک ستون، صفحات در ستون بعدی
 @id	ui.notebooks_folder_folder	پوشه دفترچه‌ها: {folder}
@@ -532,7 +832,11 @@
 @id	ui.plain	ساده
 @id	ui.plain_text	متن ساده
 @id	ui.pressure_sensitivity_now_of_100	حساسیت فشار {now} از 100
+@id	ui.pressure_sensitivity_tip	میزان واکنش قلم به فشار: با افزایش آن، دست سبک‌تر هم جوهر بیشتری می‌گذارد
 @id	ui.pressure_sensitivity_unavailable	حساسیت فشار در دسترس نیست
+@id	ui.pressure_unavailable_tip_linux	هنوز هیچ داده فشار قلم به این پنجره نرسیده است. در Linux، از یک تبلت قلمی حساس به فشار در نشست Wayland استفاده کنید.
+@id	ui.pressure_unavailable_tip_other	هنوز هیچ داده فشار قلم به این پنجره نرسیده است. از یک قلم حساس به فشار استفاده کنید.
+@id	ui.pressure_unavailable_tip_windows	هنوز هیچ داده فشار قلم به این پنجره نرسیده است. از یک قلم حساس به فشار با Windows Ink فعال استفاده کنید.
 @id	ui.previous	قبلی
 @id	ui.previous_match_shift_enter	مطابقت قبلی (Shift+Enter)
 @id	ui.printout_is_available_for_pdf_and_office_documents	چاپ برای اسناد PDF و آفیس موجود است.
@@ -564,6 +868,12 @@
 @id	ui.removed_notebook_from_the_known_notebooks_list	دفترچه از لیست دفترچه‌های شناخته شده حذف شد
 @id	ui.rename	تغییر نام
 @id	ui.rename_ellipsis	تغییر نام...
+@id	ui.it_is_in_place_now	اکنون در {place} است
+@id	ui.move_or_copy_title_to	انتقال یا کپی «{title}» به:
+@id	ui.moved	منتقل شد
+@id	ui.move	انتقال
+@id	ui.move_or_copy	انتقال یا کپی
+@id	ui.move_or_copy_ellipsis	انتقال یا کپی...
 @id	ui.renamed	تغییر نام داده شد
 @id	ui.rendered_svg_preview	پیش‌نمایش SVG رندر شده
 @id	ui.repair_icon	تعمیر آیکون
@@ -583,11 +893,15 @@
 @id	ui.rub_out_whatever_the_pointer_passes_over	هر چیزی که نشانگر از روی آن می‌گذرد را پاک کنید
 @id	ui.rule_line_colour_not_built	رنگ خط راهنما (ساخته نشده)
 @id	ui.ruled	خط‌دار
+@id	ui.save_picture_as	ذخیره تصویر به‌عنوان...
+@id	ui.take_out_of_box	خارج کردن از کادر
 @id	ui.save_picture_2	ذخیره تصویر \n
 @id	ui.saved	ذخیره شد
 @id	ui.saved_copies_of_this_page	کپی‌های ذخیره شده این صفحه
+@id	ui.saved_picture_as_path	تصویر با این نام ذخیره شد: {path}
 @id	ui.saved_the_drawing_as_a_picture_path	نقاشی به عنوان تصویر ذخیره شد: {path}
 @id	ui.saved_time	{time} ذخیره شد
+@id	ui.saving	در حال ذخیره...
 @id	ui.search	جستجو
 @id	ui.search_all_pages	جستجو در همه صفحات
 @id	ui.section	بخش
@@ -616,6 +930,7 @@
 @id	ui.show_the_notebooks_folder	نمایش پوشه دفترچه‌ها
 @id	ui.show_the_page_at_100	نمایش صفحه در 100%
 @id	ui.show_the_page_source	نمایش منبع صفحه
+@id	ui.show_the_ribbon_ctrl_f1	نمایش نوار ابزار (Ctrl+F1)
 @id	ui.show_the_strokes	نمایش خطوط قلم
 @id	ui.size_kb	{size} KB
 @id	ui.size_pt	{size} pt
@@ -700,6 +1015,8 @@
 @id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	این به سطل بازیافت منتقل نشد. چیزی حذف نشد.
 @id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	این دفترچه‌ها یا صفحات را حذف نمی‌کند. قابل برگشت نیست.
 @id	ui.this_file_will_be_opened_by_its_associated_application	این فایل توسط برنامه مرتبط با آن باز خواهد شد.
+@id	ui.this_is_the_first_page	این اولین صفحه است
+@id	ui.this_is_the_last_page	این آخرین صفحه است
 @id	ui.this_notebook_s_recycle_bin_is_empty	سطل بازیافت این دفترچه خالی است.
 @id	ui.this_page	این صفحه
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	این صفحه نشانه‌گذاری NoteCraft که هنوز ویرایش نمی‌کند را نگه می‌دارد، بنابراین همان‌طور که خوانده می‌شود نمایش داده می‌شود.
@@ -780,14 +1097,177 @@
 @id	ui.welcome_notebook_add_yes	بله، اضافه کن
 @id	ui.welcome_notebook_add_no	نه، فعلا نه
 @id	ui.welcome_notebook_action_failed	به‌روزرسانی دفترچه خوش‌آمدگویی ممکن نشد: {error}
+@id	ui.welcome_notebook_update_title	دفترچه خوش‌آمدگویی به‌روزرسانی شود؟
+@id	ui.welcome_notebook_update_body	دفترچه خوش‌آمدگویی جدیدی در این انتشار (نسخه {version}) موجود است. کپی شما تغییر کرده است، بنابراین به‌روزرسانی جایگزین آن می‌شود.
+@id	ui.welcome_notebook_update	به‌روزرسانی
+@id	ui.welcome_notebook_keep_mine	نسخه خودم را نگه دار
 @id	ui.welcome_wizard_back	قبلی
 @id	ui.welcome_wizard_finish	پایان
 @id	ui.welcome_wizard_done_title	متشکریم
 @id	ui.welcome_wizard_done_body	NoteCraft آماده استفاده است. انتخاب‌های شما ذخیره شد. این راه‌اندازی تنها پس از بازنشانی تنظیمات دوباره نمایش داده می‌شود.
+@id	ui.kept_in_this_tab	نگه‌داشته‌شده در این زبانه
+@id	ui.session_only_storage_notice	یادداشت‌های موقت: تغییرات با بارگذاری دوباره یا بستن این زبانه از بین می‌روند.
+@id	ui.session_storage_guard_failed	هشدار بستن زبانه فعال نشد. پیش از بارگذاری دوباره یا بستن این زبانه، از یادداشت‌هایتان کپی بگیرید.
+@id	ui.table_align_left	تراز\nچپ
+@id	ui.table_align_left_tip	کلمات را با سمت چپ خانه تراز کنید
+@id	ui.table_align_center	وسط‌چین
+@id	ui.table_align_center_tip	کلمات را در وسط خانه قرار دهید
+@id	ui.table_align_right	تراز\nراست
+@id	ui.table_align_right_tip	کلمات را با سمت راست خانه تراز کنید
+@id	ui.table_shading	سایه‌زنی
+@id	ui.table_shading_tip	رنگی پشت خانه‌های انتخاب‌شده
+@id	ui.list_the_tagged_notes_and_go_to_them	فهرست یادداشت‌های برچسب‌دار و رفتن به آن‌ها
+@id	ui.tags_summary	خلاصه برچسب‌ها
+@id	ui.close_the_tags_summary	بستن خلاصه برچسب‌ها
+@id	ui.tags_look_in	جستجو در
+@id	ui.tags_scope_this_page	این صفحه
+@id	ui.tags_scope_this_section	این بخش
+@id	ui.tags_scope_this_notebook	این دفترچه
+@id	ui.tags_scope_all_notebooks	همه دفترچه‌ها
+@id	ui.tags_only_unchecked_to_do_items	فقط موارد «برای انجام» تیک‌نخورده
+@id	ui.refresh	تازه‌سازی
+@id	ui.look_again_for_tagged_notes	جستجوی دوباره یادداشت‌های برچسب‌دار
+@id	ui.no_tagged_notes_here	اینجا یادداشت برچسب‌داری نیست.
+@id	ui.tags_empty_line	(یک خط خالی)
+@id	ui.scroll_the_page_sideways	پیمایش افقی صفحه
+@id	ui.collect_all	جمع‌آوری\nهمه
+@id	ui.collect_all_tip	کادرها و جوهری را که روی صفحه از هم دور افتاده‌اند دوباره کنار هم بیاورید
+@id	ui.page_templates	الگوهای\nصفحه
+@id	ui.page_templates_tip	یک صفحه جدید را از یک الگو شروع کنید، یا این صفحه را به‌عنوان الگو نگه دارید
+@id	ui.page_templates_title	الگوهای صفحه
+@id	ui.close_the_page_templates	بستن الگوهای صفحه
+@id	ui.page_templates_hint	روی یک الگو کلیک کنید تا صفحه‌ای به این بخش اضافه شود.
+@id	ui.add_a_page_from_this_template	افزودن صفحه‌ای به این بخش از این الگو
+@id	ui.no_saved_templates	هنوز الگوی ذخیره‌شده‌ای وجود ندارد.
+@id	ui.save_current_page_as_a_template	ذخیره صفحه فعلی به‌عنوان الگو:
+@id	ui.template_name	نام الگو
+@id	ui.save_as_template	ذخیره به‌عنوان الگو
+@id	ui.page_from_template	صفحه جدید از الگوی {name}
+@id	ui.saved_as_template	این صفحه به‌عنوان الگوی {name} ذخیره شد
+@id	ui.open_a_section_first_for_a_template	ابتدا یک بخش را باز کنید: صفحه جدید در آن قرار می‌گیرد
 @id	ui.update_prompt.available	{app} {version} با آخرین امکانات و رفع اشکال در دسترس است.
 @id	ui.check_for_updates_hint	هر بار که NoteCraft شروع می‌شود و هنگام فشردن بررسی به‌روزرسانی، GitHub را برای نسخه‌ی جدیدتر بررسی می‌کند. تنها پس از فشردن به‌روزرسانی و راه‌اندازی مجدد دانلود و نصب می‌شود.
 @id	ui.update_check_off_at_start	هنگام راه‌اندازی به‌روزرسانی را بررسی نکن
 @id	ui.update_check_not_saved	تنظیم به‌روزرسانی ذخیره نشد: {error}
+@id	ui.open_the_releases_page	باز کردن صفحه انتشارها
+@id	ui.update_checking	در جستجوی نسخه جدیدتر…
+@id	ui.update_up_to_date	NoteCraft به‌روز است. جدیدترین انتشار {version} است.
+@id	ui.update_downloading_of	در حال بارگیری NoteCraft {version}: {done} از {total} مگابایت…
+@id	ui.update_downloading	در حال بارگیری NoteCraft {version}: {done} مگابایت…
+@id	ui.update_verifying	در حال بررسی فایل بارگیری‌شده NoteCraft {version} با چک‌سام منتشرشده آن…
+@id	ui.update_restarting	NoteCraft {version} آماده است. NoteCraft اکنون بسته می‌شود تا آن را جایگزین کند، سپس دوباره اجرا می‌شود.
+@id	ui.update_handed	NoteCraft {version} بارگیری شد و در نصب‌کننده نرم‌افزار سیستم شما باز شد.
+@id	ui.update_manual	NoteCraft {version} منتشر شده است، اما در این رایانه نمی‌توان آن را از اینجا نصب کرد. آن را از صفحه انتشارها بارگیری کنید.
+@id	ui.update_manual_this_build	این نسخه نمی‌تواند به‌روزرسانی‌ها را خودش نصب کند. جدیدترین نسخه در صفحه انتشارها موجود است.
+@id	ui.update_failed	به‌روزرسانی انجام نشد: {reason}
+@id	ui.panning_hand_2	دست\nجابه‌جایی
+@id	ui.drag_to_move_around_the_page	برای حرکت در صفحه بکشید
+@id	ui.insert_table	درج جدول
+@id	ui.insert_table_2	درج جدول…
+@id	ui.number_of_columns	تعداد ستون‌ها
+@id	ui.number_of_rows	تعداد سطرها
+@id	ui.table_size_limits	ستون‌ها: 1 تا {columns}. سطرها: 1 تا {rows}.
+@id	ui.delete_table_2	حذف\nجدول
+@id	ui.take_the_whole_table_out	حذف کل جدول
+@id	ui.put_the_caret_in_a_table_first	ابتدا نشانگر را در یک جدول قرار دهید
+@id	ui.deleted_the_table	جدول حذف شد
+@id	ui.align_left_ctrl_l	تراز چپ (Ctrl+L)
+@id	ui.center	وسط‌چین
+@id	ui.align_right_ctrl_r	تراز راست (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	ترازبندی روی یک پاراگراف یا عنوان اعمال می‌شود
+@id	ui.the_paragraph_follows_its_words_again	پاراگراف دوباره مطابق جهت خواندن کلماتش تراز شد
+@id	ui.aligned_left	چپ‌چین شد
+@id	ui.centred	وسط‌چین شد
+@id	ui.aligned_right	راست‌چین شد
+@id	ui.point_at_the_page_without_drawing_on_it	به صفحه اشاره کنید بی‌آنکه روی آن بکشید
+@id	ui.laser_pointer_put_down	نشانگر لیزری کنار گذاشته شد
+@id	ui.rule_line_colour	رنگ خط راهنما
+@id	ui.automatic_rule_lines	خطوط خودکار
+@id	ui.the_lines_are_colour	خطوط صفحه {colour} هستند
+@id	ui.the_lines_are_the_theme_s_own_colour	خطوط صفحه به رنگ خود تم هستند
+@id	ui.colour_lines	خطوط {colour}
+@id	ui.rotate_right_90	چرخش 90° به راست
+@id	ui.rotate_left_90	چرخش 90° به چپ
+@id	ui.flip_horizontal	قرینه افقی
+@id	ui.flip_vertical	قرینه عمودی
+@id	ui.this_picture_cannot_be_turned_here	این تصویر را نمی‌توان چرخاند یا قرینه کرد
+@id	ui.rotated_the_picture	تصویر چرخانده شد
+@id	ui.flipped_the_picture	تصویر قرینه شد
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	تصویر چرخانده شد. جوهر روی صفحه سر جای خود می‌ماند
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	تصویر قرینه شد. جوهر روی صفحه سر جای خود می‌ماند
+@id	ui.save_a_copy	ذخیره یک کپی
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	ابتدا یک صفحه را باز کنید: «ذخیره یک کپی» از آن، بخش آن یا دفترچه آن کپی می‌گیرد.
+@id	ui.what_to_copy	چه چیزی کپی شود
+@id	ui.this_section	این بخش
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	کپی در این پوشه
+@id	ui.folder	پوشه
+@id	ui.choose	انتخاب…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	کپی یک پوشه مستقل است که فایل‌های صفحه، تصاویر و جوهر را دارد اما نسخه‌های ذخیره‌شده و سطل بازیافت را ندارد. نسخه اصلی باز و بدون تغییر می‌ماند.
+@id	ui.saved_a_copy_in_path	یک کپی در {path} ذخیره شد
+@id	ui.could_not_save_the_copy_why	کپی ذخیره نشد: {why}
+@id	ui.choose_the_folder_for_the_copy	پوشه کپی را انتخاب کنید
+@id	ui.this_notebook	این دفترچه
+@id	ui.save_the_copy	ذخیره کپی
+@id	ui.next_unread_2	خوانده‌نشده\nبعدی
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	رفتن به صفحه بعدی که پس از آخرین خواندن شما تغییر کرده است
+@id	ui.mark_as_read_2	علامت\nخوانده‌شده
+@id	ui.mark_as_unread_2	علامت\nخوانده‌نشده
+@id	ui.mark_this_page_as_read	علامت‌گذاری این صفحه به‌عنوان خوانده‌شده
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	علامت‌گذاری این صفحه به‌عنوان خوانده‌نشده، برای بازگشت به آن
+@id	ui.there_are_no_unread_pages	صفحه خوانده‌نشده‌ای وجود ندارد.
+@id	ui.marked_as_read	به‌عنوان خوانده‌شده علامت خورد
+@id	ui.marked_as_unread	به‌عنوان خوانده‌نشده علامت خورد
+@id	ui.title_unread	{title}، خوانده‌نشده
+@id	ui.recent_edits_2	ویرایش‌های\nاخیر
+@id	ui.see_the_pages_changed_lately	دیدن صفحه‌هایی که اخیراً تغییر کرده‌اند
+@id	ui.recent_edits	ویرایش‌های اخیر
+@id	ui.all_open_notebooks	همه دفترچه‌های باز
+@id	ui.filter_by_title_section_or_notebook	فیلتر بر اساس عنوان، بخش یا دفترچه
+@id	ui.no_pages_were_changed_in_this_time	در این بازه هیچ صفحه‌ای تغییر نکرده است.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	این صفحه زمان مخصوص به خود ندارد: این زمان آخرین تغییر فایل آن است.
+@id	ui.last_7_days	7 روز گذشته
+@id	ui.last_30_days	30 روز گذشته
+@id	ui.all_time	همه زمان‌ها
+@id	ui.untitled_page	صفحه بدون عنوان
+@id	ui.place_separator	›
+@id	ui.filter	فیلتر
+@id	ui.version_saved_when	نسخه ذخیره‌شده در {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	نسخه‌ای قدیمی‌تر، فقط‌خواندنی. صفحه تغییر نمی‌کند مگر آنکه آن را بازیابی کنید.
+@id	ui.this_version	این نسخه
+@id	ui.compare_with_the_page	مقایسه با صفحه
+@id	ui.page_version_comparison_truncated	فقط 4000 خط غیرخالی اول هر نسخه مقایسه می‌شوند. ممکن است پایین‌تر تغییرات دیگری باشد.
+@id	ui.this_version_has_the_same_words_as_the_page	این نسخه همان کلمات صفحه را دارد.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	خطوطی که با − علامت خورده‌اند فقط در این نسخه هستند؛ خطوطی که با + علامت خورده‌اند اکنون فقط در صفحه هستند.
+@id	ui.restore_this_version	بازیابی این نسخه
+@id	ui.back_to_the_list	بازگشت به فهرست
+@id	ui.preview	پیش‌نمایش
+@id	ui.cannot_open_that_version_error	نمی‌توان آن نسخه را باز کرد: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	برگه‌ای که این صفحه برای آن نوشته شده است: اندازه، جهت قرارگیری و حاشیه‌های آن
+@id	ui.size	اندازه
+@id	ui.auto_the_page_grows_with_what_is_on_it	خودکار (صفحه همراه با محتوایش بزرگ می‌شود)
+@id	ui.custom_size	اندازه سفارشی
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	صفحه خودکار لبه ندارد. برای دیدن برگه و حاشیه‌های آن، یک اندازه انتخاب کنید.
+@id	ui.width_mm	عرض (میلی‌متر)
+@id	ui.height_mm	ارتفاع (میلی‌متر)
+@id	ui.orientation	جهت
+@id	ui.portrait	عمودی
+@id	ui.landscape	افقی
+@id	ui.margins_mm	حاشیه‌ها (میلی‌متر)
+@id	ui.top_margin_mm	بالا
+@id	ui.bottom_margin_mm	پایین
+@id	ui.left_margin_mm	چپ
+@id	ui.right_margin_mm	راست
+@id	ui.restore_default_margins	بازگرداندن حاشیه‌های پیش‌فرض
+@id	ui.the_page_is_written_on_size_turn	صفحه روی {size}، {turn} نوشته شده است
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	صفحه خودکار است: همراه با محتوایش بزرگ می‌شود
+@id	ui.paper_letter	لتر
+@id	ui.paper_legal	لیگال
+@id	ui.paper_tabloid	تبلوید
+@id	ui.paper_executive	اگزکیوتیو
+@id	ui.index_card_3_x_5_in	کارت یادداشت (3 x 5 اینچ)
+@id	ui.index_card_4_x_6_in	کارت یادداشت (4 x 6 اینچ)
+@id	ui.index_card_5_x_8_in	کارت یادداشت (5 x 8 اینچ)
 @id	ui.update_prompt.newest_available	{app} {version} جدیدترین نسخه‌ی موجود است.
 @id	ui.update_prompt.by_developer	توسط {developer}
 @id	ui.update_prompt.version_change	از v{from} به {to}
@@ -801,15 +1281,592 @@
 @id	ui.update_prompt.update_and_restart	به‌روزرسانی و راه‌اندازی مجدد
 @id	ui.update_prompt.downloading	در حال بارگیری و نصب به‌روزرسانی…
 @id	ui.update_prompt.close	بستن
+@id	ui.appearance_and_language	ظاهر و زبان
+@id	ui.notebook_storage	محل ذخیره دفترچه
+@id	ui.local_notebook	دفترچه محلی
+@id	ui.expand_navigation_node	باز کردن {title}
+@id	ui.collapse_navigation_node	جمع کردن {title}
+@id	ui.find_in_current_note	جستجو در یادداشت فعلی
+@id	ui.find_on_this_page	جستجو در این صفحه
+@id	ui.search_prompt	برای یافتن یادداشت‌ها تایپ کنید.
+@id	ui.copy_text_from_picture	کپی متن از تصویر
+@id	ui.copy_text_from_this_printout_page	کپی متن از این صفحه نسخه چاپی
+@id	ui.copy_text_from_all_printout_pages	کپی متن از همه صفحه‌های نسخه چاپی
+@id	ui.copy_text	کپی متن
+@id	ui.choose_the_models_folder	پوشه مدل‌ها را انتخاب کنید
+@id	ui.picture_text_reading	در حال خواندن متن تصویر...
+@id	ui.picture_text_reading_page_of	در حال خواندن متن صفحه {done} از {total}...
+@id	ui.picture_text_review	متن را بررسی کنید و در صورت تمایل تغییر دهید، سپس آن را کپی کنید.
+@id	ui.picture_text_none_found	هیچ متنی در این تصویر پیدا نشد.
+@id	ui.picture_text_none_in_printout	هیچ متنی در این نسخه چاپی پیدا نشد.
+@id	ui.picture_text_not_set_up	تشخیص متن تنظیم نشده است. این قابلیت روی همین رایانه با دو فایل مدل، text-detection.onnx و text-recognition.onnx، اجرا می‌شود. پوشه‌ای را که آن‌ها را دارد انتخاب کنید. چیزی آپلود نمی‌شود.
+@id	ui.picture_text_failed	متن خوانده نشد: {error}
+@id	ui.picture_text_reading_stopped	خواندن پیش از پایان متوقف شد
+@id	ui.picture_text_language	متن چاپی با الفبای لاتین، مانند انگلیسی، فرانسوی یا اسپانیایی، را می‌خواند. تصاویر شما همان‌طور که هستند می‌مانند.
+@id	ui.picture_text_copied	متن در کلیپ‌بورد است.
+@id	ui.picture_text_models_folder_incomplete	آن پوشه text-detection.onnx و text-recognition.onnx را ندارد.
+@id	ui.image_text_detect	تشخیص متن
+@id	ui.image_text_hide	پنهان کردن متن تشخیص‌داده‌شده
+@id	ui.image_text_none_yet	هنوز متنی از این تصویر خوانده نشده است.
+@id	ui.image_text_models_not_set	ابتدا مدل‌های تشخیص متن را تنظیم کنید: پوشه مدل‌های OCR را در «کپی متن از تصویر» انتخاب کنید.
+@id	ui.image_text_detect_first	ابتدا متن را بخوانید: «تشخیص متن» را روی این تصویر انتخاب کنید.
+@id	ui.save_ocr_file	ذخیره این فایل OCR
+@id	ui.image_text_convert_text	تبدیل به متن
+@id	ui.image_text_convert_equation	تبدیل به معادله
+@id	ui.image_text_convert_permanent	(!) تبدیل دائمی
+@id	ui.image_text_why_page_format	نیازمند تصمیم درباره قالب صفحه: صفحه هنوز تبدیل متن را ذخیره نمی‌کند.
+@id	ui.image_text_why_equation_model	نیازمند مدل فرمول: هنوز مدلی انتخاب نشده است.
+@id	ui.choose_the_ocr_models_folder	پوشه حاوی مدل‌های تشخیص متن را انتخاب کنید
+@id	ui.picture_text_copy_failed	متن در کلیپ‌بورد قرار نگرفت: {error}
+@id	ui.print	چاپ
+@id	ui.print_what	چه چیزی چاپ شود
+@id	ui.print_this_page	این صفحه
+@id	ui.print_this_section	همه صفحه‌های این بخش
+@id	ui.print_paper	کاغذ
+@id	ui.print_portrait	عمودی
+@id	ui.print_landscape	افقی
+@id	ui.print_margins_mm	حاشیه‌ها (میلی‌متر)
+@id	ui.print_top	بالا
+@id	ui.print_right	راست
+@id	ui.print_bottom	پایین
+@id	ui.print_left	چپ
+@id	ui.print_fit_width	هم‌اندازه با عرض کاغذ
+@id	ui.print_printer	چاپگر
+@id	ui.print_default_printer	چاپگر پیش‌فرض
+@id	ui.print_no_printers	هیچ چاپگری پیدا نشد. همچنان می‌توانید یک PDF ذخیره کنید.
+@id	ui.print_copies	تعداد نسخه‌ها
+@id	ui.print_drawing	در حال چیدمان صفحه...
+@id	ui.print_drawing_page_of	در حال چیدمان صفحه {done} از {total}...
+@id	ui.print_drawing_stopped	چیدمان پیش از پایان متوقف شد
+@id	ui.print_failed	چیدمان صفحه انجام نشد: {error}
+@id	ui.print_preview	پیش‌نمایش چاپ
+@id	ui.print_previous_sheet	برگه قبلی
+@id	ui.print_next_sheet	برگه بعدی
+@id	ui.print_sheet_of	برگه {sheet} از {total}
+@id	ui.print_cut_off	یادداشت از کاغذ پهن‌تر است. آنچه از حاشیه راست بیرون می‌زند چاپ نمی‌شود. برای چاپ همه آن، «هم‌اندازه با عرض کاغذ» را روشن کنید.
+@id	ui.print_send	چاپ
+@id	ui.print_sending	در حال ارسال به چاپگر...
+@id	ui.print_sent	به چاپگر ارسال شد.
+@id	ui.print_send_failed	چاپگر کار را نپذیرفت: {error}
+@id	ui.print_save_as_pdf	ذخیره به‌صورت PDF
+@id	ui.print_saved_pdf	PDF با نام {path} ذخیره شد.
+@id	ui.print_could_not_save_pdf	PDF ذخیره نشد: {error}
+@id	ui.print_save_first	صفحه ذخیره نشد، بنابراین چاپ نشد.
+@id	ui.print_default_printer_named	چاپگر پیش‌فرض ({name})
+@id	ui.print_finding_printers	در جستجوی چاپگرها...
+@id	ui.print_sides	رو
+@id	ui.print_sides_as_set	مطابق تنظیم چاپگر
+@id	ui.print_one_sided	یک‌رو
+@id	ui.print_two_sided_long_edge	دورو، لبه بلند
+@id	ui.print_two_sided_short_edge	دورو، لبه کوتاه
+@id	ui.print_fit_printer_paper	اگر چاپگر این اندازه کاغذ را ندارد، به اندازه کاغذ آن کوچک شود
+@id	ui.print_sending_sheet_of	در حال ارسال برگه {sheet} از {total} به چاپگر...
+@id	ui.print_job_stopped	کار چاپ پیش از پایان متوقف شد
+@id	ui.zoom_out_tip	کوچک‌تر کردن صفحه (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	بزرگ‌تر کردن صفحه (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	بزرگنمایی فعلی صفحه؛ مقدار دیگری انتخاب کنید
+@id	ui.page_colour_tip	رنگ پشت این صفحه
+@id	ui.rule_lines	خطوط راهنما
+@id	ui.custom_paper_mm	سفارشی، {w} x {h} میلی‌متر
+@id	ui.full_page_off_tip	صفحه را در کل پنجره نمایش دهید (F11). صفحه همان است؛ فقط دفترچه‌ها و صفحه‌ها پنهان می‌شوند.
+@id	ui.full_page_on_tip	بازگرداندن دفترچه‌ها و صفحه‌ها (F11)
+@id	ui.zoom_level	سطح بزرگنمایی
+@id	ui.modify_named_tool	تغییر {tool}
+@id	ui.thickness_now	ضخامت: {size}
+@id	ui.colour_now	رنگ: {colour}
+@id	ui.delete_tool_confirm	این ابزار از قفسه برداشته شود؟ خط‌های آن در صفحه‌ها می‌مانند.
+@id	ui.keep_tool	نگه داشتن ابزار
+@id	ui.keep_tool_tip	ابزار را روی قفسه نگه دارید
+@id	ui.delete_tool_ellipsis	حذف ابزار...
+@id	ui.pressure_why	چرا؟
+@id	ui.pressure_on	فشار روشن
+@id	ui.pressure_off	فشار خاموش
+@id	ui.dark_grey	خاکستری تیره
+@id	ui.mid_grey	خاکستری متوسط
+@id	ui.light_grey	خاکستری روشن
+@id	ui.pale_grey	خاکستری کم‌رنگ
+@id	ui.white	سفید
+@id	ui.dark_red	قرمز تیره
+@id	ui.amber	کهربایی
+@id	ui.pale_yellow	زرد کم‌رنگ
+@id	ui.dark_green	سبز تیره
+@id	ui.light_green	سبز روشن
+@id	ui.teal	سبزآبی
+@id	ui.aqua	فیروزه‌ای روشن
+@id	ui.navy	سرمه‌ای
+@id	ui.sky_blue	آبی آسمانی
+@id	ui.light_blue	آبی روشن
+@id	ui.violet	بنفشه‌ای
+@id	ui.plum	آلویی
+@id	ui.pink	صورتی
+@id	ui.light_pink	صورتی روشن
+@id	ui.brown	قهوه‌ای
+@id	ui.tan	خاکی
+@id	ui.orange_2	نارنجی
+@id	ui.purple_2	بنفش
+@id	ui.magenta_2	سرخابی
+@id	ui.current_page	صفحه فعلی
+@id	ui.saved_version	نسخه ذخیره‌شده
+@id	ui.saved_when	ذخیره‌شده در {when}
+@id	ui.the_page_as_it_is_now	صفحه در وضعیت فعلی
+@id	ui.current_page_explainer	این صفحه در وضعیت فعلی آن است. یک نسخه ذخیره‌شده را از فهرست انتخاب کنید تا آن را اینجا بخوانید و با صفحه مقایسه کنید.
+@id	ui.saved_version_when	نسخه ذخیره‌شده، {when}
+@id	ui.return_to_page	بازگشت به صفحه
+@id	ui.stamp_tip_example	{what}. درج می‌کند: {example}
+@id	ui.date_and_time	تاریخ و زمان
+@id	ui.this_picture	این تصویر
+@id	ui.select_note_container	انتخاب کادر یادداشت
+@id	ui.this_box	این کادر
+@id	ui.lock_page_named	قفل فقط‌خواندنی «{title}»
+@id	ui.unlock_page_named	باز کردن قفل «{title}»
+@id	ui.name_options	گزینه‌های {name}
+@id	ui.insert_a_picture_from	درج تصویر از
+@id	ui.start_from_an_equation	شروع از یک معادله
+@id	ui.font_mixed_tip	کلمات انتخاب‌شده بیش از یک قلم یا اندازه دارند
+@id	ui.font_default_tip	قلم و اندازه خود صفحه استفاده می‌شود
+@id	ui.paragraph_row	پاراگراف
+@id	ui.add_the_first_page	افزودن اولین صفحه
+@id	ui.the_page_title_is_hidden	عنوان صفحه پنهان است. برای نمایش آن، «نمایش > مخفی کردن عنوان صفحه» را خاموش کنید.
+@id	ui.notebooks_switch	تعویض دفترچه
+@id	ui.notebooks_switch_hint	Up و Down برای انتخاب، Enter برای باز کردن، Escape برای ماندن.
+@id	ui.copy_link_to_notebook	کپی پیوند به دفترچه
+@id	ui.copy_link_to_section_group	کپی پیوند به گروه بخش
+@id	ui.copy_link_to_section	کپی پیوند به بخش
+@id	ui.paste_options	نحوه چسباندن
+@id	ui.keep_source_formatting	حفظ قالب‌بندی منبع
+@id	ui.keep_text_only	فقط متن
+@id	ui.pasted_as_text	به‌صورت متن چسبانده شد
+@id	ui.it_is_at_the_top_of_its_box	از قبل در بالای کادر خود است.
+@id	ui.it_is_at_the_bottom_of_its_box	از قبل در پایین کادر خود است.
+@id	ui.page_cut_paste_it	«{title}» برش داده شد. آن را روی یک صفحه یا بخش بچسبانید.
+@id	ui.page_copied_paste_it	«{title}» کپی شد. آن را روی یک صفحه یا بخش بچسبانید.
+@id	ui.the_page_held_is_no_longer_there	صفحه‌ای که برش داده یا کپی شده بود دیگر وجود ندارد.
+@id	ui.a_page_cannot_go_inside_itself	یک صفحه را نمی‌توان درون خودش چسباند.
+@id	ui.paste_page	چسباندن صفحه
+@id	ui.the_copy_is_last_in_the_section	کپی ساخته شد و در انتهای بخش قرار گرفت: نمی‌توانست بعد از آن صفحه قرار بگیرد.
+@id	ui.this_section_group	این گروه بخش
+@id	ui.this_section_group_name	این گروه بخش ({name})
+@id	ui.sort_by	مرتب‌سازی بر اساس
+@id	ui.sort_best_match	بهترین تطابق
+@id	ui.sort_page_title	عنوان صفحه
+@id	ui.sort_recently_changed	اخیراً تغییرکرده
+@id	ui.the_note_container_is_selected	کادر یادداشت انتخاب شد. Ctrl+A دوباره کل صفحه را انتخاب می‌کند.
+@id	ui.the_whole_page_is_selected	کل صفحه انتخاب شد.
+@id	ui.this_page_has_one_note_container	این صفحه یک کادر یادداشت دارد.
+@id	ui.this_is_the_last_note_container	این آخرین کادر یادداشت در صفحه است.
+@id	ui.this_is_the_first_note_container	این اولین کادر یادداشت در صفحه است.
+@id	ui.that_note_container_has_nothing_to_write_in	آن کادر یادداشت جایی برای نوشتن ندارد.
+@id	ui.print_the_page_ctrl_p	چاپ صفحه (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	دیدن صفحه به شکلی که چاپ می‌شود
+@id	ui.tags_group_by	گروه‌بندی بر اساس
+@id	ui.tags_group_tag_name	نام برچسب
+@id	ui.tags_group_section	بخش
+@id	ui.tags_group_page	صفحه
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	ایجاد صفحه خلاصه
+@id	ui.create_summary_page_hint	خط‌های فهرست‌شده در اینجا را در یک صفحه جدید در این بخش بنویسید، هر کدام با پیوندی به صفحه خودش
+@id	ui.open_a_section_for_the_summary_page	ابتدا یک بخش را باز کنید: صفحه خلاصه در آنجا ساخته می‌شود.
+@id	ui.tags_summary_page_title	خلاصه برچسب‌ها
+@id	ui.summary_page_created	صفحه خلاصه ساخته شد، با پیوندی به صفحه هر خط.
+@id	ui.up_to_name	بالا به {name}
+@id	ui.this_section_group_has_no_sections_yet	این گروه بخش هنوز بخشی ندارد.
+@id	ui.no_sections_in_this_group_yet	هنوز بخشی در این گروه نیست.
+@id	ui.add_the_first_section	افزودن اولین بخش
+@id	ui.page_list_on_right	فهرست صفحه‌ها در سمت راست
+@id	ui.page_list_on_right_tip	در چیدمان زبانه‌ها، فهرست صفحه‌ها را به‌جای سمت چپ در سمت راست صفحه نشان دهید
+@id	ui.page_list_on_the_right	فهرست صفحه‌ها در سمت راست صفحه است.
+@id	ui.page_list_on_the_left	فهرست صفحه‌ها در سمت چپ صفحه است.
+@id	ui.quick_notes	یادداشت‌های سریع
+@id	ui.quick_notes_row_hint	بخشی که یادداشت‌های سریع شما در آن نگه داشته می‌شوند
+@id	ui.no_quick_notes_yet	هنوز یادداشت سریعی وجود ندارد. یادداشت‌های سریعی که می‌سازید اینجا نگه داشته می‌شوند.
+@id	ui.quick_notes_section	بخش یادداشت‌های سریع
+@id	ui.quick_notes_notebook	دفترچه یادداشت‌های سریع
+@id	ui.quick_notes_go_to	یادداشت‌های سریع جدید به {place} می‌روند.
+@id	ui.quick_notes_go_to_the_default	یادداشت‌های سریع جدید به دفترچه یادداشت‌های سریع می‌روند.
+@id	ui.quick_notes_section_missing	بخشی که برای یادداشت‌های سریع انتخاب شده بود دیگر وجود ندارد. بخش دیگری را در «فایل > گزینه‌ها» انتخاب کنید.
+@id	ui.quick_notes_section_hint	یادداشت‌های سریعی که از قبل ساخته شده‌اند همان جایی که ذخیره شده‌اند می‌مانند.
+@id	ui.quick_notes_need_a_section	یادداشت‌های سریع در یک بخش قرار می‌گیرند: یکی از بخش‌های فهرست‌شده را انتخاب کنید.
+@id	ui.open_quick_notes	باز کردن یادداشت‌های سریع
+@id	ui.always_use_a_template	همیشه از یک الگو استفاده شود
+@id	ui.no_default_template	بدون الگو: صفحه‌های خالی
+@id	ui.section_template_missing_short	الگویی که دیگر وجود ندارد
+@id	ui.template_for_new_pages	الگو برای صفحه‌های جدید در این بخش
+@id	ui.always_use_a_template_hint	«افزودن صفحه» و Ctrl+N در اینجا از آن شروع می‌کنند. صفحه‌هایی که از قبل در بخش هستند تغییر نمی‌کنند.
+@id	ui.section_template_is_gone	صفحه جدید: الگویی که این بخش صفحه‌ها را از آن شروع می‌کند دیگر وجود ندارد، بنابراین صفحه خالی است.
+@id	ui.new_pages_here_start_from	صفحه‌های جدید در این بخش از {name} شروع می‌شوند.
+@id	ui.new_pages_here_start_blank	صفحه‌های جدید در این بخش خالی شروع می‌شوند.
+@id	ui.pages_picked	صفحه‌های انتخاب‌شده: {count}. «انتقال یا کپی» همه را با هم می‌برد؛ یک کلیک ساده انتخاب را لغو می‌کند.
+@id	ui.no_pages_picked	هیچ صفحه‌ای انتخاب نشده است.
+@id	ui.move_or_copy_pages_to	انتقال یا کپی {count} صفحه انتخاب‌شده به:
+@id	ui.pages_moved	صفحه‌های منتقل‌شده: {count}.
+@id	ui.pages_copied	صفحه‌های کپی‌شده: {count}.
+@id	ui.or_link_to_a_place_in_your_notebooks	یا پیوند به جایی در دفترچه‌هایتان:
+@id	ui.find_a_notebook_section_or_page	یافتن دفترچه، بخش یا صفحه
+@id	ui.more_places_type_to_narrow	جاهای بیشتر: برای محدود کردن فهرست، بخش بیشتری از نام را تایپ کنید.
+@id	ui.no_place_has_those_words	هیچ دفترچه، بخش یا صفحه‌ای این کلمات را ندارد.
+@id	ui.pin_results	سنجاق کردن نتایج
+@id	ui.pin_results_hint	این نتایج را هنگام باز کردنشان کنار صفحه نگه دارید
+@id	ui.search_results	نتایج جستجو
+@id	ui.close_the_pinned_results	بستن نتایج سنجاق‌شده
+@id	ui.pinned_results_about	«{query}» در {scope}: {count} مورد پیدا شد
+@id	ui.image_text_read_failed	متن تصاویر خوانده نشد. دوباره امتحان کنید.
+@id	ui.eraser_stroke	پاک‌کن خط
+@id	ui.eraser_small	پاک‌کن کوچک
+@id	ui.eraser_medium	پاک‌کن متوسط
+@id	ui.eraser_large	پاک‌کن بزرگ
+@id	ui.eraser_now	پاک‌کن: {eraser}
+@id	ui.eraser_options	گزینه‌های پاک‌کن
+@id	ui.eraser_chosen	{eraser} در دست است.
+@id	ui.rotate_ink	چرخش
+@id	ui.rotate_ink_tip	چرخاندن یا قرینه کردن جوهر برداشته‌شده
+@id	ui.ink_restyled	جوهر برداشته‌شده اکنون از قلم انتخاب‌شده استفاده می‌کند.
+@id	ui.ink_turned	جوهر برداشته‌شده چرخانده شد.
+@id	ui.group	گروه‌بندی
+@id	ui.group_tip	کادرها و جوهر برداشته‌شده را یک گروه کنید تا با هم برداشته و جابه‌جا شوند
+@id	ui.grouped	گروه‌بندی شد: برداشتن یکی همه را برمی‌دارد.
+@id	ui.pick_up_two_things_to_group	برای گروه‌بندی، دو یا چند کادر یا خط را بردارید.
+@id	ui.ungroup	لغو گروه‌بندی
+@id	ui.ungroup_tip	آنچه برداشته شده را از گروهش خارج کنید تا هر بخش دوباره جداگانه برداشته شود
+@id	ui.ungrouped	دیگر گروه‌بندی نشده‌اند.
+@id	ui.pick_up_ink_first	ابتدا با «انتخاب» یا «انتخاب کمندی» مقداری جوهر بردارید.
+@id	ui.new_docked_window	پنجره چسبیده جدید
+@id	ui.new_docked_window_tip	این صفحه را در پنجره دومی که به کنار صفحه‌نمایش چسبیده باز کنید و این پنجره را همان‌طور که هست رها کنید
+@id	ui.merge_into_another_section	ادغام در بخشی دیگر…
+@id	ui.merge_section	ادغام بخش
+@id	ui.merge_section_into	ادغام صفحه‌های {title} در:
+@id	ui.merge_section_note	آن‌ها به همان ترتیب بعد از صفحه‌های آنجا قرار می‌گیرند و سپس {title} برداشته می‌شود. یک کپی از وضعیت قبلی آن به سطل بازیافت می‌رود.
+@id	ui.section_merged	{title} در {place} ادغام شد. صفحه‌های منتقل‌شده: {count}.
+@id	ui.find_no_matches	هیچ موردی در این صفحه مطابقت ندارد
+@id	ui.find_count	{current} از {count}
+@id	ui.find_on_page_hint	کلمات مورد جستجو
+@id	ui.find_on_page_field	جستجو در صفحه:
+@id	ui.find_previous	مطابقت قبلی
+@id	ui.find_previous_tip	مورد یافت‌شده پیش از این (Shift+F3)
+@id	ui.find_next	مطابقت بعدی
+@id	ui.find_next_tip	مورد یافت‌شده بعدی (F3)
+@id	ui.find_close	بستن جستجو
+@id	ui.find_close_tip	بستن نوار جستجو و بازگشت به صفحه (Escape)
+@id	ui.discard_ocr_edits	دور ریختن ویرایش‌های ذخیره‌نشده این فایل OCR
+@id	ui.image_text_why_web	خواندن متن از تصاویر هنوز در نسخه مرورگر وجود ندارد.
+@id	ui.ribbon_display_options	گزینه‌های نمایش نوار ابزار
+@id	ui.ribbon_more_commands	فرمان‌های بیشتر
+@id	ui.classic_ribbon	نوار ابزار کلاسیک
+@id	ui.simplified_ribbon	نوار ابزار ساده‌شده
+@id	ui.full_screen_mode	حالت تمام‌صفحه
+@id	ui.show_tabs_only	فقط نمایش زبانه‌ها
+@id	ui.always_show_ribbon	همیشه نمایش نوار ابزار
+@id	ui.hide_quick_access_toolbar	پنهان کردن نوار دسترسی سریع
+@id	ui.show_quick_access_toolbar	نمایش نوار دسترسی سریع
+@id	ui.merge_formatting	ادغام قالب‌بندی
+@id	ui.pasted_merged	با قلم‌ها و رنگ‌های خود صفحه چسبانده شد.
+@id	ui.version_words_only	فقط کلمات
+@id	ui.version_with_files	جوهر و فایل‌ها: {count}
+@id	ui.scratch_out	پاک کردن جوهر با حرکت خط‌خطی
+@id	ui.scratch_out_tip	برای پاک کردن جوهری که کشیده‌اید، به‌سرعت روی آن رفت‌وبرگشتی خط‌خطی کنید. خط‌خطی روی جایی بدون جوهر، یا حرکتی که آشکارا خط‌خطی نباشد، به‌صورت جوهر می‌ماند.
+@id	ui.centre_the_page	وسط‌چین کردن صفحه
+@id	ui.centre_the_page_tip	در پنجره پهن، صفحه در وسط قرار می‌گیرد. برای شروع آن نزدیک لبه چپ، این گزینه را خاموش کنید. صفحه‌ای که اندازه کاغذ دارد در وسط می‌ماند.
+@id	ui.fit_the_date_box	هم‌اندازه کردن کادر تاریخ
+@id	ui.fit_the_date_box_tip	کادر تاریخ صفحه جدید، مانند هر کادر دیگری، به اندازه تاریخ آن بلند است، نه اینکه بیست خط خالی داشته باشد. برای شروع کادر دیگری، زیر آن کلیک کنید.
+@id	ui.outline_new_boxes	نمایش لبه کادرهای جدید
+@id	ui.outline_new_boxes_tip	کلیک روی کاغذ بلافاصله لبه‌ها و دستگیره کادر جدید را نشان می‌دهد. برای دیدن فقط نشانگر تا زمانی که چیزی بنویسید، این گزینه را خاموش کنید.
+@id	ui.scratch_out_on	خط‌خطی روی جوهر اکنون آن را پاک می‌کند.
+@id	ui.scratch_out_off	خط‌خطی اکنون مانند هر جوهر دیگری است.
+@id	ui.change_page_date	تغییر تاریخ و زمان…
+@id	ui.page_date_title	تاریخ و زمان
+@id	ui.page_date_show_date	نمایش تاریخ
+@id	ui.page_date_show_time	نمایش زمان
+@id	ui.page_date_day	روز
+@id	ui.page_date_month	ماه
+@id	ui.page_date_year	سال
+@id	ui.page_date_hour	ساعت
+@id	ui.page_date_minute	دقیقه
+@id	ui.page_date_none	هیچ‌کدام: خط زیر عنوان برداشته می‌شود.
+@id	ui.page_date_removed	تاریخ و زمان زیر عنوان برداشته شد.
+@id	ui.page_date_changed	تاریخ و زمان زیر عنوان تغییر کرد.
+@id	ui.the_page_changed_try_again	صفحه تغییر کرد؛ دوباره امتحان کنید.
+@id	ui.review	بازبینی
+@id	ui.accessibility	دسترس‌پذیری
+@id	ui.check_accessibility	بررسی دسترس‌پذیری
+@id	ui.check_accessibility_tip	فهرست مواردی در این صفحه که صفحه‌خوان یا صفحه‌کلید با آن‌ها به مشکل می‌خورد، و رفتن به هر کدام
+@id	ui.a11y_picture_without_description	تصویری توضیح ندارد
+@id	ui.a11y_picture_without_description_how	روی تصویر راست‌کلیک کنید و «متن جایگزین» را برای توصیف آن انتخاب کنید.
+@id	ui.a11y_unclear_link	پیوندی نمی‌گوید به کجا می‌رود
+@id	ui.a11y_unclear_link_how	به‌جای آن کلماتی بنویسید که مقصد، مانند صفحه یا سایت، را نام ببرند.
+@id	ui.a11y_empty_heading	عنوانی کلمه‌ای ندارد
+@id	ui.a11y_empty_heading_how	عنوان را بنویسید، یا خط را به متن معمولی تبدیل کنید.
+@id	ui.a11y_skipped_heading_level	عنوانی یک سطح را جا انداخته است
+@id	ui.a11y_skipped_heading_level_how	از سطح عنوان بعدی پایین‌تر استفاده کنید تا ساختار صفحه شکافی نداشته باشد.
+@id	ui.a11y_table_without_header	جدولی سطر عنوان خالی دارد
+@id	ui.a11y_table_without_header_how	هر ستون را در سطر اول جدول نام‌گذاری کنید.
+@id	ui.a11y_none	چیزی در این صفحه پیدا نشد.
+@id	ui.a11y_count	موارد پیداشده در این صفحه: {count}
+@id	ui.a11y_go_to	رفتن به
+@id	ui.printout_page_title	{name}، صفحه {page} از {count}
+@id	ui.printout_from	از {name}، صفحه {page} از {count}
+@id	ui.printout_pages_failed	یک صفحه ساخته نشد
+@id	ui.printout_pages_failed_error	نسخه چاپی {name} در صفحه‌های جدید قرار نگرفت و چیزی تغییر نکرد: {error}
+@id	ui.printout_pages_made	هر صفحه از {name} اکنون یک صفحه مستقل است. صفحه‌های ساخته‌شده: {count}
+@id	ui.insert_printout_on_new_pages	درج نسخه چاپی در صفحه‌های جدید
+@id	ui.insert_printout_on_new_pages_tip	فایل را کپی می‌کند و هر صفحه چاپی را به ترتیب در یک صفحه جدید و مستقل پس از این صفحه قرار می‌دهد.
+@id	ui.more_tabs	زبانه‌های بیشتر
+@id	ui.colour_black	سیاه
+@id	ui.theme_colors	رنگ‌های تم
+@id	ui.standard_colors	رنگ‌های استاندارد
+@id	ui.colour_standard_tab	استاندارد
+@id	ui.colour_custom_tab	سفارشی
+@id	ui.highlight_colors	رنگ‌های برجسته‌سازی
+@id	ui.colour_teal	سبزآبی
+@id	ui.colour_violet	بنفشه‌ای
+@id	ui.colour_dark_yellow	زرد تیره
+@id	ui.colour_gray50	خاکستری 50٪
+@id	ui.colour_gray25	خاکستری 25٪
+@id	ui.colour_white	سفید
+@id	ui.colour_new	جدید
+@id	ui.colour_current	فعلی
+@id	ui.colours_title	رنگ‌ها
+@id	ui.colours_label	رنگ‌ها:
+@id	ui.colour_model	مدل رنگ:
+@id	ui.colour_rgb	RGB (قرمز، سبز، آبی)
+@id	ui.colour_red_field	قرمز:
+@id	ui.colour_green_field	سبز:
+@id	ui.colour_blue_field	آبی:
+@id	ui.colour_hex_field	هگز:
+@id	ui.new_page_font	قلم صفحه جدید
+@id	ui.new_page_font_noto	قلم Noto Sans
+@id	ui.new_page_font_interface	قلم رابط کاربری
+@id	ui.new_page_size	اندازه متن صفحه جدید
+@id	ui.new_page_size_tip	برای متنی که در صفحه جدید تایپ می‌کنید استفاده می‌شود. صفحه‌های موجود اندازه خود را نگه می‌دارند.
 @id	ui.notebooks_folder	پوشه دفترچه‌ها
 @id	ui.notebooks_folder_hint	دفترچه‌های موجود در پوشه‌ای که انتخاب می‌کنید همین حالا باز می‌شوند. دفترچه‌های جدید از شروع بعدی آنجا ساخته می‌شوند. چیزی جابه‌جا نمی‌شود.
 @id	ui.notebooks_folder_current	NoteCraft دفترچه‌های جدید را در {folder} ذخیره می‌کند.
+@id	ui.window_native_only	پنجره‌های یادداشت اضافی در برنامه دسکتاپ در دسترس هستند. در این مرورگر یا برنامه موبایل، به‌جای آن زبانه یا صفحه دیگری باز کنید.
+@id	ui.window_conflict_title	این صفحه در جای دیگری تغییر کرده است
+@id	ui.window_conflict_detail	تغییرات ذخیره‌نشده شما هنوز اینجا هستند. آن‌ها را به‌صورت یک صفحه جدید نگه دارید، یا دور بریزید و صفحه جدیدتر را دوباره بارگذاری کنید. پیش از بستن پنجره این مورد را حل کنید.
+@id	ui.window_keep_copy	ویرایش‌هایم را به‌صورت صفحه جدید نگه دار
+@id	ui.window_reload	ویرایش‌هایم را دور بریز و دوباره بارگذاری کن
+@id	ui.window_quick_title	یادداشت‌های سریع - NoteCraft
+@id	ui.window_new_tip	باز کردن صفحه فعلی در پنجره‌ای دیگر (Ctrl+M)
+@id	ui.window_quick_tip	ساخت یک یادداشت سریع ماندگار (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	این پنجره یادداشت در رشته رندر در دسترس نیست.
 @id	ui.change_notebooks_folder	تغییر پوشه دفترچه‌ها...
 @id	ui.use_the_default_notebooks_folder	استفاده از پوشه پیش‌فرض
 @id	ui.choose_the_notebooks_folder	پوشه دفترچه‌ها را انتخاب کنید
 @id	ui.notebooks_folder_changed	پوشه دفترچه‌ها اکنون {folder} است.
 @id	ui.could_not_save_the_notebooks_folder_error	پوشه دفترچه‌ها ذخیره نشد: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	پوشه دفترچه‌ها باز نشد: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	برنامه دیگری این صفحه را تغییر داد. آن را دوباره بارگذاری کنید، سپس دوباره دیکته کنید.
+@id	voice.at_the_end_of_the_page_24302b0e	در انتهای صفحه
+@id	voice.at_your_cursor_e3b613bb	در محل مکان‌نمای شما
+@id	voice.browse_c1b20f52	مرور…
+@id	voice.cannot_create_the_voice_cache_error_05777284	نمی‌توان حافظه نهان صدا را ساخت: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	پوشه تنظیمات محلی پیدا نشد.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	نمی‌توان تنظیمات میکروفون را باز کرد: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	نمی‌توان صفحه را از دیسک خواند. آن را دوباره بارگذاری کنید، سپس دوباره دیکته کنید.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	نمی‌توان منبع صفحه را خواند: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	نمی‌توان مسیر حافظه نهان صدا را مشخص کرد: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	نمی‌توان تنظیمات دیکته را ذخیره کرد: {error}
+@id	voice.check_your_setup_b61b421a	تنظیمات خود را بررسی کنید
+@id	voice.chinese_15dc1886	چینی
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	محل مکان‌نما را درون کلمات پاراگراف و بیرون از علامت‌های قالب‌بندی انتخاب کنید.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	محل مکان‌نما را بیرون از علامت‌های قالب‌بندی انتخاب کنید.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	پیش از درج، یک پاراگراف انتخاب کنید.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	پیش از دیکته، پاراگرافی بدون کد درون‌خطی یا معادله انتخاب کنید.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	برای پایان، یک برنامه و یک مدل انتخاب کنید.
+@id	voice.choose_a_speech_model_f18c2ce5	یک مدل گفتار انتخاب کنید
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	برای شروع دیکته، تشخیص‌دهنده گفتار و یک مدل انتخاب کنید.
+@id	voice.choose_whisper_cli_db09c1c2	انتخاب whisper-cli
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	جایی که کلمات باید قرار بگیرند کلیک کنید و دوباره «درج» را انتخاب کنید.
+@id	voice.detect_automatically_25a36033	تشخیص خودکار
+@id	voice.dictate_3eaff69c	دیکته
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	دیکته در محل مکان‌نما یا در انتهای صفحه
+@id	voice.dictated_words_8c96e44a	کلمات دیکته‌شده
+@id	voice.dictation_2a7fe421	دیکته
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	دیکته در حال حاضر از پاراگراف‌ها، عنوان‌ها، نقل قول‌ها و متن فهرست پشتیبانی می‌کند.
+@id	voice.dictation_discarded_2159761f	دیکته دور ریخته شد.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	دیکته درج شد. Ctrl+Z آن را پس می‌گیرد.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	دیکته روی همین رایانه با whisper.cpp اجرا می‌شود. برنامه whisper-cli آن و یک مدل گفتار را که بارگیری کرده‌اید انتخاب کنید. NoteCraft هرگز آن‌ها را بارگیری نمی‌کند و هرگز صدا را به جایی ارسال نمی‌کند.
+@id	voice.dictation_setup_6be1e51d	تنظیم دیکته…
+@id	voice.dictation_setup_b70a0aa8	تنظیم دیکته
+@id	voice.discard_36fff63c	دور ریختن
+@id	voice.dismiss_70afe9ef	نادیده گرفتن
+@id	voice.done_e9b450d1	انجام شد
+@id	voice.done_editing_b4938456	پایان ویرایش
+@id	voice.dutch_334a85f1	هلندی
+@id	voice.enter_or_shortcut_25ef81f2	Enter یا {shortcut}
+@id	voice.esc_1f7a4f9e	کلید Esc
+@id	voice.finish_dictating_0f7d9f4b	پایان دیکته
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	پایان دیکته (Enter). Esc لغو می‌کند.
+@id	voice.finishing_90218af7	در حال پایان…
+@id	voice.found_bbba8413	پیدا شد
+@id	voice.french_44389f6a	فرانسوی
+@id	voice.german_da91388c	آلمانی
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	صدایتان شنیده شد. بلندترین صدا: {decibels} dB.
+@id	voice.insert_here_1fe34d33	درج در اینجا
+@id	voice.insert_on_this_page_f7f93d5b	درج در این صفحه
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	ابتدا کلمات دیکته‌شده را درج کنید یا دور بریزید
+@id	voice.italian_485b57ad	ایتالیایی
+@id	voice.japanese_9239c22d	ژاپنی
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	پیش از فعال کردن دیکته، پوشه تنظیمات را بیرون از دفترچه‌ها نگه دارید.
+@id	voice.korean_dec66c5b	کره‌ای
+@id	voice.language_89b86ab0	زبان
+@id	voice.listening_dc353487	در حال گوش دادن
+@id	voice.loading_the_model_45a4f448	در حال بارگذاری مدل…
+@id	voice.microphone_24280537	میکروفون
+@id	voice.microphone_level_7b9bf79a	سطح میکروفون
+@id	voice.microphone_settings_2a04af24	تنظیمات میکروفون
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	مدل‌هایی که نامشان به .en ختم می‌شود فقط انگلیسی را می‌فهمند.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	هیچ صدایی از میکروفون دریافت نشد. میکروفون انتخاب‌شده و مجوز میکروفون سیستم را بررسی کنید.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	هنوز صدایی از میکروفون نیامده است. بررسی کنید که میکروفون درست انتخاب شده و بی‌صدا نباشد.
+@id	voice.no_speech_was_recognized_7ff9a913	هیچ گفتاری تشخیص داده نشد.
+@id	voice.not_found_475c8486	پیدا نشد
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft صدای میکروفون شما را نمی‌شنود. بررسی کنید که وصل و بی‌صدا نباشد، میکروفون درست در «تنظیم دیکته» انتخاب شده باشد و {system} به برنامه‌های دسکتاپ اجازه استفاده از آن را بدهد.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft نتوانست صفحه را ذخیره کند، بنابراین فعلاً کلمات دیکته‌شده را به آن اضافه نمی‌کند.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	یک صفحه را برای دیکته در آن باز کنید.
+@id	voice.open_system_microphone_settings_11e3ebb5	باز کردن تنظیمات میکروفون {system}
+@id	voice.page_view_6a49efac	نمای صفحه
+@id	voice.portuguese_23882c57	پرتغالی
+@id	voice.preview_going_place_2eeaa180	پیش‌نمایش، {place} قرار می‌گیرد
+@id	voice.ready_to_insert_place_7f3f4d09	آماده درج {place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	تشخیص بیش از حد طول کشید. یک مدل کوچک‌تر، مانند base یا tiny، سریع‌تر است.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	برنامه تشخیص‌دهنده (whisper-cli)
+@id	voice.refresh_56e3badc	تازه‌سازی
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	برای شروع یک توالی مقصد جدید، برنامه را دوباره باز کنید.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	پیش از دیکته به نمای صفحه بازگردید.
+@id	voice.say_something_9aa1505d	چیزی بگویید…
+@id	voice.shortcut_e2012dea	میان‌بر
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	نمایش کلمات برای بازبینی پیش از درج آن‌ها
+@id	voice.spanish_8df7f1b3	اسپانیایی
+@id	voice.speech_model_3c5f0bfe	مدل گفتار
+@id	voice.starting_the_microphone_26a22bd2	در حال راه‌اندازی میکروفون…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	برای دیکته به نمای صفحه بازگردید.
+@id	voice.system_default_9d8d3808	پیش‌فرض سیستم
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	برای شروع {shortcut} را یک بار بزنید و برای پایان دوباره، یا هنگام صحبت آن را نگه دارید.
+@id	voice.test_microphone_49e76fed	آزمایش میکروفون
+@id	voice.test_recognizer_f042c45f	آزمایش تشخیص‌دهنده
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	رایانه هنگام ضبط عقب ماند. دوباره امتحان کنید؛ اگر تکرار شد، بستن برنامه‌های پرمشغله کمک می‌کند.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	پیش‌نویس نمایش‌داده‌شده نسخه پذیرفته‌شده نیست. پیش از درج دوباره آن را بازبینی کنید.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	میکروفون صدا ارسال می‌کند، اما بی‌صداست. کلیدهای بی‌صدا را بررسی کنید و مطمئن شوید میکروفون درست انتخاب شده است.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	صفحه هنگام صحبت شما تغییر کرد. جایی که کلمات باید قرار بگیرند کلیک کنید و دوباره «درج» را انتخاب کنید.
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	صفحه یا مکان‌نما تغییر کرد، بنابراین کلمات در محل فعلی مکان‌نمای شما قرار گرفتند. Ctrl+Z آن‌ها را پس می‌گیرد.
+@id	voice.the_page_closed_fc708395	صفحه بسته شد.
+@id	voice.the_paragraph_closed_868b6d17	پاراگراف بسته شد.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	تشخیص‌دهنده و مدل کار می‌کنند.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	تشخیص‌دهنده گفتار درست تنظیم نشده است. برای بررسی برنامه و مدل، «تنظیم دیکته» را باز کنید.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	تشخیص‌دهنده گفتار، مدل، زبان، میکروفون و میان‌بری که برای دیکته در صفحه‌ها استفاده می‌شوند.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	حافظه نهان صدا درون یک دفترچه قرار می‌گیرد. یک پوشه تنظیمات محلی بیرون از دفترچه‌ها انتخاب کنید.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	کلمات بیش از 64 KiB هستند. پیش از درج آن‌ها را کوتاه کنید.
+@id	voice.there_are_no_words_to_insert_d397d6a5	کلمه‌ای برای درج وجود ندارد.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	این کلمات برای صفحه «{title}» بودند
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	این کلمات برای صفحه «{title}» بودند. برای قرار دادن آن‌ها در اینجا، «درج در این صفحه» را انتخاب کنید.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	این کلمات به یک برچسب صفحه تبدیل می‌شوند. پیش از درج، علامت برچسب را ویرایش کنید.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	این محل مکان‌نما نمی‌تواند متن موجود را حفظ کند. برای افزودن کلمات به انتها، زیر صفحه کلیک کنید.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	این قالب صفحه هنوز نمی‌تواند این کلمات را عیناً حفظ کند. نشانه‌گذاری را در پیش‌نویس ویرایش کنید، یا پیش از دور ریختن پیش‌نویس از آن کپی بگیرید.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	این صفحه اینجا فقط‌خواندنی است، بنابراین دیکته نمی‌تواند در آن بنویسد.
+@id	voice.try_again_042c862e	دوباره امتحان کنید
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	دوباره امتحان کنید، کمی نزدیک‌تر به میکروفون.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	از کجا whisper-cli و یک مدل تهیه کنیم
+@id	voice.your_system_3a1356ff	سیستم شما
+@id	voice.layout_would_shift	این درج چیدمان پاراگراف یا جدول را جابه‌جا می‌کند. یک خط درج کنید، یا برای افزودن کلمات به انتها زیر صفحه کلیک کنید.
+@id	voice.target_changed_review_required	صفحه یا مکان‌نما تغییر کرد. کلمات را بازبینی کنید و برای استفاده از محل فعلی «درج» را انتخاب کنید.
+@id	voice.multiline_needs_line_end	برای چند خط، مکان‌نما باید در انتهای یک پاراگراف باشد. به آنجا بروید، یا برای افزودن کلمات به انتها زیر صفحه کلیک کنید.
+@id	ui.merge_cells	ادغام\nخانه‌ها
+@id	ui.merge_cells_tip	خانه‌های انتخاب‌شده را یک خانه کنید. کلماتشان به ترتیب خواندن حفظ می‌شوند.
+@id	ui.split_cells	تقسیم\nخانه‌ها
+@id	ui.split_cells_tip	خانه ادغام‌شده‌ای را که نشانگر در آن است دوباره به خانه‌هایش تقسیم کنید. کلماتش در خانه اول می‌مانند.
+@id	ui.pick_two_or_more_cells_to_merge	دو یا چند خانه را برای ادغام انتخاب کنید: ابتدا روی آن‌ها بکشید.
+@id	ui.these_cells_cannot_be_merged	این خانه‌ها را نمی‌توان ادغام کرد.
+@id	ui.the_cells_are_merged	خانه‌ها ادغام شدند.
+@id	ui.this_cell_is_not_merged	این خانه، خانه ادغام‌شده نیست.
+@id	ui.the_merged_cell_is_split	خانه ادغام‌شده تقسیم شد.
+@id	ui.account	حساب
+@id	ui.account_signed_out	وارد حساب نشده‌اید و نیازی هم به آن ندارید.
+@id	ui.account_no_account_needed	NoteCraft به حساب نیاز ندارد. دفترچه‌های شما پوشه‌هایی روی این رایانه هستند و همه چیز بدون ورود به حساب کار می‌کند.
+@id	ui.account_no_online_services	این نسخه به هیچ سرویس آنلاینی وصل نمی‌شود: حسابی برای افزودن، اتصال یا خروج وجود ندارد. دفترچه‌های آنلاین هنوز ساخته نشده‌اند.
+@id	ui.your_name_on_your_changes	نام شما روی تغییراتتان
+@id	ui.your_name_on_your_changes_hint	با نگه داشتن یک نام در اینجا، هر صفحه‌ای که از این پس تغییر دهید آن را ثبت می‌کند تا «تاریخچه > یافتن بر اساس نویسنده» بتواند صفحه‌های شما را پیدا کند. این نام در تنظیمات این رایانه نگه داشته می‌شود و در صفحه‌هایی که تغییر می‌دهید نوشته می‌شود، بنابراین کپی یک صفحه نیز آن را با خود دارد. صفحه‌هایی که پیش‌تر تغییر کرده‌اند همان چیزی را که داشتند نگه می‌دارند.
+@id	ui.your_name	نام
+@id	ui.keep_this_name	نگه داشتن این نام
+@id	ui.keep_no_name	بدون نام
+@id	ui.your_changes_are_marked_name	تغییرات شما با نام {name} علامت می‌خورند.
+@id	ui.your_changes_are_marked_with_no_name	تغییرات شما بدون نام علامت می‌خورند.
+@id	ui.find_by_author	یافتن بر اساس\nنویسنده
+@id	ui.find_by_author_tip	فهرست صفحه‌هایی که هر شخص تغییر داده است
+@id	ui.hide_authors	پنهان کردن\nنویسندگان
+@id	ui.hide_authors_tip	پنهان کردن نام تغییردهندگان صفحه از زیر عنوان آن. نام‌ها در صفحه می‌مانند.
+@id	ui.who_changed_a_page_is_hidden	نام تغییردهندگان صفحه پنهان است. صفحه‌ها همچنان نام‌ها را نگه می‌دارند.
+@id	ui.who_changed_a_page_is_shown_under_its_title	نام تغییردهندگان صفحه زیر عنوان آن نمایش داده می‌شود.
+@id	ui.find_by_author_title	یافتن بر اساس نویسنده
+@id	ui.find_by_author_hint	صفحه نام هر شخصی را که با نامی نگه‌داشته‌شده در «فایل > حساب» تغییری در آن ذخیره کرده است ثبت می‌کند. برای دیدن صفحه‌های یک شخص، نام او را انتخاب کنید.
+@id	ui.no_page_keeps_a_name_yet	هنوز هیچ صفحه‌ای در دفترچه‌های باز نامی ندارد. یک نام در «فایل > حساب» نگه دارید تا صفحه‌هایی که از آن پس تغییر می‌دهید آن را ثبت کنند.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	نویسنده ناشناس ({n})
+@id	ui.unknown_author_tip	صفحه‌هایی که هیچ ذخیره‌ای با نام آن‌ها را تغییر نداده است: پیش از نگه‌داشتن نام‌ها نوشته شده‌اند، وارد شده‌اند، یا برنامه دیگری آن‌ها را تغییر داده است.
+@id	ui.pages_changed_by_name	صفحه‌های تغییرداده‌شده توسط {name}
+@id	ui.pages_whose_author_is_unknown	صفحه‌هایی که نویسنده‌شان ناشناس است
+@id	ui.back_to_the_names	بازگشت به نام‌ها
+@id	ui.changed_by_names	تغییرداده‌شده توسط {names}
+@id	ui.changed_by_names_last_by_name	تغییرداده‌شده توسط {names}؛ آخرین بار توسط {name}
+@id	ui.stickers	استیکرها
+@id	ui.stickers_tip	گذاشتن استیکر روی صفحه
+@id	ui.stickers_gallery	استیکرها
+@id	ui.sticker_star	استیکر ستاره
+@id	ui.sticker_heart	استیکر قلب
+@id	ui.sticker_check	استیکر تیک
+@id	ui.sticker_smile	استیکر چهره خندان
+@id	ui.sticker_sun	استیکر خورشید
+@id	ui.sticker_lightbulb	استیکر لامپ
+@id	ui.sticker_warning	استیکر هشدار
+@id	ui.sticker_question	استیکر پرسش
+@id	ui.sticker_flower	استیکر گل
+@id	ui.sticker_trophy	استیکر جام
+@id	ui.sticker_rainbow	استیکر رنگین‌کمان
+@id	ui.sticker_pin	استیکر سنجاق
+@id	ui.cannot_add_the_sticker_error	نمی‌توان استیکر را اضافه کرد: {error}
+@id	ui.added_the_name_sticker	اضافه شد: {name}.
+@id	ui.meeting_details_tip	قرار دادن جزئیات یک جلسه از فایل تقویم در صفحه
+@id	ui.meeting_details_title	جزئیات جلسه
+@id	ui.meetings_from_file	جلسه‌ها از فایل تقویم {file}
+@id	ui.meeting_details_privacy	NoteCraft فقط این فایل را می‌خواند. به هیچ سرویس تقویمی وصل نمی‌شود و چیزی به جایی ارسال نمی‌کند.
+@id	ui.previous_day	روز قبل
+@id	ui.next_day	روز بعد
+@id	ui.no_meetings_on_this_day	در این روز جلسه‌ای نیست.
+@id	ui.meeting_details_preview	آنچه در صفحه قرار می‌گیرد:
+@id	ui.insert_meeting_details	درج جزئیات
+@id	ui.choose_another_calendar_file	انتخاب فایل تقویم دیگر
+@id	ui.choose_a_calendar_file	یک فایل تقویم انتخاب کنید
+@id	ui.calendar_files	فایل‌های تقویم
+@id	ui.meeting_details_added	جزئیات جلسه در صفحه قرار گرفت.
+@id	ui.meeting_file_too_large	این فایل تقویم برای خواندن بیش از حد بزرگ است.
+@id	ui.meeting_file_has_no_events	این فایل هیچ رویدادی ندارد که NoteCraft بتواند بخواند. آیا یک فایل iCalendar (.ics) است؟
+@id	ui.meeting_file_unreadable_error	نمی‌توان فایل تقویم را خواند: {error}
+@id	ui.meeting_to	تا
+@id	ui.meeting_with_no_title	جلسه بدون عنوان
+@id	ui.meeting_when	زمان
+@id	ui.meeting_where	مکان
+@id	ui.meeting_link	پیوند
+@id	ui.meeting_organizer	برگزارکننده
+@id	ui.meeting_participants	شرکت‌کنندگان
+@id	ui.meeting_recurrence	تکرار
+@id	ui.meeting_repeats	بله، این یکی از جلسه‌های آن است
+@id	ui.meeting_repeats_not_followed	بله، به شیوه‌ای که NoteCraft نمایش نمی‌دهد؛ این اولین جلسه آن است
+@id	ui.meeting_agenda	دستور جلسه
+@id	ui.dock_to_desktop_tip	پنجره را به ستونی باریک در کنار صفحه‌نمایش تبدیل کنید که بالای پنجره‌های دیگر می‌ماند، تا در کنار آن‌ها یادداشت بنویسید. انتخاب دوباره آن را برمی‌گرداند.
+@id	ui.the_window_is_docked	در سمت راست صفحه‌نمایش چسبانده شد. پنجره‌های دیگر کنار نمی‌روند؛ انتخاب دوباره «چسباندن به دسکتاپ» پنجره را برمی‌گرداند.
+@id	ui.the_window_is_undocked	پنجره به حالت قبلی بازگشت.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	اندازه صفحه‌نمایش اینجا مشخص نیست، بنابراین پنجره را نمی‌توان چسباند.
+@id	ui.back_to_notes	بازگشت به یادداشت‌ها
+@id	ui.recycle_bin_explainer	صفحه‌ها، بخش‌ها و گروه‌های بخشی که حذف می‌کنید اینجا می‌مانند. برای بازگرداندن هر یک به جای قبلی‌اش، آن را بازیابی کنید.
+@id	ui.recycle_bin_deleted_from	در {when} از {place} حذف شد
+@id	ui.recycle_bin_deleted_at	در {when} حذف شد
+@id	ui.delete_permanently_ellipsis	حذف دائمی...
+@id	ui.add_page_empty_hint	برای شروع، «افزودن صفحه» را در بالا انتخاب کنید.
+@id	ui.search_scope_all_notebooks	جستجو در همه دفترچه‌ها. Enter صفحه انتخاب‌شده را باز می‌کند؛ Up و Down انتخاب می‌کنند.
+@id	ui.all_sections	همه بخش‌ها
+@id	ui.reset_zoom	بازنشانی بزرگنمایی
+@id	ui.new_version_title	NoteCraft {version} در دسترس است
+@id	ui.new_version_body	شما NoteCraft {current} را اجرا می‌کنید. جدیدترین انتشار در صفحه انتشارها است.
+@id	ui.new_version_open_releases	باز کردن صفحه انتشارها
+@id	ui.new_version_later	بعداً
 @id	ui.template_study_guide	راهنمای مطالعه
 @id	ui.template_category_mine	الگوهای من
 @id	ui.template_meeting_notes	یادداشت جلسه
@@ -822,6 +1879,16 @@
 @id	ui.template_project_overview	مرور پروژه
 @id	ui.template_college_ruled	خط‌دار
 @id	ui.template_weekly_planner	برنامه هفتگی
+@id	ui.insert_space_tip	برای افزودن فضا صفحه را به پایین بکشید، یا برای برداشتن آن به بالا
+@id	ui.insert_space_how	هر جا فضای بیشتری می‌خواهید به پایین بکشید، یا برای برداشتن فضا به بالا. Esc ابزار را کنار می‌گذارد.
+@id	ui.pen_keys_typing	تایپ (Alt+0)
+@id	ui.pen_keys_picked	قلم {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	صفحه‌گسترده: GridCraft نصب نشده است
+@id	ui.redo_stroke	انجام دوباره\nخط
+@id	ui.put_back_the_stroke_undo_stroke_took_back	بازگرداندن خطی که «واگردانی خط» برداشته بود
+@id	ui.version_and_updates	نسخه و به‌روزرسانی‌ها
+@id	ui.you_are_running_version	شما NoteCraft {version} را اجرا می‌کنید.
+@id	ui.check_for_updates	بررسی به‌روزرسانی‌ها
 @id	ui.template_category_business	کسب‌وکار
 @id	ui.template_pale_yellow_page	صفحه زرد روشن
 @id	ui.template_mint_page	صفحه نعنایی
@@ -834,12 +1901,401 @@
 @id	ui.template_cats_page	گربه‌ها
 @id	ui.template_dogs_page	سگ‌ها
 @id	ui.template_bows_page	پاپیون‌ها
+@id	ui.set_picture_as_background	تنظیم تصویر به‌عنوان پس‌زمینه
 @id	ui.template_leaves_rtl_page	برگ‌ها (RTL)
 @id	ui.template_cats_rtl_page	گربه‌ها (RTL)
 @id	ui.template_butterflies_rtl_page	پروانه‌ها (RTL)
+@id	ui.picture_background_needs_own_box	پیش از ثابت کردن تصویر یا نسخه چاپی، آن را به کادر جداگانه‌ای منتقل کنید
+@id	ui.make_background_editable	قابل ویرایش کردن {name}
+@id	ui.bullet_library	کتابخانه نشانه‌ها
+@id	ui.numbering_library	کتابخانه شماره‌گذاری
+@id	ui.list_none	هیچ‌کدام
 @id	ui.template_arabesque_page	آرابسک
 @id	ui.template_arabesque_edge_ltr_page	آرابسک (edge)
 @id	ui.template_arabesque_edge_rtl_page	آرابسک (edge, RTL)
+@id	ui.proofing	غلط‌یابی
+@id	ui.proofing_add_dictionaries	افزودن واژه‌نامه‌ها…
+@id	ui.proofing_add_dictionaries_tip	باز کردن پوشه‌ای که NoteCraft برای واژه‌نامه‌های Hunspell (.aff و .dic) و واژه‌نامه‌های مترادف MyThes (th_*.dat) نیز در آن جستجو می‌کند
+@id	ui.proofing_automatic	خودکار
+@id	ui.proofing_automatic_is	خودکار: {language}
+@id	ui.proofing_dictionaries_folder	واژه‌نامه‌ها را در {folder} قرار دهید
+@id	ui.proofing_dictionaries_opened	{folder} باز شد. واژه‌نامه‌هایی که آنجا قرار می‌گیرند دفعه بعد که زبان‌ها فهرست شوند پیدا می‌شوند.
+@id	ui.proofing_language	زبان
+@id	ui.proofing_language_tip	زبانی را که املا در آن بررسی می‌شود، جدا از زبان خود NoteCraft، انتخاب کنید
+@id	ui.proofing_language_chosen	املا به زبان {language} بررسی می‌شود
+@id	ui.proofing_languages_looking	در جستجوی واژه‌نامه‌ها…
+@id	ui.proofing_no_dictionaries	هیچ واژه‌نامه‌ای در این رایانه پیدا نشد.
+@id	ui.spelling	املا
+@id	ui.spelling_tip	بررسی املای این صفحه و مرور کلمات غلط (F7)
+@id	ui.spelling_add	افزودن به واژه‌نامه
+@id	ui.spelling_add_tip	این کلمه را به واژه‌نامه شخصی خود اضافه کنید تا دیگر هرگز علامت نخورد
+@id	ui.spelling_added	{word} به واژه‌نامه شما اضافه شد
+@id	ui.spelling_cannot_add	کلمه به واژه‌نامه شما اضافه نشد
+@id	ui.spelling_change	تغییر
+@id	ui.spelling_change_tip	جایگزینی این کلمه با اولین پیشنهاد
+@id	ui.spelling_change_all	تغییر همه
+@id	ui.spelling_change_all_tip	جایگزینی این کلمه با اولین پیشنهاد در همه جای صفحه
+@id	ui.spelling_change_to	تغییر {word} به {with}
+@id	ui.spelling_changed	{word} به {with} تغییر کرد
+@id	ui.spelling_changed_all	{word} در {count} جا به {with} تغییر کرد
+@id	ui.spelling_close_tip	بستن پنل املا
+@id	ui.spelling_count	کلمات غلط به زبان {language}: {count}
+@id	ui.spelling_dictionary_unreadable	واژه‌نامه خوانده نشد: {why}
+@id	ui.spelling_from_dictionary	بررسی‌شده با واژه‌نامه {language} در این رایانه
+@id	ui.spelling_from_native	بررسی‌شده با غلط‌یاب {checker} برای {language}
+@id	ui.spelling_go_to_word	رفتن به {word}
+@id	ui.spelling_how_to_add	زبان را در تنظیمات سیستم خود اضافه کنید، یا یک واژه‌نامه Hunspell برای آن در پوشه واژه‌نامه‌هایتان قرار دهید.
+@id	ui.spelling_ignore	نادیده گرفتن
+@id	ui.spelling_ignore_tip	این کلمه را تا بسته شدن NoteCraft در همه جا نادیده بگیرید
+@id	ui.spelling_ignored	{word} نادیده گرفته می‌شود
+@id	ui.spelling_no_dictionary	هیچ واژه‌نامه {language} در این رایانه نیست، بنابراین املا بررسی نمی‌شود.
+@id	ui.spelling_no_suggestions	پیشنهادی نیست
+@id	ui.spelling_none	هیچ غلط املایی به زبان {language} پیدا نشد.
+@id	ui.spelling_not_checked	املای {language} بررسی نمی‌شود، زیرا این زبان بدون فاصله بین کلمات نوشته می‌شود.
+@id	ui.spelling_not_in_dictionary	در واژه‌نامه نیست:
+@id	ui.spelling_other_script	کلمات خط‌های دیگر با {language} بررسی نمی‌شوند: {count}
+@id	ui.spelling_page_locked	این صفحه را اینجا نمی‌توان تغییر داد
+@id	ui.spelling_suggestions	پیشنهادها:
+@id	ui.spelling_word_moved	آن کلمه پس از بررسی تغییر کرده است؛ دوباره بررسی کنید
+@id	ui.thesaurus	واژه‌نامه مترادف
+@id	ui.thesaurus_tip	یافتن کلمات دیگر برای کلمه محل مکان‌نما (Shift+F7)
+@id	ui.thesaurus_close_tip	بستن واژه‌نامه مترادف
+@id	ui.thesaurus_found	{word}: {count} معنا
+@id	ui.thesaurus_how_to_add	یک واژه‌نامه مترادف MyThes (th_*_v2.dat) برای این زبان در پوشه واژه‌نامه‌هایتان قرار دهید.
+@id	ui.thesaurus_insert	درج
+@id	ui.thesaurus_insert_word	درج {word} به‌جای کلمه موجود در صفحه
+@id	ui.thesaurus_look_up	جستجو
+@id	ui.thesaurus_look_up_word	جستجوی {word}
+@id	ui.thesaurus_none	هیچ واژه‌نامه مترادف {language} در این رایانه نیست.
+@id	ui.thesaurus_nothing	چیزی برای {word} پیدا نشد
+@id	ui.thesaurus_put_caret	مکان‌نما را درون یک کلمه قرار دهید، یا کلمه‌ای را در بالا بنویسید.
+@id	ui.thesaurus_unreadable	واژه‌نامه مترادف خوانده نشد: {why}
+@id	ui.thesaurus_word	کلمه
+@id	transcribe.title	رونویسی
+@id	transcribe.tip	بازبینی رونوشت یک فایل صوتی محلی و درج آن در صفحه
+@id	transcribe.local_requirements	NoteCraft شامل Whisper و مدل گفتار آن است. فایل‌های WAV، FLAC، MP3 و Ogg تا 64 MiB روی همین دستگاه می‌مانند.
+@id	transcribe.bundle_missing	این نسخه از NoteCraft فایل‌های رونویسی آفلاین خود را ندارد. از بسته کامل دسکتاپ استفاده کنید.
+@id	transcribe.page_audio	صدای پیوست‌شده به این صفحه
+@id	transcribe.no_audio	این صفحه هیچ پیوست صوتی پشتیبانی‌شده‌ای ندارد.
+@id	transcribe.browse_audio	یک فایل صوتی انتخاب کنید
+@id	transcribe.audio_files	فایل‌های صوتی
+@id	transcribe.language	زبان (auto یا کد زبان)
+@id	transcribe.start	شروع رونویسی
+@id	transcribe.choose_audio	ابتدا یک ضبط انتخاب کنید.
+@id	transcribe.preparing	در حال آماده‌سازی تشخیص‌دهنده محلی و صدا...
+@id	transcribe.recognizing	در حال رونویسی محلی صدا...
+@id	transcribe.review	پیش از درج، قطعه‌ها را بازبینی کنید. می‌توانید کلمات را اینجا اصلاح کنید.
+@id	transcribe.time_unavailable	مهر زمانی در دسترس نیست
+@id	transcribe.editable_page	برای درج رونوشت، یک صفحه قابل ویرایش باز کنید.
+@id	transcribe.desktop_required	رونویسی صدای ضبط‌شده در برنامه دسکتاپ بسته‌بندی‌شده در دسترس است.
+@id	transcribe.no_transcript	رونوشتی برای درج وجود ندارد.
+@id	transcribe.invalid_path	مسیر ضبط خوانده نشد.
+@id	transcribe.page_changed	صفحه مقصد تغییر کرد. برای درج رونوشت، نمای قابل ویرایش آن را باز کنید.
+@id	transcribe.inserted	رونوشت همراه با صدای منبع آن درج شد.
+@id	ui.copy_link_to_paragraph	کپی پیوند به پاراگراف
+@id	ui.link_to_paragraph_copied	پیوند به پاراگراف کپی شد
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	پاراگراف پیوندشده دیگر در این صفحه نیست. صفحه از بالای آن باز شد.
+@id	ui.notes_group	یادداشت‌ها
+@id	ui.linked_notes	یادداشت‌های پیوندی
+@id	ui.linked_notes_tip	یادداشت‌هایی وابسته به صفحه وب، فایل یا صفحه‌ای که می‌خوانید بنویسید و بعداً دوباره منبع را باز کنید
+@id	ui.linked_notes_no_source	ابتدا یک آدرس وب، فایل یا پیوند NoteCraft را تایپ کنید یا بچسبانید.
+@id	ui.linked_notes_no_such_file	آن فایل در این رایانه نیست.
+@id	ui.linked_notes_no_such_page	آن پیوند NoteCraft به صفحه‌ای در دفترچه‌های باز نمی‌رسد.
+@id	ui.linked_notes_started	یادداشت‌های پیوندی شروع شد: آنچه می‌نویسید به {source} پیوند داده می‌شود
+@id	ui.linked_notes_stopped	یادداشت‌های پیوندی متوقف شد
+@id	ui.linked_notes_choose_file	فایلی را که یادداشت‌هایتان درباره آن است انتخاب کنید
+@id	ui.linked_notes_linking_to	در حال پیوند دادن یادداشت‌ها به {source}
+@id	ui.linked_notes_stop	توقف یادداشت‌برداری پیوندی
+@id	ui.linked_notes_about	آنچه را می‌خوانید انتخاب کنید. تا وقتی یادداشت‌های پیوندی فعال است، هر پاراگرافی که می‌نویسید به آن پیوند داده می‌شود تا بتوانید از اینجا دوباره آن را باز کنید.
+@id	ui.linked_notes_source_hint	یک آدرس وب، یک فایل یا یک پیوند NoteCraft
+@id	ui.linked_notes_source	منبع
+@id	ui.linked_notes_browse	مرور برای یافتن فایل…
+@id	ui.linked_notes_start	شروع یادداشت‌برداری پیوندی
+@id	ui.linked_notes_on_this_page	یادداشت‌های پیوندی در این صفحه
+@id	ui.linked_notes_none	هیچ پاراگرافی در این صفحه به منبعی پیوند داده نشده است.
+@id	ui.linked_notes_open_source	باز کردن {source}
+@id	ui.linked_notes_open	باز کردن منبع
+@id	ui.linked_notes_unlink	حذف پیوند
+@id	ui.section_lock_save_first	صفحه باز در این بخش ذخیره نشد، بنابراین بخش قفل نشد.
+@id	ui.section_lock_failed	بخش قفل نشد.
+@id	ui.section_protected	بخش با رمز عبور محافظت و قفل شد.
+@id	ui.section_wrong_password	این رمز عبور درست نیست. رمز عبور به بزرگی و کوچکی حروف حساس است.
+@id	ui.section_unlocked	قفل بخش باز شد.
+@id	ui.section_password_changed	رمز عبور بخش تغییر کرد.
+@id	ui.section_password_removed	رمز عبور بخش حذف شد.
+@id	ui.section_password_no_section	ابتدا یک بخش را باز کنید.
+@id	ui.sections_locked_after_idle	بخش‌های محافظت‌شده پس از مدتی بی‌فعالیتی قفل شدند.
+@id	ui.password_protect_section	محافظت از این بخش با رمز عبور
+@id	ui.password_protect_about	همه محتوای بخش با این رمز عبور مهر و موم می‌شود. تا وقتی قفل است، صفحه‌ها، تصاویر و نسخه‌های قبلی آن در هیچ جای این رایانه، در پشتیبان‌ها یا در جستجو قابل خواندن نیستند.
+@id	ui.change_section_password	تغییر رمز عبور
+@id	ui.change_section_password_about	رمز عبور فعلی را وارد کنید، سپس رمز جدید را دو بار.
+@id	ui.remove_section_password	حذف رمز عبور
+@id	ui.remove_section_password_about	قفل بخش باز می‌شود و به‌صورت یک بخش معمولی، قابل خواندن بدون رمز عبور، نگه داشته می‌شود.
+@id	ui.lock_section_left_open	قفل کردن بخش محافظت‌شده
+@id	ui.lock_section_left_open_about	این بخش هنگام آخرین بسته شدن NoteCraft باز مانده بود. برای قفل کردن دوباره، رمز عبور آن را وارد کنید.
+@id	ui.section_password	رمز عبور
+@id	ui.confirm_section_password	تأیید رمز عبور
+@id	ui.old_section_password	رمز عبور فعلی
+@id	ui.new_section_password	رمز عبور جدید
+@id	ui.section_password_cannot_be_recovered	رمز عبور فراموش‌شده قابل بازیابی نیست و بخش بدون آن باز نمی‌شود.
+@id	ui.section_password_empty	یک رمز عبور وارد کنید.
+@id	ui.section_passwords_differ	رمزهای عبور یکسان نیستند.
+@id	ui.this_section_is_password_protected	این بخش با رمز عبور محافظت می‌شود.
+@id	ui.unlock_section	باز کردن قفل
+@id	ui.password_protect_this_section_ellipsis	محافظت از این بخش با رمز عبور…
+@id	ui.lock_section	قفل کردن بخش
+@id	ui.change_password_ellipsis	تغییر رمز عبور…
+@id	ui.remove_password_ellipsis	حذف رمز عبور…
+@id	ui.deleted_for_good_in_a_protected_section	این بخش رمز عبور دارد، بنابراین آنچه از آن حذف شود برای همیشه حذف می‌شود و در سطل بازیافت نگه داشته نمی‌شود.
+@id	ui.section_password_button	رمز عبور
+@id	ui.section_password_tip	بخش باز را با رمز عبور محافظت کنید، یا رمز عبور آن را تغییر دهید.
+@id	ui.lock_all_sections	قفل همه
+@id	ui.lock_all_sections_tip	همه بخش‌های محافظت‌شده با رمز عبور را که باز هستند قفل کنید.
+@id	ui.sections_locked_n	{n} بخش قفل شد.|{n} بخش قفل شد.
+@id	ui.review_section_group	بخش
+@id	ui.search_spoken_words	کلمات گفته‌شده
+@id	ui.search_spoken_words_tip	کلمات گفته‌شده در ضبط‌ها و ویدیوها را هم، از رونوشت‌هایی که با «درج > رونویسی» تأیید شده‌اند، جستجو کنید. تا روشن نشود خاموش است.
+@id	ui.spoken_words_heading	گفته‌شده در ضبط‌ها
+@id	ui.spoken_result_tip	باز کردن صفحه در خطی که در {time} در {recording} گفته شده است
+@id	ui.spoken_result_opened	در {time} در {recording} گفته شده است. پیوند ضبط بالای رونوشت است.
+@id	ui.recordings_not_searchable_n	{n} ضبط رونوشت زمان‌دار ندارد، بنابراین کلماتش جستجو نمی‌شوند.|{n} ضبط رونوشت زمان‌دار ندارند، بنابراین کلماتشان جستجو نمی‌شوند.
+@id	ui.customize_the_ribbon_ellipsis	سفارشی‌سازی نوار ابزار…
+@id	ui.customize_the_ribbon_hint	از فرمان‌هایی که بیشتر استفاده می‌کنید گروه بسازید و آن‌ها را در زبانه‌هایی که انتخاب می‌کنید قرار دهید.
+@id	ui.customize_the_ribbon	سفارشی‌سازی نوار ابزار
+@id	ui.customize_the_ribbon_about	گروه‌های شما پس از گروه‌های خود زبانه می‌آیند. هر دکمه همان کاری را می‌کند که دکمه اصلی نوار ابزار برای آن انجام می‌دهد. تا ذخیره نکنید چیزی تغییر نمی‌کند.
+@id	ui.ribbon_groups_saved	گروه‌های نوار ابزار ذخیره شدند.
+@id	ui.no_custom_groups_yet	هنوز گروه شخصی ندارید.
+@id	ui.custom_group_commands_below	نمایش فرمان‌های این گروه در پایین
+@id	ui.custom_group_name	نام گروه
+@id	ui.custom_group_shown	نمایش داده‌شده
+@id	ui.remove_custom_group	حذف این گروه
+@id	ui.new_custom_group	گروه جدید
+@id	ui.new_group_name	گروه جدید
+@id	ui.commands_in_group	فرمان‌ها در {name}
+@id	ui.remove_command	حذف این فرمان
+@id	ui.add_a_command	افزودن یک فرمان…
+@id	ui.reset_ribbon_groups	بازنشانی
+@id	ui.reset_ribbon_groups_tip	حذف همه گروه‌های شما: نوار ابزار به شکل پیش‌فرض.
+@id	ribbon_custom.paste	چسباندن
+@id	ribbon_custom.paste_text_only	فقط متن
+@id	ribbon_custom.clear_formatting	پاک کردن قالب‌بندی
+@id	ribbon_custom.find_tags	جستجوی برچسب‌ها
+@id	ribbon_custom.meeting_details	جزئیات جلسه
+@id	ribbon_custom.insert_table	درج جدول
+@id	ribbon_custom.add_file	فایل
+@id	ribbon_custom.add_picture	تصویر
+@id	ribbon_custom.add_printout	نسخه چاپی
+@id	ribbon_custom.symbols	نماد
+@id	ribbon_custom.insert_space	درج فاصله
+@id	ribbon_custom.spelling	املا
+@id	ribbon_custom.thesaurus	واژه‌نامه مترادف
+@id	ribbon_custom.check_accessibility	بررسی دسترس‌پذیری
+@id	ribbon_custom.page_versions	نسخه‌های صفحه
+@id	ribbon_custom.recent_edits	ویرایش‌های اخیر
+@id	ribbon_custom.next_unread	خوانده‌نشده بعدی
+@id	ribbon_custom.find_by_author	یافتن بر اساس نویسنده
+@id	ribbon_custom.recycle_bin	سطل بازیافت
+@id	ribbon_custom.quick_note	یادداشت سریع
+@id	ribbon_custom.new_window	پنجره جدید
+@id	ribbon_custom.dock_to_desktop	چسباندن به دسکتاپ
+@id	ribbon_custom.always_on_top	همیشه در بالا
+@id	ribbon_custom.full_page	نمای تمام صفحه
+@id	ribbon_custom.immersive_reader	خواننده غوطه‌ور
+@id	ribbon_custom.page_templates	الگوهای صفحه
+@id	ribbon_custom.send_page	ارسال صفحه
+@id	ui.save_custom_groups	ذخیره
+@id	ui.live_captions_tip	زیرنویس آنچه میکروفون شما می‌شنود را نشان دهید که روی همین رایانه تشخیص داده می‌شود. چیزی نگه داشته نمی‌شود مگر آنکه آن را درج کنید.
+@id	ui.captions_desktop_required	زیرنویس زنده به برنامه دسکتاپ نیاز دارد: نسخه‌های مرورگر و Android نمی‌توانند میکروفون را باز کنند.
+@id	ui.captions_no_recogniser	هیچ تشخیص‌دهنده گفتاری تنظیم نشده است. زیرنویس‌ها از برنامه Whisper همراه NoteCraft، یا برنامه‌ای که در تنظیمات دیکته انتخاب شده، استفاده می‌کنند.
+@id	ui.captions_nothing_to_insert	هنوز زیرنویسی برای درج وجود ندارد.
+@id	ui.captions_finishing	میکروفون بسته شد. در حال تکمیل آخرین کلمات…
+@id	ui.captions_microphone_closed	میکروفون بسته شد
+@id	ui.captions_opening_microphone	در حال باز کردن میکروفون…
+@id	ui.captions_closing_microphone	در حال بستن میکروفون…
+@id	ui.captions_listening	در حال گوش دادن به میکروفون
+@id	ui.captions_start	شروع
+@id	ui.captions_start_tip	باز کردن میکروفون انتخاب‌شده و نوشتن زیرنویس آنچه می‌شنود
+@id	ui.captions_stop	توقف
+@id	ui.captions_stop_tip	بستن فوری میکروفون
+@id	ui.captions_default_microphone	میکروفون پیش‌فرض
+@id	ui.captions_close_tip	بستن زیرنویس‌ها: میکروفون بسته می‌شود و زیرنویس‌ها از بین می‌روند
+@id	ui.captions_clear	پاک کردن
+@id	ui.captions_copy	کپی
+@id	ui.captions_insert	درج در صفحه
+@id	ui.captions_insert_tip	قرار دادن زیرنویس‌ها به‌صورت متن ساده در محل نشانگر صفحه
+@id	ui.captions_scope	زیرنویس‌ها فقط از میکروفون می‌آیند: صدایی که NoteCraft یا برنامه‌های دیگر پخش می‌کنند زیرنویس نمی‌شود. کلمات روی همین رایانه تشخیص داده می‌شوند، نه توسط یک سرویس، و نگه داشته نمی‌شوند مگر آنکه آن‌ها را درج کنید.
+@id	ui.captions_problem	زیرنویس‌ها متوقف شدند: {problem}
+@id	ui.captions_set_up_recognition	تنظیم تشخیص گفتار…
+@id	ui.captions_microphone_privacy	تنظیمات حریم خصوصی میکروفون…
+@id	ui.captions_press_start	برای زیرنویس کردن آنچه میکروفون می‌شنود، «شروع» را بزنید.
+@id	ui.captions_words_appear	کلمات چند ثانیه پس از گفته شدن نمایش داده می‌شوند.
+@id	ui.captions_copied	زیرنویس‌ها کپی شدند.
+@id	ui.preview_supported_types	صفحه‌ها برای فایل‌های PDF، و در صورت نصب بودن LibreOffice برای فایل‌های DOCX، XLSX و PPTX نمایش داده می‌شوند.
+@id	ui.document_preview	صفحه‌ها
+@id	ui.read_only_text_extraction	متن فقط‌خواندنی برگرفته از سند.
+@id	ui.preview_missing_file	فایل در پوشه صفحه نیست
+@id	ui.preview_stopped	پیش‌نمایش پیش از پایان متوقف شد
+@id	ui.preview_preparing	در حال آماده‌سازی سند…
+@id	ui.preview_rendering	در حال رندر صفحه {done} از {total}…
+@id	ui.preview_cancel	لغو
+@id	ui.preview_cancelled	پیش‌نمایش متوقف شد.
+@id	ui.preview_try_again	تلاش دوباره
+@id	ui.preview_failed	این سند را نمی‌توان نمایش داد: {why}
+@id	ui.preview_fallback	متن آن در زبانه متن است، یا آن را با برنامه مرتبط باز کنید.
+@id	ui.preview_previous_page	صفحه قبلی
+@id	ui.preview_next_page	صفحه بعدی
+@id	ui.preview_page_of	صفحه {page} از {pages}
+@id	ui.preview_first_pages	نمایش {shown} صفحه اول از {total} صفحه.
+@id	ui.preview_zoom_out	کوچک‌نمایی
+@id	ui.preview_zoom_in	بزرگنمایی
+@id	ui.preview_fit_width	هم‌اندازه با عرض
+@id	ui.screen_clipping	برش صفحه‌نمایش
+@id	ui.screen_clipping_tip	ناحیه‌ای از صفحه‌نمایش را انتخاب کنید و تصویری از آن را در صفحه قرار دهید
+@id	ui.screen_clip_an_area	برش ناحیه‌ای از صفحه‌نمایش
+@id	ui.screen_clip_capture_command	فرمان گرفتن تصویر...
+@id	ui.screen_clip_desktop_required	برش صفحه‌نمایش به برنامه دسکتاپ NoteCraft نیاز دارد. اینجا با ابزار خود سیستم از صفحه‌نمایش عکس بگیرید، سپس آن را با Ctrl+V در صفحه بچسبانید.
+@id	ui.screen_clip_bad_command	این فرمان یک نقل‌قول بسته‌نشده دارد.
+@id	ui.screen_clip_no_tool	NoteCraft هیچ ابزار گرفتن تصویر صفحه‌نمایش در این رایانه پیدا نکرد. GNOME Screenshot، Spectacle، grim همراه با slurp، Flameshot، maim یا scrot را نصب کنید، یا یک فرمان گرفتن تصویر را در پایین تایپ کنید.
+@id	ui.screen_clip_stopped	گرفتن تصویر صفحه‌نمایش پیش از پایان متوقف شد.
+@id	ui.screen_clip_cannot_run	نمی‌توان {program} را اجرا کرد: {error}
+@id	ui.screen_clip_too_large	برش برای قرار گرفتن در صفحه بیش از حد بزرگ است.
+@id	ui.screen_clip_not_a_picture	ابزار گرفتن تصویر، تصویری ذخیره نکرد: {error}
+@id	ui.screen_clip_pick_an_area	ناحیه‌ای از صفحه‌نمایش را برای برش انتخاب کنید. برای لغو، در ابزار گرفتن تصویر Escape را فشار دهید.
+@id	ui.screen_clip_cancelled	برش صفحه‌نمایش لغو شد. صفحه تغییری نکرد.
+@id	ui.screen_clip_timed_out	در دو دقیقه چیزی برش داده نشد. صفحه تغییری نکرد.
+@id	ui.screen_clip_nothing	هیچ ناحیه‌ای انتخاب نشد. صفحه تغییری نکرد.
+@id	ui.screen_clip_page_changed	صفحه هنگام برش صفحه‌نمایش تغییر کرد، بنابراین برش درج نشد.
+@id	ui.screen_clip_alt	برش صفحه‌نمایش
+@id	ui.screen_clip_inserted	یک برش صفحه‌نمایش درج شد ({width} در {height})
+@id	ui.screen_clip_waiting_for_clipboard	در انتظار برش. ناحیه‌ای از صفحه‌نمایش را انتخاب کنید، یا «لغو» را بزنید.
+@id	ui.screen_clip_command_label	فرمان گرفتن تصویر
+@id	ui.screen_clip_system_tool	برای استفاده از ابزار خود این رایانه، آن را خالی بگذارید: {command}
+@id	ui.screen_clip_no_system_tool	این رایانه هیچ ابزار گرفتن تصویری که NoteCraft بشناسد ندارد، بنابراین یک فرمان لازم است.
+@id	ui.screen_clip_command_explain	{file} را جایی بگذارید که فرمان تصویرش را ذخیره می‌کند؛ NoteCraft پس از پایان فرمان آن را می‌خواند. بدون {file}، NoteCraft منتظر می‌ماند تا فرمان تصویری را در کلیپ‌بورد قرار دهد.
+@id	ui.screen_clip_save	ذخیره
+@id	ui.screen_clip_save_and_clip	ذخیره و برش
+@id	ui.screen_clip_command_saved	فرمان گرفتن تصویر ذخیره شد.
+@id	ui.playback_pause	مکث
+@id	ui.playback_play	پخش
+@id	ui.playing_recording	در حال پخش {name} از {time}
+@id	ui.record_audio	ضبط\nصدا
+@id	ui.record_audio_tip	ضبط از میکروفون در فایلی کنار این صفحه
+@id	ui.record_video	ضبط ویدیو
+@id	ui.record_video_now	ضبط ویدیو از دوربین
+@id	ui.record_video_tip	ضبط از دوربین در فایلی کنار این صفحه
+@id	ui.recording_audio_already	صدا از قبل در حال ضبط است. ابتدا آن را متوقف کنید.
+@id	ui.recording_audio_now	در حال ضبط صدا
+@id	ui.recording_audio_started	در حال ضبط صدا. یادداشت‌هایی که اکنون می‌نویسید به این لحظه از ضبط پیوند داده می‌شوند.
+@id	ui.recording_cannot_play	این ضبط را نمی‌توان اینجا پخش کرد: {error}
+@id	ui.recording_cannot_start	ضبط شروع نشد: {error}
+@id	ui.recording_desktop_required	ضبط به برنامه دسکتاپ NoteCraft نیاز دارد. اینجا با برنامه خود دستگاهتان ضبط کنید، سپس فایل را به صفحه پیوست کنید.
+@id	ui.recording_missing	ضبطی که این یادداشت هنگام آن نوشته شده دیگر کنار صفحه نیست.
+@id	ui.recording_needs_an_editable_page	برای ضبط در یک صفحه، صفحه‌ای را که می‌توانید ویرایش کنید باز کنید.
+@id	ui.recording_nothing	چیزی ضبط نشد
+@id	ui.recording_nothing_kept	چیزی ضبط نشد، بنابراین صفحه تغییری نکرد: {error}
+@id	ui.recording_opening_microphone	در حال باز کردن میکروفون
+@id	ui.recording_pause	مکث
+@id	ui.recording_paused	مکث‌شده
+@id	ui.recording_resume	ادامه
+@id	ui.recording_saved	{length} در {name} ضبط شد
+@id	ui.recording_saved_page_changed	در {name}، کنار صفحه آن، ضبط شد. آن صفحه دیگر باز نیست، بنابراین پیوند اضافه نشد.
+@id	ui.recording_saving	در حال ذخیره ضبط
+@id	ui.recording_stop	توقف
+@id	ui.recording_stopped_by_error	ضبط متوقف شد: {error}. {length} ضبط‌شده تا آن لحظه نگه داشته شد و در صفحه پیوند داده شد.
+@id	ui.recording_title	ضبط
+@id	ui.recording_untitled	ضبط
+@id	ui.recording_video_already	ویدیو از قبل در حال ضبط است. ابتدا آن را متوقف کنید.
+@id	ui.recording_video_now	در حال ضبط ویدیو
+@id	ui.recording_video_started	در حال ضبط ویدیو. یادداشت‌هایی که اکنون می‌نویسید به این لحظه از ضبط پیوند داده می‌شوند.
+@id	ui.video_bad_command	این فرمان یک نقل‌قول بسته‌نشده دارد.
+@id	ui.video_cannot_run	نمی‌توان {program} را اجرا کرد: {error}
+@id	ui.video_command_explain	برای استفاده از FFmpeg با دوربین و میکروفون این رایانه، آن را خالی بگذارید. {file} را جایی بگذارید که فرمان ویدیو را ذخیره می‌کند؛ NoteCraft با زدن «توقف» فرمان را متوقف می‌کند.
+@id	ui.video_command_label	فرمان ضبط
+@id	ui.video_command_needs_file	فرمان باید {file} را در جایی که ویدیو را ذخیره می‌کند داشته باشد.
+@id	ui.video_command_save	ذخیره
+@id	ui.video_command_save_and_record	ذخیره و ضبط
+@id	ui.video_command_saved	فرمان ضبط ذخیره شد.
+@id	ui.video_join_failed	FFmpeg نتوانست بخش‌های ضبط‌شده را به هم وصل کند.
+@id	ui.video_no_camera	هیچ دوربینی پیدا نشد.
+@id	ui.online_picture_title	تصویر از اینترنت
+@id	ui.online_picture_address	آدرس وب تصویر
+@id	ui.online_picture_bad_address	این آدرس وبی نیست که تصویر از آن بیاید. باید با https:// شروع شود و نام یک سایت را داشته باشد.
+@id	ui.online_picture_explain	NoteCraft تصویر را یک بار، هنگامی که «درج» را می‌زنید، دریافت می‌کند و یک کپی از آن را کنار صفحه نگه می‌دارد، بنابراین صفحه پس از آن بدون اینترنت هم باز می‌شود.
+@id	ui.online_picture_fetching	در حال دریافت تصویر...
+@id	ui.online_picture_failed	تصویر دریافت نشد: {why}
+@id	ui.online_picture_not_a_picture	آن آدرس تصویری نیست که NoteCraft بتواند نمایش دهد (PNG، JPEG، GIF، WebP، BMP، SVG یا JPEG XL).
+@id	ui.online_picture_too_large	آن تصویر بزرگ‌تر از 40 مگابایت است، بنابراین درج نشد.
+@id	ui.camera_picture_taking	در حال گرفتن عکس با دوربین...
+@id	ui.camera_picture_no_ffmpeg	«از دوربین» عکس را با FFmpeg می‌گیرد که نصب نیست. FFmpeg را نصب کنید، یا با برنامه دوربین عکس بگیرید و از «از یک فایل» استفاده کنید.
+@id	ui.camera_picture_failed	دوربین عکسی نگرفت: {why}
+@id	ui.picture_on_its_way	یک تصویر از قبل در حال ورود به صفحه است.
+@id	ui.picture_not_inserted	تصویر درج نشد.
+@id	ui.picture_source_desktop_required	اینجا تصویر را با برنامه‌های خود دستگاهتان بگیرید یا ذخیره کنید، سپس از «تصاویر > از یک فایل» استفاده کنید.
+@id	ui.translate	ترجمه
+@id	ui.translate_tip	کلمات انتخاب‌شده یا کل صفحه را به زبان دیگری ترجمه کنید. تا یک سرویس ترجمه انتخاب نکنید و «ترجمه» را نزنید، چیزی ارسال نمی‌شود.
+@id	ui.translate_selection	ترجمه انتخاب
+@id	ui.translate_page	ترجمه صفحه
+@id	ui.translate_title_selection	ترجمه کلمات انتخاب‌شده
+@id	ui.translate_title_paragraph	ترجمه این پاراگراف
+@id	ui.translate_title_page	ترجمه این صفحه
+@id	ui.translate_into	به
+@id	ui.translate_service	سرویس ترجمه
+@id	ui.translate_service_hint	مثلاً https://translate.example.org
+@id	ui.translate_key	کلید، اگر سرویس آن را بخواهد
+@id	ui.translate_no_service	NoteCraft سرویس ترجمه مخصوص به خود ندارد. آدرس سرویسی را تایپ کنید که مانند LibreTranslate کار کند: یک سرویس عمومی، یا سرویسی که خودتان اجرا می‌کنید.
+@id	ui.translate_service_bad	این آدرسی نیست که بتوان کلمات را به آن فرستاد. از https://، یا برای سرویسی روی همین رایانه از http://، استفاده کنید.
+@id	ui.translate_will_send	زدن «ترجمه» این کلمات را به {host} می‌فرستد و به هیچ جای دیگری نمی‌فرستد. تا تصمیم نگیرید با ترجمه چه کنید، چیزی تغییر نمی‌کند.
+@id	ui.translate_send	ارسال به {host} و ترجمه
+@id	ui.translate_busy	در حال ترجمه...
+@id	ui.translate_preview	ترجمه
+@id	ui.translate_replace	جایگزینی انتخاب
+@id	ui.translate_insert_below	درج در پایین
+@id	ui.translate_copy	کپی
+@id	ui.translate_make_page	ساخت صفحه ترجمه‌شده
+@id	ui.translate_page_note	یک کپی از صفحه به زبان انتخاب‌شده در این بخش ساخته می‌شود. این صفحه همان‌طور که هست می‌ماند.
+@id	ui.translate_nothing	اینجا کلمه‌ای برای ترجمه وجود ندارد.
+@id	ui.translate_service_said	پاسخ سرویس ترجمه: {why}
+@id	ui.translate_service_odd_answer	سرویس ترجمه با چیزی غیر از ترجمه پاسخ داد.
+@id	ui.translate_service_unreached	دسترسی به سرویس ترجمه ممکن نشد: {why}
+@id	ui.translate_desktop_required	ترجمه در نسخه دسکتاپ NoteCraft موجود است.
+@id	ui.translate_page_made	«{title}»، یک کپی ترجمه‌شده از صفحه، ساخته شد.
+@id	ui.translate_copied	ترجمه در کلیپ‌بورد است.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	جایگزینی پاراگراف
+@id	ui.translation_group	ترجمه
+@id	ui.video_player	ویدیو
+@id	ui.video_player_waits	برای پخش ویدیو در اینجا، «پخش» را بزنید. تا آن زمان چیزی خوانده نمی‌شود.
+@id	ui.video_player_web_waits	برای پخش ویدیو از {host} در اینجا، «پخش» را بزنید. تا آن زمان چیزی دریافت نمی‌شود.
+@id	ui.video_player_position	موقعیت فعلی ویدیو. برای رفتن به لحظه‌ای دیگر بکشید.
+@id	ui.video_player_silent	بدون صدا: ویدیو صدا ندارد، یا FFplay که همراه FFmpeg است پیدا نشد.
+@id	ui.video_player_outside	باز کردن بیرون از NoteCraft
+@id	ui.video_player_needs_ffmpeg	پخش ویدیو در NoteCraft به FFmpeg نیاز دارد که نصب نیست. FFmpeg را نصب کنید، یا ویدیو را بیرون از NoteCraft باز کنید.
+@id	ui.video_player_unreadable	FFmpeg نتوانست این ویدیو را بخواند.
+@id	ui.video_no_recorder	NoteCraft ویدیو را با FFmpeg ضبط می‌کند که نصب نیست. FFmpeg را نصب کنید، یا یک فرمان ضبط را در پایین تایپ کنید.
+@id	ui.video_recorder_stopped	ضبط‌کننده ویدیو خودبه‌خود متوقف شد.
+@id	ui.video_recording_command	فرمان ضبط...
+@id	ui.ink_to_text	جوهر به متن
+@id	ui.ink_to_text_2	جوهر\nبه متن
+@id	ui.ink_to_text_tip	دست‌نوشته‌ای را که برداشته‌اید به متن قابل ویرایش تبدیل کنید. ابتدا متن را بررسی می‌کنید؛ جوهر تا زمان درج باقی می‌ماند.
+@id	ui.ink_to_text_insert	درج متن
+@id	ui.ink_to_text_review	متن را بررسی و اصلاح کنید، یا آنچه دست‌نوشته می‌گوید را تایپ کنید. جوهر تا درج متن همان‌طور که هست می‌ماند.
+@id	ui.ink_to_text_none_found	هیچ متنی در این دست‌نوشته تشخیص داده نشد.
+@id	ui.ink_to_text_language	دست‌نوشته با الفبای لاتین، مانند انگلیسی، فرانسوی یا اسپانیایی، را روی همین رایانه می‌خواند. چیزی آپلود نمی‌شود.
+@id	ui.ink_to_text_no_writing	دست‌نوشته‌ای برای خواندن وجود ندارد: ماژیک متنی به‌عنوان نوشته خوانده نمی‌شود.
+@id	ui.ink_to_text_pick_up_first	ابتدا دست‌نوشته را با «انتخاب» یا «انتخاب کمندی» بردارید، سپس «جوهر به متن» را انتخاب کنید.
+@id	ui.ink_to_text_inserted	دست‌نوشته اکنون متن است. واگردانی جوهر را بازمی‌گرداند.
+@id	ui.ink_to_text_cannot_draw	دست‌نوشته برای خواندن آماده نشد: {error}
+@id	ui.ink_to_math	جوهر به ریاضی
+@id	ui.ink_to_math_2	جوهر\nبه ریاضی
+@id	ui.ink_to_math_tip	معادله دست‌نویسی را که برداشته‌اید به معادله قابل ویرایش تبدیل کنید. ابتدا آن را بررسی و اصلاح می‌کنید؛ جوهر تا زمان درج باقی می‌ماند.
+@id	ui.ink_to_math_insert	درج معادله
+@id	ui.ink_to_math_review	معادله را که با TeX نوشته شده بررسی کنید و هر نمادی را که اشتباه خوانده شده اصلاح کنید، یا آن را تایپ کنید. جوهر تا درج معادله همان‌طور که هست می‌ماند.
+@id	ui.ink_to_math_preview	ظاهر نهایی:
+@id	ui.ink_to_math_nothing_yet	معادله را در بالا تایپ کنید تا اینجا دیده شود.
+@id	ui.ink_to_math_inserted	دست‌نوشته اکنون یک معادله است. واگردانی جوهر را بازمی‌گرداند.
+@id	ui.ink_to_math_language	حروف، ارقام و نشانه‌های دست‌نویس را روی همین رایانه می‌خواند. کسرها، رادیکال‌ها و چیدمان‌های دیگر را با TeX بنویسید. چیزی آپلود نمی‌شود.
+@id	ui.attach_page_changed	پیش از افزودن فایل، صفحه دیگری باز شد. صفحه را باز کنید و دوباره فایل را اضافه کنید.
+@id	ui.search_in_handwriting	در دست‌نوشته: {words}
 @id	ui.browse_new_folder	پوشهٔ جدید
 @id	ui.page_menu_date_and_time	تاریخ و زمان
 @id	ui.page_menu_attach_a_file	پیوست کردن فایل
@@ -849,3 +2305,20 @@
 @id	ui.date_time_format_invalid	قالب نامعتبر
 @id	ui.date_time_format_save	ذخیرهٔ قالب‌ها
 @id	ui.date_time_formats	قالب‌های تاریخ و زمان
+@id	ui.save_pens_for_other_devices	ذخیره قلم‌ها برای دستگاه‌های دیگر
+@id	ui.load_saved_pens	بارگذاری قلم‌های ذخیره‌شده
+@id	ui.saved_the_pens_to_the_notebooks_folder	قلم‌ها در پوشه دفترچه‌ها ذخیره شدند.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	قلم‌ها از پوشه دفترچه‌ها بارگذاری شدند.
+@id	ui.the_pens_could_not_be_saved	قلم‌ها ذخیره نشدند: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	هیچ قلمی در پوشه دفترچه‌ها ذخیره نشده است.
+@id	ui.the_saved_pens_could_not_be_read	قلم‌های ذخیره‌شده خوانده نشدند، بنابراین قلم‌های شما تغییری نکردند.
+@id	ui.save_pens_tip	قلم‌های شما را در پوشه دفترچه‌ها نگه می‌دارد تا یک پوشه همگام‌سازی‌شده آن‌ها را به دستگاه‌های دیگرتان ببرد
+@id	ui.load_saved_pens_tip	قلم‌های شما را با قلم‌های ذخیره‌شده در پوشه دفترچه‌ها جایگزین می‌کند
+@id	ui.cloud_storage	فضای ابری
+@id	ui.cloud_storage_explainer	دفترچه‌ای که در یک پوشه ابری نگه داشته شود با برنامه خود آن ارائه‌دهنده همگام‌سازی می‌شود و هر دستگاهی که همان پوشه را دارد می‌تواند آن را باز کند. NoteCraft به دنبال OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud و iCloud Drive می‌گردد.
+@id	ui.no_cloud_folder_found	هیچ پوشه ابری در این رایانه پیدا نشد. برنامه دسکتاپ ارائه‌دهنده را نصب کنید، یا هر پوشه‌ای را که ابزار همگام‌سازی شما زیر نظر دارد مرور کنید.
+@id	ui.new_notebook_in_name	دفترچه جدید در {name}
+@id	ui.open_from_name	باز کردن از {name}
+@id	ui.stored_in_name	ذخیره‌شده در {name}
+@id	ui.cloud_notebooks_info	دفترچه‌ای که در یک پوشه ابری (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) باشد با برنامه همان ارائه‌دهنده همگام‌سازی می‌شود. خود NoteCraft هرگز چیزی آپلود نمی‌کند.
+@id	ui.new_notebook_goes_in_folder	دفترچه در {folder} ساخته می‌شود.

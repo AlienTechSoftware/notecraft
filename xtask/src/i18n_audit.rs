@@ -145,6 +145,10 @@ fn literal_line(span: Span) -> usize {
 struct SourceScanner<'a> {
     source_lines: Vec<String>,
     english_ids: &'a BTreeSet<String>,
+    /// IDs whose English `one|other` value is also an `@plural` source in `en.tsv`. Only these
+    /// can be translated by `format_count_id` and `format_count_message_id`, which look the
+    /// forms up by that source; any other ID passed to them stays English in every language.
+    plural_ids: &'a BTreeSet<String>,
     helpers: &'a BTreeMap<String, BTreeSet<usize>>,
     problems: BTreeSet<Problem>,
     used_exemptions: BTreeSet<usize>,
@@ -217,6 +221,13 @@ impl SourceScanner<'_> {
         }
         if let Some(Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(id), .. })) = expression.args.first() {
             self.check_id(id, &name);
+            let value = id.value();
+            if name != "format_message_id" && self.english_ids.contains(&value) && !self.plural_ids.contains(&value) {
+                self.report(
+                    literal_line(id.span()),
+                    format!("count message {value:?} in {name} has no @plural row in i18n/en.tsv for its English one|other value, so no language can translate it"),
+                );
+            }
         }
     }
 
@@ -314,10 +325,17 @@ fn source_helpers(file: &File, source: &str) -> (BTreeMap<String, BTreeSet<usize
     (collector.parameters, collector.problems)
 }
 
-fn scan_parsed_source(source: &str, file: &File, english_ids: &BTreeSet<String>, helpers: &BTreeMap<String, BTreeSet<usize>>) -> Vec<Problem> {
+fn scan_parsed_source(
+    source: &str,
+    file: &File,
+    english_ids: &BTreeSet<String>,
+    plural_ids: &BTreeSet<String>,
+    helpers: &BTreeMap<String, BTreeSet<usize>>,
+) -> Vec<Problem> {
     let mut scanner = SourceScanner {
         source_lines: source.lines().map(str::to_string).collect(),
         english_ids,
+        plural_ids,
         helpers,
         problems: BTreeSet::new(),
         used_exemptions: BTreeSet::new(),
@@ -341,12 +359,17 @@ fn scan_parsed_source(source: &str, file: &File, english_ids: &BTreeSet<String>,
 
 #[cfg(test)]
 fn scan_source(path: &str, source: &str, english_ids: &BTreeSet<String>) -> Vec<Problem> {
+    scan_source_with_plurals(path, source, english_ids, english_ids)
+}
+
+#[cfg(test)]
+fn scan_source_with_plurals(path: &str, source: &str, english_ids: &BTreeSet<String>, plural_ids: &BTreeSet<String>) -> Vec<Problem> {
     let file = match syn::parse_file(source) {
         Ok(file) => file,
         Err(error) => return vec![Problem { line: error.span().start().line, message: format!("cannot parse {path}: {error}") }],
     };
     let (helpers, mut helper_problems) = source_helpers(&file, source);
-    let mut problems = scan_parsed_source(source, &file, english_ids, &helpers);
+    let mut problems = scan_parsed_source(source, &file, english_ids, plural_ids, &helpers);
     problems.extend(helper_problems.drain(..).map(|message| Problem { line: 1, message }));
     problems.sort();
     problems.dedup();
@@ -524,6 +547,8 @@ fn audit(root: &Path, strict_translations: bool) -> Result<(), String> {
     let catalogs = load_catalogs(root).map_err(|problems| problems.join("\n"))?;
     let mut problems = validate_catalogs(&catalogs);
     let english_ids: BTreeSet<String> = catalogs.english.keys().cloned().collect();
+    let plural_ids: BTreeSet<String> =
+        catalogs.english.iter().filter(|(_, value)| catalogs.english_plurals.contains(*value)).map(|(id, _)| id.clone()).collect();
     let files = collect_rust_files(root)?;
     let mut sources = Vec::new();
     for path in &files {
@@ -538,7 +563,7 @@ fn audit(root: &Path, strict_translations: bool) -> Result<(), String> {
     let mut findings = 0usize;
     for (path, source, parsed, helpers) in &sources {
         let relative = path.strip_prefix(root).unwrap_or(path).display().to_string();
-        let source_problems = scan_parsed_source(source, parsed, &english_ids, helpers);
+        let source_problems = scan_parsed_source(source, parsed, &english_ids, &plural_ids, helpers);
         for problem in source_problems {
             let report = format!("{relative}:{}: {}", problem.line, problem.message);
             if problem.message.starts_with("hard-coded UI string") {
@@ -629,6 +654,17 @@ mod tests {
         assert!(scan_source("sample.rs", source, &ids).is_empty());
         let bad = "fn draw(ui: &mut Ui, count: usize) { ui.label(format_message_id(\"ui.savd_count\", count)); }";
         assert!(scan_source("sample.rs", bad, &ids).iter().any(|problem| problem.message.contains("unknown UI ID")));
+    }
+
+    #[test]
+    fn count_messages_need_an_english_plural_row() {
+        let ids = BTreeSet::from(["ui.n_pages".to_string(), "ui.saved".to_string()]);
+        let source = "fn draw(n: u64) { say(format_count_message_id(\"ui.n_pages\", n, &[])); say(format_message_id(\"ui.saved\", &[])); }";
+        let with = BTreeSet::from(["ui.n_pages".to_string()]);
+        assert!(scan_source_with_plurals("sample.rs", source, &ids, &with).is_empty());
+        let problems = scan_source_with_plurals("sample.rs", source, &ids, &BTreeSet::new());
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].message.contains("ui.n_pages") && problems[0].message.contains("@plural"), "{problems:?}");
     }
 
     #[test]

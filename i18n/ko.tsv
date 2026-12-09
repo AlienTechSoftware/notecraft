@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	{n}개 노트가 열림
 @plural	{n} notebook|{n} notebooks	{n}개 노트
 @plural	{n} stroke|{n} strokes	{n}개 스트로크
+@plural	Locked {n} section.|Locked {n} sections.	섹션 {n}개를 잠갔습니다.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	녹음 {n}개에 시간 정보가 있는 녹취록이 없어 해당 단어를 검색하지 않습니다.
 @id	language.name	한국어
 @id	product.about	NoteCraft는 원본 코드와 공개 문서를 바탕으로 공개적으로 개발한 순수 Rust 프로젝트입니다. OneNote의 익숙한 조직 구조를 로컬에서 휴대 가능한 파일과 결합하여, 사용자가 직접 확인하고, 백업하고, 원하는 서비스와 도구로 동기화할 수 있도록 하는 것이 목표입니다.
 @id	product.long_description	NoteCraft는 OneNote 노트 경험을 클린룸 방식으로 재구현한 오픈소스 프로젝트입니다. 노트, 섹션, 페이지, 이미지, 첨부 파일을 모두 기기에 일반적인 폴더와 파일로 보관합니다. 이미 신뢰하는 도구를 사용해 원하는 방식으로 동기화하고 백업할 수 있으며, NoteCraft 서버나 계정은 필요하지 않습니다.
@@ -20,6 +22,7 @@
 @id	ui.a_mermaid_diagram_kept_as_its_source	소스 그대로 유지되는 Mermaid 다이어그램
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	새 노트북은 {folder}의 폴더이며, 그 안에 섹션과 페이지가 하나씩 포함됩니다.
 @id	ui.a_new_page_in_this_section	이 섹션에 새 페이지
+@id	ui.a_new_section_in_the_chosen_notebook	선택한 노트북의 새 섹션
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	페이지 옆에 GridCraft에서 열리는 새 스프레드시트
 @id	ui.a_numbered_list	번호 매기기 목록
 @id	ui.a_page_here	여기에 페이지 추가
@@ -49,6 +52,73 @@
 @id	ui.added_a_link_to_name_at_the_end_of_the_page	페이지 끝에 {name}에 대한 링크 추가됨
 @id	ui.added_a_tool	{tool} 추가됨
 @id	ui.address	주소
+@id	ui.all_backups	모든 백업
+@id	ui.android_no_file_picker	Android에서는 아직 이 파일 대화 상자를 표시할 수 없습니다. 노트북은 Android/data/com.alientechsoftware.notecraft/files/NoteCraft에 있습니다.
+@id	ui.browse_access_note	Android에서 아직 NoteCraft의 휴대폰 공유 저장소 접근을 허용하지 않아 NoteCraft 자체 폴더만 읽을 수 있습니다. 동기화 폴더 등 어디에 있는 노트북이든 열려면 "모든 파일 접근"을 허용하세요.
+@id	ui.browse_allow_access	접근 허용…
+@id	ui.browse_empty	아무것도 없습니다.
+@id	ui.browse_place_notebooks	노트북
+@id	ui.browse_place_other	저장소: {name}
+@id	ui.browse_place_phone	휴대폰 저장소
+@id	ui.browse_unreadable	이 폴더를 읽을 수 없습니다: {error}
+@id	ui.browse_up	위로
+@id	ui.browse_use_this_folder	이 폴더 사용
+@id	ui.show_the_whole_message	전체 메시지 보기
+@id	ui.back_up_automatically	자동으로 백업
+@id	ui.back_up_now	지금 백업
+@id	ui.backed_up_n_notebooks	노트북 {n}개를 백업했습니다.
+@id	ui.backed_up_n_notebooks_failed	노트북 {n}개를 백업했습니다. 일부는 백업할 수 없었습니다: {why}
+@id	ui.backed_up_old_ones_not_removed	노트북 {n}개를 백업했지만 이전 백업을 제거할 수 없었습니다: {why}
+@id	ui.backing_up	백업하는 중...
+@id	ui.backup_choose_a_folder_first	먼저 백업 폴더를 선택하세요. 선택하기 전에는 아무것도 백업되지 않습니다.
+@id	ui.backup_detail	{when}. 페이지: {pages}. 크기: {size}.
+@id	ui.backup_every_hours	백업 간격(시간):
+@id	ui.backup_folder	백업 저장 위치
+@id	ui.backup_keep	노트북별 보관할 백업 수:
+@id	ui.backup_page_not_saved	열린 페이지를 저장할 수 없어 아무것도 백업되지 않았습니다. 페이지를 저장한 후 다시 백업하세요.
+@id	ui.backup_restored_a_copy	사본을 복원했습니다: {path}
+@id	ui.backups	백업
+@id	ui.backups_back_to_info	정보로 돌아가기
+@id	ui.backups_explainer	백업은 노트북 전체의 사본입니다. 어느 형식이든 페이지와 해당 파일, 잉크, 저장된 버전이 모두 포함됩니다. 백업은 선택한 폴더에 저장되며, 보관 개수를 넘으면 가장 오래된 백업부터 제거됩니다. 복원하면 노트 옆에 사본이 만들어지며, 기존 노트를 덮어쓰지 않습니다.
+@id	ui.backups_info_explainer	선택한 폴더에 노트북의 날짜별 사본을 보관하고, 그 사본에서 페이지나 섹션을 다시 복사해 올 수 있습니다.
+@id	ui.backups_not_in_the_browser	백업은 데스크톱 앱에서 만들어집니다. 브라우저에서는 내보내기로 노트를 보관하세요.
+@id	ui.block_emoji_clear_search	지우기
+@id	ui.block_emoji_no_matches	일치하는 이모지가 없습니다.
+@id	ui.block_emoji_search	이모지 검색
+@id	ui.choose_the_backup_folder	백업 폴더 선택
+@id	ui.look_inside_title	{title} 내용 보기
+@id	ui.open_backups	백업 열기
+@id	ui.restore_a_copy	사본 복원
+@id	ui.restore_a_copy_explainer	사본 복원은 페이지, 섹션 또는 그룹을 원래 있던 노트북의 이전 위치 맨 끝에 되돌려 놓습니다. 현재 있는 내용은 변경되지 않습니다. 섹션이나 그룹은 제목에 백업 날짜가 붙습니다.
+@id	ui.restore_a_copy_of_title	{title}을(를) 노트북에 다시 복사
+@id	ui.restore_as_a_new_notebook	새 노트북으로 복원
+@id	ui.choose_the_folder_for_the_task	작업 파일을 저장할 폴더 선택
+@id	ui.follow_up_task	후속 작업
+@id	ui.follow_up_task_due	기한
+@id	ui.follow_up_task_explainer	작업은 이 페이지로 돌아오는 링크와 함께 일정 작업 파일(.ics)로 작업 목록에 추가됩니다. NoteCraft는 어디에도 로그인하지 않고 아무것도 보내지 않습니다. 먼저 확인하세요. 페이지와 할 일 태그는 변경되지 않습니다.
+@id	ui.follow_up_task_tip	선택한 단어로 기한과 이 페이지로 돌아오는 링크가 있는 작업을 만듭니다. 어딘가로 보내기 전에 미리 확인할 수 있습니다.
+@id	ui.follow_up_task_title	후속 작업
+@id	ui.task_due	기한
+@id	ui.task_due_custom	날짜 선택...
+@id	ui.task_due_next_week	다음 주
+@id	ui.task_due_no_date	날짜 없음
+@id	ui.task_due_not_a_day	날짜를 연-월-일 형식(예: 2026-12-04)으로 입력하거나, 날짜를 지정하지 않으려면 비워 두세요.
+@id	ui.task_due_this_week	이번 주
+@id	ui.task_due_today	오늘
+@id	ui.task_due_tomorrow	내일
+@id	ui.task_link_back	이 페이지로 돌아오는 링크
+@id	ui.task_notes	메모
+@id	ui.task_open_in_task_list	작업 목록에서 열기
+@id	ui.task_opened_in_task_list	작업 목록에서 작업을 열었습니다. 유지하려면 그곳에서 저장하세요.
+@id	ui.task_save_file	파일로 저장...
+@id	ui.task_saved_in_path	작업 파일을 저장했습니다: {path}
+@id	ui.task_saved_not_opened	작업 파일을 저장했지만({path}) 열 수 없습니다: {why}
+@id	ui.task_title	작업
+@id	ui.the_line_changed_put_the_link_in_again	줄이 변경되었습니다. 링크를 다시 넣으세요
+@id	ui.select_words_in_one_line_for_a_link	링크로 만들 단어를 한 줄 안에서 선택하세요
+@id	ui.that_address_cannot_be_used_for_a_link	이 주소는 링크에 사용할 수 없습니다
+@id	ui.remove_link	링크 제거
+@id	ui.text_to_display	표시할 텍스트
 @id	ui.alignment	정렬
 @id	ui.alignment_and_direction	정렬 및 방향
 @id	ui.alignment_and_which_way_this_paragraph_reads	정렬과 이 단락의 읽는 방향
@@ -72,6 +142,65 @@
 @id	ui.back_to_the_page_before_alt_left	이전 페이지로 돌아가기 (Alt+Left)
 @id	ui.basic_text	기본 텍스트
 @id	ui.font_size	글꼴 크기
+@id	ui.font_size_box	글꼴 크기
+@id	ui.font_family	글꼴
+@id	ui.font_family_box	글꼴 이름
+@id	ui.recent_fonts	최근에 사용한 글꼴
+@id	ui.all_fonts	모든 글꼴
+@id	ui.font_missing	이 글꼴은 설치되어 있지 않습니다. 페이지에는 대체 글꼴이 표시됩니다.
+@id	ui.font_add_none	추가된 글꼴이 없습니다.
+@id	ui.script_latin	라틴 문자
+@id	ui.script_greek	그리스 문자
+@id	ui.script_cyrillic	키릴 문자
+@id	ui.script_arabic	아랍 문자
+@id	ui.script_hebrew	히브리 문자
+@id	ui.script_devanagari	데바나가리 문자
+@id	ui.script_thai	태국 문자
+@id	ui.script_han	중국어
+@id	ui.script_kana	일본어
+@id	ui.script_hangul	한국어
+@id	ui.script_other	기타 문자
+@id	ui.add_font	글꼴 추가…
+@id	ui.add_font_dialog_title	추가할 글꼴 파일 선택
+@id	ui.font_files_filter	글꼴 파일
+@id	ui.pick_date	날짜 선택
+@id	ui.pick_time	시간 선택
+@id	ui.am	오전
+@id	ui.pm	오후
+@id	ui.pick_date_and_time	날짜 및 시간 선택
+@id	ui.there_are_no_backups_yet	이 폴더에는 아직 백업이 없습니다.
+@id	ui.this_backup_has_no_sections_or_pages	이 백업에는 섹션이나 페이지가 없습니다.
+@id	ui.title_as_it_was_on_when	{when} 당시의 {title}
+@id	ui.today	오늘
+@id	ui.month_1	1월
+@id	ui.month_2	2월
+@id	ui.month_3	3월
+@id	ui.month_4	4월
+@id	ui.month_5	5월
+@id	ui.month_6	6월
+@id	ui.month_7	7월
+@id	ui.month_8	8월
+@id	ui.month_9	9월
+@id	ui.month_10	10월
+@id	ui.month_11	11월
+@id	ui.month_12	12월
+@id	ui.weekday_short_0	일
+@id	ui.weekday_short_1	월
+@id	ui.weekday_short_2	화
+@id	ui.weekday_short_3	수
+@id	ui.weekday_short_4	목
+@id	ui.weekday_short_5	금
+@id	ui.weekday_short_6	토
+@id	ui.loading_fonts	글꼴을 불러오는 중...
+@id	ui.page_on_its_way	"{page}" 여는 중: 동기화 폴더에서 파일을 아직 받아오고 있습니다.
+@id	ui.loading_picture	그림을 불러오는 중...
+@id	ui.mixed	혼합
+@id	ui.font_catalog_unavailable	이 기기에 설치된 글꼴 목록을 가져올 수 없습니다.
+@id	ui.underline	밑줄
+@id	ui.subscript	아래 첨자
+@id	ui.superscript	위 첨자
+@id	ui.inline_mark_whole_line	이 서식은 아직 이 선택 영역이나 캐럿 위치에 사용할 수 없습니다. 대신 줄 전체를 선택하세요.
+@id	ui.fonts_unavailable	다음 글꼴을 불러올 수 없어 대체 글꼴로 표시합니다: {fonts}
 @id	ui.select_text_before_changing_font_size	글꼴 크기를 변경하기 전에 텍스트를 선택하세요.
 @id	ui.black	검정
 @id	ui.blue	파랑
@@ -88,6 +217,7 @@
 @id	ui.cancel_import	가져오기 취소
 @id	ui.cannot_open_gridcraft_error	GridCraft를 열 수 없음: {error}
 @id	ui.cannot_open_the_table_in_gridcraft_error	GridCraft에서 테이블을 열 수 없음: {error}
+@id	ui.cannot_read_the_picture_error	그림을 읽을 수 없음: {error}
 @id	ui.cannot_save_the_pasted_picture_error	붙여넣은 그림을 저장할 수 없음: {error}
 @id	ui.cannot_write_name_error	{name}를 쓸 수 없음: {error}
 @id	ui.cannot_write_the_drawing_error	그림을 쓸 수 없음: {error}
@@ -127,6 +257,7 @@
 @id	ui.collapse	접기
 @id	ui.collapse_all	모두 접기
 @id	ui.collapse_subpages	하위 페이지 접기
+@id	ui.collapse_the_ribbon_ctrl_f1	리본 축소 (Ctrl+F1)
 @id	ui.college	대학
 @id	ui.college_ruled	대학 규정 적용됨
 @id	ui.colour	색상
@@ -170,6 +301,157 @@
 @id	ui.custom	사용자 지정
 @id	ui.customize_quick_access_toolbar	빠른 실행 도구 모음 사용자 지정
 @id	ui.customize_tags	태그 사용자 지정...
+@id	ui.customize_tags_title	태그 사용자 지정
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	이름, 기호, 색상을 지정해 나만의 태그 만들기
+@id	ui.custom_tags_none_yet	아직 직접 만든 태그가 없습니다.
+@id	ui.custom_tags_explained	태그는 설정에 저장되며 모든 노트북에서 사용할 수 있습니다. 태그 이름을 바꾸면 해당 태그가 있는 모든 줄에 그대로 유지됩니다. 태그를 제거해도 해당 줄은 표시 단어까지 그대로 남으므로, 같은 태그를 다시 만들면 되살아납니다.
+@id	ui.tag_name	태그 이름
+@id	ui.tag_symbol_for_name	{name}의 기호
+@id	ui.tag_colour_for_name	{name}의 색상
+@id	ui.move_name_up	{name} 위로 이동
+@id	ui.move_name_down	{name} 아래로 이동
+@id	ui.remove_name	{name} 제거
+@id	ui.new_tag_name	새 태그 이름
+@id	ui.add_tag	태그 추가
+@id	ui.tag_name_added	{name} 태그를 추가했습니다
+@id	ui.tag_name_removed	{name} 태그를 제거했습니다. 해당 태그가 있던 줄의 단어는 유지됩니다
+@id	ui.the_word_written_in_the_page	페이지에 기록되는 단어
+@id	ui.could_not_save_your_tags_error	태그를 저장할 수 없음: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	페이지의 잉크에서 색상 가져오기
+@id	ui.no_ink_here	여기에 잉크가 없습니다
+@id	ui.the_pen_takes_colour	펜 색상을 {colour}(으)로 설정했습니다
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	스포이트 해제됨. 펜은 이전 상태 그대로입니다
+@id	ui.show_more_of_the_ribbon_to_the_left	리본의 왼쪽 부분 더 보기
+@id	ui.show_more_of_the_ribbon_to_the_right	리본의 오른쪽 부분 더 보기
+@id	ui.paragraph_spacing_options	단락 간격 옵션…
+@id	ui.paragraph_spacing	단락 간격
+@id	ui.space_before_points	단락 앞 간격(포인트)
+@id	ui.space_after_points	단락 뒤 간격(포인트)
+@id	ui.least_line_height_points	최소 줄 높이(포인트)
+@id	ui.spacing_mixed	혼합
+@id	ui.spacing_reset	초기화
+@id	ui.spacing_limits	각 값은 0에서 {max} 사이의 정수 포인트입니다. 각 단락의 현재 값을 유지하려면 비워 두세요.
+@id	ui.spacing_goes_on_text	간격은 단락, 제목, 목록 항목 또는 인용에 적용됩니다
+@id	ui.paragraph_spacing_set	단락 간격을 설정했습니다
+@id	ui.reading_the_onenote_files	OneNote 파일을 읽는 중…
+@id	ui.the_import_stopped_unexpectedly	가져오기가 예기치 않게 중지되었습니다
+@id	ui.portable_export_title	휴대용 내보내기 및 공유
+@id	ui.portable_export_explanation	선택한 콘텐츠와 해당 자산, 연결된 로컬 페이지가 포함된 휴대용 노트북 폴더를 검토합니다. 준비 과정에서는 데이터를 보내거나 원본을 변경하지 않습니다.
+@id	ui.portable_share_fallback	시스템 공유 기능은 아직 통합되지 않았습니다. 내보내기를 저장한 후 원하는 앱으로 폴더 전체를 공유하세요. 로컬 경로를 공유한다고 원격 접근 권한이 부여되지는 않습니다. 계정은 필요하지 않습니다.
+@id	ui.portable_open_page	페이지, 섹션 또는 노트북을 선택하려면 페이지를 여세요.
+@id	ui.portable_original_formats	형식: 변환하지 않은 원본 HTML / CMGFM 파일. 이것은 내보내기 스냅샷이며 사본 저장이나 인쇄가 아닙니다. OneNote 및 PDF 내보내기는 여기서 제공되지 않습니다.
+@id	ui.portable_download_destination	대상: 브라우저 다운로드 폴더. 검토한 파일은 ZIP으로 묶입니다. NoteCraft에서 열기 전에 폴더 전체의 압축을 푸세요.
+@id	ui.portable_destination	내보낼 대상 폴더
+@id	ui.portable_no_overwrite	새 내보내기 폴더가 만들어집니다. 기존 파일은 절대 덮어쓰지 않습니다. 저장된 버전, 휴지통 및 템플릿은 제외됩니다.
+@id	ui.portable_review	내보내기 검토
+@id	ui.portable_cancel	내보내기 취소
+@id	ui.portable_review_summary	{title} | 페이지: {pages} | 파일: {files} | 바이트: {bytes}
+@id	ui.portable_dependencies	선택한 범위 밖의 연결된 콘텐츠가 포함되었습니다. 내보내기 전에 다음 추가 파일을 검토하세요:
+@id	ui.portable_external_links	외부 링크는 유지됩니다. 링크된 콘텐츠는 다운로드되지 않으며 네트워크 연결이나 다른 앱이 필요할 수 있습니다:
+@id	ui.portable_included_files	포함된 파일
+@id	ui.portable_page_contents	페이지 텍스트 미리 보기
+@id	ui.portable_review_snapshot	저장하지 않은 페이지 텍스트를 포함해 검토한 이 스냅샷으로 기록합니다. 이후 편집 내용을 포함하려면 다시 검토하세요. 내보낸 파일은 모두 함께 공유하세요.
+@id	ui.portable_write	검토한 내보내기 기록
+@id	ui.portable_download_ready	검토한 압축 파일을 브라우저에 넘겨 다운로드했습니다.
+@id	ui.portable_saved	{path}에 내보내기를 저장했습니다
+@id	ui.portable_no_snapshot	기록하기 전에 내보내기를 검토하세요.
+@id	ui.portable_send_hint	공유하기 전에 이 페이지의 휴대용 사본 검토
+@id	ui.ink_help_2	잉크\n도움말
+@id	ui.ink_help_tip	환영 노트북의 필기 및 그리기 페이지 열기
+@id	ui.ink_help_missing	그리기 도움말은 환영 노트북에 있지만 이 노트북이 열려 있지 않습니다. 처음 사용 시 나타나는 안내에서 다시 추가하거나 파일 > 열기에서 해당 폴더를 여세요.
+@id	ui.online_video_2	온라인\n비디오
+@id	ui.online_video_tip	웹에 있는 비디오 링크를 페이지에 넣기
+@id	ui.online_video_title	온라인 비디오
+@id	ui.online_video_address	비디오 주소
+@id	ui.online_video_line	비디오({site}): {address}
+@id	ui.online_video_explain	페이지에는 링크만 저장됩니다. 클릭하기 전에는 아무것도 불러오지 않으며, 클릭하면 브라우저에서 열립니다.
+@id	ui.online_video_bad_address	https://로 시작하는 웹 비디오 주소를 붙여넣으세요
+@id	ui.online_video_inserted	비디오 링크를 추가했습니다.
+@id	ui.ruler_2	눈금자
+@id	ui.ruler_tip	페이지에 눈금자를 놓습니다. 가장자리를 따라 그린 잉크는 직선이 됩니다. 끌어서 이동하고, 둥근 핸들을 끌어 회전하거나 [ 및 ] 키를 누르세요(Shift와 함께 누르면 15도씩). 다시 누르면 치웁니다.
+@id	ui.reader_focus_off	끄기
+@id	ui.reader_focus_one	1줄
+@id	ui.reader_focus_three	3줄
+@id	ui.reader_focus_five	5줄
+@id	ui.reader_picture_without_description	그림 (설명 없음)
+@id	ui.reader_picture_alt	그림: {alt}
+@id	ui.reader_handwriting_not_shown	이 페이지에는 리더에 표시되지 않는 필기가 있습니다. 필기를 보려면 리더를 닫으세요.
+@id	ui.reader_text_size	텍스트 크기
+@id	ui.reader_smaller	작게
+@id	ui.reader_larger	크게
+@id	ui.reader_smaller_text	텍스트를 작게
+@id	ui.reader_larger_text	텍스트를 크게
+@id	ui.reader_line_spacing	줄 간격
+@id	ui.reader_less	좁게
+@id	ui.reader_more	넓게
+@id	ui.reader_less_space	줄 사이 간격 줄이기
+@id	ui.reader_more_space	줄 사이 간격 늘리기
+@id	ui.reader_line_focus	줄 포커스
+@id	ui.reader_close	닫기
+@id	ui.reader_close_tip	페이지로 돌아가기 (Escape)
+@id	ui.reader_read_aloud_not_available	위쪽 및 아래쪽 화살표로 줄 포커스를 이동합니다. 소리 내어 읽기는 아직 구현되지 않았습니다. NoteCraft에는 어느 플랫폼에서도 음성 서비스가 없습니다.
+@id	ui.immersive_reader_tip	줄 포커스와 함께 크고 단순한 글꼴로 페이지를 읽습니다. 페이지는 변경되지 않습니다.
+@id	ui.reader_open_a_page	몰입형 리더에서 읽으려면 페이지를 여세요.
+@id	ui.automatic_shapes_2	자동\n도형
+@id	ui.automatic_shapes_tip	켜면 손으로 그린 직선, 사각형, 타원 또는 삼각형이 펜을 뗄 때 깔끔하게 다시 그려집니다. 실행 취소하면 그린 원래 모양으로 돌아갑니다.
+@id	ui.automatic_shapes_on	자동 도형이 켜져 있습니다. 단순한 직선, 사각형, 타원, 삼각형이 깔끔하게 다시 그려집니다.
+@id	ui.automatic_shapes_off	자동 도형이 꺼져 있습니다.
+@id	ui.auto_switch	펜과 트랙패드로 도구 전환
+@id	ui.auto_switch_off	자동 전환이 꺼져 있습니다. 직접 선택할 때만 도구가 바뀝니다.
+@id	ui.auto_switch_not_saved	펜과 트랙패드로 도구를 전환하는 설정을 저장하지 못했습니다: {error}
+@id	ui.auto_switch_on	자동 전환이 켜져 있습니다. 펜을 대면 펜을 들고, 입력하거나 트랙패드를 사용하면 펜을 내려놓습니다.
+@id	ui.auto_switch_tip	켜면 펜이 페이지에 닿을 때 마지막으로 사용한 펜을 들고, 입력하거나 트랙패드로 클릭하면 다시 내려놓습니다.
+@id	ui.draw_with_touch	터치로 그리기
+@id	ui.draw_with_touch_off	터치로 그리기가 꺼져 있습니다. 손가락으로는 페이지를 이동하고 펜으로만 그립니다.
+@id	ui.draw_with_touch_on	터치로 그리기가 켜져 있습니다. 손가락으로 현재 도구를 사용해 그립니다.
+@id	ui.draw_with_touch_tip	켜면 손가락으로 현재 도구를 사용해 그립니다. 끄면 손가락으로는 페이지를 이동하고 펜으로만 그리므로, 화면에 손을 올려도 잉크가 남지 않습니다.
+@id	ui.recognised_line	직선으로 그렸습니다. 실행 취소하면 원래 그린 모양으로 돌아갑니다.
+@id	ui.recognised_rectangle	사각형으로 그렸습니다. 실행 취소하면 원래 그린 모양으로 돌아갑니다.
+@id	ui.recognised_ellipse	타원으로 그렸습니다. 실행 취소하면 원래 그린 모양으로 돌아갑니다.
+@id	ui.recognised_triangle	삼각형으로 그렸습니다. 실행 취소하면 원래 그린 모양으로 돌아갑니다.
+@id	ui.ink_replay_2	잉크\n재생
+@id	ui.ink_replay_tip	페이지의 잉크를 그린 순서대로 스트로크별로 다시 그립니다. 페이지는 변경되지 않습니다.
+@id	ui.ink_replay_title	잉크 재생
+@id	ui.replay_restart	처음부터 다시
+@id	ui.replay_previous	이전 스트로크
+@id	ui.replay_previous_tip	한 스트로크 뒤로
+@id	ui.replay_pause	일시 중지
+@id	ui.replay_pause_tip	일시 중지 (Space)
+@id	ui.replay_play	재생
+@id	ui.replay_play_tip	재생 (Space)
+@id	ui.replay_next	다음 스트로크
+@id	ui.replay_next_tip	한 스트로크 앞으로
+@id	ui.replay_speed	속도 {speed}x
+@id	ui.replay_speed_tip	속도 변경: 0.5x, 1x, 2x, 4x
+@id	ui.replay_count	{total}개 스트로크 중 {shown}개
+@id	ui.replay_close_tip	재생을 멈추고 페이지로 돌아가기 (Escape)
+@id	ui.replay_order_note	스트로크는 그린 순서대로 일정한 속도로 재생됩니다. NoteCraft는 순서만 저장하고 시간은 저장하지 않습니다.
+@id	ui.replay_nothing_to_replay	이 페이지에는 재생할 잉크가 없습니다.
+@id	ui.tabs_layout_tip	이 노트북의 섹션을 페이지 위쪽에 색상 탭으로 표시합니다. 트리는 측면 패널에 그대로 있습니다.
+@id	ui.tabs_layout_on	섹션이 페이지 위에 탭으로 표시됩니다.
+@id	ui.tabs_layout_off	섹션이 트리에만 표시됩니다.
+@id	ui.section_group_tab	{name} (그룹)
+@id	ui.this_group_has_no_sections	이 그룹에는 섹션이 없습니다.
+@id	ui.this_section_has_no_pages_yet	이 섹션에는 아직 페이지가 없습니다.
+@id	ui.colour_dark_red	진한 빨강
+@id	ui.colour_red	빨강
+@id	ui.colour_orange	주황
+@id	ui.colour_yellow	노랑
+@id	ui.colour_light_green	연한 초록
+@id	ui.colour_green	초록
+@id	ui.colour_light_blue	연한 파랑
+@id	ui.colour_blue	파랑
+@id	ui.colour_dark_blue	진한 파랑
+@id	ui.colour_purple	보라
+@id	ui.colour_bright_green	밝은 초록
+@id	ui.colour_turquoise	청록
+@id	ui.colour_pink	분홍
+@id	ui.colour_gray	회색
+@id	ui.font_colour	글꼴 색
+@id	ui.font_colour_tip	선택한 단어 또는 다음에 입력할 내용에 색 지정
+@id	ui.text_highlight_colour	텍스트 강조 색
+@id	ui.text_highlight_colour_tip	선택한 단어 또는 다음에 입력할 내용을 강조 색으로 표시
+@id	ui.automatic_colour	자동
 @id	ui.cut	잘라내기
 @id	ui.cut_2	잘라내기
 @id	ui.cut_the_selection	선택 항목 잘라내기
@@ -189,6 +471,8 @@
 @id	ui.delete_columns_2	\n열 삭제
 @id	ui.delete_ellipsis	삭제...
 @id	ui.delete_file	파일 삭제
+@id	ui.delete_ink	잉크 삭제
+@id	ui.delete_ink_tip	선택한 잉크 삭제
 @id	ui.delete_notebook	노트북 삭제
 @id	ui.delete_notebook_2	노트북 삭제...
 @id	ui.delete_notebook_title_and_everything_inside_it	노트북 "{title}"와 그 안의 모든 항목을 삭제하시겠습니까?
@@ -254,6 +538,11 @@
 @id	ui.format_background_2	\n 배경 서식
 @id	ui.format_for_this_page	이 페이지의 서식
 @id	ui.format_painter	서식 복사기
+@id	ui.click_in_the_words_whose_formatting_to_copy	서식을 복사할 단어를 클릭하세요
+@id	ui.pick_the_words_to_give_that_formatting	해당 서식을 적용할 단어를 선택하세요
+@id	ui.format_painter_keeps_painting_until_escape	서식 복사기가 Escape를 누를 때까지 계속 적용됩니다
+@id	ui.format_painter_put_down	서식 복사기 해제됨
+@id	ui.format_painter_tip	캐럿 위치의 서식을 다음에 선택하는 단어에 복사합니다. 두 번 클릭하면 Escape를 누를 때까지 계속 적용됩니다.
 @id	ui.forward	다음으로 이동
 @id	ui.forward_to_the_page_after_alt_right	다음 페이지로 이동 (Alt+Right)
 @id	ui.fountain_pen	펜촉
@@ -274,6 +563,13 @@
 @id	ui.hide_page_title	페이지 제목 숨기기
 @id	ui.hide_the_page_source	페이지 소스 숨기기
 @id	ui.hide_the_page_title	페이지 제목 숨기기
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	상자를 이동하거나 크기를 조정할 때 페이지 격자에 맞춥니다. 자유롭게 배치하려면 Alt 키를 누르고 있으세요.
+@id	ui.snap_to_grid	격자에 맞추기
+@id	ui.sort_ascending_2	오름차순\n정렬
+@id	ui.sort_descending_2	내림차순\n정렬
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	캐럿이 있는 열을 기준으로 행을 A→Z, 1→9 순서로 정렬합니다. 제목 행은 맨 위에 유지됩니다.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	캐럿이 있는 열을 기준으로 행을 Z→A, 9→1 순서로 정렬합니다. 제목 행은 맨 위에 유지됩니다.
+@id	ui.the_rows_are_already_in_that_order	행이 이미 그 순서로 정렬되어 있습니다
 @id	ui.highlight	강조 표시
 @id	ui.highlighter	하이라이터
 @id	ui.history	기록
@@ -354,6 +650,8 @@
 @id	ui.make_subpage	하위 페이지로 만들기
 @id	ui.make_the_page_larger	페이지 크기 키우기
 @id	ui.make_the_page_smaller	페이지 크기 줄이기
+@id	ui.making_a_printout_of_name	{name}의 인쇄물을 만드는 중…
+@id	ui.making_a_printout_of_name_page_done_of_total	{name}의 인쇄물을 만드는 중: {total}페이지 중 {done}페이지
 @id	ui.markdown	마크다운
 @id	ui.match_case	대소문자 구분
 @id	ui.math	수학
@@ -401,6 +699,7 @@
 @id	ui.new_notebook	새 노트북
 @id	ui.new_notebook_2	새 노트북...
 @id	ui.new_page	새 페이지
+@id	ui.new_section_button	+ 새 섹션
 @id	ui.new_page_2	새 페이지...
 @id	ui.new_page_cmd_n	새 페이지 (Cmd+N)
 @id	ui.new_page_ctrl_n	새 페이지 (Ctrl+N)
@@ -441,6 +740,7 @@
 @id	ui.page_locked_read_only	페이지를 읽기 전용으로 잠갔습니다
 @id	ui.page_unlocked	페이지 잠금을 해제했습니다
 @id	ui.page_unlocked_reopen_to_edit	잠금을 해제했습니다. 편집하려면 페이지를 다시 여세요.
+@id	ui.notebook_details	노트북 세부 정보
 @id	ui.notebooks_and_pages_in_their_own_columns	노트북과 페이지를 각각의 열에 표시
 @id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	노트북과 섹션을 하나의 열에, 페이지를 다음 열에 표시
 @id	ui.notebooks_folder_folder	노트북 폴더: {folder}
@@ -532,7 +832,11 @@
 @id	ui.plain	일반
 @id	ui.plain_text	일반 텍스트
 @id	ui.pressure_sensitivity_now_of_100	100의 압력 감도 {now}
+@id	ui.pressure_sensitivity_tip	펜이 압력에 반응하는 정도: 높이면 가볍게 눌러도 잉크가 더 많이 그려집니다
 @id	ui.pressure_sensitivity_unavailable	압력 감도 사용 불가
+@id	ui.pressure_unavailable_tip_linux	이 창에 아직 펜 압력 정보가 전달되지 않았습니다. Linux에서는 Wayland 세션에서 압력 감지 펜 태블릿을 사용하세요.
+@id	ui.pressure_unavailable_tip_other	이 창에 아직 펜 압력 정보가 전달되지 않았습니다. 압력 감지 펜을 사용하세요.
+@id	ui.pressure_unavailable_tip_windows	이 창에 아직 펜 압력 정보가 전달되지 않았습니다. Windows Ink를 켠 상태에서 압력 감지 펜을 사용하세요.
 @id	ui.previous	이전
 @id	ui.previous_match_shift_enter	이전 일치 항목 (Shift+Enter)
 @id	ui.printout_is_available_for_pdf_and_office_documents	PDF 및 Office 문서에 대해 인쇄가 가능합니다.
@@ -564,6 +868,12 @@
 @id	ui.removed_notebook_from_the_known_notebooks_list	알려진 노트북 목록에서 노트북 제거됨
 @id	ui.rename	이름 바꾸기
 @id	ui.rename_ellipsis	이름 바꾸기...
+@id	ui.it_is_in_place_now	이제 {place}에 있습니다
+@id	ui.move_or_copy_title_to	"{title}"을(를) 이동하거나 복사할 위치:
+@id	ui.moved	이동됨
+@id	ui.move	이동
+@id	ui.move_or_copy	이동 또는 복사
+@id	ui.move_or_copy_ellipsis	이동 또는 복사...
 @id	ui.renamed	이름 변경됨
 @id	ui.rendered_svg_preview	렌더링된 SVG 미리보기
 @id	ui.repair_icon	아이콘 복구
@@ -583,11 +893,15 @@
 @id	ui.rub_out_whatever_the_pointer_passes_over	포인터가 지나가는 모든 항목 지우기
 @id	ui.rule_line_colour_not_built	줄 색상 (미구현)
 @id	ui.ruled	줄 있음
+@id	ui.save_picture_as	다른 이름으로 그림 저장...
+@id	ui.take_out_of_box	상자에서 꺼내기
 @id	ui.save_picture_2	\n 이미지 저장
 @id	ui.saved	저장됨
 @id	ui.saved_copies_of_this_page	이 페이지의 저장된 복사본
+@id	ui.saved_picture_as_path	그림을 저장했습니다: {path}
 @id	ui.saved_the_drawing_as_a_picture_path	그림을 이미지로 저장함: {path}
 @id	ui.saved_time	{time} 저장됨
+@id	ui.saving	저장하는 중...
 @id	ui.search	검색
 @id	ui.search_all_pages	모든 페이지 검색
 @id	ui.section	섹션
@@ -616,6 +930,7 @@
 @id	ui.show_the_notebooks_folder	노트북 폴더 표시
 @id	ui.show_the_page_at_100	페이지를 100%로 표시
 @id	ui.show_the_page_source	페이지 소스 보기
+@id	ui.show_the_ribbon_ctrl_f1	리본 표시 (Ctrl+F1)
 @id	ui.show_the_strokes	스트로크 표시
 @id	ui.size_kb	{size} KB
 @id	ui.size_pt	{size} pt
@@ -700,6 +1015,8 @@
 @id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	휴지통으로 이동할 수 없습니다. 삭제된 항목이 없습니다.
 @id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	노트북이나 페이지를 삭제하지 않습니다. 실행 취소할 수 없습니다.
 @id	ui.this_file_will_be_opened_by_its_associated_application	이 파일은 연결된 응용 프로그램에서 열립니다.
+@id	ui.this_is_the_first_page	첫 페이지입니다
+@id	ui.this_is_the_last_page	마지막 페이지입니다
 @id	ui.this_notebook_s_recycle_bin_is_empty	이 노트북의 휴지통이 비어 있습니다.
 @id	ui.this_page	이 페이지
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	이 페이지는 NoteCraft가 아직 편집하지 않는 마크업을 포함하고 있으므로 읽는 대로 표시됩니다.
@@ -780,14 +1097,177 @@
 @id	ui.welcome_notebook_add_yes	예, 추가합니다
 @id	ui.welcome_notebook_add_no	아니요, 나중에요
 @id	ui.welcome_notebook_action_failed	환영 노트북을 업데이트할 수 없습니다: {error}
+@id	ui.welcome_notebook_update_title	환영 노트북을 업데이트할까요?
+@id	ui.welcome_notebook_update_body	이 릴리스(버전 {version})에 새 환영 노트북이 있습니다. 사용자의 사본이 변경되었으므로 업데이트하면 사본이 교체됩니다.
+@id	ui.welcome_notebook_update	업데이트
+@id	ui.welcome_notebook_keep_mine	내 것 유지
 @id	ui.welcome_wizard_back	이전
 @id	ui.welcome_wizard_finish	완료
 @id	ui.welcome_wizard_done_title	감사합니다
 @id	ui.welcome_wizard_done_body	NoteCraft를 사용할 준비가 되었습니다. 선택한 내용은 저장되었습니다. 이 설정은 환경설정을 초기화한 뒤에만 다시 나타납니다.
+@id	ui.kept_in_this_tab	이 탭에 보관됨
+@id	ui.session_only_storage_notice	세션 전용 노트: 이 탭을 새로 고치거나 닫으면 변경 내용이 사라집니다.
+@id	ui.session_storage_guard_failed	탭 닫기 경고를 켤 수 없습니다. 이 탭을 새로 고치거나 닫기 전에 노트를 복사해 두세요.
+@id	ui.table_align_left	왼쪽\n맞춤
+@id	ui.table_align_left_tip	셀의 왼쪽에 맞춰 단어를 정렬합니다
+@id	ui.table_align_center	가운데
+@id	ui.table_align_center_tip	단어를 셀의 가운데에 배치합니다
+@id	ui.table_align_right	오른쪽\n맞춤
+@id	ui.table_align_right_tip	셀의 오른쪽에 맞춰 단어를 정렬합니다
+@id	ui.table_shading	음영
+@id	ui.table_shading_tip	선택한 셀 뒤의 색상
+@id	ui.list_the_tagged_notes_and_go_to_them	태그가 지정된 노트를 나열하고 해당 위치로 이동
+@id	ui.tags_summary	태그 요약
+@id	ui.close_the_tags_summary	태그 요약 닫기
+@id	ui.tags_look_in	검색 범위
+@id	ui.tags_scope_this_page	이 페이지
+@id	ui.tags_scope_this_section	이 섹션
+@id	ui.tags_scope_this_notebook	이 노트북
+@id	ui.tags_scope_all_notebooks	모든 노트북
+@id	ui.tags_only_unchecked_to_do_items	선택하지 않은 할 일 항목만
+@id	ui.refresh	새로 고침
+@id	ui.look_again_for_tagged_notes	태그가 지정된 노트 다시 찾기
+@id	ui.no_tagged_notes_here	여기에는 태그가 지정된 노트가 없습니다.
+@id	ui.tags_empty_line	(빈 줄)
+@id	ui.scroll_the_page_sideways	페이지를 가로로 스크롤
+@id	ui.collect_all	모두\n모으기
+@id	ui.collect_all_tip	페이지에서 흩어진 상자와 잉크를 다시 모읍니다
+@id	ui.page_templates	페이지\n템플릿
+@id	ui.page_templates_tip	템플릿으로 새 페이지를 시작하거나 이 페이지를 템플릿으로 보관합니다
+@id	ui.page_templates_title	페이지 템플릿
+@id	ui.close_the_page_templates	페이지 템플릿 닫기
+@id	ui.page_templates_hint	템플릿을 클릭하면 이 섹션에 페이지가 추가됩니다.
+@id	ui.add_a_page_from_this_template	이 템플릿으로 이 섹션에 페이지 추가
+@id	ui.no_saved_templates	저장된 템플릿이 아직 없습니다.
+@id	ui.save_current_page_as_a_template	현재 페이지를 템플릿으로 저장:
+@id	ui.template_name	템플릿 이름
+@id	ui.save_as_template	템플릿으로 저장
+@id	ui.page_from_template	{name} 템플릿으로 만든 새 페이지
+@id	ui.saved_as_template	이 페이지를 {name} 템플릿으로 저장했습니다
+@id	ui.open_a_section_first_for_a_template	먼저 섹션을 여세요. 새 페이지는 그 섹션에 추가됩니다
 @id	ui.update_prompt.available	{app} {version}을(를) 사용할 수 있습니다. 최신 기능과 버그 수정이 포함되어 있습니다.
 @id	ui.check_for_updates_hint	NoteCraft를 시작할 때마다, 그리고 업데이트 확인을 누를 때 GitHub에서 새 릴리스를 확인합니다. 업데이트 및 다시 시작을 누를 때만 다운로드하고 설치합니다.
 @id	ui.update_check_off_at_start	시작할 때 업데이트를 확인하지 않음
 @id	ui.update_check_not_saved	업데이트 설정을 저장할 수 없습니다: {error}
+@id	ui.open_the_releases_page	릴리스 페이지 열기
+@id	ui.update_checking	새 버전을 찾는 중…
+@id	ui.update_up_to_date	NoteCraft가 최신 상태입니다. 최신 릴리스는 {version}입니다.
+@id	ui.update_downloading_of	NoteCraft {version} 다운로드 중: {total}MB 중 {done}MB…
+@id	ui.update_downloading	NoteCraft {version} 다운로드 중: {done}MB…
+@id	ui.update_verifying	NoteCraft {version} 다운로드를 게시된 체크섬과 대조하는 중…
+@id	ui.update_restarting	NoteCraft {version}이(가) 준비되었습니다. 설치를 위해 NoteCraft가 지금 닫힌 후 다시 시작됩니다.
+@id	ui.update_handed	NoteCraft {version}을(를) 다운로드하여 시스템의 소프트웨어 설치 프로그램에서 열었습니다.
+@id	ui.update_manual	NoteCraft {version}이(가) 출시되었지만 이 컴퓨터에서는 여기서 설치할 수 없습니다. 릴리스 페이지에서 다운로드하세요.
+@id	ui.update_manual_this_build	이 빌드는 스스로 업데이트를 설치할 수 없습니다. 최신 버전은 릴리스 페이지에 있습니다.
+@id	ui.update_failed	업데이트하지 못했습니다: {reason}
+@id	ui.panning_hand_2	이동\n손
+@id	ui.drag_to_move_around_the_page	끌어서 페이지 이리저리 이동
+@id	ui.insert_table	표 삽입
+@id	ui.insert_table_2	표 삽입…
+@id	ui.number_of_columns	열 개수
+@id	ui.number_of_rows	행 개수
+@id	ui.table_size_limits	열: 1~{columns}. 행: 1~{rows}.
+@id	ui.delete_table_2	표\n삭제
+@id	ui.take_the_whole_table_out	표 전체 제거
+@id	ui.put_the_caret_in_a_table_first	먼저 캐럿을 표 안에 두세요
+@id	ui.deleted_the_table	표를 삭제했습니다
+@id	ui.align_left_ctrl_l	왼쪽 맞춤 (Ctrl+L)
+@id	ui.center	가운데 맞춤
+@id	ui.align_right_ctrl_r	오른쪽 맞춤 (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	정렬은 단락이나 제목에 적용됩니다
+@id	ui.the_paragraph_follows_its_words_again	단락이 다시 단어의 읽는 방향에 맞춰 정렬됩니다
+@id	ui.aligned_left	왼쪽 맞춤됨
+@id	ui.centred	가운데 맞춤됨
+@id	ui.aligned_right	오른쪽 맞춤됨
+@id	ui.point_at_the_page_without_drawing_on_it	페이지에 그리지 않고 가리키기
+@id	ui.laser_pointer_put_down	레이저 포인터 해제됨
+@id	ui.rule_line_colour	괘선 색상
+@id	ui.automatic_rule_lines	자동 줄 색상
+@id	ui.the_lines_are_colour	페이지의 줄 색상은 {colour}입니다
+@id	ui.the_lines_are_the_theme_s_own_colour	페이지의 줄은 테마의 고유 색상입니다
+@id	ui.colour_lines	{colour} 줄
+@id	ui.rotate_right_90	오른쪽으로 90° 회전
+@id	ui.rotate_left_90	왼쪽으로 90° 회전
+@id	ui.flip_horizontal	좌우 대칭
+@id	ui.flip_vertical	상하 대칭
+@id	ui.this_picture_cannot_be_turned_here	이 그림은 회전하거나 대칭 이동할 수 없습니다
+@id	ui.rotated_the_picture	그림을 회전했습니다
+@id	ui.flipped_the_picture	그림을 대칭 이동했습니다
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	그림을 회전했습니다. 페이지의 잉크는 그대로 있습니다
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	그림을 대칭 이동했습니다. 페이지의 잉크는 그대로 있습니다
+@id	ui.save_a_copy	사본 저장
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	먼저 페이지를 여세요. 사본 저장은 해당 페이지, 섹션 또는 노트북을 복사합니다.
+@id	ui.what_to_copy	복사할 항목
+@id	ui.this_section	이 섹션
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	이 폴더에 복사
+@id	ui.folder	폴더
+@id	ui.choose	선택…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	사본은 독립된 폴더로, 페이지 파일, 그림, 잉크가 포함되지만 저장된 버전과 휴지통은 포함되지 않습니다. 원본은 열린 상태 그대로 변경되지 않습니다.
+@id	ui.saved_a_copy_in_path	{path}에 사본을 저장했습니다
+@id	ui.could_not_save_the_copy_why	사본을 저장할 수 없음: {why}
+@id	ui.choose_the_folder_for_the_copy	사본을 저장할 폴더 선택
+@id	ui.this_notebook	이 노트북
+@id	ui.save_the_copy	사본 저장
+@id	ui.next_unread_2	다음 읽지\n않은 항목
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	마지막으로 읽은 후 변경된 다음 페이지로 이동
+@id	ui.mark_as_read_2	읽은 상태로\n표시
+@id	ui.mark_as_unread_2	읽지 않은\n상태로 표시
+@id	ui.mark_this_page_as_read	이 페이지를 읽은 상태로 표시
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	나중에 다시 보도록 이 페이지를 읽지 않은 상태로 표시
+@id	ui.there_are_no_unread_pages	읽지 않은 페이지가 없습니다.
+@id	ui.marked_as_read	읽은 상태로 표시함
+@id	ui.marked_as_unread	읽지 않은 상태로 표시함
+@id	ui.title_unread	{title}, 읽지 않음
+@id	ui.recent_edits_2	최근\n편집
+@id	ui.see_the_pages_changed_lately	최근에 변경된 페이지 보기
+@id	ui.recent_edits	최근 편집
+@id	ui.all_open_notebooks	열린 모든 노트북
+@id	ui.filter_by_title_section_or_notebook	제목, 섹션 또는 노트북으로 필터링
+@id	ui.no_pages_were_changed_in_this_time	이 기간에 변경된 페이지가 없습니다.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	이 페이지에는 자체 시간 정보가 없습니다. 파일이 마지막으로 변경된 시간입니다.
+@id	ui.last_7_days	지난 7일
+@id	ui.last_30_days	지난 30일
+@id	ui.all_time	전체 기간
+@id	ui.untitled_page	제목 없는 페이지
+@id	ui.place_separator	›
+@id	ui.filter	필터
+@id	ui.version_saved_when	{when}에 저장된 버전
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	읽기 전용인 이전 버전입니다. 복원하지 않는 한 페이지는 변경되지 않습니다.
+@id	ui.this_version	이 버전
+@id	ui.compare_with_the_page	페이지와 비교
+@id	ui.page_version_comparison_truncated	각 버전에서 비어 있지 않은 처음 4,000줄만 비교합니다. 그 아래에 변경 내용이 더 있을 수 있습니다.
+@id	ui.this_version_has_the_same_words_as_the_page	이 버전은 페이지와 단어가 같습니다.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	− 표시된 줄은 이 버전에만 있고, + 표시된 줄은 현재 페이지에만 있습니다.
+@id	ui.restore_this_version	이 버전 복원
+@id	ui.back_to_the_list	목록으로 돌아가기
+@id	ui.preview	미리 보기
+@id	ui.cannot_open_that_version_error	해당 버전을 열 수 없음: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	이 페이지가 작성된 용지: 크기, 방향 및 여백
+@id	ui.size	크기
+@id	ui.auto_the_page_grows_with_what_is_on_it	자동 (내용에 따라 페이지가 늘어남)
+@id	ui.custom_size	사용자 지정 크기
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	자동 페이지에는 가장자리가 없습니다. 용지와 여백을 보려면 크기를 선택하세요.
+@id	ui.width_mm	너비(mm)
+@id	ui.height_mm	높이(mm)
+@id	ui.orientation	방향
+@id	ui.portrait	세로
+@id	ui.landscape	가로
+@id	ui.margins_mm	여백(mm)
+@id	ui.top_margin_mm	위쪽
+@id	ui.bottom_margin_mm	아래쪽
+@id	ui.left_margin_mm	왼쪽
+@id	ui.right_margin_mm	오른쪽
+@id	ui.restore_default_margins	기본 여백 복원
+@id	ui.the_page_is_written_on_size_turn	페이지 용지: {size}, {turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	페이지가 자동입니다. 내용에 따라 늘어납니다
+@id	ui.paper_letter	레터
+@id	ui.paper_legal	리갈
+@id	ui.paper_tabloid	타블로이드
+@id	ui.paper_executive	이그제큐티브
+@id	ui.index_card_3_x_5_in	인덱스 카드 (3 x 5 in)
+@id	ui.index_card_4_x_6_in	인덱스 카드 (4 x 6 in)
+@id	ui.index_card_5_x_8_in	인덱스 카드 (5 x 8 in)
 @id	ui.update_prompt.newest_available	{app} {version}은(는) 사용 가능한 최신 버전입니다.
 @id	ui.update_prompt.by_developer	{developer} 제작
 @id	ui.update_prompt.version_change	v{from} → {to}
@@ -801,15 +1281,592 @@
 @id	ui.update_prompt.update_and_restart	업데이트 후 다시 시작
 @id	ui.update_prompt.downloading	업데이트를 다운로드하고 설치하는 중…
 @id	ui.update_prompt.close	닫기
+@id	ui.appearance_and_language	외관 및 언어
+@id	ui.notebook_storage	노트북 저장소
+@id	ui.local_notebook	로컬 노트북
+@id	ui.expand_navigation_node	{title} 펼치기
+@id	ui.collapse_navigation_node	{title} 접기
+@id	ui.find_in_current_note	현재 노트에서 찾기
+@id	ui.find_on_this_page	이 페이지에서 찾기
+@id	ui.search_prompt	노트를 찾으려면 입력하세요.
+@id	ui.copy_text_from_picture	그림에서 텍스트 복사
+@id	ui.copy_text_from_this_printout_page	인쇄물의 이 페이지에서 텍스트 복사
+@id	ui.copy_text_from_all_printout_pages	인쇄물의 모든 페이지에서 텍스트 복사
+@id	ui.copy_text	텍스트 복사
+@id	ui.choose_the_models_folder	모델 폴더 선택
+@id	ui.picture_text_reading	그림의 텍스트를 읽는 중...
+@id	ui.picture_text_reading_page_of	{total}페이지 중 {done}페이지의 텍스트를 읽는 중...
+@id	ui.picture_text_review	텍스트를 확인하고 필요하면 수정한 후 복사하세요.
+@id	ui.picture_text_none_found	이 그림에서 텍스트를 찾지 못했습니다.
+@id	ui.picture_text_none_in_printout	이 인쇄물에서 텍스트를 찾지 못했습니다.
+@id	ui.picture_text_not_set_up	텍스트 인식이 설정되지 않았습니다. 텍스트 인식은 이 컴퓨터에서 text-detection.onnx와 text-recognition.onnx 두 모델 파일로 실행됩니다. 이 파일이 있는 폴더를 선택하세요. 아무것도 업로드되지 않습니다.
+@id	ui.picture_text_failed	텍스트를 읽을 수 없음: {error}
+@id	ui.picture_text_reading_stopped	읽기가 끝나기 전에 중지됨
+@id	ui.picture_text_language	영어, 프랑스어, 스페인어 등 라틴 문자로 인쇄된 텍스트를 읽습니다. 그림은 그대로 유지됩니다.
+@id	ui.picture_text_copied	텍스트가 클립보드에 복사되었습니다.
+@id	ui.picture_text_models_folder_incomplete	이 폴더에 text-detection.onnx와 text-recognition.onnx가 없습니다.
+@id	ui.image_text_detect	텍스트 감지
+@id	ui.image_text_hide	감지된 텍스트 숨기기
+@id	ui.image_text_none_yet	아직 이 그림에서 읽은 텍스트가 없습니다.
+@id	ui.image_text_models_not_set	먼저 텍스트 인식 모델을 설정하세요. 그림에서 텍스트 복사에서 OCR 모델 폴더를 선택하세요.
+@id	ui.image_text_detect_first	먼저 텍스트를 읽으세요. 이 그림에서 텍스트 감지를 선택하세요.
+@id	ui.save_ocr_file	이 OCR 파일 저장
+@id	ui.image_text_convert_text	텍스트로 변환
+@id	ui.image_text_convert_equation	수식으로 변환
+@id	ui.image_text_convert_permanent	(!) 영구 변환
+@id	ui.image_text_why_page_format	페이지 형식 결정이 필요합니다. 페이지에는 아직 텍스트 변환 결과가 저장되지 않습니다.
+@id	ui.image_text_why_equation_model	수식 모델이 필요합니다. 아직 선택된 모델이 없습니다.
+@id	ui.choose_the_ocr_models_folder	텍스트 인식 모델이 있는 폴더 선택
+@id	ui.picture_text_copy_failed	텍스트를 클립보드에 넣을 수 없음: {error}
+@id	ui.print	인쇄
+@id	ui.print_what	인쇄 대상
+@id	ui.print_this_page	이 페이지
+@id	ui.print_this_section	이 섹션의 모든 페이지
+@id	ui.print_paper	용지
+@id	ui.print_portrait	세로
+@id	ui.print_landscape	가로
+@id	ui.print_margins_mm	여백(mm)
+@id	ui.print_top	위쪽
+@id	ui.print_right	오른쪽
+@id	ui.print_bottom	아래쪽
+@id	ui.print_left	왼쪽
+@id	ui.print_fit_width	용지 너비에 맞추기
+@id	ui.print_printer	프린터
+@id	ui.print_default_printer	기본 프린터
+@id	ui.print_no_printers	프린터를 찾을 수 없습니다. PDF로 저장할 수는 있습니다.
+@id	ui.print_copies	매수
+@id	ui.print_drawing	페이지 레이아웃 구성 중...
+@id	ui.print_drawing_page_of	{total}페이지 중 {done}페이지 레이아웃 구성 중...
+@id	ui.print_drawing_stopped	레이아웃 구성이 끝나기 전에 중지됨
+@id	ui.print_failed	페이지 레이아웃을 구성할 수 없음: {error}
+@id	ui.print_preview	인쇄 미리 보기
+@id	ui.print_previous_sheet	이전 장
+@id	ui.print_next_sheet	다음 장
+@id	ui.print_sheet_of	{total}장 중 {sheet}장
+@id	ui.print_cut_off	노트가 용지보다 넓습니다. 오른쪽 여백을 넘는 부분은 인쇄되지 않습니다. 전체를 인쇄하려면 용지 너비에 맞추기를 켜세요.
+@id	ui.print_send	인쇄
+@id	ui.print_sending	프린터로 보내는 중...
+@id	ui.print_sent	프린터로 보냈습니다.
+@id	ui.print_send_failed	프린터가 작업을 받지 않았습니다: {error}
+@id	ui.print_save_as_pdf	PDF로 저장
+@id	ui.print_saved_pdf	PDF를 {path}(으)로 저장했습니다.
+@id	ui.print_could_not_save_pdf	PDF를 저장할 수 없음: {error}
+@id	ui.print_save_first	페이지를 저장할 수 없어 인쇄하지 않았습니다.
+@id	ui.print_default_printer_named	기본 프린터 ({name})
+@id	ui.print_finding_printers	프린터를 찾는 중...
+@id	ui.print_sides	양면 설정
+@id	ui.print_sides_as_set	프린터 설정대로
+@id	ui.print_one_sided	단면
+@id	ui.print_two_sided_long_edge	양면, 긴 쪽으로 넘김
+@id	ui.print_two_sided_short_edge	양면, 짧은 쪽으로 넘김
+@id	ui.print_fit_printer_paper	프린터에 이 크기의 용지가 없으면 프린터 용지에 맞게 축소
+@id	ui.print_sending_sheet_of	{total}장 중 {sheet}장을 프린터로 보내는 중...
+@id	ui.print_job_stopped	인쇄 작업이 끝나기 전에 중지됨
+@id	ui.zoom_out_tip	페이지 크기 줄이기 (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	페이지 크기 키우기 (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	현재 페이지 확대/축소 비율. 다른 값을 선택하세요
+@id	ui.page_colour_tip	이 페이지 뒤의 색상
+@id	ui.rule_lines	괘선
+@id	ui.custom_paper_mm	사용자 지정, {w} x {h}mm
+@id	ui.full_page_off_tip	페이지를 전체 창에 맞춤 (F11). 페이지는 그대로이며 노트북과 페이지 목록만 숨겨집니다.
+@id	ui.full_page_on_tip	노트북과 페이지 목록 다시 표시 (F11)
+@id	ui.zoom_level	확대/축소 수준
+@id	ui.modify_named_tool	{tool} 수정
+@id	ui.thickness_now	두께: {size}
+@id	ui.colour_now	색상: {colour}
+@id	ui.delete_tool_confirm	이 도구를 랙에서 제거할까요? 페이지의 스트로크는 그대로 남습니다.
+@id	ui.keep_tool	도구 유지
+@id	ui.keep_tool_tip	도구를 랙에 그대로 두기
+@id	ui.delete_tool_ellipsis	도구 삭제...
+@id	ui.pressure_why	이유
+@id	ui.pressure_on	압력 켜짐
+@id	ui.pressure_off	압력 꺼짐
+@id	ui.dark_grey	진한 회색
+@id	ui.mid_grey	중간 회색
+@id	ui.light_grey	밝은 회색
+@id	ui.pale_grey	연한 회색
+@id	ui.white	흰색
+@id	ui.dark_red	진한 빨강
+@id	ui.amber	호박색
+@id	ui.pale_yellow	연한 노랑
+@id	ui.dark_green	진한 초록
+@id	ui.light_green	연한 초록
+@id	ui.teal	청록색
+@id	ui.aqua	아쿠아
+@id	ui.navy	남색
+@id	ui.sky_blue	하늘색
+@id	ui.light_blue	연한 파랑
+@id	ui.violet	제비꽃색
+@id	ui.plum	자두색
+@id	ui.pink	분홍색
+@id	ui.light_pink	연한 분홍
+@id	ui.brown	갈색
+@id	ui.tan	황갈색
+@id	ui.orange_2	주황색
+@id	ui.purple_2	보라색
+@id	ui.magenta_2	자홍색
+@id	ui.current_page	현재 페이지
+@id	ui.saved_version	저장된 버전
+@id	ui.saved_when	{when}에 저장됨
+@id	ui.the_page_as_it_is_now	현재 상태의 페이지
+@id	ui.current_page_explainer	현재 상태의 페이지입니다. 목록에서 저장된 버전을 선택하면 여기서 읽고 페이지와 비교할 수 있습니다.
+@id	ui.saved_version_when	저장된 버전, {when}
+@id	ui.return_to_page	페이지로 돌아가기
+@id	ui.stamp_tip_example	{what}. 삽입 내용: {example}
+@id	ui.date_and_time	날짜 및 시간
+@id	ui.this_picture	이 그림
+@id	ui.select_note_container	노트 컨테이너 선택
+@id	ui.this_box	이 상자
+@id	ui.lock_page_named	“{title}”을(를) 읽기 전용으로 잠그기
+@id	ui.unlock_page_named	“{title}” 잠금 해제
+@id	ui.name_options	{name} 옵션
+@id	ui.insert_a_picture_from	그림 삽입 위치
+@id	ui.start_from_an_equation	수식으로 시작
+@id	ui.font_mixed_tip	선택한 단어에 두 가지 이상의 글꼴 또는 크기가 사용되었습니다
+@id	ui.font_default_tip	페이지 자체의 글꼴과 크기를 사용합니다
+@id	ui.paragraph_row	단락
+@id	ui.add_the_first_page	첫 페이지 추가
+@id	ui.the_page_title_is_hidden	페이지 제목이 숨겨져 있습니다. 표시하려면 보기 > 페이지 제목 숨기기를 끄세요.
+@id	ui.notebooks_switch	노트북 전환
+@id	ui.notebooks_switch_hint	위쪽/아래쪽 화살표로 선택하고, Enter로 열고, Escape로 그대로 둡니다.
+@id	ui.copy_link_to_notebook	노트북 링크 복사
+@id	ui.copy_link_to_section_group	섹션 그룹 링크 복사
+@id	ui.copy_link_to_section	섹션 링크 복사
+@id	ui.paste_options	붙여넣기 방법
+@id	ui.keep_source_formatting	원본 서식 유지
+@id	ui.keep_text_only	텍스트만 유지
+@id	ui.pasted_as_text	텍스트로 붙여넣음
+@id	ui.it_is_at_the_top_of_its_box	이미 상자의 맨 위에 있습니다.
+@id	ui.it_is_at_the_bottom_of_its_box	이미 상자의 맨 아래에 있습니다.
+@id	ui.page_cut_paste_it	“{title}”을(를) 잘라냈습니다. 페이지나 섹션에 붙여넣으세요.
+@id	ui.page_copied_paste_it	“{title}”을(를) 복사했습니다. 페이지나 섹션에 붙여넣으세요.
+@id	ui.the_page_held_is_no_longer_there	잘라내거나 복사한 페이지가 더 이상 없습니다.
+@id	ui.a_page_cannot_go_inside_itself	페이지를 자기 자신 안에 붙여넣을 수 없습니다.
+@id	ui.paste_page	페이지 붙여넣기
+@id	ui.the_copy_is_last_in_the_section	사본을 섹션의 맨 끝에 만들었습니다. 해당 페이지 뒤에는 넣을 수 없었습니다.
+@id	ui.this_section_group	이 섹션 그룹
+@id	ui.this_section_group_name	이 섹션 그룹 ({name})
+@id	ui.sort_by	정렬 기준
+@id	ui.sort_best_match	관련도순
+@id	ui.sort_page_title	페이지 제목
+@id	ui.sort_recently_changed	최근 변경순
+@id	ui.the_note_container_is_selected	노트 컨테이너가 선택되었습니다. Ctrl+A를 다시 누르면 페이지 전체가 선택됩니다.
+@id	ui.the_whole_page_is_selected	페이지 전체가 선택되었습니다.
+@id	ui.this_page_has_one_note_container	이 페이지에는 노트 컨테이너가 하나뿐입니다.
+@id	ui.this_is_the_last_note_container	페이지의 마지막 노트 컨테이너입니다.
+@id	ui.this_is_the_first_note_container	페이지의 첫 번째 노트 컨테이너입니다.
+@id	ui.that_note_container_has_nothing_to_write_in	해당 노트 컨테이너에는 쓸 곳이 없습니다.
+@id	ui.print_the_page_ctrl_p	페이지 인쇄 (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	인쇄될 모양으로 페이지 보기
+@id	ui.tags_group_by	그룹화 기준
+@id	ui.tags_group_tag_name	태그 이름
+@id	ui.tags_group_section	섹션
+@id	ui.tags_group_page	페이지
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	요약 페이지 만들기
+@id	ui.create_summary_page_hint	여기에 나열된 줄을 이 섹션의 새 페이지에 기록하고, 각 줄에 원래 페이지로 돌아가는 링크를 추가합니다
+@id	ui.open_a_section_for_the_summary_page	먼저 섹션을 여세요. 요약 페이지는 그 섹션에 만들어집니다.
+@id	ui.tags_summary_page_title	태그 요약
+@id	ui.summary_page_created	각 줄의 페이지로 돌아가는 링크가 포함된 요약 페이지를 만들었습니다.
+@id	ui.up_to_name	{name}(으)로 올라가기
+@id	ui.this_section_group_has_no_sections_yet	이 섹션 그룹에는 아직 섹션이 없습니다.
+@id	ui.no_sections_in_this_group_yet	이 그룹에는 아직 섹션이 없습니다.
+@id	ui.add_the_first_section	첫 섹션 추가
+@id	ui.page_list_on_right	오른쪽에 페이지 목록
+@id	ui.page_list_on_right_tip	탭 레이아웃에서 페이지 목록을 페이지의 왼쪽 대신 오른쪽에 표시합니다
+@id	ui.page_list_on_the_right	페이지 목록이 페이지 오른쪽에 있습니다.
+@id	ui.page_list_on_the_left	페이지 목록이 페이지 왼쪽에 있습니다.
+@id	ui.quick_notes	빠른 메모
+@id	ui.quick_notes_row_hint	빠른 메모를 보관하는 섹션
+@id	ui.no_quick_notes_yet	아직 빠른 메모가 없습니다. 만든 빠른 메모는 여기에 보관됩니다.
+@id	ui.quick_notes_section	빠른 메모 섹션
+@id	ui.quick_notes_notebook	빠른 메모 노트북
+@id	ui.quick_notes_go_to	새 빠른 메모는 {place}에 저장됩니다.
+@id	ui.quick_notes_go_to_the_default	새 빠른 메모는 빠른 메모 노트북에 저장됩니다.
+@id	ui.quick_notes_section_missing	빠른 메모용으로 선택한 섹션이 더 이상 없습니다. 파일 > 옵션에서 다른 섹션을 선택하세요.
+@id	ui.quick_notes_section_hint	이미 만든 빠른 메모는 저장된 위치에 그대로 있습니다.
+@id	ui.quick_notes_need_a_section	빠른 메모는 섹션에 저장됩니다. 나열된 섹션 중 하나를 선택하세요.
+@id	ui.open_quick_notes	빠른 메모 열기
+@id	ui.always_use_a_template	항상 템플릿 사용
+@id	ui.no_default_template	템플릿 없음: 빈 페이지
+@id	ui.section_template_missing_short	더 이상 없는 템플릿
+@id	ui.template_for_new_pages	이 섹션의 새 페이지용 템플릿
+@id	ui.always_use_a_template_hint	여기서는 페이지 추가와 Ctrl+N이 이 템플릿으로 시작합니다. 섹션에 이미 있는 페이지는 변경되지 않습니다.
+@id	ui.section_template_is_gone	새 페이지: 이 섹션에서 사용하는 템플릿이 더 이상 없으므로 빈 페이지로 만들었습니다.
+@id	ui.new_pages_here_start_from	이 섹션의 새 페이지는 {name}(으)로 시작합니다.
+@id	ui.new_pages_here_start_blank	이 섹션의 새 페이지는 빈 페이지로 시작합니다.
+@id	ui.pages_picked	선택한 페이지: {count}개. 이동 또는 복사로 함께 옮길 수 있으며, 그냥 클릭하면 선택이 해제됩니다.
+@id	ui.no_pages_picked	선택한 페이지가 없습니다.
+@id	ui.move_or_copy_pages_to	선택한 페이지 {count}개를 이동하거나 복사할 위치:
+@id	ui.pages_moved	이동한 페이지: {count}개.
+@id	ui.pages_copied	복사한 페이지: {count}개.
+@id	ui.or_link_to_a_place_in_your_notebooks	또는 노트북 안의 위치에 링크:
+@id	ui.find_a_notebook_section_or_page	노트북, 섹션 또는 페이지 찾기
+@id	ui.more_places_type_to_narrow	더 많은 위치가 있습니다. 목록을 좁히려면 이름을 더 입력하세요.
+@id	ui.no_place_has_those_words	해당 단어가 포함된 노트북, 섹션 또는 페이지가 없습니다.
+@id	ui.pin_results	결과 고정
+@id	ui.pin_results_hint	결과를 여는 동안 페이지 옆에 결과 목록 유지
+@id	ui.search_results	검색 결과
+@id	ui.close_the_pinned_results	고정된 결과 닫기
+@id	ui.pinned_results_about	{scope}에서 “{query}”: {count}개 찾음
+@id	ui.image_text_read_failed	그림의 텍스트를 읽을 수 없습니다. 다시 시도하세요.
+@id	ui.eraser_stroke	스트로크 지우개
+@id	ui.eraser_small	작은 지우개
+@id	ui.eraser_medium	중간 지우개
+@id	ui.eraser_large	큰 지우개
+@id	ui.eraser_now	지우개: {eraser}
+@id	ui.eraser_options	지우개 옵션
+@id	ui.eraser_chosen	{eraser} 사용 중.
+@id	ui.rotate_ink	회전
+@id	ui.rotate_ink_tip	선택한 잉크 회전 또는 대칭 이동
+@id	ui.ink_restyled	선택한 잉크에 이제 선택한 펜이 적용됩니다.
+@id	ui.ink_turned	선택한 잉크를 회전했습니다.
+@id	ui.group	그룹
+@id	ui.group_tip	선택한 상자와 잉크를 하나의 그룹으로 만들어 함께 선택하고 이동
+@id	ui.grouped	그룹화됨: 하나를 선택하면 모두 선택됩니다.
+@id	ui.pick_up_two_things_to_group	그룹화하려면 상자나 스트로크를 두 개 이상 선택하세요.
+@id	ui.ungroup	그룹 해제
+@id	ui.ungroup_tip	선택한 항목을 그룹에서 빼내어 각 부분을 다시 개별적으로 선택할 수 있게 합니다
+@id	ui.ungrouped	더 이상 그룹화되어 있지 않습니다.
+@id	ui.pick_up_ink_first	먼저 선택 또는 올가미 선택으로 잉크를 선택하세요.
+@id	ui.new_docked_window	새 고정 창
+@id	ui.new_docked_window_tip	이 페이지를 화면 옆에 고정된 두 번째 창에서 열고, 이 창은 그대로 둡니다
+@id	ui.merge_into_another_section	다른 섹션에 병합…
+@id	ui.merge_section	섹션 병합
+@id	ui.merge_section_into	{title}의 페이지를 병합할 위치:
+@id	ui.merge_section_note	페이지는 대상 섹션의 페이지 뒤에 순서대로 추가되고 {title}은(는) 제거됩니다. 원래 상태의 사본은 휴지통으로 이동합니다.
+@id	ui.section_merged	{title}을(를) {place}에 병합했습니다. 이동한 페이지: {count}개.
+@id	ui.find_no_matches	이 페이지에 일치 항목이 없습니다
+@id	ui.find_count	{count}개 중 {current}
+@id	ui.find_on_page_hint	찾을 단어
+@id	ui.find_on_page_field	페이지에서 찾기:
+@id	ui.find_previous	이전 일치 항목
+@id	ui.find_previous_tip	이전에 찾은 위치 (Shift+F3)
+@id	ui.find_next	다음 일치 항목
+@id	ui.find_next_tip	다음에 찾은 위치 (F3)
+@id	ui.find_close	찾기 닫기
+@id	ui.find_close_tip	찾기 창을 닫고 페이지로 돌아가기 (Escape)
+@id	ui.discard_ocr_edits	이 OCR 파일의 저장하지 않은 편집 내용 취소
+@id	ui.image_text_why_web	그림에서 텍스트 읽기는 아직 브라우저 버전에서 지원되지 않습니다.
+@id	ui.ribbon_display_options	리본 표시 옵션
+@id	ui.ribbon_more_commands	추가 명령
+@id	ui.classic_ribbon	기본 리본
+@id	ui.simplified_ribbon	간소화된 리본
+@id	ui.full_screen_mode	전체 화면 모드
+@id	ui.show_tabs_only	탭만 표시
+@id	ui.always_show_ribbon	항상 리본 표시
+@id	ui.hide_quick_access_toolbar	빠른 실행 도구 모음 숨기기
+@id	ui.show_quick_access_toolbar	빠른 실행 도구 모음 표시
+@id	ui.merge_formatting	서식 병합
+@id	ui.pasted_merged	페이지 자체의 글꼴과 색상으로 붙여넣었습니다.
+@id	ui.version_words_only	단어만
+@id	ui.version_with_files	잉크 및 파일: {count}
+@id	ui.scratch_out	지우기 제스처로 잉크 지우기
+@id	ui.scratch_out_tip	그린 잉크 위를 빠르게 앞뒤로 문질러 지웁니다. 잉크가 없는 곳의 낙서나 지우기 동작이 분명하지 않은 낙서는 잉크로 남습니다.
+@id	ui.centre_the_page	페이지 가운데 정렬
+@id	ui.centre_the_page_tip	넓은 창에서는 페이지가 가운데에 놓입니다. 이 옵션을 끄면 왼쪽 가장자리 근처에서 시작합니다. 용지 크기가 지정된 페이지는 계속 가운데에 놓입니다.
+@id	ui.fit_the_date_box	날짜 상자 크기 맞추기
+@id	ui.fit_the_date_box_tip	새 페이지의 날짜 상자를 빈 줄 20개 대신 다른 상자처럼 날짜 높이에 맞춥니다. 아래를 클릭하면 새 상자를 시작할 수 있습니다.
+@id	ui.outline_new_boxes	새 상자 윤곽선 표시
+@id	ui.outline_new_boxes_tip	용지를 클릭하면 새 상자의 가장자리와 핸들이 바로 표시됩니다. 이 옵션을 끄면 무언가를 입력하기 전까지 캐럿만 표시됩니다.
+@id	ui.scratch_out_on	이제 잉크 위의 지우기 제스처로 잉크가 지워집니다.
+@id	ui.scratch_out_off	이제 지우기 제스처도 일반 잉크로 그려집니다.
+@id	ui.change_page_date	날짜 및 시간 변경…
+@id	ui.page_date_title	날짜 및 시간
+@id	ui.page_date_show_date	날짜 표시
+@id	ui.page_date_show_time	시간 표시
+@id	ui.page_date_day	일
+@id	ui.page_date_month	월
+@id	ui.page_date_year	연도
+@id	ui.page_date_hour	시
+@id	ui.page_date_minute	분
+@id	ui.page_date_none	둘 다 표시 안 함: 제목 아래 줄이 제거됩니다.
+@id	ui.page_date_removed	제목 아래의 날짜와 시간을 제거했습니다.
+@id	ui.page_date_changed	제목 아래의 날짜와 시간을 변경했습니다.
+@id	ui.the_page_changed_try_again	페이지가 변경되었습니다. 다시 시도하세요.
+@id	ui.review	검토
+@id	ui.accessibility	접근성
+@id	ui.check_accessibility	접근성 검사
+@id	ui.check_accessibility_tip	이 페이지에서 화면 낭독기나 키보드 사용에 걸림돌이 될 항목을 나열하고 각 항목으로 이동합니다
+@id	ui.a11y_picture_without_description	그림에 설명이 없습니다
+@id	ui.a11y_picture_without_description_how	그림을 마우스 오른쪽 단추로 클릭하고 대체 텍스트를 선택하여 설명을 추가하세요.
+@id	ui.a11y_unclear_link	링크가 연결 대상을 알려 주지 않습니다
+@id	ui.a11y_unclear_link_how	대신 페이지나 사이트처럼 연결 대상을 나타내는 단어를 쓰세요.
+@id	ui.a11y_empty_heading	제목에 내용이 없습니다
+@id	ui.a11y_empty_heading_how	제목을 입력하거나 해당 줄을 일반 텍스트로 바꾸세요.
+@id	ui.a11y_skipped_heading_level	제목 수준을 건너뛰었습니다
+@id	ui.a11y_skipped_heading_level_how	페이지 개요에 빈틈이 없도록 바로 아래 제목 수준을 사용하세요.
+@id	ui.a11y_table_without_header	표의 머리글 행이 비어 있습니다
+@id	ui.a11y_table_without_header_how	표의 첫 번째 행에 각 열의 이름을 입력하세요.
+@id	ui.a11y_none	이 페이지에서 찾은 항목이 없습니다.
+@id	ui.a11y_count	이 페이지에서 찾은 항목: {count}개
+@id	ui.a11y_go_to	이동
+@id	ui.printout_page_title	{name}, {count}페이지 중 {page}페이지
+@id	ui.printout_from	{name}에서, {count}페이지 중 {page}페이지
+@id	ui.printout_pages_failed	페이지를 만들 수 없음
+@id	ui.printout_pages_failed_error	{name}의 인쇄물을 새 페이지에 넣지 못했으며 아무것도 변경되지 않았습니다: {error}
+@id	ui.printout_pages_made	이제 {name}의 각 페이지가 별도의 페이지가 되었습니다. 만든 페이지: {count}개
+@id	ui.insert_printout_on_new_pages	새 페이지에 인쇄물 삽입
+@id	ui.insert_printout_on_new_pages_tip	파일을 복사해 넣고, 인쇄된 각 페이지를 이 페이지 뒤에 순서대로 별도의 새 페이지로 넣습니다.
+@id	ui.more_tabs	추가 탭
+@id	ui.colour_black	검정
+@id	ui.theme_colors	테마 색
+@id	ui.standard_colors	표준 색
+@id	ui.colour_standard_tab	표준
+@id	ui.colour_custom_tab	사용자 지정
+@id	ui.highlight_colors	강조 색
+@id	ui.colour_teal	청록
+@id	ui.colour_violet	제비꽃색
+@id	ui.colour_dark_yellow	진한 노랑
+@id	ui.colour_gray50	회색 50%
+@id	ui.colour_gray25	회색 25%
+@id	ui.colour_white	흰색
+@id	ui.colour_new	새 색
+@id	ui.colour_current	현재 색
+@id	ui.colours_title	색
+@id	ui.colours_label	색:
+@id	ui.colour_model	색 모델:
+@id	ui.colour_rgb	RGB 모델
+@id	ui.colour_red_field	빨강:
+@id	ui.colour_green_field	녹색:
+@id	ui.colour_blue_field	파랑:
+@id	ui.colour_hex_field	16진수:
+@id	ui.new_page_font	새 페이지 글꼴
+@id	ui.new_page_font_noto	Noto Sans 글꼴
+@id	ui.new_page_font_interface	인터페이스 글꼴
+@id	ui.new_page_size	새 페이지 텍스트 크기
+@id	ui.new_page_size_tip	새 페이지에 입력하는 텍스트에 사용됩니다. 기존 페이지는 자체 크기를 유지합니다.
 @id	ui.notebooks_folder	노트북 폴더
 @id	ui.notebooks_folder_hint	선택한 폴더에 있는 노트북은 지금 바로 열립니다. 새 노트북은 다음 시작부터 그곳에 만들어집니다. 아무것도 옮겨지지 않습니다.
 @id	ui.notebooks_folder_current	NoteCraft는 새 노트북을 {folder}에 보관합니다.
+@id	ui.window_native_only	추가 노트 창은 데스크톱 앱에서 사용할 수 있습니다. 이 브라우저나 모바일 앱에서는 대신 다른 탭이나 페이지를 여세요.
+@id	ui.window_conflict_title	이 페이지가 다른 곳에서 변경되었습니다
+@id	ui.window_conflict_detail	저장하지 않은 변경 내용은 아직 여기에 있습니다. 새 페이지로 보관하거나, 삭제하고 최신 페이지를 다시 불러오세요. 창을 닫기 전에 해결하세요.
+@id	ui.window_keep_copy	내 편집 내용을 새 페이지로 보관
+@id	ui.window_reload	내 편집 내용을 삭제하고 다시 불러오기
+@id	ui.window_quick_title	빠른 메모 - NoteCraft
+@id	ui.window_new_tip	현재 페이지를 다른 창에서 열기 (Ctrl+M)
+@id	ui.window_quick_tip	계속 유지되는 빠른 메모 만들기 (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	렌더링 스레드에서 이 노트 창을 사용할 수 없습니다.
 @id	ui.change_notebooks_folder	노트북 폴더 변경...
 @id	ui.use_the_default_notebooks_folder	기본 폴더 사용
 @id	ui.choose_the_notebooks_folder	노트북 폴더 선택
 @id	ui.notebooks_folder_changed	노트북 폴더가 이제 {folder}입니다.
 @id	ui.could_not_save_the_notebooks_folder_error	노트북 폴더를 저장할 수 없습니다: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	노트북 폴더를 열 수 없습니다: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	다른 프로그램이 이 페이지를 변경했습니다. 페이지를 다시 불러온 후 다시 받아쓰세요.
+@id	voice.at_the_end_of_the_page_24302b0e	페이지 끝에
+@id	voice.at_your_cursor_e3b613bb	커서 위치에
+@id	voice.browse_c1b20f52	찾아보기…
+@id	voice.cannot_create_the_voice_cache_error_05777284	음성 캐시를 만들 수 없음: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	로컬 설정 폴더를 찾을 수 없습니다.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	마이크 설정을 열 수 없음: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	디스크에서 페이지를 읽을 수 없습니다. 페이지를 다시 불러온 후 다시 받아쓰세요.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	페이지 소스를 읽을 수 없음: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	음성 캐시 경로를 확인할 수 없음: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	받아쓰기 설정을 저장할 수 없음: {error}
+@id	voice.check_your_setup_b61b421a	설정을 확인하세요
+@id	voice.chinese_15dc1886	중국어
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	서식 표시 밖에서 단락의 단어 안에 커서 위치를 선택하세요.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	서식 표시 밖에서 커서 위치를 선택하세요.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	삽입하기 전에 단락을 선택하세요.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	받아쓰기 전에 인라인 코드나 수식이 없는 단락을 선택하세요.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	완료하려면 프로그램과 모델을 선택하세요.
+@id	voice.choose_a_speech_model_f18c2ce5	음성 모델 선택
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	받아쓰기를 시작하려면 음성 인식기와 모델을 선택하세요.
+@id	voice.choose_whisper_cli_db09c1c2	whisper-cli 선택
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	단어를 넣을 위치를 클릭하고 삽입을 다시 선택하세요.
+@id	voice.detect_automatically_25a36033	자동 감지
+@id	voice.dictate_3eaff69c	받아쓰기
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	커서 위치 또는 페이지 끝에 받아쓰기
+@id	voice.dictated_words_8c96e44a	받아쓴 단어
+@id	voice.dictation_2a7fe421	받아쓰기
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	받아쓰기는 현재 단락, 제목, 인용 및 목록 텍스트를 지원합니다.
+@id	voice.dictation_discarded_2159761f	받아쓰기를 취소했습니다.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	받아쓴 내용을 삽입했습니다. Ctrl+Z로 되돌릴 수 있습니다.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	받아쓰기는 이 컴퓨터에서 whisper.cpp로 실행됩니다. whisper-cli 프로그램과 다운로드한 음성 모델을 선택하세요. NoteCraft는 이를 다운로드하지 않으며 오디오를 어디에도 보내지 않습니다.
+@id	voice.dictation_setup_6be1e51d	받아쓰기 설정…
+@id	voice.dictation_setup_b70a0aa8	받아쓰기 설정
+@id	voice.discard_36fff63c	취소
+@id	voice.dismiss_70afe9ef	닫기
+@id	voice.done_e9b450d1	완료
+@id	voice.done_editing_b4938456	편집 완료
+@id	voice.dutch_334a85f1	네덜란드어
+@id	voice.enter_or_shortcut_25ef81f2	Enter 또는 {shortcut}
+@id	voice.esc_1f7a4f9e	Esc 키
+@id	voice.finish_dictating_0f7d9f4b	받아쓰기 마치기
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	받아쓰기 마치기 (Enter). Esc를 누르면 취소됩니다.
+@id	voice.finishing_90218af7	마무리하는 중…
+@id	voice.found_bbba8413	찾음
+@id	voice.french_44389f6a	프랑스어
+@id	voice.german_da91388c	독일어
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	소리가 들렸습니다. 가장 큰 소리: {decibels}dB.
+@id	voice.insert_here_1fe34d33	여기에 삽입
+@id	voice.insert_on_this_page_f7f93d5b	이 페이지에 삽입
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	먼저 받아쓴 단어를 삽입하거나 취소하세요
+@id	voice.italian_485b57ad	이탈리아어
+@id	voice.japanese_9239c22d	일본어
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	받아쓰기를 켜기 전에 설정 폴더를 노트북 밖에 두세요.
+@id	voice.korean_dec66c5b	한국어
+@id	voice.language_89b86ab0	언어
+@id	voice.listening_dc353487	듣는 중
+@id	voice.loading_the_model_45a4f448	모델을 불러오는 중…
+@id	voice.microphone_24280537	마이크
+@id	voice.microphone_level_7b9bf79a	마이크 음량
+@id	voice.microphone_settings_2a04af24	마이크 설정
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	이름이 .en으로 끝나는 모델은 영어만 인식합니다.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	마이크에서 오디오가 들어오지 않았습니다. 선택한 마이크와 시스템의 마이크 권한을 확인하세요.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	아직 마이크에서 소리가 들리지 않습니다. 올바른 마이크가 선택되어 있고 음소거되지 않았는지 확인하세요.
+@id	voice.no_speech_was_recognized_7ff9a913	인식된 음성이 없습니다.
+@id	voice.not_found_475c8486	찾을 수 없음
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft에서 마이크 소리를 들을 수 없습니다. 마이크가 연결되어 있고 음소거되지 않았는지, 받아쓰기 설정에서 올바른 마이크를 선택했는지, {system}에서 데스크톱 앱의 마이크 사용을 허용하는지 확인하세요.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft에서 페이지를 저장할 수 없어 아직 받아쓴 단어를 추가하지 않습니다.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	받아쓸 페이지를 여세요.
+@id	voice.open_system_microphone_settings_11e3ebb5	{system} 마이크 설정 열기
+@id	voice.page_view_6a49efac	페이지 보기
+@id	voice.portuguese_23882c57	포르투갈어
+@id	voice.preview_going_place_2eeaa180	미리 보기, {place} 삽입 예정
+@id	voice.ready_to_insert_place_7f3f4d09	{place} 삽입할 준비 완료
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	인식하는 데 너무 오래 걸렸습니다. base나 tiny 같은 더 작은 모델이 더 빠릅니다.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	인식기 프로그램 (whisper-cli)
+@id	voice.refresh_56e3badc	새로 고침
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	새 대상 순서를 시작하려면 앱을 다시 여세요.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	받아쓰기 전에 페이지 보기로 돌아가세요.
+@id	voice.say_something_9aa1505d	말씀하세요…
+@id	voice.shortcut_e2012dea	바로 가기 키
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	삽입하기 전에 검토할 수 있도록 단어 표시
+@id	voice.spanish_8df7f1b3	스페인어
+@id	voice.speech_model_3c5f0bfe	음성 모델
+@id	voice.starting_the_microphone_26a22bd2	마이크를 시작하는 중…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	받아쓰려면 페이지 보기로 돌아가세요.
+@id	voice.system_default_9d8d3808	시스템 기본값
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	{shortcut}을(를) 눌러 시작하고 다시 눌러 마치거나, 말하는 동안 누르고 있으세요.
+@id	voice.test_microphone_49e76fed	마이크 테스트
+@id	voice.test_recognizer_f042c45f	인식기 테스트
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	녹음 중에 컴퓨터 처리가 밀렸습니다. 다시 시도하세요. 계속 발생하면 사용량이 많은 앱을 닫아 보세요.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	표시된 초안이 승인된 수정본이 아닙니다. 삽입하기 전에 다시 검토하세요.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	마이크에서 오디오가 전송되지만 무음입니다. 음소거 스위치와 올바른 마이크가 선택되었는지 확인하세요.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	말하는 동안 페이지가 변경되었습니다. 단어를 넣을 위치를 클릭하고 삽입을 다시 선택하세요.
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	페이지 또는 커서가 변경되어 단어가 현재 커서 위치에 들어갔습니다. Ctrl+Z로 되돌릴 수 있습니다.
+@id	voice.the_page_closed_fc708395	페이지가 닫혔습니다.
+@id	voice.the_paragraph_closed_868b6d17	단락이 닫혔습니다.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	인식기와 모델이 정상적으로 작동합니다.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	음성 인식기가 올바르게 설정되지 않았습니다. 받아쓰기 설정을 열어 프로그램과 모델을 확인하세요.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	페이지에 받아쓸 때 사용하는 음성 인식기, 모델, 언어, 마이크 및 바로 가기 키입니다.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	음성 캐시 경로가 노트북 안을 가리킵니다. 노트북 밖의 로컬 설정 폴더를 선택하세요.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	단어가 64KiB보다 깁니다. 삽입하기 전에 줄이세요.
+@id	voice.there_are_no_words_to_insert_d397d6a5	삽입할 단어가 없습니다.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	이 단어는 "{title}" 페이지용이었습니다
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	이 단어는 "{title}" 페이지용이었습니다. 대신 여기에 넣으려면 이 페이지에 삽입을 선택하세요.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	이 단어는 페이지 태그가 됩니다. 삽입하기 전에 태그 표시를 편집하세요.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	이 커서 위치에서는 기존 텍스트를 보존할 수 없습니다. 대신 페이지 아래를 클릭하여 단어를 끝에 추가하세요.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	이 페이지 형식에서는 아직 이 단어를 그대로 보존할 수 없습니다. 초안의 문장 부호를 편집하거나, 취소하기 전에 초안을 복사하세요.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	이 페이지는 여기서 읽기 전용이므로 받아쓰기로 쓸 수 없습니다.
+@id	voice.try_again_042c862e	다시 시도
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	마이크에 조금 더 가까이에서 다시 시도하세요.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	whisper-cli와 모델을 구하는 곳
+@id	voice.your_system_3a1356ff	시스템
+@id	voice.layout_would_shift	이렇게 삽입하면 단락이나 표 레이아웃이 움직입니다. 한 줄만 삽입하거나, 페이지 아래를 클릭하여 단어를 끝에 추가하세요.
+@id	voice.target_changed_review_required	페이지 또는 커서가 변경되었습니다. 단어를 검토하고 삽입을 선택하면 현재 위치에 넣습니다.
+@id	voice.multiline_needs_line_end	여러 줄을 넣으려면 커서가 단락 끝에 있어야 합니다. 그곳으로 이동하거나, 페이지 아래를 클릭하여 단어를 끝에 추가하세요.
+@id	ui.merge_cells	셀\n병합
+@id	ui.merge_cells_tip	선택한 셀을 하나의 셀로 만듭니다. 단어는 읽는 순서대로 유지됩니다.
+@id	ui.split_cells	셀\n분할
+@id	ui.split_cells_tip	캐럿이 있는 병합된 셀을 다시 원래 셀로 나눕니다. 단어는 첫 번째 셀에 남습니다.
+@id	ui.pick_two_or_more_cells_to_merge	병합할 셀을 두 개 이상 선택하세요. 먼저 셀 위로 끌어서 선택하세요.
+@id	ui.these_cells_cannot_be_merged	이 셀은 병합할 수 없습니다.
+@id	ui.the_cells_are_merged	셀을 병합했습니다.
+@id	ui.this_cell_is_not_merged	이 셀은 병합된 셀이 아닙니다.
+@id	ui.the_merged_cell_is_split	병합된 셀을 분할했습니다.
+@id	ui.account	계정
+@id	ui.account_signed_out	로그인하지 않았으며, 로그인할 필요도 없습니다.
+@id	ui.account_no_account_needed	NoteCraft는 계정이 필요하지 않습니다. 노트북은 이 컴퓨터의 폴더이며, 로그인하지 않아도 모든 기능이 작동합니다.
+@id	ui.account_no_online_services	이 빌드는 온라인 서비스에 연결하지 않습니다. 추가하거나 연결하거나 로그아웃할 계정이 없습니다. 온라인 노트북은 아직 구현되지 않았습니다.
+@id	ui.your_name_on_your_changes	변경 내용에 표시할 이름
+@id	ui.your_name_on_your_changes_hint	여기에 이름을 저장하면 앞으로 변경하는 모든 페이지에 그 이름이 기록되므로, 기록 > 작성자별 찾기에서 내 페이지를 찾을 수 있습니다. 이름은 이 컴퓨터의 설정에 저장되고 변경한 페이지에 기록되므로 페이지 사본에도 남습니다. 이전에 변경된 페이지는 기존 정보를 유지합니다.
+@id	ui.your_name	이름
+@id	ui.keep_this_name	이 이름 사용
+@id	ui.keep_no_name	이름 사용 안 함
+@id	ui.your_changes_are_marked_name	변경 내용에 {name}(으)로 표시됩니다.
+@id	ui.your_changes_are_marked_with_no_name	변경 내용에 이름이 표시되지 않습니다.
+@id	ui.find_by_author	작성자별\n찾기
+@id	ui.find_by_author_tip	사람별로 변경한 페이지 나열
+@id	ui.hide_authors	작성자\n숨기기
+@id	ui.hide_authors_tip	페이지 제목 아래에서 변경한 사람을 숨깁니다. 이름은 페이지에 그대로 남습니다.
+@id	ui.who_changed_a_page_is_hidden	페이지를 변경한 사람이 숨겨져 있습니다. 페이지에는 이름이 그대로 남아 있습니다.
+@id	ui.who_changed_a_page_is_shown_under_its_title	페이지를 변경한 사람이 제목 아래에 표시됩니다.
+@id	ui.find_by_author_title	작성자별 찾기
+@id	ui.find_by_author_hint	페이지에는 파일 > 계정에 이름을 저장한 채로 변경 내용을 저장한 각 사람의 이름이 기록됩니다. 이름을 선택하면 그 사람의 페이지를 볼 수 있습니다.
+@id	ui.no_page_keeps_a_name_yet	열린 노트북에 이름이 기록된 페이지가 아직 없습니다. 파일 > 계정에서 이름을 저장하면 그 이후에 변경하는 페이지에 기록됩니다.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	알 수 없는 작성자 ({n})
+@id	ui.unknown_author_tip	이름을 저장한 상태로 변경된 적이 없는 페이지: 이름 기록 이전에 작성되었거나, 가져왔거나, 다른 프로그램에서 변경한 페이지입니다.
+@id	ui.pages_changed_by_name	{name}님이 변경한 페이지
+@id	ui.pages_whose_author_is_unknown	작성자를 알 수 없는 페이지
+@id	ui.back_to_the_names	이름 목록으로 돌아가기
+@id	ui.changed_by_names	변경한 사람: {names}
+@id	ui.changed_by_names_last_by_name	변경한 사람: {names}, 마지막 변경: {name}
+@id	ui.stickers	스티커
+@id	ui.stickers_tip	페이지에 스티커 붙이기
+@id	ui.stickers_gallery	스티커
+@id	ui.sticker_star	별 스티커
+@id	ui.sticker_heart	하트 스티커
+@id	ui.sticker_check	확인 표시 스티커
+@id	ui.sticker_smile	웃는 얼굴 스티커
+@id	ui.sticker_sun	해 스티커
+@id	ui.sticker_lightbulb	전구 스티커
+@id	ui.sticker_warning	경고 스티커
+@id	ui.sticker_question	물음표 스티커
+@id	ui.sticker_flower	꽃 스티커
+@id	ui.sticker_trophy	트로피 스티커
+@id	ui.sticker_rainbow	무지개 스티커
+@id	ui.sticker_pin	핀 스티커
+@id	ui.cannot_add_the_sticker_error	스티커를 추가할 수 없음: {error}
+@id	ui.added_the_name_sticker	추가함: {name}.
+@id	ui.meeting_details_tip	일정 파일의 회의 세부 정보를 페이지에 넣기
+@id	ui.meeting_details_title	회의 세부 정보
+@id	ui.meetings_from_file	일정 파일 {file}의 회의
+@id	ui.meeting_details_privacy	NoteCraft는 이 파일을 읽기만 합니다. 어떤 일정 서비스에도 연결하지 않으며 아무것도 보내지 않습니다.
+@id	ui.previous_day	이전 날
+@id	ui.next_day	다음 날
+@id	ui.no_meetings_on_this_day	이 날에는 회의가 없습니다.
+@id	ui.meeting_details_preview	페이지에 넣을 내용:
+@id	ui.insert_meeting_details	세부 정보 삽입
+@id	ui.choose_another_calendar_file	다른 일정 파일 선택
+@id	ui.choose_a_calendar_file	일정 파일 선택
+@id	ui.calendar_files	일정 파일
+@id	ui.meeting_details_added	회의 세부 정보를 페이지에 넣었습니다.
+@id	ui.meeting_file_too_large	이 일정 파일은 너무 커서 읽을 수 없습니다.
+@id	ui.meeting_file_has_no_events	이 파일에는 NoteCraft가 읽을 수 있는 일정이 없습니다. iCalendar(.ics) 파일이 맞나요?
+@id	ui.meeting_file_unreadable_error	일정 파일을 읽을 수 없음: {error}
+@id	ui.meeting_to	~
+@id	ui.meeting_with_no_title	제목 없는 회의
+@id	ui.meeting_when	일시
+@id	ui.meeting_where	장소
+@id	ui.meeting_link	링크
+@id	ui.meeting_organizer	주최자
+@id	ui.meeting_participants	참석자
+@id	ui.meeting_recurrence	반복
+@id	ui.meeting_repeats	예, 반복 회의 중 하나입니다
+@id	ui.meeting_repeats_not_followed	예, 하지만 NoteCraft가 표시할 수 없는 방식으로 반복됩니다. 이것은 첫 번째 회의입니다
+@id	ui.meeting_agenda	안건
+@id	ui.dock_to_desktop_tip	창을 화면 옆의 좁은 열로 만들어 다른 창 위에 유지하므로, 다른 창 옆에서 메모할 수 있습니다. 다시 누르면 원래대로 돌아갑니다.
+@id	ui.the_window_is_docked	화면 오른쪽에 고정했습니다. 다른 창은 옆으로 이동하지 않습니다. 바탕 화면에 고정을 다시 누르면 창이 원래대로 돌아갑니다.
+@id	ui.the_window_is_undocked	창이 원래 상태로 돌아왔습니다.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	여기서는 화면 크기를 알 수 없어 창을 고정할 수 없습니다.
+@id	ui.back_to_notes	노트로 돌아가기
+@id	ui.recycle_bin_explainer	삭제한 페이지, 섹션 및 섹션 그룹은 여기에서 대기합니다. 복원하면 원래 위치로 돌아갑니다.
+@id	ui.recycle_bin_deleted_from	{when}에 {place}에서 삭제됨
+@id	ui.recycle_bin_deleted_at	{when}에 삭제됨
+@id	ui.delete_permanently_ellipsis	영구 삭제...
+@id	ui.add_page_empty_hint	페이지를 시작하려면 위의 페이지 추가를 선택하세요.
+@id	ui.search_scope_all_notebooks	모든 노트북을 검색합니다. Enter를 누르면 선택한 페이지가 열리고, 위쪽/아래쪽 화살표로 선택합니다.
+@id	ui.all_sections	모든 섹션
+@id	ui.reset_zoom	확대/축소 초기화
+@id	ui.new_version_title	NoteCraft {version}을(를) 사용할 수 있습니다
+@id	ui.new_version_body	NoteCraft {current}을(를) 사용 중입니다. 최신 릴리스는 릴리스 페이지에 있습니다.
+@id	ui.new_version_open_releases	릴리스 페이지 열기
+@id	ui.new_version_later	나중에
 @id	ui.template_study_guide	학습 가이드
 @id	ui.template_category_mine	내 템플릿
 @id	ui.template_meeting_notes	회의 노트
@@ -822,6 +1879,16 @@
 @id	ui.template_project_overview	프로젝트 개요
 @id	ui.template_college_ruled	줄 노트
 @id	ui.template_weekly_planner	주간 플래너
+@id	ui.insert_space_tip	페이지를 아래로 끌어 공간을 추가하거나 위로 끌어 공간을 줄입니다
+@id	ui.insert_space_how	공간을 늘릴 위치에서 아래로 끌거나, 위로 끌어 공간을 줄이세요. Esc를 누르면 도구가 해제됩니다.
+@id	ui.pen_keys_typing	입력 (Alt+0)
+@id	ui.pen_keys_picked	펜 {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	스프레드시트: GridCraft가 설치되지 않음
+@id	ui.redo_stroke	스트로크\n다시 실행
+@id	ui.put_back_the_stroke_undo_stroke_took_back	스트로크 실행 취소로 되돌린 스트로크 다시 놓기
+@id	ui.version_and_updates	버전 및 업데이트
+@id	ui.you_are_running_version	NoteCraft {version}을(를) 사용 중입니다.
+@id	ui.check_for_updates	업데이트 확인
 @id	ui.template_category_business	비즈니스
 @id	ui.template_pale_yellow_page	연노랑 페이지
 @id	ui.template_mint_page	민트 페이지
@@ -834,12 +1901,401 @@
 @id	ui.template_cats_page	고양이
 @id	ui.template_dogs_page	강아지
 @id	ui.template_bows_page	리본
+@id	ui.set_picture_as_background	그림을 배경으로 설정
 @id	ui.template_leaves_rtl_page	나뭇잎 (RTL)
 @id	ui.template_cats_rtl_page	고양이 (RTL)
 @id	ui.template_butterflies_rtl_page	나비 (RTL)
+@id	ui.picture_background_needs_own_box	고정하기 전에 그림이나 인쇄물을 별도의 상자로 옮기세요
+@id	ui.make_background_editable	{name}을(를) 편집 가능하게 만들기
+@id	ui.bullet_library	글머리 기호 라이브러리
+@id	ui.numbering_library	번호 매기기 라이브러리
+@id	ui.list_none	없음
 @id	ui.template_arabesque_page	아라베스크
 @id	ui.template_arabesque_edge_ltr_page	아라베스크 (edge)
 @id	ui.template_arabesque_edge_rtl_page	아라베스크 (edge, RTL)
+@id	ui.proofing	언어 교정
+@id	ui.proofing_add_dictionaries	사전 추가…
+@id	ui.proofing_add_dictionaries_tip	NoteCraft가 Hunspell 사전(.aff 및 .dic)과 MyThes 동의어 사전(th_*.dat)을 추가로 찾는 폴더를 엽니다
+@id	ui.proofing_automatic	자동
+@id	ui.proofing_automatic_is	자동: {language}
+@id	ui.proofing_dictionaries_folder	{folder}에 사전을 넣으세요
+@id	ui.proofing_dictionaries_opened	{folder}을(를) 열었습니다. 여기에 넣은 사전은 다음에 언어 목록을 표시할 때 인식됩니다.
+@id	ui.proofing_language	언어
+@id	ui.proofing_language_tip	NoteCraft 자체의 언어와 별도로 맞춤법을 검사할 언어를 선택합니다
+@id	ui.proofing_language_chosen	{language}로 맞춤법을 검사합니다
+@id	ui.proofing_languages_looking	사전을 찾는 중…
+@id	ui.proofing_no_dictionaries	이 컴퓨터에서 사전을 찾을 수 없습니다.
+@id	ui.spelling	맞춤법
+@id	ui.spelling_tip	이 페이지의 맞춤법을 검사하고 잘못된 단어를 차례로 확인합니다 (F7)
+@id	ui.spelling_add	사전에 추가
+@id	ui.spelling_add_tip	이 단어를 사용자 사전에 추가하여 다시 표시되지 않게 합니다
+@id	ui.spelling_added	{word}을(를) 사용자 사전에 추가했습니다
+@id	ui.spelling_cannot_add	단어를 사용자 사전에 추가할 수 없습니다
+@id	ui.spelling_change	바꾸기
+@id	ui.spelling_change_tip	이 단어를 첫 번째 추천 단어로 바꿉니다
+@id	ui.spelling_change_all	모두 바꾸기
+@id	ui.spelling_change_all_tip	페이지 전체에서 이 단어를 첫 번째 추천 단어로 바꿉니다
+@id	ui.spelling_change_to	{word}을(를) {with}(으)로 바꾸기
+@id	ui.spelling_changed	{word}을(를) {with}(으)로 바꿨습니다
+@id	ui.spelling_changed_all	{count}곳에서 {word}을(를) {with}(으)로 바꿨습니다
+@id	ui.spelling_close_tip	맞춤법 창 닫기
+@id	ui.spelling_count	{language} 맞춤법이 틀린 단어: {count}개
+@id	ui.spelling_dictionary_unreadable	사전을 읽을 수 없음: {why}
+@id	ui.spelling_from_dictionary	이 컴퓨터의 {language} 사전으로 검사함
+@id	ui.spelling_from_native	{language}용 {checker} 맞춤법 검사기로 검사함
+@id	ui.spelling_go_to_word	{word}(으)로 이동
+@id	ui.spelling_how_to_add	시스템 설정에서 해당 언어를 추가하거나, 사전 폴더에 해당 언어의 Hunspell 사전을 넣으세요.
+@id	ui.spelling_ignore	무시
+@id	ui.spelling_ignore_tip	NoteCraft를 닫을 때까지 모든 곳에서 이 단어를 무시합니다
+@id	ui.spelling_ignored	{word} 무시 중
+@id	ui.spelling_no_dictionary	이 컴퓨터에 {language} 사전이 없어 맞춤법을 검사하지 않습니다.
+@id	ui.spelling_no_suggestions	추천 단어 없음
+@id	ui.spelling_none	{language} 맞춤법 오류가 없습니다.
+@id	ui.spelling_not_checked	{language}은(는) 단어 사이에 공백 없이 쓰므로 맞춤법을 검사하지 않습니다.
+@id	ui.spelling_not_in_dictionary	사전에 없는 단어:
+@id	ui.spelling_other_script	{language} 기준으로 검사하지 않은 다른 문자 단어: {count}개
+@id	ui.spelling_page_locked	여기서는 이 페이지를 변경할 수 없습니다
+@id	ui.spelling_suggestions	추천 단어:
+@id	ui.spelling_word_moved	검사 후 해당 단어가 변경되었습니다. 다시 검사하세요
+@id	ui.thesaurus	동의어 사전
+@id	ui.thesaurus_tip	커서 위치의 단어에 대한 다른 단어 찾기 (Shift+F7)
+@id	ui.thesaurus_close_tip	동의어 사전 닫기
+@id	ui.thesaurus_found	{word}: 의미 {count}개
+@id	ui.thesaurus_how_to_add	사전 폴더에 해당 언어의 MyThes 동의어 사전(th_*_v2.dat)을 넣으세요.
+@id	ui.thesaurus_insert	삽입
+@id	ui.thesaurus_insert_word	페이지의 단어 대신 {word} 삽입
+@id	ui.thesaurus_look_up	찾아보기
+@id	ui.thesaurus_look_up_word	{word} 찾아보기
+@id	ui.thesaurus_none	이 컴퓨터에 {language} 동의어 사전이 없습니다.
+@id	ui.thesaurus_nothing	{word}에 대한 결과가 없습니다
+@id	ui.thesaurus_put_caret	커서를 단어 안에 두거나 위에 단어를 입력하세요.
+@id	ui.thesaurus_unreadable	동의어 사전을 읽을 수 없음: {why}
+@id	ui.thesaurus_word	단어
+@id	transcribe.title	받아 적기
+@id	transcribe.tip	로컬 오디오의 녹취록을 검토하고 페이지에 삽입합니다
+@id	transcribe.local_requirements	NoteCraft에는 Whisper와 음성 모델이 포함되어 있습니다. 최대 64MiB의 WAV, FLAC, MP3, Ogg 파일은 이 기기에만 머무릅니다.
+@id	transcribe.bundle_missing	이 NoteCraft에는 오프라인 녹취 파일이 없습니다. 전체 데스크톱 패키지를 사용하세요.
+@id	transcribe.page_audio	이 페이지에 첨부된 오디오
+@id	transcribe.no_audio	이 페이지에는 지원되는 오디오 첨부 파일이 없습니다.
+@id	transcribe.browse_audio	오디오 파일 선택
+@id	transcribe.audio_files	오디오 파일
+@id	transcribe.language	언어 (auto 또는 언어 코드)
+@id	transcribe.start	녹취 시작
+@id	transcribe.choose_audio	먼저 녹음을 선택하세요.
+@id	transcribe.preparing	로컬 인식기와 오디오를 준비하는 중...
+@id	transcribe.recognizing	로컬에서 오디오를 녹취하는 중...
+@id	transcribe.review	삽입하기 전에 구간을 검토하세요. 여기서 단어를 수정할 수 있습니다.
+@id	transcribe.time_unavailable	타임스탬프 없음
+@id	transcribe.editable_page	녹취록을 삽입하려면 편집 가능한 페이지를 여세요.
+@id	transcribe.desktop_required	녹음된 오디오 녹취는 패키지로 설치된 데스크톱 앱에서 사용할 수 있습니다.
+@id	transcribe.no_transcript	삽입할 녹취록이 없습니다.
+@id	transcribe.invalid_path	녹음 파일 경로를 읽을 수 없습니다.
+@id	transcribe.page_changed	대상 페이지가 변경되었습니다. 녹취록을 삽입하려면 편집 가능한 보기로 여세요.
+@id	transcribe.inserted	원본 오디오와 함께 녹취록을 삽입했습니다.
+@id	ui.copy_link_to_paragraph	단락 링크 복사
+@id	ui.link_to_paragraph_copied	단락 링크를 복사했습니다
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	링크된 단락이 더 이상 이 페이지에 없습니다. 페이지 맨 위가 열렸습니다.
+@id	ui.notes_group	메모
+@id	ui.linked_notes	연결된 메모
+@id	ui.linked_notes_tip	읽고 있는 웹 페이지, 파일 또는 페이지에 연결된 메모를 작성하고 나중에 원본을 다시 엽니다
+@id	ui.linked_notes_no_source	먼저 웹 주소, 파일 또는 NoteCraft 링크를 입력하거나 붙여넣으세요.
+@id	ui.linked_notes_no_such_file	해당 파일이 이 컴퓨터에 없습니다.
+@id	ui.linked_notes_no_such_page	해당 NoteCraft 링크는 열린 노트북의 페이지로 연결되지 않습니다.
+@id	ui.linked_notes_started	연결된 메모 시작: 작성하는 내용이 {source}에 연결됩니다
+@id	ui.linked_notes_stopped	연결된 메모 중지됨
+@id	ui.linked_notes_choose_file	메모 대상 파일 선택
+@id	ui.linked_notes_linking_to	{source}에 메모 연결 중
+@id	ui.linked_notes_stop	연결된 메모 작성 중지
+@id	ui.linked_notes_about	읽고 있는 항목을 선택하세요. 연결된 메모가 실행되는 동안 작성하는 각 단락이 해당 항목에 연결되므로 여기서 다시 열 수 있습니다.
+@id	ui.linked_notes_source_hint	웹 주소, 파일 또는 NoteCraft 링크
+@id	ui.linked_notes_source	원본
+@id	ui.linked_notes_browse	파일 찾아보기…
+@id	ui.linked_notes_start	연결된 메모 작성 시작
+@id	ui.linked_notes_on_this_page	이 페이지의 연결된 메모
+@id	ui.linked_notes_none	이 페이지에는 원본에 연결된 단락이 없습니다.
+@id	ui.linked_notes_open_source	{source} 열기
+@id	ui.linked_notes_open	원본 열기
+@id	ui.linked_notes_unlink	링크 제거
+@id	ui.section_lock_save_first	이 섹션의 열린 페이지를 저장할 수 없어 섹션을 잠그지 않았습니다.
+@id	ui.section_lock_failed	섹션을 잠글 수 없습니다.
+@id	ui.section_protected	섹션이 암호로 보호되고 잠겼습니다.
+@id	ui.section_wrong_password	암호가 올바르지 않습니다. 암호는 대소문자를 구분합니다.
+@id	ui.section_unlocked	섹션 잠금이 해제되었습니다.
+@id	ui.section_password_changed	섹션 암호를 변경했습니다.
+@id	ui.section_password_removed	섹션 암호를 제거했습니다.
+@id	ui.section_password_no_section	먼저 섹션을 여세요.
+@id	ui.sections_locked_after_idle	일정 시간 동안 작업이 없어 보호된 섹션을 잠갔습니다.
+@id	ui.password_protect_section	이 섹션을 암호로 보호
+@id	ui.password_protect_about	섹션의 모든 내용이 이 암호로 봉인됩니다. 잠겨 있는 동안에는 페이지, 그림, 이전 버전을 이 컴퓨터의 어디에서도, 백업이나 검색에서도 읽을 수 없습니다.
+@id	ui.change_section_password	암호 변경
+@id	ui.change_section_password_about	현재 암호를 입력한 후 새 암호를 두 번 입력하세요.
+@id	ui.remove_section_password	암호 제거
+@id	ui.remove_section_password_about	섹션 잠금이 해제되고 암호 없이 읽을 수 있는 일반 섹션으로 유지됩니다.
+@id	ui.lock_section_left_open	보호된 섹션 잠그기
+@id	ui.lock_section_left_open_about	NoteCraft를 마지막으로 닫을 때 이 섹션이 잠금 해제된 상태였습니다. 다시 잠그려면 암호를 입력하세요.
+@id	ui.section_password	암호
+@id	ui.confirm_section_password	암호 확인
+@id	ui.old_section_password	현재 암호
+@id	ui.new_section_password	새 암호
+@id	ui.section_password_cannot_be_recovered	잊어버린 암호는 복구할 수 없으며, 암호 없이는 섹션을 열 수 없습니다.
+@id	ui.section_password_empty	암호를 입력하세요.
+@id	ui.section_passwords_differ	암호가 일치하지 않습니다.
+@id	ui.this_section_is_password_protected	이 섹션은 암호로 보호되어 있습니다.
+@id	ui.unlock_section	잠금 해제
+@id	ui.password_protect_this_section_ellipsis	이 섹션을 암호로 보호…
+@id	ui.lock_section	섹션 잠그기
+@id	ui.change_password_ellipsis	암호 변경…
+@id	ui.remove_password_ellipsis	암호 제거…
+@id	ui.deleted_for_good_in_a_protected_section	이 섹션에는 암호가 있으므로 여기서 삭제한 항목은 휴지통에 보관되지 않고 영구적으로 삭제됩니다.
+@id	ui.section_password_button	암호
+@id	ui.section_password_tip	열린 섹션을 암호로 보호하거나 암호를 변경합니다.
+@id	ui.lock_all_sections	모두 잠그기
+@id	ui.lock_all_sections_tip	잠금 해제된 암호 보호 섹션을 모두 잠급니다.
+@id	ui.sections_locked_n	섹션 {n}개를 잠갔습니다.|섹션 {n}개를 잠갔습니다.
+@id	ui.review_section_group	섹션
+@id	ui.search_spoken_words	음성 단어
+@id	ui.search_spoken_words_tip	삽입 > 받아 적기로 승인한 녹취록에서 녹음과 비디오 속 말한 단어도 검색합니다. 켜기 전까지는 꺼져 있습니다.
+@id	ui.spoken_words_heading	녹음에서 말한 내용
+@id	ui.spoken_result_tip	{recording}에서 {time}에 말한 줄로 페이지 열기
+@id	ui.spoken_result_opened	{recording}의 {time}에 말한 내용입니다. 녹음 링크는 녹취록 위에 있습니다.
+@id	ui.recordings_not_searchable_n	녹음 {n}개에 시간 정보가 있는 녹취록이 없어 해당 단어를 검색하지 않습니다.|녹음 {n}개에 시간 정보가 있는 녹취록이 없어 해당 단어를 검색하지 않습니다.
+@id	ui.customize_the_ribbon_ellipsis	리본 사용자 지정…
+@id	ui.customize_the_ribbon_hint	가장 많이 사용하는 명령으로 그룹을 만들어 원하는 탭에 넣습니다.
+@id	ui.customize_the_ribbon	리본 사용자 지정
+@id	ui.customize_the_ribbon_about	사용자 그룹은 탭의 기본 그룹 뒤에 표시됩니다. 각 단추는 리본의 해당 기본 단추와 같은 동작을 합니다. 저장하기 전에는 아무것도 바뀌지 않습니다.
+@id	ui.ribbon_groups_saved	리본 그룹을 저장했습니다.
+@id	ui.no_custom_groups_yet	아직 직접 만든 그룹이 없습니다.
+@id	ui.custom_group_commands_below	이 그룹의 명령을 아래에 표시
+@id	ui.custom_group_name	그룹 이름
+@id	ui.custom_group_shown	표시
+@id	ui.remove_custom_group	이 그룹 제거
+@id	ui.new_custom_group	새 그룹
+@id	ui.new_group_name	새 그룹
+@id	ui.commands_in_group	{name}의 명령
+@id	ui.remove_command	이 명령 제거
+@id	ui.add_a_command	명령 추가…
+@id	ui.reset_ribbon_groups	초기화
+@id	ui.reset_ribbon_groups_tip	모든 사용자 그룹을 제거하고 리본을 기본 상태로 되돌립니다.
+@id	ribbon_custom.paste	붙여넣기
+@id	ribbon_custom.paste_text_only	텍스트만 유지
+@id	ribbon_custom.clear_formatting	서식 지우기
+@id	ribbon_custom.find_tags	태그 찾기
+@id	ribbon_custom.meeting_details	회의 세부 정보
+@id	ribbon_custom.insert_table	표 삽입
+@id	ribbon_custom.add_file	파일
+@id	ribbon_custom.add_picture	그림
+@id	ribbon_custom.add_printout	인쇄물
+@id	ribbon_custom.symbols	기호
+@id	ribbon_custom.insert_space	공간 삽입
+@id	ribbon_custom.spelling	맞춤법
+@id	ribbon_custom.thesaurus	동의어 사전
+@id	ribbon_custom.check_accessibility	접근성 검사
+@id	ribbon_custom.page_versions	페이지 버전
+@id	ribbon_custom.recent_edits	최근 편집
+@id	ribbon_custom.next_unread	다음 읽지 않은 항목
+@id	ribbon_custom.find_by_author	작성자별 찾기
+@id	ribbon_custom.recycle_bin	휴지통
+@id	ribbon_custom.quick_note	빠른 메모
+@id	ribbon_custom.new_window	새 창
+@id	ribbon_custom.dock_to_desktop	바탕 화면에 고정
+@id	ribbon_custom.always_on_top	항상 위
+@id	ribbon_custom.full_page	전체 페이지 보기
+@id	ribbon_custom.immersive_reader	몰입형 리더
+@id	ribbon_custom.page_templates	페이지 템플릿
+@id	ribbon_custom.send_page	페이지 보내기
+@id	ui.save_custom_groups	저장
+@id	ui.live_captions_tip	마이크로 들리는 내용을 이 컴퓨터에서 인식하여 자막으로 표시합니다. 삽입하지 않으면 아무것도 보관되지 않습니다.
+@id	ui.captions_desktop_required	실시간 자막은 데스크톱 앱이 필요합니다. 브라우저 및 Android 버전에서는 마이크를 열 수 없습니다.
+@id	ui.captions_no_recogniser	음성 인식기가 설정되지 않았습니다. 자막은 NoteCraft에 포함된 Whisper 프로그램 또는 받아쓰기 설정에서 선택한 프로그램을 사용합니다.
+@id	ui.captions_nothing_to_insert	아직 삽입할 자막이 없습니다.
+@id	ui.captions_finishing	마이크가 닫혔습니다. 마지막 단어를 마무리하는 중…
+@id	ui.captions_microphone_closed	마이크 닫힘
+@id	ui.captions_opening_microphone	마이크를 여는 중…
+@id	ui.captions_closing_microphone	마이크를 닫는 중…
+@id	ui.captions_listening	마이크에서 듣는 중
+@id	ui.captions_start	시작
+@id	ui.captions_start_tip	선택한 마이크를 열고 들리는 내용을 자막으로 표시
+@id	ui.captions_stop	중지
+@id	ui.captions_stop_tip	지금 마이크 닫기
+@id	ui.captions_default_microphone	기본 마이크
+@id	ui.captions_close_tip	자막 닫기: 마이크가 닫히고 자막이 사라집니다
+@id	ui.captions_clear	지우기
+@id	ui.captions_copy	복사
+@id	ui.captions_insert	페이지에 삽입
+@id	ui.captions_insert_tip	자막을 캐럿 위치에 일반 텍스트로 넣기
+@id	ui.captions_scope	자막은 마이크에서만 만들어집니다. NoteCraft나 다른 앱에서 재생하는 소리는 자막으로 표시되지 않습니다. 단어는 서비스가 아닌 이 컴퓨터에서 인식되며, 삽입하지 않으면 보관되지 않습니다.
+@id	ui.captions_problem	자막 중지됨: {problem}
+@id	ui.captions_set_up_recognition	음성 인식 설정…
+@id	ui.captions_microphone_privacy	마이크 개인 정보 설정…
+@id	ui.captions_press_start	마이크로 들리는 내용을 자막으로 표시하려면 시작을 누르세요.
+@id	ui.captions_words_appear	단어는 말한 후 몇 초 뒤에 표시됩니다.
+@id	ui.captions_copied	자막을 복사했습니다.
+@id	ui.preview_supported_types	PDF 파일과, LibreOffice가 설치된 경우 DOCX, XLSX, PPTX 파일의 페이지가 표시됩니다.
+@id	ui.document_preview	페이지
+@id	ui.read_only_text_extraction	문서에서 추출한 읽기 전용 텍스트입니다.
+@id	ui.preview_missing_file	파일이 페이지 폴더에 없음
+@id	ui.preview_stopped	미리 보기가 끝나기 전에 중지됨
+@id	ui.preview_preparing	문서를 준비하는 중…
+@id	ui.preview_rendering	{total}페이지 중 {done}페이지 렌더링 중…
+@id	ui.preview_cancel	취소
+@id	ui.preview_cancelled	미리 보기를 중지했습니다.
+@id	ui.preview_try_again	다시 시도
+@id	ui.preview_failed	이 문서를 표시할 수 없음: {why}
+@id	ui.preview_fallback	텍스트는 텍스트 탭에 있습니다. 또는 연결된 앱으로 여세요.
+@id	ui.preview_previous_page	이전 페이지
+@id	ui.preview_next_page	다음 페이지
+@id	ui.preview_page_of	{pages}페이지 중 {page}페이지
+@id	ui.preview_first_pages	전체 {total}페이지 중 처음 {shown}페이지를 표시합니다.
+@id	ui.preview_zoom_out	축소
+@id	ui.preview_zoom_in	확대
+@id	ui.preview_fit_width	너비에 맞추기
+@id	ui.screen_clipping	화면 캡처
+@id	ui.screen_clipping_tip	화면 영역을 선택하여 그 그림을 페이지에 넣습니다
+@id	ui.screen_clip_an_area	화면 영역 캡처
+@id	ui.screen_clip_capture_command	캡처 명령...
+@id	ui.screen_clip_desktop_required	화면 캡처는 NoteCraft 데스크톱 앱이 필요합니다. 여기서는 시스템 자체 도구로 스크린샷을 찍은 후 Ctrl+V로 페이지에 붙여넣으세요.
+@id	ui.screen_clip_bad_command	이 명령에 닫히지 않은 따옴표가 있습니다.
+@id	ui.screen_clip_no_tool	NoteCraft가 이 컴퓨터에서 화면 캡처 도구를 찾지 못했습니다. GNOME Screenshot, Spectacle, grim과 slurp, Flameshot, maim 또는 scrot을 설치하거나 아래에 캡처 명령을 입력하세요.
+@id	ui.screen_clip_stopped	화면 캡처가 끝나기 전에 중지되었습니다.
+@id	ui.screen_clip_cannot_run	{program}을(를) 실행할 수 없음: {error}
+@id	ui.screen_clip_too_large	캡처가 너무 커서 페이지에 넣을 수 없습니다.
+@id	ui.screen_clip_not_a_picture	캡처 도구가 그림을 저장하지 않았습니다: {error}
+@id	ui.screen_clip_pick_an_area	캡처할 화면 영역을 선택하세요. 취소하려면 캡처 도구에서 Escape를 누르세요.
+@id	ui.screen_clip_cancelled	화면 캡처를 취소했습니다. 페이지는 변경되지 않았습니다.
+@id	ui.screen_clip_timed_out	2분 동안 캡처된 내용이 없습니다. 페이지는 변경되지 않았습니다.
+@id	ui.screen_clip_nothing	선택한 영역이 없습니다. 페이지는 변경되지 않았습니다.
+@id	ui.screen_clip_page_changed	화면을 캡처하는 동안 페이지가 변경되어 캡처를 삽입하지 않았습니다.
+@id	ui.screen_clip_alt	화면 캡처
+@id	ui.screen_clip_inserted	화면 캡처를 삽입했습니다 ({width} x {height})
+@id	ui.screen_clip_waiting_for_clipboard	캡처를 기다리는 중입니다. 화면 영역을 선택하거나 취소를 누르세요.
+@id	ui.screen_clip_command_label	캡처 명령
+@id	ui.screen_clip_system_tool	이 컴퓨터의 기본 도구를 사용하려면 비워 두세요: {command}
+@id	ui.screen_clip_no_system_tool	이 컴퓨터에 NoteCraft가 아는 캡처 도구가 없으므로 명령이 필요합니다.
+@id	ui.screen_clip_command_explain	명령이 그림을 저장하는 위치에 {file}을(를) 넣으세요. 명령이 끝나면 NoteCraft가 그 파일을 읽습니다. {file}이(가) 없으면 NoteCraft는 명령이 클립보드에 그림을 넣을 때까지 기다립니다.
+@id	ui.screen_clip_save	저장
+@id	ui.screen_clip_save_and_clip	저장 후 캡처
+@id	ui.screen_clip_command_saved	캡처 명령을 저장했습니다.
+@id	ui.playback_pause	일시 중지
+@id	ui.playback_play	재생
+@id	ui.playing_recording	{name}을(를) {time}부터 재생하는 중
+@id	ui.record_audio	오디오\n녹음
+@id	ui.record_audio_tip	마이크로 녹음하여 이 페이지 옆의 파일로 저장
+@id	ui.record_video	비디오 녹화
+@id	ui.record_video_now	카메라로 비디오 녹화
+@id	ui.record_video_tip	카메라로 녹화하여 이 페이지 옆의 파일로 저장
+@id	ui.recording_audio_already	이미 오디오를 녹음하고 있습니다. 먼저 중지하세요.
+@id	ui.recording_audio_now	오디오 녹음 중
+@id	ui.recording_audio_started	오디오를 녹음하는 중입니다. 지금 작성하는 메모는 녹음의 이 시점에 연결됩니다.
+@id	ui.recording_cannot_play	여기서 이 녹음을 재생할 수 없음: {error}
+@id	ui.recording_cannot_start	녹음을 시작할 수 없음: {error}
+@id	ui.recording_desktop_required	녹음은 NoteCraft 데스크톱 앱이 필요합니다. 여기서는 기기 자체 앱으로 녹음한 후 파일을 페이지에 첨부하세요.
+@id	ui.recording_missing	이 메모를 작성하는 동안 녹음한 파일이 더 이상 페이지 옆에 없습니다.
+@id	ui.recording_needs_an_editable_page	녹음하려면 편집할 수 있는 페이지를 여세요.
+@id	ui.recording_nothing	녹음된 내용 없음
+@id	ui.recording_nothing_kept	녹음된 내용이 없어 페이지는 변경되지 않았습니다: {error}
+@id	ui.recording_opening_microphone	마이크를 여는 중
+@id	ui.recording_pause	일시 중지
+@id	ui.recording_paused	일시 중지됨
+@id	ui.recording_resume	다시 시작
+@id	ui.recording_saved	{name}에 {length} 녹음함
+@id	ui.recording_saved_page_changed	페이지 옆의 {name}에 녹음했습니다. 해당 페이지가 더 이상 열려 있지 않아 링크를 추가하지 않았습니다.
+@id	ui.recording_saving	녹음을 저장하는 중
+@id	ui.recording_stop	중지
+@id	ui.recording_stopped_by_error	녹음 중지됨: {error}. 그 전까지 녹음된 {length}은(는) 보관되고 페이지에 연결되었습니다.
+@id	ui.recording_title	녹음
+@id	ui.recording_untitled	녹음
+@id	ui.recording_video_already	이미 비디오를 녹화하고 있습니다. 먼저 중지하세요.
+@id	ui.recording_video_now	비디오 녹화 중
+@id	ui.recording_video_started	비디오를 녹화하는 중입니다. 지금 작성하는 메모는 녹화의 이 시점에 연결됩니다.
+@id	ui.video_bad_command	이 명령에 닫히지 않은 따옴표가 있습니다.
+@id	ui.video_cannot_run	{program}을(를) 실행할 수 없음: {error}
+@id	ui.video_command_explain	이 컴퓨터의 카메라와 마이크로 FFmpeg를 사용하려면 비워 두세요. 명령이 비디오를 저장하는 위치에 {file}을(를) 넣으세요. 중지를 누르면 NoteCraft가 명령을 중지합니다.
+@id	ui.video_command_label	녹화 명령
+@id	ui.video_command_needs_file	명령에는 비디오를 저장하는 위치에 {file}이(가) 있어야 합니다.
+@id	ui.video_command_save	저장
+@id	ui.video_command_save_and_record	저장 후 녹화
+@id	ui.video_command_saved	녹화 명령을 저장했습니다.
+@id	ui.video_join_failed	FFmpeg가 녹화된 부분을 합치지 못했습니다.
+@id	ui.video_no_camera	카메라를 찾을 수 없습니다.
+@id	ui.online_picture_title	온라인 그림
+@id	ui.online_picture_address	그림의 웹 주소
+@id	ui.online_picture_bad_address	그림을 가져올 수 있는 웹 주소가 아닙니다. 웹 주소는 https://로 시작하고 사이트 이름을 포함합니다.
+@id	ui.online_picture_explain	NoteCraft는 삽입을 누를 때 그림을 한 번 가져와 페이지 옆에 사본을 보관하므로, 이후에는 오프라인에서도 페이지가 열립니다.
+@id	ui.online_picture_fetching	그림을 가져오는 중...
+@id	ui.online_picture_failed	그림을 가져올 수 없음: {why}
+@id	ui.online_picture_not_a_picture	해당 주소는 NoteCraft가 표시할 수 있는 그림(PNG, JPEG, GIF, WebP, BMP, SVG 또는 JPEG XL)이 아닙니다.
+@id	ui.online_picture_too_large	그림이 40MB보다 커서 삽입하지 않았습니다.
+@id	ui.camera_picture_taking	카메라로 사진을 찍는 중...
+@id	ui.camera_picture_no_ffmpeg	카메라에서 가져오기는 FFmpeg로 사진을 찍지만 FFmpeg가 설치되어 있지 않습니다. FFmpeg를 설치하거나, 카메라 앱으로 사진을 찍은 후 파일에서 가져오기를 사용하세요.
+@id	ui.camera_picture_failed	카메라가 사진을 찍지 못했습니다: {why}
+@id	ui.picture_on_its_way	이미 그림을 페이지에 넣는 중입니다.
+@id	ui.picture_not_inserted	그림을 삽입하지 않았습니다.
+@id	ui.picture_source_desktop_required	여기서는 기기 자체 앱으로 그림을 찍거나 저장한 후 그림 > 파일에서 가져오기를 사용하세요.
+@id	ui.translate	번역
+@id	ui.translate_tip	선택한 단어나 페이지 전체를 다른 언어로 번역합니다. 번역 서비스를 선택하고 번역을 누르기 전에는 아무것도 전송되지 않습니다.
+@id	ui.translate_selection	선택 영역 번역
+@id	ui.translate_page	페이지 번역
+@id	ui.translate_title_selection	선택한 단어 번역
+@id	ui.translate_title_paragraph	이 단락 번역
+@id	ui.translate_title_page	이 페이지 번역
+@id	ui.translate_into	대상 언어
+@id	ui.translate_service	번역 서비스
+@id	ui.translate_service_hint	예: https://translate.example.org
+@id	ui.translate_key	키 (서비스에서 요구하는 경우)
+@id	ui.translate_no_service	NoteCraft에는 자체 번역 서비스가 없습니다. 공개 서비스나 직접 운영하는 서비스 등 LibreTranslate처럼 작동하는 서비스의 주소를 입력하세요.
+@id	ui.translate_service_bad	단어를 보낼 수 있는 주소가 아닙니다. https://를 사용하거나, 이 컴퓨터의 서비스라면 http://를 사용하세요.
+@id	ui.translate_will_send	번역을 누르면 이 단어가 {host}에만 전송됩니다. 번역 결과로 무엇을 할지 선택하기 전에는 아무것도 변경되지 않습니다.
+@id	ui.translate_send	{host}에 보내서 번역
+@id	ui.translate_busy	번역하는 중...
+@id	ui.translate_preview	번역
+@id	ui.translate_replace	선택 영역 바꾸기
+@id	ui.translate_insert_below	아래에 삽입
+@id	ui.translate_copy	복사
+@id	ui.translate_make_page	번역된 페이지 만들기
+@id	ui.translate_page_note	선택한 언어로 이 섹션에 페이지 사본이 만들어집니다. 이 페이지는 그대로 유지됩니다.
+@id	ui.translate_nothing	여기에는 번역할 단어가 없습니다.
+@id	ui.translate_service_said	번역 서비스 응답: {why}
+@id	ui.translate_service_odd_answer	번역 서비스가 번역이 아닌 다른 내용으로 응답했습니다.
+@id	ui.translate_service_unreached	번역 서비스에 연결할 수 없음: {why}
+@id	ui.translate_desktop_required	번역은 NoteCraft 데스크톱 버전에서 사용할 수 있습니다.
+@id	ui.translate_page_made	페이지의 번역 사본 "{title}"을(를) 만들었습니다.
+@id	ui.translate_copied	번역이 클립보드에 복사되었습니다.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	단락 바꾸기
+@id	ui.translation_group	번역
+@id	ui.video_player	비디오
+@id	ui.video_player_waits	여기서 비디오를 재생하려면 재생을 누르세요. 그전까지는 아무것도 읽지 않습니다.
+@id	ui.video_player_web_waits	여기서 {host}의 비디오를 재생하려면 재생을 누르세요. 그전까지는 아무것도 가져오지 않습니다.
+@id	ui.video_player_position	비디오의 현재 위치입니다. 끌어서 다른 시점으로 이동하세요.
+@id	ui.video_player_silent	소리 없음: 비디오에 소리가 없거나, FFmpeg와 함께 제공되는 FFplay를 찾을 수 없습니다.
+@id	ui.video_player_outside	NoteCraft 밖에서 열기
+@id	ui.video_player_needs_ffmpeg	NoteCraft에서 비디오를 재생하려면 FFmpeg가 필요하지만 설치되어 있지 않습니다. FFmpeg를 설치하거나 NoteCraft 밖에서 비디오를 여세요.
+@id	ui.video_player_unreadable	FFmpeg가 이 비디오를 읽을 수 없습니다.
+@id	ui.video_no_recorder	NoteCraft는 FFmpeg로 비디오를 녹화하지만 FFmpeg가 설치되어 있지 않습니다. FFmpeg를 설치하거나 아래에 녹화 명령을 입력하세요.
+@id	ui.video_recorder_stopped	비디오 녹화기가 스스로 중지되었습니다.
+@id	ui.video_recording_command	녹화 명령...
+@id	ui.ink_to_text	잉크를 텍스트로
+@id	ui.ink_to_text_2	잉크를\n텍스트로
+@id	ui.ink_to_text_tip	선택한 필기를 편집할 수 있는 텍스트로 바꿉니다. 먼저 텍스트를 확인하며, 삽입하기 전까지 잉크는 그대로 남습니다.
+@id	ui.ink_to_text_insert	텍스트 삽입
+@id	ui.ink_to_text_review	텍스트를 확인하고 수정하거나, 필기 내용을 직접 입력하세요. 텍스트를 삽입하기 전까지 잉크는 그대로 남습니다.
+@id	ui.ink_to_text_none_found	이 필기에서 인식된 텍스트가 없습니다.
+@id	ui.ink_to_text_language	영어, 프랑스어, 스페인어 등 라틴 문자 필기를 이 컴퓨터에서 읽습니다. 아무것도 업로드되지 않습니다.
+@id	ui.ink_to_text_no_writing	읽을 필기가 없습니다. 형광펜은 필기로 읽지 않습니다.
+@id	ui.ink_to_text_pick_up_first	먼저 선택 또는 올가미 선택으로 필기를 선택한 후 잉크를 텍스트로를 선택하세요.
+@id	ui.ink_to_text_inserted	필기가 텍스트로 바뀌었습니다. 실행 취소하면 잉크가 돌아옵니다.
+@id	ui.ink_to_text_cannot_draw	읽을 수 있도록 필기를 준비하지 못했습니다: {error}
+@id	ui.ink_to_math	잉크를 수식으로
+@id	ui.ink_to_math_2	잉크를\n수식으로
+@id	ui.ink_to_math_tip	선택한 손글씨 수식을 편집할 수 있는 수식으로 바꿉니다. 먼저 확인하고 수정하며, 삽입하기 전까지 잉크는 그대로 남습니다.
+@id	ui.ink_to_math_insert	수식 삽입
+@id	ui.ink_to_math_review	TeX로 작성된 수식을 확인하고 잘못 읽은 기호를 수정하거나 직접 입력하세요. 수식을 삽입하기 전까지 잉크는 그대로 남습니다.
+@id	ui.ink_to_math_preview	표시될 모양:
+@id	ui.ink_to_math_nothing_yet	여기에 표시하려면 위에 수식을 입력하세요.
+@id	ui.ink_to_math_inserted	필기가 수식으로 바뀌었습니다. 실행 취소하면 잉크가 돌아옵니다.
+@id	ui.ink_to_math_language	손으로 쓴 문자, 숫자, 기호를 이 컴퓨터에서 읽습니다. 분수, 근호 등의 배치는 TeX로 작성하세요. 아무것도 업로드되지 않습니다.
+@id	ui.attach_page_changed	파일을 추가하기 전에 다른 페이지가 열렸습니다. 해당 페이지를 열고 파일을 다시 추가하세요.
+@id	ui.search_in_handwriting	필기에서: {words}
 @id	ui.browse_new_folder	새 폴더
 @id	ui.page_menu_date_and_time	날짜 및 시간
 @id	ui.page_menu_attach_a_file	파일 첨부
@@ -849,3 +2305,20 @@
 @id	ui.date_time_format_invalid	잘못된 형식
 @id	ui.date_time_format_save	형식 저장
 @id	ui.date_time_formats	날짜 및 시간 형식
+@id	ui.save_pens_for_other_devices	다른 기기용으로 펜 저장
+@id	ui.load_saved_pens	저장된 펜 불러오기
+@id	ui.saved_the_pens_to_the_notebooks_folder	노트북 폴더에 펜을 저장했습니다.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	노트북 폴더에서 펜을 불러왔습니다.
+@id	ui.the_pens_could_not_be_saved	펜을 저장할 수 없음: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	노트북 폴더에 저장된 펜이 없습니다.
+@id	ui.the_saved_pens_could_not_be_read	저장된 펜을 읽을 수 없어 현재 펜은 변경되지 않았습니다.
+@id	ui.save_pens_tip	펜을 노트북 폴더에 보관하여, 동기화 폴더를 통해 다른 기기에서도 사용할 수 있게 합니다
+@id	ui.load_saved_pens_tip	현재 펜을 노트북 폴더에 저장된 펜으로 바꿉니다
+@id	ui.cloud_storage	클라우드 저장소
+@id	ui.cloud_storage_explainer	클라우드 폴더에 보관된 노트북은 해당 서비스 제공업체의 앱으로 동기화되며, 같은 폴더가 있는 모든 기기에서 열 수 있습니다. NoteCraft는 OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive를 찾습니다.
+@id	ui.no_cloud_folder_found	이 컴퓨터에서 클라우드 폴더를 찾을 수 없습니다. 서비스 제공업체의 데스크톱 앱을 설치하거나, 동기화 도구가 감시하는 폴더를 찾아보세요.
+@id	ui.new_notebook_in_name	{name}에 새 노트북
+@id	ui.open_from_name	{name}에서 열기
+@id	ui.stored_in_name	{name}에 저장됨
+@id	ui.cloud_notebooks_info	클라우드 폴더(OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive)에 있는 노트북은 해당 서비스 제공업체의 앱으로 동기화됩니다. NoteCraft 자체는 아무것도 업로드하지 않습니다.
+@id	ui.new_notebook_goes_in_folder	노트북이 {folder}에 만들어집니다.
