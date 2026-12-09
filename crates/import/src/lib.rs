@@ -14,6 +14,7 @@ pub mod convert;
 pub mod discover;
 mod file_data;
 mod ink;
+pub mod joplin;
 pub mod notebook;
 pub mod package;
 #[cfg(not(target_arch = "wasm32"))]
@@ -717,7 +718,7 @@ fn add_block(converted: &mut convert::Converted, block: Block) {
 
 /// Whether most of a page's paragraphs read right to left, which is how the page is marked.
 /// Each paragraph decides by its first strong letter; the title counts as one more.
-fn reads_right_to_left(title: &str, blocks: &[Block]) -> bool {
+pub(crate) fn reads_right_to_left(title: &str, blocks: &[Block]) -> bool {
     let (mut rtl, mut all) = (0usize, 0usize);
     let mut count = |text: &str| {
         if text.chars().any(char::is_alphabetic) {

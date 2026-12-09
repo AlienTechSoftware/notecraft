@@ -1,0 +1,342 @@
+use notecraft_import::Existing;
+use notecraft_import::joplin::{JoplinOptions, import_jex};
+use notecraft_model::{NodeKind, PageFormat};
+use notecraft_store::testing::TempDir;
+use notecraft_store::tree::{child_dirs, page_file, read_node};
+use std::fs::{self, File};
+use std::path::Path;
+use tar::{Builder, Header};
+
+fn append_tar_bytes(builder: &mut Builder<File>, path: &str, bytes: &[u8]) {
+    let mut header = Header::new_gnu();
+    header.set_size(bytes.len() as u64);
+    header.set_mode(0o644);
+    header.set_cksum();
+    builder.append_data(&mut header, path, bytes).expect("append tar entry");
+}
+
+fn joplin_folder(id: &str, title: &str, parent_id: &str) -> String {
+    format!("{title}\n\nid: {id}\nparent_id: {parent_id}\ntype_: 2\n")
+}
+
+fn joplin_note(id: &str, title: &str, body: &str, parent_id: &str, is_todo: u8, todo_completed: u64) -> String {
+    format!(
+        "{title}\n\n{body}\n\nid: {id}\nparent_id: {parent_id}\nis_todo: {is_todo}\ntodo_completed: {todo_completed}\nmarkup_language: 1\ntype_: 1\n"
+    )
+}
+
+fn joplin_resource(id: &str, title: &str, filename: &str, ext: &str, mime: &str) -> String {
+    format!("{title}\n\nid: {id}\nmime: {mime}\nfilename: {filename}\nfile_extension: {ext}\ntype_: 4\n")
+}
+
+fn joplin_tag(id: &str, title: &str) -> String {
+    format!("{title}\n\nid: {id}\ntype_: 5\n")
+}
+
+fn joplin_note_tag(id: &str, note_id: &str, tag_id: &str) -> String {
+    format!("\n\nid: {id}\nnote_id: {note_id}\ntag_id: {tag_id}\ntype_: 6\n")
+}
+
+fn write_sample_jex(path: &Path) {
+    let file = File::create(path).expect("create jex");
+    let mut builder = Builder::new(file);
+
+    let f_work = "11111111111111111111111111111111";
+    let f_proj = "22222222222222222222222222222222";
+    let n_kickoff = "33333333333333333333333333333333";
+    let n_todo = "44444444444444444444444444444444";
+    let r_png = "55555555555555555555555555555555";
+    let r_txt = "66666666666666666666666666666666";
+    let t_imp = "77777777777777777777777777777777";
+    let nt_1 = "88888888888888888888888888888888";
+
+    append_tar_bytes(&mut builder, &format!("{f_work}.md"), joplin_folder(f_work, "Work", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{f_proj}.md"), joplin_folder(f_proj, "Projects", f_work).as_bytes());
+
+    let body = "## Agenda\n\n- Review design\n- [x] Confirm scope\n\n![Diagram](:/55555555555555555555555555555555)\n\nSee [Spec](:/66666666666666666666666666666666).\n";
+    append_tar_bytes(&mut builder, &format!("{n_kickoff}.md"), joplin_note(n_kickoff, "Kickoff", body, f_proj, 0, 0).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{n_todo}.md"), joplin_note(n_todo, "Checklist", "Buy cables", f_work, 1, 0).as_bytes());
+
+    append_tar_bytes(&mut builder, &format!("{r_png}.md"), joplin_resource(r_png, "diagram.png", "diagram.png", "png", "image/png").as_bytes());
+    append_tar_bytes(&mut builder, &format!("resources/{r_png}.png"), b"\x89PNG\r\n\x1a\nFAKEPNG");
+
+    append_tar_bytes(&mut builder, &format!("{r_txt}.md"), joplin_resource(r_txt, "spec.txt", "spec.txt", "txt", "text/plain").as_bytes());
+    append_tar_bytes(&mut builder, &format!("resources/{r_txt}.txt"), b"hello spec");
+
+    append_tar_bytes(&mut builder, &format!("{t_imp}.md"), joplin_tag(t_imp, "important").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{nt_1}.md"), joplin_note_tag(nt_1, n_kickoff, t_imp).as_bytes());
+
+    builder.finish().expect("finish jex");
+}
+
+fn find_child(parent: &Path, title: &str, kind: NodeKind) -> Option<std::path::PathBuf> {
+    child_dirs(parent).into_iter().find(|d| read_node(d).is_some_and(|n| n.kind == kind && n.title == title))
+}
+
+#[test]
+fn imports_notebooks_sections_pages_and_resources_in_cmgfm() {
+    let tmp = TempDir::new("joplin_cmgfm");
+    let jex = tmp.path().join("sample.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    write_sample_jex(&jex);
+
+    let mut opts = JoplinOptions::new(&jex, &dest);
+    opts.format = PageFormat::Cmgfm;
+    let report = import_jex(&opts, &mut |_| {}).expect("import jex");
+
+    assert_eq!(report.notebooks_made, 1);
+    assert_eq!(report.sections_imported, 2);
+    assert_eq!(report.pages, 2);
+    assert_eq!(report.images, 1);
+    assert_eq!(report.files, 1);
+
+    let nb = find_child(&dest, "Work", NodeKind::Notebook).expect("Work notebook");
+    let projects = find_child(&nb, "Projects", NodeKind::Section).expect("Projects section");
+    let notes_sec = find_child(&nb, "Notes", NodeKind::Section).expect("Notes section for direct note");
+
+    let kickoff = find_child(&projects, "Kickoff", NodeKind::Page).expect("Kickoff page");
+    let (fmt, page_path) = page_file(&kickoff).expect("page file");
+    assert_eq!(fmt, PageFormat::Cmgfm);
+    let md = fs::read_to_string(&page_path).expect("read md");
+    assert!(md.contains("## Agenda"), "{md}");
+    assert!(md.contains("assets/diagram.png"), "{md}");
+    assert!(md.contains("assets/spec.txt"), "{md}");
+    assert!(!md.contains(":/55555555"), "{md}");
+    assert!(kickoff.join("assets").join("diagram.png").is_file());
+    assert!(kickoff.join("assets").join("spec.txt").is_file());
+
+    let checklist = find_child(&notes_sec, "Checklist", NodeKind::Page).expect("Checklist page");
+    let (_, checklist_path) = page_file(&checklist).expect("checklist file");
+    let checklist_md = fs::read_to_string(&checklist_path).expect("read checklist");
+    assert!(checklist_md.contains("[ ]"), "{checklist_md}");
+}
+
+#[test]
+fn imports_into_html_format() {
+    let tmp = TempDir::new("joplin_html");
+    let jex = tmp.path().join("sample.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    write_sample_jex(&jex);
+
+    let mut opts = JoplinOptions::new(&jex, &dest);
+    opts.format = PageFormat::Html;
+    let report = import_jex(&opts, &mut |_| {}).expect("import html");
+    assert_eq!(report.pages, 2);
+
+    let nb = find_child(&dest, "Work", NodeKind::Notebook).expect("Work notebook");
+    let projects = find_child(&nb, "Projects", NodeKind::Section).expect("Projects section");
+    let kickoff = find_child(&projects, "Kickoff", NodeKind::Page).expect("Kickoff page");
+    let (fmt, page_path) = page_file(&kickoff).expect("page file");
+    assert_eq!(fmt, PageFormat::Html);
+    let html = fs::read_to_string(&page_path).expect("read html");
+    assert!(html.contains("<h2>Agenda</h2>"), "{html}");
+    assert!(html.contains("assets/diagram.png"), "{html}");
+    assert!(html.contains("assets/spec.txt"), "{html}");
+}
+
+#[test]
+fn dry_run_writes_nothing() {
+    let tmp = TempDir::new("joplin_dry");
+    let jex = tmp.path().join("sample.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    write_sample_jex(&jex);
+
+    let mut opts = JoplinOptions::new(&jex, &dest);
+    opts.dry_run = true;
+    let report = import_jex(&opts, &mut |_| {}).expect("dry run");
+    assert_eq!(report.pages, 2);
+    assert!(child_dirs(&dest).is_empty());
+}
+
+#[test]
+fn existing_skip_and_replace_work() {
+    let tmp = TempDir::new("joplin_existing");
+    let jex = tmp.path().join("sample.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    write_sample_jex(&jex);
+
+    let opts = JoplinOptions::new(&jex, &dest);
+    let first = import_jex(&opts, &mut |_| {}).expect("first");
+    assert_eq!(first.pages, 2);
+
+    let mut skip_opts = JoplinOptions::new(&jex, &dest);
+    skip_opts.existing = Existing::Skip;
+    let skipped = import_jex(&skip_opts, &mut |_| {}).expect("skip");
+    assert_eq!(skipped.pages, 0);
+    assert!(!skipped.skipped.is_empty());
+
+    let mut replace_opts = JoplinOptions::new(&jex, &dest);
+    replace_opts.existing = Existing::Replace;
+    let replaced = import_jex(&replace_opts, &mut |_| {}).expect("replace");
+    assert_eq!(replaced.pages, 2);
+    assert_eq!(child_dirs(&dest).len(), 1);
+}
+
+#[test]
+fn missing_jex_returns_error() {
+    let tmp = TempDir::new("joplin_missing");
+    let opts = JoplinOptions::new(tmp.path().join("nope.jex"), tmp.path());
+    assert!(import_jex(&opts, &mut |_| {}).is_err());
+}
+
+#[test]
+fn dry_run_respects_existing_skip_policy() {
+    let tmp = TempDir::new("joplin_dry_skip");
+    let jex = tmp.path().join("sample.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    write_sample_jex(&jex);
+
+    let opts = JoplinOptions::new(&jex, &dest);
+    let first = import_jex(&opts, &mut |_| {}).expect("first");
+    assert_eq!(first.pages, 2);
+
+    let mut dry_skip = JoplinOptions::new(&jex, &dest);
+    dry_skip.dry_run = true;
+    dry_skip.existing = Existing::Skip;
+    let report = import_jex(&dry_skip, &mut |_| {}).expect("dry skip");
+    assert_eq!(report.pages, 0);
+    assert_eq!(report.notebooks_made, 0);
+    assert_eq!(report.skipped.len(), 1);
+}
+
+#[test]
+fn code_blocks_and_inline_code_keep_literal_resource_ids() {
+    let tmp = TempDir::new("joplin_code_literal");
+    let jex = tmp.path().join("code.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+
+    let file = File::create(&jex).expect("create jex");
+    let mut builder = Builder::new(file);
+    let f_id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let n_id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let r_id = "cccccccccccccccccccccccccccccccc";
+    let body =
+        format!("Literal `![x](:/{r_id})` in inline code and [`code_link`](:/{r_id}).\n\n```markdown\n![x](:/{r_id})\n```\n\n![Real](:/{r_id})\n");
+    append_tar_bytes(&mut builder, &format!("{f_id}.md"), joplin_folder(f_id, "CodeTest", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{n_id}.md"), joplin_note(n_id, "Note", &body, f_id, 0, 0).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{r_id}.md"), joplin_resource(r_id, "diagram.png", "diagram.png", "png", "image/png").as_bytes());
+    append_tar_bytes(&mut builder, &format!("resources/{r_id}.png"), b"\x89PNG\r\n\x1a\nFAKEPNG");
+    builder.finish().expect("finish");
+
+    let mut opts = JoplinOptions::new(&jex, &dest);
+    opts.format = PageFormat::Cmgfm;
+    let report = import_jex(&opts, &mut |_| {}).expect("import");
+    assert_eq!(report.images, 1);
+
+    let nb = find_child(&dest, "CodeTest", NodeKind::Notebook).expect("nb");
+    let sec = find_child(&nb, "Notes", NodeKind::Section).expect("sec");
+    let page = find_child(&sec, "Note", NodeKind::Page).expect("page");
+    let (_, page_path) = page_file(&page).expect("page file");
+    let md = fs::read_to_string(&page_path).expect("read md");
+    assert!(md.contains(&format!("`![x](:/{r_id})`")), "{md}");
+    assert!(md.contains("[`code_link`](assets/diagram.png)"), "{md}");
+    assert!(md.contains(&format!("```markdown\n![x](:/{r_id})\n```")), "{md}");
+    assert!(md.contains("![Real](assets/diagram.png)"), "{md}");
+}
+
+#[test]
+fn missing_resource_blob_is_counted_while_note_link_is_not() {
+    let tmp = TempDir::new("joplin_missing_res");
+    let jex = tmp.path().join("missing_res.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+
+    let file = File::create(&jex).expect("create jex");
+    let mut builder = Builder::new(file);
+    let f_id = "11111111111111111111111111111111";
+    let n_id = "22222222222222222222222222222222";
+    let r_missing = "33333333333333333333333333333333";
+    let n_other = "44444444444444444444444444444444";
+    let body = format!("[Broken](:/{r_missing}) and [Other note](:/{n_other})\n");
+    append_tar_bytes(&mut builder, &format!("{f_id}.md"), joplin_folder(f_id, "ResTest", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{n_id}.md"), joplin_note(n_id, "Links", &body, f_id, 0, 0).as_bytes());
+    append_tar_bytes(
+        &mut builder,
+        &format!("{r_missing}.md"),
+        joplin_resource(r_missing, "lost.pdf", "lost.pdf", "pdf", "application/pdf").as_bytes(),
+    );
+    builder.finish().expect("finish");
+
+    let opts = JoplinOptions::new(&jex, &dest);
+    let report = import_jex(&opts, &mut |_| {}).expect("import");
+    assert_eq!(report.missing_resources, 1);
+}
+
+#[test]
+fn root_folder_matching_archive_stem_and_orphan_notes_do_not_collide() {
+    let tmp = TempDir::new("joplin_same_stem");
+    let jex = tmp.path().join("sample.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+
+    let file = File::create(&jex).expect("create jex");
+    let mut builder = Builder::new(file);
+    let f_id = "11111111111111111111111111111111";
+    let n1 = "22222222222222222222222222222222";
+    let n2 = "33333333333333333333333333333333";
+    append_tar_bytes(&mut builder, &format!("{f_id}.md"), joplin_folder(f_id, "sample", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{n1}.md"), joplin_note(n1, "InFolder", "hello", f_id, 0, 0).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{n2}.md"), joplin_note(n2, "Orphan", "world", "", 0, 0).as_bytes());
+    builder.finish().expect("finish");
+
+    let opts = JoplinOptions::new(&jex, &dest);
+    let report = import_jex(&opts, &mut |_| {}).expect("import");
+    assert_eq!(report.notebooks_made, 2);
+    assert_eq!(report.pages, 2);
+    assert!(report.skipped.is_empty());
+    assert_eq!(child_dirs(&dest).len(), 2);
+}
+
+#[test]
+fn cancelled_replace_preserves_original_notebook() {
+    let tmp = TempDir::new("joplin_cancel_replace");
+    let jex = tmp.path().join("sample.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    write_sample_jex(&jex);
+
+    let first = import_jex(&JoplinOptions::new(&jex, &dest), &mut |_| {}).expect("first");
+    assert_eq!(first.pages, 2);
+
+    let orig_nb = find_child(&dest, "Work", NodeKind::Notebook).expect("orig Work");
+    let orig_id = read_node(&orig_nb).expect("orig node").id;
+    let projects = find_child(&orig_nb, "Projects", NodeKind::Section).expect("orig Projects");
+    let kickoff = find_child(&projects, "Kickoff", NodeKind::Page).expect("orig Kickoff");
+    let (_, kickoff_path) = page_file(&kickoff).expect("orig kickoff file");
+    let mut sentinel_html = fs::read_to_string(&kickoff_path).expect("read kickoff");
+    sentinel_html.push_str("\n<!-- SENTINEL_ORIGINAL_CONTENT -->\n");
+    fs::write(&kickoff_path, &sentinel_html).expect("write sentinel");
+
+    let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let cancel_in_cb = std::sync::Arc::clone(&cancel);
+    let mut replace_opts = JoplinOptions::new(&jex, &dest);
+    replace_opts.existing = Existing::Replace;
+    replace_opts.cancelled = Some(cancel);
+
+    let report = import_jex(&replace_opts, &mut |ev| {
+        if matches!(ev, notecraft_import::joplin::JoplinEvent::Note { .. }) {
+            cancel_in_cb.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    })
+    .expect("cancelled replace");
+    assert!(report.cancelled);
+    assert_eq!(report.notebooks_made, 0);
+    assert_eq!(report.sections_imported, 0);
+    assert_eq!(report.pages, 0);
+
+    // Original Work notebook must still exist with its original ID and sentinel content.
+    let after_nb = find_child(&dest, "Work", NodeKind::Notebook).expect("Work after cancel");
+    assert_eq!(read_node(&after_nb).expect("after node").id, orig_id);
+    let after_projects = find_child(&after_nb, "Projects", NodeKind::Section).expect("Projects after cancel");
+    let after_kickoff = find_child(&after_projects, "Kickoff", NodeKind::Page).expect("Kickoff after cancel");
+    let (_, after_kickoff_path) = page_file(&after_kickoff).expect("after kickoff file");
+    let after_content = fs::read_to_string(&after_kickoff_path).expect("read after kickoff");
+    assert!(after_content.contains("SENTINEL_ORIGINAL_CONTENT"), "{after_content}");
+    assert_eq!(child_dirs(&dest).len(), 1);
+}
