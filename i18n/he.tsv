@@ -68,6 +68,37 @@
 @id	ui.auto	אוטומטי
 @id	ui.automatic_system_language	אוטומטי (שפת המערכת)
 @id	ui.back	חזרה
+@id	ui.all_backups	כל הגיבויים
+@id	ui.back_up_automatically	גבה אוטומטית
+@id	ui.back_up_now	גבה כעת
+@id	ui.backed_up_n_notebooks	מספר המחברות שגובו: {n}.
+@id	ui.backed_up_n_notebooks_failed	מספר המחברות שגובו: {n}. לא ניתן היה לגבות חלק מהמחברות: {why}
+@id	ui.backed_up_old_ones_not_removed	מספר המחברות שגובו: {n}, אך לא ניתן היה להסיר גיבויים ישנים: {why}
+@id	ui.backing_up	מתבצע גיבוי...
+@id	ui.backup_choose_a_folder_first	יש לבחור תחילה תיקיית גיבויים. עד לבחירה לא יתבצע גיבוי.
+@id	ui.backup_detail	{when}. דפים: {pages}. גודל: {size}.
+@id	ui.backup_every_hours	מרווח בין גיבויים (בשעות):
+@id	ui.backup_folder	תיקיית הגיבויים
+@id	ui.backup_keep	מספר הגיבויים לשמירה לכל מחברת:
+@id	ui.backup_page_not_saved	לא ניתן היה לשמור את הדף הפתוח, ולכן לא התבצע גיבוי. יש לשמור את הדף ולנסות שוב לגבות.
+@id	ui.backup_restored_a_copy	עותק שוחזר: {path}
+@id	ui.backups	גיבויים
+@id	ui.backups_back_to_info	חזרה למידע
+@id	ui.backups_explainer	גיבוי הוא עותק של מחברת שלמה: הדפים שלה בכל אחת מתבניות הקובץ הנתמכות, הקבצים שלהם, הדיו והגרסאות השמורות. הגיבויים נשמרים בתיקייה שתבחר. הגיבויים הישנים ביותר נמחקים כשמספר הגיבויים עולה על הכמות שנקבעה לשמירה. בעת שחזור נוצר עותק לצד ההערות הקיימות, מבלי לדרוס אותן.
+@id	ui.backups_info_explainer	שמור עותקים מתוארכים של המחברות בתיקייה שתבחר, ושחזר מהם דפים או מקטעים.
+@id	ui.backups_not_in_the_browser	הגיבויים נוצרים באפליקציית שולחן העבודה. בדפדפן אפשר לשמור את ההערות באמצעות ייצוא.
+@id	ui.choose_the_backup_folder	בחירת תיקיית הגיבויים
+@id	ui.look_inside_title	עיון בתוכן של {title}
+@id	ui.open_backups	פתח גיבויים
+@id	ui.refresh	רענן
+@id	ui.restore_a_copy	שחזר עותק
+@id	ui.restore_a_copy_explainer	שחזור עותק מחזיר את הדף, המקטע או הקבוצה למחברת המקורית ומוסיף את העותק בסוף הרשימה במיקומו המקורי. התוכן הקיים אינו משתנה. לשם המקטע או הקבוצה מתווסף תאריך הגיבוי.
+@id	ui.restore_a_copy_of_title	העתק את {title} בחזרה למחברת
+@id	ui.restore_as_a_new_notebook	שחזר כמחברת חדשה
+@id	ui.there_are_no_backups_yet	אין עדיין גיבויים בתיקייה זו.
+@id	ui.this_backup_has_no_sections_or_pages	אין בגיבוי זה מקטעים או דפים.
+@id	ui.title_as_it_was_on_when	{title}, כפי שהייתה ב-{when}
+@id	ui.untitled_page	דף ללא כותרת
 @id	ui.back_to_the_notebook	חזרה למחברת
 @id	ui.back_to_the_page_before_alt_left	חזרה לדף הקודם (Alt+Left)
 @id	ui.basic_text	טקסט בסיסי
@@ -849,3 +880,29 @@
 @id	ui.date_time_format_invalid	תבנית לא תקינה
 @id	ui.date_time_format_save	שמירת תבניות
 @id	ui.date_time_formats	תבניות תאריך ושעה
+@id	ui.browse_access_note	עדיין לא ניתנה ל-NoteCraft גישה לאחסון המשותף של הטלפון, ולכן אפשר לקרוא רק את התיקיות של NoteCraft. כדי לפתוח מחברות שנשמרות בכל מקום, למשל בתיקייה מסונכרנת, יש לאפשר גישה לכל הקבצים.
+@id	ui.browse_allow_access	אפשר גישה…
+@id	ui.browse_empty	אין כאן פריטים.
+@id	ui.browse_unreadable	לא ניתן לקרוא את התיקייה הזו: {error}
+@id	ui.browse_up	למעלה
+@id	ui.browse_use_this_folder	בחר תיקייה זו
+@id	ui.notebook_storage	אחסון מחברות
+@id	ui.local_notebook	מחברת מקומית
+@id	ui.stored_in_name	מאוחסנת ב-{name}
+@id	ui.cloud_storage	אחסון בענן
+@id	ui.cloud_storage_explainer	מחברת שנשמרת בתיקיית ענן מסונכרנת באמצעות האפליקציה של ספק השירות, וכל מכשיר שמסנכרן את אותה תיקייה יכול לפתוח אותה. NoteCraft מזהה תיקיות של OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud ו-iCloud Drive.
+@id	ui.no_cloud_folder_found	לא נמצאה במחשב הזה תיקיית ענן. התקינו את אפליקציית שולחן העבודה של ספק השירות, או בחרו תיקייה כלשהי שתוכנת הסנכרון שלכם מסנכרנת.
+@id	ui.cloud_notebooks_info	מחברת שנשמרת בתיקיית ענן (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud או iCloud Drive) מסונכרנת באמצעות האפליקציה של ספק השירות. NoteCraft עצמה אינה מעלה דבר.
+@id	ui.choose	בחר…
+@id	ui.folder	תיקייה
+@id	ui.this_notebook	מחברת זו
+@id	ui.this_section	מקטע זה
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	יש לפתוח תחילה דף. האפשרות „שמירת עותק” מעתיקה את הדף, את המקטע שלו או את המחברת כולה.
+@id	ui.copy_into_this_folder	העתקה לתיקייה זו
+@id	ui.could_not_save_the_copy_why	לא ניתן לשמור את העותק: {why}
+@id	ui.save_a_copy	שמירת עותק
+@id	ui.save_the_copy	שמור את העותק
+@id	ui.saved_a_copy_in_path	העותק נשמר ב-{path}
+@id	ui.scope_title	{scope}: {title}
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	העותק הוא תיקייה נפרדת, ובה קובצי הדף, התמונות והדיו, אך לא הגרסאות השמורות או סל המיחזור. המחברת המקורית נשארת פתוחה וללא שינוי.
+@id	ui.what_to_copy	מה להעתיק
