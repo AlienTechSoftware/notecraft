@@ -15603,6 +15603,8 @@ impl NoteCraftApp {
                             });
                             if press_in_page && !ink_owns_canvas {
                                 ed.across = None;
+                                let anchor = pageedit::carried_drag_anchor_id(ui.ctx());
+                                ui.data_mut(|data| data.remove::<(usize, usize)>(anchor));
                             }
                             // A page without a saved arrangement is one responsive sheet of
                             // text. Keep its default box aligned with the available page width.
@@ -15643,6 +15645,7 @@ impl NoteCraftApp {
                                     if hide_title { "" } else { &shown_title },
                                     zoom_scale,
                                     snap,
+                                    self.page_scroll_strip,
                                 )
                             };
                             moved.changed.columns |= group_columns;
@@ -22468,13 +22471,13 @@ mod literal_formatting_tests {
             let text = pageedit::caret_text(&ed.blocks[0]);
             ed.caret = Some(pageedit::Caret { block: 0, text, ..Default::default() });
             let range = (0, words.chars().count());
-            app.link_in_caret_line(0, None, range, words, Some("https://example.com/a path(test)"));
+            app.link_in_caret_line(0, None, range, words, Some("https://example.com/a path\u{00a0}(test)"));
             let ed = app.editor.as_ref().expect("editor");
             let Block::Paragraph(spans, _) = &ed.blocks[0] else { panic!("paragraph") };
             assert!(
                 spans
                     .iter()
-                    .any(|span| { span.text == words && span.bold && span.link.as_deref() == Some("https://example.com/a%20path%28test%29") }),
+                    .any(|span| { span.text == words && span.bold && span.link.as_deref() == Some("https://example.com/a%20path%C2%A0%28test%29") }),
                 "{format:?}: {spans:?}"
             );
         }

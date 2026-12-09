@@ -6460,7 +6460,9 @@ fn a_click_on_open_paper_far_down_the_page_starts_a_box() {
     let origin = state["origin"][1].as_f64().unwrap_or(0.0);
     assert!(origin < origin_before - page.height() as f64, "scrolled more than a view down the page: {origin_before} -> {origin}");
     let boxes_before = state["containers"].as_array().map_or(0, Vec::len);
-    notecraft_ui_egui::containers::select_boxes(&h.ctx, std::path::Path::new(&dir), &[0]);
+    // The control response strips the Windows verbatim prefix, but the editor uses the canonical path.
+    let page_dir = std::fs::canonicalize(&dir).expect("canonical page path");
+    notecraft_ui_egui::containers::select_boxes(&h.ctx, &page_dir, &[0]);
     settle(&mut h);
     assert_eq!(look_at(&mut h).pointer("/page/selectedContainer").and_then(Value::as_u64), Some(0), "the existing box is selected");
     let spot = json!({"x": page.min.x + 200.0, "y": page.center().y});
@@ -6790,7 +6792,12 @@ fn the_page_scroll_bar_works_while_the_select_tool_is_active() {
     let scrolled = origin_y(&mut h);
     assert!(scrolled < start - 100.0, "Typing mode scrolls the page from the bar: {start} -> {scrolled}");
 
+    let page_dir = std::fs::canonicalize(&dir).expect("canonical page path");
+    notecraft_ui_egui::containers::select_boxes(&h.ctx, &page_dir, &[0]);
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["page"]["selectedContainer"], json!(0), "the box is selected before scrolling");
     click_bar(&mut h, top);
+    assert_eq!(look_at(&mut h)["page"]["selectedContainer"], json!(0), "using the scrollbar keeps the box selected");
     let back = origin_y(&mut h);
     assert!((back - start).abs() < 2.0, "Typing mode returns the page to its top: {start} -> {back}");
 
@@ -7837,8 +7844,14 @@ fn a_box_that_is_copied_and_pasted_comes_back_as_it_was() {
     let markdown = notecraft_formats::render::blocks_to_markdown(&blocks);
     assert!(markdown.contains("# Copy me") && markdown.contains("mermaid"), "the box as Markdown: {markdown}");
 
-    // A new box on the open paper to the right, and paste into it.
-    ask(&mut h, "ui.click", json!({"x": ox + 600.0, "y": oy + 120.0})).expect("start a box on the open paper");
+    // The first click on open paper dismisses the copied box; the second starts a new one.
+    let paper = json!({"x": ox + 600.0, "y": oy + 120.0});
+    ask(&mut h, "ui.click", paper.clone()).expect("deselect the copied box");
+    settle(&mut h);
+    let deselected = look_at(&mut h);
+    assert!(deselected["page"]["selectedContainer"].is_null(), "the copied box is deselected: {deselected}");
+    assert!(deselected["page"]["caret"].is_null(), "deselecting did not create a box: {deselected}");
+    ask(&mut h, "ui.click", paper).expect("start a box on the open paper");
     settle(&mut h);
     let started = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"].clone();
     assert!(started["caret"] != Value::Null, "the new box has the caret: {started}");
@@ -12167,6 +12180,46 @@ fn editor_review_fixes_drag_from_an_inactive_paragraph_then_highlight() {
         let body = notecraft_store::page::load_page(page).expect("load").body;
         assert!(body.contains("background-color: #ffff00"), "html={html}: selected text must be highlighted: {body}");
     }
+}
+
+/// A carried backwards drag keeps the original visible anchor across mixed marks.
+#[test]
+fn editor_review_fixes_drag_keeps_the_anchor_in_mixed_marks() {
+    fn text_shape(shape: &egui::Shape) -> Option<&egui::epaint::TextShape> {
+        match shape {
+            egui::Shape::Text(text) if text.galley.text() == "abcdef" => Some(text),
+            egui::Shape::Vec(shapes) => shapes.iter().find_map(text_shape),
+            _ => None,
+        }
+    }
+
+    let (_t, app, s) = sample_app("ui-mixed-mark-drag");
+    let mut h = harness(app, LIGHT);
+    notecraft_store::page::save_body(&s.html_page, "<p><b>ab<i>cd</i>ef</b></p><p>Caret starts here</p>").expect("fixture");
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("focus another paragraph");
+    settle(&mut h);
+
+    let text = h.output().shapes.iter().find_map(|shape| text_shape(&shape.shape)).expect("painted mixed-mark words");
+    let point = |at| {
+        let local = text.galley.pos_from_cursor(egui::text::CCursor::new(at)).center() + text.pos.to_vec2();
+        json!({"x": local.x, "y": local.y})
+    };
+    let (start, midpoint, end) = (point(5), point(3), point(1));
+    ask(&mut h, "ui.press", start).expect("press between e and f");
+    pump(&mut h);
+    ask(&mut h, "ui.move", midpoint).expect("start dragging to the left");
+    pump(&mut h);
+    ask(&mut h, "ui.move", end.clone()).expect("drag between a and b");
+    pump(&mut h);
+    ask(&mut h, "ui.release", end).expect("release the selection");
+    settle(&mut h);
+
+    let caret = &look_at(&mut h)["page"]["caret"];
+    assert_eq!(caret["text"], "abcdef");
+    assert_eq!(caret["anchor"], 5, "the press between e and f is the selection anchor: {caret}");
+    assert_eq!(caret["at"], 1, "the selection reaches between a and b: {caret}");
 }
 
 /// With no caret placed, choosing a font from the list still changes the font box (OneNote applies

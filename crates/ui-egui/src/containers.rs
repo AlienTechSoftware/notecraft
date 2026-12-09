@@ -364,6 +364,7 @@ pub fn show(
     shown_title: &str,
     zoom: f32,
     snap: Option<f32>,
+    scrollbar: Option<Rect>,
 ) -> Moved {
     let mut out = Moved::default();
     // File > Options: whether a new page's date box fits its date, and whether a box started by a
@@ -1301,7 +1302,7 @@ pub fn show(
         let over_a_popup = |p: Pos2| ui.ctx().layer_id_at(p).is_some_and(|l| l.order == egui::Order::Foreground);
         let pressed_away = ui.input(|i| i.pointer.primary_pressed())
             && !opened_now
-            && pointer.is_some_and(|p| paper.rect.contains(p) && away(p) && !over_a_popup(p));
+            && pointer.is_some_and(|p| paper.rect.contains(p) && away(p) && !over_a_popup(p) && !scrollbar.is_some_and(|bar| bar.contains(p)));
         // Escape closes the box's menu first and leaves the box selected; a second Escape lets go.
         if pressed_away || caret.is_some() || (!menu_escaped && ui.input(|i| i.key_pressed(Key::Escape))) {
             sel = None;
