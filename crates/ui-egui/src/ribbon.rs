@@ -3299,6 +3299,19 @@ fn list_button(ui: &mut Ui, numbered: bool, t: &Tokens, acts: &mut Vec<Act>) {
     });
 }
 
+/// How big a colour swatch is in the Font Colour and Highlight menus, in points.
+const SWATCH: f32 = 18.0;
+
+/// One colour swatch, drawn the same way in every row of both colour menus (#799): the colour fills
+/// the cell inside a one-point edge, so a white or pale swatch still shows where it is and every
+/// swatch sits centred in its column. The edge takes the accent while hovered, focused or chosen.
+fn paint_swatch(ui: &Ui, r: Rect, fill: egui::Color32, lit: bool, chosen: bool, t: &Tokens) {
+    let cell = r.shrink(1.0);
+    ui.painter().rect_filled(cell, 3.0, fill);
+    let edge = if chosen || lit { t.accent } else { t.container_border };
+    ui.painter().rect_stroke(cell, 3.0, egui::Stroke::new(if chosen { 2.0 } else { 1.0 }, edge), egui::StrokeKind::Inside);
+}
+
 /// palette: Automatic or No Colour first, then the colours by name.
 fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, mixed: bool, t: &Tokens, acts: &mut Vec<Act>) {
     let (label, tip) = if highlight {
@@ -3349,13 +3362,9 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
             ui.horizontal(|ui| {
                 // Both menus lead their first row with a square: black for Automatic, a white square with
                 // a grey edge for No Color.
-                let (sw, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
-                if highlight {
-                    ui.painter().rect_filled(sw, 1.0, egui::Color32::WHITE);
-                    ui.painter().rect_stroke(sw, 1.0, egui::Stroke::new(1.0, t.muted), egui::StrokeKind::Inside);
-                } else {
-                    ui.painter().rect_filled(sw, 1.0, egui::Color32::BLACK);
-                }
+                // The square is a swatch like the grid's, so it stands in the grid's first column (#799).
+                let (sw, _) = ui.allocate_exact_size(vec2(SWATCH, SWATCH), Sense::hover());
+                paint_swatch(ui, sw, if highlight { egui::Color32::WHITE } else { egui::Color32::BLACK }, false, false, t);
                 if ui.selectable_label(current == Some(None), none).clicked() {
                     acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
                     ui.close();
@@ -3370,15 +3379,14 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
             if highlight { crate::textcolour::highlights().to_vec() } else { crate::textcolour::font_colours().iter().skip(1).copied().collect() };
         if !highlight {
             ui.label(egui::RichText::new(crate::tl_id!("ui.theme_colors")).strong());
-            egui::Grid::new("theme-colour-grid").spacing(vec2(3.0, 3.0)).min_col_width(18.0).show(ui, |ui| {
+            egui::Grid::new("theme-colour-grid").spacing(vec2(3.0, 3.0)).min_col_width(SWATCH).show(ui, |ui| {
                 for row in crate::textcolour::theme_colour_grid() {
                     for hex in row {
-                        let (r, swatch) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
+                        let (r, swatch) = ui.allocate_exact_size(vec2(SWATCH, SWATCH), Sense::click());
                         let fill = crate::textcolour::parse(&hex).unwrap_or(t.text);
-                        ui.painter().rect_filled(r, 2.0, fill);
-                        if swatch.hovered() {
-                            ui.painter().rect_stroke(r, 2.0, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
-                        }
+                        let chosen = current.flatten().is_some_and(|c| c.eq_ignore_ascii_case(&hex));
+                        paint_swatch(ui, r, fill, swatch.hovered() || swatch.has_focus(), chosen, t);
+                        swatch.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), chosen, &hex));
                         if swatch.on_hover_text(&hex).clicked() {
                             acts.push(Act::TextColour(Some(hex.clone())));
                             ui.close();
@@ -3393,14 +3401,12 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
         ui.label(egui::RichText::new(heading).strong());
         // Highlights run eight to a row, in two even rows; font colours run ten.
         let per_row = if highlight { 8 } else { 10 };
-        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(18.0).show(ui, |ui| {
+        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(SWATCH).show(ui, |ui| {
             for (i, (name, hex)) in list.iter().enumerate() {
                 let chosen = current.flatten() == Some(*hex);
-                let (r, swatch) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
+                let (r, swatch) = ui.allocate_exact_size(vec2(SWATCH, SWATCH), Sense::click());
                 let fill = crate::textcolour::parse(hex).unwrap_or(t.text);
-                ui.painter().rect_filled(r.shrink(2.0), 3.0, fill);
-                let edge = if chosen || swatch.hovered() || swatch.has_focus() { t.accent } else { t.container_border };
-                ui.painter().rect_stroke(r.shrink(1.0), 3.0, egui::Stroke::new(if chosen { 2.0 } else { 1.0 }, edge), egui::StrokeKind::Inside);
+                paint_swatch(ui, r, fill, swatch.hovered() || swatch.has_focus(), chosen, t);
                 let n = (*name).to_string();
                 swatch.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, true, chosen, n.clone()));
                 if swatch.on_hover_text(*name).clicked() {
@@ -5710,6 +5716,20 @@ mod grid_line_tests {
 mod tests {
     use super::*;
     use crate::theme::Theme;
+
+    #[test]
+    fn editor_review_fixes_theme_swatch_announces_active_colour() {
+        use egui_kittest::kittest::{NodeT, Queryable};
+        let mut h = egui_kittest::Harness::builder().with_size(vec2(700.0, 500.0)).build_ui(|ui| {
+            colour_palette(ui, false, Some(Some("#4472c4")), false, &Theme::DEFAULT.tokens(), &mut Vec::new());
+        });
+        h.get_by_label("Font Colour").click();
+        h.run();
+        let chosen = h.get_by_label("#4472C4").accesskit_node();
+        let other = h.get_by_label("#5B9BD5").accesskit_node();
+        assert_eq!(chosen.toggled(), Some(egui::accesskit::Toggled::True));
+        assert_eq!(other.toggled(), Some(egui::accesskit::Toggled::False));
+    }
 
     fn draw(tab: &str, source: bool) -> Vec<Act> {
         let t = Theme::DEFAULT.tokens();

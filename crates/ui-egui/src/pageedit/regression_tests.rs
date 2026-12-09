@@ -209,3 +209,65 @@ fn deleting_across_blocks_keeps_literal_identity_from_the_last_block() {
     assert_eq!((block, at), (0, "before ".chars().count()));
     assert_eq!(blocks, vec![Block::Paragraph(vec![Span { text: format!("before {literal}"), ..Default::default() }], Vec::new())]);
 }
+
+#[test]
+fn linking_mixed_words_keeps_each_words_own_formatting() {
+    // #802: linking `**Bold** plain` must not bold `plain`, and unlinking keeps both marks.
+    let mut block = Block::Paragraph(
+        vec![Span { text: "Bold".into(), bold: true, ..Default::default() }, Span { text: " plain".into(), ..Default::default() }],
+        Vec::new(),
+    );
+    let mut caret = Caret { text: caret_text(&block), focus: true, ..Default::default() };
+    caret.link_words(&block, (0, 10), Some("notecraft:/page"));
+    caret.write(&mut block);
+    assert_eq!(
+        spans_of(&block).expect("spans"),
+        [
+            Span { text: "Bold".into(), bold: true, link: Some("notecraft:/page".into()), ..Default::default() },
+            Span { text: " plain".into(), link: Some("notecraft:/page".into()), ..Default::default() },
+        ]
+    );
+    assert_eq!(caret.selection, (10, 10));
+
+    let mut caret = Caret { text: caret_text(&block), focus: true, ..Default::default() };
+    caret.link_words(&block, (0, 10), None);
+    caret.write(&mut block);
+    assert_eq!(
+        spans_of(&block).expect("spans"),
+        [Span { text: "Bold".into(), bold: true, ..Default::default() }, Span { text: " plain".into(), ..Default::default() }]
+    );
+}
+
+#[test]
+fn editor_review_fixes_linked_fresh_text_survives_more_typing() {
+    let mut block = Block::Paragraph(Vec::new(), Vec::new());
+    let mut caret = Caret { text: "hello world".into(), focus: true, ..Default::default() };
+    caret.write(&mut block);
+    caret.link_words(&block, (6, 11), Some("notecraft:/page"));
+    caret.write(&mut block);
+    caret.text.push('!');
+    caret.write(&mut block);
+    let spans = spans_of(&block).expect("paragraph");
+    assert!(spans.iter().any(|span| span.text.starts_with("world") && span.link.as_deref() == Some("notecraft:/page")));
+    assert!(spans.iter().any(|span| span.text == "hello " && span.link.is_none()));
+}
+
+#[test]
+fn editor_review_fixes_clear_line_and_cell_keep_links_separate() {
+    let link = |text: &str, href: &str| Span { text: text.into(), link: Some(href.into()), bold: true, ..Default::default() };
+    let words =
+        vec![link("First", "notecraft:/a"), link("Second", "notecraft:/b"), Span { text: "plain".into(), italic: true, ..Default::default() }];
+    let mut block = Block::Paragraph(words.clone(), Vec::new());
+    let mut caret = Caret { text: caret_text(&block), ..Default::default() };
+    caret.clear_marks(&mut block);
+    let expected = [
+        Span { text: "First".into(), link: Some("notecraft:/a".into()), ..Default::default() },
+        Span { text: "Second".into(), link: Some("notecraft:/b".into()), ..Default::default() },
+        Span { text: "plain".into(), ..Default::default() },
+    ];
+    assert_eq!(spans_of(&block).expect("paragraph"), expected);
+    let mut table = Block::Table { head: vec![words], rows: Vec::new(), emoji: Vec::new() };
+    let mut caret = Caret { cell: Some((0, 0)), text: cell_text(&table, (0, 0)).expect("header cell"), ..Default::default() };
+    caret.clear_marks(&mut table);
+    assert_eq!(cell_spans_mut(&mut table, (0, 0)).expect("header cell").as_slice(), expected);
+}
