@@ -21,7 +21,8 @@ middle, then Search, the theme button and the window's own buttons. The ribbon's
 under them, **File** first; the chosen tab joins the ribbon below it. Drag the band to move the
 window, double-click it to maximise, and drag any edge or corner to resize.
 
-The band takes the colour of your theme, darkened until white writing reads on it.
+The band takes the colour of your theme, darkened until white writing reads on it. On macOS,
+NoteCraft's own title bar keeps the native red, yellow and green buttons on its left.
 
 If you would rather have the title bar your system draws, right-click a bare part of the band and
 choose **Use the system title bar**. The same menu brings NoteCraft's own back. The choice is kept

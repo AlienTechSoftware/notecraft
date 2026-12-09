@@ -7067,6 +7067,10 @@ impl NoteCraftApp {
         self.frameless = on;
     }
 
+    fn integrated_title_bar(&self) -> bool {
+        cfg!(target_os = "macos") && self.native_hosted && self.frameless
+    }
+
     /// The coloured band across the top of the window, as in Office: the Quick Access Toolbar,
     /// the page's title, search and the window's buttons in one row, and under it the tab
     /// names. The File screen shows the first row only.
@@ -7096,12 +7100,15 @@ impl NoteCraftApp {
 
     /// The band's first row. Anything on it that is not a control moves the window.
     fn title_row(&mut self, ui: &mut Ui, title: Option<&str>) {
-        const H: f32 = 30.0;
         let on = self.tokens.on_band();
         let ctx = ui.ctx().clone();
-        let row = egui::Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), H));
+        let integrated = self.integrated_title_bar();
+        // AppKit places the buttons in native points. The ribbon can have its own UI scale.
+        let native_buttons = if integrated { vec2(84.0, 32.0) / ctx.zoom_factor() } else { egui::Vec2::ZERO };
+        let row = egui::Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 30.0_f32.max(native_buttons.y)));
+        let drag_band = egui::Rect::from_min_max(row.min + vec2(native_buttons.x, 0.0), row.max);
         // Added first, so the controls drawn over it win the pointer: only bare band is a handle.
-        let handle = ui.interact(row, ui.id().with("title-handle"), Sense::click_and_drag());
+        let handle = ui.interact(drag_band, ui.id().with("title-handle"), Sense::click_and_drag());
         if self.frameless {
             if handle.drag_started_by(egui::PointerButton::Primary) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
@@ -7116,21 +7123,21 @@ impl NoteCraftApp {
             let label = if self.frameless { crate::tl_id!("ui.use_the_system_title_bar") } else { crate::tl_id!("ui.use_notecraft_s_own_title_bar") };
             if ui.button(label).clicked() {
                 self.frameless = !self.frameless;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(!self.frameless));
+                crate::windows::set_window_frame(&ctx, self.frameless, self.native_hosted);
                 let _ = self.session.settings.set("window_frame", if self.frameless { "own" } else { "system" });
                 ui.close();
             }
         });
         let text = title.map_or_else(|| "NoteCraft".to_owned(), |t| format!("{t} - NoteCraft"));
         let mut left = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::left_to_right(egui::Align::Center)));
-        left.add_space(8.0);
+        left.add_space(8.0 + native_buttons.x);
         left.add(egui::Image::from_bytes("bytes://notecraft-logo", crate::LOGO_PNG).fit_to_exact_size(vec2(18.0, 18.0)));
         left.add_space(6.0);
         if self.qat.hidden || !self.qat.below {
             self.quick_access(&mut left, on);
         }
         let mut right = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::right_to_left(egui::Align::Center)));
-        if self.frameless {
+        if self.frameless && !self.integrated_title_bar() {
             self.window_buttons(&mut right, &on);
         }
         right.add_space(4.0);
@@ -7202,7 +7209,7 @@ impl NoteCraftApp {
                 // page does. The name decides its own direction here; there is no page to follow.
                 let band = ui.painter_at(room);
                 crate::bidi::line_at(ui, &band, egui::pos2(centre, row.center().y), Align2::CENTER_CENTER, &shown, size, on.text, None);
-                let words = egui::Rect::from_center_size(egui::pos2(centre, row.center().y), vec2(width, H));
+                let words = egui::Rect::from_center_size(egui::pos2(centre, row.center().y), vec2(width, row.height()));
                 // Hover only: a press here still reaches the band's handle and moves the window.
                 // The full title is its accessible name, cut or not.
                 let hover = ui.interact(words, ui.id().with("title-words"), Sense::hover());
@@ -7294,7 +7301,7 @@ impl NoteCraftApp {
     /// With no frame of the system's own, the edges and corners of the window are ours: the
     /// pointer shows the resize arrow there, and a press starts the resize.
     fn frame_edges(&self, ctx: &Context) {
-        if !self.frameless || ctx.input(|i| i.viewport().maximized.unwrap_or(false)) {
+        if !self.frameless || self.integrated_title_bar() || ctx.input(|i| i.viewport().maximized.unwrap_or(false)) {
             return;
         }
         let r = ctx.content_rect();
