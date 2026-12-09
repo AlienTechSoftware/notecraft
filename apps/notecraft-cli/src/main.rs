@@ -10,11 +10,13 @@
 //! notecraft-cli sample                        create the sample notebooks (for trying the app)
 //! notecraft-cli open PATH [--connect PORT]    show a notebook, section or page in the window
 //! notecraft-cli import onenote [SOURCE]       import OneNote section files (see `import onenote --help`)
+//! notecraft-cli import joplin SOURCE.jex      import a Joplin .jex archive (see `import joplin --help`)
 //! ```
 //! Add `--notebooks FOLDER` to use another notebooks folder (default: `NOTECRAFT_NOTEBOOKS`,
 //! then `Documents/NoteCraft`). Exit status: 0 on success, 1 on an error or a failed check.
 
 use notecraft_engine::{Output, Params, Session, registry};
+use notecraft_import::joplin::{JoplinEvent, JoplinOptions, import_jex};
 use notecraft_import::{Event, Existing, Options};
 use notecraft_mcp::{Backend, Headless, Remote, key_dir, serve};
 use notecraft_store::settings::default_notebooks_dir;
@@ -168,6 +170,66 @@ fn import_onenote(root: &Path, mut args: Vec<String>) -> Result<(String, bool), 
     Ok((report.to_string(), ok))
 }
 
+const JOPLIN_IMPORT_HELP: &str = r"notecraft-cli import joplin SOURCE.jex [options]
+
+SOURCE.jex is a Joplin export archive (.jex). Top-level Joplin notebooks become NoteCraft
+notebooks, nested folders become section groups or sections, notes become pages, and attached
+resources are copied into each page's assets folder. SOURCE.jex is only read.
+
+  --to FOLDER                  write into this notebooks folder (default: --notebooks, then the usual one)
+  --format html|cmgfm          page format to write (default: html)
+  --existing skip|keep|replace when a notebook is already there (default: skip)
+  --notebook NAME              import everything into one notebook named NAME
+  --only WORD                  only notebooks, folders or notes whose title contains WORD (repeatable)
+  --dry-run                    show what would be imported and write nothing";
+
+/// `import joplin`: the command line over `notecraft_import::joplin`.
+fn import_joplin(root: &Path, mut args: Vec<String>) -> Result<(String, bool), String> {
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        return Ok((JOPLIN_IMPORT_HELP.to_string(), true));
+    }
+    let to = take_flag_value(&mut args, "--to").map(PathBuf::from).unwrap_or_else(|| root.to_path_buf());
+    let format = match take_flag_value(&mut args, "--format") {
+        Some(f) => PageFormat::parse(&f).map_err(|e| e.to_string())?,
+        None => PageFormat::Html,
+    };
+    let existing = match take_flag_value(&mut args, "--existing").as_deref() {
+        None | Some("skip") => Existing::Skip,
+        Some("keep") => Existing::Keep,
+        Some("replace") => Existing::Replace,
+        Some(other) => return Err(format!("--existing takes skip, keep or replace, not '{other}'")),
+    };
+    let notebook = take_flag_value(&mut args, "--notebook");
+    let mut only = Vec::new();
+    while let Some(w) = take_flag_value(&mut args, "--only") {
+        only.push(w);
+    }
+    let dry_run = args.iter().position(|a| a == "--dry-run").map(|i| args.remove(i)).is_some();
+    if let Some(flag) = args.iter().find(|a| a.starts_with("--")) {
+        return Err(format!("unknown option {flag}. Try: notecraft-cli import joplin --help"));
+    }
+    let source = args.first().map(PathBuf::from).ok_or("usage: import joplin SOURCE.jex. Try --help")?;
+    if args.len() > 1 {
+        return Err("only one source can be given".to_string());
+    }
+    let mut options = JoplinOptions::new(source, to);
+    options.format = format;
+    options.existing = existing;
+    options.notebook = notebook;
+    options.only = only;
+    options.dry_run = dry_run;
+    let mut progress = |e: &JoplinEvent| match e {
+        JoplinEvent::Found { notebooks, notes, resources } => {
+            eprintln!("found {notebooks} notebook(s), {notes} note(s), {resources} resource(s)")
+        }
+        JoplinEvent::Note { index, total, title } => eprintln!("[{index}/{total}] {title}"),
+        JoplinEvent::Done => {}
+    };
+    let report = import_jex(&options, &mut progress)?;
+    let ok = report.skipped.iter().all(|s| s.reason == "already in the destination");
+    Ok((report.to_string(), ok))
+}
+
 fn describe(o: &Output) -> String {
     match o {
         Output::Voice(_) => notecraft_engine::output_json(o).to_string(),
@@ -245,7 +307,8 @@ fn run(mut args: Vec<String>) -> Result<(String, bool), String> {
     if cmd == "import" {
         return match rest.first().map(String::as_str) {
             Some("onenote") => import_onenote(&root, rest[1..].to_vec()),
-            _ => Err("usage: import onenote [SOURCE]. Try --help".to_string()),
+            Some("joplin") => import_joplin(&root, rest[1..].to_vec()),
+            _ => Err("usage: import onenote [SOURCE] | import joplin SOURCE.jex. Try --help".to_string()),
         };
     }
     if cmd == "mcp" {
@@ -283,7 +346,7 @@ fn run(mut args: Vec<String>) -> Result<(String, bool), String> {
     }
 }
 
-const HELP: &str = "notecraft-cli commands | run ID key=value ... | tree | check NOTEBOOK | search TEXT | sample | open PATH [--connect PORT] | import onenote [SOURCE] | mcp [--connect PORT]   (add --notebooks FOLDER)";
+const HELP: &str = "notecraft-cli commands | run ID key=value ... | tree | check NOTEBOOK | search TEXT | sample | open PATH [--connect PORT] | import onenote [SOURCE] | import joplin SOURCE.jex | mcp [--connect PORT]   (add --notebooks FOLDER)";
 
 fn main() -> ExitCode {
     if std::env::args().nth(1).as_deref() == Some("--version") {
@@ -392,5 +455,14 @@ mod tests {
         assert!(run(args(&t, &["run", "notebook.create"])).is_err());
         assert!(run(args(&t, &["bogus"])).is_err());
         assert!(run(args(&t, &["check", "../outside"])).is_err());
+    }
+
+    #[test]
+    fn import_joplin_help_and_missing_source() {
+        let t = TempDir::new("cli-joplin");
+        let (help, ok) = run(args(&t, &["import", "joplin", "--help"])).expect("help");
+        assert!(ok && help.contains("SOURCE.jex"), "{help}");
+        assert!(run(args(&t, &["import", "joplin"])).is_err());
+        assert!(run(args(&t, &["import", "joplin", "missing.jex"])).is_err());
     }
 }
