@@ -718,6 +718,29 @@ impl InlineEdit {
         self.adopt_with_literal(spans, literal);
     }
 
+    /// Sets the link on the visible characters `range`, or takes it off with `None`, and keeps
+    /// every other mark the words carry: linking `**Bold** plain` leaves `plain` unbolded
+    /// (#802). Pictures keep their own link. The words themselves do not change.
+    pub(super) fn set_link(&mut self, range: Range<usize>, link: Option<&str>) {
+        let len = self.text.chars().count();
+        let (a, b) = (range.start.min(range.end).min(len), range.start.max(range.end).min(len));
+        let mut spans = take_spans(&self.spans, 0..a);
+        for mut span in take_spans(&self.spans, a..b) {
+            if span.image.is_none() {
+                span.link = link.map(str::to_owned);
+            }
+            spans.push(span);
+        }
+        spans.extend(take_spans(&self.spans, b..usize::MAX));
+        // A committed link is stored formatting, even when its words were just typed.
+        // Leave characters outside the link available for normal Markdown typing.
+        let mut literal = self.literal.clone();
+        if link.is_some() {
+            literal[a..b].fill(true);
+        }
+        self.adopt_with_literal(spans, literal);
+    }
+
     /// Puts `text` in place of the visible characters `range`, as plain words with the style
     /// and link of the first character replaced (issue #276): a word corrected in a bold link
     /// is still bold and still the link. `text` is words, not markup, so a `*` in it stays one.

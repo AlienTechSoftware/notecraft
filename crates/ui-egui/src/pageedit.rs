@@ -60,6 +60,11 @@ pub fn restore_selection_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::new(("restore-selection", ctx.viewport_id()))
 }
 
+/// Visible anchor of a drag begun before the paragraph had an editable widget.
+pub(crate) fn carried_drag_anchor_id(ctx: &egui::Context) -> egui::Id {
+    egui::Id::new(("carried-drag-anchor", ctx.viewport_id()))
+}
+
 /// Asks the page to bring the caret's line into view the next time it is drawn: a search hit
 /// (issue #529) or a note container (issue #560) the keyboard has just gone to, below the fold.
 pub fn reveal_caret(ctx: &egui::Context) {
@@ -155,6 +160,19 @@ impl Caret {
         inline.replace(range.0..range.1, replacement);
         self.text = inline.text().to_owned();
         let end = (range.0.min(range.1) + markup_visible_len(replacement)).min(self.text.chars().count());
+        self.selection = (end, end);
+        self.place = Some(end);
+        self.focus = true;
+    }
+
+    /// Links the visible characters `range` to `link`, or unlinks them with `None`, without
+    /// touching their words or any other formatting (#802). The caret goes after them.
+    pub fn link_words(&mut self, block: &Block, range: (usize, usize), link: Option<&str>) {
+        let (a, b) = (range.0.min(range.1), range.0.max(range.1));
+        let inline = self.ensure_inline(block);
+        inline.set_link(a..b, link);
+        self.text = inline.text().to_owned();
+        let end = b.min(self.text.chars().count());
         self.selection = (end, end);
         self.place = Some(end);
         self.focus = true;
@@ -358,6 +376,9 @@ pub enum InlineFormat {
     Colour(Option<String>),
     /// Highlight `#rrggbb` behind the text, or `None` for No Colour (issue #260).
     Highlight(Option<String>),
+    /// Clear Formatting on a selection: every mark, size, font and colour comes off the
+    /// selected words, which keep their link (#804).
+    Clear,
 }
 
 /// Formats text in a visible-character range without splitting atomic images or maths.
@@ -383,6 +404,7 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
         InlineFormat::Family(family) => span.font_family.as_ref() == Some(family),
         InlineFormat::Colour(colour) => span.colour == *colour,
         InlineFormat::Highlight(colour) => span.highlight == *colour,
+        InlineFormat::Clear => Span { text: String::new(), link: None, ..span.clone() } == Span::default(),
     };
     let mut at = 0usize;
     let mut any = false;
@@ -395,7 +417,13 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
         }
         at += len;
     }
-    if !any || (all && matches!(format, InlineFormat::Size(_) | InlineFormat::Family(_) | InlineFormat::Colour(_) | InlineFormat::Highlight(_))) {
+    if !any
+        || (all
+            && matches!(
+                format,
+                InlineFormat::Size(_) | InlineFormat::Family(_) | InlineFormat::Colour(_) | InlineFormat::Highlight(_) | InlineFormat::Clear
+            ))
+    {
         return false;
     }
     let mut output = Vec::new();
@@ -425,6 +453,7 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
                         InlineFormat::Family(family) => piece.font_family = Some(family.clone()),
                         InlineFormat::Colour(colour) => piece.colour = colour.clone(),
                         InlineFormat::Highlight(colour) => piece.highlight = colour.clone(),
+                        InlineFormat::Clear => piece = Span { text: piece.text, link: piece.link, ..Default::default() },
                     }
                 }
                 output.push(piece);
@@ -1268,10 +1297,10 @@ fn clear_span_marks(spans: &mut Vec<Span>) {
     for span in std::mem::take(spans) {
         if span.image.is_some() || span.math {
             cleared.push(span);
-        } else if let Some(last) = cleared.last_mut().filter(|last| last.image.is_none() && !last.math) {
+        } else if let Some(last) = cleared.last_mut().filter(|last| last.image.is_none() && !last.math && last.link == span.link) {
             last.text.push_str(&span.text);
         } else {
-            cleared.push(Span { text: span.text, ..Default::default() });
+            cleared.push(Span { text: span.text, link: span.link, ..Default::default() });
         }
     }
     *spans = cleared;
@@ -2304,8 +2333,26 @@ pub fn link_markup(text: &str, address: &str) -> String {
     let address = address.trim();
     let words: String = text.trim().chars().filter(|c| !matches!(c, '[' | ']')).collect();
     let words = if words.is_empty() { address.to_string() } else { words };
-    let address = address.replace(' ', "%20").replace('(', "%28").replace(')', "%29");
+    let address = link_destination(address);
     format!("[{words}]({address})")
+}
+
+/// The destination stored for a link, independent of how its display label is written.
+pub(crate) fn link_destination(address: &str) -> String {
+    use std::fmt::Write as _;
+
+    let address = address.trim();
+    let mut destination = String::with_capacity(address.len());
+    for ch in address.chars() {
+        if ch.is_whitespace() || matches!(ch, '(' | ')') {
+            for byte in ch.encode_utf8(&mut [0; 4]).bytes() {
+                let _ = write!(destination, "%{byte:02X}");
+            }
+        } else {
+            destination.push(ch);
+        }
+    }
+    destination
 }
 
 /// Whether an address may be linked to: something to go to, not a script to run.
@@ -3148,13 +3195,45 @@ pub fn show_blocks(
                 && block_at == i
             {
                 if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id) {
-                    let (a, b) = (c.text.chars().count().min(secondary), c.text.chars().count().min(primary));
-                    state.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(b), egui::text::CCursor::new(a))));
+                    let len = c.text.chars().count();
+                    let (at, anchor) = (primary.min(len), secondary.min(len));
+                    state.cursor.set_char_range(Some(egui::text::CCursorRange {
+                        primary: egui::text::CCursor::new(at),
+                        secondary: egui::text::CCursor::new(anchor),
+                        h_pos: None,
+                    }));
                     state.store(ui.ctx(), id);
-                    c.selection = (b, a);
+                    c.selection = (at, anchor);
                 }
                 let restore_id = restore_selection_id(ui.ctx());
                 ui.data_mut(|d| d.remove::<(usize, usize, usize)>(restore_id));
+            }
+            // A drag that began on a finished paragraph belongs to its old widget. Once
+            // the caret makes it editable, carry the same gesture into the new text box.
+            // Stop at the box edge; the page owns the selection across blocks.
+            let carried_anchor = carried_drag_anchor_id(ui.ctx());
+            let carried_anchor = ui.data(|d| d.get_temp::<(usize, usize)>(carried_anchor));
+            if let Some((block_at, anchor)) = carried_anchor
+                && block_at == i
+                && let Some(open) = across.as_mut().filter(|open| open.from.0 == i && open.inside_one_block())
+                && drag_began_in(ui, resp.rect).is_some()
+                && let Some(p) = ui.ctx().pointer_latest_pos().filter(|p| resp.rect.contains(*p))
+                && let Some((galley, pos)) = &drawn_words
+                && let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id)
+            {
+                let at = galley.cursor_from_pos(p - *pos).index.0;
+                let anchor = anchor.min(c.text.chars().count());
+                state.cursor.set_char_range(Some(egui::text::CCursorRange {
+                    primary: egui::text::CCursor::new(at),
+                    secondary: egui::text::CCursor::new(anchor),
+                    h_pos: None,
+                }));
+                state.store(ui.ctx(), id);
+                if c.selection != (at, anchor) {
+                    c.selection = (at, anchor);
+                    ui.ctx().request_repaint();
+                }
+                open.to = (i, byte_of_caret(&block, at));
             }
             // Brought into view when the keyboard has just sent the caret here from afar: the
             // caret's own line, which in a long block is not the block's middle.
@@ -3343,6 +3422,15 @@ pub fn show_blocks(
                 let at = edit_at(ui, p);
                 if across.is_none() {
                     *across = Some(Across { from: (i, byte_of_caret(&block, at)), to: (i, byte_of_caret(&block, at)) });
+                    if !needs_our_caret(&text_for_caret(blocks, i)) {
+                        let anchor = carried_drag_anchor_id(ui.ctx());
+                        ui.data_mut(|data| data.insert_temp(anchor, (i, at)));
+                        if let Some(end) = ui.ctx().pointer_latest_pos().filter(|p| resp.rect.contains(*p)) {
+                            let end = edit_at(ui, end);
+                            let restore = restore_selection_id(ui.ctx());
+                            ui.data_mut(|data| data.insert_temp(restore, (i, end, at)));
+                        }
+                    }
                 }
                 action = Some(Action::MoveTo(i, Some(at)));
             }
