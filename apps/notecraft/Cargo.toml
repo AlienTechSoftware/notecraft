@@ -32,5 +32,8 @@ time = { workspace = true }
 notecraft-model = { workspace = true }
 raw-window-handle = "0.6"
 
+[target.'cfg(windows)'.dependencies]
+craft-gpu = { git = "https://github.com/storytold/craft-libs", rev = "d01306be70fc35274744368a6faf37aa91ba859f" }
+
 [target.'cfg(windows)'.build-dependencies]
 winresource = { workspace = true }

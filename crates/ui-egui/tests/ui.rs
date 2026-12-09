@@ -3225,6 +3225,8 @@ fn ink_is_written_on_the_page_itself_and_saved_beside_it() {
 
     assert_eq!(ink["strokes"].as_u64(), Some(1), "the window says one stroke: {ink}");
     assert_eq!(ink["colour"].as_str(), Some("#d02121"), "in red");
+    // The stroke is visible before the debounced background write has finished.
+    settle_saved(&mut h);
     let written = std::fs::read_to_string(&file).expect("the ink was written beside the page");
     assert!(written.contains("nc:dabs"), "the pen's own readings are in the file:\n{written}");
     assert!(written.contains("fill=\"#d02121\""), "drawn in the red that was picked");
@@ -3242,7 +3244,7 @@ fn ink_is_written_on_the_page_itself_and_saved_beside_it() {
 
     // Undo takes the stroke back, and with nothing left the file goes too.
     h.get_by_label("Undo stroke").click();
-    settle(&mut h);
+    settle_saved(&mut h);
     assert!(!file.exists(), "a page rubbed clean keeps no empty ink file");
     let body = h.state().body().unwrap_or_default().to_string();
     assert!(
@@ -3256,7 +3258,7 @@ fn ink_is_written_on_the_page_itself_and_saved_beside_it() {
     // and all, and is unavailable again once there is nothing left to put back.
     assert!(!h.get_by_label("Redo stroke").accesskit_node().is_disabled(), "a stroke was taken back, so Redo stroke is offered");
     h.get_by_label("Redo stroke").click();
-    settle(&mut h);
+    settle_saved(&mut h);
     let written = std::fs::read_to_string(&file).expect("the stroke and its file are back");
     assert_eq!(written.matches("<path").count(), 1, "one stroke again");
     assert!(h.state().body().unwrap_or_default().contains("![Ink](ink.svg)"), "and the page names its ink again");

@@ -59,6 +59,24 @@ fn use_own_window_frame(settings: &Settings) -> bool {
     settings.get("window_frame").as_deref() != Some("system")
 }
 
+fn desktop_options(viewport: egui::ViewportBuilder) -> eframe::NativeOptions {
+    let defaults = eframe::NativeOptions::default();
+    #[cfg(windows)]
+    let wgpu_options = {
+        let mut graphics = defaults.wgpu_options;
+        if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut graphics.wgpu_setup {
+            craft_gpu::configure(setup);
+        }
+        graphics
+    };
+    eframe::NativeOptions {
+        viewport,
+        #[cfg(windows)]
+        wgpu_options,
+        ..defaults
+    }
+}
+
 fn desktop_viewport(own_frame: bool) -> egui::ViewportBuilder {
     let viewport = egui::ViewportBuilder::default()
         .with_inner_size([1280.0, 800.0])
@@ -324,7 +342,7 @@ fn main() -> eframe::Result {
     } else {
         applog::info("app icon was not installed on native viewport");
     }
-    let options = eframe::NativeOptions { viewport, ..Default::default() };
+    let options = desktop_options(viewport);
     applog::info(&format!("session open ({} tree nodes); starting the window", session.tree().len()));
     let open = open_arg(&args);
     let expand = args.iter().any(|a| a == "--expand-all");
@@ -445,6 +463,24 @@ fn main() -> eframe::Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_window_uses_safe_backends_or_the_explicit_override() {
+        use eframe::{egui_wgpu::WgpuSetup, wgpu::Backends};
+
+        let options = desktop_options(egui::ViewportBuilder::default());
+        let WgpuSetup::CreateNew(setup) = options.wgpu_options.wgpu_setup else {
+            panic!("the desktop window must configure its own graphics instance");
+        };
+        let backends = setup.instance_descriptor.backends;
+        if let Some(explicit) = Backends::from_env() {
+            assert_eq!(backends, explicit);
+        } else {
+            assert!(!backends.is_empty());
+            assert!((Backends::DX12 | Backends::GL).contains(backends));
+        }
+    }
 
     #[test]
     fn the_default_window_frame_is_notecrafts() {
