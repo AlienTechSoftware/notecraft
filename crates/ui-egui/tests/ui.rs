@@ -6460,7 +6460,18 @@ fn a_click_on_open_paper_far_down_the_page_starts_a_box() {
     let origin = state["origin"][1].as_f64().unwrap_or(0.0);
     assert!(origin < origin_before - page.height() as f64, "scrolled more than a view down the page: {origin_before} -> {origin}");
     let boxes_before = state["containers"].as_array().map_or(0, Vec::len);
-    ask(&mut h, "ui.click", json!({"x": page.min.x + 200.0, "y": page.center().y})).expect("click the open paper");
+    notecraft_ui_egui::containers::select_boxes(&h.ctx, std::path::Path::new(&dir), &[0]);
+    settle(&mut h);
+    assert_eq!(look_at(&mut h).pointer("/page/selectedContainer").and_then(Value::as_u64), Some(0), "the existing box is selected");
+    let spot = json!({"x": page.min.x + 200.0, "y": page.center().y});
+    ask(&mut h, "ui.press", spot.clone()).expect("press the open paper");
+    pump(&mut h);
+    ask(&mut h, "ui.release", spot.clone()).expect("release on the open paper");
+    settle(&mut h);
+    let dismissed = look_at(&mut h);
+    assert!(dismissed.pointer("/page/selectedContainer").is_none_or(Value::is_null), "the first click dismisses the selection: {dismissed}");
+    assert_eq!(dismissed.pointer("/page/containers").and_then(Value::as_array).map(Vec::len), Some(boxes_before));
+    ask(&mut h, "ui.click", spot).expect("click the open paper again");
     settle(&mut h);
     let after = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"].clone();
     assert!(after["caret"] != Value::Null, "the click far down the page put the caret in a block: {after}");
@@ -12113,6 +12124,49 @@ fn dragging_across_text_selects_it() {
     assert!(caret != Value::Null, "the page has a caret or selection after a drag: {caret}");
     assert_eq!(caret["text"].as_str(), Some("hello world"), "the drag reached the fixture's text");
     assert!(caret["at"] != caret["anchor"], "the drag made a selection, not a caret: {caret}");
+}
+
+/// Reproduce the long-note drag without pre-seeding a selection in the text widget.
+#[test]
+fn editor_review_fixes_drag_from_an_inactive_paragraph_then_highlight() {
+    const FIRST: &str = "Several words in the inactive paragraph";
+    const SECOND: &str = "Caret starts in this paragraph";
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-inactive-paragraph-drag");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        let page = if html { &s.html_page } else { &s.md_page };
+        let body = if html { format!("<p>{FIRST}</p><p>{SECOND}</p>") } else { format!("{FIRST}\n\n{SECOND}") };
+        notecraft_store::page::save_body(page, &body).expect("fixture");
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 1})).expect("focus the other paragraph");
+        settle(&mut h);
+
+        let rect = h.get_by_label(FIRST).rect();
+        let start = rect.min.x + 4.0;
+        let end = rect.min.x + rect.width() * 0.55;
+        let y = rect.center().y;
+        ask(&mut h, "ui.press", json!({"x": start, "y": y})).expect("press the inactive block");
+        pump(&mut h);
+        ask(&mut h, "ui.move", json!({"x": (start + end) / 2.0, "y": y})).expect("start dragging");
+        pump(&mut h);
+        ask(&mut h, "ui.move", json!({"x": end, "y": y})).expect("continue dragging");
+        pump(&mut h);
+        ask(&mut h, "ui.release", json!({"x": end, "y": y})).expect("release in the same paragraph");
+        settle(&mut h);
+        let caret = look_at(&mut h)["page"]["caret"].clone();
+        assert_eq!(caret["text"].as_str(), Some(FIRST), "html={html}: {caret}");
+        assert_ne!(caret["at"], caret["anchor"], "html={html}: the drag must not collapse to a caret");
+        h.get_by_label("Home").click();
+        settle(&mut h);
+        h.query_all_by_label("Text Highlight Colour").next().expect("highlight").click();
+        settle(&mut h);
+        h.get_by_label("Yellow").click();
+        settle(&mut h);
+        h.state_mut().save();
+        let body = notecraft_store::page::load_page(page).expect("load").body;
+        assert!(body.contains("background-color: #ffff00"), "html={html}: selected text must be highlighted: {body}");
+    }
 }
 
 /// With no caret placed, choosing a font from the list still changes the font box (OneNote applies

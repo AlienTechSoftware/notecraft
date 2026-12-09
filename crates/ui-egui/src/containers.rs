@@ -508,6 +508,12 @@ pub fn show(
     let open_bottom = (area.min.y + area.height().min(20_000.0)).max(ui.clip_rect().max.y);
     let paper = ui.interact(Rect::from_min_max(area.min, pos2(open_right, open_bottom)), ui.id().with("open-paper"), Sense::click());
     let selection_was_up = sel.is_some() || menu_at.is_some() || !group.is_empty();
+    // The press can dismiss a selected box one frame before the release completes the click.
+    let paper_press_id = ui.id().with(("paper-press-dismisses-selection", &page_key));
+    if ui.input(|i| i.pointer.primary_pressed()) {
+        ui.data_mut(|d| d.insert_temp(paper_press_id, selection_was_up));
+    }
+    let paper_click_only_dismisses = selection_was_up || ui.data(|d| d.get_temp::<bool>(paper_press_id).unwrap_or_default());
     // A page with nothing on it shows nothing, which looks like a page that did not load. Say what
     // to do: the paper takes a click, and the words start where it was made.
     if blocks.is_empty() && caret.is_none() {
@@ -528,7 +534,7 @@ pub fn show(
         let empty_paper =
             ui.interact(Rect::from_min_max(empty_area.min, pos2(open_right, empty_area.max.y)), ui.id().with("open-paper-empty"), Sense::click());
         if empty_paper.clicked()
-            && !selection_was_up
+            && !paper_click_only_dismisses
             && let Some(at) = empty_paper.interact_pointer_pos()
         {
             let where_ = paper_spot(at, area, zoom);
@@ -1293,8 +1299,9 @@ pub fn show(
         // A list the ribbon has opened over the page (the styles) is not the page either: a press on one of
         // its rows is a pick for the selected box.
         let over_a_popup = |p: Pos2| ui.ctx().layer_id_at(p).is_some_and(|l| l.order == egui::Order::Foreground);
-        let pressed_away =
-            ui.input(|i| i.pointer.primary_pressed()) && !opened_now && pointer.is_some_and(|p| area.contains(p) && away(p) && !over_a_popup(p));
+        let pressed_away = ui.input(|i| i.pointer.primary_pressed())
+            && !opened_now
+            && pointer.is_some_and(|p| paper.rect.contains(p) && away(p) && !over_a_popup(p));
         // Escape closes the box's menu first and leaves the box selected; a second Escape lets go.
         if pressed_away || caret.is_some() || (!menu_escaped && ui.input(|i| i.key_pressed(Key::Escape))) {
             sel = None;
@@ -1620,7 +1627,7 @@ pub fn show(
     // is, as it does under them. It does nothing when it only lets go of a selected box or a menu,
     // or when it landed in a box's own margin.
     if paper.clicked()
-        && !selection_was_up
+        && !paper_click_only_dismisses
         && let Some(at) = paper.interact_pointer_pos()
         && at.y < bottom
         && !frames.iter().any(|f| f.expand(3.0).contains(at))
@@ -1649,7 +1656,7 @@ pub fn show(
     // Only the target grows; the room allocated stays as it was, so the page does not grow with it.
     let below_bottom = under.max.y.max(open_bottom);
     let below = ui.interact(Rect::from_min_max(under.min, pos2(open_right, below_bottom)), ui.id().with("open-paper-below"), Sense::click());
-    if below.clicked() {
+    if below.clicked() && !paper_click_only_dismisses {
         out.changed.caret = true;
         match below.interact_pointer_pos() {
             Some(at) => {

@@ -732,7 +732,12 @@ impl InlineEdit {
             spans.push(span);
         }
         spans.extend(take_spans(&self.spans, b..usize::MAX));
-        let literal = self.literal.clone();
+        // A committed link is stored formatting, even when its words were just typed.
+        // Leave characters outside the link available for normal Markdown typing.
+        let mut literal = self.literal.clone();
+        if link.is_some() {
+            literal[a..b].fill(true);
+        }
         self.adopt_with_literal(spans, literal);
     }
 

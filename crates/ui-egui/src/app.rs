@@ -13012,10 +13012,7 @@ impl NoteCraftApp {
             self.replace_in_caret_line(block, cell, range, &replacement);
             return;
         }
-        // The address as a written link stores it, escapes and all.
-        let link = address.and_then(|address| {
-            notecraft_formats::markdown::parse_inline(&pageedit::link_markup(words, address)).into_iter().find_map(|span| span.link)
-        });
+        let link = address.map(pageedit::link_destination);
         Self::remember_step(ed);
         let Some(caret) = ed.caret.as_mut() else { return };
         if let Some(block) = ed.blocks.get(block) {
@@ -22459,6 +22456,28 @@ mod literal_formatting_tests {
             notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(app.pending_copy_html.as_deref().expect("html"))),
             blocks
         );
+    }
+
+    #[test]
+    fn editor_review_fixes_unchanged_link_label_ending_in_backslash() {
+        let words = r"C:\Temp\";
+        let blocks = vec![Block::Paragraph(vec![Span { text: words.into(), bold: true, ..Default::default() }], Vec::new())];
+        for format in notecraft_model::PageFormat::ALL {
+            let (_temp, mut app, _path) = opened_literal_page(&blocks, format);
+            let ed = app.editor.as_mut().expect("editor");
+            let text = pageedit::caret_text(&ed.blocks[0]);
+            ed.caret = Some(pageedit::Caret { block: 0, text, ..Default::default() });
+            let range = (0, words.chars().count());
+            app.link_in_caret_line(0, None, range, words, Some("https://example.com/a path(test)"));
+            let ed = app.editor.as_ref().expect("editor");
+            let Block::Paragraph(spans, _) = &ed.blocks[0] else { panic!("paragraph") };
+            assert!(
+                spans
+                    .iter()
+                    .any(|span| { span.text == words && span.bold && span.link.as_deref() == Some("https://example.com/a%20path%28test%29") }),
+                "{format:?}: {spans:?}"
+            );
+        }
     }
 
     /// #799, #803, #804: a drag that begins in a paragraph the caret is not in (in a long note, the

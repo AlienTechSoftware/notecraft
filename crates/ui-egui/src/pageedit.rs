@@ -1292,10 +1292,10 @@ fn clear_span_marks(spans: &mut Vec<Span>) {
     for span in std::mem::take(spans) {
         if span.image.is_some() || span.math {
             cleared.push(span);
-        } else if let Some(last) = cleared.last_mut().filter(|last| last.image.is_none() && !last.math) {
+        } else if let Some(last) = cleared.last_mut().filter(|last| last.image.is_none() && !last.math && last.link == span.link) {
             last.text.push_str(&span.text);
         } else {
-            cleared.push(Span { text: span.text, ..Default::default() });
+            cleared.push(Span { text: span.text, link: span.link, ..Default::default() });
         }
     }
     *spans = cleared;
@@ -2328,8 +2328,13 @@ pub fn link_markup(text: &str, address: &str) -> String {
     let address = address.trim();
     let words: String = text.trim().chars().filter(|c| !matches!(c, '[' | ']')).collect();
     let words = if words.is_empty() { address.to_string() } else { words };
-    let address = address.replace(' ', "%20").replace('(', "%28").replace(')', "%29");
+    let address = link_destination(address);
     format!("[{words}]({address})")
+}
+
+/// The destination stored for a link, independent of how its display label is written.
+pub(crate) fn link_destination(address: &str) -> String {
+    address.trim().replace(' ', "%20").replace('(', "%28").replace(')', "%29")
 }
 
 /// Whether an address may be linked to: something to go to, not a script to run.
@@ -3180,6 +3185,28 @@ pub fn show_blocks(
                 let restore_id = restore_selection_id(ui.ctx());
                 ui.data_mut(|d| d.remove::<(usize, usize, usize)>(restore_id));
             }
+            // A drag that began on a finished paragraph belongs to its old widget. Once
+            // the caret makes it editable, carry the same gesture into the new text box.
+            // Stop at the box edge; the page owns the selection across blocks.
+            if let Some(open) = across.as_mut().filter(|open| open.from.0 == i && open.inside_one_block())
+                && drag_began_in(ui, resp.rect).is_some()
+                && let Some(p) = ui.ctx().pointer_latest_pos().filter(|p| resp.rect.contains(*p))
+                && let Some((galley, pos)) = &drawn_words
+                && let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id)
+            {
+                let at = galley.cursor_from_pos(p - *pos).index.0;
+                let source = block_text(&block);
+                let start = source.get(..open.from.1).map_or(0, |prefix| prefix.chars().count());
+                let tag = source.chars().count() - Tag::split(&source).1.chars().count();
+                let anchor = InlineEdit::new(&block, false).visible_pos_of_source(start).saturating_sub(tag);
+                state.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(at), egui::text::CCursor::new(anchor))));
+                state.store(ui.ctx(), id);
+                if c.selection != (at, anchor) {
+                    c.selection = (at, anchor);
+                    ui.ctx().request_repaint();
+                }
+                open.to = (i, byte_of_caret(&block, at));
+            }
             // Brought into view when the keyboard has just sent the caret here from afar: the
             // caret's own line, which in a long block is not the block's middle.
             // Measured from where the caret is now, after the arrival and any selection put back
@@ -3367,6 +3394,13 @@ pub fn show_blocks(
                 let at = edit_at(ui, p);
                 if across.is_none() {
                     *across = Some(Across { from: (i, byte_of_caret(&block, at)), to: (i, byte_of_caret(&block, at)) });
+                    if !needs_our_caret(&text_for_caret(blocks, i))
+                        && let Some(end) = ui.ctx().pointer_latest_pos().filter(|p| resp.rect.contains(*p))
+                    {
+                        let end = edit_at(ui, end);
+                        let restore = restore_selection_id(ui.ctx());
+                        ui.data_mut(|data| data.insert_temp(restore, (i, end, at)));
+                    }
                 }
                 action = Some(Action::MoveTo(i, Some(at)));
             }

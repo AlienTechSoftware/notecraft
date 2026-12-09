@@ -3386,6 +3386,7 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
                         let fill = crate::textcolour::parse(&hex).unwrap_or(t.text);
                         let chosen = current.flatten().is_some_and(|c| c.eq_ignore_ascii_case(&hex));
                         paint_swatch(ui, r, fill, swatch.hovered() || swatch.has_focus(), chosen, t);
+                        swatch.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), chosen, &hex));
                         if swatch.on_hover_text(&hex).clicked() {
                             acts.push(Act::TextColour(Some(hex.clone())));
                             ui.close();
@@ -5715,6 +5716,20 @@ mod grid_line_tests {
 mod tests {
     use super::*;
     use crate::theme::Theme;
+
+    #[test]
+    fn editor_review_fixes_theme_swatch_announces_active_colour() {
+        use egui_kittest::kittest::{NodeT, Queryable};
+        let mut h = egui_kittest::Harness::builder().with_size(vec2(700.0, 500.0)).build_ui(|ui| {
+            colour_palette(ui, false, Some(Some("#4472c4")), false, &Theme::DEFAULT.tokens(), &mut Vec::new());
+        });
+        h.get_by_label("Font Colour").click();
+        h.run();
+        let chosen = h.get_by_label("#4472C4").accesskit_node();
+        let other = h.get_by_label("#5B9BD5").accesskit_node();
+        assert_eq!(chosen.toggled(), Some(egui::accesskit::Toggled::True));
+        assert_eq!(other.toggled(), Some(egui::accesskit::Toggled::False));
+    }
 
     fn draw(tab: &str, source: bool) -> Vec<Act> {
         let t = Theme::DEFAULT.tokens();
