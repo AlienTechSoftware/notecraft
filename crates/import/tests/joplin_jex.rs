@@ -216,7 +216,8 @@ fn code_blocks_and_inline_code_keep_literal_resource_ids() {
     let f_id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     let n_id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     let r_id = "cccccccccccccccccccccccccccccccc";
-    let body = format!("Literal `![x](:/{r_id})` in inline code.\n\n```markdown\n![x](:/{r_id})\n```\n\n![Real](:/{r_id})\n");
+    let body =
+        format!("Literal `![x](:/{r_id})` in inline code and [`code_link`](:/{r_id}).\n\n```markdown\n![x](:/{r_id})\n```\n\n![Real](:/{r_id})\n");
     append_tar_bytes(&mut builder, &format!("{f_id}.md"), joplin_folder(f_id, "CodeTest", "").as_bytes());
     append_tar_bytes(&mut builder, &format!("{n_id}.md"), joplin_note(n_id, "Note", &body, f_id, 0, 0).as_bytes());
     append_tar_bytes(&mut builder, &format!("{r_id}.md"), joplin_resource(r_id, "diagram.png", "diagram.png", "png", "image/png").as_bytes());
@@ -234,6 +235,7 @@ fn code_blocks_and_inline_code_keep_literal_resource_ids() {
     let (_, page_path) = page_file(&page).expect("page file");
     let md = fs::read_to_string(&page_path).expect("read md");
     assert!(md.contains(&format!("`![x](:/{r_id})`")), "{md}");
+    assert!(md.contains("[`code_link`](assets/diagram.png)"), "{md}");
     assert!(md.contains(&format!("```markdown\n![x](:/{r_id})\n```")), "{md}");
     assert!(md.contains("![Real](assets/diagram.png)"), "{md}");
 }
@@ -302,6 +304,15 @@ fn cancelled_replace_preserves_original_notebook() {
     let first = import_jex(&JoplinOptions::new(&jex, &dest), &mut |_| {}).expect("first");
     assert_eq!(first.pages, 2);
 
+    let orig_nb = find_child(&dest, "Work", NodeKind::Notebook).expect("orig Work");
+    let orig_id = read_node(&orig_nb).expect("orig node").id;
+    let projects = find_child(&orig_nb, "Projects", NodeKind::Section).expect("orig Projects");
+    let kickoff = find_child(&projects, "Kickoff", NodeKind::Page).expect("orig Kickoff");
+    let (_, kickoff_path) = page_file(&kickoff).expect("orig kickoff file");
+    let mut sentinel_html = fs::read_to_string(&kickoff_path).expect("read kickoff");
+    sentinel_html.push_str("\n<!-- SENTINEL_ORIGINAL_CONTENT -->\n");
+    fs::write(&kickoff_path, &sentinel_html).expect("write sentinel");
+
     let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let cancel_in_cb = std::sync::Arc::clone(&cancel);
     let mut replace_opts = JoplinOptions::new(&jex, &dest);
@@ -315,7 +326,17 @@ fn cancelled_replace_preserves_original_notebook() {
     })
     .expect("cancelled replace");
     assert!(report.cancelled);
-    // Original Work notebook must still exist intact.
-    assert!(find_child(&dest, "Work", NodeKind::Notebook).is_some());
+    assert_eq!(report.notebooks_made, 0);
+    assert_eq!(report.sections_imported, 0);
+    assert_eq!(report.pages, 0);
+
+    // Original Work notebook must still exist with its original ID and sentinel content.
+    let after_nb = find_child(&dest, "Work", NodeKind::Notebook).expect("Work after cancel");
+    assert_eq!(read_node(&after_nb).expect("after node").id, orig_id);
+    let after_projects = find_child(&after_nb, "Projects", NodeKind::Section).expect("Projects after cancel");
+    let after_kickoff = find_child(&after_projects, "Kickoff", NodeKind::Page).expect("Kickoff after cancel");
+    let (_, after_kickoff_path) = page_file(&after_kickoff).expect("after kickoff file");
+    let after_content = fs::read_to_string(&after_kickoff_path).expect("read after kickoff");
+    assert!(after_content.contains("SENTINEL_ORIGINAL_CONTENT"), "{after_content}");
     assert_eq!(child_dirs(&dest).len(), 1);
 }

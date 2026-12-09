@@ -411,15 +411,18 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Pl
         }
     }
 
-    // Ensure every planned notebook in this run has a distinct title so a notebook
-    // created earlier in the run is never confused with a pre-existing one.
+    // Ensure every planned notebook in this run has a distinct title within MAX_TITLE
+    // so a notebook created earlier in the run is never confused with a pre-existing one.
     let mut seen_titles: HashSet<String> = HashSet::new();
     for nb in &mut notebooks {
         let base = nb.title.clone();
         let mut candidate = base.clone();
         let mut n = 2usize;
         while !seen_titles.insert(candidate.to_lowercase()) {
-            candidate = format!("{base} ({n})");
+            let suffix = format!(" ({n})");
+            let max_base = ops::MAX_TITLE.saturating_sub(suffix.chars().count());
+            let shortened: String = base.chars().take(max_base).collect();
+            candidate = format!("{}{suffix}", shortened.trim_end());
             n += 1;
         }
         nb.title = candidate;
@@ -504,17 +507,19 @@ fn import_notebook(
 
     // Write the new notebook first (create_notebook picks a unique folder when existing_path
     // is still on disk). For Existing::Replace, keep the original intact until all writes
-    // complete without error or cancellation.
+    // complete without error or cancellation, and keep counts local until committed.
     let nb_dir = ops::create_notebook(&options.dest, &nb.title, Some(options.format), settings).map_err(|e| e.to_string())?;
-    let write_res = write_nodes(options, settings, &nb_dir, &nb.nodes, index, archive_file, note_index, total_notes, report, progress);
+    let mut nb_report = JoplinReport::default();
+    let write_res = write_nodes(options, settings, &nb_dir, &nb.nodes, index, archive_file, note_index, total_notes, &mut nb_report, progress);
 
     if let Err(err) = write_res {
         let _ = ops::delete_node(&options.dest, &nb_dir);
         return Err(err);
     }
 
-    if report.cancelled {
+    if nb_report.cancelled {
         let _ = ops::delete_node(&options.dest, &nb_dir);
+        report.cancelled = true;
         return Ok(());
     }
 
@@ -528,6 +533,12 @@ fn import_notebook(
     }
 
     report.notebooks_made += 1;
+    report.sections_imported += nb_report.sections_imported;
+    report.pages += nb_report.pages;
+    report.images += nb_report.images;
+    report.files += nb_report.files;
+    report.missing_resources += nb_report.missing_resources;
+    report.rtl_pages += nb_report.rtl_pages;
     Ok(())
 }
 
@@ -710,9 +721,6 @@ fn rewrite_spans_resources(
     report: &mut JoplinReport,
 ) {
     for span in spans {
-        if span.code || span.math {
-            continue;
-        }
         if let Some(target) = span.link.as_deref()
             && let Some(rel) = resolve_resource_dest(target, index, archive_file.as_deref_mut(), page_dir, attached, report)
         {
