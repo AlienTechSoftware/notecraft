@@ -55,6 +55,19 @@ impl eframe::App for Shell {
     }
 }
 
+fn use_own_window_frame(settings: &Settings) -> bool {
+    settings.get("window_frame").as_deref() != Some("system")
+}
+
+fn desktop_viewport(own_frame: bool) -> egui::ViewportBuilder {
+    let viewport = egui::ViewportBuilder::default()
+        .with_inner_size([1280.0, 800.0])
+        .with_min_inner_size([820.0, 520.0])
+        .with_title("NoteCraft")
+        .with_app_id("com.alientechsoftware.notecraft");
+    notecraft_ui_egui::windows::with_window_frame(viewport, own_frame)
+}
+
 fn notebooks_dir(args: &[String]) -> PathBuf {
     let configured = notecraft_store::settings::configured_notebooks_dir(&Settings::default_location());
     // The development folder counts only in a debug build; a production install never reads it.
@@ -303,14 +316,8 @@ fn main() -> eframe::Result {
         startup_alerts.push(("first-use", message));
     }
 
-    // NoteCraft draws its own title bar unless the settings say the system's is wanted.
-    let own_frame = session.settings.get("window_frame").as_deref() != Some("system");
-    let mut viewport = egui::ViewportBuilder::default()
-        .with_inner_size([1280.0, 800.0])
-        .with_min_inner_size([820.0, 520.0])
-        .with_title("NoteCraft")
-        .with_app_id("com.alientechsoftware.notecraft")
-        .with_decorations(!own_frame);
+    let own_frame = use_own_window_frame(&session.settings);
+    let mut viewport = desktop_viewport(own_frame);
     if let Some(icon) = icon() {
         applog::info(&format!("app icon installed on native viewport: size={}x{} rgba_bytes={}", icon.width, icon.height, icon.rgba.len()));
         viewport = viewport.with_icon(icon);
@@ -438,6 +445,41 @@ fn main() -> eframe::Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_default_window_frame_is_notecrafts() {
+        let temp = notecraft_store::testing::TempDir::new("default-window-frame");
+        let settings = Settings::at(temp.path().join("settings.toml"));
+        assert!(use_own_window_frame(&settings));
+    }
+
+    #[test]
+    fn a_saved_window_frame_is_used() {
+        let temp = notecraft_store::testing::TempDir::new("saved-window-frame");
+        let path = temp.path().join("settings.toml");
+        let settings = Settings::at(&path);
+        for (frame, own) in [("own", true), ("system", false)] {
+            settings.set("window_frame", frame).expect("save the window frame preference");
+            assert_eq!(use_own_window_frame(&Settings::at(&path)), own);
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_traffic_lights_share_the_apps_title_row() {
+        let viewport = desktop_viewport(true);
+        assert_eq!(viewport.decorations, Some(true));
+        assert_eq!(viewport.fullsize_content_view, Some(true));
+        assert_eq!(viewport.title_shown, Some(false));
+        assert_eq!(viewport.titlebar_shown, Some(false));
+        assert_eq!(viewport.titlebar_buttons_shown, Some(true));
+
+        let system = desktop_viewport(false);
+        assert_eq!(system.decorations, Some(true));
+        assert_ne!(system.fullsize_content_view, Some(true));
+        assert_ne!(system.title_shown, Some(false));
+        assert_ne!(system.titlebar_shown, Some(false));
+    }
 
     #[test]
     fn normal_startup_preserves_completed_setup_and_saved_preferences() {

@@ -8,6 +8,29 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+#[cfg(target_os = "macos")]
+#[path = "window_frame.mac.rs"]
+mod mac_frame;
+
+/// Sets the same frame on the main window and on newly opened note windows.
+pub fn with_window_frame(viewport: egui::ViewportBuilder, own_frame: bool) -> egui::ViewportBuilder {
+    #[cfg(target_os = "macos")]
+    if own_frame {
+        return mac_frame::integrate_title_bar(viewport);
+    }
+    viewport.with_decorations(!own_frame)
+}
+
+pub(crate) fn set_window_frame(ctx: &egui::Context, own_frame: bool, native_hosted: bool) {
+    #[cfg(target_os = "macos")]
+    if native_hosted {
+        mac_frame::set_integrated_title_bar(ctx, own_frame);
+        return;
+    }
+    let _ = native_hosted;
+    ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(!own_frame));
+}
+
 #[derive(Clone, Debug)]
 pub struct Request {
     pub path: PathBuf,
@@ -203,17 +226,10 @@ impl Host {
             let id = window.id;
             let size = if window.quick { [520.0, 440.0] } else { [1100.0, 760.0] };
             let title = if window.quick { crate::tl_id!("ui.window_quick_title") } else { "NoteCraft" };
-            ctx.show_viewport_deferred(
-                id,
-                egui::ViewportBuilder::default()
-                    .with_title(title)
-                    .with_inner_size(size)
-                    .with_min_inner_size([360.0, 280.0])
-                    .with_decorations(!window.own_frame),
-                move |ui, _class| {
-                    render_child(id, ui);
-                },
-            );
+            let viewport = egui::ViewportBuilder::default().with_title(title).with_inner_size(size).with_min_inner_size([360.0, 280.0]);
+            ctx.show_viewport_deferred(id, with_window_frame(viewport, window.own_frame), move |ui, _class| {
+                render_child(id, ui);
+            });
         }
         if self.primary_closed && self.windows.is_empty() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);

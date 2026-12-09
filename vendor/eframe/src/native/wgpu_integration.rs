@@ -1106,6 +1106,8 @@ impl Viewport {
                 window,
                 &mut self.actions_requested,
             );
+            #[cfg(target_os = "macos")]
+            super::macos::apply_title_bar_request(egui_ctx, self.ids.this, window);
         }
     }
 

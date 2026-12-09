@@ -1,7 +1,7 @@
 use egui::{Rangef, Vec2};
 use objc2::MainThreadMarker;
-use objc2_app_kit::{NSView, NSWindow, NSWindowButton, NSWindowStyleMask};
-use raw_window_handle::{AppKitWindowHandle, RawWindowHandle};
+use objc2_app_kit::{NSView, NSWindow, NSWindowButton, NSWindowStyleMask, NSWindowTitleVisibility};
+use raw_window_handle::{AppKitWindowHandle, HasWindowHandle, RawWindowHandle};
 
 /// Size of the "traffic lights" (red/yellow/green close/minimize/maximize buttons)
 /// on the native macOS window.
@@ -163,6 +163,54 @@ fn distance_from_top(view: &NSView) -> Option<f64> {
     } else {
         Some(bounds.origin.y + bounds.size.height - frame.origin.y - frame.size.height)
     }
+}
+
+/// Switch the current native viewport between a standard title bar and a transparent title bar
+/// over the content view. Both modes retain the native window controls.
+pub fn set_macos_title_bar(ctx: &egui::Context, integrated: bool) {
+    let id = title_bar_request(ctx.viewport_id());
+    ctx.data_mut(|data| data.insert_temp(id, integrated));
+}
+
+fn title_bar_request(viewport: egui::ViewportId) -> egui::Id {
+    egui::Id::unique(("eframe-macos-title-bar", viewport))
+}
+
+pub(crate) fn apply_title_bar_request(
+    ctx: &egui::Context,
+    viewport: egui::ViewportId,
+    window: &winit::window::Window,
+) {
+    let id = title_bar_request(viewport);
+    let Some(integrated) = ctx.data(|data| data.get_temp::<bool>(id)) else {
+        return;
+    };
+    let Ok(handle) = window.window_handle() else {
+        return;
+    };
+    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+        return;
+    };
+    let Some(view) = ns_view_from_handle(&handle) else {
+        return;
+    };
+    let Some(window) = view.window() else {
+        return;
+    };
+    let mut style = window.styleMask();
+    if style.contains(NSWindowStyleMask::FullScreen) {
+        return;
+    }
+    style.set(NSWindowStyleMask::FullSizeContentView, integrated);
+    window.setStyleMask(style);
+    window.setTitlebarAppearsTransparent(integrated);
+    window.setTitleVisibility(if integrated {
+        NSWindowTitleVisibility::Hidden
+    } else {
+        NSWindowTitleVisibility::Visible
+    });
+    let _ = window.makeFirstResponder(Some(view));
+    ctx.data_mut(|data| data.remove::<bool>(id));
 }
 
 fn ns_view_from_handle(handle: &AppKitWindowHandle) -> Option<&NSView> {
