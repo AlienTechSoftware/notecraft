@@ -8,8 +8,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-/// The 14 languages and the two pseudo-locales (`en-XA`, `ar-XB`).
-const LANGUAGES: [&str; 16] = ["ar", "ar-XB", "de", "en", "en-XA", "es", "fa", "fr", "he", "hi", "ja", "ko", "ru", "tr", "ur", "zh"];
+/// The 15 languages and the two pseudo-locales (`en-XA`, `ar-XB`).
+const LANGUAGES: [&str; 17] = ["ar", "ar-XB", "de", "en", "en-XA", "es", "fa", "fr", "he", "hi", "ja", "ko", "pl", "ru", "tr", "ur", "zh"];
 
 /// The catalog keys a template pane needs: one per category and one per built-in template.
 fn required_keys() -> Vec<String> {

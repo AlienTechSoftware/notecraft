@@ -1289,6 +1289,14 @@ struct Editor {
 }
 
 impl Editor {
+    /// True while the page holds a selection across more than one block. A drag that begins in a
+    /// block the caret is not in opens an `across` there in case it leaves the block; while it
+    /// stays inside, the caret's text box holds the selection, and formatting must act on that
+    /// rather than refuse it (#799, #803, #804).
+    fn spanning(&self) -> bool {
+        self.across.is_some_and(|a| !a.inside_one_block())
+    }
+
     /// `count` blocks were just put into the page at `at`. The box that holds the block before
     /// them counts them too (the first box, for blocks put in at the top), so the boxes still
     /// add up to the page's blocks and `container::fit` keeps the arrangement instead of
@@ -5172,7 +5180,7 @@ impl NoteCraftApp {
         if !ends_a_word || !self.page_text_has_focus(ctx) {
             return;
         }
-        let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable && !ed.locked && ed.across.is_none()) else { return };
+        let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable && !ed.locked && !ed.spanning()) else { return };
         let Some(caret) = ed.caret.as_mut() else { return };
         if let Some(b) = ed.blocks.get_mut(caret.block) {
             caret.write(b);
@@ -11616,7 +11624,7 @@ impl NoteCraftApp {
         let len = caret.text.chars().count();
         let (lo, hi) = (caret.selection.0.min(caret.selection.1), caret.selection.0.max(caret.selection.1));
         if ed.writable
-            && ed.across.is_none()
+            && !ed.spanning()
             && caret.cell.is_none()
             && lo == hi
             && matches!(
@@ -11683,7 +11691,7 @@ impl NoteCraftApp {
             self.status_is_error = false;
             return;
         }
-        if ed.writable && ed.across.is_none() && caret.cell.is_none() && lo < hi && (lo != 0 || hi != len) {
+        if ed.writable && !ed.spanning() && caret.cell.is_none() && lo < hi && (lo != 0 || hi != len) {
             let format = match mark {
                 "underline" => pageedit::InlineFormat::Underline,
                 "subscript" => pageedit::InlineFormat::Subscript,
@@ -11693,7 +11701,7 @@ impl NoteCraftApp {
             self.apply_partial_inline_format(format);
             return;
         }
-        if !ed.writable || ed.across.is_some() || caret.cell.is_some() || len == 0 || lo != 0 || hi != len {
+        if !ed.writable || ed.spanning() || caret.cell.is_some() || len == 0 || lo != 0 || hi != len {
             self.status = crate::tl_id!("ui.inline_mark_whole_line").into();
             self.status_is_error = false;
             return;
@@ -11826,7 +11834,7 @@ impl NoteCraftApp {
         let Some(ed) = self.editor.as_mut() else { return };
         let Some(caret) = ed.caret.as_ref() else { return };
         if !ed.writable
-            || ed.across.is_some()
+            || ed.spanning()
             || caret.cell.is_some()
             || !matches!(
                 ed.blocks.get(caret.block),
@@ -11946,7 +11954,7 @@ impl NoteCraftApp {
         let len = caret.text.chars().count();
         let (lo, hi) = (caret.selection.0.min(caret.selection.1), caret.selection.0.max(caret.selection.1));
         if ed.writable
-            && ed.across.is_none()
+            && !ed.spanning()
             && caret.cell.is_none()
             && lo == hi
             && matches!(
@@ -11972,11 +11980,11 @@ impl NoteCraftApp {
             self.status_is_error = false;
             return;
         }
-        if ed.writable && ed.across.is_none() && caret.cell.is_none() && lo < hi && (lo != 0 || hi != len) {
+        if ed.writable && !ed.spanning() && caret.cell.is_none() && lo < hi && (lo != 0 || hi != len) {
             self.apply_partial_inline_format(pageedit::InlineFormat::Family(family.to_owned()));
             return;
         }
-        if !ed.writable || ed.across.is_some() || caret.cell.is_some() || len == 0 || lo != 0 || hi != len {
+        if !ed.writable || ed.spanning() || caret.cell.is_some() || len == 0 || lo != 0 || hi != len {
             self.status = crate::tl_id!("ui.inline_mark_whole_line").into();
             self.status_is_error = false;
             return;
@@ -12818,31 +12826,59 @@ impl NoteCraftApp {
         self.say(if which == crate::tl_id!("ui.cut_2") { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
     }
 
-    /// More or less indent on the list item the caret is in.
+    /// More or less indent on the list item the caret is in, or on every list item a selection
+    /// across lines covers (#804). One step of the history.
     fn indent_block(&mut self, deeper: bool) {
         let Some(ed) = self.editor.as_mut() else { return };
-        let Some(at) = ed.caret.as_ref().map(|c| c.block) else {
-            self.status = crate::tl_id!("ui.click_in_the_page_first").into();
-            self.status_is_error = false;
-            return;
+        let targets: Vec<usize> = match (ed.across.filter(|a| !a.inside_one_block()), ed.caret.as_ref()) {
+            (Some(open), _) => open.blocks().collect(),
+            (None, Some(caret)) => vec![caret.block],
+            (None, None) => {
+                self.status = crate::tl_id!("ui.click_in_the_page_first").into();
+                self.status_is_error = false;
+                return;
+            }
         };
-        if !pageedit::indent(&mut ed.blocks, at, deeper) {
+        if !targets.iter().any(|&i| matches!(ed.blocks.get(i), Some(notecraft_formats::Block::Item { .. }))) {
             self.say(crate::tl_id!("ui.only_a_list_item_can_be_indented"));
             return;
         }
+        Self::remember_step(ed);
+        for i in targets {
+            pageedit::indent(&mut ed.blocks, i, deeper);
+        }
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
     }
 
-    /// Takes the marks off the selection: bold, italic, strikethrough, code.
+    /// Takes the formatting off the selected words, or off the caret's whole line when nothing
+    /// is selected: marks, sizes, fonts and colours (#804). A selection across lines clears
+    /// every line it covers, and only the words it covers. One step of the history.
     fn clear_formatting(&mut self) {
+        if self.editor.as_ref().is_some_and(Editor::spanning) {
+            self.apply_across_format(pageedit::InlineFormat::Clear);
+            return;
+        }
         let Some(ed) = self.editor.as_mut() else { return };
+        let Some(caret) = ed.caret.as_ref() else {
+            self.status = crate::tl_id!("ui.click_in_the_page_first_then_use_the_ribbon").into();
+            self.status_is_error = false;
+            return;
+        };
+        if caret.selection.0 != caret.selection.1 && caret.cell.is_none() {
+            self.apply_partial_inline_format(pageedit::InlineFormat::Clear);
+            return;
+        }
+        Self::remember_step(ed);
         let Some(caret) = ed.caret.as_mut() else { return };
         if let Some(b) = ed.blocks.get_mut(caret.block) {
             caret.clear_marks(b);
         }
+        ed.pending_format = None;
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
     }
 
     /// Puts a whole block (a table, a diagram) after the caret.
@@ -12948,6 +12984,39 @@ impl NoteCraftApp {
         // text diff could never tell the link's words from plain ones.
         if let Some(block) = ed.blocks.get(block) {
             caret.replace_range(block, (a, b), replacement);
+        }
+        if let Some(b) = ed.blocks.get_mut(block) {
+            caret.write(b);
+        }
+        ed.rebuild_body();
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember_edit(ed);
+    }
+
+    /// The Link dialog's OK or Remove Link on the caret's line. When the words to display are
+    /// still the words in `range`, only the link changes and every other mark on them stays,
+    /// so linking `**Bold** plain` does not bold `plain` (#802). Changed words are put in
+    /// through [`Self::replace_in_caret_line`] as before. One step of the history.
+    fn link_in_caret_line(&mut self, block: usize, cell: Option<(usize, usize)>, range: (usize, usize), words: &str, address: Option<&str>) {
+        let Some(ed) = self.editor.as_mut() else { return };
+        let (a, b) = (range.0.min(range.1), range.0.max(range.1));
+        let same_words = ed
+            .caret
+            .as_ref()
+            .is_some_and(|c| c.block == block && c.cell == cell && a < b && c.text.chars().skip(a).take(b - a).collect::<String>() == words);
+        if !same_words {
+            let replacement = match address {
+                Some(address) => pageedit::link_markup(words, address),
+                None => words.trim().to_string(),
+            };
+            self.replace_in_caret_line(block, cell, range, &replacement);
+            return;
+        }
+        let link = address.map(pageedit::link_destination);
+        Self::remember_step(ed);
+        let Some(caret) = ed.caret.as_mut() else { return };
+        if let Some(block) = ed.blocks.get(block) {
+            caret.link_words(block, (a, b), link.as_deref());
         }
         if let Some(b) = ed.blocks.get_mut(block) {
             caret.write(b);
@@ -15534,6 +15603,8 @@ impl NoteCraftApp {
                             });
                             if press_in_page && !ink_owns_canvas {
                                 ed.across = None;
+                                let anchor = pageedit::carried_drag_anchor_id(ui.ctx());
+                                ui.data_mut(|data| data.remove::<(usize, usize)>(anchor));
                             }
                             // A page without a saved arrangement is one responsive sheet of
                             // text. Keep its default box aligned with the available page width.
@@ -15574,6 +15645,7 @@ impl NoteCraftApp {
                                     if hide_title { "" } else { &shown_title },
                                     zoom_scale,
                                     snap,
+                                    self.page_scroll_strip,
                                 )
                             };
                             moved.changed.columns |= group_columns;
@@ -17391,7 +17463,8 @@ impl NoteCraftApp {
                     if self.editor.as_ref().is_none_or(|ed| !ed.writable || ed.dir != *page) {
                         self.say(crate::tl_id!("ui.the_line_changed_put_the_link_in_again"));
                     } else if let Some(block) = block {
-                        self.replace_in_caret_line(block, cell, range, &replacement);
+                        let (words, address) = (text.clone(), (!remove).then(|| address.clone()));
+                        self.link_in_caret_line(block, cell, range, &words, address.as_deref());
                     } else {
                         let spans = notecraft_formats::markdown::parse_inline(&replacement);
                         self.insert_blocks_after_caret(vec![notecraft_formats::Block::Paragraph(spans, Vec::new())]);
@@ -22386,6 +22459,65 @@ mod literal_formatting_tests {
             notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(app.pending_copy_html.as_deref().expect("html"))),
             blocks
         );
+    }
+
+    #[test]
+    fn editor_review_fixes_unchanged_link_label_ending_in_backslash() {
+        let words = r"C:\Temp\";
+        let blocks = vec![Block::Paragraph(vec![Span { text: words.into(), bold: true, ..Default::default() }], Vec::new())];
+        for format in notecraft_model::PageFormat::ALL {
+            let (_temp, mut app, _path) = opened_literal_page(&blocks, format);
+            let ed = app.editor.as_mut().expect("editor");
+            let text = pageedit::caret_text(&ed.blocks[0]);
+            ed.caret = Some(pageedit::Caret { block: 0, text, ..Default::default() });
+            let range = (0, words.chars().count());
+            app.link_in_caret_line(0, None, range, words, Some("https://example.com/a path\u{00a0}(test)"));
+            let ed = app.editor.as_ref().expect("editor");
+            let Block::Paragraph(spans, _) = &ed.blocks[0] else { panic!("paragraph") };
+            assert!(
+                spans
+                    .iter()
+                    .any(|span| { span.text == words && span.bold && span.link.as_deref() == Some("https://example.com/a%20path%C2%A0%28test%29") }),
+                "{format:?}: {spans:?}"
+            );
+        }
+    }
+
+    /// #799, #803, #804: a drag that begins in a paragraph the caret is not in (in a long note, the
+    /// caret is left at the end of what was pasted) leaves an `across` in that one paragraph while
+    /// the caret's text box holds the words picked. Highlight, colour, bold and Clear Formatting act
+    /// on those words instead of saying a mark needs a whole line.
+    #[test]
+    fn formatting_acts_on_words_dragged_over_in_one_paragraph() {
+        type Check = fn(&Span) -> bool;
+        let cases: [(&str, Check); 4] = [
+            ("highlight", |s| s.highlight.as_deref() == Some("#ffff00")),
+            ("colour", |s| s.colour.as_deref() == Some("#c00000")),
+            ("bold", |s| s.bold),
+            ("clear", |s| !s.italic),
+        ];
+        for format in notecraft_model::PageFormat::ALL {
+            for (what, done) in cases {
+                let words =
+                    vec![Block::Paragraph(vec![Span { text: "first paragraph words here".into(), italic: true, ..Default::default() }], Vec::new())];
+                let (_temp, mut app, _path) = opened_literal_page(&words, format);
+                let ed = app.editor.as_mut().expect("editor");
+                let text = pageedit::caret_text(&ed.blocks[0]);
+                // "paragraph words", picked by the drag; the drag's anchor stays in the block.
+                ed.caret = Some(pageedit::Caret { block: 0, selection: (6, 21), text, focus: true, ..Default::default() });
+                ed.across = Some(pageedit::Across { from: (0, 6), to: (0, 6) });
+                match what {
+                    "highlight" => app.ribbon_act(ribbon::Act::TextHighlight(Some("#ffff00".into()))),
+                    "colour" => app.ribbon_act(ribbon::Act::TextColour(Some("#c00000".into()))),
+                    "bold" => app.ribbon_act(ribbon::Act::Mark("bold")),
+                    _ => app.ribbon_act(ribbon::Act::ClearFormatting),
+                }
+                let ed = app.editor.as_ref().expect("editor");
+                let Block::Paragraph(spans, _) = &ed.blocks[0] else { panic!("{what}: a paragraph") };
+                let changed: String = spans.iter().filter(|s| done(s)).map(|s| s.text.as_str()).collect();
+                assert_eq!(changed, "paragraph words", "{format:?} {what}: only the dragged-over words changed: {spans:?}");
+            }
+        }
     }
 }
 
