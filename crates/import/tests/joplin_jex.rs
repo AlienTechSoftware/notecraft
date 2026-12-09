@@ -182,3 +182,140 @@ fn missing_jex_returns_error() {
     let opts = JoplinOptions::new(tmp.path().join("nope.jex"), tmp.path());
     assert!(import_jex(&opts, &mut |_| {}).is_err());
 }
+
+#[test]
+fn dry_run_respects_existing_skip_policy() {
+    let tmp = TempDir::new("joplin_dry_skip");
+    let jex = tmp.path().join("sample.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    write_sample_jex(&jex);
+
+    let opts = JoplinOptions::new(&jex, &dest);
+    let first = import_jex(&opts, &mut |_| {}).expect("first");
+    assert_eq!(first.pages, 2);
+
+    let mut dry_skip = JoplinOptions::new(&jex, &dest);
+    dry_skip.dry_run = true;
+    dry_skip.existing = Existing::Skip;
+    let report = import_jex(&dry_skip, &mut |_| {}).expect("dry skip");
+    assert_eq!(report.pages, 0);
+    assert_eq!(report.notebooks_made, 0);
+    assert_eq!(report.skipped.len(), 1);
+}
+
+#[test]
+fn code_blocks_and_inline_code_keep_literal_resource_ids() {
+    let tmp = TempDir::new("joplin_code_literal");
+    let jex = tmp.path().join("code.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+
+    let file = File::create(&jex).expect("create jex");
+    let mut builder = Builder::new(file);
+    let f_id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let n_id = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let r_id = "cccccccccccccccccccccccccccccccc";
+    let body = format!("Literal `![x](:/{r_id})` in inline code.\n\n```markdown\n![x](:/{r_id})\n```\n\n![Real](:/{r_id})\n");
+    append_tar_bytes(&mut builder, &format!("{f_id}.md"), joplin_folder(f_id, "CodeTest", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{n_id}.md"), joplin_note(n_id, "Note", &body, f_id, 0, 0).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{r_id}.md"), joplin_resource(r_id, "diagram.png", "diagram.png", "png", "image/png").as_bytes());
+    append_tar_bytes(&mut builder, &format!("resources/{r_id}.png"), b"\x89PNG\r\n\x1a\nFAKEPNG");
+    builder.finish().expect("finish");
+
+    let mut opts = JoplinOptions::new(&jex, &dest);
+    opts.format = PageFormat::Cmgfm;
+    let report = import_jex(&opts, &mut |_| {}).expect("import");
+    assert_eq!(report.images, 1);
+
+    let nb = find_child(&dest, "CodeTest", NodeKind::Notebook).expect("nb");
+    let sec = find_child(&nb, "Notes", NodeKind::Section).expect("sec");
+    let page = find_child(&sec, "Note", NodeKind::Page).expect("page");
+    let (_, page_path) = page_file(&page).expect("page file");
+    let md = fs::read_to_string(&page_path).expect("read md");
+    assert!(md.contains(&format!("`![x](:/{r_id})`")), "{md}");
+    assert!(md.contains(&format!("```markdown\n![x](:/{r_id})\n```")), "{md}");
+    assert!(md.contains("![Real](assets/diagram.png)"), "{md}");
+}
+
+#[test]
+fn missing_resource_blob_is_counted_while_note_link_is_not() {
+    let tmp = TempDir::new("joplin_missing_res");
+    let jex = tmp.path().join("missing_res.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+
+    let file = File::create(&jex).expect("create jex");
+    let mut builder = Builder::new(file);
+    let f_id = "11111111111111111111111111111111";
+    let n_id = "22222222222222222222222222222222";
+    let r_missing = "33333333333333333333333333333333";
+    let n_other = "44444444444444444444444444444444";
+    let body = format!("[Broken](:/{r_missing}) and [Other note](:/{n_other})\n");
+    append_tar_bytes(&mut builder, &format!("{f_id}.md"), joplin_folder(f_id, "ResTest", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{n_id}.md"), joplin_note(n_id, "Links", &body, f_id, 0, 0).as_bytes());
+    append_tar_bytes(
+        &mut builder,
+        &format!("{r_missing}.md"),
+        joplin_resource(r_missing, "lost.pdf", "lost.pdf", "pdf", "application/pdf").as_bytes(),
+    );
+    builder.finish().expect("finish");
+
+    let opts = JoplinOptions::new(&jex, &dest);
+    let report = import_jex(&opts, &mut |_| {}).expect("import");
+    assert_eq!(report.missing_resources, 1);
+}
+
+#[test]
+fn root_folder_matching_archive_stem_and_orphan_notes_do_not_collide() {
+    let tmp = TempDir::new("joplin_same_stem");
+    let jex = tmp.path().join("sample.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+
+    let file = File::create(&jex).expect("create jex");
+    let mut builder = Builder::new(file);
+    let f_id = "11111111111111111111111111111111";
+    let n1 = "22222222222222222222222222222222";
+    let n2 = "33333333333333333333333333333333";
+    append_tar_bytes(&mut builder, &format!("{f_id}.md"), joplin_folder(f_id, "sample", "").as_bytes());
+    append_tar_bytes(&mut builder, &format!("{n1}.md"), joplin_note(n1, "InFolder", "hello", f_id, 0, 0).as_bytes());
+    append_tar_bytes(&mut builder, &format!("{n2}.md"), joplin_note(n2, "Orphan", "world", "", 0, 0).as_bytes());
+    builder.finish().expect("finish");
+
+    let opts = JoplinOptions::new(&jex, &dest);
+    let report = import_jex(&opts, &mut |_| {}).expect("import");
+    assert_eq!(report.notebooks_made, 2);
+    assert_eq!(report.pages, 2);
+    assert!(report.skipped.is_empty());
+    assert_eq!(child_dirs(&dest).len(), 2);
+}
+
+#[test]
+fn cancelled_replace_preserves_original_notebook() {
+    let tmp = TempDir::new("joplin_cancel_replace");
+    let jex = tmp.path().join("sample.jex");
+    let dest = tmp.path().join("notebooks");
+    fs::create_dir_all(&dest).expect("mkdir dest");
+    write_sample_jex(&jex);
+
+    let first = import_jex(&JoplinOptions::new(&jex, &dest), &mut |_| {}).expect("first");
+    assert_eq!(first.pages, 2);
+
+    let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let cancel_in_cb = std::sync::Arc::clone(&cancel);
+    let mut replace_opts = JoplinOptions::new(&jex, &dest);
+    replace_opts.existing = Existing::Replace;
+    replace_opts.cancelled = Some(cancel);
+
+    let report = import_jex(&replace_opts, &mut |ev| {
+        if matches!(ev, notecraft_import::joplin::JoplinEvent::Note { .. }) {
+            cancel_in_cb.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    })
+    .expect("cancelled replace");
+    assert!(report.cancelled);
+    // Original Work notebook must still exist intact.
+    assert!(find_child(&dest, "Work", NodeKind::Notebook).is_some());
+    assert_eq!(child_dirs(&dest).len(), 1);
+}

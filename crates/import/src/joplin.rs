@@ -5,17 +5,17 @@
 //! The source archive is only ever read.
 
 use crate::{Existing, Skipped, child_by_title, clean_title, reads_right_to_left};
-use notecraft_formats::markdown;
+use notecraft_formats::markdown::{self, Block, Span};
 use notecraft_formats::render::{blocks_to_html, blocks_to_markdown};
 use notecraft_model::names::safe_file_name;
 use notecraft_model::text::Dir;
 use notecraft_model::{NodeKind, PageFormat};
-use notecraft_store::assets::MediaKind;
+use notecraft_store::assets::{MAX_ASSET_BYTES, MediaKind};
 use notecraft_store::{Settings, assets, ops, page};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
-use std::fs::File;
-use std::io::Read;
+use std::fs::{self, File};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -116,12 +116,18 @@ struct JoplinResource {
     file_extension: String,
 }
 
+#[derive(Clone, Copy, Debug)]
+struct ResourceLoc {
+    offset: u64,
+    size: u64,
+}
+
 #[derive(Default)]
-struct ArchiveData {
+struct ArchiveIndex {
     folders: HashMap<String, JoplinFolder>,
     notes: Vec<JoplinNote>,
     resources: HashMap<String, JoplinResource>,
-    blobs: HashMap<String, Vec<u8>>,
+    resource_locs: HashMap<String, ResourceLoc>,
 }
 
 /// Imports a Joplin `.jex` archive into `options.dest`.
@@ -130,20 +136,36 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
     if !options.source.is_file() {
         return Err(format!("the Joplin archive {} does not exist", options.source.display()));
     }
-    let data = read_jex_archive(&options.source)?;
-    if data.notes.is_empty() {
+    let index = read_jex_index(&options.source)?;
+    if index.notes.is_empty() {
         return Err(format!("no notes were found in {}", options.source.display()));
     }
 
     let settings = Settings::default_location();
     let mut report = JoplinReport { dry_run: options.dry_run, ..JoplinReport::default() };
 
-    let plan = build_plan(&options.source, options, &data);
-    progress(&JoplinEvent::Found { notebooks: plan.notebooks.len(), notes: plan.total_notes, resources: data.blobs.len() });
+    let plan = build_plan(&options.source, options, &index);
+    progress(&JoplinEvent::Found { notebooks: plan.notebooks.len(), notes: plan.total_notes, resources: index.resource_locs.len() });
 
     if plan.total_notes == 0 {
         return Err(format!("no matching notes were found in {}", options.source.display()));
     }
+
+    let mut archive_file = if options.dry_run {
+        None
+    } else {
+        Some(File::open(&options.source).map_err(|e| format!("could not open {}: {e}", options.source.display()))?)
+    };
+
+    // Snapshot pre-existing notebooks before creating any new ones in this run.
+    let pre_existing: HashMap<String, PathBuf> = plan
+        .notebooks
+        .iter()
+        .filter_map(|nb| {
+            let key = nb.title.to_lowercase();
+            child_by_title(&options.dest, &nb.title, NodeKind::Notebook).map(|p| (key, p))
+        })
+        .collect();
 
     let mut note_index = 0usize;
     for nb in &plan.notebooks {
@@ -151,7 +173,19 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
             report.cancelled = true;
             break;
         }
-        import_notebook(options, &settings, nb, &data, &mut note_index, plan.total_notes, &mut report, progress)?;
+        let existing_path = pre_existing.get(&nb.title.to_lowercase()).map(PathBuf::as_path);
+        import_notebook(
+            options,
+            &settings,
+            nb,
+            existing_path,
+            &index,
+            archive_file.as_mut(),
+            &mut note_index,
+            plan.total_notes,
+            &mut report,
+            progress,
+        )?;
     }
 
     report.elapsed = started.elapsed();
@@ -159,12 +193,12 @@ pub fn import_jex(options: &JoplinOptions, progress: &mut dyn FnMut(&JoplinEvent
     Ok(report)
 }
 
-fn read_jex_archive(path: &Path) -> Result<ArchiveData, String> {
+fn read_jex_index(path: &Path) -> Result<ArchiveIndex, String> {
     let file = File::open(path).map_err(|e| format!("could not open {}: {e}", path.display()))?;
     let mut archive = tar::Archive::new(file);
     let entries = archive.entries().map_err(|e| format!("could not read tar archive {}: {e}", path.display()))?;
 
-    let mut data = ArchiveData::default();
+    let mut index = ArchiveIndex::default();
     for entry in entries {
         let mut entry = entry.map_err(|e| format!("corrupt tar entry in {}: {e}", path.display()))?;
         if !entry.header().entry_type().is_file() {
@@ -174,20 +208,29 @@ fn read_jex_archive(path: &Path) -> Result<ArchiveData, String> {
         let norm = entry_path.strip_prefix("./").unwrap_or(&entry_path);
 
         if let Some(rest) = norm.strip_prefix("resources/") {
-            let mut bytes = Vec::new();
-            entry.read_to_end(&mut bytes).map_err(|e| format!("could not read {norm}: {e}"))?;
             let res_id = resource_id_from_path(rest);
             if !res_id.is_empty() {
-                data.blobs.insert(res_id, bytes);
+                index.resource_locs.insert(res_id, ResourceLoc { offset: entry.raw_file_position(), size: entry.size() });
             }
         } else if !norm.contains('/') && norm.to_lowercase().ends_with(".md") {
             let mut bytes = Vec::new();
             entry.read_to_end(&mut bytes).map_err(|e| format!("could not read {norm}: {e}"))?;
             let text = String::from_utf8_lossy(&bytes);
-            parse_item(&text, &mut data);
+            parse_item(&text, &mut index);
         }
     }
-    Ok(data)
+    Ok(index)
+}
+
+fn read_resource_bytes(file: &mut File, loc: ResourceLoc) -> Result<Vec<u8>, String> {
+    if loc.size > MAX_ASSET_BYTES {
+        return Err(format!("resource exceeds maximum asset size ({} bytes)", loc.size));
+    }
+    let len = usize::try_from(loc.size).map_err(|_| "resource size overflows memory".to_string())?;
+    file.seek(SeekFrom::Start(loc.offset)).map_err(|e| format!("could not seek resource: {e}"))?;
+    let mut buf = vec![0u8; len];
+    file.read_exact(&mut buf).map_err(|e| format!("could not read resource: {e}"))?;
+    Ok(buf)
 }
 
 fn resource_id_from_path(name: &str) -> String {
@@ -198,7 +241,7 @@ fn resource_id_from_path(name: &str) -> String {
     }
 }
 
-fn parse_item(raw: &str, data: &mut ArchiveData) {
+fn parse_item(raw: &str, data: &mut ArchiveIndex) {
     let normalized = raw.replace("\r\n", "\n");
     let trimmed = normalized.trim_end_matches('\n');
     let lines: Vec<&str> = trimmed.split('\n').collect();
@@ -288,7 +331,7 @@ fn matches_only(only: &[String], text: &str) -> bool {
     only.iter().any(|w| lower.contains(&w.to_lowercase()))
 }
 
-fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveData) -> Plan {
+fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveIndex) -> Plan {
     let mut children_by_parent: HashMap<String, Vec<String>> = HashMap::new();
     for folder in data.folders.values() {
         let key = if data.folders.contains_key(&folder.parent_id) { folder.parent_id.clone() } else { String::new() };
@@ -368,13 +411,27 @@ fn build_plan(source: &Path, options: &JoplinOptions, data: &ArchiveData) -> Pla
         }
     }
 
+    // Ensure every planned notebook in this run has a distinct title so a notebook
+    // created earlier in the run is never confused with a pre-existing one.
+    let mut seen_titles: HashSet<String> = HashSet::new();
+    for nb in &mut notebooks {
+        let base = nb.title.clone();
+        let mut candidate = base.clone();
+        let mut n = 2usize;
+        while !seen_titles.insert(candidate.to_lowercase()) {
+            candidate = format!("{base} ({n})");
+            n += 1;
+        }
+        nb.title = candidate;
+    }
+
     let total_notes = notebooks.iter().map(|nb| count_notes(&nb.nodes)).sum();
     Plan { notebooks, total_notes }
 }
 
 fn build_folder_node(
     fid: &str,
-    data: &ArchiveData,
+    data: &ArchiveIndex,
     children_by_parent: &HashMap<String, Vec<String>>,
     notes_by_folder: &HashMap<String, Vec<JoplinNote>>,
     only: &[String],
@@ -426,34 +483,52 @@ fn import_notebook(
     options: &JoplinOptions,
     settings: &Settings,
     nb: &PlannedNotebook,
-    data: &ArchiveData,
+    existing_path: Option<&Path>,
+    index: &ArchiveIndex,
+    archive_file: Option<&mut File>,
     note_index: &mut usize,
     total_notes: usize,
     report: &mut JoplinReport,
     progress: &mut dyn FnMut(&JoplinEvent),
 ) -> Result<(), String> {
+    if existing_path.is_some() && options.existing == Existing::Skip {
+        report.skipped.push(Skipped { label: nb.title.clone(), reason: "already in the destination".to_string(), file: None });
+        return Ok(());
+    }
+
     if options.dry_run {
         report.notebooks_made += 1;
         dry_run_nodes(&nb.nodes, note_index, total_notes, report, progress);
         return Ok(());
     }
 
-    if let Some(existing) = child_by_title(&options.dest, &nb.title, NodeKind::Notebook) {
-        match options.existing {
-            Existing::Skip => {
-                report.skipped.push(Skipped { label: nb.title.clone(), reason: "already in the destination".to_string(), file: None });
-                return Ok(());
-            }
-            Existing::Replace => {
-                ops::delete_node(&options.dest, &existing).map_err(|e| e.to_string())?;
-            }
-            Existing::Keep => {}
+    // Write the new notebook first (create_notebook picks a unique folder when existing_path
+    // is still on disk). For Existing::Replace, keep the original intact until all writes
+    // complete without error or cancellation.
+    let nb_dir = ops::create_notebook(&options.dest, &nb.title, Some(options.format), settings).map_err(|e| e.to_string())?;
+    let write_res = write_nodes(options, settings, &nb_dir, &nb.nodes, index, archive_file, note_index, total_notes, report, progress);
+
+    if let Err(err) = write_res {
+        let _ = ops::delete_node(&options.dest, &nb_dir);
+        return Err(err);
+    }
+
+    if report.cancelled {
+        let _ = ops::delete_node(&options.dest, &nb_dir);
+        return Ok(());
+    }
+
+    if let Some(orig) = existing_path
+        && options.existing == Existing::Replace
+    {
+        ops::delete_node(&options.dest, orig).map_err(|e| e.to_string())?;
+        if nb_dir != orig && !orig.exists() {
+            let _ = fs::rename(&nb_dir, orig);
         }
     }
 
-    let nb_dir = ops::create_notebook(&options.dest, &nb.title, Some(options.format), settings).map_err(|e| e.to_string())?;
     report.notebooks_made += 1;
-    write_nodes(options, settings, &nb_dir, &nb.nodes, data, note_index, total_notes, report, progress)
+    Ok(())
 }
 
 fn dry_run_nodes(
@@ -484,7 +559,8 @@ fn write_nodes(
     settings: &Settings,
     parent_dir: &Path,
     nodes: &[PlannedNode],
-    data: &ArchiveData,
+    index: &ArchiveIndex,
+    mut archive_file: Option<&mut File>,
     note_index: &mut usize,
     total_notes: usize,
     report: &mut JoplinReport,
@@ -507,13 +583,13 @@ fn write_nodes(
                     }
                     *note_index += 1;
                     progress(&JoplinEvent::Note { index: *note_index, total: total_notes, title: &note.title });
-                    write_note(options, settings, &section_dir, note, data, report)?;
+                    write_note(options, settings, &section_dir, note, index, archive_file.as_deref_mut(), report)?;
                 }
             }
             PlannedNode::Group { title, children } => {
                 let group_dir =
                     ops::create_node(parent_dir, title, NodeKind::SectionGroup, Some(options.format), settings).map_err(|e| e.to_string())?;
-                write_nodes(options, settings, &group_dir, children, data, note_index, total_notes, report, progress)?;
+                write_nodes(options, settings, &group_dir, children, index, archive_file.as_deref_mut(), note_index, total_notes, report, progress)?;
             }
         }
     }
@@ -525,7 +601,8 @@ fn write_note(
     settings: &Settings,
     section_dir: &Path,
     note: &JoplinNote,
-    data: &ArchiveData,
+    index: &ArchiveIndex,
+    archive_file: Option<&mut File>,
     report: &mut JoplinReport,
 ) -> Result<(), String> {
     let title = clean_title(&note.title, "Untitled page");
@@ -545,8 +622,10 @@ fn write_note(
         }
     }
 
-    let rewritten = rewrite_resource_links(&raw_body, data, &page_dir, report);
-    let blocks = markdown::parse(&rewritten);
+    let mut blocks = markdown::parse(&raw_body);
+    let mut attached: HashMap<String, String> = HashMap::new();
+    rewrite_block_resources(&mut blocks, index, archive_file, &page_dir, &mut attached, report);
+
     let rtl = reads_right_to_left(&title, &blocks);
     let rendered = match options.format {
         PageFormat::Html => blocks_to_html(&blocks),
@@ -573,51 +652,109 @@ fn resource_filename(id: &str, res: Option<&JoplinResource>) -> String {
     safe_file_name(&raw)
 }
 
-fn rewrite_resource_links(body: &str, data: &ArchiveData, page_dir: &Path, report: &mut JoplinReport) -> String {
-    let mut out = String::with_capacity(body.len());
-    let mut attached: HashMap<String, String> = HashMap::new();
-    let mut rest = body;
+fn resolve_resource_dest(
+    dest: &str,
+    index: &ArchiveIndex,
+    archive_file: Option<&mut File>,
+    page_dir: &Path,
+    attached: &mut HashMap<String, String>,
+    report: &mut JoplinReport,
+) -> Option<String> {
+    let id = dest.strip_prefix(":/")?;
+    if id.is_empty() {
+        return None;
+    }
+    if let Some(saved) = attached.get(id) {
+        return Some(saved.clone());
+    }
+    let Some(loc) = index.resource_locs.get(id).copied() else {
+        // Only count as missing when the archive declared a resource for this ID;
+        // note-to-note links also use `:/<id>` and are left intact without warning.
+        if index.resources.contains_key(id) {
+            report.missing_resources += 1;
+        }
+        return None;
+    };
+    let Some(file) = archive_file else {
+        report.missing_resources += 1;
+        return None;
+    };
+    let Ok(bytes) = read_resource_bytes(file, loc) else {
+        report.missing_resources += 1;
+        return None;
+    };
+    let filename = resource_filename(id, index.resources.get(id));
+    match assets::attach_bytes(page_dir, &filename, &bytes) {
+        Ok(rel) => {
+            if assets::media_kind(&filename) == MediaKind::Image {
+                report.images += 1;
+            } else {
+                report.files += 1;
+            }
+            attached.insert(id.to_string(), rel.clone());
+            Some(rel)
+        }
+        Err(_) => {
+            report.missing_resources += 1;
+            None
+        }
+    }
+}
 
-    while let Some(pos) = rest.find(":/") {
-        out.push_str(&rest[..pos]);
-        let after = &rest[pos + 2..];
-        let id_len = after.bytes().take_while(|b| b.is_ascii_alphanumeric() || *b == b'-' || *b == b'_').count();
-        if id_len == 0 {
-            out.push_str(":/");
-            rest = after;
+fn rewrite_spans_resources(
+    spans: &mut [Span],
+    index: &ArchiveIndex,
+    mut archive_file: Option<&mut File>,
+    page_dir: &Path,
+    attached: &mut HashMap<String, String>,
+    report: &mut JoplinReport,
+) {
+    for span in spans {
+        if span.code || span.math {
             continue;
         }
-        let id = &after[..id_len];
-        if let Some(saved) = attached.get(id) {
-            out.push_str(saved);
-            rest = &after[id_len..];
-            continue;
+        if let Some(target) = span.link.as_deref()
+            && let Some(rel) = resolve_resource_dest(target, index, archive_file.as_deref_mut(), page_dir, attached, report)
+        {
+            span.link = Some(rel);
         }
-        if let Some(bytes) = data.blobs.get(id) {
-            let filename = resource_filename(id, data.resources.get(id));
-            match assets::attach_bytes(page_dir, &filename, bytes) {
-                Ok(rel) => {
-                    if assets::media_kind(&filename) == MediaKind::Image {
-                        report.images += 1;
-                    } else {
-                        report.files += 1;
-                    }
-                    attached.insert(id.to_string(), rel.clone());
-                    out.push_str(&rel);
+        if let Some(target) = span.image.as_deref()
+            && let Some(rel) = resolve_resource_dest(target, index, archive_file.as_deref_mut(), page_dir, attached, report)
+        {
+            span.image = Some(rel);
+        }
+    }
+}
+
+fn rewrite_block_resources(
+    blocks: &mut [Block],
+    index: &ArchiveIndex,
+    mut archive_file: Option<&mut File>,
+    page_dir: &Path,
+    attached: &mut HashMap<String, String>,
+    report: &mut JoplinReport,
+) {
+    for block in blocks {
+        match block {
+            Block::Heading { spans, .. } | Block::Paragraph(spans, _) | Block::Item { spans, .. } | Block::Quote(spans, _) => {
+                rewrite_spans_resources(spans, index, archive_file.as_deref_mut(), page_dir, attached, report);
+            }
+            Block::Table { head, rows, .. } => {
+                for cell in head {
+                    rewrite_spans_resources(cell, index, archive_file.as_deref_mut(), page_dir, attached, report);
                 }
-                Err(_) => {
-                    report.missing_resources += 1;
-                    out.push_str(":/");
-                    out.push_str(id);
+                for row in rows {
+                    for cell in row {
+                        rewrite_spans_resources(cell, index, archive_file.as_deref_mut(), page_dir, attached, report);
+                    }
                 }
             }
-        } else {
-            // Could be a note-to-note link or missing resource; leave intact.
-            out.push_str(":/");
-            out.push_str(id);
+            Block::Image { src, .. } => {
+                if let Some(rel) = resolve_resource_dest(src, index, archive_file.as_deref_mut(), page_dir, attached, report) {
+                    *src = rel;
+                }
+            }
+            Block::Code { .. } | Block::MathBlock(..) | Block::Rule(_) | Block::Drawing { .. } => {}
         }
-        rest = &after[id_len..];
     }
-    out.push_str(rest);
-    out
 }
