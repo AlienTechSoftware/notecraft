@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	{n}ノートブックが開かれました
 @plural	{n} notebook|{n} notebooks	{n}ノートブック
 @plural	{n} stroke|{n} strokes	{n}ストローク
+@plural	Locked {n} section.|Locked {n} sections.	{n} 個のセクションをロックしました。
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} 件の録音にはタイムスタンプ付きの文字起こしがないため、その言葉は検索されません。
 @id	language.name	日本語
 @id	product.about	NoteCraftは、Rustのみで構築されたプロジェクトであり、独自コードと公開ドキュメントに基づいてオープンに開発されています。OneNoteの馴染みのある整理構造と、確認・バックアップ・ご自身で選んだサービスやツールでの同期が可能なローカルでポータブルなファイルを組み合わせることを目指しています。
 @id	product.long_description	NoteCraftは、OneNoteのノートブック体験のオープンソース・クリーンルーム再実装です。ノートブック、セクション、ページ、画像、添付ファイルを、デバイス上の通常のフォルダとファイルとして管理します。ご自身が信頼しているツールを使って、同期やバックアップのやり方を自由に選べます。NoteCraftのサーバーやアカウントは不要です。
@@ -20,6 +22,7 @@
 @id	ui.a_mermaid_diagram_kept_as_its_source	ソースとして保持されるMermaidダイアグラム
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	新しいノートブックは{folder}内のフォルダで、その中にセクションとページが1つずつ含まれます。
 @id	ui.a_new_page_in_this_section	このセクションに新しいページ
+@id	ui.a_new_section_in_the_chosen_notebook	選択したノートブックに新しいセクション
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	ページの横にスプレッドシートを新規作成し、GridCraftで開きます
 @id	ui.a_numbered_list	番号付きリスト
 @id	ui.a_page_here	ここにページを作成
@@ -49,6 +52,73 @@
 @id	ui.added_a_link_to_name_at_the_end_of_the_page	ページの末尾に{name}へのリンクを追加しました
 @id	ui.added_a_tool	{tool}を追加しました
 @id	ui.address	アドレス
+@id	ui.all_backups	すべてのバックアップ
+@id	ui.android_no_file_picker	Android ではまだこのファイル ダイアログを表示できません。ノートブックは Android/data/com.alientechsoftware.notecraft/files/NoteCraft にあります。
+@id	ui.browse_access_note	Android がまだ NoteCraft に端末の共有ストレージへのアクセスを許可していないため、NoteCraft 専用のフォルダしか読み取れません。同期フォルダなど任意の場所にあるノートブックを開くには、「すべてのファイルへのアクセス」を許可してください。
+@id	ui.browse_allow_access	アクセスを許可…
+@id	ui.browse_empty	ここには何もありません。
+@id	ui.browse_place_notebooks	ノートブック
+@id	ui.browse_place_other	ストレージ: {name}
+@id	ui.browse_place_phone	端末のストレージ
+@id	ui.browse_unreadable	このフォルダを読み取れません: {error}
+@id	ui.browse_up	上へ
+@id	ui.browse_use_this_folder	このフォルダを使用
+@id	ui.show_the_whole_message	メッセージ全体を表示
+@id	ui.back_up_automatically	自動的にバックアップする
+@id	ui.back_up_now	今すぐバックアップ
+@id	ui.backed_up_n_notebooks	{n} 個のノートブックをバックアップしました。
+@id	ui.backed_up_n_notebooks_failed	{n} 個のノートブックをバックアップしました。一部はバックアップできませんでした: {why}
+@id	ui.backed_up_old_ones_not_removed	{n} 個のノートブックをバックアップしましたが、古いバックアップを削除できませんでした: {why}
+@id	ui.backing_up	バックアップ中...
+@id	ui.backup_choose_a_folder_first	先にバックアップ用のフォルダを選択してください。選択するまで何もバックアップされません。
+@id	ui.backup_detail	{when}。ページ: {pages}。サイズ: {size}。
+@id	ui.backup_every_hours	バックアップの間隔（時間）:
+@id	ui.backup_folder	バックアップの保存先
+@id	ui.backup_keep	ノートブックごとに保持するバックアップ数:
+@id	ui.backup_page_not_saved	開いているページを保存できなかったため、何もバックアップされませんでした。ページを保存してから、もう一度バックアップしてください。
+@id	ui.backup_restored_a_copy	コピーを復元しました: {path}
+@id	ui.backups	バックアップ
+@id	ui.backups_back_to_info	情報に戻る
+@id	ui.backups_explainer	バックアップは、ノートブック全体のコピーです。いずれかの形式のページ、そのファイル、インク、保存されたバージョンが含まれます。バックアップは選択したフォルダに保存され、保持する数を超えると古いものから削除されます。復元すると、ノートの隣にコピーが作成されます。既存のノートが上書きされることはありません。
+@id	ui.backups_info_explainer	選択したフォルダにノートブックの日付付きコピーを保存し、そこからページやセクションを復元できます。
+@id	ui.backups_not_in_the_browser	バックアップはデスクトップ アプリで作成されます。ブラウザーでは、代わりに「エクスポート」でノートを保存してください。
+@id	ui.block_emoji_clear_search	クリア
+@id	ui.block_emoji_no_matches	一致する絵文字はありません。
+@id	ui.block_emoji_search	絵文字を検索
+@id	ui.choose_the_backup_folder	バックアップ用のフォルダを選択
+@id	ui.look_inside_title	{title} の中を見る
+@id	ui.open_backups	バックアップを開く
+@id	ui.restore_a_copy	コピーを復元
+@id	ui.restore_a_copy_explainer	「コピーを復元」では、ページ、セクション、またはグループを元のノートブックの、以前の場所の末尾に戻します。現在ある内容は変更されません。セクションやグループのタイトルには、バックアップの日付が付きます。
+@id	ui.restore_a_copy_of_title	{title} をノートブックに復元
+@id	ui.restore_as_a_new_notebook	新しいノートブックとして復元
+@id	ui.choose_the_folder_for_the_task	タスク ファイルの保存先フォルダを選択
+@id	ui.follow_up_task	フォローアップ タスク
+@id	ui.follow_up_task_due	期限
+@id	ui.follow_up_task_explainer	タスクは、このページへのリンク付きのカレンダー タスク ファイル（.ics）としてタスク リストに追加されます。NoteCraft はどこにもサインインせず、何も送信しません。まず内容を確認してください。ページとその ToDo タグは変更されません。
+@id	ui.follow_up_task_tip	選択した語句から、期限とこのページへのリンク付きのタスクを作成します。どこかに送られる前に内容を確認できます。
+@id	ui.follow_up_task_title	フォローアップ タスク
+@id	ui.task_due	期限
+@id	ui.task_due_custom	日付を選択...
+@id	ui.task_due_next_week	来週
+@id	ui.task_due_no_date	日付なし
+@id	ui.task_due_not_a_day	日付は「年-月-日」の形式（例: 2026-12-04）で入力するか、日付なしの場合は空欄にしてください。
+@id	ui.task_due_this_week	今週
+@id	ui.task_due_today	今日
+@id	ui.task_due_tomorrow	明日
+@id	ui.task_link_back	このページへのリンク
+@id	ui.task_notes	メモ
+@id	ui.task_open_in_task_list	タスク リストで開く
+@id	ui.task_opened_in_task_list	タスクをタスク リストで開きました。保持するには、そこで保存してください。
+@id	ui.task_save_file	ファイルとして保存...
+@id	ui.task_saved_in_path	タスク ファイルを保存しました: {path}
+@id	ui.task_saved_not_opened	タスク ファイルを保存しました（{path}）が、開けませんでした: {why}
+@id	ui.task_title	タスク
+@id	ui.the_line_changed_put_the_link_in_again	行が変更されました。リンクをもう一度挿入してください
+@id	ui.select_words_in_one_line_for_a_link	リンクにする語句を 1 行の中で選択してください
+@id	ui.that_address_cannot_be_used_for_a_link	そのアドレスはリンクに使用できません
+@id	ui.remove_link	リンクを削除
+@id	ui.text_to_display	表示するテキスト
 @id	ui.alignment	配置
 @id	ui.alignment_and_direction	配置と方向
 @id	ui.alignment_and_which_way_this_paragraph_reads	配置、およびこの段落の読み取り方向
@@ -72,6 +142,65 @@
 @id	ui.back_to_the_page_before_alt_left	前のページに戻る（Alt+←）
 @id	ui.basic_text	基本テキスト
 @id	ui.font_size	フォント サイズ
+@id	ui.font_size_box	フォント サイズ
+@id	ui.font_family	フォント
+@id	ui.font_family_box	フォント名
+@id	ui.recent_fonts	最近使用したフォント
+@id	ui.all_fonts	すべてのフォント
+@id	ui.font_missing	このフォントはインストールされていません。ページには代替フォントで表示されます。
+@id	ui.font_add_none	フォントは追加されませんでした。
+@id	ui.script_latin	ラテン文字
+@id	ui.script_greek	ギリシャ文字
+@id	ui.script_cyrillic	キリル文字
+@id	ui.script_arabic	アラビア文字
+@id	ui.script_hebrew	ヘブライ文字
+@id	ui.script_devanagari	デーヴァナーガリー文字
+@id	ui.script_thai	タイ文字
+@id	ui.script_han	中国語
+@id	ui.script_kana	日本語
+@id	ui.script_hangul	韓国語
+@id	ui.script_other	その他の文字
+@id	ui.add_font	フォントを追加…
+@id	ui.add_font_dialog_title	追加するフォント ファイルを選択
+@id	ui.font_files_filter	フォント ファイル
+@id	ui.pick_date	日付を選択
+@id	ui.pick_time	時刻を選択
+@id	ui.am	午前
+@id	ui.pm	午後
+@id	ui.pick_date_and_time	日付と時刻を選択
+@id	ui.there_are_no_backups_yet	このフォルダにはまだバックアップがありません。
+@id	ui.this_backup_has_no_sections_or_pages	このバックアップにはセクションもページもありません。
+@id	ui.title_as_it_was_on_when	{title}（{when} 時点）
+@id	ui.today	今日
+@id	ui.month_1	1月
+@id	ui.month_2	2月
+@id	ui.month_3	3月
+@id	ui.month_4	4月
+@id	ui.month_5	5月
+@id	ui.month_6	6月
+@id	ui.month_7	7月
+@id	ui.month_8	8月
+@id	ui.month_9	9月
+@id	ui.month_10	10月
+@id	ui.month_11	11月
+@id	ui.month_12	12月
+@id	ui.weekday_short_0	日
+@id	ui.weekday_short_1	月
+@id	ui.weekday_short_2	火
+@id	ui.weekday_short_3	水
+@id	ui.weekday_short_4	木
+@id	ui.weekday_short_5	金
+@id	ui.weekday_short_6	土
+@id	ui.loading_fonts	フォントを読み込んでいます...
+@id	ui.page_on_its_way	「{page}」を開いています: ファイルがまだ同期フォルダから届いていません。
+@id	ui.loading_picture	画像を読み込んでいます...
+@id	ui.mixed	混在
+@id	ui.font_catalog_unavailable	このデバイスではインストール済みフォントの一覧を取得できませんでした。
+@id	ui.underline	下線
+@id	ui.subscript	下付き
+@id	ui.superscript	上付き
+@id	ui.inline_mark_whole_line	この書式は、この選択範囲またはカーソル位置ではまだ使用できません。代わりに行全体を選択してください。
+@id	ui.fonts_unavailable	次のフォントを読み込めなかったため、代替フォントで表示しています: {fonts}
 @id	ui.select_text_before_changing_font_size	フォント サイズを変更する前にテキストを選択してください。
 @id	ui.black	黒
 @id	ui.blue	青
@@ -88,6 +217,7 @@
 @id	ui.cancel_import	インポートをキャンセル
 @id	ui.cannot_open_gridcraft_error	GridCraftを開けません：{error}
 @id	ui.cannot_open_the_table_in_gridcraft_error	GridCraftでテーブルを開けません：{error}
+@id	ui.cannot_read_the_picture_error	画像を読み取れません: {error}
 @id	ui.cannot_save_the_pasted_picture_error	貼り付けた画像を保存できません：{error}
 @id	ui.cannot_write_name_error	{name}に書き込めません：{error}
 @id	ui.cannot_write_the_drawing_error	描画を保存できません：{error}
@@ -127,6 +257,7 @@
 @id	ui.collapse	折りたたむ
 @id	ui.collapse_all	すべて折りたたむ
 @id	ui.collapse_subpages	サブページを折りたたむ
+@id	ui.collapse_the_ribbon_ctrl_f1	リボンを折りたたむ（Ctrl+F1）
 @id	ui.college	大学
 @id	ui.college_ruled	大学規則
 @id	ui.colour	色
@@ -170,6 +301,157 @@
 @id	ui.custom	カスタム
 @id	ui.customize_quick_access_toolbar	クイック アクセス ツール バーをカスタマイズ
 @id	ui.customize_tags	タグのカスタマイズ...
+@id	ui.customize_tags_title	タグのカスタマイズ
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	名前、記号、色を指定して独自のタグを作成します
+@id	ui.custom_tags_none_yet	独自のタグはまだありません。
+@id	ui.custom_tags_explained	独自のタグは設定に保存され、すべてのノートブックで使用できます。タグの名前を変更しても、そのタグが付いているすべての行に引き続き適用されます。タグを削除しても、それらの行はマーカーの語句を含めてそのまま残るため、同じタグを再び作成すると元に戻ります。
+@id	ui.tag_name	タグ名
+@id	ui.tag_symbol_for_name	{name} の記号
+@id	ui.tag_colour_for_name	{name} の色
+@id	ui.move_name_up	{name} を上へ移動
+@id	ui.move_name_down	{name} を下へ移動
+@id	ui.remove_name	{name} を削除
+@id	ui.new_tag_name	新しいタグ名
+@id	ui.add_tag	タグを追加
+@id	ui.tag_name_added	タグ {name} を追加しました
+@id	ui.tag_name_removed	タグ {name} を削除しました。そのタグが付いていた行の文字列はそのまま残ります
+@id	ui.the_word_written_in_the_page	ページに書き込まれる語句
+@id	ui.could_not_save_your_tags_error	タグを保存できませんでした: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	ページ上のインクから色を取得します
+@id	ui.no_ink_here	ここにはインクがありません
+@id	ui.the_pen_takes_colour	ペンの色を {colour} にしました
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	スポイトを終了しました。ペンは元のままです
+@id	ui.show_more_of_the_ribbon_to_the_left	リボンの左側をさらに表示
+@id	ui.show_more_of_the_ribbon_to_the_right	リボンの右側をさらに表示
+@id	ui.paragraph_spacing_options	段落の間隔のオプション…
+@id	ui.paragraph_spacing	段落の間隔
+@id	ui.space_before_points	段落前の間隔（ポイント）
+@id	ui.space_after_points	段落後の間隔（ポイント）
+@id	ui.least_line_height_points	行の高さの最小値（ポイント）
+@id	ui.spacing_mixed	混在
+@id	ui.spacing_reset	リセット
+@id	ui.spacing_limits	各値は 0～{max} の整数（ポイント）で指定します。空欄にすると、各段落の現在の値が保持されます。
+@id	ui.spacing_goes_on_text	間隔は段落、見出し、リスト項目、引用に適用されます
+@id	ui.paragraph_spacing_set	段落の間隔を設定しました
+@id	ui.reading_the_onenote_files	OneNote ファイルを読み込んでいます…
+@id	ui.the_import_stopped_unexpectedly	インポートが予期せず停止しました
+@id	ui.portable_export_title	ポータブル エクスポートと共有
+@id	ui.portable_export_explanation	選択した内容、そのアセット、リンクされたローカル ページを含むポータブルなノートブック フォルダを確認します。準備の段階でデータが送信されたり、元のノートが変更されたりすることはありません。
+@id	ui.portable_share_fallback	システムの共有機能はまだ統合されていません。エクスポートを保存してから、選択したアプリでフォルダ全体を共有してください。ローカル パスを共有しても、リモートからアクセスできるようにはなりません。アカウントは不要です。
+@id	ui.portable_open_page	ページを開いて、そのページ、セクション、またはノートブックを選択してください。
+@id	ui.portable_original_formats	形式: 元の HTML / CMGFM ファイル（変換なし）。これはエクスポートのスナップショットであり、「コピーを保存」や印刷とは異なります。OneNote および PDF へのエクスポートはここでは提供されません。
+@id	ui.portable_download_destination	保存先: ブラウザーのダウンロード フォルダ。確認したファイルは ZIP にまとめられます。NoteCraft で開く前に、フォルダ全体を展開してください。
+@id	ui.portable_destination	エクスポート先のフォルダ
+@id	ui.portable_no_overwrite	新しいエクスポート フォルダが作成されます。既存のファイルが上書きされることはありません。保存されたバージョン、ゴミ箱、テンプレートは除外されます。
+@id	ui.portable_review	エクスポートを確認
+@id	ui.portable_cancel	エクスポートをキャンセル
+@id	ui.portable_review_summary	{title} | ページ: {pages} | ファイル: {files} | バイト: {bytes}
+@id	ui.portable_dependencies	選択した範囲外のリンクされた内容が含まれています。エクスポートする前に、これらの追加ファイルを確認してください:
+@id	ui.portable_external_links	外部リンクは保持されます。その内容はダウンロードされないため、ネットワーク接続や別のアプリが必要になる場合があります:
+@id	ui.portable_included_files	含まれるファイル
+@id	ui.portable_page_contents	ページ テキストのプレビュー
+@id	ui.portable_review_snapshot	書き出しには、未保存のページ テキストを含め、確認済みのこのスナップショットが使用されます。その後の編集を含めるには、もう一度確認してください。エクスポートしたファイルはすべてまとめて共有してください。
+@id	ui.portable_write	確認済みのエクスポートを書き出す
+@id	ui.portable_download_ready	確認済みのアーカイブをブラウザーに渡してダウンロードしました。
+@id	ui.portable_saved	エクスポートを {path} に保存しました
+@id	ui.portable_no_snapshot	書き出す前にエクスポートを確認してください。
+@id	ui.portable_send_hint	共有する前に、このページのポータブル コピーを確認します
+@id	ui.ink_help_2	インクの\nヘルプ
+@id	ui.ink_help_tip	ようこそノートブックの手書きと描画に関するページを開きます
+@id	ui.ink_help_missing	描画のヘルプはようこそノートブックにありますが、開かれていません。初回起動時の確認画面から再度追加するか、[ファイル] > [開く] からそのフォルダを開いてください。
+@id	ui.online_video_2	オンライン\nビデオ
+@id	ui.online_video_tip	Web 上の動画へのリンクをページに挿入します
+@id	ui.online_video_title	オンライン ビデオ
+@id	ui.online_video_address	動画のアドレス
+@id	ui.online_video_line	動画（{site}）: {address}
+@id	ui.online_video_explain	ページにはリンクが保存されます。クリックするまで何も読み込まれず、クリックするとブラウザーで開きます。
+@id	ui.online_video_bad_address	https:// で始まる Web 上の動画のアドレスを貼り付けてください
+@id	ui.online_video_inserted	動画へのリンクを追加しました。
+@id	ui.ruler_2	定規
+@id	ui.ruler_tip	ページに定規を置きます。定規の端に沿って描いたインクはまっすぐになります。ドラッグすると移動し、丸いハンドルをドラッグすると回転します。[ キーと ] キーでも回転できます（Shift キーを押しながらだと 15 度ずつ）。もう一度押すと片付けます。
+@id	ui.reader_focus_off	オフ
+@id	ui.reader_focus_one	1 行
+@id	ui.reader_focus_three	3 行
+@id	ui.reader_focus_five	5 行
+@id	ui.reader_picture_without_description	画像（説明なし）
+@id	ui.reader_picture_alt	画像: {alt}
+@id	ui.reader_handwriting_not_shown	このページには手書きの内容がありますが、リーダーには表示されません。表示するにはリーダーを閉じてください。
+@id	ui.reader_text_size	文字サイズ
+@id	ui.reader_smaller	小さく
+@id	ui.reader_larger	大きく
+@id	ui.reader_smaller_text	文字を小さくする
+@id	ui.reader_larger_text	文字を大きくする
+@id	ui.reader_line_spacing	行間
+@id	ui.reader_less	狭く
+@id	ui.reader_more	広く
+@id	ui.reader_less_space	行間を狭くする
+@id	ui.reader_more_space	行間を広くする
+@id	ui.reader_line_focus	行フォーカス
+@id	ui.reader_close	閉じる
+@id	ui.reader_close_tip	ページに戻る（Esc）
+@id	ui.reader_read_aloud_not_available	↑ キーと ↓ キーで行フォーカスを移動します。音声読み上げはまだ実装されていません: NoteCraft はどのプラットフォームでも音声サービスを使用しません。
+@id	ui.immersive_reader_tip	行フォーカス付きの大きくシンプルな文字でページを読みます。ページは変更されません。
+@id	ui.reader_open_a_page	集中読書モードで読むページを開いてください。
+@id	ui.automatic_shapes_2	図形の\n自動補正
+@id	ui.automatic_shapes_tip	オンにすると、手書きした線、四角形、楕円、三角形が、ペンを離したときにきれいに描き直されます。元に戻すと、描いたとおりの形に戻ります。
+@id	ui.automatic_shapes_on	図形の自動補正はオンです: 単純な線、四角形、楕円、三角形はきれいに描き直されます。
+@id	ui.automatic_shapes_off	図形の自動補正はオフです。
+@id	ui.auto_switch	ペンとトラックパッドでツールを切り替える
+@id	ui.auto_switch_off	自動切り替えはオフです: ツールは選択したときにのみ変わります。
+@id	ui.auto_switch_not_saved	ペンとトラックパッドでツールを切り替える設定を保存できませんでした: {error}
+@id	ui.auto_switch_on	自動切り替えはオンです: ペンで触れるとペンを持ち、入力するかトラックパッドを使うとペンを置きます。
+@id	ui.auto_switch_tip	オンにすると、ペンがページに触れたときに最後に使ったペンを持ち、入力するかトラックパッドでクリックするとペンを置きます。
+@id	ui.draw_with_touch	タッチして描画
+@id	ui.draw_with_touch_off	タッチして描画はオフです: 指ではページを動かし、ペンでのみ描画します。
+@id	ui.draw_with_touch_on	タッチして描画はオンです: 指で、選択中のツールを使って描画します。
+@id	ui.draw_with_touch_tip	オンにすると、指で選択中のツールを使って描画します。オフにすると、指ではページを動かし、ペンでのみ描画するため、画面に手を置いてもインクが残りません。
+@id	ui.recognised_line	直線として描画しました。元に戻すと、描いたとおりの形に戻ります。
+@id	ui.recognised_rectangle	四角形として描画しました。元に戻すと、描いたとおりの形に戻ります。
+@id	ui.recognised_ellipse	楕円として描画しました。元に戻すと、描いたとおりの形に戻ります。
+@id	ui.recognised_triangle	三角形として描画しました。元に戻すと、描いたとおりの形に戻ります。
+@id	ui.ink_replay_2	インクの\n再生
+@id	ui.ink_replay_tip	ページのインクを、描いた順に 1 ストロークずつ描き直します。ページは変更されません。
+@id	ui.ink_replay_title	インクの再生
+@id	ui.replay_restart	最初から再生
+@id	ui.replay_previous	前のストローク
+@id	ui.replay_previous_tip	1 ストローク戻る
+@id	ui.replay_pause	一時停止
+@id	ui.replay_pause_tip	一時停止（Space）
+@id	ui.replay_play	再生
+@id	ui.replay_play_tip	再生（Space）
+@id	ui.replay_next	次のストローク
+@id	ui.replay_next_tip	1 ストローク進む
+@id	ui.replay_speed	速度 {speed}x
+@id	ui.replay_speed_tip	速度を変更: 0.5x、1x、2x、4x
+@id	ui.replay_count	{total} ストローク中 {shown}
+@id	ui.replay_close_tip	再生を停止してページに戻る（Esc）
+@id	ui.replay_order_note	ストロークは描いた順に一定の速度で再生されます: NoteCraft が記録するのは順序であり、時間ではありません。
+@id	ui.replay_nothing_to_replay	このページには再生するインクがありません。
+@id	ui.tabs_layout_tip	このノートブックのセクションを、ページ上部に色付きのタブとして表示します。ツリーはサイド パネルに残ります。
+@id	ui.tabs_layout_on	セクションはページ上部にタブとして表示されます。
+@id	ui.tabs_layout_off	セクションはツリーにのみ表示されます。
+@id	ui.section_group_tab	{name}（グループ）
+@id	ui.this_group_has_no_sections	このグループにはセクションがありません。
+@id	ui.this_section_has_no_pages_yet	このセクションにはまだページがありません。
+@id	ui.colour_dark_red	濃い赤
+@id	ui.colour_red	赤
+@id	ui.colour_orange	オレンジ
+@id	ui.colour_yellow	黄色
+@id	ui.colour_light_green	薄い緑
+@id	ui.colour_green	緑
+@id	ui.colour_light_blue	薄い青
+@id	ui.colour_blue	青
+@id	ui.colour_dark_blue	濃い青
+@id	ui.colour_purple	紫
+@id	ui.colour_bright_green	明るい緑
+@id	ui.colour_turquoise	ターコイズ
+@id	ui.colour_pink	ピンク
+@id	ui.colour_gray	グレー
+@id	ui.font_colour	フォントの色
+@id	ui.font_colour_tip	選択した文字列、または次に入力する文字列に色を付けます
+@id	ui.text_highlight_colour	蛍光ペンの色
+@id	ui.text_highlight_colour_tip	選択した文字列、または次に入力する文字列を蛍光ペンの色で強調表示します
+@id	ui.automatic_colour	自動
 @id	ui.cut	切り取り
 @id	ui.cut_2	切り取り
 @id	ui.cut_the_selection	選択範囲を切り取る
@@ -189,6 +471,8 @@
 @id	ui.delete_columns_2	\n列を削除
 @id	ui.delete_ellipsis	削除...
 @id	ui.delete_file	ファイルを削除
+@id	ui.delete_ink	インクを削除
+@id	ui.delete_ink_tip	選択したインクを削除します
 @id	ui.delete_notebook	ノートブックを削除
 @id	ui.delete_notebook_2	ノートブックを削除...
 @id	ui.delete_notebook_title_and_everything_inside_it	ノートブック "{title}" とその中のすべての内容を削除しますか？
@@ -254,6 +538,11 @@
 @id	ui.format_background_2	\nの背景
 @id	ui.format_for_this_page	このページの書式設定
 @id	ui.format_painter	書式のコピー
+@id	ui.click_in_the_words_whose_formatting_to_copy	書式をコピーする文字列内をクリックしてください
+@id	ui.pick_the_words_to_give_that_formatting	その書式を適用する文字列を選択してください
+@id	ui.format_painter_keeps_painting_until_escape	書式のコピーは Esc を押すまで続きます
+@id	ui.format_painter_put_down	書式のコピーを終了しました
+@id	ui.format_painter_tip	カーソル位置の書式を、次に選択する文字列にコピーします。ダブルクリックすると、Esc を押すまで続けて適用できます。
 @id	ui.forward	次へ
 @id	ui.forward_to_the_page_after_alt_right	次のページに移動 (Alt+右矢印)
 @id	ui.fountain_pen	万年筆
@@ -274,6 +563,13 @@
 @id	ui.hide_page_title	ページタイトルを非表示にする
 @id	ui.hide_the_page_source	ページのソースを非表示にする
 @id	ui.hide_the_page_title	ページタイトルを非表示にする
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	ボックスを移動またはサイズ変更するときに、ページのグリッドに合わせます。Alt キーを押しながら操作すると自由に配置できます。
+@id	ui.snap_to_grid	グリッドに合わせる
+@id	ui.sort_ascending_2	昇順で\n並べ替え
+@id	ui.sort_descending_2	降順で\n並べ替え
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	カーソルのある列を基準に、行を A から Z、1 から 9 の順に並べ替えます。見出し行は先頭のままです。
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	カーソルのある列を基準に、行を Z から A、9 から 1 の順に並べ替えます。見出し行は先頭のままです。
+@id	ui.the_rows_are_already_in_that_order	行はすでにその順序になっています
 @id	ui.highlight	強調表示
 @id	ui.highlighter	蛍光ペン
 @id	ui.history	履歴
@@ -354,6 +650,8 @@
 @id	ui.make_subpage	サブページにする
 @id	ui.make_the_page_larger	ページを大きくする
 @id	ui.make_the_page_smaller	ページを小さくする
+@id	ui.making_a_printout_of_name	{name} の印刷物を作成しています…
+@id	ui.making_a_printout_of_name_page_done_of_total	{name} の印刷物を作成しています: {total} ページ中 {done} ページ
 @id	ui.markdown	Markdown
 @id	ui.match_case	大文字と小文字を区別
 @id	ui.math	数学
@@ -401,6 +699,7 @@
 @id	ui.new_notebook	新しいノートブック
 @id	ui.new_notebook_2	新しいノートブック...
 @id	ui.new_page	新しいページ
+@id	ui.new_section_button	+ 新しいセクション
 @id	ui.new_page_2	新しいページ...
 @id	ui.new_page_cmd_n	新しいページ (Cmd+N)
 @id	ui.new_page_ctrl_n	新しいページ (Ctrl+N)
@@ -441,6 +740,7 @@
 @id	ui.page_locked_read_only	ページを読み取り専用にロックしました
 @id	ui.page_unlocked	ページのロックを解除しました
 @id	ui.page_unlocked_reopen_to_edit	ロックを解除しました。編集するにはページを開き直してください。
+@id	ui.notebook_details	ノートブックの詳細
 @id	ui.notebooks_and_pages_in_their_own_columns	ノートブックとページを別々の列に表示
 @id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	ノートブックとセクションを1つの列に、ページを次の列に表示
 @id	ui.notebooks_folder_folder	ノートブックフォルダ: {folder}
@@ -532,7 +832,11 @@
 @id	ui.plain	プレーン
 @id	ui.plain_text	プレーンテキスト
 @id	ui.pressure_sensitivity_now_of_100	100の圧力感度{now}
+@id	ui.pressure_sensitivity_tip	ペンが筆圧にどれだけ反応するか。高くすると、軽い筆圧でもインクが濃くなります
 @id	ui.pressure_sensitivity_unavailable	圧力感度が利用できません
+@id	ui.pressure_unavailable_tip_linux	このウィンドウにはまだペンの筆圧データが届いていません。Linux では、Wayland セッションで筆圧対応のペン タブレットを使用してください。
+@id	ui.pressure_unavailable_tip_other	このウィンドウにはまだペンの筆圧データが届いていません。筆圧対応のペンを使用してください。
+@id	ui.pressure_unavailable_tip_windows	このウィンドウにはまだペンの筆圧データが届いていません。Windows Ink を有効にした筆圧対応のペンを使用してください。
 @id	ui.previous	前へ
 @id	ui.previous_match_shift_enter	前の一致 (Shift+Enter)
 @id	ui.printout_is_available_for_pdf_and_office_documents	PDFおよびOffice文書に対して印刷出力が可能です。
@@ -564,6 +868,12 @@
 @id	ui.removed_notebook_from_the_known_notebooks_list	既知のノートブックリストからノートブックを削除しました
 @id	ui.rename	名前を変更
 @id	ui.rename_ellipsis	名前の変更...
+@id	ui.it_is_in_place_now	現在は {place} にあります
+@id	ui.move_or_copy_title_to	「{title}」の移動先またはコピー先:
+@id	ui.moved	移動しました
+@id	ui.move	移動
+@id	ui.move_or_copy	移動またはコピー
+@id	ui.move_or_copy_ellipsis	移動またはコピー...
 @id	ui.renamed	名前が変更されました
 @id	ui.rendered_svg_preview	レンダリングされたSVGプレビュー
 @id	ui.repair_icon	アイコンを修復
@@ -583,11 +893,15 @@
 @id	ui.rub_out_whatever_the_pointer_passes_over	ポインターが通過したものを消去します
 @id	ui.rule_line_colour_not_built	罫線の色（未構築）
 @id	ui.ruled	罫線あり
+@id	ui.save_picture_as	名前を付けて画像を保存...
+@id	ui.take_out_of_box	ボックスから取り出す
 @id	ui.save_picture_2	\nの画像を保存
 @id	ui.saved	保存済み
 @id	ui.saved_copies_of_this_page	このページの保存されたコピー
+@id	ui.saved_picture_as_path	画像を保存しました: {path}
 @id	ui.saved_the_drawing_as_a_picture_path	描画を画像として保存しました: {path}
 @id	ui.saved_time	{time}を保存しました
+@id	ui.saving	保存しています...
 @id	ui.search	検索
 @id	ui.search_all_pages	すべてのページを検索
 @id	ui.section	セクション
@@ -616,6 +930,7 @@
 @id	ui.show_the_notebooks_folder	ノートブックフォルダを表示する
 @id	ui.show_the_page_at_100	ページを100%で表示する
 @id	ui.show_the_page_source	ページソースを表示
+@id	ui.show_the_ribbon_ctrl_f1	リボンを表示（Ctrl+F1）
 @id	ui.show_the_strokes	ストロークを表示
 @id	ui.size_kb	{size} KB
 @id	ui.size_pt	{size} pt
@@ -700,6 +1015,8 @@
 @id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	ごみ箱に移動できませんでした。何も削除されませんでした。
 @id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	ノートブックやページは削除されません。元に戻せません。
 @id	ui.this_file_will_be_opened_by_its_associated_application	このファイルは関連付けられたアプリケーションで開かれます。
+@id	ui.this_is_the_first_page	これは最初のページです
+@id	ui.this_is_the_last_page	これは最後のページです
 @id	ui.this_notebook_s_recycle_bin_is_empty	このノートブックのごみ箱は空です。
 @id	ui.this_page	このページ
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	このページにはNoteCraftがまだ編集できないマークアップが含まれているため、そのまま表示されます。
@@ -780,14 +1097,177 @@
 @id	ui.welcome_notebook_add_yes	はい、追加します
 @id	ui.welcome_notebook_add_no	いいえ、今はしない
 @id	ui.welcome_notebook_action_failed	ようこそノートブックを更新できませんでした: {error}
+@id	ui.welcome_notebook_update_title	ようこそノートブックを更新しますか？
+@id	ui.welcome_notebook_update_body	このリリースには新しいようこそノートブック（バージョン {version}）があります。お使いのコピーは変更されているため、更新すると置き換えられます。
+@id	ui.welcome_notebook_update	更新
+@id	ui.welcome_notebook_keep_mine	自分のものを残す
 @id	ui.welcome_wizard_back	戻る
 @id	ui.welcome_wizard_finish	完了
 @id	ui.welcome_wizard_done_title	ありがとうございます
 @id	ui.welcome_wizard_done_body	NoteCraft の準備ができました。選択内容は保存されています。この設定は環境設定をリセットしたときにだけ再表示されます。
+@id	ui.kept_in_this_tab	このタブに保持
+@id	ui.session_only_storage_notice	セッション限定のノート: このタブを再読み込みするか閉じると、変更内容は失われます。
+@id	ui.session_storage_guard_failed	タブを閉じるときの警告を有効にできませんでした。このタブを再読み込みするか閉じる前に、ノートをコピーしてください。
+@id	ui.table_align_left	左\n揃え
+@id	ui.table_align_left_tip	文字列をセルの左端に揃えます
+@id	ui.table_align_center	中央揃え
+@id	ui.table_align_center_tip	文字列をセルの中央に配置します
+@id	ui.table_align_right	右\n揃え
+@id	ui.table_align_right_tip	文字列をセルの右端に揃えます
+@id	ui.table_shading	塗りつぶし
+@id	ui.table_shading_tip	選択したセルの背景色
+@id	ui.list_the_tagged_notes_and_go_to_them	タグ付きのノートを一覧表示し、そこへ移動します
+@id	ui.tags_summary	タグの概要
+@id	ui.close_the_tags_summary	タグの概要を閉じる
+@id	ui.tags_look_in	検索範囲
+@id	ui.tags_scope_this_page	このページ
+@id	ui.tags_scope_this_section	このセクション
+@id	ui.tags_scope_this_notebook	このノートブック
+@id	ui.tags_scope_all_notebooks	すべてのノートブック
+@id	ui.tags_only_unchecked_to_do_items	未完了の ToDo 項目のみ
+@id	ui.refresh	最新の情報に更新
+@id	ui.look_again_for_tagged_notes	タグ付きのノートを再検索します
+@id	ui.no_tagged_notes_here	タグ付きのノートはありません。
+@id	ui.tags_empty_line	（空の行）
+@id	ui.scroll_the_page_sideways	ページを横にスクロール
+@id	ui.collect_all	すべて\n集める
+@id	ui.collect_all_tip	ページ上で離れてしまったボックスとインクを集めて元に戻します
+@id	ui.page_templates	ページ\nテンプレート
+@id	ui.page_templates_tip	テンプレートから新しいページを作成するか、このページをテンプレートとして保存します
+@id	ui.page_templates_title	ページ テンプレート
+@id	ui.close_the_page_templates	ページ テンプレートを閉じる
+@id	ui.page_templates_hint	テンプレートをクリックすると、このセクションにページが追加されます。
+@id	ui.add_a_page_from_this_template	このテンプレートからこのセクションにページを追加
+@id	ui.no_saved_templates	保存されたテンプレートはまだありません。
+@id	ui.save_current_page_as_a_template	現在のページをテンプレートとして保存:
+@id	ui.template_name	テンプレート名
+@id	ui.save_as_template	テンプレートとして保存
+@id	ui.page_from_template	{name} テンプレートから作成した新しいページ
+@id	ui.saved_as_template	このページをテンプレート {name} として保存しました
+@id	ui.open_a_section_first_for_a_template	まずセクションを開いてください: 新しいページはそこに追加されます
 @id	ui.update_prompt.available	{app} {version} が利用可能です。最新の機能とバグ修正が含まれています。
 @id	ui.check_for_updates_hint	NoteCraft の起動時と「アップデートを確認」を押したときに、GitHub で新しいリリースを確認します。「アップデートして再起動」を押すまでダウンロードもインストールもしません。
 @id	ui.update_check_off_at_start	起動時にアップデートを確認しない
 @id	ui.update_check_not_saved	アップデートの設定を保存できませんでした: {error}
+@id	ui.open_the_releases_page	リリース ページを開く
+@id	ui.update_checking	新しいバージョンを確認しています…
+@id	ui.update_up_to_date	NoteCraft は最新です。最新のリリースは {version} です。
+@id	ui.update_downloading_of	NoteCraft {version} をダウンロードしています: {done} / {total} MB…
+@id	ui.update_downloading	NoteCraft {version} をダウンロードしています: {done} MB…
+@id	ui.update_verifying	NoteCraft {version} のダウンロードを、公開されているチェックサムと照合しています…
+@id	ui.update_restarting	NoteCraft {version} の準備ができました。NoteCraft はインストールのためにいったん終了し、その後再起動します。
+@id	ui.update_handed	NoteCraft {version} をダウンロードし、システムのソフトウェア インストーラーで開きました。
+@id	ui.update_manual	NoteCraft {version} がリリースされましたが、このコンピューターではここからインストールできません。リリース ページからダウンロードしてください。
+@id	ui.update_manual_this_build	このビルドでは自動でアップデートをインストールできません。最新バージョンはリリース ページにあります。
+@id	ui.update_failed	アップデートに失敗しました: {reason}
+@id	ui.panning_hand_2	手のひら\nツール
+@id	ui.drag_to_move_around_the_page	ドラッグしてページ内を移動します
+@id	ui.insert_table	テーブルの挿入
+@id	ui.insert_table_2	テーブルの挿入…
+@id	ui.number_of_columns	列数
+@id	ui.number_of_rows	行数
+@id	ui.table_size_limits	列: 1～{columns}。行: 1～{rows}。
+@id	ui.delete_table_2	テーブルを\n削除
+@id	ui.take_the_whole_table_out	テーブル全体を削除します
+@id	ui.put_the_caret_in_a_table_first	まずカーソルをテーブル内に置いてください
+@id	ui.deleted_the_table	テーブルを削除しました
+@id	ui.align_left_ctrl_l	左揃え（Ctrl+L）
+@id	ui.center	中央揃え
+@id	ui.align_right_ctrl_r	右揃え（Ctrl+R）
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	配置は段落または見出しに適用されます
+@id	ui.the_paragraph_follows_its_words_again	段落は再び文字の読み方向に合わせて配置されます
+@id	ui.aligned_left	左揃えにしました
+@id	ui.centred	中央揃えにしました
+@id	ui.aligned_right	右揃えにしました
+@id	ui.point_at_the_page_without_drawing_on_it	ページに描画せずに指し示します
+@id	ui.laser_pointer_put_down	レーザーポインターを終了しました
+@id	ui.rule_line_colour	罫線の色
+@id	ui.automatic_rule_lines	自動（罫線）
+@id	ui.the_lines_are_colour	ページの罫線は {colour} です
+@id	ui.the_lines_are_the_theme_s_own_colour	ページの罫線はテーマの色です
+@id	ui.colour_lines	{colour} の罫線
+@id	ui.rotate_right_90	右へ 90 度回転
+@id	ui.rotate_left_90	左へ 90 度回転
+@id	ui.flip_horizontal	左右反転
+@id	ui.flip_vertical	上下反転
+@id	ui.this_picture_cannot_be_turned_here	この画像は回転または反転できません
+@id	ui.rotated_the_picture	画像を回転しました
+@id	ui.flipped_the_picture	画像を反転しました
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	画像を回転しました。ページ上のインクはそのままの位置に残ります
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	画像を反転しました。ページ上のインクはそのままの位置に残ります
+@id	ui.save_a_copy	コピーを保存
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	まずページを開いてください: 「コピーを保存」では、そのページ、セクション、またはノートブックをコピーします。
+@id	ui.what_to_copy	コピーする対象
+@id	ui.this_section	このセクション
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	このフォルダにコピー
+@id	ui.folder	フォルダ
+@id	ui.choose	選択…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	コピーは独立したフォルダとして作成され、ページ ファイル、画像、インクが含まれますが、保存されたバージョンとゴミ箱は含まれません。元のノートは開いたまま変更されません。
+@id	ui.saved_a_copy_in_path	コピーを {path} に保存しました
+@id	ui.could_not_save_the_copy_why	コピーを保存できませんでした: {why}
+@id	ui.choose_the_folder_for_the_copy	コピーの保存先フォルダを選択
+@id	ui.this_notebook	このノートブック
+@id	ui.save_the_copy	コピーを保存
+@id	ui.next_unread_2	次の\n未読
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	前回読んだ後に変更された次のページへ移動します
+@id	ui.mark_as_read_2	既読に\nする
+@id	ui.mark_as_unread_2	未読に\nする
+@id	ui.mark_this_page_as_read	このページを既読にします
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	後で読み返せるように、このページを未読にします
+@id	ui.there_are_no_unread_pages	未読のページはありません。
+@id	ui.marked_as_read	既読にしました
+@id	ui.marked_as_unread	未読にしました
+@id	ui.title_unread	{title}、未読
+@id	ui.recent_edits_2	最近の\n編集
+@id	ui.see_the_pages_changed_lately	最近変更されたページを表示します
+@id	ui.recent_edits	最近の編集
+@id	ui.all_open_notebooks	開いているすべてのノートブック
+@id	ui.filter_by_title_section_or_notebook	タイトル、セクション、ノートブックで絞り込み
+@id	ui.no_pages_were_changed_in_this_time	この期間に変更されたページはありません。
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	このページには独自の日時が記録されていません: これはファイルが最後に変更された日時です。
+@id	ui.last_7_days	過去 7 日間
+@id	ui.last_30_days	過去 30 日間
+@id	ui.all_time	全期間
+@id	ui.untitled_page	無題のページ
+@id	ui.place_separator	›
+@id	ui.filter	絞り込み
+@id	ui.version_saved_when	{when} に保存されたバージョン
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	以前のバージョンです（読み取り専用）。復元しない限り、ページは変更されません。
+@id	ui.this_version	このバージョン
+@id	ui.compare_with_the_page	ページと比較
+@id	ui.page_version_comparison_truncated	各バージョンの空白でない最初の 4,000 行のみを比較しています。それ以降にも変更がある可能性があります。
+@id	ui.this_version_has_the_same_words_as_the_page	このバージョンの文字列はページと同じです。
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	− の付いた行はこのバージョンにのみ、+ の付いた行は現在のページにのみ存在します。
+@id	ui.restore_this_version	このバージョンを復元
+@id	ui.back_to_the_list	一覧に戻る
+@id	ui.preview	プレビュー
+@id	ui.cannot_open_that_version_error	そのバージョンを開けません: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	このページの用紙: サイズ、向き、余白
+@id	ui.size	サイズ
+@id	ui.auto_the_page_grows_with_what_is_on_it	自動（内容に合わせてページが広がります）
+@id	ui.custom_size	ユーザー設定のサイズ
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	「自動」のページには端がありません。用紙と余白を表示するには、サイズを選択してください。
+@id	ui.width_mm	幅（mm）
+@id	ui.height_mm	高さ（mm）
+@id	ui.orientation	向き
+@id	ui.portrait	縦
+@id	ui.landscape	横
+@id	ui.margins_mm	余白（mm）
+@id	ui.top_margin_mm	上
+@id	ui.bottom_margin_mm	下
+@id	ui.left_margin_mm	左
+@id	ui.right_margin_mm	右
+@id	ui.restore_default_margins	既定の余白に戻す
+@id	ui.the_page_is_written_on_size_turn	ページの用紙: {size}、{turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	ページは「自動」です: 内容に合わせて広がります
+@id	ui.paper_letter	レター
+@id	ui.paper_legal	リーガル
+@id	ui.paper_tabloid	タブロイド
+@id	ui.paper_executive	エグゼクティブ
+@id	ui.index_card_3_x_5_in	インデックス カード（3 x 5 インチ）
+@id	ui.index_card_4_x_6_in	インデックス カード（4 x 6 インチ）
+@id	ui.index_card_5_x_8_in	インデックス カード（5 x 8 インチ）
 @id	ui.update_prompt.newest_available	{app} {version} は利用可能な最新バージョンです。
 @id	ui.update_prompt.by_developer	{developer} 提供
 @id	ui.update_prompt.version_change	v{from} から {to}
@@ -801,15 +1281,592 @@
 @id	ui.update_prompt.update_and_restart	更新して再起動
 @id	ui.update_prompt.downloading	更新をダウンロードしてインストールしています…
 @id	ui.update_prompt.close	閉じる
+@id	ui.appearance_and_language	外観と言語
+@id	ui.notebook_storage	ノートブックの保存場所
+@id	ui.local_notebook	ローカル ノートブック
+@id	ui.expand_navigation_node	{title} を展開
+@id	ui.collapse_navigation_node	{title} を折りたたむ
+@id	ui.find_in_current_note	現在のノート内を検索
+@id	ui.find_on_this_page	このページ内を検索
+@id	ui.search_prompt	入力してノートを検索します。
+@id	ui.copy_text_from_picture	画像からテキストをコピー
+@id	ui.copy_text_from_this_printout_page	印刷物のこのページからテキストをコピー
+@id	ui.copy_text_from_all_printout_pages	印刷物のすべてのページからテキストをコピー
+@id	ui.copy_text	テキストをコピー
+@id	ui.choose_the_models_folder	モデルのフォルダを選択
+@id	ui.picture_text_reading	画像内のテキストを読み取っています...
+@id	ui.picture_text_reading_page_of	{total} ページ中 {done} ページ目のテキストを読み取っています...
+@id	ui.picture_text_review	テキストを確認し、必要に応じて修正してからコピーしてください。
+@id	ui.picture_text_none_found	この画像にはテキストが見つかりませんでした。
+@id	ui.picture_text_none_in_printout	この印刷物にはテキストが見つかりませんでした。
+@id	ui.picture_text_not_set_up	テキスト認識が設定されていません。テキスト認識は、text-detection.onnx と text-recognition.onnx の 2 つのモデル ファイルを使用してこのコンピューター上で実行されます。これらが入っているフォルダを選択してください。何もアップロードされません。
+@id	ui.picture_text_failed	テキストを読み取れませんでした: {error}
+@id	ui.picture_text_reading_stopped	読み取りが完了前に停止しました
+@id	ui.picture_text_language	英語、フランス語、スペイン語など、ラテン文字の印刷されたテキストを読み取ります。画像はそのまま残ります。
+@id	ui.picture_text_copied	テキストをクリップボードにコピーしました。
+@id	ui.picture_text_models_folder_incomplete	そのフォルダには text-detection.onnx と text-recognition.onnx がありません。
+@id	ui.image_text_detect	テキストを検出
+@id	ui.image_text_hide	検出したテキストを非表示
+@id	ui.image_text_none_yet	この画像からはまだテキストが読み取られていません。
+@id	ui.image_text_models_not_set	まずテキスト認識モデルを設定してください: [画像からテキストをコピー] で OCR モデルのフォルダを選択します。
+@id	ui.image_text_detect_first	まずテキストを読み取ってください: この画像で [テキストを検出] を選択します。
+@id	ui.save_ocr_file	この OCR ファイルを保存
+@id	ui.image_text_convert_text	テキストに変換
+@id	ui.image_text_convert_equation	数式に変換
+@id	ui.image_text_convert_permanent	(!) 完全に変換
+@id	ui.image_text_why_page_format	ページ形式の決定が必要です: ページはまだテキスト変換を保存できません。
+@id	ui.image_text_why_equation_model	数式モデルが必要です: まだ選択されていません。
+@id	ui.choose_the_ocr_models_folder	テキスト認識モデルのフォルダを選択
+@id	ui.picture_text_copy_failed	テキストをクリップボードにコピーできませんでした: {error}
+@id	ui.print	印刷
+@id	ui.print_what	印刷する対象
+@id	ui.print_this_page	このページ
+@id	ui.print_this_section	このセクションのすべてのページ
+@id	ui.print_paper	用紙
+@id	ui.print_portrait	縦
+@id	ui.print_landscape	横
+@id	ui.print_margins_mm	余白（mm）
+@id	ui.print_top	上
+@id	ui.print_right	右
+@id	ui.print_bottom	下
+@id	ui.print_left	左
+@id	ui.print_fit_width	用紙の幅に合わせる
+@id	ui.print_printer	プリンター
+@id	ui.print_default_printer	既定のプリンター
+@id	ui.print_no_printers	プリンターが見つかりませんでした。PDF として保存することはできます。
+@id	ui.print_copies	部数
+@id	ui.print_drawing	ページをレイアウトしています...
+@id	ui.print_drawing_page_of	{total} ページ中 {done} ページ目をレイアウトしています...
+@id	ui.print_drawing_stopped	レイアウトが完了前に停止しました
+@id	ui.print_failed	ページをレイアウトできませんでした: {error}
+@id	ui.print_preview	印刷プレビュー
+@id	ui.print_previous_sheet	前の用紙
+@id	ui.print_next_sheet	次の用紙
+@id	ui.print_sheet_of	用紙 {sheet} / {total}
+@id	ui.print_cut_off	ノートが用紙より幅広くなっています。右余白を超える部分は印刷されません。すべてを印刷するには、[用紙の幅に合わせる] をオンにしてください。
+@id	ui.print_send	印刷
+@id	ui.print_sending	プリンターに送信しています...
+@id	ui.print_sent	プリンターに送信しました。
+@id	ui.print_send_failed	プリンターが印刷ジョブを受け付けませんでした: {error}
+@id	ui.print_save_as_pdf	PDF として保存
+@id	ui.print_saved_pdf	PDF を {path} として保存しました。
+@id	ui.print_could_not_save_pdf	PDF を保存できませんでした: {error}
+@id	ui.print_save_first	ページを保存できなかったため、印刷しませんでした。
+@id	ui.print_default_printer_named	既定のプリンター（{name}）
+@id	ui.print_finding_printers	プリンターを検索しています...
+@id	ui.print_sides	両面/片面
+@id	ui.print_sides_as_set	プリンターの設定に従う
+@id	ui.print_one_sided	片面
+@id	ui.print_two_sided_long_edge	両面（長辺とじ）
+@id	ui.print_two_sided_short_edge	両面（短辺とじ）
+@id	ui.print_fit_printer_paper	プリンターにこのサイズの用紙がない場合は、用紙に合わせて縮小する
+@id	ui.print_sending_sheet_of	{total} 枚中 {sheet} 枚目をプリンターに送信しています...
+@id	ui.print_job_stopped	印刷ジョブが完了前に停止しました
+@id	ui.zoom_out_tip	ページを小さくする（Ctrl+Alt+-）
+@id	ui.zoom_in_tip	ページを大きくする（Ctrl+Alt+=）
+@id	ui.zoom_percent_tip	現在のページのズーム。別の倍率を選択できます
+@id	ui.page_colour_tip	このページの背景色
+@id	ui.rule_lines	罫線
+@id	ui.custom_paper_mm	ユーザー設定、{w} x {h} mm
+@id	ui.full_page_off_tip	ページをウィンドウ全体に表示します（F11）。ページは変わらず、ノートブックとページの一覧だけが非表示になります。
+@id	ui.full_page_on_tip	ノートブックとページの一覧を再表示します（F11）
+@id	ui.zoom_level	ズーム倍率
+@id	ui.modify_named_tool	{tool} を編集
+@id	ui.thickness_now	太さ: {size}
+@id	ui.colour_now	色: {colour}
+@id	ui.delete_tool_confirm	このツールをラックから外しますか？ページ上のストロークは残ります。
+@id	ui.keep_tool	ツールを残す
+@id	ui.keep_tool_tip	ツールをラックに残します
+@id	ui.delete_tool_ellipsis	ツールを削除...
+@id	ui.pressure_why	理由
+@id	ui.pressure_on	筆圧オン
+@id	ui.pressure_off	筆圧オフ
+@id	ui.dark_grey	濃い灰色
+@id	ui.mid_grey	灰色
+@id	ui.light_grey	薄い灰色
+@id	ui.pale_grey	淡い灰色
+@id	ui.white	白
+@id	ui.dark_red	濃い赤
+@id	ui.amber	琥珀色
+@id	ui.pale_yellow	淡い黄色
+@id	ui.dark_green	濃い緑
+@id	ui.light_green	薄い緑
+@id	ui.teal	ティール
+@id	ui.aqua	水色
+@id	ui.navy	紺
+@id	ui.sky_blue	空色
+@id	ui.light_blue	薄い青
+@id	ui.violet	すみれ色
+@id	ui.plum	プラム
+@id	ui.pink	ピンク
+@id	ui.light_pink	薄いピンク
+@id	ui.brown	茶色
+@id	ui.tan	黄褐色
+@id	ui.orange_2	オレンジ
+@id	ui.purple_2	紫
+@id	ui.magenta_2	マゼンタ
+@id	ui.current_page	現在のページ
+@id	ui.saved_version	保存されたバージョン
+@id	ui.saved_when	{when} に保存
+@id	ui.the_page_as_it_is_now	現在のページ
+@id	ui.current_page_explainer	これは現在のページです。一覧から保存されたバージョンを選択すると、ここに表示してページと比較できます。
+@id	ui.saved_version_when	保存されたバージョン、{when}
+@id	ui.return_to_page	ページに戻る
+@id	ui.stamp_tip_example	{what}。挿入される内容: {example}
+@id	ui.date_and_time	日付と時刻
+@id	ui.this_picture	この画像
+@id	ui.select_note_container	ノート コンテナーを選択
+@id	ui.this_box	このボックス
+@id	ui.lock_page_named	「{title}」を読み取り専用にロック
+@id	ui.unlock_page_named	「{title}」のロックを解除
+@id	ui.name_options	{name} のオプション
+@id	ui.insert_a_picture_from	画像の挿入元
+@id	ui.start_from_an_equation	数式から開始
+@id	ui.font_mixed_tip	選択した文字列には複数のフォントまたはサイズが使われています
+@id	ui.font_default_tip	ページ既定のフォントとサイズが使われています
+@id	ui.paragraph_row	段落
+@id	ui.add_the_first_page	最初のページを追加
+@id	ui.the_page_title_is_hidden	ページ タイトルは非表示になっています。表示するには、[表示] > [ページタイトルを非表示にする] をオフにしてください。
+@id	ui.notebooks_switch	ノートブックを切り替え
+@id	ui.notebooks_switch_hint	↑ キーと ↓ キーで選択、Enter で開く、Esc でそのまま。
+@id	ui.copy_link_to_notebook	ノートブックへのリンクをコピー
+@id	ui.copy_link_to_section_group	セクション グループへのリンクをコピー
+@id	ui.copy_link_to_section	セクションへのリンクをコピー
+@id	ui.paste_options	貼り付け方法
+@id	ui.keep_source_formatting	元の書式を保持
+@id	ui.keep_text_only	テキストのみ保持
+@id	ui.pasted_as_text	テキストとして貼り付けました
+@id	ui.it_is_at_the_top_of_its_box	すでにボックスの一番上にあります。
+@id	ui.it_is_at_the_bottom_of_its_box	すでにボックスの一番下にあります。
+@id	ui.page_cut_paste_it	「{title}」を切り取りました。ページまたはセクションに貼り付けてください。
+@id	ui.page_copied_paste_it	「{title}」をコピーしました。ページまたはセクションに貼り付けてください。
+@id	ui.the_page_held_is_no_longer_there	切り取りまたはコピーしたページはもう存在しません。
+@id	ui.a_page_cannot_go_inside_itself	ページをそれ自身の中に貼り付けることはできません。
+@id	ui.paste_page	ページを貼り付け
+@id	ui.the_copy_is_last_in_the_section	コピーはセクションの末尾に作成されました: そのページの後ろには配置できませんでした。
+@id	ui.this_section_group	このセクション グループ
+@id	ui.this_section_group_name	このセクション グループ（{name}）
+@id	ui.sort_by	並べ替え
+@id	ui.sort_best_match	一致度順
+@id	ui.sort_page_title	ページ タイトル
+@id	ui.sort_recently_changed	最近の変更順
+@id	ui.the_note_container_is_selected	ノート コンテナーを選択しました。もう一度 Ctrl+A を押すとページ全体を選択します。
+@id	ui.the_whole_page_is_selected	ページ全体を選択しました。
+@id	ui.this_page_has_one_note_container	このページのノート コンテナーは 1 つです。
+@id	ui.this_is_the_last_note_container	これはページ上の最後のノート コンテナーです。
+@id	ui.this_is_the_first_note_container	これはページ上の最初のノート コンテナーです。
+@id	ui.that_note_container_has_nothing_to_write_in	そのノート コンテナーには書き込む場所がありません。
+@id	ui.print_the_page_ctrl_p	ページを印刷（Ctrl+P）
+@id	ui.see_the_page_as_it_will_print	印刷時のページを確認します
+@id	ui.tags_group_by	グループ化
+@id	ui.tags_group_tag_name	タグ名
+@id	ui.tags_group_section	セクション
+@id	ui.tags_group_page	ページ
+@id	ui.tags_group_count	{name}（{count}）
+@id	ui.create_summary_page	概要ページの作成
+@id	ui.create_summary_page_hint	ここに一覧表示された行を、このセクションの新しいページに書き出します。各行には元のページへのリンクが付きます
+@id	ui.open_a_section_for_the_summary_page	まずセクションを開いてください: 概要ページはそこに作成されます。
+@id	ui.tags_summary_page_title	タグの概要
+@id	ui.summary_page_created	概要ページを作成しました。各行には元のページへのリンクが付いています。
+@id	ui.up_to_name	{name} へ戻る
+@id	ui.this_section_group_has_no_sections_yet	このセクション グループにはまだセクションがありません。
+@id	ui.no_sections_in_this_group_yet	このグループにはまだセクションがありません。
+@id	ui.add_the_first_section	最初のセクションを追加
+@id	ui.page_list_on_right	ページ一覧を右に表示
+@id	ui.page_list_on_right_tip	タブ レイアウトで、ページの一覧をページの左ではなく右に表示します
+@id	ui.page_list_on_the_right	ページの一覧はページの右側に表示されます。
+@id	ui.page_list_on_the_left	ページの一覧はページの左側に表示されます。
+@id	ui.quick_notes	クイック ノート
+@id	ui.quick_notes_row_hint	クイック ノートを保存するセクション
+@id	ui.no_quick_notes_yet	クイック ノートはまだありません。作成したクイック ノートはここに保存されます。
+@id	ui.quick_notes_section	クイック ノートのセクション
+@id	ui.quick_notes_notebook	クイック ノートのノートブック
+@id	ui.quick_notes_go_to	新しいクイック ノートは {place} に保存されます。
+@id	ui.quick_notes_go_to_the_default	新しいクイック ノートはクイック ノートのノートブックに保存されます。
+@id	ui.quick_notes_section_missing	クイック ノート用に選択したセクションはもう存在しません。[ファイル] > [オプション] で別のセクションを選択してください。
+@id	ui.quick_notes_section_hint	作成済みのクイック ノートは保存された場所に残ります。
+@id	ui.quick_notes_need_a_section	クイック ノートはセクションに保存されます: 一覧のセクションから 1 つ選択してください。
+@id	ui.open_quick_notes	クイック ノートを開く
+@id	ui.always_use_a_template	常にテンプレートを使用
+@id	ui.no_default_template	テンプレートなし: 白紙のページ
+@id	ui.section_template_missing_short	存在しないテンプレート
+@id	ui.template_for_new_pages	このセクションの新しいページのテンプレート
+@id	ui.always_use_a_template_hint	このセクションでは、[ページを追加] と Ctrl+N でこのテンプレートからページが作成されます。セクション内の既存のページは変更されません。
+@id	ui.section_template_is_gone	新しいページ: このセクションのページ作成に使うテンプレートが存在しないため、白紙のページになりました。
+@id	ui.new_pages_here_start_from	このセクションの新しいページは {name} から作成されます。
+@id	ui.new_pages_here_start_blank	このセクションの新しいページは白紙で作成されます。
+@id	ui.pages_picked	選択したページ: {count}。[移動またはコピー] でまとめて操作できます。通常のクリックで選択を解除します。
+@id	ui.no_pages_picked	ページが選択されていません。
+@id	ui.move_or_copy_pages_to	選択した {count} ページの移動先またはコピー先:
+@id	ui.pages_moved	移動したページ: {count}。
+@id	ui.pages_copied	コピーしたページ: {count}。
+@id	ui.or_link_to_a_place_in_your_notebooks	または、ノートブック内の場所にリンク:
+@id	ui.find_a_notebook_section_or_page	ノートブック、セクション、ページを検索
+@id	ui.more_places_type_to_narrow	ほかにも場所があります: 名前をさらに入力して一覧を絞り込んでください。
+@id	ui.no_place_has_those_words	その語句を含むノートブック、セクション、ページはありません。
+@id	ui.pin_results	結果をピン留め
+@id	ui.pin_results_hint	結果を開いている間も、ページの横に表示したままにします
+@id	ui.search_results	検索結果
+@id	ui.close_the_pinned_results	ピン留めした結果を閉じる
+@id	ui.pinned_results_about	{scope} 内の「{query}」: {count} 件
+@id	ui.image_text_read_failed	画像のテキストを読み取れませんでした。もう一度お試しください。
+@id	ui.eraser_stroke	ストローク消しゴム
+@id	ui.eraser_small	小さい消しゴム
+@id	ui.eraser_medium	中くらいの消しゴム
+@id	ui.eraser_large	大きい消しゴム
+@id	ui.eraser_now	消しゴム: {eraser}
+@id	ui.eraser_options	消しゴムのオプション
+@id	ui.eraser_chosen	{eraser} を選択しました。
+@id	ui.rotate_ink	回転
+@id	ui.rotate_ink_tip	選択したインクを回転または反転します
+@id	ui.ink_restyled	選択したインクに、選んだペンを適用しました。
+@id	ui.ink_turned	選択したインクを回転しました。
+@id	ui.group	グループ化
+@id	ui.group_tip	選択したボックスとインクを 1 つのグループにし、まとめて選択・移動できるようにします
+@id	ui.grouped	グループ化しました: 1 つを選択するとすべて選択されます。
+@id	ui.pick_up_two_things_to_group	グループ化するには、ボックスまたはストロークを 2 つ以上選択してください。
+@id	ui.ungroup	グループ解除
+@id	ui.ungroup_tip	選択したものをグループから外し、各部分を個別に選択できるようにします
+@id	ui.ungrouped	グループを解除しました。
+@id	ui.pick_up_ink_first	まず [選択] または [なげなわ選択] でインクを選択してください。
+@id	ui.new_docked_window	新しいドッキング ウィンドウ
+@id	ui.new_docked_window_tip	このページを画面の端にドッキングした 2 つ目のウィンドウで開き、このウィンドウはそのままにします
+@id	ui.merge_into_another_section	別のセクションに結合…
+@id	ui.merge_section	セクションの結合
+@id	ui.merge_section_into	{title} のページの結合先:
+@id	ui.merge_section_note	ページは順序を保ったまま結合先のページの後ろに追加され、その後 {title} は削除されます。元の状態のコピーはゴミ箱に移動されます。
+@id	ui.section_merged	{title} を {place} に結合しました。移動したページ: {count}。
+@id	ui.find_no_matches	このページに一致する箇所はありません
+@id	ui.find_count	{current} / {count}
+@id	ui.find_on_page_hint	検索する語句
+@id	ui.find_on_page_field	ページ内を検索:
+@id	ui.find_previous	前の一致箇所
+@id	ui.find_previous_tip	1 つ前に見つかった箇所（Shift+F3）
+@id	ui.find_next	次の一致箇所
+@id	ui.find_next_tip	次に見つかった箇所（F3）
+@id	ui.find_close	検索を閉じる
+@id	ui.find_close_tip	検索バーを閉じてページに戻る（Esc）
+@id	ui.discard_ocr_edits	この OCR ファイルの未保存の編集を破棄
+@id	ui.image_text_why_web	画像からのテキスト読み取りは、ブラウザー版ではまだ使用できません。
+@id	ui.ribbon_display_options	リボンの表示オプション
+@id	ui.ribbon_more_commands	その他のコマンド
+@id	ui.classic_ribbon	クラシック リボン
+@id	ui.simplified_ribbon	シンプル リボン
+@id	ui.full_screen_mode	全画面表示モード
+@id	ui.show_tabs_only	タブのみを表示
+@id	ui.always_show_ribbon	常にリボンを表示
+@id	ui.hide_quick_access_toolbar	クイック アクセス ツール バーを非表示
+@id	ui.show_quick_access_toolbar	クイック アクセス ツール バーを表示
+@id	ui.merge_formatting	書式を結合
+@id	ui.pasted_merged	ページのフォントと色で貼り付けました。
+@id	ui.version_words_only	文字列のみ
+@id	ui.version_with_files	インクとファイル: {count}
+@id	ui.scratch_out	塗りつぶすジェスチャでインクを消去
+@id	ui.scratch_out_tip	描いたインクの上ですばやく往復するように書きなぐると、そのインクが消去されます。インクのない場所での書きなぐりや、明らかに消去のジェスチャでないものは、インクとして残ります。
+@id	ui.centre_the_page	ページを中央に配置
+@id	ui.centre_the_page_tip	幅の広いウィンドウでは、ページが中央に配置されます。オフにすると、左端の近くから表示されます。用紙サイズが設定されたページは中央に配置されたままです。
+@id	ui.fit_the_date_box	日付ボックスを内容に合わせる
+@id	ui.fit_the_date_box_tip	新しいページの日付ボックスを、20 行分の空白を確保する代わりに、他のボックスと同様に日付の高さに合わせます。その下をクリックすると別のボックスを開始できます。
+@id	ui.outline_new_boxes	新しいボックスの枠線を表示
+@id	ui.outline_new_boxes_tip	用紙をクリックすると、新しいボックスの枠とハンドルがすぐに表示されます。オフにすると、何か書き込むまでカーソルだけが表示されます。
+@id	ui.scratch_out_on	インクの上で書きなぐると、そのインクが消去されるようになりました。
+@id	ui.scratch_out_off	書きなぐりは、他のインクと同じように扱われるようになりました。
+@id	ui.change_page_date	日付と時刻を変更…
+@id	ui.page_date_title	日付と時刻
+@id	ui.page_date_show_date	日付を表示
+@id	ui.page_date_show_time	時刻を表示
+@id	ui.page_date_day	日
+@id	ui.page_date_month	月
+@id	ui.page_date_year	年
+@id	ui.page_date_hour	時
+@id	ui.page_date_minute	分
+@id	ui.page_date_none	どちらも表示しない: タイトルの下の行が削除されます。
+@id	ui.page_date_removed	タイトルの下の日付と時刻を削除しました。
+@id	ui.page_date_changed	タイトルの下の日付と時刻を変更しました。
+@id	ui.the_page_changed_try_again	ページが変更されました。もう一度お試しください。
+@id	ui.review	校閲
+@id	ui.accessibility	アクセシビリティ
+@id	ui.check_accessibility	アクセシビリティ チェック
+@id	ui.check_accessibility_tip	このページでスクリーン リーダーやキーボードの操作に支障がある箇所を一覧表示し、各箇所に移動します
+@id	ui.a11y_picture_without_description	画像に説明がありません
+@id	ui.a11y_picture_without_description_how	画像を右クリックし、[代替テキスト] を選択して説明を入力してください。
+@id	ui.a11y_unclear_link	リンクの移動先がわかりません
+@id	ui.a11y_unclear_link_how	代わりに、ページやサイトなど、移動先を示す語句を入力してください。
+@id	ui.a11y_empty_heading	見出しに文字列がありません
+@id	ui.a11y_empty_heading_how	見出しを入力するか、その行を通常のテキストにしてください。
+@id	ui.a11y_skipped_heading_level	見出しのレベルが飛んでいます
+@id	ui.a11y_skipped_heading_level_how	ページのアウトラインに抜けがないよう、1 つ下の見出しレベルを使用してください。
+@id	ui.a11y_table_without_header	テーブルの見出し行が空です
+@id	ui.a11y_table_without_header_how	テーブルの 1 行目で各列に名前を付けてください。
+@id	ui.a11y_none	このページには問題が見つかりませんでした。
+@id	ui.a11y_count	このページで見つかった問題: {count}
+@id	ui.a11y_go_to	移動
+@id	ui.printout_page_title	{name}、{count} ページ中 {page} ページ
+@id	ui.printout_from	{name} より、{count} ページ中 {page} ページ
+@id	ui.printout_pages_failed	ページを作成できませんでした
+@id	ui.printout_pages_failed_error	{name} の印刷物を新しいページに配置できませんでした。何も変更されていません: {error}
+@id	ui.printout_pages_made	{name} の各ページを個別のページにしました。作成したページ: {count}
+@id	ui.insert_printout_on_new_pages	印刷物を新しいページに挿入
+@id	ui.insert_printout_on_new_pages_tip	ファイルをコピーして取り込み、印刷された各ページを、このページの後ろに順番に個別の新しいページとして配置します。
+@id	ui.more_tabs	その他のタブ
+@id	ui.colour_black	黒
+@id	ui.theme_colors	テーマの色
+@id	ui.standard_colors	標準の色
+@id	ui.colour_standard_tab	標準
+@id	ui.colour_custom_tab	ユーザー設定
+@id	ui.highlight_colors	蛍光ペンの色
+@id	ui.colour_teal	ティール
+@id	ui.colour_violet	すみれ色
+@id	ui.colour_dark_yellow	濃い黄色
+@id	ui.colour_gray50	灰色 50%
+@id	ui.colour_gray25	灰色 25%
+@id	ui.colour_white	白
+@id	ui.colour_new	新規
+@id	ui.colour_current	現在
+@id	ui.colours_title	色の設定
+@id	ui.colours_label	色:
+@id	ui.colour_model	カラー モデル:
+@id	ui.colour_rgb	RGB カラー
+@id	ui.colour_red_field	赤:
+@id	ui.colour_green_field	緑:
+@id	ui.colour_blue_field	青:
+@id	ui.colour_hex_field	16 進数:
+@id	ui.new_page_font	新しいページのフォント
+@id	ui.new_page_font_noto	Noto Sans フォント
+@id	ui.new_page_font_interface	インターフェースのフォント
+@id	ui.new_page_size	新しいページの文字サイズ
+@id	ui.new_page_size_tip	新しいページで入力するテキストに使用されます。既存のページは元のサイズのままです。
 @id	ui.notebooks_folder	ノートブックのフォルダ
 @id	ui.notebooks_folder_hint	選んだフォルダにあるノートブックはすぐに開きます。新しいノートブックは次回起動時からそこに作られます。何も移動されません。
 @id	ui.notebooks_folder_current	NoteCraft は新しいノートブックを {folder} に保存します。
+@id	ui.window_native_only	追加のノート ウィンドウはデスクトップ アプリで使用できます。このブラウザーまたはモバイル アプリでは、代わりに別のタブまたはページを開いてください。
+@id	ui.window_conflict_title	このページは別の場所で変更されました
+@id	ui.window_conflict_detail	未保存の変更内容はまだ残っています。新しいページとして保持するか、破棄して新しい方のページを再読み込みしてください。ウィンドウを閉じる前に解決してください。
+@id	ui.window_keep_copy	編集内容を新しいページとして保持
+@id	ui.window_reload	編集内容を破棄して再読み込み
+@id	ui.window_quick_title	クイック ノート - NoteCraft
+@id	ui.window_new_tip	現在のページを別のウィンドウで開く（Ctrl+M）
+@id	ui.window_quick_tip	保持されるクイック ノートを作成（Ctrl+Shift+M）
+@id	ui.window_owner_unavailable	このノート ウィンドウはレンダリング スレッドでは使用できません。
 @id	ui.change_notebooks_folder	ノートブックのフォルダを変更...
 @id	ui.use_the_default_notebooks_folder	既定のフォルダを使う
 @id	ui.choose_the_notebooks_folder	ノートブックのフォルダを選択
 @id	ui.notebooks_folder_changed	ノートブックのフォルダは {folder} になりました。
 @id	ui.could_not_save_the_notebooks_folder_error	ノートブックのフォルダを保存できませんでした: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	ノートブックのフォルダを開けませんでした: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	別のプログラムがこのページを変更しました。再読み込みしてから、もう一度ディクテーションしてください。
+@id	voice.at_the_end_of_the_page_24302b0e	ページの末尾
+@id	voice.at_your_cursor_e3b613bb	カーソル位置
+@id	voice.browse_c1b20f52	参照…
+@id	voice.cannot_create_the_voice_cache_error_05777284	音声キャッシュを作成できません: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	ローカル設定フォルダが見つかりません。
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	マイクの設定を開けません: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	ディスクからページを読み取れません。再読み込みしてから、もう一度ディクテーションしてください。
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	ページのソースを読み取れません: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	音声キャッシュの場所を特定できません: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	ディクテーションの設定を保存できません: {error}
+@id	voice.check_your_setup_b61b421a	セットアップを確認
+@id	voice.chinese_15dc1886	中国語
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	書式記号の外側で、段落の文字列内にカーソルを置いてください。
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	書式記号の外側にカーソルを置いてください。
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	挿入する前に段落を選択してください。
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	ディクテーションする前に、インライン コードや数式を含まない段落を選択してください。
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	完了するには、プログラムとモデルを選択してください。
+@id	voice.choose_a_speech_model_f18c2ce5	音声モデルを選択
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	ディクテーションを開始するには、音声認識エンジンとモデルを選択してください。
+@id	voice.choose_whisper_cli_db09c1c2	whisper-cli を選択
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	文字列を入れたい位置をクリックし、もう一度 [挿入] を選択してください。
+@id	voice.detect_automatically_25a36033	自動検出
+@id	voice.dictate_3eaff69c	ディクテーション
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	カーソル位置、またはページの末尾にディクテーションします
+@id	voice.dictated_words_8c96e44a	ディクテーションした文字列
+@id	voice.dictation_2a7fe421	ディクテーション
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	ディクテーションは現在、段落、見出し、引用、リストのテキストに対応しています。
+@id	voice.dictation_discarded_2159761f	ディクテーションを破棄しました。
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	ディクテーションを挿入しました。Ctrl+Z で取り消せます。
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	ディクテーションは whisper.cpp を使用してこのコンピューター上で実行されます。whisper-cli プログラムと、ダウンロード済みの音声モデルを選択してください。NoteCraft がこれらをダウンロードしたり、音声をどこかに送信したりすることはありません。
+@id	voice.dictation_setup_6be1e51d	ディクテーションのセットアップ…
+@id	voice.dictation_setup_b70a0aa8	ディクテーションのセットアップ
+@id	voice.discard_36fff63c	破棄
+@id	voice.dismiss_70afe9ef	閉じる
+@id	voice.done_e9b450d1	完了
+@id	voice.done_editing_b4938456	編集完了
+@id	voice.dutch_334a85f1	オランダ語
+@id	voice.enter_or_shortcut_25ef81f2	Enter または {shortcut}
+@id	voice.esc_1f7a4f9e	Esc キー
+@id	voice.finish_dictating_0f7d9f4b	ディクテーションを終了
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	ディクテーションを終了（Enter）。Esc でキャンセルします。
+@id	voice.finishing_90218af7	終了しています…
+@id	voice.found_bbba8413	見つかりました
+@id	voice.french_44389f6a	フランス語
+@id	voice.german_da91388c	ドイツ語
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	音声を検出しました。最大音量: {decibels} dB。
+@id	voice.insert_here_1fe34d33	ここに挿入
+@id	voice.insert_on_this_page_f7f93d5b	このページに挿入
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	まず、ディクテーションした文字列を挿入するか破棄してください
+@id	voice.italian_485b57ad	イタリア語
+@id	voice.japanese_9239c22d	日本語
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	ディクテーションを有効にする前に、設定フォルダをノートブックの外に置いてください。
+@id	voice.korean_dec66c5b	韓国語
+@id	voice.language_89b86ab0	言語
+@id	voice.listening_dc353487	聞き取り中
+@id	voice.loading_the_model_45a4f448	モデルを読み込んでいます…
+@id	voice.microphone_24280537	マイク
+@id	voice.microphone_level_7b9bf79a	マイクの音量レベル
+@id	voice.microphone_settings_2a04af24	マイクの設定
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	名前が .en で終わるモデルは英語のみを認識します。
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	マイクから音声が届きませんでした。選択したマイクと、システムのマイクへのアクセス許可を確認してください。
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	マイクからまだ音が届いていません。正しいマイクが選択され、ミュートになっていないことを確認してください。
+@id	voice.no_speech_was_recognized_7ff9a913	音声を認識できませんでした。
+@id	voice.not_found_475c8486	見つかりません
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft はマイクの音を受け取れません。マイクが接続されミュートになっていないこと、ディクテーションのセットアップで正しいマイクが選択されていること、{system} でデスクトップ アプリにマイクの使用が許可されていることを確認してください。
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft はページを保存できなかったため、まだディクテーションした文字列を追加しません。
+@id	voice.open_a_page_to_dictate_into_0300e9a6	ディクテーションするページを開いてください。
+@id	voice.open_system_microphone_settings_11e3ebb5	{system} のマイク設定を開く
+@id	voice.page_view_6a49efac	ページ ビュー
+@id	voice.portuguese_23882c57	ポルトガル語
+@id	voice.preview_going_place_2eeaa180	プレビュー（挿入先: {place}）
+@id	voice.ready_to_insert_place_7f3f4d09	{place} に挿入する準備ができました
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	認識に時間がかかりすぎました。base や tiny などの小さいモデルの方が高速です。
+@id	voice.recognizer_program_whisper_cli_eb53d9da	認識プログラム（whisper-cli）
+@id	voice.refresh_56e3badc	最新の情報に更新
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	新しい挿入先のシーケンスを開始するには、アプリを開き直してください。
+@id	voice.return_to_the_page_view_before_dictating_2c363339	ディクテーションする前にページ ビューに戻ってください。
+@id	voice.say_something_9aa1505d	何か話してください…
+@id	voice.shortcut_e2012dea	ショートカット
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	挿入する前に文字列を表示して確認する
+@id	voice.spanish_8df7f1b3	スペイン語
+@id	voice.speech_model_3c5f0bfe	音声モデル
+@id	voice.starting_the_microphone_26a22bd2	マイクを起動しています…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	ディクテーションするには、ページ ビューに戻ってください。
+@id	voice.system_default_9d8d3808	システムの既定
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	{shortcut} を押すと開始し、もう一度押すと終了します。または、話している間押し続けてください。
+@id	voice.test_microphone_49e76fed	マイクをテスト
+@id	voice.test_recognizer_f042c45f	認識エンジンをテスト
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	録音中にコンピューターの処理が追いつきませんでした。もう一度お試しください。繰り返し発生する場合は、負荷の高いアプリを閉じると改善します。
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	表示されている下書きは承認されたリビジョンではありません。挿入する前にもう一度確認してください。
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	マイクから音声は届いていますが、無音です。ミュート スイッチと、正しいマイクが選択されていることを確認してください。
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	話している間にページが変更されました。文字列を入れたい位置をクリックし、もう一度 [挿入] を選択してください。
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	ページまたはカーソルが変わったため、文字列は現在のカーソル位置に挿入されました。Ctrl+Z で取り消せます。
+@id	voice.the_page_closed_fc708395	ページが閉じられました。
+@id	voice.the_paragraph_closed_868b6d17	段落が閉じられました。
+@id	voice.the_recognizer_and_the_model_work_11e481ee	認識エンジンとモデルは正常に動作しています。
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	音声認識エンジンが正しく設定されていません。ディクテーションのセットアップを開いて、プログラムとモデルを確認してください。
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	ページへのディクテーションに使用する音声認識エンジン、モデル、言語、マイク、ショートカット。
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	音声キャッシュの場所がノートブック内になっています。ノートブックの外にあるローカル設定フォルダを選択してください。
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	文字列が 64 KiB を超えています。挿入する前に短くしてください。
+@id	voice.there_are_no_words_to_insert_d397d6a5	挿入する文字列がありません。
+@id	voice.these_words_were_for_the_page_title_c7a50f95	この文字列はページ「{title}」用でした
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	この文字列はページ「{title}」用でした。代わりにここに入れるには、[このページに挿入] を選択してください。
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	この文字列はページのタグになってしまいます。挿入する前にタグのマーカーを編集してください。
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	このカーソル位置では既存のテキストを保持できません。代わりにページの下をクリックして、文字列を末尾に追加してください。
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	このページ形式では、まだこの文字列をそのまま保持できません。下書きの句読点を編集するか、破棄する前に下書きをコピーしてください。
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	このページはここでは読み取り専用のため、ディクテーションで書き込めません。
+@id	voice.try_again_042c862e	再試行
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	マイクに少し近づいて、もう一度お試しください。
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	whisper-cli とモデルの入手先
+@id	voice.your_system_3a1356ff	お使いのシステム
+@id	voice.layout_would_shift	この挿入により、段落またはテーブルのレイアウトが変わってしまいます。1 行だけ挿入するか、ページの下をクリックして文字列を末尾に追加してください。
+@id	voice.target_changed_review_required	ページまたはカーソルが変わりました。文字列を確認し、[挿入] を選択して現在の位置に挿入してください。
+@id	voice.multiline_needs_line_end	複数行を挿入するには、カーソルを段落の末尾に置く必要があります。そこへ移動するか、ページの下をクリックして文字列を末尾に追加してください。
+@id	ui.merge_cells	セルの\n結合
+@id	ui.merge_cells_tip	選択したセルを 1 つのセルにします。文字列は読む順序で保持されます。
+@id	ui.split_cells	セルの\n分割
+@id	ui.split_cells_tip	カーソルのある結合セルを元のセルに戻します。文字列は最初のセルに残ります。
+@id	ui.pick_two_or_more_cells_to_merge	結合するセルを 2 つ以上選択してください: まずセルの上をドラッグします。
+@id	ui.these_cells_cannot_be_merged	これらのセルは結合できません。
+@id	ui.the_cells_are_merged	セルを結合しました。
+@id	ui.this_cell_is_not_merged	このセルは結合セルではありません。
+@id	ui.the_merged_cell_is_split	結合セルを分割しました。
+@id	ui.account	アカウント
+@id	ui.account_signed_out	サインインしていません。サインインする必要もありません。
+@id	ui.account_no_account_needed	NoteCraft にアカウントは不要です。ノートブックはこのコンピューター上のフォルダであり、サインインしなくてもすべての機能が使えます。
+@id	ui.account_no_online_services	このビルドはオンライン サービスに接続しません。追加、接続、サインアウトするアカウントはありません。オンライン ノートブックはまだ実装されていません。
+@id	ui.your_name_on_your_changes	変更に付ける名前
+@id	ui.your_name_on_your_changes_hint	ここに名前を保存しておくと、今後変更するすべてのページにその名前が記録され、[履歴] > [作成者で検索] で自分のページを見つけられます。名前はこのコンピューターの設定に保存され、変更したページに書き込まれるため、ページのコピーにも残ります。以前に変更されたページは元のままです。
+@id	ui.your_name	名前
+@id	ui.keep_this_name	この名前を保存
+@id	ui.keep_no_name	名前を保存しない
+@id	ui.your_changes_are_marked_name	変更には {name} という名前が記録されます。
+@id	ui.your_changes_are_marked_with_no_name	変更に名前は記録されません。
+@id	ui.find_by_author	作成者で\n検索
+@id	ui.find_by_author_tip	各ユーザーが変更したページを一覧表示します
+@id	ui.hide_authors	作成者を\n非表示
+@id	ui.hide_authors_tip	ページのタイトルの下に表示される変更者を非表示にします。名前はページに残ります。
+@id	ui.who_changed_a_page_is_hidden	ページの変更者を非表示にしました。名前はページに保持されたままです。
+@id	ui.who_changed_a_page_is_shown_under_its_title	ページの変更者はタイトルの下に表示されます。
+@id	ui.find_by_author_title	作成者で検索
+@id	ui.find_by_author_hint	[ファイル] > [アカウント] で名前を保存したユーザーが変更を保存すると、ページにその名前が記録されます。名前を選択すると、そのユーザーのページが表示されます。
+@id	ui.no_page_keeps_a_name_yet	開いているノートブックには、名前が記録されたページはまだありません。[ファイル] > [アカウント] で名前を保存すると、それ以降に変更したページに記録されます。
+@id	ui.name_n_pages	{name}（{n}）
+@id	ui.unknown_author_n_pages	不明な作成者（{n}）
+@id	ui.unknown_author_tip	名前付きで保存されたことがないページ: 名前を保存する前に作成されたページ、インポートされたページ、または別のプログラムで変更されたページです。
+@id	ui.pages_changed_by_name	{name} が変更したページ
+@id	ui.pages_whose_author_is_unknown	作成者が不明なページ
+@id	ui.back_to_the_names	名前の一覧に戻る
+@id	ui.changed_by_names	変更者: {names}
+@id	ui.changed_by_names_last_by_name	変更者: {names}、最終変更者: {name}
+@id	ui.stickers	ステッカー
+@id	ui.stickers_tip	ページにステッカーを貼ります
+@id	ui.stickers_gallery	ステッカー
+@id	ui.sticker_star	星のステッカー
+@id	ui.sticker_heart	ハートのステッカー
+@id	ui.sticker_check	チェック マークのステッカー
+@id	ui.sticker_smile	笑顔のステッカー
+@id	ui.sticker_sun	太陽のステッカー
+@id	ui.sticker_lightbulb	電球のステッカー
+@id	ui.sticker_warning	警告のステッカー
+@id	ui.sticker_question	疑問符のステッカー
+@id	ui.sticker_flower	花のステッカー
+@id	ui.sticker_trophy	トロフィーのステッカー
+@id	ui.sticker_rainbow	虹のステッカー
+@id	ui.sticker_pin	ピンのステッカー
+@id	ui.cannot_add_the_sticker_error	ステッカーを追加できません: {error}
+@id	ui.added_the_name_sticker	追加しました: {name}。
+@id	ui.meeting_details_tip	カレンダー ファイルから会議の詳細をページに挿入します
+@id	ui.meeting_details_title	会議の詳細
+@id	ui.meetings_from_file	カレンダー ファイル {file} の会議
+@id	ui.meeting_details_privacy	NoteCraft はこのファイルを読み取るだけです。カレンダー サービスには接続せず、何も送信しません。
+@id	ui.previous_day	前日
+@id	ui.next_day	翌日
+@id	ui.no_meetings_on_this_day	この日の会議はありません。
+@id	ui.meeting_details_preview	ページに挿入される内容:
+@id	ui.insert_meeting_details	詳細を挿入
+@id	ui.choose_another_calendar_file	別のカレンダー ファイルを選択
+@id	ui.choose_a_calendar_file	カレンダー ファイルを選択
+@id	ui.calendar_files	カレンダー ファイル
+@id	ui.meeting_details_added	会議の詳細をページに挿入しました。
+@id	ui.meeting_file_too_large	このカレンダー ファイルは大きすぎて読み取れません。
+@id	ui.meeting_file_has_no_events	このファイルには NoteCraft が読み取れる予定がありません。iCalendar（.ics）ファイルですか？
+@id	ui.meeting_file_unreadable_error	カレンダー ファイルを読み取れません: {error}
+@id	ui.meeting_to	～
+@id	ui.meeting_with_no_title	タイトルのない会議
+@id	ui.meeting_when	日時
+@id	ui.meeting_where	場所
+@id	ui.meeting_link	リンク
+@id	ui.meeting_organizer	開催者
+@id	ui.meeting_participants	参加者
+@id	ui.meeting_recurrence	繰り返し
+@id	ui.meeting_repeats	はい、これは定期的な会議の 1 回です
+@id	ui.meeting_repeats_not_followed	はい。ただし NoteCraft では展開できない繰り返し方法です。これは初回の会議です
+@id	ui.meeting_agenda	議題
+@id	ui.dock_to_desktop_tip	ウィンドウを画面の端に細い列として配置し、他のウィンドウの手前に表示して、その横でメモを取れるようにします。もう一度選択すると元に戻ります。
+@id	ui.the_window_is_docked	画面の右側にドッキングしました。他のウィンドウは移動されません。もう一度 [デスクトップにドッキング] を選択するとウィンドウが元に戻ります。
+@id	ui.the_window_is_undocked	ウィンドウを元に戻しました。
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	ここでは画面のサイズがわからないため、ウィンドウをドッキングできません。
+@id	ui.back_to_notes	ノートに戻る
+@id	ui.recycle_bin_explainer	削除したページ、セクション、セクション グループはここに保管されます。復元すると元の場所に戻ります。
+@id	ui.recycle_bin_deleted_from	{when} に {place} から削除
+@id	ui.recycle_bin_deleted_at	{when} に削除
+@id	ui.delete_permanently_ellipsis	完全に削除...
+@id	ui.add_page_empty_hint	上の [ページを追加] を選択して、ページを作成してください。
+@id	ui.search_scope_all_notebooks	すべてのノートブックを検索しています。Enter で選択したページを開き、↑ キーと ↓ キーで選択します。
+@id	ui.all_sections	すべてのセクション
+@id	ui.reset_zoom	ズームをリセット
+@id	ui.new_version_title	NoteCraft {version} が利用可能です
+@id	ui.new_version_body	お使いのバージョンは NoteCraft {current} です。最新のリリースはリリース ページにあります。
+@id	ui.new_version_open_releases	リリース ページを開く
+@id	ui.new_version_later	後で
 @id	ui.template_study_guide	学習ガイド
 @id	ui.template_category_mine	マイテンプレート
 @id	ui.template_meeting_notes	会議メモ
@@ -822,6 +1879,16 @@
 @id	ui.template_project_overview	プロジェクト概要
 @id	ui.template_college_ruled	罫線
 @id	ui.template_weekly_planner	週間プランナー
+@id	ui.insert_space_tip	ページを下へドラッグするとスペースが追加され、上へドラッグするとスペースが削除されます
+@id	ui.insert_space_how	スペースを広げたい位置で下へドラッグするか、上へドラッグしてスペースを詰めます。Esc でツールを終了します。
+@id	ui.pen_keys_typing	入力（Alt+0）
+@id	ui.pen_keys_picked	ペン {number}（Alt+{number}）
+@id	ui.spreadsheet_gridcraft_is_not_installed	スプレッドシート: GridCraft がインストールされていません
+@id	ui.redo_stroke	ストロークを\nやり直す
+@id	ui.put_back_the_stroke_undo_stroke_took_back	「ストロークを元に戻す」で取り消したストロークを戻します
+@id	ui.version_and_updates	バージョンとアップデート
+@id	ui.you_are_running_version	NoteCraft {version} を使用しています。
+@id	ui.check_for_updates	アップデートを確認
 @id	ui.template_category_business	ビジネス
 @id	ui.template_pale_yellow_page	薄黄色のページ
 @id	ui.template_mint_page	ミント色のページ
@@ -834,12 +1901,401 @@
 @id	ui.template_cats_page	猫
 @id	ui.template_dogs_page	犬
 @id	ui.template_bows_page	リボン
+@id	ui.set_picture_as_background	画像を背景に設定
 @id	ui.template_leaves_rtl_page	葉 (RTL)
 @id	ui.template_cats_rtl_page	猫 (RTL)
 @id	ui.template_butterflies_rtl_page	蝶 (RTL)
+@id	ui.picture_background_needs_own_box	固定する前に、画像または印刷物を独立したボックスに移動してください
+@id	ui.make_background_editable	{name} を編集可能にする
+@id	ui.bullet_library	行頭文字ライブラリ
+@id	ui.numbering_library	番号ライブラリ
+@id	ui.list_none	なし
 @id	ui.template_arabesque_page	アラベスク
 @id	ui.template_arabesque_edge_ltr_page	アラベスク (edge)
 @id	ui.template_arabesque_edge_rtl_page	アラベスク (edge, RTL)
+@id	ui.proofing	文章校正
+@id	ui.proofing_add_dictionaries	辞書を追加…
+@id	ui.proofing_add_dictionaries_tip	NoteCraft が Hunspell 辞書（.aff と .dic）および MyThes 類義語辞典（th_*.dat）を探す追加のフォルダを開きます
+@id	ui.proofing_automatic	自動
+@id	ui.proofing_automatic_is	自動: {language}
+@id	ui.proofing_dictionaries_folder	辞書は {folder} に置いてください
+@id	ui.proofing_dictionaries_opened	{folder} を開きました。ここに置いた辞書は、次に言語の一覧を表示したときに認識されます。
+@id	ui.proofing_language	言語
+@id	ui.proofing_language_tip	NoteCraft 自体の表示言語とは別に、スペル チェックに使う言語を選択します
+@id	ui.proofing_language_chosen	スペル チェックの言語: {language}
+@id	ui.proofing_languages_looking	辞書を探しています…
+@id	ui.proofing_no_dictionaries	このコンピューターには辞書が見つかりませんでした。
+@id	ui.spelling	スペル チェック
+@id	ui.spelling_tip	このページのスペルをチェックし、つづりの誤った単語を順に確認します（F7）
+@id	ui.spelling_add	辞書に追加
+@id	ui.spelling_add_tip	この単語をユーザー辞書に追加し、今後マークされないようにします
+@id	ui.spelling_added	{word} をユーザー辞書に追加しました
+@id	ui.spelling_cannot_add	単語をユーザー辞書に追加できませんでした
+@id	ui.spelling_change	修正
+@id	ui.spelling_change_tip	この単語を最初の候補に置き換えます
+@id	ui.spelling_change_all	すべて修正
+@id	ui.spelling_change_all_tip	ページ内のこの単語をすべて最初の候補に置き換えます
+@id	ui.spelling_change_to	{word} を {with} に修正
+@id	ui.spelling_changed	{word} を {with} に修正しました
+@id	ui.spelling_changed_all	{count} か所の {word} を {with} に修正しました
+@id	ui.spelling_close_tip	スペル チェック ウィンドウを閉じる
+@id	ui.spelling_count	{language} でつづりの誤った単語: {count}
+@id	ui.spelling_dictionary_unreadable	辞書を読み取れませんでした: {why}
+@id	ui.spelling_from_dictionary	このコンピューターの {language} 辞書でチェックしました
+@id	ui.spelling_from_native	{checker} スペル チェッカーで {language} をチェックしました
+@id	ui.spelling_go_to_word	{word} へ移動
+@id	ui.spelling_how_to_add	システムの設定でその言語を追加するか、辞書フォルダにその言語の Hunspell 辞書を置いてください。
+@id	ui.spelling_ignore	無視
+@id	ui.spelling_ignore_tip	NoteCraft を閉じるまで、この単語をすべての場所で無視します
+@id	ui.spelling_ignored	{word} を無視します
+@id	ui.spelling_no_dictionary	このコンピューターには {language} の辞書がないため、スペル チェックは行われません。
+@id	ui.spelling_no_suggestions	修正候補はありません
+@id	ui.spelling_none	{language} のスペル ミスは見つかりませんでした。
+@id	ui.spelling_not_checked	{language} は単語の間にスペースを入れずに書かれるため、スペル チェックは行われません。
+@id	ui.spelling_not_in_dictionary	辞書にありません:
+@id	ui.spelling_other_script	{language} でチェックされない他の文字体系の単語: {count}
+@id	ui.spelling_page_locked	このページはここでは変更できません
+@id	ui.spelling_suggestions	修正候補:
+@id	ui.spelling_word_moved	チェック後にその単語が変更されました。もう一度チェックしてください
+@id	ui.thesaurus	類義語辞典
+@id	ui.thesaurus_tip	カーソル位置の単語の類義語を検索します（Shift+F7）
+@id	ui.thesaurus_close_tip	類義語辞典を閉じる
+@id	ui.thesaurus_found	{word}: {count} 個の意味
+@id	ui.thesaurus_how_to_add	辞書フォルダに、その言語の MyThes 類義語辞典（th_*_v2.dat）を置いてください。
+@id	ui.thesaurus_insert	挿入
+@id	ui.thesaurus_insert_word	ページ上の単語を {word} に置き換えます
+@id	ui.thesaurus_look_up	検索
+@id	ui.thesaurus_look_up_word	{word} を検索
+@id	ui.thesaurus_none	このコンピューターには {language} の類義語辞典がありません。
+@id	ui.thesaurus_nothing	{word} の検索結果はありません
+@id	ui.thesaurus_put_caret	単語の中にカーソルを置くか、上の欄に単語を入力してください。
+@id	ui.thesaurus_unreadable	類義語辞典を読み取れませんでした: {why}
+@id	ui.thesaurus_word	単語
+@id	transcribe.title	文字起こし
+@id	transcribe.tip	ローカルの音声から作成した文字起こしを確認し、ページに挿入します
+@id	transcribe.local_requirements	NoteCraft には Whisper とその音声モデルが含まれています。64 MiB までの WAV、FLAC、MP3、Ogg ファイルは、このデバイス上で処理されます。
+@id	transcribe.bundle_missing	この NoteCraft にはオフライン文字起こし用のファイルが含まれていません。完全なデスクトップ パッケージを使用してください。
+@id	transcribe.page_audio	このページに添付された音声
+@id	transcribe.no_audio	このページには対応している音声の添付ファイルがありません。
+@id	transcribe.browse_audio	音声ファイルを選択
+@id	transcribe.audio_files	音声ファイル
+@id	transcribe.language	言語（auto または言語コード）
+@id	transcribe.start	文字起こしを開始
+@id	transcribe.choose_audio	まず録音を選択してください。
+@id	transcribe.preparing	ローカルの認識エンジンと音声を準備しています...
+@id	transcribe.recognizing	ローカルで音声を文字起こししています...
+@id	transcribe.review	挿入する前に各セグメントを確認してください。ここで文字列を修正できます。
+@id	transcribe.time_unavailable	タイムスタンプなし
+@id	transcribe.editable_page	文字起こしを挿入するには、編集可能なページを開いてください。
+@id	transcribe.desktop_required	録音した音声の文字起こしは、パッケージ版のデスクトップ アプリで使用できます。
+@id	transcribe.no_transcript	挿入する文字起こしがありません。
+@id	transcribe.invalid_path	録音のパスを読み取れませんでした。
+@id	transcribe.page_changed	挿入先のページが変更されました。文字起こしを挿入するには、そのページの編集ビューを開いてください。
+@id	transcribe.inserted	文字起こしを元の音声と一緒に挿入しました。
+@id	ui.copy_link_to_paragraph	段落へのリンクをコピー
+@id	ui.link_to_paragraph_copied	段落へのリンクをコピーしました
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	リンク先の段落はこのページにもうありません。ページを先頭から表示しています。
+@id	ui.notes_group	ノート
+@id	ui.linked_notes	リンク ノート
+@id	ui.linked_notes_tip	閲覧中の Web ページ、ファイル、ページに関連付けたノートを書き、後でそのソースを再び開けるようにします
+@id	ui.linked_notes_no_source	まず Web アドレス、ファイル、または NoteCraft リンクを入力するか貼り付けてください。
+@id	ui.linked_notes_no_such_file	そのファイルはこのコンピューター上にありません。
+@id	ui.linked_notes_no_such_page	その NoteCraft リンクは、開いているノートブック内のページを指していません。
+@id	ui.linked_notes_started	リンク ノートを開始しました: 書いた内容は {source} にリンクされます
+@id	ui.linked_notes_stopped	リンク ノートを停止しました
+@id	ui.linked_notes_choose_file	ノートの対象となるファイルを選択
+@id	ui.linked_notes_linking_to	ノートを {source} にリンクしています
+@id	ui.linked_notes_stop	リンク ノートの作成を停止
+@id	ui.linked_notes_about	閲覧中のものを選択してください。リンク ノートの実行中は、書いた各段落がそれにリンクされるため、ここから再び開くことができます。
+@id	ui.linked_notes_source_hint	Web アドレス、ファイル、または NoteCraft リンク
+@id	ui.linked_notes_source	ソース
+@id	ui.linked_notes_browse	ファイルを参照…
+@id	ui.linked_notes_start	リンク ノートの作成を開始
+@id	ui.linked_notes_on_this_page	このページのリンク ノート
+@id	ui.linked_notes_none	このページには、ソースにリンクされた段落はありません。
+@id	ui.linked_notes_open_source	{source} を開く
+@id	ui.linked_notes_open	ソースを開く
+@id	ui.linked_notes_unlink	リンクを削除
+@id	ui.section_lock_save_first	このセクションで開いているページを保存できなかったため、セクションはロックされませんでした。
+@id	ui.section_lock_failed	セクションをロックできませんでした。
+@id	ui.section_protected	セクションをパスワードで保護し、ロックしました。
+@id	ui.section_wrong_password	パスワードが正しくありません。パスワードでは大文字と小文字が区別されます。
+@id	ui.section_unlocked	セクションのロックを解除しました。
+@id	ui.section_password_changed	セクションのパスワードを変更しました。
+@id	ui.section_password_removed	セクションのパスワードを削除しました。
+@id	ui.section_password_no_section	まずセクションを開いてください。
+@id	ui.sections_locked_after_idle	一定時間操作がなかったため、保護されたセクションをロックしました。
+@id	ui.password_protect_section	このセクションをパスワードで保護
+@id	ui.password_protect_about	セクション内のすべての内容がこのパスワードで保護されます。ロック中は、そのページ、画像、以前のバージョンを、このコンピューター上、バックアップ、検索のいずれでも読み取ることはできません。
+@id	ui.change_section_password	パスワードの変更
+@id	ui.change_section_password_about	現在のパスワードを入力してから、新しいパスワードを 2 回入力してください。
+@id	ui.remove_section_password	パスワードの削除
+@id	ui.remove_section_password_about	セクションのロックが解除され、パスワードなしで読み取れる通常のセクションになります。
+@id	ui.lock_section_left_open	保護されたセクションをロック
+@id	ui.lock_section_left_open_about	このセクションは、前回 NoteCraft を閉じたときにロックが解除されたままでした。もう一度ロックするには、パスワードを入力してください。
+@id	ui.section_password	パスワード
+@id	ui.confirm_section_password	パスワードの確認
+@id	ui.old_section_password	現在のパスワード
+@id	ui.new_section_password	新しいパスワード
+@id	ui.section_password_cannot_be_recovered	パスワードを忘れると復元できず、セクションを開くこともできなくなります。
+@id	ui.section_password_empty	パスワードを入力してください。
+@id	ui.section_passwords_differ	パスワードが一致しません。
+@id	ui.this_section_is_password_protected	このセクションはパスワードで保護されています。
+@id	ui.unlock_section	ロックを解除
+@id	ui.password_protect_this_section_ellipsis	このセクションをパスワードで保護…
+@id	ui.lock_section	セクションをロック
+@id	ui.change_password_ellipsis	パスワードの変更…
+@id	ui.remove_password_ellipsis	パスワードの削除…
+@id	ui.deleted_for_good_in_a_protected_section	このセクションにはパスワードが設定されているため、削除したものはゴミ箱に保管されず、完全に削除されます。
+@id	ui.section_password_button	パスワード
+@id	ui.section_password_tip	開いているセクションをパスワードで保護するか、そのパスワードを変更します。
+@id	ui.lock_all_sections	すべてロック
+@id	ui.lock_all_sections_tip	ロックが解除されている、パスワードで保護されたすべてのセクションをロックします。
+@id	ui.sections_locked_n	{n} 個のセクションをロックしました。|{n} 個のセクションをロックしました。
+@id	ui.review_section_group	セクション
+@id	ui.search_spoken_words	話した言葉
+@id	ui.search_spoken_words_tip	[挿入] > [文字起こし] で承認した文字起こしから、録音や動画で話された言葉も検索します。オンにするまではオフです。
+@id	ui.spoken_words_heading	録音内の発言
+@id	ui.spoken_result_tip	{recording} の {time} の発言がある行でページを開きます
+@id	ui.spoken_result_opened	{recording} の {time} の発言です。録音へのリンクは文字起こしの上にあります。
+@id	ui.recordings_not_searchable_n	{n} 件の録音にはタイムスタンプ付きの文字起こしがないため、その言葉は検索されません。|{n} 件の録音にはタイムスタンプ付きの文字起こしがないため、その言葉は検索されません。
+@id	ui.customize_the_ribbon_ellipsis	リボンのユーザー設定…
+@id	ui.customize_the_ribbon_hint	よく使うコマンドのグループを作成し、選択したタブに配置します。
+@id	ui.customize_the_ribbon	リボンのユーザー設定
+@id	ui.customize_the_ribbon_about	独自のグループは、タブ本来のグループの後に表示されます。各ボタンは、リボン本来の対応するボタンと同じ動作をします。保存するまで何も変更されません。
+@id	ui.ribbon_groups_saved	リボンのグループを保存しました。
+@id	ui.no_custom_groups_yet	独自のグループはまだありません。
+@id	ui.custom_group_commands_below	このグループのコマンドを下に表示
+@id	ui.custom_group_name	グループ名
+@id	ui.custom_group_shown	表示
+@id	ui.remove_custom_group	このグループを削除
+@id	ui.new_custom_group	新しいグループ
+@id	ui.new_group_name	新しいグループ
+@id	ui.commands_in_group	{name} のコマンド
+@id	ui.remove_command	このコマンドを削除
+@id	ui.add_a_command	コマンドを追加…
+@id	ui.reset_ribbon_groups	リセット
+@id	ui.reset_ribbon_groups_tip	独自のグループをすべて削除し、リボンを初期状態に戻します。
+@id	ribbon_custom.paste	貼り付け
+@id	ribbon_custom.paste_text_only	テキストのみ保持
+@id	ribbon_custom.clear_formatting	書式をクリア
+@id	ribbon_custom.find_tags	タグを検索
+@id	ribbon_custom.meeting_details	会議の詳細
+@id	ribbon_custom.insert_table	テーブルの挿入
+@id	ribbon_custom.add_file	ファイル
+@id	ribbon_custom.add_picture	画像
+@id	ribbon_custom.add_printout	印刷物
+@id	ribbon_custom.symbols	記号
+@id	ribbon_custom.insert_space	スペースの挿入
+@id	ribbon_custom.spelling	スペル チェック
+@id	ribbon_custom.thesaurus	類義語辞典
+@id	ribbon_custom.check_accessibility	アクセシビリティ チェック
+@id	ribbon_custom.page_versions	ページのバージョン
+@id	ribbon_custom.recent_edits	最近の編集
+@id	ribbon_custom.next_unread	次の未読
+@id	ribbon_custom.find_by_author	作成者で検索
+@id	ribbon_custom.recycle_bin	ゴミ箱
+@id	ribbon_custom.quick_note	クイック ノート
+@id	ribbon_custom.new_window	新しいウィンドウ
+@id	ribbon_custom.dock_to_desktop	デスクトップにドッキング
+@id	ribbon_custom.always_on_top	常に最前面に表示
+@id	ribbon_custom.full_page	全画面表示
+@id	ribbon_custom.immersive_reader	集中読書モード
+@id	ribbon_custom.page_templates	ページ テンプレート
+@id	ribbon_custom.send_page	ページを送信
+@id	ui.save_custom_groups	保存
+@id	ui.live_captions_tip	マイクが拾った音声を、このコンピューター上で認識して字幕として表示します。挿入しない限り何も保存されません。
+@id	ui.captions_desktop_required	ライブキャプションにはデスクトップ アプリが必要です: ブラウザー版と Android 版ではマイクを使用できません。
+@id	ui.captions_no_recogniser	音声認識エンジンが設定されていません。字幕には、NoteCraft に付属の Whisper プログラム、またはディクテーションの設定で選択したプログラムが使用されます。
+@id	ui.captions_nothing_to_insert	挿入する字幕はまだありません。
+@id	ui.captions_finishing	マイクを閉じました。最後の言葉を処理しています…
+@id	ui.captions_microphone_closed	マイクを閉じました
+@id	ui.captions_opening_microphone	マイクを起動しています…
+@id	ui.captions_closing_microphone	マイクを閉じています…
+@id	ui.captions_listening	マイクの音声を聞き取っています
+@id	ui.captions_start	開始
+@id	ui.captions_start_tip	選択したマイクを起動し、拾った音声を字幕にします
+@id	ui.captions_stop	停止
+@id	ui.captions_stop_tip	今すぐマイクを閉じます
+@id	ui.captions_default_microphone	既定のマイク
+@id	ui.captions_close_tip	字幕を閉じます: マイクが閉じられ、字幕は消去されます
+@id	ui.captions_clear	クリア
+@id	ui.captions_copy	コピー
+@id	ui.captions_insert	ページに挿入
+@id	ui.captions_insert_tip	字幕をプレーンテキストとして、ページのカーソル位置に挿入します
+@id	ui.captions_scope	字幕はマイクの音声からのみ作成されます: NoteCraft や他のアプリが再生する音は字幕になりません。言葉はサービスではなくこのコンピューター上で認識され、挿入しない限り保存されません。
+@id	ui.captions_problem	字幕が停止しました: {problem}
+@id	ui.captions_set_up_recognition	音声認識をセットアップ…
+@id	ui.captions_microphone_privacy	マイクのプライバシー設定…
+@id	ui.captions_press_start	[開始] を押すと、マイクが拾った音声を字幕にします。
+@id	ui.captions_words_appear	言葉は話されてから数秒後に表示されます。
+@id	ui.captions_copied	字幕をコピーしました。
+@id	ui.preview_supported_types	PDF ファイルのページが表示されます。LibreOffice がインストールされている場合は、DOCX、XLSX、PPTX ファイルのページも表示されます。
+@id	ui.document_preview	ページ
+@id	ui.read_only_text_extraction	文書から抽出した読み取り専用のテキストです。
+@id	ui.preview_missing_file	ファイルがページのフォルダにありません
+@id	ui.preview_stopped	プレビューが完了前に停止しました
+@id	ui.preview_preparing	文書を準備しています…
+@id	ui.preview_rendering	{total} ページ中 {done} ページ目をレンダリングしています…
+@id	ui.preview_cancel	キャンセル
+@id	ui.preview_cancelled	プレビューを停止しました。
+@id	ui.preview_try_again	再試行
+@id	ui.preview_failed	この文書は表示できません: {why}
+@id	ui.preview_fallback	テキストは [テキスト] タブで確認できます。または、関連付けられたアプリで開いてください。
+@id	ui.preview_previous_page	前のページ
+@id	ui.preview_next_page	次のページ
+@id	ui.preview_page_of	{pages} ページ中 {page} ページ
+@id	ui.preview_first_pages	{total} ページのうち最初の {shown} ページを表示しています。
+@id	ui.preview_zoom_out	ズームアウト
+@id	ui.preview_zoom_in	ズームイン
+@id	ui.preview_fit_width	幅に合わせる
+@id	ui.screen_clipping	画面の領域
+@id	ui.screen_clipping_tip	画面の領域を選択し、その画像をページに挿入します
+@id	ui.screen_clip_an_area	画面の領域を切り取る
+@id	ui.screen_clip_capture_command	キャプチャ コマンド...
+@id	ui.screen_clip_desktop_required	画面の領域の切り取りには NoteCraft デスクトップ アプリが必要です。ここでは、システムのツールでスクリーンショットを撮り、Ctrl+V でページに貼り付けてください。
+@id	ui.screen_clip_bad_command	このコマンドには閉じられていない引用符があります。
+@id	ui.screen_clip_no_tool	このコンピューターには NoteCraft が使用できる画面キャプチャ ツールが見つかりませんでした。GNOME Screenshot、Spectacle、grim と slurp、Flameshot、maim、scrot のいずれかをインストールするか、下にキャプチャ コマンドを入力してください。
+@id	ui.screen_clip_stopped	画面のキャプチャが完了前に停止しました。
+@id	ui.screen_clip_cannot_run	{program} を実行できません: {error}
+@id	ui.screen_clip_too_large	切り取った領域が大きすぎるため、ページに挿入できません。
+@id	ui.screen_clip_not_a_picture	キャプチャ ツールが画像を保存しませんでした: {error}
+@id	ui.screen_clip_pick_an_area	切り取る画面の領域を選択してください。キャンセルするには、キャプチャ ツールで Esc を押します。
+@id	ui.screen_clip_cancelled	画面の領域の切り取りをキャンセルしました。ページは変更されていません。
+@id	ui.screen_clip_timed_out	2 分間何も切り取られませんでした。ページは変更されていません。
+@id	ui.screen_clip_nothing	領域が選択されませんでした。ページは変更されていません。
+@id	ui.screen_clip_page_changed	画面の切り取り中にページが変更されたため、切り取った画像は挿入されませんでした。
+@id	ui.screen_clip_alt	画面の領域
+@id	ui.screen_clip_inserted	画面の領域（{width} x {height}）を挿入しました
+@id	ui.screen_clip_waiting_for_clipboard	切り取りを待っています。画面の領域を選択するか、[キャンセル] を押してください。
+@id	ui.screen_clip_command_label	キャプチャ コマンド
+@id	ui.screen_clip_system_tool	このコンピューターのツールを使用するには空欄のままにします: {command}
+@id	ui.screen_clip_no_system_tool	このコンピューターには NoteCraft が認識できるキャプチャ ツールがないため、コマンドが必要です。
+@id	ui.screen_clip_command_explain	コマンドが画像を保存する場所に {file} を入れてください。コマンドの終了時に NoteCraft がそれを読み取ります。{file} がない場合、NoteCraft はコマンドがクリップボードに画像を置くのを待ちます。
+@id	ui.screen_clip_save	保存
+@id	ui.screen_clip_save_and_clip	保存して切り取り
+@id	ui.screen_clip_command_saved	キャプチャ コマンドを保存しました。
+@id	ui.playback_pause	一時停止
+@id	ui.playback_play	再生
+@id	ui.playing_recording	{name} を {time} から再生しています
+@id	ui.record_audio	オーディオ\nの録音
+@id	ui.record_audio_tip	マイクから、このページの横のファイルに録音します
+@id	ui.record_video	ビデオの録画
+@id	ui.record_video_now	カメラからビデオを録画
+@id	ui.record_video_tip	カメラから、このページの横のファイルに録画します
+@id	ui.recording_audio_already	すでにオーディオを録音中です。先に停止してください。
+@id	ui.recording_audio_now	オーディオを録音中
+@id	ui.recording_audio_started	オーディオを録音しています。今書いたノートは、録音のこの時点にリンクされます。
+@id	ui.recording_cannot_play	この録音はここでは再生できません: {error}
+@id	ui.recording_cannot_start	録音を開始できませんでした: {error}
+@id	ui.recording_desktop_required	録音には NoteCraft デスクトップ アプリが必要です。ここでは、デバイスのアプリで録音してから、ファイルをページに添付してください。
+@id	ui.recording_missing	このノートを書いたときの録音は、もうページの横にありません。
+@id	ui.recording_needs_an_editable_page	録音するには、編集可能なページを開いてください。
+@id	ui.recording_nothing	何も録音されませんでした
+@id	ui.recording_nothing_kept	何も録音されなかったため、ページは変更されていません: {error}
+@id	ui.recording_opening_microphone	マイクを起動しています
+@id	ui.recording_pause	一時停止
+@id	ui.recording_paused	一時停止中
+@id	ui.recording_resume	再開
+@id	ui.recording_saved	{length} を {name} に録音しました
+@id	ui.recording_saved_page_changed	ページの横の {name} に録音しました。そのページはもう開かれていないため、リンクは追加されませんでした。
+@id	ui.recording_saving	録音を保存しています
+@id	ui.recording_stop	停止
+@id	ui.recording_stopped_by_error	録音が停止しました: {error}。それまでに録音された {length} は保存され、ページにリンクされています。
+@id	ui.recording_title	録音
+@id	ui.recording_untitled	録音
+@id	ui.recording_video_already	すでにビデオを録画中です。先に停止してください。
+@id	ui.recording_video_now	ビデオを録画中
+@id	ui.recording_video_started	ビデオを録画しています。今書いたノートは、録画のこの時点にリンクされます。
+@id	ui.video_bad_command	このコマンドには閉じられていない引用符があります。
+@id	ui.video_cannot_run	{program} を実行できません: {error}
+@id	ui.video_command_explain	このコンピューターのカメラとマイクで FFmpeg を使用するには、空欄のままにします。コマンドがビデオを保存する場所に {file} を入れてください。[停止] を押すと NoteCraft がコマンドを停止します。
+@id	ui.video_command_label	録画コマンド
+@id	ui.video_command_needs_file	コマンドには、ビデオを保存する場所に {file} が必要です。
+@id	ui.video_command_save	保存
+@id	ui.video_command_save_and_record	保存して録画
+@id	ui.video_command_saved	録画コマンドを保存しました。
+@id	ui.video_join_failed	FFmpeg で録画した部分を結合できませんでした。
+@id	ui.video_no_camera	カメラが見つかりませんでした。
+@id	ui.online_picture_title	オンライン画像
+@id	ui.online_picture_address	画像の Web アドレス
+@id	ui.online_picture_bad_address	これは画像を取得できる Web アドレスではありません。https:// で始まり、サイト名を含む必要があります。
+@id	ui.online_picture_explain	NoteCraft は [挿入] を押したときに一度だけ画像を取得し、ページの横にコピーを保存します。そのため、以後はオフラインでもページを開けます。
+@id	ui.online_picture_fetching	画像を取得しています...
+@id	ui.online_picture_failed	画像を取得できませんでした: {why}
+@id	ui.online_picture_not_a_picture	そのアドレスは、NoteCraft で表示できる画像（PNG、JPEG、GIF、WebP、BMP、SVG、JPEG XL）ではありません。
+@id	ui.online_picture_too_large	その画像は 40 MB を超えているため、挿入されませんでした。
+@id	ui.camera_picture_taking	カメラで写真を撮っています...
+@id	ui.camera_picture_no_ffmpeg	[カメラから] は FFmpeg を使用して写真を撮りますが、FFmpeg がインストールされていません。FFmpeg をインストールするか、カメラ アプリで写真を撮ってから [ファイルから] を使用してください。
+@id	ui.camera_picture_failed	カメラで写真を撮れませんでした: {why}
+@id	ui.picture_on_its_way	すでに画像をページに挿入しているところです。
+@id	ui.picture_not_inserted	画像は挿入されませんでした。
+@id	ui.picture_source_desktop_required	ここでは、デバイスのアプリで画像を撮影または保存してから、[画像] > [ファイルから] を使用してください。
+@id	ui.translate	翻訳
+@id	ui.translate_tip	選択した文字列、またはページ全体を別の言語に翻訳します。翻訳サービスを選択して [翻訳] を押すまで、何も送信されません。
+@id	ui.translate_selection	選択範囲の翻訳
+@id	ui.translate_page	ページの翻訳
+@id	ui.translate_title_selection	選択した文字列を翻訳
+@id	ui.translate_title_paragraph	この段落を翻訳
+@id	ui.translate_title_page	このページを翻訳
+@id	ui.translate_into	翻訳先
+@id	ui.translate_service	翻訳サービス
+@id	ui.translate_service_hint	例: https://translate.example.org
+@id	ui.translate_key	キー（サービスで必要な場合）
+@id	ui.translate_no_service	NoteCraft には独自の翻訳サービスはありません。LibreTranslate と同じように動作するサービス（公開されているもの、または自分で運用しているもの）のアドレスを入力してください。
+@id	ui.translate_service_bad	これは文字列を送信できるアドレスではありません。https:// を使用してください（このコンピューター上のサービスの場合は http://）。
+@id	ui.translate_will_send	[翻訳] を押すと、これらの文字列が {host} に送信されます。それ以外の場所には送信されません。翻訳結果の扱いを選択するまで、何も変更されません。
+@id	ui.translate_send	{host} に送信して翻訳
+@id	ui.translate_busy	翻訳しています...
+@id	ui.translate_preview	翻訳結果
+@id	ui.translate_replace	選択範囲を置き換え
+@id	ui.translate_insert_below	下に挿入
+@id	ui.translate_copy	コピー
+@id	ui.translate_make_page	翻訳したページを作成
+@id	ui.translate_page_note	選択した言語で、このセクションにページのコピーが作成されます。このページはそのまま残ります。
+@id	ui.translate_nothing	ここには翻訳する文字列がありません。
+@id	ui.translate_service_said	翻訳サービスからの応答: {why}
+@id	ui.translate_service_odd_answer	翻訳サービスから翻訳以外の応答が返されました。
+@id	ui.translate_service_unreached	翻訳サービスに接続できませんでした: {why}
+@id	ui.translate_desktop_required	翻訳は NoteCraft のデスクトップ版で使用できます。
+@id	ui.translate_page_made	ページの翻訳コピー「{title}」を作成しました。
+@id	ui.translate_copied	翻訳結果をクリップボードにコピーしました。
+@id	ui.translate_page_title	{title}（{language}）
+@id	ui.translate_replace_line	段落を置き換え
+@id	ui.translation_group	翻訳
+@id	ui.video_player	ビデオ
+@id	ui.video_player_waits	[再生] を押すと、ここでビデオを再生します。それまでは何も読み込まれません。
+@id	ui.video_player_web_waits	[再生] を押すと、{host} のビデオをここで再生します。それまでは何も取得されません。
+@id	ui.video_player_position	ビデオの再生位置。ドラッグすると別の時点に移動します。
+@id	ui.video_player_silent	音声なし: ビデオに音声がないか、FFmpeg に付属の FFplay が見つかりませんでした。
+@id	ui.video_player_outside	NoteCraft の外部で開く
+@id	ui.video_player_needs_ffmpeg	NoteCraft でビデオを再生するには FFmpeg が必要ですが、インストールされていません。FFmpeg をインストールするか、NoteCraft の外部でビデオを開いてください。
+@id	ui.video_player_unreadable	FFmpeg でこのビデオを読み取れませんでした。
+@id	ui.video_no_recorder	NoteCraft は FFmpeg でビデオを録画しますが、FFmpeg がインストールされていません。FFmpeg をインストールするか、下に録画コマンドを入力してください。
+@id	ui.video_recorder_stopped	ビデオの録画が自動的に停止しました。
+@id	ui.video_recording_command	録画コマンド...
+@id	ui.ink_to_text	インクをテキストに変換
+@id	ui.ink_to_text_2	インクを\nテキストに
+@id	ui.ink_to_text_tip	選択した手書き文字を、編集可能なテキストに変換します。まずテキストを確認でき、挿入するまでインクは残ります。
+@id	ui.ink_to_text_insert	テキストを挿入
+@id	ui.ink_to_text_review	テキストを確認して修正するか、手書きの内容を入力してください。テキストを挿入するまで、インクはそのまま残ります。
+@id	ui.ink_to_text_none_found	この手書き文字からはテキストを認識できませんでした。
+@id	ui.ink_to_text_language	英語、フランス語、スペイン語など、ラテン文字の手書き文字をこのコンピューター上で読み取ります。何もアップロードされません。
+@id	ui.ink_to_text_no_writing	読み取る手書き文字がありません: 蛍光ペンは文字として読み取られません。
+@id	ui.ink_to_text_pick_up_first	まず [選択] または [なげなわ選択] で手書き文字を選択してから、[インクをテキストに変換] を選択してください。
+@id	ui.ink_to_text_inserted	手書き文字をテキストに変換しました。元に戻すとインクが戻ります。
+@id	ui.ink_to_text_cannot_draw	手書き文字を読み取りの準備ができませんでした: {error}
+@id	ui.ink_to_math	インクを数式に変換
+@id	ui.ink_to_math_2	インクを\n数式に
+@id	ui.ink_to_math_tip	選択した手書きの数式を、編集可能な数式に変換します。まず確認して修正でき、挿入するまでインクは残ります。
+@id	ui.ink_to_math_insert	数式を挿入
+@id	ui.ink_to_math_review	TeX で記述された数式を確認し、誤って読み取られた記号を修正するか、数式を入力してください。数式を挿入するまで、インクはそのまま残ります。
+@id	ui.ink_to_math_preview	表示イメージ:
+@id	ui.ink_to_math_nothing_yet	上に数式を入力すると、ここに表示されます。
+@id	ui.ink_to_math_inserted	手書き文字を数式に変換しました。元に戻すとインクが戻ります。
+@id	ui.ink_to_math_language	手書きの文字、数字、記号をこのコンピューター上で読み取ります。分数、根号などのレイアウトは TeX で記述してください。何もアップロードされません。
+@id	ui.attach_page_changed	ファイルが追加される前に別のページが開かれました。ページを開いて、もう一度ファイルを追加してください。
+@id	ui.search_in_handwriting	手書き内: {words}
 @id	ui.browse_new_folder	新しいフォルダー
 @id	ui.page_menu_date_and_time	日付と時刻
 @id	ui.page_menu_attach_a_file	ファイルを添付
@@ -849,3 +2305,20 @@
 @id	ui.date_time_format_invalid	無効な形式
 @id	ui.date_time_format_save	形式を保存
 @id	ui.date_time_formats	日付と時刻の形式
+@id	ui.save_pens_for_other_devices	他のデバイス用にペンを保存
+@id	ui.load_saved_pens	保存したペンを読み込む
+@id	ui.saved_the_pens_to_the_notebooks_folder	ペンをノートブック フォルダに保存しました。
+@id	ui.loaded_the_pens_from_the_notebooks_folder	ノートブック フォルダからペンを読み込みました。
+@id	ui.the_pens_could_not_be_saved	ペンを保存できませんでした: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	ノートブック フォルダに保存されたペンはありません。
+@id	ui.the_saved_pens_could_not_be_read	保存されたペンを読み取れなかったため、現在のペンは変更されていません。
+@id	ui.save_pens_tip	ペンをノートブック フォルダに保存します。同期フォルダであれば、他のデバイスにも反映されます
+@id	ui.load_saved_pens_tip	現在のペンを、ノートブック フォルダに保存されたペンに置き換えます
+@id	ui.cloud_storage	クラウド ストレージ
+@id	ui.cloud_storage_explainer	クラウド フォルダに保存したノートブックは、そのプロバイダーのアプリによって同期され、同じフォルダがあるすべてのデバイスで開くことができます。NoteCraft は OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive を検索します。
+@id	ui.no_cloud_folder_found	このコンピューターにはクラウド フォルダが見つかりませんでした。プロバイダーのデスクトップ アプリをインストールするか、同期ツールが監視している任意のフォルダを参照してください。
+@id	ui.new_notebook_in_name	{name} に新しいノートブック
+@id	ui.open_from_name	{name} から開く
+@id	ui.stored_in_name	保存場所: {name}
+@id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
+@id	ui.new_notebook_goes_in_folder	ノートブックは {folder} に作成されます。

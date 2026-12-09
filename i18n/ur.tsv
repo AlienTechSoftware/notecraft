@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	{n} نوٹ بک کھلی گئی|{n} نوٹ بکس کھلیں گئیں
 @plural	{n} notebook|{n} notebooks	{n} نوٹ بک|{n} نوٹ بکس
 @plural	{n} stroke|{n} strokes	{n} اسٹروک|{n} اسٹروکس
+@plural	Locked {n} section.|Locked {n} sections.	{n} سیکشن مقفل کیا گیا۔|{n} سیکشنز مقفل کیے گئے۔
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} ریکارڈنگ کی وقت کے ساتھ کوئی تحریر نہیں، اس لیے اس کے الفاظ تلاش نہیں کیے جاتے۔|{n} ریکارڈنگز کی وقت کے ساتھ کوئی تحریر نہیں، اس لیے ان کے الفاظ تلاش نہیں کیے جاتے۔
 @id	language.name	اردو
 @id	product.about	NoteCraft ایک خالص Rust منصوبہ ہے، جسے عوامی دستاویزات کی بنیاد پر الگ سے لکھے گئے کوڈ کے ساتھ کھلے طور پر تیار کیا گیا ہے۔ اس کا مقصد OneNote کی مانوس تنظیم کو مقامی، قابلِ نقل فائلوں کے ساتھ جوڑنا ہے، جنہیں آپ دیکھ، محفوظ، اور اپنی پسند کی خدمات اور ٹولز سے ہم آہنگ کر سکتے ہیں۔
 @id	product.long_description	NoteCraft، OneNote کے نوٹ بک کے تجربے کی ایک آزادانہ اور اوپن سورس تخلیقِ نو ہے۔ یہ نوٹ بکس، سیکشنز، صفحات، تصاویر اور منسلکات کو آپ کے آلے پر عام فولڈرز اور فائلوں کے طور پر محفوظ کرتا ہے۔ ہم آہنگی اور بیک اپ کے لیے اپنی پسند کے ٹولز استعمال کریں؛ NoteCraft سرور یا اکاؤنٹ کی ضرورت نہیں۔
@@ -20,6 +22,7 @@
 @id	ui.a_mermaid_diagram_kept_as_its_source	ایک Mermaid ڈایاگرام، اس کے سورس کے طور پر محفوظ
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	{folder} میں ایک نئی نوٹ بک ایک فولڈر ہے، جس کے اندر ایک سیکشن اور ایک صفحہ ہے۔
 @id	ui.a_new_page_in_this_section	اس سیکشن میں ایک نیا صفحہ
+@id	ui.a_new_section_in_the_chosen_notebook	منتخب نوٹ بک میں ایک نیا سیکشن
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	صفحے کے ساتھ ایک نیا اسپریڈ شیٹ، GridCraft میں کھلا
 @id	ui.a_numbered_list	ایک نمبر شدہ لسٹ
 @id	ui.a_page_here	یہاں ایک صفحہ
@@ -49,6 +52,73 @@
 @id	ui.added_a_link_to_name_at_the_end_of_the_page	صفحے کے آخر میں {name} کا لنک شامل کیا گیا
 @id	ui.added_a_tool	{tool} شامل کیا گیا
 @id	ui.address	پتہ
+@id	ui.all_backups	تمام بیک اپس
+@id	ui.android_no_file_picker	Android ابھی یہ فائل ڈائیلاگ نہیں دکھا سکتا۔ نوٹ بکس Android/data/com.alientechsoftware.notecraft/files/NoteCraft میں ہیں۔
+@id	ui.browse_access_note	Android نے ابھی تک NoteCraft کو فون کے مشترکہ اسٹوریج تک رسائی نہیں دی، اس لیے صرف NoteCraft کے اپنے فولڈرز پڑھے جا سکتے ہیں۔ کہیں بھی رکھی گئی نوٹ بکس، جیسے ہم آہنگ فولڈر، کھولنے کے لیے "All files access" کی اجازت دیں۔
+@id	ui.browse_allow_access	رسائی کی اجازت دیں…
+@id	ui.browse_empty	یہاں کچھ نہیں ہے۔
+@id	ui.browse_place_notebooks	نوٹ بکس
+@id	ui.browse_place_other	اسٹوریج: {name}
+@id	ui.browse_place_phone	فون اسٹوریج
+@id	ui.browse_unreadable	یہ فولڈر پڑھا نہیں جا سکتا: {error}
+@id	ui.browse_up	اوپر
+@id	ui.browse_use_this_folder	یہ فولڈر استعمال کریں
+@id	ui.show_the_whole_message	پورا پیغام دکھائیں
+@id	ui.back_up_automatically	خودکار طور پر بیک اپ بنائیں
+@id	ui.back_up_now	ابھی بیک اپ بنائیں
+@id	ui.backed_up_n_notebooks	{n} نوٹ بک(س) کا بیک اپ بن گیا۔
+@id	ui.backed_up_n_notebooks_failed	{n} نوٹ بک(س) کا بیک اپ بن گیا۔ کچھ کا بیک اپ نہیں بن سکا: {why}
+@id	ui.backed_up_old_ones_not_removed	{n} نوٹ بک(س) کا بیک اپ بن گیا، لیکن پرانے بیک اپس ہٹائے نہیں جا سکے: {why}
+@id	ui.backing_up	بیک اپ بن رہا ہے...
+@id	ui.backup_choose_a_folder_first	پہلے بیک اپس کے لیے ایک فولڈر منتخب کریں۔ جب تک آپ ایسا نہیں کرتے، کسی چیز کا بیک اپ نہیں بنتا۔
+@id	ui.backup_detail	{when}۔ صفحات: {pages}۔ سائز: {size}۔
+@id	ui.backup_every_hours	ہر اتنے گھنٹوں بعد:
+@id	ui.backup_folder	بیک اپس کہاں جائیں
+@id	ui.backup_keep	ہر نوٹ بک کے رکھے جانے والے بیک اپس:
+@id	ui.backup_page_not_saved	کھلا صفحہ محفوظ نہیں ہو سکا، اس لیے کوئی بیک اپ نہیں بنا۔ اسے محفوظ کریں، پھر دوبارہ بیک اپ بنائیں۔
+@id	ui.backup_restored_a_copy	ایک کاپی بحال کی گئی: {path}
+@id	ui.backups	بیک اپس
+@id	ui.backups_back_to_info	معلومات پر واپس
+@id	ui.backups_explainer	بیک اپ پوری نوٹ بک کی ایک کاپی ہوتا ہے: اس کے صفحات کسی بھی فارمیٹ میں، ان کی فائلیں، سیاہی اور محفوظ کردہ ورژنز۔ بیک اپس آپ کے منتخب کردہ فولڈر میں جاتے ہیں، اور جب ان کی تعداد آپ کی مقرر کردہ حد سے بڑھ جائے تو سب سے پرانے ہٹا دیے جاتے ہیں۔ بحال کرنے سے آپ کے نوٹس کے ساتھ ایک کاپی بنتی ہے۔ یہ کبھی ان کے اوپر نہیں لکھتا۔
+@id	ui.backups_info_explainer	اپنی نوٹ بکس کی تاریخ وار کاپیاں اپنے منتخب کردہ فولڈر میں رکھیں، اور ان سے صفحات یا سیکشنز واپس کاپی کریں۔
+@id	ui.backups_not_in_the_browser	بیک اپس ڈیسک ٹاپ ایپ بناتی ہے۔ براؤزر میں اپنے نوٹس ایکسپورٹ کے ذریعے محفوظ رکھیں۔
+@id	ui.block_emoji_clear_search	صاف کریں
+@id	ui.block_emoji_no_matches	کوئی ایموجی میچ نہیں کرتا۔
+@id	ui.block_emoji_search	ایموجی تلاش کریں
+@id	ui.choose_the_backup_folder	بیک اپس کے لیے فولڈر منتخب کریں
+@id	ui.look_inside_title	{title} کے اندر دیکھیں
+@id	ui.open_backups	بیک اپس کھولیں
+@id	ui.restore_a_copy	ایک کاپی بحال کریں
+@id	ui.restore_a_copy_explainer	"ایک کاپی بحال کریں" صفحے، سیکشن یا گروپ کو اسی نوٹ بک میں واپس رکھتا ہے جہاں سے وہ آیا تھا، اس کی پرانی جگہ میں سب سے آخر میں۔ جو کچھ اب وہاں ہے وہ تبدیل نہیں ہوتا۔ سیکشن یا گروپ کے عنوان میں بیک اپ کی تاریخ شامل ہو جاتی ہے۔
+@id	ui.restore_a_copy_of_title	{title} کو واپس نوٹ بک میں کاپی کریں
+@id	ui.restore_as_a_new_notebook	نئی نوٹ بک کے طور پر بحال کریں
+@id	ui.choose_the_folder_for_the_task	ٹاسک فائل کے لیے فولڈر منتخب کریں
+@id	ui.follow_up_task	فالو اپ ٹاسک
+@id	ui.follow_up_task_due	مقررہ تاریخ
+@id	ui.follow_up_task_explainer	ٹاسک کیلنڈر ٹاسک فائل (.ics) کے طور پر آپ کی ٹاسک لسٹ میں جاتا ہے، اس صفحے کے واپسی لنک کے ساتھ۔ NoteCraft کسی چیز میں سائن ان نہیں کرتا اور کچھ نہیں بھیجتا۔ پہلے اسے جانچ لیں۔ صفحہ اور اس کے کام کی فہرست کے ٹیگز تبدیل نہیں ہوتے۔
+@id	ui.follow_up_task_tip	منتخب الفاظ سے ایک ٹاسک بنائیں، مقررہ دن اور اس صفحے کے واپسی لنک کے ساتھ۔ کہیں جانے سے پہلے آپ اسے دیکھ لیتے ہیں۔
+@id	ui.follow_up_task_title	فالو اپ ٹاسک
+@id	ui.task_due	مقررہ تاریخ
+@id	ui.task_due_custom	دن منتخب کریں...
+@id	ui.task_due_next_week	اگلا ہفتہ
+@id	ui.task_due_no_date	کوئی تاریخ نہیں
+@id	ui.task_due_not_a_day	دن کو سال-مہینہ-دن کی صورت میں لکھیں، مثلاً 2026-12-04، یا تاریخ نہ دینے کے لیے خالی چھوڑ دیں۔
+@id	ui.task_due_this_week	اس ہفتے
+@id	ui.task_due_today	آج
+@id	ui.task_due_tomorrow	کل
+@id	ui.task_link_back	اس صفحے کا واپسی لنک
+@id	ui.task_notes	نوٹس
+@id	ui.task_open_in_task_list	ٹاسک لسٹ میں کھولیں
+@id	ui.task_opened_in_task_list	ٹاسک آپ کی ٹاسک لسٹ میں کھول دیا گیا۔ اسے رکھنے کے لیے وہاں محفوظ کریں۔
+@id	ui.task_save_file	فائل کے طور پر محفوظ کریں...
+@id	ui.task_saved_in_path	ٹاسک فائل محفوظ ہو گئی: {path}
+@id	ui.task_saved_not_opened	ٹاسک فائل محفوظ ہو گئی ({path}) لیکن کھولی نہیں جا سکی: {why}
+@id	ui.task_title	ٹاسک
+@id	ui.the_line_changed_put_the_link_in_again	لائن تبدیل ہو گئی؛ لنک دوبارہ لگائیں
+@id	ui.select_words_in_one_line_for_a_link	لنک کے لیے ایک ہی لائن میں الفاظ منتخب کریں
+@id	ui.that_address_cannot_be_used_for_a_link	یہ پتہ لنک کے لیے استعمال نہیں کیا جا سکتا
+@id	ui.remove_link	لنک ہٹائیں
+@id	ui.text_to_display	دکھانے کے لیے متن
 @id	ui.alignment	الائنمنٹ
 @id	ui.alignment_and_direction	الائنمنٹ اور سمت
 @id	ui.alignment_and_which_way_this_paragraph_reads	الائنمنٹ، اور یہ پیراگراف کس سمت میں پڑھا جاتا ہے
@@ -72,6 +142,65 @@
 @id	ui.back_to_the_page_before_alt_left	پچھلے صفحے پر واپس (Alt+Left)
 @id	ui.basic_text	بنیادی متن
 @id	ui.font_size	فونٹ سائز
+@id	ui.font_size_box	فونٹ سائز
+@id	ui.font_family	فونٹ فیملی
+@id	ui.font_family_box	فونٹ کا نام
+@id	ui.recent_fonts	حال ہی میں استعمال شدہ فونٹس
+@id	ui.all_fonts	تمام فونٹس
+@id	ui.font_missing	یہ فونٹ انسٹال نہیں ہے۔ صفحہ متبادل فونٹ دکھاتا ہے۔
+@id	ui.font_add_none	کوئی فونٹ شامل نہیں کیا گیا۔
+@id	ui.script_latin	لاطینی
+@id	ui.script_greek	یونانی
+@id	ui.script_cyrillic	سیریلک
+@id	ui.script_arabic	عربی
+@id	ui.script_hebrew	عبرانی
+@id	ui.script_devanagari	دیوناگری
+@id	ui.script_thai	تھائی
+@id	ui.script_han	چینی
+@id	ui.script_kana	جاپانی
+@id	ui.script_hangul	کوریائی
+@id	ui.script_other	دیگر رسم الخط
+@id	ui.add_font	فونٹ شامل کریں…
+@id	ui.add_font_dialog_title	شامل کرنے کے لیے فونٹ فائلیں منتخب کریں
+@id	ui.font_files_filter	فونٹ فائلیں
+@id	ui.pick_date	تاریخ منتخب کریں
+@id	ui.pick_time	وقت منتخب کریں
+@id	ui.am	قبل دوپہر
+@id	ui.pm	بعد دوپہر
+@id	ui.pick_date_and_time	تاریخ اور وقت منتخب کریں
+@id	ui.there_are_no_backups_yet	اس فولڈر میں ابھی کوئی بیک اپ نہیں ہے۔
+@id	ui.this_backup_has_no_sections_or_pages	اس بیک اپ میں کوئی سیکشن یا صفحہ نہیں ہے۔
+@id	ui.title_as_it_was_on_when	{title}، جیسا کہ {when} کو تھا
+@id	ui.today	آج
+@id	ui.month_1	جنوری
+@id	ui.month_2	فروری
+@id	ui.month_3	مارچ
+@id	ui.month_4	اپریل
+@id	ui.month_5	مئی
+@id	ui.month_6	جون
+@id	ui.month_7	جولائی
+@id	ui.month_8	اگست
+@id	ui.month_9	ستمبر
+@id	ui.month_10	اکتوبر
+@id	ui.month_11	نومبر
+@id	ui.month_12	دسمبر
+@id	ui.weekday_short_0	اتوار
+@id	ui.weekday_short_1	پیر
+@id	ui.weekday_short_2	منگل
+@id	ui.weekday_short_3	بدھ
+@id	ui.weekday_short_4	جمعرات
+@id	ui.weekday_short_5	جمعہ
+@id	ui.weekday_short_6	ہفتہ
+@id	ui.loading_fonts	فونٹس لوڈ ہو رہے ہیں...
+@id	ui.page_on_its_way	"{page}" کھل رہا ہے: اس کی فائلیں ابھی ہم آہنگ فولڈر سے آ رہی ہیں۔
+@id	ui.loading_picture	تصویر لوڈ ہو رہی ہے...
+@id	ui.mixed	ملا جلا
+@id	ui.font_catalog_unavailable	اس آلے پر انسٹال شدہ فونٹس کی فہرست نہیں بنائی جا سکی۔
+@id	ui.underline	خط کشیدہ
+@id	ui.subscript	زیریں نوشت
+@id	ui.superscript	بالائی نوشت
+@id	ui.inline_mark_whole_line	یہ فارمیٹنگ اس انتخاب یا کیئرٹ کی جگہ کے لیے ابھی دستیاب نہیں ہے۔ اس کے بجائے پوری لائن منتخب کریں۔
+@id	ui.fonts_unavailable	یہ فونٹس لوڈ نہیں ہو سکے؛ متبادل فونٹس دکھائے جا رہے ہیں: {fonts}
 @id	ui.select_text_before_changing_font_size	فونٹ سائز تبدیل کرنے سے پہلے متن منتخب کریں۔
 @id	ui.black	کالا
 @id	ui.blue	نیلا
@@ -88,6 +217,7 @@
 @id	ui.cancel_import	درآمد منسوخ کریں
 @id	ui.cannot_open_gridcraft_error	GridCraft کھول نہیں سکتے: {error}
 @id	ui.cannot_open_the_table_in_gridcraft_error	GridCraft میں جدول کھول نہیں سکتے: {error}
+@id	ui.cannot_read_the_picture_error	تصویر پڑھی نہیں جا سکتی: {error}
 @id	ui.cannot_save_the_pasted_picture_error	چسپاں کی گئی تصویر محفوظ نہیں کی جا سکتی: {error}
 @id	ui.cannot_write_name_error	{name} لکھ نہیں سکتے: {error}
 @id	ui.cannot_write_the_drawing_error	تصویر لکھ نہیں سکتے: {error}
@@ -127,6 +257,7 @@
 @id	ui.collapse	سکیڑیں
 @id	ui.collapse_all	سب کو سکڑائیں
 @id	ui.collapse_subpages	ذیلی صفحات سمیٹیں
+@id	ui.collapse_the_ribbon_ctrl_f1	ربن سمیٹیں (Ctrl+F1)
 @id	ui.college	کالج
 @id	ui.college_ruled	کالج رولڈ
 @id	ui.colour	رنگ
@@ -170,6 +301,157 @@
 @id	ui.custom	کسٹم
 @id	ui.customize_quick_access_toolbar	فوری رسائی ٹول بار کو کسٹمائز کریں
 @id	ui.customize_tags	ٹیکس کو کسٹمائز کریں...
+@id	ui.customize_tags_title	ٹیگز کو کسٹمائز کریں
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	اپنے ٹیگز بنائیں، ہر ایک کا نام، علامت اور رنگ کے ساتھ
+@id	ui.custom_tags_none_yet	آپ کے اپنے کوئی ٹیگز ابھی نہیں ہیں۔
+@id	ui.custom_tags_explained	آپ کے ٹیگز آپ کی سیٹنگز میں رکھے جاتے ہیں اور ہر نوٹ بک میں کام کرتے ہیں۔ ٹیگ کا نام تبدیل کرنے سے وہ ہر اس لائن پر برقرار رہتا ہے جس پر وہ لگا ہو۔ ٹیگ ہٹانے سے وہ لائنیں جوں کی توں رہتی ہیں، نشان والے لفظ سمیت، اس لیے وہی ٹیگ دوبارہ بنانے سے وہ واپس آ جاتا ہے۔
+@id	ui.tag_name	ٹیگ کا نام
+@id	ui.tag_symbol_for_name	{name} کی علامت
+@id	ui.tag_colour_for_name	{name} کا رنگ
+@id	ui.move_name_up	{name} کو اوپر لے جائیں
+@id	ui.move_name_down	{name} کو نیچے لے جائیں
+@id	ui.remove_name	{name} ہٹائیں
+@id	ui.new_tag_name	نئے ٹیگ کا نام
+@id	ui.add_tag	ٹیگ شامل کریں
+@id	ui.tag_name_added	ٹیگ {name} شامل کیا گیا
+@id	ui.tag_name_removed	ٹیگ {name} ہٹا دیا گیا؛ جن لائنوں پر یہ تھا ان کے الفاظ برقرار ہیں
+@id	ui.the_word_written_in_the_page	صفحے میں لکھا گیا لفظ
+@id	ui.could_not_save_your_tags_error	آپ کے ٹیگز محفوظ نہیں کیے جا سکے: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	صفحے پر موجود سیاہی سے رنگ لیں
+@id	ui.no_ink_here	یہاں کوئی سیاہی نہیں
+@id	ui.the_pen_takes_colour	قلم نے رنگ {colour} لے لیا
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	آئی ڈراپر رکھ دیا گیا؛ قلم پہلے جیسا ہے
+@id	ui.show_more_of_the_ribbon_to_the_left	ربن کا مزید حصہ بائیں جانب دکھائیں
+@id	ui.show_more_of_the_ribbon_to_the_right	ربن کا مزید حصہ دائیں جانب دکھائیں
+@id	ui.paragraph_spacing_options	پیراگراف اسپیسنگ کے اختیارات…
+@id	ui.paragraph_spacing	پیراگراف اسپیسنگ
+@id	ui.space_before_points	پہلے فاصلہ (پوائنٹس)
+@id	ui.space_after_points	بعد میں فاصلہ (پوائنٹس)
+@id	ui.least_line_height_points	لائن کی اونچائی، کم از کم (پوائنٹس)
+@id	ui.spacing_mixed	ملا جلا
+@id	ui.spacing_reset	ری سیٹ کریں
+@id	ui.spacing_limits	ہر قدر 0 سے {max} تک پوائنٹس کا مکمل عدد ہے۔ ہر پیراگراف کی موجودہ قدر برقرار رکھنے کے لیے خانہ خالی چھوڑ دیں۔
+@id	ui.spacing_goes_on_text	اسپیسنگ کسی پیراگراف، ہیڈنگ، فہرست کے آئٹم یا اقتباس پر لاگو ہوتی ہے
+@id	ui.paragraph_spacing_set	پیراگراف اسپیسنگ سیٹ کر دی گئی
+@id	ui.reading_the_onenote_files	OneNote فائلیں پڑھی جا رہی ہیں…
+@id	ui.the_import_stopped_unexpectedly	درآمد غیر متوقع طور پر رک گئی
+@id	ui.portable_export_title	قابلِ نقل ایکسپورٹ اور شیئرنگ
+@id	ui.portable_export_explanation	منتخب مواد، اس کے اثاثوں اور منسلک مقامی صفحات کے ساتھ ایک قابلِ نقل نوٹ بک فولڈر کا جائزہ لیں۔ تیاری کے دوران نہ کوئی ڈیٹا بھیجا جاتا ہے اور نہ ماخذ تبدیل ہوتا ہے۔
+@id	ui.portable_share_fallback	سسٹم شیئرنگ ابھی شامل نہیں کی گئی۔ ایکسپورٹ محفوظ کریں، پھر پورا فولڈر اپنی پسند کی ایپ سے شیئر کریں۔ مقامی راستہ دور سے رسائی نہیں دیتا۔ کسی اکاؤنٹ کی ضرورت نہیں۔
+@id	ui.portable_open_page	اس کا صفحہ، سیکشن یا نوٹ بک منتخب کرنے کے لیے ایک صفحہ کھولیں۔
+@id	ui.portable_original_formats	فارمیٹ: اصل HTML / CMGFM فائلیں، بغیر کسی تبدیلی کے۔ یہ ایکسپورٹ کا اسنیپ شاٹ ہے، "ایک کاپی محفوظ کریں" یا پرنٹ نہیں۔ OneNote اور PDF ایکسپورٹ یہاں دستیاب نہیں۔
+@id	ui.portable_download_destination	منزل: آپ کے براؤزر کا ڈاؤن لوڈ فولڈر۔ جائزہ شدہ فائلیں ZIP میں پیک کی جائیں گی۔ NoteCraft میں کھولنے سے پہلے پورا فولڈر ان زپ کریں۔
+@id	ui.portable_destination	ایکسپورٹ کا منزل فولڈر
+@id	ui.portable_no_overwrite	ایک نیا ایکسپورٹ فولڈر بنایا جاتا ہے۔ موجودہ فائلوں کے اوپر کبھی نہیں لکھا جاتا۔ محفوظ کردہ ورژنز، ری سائیکل بینز اور ٹیمپلیٹس شامل نہیں ہوتے۔
+@id	ui.portable_review	ایکسپورٹ کا جائزہ لیں
+@id	ui.portable_cancel	ایکسپورٹ منسوخ کریں
+@id	ui.portable_review_summary	{title} | صفحات: {pages} | فائلیں: {files} | بائٹس: {bytes}
+@id	ui.portable_dependencies	منتخب دائرے سے باہر کا منسلک مواد شامل کیا گیا ہے۔ ایکسپورٹ کرنے سے پہلے ان اضافی فائلوں کا جائزہ لیں:
+@id	ui.portable_external_links	بیرونی لنکس برقرار رکھے جاتے ہیں۔ ان کا مواد ڈاؤن لوڈ نہیں ہوتا اور اس کے لیے نیٹ ورک کنکشن یا کسی اور ایپ کی ضرورت ہو سکتی ہے:
+@id	ui.portable_included_files	شامل فائلیں
+@id	ui.portable_page_contents	صفحے کے متن کا پیش نظارہ
+@id	ui.portable_review_snapshot	لکھنے میں یہی جائزہ شدہ اسنیپ شاٹ استعمال ہوتا ہے، بشمول غیر محفوظ شدہ صفحے کا متن۔ بعد کی ترامیم شامل کرنے کے لیے دوبارہ جائزہ لیں۔ تمام ایکسپورٹ شدہ فائلیں ایک ساتھ شیئر کریں۔
+@id	ui.portable_write	جائزہ شدہ ایکسپورٹ لکھیں
+@id	ui.portable_download_ready	جائزہ شدہ آرکائیو ڈاؤن لوڈ کے لیے آپ کے براؤزر کو دے دیا گیا۔
+@id	ui.portable_saved	ایکسپورٹ {path} میں محفوظ ہو گیا
+@id	ui.portable_no_snapshot	لکھنے سے پہلے ایکسپورٹ کا جائزہ لیں۔
+@id	ui.portable_send_hint	شیئر کرنے سے پہلے اس صفحے کی قابلِ نقل کاپی کا جائزہ لیں
+@id	ui.ink_help_2	سیاہی\nمدد
+@id	ui.ink_help_tip	خوش آمدید نوٹ بک میں ہاتھ سے لکھنے اور ڈرائنگ والا صفحہ کھولیں
+@id	ui.ink_help_missing	ڈرائنگ کی مدد خوش آمدید نوٹ بک میں ہے، جو کھلی نہیں ہے۔ اسے پہلی بار استعمال والے اشارے سے دوبارہ شامل کریں، یا فائل > کھولیں سے اس کا فولڈر کھولیں۔
+@id	ui.online_video_2	آن لائن\nویڈیو
+@id	ui.online_video_tip	ویب پر موجود کسی ویڈیو کا لنک صفحے میں رکھیں
+@id	ui.online_video_title	آن لائن ویڈیو
+@id	ui.online_video_address	ویڈیو کا پتہ
+@id	ui.online_video_line	ویڈیو ({site}): {address}
+@id	ui.online_video_explain	صفحہ صرف ایک لنک رکھتا ہے۔ جب تک آپ اس پر کلک نہ کریں کچھ لوڈ نہیں ہوتا، اور پھر یہ آپ کے براؤزر میں کھلتا ہے۔
+@id	ui.online_video_bad_address	ویب پر موجود کسی ویڈیو کا پتہ پیسٹ کریں، جو https:// سے شروع ہو
+@id	ui.online_video_inserted	ویڈیو کا لنک شامل کر دیا گیا۔
+@id	ui.ruler_2	رولر
+@id	ui.ruler_tip	صفحے پر رولر رکھیں: اس کے کنارے کے ساتھ کھینچی گئی سیاہی سیدھی آتی ہے۔ ہلانے کے لیے اسے ڈریگ کریں، گھمانے کے لیے اس کا گول ہینڈل ڈریگ کریں، یا [ اور ] دبائیں (Shift کے ساتھ، 15 ڈگری)۔ ہٹانے کے لیے دوبارہ دبائیں۔
+@id	ui.reader_focus_off	بند
+@id	ui.reader_focus_one	1 لائن
+@id	ui.reader_focus_three	3 لائنیں
+@id	ui.reader_focus_five	5 لائنیں
+@id	ui.reader_picture_without_description	تصویر (کوئی تفصیل نہیں)
+@id	ui.reader_picture_alt	تصویر: {alt}
+@id	ui.reader_handwriting_not_shown	اس صفحے پر ہاتھ کی لکھائی ہے، جو ریڈر نہیں دکھاتا۔ اسے دیکھنے کے لیے ریڈر بند کریں۔
+@id	ui.reader_text_size	متن کا سائز
+@id	ui.reader_smaller	چھوٹا
+@id	ui.reader_larger	بڑا
+@id	ui.reader_smaller_text	متن چھوٹا کریں
+@id	ui.reader_larger_text	متن بڑا کریں
+@id	ui.reader_line_spacing	لائنوں کا فاصلہ
+@id	ui.reader_less	کم
+@id	ui.reader_more	زیادہ
+@id	ui.reader_less_space	لائنوں کے درمیان کم جگہ
+@id	ui.reader_more_space	لائنوں کے درمیان زیادہ جگہ
+@id	ui.reader_line_focus	لائن فوکس
+@id	ui.reader_close	بند کریں
+@id	ui.reader_close_tip	صفحے پر واپس (Escape)
+@id	ui.reader_read_aloud_not_available	Up اور Down کلیدیں لائن فوکس کو حرکت دیتی ہیں۔ بلند آواز سے پڑھنا ابھی تیار نہیں: NoteCraft کے پاس کسی بھی پلیٹ فارم پر اسپیچ سروس نہیں ہے۔
+@id	ui.immersive_reader_tip	صفحے کو بڑے، سادہ حروف میں لائن فوکس کے ساتھ پڑھیں۔ صفحہ تبدیل نہیں ہوتا۔
+@id	ui.reader_open_a_page	غوطہ زن قاری میں پڑھنے کے لیے ایک صفحہ کھولیں۔
+@id	ui.automatic_shapes_2	خودکار\nاشکال
+@id	ui.automatic_shapes_tip	آن ہونے پر، ہاتھ سے بنائی گئی لکیر، مستطیل، بیضوی یا مثلث قلم اٹھاتے ہی صاف بنا دی جاتی ہے۔ واپس لیں سے آپ کی بنائی ہوئی شکل واپس آ جاتی ہے۔
+@id	ui.automatic_shapes_on	خودکار اشکال آن ہے: سادہ لکیریں، مستطیل، بیضوی اور مثلث صاف بنا دیے جاتے ہیں۔
+@id	ui.automatic_shapes_off	خودکار اشکال آف ہے۔
+@id	ui.auto_switch	قلم اور ٹریک پیڈ سے ٹولز بدلیں
+@id	ui.auto_switch_off	خودکار تبدیلی آف ہے: ٹولز صرف آپ کے منتخب کرنے پر بدلتے ہیں۔
+@id	ui.auto_switch_not_saved	قلم اور ٹریک پیڈ سے ٹولز بدلنے کا انتخاب محفوظ نہیں ہوا: {error}
+@id	ui.auto_switch_on	خودکار تبدیلی آن ہے: قلم لگانے سے قلم اٹھ جاتا ہے، اور ٹائپنگ یا ٹریک پیڈ اسے رکھ دیتا ہے۔
+@id	ui.auto_switch_tip	آن ہونے پر، صفحے کو چھونے والا قلم آخری بار استعمال شدہ قلم اٹھا لیتا ہے، اور ٹائپنگ یا ٹریک پیڈ سے کلک اسے دوبارہ رکھ دیتا ہے۔
+@id	ui.draw_with_touch	ٹچ سے بنائیں
+@id	ui.draw_with_touch_off	ٹچ سے بنانا آف ہے: انگلی صفحے کو ہلاتی ہے، اور صرف قلم بناتا ہے۔
+@id	ui.draw_with_touch_on	ٹچ سے بنانا آن ہے: انگلی ہاتھ میں موجود ٹول سے بناتی ہے۔
+@id	ui.draw_with_touch_tip	آن ہونے پر، انگلی ہاتھ میں موجود ٹول سے بناتی ہے۔ آف ہونے پر، انگلی صفحے کو ہلاتی ہے اور صرف قلم بناتا ہے، اس لیے اسکرین پر رکھا ہاتھ کوئی سیاہی نہیں چھوڑتا۔
+@id	ui.recognised_line	سیدھی لکیر کے طور پر بنایا گیا۔ واپس لیں سے آپ کی بنائی ہوئی شکل واپس آ جاتی ہے۔
+@id	ui.recognised_rectangle	مستطیل کے طور پر بنایا گیا۔ واپس لیں سے آپ کی بنائی ہوئی شکل واپس آ جاتی ہے۔
+@id	ui.recognised_ellipse	بیضوی کے طور پر بنایا گیا۔ واپس لیں سے آپ کی بنائی ہوئی شکل واپس آ جاتی ہے۔
+@id	ui.recognised_triangle	مثلث کے طور پر بنایا گیا۔ واپس لیں سے آپ کی بنائی ہوئی شکل واپس آ جاتی ہے۔
+@id	ui.ink_replay_2	سیاہی\nری پلے
+@id	ui.ink_replay_tip	صفحے کی سیاہی کو اسٹروک بہ اسٹروک، اسی ترتیب سے دوبارہ بنائیں جس میں وہ بنائی گئی تھی۔ صفحہ تبدیل نہیں ہوتا۔
+@id	ui.ink_replay_title	سیاہی ری پلے
+@id	ui.replay_restart	دوبارہ شروع کریں
+@id	ui.replay_previous	پچھلا اسٹروک
+@id	ui.replay_previous_tip	ایک اسٹروک پیچھے
+@id	ui.replay_pause	روکیں
+@id	ui.replay_pause_tip	روکیں (Space)
+@id	ui.replay_play	چلائیں
+@id	ui.replay_play_tip	چلائیں (Space)
+@id	ui.replay_next	اگلا اسٹروک
+@id	ui.replay_next_tip	ایک اسٹروک آگے
+@id	ui.replay_speed	رفتار {speed}x
+@id	ui.replay_speed_tip	رفتار تبدیل کریں: 0.5x، 1x، 2x، 4x
+@id	ui.replay_count	{total} میں سے {shown} اسٹروکس
+@id	ui.replay_close_tip	ری پلے روکیں اور صفحے پر واپس جائیں (Escape)
+@id	ui.replay_order_note	اسٹروکس اسی ترتیب سے واپس آتے ہیں جس میں بنائے گئے تھے، ہر ایک یکساں رفتار سے: NoteCraft ترتیب محفوظ رکھتا ہے، وقت نہیں۔
+@id	ui.replay_nothing_to_replay	اس صفحے پر ری پلے کرنے کے لیے کوئی سیاہی نہیں ہے۔
+@id	ui.tabs_layout_tip	اس نوٹ بک کے سیکشنز کو صفحے کے اوپر رنگین ٹیبز کے طور پر دکھائیں۔ درخت سائیڈ پینل میں رہتا ہے۔
+@id	ui.tabs_layout_on	سیکشنز صفحے کے اوپر ٹیبز کے طور پر دکھائے جاتے ہیں۔
+@id	ui.tabs_layout_off	سیکشنز صرف درخت میں دکھائے جاتے ہیں۔
+@id	ui.section_group_tab	{name} (گروپ)
+@id	ui.this_group_has_no_sections	اس گروپ میں کوئی سیکشن نہیں ہے۔
+@id	ui.this_section_has_no_pages_yet	اس سیکشن میں ابھی کوئی صفحہ نہیں ہے۔
+@id	ui.colour_dark_red	گہرا سرخ
+@id	ui.colour_red	سرخ
+@id	ui.colour_orange	نارنجی
+@id	ui.colour_yellow	پیلا
+@id	ui.colour_light_green	ہلکا سبز
+@id	ui.colour_green	سبز
+@id	ui.colour_light_blue	ہلکا نیلا
+@id	ui.colour_blue	نیلا
+@id	ui.colour_dark_blue	گہرا نیلا
+@id	ui.colour_purple	جامنی
+@id	ui.colour_bright_green	چمکدار سبز
+@id	ui.colour_turquoise	فیروزی
+@id	ui.colour_pink	گلابی
+@id	ui.colour_gray	سرمئی
+@id	ui.font_colour	فونٹ کا رنگ
+@id	ui.font_colour_tip	منتخب الفاظ، یا آگے ٹائپ ہونے والے متن کو رنگ دیں
+@id	ui.text_highlight_colour	متن کی ہائی لائٹ کا رنگ
+@id	ui.text_highlight_colour_tip	منتخب الفاظ، یا آگے ٹائپ ہونے والے متن کو ہائی لائٹ رنگ سے نمایاں کریں
+@id	ui.automatic_colour	خودکار
 @id	ui.cut	کاٹیں
 @id	ui.cut_2	کاٹا گیا
 @id	ui.cut_the_selection	منتخب شدہ حصہ کاٹیں
@@ -189,6 +471,8 @@
 @id	ui.delete_columns_2	\n کالم حذف کریں
 @id	ui.delete_ellipsis	حذف کریں...
 @id	ui.delete_file	فائل حذف کریں
+@id	ui.delete_ink	سیاہی حذف کریں
+@id	ui.delete_ink_tip	منتخب سیاہی حذف کریں
 @id	ui.delete_notebook	نات بک حذف کریں
 @id	ui.delete_notebook_2	نات بک حذف کریں...
 @id	ui.delete_notebook_title_and_everything_inside_it	کیا آپ واقعی "{title}" نات بک اور اس کے اندر موجود تمام مواد کو حذف کرنا چاہتے ہیں؟
@@ -254,6 +538,11 @@
 @id	ui.format_background_2	\n پس منظر فارمیٹ
 @id	ui.format_for_this_page	اس صفحے کے لیے فارمیٹ
 @id	ui.format_painter	فارمیٹ پیٹر
+@id	ui.click_in_the_words_whose_formatting_to_copy	ان الفاظ میں کلک کریں جن کی فارمیٹنگ کاپی کرنی ہے
+@id	ui.pick_the_words_to_give_that_formatting	وہ الفاظ منتخب کریں جنہیں یہ فارمیٹنگ دینی ہے
+@id	ui.format_painter_keeps_painting_until_escape	فارمیٹ پینٹر Escape دبانے تک فارمیٹنگ لگاتا رہے گا
+@id	ui.format_painter_put_down	فارمیٹ پینٹر رکھ دیا گیا
+@id	ui.format_painter_tip	کیئرٹ والی فارمیٹنگ کو اگلے منتخب کردہ الفاظ پر کاپی کریں۔ Escape تک فارمیٹنگ لگاتے رہنے کے لیے ڈبل کلک کریں۔
 @id	ui.forward	آگے
 @id	ui.forward_to_the_page_after_alt_right	اگلے صفحے پر جائیں (Alt+Right)
 @id	ui.fountain_pen	فوارہ قلم
@@ -274,6 +563,13 @@
 @id	ui.hide_page_title	صفحے کا عنوان چھپائیں
 @id	ui.hide_the_page_source	صفحے کا سورس چھپائیں
 @id	ui.hide_the_page_title	صفحے کا عنوان چھپائیں
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	باکسز کو ہلاتے یا ان کا سائز بدلتے وقت انہیں صفحے کے گرڈ پر جمائیں۔ کسی باکس کو آزادانہ رکھنے کے لیے Alt دبائے رکھیں۔
+@id	ui.snap_to_grid	گرڈ پر جمائیں
+@id	ui.sort_ascending_2	صعودی\nترتیب
+@id	ui.sort_descending_2	نزولی\nترتیب
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	قطاروں کو کیئرٹ والے کالم کے مطابق A سے Z اور 1 سے 9 ترتیب دیں۔ ہیڈنگ اوپر ہی رہتی ہے۔
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	قطاروں کو کیئرٹ والے کالم کے مطابق Z سے A اور 9 سے 1 ترتیب دیں۔ ہیڈنگ اوپر ہی رہتی ہے۔
+@id	ui.the_rows_are_already_in_that_order	قطاریں پہلے ہی اسی ترتیب میں ہیں
 @id	ui.highlight	ہائی لائٹ
 @id	ui.highlighter	ہائی لائٹر
 @id	ui.history	تاریخ
@@ -354,6 +650,8 @@
 @id	ui.make_subpage	ذیلی صفحہ بنائیں
 @id	ui.make_the_page_larger	صفحے کو بڑا کریں
 @id	ui.make_the_page_smaller	صفحے کو چھوٹا کریں
+@id	ui.making_a_printout_of_name	{name} کا پرنٹ آؤٹ بن رہا ہے…
+@id	ui.making_a_printout_of_name_page_done_of_total	{name} کا پرنٹ آؤٹ بن رہا ہے: {total} میں سے صفحہ {done}
 @id	ui.markdown	مارک ڈاؤن
 @id	ui.match_case	کیس میچ
 @id	ui.math	ریاضی
@@ -401,6 +699,7 @@
 @id	ui.new_notebook	نئی نوٹ بک
 @id	ui.new_notebook_2	نئی نوٹ بک...
 @id	ui.new_page	نیا صفحہ
+@id	ui.new_section_button	+ نیا سیکشن
 @id	ui.new_page_2	نیا صفحہ...
 @id	ui.new_page_cmd_n	نیا صفحہ (Cmd+N)
 @id	ui.new_page_ctrl_n	نیا صفحہ (Ctrl+N)
@@ -441,6 +740,7 @@
 @id	ui.page_locked_read_only	صفحہ صرف پڑھنے کے لیے مقفل ہو گیا
 @id	ui.page_unlocked	صفحہ غیر مقفل ہو گیا
 @id	ui.page_unlocked_reopen_to_edit	غیر مقفل ہو گیا۔ تدوین کے لیے صفحہ دوبارہ کھولیں۔
+@id	ui.notebook_details	نوٹ بک کی تفصیلات
 @id	ui.notebooks_and_pages_in_their_own_columns	نوٹ بکس اور صفحات اپنی الگ کالموں میں
 @id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	نوٹ بکس اور سیکشنز ایک کالم میں، صفحات اگلے کالم میں
 @id	ui.notebooks_folder_folder	نوٹ بکس فولڈر: {folder}
@@ -532,7 +832,11 @@
 @id	ui.plain	سادہ
 @id	ui.plain_text	سادہ متن
 @id	ui.pressure_sensitivity_now_of_100	دباؤ حساسیت {now} 100 کا
+@id	ui.pressure_sensitivity_tip	قلم دباؤ پر کتنی آسانی سے ردعمل دیتا ہے: زیادہ کرنے پر ہلکے ہاتھ سے بھی زیادہ سیاہی لگتی ہے
 @id	ui.pressure_sensitivity_unavailable	دباؤ حساسیت دستیاب نہیں
+@id	ui.pressure_unavailable_tip_linux	اس ونڈو تک ابھی قلم کے دباؤ کی کوئی ریڈنگ نہیں پہنچی۔ Linux پر، Wayland سیشن میں دباؤ محسوس کرنے والا پین ٹیبلٹ استعمال کریں۔
+@id	ui.pressure_unavailable_tip_other	اس ونڈو تک ابھی قلم کے دباؤ کی کوئی ریڈنگ نہیں پہنچی۔ دباؤ محسوس کرنے والا قلم استعمال کریں۔
+@id	ui.pressure_unavailable_tip_windows	اس ونڈو تک ابھی قلم کے دباؤ کی کوئی ریڈنگ نہیں پہنچی۔ Windows Ink فعال کر کے دباؤ محسوس کرنے والا قلم استعمال کریں۔
 @id	ui.previous	پچھلا
 @id	ui.previous_match_shift_enter	پچھلا میچ (Shift+Enter)
 @id	ui.printout_is_available_for_pdf_and_office_documents	پرنٹ آؤٹ PDF اور آفس دستاویزات کے لیے دستیاب ہے۔
@@ -564,6 +868,12 @@
 @id	ui.removed_notebook_from_the_known_notebooks_list	شناختی نوٹ بکوں کی فہرست سے نوٹ بک ہٹا دی گئی
 @id	ui.rename	نام تبدیل کریں
 @id	ui.rename_ellipsis	نام تبدیل کریں...
+@id	ui.it_is_in_place_now	اب یہ {place} میں ہے
+@id	ui.move_or_copy_title_to	"{title}" کو یہاں منتقل یا کاپی کریں:
+@id	ui.moved	منتقل کر دیا گیا
+@id	ui.move	منتقل کریں
+@id	ui.move_or_copy	منتقل یا کاپی کریں
+@id	ui.move_or_copy_ellipsis	منتقل یا کاپی کریں...
 @id	ui.renamed	نام تبدیل کر دیا گیا
 @id	ui.rendered_svg_preview	SVG پیش منظر دکھایا گیا
 @id	ui.repair_icon	آئیکن مرمت کریں
@@ -583,11 +893,15 @@
 @id	ui.rub_out_whatever_the_pointer_passes_over	پوائنٹر کے گزرنے والے حصے کو مٹائیں
 @id	ui.rule_line_colour_not_built	قانونی لائن کا رنگ (تیار نہیں)
 @id	ui.ruled	قانونی
+@id	ui.save_picture_as	تصویر اس طرح محفوظ کریں...
+@id	ui.take_out_of_box	باکس سے باہر نکالیں
 @id	ui.save_picture_2	\n تصویر محفوظ کریں
 @id	ui.saved	محفوظ کر دیا گیا
 @id	ui.saved_copies_of_this_page	اس صفحے کے محفوظ کردہ کاپیاں
+@id	ui.saved_picture_as_path	تصویر اس طرح محفوظ کی گئی: {path}
 @id	ui.saved_the_drawing_as_a_picture_path	تصویر کے طور پر ڈرائنگ محفوظ کر دی گئی: {path}
 @id	ui.saved_time	{time} محفوظ کر دیا گیا
+@id	ui.saving	محفوظ ہو رہا ہے...
 @id	ui.search	تلاش کریں
 @id	ui.search_all_pages	تمام صفحات میں تلاش کریں
 @id	ui.section	سیکشن
@@ -616,6 +930,7 @@
 @id	ui.show_the_notebooks_folder	نوٹ بکس فولڈر دکھائیں
 @id	ui.show_the_page_at_100	صفحہ کو 100% پر دکھائیں
 @id	ui.show_the_page_source	صفحہ سورس دکھائیں
+@id	ui.show_the_ribbon_ctrl_f1	ربن دکھائیں (Ctrl+F1)
 @id	ui.show_the_strokes	اسٹروکس دکھائیں
 @id	ui.size_kb	{size} KB
 @id	ui.size_pt	{size} pt
@@ -700,6 +1015,8 @@
 @id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	اسے ری سائیکل بین میں منتقل نہیں کیا جا سکا۔ کچھ حذف نہیں ہوا۔
 @id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	یہ نوٹ بکس یا صفحات کو حذف نہیں کرتا۔ اسے واپس نہیں کیا جا سکتا۔
 @id	ui.this_file_will_be_opened_by_its_associated_application	یہ فائل اس سے متعلقہ ایپلی کیشن سے کھلی جائے گی۔
+@id	ui.this_is_the_first_page	یہ پہلا صفحہ ہے
+@id	ui.this_is_the_last_page	یہ آخری صفحہ ہے
 @id	ui.this_notebook_s_recycle_bin_is_empty	اس نوٹ بک کا ری سائیکل بین خالی ہے۔
 @id	ui.this_page	یہ صفحہ
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	اس صفحے پر مارک اپ ہے جو NoteCraft ابھی ایڈٹ نہیں کرتا، اس لیے یہ جیسا پڑھا جاتا ہے ویسا دکھایا گیا ہے۔
@@ -780,14 +1097,177 @@
 @id	ui.welcome_notebook_add_yes	ہاں، شامل کریں
 @id	ui.welcome_notebook_add_no	نہیں، ابھی نہیں
 @id	ui.welcome_notebook_action_failed	خوش آمدید نوٹ بک اپ ڈیٹ نہیں ہو سکی: {error}
+@id	ui.welcome_notebook_update_title	خوش آمدید نوٹ بک اپ ڈیٹ کریں؟
+@id	ui.welcome_notebook_update_body	اس ریلیز میں ایک نئی خوش آمدید نوٹ بک دستیاب ہے (ورژن {version})۔ آپ کی کاپی میں تبدیلیاں کی گئی تھیں، اس لیے اپ ڈیٹ کرنے سے وہ بدل دی جائے گی۔
+@id	ui.welcome_notebook_update	اپ ڈیٹ کریں
+@id	ui.welcome_notebook_keep_mine	میری والی رکھیں
 @id	ui.welcome_wizard_back	پیچھے
 @id	ui.welcome_wizard_finish	ختم
 @id	ui.welcome_wizard_done_title	شکریہ
 @id	ui.welcome_wizard_done_body	NoteCraft استعمال کے لیے تیار ہے۔ آپ کا انتخاب محفوظ ہو گیا ہے۔ یہ ترتیب صرف ترجیحات دوبارہ ترتیب دینے کے بعد ظاہر ہوگی۔
+@id	ui.kept_in_this_tab	اس ٹیب میں رکھا گیا
+@id	ui.session_only_storage_notice	صرف اس سیشن کے نوٹس: ٹیب دوبارہ لوڈ یا بند کرنے پر تبدیلیاں ختم ہو جائیں گی۔
+@id	ui.session_storage_guard_failed	ٹیب بند کرنے کی وارننگ فعال نہیں کی جا سکی۔ اس ٹیب کو دوبارہ لوڈ یا بند کرنے سے پہلے اپنے نوٹس کاپی کر لیں۔
+@id	ui.table_align_left	بائیں\nسیدھ
+@id	ui.table_align_left_tip	الفاظ کو سیل کے بائیں کنارے کے ساتھ سیدھا کریں
+@id	ui.table_align_center	وسط
+@id	ui.table_align_center_tip	الفاظ کو سیل کے وسط میں رکھیں
+@id	ui.table_align_right	دائیں\nسیدھ
+@id	ui.table_align_right_tip	الفاظ کو سیل کے دائیں کنارے کے ساتھ سیدھا کریں
+@id	ui.table_shading	شیڈنگ
+@id	ui.table_shading_tip	منتخب سیلز کے پیچھے ایک رنگ
+@id	ui.list_the_tagged_notes_and_go_to_them	ٹیگ شدہ نوٹس کی فہرست دیکھیں اور ان پر جائیں
+@id	ui.tags_summary	ٹیگز کا خلاصہ
+@id	ui.close_the_tags_summary	ٹیگز کا خلاصہ بند کریں
+@id	ui.tags_look_in	کہاں دیکھیں
+@id	ui.tags_scope_this_page	یہ صفحہ
+@id	ui.tags_scope_this_section	یہ سیکشن
+@id	ui.tags_scope_this_notebook	یہ نوٹ بک
+@id	ui.tags_scope_all_notebooks	تمام نوٹ بکس
+@id	ui.tags_only_unchecked_to_do_items	صرف غیر نشان زدہ کام کی فہرست کے آئٹمز
+@id	ui.refresh	ریفریش کریں
+@id	ui.look_again_for_tagged_notes	ٹیگ شدہ نوٹس دوبارہ تلاش کریں
+@id	ui.no_tagged_notes_here	یہاں کوئی ٹیگ شدہ نوٹ نہیں۔
+@id	ui.tags_empty_line	(ایک خالی لائن)
+@id	ui.scroll_the_page_sideways	صفحے کو دائیں بائیں اسکرول کریں
+@id	ui.collect_all	سب\nاکٹھا کریں
+@id	ui.collect_all_tip	صفحے پر بکھرے ہوئے باکسز اور سیاہی کو دوبارہ اکٹھا کریں
+@id	ui.page_templates	صفحہ\nٹیمپلیٹس
+@id	ui.page_templates_tip	ٹیمپلیٹ سے نیا صفحہ شروع کریں، یا اس صفحے کو ٹیمپلیٹ کے طور پر رکھیں
+@id	ui.page_templates_title	صفحہ ٹیمپلیٹس
+@id	ui.close_the_page_templates	صفحہ ٹیمپلیٹس بند کریں
+@id	ui.page_templates_hint	اس سیکشن میں صفحہ شامل کرنے کے لیے کسی ٹیمپلیٹ پر کلک کریں۔
+@id	ui.add_a_page_from_this_template	اس ٹیمپلیٹ سے اس سیکشن میں ایک صفحہ شامل کریں
+@id	ui.no_saved_templates	ابھی کوئی محفوظ کردہ ٹیمپلیٹ نہیں۔
+@id	ui.save_current_page_as_a_template	موجودہ صفحہ ٹیمپلیٹ کے طور پر محفوظ کریں:
+@id	ui.template_name	ٹیمپلیٹ کا نام
+@id	ui.save_as_template	ٹیمپلیٹ کے طور پر محفوظ کریں
+@id	ui.page_from_template	{name} ٹیمپلیٹ سے نیا صفحہ
+@id	ui.saved_as_template	یہ صفحہ {name} ٹیمپلیٹ کے طور پر محفوظ کر دیا گیا
+@id	ui.open_a_section_first_for_a_template	پہلے ایک سیکشن کھولیں: نیا صفحہ اسی میں جائے گا
 @id	ui.update_prompt.available	{app} {version} دستیاب ہے، جس میں نئی خصوصیات اور بگ کی اصلاحات شامل ہیں۔
 @id	ui.check_for_updates_hint	NoteCraft کے ہر آغاز پر، اور جب آپ اپ ڈیٹس چیک کریں دبائیں تو GitHub پر نیا ریلیز دیکھا جاتا ہے۔ ڈاؤن لوڈ اور انسٹال صرف اس وقت ہوتا ہے جب آپ اپ ڈیٹ اور دوبارہ شروع کریں دبائیں۔
 @id	ui.update_check_off_at_start	شروع پر اپ ڈیٹس نہ چیک کریں
 @id	ui.update_check_not_saved	اپ ڈیٹ کی ترتیب محفوظ نہیں ہو سکی: {error}
+@id	ui.open_the_releases_page	ریلیزز کا صفحہ کھولیں
+@id	ui.update_checking	نیا ورژن تلاش کیا جا رہا ہے…
+@id	ui.update_up_to_date	NoteCraft تازہ ترین ہے۔ سب سے نئی ریلیز {version} ہے۔
+@id	ui.update_downloading_of	NoteCraft {version} ڈاؤن لوڈ ہو رہا ہے: {total} MB میں سے {done}…
+@id	ui.update_downloading	NoteCraft {version} ڈاؤن لوڈ ہو رہا ہے: {done} MB…
+@id	ui.update_verifying	NoteCraft {version} کے ڈاؤن لوڈ کو اس کے شائع شدہ چیک سم سے جانچا جا رہا ہے…
+@id	ui.update_restarting	NoteCraft {version} تیار ہے۔ اسے نصب کرنے کے لیے NoteCraft اب بند ہوگا، پھر دوبارہ شروع ہوگا۔
+@id	ui.update_handed	NoteCraft {version} ڈاؤن لوڈ ہو گیا اور آپ کے سسٹم کے سافٹ ویئر انسٹالر میں کھول دیا گیا۔
+@id	ui.update_manual	NoteCraft {version} جاری ہو چکا ہے، لیکن اس کمپیوٹر پر اسے یہاں سے انسٹال نہیں کیا جا سکتا۔ اسے ریلیزز کے صفحے سے ڈاؤن لوڈ کریں۔
+@id	ui.update_manual_this_build	یہ بلڈ خود اپ ڈیٹس انسٹال نہیں کر سکتا۔ سب سے نیا ورژن ریلیزز کے صفحے پر موجود ہے۔
+@id	ui.update_failed	اپ ڈیٹ کام نہیں کر سکی: {reason}
+@id	ui.panning_hand_2	پیننگ\nہینڈ
+@id	ui.drag_to_move_around_the_page	صفحے پر ادھر ادھر جانے کے لیے ڈریگ کریں
+@id	ui.insert_table	جدول درج کریں
+@id	ui.insert_table_2	جدول درج کریں…
+@id	ui.number_of_columns	کالموں کی تعداد
+@id	ui.number_of_rows	قطاروں کی تعداد
+@id	ui.table_size_limits	کالم: 1 سے {columns}۔ قطاریں: 1 سے {rows}۔
+@id	ui.delete_table_2	جدول\nحذف کریں
+@id	ui.take_the_whole_table_out	پورا جدول ہٹا دیں
+@id	ui.put_the_caret_in_a_table_first	پہلے کیئرٹ کو کسی جدول میں رکھیں
+@id	ui.deleted_the_table	جدول حذف کر دیا گیا
+@id	ui.align_left_ctrl_l	بائیں سیدھ (Ctrl+L)
+@id	ui.center	وسط میں
+@id	ui.align_right_ctrl_r	دائیں سیدھ (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	الائنمنٹ کسی پیراگراف یا ہیڈنگ پر لاگو ہوتی ہے
+@id	ui.the_paragraph_follows_its_words_again	پیراگراف دوبارہ اپنے الفاظ کی سمت کے مطابق سیدھ میں ہے
+@id	ui.aligned_left	بائیں سیدھ میں
+@id	ui.centred	وسط میں
+@id	ui.aligned_right	دائیں سیدھ میں
+@id	ui.point_at_the_page_without_drawing_on_it	صفحے پر بنائے بغیر اس کی طرف اشارہ کریں
+@id	ui.laser_pointer_put_down	لیزر پوائنٹر رکھ دیا گیا
+@id	ui.rule_line_colour	لکیروں کا رنگ
+@id	ui.automatic_rule_lines	خودکار لکیریں
+@id	ui.the_lines_are_colour	صفحے کی لکیریں {colour} ہیں
+@id	ui.the_lines_are_the_theme_s_own_colour	صفحے کی لکیریں تھیم کے اپنے رنگ کی ہیں
+@id	ui.colour_lines	{colour} لکیریں
+@id	ui.rotate_right_90	دائیں 90° گھمائیں
+@id	ui.rotate_left_90	بائیں 90° گھمائیں
+@id	ui.flip_horizontal	افقی پلٹیں
+@id	ui.flip_vertical	عمودی پلٹیں
+@id	ui.this_picture_cannot_be_turned_here	اس تصویر کو گھمایا یا پلٹا نہیں جا سکتا
+@id	ui.rotated_the_picture	تصویر گھما دی گئی
+@id	ui.flipped_the_picture	تصویر پلٹ دی گئی
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	تصویر گھما دی گئی۔ صفحے پر سیاہی اپنی جگہ پر رہتی ہے
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	تصویر پلٹ دی گئی۔ صفحے پر سیاہی اپنی جگہ پر رہتی ہے
+@id	ui.save_a_copy	ایک کاپی محفوظ کریں
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	پہلے ایک صفحہ کھولیں: "ایک کاپی محفوظ کریں" اس صفحے، اس کے سیکشن یا اس کی نوٹ بک کی کاپی بناتا ہے۔
+@id	ui.what_to_copy	کیا کاپی کرنا ہے
+@id	ui.this_section	یہ سیکشن
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	اس فولڈر میں کاپی کریں
+@id	ui.folder	فولڈر
+@id	ui.choose	منتخب کریں…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	کاپی ایک الگ فولڈر ہوتی ہے، جس میں صفحے کی فائلیں، تصاویر اور سیاہی ہوتی ہیں لیکن محفوظ کردہ ورژنز یا ری سائیکل بین نہیں۔ اصل کھلی اور بغیر تبدیلی کے رہتی ہے۔
+@id	ui.saved_a_copy_in_path	{path} میں ایک کاپی محفوظ کی گئی
+@id	ui.could_not_save_the_copy_why	کاپی محفوظ نہیں کی جا سکی: {why}
+@id	ui.choose_the_folder_for_the_copy	کاپی کے لیے فولڈر منتخب کریں
+@id	ui.this_notebook	یہ نوٹ بک
+@id	ui.save_the_copy	کاپی محفوظ کریں
+@id	ui.next_unread_2	اگلا\nغیر پڑھا
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	اگلے ایسے صفحے پر جائیں جو آپ کے آخری بار پڑھنے کے بعد تبدیل ہوا ہو
+@id	ui.mark_as_read_2	پڑھا ہوا\nنشان زد کریں
+@id	ui.mark_as_unread_2	غیر پڑھا\nنشان زد کریں
+@id	ui.mark_this_page_as_read	اس صفحے کو پڑھا ہوا نشان زد کریں
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	بعد میں واپس آنے کے لیے اس صفحے کو غیر پڑھا نشان زد کریں
+@id	ui.there_are_no_unread_pages	کوئی غیر پڑھا صفحہ نہیں ہے۔
+@id	ui.marked_as_read	پڑھا ہوا نشان زد کیا گیا
+@id	ui.marked_as_unread	غیر پڑھا نشان زد کیا گیا
+@id	ui.title_unread	{title}، غیر پڑھا
+@id	ui.recent_edits_2	حالیہ\nترامیم
+@id	ui.see_the_pages_changed_lately	حال ہی میں تبدیل ہونے والے صفحات دیکھیں
+@id	ui.recent_edits	حالیہ ترامیم
+@id	ui.all_open_notebooks	تمام کھلی نوٹ بکس
+@id	ui.filter_by_title_section_or_notebook	عنوان، سیکشن یا نوٹ بک کے لحاظ سے فلٹر کریں
+@id	ui.no_pages_were_changed_in_this_time	اس دوران کوئی صفحہ تبدیل نہیں ہوا۔
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	یہ صفحہ اپنا وقت محفوظ نہیں رکھتا: یہ وہ وقت ہے جب اس کی فائل آخری بار تبدیل ہوئی تھی۔
+@id	ui.last_7_days	پچھلے 7 دن
+@id	ui.last_30_days	پچھلے 30 دن
+@id	ui.all_time	تمام وقت
+@id	ui.untitled_page	بے عنوان صفحہ
+@id	ui.place_separator	›
+@id	ui.filter	فلٹر
+@id	ui.version_saved_when	ورژن {when} محفوظ کیا گیا
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	ایک پرانا ورژن، صرف پڑھنے کے لیے۔ جب تک آپ اسے بحال نہ کریں صفحہ تبدیل نہیں ہوتا۔
+@id	ui.this_version	یہ ورژن
+@id	ui.compare_with_the_page	صفحے سے موازنہ کریں
+@id	ui.page_version_comparison_truncated	ہر ورژن کی صرف پہلی 4,000 غیر خالی لائنوں کا موازنہ کیا جاتا ہے۔ نیچے مزید تبدیلیاں ہو سکتی ہیں۔
+@id	ui.this_version_has_the_same_words_as_the_page	اس ورژن میں وہی الفاظ ہیں جو صفحے میں ہیں۔
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	− سے نشان زد لائنیں صرف اس ورژن میں ہیں؛ + سے نشان زد لائنیں صرف موجودہ صفحے میں ہیں۔
+@id	ui.restore_this_version	یہ ورژن بحال کریں
+@id	ui.back_to_the_list	فہرست پر واپس
+@id	ui.preview	پیش نظارہ
+@id	ui.cannot_open_that_version_error	وہ ورژن کھولا نہیں جا سکتا: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	وہ شیٹ جس کے لیے یہ صفحہ لکھا گیا ہے: اس کا سائز، رخ اور حاشیے
+@id	ui.size	سائز
+@id	ui.auto_the_page_grows_with_what_is_on_it	خودکار (صفحہ اپنے مواد کے ساتھ بڑھتا ہے)
+@id	ui.custom_size	کسٹم سائز
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	خودکار صفحے کے کنارے نہیں ہوتے۔ شیٹ اور اس کے حاشیے دیکھنے کے لیے سائز منتخب کریں۔
+@id	ui.width_mm	چوڑائی (mm)
+@id	ui.height_mm	اونچائی (mm)
+@id	ui.orientation	رخ
+@id	ui.portrait	عمودی
+@id	ui.landscape	افقی
+@id	ui.margins_mm	حاشیے (mm)
+@id	ui.top_margin_mm	اوپر
+@id	ui.bottom_margin_mm	نیچے
+@id	ui.left_margin_mm	بائیں
+@id	ui.right_margin_mm	دائیں
+@id	ui.restore_default_margins	ڈیفالٹ حاشیے بحال کریں
+@id	ui.the_page_is_written_on_size_turn	صفحہ {size}، {turn} پر لکھا گیا ہے
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	صفحہ خودکار ہے: یہ اپنے مواد کے ساتھ بڑھتا ہے
+@id	ui.paper_letter	لیٹر
+@id	ui.paper_legal	لیگل
+@id	ui.paper_tabloid	ٹیبلائڈ
+@id	ui.paper_executive	ایگزیکٹو
+@id	ui.index_card_3_x_5_in	انڈیکس کارڈ (3 x 5 انچ)
+@id	ui.index_card_4_x_6_in	انڈیکس کارڈ (4 x 6 انچ)
+@id	ui.index_card_5_x_8_in	انڈیکس کارڈ (5 x 8 انچ)
 @id	ui.update_prompt.newest_available	{app} {version} دستیاب سب سے نیا ورژن ہے۔
 @id	ui.update_prompt.by_developer	{developer} کی جانب سے
 @id	ui.update_prompt.version_change	v{from} سے {to}
@@ -801,15 +1281,592 @@
 @id	ui.update_prompt.update_and_restart	اپ ڈیٹ کریں اور دوبارہ شروع کریں
 @id	ui.update_prompt.downloading	اپ ڈیٹ ڈاؤن لوڈ اور انسٹال ہو رہی ہے…
 @id	ui.update_prompt.close	بند کریں
+@id	ui.appearance_and_language	ظاہری شکل اور زبان
+@id	ui.notebook_storage	نوٹ بک اسٹوریج
+@id	ui.local_notebook	مقامی نوٹ بک
+@id	ui.expand_navigation_node	{title} پھیلائیں
+@id	ui.collapse_navigation_node	{title} سمیٹیں
+@id	ui.find_in_current_note	موجودہ نوٹ میں تلاش کریں
+@id	ui.find_on_this_page	اس صفحے پر تلاش کریں
+@id	ui.search_prompt	نوٹس تلاش کرنے کے لیے ٹائپ کریں۔
+@id	ui.copy_text_from_picture	تصویر سے متن کاپی کریں
+@id	ui.copy_text_from_this_printout_page	پرنٹ آؤٹ کے اس صفحے سے متن کاپی کریں
+@id	ui.copy_text_from_all_printout_pages	پرنٹ آؤٹ کے تمام صفحات سے متن کاپی کریں
+@id	ui.copy_text	متن کاپی کریں
+@id	ui.choose_the_models_folder	ماڈلز کا فولڈر منتخب کریں
+@id	ui.picture_text_reading	تصویر میں موجود متن پڑھا جا رہا ہے...
+@id	ui.picture_text_reading_page_of	{total} میں سے صفحہ {done} کا متن پڑھا جا رہا ہے...
+@id	ui.picture_text_review	متن چیک کریں، چاہیں تو اسے تبدیل کریں، پھر کاپی کریں۔
+@id	ui.picture_text_none_found	اس تصویر میں کوئی متن نہیں ملا۔
+@id	ui.picture_text_none_in_printout	اس پرنٹ آؤٹ میں کوئی متن نہیں ملا۔
+@id	ui.picture_text_not_set_up	متن کی پہچان سیٹ اپ نہیں ہے۔ یہ اس کمپیوٹر پر دو ماڈل فائلوں، text-detection.onnx اور text-recognition.onnx، کے ساتھ چلتی ہے۔ وہ فولڈر منتخب کریں جس میں یہ موجود ہیں۔ کچھ بھی اپ لوڈ نہیں ہوتا۔
+@id	ui.picture_text_failed	متن پڑھا نہیں جا سکا: {error}
+@id	ui.picture_text_reading_stopped	پڑھنا مکمل ہونے سے پہلے رک گیا
+@id	ui.picture_text_language	لاطینی حروف تہجی میں چھپا ہوا متن پڑھتا ہے، جیسے انگریزی، فرانسیسی یا ہسپانوی۔ آپ کی تصاویر جوں کی توں رہتی ہیں۔
+@id	ui.picture_text_copied	متن کلپ بورڈ پر ہے۔
+@id	ui.picture_text_models_folder_incomplete	اس فولڈر میں text-detection.onnx اور text-recognition.onnx موجود نہیں ہیں۔
+@id	ui.image_text_detect	متن پہچانیں
+@id	ui.image_text_hide	پہچانا گیا متن چھپائیں
+@id	ui.image_text_none_yet	اس تصویر سے ابھی کوئی متن نہیں پڑھا گیا۔
+@id	ui.image_text_models_not_set	پہلے متن کی پہچان کے ماڈلز سیٹ اپ کریں: "تصویر سے متن کاپی کریں" میں OCR ماڈلز کا فولڈر منتخب کریں۔
+@id	ui.image_text_detect_first	پہلے متن پڑھیں: اس تصویر پر "متن پہچانیں" منتخب کریں۔
+@id	ui.save_ocr_file	یہ OCR فائل محفوظ کریں
+@id	ui.image_text_convert_text	متن میں تبدیل کریں
+@id	ui.image_text_convert_equation	مساوات میں تبدیل کریں
+@id	ui.image_text_convert_permanent	(!) مستقل طور پر تبدیل کریں
+@id	ui.image_text_why_page_format	صفحے کے فارمیٹ کا فیصلہ درکار ہے: صفحہ ابھی متن کی تبدیلی محفوظ نہیں کرتا۔
+@id	ui.image_text_why_equation_model	فارمولا ماڈل درکار ہے: ابھی کوئی منتخب نہیں کیا گیا۔
+@id	ui.choose_the_ocr_models_folder	متن کی پہچان کے ماڈلز والا فولڈر منتخب کریں
+@id	ui.picture_text_copy_failed	متن کلپ بورڈ پر نہیں رکھا جا سکا: {error}
+@id	ui.print	پرنٹ کریں
+@id	ui.print_what	کیا پرنٹ کرنا ہے
+@id	ui.print_this_page	یہ صفحہ
+@id	ui.print_this_section	اس سیکشن کا ہر صفحہ
+@id	ui.print_paper	کاغذ
+@id	ui.print_portrait	عمودی
+@id	ui.print_landscape	افقی
+@id	ui.print_margins_mm	حاشیے (mm)
+@id	ui.print_top	اوپر
+@id	ui.print_right	دائیں
+@id	ui.print_bottom	نیچے
+@id	ui.print_left	بائیں
+@id	ui.print_fit_width	کاغذ کی چوڑائی کے مطابق کریں
+@id	ui.print_printer	پرنٹر
+@id	ui.print_default_printer	ڈیفالٹ پرنٹر
+@id	ui.print_no_printers	کوئی پرنٹر نہیں ملا۔ آپ پھر بھی PDF محفوظ کر سکتے ہیں۔
+@id	ui.print_copies	کاپیاں
+@id	ui.print_drawing	صفحہ ترتیب دیا جا رہا ہے...
+@id	ui.print_drawing_page_of	{total} میں سے صفحہ {done} ترتیب دیا جا رہا ہے...
+@id	ui.print_drawing_stopped	ترتیب دینا مکمل ہونے سے پہلے رک گیا
+@id	ui.print_failed	صفحہ ترتیب نہیں دیا جا سکا: {error}
+@id	ui.print_preview	پرنٹ کا پیش نظارہ
+@id	ui.print_previous_sheet	پچھلی شیٹ
+@id	ui.print_next_sheet	اگلی شیٹ
+@id	ui.print_sheet_of	{total} میں سے شیٹ {sheet}
+@id	ui.print_cut_off	نوٹ کاغذ سے زیادہ چوڑا ہے۔ دائیں حاشیے سے آگے کا حصہ پرنٹ نہیں ہوتا۔ پورا پرنٹ کرنے کے لیے "کاغذ کی چوڑائی کے مطابق کریں" آن کریں۔
+@id	ui.print_send	پرنٹ کریں
+@id	ui.print_sending	پرنٹر کو بھیجا جا رہا ہے...
+@id	ui.print_sent	پرنٹر کو بھیج دیا گیا۔
+@id	ui.print_send_failed	پرنٹر نے کام قبول نہیں کیا: {error}
+@id	ui.print_save_as_pdf	PDF کے طور پر محفوظ کریں
+@id	ui.print_saved_pdf	PDF کو {path} کے طور پر محفوظ کیا گیا۔
+@id	ui.print_could_not_save_pdf	PDF محفوظ نہیں ہو سکی: {error}
+@id	ui.print_save_first	صفحہ محفوظ نہیں ہو سکا، اس لیے پرنٹ نہیں ہوا۔
+@id	ui.print_default_printer_named	ڈیفالٹ پرنٹر ({name})
+@id	ui.print_finding_printers	پرنٹرز تلاش کیے جا رہے ہیں...
+@id	ui.print_sides	اطراف
+@id	ui.print_sides_as_set	جیسا پرنٹر میں سیٹ ہے
+@id	ui.print_one_sided	یک طرفہ
+@id	ui.print_two_sided_long_edge	دو طرفہ، لمبا کنارہ
+@id	ui.print_two_sided_short_edge	دو طرفہ، چھوٹا کنارہ
+@id	ui.print_fit_printer_paper	اگر پرنٹر میں یہ سائز نہ ہو تو اس کے کاغذ کے مطابق چھوٹا کریں
+@id	ui.print_sending_sheet_of	{total} میں سے شیٹ {sheet} پرنٹر کو بھیجی جا رہی ہے...
+@id	ui.print_job_stopped	پرنٹ کا کام مکمل ہونے سے پہلے رک گیا
+@id	ui.zoom_out_tip	صفحے کو چھوٹا کریں (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	صفحے کو بڑا کریں (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	صفحے کا موجودہ زوم؛ کوئی اور منتخب کریں
+@id	ui.page_colour_tip	اس صفحے کے پیچھے کا رنگ
+@id	ui.rule_lines	لکیریں
+@id	ui.custom_paper_mm	کسٹم، {w} x {h} mm
+@id	ui.full_page_off_tip	صفحے کو پوری ونڈو دیں (F11)۔ صفحہ وہی رہتا ہے؛ صرف نوٹ بکس اور صفحات چھپ جاتے ہیں۔
+@id	ui.full_page_on_tip	نوٹ بکس اور صفحات واپس لائیں (F11)
+@id	ui.zoom_level	زوم کی سطح
+@id	ui.modify_named_tool	{tool} میں ترمیم کریں
+@id	ui.thickness_now	موٹائی: {size}
+@id	ui.colour_now	رنگ: {colour}
+@id	ui.delete_tool_confirm	کیا یہ ٹول ریک سے ہٹا دیا جائے؟ صفحات پر اس کے اسٹروکس برقرار رہیں گے۔
+@id	ui.keep_tool	ٹول رکھیں
+@id	ui.keep_tool_tip	ٹول کو ریک پر رہنے دیں
+@id	ui.delete_tool_ellipsis	ٹول حذف کریں...
+@id	ui.pressure_why	کیوں؟
+@id	ui.pressure_on	دباؤ آن
+@id	ui.pressure_off	دباؤ آف
+@id	ui.dark_grey	گہرا سرمئی
+@id	ui.mid_grey	درمیانہ سرمئی
+@id	ui.light_grey	ہلکا سرمئی
+@id	ui.pale_grey	پھیکا سرمئی
+@id	ui.white	سفید
+@id	ui.dark_red	گہرا سرخ
+@id	ui.amber	کہربائی
+@id	ui.pale_yellow	ہلکا پیلا
+@id	ui.dark_green	گہرا سبز
+@id	ui.light_green	ہلکا سبز
+@id	ui.teal	ٹیل
+@id	ui.aqua	آبی
+@id	ui.navy	نیوی نیلا
+@id	ui.sky_blue	آسمانی نیلا
+@id	ui.light_blue	ہلکا نیلا
+@id	ui.violet	بنفشی
+@id	ui.plum	آلوچی
+@id	ui.pink	گلابی
+@id	ui.light_pink	ہلکا گلابی
+@id	ui.brown	بھورا
+@id	ui.tan	بادامی
+@id	ui.orange_2	نارنجی
+@id	ui.purple_2	جامنی
+@id	ui.magenta_2	میجنٹا
+@id	ui.current_page	موجودہ صفحہ
+@id	ui.saved_version	محفوظ کردہ ورژن
+@id	ui.saved_when	{when} محفوظ کیا گیا
+@id	ui.the_page_as_it_is_now	صفحہ جیسا اب ہے
+@id	ui.current_page_explainer	یہ صفحہ اپنی موجودہ حالت میں ہے۔ کوئی محفوظ کردہ ورژن یہاں پڑھنے اور صفحے سے موازنہ کرنے کے لیے فہرست میں سے اسے منتخب کریں۔
+@id	ui.saved_version_when	محفوظ کردہ ورژن، {when}
+@id	ui.return_to_page	صفحے پر واپس جائیں
+@id	ui.stamp_tip_example	{what}۔ درج کرتا ہے: {example}
+@id	ui.date_and_time	تاریخ و وقت
+@id	ui.this_picture	یہ تصویر
+@id	ui.select_note_container	نوٹ کنٹینر منتخب کریں
+@id	ui.this_box	یہ باکس
+@id	ui.lock_page_named	“{title}” کو صرف پڑھنے کے لیے مقفل کریں
+@id	ui.unlock_page_named	“{title}” کو غیر مقفل کریں
+@id	ui.name_options	{name} کے اختیارات
+@id	ui.insert_a_picture_from	تصویر یہاں سے درج کریں
+@id	ui.start_from_an_equation	کسی مساوات سے شروع کریں
+@id	ui.font_mixed_tip	منتخب الفاظ ایک سے زیادہ فونٹ یا سائز استعمال کرتے ہیں
+@id	ui.font_default_tip	صفحے کا اپنا فونٹ اور سائز استعمال ہو رہا ہے
+@id	ui.paragraph_row	پیراگراف
+@id	ui.add_the_first_page	پہلا صفحہ شامل کریں
+@id	ui.the_page_title_is_hidden	صفحے کا عنوان چھپا ہوا ہے۔ اسے دکھانے کے لیے دیکھیں > صفحے کا عنوان چھپائیں بند کریں۔
+@id	ui.notebooks_switch	نوٹ بک تبدیل کریں
+@id	ui.notebooks_switch_hint	منتخب کرنے کے لیے Up اور Down، کھولنے کے لیے Enter، یہیں رہنے کے لیے Escape۔
+@id	ui.copy_link_to_notebook	نوٹ بک کا لنک کاپی کریں
+@id	ui.copy_link_to_section_group	سیکشن گروپ کا لنک کاپی کریں
+@id	ui.copy_link_to_section	سیکشن کا لنک کاپی کریں
+@id	ui.paste_options	کیسے چسپاں کریں
+@id	ui.keep_source_formatting	سورس کی فارمیٹنگ برقرار رکھیں
+@id	ui.keep_text_only	صرف متن رکھیں
+@id	ui.pasted_as_text	متن کے طور پر چسپاں کیا گیا
+@id	ui.it_is_at_the_top_of_its_box	یہ پہلے ہی اپنے باکس میں سب سے اوپر ہے۔
+@id	ui.it_is_at_the_bottom_of_its_box	یہ پہلے ہی اپنے باکس میں سب سے نیچے ہے۔
+@id	ui.page_cut_paste_it	“{title}” کاٹ لیا گیا۔ اسے کسی صفحے یا سیکشن پر چسپاں کریں۔
+@id	ui.page_copied_paste_it	“{title}” کاپی کر لیا گیا۔ اسے کسی صفحے یا سیکشن پر چسپاں کریں۔
+@id	ui.the_page_held_is_no_longer_there	کاٹا یا کاپی کیا گیا صفحہ اب موجود نہیں ہے۔
+@id	ui.a_page_cannot_go_inside_itself	کوئی صفحہ اپنے ہی اندر چسپاں نہیں کیا جا سکتا۔
+@id	ui.paste_page	صفحہ چسپاں کریں
+@id	ui.the_copy_is_last_in_the_section	کاپی سیکشن میں سب سے آخر میں بنائی گئی: یہ اس صفحے کے بعد نہیں جا سکی۔
+@id	ui.this_section_group	یہ سیکشن گروپ
+@id	ui.this_section_group_name	یہ سیکشن گروپ ({name})
+@id	ui.sort_by	ترتیب بلحاظ
+@id	ui.sort_best_match	بہترین میچ
+@id	ui.sort_page_title	صفحے کا عنوان
+@id	ui.sort_recently_changed	حال ہی میں تبدیل شدہ
+@id	ui.the_note_container_is_selected	نوٹ کنٹینر منتخب ہے۔ Ctrl+A دوبارہ دبانے سے پورا صفحہ منتخب ہو جاتا ہے۔
+@id	ui.the_whole_page_is_selected	پورا صفحہ منتخب ہے۔
+@id	ui.this_page_has_one_note_container	اس صفحے میں ایک نوٹ کنٹینر ہے۔
+@id	ui.this_is_the_last_note_container	یہ صفحے پر آخری نوٹ کنٹینر ہے۔
+@id	ui.this_is_the_first_note_container	یہ صفحے پر پہلا نوٹ کنٹینر ہے۔
+@id	ui.that_note_container_has_nothing_to_write_in	اس نوٹ کنٹینر میں لکھنے کی کوئی جگہ نہیں ہے۔
+@id	ui.print_the_page_ctrl_p	صفحہ پرنٹ کریں (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	صفحہ ویسا دیکھیں جیسا وہ پرنٹ ہوگا
+@id	ui.tags_group_by	گروپ بلحاظ
+@id	ui.tags_group_tag_name	ٹیگ کا نام
+@id	ui.tags_group_section	سیکشن
+@id	ui.tags_group_page	صفحہ
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	خلاصہ صفحہ بنائیں
+@id	ui.create_summary_page_hint	یہاں درج لائنوں کو اس سیکشن کے ایک نئے صفحے پر لکھیں، ہر ایک کے ساتھ اس کے صفحے کا واپسی لنک ہو
+@id	ui.open_a_section_for_the_summary_page	پہلے ایک سیکشن کھولیں: خلاصہ صفحہ وہیں بنتا ہے۔
+@id	ui.tags_summary_page_title	ٹیگز کا خلاصہ
+@id	ui.summary_page_created	خلاصہ صفحہ بن گیا، ہر لائن کے صفحے کے واپسی لنک کے ساتھ۔
+@id	ui.up_to_name	اوپر {name} پر
+@id	ui.this_section_group_has_no_sections_yet	اس سیکشن گروپ میں ابھی کوئی سیکشن نہیں ہے۔
+@id	ui.no_sections_in_this_group_yet	اس گروپ میں ابھی کوئی سیکشن نہیں۔
+@id	ui.add_the_first_section	پہلا سیکشن شامل کریں
+@id	ui.page_list_on_right	صفحات کی فہرست دائیں جانب
+@id	ui.page_list_on_right_tip	ٹیبز لے آؤٹ میں، صفحات کی فہرست صفحے کے بائیں کے بجائے دائیں جانب دکھائیں
+@id	ui.page_list_on_the_right	صفحات کی فہرست صفحے کے دائیں جانب ہے۔
+@id	ui.page_list_on_the_left	صفحات کی فہرست صفحے کے بائیں جانب ہے۔
+@id	ui.quick_notes	فوری نوٹس
+@id	ui.quick_notes_row_hint	وہ سیکشن جس میں آپ کے فوری نوٹس رکھے جاتے ہیں
+@id	ui.no_quick_notes_yet	ابھی کوئی فوری نوٹ نہیں۔ آپ کے بنائے ہوئے فوری نوٹس یہاں رکھے جاتے ہیں۔
+@id	ui.quick_notes_section	فوری نوٹس کا سیکشن
+@id	ui.quick_notes_notebook	فوری نوٹس کی نوٹ بک
+@id	ui.quick_notes_go_to	نئے فوری نوٹس {place} میں جاتے ہیں۔
+@id	ui.quick_notes_go_to_the_default	نئے فوری نوٹس، فوری نوٹس کی نوٹ بک میں جاتے ہیں۔
+@id	ui.quick_notes_section_missing	فوری نوٹس کے لیے منتخب کیا گیا سیکشن اب موجود نہیں۔ فائل > اختیارات میں کوئی اور منتخب کریں۔
+@id	ui.quick_notes_section_hint	پہلے سے بنے فوری نوٹس وہیں رہتے ہیں جہاں محفوظ کیے گئے تھے۔
+@id	ui.quick_notes_need_a_section	فوری نوٹس کسی سیکشن میں جاتے ہیں: درج سیکشنز میں سے ایک منتخب کریں۔
+@id	ui.open_quick_notes	فوری نوٹس کھولیں
+@id	ui.always_use_a_template	ہمیشہ ایک ٹیمپلیٹ استعمال کریں
+@id	ui.no_default_template	کوئی ٹیمپلیٹ نہیں: خالی صفحات
+@id	ui.section_template_missing_short	ٹیمپلیٹ اب موجود نہیں
+@id	ui.template_for_new_pages	اس سیکشن کے نئے صفحات کے لیے ٹیمپلیٹ
+@id	ui.always_use_a_template_hint	یہاں "صفحہ شامل کریں" اور Ctrl+N اسی سے شروع کرتے ہیں۔ سیکشن میں پہلے سے موجود صفحات تبدیل نہیں ہوتے۔
+@id	ui.section_template_is_gone	نیا صفحہ: جس ٹیمپلیٹ سے یہ سیکشن صفحات شروع کرتا ہے وہ اب موجود نہیں، اس لیے صفحہ خالی ہے۔
+@id	ui.new_pages_here_start_from	اس سیکشن کے نئے صفحات {name} سے شروع ہوتے ہیں۔
+@id	ui.new_pages_here_start_blank	اس سیکشن کے نئے صفحات خالی شروع ہوتے ہیں۔
+@id	ui.pages_picked	منتخب صفحات: {count}۔ "منتقل یا کاپی کریں" انہیں ایک ساتھ لے جاتا ہے؛ عام کلک انتخاب ختم کر دیتا ہے۔
+@id	ui.no_pages_picked	کوئی صفحہ منتخب نہیں۔
+@id	ui.move_or_copy_pages_to	منتخب {count} صفحات کو یہاں منتقل یا کاپی کریں:
+@id	ui.pages_moved	منتقل کیے گئے صفحات: {count}۔
+@id	ui.pages_copied	کاپی کیے گئے صفحات: {count}۔
+@id	ui.or_link_to_a_place_in_your_notebooks	یا اپنی نوٹ بکس میں کسی جگہ کا لنک دیں:
+@id	ui.find_a_notebook_section_or_page	کوئی نوٹ بک، سیکشن یا صفحہ تلاش کریں
+@id	ui.more_places_type_to_narrow	مزید جگہیں: فہرست محدود کرنے کے لیے نام کا مزید حصہ ٹائپ کریں۔
+@id	ui.no_place_has_those_words	کسی نوٹ بک، سیکشن یا صفحے میں یہ الفاظ نہیں ہیں۔
+@id	ui.pin_results	نتائج پن کریں
+@id	ui.pin_results_hint	انہیں کھولتے وقت ان نتائج کو صفحے کے ساتھ رکھیں
+@id	ui.search_results	تلاش کے نتائج
+@id	ui.close_the_pinned_results	پن کیے گئے نتائج بند کریں
+@id	ui.pinned_results_about	{scope} میں “{query}”: {count} ملے
+@id	ui.image_text_read_failed	تصاویر کا متن پڑھا نہیں جا سکا۔ دوبارہ کوشش کریں۔
+@id	ui.eraser_stroke	اسٹروک ربر
+@id	ui.eraser_small	چھوٹا ربر
+@id	ui.eraser_medium	درمیانہ ربر
+@id	ui.eraser_large	بڑا ربر
+@id	ui.eraser_now	ربر: {eraser}
+@id	ui.eraser_options	ربر کے اختیارات
+@id	ui.eraser_chosen	{eraser} ہاتھ میں ہے۔
+@id	ui.rotate_ink	گھمائیں
+@id	ui.rotate_ink_tip	اٹھائی گئی سیاہی کو گھمائیں یا اس کا عکس بنائیں
+@id	ui.ink_restyled	اٹھائی گئی سیاہی اب منتخب قلم استعمال کرتی ہے۔
+@id	ui.ink_turned	اٹھائی گئی سیاہی گھما دی گئی۔
+@id	ui.group	گروپ بنائیں
+@id	ui.group_tip	اٹھائے گئے باکسز اور سیاہی کا ایک گروپ بنائیں، جو ایک ساتھ اٹھایا اور ہلایا جائے
+@id	ui.grouped	گروپ بن گیا: ایک کو اٹھانے سے سب اٹھ جاتے ہیں۔
+@id	ui.pick_up_two_things_to_group	گروپ بنانے کے لیے دو یا زیادہ باکسز یا اسٹروکس اٹھائیں۔
+@id	ui.ungroup	گروپ ختم کریں
+@id	ui.ungroup_tip	اٹھائی گئی چیز کو اس کے گروپ سے نکالیں، تاکہ ہر حصہ پھر سے الگ اٹھایا جا سکے
+@id	ui.ungrouped	اب یہ گروپ میں نہیں ہیں۔
+@id	ui.pick_up_ink_first	پہلے منتخب کریں یا لاسو سلیکٹ سے کچھ سیاہی اٹھائیں۔
+@id	ui.new_docked_window	نئی ڈاک شدہ ونڈو
+@id	ui.new_docked_window_tip	یہ صفحہ اسکرین کے کنارے ڈاک شدہ دوسری ونڈو میں کھولیں، اور اس ونڈو کو جیسی ہے ویسی رہنے دیں
+@id	ui.merge_into_another_section	کسی اور سیکشن میں ضم کریں…
+@id	ui.merge_section	سیکشن ضم کریں
+@id	ui.merge_section_into	{title} کے صفحات کو اس میں ضم کریں:
+@id	ui.merge_section_note	یہ وہاں کے صفحات کے بعد، اپنی ترتیب میں جاتے ہیں، اور پھر {title} ہٹا دیا جاتا ہے۔ اس کی پہلی حالت کی ایک کاپی ری سائیکل بین میں جاتی ہے۔
+@id	ui.section_merged	{title} کو {place} میں ضم کر دیا گیا۔ منتقل کیے گئے صفحات: {count}۔
+@id	ui.find_no_matches	اس صفحے پر کوئی میچ نہیں
+@id	ui.find_count	{count} میں سے {current}
+@id	ui.find_on_page_hint	تلاش کرنے کے لیے الفاظ
+@id	ui.find_on_page_field	صفحے پر تلاش کریں:
+@id	ui.find_previous	پچھلا میچ
+@id	ui.find_previous_tip	اس سے پہلے ملنے والی جگہ (Shift+F3)
+@id	ui.find_next	اگلا میچ
+@id	ui.find_next_tip	اگلی ملنے والی جگہ (F3)
+@id	ui.find_close	تلاش بند کریں
+@id	ui.find_close_tip	تلاش بار بند کریں اور صفحے پر واپس جائیں (Escape)
+@id	ui.discard_ocr_edits	اس OCR فائل کی غیر محفوظ شدہ ترامیم رد کریں
+@id	ui.image_text_why_web	تصاویر سے متن پڑھنا ابھی براؤزر ورژن میں دستیاب نہیں۔
+@id	ui.ribbon_display_options	ربن کے ڈسپلے اختیارات
+@id	ui.ribbon_more_commands	مزید کمانڈز
+@id	ui.classic_ribbon	کلاسک ربن
+@id	ui.simplified_ribbon	آسان ربن
+@id	ui.full_screen_mode	فل اسکرین موڈ
+@id	ui.show_tabs_only	صرف ٹیبز دکھائیں
+@id	ui.always_show_ribbon	ربن ہمیشہ دکھائیں
+@id	ui.hide_quick_access_toolbar	فوری رسائی ٹول بار چھپائیں
+@id	ui.show_quick_access_toolbar	فوری رسائی ٹول بار دکھائیں
+@id	ui.merge_formatting	فارمیٹنگ ضم کریں
+@id	ui.pasted_merged	صفحے کے اپنے فونٹس اور رنگوں میں چسپاں کیا گیا۔
+@id	ui.version_words_only	صرف الفاظ
+@id	ui.version_with_files	سیاہی اور فائلیں: {count}
+@id	ui.scratch_out	کاٹنے کے اشارے سے سیاہی مٹائیں
+@id	ui.scratch_out_tip	اپنی بنائی ہوئی سیاہی کو مٹانے کے لیے اس پر تیزی سے آگے پیچھے لکیریں کھینچیں۔ جو لکیریں سیاہی پر نہ ہوں، یا واضح طور پر کاٹنے کا اشارہ نہ ہوں، وہ سیاہی ہی رہتی ہیں۔
+@id	ui.centre_the_page	صفحہ وسط میں رکھیں
+@id	ui.centre_the_page_tip	چوڑی ونڈو میں صفحہ درمیان میں رہتا ہے۔ اسے بائیں کنارے کے قریب سے شروع کرنے کے لیے یہ بند کریں۔ کاغذ کے سائز والا صفحہ وسط میں ہی رہتا ہے۔
+@id	ui.fit_the_date_box	تاریخ کے باکس کو فٹ کریں
+@id	ui.fit_the_date_box_tip	نئے صفحے کا تاریخ والا باکس، دوسرے باکسز کی طرح، اپنی تاریخ جتنا اونچا ہوتا ہے، بیس خالی لائنوں والا نہیں۔ نیا باکس شروع کرنے کے لیے اس کے نیچے کلک کریں۔
+@id	ui.outline_new_boxes	نئے باکسز کی حد دکھائیں
+@id	ui.outline_new_boxes_tip	کاغذ پر کلک کرتے ہی نئے باکس کے کنارے اور ہینڈل دکھائی دیتے ہیں۔ کچھ لکھنے تک صرف کیئرٹ دیکھنے کے لیے یہ بند کریں۔
+@id	ui.scratch_out_on	سیاہی پر کاٹنے کا اشارہ اب اسے مٹا دیتا ہے۔
+@id	ui.scratch_out_off	کاٹنے کا اشارہ اب عام سیاہی کی طرح ہے۔
+@id	ui.change_page_date	تاریخ اور وقت تبدیل کریں…
+@id	ui.page_date_title	تاریخ اور وقت
+@id	ui.page_date_show_date	تاریخ دکھائیں
+@id	ui.page_date_show_time	وقت دکھائیں
+@id	ui.page_date_day	دن
+@id	ui.page_date_month	مہینہ
+@id	ui.page_date_year	سال
+@id	ui.page_date_hour	گھنٹہ
+@id	ui.page_date_minute	منٹ
+@id	ui.page_date_none	دونوں میں سے کوئی نہیں: عنوان کے نیچے والی لائن ہٹا دی جاتی ہے۔
+@id	ui.page_date_removed	عنوان کے نیچے سے تاریخ اور وقت ہٹا دیے گئے۔
+@id	ui.page_date_changed	عنوان کے نیچے کی تاریخ اور وقت تبدیل کر دیے گئے۔
+@id	ui.the_page_changed_try_again	صفحہ تبدیل ہو گیا؛ دوبارہ کوشش کریں۔
+@id	ui.review	جائزہ
+@id	ui.accessibility	قابلِ رسائی
+@id	ui.check_accessibility	قابلِ رسائی چیک کریں
+@id	ui.check_accessibility_tip	اس صفحے پر ان چیزوں کی فہرست بنائیں جن پر اسکرین ریڈر یا کی بورڈ اٹک سکتا ہے، اور ہر ایک پر جائیں
+@id	ui.a11y_picture_without_description	ایک تصویر کی کوئی تفصیل نہیں ہے
+@id	ui.a11y_picture_without_description_how	تصویر پر رائٹ کلک کریں اور اسے بیان کرنے کے لیے متبادل متن منتخب کریں۔
+@id	ui.a11y_unclear_link	ایک لنک یہ نہیں بتاتا کہ وہ کہاں جاتا ہے
+@id	ui.a11y_unclear_link_how	اس کے بجائے ایسے الفاظ لکھیں جو جگہ کا نام بتائیں، جیسے صفحہ یا سائٹ۔
+@id	ui.a11y_empty_heading	ایک ہیڈنگ میں کوئی الفاظ نہیں ہیں
+@id	ui.a11y_empty_heading_how	ہیڈنگ لکھیں، یا لائن کو عام متن بنا دیں۔
+@id	ui.a11y_skipped_heading_level	ایک ہیڈنگ کوئی سطح چھوڑ دیتی ہے
+@id	ui.a11y_skipped_heading_level_how	اس سے اگلی نچلی ہیڈنگ سطح استعمال کریں، تاکہ صفحے کے خاکے میں کوئی خلا نہ ہو۔
+@id	ui.a11y_table_without_header	ایک جدول کی ہیڈر قطار خالی ہے
+@id	ui.a11y_table_without_header_how	جدول کی پہلی قطار میں ہر کالم کا نام لکھیں۔
+@id	ui.a11y_none	اس صفحے پر کچھ نہیں ملا۔
+@id	ui.a11y_count	اس صفحے پر ملے: {count}
+@id	ui.a11y_go_to	جائیں
+@id	ui.printout_page_title	{name}، {count} میں سے صفحہ {page}
+@id	ui.printout_from	{name} سے، {count} میں سے صفحہ {page}
+@id	ui.printout_pages_failed	ایک صفحہ نہیں بن سکا
+@id	ui.printout_pages_failed_error	{name} کا پرنٹ آؤٹ نئے صفحات پر نہیں رکھا گیا، اور کچھ تبدیل نہیں ہوا: {error}
+@id	ui.printout_pages_made	{name} کا ہر صفحہ اب ایک الگ صفحہ ہے۔ بنائے گئے صفحات: {count}
+@id	ui.insert_printout_on_new_pages	پرنٹ آؤٹ نئے صفحات پر درج کریں
+@id	ui.insert_printout_on_new_pages_tip	فائل کی کاپی شامل کرتا ہے، اور ہر پرنٹ شدہ صفحے کو اس صفحے کے بعد ترتیب سے ایک الگ نئے صفحے پر رکھتا ہے۔
+@id	ui.more_tabs	مزید ٹیبز
+@id	ui.colour_black	سیاہ
+@id	ui.theme_colors	تھیم کے رنگ
+@id	ui.standard_colors	معیاری رنگ
+@id	ui.colour_standard_tab	معیاری
+@id	ui.colour_custom_tab	کسٹم
+@id	ui.highlight_colors	ہائی لائٹ کے رنگ
+@id	ui.colour_teal	ٹیل
+@id	ui.colour_violet	بنفشی
+@id	ui.colour_dark_yellow	گہرا پیلا
+@id	ui.colour_gray50	سرمئی 50%
+@id	ui.colour_gray25	سرمئی 25%
+@id	ui.colour_white	سفید
+@id	ui.colour_new	نیا
+@id	ui.colour_current	موجودہ
+@id	ui.colours_title	رنگ
+@id	ui.colours_label	رنگ:
+@id	ui.colour_model	رنگ کا ماڈل:
+@id	ui.colour_rgb	آر جی بی (RGB)
+@id	ui.colour_red_field	سرخ:
+@id	ui.colour_green_field	سبز:
+@id	ui.colour_blue_field	نیلا:
+@id	ui.colour_hex_field	ہیکس:
+@id	ui.new_page_font	نئے صفحے کا فونٹ
+@id	ui.new_page_font_noto	Noto Sans فونٹ
+@id	ui.new_page_font_interface	انٹرفیس فونٹ
+@id	ui.new_page_size	نئے صفحے کے متن کا سائز
+@id	ui.new_page_size_tip	نئے صفحے پر ٹائپ کیے جانے والے متن کے لیے استعمال ہوتا ہے۔ موجودہ صفحات اپنا سائز برقرار رکھتے ہیں۔
 @id	ui.notebooks_folder	نوٹ بکس کا فولڈر
 @id	ui.notebooks_folder_hint	جو فولڈر آپ چنیں اس میں موجود نوٹ بکس ابھی کھل جاتی ہیں۔ نئی نوٹ بکس اگلے آغاز سے وہیں بنیں گی۔ کچھ بھی منتقل نہیں ہوتا۔
 @id	ui.notebooks_folder_current	NoteCraft نئی نوٹ بکس {folder} میں رکھتا ہے۔
+@id	ui.window_native_only	اضافی نوٹ ونڈوز ڈیسک ٹاپ ایپ میں دستیاب ہیں۔ اس براؤزر یا موبائل ایپ میں اس کے بجائے کوئی اور ٹیب یا صفحہ کھولیں۔
+@id	ui.window_conflict_title	یہ صفحہ کہیں اور تبدیل ہوا ہے
+@id	ui.window_conflict_detail	آپ کی غیر محفوظ شدہ تبدیلیاں ابھی یہیں ہیں۔ انہیں نئے صفحے کے طور پر رکھیں، یا انہیں رد کر کے نیا صفحہ دوبارہ لوڈ کریں۔ ونڈو بند کرنے سے پہلے اسے حل کریں۔
+@id	ui.window_keep_copy	میری ترامیم نئے صفحے کے طور پر رکھیں
+@id	ui.window_reload	میری ترامیم رد کریں اور دوبارہ لوڈ کریں
+@id	ui.window_quick_title	فوری نوٹس - NoteCraft
+@id	ui.window_new_tip	موجودہ صفحہ دوسری ونڈو میں کھولیں (Ctrl+M)
+@id	ui.window_quick_tip	ایک مستقل فوری نوٹ بنائیں (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	یہ نوٹ ونڈو رینڈرنگ تھریڈ پر دستیاب نہیں ہے۔
 @id	ui.change_notebooks_folder	نوٹ بکس کا فولڈر تبدیل کریں...
 @id	ui.use_the_default_notebooks_folder	ڈیفالٹ فولڈر استعمال کریں
 @id	ui.choose_the_notebooks_folder	نوٹ بکس کا فولڈر منتخب کریں
 @id	ui.notebooks_folder_changed	نوٹ بکس کا فولڈر اب {folder} ہے۔
 @id	ui.could_not_save_the_notebooks_folder_error	نوٹ بکس کا فولڈر محفوظ نہیں ہو سکا: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	نوٹ بکس کا فولڈر نہیں کھولا جا سکا: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	کسی اور پروگرام نے یہ صفحہ تبدیل کیا ہے۔ اسے دوبارہ لوڈ کریں، پھر دوبارہ ڈکٹیٹ کریں۔
+@id	voice.at_the_end_of_the_page_24302b0e	صفحے کے آخر میں
+@id	voice.at_your_cursor_e3b613bb	آپ کے کرسر پر
+@id	voice.browse_c1b20f52	براؤز کریں…
+@id	voice.cannot_create_the_voice_cache_error_05777284	وائس کیش نہیں بنایا جا سکتا: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	مقامی سیٹنگز فولڈر نہیں مل سکا۔
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	مائیکروفون کی سیٹنگز نہیں کھولی جا سکتیں: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	صفحہ ڈسک سے پڑھا نہیں جا سکتا۔ اسے دوبارہ لوڈ کریں، پھر دوبارہ ڈکٹیٹ کریں۔
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	صفحے کا سورس پڑھا نہیں جا سکتا: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	وائس کیش کا مقام طے نہیں کیا جا سکتا: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	ڈکٹیشن کی سیٹنگز محفوظ نہیں کی جا سکتیں: {error}
+@id	voice.check_your_setup_b61b421a	اپنا سیٹ اپ چیک کریں
+@id	voice.chinese_15dc1886	چینی
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	پیراگراف کے الفاظ میں، فارمیٹنگ نشانات سے باہر، کرسر کی جگہ منتخب کریں۔
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	فارمیٹنگ نشانات سے باہر کرسر کی جگہ منتخب کریں۔
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	درج کرنے سے پہلے ایک پیراگراف منتخب کریں۔
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	ڈکٹیٹ کرنے سے پہلے ایسا پیراگراف منتخب کریں جس میں ان لائن کوڈ یا مساوات نہ ہوں۔
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	مکمل کرنے کے لیے ایک پروگرام اور ایک ماڈل منتخب کریں۔
+@id	voice.choose_a_speech_model_f18c2ce5	اسپیچ ماڈل منتخب کریں
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	ڈکٹیٹ کرنا شروع کرنے کے لیے اسپیچ ریکگنائزر اور ایک ماڈل منتخب کریں۔
+@id	voice.choose_whisper_cli_db09c1c2	whisper-cli منتخب کریں
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	جہاں الفاظ جانے چاہییں وہاں کلک کریں اور دوبارہ "درج کریں" منتخب کریں۔
+@id	voice.detect_automatically_25a36033	خودکار طور پر پہچانیں
+@id	voice.dictate_3eaff69c	ڈکٹیٹ کریں
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	کرسر پر، یا صفحے کے آخر میں ڈکٹیٹ کریں
+@id	voice.dictated_words_8c96e44a	ڈکٹیٹ کیے گئے الفاظ
+@id	voice.dictation_2a7fe421	ڈکٹیشن
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	ڈکٹیشن فی الحال پیراگراف، ہیڈنگز، اقتباسات اور فہرست کے متن کو سپورٹ کرتی ہے۔
+@id	voice.dictation_discarded_2159761f	ڈکٹیشن رد کر دی گئی۔
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	ڈکٹیشن درج کر دی گئی۔ Ctrl+Z اسے واپس لیتا ہے۔
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	ڈکٹیشن اسی کمپیوٹر پر whisper.cpp کے ساتھ چلتی ہے۔ اس کا whisper-cli پروگرام اور اپنا ڈاؤن لوڈ کیا ہوا اسپیچ ماڈل منتخب کریں۔ NoteCraft انہیں کبھی ڈاؤن لوڈ نہیں کرتا اور آڈیو کہیں نہیں بھیجتا۔
+@id	voice.dictation_setup_6be1e51d	ڈکٹیشن سیٹ اپ…
+@id	voice.dictation_setup_b70a0aa8	ڈکٹیشن سیٹ اپ
+@id	voice.discard_36fff63c	رد کریں
+@id	voice.dismiss_70afe9ef	برخاست کریں
+@id	voice.done_e9b450d1	ہو گیا
+@id	voice.done_editing_b4938456	ترمیم مکمل
+@id	voice.dutch_334a85f1	ڈچ
+@id	voice.enter_or_shortcut_25ef81f2	Enter یا {shortcut}
+@id	voice.esc_1f7a4f9e	Esc کلید
+@id	voice.finish_dictating_0f7d9f4b	ڈکٹیشن ختم کریں
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	ڈکٹیشن ختم کریں (Enter)۔ Esc منسوخ کرتا ہے۔
+@id	voice.finishing_90218af7	مکمل ہو رہا ہے…
+@id	voice.found_bbba8413	مل گیا
+@id	voice.french_44389f6a	فرانسیسی
+@id	voice.german_da91388c	جرمن
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	آپ کی آواز سنائی دی۔ سب سے بلند آواز: {decibels} dB۔
+@id	voice.insert_here_1fe34d33	یہاں درج کریں
+@id	voice.insert_on_this_page_f7f93d5b	اس صفحے پر درج کریں
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	پہلے ڈکٹیٹ کیے گئے الفاظ درج کریں یا رد کریں
+@id	voice.italian_485b57ad	اطالوی
+@id	voice.japanese_9239c22d	جاپانی
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	ڈکٹیشن فعال کرنے سے پہلے سیٹنگز فولڈر کو نوٹ بکس سے باہر رکھیں۔
+@id	voice.korean_dec66c5b	کوریائی
+@id	voice.language_89b86ab0	زبان
+@id	voice.listening_dc353487	سن رہا ہے
+@id	voice.loading_the_model_45a4f448	ماڈل لوڈ ہو رہا ہے…
+@id	voice.microphone_24280537	مائیکروفون
+@id	voice.microphone_level_7b9bf79a	مائیکروفون کی سطح
+@id	voice.microphone_settings_2a04af24	مائیکروفون کی سیٹنگز
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	جن ماڈلز کا نام .en پر ختم ہوتا ہے وہ صرف انگریزی سمجھتے ہیں۔
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	مائیکروفون سے کوئی آڈیو نہیں آیا۔ منتخب مائیکروفون اور سسٹم کی مائیکروفون اجازت چیک کریں۔
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	مائیکروفون سے ابھی کوئی آواز نہیں آئی۔ چیک کریں کہ درست مائیکروفون منتخب ہے اور میوٹ نہیں ہے۔
+@id	voice.no_speech_was_recognized_7ff9a913	کوئی گفتگو نہیں پہچانی گئی۔
+@id	voice.not_found_475c8486	نہیں ملا
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft آپ کا مائیکروفون نہیں سن پا رہا۔ چیک کریں کہ یہ منسلک ہے اور میوٹ نہیں، ڈکٹیشن سیٹ اپ میں درست مائیکروفون منتخب ہے، اور {system} ڈیسک ٹاپ ایپس کو اسے استعمال کرنے دیتا ہے۔
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft صفحہ محفوظ نہیں کر سکا، اس لیے ابھی اس میں ڈکٹیٹ کیے گئے الفاظ شامل نہیں کرے گا۔
+@id	voice.open_a_page_to_dictate_into_0300e9a6	ڈکٹیٹ کرنے کے لیے ایک صفحہ کھولیں۔
+@id	voice.open_system_microphone_settings_11e3ebb5	{system} کی مائیکروفون سیٹنگز کھولیں
+@id	voice.page_view_6a49efac	صفحے کا منظر
+@id	voice.portuguese_23882c57	پرتگالی
+@id	voice.preview_going_place_2eeaa180	پیش نظارہ، {place} جائے گا
+@id	voice.ready_to_insert_place_7f3f4d09	{place} درج کرنے کے لیے تیار
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	پہچاننے میں بہت زیادہ وقت لگا۔ چھوٹا ماڈل، جیسے base یا tiny، زیادہ تیز ہوتا ہے۔
+@id	voice.recognizer_program_whisper_cli_eb53d9da	ریکگنائزر پروگرام (whisper-cli)
+@id	voice.refresh_56e3badc	ریفریش کریں
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	نیا ہدف سلسلہ شروع کرنے کے لیے ایپ دوبارہ کھولیں۔
+@id	voice.return_to_the_page_view_before_dictating_2c363339	ڈکٹیٹ کرنے سے پہلے صفحے کے منظر پر واپس جائیں۔
+@id	voice.say_something_9aa1505d	کچھ بولیں…
+@id	voice.shortcut_e2012dea	شارٹ کٹ
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	الفاظ درج کرنے سے پہلے جائزے کے لیے دکھائیں
+@id	voice.spanish_8df7f1b3	ہسپانوی
+@id	voice.speech_model_3c5f0bfe	اسپیچ ماڈل
+@id	voice.starting_the_microphone_26a22bd2	مائیکروفون شروع ہو رہا ہے…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	ڈکٹیٹ کرنے کے لیے صفحے کے منظر پر واپس جائیں۔
+@id	voice.system_default_9d8d3808	سسٹم ڈیفالٹ
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	شروع کرنے کے لیے {shortcut} دبائیں اور ختم کرنے کے لیے دوبارہ دبائیں، یا بولتے وقت اسے دبائے رکھیں۔
+@id	voice.test_microphone_49e76fed	مائیکروفون ٹیسٹ کریں
+@id	voice.test_recognizer_f042c45f	ریکگنائزر ٹیسٹ کریں
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	ریکارڈنگ کے دوران کمپیوٹر پیچھے رہ گیا۔ دوبارہ کوشش کریں؛ اگر ایسا بار بار ہو تو مصروف ایپس بند کرنا مددگار ہے۔
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	دکھایا گیا مسودہ منظور شدہ نظرثانی نہیں ہے۔ درج کرنے سے پہلے اس کا دوبارہ جائزہ لیں۔
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	مائیکروفون آڈیو بھیج رہا ہے، لیکن وہ خاموش ہے۔ میوٹ سوئچ چیک کریں اور یہ کہ درست مائیکروفون منتخب ہے۔
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	آپ کے بولنے کے دوران صفحہ تبدیل ہو گیا۔ جہاں الفاظ جانے چاہییں وہاں کلک کریں اور دوبارہ "درج کریں" منتخب کریں۔
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	صفحہ یا کرسر تبدیل ہو گیا، اس لیے الفاظ وہاں گئے جہاں اب آپ کا کرسر ہے۔ Ctrl+Z انہیں واپس لیتا ہے۔
+@id	voice.the_page_closed_fc708395	صفحہ بند ہو گیا۔
+@id	voice.the_paragraph_closed_868b6d17	پیراگراف بند ہو گیا۔
+@id	voice.the_recognizer_and_the_model_work_11e481ee	ریکگنائزر اور ماڈل کام کر رہے ہیں۔
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	اسپیچ ریکگنائزر درست طریقے سے سیٹ اپ نہیں ہے۔ پروگرام اور ماڈل چیک کرنے کے لیے ڈکٹیشن سیٹ اپ کھولیں۔
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	صفحات میں ڈکٹیٹ کرنے کے لیے استعمال ہونے والا اسپیچ ریکگنائزر، ماڈل، زبان، مائیکروفون اور شارٹ کٹ۔
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	وائس کیش ایک نوٹ بک کے اندر پڑتا ہے۔ نوٹ بکس سے باہر کوئی مقامی سیٹنگز فولڈر منتخب کریں۔
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	الفاظ 64 KiB سے زیادہ لمبے ہیں۔ درج کرنے سے پہلے انہیں مختصر کریں۔
+@id	voice.there_are_no_words_to_insert_d397d6a5	درج کرنے کے لیے کوئی الفاظ نہیں ہیں۔
+@id	voice.these_words_were_for_the_page_title_c7a50f95	یہ الفاظ صفحہ "{title}" کے لیے تھے
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	یہ الفاظ صفحہ "{title}" کے لیے تھے۔ انہیں یہاں رکھنے کے لیے "اس صفحے پر درج کریں" منتخب کریں۔
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	یہ الفاظ صفحے کا ٹیگ بن جائیں گے۔ درج کرنے سے پہلے ٹیگ کے نشان میں ترمیم کریں۔
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	کرسر کی یہ جگہ موجودہ متن کو برقرار نہیں رکھ سکتی۔ اس کے بجائے الفاظ آخر میں شامل کرنے کے لیے صفحے کے نیچے کلک کریں۔
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	صفحے کا یہ فارمیٹ ابھی ان لفظی الفاظ کو برقرار نہیں رکھ سکتا۔ مسودے میں اوقاف میں ترمیم کریں، یا رد کرنے سے پہلے مسودہ کاپی کر لیں۔
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	یہ صفحہ یہاں صرف پڑھنے کے لیے ہے، اس لیے ڈکٹیشن اس میں نہیں لکھ سکتی۔
+@id	voice.try_again_042c862e	دوبارہ کوشش کریں
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	مائیکروفون کے تھوڑا قریب ہو کر دوبارہ کوشش کریں۔
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	whisper-cli اور ماڈل کہاں سے حاصل کریں
+@id	voice.your_system_3a1356ff	آپ کا سسٹم
+@id	voice.layout_would_shift	یہ اندراج پیراگراف یا جدول کی ترتیب کو ہلا دے گا۔ ایک لائن درج کریں، یا الفاظ آخر میں شامل کرنے کے لیے صفحے کے نیچے کلک کریں۔
+@id	voice.target_changed_review_required	صفحہ یا کرسر تبدیل ہو گیا۔ الفاظ کا جائزہ لیں اور موجودہ جگہ استعمال کرنے کے لیے "درج کریں" منتخب کریں۔
+@id	voice.multiline_needs_line_end	کئی لائنوں کے لیے کرسر کا پیراگراف کے آخر میں ہونا ضروری ہے۔ وہاں جائیں، یا الفاظ آخر میں شامل کرنے کے لیے صفحے کے نیچے کلک کریں۔
+@id	ui.merge_cells	سیلز\nضم کریں
+@id	ui.merge_cells_tip	منتخب سیلز کو ایک سیل بنائیں۔ ان کے الفاظ پڑھنے کی ترتیب میں برقرار رہتے ہیں۔
+@id	ui.split_cells	سیلز\nتقسیم کریں
+@id	ui.split_cells_tip	جس ضم شدہ سیل میں کیئرٹ ہے اسے دوبارہ الگ سیلز بنائیں۔ اس کے الفاظ پہلے سیل میں رہتے ہیں۔
+@id	ui.pick_two_or_more_cells_to_merge	ضم کرنے کے لیے دو یا زیادہ سیلز منتخب کریں: پہلے ان پر ڈریگ کریں۔
+@id	ui.these_cells_cannot_be_merged	یہ سیلز ضم نہیں کیے جا سکتے۔
+@id	ui.the_cells_are_merged	سیلز ضم کر دیے گئے۔
+@id	ui.this_cell_is_not_merged	یہ سیل ضم شدہ سیل نہیں ہے۔
+@id	ui.the_merged_cell_is_split	ضم شدہ سیل تقسیم کر دیا گیا۔
+@id	ui.account	اکاؤنٹ
+@id	ui.account_signed_out	آپ سائن ان نہیں ہیں، اور آپ کو ہونے کی ضرورت بھی نہیں۔
+@id	ui.account_no_account_needed	NoteCraft کو کسی اکاؤنٹ کی ضرورت نہیں۔ آپ کی نوٹ بکس اس کمپیوٹر پر فولڈرز ہیں، اور سب کچھ سائن ان کیے بغیر کام کرتا ہے۔
+@id	ui.account_no_online_services	یہ بلڈ کسی آن لائن سروس سے منسلک نہیں ہوتا: شامل کرنے، منسلک کرنے یا سائن آؤٹ کرنے کے لیے کوئی اکاؤنٹ نہیں ہے۔ آن لائن نوٹ بکس ابھی تیار نہیں۔
+@id	ui.your_name_on_your_changes	آپ کی تبدیلیوں پر آپ کا نام
+@id	ui.your_name_on_your_changes_hint	یہاں نام رکھنے پر، اب سے آپ جو بھی صفحہ تبدیل کریں گے وہ اسے درج کرے گا، تاکہ تاریخ > مصنف کے لحاظ سے تلاش کریں آپ کے صفحات ڈھونڈ سکے۔ نام اس کمپیوٹر کی سیٹنگز میں رکھا جاتا ہے اور آپ کے تبدیل کردہ صفحات میں لکھا جاتا ہے، اس لیے صفحے کی کاپی میں بھی ہوتا ہے۔ پہلے تبدیل کیے گئے صفحات میں وہی رہتا ہے جو ان میں تھا۔
+@id	ui.your_name	نام
+@id	ui.keep_this_name	یہ نام رکھیں
+@id	ui.keep_no_name	کوئی نام نہ رکھیں
+@id	ui.your_changes_are_marked_name	آپ کی تبدیلیوں پر {name} کا نشان ہے۔
+@id	ui.your_changes_are_marked_with_no_name	آپ کی تبدیلیوں پر کسی نام کا نشان نہیں ہے۔
+@id	ui.find_by_author	مصنف کے لحاظ\nسے تلاش کریں
+@id	ui.find_by_author_tip	ہر شخص کے تبدیل کردہ صفحات کی فہرست دیکھیں
+@id	ui.hide_authors	مصنفین\nچھپائیں
+@id	ui.hide_authors_tip	صفحے کے عنوان کے نیچے سے چھپائیں کہ اسے کس نے تبدیل کیا۔ نام صفحے میں رہتے ہیں۔
+@id	ui.who_changed_a_page_is_hidden	صفحہ کس نے تبدیل کیا، یہ چھپا ہوا ہے۔ صفحات میں نام اب بھی موجود ہیں۔
+@id	ui.who_changed_a_page_is_shown_under_its_title	صفحہ کس نے تبدیل کیا، یہ اس کے عنوان کے نیچے دکھایا جاتا ہے۔
+@id	ui.find_by_author_title	مصنف کے لحاظ سے تلاش کریں
+@id	ui.find_by_author_hint	صفحہ ہر اس شخص کا نام درج کرتا ہے جس نے فائل > اکاؤنٹ میں نام رکھ کر اس میں تبدیلی محفوظ کی ہو۔ کسی کے صفحات دیکھنے کے لیے اس کا نام منتخب کریں۔
+@id	ui.no_page_keeps_a_name_yet	کھلی نوٹ بکس کے کسی صفحے میں ابھی کوئی نام نہیں ہے۔ فائل > اکاؤنٹ میں نام رکھیں، تو اس کے بعد آپ جو صفحات تبدیل کریں گے ان میں نام ہوگا۔
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	نامعلوم مصنف ({n})
+@id	ui.unknown_author_tip	وہ صفحات جنہیں نام کے ساتھ کسی محفوظ کاری نے تبدیل نہیں کیا: نام رکھے جانے سے پہلے لکھے گئے، درآمد کیے گئے، یا کسی اور پروگرام سے تبدیل کیے گئے۔
+@id	ui.pages_changed_by_name	{name} کے تبدیل کردہ صفحات
+@id	ui.pages_whose_author_is_unknown	وہ صفحات جن کا مصنف نامعلوم ہے
+@id	ui.back_to_the_names	ناموں پر واپس
+@id	ui.changed_by_names	{names} نے تبدیل کیا
+@id	ui.changed_by_names_last_by_name	{names} نے تبدیل کیا؛ آخری بار {name} نے
+@id	ui.stickers	اسٹیکرز
+@id	ui.stickers_tip	صفحے پر ایک اسٹیکر لگائیں
+@id	ui.stickers_gallery	اسٹیکرز
+@id	ui.sticker_star	ستارے کا اسٹیکر
+@id	ui.sticker_heart	دل کا اسٹیکر
+@id	ui.sticker_check	درست کے نشان کا اسٹیکر
+@id	ui.sticker_smile	مسکراتے چہرے کا اسٹیکر
+@id	ui.sticker_sun	سورج کا اسٹیکر
+@id	ui.sticker_lightbulb	بلب کا اسٹیکر
+@id	ui.sticker_warning	انتباہ کا اسٹیکر
+@id	ui.sticker_question	سوال کا اسٹیکر
+@id	ui.sticker_flower	پھول کا اسٹیکر
+@id	ui.sticker_trophy	ٹرافی کا اسٹیکر
+@id	ui.sticker_rainbow	قوس قزح کا اسٹیکر
+@id	ui.sticker_pin	پن کا اسٹیکر
+@id	ui.cannot_add_the_sticker_error	اسٹیکر شامل نہیں کیا جا سکتا: {error}
+@id	ui.added_the_name_sticker	شامل کیا گیا: {name}۔
+@id	ui.meeting_details_tip	کیلنڈر فائل سے کسی میٹنگ کی تفصیلات صفحے پر رکھیں
+@id	ui.meeting_details_title	میٹنگ کی تفصیلات
+@id	ui.meetings_from_file	کیلنڈر فائل {file} سے میٹنگز
+@id	ui.meeting_details_privacy	NoteCraft صرف یہ فائل پڑھتا ہے۔ یہ کسی کیلنڈر سروس سے منسلک نہیں ہوتا اور کہیں کچھ نہیں بھیجتا۔
+@id	ui.previous_day	پچھلا دن
+@id	ui.next_day	اگلا دن
+@id	ui.no_meetings_on_this_day	اس دن کوئی میٹنگ نہیں۔
+@id	ui.meeting_details_preview	صفحے پر کیا رکھا جائے گا:
+@id	ui.insert_meeting_details	تفصیلات درج کریں
+@id	ui.choose_another_calendar_file	کوئی اور کیلنڈر فائل منتخب کریں
+@id	ui.choose_a_calendar_file	کیلنڈر فائل منتخب کریں
+@id	ui.calendar_files	کیلنڈر فائلیں
+@id	ui.meeting_details_added	میٹنگ کی تفصیلات صفحے پر ہیں۔
+@id	ui.meeting_file_too_large	یہ کیلنڈر فائل پڑھنے کے لیے بہت بڑی ہے۔
+@id	ui.meeting_file_has_no_events	اس فائل میں کوئی ایسا ایونٹ نہیں جسے NoteCraft پڑھ سکے۔ کیا یہ iCalendar (.ics) فائل ہے؟
+@id	ui.meeting_file_unreadable_error	کیلنڈر فائل پڑھی نہیں جا سکتی: {error}
+@id	ui.meeting_to	تا
+@id	ui.meeting_with_no_title	بے عنوان میٹنگ
+@id	ui.meeting_when	کب
+@id	ui.meeting_where	کہاں
+@id	ui.meeting_link	لنک
+@id	ui.meeting_organizer	منتظم
+@id	ui.meeting_participants	شرکاء
+@id	ui.meeting_recurrence	دہرائی
+@id	ui.meeting_repeats	ہاں، یہ اس کی میٹنگز میں سے ایک ہے
+@id	ui.meeting_repeats_not_followed	ہاں، ایسے طریقے سے جسے NoteCraft ترتیب نہیں دیتا؛ یہ اس کی پہلی میٹنگ ہے
+@id	ui.meeting_agenda	ایجنڈا
+@id	ui.dock_to_desktop_tip	ونڈو کو اسکرین کے کنارے ایک تنگ کالم بنا دیں، دوسری ونڈوز کے اوپر، تاکہ ان کے ساتھ نوٹس لے سکیں۔ دوبارہ دبانے سے یہ واپس آ جاتی ہے۔
+@id	ui.the_window_is_docked	اسکرین کے دائیں جانب ڈاک کر دی گئی۔ دوسری ونڈوز ایک طرف نہیں ہٹائی جاتیں؛ دوبارہ "ڈیسک ٹاپ پر ڈاک کریں" سے ونڈو واپس آ جاتی ہے۔
+@id	ui.the_window_is_undocked	ونڈو پہلے جیسی ہو گئی ہے۔
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	یہاں اسکرین کا سائز معلوم نہیں، اس لیے ونڈو ڈاک نہیں کی جا سکتی۔
+@id	ui.back_to_notes	نوٹس پر واپس
+@id	ui.recycle_bin_explainer	آپ کے حذف کیے گئے صفحات، سیکشنز اور سیکشن گروپس یہاں انتظار کرتے ہیں۔ کسی کو اس کی پہلی جگہ واپس رکھنے کے لیے بحال کریں۔
+@id	ui.recycle_bin_deleted_from	{when} کو {place} سے حذف کیا گیا
+@id	ui.recycle_bin_deleted_at	{when} کو حذف کیا گیا
+@id	ui.delete_permanently_ellipsis	مستقل طور پر حذف کریں...
+@id	ui.add_page_empty_hint	نیا صفحہ شروع کرنے کے لیے اوپر "صفحہ شامل کریں" منتخب کریں۔
+@id	ui.search_scope_all_notebooks	تمام نوٹ بکس میں تلاش جاری ہے۔ Enter منتخب صفحہ کھولتا ہے؛ Up اور Down سے منتخب کریں۔
+@id	ui.all_sections	تمام سیکشنز
+@id	ui.reset_zoom	زوم ری سیٹ کریں
+@id	ui.new_version_title	NoteCraft {version} دستیاب ہے
+@id	ui.new_version_body	آپ NoteCraft {current} چلا رہے ہیں۔ سب سے نئی ریلیز ریلیزز کے صفحے پر ہے۔
+@id	ui.new_version_open_releases	ریلیزز کا صفحہ کھولیں
+@id	ui.new_version_later	بعد میں
 @id	ui.template_study_guide	مطالعاتی رہنما
 @id	ui.template_category_mine	میرے ٹیمپلیٹس
 @id	ui.template_meeting_notes	میٹنگ نوٹس
@@ -822,6 +1879,16 @@
 @id	ui.template_project_overview	منصوبے کا جائزہ
 @id	ui.template_college_ruled	لکیر دار
 @id	ui.template_weekly_planner	ہفتہ وار منصوبہ ساز
+@id	ui.insert_space_tip	جگہ بڑھانے کے لیے صفحے پر نیچے کی طرف، یا کم کرنے کے لیے اوپر کی طرف ڈریگ کریں
+@id	ui.insert_space_how	جہاں مزید جگہ چاہیے وہاں نیچے کی طرف ڈریگ کریں، یا جگہ کم کرنے کے لیے اوپر کی طرف۔ Esc دبانے سے ٹول رکھ دیا جاتا ہے۔
+@id	ui.pen_keys_typing	ٹائپنگ (Alt+0)
+@id	ui.pen_keys_picked	قلم {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	اسپریڈ شیٹ: GridCraft انسٹال نہیں ہے
+@id	ui.redo_stroke	اسٹروک\nدوبارہ کریں
+@id	ui.put_back_the_stroke_undo_stroke_took_back	وہ اسٹروک واپس لائیں جسے "اسٹروک واپس لیں" نے ہٹایا تھا
+@id	ui.version_and_updates	ورژن اور اپ ڈیٹس
+@id	ui.you_are_running_version	آپ NoteCraft {version} چلا رہے ہیں۔
+@id	ui.check_for_updates	اپ ڈیٹس چیک کریں
 @id	ui.template_category_business	کاروبار
 @id	ui.template_pale_yellow_page	ہلکا پیلا صفحہ
 @id	ui.template_mint_page	پودینہ صفحہ
@@ -834,12 +1901,401 @@
 @id	ui.template_cats_page	بلیاں
 @id	ui.template_dogs_page	کتے
 @id	ui.template_bows_page	فیتے
+@id	ui.set_picture_as_background	تصویر کو پس منظر بنائیں
 @id	ui.template_leaves_rtl_page	پتے (RTL)
 @id	ui.template_cats_rtl_page	بلیاں (RTL)
 @id	ui.template_butterflies_rtl_page	تتلیاں (RTL)
+@id	ui.picture_background_needs_own_box	پن کرنے سے پہلے تصویر یا پرنٹ آؤٹ کو اس کے اپنے باکس میں منتقل کریں
+@id	ui.make_background_editable	{name} کو قابلِ ترمیم بنائیں
+@id	ui.bullet_library	بلیٹ لائبریری
+@id	ui.numbering_library	نمبرنگ لائبریری
+@id	ui.list_none	کوئی نہیں
 @id	ui.template_arabesque_page	عربیسک
 @id	ui.template_arabesque_edge_ltr_page	عربیسک (edge)
 @id	ui.template_arabesque_edge_rtl_page	عربیسک (edge, RTL)
+@id	ui.proofing	پروفنگ
+@id	ui.proofing_add_dictionaries	لغات شامل کریں…
+@id	ui.proofing_add_dictionaries_tip	وہ فولڈر کھولیں جس میں NoteCraft Hunspell لغات (.aff اور .dic) اور MyThes تھیسارس (th_*.dat) بھی تلاش کرتا ہے
+@id	ui.proofing_automatic	خودکار
+@id	ui.proofing_automatic_is	خودکار: {language}
+@id	ui.proofing_dictionaries_folder	لغات {folder} میں رکھیں
+@id	ui.proofing_dictionaries_opened	{folder} کھولا گیا۔ وہاں رکھی گئی لغات اگلی بار زبانوں کی فہرست بنتے وقت مل جائیں گی۔
+@id	ui.proofing_language	زبان
+@id	ui.proofing_language_tip	وہ زبان منتخب کریں جس میں ہجے چیک کیے جائیں، NoteCraft کی اپنی زبان سے الگ
+@id	ui.proofing_language_chosen	ہجے {language} میں چیک کیے جاتے ہیں
+@id	ui.proofing_languages_looking	لغات تلاش کی جا رہی ہیں…
+@id	ui.proofing_no_dictionaries	اس کمپیوٹر پر کوئی لغت نہیں ملی۔
+@id	ui.spelling	ہجے
+@id	ui.spelling_tip	اس صفحے کے ہجے چیک کریں اور غلط ہجے والے الفاظ دیکھیں (F7)
+@id	ui.spelling_add	لغت میں شامل کریں
+@id	ui.spelling_add_tip	یہ لفظ اپنی لغت میں شامل کریں، تاکہ اس پر دوبارہ کبھی نشان نہ لگے
+@id	ui.spelling_added	{word} آپ کی لغت میں شامل کر دیا گیا
+@id	ui.spelling_cannot_add	لفظ آپ کی لغت میں شامل نہیں کیا جا سکا
+@id	ui.spelling_change	تبدیل کریں
+@id	ui.spelling_change_tip	اس لفظ کی جگہ پہلی تجویز رکھیں
+@id	ui.spelling_change_all	سب تبدیل کریں
+@id	ui.spelling_change_all_tip	پورے صفحے پر اس لفظ کی جگہ پہلی تجویز رکھیں
+@id	ui.spelling_change_to	{word} کو {with} میں تبدیل کریں
+@id	ui.spelling_changed	{word} کو {with} میں تبدیل کر دیا گیا
+@id	ui.spelling_changed_all	{count} جگہوں پر {word} کو {with} میں تبدیل کر دیا گیا
+@id	ui.spelling_close_tip	ہجے کا پین بند کریں
+@id	ui.spelling_count	{language} میں غلط ہجے والے الفاظ: {count}
+@id	ui.spelling_dictionary_unreadable	لغت پڑھی نہیں جا سکی: {why}
+@id	ui.spelling_from_dictionary	اس کمپیوٹر پر موجود {language} لغت سے چیک کیا گیا
+@id	ui.spelling_from_native	{language} کے لیے {checker} اسپیل چیکر سے چیک کیا گیا
+@id	ui.spelling_go_to_word	{word} پر جائیں
+@id	ui.spelling_how_to_add	زبان اپنے سسٹم کی سیٹنگز میں شامل کریں، یا اس کی Hunspell لغت اپنے لغات کے فولڈر میں رکھیں۔
+@id	ui.spelling_ignore	نظر انداز کریں
+@id	ui.spelling_ignore_tip	NoteCraft بند ہونے تک اس لفظ کو ہر جگہ نظر انداز کریں
+@id	ui.spelling_ignored	{word} کو نظر انداز کیا جا رہا ہے
+@id	ui.spelling_no_dictionary	اس کمپیوٹر پر {language} کی کوئی لغت نہیں، اس لیے ہجے چیک نہیں کیے جاتے۔
+@id	ui.spelling_no_suggestions	کوئی تجویز نہیں
+@id	ui.spelling_none	{language} میں ہجے کی کوئی غلطی نہیں ملی۔
+@id	ui.spelling_not_checked	{language} کے ہجے چیک نہیں کیے جاتے، کیونکہ یہ الفاظ کے درمیان وقفوں کے بغیر لکھی جاتی ہے۔
+@id	ui.spelling_not_in_dictionary	لغت میں نہیں:
+@id	ui.spelling_other_script	دوسرے رسم الخط کے الفاظ {language} کے مطابق چیک نہیں کیے جاتے: {count}
+@id	ui.spelling_page_locked	یہ صفحہ یہاں تبدیل نہیں کیا جا سکتا
+@id	ui.spelling_suggestions	تجاویز:
+@id	ui.spelling_word_moved	چیک کیے جانے کے بعد یہ لفظ تبدیل ہو گیا ہے؛ دوبارہ چیک کریں
+@id	ui.thesaurus	تھیسارس
+@id	ui.thesaurus_tip	کرسر والے لفظ کے لیے دوسرے الفاظ تلاش کریں (Shift+F7)
+@id	ui.thesaurus_close_tip	تھیسارس بند کریں
+@id	ui.thesaurus_found	{word}: {count} معنی
+@id	ui.thesaurus_how_to_add	اس زبان کا MyThes تھیسارس (th_*_v2.dat) اپنے لغات کے فولڈر میں رکھیں۔
+@id	ui.thesaurus_insert	درج کریں
+@id	ui.thesaurus_insert_word	صفحے کے لفظ کی جگہ {word} درج کریں
+@id	ui.thesaurus_look_up	دیکھیں
+@id	ui.thesaurus_look_up_word	{word} دیکھیں
+@id	ui.thesaurus_none	اس کمپیوٹر پر {language} کا کوئی تھیسارس نہیں ہے۔
+@id	ui.thesaurus_nothing	{word} کے لیے کچھ نہیں ملا
+@id	ui.thesaurus_put_caret	کرسر کسی لفظ میں رکھیں، یا اوپر کوئی لفظ لکھیں۔
+@id	ui.thesaurus_unreadable	تھیسارس پڑھا نہیں جا سکا: {why}
+@id	ui.thesaurus_word	لفظ
+@id	transcribe.title	ٹرانسکرائب کریں
+@id	transcribe.tip	مقامی آڈیو سے بنی تحریر کا جائزہ لیں اور اسے صفحے پر درج کریں
+@id	transcribe.local_requirements	NoteCraft میں Whisper اور اس کا اسپیچ ماڈل شامل ہے۔ 64 MiB تک کی WAV، FLAC، MP3 اور Ogg فائلیں اسی آلے پر رہتی ہیں۔
+@id	transcribe.bundle_missing	NoteCraft کی اس کاپی میں آف لائن ٹرانسکرپشن کی فائلیں موجود نہیں ہیں۔ مکمل ڈیسک ٹاپ پیکج استعمال کریں۔
+@id	transcribe.page_audio	اس صفحے سے منسلک آڈیو
+@id	transcribe.no_audio	اس صفحے پر کوئی معاون آڈیو منسلکہ نہیں ہے۔
+@id	transcribe.browse_audio	ایک آڈیو فائل منتخب کریں
+@id	transcribe.audio_files	آڈیو فائلیں
+@id	transcribe.language	زبان (خودکار یا زبان کا کوڈ)
+@id	transcribe.start	ٹرانسکرپشن شروع کریں
+@id	transcribe.choose_audio	پہلے ایک ریکارڈنگ منتخب کریں۔
+@id	transcribe.preparing	مقامی ریکگنائزر اور آڈیو تیار کیے جا رہے ہیں...
+@id	transcribe.recognizing	آڈیو مقامی طور پر ٹرانسکرائب کی جا رہی ہے...
+@id	transcribe.review	درج کرنے سے پہلے حصوں کا جائزہ لیں۔ آپ یہاں الفاظ درست کر سکتے ہیں۔
+@id	transcribe.time_unavailable	ٹائم اسٹیمپ دستیاب نہیں
+@id	transcribe.editable_page	تحریر درج کرنے کے لیے قابلِ ترمیم صفحہ کھولیں۔
+@id	transcribe.desktop_required	ریکارڈ شدہ آڈیو کی ٹرانسکرپشن پیکج شدہ ڈیسک ٹاپ ایپ میں دستیاب ہے۔
+@id	transcribe.no_transcript	درج کرنے کے لیے کوئی تحریر نہیں ہے۔
+@id	transcribe.invalid_path	ریکارڈنگ کا راستہ پڑھا نہیں جا سکا۔
+@id	transcribe.page_changed	منزل کا صفحہ تبدیل ہو گیا۔ تحریر درج کرنے کے لیے اس کا قابلِ ترمیم منظر کھولیں۔
+@id	transcribe.inserted	تحریر اپنے ماخذ آڈیو کے ساتھ درج کر دی گئی۔
+@id	ui.copy_link_to_paragraph	پیراگراف کا لنک کاپی کریں
+@id	ui.link_to_paragraph_copied	پیراگراف کا لنک کاپی ہو گیا
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	لنک شدہ پیراگراف اب اس صفحے پر نہیں ہے۔ صفحہ شروع سے کھولا گیا ہے۔
+@id	ui.notes_group	نوٹس
+@id	ui.linked_notes	منسلک نوٹس
+@id	ui.linked_notes_tip	کسی ویب صفحے، فائل یا آپ کے زیرِ مطالعہ صفحے سے جڑے نوٹس لکھیں، اور بعد میں ماخذ دوبارہ کھولیں
+@id	ui.linked_notes_no_source	پہلے کوئی ویب پتہ، فائل یا NoteCraft لنک ٹائپ یا پیسٹ کریں۔
+@id	ui.linked_notes_no_such_file	وہ فائل اس کمپیوٹر پر نہیں ہے۔
+@id	ui.linked_notes_no_such_page	وہ NoteCraft لنک کسی کھلی نوٹ بک کے صفحے تک نہیں لے جاتا۔
+@id	ui.linked_notes_started	منسلک نوٹس شروع ہو گئے: آپ جو لکھیں گے وہ {source} سے منسلک ہوگا
+@id	ui.linked_notes_stopped	منسلک نوٹس بند ہو گئے
+@id	ui.linked_notes_choose_file	وہ فائل منتخب کریں جس کے بارے میں آپ کے نوٹس ہیں
+@id	ui.linked_notes_linking_to	نوٹس {source} سے منسلک کیے جا رہے ہیں
+@id	ui.linked_notes_stop	منسلک نوٹس لینا بند کریں
+@id	ui.linked_notes_about	منتخب کریں کہ آپ کیا پڑھ رہے ہیں۔ منسلک نوٹس چلنے کے دوران آپ کا لکھا ہر پیراگراف اس سے منسلک ہوتا ہے، تاکہ آپ اسے یہیں سے دوبارہ کھول سکیں۔
+@id	ui.linked_notes_source_hint	ویب پتہ، فائل، یا NoteCraft لنک
+@id	ui.linked_notes_source	ماخذ
+@id	ui.linked_notes_browse	فائل براؤز کریں…
+@id	ui.linked_notes_start	منسلک نوٹس لینا شروع کریں
+@id	ui.linked_notes_on_this_page	اس صفحے پر منسلک نوٹس
+@id	ui.linked_notes_none	اس صفحے کا کوئی پیراگراف کسی ماخذ سے منسلک نہیں ہے۔
+@id	ui.linked_notes_open_source	{source} کھولیں
+@id	ui.linked_notes_open	ماخذ کھولیں
+@id	ui.linked_notes_unlink	لنک ہٹائیں
+@id	ui.section_lock_save_first	اس سیکشن کا کھلا صفحہ محفوظ نہیں ہو سکا، اس لیے سیکشن مقفل نہیں کیا گیا۔
+@id	ui.section_lock_failed	سیکشن مقفل نہیں کیا جا سکا۔
+@id	ui.section_protected	سیکشن پاس ورڈ سے محفوظ اور مقفل ہے۔
+@id	ui.section_wrong_password	یہ پاس ورڈ درست نہیں ہے۔ پاس ورڈز میں چھوٹے بڑے حروف کا فرق ہوتا ہے۔
+@id	ui.section_unlocked	سیکشن غیر مقفل ہے۔
+@id	ui.section_password_changed	سیکشن کا پاس ورڈ تبدیل کر دیا گیا ہے۔
+@id	ui.section_password_removed	سیکشن کا پاس ورڈ ہٹا دیا گیا ہے۔
+@id	ui.section_password_no_section	پہلے ایک سیکشن کھولیں۔
+@id	ui.sections_locked_after_idle	کچھ دیر کوئی سرگرمی نہ ہونے پر محفوظ سیکشنز مقفل کر دیے گئے۔
+@id	ui.password_protect_section	اس سیکشن کو پاس ورڈ سے محفوظ کریں
+@id	ui.password_protect_about	سیکشن کی ہر چیز اس پاس ورڈ سے بند کر دی جاتی ہے۔ مقفل رہنے کے دوران اس کے صفحات، تصاویر اور پچھلے ورژنز اس کمپیوٹر پر کہیں بھی، بیک اپس میں یا تلاش میں پڑھے نہیں جا سکتے۔
+@id	ui.change_section_password	پاس ورڈ تبدیل کریں
+@id	ui.change_section_password_about	موجودہ پاس ورڈ درج کریں، پھر نیا پاس ورڈ دو بار۔
+@id	ui.remove_section_password	پاس ورڈ ہٹائیں
+@id	ui.remove_section_password_about	سیکشن غیر مقفل ہو کر ایک عام سیکشن کے طور پر رکھا جاتا ہے، جو پاس ورڈ کے بغیر پڑھا جا سکتا ہے۔
+@id	ui.lock_section_left_open	محفوظ سیکشن مقفل کریں
+@id	ui.lock_section_left_open_about	پچھلی بار NoteCraft بند ہوتے وقت یہ سیکشن غیر مقفل رہ گیا تھا۔ اسے دوبارہ مقفل کرنے کے لیے اس کا پاس ورڈ درج کریں۔
+@id	ui.section_password	پاس ورڈ
+@id	ui.confirm_section_password	پاس ورڈ کی تصدیق کریں
+@id	ui.old_section_password	موجودہ پاس ورڈ
+@id	ui.new_section_password	نیا پاس ورڈ
+@id	ui.section_password_cannot_be_recovered	بھولا ہوا پاس ورڈ بازیافت نہیں کیا جا سکتا، اور اس کے بغیر سیکشن کھولا نہیں جا سکتا۔
+@id	ui.section_password_empty	پاس ورڈ درج کریں۔
+@id	ui.section_passwords_differ	پاس ورڈز مماثل نہیں ہیں۔
+@id	ui.this_section_is_password_protected	یہ سیکشن پاس ورڈ سے محفوظ ہے۔
+@id	ui.unlock_section	غیر مقفل کریں
+@id	ui.password_protect_this_section_ellipsis	اس سیکشن کو پاس ورڈ سے محفوظ کریں…
+@id	ui.lock_section	سیکشن مقفل کریں
+@id	ui.change_password_ellipsis	پاس ورڈ تبدیل کریں…
+@id	ui.remove_password_ellipsis	پاس ورڈ ہٹائیں…
+@id	ui.deleted_for_good_in_a_protected_section	اس سیکشن پر پاس ورڈ ہے، اس لیے اس سے حذف کی گئی چیز ہمیشہ کے لیے حذف ہو جاتی ہے، ری سائیکل بین میں نہیں رکھی جاتی۔
+@id	ui.section_password_button	پاس ورڈ
+@id	ui.section_password_tip	کھلے سیکشن کو پاس ورڈ سے محفوظ کریں، یا اس کا پاس ورڈ تبدیل کریں۔
+@id	ui.lock_all_sections	سب مقفل کریں
+@id	ui.lock_all_sections_tip	ہر وہ پاس ورڈ سے محفوظ سیکشن مقفل کریں جو غیر مقفل ہے۔
+@id	ui.sections_locked_n	{n} سیکشن مقفل کیا گیا۔|{n} سیکشنز مقفل کیے گئے۔
+@id	ui.review_section_group	سیکشن
+@id	ui.search_spoken_words	بولے گئے الفاظ
+@id	ui.search_spoken_words_tip	ریکارڈنگز اور ویڈیوز میں بولے گئے الفاظ بھی تلاش کریں، جو درج کریں > ٹرانسکرائب کریں سے منظور شدہ تحریروں سے لیے جاتے ہیں۔ آن کرنے تک بند رہتا ہے۔
+@id	ui.spoken_words_heading	ریکارڈنگز میں بولا گیا
+@id	ui.spoken_result_tip	صفحہ اس لائن پر کھولیں جو {recording} میں {time} پر بولی گئی
+@id	ui.spoken_result_opened	{recording} میں {time} پر بولا گیا۔ ریکارڈنگ کا لنک تحریر کے اوپر ہے۔
+@id	ui.recordings_not_searchable_n	{n} ریکارڈنگ کی وقت کے ساتھ کوئی تحریر نہیں، اس لیے اس کے الفاظ تلاش نہیں کیے جاتے۔|{n} ریکارڈنگز کی وقت کے ساتھ کوئی تحریر نہیں، اس لیے ان کے الفاظ تلاش نہیں کیے جاتے۔
+@id	ui.customize_the_ribbon_ellipsis	ربن کو کسٹمائز کریں…
+@id	ui.customize_the_ribbon_hint	اپنی سب سے زیادہ استعمال ہونے والی کمانڈز کے گروپ بنائیں، اور انہیں اپنی پسند کے ٹیبز پر رکھیں۔
+@id	ui.customize_the_ribbon	ربن کو کسٹمائز کریں
+@id	ui.customize_the_ribbon_about	آپ کے گروپس ٹیب کے اپنے گروپس کے بعد آتے ہیں۔ ہر بٹن وہی کرتا ہے جو ربن کا اپنا بٹن کرتا ہے۔ محفوظ کرنے تک کچھ تبدیل نہیں ہوتا۔
+@id	ui.ribbon_groups_saved	ربن کے گروپس محفوظ ہو گئے۔
+@id	ui.no_custom_groups_yet	ابھی آپ کا اپنا کوئی گروپ نہیں۔
+@id	ui.custom_group_commands_below	اس گروپ کی کمانڈز نیچے دکھائیں
+@id	ui.custom_group_name	گروپ کا نام
+@id	ui.custom_group_shown	دکھایا گیا
+@id	ui.remove_custom_group	یہ گروپ ہٹائیں
+@id	ui.new_custom_group	نیا گروپ
+@id	ui.new_group_name	نیا گروپ
+@id	ui.commands_in_group	{name} میں کمانڈز
+@id	ui.remove_command	یہ کمانڈ ہٹائیں
+@id	ui.add_a_command	ایک کمانڈ شامل کریں…
+@id	ui.reset_ribbon_groups	ری سیٹ کریں
+@id	ui.reset_ribbon_groups_tip	اپنے تمام گروپس ہٹائیں: ربن اپنی اصل حالت میں۔
+@id	ribbon_custom.paste	چسپاں کریں
+@id	ribbon_custom.paste_text_only	صرف متن رکھیں
+@id	ribbon_custom.clear_formatting	فارمیٹنگ صاف کریں
+@id	ribbon_custom.find_tags	ٹیگز تلاش کریں
+@id	ribbon_custom.meeting_details	میٹنگ کی تفصیلات
+@id	ribbon_custom.insert_table	جدول درج کریں
+@id	ribbon_custom.add_file	فائل
+@id	ribbon_custom.add_picture	تصویر
+@id	ribbon_custom.add_printout	پرنٹ آؤٹ
+@id	ribbon_custom.symbols	علامت
+@id	ribbon_custom.insert_space	جگہ درج کریں
+@id	ribbon_custom.spelling	ہجے
+@id	ribbon_custom.thesaurus	تھیسارس
+@id	ribbon_custom.check_accessibility	قابلِ رسائی چیک کریں
+@id	ribbon_custom.page_versions	صفحہ ورژنز
+@id	ribbon_custom.recent_edits	حالیہ ترامیم
+@id	ribbon_custom.next_unread	اگلا غیر پڑھا
+@id	ribbon_custom.find_by_author	مصنف کے لحاظ سے تلاش کریں
+@id	ribbon_custom.recycle_bin	ری سائیکل بین
+@id	ribbon_custom.quick_note	فوری نوٹ
+@id	ribbon_custom.new_window	نئی ونڈو
+@id	ribbon_custom.dock_to_desktop	ڈیسک ٹاپ پر ڈاک کریں
+@id	ribbon_custom.always_on_top	ہمیشہ اوپر
+@id	ribbon_custom.full_page	مکمل صفحہ کا منظر
+@id	ribbon_custom.immersive_reader	غوطہ زن قاری
+@id	ribbon_custom.page_templates	صفحہ ٹیمپلیٹس
+@id	ribbon_custom.send_page	صفحہ بھیجیں
+@id	ui.save_custom_groups	محفوظ کریں
+@id	ui.live_captions_tip	آپ کا مائیکروفون جو سنتا ہے اس کے کیپشنز دکھائیں، جو اسی کمپیوٹر پر پہچانے جاتے ہیں۔ جب تک آپ انہیں درج نہ کریں کچھ محفوظ نہیں رہتا۔
+@id	ui.captions_desktop_required	لائیو کیپشنز کے لیے ڈیسک ٹاپ ایپ درکار ہے: براؤزر اور Android ورژنز مائیکروفون نہیں کھول سکتے۔
+@id	ui.captions_no_recogniser	کوئی اسپیچ ریکگنائزر سیٹ اپ نہیں ہے۔ کیپشنز NoteCraft کے ساتھ آنے والا Whisper پروگرام، یا ڈکٹیشن کی سیٹنگز میں منتخب کردہ پروگرام استعمال کرتے ہیں۔
+@id	ui.captions_nothing_to_insert	درج کرنے کے لیے ابھی کوئی کیپشن نہیں ہے۔
+@id	ui.captions_finishing	مائیکروفون بند ہو گیا۔ آخری الفاظ مکمل کیے جا رہے ہیں…
+@id	ui.captions_microphone_closed	مائیکروفون بند ہے
+@id	ui.captions_opening_microphone	مائیکروفون کھولا جا رہا ہے…
+@id	ui.captions_closing_microphone	مائیکروفون بند کیا جا رہا ہے…
+@id	ui.captions_listening	مائیکروفون سن رہا ہے
+@id	ui.captions_start	شروع کریں
+@id	ui.captions_start_tip	منتخب مائیکروفون کھولیں اور جو یہ سنے اس کے کیپشن بنائیں
+@id	ui.captions_stop	روکیں
+@id	ui.captions_stop_tip	مائیکروفون ابھی بند کریں
+@id	ui.captions_default_microphone	ڈیفالٹ مائیکروفون
+@id	ui.captions_close_tip	کیپشنز بند کریں: مائیکروفون بند ہو جاتا ہے اور کیپشنز ختم ہو جاتے ہیں
+@id	ui.captions_clear	صاف کریں
+@id	ui.captions_copy	کاپی کریں
+@id	ui.captions_insert	صفحے میں درج کریں
+@id	ui.captions_insert_tip	کیپشنز کو سادہ متن کے طور پر صفحے میں کیئرٹ پر رکھیں
+@id	ui.captions_scope	کیپشنز صرف مائیکروفون سے آتے ہیں: NoteCraft یا دوسری ایپس جو آواز چلاتی ہیں اس کے کیپشن نہیں بنتے۔ الفاظ اسی کمپیوٹر پر پہچانے جاتے ہیں، کسی سروس سے نہیں، اور جب تک آپ انہیں درج نہ کریں محفوظ نہیں رہتے۔
+@id	ui.captions_problem	کیپشنز رک گئے: {problem}
+@id	ui.captions_set_up_recognition	اسپیچ ریکگنیشن سیٹ اپ کریں…
+@id	ui.captions_microphone_privacy	مائیکروفون کی رازداری کی سیٹنگز…
+@id	ui.captions_press_start	مائیکروفون جو سنتا ہے اس کے کیپشن بنانے کے لیے "شروع کریں" دبائیں۔
+@id	ui.captions_words_appear	الفاظ بولے جانے کے چند سیکنڈ بعد ظاہر ہوتے ہیں۔
+@id	ui.captions_copied	کیپشنز کاپی ہو گئے۔
+@id	ui.preview_supported_types	PDF فائلوں کے صفحات دکھائے جاتے ہیں، اور LibreOffice انسٹال ہونے پر DOCX، XLSX اور PPTX فائلوں کے بھی۔
+@id	ui.document_preview	صفحات
+@id	ui.read_only_text_extraction	دستاویز سے لیا گیا صرف پڑھنے کے لیے متن۔
+@id	ui.preview_missing_file	فائل صفحے کے فولڈر میں نہیں ہے
+@id	ui.preview_stopped	پیش نظارہ مکمل ہونے سے پہلے رک گیا
+@id	ui.preview_preparing	دستاویز تیار کی جا رہی ہے…
+@id	ui.preview_rendering	{total} میں سے صفحہ {done} رینڈر ہو رہا ہے…
+@id	ui.preview_cancel	منسوخ
+@id	ui.preview_cancelled	پیش نظارہ روک دیا گیا۔
+@id	ui.preview_try_again	دوبارہ کوشش کریں
+@id	ui.preview_failed	یہ دستاویز دکھائی نہیں جا سکتی: {why}
+@id	ui.preview_fallback	اس کا متن متن والے ٹیب میں ہے، یا اسے متعلقہ ایپ سے کھولیں۔
+@id	ui.preview_previous_page	پچھلا صفحہ
+@id	ui.preview_next_page	اگلا صفحہ
+@id	ui.preview_page_of	{pages} میں سے صفحہ {page}
+@id	ui.preview_first_pages	{total} میں سے پہلے {shown} صفحات دکھائے جا رہے ہیں۔
+@id	ui.preview_zoom_out	زوم آؤٹ
+@id	ui.preview_zoom_in	زوم ان
+@id	ui.preview_fit_width	چوڑائی کے مطابق
+@id	ui.screen_clipping	اسکرین کلپنگ
+@id	ui.screen_clipping_tip	اسکرین کا کوئی حصہ منتخب کریں اور اس کی تصویر صفحے میں رکھیں
+@id	ui.screen_clip_an_area	اسکرین کا ایک حصہ کلپ کریں
+@id	ui.screen_clip_capture_command	کیپچر کمانڈ...
+@id	ui.screen_clip_desktop_required	اسکرین کلپنگ کے لیے NoteCraft ڈیسک ٹاپ ایپ درکار ہے۔ یہاں اپنے سسٹم کے ٹول سے اسکرین شاٹ لیں، پھر Ctrl+V سے اسے صفحے میں پیسٹ کریں۔
+@id	ui.screen_clip_bad_command	اس کمانڈ میں ایک اقتباس کا نشان بند نہیں کیا گیا۔
+@id	ui.screen_clip_no_tool	NoteCraft کو اس کمپیوٹر پر کوئی اسکرین کیپچر ٹول نہیں ملا۔ GNOME Screenshot، Spectacle، grim کے ساتھ slurp، Flameshot، maim یا scrot انسٹال کریں، یا نیچے کیپچر کمانڈ ٹائپ کریں۔
+@id	ui.screen_clip_stopped	اسکرین کیپچر مکمل ہونے سے پہلے رک گیا۔
+@id	ui.screen_clip_cannot_run	{program} نہیں چلایا جا سکتا: {error}
+@id	ui.screen_clip_too_large	کلپنگ صفحے میں رکھنے کے لیے بہت بڑی ہے۔
+@id	ui.screen_clip_not_a_picture	کیپچر ٹول نے تصویر محفوظ نہیں کی: {error}
+@id	ui.screen_clip_pick_an_area	کلپ کرنے کے لیے اسکرین کا ایک حصہ منتخب کریں۔ منسوخ کرنے کے لیے کیپچر ٹول میں Escape دبائیں۔
+@id	ui.screen_clip_cancelled	اسکرین کلپنگ منسوخ کر دی گئی۔ صفحہ تبدیل نہیں ہوا۔
+@id	ui.screen_clip_timed_out	دو منٹ میں کچھ کلپ نہیں ہوا۔ صفحہ تبدیل نہیں ہوا۔
+@id	ui.screen_clip_nothing	کوئی حصہ منتخب نہیں کیا گیا۔ صفحہ تبدیل نہیں ہوا۔
+@id	ui.screen_clip_page_changed	اسکرین کلپ ہونے کے دوران صفحہ تبدیل ہو گیا، اس لیے کلپنگ درج نہیں کی گئی۔
+@id	ui.screen_clip_alt	اسکرین کلپنگ
+@id	ui.screen_clip_inserted	ایک اسکرین کلپنگ درج کی گئی ({width} بائی {height})
+@id	ui.screen_clip_waiting_for_clipboard	کلپنگ کا انتظار ہے۔ اسکرین کا ایک حصہ منتخب کریں، یا منسوخ دبائیں۔
+@id	ui.screen_clip_command_label	کیپچر کمانڈ
+@id	ui.screen_clip_system_tool	اس کمپیوٹر کا اپنا ٹول استعمال کرنے کے لیے اسے خالی چھوڑ دیں: {command}
+@id	ui.screen_clip_no_system_tool	اس کمپیوٹر پر کوئی ایسا کیپچر ٹول نہیں جسے NoteCraft جانتا ہو، اس لیے ایک کمانڈ درکار ہے۔
+@id	ui.screen_clip_command_explain	جہاں کمانڈ اپنی تصویر محفوظ کرتی ہے وہاں {file} لکھیں؛ کمانڈ ختم ہونے پر NoteCraft اسے پڑھتا ہے۔ {file} کے بغیر، NoteCraft انتظار کرتا ہے کہ کمانڈ کلپ بورڈ پر تصویر رکھے۔
+@id	ui.screen_clip_save	محفوظ کریں
+@id	ui.screen_clip_save_and_clip	محفوظ اور کلپ کریں
+@id	ui.screen_clip_command_saved	کیپچر کمانڈ محفوظ ہو گئی۔
+@id	ui.playback_pause	روکیں
+@id	ui.playback_play	چلائیں
+@id	ui.playing_recording	{name} کو {time} سے چلایا جا رہا ہے
+@id	ui.record_audio	آڈیو\nریکارڈ کریں
+@id	ui.record_audio_tip	مائیکروفون سے اس صفحے کے ساتھ ایک فائل میں ریکارڈ کریں
+@id	ui.record_video	ویڈیو ریکارڈ کریں
+@id	ui.record_video_now	کیمرے سے ویڈیو ریکارڈ کریں
+@id	ui.record_video_tip	کیمرے سے اس صفحے کے ساتھ ایک فائل میں ریکارڈ کریں
+@id	ui.recording_audio_already	آڈیو پہلے ہی ریکارڈ ہو رہی ہے۔ پہلے اسے روکیں۔
+@id	ui.recording_audio_now	آڈیو ریکارڈ ہو رہی ہے
+@id	ui.recording_audio_started	آڈیو ریکارڈ ہو رہی ہے۔ اب آپ جو نوٹس لکھیں گے وہ ریکارڈنگ کے اس لمحے سے منسلک ہوں گے۔
+@id	ui.recording_cannot_play	یہ ریکارڈنگ یہاں نہیں چلائی جا سکتی: {error}
+@id	ui.recording_cannot_start	ریکارڈنگ شروع نہیں ہو سکی: {error}
+@id	ui.recording_desktop_required	ریکارڈنگ کے لیے NoteCraft ڈیسک ٹاپ ایپ درکار ہے۔ یہاں اپنے آلے کی ایپ سے ریکارڈ کریں، پھر فائل صفحے سے منسلک کریں۔
+@id	ui.recording_missing	جس ریکارڈنگ کے دوران یہ نوٹ لکھا گیا تھا وہ اب صفحے کے ساتھ نہیں ہے۔
+@id	ui.recording_needs_an_editable_page	اس میں ریکارڈ کرنے کے لیے ایسا صفحہ کھولیں جس میں آپ ترمیم کر سکیں۔
+@id	ui.recording_nothing	کچھ ریکارڈ نہیں ہوا
+@id	ui.recording_nothing_kept	کچھ ریکارڈ نہیں ہوا، اس لیے صفحہ تبدیل نہیں ہوا: {error}
+@id	ui.recording_opening_microphone	مائیکروفون کھولا جا رہا ہے
+@id	ui.recording_pause	روکیں
+@id	ui.recording_paused	رکا ہوا
+@id	ui.recording_resume	دوبارہ شروع کریں
+@id	ui.recording_saved	{name} میں {length} ریکارڈ کیا گیا
+@id	ui.recording_saved_page_changed	{name} میں، اس کے صفحے کے ساتھ ریکارڈ کیا گیا۔ وہ صفحہ اب کھلا نہیں، اس لیے لنک شامل نہیں کیا گیا۔
+@id	ui.recording_saving	ریکارڈنگ محفوظ ہو رہی ہے
+@id	ui.recording_stop	روکیں
+@id	ui.recording_stopped_by_error	ریکارڈنگ رک گئی: {error}۔ اس سے پہلے ریکارڈ کیا گیا {length} محفوظ ہے اور صفحے میں منسلک ہے۔
+@id	ui.recording_title	ریکارڈنگ
+@id	ui.recording_untitled	ریکارڈنگ
+@id	ui.recording_video_already	ویڈیو پہلے ہی ریکارڈ ہو رہی ہے۔ پہلے اسے روکیں۔
+@id	ui.recording_video_now	ویڈیو ریکارڈ ہو رہی ہے
+@id	ui.recording_video_started	ویڈیو ریکارڈ ہو رہی ہے۔ اب آپ جو نوٹس لکھیں گے وہ ریکارڈنگ کے اس لمحے سے منسلک ہوں گے۔
+@id	ui.video_bad_command	اس کمانڈ میں ایک اقتباس کا نشان بند نہیں کیا گیا۔
+@id	ui.video_cannot_run	{program} نہیں چلایا جا سکتا: {error}
+@id	ui.video_command_explain	اس کمپیوٹر کے کیمرے اور مائیکروفون کے ساتھ FFmpeg استعمال کرنے کے لیے اسے خالی چھوڑ دیں۔ جہاں کمانڈ ویڈیو محفوظ کرتی ہے وہاں {file} لکھیں؛ "روکیں" دبانے پر NoteCraft کمانڈ روک دیتا ہے۔
+@id	ui.video_command_label	ریکارڈنگ کمانڈ
+@id	ui.video_command_needs_file	کمانڈ میں اس جگہ {file} ہونا ضروری ہے جہاں وہ ویڈیو محفوظ کرتی ہے۔
+@id	ui.video_command_save	محفوظ کریں
+@id	ui.video_command_save_and_record	محفوظ اور ریکارڈ کریں
+@id	ui.video_command_saved	ریکارڈنگ کمانڈ محفوظ ہو گئی۔
+@id	ui.video_join_failed	FFmpeg ریکارڈ شدہ حصوں کو جوڑ نہیں سکا۔
+@id	ui.video_no_camera	کوئی کیمرا نہیں ملا۔
+@id	ui.online_picture_title	آن لائن تصویر
+@id	ui.online_picture_address	تصویر کا ویب پتہ
+@id	ui.online_picture_bad_address	یہ ایسا ویب پتہ نہیں جہاں سے تصویر آ سکے۔ یہ https:// سے شروع ہوتا ہے اور کسی سائٹ کا نام رکھتا ہے۔
+@id	ui.online_picture_explain	جب آپ "درج کریں" دباتے ہیں تو NoteCraft تصویر ایک بار حاصل کرتا ہے، اور اس کی کاپی صفحے کے ساتھ رکھتا ہے، تاکہ اس کے بعد صفحہ آف لائن کھلے۔
+@id	ui.online_picture_fetching	تصویر حاصل کی جا رہی ہے...
+@id	ui.online_picture_failed	تصویر حاصل نہیں کی جا سکی: {why}
+@id	ui.online_picture_not_a_picture	یہ پتہ ایسی تصویر نہیں جسے NoteCraft دکھا سکے (PNG، JPEG، GIF، WebP، BMP، SVG یا JPEG XL)۔
+@id	ui.online_picture_too_large	یہ تصویر 40 MB سے بڑی ہے، اس لیے درج نہیں کی گئی۔
+@id	ui.camera_picture_taking	کیمرے سے تصویر لی جا رہی ہے...
+@id	ui.camera_picture_no_ffmpeg	"کیمرے سے" تصویر FFmpeg کے ذریعے لیتا ہے، جو انسٹال نہیں ہے۔ FFmpeg انسٹال کریں، یا اپنی کیمرا ایپ سے تصویر لے کر "فائل سے" استعمال کریں۔
+@id	ui.camera_picture_failed	کیمرے نے تصویر نہیں لی: {why}
+@id	ui.picture_on_its_way	ایک تصویر پہلے ہی صفحے میں آ رہی ہے۔
+@id	ui.picture_not_inserted	تصویر درج نہیں کی گئی۔
+@id	ui.picture_source_desktop_required	یہاں اپنے آلے کی ایپس سے تصویر لیں یا محفوظ کریں، پھر تصاویر > فائل سے استعمال کریں۔
+@id	ui.translate	ترجمہ کریں
+@id	ui.translate_tip	منتخب الفاظ، یا پورے صفحے کا کسی اور زبان میں ترجمہ کریں۔ جب تک آپ ترجمے کی سروس منتخب کر کے "ترجمہ کریں" نہ دبائیں، کچھ نہیں بھیجا جاتا۔
+@id	ui.translate_selection	انتخاب کا ترجمہ کریں
+@id	ui.translate_page	صفحے کا ترجمہ کریں
+@id	ui.translate_title_selection	منتخب الفاظ کا ترجمہ کریں
+@id	ui.translate_title_paragraph	اس پیراگراف کا ترجمہ کریں
+@id	ui.translate_title_page	اس صفحے کا ترجمہ کریں
+@id	ui.translate_into	اس زبان میں
+@id	ui.translate_service	ترجمے کی سروس
+@id	ui.translate_service_hint	مثلاً https://translate.example.org
+@id	ui.translate_key	کلید، اگر سروس مانگے
+@id	ui.translate_no_service	NoteCraft کی اپنی کوئی ترجمے کی سروس نہیں ہے۔ LibreTranslate کی طرح کام کرنے والی کسی سروس کا پتہ ٹائپ کریں: کوئی عوامی سروس، یا جو آپ خود چلاتے ہوں۔
+@id	ui.translate_service_bad	یہ ایسا پتہ نہیں جس پر الفاظ بھیجے جا سکیں۔ https:// استعمال کریں، یا اس کمپیوٹر پر چلنے والی سروس کے لیے http://۔
+@id	ui.translate_will_send	"ترجمہ کریں" دبانے سے یہ الفاظ {host} کو بھیجے جاتے ہیں، اور کہیں اور نہیں۔ جب تک آپ یہ نہ چنیں کہ ترجمے کا کیا کرنا ہے، کچھ تبدیل نہیں ہوتا۔
+@id	ui.translate_send	{host} کو بھیجیں اور ترجمہ کریں
+@id	ui.translate_busy	ترجمہ ہو رہا ہے...
+@id	ui.translate_preview	ترجمہ
+@id	ui.translate_replace	انتخاب کی جگہ رکھیں
+@id	ui.translate_insert_below	نیچے درج کریں
+@id	ui.translate_copy	کاپی کریں
+@id	ui.translate_make_page	ترجمہ شدہ صفحہ بنائیں
+@id	ui.translate_page_note	اس سیکشن میں صفحے کی ایک کاپی منتخب زبان میں بنائی جاتی ہے۔ یہ صفحہ جوں کا توں رہتا ہے۔
+@id	ui.translate_nothing	یہاں ترجمہ کرنے کے لیے کوئی الفاظ نہیں ہیں۔
+@id	ui.translate_service_said	ترجمے کی سروس نے کہا: {why}
+@id	ui.translate_service_odd_answer	ترجمے کی سروس نے ترجمے کے بجائے کچھ اور جواب دیا۔
+@id	ui.translate_service_unreached	ترجمے کی سروس تک رسائی نہیں ہو سکی: {why}
+@id	ui.translate_desktop_required	ترجمہ NoteCraft کے ڈیسک ٹاپ ورژن میں دستیاب ہے۔
+@id	ui.translate_page_made	"{title}" بنایا گیا، جو صفحے کی ترجمہ شدہ کاپی ہے۔
+@id	ui.translate_copied	ترجمہ کلپ بورڈ پر ہے۔
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	پیراگراف کی جگہ رکھیں
+@id	ui.translation_group	ترجمہ
+@id	ui.video_player	ویڈیو
+@id	ui.video_player_waits	ویڈیو یہاں چلانے کے لیے "چلائیں" دبائیں۔ تب تک کچھ نہیں پڑھا جاتا۔
+@id	ui.video_player_web_waits	{host} سے ویڈیو یہاں چلانے کے لیے "چلائیں" دبائیں۔ تب تک کچھ حاصل نہیں کیا جاتا۔
+@id	ui.video_player_position	ویڈیو کہاں تک پہنچی ہے۔ کسی اور لمحے پر جانے کے لیے ڈریگ کریں۔
+@id	ui.video_player_silent	کوئی آواز نہیں: ویڈیو میں آواز نہیں، یا FFplay، جو FFmpeg کے ساتھ آتا ہے، نہیں ملا۔
+@id	ui.video_player_outside	NoteCraft سے باہر کھولیں
+@id	ui.video_player_needs_ffmpeg	NoteCraft میں ویڈیو چلانے کے لیے FFmpeg درکار ہے، جو انسٹال نہیں ہے۔ FFmpeg انسٹال کریں، یا ویڈیو NoteCraft سے باہر کھولیں۔
+@id	ui.video_player_unreadable	FFmpeg یہ ویڈیو پڑھ نہیں سکا۔
+@id	ui.video_no_recorder	NoteCraft ویڈیو FFmpeg سے ریکارڈ کرتا ہے، جو انسٹال نہیں ہے۔ FFmpeg انسٹال کریں، یا نیچے ریکارڈنگ کمانڈ ٹائپ کریں۔
+@id	ui.video_recorder_stopped	ویڈیو ریکارڈر خود بخود رک گیا۔
+@id	ui.video_recording_command	ریکارڈنگ کمانڈ...
+@id	ui.ink_to_text	سیاہی سے متن
+@id	ui.ink_to_text_2	سیاہی\nسے متن
+@id	ui.ink_to_text_tip	اٹھائی گئی ہاتھ کی لکھائی کو قابلِ ترمیم متن میں بدلیں۔ پہلے آپ متن چیک کرتے ہیں؛ درج کرنے تک سیاہی برقرار رہتی ہے۔
+@id	ui.ink_to_text_insert	متن درج کریں
+@id	ui.ink_to_text_review	متن چیک کر کے درست کریں، یا ہاتھ کی لکھائی میں جو لکھا ہے وہ ٹائپ کریں۔ متن درج کرنے تک سیاہی جوں کی توں رہتی ہے۔
+@id	ui.ink_to_text_none_found	اس ہاتھ کی لکھائی میں کوئی متن نہیں پہچانا گیا۔
+@id	ui.ink_to_text_language	اسی کمپیوٹر پر لاطینی حروف تہجی میں ہاتھ کی لکھائی پڑھتا ہے، جیسے انگریزی، فرانسیسی یا ہسپانوی۔ کچھ بھی اپ لوڈ نہیں ہوتا۔
+@id	ui.ink_to_text_no_writing	پڑھنے کے لیے کوئی ہاتھ کی لکھائی نہیں: ہائی لائٹر کو تحریر کے طور پر نہیں پڑھا جاتا۔
+@id	ui.ink_to_text_pick_up_first	پہلے منتخب کریں یا لاسو سلیکٹ سے ہاتھ کی لکھائی اٹھائیں، پھر "سیاہی سے متن" منتخب کریں۔
+@id	ui.ink_to_text_inserted	ہاتھ کی لکھائی اب متن ہے۔ واپس لیں سے سیاہی واپس آ جاتی ہے۔
+@id	ui.ink_to_text_cannot_draw	ہاتھ کی لکھائی پڑھنے کے لیے تیار نہیں کی جا سکی: {error}
+@id	ui.ink_to_math	سیاہی سے ریاضی
+@id	ui.ink_to_math_2	سیاہی\nسے ریاضی
+@id	ui.ink_to_math_tip	اٹھائی گئی ہاتھ سے لکھی مساوات کو قابلِ ترمیم مساوات میں بدلیں۔ پہلے آپ اسے چیک اور درست کرتے ہیں؛ درج کرنے تک سیاہی برقرار رہتی ہے۔
+@id	ui.ink_to_math_insert	مساوات درج کریں
+@id	ui.ink_to_math_review	TeX میں لکھی مساوات چیک کریں اور غلط پڑھی گئی کوئی علامت درست کریں، یا اسے ٹائپ کریں۔ مساوات درج کرنے تک سیاہی جوں کی توں رہتی ہے۔
+@id	ui.ink_to_math_preview	یہ ایسی دکھائی دے گی:
+@id	ui.ink_to_math_nothing_yet	اسے یہاں دیکھنے کے لیے اوپر مساوات ٹائپ کریں۔
+@id	ui.ink_to_math_inserted	ہاتھ کی لکھائی اب مساوات ہے۔ واپس لیں سے سیاہی واپس آ جاتی ہے۔
+@id	ui.ink_to_math_language	اسی کمپیوٹر پر ہاتھ سے لکھے حروف، ہندسے اور علامات پڑھتا ہے۔ کسور، جذر اور دوسری ترتیبیں TeX میں لکھیں۔ کچھ بھی اپ لوڈ نہیں ہوتا۔
+@id	ui.attach_page_changed	فائل شامل ہونے سے پہلے کوئی اور صفحہ کھول دیا گیا۔ صفحہ کھولیں اور فائل دوبارہ شامل کریں۔
+@id	ui.search_in_handwriting	ہاتھ کی لکھائی میں: {words}
 @id	ui.browse_new_folder	نیا فولڈر
 @id	ui.page_menu_date_and_time	تاریخ اور وقت
 @id	ui.page_menu_attach_a_file	فائل منسلک کریں
@@ -849,3 +2305,20 @@
 @id	ui.date_time_format_invalid	غلط وضع
 @id	ui.date_time_format_save	وضعیں محفوظ کریں
 @id	ui.date_time_formats	تاریخ اور وقت کی وضعیں
+@id	ui.save_pens_for_other_devices	دوسرے آلات کے لیے قلم محفوظ کریں
+@id	ui.load_saved_pens	محفوظ کردہ قلم لوڈ کریں
+@id	ui.saved_the_pens_to_the_notebooks_folder	قلم نوٹ بکس فولڈر میں محفوظ کر دیے گئے۔
+@id	ui.loaded_the_pens_from_the_notebooks_folder	قلم نوٹ بکس فولڈر سے لوڈ کر دیے گئے۔
+@id	ui.the_pens_could_not_be_saved	قلم محفوظ نہیں کیے جا سکے: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	نوٹ بکس فولڈر میں کوئی قلم محفوظ نہیں ہے۔
+@id	ui.the_saved_pens_could_not_be_read	محفوظ کردہ قلم پڑھے نہیں جا سکے، اس لیے آپ کے قلم تبدیل نہیں ہوئے۔
+@id	ui.save_pens_tip	آپ کے قلم نوٹ بکس فولڈر میں رکھتا ہے، تاکہ ہم آہنگ فولڈر انہیں آپ کے دوسرے آلات تک لے جائے
+@id	ui.load_saved_pens_tip	آپ کے قلموں کی جگہ نوٹ بکس فولڈر میں محفوظ کردہ قلم رکھتا ہے
+@id	ui.cloud_storage	کلاؤڈ اسٹوریج
+@id	ui.cloud_storage_explainer	کلاؤڈ فولڈر میں رکھی گئی نوٹ بک اس فراہم کنندہ کی اپنی ایپ سے ہم آہنگ ہوتی ہے، اور اسی فولڈر والا ہر آلہ اسے کھول سکتا ہے۔ NoteCraft OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud اور iCloud Drive تلاش کرتا ہے۔
+@id	ui.no_cloud_folder_found	اس کمپیوٹر پر کوئی کلاؤڈ فولڈر نہیں ملا۔ فراہم کنندہ کی ڈیسک ٹاپ ایپ انسٹال کریں، یا کوئی بھی ایسا فولڈر براؤز کریں جس پر آپ کا ہم آہنگی ٹول نظر رکھتا ہو۔
+@id	ui.new_notebook_in_name	{name} میں نئی نوٹ بک
+@id	ui.open_from_name	{name} سے کھولیں
+@id	ui.stored_in_name	{name} میں محفوظ
+@id	ui.cloud_notebooks_info	کلاؤڈ فولڈر (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) میں رکھی گئی نوٹ بک اس فراہم کنندہ کی ایپ سے ہم آہنگ ہوتی ہے۔ NoteCraft خود کبھی کچھ اپ لوڈ نہیں کرتا۔
+@id	ui.new_notebook_goes_in_folder	نوٹ بک {folder} میں بنائی جاتی ہے۔

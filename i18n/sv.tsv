@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	{n} anteckningsbok öppnad|{n} anteckningsböcker öppnade
 @plural	{n} notebook|{n} notebooks	{n} anteckningsbok|{n} anteckningsböcker
 @plural	{n} stroke|{n} strokes	{n} streck|{n} streck
+@plural	Locked {n} section.|Locked {n} sections.	{n} avsnitt låstes.|{n} avsnitt låstes.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} inspelning saknar tidsatt transkription, så dess ord genomsöks inte.|{n} inspelningar saknar tidsatt transkription, så deras ord genomsöks inte.
 @id	language.name	Svenska
 @id	product.about	NoteCraft är ett projekt skrivet helt i Rust som utvecklas öppet från originell, självständigt skriven kod och offentlig dokumentation. Målet är att förena OneNotes välbekanta organisation med lokala, portabla filer som du kan granska, säkerhetskopiera och synkronisera med de tjänster och verktyg du väljer.
 @id	product.long_description	NoteCraft är en öppen källkods-, clean room-återskapning av anteckningsboksupplevelsen i OneNote. Anteckningsböcker, avsnitt, sidor, bilder och bifogade filer sparas som vanliga mappar och filer på din enhet. Du väljer själv hur de synkroniseras och säkerhetskopieras, med verktyg du redan litar på, utan någon NoteCraft-server eller något konto.
@@ -20,6 +22,7 @@
 @id	ui.a_mermaid_diagram_kept_as_its_source	Ett Mermaid-diagram, sparat som källkod
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	En ny anteckningsbok är en mapp i {folder}, med ett avsnitt och en sida i.
 @id	ui.a_new_page_in_this_section	En ny sida i det här avsnittet
+@id	ui.a_new_section_in_the_chosen_notebook	Ett nytt avsnitt i den valda anteckningsboken
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	Ett nytt kalkylblad bredvid sidan, öppnat i GridCraft
 @id	ui.a_numbered_list	En numrerad lista
 @id	ui.a_page_here	En sida här
@@ -49,6 +52,73 @@
 @id	ui.added_a_link_to_name_at_the_end_of_the_page	Lade till en länk till {name} i slutet av sidan
 @id	ui.added_a_tool	Lade till en {tool}
 @id	ui.address	Adress
+@id	ui.all_backups	Alla säkerhetskopior
+@id	ui.android_no_file_picker	Android kan inte visa den här fildialogrutan ännu. Anteckningsböckerna finns i Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
+@id	ui.browse_access_note	Android har ännu inte gett NoteCraft åtkomst till telefonens delade lagring, så bara NoteCrafts egna mappar kan läsas. Tillåt "Åtkomst till alla filer" för att öppna anteckningsböcker som finns var som helst, till exempel i en synkroniserad mapp.
+@id	ui.browse_allow_access	Tillåt åtkomst…
+@id	ui.browse_empty	Ingenting här.
+@id	ui.browse_place_notebooks	Anteckningsböcker
+@id	ui.browse_place_other	Lagring: {name}
+@id	ui.browse_place_phone	Telefonens lagring
+@id	ui.browse_unreadable	Det går inte att läsa den här mappen: {error}
+@id	ui.browse_up	Upp
+@id	ui.browse_use_this_folder	Använd den här mappen
+@id	ui.show_the_whole_message	Visa hela meddelandet
+@id	ui.back_up_automatically	Säkerhetskopiera automatiskt
+@id	ui.back_up_now	Säkerhetskopiera nu
+@id	ui.backed_up_n_notebooks	{n} anteckningsbok/anteckningsböcker säkerhetskopierades.
+@id	ui.backed_up_n_notebooks_failed	{n} anteckningsbok/anteckningsböcker säkerhetskopierades. Vissa kunde inte säkerhetskopieras: {why}
+@id	ui.backed_up_old_ones_not_removed	{n} anteckningsbok/anteckningsböcker säkerhetskopierades, men gamla säkerhetskopior kunde inte tas bort: {why}
+@id	ui.backing_up	Säkerhetskopierar...
+@id	ui.backup_choose_a_folder_first	Välj först en mapp för säkerhetskopior. Ingenting säkerhetskopieras förrän du gör det.
+@id	ui.backup_detail	{when}. Sidor: {pages}. Storlek: {size}.
+@id	ui.backup_every_hours	Med så här många timmars mellanrum:
+@id	ui.backup_folder	Var säkerhetskopiorna sparas
+@id	ui.backup_keep	Antal säkerhetskopior som sparas av varje anteckningsbok:
+@id	ui.backup_page_not_saved	Den öppna sidan kunde inte sparas, så ingenting säkerhetskopierades. Spara den och säkerhetskopiera sedan igen.
+@id	ui.backup_restored_a_copy	En kopia återställdes: {path}
+@id	ui.backups	Säkerhetskopior
+@id	ui.backups_back_to_info	Tillbaka till Info
+@id	ui.backups_explainer	En säkerhetskopia är en kopia av en hel anteckningsbok: dess sidor i båda formaten, deras filer, pennanteckningar och sparade versioner. Säkerhetskopiorna sparas i en mapp du väljer, och de äldsta tas bort när det finns fler än du vill behålla. En återställning skapar en kopia bredvid dina anteckningar. Den skriver aldrig över dem.
+@id	ui.backups_info_explainer	Spara daterade kopior av dina anteckningsböcker i en mapp du väljer, och kopiera tillbaka sidor eller avsnitt från dem.
+@id	ui.backups_not_in_the_browser	Säkerhetskopior skapas av skrivbordsappen. I webbläsaren sparar du i stället dina anteckningar med Exportera.
+@id	ui.block_emoji_clear_search	Rensa
+@id	ui.block_emoji_no_matches	Inga emojier matchar.
+@id	ui.block_emoji_search	Sök efter emoji
+@id	ui.choose_the_backup_folder	Välj mapp för säkerhetskopior
+@id	ui.look_inside_title	Titta i {title}
+@id	ui.open_backups	Öppna säkerhetskopior
+@id	ui.restore_a_copy	Återställ en kopia
+@id	ui.restore_a_copy_explainer	Återställ en kopia lägger tillbaka sidan, avsnittet eller gruppen i anteckningsboken den kom från, sist på sin gamla plats. Det som finns där nu ändras inte. Ett avsnitt eller en grupp får säkerhetskopians datum i sin rubrik.
+@id	ui.restore_a_copy_of_title	Kopiera tillbaka {title} till anteckningsboken
+@id	ui.restore_as_a_new_notebook	Återställ som en ny anteckningsbok
+@id	ui.choose_the_folder_for_the_task	Välj mapp för uppgiftsfilen
+@id	ui.follow_up_task	Uppföljningsuppgift
+@id	ui.follow_up_task_due	Förfaller
+@id	ui.follow_up_task_explainer	Uppgiften hamnar i din uppgiftslista som en kalenderuppgiftsfil (.ics), med en länk tillbaka till den här sidan. NoteCraft loggar inte in någonstans och skickar ingenting. Kontrollera den först. Sidan och dess Att göra-taggar ändras inte.
+@id	ui.follow_up_task_tip	Skapa en uppgift av de markerade orden, med en förfallodag och en länk tillbaka till den här sidan. Du ser den innan den skickas någonstans.
+@id	ui.follow_up_task_title	Uppföljningsuppgift
+@id	ui.task_due	Förfaller
+@id	ui.task_due_custom	Välj en dag...
+@id	ui.task_due_next_week	Nästa vecka
+@id	ui.task_due_no_date	Inget datum
+@id	ui.task_due_not_a_day	Skriv dagen som år-månad-dag, till exempel 2026-12-04, eller lämna fältet tomt för inget datum.
+@id	ui.task_due_this_week	Den här veckan
+@id	ui.task_due_today	I dag
+@id	ui.task_due_tomorrow	I morgon
+@id	ui.task_link_back	Länk tillbaka till den här sidan
+@id	ui.task_notes	Anteckningar
+@id	ui.task_open_in_task_list	Öppna i uppgiftslistan
+@id	ui.task_opened_in_task_list	Uppgiften öppnades i din uppgiftslista. Spara den där för att behålla den.
+@id	ui.task_save_file	Spara som fil...
+@id	ui.task_saved_in_path	Uppgiftsfilen sparades: {path}
+@id	ui.task_saved_not_opened	Uppgiftsfilen sparades ({path}) men kunde inte öppnas: {why}
+@id	ui.task_title	Uppgift
+@id	ui.the_line_changed_put_the_link_in_again	Raden har ändrats; lägg in länken igen
+@id	ui.select_words_in_one_line_for_a_link	Markera ord på en rad för en länk
+@id	ui.that_address_cannot_be_used_for_a_link	Den adressen kan inte användas för en länk
+@id	ui.remove_link	Ta bort länk
+@id	ui.text_to_display	Text som visas
 @id	ui.alignment	Justering
 @id	ui.alignment_and_direction	Justering och riktning
 @id	ui.alignment_and_which_way_this_paragraph_reads	Justering, och åt vilket håll stycket läses
@@ -72,6 +142,65 @@
 @id	ui.back_to_the_page_before_alt_left	Tillbaka till föregående sida (Alt+Vänsterpil)
 @id	ui.basic_text	Grundläggande text
 @id	ui.font_size	Teckenstorlek
+@id	ui.font_size_box	Teckenstorlek
+@id	ui.font_family	Teckensnitt
+@id	ui.font_family_box	Teckensnittsnamn
+@id	ui.recent_fonts	Senast använda teckensnitt
+@id	ui.all_fonts	Alla teckensnitt
+@id	ui.font_missing	Det här teckensnittet är inte installerat. Sidan visar ett reservteckensnitt.
+@id	ui.font_add_none	Inget teckensnitt lades till.
+@id	ui.script_latin	Latinskt
+@id	ui.script_greek	Grekiskt
+@id	ui.script_cyrillic	Kyrilliskt
+@id	ui.script_arabic	Arabiskt
+@id	ui.script_hebrew	Hebreiskt
+@id	ui.script_devanagari	Devanagari
+@id	ui.script_thai	Thailändskt
+@id	ui.script_han	Kinesiskt
+@id	ui.script_kana	Japanskt
+@id	ui.script_hangul	Koreanskt
+@id	ui.script_other	Andra skriftsystem
+@id	ui.add_font	Lägg till teckensnitt…
+@id	ui.add_font_dialog_title	Välj teckensnittsfiler att lägga till
+@id	ui.font_files_filter	Teckensnittsfiler
+@id	ui.pick_date	Välj ett datum
+@id	ui.pick_time	Välj en tid
+@id	ui.am	FM
+@id	ui.pm	EM
+@id	ui.pick_date_and_time	Välj datum och tid
+@id	ui.there_are_no_backups_yet	Det finns inga säkerhetskopior i den här mappen ännu.
+@id	ui.this_backup_has_no_sections_or_pages	Den här säkerhetskopian har inga avsnitt eller sidor.
+@id	ui.title_as_it_was_on_when	{title}, som den var {when}
+@id	ui.today	I dag
+@id	ui.month_1	januari
+@id	ui.month_2	februari
+@id	ui.month_3	mars
+@id	ui.month_4	april
+@id	ui.month_5	maj
+@id	ui.month_6	juni
+@id	ui.month_7	juli
+@id	ui.month_8	augusti
+@id	ui.month_9	september
+@id	ui.month_10	oktober
+@id	ui.month_11	november
+@id	ui.month_12	december
+@id	ui.weekday_short_0	Sö
+@id	ui.weekday_short_1	Må
+@id	ui.weekday_short_2	Ti
+@id	ui.weekday_short_3	On
+@id	ui.weekday_short_4	To
+@id	ui.weekday_short_5	Fr
+@id	ui.weekday_short_6	Lö
+@id	ui.loading_fonts	Läser in teckensnitt...
+@id	ui.page_on_its_way	Öppnar "{page}": dess filer hämtas fortfarande från den synkroniserade mappen.
+@id	ui.loading_picture	Läser in bild...
+@id	ui.mixed	Blandat
+@id	ui.font_catalog_unavailable	Det gick inte att lista installerade teckensnitt på den här enheten.
+@id	ui.underline	Understrykning
+@id	ui.subscript	Nedsänkt
+@id	ui.superscript	Upphöjt
+@id	ui.inline_mark_whole_line	Den här formateringen är inte tillgänglig för den här markeringen eller markörpositionen ännu. Markera en hel rad i stället.
+@id	ui.fonts_unavailable	De här teckensnitten kunde inte läsas in; reservteckensnitt visas: {fonts}
 @id	ui.select_text_before_changing_font_size	Markera text innan du ändrar teckenstorleken.
 @id	ui.black	svart
 @id	ui.blue	blå
@@ -88,6 +217,7 @@
 @id	ui.cancel_import	Avbryt import
 @id	ui.cannot_open_gridcraft_error	Det gick inte att öppna GridCraft: {error}
 @id	ui.cannot_open_the_table_in_gridcraft_error	Det gick inte att öppna tabellen i GridCraft: {error}
+@id	ui.cannot_read_the_picture_error	Det går inte att läsa bilden: {error}
 @id	ui.cannot_save_the_pasted_picture_error	Det gick inte att spara den inklistrade bilden: {error}
 @id	ui.cannot_write_name_error	Det gick inte att skriva {name}: {error}
 @id	ui.cannot_write_the_drawing_error	Det gick inte att skriva ritningen: {error}
@@ -127,6 +257,7 @@
 @id	ui.collapse	Dölj
 @id	ui.collapse_all	Dölj alla
 @id	ui.collapse_subpages	Dölj undersidor
+@id	ui.collapse_the_ribbon_ctrl_f1	Dölj menyfliksområdet (Ctrl+F1)
 @id	ui.college	Collegelinjerat
 @id	ui.college_ruled	Collegelinjerat
 @id	ui.colour	Färg
@@ -188,6 +319,8 @@
 @id	ui.delete_columns_2	Ta bort\nkolumner
 @id	ui.delete_ellipsis	Ta bort...
 @id	ui.delete_file	Ta bort fil
+@id	ui.delete_ink	Ta bort pennanteckningar
+@id	ui.delete_ink_tip	Ta bort de markerade pennanteckningarna
 @id	ui.delete_notebook	Ta bort anteckningsbok
 @id	ui.delete_notebook_2	Ta bort anteckningsbok...
 @id	ui.delete_notebook_title_and_everything_inside_it	Vill du ta bort anteckningsboken "{title}" och allt den innehåller?
@@ -253,6 +386,11 @@
 @id	ui.format_background_2	Formatera\nbakgrund
 @id	ui.format_for_this_page	Format för den här sidan
 @id	ui.format_painter	Hämta format
+@id	ui.click_in_the_words_whose_formatting_to_copy	Klicka i orden vars formatering ska kopieras
+@id	ui.pick_the_words_to_give_that_formatting	Markera orden som ska få den formateringen
+@id	ui.format_painter_keeps_painting_until_escape	Hämta format fortsätter tills du trycker på Esc
+@id	ui.format_painter_put_down	Hämta format avslutades
+@id	ui.format_painter_tip	Kopiera formateringen vid markören till nästa ord du markerar. Dubbelklicka för att fortsätta tills du trycker på Esc.
 @id	ui.forward	Framåt
 @id	ui.forward_to_the_page_after_alt_right	Framåt till nästa sida (Alt+Högerpil)
 @id	ui.fountain_pen	Reservoarpenna
@@ -273,6 +411,13 @@
 @id	ui.hide_page_title	Dölj sidrubrik
 @id	ui.hide_the_page_source	Dölj sidans källkod
 @id	ui.hide_the_page_title	Dölj sidrubriken
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	Fäst rutor mot sidans stödraster när du flyttar dem eller ändrar deras storlek. Håll ned Alt för att placera en fritt.
+@id	ui.snap_to_grid	Fäst mot stödraster
+@id	ui.sort_ascending_2	Sortera\nstigande
+@id	ui.sort_descending_2	Sortera\nfallande
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	Sortera raderna efter markörens kolumn, A till Ö och 1 till 9. Rubrikraden stannar överst.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	Sortera raderna efter markörens kolumn, Ö till A och 9 till 1. Rubrikraden stannar överst.
+@id	ui.the_rows_are_already_in_that_order	Raderna är redan i den ordningen
 @id	ui.highlight	Markera
 @id	ui.highlighter	Överstrykningspenna
 @id	ui.history	Historik
@@ -353,6 +498,8 @@
 @id	ui.make_subpage	Gör till undersida
 @id	ui.make_the_page_larger	Gör sidan större
 @id	ui.make_the_page_smaller	Gör sidan mindre
+@id	ui.making_a_printout_of_name	Skapar en utskrift av {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	Skapar en utskrift av {name}: sida {done} av {total}
 @id	ui.markdown	Markdown
 @id	ui.match_case	Matcha gemener/versaler
 @id	ui.math	Matematik
@@ -400,6 +547,7 @@
 @id	ui.new_notebook	Ny anteckningsbok
 @id	ui.new_notebook_2	Ny anteckningsbok...
 @id	ui.new_page	Ny sida
+@id	ui.new_section_button	+ Nytt avsnitt
 @id	ui.new_page_2	Ny sida...
 @id	ui.new_page_cmd_n	Ny sida (Cmd+N)
 @id	ui.new_page_ctrl_n	Ny sida (Ctrl+N)
@@ -440,6 +588,7 @@
 @id	ui.page_locked_read_only	Sidan låstes som skrivskyddad
 @id	ui.page_unlocked	Sidan låstes upp
 @id	ui.page_unlocked_reopen_to_edit	Sidan låstes upp. Öppna den igen för att redigera.
+@id	ui.notebook_details	Information om anteckningsboken
 @id	ui.notebooks_and_pages_in_their_own_columns	Anteckningsböcker och sidor i egna kolumner
 @id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	Anteckningsböcker och avsnitt i en kolumn, sidor i nästa
 @id	ui.notebooks_folder_folder	Mapp för anteckningsböcker: {folder}
@@ -531,7 +680,11 @@
 @id	ui.plain	Enkel
 @id	ui.plain_text	Oformaterad text
 @id	ui.pressure_sensitivity_now_of_100	Tryckkänslighet {now} av 100
+@id	ui.pressure_sensitivity_tip	Hur lätt pennan svarar på tryck: med högre värde ger en lätt hand mer bläck
 @id	ui.pressure_sensitivity_unavailable	Tryckkänslighet är inte tillgänglig
+@id	ui.pressure_unavailable_tip_linux	Inga tryckvärden från pennan har nått det här fönstret ännu. På Linux använder du en tryckkänslig ritplatta i en Wayland-session.
+@id	ui.pressure_unavailable_tip_other	Inga tryckvärden från pennan har nått det här fönstret ännu. Använd en tryckkänslig penna.
+@id	ui.pressure_unavailable_tip_windows	Inga tryckvärden från pennan har nått det här fönstret ännu. Använd en tryckkänslig penna med Windows Ink aktiverat.
 @id	ui.previous	Föregående
 @id	ui.previous_match_shift_enter	Föregående träff (Skift+Retur)
 @id	ui.printout_is_available_for_pdf_and_office_documents	Utskrift finns för PDF- och Office-dokument.
@@ -563,6 +716,12 @@
 @id	ui.removed_notebook_from_the_known_notebooks_list	Anteckningsboken togs bort från listan över kända anteckningsböcker
 @id	ui.rename	Byt namn
 @id	ui.rename_ellipsis	Byt namn...
+@id	ui.it_is_in_place_now	Den finns nu i {place}
+@id	ui.move_or_copy_title_to	Flytta eller kopiera "{title}" till:
+@id	ui.moved	Flyttad
+@id	ui.move	Flytta
+@id	ui.move_or_copy	Flytta eller kopiera
+@id	ui.move_or_copy_ellipsis	Flytta eller kopiera...
 @id	ui.renamed	Namnet ändrades
 @id	ui.rendered_svg_preview	Renderad SVG-förhandsgranskning
 @id	ui.repair_icon	Reparera ikon
@@ -582,11 +741,15 @@
 @id	ui.rub_out_whatever_the_pointer_passes_over	Sudda ut allt som pekaren passerar över
 @id	ui.rule_line_colour_not_built	Färg på stödlinjer (inte byggd)
 @id	ui.ruled	Linjerat
+@id	ui.save_picture_as	Spara bild som...
+@id	ui.take_out_of_box	Ta ut ur rutan
 @id	ui.save_picture_2	Spara\nbild
 @id	ui.saved	Sparad
 @id	ui.saved_copies_of_this_page	Sparade kopior av den här sidan
+@id	ui.saved_picture_as_path	Bilden sparades som: {path}
 @id	ui.saved_the_drawing_as_a_picture_path	Ritningen sparades som en bild: {path}
 @id	ui.saved_time	Sparad {time}
+@id	ui.saving	Sparar...
 @id	ui.search	Sök
 @id	ui.search_all_pages	Sök på alla sidor
 @id	ui.section	Avsnitt
@@ -615,6 +778,7 @@
 @id	ui.show_the_notebooks_folder	Visa mappen för anteckningsböcker
 @id	ui.show_the_page_at_100	Visa sidan i 100 %
 @id	ui.show_the_page_source	Visa sidans källkod
+@id	ui.show_the_ribbon_ctrl_f1	Visa menyfliksområdet (Ctrl+F1)
 @id	ui.show_the_strokes	Visa strecken
 @id	ui.size_kb	{size} kB
 @id	ui.size_pt	{size} pt
@@ -699,6 +863,8 @@
 @id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	Det gick inte att flytta detta till papperskorgen. Ingenting togs bort.
 @id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	Detta tar inte bort anteckningsböcker eller sidor. Det kan inte ångras.
 @id	ui.this_file_will_be_opened_by_its_associated_application	Den här filen öppnas av sitt associerade program.
+@id	ui.this_is_the_first_page	Det här är den första sidan
+@id	ui.this_is_the_last_page	Det här är den sista sidan
 @id	ui.this_notebook_s_recycle_bin_is_empty	Anteckningsbokens papperskorg är tom.
 @id	ui.this_page	Den här sidan
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	Sidan innehåller markering som NoteCraft inte kan redigera ännu, så den visas som den läses.
@@ -779,10 +945,54 @@
 @id	ui.welcome_notebook_add_yes	Ja, lägg till den
 @id	ui.welcome_notebook_add_no	Nej, inte nu
 @id	ui.welcome_notebook_action_failed	Det gick inte att uppdatera välkomstanteckningsboken: {error}
+@id	ui.welcome_notebook_update_title	Vill du uppdatera välkomstanteckningsboken?
+@id	ui.welcome_notebook_update_body	En ny välkomstanteckningsbok finns i den här versionen (version {version}). Din kopia har ändrats, så den ersätts om du uppdaterar.
+@id	ui.welcome_notebook_update	Uppdatera
+@id	ui.welcome_notebook_keep_mine	Behåll min
 @id	ui.welcome_wizard_back	Tillbaka
 @id	ui.welcome_wizard_finish	Slutför
 @id	ui.welcome_wizard_done_title	Tack
 @id	ui.welcome_wizard_done_body	NoteCraft är klart att använda. Dina val har sparats. Den här konfigurationen visas igen först när du återställer inställningarna.
+@id	ui.kept_in_this_tab	Sparas i den här fliken
+@id	ui.session_only_storage_notice	Anteckningar endast för sessionen: ändringar försvinner när du läser in fliken igen eller stänger den.
+@id	ui.session_storage_guard_failed	Det gick inte att aktivera en varning när fliken stängs. Kopiera dina anteckningar innan du läser in fliken igen eller stänger den.
+@id	ui.table_align_left	Vänster-\njustera
+@id	ui.table_align_left_tip	Placera orden mot cellens vänsterkant
+@id	ui.table_align_center	Centrera
+@id	ui.table_align_center_tip	Placera orden mitt i cellen
+@id	ui.table_align_right	Höger-\njustera
+@id	ui.table_align_right_tip	Placera orden mot cellens högerkant
+@id	ui.table_shading	Skuggning
+@id	ui.table_shading_tip	En färg bakom de markerade cellerna
+@id	ui.list_the_tagged_notes_and_go_to_them	Lista de taggade anteckningarna och gå till dem
+@id	ui.tags_summary	Taggsammanfattning
+@id	ui.close_the_tags_summary	Stäng taggsammanfattningen
+@id	ui.tags_look_in	Sök i
+@id	ui.tags_scope_this_page	Den här sidan
+@id	ui.tags_scope_this_section	Det här avsnittet
+@id	ui.tags_scope_this_notebook	Den här anteckningsboken
+@id	ui.tags_scope_all_notebooks	Alla anteckningsböcker
+@id	ui.tags_only_unchecked_to_do_items	Endast omarkerade Att göra-objekt
+@id	ui.refresh	Uppdatera
+@id	ui.look_again_for_tagged_notes	Sök efter taggade anteckningar igen
+@id	ui.no_tagged_notes_here	Inga taggade anteckningar här.
+@id	ui.tags_empty_line	(en tom rad)
+@id	ui.scroll_the_page_sideways	Rulla sidan i sidled
+@id	ui.collect_all	Samla\nalla
+@id	ui.collect_all_tip	Samla ihop rutorna och pennanteckningarna som har glidit isär på sidan
+@id	ui.page_templates	Sid-\nmallar
+@id	ui.page_templates_tip	Börja en ny sida från en mall, eller spara den här sidan som en mall
+@id	ui.page_templates_title	Sidmallar
+@id	ui.close_the_page_templates	Stäng sidmallarna
+@id	ui.page_templates_hint	Klicka på en mall för att lägga till en sida i det här avsnittet.
+@id	ui.add_a_page_from_this_template	Lägg till en sida i det här avsnittet från den här mallen
+@id	ui.no_saved_templates	Inga sparade mallar ännu.
+@id	ui.save_current_page_as_a_template	Spara aktuell sida som en mall:
+@id	ui.template_name	Mallnamn
+@id	ui.save_as_template	Spara som mall
+@id	ui.page_from_template	Ny sida från mallen {name}
+@id	ui.saved_as_template	Sidan sparades som mallen {name}
+@id	ui.open_a_section_first_for_a_template	Öppna ett avsnitt först: den nya sidan hamnar i det
 @id	ui.template_category_academic	Akademisk
 @id	ui.template_category_blank	Tom
 @id	ui.template_category_business	Företag
@@ -796,10 +1006,290 @@
 @id	ui.template_project_overview	Projektöversikt
 @id	ui.template_to_do_list	Att göra-lista
 @id	ui.template_weekly_planner	Veckoplanerare
+@id	ui.insert_space_tip	Dra nedåt på sidan för att lägga till utrymme, eller uppåt för att ta bort det
+@id	ui.insert_space_how	Dra nedåt där du vill ha mer utrymme, eller uppåt för att ta bort utrymme. Esc lägger undan verktyget.
+@id	ui.pen_keys_typing	Skriva (Alt+0)
+@id	ui.pen_keys_picked	Penna {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	Kalkylblad: GridCraft är inte installerat
+@id	ui.redo_stroke	Gör om\nstreck
+@id	ui.put_back_the_stroke_undo_stroke_took_back	Lägg tillbaka strecket som Ångra streck tog bort
+@id	ui.version_and_updates	Version och uppdateringar
+@id	ui.you_are_running_version	Du kör NoteCraft {version}.
+@id	ui.check_for_updates	Sök efter uppdateringar
 @id	ui.check_for_updates_hint	Söker efter en nyare version på GitHub varje gång NoteCraft startar och när du trycker på Sök efter uppdateringar. Den hämtas och installeras bara när du trycker på Uppdatera och starta om.
 @id	ui.update_check_off_at_start	Sök inte efter uppdateringar vid start
 @id	ui.update_check_not_saved	Det gick inte att spara uppdateringsinställningen: {error}
+@id	ui.open_the_releases_page	Öppna sidan med versioner
+@id	ui.update_checking	Söker efter en nyare version…
+@id	ui.update_up_to_date	NoteCraft är uppdaterat. Den senaste versionen är {version}.
+@id	ui.update_downloading_of	Hämtar NoteCraft {version}: {done} av {total} MB…
+@id	ui.update_downloading	Hämtar NoteCraft {version}: {done} MB…
+@id	ui.update_verifying	Kontrollerar hämtningen av NoteCraft {version} mot dess publicerade kontrollsumma…
+@id	ui.update_restarting	NoteCraft {version} är klart. NoteCraft stängs nu för att installera det och startar sedan igen.
+@id	ui.update_handed	NoteCraft {version} hämtades och öppnades i systemets programinstallerare.
+@id	ui.update_manual	NoteCraft {version} har släppts, men det kan inte installeras härifrån på den här datorn. Hämta det från sidan med versioner.
+@id	ui.update_manual_this_build	Den här versionen kan inte installera uppdateringar själv. Sidan med versioner har den senaste versionen.
+@id	ui.update_failed	Uppdateringen misslyckades: {reason}
+@id	ui.panning_hand_2	Panorerings-\nhand
+@id	ui.drag_to_move_around_the_page	Dra för att flytta runt på sidan
+@id	ui.insert_table	Infoga tabell
+@id	ui.insert_table_2	Infoga tabell…
+@id	ui.number_of_columns	Antal kolumner
+@id	ui.number_of_rows	Antal rader
+@id	ui.table_size_limits	Kolumner: 1 till {columns}. Rader: 1 till {rows}.
+@id	ui.delete_table_2	Ta bort\ntabell
+@id	ui.take_the_whole_table_out	Ta bort hela tabellen
+@id	ui.put_the_caret_in_a_table_first	Placera markören i en tabell först
+@id	ui.deleted_the_table	Tabellen togs bort
+@id	ui.align_left_ctrl_l	Vänsterjustera (Ctrl+L)
+@id	ui.center	Centrera
+@id	ui.align_right_ctrl_r	Högerjustera (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	Justering gäller ett stycke eller en rubrik
+@id	ui.the_paragraph_follows_its_words_again	Stycket justeras åter efter ordens läsriktning
+@id	ui.aligned_left	Vänsterjusterat
+@id	ui.centred	Centrerat
+@id	ui.aligned_right	Högerjusterat
+@id	ui.point_at_the_page_without_drawing_on_it	Peka på sidan utan att rita på den
+@id	ui.laser_pointer_put_down	Laserpekaren lades undan
+@id	ui.rule_line_colour	Färg på stödlinjer
+@id	ui.automatic_rule_lines	Automatiska linjer
+@id	ui.the_lines_are_colour	Sidans linjer är {colour}
+@id	ui.the_lines_are_the_theme_s_own_colour	Sidans linjer har temats egen färg
+@id	ui.colour_lines	Linjer i {colour}
+@id	ui.rotate_right_90	Rotera höger 90°
+@id	ui.rotate_left_90	Rotera vänster 90°
+@id	ui.flip_horizontal	Vänd vågrätt
+@id	ui.flip_vertical	Vänd lodrätt
+@id	ui.this_picture_cannot_be_turned_here	Den här bilden kan inte roteras eller vändas
+@id	ui.rotated_the_picture	Bilden roterades
+@id	ui.flipped_the_picture	Bilden vändes
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	Bilden roterades. Pennanteckningar på sidan stannar där de är
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	Bilden vändes. Pennanteckningar på sidan stannar där de är
+@id	ui.save_a_copy	Spara en kopia
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	Öppna en sida först: Spara en kopia kopierar den, dess avsnitt eller dess anteckningsbok.
+@id	ui.what_to_copy	Vad som ska kopieras
+@id	ui.this_section	Det här avsnittet
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	Kopiera till den här mappen
+@id	ui.folder	Mapp
+@id	ui.choose	Välj…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	Kopian är en egen mapp med sidfilerna, bilderna och pennanteckningarna, men utan de sparade versionerna och papperskorgen. Originalet förblir öppet och oförändrat.
+@id	ui.saved_a_copy_in_path	En kopia sparades i {path}
+@id	ui.could_not_save_the_copy_why	Det gick inte att spara kopian: {why}
+@id	ui.choose_the_folder_for_the_copy	Välj mapp för kopian
+@id	ui.this_notebook	Den här anteckningsboken
+@id	ui.save_the_copy	Spara kopian
+@id	ui.next_unread_2	Nästa\noläst
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	Gå till nästa sida som har ändrats sedan du senast läste den
+@id	ui.mark_as_read_2	Markera\nsom läst
+@id	ui.mark_as_unread_2	Markera\nsom oläst
+@id	ui.mark_this_page_as_read	Markera den här sidan som läst
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	Markera den här sidan som oläst, för att komma tillbaka till den
+@id	ui.there_are_no_unread_pages	Det finns inga olästa sidor.
+@id	ui.marked_as_read	Markerad som läst
+@id	ui.marked_as_unread	Markerad som oläst
+@id	ui.title_unread	{title}, oläst
+@id	ui.recent_edits_2	Senaste\nändringar
+@id	ui.see_the_pages_changed_lately	Visa sidorna som har ändrats nyligen
+@id	ui.recent_edits	Senaste ändringar
+@id	ui.all_open_notebooks	Alla öppna anteckningsböcker
+@id	ui.filter_by_title_section_or_notebook	Filtrera efter rubrik, avsnitt eller anteckningsbok
+@id	ui.no_pages_were_changed_in_this_time	Inga sidor ändrades under den här tiden.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	Sidan har ingen egen tidsangivelse: detta är när dess fil senast ändrades.
+@id	ui.last_7_days	Senaste 7 dagarna
+@id	ui.last_30_days	Senaste 30 dagarna
+@id	ui.all_time	Hela tiden
+@id	ui.untitled_page	Namnlös sida
+@id	ui.place_separator	›
+@id	ui.filter	Filtrera
+@id	ui.version_saved_when	Version sparad {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	En äldre version, skrivskyddad. Sidan ändras inte om du inte återställer den.
+@id	ui.this_version	Den här versionen
+@id	ui.compare_with_the_page	Jämför med sidan
+@id	ui.page_version_comparison_truncated	Endast de första 4 000 icke-tomma raderna i varje version jämförs. Det kan finnas ändringar längre ned.
+@id	ui.this_version_has_the_same_words_as_the_page	Den här versionen har samma ord som sidan.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	Rader markerade med − finns bara i den här versionen; rader markerade med + finns bara på sidan nu.
+@id	ui.restore_this_version	Återställ den här versionen
+@id	ui.back_to_the_list	Tillbaka till listan
+@id	ui.preview	Förhandsgranskning
+@id	ui.cannot_open_that_version_error	Det går inte att öppna den versionen: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	Arket som sidan är skriven för: dess storlek, hur det är vänt och dess marginaler
+@id	ui.size	Storlek
+@id	ui.auto_the_page_grows_with_what_is_on_it	Auto (sidan växer med sitt innehåll)
+@id	ui.custom_size	Anpassad storlek
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	En Auto-sida har inga kanter. Välj en storlek för att se arket och dess marginaler.
+@id	ui.width_mm	Bredd (mm)
+@id	ui.height_mm	Höjd (mm)
+@id	ui.orientation	Orientering
+@id	ui.portrait	Stående
+@id	ui.landscape	Liggande
+@id	ui.margins_mm	Marginaler (mm)
+@id	ui.top_margin_mm	Överkant
+@id	ui.bottom_margin_mm	Nederkant
+@id	ui.left_margin_mm	Vänster
+@id	ui.right_margin_mm	Höger
+@id	ui.restore_default_margins	Återställ standardmarginaler
+@id	ui.the_page_is_written_on_size_turn	Sidan är skriven på {size}, {turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	Sidan är Auto: den växer med sitt innehåll
+@id	ui.paper_letter	Letter
+@id	ui.paper_legal	Legal
+@id	ui.paper_tabloid	Tabloid
+@id	ui.paper_executive	Executive
+@id	ui.index_card_3_x_5_in	Registerkort (3 x 5 tum)
+@id	ui.index_card_4_x_6_in	Registerkort (4 x 6 tum)
+@id	ui.index_card_5_x_8_in	Registerkort (5 x 8 tum)
 @id	ui.customize_tags	Anpassa taggar...
+@id	ui.customize_tags_title	Anpassa taggar
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	Skapa egna taggar, var och en med ett namn, en symbol och en färg
+@id	ui.custom_tags_none_yet	Du har inga egna taggar ännu.
+@id	ui.custom_tags_explained	Dina taggar sparas i dina inställningar och fungerar i alla anteckningsböcker. Om du byter namn på en tagg behålls den på alla rader som har den. Om du tar bort en lämnas de raderna som de är, inklusive markörordet, så om du skapar samma tagg igen kommer den tillbaka.
+@id	ui.tag_name	Taggnamn
+@id	ui.tag_symbol_for_name	Symbol för {name}
+@id	ui.tag_colour_for_name	Färg för {name}
+@id	ui.move_name_up	Flytta upp {name}
+@id	ui.move_name_down	Flytta ned {name}
+@id	ui.remove_name	Ta bort {name}
+@id	ui.new_tag_name	Nytt taggnamn
+@id	ui.add_tag	Lägg till tagg
+@id	ui.tag_name_added	Taggen {name} lades till
+@id	ui.tag_name_removed	Taggen {name} togs bort; rader som hade den behåller sina ord
+@id	ui.the_word_written_in_the_page	Ordet som skrivs på sidan
+@id	ui.could_not_save_your_tags_error	Det gick inte att spara dina taggar: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	Hämta en färg från pennanteckningar på sidan
+@id	ui.no_ink_here	Inga pennanteckningar här
+@id	ui.the_pen_takes_colour	Pennan får färgen {colour}
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	Pipetten lades undan; pennan är som den var
+@id	ui.show_more_of_the_ribbon_to_the_left	Visa mer av menyfliksområdet till vänster
+@id	ui.show_more_of_the_ribbon_to_the_right	Visa mer av menyfliksområdet till höger
+@id	ui.paragraph_spacing_options	Alternativ för styckeavstånd…
+@id	ui.paragraph_spacing	Styckeavstånd
+@id	ui.space_before_points	Avstånd före (punkter)
+@id	ui.space_after_points	Avstånd efter (punkter)
+@id	ui.least_line_height_points	Radhöjd, minst (punkter)
+@id	ui.spacing_mixed	Blandat
+@id	ui.spacing_reset	Återställ
+@id	ui.spacing_limits	Varje värde är ett heltal i punkter från 0 till {max}. Lämna ett fält tomt för att behålla det som varje stycke har.
+@id	ui.spacing_goes_on_text	Avstånd gäller ett stycke, en rubrik, ett listobjekt eller ett citat
+@id	ui.paragraph_spacing_set	Styckeavståndet har angetts
+@id	ui.reading_the_onenote_files	Läser OneNote-filerna…
+@id	ui.the_import_stopped_unexpectedly	Importen avbröts oväntat
+@id	ui.portable_export_title	Portabel export och delning
+@id	ui.portable_export_explanation	Granska en portabel anteckningsboksmapp med det valda innehållet, dess resurser och länkade lokala sidor. Förberedelsen skickar aldrig data och ändrar aldrig källan.
+@id	ui.portable_share_fallback	Systemdelning är inte integrerad ännu. Spara exporten och dela sedan hela mappen med valfri app. En lokal sökväg ger inte fjärråtkomst. Inget konto krävs.
+@id	ui.portable_open_page	Öppna en sida för att välja dess sida, avsnitt eller anteckningsbok.
+@id	ui.portable_original_formats	Format: ursprungliga HTML-/CMGFM-filer, utan konvertering. Detta är en ögonblicksbild för export, inte Spara en kopia eller Skriv ut. Export till OneNote och PDF erbjuds inte här.
+@id	ui.portable_download_destination	Mål: webbläsarens mapp för hämtade filer. De granskade filerna paketeras som ZIP. Packa upp hela mappen innan du öppnar den i NoteCraft.
+@id	ui.portable_destination	Målmapp för export
+@id	ui.portable_no_overwrite	En ny exportmapp skapas. Befintliga filer skrivs aldrig över. Sparade versioner, papperskorgar och mallar ingår inte.
+@id	ui.portable_review	Granska export
+@id	ui.portable_cancel	Avbryt export
+@id	ui.portable_review_summary	{title} | Sidor: {pages} | Filer: {files} | Byte: {bytes}
+@id	ui.portable_dependencies	Länkat innehåll utanför det valda omfånget har tagits med. Granska de här extra filerna innan du exporterar:
+@id	ui.portable_external_links	Externa länkar bevaras. Deras innehåll hämtas inte och kan kräva en nätverksanslutning eller en annan app:
+@id	ui.portable_included_files	Filer som ingår
+@id	ui.portable_page_contents	Förhandsgranskning av sidtext
+@id	ui.portable_review_snapshot	Skrivningen använder den här granskade ögonblicksbilden, inklusive osparad sidtext. Granska igen för att ta med senare ändringar. Dela alla exporterade filer tillsammans.
+@id	ui.portable_write	Skriv granskad export
+@id	ui.portable_download_ready	Det granskade arkivet lämnades över till webbläsaren för hämtning.
+@id	ui.portable_saved	Exporten sparades i {path}
+@id	ui.portable_no_snapshot	Granska exporten innan du skriver den.
+@id	ui.portable_send_hint	Granska en portabel kopia av den här sidan innan du delar den
+@id	ui.ink_help_2	Penn-\nhjälp
+@id	ui.ink_help_tip	Öppna välkomstanteckningsbokens sida om handskrift och ritning
+@id	ui.ink_help_missing	Hjälpen för ritning finns i välkomstanteckningsboken, som inte är öppen. Lägg till den igen från frågan vid första användningen, eller öppna dess mapp från Arkiv > Öppna.
+@id	ui.online_video_2	Online-\nvideo
+@id	ui.online_video_tip	Lägg in en länk till en video på webben på sidan
+@id	ui.online_video_title	Onlinevideo
+@id	ui.online_video_address	Videoadress
+@id	ui.online_video_line	Video ({site}): {address}
+@id	ui.online_video_explain	Sidan sparar en länk. Ingenting läses in förrän du klickar på den, och då öppnas den i webbläsaren.
+@id	ui.online_video_bad_address	Klistra in adressen till en video på webben, som börjar med https://
+@id	ui.online_video_inserted	En länk till videon lades till.
+@id	ui.ruler_2	Linjal
+@id	ui.ruler_tip	Lägg en linjal på sidan: pennanteckningar som ritas längs dess kant blir raka. Dra i den för att flytta den, dra i dess runda handtag för att vrida den, eller tryck på [ och ] (med Skift, 15 grader). Tryck igen för att lägga undan den.
+@id	ui.reader_focus_off	Av
+@id	ui.reader_focus_one	1 rad
+@id	ui.reader_focus_three	3 rader
+@id	ui.reader_focus_five	5 rader
+@id	ui.reader_picture_without_description	Bild (ingen beskrivning)
+@id	ui.reader_picture_alt	Bild: {alt}
+@id	ui.reader_handwriting_not_shown	Sidan innehåller handskrift, som läsaren inte visar. Stäng läsaren för att se den.
+@id	ui.reader_text_size	Textstorlek
+@id	ui.reader_smaller	Mindre
+@id	ui.reader_larger	Större
+@id	ui.reader_smaller_text	Gör texten mindre
+@id	ui.reader_larger_text	Gör texten större
+@id	ui.reader_line_spacing	Radavstånd
+@id	ui.reader_less	Mindre
+@id	ui.reader_more	Mer
+@id	ui.reader_less_space	Mindre avstånd mellan raderna
+@id	ui.reader_more_space	Mer avstånd mellan raderna
+@id	ui.reader_line_focus	Radfokus
+@id	ui.reader_close	Stäng
+@id	ui.reader_close_tip	Tillbaka till sidan (Esc)
+@id	ui.reader_read_aloud_not_available	Uppåtpil och Nedåtpil flyttar radfokus. Uppläsning är inte byggd ännu: NoteCraft har ingen taltjänst på någon plattform.
+@id	ui.immersive_reader_tip	Läs sidan med stor, enkel text och radfokus. Sidan ändras inte.
+@id	ui.reader_open_a_page	Öppna en sida för att läsa den i Fördjupad läsare.
+@id	ui.automatic_shapes_2	Automatiska\nformer
+@id	ui.automatic_shapes_tip	När detta är på ritas en linje, rektangel, ellips eller triangel som du ritar för hand om prydligt när pennan lyfts. Ångra tar tillbaka det du ritade.
+@id	ui.automatic_shapes_on	Automatiska former är på: enkla linjer, rektanglar, ellipser och trianglar ritas om prydligt.
+@id	ui.automatic_shapes_off	Automatiska former är av.
+@id	ui.auto_switch	Byt verktyg med pennan och styrplattan
+@id	ui.auto_switch_off	Automatiskt byte är av: verktyg byts bara när du väljer dem.
+@id	ui.auto_switch_not_saved	Valet att byta verktyg med pennan och styrplattan sparades inte: {error}
+@id	ui.auto_switch_on	Automatiskt byte är på: pennan tar upp en penna, och skrivning eller styrplattan lägger undan den.
+@id	ui.auto_switch_tip	När detta är på tar en penna som rör vid sidan upp den senast använda pennan, och skrivning eller ett klick med styrplattan lägger undan den igen.
+@id	ui.draw_with_touch	Rita med pekfunktion
+@id	ui.draw_with_touch_off	Rita med pekfunktion är av: ett finger flyttar sidan, och bara en penna ritar.
+@id	ui.draw_with_touch_on	Rita med pekfunktion är på: ett finger ritar med det valda verktyget.
+@id	ui.draw_with_touch_tip	När detta är på ritar ett finger med det valda verktyget. När det är av flyttar ett finger sidan och bara en penna ritar, så en hand som vilar på skärmen lämnar inga pennanteckningar.
+@id	ui.recognised_line	Ritades som en rak linje. Ångra tar tillbaka det du ritade.
+@id	ui.recognised_rectangle	Ritades som en rektangel. Ångra tar tillbaka det du ritade.
+@id	ui.recognised_ellipse	Ritades som en ellips. Ångra tar tillbaka det du ritade.
+@id	ui.recognised_triangle	Ritades som en triangel. Ångra tar tillbaka det du ritade.
+@id	ui.ink_replay_2	Spela upp\npennanteckningar
+@id	ui.ink_replay_tip	Rita sidans pennanteckningar igen, streck för streck, i den ordning de ritades. Sidan ändras inte.
+@id	ui.ink_replay_title	Uppspelning av pennanteckningar
+@id	ui.replay_restart	Börja om
+@id	ui.replay_previous	Föregående streck
+@id	ui.replay_previous_tip	Ett streck bakåt
+@id	ui.replay_pause	Pausa
+@id	ui.replay_pause_tip	Pausa (Blanksteg)
+@id	ui.replay_play	Spela upp
+@id	ui.replay_play_tip	Spela upp (Blanksteg)
+@id	ui.replay_next	Nästa streck
+@id	ui.replay_next_tip	Ett streck framåt
+@id	ui.replay_speed	Hastighet {speed}x
+@id	ui.replay_speed_tip	Ändra hastigheten: 0,5x, 1x, 2x, 4x
+@id	ui.replay_count	{shown} av {total} streck
+@id	ui.replay_close_tip	Stoppa uppspelningen och gå tillbaka till sidan (Esc)
+@id	ui.replay_order_note	Strecken kommer tillbaka i den ordning de ritades, vart och ett i jämn hastighet: NoteCraft sparar ordningen, inte tiderna.
+@id	ui.replay_nothing_to_replay	Sidan har inga pennanteckningar att spela upp.
+@id	ui.tabs_layout_tip	Visa anteckningsbokens avsnitt som färgade flikar längst upp på sidan. Trädet finns kvar i sidopanelen.
+@id	ui.tabs_layout_on	Avsnitten visas som flikar ovanför sidan.
+@id	ui.tabs_layout_off	Avsnitten visas bara i trädet.
+@id	ui.section_group_tab	{name} (grupp)
+@id	ui.this_group_has_no_sections	Den här gruppen har inga avsnitt.
+@id	ui.this_section_has_no_pages_yet	Det här avsnittet har inga sidor ännu.
+@id	ui.colour_dark_red	Mörkröd
+@id	ui.colour_red	Röd
+@id	ui.colour_orange	Orange
+@id	ui.colour_yellow	Gul
+@id	ui.colour_light_green	Ljusgrön
+@id	ui.colour_green	Grön
+@id	ui.colour_light_blue	Ljusblå
+@id	ui.colour_blue	Blå
+@id	ui.colour_dark_blue	Mörkblå
+@id	ui.colour_purple	Lila
+@id	ui.colour_bright_green	Klargrön
+@id	ui.colour_turquoise	Turkos
+@id	ui.colour_pink	Rosa
+@id	ui.colour_gray	Grå
+@id	ui.font_colour	Teckenfärg
+@id	ui.font_colour_tip	Färglägg de markerade orden, eller det du skriver härnäst
+@id	ui.text_highlight_colour	Färg för textmarkering
+@id	ui.text_highlight_colour_tip	Markera de markerade orden med en överstrykningsfärg, eller det du skriver härnäst
+@id	ui.automatic_colour	Automatisk
 @id	ui.notebooks_folder	Mapp för anteckningsböcker
 @id	ui.notebooks_folder_hint	Anteckningsböcker som redan finns i mappen du väljer öppnas nu. Nya anteckningsböcker hamnar där från nästa start. Ingenting flyttas.
 @id	ui.change_notebooks_folder	Byt mapp för anteckningsböcker...
@@ -807,8 +1297,230 @@
 @id	ui.choose_the_notebooks_folder	Välj mapp för anteckningsböcker
 @id	ui.could_not_save_the_notebooks_folder_error	Det gick inte att spara mappen för anteckningsböcker: {error}
 @id	ui.notebooks_folder_current	NoteCraft sparar nya anteckningsböcker i {folder}.
+@id	ui.window_native_only	Fler anteckningsfönster finns i skrivbordsappen. I den här webbläsaren eller mobilappen öppnar du i stället en annan flik eller sida.
+@id	ui.window_conflict_title	Sidan har ändrats på annat håll
+@id	ui.window_conflict_detail	Dina osparade ändringar finns kvar här. Behåll dem som en ny sida, eller ignorera dem och läs in den nyare sidan igen. Lös detta innan du stänger fönstret.
+@id	ui.window_keep_copy	Behåll mina ändringar som en ny sida
+@id	ui.window_reload	Ignorera mina ändringar och läs in igen
+@id	ui.window_quick_title	Snabbanteckningar - NoteCraft
+@id	ui.window_new_tip	Öppna den aktuella sidan i ett annat fönster (Ctrl+M)
+@id	ui.window_quick_tip	Skapa en beständig snabbanteckning (Ctrl+Skift+M)
+@id	ui.window_owner_unavailable	Det här anteckningsfönstret är inte tillgängligt i renderingstråden.
 @id	ui.notebooks_folder_changed	Mappen för anteckningsböcker är nu {folder}.
 @id	ui.could_not_open_the_notebooks_folder_error	Det gick inte att öppna mappen för anteckningsböcker: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	Ett annat program har ändrat sidan. Läs in den igen och diktera sedan igen.
+@id	voice.at_the_end_of_the_page_24302b0e	i slutet av sidan
+@id	voice.at_your_cursor_e3b613bb	vid markören
+@id	voice.browse_c1b20f52	Bläddra…
+@id	voice.cannot_create_the_voice_cache_error_05777284	Det går inte att skapa röstcachen: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	Det går inte att hitta den lokala inställningsmappen.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	Det går inte att öppna mikrofoninställningarna: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	Det går inte att läsa sidan från disken. Läs in den igen och diktera sedan igen.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	Det går inte att läsa sidans källkod: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	Det går inte att fastställa röstcachen: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	Det går inte att spara dikteringsinställningarna: {error}
+@id	voice.check_your_setup_b61b421a	Kontrollera dina inställningar
+@id	voice.chinese_15dc1886	Kinesiska
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	Välj en markörposition bland styckets ord, utanför formateringsmarkeringar.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	Välj en markörposition utanför formateringsmarkeringar.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	Välj ett stycke innan du infogar.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	Välj ett stycke utan kod eller ekvationer i texten innan du dikterar.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	Välj ett program och en modell för att slutföra.
+@id	voice.choose_a_speech_model_f18c2ce5	Välj en talmodell
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	Välj taligenkänning och en modell för att börja diktera.
+@id	voice.choose_whisper_cli_db09c1c2	Välj whisper-cli
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	Klicka där orden ska placeras och välj Infoga igen.
+@id	voice.detect_automatically_25a36033	Identifiera automatiskt
+@id	voice.dictate_3eaff69c	Diktera
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	Diktera vid markören eller i slutet av sidan
+@id	voice.dictated_words_8c96e44a	Dikterade ord
+@id	voice.dictation_2a7fe421	Diktering
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	Diktering stöder för närvarande stycken, rubriker, citat och listtext.
+@id	voice.dictation_discarded_2159761f	Dikteringen ignorerades.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	Dikteringen infogades. Ctrl+Z ångrar den.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	Diktering körs på den här datorn med whisper.cpp. Välj dess program whisper-cli och en talmodell som du har hämtat. NoteCraft hämtar dem aldrig och skickar aldrig ljud någonstans.
+@id	voice.dictation_setup_6be1e51d	Dikteringsinställningar…
+@id	voice.dictation_setup_b70a0aa8	Dikteringsinställningar
+@id	voice.discard_36fff63c	Ignorera
+@id	voice.dismiss_70afe9ef	Stäng
+@id	voice.done_e9b450d1	Klar
+@id	voice.done_editing_b4938456	Klar med redigeringen
+@id	voice.dutch_334a85f1	Nederländska
+@id	voice.enter_or_shortcut_25ef81f2	Retur eller {shortcut}
+@id	voice.esc_1f7a4f9e	Esc
+@id	voice.finish_dictating_0f7d9f4b	Avsluta dikteringen
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	Avsluta dikteringen (Retur). Esc avbryter.
+@id	voice.finishing_90218af7	Avslutar…
+@id	voice.found_bbba8413	Hittades
+@id	voice.french_44389f6a	Franska
+@id	voice.german_da91388c	Tyska
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	Jag hörde dig. Starkaste ljud: {decibels} dB.
+@id	voice.insert_here_1fe34d33	Infoga här
+@id	voice.insert_on_this_page_f7f93d5b	Infoga på den här sidan
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	Infoga eller ignorera de dikterade orden först
+@id	voice.italian_485b57ad	Italienska
+@id	voice.japanese_9239c22d	Japanska
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	Placera inställningsmappen utanför anteckningsböckerna innan du aktiverar diktering.
+@id	voice.korean_dec66c5b	Koreanska
+@id	voice.language_89b86ab0	Språk
+@id	voice.listening_dc353487	Lyssnar
+@id	voice.loading_the_model_45a4f448	Läser in modellen…
+@id	voice.microphone_24280537	Mikrofon
+@id	voice.microphone_level_7b9bf79a	Mikrofonnivå
+@id	voice.microphone_settings_2a04af24	Mikrofoninställningar
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	Modeller vars namn slutar på .en förstår bara engelska.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	Inget ljud kom från mikrofonen. Kontrollera den valda mikrofonen och systemets mikrofonbehörighet.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	Inget ljud från mikrofonen ännu. Kontrollera att rätt mikrofon är vald och inte avstängd.
+@id	voice.no_speech_was_recognized_7ff9a913	Inget tal kändes igen.
+@id	voice.not_found_475c8486	Hittades inte
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft kan inte höra din mikrofon. Kontrollera att den är ansluten och inte avstängd, att rätt mikrofon är vald i Dikteringsinställningar och att {system} låter skrivbordsappar använda den.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft kunde inte spara sidan, så dikterade ord läggs inte till på den ännu.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	Öppna en sida att diktera på.
+@id	voice.open_system_microphone_settings_11e3ebb5	Öppna mikrofoninställningarna i {system}
+@id	voice.page_view_6a49efac	Sidvy
+@id	voice.portuguese_23882c57	Portugisiska
+@id	voice.preview_going_place_2eeaa180	Förhandsgranskning, placeras {place}
+@id	voice.ready_to_insert_place_7f3f4d09	Redo att infoga {place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	Igenkänningen tog för lång tid. En mindre modell, till exempel base eller tiny, är snabbare.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	Program för taligenkänning (whisper-cli)
+@id	voice.refresh_56e3badc	Uppdatera
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	Öppna appen igen för att starta en ny målsekvens.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	Gå tillbaka till sidvyn innan du dikterar.
+@id	voice.say_something_9aa1505d	Säg något…
+@id	voice.shortcut_e2012dea	Kortkommando
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	Visa orden för granskning innan de infogas
+@id	voice.spanish_8df7f1b3	Spanska
+@id	voice.speech_model_3c5f0bfe	Talmodell
+@id	voice.starting_the_microphone_26a22bd2	Startar mikrofonen…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	Växla tillbaka till sidvyn för att diktera.
+@id	voice.system_default_9d8d3808	Systemstandard
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	Tryck på {shortcut} för att börja och igen för att avsluta, eller håll ned det medan du pratar.
+@id	voice.test_microphone_49e76fed	Testa mikrofonen
+@id	voice.test_recognizer_f042c45f	Testa taligenkänningen
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	Datorn hann inte med under inspelningen. Försök igen; det hjälper att stänga upptagna appar om det fortsätter att hända.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	Utkastet som visas är inte den godkända versionen. Granska det igen innan du infogar.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	Mikrofonen skickar ljud, men det är tyst. Kontrollera avstängningsknappar och att rätt mikrofon är vald.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	Sidan ändrades medan du pratade. Klicka där orden ska placeras och välj Infoga igen.
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	Sidan eller markören ändrades, så orden placerades där markören är nu. Ctrl+Z ångrar dem.
+@id	voice.the_page_closed_fc708395	Sidan stängdes.
+@id	voice.the_paragraph_closed_868b6d17	Stycket stängdes.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	Taligenkänningen och modellen fungerar.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	Taligenkänningen är inte korrekt konfigurerad. Öppna Dikteringsinställningar för att kontrollera programmet och modellen.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	Taligenkänningen, modellen, språket, mikrofonen och kortkommandot som används för att diktera på sidor.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	Röstcachen hamnar i en anteckningsbok. Välj en lokal inställningsmapp utanför anteckningsböckerna.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	Orden är längre än 64 KiB. Korta ned dem innan du infogar.
+@id	voice.there_are_no_words_to_insert_d397d6a5	Det finns inga ord att infoga.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	Orden var avsedda för sidan "{title}"
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	Orden var avsedda för sidan "{title}". Välj Infoga på den här sidan för att placera dem här i stället.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	Orden skulle bli en sidtagg. Redigera taggmarkeringen innan du infogar.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	Den här markörpositionen kan inte bevara den befintliga texten. Klicka nedanför sidan för att lägga till orden i slutet i stället.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	Det här sidformatet kan inte bevara de här ordagranna orden ännu. Redigera skiljetecknen i utkastet, eller kopiera utkastet innan du ignorerar det.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	Sidan är skrivskyddad här, så dikteringen kan inte skriva på den.
+@id	voice.try_again_042c862e	Försök igen
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	Försök igen, lite närmare mikrofonen.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	Var du hittar whisper-cli och en modell
+@id	voice.your_system_3a1356ff	ditt system
+@id	voice.layout_would_shift	Den här infogningen skulle flytta stycke- eller tabellayouten. Infoga en rad, eller klicka nedanför sidan för att lägga till orden i slutet.
+@id	voice.target_changed_review_required	Sidan eller markören ändrades. Granska orden och välj Infoga för att använda den aktuella positionen.
+@id	voice.multiline_needs_line_end	Flera rader kräver att markören står i slutet av ett stycke. Flytta dit, eller klicka nedanför sidan för att lägga till orden i slutet.
+@id	ui.merge_cells	Sammanfoga\nceller
+@id	ui.merge_cells_tip	Gör de markerade cellerna till en cell. Deras ord behålls, i läsordning.
+@id	ui.split_cells	Dela\nceller
+@id	ui.split_cells_tip	Gör den sammanfogade cellen som markören står i till separata celler igen. Dess ord stannar i den första.
+@id	ui.pick_two_or_more_cells_to_merge	Markera två eller fler celler att sammanfoga: dra över dem först.
+@id	ui.these_cells_cannot_be_merged	De här cellerna kan inte sammanfogas.
+@id	ui.the_cells_are_merged	Cellerna har sammanfogats.
+@id	ui.this_cell_is_not_merged	Den här cellen är inte en sammanfogad cell.
+@id	ui.the_merged_cell_is_split	Den sammanfogade cellen har delats.
+@id	ui.account	Konto
+@id	ui.account_signed_out	Du är inte inloggad, och du behöver inte vara det.
+@id	ui.account_no_account_needed	NoteCraft behöver inget konto. Dina anteckningsböcker är mappar på den här datorn, och allt fungerar utan inloggning.
+@id	ui.account_no_online_services	Den här versionen ansluter inte till någon onlinetjänst: det finns inga konton att lägga till, ansluta eller logga ut från. Onlineanteckningsböcker är inte byggda ännu.
+@id	ui.your_name_on_your_changes	Ditt namn på dina ändringar
+@id	ui.your_name_on_your_changes_hint	Med ett namn sparat här noterar varje sida du ändrar från och med nu namnet, så att Historik > Sök efter författare kan hitta dina sidor. Namnet sparas i den här datorns inställningar och skrivs in i de sidor du ändrar, så en kopia av en sida bär med sig det. Sidor som ändrats tidigare behåller det de hade.
+@id	ui.your_name	Namn
+@id	ui.keep_this_name	Spara det här namnet
+@id	ui.keep_no_name	Spara inget namn
+@id	ui.your_changes_are_marked_name	Dina ändringar märks med {name}.
+@id	ui.your_changes_are_marked_with_no_name	Dina ändringar märks inte med något namn.
+@id	ui.find_by_author	Sök efter\nförfattare
+@id	ui.find_by_author_tip	Lista sidorna som varje person har ändrat
+@id	ui.hide_authors	Dölj\nförfattare
+@id	ui.hide_authors_tip	Dölj vem som har ändrat en sida under dess rubrik. Namnen finns kvar på sidan.
+@id	ui.who_changed_a_page_is_hidden	Vem som har ändrat en sida är dolt. Sidorna behåller fortfarande namnen.
+@id	ui.who_changed_a_page_is_shown_under_its_title	Vem som har ändrat en sida visas under dess rubrik.
+@id	ui.find_by_author_title	Sök efter författare
+@id	ui.find_by_author_hint	En sida noterar namnet på varje person som har sparat en ändring i den med ett namn sparat under Arkiv > Konto. Välj ett namn för att se personens sidor.
+@id	ui.no_page_keeps_a_name_yet	Ingen sida i de öppna anteckningsböckerna har något namn ännu. Spara ett namn under Arkiv > Konto, så får de sidor du ändrar därefter det.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	Okänd författare ({n})
+@id	ui.unknown_author_tip	Sidor som inte har ändrats av någon sparning med namn: skrivna innan namn sparades, importerade eller ändrade av ett annat program.
+@id	ui.pages_changed_by_name	Sidor som ändrats av {name}
+@id	ui.pages_whose_author_is_unknown	Sidor med okänd författare
+@id	ui.back_to_the_names	Tillbaka till namnen
+@id	ui.changed_by_names	Ändrad av {names}
+@id	ui.changed_by_names_last_by_name	Ändrad av {names}; senast av {name}
+@id	ui.stickers	Klistermärken
+@id	ui.stickers_tip	Sätt ett klistermärke på sidan
+@id	ui.stickers_gallery	Klistermärken
+@id	ui.sticker_star	Klistermärke med stjärna
+@id	ui.sticker_heart	Klistermärke med hjärta
+@id	ui.sticker_check	Klistermärke med bock
+@id	ui.sticker_smile	Klistermärke med leende ansikte
+@id	ui.sticker_sun	Klistermärke med sol
+@id	ui.sticker_lightbulb	Klistermärke med glödlampa
+@id	ui.sticker_warning	Klistermärke med varning
+@id	ui.sticker_question	Klistermärke med frågetecken
+@id	ui.sticker_flower	Klistermärke med blomma
+@id	ui.sticker_trophy	Klistermärke med pokal
+@id	ui.sticker_rainbow	Klistermärke med regnbåge
+@id	ui.sticker_pin	Klistermärke med nål
+@id	ui.cannot_add_the_sticker_error	Det går inte att lägga till klistermärket: {error}
+@id	ui.added_the_name_sticker	Lades till: {name}.
+@id	ui.meeting_details_tip	Lägg in information om ett möte från en kalenderfil på sidan
+@id	ui.meeting_details_title	Mötesinformation
+@id	ui.meetings_from_file	Möten från kalenderfilen {file}
+@id	ui.meeting_details_privacy	NoteCraft läser bara den här filen. Den ansluter inte till någon kalendertjänst och skickar ingenting någonstans.
+@id	ui.previous_day	Föregående dag
+@id	ui.next_day	Nästa dag
+@id	ui.no_meetings_on_this_day	Inga möten den här dagen.
+@id	ui.meeting_details_preview	Det här läggs in på sidan:
+@id	ui.insert_meeting_details	Infoga information
+@id	ui.choose_another_calendar_file	Välj en annan kalenderfil
+@id	ui.choose_a_calendar_file	Välj en kalenderfil
+@id	ui.calendar_files	Kalenderfiler
+@id	ui.meeting_details_added	Mötesinformationen finns på sidan.
+@id	ui.meeting_file_too_large	Den här kalenderfilen är för stor för att läsas.
+@id	ui.meeting_file_has_no_events	Den här filen innehåller inga händelser som NoteCraft kan läsa. Är det en iCalendar-fil (.ics)?
+@id	ui.meeting_file_unreadable_error	Det går inte att läsa kalenderfilen: {error}
+@id	ui.meeting_to	till
+@id	ui.meeting_with_no_title	Möte utan rubrik
+@id	ui.meeting_when	När
+@id	ui.meeting_where	Var
+@id	ui.meeting_link	Länk
+@id	ui.meeting_organizer	Organisatör
+@id	ui.meeting_participants	Deltagare
+@id	ui.meeting_recurrence	Upprepas
+@id	ui.meeting_repeats	Ja, detta är ett av dess möten
+@id	ui.meeting_repeats_not_followed	Ja, på ett sätt som NoteCraft inte visar; detta är dess första möte
+@id	ui.meeting_agenda	Dagordning
+@id	ui.dock_to_desktop_tip	Gör fönstret till en smal kolumn vid sidan av skärmen, ovanför andra fönster, så att du kan anteckna bredvid dem. Ett nytt klick återställer det.
+@id	ui.the_window_is_docked	Dockat till höger på skärmen. Andra fönster flyttas inte undan; Docka till skrivbordet igen återställer fönstret.
+@id	ui.the_window_is_undocked	Fönstret är tillbaka som det var.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	Skärmens storlek är okänd här, så fönstret kan inte dockas.
+@id	ui.back_to_notes	Tillbaka till anteckningarna
+@id	ui.recycle_bin_explainer	Sidor, avsnitt och avsnittsgrupper som du tar bort hamnar här. Återställ en för att lägga tillbaka den där den var.
+@id	ui.recycle_bin_deleted_from	Borttagen {when} från {place}
+@id	ui.recycle_bin_deleted_at	Borttagen {when}
+@id	ui.delete_permanently_ellipsis	Ta bort permanent...
+@id	ui.add_page_empty_hint	Välj Lägg till sida ovan för att skapa en.
+@id	ui.search_scope_all_notebooks	Söker i alla anteckningsböcker. Retur öppnar den valda sidan; Uppåtpil och Nedåtpil väljer.
+@id	ui.all_sections	Alla avsnitt
+@id	ui.reset_zoom	Återställ zoom
+@id	ui.new_version_title	NoteCraft {version} finns tillgänglig
+@id	ui.new_version_body	Du kör NoteCraft {current}. Den senaste versionen finns på sidan med versioner.
+@id	ui.new_version_open_releases	Öppna sidan med versioner
+@id	ui.new_version_later	Senare
 @id	ui.update_prompt.available	{app} {version} finns tillgänglig med de senaste funktionerna och felrättningarna.
 @id	ui.update_prompt.newest_available	{app} {version} är den senaste tillgängliga versionen.
 @id	ui.update_prompt.by_developer	av {developer}
@@ -823,6 +1535,361 @@
 @id	ui.update_prompt.update_and_restart	Uppdatera och starta om
 @id	ui.update_prompt.downloading	Hämtar och installerar uppdatering…
 @id	ui.update_prompt.close	Stäng
+@id	ui.appearance_and_language	Utseende och språk
+@id	ui.notebook_storage	Lagring av anteckningsböcker
+@id	ui.local_notebook	Lokal anteckningsbok
+@id	ui.expand_navigation_node	Visa {title}
+@id	ui.collapse_navigation_node	Dölj {title}
+@id	ui.find_in_current_note	Sök i aktuell anteckning
+@id	ui.find_on_this_page	Sök på den här sidan
+@id	ui.search_prompt	Skriv för att hitta anteckningar.
+@id	ui.copy_text_from_picture	Kopiera text från bild
+@id	ui.copy_text_from_this_printout_page	Kopiera text från den här sidan i utskriften
+@id	ui.copy_text_from_all_printout_pages	Kopiera text från alla sidor i utskriften
+@id	ui.copy_text	Kopiera text
+@id	ui.choose_the_models_folder	Välj mappen med modeller
+@id	ui.picture_text_reading	Läser texten i bilden...
+@id	ui.picture_text_reading_page_of	Läser texten på sida {done} av {total}...
+@id	ui.picture_text_review	Kontrollera texten och ändra den om du vill, och kopiera den sedan.
+@id	ui.picture_text_none_found	Ingen text hittades i den här bilden.
+@id	ui.picture_text_none_in_printout	Ingen text hittades i den här utskriften.
+@id	ui.picture_text_not_set_up	Textigenkänning är inte konfigurerad. Den körs på den här datorn med två modellfiler, text-detection.onnx och text-recognition.onnx. Välj mappen som innehåller dem. Ingenting laddas upp.
+@id	ui.picture_text_failed	Det gick inte att läsa texten: {error}
+@id	ui.picture_text_reading_stopped	läsningen avbröts innan den var klar
+@id	ui.picture_text_language	Läser tryckt text med latinska bokstäver, till exempel engelska, franska eller spanska. Dina bilder lämnas som de är.
+@id	ui.picture_text_copied	Texten finns i Urklipp.
+@id	ui.picture_text_models_folder_incomplete	Den mappen innehåller inte text-detection.onnx och text-recognition.onnx.
+@id	ui.image_text_detect	Identifiera text
+@id	ui.image_text_hide	Dölj identifierad text
+@id	ui.image_text_none_yet	Ingen text har lästs från den här bilden ännu.
+@id	ui.image_text_models_not_set	Konfigurera textigenkänningsmodellerna först: välj mappen med OCR-modeller i Kopiera text från bild.
+@id	ui.image_text_detect_first	Läs texten först: välj Identifiera text för den här bilden.
+@id	ui.save_ocr_file	Spara den här OCR-filen
+@id	ui.image_text_convert_text	Konvertera till text
+@id	ui.image_text_convert_equation	Konvertera till ekvation
+@id	ui.image_text_convert_permanent	(!) Konvertera permanent
+@id	ui.image_text_why_page_format	Kräver beslut om sidformatet: sidan kan inte spara en textkonvertering ännu.
+@id	ui.image_text_why_equation_model	Kräver en formelmodell: ingen är vald ännu.
+@id	ui.choose_the_ocr_models_folder	Välj mappen med textigenkänningsmodellerna
+@id	ui.picture_text_copy_failed	Det gick inte att lägga texten i Urklipp: {error}
+@id	ui.print	Skriv ut
+@id	ui.print_what	Vad som ska skrivas ut
+@id	ui.print_this_page	Den här sidan
+@id	ui.print_this_section	Alla sidor i det här avsnittet
+@id	ui.print_paper	Papper
+@id	ui.print_portrait	Stående
+@id	ui.print_landscape	Liggande
+@id	ui.print_margins_mm	Marginaler (mm)
+@id	ui.print_top	Överkant
+@id	ui.print_right	Höger
+@id	ui.print_bottom	Nederkant
+@id	ui.print_left	Vänster
+@id	ui.print_fit_width	Anpassa till pappersbredden
+@id	ui.print_printer	Skrivare
+@id	ui.print_default_printer	Standardskrivaren
+@id	ui.print_no_printers	Inga skrivare hittades. Du kan fortfarande spara en PDF.
+@id	ui.print_copies	Kopior
+@id	ui.print_drawing	Gör sidlayout...
+@id	ui.print_drawing_page_of	Gör layout för sida {done} av {total}...
+@id	ui.print_drawing_stopped	layouten avbröts innan den var klar
+@id	ui.print_failed	Det gick inte att göra layout för sidan: {error}
+@id	ui.print_preview	Förhandsgranska utskrift
+@id	ui.print_previous_sheet	Föregående ark
+@id	ui.print_next_sheet	Nästa ark
+@id	ui.print_sheet_of	Ark {sheet} av {total}
+@id	ui.print_cut_off	Anteckningen är bredare än papperet. Det som ligger bortom högermarginalen skrivs inte ut. Aktivera Anpassa till pappersbredden för att skriva ut allt.
+@id	ui.print_send	Skriv ut
+@id	ui.print_sending	Skickar till skrivaren...
+@id	ui.print_sent	Skickades till skrivaren.
+@id	ui.print_send_failed	Skrivaren tog inte emot jobbet: {error}
+@id	ui.print_save_as_pdf	Spara som PDF
+@id	ui.print_saved_pdf	PDF-filen sparades som {path}.
+@id	ui.print_could_not_save_pdf	Det gick inte att spara PDF-filen: {error}
+@id	ui.print_save_first	Sidan kunde inte sparas, så den skrevs inte ut.
+@id	ui.print_default_printer_named	Standardskrivaren ({name})
+@id	ui.print_finding_printers	Söker efter skrivare...
+@id	ui.print_sides	Sidor
+@id	ui.print_sides_as_set	Enligt skrivarens inställning
+@id	ui.print_one_sided	Enkelsidigt
+@id	ui.print_two_sided_long_edge	Dubbelsidigt, långsida
+@id	ui.print_two_sided_short_edge	Dubbelsidigt, kortsida
+@id	ui.print_fit_printer_paper	Förminska till skrivarens papper om den saknar den här storleken
+@id	ui.print_sending_sheet_of	Skickar ark {sheet} av {total} till skrivaren...
+@id	ui.print_job_stopped	utskriftsjobbet avbröts innan det var klart
+@id	ui.zoom_out_tip	Gör sidan mindre (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	Gör sidan större (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	Sidans aktuella zoom; välj en annan
+@id	ui.page_colour_tip	Färgen bakom den här sidan
+@id	ui.rule_lines	Stödlinjer
+@id	ui.custom_paper_mm	Anpassad, {w} x {h} mm
+@id	ui.full_page_off_tip	Ge sidan hela fönstret (F11). Sidan är densamma; bara anteckningsböckerna och sidorna döljs.
+@id	ui.full_page_on_tip	Visa anteckningsböckerna och sidorna igen (F11)
+@id	ui.zoom_level	Zoomnivå
+@id	ui.modify_named_tool	Ändra {tool}
+@id	ui.thickness_now	Tjocklek: {size}
+@id	ui.colour_now	Färg: {colour}
+@id	ui.delete_tool_confirm	Vill du ta bort verktyget från stället? Dess streck på sidorna finns kvar.
+@id	ui.keep_tool	Behåll verktyget
+@id	ui.keep_tool_tip	Låt verktyget vara kvar i stället
+@id	ui.delete_tool_ellipsis	Ta bort verktyg...
+@id	ui.pressure_why	Varför?
+@id	ui.pressure_on	Tryck på
+@id	ui.pressure_off	Tryck av
+@id	ui.dark_grey	mörkgrå
+@id	ui.mid_grey	mellangrå
+@id	ui.light_grey	ljusgrå
+@id	ui.pale_grey	blekgrå
+@id	ui.white	vit
+@id	ui.dark_red	mörkröd
+@id	ui.amber	bärnstensgul
+@id	ui.pale_yellow	blekgul
+@id	ui.dark_green	mörkgrön
+@id	ui.light_green	ljusgrön
+@id	ui.teal	blågrön
+@id	ui.aqua	vattenblå
+@id	ui.navy	marinblå
+@id	ui.sky_blue	himmelsblå
+@id	ui.light_blue	ljusblå
+@id	ui.violet	violett
+@id	ui.plum	plommonfärgad
+@id	ui.pink	rosa
+@id	ui.light_pink	ljusrosa
+@id	ui.brown	brun
+@id	ui.tan	ljusbrun
+@id	ui.orange_2	orange
+@id	ui.purple_2	lila
+@id	ui.magenta_2	magenta
+@id	ui.current_page	Aktuell sida
+@id	ui.saved_version	Sparad version
+@id	ui.saved_when	Sparad {when}
+@id	ui.the_page_as_it_is_now	Sidan som den är nu
+@id	ui.current_page_explainer	Detta är sidan som den är nu. Välj en sparad version i listan för att läsa den här och jämföra den med sidan.
+@id	ui.saved_version_when	Sparad version, {when}
+@id	ui.return_to_page	Tillbaka till sidan
+@id	ui.stamp_tip_example	{what}. Infogar: {example}
+@id	ui.date_and_time	Datum och tid
+@id	ui.this_picture	Den här bilden
+@id	ui.select_note_container	Markera anteckningsbehållare
+@id	ui.this_box	Den här rutan
+@id	ui.lock_page_named	Lås ”{title}” som skrivskyddad
+@id	ui.unlock_page_named	Lås upp ”{title}”
+@id	ui.name_options	Alternativ för {name}
+@id	ui.insert_a_picture_from	Infoga en bild från
+@id	ui.start_from_an_equation	Utgå från en ekvation
+@id	ui.font_mixed_tip	De markerade orden använder mer än ett teckensnitt eller en storlek
+@id	ui.font_default_tip	Sidans eget teckensnitt och egen storlek används
+@id	ui.paragraph_row	Stycke
+@id	ui.add_the_first_page	Lägg till den första sidan
+@id	ui.the_page_title_is_hidden	Sidrubriken är dold. Stäng av Visa > Dölj sidrubrik för att visa den.
+@id	ui.notebooks_switch	Byt anteckningsbok
+@id	ui.notebooks_switch_hint	Uppåtpil och Nedåtpil för att välja, Retur för att öppna, Esc för att stanna.
+@id	ui.copy_link_to_notebook	Kopiera länk till anteckningsbok
+@id	ui.copy_link_to_section_group	Kopiera länk till avsnittsgrupp
+@id	ui.copy_link_to_section	Kopiera länk till avsnitt
+@id	ui.paste_options	Hur ska det klistras in
+@id	ui.keep_source_formatting	Behåll källformatering
+@id	ui.keep_text_only	Behåll endast text
+@id	ui.pasted_as_text	Klistrades in som text
+@id	ui.it_is_at_the_top_of_its_box	Den är redan högst upp i sin ruta.
+@id	ui.it_is_at_the_bottom_of_its_box	Den är redan längst ned i sin ruta.
+@id	ui.page_cut_paste_it	”{title}” klipptes ut. Klistra in den på en sida eller i ett avsnitt.
+@id	ui.page_copied_paste_it	”{title}” kopierades. Klistra in den på en sida eller i ett avsnitt.
+@id	ui.the_page_held_is_no_longer_there	Sidan som klipptes ut eller kopierades finns inte längre.
+@id	ui.a_page_cannot_go_inside_itself	En sida kan inte klistras in i sig själv.
+@id	ui.paste_page	Klistra in sida
+@id	ui.the_copy_is_last_in_the_section	Kopian skapades sist i avsnittet: den kunde inte placeras efter den sidan.
+@id	ui.this_section_group	Den här avsnittsgruppen
+@id	ui.this_section_group_name	Den här avsnittsgruppen ({name})
+@id	ui.sort_by	Sortera efter
+@id	ui.sort_best_match	Bästa träff
+@id	ui.sort_page_title	Sidrubrik
+@id	ui.sort_recently_changed	Senast ändrad
+@id	ui.the_note_container_is_selected	Anteckningsbehållaren är markerad. Ctrl+A igen markerar hela sidan.
+@id	ui.the_whole_page_is_selected	Hela sidan är markerad.
+@id	ui.this_page_has_one_note_container	Den här sidan har en anteckningsbehållare.
+@id	ui.this_is_the_last_note_container	Detta är den sista anteckningsbehållaren på sidan.
+@id	ui.this_is_the_first_note_container	Detta är den första anteckningsbehållaren på sidan.
+@id	ui.that_note_container_has_nothing_to_write_in	Den anteckningsbehållaren har inget att skriva i.
+@id	ui.print_the_page_ctrl_p	Skriv ut sidan (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	Se sidan som den kommer att skrivas ut
+@id	ui.tags_group_by	Gruppera efter
+@id	ui.tags_group_tag_name	Taggnamn
+@id	ui.tags_group_section	Avsnitt
+@id	ui.tags_group_page	Sida
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	Skapa sammanfattningssida
+@id	ui.create_summary_page_hint	Skriv raderna som listas här på en ny sida i det här avsnittet, var och en med en länk tillbaka till sin sida
+@id	ui.open_a_section_for_the_summary_page	Öppna ett avsnitt först: sammanfattningssidan skapas där.
+@id	ui.tags_summary_page_title	Taggsammanfattning
+@id	ui.summary_page_created	Sammanfattningssidan har skapats, med en länk tillbaka till varje rads sida.
+@id	ui.up_to_name	Upp till {name}
+@id	ui.this_section_group_has_no_sections_yet	Den här avsnittsgruppen har inga avsnitt ännu.
+@id	ui.no_sections_in_this_group_yet	Inga avsnitt i den här gruppen ännu.
+@id	ui.add_the_first_section	Lägg till det första avsnittet
+@id	ui.page_list_on_right	Sidlista till höger
+@id	ui.page_list_on_right_tip	Visa listan med sidor till höger om sidan i stället för till vänster i fliklayouten
+@id	ui.page_list_on_the_right	Listan med sidor finns till höger om sidan.
+@id	ui.page_list_on_the_left	Listan med sidor finns till vänster om sidan.
+@id	ui.quick_notes	Snabbanteckningar
+@id	ui.quick_notes_row_hint	Avsnittet där dina snabbanteckningar sparas
+@id	ui.no_quick_notes_yet	Inga snabbanteckningar ännu. Snabbanteckningarna du skapar sparas här.
+@id	ui.quick_notes_section	Avsnitt för snabbanteckningar
+@id	ui.quick_notes_notebook	Anteckningsboken Snabbanteckningar
+@id	ui.quick_notes_go_to	Nya snabbanteckningar hamnar i {place}.
+@id	ui.quick_notes_go_to_the_default	Nya snabbanteckningar hamnar i anteckningsboken Snabbanteckningar.
+@id	ui.quick_notes_section_missing	Avsnittet som valts för snabbanteckningar finns inte längre. Välj ett annat under Arkiv > Alternativ.
+@id	ui.quick_notes_section_hint	Snabbanteckningar som redan har skapats stannar där de sparades.
+@id	ui.quick_notes_need_a_section	Snabbanteckningar hamnar i ett avsnitt: välj ett av avsnitten i listan.
+@id	ui.open_quick_notes	Öppna snabbanteckningar
+@id	ui.always_use_a_template	Använd alltid en mall
+@id	ui.no_default_template	Ingen mall: tomma sidor
+@id	ui.section_template_missing_short	En mall som inte längre finns
+@id	ui.template_for_new_pages	Mall för nya sidor i det här avsnittet
+@id	ui.always_use_a_template_hint	Lägg till sida och Ctrl+N utgår från den här. Sidorna som redan finns i avsnittet ändras inte.
+@id	ui.section_template_is_gone	Ny sida: mallen som avsnittet skapar sidor från finns inte längre, så sidan är tom.
+@id	ui.new_pages_here_start_from	Nya sidor i det här avsnittet utgår från {name}.
+@id	ui.new_pages_here_start_blank	Nya sidor i det här avsnittet är tomma från början.
+@id	ui.pages_picked	Valda sidor: {count}. Flytta eller kopiera tar dem tillsammans; ett vanligt klick släpper dem.
+@id	ui.no_pages_picked	Inga sidor valda.
+@id	ui.move_or_copy_pages_to	Flytta eller kopiera de {count} valda sidorna till:
+@id	ui.pages_moved	Sidor som flyttades: {count}.
+@id	ui.pages_copied	Sidor som kopierades: {count}.
+@id	ui.or_link_to_a_place_in_your_notebooks	Eller länka till en plats i dina anteckningsböcker:
+@id	ui.find_a_notebook_section_or_page	Hitta en anteckningsbok, ett avsnitt eller en sida
+@id	ui.more_places_type_to_narrow	Fler platser: skriv mer av ett namn för att begränsa listan.
+@id	ui.no_place_has_those_words	Ingen anteckningsbok, inget avsnitt och ingen sida innehåller de orden.
+@id	ui.pin_results	Fäst resultat
+@id	ui.pin_results_hint	Behåll de här resultaten bredvid sidan medan du öppnar dem
+@id	ui.search_results	Sökresultat
+@id	ui.close_the_pinned_results	Stäng de fästa resultaten
+@id	ui.pinned_results_about	”{query}” i {scope}: {count} hittades
+@id	ui.image_text_read_failed	Det gick inte att läsa texten i bilderna. Försök igen.
+@id	ui.eraser_stroke	Strecksuddgummi
+@id	ui.eraser_small	Litet suddgummi
+@id	ui.eraser_medium	Mellanstort suddgummi
+@id	ui.eraser_large	Stort suddgummi
+@id	ui.eraser_now	Suddgummi: {eraser}
+@id	ui.eraser_options	Alternativ för suddgummi
+@id	ui.eraser_chosen	{eraser} valt.
+@id	ui.rotate_ink	Rotera
+@id	ui.rotate_ink_tip	Vrid eller spegelvänd de upplockade pennanteckningarna
+@id	ui.ink_restyled	De upplockade pennanteckningarna använder nu den valda pennan.
+@id	ui.ink_turned	De upplockade pennanteckningarna har vridits.
+@id	ui.group	Gruppera
+@id	ui.group_tip	Gör de upplockade rutorna och pennanteckningarna till en grupp, som plockas upp och flyttas som en enhet
+@id	ui.grouped	Grupperat: om du plockar upp en plockas alla upp.
+@id	ui.pick_up_two_things_to_group	Plocka upp två eller fler rutor eller streck för att gruppera dem.
+@id	ui.ungroup	Dela upp grupp
+@id	ui.ungroup_tip	Ta ut det upplockade ur gruppen, så att varje del plockas upp för sig igen
+@id	ui.ungrouped	De är inte längre grupperade.
+@id	ui.pick_up_ink_first	Plocka först upp pennanteckningar med Markera eller Lassomarkering.
+@id	ui.new_docked_window	Nytt dockat fönster
+@id	ui.new_docked_window_tip	Öppna den här sidan i ett andra fönster som är dockat vid sidan av skärmen, och lämna det här fönstret som det är
+@id	ui.merge_into_another_section	Sammanfoga med ett annat avsnitt…
+@id	ui.merge_section	Sammanfoga avsnitt
+@id	ui.merge_section_into	Sammanfoga sidorna i {title} med:
+@id	ui.merge_section_note	De placeras efter sidorna där, i sin ordning, och {title} tas sedan bort. En kopia av det som det var hamnar i papperskorgen.
+@id	ui.section_merged	{title} sammanfogades med {place}. Sidor som flyttades: {count}.
+@id	ui.find_no_matches	Inga träffar på den här sidan
+@id	ui.find_count	{current} av {count}
+@id	ui.find_on_page_hint	Ord att söka efter
+@id	ui.find_on_page_field	Sök på sidan:
+@id	ui.find_previous	Föregående träff
+@id	ui.find_previous_tip	Platsen som hittades före den här (Skift+F3)
+@id	ui.find_next	Nästa träff
+@id	ui.find_next_tip	Nästa plats som hittades (F3)
+@id	ui.find_close	Stäng sökning
+@id	ui.find_close_tip	Stäng sökfältet och gå tillbaka till sidan (Esc)
+@id	ui.discard_ocr_edits	Ignorera de osparade ändringarna i den här OCR-filen
+@id	ui.image_text_why_web	Läsning av text från bilder finns inte i webbläsarversionen ännu.
+@id	ui.ribbon_display_options	Visningsalternativ för menyfliksområdet
+@id	ui.ribbon_more_commands	Fler kommandon
+@id	ui.classic_ribbon	Klassiskt menyfliksområde
+@id	ui.simplified_ribbon	Förenklat menyfliksområde
+@id	ui.full_screen_mode	Helskärmsläge
+@id	ui.show_tabs_only	Visa endast flikar
+@id	ui.always_show_ribbon	Visa alltid menyfliksområdet
+@id	ui.hide_quick_access_toolbar	Dölj verktygsfältet Snabbåtkomst
+@id	ui.show_quick_access_toolbar	Visa verktygsfältet Snabbåtkomst
+@id	ui.merge_formatting	Sammanfoga formatering
+@id	ui.pasted_merged	Klistrades in med sidans egna teckensnitt och färger.
+@id	ui.version_words_only	endast ord
+@id	ui.version_with_files	pennanteckningar och filer: {count}
+@id	ui.scratch_out	Sudda pennanteckningar med en överstrykningsgest
+@id	ui.scratch_out_tip	Klottra snabbt fram och tillbaka över pennanteckningar du ritat för att sudda ut dem. Ett klotter som inte täcker några pennanteckningar, eller som inte tydligt är en överstrykning, blir kvar som pennanteckning.
+@id	ui.centre_the_page	Centrera sidan
+@id	ui.centre_the_page_tip	I ett brett fönster placeras sidan i mitten. Stäng av detta för att börja den nära vänsterkanten. En sida med en pappersstorlek förblir centrerad.
+@id	ui.fit_the_date_box	Anpassa datumrutan
+@id	ui.fit_the_date_box_tip	En ny sidas datumruta är lika hög som sitt datum, precis som andra rutor, i stället för att rymma tjugo tomma rader. Klicka nedanför den för att starta en ny ruta.
+@id	ui.outline_new_boxes	Visa kanter på nya rutor
+@id	ui.outline_new_boxes_tip	Ett klick på papperet visar den nya rutans kanter och handtag direkt. Stäng av detta för att bara se markören tills du skriver något.
+@id	ui.scratch_out_on	En överstrykning över pennanteckningar suddar nu ut dem.
+@id	ui.scratch_out_off	En överstrykning är nu en pennanteckning som alla andra.
+@id	ui.change_page_date	Ändra datum och tid…
+@id	ui.page_date_title	Datum och tid
+@id	ui.page_date_show_date	Visa datumet
+@id	ui.page_date_show_time	Visa tiden
+@id	ui.page_date_day	Dag
+@id	ui.page_date_month	Månad
+@id	ui.page_date_year	År
+@id	ui.page_date_hour	Timme
+@id	ui.page_date_minute	Minut
+@id	ui.page_date_none	Ingetdera: raden under rubriken tas bort.
+@id	ui.page_date_removed	Datum och tid under rubriken har tagits bort.
+@id	ui.page_date_changed	Datum och tid under rubriken har ändrats.
+@id	ui.the_page_changed_try_again	Sidan har ändrats; försök igen.
+@id	ui.review	Granska
+@id	ui.accessibility	Tillgänglighet
+@id	ui.check_accessibility	Kontrollera tillgänglighet
+@id	ui.check_accessibility_tip	Lista det på sidan som en skärmläsare eller tangentbordet skulle snubbla på, och gå till vart och ett
+@id	ui.a11y_picture_without_description	En bild saknar beskrivning
+@id	ui.a11y_picture_without_description_how	Högerklicka på bilden och välj Alternativtext för att beskriva den.
+@id	ui.a11y_unclear_link	En länk anger inte vart den leder
+@id	ui.a11y_unclear_link_how	Skriv i stället ord som namnger platsen, till exempel sidan eller webbplatsen.
+@id	ui.a11y_empty_heading	En rubrik saknar ord
+@id	ui.a11y_empty_heading_how	Skriv rubriken, eller gör raden till vanlig text.
+@id	ui.a11y_skipped_heading_level	En rubrik hoppar över en nivå
+@id	ui.a11y_skipped_heading_level_how	Använd närmast lägre rubriknivå, så att sidans disposition saknar luckor.
+@id	ui.a11y_table_without_header	En tabell har en tom rubrikrad
+@id	ui.a11y_table_without_header_how	Namnge varje kolumn i tabellens första rad.
+@id	ui.a11y_none	Ingenting hittades på den här sidan.
+@id	ui.a11y_count	Hittades på den här sidan: {count}
+@id	ui.a11y_go_to	Gå till
+@id	ui.printout_page_title	{name}, sida {page} av {count}
+@id	ui.printout_from	Från {name}, sida {page} av {count}
+@id	ui.printout_pages_failed	en sida kunde inte skapas
+@id	ui.printout_pages_failed_error	Utskriften av {name} placerades inte på nya sidor, och ingenting ändrades: {error}
+@id	ui.printout_pages_made	Varje sida i {name} är nu en egen sida. Skapade sidor: {count}
+@id	ui.insert_printout_on_new_pages	Infoga utskrift på nya sidor
+@id	ui.insert_printout_on_new_pages_tip	Kopierar in filen och placerar varje utskriven sida på en egen ny sida efter den här, i ordning.
+@id	ui.more_tabs	Fler flikar
+@id	ui.colour_black	Svart
+@id	ui.theme_colors	Temafärger
+@id	ui.standard_colors	Standardfärger
+@id	ui.colour_standard_tab	Standard
+@id	ui.colour_custom_tab	Anpassad
+@id	ui.highlight_colors	Överstrykningsfärger
+@id	ui.colour_teal	Blågrön
+@id	ui.colour_violet	Violett
+@id	ui.colour_dark_yellow	Mörkgul
+@id	ui.colour_gray50	Grå 50 %
+@id	ui.colour_gray25	Grå 25 %
+@id	ui.colour_white	Vit
+@id	ui.colour_new	Ny
+@id	ui.colour_current	Aktuell
+@id	ui.colours_title	Färger
+@id	ui.colours_label	Färger:
+@id	ui.colour_model	Färgmodell:
+@id	ui.colour_rgb	RGB
+@id	ui.colour_red_field	Röd:
+@id	ui.colour_green_field	Grön:
+@id	ui.colour_blue_field	Blå:
+@id	ui.colour_hex_field	Hex:
+@id	ui.new_page_font	Teckensnitt för nya sidor
+@id	ui.new_page_font_noto	Noto Sans
+@id	ui.new_page_font_interface	Gränssnittets teckensnitt
+@id	ui.new_page_size	Textstorlek för nya sidor
+@id	ui.new_page_size_tip	Används för texten du skriver på en ny sida. Befintliga sidor behåller sin egen storlek.
 @id	ui.template_pale_yellow_page	Ljusgul sida
 @id	ui.template_mint_page	Mintgrön sida
 @id	ui.template_sky_blue_page	Himmelsblå sida
@@ -834,12 +1901,401 @@
 @id	ui.template_cats_page	Katter
 @id	ui.template_dogs_page	Hundar
 @id	ui.template_bows_page	Rosetter
+@id	ui.set_picture_as_background	Ange bild som bakgrund
 @id	ui.template_leaves_rtl_page	Löv (RTL)
 @id	ui.template_cats_rtl_page	Katter (RTL)
 @id	ui.template_butterflies_rtl_page	Fjärilar (RTL)
+@id	ui.picture_background_needs_own_box	Flytta bilden eller utskriften till en egen ruta innan du fäster den
+@id	ui.make_background_editable	Gör {name} redigerbar
+@id	ui.bullet_library	Punktbibliotek
+@id	ui.numbering_library	Numreringsbibliotek
+@id	ui.list_none	Ingen
 @id	ui.template_arabesque_page	Arabesk
 @id	ui.template_arabesque_edge_ltr_page	Arabeskkant
 @id	ui.template_arabesque_edge_rtl_page	Arabeskkant (RTL)
+@id	ui.proofing	Språkkontroll
+@id	ui.proofing_add_dictionaries	Lägg till ordlistor…
+@id	ui.proofing_add_dictionaries_tip	Öppna mappen där NoteCraft också letar efter Hunspell-ordlistor (.aff och .dic) och MyThes-synonymordlistor (th_*.dat)
+@id	ui.proofing_automatic	Automatiskt
+@id	ui.proofing_automatic_is	Automatiskt: {language}
+@id	ui.proofing_dictionaries_folder	Lägg ordlistor i {folder}
+@id	ui.proofing_dictionaries_opened	Öppnade {folder}. Ordlistor som läggs där hittas nästa gång språken listas.
+@id	ui.proofing_language	Språk
+@id	ui.proofing_language_tip	Välj språket som stavningen kontrolleras på, oberoende av vilket språk NoteCraft självt har
+@id	ui.proofing_language_chosen	Stavningen kontrolleras på {language}
+@id	ui.proofing_languages_looking	Söker efter ordlistor…
+@id	ui.proofing_no_dictionaries	Inga ordlistor hittades på den här datorn.
+@id	ui.spelling	Stavning
+@id	ui.spelling_tip	Kontrollera stavningen på den här sidan och gå igenom de felstavade orden (F7)
+@id	ui.spelling_add	Lägg till i ordlista
+@id	ui.spelling_add_tip	Lägg till ordet i din egen ordlista, så att det aldrig markeras igen
+@id	ui.spelling_added	{word} lades till i din ordlista
+@id	ui.spelling_cannot_add	Det gick inte att lägga till ordet i din ordlista
+@id	ui.spelling_change	Ändra
+@id	ui.spelling_change_tip	Ersätt ordet med det första förslaget
+@id	ui.spelling_change_all	Ändra alla
+@id	ui.spelling_change_all_tip	Ersätt ordet med det första förslaget överallt på sidan
+@id	ui.spelling_change_to	Ändra {word} till {with}
+@id	ui.spelling_changed	Ändrade {word} till {with}
+@id	ui.spelling_changed_all	Ändrade {word} till {with} på {count} ställen
+@id	ui.spelling_close_tip	Stäng stavningsfönstret
+@id	ui.spelling_count	Felstavade ord på {language}: {count}
+@id	ui.spelling_dictionary_unreadable	Det gick inte att läsa ordlistan: {why}
+@id	ui.spelling_from_dictionary	Kontrollerad med ordlistan för {language} på den här datorn
+@id	ui.spelling_from_native	Kontrollerad med stavningskontrollen {checker} för {language}
+@id	ui.spelling_go_to_word	Gå till {word}
+@id	ui.spelling_how_to_add	Lägg till språket i systemets inställningar, eller lägg en Hunspell-ordlista för det i din mapp för ordlistor.
+@id	ui.spelling_ignore	Ignorera
+@id	ui.spelling_ignore_tip	Låt det här ordet vara överallt tills NoteCraft stängs
+@id	ui.spelling_ignored	Ignorerar {word}
+@id	ui.spelling_no_dictionary	Det finns ingen ordlista för {language} på den här datorn, så stavningen kontrolleras inte.
+@id	ui.spelling_no_suggestions	Inga förslag
+@id	ui.spelling_none	Inga stavfel hittades på {language}.
+@id	ui.spelling_not_checked	Stavningen kontrolleras inte för {language}, som skrivs utan mellanslag mellan orden.
+@id	ui.spelling_not_in_dictionary	Finns inte i ordlistan:
+@id	ui.spelling_other_script	Ord i andra skriftsystem kontrolleras inte mot {language}: {count}
+@id	ui.spelling_page_locked	Den här sidan kan inte ändras här
+@id	ui.spelling_suggestions	Förslag:
+@id	ui.spelling_word_moved	Ordet har ändrats sedan det kontrollerades; kontrollera igen
+@id	ui.thesaurus	Synonymordlista
+@id	ui.thesaurus_tip	Hitta andra ord för ordet vid markören (Skift+F7)
+@id	ui.thesaurus_close_tip	Stäng synonymordlistan
+@id	ui.thesaurus_found	{word}: {count} betydelser
+@id	ui.thesaurus_how_to_add	Lägg en MyThes-synonymordlista (th_*_v2.dat) för språket i din mapp för ordlistor.
+@id	ui.thesaurus_insert	Infoga
+@id	ui.thesaurus_insert_word	Infoga {word} i stället för ordet på sidan
+@id	ui.thesaurus_look_up	Slå upp
+@id	ui.thesaurus_look_up_word	Slå upp {word}
+@id	ui.thesaurus_none	Det finns ingen synonymordlista för {language} på den här datorn.
+@id	ui.thesaurus_nothing	Ingenting hittades för {word}
+@id	ui.thesaurus_put_caret	Placera markören i ett ord, eller skriv ett ovan.
+@id	ui.thesaurus_unreadable	Det gick inte att läsa synonymordlistan: {why}
+@id	ui.thesaurus_word	Ord
+@id	transcribe.title	Transkribera
+@id	transcribe.tip	Granska en transkription av lokalt ljud och infoga den på sidan
+@id	transcribe.local_requirements	NoteCraft innehåller Whisper och dess talmodell. WAV-, FLAC-, MP3- och Ogg-filer på upp till 64 MiB stannar på den här enheten.
+@id	transcribe.bundle_missing	Den här kopian av NoteCraft saknar sina filer för offlinetranskription. Använd det fullständiga skrivbordspaketet.
+@id	transcribe.page_audio	Ljud som är bifogat till den här sidan
+@id	transcribe.no_audio	Den här sidan har inga ljudbilagor som stöds.
+@id	transcribe.browse_audio	Välj en ljudfil
+@id	transcribe.audio_files	Ljudfiler
+@id	transcribe.language	Språk (auto eller en språkkod)
+@id	transcribe.start	Starta transkription
+@id	transcribe.choose_audio	Välj en inspelning först.
+@id	transcribe.preparing	Förbereder den lokala taligenkänningen och ljudet...
+@id	transcribe.recognizing	Transkriberar ljud lokalt...
+@id	transcribe.review	Granska segmenten innan du infogar. Du kan rätta orden här.
+@id	transcribe.time_unavailable	Tidsstämpel saknas
+@id	transcribe.editable_page	Öppna en redigerbar sida för att infoga en transkription.
+@id	transcribe.desktop_required	Transkription av inspelat ljud finns i den paketerade skrivbordsappen.
+@id	transcribe.no_transcript	Det finns ingen transkription att infoga.
+@id	transcribe.invalid_path	Det gick inte att läsa inspelningens sökväg.
+@id	transcribe.page_changed	Målsidan har ändrats. Öppna dess redigerbara vy för att infoga transkriptionen.
+@id	transcribe.inserted	Transkriptionen infogades med sitt källjud.
+@id	ui.copy_link_to_paragraph	Kopiera länk till stycke
+@id	ui.link_to_paragraph_copied	Länken till stycket kopierades
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	Det länkade stycket finns inte längre på den här sidan. Sidan öppnas högst upp.
+@id	ui.notes_group	Anteckningar
+@id	ui.linked_notes	Länkade anteckningar
+@id	ui.linked_notes_tip	Skriv anteckningar som är knutna till en webbsida, en fil eller en sida du läser, och öppna källan igen senare
+@id	ui.linked_notes_no_source	Skriv eller klistra in en webbadress, en fil eller en NoteCraft-länk först.
+@id	ui.linked_notes_no_such_file	Den filen finns inte på den här datorn.
+@id	ui.linked_notes_no_such_page	Den NoteCraft-länken leder inte till en sida i en öppen anteckningsbok.
+@id	ui.linked_notes_started	Länkade anteckningar startades: det du skriver länkas till {source}
+@id	ui.linked_notes_stopped	Länkade anteckningar stoppades
+@id	ui.linked_notes_choose_file	Välj filen som dina anteckningar handlar om
+@id	ui.linked_notes_linking_to	Länkar anteckningar till {source}
+@id	ui.linked_notes_stop	Sluta ta länkade anteckningar
+@id	ui.linked_notes_about	Välj det du läser. Medan Länkade anteckningar körs länkas varje stycke du skriver till det, så att du kan öppna det igen härifrån.
+@id	ui.linked_notes_source_hint	En webbadress, en fil eller en NoteCraft-länk
+@id	ui.linked_notes_source	Källa
+@id	ui.linked_notes_browse	Bläddra efter en fil…
+@id	ui.linked_notes_start	Börja ta länkade anteckningar
+@id	ui.linked_notes_on_this_page	Länkade anteckningar på den här sidan
+@id	ui.linked_notes_none	Inget stycke på den här sidan är länkat till en källa.
+@id	ui.linked_notes_open_source	Öppna {source}
+@id	ui.linked_notes_open	Öppna källa
+@id	ui.linked_notes_unlink	Ta bort länk
+@id	ui.section_lock_save_first	Den öppna sidan i det här avsnittet kunde inte sparas, så avsnittet låstes inte.
+@id	ui.section_lock_failed	Det gick inte att låsa avsnittet.
+@id	ui.section_protected	Avsnittet är lösenordsskyddat och låst.
+@id	ui.section_wrong_password	Lösenordet är fel. Lösenord är skiftlägeskänsliga.
+@id	ui.section_unlocked	Avsnittet är upplåst.
+@id	ui.section_password_changed	Avsnittets lösenord har ändrats.
+@id	ui.section_password_removed	Avsnittets lösenord har tagits bort.
+@id	ui.section_password_no_section	Öppna ett avsnitt först.
+@id	ui.sections_locked_after_idle	Skyddade avsnitt låstes efter en tid utan aktivitet.
+@id	ui.password_protect_section	Lösenordsskydda det här avsnittet
+@id	ui.password_protect_about	Allt i avsnittet förseglas med det här lösenordet. Medan det är låst går dess sidor, bilder och tidigare versioner inte att läsa någonstans på den här datorn, i säkerhetskopior eller i sökningar.
+@id	ui.change_section_password	Ändra lösenord
+@id	ui.change_section_password_about	Ange det aktuella lösenordet och sedan det nya två gånger.
+@id	ui.remove_section_password	Ta bort lösenord
+@id	ui.remove_section_password_about	Avsnittet låses upp och behålls som ett vanligt avsnitt som kan läsas utan lösenord.
+@id	ui.lock_section_left_open	Lås skyddat avsnitt
+@id	ui.lock_section_left_open_about	Det här avsnittet lämnades upplåst när NoteCraft senast stängdes. Ange dess lösenord för att låsa det igen.
+@id	ui.section_password	Lösenord
+@id	ui.confirm_section_password	Bekräfta lösenord
+@id	ui.old_section_password	Aktuellt lösenord
+@id	ui.new_section_password	Nytt lösenord
+@id	ui.section_password_cannot_be_recovered	Ett glömt lösenord kan inte återställas, och avsnittet kan inte öppnas utan det.
+@id	ui.section_password_empty	Ange ett lösenord.
+@id	ui.section_passwords_differ	Lösenorden matchar inte.
+@id	ui.this_section_is_password_protected	Det här avsnittet är lösenordsskyddat.
+@id	ui.unlock_section	Lås upp
+@id	ui.password_protect_this_section_ellipsis	Lösenordsskydda det här avsnittet…
+@id	ui.lock_section	Lås avsnitt
+@id	ui.change_password_ellipsis	Ändra lösenord…
+@id	ui.remove_password_ellipsis	Ta bort lösenord…
+@id	ui.deleted_for_good_in_a_protected_section	Det här avsnittet har ett lösenord, så det som tas bort från det tas bort för gott och sparas inte i papperskorgen.
+@id	ui.section_password_button	Lösenord
+@id	ui.section_password_tip	Skydda det öppna avsnittet med ett lösenord, eller ändra dess lösenord.
+@id	ui.lock_all_sections	Lås alla
+@id	ui.lock_all_sections_tip	Lås alla lösenordsskyddade avsnitt som är upplåsta.
+@id	ui.sections_locked_n	{n} avsnitt låstes.|{n} avsnitt låstes.
+@id	ui.review_section_group	Avsnitt
+@id	ui.search_spoken_words	Talade ord
+@id	ui.search_spoken_words_tip	Sök även i orden som sägs i inspelningar och videor, från transkriptionerna som godkänts med Infoga > Transkribera. Av tills du aktiverar det.
+@id	ui.spoken_words_heading	Sagt i inspelningar
+@id	ui.spoken_result_tip	Öppna sidan vid raden som sades vid {time} i {recording}
+@id	ui.spoken_result_opened	Sades vid {time} i {recording}. Inspelningens länk finns ovanför transkriptionen.
+@id	ui.recordings_not_searchable_n	{n} inspelning saknar tidsatt transkription, så dess ord genomsöks inte.|{n} inspelningar saknar tidsatt transkription, så deras ord genomsöks inte.
+@id	ui.customize_the_ribbon_ellipsis	Anpassa menyfliksområdet…
+@id	ui.customize_the_ribbon_hint	Skapa grupper av de kommandon du använder mest och placera dem på de flikar du väljer.
+@id	ui.customize_the_ribbon	Anpassa menyfliksområdet
+@id	ui.customize_the_ribbon_about	Dina grupper kommer efter flikens egna. Varje knapp gör samma sak som motsvarande knapp i menyfliksområdet. Ingenting ändras förrän du sparar.
+@id	ui.ribbon_groups_saved	Grupperna i menyfliksområdet har sparats.
+@id	ui.no_custom_groups_yet	Inga egna grupper ännu.
+@id	ui.custom_group_commands_below	Visa gruppens kommandon nedan
+@id	ui.custom_group_name	Gruppnamn
+@id	ui.custom_group_shown	Visas
+@id	ui.remove_custom_group	Ta bort den här gruppen
+@id	ui.new_custom_group	Ny grupp
+@id	ui.new_group_name	Ny grupp
+@id	ui.commands_in_group	Kommandon i {name}
+@id	ui.remove_command	Ta bort det här kommandot
+@id	ui.add_a_command	Lägg till ett kommando…
+@id	ui.reset_ribbon_groups	Återställ
+@id	ui.reset_ribbon_groups_tip	Ta bort alla dina grupper: menyfliksområdet som det levereras.
+@id	ribbon_custom.paste	Klistra in
+@id	ribbon_custom.paste_text_only	Behåll endast text
+@id	ribbon_custom.clear_formatting	Rensa formatering
+@id	ribbon_custom.find_tags	Hitta taggar
+@id	ribbon_custom.meeting_details	Mötesinformation
+@id	ribbon_custom.insert_table	Infoga tabell
+@id	ribbon_custom.add_file	Fil
+@id	ribbon_custom.add_picture	Bild
+@id	ribbon_custom.add_printout	Utskrift
+@id	ribbon_custom.symbols	Symbol
+@id	ribbon_custom.insert_space	Infoga utrymme
+@id	ribbon_custom.spelling	Stavning
+@id	ribbon_custom.thesaurus	Synonymordlista
+@id	ribbon_custom.check_accessibility	Kontrollera tillgänglighet
+@id	ribbon_custom.page_versions	Sidversioner
+@id	ribbon_custom.recent_edits	Senaste ändringar
+@id	ribbon_custom.next_unread	Nästa olästa
+@id	ribbon_custom.find_by_author	Sök efter författare
+@id	ribbon_custom.recycle_bin	Papperskorg
+@id	ribbon_custom.quick_note	Snabbanteckning
+@id	ribbon_custom.new_window	Nytt fönster
+@id	ribbon_custom.dock_to_desktop	Docka till skrivbordet
+@id	ribbon_custom.always_on_top	Alltid överst
+@id	ribbon_custom.full_page	Helsidesvy
+@id	ribbon_custom.immersive_reader	Fördjupad läsare
+@id	ribbon_custom.page_templates	Sidmallar
+@id	ribbon_custom.send_page	Skicka sida
+@id	ui.save_custom_groups	Spara
+@id	ui.live_captions_tip	Visa textning av det din mikrofon hör, igenkänt på den här datorn. Ingenting sparas om du inte infogar det.
+@id	ui.captions_desktop_required	Livetextning kräver skrivbordsappen: webbläsar- och Android-versionerna kan inte öppna mikrofonen.
+@id	ui.captions_no_recogniser	Ingen taligenkänning är konfigurerad. Textningen använder Whisper-programmet som följer med NoteCraft, eller det som valts i dikteringsinställningarna.
+@id	ui.captions_nothing_to_insert	Det finns ingen textning att infoga ännu.
+@id	ui.captions_finishing	Mikrofonen stängdes. Slutför de sista orden…
+@id	ui.captions_microphone_closed	Mikrofonen stängd
+@id	ui.captions_opening_microphone	Öppnar mikrofonen…
+@id	ui.captions_closing_microphone	Stänger mikrofonen…
+@id	ui.captions_listening	Lyssnar på mikrofonen
+@id	ui.captions_start	Starta
+@id	ui.captions_start_tip	Öppna den valda mikrofonen och texta det den hör
+@id	ui.captions_stop	Stoppa
+@id	ui.captions_stop_tip	Stäng mikrofonen nu
+@id	ui.captions_default_microphone	Standardmikrofon
+@id	ui.captions_close_tip	Stäng textningen: mikrofonen stängs och textningen försvinner
+@id	ui.captions_clear	Rensa
+@id	ui.captions_copy	Kopiera
+@id	ui.captions_insert	Infoga på sidan
+@id	ui.captions_insert_tip	Placera textningen på sidan vid markören, som oformaterad text
+@id	ui.captions_scope	Textningen kommer bara från mikrofonen: ljud som NoteCraft eller andra appar spelar upp textas inte. Orden känns igen på den här datorn, inte av en tjänst, och sparas inte om du inte infogar dem.
+@id	ui.captions_problem	Textningen stoppades: {problem}
+@id	ui.captions_set_up_recognition	Konfigurera taligenkänning…
+@id	ui.captions_microphone_privacy	Sekretessinställningar för mikrofonen…
+@id	ui.captions_press_start	Tryck på Starta för att texta det mikrofonen hör.
+@id	ui.captions_words_appear	Orden visas några sekunder efter att de har sagts.
+@id	ui.captions_copied	Textningen har kopierats.
+@id	ui.preview_supported_types	Sidor visas för PDF-filer, och för DOCX-, XLSX- och PPTX-filer när LibreOffice är installerat.
+@id	ui.document_preview	Sidor
+@id	ui.read_only_text_extraction	Skrivskyddad text hämtad från dokumentet.
+@id	ui.preview_missing_file	filen finns inte i sidans mapp
+@id	ui.preview_stopped	förhandsgranskningen avbröts innan den var klar
+@id	ui.preview_preparing	Förbereder dokumentet…
+@id	ui.preview_rendering	Renderar sida {done} av {total}…
+@id	ui.preview_cancel	Avbryt
+@id	ui.preview_cancelled	Förhandsgranskningen stoppades.
+@id	ui.preview_try_again	Försök igen
+@id	ui.preview_failed	Det här dokumentet kan inte visas: {why}
+@id	ui.preview_fallback	Dess text finns under textfliken, eller öppna det med den associerade appen.
+@id	ui.preview_previous_page	Föregående sida
+@id	ui.preview_next_page	Nästa sida
+@id	ui.preview_page_of	Sida {page} av {pages}
+@id	ui.preview_first_pages	Visar de första {shown} av {total} sidor.
+@id	ui.preview_zoom_out	Zooma ut
+@id	ui.preview_zoom_in	Zooma in
+@id	ui.preview_fit_width	Anpassa till bredd
+@id	ui.screen_clipping	Skärmklipp
+@id	ui.screen_clipping_tip	Välj ett område på skärmen och lägg in en bild av det på sidan
+@id	ui.screen_clip_an_area	Klipp ut ett område på skärmen
+@id	ui.screen_clip_capture_command	Kommando för skärmdump...
+@id	ui.screen_clip_desktop_required	Skärmklipp kräver skrivbordsappen NoteCraft. Här tar du en skärmbild med systemets eget verktyg och klistrar sedan in den på sidan med Ctrl+V.
+@id	ui.screen_clip_bad_command	Kommandot har ett citattecken som inte är stängt.
+@id	ui.screen_clip_no_tool	NoteCraft hittade inget verktyg för skärmdumpar på den här datorn. Installera GNOME Screenshot, Spectacle, grim med slurp, Flameshot, maim eller scrot, eller skriv ett kommando för skärmdump nedan.
+@id	ui.screen_clip_stopped	Skärmdumpen avbröts innan den var klar.
+@id	ui.screen_clip_cannot_run	Det går inte att köra {program}: {error}
+@id	ui.screen_clip_too_large	Skärmklippet är för stort för att läggas in på sidan.
+@id	ui.screen_clip_not_a_picture	Verktyget för skärmdumpar sparade ingen bild: {error}
+@id	ui.screen_clip_pick_an_area	Välj ett område på skärmen att klippa ut. Tryck på Esc i verktyget för skärmdumpar för att avbryta.
+@id	ui.screen_clip_cancelled	Skärmklippet avbröts. Sidan är oförändrad.
+@id	ui.screen_clip_timed_out	Ingenting klipptes ut på två minuter. Sidan är oförändrad.
+@id	ui.screen_clip_nothing	Inget område valdes. Sidan är oförändrad.
+@id	ui.screen_clip_page_changed	Sidan ändrades medan skärmen klipptes ut, så skärmklippet infogades inte.
+@id	ui.screen_clip_alt	Skärmklipp
+@id	ui.screen_clip_inserted	Ett skärmklipp infogades ({width} x {height})
+@id	ui.screen_clip_waiting_for_clipboard	Väntar på skärmklippet. Välj ett område på skärmen eller tryck på Avbryt.
+@id	ui.screen_clip_command_label	Kommando för skärmdump
+@id	ui.screen_clip_system_tool	Lämna tomt för att använda datorns eget verktyg: {command}
+@id	ui.screen_clip_no_system_tool	Den här datorn har inget verktyg för skärmdumpar som NoteCraft känner till, så ett kommando krävs.
+@id	ui.screen_clip_command_explain	Placera {file} där kommandot sparar sin bild; NoteCraft läser den när kommandot avslutas. Utan {file} väntar NoteCraft på att kommandot lägger en bild i Urklipp.
+@id	ui.screen_clip_save	Spara
+@id	ui.screen_clip_save_and_clip	Spara och klipp ut
+@id	ui.screen_clip_command_saved	Kommandot för skärmdump sparades.
+@id	ui.playback_pause	Pausa
+@id	ui.playback_play	Spela upp
+@id	ui.playing_recording	Spelar upp {name} från {time}
+@id	ui.record_audio	Spela in\nljud
+@id	ui.record_audio_tip	Spela in från mikrofonen till en fil bredvid den här sidan
+@id	ui.record_video	Spela in video
+@id	ui.record_video_now	Spela in video från kameran
+@id	ui.record_video_tip	Spela in från kameran till en fil bredvid den här sidan
+@id	ui.recording_audio_already	Ljud spelas redan in. Stoppa det först.
+@id	ui.recording_audio_now	Spelar in ljud
+@id	ui.recording_audio_started	Spelar in ljud. Anteckningar du skriver nu länkas till det här ögonblicket i inspelningen.
+@id	ui.recording_cannot_play	Den här inspelningen kan inte spelas upp här: {error}
+@id	ui.recording_cannot_start	Det gick inte att starta inspelningen: {error}
+@id	ui.recording_desktop_required	Inspelning kräver skrivbordsappen NoteCraft. Här spelar du in med enhetens egen app och bifogar sedan filen till sidan.
+@id	ui.recording_missing	Inspelningen som pågick när den här anteckningen skrevs finns inte längre bredvid sidan.
+@id	ui.recording_needs_an_editable_page	Öppna en sida som du kan redigera för att spela in på den.
+@id	ui.recording_nothing	ingenting spelades in
+@id	ui.recording_nothing_kept	Ingenting spelades in, så sidan är oförändrad: {error}
+@id	ui.recording_opening_microphone	Öppnar mikrofonen
+@id	ui.recording_pause	Pausa
+@id	ui.recording_paused	Pausad
+@id	ui.recording_resume	Fortsätt
+@id	ui.recording_saved	Spelade in {length} till {name}
+@id	ui.recording_saved_page_changed	Spelade in till {name}, bredvid sin sida. Sidan är inte längre öppen, så länken lades inte till.
+@id	ui.recording_saving	Sparar inspelningen
+@id	ui.recording_stop	Stoppa
+@id	ui.recording_stopped_by_error	Inspelningen stoppades: {error}. De {length} som spelades in innan dess behålls och länkas på sidan.
+@id	ui.recording_title	Inspelning
+@id	ui.recording_untitled	Inspelning
+@id	ui.recording_video_already	Video spelas redan in. Stoppa den först.
+@id	ui.recording_video_now	Spelar in video
+@id	ui.recording_video_started	Spelar in video. Anteckningar du skriver nu länkas till det här ögonblicket i inspelningen.
+@id	ui.video_bad_command	Kommandot har ett citattecken som inte är stängt.
+@id	ui.video_cannot_run	Det går inte att köra {program}: {error}
+@id	ui.video_command_explain	Lämna tomt för att använda FFmpeg med datorns kamera och mikrofon. Placera {file} där kommandot sparar videon; NoteCraft stoppar kommandot vid Stoppa.
+@id	ui.video_command_label	Inspelningskommando
+@id	ui.video_command_needs_file	Kommandot måste innehålla {file} där det sparar videon.
+@id	ui.video_command_save	Spara
+@id	ui.video_command_save_and_record	Spara och spela in
+@id	ui.video_command_saved	Inspelningskommandot sparades.
+@id	ui.video_join_failed	FFmpeg kunde inte sammanfoga de inspelade delarna.
+@id	ui.video_no_camera	Ingen kamera hittades.
+@id	ui.online_picture_title	Bild från webben
+@id	ui.online_picture_address	Bildens webbadress
+@id	ui.online_picture_bad_address	Det här är inte en webbadress som en bild kan hämtas från. Den börjar med https:// och anger en webbplats.
+@id	ui.online_picture_explain	NoteCraft hämtar bilden en gång, när du trycker på Infoga, och sparar en kopia bredvid sidan, så att sidan sedan kan öppnas offline.
+@id	ui.online_picture_fetching	Hämtar bilden...
+@id	ui.online_picture_failed	Det gick inte att hämta bilden: {why}
+@id	ui.online_picture_not_a_picture	Den adressen är inte en bild som NoteCraft kan visa (PNG, JPEG, GIF, WebP, BMP, SVG eller JPEG XL).
+@id	ui.online_picture_too_large	Bilden är större än 40 MB, så den infogades inte.
+@id	ui.camera_picture_taking	Tar en bild med kameran...
+@id	ui.camera_picture_no_ffmpeg	Från kamera tar bilden med FFmpeg, som inte är installerat. Installera FFmpeg, eller ta bilden med kameraappen och använd Från en fil.
+@id	ui.camera_picture_failed	Kameran tog ingen bild: {why}
+@id	ui.picture_on_its_way	En bild är redan på väg in på sidan.
+@id	ui.picture_not_inserted	Bilden infogades inte.
+@id	ui.picture_source_desktop_required	Här tar eller sparar du bilden med enhetens egna appar och använder sedan Bilder > Från en fil.
+@id	ui.translate	Översätt
+@id	ui.translate_tip	Översätt de markerade orden, eller hela sidan, till ett annat språk. Ingenting skickas förrän du väljer en översättningstjänst och trycker på Översätt.
+@id	ui.translate_selection	Översätt markering
+@id	ui.translate_page	Översätt sida
+@id	ui.translate_title_selection	Översätt de markerade orden
+@id	ui.translate_title_paragraph	Översätt det här stycket
+@id	ui.translate_title_page	Översätt den här sidan
+@id	ui.translate_into	Till
+@id	ui.translate_service	Översättningstjänst
+@id	ui.translate_service_hint	https://translate.example.org
+@id	ui.translate_key	Nyckel, om tjänsten kräver en
+@id	ui.translate_no_service	NoteCraft har ingen egen översättningstjänst. Skriv adressen till en som fungerar som LibreTranslate: en offentlig, eller en som du kör själv.
+@id	ui.translate_service_bad	Det är inte en adress som ord kan skickas till. Använd https://, eller http:// för en tjänst på den här datorn.
+@id	ui.translate_will_send	När du trycker på Översätt skickas de här orden till {host}, och ingen annanstans. Ingenting ändras förrän du väljer vad du vill göra med översättningen.
+@id	ui.translate_send	Skicka till {host} och översätt
+@id	ui.translate_busy	Översätter...
+@id	ui.translate_preview	Översättning
+@id	ui.translate_replace	Ersätt markeringen
+@id	ui.translate_insert_below	Infoga nedanför
+@id	ui.translate_copy	Kopiera
+@id	ui.translate_make_page	Skapa en översatt sida
+@id	ui.translate_page_note	En kopia av sidan skapas i det här avsnittet, på det valda språket. Den här sidan förblir som den är.
+@id	ui.translate_nothing	Det finns inga ord här att översätta.
+@id	ui.translate_service_said	Översättningstjänsten svarade: {why}
+@id	ui.translate_service_odd_answer	Översättningstjänsten svarade med något annat än en översättning.
+@id	ui.translate_service_unreached	Det gick inte att nå översättningstjänsten: {why}
+@id	ui.translate_desktop_required	Översättning finns i skrivbordsversionen av NoteCraft.
+@id	ui.translate_page_made	Skapade "{title}", en översatt kopia av sidan.
+@id	ui.translate_copied	Översättningen finns i Urklipp.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	Ersätt stycket
+@id	ui.translation_group	Översättning
+@id	ui.video_player	Video
+@id	ui.video_player_waits	Tryck på Spela upp för att spela upp videon här. Ingenting läses förrän dess.
+@id	ui.video_player_web_waits	Tryck på Spela upp för att spela upp videon från {host} här. Ingenting hämtas förrän dess.
+@id	ui.video_player_position	Var videon befinner sig. Dra för att gå till ett annat ögonblick.
+@id	ui.video_player_silent	Inget ljud: videon saknar ljud, eller så hittades inte FFplay, som följer med FFmpeg.
+@id	ui.video_player_outside	Öppna utanför NoteCraft
+@id	ui.video_player_needs_ffmpeg	För att spela upp en video i NoteCraft krävs FFmpeg, som inte är installerat. Installera FFmpeg, eller öppna videon utanför NoteCraft.
+@id	ui.video_player_unreadable	FFmpeg kunde inte läsa den här videon.
+@id	ui.video_no_recorder	NoteCraft spelar in video med FFmpeg, som inte är installerat. Installera FFmpeg, eller skriv ett inspelningskommando nedan.
+@id	ui.video_recorder_stopped	Videoinspelaren stoppades av sig själv.
+@id	ui.video_recording_command	Inspelningskommando...
+@id	ui.ink_to_text	Pennanteckning till text
+@id	ui.ink_to_text_2	Penna\ntill text
+@id	ui.ink_to_text_tip	Gör handskriften du har plockat upp till text som du kan redigera. Du kontrollerar texten först; pennanteckningarna finns kvar tills du infogar den.
+@id	ui.ink_to_text_insert	Infoga text
+@id	ui.ink_to_text_review	Kontrollera texten och rätta den, eller skriv vad handskriften säger. Pennanteckningarna lämnas som de är tills du infogar texten.
+@id	ui.ink_to_text_none_found	Ingen text kändes igen i den här handskriften.
+@id	ui.ink_to_text_language	Läser handskrift med latinska bokstäver, till exempel engelska, franska eller spanska, på den här datorn. Ingenting laddas upp.
+@id	ui.ink_to_text_no_writing	Det finns ingen handskrift att läsa: en överstrykningspenna läses inte som skrift.
+@id	ui.ink_to_text_pick_up_first	Plocka först upp handskriften med Markera eller Lassomarkering och välj sedan Pennanteckning till text.
+@id	ui.ink_to_text_inserted	Handskriften är nu text. Ångra lägger tillbaka pennanteckningarna.
+@id	ui.ink_to_text_cannot_draw	Det gick inte att förbereda handskriften för läsning: {error}
+@id	ui.ink_to_math	Pennanteckning till matematik
+@id	ui.ink_to_math_2	Penna till\nmatematik
+@id	ui.ink_to_math_tip	Gör en handskriven ekvation du har plockat upp till en ekvation som du kan redigera. Du kontrollerar och rättar den först; pennanteckningarna finns kvar tills du infogar den.
+@id	ui.ink_to_math_insert	Infoga ekvation
+@id	ui.ink_to_math_review	Kontrollera ekvationen, skriven i TeX, och rätta symboler som lästs fel, eller skriv den. Pennanteckningarna lämnas som de är tills du infogar ekvationen.
+@id	ui.ink_to_math_preview	Så här kommer den att se ut:
+@id	ui.ink_to_math_nothing_yet	Skriv ekvationen ovan för att se den här.
+@id	ui.ink_to_math_inserted	Handskriften är nu en ekvation. Ångra lägger tillbaka pennanteckningarna.
+@id	ui.ink_to_math_language	Läser handskrivna bokstäver, siffror och tecken på den här datorn. Skriv bråk, rötter och andra uppställningar i TeX. Ingenting laddas upp.
+@id	ui.attach_page_changed	En annan sida öppnades innan filen lades till. Öppna sidan och lägg till filen igen.
+@id	ui.search_in_handwriting	I handskrift: {words}
 @id	ui.browse_new_folder	Ny mapp
 @id	ui.page_menu_date_and_time	Datum och tid
 @id	ui.page_menu_attach_a_file	Bifoga en fil
@@ -849,3 +2305,20 @@
 @id	ui.date_time_format_invalid	Ogiltigt format
 @id	ui.date_time_format_save	Spara format
 @id	ui.date_time_formats	Datum- och tidsformat
+@id	ui.save_pens_for_other_devices	Spara pennor för andra enheter
+@id	ui.load_saved_pens	Läs in sparade pennor
+@id	ui.saved_the_pens_to_the_notebooks_folder	Pennorna sparades i mappen för anteckningsböcker.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	Pennorna lästes in från mappen för anteckningsböcker.
+@id	ui.the_pens_could_not_be_saved	Det gick inte att spara pennorna: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	Inga pennor finns sparade i mappen för anteckningsböcker.
+@id	ui.the_saved_pens_could_not_be_read	Det gick inte att läsa de sparade pennorna, så dina är oförändrade.
+@id	ui.save_pens_tip	Sparar dina pennor i mappen för anteckningsböcker, så att en synkroniserad mapp för dem till dina andra enheter
+@id	ui.load_saved_pens_tip	Ersätter dina pennor med dem som sparats i mappen för anteckningsböcker
+@id	ui.cloud_storage	Molnlagring
+@id	ui.cloud_storage_explainer	En anteckningsbok som sparas i en molnmapp synkroniseras av leverantörens egen app, och alla enheter med samma mapp kan öppna den. NoteCraft letar efter OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud och iCloud Drive.
+@id	ui.no_cloud_folder_found	Ingen molnmapp hittades på den här datorn. Installera leverantörens skrivbordsapp, eller bläddra efter en mapp som ditt synkroniseringsverktyg bevakar.
+@id	ui.new_notebook_in_name	Ny anteckningsbok i {name}
+@id	ui.open_from_name	Öppna från {name}
+@id	ui.stored_in_name	Lagrad i {name}
+@id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
+@id	ui.new_notebook_goes_in_folder	Anteckningsboken skapas i {folder}.
