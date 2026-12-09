@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Importowanie z OneNote do NoteCraft</title>
+<meta name="notecraft:id" content="ddaa1b6e502e7dfadab8">
+<meta name="notecraft:order" content="95">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>Natywny czytnik NoteCraft importuje obsługiwane sekcje OneNote do swojego zwykłego formatu folderów. Pliki źródłowe pozostają nienaruszone. Sekcje, których nie udało się odczytać, są wypisywane wraz z krokami naprawczymi: otwórz każdą z nich w OneNote i zapisz ją jako sekcję <code>.one</code>, a następnie spróbuj ponownie. Sekcje chronione hasłem należy najpierw odblokować.</p>
+<p>W menu <b>Plik &gt; Otwórz</b> dostępne są dwie akcje importowania:</p>
+<ul>
+<li><b>Importuj folder notatnika</b> importuje całe drzewo folderów.</li>
+<li><b>Importuj plik</b> importuje pojedynczy plik sekcji <code>.one</code>.</li>
+</ul>
+<p><img src="assets/import-open.png" alt="Akcje importowania"></p>
+<h2>Importuj folder notatnika</h2>
+<p>Wybierz <b>Importuj folder notatnika</b> i wskaż folder, na przykład <code>2026</code>. Nazwa folderu stanie się nazwą notatnika. Zagnieżdżone foldery zamienią się w grupy sekcji, a pliki <code>.one</code> staną się sekcjami. Strony i podstrony zachowują swoje nazwy oraz hierarchię.</p>
+<h2>Importuj plik</h2>
+<p>Wybierz <b>Importuj plik</b> i wskaż jeden plik <code>.one</code>. NoteCraft utworzy notatnik o nazwie tego pliku i umieści w nim zaimportowaną sekcję.</p>
+<h2>Co dzieje się podczas importowania</h2>
+<p>NoteCraft tworzy miejsce docelowe w skonfigurowanym folderze notatników, po udanym imporcie otwiera zaimportowany notatnik i dodaje go do listy Ostatnio otwierane. Oryginalne pliki OneNote nigdy nie są modyfikowane. Okno postępu pokazuje aktualnie przetwarzany element i pozwala bezpiecznie anulować operację.</p>
+<p>Jeśli notatnik o takiej samej nazwie już istnieje, NoteCraft unika jego nadpisania, dodając przyrostek w stylu systemu Windows: <code>2026</code>, <code>2026 (1)</code>, <code>2026 (2)</code> itd.</p>
+<p>Import folderu przechodzi rekurencyjnie przez wszystkie zagnieżdżone foldery. Foldery stają się grupami sekcji, pliki <code>.one</code> sekcjami, a strony i podstrony zachowują swoje nazwy i hierarchię.</p>
+<p><img src="assets/imported-notebook.png" alt="Widok notatnika"></p>
+<p>Podczas trwania importu NoteCraft wyświetla jedno okno postępu dopasowane do motywu aplikacji, zawierające nazwę bieżącej sekcji, licznik postępu oraz przycisk Anuluj import.</p>
+<p><img src="assets/import-progress.png" alt="Postęp importowania"></p>
+<p>Zaszyfrowane lub nieobsługiwane sekcje są raportowane w pliku <code>import-errors.txt</code> w zaimportowanym notatniku. Jeśli folder zawiera mieszankę plików możliwych do odczytania i nieobsługiwanych, czytelne sekcje nadal się otworzą.</p>
+<p><i>Ta strona została przetłumaczona przez model sztucznej inteligencji. Poprawki są mile widziane.</i></p>
+</body>
+</html>

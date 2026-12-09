@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Wykresy, Vega i D3</title>
+<meta name="notecraft:id" content="16b6556df79b189d0ae9">
+<meta name="notecraft:order" content="84">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>NoteCraft rysuje bloki wykresów Mermaid bezpośrednio na stronie. Poniższe przykłady to wykresy renderowane przez aplikację. Specyfikacje Vega i programy D3 również dobrze nadają się do opisywania wykresów, jednak NoteCraft przechowuje je obecnie wyłącznie jako kod; nie uruchamia ich ani nie rysuje z nich wykresów.</p>
+<h2>Renderowane wykresy</h2>
+<h3>Słupki i linia</h3>
+<pre class="diagram">xychart-beta
+    title &quot;Strony zapisane w każdym miesiącu&quot;
+    x-axis [Sty, Lut, Mar, Kwi, Maj]
+    y-axis &quot;Strony&quot; 0 --&gt; 100
+    bar [20, 38, 55, 72, 90]
+    line [12, 29, 48, 68, 86]</pre>
+<h3>Wykres kołowy</h3>
+<pre class="diagram">pie title Jak wykorzystywane są notatki
+  &quot;Pisanie&quot; : 45
+  &quot;Planowanie&quot; : 30
+  &quot;Materiały źródłowe&quot; : 25</pre>
+<h3>Wykres ćwiartkowy</h3>
+<pre class="diagram">quadrantChart
+    title Pomysły do wypróbowania
+    x-axis Mały nakład pracy --&gt; Duży nakład pracy
+    y-axis Mała wartość --&gt; Duża wartość
+    quadrant-1 Zrób jako pierwsze
+    quadrant-2 Zaplanuj
+    quadrant-3 Pomiń
+    quadrant-4 Może później
+    Linki do stron: [0.75, 0.82]
+    Narzędzia pisma: [0.58, 0.72]
+    Motywy: [0.25, 0.3]</pre>
+<h3>Harmonogram</h3>
+<pre class="diagram">gantt
+  title Mały projekt notatnika
+  dateFormat YYYY-MM-DD
+  section Tworzenie
+  Szkic :done, a1, 2026-10-01, 2d
+  Pisanie :active, a2, after a1, 3d
+  section Przegląd
+  Udostępnienie :a3, after a2, 1d</pre>
+<h2>Źródło Vega: wykres słupkowy</h2>
+<p>Ta specyfikacja jest wyświetlana jako źródło JSON i nie jest jeszcze rysowana przez NoteCraft.</p>
+<pre class="json">{
+  &quot;$schema&quot;: &quot;https://vega.github.io/schema/vega-lite/v5.json&quot;,
+  &quot;data&quot;: {
+    &quot;values&quot;: [
+      {&quot;month&quot;: &quot;Sty&quot;, &quot;pages&quot;: 20},
+      {&quot;month&quot;: &quot;Lut&quot;, &quot;pages&quot;: 38},
+      {&quot;month&quot;: &quot;Mar&quot;, &quot;pages&quot;: 55}
+    ]
+  },
+  &quot;mark&quot;: &quot;bar&quot;,
+  &quot;encoding&quot;: {
+    &quot;x&quot;: {&quot;field&quot;: &quot;month&quot;, &quot;type&quot;: &quot;ordinal&quot;},
+    &quot;y&quot;: {&quot;field&quot;: &quot;pages&quot;, &quot;type&quot;: &quot;quantitative&quot;}
+  }
+}</pre>
+<h2>Źródło Vega: wykres liniowy</h2>
+<pre class="json">{
+  &quot;$schema&quot;: &quot;https://vega.github.io/schema/vega-lite/v5.json&quot;,
+  &quot;data&quot;: {
+    &quot;values&quot;: [
+      {&quot;month&quot;: &quot;Sty&quot;, &quot;pages&quot;: 12},
+      {&quot;month&quot;: &quot;Lut&quot;, &quot;pages&quot;: 29},
+      {&quot;month&quot;: &quot;Mar&quot;, &quot;pages&quot;: 48}
+    ]
+  },
+  &quot;mark&quot;: &quot;line&quot;,
+  &quot;encoding&quot;: {
+    &quot;x&quot;: {&quot;field&quot;: &quot;month&quot;, &quot;type&quot;: &quot;ordinal&quot;},
+    &quot;y&quot;: {&quot;field&quot;: &quot;pages&quot;, &quot;type&quot;: &quot;quantitative&quot;}
+  }
+}</pre>
+<h2>Źródło D3: wykres słupkowy</h2>
+<p>Ten kod JavaScript stanowi źródło wykresu D3. NoteCraft wyświetla kod, ale go nie wykonuje.</p>
+<pre class="javascript">const data = [
+  { month: &quot;Sty&quot;, pages: 20 },
+  { month: &quot;Lut&quot;, pages: 38 },
+  { month: &quot;Mar&quot;, pages: 55 }
+];
+
+const svg = d3.select(&quot;svg&quot;)
+  .attr(&quot;width&quot;, 400)
+  .attr(&quot;height&quot;, 260);
+const x = d3.scaleBand()
+  .domain(data.map(d =&gt; d.month))
+  .range([0, 360])
+  .padding(0.15);
+const y = d3.scaleLinear()
+  .domain([0, d3.max(data, d =&gt; d.pages)])
+  .range([220, 0]);
+
+svg.selectAll(&quot;rect&quot;)
+  .data(data)
+  .join(&quot;rect&quot;)
+  .attr(&quot;x&quot;, d =&gt; x(d.month))
+  .attr(&quot;y&quot;, d =&gt; y(d.pages))
+  .attr(&quot;width&quot;, x.bandwidth())
+  .attr(&quot;height&quot;, d =&gt; 220 - y(d.pages));</pre>
+<h2>Źródło D3: wykres liniowy</h2>
+<pre class="javascript">const data = [
+  { month: &quot;Sty&quot;, pages: 12 },
+  { month: &quot;Lut&quot;, pages: 29 },
+  { month: &quot;Mar&quot;, pages: 48 }
+];
+
+const svg = d3.select(&quot;svg&quot;)
+  .attr(&quot;width&quot;, 400)
+  .attr(&quot;height&quot;, 260);
+const x = d3.scalePoint()
+  .domain(data.map(d =&gt; d.month))
+  .range([20, 360]);
+const y = d3.scaleLinear()
+  .domain([0, d3.max(data, d =&gt; d.pages)])
+  .range([220, 0]);
+const line = d3.line()
+  .x(d =&gt; x(d.month))
+  .y(d =&gt; y(d.pages));
+
+svg.append(&quot;path&quot;)
+  .datum(data)
+  .attr(&quot;fill&quot;, &quot;none&quot;)
+  .attr(&quot;stroke&quot;, &quot;currentColor&quot;)
+  .attr(&quot;d&quot;, line);</pre>
+<p>Korzystaj z renderowanych bloków Mermaid, aby oglądać wykresy bezpośrednio na stronie. Przykłady Vega i D3 przechowuj jako kod do czasu, aż NoteCraft doda obsługę tych formatów.</p>
+<p>Dalej: <a href="../right-to-left/">Od prawej do lewej</a>.</p>
+<p><i>Ta strona została przetłumaczona przez model sztucznej inteligencji. Poprawki są mile widziane.</i></p>
+</body>
+</html>

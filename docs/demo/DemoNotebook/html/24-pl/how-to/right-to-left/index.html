@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Od prawej do lewej</title>
+<meta name="notecraft:id" content="83b5778a0f6626feb41c">
+<meta name="notecraft:order" content="80">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>Języki arabski, hebrajski, perski i urdu czyta się od prawej do lewej. NoteCraft rysuje je w ten właśnie sposób: litery łączą się ze sobą, wiersz zaczyna się przy prawej krawędzi, a wiersz łączący oba kierunki jest układany zgodnie z algorytmem Unicode, dzięki czemu cena zachowuje prawidłową kolejność cyfr:</p>
+<p>السعر 123 ريال</p>
+<p>Czcionki, które to umożliwiają, są dostarczane razem z aplikacją, więc powyższy wiersz wygląda tak samo nawet na komputerze bez zainstalowanych czcionek arabskich. Języki hebrajski i hindi również mają własne dołączone czcionki:</p>
+<p>שלום עולם</p>
+<p>नमस्ते दुनिया</p>
+<h2>Trzy kierunki, trzy ustawienia</h2>
+<table>
+<tr><th>Ustawienie</th><th>Gdzie je znaleźć</th><th>Co określa</th></tr>
+<tr><td><b>Strona</b></td><td><b>Start</b>, następnie <b>Kierunek</b></td><td>Kierunek czytania całej strony. Wiersz bez własnych liter przejmuje to ustawienie</td></tr>
+<tr><td><b>Akapit</b></td><td>Menu wyrównania w grupie <b>Tekst podstawowy</b></td><td>Kierunek czytania akapitu, w którym znajduje się kursor</td></tr>
+<tr><td><b>Fragment tekstu</b></td><td><b>Więcej...</b> w grupie Kierunek</td><td>Kierunek czytania zaznaczenia lub tekstu, który zaraz wpiszesz</td></tr>
+</table>
+<p>Kierunek całej strony to własna funkcja NoteCraft; aplikacje, z których przechodzą użytkownicy, nie mają takiego ustawienia, a notatnik pisany po arabsku go potrzebuje.</p>
+<h2>Gdzie zapisywane jest ustawienie</h2>
+<p>W samym tekście. Kierunek strony zapisywany jest jako <code>dir: rtl</code> w nagłówku strony Markdown lub jako znacznik meta na stronie HTML. Kierunek akapitu to jeden niewidoczny znak na jego początku: znak Unicode kierunku od prawej do lewej lub od lewej do prawej. Oba zapisy przetrwają otwarcie w dowolnym innym edytorze.</p>
+<p>Grupy arabska, perska, urdu i hebrajska w tym notatniku są napisane w całości od prawej do lewej. Otwórz jedną z nich ze <a href="../../../00-start/welcome/">strony początkowej</a> i porównaj.</p>
+<p><i>Ta strona została przetłumaczona przez model sztucznej inteligencji. Poprawki są mile widziane.</i></p>
+</body>
+</html>
