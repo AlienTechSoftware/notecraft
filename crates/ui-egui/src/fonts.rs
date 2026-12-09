@@ -283,8 +283,39 @@ fn system_emoji_face() -> Option<Vec<u8>> {
     None
 }
 
-/// egui's own definitions plus the faces NoteCraft adds.
+/// Whether the interface is drawn in Chinese on this thread.
+fn chinese_interface() -> bool {
+    crate::i18n::current_code().starts_with("zh")
+}
+
+/// The name the Windows Chinese interface face goes by inside egui.
+pub const CHINESE_UI_NAME: &str = "system-chinese-ui";
+
+/// Microsoft YaHei, the face Windows draws its own Chinese interface with, read at run time and
+/// never bundled (issue #788). It is hinted for the screen, where the bundled Noto Sans CJK SC
+/// looks soft at interface sizes.
+#[cfg(windows)]
+fn system_chinese_face() -> Option<Vec<u8>> {
+    let dir = std::env::var_os("SystemRoot").map(std::path::PathBuf::from).unwrap_or_else(|| "C:\\Windows".into());
+    // Windows 8 and later ship a collection; Windows 7 a single face.
+    ["msyh.ttc", "msyh.ttf"].iter().find_map(|name| std::fs::read(dir.join("Fonts").join(name)).ok())
+}
+
+#[cfg(not(windows))]
+fn system_chinese_face() -> Option<Vec<u8>> {
+    None
+}
+
+/// egui's own definitions plus the faces NoteCraft adds. With the interface in Chinese on
+/// Windows, Microsoft YaHei draws the Chinese characters ahead of the bundled CJK face.
 pub fn definitions() -> egui::FontDefinitions {
+    definitions_with(if chinese_interface() { system_chinese_face() } else { None })
+}
+
+/// The definitions, with `chinese` as the face for Chinese characters when there is one. It goes
+/// just before the bundled CJK face, so Latin text, emoji and the other scripts are unchanged and
+/// a character it lacks still falls through to the bundled face.
+fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
     let mut fonts = egui::FontDefinitions::default();
     // Emoji come from the operating system's own emoji face, read at run time and never
     // bundled. It goes before our faces, so the faces we ship stay last, in order. On Windows
@@ -305,7 +336,15 @@ pub fn definitions() -> egui::FontDefinitions {
         fonts.families.entry(family.clone()).or_default().push("twemoji-mozilla".to_owned());
         fonts.families.entry(family).or_default().push("noto-emoji-mono".to_owned());
     }
+    if let Some(bytes) = chinese {
+        fonts.font_data.insert(CHINESE_UI_NAME.to_owned(), Arc::new(egui::FontData::from_owned(bytes)));
+    }
     for (name, bytes) in BUNDLED {
+        if name == "noto-sans-cjk-sc" && fonts.font_data.contains_key(CHINESE_UI_NAME) {
+            for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+                fonts.families.entry(family).or_default().push(CHINESE_UI_NAME.to_owned());
+            }
+        }
         fonts.font_data.insert(name.to_owned(), Arc::new(egui::FontData::from_static(bytes)));
         // Last in each list: a fallback, used only for characters the faces before it lack.
         for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
@@ -325,21 +364,28 @@ pub fn definitions() -> egui::FontDefinitions {
 /// Installs them in a context. Rebuilding the atlas is not cheap, so the window does this
 /// once; `installed` says whether it has been done for this context.
 pub fn install(ctx: &egui::Context) {
+    let chinese = chinese_interface();
     ctx.set_fonts(definitions());
-    ctx.data_mut(|d| d.insert_temp(installed_id(), true));
+    ctx.data_mut(|d| d.insert_temp(installed_id(), chinese));
 }
 
 pub fn installed(ctx: &egui::Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(installed_id()).unwrap_or(false))
+    ctx.data(|d| d.get_temp::<bool>(installed_id()).is_some())
+}
+
+/// Whether the context's faces were installed for a Chinese interface.
+fn installed_for_chinese(ctx: &egui::Context) -> Option<bool> {
+    ctx.data(|d| d.get_temp::<bool>(installed_id()))
 }
 
 fn installed_id() -> egui::Id {
     egui::Id::new("notecraft-fonts-installed")
 }
 
-/// Installs them unless this context already has them.
+/// Installs them unless this context already has them for the current interface language.
+/// Switching the interface to or from Chinese installs them again, so the Chinese face follows.
 pub fn install_once(ctx: &egui::Context) {
-    if !installed(ctx) {
+    if installed_for_chinese(ctx) != Some(chinese_interface()) {
         install(ctx);
     }
 }
@@ -464,6 +510,38 @@ mod tests {
             let want: Vec<&str> = BUNDLED.iter().map(|(n, _)| *n).collect();
             assert_eq!(tail, want, "{family:?}: ours must come last, in order");
         }
+    }
+
+    #[test]
+    fn a_chinese_interface_face_goes_just_before_the_bundled_cjk_face() {
+        // Issue #788. Real font bytes stand in for Microsoft YaHei, which only Windows has.
+        let fonts = definitions_with(Some(notecraft_text::fonts::CJK.to_vec()));
+        assert!(fonts.font_data.contains_key(CHINESE_UI_NAME));
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            let list = fonts.families.get(&family).cloned().unwrap_or_default();
+            let ours = list.iter().position(|n| n == CHINESE_UI_NAME).expect("the Chinese face is in the list");
+            assert_eq!(list.get(ours + 1).map(String::as_str), Some("noto-sans-cjk-sc"), "{family:?}: it falls through to the bundled CJK face");
+            assert!(list.iter().position(|n| n == "noto-sans-devanagari") < Some(ours), "{family:?}: the other scripts keep their place");
+        }
+        let plain = definitions_with(None);
+        assert!(!plain.font_data.contains_key(CHINESE_UI_NAME));
+        assert!(!plain.families.values().flatten().any(|n| n == CHINESE_UI_NAME));
+    }
+
+    #[test]
+    fn switching_the_interface_to_chinese_installs_the_faces_again() {
+        let ctx = egui::Context::default();
+        crate::i18n::set_current("en");
+        install_once(&ctx);
+        assert_eq!(installed_for_chinese(&ctx), Some(false));
+        crate::i18n::set_current("zh");
+        install_once(&ctx);
+        assert_eq!(installed_for_chinese(&ctx), Some(true), "the Chinese face follows the interface language");
+        crate::i18n::set_current("en");
+        install_once(&ctx);
+        assert_eq!(installed_for_chinese(&ctx), Some(false));
+        let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
+        out.textures_delta.clear();
     }
 
     #[test]

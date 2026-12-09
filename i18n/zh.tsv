@@ -421,7 +421,7 @@
 @id	ui.no_pages_match	没有匹配的页面。
 @id	ui.no_saved_versions_yet_notecraft_keeps_a_copy_when_th_aa2e25acad	暂无保存的版本。NoteCraft 会在页面更改时保留副本。
 @id	ui.none	无
-@id	ui.normal_view	Normal\nview
+@id	ui.normal_view	普通\n视图
 @id	ui.not_built	未构建
 @id	ui.not_built_2	未构建
 @id	ui.not_built_yet	尚未构建
@@ -433,7 +433,7 @@
 @id	ui.notebook_created	笔记本已创建
 @id	ui.notebook_information	笔记本信息
 @id	ui.notebook_recycle_bin_2	笔记本回收站
-@id	ui.notebook_recycle_bin_3	Notebook\nRecycle Bin
+@id	ui.notebook_recycle_bin_3	笔记本\n回收站
 @id	ui.notebooks_2	笔记本
 @id	ui.save_the_page_before_locking_it	锁定前请先保存页面
 @id	ui.page_is_read_only	此页面已锁定为只读
@@ -500,7 +500,7 @@
 @id	ui.page_setup	页面设置
 @id	ui.page_source	页面源码
 @id	ui.page_versions_2	页面版本
-@id	ui.page_versions_4	Page\nVersions
+@id	ui.page_versions_4	页面\n版本
 @id	ui.page_width	页面宽度
 @id	ui.pages	页面
 @id	ui.paper_behind_the_page	{paper} 在页面后方
@@ -852,3 +852,1471 @@
 @id	ui.date_time_format_invalid	格式无效
 @id	ui.date_time_format_save	保存格式
 @id	ui.date_time_formats	日期和时间格式
+@id	ui.a_new_section_in_the_chosen_notebook	所选笔记本中的新章节
+@id	ui.all_backups	所有备份
+@id	ui.android_no_file_picker	Android 暂时无法显示此文件对话框。笔记本位于 Android/data/com.alientechsoftware.notecraft/files/NoteCraft。
+@id	ui.browse_access_note	Android 尚未允许 NoteCraft 访问手机的共享存储，因此只能读取 NoteCraft 自己的文件夹。请允许“所有文件访问权限”，以打开保存在任意位置（例如同步文件夹）的笔记本。
+@id	ui.browse_allow_access	允许访问…
+@id	ui.browse_empty	此处为空。
+@id	ui.browse_place_notebooks	笔记本
+@id	ui.browse_place_other	存储：{name}
+@id	ui.browse_place_phone	手机存储
+@id	ui.browse_unreadable	无法读取此文件夹：{error}
+@id	ui.browse_up	向上
+@id	ui.browse_use_this_folder	使用此文件夹
+@id	ui.show_the_whole_message	显示完整消息
+@id	ui.back_up_automatically	自动备份
+@id	ui.back_up_now	立即备份
+@id	ui.backed_up_n_notebooks	已备份 {n} 个笔记本。
+@id	ui.backed_up_n_notebooks_failed	已备份 {n} 个笔记本。部分笔记本无法备份：{why}
+@id	ui.backed_up_old_ones_not_removed	已备份 {n} 个笔记本，但无法删除旧备份：{why}
+@id	ui.backing_up	正在备份...
+@id	ui.backup_choose_a_folder_first	请先选择备份文件夹。在选择之前不会进行任何备份。
+@id	ui.backup_detail	{when}。页面：{pages}。大小：{size}。
+@id	ui.backup_every_hours	每隔多少小时：
+@id	ui.backup_folder	备份存放位置
+@id	ui.backup_keep	每个笔记本保留的备份数：
+@id	ui.backup_page_not_saved	无法保存打开的页面，因此未进行备份。请保存后再备份。
+@id	ui.backup_restored_a_copy	已恢复副本：{path}
+@id	ui.backups	备份
+@id	ui.backups_back_to_info	返回信息
+@id	ui.backups_explainer	备份是整个笔记本的副本：包括任一格式的页面、其文件、墨迹和已保存的版本。备份存放在你选择的文件夹中，超过保留数量时会删除最旧的备份。恢复时会在你的笔记旁边创建副本，绝不会覆盖它们。
+@id	ui.backups_info_explainer	在你选择的文件夹中保留笔记本的带日期副本，并可从中复制回页面或章节。
+@id	ui.backups_not_in_the_browser	备份由桌面应用创建。在浏览器中，请改用“导出”保存你的笔记。
+@id	ui.block_emoji_clear_search	清除
+@id	ui.block_emoji_no_matches	没有匹配的表情符号。
+@id	ui.block_emoji_search	搜索表情符号
+@id	ui.choose_the_backup_folder	选择备份文件夹
+@id	ui.look_inside_title	查看 {title} 的内容
+@id	ui.open_backups	打开备份
+@id	ui.restore_a_copy	恢复副本
+@id	ui.restore_a_copy_explainer	“恢复副本”会将页面、章节或分组放回其原来所在的笔记本，排在原位置的最后。现有内容不会被更改。章节或分组的标题中会加上备份的日期。
+@id	ui.restore_a_copy_of_title	将 {title} 复制回笔记本
+@id	ui.restore_as_a_new_notebook	恢复为新笔记本
+@id	ui.choose_the_folder_for_the_task	选择任务文件所在的文件夹
+@id	ui.follow_up_task	后续任务
+@id	ui.follow_up_task_due	截止日期
+@id	ui.follow_up_task_explainer	任务会以日历任务文件 (.ics) 的形式加入你的任务列表，并附带指向此页面的链接。NoteCraft 不登录任何服务，也不发送任何内容。请先检查。页面及其待办事项标签不会被更改。
+@id	ui.follow_up_task_tip	根据所选文字创建任务，带有截止日期和指向此页面的链接。在任务发送到任何地方之前你都能先查看。
+@id	ui.follow_up_task_title	后续任务
+@id	ui.task_due	截止日期
+@id	ui.task_due_custom	选择日期...
+@id	ui.task_due_next_week	下周
+@id	ui.task_due_no_date	无日期
+@id	ui.task_due_not_a_day	请按“年-月-日”格式填写日期，例如 2026-12-04，或留空表示无日期。
+@id	ui.task_due_this_week	本周
+@id	ui.task_due_today	今天
+@id	ui.task_due_tomorrow	明天
+@id	ui.task_link_back	指向此页面的链接
+@id	ui.task_notes	备注
+@id	ui.task_open_in_task_list	在任务列表中打开
+@id	ui.task_opened_in_task_list	任务已在你的任务列表中打开。请在那里保存以保留它。
+@id	ui.task_save_file	另存为文件...
+@id	ui.task_saved_in_path	任务文件已保存：{path}
+@id	ui.task_saved_not_opened	任务文件已保存 ({path})，但无法打开：{why}
+@id	ui.task_title	任务
+@id	ui.the_line_changed_put_the_link_in_again	该行已更改，请重新插入链接
+@id	ui.select_words_in_one_line_for_a_link	请在同一行中选择文字以创建链接
+@id	ui.that_address_cannot_be_used_for_a_link	该地址不能用于链接
+@id	ui.remove_link	删除链接
+@id	ui.text_to_display	要显示的文字
+@id	ui.font_size_box	字号
+@id	ui.font_family	字体
+@id	ui.font_family_box	字体名称
+@id	ui.recent_fonts	最近使用的字体
+@id	ui.all_fonts	所有字体
+@id	ui.font_missing	此字体未安装。页面显示的是替代字体。
+@id	ui.font_add_none	未添加字体。
+@id	ui.script_latin	拉丁文
+@id	ui.script_greek	希腊文
+@id	ui.script_cyrillic	西里尔文
+@id	ui.script_arabic	阿拉伯文
+@id	ui.script_hebrew	希伯来文
+@id	ui.script_devanagari	天城文
+@id	ui.script_thai	泰文
+@id	ui.script_han	中文
+@id	ui.script_kana	日文
+@id	ui.script_hangul	韩文
+@id	ui.script_other	其他文字
+@id	ui.add_font	添加字体…
+@id	ui.add_font_dialog_title	选择要添加的字体文件
+@id	ui.font_files_filter	字体文件
+@id	ui.pick_date	选择日期
+@id	ui.pick_time	选择时间
+@id	ui.am	上午
+@id	ui.pm	下午
+@id	ui.pick_date_and_time	选择日期和时间
+@id	ui.there_are_no_backups_yet	此文件夹中还没有备份。
+@id	ui.this_backup_has_no_sections_or_pages	此备份中没有章节或页面。
+@id	ui.title_as_it_was_on_when	{title}，{when} 时的状态
+@id	ui.today	今天
+@id	ui.month_1	一月
+@id	ui.month_2	二月
+@id	ui.month_3	三月
+@id	ui.month_4	四月
+@id	ui.month_5	五月
+@id	ui.month_6	六月
+@id	ui.month_7	七月
+@id	ui.month_8	八月
+@id	ui.month_9	九月
+@id	ui.month_10	十月
+@id	ui.month_11	十一月
+@id	ui.month_12	十二月
+@id	ui.weekday_short_0	日
+@id	ui.weekday_short_1	一
+@id	ui.weekday_short_2	二
+@id	ui.weekday_short_3	三
+@id	ui.weekday_short_4	四
+@id	ui.weekday_short_5	五
+@id	ui.weekday_short_6	六
+@id	ui.loading_fonts	正在加载字体...
+@id	ui.page_on_its_way	正在打开“{page}”：其文件仍在从同步文件夹传来。
+@id	ui.loading_picture	正在加载图片...
+@id	ui.mixed	混合
+@id	ui.font_catalog_unavailable	无法列出此设备上已安装的字体。
+@id	ui.underline	下划线
+@id	ui.subscript	下标
+@id	ui.superscript	上标
+@id	ui.inline_mark_whole_line	此格式暂不适用于当前所选内容或光标位置。请改为选择整行。
+@id	ui.fonts_unavailable	无法加载以下字体，已显示替代字体：{fonts}
+@id	ui.collapse_the_ribbon_ctrl_f1	折叠功能区 (Ctrl+F1)
+@id	ui.delete_ink	删除墨迹
+@id	ui.delete_ink_tip	删除所选墨迹
+@id	ui.click_in_the_words_whose_formatting_to_copy	点击要复制其格式的文字
+@id	ui.pick_the_words_to_give_that_formatting	选择要应用该格式的文字
+@id	ui.format_painter_keeps_painting_until_escape	格式刷将持续使用，直到按 Esc
+@id	ui.format_painter_put_down	已放下格式刷
+@id	ui.format_painter_tip	将光标处的格式复制到你接下来选择的文字。双击可持续使用，直到按 Esc。
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	移动或调整框的大小时对齐页面网格。按住 Alt 可自由放置。
+@id	ui.snap_to_grid	对齐网格
+@id	ui.sort_ascending_2	升序\n排序
+@id	ui.sort_descending_2	降序\n排序
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	按光标所在列对行排序，从 A 到 Z、从 1 到 9。标题行保持在顶部。
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	按光标所在列对行排序，从 Z 到 A、从 9 到 1。标题行保持在顶部。
+@id	ui.the_rows_are_already_in_that_order	这些行已按该顺序排列
+@id	ui.making_a_printout_of_name	正在制作 {name} 的打印输出…
+@id	ui.making_a_printout_of_name_page_done_of_total	正在制作 {name} 的打印输出：第 {done} 页，共 {total} 页
+@id	ui.new_section_button	+ 新建章节
+@id	ui.notebook_details	笔记本详细信息
+@id	ui.pressure_sensitivity_tip	笔对压力的灵敏程度：调高后，轻轻书写也能留下更多墨迹
+@id	ui.pressure_unavailable_tip_linux	此窗口尚未收到笔压数据。在 Linux 上，请在 Wayland 会话中使用支持压感的数位板。
+@id	ui.pressure_unavailable_tip_other	此窗口尚未收到笔压数据。请使用支持压感的笔。
+@id	ui.pressure_unavailable_tip_windows	此窗口尚未收到笔压数据。请使用支持压感的笔并启用 Windows Ink。
+@id	ui.it_is_in_place_now	它现在位于 {place}
+@id	ui.move_or_copy_title_to	将“{title}”移动或复制到：
+@id	ui.moved	已移动
+@id	ui.move	移动
+@id	ui.move_or_copy	移动或复制
+@id	ui.move_or_copy_ellipsis	移动或复制...
+@id	ui.take_out_of_box	移出框
+@id	ui.saving	正在保存...
+@id	ui.show_the_ribbon_ctrl_f1	显示功能区 (Ctrl+F1)
+@id	ui.this_is_the_first_page	这是第一页
+@id	ui.this_is_the_last_page	这是最后一页
+@id	ui.welcome_notebook_update_title	更新欢迎笔记本？
+@id	ui.welcome_notebook_update_body	此版本（版本 {version}）提供了新的欢迎笔记本。你的副本已被修改，更新将替换它。
+@id	ui.welcome_notebook_update	更新
+@id	ui.welcome_notebook_keep_mine	保留我的
+@id	ui.kept_in_this_tab	保存在此标签页中
+@id	ui.session_only_storage_notice	仅限会话的笔记：重新加载或关闭此标签页后，更改将会消失。
+@id	ui.session_storage_guard_failed	无法启用关闭标签页警告。请在重新加载或关闭此标签页前复制你的笔记。
+@id	ui.table_align_left	左\n对齐
+@id	ui.table_align_left_tip	使文字与单元格左侧对齐
+@id	ui.table_align_center	居中
+@id	ui.table_align_center_tip	将文字放在单元格中间
+@id	ui.table_align_right	右\n对齐
+@id	ui.table_align_right_tip	使文字与单元格右侧对齐
+@id	ui.table_shading	底纹
+@id	ui.table_shading_tip	所选单元格的背景颜色
+@id	ui.list_the_tagged_notes_and_go_to_them	列出带标签的笔记并转到它们
+@id	ui.tags_summary	标签摘要
+@id	ui.close_the_tags_summary	关闭标签摘要
+@id	ui.tags_look_in	查找范围
+@id	ui.tags_scope_this_page	此页面
+@id	ui.tags_scope_this_section	此章节
+@id	ui.tags_scope_this_notebook	此笔记本
+@id	ui.tags_scope_all_notebooks	所有笔记本
+@id	ui.tags_only_unchecked_to_do_items	仅未勾选的待办事项
+@id	ui.refresh	刷新
+@id	ui.look_again_for_tagged_notes	重新查找带标签的笔记
+@id	ui.no_tagged_notes_here	此处没有带标签的笔记。
+@id	ui.tags_empty_line	（空行）
+@id	ui.scroll_the_page_sideways	横向滚动页面
+@id	ui.collect_all	全部\n收集
+@id	ui.collect_all_tip	将页面上分散的框和墨迹重新收拢到一起
+@id	ui.page_templates	页面\n模板
+@id	ui.page_templates_tip	从模板新建页面，或将此页面保存为模板
+@id	ui.page_templates_title	页面模板
+@id	ui.close_the_page_templates	关闭页面模板
+@id	ui.page_templates_hint	点击模板即可向此章节添加页面。
+@id	ui.add_a_page_from_this_template	使用此模板向此章节添加页面
+@id	ui.no_saved_templates	还没有保存的模板。
+@id	ui.save_current_page_as_a_template	将当前页面保存为模板：
+@id	ui.template_name	模板名称
+@id	ui.save_as_template	另存为模板
+@id	ui.page_from_template	基于 {name} 模板的新页面
+@id	ui.saved_as_template	已将此页面另存为模板 {name}
+@id	ui.open_a_section_first_for_a_template	请先打开一个章节：新页面将放在其中
+@id	ui.insert_space_tip	向下拖动页面以增加空间，向上拖动以减少空间
+@id	ui.insert_space_how	在需要更多空间的位置向下拖动，或向上拖动以减少空间。按 Esc 放下此工具。
+@id	ui.pen_keys_typing	键入 (Alt+0)
+@id	ui.pen_keys_picked	笔 {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	电子表格：未安装 GridCraft
+@id	ui.redo_stroke	恢复\n笔画
+@id	ui.put_back_the_stroke_undo_stroke_took_back	恢复“撤销笔画”撤回的笔画
+@id	ui.version_and_updates	版本和更新
+@id	ui.you_are_running_version	你正在运行 NoteCraft {version}。
+@id	ui.check_for_updates	检查更新
+@id	ui.open_the_releases_page	打开发布页面
+@id	ui.update_checking	正在查找新版本…
+@id	ui.update_up_to_date	NoteCraft 已是最新版本。最新发布版本为 {version}。
+@id	ui.update_downloading_of	正在下载 NoteCraft {version}：{done} / {total} MB…
+@id	ui.update_downloading	正在下载 NoteCraft {version}：{done} MB…
+@id	ui.update_verifying	正在根据已发布的校验和检查 NoteCraft {version} 的下载文件…
+@id	ui.update_restarting	NoteCraft {version} 已准备就绪。NoteCraft 现在将关闭以完成安装，然后重新启动。
+@id	ui.update_handed	NoteCraft {version} 已下载，并已在系统的软件安装程序中打开。
+@id	ui.update_manual	NoteCraft {version} 已发布，但无法在此计算机上从这里安装。请从发布页面下载。
+@id	ui.update_manual_this_build	此版本无法自行安装更新。发布页面提供最新版本。
+@id	ui.update_failed	更新失败：{reason}
+@id	ui.panning_hand_2	平移\n手形
+@id	ui.drag_to_move_around_the_page	拖动以在页面中移动
+@id	ui.insert_table	插入表格
+@id	ui.insert_table_2	插入表格…
+@id	ui.number_of_columns	列数
+@id	ui.number_of_rows	行数
+@id	ui.table_size_limits	列：1 到 {columns}。行：1 到 {rows}。
+@id	ui.delete_table_2	删除\n表格
+@id	ui.take_the_whole_table_out	删除整个表格
+@id	ui.put_the_caret_in_a_table_first	请先将光标放在表格中
+@id	ui.deleted_the_table	已删除表格
+@id	ui.align_left_ctrl_l	左对齐 (Ctrl+L)
+@id	ui.center	居中
+@id	ui.align_right_ctrl_r	右对齐 (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	对齐方式适用于段落或标题
+@id	ui.the_paragraph_follows_its_words_again	段落已恢复为按其文字方向对齐
+@id	ui.aligned_left	已左对齐
+@id	ui.centred	已居中
+@id	ui.aligned_right	已右对齐
+@id	ui.point_at_the_page_without_drawing_on_it	指向页面而不在上面绘制
+@id	ui.laser_pointer_put_down	已放下激光笔
+@id	ui.rule_line_colour	规则线颜色
+@id	ui.automatic_rule_lines	自动线条
+@id	ui.the_lines_are_colour	页面线条为{colour}
+@id	ui.the_lines_are_the_theme_s_own_colour	页面线条使用主题自身的颜色
+@id	ui.colour_lines	{colour}线条
+@id	ui.rotate_right_90	向右旋转 90°
+@id	ui.rotate_left_90	向左旋转 90°
+@id	ui.flip_horizontal	水平翻转
+@id	ui.flip_vertical	垂直翻转
+@id	ui.this_picture_cannot_be_turned_here	无法旋转或翻转此图片
+@id	ui.rotated_the_picture	已旋转图片
+@id	ui.flipped_the_picture	已翻转图片
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	已旋转图片。页面上的墨迹保持原位
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	已翻转图片。页面上的墨迹保持原位
+@id	ui.save_a_copy	保存副本
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	请先打开一个页面：“保存副本”会复制该页面、其所在章节或笔记本。
+@id	ui.what_to_copy	要复制的内容
+@id	ui.this_section	此章节
+@id	ui.scope_title	{scope}：{title}
+@id	ui.copy_into_this_folder	复制到此文件夹
+@id	ui.folder	文件夹
+@id	ui.choose	选择…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	副本是一个独立的文件夹，包含页面文件、图片和墨迹，但不包含已保存的版本和回收站。原件保持打开且不变。
+@id	ui.saved_a_copy_in_path	已将副本保存到 {path}
+@id	ui.could_not_save_the_copy_why	无法保存副本：{why}
+@id	ui.choose_the_folder_for_the_copy	选择副本所在的文件夹
+@id	ui.this_notebook	此笔记本
+@id	ui.save_the_copy	保存副本
+@id	ui.next_unread_2	下一个\n未读
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	转到自上次阅读后已更改的下一页
+@id	ui.mark_as_read_2	标记为\n已读
+@id	ui.mark_as_unread_2	标记为\n未读
+@id	ui.mark_this_page_as_read	将此页面标记为已读
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	将此页面标记为未读，以便稍后返回
+@id	ui.there_are_no_unread_pages	没有未读页面。
+@id	ui.marked_as_read	已标记为已读
+@id	ui.marked_as_unread	已标记为未读
+@id	ui.title_unread	{title}，未读
+@id	ui.recent_edits_2	最近\n编辑
+@id	ui.see_the_pages_changed_lately	查看最近更改的页面
+@id	ui.recent_edits	最近编辑
+@id	ui.all_open_notebooks	所有打开的笔记本
+@id	ui.filter_by_title_section_or_notebook	按标题、章节或笔记本筛选
+@id	ui.no_pages_were_changed_in_this_time	在此期间没有页面被更改。
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	此页面没有记录自己的时间：这是其文件上次更改的时间。
+@id	ui.last_7_days	最近 7 天
+@id	ui.last_30_days	最近 30 天
+@id	ui.all_time	所有时间
+@id	ui.untitled_page	无标题页面
+@id	ui.place_separator	›
+@id	ui.filter	筛选
+@id	ui.version_saved_when	版本保存于 {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	较旧的版本，只读。除非你恢复它，否则页面不会被更改。
+@id	ui.this_version	此版本
+@id	ui.compare_with_the_page	与页面比较
+@id	ui.page_version_comparison_truncated	仅比较每个版本的前 4,000 个非空行。下方可能还有更改。
+@id	ui.this_version_has_the_same_words_as_the_page	此版本与页面的文字相同。
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	标记为 − 的行仅存在于此版本中；标记为 + 的行仅存在于当前页面中。
+@id	ui.restore_this_version	恢复此版本
+@id	ui.back_to_the_list	返回列表
+@id	ui.preview	预览
+@id	ui.cannot_open_that_version_error	无法打开该版本：{error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	此页面所针对的纸张：其大小、方向和页边距
+@id	ui.size	大小
+@id	ui.auto_the_page_grows_with_what_is_on_it	自动（页面随内容增长）
+@id	ui.custom_size	自定义大小
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	“自动”页面没有边缘。选择一个大小即可查看纸张及其页边距。
+@id	ui.width_mm	宽度 (mm)
+@id	ui.height_mm	高度 (mm)
+@id	ui.orientation	方向
+@id	ui.portrait	纵向
+@id	ui.landscape	横向
+@id	ui.margins_mm	页边距 (mm)
+@id	ui.top_margin_mm	上
+@id	ui.bottom_margin_mm	下
+@id	ui.left_margin_mm	左
+@id	ui.right_margin_mm	右
+@id	ui.restore_default_margins	恢复默认页边距
+@id	ui.the_page_is_written_on_size_turn	页面使用 {size}，{turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	页面为“自动”：随内容增长
+@id	ui.paper_letter	Letter
+@id	ui.paper_legal	Legal
+@id	ui.paper_tabloid	Tabloid
+@id	ui.paper_executive	Executive
+@id	ui.index_card_3_x_5_in	索引卡 (3 x 5 英寸)
+@id	ui.index_card_4_x_6_in	索引卡 (4 x 6 英寸)
+@id	ui.index_card_5_x_8_in	索引卡 (5 x 8 英寸)
+@id	ui.customize_tags_title	自定义标签
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	创建你自己的标签，每个标签都有名称、符号和颜色
+@id	ui.custom_tags_none_yet	你还没有自己的标签。
+@id	ui.custom_tags_explained	你的标签保存在设置中，适用于所有笔记本。重命名标签后，所有带有该标签的行都会保留它。删除标签后，这些行保持原样，包括标记词，因此再次创建相同的标签即可恢复。
+@id	ui.tag_name	标签名称
+@id	ui.tag_symbol_for_name	{name} 的符号
+@id	ui.tag_colour_for_name	{name} 的颜色
+@id	ui.move_name_up	上移 {name}
+@id	ui.move_name_down	下移 {name}
+@id	ui.remove_name	删除 {name}
+@id	ui.new_tag_name	新标签名称
+@id	ui.add_tag	添加标签
+@id	ui.tag_name_added	已添加标签 {name}
+@id	ui.tag_name_removed	已删除标签 {name}；带有该标签的行保留其文字
+@id	ui.the_word_written_in_the_page	写在页面中的词
+@id	ui.could_not_save_your_tags_error	无法保存你的标签：{error}
+@id	ui.take_a_colour_from_ink_on_the_page	从页面上的墨迹中取色
+@id	ui.no_ink_here	此处没有墨迹
+@id	ui.the_pen_takes_colour	笔采用颜色 {colour}
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	已放下取色器；笔保持原样
+@id	ui.show_more_of_the_ribbon_to_the_left	显示功能区左侧的更多内容
+@id	ui.show_more_of_the_ribbon_to_the_right	显示功能区右侧的更多内容
+@id	ui.paragraph_spacing_options	段落间距选项…
+@id	ui.paragraph_spacing	段落间距
+@id	ui.space_before_points	段前间距（磅）
+@id	ui.space_after_points	段后间距（磅）
+@id	ui.least_line_height_points	最小行高（磅）
+@id	ui.spacing_mixed	混合
+@id	ui.spacing_reset	重置
+@id	ui.spacing_limits	每个值都是 0 到 {max} 之间的整数磅值。留空则保留各段落原有的值。
+@id	ui.spacing_goes_on_text	间距适用于段落、标题、列表项或引用
+@id	ui.paragraph_spacing_set	已设置段落间距
+@id	ui.reading_the_onenote_files	正在读取 OneNote 文件…
+@id	ui.the_import_stopped_unexpectedly	导入意外停止
+@id	ui.portable_export_title	便携导出和共享
+@id	ui.portable_export_explanation	检查一个便携笔记本文件夹，其中包含所选内容、其资源和链接的本地页面。准备过程绝不会发送数据或更改源文件。
+@id	ui.portable_share_fallback	尚未集成系统共享。请保存导出内容，然后使用你选择的应用共享整个文件夹。本地路径不会授予远程访问权限。无需帐户。
+@id	ui.portable_open_page	打开一个页面以选择其页面、章节或笔记本。
+@id	ui.portable_original_formats	格式：原始 HTML / CMGFM 文件，不进行转换。这是导出快照，而不是“保存副本”或“打印”。此处不提供 OneNote 和 PDF 导出。
+@id	ui.portable_download_destination	目标位置：浏览器的下载文件夹。检查过的文件将打包为 ZIP。在 NoteCraft 中打开之前，请解压整个文件夹。
+@id	ui.portable_destination	导出目标文件夹
+@id	ui.portable_no_overwrite	将创建一个新的导出文件夹。现有文件绝不会被覆盖。已保存的版本、回收站和模板不包括在内。
+@id	ui.portable_review	检查导出
+@id	ui.portable_cancel	取消导出
+@id	ui.portable_review_summary	{title} | 页面：{pages} | 文件：{files} | 字节：{bytes}
+@id	ui.portable_dependencies	包含了所选范围之外的链接内容。导出前请检查这些附加文件：
+@id	ui.portable_external_links	外部链接会被保留。其内容不会被下载，可能需要网络连接或其他应用：
+@id	ui.portable_included_files	包含的文件
+@id	ui.portable_page_contents	页面文字预览
+@id	ui.portable_review_snapshot	写入时使用此检查过的快照，包括未保存的页面文字。若要包含之后的编辑，请再次检查。请将所有导出的文件一起共享。
+@id	ui.portable_write	写入检查过的导出
+@id	ui.portable_download_ready	检查过的压缩包已交给浏览器下载。
+@id	ui.portable_saved	导出已保存到 {path}
+@id	ui.portable_no_snapshot	请在写入之前检查导出。
+@id	ui.portable_send_hint	共享之前检查此页面的便携副本
+@id	ui.ink_help_2	墨迹\n帮助
+@id	ui.ink_help_tip	打开欢迎笔记本中关于手写和绘图的页面
+@id	ui.ink_help_missing	绘图帮助位于欢迎笔记本中，但该笔记本未打开。请从首次使用提示中重新添加，或通过“文件 > 打开”打开其文件夹。
+@id	ui.online_video_2	联机\n视频
+@id	ui.online_video_tip	在页面中插入网络视频的链接
+@id	ui.online_video_title	联机视频
+@id	ui.online_video_address	视频地址
+@id	ui.online_video_line	视频 ({site})：{address}
+@id	ui.online_video_explain	页面会保留一个链接。点击之前不会加载任何内容，点击后将在浏览器中打开。
+@id	ui.online_video_bad_address	请粘贴以 https:// 开头的网络视频地址
+@id	ui.online_video_inserted	已添加视频链接。
+@id	ui.ruler_2	标尺
+@id	ui.ruler_tip	在页面上放置标尺：沿其边缘绘制的墨迹会是直线。拖动可移动标尺，拖动其圆形手柄可旋转，或按 [ 和 ]（按住 Shift 时每次 15 度）。再按一次即可收起。
+@id	ui.reader_focus_off	关
+@id	ui.reader_focus_one	1 行
+@id	ui.reader_focus_three	3 行
+@id	ui.reader_focus_five	5 行
+@id	ui.reader_picture_without_description	图片（无描述）
+@id	ui.reader_picture_alt	图片：{alt}
+@id	ui.reader_handwriting_not_shown	此页面包含手写内容，阅读器不会显示。关闭阅读器即可查看。
+@id	ui.reader_text_size	文字大小
+@id	ui.reader_smaller	缩小
+@id	ui.reader_larger	放大
+@id	ui.reader_smaller_text	缩小文字
+@id	ui.reader_larger_text	放大文字
+@id	ui.reader_line_spacing	行距
+@id	ui.reader_less	减少
+@id	ui.reader_more	增加
+@id	ui.reader_less_space	减小行间距
+@id	ui.reader_more_space	增大行间距
+@id	ui.reader_line_focus	行焦点
+@id	ui.reader_close	关闭
+@id	ui.reader_close_tip	返回页面 (Esc)
+@id	ui.reader_read_aloud_not_available	上下键可移动行焦点。朗读功能尚未构建：NoteCraft 在任何平台上都没有语音服务。
+@id	ui.immersive_reader_tip	以大号、简洁的字体并配合行焦点阅读页面。页面不会被更改。
+@id	ui.reader_open_a_page	打开一个页面以在沉浸式阅读器中阅读。
+@id	ui.automatic_shapes_2	自动\n形状
+@id	ui.automatic_shapes_tip	开启后，手绘的直线、矩形、椭圆或三角形会在抬笔时重新绘制得整齐规范。撤销可恢复你绘制的原样。
+@id	ui.automatic_shapes_on	自动形状已开启：简单的直线、矩形、椭圆和三角形会被重新绘制得整齐规范。
+@id	ui.automatic_shapes_off	自动形状已关闭。
+@id	ui.auto_switch	使用笔和触控板切换工具
+@id	ui.auto_switch_off	自动切换已关闭：只有在你选择时才会更换工具。
+@id	ui.auto_switch_not_saved	未能保存“使用笔和触控板切换工具”的选择：{error}
+@id	ui.auto_switch_on	自动切换已开启：笔会拿起笔工具，键入或使用触控板会将其放下。
+@id	ui.auto_switch_tip	开启后，笔触碰页面时会拿起上次使用的笔，键入或用触控板点击会再次将其放下。
+@id	ui.draw_with_touch	触摸绘图
+@id	ui.draw_with_touch_off	触摸绘图已关闭：手指用于移动页面，只有笔可以绘图。
+@id	ui.draw_with_touch_on	触摸绘图已开启：手指使用当前工具绘图。
+@id	ui.draw_with_touch_tip	开启后，手指使用当前工具绘图。关闭后，手指用于移动页面，只有笔可以绘图，因此手掌放在屏幕上不会留下墨迹。
+@id	ui.recognised_line	已绘制为直线。撤销可恢复你绘制的原样。
+@id	ui.recognised_rectangle	已绘制为矩形。撤销可恢复你绘制的原样。
+@id	ui.recognised_ellipse	已绘制为椭圆。撤销可恢复你绘制的原样。
+@id	ui.recognised_triangle	已绘制为三角形。撤销可恢复你绘制的原样。
+@id	ui.ink_replay_2	墨迹\n重播
+@id	ui.ink_replay_tip	按绘制顺序逐笔重新绘制页面上的墨迹。页面不会被更改。
+@id	ui.ink_replay_title	墨迹重播
+@id	ui.replay_restart	重新开始
+@id	ui.replay_previous	上一笔
+@id	ui.replay_previous_tip	后退一笔
+@id	ui.replay_pause	暂停
+@id	ui.replay_pause_tip	暂停（空格键）
+@id	ui.replay_play	播放
+@id	ui.replay_play_tip	播放（空格键）
+@id	ui.replay_next	下一笔
+@id	ui.replay_next_tip	前进一笔
+@id	ui.replay_speed	速度 {speed}x
+@id	ui.replay_speed_tip	更改速度：0.5x、1x、2x、4x
+@id	ui.replay_count	第 {shown} 笔，共 {total} 笔
+@id	ui.replay_close_tip	停止重播并返回页面 (Esc)
+@id	ui.replay_order_note	笔画按绘制顺序以匀速重现：NoteCraft 只保存顺序，不保存时间。
+@id	ui.replay_nothing_to_replay	此页面没有可重播的墨迹。
+@id	ui.tabs_layout_tip	将此笔记本的章节显示为页面顶部的彩色标签。树形结构仍保留在侧面板中。
+@id	ui.tabs_layout_on	章节以标签形式显示在页面上方。
+@id	ui.tabs_layout_off	章节仅显示在树形结构中。
+@id	ui.section_group_tab	{name}（分组）
+@id	ui.this_group_has_no_sections	此分组中没有章节。
+@id	ui.this_section_has_no_pages_yet	此章节中还没有页面。
+@id	ui.colour_dark_red	深红色
+@id	ui.colour_red	红色
+@id	ui.colour_orange	橙色
+@id	ui.colour_yellow	黄色
+@id	ui.colour_light_green	浅绿色
+@id	ui.colour_green	绿色
+@id	ui.colour_light_blue	浅蓝色
+@id	ui.colour_blue	蓝色
+@id	ui.colour_dark_blue	深蓝色
+@id	ui.colour_purple	紫色
+@id	ui.colour_bright_green	亮绿色
+@id	ui.colour_turquoise	青绿色
+@id	ui.colour_pink	粉红色
+@id	ui.colour_gray	灰色
+@id	ui.font_colour	字体颜色
+@id	ui.font_colour_tip	为所选文字或接下来键入的内容设置颜色
+@id	ui.text_highlight_colour	文本突出显示颜色
+@id	ui.text_highlight_colour_tip	用突出显示颜色标记所选文字或接下来键入的内容
+@id	ui.automatic_colour	自动
+@id	ui.window_native_only	桌面应用支持更多笔记窗口。在此浏览器或移动应用中，请改为打开另一个标签页或页面。
+@id	ui.window_conflict_title	此页面已在别处更改
+@id	ui.window_conflict_detail	你未保存的更改仍在此处。可将其保留为新页面，或放弃更改并重新加载较新的页面。请在关闭窗口前解决此问题。
+@id	ui.window_keep_copy	将我的编辑保留为新页面
+@id	ui.window_reload	放弃我的编辑并重新加载
+@id	ui.window_quick_title	快速笔记 - NoteCraft
+@id	ui.window_new_tip	在另一个窗口中打开当前页面 (Ctrl+M)
+@id	ui.window_quick_tip	创建持久的快速笔记 (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	此笔记窗口在渲染线程上不可用。
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	另一个程序更改了此页面。请重新加载，然后再次听写。
+@id	voice.at_the_end_of_the_page_24302b0e	在页面末尾
+@id	voice.at_your_cursor_e3b613bb	在光标处
+@id	voice.browse_c1b20f52	浏览…
+@id	voice.cannot_create_the_voice_cache_error_05777284	无法创建语音缓存：{error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	找不到本地设置文件夹。
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	无法打开麦克风设置：{error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	无法从磁盘读取页面。请重新加载，然后再次听写。
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	无法读取页面源：{error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	无法解析语音缓存：{error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	无法保存听写设置：{error}
+@id	voice.check_your_setup_b61b421a	检查你的设置
+@id	voice.chinese_15dc1886	中文
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	请在段落文字中、格式标记之外选择光标位置。
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	请在格式标记之外选择光标位置。
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	插入前请先选择一个段落。
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	听写前请选择一个不含行内代码或公式的段落。
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	请选择程序和模型以完成设置。
+@id	voice.choose_a_speech_model_f18c2ce5	选择语音模型
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	选择语音识别程序和模型以开始听写。
+@id	voice.choose_whisper_cli_db09c1c2	选择 whisper-cli
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	点击文字要放置的位置，然后再次选择“插入”。
+@id	voice.detect_automatically_25a36033	自动检测
+@id	voice.dictate_3eaff69c	听写
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	在光标处或页面末尾听写
+@id	voice.dictated_words_8c96e44a	听写的文字
+@id	voice.dictation_2a7fe421	听写
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	听写目前支持段落、标题、引用和列表文字。
+@id	voice.dictation_discarded_2159761f	已放弃听写。
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	已插入听写内容。Ctrl+Z 可撤回。
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	听写在此计算机上通过 whisper.cpp 运行。请选择其 whisper-cli 程序和你已下载的语音模型。NoteCraft 绝不会下载它们，也绝不会将音频发送到任何地方。
+@id	voice.dictation_setup_6be1e51d	听写设置…
+@id	voice.dictation_setup_b70a0aa8	听写设置
+@id	voice.discard_36fff63c	放弃
+@id	voice.dismiss_70afe9ef	关闭
+@id	voice.done_e9b450d1	完成
+@id	voice.done_editing_b4938456	完成编辑
+@id	voice.dutch_334a85f1	荷兰语
+@id	voice.enter_or_shortcut_25ef81f2	Enter 或 {shortcut}
+@id	voice.esc_1f7a4f9e	Esc
+@id	voice.finish_dictating_0f7d9f4b	完成听写
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	完成听写 (Enter)。按 Esc 取消。
+@id	voice.finishing_90218af7	正在完成…
+@id	voice.found_bbba8413	已找到
+@id	voice.french_44389f6a	法语
+@id	voice.german_da91388c	德语
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	已听到你的声音。最大音量：{decibels} dB。
+@id	voice.insert_here_1fe34d33	在此处插入
+@id	voice.insert_on_this_page_f7f93d5b	在此页面上插入
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	请先插入或放弃听写的文字
+@id	voice.italian_485b57ad	意大利语
+@id	voice.japanese_9239c22d	日语
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	启用听写前，请将设置文件夹放在笔记本之外。
+@id	voice.korean_dec66c5b	韩语
+@id	voice.language_89b86ab0	语言
+@id	voice.listening_dc353487	正在聆听
+@id	voice.loading_the_model_45a4f448	正在加载模型…
+@id	voice.microphone_24280537	麦克风
+@id	voice.microphone_level_7b9bf79a	麦克风音量
+@id	voice.microphone_settings_2a04af24	麦克风设置
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	名称以 .en 结尾的模型只能识别英语。
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	麦克风没有传来音频。请检查所选麦克风和系统的麦克风权限。
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	麦克风还没有声音。请检查是否选择了正确的麦克风且未静音。
+@id	voice.no_speech_was_recognized_7ff9a913	未识别到语音。
+@id	voice.not_found_475c8486	未找到
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft 听不到你的麦克风。请检查麦克风已连接且未静音、在听写设置中选择了正确的麦克风，并且 {system} 允许桌面应用使用它。
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft 无法保存页面，因此暂时不会向其中添加听写的文字。
+@id	voice.open_a_page_to_dictate_into_0300e9a6	打开一个页面以向其中听写。
+@id	voice.open_system_microphone_settings_11e3ebb5	打开 {system} 麦克风设置
+@id	voice.page_view_6a49efac	页面视图
+@id	voice.portuguese_23882c57	葡萄牙语
+@id	voice.preview_going_place_2eeaa180	预览，将插入{place}
+@id	voice.ready_to_insert_place_7f3f4d09	准备插入{place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	识别耗时过长。较小的模型（例如 base 或 tiny）速度更快。
+@id	voice.recognizer_program_whisper_cli_eb53d9da	识别程序 (whisper-cli)
+@id	voice.refresh_56e3badc	刷新
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	重新打开应用以开始新的目标序列。
+@id	voice.return_to_the_page_view_before_dictating_2c363339	听写前请返回页面视图。
+@id	voice.say_something_9aa1505d	请说话…
+@id	voice.shortcut_e2012dea	快捷键
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	插入前显示文字以供检查
+@id	voice.spanish_8df7f1b3	西班牙语
+@id	voice.speech_model_3c5f0bfe	语音模型
+@id	voice.starting_the_microphone_26a22bd2	正在启动麦克风…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	请切换回页面视图以进行听写。
+@id	voice.system_default_9d8d3808	系统默认
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	按 {shortcut} 开始，再按一次结束，或在说话时按住它。
+@id	voice.test_microphone_49e76fed	测试麦克风
+@id	voice.test_recognizer_f042c45f	测试识别程序
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	录音时计算机处理不过来。请重试；如果问题持续出现，关闭繁忙的应用会有帮助。
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	显示的草稿不是已接受的修订版本。插入前请再次检查。
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	麦克风正在发送音频，但没有声音。请检查静音开关并确认选择了正确的麦克风。
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	你说话时页面发生了更改。请点击文字要放置的位置，然后再次选择“插入”。
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	页面或光标已更改，因此文字已插入到光标当前位置。Ctrl+Z 可撤回。
+@id	voice.the_page_closed_fc708395	页面已关闭。
+@id	voice.the_paragraph_closed_868b6d17	段落已关闭。
+@id	voice.the_recognizer_and_the_model_work_11e481ee	识别程序和模型工作正常。
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	语音识别程序设置不正确。请打开听写设置检查程序和模型。
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	用于向页面听写的语音识别程序、模型、语言、麦克风和快捷键。
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	语音缓存位于笔记本内。请选择笔记本之外的本地设置文件夹。
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	文字超过 64 KiB。请在插入前缩短。
+@id	voice.there_are_no_words_to_insert_d397d6a5	没有可插入的文字。
+@id	voice.these_words_were_for_the_page_title_c7a50f95	这些文字是为页面“{title}”准备的
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	这些文字是为页面“{title}”准备的。选择“在此页面上插入”可将其放在这里。
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	这些文字会成为页面标签。请在插入前编辑标签标记。
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	此光标位置无法保留现有文字。请点击页面下方以追加文字。
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	此页面格式暂时无法保留这些原文。请编辑草稿中的标点，或在放弃前复制草稿。
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	此页面在此处为只读，因此听写无法写入。
+@id	voice.try_again_042c862e	重试
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	请靠近麦克风一点再试一次。
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	从哪里获取 whisper-cli 和模型
+@id	voice.your_system_3a1356ff	你的系统
+@id	voice.layout_would_shift	此插入会移动段落或表格的布局。请插入一行，或点击页面下方以追加文字。
+@id	voice.target_changed_review_required	页面或光标已更改。请检查文字并选择“插入”以使用当前位置。
+@id	voice.multiline_needs_line_end	多行文字需要光标位于段落末尾。请移到那里，或点击页面下方以追加文字。
+@id	ui.merge_cells	合并\n单元格
+@id	ui.merge_cells_tip	将所选单元格合并为一个单元格。其文字按阅读顺序保留。
+@id	ui.split_cells	拆分\n单元格
+@id	ui.split_cells_tip	将光标所在的合并单元格重新拆分为原来的单元格。其文字保留在第一个单元格中。
+@id	ui.pick_two_or_more_cells_to_merge	请选择两个或更多要合并的单元格：先拖动选中它们。
+@id	ui.these_cells_cannot_be_merged	无法合并这些单元格。
+@id	ui.the_cells_are_merged	单元格已合并。
+@id	ui.this_cell_is_not_merged	此单元格不是合并单元格。
+@id	ui.the_merged_cell_is_split	合并单元格已拆分。
+@id	ui.account	帐户
+@id	ui.account_signed_out	你尚未登录，也无需登录。
+@id	ui.account_no_account_needed	NoteCraft 不需要帐户。你的笔记本是此计算机上的文件夹，无需登录即可使用所有功能。
+@id	ui.account_no_online_services	此版本不连接任何在线服务：没有可添加、连接或注销的帐户。联机笔记本尚未构建。
+@id	ui.your_name_on_your_changes	在你的更改上署名
+@id	ui.your_name_on_your_changes_hint	在此保存一个名称后，从现在起你更改的每个页面都会记录该名称，以便“历史记录 > 按作者查找”找到你的页面。该名称保存在此计算机的设置中，并写入你更改的页面，因此页面的副本也会带有它。之前更改的页面保持原样。
+@id	ui.your_name	名称
+@id	ui.keep_this_name	保留此名称
+@id	ui.keep_no_name	不保留名称
+@id	ui.your_changes_are_marked_name	你的更改标记为 {name}。
+@id	ui.your_changes_are_marked_with_no_name	你的更改未标记名称。
+@id	ui.find_by_author	按作者\n查找
+@id	ui.find_by_author_tip	列出每个人更改过的页面
+@id	ui.hide_authors	隐藏\n作者
+@id	ui.hide_authors_tip	在页面标题下方隐藏更改者。名称仍保留在页面中。
+@id	ui.who_changed_a_page_is_hidden	已隐藏页面的更改者。页面仍保留这些名称。
+@id	ui.who_changed_a_page_is_shown_under_its_title	页面的更改者显示在其标题下方。
+@id	ui.find_by_author_title	按作者查找
+@id	ui.find_by_author_hint	页面会记录每个保存过更改的人的名称（名称保存在“文件 > 帐户”中）。选择一个名称即可查看其页面。
+@id	ui.no_page_keeps_a_name_yet	打开的笔记本中还没有页面记录名称。在“文件 > 帐户”中保存一个名称后，你之后更改的页面就会记录它。
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	未知作者 ({n})
+@id	ui.unknown_author_tip	没有被署名保存更改过的页面：在开始记录名称之前写入的、导入的，或被其他程序更改的页面。
+@id	ui.pages_changed_by_name	{name} 更改的页面
+@id	ui.pages_whose_author_is_unknown	作者未知的页面
+@id	ui.back_to_the_names	返回名称列表
+@id	ui.changed_by_names	更改者：{names}
+@id	ui.changed_by_names_last_by_name	更改者：{names}；最后更改者：{name}
+@id	ui.stickers	贴纸
+@id	ui.stickers_tip	在页面上放置贴纸
+@id	ui.stickers_gallery	贴纸
+@id	ui.sticker_star	星星贴纸
+@id	ui.sticker_heart	爱心贴纸
+@id	ui.sticker_check	对勾贴纸
+@id	ui.sticker_smile	笑脸贴纸
+@id	ui.sticker_sun	太阳贴纸
+@id	ui.sticker_lightbulb	灯泡贴纸
+@id	ui.sticker_warning	警告贴纸
+@id	ui.sticker_question	问号贴纸
+@id	ui.sticker_flower	花朵贴纸
+@id	ui.sticker_trophy	奖杯贴纸
+@id	ui.sticker_rainbow	彩虹贴纸
+@id	ui.sticker_pin	图钉贴纸
+@id	ui.cannot_add_the_sticker_error	无法添加贴纸：{error}
+@id	ui.added_the_name_sticker	已添加：{name}。
+@id	ui.meeting_details_tip	将日历文件中的会议详细信息放到页面上
+@id	ui.meeting_details_title	会议详细信息
+@id	ui.meetings_from_file	日历文件 {file} 中的会议
+@id	ui.meeting_details_privacy	NoteCraft 只读取此文件。它不连接任何日历服务，也不会向任何地方发送任何内容。
+@id	ui.previous_day	前一天
+@id	ui.next_day	后一天
+@id	ui.no_meetings_on_this_day	这一天没有会议。
+@id	ui.meeting_details_preview	将放到页面上的内容：
+@id	ui.insert_meeting_details	插入详细信息
+@id	ui.choose_another_calendar_file	选择其他日历文件
+@id	ui.choose_a_calendar_file	选择日历文件
+@id	ui.calendar_files	日历文件
+@id	ui.meeting_details_added	会议详细信息已放到页面上。
+@id	ui.meeting_file_too_large	此日历文件太大，无法读取。
+@id	ui.meeting_file_has_no_events	此文件中没有 NoteCraft 可读取的事件。它是 iCalendar (.ics) 文件吗？
+@id	ui.meeting_file_unreadable_error	无法读取日历文件：{error}
+@id	ui.meeting_to	至
+@id	ui.meeting_with_no_title	无标题会议
+@id	ui.meeting_when	时间
+@id	ui.meeting_where	地点
+@id	ui.meeting_link	链接
+@id	ui.meeting_organizer	组织者
+@id	ui.meeting_participants	参与者
+@id	ui.meeting_recurrence	重复
+@id	ui.meeting_repeats	是，这是其中一次会议
+@id	ui.meeting_repeats_not_followed	是，但 NoteCraft 无法展示其重复方式；这是其第一次会议
+@id	ui.meeting_agenda	议程
+@id	ui.dock_to_desktop_tip	将窗口变为屏幕侧边的窄栏，并保持在其他窗口之上，以便在旁边做笔记。再次点击可恢复原样。
+@id	ui.the_window_is_docked	已停靠在屏幕右侧。其他窗口不会被移开；再次点击“停靠到桌面”可恢复窗口。
+@id	ui.the_window_is_undocked	窗口已恢复原样。
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	此处无法获知屏幕大小，因此无法停靠窗口。
+@id	ui.back_to_notes	返回笔记
+@id	ui.recycle_bin_explainer	你删除的页面、章节和章节分组会保留在这里。恢复后即可放回原来的位置。
+@id	ui.recycle_bin_deleted_from	{when} 从 {place} 删除
+@id	ui.recycle_bin_deleted_at	{when} 删除
+@id	ui.delete_permanently_ellipsis	永久删除...
+@id	ui.add_page_empty_hint	选择上方的“添加页面”以新建一个页面。
+@id	ui.search_scope_all_notebooks	正在搜索所有笔记本。按 Enter 打开所选页面；按上下键进行选择。
+@id	ui.all_sections	所有章节
+@id	ui.reset_zoom	重置缩放
+@id	ui.new_version_title	NoteCraft {version} 已发布
+@id	ui.new_version_body	你正在运行 NoteCraft {current}。最新版本可在发布页面获取。
+@id	ui.new_version_open_releases	打开发布页面
+@id	ui.new_version_later	稍后
+@id	ui.appearance_and_language	外观和语言
+@id	ui.notebook_storage	笔记本存储
+@id	ui.local_notebook	本地笔记本
+@id	ui.expand_navigation_node	展开 {title}
+@id	ui.collapse_navigation_node	折叠 {title}
+@id	ui.find_in_current_note	在当前笔记中查找
+@id	ui.find_on_this_page	在此页面上查找
+@id	ui.search_prompt	键入以查找笔记。
+@id	ui.copy_text_from_picture	从图片中复制文字
+@id	ui.copy_text_from_this_printout_page	从此打印输出页复制文字
+@id	ui.copy_text_from_all_printout_pages	从打印输出的所有页复制文字
+@id	ui.copy_text	复制文字
+@id	ui.choose_the_models_folder	选择模型文件夹
+@id	ui.picture_text_reading	正在读取图片中的文字...
+@id	ui.picture_text_reading_page_of	正在读取第 {done} 页（共 {total} 页）的文字...
+@id	ui.picture_text_review	检查文字，根据需要进行修改，然后复制。
+@id	ui.picture_text_none_found	在此图片中未找到文字。
+@id	ui.picture_text_none_in_printout	在此打印输出中未找到文字。
+@id	ui.picture_text_not_set_up	尚未设置文字识别。它在此计算机上使用两个模型文件运行：text-detection.onnx 和 text-recognition.onnx。请选择包含它们的文件夹。不会上传任何内容。
+@id	ui.picture_text_failed	无法读取文字：{error}
+@id	ui.picture_text_reading_stopped	读取在完成前停止
+@id	ui.picture_text_language	可读取拉丁字母的印刷文字，例如英语、法语或西班牙语。你的图片保持不变。
+@id	ui.picture_text_copied	文字已复制到剪贴板。
+@id	ui.picture_text_models_folder_incomplete	该文件夹中没有 text-detection.onnx 和 text-recognition.onnx。
+@id	ui.image_text_detect	检测文字
+@id	ui.image_text_hide	隐藏检测到的文字
+@id	ui.image_text_none_yet	尚未从此图片中读取文字。
+@id	ui.image_text_models_not_set	请先设置文字识别模型：在“从图片中复制文字”中选择 OCR 模型文件夹。
+@id	ui.image_text_detect_first	请先读取文字：对此图片选择“检测文字”。
+@id	ui.save_ocr_file	保存此 OCR 文件
+@id	ui.image_text_convert_text	转换为文字
+@id	ui.image_text_convert_equation	转换为公式
+@id	ui.image_text_convert_permanent	(!) 永久转换
+@id	ui.image_text_why_page_format	需要先决定页面格式：页面尚不能存储文字转换结果。
+@id	ui.image_text_why_equation_model	需要公式模型：尚未选择。
+@id	ui.choose_the_ocr_models_folder	选择包含文字识别模型的文件夹
+@id	ui.picture_text_copy_failed	无法将文字放到剪贴板：{error}
+@id	ui.print	打印
+@id	ui.print_what	打印内容
+@id	ui.print_this_page	此页面
+@id	ui.print_this_section	此章节的所有页面
+@id	ui.print_paper	纸张
+@id	ui.print_portrait	纵向
+@id	ui.print_landscape	横向
+@id	ui.print_margins_mm	页边距 (mm)
+@id	ui.print_top	上
+@id	ui.print_right	右
+@id	ui.print_bottom	下
+@id	ui.print_left	左
+@id	ui.print_fit_width	适应纸张宽度
+@id	ui.print_printer	打印机
+@id	ui.print_default_printer	默认打印机
+@id	ui.print_no_printers	未找到打印机。你仍然可以保存为 PDF。
+@id	ui.print_copies	份数
+@id	ui.print_drawing	正在排版页面...
+@id	ui.print_drawing_page_of	正在排版第 {done} 页，共 {total} 页...
+@id	ui.print_drawing_stopped	排版在完成前停止
+@id	ui.print_failed	无法排版页面：{error}
+@id	ui.print_preview	打印预览
+@id	ui.print_previous_sheet	上一张
+@id	ui.print_next_sheet	下一张
+@id	ui.print_sheet_of	第 {sheet} 张，共 {total} 张
+@id	ui.print_cut_off	笔记比纸张宽。超出右边距的部分不会被打印。开启“适应纸张宽度”即可全部打印。
+@id	ui.print_send	打印
+@id	ui.print_sending	正在发送到打印机...
+@id	ui.print_sent	已发送到打印机。
+@id	ui.print_send_failed	打印机未接受此作业：{error}
+@id	ui.print_save_as_pdf	另存为 PDF
+@id	ui.print_saved_pdf	已将 PDF 保存为 {path}。
+@id	ui.print_could_not_save_pdf	无法保存 PDF：{error}
+@id	ui.print_save_first	无法保存页面，因此未打印。
+@id	ui.print_default_printer_named	默认打印机 ({name})
+@id	ui.print_finding_printers	正在查找打印机...
+@id	ui.print_sides	单双面
+@id	ui.print_sides_as_set	按打印机设置
+@id	ui.print_one_sided	单面
+@id	ui.print_two_sided_long_edge	双面，长边翻转
+@id	ui.print_two_sided_short_edge	双面，短边翻转
+@id	ui.print_fit_printer_paper	如果打印机没有此尺寸的纸张，则缩小以适应
+@id	ui.print_sending_sheet_of	正在将第 {sheet} 张（共 {total} 张）发送到打印机...
+@id	ui.print_job_stopped	打印作业在完成前停止
+@id	ui.zoom_out_tip	缩小页面 (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	放大页面 (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	页面当前的缩放比例；可选择其他比例
+@id	ui.page_colour_tip	此页面的背景颜色
+@id	ui.rule_lines	规则线
+@id	ui.custom_paper_mm	自定义，{w} x {h} mm
+@id	ui.full_page_off_tip	让页面占据整个窗口 (F11)。页面不变，只是隐藏笔记本和页面列表。
+@id	ui.full_page_on_tip	恢复显示笔记本和页面 (F11)
+@id	ui.zoom_level	缩放级别
+@id	ui.modify_named_tool	修改{tool}
+@id	ui.thickness_now	粗细：{size}
+@id	ui.colour_now	颜色：{colour}
+@id	ui.delete_tool_confirm	要从工具架上移除此工具吗？它在页面上的笔画会保留。
+@id	ui.keep_tool	保留工具
+@id	ui.keep_tool_tip	将工具保留在工具架上
+@id	ui.delete_tool_ellipsis	删除工具...
+@id	ui.pressure_why	为什么？
+@id	ui.pressure_on	压感开
+@id	ui.pressure_off	压感关
+@id	ui.dark_grey	深灰色
+@id	ui.mid_grey	中灰色
+@id	ui.light_grey	浅灰色
+@id	ui.pale_grey	淡灰色
+@id	ui.white	白色
+@id	ui.dark_red	深红色
+@id	ui.amber	琥珀色
+@id	ui.pale_yellow	淡黄色
+@id	ui.dark_green	深绿色
+@id	ui.light_green	浅绿色
+@id	ui.teal	蓝绿色
+@id	ui.aqua	水绿色
+@id	ui.navy	藏青色
+@id	ui.sky_blue	天蓝色
+@id	ui.light_blue	浅蓝色
+@id	ui.violet	紫罗兰色
+@id	ui.plum	梅红色
+@id	ui.pink	粉红色
+@id	ui.light_pink	浅粉色
+@id	ui.brown	棕色
+@id	ui.tan	棕褐色
+@id	ui.orange_2	橙色
+@id	ui.purple_2	紫色
+@id	ui.magenta_2	洋红色
+@id	ui.current_page	当前页面
+@id	ui.saved_version	已保存的版本
+@id	ui.saved_when	保存于 {when}
+@id	ui.the_page_as_it_is_now	页面的当前状态
+@id	ui.current_page_explainer	这是页面的当前状态。在列表中选择一个已保存的版本，即可在此阅读并与页面进行比较。
+@id	ui.saved_version_when	已保存的版本，{when}
+@id	ui.return_to_page	返回页面
+@id	ui.stamp_tip_example	{what}。插入：{example}
+@id	ui.date_and_time	日期和时间
+@id	ui.this_picture	此图片
+@id	ui.select_note_container	选择笔记容器
+@id	ui.this_box	此框
+@id	ui.lock_page_named	将“{title}”锁定为只读
+@id	ui.unlock_page_named	解锁“{title}”
+@id	ui.name_options	{name}选项
+@id	ui.insert_a_picture_from	插入图片，来源
+@id	ui.start_from_an_equation	从公式开始
+@id	ui.font_mixed_tip	所选文字使用了多种字体或字号
+@id	ui.font_default_tip	使用页面自身的字体和字号
+@id	ui.paragraph_row	段落
+@id	ui.add_the_first_page	添加第一个页面
+@id	ui.the_page_title_is_hidden	页面标题已隐藏。关闭“视图 > 隐藏页面标题”即可显示。
+@id	ui.notebooks_switch	切换笔记本
+@id	ui.notebooks_switch_hint	上下键选择，Enter 打开，Esc 保持不变。
+@id	ui.copy_link_to_notebook	复制笔记本链接
+@id	ui.copy_link_to_section_group	复制章节分组链接
+@id	ui.copy_link_to_section	复制章节链接
+@id	ui.paste_options	粘贴方式
+@id	ui.keep_source_formatting	保留源格式
+@id	ui.keep_text_only	仅保留文本
+@id	ui.pasted_as_text	已粘贴为文本
+@id	ui.it_is_at_the_top_of_its_box	它已位于框的顶部。
+@id	ui.it_is_at_the_bottom_of_its_box	它已位于框的底部。
+@id	ui.page_cut_paste_it	已剪切“{title}”。可将其粘贴到页面或章节中。
+@id	ui.page_copied_paste_it	已复制“{title}”。可将其粘贴到页面或章节中。
+@id	ui.the_page_held_is_no_longer_there	被剪切或复制的页面已不存在。
+@id	ui.a_page_cannot_go_inside_itself	页面不能粘贴到其自身内部。
+@id	ui.paste_page	粘贴页面
+@id	ui.the_copy_is_last_in_the_section	已创建副本，位于章节的最后：无法放在该页面之后。
+@id	ui.this_section_group	此章节分组
+@id	ui.this_section_group_name	此章节分组 ({name})
+@id	ui.sort_by	排序方式
+@id	ui.sort_best_match	最佳匹配
+@id	ui.sort_page_title	页面标题
+@id	ui.sort_recently_changed	最近更改
+@id	ui.the_note_container_is_selected	已选择笔记容器。再次按 Ctrl+A 可选择整个页面。
+@id	ui.the_whole_page_is_selected	已选择整个页面。
+@id	ui.this_page_has_one_note_container	此页面只有一个笔记容器。
+@id	ui.this_is_the_last_note_container	这是页面上的最后一个笔记容器。
+@id	ui.this_is_the_first_note_container	这是页面上的第一个笔记容器。
+@id	ui.that_note_container_has_nothing_to_write_in	该笔记容器中没有可书写的内容。
+@id	ui.print_the_page_ctrl_p	打印页面 (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	查看页面的打印效果
+@id	ui.tags_group_by	分组方式
+@id	ui.tags_group_tag_name	标签名称
+@id	ui.tags_group_section	章节
+@id	ui.tags_group_page	页面
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	创建摘要页
+@id	ui.create_summary_page_hint	将此处列出的行写入此章节的新页面，每行都带有指向其所在页面的链接
+@id	ui.open_a_section_for_the_summary_page	请先打开一个章节：摘要页将在其中创建。
+@id	ui.tags_summary_page_title	标签摘要
+@id	ui.summary_page_created	已创建摘要页，每行都带有指向其所在页面的链接。
+@id	ui.up_to_name	向上到 {name}
+@id	ui.this_section_group_has_no_sections_yet	此章节分组中还没有章节。
+@id	ui.no_sections_in_this_group_yet	此分组中还没有章节。
+@id	ui.add_the_first_section	添加第一个章节
+@id	ui.page_list_on_right	页面列表在右侧
+@id	ui.page_list_on_right_tip	在标签布局中，将页面列表显示在页面右侧而不是左侧
+@id	ui.page_list_on_the_right	页面列表位于页面右侧。
+@id	ui.page_list_on_the_left	页面列表位于页面左侧。
+@id	ui.quick_notes	快速笔记
+@id	ui.quick_notes_row_hint	保存快速笔记的章节
+@id	ui.no_quick_notes_yet	还没有快速笔记。你创建的快速笔记会保存在这里。
+@id	ui.quick_notes_section	快速笔记章节
+@id	ui.quick_notes_notebook	快速笔记笔记本
+@id	ui.quick_notes_go_to	新的快速笔记将保存到 {place}。
+@id	ui.quick_notes_go_to_the_default	新的快速笔记将保存到快速笔记笔记本。
+@id	ui.quick_notes_section_missing	为快速笔记选择的章节已不存在。请在“文件 > 选项”中另选一个。
+@id	ui.quick_notes_section_hint	已创建的快速笔记仍保留在原来保存的位置。
+@id	ui.quick_notes_need_a_section	快速笔记需要保存到章节中：请从列出的章节中选择一个。
+@id	ui.open_quick_notes	打开快速笔记
+@id	ui.always_use_a_template	始终使用模板
+@id	ui.no_default_template	无模板：空白页面
+@id	ui.section_template_missing_short	已不存在的模板
+@id	ui.template_for_new_pages	此章节中新页面的模板
+@id	ui.always_use_a_template_hint	在此处，“添加页面”和 Ctrl+N 将基于它新建页面。章节中已有的页面不会被更改。
+@id	ui.section_template_is_gone	新页面：此章节用于新建页面的模板已不存在，因此页面为空白。
+@id	ui.new_pages_here_start_from	此章节中的新页面基于 {name} 创建。
+@id	ui.new_pages_here_start_blank	此章节中的新页面为空白。
+@id	ui.pages_picked	已选择的页面：{count}。“移动或复制”会将它们一起处理；普通点击会取消选择。
+@id	ui.no_pages_picked	未选择页面。
+@id	ui.move_or_copy_pages_to	将所选的 {count} 个页面移动或复制到：
+@id	ui.pages_moved	已移动页面：{count}。
+@id	ui.pages_copied	已复制页面：{count}。
+@id	ui.or_link_to_a_place_in_your_notebooks	或链接到笔记本中的某个位置：
+@id	ui.find_a_notebook_section_or_page	查找笔记本、章节或页面
+@id	ui.more_places_type_to_narrow	还有更多位置：键入更多名称以缩小列表范围。
+@id	ui.no_place_has_those_words	没有包含这些字词的笔记本、章节或页面。
+@id	ui.pin_results	固定结果
+@id	ui.pin_results_hint	打开结果时将其保留在页面旁边
+@id	ui.search_results	搜索结果
+@id	ui.close_the_pinned_results	关闭固定的结果
+@id	ui.pinned_results_about	在 {scope} 中搜索“{query}”：找到 {count} 个
+@id	ui.image_text_read_failed	无法读取图片中的文字。请重试。
+@id	ui.eraser_stroke	笔画橡皮擦
+@id	ui.eraser_small	小橡皮擦
+@id	ui.eraser_medium	中橡皮擦
+@id	ui.eraser_large	大橡皮擦
+@id	ui.eraser_now	橡皮擦：{eraser}
+@id	ui.eraser_options	橡皮擦选项
+@id	ui.eraser_chosen	当前使用{eraser}。
+@id	ui.rotate_ink	旋转
+@id	ui.rotate_ink_tip	旋转或镜像所选墨迹
+@id	ui.ink_restyled	所选墨迹现在使用所选的笔。
+@id	ui.ink_turned	所选墨迹已旋转。
+@id	ui.group	组合
+@id	ui.group_tip	将所选的框和墨迹组合为一组，作为整体选择和移动
+@id	ui.grouped	已组合：选择其中一个即可选择全部。
+@id	ui.pick_up_two_things_to_group	请选择两个或更多框或笔画以进行组合。
+@id	ui.ungroup	取消组合
+@id	ui.ungroup_tip	将所选内容移出其分组，使每个部分可以重新单独选择
+@id	ui.ungrouped	它们已不再组合。
+@id	ui.pick_up_ink_first	请先使用“选择”或“套索选择”选取一些墨迹。
+@id	ui.new_docked_window	新建停靠窗口
+@id	ui.new_docked_window_tip	在停靠于屏幕侧边的第二个窗口中打开此页面，并保持此窗口不变
+@id	ui.merge_into_another_section	合并到另一个章节…
+@id	ui.merge_section	合并章节
+@id	ui.merge_section_into	将 {title} 的页面合并到：
+@id	ui.merge_section_note	它们会按原顺序排在目标章节现有页面之后，然后 {title} 将被移除。其原样副本会放入回收站。
+@id	ui.section_merged	已将 {title} 合并到 {place}。已移动页面：{count}。
+@id	ui.find_no_matches	此页面上没有匹配项
+@id	ui.find_count	第 {current} 个，共 {count} 个
+@id	ui.find_on_page_hint	要查找的字词
+@id	ui.find_on_page_field	在页面上查找：
+@id	ui.find_previous	上一个匹配项
+@id	ui.find_previous_tip	在此之前找到的位置 (Shift+F3)
+@id	ui.find_next	下一个匹配项
+@id	ui.find_next_tip	找到的下一个位置 (F3)
+@id	ui.find_close	关闭查找
+@id	ui.find_close_tip	关闭查找栏并返回页面 (Esc)
+@id	ui.discard_ocr_edits	放弃此 OCR 文件未保存的编辑
+@id	ui.image_text_why_web	浏览器版本暂不支持从图片中读取文字。
+@id	ui.ribbon_display_options	功能区显示选项
+@id	ui.ribbon_more_commands	更多命令
+@id	ui.classic_ribbon	经典功能区
+@id	ui.simplified_ribbon	简化功能区
+@id	ui.full_screen_mode	全屏模式
+@id	ui.show_tabs_only	仅显示选项卡
+@id	ui.always_show_ribbon	始终显示功能区
+@id	ui.hide_quick_access_toolbar	隐藏快速访问工具栏
+@id	ui.show_quick_access_toolbar	显示快速访问工具栏
+@id	ui.merge_formatting	合并格式
+@id	ui.pasted_merged	已使用页面自身的字体和颜色粘贴。
+@id	ui.version_words_only	仅文字
+@id	ui.version_with_files	墨迹和文件：{count}
+@id	ui.scratch_out	使用划除手势擦除墨迹
+@id	ui.scratch_out_tip	在你绘制的墨迹上快速来回涂画即可将其擦除。在没有墨迹的地方涂画，或不明显是划除手势的涂画，会保留为墨迹。
+@id	ui.centre_the_page	页面居中
+@id	ui.centre_the_page_tip	在宽窗口中页面位于中间。关闭此选项可使页面从靠近左边缘处开始。设置了纸张大小的页面仍保持居中。
+@id	ui.fit_the_date_box	日期框适应内容
+@id	ui.fit_the_date_box_tip	新页面的日期框与其日期等高，与其他框一样，而不是容纳二十个空行。点击其下方可开始新的框。
+@id	ui.outline_new_boxes	显示新框的轮廓
+@id	ui.outline_new_boxes_tip	点击纸张时立即显示新框的边缘和手柄。关闭此选项后，在你书写之前只显示光标。
+@id	ui.scratch_out_on	现在在墨迹上划除即可将其擦除。
+@id	ui.scratch_out_off	划除现在与其他墨迹一样。
+@id	ui.change_page_date	更改日期和时间…
+@id	ui.page_date_title	日期和时间
+@id	ui.page_date_show_date	显示日期
+@id	ui.page_date_show_time	显示时间
+@id	ui.page_date_day	日
+@id	ui.page_date_month	月
+@id	ui.page_date_year	年
+@id	ui.page_date_hour	时
+@id	ui.page_date_minute	分
+@id	ui.page_date_none	都不显示：将移除标题下方的行。
+@id	ui.page_date_removed	已移除标题下方的日期和时间。
+@id	ui.page_date_changed	已更改标题下方的日期和时间。
+@id	ui.the_page_changed_try_again	页面已更改；请重试。
+@id	ui.review	审阅
+@id	ui.accessibility	辅助功能
+@id	ui.check_accessibility	检查辅助功能
+@id	ui.check_accessibility_tip	列出此页面上屏幕阅读器或键盘可能遇到障碍的内容，并逐一转到
+@id	ui.a11y_picture_without_description	图片没有描述
+@id	ui.a11y_picture_without_description_how	右键单击图片并选择“替换文字”来描述它。
+@id	ui.a11y_unclear_link	链接没有说明其去向
+@id	ui.a11y_unclear_link_how	请改写为能说明目标位置的文字，例如页面或网站名称。
+@id	ui.a11y_empty_heading	标题没有文字
+@id	ui.a11y_empty_heading_how	请填写标题，或将该行改为普通文本。
+@id	ui.a11y_skipped_heading_level	标题跳过了一个级别
+@id	ui.a11y_skipped_heading_level_how	请使用下一级标题，使页面大纲没有缺口。
+@id	ui.a11y_table_without_header	表格的标题行为空
+@id	ui.a11y_table_without_header_how	请在表格的第一行为每列命名。
+@id	ui.a11y_none	此页面上未发现问题。
+@id	ui.a11y_count	在此页面上发现：{count}
+@id	ui.a11y_go_to	转到
+@id	ui.printout_page_title	{name}，第 {page} 页，共 {count} 页
+@id	ui.printout_from	来自 {name}，第 {page} 页，共 {count} 页
+@id	ui.printout_pages_failed	无法创建页面
+@id	ui.printout_pages_failed_error	{name} 的打印输出未放到新页面上，也未进行任何更改：{error}
+@id	ui.printout_pages_made	{name} 的每一页现在都是一个独立的页面。已创建页面：{count}
+@id	ui.insert_printout_on_new_pages	在新页面上插入打印输出
+@id	ui.insert_printout_on_new_pages_tip	复制文件，并将每个打印页按顺序放到此页面之后的独立新页面上。
+@id	ui.more_tabs	更多选项卡
+@id	ui.colour_black	黑色
+@id	ui.theme_colors	主题颜色
+@id	ui.standard_colors	标准颜色
+@id	ui.colour_standard_tab	标准
+@id	ui.colour_custom_tab	自定义
+@id	ui.highlight_colors	突出显示颜色
+@id	ui.colour_teal	蓝绿色
+@id	ui.colour_violet	紫罗兰色
+@id	ui.colour_dark_yellow	深黄色
+@id	ui.colour_gray50	灰色 50%
+@id	ui.colour_gray25	灰色 25%
+@id	ui.colour_white	白色
+@id	ui.colour_new	新建
+@id	ui.colour_current	当前
+@id	ui.colours_title	颜色
+@id	ui.colours_label	颜色：
+@id	ui.colour_model	颜色模式：
+@id	ui.colour_rgb	RGB
+@id	ui.colour_red_field	红色：
+@id	ui.colour_green_field	绿色：
+@id	ui.colour_blue_field	蓝色：
+@id	ui.colour_hex_field	十六进制：
+@id	ui.new_page_font	新页面字体
+@id	ui.new_page_font_noto	Noto Sans
+@id	ui.new_page_font_interface	界面字体
+@id	ui.new_page_size	新页面文字大小
+@id	ui.new_page_size_tip	用于你在新页面上键入的文字。现有页面保留其自身的大小。
+@id	ui.set_picture_as_background	将图片设置为背景
+@id	ui.picture_background_needs_own_box	固定之前，请将图片或打印输出移到其单独的框中
+@id	ui.make_background_editable	使 {name} 可编辑
+@id	ui.bullet_library	项目符号库
+@id	ui.numbering_library	编号库
+@id	ui.list_none	无
+@id	ui.proofing	校对
+@id	ui.proofing_add_dictionaries	添加词典…
+@id	ui.proofing_add_dictionaries_tip	打开 NoteCraft 同时也会查找 Hunspell 词典（.aff 和 .dic）和 MyThes 同义词库（th_*.dat）的文件夹
+@id	ui.proofing_automatic	自动
+@id	ui.proofing_automatic_is	自动：{language}
+@id	ui.proofing_dictionaries_folder	将词典放在 {folder}
+@id	ui.proofing_dictionaries_opened	已打开 {folder}。放在那里的词典会在下次列出语言时被找到。
+@id	ui.proofing_language	语言
+@id	ui.proofing_language_tip	选择检查拼写所用的语言，与 NoteCraft 自身的界面语言无关
+@id	ui.proofing_language_chosen	使用{language}检查拼写
+@id	ui.proofing_languages_looking	正在查找词典…
+@id	ui.proofing_no_dictionaries	在此计算机上未找到词典。
+@id	ui.spelling	拼写
+@id	ui.spelling_tip	检查此页面的拼写并逐一查看拼错的单词 (F7)
+@id	ui.spelling_add	添加到词典
+@id	ui.spelling_add_tip	将此单词添加到你自己的词典，使其不再被标记
+@id	ui.spelling_added	已将 {word} 添加到你的词典
+@id	ui.spelling_cannot_add	无法将该单词添加到你的词典
+@id	ui.spelling_change	更改
+@id	ui.spelling_change_tip	用第一个建议替换此单词
+@id	ui.spelling_change_all	全部更改
+@id	ui.spelling_change_all_tip	在页面上所有位置用第一个建议替换此单词
+@id	ui.spelling_change_to	将 {word} 更改为 {with}
+@id	ui.spelling_changed	已将 {word} 更改为 {with}
+@id	ui.spelling_changed_all	已在 {count} 处将 {word} 更改为 {with}
+@id	ui.spelling_close_tip	关闭拼写窗格
+@id	ui.spelling_count	{language}拼写错误的单词：{count}
+@id	ui.spelling_dictionary_unreadable	无法读取词典：{why}
+@id	ui.spelling_from_dictionary	使用此计算机上的{language}词典检查
+@id	ui.spelling_from_native	使用 {checker} 拼写检查器检查{language}
+@id	ui.spelling_go_to_word	转到 {word}
+@id	ui.spelling_how_to_add	请在系统设置中添加该语言，或将该语言的 Hunspell 词典放入你的词典文件夹。
+@id	ui.spelling_ignore	忽略
+@id	ui.spelling_ignore_tip	在关闭 NoteCraft 之前，在所有位置忽略此单词
+@id	ui.spelling_ignored	正在忽略 {word}
+@id	ui.spelling_no_dictionary	此计算机上没有{language}词典，因此不检查拼写。
+@id	ui.spelling_no_suggestions	没有建议
+@id	ui.spelling_none	在{language}中未发现拼写错误。
+@id	ui.spelling_not_checked	不检查{language}的拼写，因为该语言的单词之间没有空格。
+@id	ui.spelling_not_in_dictionary	不在词典中：
+@id	ui.spelling_other_script	其他文字的单词不会按{language}检查：{count}
+@id	ui.spelling_page_locked	此页面在此处无法更改
+@id	ui.spelling_suggestions	建议：
+@id	ui.spelling_word_moved	该单词在检查后已更改；请重新检查
+@id	ui.thesaurus	同义词库
+@id	ui.thesaurus_tip	查找光标处单词的其他说法 (Shift+F7)
+@id	ui.thesaurus_close_tip	关闭同义词库
+@id	ui.thesaurus_found	{word}：{count} 个含义
+@id	ui.thesaurus_how_to_add	请将该语言的 MyThes 同义词库 (th_*_v2.dat) 放入你的词典文件夹。
+@id	ui.thesaurus_insert	插入
+@id	ui.thesaurus_insert_word	用 {word} 替换页面上的单词
+@id	ui.thesaurus_look_up	查找
+@id	ui.thesaurus_look_up_word	查找 {word}
+@id	ui.thesaurus_none	此计算机上没有{language}同义词库。
+@id	ui.thesaurus_nothing	未找到 {word} 的结果
+@id	ui.thesaurus_put_caret	请将光标放在一个单词中，或在上方输入一个单词。
+@id	ui.thesaurus_unreadable	无法读取同义词库：{why}
+@id	ui.thesaurus_word	单词
+@id	transcribe.title	转录
+@id	transcribe.tip	检查本地音频的转录稿并将其插入页面
+@id	transcribe.local_requirements	NoteCraft 包含 Whisper 及其语音模型。最大 64 MiB 的 WAV、FLAC、MP3 和 Ogg 文件会保留在此设备上。
+@id	transcribe.bundle_missing	此 NoteCraft 副本缺少离线转录文件。请使用完整的桌面安装包。
+@id	transcribe.page_audio	附加到此页面的音频
+@id	transcribe.no_audio	此页面没有受支持的音频附件。
+@id	transcribe.browse_audio	选择音频文件
+@id	transcribe.audio_files	音频文件
+@id	transcribe.language	语言（auto 或语言代码）
+@id	transcribe.start	开始转录
+@id	transcribe.choose_audio	请先选择一个录音。
+@id	transcribe.preparing	正在准备本地识别程序和音频...
+@id	transcribe.recognizing	正在本地转录音频...
+@id	transcribe.review	插入前请检查各个片段。你可以在此更正文字。
+@id	transcribe.time_unavailable	时间戳不可用
+@id	transcribe.editable_page	请打开一个可编辑的页面以插入转录稿。
+@id	transcribe.desktop_required	录音转录功能在打包的桌面应用中提供。
+@id	transcribe.no_transcript	没有可插入的转录稿。
+@id	transcribe.invalid_path	无法读取录音路径。
+@id	transcribe.page_changed	目标页面已更改。请打开其可编辑视图以插入转录稿。
+@id	transcribe.inserted	已插入转录稿及其源音频。
+@id	ui.copy_link_to_paragraph	复制段落链接
+@id	ui.link_to_paragraph_copied	已复制段落链接
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	链接的段落已不在此页面上。页面已在顶部打开。
+@id	ui.notes_group	笔记
+@id	ui.linked_notes	链接笔记
+@id	ui.linked_notes_tip	撰写与网页、文件或你正在阅读的页面关联的笔记，并可在之后再次打开来源
+@id	ui.linked_notes_no_source	请先键入或粘贴网址、文件或 NoteCraft 链接。
+@id	ui.linked_notes_no_such_file	该文件不在此计算机上。
+@id	ui.linked_notes_no_such_page	该 NoteCraft 链接未指向打开的笔记本中的页面。
+@id	ui.linked_notes_started	已开始链接笔记：你书写的内容将链接到 {source}
+@id	ui.linked_notes_stopped	已停止链接笔记
+@id	ui.linked_notes_choose_file	选择你的笔记所涉及的文件
+@id	ui.linked_notes_linking_to	正在将笔记链接到 {source}
+@id	ui.linked_notes_stop	停止记录链接笔记
+@id	ui.linked_notes_about	选择你正在阅读的内容。链接笔记运行时，你书写的每个段落都会链接到它，以便你可以从这里再次打开它。
+@id	ui.linked_notes_source_hint	网址、文件或 NoteCraft 链接
+@id	ui.linked_notes_source	来源
+@id	ui.linked_notes_browse	浏览文件…
+@id	ui.linked_notes_start	开始记录链接笔记
+@id	ui.linked_notes_on_this_page	此页面上的链接笔记
+@id	ui.linked_notes_none	此页面上没有段落链接到来源。
+@id	ui.linked_notes_open_source	打开 {source}
+@id	ui.linked_notes_open	打开来源
+@id	ui.linked_notes_unlink	删除链接
+@id	ui.section_lock_save_first	无法保存此章节中打开的页面，因此未锁定该章节。
+@id	ui.section_lock_failed	无法锁定该章节。
+@id	ui.section_protected	该章节已受密码保护并已锁定。
+@id	ui.section_wrong_password	密码不正确。密码区分大小写。
+@id	ui.section_unlocked	该章节已解锁。
+@id	ui.section_password_changed	该章节的密码已更改。
+@id	ui.section_password_removed	该章节的密码已删除。
+@id	ui.section_password_no_section	请先打开一个章节。
+@id	ui.sections_locked_after_idle	受保护的章节在一段时间无活动后已锁定。
+@id	ui.password_protect_section	用密码保护此章节
+@id	ui.password_protect_about	章节中的所有内容都会用此密码加密。锁定期间，其页面、图片和早期版本在此计算机上的任何地方、备份或搜索中都无法读取。
+@id	ui.change_section_password	更改密码
+@id	ui.change_section_password_about	输入当前密码，然后输入两次新密码。
+@id	ui.remove_section_password	删除密码
+@id	ui.remove_section_password_about	该章节将被解锁并保留为普通章节，无需密码即可读取。
+@id	ui.lock_section_left_open	锁定受保护的章节
+@id	ui.lock_section_left_open_about	NoteCraft 上次关闭时此章节处于解锁状态。请输入其密码以重新锁定。
+@id	ui.section_password	密码
+@id	ui.confirm_section_password	确认密码
+@id	ui.old_section_password	当前密码
+@id	ui.new_section_password	新密码
+@id	ui.section_password_cannot_be_recovered	忘记的密码无法恢复，没有密码将无法打开该章节。
+@id	ui.section_password_empty	请输入密码。
+@id	ui.section_passwords_differ	两次输入的密码不一致。
+@id	ui.this_section_is_password_protected	此章节受密码保护。
+@id	ui.unlock_section	解锁
+@id	ui.password_protect_this_section_ellipsis	用密码保护此章节…
+@id	ui.lock_section	锁定章节
+@id	ui.change_password_ellipsis	更改密码…
+@id	ui.remove_password_ellipsis	删除密码…
+@id	ui.deleted_for_good_in_a_protected_section	此章节设有密码，因此从中删除的内容将被永久删除，而不会保留在回收站中。
+@id	ui.section_password_button	密码
+@id	ui.section_password_tip	用密码保护打开的章节，或更改其密码。
+@id	ui.lock_all_sections	全部锁定
+@id	ui.lock_all_sections_tip	锁定所有已解锁的受密码保护章节。
+@id	ui.sections_locked_n	已锁定 {n} 个章节。
+@id	ui.review_section_group	章节
+@id	ui.search_spoken_words	口述内容
+@id	ui.search_spoken_words_tip	同时搜索录音和视频中所说的话（来自通过“插入 > 转录”确认的转录稿）。默认关闭，需手动开启。
+@id	ui.spoken_words_heading	录音中所说的内容
+@id	ui.spoken_result_tip	在 {recording} 中 {time} 处所说的那一行打开页面
+@id	ui.spoken_result_opened	在 {recording} 中 {time} 处所说。录音的链接位于转录稿上方。
+@id	ui.recordings_not_searchable_n	{n} 个录音没有带时间的转录稿，因此不会搜索其中的文字。
+@id	ui.customize_the_ribbon_ellipsis	自定义功能区…
+@id	ui.customize_the_ribbon_hint	将你最常用的命令组成分组，并放到你选择的选项卡上。
+@id	ui.customize_the_ribbon	自定义功能区
+@id	ui.customize_the_ribbon_about	你的分组排在选项卡自身分组之后。每个按钮的作用与功能区中对应的原有按钮相同。保存之前不会有任何更改。
+@id	ui.ribbon_groups_saved	功能区分组已保存。
+@id	ui.no_custom_groups_yet	还没有你自己的分组。
+@id	ui.custom_group_commands_below	在下方显示此分组的命令
+@id	ui.custom_group_name	分组名称
+@id	ui.custom_group_shown	显示
+@id	ui.remove_custom_group	删除此分组
+@id	ui.new_custom_group	新建分组
+@id	ui.new_group_name	新建分组
+@id	ui.commands_in_group	{name} 中的命令
+@id	ui.remove_command	删除此命令
+@id	ui.add_a_command	添加命令…
+@id	ui.reset_ribbon_groups	重置
+@id	ui.reset_ribbon_groups_tip	删除你的所有分组：恢复功能区的默认状态。
+@id	ribbon_custom.paste	粘贴
+@id	ribbon_custom.paste_text_only	仅保留文本
+@id	ribbon_custom.clear_formatting	清除格式
+@id	ribbon_custom.find_tags	查找标签
+@id	ribbon_custom.meeting_details	会议详细信息
+@id	ribbon_custom.insert_table	插入表格
+@id	ribbon_custom.add_file	文件
+@id	ribbon_custom.add_picture	图片
+@id	ribbon_custom.add_printout	打印输出
+@id	ribbon_custom.symbols	符号
+@id	ribbon_custom.insert_space	插入空格
+@id	ribbon_custom.spelling	拼写
+@id	ribbon_custom.thesaurus	同义词库
+@id	ribbon_custom.check_accessibility	检查辅助功能
+@id	ribbon_custom.page_versions	页面版本
+@id	ribbon_custom.recent_edits	最近编辑
+@id	ribbon_custom.next_unread	下一个未读
+@id	ribbon_custom.find_by_author	按作者查找
+@id	ribbon_custom.recycle_bin	回收站
+@id	ribbon_custom.quick_note	快速笔记
+@id	ribbon_custom.new_window	新建窗口
+@id	ribbon_custom.dock_to_desktop	停靠到桌面
+@id	ribbon_custom.always_on_top	始终置顶
+@id	ribbon_custom.full_page	整页视图
+@id	ribbon_custom.immersive_reader	沉浸式阅读器
+@id	ribbon_custom.page_templates	页面模板
+@id	ribbon_custom.send_page	发送页面
+@id	ui.save_custom_groups	保存
+@id	ui.live_captions_tip	显示麦克风所听到内容的字幕，在此计算机上识别。除非你插入，否则不会保留任何内容。
+@id	ui.captions_desktop_required	实时字幕需要桌面应用：浏览器和 Android 版本无法打开麦克风。
+@id	ui.captions_no_recogniser	未设置语音识别程序。字幕使用 NoteCraft 附带的 Whisper 程序，或在听写设置中选择的程序。
+@id	ui.captions_nothing_to_insert	还没有可插入的字幕。
+@id	ui.captions_finishing	麦克风已关闭。正在完成最后的字词…
+@id	ui.captions_microphone_closed	麦克风已关闭
+@id	ui.captions_opening_microphone	正在打开麦克风…
+@id	ui.captions_closing_microphone	正在关闭麦克风…
+@id	ui.captions_listening	正在聆听麦克风
+@id	ui.captions_start	开始
+@id	ui.captions_start_tip	打开所选麦克风并为其听到的内容生成字幕
+@id	ui.captions_stop	停止
+@id	ui.captions_stop_tip	立即关闭麦克风
+@id	ui.captions_default_microphone	默认麦克风
+@id	ui.captions_close_tip	关闭字幕：麦克风将关闭，字幕将消失
+@id	ui.captions_clear	清除
+@id	ui.captions_copy	复制
+@id	ui.captions_insert	插入到页面
+@id	ui.captions_insert_tip	将字幕以纯文本形式放到页面中的光标处
+@id	ui.captions_scope	字幕仅来自麦克风：NoteCraft 或其他应用播放的声音不会生成字幕。字词在此计算机上识别，而不是由某项服务识别，除非你插入，否则不会保留。
+@id	ui.captions_problem	字幕已停止：{problem}
+@id	ui.captions_set_up_recognition	设置语音识别…
+@id	ui.captions_microphone_privacy	麦克风隐私设置…
+@id	ui.captions_press_start	按“开始”为麦克风听到的内容生成字幕。
+@id	ui.captions_words_appear	字词会在说出后几秒钟出现。
+@id	ui.captions_copied	字幕已复制。
+@id	ui.preview_supported_types	PDF 文件会显示页面；安装了 LibreOffice 时，DOCX、XLSX 和 PPTX 文件也会显示页面。
+@id	ui.document_preview	页面
+@id	ui.read_only_text_extraction	从文档中提取的只读文字。
+@id	ui.preview_missing_file	该文件不在页面的文件夹中
+@id	ui.preview_stopped	预览在完成前停止
+@id	ui.preview_preparing	正在准备文档…
+@id	ui.preview_rendering	正在渲染第 {done} 页，共 {total} 页…
+@id	ui.preview_cancel	取消
+@id	ui.preview_cancelled	预览已停止。
+@id	ui.preview_try_again	重试
+@id	ui.preview_failed	无法显示此文档：{why}
+@id	ui.preview_fallback	其文字位于文字选项卡下，或使用关联的应用打开它。
+@id	ui.preview_previous_page	上一页
+@id	ui.preview_next_page	下一页
+@id	ui.preview_page_of	第 {page} 页，共 {pages} 页
+@id	ui.preview_first_pages	显示前 {shown} 页，共 {total} 页。
+@id	ui.preview_zoom_out	缩小
+@id	ui.preview_zoom_in	放大
+@id	ui.preview_fit_width	适应宽度
+@id	ui.screen_clipping	屏幕剪辑
+@id	ui.screen_clipping_tip	选择屏幕上的一个区域，并将其图片放到页面中
+@id	ui.screen_clip_an_area	剪辑屏幕区域
+@id	ui.screen_clip_capture_command	截图命令...
+@id	ui.screen_clip_desktop_required	屏幕剪辑需要 NoteCraft 桌面应用。在这里，请使用系统自带的工具截图，然后按 Ctrl+V 粘贴到页面中。
+@id	ui.screen_clip_bad_command	此命令中有未闭合的引号。
+@id	ui.screen_clip_no_tool	NoteCraft 在此计算机上未找到截图工具。请安装 GNOME Screenshot、Spectacle、grim 和 slurp、Flameshot、maim 或 scrot，或在下方输入截图命令。
+@id	ui.screen_clip_stopped	截图在完成前停止。
+@id	ui.screen_clip_cannot_run	无法运行 {program}：{error}
+@id	ui.screen_clip_too_large	剪辑太大，无法放到页面中。
+@id	ui.screen_clip_not_a_picture	截图工具未保存图片：{error}
+@id	ui.screen_clip_pick_an_area	选择要剪辑的屏幕区域。在截图工具中按 Esc 可取消。
+@id	ui.screen_clip_cancelled	已取消屏幕剪辑。页面未更改。
+@id	ui.screen_clip_timed_out	两分钟内未剪辑任何内容。页面未更改。
+@id	ui.screen_clip_nothing	未选择区域。页面未更改。
+@id	ui.screen_clip_page_changed	剪辑屏幕时页面发生了更改，因此未插入剪辑。
+@id	ui.screen_clip_alt	屏幕剪辑
+@id	ui.screen_clip_inserted	已插入屏幕剪辑（{width} x {height}）
+@id	ui.screen_clip_waiting_for_clipboard	正在等待剪辑。请选择屏幕区域，或按“取消”。
+@id	ui.screen_clip_command_label	截图命令
+@id	ui.screen_clip_system_tool	留空则使用此计算机自带的工具：{command}
+@id	ui.screen_clip_no_system_tool	此计算机上没有 NoteCraft 认识的截图工具，因此需要提供命令。
+@id	ui.screen_clip_command_explain	在命令保存图片的位置写上 {file}；命令结束时 NoteCraft 会读取它。如果没有 {file}，NoteCraft 会等待命令将图片放到剪贴板上。
+@id	ui.screen_clip_save	保存
+@id	ui.screen_clip_save_and_clip	保存并剪辑
+@id	ui.screen_clip_command_saved	截图命令已保存。
+@id	ui.playback_pause	暂停
+@id	ui.playback_play	播放
+@id	ui.playing_recording	从 {time} 开始播放 {name}
+@id	ui.record_audio	录制\n音频
+@id	ui.record_audio_tip	从麦克风录制到此页面旁边的文件中
+@id	ui.record_video	录制视频
+@id	ui.record_video_now	从摄像头录制视频
+@id	ui.record_video_tip	从摄像头录制到此页面旁边的文件中
+@id	ui.recording_audio_already	已经在录制音频。请先停止。
+@id	ui.recording_audio_now	正在录制音频
+@id	ui.recording_audio_started	正在录制音频。你现在书写的笔记会链接到录音中的这一时刻。
+@id	ui.recording_cannot_play	无法在此播放此录音：{error}
+@id	ui.recording_cannot_start	无法开始录制：{error}
+@id	ui.recording_desktop_required	录制需要 NoteCraft 桌面应用。在这里，请使用设备自带的应用录制，然后将文件附加到页面。
+@id	ui.recording_missing	撰写此笔记时的录音已不在页面旁边。
+@id	ui.recording_needs_an_editable_page	请打开一个可编辑的页面以向其中录制。
+@id	ui.recording_nothing	未录制任何内容
+@id	ui.recording_nothing_kept	未录制任何内容，因此页面未更改：{error}
+@id	ui.recording_opening_microphone	正在打开麦克风
+@id	ui.recording_pause	暂停
+@id	ui.recording_paused	已暂停
+@id	ui.recording_resume	继续
+@id	ui.recording_saved	已将 {length} 录制到 {name}
+@id	ui.recording_saved_page_changed	已录制到页面旁边的 {name}。该页面已不再打开，因此未添加链接。
+@id	ui.recording_saving	正在保存录音
+@id	ui.recording_stop	停止
+@id	ui.recording_stopped_by_error	录制已停止：{error}。此前录制的 {length} 已保留并链接在页面中。
+@id	ui.recording_title	录音
+@id	ui.recording_untitled	录音
+@id	ui.recording_video_already	已经在录制视频。请先停止。
+@id	ui.recording_video_now	正在录制视频
+@id	ui.recording_video_started	正在录制视频。你现在书写的笔记会链接到录像中的这一时刻。
+@id	ui.video_bad_command	此命令中有未闭合的引号。
+@id	ui.video_cannot_run	无法运行 {program}：{error}
+@id	ui.video_command_explain	留空则使用 FFmpeg 及此计算机的摄像头和麦克风。在命令保存视频的位置写上 {file}；按“停止”时 NoteCraft 会停止该命令。
+@id	ui.video_command_label	录制命令
+@id	ui.video_command_needs_file	命令必须在保存视频的位置包含 {file}。
+@id	ui.video_command_save	保存
+@id	ui.video_command_save_and_record	保存并录制
+@id	ui.video_command_saved	录制命令已保存。
+@id	ui.video_join_failed	FFmpeg 无法合并录制的片段。
+@id	ui.video_no_camera	未找到摄像头。
+@id	ui.online_picture_title	联机图片
+@id	ui.online_picture_address	图片的网址
+@id	ui.online_picture_bad_address	这不是可以获取图片的网址。网址应以 https:// 开头并包含网站名称。
+@id	ui.online_picture_explain	NoteCraft 只在你按“插入”时获取一次图片，并在页面旁边保留副本，因此之后可以离线打开页面。
+@id	ui.online_picture_fetching	正在获取图片...
+@id	ui.online_picture_failed	无法获取图片：{why}
+@id	ui.online_picture_not_a_picture	该地址不是 NoteCraft 可以显示的图片（PNG、JPEG、GIF、WebP、BMP、SVG 或 JPEG XL）。
+@id	ui.online_picture_too_large	该图片大于 40 MB，因此未插入。
+@id	ui.camera_picture_taking	正在用摄像头拍照...
+@id	ui.camera_picture_no_ffmpeg	“来自摄像头”使用 FFmpeg 拍照，但 FFmpeg 未安装。请安装 FFmpeg，或用相机应用拍照后使用“来自文件”。
+@id	ui.camera_picture_failed	摄像头未拍摄照片：{why}
+@id	ui.picture_on_its_way	已有一张图片正在插入页面。
+@id	ui.picture_not_inserted	未插入图片。
+@id	ui.picture_source_desktop_required	在这里，请使用设备自带的应用拍摄或保存图片，然后使用“图片 > 来自文件”。
+@id	ui.translate	翻译
+@id	ui.translate_tip	将所选文字或整个页面翻译为另一种语言。在你选择翻译服务并按“翻译”之前不会发送任何内容。
+@id	ui.translate_selection	翻译所选内容
+@id	ui.translate_page	翻译页面
+@id	ui.translate_title_selection	翻译所选文字
+@id	ui.translate_title_paragraph	翻译此段落
+@id	ui.translate_title_page	翻译此页面
+@id	ui.translate_into	目标语言
+@id	ui.translate_service	翻译服务
+@id	ui.translate_service_hint	https://translate.example.org
+@id	ui.translate_key	密钥（如果服务需要）
+@id	ui.translate_no_service	NoteCraft 没有自己的翻译服务。请键入一个与 LibreTranslate 兼容的服务地址：可以是公共服务，也可以是你自己运行的服务。
+@id	ui.translate_service_bad	该地址无法用于发送文字。请使用 https://，或对于此计算机上的服务使用 http://。
+@id	ui.translate_will_send	按“翻译”会将这些文字发送到 {host}，不会发送到其他任何地方。在你选择如何处理译文之前，不会有任何更改。
+@id	ui.translate_send	发送到 {host} 并翻译
+@id	ui.translate_busy	正在翻译...
+@id	ui.translate_preview	译文
+@id	ui.translate_replace	替换所选内容
+@id	ui.translate_insert_below	插入到下方
+@id	ui.translate_copy	复制
+@id	ui.translate_make_page	创建翻译页面
+@id	ui.translate_page_note	将在此章节中创建页面的副本，使用所选的语言。此页面保持不变。
+@id	ui.translate_nothing	此处没有可翻译的文字。
+@id	ui.translate_service_said	翻译服务返回：{why}
+@id	ui.translate_service_odd_answer	翻译服务返回的内容不是译文。
+@id	ui.translate_service_unreached	无法连接到翻译服务：{why}
+@id	ui.translate_desktop_required	翻译功能在 NoteCraft 桌面版本中提供。
+@id	ui.translate_page_made	已创建“{title}”，即页面的翻译副本。
+@id	ui.translate_copied	译文已复制到剪贴板。
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	替换段落
+@id	ui.translation_group	翻译
+@id	ui.video_player	视频
+@id	ui.video_player_waits	按“播放”即可在此播放视频。在此之前不会读取任何内容。
+@id	ui.video_player_web_waits	按“播放”即可在此播放来自 {host} 的视频。在此之前不会获取任何内容。
+@id	ui.video_player_position	视频的播放位置。拖动可跳转到其他时刻。
+@id	ui.video_player_silent	无声音：视频没有声音，或未找到 FFmpeg 附带的 FFplay。
+@id	ui.video_player_outside	在 NoteCraft 之外打开
+@id	ui.video_player_needs_ffmpeg	在 NoteCraft 中播放视频需要 FFmpeg，但 FFmpeg 未安装。请安装 FFmpeg，或在 NoteCraft 之外打开视频。
+@id	ui.video_player_unreadable	FFmpeg 无法读取此视频。
+@id	ui.video_no_recorder	NoteCraft 使用 FFmpeg 录制视频，但 FFmpeg 未安装。请安装 FFmpeg，或在下方键入录制命令。
+@id	ui.video_recorder_stopped	视频录制程序自行停止了。
+@id	ui.video_recording_command	录制命令...
+@id	ui.ink_to_text	墨迹转文本
+@id	ui.ink_to_text_2	墨迹转\n文本
+@id	ui.ink_to_text_tip	将你选取的手写内容转换为可编辑的文本。你会先检查文本；在插入之前墨迹保持不变。
+@id	ui.ink_to_text_insert	插入文本
+@id	ui.ink_to_text_review	检查并更正文本，或键入手写内容。在插入文本之前墨迹保持不变。
+@id	ui.ink_to_text_none_found	在此手写内容中未识别到文本。
+@id	ui.ink_to_text_language	在此计算机上识别拉丁字母的手写内容，例如英语、法语或西班牙语。不会上传任何内容。
+@id	ui.ink_to_text_no_writing	没有可识别的手写内容：荧光笔的笔画不会被识别为书写。
+@id	ui.ink_to_text_pick_up_first	请先使用“选择”或“套索选择”选取手写内容，然后选择“墨迹转文本”。
+@id	ui.ink_to_text_inserted	手写内容现已转换为文本。撤销可恢复墨迹。
+@id	ui.ink_to_text_cannot_draw	无法准备手写内容以进行识别：{error}
+@id	ui.ink_to_math	墨迹转公式
+@id	ui.ink_to_math_2	墨迹转\n公式
+@id	ui.ink_to_math_tip	将你选取的手写公式转换为可编辑的公式。你会先检查并更正；在插入之前墨迹保持不变。
+@id	ui.ink_to_math_insert	插入公式
+@id	ui.ink_to_math_review	检查以 TeX 编写的公式，更正识别错误的符号，或直接键入。在插入公式之前墨迹保持不变。
+@id	ui.ink_to_math_preview	显示效果：
+@id	ui.ink_to_math_nothing_yet	在上方键入公式即可在此查看。
+@id	ui.ink_to_math_inserted	手写内容现已转换为公式。撤销可恢复墨迹。
+@id	ui.ink_to_math_language	在此计算机上识别手写的字母、数字和符号。分数、根式和其他排版请用 TeX 编写。不会上传任何内容。
+@id	ui.attach_page_changed	添加文件前打开了另一个页面。请打开该页面并重新添加文件。
+@id	ui.search_in_handwriting	手写内容中：{words}
+@id	ui.save_pens_for_other_devices	保存笔以供其他设备使用
+@id	ui.load_saved_pens	加载已保存的笔
+@id	ui.saved_the_pens_to_the_notebooks_folder	已将笔保存到笔记本文件夹。
+@id	ui.loaded_the_pens_from_the_notebooks_folder	已从笔记本文件夹加载笔。
+@id	ui.the_pens_could_not_be_saved	无法保存笔：{error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	笔记本文件夹中没有保存的笔。
+@id	ui.the_saved_pens_could_not_be_read	无法读取已保存的笔，因此你的笔保持不变。
+@id	ui.save_pens_tip	将你的笔保存在笔记本文件夹中，这样同步文件夹会将它们带到你的其他设备
+@id	ui.load_saved_pens_tip	用笔记本文件夹中保存的笔替换你的笔
+@id	ui.cloud_storage	云存储
+@id	ui.cloud_storage_explainer	保存在云文件夹中的笔记本由该服务商自己的应用同步，任何拥有相同文件夹的设备都可以打开它。NoteCraft 会查找 OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud 和 iCloud Drive。
+@id	ui.no_cloud_folder_found	在此计算机上未找到云文件夹。请安装服务商的桌面应用，或浏览到你的同步工具所监视的任意文件夹。
+@id	ui.new_notebook_in_name	在 {name} 中新建笔记本
+@id	ui.open_from_name	从 {name} 打开
+@id	ui.stored_in_name	存储在 {name}
+@id	ui.cloud_notebooks_info	云文件夹（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）中的笔记本由该服务商的应用同步。NoteCraft 本身从不上传任何内容。
+@id	ui.new_notebook_goes_in_folder	笔记本将创建在 {folder} 中。

@@ -1,0 +1,851 @@
+@plural	Move "{title}" and everything inside it ({n} item) to this notebook's recycle bin?|Move "{title}" and everything inside it ({n} items) to this notebook's recycle bin?	Vill du flytta "{title}" och allt den innehåller ({n} objekt) till anteckningsbokens papperskorg?|Vill du flytta "{title}" och allt den innehåller ({n} objekt) till anteckningsbokens papperskorg?
+@plural	{n} item|{n} items	{n} objekt|{n} objekt
+@plural	{n} notebook opened|{n} notebooks opened	{n} anteckningsbok öppnad|{n} anteckningsböcker öppnade
+@plural	{n} notebook|{n} notebooks	{n} anteckningsbok|{n} anteckningsböcker
+@plural	{n} stroke|{n} strokes	{n} streck|{n} streck
+@id	language.name	Svenska
+@id	product.about	NoteCraft är ett projekt skrivet helt i Rust som utvecklas öppet från originell, självständigt skriven kod och offentlig dokumentation. Målet är att förena OneNotes välbekanta organisation med lokala, portabla filer som du kan granska, säkerhetskopiera och synkronisera med de tjänster och verktyg du väljer.
+@id	product.long_description	NoteCraft är en öppen källkods-, clean room-återskapning av anteckningsboksupplevelsen i OneNote. Anteckningsböcker, avsnitt, sidor, bilder och bifogade filer sparas som vanliga mappar och filer på din enhet. Du väljer själv hur de synkroniseras och säkerhetskopieras, med verktyg du redan litar på, utan någon NoteCraft-server eller något konto.
+@id	product.short_description	NoteCraft är en öppen källkods-, clean room-återskapning av anteckningsboksupplevelsen i OneNote, byggd kring lokala filer. Behåll dina anteckningar på din enhet och synkronisera eller säkerhetskopiera dem med de verktyg du väljer.
+@id	product.tagline	En clean room-återskapning av OneNote för lokala filer och synkronisering på dina villkor.
+@id	ui.a_bullet_list	En punktlista
+@id	ui.a_column_left_of_the_caret_s	En kolumn till vänster om markörens
+@id	ui.a_column_right_of_the_caret_s	En kolumn till höger om markörens
+@id	ui.a_copy_goes_into_this_page_s_folder_so_the_notebook_5f331e4138	En kopia sparas i sidans mapp, så att anteckningsboken alltid har den med sig.
+@id	ui.a_direction_goes_on_a_paragraph_of_text	En riktning gäller ett textstycke
+@id	ui.a_file_copied_in_or_linked_where_it_is	En fil: kopierad hit, eller länkad där den ligger
+@id	ui.a_link	En länk
+@id	ui.a_link_to_a_page_or_an_address	En länk till en sida eller en adress
+@id	ui.a_link_to_paste_into_another_page	En länk att klistra in på en annan sida
+@id	ui.a_mermaid_diagram_kept_as_its_source	Ett Mermaid-diagram, sparat som källkod
+@id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	En ny anteckningsbok är en mapp i {folder}, med ett avsnitt och en sida i.
+@id	ui.a_new_page_in_this_section	En ny sida i det här avsnittet
+@id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	Ett nytt kalkylblad bredvid sidan, öppnat i GridCraft
+@id	ui.a_numbered_list	En numrerad lista
+@id	ui.a_page_here	En sida här
+@id	ui.a_row_above_the_caret_s	En rad ovanför markörens
+@id	ui.a_row_below_the_caret_s	En rad nedanför markörens
+@id	ui.a_table_keeps_its_heading_row_and_at_least_one_column	En tabell behåller sin rubrikrad och minst en kolumn
+@id	ui.a_table_pick_its_size	En tabell: välj storlek
+@id	ui.a_tag_goes_on_a_line_of_text	En tagg gäller en textrad
+@id	ui.a_to_do_box_on_this_line_ctrl_1	En att göra-ruta på den här raden (Ctrl+1)
+@id	ui.a_tour_of_notecraft_shown_on_its_own_pages_it_is_add_96221451f0	En rundtur i NoteCraft, visad på egna sidor. Den läggs till i en tom anteckningsboksmapp vid första starten; detta lägger till den igen, eller öppnar den om den fortfarande finns här.
+@id	ui.about_notecraft	Om NoteCraft
+@id	ui.accent_accent	Accentfärg: {accent}
+@id	ui.accept	Godkänn
+@id	ui.add	Lägg till
+@id	ui.add_a_blank_paragraph_at_the_caret	Lägg till ett tomt stycke vid markören
+@id	ui.add_a_page_here	Lägg till en sida här
+@id	ui.add_a_sub_page	Lägg till en undersida
+@id	ui.add_another_tool	Lägg till ännu en {tool}
+@id	ui.add_file	Lägg till fil
+@id	ui.add_file_to_this_page	Lägg till fil på den här sidan
+@id	ui.add_inside_this_kind	Lägg till i denna {kind}
+@id	ui.add_name	Lägg till {name}
+@id	ui.add_name_left_more	Lägg till {name} ({left} till)
+@id	ui.add_page	Lägg till sida
+@id	ui.add_the_welcome_notebook	Lägg till välkomstanteckningsboken
+@id	ui.add_tool	Lägg till {tool}
+@id	ui.added_a_link_to_name_at_the_end_of_the_page	Lade till en länk till {name} i slutet av sidan
+@id	ui.added_a_tool	Lade till en {tool}
+@id	ui.address	Adress
+@id	ui.alignment	Justering
+@id	ui.alignment_and_direction	Justering och riktning
+@id	ui.alignment_and_which_way_this_paragraph_reads	Justering, och åt vilket håll stycket läses
+@id	ui.all_of_them_live_in_folder	Alla finns i {folder}
+@id	ui.always_on_top	Alltid överst
+@id	ui.an_equation_written_in_tex_pick_one_to_start_from	En ekvation skriven i TeX: välj en att utgå från
+@id	ui.app_preferences_reset_restart_notecraft_to_apply_every_default	Appinställningarna har återställts. Starta om NoteCraft för att tillämpa alla standardvärden.
+@id	ui.appearance	Utseende
+@id	ui.append_link	Lägg till länk
+@id	ui.application_preferences	Programinställningar
+@id	ui.arrow	Pil
+@id	ui.attach_the_file	Bifoga filen
+@id	ui.attachment_icon_missing	Ikon för bifogad fil saknas
+@id	ui.attachment_not_linked	Bifogad fil är inte länkad
+@id	ui.attachment_recovery	Återställning av bifogade filer
+@id	ui.authors	Författare
+@id	ui.auto	Auto
+@id	ui.automatic_system_language	Automatiskt (systemets språk)
+@id	ui.back	Tillbaka
+@id	ui.back_to_the_notebook	Tillbaka till anteckningsboken
+@id	ui.back_to_the_page_before_alt_left	Tillbaka till föregående sida (Alt+Vänsterpil)
+@id	ui.basic_text	Grundläggande text
+@id	ui.font_size	Teckenstorlek
+@id	ui.select_text_before_changing_font_size	Markera text innan du ändrar teckenstorleken.
+@id	ui.black	svart
+@id	ui.blue	blå
+@id	ui.blue_2	Blå
+@id	ui.bold	Fet
+@id	ui.bold_ctrl_b	Fet (Ctrl+B)
+@id	ui.both_as_the_page_s_own_stamp_is_written	Båda, så som sidans egen stämpel är skriven
+@id	ui.browse_for_a_notebook	Bläddra efter en anteckningsbok…
+@id	ui.browse_notebooks_in_folder_or_choose_another_folder	Bläddra bland anteckningsböcker i {folder} eller välj en annan mapp.
+@id	ui.brush_pen	Penselpenna
+@id	ui.built_with	Byggd med
+@id	ui.bullets	Punkter
+@id	ui.cancel	Avbryt
+@id	ui.cancel_import	Avbryt import
+@id	ui.cannot_open_gridcraft_error	Det gick inte att öppna GridCraft: {error}
+@id	ui.cannot_open_the_table_in_gridcraft_error	Det gick inte att öppna tabellen i GridCraft: {error}
+@id	ui.cannot_save_the_pasted_picture_error	Det gick inte att spara den inklistrade bilden: {error}
+@id	ui.cannot_write_name_error	Det gick inte att skriva {name}: {error}
+@id	ui.cannot_write_the_drawing_error	Det gick inte att skriva ritningen: {error}
+@id	ui.cannot_write_the_picture_error	Det gick inte att skriva bilden: {error}
+@id	ui.cannot_write_this_page_s_ink	Det gick inte att skriva sidans pennanteckningar
+@id	ui.choose_a_custom_ink_colour	Välj en egen bläckfärg
+@id	ui.choose_a_file_to_attach	Välj en fil att bifoga
+@id	ui.choose_a_file_to_import	Välj en fil att importera
+@id	ui.choose_a_local_collection_level_logging_is_off_by_de_5dfbe386e0	Välj en lokal insamlingsnivå. Loggning är avstängd som standard i release-versioner.
+@id	ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f	Välj en anteckningsbok, en mapp med anteckningsböcker eller en tom mapp för en ny anteckningsbok
+@id	ui.choose_a_onenote_notebook_folder	Välj en mapp med en OneNote-anteckningsbok
+@id	ui.choose_a_pdf_or_office_document_to_print_out	Välj ett PDF- eller Office-dokument att skriva ut
+@id	ui.choose_a_picture	Välj en bild
+@id	ui.choose_a_section_to_see_its_pages	Välj ett avsnitt för att se dess sidor.
+@id	ui.choose_a_symbol_to_insert_at_the_caret	Välj en symbol att infoga vid markören
+@id	ui.choose_how_to_insert_a_picture	Välj hur en bild ska infogas
+@id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Välj vad NoteCraft registrerar lokalt. Ingenting laddas upp automatiskt.
+@id	ui.chosen_for_this_page	vald för den här sidan
+@id	ui.circle	Cirkel
+@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Vill du rensa alla lokala telemetrisessioner och exporterade telemetri-ZIP-filer?
+@id	ui.clear_formatting	Rensa formatering
+@id	ui.clear_formatting_2	Rensa formatering
+@id	ui.clear_telemetry	Rensa telemetri
+@id	ui.click_a_stroke_to_pick_it_up_then_move_stretch_or_delete_it	Klicka på ett streck för att plocka upp det och sedan flytta, sträcka eller ta bort det
+@id	ui.click_in_a_table_first	Klicka i en tabell först
+@id	ui.click_in_the_page_first	Klicka på sidan först
+@id	ui.click_in_the_page_first_then_use_the_ribbon	Klicka på sidan först och använd sedan menyfliksområdet
+@id	ui.click_in_the_table_first	Klicka i tabellen först
+@id	ui.clipboard	Urklipp
+@id	ui.close	Stäng
+@id	ui.close_notebook	Stäng anteckningsbok
+@id	ui.close_the_find_bar_escape	Stäng sökfältet (Esc)
+@id	ui.close_the_source_pane	Stäng källkodsfönstret
+@id	ui.cloud_import_is_not_implemented_yet	Molnimport är inte implementerad ännu.
+@id	ui.code_2	Kod
+@id	ui.code_in_one_line	Kod, på en rad
+@id	ui.collapse	Dölj
+@id	ui.collapse_all	Dölj alla
+@id	ui.collapse_subpages	Dölj undersidor
+@id	ui.college	Collegelinjerat
+@id	ui.college_ruled	Collegelinjerat
+@id	ui.colour	Färg
+@id	ui.colour_hex	{colour} {hex}
+@id	ui.colour_removed	Färgen togs bort
+@id	ui.colour_set_to_colour	Färgen ändrades till {colour}
+@id	ui.colours	Färger
+@id	ui.columns_x_rows_table	Tabell {columns} x {rows}
+@id	ui.commonmark_gfm	CommonMark + GFM
+@id	ui.contact	Kontakt
+@id	ui.convert	Konvertera
+@id	ui.convert_to_gridcraft_2	Konvertera till\nGridCraft
+@id	ui.convert_to_gridcraft_gridcraft_is_not_installed	Konvertera till GridCraft: GridCraft är inte installerat
+@id	ui.copied	Kopierat
+@id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopierar filen och infogar en bild för varje utskriven sida.
+@id	ui.copy	Kopiera
+@id	ui.copy_full_path	Kopiera fullständig sökväg
+@id	ui.copy_link_to_page	Kopiera länk till sida
+@id	ui.copy_the_selection	Kopiera markeringen
+@id	ui.could_not_attach_name_before_rendering_its_pages	Det gick inte att bifoga {name} innan dess sidor renderades
+@id	ui.could_not_attach_name_to_this_page	Det gick inte att bifoga {name} till den här sidan.
+@id	ui.could_not_complete_the_action_error	Det gick inte att slutföra åtgärden: {error}
+@id	ui.could_not_import_the_notebook_error	Det gick inte att importera anteckningsboken: {error}
+@id	ui.could_not_open_the_containing_folder_error	Det gick inte att öppna den överordnade mappen: {error}
+@id	ui.could_not_open_the_file_error	Det gick inte att öppna filen: {error}
+@id	ui.could_not_repair_the_icon_for_name_error	Det gick inte att reparera ikonen för {name}: {error}
+@id	ui.could_not_reset_app_preferences_error	Det gick inte att återställa appinställningarna: {error}
+@id	ui.could_not_restore_the_link_for_name_error	Det gick inte att återställa länken för {name}: {error}
+@id	ui.could_not_save_the_interface_language_error	Det gick inte att spara gränssnittsspråket: {error}
+@id	ui.could_not_save_the_interface_size_error	Det gick inte att spara gränssnittsstorleken: {error}
+@id	ui.could_not_store_printout_page_page_error	Det gick inte att spara utskriftssida {page}: {error}
+@id	ui.count_deleted	{count} · {deleted}
+@id	ui.count_items_colour_colour	{count} objekt, färg {colour}
+@id	ui.create	Skapa
+@id	ui.created	Skapad
+@id	ui.critical	Kritisk
+@id	ui.ctrl_v_pastes_into_the_page	Ctrl+V klistrar in på sidan
+@id	ui.ctrl_y_puts_it_back	Ctrl+Y gör om ändringen
+@id	ui.ctrl_z_takes_back_the_last_change	Ctrl+Z ångrar den senaste ändringen
+@id	ui.current_session_id	Aktuell session: {id}
+@id	ui.custom	anpassad
+@id	ui.customize_quick_access_toolbar	Anpassa verktygsfältet Snabbåtkomst
+@id	ui.cut	Klipp ut
+@id	ui.cut_2	klipp ut
+@id	ui.cut_the_selection	Klipp ut markeringen
+@id	ui.dark	Mörkt
+@id	ui.data	Data
+@id	ui.date	Datum
+@id	ui.date_time_2	Datum och\ntid
+@id	ui.debug	felsökning
+@id	ui.decrease_indentation	Minska indrag
+@id	ui.decrease_indentation_shift_tab	Minska indrag (Skift+Tabb)
+@id	ui.default	Standard
+@id	ui.default_format	Standardformat
+@id	ui.default_format_for_pages_below	Standardformat för sidor nedan
+@id	ui.definition	Definition
+@id	ui.delete	Ta bort
+@id	ui.delete_assets_name_from_this_page_s_folder	Vill du ta bort "assets/{name}" från sidans mapp?
+@id	ui.delete_columns_2	Ta bort\nkolumner
+@id	ui.delete_ellipsis	Ta bort...
+@id	ui.delete_file	Ta bort fil
+@id	ui.delete_notebook	Ta bort anteckningsbok
+@id	ui.delete_notebook_2	Ta bort anteckningsbok...
+@id	ui.delete_notebook_title_and_everything_inside_it	Vill du ta bort anteckningsboken "{title}" och allt den innehåller?
+@id	ui.delete_permanently	Ta bort permanent
+@id	ui.delete_rows_2	Ta bort\nrader
+@id	ui.delete_tool	Ta bort verktyg
+@id	ui.delete_tool_2	Ta bort {tool}
+@id	ui.deleted_notebook	Anteckningsboken togs bort
+@id	ui.deleted_notebook_path	Anteckningsboken {path} togs bort
+@id	ui.deny	Neka
+@id	ui.diagram	Diagram
+@id	ui.diamond	Romb
+@id	ui.direction_from_the_words	Riktning efter orden
+@id	ui.discovering_sections	Söker efter avsnitt…
+@id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	Varna inte för liknande problem med bifogade filer igen under den här sessionen
+@id	ui.do_not_warn_about_similar_missing_icons_again_this_session	Varna inte för liknande saknade ikoner igen under den här sessionen
+@id	ui.do_not_warn_again_for_this_file_type_this_session	Varna inte igen för den här filtypen under den här sessionen
+@id	ui.dock_to_desktop	Docka till skrivbordet
+@id	ui.don_t_show_this_again_in_this_session	Visa inte detta igen under den här sessionen
+@id	ui.don_t_show_this_ever	Visa aldrig detta
+@id	ui.draw	Rita
+@id	ui.draw_a_loop_round_ink_to_pick_it_up	Rita en ögla runt pennanteckningar för att plocka upp dem
+@id	ui.draw_here_2	Rita\nhär
+@id	ui.drawing	Ritar...
+@id	ui.drawing_saved_count_strokes	Ritningen sparades, {count} streck
+@id	ui.drawing_tools	Ritverktyg
+@id	ui.drop_a_file_onto_the_page_to_add_it	Släpp en fil på sidan för att lägga till den
+@id	ui.edit	Redigera
+@id	ui.editing	Redigerar...
+@id	ui.egui_and_eframe	egui och eframe
+@id	ui.ellipse	Ellips
+@id	ui.email	E-post
+@id	ui.english	Engelska
+@id	ui.equation	Ekvation
+@id	ui.equation_name	Ekvation: {name}
+@id	ui.eraser	Suddgummi
+@id	ui.error	fel
+@id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	Var femte linje är något kraftigare så att det blir lättare att räkna.
+@id	ui.every_line_of_this_page_decides_for_itself	Varje rad på den här sidan bestämmer själv
+@id	ui.every_paragraph_decides_for_itself	Varje stycke bestämmer själv
+@id	ui.expand	Visa
+@id	ui.expand_all	Visa alla
+@id	ui.expand_subpages	Visa undersidor
+@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Exporten skapar en ZIP-fil som du väljer och tar sedan bort den exporterade sessionsmappen.
+@id	ui.export_current_session_zip	Exportera aktuell session som ZIP
+@id	ui.export_telemetry_zip	Exportera telemetri som ZIP
+@id	ui.eyedropper	Pipett
+@id	ui.eyedropper_not_built	Pipetten är inte byggd ännu
+@id	ui.file	Arkiv
+@id	ui.file_attachment_2	Bifogad\nfil
+@id	ui.file_options	Filalternativ
+@id	ui.file_printout_2	Fil-\nutskrift
+@id	ui.files	Filer
+@id	ui.files_in_this_page	FILER PÅ DEN HÄR SIDAN
+@id	ui.find	Sök
+@id	ui.find_in_this_file	Sök i den här filen
+@id	ui.find_tags	Hitta taggar
+@id	ui.find_tags_3	Hitta\ntaggar
+@id	ui.fit_the_page_to_the_available_width	Anpassa sidan till tillgänglig bredd
+@id	ui.folder_folder	Mapp: {folder}
+@id	ui.follow_the_system_light_or_dark_setting	Följ systemets ljusa eller mörka inställning
+@id	ui.format	Format
+@id	ui.format_background_2	Formatera\nbakgrund
+@id	ui.format_for_this_page	Format för den här sidan
+@id	ui.format_painter	Hämta format
+@id	ui.forward	Framåt
+@id	ui.forward_to_the_page_after_alt_right	Framåt till nästa sida (Alt+Högerpil)
+@id	ui.fountain_pen	Reservoarpenna
+@id	ui.from_camera	Från kamera
+@id	ui.from_online	Från webben
+@id	ui.full_page	Helsida
+@id	ui.full_page_view_2	Helsides-\nvy
+@id	ui.full_path_copied	Fullständig sökväg kopierad
+@id	ui.give_the_page_the_whole_window	Ge sidan hela fönstret
+@id	ui.gray	Grå
+@id	ui.green	Grön
+@id	ui.green_2	grön
+@id	ui.grey	grå
+@id	ui.gridcraft_is_not_installed	GridCraft är inte installerat
+@id	ui.help	Hjälp
+@id	ui.hide	Dölj
+@id	ui.hide_everything_but_the_page	Dölj allt utom sidan
+@id	ui.hide_page_title	Dölj sidrubrik
+@id	ui.hide_the_page_source	Dölj sidans källkod
+@id	ui.hide_the_page_title	Dölj sidrubriken
+@id	ui.highlight	Markera
+@id	ui.highlighter	Överstrykningspenna
+@id	ui.history	Historik
+@id	ui.home	Start
+@id	ui.html_3	HTML
+@id	ui.html_4	html
+@id	ui.idea_3	Idé
+@id	ui.images	Bilder
+@id	ui.immersive_reader	Fördjupad läsare
+@id	ui.import_file	Importera fil
+@id	ui.import_from_the_cloud	Importera från molnet
+@id	ui.import_notebook_folder	Importera anteckningsboksmapp
+@id	ui.important	Viktigt
+@id	ui.importing	Importerar…
+@id	ui.importing_onenote	Importerar OneNote
+@id	ui.increase_indentation	Öka indrag
+@id	ui.increase_indentation_tab	Öka indrag (Tabb)
+@id	ui.index_of_total_sections	{index} av {total} avsnitt
+@id	ui.info	info
+@id	ui.inherit_notebook_section_or_global_setting	Ärv (inställning för anteckningsbok, avsnitt eller global)
+@id	ui.input_mode	Inmatningsläge
+@id	ui.insert	Infoga
+@id	ui.insert_a_common_symbol	Infoga en vanlig symbol
+@id	ui.insert_column_left_2	Infoga kolumn\ntill vänster
+@id	ui.insert_column_right_2	Infoga kolumn\ntill höger
+@id	ui.insert_printout	Infoga utskrift
+@id	ui.insert_row_above_2	Infoga rad\novanför
+@id	ui.insert_row_below_2	Infoga rad\nnedanför
+@id	ui.insert_space_2	Infoga\nutrymme
+@id	ui.insert_symbol	Infoga symbol
+@id	ui.insert_table_not_built	Infoga tabell... (inte byggd)
+@id	ui.insert_the_picture	Infoga bilden
+@id	ui.insert_the_recording	Infoga inspelningen
+@id	ui.insert_the_video	Infoga videon
+@id	ui.inserted_name_and_count_printout_pages	Infogade {name} och {count} utskriftssidor
+@id	ui.interface_language	Gränssnittsspråk
+@id	ui.interface_language_language	Gränssnittsspråk: {language}
+@id	ui.interface_size	Gränssnittsstorlek
+@id	ui.interface_size_hint	Gör menyfliksområdet, menyerna och sidan större eller mindre på den här skärmen.
+@id	ui.interface_size_percent	{percent} %
+@id	ui.issues_the_roadmap_and_the_documentation_are_all_the_2beb6e100f	Ärenden, färdplanen och dokumentationen finns där. Ingenting i NoteCraft kontaktar den, eller någon annan tjänst, på egen hand.
+@id	ui.it_is_listed_so_the_page_s_folder_is_not_a_secret	Den visas så att sidans mapp inte är någon hemlighet.
+@id	ui.italic	Kursiv
+@id	ui.italic_ctrl_i	Kursiv (Ctrl+I)
+@id	ui.json	JSON
+@id	ui.justification_goes_on_a_paragraph_of_text	Marginaljustering gäller ett textstycke
+@id	ui.keep_this_window_above_the_others	Håll det här fönstret ovanför de andra
+@id	ui.kept_the_original_drawing_file_path	Sidans ritningsfil innehöll linjer som NoteCraft inte kan redigera. Filen sparas som den var i {path}.
+@id	ui.label	etikett
+@id	ui.label_not_built_yet	{label}: inte byggd ännu
+@id	ui.label_nothing_to_action	{label}: inget att {action}
+@id	ui.language_click_to_change_it	{language}. Klicka för att ändra.
+@id	ui.large	Stor
+@id	ui.large_squares	Stora rutor
+@id	ui.laser_pointer	Laserpekare
+@id	ui.lasso_select	Lasso-\nmarkering
+@id	ui.layout	Layout
+@id	ui.leave_it	Låt den vara
+@id	ui.left_to_right	Vänster till höger
+@id	ui.level	Nivå:
+@id	ui.licence	Licens
+@id	ui.light	Ljust
+@id	ui.light_or_dark_and_the_accent_colour	Ljust eller mörkt, och accentfärgen
+@id	ui.line	Linje
+@id	ui.lines_or_squares_behind_the_page_as_on_paper	Linjer eller rutor bakom sidan, som på papper
+@id	ui.link	Länk
+@id	ui.link_to_the_file_where_it_is	Länka till filen där den ligger
+@id	ui.link_to_title_copied	Länken till "{title}" kopierades
+@id	ui.linked_name_where_it_is_the_file_was_not_copied	Länkade {name} där den ligger; filen kopierades inte
+@id	ui.links	Länkar
+@id	ui.live_captions	Livetextning
+@id	ui.local_collection_level	Lokal insamlingsnivå
+@id	ui.local_diagnostics	Lokal diagnostik
+@id	ui.local_diagnostics_and_usage	Lokal diagnostik och användning
+@id	ui.logging_folder_folder	Loggmapp: {folder}
+@id	ui.logs_and_telemetry_stay_on_this_device_notecraft_doe_87b8387dee	Loggar och telemetri stannar på den här enheten. NoteCraft skickar dem inte automatiskt.
+@id	ui.magenta	Magenta
+@id	ui.make_subpage	Gör till undersida
+@id	ui.make_the_page_larger	Gör sidan större
+@id	ui.make_the_page_smaller	Gör sidan mindre
+@id	ui.markdown	Markdown
+@id	ui.match_case	Matcha gemener/versaler
+@id	ui.math	Matematik
+@id	ui.maximize	Maximera
+@id	ui.md_2	md
+@id	ui.media	Media
+@id	ui.medium	Medel
+@id	ui.medium_squares	Mellanstora rutor
+@id	ui.meeting_details	Mötesinformation
+@id	ui.meeting_details_3	Mötes-\ninformation
+@id	ui.meetings	Möten
+@id	ui.merge	Sammanfoga
+@id	ui.mermaid	Mermaid
+@id	ui.mint	mint
+@id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT eller Apache-2.0, efter ditt val. Koalabilderna omfattas inte av den; se ATTRIBUTION.md.
+@id	ui.mode	Läge
+@id	ui.modify_tool	Ändra verktyg
+@id	ui.more	Mer...
+@id	ui.more_2	Mer
+@id	ui.more_colours	Fler färger...
+@id	ui.more_styles	Fler format
+@id	ui.more_tags	Fler taggar
+@id	ui.move_down	Flytta nedåt
+@id	ui.move_left	Flytta åt vänster
+@id	ui.move_right	Flytta åt höger
+@id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	Vill du flytta "{title}" och allt den innehåller ({n} objekt) till anteckningsbokens papperskorg?|Vill du flytta "{title}" och allt den innehåller ({n} objekt) till anteckningsbokens papperskorg?
+@id	ui.move_to_recycle_bin	Flytta till papperskorgen
+@id	ui.move_up	Flytta uppåt
+@id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	Flyttade {moved} streck från sidans gamla ritning till själva sidan
+@id	ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef	Flyttade {moved} streck till sidan; {left} gamla ritningsfiler kunde inte tas bort
+@id	ui.moved_to_the_notebook_recycle_bin	Flyttad till anteckningsbokens papperskorg
+@id	ui.n_item_n_items	{n} objekt|{n} objekt
+@id	ui.n_notebook_n_notebooks	{n} anteckningsbok|{n} anteckningsböcker
+@id	ui.n_notebook_opened_n_notebooks_opened	{n} anteckningsbok öppnad|{n} anteckningsböcker öppnade
+@id	ui.n_stroke_n_strokes	{n} streck|{n} streck
+@id	ui.name_2	Namn
+@id	ui.name_is_not_built_yet_see_the_roadmap_for_what_is_coming	{name} är inte byggd ännu. Se färdplanen för vad som kommer.
+@id	ui.name_is_now_a_file_in_this_page_s_folder	{name} är nu en fil i sidans mapp
+@id	ui.name_is_open_in_gridcraft	{name} är öppen i GridCraft
+@id	ui.name_not_used_by_the_page	{name}: används inte av sidan
+@id	ui.narrow	Smal
+@id	ui.narrow_ruled	Smalt linjerat
+@id	ui.new_gridcraft_spreadsheet	Nytt GridCraft-kalkylblad
+@id	ui.new_gridcraft_spreadsheet_not_installed	Nytt GridCraft-kalkylblad (inte installerat)
+@id	ui.new_notebook	Ny anteckningsbok
+@id	ui.new_notebook_2	Ny anteckningsbok...
+@id	ui.new_page	Ny sida
+@id	ui.new_page_2	Ny sida...
+@id	ui.new_page_cmd_n	Ny sida (Cmd+N)
+@id	ui.new_page_ctrl_n	Ny sida (Ctrl+N)
+@id	ui.new_pages	Nya sidor:
+@id	ui.new_pages_use_format_unless_the_notebook_or_section_2678c9f7e6	Nya sidor använder {format} om inte anteckningsboken eller avsnittet anger något annat
+@id	ui.new_quick_note	Ny snabbanteckning
+@id	ui.new_window	Nytt fönster
+@id	ui.next	Nästa
+@id	ui.next_match_enter_f3	Nästa träff (Retur, F3)
+@id	ui.no	nej
+@id	ui.no_colour	Ingen färg
+@id	ui.no_generated_preview_icon_is_available	Ingen genererad förhandsgranskningsikon finns.
+@id	ui.no_lines_behind_the_page	Inga linjer bakom sidan
+@id	ui.no_name_beside_this_page_hand_the_table_over_first	Ingen {name} bredvid sidan: lämna över tabellen först
+@id	ui.no_notebooks_yet_use_new_notebook	Inga anteckningsböcker ännu. Använd "Ny anteckningsbok".
+@id	ui.no_pages_in_this_section_yet	Inga sidor i det här avsnittet ännu.
+@id	ui.no_pages_match	Inga sidor matchar.
+@id	ui.no_saved_versions_yet_notecraft_keeps_a_copy_when_th_aa2e25acad	Inga sparade versioner ännu. NoteCraft sparar en kopia när sidan ändras.
+@id	ui.none	Ingen
+@id	ui.normal_view	Normal\nvy
+@id	ui.not_built	Inte byggd
+@id	ui.not_built_2	inte byggd
+@id	ui.not_built_yet	Inte byggd ännu
+@id	ui.not_drawn_why	Inte ritad: {why}
+@id	ui.not_used_by_the_page	används inte av sidan
+@id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Anteckningar och organisation i ren Rust. Dina anteckningar är vanliga mappar och filer.
+@id	ui.notebook	Anteckningsbok
+@id	ui.notebook_closed_its_files_are_still_on_disk	Anteckningsboken stängdes; dess filer finns kvar på disken
+@id	ui.notebook_created	Anteckningsboken skapades
+@id	ui.notebook_information	Information om anteckningsboken
+@id	ui.notebook_recycle_bin_2	Anteckningsbokens papperskorg
+@id	ui.notebook_recycle_bin_3	Anteckningsbokens\npapperskorg
+@id	ui.notebooks_2	ANTECKNINGSBÖCKER
+@id	ui.save_the_page_before_locking_it	Spara sidan innan du låser den
+@id	ui.page_is_read_only	Den här sidan är skrivskyddad
+@id	ui.lock_read_only	Lås som skrivskyddad
+@id	ui.unlock_read_only	Lås upp
+@id	ui.page_locked_read_only	Sidan låstes som skrivskyddad
+@id	ui.page_unlocked	Sidan låstes upp
+@id	ui.page_unlocked_reopen_to_edit	Sidan låstes upp. Öppna den igen för att redigera.
+@id	ui.notebooks_and_pages_in_their_own_columns	Anteckningsböcker och sidor i egna kolumner
+@id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	Anteckningsböcker och avsnitt i en kolumn, sidor i nästa
+@id	ui.notebooks_folder_folder	Mapp för anteckningsböcker: {folder}
+@id	ui.notebooks_items_folder	{notebooks} · {items} | {folder}
+@id	ui.notebooks_you_open_will_appear_here	Anteckningsböcker du öppnar visas här.
+@id	ui.notecraft	NoteCraft
+@id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft hittade en bifogad fil som sidan inte refererar till:
+@id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft hittade en bifogad fil utan sin genererade ikon:
+@id	ui.notecraft_ruled	NoteCraft-linjerat
+@id	ui.notecraft_squares	NoteCraft-rutor
+@id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	Anteckningar som vanliga mappar. Öppna en sida eller skapa en anteckningsbok för att börja.
+@id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	Ingenting finns på {path}: länken pekar på en sida eller fil som inte finns
+@id	ui.nothing_here_can_show_this_kind_of_file	Ingenting här kan visa den här typen av fil.
+@id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	Ingenting kopieras. Länken bryts om filen flyttas.
+@id	ui.nothing_to_redo	Inget att göra om
+@id	ui.nothing_to_undo	Inget att ångra
+@id	ui.numbering	Numrering
+@id	ui.off	AV
+@id	ui.off_2	av
+@id	ui.office_document	Office-dokument
+@id	ui.office_text_inspection	Granskning av Office-text
+@id	ui.ok	OK
+@id	ui.one_tree_of_notebooks	Ett träd med anteckningsböcker
+@id	ui.only_a_list_item_can_be_indented	Endast ett listobjekt kan få indrag
+@id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Öppna den bara om du litar på filen och personen som skapade den.
+@id	ui.open	Öppna
+@id	ui.open_a_folder	Öppna en mapp...
+@id	ui.open_a_notebook	Öppna en anteckningsbok
+@id	ui.open_a_page_first	Öppna en sida först
+@id	ui.open_a_page_first_then_drop_files_onto_it	Öppna en sida först och släpp sedan filer på den.
+@id	ui.open_attachment	Öppna bifogad fil
+@id	ui.open_every_level	Öppna alla nivåer
+@id	ui.open_folder	Öppna mapp
+@id	ui.open_in_folder	Öppna i mapp
+@id	ui.open_name	Öppna {name}
+@id	ui.open_telemetry_folder	Öppna telemetrimappen
+@id	ui.open_the_artcraft_discord	Öppna ArtCrafts Discord
+@id	ui.open_this_notebook	Öppna den här anteckningsboken
+@id	ui.open_using_shell	Öppna med skalet
+@id	ui.open_with_associated_app	Öppna med associerad app
+@id	ui.opened	Öppnad
+@id	ui.opened_path	Öppnade {path}
+@id	ui.opened_path_it_has_no_pages_yet	Öppnade {path}; den har inga sidor ännu
+@id	ui.opened_the_containing_folder	Öppnade den överordnade mappen
+@id	ui.opened_url_in_the_browser	Öppnade {url} i webbläsaren
+@id	ui.opened_using_the_associated_application	Öppnades med det associerade programmet
+@id	ui.opening_path	Öppnar {path}
+@id	ui.options	Alternativ
+@id	ui.orange	Orange
+@id	ui.page	Sida
+@id	ui.page_colour	Sidfärg
+@id	ui.page_direction_from_the_words	Sidans riktning efter orden
+@id	ui.page_format	Sidformat
+@id	ui.page_left_to_right	Sidan vänster till höger
+@id	ui.page_right_to_left	Sidan höger till vänster
+@id	ui.page_setup	Utskriftsformat
+@id	ui.page_source	Sidans källkod
+@id	ui.page_versions_2	Sidversioner
+@id	ui.page_versions_4	Sid-\nversioner
+@id	ui.page_width	Sidbredd
+@id	ui.pages	Sidor
+@id	ui.paper_behind_the_page	{paper} bakom sidan
+@id	ui.paper_size	Pappersstorlek
+@id	ui.para	Stycke
+@id	ui.paragraph_direction_from_the_words	Styckets riktning efter orden
+@id	ui.paragraph_left_to_right	Stycket vänster till höger
+@id	ui.paragraph_right_to_left	Stycket höger till vänster
+@id	ui.paragraph_selected	Stycket markerat
+@id	ui.paste	Klistra in
+@id	ui.pasted	Inklistrat
+@id	ui.pasted_a_picture_width_by_height	Klistrade in en bild, {width} x {height}
+@id	ui.pasted_formatted_content	Klistrade in formaterat innehåll
+@id	ui.path_opened_as_an_empty_notebook	{path} öppnades som en tom anteckningsbok
+@id	ui.pdf_and_office_documents	PDF- och Office-dokument
+@id	ui.pdf_document	PDF-dokument
+@id	ui.pdf_text_inspection	Granskning av PDF-text
+@id	ui.pen	Penna
+@id	ui.pencil	Blyertspenna
+@id	ui.permanently_delete	Ta bort permanent?
+@id	ui.permanently_delete_title_and_everything_inside_it	Vill du ta bort "{title}" och allt den innehåller permanent?
+@id	ui.permanently_deleted	Borttagen permanent
+@id	ui.phone_number	Telefonnummer
+@id	ui.pick_a_pdf_or_office_document_and_insert_its_pages_as_pictures	Välj ett PDF- eller Office-dokument och infoga dess sidor som bilder
+@id	ui.pick_the_caret_s_column	Markera markörens kolumn
+@id	ui.pick_the_caret_s_row	Markera markörens rad
+@id	ui.pick_the_whole_table	Markera hela tabellen
+@id	ui.picture_from_a_file	Bild från en fil
+@id	ui.pictures	Bilder
+@id	ui.plain	Enkel
+@id	ui.plain_text	Oformaterad text
+@id	ui.pressure_sensitivity_now_of_100	Tryckkänslighet {now} av 100
+@id	ui.pressure_sensitivity_unavailable	Tryckkänslighet är inte tillgänglig
+@id	ui.previous	Föregående
+@id	ui.previous_match_shift_enter	Föregående träff (Skift+Retur)
+@id	ui.printout_is_available_for_pdf_and_office_documents	Utskrift finns för PDF- och Office-dokument.
+@id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	Integritet är vår högsta prioritet. Alla loggar och all telemetri stannar på den här enheten. NoteCraft skickar dem aldrig automatiskt.
+@id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	Integritet är vår högsta prioritet. Loggar och telemetri stannar på den här enheten. NoteCraft skickar dem inte till oss.
+@id	ui.promote_subpage	Flytta upp undersida
+@id	ui.purple	Lila
+@id	ui.put_a_sheet_to_draw_on_into_the_page	Lägg in ett ritblad på sidan
+@id	ui.put_another_tool_on_the_rack	Lägg ännu ett verktyg i stället
+@id	ui.put_the_pointer_back_to_the_words_and_the_caret	Återställ pekaren till orden och markören
+@id	ui.put_what_the_spreadsheet_holds_back_into_this_table	Lägg tillbaka det som kalkylbladet innehåller i den här tabellen
+@id	ui.question	Fråga
+@id	ui.quote_2	Citat
+@id	ui.quote_this_paragraph	Citera det här stycket
+@id	ui.read_back_from_it_2	Läs tillbaka\nfrån det
+@id	ui.read_back_rows_rows_and_columns_columns	Läste tillbaka {rows} rader och {columns} kolumner
+@id	ui.read_only	skrivskyddad
+@id	ui.ready_2	Klar
+@id	ui.recently_opened	Senast öppnade
+@id	ui.recording	Inspelning
+@id	ui.rectangle	Rektangel
+@id	ui.red	röd
+@id	ui.red_2	Röd
+@id	ui.redo	Gör om
+@id	ui.redo_ctrl_y	Gör om (Ctrl+Y)
+@id	ui.remember_for_later	Kom ihåg till senare
+@id	ui.remove_from_list	Ta bort från listan
+@id	ui.remove_this_tool_from_the_rack	Ta bort det här verktyget från stället
+@id	ui.removed_notebook_from_the_known_notebooks_list	Anteckningsboken togs bort från listan över kända anteckningsböcker
+@id	ui.rename	Byt namn
+@id	ui.rename_ellipsis	Byt namn...
+@id	ui.renamed	Namnet ändrades
+@id	ui.rendered_svg_preview	Renderad SVG-förhandsgranskning
+@id	ui.repair_icon	Reparera ikon
+@id	ui.repaired_the_attachment_icon_for_name	Reparerade ikonen för den bifogade filen {name}
+@id	ui.replay	Spela upp igen
+@id	ui.reset_app_preferences	Återställ appinställningar
+@id	ui.reset_app_preferences_2	Återställ appinställningar…
+@id	ui.reset_notecraft_s_saved_preferences_to_their_built_in_defaults	Vill du återställa NoteCrafts sparade inställningar till de inbyggda standardvärdena?
+@id	ui.reset_preferences	Återställ inställningar
+@id	ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb	Återställ teman, layout, val i menyfliksområdet och andra sparade NoteCraft-inställningar till standardvärdena.
+@id	ui.restore	Återställ
+@id	ui.restore_pages_sections_and_groups_removed_from_this_notebook	Återställ sidor, avsnitt och grupper som tagits bort från den här anteckningsboken
+@id	ui.restored_the_saved_page_version	Den sparade sidversionen återställdes
+@id	ui.restored_to_the_original_location	Återställd till den ursprungliga platsen
+@id	ui.right_to_left	Höger till vänster
+@id	ui.rounded	Rundad
+@id	ui.rub_out_whatever_the_pointer_passes_over	Sudda ut allt som pekaren passerar över
+@id	ui.rule_line_colour_not_built	Färg på stödlinjer (inte byggd)
+@id	ui.ruled	Linjerat
+@id	ui.save_picture_2	Spara\nbild
+@id	ui.saved	Sparad
+@id	ui.saved_copies_of_this_page	Sparade kopior av den här sidan
+@id	ui.saved_the_drawing_as_a_picture_path	Ritningen sparades som en bild: {path}
+@id	ui.saved_time	Sparad {time}
+@id	ui.search	Sök
+@id	ui.search_all_pages	Sök på alla sidor
+@id	ui.section	Avsnitt
+@id	ui.section_group	Avsnittsgrupp
+@id	ui.see_and_restore_saved_copies_of_this_page	Visa och återställ sparade kopior av den här sidan
+@id	ui.select	Markera
+@id	ui.select_columns_2	Markera\nkolumner
+@id	ui.select_rows_2	Markera\nrader
+@id	ui.select_some_words_first	Markera några ord först
+@id	ui.select_table_2	Markera\ntabell
+@id	ui.selected_text_next_typing	Markerad text / nästa inskrivning
+@id	ui.selection	Markering
+@id	ui.send_page	Skicka sida
+@id	ui.send_page_3	Skicka\nsida
+@id	ui.separate_pages	Separata sidor
+@id	ui.session_id_id	Sessions-ID: {id}
+@id	ui.set_the_direction_of_selected_text_or_the_text_typed_next	Ange riktning för markerad text, eller för texten du skriver härnäst
+@id	ui.shape	form
+@id	ui.shape_drag_on_the_page_to_draw_one	{shape}: dra på sidan för att rita en
+@id	ui.shapes	Former
+@id	ui.show	Visa
+@id	ui.show_notebooks_folder	Visa mappen för anteckningsböcker
+@id	ui.show_or_hide_the_notebooks_column	Visa eller dölj kolumnen med anteckningsböcker
+@id	ui.show_the_code	Visa koden
+@id	ui.show_the_notebooks_again	Visa anteckningsböckerna igen
+@id	ui.show_the_notebooks_folder	Visa mappen för anteckningsböcker
+@id	ui.show_the_page_at_100	Visa sidan i 100 %
+@id	ui.show_the_page_source	Visa sidans källkod
+@id	ui.show_the_strokes	Visa strecken
+@id	ui.size_kb	{size} kB
+@id	ui.size_pt	{size} pt
+@id	ui.small	Liten
+@id	ui.small_squares	Små rutor
+@id	ui.source	Källa
+@id	ui.split	Dela
+@id	ui.spreadsheet	Kalkylblad
+@id	ui.square	Kvadrat
+@id	ui.squares	Rutor
+@id	ui.standard	Standard
+@id	ui.standard_ruled	Standardlinjerat
+@id	ui.star	Stjärna
+@id	ui.stencils	Schabloner
+@id	ui.strike_through	Genomstrykning
+@id	ui.strikethrough	Genomstruken
+@id	ui.styles	Format
+@id	ui.styles_2	format
+@id	ui.svg_source	SVG-källkod
+@id	ui.symbol	Symbol
+@id	ui.symbols	Symboler
+@id	ui.table_3	Tabell
+@id	ui.tables	Tabeller
+@id	ui.tabs_layout	Fliklayout
+@id	ui.tag_tag	Taggen {tag}
+@id	ui.tags	Taggar
+@id	ui.take_the_caret_s_column_out	Ta bort markörens kolumn
+@id	ui.take_the_caret_s_row_out	Ta bort markörens rad
+@id	ui.take_the_last_stroke_back	Ångra det senaste strecket
+@id	ui.take_the_marks_off	Ta bort markeringarna
+@id	ui.teal_2	Blågrön
+@id	ui.text	Text
+@id	ui.text_122	█
+@id	ui.text_74	{} {}
+@id	ui.text_run_direction	Textens riktning
+@id	ui.thank_you_for_trying_notecraft	Tack för att du provar NoteCraft!
+@id	ui.that_file_has_nothing_in_it_to_put_back	Den filen innehåller inget att lägga tillbaka
+@id	ui.that_file_is_not_in_this_page_s_folder	Den filen finns inte i sidans mapp
+@id	ui.that_is_not_something_a_page_can_hold	Det är inget som en sida kan innehålla
+@id	ui.that_link_points_outside_the_notebooks_folder_so_it_3a37bd9b91	Länken pekar utanför mappen för anteckningsböcker, så den följdes inte
+@id	ui.that_page_is_not_in_a_notebook_that_is_open	Den sidan finns inte i någon öppen anteckningsbok
+@id	ui.the_attachment_returned_an_invalid_page_link	Den bifogade filen returnerade en ogiltig sidlänk
+@id	ui.the_built_in_default	den inbyggda standarden
+@id	ui.the_code	Koden
+@id	ui.the_diagnostics_folder_could_not_be_created_error	Det gick inte att skapa diagnostikmappen: {error}
+@id	ui.the_file_could_not_be_opened_error	Det gick inte att öppna filen: {error}
+@id	ui.the_file_is_gone	Filen finns inte längre
+@id	ui.the_file_is_removed_from_disk_undo_does_not_bring_a_file_back	Filen tas bort från disken. Ångra tar inte tillbaka en fil.
+@id	ui.the_file_is_safe_notecraft_can_append_a_link_to_it_a_c31b3d9716	Filen är i säkerhet. NoteCraft kan lägga till en länk till den i slutet av sidan.
+@id	ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0	Filen bifogades inte: kommandot för att bifoga gav ett oväntat resultat.
+@id	ui.the_folder_could_not_be_opened_error	Det gick inte att öppna mappen: {error}
+@id	ui.the_format_is_set_when_the_page_is_created	Formatet bestäms när sidan skapas
+@id	ui.the_global_setting	den globala inställningen
+@id	ui.the_last_tool_stays_on_the_rack	Det sista verktyget stannar kvar i stället
+@id	ui.the_notebook_could_not_be_deleted_error	Det gick inte att ta bort anteckningsboken: {error}
+@id	ui.the_notebook_or_section_setting	inställningen för anteckningsboken eller avsnittet
+@id	ui.the_original_file_is_still_safe_notecraft_can_regene_f10ded524a	Originalfilen är fortfarande i säkerhet. NoteCraft kan återskapa ikonen bredvid den.
+@id	ui.the_page_beside_the_notebooks	Sidan bredvid anteckningsböckerna
+@id	ui.the_page_is_colour	Sidan är {colour}
+@id	ui.the_page_is_the_theme_s_own_colour	Sidan har temats egen färg
+@id	ui.the_page_source_beside_the_page	Sidans källkod, bredvid sidan
+@id	ui.the_paper_and_colour_apply_to_this_page_only	Papperet och färgen gäller endast den här sidan.
+@id	ui.the_theme_could_not_be_saved_error	Det gick inte att spara temat: {error}
+@id	ui.the_time_now	Aktuell tid
+@id	ui.the_welcome_notebook	Välkomstanteckningsboken
+@id	ui.the_whole_page_reads_left_to_right	Hela sidan läses från vänster till höger
+@id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Hela sidan läses från höger till vänster (arabiska, hebreiska)
+@id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Fönstret ritas på grafikprocessorn. Ikonerna ritas i kod. Logotypen är den enda bilden.
+@id	ui.theme	Tema
+@id	ui.theme_theme	Tema {theme}
+@id	ui.theme_theme_2	Tema: {theme}
+@id	ui.theme_theme_click_to_change_it	Temat {theme}. Klicka för att ändra.
+@id	ui.there_are_no_notebooks_yet_new_starts_one	Det finns inga anteckningsböcker ännu. "Ny" skapar en.
+@id	ui.there_is_no_drawing_on_this_page	Det finns ingen ritning på den här sidan
+@id	ui.there_is_no_earlier_page	Det finns ingen tidigare sida
+@id	ui.there_is_no_later_page	Det finns ingen senare sida
+@id	ui.there_is_no_room_on_the_rack_for_another_tool	Det finns inte plats för fler verktyg i stället
+@id	ui.there_is_no_stroke_to_take_back	Det finns inget streck att ångra
+@id	ui.there_is_nothing_on_the_clipboard_to_paste	Det finns inget i Urklipp att klistra in
+@id	ui.thickness	Tjocklek
+@id	ui.this_cannot_be_undone	Detta kan inte ångras.
+@id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	Det gick inte att flytta detta till papperskorgen. Ingenting togs bort.
+@id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	Detta tar inte bort anteckningsböcker eller sidor. Det kan inte ångras.
+@id	ui.this_file_will_be_opened_by_its_associated_application	Den här filen öppnas av sitt associerade program.
+@id	ui.this_notebook_s_recycle_bin_is_empty	Anteckningsbokens papperskorg är tom.
+@id	ui.this_page	Den här sidan
+@id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	Sidan innehåller markering som NoteCraft inte kan redigera ännu, så den visas som den läses.
+@id	ui.this_page_reads_left_to_right	Den här sidan läses från vänster till höger
+@id	ui.this_page_reads_right_to_left	Den här sidan läses från höger till vänster
+@id	ui.this_paragraph_decides_from_its_own_first_letter	Stycket bestämmer utifrån sin egen första bokstav
+@id	ui.this_paragraph_fills_the_column	Stycket fyller kolumnen
+@id	ui.this_paragraph_fills_the_column_stretched_hard	Stycket fyller kolumnen, kraftigt utdraget
+@id	ui.this_paragraph_fills_the_column_stretched_lightly	Stycket fyller kolumnen, lätt utdraget
+@id	ui.this_paragraph_is_ragged_again	Stycket är ojämnt igen
+@id	ui.this_paragraph_reads_left_to_right	Stycket läses från vänster till höger
+@id	ui.this_paragraph_reads_right_to_left	Stycket läses från höger till vänster
+@id	ui.this_paragraph_reads_right_to_left_arabic_hebrew	Stycket läses från höger till vänster (arabiska, hebreiska)
+@id	ui.this_paragraph_reads_whichever_way_its_words_do	Stycket läses åt samma håll som dess ord
+@id	ui.this_picture_cannot_be_shown_here	Den här bilden kan inte visas här.
+@id	ui.this_removes_the_notebook_folder_from_disk_and_cannot_be_undone	Detta tar bort anteckningsboksmappen från disken och kan inte ångras.
+@id	ui.this_run_reads_left_to_right_a_mixed_line_is_still_d_af62d34d2f	Den här textsekvensen läses från vänster till höger. En blandad rad ritas fortfarande i en ordning; se färdplanen
+@id	ui.this_run_reads_right_to_left_a_mixed_line_is_still_d_d2a74de074	Den här textsekvensen läses från höger till vänster. En blandad rad ritas fortfarande i en ordning; se färdplanen
+@id	ui.this_svg_cannot_be_rendered_here	Den här SVG-filen kan inte renderas här.
+@id	ui.this_window_behaves_like_the_others	Det här fönstret beter sig som de andra
+@id	ui.this_window_stays_on_top	Det här fönstret stannar överst
+@id	ui.time	Tid
+@id	ui.time_stamp	Tidsstämpel
+@id	ui.title_2	Rubrik
+@id	ui.title_saved	Rubriken sparades
+@id	ui.title_the_folder_name_does_not_change	Rubrik (mappnamnet ändras inte)
+@id	ui.to_do_2	Att göra
+@id	ui.to_do_tag_2	Att göra-\ntagg
+@id	ui.today_s_date	Dagens datum
+@id	ui.toml	TOML
+@id	ui.took_it_off_the_rack	Togs bort från stället
+@id	ui.took_the_last_stroke_back_count_left	Ångrade det senaste strecket; {count} kvar
+@id	ui.tool_colour	{tool} {colour}
+@id	ui.tools	Verktyg
+@id	ui.top	Överst
+@id	ui.triangle	Triangel
+@id	ui.type	Skriv
+@id	ui.undo	Ångra
+@id	ui.undo_ctrl_z	Ångra (Ctrl+Z)
+@id	ui.undo_stroke	Ångra\nstreck
+@id	ui.unread	Oläst
+@id	ui.updated_the_welcome_notebook	Välkomstanteckningsboken uppdaterades
+@id	ui.use_notecraft_s_own_title_bar	Använd NoteCrafts egen namnlist
+@id	ui.use_the_system_title_bar	Använd systemets namnlist
+@id	ui.version_version_alpha	Version {version} (alfa)
+@id	ui.very_large	Mycket stor
+@id	ui.very_large_squares	Mycket stora rutor
+@id	ui.view	Visa
+@id	ui.views	Vyer
+@id	ui.warn	varning
+@id	ui.web_site_to_visit	Webbplats att besöka
+@id	ui.welcome_to_notecraft	Välkommen till NoteCraft
+@id	ui.what_should_happen_to_this_file	Vad ska hända med den här filen?
+@id	ui.what_to_add	Vad som ska läggas till
+@id	ui.wide	Bred
+@id	ui.wide_ruled	Brett linjerat
+@id	ui.window	Fönster
+@id	ui.write_anywhere_on_the_page	Skriv var som helst på sidan
+@id	ui.write_the_drawing_again_with_no_pen_readings_in_it_f_09e93dbd9f	Skriv ritningen igen utan pennavläsningar, för att skicka vidare
+@id	ui.write_the_table_out_and_open_it_in_gridcraft	Skriv ut tabellen och öppna den i GridCraft
+@id	ui.xml_2	XML
+@id	ui.yaml	YAML
+@id	ui.yellow	Gul
+@id	ui.yellow_2	gul
+@id	ui.you_can_continue_working_while_the_import_runs	Du kan fortsätta arbeta medan importen pågår.
+@id	ui.you_can_restore_it_from_history	Du kan återställa den från Historik.
+@id	ui.zoom	Zoom
+@id	ui.zoom_in	Zooma in
+@id	ui.zoom_out	Zooma ut
+@id	ui.zoom_to_100	Zooma till 100 %
+@id	ui.welcome_format_title	Välj ett sidformat
+@id	ui.welcome_format_body	NoteCraft sparar varje sida som HTML (rekommenderas) eller som CommonMark + GFM Markdown. Nya sidor använder formatet du väljer här. Du kan ändra det senare.
+@id	ui.welcome_format_next	Nästa
+@id	ui.welcome_notebook_prompt_format	Format: {format}.
+@id	ui.welcome_notebook_prompt_title	Vill du lägga till välkomstanteckningsboken?
+@id	ui.welcome_notebook_prompt_body	Lägg till den här versionens välkomstanteckningsbok bland dina anteckningsböcker. Om en redan finns tas den bort och ersätts med den nya kopian.
+@id	ui.welcome_notebook_replace_warning	Ändringar i den befintliga välkomstanteckningsboken går förlorade. Andra anteckningsböcker ändras inte.
+@id	ui.welcome_notebook_add_yes	Ja, lägg till den
+@id	ui.welcome_notebook_add_no	Nej, inte nu
+@id	ui.welcome_notebook_action_failed	Det gick inte att uppdatera välkomstanteckningsboken: {error}
+@id	ui.welcome_wizard_back	Tillbaka
+@id	ui.welcome_wizard_finish	Slutför
+@id	ui.welcome_wizard_done_title	Tack
+@id	ui.welcome_wizard_done_body	NoteCraft är klart att använda. Dina val har sparats. Den här konfigurationen visas igen först när du återställer inställningarna.
+@id	ui.template_category_academic	Akademisk
+@id	ui.template_category_blank	Tom
+@id	ui.template_category_business	Företag
+@id	ui.template_category_planners	Planerare
+@id	ui.template_category_mine	Mina mallar
+@id	ui.template_lecture_notes	Föreläsningsanteckningar
+@id	ui.template_study_guide	Studieguide
+@id	ui.template_college_ruled	Collegelinjerat
+@id	ui.template_grid	Rutnät
+@id	ui.template_meeting_notes	Mötesanteckningar
+@id	ui.template_project_overview	Projektöversikt
+@id	ui.template_to_do_list	Att göra-lista
+@id	ui.template_weekly_planner	Veckoplanerare
+@id	ui.check_for_updates_hint	Söker efter en nyare version på GitHub varje gång NoteCraft startar och när du trycker på Sök efter uppdateringar. Den hämtas och installeras bara när du trycker på Uppdatera och starta om.
+@id	ui.update_check_off_at_start	Sök inte efter uppdateringar vid start
+@id	ui.update_check_not_saved	Det gick inte att spara uppdateringsinställningen: {error}
+@id	ui.customize_tags	Anpassa taggar...
+@id	ui.notebooks_folder	Mapp för anteckningsböcker
+@id	ui.notebooks_folder_hint	Anteckningsböcker som redan finns i mappen du väljer öppnas nu. Nya anteckningsböcker hamnar där från nästa start. Ingenting flyttas.
+@id	ui.change_notebooks_folder	Byt mapp för anteckningsböcker...
+@id	ui.use_the_default_notebooks_folder	Använd standardmappen
+@id	ui.choose_the_notebooks_folder	Välj mapp för anteckningsböcker
+@id	ui.could_not_save_the_notebooks_folder_error	Det gick inte att spara mappen för anteckningsböcker: {error}
+@id	ui.notebooks_folder_current	NoteCraft sparar nya anteckningsböcker i {folder}.
+@id	ui.notebooks_folder_changed	Mappen för anteckningsböcker är nu {folder}.
+@id	ui.could_not_open_the_notebooks_folder_error	Det gick inte att öppna mappen för anteckningsböcker: {error}
+@id	ui.update_prompt.available	{app} {version} finns tillgänglig med de senaste funktionerna och felrättningarna.
+@id	ui.update_prompt.newest_available	{app} {version} är den senaste tillgängliga versionen.
+@id	ui.update_prompt.by_developer	av {developer}
+@id	ui.update_prompt.version_change	v{from} till {to}
+@id	ui.update_prompt.whats_new	Nyheter
+@id	ui.update_prompt.download	Hämta
+@id	ui.update_prompt.later	Senare
+@id	ui.update_prompt.dismiss	Stäng
+@id	ui.update_prompt.all_releases	Alla versioner finns på {url}
+@id	ui.update_prompt.update	Uppdatera
+@id	ui.update_prompt.restart_to_update	Starta om för att uppdatera
+@id	ui.update_prompt.update_and_restart	Uppdatera och starta om
+@id	ui.update_prompt.downloading	Hämtar och installerar uppdatering…
+@id	ui.update_prompt.close	Stäng
+@id	ui.template_pale_yellow_page	Ljusgul sida
+@id	ui.template_mint_page	Mintgrön sida
+@id	ui.template_sky_blue_page	Himmelsblå sida
+@id	ui.template_pink_page	Rosa sida
+@id	ui.template_grey_page	Grå sida
+@id	ui.template_category_decorative	Dekorativ
+@id	ui.template_leaves_page	Löv
+@id	ui.template_butterflies_page	Fjärilar
+@id	ui.template_cats_page	Katter
+@id	ui.template_dogs_page	Hundar
+@id	ui.template_bows_page	Rosetter
+@id	ui.template_leaves_rtl_page	Löv (RTL)
+@id	ui.template_cats_rtl_page	Katter (RTL)
+@id	ui.template_butterflies_rtl_page	Fjärilar (RTL)
+@id	ui.template_arabesque_page	Arabesk
+@id	ui.template_arabesque_edge_ltr_page	Arabeskkant
+@id	ui.template_arabesque_edge_rtl_page	Arabeskkant (RTL)
+@id	ui.browse_new_folder	Ny mapp
+@id	ui.page_menu_date_and_time	Datum och tid
+@id	ui.page_menu_attach_a_file	Bifoga en fil
+@id	ui.date_format	Datumformat
+@id	ui.time_format	Tidsformat
+@id	ui.date_time_format_hint	Lämna ett fält tomt för att använda standardvärdet. Datumkoder: %Y %y %m %d %e %A %a %B %b. Tidskoder: %H %I %M %p. Använd %% för ett procenttecken.
+@id	ui.date_time_format_invalid	Ogiltigt format
+@id	ui.date_time_format_save	Spara format
+@id	ui.date_time_formats	Datum- och tidsformat
