@@ -162,14 +162,33 @@ impl Session {
         if info.kind != notecraft_store::NodeKind::Notebook {
             return Err(EngineError::BadParam(format!("{} is a {}, not a notebook", path.display(), info.kind.label().to_lowercase())));
         }
-        if !self.listed_by_root(&path) && !self.extra.contains(&path) {
+        // The notebooks folder may already list it through a link (`notebooks/link` pointing at
+        // `notebooks/Archive/book`). Then it is that notebook, known by the link's path, which
+        // is the path the tree has and the one given back, so callers find it in the tree.
+        let alias = if self.listed_by_root(&path) {
+            None
+        } else {
+            std::fs::read_dir(&self.root)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path())
+                .find(|p| std::fs::canonicalize(p).is_ok_and(|c| c == path))
+        };
+        if let Some(alias) = &alias {
+            if self.extra.contains(&path) {
+                self.extra.retain(|p| p != &path);
+                self.remember();
+            }
+            self.closed.retain(|p| p != alias);
+        } else if !self.listed_by_root(&path) && !self.extra.contains(&path) {
             self.extra.push(path.clone());
             self.remember();
         }
         self.closed.retain(|p| p != &path);
         self.remember_closed();
         self.refresh();
-        Ok(path)
+        Ok(alias.unwrap_or(path))
     }
 
     /// Puts a notebook away again. Nothing is deleted.

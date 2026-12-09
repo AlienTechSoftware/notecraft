@@ -2779,8 +2779,12 @@ mod tests {
         let link = s.root().join("link");
         #[cfg(unix)]
         let made = std::os::unix::fs::symlink(&nb, &link);
+        // A symbolic link needs a privilege on Windows; a junction, the other folder link, does not.
         #[cfg(windows)]
-        let made = std::os::windows::fs::symlink_dir(&nb, &link);
+        let made = std::os::windows::fs::symlink_dir(&nb, &link).or_else(|_| {
+            let status = std::process::Command::new("cmd").arg("/C").arg("mklink").arg("/J").arg(&link).arg(&nb).output()?.status;
+            if status.success() { Ok(()) } else { Err(std::io::Error::other("mklink /J failed")) }
+        });
         if made.is_err() {
             eprintln!("skipped: this machine does not allow folder links");
             return;
@@ -2791,6 +2795,15 @@ mod tests {
         let canon = std::fs::canonicalize(&nb).expect("canonical");
         let listed = s.tree().iter().filter(|n| std::fs::canonicalize(&n.path).is_ok_and(|c| c == canon)).count();
         assert_eq!(listed, 1, "{:?}", s.tree().iter().map(|n| &n.path).collect::<Vec<_>>());
+
+        // Opened by its real path or through the link, the notebook is the one the tree lists,
+        // so the window finds its pages by the path it is given back.
+        for path in [nb.clone(), link.clone()] {
+            let arg = path.to_string_lossy().to_string();
+            let opened = path_of(s.run("notebook.open", &p(&[("path", &arg)])).expect("open"));
+            assert!(s.tree().iter().any(|n| n.path == opened), "{opened:?} is in the tree");
+            assert_eq!(s.tree().iter().filter(|n| std::fs::canonicalize(&n.path).is_ok_and(|c| c == canon)).count(), 1);
+        }
     }
 
     /// Issue #730: a notebook made in another folder, such as a cloud folder, is made there and
