@@ -1991,9 +1991,9 @@
 @id	ui.print_send	הדפס
 @id	ui.print_sending	שולח למדפסת...
 @id	ui.print_sent	נשלח למדפסת.
-@id	ui.print_send_failed	המדפסת לא קיבלה את העבודה: {error}
+@id	ui.print_send_failed	המדפסת לא קיבלה את משימת ההדפסה: {error}
 @id	ui.print_save_as_pdf	שמור כ-PDF
-@id	ui.print_saved_pdf	קובץ ה-PDF נשמר בשם {path}.
+@id	ui.print_saved_pdf	קובץ ה-PDF נשמר: {path}.
 @id	ui.print_could_not_save_pdf	לא ניתן היה לשמור את קובץ ה-PDF: {error}
 @id	ui.print_save_first	לא ניתן היה לשמור את הדף, ולכן הוא לא הודפס.
 @id	ui.print_default_printer_named	מדפסת ברירת המחדל ({name})
@@ -2005,7 +2005,7 @@
 @id	ui.print_two_sided_short_edge	דו-צדדי, היפוך בצלע הקצרה
 @id	ui.print_fit_printer_paper	הקטן לגודל הנייר של המדפסת אם הגודל שנבחר אינו זמין
 @id	ui.print_sending_sheet_of	שולח את גיליון {sheet} מתוך {total} למדפסת...
-@id	ui.print_job_stopped	עבודת ההדפסה נעצרה לפני שהסתיימה
+@id	ui.print_job_stopped	משימת ההדפסה נעצרה לפני שהסתיימה
 @id	ui.zoom_out_tip	הקטן את הדף (Ctrl+Alt+-)
 @id	ui.zoom_in_tip	הגדל את הדף (Ctrl+Alt+=)
 @id	ui.zoom_percent_tip	רמת התקריב הנוכחית של הדף; בחרו רמה אחרת
@@ -2248,10 +2248,10 @@
 @id	ui.printout_page_title	{name}, עמוד {page} מתוך {count}
 @id	ui.printout_from	מתוך {name}, עמוד {page} מתוך {count}
 @id	ui.printout_pages_failed	לא ניתן היה ליצור דף
-@id	ui.printout_pages_failed_error	התדפיס של {name} לא הוכנס לעמודים חדשים, ולא בוצע כל שינוי: {error}
-@id	ui.printout_pages_made	כל עמוד של {name} נמצא כעת בעמוד נפרד. מספר העמודים שנוצרו: {count}
-@id	ui.insert_printout_on_new_pages	הוסף תדפיס בעמודים חדשים
-@id	ui.insert_printout_on_new_pages_tip	מעתיק את הקובץ פנימה, ומציב כל עמוד מודפס בדף חדש משלו אחרי דף זה, לפי הסדר.
+@id	ui.printout_pages_failed_error	לא ניתן היה להוסיף את התדפיס של {name} לדפים חדשים. לא בוצע כל שינוי: {error}
+@id	ui.printout_pages_made	כל עמוד של {name} נמצא כעת בדף נפרד. מספר הדפים שנוצרו: {count}
+@id	ui.insert_printout_on_new_pages	הוסף תדפיס בדפים חדשים
+@id	ui.insert_printout_on_new_pages_tip	מעתיק את הקובץ ומוסיף כל עמוד בתדפיס כדף חדש ונפרד אחרי דף זה, לפי הסדר.
 @id	ui.more_tabs	לשוניות נוספות
 @id	ui.colour_black	שחור
 @id	ui.theme_colors	צבעי ערכת הנושא
