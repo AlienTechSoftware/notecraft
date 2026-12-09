@@ -87,10 +87,15 @@ impl Session {
         // The notebooks opened from elsewhere, in the order they were opened, after the
         // ones in the notebooks folder. A folder that has gone is quietly left out.
         self.extra.retain(|p| p.is_dir());
+        // A notebook the notebooks folder already lists through a link is the same notebook,
+        // whatever its path is spelt as: it is listed once.
+        let listed: Vec<PathBuf> =
+            if self.extra.is_empty() { Vec::new() } else { self.tree.iter().filter_map(|n| std::fs::canonicalize(&n.path).ok()).collect() };
         for path in &self.extra {
             if let Some(node) = tree::load_tree(path)
                 && node.info.kind == notecraft_store::NodeKind::Notebook
                 && !self.tree.iter().any(|n| n.path == node.path)
+                && !listed.contains(path)
             {
                 self.tree.push(node);
             }
@@ -173,6 +178,12 @@ impl Session {
         if self.listed_by_root(&canon) {
             if self.closed.contains(&canon) || !tree::read_node(&canon).is_some_and(|n| n.kind == notecraft_store::NodeKind::Notebook) {
                 return false;
+            }
+            // Opened from elsewhere before the notebooks folder moved to where it is: it is
+            // not opened from elsewhere any more, or refresh would show it again.
+            if self.extra.contains(&canon) {
+                self.extra.retain(|p| p != &canon);
+                self.remember();
             }
             self.closed.push(canon);
             self.remember_closed();

@@ -2749,6 +2749,50 @@ mod tests {
         assert!(nb.join("new-section-1").is_dir(), "closing deletes nothing");
     }
 
+    /// A notebook opened from a subfolder, after the notebooks folder moved to that subfolder,
+    /// is now listed by the notebooks folder itself; closing it closes it, and it stays closed.
+    #[test]
+    fn a_notebook_opened_elsewhere_closes_after_the_notebooks_folder_moves_to_it() {
+        let t = TempDir::new("engine-nested-close");
+        let mut s = session(&t);
+        let archive = s.root().join("Archive");
+        std::fs::create_dir_all(&archive).expect("archive folder");
+        let arg = archive.to_string_lossy().to_string();
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Book"), ("folder", &arg)])).expect("notebook"));
+        s.set_root(&archive).expect("move the notebooks folder");
+        assert!(s.close_notebook(&nb), "closed");
+        assert!(!s.tree().iter().any(|n| n.path == nb), "not shown once closed");
+        assert!(!session(&t).opened_elsewhere().contains(&nb), "no longer remembered as opened elsewhere");
+    }
+
+    /// A link in the notebooks folder to a notebook deeper inside it already lists that
+    /// notebook; opening a page through the link does not list it a second time.
+    #[test]
+    fn a_notebook_listed_through_a_link_is_listed_once() {
+        let t = TempDir::new("engine-nested-link");
+        let mut s = session(&t);
+        let archive = s.root().join("Archive");
+        std::fs::create_dir_all(&archive).expect("archive folder");
+        let arg = archive.to_string_lossy().to_string();
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Book"), ("folder", &arg)])).expect("notebook"));
+        assert!(s.close_notebook(&nb), "put away, so only the link lists it");
+        let link = s.root().join("link");
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(&nb, &link);
+        #[cfg(windows)]
+        let made = std::os::windows::fs::symlink_dir(&nb, &link);
+        if made.is_err() {
+            eprintln!("skipped: this machine does not allow folder links");
+            return;
+        }
+        s.refresh();
+        let page = s.page_to_show("link").expect("a page through the link");
+        assert!(page.is_dir());
+        let canon = std::fs::canonicalize(&nb).expect("canonical");
+        let listed = s.tree().iter().filter(|n| std::fs::canonicalize(&n.path).is_ok_and(|c| c == canon)).count();
+        assert_eq!(listed, 1, "{:?}", s.tree().iter().map(|n| &n.path).collect::<Vec<_>>());
+    }
+
     /// Issue #730: a notebook made in another folder, such as a cloud folder, is made there and
     /// opened from there; a folder that is not there is refused and nothing is made.
     #[test]

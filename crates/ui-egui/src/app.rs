@@ -7362,7 +7362,7 @@ impl NoteCraftApp {
         let quick_notes = if options { self.quick_notes_choice() } else { backstage::QuickNotes::default() };
         let folder = self.shown(self.session.root());
         let recent = if page == "Open" { self.recent_notebooks() } else { Vec::new() };
-        let cloud = if matches!(page, "New" | "Open" | "Info") { self.cloud_folders() } else { Vec::new() };
+        let cloud = if matches!(page, "New" | "Open" | "Info") { self.cloud_folders(&ui.ctx().clone()) } else { Vec::new() };
         let (root, redact) = (self.session.root().to_path_buf(), self.redact_paths);
         let show_path = move |p: &Path| shown_in(&root, p, redact);
         let ui_language = self.ui_language.clone();
@@ -7888,11 +7888,30 @@ impl NoteCraftApp {
     ///
     /// The looking is done on a worker thread: on Windows it asks every drive letter for Google
     /// Drive's `My Drive`, and a mapped network drive that is not connected can take seconds to
-    /// answer, which would freeze the window. The first look is waited for briefly, so the File
-    /// screen does not flash "no cloud folder found"; later ones show when they are done.
-    fn cloud_folders(&mut self) -> Vec<notecraft_store::cloud::CloudFolder> {
+    /// answer, which would freeze the window. The very first look is waited for once, briefly,
+    /// so the File screen does not flash "no cloud folder found"; every other frame only checks
+    /// whether the worker is done, and the worker asks for a frame when it is.
+    fn cloud_folders(&mut self, ctx: &egui::Context) -> Vec<notecraft_store::cloud::CloudFolder> {
+        let mut wait = Duration::ZERO;
+        let fresh = self.cloud_cache.as_ref().is_some_and(|(at, _)| at.elapsed() < Duration::from_secs(10));
+        if !fresh && self.cloud_scan.is_none() {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let ctx = ctx.clone();
+            let look = move || {
+                let _ = tx.send(notecraft_store::cloud::detect(&notecraft_store::cloud::Env::current()));
+                ctx.request_repaint();
+            };
+            // A browser has no threads to spare and no cloud folders to find: it looks at once.
+            #[cfg(target_arch = "wasm32")]
+            look();
+            #[cfg(not(target_arch = "wasm32"))]
+            std::thread::spawn(look);
+            self.cloud_scan = Some(rx);
+            if self.cloud_cache.is_none() {
+                wait = Duration::from_millis(400);
+            }
+        }
         if let Some(scan) = &self.cloud_scan {
-            let wait = if self.cloud_cache.is_none() { Duration::from_millis(400) } else { Duration::ZERO };
             match scan.recv_timeout(wait) {
                 Ok(found) => {
                     self.cloud_cache = Some((Instant::now(), found));
@@ -7901,20 +7920,6 @@ impl NoteCraftApp {
                 Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => self.cloud_scan = None,
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
             }
-        }
-        let fresh = self.cloud_cache.as_ref().is_some_and(|(at, _)| at.elapsed() < Duration::from_secs(10));
-        if !fresh && self.cloud_scan.is_none() {
-            let (tx, rx) = std::sync::mpsc::channel();
-            let look = move || {
-                let _ = tx.send(notecraft_store::cloud::detect(&notecraft_store::cloud::Env::current()));
-            };
-            // A browser has no threads to spare and no cloud folders to find: it looks at once.
-            #[cfg(target_arch = "wasm32")]
-            look();
-            #[cfg(not(target_arch = "wasm32"))]
-            std::thread::spawn(look);
-            self.cloud_scan = Some(rx);
-            return self.cloud_folders();
         }
         self.cloud_cache.as_ref().map(|(_, folders)| folders.clone()).unwrap_or_default()
     }
