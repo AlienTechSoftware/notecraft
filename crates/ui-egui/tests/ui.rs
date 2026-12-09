@@ -6410,6 +6410,63 @@ fn a_page_names_the_ink_in_its_folder_and_no_ink_that_is_gone() {
     );
 }
 
+/// #796: scrolled far down an endless page, past where the first view of it ended, open paper
+/// still takes a click and starts a box there.
+#[test]
+fn a_click_on_open_paper_far_down_the_page_starts_a_box() {
+    let (_t, app, s) = sample_app("ui-click-paper-far-down");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let section = s.md_page.parent().expect("the section").to_string_lossy().into_owned();
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Long", "format": "cmgfm"}}),
+    )
+    .expect("a page");
+    let dir = made.as_str().expect("its path").to_string();
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": dir, "body": "# Long\n\nA few words.\n"}})).expect("save it");
+    ask(&mut h, "ui.open", json!({"path": dir})).expect("open it");
+    settle(&mut h);
+    let page = h.state().page_rect().expect("the page");
+    let origin_before = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"]["origin"][1].as_f64().unwrap_or(0.0);
+    // With a pen, scroll well down the endless canvas and write there, as the report did: the ink
+    // makes the page that long.
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen red").click();
+    h.run();
+    ask(&mut h, "ui.move", json!({"x": page.center().x, "y": page.center().y})).expect("over the page");
+    pump(&mut h);
+    for _ in 0..6 {
+        ask(&mut h, "ui.scroll", json!({"y": -400.0})).expect("scroll down");
+        settle(&mut h);
+    }
+    let y = page.max.y - 60.0;
+    ask(&mut h, "ui.press", json!({"x": page.min.x + 400.0, "y": y})).expect("down");
+    pump(&mut h);
+    for step in 1..=6 {
+        ask(&mut h, "ui.move", json!({"x": page.min.x + 400.0 + step as f32 * 30.0, "y": y})).expect("move");
+        pump(&mut h);
+    }
+    ask(&mut h, "ui.release", json!({"x": page.min.x + 580.0, "y": y})).expect("up");
+    settle(&mut h);
+    assert_eq!(ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["strokes"].as_u64(), Some(1), "the ink is on the page");
+    h.get_by_label("Type").click();
+    settle(&mut h);
+    let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"].clone();
+    let origin = state["origin"][1].as_f64().unwrap_or(0.0);
+    assert!(origin < origin_before - page.height() as f64, "scrolled more than a view down the page: {origin_before} -> {origin}");
+    let boxes_before = state["containers"].as_array().map_or(0, Vec::len);
+    ask(&mut h, "ui.click", json!({"x": page.min.x + 200.0, "y": page.center().y})).expect("click the open paper");
+    settle(&mut h);
+    let after = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["page"].clone();
+    assert!(after["caret"] != Value::Null, "the click far down the page put the caret in a block: {after}");
+    assert_eq!(after["containers"].as_array().map_or(0, Vec::len), boxes_before + 1, "and started a box there: {after}");
+    let made_y = after["containers"][boxes_before]["y"].as_f64().unwrap_or(0.0);
+    assert!(made_y > f64::from(page.height()), "the box is where the click was, far down: {after}");
+}
+
 /// Open paper takes a click and starts a new empty box where the pointer is, as it does in OneNote:
 /// under the last words of a short page, and also beside or between boxes that are already there,
 /// which only the strip under the last box did.
@@ -8535,6 +8592,45 @@ fn the_link_dialog_puts_in_edits_and_removes_a_link() {
         ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
         settle(&mut h);
         assert!(h.state().body().unwrap_or_default().contains("example.test/plan"), "html={html}: undo brings the link back");
+    }
+}
+
+/// #802: linking words where only some are bold links them all and leaves the plain ones
+/// plain, in both page formats.
+#[test]
+fn a_link_over_mixed_formatting_keeps_plain_words_plain() {
+    for html in [false, true] {
+        let (_t, app, s) = sample_app("ui-link-mixed");
+        let mut h = harness(app, LIGHT);
+        h.run();
+        let page = if html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, if html { "<p><b>Bold</b> plain</p>" } else { "**Bold** plain" }).expect("fixture");
+        ask(&mut h, "ui.open", json!({"path": page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+        settle(&mut h);
+        for _ in 0.."Bold plain".len() {
+            ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("pick");
+            pump(&mut h);
+        }
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "K", "ctrl": true})).expect("Ctrl+K");
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "https://example.test/mixed"})).expect("type the address");
+        settle(&mut h);
+        h.get_all_by_label("OK").last().expect("Link OK").click();
+        settle(&mut h);
+        h.state_mut().save();
+        let body = notecraft_store::page::load_page(page).expect("load").body;
+        let blocks = notecraft_formats::markdown::parse(&if html { notecraft_formats::html::to_markdown(&body) } else { body.clone() });
+        let notecraft_formats::Block::Paragraph(spans, _) = &blocks[0] else { panic!("html={html}: a paragraph:\n{body}") };
+        let words: String = spans.iter().map(|s| s.text.as_str()).collect();
+        assert_eq!(words, "Bold plain", "html={html}: the words are kept:\n{body}");
+        assert!(spans.iter().all(|s| s.link.as_deref() == Some("https://example.test/mixed")), "html={html}: all of them are linked:\n{body}");
+        let bold: String = spans.iter().filter(|s| s.bold).map(|s| s.text.as_str()).collect();
+        assert_eq!(bold, "Bold", "html={html}: only Bold is bold:\n{body}");
     }
 }
 
@@ -16197,6 +16293,48 @@ fn font_colour_and_highlight_colour_the_selected_words_in_both_formats() {
         settle(&mut h);
         assert!(h.state().body().unwrap_or_default().contains("#c00000"), "html={html}: undo brings the colour back");
     }
+}
+
+/// #804: with a selection across lines, Increase Indent moves every list item it covers, and Clear
+/// Formatting takes the marks off every line it covers. Each is one step of Undo.
+#[test]
+fn indent_and_clear_formatting_act_on_a_selection_across_lines() {
+    let (_t, app, s) = sample_app("ui-across-indent-clear");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 900.0));
+    h.run();
+    notecraft_store::page::save_body(&s.md_page, "- **one** item\n- *two* item\n").expect("fixture");
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let select_both = |h: &mut Harness<'_, NoteCraftApp>| {
+        let first = h.query_all_by_value("one item").next().expect("the first item").rect();
+        let second = h.query_all_by_value("two item").next().expect("the second item").rect();
+        ask(h, "ui.press", json!({"x": first.min.x + 2.0, "y": first.center().y})).expect("press");
+        settle(h);
+        ask(h, "ui.move", json!({"x": second.max.x - 2.0, "y": second.center().y})).expect("drag");
+        settle(h);
+        ask(h, "ui.release", json!({"x": second.max.x - 2.0, "y": second.center().y})).expect("release");
+        settle(h);
+        let open = ask(h, "ui.inspect", json!({})).expect("inspect").pointer("/page/across").cloned().unwrap_or(Value::Null);
+        assert_eq!(open.pointer("/to/0").and_then(Value::as_u64), Some(1), "the drag spans both items: {open}");
+    };
+    select_both(&mut h);
+    h.get_by_label("Home").click();
+    settle(&mut h);
+    h.get_by_label("Increase indentation").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("  - **one** item") && body.contains("  - *two* item"), "both items went in a level:\n{body}");
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("- **one** item") && !body.contains("  - **one**"), "undo takes the indent back:\n{body}");
+
+    select_both(&mut h);
+    h.get_by_label("Clear formatting").click();
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    assert!(body.contains("one item") && body.contains("two item"), "the words stay:\n{body}");
+    assert!(!body.contains("**") && !body.contains("*two*"), "and every mark on both lines is gone:\n{body}");
 }
 
 /// #265 and #266 must be usable actions, rather than unavailable placeholders.

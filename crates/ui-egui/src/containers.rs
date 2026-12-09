@@ -1643,7 +1643,12 @@ pub fn show(
     // The room under the boxes is allocated at the page's width, so the page scrolls as it did,
     // and takes clicks from there to the canvas's right edge.
     ui.allocate_rect(under, Sense::hover());
-    let below = ui.interact(Rect::from_min_max(under.min, pos2(open_right, under.max.y)), ui.id().with("open-paper-below"), Sense::click());
+    // The click target goes on down to the bottom of the window as well (#796): `area` is about one
+    // view tall from the top of the page, so on a page that ink has made longer, scrolled down to
+    // its new bottom, the room under the boxes ended above the view and a click there did nothing.
+    // Only the target grows; the room allocated stays as it was, so the page does not grow with it.
+    let below_bottom = under.max.y.max(open_bottom);
+    let below = ui.interact(Rect::from_min_max(under.min, pos2(open_right, below_bottom)), ui.id().with("open-paper-below"), Sense::click());
     if below.clicked() {
         out.changed.caret = true;
         match below.interact_pointer_pos() {

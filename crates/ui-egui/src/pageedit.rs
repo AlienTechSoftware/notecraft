@@ -160,6 +160,19 @@ impl Caret {
         self.focus = true;
     }
 
+    /// Links the visible characters `range` to `link`, or unlinks them with `None`, without
+    /// touching their words or any other formatting (#802). The caret goes after them.
+    pub fn link_words(&mut self, block: &Block, range: (usize, usize), link: Option<&str>) {
+        let (a, b) = (range.0.min(range.1), range.0.max(range.1));
+        let inline = self.ensure_inline(block);
+        inline.set_link(a..b, link);
+        self.text = inline.text().to_owned();
+        let end = b.min(self.text.chars().count());
+        self.selection = (end, end);
+        self.place = Some(end);
+        self.focus = true;
+    }
+
     /// Puts the words `with` in place of the visible characters `range`, keeping the style and
     /// link of what they replace (issue #276). `with` is words, not markup. The caret goes after
     /// them.
@@ -358,6 +371,9 @@ pub enum InlineFormat {
     Colour(Option<String>),
     /// Highlight `#rrggbb` behind the text, or `None` for No Colour (issue #260).
     Highlight(Option<String>),
+    /// Clear Formatting on a selection: every mark, size, font and colour comes off the
+    /// selected words, which keep their link (#804).
+    Clear,
 }
 
 /// Formats text in a visible-character range without splitting atomic images or maths.
@@ -383,6 +399,7 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
         InlineFormat::Family(family) => span.font_family.as_ref() == Some(family),
         InlineFormat::Colour(colour) => span.colour == *colour,
         InlineFormat::Highlight(colour) => span.highlight == *colour,
+        InlineFormat::Clear => Span { text: String::new(), link: None, ..span.clone() } == Span::default(),
     };
     let mut at = 0usize;
     let mut any = false;
@@ -395,7 +412,13 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
         }
         at += len;
     }
-    if !any || (all && matches!(format, InlineFormat::Size(_) | InlineFormat::Family(_) | InlineFormat::Colour(_) | InlineFormat::Highlight(_))) {
+    if !any
+        || (all
+            && matches!(
+                format,
+                InlineFormat::Size(_) | InlineFormat::Family(_) | InlineFormat::Colour(_) | InlineFormat::Highlight(_) | InlineFormat::Clear
+            ))
+    {
         return false;
     }
     let mut output = Vec::new();
@@ -425,6 +448,7 @@ pub fn format_span_range(spans: &mut Vec<Span>, range: std::ops::Range<usize>, f
                         InlineFormat::Family(family) => piece.font_family = Some(family.clone()),
                         InlineFormat::Colour(colour) => piece.colour = colour.clone(),
                         InlineFormat::Highlight(colour) => piece.highlight = colour.clone(),
+                        InlineFormat::Clear => piece = Span { text: piece.text, link: piece.link, ..Default::default() },
                     }
                 }
                 output.push(piece);

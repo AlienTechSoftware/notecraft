@@ -209,3 +209,31 @@ fn deleting_across_blocks_keeps_literal_identity_from_the_last_block() {
     assert_eq!((block, at), (0, "before ".chars().count()));
     assert_eq!(blocks, vec![Block::Paragraph(vec![Span { text: format!("before {literal}"), ..Default::default() }], Vec::new())]);
 }
+
+#[test]
+fn linking_mixed_words_keeps_each_words_own_formatting() {
+    // #802: linking `**Bold** plain` must not bold `plain`, and unlinking keeps both marks.
+    let mut block = Block::Paragraph(
+        vec![Span { text: "Bold".into(), bold: true, ..Default::default() }, Span { text: " plain".into(), ..Default::default() }],
+        Vec::new(),
+    );
+    let mut caret = Caret { text: caret_text(&block), focus: true, ..Default::default() };
+    caret.link_words(&block, (0, 10), Some("notecraft:/page"));
+    caret.write(&mut block);
+    assert_eq!(
+        spans_of(&block).expect("spans"),
+        [
+            Span { text: "Bold".into(), bold: true, link: Some("notecraft:/page".into()), ..Default::default() },
+            Span { text: " plain".into(), link: Some("notecraft:/page".into()), ..Default::default() },
+        ]
+    );
+    assert_eq!(caret.selection, (10, 10));
+
+    let mut caret = Caret { text: caret_text(&block), focus: true, ..Default::default() };
+    caret.link_words(&block, (0, 10), None);
+    caret.write(&mut block);
+    assert_eq!(
+        spans_of(&block).expect("spans"),
+        [Span { text: "Bold".into(), bold: true, ..Default::default() }, Span { text: " plain".into(), ..Default::default() }]
+    );
+}

@@ -265,6 +265,8 @@ fn supported_span_style(attrs: &str) -> bool {
     let Some(style) = attr(attrs, "style") else { return false };
     let mut size = false;
     let mut family = false;
+    let mut colour = false;
+    let mut highlight = false;
     for declaration in crate::markdown::style_declarations(&style) {
         if declaration.trim().is_empty() {
             continue;
@@ -280,11 +282,23 @@ fn supported_span_style(attrs: &str) -> bool {
             if crate::markdown::font_family_from_css(value).is_none() {
                 return false;
             }
+        } else if property.trim().eq_ignore_ascii_case("color") && !colour {
+            // Font colour as the Home ribbon writes it; it must not lock the page (#800).
+            colour = true;
+            if crate::markdown::css_colour(value).is_none() {
+                return false;
+            }
+        } else if property.trim().eq_ignore_ascii_case("background-color") && !highlight {
+            // Text highlight as the Home ribbon writes it (#800).
+            highlight = true;
+            if crate::markdown::css_colour(value).is_none() {
+                return false;
+            }
         } else {
             return false;
         }
     }
-    size || family
+    size || family || colour || highlight
 }
 
 pub fn to_markdown(html: &str) -> String {
@@ -927,6 +941,26 @@ mod tests {
             assert_eq!(unsupported_tag(html).as_deref(), Some("span"), "{html}");
         }
         assert_eq!(unsupported_tag("<p><span style=\"font-family: Noto Sans; font-size: 18pt\">words</span></p>"), None);
+    }
+
+    #[test]
+    fn colour_and_highlight_spans_keep_a_page_editable() {
+        // #800: the font colour and highlight NoteCraft writes must not lock the page on reopen.
+        for html in [
+            "<p><span style=\"background-color: #ffffff\">white</span></p>",
+            "<p><span style=\"color: #c00000\">red</span></p>",
+            "<p><span style=\"font-size: 18pt; color: #1a5fd0; background-color: #ccffcc\">all three</span></p>",
+            "<p><span style=\"color: #fff\">short hex</span></p>",
+        ] {
+            assert_eq!(unsupported_tag(html), None, "{html}");
+        }
+        for html in [
+            "<p><span style=\"color: red\">named</span></p>",
+            "<p><span style=\"color: #c00000; color: #000000\">twice</span></p>",
+            "<p><span style=\"background-color: url(x)\">url</span></p>",
+        ] {
+            assert_eq!(unsupported_tag(html).as_deref(), Some("span"), "{html}");
+        }
     }
 
     #[test]
