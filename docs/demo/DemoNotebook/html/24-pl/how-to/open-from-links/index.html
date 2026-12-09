@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Otwieranie strony z linku</title>
+<meta name="notecraft:id" content="3bf711defd1646f700f7">
+<meta name="notecraft:order" content="90">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<h2>Planowane: linki otwierające NoteCraft</h2>
+<p>Planujemy dodać do NoteCraft obsługę linków otwierających konkretną stronę notatnika z poziomu przeglądarki, poczty e-mail, komunikatora lub innej aplikacji. System operacyjny użyje schematu linków <code>notecraft:</code>, aby uruchomić NoteCraft i przekazać mu stronę do otwarcia. Zależnie od systemu operacyjnego i przeglądarki możesz zostać poproszony o potwierdzenie przed uruchomieniem aplikacji.</p>
+<p>Ta funkcja <b>nie jest jeszcze dostępna</b>. NoteCraft nie rejestruje obecnie schematu <code>notecraft:</code> w systemie operacyjnym ani nie przechodzi do strony po wywołaniu linku zewnętrznego. Skopiowanie linku do strony NoteCraft nie oznacza, że można go dziś otworzyć z poziomu przeglądarki.</p>
+<h2>Jak planujemy działanie rejestracji</h2>
+<ul>
+<li><b>Instalator Windows:</b> zarejestruje NoteCraft podczas instalacji i usunie tę rejestrację przy</li>
+</ul>
+<p>odinstalowywaniu aplikacji.</p>
+<ul>
+<li><b>Przenośne archiwum ZIP dla Windows:</b> udostępni osobne polecenie **Zarejestruj linki</li>
+</ul>
+<p>NoteCraft**, które możesz uruchomić według uznania, oraz możliwość cofnięcia tej operacji. Samo rozpakowanie archiwum ZIP nie zarejestruje linku.</p>
+<ul>
+<li><b>macOS:</b> zadeklaruje typ linku w pakiecie aplikacji NoteCraft.</li>
+<li><b>Linux:</b> zainstaluje powiązanie aplikacji desktopowej dla tego typu linku.</li>
+</ul>
+<p>Sama rejestracja informuje system operacyjny jedynie o tym, która aplikacja potrafi obsłużyć dany link. NoteCraft musi ponadto odnaleźć właściwy notatnik i stronę, przekazać link do już działającej instancji aplikacji oraz jasno wyjaśnić sytuację, gdy notatnika lub strony nie da się odnaleźć. Ta obsługa również wchodzi w zakres planowanej funkcji.</p>
+<p><i>Ta strona została przetłumaczona przez model sztucznej inteligencji. Poprawki są mile widziane.</i></p>
+</body>
+</html>

@@ -73,6 +73,7 @@ const LANGUAGES: &[Language] = &[
     Language { code: "fa", name: "فارسی", english: "Persian", how_to: "راهنما", rtl: true, number: 21, color: "blue" },
     Language { code: "ur", name: "اردو", english: "Urdu", how_to: "طریقہ", rtl: true, number: 22, color: "teal" },
     Language { code: "he", name: "עברית", english: "Hebrew", how_to: "איך", rtl: true, number: 23, color: "green" },
+    Language { code: "pl", name: "Polski", english: "Polish", how_to: "Poradniki", rtl: false, number: 24, color: "red" },
 ];
 
 impl Language {
