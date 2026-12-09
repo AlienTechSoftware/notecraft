@@ -10,8 +10,8 @@ code.
 same gate before pushing. The pre-push hook itself runs only the fast checks: branch freshness,
 PII, and formatting of the changed files. `cargo xtask ci` records the duration of each phase, including the parallel
 non-UI tests and the serial UI tests. `cargo xtask test` records those two test phases. The Linux, Windows, and
-macOS CI build/test job wraps `cargo build --workspace` and `cargo test --workspace` and adds
-their durations to the GitHub Actions summary.
+macOS CI build/test job wraps its instrumented `cargo test --workspace --no-run` (the build) and
+`cargo test --workspace` (the run) and adds their durations to the GitHub Actions summary.
 
 For another command, use:
 

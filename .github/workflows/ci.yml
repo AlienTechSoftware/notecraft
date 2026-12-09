@@ -107,6 +107,11 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
+  # Each platform builds the workspace once, with coverage instrumentation and the voice feature,
+  # and runs every test (doc tests and xtask included) in that build. The same run writes the
+  # coverage report, so no platform builds and tests the workspace a second time for coverage.
+  # Linux and Windows had a separate coverage job that repeated the whole build and test run
+  # (about 10 and 14 runner minutes); macOS already worked this way.
   platform-build-test:
     name: build/test (${{ matrix.platform }})
     needs: changes
@@ -121,9 +126,15 @@ jobs:
           - platform: linux
             runner: ubuntu-24.04
             build-jobs: "2"
+            binary: cargo-llvm-cov
+            archive: cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz
+            sha256: b3f68e625481fed9b16444174f3fa5ebcdbde4a1878803a35eabe2dcefcdc41a
           - platform: windows
             runner: windows-2025
             build-jobs: "4"
+            binary: cargo-llvm-cov.exe
+            archive: cargo-llvm-cov-x86_64-pc-windows-msvc.tar.gz
+            sha256: 15eefd5b90fcdd4006b727c6e710d70a61aff509fcd7bb37f9c2a35c4f024948
           - platform: macos
             runner: macos-26
             retry-runner: macos-15
@@ -137,6 +148,9 @@ jobs:
     timeout-minutes: ${{ matrix.timeout-minutes || 90 }}
     env:
       CARGO_BUILD_JOBS: ${{ matrix.build-jobs }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Restore main-branch build/test timing history
@@ -149,85 +163,51 @@ jobs:
       - name: Install Linux build dependencies
         if: matrix.platform == 'linux'
         run: bash .github/scripts/linux-deps.sh voice
-      - name: Install Rust
-        run: rustup install
+      - name: Install Rust and LLVM tools
+        run: |
+          rustup install
+          rustup component add llvm-tools
+      # The plain build (xtask and the default-feature check) and the registry. The instrumented
+      # build has its own cache below, so the nested target folder is not archived twice.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
-          # Keep native metadata without archiving the nested instrumented target twice.
-          cache-targets: ${{ matrix.platform != 'macos' }}
-          cache-directories: ${{ matrix.platform == 'macos' && 'target/debug' || '' }}
+          cache-targets: false
+          cache-directories: target/debug
       - name: Show disk space
         if: matrix.platform == 'linux'
         run: |
           echo "CPUs: $(nproc)"
           free -h
           df -h /
-      - name: Build workspace and tests (Linux)
-        if: matrix.platform == 'linux'
-        # Match the test step's feature graph, including xtask. Excluding xtask changes
-        # shared dependency features and makes Linux build the UI crate a second time.
-        run: cargo xtask devx-time build -- cargo build --workspace --all-targets --locked --features notecraft/voice --timings
-      - name: Build default-feature workspace (Windows)
-        if: matrix.platform == 'windows'
-        # Keep the timing wrapper out of its own build on Windows. A test-feature build
-        # plus a separate default-feature check was slower on the hosted Windows runner.
-        run: cargo xtask devx-time build -- cargo build --workspace --exclude xtask --locked --timings
-      - name: Build xtask (Windows)
-        if: matrix.platform == 'windows'
-        run: cargo build -p xtask --locked
-      - name: Check default-feature workspace (macOS)
-        if: matrix.platform == 'macos'
+      # The tests build with the voice feature, so the default features are checked on their own.
+      # On Linux the clippy job checks them, every target included.
+      - name: Check default-feature workspace
+        if: matrix.platform != 'linux'
         run: cargo xtask devx-time check -- cargo check --workspace --locked --timings
-      # A single feature selection covers workspace, UI and dictation tests.
-      - name: Run workspace and voice tests with infrastructure-only retry (Linux)
-        if: matrix.platform == 'linux'
-        shell: bash
-        run: |
-          cargo xtask devx-time tests -- bash -c '
-            set -o pipefail
-            set +e
-            cargo test --workspace --locked --features notecraft/voice --timings 2>&1 | tee cargo-test.log
-            status=${PIPESTATUS[0]}
-            set -e
-            if [[ "$status" -eq 0 ]]; then exit 0; fi
-            if grep -Eq "No space left on device|IO failure on output stream|Bus error|signal 7" cargo-test.log; then
-              echo "Retrying after an infrastructure/resource failure"
-              cargo test --workspace --locked --features notecraft/voice --timings
-              exit $?
-            fi
-            exit "$status"
-          '
-      - name: Run workspace and voice tests
-        if: matrix.platform == 'windows'
-        run: cargo xtask devx-time tests -- cargo test --workspace --locked --features notecraft/voice --timings
-      - name: Install LLVM tools (macOS)
-        if: matrix.platform == 'macos'
-        run: rustup component add llvm-tools
-      - name: Restore instrumented Rust build (macOS)
-        if: matrix.platform == 'macos'
-        id: macos-coverage-cache
+      - name: Restore instrumented Rust build
+        id: coverage-cache
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         env:
-          # Match the environment hash of the previous standalone coverage job.
+          # Match the environment hash of the former standalone coverage job, so its caches serve.
           CARGO_BUILD_JOBS: "2"
         with:
           shared-key: coverage-v2-coverage
           workspaces: . -> target/llvm-cov-target
           save-if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
           cache-on-failure: true
-      - name: Install pinned coverage tool (macOS)
-        if: matrix.platform == 'macos'
+      - name: Install pinned coverage tool
         env: &coverage_tool
           COV_ARCHIVE: ${{ matrix.archive }}
           COV_BINARY: ${{ matrix.binary }}
           COV_SHA256: ${{ matrix.sha256 }}
         run: bash .github/scripts/install-coverage-tool.sh
-      - name: Build and run workspace and voice tests with coverage (macOS)
-        if: matrix.platform == 'macos'
-        env:
-          CARGO_TARGET_DIR: ${{ github.workspace }}/target/llvm-cov-target
+      # CARGO_BUILD_TARGET_DIR rather than CARGO_TARGET_DIR: the timing wrapper keeps its history
+      # in target/devx unless CARGO_TARGET_DIR moves it, and the history cache reads it there.
+      - name: Build workspace and voice tests with coverage
+        env: &instrumented
+          CARGO_BUILD_TARGET_DIR: ${{ github.workspace }}/target/llvm-cov-target
           CARGO_LLVM_COV_TARGET_DIR: ${{ github.workspace }}/target/llvm-cov-target
           CARGO_LLVM_COV_BUILD_DIR: ${{ github.workspace }}/target/llvm-cov-target
         run: |
@@ -235,34 +215,59 @@ jobs:
           coverage_env=$(cargo llvm-cov show-env --sh)
           eval "$coverage_env"
           cargo llvm-cov clean --workspace
-          cargo build --workspace --locked --features notecraft/voice --timings
           # Plain cargo test keeps stable Rust's doc tests alongside unit and integration tests.
-          cargo test --workspace --locked --features notecraft/voice --timings
-      - name: Generate macOS coverage report
-        if: matrix.platform == 'macos'
-        id: macos-coverage-report
+          cargo xtask devx-time build -- cargo test --workspace --locked --features notecraft/voice --no-run --timings
+      # A single feature selection covers workspace, UI and dictation tests. Linux retries once
+      # after an infrastructure failure (out of disk or memory), never after a test failure.
+      - name: Run workspace and voice tests with coverage
+        env: *instrumented
+        run: |
+          set -euo pipefail
+          coverage_env=$(cargo llvm-cov show-env --sh)
+          eval "$coverage_env"
+          if [[ "$RUNNER_OS" != Linux ]]; then
+            cargo xtask devx-time tests -- cargo test --workspace --locked --features notecraft/voice
+            exit 0
+          fi
+          cargo xtask devx-time tests -- bash -c '
+            set -o pipefail
+            set +e
+            cargo test --workspace --locked --features notecraft/voice 2>&1 | tee cargo-test.log
+            status=${PIPESTATUS[0]}
+            set -e
+            if [[ "$status" -eq 0 ]]; then exit 0; fi
+            if grep -Eq "No space left on device|IO failure on output stream|Bus error|signal 7" cargo-test.log; then
+              echo "Retrying after an infrastructure/resource failure"
+              cargo test --workspace --locked --features notecraft/voice
+              exit $?
+            fi
+            exit "$status"
+          '
+      - name: Generate coverage report
+        id: coverage-report
         continue-on-error: true
         run: |
           set -euo pipefail
           report="$PWD/target/coverage-summary.json"
-          # The standalone report command filters filenames, not Cargo packages.
+          # The standalone report command filters file names, not Cargo packages. Windows names
+          # use backslashes.
           CARGO_LLVM_COV_TARGET_DIR=target/llvm-cov-target CARGO_LLVM_COV_BUILD_DIR=target/llvm-cov-target \
-            cargo llvm-cov report --ignore-filename-regex '(^|/)xtask/' --json --summary-only --output-path "$report"
+            cargo llvm-cov report --ignore-filename-regex '(^|[/\\])xtask[/\\]' --json --summary-only --output-path "$report"
           cargo xtask coverage --report-existing
-      - name: Upload macOS coverage report
-        if: matrix.platform == 'macos' && steps.macos-coverage-report.outcome == 'success'
+      - name: Upload coverage report
+        if: steps.coverage-report.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: coverage-macos
+          name: coverage-${{ matrix.platform }}
           path: target/coverage-summary.json
           if-no-files-found: error
           overwrite: true
           retention-days: 14
-      - name: Record macOS coverage cache result
-        if: always() && matrix.platform == 'macos'
+      - name: Record coverage cache result
+        if: always()
         env:
-          EXACT_CACHE_HIT: ${{ steps.macos-coverage-cache.outputs.cache-hit }}
+          EXACT_CACHE_HIT: ${{ steps.coverage-cache.outputs.cache-hit }}
         run: |
           printf 'Exact Rust coverage cache hit (%s): %s\n' "$RUNNER_ARCH" "${EXACT_CACHE_HIT:-false}" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Cargo compilation timings
@@ -351,104 +356,48 @@ jobs:
       - name: Test nightly version selection
         run: bash .github/scripts/test-nightly-version.sh
 
-  coverage:
-    name: coverage (${{ matrix.platform }})
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: linux
-            runner: ubuntu-24.04
-            build-jobs: "2"
-            binary: cargo-llvm-cov
-            archive: cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz
-            sha256: b3f68e625481fed9b16444174f3fa5ebcdbde4a1878803a35eabe2dcefcdc41a
-          - platform: windows
-            runner: windows-2025
-            build-jobs: "4"
-            binary: cargo-llvm-cov.exe
-            archive: cargo-llvm-cov-x86_64-pc-windows-msvc.tar.gz
-            sha256: 15eefd5b90fcdd4006b727c6e710d70a61aff509fcd7bb37f9c2a35c4f024948
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install Linux build dependencies
-        if: matrix.platform == 'linux'
-        run: bash .github/scripts/linux-deps.sh test
-      - name: Install Rust and LLVM tools
-        run: |
-          rustup install
-          rustup component add llvm-tools
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        id: coverage-cache
-        with:
-          key: coverage-v2
-          workspaces: . -> target/llvm-cov-target
-          save-if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-          cache-on-failure: true
-      - name: Install pinned coverage tool
-        env: *coverage_tool
-        run: bash .github/scripts/install-coverage-tool.sh
-      - name: Measure coverage
-        env:
-          # Parallelism does not alter the compiled artifacts. Set it after cache restore
-          # so tuning the number of jobs does not change the existing cache key.
-          CARGO_BUILD_JOBS: ${{ matrix.build-jobs }}
-        run: cargo xtask devx-time coverage -- cargo xtask coverage
-      - name: Record coverage cache result
-        if: always()
-        env:
-          EXACT_CACHE_HIT: ${{ steps.coverage-cache.outputs.cache-hit }}
-        run: |
-          printf 'Exact Rust coverage cache hit (%s): %s\n' "$RUNNER_ARCH" "${EXACT_CACHE_HIT:-false}" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: coverage-${{ matrix.platform }}
-          path: target/coverage-summary.json
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 14
-      - name: Check 80% line coverage floor
-        run: cargo xtask coverage --check-floor
-      - name: Point to coverage evidence
-        if: failure()
-        run: echo "::warning title=Coverage floor check failed::See the job steps for the measured percentage or the reason it is unavailable."
-
+  # Advisory during rollout: not part of the required CI check. Each platform's build/test job
+  # uploads its report; a code change needs all three at or above 80% total line coverage.
   coverage-floor:
     name: Coverage floor
-    needs: [changes, coverage, platform-build-test]
+    needs: [changes, platform-build-test]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Require Linux and Windows coverage evidence for code changes
+      - name: Require a classified change
         env:
           CLASSIFICATION: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
-          COVERAGE: ${{ needs.coverage.result }}
         run: |
-          case "$CLASSIFICATION:$CODE:$COVERAGE" in
-            success:true:success) echo "Linux and Windows meet the 80% total line coverage floor." ;;
-            success:false:skipped) echo "Only prose changed. Coverage is unchanged." ;;
-            *) echo "::error title=Coverage floor unavailable or unmet::See the classification and coverage jobs."; exit 1 ;;
+          case "$CLASSIFICATION:$CODE" in
+            success:true) echo "Code changed: checking the coverage reports." ;;
+            success:false) echo "Only prose changed. Coverage is unchanged." ;;
+            *) echo "::error title=Coverage floor unavailable::See the classification job."; exit 1 ;;
           esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.code == 'true'
-      - name: Retrieve the macOS coverage report
+      - name: Retrieve the coverage reports
         if: needs.changes.outputs.code == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: coverage-macos
-          path: target
-      - name: Check the macOS 80% line coverage floor
+          pattern: coverage-*
+          path: coverage
+      - name: Check the 80% line coverage floor on every platform
         if: needs.changes.outputs.code == 'true'
-        run: cargo xtask coverage --check-floor
+        run: |
+          status=0
+          mkdir -p target
+          for platform in linux windows macos; do
+            echo "== $platform"
+            if ! cp "coverage/coverage-$platform/coverage-summary.json" target/coverage-summary.json; then
+              echo "::error title=Coverage unavailable on $platform::The build/test ($platform) job uploaded no report."
+              status=1
+              continue
+            fi
+            cargo xtask coverage --check-floor || status=1
+          done
+          exit "$status"
 
   # The Android app (android/): clippy for the arm64 target, which also builds every crate the
   # APK links, so a change that breaks the Android build fails here. The APK itself is built by
@@ -484,7 +433,7 @@ jobs:
   ci-status:
     name: CI
     runs-on: ubuntu-latest
-    # Coverage is advisory and can finish after the required check.
+    # The coverage floor is advisory and stays out of the required check.
     needs: [changes, fmt, clippy, platform-build-test, android, voice, static]
     if: always()
     permissions:
