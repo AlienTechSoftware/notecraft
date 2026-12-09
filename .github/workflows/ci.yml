@@ -225,6 +225,29 @@ jobs:
           set -euo pipefail
           coverage_env=$(cargo llvm-cov show-env --sh)
           eval "$coverage_env"
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            # The runner's diskimages-helper sometimes refuses every attach for longer than
+            # install_dmg's own three minutes of retries (issue #839). When that is the only
+            # failure, run the suite once more, as Linux does after a full disk; any other
+            # failure stands.
+            cargo xtask devx-time tests -- bash -c '
+              set -o pipefail
+              set +e
+              cargo test --workspace --locked --features notecraft/voice 2>&1 | tee cargo-test.log
+              status=${PIPESTATUS[0]}
+              set -e
+              if [[ "$status" -eq 0 ]]; then exit 0; fi
+              failed=$(grep -E "^test .* \.\.\. FAILED$" cargo-test.log | sort -u)
+              if [[ "$failed" == "test self_update::tests::the_new_bundle_replaces_the_running_one ... FAILED" ]] &&
+                grep -q "hdiutil: attach failed - Resource temporarily unavailable" cargo-test.log; then
+                echo "::warning::macOS could not attach a disk image (issue #839); running the tests again"
+                cargo test --workspace --locked --features notecraft/voice
+                exit $?
+              fi
+              exit "$status"
+            '
+            exit 0
+          fi
           if [[ "$RUNNER_OS" != Linux ]]; then
             cargo xtask devx-time tests -- cargo test --workspace --locked --features notecraft/voice
             exit 0
