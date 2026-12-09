@@ -63,6 +63,9 @@ ureq = { version = "3", default-features = false, features = ["rustls", "platfor
 [target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
 rustix = { version = "1", features = ["fs", "process"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+eframe = { workspace = true }
+
 [target.'cfg(windows)'.dependencies]
 clipboard-win = "5.4.1"
 

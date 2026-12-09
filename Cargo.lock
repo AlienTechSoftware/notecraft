@@ -3981,6 +3981,7 @@ dependencies = [
  "craft-update",
  "craft-voice-core",
  "craft-voice-runtime",
+ "eframe",
  "egui",
  "egui-wgpu",
  "egui_extras",
