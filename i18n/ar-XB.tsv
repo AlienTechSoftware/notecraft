@@ -808,7 +808,7 @@
 @id	ui.take_the_caret_s_column_out	[[RLI]]$$$Take the caret's column out@@@[[PDI]]
 @id	ui.take_the_caret_s_row_out	[[RLI]]$$$Take the caret's row out@@@[[PDI]]
 @id	ui.take_the_last_stroke_back	[[RLI]]$$$Take the last stroke back@@@[[PDI]]
-@id	ui.take_the_marks_off	[[RLI]]$$$Take the marks off@@@[[PDI]]
+@id	ui.take_the_marks_off	[[RLI]]$$$Clear formatting@@@[[PDI]]
 @id	ui.teal_2	[[RLI]]$$$Teal@@@[[PDI]]
 @id	ui.text	[[RLI]]$$$Text@@@[[PDI]]
 @id	ui.text_122	[[RLI]]$$$█@@@[[PDI]]

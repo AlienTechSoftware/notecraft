@@ -391,7 +391,7 @@ pub fn text_bar() -> Bar {
                 button(i(Icon::Quote), "Quote", "Quote this paragraph", Act::Block("quote")),
                 button(m(Mark::ToDo), "To Do", "Tag this line as a to-do", Act::Tag(Tag::ToDo)),
                 button(m(Mark::Important), "Important", "Tag this line as important", Act::Tag(Tag::Important)),
-                button(m(Mark::ClearFormat), "Clear Formatting", "Take the marks off", Act::ClearFormatting),
+                button(m(Mark::ClearFormat), "Clear Formatting", "Clear formatting", Act::ClearFormatting),
             ],
         ],
     }

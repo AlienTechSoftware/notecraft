@@ -24,7 +24,7 @@ fn gpu() -> std::sync::MutexGuard<'static, ()> {
 
 const CANVAS: f32 = 40.0;
 const SIZE: f32 = 17.0;
-const ALL: [Icon; 72] = [
+const ALL: [Icon; 73] = [
     Icon::Notebook,
     Icon::SectionGroup,
     Icon::SectionGroupOpen,
@@ -65,6 +65,7 @@ const ALL: [Icon; 72] = [
     Icon::JustifyMedium,
     Icon::JustifyHigh,
     Icon::Eraser,
+    Icon::ClearFormat,
     Icon::Undo,
     Icon::Redo,
     Icon::Pointer,
@@ -115,6 +116,7 @@ fn name(icon: Icon) -> &'static str {
         Icon::MoveDown => "move-down",
         Icon::Code => "code",
         Icon::Eraser => "eraser",
+        Icon::ClearFormat => "clear-format",
         Icon::Undo => "undo",
         Icon::Redo => "redo",
         Icon::Pointer => "pointer",
@@ -380,6 +382,12 @@ fn reference(painter: &Painter, origin: Pos2, color: Color32, icon: Icon, nudge:
         Icon::Pen => vec![
             poly(&[(16.0, 3.5), (20.5, 8.0), (9.0, 19.5), (3.5, 20.5), (4.5, 15.0)], color),
             Shape::line_segment([at(6.0, 18.0), at(13.5, 10.5)], Stroke::new((SIZE / 18.0).max(1.0), shade(color, 45))),
+        ],
+        Icon::ClearFormat => vec![
+            Shape::line(vec![at(4.0, 17.0), at(9.0, 6.0), at(14.0, 17.0)], stroke),
+            Shape::line_segment([at(6.0, 13.0), at(12.0, 13.0)], stroke),
+            closed(&[(15.0, 18.5), (18.0, 10.5), (21.5, 13.0), (18.5, 20.0)]),
+            Shape::line_segment([at(13.5, 21.0), at(21.5, 21.0)], stroke),
         ],
         Icon::Eraser => vec![
             poly(&[(4.5, 15.5), (12.0, 5.0), (19.5, 10.5), (12.0, 21.0)], color),
