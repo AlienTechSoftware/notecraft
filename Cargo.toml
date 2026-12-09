@@ -43,6 +43,8 @@ egui_extras = { version = "0.37", default-features = false, features = ["image",
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
 serde_json = "1"
 zip = "4"
+# Joplin exports (.jex) are uncompressed POSIX tar archives. Pure Rust, reading only.
+tar = "0.4"
 # Equations: a pure Rust, KaTeX compatible TeX maths typesetter. Pinned exactly, because it is
 # 0.x and young; the adapter in crates/math is the only place that names it.
 # Diagrams: a pure Rust Mermaid renderer. Pinned exactly, because it is 0.x and young; only

@@ -3843,6 +3843,7 @@ dependencies = [
  "notecraft-onenote",
  "notecraft-store",
  "onenote_parser",
+ "tar",
  "typed-path 0.12.4",
 ]
 
