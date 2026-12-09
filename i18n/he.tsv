@@ -849,3 +849,29 @@
 @id	ui.date_time_format_invalid	תבנית לא תקינה
 @id	ui.date_time_format_save	שמירת תבניות
 @id	ui.date_time_formats	תבניות תאריך ושעה
+@id	ui.browse_access_note	עדיין לא ניתנה ל-NoteCraft גישה לאחסון המשותף של הטלפון, ולכן אפשר לקרוא רק את התיקיות של NoteCraft. כדי לפתוח מחברות שנשמרות בכל מקום, למשל בתיקייה מסונכרנת, יש לאפשר גישה לכל הקבצים.
+@id	ui.browse_allow_access	אפשר גישה…
+@id	ui.browse_empty	אין כאן פריטים.
+@id	ui.browse_unreadable	לא ניתן לקרוא את התיקייה הזו: {error}
+@id	ui.browse_up	למעלה
+@id	ui.browse_use_this_folder	בחר תיקייה זו
+@id	ui.notebook_storage	אחסון מחברות
+@id	ui.local_notebook	מחברת מקומית
+@id	ui.stored_in_name	מאוחסנת ב-{name}
+@id	ui.cloud_storage	אחסון בענן
+@id	ui.cloud_storage_explainer	מחברת שנשמרת בתיקיית ענן מסונכרנת באמצעות האפליקציה של ספק השירות, וכל מכשיר שמסנכרן את אותה תיקייה יכול לפתוח אותה. NoteCraft מזהה תיקיות של OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud ו-iCloud Drive.
+@id	ui.no_cloud_folder_found	לא נמצאה במחשב הזה תיקיית ענן. התקינו את אפליקציית שולחן העבודה של ספק השירות, או בחרו תיקייה כלשהי שתוכנת הסנכרון שלכם מסנכרנת.
+@id	ui.cloud_notebooks_info	מחברת שנשמרת בתיקיית ענן (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud או iCloud Drive) מסונכרנת באמצעות האפליקציה של ספק השירות. NoteCraft עצמה אינה מעלה דבר.
+@id	ui.choose	בחר…
+@id	ui.folder	תיקייה
+@id	ui.this_notebook	מחברת זו
+@id	ui.this_section	מקטע זה
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	יש לפתוח תחילה דף. האפשרות „שמירת עותק” מעתיקה את הדף, את המקטע שלו או את המחברת כולה.
+@id	ui.copy_into_this_folder	העתקה לתיקייה זו
+@id	ui.could_not_save_the_copy_why	לא ניתן לשמור את העותק: {why}
+@id	ui.save_a_copy	שמירת עותק
+@id	ui.save_the_copy	שמור את העותק
+@id	ui.saved_a_copy_in_path	העותק נשמר ב-{path}
+@id	ui.scope_title	{scope}: {title}
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	העותק הוא תיקייה נפרדת, ובה קובצי הדף, התמונות והדיו, אך לא הגרסאות השמורות או סל המיחזור. המחברת המקורית נשארת פתוחה וללא שינוי.
+@id	ui.what_to_copy	מה להעתיק
