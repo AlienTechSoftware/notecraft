@@ -3,6 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	открыт {n} блокнот|открыто {n} блокнота|открыто {n} блокнотов
 @plural	{n} notebook|{n} notebooks	{n} блокнот|{n} блокнота|{n} блокнотов
 @plural	{n} stroke|{n} strokes	{n} штрих|{n} штриха|{n} штрихов
+@plural	Locked {n} section.|Locked {n} sections.	Заблокирован {n} раздел.|Заблокировано {n} раздела.|Заблокировано {n} разделов.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} запись не имеет расшифровки с отметками времени, поэтому её слова не ищутся.|{n} записи не имеют расшифровки с отметками времени, поэтому их слова не ищутся.|{n} записей не имеют расшифровки с отметками времени, поэтому их слова не ищутся.
 @id	language.name	Русский
 @id	product.about	NoteCraft — проект на Rust, разрабатываемый открыто на основе собственного кода и публичной документации. Его цель — сочетать привычную структуру OneNote с локальными переносимыми файлами, которые можно просматривать, резервировать и синхронизировать с помощью сервисов и инструментов на ваш выбор.
 @id	product.long_description	NoteCraft — независимая реализация опыта работы с блокнотами OneNote с открытым исходным кодом. Блокноты, разделы, страницы, изображения и вложения хранятся как обычные папки и файлы на вашем устройстве. Вы сами решаете, как синхронизировать и резервировать их, — с помощью инструментов, которым уже доверяете, без сервера или аккаунта NoteCraft.
@@ -20,6 +22,7 @@
 @id	ui.a_mermaid_diagram_kept_as_its_source	Диаграмма Mermaid, сохранённая как исходный код
 @id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Новый блокнот — это папка в {folder} с одним разделом и одной страницей внутри.
 @id	ui.a_new_page_in_this_section	Новая страница в этом разделе
+@id	ui.a_new_section_in_the_chosen_notebook	Новый раздел в выбранном блокноте
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	Новая электронная таблица рядом со страницей, открытая в GridCraft
 @id	ui.a_numbered_list	Нумерованный список
 @id	ui.a_page_here	Страница здесь
@@ -49,6 +52,73 @@
 @id	ui.added_a_link_to_name_at_the_end_of_the_page	В конец страницы добавлена ссылка на {name}
 @id	ui.added_a_tool	Добавлен {tool}
 @id	ui.address	Адрес
+@id	ui.all_backups	Все резервные копии
+@id	ui.android_no_file_picker	Android пока не может показать это диалоговое окно выбора файлов. Блокноты находятся в Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
+@id	ui.browse_access_note	Android пока не предоставил NoteCraft доступ к общему хранилищу телефона, поэтому можно читать только собственные папки NoteCraft. Разрешите «Доступ ко всем файлам», чтобы открывать блокноты из любого места, например из синхронизируемой папки.
+@id	ui.browse_allow_access	Разрешить доступ…
+@id	ui.browse_empty	Здесь ничего нет.
+@id	ui.browse_place_notebooks	Блокноты
+@id	ui.browse_place_other	Хранилище: {name}
+@id	ui.browse_place_phone	Память телефона
+@id	ui.browse_unreadable	Не удалось прочитать эту папку: {error}
+@id	ui.browse_up	Вверх
+@id	ui.browse_use_this_folder	Использовать эту папку
+@id	ui.show_the_whole_message	Показать сообщение полностью
+@id	ui.back_up_automatically	Создавать резервные копии автоматически
+@id	ui.back_up_now	Создать резервную копию
+@id	ui.backed_up_n_notebooks	Резервные копии созданы. Блокнотов: {n}.
+@id	ui.backed_up_n_notebooks_failed	Резервные копии созданы. Блокнотов: {n}. Для некоторых создать копию не удалось: {why}
+@id	ui.backed_up_old_ones_not_removed	Резервные копии созданы. Блокнотов: {n}. Однако старые копии удалить не удалось: {why}
+@id	ui.backing_up	Создание резервной копии...
+@id	ui.backup_choose_a_folder_first	Сначала выберите папку для резервных копий. Пока вы этого не сделаете, копии не создаются.
+@id	ui.backup_detail	{when}. Страниц: {pages}. Размер: {size}.
+@id	ui.backup_every_hours	Интервал в часах:
+@id	ui.backup_folder	Папка для резервных копий
+@id	ui.backup_keep	Хранить копий каждого блокнота:
+@id	ui.backup_page_not_saved	Не удалось сохранить открытую страницу, поэтому резервная копия не создана. Сохраните страницу и повторите попытку.
+@id	ui.backup_restored_a_copy	Копия восстановлена: {path}
+@id	ui.backups	Резервные копии
+@id	ui.backups_back_to_info	Назад к сведениям
+@id	ui.backups_explainer	Резервная копия — это копия всего блокнота: его страниц в любом формате, их файлов, чернил и сохранённых версий. Копии сохраняются в выбранную вами папку, а самые старые удаляются, когда их становится больше заданного числа. При восстановлении создаётся копия рядом с вашими заметками. Сами заметки никогда не перезаписываются.
+@id	ui.backups_info_explainer	Храните датированные копии блокнотов в выбранной папке и возвращайте из них страницы или разделы.
+@id	ui.backups_not_in_the_browser	Резервные копии создаёт настольное приложение. В браузере сохраняйте заметки с помощью экспорта.
+@id	ui.block_emoji_clear_search	Очистить
+@id	ui.block_emoji_no_matches	Подходящих эмодзи нет.
+@id	ui.block_emoji_search	Поиск эмодзи
+@id	ui.choose_the_backup_folder	Выберите папку для резервных копий
+@id	ui.look_inside_title	Просмотреть содержимое «{title}»
+@id	ui.open_backups	Открыть резервные копии
+@id	ui.restore_a_copy	Восстановить копию
+@id	ui.restore_a_copy_explainer	«Восстановить копию» возвращает страницу, раздел или группу в исходный блокнот — в конец их прежнего места. Текущее содержимое не изменяется. К заголовку раздела или группы добавляется дата резервной копии.
+@id	ui.restore_a_copy_of_title	Скопировать «{title}» обратно в блокнот
+@id	ui.restore_as_a_new_notebook	Восстановить как новый блокнот
+@id	ui.choose_the_folder_for_the_task	Выберите папку для файла задачи
+@id	ui.follow_up_task	Задача для контроля
+@id	ui.follow_up_task_due	Срок
+@id	ui.follow_up_task_explainer	Задача попадает в ваш список задач как файл календарной задачи (.ics) со ссылкой на эту страницу. NoteCraft никуда не входит и ничего не отправляет. Сначала проверьте её. Страница и её теги «Задачи» не изменяются.
+@id	ui.follow_up_task_tip	Создать задачу из выделенных слов со сроком и ссылкой на эту страницу. Вы увидите её, прежде чем она куда-либо попадёт.
+@id	ui.follow_up_task_title	Задача для контроля
+@id	ui.task_due	Срок
+@id	ui.task_due_custom	Выбрать день...
+@id	ui.task_due_next_week	На следующей неделе
+@id	ui.task_due_no_date	Без даты
+@id	ui.task_due_not_a_day	Укажите день в формате год-месяц-день, например 2026-12-04, или оставьте поле пустым, если дата не нужна.
+@id	ui.task_due_this_week	На этой неделе
+@id	ui.task_due_today	Сегодня
+@id	ui.task_due_tomorrow	Завтра
+@id	ui.task_link_back	Ссылка на эту страницу
+@id	ui.task_notes	Заметки
+@id	ui.task_open_in_task_list	Открыть в списке задач
+@id	ui.task_opened_in_task_list	Задача открыта в вашем списке задач. Сохраните её там, чтобы не потерять.
+@id	ui.task_save_file	Сохранить как файл...
+@id	ui.task_saved_in_path	Файл задачи сохранён: {path}
+@id	ui.task_saved_not_opened	Файл задачи сохранён ({path}), но открыть его не удалось: {why}
+@id	ui.task_title	Задача
+@id	ui.the_line_changed_put_the_link_in_again	Строка изменилась; вставьте ссылку заново
+@id	ui.select_words_in_one_line_for_a_link	Выделите слова в пределах одной строки, чтобы создать ссылку
+@id	ui.that_address_cannot_be_used_for_a_link	Этот адрес нельзя использовать для ссылки
+@id	ui.remove_link	Удалить ссылку
+@id	ui.text_to_display	Отображаемый текст
 @id	ui.alignment	Выравнивание
 @id	ui.alignment_and_direction	Выравнивание и направление
 @id	ui.alignment_and_which_way_this_paragraph_reads	Выравнивание и направление чтения этого абзаца
@@ -72,6 +142,65 @@
 @id	ui.back_to_the_page_before_alt_left	Вернуться к предыдущей странице (Alt+Left)
 @id	ui.basic_text	Базовый текст
 @id	ui.font_size	Размер шрифта
+@id	ui.font_size_box	Размер шрифта
+@id	ui.font_family	Шрифт
+@id	ui.font_family_box	Название шрифта
+@id	ui.recent_fonts	Недавно использованные шрифты
+@id	ui.all_fonts	Все шрифты
+@id	ui.font_missing	Этот шрифт не установлен. На странице используется резервный шрифт.
+@id	ui.font_add_none	Шрифты не добавлены.
+@id	ui.script_latin	Латиница
+@id	ui.script_greek	Греческое письмо
+@id	ui.script_cyrillic	Кириллица
+@id	ui.script_arabic	Арабское письмо
+@id	ui.script_hebrew	Иврит
+@id	ui.script_devanagari	Деванагари
+@id	ui.script_thai	Тайское письмо
+@id	ui.script_han	Китайское письмо
+@id	ui.script_kana	Японское письмо
+@id	ui.script_hangul	Корейское письмо
+@id	ui.script_other	Другие системы письма
+@id	ui.add_font	Добавить шрифт…
+@id	ui.add_font_dialog_title	Выберите файлы шрифтов для добавления
+@id	ui.font_files_filter	Файлы шрифтов
+@id	ui.pick_date	Выберите дату
+@id	ui.pick_time	Выберите время
+@id	ui.am	ДП
+@id	ui.pm	ПП
+@id	ui.pick_date_and_time	Выберите дату и время
+@id	ui.there_are_no_backups_yet	В этой папке пока нет резервных копий.
+@id	ui.this_backup_has_no_sections_or_pages	В этой резервной копии нет разделов или страниц.
+@id	ui.title_as_it_was_on_when	{title} по состоянию на {when}
+@id	ui.today	Сегодня
+@id	ui.month_1	Январь
+@id	ui.month_2	Февраль
+@id	ui.month_3	Март
+@id	ui.month_4	Апрель
+@id	ui.month_5	Май
+@id	ui.month_6	Июнь
+@id	ui.month_7	Июль
+@id	ui.month_8	Август
+@id	ui.month_9	Сентябрь
+@id	ui.month_10	Октябрь
+@id	ui.month_11	Ноябрь
+@id	ui.month_12	Декабрь
+@id	ui.weekday_short_0	Вс
+@id	ui.weekday_short_1	Пн
+@id	ui.weekday_short_2	Вт
+@id	ui.weekday_short_3	Ср
+@id	ui.weekday_short_4	Чт
+@id	ui.weekday_short_5	Пт
+@id	ui.weekday_short_6	Сб
+@id	ui.loading_fonts	Загрузка шрифтов...
+@id	ui.page_on_its_way	Открытие «{page}»: её файлы ещё загружаются из синхронизируемой папки.
+@id	ui.loading_picture	Загрузка изображения...
+@id	ui.mixed	Смешанный
+@id	ui.font_catalog_unavailable	Не удалось получить список установленных шрифтов на этом устройстве.
+@id	ui.underline	Подчёркнутый
+@id	ui.subscript	Подстрочный
+@id	ui.superscript	Надстрочный
+@id	ui.inline_mark_whole_line	Это форматирование пока недоступно для такого выделения или позиции курсора. Выделите всю строку.
+@id	ui.fonts_unavailable	Не удалось загрузить эти шрифты, вместо них показаны резервные: {fonts}
 @id	ui.select_text_before_changing_font_size	Выберите текст, чтобы изменить размер шрифта.
 @id	ui.black	чёрный
 @id	ui.blue	синий
@@ -88,6 +217,7 @@
 @id	ui.cancel_import	Отменить импорт
 @id	ui.cannot_open_gridcraft_error	Не удалось открыть GridCraft: {error}
 @id	ui.cannot_open_the_table_in_gridcraft_error	Не удалось открыть таблицу в GridCraft: {error}
+@id	ui.cannot_read_the_picture_error	Не удалось прочитать изображение: {error}
 @id	ui.cannot_save_the_pasted_picture_error	Не удалось сохранить вставленное изображение: {error}
 @id	ui.cannot_write_name_error	Не удалось записать {name}: {error}
 @id	ui.cannot_write_the_drawing_error	Не удалось сохранить рисунок: {error}
@@ -127,6 +257,7 @@
 @id	ui.collapse	Свернуть
 @id	ui.collapse_all	Свернуть все
 @id	ui.collapse_subpages	Свернуть подстраницы
+@id	ui.collapse_the_ribbon_ctrl_f1	Свернуть ленту (Ctrl+F1)
 @id	ui.college	Колледж
 @id	ui.college_ruled	Правила колледжа
 @id	ui.colour	Цвет
@@ -170,6 +301,157 @@
 @id	ui.custom	пользовательский
 @id	ui.customize_quick_access_toolbar	Настроить панель быстрого доступа
 @id	ui.customize_tags	Настроить теги...
+@id	ui.customize_tags_title	Настройка тегов
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	Создавайте собственные теги, у каждого из которых есть имя, символ и цвет
+@id	ui.custom_tags_none_yet	У вас пока нет собственных тегов.
+@id	ui.custom_tags_explained	Ваши теги хранятся в настройках и работают во всех блокнотах. При переименовании тега он сохраняется на всех строках, где используется. При удалении тега эти строки остаются как есть, вместе со словом-меткой, поэтому если снова создать такой же тег, он вернётся.
+@id	ui.tag_name	Имя тега
+@id	ui.tag_symbol_for_name	Символ для {name}
+@id	ui.tag_colour_for_name	Цвет для {name}
+@id	ui.move_name_up	Переместить {name} вверх
+@id	ui.move_name_down	Переместить {name} вниз
+@id	ui.remove_name	Удалить {name}
+@id	ui.new_tag_name	Имя нового тега
+@id	ui.add_tag	Добавить тег
+@id	ui.tag_name_added	Тег {name} добавлен
+@id	ui.tag_name_removed	Тег {name} удалён; строки, где он был, сохраняют свои слова
+@id	ui.the_word_written_in_the_page	Слово, записываемое на странице
+@id	ui.could_not_save_your_tags_error	Не удалось сохранить ваши теги: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	Взять цвет у чернил на странице
+@id	ui.no_ink_here	Здесь нет чернил
+@id	ui.the_pen_takes_colour	Перо получает цвет {colour}
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	Пипетка отключена; перо не изменилось
+@id	ui.show_more_of_the_ribbon_to_the_left	Прокрутить ленту влево
+@id	ui.show_more_of_the_ribbon_to_the_right	Прокрутить ленту вправо
+@id	ui.paragraph_spacing_options	Параметры интервалов абзаца…
+@id	ui.paragraph_spacing	Интервалы абзаца
+@id	ui.space_before_points	Интервал перед (пт)
+@id	ui.space_after_points	Интервал после (пт)
+@id	ui.least_line_height_points	Высота строки, не менее (пт)
+@id	ui.spacing_mixed	Разные
+@id	ui.spacing_reset	Сбросить
+@id	ui.spacing_limits	Каждое значение — целое число пунктов от 0 до {max}. Оставьте поле пустым, чтобы сохранить текущее значение каждого абзаца.
+@id	ui.spacing_goes_on_text	Интервалы применяются к абзацу, заголовку, элементу списка или цитате
+@id	ui.paragraph_spacing_set	Интервалы абзаца заданы
+@id	ui.reading_the_onenote_files	Чтение файлов OneNote…
+@id	ui.the_import_stopped_unexpectedly	Импорт неожиданно прервался
+@id	ui.portable_export_title	Переносимый экспорт и общий доступ
+@id	ui.portable_export_explanation	Проверьте переносимую папку блокнота с выбранным содержимым, его ресурсами и связанными локальными страницами. Подготовка никогда не отправляет данные и не изменяет источник.
+@id	ui.portable_share_fallback	Системная функция «Поделиться» пока не интегрирована. Сохраните экспорт, затем поделитесь всей папкой через выбранное приложение. Локальный путь не даёт удалённого доступа. Учётная запись не требуется.
+@id	ui.portable_open_page	Откройте страницу, чтобы выбрать её, её раздел или блокнот.
+@id	ui.portable_original_formats	Формат: исходные файлы HTML / CMGFM без преобразования. Это снимок для экспорта, а не «Сохранить копию» или печать. Экспорт в OneNote и PDF здесь недоступен.
+@id	ui.portable_download_destination	Место назначения: папка загрузок вашего браузера. Проверенные файлы будут упакованы в ZIP. Распакуйте всю папку, прежде чем открывать её в NoteCraft.
+@id	ui.portable_destination	Папка назначения экспорта
+@id	ui.portable_no_overwrite	Создаётся новая папка экспорта. Существующие файлы никогда не перезаписываются. Сохранённые версии, корзины и шаблоны не включаются.
+@id	ui.portable_review	Проверить экспорт
+@id	ui.portable_cancel	Отменить экспорт
+@id	ui.portable_review_summary	{title} | Страниц: {pages} | Файлов: {files} | Байт: {bytes}
+@id	ui.portable_dependencies	Включено связанное содержимое за пределами выбранной области. Проверьте эти дополнительные файлы перед экспортом:
+@id	ui.portable_external_links	Внешние ссылки сохраняются. Их содержимое не загружается и может потребовать подключения к сети или другого приложения:
+@id	ui.portable_included_files	Включённые файлы
+@id	ui.portable_page_contents	Предпросмотр текста страницы
+@id	ui.portable_review_snapshot	Для записи используется этот проверенный снимок, включая несохранённый текст страницы. Проверьте снова, чтобы включить последующие правки. Передавайте все экспортированные файлы вместе.
+@id	ui.portable_write	Записать проверенный экспорт
+@id	ui.portable_download_ready	Проверенный архив передан браузеру для загрузки.
+@id	ui.portable_saved	Экспорт сохранён в {path}
+@id	ui.portable_no_snapshot	Проверьте экспорт перед записью.
+@id	ui.portable_send_hint	Проверить переносимую копию этой страницы, прежде чем поделиться ею
+@id	ui.ink_help_2	Справка по\nчернилам
+@id	ui.ink_help_tip	Открыть страницу о рукописном вводе и рисовании в приветственном блокноте
+@id	ui.ink_help_missing	Справка по рисованию находится в приветственном блокноте, который не открыт. Добавьте его снова из окна первого запуска или откройте его папку через Файл > Открыть.
+@id	ui.online_video_2	Видео из\nинтернета
+@id	ui.online_video_tip	Вставить на страницу ссылку на видео в интернете
+@id	ui.online_video_title	Видео из интернета
+@id	ui.online_video_address	Адрес видео
+@id	ui.online_video_line	Видео ({site}): {address}
+@id	ui.online_video_explain	Страница хранит ссылку. Ничего не загружается, пока вы не нажмёте на неё; затем она откроется в браузере.
+@id	ui.online_video_bad_address	Вставьте адрес видео в интернете, начинающийся с https://
+@id	ui.online_video_inserted	Ссылка на видео добавлена.
+@id	ui.ruler_2	Линейка
+@id	ui.ruler_tip	Положить на страницу линейку: чернила, нарисованные вдоль её края, получаются прямыми. Перетащите линейку, чтобы переместить её, перетащите круглый маркер, чтобы повернуть, или нажимайте [ и ] (с Shift — на 15 градусов). Нажмите ещё раз, чтобы убрать её.
+@id	ui.reader_focus_off	Выкл.
+@id	ui.reader_focus_one	1 строка
+@id	ui.reader_focus_three	3 строки
+@id	ui.reader_focus_five	5 строк
+@id	ui.reader_picture_without_description	Изображение (без описания)
+@id	ui.reader_picture_alt	Изображение: {alt}
+@id	ui.reader_handwriting_not_shown	На этой странице есть рукописный текст, который не отображается в режиме чтения. Закройте режим чтения, чтобы увидеть его.
+@id	ui.reader_text_size	Размер текста
+@id	ui.reader_smaller	Меньше
+@id	ui.reader_larger	Больше
+@id	ui.reader_smaller_text	Уменьшить текст
+@id	ui.reader_larger_text	Увеличить текст
+@id	ui.reader_line_spacing	Межстрочный интервал
+@id	ui.reader_less	Меньше
+@id	ui.reader_more	Больше
+@id	ui.reader_less_space	Уменьшить расстояние между строками
+@id	ui.reader_more_space	Увеличить расстояние между строками
+@id	ui.reader_line_focus	Фокус на строках
+@id	ui.reader_close	Закрыть
+@id	ui.reader_close_tip	Вернуться к странице (Escape)
+@id	ui.reader_read_aloud_not_available	Стрелки вверх и вниз перемещают фокус на строках. Чтение вслух пока не реализовано: у NoteCraft нет службы речи ни на одной платформе.
+@id	ui.immersive_reader_tip	Читать страницу крупным простым шрифтом с фокусом на строках. Страница не изменяется.
+@id	ui.reader_open_a_page	Откройте страницу, чтобы читать её в режиме чтения.
+@id	ui.automatic_shapes_2	Автоматические\nфигуры
+@id	ui.automatic_shapes_tip	Если включено, нарисованные от руки линия, прямоугольник, эллипс или треугольник перерисовываются ровно, когда перо отрывается от страницы. Отмена возвращает исходный рисунок.
+@id	ui.automatic_shapes_on	Автоматические фигуры включены: простые линии, прямоугольники, эллипсы и треугольники перерисовываются ровно.
+@id	ui.automatic_shapes_off	Автоматические фигуры выключены.
+@id	ui.auto_switch	Переключать инструменты пером и сенсорной панелью
+@id	ui.auto_switch_off	Автопереключение выключено: инструменты меняются только при их выборе.
+@id	ui.auto_switch_not_saved	Не удалось сохранить настройку переключения инструментов пером и сенсорной панелью: {error}
+@id	ui.auto_switch_on	Автопереключение включено: касание пером выбирает перо, а ввод текста или сенсорная панель его откладывают.
+@id	ui.auto_switch_tip	Если включено, касание страницы пером выбирает последнее использованное перо, а ввод текста или щелчок сенсорной панелью снова его откладывают.
+@id	ui.draw_with_touch	Рисование касанием
+@id	ui.draw_with_touch_off	Рисование касанием выключено: палец перемещает страницу, а рисует только перо.
+@id	ui.draw_with_touch_on	Рисование касанием включено: палец рисует выбранным инструментом.
+@id	ui.draw_with_touch_tip	Если включено, палец рисует выбранным инструментом. Если выключено, палец перемещает страницу, а рисует только перо, поэтому лежащая на экране рука не оставляет чернил.
+@id	ui.recognised_line	Нарисовано как прямая линия. Отмена возвращает исходный рисунок.
+@id	ui.recognised_rectangle	Нарисовано как прямоугольник. Отмена возвращает исходный рисунок.
+@id	ui.recognised_ellipse	Нарисовано как эллипс. Отмена возвращает исходный рисунок.
+@id	ui.recognised_triangle	Нарисовано как треугольник. Отмена возвращает исходный рисунок.
+@id	ui.ink_replay_2	Воспроизведение\nчернил
+@id	ui.ink_replay_tip	Заново нарисовать чернила страницы штрих за штрихом в том порядке, в котором они были нарисованы. Страница не изменяется.
+@id	ui.ink_replay_title	Воспроизведение чернил
+@id	ui.replay_restart	Сначала
+@id	ui.replay_previous	Предыдущий штрих
+@id	ui.replay_previous_tip	На один штрих назад
+@id	ui.replay_pause	Пауза
+@id	ui.replay_pause_tip	Пауза (Space)
+@id	ui.replay_play	Воспроизвести
+@id	ui.replay_play_tip	Воспроизвести (Space)
+@id	ui.replay_next	Следующий штрих
+@id	ui.replay_next_tip	На один штрих вперёд
+@id	ui.replay_speed	Скорость {speed}x
+@id	ui.replay_speed_tip	Изменить скорость: 0.5x, 1x, 2x, 4x
+@id	ui.replay_count	Штрихов: {shown} из {total}
+@id	ui.replay_close_tip	Остановить воспроизведение и вернуться к странице (Escape)
+@id	ui.replay_order_note	Штрихи появляются в том порядке, в котором были нарисованы, каждый с одинаковой скоростью: NoteCraft хранит порядок, а не время.
+@id	ui.replay_nothing_to_replay	На этой странице нет чернил для воспроизведения.
+@id	ui.tabs_layout_tip	Показывать разделы этого блокнота цветными вкладками над страницей. Дерево остаётся на боковой панели.
+@id	ui.tabs_layout_on	Разделы показаны вкладками над страницей.
+@id	ui.tabs_layout_off	Разделы показаны только в дереве.
+@id	ui.section_group_tab	{name} (группа)
+@id	ui.this_group_has_no_sections	В этой группе нет разделов.
+@id	ui.this_section_has_no_pages_yet	В этом разделе пока нет страниц.
+@id	ui.colour_dark_red	Тёмно-красный
+@id	ui.colour_red	Красный
+@id	ui.colour_orange	Оранжевый
+@id	ui.colour_yellow	Жёлтый
+@id	ui.colour_light_green	Светло-зелёный
+@id	ui.colour_green	Зелёный
+@id	ui.colour_light_blue	Голубой
+@id	ui.colour_blue	Синий
+@id	ui.colour_dark_blue	Тёмно-синий
+@id	ui.colour_purple	Фиолетовый
+@id	ui.colour_bright_green	Ярко-зелёный
+@id	ui.colour_turquoise	Бирюзовый
+@id	ui.colour_pink	Розовый
+@id	ui.colour_gray	Серый
+@id	ui.font_colour	Цвет шрифта
+@id	ui.font_colour_tip	Изменить цвет выделенных слов или следующего вводимого текста
+@id	ui.text_highlight_colour	Цвет выделения текста
+@id	ui.text_highlight_colour_tip	Выделить цветом выделенные слова или следующий вводимый текст
+@id	ui.automatic_colour	Авто
 @id	ui.cut	Вырезать
 @id	ui.cut_2	вырезать
 @id	ui.cut_the_selection	Вырезать выделение
@@ -189,6 +471,8 @@
 @id	ui.delete_columns_2	Удалить столбцы \n
 @id	ui.delete_ellipsis	Удалить...
 @id	ui.delete_file	Удалить файл
+@id	ui.delete_ink	Удалить чернила
+@id	ui.delete_ink_tip	Удалить выделенные чернила
 @id	ui.delete_notebook	Удалить блокнот
 @id	ui.delete_notebook_2	Удалить блокнот...
 @id	ui.delete_notebook_title_and_everything_inside_it	Удалить блокнот "{title}" и всё его содержимое?
@@ -254,6 +538,11 @@
 @id	ui.format_background_2	Фон\n
 @id	ui.format_for_this_page	Формат для этой страницы
 @id	ui.format_painter	Кисть форматирования
+@id	ui.click_in_the_words_whose_formatting_to_copy	Нажмите на слова, форматирование которых нужно скопировать
+@id	ui.pick_the_words_to_give_that_formatting	Выберите слова, к которым нужно применить это форматирование
+@id	ui.format_painter_keeps_painting_until_escape	Кисть форматирования остаётся активной до нажатия Escape
+@id	ui.format_painter_put_down	Кисть форматирования отключена
+@id	ui.format_painter_tip	Скопировать форматирование в позиции курсора и применить его к следующим выбранным словам. Дважды щёлкните, чтобы кисть оставалась активной до нажатия Escape.
 @id	ui.forward	Вперёд
 @id	ui.forward_to_the_page_after_alt_right	Перейти к следующей странице (Alt+Стрелка вправо)
 @id	ui.fountain_pen	Перьевая ручка
@@ -274,6 +563,13 @@
 @id	ui.hide_page_title	Скрыть заголовок страницы
 @id	ui.hide_the_page_source	Скрыть исходный код страницы
 @id	ui.hide_the_page_title	Скрыть заголовок страницы
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	Привязывать блоки к сетке страницы при перемещении или изменении размера. Удерживайте Alt, чтобы разместить блок свободно.
+@id	ui.snap_to_grid	Привязка к сетке
+@id	ui.sort_ascending_2	Сортировка\nпо возрастанию
+@id	ui.sort_descending_2	Сортировка\nпо убыванию
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	Отсортировать строки по столбцу курсора: от А до Я и от 1 до 9. Строка заголовка остаётся вверху.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	Отсортировать строки по столбцу курсора: от Я до А и от 9 до 1. Строка заголовка остаётся вверху.
+@id	ui.the_rows_are_already_in_that_order	Строки уже расположены в этом порядке
 @id	ui.highlight	Выделение
 @id	ui.highlighter	Маркер
 @id	ui.history	История
@@ -354,6 +650,8 @@
 @id	ui.make_subpage	Сделать подстраницей
 @id	ui.make_the_page_larger	Увеличить страницу
 @id	ui.make_the_page_smaller	Уменьшить страницу
+@id	ui.making_a_printout_of_name	Создание распечатки {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	Создание распечатки {name}: страница {done} из {total}
 @id	ui.markdown	Markdown
 @id	ui.match_case	С учётом регистра
 @id	ui.math	Математика
@@ -401,6 +699,7 @@
 @id	ui.new_notebook	Новый блокнот
 @id	ui.new_notebook_2	Новый блокнот...
 @id	ui.new_page	Новая страница
+@id	ui.new_section_button	+ Новый раздел
 @id	ui.new_page_2	Новая страница...
 @id	ui.new_page_cmd_n	Новая страница (Cmd+N)
 @id	ui.new_page_ctrl_n	Новая страница (Ctrl+N)
@@ -441,6 +740,7 @@
 @id	ui.page_locked_read_only	Страница заблокирована только для чтения
 @id	ui.page_unlocked	Страница разблокирована
 @id	ui.page_unlocked_reopen_to_edit	Страница разблокирована. Откройте её снова, чтобы редактировать.
+@id	ui.notebook_details	Сведения о блокноте
 @id	ui.notebooks_and_pages_in_their_own_columns	Блокноты и страницы в отдельных колонках
 @id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	Блокноты и разделы в одной колонке, страницы — в следующей
 @id	ui.notebooks_folder_folder	Папка блокнотов: {folder}
@@ -532,7 +832,11 @@
 @id	ui.plain	Обычный
 @id	ui.plain_text	Простой текст
 @id	ui.pressure_sensitivity_now_of_100	Чувствительность к давлению {now} из 100
+@id	ui.pressure_sensitivity_tip	Насколько перо реагирует на нажим: чем выше значение, тем больше чернил оставляет лёгкое касание
 @id	ui.pressure_sensitivity_unavailable	Чувствительность к давлению недоступна
+@id	ui.pressure_unavailable_tip_linux	Данные о нажиме пера в это окно пока не поступали. В Linux используйте графический планшет с поддержкой нажима в сеансе Wayland.
+@id	ui.pressure_unavailable_tip_other	Данные о нажиме пера в это окно пока не поступали. Используйте перо с поддержкой нажима.
+@id	ui.pressure_unavailable_tip_windows	Данные о нажиме пера в это окно пока не поступали. Используйте перо с поддержкой нажима и включённым Windows Ink.
 @id	ui.previous	Предыдущий
 @id	ui.previous_match_shift_enter	Предыдущее совпадение (Shift+Enter)
 @id	ui.printout_is_available_for_pdf_and_office_documents	Печать доступна для PDF и документов Office.
@@ -564,6 +868,12 @@
 @id	ui.removed_notebook_from_the_known_notebooks_list	Блокнот удалён из списка известных блокнотов
 @id	ui.rename	Переименовать
 @id	ui.rename_ellipsis	Переименовать...
+@id	ui.it_is_in_place_now	Теперь находится в: {place}
+@id	ui.move_or_copy_title_to	Переместить или скопировать «{title}» в:
+@id	ui.moved	Перемещено
+@id	ui.move	Переместить
+@id	ui.move_or_copy	Переместить или скопировать
+@id	ui.move_or_copy_ellipsis	Переместить или скопировать...
 @id	ui.renamed	Переименовано
 @id	ui.rendered_svg_preview	Предпросмотр отрендеренного SVG
 @id	ui.repair_icon	Восстановить значок
@@ -583,11 +893,15 @@
 @id	ui.rub_out_whatever_the_pointer_passes_over	Стереть всё, что проходит указатель
 @id	ui.rule_line_colour_not_built	Цвет линий (не встроен)
 @id	ui.ruled	В линейку
+@id	ui.save_picture_as	Сохранить изображение как...
+@id	ui.take_out_of_box	Извлечь из блока
 @id	ui.save_picture_2	Сохранить \n картинку
 @id	ui.saved	Сохранено
 @id	ui.saved_copies_of_this_page	Сохранённые копии этой страницы
+@id	ui.saved_picture_as_path	Изображение сохранено как: {path}
 @id	ui.saved_the_drawing_as_a_picture_path	Рисунок сохранён как изображение: {path}
 @id	ui.saved_time	{time} сохранён
+@id	ui.saving	Сохранение...
 @id	ui.search	Поиск
 @id	ui.search_all_pages	Искать на всех страницах
 @id	ui.section	Раздел
@@ -616,6 +930,7 @@
 @id	ui.show_the_notebooks_folder	Показать папку блокнотов
 @id	ui.show_the_page_at_100	Показать страницу в масштабе 100%
 @id	ui.show_the_page_source	Показать исходный код страницы
+@id	ui.show_the_ribbon_ctrl_f1	Показать ленту (Ctrl+F1)
 @id	ui.show_the_strokes	Показать штрихи
 @id	ui.size_kb	{size} KB
 @id	ui.size_pt	{size} pt
@@ -700,6 +1015,8 @@
 @id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	Не удалось переместить в корзину. Ничего не было удалено.
 @id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	Это не удаляет блокноты или страницы. Действие необратимо.
 @id	ui.this_file_will_be_opened_by_its_associated_application	Этот файл будет открыт в связанном приложении.
+@id	ui.this_is_the_first_page	Это первая страница
+@id	ui.this_is_the_last_page	Это последняя страница
 @id	ui.this_notebook_s_recycle_bin_is_empty	Корзина этого блокнота пуста.
 @id	ui.this_page	Эта страница
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	На этой странице разметка, которую NoteCraft ещё не редактирует, поэтому она отображается как есть.
@@ -780,14 +1097,177 @@
 @id	ui.welcome_notebook_add_yes	Да, добавить
 @id	ui.welcome_notebook_add_no	Нет, не сейчас
 @id	ui.welcome_notebook_action_failed	Не удалось обновить приветственный блокнот: {error}
+@id	ui.welcome_notebook_update_title	Обновить приветственный блокнот?
+@id	ui.welcome_notebook_update_body	В этой версии доступен новый приветственный блокнот (версия {version}). Ваша копия была изменена, поэтому обновление заменит её.
+@id	ui.welcome_notebook_update	Обновить
+@id	ui.welcome_notebook_keep_mine	Оставить мой
 @id	ui.welcome_wizard_back	Назад
 @id	ui.welcome_wizard_finish	Готово
 @id	ui.welcome_wizard_done_title	Спасибо
 @id	ui.welcome_wizard_done_body	NoteCraft готов к работе. Ваш выбор сохранён. Эта настройка появится снова только после сброса параметров.
+@id	ui.kept_in_this_tab	Хранится в этой вкладке
+@id	ui.session_only_storage_notice	Заметки только на время сеанса: изменения пропадут при перезагрузке или закрытии этой вкладки.
+@id	ui.session_storage_guard_failed	Не удалось включить предупреждение о закрытии вкладки. Скопируйте заметки, прежде чем перезагружать или закрывать эту вкладку.
+@id	ui.table_align_left	Выровнять\nвлево
+@id	ui.table_align_left_tip	Выровнять текст по левому краю ячейки
+@id	ui.table_align_center	По центру
+@id	ui.table_align_center_tip	Расположить текст по центру ячейки
+@id	ui.table_align_right	Выровнять\nвправо
+@id	ui.table_align_right_tip	Выровнять текст по правому краю ячейки
+@id	ui.table_shading	Заливка
+@id	ui.table_shading_tip	Цвет фона выбранных ячеек
+@id	ui.list_the_tagged_notes_and_go_to_them	Показать список помеченных заметок и перейти к ним
+@id	ui.tags_summary	Сводка тегов
+@id	ui.close_the_tags_summary	Закрыть сводку тегов
+@id	ui.tags_look_in	Где искать
+@id	ui.tags_scope_this_page	Эта страница
+@id	ui.tags_scope_this_section	Этот раздел
+@id	ui.tags_scope_this_notebook	Этот блокнот
+@id	ui.tags_scope_all_notebooks	Все блокноты
+@id	ui.tags_only_unchecked_to_do_items	Только невыполненные задачи
+@id	ui.refresh	Обновить
+@id	ui.look_again_for_tagged_notes	Повторить поиск помеченных заметок
+@id	ui.no_tagged_notes_here	Помеченных заметок здесь нет.
+@id	ui.tags_empty_line	(пустая строка)
+@id	ui.scroll_the_page_sideways	Прокрутить страницу по горизонтали
+@id	ui.collect_all	Собрать\nвсё
+@id	ui.collect_all_tip	Снова собрать вместе блоки и чернила, разошедшиеся по странице
+@id	ui.page_templates	Шаблоны\nстраниц
+@id	ui.page_templates_tip	Создать страницу по шаблону или сохранить эту страницу как шаблон
+@id	ui.page_templates_title	Шаблоны страниц
+@id	ui.close_the_page_templates	Закрыть шаблоны страниц
+@id	ui.page_templates_hint	Нажмите на шаблон, чтобы добавить страницу в этот раздел.
+@id	ui.add_a_page_from_this_template	Добавить страницу в этот раздел по этому шаблону
+@id	ui.no_saved_templates	Сохранённых шаблонов пока нет.
+@id	ui.save_current_page_as_a_template	Сохранить текущую страницу как шаблон:
+@id	ui.template_name	Имя шаблона
+@id	ui.save_as_template	Сохранить как шаблон
+@id	ui.page_from_template	Новая страница по шаблону «{name}»
+@id	ui.saved_as_template	Эта страница сохранена как шаблон «{name}»
+@id	ui.open_a_section_first_for_a_template	Сначала откройте раздел: новая страница будет добавлена в него
 @id	ui.update_prompt.available	Доступна {app} {version} с новыми функциями и исправлениями.
 @id	ui.check_for_updates_hint	Проверяет GitHub на более новую версию при каждом запуске NoteCraft и при нажатии «Проверить обновления». Загрузка и установка начинаются только после нажатия «Обновить и перезапустить».
 @id	ui.update_check_off_at_start	Не проверять обновления при запуске
 @id	ui.update_check_not_saved	Не удалось сохранить настройку обновлений: {error}
+@id	ui.open_the_releases_page	Открыть страницу выпусков
+@id	ui.update_checking	Поиск новой версии…
+@id	ui.update_up_to_date	У вас актуальная версия NoteCraft. Последний выпуск — {version}.
+@id	ui.update_downloading_of	Загрузка NoteCraft {version}: {done} из {total} МБ…
+@id	ui.update_downloading	Загрузка NoteCraft {version}: {done} МБ…
+@id	ui.update_verifying	Проверка загруженного NoteCraft {version} по опубликованной контрольной сумме…
+@id	ui.update_restarting	NoteCraft {version} готов к установке. NoteCraft закроется, чтобы установить его, и запустится снова.
+@id	ui.update_handed	NoteCraft {version} загружен и открыт в системной программе установки.
+@id	ui.update_manual	Вышел NoteCraft {version}, но на этом компьютере его нельзя установить отсюда. Загрузите его со страницы выпусков.
+@id	ui.update_manual_this_build	Эта сборка не может устанавливать обновления сама. Новейшая версия доступна на странице выпусков.
+@id	ui.update_failed	Не удалось выполнить обновление: {reason}
+@id	ui.panning_hand_2	Инструмент\n«Рука»
+@id	ui.drag_to_move_around_the_page	Перетаскивайте, чтобы перемещаться по странице
+@id	ui.insert_table	Вставить таблицу
+@id	ui.insert_table_2	Вставить таблицу…
+@id	ui.number_of_columns	Число столбцов
+@id	ui.number_of_rows	Число строк
+@id	ui.table_size_limits	Столбцов: от 1 до {columns}. Строк: от 1 до {rows}.
+@id	ui.delete_table_2	Удалить\nтаблицу
+@id	ui.take_the_whole_table_out	Удалить всю таблицу
+@id	ui.put_the_caret_in_a_table_first	Сначала поставьте курсор в таблицу
+@id	ui.deleted_the_table	Таблица удалена
+@id	ui.align_left_ctrl_l	Выровнять по левому краю (Ctrl+L)
+@id	ui.center	По центру
+@id	ui.align_right_ctrl_r	Выровнять по правому краю (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	Выравнивание применяется к абзацу или заголовку
+@id	ui.the_paragraph_follows_its_words_again	Абзац снова выровнен по направлению чтения его слов
+@id	ui.aligned_left	Выровнено по левому краю
+@id	ui.centred	Выровнено по центру
+@id	ui.aligned_right	Выровнено по правому краю
+@id	ui.point_at_the_page_without_drawing_on_it	Указывать на страницу, не рисуя на ней
+@id	ui.laser_pointer_put_down	Лазерная указка отключена
+@id	ui.rule_line_colour	Цвет линий
+@id	ui.automatic_rule_lines	Автоматические линии
+@id	ui.the_lines_are_colour	Линии страницы — {colour}
+@id	ui.the_lines_are_the_theme_s_own_colour	Линии страницы в цвете темы
+@id	ui.colour_lines	Линии: {colour}
+@id	ui.rotate_right_90	Повернуть вправо на 90°
+@id	ui.rotate_left_90	Повернуть влево на 90°
+@id	ui.flip_horizontal	Отразить по горизонтали
+@id	ui.flip_vertical	Отразить по вертикали
+@id	ui.this_picture_cannot_be_turned_here	Это изображение нельзя повернуть или отразить
+@id	ui.rotated_the_picture	Изображение повёрнуто
+@id	ui.flipped_the_picture	Изображение отражено
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	Изображение повёрнуто. Чернила на странице остаются на месте
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	Изображение отражено. Чернила на странице остаются на месте
+@id	ui.save_a_copy	Сохранить копию
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	Сначала откройте страницу: «Сохранить копию» копирует её, её раздел или её блокнот.
+@id	ui.what_to_copy	Что копировать
+@id	ui.this_section	Этот раздел
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	Копировать в эту папку
+@id	ui.folder	Папка
+@id	ui.choose	Выбрать…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	Копия — это отдельная папка с файлами страниц, изображениями и чернилами, но без сохранённых версий и корзины. Оригинал остаётся открытым и не изменяется.
+@id	ui.saved_a_copy_in_path	Копия сохранена в {path}
+@id	ui.could_not_save_the_copy_why	Не удалось сохранить копию: {why}
+@id	ui.choose_the_folder_for_the_copy	Выберите папку для копии
+@id	ui.this_notebook	Этот блокнот
+@id	ui.save_the_copy	Сохранить копию
+@id	ui.next_unread_2	Следующая\nнепрочитанная
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	Перейти к следующей странице, изменённой с момента последнего прочтения
+@id	ui.mark_as_read_2	Отметить как\nпрочитанное
+@id	ui.mark_as_unread_2	Отметить как\nнепрочитанное
+@id	ui.mark_this_page_as_read	Отметить эту страницу как прочитанную
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	Отметить эту страницу как непрочитанную, чтобы вернуться к ней позже
+@id	ui.there_are_no_unread_pages	Непрочитанных страниц нет.
+@id	ui.marked_as_read	Отмечено как прочитанное
+@id	ui.marked_as_unread	Отмечено как непрочитанное
+@id	ui.title_unread	{title}, не прочитано
+@id	ui.recent_edits_2	Последние\nизменения
+@id	ui.see_the_pages_changed_lately	Просмотреть недавно изменённые страницы
+@id	ui.recent_edits	Последние изменения
+@id	ui.all_open_notebooks	Все открытые блокноты
+@id	ui.filter_by_title_section_or_notebook	Фильтр по заголовку, разделу или блокноту
+@id	ui.no_pages_were_changed_in_this_time	За этот период страницы не изменялись.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	Эта страница не хранит собственное время: указано время последнего изменения её файла.
+@id	ui.last_7_days	Последние 7 дней
+@id	ui.last_30_days	Последние 30 дней
+@id	ui.all_time	За всё время
+@id	ui.untitled_page	Страница без названия
+@id	ui.place_separator	›
+@id	ui.filter	Фильтр
+@id	ui.version_saved_when	Версия сохранена {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	Более старая версия, только для чтения. Страница не изменится, пока вы не восстановите эту версию.
+@id	ui.this_version	Эта версия
+@id	ui.compare_with_the_page	Сравнить со страницей
+@id	ui.page_version_comparison_truncated	Сравниваются только первые 4000 непустых строк каждой версии. Ниже могут быть другие изменения.
+@id	ui.this_version_has_the_same_words_as_the_page	Текст этой версии совпадает с текстом страницы.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	Строки, отмеченные −, есть только в этой версии; строки, отмеченные +, есть только в текущей странице.
+@id	ui.restore_this_version	Восстановить эту версию
+@id	ui.back_to_the_list	Назад к списку
+@id	ui.preview	Предпросмотр
+@id	ui.cannot_open_that_version_error	Не удалось открыть эту версию: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	Лист, для которого предназначена страница: размер, ориентация и поля
+@id	ui.size	Размер
+@id	ui.auto_the_page_grows_with_what_is_on_it	Авто (страница растёт вместе с содержимым)
+@id	ui.custom_size	Особый размер
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	У страницы с размером «Авто» нет границ. Выберите размер, чтобы увидеть лист и его поля.
+@id	ui.width_mm	Ширина (мм)
+@id	ui.height_mm	Высота (мм)
+@id	ui.orientation	Ориентация
+@id	ui.portrait	Книжная
+@id	ui.landscape	Альбомная
+@id	ui.margins_mm	Поля (мм)
+@id	ui.top_margin_mm	Верхнее
+@id	ui.bottom_margin_mm	Нижнее
+@id	ui.left_margin_mm	Левое
+@id	ui.right_margin_mm	Правое
+@id	ui.restore_default_margins	Восстановить поля по умолчанию
+@id	ui.the_page_is_written_on_size_turn	Страница рассчитана на {size}, {turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	Размер страницы — «Авто»: она растёт вместе с содержимым
+@id	ui.paper_letter	Формат Letter
+@id	ui.paper_legal	Формат Legal
+@id	ui.paper_tabloid	Формат Tabloid
+@id	ui.paper_executive	Формат Executive
+@id	ui.index_card_3_x_5_in	Карточка (3 x 5 дюймов)
+@id	ui.index_card_4_x_6_in	Карточка (4 x 6 дюймов)
+@id	ui.index_card_5_x_8_in	Карточка (5 x 8 дюймов)
 @id	ui.update_prompt.newest_available	{app} {version} — самая новая доступная версия.
 @id	ui.update_prompt.by_developer	от {developer}
 @id	ui.update_prompt.version_change	с v{from} на {to}
@@ -801,15 +1281,592 @@
 @id	ui.update_prompt.update_and_restart	Обновить и перезапустить
 @id	ui.update_prompt.downloading	Загрузка и установка обновления…
 @id	ui.update_prompt.close	Закрыть
+@id	ui.appearance_and_language	Внешний вид и язык
+@id	ui.notebook_storage	Хранилище блокнотов
+@id	ui.local_notebook	Локальный блокнот
+@id	ui.expand_navigation_node	Развернуть {title}
+@id	ui.collapse_navigation_node	Свернуть {title}
+@id	ui.find_in_current_note	Найти в текущей заметке
+@id	ui.find_on_this_page	Найти на этой странице
+@id	ui.search_prompt	Введите текст для поиска заметок.
+@id	ui.copy_text_from_picture	Копировать текст из изображения
+@id	ui.copy_text_from_this_printout_page	Копировать текст с этой страницы распечатки
+@id	ui.copy_text_from_all_printout_pages	Копировать текст со всех страниц распечатки
+@id	ui.copy_text	Копировать текст
+@id	ui.choose_the_models_folder	Выберите папку моделей
+@id	ui.picture_text_reading	Чтение текста на изображении...
+@id	ui.picture_text_reading_page_of	Чтение текста страницы {done} из {total}...
+@id	ui.picture_text_review	Проверьте текст, при необходимости исправьте его, затем скопируйте.
+@id	ui.picture_text_none_found	На этом изображении текст не найден.
+@id	ui.picture_text_none_in_printout	В этой распечатке текст не найден.
+@id	ui.picture_text_not_set_up	Распознавание текста не настроено. Оно выполняется на этом компьютере с помощью двух файлов моделей: text-detection.onnx и text-recognition.onnx. Выберите папку, в которой они находятся. Ничего не загружается в сеть.
+@id	ui.picture_text_failed	Не удалось прочитать текст: {error}
+@id	ui.picture_text_reading_stopped	чтение остановилось, не завершившись
+@id	ui.picture_text_language	Распознаёт печатный текст на латинице, например на английском, французском или испанском. Ваши изображения не изменяются.
+@id	ui.picture_text_copied	Текст скопирован в буфер обмена.
+@id	ui.picture_text_models_folder_incomplete	В этой папке нет файлов text-detection.onnx и text-recognition.onnx.
+@id	ui.image_text_detect	Распознать текст
+@id	ui.image_text_hide	Скрыть распознанный текст
+@id	ui.image_text_none_yet	Текст с этого изображения ещё не прочитан.
+@id	ui.image_text_models_not_set	Сначала настройте модели распознавания текста: выберите папку моделей OCR в разделе «Копировать текст из изображения».
+@id	ui.image_text_detect_first	Сначала прочитайте текст: выберите «Распознать текст» для этого изображения.
+@id	ui.save_ocr_file	Сохранить этот файл OCR
+@id	ui.image_text_convert_text	Преобразовать в текст
+@id	ui.image_text_convert_equation	Преобразовать в уравнение
+@id	ui.image_text_convert_permanent	(!) Преобразовать навсегда
+@id	ui.image_text_why_page_format	Требуется решение о формате страницы: страница пока не хранит преобразованный текст.
+@id	ui.image_text_why_equation_model	Требуется модель формул: она ещё не выбрана.
+@id	ui.choose_the_ocr_models_folder	Выберите папку с моделями распознавания текста
+@id	ui.picture_text_copy_failed	Не удалось поместить текст в буфер обмена: {error}
+@id	ui.print	Печать
+@id	ui.print_what	Что печатать
+@id	ui.print_this_page	Эту страницу
+@id	ui.print_this_section	Все страницы этого раздела
+@id	ui.print_paper	Бумага
+@id	ui.print_portrait	Книжная
+@id	ui.print_landscape	Альбомная
+@id	ui.print_margins_mm	Поля (мм)
+@id	ui.print_top	Верхнее
+@id	ui.print_right	Правое
+@id	ui.print_bottom	Нижнее
+@id	ui.print_left	Левое
+@id	ui.print_fit_width	По ширине бумаги
+@id	ui.print_printer	Принтер
+@id	ui.print_default_printer	Принтер по умолчанию
+@id	ui.print_no_printers	Принтеры не найдены. Вы по-прежнему можете сохранить PDF.
+@id	ui.print_copies	Копии
+@id	ui.print_drawing	Разметка страницы...
+@id	ui.print_drawing_page_of	Разметка страницы {done} из {total}...
+@id	ui.print_drawing_stopped	разметка остановилась, не завершившись
+@id	ui.print_failed	Не удалось разметить страницу: {error}
+@id	ui.print_preview	Предварительный просмотр
+@id	ui.print_previous_sheet	Предыдущий лист
+@id	ui.print_next_sheet	Следующий лист
+@id	ui.print_sheet_of	Лист {sheet} из {total}
+@id	ui.print_cut_off	Заметка шире бумаги. Всё, что выходит за правое поле, не печатается. Включите «По ширине бумаги», чтобы напечатать её целиком.
+@id	ui.print_send	Печать
+@id	ui.print_sending	Отправка на принтер...
+@id	ui.print_sent	Отправлено на принтер.
+@id	ui.print_send_failed	Принтер не принял задание: {error}
+@id	ui.print_save_as_pdf	Сохранить как PDF
+@id	ui.print_saved_pdf	PDF сохранён как {path}.
+@id	ui.print_could_not_save_pdf	Не удалось сохранить PDF: {error}
+@id	ui.print_save_first	Не удалось сохранить страницу, поэтому она не напечатана.
+@id	ui.print_default_printer_named	Принтер по умолчанию ({name})
+@id	ui.print_finding_printers	Поиск принтеров...
+@id	ui.print_sides	Стороны
+@id	ui.print_sides_as_set	Как настроено в принтере
+@id	ui.print_one_sided	Односторонняя
+@id	ui.print_two_sided_long_edge	Двусторонняя, по длинному краю
+@id	ui.print_two_sided_short_edge	Двусторонняя, по короткому краю
+@id	ui.print_fit_printer_paper	Уменьшить под бумагу принтера, если такого размера нет
+@id	ui.print_sending_sheet_of	Отправка листа {sheet} из {total} на принтер...
+@id	ui.print_job_stopped	задание печати остановилось, не завершившись
+@id	ui.zoom_out_tip	Уменьшить страницу (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	Увеличить страницу (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	Текущий масштаб страницы; выберите другой
+@id	ui.page_colour_tip	Цвет фона этой страницы
+@id	ui.rule_lines	Линии
+@id	ui.custom_paper_mm	Особый, {w} x {h} мм
+@id	ui.full_page_off_tip	Развернуть страницу на всё окно (F11). Страница не меняется; скрываются только блокноты и страницы.
+@id	ui.full_page_on_tip	Вернуть блокноты и страницы (F11)
+@id	ui.zoom_level	Масштаб
+@id	ui.modify_named_tool	Изменить {tool}
+@id	ui.thickness_now	Толщина: {size}
+@id	ui.colour_now	Цвет: {colour}
+@id	ui.delete_tool_confirm	Убрать этот инструмент с панели? Его штрихи на страницах останутся.
+@id	ui.keep_tool	Оставить инструмент
+@id	ui.keep_tool_tip	Оставить инструмент на панели
+@id	ui.delete_tool_ellipsis	Удалить инструмент...
+@id	ui.pressure_why	Почему?
+@id	ui.pressure_on	Нажим включён
+@id	ui.pressure_off	Нажим выключен
+@id	ui.dark_grey	тёмно-серый
+@id	ui.mid_grey	серый
+@id	ui.light_grey	светло-серый
+@id	ui.pale_grey	бледно-серый
+@id	ui.white	белый
+@id	ui.dark_red	тёмно-красный
+@id	ui.amber	янтарный
+@id	ui.pale_yellow	бледно-жёлтый
+@id	ui.dark_green	тёмно-зелёный
+@id	ui.light_green	светло-зелёный
+@id	ui.teal	бирюзовый
+@id	ui.aqua	цвет морской волны
+@id	ui.navy	тёмно-синий
+@id	ui.sky_blue	небесно-голубой
+@id	ui.light_blue	голубой
+@id	ui.violet	фиолетовый
+@id	ui.plum	сливовый
+@id	ui.pink	розовый
+@id	ui.light_pink	светло-розовый
+@id	ui.brown	коричневый
+@id	ui.tan	песочный
+@id	ui.orange_2	оранжевый
+@id	ui.purple_2	пурпурный
+@id	ui.magenta_2	маджента
+@id	ui.current_page	Текущая страница
+@id	ui.saved_version	Сохранённая версия
+@id	ui.saved_when	Сохранено {when}
+@id	ui.the_page_as_it_is_now	Страница в текущем виде
+@id	ui.current_page_explainer	Это страница в текущем виде. Выберите сохранённую версию в списке, чтобы просмотреть её здесь и сравнить со страницей.
+@id	ui.saved_version_when	Сохранённая версия, {when}
+@id	ui.return_to_page	Вернуться к странице
+@id	ui.stamp_tip_example	{what}. Вставляет: {example}
+@id	ui.date_and_time	Дата и время
+@id	ui.this_picture	Это изображение
+@id	ui.select_note_container	Выделить контейнер заметки
+@id	ui.this_box	Этот блок
+@id	ui.lock_page_named	Заблокировать «{title}» только для чтения
+@id	ui.unlock_page_named	Разблокировать «{title}»
+@id	ui.name_options	Параметры: {name}
+@id	ui.insert_a_picture_from	Вставить изображение из
+@id	ui.start_from_an_equation	Начать с уравнения
+@id	ui.font_mixed_tip	Выделенные слова используют несколько шрифтов или размеров
+@id	ui.font_default_tip	Используются шрифт и размер страницы
+@id	ui.paragraph_row	Абзац
+@id	ui.add_the_first_page	Добавить первую страницу
+@id	ui.the_page_title_is_hidden	Заголовок страницы скрыт. Отключите «Вид > Скрыть заголовок страницы», чтобы показать его.
+@id	ui.notebooks_switch	Переключить блокнот
+@id	ui.notebooks_switch_hint	Стрелки вверх и вниз — выбор, Enter — открыть, Escape — остаться.
+@id	ui.copy_link_to_notebook	Копировать ссылку на блокнот
+@id	ui.copy_link_to_section_group	Копировать ссылку на группу разделов
+@id	ui.copy_link_to_section	Копировать ссылку на раздел
+@id	ui.paste_options	Параметры вставки
+@id	ui.keep_source_formatting	Сохранить исходное форматирование
+@id	ui.keep_text_only	Сохранить только текст
+@id	ui.pasted_as_text	Вставлено как текст
+@id	ui.it_is_at_the_top_of_its_box	Элемент уже находится вверху своего блока.
+@id	ui.it_is_at_the_bottom_of_its_box	Элемент уже находится внизу своего блока.
+@id	ui.page_cut_paste_it	«{title}» вырезана. Вставьте её на страницу или в раздел.
+@id	ui.page_copied_paste_it	«{title}» скопирована. Вставьте её на страницу или в раздел.
+@id	ui.the_page_held_is_no_longer_there	Вырезанная или скопированная страница больше не существует.
+@id	ui.a_page_cannot_go_inside_itself	Страницу нельзя вставить внутрь неё самой.
+@id	ui.paste_page	Вставить страницу
+@id	ui.the_copy_is_last_in_the_section	Копия создана в конце раздела: её не удалось поместить после той страницы.
+@id	ui.this_section_group	Эта группа разделов
+@id	ui.this_section_group_name	Эта группа разделов ({name})
+@id	ui.sort_by	Сортировать по
+@id	ui.sort_best_match	Лучшему совпадению
+@id	ui.sort_page_title	Заголовку страницы
+@id	ui.sort_recently_changed	Дате изменения
+@id	ui.the_note_container_is_selected	Контейнер заметки выделен. Повторное нажатие Ctrl+A выделяет всю страницу.
+@id	ui.the_whole_page_is_selected	Выделена вся страница.
+@id	ui.this_page_has_one_note_container	На этой странице один контейнер заметки.
+@id	ui.this_is_the_last_note_container	Это последний контейнер заметки на странице.
+@id	ui.this_is_the_first_note_container	Это первый контейнер заметки на странице.
+@id	ui.that_note_container_has_nothing_to_write_in	В этом контейнере заметки некуда вводить текст.
+@id	ui.print_the_page_ctrl_p	Напечатать страницу (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	Посмотреть, как страница будет напечатана
+@id	ui.tags_group_by	Группировать по
+@id	ui.tags_group_tag_name	Имени тега
+@id	ui.tags_group_section	Разделу
+@id	ui.tags_group_page	Странице
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	Создать страницу сводки
+@id	ui.create_summary_page_hint	Записать перечисленные здесь строки на новую страницу в этом разделе, каждую со ссылкой на её страницу
+@id	ui.open_a_section_for_the_summary_page	Сначала откройте раздел: в нём будет создана страница сводки.
+@id	ui.tags_summary_page_title	Сводка тегов
+@id	ui.summary_page_created	Страница сводки создана, у каждой строки есть ссылка на её страницу.
+@id	ui.up_to_name	Вверх: {name}
+@id	ui.this_section_group_has_no_sections_yet	В этой группе разделов пока нет разделов.
+@id	ui.no_sections_in_this_group_yet	В этой группе пока нет разделов.
+@id	ui.add_the_first_section	Добавить первый раздел
+@id	ui.page_list_on_right	Список страниц справа
+@id	ui.page_list_on_right_tip	В режиме вкладок показывать список страниц справа от страницы, а не слева
+@id	ui.page_list_on_the_right	Список страниц находится справа от страницы.
+@id	ui.page_list_on_the_left	Список страниц находится слева от страницы.
+@id	ui.quick_notes	Быстрые заметки
+@id	ui.quick_notes_row_hint	Раздел, в котором хранятся ваши быстрые заметки
+@id	ui.no_quick_notes_yet	Быстрых заметок пока нет. Созданные вами быстрые заметки хранятся здесь.
+@id	ui.quick_notes_section	Раздел быстрых заметок
+@id	ui.quick_notes_notebook	Блокнот «Быстрые заметки»
+@id	ui.quick_notes_go_to	Новые быстрые заметки сохраняются в {place}.
+@id	ui.quick_notes_go_to_the_default	Новые быстрые заметки сохраняются в блокнот «Быстрые заметки».
+@id	ui.quick_notes_section_missing	Раздел, выбранный для быстрых заметок, больше не существует. Выберите другой в разделе «Файл > Параметры».
+@id	ui.quick_notes_section_hint	Уже созданные быстрые заметки остаются там, где были сохранены.
+@id	ui.quick_notes_need_a_section	Быстрые заметки сохраняются в раздел: выберите один из перечисленных разделов.
+@id	ui.open_quick_notes	Открыть быстрые заметки
+@id	ui.always_use_a_template	Всегда использовать шаблон
+@id	ui.no_default_template	Без шаблона: пустые страницы
+@id	ui.section_template_missing_short	Шаблон, которого больше нет
+@id	ui.template_for_new_pages	Шаблон для новых страниц в этом разделе
+@id	ui.always_use_a_template_hint	«Добавить страницу» и Ctrl+N создают здесь страницы по этому шаблону. Страницы, уже находящиеся в разделе, не изменяются.
+@id	ui.section_template_is_gone	Новая страница: шаблона, по которому этот раздел создаёт страницы, больше нет, поэтому страница пустая.
+@id	ui.new_pages_here_start_from	Новые страницы в этом разделе создаются по шаблону «{name}».
+@id	ui.new_pages_here_start_blank	Новые страницы в этом разделе создаются пустыми.
+@id	ui.pages_picked	Выбрано страниц: {count}. «Переместить или скопировать» обрабатывает их вместе; обычный щелчок снимает выбор.
+@id	ui.no_pages_picked	Страницы не выбраны.
+@id	ui.move_or_copy_pages_to	Переместить или скопировать выбранные страницы ({count}) в:
+@id	ui.pages_moved	Перемещено страниц: {count}.
+@id	ui.pages_copied	Скопировано страниц: {count}.
+@id	ui.or_link_to_a_place_in_your_notebooks	Или создайте ссылку на место в ваших блокнотах:
+@id	ui.find_a_notebook_section_or_page	Найти блокнот, раздел или страницу
+@id	ui.more_places_type_to_narrow	Есть и другие места: введите имя подробнее, чтобы сузить список.
+@id	ui.no_place_has_those_words	Ни один блокнот, раздел или страница не содержит этих слов.
+@id	ui.pin_results	Закрепить результаты
+@id	ui.pin_results_hint	Держать эти результаты рядом со страницей, пока вы их открываете
+@id	ui.search_results	Результаты поиска
+@id	ui.close_the_pinned_results	Закрыть закреплённые результаты
+@id	ui.pinned_results_about	«{query}» в {scope}: найдено {count}
+@id	ui.image_text_read_failed	Не удалось прочитать текст изображений. Повторите попытку.
+@id	ui.eraser_stroke	Ластик для штрихов
+@id	ui.eraser_small	Маленький ластик
+@id	ui.eraser_medium	Средний ластик
+@id	ui.eraser_large	Большой ластик
+@id	ui.eraser_now	Ластик: {eraser}
+@id	ui.eraser_options	Параметры ластика
+@id	ui.eraser_chosen	Выбран: {eraser}.
+@id	ui.rotate_ink	Повернуть
+@id	ui.rotate_ink_tip	Повернуть или отразить выделенные чернила
+@id	ui.ink_restyled	Выделенные чернила теперь используют выбранное перо.
+@id	ui.ink_turned	Выделенные чернила повёрнуты.
+@id	ui.group	Группировать
+@id	ui.group_tip	Объединить выделенные блоки и чернила в группу, которая выделяется и перемещается как единое целое
+@id	ui.grouped	Сгруппировано: выделение одного элемента выделяет их все.
+@id	ui.pick_up_two_things_to_group	Выделите два или более блоков или штрихов, чтобы сгруппировать их.
+@id	ui.ungroup	Разгруппировать
+@id	ui.ungroup_tip	Вывести выделенное из группы, чтобы каждую часть снова можно было выделять отдельно
+@id	ui.ungrouped	Элементы больше не сгруппированы.
+@id	ui.pick_up_ink_first	Сначала выделите чернила с помощью инструмента «Выбрать» или «Выбор петлёй».
+@id	ui.new_docked_window	Новое закреплённое окно
+@id	ui.new_docked_window_tip	Открыть эту страницу во втором окне, закреплённом сбоку экрана, оставив это окно как есть
+@id	ui.merge_into_another_section	Объединить с другим разделом…
+@id	ui.merge_section	Объединить раздел
+@id	ui.merge_section_into	Объединить страницы раздела {title} с:
+@id	ui.merge_section_note	Они будут добавлены после имеющихся там страниц в своём порядке, а раздел {title} затем будет удалён. Его копия в прежнем виде попадёт в корзину.
+@id	ui.section_merged	Раздел {title} объединён с {place}. Перемещено страниц: {count}.
+@id	ui.find_no_matches	На этой странице совпадений нет
+@id	ui.find_count	{current} из {count}
+@id	ui.find_on_page_hint	Искомые слова
+@id	ui.find_on_page_field	Найти на странице:
+@id	ui.find_previous	Предыдущее совпадение
+@id	ui.find_previous_tip	Предыдущее найденное место (Shift+F3)
+@id	ui.find_next	Следующее совпадение
+@id	ui.find_next_tip	Следующее найденное место (F3)
+@id	ui.find_close	Закрыть поиск
+@id	ui.find_close_tip	Закрыть панель поиска и вернуться к странице (Escape)
+@id	ui.discard_ocr_edits	Отменить несохранённые правки этого файла OCR
+@id	ui.image_text_why_web	Чтение текста с изображений пока недоступно в браузерной версии.
+@id	ui.ribbon_display_options	Параметры отображения ленты
+@id	ui.ribbon_more_commands	Другие команды
+@id	ui.classic_ribbon	Классическая лента
+@id	ui.simplified_ribbon	Упрощённая лента
+@id	ui.full_screen_mode	Полноэкранный режим
+@id	ui.show_tabs_only	Показывать только вкладки
+@id	ui.always_show_ribbon	Всегда показывать ленту
+@id	ui.hide_quick_access_toolbar	Скрыть панель быстрого доступа
+@id	ui.show_quick_access_toolbar	Показать панель быстрого доступа
+@id	ui.merge_formatting	Объединить форматирование
+@id	ui.pasted_merged	Вставлено со шрифтами и цветами страницы.
+@id	ui.version_words_only	только текст
+@id	ui.version_with_files	чернила и файлы: {count}
+@id	ui.scratch_out	Стирать чернила зачёркиванием
+@id	ui.scratch_out_tip	Быстро зачеркните нарисованные чернила движениями вперёд-назад, чтобы стереть их. Каракули не поверх чернил или не похожие явно на зачёркивание остаются чернилами.
+@id	ui.centre_the_page	Центрировать страницу
+@id	ui.centre_the_page_tip	В широком окне страница располагается посередине. Отключите, чтобы она начиналась у левого края. Страница с заданным размером бумаги остаётся по центру.
+@id	ui.fit_the_date_box	Подгонять блок даты
+@id	ui.fit_the_date_box_tip	Блок даты новой страницы имеет высоту своей даты, как любой другой блок, а не двадцать пустых строк. Нажмите под ним, чтобы начать новый блок.
+@id	ui.outline_new_boxes	Показывать контур новых блоков
+@id	ui.outline_new_boxes_tip	Щелчок по бумаге сразу показывает края и маркер нового блока. Отключите, чтобы до начала ввода видеть только курсор.
+@id	ui.scratch_out_on	Теперь зачёркивание чернил стирает их.
+@id	ui.scratch_out_off	Теперь зачёркивание — это обычные чернила.
+@id	ui.change_page_date	Изменить дату и время…
+@id	ui.page_date_title	Дата и время
+@id	ui.page_date_show_date	Показывать дату
+@id	ui.page_date_show_time	Показывать время
+@id	ui.page_date_day	День
+@id	ui.page_date_month	Месяц
+@id	ui.page_date_year	Год
+@id	ui.page_date_hour	Час
+@id	ui.page_date_minute	Минута
+@id	ui.page_date_none	Ничего: строка под заголовком будет удалена.
+@id	ui.page_date_removed	Дата и время под заголовком удалены.
+@id	ui.page_date_changed	Дата и время под заголовком изменены.
+@id	ui.the_page_changed_try_again	Страница изменилась; повторите попытку.
+@id	ui.review	Рецензирование
+@id	ui.accessibility	Специальные возможности
+@id	ui.check_accessibility	Проверить специальные возможности
+@id	ui.check_accessibility_tip	Показать элементы этой страницы, с которыми возникнут трудности у программы чтения с экрана или при работе с клавиатуры, и перейти к каждому из них
+@id	ui.a11y_picture_without_description	У изображения нет описания
+@id	ui.a11y_picture_without_description_how	Щёлкните изображение правой кнопкой мыши и выберите «Замещающий текст», чтобы описать его.
+@id	ui.a11y_unclear_link	Из ссылки неясно, куда она ведёт
+@id	ui.a11y_unclear_link_how	Напишите вместо неё слова, называющие место назначения, например страницу или сайт.
+@id	ui.a11y_empty_heading	Заголовок не содержит слов
+@id	ui.a11y_empty_heading_how	Напишите заголовок или сделайте строку обычным текстом.
+@id	ui.a11y_skipped_heading_level	В заголовках пропущен уровень
+@id	ui.a11y_skipped_heading_level_how	Используйте следующий по порядку уровень заголовка, чтобы в структуре страницы не было пропусков.
+@id	ui.a11y_table_without_header	У таблицы пустая строка заголовков
+@id	ui.a11y_table_without_header_how	Назовите каждый столбец в первой строке таблицы.
+@id	ui.a11y_none	На этой странице ничего не найдено.
+@id	ui.a11y_count	Найдено на этой странице: {count}
+@id	ui.a11y_go_to	Перейти
+@id	ui.printout_page_title	{name}, страница {page} из {count}
+@id	ui.printout_from	Из {name}, страница {page} из {count}
+@id	ui.printout_pages_failed	не удалось создать страницу
+@id	ui.printout_pages_failed_error	Распечатка {name} не размещена на новых страницах, ничего не изменено: {error}
+@id	ui.printout_pages_made	Каждая страница {name} теперь стала отдельной страницей. Создано страниц: {count}
+@id	ui.insert_printout_on_new_pages	Вставить распечатку на новые страницы
+@id	ui.insert_printout_on_new_pages_tip	Копирует файл и размещает каждую напечатанную страницу на отдельной новой странице после текущей, по порядку.
+@id	ui.more_tabs	Другие вкладки
+@id	ui.colour_black	Чёрный
+@id	ui.theme_colors	Цвета темы
+@id	ui.standard_colors	Стандартные цвета
+@id	ui.colour_standard_tab	Обычные
+@id	ui.colour_custom_tab	Спектр
+@id	ui.highlight_colors	Цвета выделения
+@id	ui.colour_teal	Бирюзовый
+@id	ui.colour_violet	Фиолетовый
+@id	ui.colour_dark_yellow	Тёмно-жёлтый
+@id	ui.colour_gray50	Серый 50%
+@id	ui.colour_gray25	Серый 25%
+@id	ui.colour_white	Белый
+@id	ui.colour_new	Новый
+@id	ui.colour_current	Текущий
+@id	ui.colours_title	Цвета
+@id	ui.colours_label	Цвета:
+@id	ui.colour_model	Цветовая модель:
+@id	ui.colour_rgb	RGB (КЗС)
+@id	ui.colour_red_field	Красный:
+@id	ui.colour_green_field	Зелёный:
+@id	ui.colour_blue_field	Синий:
+@id	ui.colour_hex_field	Код HEX:
+@id	ui.new_page_font	Шрифт новых страниц
+@id	ui.new_page_font_noto	Шрифт Noto Sans
+@id	ui.new_page_font_interface	Шрифт интерфейса
+@id	ui.new_page_size	Размер текста новых страниц
+@id	ui.new_page_size_tip	Используется для текста, вводимого на новой странице. Существующие страницы сохраняют свой размер.
 @id	ui.notebooks_folder	Папка блокнотов
 @id	ui.notebooks_folder_hint	Блокноты в выбранной папке открываются сразу. Новые блокноты будут создаваться там с следующего запуска. Ничего не перемещается.
 @id	ui.notebooks_folder_current	NoteCraft создаёт новые блокноты в папке {folder}.
+@id	ui.window_native_only	Дополнительные окна заметок доступны в настольном приложении. В этом браузере или мобильном приложении откройте другую вкладку или страницу.
+@id	ui.window_conflict_title	Эта страница изменена в другом месте
+@id	ui.window_conflict_detail	Ваши несохранённые изменения всё ещё здесь. Сохраните их как новую страницу или отмените их и перезагрузите более новую страницу. Решите это, прежде чем закрывать окно.
+@id	ui.window_keep_copy	Сохранить мои правки как новую страницу
+@id	ui.window_reload	Отменить мои правки и перезагрузить
+@id	ui.window_quick_title	Быстрые заметки - NoteCraft
+@id	ui.window_new_tip	Открыть текущую страницу в другом окне (Ctrl+M)
+@id	ui.window_quick_tip	Создать постоянную быструю заметку (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	Это окно заметки недоступно в потоке отрисовки.
 @id	ui.change_notebooks_folder	Изменить папку блокнотов...
 @id	ui.use_the_default_notebooks_folder	Использовать папку по умолчанию
 @id	ui.choose_the_notebooks_folder	Выберите папку блокнотов
 @id	ui.notebooks_folder_changed	Папка блокнотов теперь: {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	Не удалось сохранить папку блокнотов: {error}
 @id	ui.could_not_open_the_notebooks_folder_error	Не удалось открыть папку блокнотов: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	Другая программа изменила эту страницу. Перезагрузите её, затем продиктуйте снова.
+@id	voice.at_the_end_of_the_page_24302b0e	в конце страницы
+@id	voice.at_your_cursor_e3b613bb	в позиции курсора
+@id	voice.browse_c1b20f52	Обзор…
+@id	voice.cannot_create_the_voice_cache_error_05777284	Не удалось создать голосовой кэш: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	Не удалось найти локальную папку настроек.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	Не удалось открыть настройки микрофона: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	Не удалось прочитать страницу с диска. Перезагрузите её, затем продиктуйте снова.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	Не удалось прочитать исходный код страницы: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	Не удалось определить расположение голосового кэша: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	Не удалось сохранить настройки диктовки: {error}
+@id	voice.check_your_setup_b61b421a	Проверьте настройку
+@id	voice.chinese_15dc1886	Китайский
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	Поставьте курсор среди слов абзаца, вне знаков форматирования.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	Поставьте курсор вне знаков форматирования.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	Выберите абзац перед вставкой.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	Перед диктовкой выберите абзац без встроенного кода и уравнений.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	Чтобы завершить, выберите программу и модель.
+@id	voice.choose_a_speech_model_f18c2ce5	Выберите модель речи
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	Чтобы начать диктовку, выберите программу распознавания речи и модель.
+@id	voice.choose_whisper_cli_db09c1c2	Выбрать whisper-cli
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	Нажмите туда, куда нужно вставить слова, и снова выберите «Вставить».
+@id	voice.detect_automatically_25a36033	Определять автоматически
+@id	voice.dictate_3eaff69c	Диктовать
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	Диктовать в позицию курсора или в конец страницы
+@id	voice.dictated_words_8c96e44a	Продиктованные слова
+@id	voice.dictation_2a7fe421	Диктовка
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	Сейчас диктовка поддерживает абзацы, заголовки, цитаты и текст списков.
+@id	voice.dictation_discarded_2159761f	Диктовка отменена.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	Продиктованный текст вставлен. Ctrl+Z отменяет вставку.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	Диктовка выполняется на этом компьютере с помощью whisper.cpp. Выберите его программу whisper-cli и загруженную вами модель речи. NoteCraft никогда не загружает их и никуда не отправляет звук.
+@id	voice.dictation_setup_6be1e51d	Настройка диктовки…
+@id	voice.dictation_setup_b70a0aa8	Настройка диктовки
+@id	voice.discard_36fff63c	Отменить
+@id	voice.dismiss_70afe9ef	Скрыть
+@id	voice.done_e9b450d1	Готово
+@id	voice.done_editing_b4938456	Завершить правку
+@id	voice.dutch_334a85f1	Нидерландский
+@id	voice.enter_or_shortcut_25ef81f2	Enter или {shortcut}
+@id	voice.esc_1f7a4f9e	Клавиша Esc
+@id	voice.finish_dictating_0f7d9f4b	Завершить диктовку
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	Завершить диктовку (Enter). Esc — отмена.
+@id	voice.finishing_90218af7	Завершение…
+@id	voice.found_bbba8413	Найдено
+@id	voice.french_44389f6a	Французский
+@id	voice.german_da91388c	Немецкий
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	Вас слышно. Самый громкий звук: {decibels} дБ.
+@id	voice.insert_here_1fe34d33	Вставить сюда
+@id	voice.insert_on_this_page_f7f93d5b	Вставить на эту страницу
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	Сначала вставьте или отмените продиктованные слова
+@id	voice.italian_485b57ad	Итальянский
+@id	voice.japanese_9239c22d	Японский
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	Перед включением диктовки разместите папку настроек вне блокнотов.
+@id	voice.korean_dec66c5b	Корейский
+@id	voice.language_89b86ab0	Язык
+@id	voice.listening_dc353487	Слушаю
+@id	voice.loading_the_model_45a4f448	Загрузка модели…
+@id	voice.microphone_24280537	Микрофон
+@id	voice.microphone_level_7b9bf79a	Уровень микрофона
+@id	voice.microphone_settings_2a04af24	Настройки микрофона
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	Модели, имя которых заканчивается на .en, понимают только английский.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	С микрофона не поступает звук. Проверьте выбранный микрофон и системное разрешение на доступ к микрофону.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	С микрофона пока нет звука. Проверьте, что выбран нужный микрофон и звук не отключён.
+@id	voice.no_speech_was_recognized_7ff9a913	Речь не распознана.
+@id	voice.not_found_475c8486	Не найдено
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft не слышит ваш микрофон. Проверьте, что он подключён и звук не отключён, что в настройке диктовки выбран нужный микрофон и что {system} разрешает настольным приложениям его использовать.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft не удалось сохранить страницу, поэтому продиктованные слова пока не будут в неё добавлены.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	Откройте страницу, на которую нужно диктовать.
+@id	voice.open_system_microphone_settings_11e3ebb5	Открыть настройки микрофона: {system}
+@id	voice.page_view_6a49efac	Просмотр страницы
+@id	voice.portuguese_23882c57	Португальский
+@id	voice.preview_going_place_2eeaa180	Предпросмотр, вставка {place}
+@id	voice.ready_to_insert_place_7f3f4d09	Готово к вставке {place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	Распознавание заняло слишком много времени. Модель меньшего размера, например base или tiny, работает быстрее.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	Программа распознавания (whisper-cli)
+@id	voice.refresh_56e3badc	Обновить
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	Перезапустите приложение, чтобы начать новую последовательность вставки.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	Перед диктовкой вернитесь к просмотру страницы.
+@id	voice.say_something_9aa1505d	Скажите что-нибудь…
+@id	voice.shortcut_e2012dea	Сочетание клавиш
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	Показывать слова для проверки перед вставкой
+@id	voice.spanish_8df7f1b3	Испанский
+@id	voice.speech_model_3c5f0bfe	Модель речи
+@id	voice.starting_the_microphone_26a22bd2	Запуск микрофона…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	Чтобы диктовать, вернитесь к просмотру страницы.
+@id	voice.system_default_9d8d3808	По умолчанию в системе
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	Нажмите {shortcut}, чтобы начать, и ещё раз, чтобы закончить, или удерживайте во время речи.
+@id	voice.test_microphone_49e76fed	Проверить микрофон
+@id	voice.test_recognizer_f042c45f	Проверить распознавание
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	Компьютер не успевал обрабатывать запись. Повторите попытку; если это повторяется, закройте ресурсоёмкие приложения.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	Показанный черновик не является принятой редакцией. Проверьте его ещё раз перед вставкой.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	Микрофон передаёт звук, но в нём тишина. Проверьте переключатели отключения звука и что выбран нужный микрофон.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	Страница изменилась, пока вы говорили. Нажмите туда, куда нужно вставить слова, и снова выберите «Вставить».
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	Страница или позиция курсора изменились, поэтому слова вставлены в текущую позицию курсора. Ctrl+Z отменяет вставку.
+@id	voice.the_page_closed_fc708395	Страница закрыта.
+@id	voice.the_paragraph_closed_868b6d17	Абзац закрыт.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	Программа распознавания и модель работают.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	Распознавание речи настроено неправильно. Откройте настройку диктовки, чтобы проверить программу и модель.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	Программа распознавания речи, модель, язык, микрофон и сочетание клавиш для диктовки на страницы.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	Голосовой кэш оказывается внутри блокнота. Выберите локальную папку настроек вне блокнотов.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	Объём текста превышает 64 КиБ. Сократите его перед вставкой.
+@id	voice.there_are_no_words_to_insert_d397d6a5	Нет слов для вставки.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	Эти слова предназначались для страницы «{title}»
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	Эти слова предназначались для страницы «{title}». Выберите «Вставить на эту страницу», чтобы вставить их сюда.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	Эти слова станут тегом страницы. Измените метку тега перед вставкой.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	В этой позиции курсора нельзя сохранить существующий текст. Нажмите под страницей, чтобы добавить слова в конец.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	Этот формат страницы пока не может сохранить эти слова дословно. Исправьте пунктуацию в черновике или скопируйте черновик, прежде чем отменить его.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	Здесь эта страница доступна только для чтения, поэтому диктовка не может в неё писать.
+@id	voice.try_again_042c862e	Повторить
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	Повторите, находясь немного ближе к микрофону.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	Где взять whisper-cli и модель
+@id	voice.your_system_3a1356ff	ваша система
+@id	voice.layout_would_shift	Эта вставка сдвинет разметку абзаца или таблицы. Вставьте одну строку или нажмите под страницей, чтобы добавить слова в конец.
+@id	voice.target_changed_review_required	Страница или позиция курсора изменились. Проверьте слова и выберите «Вставить», чтобы использовать текущую позицию.
+@id	voice.multiline_needs_line_end	Для нескольких строк курсор должен стоять в конце абзаца. Переместите его туда или нажмите под страницей, чтобы добавить слова в конец.
+@id	ui.merge_cells	Объединить\nячейки
+@id	ui.merge_cells_tip	Объединить выбранные ячейки в одну. Их текст сохраняется в порядке чтения.
+@id	ui.split_cells	Разделить\nячейки
+@id	ui.split_cells_tip	Снова разделить объединённую ячейку, в которой стоит курсор. Её текст остаётся в первой ячейке.
+@id	ui.pick_two_or_more_cells_to_merge	Выберите две или более ячеек для объединения: сначала протяните по ним указатель.
+@id	ui.these_cells_cannot_be_merged	Эти ячейки нельзя объединить.
+@id	ui.the_cells_are_merged	Ячейки объединены.
+@id	ui.this_cell_is_not_merged	Эта ячейка не является объединённой.
+@id	ui.the_merged_cell_is_split	Объединённая ячейка разделена.
+@id	ui.account	Учётная запись
+@id	ui.account_signed_out	Вы не вошли в систему, и это не требуется.
+@id	ui.account_no_account_needed	NoteCraft не требует учётной записи. Ваши блокноты — это папки на этом компьютере, и всё работает без входа.
+@id	ui.account_no_online_services	Эта сборка не подключается ни к каким онлайн-сервисам: нет учётных записей, которые можно добавить, подключить или из которых можно выйти. Онлайн-блокноты пока не реализованы.
+@id	ui.your_name_on_your_changes	Ваше имя в ваших изменениях
+@id	ui.your_name_on_your_changes_hint	Если здесь указано имя, каждая изменённая вами с этого момента страница запоминает его, чтобы «История > Поиск по автору» могла найти ваши страницы. Имя хранится в настройках этого компьютера и записывается в изменённые вами страницы, поэтому копия страницы тоже его содержит. Ранее изменённые страницы сохраняют прежние данные.
+@id	ui.your_name	Имя
+@id	ui.keep_this_name	Сохранить это имя
+@id	ui.keep_no_name	Не сохранять имя
+@id	ui.your_changes_are_marked_name	Ваши изменения подписываются именем {name}.
+@id	ui.your_changes_are_marked_with_no_name	Ваши изменения не подписываются именем.
+@id	ui.find_by_author	Поиск по\nавтору
+@id	ui.find_by_author_tip	Показать страницы, изменённые каждым человеком
+@id	ui.hide_authors	Скрыть\nавторов
+@id	ui.hide_authors_tip	Не показывать под заголовком страницы, кто её изменял. Имена остаются в странице.
+@id	ui.who_changed_a_page_is_hidden	Сведения о том, кто изменял страницу, скрыты. Страницы по-прежнему хранят имена.
+@id	ui.who_changed_a_page_is_shown_under_its_title	Под заголовком страницы показано, кто её изменял.
+@id	ui.find_by_author_title	Поиск по автору
+@id	ui.find_by_author_hint	Страница запоминает имя каждого, кто сохранил в ней изменение, если имя указано в разделе «Файл > Учётная запись». Выберите имя, чтобы увидеть страницы этого человека.
+@id	ui.no_page_keeps_a_name_yet	Ни одна страница в открытых блокнотах пока не хранит имя. Укажите имя в разделе «Файл > Учётная запись», и изменённые после этого страницы будут его хранить.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	Неизвестный автор ({n})
+@id	ui.unknown_author_tip	Страницы, которые не изменялись с сохранением имени: созданные до того, как начали сохраняться имена, импортированные или изменённые другой программой.
+@id	ui.pages_changed_by_name	Страницы, изменённые пользователем {name}
+@id	ui.pages_whose_author_is_unknown	Страницы неизвестного автора
+@id	ui.back_to_the_names	Назад к именам
+@id	ui.changed_by_names	Изменено: {names}
+@id	ui.changed_by_names_last_by_name	Изменено: {names}; последнее изменение: {name}
+@id	ui.stickers	Наклейки
+@id	ui.stickers_tip	Добавить наклейку на страницу
+@id	ui.stickers_gallery	Наклейки
+@id	ui.sticker_star	Наклейка «Звезда»
+@id	ui.sticker_heart	Наклейка «Сердце»
+@id	ui.sticker_check	Наклейка «Галочка»
+@id	ui.sticker_smile	Наклейка «Улыбка»
+@id	ui.sticker_sun	Наклейка «Солнце»
+@id	ui.sticker_lightbulb	Наклейка «Лампочка»
+@id	ui.sticker_warning	Наклейка «Внимание»
+@id	ui.sticker_question	Наклейка «Вопрос»
+@id	ui.sticker_flower	Наклейка «Цветок»
+@id	ui.sticker_trophy	Наклейка «Кубок»
+@id	ui.sticker_rainbow	Наклейка «Радуга»
+@id	ui.sticker_pin	Наклейка «Булавка»
+@id	ui.cannot_add_the_sticker_error	Не удалось добавить наклейку: {error}
+@id	ui.added_the_name_sticker	Добавлено: {name}.
+@id	ui.meeting_details_tip	Добавить на страницу сведения о встрече из файла календаря
+@id	ui.meeting_details_title	Сведения о встрече
+@id	ui.meetings_from_file	Встречи из файла календаря {file}
+@id	ui.meeting_details_privacy	NoteCraft только читает этот файл. Приложение не подключается ни к какому сервису календаря и ничего никуда не отправляет.
+@id	ui.previous_day	Предыдущий день
+@id	ui.next_day	Следующий день
+@id	ui.no_meetings_on_this_day	В этот день встреч нет.
+@id	ui.meeting_details_preview	Что будет добавлено на страницу:
+@id	ui.insert_meeting_details	Вставить сведения
+@id	ui.choose_another_calendar_file	Выбрать другой файл календаря
+@id	ui.choose_a_calendar_file	Выберите файл календаря
+@id	ui.calendar_files	Файлы календаря
+@id	ui.meeting_details_added	Сведения о встрече добавлены на страницу.
+@id	ui.meeting_file_too_large	Этот файл календаря слишком большой для чтения.
+@id	ui.meeting_file_has_no_events	В этом файле нет событий, которые NoteCraft может прочитать. Это файл iCalendar (.ics)?
+@id	ui.meeting_file_unreadable_error	Не удалось прочитать файл календаря: {error}
+@id	ui.meeting_to	до
+@id	ui.meeting_with_no_title	Встреча без названия
+@id	ui.meeting_when	Когда
+@id	ui.meeting_where	Где
+@id	ui.meeting_link	Ссылка
+@id	ui.meeting_organizer	Организатор
+@id	ui.meeting_participants	Участники
+@id	ui.meeting_recurrence	Повторение
+@id	ui.meeting_repeats	Да, это одна из встреч серии
+@id	ui.meeting_repeats_not_followed	Да, но по правилу, которое NoteCraft не раскладывает; это первая встреча серии
+@id	ui.meeting_agenda	Повестка
+@id	ui.dock_to_desktop_tip	Превратить окно в узкую колонку сбоку экрана поверх других окон, чтобы делать заметки рядом с ними. Повторное нажатие возвращает окно на место.
+@id	ui.the_window_is_docked	Окно закреплено у правого края экрана. Другие окна не сдвигаются; повторное «Закрепить на рабочем столе» возвращает окно на место.
+@id	ui.the_window_is_undocked	Окно возвращено в прежнее состояние.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	Размер экрана здесь неизвестен, поэтому окно нельзя закрепить.
+@id	ui.back_to_notes	Назад к заметкам
+@id	ui.recycle_bin_explainer	Удалённые страницы, разделы и группы разделов хранятся здесь. Восстановите элемент, чтобы вернуть его на прежнее место.
+@id	ui.recycle_bin_deleted_from	Удалено {when} из {place}
+@id	ui.recycle_bin_deleted_at	Удалено {when}
+@id	ui.delete_permanently_ellipsis	Удалить навсегда...
+@id	ui.add_page_empty_hint	Выберите «Добавить страницу» выше, чтобы создать страницу.
+@id	ui.search_scope_all_notebooks	Поиск во всех блокнотах. Enter открывает выбранную страницу; стрелки вверх и вниз — выбор.
+@id	ui.all_sections	Все разделы
+@id	ui.reset_zoom	Сбросить масштаб
+@id	ui.new_version_title	Доступна версия NoteCraft {version}
+@id	ui.new_version_body	У вас установлен NoteCraft {current}. Новейший выпуск доступен на странице выпусков.
+@id	ui.new_version_open_releases	Открыть страницу выпусков
+@id	ui.new_version_later	Позже
 @id	ui.template_study_guide	Учебное пособие
 @id	ui.template_category_mine	Мои шаблоны
 @id	ui.template_meeting_notes	Заметки о встрече
@@ -822,6 +1879,16 @@
 @id	ui.template_project_overview	Обзор проекта
 @id	ui.template_college_ruled	В линейку
 @id	ui.template_weekly_planner	Недельный планировщик
+@id	ui.insert_space_tip	Перетащите вниз по странице, чтобы добавить место, или вверх, чтобы убрать его
+@id	ui.insert_space_how	Перетащите вниз в том месте, где нужно больше места, или вверх, чтобы убрать место. Esc отключает инструмент.
+@id	ui.pen_keys_typing	Ввод текста (Alt+0)
+@id	ui.pen_keys_picked	Перо {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	Таблица: GridCraft не установлен
+@id	ui.redo_stroke	Вернуть\nштрих
+@id	ui.put_back_the_stroke_undo_stroke_took_back	Вернуть штрих, удалённый командой «Отменить штрих»
+@id	ui.version_and_updates	Версия и обновления
+@id	ui.you_are_running_version	Установлена версия NoteCraft {version}.
+@id	ui.check_for_updates	Проверить обновления
 @id	ui.template_category_business	Деловые
 @id	ui.template_pale_yellow_page	Бледно-жёлтая страница
 @id	ui.template_mint_page	Мятная страница
@@ -834,12 +1901,401 @@
 @id	ui.template_cats_page	Кошки
 @id	ui.template_dogs_page	Собаки
 @id	ui.template_bows_page	Банты
+@id	ui.set_picture_as_background	Сделать изображение фоном
 @id	ui.template_leaves_rtl_page	Листья (RTL)
 @id	ui.template_cats_rtl_page	Кошки (RTL)
 @id	ui.template_butterflies_rtl_page	Бабочки (RTL)
+@id	ui.picture_background_needs_own_box	Прежде чем закрепить изображение или распечатку, переместите их в отдельный блок
+@id	ui.make_background_editable	Сделать {name} редактируемым
+@id	ui.bullet_library	Библиотека маркеров
+@id	ui.numbering_library	Библиотека нумерации
+@id	ui.list_none	Нет
 @id	ui.template_arabesque_page	Арабеска
 @id	ui.template_arabesque_edge_ltr_page	Арабеска (edge)
 @id	ui.template_arabesque_edge_rtl_page	Арабеска (edge, RTL)
+@id	ui.proofing	Правописание
+@id	ui.proofing_add_dictionaries	Добавить словари…
+@id	ui.proofing_add_dictionaries_tip	Открыть папку, в которой NoteCraft также ищет словари Hunspell (.aff и .dic) и тезаурусы MyThes (th_*.dat)
+@id	ui.proofing_automatic	Автоматически
+@id	ui.proofing_automatic_is	Автоматически: {language}
+@id	ui.proofing_dictionaries_folder	Поместите словари в {folder}
+@id	ui.proofing_dictionaries_opened	Открыта папка {folder}. Помещённые туда словари будут найдены при следующем обновлении списка языков.
+@id	ui.proofing_language	Язык
+@id	ui.proofing_language_tip	Выберите язык проверки орфографии независимо от языка интерфейса NoteCraft
+@id	ui.proofing_language_chosen	Орфография проверяется для языка: {language}
+@id	ui.proofing_languages_looking	Поиск словарей…
+@id	ui.proofing_no_dictionaries	На этом компьютере не найдено словарей.
+@id	ui.spelling	Орфография
+@id	ui.spelling_tip	Проверить орфографию на этой странице и просмотреть слова с ошибками (F7)
+@id	ui.spelling_add	Добавить в словарь
+@id	ui.spelling_add_tip	Добавить это слово в ваш собственный словарь, чтобы оно больше никогда не отмечалось
+@id	ui.spelling_added	Слово {word} добавлено в ваш словарь
+@id	ui.spelling_cannot_add	Не удалось добавить слово в ваш словарь
+@id	ui.spelling_change	Заменить
+@id	ui.spelling_change_tip	Заменить это слово первым предложенным вариантом
+@id	ui.spelling_change_all	Заменить все
+@id	ui.spelling_change_all_tip	Заменить это слово первым предложенным вариантом везде на странице
+@id	ui.spelling_change_to	Заменить {word} на {with}
+@id	ui.spelling_changed	{word} заменено на {with}
+@id	ui.spelling_changed_all	{word} заменено на {with}. Мест: {count}
+@id	ui.spelling_close_tip	Закрыть панель орфографии
+@id	ui.spelling_count	Слов с ошибками ({language}): {count}
+@id	ui.spelling_dictionary_unreadable	Не удалось прочитать словарь: {why}
+@id	ui.spelling_from_dictionary	Проверено по словарю ({language}) на этом компьютере
+@id	ui.spelling_from_native	Проверено средством проверки орфографии {checker} ({language})
+@id	ui.spelling_go_to_word	Перейти к {word}
+@id	ui.spelling_how_to_add	Добавьте язык в настройках системы или поместите словарь Hunspell для него в папку словарей.
+@id	ui.spelling_ignore	Пропустить
+@id	ui.spelling_ignore_tip	Не отмечать это слово нигде, пока NoteCraft не будет закрыт
+@id	ui.spelling_ignored	Пропускается: {word}
+@id	ui.spelling_no_dictionary	На этом компьютере нет словаря для языка «{language}», поэтому орфография не проверяется.
+@id	ui.spelling_no_suggestions	Нет вариантов
+@id	ui.spelling_none	Орфографических ошибок не найдено ({language}).
+@id	ui.spelling_not_checked	Орфография не проверяется для языка «{language}», так как в нём слова пишутся без пробелов.
+@id	ui.spelling_not_in_dictionary	Нет в словаре:
+@id	ui.spelling_other_script	Слова в других системах письма не проверяются по словарю ({language}): {count}
+@id	ui.spelling_page_locked	Эту страницу здесь нельзя изменить
+@id	ui.spelling_suggestions	Варианты:
+@id	ui.spelling_word_moved	Это слово изменилось после проверки; проверьте снова
+@id	ui.thesaurus	Тезаурус
+@id	ui.thesaurus_tip	Подобрать другие слова для слова в позиции курсора (Shift+F7)
+@id	ui.thesaurus_close_tip	Закрыть тезаурус
+@id	ui.thesaurus_found	{word}: значений — {count}
+@id	ui.thesaurus_how_to_add	Поместите тезаурус MyThes (th_*_v2.dat) для этого языка в папку словарей.
+@id	ui.thesaurus_insert	Вставить
+@id	ui.thesaurus_insert_word	Вставить {word} вместо слова на странице
+@id	ui.thesaurus_look_up	Найти
+@id	ui.thesaurus_look_up_word	Найти {word}
+@id	ui.thesaurus_none	На этом компьютере нет тезауруса для языка «{language}».
+@id	ui.thesaurus_nothing	Для {word} ничего не найдено
+@id	ui.thesaurus_put_caret	Поставьте курсор в слово или введите его выше.
+@id	ui.thesaurus_unreadable	Не удалось прочитать тезаурус: {why}
+@id	ui.thesaurus_word	Слово
+@id	transcribe.title	Транскрибировать
+@id	transcribe.tip	Проверить расшифровку локальной аудиозаписи и вставить её на страницу
+@id	transcribe.local_requirements	NoteCraft включает Whisper и его модель речи. Файлы WAV, FLAC, MP3 и Ogg размером до 64 МиБ остаются на этом устройстве.
+@id	transcribe.bundle_missing	В этой копии NoteCraft отсутствуют файлы автономной расшифровки. Используйте полный пакет настольного приложения.
+@id	transcribe.page_audio	Аудио, прикреплённое к этой странице
+@id	transcribe.no_audio	На этой странице нет поддерживаемых аудиовложений.
+@id	transcribe.browse_audio	Выбрать аудиофайл
+@id	transcribe.audio_files	Аудиофайлы
+@id	transcribe.language	Язык (auto или код языка)
+@id	transcribe.start	Начать расшифровку
+@id	transcribe.choose_audio	Сначала выберите запись.
+@id	transcribe.preparing	Подготовка локального распознавания и аудио...
+@id	transcribe.recognizing	Локальная расшифровка аудио...
+@id	transcribe.review	Проверьте фрагменты перед вставкой. Здесь можно исправить слова.
+@id	transcribe.time_unavailable	Отметка времени недоступна
+@id	transcribe.editable_page	Откройте редактируемую страницу, чтобы вставить расшифровку.
+@id	transcribe.desktop_required	Расшифровка аудиозаписей доступна в установленном настольном приложении.
+@id	transcribe.no_transcript	Нет расшифровки для вставки.
+@id	transcribe.invalid_path	Не удалось прочитать путь к записи.
+@id	transcribe.page_changed	Целевая страница изменилась. Откройте её в режиме редактирования, чтобы вставить расшифровку.
+@id	transcribe.inserted	Расшифровка вставлена вместе с исходным аудио.
+@id	ui.copy_link_to_paragraph	Копировать ссылку на абзац
+@id	ui.link_to_paragraph_copied	Ссылка на абзац скопирована
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	Связанного абзаца больше нет на этой странице. Страница открыта в начале.
+@id	ui.notes_group	Заметки
+@id	ui.linked_notes	Связанные заметки
+@id	ui.linked_notes_tip	Делать заметки, привязанные к веб-странице, файлу или читаемой странице, и позже снова открывать источник
+@id	ui.linked_notes_no_source	Сначала введите или вставьте веб-адрес, файл или ссылку NoteCraft.
+@id	ui.linked_notes_no_such_file	Этого файла нет на этом компьютере.
+@id	ui.linked_notes_no_such_page	Эта ссылка NoteCraft не ведёт на страницу в открытом блокноте.
+@id	ui.linked_notes_started	Связанные заметки начаты: написанное вами связывается с {source}
+@id	ui.linked_notes_stopped	Связанные заметки остановлены
+@id	ui.linked_notes_choose_file	Выберите файл, к которому относятся ваши заметки
+@id	ui.linked_notes_linking_to	Заметки связываются с {source}
+@id	ui.linked_notes_stop	Остановить связанные заметки
+@id	ui.linked_notes_about	Выберите, что вы читаете. Пока работают связанные заметки, каждый написанный вами абзац связывается с источником, и его можно снова открыть отсюда.
+@id	ui.linked_notes_source_hint	Веб-адрес, файл или ссылка NoteCraft
+@id	ui.linked_notes_source	Источник
+@id	ui.linked_notes_browse	Выбрать файл…
+@id	ui.linked_notes_start	Начать связанные заметки
+@id	ui.linked_notes_on_this_page	Связанные заметки на этой странице
+@id	ui.linked_notes_none	Ни один абзац на этой странице не связан с источником.
+@id	ui.linked_notes_open_source	Открыть {source}
+@id	ui.linked_notes_open	Открыть источник
+@id	ui.linked_notes_unlink	Удалить связь
+@id	ui.section_lock_save_first	Не удалось сохранить открытую страницу этого раздела, поэтому раздел не заблокирован.
+@id	ui.section_lock_failed	Не удалось заблокировать раздел.
+@id	ui.section_protected	Раздел защищён паролем и заблокирован.
+@id	ui.section_wrong_password	Неверный пароль. Пароли чувствительны к регистру.
+@id	ui.section_unlocked	Раздел разблокирован.
+@id	ui.section_password_changed	Пароль раздела изменён.
+@id	ui.section_password_removed	Пароль раздела удалён.
+@id	ui.section_password_no_section	Сначала откройте раздел.
+@id	ui.sections_locked_after_idle	Защищённые разделы заблокированы после периода бездействия.
+@id	ui.password_protect_section	Защитить этот раздел паролем
+@id	ui.password_protect_about	Всё содержимое раздела шифруется этим паролем. Пока раздел заблокирован, его страницы, изображения и прежние версии невозможно прочитать ни на этом компьютере, ни в резервных копиях, ни в поиске.
+@id	ui.change_section_password	Изменить пароль
+@id	ui.change_section_password_about	Введите текущий пароль, затем дважды новый.
+@id	ui.remove_section_password	Удалить пароль
+@id	ui.remove_section_password_about	Раздел будет разблокирован и сохранён как обычный раздел, доступный для чтения без пароля.
+@id	ui.lock_section_left_open	Заблокировать защищённый раздел
+@id	ui.lock_section_left_open_about	Этот раздел остался разблокированным при последнем закрытии NoteCraft. Введите его пароль, чтобы снова заблокировать его.
+@id	ui.section_password	Пароль
+@id	ui.confirm_section_password	Подтверждение пароля
+@id	ui.old_section_password	Текущий пароль
+@id	ui.new_section_password	Новый пароль
+@id	ui.section_password_cannot_be_recovered	Забытый пароль невозможно восстановить, а без него раздел нельзя открыть.
+@id	ui.section_password_empty	Введите пароль.
+@id	ui.section_passwords_differ	Пароли не совпадают.
+@id	ui.this_section_is_password_protected	Этот раздел защищён паролем.
+@id	ui.unlock_section	Разблокировать
+@id	ui.password_protect_this_section_ellipsis	Защитить этот раздел паролем…
+@id	ui.lock_section	Заблокировать раздел
+@id	ui.change_password_ellipsis	Изменить пароль…
+@id	ui.remove_password_ellipsis	Удалить пароль…
+@id	ui.deleted_for_good_in_a_protected_section	Этот раздел защищён паролем, поэтому удалённое из него удаляется навсегда и не попадает в корзину.
+@id	ui.section_password_button	Пароль
+@id	ui.section_password_tip	Защитить открытый раздел паролем или изменить его пароль.
+@id	ui.lock_all_sections	Заблокировать все
+@id	ui.lock_all_sections_tip	Заблокировать все разблокированные разделы, защищённые паролем.
+@id	ui.sections_locked_n	Заблокировано разделов: {n}.|Заблокировано разделов: {n}.
+@id	ui.review_section_group	Раздел
+@id	ui.search_spoken_words	Произнесённые слова
+@id	ui.search_spoken_words_tip	Также искать слова, произнесённые в записях и видео, по расшифровкам, одобренным через «Вставка > Транскрибировать». По умолчанию выключено.
+@id	ui.spoken_words_heading	Произнесено в записях
+@id	ui.spoken_result_tip	Открыть страницу на строке, произнесённой в {time} в записи {recording}
+@id	ui.spoken_result_opened	Произнесено в {time} в записи {recording}. Ссылка на запись находится над расшифровкой.
+@id	ui.recordings_not_searchable_n	Записей без расшифровки с отметками времени (их слова не ищутся): {n}.|Записей без расшифровки с отметками времени (их слова не ищутся): {n}.
+@id	ui.customize_the_ribbon_ellipsis	Настроить ленту…
+@id	ui.customize_the_ribbon_hint	Создавайте группы из часто используемых команд и размещайте их на выбранных вкладках.
+@id	ui.customize_the_ribbon	Настройка ленты
+@id	ui.customize_the_ribbon_about	Ваши группы располагаются после собственных групп вкладки. Каждая кнопка делает то же, что и соответствующая кнопка ленты. Ничего не изменится, пока вы не сохраните.
+@id	ui.ribbon_groups_saved	Группы ленты сохранены.
+@id	ui.no_custom_groups_yet	Собственных групп пока нет.
+@id	ui.custom_group_commands_below	Показать команды этой группы ниже
+@id	ui.custom_group_name	Имя группы
+@id	ui.custom_group_shown	Показана
+@id	ui.remove_custom_group	Удалить эту группу
+@id	ui.new_custom_group	Новая группа
+@id	ui.new_group_name	Новая группа
+@id	ui.commands_in_group	Команды в группе {name}
+@id	ui.remove_command	Удалить эту команду
+@id	ui.add_a_command	Добавить команду…
+@id	ui.reset_ribbon_groups	Сбросить
+@id	ui.reset_ribbon_groups_tip	Удалить все ваши группы и вернуть ленту в исходный вид.
+@id	ribbon_custom.paste	Вставить
+@id	ribbon_custom.paste_text_only	Сохранить только текст
+@id	ribbon_custom.clear_formatting	Очистить форматирование
+@id	ribbon_custom.find_tags	Найти теги
+@id	ribbon_custom.meeting_details	Сведения о встрече
+@id	ribbon_custom.insert_table	Вставить таблицу
+@id	ribbon_custom.add_file	Файл
+@id	ribbon_custom.add_picture	Изображение
+@id	ribbon_custom.add_printout	Распечатка
+@id	ribbon_custom.symbols	Символ
+@id	ribbon_custom.insert_space	Вставить пространство
+@id	ribbon_custom.spelling	Орфография
+@id	ribbon_custom.thesaurus	Тезаурус
+@id	ribbon_custom.check_accessibility	Проверить специальные возможности
+@id	ribbon_custom.page_versions	Версии страницы
+@id	ribbon_custom.recent_edits	Последние изменения
+@id	ribbon_custom.next_unread	Следующая непрочитанная
+@id	ribbon_custom.find_by_author	Поиск по автору
+@id	ribbon_custom.recycle_bin	Корзина
+@id	ribbon_custom.quick_note	Быстрая заметка
+@id	ribbon_custom.new_window	Новое окно
+@id	ribbon_custom.dock_to_desktop	Закрепить на рабочем столе
+@id	ribbon_custom.always_on_top	Поверх всех окон
+@id	ribbon_custom.full_page	Во весь экран
+@id	ribbon_custom.immersive_reader	Режим чтения
+@id	ribbon_custom.page_templates	Шаблоны страниц
+@id	ribbon_custom.send_page	Отправить страницу
+@id	ui.save_custom_groups	Сохранить
+@id	ui.live_captions_tip	Показывать субтитры того, что слышит микрофон, с распознаванием на этом компьютере. Ничего не сохраняется, если вы не вставите текст.
+@id	ui.captions_desktop_required	Для живых субтитров нужно настольное приложение: браузерная версия и версия для Android не могут открыть микрофон.
+@id	ui.captions_no_recogniser	Распознавание речи не настроено. Субтитры используют программу Whisper, поставляемую с NoteCraft, или программу, выбранную в настройках диктовки.
+@id	ui.captions_nothing_to_insert	Пока нет субтитров для вставки.
+@id	ui.captions_finishing	Микрофон закрыт. Распознавание последних слов…
+@id	ui.captions_microphone_closed	Микрофон закрыт
+@id	ui.captions_opening_microphone	Открытие микрофона…
+@id	ui.captions_closing_microphone	Закрытие микрофона…
+@id	ui.captions_listening	Прослушивание микрофона
+@id	ui.captions_start	Начать
+@id	ui.captions_start_tip	Открыть выбранный микрофон и показывать субтитры того, что он слышит
+@id	ui.captions_stop	Остановить
+@id	ui.captions_stop_tip	Закрыть микрофон сейчас
+@id	ui.captions_default_microphone	Микрофон по умолчанию
+@id	ui.captions_close_tip	Закрыть субтитры: микрофон будет закрыт, а субтитры удалены
+@id	ui.captions_clear	Очистить
+@id	ui.captions_copy	Копировать
+@id	ui.captions_insert	Вставить на страницу
+@id	ui.captions_insert_tip	Вставить субтитры на страницу в позицию курсора как простой текст
+@id	ui.captions_scope	Субтитры создаются только по звуку с микрофона: звук, воспроизводимый NoteCraft или другими приложениями, не распознаётся. Слова распознаются на этом компьютере, а не сервисом, и не сохраняются, если вы их не вставите.
+@id	ui.captions_problem	Субтитры остановлены: {problem}
+@id	ui.captions_set_up_recognition	Настроить распознавание речи…
+@id	ui.captions_microphone_privacy	Параметры конфиденциальности микрофона…
+@id	ui.captions_press_start	Нажмите «Начать», чтобы показывать субтитры того, что слышит микрофон.
+@id	ui.captions_words_appear	Слова появляются через несколько секунд после того, как они произнесены.
+@id	ui.captions_copied	Субтитры скопированы.
+@id	ui.preview_supported_types	Страницы показываются для файлов PDF, а также для файлов DOCX, XLSX и PPTX, если установлен LibreOffice.
+@id	ui.document_preview	Страницы
+@id	ui.read_only_text_extraction	Текст, извлечённый из документа, только для чтения.
+@id	ui.preview_missing_file	файла нет в папке страницы
+@id	ui.preview_stopped	предпросмотр остановился, не завершившись
+@id	ui.preview_preparing	Подготовка документа…
+@id	ui.preview_rendering	Отрисовка страницы {done} из {total}…
+@id	ui.preview_cancel	Отмена
+@id	ui.preview_cancelled	Предпросмотр остановлен.
+@id	ui.preview_try_again	Повторить
+@id	ui.preview_failed	Этот документ нельзя показать: {why}
+@id	ui.preview_fallback	Его текст находится на текстовой вкладке; также его можно открыть в связанном приложении.
+@id	ui.preview_previous_page	Предыдущая страница
+@id	ui.preview_next_page	Следующая страница
+@id	ui.preview_page_of	Страница {page} из {pages}
+@id	ui.preview_first_pages	Показаны первые {shown} из {total} страниц.
+@id	ui.preview_zoom_out	Уменьшить
+@id	ui.preview_zoom_in	Увеличить
+@id	ui.preview_fit_width	По ширине
+@id	ui.screen_clipping	Вырезка экрана
+@id	ui.screen_clipping_tip	Выбрать область экрана и вставить её изображение на страницу
+@id	ui.screen_clip_an_area	Вырезать область экрана
+@id	ui.screen_clip_capture_command	Команда захвата...
+@id	ui.screen_clip_desktop_required	Для вырезки экрана нужно настольное приложение NoteCraft. Здесь сделайте снимок экрана системным инструментом, затем вставьте его на страницу с помощью Ctrl+V.
+@id	ui.screen_clip_bad_command	В этой команде есть незакрытая кавычка.
+@id	ui.screen_clip_no_tool	NoteCraft не нашёл на этом компьютере инструмента для снимков экрана. Установите GNOME Screenshot, Spectacle, grim со slurp, Flameshot, maim или scrot либо введите команду захвата ниже.
+@id	ui.screen_clip_stopped	Захват экрана остановился, не завершившись.
+@id	ui.screen_clip_cannot_run	Не удалось запустить {program}: {error}
+@id	ui.screen_clip_too_large	Вырезка слишком велика для вставки на страницу.
+@id	ui.screen_clip_not_a_picture	Инструмент захвата не сохранил изображение: {error}
+@id	ui.screen_clip_pick_an_area	Выберите область экрана для вырезки. Нажмите Escape в инструменте захвата, чтобы отменить.
+@id	ui.screen_clip_cancelled	Вырезка экрана отменена. Страница не изменена.
+@id	ui.screen_clip_timed_out	За две минуты ничего не вырезано. Страница не изменена.
+@id	ui.screen_clip_nothing	Область не выбрана. Страница не изменена.
+@id	ui.screen_clip_page_changed	Страница изменилась во время вырезки экрана, поэтому вырезка не вставлена.
+@id	ui.screen_clip_alt	Вырезка экрана
+@id	ui.screen_clip_inserted	Вставлена вырезка экрана ({width} x {height})
+@id	ui.screen_clip_waiting_for_clipboard	Ожидание вырезки. Выберите область экрана или нажмите «Отмена».
+@id	ui.screen_clip_command_label	Команда захвата
+@id	ui.screen_clip_system_tool	Оставьте пустым, чтобы использовать собственный инструмент этого компьютера: {command}
+@id	ui.screen_clip_no_system_tool	На этом компьютере нет известного NoteCraft инструмента захвата, поэтому нужна команда.
+@id	ui.screen_clip_command_explain	Укажите {file} там, куда команда сохраняет изображение; NoteCraft прочитает его, когда команда завершится. Без {file} NoteCraft ждёт, пока команда поместит изображение в буфер обмена.
+@id	ui.screen_clip_save	Сохранить
+@id	ui.screen_clip_save_and_clip	Сохранить и вырезать
+@id	ui.screen_clip_command_saved	Команда захвата сохранена.
+@id	ui.playback_pause	Пауза
+@id	ui.playback_play	Воспроизвести
+@id	ui.playing_recording	Воспроизведение {name} с {time}
+@id	ui.record_audio	Записать\nаудио
+@id	ui.record_audio_tip	Записать звук с микрофона в файл рядом с этой страницей
+@id	ui.record_video	Записать видео
+@id	ui.record_video_now	Записать видео с камеры
+@id	ui.record_video_tip	Записать с камеры в файл рядом с этой страницей
+@id	ui.recording_audio_already	Аудио уже записывается. Сначала остановите запись.
+@id	ui.recording_audio_now	Запись аудио
+@id	ui.recording_audio_started	Идёт запись аудио. Заметки, которые вы пишете сейчас, связываются с этим моментом записи.
+@id	ui.recording_cannot_play	Эту запись нельзя воспроизвести здесь: {error}
+@id	ui.recording_cannot_start	Не удалось начать запись: {error}
+@id	ui.recording_desktop_required	Для записи нужно настольное приложение NoteCraft. Здесь запишите с помощью приложения вашего устройства, затем прикрепите файл к странице.
+@id	ui.recording_missing	Запись, во время которой была сделана эта заметка, больше не находится рядом со страницей.
+@id	ui.recording_needs_an_editable_page	Откройте страницу, которую можно редактировать, чтобы записывать в неё.
+@id	ui.recording_nothing	ничего не записано
+@id	ui.recording_nothing_kept	Ничего не записано, поэтому страница не изменена: {error}
+@id	ui.recording_opening_microphone	Открытие микрофона
+@id	ui.recording_pause	Пауза
+@id	ui.recording_paused	Приостановлено
+@id	ui.recording_resume	Продолжить
+@id	ui.recording_saved	Записано {length} в {name}
+@id	ui.recording_saved_page_changed	Записано в {name}, рядом с его страницей. Эта страница больше не открыта, поэтому ссылка не добавлена.
+@id	ui.recording_saving	Сохранение записи
+@id	ui.recording_stop	Остановить
+@id	ui.recording_stopped_by_error	Запись остановлена: {error}. Записанный до этого фрагмент ({length}) сохранён и связан со страницей.
+@id	ui.recording_title	Запись
+@id	ui.recording_untitled	Запись
+@id	ui.recording_video_already	Видео уже записывается. Сначала остановите запись.
+@id	ui.recording_video_now	Запись видео
+@id	ui.recording_video_started	Идёт запись видео. Заметки, которые вы пишете сейчас, связываются с этим моментом записи.
+@id	ui.video_bad_command	В этой команде есть незакрытая кавычка.
+@id	ui.video_cannot_run	Не удалось запустить {program}: {error}
+@id	ui.video_command_explain	Оставьте пустым, чтобы использовать FFmpeg с камерой и микрофоном этого компьютера. Укажите {file} там, куда команда сохраняет видео; NoteCraft останавливает команду по кнопке «Остановить».
+@id	ui.video_command_label	Команда записи
+@id	ui.video_command_needs_file	В команде должен быть {file} там, куда она сохраняет видео.
+@id	ui.video_command_save	Сохранить
+@id	ui.video_command_save_and_record	Сохранить и записать
+@id	ui.video_command_saved	Команда записи сохранена.
+@id	ui.video_join_failed	FFmpeg не удалось объединить записанные части.
+@id	ui.video_no_camera	Камера не найдена.
+@id	ui.online_picture_title	Изображение из интернета
+@id	ui.online_picture_address	Веб-адрес изображения
+@id	ui.online_picture_bad_address	Это не веб-адрес, по которому можно получить изображение. Он начинается с https:// и содержит имя сайта.
+@id	ui.online_picture_explain	NoteCraft загружает изображение один раз, при нажатии «Вставить», и хранит копию рядом со страницей, поэтому затем страница открывается без подключения к сети.
+@id	ui.online_picture_fetching	Загрузка изображения...
+@id	ui.online_picture_failed	Не удалось загрузить изображение: {why}
+@id	ui.online_picture_not_a_picture	По этому адресу нет изображения, которое NoteCraft может показать (PNG, JPEG, GIF, WebP, BMP, SVG или JPEG XL).
+@id	ui.online_picture_too_large	Изображение больше 40 МБ, поэтому оно не вставлено.
+@id	ui.camera_picture_taking	Съёмка камерой...
+@id	ui.camera_picture_no_ffmpeg	«Из камеры» делает снимок с помощью FFmpeg, который не установлен. Установите FFmpeg или сделайте снимок в приложении камеры и используйте «Из файла».
+@id	ui.camera_picture_failed	Камера не сделала снимок: {why}
+@id	ui.picture_on_its_way	Изображение уже вставляется на страницу.
+@id	ui.picture_not_inserted	Изображение не вставлено.
+@id	ui.picture_source_desktop_required	Здесь сделайте или сохраните изображение с помощью приложений вашего устройства, затем используйте «Изображения > Из файла».
+@id	ui.translate	Перевести
+@id	ui.translate_tip	Перевести выделенные слова или всю страницу на другой язык. Ничего не отправляется, пока вы не выберете службу перевода и не нажмёте «Перевести».
+@id	ui.translate_selection	Перевести выделенное
+@id	ui.translate_page	Перевести страницу
+@id	ui.translate_title_selection	Перевод выделенных слов
+@id	ui.translate_title_paragraph	Перевод этого абзаца
+@id	ui.translate_title_page	Перевод этой страницы
+@id	ui.translate_into	На язык
+@id	ui.translate_service	Служба перевода
+@id	ui.translate_service_hint	например, https://translate.example.org
+@id	ui.translate_key	Ключ, если служба его требует
+@id	ui.translate_no_service	У NoteCraft нет собственной службы перевода. Введите адрес службы, работающей как LibreTranslate: общедоступной или запущенной вами.
+@id	ui.translate_service_bad	На этот адрес нельзя отправить слова. Используйте https:// или http:// для службы на этом компьютере.
+@id	ui.translate_will_send	Нажатие «Перевести» отправит эти слова на {host} и больше никуда. Ничего не изменится, пока вы не решите, что делать с переводом.
+@id	ui.translate_send	Отправить на {host} и перевести
+@id	ui.translate_busy	Перевод...
+@id	ui.translate_preview	Перевод
+@id	ui.translate_replace	Заменить выделенное
+@id	ui.translate_insert_below	Вставить ниже
+@id	ui.translate_copy	Копировать
+@id	ui.translate_make_page	Создать переведённую страницу
+@id	ui.translate_page_note	В этом разделе создаётся копия страницы на выбранном языке. Эта страница остаётся без изменений.
+@id	ui.translate_nothing	Здесь нет слов для перевода.
+@id	ui.translate_service_said	Ответ службы перевода: {why}
+@id	ui.translate_service_odd_answer	Служба перевода вернула не перевод, а что-то другое.
+@id	ui.translate_service_unreached	Не удалось связаться со службой перевода: {why}
+@id	ui.translate_desktop_required	Перевод доступен в настольной версии NoteCraft.
+@id	ui.translate_page_made	Создана страница «{title}» — переведённая копия страницы.
+@id	ui.translate_copied	Перевод скопирован в буфер обмена.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	Заменить абзац
+@id	ui.translation_group	Перевод
+@id	ui.video_player	Видео
+@id	ui.video_player_waits	Нажмите «Воспроизвести», чтобы воспроизвести видео здесь. До этого ничего не считывается.
+@id	ui.video_player_web_waits	Нажмите «Воспроизвести», чтобы воспроизвести здесь видео с {host}. До этого ничего не загружается.
+@id	ui.video_player_position	Позиция в видео. Перетащите, чтобы перейти к другому моменту.
+@id	ui.video_player_silent	Нет звука: в видео его нет либо не найден FFplay, поставляемый с FFmpeg.
+@id	ui.video_player_outside	Открыть вне NoteCraft
+@id	ui.video_player_needs_ffmpeg	Для воспроизведения видео в NoteCraft нужен FFmpeg, который не установлен. Установите FFmpeg или откройте видео вне NoteCraft.
+@id	ui.video_player_unreadable	FFmpeg не удалось прочитать это видео.
+@id	ui.video_no_recorder	NoteCraft записывает видео с помощью FFmpeg, который не установлен. Установите FFmpeg или введите команду записи ниже.
+@id	ui.video_recorder_stopped	Запись видео остановилась сама.
+@id	ui.video_recording_command	Команда записи...
+@id	ui.ink_to_text	Рукописный текст в печатный
+@id	ui.ink_to_text_2	Чернила\nв текст
+@id	ui.ink_to_text_tip	Преобразовать выделенный рукописный текст в редактируемый. Сначала вы проверяете текст; чернила остаются, пока вы его не вставите.
+@id	ui.ink_to_text_insert	Вставить текст
+@id	ui.ink_to_text_review	Проверьте и исправьте текст или введите то, что написано от руки. Чернила остаются без изменений, пока вы не вставите текст.
+@id	ui.ink_to_text_none_found	В этом рукописном тексте ничего не распознано.
+@id	ui.ink_to_text_language	Распознаёт рукописный текст на латинице, например на английском, французском или испанском, на этом компьютере. Ничего не загружается в сеть.
+@id	ui.ink_to_text_no_writing	Нет рукописного текста для распознавания: маркер не считается письмом.
+@id	ui.ink_to_text_pick_up_first	Сначала выделите рукописный текст инструментом «Выбрать» или «Выбор петлёй», затем выберите «Чернила в текст».
+@id	ui.ink_to_text_inserted	Рукописный текст преобразован в печатный. Отмена возвращает чернила.
+@id	ui.ink_to_text_cannot_draw	Не удалось подготовить рукописный текст к распознаванию: {error}
+@id	ui.ink_to_math	Рукописный ввод в формулу
+@id	ui.ink_to_math_2	Чернила\nв формулу
+@id	ui.ink_to_math_tip	Преобразовать выделенное рукописное уравнение в редактируемое. Сначала вы проверяете и исправляете его; чернила остаются, пока вы его не вставите.
+@id	ui.ink_to_math_insert	Вставить уравнение
+@id	ui.ink_to_math_review	Проверьте уравнение, записанное в TeX, и исправьте неверно распознанные символы или введите его сами. Чернила остаются без изменений, пока вы не вставите уравнение.
+@id	ui.ink_to_math_preview	Как это будет выглядеть:
+@id	ui.ink_to_math_nothing_yet	Введите уравнение выше, чтобы увидеть его здесь.
+@id	ui.ink_to_math_inserted	Рукописный текст преобразован в уравнение. Отмена возвращает чернила.
+@id	ui.ink_to_math_language	Распознаёт рукописные буквы, цифры и знаки на этом компьютере. Дроби, корни и другие конструкции записывайте в TeX. Ничего не загружается в сеть.
+@id	ui.attach_page_changed	До добавления файла была открыта другая страница. Откройте нужную страницу и добавьте файл снова.
+@id	ui.search_in_handwriting	В рукописном тексте: {words}
 @id	ui.browse_new_folder	Новая папка
 @id	ui.page_menu_date_and_time	Дата и время
 @id	ui.page_menu_attach_a_file	Прикрепить файл
@@ -849,3 +2305,20 @@
 @id	ui.date_time_format_invalid	Недопустимый формат
 @id	ui.date_time_format_save	Сохранить форматы
 @id	ui.date_time_formats	Форматы даты и времени
+@id	ui.save_pens_for_other_devices	Сохранить перья для других устройств
+@id	ui.load_saved_pens	Загрузить сохранённые перья
+@id	ui.saved_the_pens_to_the_notebooks_folder	Перья сохранены в папку блокнотов.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	Перья загружены из папки блокнотов.
+@id	ui.the_pens_could_not_be_saved	Не удалось сохранить перья: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	В папке блокнотов нет сохранённых перьев.
+@id	ui.the_saved_pens_could_not_be_read	Не удалось прочитать сохранённые перья, поэтому ваши перья не изменены.
+@id	ui.save_pens_tip	Хранит ваши перья в папке блокнотов, чтобы синхронизируемая папка переносила их на другие ваши устройства
+@id	ui.load_saved_pens_tip	Заменяет ваши перья сохранёнными в папке блокнотов
+@id	ui.cloud_storage	Облачное хранилище
+@id	ui.cloud_storage_explainer	Блокнот в облачной папке синхронизируется собственным приложением провайдера, и его можно открыть на любом устройстве с той же папкой. NoteCraft ищет OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud и iCloud Drive.
+@id	ui.no_cloud_folder_found	На этом компьютере не найдено облачных папок. Установите настольное приложение провайдера или выберите любую папку, которую отслеживает ваше средство синхронизации.
+@id	ui.new_notebook_in_name	Новый блокнот в {name}
+@id	ui.open_from_name	Открыть из {name}
+@id	ui.stored_in_name	Хранится в {name}
+@id	ui.cloud_notebooks_info	Блокнот в облачной папке (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) синхронизируется приложением провайдера. Сам NoteCraft никогда ничего не загружает в сеть.
+@id	ui.new_notebook_goes_in_folder	Блокнот создаётся в {folder}.

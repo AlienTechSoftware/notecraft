@@ -75,9 +75,9 @@ browser build has not been tried on a physical phone.
   remain unverified. Inline code/math targets, tables, source view, and cross-block
   selections are unsupported. Model language capability and transcript language
   metadata are not detected. Literal punctuation that the format cannot preserve
-  is rejected without changing the page, retaining the draft. New dictation messages
-  fall back to English in real locales. Faulty recognizer output can grow on disk until timeout;
-  memory reads are bounded. Crash leftovers are cleaned on the next job, not launch.
+  is rejected without changing the page, retaining the draft. Faulty recognizer output can
+  grow on disk until timeout; memory reads are bounded. Crash leftovers are cleaned on the next
+  job, not launch.
   Conversation, hosted providers, synthesis and browser capture are later work.
   See [dictation](how-to/dictate.md).
 
@@ -201,6 +201,12 @@ browser build has not been tried on a physical phone.
   source. The other twelve (four of them right to left) were translated by an AI model, and each
   translated page says so at its foot and asks for corrections. Every language has the same pages in
   the same order, including the one on the code view.
+- **Most of the interface's translations are unreviewed.** Every one of the sixteen interface
+  languages now has a row for every string in `i18n/en.tsv`, the English source, so none falls
+  back to English. The rows that filled the gaps on 2026-12-10 (about 1,470 per language for most)
+  were translated by an AI model and no fluent reader has checked them; `SKILLS/nc-uiux-i18n`
+  says what a review covers. Arabic, Hebrew, Persian and Urdu text still runs in a window that is
+  not mirrored right to left.
 - **No icons of the user's own** on a notebook or section. Colours are there (nine of them,
   on notebooks, section groups and sections); a chosen icon or picture is not.
 - **Rule lines are a window setting, not a page setting.** View, Rule Lines draws none, lines
