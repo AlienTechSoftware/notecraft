@@ -806,7 +806,7 @@
 @id	ui.take_the_caret_s_column_out	$$$Take the caret's column out@@@
 @id	ui.take_the_caret_s_row_out	$$$Take the caret's row out@@@
 @id	ui.take_the_last_stroke_back	$$$Take the last stroke back@@@
-@id	ui.take_the_marks_off	$$$Take the marks off@@@
+@id	ui.take_the_marks_off	$$$Clear formatting@@@
 @id	ui.teal_2	$$$Teal@@@
 @id	ui.text	$$$Text@@@
 @id	ui.text_122	$$$█@@@

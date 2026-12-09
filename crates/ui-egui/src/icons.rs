@@ -100,6 +100,8 @@ pub enum Icon {
     ParaAuto,
     /// A block rubber held at an angle, with the worn end on the page: the ink eraser.
     Eraser,
+    /// An A with an eraser at its lower right: Clear formatting, as OneNote shows it.
+    ClearFormat,
     /// An arrow curving back to the left: take the last thing back.
     Undo,
     /// The same arrow the other way: do it again.
@@ -544,6 +546,12 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             fill(&[(16.0, 3.5), (20.5, 8.0), (9.0, 19.5), (3.5, 20.5), (4.5, 15.0)], color),
             Shape::line_segment([g.p(6.0, 18.0), g.p(13.5, 10.5)], Stroke::new((w / 18.0).max(1.0), shade(color, 0.45))),
         ],
+        Icon::ClearFormat => vec![
+            path(&[(4.0, 17.0), (9.0, 6.0), (14.0, 17.0)]),
+            line((6.0, 13.0), (12.0, 13.0)),
+            closed(&[(15.0, 18.5), (18.0, 10.5), (21.5, 13.0), (18.5, 20.0)]),
+            line((13.5, 21.0), (21.5, 21.0)),
+        ],
         Icon::Eraser => vec![
             fill(&[(4.5, 15.5), (12.0, 5.0), (19.5, 10.5), (12.0, 21.0)], color),
             fill(&[(7.6, 18.0), (12.0, 11.8), (19.5, 10.5), (12.0, 21.0)], shade(color, 0.45)),
@@ -722,6 +730,7 @@ fn fluent_color_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
         Icon::Diagram => ("diagram", include_bytes!("../assets/notecraft-color/diagram.svg")),
         Icon::Sticker => ("sticker", include_bytes!("../assets/notecraft-color/sticker.svg")),
         Icon::Pen => ("pen", include_bytes!("../assets/notecraft-color/pen.svg")),
+        Icon::ClearFormat => ("clear_format", include_bytes!("../assets/notecraft-color/clear_format.svg")),
         Icon::Unlock => ("unlock", include_bytes!("../assets/notecraft-color/unlock.svg")),
         _ => return None,
     })
@@ -762,7 +771,7 @@ pub fn paint_moon(painter: &Painter, rect: Rect, color: Color32, behind: Color32
 mod tests {
     use super::*;
 
-    pub const ALL: [Icon; 75] = [
+    pub const ALL: [Icon; 76] = [
         Icon::Notebook,
         Icon::SectionGroup,
         Icon::SectionGroupOpen,
@@ -806,6 +815,7 @@ mod tests {
         Icon::JustifyMedium,
         Icon::JustifyHigh,
         Icon::Eraser,
+        Icon::ClearFormat,
         Icon::Undo,
         Icon::Redo,
         Icon::Pointer,

@@ -276,12 +276,12 @@ fn shapes_at_scale(rect: Rect, mark: Mark, color: Color32, pixels_per_point: f32
             line((9.0, 18.0), (20.0, 18.0)),
             fill(&[(7.5, 8.5), (3.5, 12.0), (7.5, 15.5)]),
         ],
-        // An A with a cross beside it.
+        // An A with an eraser at its lower right, as OneNote's Clear Formatting has.
         Mark::ClearFormat => vec![
             path(&[(4.0, 17.0), (9.0, 6.0), (14.0, 17.0)]),
             line((6.0, 13.0), (12.0, 13.0)),
-            line((15.5, 10.0), (21.0, 15.5)),
-            line((21.0, 10.0), (15.5, 15.5)),
+            closed(&[(15.0, 18.5), (18.0, 10.5), (21.5, 13.0), (18.5, 20.0)]),
+            line((13.5, 21.0), (21.5, 21.0)),
         ],
         Mark::Cut => vec![
             Shape::circle_stroke(g.p(8.0, 17.5), w * 2.4 / 24.0, stroke),

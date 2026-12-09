@@ -2323,7 +2323,8 @@ fn home_basic_text(ui: &mut Ui, view: &View<'_>, spread: bool, t: &Tokens, acts:
                 align_menu(ui, t, acts);
             }
             family_gap(ui);
-            if mark_button(ui, Mark::ClearFormat, crate::tl_id!("ui.clear_formatting_2"), crate::tl_id!("ui.take_the_marks_off"), false, t).clicked()
+            if small(ui, Some(Icon::ClearFormat), "", crate::tl_id!("ui.clear_formatting_2"), crate::tl_id!("ui.take_the_marks_off"), false, t)
+                .clicked()
             {
                 acts.push(Act::ClearFormatting);
             }
