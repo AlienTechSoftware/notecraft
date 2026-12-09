@@ -93,8 +93,11 @@ Every picture below is NoteCraft itself, drawn off screen by its own test harnes
   NoteCraft's page source view lists every file a page owns and shows what is in each, the page's
   own text with its head, the drawing, the pictures, so you can check what your notes contain
   without taking anyone's word for it. See [Look inside a page](docs/how-to/look-inside-a-page.md).
-- **Sync is your sync.** Put a notebook in the folder OneDrive, Dropbox, Syncthing or iCloud
-  already watches. There is no NoteCraft server and no account.
+- **Sync is your sync.** Put a notebook in the folder OneDrive, Google Drive, Dropbox, kDrive,
+  Nextcloud, ownCloud, Syncthing or iCloud already watches. On Windows, macOS and Linux,
+  File > New and File > Open find the OneDrive, Google Drive, Dropbox, kDrive, Nextcloud,
+  ownCloud and iCloud folders for you. A folder that is not found, such as Syncthing's or one a
+  sync app keeps on Android, is opened with Browse. There is no NoteCraft server and no account.
 - **No depth limit.** Note taking apps usually cap sub-pages at a level or three, because their
   file format says so. Here a page is a folder, so pages nest as deep as you like.
 - **Familiar.** The Office-style ribbon, the File screen, coloured notebooks and sections, tags,

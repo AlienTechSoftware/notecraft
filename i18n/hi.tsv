@@ -464,8 +464,6 @@
 @id	ui.office_text_inspection	ऑफिस पाठ निरीक्षण
 @id	ui.ok	ठीक है
 @id	ui.one_tree_of_notebooks	नोटबुक्स का एक वृक्ष
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive और SharePoint: बनाया नहीं गया। NoteCraft को उस फ़ोल्डर की ओर इशारा करें जो आपका सिंक टूल पहले से देख रहा है, तो यह वही है।
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	ऑनलाइन नोटबुक्स (OneDrive, SharePoint) बनाए नहीं गए हैं। आपके सिंक टूल द्वारा देखे जाने वाले फ़ोल्डर में एक नोटबुक उसी द्वारा सिंक होती है।
 @id	ui.only_a_list_item_can_be_indented	केवल सूची आइटम को इंडेंट किया जा सकता है
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	इसे केवल तभी खोलें यदि आप फ़ाइल और इसे बनाने वाले व्यक्ति पर भरोसा करते हैं।
 @id	ui.open	खोलें
@@ -623,7 +621,6 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	छोटा
 @id	ui.small_squares	छोटे वर्ग
-@id	ui.somewhere_else	कहीं और
 @id	ui.source	स्रोत
 @id	ui.split	विभाजित करें
 @id	ui.spreadsheet	स्प्रेडशीट

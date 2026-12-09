@@ -464,8 +464,6 @@
 @id	ui.office_text_inspection	بازرسی متن اداری
 @id	ui.ok	تأیید
 @id	ui.one_tree_of_notebooks	یک درخت از دفترچه‌ها
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive و SharePoint: ساخته نشده است. NoteCraft را به پوشه‌ای که ابزار همگام‌سازی شما نظارت می‌کند هدایت کنید؛ همان کار را انجام می‌دهد.
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	دفترچه‌های آنلاین (OneDrive، SharePoint) ساخته نشده‌اند. دفترچه‌ای در پوشه‌ای که ابزار همگام‌سازی شما نظارت می‌کند توسط آن همگام می‌شود.
 @id	ui.only_a_list_item_can_be_indented	فقط یک مورد فهرست می‌تواند تورفتگی داشته باشد
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	تنها در صورتی آن را باز کنید که به فایل و شخصی که آن را ایجاد کرده اعتماد دارید.
 @id	ui.open	باز کردن
@@ -623,7 +621,6 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	کوچک
 @id	ui.small_squares	مربع‌های کوچک
-@id	ui.somewhere_else	جای دیگر
 @id	ui.source	منبع
 @id	ui.split	تقسیم
 @id	ui.spreadsheet	صفحه‌گسترده

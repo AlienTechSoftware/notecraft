@@ -464,8 +464,6 @@
 @id	ui.office_text_inspection	오피스 텍스트 검사
 @id	ui.ok	확인
 @id	ui.one_tree_of_notebooks	노트북의 단일 트리
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive 및 SharePoint: 구축되지 않았습니다. 동기화 도구가 이미 감시하는 폴더를 NoteCraft에 지정하면 동일한 효과를 얻습니다.
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	온라인 노트북(OneDrive, SharePoint)은 구축되지 않았습니다. 동기화 도구가 감시하는 폴더의 노트북은 해당 도구로 동기화됩니다.
 @id	ui.only_a_list_item_can_be_indented	목록 항목만 들여쓰기할 수 있습니다
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	파일과 작성자를 신뢰할 때만 여십시오.
 @id	ui.open	열기
@@ -623,7 +621,6 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	작게
 @id	ui.small_squares	작은 사각형
-@id	ui.somewhere_else	다른 곳
 @id	ui.source	소스
 @id	ui.split	분할
 @id	ui.spreadsheet	스프레드시트

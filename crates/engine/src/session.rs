@@ -87,10 +87,15 @@ impl Session {
         // The notebooks opened from elsewhere, in the order they were opened, after the
         // ones in the notebooks folder. A folder that has gone is quietly left out.
         self.extra.retain(|p| p.is_dir());
+        // A notebook the notebooks folder already lists through a link is the same notebook,
+        // whatever its path is spelt as: it is listed once.
+        let listed: Vec<PathBuf> =
+            if self.extra.is_empty() { Vec::new() } else { self.tree.iter().filter_map(|n| std::fs::canonicalize(&n.path).ok()).collect() };
         for path in &self.extra {
             if let Some(node) = tree::load_tree(path)
                 && node.info.kind == notecraft_store::NodeKind::Notebook
                 && !self.tree.iter().any(|n| n.path == node.path)
+                && !listed.contains(path)
             {
                 self.tree.push(node);
             }
@@ -134,6 +139,12 @@ impl Session {
         Ok(path)
     }
 
+    /// Whether the notebooks folder lists this notebook by itself: it lists only the notebooks
+    /// directly in it, so one deeper inside (`notebooks/Archive/old`) is opened from elsewhere.
+    fn listed_by_root(&self, notebook: &Path) -> bool {
+        notebook.parent() == Some(self.root.as_path())
+    }
+
     /// The notebooks opened from outside the notebooks folder.
     pub fn opened_elsewhere(&self) -> &[PathBuf] {
         &self.extra
@@ -151,22 +162,47 @@ impl Session {
         if info.kind != notecraft_store::NodeKind::Notebook {
             return Err(EngineError::BadParam(format!("{} is a {}, not a notebook", path.display(), info.kind.label().to_lowercase())));
         }
-        if !path.starts_with(&self.root) && !self.extra.contains(&path) {
+        // The notebooks folder may already list it through a link (`notebooks/link` pointing at
+        // `notebooks/Archive/book`). Then it is that notebook, known by the link's path, which
+        // is the path the tree has and the one given back, so callers find it in the tree.
+        let alias = if self.listed_by_root(&path) {
+            None
+        } else {
+            std::fs::read_dir(&self.root)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|e| e.path())
+                .find(|p| std::fs::canonicalize(p).is_ok_and(|c| c == path))
+        };
+        if let Some(alias) = &alias {
+            if self.extra.contains(&path) {
+                self.extra.retain(|p| p != &path);
+                self.remember();
+            }
+            self.closed.retain(|p| p != alias);
+        } else if !self.listed_by_root(&path) && !self.extra.contains(&path) {
             self.extra.push(path.clone());
             self.remember();
         }
         self.closed.retain(|p| p != &path);
         self.remember_closed();
         self.refresh();
-        Ok(path)
+        Ok(alias.unwrap_or(path))
     }
 
     /// Puts a notebook away again. Nothing is deleted.
     pub fn close_notebook(&mut self, path: &Path) -> bool {
         let canon = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-        if canon.starts_with(&self.root) {
+        if self.listed_by_root(&canon) {
             if self.closed.contains(&canon) || !tree::read_node(&canon).is_some_and(|n| n.kind == notecraft_store::NodeKind::Notebook) {
                 return false;
+            }
+            // Opened from elsewhere before the notebooks folder moved to where it is: it is
+            // not opened from elsewhere any more, or refresh would show it again.
+            if self.extra.contains(&canon) {
+                self.extra.retain(|p| p != &canon);
+                self.remember();
             }
             self.closed.push(canon);
             self.remember_closed();
@@ -203,7 +239,7 @@ impl Session {
         let canon = std::fs::canonicalize(&joined).map_err(|_| StoreError::NotFound(path.to_string()))?;
         let notebook = canon.ancestors().find(|a| tree::read_node(a).is_some_and(|n| n.kind == notecraft_store::NodeKind::Notebook));
         if let Some(notebook) = notebook.map(Path::to_path_buf) {
-            let known = notebook.starts_with(&self.root) || self.extra.contains(&notebook);
+            let known = self.listed_by_root(&notebook) || self.extra.contains(&notebook);
             if !known || self.closed.contains(&notebook) {
                 self.open_notebook(&notebook)?;
             }

@@ -464,8 +464,6 @@
 @id	ui.office_text_inspection	Анализ текста Office
 @id	ui.ok	ОК
 @id	ui.one_tree_of_notebooks	Одно дерево блокнотов
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive и SharePoint: не реализовано. Укажите NoteCraft на папку, которую уже отслеживает ваш инструмент синхронизации, и всё будет работать.
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Онлайн-блокноты (OneDrive, SharePoint) не реализованы. Блокнот в папке, отслеживаемой вашим инструментом синхронизации, будет синхронизироваться этим инструментом.
 @id	ui.only_a_list_item_can_be_indented	Отступить можно только элемент списка
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Открывайте его только если вы доверяете файлу и человеку, который его создал.
 @id	ui.open	Открыть
@@ -623,7 +621,6 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Малый
 @id	ui.small_squares	Малые квадраты
-@id	ui.somewhere_else	В другом месте
 @id	ui.source	Источник
 @id	ui.split	Разделить
 @id	ui.spreadsheet	Таблица

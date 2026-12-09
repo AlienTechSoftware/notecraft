@@ -464,8 +464,6 @@
 @id	ui.office_text_inspection	Inspection du texte de bureau
 @id	ui.ok	OK
 @id	ui.one_tree_of_notebooks	Un seul arbre de cahiers
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive et SharePoint ne sont pas encore pris en charge. Indiquez à NoteCraft un dossier déjà surveillé par votre outil de synchronisation : le résultat est le même.
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Les blocs-notes en ligne (OneDrive, SharePoint) ne sont pas encore pris en charge. Un bloc-notes placé dans un dossier surveillé par votre outil de synchronisation sera synchronisé par celui-ci.
 @id	ui.only_a_list_item_can_be_indented	Seul un élément de liste peut être indenté
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Ouvrez-le uniquement si vous faites confiance au fichier et à son créateur.
 @id	ui.open	Ouvrir
@@ -623,7 +621,6 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Petit
 @id	ui.small_squares	Petits carrés
-@id	ui.somewhere_else	Ailleurs
 @id	ui.source	Source
 @id	ui.split	Split
 @id	ui.spreadsheet	Tableur

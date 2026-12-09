@@ -15,6 +15,7 @@ pub mod assets;
 pub mod authors;
 pub mod backup;
 pub mod check;
+pub mod cloud;
 pub mod error;
 pub mod export;
 pub mod links;

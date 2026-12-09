@@ -464,8 +464,6 @@
 @id	ui.office_text_inspection	בדיקת טקסט אופיס
 @id	ui.ok	אישור
 @id	ui.one_tree_of_notebooks	עץ מחברות אחד
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive ו-SharePoint: טרם נבנו. הפנה את NoteCraft לתיקייה שכבר מופקחת על ידי כלי הסינכרון שלך והיא תהיה אותו הדבר.
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	מחברות מקוונות (OneDrive, SharePoint) טרם נבנו. מחברת בתיקייה שכבר מופקחת על ידי כלי הסינכרון שלך מסונכרנת על ידו.
 @id	ui.only_a_list_item_can_be_indented	רק פריט רשימה ניתן להזחה
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	פתח אותו רק אם אתה סומך על הקובץ ועל מי שיצר אותו.
 @id	ui.open	פתח
@@ -623,7 +621,6 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	קטן
 @id	ui.small_squares	ריבועים קטנים
-@id	ui.somewhere_else	מקום אחר
 @id	ui.source	מקור
 @id	ui.split	פצל
 @id	ui.spreadsheet	גיליון נתונים

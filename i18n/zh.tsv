@@ -465,8 +465,6 @@
 @id	ui.office_text_inspection	Office 文本检查
 @id	ui.ok	确定
 @id	ui.one_tree_of_notebooks	一个笔记本树
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive 和 SharePoint：未内置。将 NoteCraft 指向同步工具已监控的文件夹即可实现相同效果。
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	在线笔记本（OneDrive、SharePoint）未内置。位于同步工具监控文件夹中的笔记本将由该工具同步。
 @id	ui.only_a_list_item_can_be_indented	只有列表项可以缩进
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	仅当您信任该文件及其创建者时才打开。
 @id	ui.open	打开
@@ -626,7 +624,6 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	小
 @id	ui.small_squares	小方格
-@id	ui.somewhere_else	其他位置
 @id	ui.source	来源
 @id	ui.split	拆分
 @id	ui.spreadsheet	电子表格

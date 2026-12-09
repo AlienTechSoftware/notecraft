@@ -464,8 +464,6 @@
 @id	ui.office_text_inspection	Inspektion von Office-Texten
 @id	ui.ok	OK
 @id	ui.one_tree_of_notebooks	Ein Baum von Notizbüchern
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive und SharePoint: nicht implementiert. Verweisen Sie NoteCraft auf einen Ordner, den Ihr Synchronisierungstool bereits überwacht, und es ist dasselbe.
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Online-Notizbücher (OneDrive, SharePoint) sind nicht implementiert. Ein Notizbuch in einem Ordner, den Ihr Synchronisierungstool überwacht, wird von diesem synchronisiert.
 @id	ui.only_a_list_item_can_be_indented	Nur ein Listenelement kann eingerückt werden
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Öffnen Sie es nur, wenn Sie der Datei und der Person, die sie erstellt hat, vertrauen.
 @id	ui.open	Öffnen
@@ -623,7 +621,6 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Klein
 @id	ui.small_squares	Kleine Quadrate
-@id	ui.somewhere_else	Woanders
 @id	ui.source	Quelle
 @id	ui.split	Aufteilen
 @id	ui.spreadsheet	Tabelle

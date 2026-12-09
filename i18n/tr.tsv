@@ -541,8 +541,6 @@
 @id	ui.office_text_inspection	Office metin incelemesi
 @id	ui.ok	Tamam
 @id	ui.one_tree_of_notebooks	Tek not defteri ağacı
-@id	ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b	OneDrive ve SharePoint: geliştirilmedi. NoteCraft'ı eşitleme aracınızın zaten izlediği bir klasöre yönlendirmeniz aynı işi görür.
-@id	ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0	Çevrimiçi not defterleri (OneDrive, SharePoint) geliştirilmedi. Eşitleme aracınızın izlediği bir klasördeki not defteri onun tarafından eşitlenir.
 @id	ui.only_a_list_item_can_be_indented	Yalnızca bir liste öğesi girintilenebilir
 @id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Yalnızca dosyaya ve onu oluşturan kişiye güveniyorsanız açın.
 @id	ui.open	Aç
@@ -709,7 +707,6 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Küçük
 @id	ui.small_squares	Küçük kareler
-@id	ui.somewhere_else	Başka bir yer
 @id	ui.source	Kaynak
 @id	ui.split	Böl
 @id	ui.spreadsheet	Elektronik tablo

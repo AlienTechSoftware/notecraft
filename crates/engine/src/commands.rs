@@ -93,12 +93,35 @@ fn opt_format(p: &Params) -> Result<Option<PageFormat>, EngineError> {
 pub const FIRST_SECTION: &str = "New Section 1";
 
 fn notebook_create(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
-    let dir = ops::create_notebook(s.root(), req(p, "name")?, opt_format(p)?, &s.settings)?;
+    // Issue #730: a notebook can be made in another folder, such as a cloud folder, and is then
+    // opened from there like any notebook kept outside the notebooks folder.
+    let folder = match p.get("folder").map(|f| f.trim()).filter(|f| !f.is_empty()) {
+        Some(f) => {
+            let folder = PathBuf::from(f);
+            if !folder.is_absolute() || !folder.is_dir() {
+                return Err(EngineError::BadParam(format!("folder must be an existing folder given by its full path: {f}")));
+            }
+            Some(folder)
+        }
+        None => None,
+    };
+    let dir = ops::create_notebook(folder.as_deref().unwrap_or(s.root()), req(p, "name")?, opt_format(p)?, &s.settings)?;
     if p.get("empty").map(String::as_str) != Some("true") {
         let section = ops::create_node(&dir, FIRST_SECTION, NodeKind::Section, None, &s.settings)?;
         ops::create_untitled_page(&section, None, None, &s.settings)?;
     }
+    if folder.is_some() {
+        return Ok(Output::Path(s.open_notebook(&dir)?));
+    }
     Ok(Output::Path(dir))
+}
+
+/// The cloud storage folders found on this machine (issue #730), one per line:
+/// the provider's id, its name, the folder's label and its path, separated by tabs.
+fn cloud_folders(_s: &mut Session, _p: &Params) -> Result<Output, EngineError> {
+    let found = notecraft_store::cloud::detect(&notecraft_store::cloud::Env::current());
+    let lines: Vec<String> = found.iter().map(|f| format!("{}\t{}\t{}\t{}", f.provider.id(), f.provider.name(), f.label, f.path.display())).collect();
+    Ok(Output::Text(lines.join("\n")))
 }
 
 fn node_create(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -1115,9 +1138,16 @@ static REGISTRY: &[CommandSpec] = &[
     CommandSpec {
         id: "notebook.create",
         label: "New notebook",
-        params: "name (required): the notebook's title\nformat (optional): html or cmgfm; default: the global setting\nempty (optional): true to leave the notebook empty instead of creating the first section and page",
+        params: "name (required): the notebook's title\nformat (optional): html or cmgfm; default: the global setting\nempty (optional): true to leave the notebook empty instead of creating the first section and page\nfolder (optional): the full path of an existing folder to make the notebook in, such as a cloud folder from cloud.folders; the notebooks folder when left out. A notebook made elsewhere is opened from there",
         changes_tree: true,
         run: notebook_create,
+    },
+    CommandSpec {
+        id: "cloud.folders",
+        label: "List the cloud storage folders on this machine (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive)",
+        params: "",
+        changes_tree: false,
+        run: cloud_folders,
     },
     CommandSpec {
         id: "node.create",
@@ -2693,6 +2723,121 @@ mod tests {
         match s.run("notebook.check", &p(&[("path", nb.to_str().expect("utf8"))])).expect("check") {
             Output::Report(r) => assert!(r.problems.is_empty() && r.nodes == 3, "the notebook with its first section and page: {r:?}"),
             other => panic!("{other:?}"),
+        }
+    }
+
+    /// Issue #730: a folder inside the notebooks folder but not the notebooks folder itself
+    /// (`notebooks/Archive`) is "another folder" too. The notebooks folder lists only the
+    /// notebooks directly in it, so the new notebook is opened from where it is: it shows, it
+    /// is still open after a restart, and it can be closed again.
+    #[test]
+    fn a_notebook_created_in_a_subfolder_of_the_notebooks_folder_stays_open() {
+        let t = TempDir::new("engine-cloud-nested");
+        let mut s = session(&t);
+        let archive = s.root().join("Archive");
+        std::fs::create_dir_all(&archive).expect("archive folder");
+        let arg = archive.to_string_lossy().to_string();
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Old trips"), ("folder", &arg)])).expect("notebook"));
+        assert!(s.tree().iter().any(|n| n.path == nb), "the new notebook shows");
+
+        let mut again = session(&t);
+        assert!(again.tree().iter().any(|n| n.path == nb), "it is still open after a restart");
+        let nb_arg = nb.to_string_lossy().to_string();
+        again.run("notebook.close", &p(&[("path", &nb_arg)])).expect("close");
+        assert!(!again.tree().iter().any(|n| n.path == nb), "it can be closed");
+        assert!(!session(&t).tree().iter().any(|n| n.path == nb), "and stays closed");
+        assert!(nb.join("new-section-1").is_dir(), "closing deletes nothing");
+    }
+
+    /// A notebook opened from a subfolder, after the notebooks folder moved to that subfolder,
+    /// is now listed by the notebooks folder itself; closing it closes it, and it stays closed.
+    #[test]
+    fn a_notebook_opened_elsewhere_closes_after_the_notebooks_folder_moves_to_it() {
+        let t = TempDir::new("engine-nested-close");
+        let mut s = session(&t);
+        let archive = s.root().join("Archive");
+        std::fs::create_dir_all(&archive).expect("archive folder");
+        let arg = archive.to_string_lossy().to_string();
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Book"), ("folder", &arg)])).expect("notebook"));
+        s.set_root(&archive).expect("move the notebooks folder");
+        assert!(s.close_notebook(&nb), "closed");
+        assert!(!s.tree().iter().any(|n| n.path == nb), "not shown once closed");
+        assert!(!session(&t).opened_elsewhere().contains(&nb), "no longer remembered as opened elsewhere");
+    }
+
+    /// A link in the notebooks folder to a notebook deeper inside it already lists that
+    /// notebook; opening a page through the link does not list it a second time.
+    #[test]
+    fn a_notebook_listed_through_a_link_is_listed_once() {
+        let t = TempDir::new("engine-nested-link");
+        let mut s = session(&t);
+        let archive = s.root().join("Archive");
+        std::fs::create_dir_all(&archive).expect("archive folder");
+        let arg = archive.to_string_lossy().to_string();
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Book"), ("folder", &arg)])).expect("notebook"));
+        assert!(s.close_notebook(&nb), "put away, so only the link lists it");
+        let link = s.root().join("link");
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(&nb, &link);
+        // A symbolic link needs a privilege on Windows; a junction, the other folder link, does not.
+        #[cfg(windows)]
+        let made = std::os::windows::fs::symlink_dir(&nb, &link).or_else(|_| {
+            let status = std::process::Command::new("cmd").arg("/C").arg("mklink").arg("/J").arg(&link).arg(&nb).output()?.status;
+            if status.success() { Ok(()) } else { Err(std::io::Error::other("mklink /J failed")) }
+        });
+        if made.is_err() {
+            eprintln!("skipped: this machine does not allow folder links");
+            return;
+        }
+        s.refresh();
+        let page = s.page_to_show("link").expect("a page through the link");
+        assert!(page.is_dir());
+        let canon = std::fs::canonicalize(&nb).expect("canonical");
+        let listed = s.tree().iter().filter(|n| std::fs::canonicalize(&n.path).is_ok_and(|c| c == canon)).count();
+        assert_eq!(listed, 1, "{:?}", s.tree().iter().map(|n| &n.path).collect::<Vec<_>>());
+
+        // Opened by its real path or through the link, the notebook is the one the tree lists,
+        // so the window finds its pages by the path it is given back.
+        for path in [nb.clone(), link.clone()] {
+            let arg = path.to_string_lossy().to_string();
+            let opened = path_of(s.run("notebook.open", &p(&[("path", &arg)])).expect("open"));
+            assert!(s.tree().iter().any(|n| n.path == opened), "{opened:?} is in the tree");
+            assert_eq!(s.tree().iter().filter(|n| std::fs::canonicalize(&n.path).is_ok_and(|c| c == canon)).count(), 1);
+        }
+    }
+
+    /// Issue #730: a notebook made in another folder, such as a cloud folder, is made there and
+    /// opened from there; a folder that is not there is refused and nothing is made.
+    #[test]
+    fn a_notebook_can_be_created_in_another_folder() {
+        let t = TempDir::new("engine-cloud-create");
+        let mut s = session(&t);
+        let cloud = t.path().join("Dropbox");
+        std::fs::create_dir_all(&cloud).expect("cloud folder");
+        let cloud_arg = cloud.to_string_lossy().to_string();
+        let nb = path_of(s.run("notebook.create", &p(&[("name", "Shared"), ("folder", &cloud_arg)])).expect("notebook"));
+        let canon = std::fs::canonicalize(&cloud).expect("canon");
+        assert!(nb.starts_with(&canon), "{nb:?} is in {canon:?}");
+        assert!(nb.join("new-section-1").join("untitled-page").is_dir());
+        assert!(s.tree().iter().any(|n| n.path == nb), "the new notebook is open");
+        assert!(!s.root().join("shared").exists(), "nothing is made in the notebooks folder");
+
+        let missing = t.path().join("Nope").to_string_lossy().to_string();
+        assert!(matches!(s.run("notebook.create", &p(&[("name", "X"), ("folder", &missing)])), Err(EngineError::BadParam(_))));
+        assert!(matches!(s.run("notebook.create", &p(&[("name", "X"), ("folder", "relative/path")])), Err(EngineError::BadParam(_))));
+        assert!(!t.path().join("Nope").exists());
+    }
+
+    /// Issue #730: listing the cloud folders works on any machine, with or without any.
+    #[test]
+    fn cloud_folders_lists_tab_separated_lines() {
+        let t = TempDir::new("engine-cloud-list");
+        let mut s = session(&t);
+        let text = text_of(s.run("cloud.folders", &Params::new()).expect("cloud folders"));
+        for line in text.lines() {
+            let fields: Vec<&str> = line.split('\t').collect();
+            assert_eq!(fields.len(), 4, "{line}");
+            assert!(notecraft_store::cloud::Provider::parse(fields[0]).is_some(), "{line}");
         }
     }
 

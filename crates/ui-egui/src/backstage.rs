@@ -76,6 +76,10 @@ pub enum Act {
     ImportFile,
     /// Cloud import is intentionally visible but unavailable.
     ImportCloud,
+    /// Issue #730: ask the system for a notebook, starting in this cloud folder.
+    OpenFromCloud(std::path::PathBuf),
+    /// Issue #730: make a new notebook in this cloud folder.
+    NewNotebookIn(std::path::PathBuf),
     /// Open a page of this notebook (the first one).
     Open(std::path::PathBuf),
     /// Open a notebook from the recent list.
@@ -266,6 +270,7 @@ pub fn show(
     notebooks: &[Node],
     recent: &[Node],
     notebooks_folder: &str,
+    cloud: &[notecraft_store::cloud::CloudFolder],
     page: &str,
     show_path: &dyn Fn(&std::path::Path) -> String,
     telemetry_root: &std::path::Path,
@@ -305,8 +310,8 @@ pub fn show(
                 ui.set_max_width(ui.available_width().min(760.0));
                 ui.add_space(10.0);
                 match page {
-                    "New" => new_page(ui, notebooks_folder, t, &mut acts),
-                    "Open" => open_page(ui, recent, notebooks_folder, show_path, t, &mut acts),
+                    "New" => new_page(ui, notebooks_folder, cloud, show_path, t, &mut acts),
+                    "Open" => open_page(ui, recent, notebooks_folder, cloud, show_path, t, &mut acts),
                     "Save a Copy" => save_copy_page(ui, copy, show_path, t, &mut acts),
                     "Account" => account_page(ui, account, t, &mut acts),
                     "Share" | "Export" => {
@@ -335,7 +340,7 @@ pub fn show(
                         t,
                         &mut acts,
                     ),
-                    _ => info_page(ui, notebooks, notebooks_folder, show_path, t, &mut acts),
+                    _ => info_page(ui, notebooks, notebooks_folder, cloud, show_path, t, &mut acts),
                 }
             };
             if !matches!(page, "Share" | "Export") {
@@ -488,7 +493,50 @@ fn heading(ui: &mut Ui, text: &str, t: &Tokens) {
     ui.add_space(8.0);
 }
 
-fn info_page(ui: &mut Ui, notebooks: &[Node], folder: &str, show_path: &dyn Fn(&std::path::Path) -> String, t: &Tokens, acts: &mut Vec<Act>) {
+/// The name a cloud folder goes by on a button: the provider's, and the account folder's when
+/// it says more, such as `OneDrive (OneDrive - Contoso)`.
+pub fn cloud_name(folder: &notecraft_store::cloud::CloudFolder) -> String {
+    let name = folder.provider.name();
+    if folder.label == name { name.to_string() } else { format!("{name} ({})", folder.label) }
+}
+
+/// Issue #730: the cloud folders found on this computer, each with one button that does `act`.
+fn cloud_buttons(
+    ui: &mut Ui,
+    cloud: &[notecraft_store::cloud::CloudFolder],
+    button_id: &str,
+    act: fn(std::path::PathBuf) -> Act,
+    show_path: &dyn Fn(&std::path::Path) -> String,
+    t: &Tokens,
+    acts: &mut Vec<Act>,
+) {
+    ui.label(egui::RichText::new(crate::tl_id!("ui.cloud_storage")).size(14.0).color(t.strong));
+    ui.label(egui::RichText::new(crate::tl_id!("ui.cloud_storage_explainer")).size(11.5).color(t.muted));
+    ui.add_space(6.0);
+    if cloud.is_empty() {
+        ui.label(egui::RichText::new(crate::tl_id!("ui.no_cloud_folder_found")).size(11.5).color(t.muted));
+        return;
+    }
+    ui.horizontal_wrapped(|ui| {
+        for folder in cloud {
+            let path = show_path(&folder.path);
+            let label = crate::i18n::format_message_id(button_id, &[("name", &cloud_name(folder))]);
+            if ui.add(egui::Button::new(egui::RichText::new(label).size(13.0)).min_size(vec2(190.0, 36.0))).on_hover_text(&path).clicked() {
+                acts.push(act(folder.path.clone()));
+            }
+        }
+    });
+}
+
+fn info_page(
+    ui: &mut Ui,
+    notebooks: &[Node],
+    folder: &str,
+    cloud: &[notecraft_store::cloud::CloudFolder],
+    show_path: &dyn Fn(&std::path::Path) -> String,
+    t: &Tokens,
+    acts: &mut Vec<Act>,
+) {
     heading(ui, crate::tl_id!("ui.notebook_information"), t);
     if notebooks.is_empty() {
         ui.label(egui::RichText::new(crate::tl_id!("ui.there_are_no_notebooks_yet_new_starts_one")).color(t.muted));
@@ -513,7 +561,11 @@ fn info_page(ui: &mut Ui, notebooks: &[Node], folder: &str, show_path: &dyn Fn(&
                         let path = show_path(&n.path);
                         ui.label(egui::RichText::new(&n.info.title).size(17.0).strong().color(t.strong));
                         ui.add(egui::Label::new(egui::RichText::new(&path).size(11.5).monospace().color(t.muted)).truncate()).on_hover_text(&path);
-                        ui.label(egui::RichText::new(crate::tl_id!("ui.local_notebook")).size(11.5).color(t.muted));
+                        let kept = match notecraft_store::cloud::containing(cloud, &n.path) {
+                            Some(c) => crate::i18n::format_message_id("ui.stored_in_name", &[("name", &cloud_name(c))]),
+                            None => crate::tl_id!("ui.local_notebook").to_string(),
+                        };
+                        ui.label(egui::RichText::new(kept).size(11.5).color(t.muted));
                         ui.add_space(4.0);
                         ui.horizontal_wrapped(|ui| {
                             let action = crate::i18n::format_message_id("ui.open_name", &[("name", &n.info.title)]);
@@ -541,7 +593,7 @@ fn info_page(ui: &mut Ui, notebooks: &[Node], folder: &str, show_path: &dyn Fn(&
     ui.separator();
     let location = crate::i18n::format_message_id("ui.notebooks_folder_current", &[("folder", folder)]);
     ui.label(egui::RichText::new(location).size(11.5).color(t.muted));
-    ui.label(egui::RichText::new(crate::tl_id!("ui.online_notebooks_onedrive_sharepoint_are_not_built_a_860f0281c0")).size(11.5).color(t.muted));
+    ui.label(egui::RichText::new(crate::tl_id!("ui.cloud_notebooks_info")).size(11.5).color(t.muted));
 }
 
 /// File > Info's Backups (issue #552): Back Up Now, and Open Backups to see and restore them.
@@ -564,7 +616,14 @@ fn backups_block(ui: &mut Ui, has_notebooks: bool, t: &Tokens, acts: &mut Vec<Ac
     ui.add_space(8.0);
 }
 
-fn new_page(ui: &mut Ui, folder: &str, t: &Tokens, acts: &mut Vec<Act>) {
+fn new_page(
+    ui: &mut Ui,
+    folder: &str,
+    cloud: &[notecraft_store::cloud::CloudFolder],
+    show_path: &dyn Fn(&std::path::Path) -> String,
+    t: &Tokens,
+    acts: &mut Vec<Act>,
+) {
     heading(ui, crate::tl_id!("ui.new_notebook"), t);
     let explanation = crate::i18n::format_message_id("ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4", &[("folder", folder)]);
     ui.label(egui::RichText::new(explanation).color(t.text));
@@ -572,12 +631,22 @@ fn new_page(ui: &mut Ui, folder: &str, t: &Tokens, acts: &mut Vec<Act>) {
     if ui.button(crate::tl_id!("ui.new_notebook")).clicked() {
         acts.push(Act::NewNotebook);
     }
-    ui.add_space(14.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.somewhere_else")).size(14.0).color(t.strong));
-    ui.label(egui::RichText::new(crate::tl_id!("ui.onedrive_and_sharepoint_not_built_point_notecraft_at_584930dc1b")).size(11.5).color(t.muted));
+    // Android and the browser have no cloud folders to find (see File > Open).
+    if !cfg!(any(target_arch = "wasm32", target_os = "android")) {
+        ui.add_space(14.0);
+        cloud_buttons(ui, cloud, "ui.new_notebook_in_name", Act::NewNotebookIn, show_path, t, acts);
+    }
 }
 
-fn open_page(ui: &mut Ui, recent: &[Node], folder: &str, show_path: &dyn Fn(&std::path::Path) -> String, t: &Tokens, acts: &mut Vec<Act>) {
+fn open_page(
+    ui: &mut Ui,
+    recent: &[Node],
+    folder: &str,
+    cloud: &[notecraft_store::cloud::CloudFolder],
+    show_path: &dyn Fn(&std::path::Path) -> String,
+    t: &Tokens,
+    acts: &mut Vec<Act>,
+) {
     heading(ui, crate::tl_id!("ui.open_a_notebook"), t);
     ui.horizontal_wrapped(|ui| {
         if ui.add_sized([230.0, 42.0], egui::Button::new(egui::RichText::new(crate::tl_id!("ui.browse_for_a_notebook")).size(15.0))).clicked() {
@@ -601,6 +670,10 @@ fn open_page(ui: &mut Ui, recent: &[Node], folder: &str, show_path: &dyn Fn(&std
         );
         cloud.on_hover_text(crate::tl_id!("ui.cloud_import_is_not_implemented_yet"));
     });
+    if !cfg!(any(target_arch = "wasm32", target_os = "android")) {
+        ui.add_space(14.0);
+        cloud_buttons(ui, cloud, "ui.open_from_name", Act::OpenFromCloud, show_path, t, acts);
+    }
     ui.add_space(22.0);
     ui.label(egui::RichText::new(crate::tl_id!("ui.recently_opened")).size(16.0).color(t.strong));
     ui.add_space(8.0);
@@ -1094,6 +1167,7 @@ mod tests {
                 &[],
                 &[],
                 "C:/notebooks",
+                &[],
                 "About",
                 &|p| p.to_string_lossy().into_owned(),
                 std::path::Path::new("C:/telemetry"),
