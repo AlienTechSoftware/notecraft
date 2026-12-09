@@ -5,7 +5,7 @@
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use notecraft_engine::sample::{Sample, create_sample};
-use notecraft_engine::{Output, Params, Session};
+use notecraft_engine::{Params, Session};
 use notecraft_store::Settings;
 use notecraft_store::testing::TempDir;
 use notecraft_ui_egui::block_emoji::HEADER_ROW;
@@ -2537,6 +2537,22 @@ fn copy_tree(source: &std::path::Path, destination: &std::path::Path) {
     }
 }
 
+/// The Welcome notebook's own files and the named top-level groups of one checked-in edition.
+/// A test that opens a few of its pages needs only those; a whole edition holds every language,
+/// and copying it took most of the time of the tests that did.
+fn copy_welcome_groups(edition: &std::path::Path, destination: &std::path::Path, groups: &[&str]) {
+    std::fs::create_dir_all(destination).expect("create notebook folder");
+    for entry in std::fs::read_dir(edition).expect("read source notebook") {
+        let entry = entry.expect("notebook entry");
+        if entry.file_type().expect("entry type").is_file() {
+            std::fs::copy(entry.path(), destination.join(entry.file_name())).expect("copy notebook file");
+        }
+    }
+    for group in groups {
+        copy_tree(&edition.join(group), &destination.join(group));
+    }
+}
+
 /// Issue #477: on a phone the first-use wizard was wider than the screen. Its banner ran off the
 /// left edge and its Next button off the right, so nothing in it could be reached. Every step now
 /// fits the window, and each button is on screen and works.
@@ -2584,7 +2600,7 @@ fn welcome_notebook_prompt_can_replace_and_open_the_release_copy() {
         if destination.exists() {
             std::fs::remove_dir_all(&destination).map_err(|error| error.to_string())?;
         }
-        copy_tree(&source.join(format), &destination);
+        copy_welcome_groups(&source.join(format), &destination, &["00-start"]);
         Ok(Some(destination))
     });
     let mut h = harness(app, LIGHT);
@@ -2768,7 +2784,8 @@ fn an_installed_welcome_notebook_is_discovered_and_opened_as_user_data() {
     let notebooks = t.path().join("notebooks");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook/html");
     let destination = notebooks.join("welcome-to-notecraft");
-    copy_tree(&source, &destination);
+    // The start page and the English group it links to; the other languages are not opened.
+    copy_welcome_groups(&source, &destination, &["00-start", "10-en"]);
 
     let settings = Settings::at(t.path().join("settings.toml"));
     settings.set("privacy_welcome_seen", "true").expect("test settings");
@@ -9086,13 +9103,6 @@ fn rows_and_swatches_are_reachable_by_accessibility_labels() {
     }
 }
 
-#[test]
-fn results_of_an_unused_output_variant_compile() {
-    // Keeps the import of `Output` honest: the engine's result type is part of the public surface the UI uses.
-    let _ = Output::None;
-    let _ = params(&[("a", "b")]);
-}
-
 /// Two containers on the sample page, and where the first one is drawn: its top left corner.
 fn two_boxes(label: &str) -> (TempDir, Harness<'static, NoteCraftApp>, u64, (f64, f64)) {
     two_boxes_on(label, &MemoryBoard::new())
@@ -9851,7 +9861,7 @@ fn welcome_banner_resizes_through_one_inward_drag_and_stays_selected() {
             let s = session(&t);
             let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook").join(folder);
             let destination = s.root().join("welcome-to-notecraft");
-            copy_tree(&source, &destination);
+            copy_welcome_groups(&source, &destination, &["00-start"]);
             let page = destination.join("00-start/welcome");
             let path = page.to_string_lossy();
             let mut app = NoteCraftApp::new(s);
@@ -9995,6 +10005,11 @@ fn a_picture_handle_keeps_the_first_drag_movement_in_both_formats() {
             (6, (0.0, 20.0), (200.0, 120.0), 100),
             (7, (40.0, 20.0), (240.0, 120.0), 100),
         ] {
+            // The drag is the same in both formats; only what is saved differs. CMGFM runs the
+            // one case that also undoes, redoes, reopens and moves an independent picture.
+            if format == PageFormat::Cmgfm && handle != 7 {
+                continue;
+            }
             let t = TempDir::new("ui-picture-handle-first-movement");
             let mut s = session(&t);
             let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
@@ -12916,18 +12931,10 @@ mod formatting_shortcuts_match_ribbon_and_keep_selection_history_and_storage {
     case!(light_html_italic_command, LIGHT, Html, I, "Italic", true);
     case!(light_html_underline_ctrl, LIGHT, Html, U, "Underline", false);
     case!(light_html_underline_command, LIGHT, Html, U, "Underline", true);
+    // The theme changes colours, not which words a shortcut marks: these cases compare page text,
+    // not pixels. Dark keeps one case per format, the one that writes the review pictures.
     case!(dark_cmgfm_bold_ctrl, DARK, Cmgfm, B, "Bold", false);
-    case!(dark_cmgfm_bold_command, DARK, Cmgfm, B, "Bold", true);
-    case!(dark_cmgfm_italic_ctrl, DARK, Cmgfm, I, "Italic", false);
-    case!(dark_cmgfm_italic_command, DARK, Cmgfm, I, "Italic", true);
-    case!(dark_cmgfm_underline_ctrl, DARK, Cmgfm, U, "Underline", false);
-    case!(dark_cmgfm_underline_command, DARK, Cmgfm, U, "Underline", true);
     case!(dark_html_bold_ctrl, DARK, Html, B, "Bold", false);
-    case!(dark_html_bold_command, DARK, Html, B, "Bold", true);
-    case!(dark_html_italic_ctrl, DARK, Html, I, "Italic", false);
-    case!(dark_html_italic_command, DARK, Html, I, "Italic", true);
-    case!(dark_html_underline_ctrl, DARK, Html, U, "Underline", false);
-    case!(dark_html_underline_command, DARK, Html, U, "Underline", true);
 }
 
 /// Issue #242: applying formatting to a full selection must leave the visible selection
@@ -16130,8 +16137,9 @@ fn ink_help_opens_the_drawing_page_of_the_welcome_notebook() {
     settle(&mut h);
     assert!(h.state().status().contains("Welcome notebook, which is not open"), "{}", h.state().status());
 
+    // The English group is enough: the page lookup across every language is tested in `app.rs`.
     let demo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook/html");
-    copy_tree(&demo, &t.path().join("notebooks").join("welcome-to-notecraft"));
+    copy_welcome_groups(&demo, &t.path().join("notebooks").join("welcome-to-notecraft"), &["10-en"]);
     h.get_by_label("Ink Help").click();
     settle(&mut h);
     let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");

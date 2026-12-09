@@ -1087,9 +1087,11 @@ page-color: yellow
         assert_eq!(link_targets(html), vec!["../a/", "assets/p.png"]);
     }
 
-    /// Both full format editions build cleanly, contain the same tour, and rebuild identically.
+    /// Both full format editions build cleanly and contain the same tour. That a build is the
+    /// same every time is checked by `cargo xtask demo-check`, which builds both editions afresh
+    /// and compares them byte for byte with the checked-in notebook on every CI run.
     #[test]
-    fn both_full_format_notebooks_build_cleanly_and_the_same_way_twice() {
+    fn both_full_format_notebooks_build_cleanly() {
         let dir = scratch("build");
         let out = dir.join("DemoNotebook");
         let both = selected_formats("both").expect("both formats");
@@ -1127,10 +1129,6 @@ page-color: yellow
         assert!(html.join("10-en").join("how-to").join("write-a-page").join("index.html").is_file());
         assert!(cmgfm.join("10-en").join("how-to").join("write-a-page").join("index.md").is_file());
         assert!(html.join("10-en").join("how-to").join("page-formats").join("index.html").is_file());
-        let first_build = snapshot(&out).expect("snapshot");
-        let again = dir.join("Again");
-        build(&content_dir(), &again, &art_dir(), "0.0.0-test", &both).expect("build again");
-        assert_eq!(snapshot(&again).expect("snapshot"), first_build, "deterministic");
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1149,17 +1147,19 @@ page-color: yellow
 
     #[test]
     fn individual_format_builds_write_only_the_selected_format() {
-        let dir = scratch("single-format");
+        // One language is enough to see which formats are written.
+        let content = content_subset("single-format", &["en"]);
+        let dir = content.parent().expect("scratch").to_path_buf();
         let out = dir.join("DemoNotebook");
         let html_only = selected_formats("html").expect("HTML selection");
-        let built = build(&content_dir(), &out, &art_dir(), "0.0.0-test", &html_only).expect("HTML build");
+        let built = build(&content, &out, &art_dir(), "0.0.0-test", &html_only).expect("HTML build");
         assert!(built.languages.contains(&"en".to_string()));
         verify(&out.join("html")).expect("HTML notebook verifies");
         assert!(!out.join("cmgfm").exists(), "CMGFM is not generated for an HTML-only request");
 
         let cmgfm_only = selected_formats("cmgfm").expect("CMGFM selection");
         let other_out = dir.join("CmgfmNotebook");
-        build(&content_dir(), &other_out, &art_dir(), "0.0.0-test", &cmgfm_only).expect("CMGFM build");
+        build(&content, &other_out, &art_dir(), "0.0.0-test", &cmgfm_only).expect("CMGFM build");
         verify(&other_out.join("cmgfm")).expect("CMGFM notebook verifies");
         assert!(!other_out.join("html").exists(), "HTML is not generated for a CMGFM-only request");
         let _ = fs::remove_dir_all(&dir);
@@ -1185,12 +1185,21 @@ page-color: yellow
         }
     }
 
+    /// A copy of the start page and the named languages only. Tests of how one language is
+    /// built do not need the other languages, and building all of them took most of their time.
+    fn content_subset(label: &str, languages: &[&str]) -> PathBuf {
+        let dir = scratch(label);
+        let content = dir.join("content");
+        for folder in std::iter::once(&"start").chain(languages) {
+            copy_tree(&content_dir().join(folder), &content.join(folder));
+        }
+        content
+    }
+
     /// A copy of the content with one OCR page in English, and a subpage nested under it: an
     /// `en/ocr/90-extra.md` page with `en/ocr/90-extra/10-sub.md` inside its folder.
     fn content_with_ocr(label: &str) -> PathBuf {
-        let dir = scratch(label);
-        let content = dir.join("content");
-        copy_tree(&content_dir(), &content);
+        let content = content_subset(label, &["en"]);
         let ocr = content.join("en").join("ocr");
         write(
             &ocr.join("90-extra.md"),
@@ -1251,9 +1260,8 @@ A nested test page.
 
     #[test]
     fn a_language_without_an_ocr_folder_builds_without_one() {
-        let dir = scratch("no-ocr");
-        let content = dir.join("content");
-        copy_tree(&content_dir(), &content);
+        let content = content_subset("no-ocr", &["en", "ar"]);
+        let dir = content.parent().expect("scratch").to_path_buf();
         fs::remove_dir_all(content.join("ar").join("ocr")).expect("remove the Arabic OCR folder");
         let out = dir.join("DemoNotebook");
         let html_only = selected_formats("html").expect("html");
