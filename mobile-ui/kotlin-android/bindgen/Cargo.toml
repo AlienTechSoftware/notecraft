@@ -1,0 +1,19 @@
+[package]
+name = "notecraft-android-bindgen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "uniffi-bindgen for notecraft-android-bridge: generates its Kotlin bindings from the built library (the Gradle build runs it)"
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+# The release the bridge uses (same lock file): bindings only load against their own release.
+uniffi = { version = "=0.32.2", features = ["cli"] }
