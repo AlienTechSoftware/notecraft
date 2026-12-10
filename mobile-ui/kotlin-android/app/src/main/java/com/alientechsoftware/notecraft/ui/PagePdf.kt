@@ -16,8 +16,11 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -35,6 +38,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import com.alientechsoftware.notecraft.engine.Block
 import com.alientechsoftware.notecraft.engine.InkStroke
+import com.alientechsoftware.notecraft.engine.MathLayout
+import com.alientechsoftware.notecraft.engine.TableLook
 import java.io.File
 import kotlin.math.ceil
 import kotlin.math.max
@@ -61,6 +66,15 @@ internal object PagePdf {
     /** The most sheets one PDF has, so a runaway page cannot fill the phone. */
     const val MAX_SHEETS = 400
 
+    /** A display equation's size, as the page view sets it (MathBlock): a fifth larger than the words. */
+    const val MATH_SIZE = 18f
+
+    /** A sent PDF is cleared from the cache a day after it was made. */
+    private const val STALE_MILLIS = 24L * 60 * 60 * 1000
+
+    /** The page needs more than [MAX_SHEETS] sheets: a PDF of it would leave the rest out, so none is made. */
+    class TooLong : IllegalStateException("The page needs more than $MAX_SHEETS sheets.")
+
     /** What is drawn: the page's words and blocks, its date, its ink and its paper. */
     class Page(
         val title: String,
@@ -75,6 +89,8 @@ internal object PagePdf {
         val editable: Boolean,
         /** Drawings' pictures, drawn beforehand by the engine (a drawing is SVG), by their file. */
         val drawings: Map<String, ImageBitmap> = emptyMap(),
+        /** Display equations laid out beforehand by the engine, in the screen's pixels, by their TeX. */
+        val maths: Map<String, MathLayout> = emptyMap(),
     )
 
     /**
@@ -97,6 +113,33 @@ internal object PagePdf {
         return ends
     }
 
+    /** Whether each sheet of [ends] holds no more than [height]: false when [sheetEnds] stopped at [MAX_SHEETS] with more to come. */
+    fun fitsSheets(ends: List<Float>, height: Float): Boolean {
+        var start = 0f
+        for (end in ends) {
+            if (end - start > height + 0.5f) return false
+            start = end
+        }
+        return true
+    }
+
+    /**
+     * How the page sits on the sheet: the scale that fits [across] points (everything on it) in,
+     * and how far in from the sheet's left edge. A page that fits is centred so the words have the
+     * same room on both sides (they sit 56 from the page's left edge and 18 from its right), as far
+     * as what reaches past them still fits.
+     */
+    fun placement(width: Float, across: Float): Pair<Float, Float> {
+        val fit = min(1f, SHEET_WIDTH / across)
+        val left = if (fit < 1f) 0f else ((SHEET_WIDTH - width - 38f) / 2f).coerceIn(0f, max(0f, SHEET_WIDTH - across))
+        return fit to left
+    }
+
+    /** Takes away what was sent more than a day before [now] from the send folder: the apps it went to have long read it. */
+    fun clearStale(send: File, now: Long) {
+        send.listFiles()?.forEach { if (now - it.lastModified() > STALE_MILLIS) it.deleteRecursively() }
+    }
+
     /** The PDF's file name: the page's title without the characters file names can't hold. */
     fun fileName(title: String): String {
         val clean = title.map { if (it < ' ' || it in "\\/:*?\"<>|") ' ' else it }.joinToString("")
@@ -107,7 +150,7 @@ internal object PagePdf {
     /**
      * Writes [page] to [out], laid out [width] points wide (the page view's width) with the
      * phone's [fontScale]; [pixelsPerPoint] is the screen's, which sets a picture's natural size.
-     * Answers the number of sheets.
+     * Answers the number of sheets; throws [TooLong] for a page that needs more than [MAX_SHEETS].
      */
     fun write(context: Context, page: Page, width: Float, fontScale: Float, pixelsPerPoint: Float, out: File): Int {
         val density = Density(1f, fontScale)
@@ -115,18 +158,15 @@ internal object PagePdf {
         // a point, rounding makes each glyph a little wider and lines break sooner than on screen.
         val pixels = Density(pixelsPerPoint, fontScale)
         val measurer = TextMeasurer(createFontFamilyResolver(context), pixels, LayoutDirection.Ltr)
-        val laid = Layout(page, width, measurer, pixels).apply { build() }
+        val laid = Layout(context, page, width, measurer, pixels).apply { build() }
         val inkBottom = page.strokes.maxOfOrNull { s -> s.ys().maxOrNull()?.plus(s.width) ?: 0f } ?: 0f
         val inkRight = page.strokes.maxOfOrNull { s -> s.xs().maxOrNull()?.plus(s.width) ?: 0f } ?: 0f
         val total = max(laid.bottom, inkBottom)
         // A page wider than the paper is drawn smaller until it fits across.
-        val across = max(max(width, laid.right), inkRight)
-        val fit = min(1f, SHEET_WIDTH / across)
-        // Centred so the words have the same room on both sides (they sit 56 from the page's
-        // left edge and 18 from its right).
-        val left = if (fit < 1f) 0f else max(0f, (SHEET_WIDTH - width - 38f) / 2f)
+        val (fit, left) = placement(width, max(max(width, laid.right), inkRight))
         val room = (SHEET_HEIGHT - 2 * MARGIN) / fit
         val ends = sheetEnds(laid.breaks, total, room)
+        if (!fitsSheets(ends, room)) throw TooLong()
         val background = NoteColors.pageTint(page.pageColor, false, LightChrome.page)
         val paths = InkPaths()
         val pens = page.strokes.filter { !it.highlighter }
@@ -217,6 +257,7 @@ internal object PagePdf {
 
     /** The page laid out as the page view lays it out (PageScreen: PageHeader, TextBox, BlockView). */
     private class Layout(
+        val context: Context,
         val page: Page,
         val width: Float,
         val measurer: TextMeasurer,
@@ -296,7 +337,8 @@ internal object PagePdf {
         private fun block(block: Block, x0: Float, w: Float, top: Float): Float = when (block.kind) {
             "heading", "paragraph", "item", "quote" -> textBlock(block, x0, w, top + if (block.kind == "heading") 8f else 0f)
             "code" -> code(if (page.editable) "" else block.lang, block.text, x0, w, top)
-            "math" -> code("maths (TeX)", block.text, x0, w, top)
+            // As the page view shows it: drawn in the KaTeX faces, or its TeX when it couldn't be laid out.
+            "math" -> page.maths[block.text]?.let { formula(it, x0, w, top) } ?: code("maths (TeX)", block.text, x0, w, top)
             "rule" -> {
                 piece(top, top + 21f) { drawRect(c.rule, Offset(x0, top + 10f), Size(w, 1f)) }
                 top + 21f
@@ -393,55 +435,104 @@ internal object PagePdf {
             return boxBottom + 4f
         }
 
-        /** A table, its columns as wide as the page view makes them (TableBlock). */
+        /** A display equation as the page view sets it (MathBlock): centred, 6 above and below. */
+        private fun formula(layout: MathLayout, x0: Float, w: Float, top: Float): Float {
+            val fw = layout.width / k
+            val fh = layout.height / k
+            // Wider than the page: from its left edge, as the page view starts it.
+            val left = if (fw <= w) x0 + (w - fw) / 2f else x0
+            val y = top + 6f
+            val ink = c.pageText.toArgb()
+            piece(y, y + fh) {
+                translate(left, y) { scale(1f / k, 1f / k, pivot = Offset.Zero) { drawIntoCanvas { drawMath(it.nativeCanvas, layout, ink, context) } } }
+            }
+            right = max(right, left + fw + 18f)
+            return y + fh + 6f
+        }
+
+        /**
+         * A table as the page view lays it out (TableBlock, TableGrid): its columns as wide as there
+         * (the desktop's widths where it has them), each merged cell once over what it takes in, the
+         * cells' colours and alignments, and no rules when its borders are hidden. A row is as tall
+         * as its tallest cell; a merged cell taller than its rows makes the last of them taller.
+         */
         private fun table(block: Block, x0: Float, top: Float): Float {
-            val grid = TableEdit.grid(block)
-            val widths = columnWidths(grid, measurer, density)
-            val tableWidth = widths.sum()
-            var y = top + 4f
-            val tableTop = y
-            for ((r, row) in grid.withIndex()) {
-                val style = TextStyle(fontSize = 15.sp, fontWeight = if (r == 0) FontWeight.Bold else null, color = c.pageText)
-                val cells = row.mapIndexed { col, cell -> measure(annotate(cell), style, widths.getOrElse(col) { 96f } - 12f) }
-                val rowHeight = (cells.maxOfOrNull { it.height } ?: 0f) + 12f
-                val rowTop = y
-                piece(rowTop, rowTop + rowHeight) {
-                    var x = x0
-                    for ((col, cell) in cells.withIndex()) {
-                        val cw = widths.getOrElse(col) { 96f }
-                        drawRect(c.rule, Offset(x + 0.25f, rowTop + 0.25f), Size(cw - 0.5f, rowHeight - 0.5f), style = Stroke(0.5f))
-                        drawWords(cell, x + 6f, rowTop + 6f)
-                        x += cw
+            val shown = if (TableEdit.tooLargeToShow(block)) TableEdit.preview(block) else block
+            val grid = TableEdit.grid(shown)
+            val look = block.look
+            val widths = columnWidths(grid, measurer, density).mapIndexed { i, w -> look?.widths?.getOrNull(i) ?: w }
+            val rows = grid.size
+            val columns = widths.size
+            val places = (look ?: TableLook()).places(rows, columns)
+            val x = FloatArray(columns + 1).also { for (i in 0 until columns) it[i + 1] = it[i] + widths[i] }
+            val ruled = look?.borderless != true
+            val cells = places.map { p ->
+                val align = when (look?.cell(p.row, p.column)?.align) {
+                    'c' -> TextAlign.Center
+                    'r' -> TextAlign.End
+                    else -> TextAlign.Start
+                }
+                val style = TextStyle(fontSize = 15.sp, fontWeight = if (p.row == 0) FontWeight.Bold else null, color = c.pageText, textAlign = align)
+                measure(annotate(grid[p.row][p.column]), style, x[p.column + p.columns] - x[p.column] - 12f, fixed = true)
+            }
+            val heights = FloatArray(rows)
+            places.forEachIndexed { i, p -> if (p.rows == 1) heights[p.row] = max(heights[p.row], cells[i].height + 12f) }
+            places.forEachIndexed { i, p ->
+                if (p.rows > 1) {
+                    var have = 0f
+                    for (r in p.row until p.row + p.rows) have += heights[r]
+                    val need = cells[i].height + 12f
+                    if (need > have) heights[p.row + p.rows - 1] += need - have
+                }
+            }
+            val tableTop = top + 4f
+            val y = FloatArray(rows + 1).also { it[0] = tableTop; for (r in 0 until rows) it[r + 1] = it[r] + heights[r] }
+            // Each row's cells (a merged cell with its first row); a sheet ends only after a row no merge runs on past.
+            val byRow = places.indices.groupBy { places[it].row }
+            val runsOn = BooleanArray(rows)
+            for (p in places) for (r in p.row until p.row + p.rows - 1) runsOn[r] = true
+            for (r in 0 until rows) {
+                val starting = byRow[r].orEmpty()
+                val bottom = starting.maxOfOrNull { y[places[it].row + places[it].rows] } ?: y[r + 1]
+                piece(y[r], max(bottom, y[r + 1])) {
+                    for (i in starting) {
+                        val p = places[i]
+                        val at = Offset(x0 + x[p.column], y[p.row])
+                        val size = Size(x[p.column + p.columns] - x[p.column], y[p.row + p.rows] - y[p.row])
+                        look?.cell(p.row, p.column)?.shade?.let { drawRect(NoteColors.cellShade(it, false, c.page), at, size) }
+                        if (ruled) drawRect(c.rule, Offset(at.x + 0.25f, at.y + 0.25f), Size(size.width - 0.5f, size.height - 0.5f), style = Stroke(0.5f))
+                        drawWords(cells[i], at.x + 6f, at.y + 6f)
                     }
                 }
-                y += rowHeight
-                breaks += y
+                if (!runsOn[r]) breaks += y[r + 1]
             }
-            val tableBottom = y
-            piece(tableTop, tableBottom) {
-                drawRect(c.rule, Offset(x0 + 0.5f, tableTop + 0.5f), Size(tableWidth - 1f, tableBottom - tableTop - 1f), style = Stroke(1f))
+            val tableBottom = y[rows]
+            if (ruled) {
+                piece(tableTop, tableBottom) {
+                    drawRect(c.rule, Offset(x0 + 0.5f, tableTop + 0.5f), Size(x[columns] - 1f, tableBottom - tableTop - 1f), style = Stroke(1f))
+                }
             }
-            right = max(right, x0 + tableWidth + 18f)
+            right = max(right, x0 + x[columns] + 18f)
             return tableBottom + 4f
         }
 
         /**
-         * A picture kept in the page's folder (or a drawing's, given as [bitmap]), as wide as the
+         * A picture kept in the page's folder (or a drawing's, given as [drawing]), as wide as the
          * page view shows it (ImageBlock, DrawingBlock); its alt text when it can't be read.
          */
-        private fun picture(block: Block, x0: Float, w: Float, top: Float, bitmap: ImageBitmap? = loadPicture(page.dir, block.src), kind: String = "picture"): Float {
+        private fun picture(block: Block, x0: Float, w: Float, top: Float, drawing: ImageBitmap? = null, kind: String = "picture"): Float {
+            // A picture's own width is the file's, before it was decoded smaller; a drawing's is as drawn.
+            val (bitmap, ownWidth) = if (kind == "drawing") (drawing to (drawing?.width ?: 0)) else (loadPicture(page.dir, block.src) ?: (null to 0))
             if (bitmap == null) {
                 val alt = measure(AnnotatedString(if (block.alt.isNotBlank()) "[$kind: ${block.alt}]" else "[$kind]"), TextStyle(fontSize = 14.sp, color = c.muted), w)
                 piece(top, top + alt.height) { drawWords(alt, x0, top) }
                 return top + alt.height
             }
-            val natural = bitmap.width / k
-            val shown = when {
-                block.width != null -> minOf(natural, block.width.toFloat(), w)
-                // A drawing is shown at its own size, or smaller to fit, as the page view shows it.
-                kind == "drawing" -> minOf(natural, w)
-                else -> w
-            }
+            // As the page view shows it (ImageBlock, DrawingBlock): the width it was given, else its
+            // own size, and never wider than the page.
+            val natural = ownWidth / k
+            val wanted = block.width?.toFloat()?.takeIf { kind == "picture" } ?: natural
+            val shown = minOf(wanted, w)
             val height = shown * bitmap.height / max(1, bitmap.width)
             val y = top + 4f
             piece(y, y + height) {
@@ -451,13 +542,16 @@ internal object PagePdf {
         }
     }
 
-    /** A picture from the page's own folder, no larger than the page view decodes it; null when it can't be read. */
-    private fun loadPicture(dir: String, src: String): ImageBitmap? = runCatching {
+    /**
+     * A picture from the page's own folder, no larger than the page view decodes it, and the file's
+     * own width in pixels; null when it can't be read.
+     */
+    private fun loadPicture(dir: String, src: String): Pair<ImageBitmap, Int>? = runCatching {
         val file = pageFile(dir, src) ?: return@runCatching null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
         var sample = 1
         while (bounds.outWidth / sample > 2048 || bounds.outHeight / sample > 2048) sample *= 2
-        BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+        BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()?.let { it to bounds.outWidth }
     }.getOrNull()
 }

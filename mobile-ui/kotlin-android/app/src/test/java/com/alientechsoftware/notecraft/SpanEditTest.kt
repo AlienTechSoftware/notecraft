@@ -123,6 +123,49 @@ class SpanEditTest {
     }
 
     @Test
+    fun twoOfTheSamePictureSideBySideStayTwo() {
+        val pic = Span("", image = "assets/star.png")
+        assertEquals(listOf(pic, pic), SpanEdit.normalize(listOf(pic, pic)))
+        assertEquals("words still join", listOf(Span("ab")), SpanEdit.normalize(listOf(Span("a"), Span("b"))))
+    }
+
+    @Test
+    fun deletingOneOfTwoLikeLettersTakesTheOneDeleted() {
+        val two = listOf(Span("a", bold = true), Span("a"))
+        // The bold one deleted: the caret ends at 0, so the plain one is left.
+        assertEquals(listOf(Span("a")), SpanEdit.applyEdit(two, "aa", "a", caret = 0))
+        assertEquals(listOf(Span("a", bold = true)), SpanEdit.applyEdit(two, "aa", "a", caret = 1))
+        // Without the caret, the shortest edit as before; a caret away from the edit doesn't widen it.
+        assertEquals(listOf(Span("a", bold = true)), SpanEdit.applyEdit(two, "aa", "a"))
+        assertEquals(listOf(Span("the cat", italic = true), Span("!")), SpanEdit.applyEdit(listOf(Span("teh cat", italic = true), Span("!")), "teh cat!", "the cat!", caret = 8))
+    }
+
+    @Test
+    fun anInlinePictureIsNeverCutInTwo() {
+        val pic = Span("xyz", image = "assets/pic.png")
+        val line = listOf(Span("ab"), pic, Span("cd"))
+        // A place inside its alt text goes to the nearer edge: the picture is on one side only.
+        assertEquals(listOf(Span("ab")) to listOf(pic, Span("cd")), SpanEdit.splitAt(line, 3))
+        assertEquals(listOf(Span("ab"), pic) to listOf(Span("cd")), SpanEdit.splitAt(line, 4))
+        // Bold over part of it takes the picture whole, once.
+        assertEquals(1, SpanEdit.toggle(line, 3, 7, Mark.Bold).count { it.image != null })
+        // Typing inside it changes its alt text; the picture stays one.
+        assertEquals(listOf(Span("ab"), pic.copy(text = "xQyz"), Span("cd")), SpanEdit.applyEdit(line, "abxyzcd", "abxQyzcd", caret = 4))
+        assertEquals(listOf(Span("ab"), pic.copy(text = "xz"), Span("cd")), SpanEdit.applyEdit(line, "abxyzcd", "abxzcd", caret = 3))
+        // All of its alt text deleted takes the picture away.
+        assertEquals(listOf(Span("abcd")), SpanEdit.applyEdit(line, "abxyzcd", "abcd", caret = 2))
+    }
+
+    @Test
+    fun anEmptySideOfASplitIsNeverASecondPicture() {
+        val pic = Span("", image = "assets/pic.png")
+        assertEquals(listOf(pic) to listOf(Span("")), SpanEdit.splitAt(listOf(pic), 0))
+        val (before, after) = SpanEdit.splitAt(listOf(Span("cap", image = "assets/pic.png"), Span(" here")), 0)
+        assertEquals(listOf(Span("")), before)
+        assertEquals(1, after.count { it.image != null })
+    }
+
+    @Test
     fun blocksSurviveTheTripThroughJson() {
         val blocks = listOf(
             Block("heading", spans = listOf(Span("Plan")), level = 2),

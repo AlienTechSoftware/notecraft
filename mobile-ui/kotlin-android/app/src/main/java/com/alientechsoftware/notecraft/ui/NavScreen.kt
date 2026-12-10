@@ -27,8 +27,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -111,6 +113,8 @@ private fun NavColumns(vm: AppViewModel) {
                         "Refresh" to { vm.refresh() },
                         "Settings" to { vm.open(Screen.Settings) },
                     ),
+                    // A section group goes in the open notebook: with none open there is nowhere to put it.
+                    enabled = { it != "New section group" || vm.navNotebook != null },
                 )
             }
         }
@@ -258,13 +262,19 @@ private fun NavRow(
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             hold?.invoke()
                             drag.start(dragNode, box.topLeft + long.position)
-                            long.consume()
-                            val lifted = followDrag(long.id) { change ->
-                                drag.move(change.positionChange())
-                                change.consume()
+                            try {
+                                long.consume()
+                                val lifted = followDrag(long.id) { change ->
+                                    drag.move(change.positionChange())
+                                    change.consume()
+                                }
+                                currentEvent.changes.forEach { it.consume() }
+                                if (lifted) drag.end()
+                            } finally {
+                                // Not let go here (cancelled, or the row went while held): the drag
+                                // ends with nothing moved, unless another row's drag has begun since.
+                                if (drag.held?.path == dragNode.path) drag.cancel()
                             }
-                            currentEvent.changes.forEach { it.consume() }
-                            if (lifted) drag.end() else drag.cancel()
                         }
                     }
                 } else {
@@ -557,7 +567,7 @@ private fun NavDialogs(vm: AppViewModel, dialog: NavDialog?, close: () -> Unit) 
                 onConfirm = { vm.delete(dialog.node); close() },
             ) {
                 Text(
-                    "“${dialog.node.title.ifBlank { "Untitled page" }}” goes to the notebook's recycle bin, where it can be brought back from the desktop app.",
+                    "\"${dialog.node.title.ifBlank { "Untitled page" }}\" goes to the notebook's recycle bin, where it can be brought back from the desktop app.",
                     color = LocalChrome.current.navText,
                 )
             }
@@ -573,7 +583,8 @@ private fun MoreNotebooksDialog(vm: AppViewModel, close: () -> Unit) {
     // Read off the main thread; null until it is.
     val closed by produceState<List<String>?>(null) { value = vm.closedNotebooks() }
     AppDialog(title = "More notebooks", onDismiss = close, confirm = "Close", dismiss = null, onConfirm = close) {
-        Column {
+        // Scrolls when there are more closed notebooks than the dialog has room for.
+        Column(Modifier.verticalScroll(rememberScrollState())) {
             for (path in closed.orEmpty()) {
                 Text(
                     java.io.File(path).name,
@@ -707,6 +718,7 @@ private fun NarrowNav(vm: AppViewModel, held: TreeNode?, onDialog: (NavDialog) -
                         "Refresh" to { vm.refresh() },
                         "Settings" to { vm.open(Screen.Settings) },
                     ),
+                    enabled = { it != "New section group" || vm.navNotebook != null },
                 )
             }
         }

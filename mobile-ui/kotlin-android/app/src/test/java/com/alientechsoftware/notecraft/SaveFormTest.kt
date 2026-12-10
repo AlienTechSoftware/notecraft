@@ -32,6 +32,27 @@ class SaveFormTest {
     }
 
     @Test
+    fun aLineOfOnlySpacesIsLeftOutAsTheReaderLeavesItOut() {
+        val ed = editor(listOf(Block.paragraph("One"), Block.paragraph("  \t"), Block("quote", spans = listOf(Span(" "))), Block.paragraph("Two"), table))
+        ed.blocks[3] = ed.blocks[3].copy(mark = "center")
+        ed.blocks[4] = table.copy(look = TableLook(borderless = true))
+        assertEquals(listOf("One", "Two", ""), ed.blocksForSave().map { it.plainText })
+        assertEquals("1:center", ed.justifyLine())
+        assertEquals("2:!", ed.columnsLine())
+        // Spaces with a mark on them are written as more than spaces, and read back.
+        val marked = editor(listOf(Block.paragraph("One"), Block("paragraph", spans = listOf(Span(" ", colour = "#c00000"))), Block.paragraph("Two")))
+        assertEquals(3, marked.blocksForSave().size)
+        // In CMGFM a quote of spaces is read back as a quote.
+        val cmgfm = PageEditor(
+            PageDoc(
+                path = "page", format = "cmgfm", title = "T", hasTitle = true, readOnly = false, editable = true, dir = null, body = "",
+                blocks = listOf(Block.paragraph("One"), Block("quote", spans = listOf(Span(" "))), Block.paragraph(" ")), boxes = null, boxesInText = false,
+            ),
+        )
+        assertEquals(listOf("One", " "), cmgfm.blocksForSave().map { it.plainText })
+    }
+
+    @Test
     fun aLineWithOnlyAPictureOrATagIsNoEmptyLine() {
         val picture = Block("paragraph", spans = listOf(Span("", image = "assets/a.png")))
         val tagged = Block.paragraph("").copy(tag = "important")

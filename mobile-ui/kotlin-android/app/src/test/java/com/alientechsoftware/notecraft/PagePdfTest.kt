@@ -1,7 +1,11 @@
 package com.alientechsoftware.notecraft
 
 import com.alientechsoftware.notecraft.ui.PagePdf
+import java.io.File
+import java.nio.file.Files
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PagePdfTest {
@@ -35,6 +39,41 @@ class PagePdfTest {
         val ends = PagePdf.sheetEnds(emptyList(), total = 1_000_000f, height = 100f)
         assertEquals(PagePdf.MAX_SHEETS, ends.size)
         assertEquals(1_000_000f, ends.last())
+    }
+
+    @Test
+    fun aPageNeedingMoreThanTheMostSheetsIsRefused() {
+        assertFalse(PagePdf.fitsSheets(PagePdf.sheetEnds(emptyList(), total = 1_000_000f, height = 100f), 100f))
+        assertTrue(PagePdf.fitsSheets(PagePdf.sheetEnds(listOf(90f, 180f), total = 300f, height = 100f), 100f))
+        assertTrue(PagePdf.fitsSheets(PagePdf.sheetEnds(emptyList(), total = 100f * PagePdf.MAX_SHEETS, height = 100f), 100f))
+    }
+
+    @Test
+    fun whatReachesPastTheWordsStaysOnTheSheet() {
+        // Ordinary words: centred as before.
+        assertEquals(1f to 98.5f, PagePdf.placement(360f, 360f))
+        // A table running 200 past the words' edge: moved left until its right edge is on the sheet.
+        val (fit, left) = PagePdf.placement(360f, 560f)
+        assertEquals(1f, fit)
+        assertTrue(left + 560f <= PagePdf.SHEET_WIDTH)
+        // Wider than the sheet: drawn smaller, from the left edge.
+        assertEquals(0f, PagePdf.placement(360f, 1190f).second)
+        assertEquals(0.5f, PagePdf.placement(360f, 1190f).first, 0.0001f)
+    }
+
+    @Test
+    fun aNewPdfLeavesThoseSentBeforeUnlessTheyAreADayOld() {
+        val send = Files.createTempDirectory("send").toFile()
+        try {
+            val now = 10L * 24 * 60 * 60 * 1000
+            val recent = File(send, "1").apply { mkdirs(); File(this, "a.pdf").writeText("pdf"); setLastModified(now - 60_000) }
+            val old = File(send, "2").apply { mkdirs(); File(this, "b.pdf").writeText("pdf"); setLastModified(now - 2 * 24 * 60 * 60 * 1000) }
+            PagePdf.clearStale(send, now)
+            assertTrue(File(recent, "a.pdf").exists())
+            assertFalse(old.exists())
+        } finally {
+            send.deleteRecursively()
+        }
     }
 
     @Test

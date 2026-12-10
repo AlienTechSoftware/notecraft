@@ -88,10 +88,18 @@ class PageEditor(val doc: PageDoc) {
     val editable get() = doc.editable
     val dirty get() = revision != savedRevision
 
-    /** The page as it was before a change: its blocks, and how many of them each box held. */
-    private class Snapshot(val blocks: List<Block>, val counts: List<Int>?)
+    /**
+     * The page as it was before a change: its blocks, how many of them each box held, and a title
+     * the change set ([TitleStep]), to set back with it.
+     */
+    private class Snapshot(val blocks: List<Block>, val counts: List<Int>?, val title: TitleStep? = null)
 
-    private fun snapshot() = Snapshot(blocks.toList(), boxCounts?.toList())
+    /** Undoing the step sets the title back to [restore], if it is still [expect]: one typed since is kept. */
+    private data class TitleStep(val expect: String, val restore: String) {
+        fun reversed() = TitleStep(restore, expect)
+    }
+
+    private fun snapshot(title: TitleStep? = null) = Snapshot(blocks.toList(), boxCounts?.toList(), title)
 
     private val undo = ArrayDeque<Snapshot>()
     private val redo = ArrayDeque<Snapshot>()
@@ -116,13 +124,16 @@ class PageEditor(val doc: PageDoc) {
 
     fun undo() {
         val previous = undo.removeLastOrNull() ?: return
-        redo.addLast(snapshot())
+        // The next thing typed is a step of its own, not part of the typing before the Undo.
+        lastUndoMark = 0L
+        redo.addLast(snapshot(previous.title?.reversed()))
         restore(previous)
     }
 
     fun redo() {
         val next = redo.removeLastOrNull() ?: return
-        undo.addLast(snapshot())
+        lastUndoMark = 0L
+        undo.addLast(snapshot(next.title?.reversed()))
         restore(next)
     }
 
@@ -132,6 +143,7 @@ class PageEditor(val doc: PageDoc) {
         val inked = blocks.any { it.isInk }
         blocks.clear()
         blocks.addAll(to.blocks)
+        to.title?.let { if (title == it.expect) title = it.restore }
         // Each box gets back the blocks it held, so a line doesn't move to the box before it.
         val counts = boxCounts
         if (counts != null && to.counts != null) {
@@ -158,18 +170,23 @@ class PageEditor(val doc: PageDoc) {
 
     /**
      * Where each block lands among the blocks a save writes and the page reads back, or -1. An
-     * empty line (a paragraph or quote with nothing in it) is written but not read back as a
-     * block, so a save leaves it out, and the alignment and table looks, which go by position,
-     * are numbered without it: a centred line or a coloured table after an empty line keeps its
-     * look when the page is opened again.
+     * empty line (a paragraph or quote with nothing in it, or only spaces) is written but not read
+     * back as a block, so a save leaves it out, and the alignment and table looks, which go by
+     * position, are numbered without it: a centred line or a coloured table after an empty line
+     * keeps its look when the page is opened again.
      */
     private fun savedPlaces(): IntArray {
         var next = 0
         return IntArray(blocks.size) { i -> if (emptyLine(blocks[i])) -1 else next++ }
     }
 
-    private fun emptyLine(b: Block) =
-        (b.kind == "paragraph" || b.kind == "quote") && b.tag == null && b.emoji.isEmpty() && b.spans.all { it.text.isEmpty() && it.image == null }
+    private fun emptyLine(b: Block): Boolean {
+        if ((b.kind != "paragraph" && b.kind != "quote") || b.tag != null || b.emoji.isNotEmpty()) return false
+        if (b.spans.all { it.text.isEmpty() && it.image == null }) return true
+        // Only spaces, with no marks on them, read back as no line too; but a quote of them in
+        // CMGFM is read back (`> ` starts a quote).
+        return !(b.kind == "quote" && doc.format == "cmgfm") && b.spans.all { it.copy(text = "") == BARE && it.text.all(Char::isWhitespace) }
+    }
 
     /** Adds [by] blocks to box [box]'s count (nothing when the page keeps no boxes). */
     private fun countIn(box: Int?, by: Int) {
@@ -204,7 +221,8 @@ class PageEditor(val doc: PageDoc) {
             when {
                 i == date -> emptyList()
                 b.isText -> SpanEdit.occurrences(b.plainText, query).map { FindHit(i, it) }
-                b.kind == "table" -> {
+                // A table too large to show has no cells shown to find words in.
+                b.kind == "table" && !TableEdit.tooLargeToShow(b) -> {
                     val grid = TableEdit.grid(b)
                     (b.look ?: TableLook()).places(grid.size, grid.firstOrNull()?.size ?: 0).flatMap { p ->
                         val cell = grid.getOrNull(p.row)?.getOrNull(p.column).orEmpty()
@@ -241,15 +259,15 @@ class PageEditor(val doc: PageDoc) {
         }
     }
 
-    /** The block's words changed in the view. */
-    fun editText(index: Int, newText: String) {
+    /** The block's words changed in the view; [caret] is where the field put the caret (-1: unknown). */
+    fun editText(index: Int, newText: String, caret: Int = -1) {
         val block = blocks.getOrNull(index) ?: return
         val old = block.plainText
         if (old == newText) return
         remember(group = true)
         val look = typingLook?.takeIf { typingBlock == index }
         typingLook = null
-        blocks[index] = block.copy(spans = SpanEdit.applyEdit(block.spans, old, newText, look))
+        blocks[index] = block.copy(spans = SpanEdit.applyEdit(block.spans, old, newText, look, caret))
         changed()
     }
 
@@ -366,16 +384,17 @@ class PageEditor(val doc: PageDoc) {
         remember(group = false)
         val isSame = block.kind == "item" && (if (task) block.task != null else block.task == null && block.ordered == ordered)
         blocks[index] = if (isSame) {
-            Block("paragraph", spans = block.spans)
+            Block("paragraph", spans = block.spans, tag = block.tag)
         } else {
-            Block("item", spans = block.spans, ordered = ordered && !task, task = if (task) false else null, depth = block.depth, number = if (ordered) 1 else 0)
+            Block("item", spans = block.spans, ordered = ordered && !task, task = if (task) false else null, depth = block.depth, number = if (ordered) 1 else 0, tag = block.tag)
         }
         renumberLists()
         changed()
     }
 
-    /** Ticks or clears a to-do item. */
+    /** Ticks or clears a to-do item (not on a page that can't be edited). */
     fun toggleTask(index: Int) {
+        if (!editable) return
         val block = blocks.getOrNull(index) ?: return
         val task = block.task ?: return
         remember(group = false)
@@ -636,8 +655,7 @@ class PageEditor(val doc: PageDoc) {
     fun removeLink(run: LinkRun) {
         val block = blocks.getOrNull(run.block)?.takeIf { it.isText } ?: return
         remember(group = false)
-        val (before, rest) = SpanEdit.splitAt(block.spans, run.start)
-        val (middle, after) = SpanEdit.splitAt(rest, run.end - run.start)
+        val (before, middle, after) = SpanEdit.cut(block.spans, run.start, run.end)
         blocks[run.block] = block.copy(spans = SpanEdit.normalize(before + middle.map { it.copy(link = null) } + after))
         pendingFocus = run.block to run.end
         changed()
@@ -650,8 +668,7 @@ class PageEditor(val doc: PageDoc) {
     fun replaceRange(index: Int, start: Int, end: Int, text: String) {
         val block = blocks.getOrNull(index)?.takeIf { it.isText } ?: return
         remember(group = false)
-        val (before, rest) = SpanEdit.splitAt(block.spans, start)
-        val after = SpanEdit.splitAt(rest, end - start).second
+        val (before, _, after) = SpanEdit.cut(block.spans, start, end)
         val look = (SpanEdit.at(block.spans, start, start) ?: Span("")).copy(text = text, link = null, image = null)
         blocks[index] = block.copy(spans = SpanEdit.normalize(before + listOf(look) + after))
         pendingFocus = index to start + text.length
@@ -669,8 +686,10 @@ class PageEditor(val doc: PageDoc) {
         val line = blocks[index].plainText
         val start = if (caretLine != null) selection.min.coerceIn(0, line.length) else line.length
         val end = if (caretLine != null) selection.max.coerceIn(start, line.length) else line.length
-        val spaced = if (start > 0 && !line[start - 1].isWhitespace()) " $words" else words
-        replaceRange(index, start, end, spaced)
+        val lead = if (start > 0 && !line[start - 1].isWhitespace()) " " else ""
+        // A space after them too when a word follows, but none before a space or a stop.
+        val trail = if (end < line.length && line[end].isLetterOrDigit()) " " else ""
+        replaceRange(index, start, end, lead + words + trail)
     }
 
     /** A link on the selected words, or new words at the caret that link. */
@@ -681,8 +700,7 @@ class PageEditor(val doc: PageDoc) {
         val block = blocks.getOrNull(index)?.takeIf { it.isText } ?: return
         remember(group = false)
         val words = text.ifBlank { address }
-        val (before, rest) = SpanEdit.splitAt(block.spans, start)
-        val after = SpanEdit.splitAt(rest, end - start).second
+        val (before, _, after) = SpanEdit.cut(block.spans, start, end)
         val look = SpanEdit.at(block.spans, start, start) ?: Span("")
         val link = look.copy(text = words, link = address, image = null)
         blocks[index] = block.copy(spans = SpanEdit.normalize(before + link + after))
@@ -754,7 +772,11 @@ class PageEditor(val doc: PageDoc) {
             blocks.add(after, Block.paragraph())
             countIn(box, 1)
         }
-        if (title.isBlank()) title = card.name
+        if (title.isBlank() && card.name != title) {
+            // The title is set with the pages, so Undo takes it back with them.
+            undo.lastOrNull()?.let { undo[undo.lastIndex] = Snapshot(it.blocks, it.counts, TitleStep(expect = card.name, restore = title)) }
+            title = card.name
+        }
         pictureBar = null
         pendingFocus = after to 0
         changed()
@@ -765,9 +787,10 @@ class PageEditor(val doc: PageDoc) {
         val pages = printoutPages(index)
         if (pages.isEmpty()) return
         remember(group = false)
-        val box = boxOf(index)
+        // Each picture leaves the box it was in, which need not be the card's.
+        val fromBoxes = pages.groupingBy { boxOf(it) }.eachCount()
         repeat(pages.count()) { blocks.removeAt(index + 1) }
-        countIn(box, -pages.count())
+        for ((box, n) in fromBoxes) countIn(box, -n)
         changed()
     }
 
@@ -848,15 +871,15 @@ class PageEditor(val doc: PageDoc) {
         changed()
     }
 
-    /** A cell's words changed in the view. */
-    fun editCell(index: Int, row: Int, column: Int, newText: String) {
+    /** A cell's words changed in the view; [caret] is where the field put the caret (-1: unknown). */
+    fun editCell(index: Int, row: Int, column: Int, newText: String, caret: Int = -1) {
         val table = blocks.getOrNull(index)?.takeIf { it.kind == "table" } ?: return
         val spans = TableEdit.cell(table, row, column) ?: return
         val old = text(spans)
         if (old == newText) return
         remember(group = true)
         val look = cellPendingLook(Triple(index, row, column))
-        blocks[index] = TableEdit.setCell(table, row, column, SpanEdit.applyEdit(spans, old, newText, look))
+        blocks[index] = TableEdit.setCell(table, row, column, SpanEdit.applyEdit(spans, old, newText, look, caret))
         changed()
     }
 
@@ -896,19 +919,28 @@ class PageEditor(val doc: PageDoc) {
                     else -> l
                 }
             }
-            blocks[index] = next.copy(look = look?.takeIf { !it.bare })
-            // The caret stays in its own cell, wherever the new row or column put it.
+            val kept = look?.takeIf { !it.bare }
+            blocks[index] = next.copy(look = kept)
+            // The caret stays in its own cell, wherever the new row or column put it; after a
+            // delete, in the cell shown where it was (a merged cell's first, when one covers it).
             val cell = when (command) {
                 "above" -> Triple(index, row + 1, column)
                 "left" -> Triple(index, row, column + 1)
-                "deleteRow" -> Triple(index, row.coerceAtMost(TableEdit.rowCount(next) - 1), column)
-                "deleteColumn" -> Triple(index, row, column.coerceAtMost(TableEdit.columnCount(next) - 1))
+                "deleteRow" -> shownCell(next, kept, row.coerceAtMost(TableEdit.rowCount(next) - 1), column).let { (r, c) -> Triple(index, r, c) }
+                "deleteColumn" -> shownCell(next, kept, row, column.coerceAtMost(TableEdit.columnCount(next) - 1)).let { (r, c) -> Triple(index, r, c) }
                 else -> Triple(index, row, column)
             }
             tableCell = cell
             cellFocus = cell
         }
         changed()
+    }
+
+    /** The cell [table] shows at ([row], [column]) with [look]: the first cell of a merge that covers it. */
+    private fun shownCell(table: Block, look: TableLook?, row: Int, column: Int): Pair<Int, Int> {
+        val place = (look ?: TableLook()).places(TableEdit.rowCount(table), TableEdit.columnCount(table))
+            .firstOrNull { row in it.row until it.row + it.rows && column in it.column until it.column + it.columns }
+        return if (place == null) row to column else place.row to place.column
     }
 
     /** The table or picture at [index] goes; the caret goes to the line before it (or after it). */
@@ -1012,6 +1044,9 @@ class PageEditor(val doc: PageDoc) {
 
     companion object {
         val ALIGNS = setOf("left", "center", "right")
+
+        /** A span with no marks, link or picture. */
+        private val BARE = Span("")
 
         private val DATE_LINE = Regex("""(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{1,2} \p{L}+ \d{4}, \d{1,2}:\d{2}""")
 

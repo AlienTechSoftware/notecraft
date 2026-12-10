@@ -39,6 +39,18 @@ class DictationTest {
     }
 
     @Test
+    fun aSpaceGoesAfterTheWordsWhenAWordFollowsButNotBeforeAStop() {
+        val ed = editor(Block.paragraph("Buy milk."))
+        ed.focused = 0
+        ed.selection = TextRange(4)
+        ed.insertDictated("fresh")
+        assertEquals("Buy fresh milk.", ed.blocks[0].plainText)
+        ed.selection = TextRange(14)
+        ed.insertDictated("today")
+        assertEquals("Buy fresh milk today.", ed.blocks[0].plainText)
+    }
+
+    @Test
     fun theSelectionIsReplacedAndWithNoCaretTheWordsGoOnTheFirstLine() {
         val ed = editor(Block.paragraph("Buy milk now"))
         ed.focused = 0

@@ -44,6 +44,15 @@ data class TreeNode(
 
         fun parseList(json: String): List<TreeNode> =
             runCatching { JSONArray(json).objects().map(::parse) }.getOrDefault(emptyList())
+
+        /** The notebook in [tree] holding the node at [path] (or the notebook itself), or null. */
+        fun notebookOf(tree: List<TreeNode>, path: String): TreeNode? = tree.firstOrNull { it.find(path) != null }
+
+        /** The node in [tree] whose child is at [path]: a page's section or parent page, a section's notebook or group. */
+        fun parentOf(tree: List<TreeNode>, path: String): TreeNode? {
+            fun walk(n: TreeNode): TreeNode? = n.children.firstNotNullOfOrNull { c -> if (c.path == path) n else walk(c) }
+            return tree.firstNotNullOfOrNull { walk(it) }
+        }
     }
 }
 
@@ -157,7 +166,8 @@ data class Block(
         get() {
             if (kind != "paragraph") return null
             val icon = spans.firstOrNull() ?: return null
-            val file = icon.link?.takeIf { icon.image != null && it.startsWith("assets/") } ?: return null
+            // The icon is the file's own (`<file>.svg` or `<file>.png`), not a picture that links elsewhere.
+            val file = icon.link?.takeIf { it.startsWith("assets/") && (icon.image == "$it.svg" || icon.image == "$it.png") } ?: return null
             val rest = spans.drop(1)
             if (rest.any { it.image != null || (it.link != file && it.text.isNotBlank()) }) return null
             val name = rest.joinToString("") { it.text }.trim().ifEmpty { file.substringAfterLast('/') }

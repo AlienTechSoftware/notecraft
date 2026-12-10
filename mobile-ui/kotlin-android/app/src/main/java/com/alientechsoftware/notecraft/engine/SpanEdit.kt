@@ -10,15 +10,16 @@ object SpanEdit {
     enum class Mark { Bold, Italic, Underline, Strike }
 
     /**
-     * Adjacent spans with the same marks become one, and empty spans go (one empty span stays).
-     * A picture in a line with no words of its own (no alt text) is empty but stays.
+     * Adjacent spans of words with the same marks become one, and empty spans go (one empty span
+     * stays). A picture in a line with no words of its own (no alt text) is empty but stays, and
+     * pictures are never joined: two of the same picture side by side are two pictures.
      */
     fun normalize(spans: List<Span>): List<Span> {
         val out = ArrayList<Span>()
         for (s in spans) {
             if (s.text.isEmpty() && s.image == null) continue
             val last = out.lastOrNull()
-            if (last != null && last.sameMarks(s.copy(text = last.text))) {
+            if (last != null && last.image == null && s.image == null && last.sameMarks(s.copy(text = last.text))) {
                 out[out.size - 1] = last.copy(text = last.text + s.text)
             } else {
                 out += s
@@ -34,21 +35,35 @@ object SpanEdit {
      * removed part goes, and inserted text takes the marks of the character before it (of the
      * first character when it is typed at the very start), or [look] when one is given: the
      * marks picked on the toolbar with nothing selected, for the next words typed.
+     *
+     * [caret] is where the field put the caret after the edit, or -1 when it isn't known. Among
+     * edits that give the same text it picks the one ending at the caret, so deleting one of two
+     * like characters takes the one deleted, with its marks, and leaves the other its own.
      */
-    fun applyEdit(spans: List<Span>, old: String, new: String, look: Span? = null): List<Span> {
+    fun applyEdit(spans: List<Span>, old: String, new: String, look: Span? = null, caret: Int = -1): List<Span> {
         if (old == new) return spans
-        var start = 0
-        val limit = minOf(old.length, new.length)
-        while (start < limit && old[start] == new[start]) start++
-        var endOld = old.length
-        var endNew = new.length
-        while (endOld > start && endNew > start && old[endOld - 1] == new[endNew - 1]) {
-            endOld--
-            endNew--
+        var (start, endOld, endNew) = editRange(old, new, Int.MAX_VALUE)
+        if (caret in 0..new.length) {
+            val (s, eo, en) = editRange(old, new, caret)
+            // Only when it changes no more than the shortest edit: a caret away from the edit
+            // (a keyboard correcting the word before it) leaves the shortest one.
+            if (eo - s + en - s <= endOld - start + endNew - start) {
+                start = s; endOld = eo; endNew = en
+            }
         }
         val inserted = new.substring(start, endNew)
-        val (before, rest) = splitAt(spans, start)
-        val (_, after) = splitAt(rest, endOld - start)
+        // An edit inside an inline picture's alt text changes the alt text, and the picture stays one.
+        var pos = 0
+        for ((i, s) in spans.withIndex()) {
+            val end = pos + s.text.length
+            if (s.image != null && start >= pos && endOld <= end && start < end && endOld > pos && (start > pos || endOld < end)) {
+                val alt = s.text.substring(0, start - pos) + inserted + s.text.substring(endOld - pos)
+                return normalize(spans.toMutableList().also { it[i] = s.copy(text = alt) })
+            }
+            pos = end
+        }
+        val before = splitAt(spans, start).first
+        val after = splitAt(spans, endOld).second
         val marks = look?.takeIf { inserted.isNotEmpty() }
             ?: before.lastOrNull { it.text.isNotEmpty() } ?: after.firstOrNull { it.text.isNotEmpty() } ?: spans.firstOrNull() ?: Span("")
         // Inserted text never carries an inline picture's or a link's identity on by accident:
@@ -57,7 +72,29 @@ object SpanEdit {
         return normalize(before + typed + after)
     }
 
-    /** The spans before and after character [at] (clamped to the text). */
+    /**
+     * Where [old] and [new] differ: the first character changed, and where the change ends in
+     * each. The common start goes no further than [caret], and the common end no nearer the start
+     * than it, so the change takes in the caret's place.
+     */
+    private fun editRange(old: String, new: String, caret: Int): Triple<Int, Int, Int> {
+        var start = 0
+        val limit = minOf(old.length, new.length, caret)
+        while (start < limit && old[start] == new[start]) start++
+        var endOld = old.length
+        var endNew = new.length
+        while (endOld > start && endNew > maxOf(start, if (caret == Int.MAX_VALUE) 0 else caret) && old[endOld - 1] == new[endNew - 1]) {
+            endOld--
+            endNew--
+        }
+        return Triple(start, endOld, endNew)
+    }
+
+    /**
+     * The spans before and after character [at] (clamped to the text). Words split at [at]; an
+     * inline picture is never cut in two: a place inside its alt text goes to its nearer edge,
+     * so the picture is wholly on one side.
+     */
     fun splitAt(spans: List<Span>, at: Int): Pair<List<Span>, List<Span>> {
         val before = ArrayList<Span>()
         val after = ArrayList<Span>()
@@ -67,6 +104,7 @@ object SpanEdit {
             when {
                 end <= at -> before += s
                 pos >= at -> after += s
+                s.image != null -> if (at - pos < end - at) after += s else before += s
                 else -> {
                     before += s.copy(text = s.text.substring(0, at - pos))
                     after += s.copy(text = s.text.substring(at - pos))
@@ -74,7 +112,8 @@ object SpanEdit {
             }
             pos = end
         }
-        val emptyMarks = (spans.firstOrNull() ?: Span("")).copy(text = "")
+        // The marks an empty side keeps are the line's first, never a picture of its own.
+        val emptyMarks = (spans.firstOrNull() ?: Span("")).copy(text = "", image = null)
         return normalize(before.ifEmpty { listOf(emptyMarks) }) to normalize(after.ifEmpty { listOf(emptyMarks) })
     }
 
@@ -100,8 +139,7 @@ object SpanEdit {
         val a = minOf(start, end).coerceAtLeast(0)
         val b = maxOf(start, end)
         if (a == b) return spans
-        val (before, rest) = splitAt(spans, a)
-        val (middle, after) = splitAt(rest, b - a)
+        val (before, middle, after) = cut(spans, a, b)
         val on = !middle.filter { it.text.isNotEmpty() }.all { has(it, mark) }
         return normalize(before + middle.map { set(it, mark, on) } + after)
     }
@@ -115,7 +153,7 @@ object SpanEdit {
             val near = before.lastOrNull { it.text.isNotEmpty() } ?: after.firstOrNull { it.text.isNotEmpty() } ?: return false
             return has(near, mark)
         }
-        val middle = splitAt(splitAt(spans, a).second, b - a).first.filter { it.text.isNotEmpty() }
+        val middle = cut(spans, a, b).second.filter { it.text.isNotEmpty() }
         return middle.isNotEmpty() && middle.all { has(it, mark) }
     }
 
@@ -153,9 +191,18 @@ object SpanEdit {
         val a = minOf(start, end).coerceAtLeast(0)
         val b = maxOf(start, end)
         if (a == b) return spans
-        val (before, rest) = splitAt(spans, a)
-        val (middle, after) = splitAt(rest, b - a)
+        val (before, middle, after) = cut(spans, a, b)
         return normalize(before + middle.map(change) + after)
+    }
+
+    /**
+     * The spans before character [a], from [a] to [b], and after [b], each place measured from
+     * the line's start, so a picture moved to one side of a place never shifts the other.
+     */
+    fun cut(spans: List<Span>, a: Int, b: Int): Triple<List<Span>, List<Span>, List<Span>> {
+        val (head, after) = splitAt(spans, b)
+        val (before, middle) = splitAt(head, a)
+        return Triple(before, middle, after)
     }
 
     /** The span the characters [start] to [end] start with; for an empty range, the character before. */

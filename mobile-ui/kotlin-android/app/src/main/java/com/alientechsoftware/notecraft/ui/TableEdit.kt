@@ -33,6 +33,29 @@ object TableEdit {
 
     fun columnCount(table: Block) = grid(table).first().size
 
+    /**
+     * Most cells a table is shown with, as many as the biggest the table menu makes. A bigger one
+     * (a long ragged row can make one: every row is padded to it) is shown by its start only.
+     */
+    const val MAX_SHOWN_CELLS = MAX_ROWS * MAX_COLUMNS
+
+    /** The table's rows and columns (its widest row), without filling in its cells. */
+    fun size(table: Block): Pair<Int, Int> = rowCount(table) to maxOf(1, table.head.size, table.rows.maxOfOrNull { it.size } ?: 0)
+
+    /** Whether the table has more cells than are shown ([MAX_SHOWN_CELLS]). */
+    fun tooLargeToShow(table: Block): Boolean = size(table).let { (rows, columns) -> rows.toLong() * columns > MAX_SHOWN_CELLS }
+
+    /**
+     * The start of a table too large to show: its first rows and columns, no more than
+     * [MAX_SHOWN_CELLS] cells, to draw. The table itself is left as it is.
+     */
+    fun preview(table: Block): Block {
+        val (rows, columns) = size(table)
+        val c = minOf(columns, MAX_COLUMNS)
+        val r = minOf(rows, MAX_SHOWN_CELLS / c)
+        return table.copy(head = table.head.take(c), rows = table.rows.take(r - 1).map { it.take(c) })
+    }
+
     private fun from(table: Block, grid: List<List<List<Span>>>): Block = table.copy(head = grid.first(), rows = grid.drop(1))
 
     /** The words in a cell, or null when there is no such cell. */
