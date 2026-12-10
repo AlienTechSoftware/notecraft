@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Gráficos, Vega e D3</title>
+<meta name="notecraft:id" content="f562f43182601864bb9c">
+<meta name="notecraft:order" content="84">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>O NoteCraft desenha blocos de gráfico Mermaid diretamente na página. Os exemplos abaixo são gráficos renderizados. Especificações Vega e programas D3 também são formas úteis de descrever gráficos, mas o NoteCraft atualmente os mantém como código; ele não os executa nem os renderiza como gráficos.</p>
+<h2>Gráficos renderizados</h2>
+<h3>Barras e uma linha</h3>
+<pre class="diagram">xychart-beta
+    title &quot;Páginas escritas a cada mês&quot;
+    x-axis [Jan, Fev, Mar, Abr, Mai]
+    y-axis &quot;Páginas&quot; 0 --&gt; 100
+    bar [20, 38, 55, 72, 90]
+    line [12, 29, 48, 68, 86]</pre>
+<h3>Um gráfico de pizza</h3>
+<pre class="diagram">pie title Como as notas são usadas
+  &quot;Escrita&quot; : 45
+  &quot;Planejamento&quot; : 30
+  &quot;Referência&quot; : 25</pre>
+<h3>Um quadrante</h3>
+<pre class="diagram">quadrantChart
+    title Ideias para experimentar
+    x-axis Baixo esforço --&gt; Alto esforço
+    y-axis Baixo valor --&gt; Alto valor
+    quadrant-1 Fazer em seguida
+    quadrant-2 Planejar
+    quadrant-3 Pular
+    quadrant-4 Talvez
+    Links de página: [0.75, 0.82]
+    Ferramentas de tinta: [0.58, 0.72]
+    Temas: [0.25, 0.3]</pre>
+<h3>Um cronograma</h3>
+<pre class="diagram">gantt
+  title Um pequeno projeto de caderno
+  dateFormat YYYY-MM-DD
+  section Criar
+  Esboçar :done, a1, 2026-10-01, 2d
+  Escrever :active, a2, after a1, 3d
+  section Revisar
+  Compartilhar :a3, after a2, 1d</pre>
+<h2>Origem Vega: um gráfico de barras</h2>
+<p>Esta especificação é mostrada como código JSON, ainda não desenhada pelo NoteCraft.</p>
+<pre class="json">{
+  &quot;$schema&quot;: &quot;https://vega.github.io/schema/vega-lite/v5.json&quot;,
+  &quot;data&quot;: {
+    &quot;values&quot;: [
+      {&quot;month&quot;: &quot;Jan&quot;, &quot;pages&quot;: 20},
+      {&quot;month&quot;: &quot;Feb&quot;, &quot;pages&quot;: 38},
+      {&quot;month&quot;: &quot;Mar&quot;, &quot;pages&quot;: 55}
+    ]
+  },
+  &quot;mark&quot;: &quot;bar&quot;,
+  &quot;encoding&quot;: {
+    &quot;x&quot;: {&quot;field&quot;: &quot;month&quot;, &quot;type&quot;: &quot;ordinal&quot;},
+    &quot;y&quot;: {&quot;field&quot;: &quot;pages&quot;, &quot;type&quot;: &quot;quantitative&quot;}
+  }
+}</pre>
+<h2>Origem Vega: um gráfico de linhas</h2>
+<pre class="json">{
+  &quot;$schema&quot;: &quot;https://vega.github.io/schema/vega-lite/v5.json&quot;,
+  &quot;data&quot;: {
+    &quot;values&quot;: [
+      {&quot;month&quot;: &quot;Jan&quot;, &quot;pages&quot;: 12},
+      {&quot;month&quot;: &quot;Feb&quot;, &quot;pages&quot;: 29},
+      {&quot;month&quot;: &quot;Mar&quot;, &quot;pages&quot;: 48}
+    ]
+  },
+  &quot;mark&quot;: &quot;line&quot;,
+  &quot;encoding&quot;: {
+    &quot;x&quot;: {&quot;field&quot;: &quot;month&quot;, &quot;type&quot;: &quot;ordinal&quot;},
+    &quot;y&quot;: {&quot;field&quot;: &quot;pages&quot;, &quot;type&quot;: &quot;quantitative&quot;}
+  }
+}</pre>
+<h2>Origem D3: um gráfico de barras</h2>
+<p>Este JavaScript é o código-fonte de um gráfico D3. O NoteCraft exibe o código, mas não o executa.</p>
+<pre class="javascript">const data = [
+  { month: &quot;Jan&quot;, pages: 20 },
+  { month: &quot;Feb&quot;, pages: 38 },
+  { month: &quot;Mar&quot;, pages: 55 }
+];
+
+const svg = d3.select(&quot;svg&quot;)
+  .attr(&quot;width&quot;, 400)
+  .attr(&quot;height&quot;, 260);
+const x = d3.scaleBand()
+  .domain(data.map(d =&gt; d.month))
+  .range([0, 360])
+  .padding(0.15);
+const y = d3.scaleLinear()
+  .domain([0, d3.max(data, d =&gt; d.pages)])
+  .range([220, 0]);
+
+svg.selectAll(&quot;rect&quot;)
+  .data(data)
+  .join(&quot;rect&quot;)
+  .attr(&quot;x&quot;, d =&gt; x(d.month))
+  .attr(&quot;y&quot;, d =&gt; y(d.pages))
+  .attr(&quot;width&quot;, x.bandwidth())
+  .attr(&quot;height&quot;, d =&gt; 220 - y(d.pages));</pre>
+<h2>Origem D3: um gráfico de linhas</h2>
+<pre class="javascript">const data = [
+  { month: &quot;Jan&quot;, pages: 12 },
+  { month: &quot;Feb&quot;, pages: 29 },
+  { month: &quot;Mar&quot;, pages: 48 }
+];
+
+const svg = d3.select(&quot;svg&quot;)
+  .attr(&quot;width&quot;, 400)
+  .attr(&quot;height&quot;, 260);
+const x = d3.scalePoint()
+  .domain(data.map(d =&gt; d.month))
+  .range([20, 360]);
+const y = d3.scaleLinear()
+  .domain([0, d3.max(data, d =&gt; d.pages)])
+  .range([220, 0]);
+const line = d3.line()
+  .x(d =&gt; x(d.month))
+  .y(d =&gt; y(d.pages));
+
+svg.append(&quot;path&quot;)
+  .datum(data)
+  .attr(&quot;fill&quot;, &quot;none&quot;)
+  .attr(&quot;stroke&quot;, &quot;currentColor&quot;)
+  .attr(&quot;d&quot;, line);</pre>
+<p>Use os blocos Mermaid renderizados para ver gráficos na página. Mantenha os exemplos Vega e D3 como código até o NoteCraft oferecer suporte a esses formatos.</p>
+<p>A seguir: <a href="../right-to-left/">Da direita para a esquerda</a>.</p>
+<p><i>Esta página foi traduzida por um modelo de inteligência artificial. Correções são bem-vindas.</i></p>
+</body>
+</html>

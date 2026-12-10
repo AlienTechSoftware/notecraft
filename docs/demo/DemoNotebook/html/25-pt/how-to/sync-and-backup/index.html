@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Sincronização e backup</title>
+<meta name="notecraft:id" content="f336644c5154690fbaf7">
+<meta name="notecraft:order" content="60">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>O NoteCraft não tem sincronização própria nem conta. Um caderno é uma pasta de arquivos pequenos, então coloque sua pasta de cadernos onde sua ferramenta de sincronização já procura: OneDrive, Dropbox, Google Drive, iCloud Drive, Syncthing, um compartilhamento de rede ou um repositório git. Nenhuma delas precisa entender o NoteCraft. Elas copiam arquivos.</p>
+<h2>Por que funciona</h2>
+<ul>
+<li><b>Um arquivo por página.</b> Editar uma página reescreve um arquivo pequeno, então duas máquinas</li>
+</ul>
+<p>raramente tocam nos mesmos bytes.</p>
+<ul>
+<li><b>Gravações atômicas.</b> Uma página é gravada em um arquivo temporário e renomeada sobre o antigo,</li>
+</ul>
+<p>então um cliente de sincronização nunca vê uma página pela metade.</p>
+<ul>
+<li><b>Nomes curtos e seguros.</b> Nomes de pasta têm no máximo 64 caracteres, caminhos no máximo 255, e</li>
+</ul>
+<p>nada que o Windows recuse é gravado.</p>
+<ul>
+<li><b>Cópias em conflito são percebidas.</b> Quando uma ferramenta de sincronização deixa uma cópia em</li>
+</ul>
+<p>conflito ao lado de uma página, o verificador a relata: <b>Arquivo</b>, depois <b>Verificar</b>, ou <code>notecraft-cli check</code> em um terminal.</p>
+<h2>Backup</h2>
+<p>Um backup é uma cópia da pasta. Não há mais nada para exportar.</p>
+<h2>Histórico da página</h2>
+<p>Abra <b>Histórico</b>, depois <b>Versões da página</b>, para revisar e restaurar cópias salvas desta página. Para recuperar uma página, seção ou grupo de seções excluído, abra <b>Histórico</b>, depois <b>Lixeira do caderno</b>. Essas ferramentas funcionam neste dispositivo e não substituem um backup separado do caderno.</p>
+<h2>O que não é tratado</h2>
+<p>O NoteCraft não mescla duas versões de uma página. Se sua ferramenta de sincronização criar uma cópia em conflito, você decide qual versão manter.</p>
+<p>A seguir: <a href="../make-it-yours/">Deixe do seu jeito</a>.</p>
+<p><i>Esta página foi traduzida por um modelo de inteligência artificial. Correções são bem-vindas.</i></p>
+</body>
+</html>
