@@ -27,7 +27,7 @@ It prints one line per picture and exits 1 if any picture fails.
 ![The lab with a picture, its OCR results, metrics and picture sliders](docs/screenshots/overview.png)
 
 - **Title row.** Drag the bare bar to move the window, double-click it to maximise. The buttons at the
-  right close, maximise and minimise. The sun or moon opens the theme chooser (the same 14 themes as
+  right close, maximise and minimise. The sun or moon opens the theme chooser (the same 12 themes as
   the app). The light shows the model state.
 - **Left: test cases.** The pictures grouped by language (from the folder names), then by how they were
   made (**Picture (photo or scan)** or **Digital drawing (pen or vector)**), then by what they contain

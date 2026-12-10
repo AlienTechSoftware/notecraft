@@ -1,4 +1,4 @@
-/* The 14 palettes below are a direct port of crates/ui-egui/src/theme.rs's
+/* The 12 palettes below are a direct port of crates/ui-egui/src/theme.rs's
    color math (mix/ensure_contrast/WCAG contrast) — not invented colors. See
    AGENTS.md for how they were generated and regenerated if theme.rs changes. */
 
@@ -25,7 +25,6 @@
 [data-theme="dark-yellow"]  { --panel: #302b26; --editor: #1f1b1c; --faint: #3a3433; --text: #ece8f5; --accent: #f2c94c; --muted: #a59dbb; --link: #f2c94c; --strong: #ffffff; --band: #65552c; --band-text: #ffffff; --band-hover: #817452; }
 [data-theme="dark-blue"]    { --panel: #272938; --editor: #1a1a25; --faint: #303245; --text: #ece8f5; --accent: #8fb8ff; --muted: #a59dbb; --link: #8fb8ff; --strong: #ffffff; --band: #475778; --band-text: #ffffff; --band-hover: #687590; }
 [data-theme="dark-gray"]    { --panel: #1b1922; --editor: #14121a; --faint: #262330; --text: #ece8f5; --accent: #b4bcc8; --muted: #a59dbb; --link: #b4bcc8; --strong: #ffffff; --band: #565863; --band-text: #ffffff; --band-hover: #74767f; }
-[data-theme="dark-purple"]  { --panel: #2a2436; --editor: #1c1824; --faint: #342d42; --text: #ece8f5; --accent: #b085e8; --muted: #a59dbb; --link: #b085e8; --strong: #ffffff; --band: #5e4a7b; --band-text: #ffffff; --band-hover: #7b6b93; }
 
 [data-theme="light-default"] { --panel: #f7f7f9; --editor: #ffffff; --faint: #eeeef3; --text: #1e1a2b; --accent: #7a45b8; --muted: #5f5875; --link: #7a45b8; --strong: #000000; --band: #6e3fa6; --band-text: #ffffff; --band-hover: #8862b6; }
 [data-theme="light-red"]     { --panel: #f4eeef; --editor: #fdfafa; --faint: #ece5e9; --text: #1e1a2b; --accent: #c0392b; --muted: #5f5875; --link: #c0392b; --strong: #000000; --band: #9c2e23; --band-text: #ffffff; --band-hover: #ae544b; }
@@ -33,7 +32,6 @@
 [data-theme="light-yellow"]  { --panel: #f3f0ed; --editor: #fdfcf9; --faint: #eae8e7; --text: #1e1a2b; --accent: #a87400; --muted: #5f5875; --link: #986800; --strong: #000000; --band: #765100; --band-text: #ffffff; --band-hover: #8f702e; }
 [data-theme="light-blue"]    { --panel: #eceff7; --editor: #f9fbfe; --faint: #e3e7f1; --text: #1e1a2b; --accent: #1a5fd0; --muted: #5f5875; --link: #1a5fd0; --strong: #000000; --band: #1752b3; --band-text: #ffffff; --band-hover: #4171c1; }
 [data-theme="light-gray"]    { --panel: #f7f7f9; --editor: #ffffff; --faint: #eeeef3; --text: #1e1a2b; --accent: #5b6472; --muted: #5f5875; --link: #5b6472; --strong: #000000; --band: #4e5662; --band-text: #ffffff; --band-hover: #6e747e; }
-[data-theme="light-purple"]  { --panel: #f1eef6; --editor: #fcfafd; --faint: #e8e6f0; --text: #1e1a2b; --accent: #7a45b8; --muted: #5f5875; --link: #7a45b8; --strong: #000000; --band: #6e3fa6; --band-text: #ffffff; --band-hover: #8862b6; }
 
 * { box-sizing: border-box; }
 

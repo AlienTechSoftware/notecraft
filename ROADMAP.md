@@ -27,7 +27,7 @@ Last reviewed: 2026-10-17. Status of the proof of concept, measured where a numb
   galleries, a contextual Source tab, and the File screen. Controls that are not built say so.
 - Tags: to-do boxes and the other familiar marks, stored as plain text.
 - Colours per notebook, section group and section, stored in `_node.toml`.
-- 14 themes with contrast checks and a sun or moon switcher.
+- 12 themes with contrast checks and a sun or moon switcher.
 - Control channel, headless screenshot runner, paired-comparison UI tests.
 - **MCP server** (`notecraft-cli mcp`), headless or against a running window. See
   [`docs/mcp.md`](docs/mcp.md).

@@ -71,7 +71,7 @@ Every picture below is NoteCraft itself, drawn off screen by its own test harnes
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/images/equations.png" alt="A page of equations: an inline fraction and square root flowing with the text, and two display equations, the quadratic formula and a sum with an integral, drawn in a tinted box" width="100%"><p align="center"><sub><b>Equations.</b> A TeX subset drawn natively: fractions, roots, sums, integrals and scaled brackets.</sub></p></td>
-<td width="50%" valign="top"><img src="docs/images/dark-default.png" alt="The same window in the default dark theme: dark surfaces, light text and purple accents" width="100%"><p align="center"><sub><b>14 themes.</b> Light and dark, seven accents each, every colour checked for contrast by a test.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/dark-default.png" alt="The same window in the default dark theme: dark surfaces, light text and purple accents" width="100%"><p align="center"><sub><b>12 themes.</b> Light and dark, six accents each, every colour checked for contrast by a test.</sub></p></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/images/file-screen.png" alt="The File screen listing two notebooks with their coloured covers, the folder each one lives in, an Open folder button and a note that online notebooks are not built" width="100%"><p align="center"><sub><b>File.</b> Your notebooks and where they live on disk. Anything not built says so instead of hiding.</sub></p></td>
@@ -125,7 +125,7 @@ Every picture below is NoteCraft itself, drawn off screen by its own test harnes
 | **Equations** | KaTeX-style TeX maths drawn natively in real maths fonts, inline and display: fractions, roots, sums, integrals, matrices, cases, accents, with a gallery to start from |
 | **Pictures and files** | Drop a file on the page: copy it into the page's folder or link to it where it is, and it asks which |
 | **Colours** | Nine colours for notebooks, section groups and sections, saved in the folder |
-| **Themes** | 14 themes, light and dark in seven accents, with contrast guaranteed by a test; a sun or moon switcher |
+| **Themes** | 12 themes, light and dark in six accents, with contrast guaranteed by a test; a sun or moon switcher |
 | **Finding things** | Search across every page of every notebook, with snippets |
 | **Ribbon** | Home, Insert and View, with a Source tab that appears with the page source view; a File screen for whole notebooks |
 | **Safety** | Autosave through a temporary file and a rename; a checker for the folder rules; every command tested against junk parameters |
@@ -257,7 +257,7 @@ cargo xtask ci     # fmt, clippy -D warnings, every test, layers, assets, links,
   are committed, so nothing has to be regenerated on another machine.
 - **A real window, driven headlessly.** The UI tests open the window off screen, click, type and
   read the page back through the control channel.
-- **Contrast.** Every text and accent colour in all 14 themes is checked against its background.
+- **Contrast.** Every text and accent colour in all 12 themes is checked against its background.
 - **Hostile input.** Every command runs with empty, huge, traversal and absolute-path parameters;
   the Markdown, HTML, TeX and `.one` readers are run on junk. Nothing may panic.
 - **Round trips.** What the block writer writes, the parser reads back the same, for both page
