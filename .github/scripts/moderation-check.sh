@@ -24,8 +24,16 @@ if has '\b(iex|invoke-expression)\b|scriptblock\]::create' &&
 fi
 
 # A download piped straight into a shell or an interpreter, named or by its path (/bin/bash,
-# /usr/bin/env bash), or read by one as a file.
-if has '\b(curl|wget)\b[^|;]*\|[[:space:]]*(sudo[[:space:]]+)?([^[:space:]|;]*/)?(env[[:space:]]+)?((ba|z|da|k)?sh|python[0-9.]*|perl|ruby|node)\b' ||
+# /usr/bin/env bash), or read by one as a file. The interpreter must run what it reads: its
+# options are only those that leave stdin as the program (bash -s, python3 -u, a lone -, a
+# -- before the script's own options). One that is given its program in the command itself
+# reads the download as data: curl ... | python3 -m json.tool, | python3 -c ..., | node -e ...,
+# | bash -c ....
+pipe='\b(curl|wget)\b[^|;]*\|[[:space:]]*(sudo([[:space:]]+-[^[:space:]]+)*[[:space:]]+)?([^[:space:]|;]*/)?(env[[:space:]]+)?'
+then_end="([[:space:]]+--([[:space:]]|\$)|[[:space:]]*(\$|[|;&)\`\"'<>])|[[:space:]]+[^-[:space:]])"
+if has "${pipe}(ba|z|da|k)?sh([[:space:]]+-[^[:space:]c|;&]*)*${then_end}" ||
+  has "${pipe}python[0-9.]*([[:space:]]+-[^[:space:]cm|;&]*)*${then_end}" ||
+  has "${pipe}(perl|ruby|node)([[:space:]]+-[^[:space:]eEnp|;&]*)*${then_end}" ||
   has '\b(ba|z)?sh[[:space:]]+<\([[:space:]]*(curl|wget)\b'; then
   echo shell-pipe
   exit 0

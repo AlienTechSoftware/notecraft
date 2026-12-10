@@ -26,9 +26,14 @@ else
 fi
 
 # One warning per comment or issue, however often it is edited. Only the workflow's own comments
-# count: anyone can write the marker into a comment of theirs to keep the warning away.
-if gh api --paginate "repos/${REPO}/issues/${NUMBER}/comments" \
-  --jq '.[] | select(.user.login == "github-actions[bot]") | .body' | grep -qF "<!-- ${marker} -->"; then
+# count: anyone can write the marker into a comment of theirs to keep the warning away. If the
+# comments cannot be read, stop: a failed lookup is not proof that no warning was posted.
+if ! warned=$(gh api --paginate "repos/${REPO}/issues/${NUMBER}/comments" \
+  --jq '.[] | select(.user.login == "github-actions[bot]") | .body'); then
+  echo '::error::Could not read the comments to look for an earlier warning; posted none.'
+  exit 1
+fi
+if grep -qF "<!-- ${marker} -->" <<<"$warned"; then
   echo 'The thread already has the warning.'
   exit 0
 fi
