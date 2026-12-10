@@ -7,8 +7,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Copies `pages` (pictures, in order) into the assets of the page in `page_dir` as the
-/// printout of `link` (`assets/a.pdf`, a file of that page), and gives their links. When one
-/// can't be stored, those already stored are taken back out.
+/// printout of `link` (`assets/a.pdf`, a file of that page), and gives their links. Every
+/// picture is copied beside its name first and only then moved into place, so when one can't be
+/// stored nothing is left half written and the pictures of an earlier printout stay as they were.
 pub fn store(page_dir: &Path, link: &str, pages: &[PathBuf]) -> Result<Vec<String>, String> {
     let base = link
         .strip_prefix("assets/")
@@ -26,20 +27,39 @@ pub fn store(page_dir: &Path, link: &str, pages: &[PathBuf]) -> Result<Vec<Strin
     if pages.is_empty() {
         return Err("the printout has no pages".into());
     }
-    let mut stored: Vec<PathBuf> = Vec::with_capacity(pages.len());
+    let mut staged: Vec<(PathBuf, PathBuf)> = Vec::with_capacity(pages.len());
     for (index, page) in pages.iter().enumerate() {
-        let target = assets.join(format!("{base}.printout-{:03}.png", index + 1));
-        // A link already under the picture's name is taken away, not written through.
-        let cleared = if is_link(&target) { fs::remove_file(&target) } else { Ok(()) };
-        if let Err(e) = cleared.and_then(|()| fs::copy(page, &target)) {
-            for path in &stored {
-                let _ = fs::remove_file(path);
-            }
+        let name = format!("{base}.printout-{:03}.png", index + 1);
+        let part = assets.join(format!(".{name}.{}.part", unique()));
+        if let Err(e) = fs::copy(page, &part) {
+            let _ = fs::remove_file(&part);
+            discard(&staged);
             return Err(format!("printout page {} could not be stored: {e}", index + 1));
         }
-        stored.push(target);
+        staged.push((part, assets.join(name)));
     }
-    Ok((1..=stored.len()).map(|n| format!("assets/{base}.printout-{n:03}.png")).collect())
+    // Each picture under its name is now replaced by a whole new one. A link under a picture's
+    // name is replaced itself, not written through.
+    for (done, (part, target)) in staged.iter().enumerate() {
+        if let Err(e) = fs::rename(part, target) {
+            discard(&staged[done..]);
+            return Err(format!("printout page {} could not be stored: {e}", done + 1));
+        }
+    }
+    Ok((1..=staged.len()).map(|n| format!("assets/{base}.printout-{n:03}.png")).collect())
+}
+
+/// Takes away copies that were not moved into place.
+fn discard(staged: &[(PathBuf, PathBuf)]) {
+    for (part, _) in staged {
+        let _ = fs::remove_file(part);
+    }
+}
+
+/// A name part no other copy in this process uses at the same time.
+fn unique() -> String {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    format!("{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
 }
 
 /// Whether `path` is a symbolic link (whatever it points at, or nothing).
@@ -108,5 +128,27 @@ mod tests {
         let missing = root.path().join("never-drawn.png");
         assert!(store(&page, "assets/a.pdf", &[first, missing]).is_err());
         assert!(!page.join("assets/a.pdf.printout-001.png").exists());
+        assert_eq!(fs::read_dir(page.join("assets")).expect("assets").count(), 1, "only the file itself is left");
+    }
+
+    /// Printing a file again over an earlier printout (after Remove Printout kept its pictures):
+    /// a page that fails keeps every earlier picture, so an Undo never points at a missing one.
+    #[test]
+    fn a_failed_reprint_keeps_the_earlier_pictures() {
+        let (root, page) = page_with("a.pdf");
+        fs::write(page.join("assets/a.pdf.printout-001.png"), b"old 1").expect("old 1");
+        fs::write(page.join("assets/a.pdf.printout-002.png"), b"old 2").expect("old 2");
+        let first = root.path().join("drawn-1.png");
+        fs::write(&first, b"new 1").expect("drawn");
+        let missing = root.path().join("never-drawn.png");
+        assert!(store(&page, "assets/a.pdf", &[first.clone(), missing]).is_err());
+        assert_eq!(fs::read(page.join("assets/a.pdf.printout-001.png")).expect("page 1"), b"old 1");
+        assert_eq!(fs::read(page.join("assets/a.pdf.printout-002.png")).expect("page 2"), b"old 2");
+        assert_eq!(fs::read_dir(page.join("assets")).expect("assets").count(), 3, "no copies left behind");
+
+        let second = root.path().join("drawn-2.png");
+        fs::write(&second, b"new 2").expect("drawn");
+        store(&page, "assets/a.pdf", &[first, second]).expect("stored");
+        assert_eq!(fs::read(page.join("assets/a.pdf.printout-002.png")).expect("page 2"), b"new 2");
     }
 }

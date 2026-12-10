@@ -1,5 +1,4 @@
 import java.time.LocalDateTime
-import java.time.ZoneOffset
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
@@ -120,14 +119,16 @@ abstract class WelcomeAsset : DefaultTask() {
         out.deleteRecursively()
         out.mkdirs()
         val demo = demoDir.get().asFile
-        val fixedTime = LocalDateTime.of(2026, 1, 1, 0, 0).atZone(ZoneOffset.UTC).toInstant().toEpochMilli()
+        // A local date and time, stored as written: ZipEntry.time would go through the build
+        // machine's time zone, so the same notebook would pack to different bytes elsewhere.
+        val fixedTime = LocalDateTime.of(2026, 1, 1, 0, 0)
         ZipOutputStream(File(out, "welcome-to-notecraft.zip").outputStream().buffered()).use { zip ->
             for (edition in listOf("html", "cmgfm")) {
                 val base = File(demo, edition)
                 check(base.isDirectory) { "missing $base: run cargo xtask demo" }
                 base.walkTopDown().filter { it.isFile }.sortedBy { it.relativeTo(demo).invariantSeparatorsPath }.forEach { file ->
                     val entry = ZipEntry(file.relativeTo(demo).invariantSeparatorsPath)
-                    entry.time = fixedTime
+                    entry.timeLocal = fixedTime
                     zip.putNextEntry(entry)
                     file.inputStream().use { it.copyTo(zip) }
                     zip.closeEntry()
