@@ -201,6 +201,9 @@ fn script_of_word(word: &str) -> Option<Script> {
 /// A language's name as the list shows it: `English (US)`. The tag itself for one not known
 /// here.
 pub fn display_name(tag: &str) -> String {
+    if tag.eq_ignore_ascii_case("pt-BR") || tag.eq_ignore_ascii_case("pt_BR") {
+        return "Português (Brasil)".to_string();
+    }
     let name = match primary(tag).to_ascii_lowercase().as_str() {
         "af" => "Afrikaans",
         "ar" => "Arabic",
@@ -408,6 +411,7 @@ pub fn default_folders(user: &Path) -> Vec<PathBuf> {
         return folders;
     }
     let mut out = vec![user.to_path_buf()];
+    install_bundled_pt_br(user);
     let home = std::env::var_os("HOME").map(PathBuf::from);
     if cfg!(target_os = "linux") || cfg!(target_os = "freebsd") {
         for dir in [
@@ -440,6 +444,23 @@ pub fn default_folders(user: &Path) -> Vec<PathBuf> {
         }
     }
     out
+}
+
+/// Makes the bundled Brazilian Portuguese dictionary available in the user's dictionary folder.
+///
+/// The folder remains the user's own folder, so the normal catalog precedence and the
+/// "open dictionaries folder" action continue to work. Existing files are never replaced.
+fn install_bundled_pt_br(user: &Path) {
+    let aff = user.join("pt_BR.aff");
+    let dic = user.join("pt_BR.dic");
+    if aff.exists() || dic.exists() {
+        return;
+    }
+    if std::fs::create_dir_all(user).is_err() {
+        return;
+    }
+    let _ = std::fs::write(&aff, include_bytes!("../../../assets/dictionaries/pt_BR.aff"))
+        .and_then(|()| std::fs::write(&dic, include_bytes!("../../../assets/dictionaries/pt_BR.dic")));
 }
 
 /// What a [`Proofer`] can do for its language.
@@ -696,7 +717,25 @@ mod tests {
         assert_eq!(tag_from_name("fr").as_deref(), Some("fr"));
         assert_eq!(tag_from_name("README"), None);
         assert_eq!(display_name("en-US"), "English (US)");
+        assert_eq!(display_name("pt-BR"), "Português (Brasil)");
         assert_eq!(display_name("xx-YY"), "xx-YY");
+    }
+
+    #[test]
+    fn the_bundled_brazilian_dictionary_is_installed_for_the_catalog() {
+        let folder = std::env::temp_dir().join(format!("nc-proofing-pt-br-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        install_bundled_pt_br(&folder);
+        assert!(folder.join("pt_BR.aff").is_file());
+        assert!(folder.join("pt_BR.dic").is_file());
+        let catalog = Catalog::scan(&[folder.clone()]);
+        assert_eq!(catalog.source("pt-BR").map(|(tag, _)| tag), Some("pt-BR"));
+        let (proofer, problem) = Proofer::open(&catalog, "pt-BR", Personal::default());
+        assert!(problem.is_none(), "{problem:?}");
+        assert!(matches!(proofer.status(), Status::Checking { native: false }));
+        assert!(proofer.is_correct("português"));
+        assert!(!proofer.is_correct("portugûes"));
+        let _ = std::fs::remove_dir_all(folder);
     }
 
     #[test]
