@@ -283,10 +283,10 @@
 @id	ui.choose_a_section_to_see_its_pages	יש לבחור מקטע כדי להציג את הדפים שבו.
 @id	ui.choose_a_symbol_to_insert_at_the_caret	בחירת סמל להוספה במיקום סמן הכתיבה
 @id	ui.choose_how_to_insert_a_picture	בחירת אופן הכנסת תמונה
-@id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	בחירת מה NoteCraft מקליט מקומית. אין העלאה אוטומטית.
+@id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	בחר מה NoteCraft מתעד במכשיר. שום מידע אינו מועלה באופן אוטומטי.
 @id	ui.chosen_for_this_page	נבחר עבור דף זה
 @id	ui.circle	עיגול
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	לנקות את כל סשני הטלמטריה המקומיים ואת קובצי ה-ZIP של טלמטריה מיובאים?
+@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	לנקות את כל נתוני הטלמטריה של ההפעלות המקומיות ואת קובצי ה-ZIP של הטלמטריה שיוצאו?
 @id	ui.clear_formatting	ניקוי עיצוב
 @id	ui.clear_formatting_2	ניקוי עיצוב
 @id	ui.clear_telemetry	ניקוי טלמטריה
@@ -566,8 +566,8 @@
 @id	ui.expand_all	הרחב הכל
 @id	ui.expand_subpages	הרחב דפי משנה
 @id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ייצור יוצר ZIP שנבחר על ידי המשתמש, ואז מסיר את תיקיית ההפעלה שיוצאה.
-@id	ui.export_current_session_zip	ייצא ZIP של הפעלה נוכחית
-@id	ui.export_telemetry_zip	ייצא ZIP של טלמטריה
+@id	ui.export_current_session_zip	ייצא את ההפעלה הנוכחית לקובץ ZIP
+@id	ui.export_telemetry_zip	ייצא נתוני טלמטריה לקובץ ZIP
 @id	ui.eyedropper	מכשיר מציצת צבע
 @id	ui.eyedropper_not_built	מכשיר מציצת הצבע עדיין לא בנוי
 @id	ui.file	קובץ
@@ -890,8 +890,8 @@
 @id	ui.previous	הקודם
 @id	ui.previous_match_shift_enter	התאמה קודמת (Shift+Enter)
 @id	ui.printout_is_available_for_pdf_and_office_documents	ניתן להוסיף תדפיס של מסמכי PDF ו-Office.
-@id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	פרטיות היא בראש סדר העדיפויות שלנו. כל היומן והטלמטריה נשארים במכשיר זה. NoteCraft לעולם לא שולח אותם באופן אוטומטי.
-@id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	פרטיות היא בראש סדר העדיפויות שלנו. היומן והטלמטריה נשארים במכשיר זה. NoteCraft אינו שולח אותם אלינו.
+@id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	פרטיות היא בראש סדר העדיפויות שלנו. כל היומנים ונתוני הטלמטריה נשארים במכשיר זה. NoteCraft לעולם לא שולח אותם באופן אוטומטי.
+@id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	פרטיות היא בראש סדר העדיפויות שלנו. היומנים ונתוני הטלמטריה נשארים במכשיר זה. NoteCraft אינו שולח אותם אלינו.
 @id	ui.promote_subpage	העלה את דף המשנה רמה
 @id	ui.purple	סגול
 @id	ui.put_a_sheet_to_draw_on_into_the_page	הוסף דף ציור לדף
@@ -967,7 +967,7 @@
 @id	ui.send_page	שלח דף
 @id	ui.send_page_3	שלח \n דף
 @id	ui.separate_pages	דפים נפרדים
-@id	ui.session_id_id	מזהה מפגש: {id}
+@id	ui.session_id_id	מזהה הפעלה: {id}
 @id	ui.set_the_direction_of_selected_text_or_the_text_typed_next	קבע את כיוון הטקסט הנבחר, או הטקסט שיכתב בהמשך
 @id	ui.shape	צורה
 @id	ui.shape_drag_on_the_page_to_draw_one	{shape}: גרור על הדף כדי לצייר אחת
