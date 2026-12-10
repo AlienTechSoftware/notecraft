@@ -21818,7 +21818,9 @@ fn the_eraser_rubs_out_points_or_whole_strokes() {
 fn a_new_docked_window_docks_itself_and_leaves_this_one_alone() {
     let (_t, mut app, s) = sample_app("ui-new-docked");
     app.open_path(&s.md_page.to_string_lossy());
-    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+    // Wide enough for the whole View tab, as in the other Window group tests: at 1500 the
+    // Window group runs under the ribbon's scroll arrow, and New docked window is cut off.
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 900.0));
     settle(&mut h);
     h.get_by_label("View").click();
     settle(&mut h);

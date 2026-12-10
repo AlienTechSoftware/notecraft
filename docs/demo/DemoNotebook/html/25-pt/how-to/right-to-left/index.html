@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Da direita para a esquerda</title>
+<meta name="notecraft:id" content="fd279646bb2f0d318809">
+<meta name="notecraft:order" content="80">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>Árabe, hebraico, persa e urdu são lidos da direita. O NoteCraft os desenha assim: as letras se unem, uma linha delas pende da borda direita, e uma linha que mistura as duas direções é disposta pelo algoritmo Unicode, então um preço mantém o número na ordem certa:</p>
+<p>السعر 123 ريال</p>
+<p>As fontes que tornam isso possível vêm com o aplicativo, então a linha acima parece a mesma em uma máquina sem nenhuma fonte árabe instalada. Hebraico e hindi também têm suas próprias fontes incluídas:</p>
+<p>שלום עולם</p>
+<p>नमस्ते दुनिया</p>
+<h2>Três direções, três controles</h2>
+<table>
+<tr><th>Controle</th><th>Onde</th><th>O que define</th></tr>
+<tr><td><b>Página</b></td><td><b>Página Inicial</b>, depois <b>Direção</b></td><td>Em que sentido a página inteira é lida. Uma linha sem letras próprias segue essa direção</td></tr>
+<tr><td><b>Parágrafo</b></td><td>O menu de alinhamento em <b>Texto básico</b></td><td>Em que sentido o parágrafo em que está o cursor é lido</td></tr>
+<tr><td><b>Sequência de texto</b></td><td><b>Mais...</b> no grupo Direção</td><td>Em que sentido a seleção é lida, ou o que você digita em seguida</td></tr>
+</table>
+<p>A direção da página é própria do NoteCraft; os aplicativos de onde as pessoas vêm não têm essa configuração, e um caderno escrito em árabe precisa de uma.</p>
+<h2>Onde a configuração é guardada</h2>
+<p>No próprio texto. A direção de uma página é <code>dir: rtl</code> no front matter de uma página Markdown ou uma tag meta em uma página HTML. A direção de um parágrafo é um caractere invisível no início, a marca Unicode da direita para a esquerda ou da esquerda para a direita. As duas sobrevivem a qualquer outro editor.</p>
+<p>Os grupos árabe, persa, urdu e hebraico deste caderno são escritos da direita para a esquerda por inteiro. Abra um em <a href="../../../00-start/welcome/">a página inicial</a> e compare.</p>
+<p><i>Esta página foi traduzida por um modelo de inteligência artificial. Correções são bem-vindas.</i></p>
+</body>
+</html>
