@@ -380,6 +380,8 @@ jobs:
         run: cargo xtask language-count
       - name: Test nightly version selection
         run: bash .github/scripts/test-nightly-version.sh
+      - name: Test the moderation pattern check
+        run: bash .github/scripts/test-moderation-check.sh
 
   # Advisory during rollout: not part of the required CI check. Each platform's build/test job
   # uploads its report; a code change needs all three at or above 80% total line coverage.
