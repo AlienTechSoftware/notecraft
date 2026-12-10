@@ -353,7 +353,7 @@ mod tests {
                     })
                     .expect("text was painted")
             };
-            (text(label), text("A border around each box."), text(&crate::tl_id!("ui.switch_off")))
+            (text(label), text("A border around each box."), text(crate::tl_id!("ui.switch_off")))
         };
         let (_, description, off) = measure(300.0);
         assert!(off.0 > description.1, "the control goes below the description");
