@@ -149,7 +149,8 @@ New-Item -ItemType Directory -Force -Path $FontLicencesStage | Out-Null
 foreach ($pattern in 'assets\fonts\OFL-*.txt', 'assets\fonts\UFL-*.txt', 'assets\fonts\LICENSE-*.md', 'assets\fonts\katex\OFL-*.txt') {
   Copy-Item (Join-Path $Root $pattern) $FontLicencesStage
 }
-foreach ($notice in 'NOTICE', 'ATTRIBUTION.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'licenses\PDF-RENDERING-NOTICES.txt', 'licenses\fonts\OFL-NotoSans.txt', 'licenses\fonts\OFL-KaTeX.txt', 'licenses\fonts\UFL-Ubuntu.txt') {
+Copy-Item (Join-Path $Root 'assets\dictionaries\pt_BR.LICENSE.txt') $LicensesStage
+foreach ($notice in 'NOTICE', 'ATTRIBUTION.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'licenses\PDF-RENDERING-NOTICES.txt', 'licenses\pt_BR.LICENSE.txt', 'licenses\fonts\OFL-NotoSans.txt', 'licenses\fonts\OFL-KaTeX.txt', 'licenses\fonts\UFL-Ubuntu.txt') {
   if (-not (Test-Path (Join-Path $Stage $notice))) { throw "notice missing from the package stage: $notice" }
 }
 

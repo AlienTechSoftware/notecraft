@@ -19,7 +19,8 @@ shopt -u nullglob
 for file in "${font_licences[@]}"; do
     cp "$file" "$DEST/fonts/"
 done
+cp "$ROOT/assets/dictionaries/pt_BR.LICENSE.txt" "$DEST/pt_BR.LICENSE.txt"
 
-for required in PDF-RENDERING-NOTICES.txt fonts/OFL-NotoSans.txt fonts/OFL-KaTeX.txt fonts/UFL-Ubuntu.txt; do
+for required in PDF-RENDERING-NOTICES.txt pt_BR.LICENSE.txt fonts/OFL-NotoSans.txt fonts/OFL-KaTeX.txt fonts/UFL-Ubuntu.txt; do
     [ -s "$DEST/$required" ] || { echo "licence text missing from the package: $required" >&2; exit 1; }
 done

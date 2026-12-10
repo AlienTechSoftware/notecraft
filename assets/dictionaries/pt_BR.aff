@@ -2532,10 +2532,10 @@ SFX b   er      idões     er
 SFX b   er      idona     er
 SFX b   er      idonas    er
 SFX b   er      idos      er
-SFX b   er      idíssma   er
-SFX b   er      idíssmas  er
-SFX b   er      idíssmo   er
-SFX b   er      idíssmos  er
+SFX b   er      idísma   er
+SFX b   er      idísmas  er
+SFX b   er      idísmo   er
+SFX b   er      idísmos  er
 SFX b   er      ido-a     er
 SFX b   er      ido-as    er
 SFX b   er      ido-o     er
@@ -6442,14 +6442,14 @@ SFX k   ar      á-la           ar
 SFX k   ar      á-las          ar
 SFX k   ar      á-lo           ar
 SFX k   ar      á-los          ar
-SFX k   r       -la-á          ar
-SFX k   r       -las-á         ar
-SFX k   r       -lo-á          ar
-SFX k   r       -los-á         ar
-SFX k   r       -la-ás         ar
-SFX k   r       -las-ás        ar
-SFX k   r       -lo-ás         ar
-SFX k   r       -los-ás        ar
+SFX k   ar      á-la-á          ar
+SFX k   ar      á-las-á         ar
+SFX k   ar      á-lo-á          ar
+SFX k   ar      á-los-á         ar
+SFX k   ar      á-la-ás         ar
+SFX k   ar      á-las-ás        ar
+SFX k   ar      á-lo-ás         ar
+SFX k   ar      á-los-ás        ar
 SFX k   ar      á-la-ei        ar
 SFX k   ar      á-las-ei       ar
 SFX k   ar      á-lo-ei        ar
@@ -27015,7 +27015,7 @@ SFX v   r     vam-vos     ar
 
 # VERBOS OUTROS -w- Terminação:  FAISCAR, RESFOLEGAR, APAZIGUAR...
 
-SFX w Y 352
+SFX w Y 349
 SFX w   iscar    ísca         iscar
 SFX w   r        da           iscar
 SFX w   r        das          iscar
@@ -27026,7 +27026,6 @@ SFX w   r        is           iscar
 SFX w   iscar    íscam        iscar
 SFX w   r        mos          iscar
 SFX w   r        ndo          iscar
-SFX w   0        iscar        iscar
 SFX w   0        a            iscar
 SFX w   0        á            iscar
 SFX w   0        am           iscar
@@ -27325,7 +27324,6 @@ SFX w   ar       ou           esmiuçar
 SFX w   ir       e            bramir
 SFX w   ir       em           bramir
 SFX w   ir       es           bramir
-SFX w   r        bramir       bramir
 SFX w   r        a            bramir
 SFX w   r        am           bramir
 SFX w   ir       íamos        bramir
@@ -27337,7 +27335,6 @@ SFX w   r        dos          bramir
 SFX w   ir       íeis         bramir
 SFX w   r        mos          bramir
 SFX w   r        ndo          bramir
-SFX w   0        bramir       bramir
 SFX w   0        a            bramir
 SFX w   0        á            bramir
 SFX w   0        am           bramir

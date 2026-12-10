@@ -35,6 +35,7 @@ for path in \
     "share/notecraft/voice/ggml-base-q5_1.bin" \
     "share/notecraft/voice/LICENSE-whisper.cpp" \
     "share/notecraft/voice/LICENSE-Whisper-model" \
+    "share/notecraft/licenses/pt_BR.LICENSE.txt" \
     "share/notecraft/demo/welcome-to-notecraft/html/_node.toml" \
     "share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html" \
     "share/notecraft/demo/welcome-to-notecraft/cmgfm/_node.toml" \

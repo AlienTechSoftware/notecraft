@@ -82,6 +82,32 @@ pub fn words(text: &str, prose: &[(usize, usize)]) -> Vec<(usize, usize)> {
     out
 }
 
+/// Portuguese clitics are part of the word Hunspell checks. Keep the existing
+/// tokenizer for every other language, but join the small hyphenated forms
+/// used by Brazilian Portuguese before sending them to the dictionary.
+fn pt_br_words(text: &str, prose: &[(usize, usize)]) -> Vec<(usize, usize)> {
+    let found = words(text, prose);
+    let chars: Vec<char> = text.chars().collect();
+    let clitics = ["me", "te", "se", "o", "a", "os", "as", "lhe", "lhes", "lo", "la", "los", "las", "nos", "vos"];
+    let mut joined = Vec::with_capacity(found.len());
+    for (start, end) in found {
+        let Some(previous) = joined.last_mut() else {
+            joined.push((start, end));
+            continue;
+        };
+        let between: String = chars[previous.1..start].iter().collect();
+        let next: String = chars[start..end].iter().collect();
+        let current: String = chars[previous.0..previous.1].iter().collect();
+        let join = between == "-" && (clitics.contains(&next.as_str()) || (matches!(next.as_str(), "á" | "ás") && current.contains('-')));
+        if join {
+            previous.1 = end;
+        } else {
+            joined.push((start, end));
+        }
+    }
+    joined
+}
+
 /// The character ranges of the whitespace-separated pieces of `text` that are addresses: they
 /// have `://`, `www.` or `@` in them, or start with a slash or a backslash.
 fn addresses(text: &str) -> Vec<(usize, usize)> {
@@ -619,7 +645,8 @@ impl Proofer {
             return (wrong, other);
         }
         let chars: Vec<char> = text.chars().collect();
-        for (a, b) in words(text, prose) {
+        let ranges = if self.tag.eq_ignore_ascii_case("pt-BR") { pt_br_words(text, prose) } else { words(text, prose) };
+        for (a, b) in ranges {
             let word: String = chars[a..b].iter().collect();
             if !self.in_script(&word) {
                 other += 1;
@@ -731,8 +758,28 @@ mod tests {
     }
 
     #[test]
+    fn the_bundled_dictionary_checks_brazilian_clitics_as_whole_words() {
+        let catalog = Catalog::default().with_bundled_spelling();
+        let (proofer, problem) = Proofer::open(&catalog, "pt-BR", Personal::default());
+        assert!(problem.is_none(), "{problem:?}");
+        let text = "amá-lo-á";
+        let (wrong, other) = proofer.misspelled(text, &[(0, text.chars().count())]);
+        assert!(wrong.is_empty(), "{wrong:?}");
+        assert_eq!(other, 0);
+    }
+
+    #[test]
     fn the_bundled_dictionary_keeps_custom_dictionaries_in_control() {
-        let folder = std::env::temp_dir().join(format!("nc-proofing-pt-br-{}", std::process::id()));
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|duration| duration.as_nanos()).unwrap_or_default();
+        let folder = std::env::temp_dir().join(format!("nc-proofing-pt-br-{}-{nonce}", std::process::id()));
+        std::fs::create_dir(&folder).expect("unique dictionary folder");
+        struct TempFolder(std::path::PathBuf);
+        impl Drop for TempFolder {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _cleanup = TempFolder(folder.clone());
         let nested = folder.join("vero-custom");
         std::fs::create_dir_all(&nested).expect("dictionary folder");
         let aff = nested.join("pt_BR.aff");
@@ -746,7 +793,6 @@ mod tests {
         assert!(matches!(catalog.source("pt-BR"), Some(("pt-BR", Source::Hunspell { aff: a, dic: d })) if a == &aff && d == &dic));
         assert!(!folder.join("pt_BR.aff").exists());
         assert!(!folder.join("pt_BR.dic").exists());
-        let _ = std::fs::remove_dir_all(folder);
     }
 
     #[test]
