@@ -107,8 +107,8 @@ cargo xtask coverage --check-floor  # check the existing report against 80% line
 ```
 
 Semantic UI tests run in parallel. Tests that assert rendered pixels hold the shared renderer for
-their full duration, so concurrent UI tests do not interfere with screenshots. The coverage job
-uses the same isolation. The baseline is [`coverage.json`](coverage.json), one entry per platform: the total line,
+their full duration, so concurrent UI tests do not interfere with screenshots. The instrumented
+CI run uses the same isolation. The baseline is [`coverage.json`](coverage.json), one entry per platform: the total line,
 function and region coverage, line coverage per crate, and when and with what it was
 measured. It covers the workspace without `xtask`. A run is compared with its own platform
 only, because code for one platform counts only where it is built. `--update` writes the
@@ -128,7 +128,9 @@ and the pre-push hook.
 
 CI restores the Rust dependency cache for the instrumented build and downloads the platform
 binary for the pinned `cargo-llvm-cov` release. It verifies the archive checksum and tool
-version. One instrumented workspace test run includes the UI suite and writes the report.
+version. On each platform the build/test job's one instrumented workspace test run is also the
+coverage run: it includes the UI suite, doc tests and the voice feature, and writes the report.
+`xtask` is left out of the report by file name. There is no second test run for coverage.
 
 When a change raises coverage, run `--update` in the same pull request, so the new figure
 lands with the code that earned it and git keeps the history.
@@ -156,16 +158,14 @@ retries and timeouts.
 ## Continuous integration
 
 [`ci.yml`](../.github/workflows/ci.yml) runs the same gates on every pull request and on main:
-fmt, clippy, the static checks, coverage, and a build and test on Linux, Windows and macOS.
-On Linux, the build includes all targets and the entire workspace with
-`notecraft/voice` enabled. This matches the test build's feature graph so tests can
-reuse the compiled code; Clippy checks the default features separately. Windows
-builds the default-feature workspace before testing with voice enabled, and
-macOS checks the default features before its instrumented test run.
+fmt, clippy, the static checks, and a build and test with coverage on Linux, Windows and macOS.
+Each platform builds the entire workspace once, with coverage instrumentation and
+`notecraft/voice` enabled, and runs every test in that build. Windows and macOS check the
+default features first; on Linux the clippy job checks them.
 
 - **Prose-only pull requests skip the Rust jobs.** When every changed path is top-level
   Markdown, `SKILLS/`, `work/`, or `docs/` other than the files tests read (`docs/demo/`,
-  `docs/commands.md`, `docs/coverage.json`), the build, test, clippy and coverage jobs are
+  `docs/commands.md`, `docs/coverage.json`), the build, test, clippy and voice jobs are
   skipped. fmt and the static checks (links, text style, PII) still run. Pushes to main always
   run everything. The `CI` status job fails if the change filter itself fails, so a skip can
   never pass by accident.
@@ -183,8 +183,9 @@ macOS checks the default features before its instrumented test run.
   suite went from 450 s to 308 s (issue #397).
 - **UI tests share one offscreen GPU device per test binary** (`tests/support/gui.rs`), as the
   icon tests do. Each window still gets its own renderer and textures.
-- **Independent matrix scenarios are separate tests.** The formatting-shortcut matrix keeps
-  all 24 theme, format, style and modifier combinations, each with its own real temporary
+- **Independent matrix scenarios are separate tests.** The formatting-shortcut matrix runs
+  every format, style and modifier combination in the light theme, and bold in the dark theme
+  (the theme changes colours, not which words a shortcut marks): 14 cases, each with its own real temporary
   notebook, settings and harness. The test runner can schedule them across workers, and a
   failure names its exact combination. The scenario assertions and background waits stay
   the same. The existing `formatting_shortcuts_match_ribbon` filter still runs the full matrix.

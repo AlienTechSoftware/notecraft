@@ -179,8 +179,9 @@ fn check_floor(report: &Value) -> Result<(), String> {
     if count == 0 || covered > count {
         return Err("coverage evidence unavailable: invalid total line counts".into());
     }
-    let platform = std::env::consts::OS;
-    let measurement = format!("{platform} line coverage: {covered}/{count} lines ({:.3}%)", 100.0 * covered as f64 / count as f64);
+    // No platform name: CI checks every platform's report on one Linux runner, which prints
+    // the platform before each check.
+    let measurement = format!("Total line coverage: {covered}/{count} lines ({:.3}%)", 100.0 * covered as f64 / count as f64);
     if u128::from(covered) * 5 < u128::from(count) * 4 {
         return Err(format!("{measurement} is below the 80% floor"));
     }

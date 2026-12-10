@@ -82,7 +82,7 @@ and confirm it fails before implementing.
 6. For page or demo changes, run `cargo xtask demo-check` and the format
    parity test, and compare both page formats side by side. For UI changes,
    look at the pictures; run `cargo xtask screenshots` if they changed.
-7. Read the `coverage` job warnings. If coverage rose on your platform, run
+7. Read the coverage warnings of the build/test jobs. If coverage rose on your platform, run
    `cargo xtask coverage --update` there and commit the updated
    [`docs/coverage.json`](docs/coverage.json) with the change.
 

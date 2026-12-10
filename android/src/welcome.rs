@@ -107,8 +107,14 @@ mod tests {
     use notecraft_store::testing::TempDir;
     use std::io::{Cursor, Write};
 
-    /// The real payload, packed the way `android/build.sh` packs it.
-    fn demo_archive() -> Vec<u8> {
+    /// The real payload, packed the way `android/build.sh` packs it. Packed once per test run:
+    /// both editions in every language take seconds to compress, and the tests only read it.
+    fn demo_archive() -> &'static [u8] {
+        static ARCHIVE: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+        ARCHIVE.get_or_init(pack_demo_archive)
+    }
+
+    fn pack_demo_archive() -> Vec<u8> {
         let demo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/demo/DemoNotebook");
         let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
         let options = zip::write::SimpleFileOptions::default();
@@ -145,16 +151,16 @@ mod tests {
         let payload = t.path().join("demo").join(NOTEBOOK_NAME);
         let archive = demo_archive();
 
-        assert!(refresh(Cursor::new(&archive), &payload, "0.0.10").expect("unpack"));
+        assert!(refresh(Cursor::new(archive), &payload, "0.0.10").expect("unpack"));
         assert!(is_current(&payload, "0.0.10"));
         let demo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/demo/DemoNotebook");
         for format in FORMATS {
             assert_eq!(files_under(&payload.join(format)), files_under(&demo.join(format)), "every {format} file is unpacked");
         }
-        assert!(!refresh(Cursor::new(&archive), &payload, "0.0.10").expect("again"), "the same version is left alone");
+        assert!(!refresh(Cursor::new(archive), &payload, "0.0.10").expect("again"), "the same version is left alone");
 
         fs::write(payload.join("html").join("stale.txt"), "left by an older version").expect("stale file");
-        assert!(refresh(Cursor::new(&archive), &payload, "0.0.11").expect("new version"));
+        assert!(refresh(Cursor::new(archive), &payload, "0.0.11").expect("new version"));
         assert!(!payload.join("html").join("stale.txt").exists(), "a new version replaces the old payload");
         let leftovers: Vec<_> = fs::read_dir(payload.parent().expect("parent"))
             .expect("read")
@@ -189,7 +195,7 @@ mod tests {
         let t = TempDir::new("android-welcome-partial");
         let payload = t.path().join(NOTEBOOK_NAME);
         let archive = demo_archive();
-        refresh(Cursor::new(&archive), &payload, "1").expect("first");
+        refresh(Cursor::new(archive), &payload, "1").expect("first");
 
         let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
         zip.start_file("html/only.txt", zip::write::SimpleFileOptions::default()).expect("file");

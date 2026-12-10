@@ -6,7 +6,7 @@
 
 - [ ] The pre-push hook passes before pushing (branch current with `main`, PII, formatting)
 - [ ] CI checks pass for this pull request
-- [ ] Coverage: the `coverage` job's warnings are read; `cargo xtask coverage --update` is in
+- [ ] Coverage: the build/test jobs' coverage warnings are read; `cargo xtask coverage --update` is in
       this pull request if coverage rose
 - [ ] Docs match the change: `docs/commands.md` (regenerated), `docs/gaps.md`,
       `docs/testing.md`, `docs/mcp.md`, `docs/control-protocol.md`, as they apply

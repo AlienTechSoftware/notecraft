@@ -2,13 +2,26 @@
 
 use egui::vec2;
 use egui_kittest::Harness;
+use egui_kittest::wgpu::{WgpuTestRenderer, create_render_state, default_wgpu_setup};
+use egui_wgpu::{RenderState, Renderer, RendererOptions};
 use notecraft_ink::{Dab, Rgb, Stroke, Tool};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 static PIXEL_TEST: Mutex<()> = Mutex::new(());
 
 fn pixel_test() -> MutexGuard<'static, ()> {
     PIXEL_TEST.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// One offscreen GPU device for the whole file, as in `icons_visual.rs`. The highlighter test
+/// alone draws 56 pictures, and building a device for each one cost several seconds a run. Each
+/// picture still gets its own renderer and textures; every test holds `pixel_test`, so only one
+/// readback is ever in flight on the shared device.
+fn renderer() -> WgpuTestRenderer {
+    static STATE: OnceLock<RenderState> = OnceLock::new();
+    let base = STATE.get_or_init(|| create_render_state(default_wgpu_setup(), RendererOptions::PREDICTABLE));
+    let renderer = Renderer::new(&base.device, base.target_format, RendererOptions::PREDICTABLE);
+    WgpuTestRenderer::from_render_state(RenderState { renderer: Arc::new(egui::mutex::RwLock::new(renderer)), ..base.clone() })
 }
 
 /// A diagonal stroke 3 points wide, drawn as the page draws ink, at one pixel per point.
@@ -18,7 +31,7 @@ fn render_diagonal() -> image::RgbaImage {
         let t = i as f32 / 59.0;
         stroke.add(Dab::new(20.0 + 200.0 * t, 20.0 + 37.0 * t, 0.8));
     }
-    let mut h = Harness::builder().with_size(vec2(240.0, 80.0)).with_pixels_per_point(1.0).build_ui(move |ui| {
+    let mut h = Harness::builder().with_size(vec2(240.0, 80.0)).with_pixels_per_point(1.0).renderer(renderer()).build_ui(move |ui| {
         ui.painter().rect_filled(ui.max_rect(), 0.0, egui::Color32::WHITE);
         notecraft_ui_egui::inkpad::paint_stroke(ui.painter(), egui::Pos2::ZERO, &stroke);
     });
@@ -52,7 +65,7 @@ fn render_straight(
     let mut stroke = Stroke::new(tool, Rgb(255, 221, 51), 32.0);
     stroke.add(Dab::new(start.x, start.y, 1.0));
     stroke.add(Dab::new(end.x, end.y, 1.0));
-    let mut h = Harness::builder().with_size(vec2(240.0, 240.0)).with_pixels_per_point(pixels_per_point).build_ui(move |ui| {
+    let mut h = Harness::builder().with_size(vec2(240.0, 240.0)).with_pixels_per_point(pixels_per_point).renderer(renderer()).build_ui(move |ui| {
         ui.painter().rect_filled(ui.max_rect(), 0.0, background);
         for _ in 0..copies {
             notecraft_ui_egui::inkpad::paint_stroke(ui.painter(), egui::Pos2::ZERO, &stroke);
