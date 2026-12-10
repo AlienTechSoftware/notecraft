@@ -2,13 +2,15 @@
 //! Repository tasks, run as `cargo xtask <task>`.
 //!
 //! ```text
-//! ci        fmt check, clippy -D warnings, tests, i18n-audit, layers, assets, docs, text
+//! ci        fmt check, clippy -D warnings, tests, i18n-audit, layers, assets, docs, text, language-count, demo-check
 //! fmt       cargo fmt --check
 //! clippy    cargo clippy --workspace --all-targets -- -D warnings
 //! test      cargo test --workspace
 //! layers    check that crates only depend on lower layers, and that nothing below the UI uses egui
 //! assets    check that every file under assets/ has a row in ATTRIBUTION.md
 //! docs      check that relative links in the Markdown files point at files that exist
+//! language-count  check that every release packaging check expects the Welcome notebook's real
+//!           number of language folders
 //! text      check text files: no byte order mark in source, manifests or Markdown, and plain
 //!           punctuation (no em or en dashes, no curly quotes) in Markdown, per .agents/TONE.md;
 //!           add `--fix` to rewrite those issues
@@ -36,6 +38,7 @@ mod coverage;
 mod devx_push;
 mod devx_timing;
 mod i18n_audit;
+mod language_count;
 mod quality;
 mod version;
 
@@ -527,7 +530,7 @@ fn run_test(root: &Path, recorder: &mut devx_timing::Recorder) -> Result<(), Str
 
 fn run_ci(root: &Path) -> Result<(), String> {
     let mut recorder = devx_timing::Recorder::new(root, "ci");
-    for task in ["fmt", "clippy", "test", "i18n-audit", "layers", "assets", "docs", "text", "demo-check"] {
+    for task in ["fmt", "clippy", "test", "i18n-audit", "layers", "assets", "docs", "text", "language-count", "demo-check"] {
         println!("\n== {task} ==");
         let result = match task {
             "test" => run_test(root, &mut recorder),
@@ -645,6 +648,8 @@ fn run_task(root: &Path, task: &str, options: &[String]) -> Result<(), String> {
         }
         "layers" => layers(root),
         "assets" => assets(root),
+        "language-count" if options.is_empty() => language_count::run(root),
+        "language-count" => Err("usage: cargo xtask language-count".into()),
         "docs" => docs(root),
         "text" => {
             let fix = options == ["--fix"];
@@ -694,7 +699,7 @@ fn run_task(root: &Path, task: &str, options: &[String]) -> Result<(), String> {
         "demo-check" => cargo(root, &["run", "--quiet", "-p", "notecraft-demo", "--", "check"]),
         "demo-copy" => Err("demo-copy accepts options; use `cargo xtask demo-copy [html|cmgfm] [--replace]`".into()),
         other => Err(format!(
-            "unknown task '{other}'. Tasks: ci fmt fmt-staged fmt-pushed clippy test i18n-audit layers assets docs text screenshots coverage check-branch pre-push commit-msg version demo demo-check demo-copy devx-time"
+            "unknown task '{other}'. Tasks: ci fmt fmt-staged fmt-pushed clippy test i18n-audit layers assets docs text language-count screenshots coverage check-branch pre-push commit-msg version demo demo-check demo-copy devx-time"
         )),
     }
 }
