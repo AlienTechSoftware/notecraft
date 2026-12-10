@@ -142,7 +142,14 @@ Copy-Item (Join-Path $Root 'NOTICE'), (Join-Path $Root 'ATTRIBUTION.md'), (Join-
 $LicensesStage = Join-Path $Stage 'licenses'
 New-Item -ItemType Directory -Force -Path $LicensesStage | Out-Null
 Copy-Item (Join-Path $Root 'licenses\*') $LicensesStage
-foreach ($notice in 'NOTICE', 'ATTRIBUTION.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'licenses\PDF-RENDERING-NOTICES.txt') {
+# The bundled fonts' licences ask for their text to travel with every copy (#851), so they go
+# into licenses\fonts beside the other notices, not only into the source tree.
+$FontLicencesStage = Join-Path $LicensesStage 'fonts'
+New-Item -ItemType Directory -Force -Path $FontLicencesStage | Out-Null
+foreach ($pattern in 'assets\fonts\OFL-*.txt', 'assets\fonts\UFL-*.txt', 'assets\fonts\LICENSE-*.md', 'assets\fonts\katex\OFL-*.txt') {
+  Copy-Item (Join-Path $Root $pattern) $FontLicencesStage
+}
+foreach ($notice in 'NOTICE', 'ATTRIBUTION.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'licenses\PDF-RENDERING-NOTICES.txt', 'licenses\fonts\OFL-NotoSans.txt', 'licenses\fonts\OFL-KaTeX.txt', 'licenses\fonts\UFL-Ubuntu.txt') {
   if (-not (Test-Path (Join-Path $Stage $notice))) { throw "notice missing from the package stage: $notice" }
 }
 

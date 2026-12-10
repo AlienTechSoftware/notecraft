@@ -548,6 +548,7 @@
 @id	ui.new_notebook_2	Nowy notatnik...
 @id	ui.new_page	Nowa strona
 @id	ui.new_section_button	+ Nowa sekcja
+@id	ui.new_page_button	+ Nowa strona
 @id	ui.new_page_2	Nowa strona...
 @id	ui.new_page_cmd_n	Nowa strona (Cmd+N)
 @id	ui.new_page_ctrl_n	Nowa strona (Ctrl+N)
@@ -1823,6 +1824,8 @@
 @id	ui.fit_the_date_box_tip	Ramka daty na nowej stronie ma wysokość samej daty, tak jak każda inna ramka, zamiast zajmować dwadzieścia pustych wierszy. Kliknij poniżej, aby rozpocząć kolejną ramkę.
 @id	ui.outline_new_boxes	Pokazuj obrys nowych ramek
 @id	ui.outline_new_boxes_tip	Kliknięcie strony od razu pokazuje krawędzie i uchwyt nowej ramki. Wyłącz tę opcję, aby widzieć tylko kursor, dopóki czegoś nie napiszesz.
+@id	ui.show_note_containers	Pokazuj kontenery notatek na stronach
+@id	ui.show_note_containers_tip	Ramka pokazuje krawędzie i pasek do przesuwania, gdy jest w niej wskaźnik lub kursor. Wyłącz tę opcję, aby widzieć tylko tekst, jak na papierze.
 @id	ui.scratch_out_on	Gest zamazywania na piśmie odręcznym teraz je wymazuje.
 @id	ui.scratch_out_off	Gest zamazywania jest teraz zwykłym pismem odręcznym.
 @id	ui.change_page_date	Zmień datę i godzinę…

@@ -749,6 +749,7 @@
 @id	ui.new_notebook_2	מחברת חדשה...
 @id	ui.new_page	דף חדש
 @id	ui.new_section_button	+ מקטע חדש
+@id	ui.new_page_button	+ דף חדש
 @id	ui.new_page_2	דף חדש...
 @id	ui.new_page_cmd_n	דף חדש (Cmd+N)
 @id	ui.new_page_ctrl_n	דף חדש (Ctrl+N)
@@ -2213,6 +2214,8 @@
 @id	ui.fit_the_date_box_tip	תיבת התאריך של דף חדש גבוהה בדיוק כמו התאריך, כמו כל תיבה אחרת, במקום להכיל עשרים שורות ריקות. לחצו מתחתיה כדי להתחיל תיבה נוספת.
 @id	ui.outline_new_boxes	הצג מסגרת לתיבות חדשות
 @id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את סמן הכתיבה עד שתכתבו משהו.
+@id	ui.show_note_containers	הצג מכלי הערות בדפים
+@id	ui.show_note_containers_tip	תיבה מציגה את גבולותיה ואת הפס להזזתה כל עוד המצביע או הסמן נמצאים בה. כבה אפשרות זו כדי לראות רק את המילים, כמו על נייר.
 @id	ui.scratch_out_on	קשקוש מחיקה על דיו מוחק אותו כעת.
 @id	ui.scratch_out_off	קשקוש מחיקה הוא כעת דיו כמו כל דיו אחר.
 @id	ui.change_page_date	שנה תאריך ושעה…

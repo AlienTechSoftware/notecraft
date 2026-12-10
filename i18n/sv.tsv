@@ -548,6 +548,7 @@
 @id	ui.new_notebook_2	Ny anteckningsbok...
 @id	ui.new_page	Ny sida
 @id	ui.new_section_button	+ Nytt avsnitt
+@id	ui.new_page_button	+ Ny sida
 @id	ui.new_page_2	Ny sida...
 @id	ui.new_page_cmd_n	Ny sida (Cmd+N)
 @id	ui.new_page_ctrl_n	Ny sida (Ctrl+N)
@@ -1823,6 +1824,8 @@
 @id	ui.fit_the_date_box_tip	En ny sidas datumruta är lika hög som sitt datum, precis som andra rutor, i stället för att rymma tjugo tomma rader. Klicka nedanför den för att starta en ny ruta.
 @id	ui.outline_new_boxes	Visa kanter på nya rutor
 @id	ui.outline_new_boxes_tip	Ett klick på papperet visar den nya rutans kanter och handtag direkt. Stäng av detta för att bara se markören tills du skriver något.
+@id	ui.show_note_containers	Visa anteckningsbehållare på sidor
+@id	ui.show_note_containers_tip	En ruta visar sina kanter och listen för att flytta den medan pekaren eller markören är i den. Stäng av detta för att bara se texten, som på papper.
 @id	ui.scratch_out_on	En överstrykning över pennanteckningar suddar nu ut dem.
 @id	ui.scratch_out_off	En överstrykning är nu en pennanteckning som alla andra.
 @id	ui.change_page_date	Ändra datum och tid…
