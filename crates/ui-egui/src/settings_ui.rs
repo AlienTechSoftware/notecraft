@@ -37,6 +37,12 @@ pub fn card<R>(ui: &mut Ui, title: &str, t: &Tokens, body: impl FnOnce(&mut Rows
         .inner_margin(egui::Margin { left: 0, right: 0, top: 14, bottom: 2 })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
+            // A text field is filled with the editor's colour, which is the card's own: filled with
+            // the panel's here instead, it does not vanish into the card.
+            ui.visuals_mut().text_edit_bg_color = Some(t.panel);
+            // Fields and selects are outlined in the muted colour, which is 3:1 and more on the
+            // card in every theme (WCAG 1.4.11); the border colour is not.
+            ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, t.muted);
             ui.horizontal(|ui| {
                 ui.add_space(PAD_X);
                 ui.add(egui::Label::new(RichText::new(title).size(16.0).color(t.strong)).wrap());
@@ -313,6 +319,9 @@ mod tests {
                 let ratio = crate::theme::contrast(fg, bg);
                 assert!(ratio >= 4.5, "{theme:?}: {what} is {ratio:.2}:1");
             }
+            // The edge of a field or a select against its card (3:1, WCAG 1.4.11).
+            let edge = crate::theme::contrast(t.muted, t.editor);
+            assert!(edge >= 3.0, "{theme:?}: a field's outline is {edge:.2}:1");
         }
     }
 
