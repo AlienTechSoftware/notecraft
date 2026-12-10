@@ -116,6 +116,11 @@ pub enum Act {
     /// Options > Quick Notes (issue #567): new Quick Notes go into this section, or with `None`
     /// into the Quick Notes notebook NoteCraft keeps for them.
     SetQuickNotesSection(Option<std::path::PathBuf>),
+    /// Options > Send to NoteCraft (issue #818): where printouts go. A section is given by its
+    /// folder.
+    SetPrintTo(crate::send_to::Destination),
+    /// Add the Send to NoteCraft printer, or with `false` take it away.
+    SetPrinter(bool),
     /// Don't check for updates at start up: the setting is saved, and on by default is off.
     SetUpdateCheckOff(bool),
     /// Pick the folder NoteCraft keeps new notebooks in, from the next start.
@@ -248,6 +253,44 @@ pub struct QuickNotes {
     pub sections: Vec<(std::path::PathBuf, String)>,
 }
 
+/// Options > Send to NoteCraft (issue #818): where printouts go, where they can go, and the folder
+/// a document is printed into.
+#[derive(Clone, Debug)]
+pub struct SendTo {
+    pub destination: crate::send_to::Destination,
+    /// The resolved path, distinct even when two sections have the same label.
+    pub chosen_section: Option<std::path::PathBuf>,
+    /// Where the chosen default section is, as "Notebook > Section".
+    pub chosen_place: String,
+    /// The setting names a section that is not there any more.
+    pub broken: bool,
+    /// Every section that can be the default location: its folder, and where it is.
+    pub sections: Vec<(std::path::PathBuf, String)>,
+    /// The print folder.
+    pub folder: std::path::PathBuf,
+    /// Whether this build can print to NoteCraft at all.
+    pub available: bool,
+    /// The Send to NoteCraft printer, and what it is on this system.
+    pub printer: crate::send_to::PrinterState,
+    pub printer_kind: crate::send_to::PrinterKind,
+}
+
+impl Default for SendTo {
+    fn default() -> Self {
+        SendTo {
+            destination: crate::send_to::Destination::Ask,
+            chosen_section: None,
+            chosen_place: String::new(),
+            broken: false,
+            sections: Vec::new(),
+            folder: std::path::PathBuf::new(),
+            available: false,
+            printer: crate::send_to::PrinterState::Unknown,
+            printer_kind: crate::send_to::PrinterKind::None,
+        }
+    }
+}
+
 fn scroll_regions_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::new(("file-scroll-regions", ctx.viewport_id()))
 }
@@ -277,6 +320,7 @@ pub fn show(
     scratch_out: bool,
     page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
+    send_to: &SendTo,
     update_check_off: bool,
     update: &crate::update::Status,
     copy: &mut CopyChoice,
@@ -331,6 +375,7 @@ pub fn show(
                         scratch_out,
                         page_prefs,
                         quick_notes,
+                        send_to,
                         update_check_off,
                         update,
                         t,
@@ -885,13 +930,15 @@ pub enum OptionsCategory {
     Pages,
     PenAndInput,
     Notebooks,
+    SendToNoteCraft,
     Updates,
     Privacy,
     Reset,
 }
 
 impl OptionsCategory {
-    pub const ALL: [Self; 7] = [Self::General, Self::Pages, Self::PenAndInput, Self::Notebooks, Self::Updates, Self::Privacy, Self::Reset];
+    pub const ALL: [Self; 8] =
+        [Self::General, Self::Pages, Self::PenAndInput, Self::Notebooks, Self::SendToNoteCraft, Self::Updates, Self::Privacy, Self::Reset];
 
     /// The category's name, in the interface's language.
     pub fn name(self) -> &'static str {
@@ -900,6 +947,7 @@ impl OptionsCategory {
             Self::Pages => crate::tl_id!("ui.options_pages"),
             Self::PenAndInput => crate::tl_id!("ui.options_pen_and_input"),
             Self::Notebooks => crate::tl_id!("ui.options_notebooks"),
+            Self::SendToNoteCraft => crate::tl_id!("ui.send_to_notecraft"),
             Self::Updates => crate::tl_id!("ui.options_updates"),
             Self::Privacy => crate::tl_id!("ui.options_privacy"),
             Self::Reset => crate::tl_id!("ui.options_reset"),
@@ -1033,6 +1081,103 @@ fn updates_options(ui: &mut Ui, update: &crate::update::Status, update_check_off
     });
 }
 
+/// Print destinations and printer setup in the Options category list.
+fn send_to_options(ui: &mut Ui, choice: &SendTo, show_path: &dyn Fn(&std::path::Path) -> String, t: &Tokens, acts: &mut Vec<Act>) {
+    use crate::send_to::Destination;
+    settings_ui::card(ui, crate::tl_id!("ui.send_to_notecraft"), t, |rows| {
+        if !choice.available {
+            rows.full(|ui| ui.colored_label(t.muted, crate::tl_id!("ui.print_to_notecraft_unavailable")));
+            return;
+        }
+        if choice.broken {
+            rows.full(|ui| ui.colored_label(t.warn, crate::tl_id!("ui.print_to_notecraft_section_missing")));
+        }
+        let ask = crate::tl_id!("ui.always_ask_where_to_send");
+        let page = crate::tl_id!("ui.to_current_page");
+        let section = crate::tl_id!("ui.to_new_page_in_current_section");
+        let shown = match &choice.destination {
+            Destination::Ask => ask.to_string(),
+            Destination::CurrentPage => page.to_string(),
+            Destination::CurrentSection => section.to_string(),
+            Destination::Section(_) if choice.broken => ask.to_string(),
+            Destination::Section(_) => choice.chosen_place.clone(),
+        };
+        let label = crate::tl_id!("ui.print_to_notecraft");
+        rows.named_row(label, None, |ui| {
+            let combo = egui::ComboBox::from_id_salt("print-to-notecraft-destination")
+                .width(select_width(ui))
+                .truncate()
+                .selected_text(shown)
+                .popup_style(crate::theme::picker_popup_style(*t))
+                .show_ui(ui, |ui| {
+                    for (destination, label) in [(Destination::Ask, ask), (Destination::CurrentPage, page), (Destination::CurrentSection, section)] {
+                        let on = choice.destination == destination || (destination == Destination::Ask && choice.broken);
+                        if ui.selectable_label(on, label).clicked() {
+                            acts.push(Act::SetPrintTo(destination));
+                            ui.close();
+                        }
+                    }
+                    for (path, place) in &choice.sections {
+                        if ui.selectable_label(choice.chosen_section.as_ref() == Some(path), place).clicked() {
+                            acts.push(Act::SetPrintTo(Destination::Section(path.to_string_lossy().into_owned())));
+                            ui.close();
+                        }
+                    }
+                });
+            settings_ui::name(&combo.response, label);
+        });
+        rows.full(|ui| {
+            send_to_printer(ui, choice, t, acts);
+            ui.add_space(6.0);
+            let folder = crate::i18n::format_message_id("ui.print_to_notecraft_folder", &[("folder", &show_path(&choice.folder))]);
+            ui.add(egui::Label::new(egui::RichText::new(&folder).size(12.0).color(t.text)).truncate()).on_hover_text(folder);
+            if settings_ui::secondary_button(ui, crate::tl_id!("ui.open_the_print_folder"), t).clicked() {
+                acts.push(Act::OpenFolder(choice.folder.clone()));
+            }
+            ui.label(egui::RichText::new(crate::tl_id!("ui.print_to_notecraft_hint")).size(11.5).color(t.muted));
+        });
+    });
+}
+
+/// The Send to NoteCraft printer (issue #818): whether it is there, and a button to add or remove
+/// it. On a Mac it is an entry in the Print dialog's PDF menu rather than a printer.
+fn send_to_printer(ui: &mut Ui, choice: &SendTo, t: &Tokens, acts: &mut Vec<Act>) {
+    use crate::send_to::{PrinterKind, PrinterState};
+    let menu = choice.printer_kind == PrinterKind::PdfMenu;
+    if choice.printer_kind == PrinterKind::None {
+        return;
+    }
+    let (line, warn) = match &choice.printer {
+        PrinterState::Unknown | PrinterState::Looking => (crate::tl_id!("ui.printer_looking").to_string(), false),
+        PrinterState::Installed if menu => (crate::tl_id!("ui.printer_installed_mac").to_string(), false),
+        PrinterState::Installed => (crate::tl_id!("ui.printer_installed").to_string(), false),
+        PrinterState::Missing if menu => (crate::tl_id!("ui.printer_missing_mac").to_string(), false),
+        PrinterState::Missing => (crate::tl_id!("ui.printer_missing").to_string(), false),
+        PrinterState::Working => (crate::tl_id!("ui.printer_working").to_string(), false),
+        PrinterState::Failed(why) => (crate::i18n::format_message_id("ui.printer_failed", &[("error", why)]), true),
+    };
+    ui.label(egui::RichText::new(line).size(12.0).color(if warn { t.warn } else { t.text }));
+    let busy = matches!(choice.printer, PrinterState::Unknown | PrinterState::Looking | PrinterState::Working);
+    let installed = choice.printer == PrinterState::Installed;
+    let label = match (installed, menu) {
+        (true, true) => crate::tl_id!("ui.remove_from_the_pdf_menu"),
+        (true, false) => crate::tl_id!("ui.remove_the_printer"),
+        (false, true) => crate::tl_id!("ui.add_to_the_pdf_menu"),
+        (false, false) => crate::tl_id!("ui.add_the_printer"),
+    };
+    if !busy && settings_ui::secondary_button(ui, label, t).clicked() {
+        acts.push(Act::SetPrinter(!installed));
+    }
+    let hint = if menu {
+        crate::tl_id!("ui.printer_hint_mac")
+    } else if cfg!(target_os = "windows") {
+        crate::tl_id!("ui.printer_hint_windows")
+    } else {
+        crate::tl_id!("ui.printer_hint_linux")
+    };
+    ui.label(egui::RichText::new(hint).size(11.5).color(t.muted));
+}
+
 fn options_page(
     ui: &mut Ui,
     root: &std::path::Path,
@@ -1047,6 +1192,7 @@ fn options_page(
     scratch_out: bool,
     page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
+    send_to: &SendTo,
     update_check_off: bool,
     update: &crate::update::Status,
     t: &Tokens,
@@ -1087,6 +1233,7 @@ fn options_page(
             }
             // Shown here too: Options is where someone asked for a log looks, and an older build may
             // not have the option they were told about.
+            OptionsCategory::SendToNoteCraft => send_to_options(ui, send_to, show_path, t, acts),
             OptionsCategory::Updates => updates_options(ui, update, update_check_off, t, acts),
             OptionsCategory::Privacy => privacy_options(ui, root, show_path, level, session_id, t, acts),
             OptionsCategory::Reset => {
@@ -1287,9 +1434,7 @@ fn privacy_options(
                     acts.push(Act::ClearTelemetry(root.to_path_buf()));
                 }
             });
-            ui.label(
-                egui::RichText::new(crate::tl_id!("ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400")).size(12.0).color(t.muted),
-            );
+            ui.label(egui::RichText::new(crate::tl_id!("ui.export_saves_a_zip_and_keeps_the_session_folder")).size(12.0).color(t.muted));
         });
     });
 }
@@ -1329,6 +1474,7 @@ mod tests {
                 false,
                 PagePrefs::default(),
                 &QuickNotes::default(),
+                &SendTo::default(),
                 false,
                 &crate::update::Status::Idle,
                 &mut CopyChoice::default(),

@@ -364,7 +364,7 @@
 @id	ui.expand	Expand
 @id	ui.expand_all	Expand all
 @id	ui.expand_subpages	Expand Subpages
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Export creates a user-selected ZIP, then removes the exported session folder.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Export saves the current session as a ZIP where you choose. The session folder stays on disk until you clear telemetry.
 @id	ui.export_current_session_zip	Export current session ZIP
 @id	ui.export_telemetry_zip	Export telemetry ZIP
 @id	ui.eyedropper	Eyedropper
@@ -2325,6 +2325,41 @@
 @id	ui.stored_in_name	Stored in {name}
 @id	ui.cloud_notebooks_info	A notebook in a cloud folder (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) is synced by that provider's app. NoteCraft itself never uploads anything.
 @id	ui.new_notebook_goes_in_folder	The notebook is made in {folder}.
+@id	ui.send_to_notecraft	Send to NoteCraft
+@id	ui.print_to_notecraft	Print to NoteCraft
+@id	ui.always_ask_where_to_send	Always ask where to send
+@id	ui.to_current_page	To current page
+@id	ui.to_new_page_in_current_section	To new page in current section
+@id	ui.print_to_notecraft_section_missing	The section chosen for printouts is not there any more. NoteCraft asks where to send each one.
+@id	ui.print_to_notecraft_unavailable	Printing to NoteCraft is not available on this device.
+@id	ui.print_to_notecraft_folder	Documents printed into this folder go into NoteCraft: {folder}
+@id	ui.open_the_print_folder	Open the print folder
+@id	ui.print_to_notecraft_hint	You can also print to PDF in any program and save the PDF in this folder.
+@id	ui.print_to_notecraft_saved	Saved where printouts sent to NoteCraft go.
+@id	ui.select_location_in_notecraft	Select Location in NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	Pick a location in NoteCraft for {title}:
+@id	ui.search_for_section_or_page_titles	Search for section or page titles
+@id	ui.location_title_in_place	{title} in {place}
+@id	ui.print_sent_to_notecraft	Sent {title} to NoteCraft: {count} printed pages.
+@id	ui.print_not_sent_to_notecraft	Could not send {title} to NoteCraft: {error}. The document is kept in {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} was not sent to NoteCraft.
+@id	ui.printer_looking	Looking for the Send to NoteCraft printer...
+@id	ui.printer_installed	The Send to NoteCraft printer is installed. Print to it from any program.
+@id	ui.printer_missing	The Send to NoteCraft printer is not installed.
+@id	ui.printer_installed_mac	Send to NoteCraft is in the PDF menu of the Print dialog in every program.
+@id	ui.printer_missing_mac	Send to NoteCraft is not in the PDF menu of the Print dialog.
+@id	ui.printer_working	Setting up Send to NoteCraft...
+@id	ui.printer_failed	Send to NoteCraft could not be set up: {error}
+@id	ui.add_the_printer	Add the Send to NoteCraft printer
+@id	ui.remove_the_printer	Remove the Send to NoteCraft printer
+@id	ui.add_to_the_pdf_menu	Add Send to NoteCraft to the PDF menu
+@id	ui.remove_from_the_pdf_menu	Remove Send to NoteCraft from the PDF menu
+@id	ui.printer_hint_windows	Adding or removing the printer asks for administrator permission. When something is printed to it, NoteCraft starts if it is not running.
+@id	ui.printer_hint_mac	Choosing it in the PDF menu opens NoteCraft if it is not running.
+@id	ui.printer_hint_linux	Adding or removing the printer asks for administrator permission. The deb and rpm packages add it when they install. When something is printed to it, NoteCraft starts if it is not running.
+@id	ui.printer_needs_permission	Administrator permission was not given.
+@id	ui.printer_added	Send to NoteCraft is ready. Print to it from any program.
+@id	ui.printer_removed	Send to NoteCraft was removed.
 @id	ui.options_general	General
 @id	ui.options_pages	Pages
 @id	ui.options_pen_and_input	Pen and input

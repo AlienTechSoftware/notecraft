@@ -35,8 +35,8 @@ The **Options** page provides three buttons for session data:
 
 - **Export current session ZIP**: prompts you for a save location and packages the
   active session into a `.zip` file named `notecraft-<session-id>-telemetry.zip`.
-  Exporting moves the session data into the archive and removes the exported folder
-  from disk.
+  Exporting copies the session into the archive and leaves the session folder where it
+  is: NoteCraft is still writing to it. Use **Clear telemetry** to delete it.
 - **Open telemetry folder**: opens the diagnostics directory in your file manager.
 - **Clear telemetry**: deletes existing local session folders when you want to free disk
   space.

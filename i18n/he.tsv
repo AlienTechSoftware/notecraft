@@ -565,7 +565,7 @@
 @id	ui.expand	הרחב
 @id	ui.expand_all	הרחב הכל
 @id	ui.expand_subpages	הרחב דפי משנה
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ייצור יוצר ZIP שנבחר על ידי המשתמש, ואז מסיר את תיקיית ההפעלה שיוצאה.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	הייצוא שומר את ההפעלה הנוכחית כקובץ ZIP במקום שתבחרו. תיקיית ההפעלה נשארת בדיסק עד לניקוי הטלמטריה.
 @id	ui.export_current_session_zip	ייצא את ההפעלה הנוכחית לקובץ ZIP
 @id	ui.export_telemetry_zip	ייצא נתוני טלמטריה לקובץ ZIP
 @id	ui.eyedropper	טפטפת
@@ -2325,6 +2325,41 @@
 @id	ui.scope_title	{scope}: {title}
 @id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	העותק הוא תיקייה נפרדת, ובה קובצי הדף, התמונות והדיו, אך לא הגרסאות השמורות או סל המיחזור. המחברת המקורית נשארת פתוחה וללא שינוי.
 @id	ui.what_to_copy	מה להעתיק
+@id	ui.send_to_notecraft	שליחה ל-NoteCraft
+@id	ui.print_to_notecraft	הדפסה ל-NoteCraft
+@id	ui.always_ask_where_to_send	לשאול תמיד לאן לשלוח
+@id	ui.to_current_page	לעמוד הנוכחי
+@id	ui.to_new_page_in_current_section	לעמוד חדש במקטע הנוכחי
+@id	ui.print_to_notecraft_section_missing	המקטע שנבחר להדפסות כבר לא קיים. NoteCraft שואל לאן לשלוח כל הדפסה.
+@id	ui.print_to_notecraft_unavailable	הדפסה ל-NoteCraft אינה זמינה במכשיר זה.
+@id	ui.print_to_notecraft_folder	מסמכים שמודפסים לתיקייה הזו נכנסים ל-NoteCraft: {folder}
+@id	ui.open_the_print_folder	פתיחת תיקיית ההדפסה
+@id	ui.print_to_notecraft_hint	אפשר גם להדפיס ל-PDF מכל תוכנה ולשמור את ה-PDF בתיקייה הזו.
+@id	ui.print_to_notecraft_saved	נשמר לאן הולכות הדפסות שנשלחות ל-NoteCraft.
+@id	ui.select_location_in_notecraft	בחירת מיקום ב-NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	בחרו מיקום ב-NoteCraft עבור {title}:
+@id	ui.search_for_section_or_page_titles	חיפוש בכותרות מקטעים או עמודים
+@id	ui.location_title_in_place	{title} ב-{place}
+@id	ui.print_sent_to_notecraft	{title} נשלח ל-NoteCraft: {count} עמודים מודפסים.
+@id	ui.print_not_sent_to_notecraft	לא ניתן היה לשלוח את {title} ל-NoteCraft: {error}. המסמך נשמר ב-{folder}.
+@id	ui.print_to_notecraft_cancelled	{title} לא נשלח ל-NoteCraft.
+@id	ui.printer_looking	מחפש את המדפסת Send to NoteCraft...
+@id	ui.printer_installed	המדפסת Send to NoteCraft מותקנת. אפשר להדפיס אליה מכל תוכנה.
+@id	ui.printer_missing	המדפסת Send to NoteCraft אינה מותקנת.
+@id	ui.printer_installed_mac	Send to NoteCraft נמצא בתפריט PDF של חלון ההדפסה בכל תוכנה.
+@id	ui.printer_missing_mac	Send to NoteCraft אינו בתפריט PDF של חלון ההדפסה.
+@id	ui.printer_working	מגדיר את Send to NoteCraft...
+@id	ui.printer_failed	לא ניתן היה להגדיר את Send to NoteCraft: {error}
+@id	ui.add_the_printer	הוספת המדפסת Send to NoteCraft
+@id	ui.remove_the_printer	הסרת המדפסת Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	הוספת Send to NoteCraft לתפריט PDF
+@id	ui.remove_from_the_pdf_menu	הסרת Send to NoteCraft מתפריט PDF
+@id	ui.printer_hint_windows	הוספה או הסרה של המדפסת דורשות הרשאת מנהל. כשמדפיסים אליה משהו, NoteCraft נפתח אם אינו פועל.
+@id	ui.printer_hint_mac	בחירה בו בתפריט PDF פותחת את NoteCraft אם אינו פועל.
+@id	ui.printer_hint_linux	הוספה או הסרה של המדפסת דורשות הרשאת מנהל. חבילות deb ו-rpm מוסיפות אותה בהתקנה. כשמדפיסים אליה משהו, NoteCraft נפתח אם אינו פועל.
+@id	ui.printer_needs_permission	הרשאת מנהל לא ניתנה.
+@id	ui.printer_added	Send to NoteCraft מוכן. אפשר להדפיס אליו מכל תוכנה.
+@id	ui.printer_removed	Send to NoteCraft הוסר.
 @id	ui.options_general	כללי
 @id	ui.options_pages	דפים
 @id	ui.options_pen_and_input	עט וקלט
