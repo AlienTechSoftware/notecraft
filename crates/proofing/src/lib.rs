@@ -88,20 +88,41 @@ pub fn words(text: &str, prose: &[(usize, usize)]) -> Vec<(usize, usize)> {
 fn pt_br_words(text: &str, prose: &[(usize, usize)]) -> Vec<(usize, usize)> {
     let found = words(text, prose);
     let chars: Vec<char> = text.chars().collect();
-    let clitics = ["me", "te", "se", "o", "a", "os", "as", "lhe", "lhes", "lo", "la", "los", "las", "nos", "vos"];
-    let mut joined = Vec::with_capacity(found.len());
+    let mut joined: Vec<(usize, usize)> = Vec::with_capacity(found.len());
+    let mut joined_hyphen = false;
+    let mut prose_end = 0;
     for (start, end) in found {
-        let Some(previous) = joined.last_mut() else {
-            joined.push((start, end));
-            continue;
-        };
-        let between: String = chars[previous.1..start].iter().collect();
-        let next: String = chars[start..end].iter().collect();
-        let current: String = chars[previous.0..previous.1].iter().collect();
-        let join = between == "-" && (clitics.contains(&next.as_str()) || (matches!(next.as_str(), "á" | "ás") && current.contains('-')));
-        if join {
+        let next = &chars[start..end];
+        let clitic = matches!(
+            next,
+            ['m', 'e']
+                | ['t', 'e']
+                | ['s', 'e']
+                | ['o']
+                | ['a']
+                | ['o', 's']
+                | ['a', 's']
+                | ['l', 'h', 'e']
+                | ['l', 'h', 'e', 's']
+                | ['l', 'o']
+                | ['l', 'a']
+                | ['l', 'o', 's']
+                | ['l', 'a', 's']
+                | ['n', 'o', 's']
+                | ['v', 'o', 's']
+        );
+        if let Some(previous) = joined.last_mut()
+            && end <= prose_end
+            && chars[previous.1..start] == ['-']
+            && (clitic || joined_hyphen && matches!(next, ['á'] | ['á', 's']))
+        {
             previous.1 = end;
+            joined_hyphen = true;
         } else {
+            // Keep the furthest boundary among the prose ranges covering the start of this token.
+            // The entire joined range, including every hyphen, must fit inside one of them.
+            prose_end = prose.iter().filter(|&&(a, b)| a <= start && end <= b).map(|&(_, b)| b).max().unwrap_or(end);
+            joined_hyphen = false;
             joined.push((start, end));
         }
     }
@@ -762,10 +783,26 @@ mod tests {
         let catalog = Catalog::default().with_bundled_spelling();
         let (proofer, problem) = Proofer::open(&catalog, "pt-BR", Personal::default());
         assert!(problem.is_none(), "{problem:?}");
+        for word in ["vendidíssima", "vendidíssimas", "vendidíssimo", "vendidíssimos"] {
+            assert!(proofer.is_correct(word), "Portuguese participle superlative {word}");
+        }
+        assert!(!proofer.is_correct("vendidísmo"), "shortened suffix must not generate a misspelling");
         let text = "amá-lo-á";
         let (wrong, other) = proofer.misspelled(text, &[(0, text.chars().count())]);
         assert!(wrong.is_empty(), "{wrong:?}");
         assert_eq!(other, 0);
+    }
+
+    #[test]
+    fn portuguese_clitics_join_only_within_a_single_prose_range() {
+        assert_eq!(pt_br_words("zzzz-me", &[(0, 4), (5, 7)]), [(0, 4), (5, 7)]);
+        assert_eq!(pt_br_words("amá-lo-á", &[(0, 8)]), [(0, 8)]);
+        assert_eq!(pt_br_words("amá-lo-á", &[(0, 6), (7, 8)]), [(0, 6), (7, 8)]);
+        assert_eq!(pt_br_words("amá-á", &[(0, 5)]), [(0, 3), (4, 5)]);
+
+        let long = format!("amá{}", "-me".repeat(10_000));
+        let end = long.chars().count();
+        assert_eq!(pt_br_words(&long, &[(0, end)]), [(0, end)]);
     }
 
     #[test]
