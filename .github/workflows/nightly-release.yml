@@ -273,7 +273,7 @@ jobs:
           git fetch origin main --tags --force
           # The merged commit must carry the release version.
           git show "$sha:Cargo.toml" | grep -qx "version = \"$VERSION\"" || { echo "::error::merged commit $sha does not say $VERSION"; exit 1; }
-          git tag -f -a "$TAG" -m "NoteCraft $TAG" "$sha"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" tag -f -a "$TAG" -m "NoteCraft $TAG" "$sha"
           # The checkout stored no credential, so the tag push and the branch delete
           # carry GITHUB_TOKEN in the URL.
           git -c lfs.allowincompletepush=true push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$TAG"
