@@ -91,7 +91,7 @@ pub mod katex {
     ];
 }
 
-use fonts::{ARABIC, CJK, DEVANAGARI, HEBREW};
+use fonts::{ARABIC, CJK, DEVANAGARI, GEORGIAN, HEBREW};
 
 /// No brush: the spike cares about where things are, not what colour they are.
 type Brush = [u8; 0];
@@ -123,7 +123,7 @@ impl Text {
         let registered = fonts.collection.register_fonts(blob, None);
         let family = registered.first().and_then(|(id, _)| fonts.collection.family_name(*id)).unwrap_or("Noto Naskh Arabic").to_string();
         let mut fallbacks = Vec::new();
-        for bytes in [HEBREW, DEVANAGARI, CJK] {
+        for bytes in [HEBREW, DEVANAGARI, GEORGIAN, CJK] {
             let blob = Blob::new(Arc::new(bytes) as Arc<dyn AsRef<[u8]> + Send + Sync>);
             let registered = fonts.collection.register_fonts(blob, None);
             if let Some(name) = registered.first().and_then(|(id, _)| fonts.collection.family_name(*id)) {
@@ -348,8 +348,8 @@ mod tests {
     fn the_bundled_faces_register_and_cover_their_scripts() {
         let mut t = Text::new();
         assert!(!t.family().is_empty(), "the face registered under a name");
-        assert_eq!(t.fallbacks.len(), 3, "Hebrew, Devanagari and CJK registered: {:?}", t.fallbacks);
-        for word in ["Hello", "مرحبا", "שלום", "नमस्ते", "你好", "こんにちは", "안녕하세요"] {
+        assert_eq!(t.fallbacks.len(), 4, "Hebrew, Devanagari, Georgian and CJK registered: {:?}", t.fallbacks);
+        for word in ["Hello", "مرحبا", "שלום", "नमस्ते", "გამარჯობა", "你好", "こんにちは", "안녕하세요"] {
             let layout = t.layout(word, 16.0, None);
             assert!(layout.width() > 0.0, "{word} has glyphs");
             // A face that lacks the script gives notdef boxes, which parley still advances;
