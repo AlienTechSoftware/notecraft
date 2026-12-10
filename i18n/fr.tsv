@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	Nouveau carnet...
 @id	ui.new_page	Nouvelle page
 @id	ui.new_section_button	+ Nouvelle section
+@id	ui.new_page_button	+ Nouvelle page
 @id	ui.new_page_2	Nouvelle page...
 @id	ui.new_page_cmd_n	Nouvelle page (Cmd+N)
 @id	ui.new_page_ctrl_n	Nouvelle page (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	La zone de date d'une nouvelle page a la hauteur de sa date, comme toute autre zone, au lieu de contenir vingt lignes vides. Cliquez en dessous pour commencer une autre zone.
 @id	ui.outline_new_boxes	Afficher le contour des nouvelles zones
 @id	ui.outline_new_boxes_tip	Un clic sur le papier affiche immédiatement les bords et la poignée de la nouvelle zone. Désactivez cette option pour ne voir que le curseur jusqu'à ce que vous écriviez quelque chose.
+@id	ui.show_note_containers	Afficher les conteneurs de notes sur les pages
+@id	ui.show_note_containers_tip	Une zone affiche ses bords et la barre pour la déplacer tant que le pointeur ou le curseur s'y trouve. Désactivez cette option pour ne voir que le texte, comme sur papier.
 @id	ui.scratch_out_on	Une rature sur l'encre l'efface désormais.
 @id	ui.scratch_out_off	Une rature est désormais de l'encre comme une autre.
 @id	ui.change_page_date	Modifier la date et l'heure…

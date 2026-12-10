@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	새 노트북...
 @id	ui.new_page	새 페이지
 @id	ui.new_section_button	+ 새 섹션
+@id	ui.new_page_button	+ 새 페이지
 @id	ui.new_page_2	새 페이지...
 @id	ui.new_page_cmd_n	새 페이지 (Cmd+N)
 @id	ui.new_page_ctrl_n	새 페이지 (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	새 페이지의 날짜 상자를 빈 줄 20개 대신 다른 상자처럼 날짜 높이에 맞춥니다. 아래를 클릭하면 새 상자를 시작할 수 있습니다.
 @id	ui.outline_new_boxes	새 상자 윤곽선 표시
 @id	ui.outline_new_boxes_tip	용지를 클릭하면 새 상자의 가장자리와 핸들이 바로 표시됩니다. 이 옵션을 끄면 무언가를 입력하기 전까지 캐럿만 표시됩니다.
+@id	ui.show_note_containers	페이지에 노트 컨테이너 표시
+@id	ui.show_note_containers_tip	포인터나 커서가 상자 안에 있는 동안 상자의 가장자리와 이동 막대를 표시합니다. 이 옵션을 끄면 종이처럼 글자만 보입니다.
 @id	ui.scratch_out_on	이제 잉크 위의 지우기 제스처로 잉크가 지워집니다.
 @id	ui.scratch_out_off	이제 지우기 제스처도 일반 잉크로 그려집니다.
 @id	ui.change_page_date	날짜 및 시간 변경…

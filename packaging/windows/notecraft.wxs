@@ -65,6 +65,7 @@
       <ComponentGroupRef Id="NotecraftFiles" />
       <ComponentGroupRef Id="DemoFiles" />
       <ComponentGroupRef Id="VoiceFiles" />
+      <ComponentGroupRef Id="FontLicenceFiles" />
     </Feature>
   </Package>
 
@@ -109,6 +110,8 @@
         <Component Id="PdfRenderingNotices" Guid="36A97956-CB23-4AAE-BE12-CE39555E9EE3">
           <File Id="PdfRenderingNoticesFile" Source="$(var.BinDir)\licenses\PDF-RENDERING-NOTICES.txt" KeyPath="yes" />
         </Component>
+        <!-- The bundled fonts' licence texts, which their licences ask every copy to carry (#851). -->
+        <Directory Id="FontLicencesDir" Name="fonts" />
       </Directory>
     </DirectoryRef>
     <ComponentGroup Id="DemoFiles" Directory="DemoNotebookDir">
@@ -116,6 +119,9 @@
     </ComponentGroup>
     <ComponentGroup Id="VoiceFiles" Directory="VoiceDir">
       <Files Include="$(var.BinDir)\voice\**" />
+    </ComponentGroup>
+    <ComponentGroup Id="FontLicenceFiles" Directory="FontLicencesDir">
+      <Files Include="$(var.BinDir)\licenses\fonts\**" />
     </ComponentGroup>
   </Fragment>
 </Wix>

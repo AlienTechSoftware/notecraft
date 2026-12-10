@@ -19,6 +19,10 @@ pub struct PagePrefs {
     /// A box started by a click on the paper shows its edges and handle at once. Off, only the
     /// caret shows until something is written in it.
     pub outline_new_boxes: bool,
+    /// A box shows its edges and strip while the pointer or the caret is in it (#832, OneNote's
+    /// "Show note containers on pages"). Off, the words sit on the page with nothing drawn round them,
+    /// and a new box is not outlined either.
+    pub show_containers: bool,
     /// The body font of new text on a new page (#542).
     pub body_font: BodyFont,
     /// The body size of new text on a new page, in points (#542).
@@ -52,7 +56,14 @@ pub const BODY_SIZE_RANGE: std::ops::RangeInclusive<u8> = 10..=24;
 
 impl Default for PagePrefs {
     fn default() -> Self {
-        PagePrefs { centre_page: false, fit_date_box: false, outline_new_boxes: true, body_font: BodyFont::NotoSans, body_size: 14 }
+        PagePrefs {
+            centre_page: false,
+            fit_date_box: false,
+            outline_new_boxes: true,
+            show_containers: true,
+            body_font: BodyFont::NotoSans,
+            body_size: 14,
+        }
     }
 }
 
@@ -901,13 +912,14 @@ fn quick_notes_options(ui: &mut Ui, choice: &QuickNotes, width: f32, t: &Tokens,
     ui.label(egui::RichText::new(crate::tl_id!("ui.quick_notes_section_hint")).size(11.5).color(t.muted));
 }
 
-/// How a page is laid out: three checkboxes, each with what it does under it.
+/// How a page is laid out: four checkboxes, each with what it does under it.
 fn page_prefs_options(ui: &mut Ui, prefs: PagePrefs, t: &Tokens, acts: &mut Vec<Act>) {
     let mut now = prefs;
     for (on, label, tip) in [
         (&mut now.centre_page, crate::tl_id!("ui.centre_the_page"), crate::tl_id!("ui.centre_the_page_tip")),
         (&mut now.fit_date_box, crate::tl_id!("ui.fit_the_date_box"), crate::tl_id!("ui.fit_the_date_box_tip")),
         (&mut now.outline_new_boxes, crate::tl_id!("ui.outline_new_boxes"), crate::tl_id!("ui.outline_new_boxes_tip")),
+        (&mut now.show_containers, crate::tl_id!("ui.show_note_containers"), crate::tl_id!("ui.show_note_containers_tip")),
     ] {
         ui.checkbox(on, label);
         ui.label(egui::RichText::new(tip).size(11.5).color(t.muted));
