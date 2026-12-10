@@ -66,7 +66,10 @@ pub fn file_png(path: &std::path::Path, scale: f32) -> Result<Vec<u8>, String> {
 
 /// An SVG document drawn at `scale` pixels a point, as PNG bytes, or why it can't be.
 pub fn svg_png(svg: &str, scale: f32) -> Result<Vec<u8>, String> {
-    let options = usvg::Options { fontdb: fonts(), ..usvg::Options::default() };
+    // Pictures carried inside the SVG are drawn; one it only names (a file anywhere on the phone,
+    // from a synced or imported notebook) is never read. Nested SVG pictures get the same options.
+    let images = usvg::ImageHrefResolver { resolve_data: usvg::ImageHrefResolver::default_data_resolver(), resolve_string: Box::new(|_, _| None) };
+    let options = usvg::Options { fontdb: fonts(), image_href_resolver: images, ..usvg::Options::default() };
     let tree = usvg::Tree::from_str(svg, &options).map_err(|e| format!("the drawing could not be read: {e}"))?;
     let size = tree.size();
     let wanted = if scale.is_finite() && scale > 0.0 { scale.min(8.0) } else { 1.0 };
@@ -111,6 +114,25 @@ mod tests {
         std::fs::write(&file, "not svg").expect("write");
         assert!(file_png(&file, 2.0).is_err());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// An SVG from a notebook that names a file elsewhere (an image path) never gets it read.
+    #[test]
+    fn a_picture_the_svg_only_names_is_not_read() {
+        let t = notecraft_store::testing::TempDir::new("bridge-svg-image");
+        // An SVG file: raster pictures are not decoded in this build, SVG ones would be.
+        let red = t.path().join("red.svg");
+        let square = r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="red"/></svg>"#;
+        std::fs::write(&red, square).expect("write");
+        let href = red.to_string_lossy().replace('\\', "/");
+        let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><image href="{href}" width="4" height="4"/></svg>"#);
+        // With the renderer's own defaults the named file would be drawn.
+        let loose = usvg::Tree::from_str(&svg, &usvg::Options::default()).expect("svg");
+        let mut seen = tiny_skia::Pixmap::new(4, 4).expect("pixmap");
+        resvg::render(&loose, tiny_skia::Transform::identity(), &mut seen.as_mut());
+        assert!(seen.pixels().iter().any(|p| p.alpha() > 0), "the test's file is a picture the defaults draw");
+        let drawn = tiny_skia::Pixmap::decode_png(&svg_png(&svg, 1.0).expect("drawn")).expect("png");
+        assert!(drawn.pixels().iter().all(|p| p.alpha() == 0), "nothing is drawn from the named file");
     }
 
     #[test]

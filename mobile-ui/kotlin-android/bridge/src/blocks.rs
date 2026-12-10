@@ -27,6 +27,9 @@ use serde_json::{Map, Value, json};
 /// keeps a damaged message from asking for unbounded memory.
 const MAX_ITEMS: usize = 100_000;
 
+/// The deepest list item taken from the app.
+const MAX_DEPTH: usize = 32;
+
 pub fn span_to_json(span: &Span) -> Value {
     let mut o = Map::new();
     o.insert("text".into(), json!(span.text));
@@ -167,7 +170,7 @@ pub fn block_from_json(v: &Value) -> Option<Block> {
             ordered: flag(o, "ordered"),
             number: whole(o, "number"),
             task: o.get("task").and_then(Value::as_bool),
-            depth: whole(o, "depth").min(32),
+            depth: whole(o, "depth").min(MAX_DEPTH),
             spans: spans(),
             emoji,
             style: opt_text(o, "style"),
@@ -186,6 +189,13 @@ pub fn block_from_json(v: &Value) -> Option<Block> {
         _ => return None,
     };
     Some(block)
+}
+
+/// Whether `blocks` come back from the app exactly as they were sent. A page past the limits the
+/// app's messages are read with (more than [`MAX_ITEMS`] blocks, rows or spans, or a list deeper
+/// than [`MAX_DEPTH`]) would lose the rest on its next save, so it stays read only.
+pub fn survive_the_app(blocks: &[Block]) -> bool {
+    blocks_from_json(&blocks_to_json(blocks)) == blocks
 }
 
 pub fn blocks_from_json(v: &Value) -> Vec<Block> {
@@ -334,6 +344,18 @@ mod tests {
                 assert_eq!(back.len(), if kept { 3 } else { 2 }, "{kind} {format:?}: {written:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_page_past_the_apps_limits_is_not_cut_short_by_a_save() {
+        let item = |depth: u64| block_from_json(&json!({"t": "item", "depth": depth, "spans": [{"text": "x"}]})).expect("item");
+        let x = vec![span_from_json(&json!({"text": "x"}))];
+        let deep = Block::Item { ordered: false, number: 0, task: None, depth: MAX_DEPTH + 1, spans: x, emoji: Vec::new(), style: None };
+        assert!(survive_the_app(&[item(3), item(MAX_DEPTH as u64)]));
+        assert!(!survive_the_app(&[deep]), "a list deeper than the app reads");
+        let line = block_from_json(&json!({"t": "paragraph", "spans": [{"text": "x"}]})).expect("line");
+        assert!(survive_the_app(&vec![line.clone(); 3]));
+        assert!(!survive_the_app(&vec![line; MAX_ITEMS + 1]), "more lines than the app reads");
     }
 
     #[test]
