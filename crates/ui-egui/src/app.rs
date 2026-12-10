@@ -376,7 +376,7 @@ const DISPLAY_FOOTER_H: f32 = 16.0;
 
 pub(crate) fn modal_frame(tokens: &Tokens) -> egui::Frame {
     // Snug, as the dialog skill asks: 10 points down the sides and top and bottom.
-    egui::Frame::NONE.fill(tokens.panel).stroke(egui::Stroke::new(1.5, tokens.accent)).inner_margin(egui::Margin::same(10))
+    egui::Frame::NONE.fill(tokens.panel).stroke(egui::Stroke::new(2.0, tokens.accent)).inner_margin(egui::Margin::same(10))
 }
 
 // i18n-ui-text: title
@@ -388,10 +388,32 @@ pub(crate) fn modal_title(ui: &mut Ui, tokens: &Tokens, title: &str) {
     ui.add_space(10.0);
 }
 
+/// A modal's title band with its close button at the right end of the same band. Returns true
+/// when the close button was clicked.
+pub(crate) fn modal_title_bar(ui: &mut Ui, tokens: &Tokens, title: &str) -> bool {
+    let mut close = false;
+    egui::Frame::NONE.fill(tokens.band).inner_margin(egui::Margin::symmetric(10, 4)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new(crate::tl!(title)).strong().size(17.0).color(tokens.band_text));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let x = egui::RichText::new("×").size(20.0).strong().color(tokens.band_text);
+                if ui.add(egui::Button::new(x).frame(false).min_size(vec2(28.0, 28.0))).clicked() {
+                    close = true;
+                }
+            });
+        });
+    });
+    ui.add_space(10.0);
+    close
+}
+
 /// Dims the window behind a modal dialog and takes the clicks that miss the dialog, so they do
 /// not reach the page underneath. Returns the backdrop's layer: the dialog's window keeps itself
 /// above it with [`stay_above`].
 pub(crate) fn modal_backdrop(ctx: &egui::Context, id: &str) -> egui::LayerId {
+    let modal_id = modal_open_id(ctx.viewport_id());
+    ctx.data_mut(|d| d.insert_temp(modal_id, true));
     let screen = ctx.viewport_rect();
     egui::Area::new(egui::Id::new(id))
         .order(egui::Order::Foreground)
@@ -402,6 +424,31 @@ pub(crate) fn modal_backdrop(ctx: &egui::Context, id: &str) -> egui::LayerId {
         })
         .response
         .layer_id
+}
+
+fn modal_open_id(viewport: egui::ViewportId) -> egui::Id {
+    egui::Id::new(("modal-backdrop-open", viewport))
+}
+
+#[cfg(test)]
+#[test]
+fn modal_open_flags_are_independent_by_viewport() {
+    let ctx = egui::Context::default();
+    let first = modal_open_id(egui::ViewportId::ROOT);
+    let other = modal_open_id(egui::ViewportId::from_hash_of("other-modal-window"));
+    ctx.data_mut(|data| {
+        data.insert_temp(first, true);
+        assert_eq!(data.get_temp::<bool>(other), None);
+        data.remove::<bool>(other);
+        assert_eq!(data.get_temp::<bool>(first), Some(true));
+    });
+}
+
+/// True while a modal dialog is open. Page controls read it, so they stay out of the way of the
+/// dialog (the dimmed page must not show a menu above it).
+pub(crate) fn modal_open(ctx: &egui::Context) -> bool {
+    let modal_id = modal_open_id(ctx.viewport_id());
+    ctx.data(|d| d.get_temp::<bool>(modal_id)).unwrap_or(false)
 }
 
 /// Keeps a modal dialog's window directly above its backdrop. Both are foreground areas, and egui
@@ -16314,6 +16361,9 @@ impl NoteCraftApp {
     // ---------- dialogs ----------
 
     fn dialogs(&mut self, ctx: &Context) {
+        // Each frame's modals set the flag again; the page drawn next frame reads it.
+        let modal_id = modal_open_id(ctx.viewport_id());
+        ctx.data_mut(|d| d.remove::<bool>(modal_id));
         // The update card may ask the app to close for an installed update. It is asked only
         // when no page has unsaved work: the close below then goes through the normal close
         // path, which saves the page first.
@@ -16461,79 +16511,81 @@ impl NoteCraftApp {
                     .resizable(false)
                     .order(egui::Order::Foreground)
                     .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-                    .frame(modal_frame(&self.tokens))
+                    .frame(modal_frame(&self.tokens).inner_margin(egui::Margin::ZERO))
                     .max_width(width)
                     .show(ctx, |ui| {
                         stay_above(ui, backdrop);
                         ui.set_min_width(width);
                         ui.set_max_width(width);
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {
-                            // i18n-exempt: the wizard close affordance is a universal symbol, not translatable text.
-                            if ui.button("×").clicked() {
-                                close = true;
-                            }
-                        });
-                        egui::ScrollArea::vertical().max_height(body_height).auto_shrink([false, true]).show(ui, |ui| {
-                            if *step == 0 {
-                                ui.add(egui::Image::from_bytes(banner_uri, banner_bytes).fit_to_exact_size(vec2(banner_width, banner_width / 2.0)));
-                                ui.add_space(8.0);
-                            }
-                            modal_title(ui, &self.tokens, title.as_str());
-                            match *step {
-                                0 => {}
-                                1 => {
-                                    ui.label(crate::tl_id!("ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac"));
-                                    ui.add_space(6.0);
-                                    ui.label(crate::tl_id!("ui.choose_a_local_collection_level_logging_is_off_by_de_5dfbe386e0"));
-                                    egui::ComboBox::from_label(crate::tl_id!("ui.local_collection_level"))
-                                        .selected_text(crate::tl!(level.as_str()))
-                                        .show_ui(ui, |ui| {
-                                            for choice in ["none", "usage", "warning", "error", "debug"] {
-                                                ui.selectable_value(level, choice.into(), crate::tl!(choice));
-                                            }
-                                        });
-                                }
-                                2 => {
-                                    ui.label(crate::tl_id!("ui.welcome_format_body"));
+                        // The header sits on top, full width; the body below it has the padding.
+                        if modal_title_bar(ui, &self.tokens, title.as_str()) {
+                            close = true;
+                        }
+                        egui::Frame::NONE.inner_margin(egui::Margin::same(14)).show(ui, |ui| {
+                            ui.set_max_width(width - 28.0);
+                            egui::ScrollArea::vertical().max_height(body_height).auto_shrink([false, true]).show(ui, |ui| {
+                                if *step == 0 {
+                                    ui.add(
+                                        egui::Image::from_bytes(banner_uri, banner_bytes).fit_to_exact_size(vec2(banner_width, banner_width / 2.0)),
+                                    );
                                     ui.add_space(8.0);
-                                    for choice in PageFormat::ALL {
-                                        ui.radio_value(&mut *format, choice, choice.label());
+                                }
+                                match *step {
+                                    0 => {}
+                                    1 => {
+                                        ui.label(crate::tl_id!("ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac"));
+                                        ui.add_space(6.0);
+                                        ui.label(crate::tl_id!("ui.choose_a_local_collection_level_logging_is_off_by_de_5dfbe386e0"));
+                                        egui::ComboBox::from_label(crate::tl_id!("ui.local_collection_level"))
+                                            .selected_text(crate::tl!(level.as_str()))
+                                            .show_ui(ui, |ui| {
+                                                for choice in ["none", "usage", "warning", "error", "debug"] {
+                                                    ui.selectable_value(level, choice.into(), crate::tl!(choice));
+                                                }
+                                            });
+                                    }
+                                    2 => {
+                                        ui.label(crate::tl_id!("ui.welcome_format_body"));
+                                        ui.add_space(8.0);
+                                        for choice in PageFormat::ALL {
+                                            ui.radio_value(&mut *format, choice, choice.label());
+                                        }
+                                    }
+                                    3 => {
+                                        ui.label(crate::tl_id!("ui.welcome_notebook_prompt_body"));
+                                        ui.label(crate::i18n::format_message_id("ui.welcome_notebook_prompt_format", &[("format", format.label())]));
+                                        ui.add_space(6.0);
+                                        ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
+                                        ui.add_space(8.0);
+                                        ui.radio_value(&mut *add_demo, true, crate::tl_id!("ui.welcome_notebook_add_yes"));
+                                        ui.radio_value(&mut *add_demo, false, crate::tl_id!("ui.welcome_notebook_add_no"));
+                                    }
+                                    _ => {
+                                        ui.label(crate::tl_id!("ui.welcome_wizard_done_body"));
                                     }
                                 }
-                                3 => {
-                                    ui.label(crate::tl_id!("ui.welcome_notebook_prompt_body"));
-                                    ui.label(crate::i18n::format_message_id("ui.welcome_notebook_prompt_format", &[("format", format.label())]));
-                                    ui.add_space(6.0);
-                                    ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
+                                if let Some(message) = error {
                                     ui.add_space(8.0);
-                                    ui.radio_value(&mut *add_demo, true, crate::tl_id!("ui.welcome_notebook_add_yes"));
-                                    ui.radio_value(&mut *add_demo, false, crate::tl_id!("ui.welcome_notebook_add_no"));
+                                    ui.colored_label(
+                                        self.tokens.warn,
+                                        crate::i18n::format_message_id("ui.welcome_notebook_action_failed", &[("error", message)]),
+                                    );
                                 }
-                                _ => {
-                                    ui.label(crate::tl_id!("ui.welcome_wizard_done_body"));
+                            });
+                            ui.add_space(14.0);
+                            ui.horizontal(|ui| {
+                                if *step > 0 && modal_button(ui, &self.tokens, crate::tl_id!("ui.welcome_wizard_back"), false).clicked() {
+                                    back = true;
                                 }
-                            }
-                            if let Some(message) = error {
-                                ui.add_space(8.0);
-                                ui.colored_label(
-                                    self.tokens.warn,
-                                    crate::i18n::format_message_id("ui.welcome_notebook_action_failed", &[("error", message)]),
-                                );
-                            }
-                        });
-                        ui.add_space(14.0);
-                        ui.horizontal(|ui| {
-                            if *step > 0 && modal_button(ui, &self.tokens, crate::tl_id!("ui.welcome_wizard_back"), false).clicked() {
-                                back = true;
-                            }
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if *step < last_step {
-                                    if modal_button(ui, &self.tokens, crate::tl_id!("ui.welcome_format_next"), true).clicked() {
-                                        next = true;
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    if *step < last_step {
+                                        if modal_button(ui, &self.tokens, crate::tl_id!("ui.welcome_format_next"), true).clicked() {
+                                            next = true;
+                                        }
+                                    } else if modal_button(ui, &self.tokens, crate::tl_id!("ui.welcome_wizard_finish"), true).clicked() {
+                                        finish = true;
                                     }
-                                } else if modal_button(ui, &self.tokens, crate::tl_id!("ui.welcome_wizard_finish"), true).clicked() {
-                                    finish = true;
-                                }
+                                });
                             });
                         });
                     });
