@@ -37,7 +37,7 @@
 @id	ui.accent_accent	גוון: {accent}
 @id	ui.accept	קבל
 @id	ui.add	הוסף
-@id	ui.add_a_blank_paragraph_at_the_caret	הוסף פסקה ריקה במיקום העכבר
+@id	ui.add_a_blank_paragraph_at_the_caret	הוסף פסקה ריקה במיקום סמן הכתיבה
 @id	ui.add_a_page_here	הוסף דף כאן
 @id	ui.add_a_sub_page	הוסף תת-דף
 @id	ui.add_another_tool	הוסף עוד {tool}
@@ -179,7 +179,7 @@
 @id	ui.underline	קו תחתון
 @id	ui.subscript	כתב תחתי
 @id	ui.superscript	כתב עילי
-@id	ui.inline_mark_whole_line	עיצוב זה עדיין אינו זמין עבור הבחירה או מיקום הסמן הנוכחיים. בחרו שורה שלמה במקום זאת.
+@id	ui.inline_mark_whole_line	עיצוב זה עדיין אינו זמין עבור הבחירה או מיקום סמן הכתיבה הנוכחיים. בחרו שורה שלמה במקום זאת.
 @id	ui.fonts_unavailable	לא ניתן היה לטעון את הגופנים האלה; מוצגים גופנים חלופיים: {fonts}
 @id	ui.untitled_page	דף ללא כותרת
 @id	ui.place_separator	›
@@ -281,7 +281,7 @@
 @id	ui.choose_a_pdf_or_office_document_to_print_out	בחירת מסמך PDF או Office להדפסה
 @id	ui.choose_a_picture	בחירת תמונה
 @id	ui.choose_a_section_to_see_its_pages	יש לבחור מקטע כדי להציג את הדפים שבו.
-@id	ui.choose_a_symbol_to_insert_at_the_caret	בחירת סמל להכנסה בנקודת ההזנה
+@id	ui.choose_a_symbol_to_insert_at_the_caret	בחירת סמל להוספה במיקום סמן הכתיבה
 @id	ui.choose_how_to_insert_a_picture	בחירת אופן הכנסת תמונה
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	בחירת מה NoteCraft מקליט מקומית. אין העלאה אוטומטית.
 @id	ui.chosen_for_this_page	נבחר עבור דף זה
@@ -591,7 +591,7 @@
 @id	ui.pick_the_words_to_give_that_formatting	בחרו את המילים שיקבלו את העיצוב הזה
 @id	ui.format_painter_keeps_painting_until_escape	מברשת העיצוב ממשיכה לפעול עד הקשה על Escape
 @id	ui.format_painter_put_down	מברשת העיצוב כובתה
-@id	ui.format_painter_tip	העתק את העיצוב שבמיקום הסמן אל המילים הבאות שתבחרו. לחצו פעמיים כדי להמשיך להחיל עיצוב עד הקשה על Escape.
+@id	ui.format_painter_tip	העתק את העיצוב שבמיקום סמן הכתיבה אל המילים הבאות שתבחרו. לחצו פעמיים כדי להמשיך להחיל עיצוב עד הקשה על Escape.
 @id	ui.forward	קדימה
 @id	ui.forward_to_the_page_after_alt_right	מעבר לדף הבא (Alt+Right)
 @id	ui.fountain_pen	עט נובע
@@ -616,8 +616,8 @@
 @id	ui.snap_to_grid	הצמד לרשת
 @id	ui.sort_ascending_2	מיין\nבסדר עולה
 @id	ui.sort_descending_2	מיין\nבסדר יורד
-@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	מיין את השורות לפי העמודה שבה נמצא הסמן, מ-א' עד ת' ומ-1 עד 9. שורת הכותרת נשארת למעלה.
-@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	מיין את השורות לפי העמודה שבה נמצא הסמן, מ-ת' עד א' ומ-9 עד 1. שורת הכותרת נשארת למעלה.
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	מיין את השורות לפי העמודה שבה נמצא סמן הכתיבה, מ-א' עד ת' ומ-1 עד 9. שורת הכותרת נשארת למעלה.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	מיין את השורות לפי העמודה שבה נמצא סמן הכתיבה, מ-ת' עד א' ומ-9 עד 1. שורת הכותרת נשארת למעלה.
 @id	ui.the_rows_are_already_in_that_order	השורות כבר מסודרות בסדר הזה
 @id	ui.highlight	סימון
 @id	ui.highlighter	מסמן טקסט
@@ -895,7 +895,7 @@
 @id	ui.purple	סגול
 @id	ui.put_a_sheet_to_draw_on_into_the_page	הוסף דף ציור לדף
 @id	ui.put_another_tool_on_the_rack	הוסף כלי נוסף למדף
-@id	ui.put_the_pointer_back_to_the_words_and_the_caret	החזר את הסמן למילים ולסמן הכתיבה
+@id	ui.put_the_pointer_back_to_the_words_and_the_caret	החזר את המצביע למצב כתיבה, כדי למקם את סמן הכתיבה בטקסט
 @id	ui.put_what_the_spreadsheet_holds_back_into_this_table	החזר את תוכן גיליון העבודה לטבלה זו
 @id	ui.question	שאלה
 @id	ui.quote_2	ציטוט
@@ -939,7 +939,7 @@
 @id	ui.restored_to_the_original_location	שוחזר למיקום המקורי
 @id	ui.right_to_left	מימין לשמאל
 @id	ui.rounded	מעוגל
-@id	ui.rub_out_whatever_the_pointer_passes_over	מחק את כל מה שהסמן עובר עליו
+@id	ui.rub_out_whatever_the_pointer_passes_over	מחק את כל מה שכלי המחיקה עובר עליו
 @id	ui.rule_line_colour_not_built	צבע קווי רשת (לא בנוי)
 @id	ui.ruled	משורטט
 @id	ui.save_picture_as	שמור תמונה בשם...
@@ -1198,7 +1198,7 @@
 @id	ui.table_size_limits	עמודות: 1 עד {columns}. שורות: 1 עד {rows}.
 @id	ui.delete_table_2	מחק\nטבלה
 @id	ui.take_the_whole_table_out	הסר את הטבלה כולה
-@id	ui.put_the_caret_in_a_table_first	מקמו תחילה את הסמן בטבלה
+@id	ui.put_the_caret_in_a_table_first	מקמו תחילה את סמן הכתיבה בטבלה
 @id	ui.deleted_the_table	הטבלה נמחקה
 @id	ui.align_left_ctrl_l	יישר לשמאל (Ctrl+L)
 @id	ui.center	מרכז
@@ -1258,7 +1258,7 @@
 @id	ui.could_not_open_the_notebooks_folder_error	לא ניתן לפתוח את תיקיית המחברות: {error}
 @id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	תוכנה אחרת שינתה את הדף הזה. טענו אותו מחדש ואז הכתיבו שוב.
 @id	voice.at_the_end_of_the_page_24302b0e	בסוף הדף
-@id	voice.at_your_cursor_e3b613bb	במיקום הסמן
+@id	voice.at_your_cursor_e3b613bb	במיקום סמן הכתיבה
 @id	voice.browse_c1b20f52	עיון…
 @id	voice.cannot_create_the_voice_cache_error_05777284	לא ניתן ליצור את מטמון הקול: {error}
 @id	voice.cannot_locate_the_local_settings_folder_6346b636	לא ניתן למצוא את תיקיית ההגדרות המקומית.
@@ -1269,8 +1269,8 @@
 @id	voice.cannot_save_dictation_settings_error_fa8703c7	לא ניתן לשמור את הגדרות ההכתבה: {error}
 @id	voice.check_your_setup_b61b421a	בדקו את ההגדרות
 @id	voice.chinese_15dc1886	סינית
-@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	בחרו מיקום סמן בתוך המילים של הפסקה, מחוץ לסימני עיצוב.
-@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	בחרו מיקום סמן מחוץ לסימני עיצוב.
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	בחרו מיקום לסמן הכתיבה בתוך המילים של הפסקה, מחוץ לסימני עיצוב.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	בחרו מיקום לסמן הכתיבה מחוץ לסימני עיצוב.
 @id	voice.choose_a_paragraph_before_inserting_3f802b0c	בחרו פסקה לפני ההוספה.
 @id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	בחרו פסקה ללא קוד מוטבע או משוואות לפני ההכתבה.
 @id	voice.choose_a_program_and_a_model_to_finish_82dc257d	בחרו תוכנה ומודל כדי לסיים.
@@ -1280,7 +1280,7 @@
 @id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	לחצו במקום שבו המילים צריכות להופיע ובחרו שוב "הוסף".
 @id	voice.detect_automatically_25a36033	זיהוי אוטומטי
 @id	voice.dictate_3eaff69c	הכתב
-@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	הכתב במיקום הסמן, או בסוף הדף
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	הכתב במיקום סמן הכתיבה, או בסוף הדף
 @id	voice.dictated_words_8c96e44a	מילים שהוכתבו
 @id	voice.dictation_2a7fe421	הכתבה
 @id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	ההכתבה תומכת כרגע בפסקאות, כותרות, ציטוטים וטקסט של רשימות.
@@ -1349,7 +1349,7 @@
 @id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	הטיוטה המוצגת אינה הגרסה שאושרה. בדקו אותה שוב לפני ההוספה.
 @id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	המיקרופון שולח שמע, אך הוא שקט. בדקו מתגי השתקה וודאו שנבחר המיקרופון הנכון.
 @id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	הדף השתנה בזמן שדיברתם. לחצו במקום שבו המילים צריכות להופיע ובחרו שוב "הוסף".
-@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	הדף או הסמן השתנו, ולכן המילים נוספו במקום שבו נמצא הסמן כעת. Ctrl+Z מבטל אותן.
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	הדף או מיקום סמן הכתיבה השתנו, ולכן המילים נוספו במיקום הנוכחי של סמן הכתיבה. Ctrl+Z מבטל את ההוספה.
 @id	voice.the_page_closed_fc708395	הדף נסגר.
 @id	voice.the_paragraph_closed_868b6d17	הפסקה נסגרה.
 @id	voice.the_recognizer_and_the_model_work_11e481ee	מזהה הדיבור והמודל פועלים.
@@ -1361,7 +1361,7 @@
 @id	voice.these_words_were_for_the_page_title_c7a50f95	המילים האלה נועדו לדף "{title}"
 @id	voice.these_words_were_for_the_page_title_choose_insert_27760264	המילים האלה נועדו לדף "{title}". בחרו "הוסף בדף זה" כדי להוסיף אותן כאן במקום זאת.
 @id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	המילים האלה יהפכו לתגית דף. ערכו את סימון התגית לפני ההוספה.
-@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	מיקום סמן זה אינו יכול לשמר את הטקסט הקיים. לחצו מתחת לדף כדי להוסיף את המילים בסופו במקום זאת.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	במיקום זה של סמן הכתיבה לא ניתן לשמר את הטקסט הקיים. לחצו מתחת לדף כדי להוסיף את המילים בסופו במקום זאת.
 @id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	פורמט דף זה עדיין אינו יכול לשמר את המילים האלה כלשונן. ערכו את הפיסוק בטיוטה, או העתיקו את הטיוטה לפני שתבטלו אותה.
 @id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	דף זה מיועד כאן לקריאה בלבד, ולכן ההכתבה אינה יכולה לכתוב בו.
 @id	voice.try_again_042c862e	נסה שוב
@@ -1369,8 +1369,8 @@
 @id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	מאיפה להשיג את whisper-cli ומודל
 @id	voice.your_system_3a1356ff	המערכת שלכם
 @id	voice.layout_would_shift	הוספה זו תזיז את פריסת הפסקה או הטבלה. הוסיפו שורה אחת, או לחצו מתחת לדף כדי להוסיף את המילים בסופו.
-@id	voice.target_changed_review_required	הדף או הסמן השתנו. בדקו את המילים ובחרו "הוסף" כדי להשתמש במיקום הנוכחי.
-@id	voice.multiline_needs_line_end	שורות מרובות דורשות שהסמן יהיה בסוף פסקה. עברו לשם, או לחצו מתחת לדף כדי להוסיף את המילים בסופו.
+@id	voice.target_changed_review_required	הדף או מיקום סמן הכתיבה השתנו. בדקו את המילים ובחרו "הוסף" כדי להשתמש במיקום הנוכחי.
+@id	voice.multiline_needs_line_end	כדי להוסיף כמה שורות, סמן הכתיבה צריך להיות בסוף פסקה. העבירו אותו לשם, או לחצו מתחת לדף כדי להוסיף את המילים בסופו.
 @id	ui.merge_cells	מזג\nתאים
 @id	ui.merge_cells_tip	הפוך את התאים שנבחרו לתא אחד. המילים שבהם נשמרות, לפי סדר הקריאה.
 @id	ui.split_cells	פצל\nתאים
@@ -1560,7 +1560,7 @@
 @id	ui.spelling_suggestions	הצעות:
 @id	ui.spelling_word_moved	המילה הזו השתנתה מאז שנבדקה; בדקו שוב
 @id	ui.thesaurus	אוצר מילים
-@id	ui.thesaurus_tip	מצא מילים אחרות למילה שבמיקום הסמן (Shift+F7)
+@id	ui.thesaurus_tip	מצא מילים אחרות למילה שבמיקום סמן הכתיבה (Shift+F7)
 @id	ui.thesaurus_close_tip	סגור את אוצר המילים
 @id	ui.thesaurus_found	{word}: {count} משמעויות
 @id	ui.thesaurus_how_to_add	שימו אוצר מילים של MyThes (th_*_v2.dat) עבור השפה בתיקיית המילונים שלכם.
@@ -1570,7 +1570,7 @@
 @id	ui.thesaurus_look_up_word	חפש את {word}
 @id	ui.thesaurus_none	אין במחשב זה אוצר מילים עבור {language}.
 @id	ui.thesaurus_nothing	לא נמצא דבר עבור {word}
-@id	ui.thesaurus_put_caret	מקמו את הסמן בתוך מילה, או כתבו מילה למעלה.
+@id	ui.thesaurus_put_caret	מקמו את סמן הכתיבה בתוך מילה, או כתבו מילה למעלה.
 @id	ui.thesaurus_unreadable	לא ניתן היה לקרוא את אוצר המילים: {why}
 @id	ui.thesaurus_word	מילה
 @id	transcribe.title	תמלול
@@ -1724,7 +1724,7 @@
 @id	ui.captions_clear	נקה
 @id	ui.captions_copy	העתק
 @id	ui.captions_insert	הוסף לדף
-@id	ui.captions_insert_tip	הוסף את הכתוביות לדף במיקום הסמן, כטקסט רגיל
+@id	ui.captions_insert_tip	הוסף את הכתוביות לדף במיקום סמן הכתיבה, כטקסט רגיל
 @id	ui.captions_scope	הכתוביות מגיעות מהמיקרופון בלבד: צלילים ש-NoteCraft או אפליקציות אחרות מנגנים אינם מתומללים. המילים מזוהות במחשב זה, לא על ידי שירות, ואינן נשמרות אלא אם תוסיפו אותן.
 @id	ui.captions_problem	הכתוביות נעצרו: {problem}
 @id	ui.captions_set_up_recognition	הגדר זיהוי דיבור…
@@ -2212,7 +2212,7 @@
 @id	ui.fit_the_date_box	התאם את תיבת התאריך
 @id	ui.fit_the_date_box_tip	תיבת התאריך של דף חדש גבוהה בדיוק כמו התאריך, כמו כל תיבה אחרת, במקום להכיל עשרים שורות ריקות. לחצו מתחתיה כדי להתחיל תיבה נוספת.
 @id	ui.outline_new_boxes	הצג מסגרת לתיבות חדשות
-@id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את הסמן עד שתכתבו משהו.
+@id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את סמן הכתיבה עד שתכתבו משהו.
 @id	ui.scratch_out_on	קשקוש מחיקה על דיו מוחק אותו כעת.
 @id	ui.scratch_out_off	קשקוש מחיקה הוא כעת דיו כמו כל דיו אחר.
 @id	ui.change_page_date	שנה תאריך ושעה…
