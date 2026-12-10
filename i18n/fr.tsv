@@ -2325,3 +2325,22 @@
 @id	ui.stored_in_name	Stocké dans {name}
 @id	ui.cloud_notebooks_info	Un carnet placé dans un dossier cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) est synchronisé par l'application de ce fournisseur. NoteCraft lui-même n'envoie jamais rien en ligne.
 @id	ui.new_notebook_goes_in_folder	Le carnet est créé dans {folder}.
+@id	ui.options_general	Général
+@id	ui.options_pages	Pages
+@id	ui.options_pen_and_input	Stylet et saisie
+@id	ui.options_notebooks	Carnets
+@id	ui.options_updates	Mises à jour
+@id	ui.options_privacy	Confidentialité et diagnostics
+@id	ui.options_reset	Réinitialiser
+@id	ui.language_and_region	Langue et région
+@id	ui.display	Affichage
+@id	ui.ribbon	Ruban
+@id	ui.page_layout	Mise en page
+@id	ui.options_new_pages	Nouvelles pages
+@id	ui.pen_and_touch	Stylet et tactile
+@id	ui.switch_on	Activé
+@id	ui.switch_off	Désactivé
+@id	ui.file_info	Informations
+@id	ui.file_share	Partager
+@id	ui.file_export	Exporter
+@id	ui.file_about	À propos

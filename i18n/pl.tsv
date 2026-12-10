@@ -2325,3 +2325,22 @@
 @id	ui.stored_in_name	Przechowywane w {name}
 @id	ui.cloud_notebooks_info	Notatnik w folderze chmury (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) jest synchronizowany przez aplikację tego dostawcy. Sam NoteCraft niczego nie wysyła.
 @id	ui.new_notebook_goes_in_folder	Notatnik zostanie utworzony w {folder}.
+@id	ui.options_general	Ogólne
+@id	ui.options_pages	Strony
+@id	ui.options_pen_and_input	Pióro i wprowadzanie
+@id	ui.options_notebooks	Notatniki
+@id	ui.options_updates	Aktualizacje
+@id	ui.options_privacy	Prywatność i diagnostyka
+@id	ui.options_reset	Resetuj
+@id	ui.language_and_region	Język i region
+@id	ui.display	Wyświetlanie
+@id	ui.ribbon	Wstążka
+@id	ui.page_layout	Układ strony
+@id	ui.options_new_pages	Nowe strony
+@id	ui.pen_and_touch	Pióro i dotyk
+@id	ui.switch_on	Włączone
+@id	ui.switch_off	Wyłączone
+@id	ui.file_info	Informacje
+@id	ui.file_share	Udostępnij
+@id	ui.file_export	Eksportuj
+@id	ui.file_about	O programie

@@ -2325,3 +2325,22 @@
 @id	ui.stored_in_name	ذخیره‌شده در {name}
 @id	ui.cloud_notebooks_info	دفترچه‌ای که در یک پوشه ابری (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) باشد با برنامه همان ارائه‌دهنده همگام‌سازی می‌شود. خود NoteCraft هرگز چیزی آپلود نمی‌کند.
 @id	ui.new_notebook_goes_in_folder	دفترچه در {folder} ساخته می‌شود.
+@id	ui.options_general	عمومی
+@id	ui.options_pages	صفحه‌ها
+@id	ui.options_pen_and_input	قلم و ورودی
+@id	ui.options_notebooks	دفترچه‌ها
+@id	ui.options_updates	به‌روزرسانی‌ها
+@id	ui.options_privacy	حریم خصوصی و عیب‌یابی
+@id	ui.options_reset	بازنشانی
+@id	ui.language_and_region	زبان و منطقه
+@id	ui.display	نمایش
+@id	ui.ribbon	روبان
+@id	ui.page_layout	طرح‌بندی صفحه
+@id	ui.options_new_pages	صفحه‌های جدید
+@id	ui.pen_and_touch	قلم و لمس
+@id	ui.switch_on	روشن
+@id	ui.switch_off	خاموش
+@id	ui.file_info	اطلاعات
+@id	ui.file_share	اشتراک‌گذاری
+@id	ui.file_export	صدور
+@id	ui.file_about	درباره

@@ -2325,3 +2325,22 @@
 @id	ui.stored_in_name	Хранится в {name}
 @id	ui.cloud_notebooks_info	Блокнот в облачной папке (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) синхронизируется приложением провайдера. Сам NoteCraft никогда ничего не загружает в сеть.
 @id	ui.new_notebook_goes_in_folder	Блокнот создаётся в {folder}.
+@id	ui.options_general	Общие
+@id	ui.options_pages	Страницы
+@id	ui.options_pen_and_input	Перо и ввод
+@id	ui.options_notebooks	Блокноты
+@id	ui.options_updates	Обновления
+@id	ui.options_privacy	Конфиденциальность и диагностика
+@id	ui.options_reset	Сброс
+@id	ui.language_and_region	Язык и регион
+@id	ui.display	Экран
+@id	ui.ribbon	Лента
+@id	ui.page_layout	Макет страницы
+@id	ui.options_new_pages	Новые страницы
+@id	ui.pen_and_touch	Перо и сенсорный ввод
+@id	ui.switch_on	Вкл.
+@id	ui.switch_off	Выкл.
+@id	ui.file_info	Сведения
+@id	ui.file_share	Поделиться
+@id	ui.file_export	Экспорт
+@id	ui.file_about	О программе

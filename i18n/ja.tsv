@@ -2325,3 +2325,22 @@
 @id	ui.stored_in_name	保存場所: {name}
 @id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
 @id	ui.new_notebook_goes_in_folder	ノートブックは {folder} に作成されます。
+@id	ui.options_general	全般
+@id	ui.options_pages	ページ
+@id	ui.options_pen_and_input	ペンと入力
+@id	ui.options_notebooks	ノートブック
+@id	ui.options_updates	更新
+@id	ui.options_privacy	プライバシーと診断
+@id	ui.options_reset	リセット
+@id	ui.language_and_region	言語と地域
+@id	ui.display	表示
+@id	ui.ribbon	リボン
+@id	ui.page_layout	ページ レイアウト
+@id	ui.options_new_pages	新しいページ
+@id	ui.pen_and_touch	ペンとタッチ
+@id	ui.switch_on	オン
+@id	ui.switch_off	オフ
+@id	ui.file_info	情報
+@id	ui.file_share	共有
+@id	ui.file_export	エクスポート
+@id	ui.file_about	バージョン情報
