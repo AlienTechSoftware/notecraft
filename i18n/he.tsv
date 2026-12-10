@@ -20,8 +20,8 @@
 @id	ui.a_link_to_a_page_or_an_address	קישור לדף או לכתובת
 @id	ui.a_link_to_paste_into_another_page	קישור להדבקה בדף אחר
 @id	ui.a_mermaid_diagram_kept_as_its_source	תרשים Mermaid, שמור כמקור שלו
-@id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	מחברת חדשה היא תיקייה ב-{folder}, עם חלק אחד ודף אחד בתוכה.
-@id	ui.a_new_page_in_this_section	דף חדש בחלק זה
+@id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	מחברת חדשה היא תיקייה בתוך {folder}, ובה מקטע אחד ודף אחד.
+@id	ui.a_new_page_in_this_section	דף חדש במקטע זה
 @id	ui.a_new_section_in_the_chosen_notebook	מקטע חדש במחברת שנבחרה
 @id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	גיליון אלקטרוני חדש ליד הדף, נפתח ב-GridCraft
 @id	ui.a_numbered_list	רשימה ממוספרת
@@ -280,7 +280,7 @@
 @id	ui.choose_a_onenote_notebook_folder	בחירת תיקיית מחברת של OneNote
 @id	ui.choose_a_pdf_or_office_document_to_print_out	בחירת מסמך PDF או Office להדפסה
 @id	ui.choose_a_picture	בחירת תמונה
-@id	ui.choose_a_section_to_see_its_pages	בחירת קטע כדי לראות את הדפים שלו.
+@id	ui.choose_a_section_to_see_its_pages	יש לבחור מקטע כדי להציג את הדפים שבו.
 @id	ui.choose_a_symbol_to_insert_at_the_caret	בחירת סמל להכנסה בנקודת ההזנה
 @id	ui.choose_how_to_insert_a_picture	בחירת אופן הכנסת תמונה
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	בחירת מה NoteCraft מקליט מקומית. אין העלאה אוטומטית.
@@ -305,7 +305,7 @@
 @id	ui.code_in_one_line	קוד, בשורה אחת
 @id	ui.collapse	כיווץ
 @id	ui.collapse_all	צמצם הכל
-@id	ui.collapse_subpages	כיווץ עמודי משנה
+@id	ui.collapse_subpages	כווץ דפי משנה
 @id	ui.collapse_the_ribbon_ctrl_f1	כווץ את הרצועה (Ctrl+F1)
 @id	ui.college	מכללה
 @id	ui.college_ruled	החלטת מכללה
@@ -530,7 +530,7 @@
 @id	ui.delete_tool	כלי מחיקה
 @id	ui.delete_tool_2	מחק את {tool}
 @id	ui.deleted_notebook	מחברת שנמחקה
-@id	ui.deleted_notebook_path	מחברת שנמחקה {path}
+@id	ui.deleted_notebook_path	המחברת נמחקה: {path}
 @id	ui.deny	דחה
 @id	ui.diagram	דיאגרמה
 @id	ui.diamond	יהלום
@@ -564,7 +564,7 @@
 @id	ui.every_paragraph_decides_for_itself	כל פסקה מחליטה בעצמה
 @id	ui.expand	הרחב
 @id	ui.expand_all	הרחב הכל
-@id	ui.expand_subpages	הרחבת עמודי משנה
+@id	ui.expand_subpages	הרחב דפי משנה
 @id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ייצור יוצר ZIP שנבחר על ידי המשתמש, ואז מסיר את תיקיית ההפעלה שיוצאה.
 @id	ui.export_current_session_zip	ייצא ZIP של הפעלה נוכחית
 @id	ui.export_telemetry_zip	ייצא ZIP של טלמטריה
@@ -636,9 +636,9 @@
 @id	ui.importing_onenote	ייבוא OneNote
 @id	ui.increase_indentation	הגדלת הזחה
 @id	ui.increase_indentation_tab	הגדלת הזחה (Tab)
-@id	ui.index_of_total_sections	{index} מתוך {total} סעיפים
+@id	ui.index_of_total_sections	{index} מתוך {total} מקטעים
 @id	ui.info	מידע
-@id	ui.inherit_notebook_section_or_global_setting	תורשתי (הגדרת מחברת, סעיף או גלובלית)
+@id	ui.inherit_notebook_section_or_global_setting	לפי הגדרת המחברת, המקטע או ההגדרה הכללית
 @id	ui.input_mode	מצב קלט
 @id	ui.insert	הוספה
 @id	ui.insert_a_common_symbol	הוספת סמל נפוץ
@@ -696,7 +696,7 @@
 @id	ui.logging_folder_folder	תיקיית יומן: {folder}
 @id	ui.logs_and_telemetry_stay_on_this_device_notecraft_doe_87b8387dee	יומנים וטלמטריה נשארים במכשיר זה. NoteCraft אינו שולח אותם אוטומטית.
 @id	ui.magenta	מג'נטה
-@id	ui.make_subpage	הפוך לעמוד משנה
+@id	ui.make_subpage	הפוך לדף משנה
 @id	ui.make_the_page_larger	הגדלת הדף
 @id	ui.make_the_page_smaller	הקטנת הדף
 @id	ui.making_a_printout_of_name	הכנת תדפיס של {name}…
@@ -726,8 +726,8 @@
 @id	ui.move_down	הזז למטה
 @id	ui.move_left	הזז שמאלה
 @id	ui.move_right	הזז ימינה
-@id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	להעביר את "{title}" ואת כל מה שבתוכו (פריט {n}) לסל המיחזור של המחברת הזו?|להעביר את "{title}" ואת כל מה שבתוכו (פריטים {n}) לסל המיחזור של המחברת הזו?
-@id	ui.move_to_recycle_bin	הזז לסל המיחזור
+@id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	להעביר את "{title}" ואת כל מה שבתוכו ({n} פריט) לסל המיחזור של המחברת הזו?|להעביר את "{title}" ואת כל מה שבתוכו ({n} פריטים) לסל המיחזור של המחברת הזו?
+@id	ui.move_to_recycle_bin	העבר לסל המיחזור
 @id	ui.move_up	הזז למעלה
 @id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	מכחולי {moved} הועברו מהציור הישן של הדף לדף עצמו
 @id	ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef	מכחולי {moved} הועברו לדף; לא ניתן היה להסיר את קבצי הציור הישנים {left}
@@ -753,7 +753,7 @@
 @id	ui.new_page_cmd_n	דף חדש (Cmd+N)
 @id	ui.new_page_ctrl_n	דף חדש (Ctrl+N)
 @id	ui.new_pages	דפים חדשים:
-@id	ui.new_pages_use_format_unless_the_notebook_or_section_2678c9f7e6	דפים חדשים משתמשים ב-{format} אלא אם המחברת או הסעיף מציינים אחרת
+@id	ui.new_pages_use_format_unless_the_notebook_or_section_2678c9f7e6	דפים חדשים ייווצרו בפורמט {format}, אלא אם נקבע אחרת במחברת או במקטע
 @id	ui.new_quick_note	הערה מהירה חדשה
 @id	ui.new_window	חלון חדש
 @id	ui.next	הבא
@@ -764,7 +764,7 @@
 @id	ui.no_lines_behind_the_page	אין קווים מאחורי הדף
 @id	ui.no_name_beside_this_page_hand_the_table_over_first	אין {name} לצד דף זה: יש להעביר את הטבלה תחילה
 @id	ui.no_notebooks_yet_use_new_notebook	טרם נוצרו מחברות. השתמש ב-"מחברת חדשה".
-@id	ui.no_pages_in_this_section_yet	טרם נוצרו דפים בסעיף זה.
+@id	ui.no_pages_in_this_section_yet	טרם נוצרו דפים במקטע זה.
 @id	ui.no_pages_match	אין התאמות לדפים.
 @id	ui.no_saved_versions_yet_notecraft_keeps_a_copy_when_th_aa2e25acad	טרם נשמרו גרסאות. NoteCraft שומר עותק כאשר הדף משתנה.
 @id	ui.none	ללא
@@ -780,7 +780,7 @@
 @id	ui.notebook_created	המחברת נוצרה
 @id	ui.notebook_information	מידע על המחברת
 @id	ui.notebook_recycle_bin_2	סל המיחזור של המחברת
-@id	ui.notebook_recycle_bin_3	סל מיחזור מחברות\n
+@id	ui.notebook_recycle_bin_3	סל המיחזור\nשל המחברת
 @id	ui.notebooks_2	מחברות
 @id	ui.save_the_page_before_locking_it	שמרו את הדף לפני נעילתו
 @id	ui.page_is_read_only	הדף הזה נעול לקריאה בלבד
@@ -791,7 +791,7 @@
 @id	ui.page_unlocked_reopen_to_edit	נעילת הדף בוטלה. פתחו אותו מחדש כדי לערוך.
 @id	ui.notebook_details	פרטי המחברת
 @id	ui.notebooks_and_pages_in_their_own_columns	מחברות ודפים בעמודות נפרדות
-@id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	מחברות וסעיפים בעמודה אחת, דפים בעמודה הבאה
+@id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	מחברות ומקטעים בעמודה אחת, דפים בעמודה הבאה
 @id	ui.notebooks_folder_folder	תיקיית מחברות: {folder}
 @id	ui.notebooks_items_folder	{notebooks} · {items} | {folder}
 @id	ui.notebooks_you_open_will_appear_here	המחברות שתפתח תופענה כאן.
@@ -891,7 +891,7 @@
 @id	ui.printout_is_available_for_pdf_and_office_documents	ניתן להוסיף תדפיס של מסמכי PDF ו-Office.
 @id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	פרטיות היא בראש סדר העדיפויות שלנו. כל היומן והטלמטריה נשארים במכשיר זה. NoteCraft לעולם לא שולח אותם באופן אוטומטי.
 @id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	פרטיות היא בראש סדר העדיפויות שלנו. היומן והטלמטריה נשארים במכשיר זה. NoteCraft אינו שולח אותם אלינו.
-@id	ui.promote_subpage	קדם עמוד משנה
+@id	ui.promote_subpage	העלה את דף המשנה רמה
 @id	ui.purple	סגול
 @id	ui.put_a_sheet_to_draw_on_into_the_page	הוסף דף ציור לדף
 @id	ui.put_another_tool_on_the_rack	הוסף כלי נוסף למדף
@@ -1052,7 +1052,7 @@
 @id	ui.theme_theme	ערכת נושא {theme}
 @id	ui.theme_theme_2	ערכת נושא: {theme}
 @id	ui.theme_theme_click_to_change_it	ערכת נושא {theme}. לחץ לשינוי.
-@id	ui.there_are_no_notebooks_yet_new_starts_one	טרם נוצרו מחברות. "חדש" יתחיל אחת.
+@id	ui.there_are_no_notebooks_yet_new_starts_one	טרם נוצרו מחברות. בחר "חדש" כדי ליצור מחברת.
 @id	ui.there_is_no_drawing_on_this_page	אין ציור בדף זה
 @id	ui.there_is_no_earlier_page	אין דף קודם
 @id	ui.there_is_no_later_page	אין דף הבא
@@ -1061,12 +1061,12 @@
 @id	ui.there_is_nothing_on_the_clipboard_to_paste	אין תוכן בגזיר להדבקה
 @id	ui.thickness	עובי
 @id	ui.this_cannot_be_undone	פעולה זו אינה ניתנת לביטול.
-@id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	לא ניתן להעביר את זה לסל המחסלים. לא נמחק דבר.
+@id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	לא ניתן היה להעביר את הפריט לסל המיחזור. לא נמחק דבר.
 @id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	פעולה זו אינה מוחקת מחברות או דפים. היא אינה ניתנת לביטול.
 @id	ui.this_file_will_be_opened_by_its_associated_application	הקובץ ייפתח באמצעות היישום המשויך אליו.
 @id	ui.this_is_the_first_page	זהו הדף הראשון
 @id	ui.this_is_the_last_page	זהו הדף האחרון
-@id	ui.this_notebook_s_recycle_bin_is_empty	סל המחסלים של המחברת הזו ריק.
+@id	ui.this_notebook_s_recycle_bin_is_empty	סל המיחזור של המחברת הזו ריק.
 @id	ui.this_page	דף זה
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	דף זה מכיל סימון ש-NoteCraft עדיין לא עורך, ולכן הוא מוצג כפי שהוא נקרא.
 @id	ui.this_page_reads_left_to_right	קריאת הדף משמאל לימין
@@ -1251,7 +1251,7 @@
 @id	ui.window_quick_tip	צור הערה מהירה קבועה (Ctrl+Shift+M)
 @id	ui.window_owner_unavailable	חלון ההערה הזה אינו זמין בתהליכון העיבוד.
 @id	ui.change_notebooks_folder	שינוי תיקיית המחברות...
-@id	ui.use_the_default_notebooks_folder	שימוש בתיקייה ברירת המחדל
+@id	ui.use_the_default_notebooks_folder	שימוש בתיקיית ברירת המחדל
 @id	ui.choose_the_notebooks_folder	בחירת תיקיית המחברות
 @id	ui.notebooks_folder_changed	תיקיית המחברות עכשיו היא {folder}.
 @id	ui.could_not_save_the_notebooks_folder_error	לא ניתן לשמור את תיקיית המחברות: {error}
