@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	Neues Notizbuch...
 @id	ui.new_page	Neue Seite
 @id	ui.new_section_button	+ Neuer Abschnitt
+@id	ui.new_page_button	+ Neue Seite
 @id	ui.new_page_2	Neue Seite...
 @id	ui.new_page_cmd_n	Neue Seite (Cmd+N)
 @id	ui.new_page_ctrl_n	Neue Seite (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	Das Datumsfeld einer neuen Seite ist so hoch wie sein Datum, wie jedes andere Feld, statt zwanzig leere Zeilen zu enthalten. Klicken Sie darunter, um ein weiteres Feld zu beginnen.
 @id	ui.outline_new_boxes	Neue Felder umranden
 @id	ui.outline_new_boxes_tip	Ein Klick auf das Papier zeigt sofort die Ränder und den Griff des neuen Felds. Deaktivieren Sie dies, um nur die Einfügemarke zu sehen, bis Sie etwas schreiben.
+@id	ui.show_note_containers	Notizcontainer auf Seiten anzeigen
+@id	ui.show_note_containers_tip	Ein Feld zeigt seine Ränder und die Leiste zum Verschieben, solange der Mauszeiger oder die Einfügemarke darin ist. Deaktivieren Sie dies, um nur den Text zu sehen, wie auf Papier.
 @id	ui.scratch_out_on	Eine Durchstreichgeste über Tinte radiert sie jetzt weg.
 @id	ui.scratch_out_off	Eine Durchstreichgeste ist jetzt Tinte wie jede andere.
 @id	ui.change_page_date	Datum und Uhrzeit ändern…
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	Gespeichert in {name}
 @id	ui.cloud_notebooks_info	Ein Notizbuch in einem Cloud-Ordner (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wird von der App des jeweiligen Anbieters synchronisiert. NoteCraft selbst lädt nie etwas hoch.
 @id	ui.new_notebook_goes_in_folder	Das Notizbuch wird in {folder} erstellt.
+@id	ui.options_general	Allgemein
+@id	ui.options_pages	Seiten
+@id	ui.options_pen_and_input	Stift und Eingabe
+@id	ui.options_notebooks	Notizbücher
+@id	ui.options_updates	Updates
+@id	ui.options_privacy	Datenschutz und Diagnose
+@id	ui.options_reset	Zurücksetzen
+@id	ui.language_and_region	Sprache und Region
+@id	ui.display	Anzeige
+@id	ui.ribbon	Menüband
+@id	ui.page_layout	Seitenlayout
+@id	ui.options_new_pages	Neue Seiten
+@id	ui.pen_and_touch	Stift und Touch
+@id	ui.switch_on	Ein
+@id	ui.switch_off	Aus
+@id	ui.file_info	Informationen
+@id	ui.file_share	Freigeben
+@id	ui.file_export	Exportieren
+@id	ui.file_about	Info

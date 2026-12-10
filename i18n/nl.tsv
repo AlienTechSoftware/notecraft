@@ -548,6 +548,7 @@
 @id	ui.new_notebook_2	Nieuw notitieblok…
 @id	ui.new_page	Nieuwe pagina
 @id	ui.new_section_button	+ Nieuwe sectie
+@id	ui.new_page_button	+ Nieuwe pagina
 @id	ui.new_page_2	Nieuwe pagina…
 @id	ui.new_page_cmd_n	Nieuwe pagina (Cmd+N)
 @id	ui.new_page_ctrl_n	Nieuwe pagina (Ctrl+N)
@@ -1823,6 +1824,8 @@
 @id	ui.fit_the_date_box_tip	De datumbox van een nieuwe pagina is even hoog als de datum, net als andere kaders, en bevat geen twintig lege regels. Klik eronder om een nieuw kader te beginnen.
 @id	ui.outline_new_boxes	Nieuwe kaders omlijnen
 @id	ui.outline_new_boxes_tip	Als je op het papier klikt, verschijnen meteen de randen en het handvat van het nieuwe kader. Schakel dit uit om alleen de cursor te zien tot je iets schrijft.
+@id	ui.show_note_containers	Notitiecontainers op pagina's weergeven
+@id	ui.show_note_containers_tip	Een kader toont zijn randen en de balk om het te verplaatsen zolang de aanwijzer of de cursor erin staat. Schakel dit uit om alleen de tekst te zien, zoals op papier.
 @id	ui.scratch_out_on	Met krabben over inkt wordt die nu gewist.
 @id	ui.scratch_out_off	Een krabbeweging blijft nu staan als gewone inkt.
 @id	ui.change_page_date	Datum en tijd wijzigen…
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	Opgeslagen in {name}
 @id	ui.cloud_notebooks_info	Een notitieblok in een cloudmap (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wordt gesynchroniseerd door de app van die aanbieder. NoteCraft uploadt zelf nooit iets.
 @id	ui.new_notebook_goes_in_folder	Het notitieblok wordt gemaakt in {folder}.
+@id	ui.options_general	Algemeen
+@id	ui.options_pages	Pagina's
+@id	ui.options_pen_and_input	Pen en invoer
+@id	ui.options_notebooks	Notitieblokken
+@id	ui.options_updates	Updates
+@id	ui.options_privacy	Privacy en diagnose
+@id	ui.options_reset	Opnieuw instellen
+@id	ui.language_and_region	Taal en regio
+@id	ui.display	Weergave
+@id	ui.ribbon	Lint
+@id	ui.page_layout	Pagina-indeling
+@id	ui.options_new_pages	Nieuwe pagina's
+@id	ui.pen_and_touch	Pen en aanraken
+@id	ui.switch_on	Aan
+@id	ui.switch_off	Uit
+@id	ui.file_info	Info
+@id	ui.file_share	Delen
+@id	ui.file_export	Exporteren
+@id	ui.file_about	Over

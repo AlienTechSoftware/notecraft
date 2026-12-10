@@ -548,6 +548,7 @@
 @id	ui.new_notebook_2	Yeni not defteri...
 @id	ui.new_page	Yeni sayfa
 @id	ui.new_section_button	+ Yeni bölüm
+@id	ui.new_page_button	+ Yeni sayfa
 @id	ui.new_page_2	Yeni sayfa...
 @id	ui.new_page_cmd_n	Yeni Sayfa (Cmd+N)
 @id	ui.new_page_ctrl_n	Yeni Sayfa (Ctrl+N)
@@ -1320,6 +1321,8 @@
 @id	ui.fit_the_date_box_tip	Yeni bir sayfanın tarih kutusu, yirmi boş satır tutmak yerine diğer kutular gibi yalnızca tarihi kadar yüksek olur. Başka bir kutu başlatmak için altına tıklayın.
 @id	ui.outline_new_boxes	Yeni kutuların çerçevesini göster
 @id	ui.outline_new_boxes_tip	Kâğıda tıklamak yeni kutunun kenarlarını ve tutamacını hemen gösterir. Bir şey yazana kadar yalnızca imleci görmek için bunu kapatın.
+@id	ui.show_note_containers	Sayfalarda not kapsayıcılarını göster
+@id	ui.show_note_containers_tip	İşaretçi veya imleç bir kutunun içindeyken kutu kenarlarını ve taşıma çubuğunu gösterir. Yalnızca metni kâğıttaki gibi görmek için bunu kapatın.
 @id	ui.scratch_out_on	Mürekkebin üzerine yapılan karalama artık onu siler.
 @id	ui.scratch_out_off	Karalama artık diğerleri gibi normal mürekkeptir.
 @id	ui.change_page_date	Tarih ve saati değiştir…
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	Konum: {name}
 @id	ui.cloud_notebooks_info	Bulut klasöründeki bir not defteri (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) o sağlayıcının uygulamasıyla eşitlenir. NoteCraft hiçbir zaman kendisi bir şey karşıya yüklemez.
 @id	ui.new_notebook_goes_in_folder	Not defteri {folder} içinde oluşturulur.
+@id	ui.options_general	Genel
+@id	ui.options_pages	Sayfalar
+@id	ui.options_pen_and_input	Kalem ve giriş
+@id	ui.options_notebooks	Not defterleri
+@id	ui.options_updates	Güncellemeler
+@id	ui.options_privacy	Gizlilik ve tanılama
+@id	ui.options_reset	Sıfırla
+@id	ui.language_and_region	Dil ve bölge
+@id	ui.display	Görünüm
+@id	ui.ribbon	Şerit
+@id	ui.page_layout	Sayfa düzeni
+@id	ui.options_new_pages	Yeni sayfalar
+@id	ui.pen_and_touch	Kalem ve dokunma
+@id	ui.switch_on	Açık
+@id	ui.switch_off	Kapalı
+@id	ui.file_info	Bilgi
+@id	ui.file_share	Paylaş
+@id	ui.file_export	Dışa aktar
+@id	ui.file_about	Hakkında

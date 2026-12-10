@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	دفتر جديد...
 @id	ui.new_page	صفحة جديدة
 @id	ui.new_section_button	+ قسم جديد
+@id	ui.new_page_button	+ صفحة جديدة
 @id	ui.new_page_2	صفحة جديدة...
 @id	ui.new_page_cmd_n	صفحة جديدة (Cmd+N)
 @id	ui.new_page_ctrl_n	صفحة جديدة (Ctrl+N)
@@ -1537,6 +1538,8 @@
 @id	ui.fit_the_date_box_tip	يكون مربع تاريخ الصفحة الجديدة بارتفاع التاريخ فقط، كأي مربع آخر، بدلاً من احتواء عشرين سطرًا فارغًا. انقر أسفله لبدء مربع آخر.
 @id	ui.outline_new_boxes	إظهار حدود المربعات الجديدة
 @id	ui.outline_new_boxes_tip	يُظهر النقر على الورقة حواف المربع الجديد ومقبضه فورًا. أوقف هذا الخيار لرؤية المؤشر فقط حتى تكتب شيئًا.
+@id	ui.show_note_containers	إظهار حاويات الملاحظات على الصفحات
+@id	ui.show_note_containers_tip	يُظهر المربع حوافه وشريط تحريكه ما دام المؤشر أو مؤشر الكتابة داخله. أوقف هذا الخيار لترى الكلمات وحدها كما على الورق.
 @id	ui.scratch_out_on	الشطب فوق الحبر يمسحه الآن.
 @id	ui.scratch_out_off	الشطب الآن حبر كأي حبر آخر.
 @id	ui.change_page_date	تغيير التاريخ والوقت…
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	مخزّن في {name}
 @id	ui.cloud_notebooks_info	يُزامن الدفتر الموجود في مجلد سحابي (OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وiCloud Drive) بواسطة تطبيق مزوّد الخدمة. لا يرفع NoteCraft نفسه أي شيء أبدًا.
 @id	ui.new_notebook_goes_in_folder	يُنشأ الدفتر في {folder}.
+@id	ui.options_general	عام
+@id	ui.options_pages	الصفحات
+@id	ui.options_pen_and_input	القلم والإدخال
+@id	ui.options_notebooks	الدفاتر
+@id	ui.options_updates	التحديثات
+@id	ui.options_privacy	الخصوصية والتشخيص
+@id	ui.options_reset	إعادة التعيين
+@id	ui.language_and_region	اللغة والمنطقة
+@id	ui.display	العرض
+@id	ui.ribbon	الشريط
+@id	ui.page_layout	تخطيط الصفحة
+@id	ui.options_new_pages	صفحات جديدة
+@id	ui.pen_and_touch	القلم واللمس
+@id	ui.switch_on	تشغيل
+@id	ui.switch_off	إيقاف
+@id	ui.file_info	معلومات
+@id	ui.file_share	مشاركة
+@id	ui.file_export	تصدير
+@id	ui.file_about	حول

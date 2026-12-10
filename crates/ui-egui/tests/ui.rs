@@ -451,6 +451,10 @@ fn about_and_options_show_the_version_and_an_update_button() {
         let mut h = harness(app, LIGHT);
         h.state_mut().open_backstage_page(page);
         pump(&mut h);
+        if page == "Options" {
+            h.get_by_role_and_label(egui::accesskit::Role::Button, "Updates").click();
+            pump(&mut h);
+        }
         let _ = h.get_by_label(&format!("You are running NoteCraft {VERSION}."));
         let _ = h.get_by_label("Check for updates");
         let _ = h.get_by_label_contains("It downloads and installs only when you press Update and Restart.");
@@ -1694,6 +1698,92 @@ fn a_line_looks_the_same_when_the_caret_arrives() {
         ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/caret/text").and_then(|v| v.as_str()).unwrap_or_default().to_string();
     assert_eq!(again, text, "the line reads the same the second time");
     assert!(h.state().body().unwrap_or_default().contains("#important "), "and the file still has the tag");
+}
+
+/// Issue #846: lines pasted from OneNote, each ending in a tab, are paragraphs, and moving the
+/// caret through them changes neither the colour of the line it lands in nor the place of the
+/// lines below. Hindi and English lines are written in egui's own text box; Arabic ones by the
+/// bidi painter (`write_rtl`), so both ways are checked.
+#[test]
+fn a_line_keeps_its_colour_and_the_lines_below_stay_put_when_the_caret_arrives() {
+    let _pixels = support::gui::pixel_test();
+    caret_arrives_without_a_change([
+        "आज की बैठक Meeting notes",
+        "हमें यह काम पूरा करना है before Friday",
+        "प्रोजेक्ट की स्थिति: on track",
+        "अगले कदम next steps",
+    ]);
+}
+
+#[test]
+fn a_right_to_left_line_keeps_its_colour_and_the_lines_below_stay_put_when_the_caret_arrives() {
+    let _pixels = support::gui::pixel_test();
+    caret_arrives_without_a_change(["ملاحظات اجتماع اليوم", "يجب أن ننهي هذا العمل قبل الجمعة", "حالة المشروع على المسار", "الخطوات التالية"]);
+}
+
+fn caret_arrives_without_a_change(lines: [&str; 4]) {
+    let (_t, mut app, s) = sample_app("ui-caret-line-846");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    pump(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end");
+    pump(&mut h);
+    let pasted: String = lines.iter().map(|l| format!("{l}\t\n")).collect();
+    ask(&mut h, "ui.paste", json!({"text": pasted})).expect("paste");
+    settle(&mut h);
+    let caret_text = |h: &mut Harness<'_, NoteCraftApp>| -> String {
+        ask(h, "ui.inspect", json!({})).expect("inspect").pointer("/page/caret/text").and_then(Value::as_str).unwrap_or_default().to_string()
+    };
+    assert_eq!(caret_text(&mut h), lines[3], "the caret is in the last pasted line, a paragraph of its own");
+
+    // The darkest grey on the page inside `rect`: the words' ink, leaving out the caret and
+    // anything else in the accent colour.
+    let darkest = |h: &mut Harness<'_, NoteCraftApp>, rect: egui::Rect| -> u8 {
+        let scale = h.ctx.pixels_per_point();
+        let image = support::gui::render(h).expect("render");
+        let (x0, y0) = ((rect.min.x * scale) as u32, (rect.min.y * scale) as u32);
+        let (x1, y1) = (((rect.max.x * scale) as u32).min(image.width()), ((rect.max.y * scale) as u32).min(image.height()));
+        let mut least = 255;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let [r, g, b, _] = image.get_pixel(x, y).0;
+                let (lo, hi) = (r.min(g).min(b), r.max(g).max(b));
+                if hi - lo < 30 {
+                    least = least.min(lo);
+                }
+            }
+        }
+        least
+    };
+    let below = |h: &mut Harness<'_, NoteCraftApp>| h.get_by_label_contains(lines[2]).rect();
+
+    // The caret in the last line: the second line and the third are both finished lines.
+    let third_before = below(&mut h);
+    let second = h.get_by_label_contains(lines[1]).rect();
+    let ink_finished = darkest(&mut h, second);
+
+    // Up two lines, into the second: it is written in now, and the third is still below it.
+    for _ in 0..2 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowUp"})).expect("up");
+        pump(&mut h);
+    }
+    settle(&mut h);
+    assert_eq!(caret_text(&mut h), lines[1], "the caret moved up into the second line");
+    let third_after = below(&mut h);
+    assert!(
+        (third_after.min.y - third_before.min.y).abs() < 0.5,
+        "the line below does not move when the caret arrives above it: {:?} then {:?}",
+        third_before,
+        third_after
+    );
+    // Measured where the finished line was drawn: the line being written in is in the same place.
+    let ink_editing = darkest(&mut h, second);
+    assert!(
+        ink_finished.abs_diff(ink_editing) <= 12,
+        "the line is as dark written in as finished: darkest {ink_finished} finished, {ink_editing} with the caret in it"
+    );
 }
 
 /// A page arranged in containers opens that way, and the arrangement is the page's own.
@@ -5962,6 +6052,38 @@ fn a_new_section_button_adds_a_section_to_the_chosen_notebook() {
         let open = h.state().current_page().map(std::path::Path::to_path_buf).expect("a page is open");
         let section = open.parent().and_then(notecraft_store::tree::read_node).map(|n| n.title);
         assert_eq!(section.as_deref(), Some("Plans"), "split={split}: the page open is in the new section");
+    }
+}
+
+/// Issue #795: a phone-width window shows only the notebooks list, which had a button for a
+/// new section but none for a new page, so a page could be added only from the right-click
+/// menu. A labelled "+ New page" button beside it adds a page to the chosen section, there and
+/// in a desktop window's one-tree list.
+#[test]
+fn a_new_page_button_adds_a_page_to_the_chosen_section_on_a_phone() {
+    for phone in [false, true] {
+        let (_t, app, s) = sample_app("ui-new-page-button");
+        let mut h = harness(app, LIGHT);
+        ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        if phone {
+            // Narrowed after the page was opened, the window shows the list, not the page.
+            h.set_size(egui::vec2(360.0, 740.0));
+            settle(&mut h);
+            assert_eq!(look_at(&mut h).pointer("/panes/compact").and_then(Value::as_bool), Some(true), "a phone-width window");
+        }
+        let was_open = h.state().current_page().map(std::path::Path::to_path_buf).expect("the sample page is open");
+        let section = was_open.parent().expect("the page's section").to_path_buf();
+        let pages = |dir: &std::path::Path| notecraft_store::tree::child_dirs(dir).len();
+        let before = pages(&section);
+        review(&mut h, if phone { "new_page_button_phone" } else { "new_page_button_tree" });
+
+        h.get_by_label("+ New page").click();
+        settle(&mut h);
+        assert_eq!(pages(&section), before + 1, "phone={phone}: one page was added to the section the open page is in");
+        let open = h.state().current_page().map(std::path::Path::to_path_buf).expect("a page is open");
+        assert_eq!(open.parent(), Some(section.as_path()), "phone={phone}: and the new page is the one open");
+        assert_ne!(open, was_open, "phone={phone}: not the page that was open before");
     }
 }
 
@@ -15388,7 +15510,7 @@ fn a_trackpad_click_puts_down_the_pen_the_pen_picked_up() {
     // Auto-switch off: the pen no longer picks up a pen, and it stays off for the next window.
     h.get_by_label("Type").click();
     settle(&mut h);
-    h.state_mut().open_backstage_page("Options");
+    open_options(&mut h, "Pen and input");
     settle(&mut h);
     h.get_by_label("Switch tools with the pen and the trackpad").click();
     settle(&mut h);
@@ -17365,13 +17487,30 @@ fn file_info_opens_a_notebook_by_its_named_action_and_options_group_settings() {
         settle(&mut h);
         assert_eq!(h.query_all_by_label("Notebook information").count(), 0);
 
+        // Options opens at General: its categories are listed in order, and one is shown at a time.
+        use egui_kittest::kittest::NodeT as _;
         h.state_mut().open_backstage_page("Options");
         settle(&mut h);
-        let appearance = h.get_by_role_and_label(egui::accesskit::Role::Label, "Appearance and language").rect();
+        let category = |h: &Harness<'_, NoteCraftApp>, name: &str| h.get_by_role_and_label(egui::accesskit::Role::Button, name).rect();
+        let (general, pages, notebooks, reset) = (category(&h, "General"), category(&h, "Pages"), category(&h, "Notebooks"), category(&h, "Reset"));
+        // In reading order: in a list beside the settings, or in a row above them in a narrow window.
+        let before = |a: egui::Rect, b: egui::Rect| a.bottom() <= b.top() || (a.top() < b.bottom() && a.right() <= b.left());
+        assert!(before(general, pages) && before(pages, notebooks) && before(notebooks, reset), "the categories in order");
+        assert!(
+            h.get_by_role_and_label(egui::accesskit::Role::Button, "General").accesskit_node().toggled() == Some(egui::accesskit::Toggled::True),
+            "General is shown first"
+        );
+        let region = h.get_by_role_and_label(egui::accesskit::Role::Label, "Language and region").rect();
         let language = h.get_by_label("Interface language").rect();
-        let storage = h.get_by_role_and_label(egui::accesskit::Role::Label, "Notebook storage").rect();
-        assert!(appearance.bottom() < language.top() && language.bottom() < storage.top());
+        assert!(region.bottom() < language.top(), "the language is in the Language and region card");
+        assert!(h.query_by_label("Notebook storage").is_none(), "another category's settings are not shown");
         review(&mut h, &format!("file_options_{}", theme.id()));
+        h.get_by_role_and_label(egui::accesskit::Role::Button, "Notebooks").click();
+        settle(&mut h);
+        assert!(
+            h.query_by_label("Notebook storage").is_some() && h.query_by_label("Interface language").is_none(),
+            "Notebooks shows its own settings"
+        );
     }
 }
 
@@ -19434,9 +19573,10 @@ fn locked_pages_explain_the_lock_and_keep_version_preview_available() {
 fn file_options_finger_swipes_scroll_and_taps_still_select() {
     let (_tmp, app, _sample) = sample_app("ui-file-touch");
     let mut h = sized_harness(app, LIGHT, egui::vec2(635.0, 425.0));
-    h.state_mut().open_backstage_page("Options");
+    // Pages: the category with the most settings, taller than this window.
+    open_options(&mut h, "Pages");
     settle(&mut h);
-    let label = "Switch tools with the pen and the trackpad";
+    let label = "Centre the page";
     let at = h.get_by_label(label).rect().center();
     assert!((50.0..425.0).contains(&at.y), "the swipe starts on a visible setting");
     let ctx = h.ctx.clone();
@@ -21305,8 +21445,7 @@ fn quick_notes_open_from_the_navigator_and_their_section_is_chosen_in_options() 
     assert!(made.ends_with(&open), "the note made: {made:?} {open}");
 
     // Options: Ideas is chosen, and said.
-    h.state_mut().open_backstage_page("Options");
-    pump(&mut h);
+    open_options(&mut h, "Notebooks");
     assert_eq!(h.query_all_by_label("New Quick Notes go to the Quick Notes notebook.").count(), 1, "the default, said before any choice");
     h.get_by_label("Quick Notes section").click();
     h.run();
@@ -21334,8 +21473,7 @@ fn quick_notes_open_from_the_navigator_and_their_section_is_chosen_in_options() 
     let v = row(&mut h);
     assert!(v["status"]["text"].as_str().unwrap_or_default().contains("not there any more"), "{}", v["status"]);
     // Back to the default.
-    h.state_mut().open_backstage_page("Options");
-    pump(&mut h);
+    open_options(&mut h, "Notebooks");
     assert!(h.query_all_by_label("The section chosen for Quick Notes is not there any more. Choose another in File > Options.").count() == 1);
     h.get_by_label("Quick Notes section").click();
     h.run();
@@ -22218,8 +22356,7 @@ fn a_scratch_out_rubs_out_the_ink_under_it_when_turned_on() {
     app.open_path(&s.md_page.to_string_lossy());
     let mut h = harness(app, LIGHT);
     settle(&mut h);
-    h.state_mut().open_backstage_page("Options");
-    pump(&mut h);
+    open_options(&mut h, "Pen and input");
     h.get_by_label("Erase ink with a scratch-out gesture").click();
     settle(&mut h);
     h.state_mut().close_backstage();
@@ -22260,8 +22397,7 @@ fn a_scratch_out_rubs_out_the_ink_under_it_when_turned_on() {
     scratch(&mut h, x, y + 120.0);
     assert_eq!(strokes(&mut h), Some(2), "a scribble over nothing stays");
     // Turned off, a zigzag over ink is ink.
-    h.state_mut().open_backstage_page("Options");
-    pump(&mut h);
+    open_options(&mut h, "Pen and input");
     h.get_by_label("Erase ink with a scratch-out gesture").click();
     settle(&mut h);
     h.state_mut().close_backstage();
@@ -22823,18 +22959,109 @@ fn more_colors_opens_a_colour_picker_that_applies_its_colour() {
     assert!(h.query_all_by_label("OK").next().is_some(), "More Colors... opens the picker, with OK");
 }
 
-/// Ticks one of the page layout preferences in File > Options, then goes back to the page.
-fn toggle_page_pref(h: &mut Harness<'_, NoteCraftApp>, label: &str) {
+/// Opens File > Options at one of its categories, with a click on the category's name.
+fn open_options(h: &mut Harness<'_, NoteCraftApp>, category: &str) {
     h.state_mut().open_backstage_page("Options");
     pump(h);
+    h.get_by_role_and_label(egui::accesskit::Role::Button, category).click();
+    pump(h);
+}
+
+/// The File tab redesign: each Options category shows its own settings and none of another's,
+/// and the category stays as it was left when File is closed and opened again.
+#[test]
+fn each_options_category_shows_its_own_settings() {
+    let (_t, app, _s) = sample_app("ui-options-categories");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1440.0, 900.0));
+    settle(&mut h);
+    let own = [
+        ("General", "Interface language"),
+        ("Pages", "Centre the page"),
+        ("Pen and input", "Erase ink with a scratch-out gesture"),
+        ("Notebooks", "Quick Notes section"),
+        ("Updates", "Check for updates"),
+        ("Privacy and diagnostics", "Open telemetry folder"),
+        ("Reset", "Reset app preferences\u{2026}"),
+    ];
+    for (category, setting) in own {
+        open_options(&mut h, category);
+        assert!(h.query_by_label(setting).is_some(), "{category} shows {setting}");
+        for (other, theirs) in own {
+            if other != category {
+                assert!(h.query_by_label(theirs).is_none(), "{category} does not show {other}'s {theirs}");
+            }
+        }
+    }
+    // Pen and input, then File closed and opened again: still Pen and input.
+    open_options(&mut h, "Pen and input");
+    h.state_mut().close_backstage();
+    settle(&mut h);
+    h.state_mut().open_backstage_page("Options");
+    settle(&mut h);
+    assert!(h.query_by_label("Switch tools with the pen and the trackpad").is_some(), "the category is kept");
+}
+
+/// A switch in Options says On or Off in words as well as by its colour, and a screen reader
+/// hears it as a checkbox named by its setting, ticked or not.
+#[test]
+fn an_options_switch_says_on_or_off_and_is_a_named_checkbox() {
+    let (_t, app, _s) = sample_app("ui-options-switch");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1440.0, 900.0));
+    settle(&mut h);
+    open_options(&mut h, "Pages");
+    let ticked = |h: &Harness<'_, NoteCraftApp>| {
+        use egui_kittest::kittest::NodeT as _;
+        let node = h.get_by_label("Centre the page");
+        assert_eq!(node.accesskit_node().role(), egui::accesskit::Role::CheckBox);
+        node.accesskit_node().toggled()
+    };
+    assert_eq!(ticked(&h), Some(egui::accesskit::Toggled::False), "off by default");
+    let row = h.get_by_label("Centre the page").rect();
+    h.get_by_label("Centre the page").click();
+    settle(&mut h);
+    assert_eq!(ticked(&h), Some(egui::accesskit::Toggled::True), "a click turns it on");
+    assert_eq!(look_at(&mut h)["pagePrefs"]["centrePage"], json!(true), "and the setting with it");
+    assert!(row.width() > 400.0, "the whole row is the switch: {row:?}");
+}
+
+/// The File tab redesign's new names are translated: the side bar's Info and About and the
+/// Options categories read in German and in Arabic, and the settings are still there.
+#[test]
+fn the_file_side_bar_and_options_categories_are_translated() {
+    for (language, info, about, pages, setting) in [
+        ("de", "Informationen", "Info", "Seiten", "Seite zentrieren"),
+        ("ar", "\u{645}\u{639}\u{644}\u{648}\u{645}\u{627}\u{62a}", "\u{62d}\u{648}\u{644}", "\u{627}\u{644}\u{635}\u{641}\u{62d}\u{627}\u{62a}", ""),
+    ] {
+        let t = TempDir::new("ui-file-translated");
+        let s = session(&t);
+        s.settings.set("ui_language", language).expect("set the language");
+        let mut h = harness(NoteCraftApp::new(s), LIGHT);
+        pump(&mut h);
+        h.state_mut().open_backstage_page("Options");
+        pump(&mut h);
+        for name in [info, about] {
+            assert!(h.query_by_label(name).is_some(), "{language}: the side bar says {name}");
+        }
+        h.get_by_role_and_label(egui::accesskit::Role::Button, pages).click();
+        pump(&mut h);
+        if !setting.is_empty() {
+            assert!(h.query_by_label(setting).is_some(), "{language}: {pages} shows {setting}");
+        }
+        assert!(h.query_all_by_role(egui::accesskit::Role::CheckBox).count() >= 4, "{language}: the four page layout switches");
+    }
+}
+
+/// Turns over one of the page layout preferences in File > Options, then goes back to the page.
+fn toggle_page_pref(h: &mut Harness<'_, NoteCraftApp>, label: &str) {
+    open_options(h, "Pages");
     h.get_by_label(label).click();
     settle(h);
     h.state_mut().close_backstage();
     settle(h);
 }
 
-/// File > Options holds three ways to lay out a page: centre the page, fit the date box, outline
-/// new boxes. Each starts as the window's own way, and a click on each is kept in the settings and
+/// File > Options holds four ways to lay out a page: centre the page, fit the date box, outline
+/// new boxes, show note containers (#832). Each starts as the window's own way, and a click on each is kept in the settings and
 /// is there again in a new window.
 #[test]
 fn the_page_layout_preferences_have_defaults_and_are_kept() {
@@ -22843,20 +23070,32 @@ fn the_page_layout_preferences_have_defaults_and_are_kept() {
     let mut h = sized_harness(NoteCraftApp::new(s), LIGHT, egui::vec2(1400.0, 1400.0));
     pump(&mut h);
     let prefs = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["pagePrefs"].clone();
-    assert_eq!(prefs(&mut h), json!({"centrePage": false, "fitDateBox": false, "outlineNewBoxes": true}), "the window's own way to begin with");
-    for label in ["Centre the page", "Fit the date box", "Outline new boxes"] {
+    assert_eq!(
+        prefs(&mut h),
+        json!({"centrePage": false, "fitDateBox": false, "outlineNewBoxes": true, "showContainers": true}),
+        "the window's own way to begin with"
+    );
+    for label in ["Centre the page", "Fit the date box", "Outline new boxes", "Show note containers on pages"] {
         toggle_page_pref(&mut h, label);
     }
-    assert_eq!(prefs(&mut h), json!({"centrePage": true, "fitDateBox": true, "outlineNewBoxes": false}), "each click turned one over");
+    assert_eq!(
+        prefs(&mut h),
+        json!({"centrePage": true, "fitDateBox": true, "outlineNewBoxes": false, "showContainers": false}),
+        "each click turned one over"
+    );
     drop(h);
 
     let settings = Settings::at(t.path().join("settings.toml"));
-    let kept = ["centre_page", "fit_date_box", "outline_new_boxes"].map(|k| settings.get(k));
-    assert_eq!(kept, [Some("true".into()), Some("true".into()), Some("false".into())], "all three are saved");
+    let kept = ["centre_page", "fit_date_box", "outline_new_boxes", "show_containers"].map(|k| settings.get(k));
+    assert_eq!(kept, [Some("true".into()), Some("true".into()), Some("false".into()), Some("false".into())], "all four are saved");
     let restored = NoteCraftApp::new(Session::new(&t.path().join("notebooks"), settings).expect("reopen session"));
     let mut restored = sized_harness(restored, LIGHT, egui::vec2(1400.0, 1400.0));
     pump(&mut restored);
-    assert_eq!(prefs(&mut restored), json!({"centrePage": true, "fitDateBox": true, "outlineNewBoxes": false}), "and read again at start");
+    assert_eq!(
+        prefs(&mut restored),
+        json!({"centrePage": true, "fitDateBox": true, "outlineNewBoxes": false, "showContainers": false}),
+        "and read again at start"
+    );
 }
 
 #[test]
@@ -22959,6 +23198,41 @@ fn a_new_box_is_outlined_only_once_written_in_when_asked() {
         ask(&mut h, "ui.move", json!({"x": 5.0, "y": 5.0})).expect("move the pointer away");
         settle(&mut h);
         assert_eq!(edges(&look_at(&mut h)), json!([2]), "outline={outline}: once written in, the box is outlined");
+    }
+}
+
+/// Issue #832: File > Options: Show note containers on pages. On, a box with words in it shows
+/// its edges and strip while the caret or the pointer is in it. Off, nothing is drawn round it,
+/// and typing in it goes on as before. A click on open paper starts a box with no outline either.
+#[test]
+fn hidden_note_containers_draw_no_frame_round_the_words() {
+    for shown in [true, false] {
+        let (_t, mut h, _blocks, (ox, oy)) = two_boxes("ui-show-containers");
+        if !shown {
+            toggle_page_pref(&mut h, "Show note containers on pages");
+        }
+        // Into the words of the second box, whose first block is block 3, and the pointer left over them.
+        let header = h.get_by_label("Add emoji to block 3").rect();
+        ask(&mut h, "ui.click", json!({"x": header.left() + 60.0, "y": header.bottom() as f64 + 30.0})).expect("click the words");
+        settle(&mut h);
+        let v = look_at(&mut h);
+        assert!(!v.pointer("/page/caret").is_none_or(Value::is_null), "shown={shown}: the caret is in the box: {v}");
+        let edges = |v: &Value| v.pointer("/page/edgesShown").cloned().unwrap_or(Value::Null);
+        assert_eq!(edges(&v), if shown { json!([1]) } else { json!([]) }, "shown={shown}: the box's edges with the caret and pointer in it: {v}");
+
+        let before = h.state().body().unwrap_or_default().to_string();
+        ask(&mut h, "ui.text", json!({"text": "plain"})).expect("type");
+        settle(&mut h);
+        let after = h.state().body().unwrap_or_default().to_string();
+        assert!(after.contains("plain") && after != before, "shown={shown}: typing still goes into the box");
+
+        ask(&mut h, "ui.click", json!({"x": ox + 100.0, "y": oy + 400.0})).expect("click open paper");
+        settle(&mut h);
+        ask(&mut h, "ui.move", json!({"x": 5.0, "y": 5.0})).expect("move the pointer away");
+        settle(&mut h);
+        let v = look_at(&mut h);
+        assert_eq!(v.pointer("/page/containers").and_then(Value::as_array).map(Vec::len), Some(3), "shown={shown}: the click started a box: {v}");
+        assert_eq!(edges(&v), if shown { json!([2]) } else { json!([]) }, "shown={shown}: the new box's outline: {v}");
     }
 }
 
@@ -24679,6 +24953,61 @@ fn a_finger_long_press_on_the_page_opens_its_menu() {
         assert!(h.query_by_label("This page").is_some(), "the page's menu opened (draw: {draw})");
         let strokes = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["strokes"].as_u64().unwrap_or_default();
         assert_eq!(strokes, strokes_before, "the long press drew nothing (draw: {draw})");
+    }
+}
+
+/// Issue #792: off the page a finger held still did nothing, so a page's or a section's menu
+/// could not be reached by touch at all. Held on a row of the notebooks list and lifted in place,
+/// a finger now opens that row's menu, as a right click does, without opening the page first,
+/// on a desktop window and on a phone. A tap still opens the page.
+#[test]
+fn a_finger_long_press_on_a_list_row_opens_the_rows_menu() {
+    for phone in [false, true] {
+        let (_t, mut app, s) = sample_app(if phone { "ui-long-press-row-phone" } else { "ui-long-press-row" });
+        app.open_path(&s.md_page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        settle(&mut h);
+        let open_before = h.state().current_page().map(std::path::Path::to_path_buf).expect("the sample page is open");
+        // A second page in the open section, so its row is in the list beside the open page's.
+        let section = open_before.parent().expect("the page's section").to_path_buf();
+        let had = notecraft_store::tree::child_dirs(&section);
+        h.state_mut().create_page_in(&section);
+        settle(&mut h);
+        let other = notecraft_store::tree::child_dirs(&section).into_iter().find(|d| !had.contains(d)).expect("the new page");
+        h.state_mut().open_path(&open_before.to_string_lossy());
+        settle(&mut h);
+        if phone {
+            // Narrowed after the page was opened, the window shows the list, not the page.
+            h.set_size(egui::vec2(360.0, 740.0));
+            settle(&mut h);
+        }
+        let row_title = notecraft_store::tree::read_node(&other).map(|n| n.title).expect("the new page's title");
+        let row = h
+            .query_all_by_label(&row_title)
+            .map(|node| node.rect())
+            .filter(|rect| rect.min.x < 400.0)
+            .min_by(|a, b| a.min.x.total_cmp(&b.min.x))
+            .unwrap_or_else(|| panic!("phone={phone}: a row for {row_title:?} in the list"));
+        let at = row.center();
+        assert!(h.query_by_label("Add a sub-page").is_none(), "phone={phone}: no menu yet");
+
+        routed_frame(&mut h, contact_events(1, egui::TouchPhase::Start, at, None, true));
+        let started = h.ctx.input(|i| i.time);
+        while h.ctx.input(|i| i.time) - started < 0.7 {
+            routed_frame(&mut h, contact_events(1, egui::TouchPhase::Move, at + egui::vec2(1.0, 1.0), None, true));
+        }
+        routed_frame(&mut h, contact_events(1, egui::TouchPhase::End, at + egui::vec2(1.0, 1.0), None, true));
+        settle(&mut h);
+        assert!(h.query_by_label("Add a sub-page").is_some(), "phone={phone}: the page row's menu opened");
+        let open = h.state().current_page().map(std::path::Path::to_path_buf);
+        assert_eq!(open.as_ref(), Some(&open_before), "phone={phone}: and the held page was not opened under it");
+
+        h.key_press(egui::Key::Escape);
+        settle(&mut h);
+        finger_tap(&mut h, at);
+        settle(&mut h);
+        let open = h.state().current_page().map(std::path::Path::to_path_buf);
+        assert_eq!(open.as_deref(), Some(other.as_path()), "phone={phone}: a tap on the row opens its page");
     }
 }
 

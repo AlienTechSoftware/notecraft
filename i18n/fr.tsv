@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	Nouveau carnet...
 @id	ui.new_page	Nouvelle page
 @id	ui.new_section_button	+ Nouvelle section
+@id	ui.new_page_button	+ Nouvelle page
 @id	ui.new_page_2	Nouvelle page...
 @id	ui.new_page_cmd_n	Nouvelle page (Cmd+N)
 @id	ui.new_page_ctrl_n	Nouvelle page (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	La zone de date d'une nouvelle page a la hauteur de sa date, comme toute autre zone, au lieu de contenir vingt lignes vides. Cliquez en dessous pour commencer une autre zone.
 @id	ui.outline_new_boxes	Afficher le contour des nouvelles zones
 @id	ui.outline_new_boxes_tip	Un clic sur le papier affiche immédiatement les bords et la poignée de la nouvelle zone. Désactivez cette option pour ne voir que le curseur jusqu'à ce que vous écriviez quelque chose.
+@id	ui.show_note_containers	Afficher les conteneurs de notes sur les pages
+@id	ui.show_note_containers_tip	Une zone affiche ses bords et la barre pour la déplacer tant que le pointeur ou le curseur s'y trouve. Désactivez cette option pour ne voir que le texte, comme sur papier.
 @id	ui.scratch_out_on	Une rature sur l'encre l'efface désormais.
 @id	ui.scratch_out_off	Une rature est désormais de l'encre comme une autre.
 @id	ui.change_page_date	Modifier la date et l'heure…
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	Stocké dans {name}
 @id	ui.cloud_notebooks_info	Un carnet placé dans un dossier cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) est synchronisé par l'application de ce fournisseur. NoteCraft lui-même n'envoie jamais rien en ligne.
 @id	ui.new_notebook_goes_in_folder	Le carnet est créé dans {folder}.
+@id	ui.options_general	Général
+@id	ui.options_pages	Pages
+@id	ui.options_pen_and_input	Stylet et saisie
+@id	ui.options_notebooks	Carnets
+@id	ui.options_updates	Mises à jour
+@id	ui.options_privacy	Confidentialité et diagnostics
+@id	ui.options_reset	Réinitialiser
+@id	ui.language_and_region	Langue et région
+@id	ui.display	Affichage
+@id	ui.ribbon	Ruban
+@id	ui.page_layout	Mise en page
+@id	ui.options_new_pages	Nouvelles pages
+@id	ui.pen_and_touch	Stylet et tactile
+@id	ui.switch_on	Activé
+@id	ui.switch_off	Désactivé
+@id	ui.file_info	Informations
+@id	ui.file_share	Partager
+@id	ui.file_export	Exporter
+@id	ui.file_about	À propos

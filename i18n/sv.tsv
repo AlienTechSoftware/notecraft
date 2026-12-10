@@ -548,6 +548,7 @@
 @id	ui.new_notebook_2	Ny anteckningsbok...
 @id	ui.new_page	Ny sida
 @id	ui.new_section_button	+ Nytt avsnitt
+@id	ui.new_page_button	+ Ny sida
 @id	ui.new_page_2	Ny sida...
 @id	ui.new_page_cmd_n	Ny sida (Cmd+N)
 @id	ui.new_page_ctrl_n	Ny sida (Ctrl+N)
@@ -1823,6 +1824,8 @@
 @id	ui.fit_the_date_box_tip	En ny sidas datumruta är lika hög som sitt datum, precis som andra rutor, i stället för att rymma tjugo tomma rader. Klicka nedanför den för att starta en ny ruta.
 @id	ui.outline_new_boxes	Visa kanter på nya rutor
 @id	ui.outline_new_boxes_tip	Ett klick på papperet visar den nya rutans kanter och handtag direkt. Stäng av detta för att bara se markören tills du skriver något.
+@id	ui.show_note_containers	Visa anteckningsbehållare på sidor
+@id	ui.show_note_containers_tip	En ruta visar sina kanter och listen för att flytta den medan pekaren eller markören är i den. Stäng av detta för att bara se texten, som på papper.
 @id	ui.scratch_out_on	En överstrykning över pennanteckningar suddar nu ut dem.
 @id	ui.scratch_out_off	En överstrykning är nu en pennanteckning som alla andra.
 @id	ui.change_page_date	Ändra datum och tid…
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	Lagrad i {name}
 @id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
 @id	ui.new_notebook_goes_in_folder	Anteckningsboken skapas i {folder}.
+@id	ui.options_general	Allmänt
+@id	ui.options_pages	Sidor
+@id	ui.options_pen_and_input	Penna och inmatning
+@id	ui.options_notebooks	Anteckningsböcker
+@id	ui.options_updates	Uppdateringar
+@id	ui.options_privacy	Integritet och diagnostik
+@id	ui.options_reset	Återställ
+@id	ui.language_and_region	Språk och region
+@id	ui.display	Visning
+@id	ui.ribbon	Menyfliksområde
+@id	ui.page_layout	Sidlayout
+@id	ui.options_new_pages	Nya sidor
+@id	ui.pen_and_touch	Penna och pekskärm
+@id	ui.switch_on	På
+@id	ui.switch_off	Av
+@id	ui.file_info	Information
+@id	ui.file_share	Dela
+@id	ui.file_export	Exportera
+@id	ui.file_about	Om

@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	نئی نوٹ بک...
 @id	ui.new_page	نیا صفحہ
 @id	ui.new_section_button	+ نیا سیکشن
+@id	ui.new_page_button	+ نیا صفحہ
 @id	ui.new_page_2	نیا صفحہ...
 @id	ui.new_page_cmd_n	نیا صفحہ (Cmd+N)
 @id	ui.new_page_ctrl_n	نیا صفحہ (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	نئے صفحے کا تاریخ والا باکس، دوسرے باکسز کی طرح، اپنی تاریخ جتنا اونچا ہوتا ہے، بیس خالی لائنوں والا نہیں۔ نیا باکس شروع کرنے کے لیے اس کے نیچے کلک کریں۔
 @id	ui.outline_new_boxes	نئے باکسز کی حد دکھائیں
 @id	ui.outline_new_boxes_tip	کاغذ پر کلک کرتے ہی نئے باکس کے کنارے اور ہینڈل دکھائی دیتے ہیں۔ کچھ لکھنے تک صرف کیئرٹ دیکھنے کے لیے یہ بند کریں۔
+@id	ui.show_note_containers	صفحات پر نوٹ کنٹینرز دکھائیں
+@id	ui.show_note_containers_tip	جب پوائنٹر یا کرسر کسی باکس میں ہو تو وہ اپنے کنارے اور اسے ہٹانے کی پٹی دکھاتا ہے۔ اسے بند کریں تاکہ کاغذ کی طرح صرف الفاظ نظر آئیں۔
 @id	ui.scratch_out_on	سیاہی پر کاٹنے کا اشارہ اب اسے مٹا دیتا ہے۔
 @id	ui.scratch_out_off	کاٹنے کا اشارہ اب عام سیاہی کی طرح ہے۔
 @id	ui.change_page_date	تاریخ اور وقت تبدیل کریں…
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	{name} میں محفوظ
 @id	ui.cloud_notebooks_info	کلاؤڈ فولڈر (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) میں رکھی گئی نوٹ بک اس فراہم کنندہ کی ایپ سے ہم آہنگ ہوتی ہے۔ NoteCraft خود کبھی کچھ اپ لوڈ نہیں کرتا۔
 @id	ui.new_notebook_goes_in_folder	نوٹ بک {folder} میں بنائی جاتی ہے۔
+@id	ui.options_general	عمومی
+@id	ui.options_pages	صفحات
+@id	ui.options_pen_and_input	قلم اور ان پٹ
+@id	ui.options_notebooks	نوٹ بکس
+@id	ui.options_updates	اپ ڈیٹس
+@id	ui.options_privacy	رازداری اور تشخیص
+@id	ui.options_reset	ری سیٹ
+@id	ui.language_and_region	زبان اور علاقہ
+@id	ui.display	ڈسپلے
+@id	ui.ribbon	ربن
+@id	ui.page_layout	صفحہ لے آؤٹ
+@id	ui.options_new_pages	نئے صفحات
+@id	ui.pen_and_touch	قلم اور ٹچ
+@id	ui.switch_on	آن
+@id	ui.switch_off	آف
+@id	ui.file_info	معلومات
+@id	ui.file_share	شیئر کریں
+@id	ui.file_export	ایکسپورٹ کریں
+@id	ui.file_about	تعارف

@@ -1,0 +1,2346 @@
+@plural	Move "{title}" and everything inside it ({n} item) to this notebook's recycle bin?|Move "{title}" and everything inside it ({n} items) to this notebook's recycle bin?	გადავიტანოთ „{title}“ და მთელი მისი შიგთავსი ({n} ელემენტი) ამ ბლოკნოტის ნაგვის ყუთში?|გადავიტანოთ „{title}“ და მთელი მისი შიგთავსი ({n} ელემენტი) ამ ბლოკნოტის ნაგვის ყუთში?
+@plural	{n} item|{n} items	{n} ელემენტი|{n} ელემენტი
+@plural	{n} notebook opened|{n} notebooks opened	გაიხსნა {n} ბლოკნოტი|გაიხსნა {n} ბლოკნოტი
+@plural	{n} notebook|{n} notebooks	{n} ბლოკნოტი|{n} ბლოკნოტი
+@plural	{n} stroke|{n} strokes	{n} შტრიხი|{n} შტრიხი
+@plural	Locked {n} section.|Locked {n} sections.	ჩაიკეტა {n} სექცია.|ჩაიკეტა {n} სექცია.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} ჩანაწერს არ აქვს დროის ნიშნულებიანი ტრანსკრიპტი, ამიტომ მის სიტყვებში ძებნა არ ხდება.|{n} ჩანაწერს არ აქვს დროის ნიშნულებიანი ტრანსკრიპტი, ამიტომ მათ სიტყვებში ძებნა არ ხდება.
+@id	language.name	ქართული
+@id	product.about	NoteCraft მთლიანად Rust-ზე დაწერილი პროექტია, რომელიც ღიად ვითარდება ორიგინალური, დამოუკიდებლად დაწერილი კოდისა და საჯარო დოკუმენტაციის საფუძველზე. მისი მიზანია OneNote-ის ნაცნობი ორგანიზების წესი შეუთავსოს ლოკალურ, გადატანად ფაილებს, რომელთა დათვალიერება, სარეზერვო ასლების შექმნა და სინქრონიზაცია თქვენ მიერ არჩეული სერვისებითა და ხელსაწყოებით შეგიძლიათ.
+@id	product.long_description	NoteCraft არის OneNote-ის ბლოკნოტებთან მუშაობის გამოცდილების ღია კოდის, „სუფთა ოთახის“ მეთოდით შექმნილი ხელახალი რეალიზაცია. ბლოკნოტებს, სექციებს, გვერდებს, სურათებსა და დანართებს ის თქვენს მოწყობილობაზე ჩვეულებრივ საქაღალდეებად და ფაილებად ინახავს. თავად ირჩევთ, როგორ მოახდინოთ მათი სინქრონიზაცია და სარეზერვო ასლების შექმნა იმ ხელსაწყოებით, რომლებსაც უკვე ენდობით, NoteCraft-ის სერვერისა და ანგარიშის გარეშე.
+@id	product.short_description	NoteCraft არის OneNote-ის ბლოკნოტებთან მუშაობის გამოცდილების ღია კოდის, „სუფთა ოთახის“ მეთოდით შექმნილი ხელახალი რეალიზაცია, ლოკალურ ფაილებზე აგებული. შეინახეთ შენიშვნები თქვენს მოწყობილობაზე და მოახდინეთ მათი სინქრონიზაცია ან სარეზერვო ასლების შექმნა თქვენ მიერ არჩეული ხელსაწყოებით.
+@id	product.tagline	OneNote-ის „სუფთა ოთახის“ რეალიზაცია ლოკალური ფაილებისთვის და სინქრონიზაცია თქვენი პირობებით.
+@id	ui.a_bullet_list	ბურთულებიანი სია
+@id	ui.a_column_left_of_the_caret_s	სვეტი კურსორის სვეტის მარცხნივ
+@id	ui.a_column_right_of_the_caret_s	სვეტი კურსორის სვეტის მარჯვნივ
+@id	ui.a_copy_goes_into_this_page_s_folder_so_the_notebook_5f331e4138	ასლი ამ გვერდის საქაღალდეში ინახება, ასე რომ ბლოკნოტს ის ყველგან თან ახლავს.
+@id	ui.a_direction_goes_on_a_paragraph_of_text	მიმართულება ტექსტის აბზაცს ენიჭება
+@id	ui.a_file_copied_in_or_linked_where_it_is	ფაილი: ჩაკოპირებული ან ბმულით იმ ადგილას, სადაც არის
+@id	ui.a_link	ბმული
+@id	ui.a_link_to_a_page_or_an_address	ბმული გვერდზე ან მისამართზე
+@id	ui.a_link_to_paste_into_another_page	ბმული სხვა გვერდში ჩასასმელად
+@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid სქემა, შენახული საწყისი კოდის სახით
+@id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	ახალი ბლოკნოტი არის საქაღალდე აქ: {folder}, შიგნით ერთი სექციითა და ერთი გვერდით.
+@id	ui.a_new_page_in_this_section	ახალი გვერდი ამ სექციაში
+@id	ui.a_new_section_in_the_chosen_notebook	ახალი სექცია არჩეულ ბლოკნოტში
+@id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	ახალი ელცხრილი გვერდთან ერთად, GridCraft-ში გახსნილი
+@id	ui.a_numbered_list	დანომრილი სია
+@id	ui.a_page_here	გვერდი აქ
+@id	ui.a_row_above_the_caret_s	სტრიქონი კურსორის სტრიქონის ზემოთ
+@id	ui.a_row_below_the_caret_s	სტრიქონი კურსორის სტრიქონის ქვემოთ
+@id	ui.a_table_keeps_its_heading_row_and_at_least_one_column	ცხრილს რჩება სათაურის სტრიქონი და მინიმუმ ერთი სვეტი
+@id	ui.a_table_pick_its_size	ცხრილი: აირჩიეთ ზომა
+@id	ui.a_tag_goes_on_a_line_of_text	ტეგი ტექსტის სტრიქონს ენიჭება
+@id	ui.a_to_do_box_on_this_line_ctrl_1	გასაკეთებლის ნიშნული ამ სტრიქონზე (Ctrl+1)
+@id	ui.a_tour_of_notecraft_shown_on_its_own_pages_it_is_add_96221451f0	NoteCraft-ის გაცნობითი ტური, საკუთარ გვერდებზე. პირველი გაშვებისას ის ბლოკნოტების ცარიელ საქაღალდეს ემატება; ეს ბრძანება მას ხელახლა დაამატებს, ან გახსნის, თუ ის ჯერ კიდევ აქ არის.
+@id	ui.about_notecraft	NoteCraft-ის შესახებ
+@id	ui.accent_accent	აქცენტი: {accent}
+@id	ui.accept	მიღება
+@id	ui.add	დამატება
+@id	ui.add_a_blank_paragraph_at_the_caret	ცარიელი აბზაცის დამატება კურსორთან
+@id	ui.add_a_page_here	გვერდის დამატება აქ
+@id	ui.add_a_sub_page	ქვეგვერდის დამატება
+@id	ui.add_another_tool	კიდევ ერთის დამატება: {tool}
+@id	ui.add_file	ფაილის დამატება
+@id	ui.add_file_to_this_page	ფაილის დამატება ამ გვერდზე
+@id	ui.add_inside_this_kind	დამატება შიგნით: {kind}
+@id	ui.add_name	დამატება: {name}
+@id	ui.add_name_left_more	დამატება: {name} (კიდევ {left})
+@id	ui.add_page	გვერდის დამატება
+@id	ui.add_the_welcome_notebook	მისასალმებელი ბლოკნოტის დამატება
+@id	ui.add_tool	დამატება: {tool}
+@id	ui.added_a_link_to_name_at_the_end_of_the_page	გვერდის ბოლოს დაემატა ბმული: {name}
+@id	ui.added_a_tool	დაემატა: {tool}
+@id	ui.address	მისამართი
+@id	ui.all_backups	ყველა სარეზერვო ასლი
+@id	ui.android_no_file_picker	Android-ს ჯერ არ შეუძლია ამ ფაილის დიალოგის ჩვენება. ბლოკნოტები აქ არის: Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
+@id	ui.browse_access_note	Android-ს ჯერ არ მიუცია NoteCraft-ისთვის ტელეფონის საერთო მეხსიერებაზე წვდომა, ამიტომ მხოლოდ NoteCraft-ის საკუთარი საქაღალდეების წაკითხვაა შესაძლებელი. სადმე სხვაგან (მაგალითად, სინქრონიზებულ საქაღალდეში) შენახული ბლოკნოტების გასახსნელად დაუშვით „წვდომა ყველა ფაილზე“.
+@id	ui.browse_allow_access	წვდომის დაშვება…
+@id	ui.browse_empty	აქ არაფერია.
+@id	ui.browse_place_notebooks	ბლოკნოტები
+@id	ui.browse_place_other	მეხსიერება: {name}
+@id	ui.browse_place_phone	ტელეფონის მეხსიერება
+@id	ui.browse_unreadable	ამ საქაღალდის წაკითხვა შეუძლებელია: {error}
+@id	ui.browse_up	ზემოთ
+@id	ui.browse_use_this_folder	ამ საქაღალდის გამოყენება
+@id	ui.show_the_whole_message	მთელი შეტყობინების ჩვენება
+@id	ui.back_up_automatically	სარეზერვო ასლების ავტომატური შექმნა
+@id	ui.back_up_now	სარეზერვო ასლის შექმნა ახლავე
+@id	ui.backed_up_n_notebooks	ბლოკნოტების სარეზერვო ასლი შეიქმნა: {n}.
+@id	ui.backed_up_n_notebooks_failed	ბლოკნოტების სარეზერვო ასლი შეიქმნა: {n}. ზოგიერთის სარეზერვო ასლი ვერ შეიქმნა: {why}
+@id	ui.backed_up_old_ones_not_removed	ბლოკნოტების სარეზერვო ასლი შეიქმნა: {n}, მაგრამ ძველი სარეზერვო ასლების წაშლა ვერ მოხერხდა: {why}
+@id	ui.backing_up	სარეზერვო ასლის შექმნა...
+@id	ui.backup_choose_a_folder_first	ჯერ აირჩიეთ საქაღალდე სარეზერვო ასლებისთვის. მანამდე სარეზერვო ასლები არ შეიქმნება.
+@id	ui.backup_detail	{when}. გვერდი: {pages}. ზომა: {size}.
+@id	ui.backup_every_hours	ინტერვალი საათებში:
+@id	ui.backup_folder	სარეზერვო ასლების ადგილი
+@id	ui.backup_keep	თითო ბლოკნოტის შესანახი სარეზერვო ასლების რაოდენობა:
+@id	ui.backup_page_not_saved	გახსნილი გვერდის შენახვა ვერ მოხერხდა, ამიტომ სარეზერვო ასლი არ შეიქმნა. შეინახეთ გვერდი და ხელახლა შექმენით სარეზერვო ასლი.
+@id	ui.backup_restored_a_copy	ასლი აღდგა: {path}
+@id	ui.backups	სარეზერვო ასლები
+@id	ui.backups_back_to_info	ინფორმაციაზე დაბრუნება
+@id	ui.backups_explainer	სარეზერვო ასლი მთელი ბლოკნოტის ასლია: მისი გვერდები ორივე ფორმატში, მათი ფაილები, მელანი და შენახული ვერსიები. სარეზერვო ასლები თქვენ მიერ არჩეულ საქაღალდეში ინახება, და როცა მათი რაოდენობა დასაშვებს გადააჭარბებს, უძველესები იშლება. აღდგენა ასლს თქვენი შენიშვნების გვერდით ქმნის. ის მათ არასოდეს გადააწერს.
+@id	ui.backups_info_explainer	შეინახეთ ბლოკნოტების თარიღიანი ასლები თქვენ მიერ არჩეულ საქაღალდეში და აღადგინეთ მათგან გვერდები ან სექციები.
+@id	ui.backups_not_in_the_browser	სარეზერვო ასლებს დესკტოპის აპლიკაცია ქმნის. ბრაუზერში შენიშვნები ექსპორტირებით შეინახეთ.
+@id	ui.block_emoji_clear_search	გასუფთავება
+@id	ui.block_emoji_no_matches	შესაბამისი ემოჯი არ მოიძებნა.
+@id	ui.block_emoji_search	ემოჯის ძიება
+@id	ui.choose_the_backup_folder	აირჩიეთ საქაღალდე სარეზერვო ასლებისთვის
+@id	ui.look_inside_title	შიგთავსის ნახვა: {title}
+@id	ui.open_backups	სარეზერვო ასლების გახსნა
+@id	ui.restore_a_copy	ასლის აღდგენა
+@id	ui.restore_a_copy_explainer	„ასლის აღდგენა“ გვერდს, სექციას ან ჯგუფს აბრუნებს იმ ბლოკნოტში, საიდანაც ის არის, ძველ ადგილას, ბოლოში. ის, რაც ახლა იქ არის, არ იცვლება. სექციას ან ჯგუფს სათაურში სარეზერვო ასლის თარიღი დაემატება.
+@id	ui.restore_a_copy_of_title	ასლის დაბრუნება ბლოკნოტში: {title}
+@id	ui.restore_as_a_new_notebook	აღდგენა ახალ ბლოკნოტად
+@id	ui.choose_the_folder_for_the_task	აირჩიეთ საქაღალდე დავალების ფაილისთვის
+@id	ui.follow_up_task	შემდგომი დავალება
+@id	ui.follow_up_task_due	ვადა
+@id	ui.follow_up_task_explainer	დავალება თქვენს დავალებების სიაში კალენდრის დავალების ფაილის (.ics) სახით გადადის, ამ გვერდის ბმულით. NoteCraft არსად შედის და არაფერს აგზავნის. ჯერ გადაამოწმეთ. გვერდი და მისი „გასაკეთებელი“ ტეგები არ იცვლება.
+@id	ui.follow_up_task_tip	დავალების შექმნა მონიშნული სიტყვებიდან, შესრულების დღითა და ამ გვერდის ბმულით. სანამ სადმე გაიგზავნება, ჯერ თქვენ ნახავთ.
+@id	ui.follow_up_task_title	შემდგომი დავალება
+@id	ui.task_due	ვადა
+@id	ui.task_due_custom	დღის არჩევა...
+@id	ui.task_due_next_week	შემდეგი კვირა
+@id	ui.task_due_no_date	თარიღის გარეშე
+@id	ui.task_due_not_a_day	ჩაწერეთ დღე ფორმატით წელი-თვე-დღე, მაგალითად 2026-12-04, ან დატოვეთ ცარიელი, თუ თარიღი არ გჭირდებათ.
+@id	ui.task_due_this_week	ეს კვირა
+@id	ui.task_due_today	დღეს
+@id	ui.task_due_tomorrow	ხვალ
+@id	ui.task_link_back	ბმული ამ გვერდზე
+@id	ui.task_notes	შენიშვნები
+@id	ui.task_open_in_task_list	დავალებების სიაში გახსნა
+@id	ui.task_opened_in_task_list	დავალება თქვენს დავალებების სიაში გაიხსნა. შესანარჩუნებლად შეინახეთ იქ.
+@id	ui.task_save_file	ფაილად შენახვა...
+@id	ui.task_saved_in_path	დავალების ფაილი შენახულია: {path}
+@id	ui.task_saved_not_opened	დავალების ფაილი შენახულია ({path}), მაგრამ მისი გახსნა ვერ მოხერხდა: {why}
+@id	ui.task_title	დავალება
+@id	ui.the_line_changed_put_the_link_in_again	სტრიქონი შეიცვალა; ჩასვით ბმული ხელახლა
+@id	ui.select_words_in_one_line_for_a_link	ბმულისთვის მონიშნეთ სიტყვები ერთ სტრიქონში
+@id	ui.that_address_cannot_be_used_for_a_link	ეს მისამართი ბმულისთვის ვერ გამოდგება
+@id	ui.remove_link	ბმულის წაშლა
+@id	ui.text_to_display	საჩვენებელი ტექსტი
+@id	ui.alignment	სწორება
+@id	ui.alignment_and_direction	სწორება და მიმართულება
+@id	ui.alignment_and_which_way_this_paragraph_reads	სწორება და ამ აბზაცის კითხვის მიმართულება
+@id	ui.all_of_them_live_in_folder	ყველა მათგანი აქ ინახება: {folder}
+@id	ui.always_on_top	ყოველთვის სხვა ფანჯრების ზემოთ
+@id	ui.an_equation_written_in_tex_pick_one_to_start_from	განტოლება TeX-ში: აირჩიეთ საწყისი ნიმუში
+@id	ui.app_preferences_reset_restart_notecraft_to_apply_every_default	აპლიკაციის პარამეტრები ჩამოიყარა. ყველა ნაგულისხმევი მნიშვნელობის ასამოქმედებლად გადატვირთეთ NoteCraft.
+@id	ui.appearance	იერსახე
+@id	ui.append_link	ბმულის ბოლოში დამატება
+@id	ui.application_preferences	აპლიკაციის პარამეტრები
+@id	ui.arrow	ისარი
+@id	ui.attach_the_file	ფაილის მიმაგრება
+@id	ui.attachment_icon_missing	დანართის ხატულა აკლია
+@id	ui.attachment_not_linked	დანართი არ არის დაკავშირებული
+@id	ui.attachment_recovery	დანართების აღდგენა
+@id	ui.authors	ავტორები
+@id	ui.auto	ავტომატური
+@id	ui.automatic_system_language	ავტომატური (სისტემის ენა)
+@id	ui.back	უკან
+@id	ui.back_to_the_notebook	ბლოკნოტში დაბრუნება
+@id	ui.back_to_the_page_before_alt_left	წინა გვერდზე დაბრუნება (Alt+Left)
+@id	ui.basic_text	საბაზო ტექსტი
+@id	ui.font_size	შრიფტის ზომა
+@id	ui.font_size_box	შრიფტის ზომა
+@id	ui.font_family	შრიფტის ოჯახი
+@id	ui.font_family_box	შრიფტის სახელი
+@id	ui.recent_fonts	ბოლოს გამოყენებული შრიფტები
+@id	ui.all_fonts	ყველა შრიფტი
+@id	ui.font_missing	ეს შრიფტი დაინსტალირებული არ არის. გვერდზე სათადარიგო შრიფტი ჩანს.
+@id	ui.font_add_none	შრიფტი არ დაემატა.
+@id	ui.script_latin	ლათინური
+@id	ui.script_greek	ბერძნული
+@id	ui.script_cyrillic	კირილიცა
+@id	ui.script_arabic	არაბული
+@id	ui.script_hebrew	ივრითი
+@id	ui.script_devanagari	დევანაგარი
+@id	ui.script_thai	ტაილანდური
+@id	ui.script_han	ჩინური
+@id	ui.script_kana	იაპონური
+@id	ui.script_hangul	კორეული
+@id	ui.script_other	სხვა დამწერლობები
+@id	ui.add_font	შრიფტის დამატება…
+@id	ui.add_font_dialog_title	აირჩიეთ დასამატებელი შრიფტის ფაილები
+@id	ui.font_files_filter	შრიფტის ფაილები
+@id	ui.pick_date	აირჩიეთ თარიღი
+@id	ui.pick_time	აირჩიეთ დრო
+@id	ui.am	AM
+@id	ui.pm	PM
+@id	ui.pick_date_and_time	აირჩიეთ თარიღი და დრო
+@id	ui.there_are_no_backups_yet	ამ საქაღალდეში სარეზერვო ასლები ჯერ არ არის.
+@id	ui.this_backup_has_no_sections_or_pages	ამ სარეზერვო ასლში სექციები და გვერდები არ არის.
+@id	ui.title_as_it_was_on_when	{title} ({when} მდგომარეობით)
+@id	ui.today	დღეს
+@id	ui.month_1	იანვარი
+@id	ui.month_2	თებერვალი
+@id	ui.month_3	მარტი
+@id	ui.month_4	აპრილი
+@id	ui.month_5	მაისი
+@id	ui.month_6	ივნისი
+@id	ui.month_7	ივლისი
+@id	ui.month_8	აგვისტო
+@id	ui.month_9	სექტემბერი
+@id	ui.month_10	ოქტომბერი
+@id	ui.month_11	ნოემბერი
+@id	ui.month_12	დეკემბერი
+@id	ui.weekday_short_0	კვი
+@id	ui.weekday_short_1	ორშ
+@id	ui.weekday_short_2	სამ
+@id	ui.weekday_short_3	ოთხ
+@id	ui.weekday_short_4	ხუთ
+@id	ui.weekday_short_5	პარ
+@id	ui.weekday_short_6	შაბ
+@id	ui.loading_fonts	შრიფტების ჩატვირთვა...
+@id	ui.page_on_its_way	იხსნება „{page}“: მისი ფაილები ჯერ კიდევ სინქრონიზებული საქაღალდიდან მოდის.
+@id	ui.loading_picture	სურათის ჩატვირთვა...
+@id	ui.mixed	შერეული
+@id	ui.font_catalog_unavailable	ამ მოწყობილობაზე დაინსტალირებული შრიფტების სიის მიღება ვერ მოხერხდა.
+@id	ui.underline	ხაზგასმული
+@id	ui.subscript	ქვედა ინდექსი
+@id	ui.superscript	ზედა ინდექსი
+@id	ui.inline_mark_whole_line	ეს ფორმატირება ამ მონიშვნისთვის ან კურსორის პოზიციისთვის ჯერ მიუწვდომელია. სანაცვლოდ მონიშნეთ მთელი სტრიქონი.
+@id	ui.fonts_unavailable	ეს შრიფტები ვერ ჩაიტვირთა; ნაჩვენებია სათადარიგო შრიფტები: {fonts}
+@id	ui.select_text_before_changing_font_size	შრიფტის ზომის შეცვლამდე მონიშნეთ ტექსტი.
+@id	ui.black	შავი
+@id	ui.blue	ლურჯი
+@id	ui.blue_2	ლურჯი
+@id	ui.bold	მუქი
+@id	ui.bold_ctrl_b	მუქი (Ctrl+B)
+@id	ui.both_as_the_page_s_own_stamp_is_written	ორივე, გვერდის საკუთარი შტამპის ფორმატით
+@id	ui.browse_for_a_notebook	ბლოკნოტის მოძიება…
+@id	ui.browse_notebooks_in_folder_or_choose_another_folder	დაათვალიერეთ ბლოკნოტები აქ: {folder}, ან აირჩიეთ სხვა საქაღალდე.
+@id	ui.brush_pen	ფუნჯ-კალამი
+@id	ui.built_with	გამოყენებული ტექნოლოგიები
+@id	ui.bullets	ბურთულები
+@id	ui.cancel	გაუქმება
+@id	ui.cancel_import	იმპორტის გაუქმება
+@id	ui.cannot_open_gridcraft_error	GridCraft-ის გახსნა შეუძლებელია: {error}
+@id	ui.cannot_open_the_table_in_gridcraft_error	ცხრილის GridCraft-ში გახსნა შეუძლებელია: {error}
+@id	ui.cannot_read_the_picture_error	სურათის წაკითხვა შეუძლებელია: {error}
+@id	ui.cannot_save_the_pasted_picture_error	ჩასმული სურათის შენახვა შეუძლებელია: {error}
+@id	ui.cannot_write_name_error	{name} ვერ ჩაიწერა: {error}
+@id	ui.cannot_write_the_drawing_error	ნახატის ჩაწერა შეუძლებელია: {error}
+@id	ui.cannot_write_the_picture_error	სურათის ჩაწერა შეუძლებელია: {error}
+@id	ui.cannot_write_this_page_s_ink	ამ გვერდის მელნის ჩაწერა შეუძლებელია
+@id	ui.choose_a_custom_ink_colour	აირჩიეთ მელნის საკუთარი ფერი
+@id	ui.choose_a_file_to_attach	აირჩიეთ მისამაგრებელი ფაილი
+@id	ui.choose_a_file_to_import	აირჩიეთ ფაილი იმპორტისთვის
+@id	ui.choose_a_local_collection_level_logging_is_off_by_de_5dfbe386e0	აირჩიეთ ლოკალური შეგროვების დონე. გამოშვების ვერსიებში ჟურნალირება ნაგულისხმევად გამორთულია.
+@id	ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f	აირჩიეთ ბლოკნოტი, ბლოკნოტების საქაღალდე ან ცარიელი საქაღალდე ახალი ბლოკნოტისთვის
+@id	ui.choose_a_onenote_notebook_folder	აირჩიეთ OneNote-ის ბლოკნოტის საქაღალდე
+@id	ui.choose_a_pdf_or_office_document_to_print_out	აირჩიეთ PDF ან Office დოკუმენტი ამონაბეჭდის სახით ჩასასმელად
+@id	ui.choose_a_picture	სურათის არჩევა
+@id	ui.choose_a_section_to_see_its_pages	აირჩიეთ სექცია მისი გვერდების სანახავად.
+@id	ui.choose_a_symbol_to_insert_at_the_caret	აირჩიეთ კურსორთან ჩასასმელი სიმბოლო
+@id	ui.choose_how_to_insert_a_picture	აირჩიეთ, როგორ ჩაისვას სურათი
+@id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	აირჩიეთ, რას ჩაიწერს NoteCraft ლოკალურად. ავტომატურად არაფერი იტვირთება.
+@id	ui.chosen_for_this_page	არჩეულია ამ გვერდისთვის
+@id	ui.circle	წრე
+@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	წაიშალოს ტელემეტრიის ყველა ლოკალური სესია და ტელემეტრიის ექსპორტირებული ZIP ფაილები?
+@id	ui.clear_formatting	ფორმატირების გასუფთავება
+@id	ui.clear_formatting_2	ფორმატირების გასუფთავება
+@id	ui.clear_telemetry	ტელემეტრიის გასუფთავება
+@id	ui.click_a_stroke_to_pick_it_up_then_move_stretch_or_delete_it	დაწკაპეთ შტრიხზე მის ასაღებად, შემდეგ გადააადგილეთ, გაწელეთ ან წაშალეთ
+@id	ui.click_in_a_table_first	ჯერ დაწკაპეთ ცხრილში
+@id	ui.click_in_the_page_first	ჯერ დაწკაპეთ გვერდზე
+@id	ui.click_in_the_page_first_then_use_the_ribbon	ჯერ დაწკაპეთ გვერდზე, შემდეგ გამოიყენეთ ლენტი
+@id	ui.click_in_the_table_first	ჯერ დაწკაპეთ ცხრილში
+@id	ui.clipboard	გაცვლის ბუფერი
+@id	ui.close	დახურვა
+@id	ui.close_notebook	ბლოკნოტის დახურვა
+@id	ui.close_the_find_bar_escape	ძებნის ზოლის დახურვა (Escape)
+@id	ui.close_the_source_pane	საწყისი კოდის პანელის დახურვა
+@id	ui.cloud_import_is_not_implemented_yet	ღრუბლიდან იმპორტი ჯერ არ არის რეალიზებული.
+@id	ui.code_2	კოდი
+@id	ui.code_in_one_line	კოდი, ერთ სტრიქონში
+@id	ui.collapse	ჩაკეცვა
+@id	ui.collapse_all	ყველას ჩაკეცვა
+@id	ui.collapse_subpages	ქვეგვერდების ჩაკეცვა
+@id	ui.collapse_the_ribbon_ctrl_f1	ლენტის ჩაკეცვა (Ctrl+F1)
+@id	ui.college	კოლეჯის
+@id	ui.college_ruled	კოლეჯის ხაზები
+@id	ui.colour	ფერი
+@id	ui.colour_hex	{colour} {hex}
+@id	ui.colour_removed	ფერი მოიხსნა
+@id	ui.colour_set_to_colour	დაყენდა ფერი: {colour}
+@id	ui.colours	ფერები
+@id	ui.columns_x_rows_table	ცხრილი {columns} x {rows}
+@id	ui.commonmark_gfm	CommonMark + GFM
+@id	ui.contact	კონტაქტი
+@id	ui.convert	გარდაქმნა
+@id	ui.convert_to_gridcraft_2	GridCraft-ად\nგარდაქმნა
+@id	ui.convert_to_gridcraft_gridcraft_is_not_installed	GridCraft-ად გარდაქმნა: GridCraft დაინსტალირებული არ არის
+@id	ui.copied	დაკოპირდა
+@id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	ფაილს აკოპირებს და ყოველი დაბეჭდილი გვერდისთვის ერთ სურათს სვამს.
+@id	ui.copy	კოპირება
+@id	ui.copy_full_path	სრული გზის კოპირება
+@id	ui.copy_link_to_page	გვერდის ბმულის კოპირება
+@id	ui.copy_the_selection	მონიშნულის კოპირება
+@id	ui.could_not_attach_name_before_rendering_its_pages	{name} ვერ მიმაგრდა მისი გვერდების რენდერამდე
+@id	ui.could_not_attach_name_to_this_page	{name} ამ გვერდზე ვერ მიმაგრდა.
+@id	ui.could_not_complete_the_action_error	მოქმედების დასრულება ვერ მოხერხდა: {error}
+@id	ui.could_not_import_the_notebook_error	ბლოკნოტის იმპორტირება ვერ მოხერხდა: {error}
+@id	ui.could_not_open_the_containing_folder_error	შემცველი საქაღალდის გახსნა ვერ მოხერხდა: {error}
+@id	ui.could_not_open_the_file_error	ფაილის გახსნა ვერ მოხერხდა: {error}
+@id	ui.could_not_repair_the_icon_for_name_error	ხატულის აღდგენა ვერ მოხერხდა ({name}): {error}
+@id	ui.could_not_reset_app_preferences_error	აპლიკაციის პარამეტრების ჩამოყრა ვერ მოხერხდა: {error}
+@id	ui.could_not_restore_the_link_for_name_error	ბმულის აღდგენა ვერ მოხერხდა ({name}): {error}
+@id	ui.could_not_save_the_interface_language_error	ინტერფეისის ენის შენახვა ვერ მოხერხდა: {error}
+@id	ui.could_not_save_the_interface_size_error	ინტერფეისის ზომის შენახვა ვერ მოხერხდა: {error}
+@id	ui.could_not_store_printout_page_page_error	ამონაბეჭდის გვერდის შენახვა ვერ მოხერხდა ({page}): {error}
+@id	ui.count_deleted	{count} · {deleted}
+@id	ui.count_items_colour_colour	ელემენტი: {count}, ფერი: {colour}
+@id	ui.create	შექმნა
+@id	ui.created	შექმნილია
+@id	ui.critical	კრიტიკული
+@id	ui.ctrl_v_pastes_into_the_page	Ctrl+V ჩასვამს გვერდში
+@id	ui.ctrl_y_puts_it_back	Ctrl+Y აბრუნებს მას
+@id	ui.ctrl_z_takes_back_the_last_change	Ctrl+Z აუქმებს ბოლო ცვლილებას
+@id	ui.current_session_id	მიმდინარე სესია: {id}
+@id	ui.custom	მორგებული
+@id	ui.customize_quick_access_toolbar	სწრაფი წვდომის პანელის მორგება
+@id	ui.cut	ამოჭრა
+@id	ui.cut_2	ამოჭრა
+@id	ui.cut_the_selection	მონიშნულის ამოჭრა
+@id	ui.dark	ბნელი
+@id	ui.data	მონაცემები
+@id	ui.date	თარიღი
+@id	ui.date_time_2	თარიღი\nდა დრო
+@id	ui.debug	გამართვა
+@id	ui.decrease_indentation	შეწევის შემცირება
+@id	ui.decrease_indentation_shift_tab	შეწევის შემცირება (Shift+Tab)
+@id	ui.default	ნაგულისხმევი
+@id	ui.default_format	ნაგულისხმევი ფორმატი
+@id	ui.default_format_for_pages_below	ნაგულისხმევი ფორმატი ქვემოთ მყოფი გვერდებისთვის
+@id	ui.definition	განსაზღვრება
+@id	ui.delete	წაშლა
+@id	ui.delete_assets_name_from_this_page_s_folder	წაიშალოს „assets/{name}“ ამ გვერდის საქაღალდიდან?
+@id	ui.delete_columns_2	სვეტების\nწაშლა
+@id	ui.delete_ellipsis	წაშლა...
+@id	ui.delete_file	ფაილის წაშლა
+@id	ui.delete_ink	მელნის წაშლა
+@id	ui.delete_ink_tip	მონიშნული მელნის წაშლა
+@id	ui.delete_notebook	ბლოკნოტის წაშლა
+@id	ui.delete_notebook_2	ბლოკნოტის წაშლა...
+@id	ui.delete_notebook_title_and_everything_inside_it	წაიშალოს ბლოკნოტი „{title}“ და მთელი მისი შიგთავსი?
+@id	ui.delete_permanently	სამუდამოდ წაშლა
+@id	ui.delete_rows_2	სტრიქონების\nწაშლა
+@id	ui.delete_tool	ხელსაწყოს წაშლა
+@id	ui.delete_tool_2	წაშლა: {tool}
+@id	ui.deleted_notebook	ბლოკნოტი წაიშალა
+@id	ui.deleted_notebook_path	ბლოკნოტი წაიშალა: {path}
+@id	ui.deny	უარყოფა
+@id	ui.diagram	სქემა
+@id	ui.diamond	ბრილიანტი
+@id	ui.direction_from_the_words	მიმართულება სიტყვების მიხედვით
+@id	ui.discovering_sections	სექციების მოძიება…
+@id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	ამ სესიაში მსგავს პრობლემებზე დანართებთან დაკავშირებით აღარ გამაფრთხილო
+@id	ui.do_not_warn_about_similar_missing_icons_again_this_session	ამ სესიაში მსგავს დაკარგულ ხატულებზე აღარ გამაფრთხილო
+@id	ui.do_not_warn_again_for_this_file_type_this_session	ამ სესიაში ამ ტიპის ფაილზე აღარ გამაფრთხილო
+@id	ui.dock_to_desktop	სამუშაო მაგიდაზე მიმაგრება
+@id	ui.don_t_show_this_again_in_this_session	ამ სესიაში აღარ მაჩვენო
+@id	ui.don_t_show_this_ever	აღარასოდეს მაჩვენო
+@id	ui.draw	ხატვა
+@id	ui.draw_a_loop_round_ink_to_pick_it_up	მელნის ასაღებად შემოხაზეთ ის მარყუჟით
+@id	ui.draw_here_2	დახატეთ\nაქ
+@id	ui.drawing	ხატვა...
+@id	ui.drawing_saved_count_strokes	ნახატი შენახულია, შტრიხი: {count}
+@id	ui.drawing_tools	ხატვის ხელსაწყოები
+@id	ui.drop_a_file_onto_the_page_to_add_it	ფაილის დასამატებლად ჩააგდეთ ის გვერდზე
+@id	ui.edit	რედაქტირება
+@id	ui.editing	რედაქტირება...
+@id	ui.egui_and_eframe	egui და eframe
+@id	ui.ellipse	ელიფსი
+@id	ui.email	ელფოსტა
+@id	ui.english	ინგლისური
+@id	ui.equation	განტოლება
+@id	ui.equation_name	განტოლება: {name}
+@id	ui.eraser	საშლელი
+@id	ui.error	შეცდომა
+@id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	ყოველი მეხუთე ხაზი ოდნავ მუქია, დათვლის გასაადვილებლად.
+@id	ui.every_line_of_this_page_decides_for_itself	ამ გვერდის ყოველი სტრიქონი თავად წყვეტს
+@id	ui.every_paragraph_decides_for_itself	ყოველი აბზაცი თავად წყვეტს
+@id	ui.expand	გაშლა
+@id	ui.expand_all	ყველას გაშლა
+@id	ui.expand_subpages	ქვეგვერდების გაშლა
+@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ექსპორტირება ქმნის მომხმარებლის მიერ არჩეულ ZIP ფაილს, შემდეგ კი ექსპორტირებული სესიის საქაღალდეს შლის.
+@id	ui.export_current_session_zip	მიმდინარე სესიის ZIP-ის ექსპორტირება
+@id	ui.export_telemetry_zip	ტელემეტრიის ZIP-ის ექსპორტირება
+@id	ui.eyedropper	პიპეტი
+@id	ui.eyedropper_not_built	პიპეტი ჯერ არ არის შექმნილი
+@id	ui.file	ფაილი
+@id	ui.file_attachment_2	ფაილის\nდანართი
+@id	ui.file_options	ფაილის პარამეტრები
+@id	ui.file_printout_2	ფაილის\nამონაბეჭდი
+@id	ui.files	ფაილები
+@id	ui.files_in_this_page	ამ გვერდის ფაილები
+@id	ui.find	ძებნა
+@id	ui.find_in_this_file	ძებნა ამ ფაილში
+@id	ui.find_tags	ტეგების ძებნა
+@id	ui.find_tags_3	ტეგების\nძებნა
+@id	ui.fit_the_page_to_the_available_width	გვერდის ჩატევა ხელმისაწვდომ სიგანეში
+@id	ui.folder_folder	საქაღალდე: {folder}
+@id	ui.follow_the_system_light_or_dark_setting	სისტემის ღია ან ბნელი რეჟიმის მიყოლა
+@id	ui.format	ფორმატი
+@id	ui.format_background_2	ფონის\nფორმატირება
+@id	ui.format_for_this_page	ამ გვერდის ფორმატი
+@id	ui.format_painter	ფორმატის ფუნჯი
+@id	ui.click_in_the_words_whose_formatting_to_copy	დაწკაპეთ სიტყვებზე, რომელთა ფორმატირებაც უნდა დაკოპირდეს
+@id	ui.pick_the_words_to_give_that_formatting	აირჩიეთ სიტყვები, რომლებსაც ეს ფორმატირება მიენიჭება
+@id	ui.format_painter_keeps_painting_until_escape	ფორმატის ფუნჯი მუშაობს Escape-ის დაჭერამდე
+@id	ui.format_painter_put_down	ფორმატის ფუნჯი გამოირთო
+@id	ui.format_painter_tip	კურსორთან არსებული ფორმატირების კოპირება შემდეგ არჩეულ სიტყვებზე. ორმაგი დაწკაპებით ფუნჯი Escape-ის დაჭერამდე იმუშავებს.
+@id	ui.forward	წინ
+@id	ui.forward_to_the_page_after_alt_right	შემდეგ გვერდზე გადასვლა (Alt+Right)
+@id	ui.fountain_pen	ავტოკალამი
+@id	ui.from_camera	კამერიდან
+@id	ui.from_online	ინტერნეტიდან
+@id	ui.full_page	სრული გვერდი
+@id	ui.full_page_view_2	სრული გვერდის\nხედი
+@id	ui.full_path_copied	სრული გზა დაკოპირდა
+@id	ui.give_the_page_the_whole_window	გვერდისთვის მთელი ფანჯრის დათმობა
+@id	ui.gray	ნაცრისფერი
+@id	ui.green	მწვანე
+@id	ui.green_2	მწვანე
+@id	ui.grey	ნაცრისფერი
+@id	ui.gridcraft_is_not_installed	GridCraft დაინსტალირებული არ არის
+@id	ui.help	დახმარება
+@id	ui.hide	დამალვა
+@id	ui.hide_everything_but_the_page	ყველაფრის დამალვა გვერდის გარდა
+@id	ui.hide_page_title	გვერდის სათაურის დამალვა
+@id	ui.hide_the_page_source	გვერდის საწყისი კოდის დამალვა
+@id	ui.hide_the_page_title	გვერდის სათაურის დამალვა
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	ბლოკების გვერდის ბადეზე მიბმა გადაადგილებისა და ზომის შეცვლისას. თავისუფლად განსათავსებლად დააჭირეთ Alt-ს.
+@id	ui.snap_to_grid	ბადეზე მიბმა
+@id	ui.sort_ascending_2	ზრდადი\nსორტირება
+@id	ui.sort_descending_2	კლებადი\nსორტირება
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	სტრიქონების სორტირება კურსორის სვეტის მიხედვით, A-დან Z-მდე და 1-დან 9-მდე. სათაური ზემოთ რჩება.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	სტრიქონების სორტირება კურსორის სვეტის მიხედვით, Z-დან A-მდე და 9-დან 1-მდე. სათაური ზემოთ რჩება.
+@id	ui.the_rows_are_already_in_that_order	სტრიქონები უკვე ამ რიგითაა
+@id	ui.highlight	მარკერი
+@id	ui.highlighter	მარკერი
+@id	ui.history	ისტორია
+@id	ui.home	მთავარი
+@id	ui.html_3	HTML
+@id	ui.html_4	html
+@id	ui.idea_3	იდეა
+@id	ui.images	გამოსახულებები
+@id	ui.immersive_reader	იმერსიული წამკითხველი
+@id	ui.import_file	ფაილის იმპორტირება
+@id	ui.import_from_the_cloud	ღრუბლიდან იმპორტირება
+@id	ui.import_notebook_folder	ბლოკნოტის საქაღალდის იმპორტირება
+@id	ui.important	მნიშვნელოვანი
+@id	ui.importing	იმპორტირება…
+@id	ui.importing_onenote	OneNote-იდან იმპორტირება
+@id	ui.increase_indentation	შეწევის გაზრდა
+@id	ui.increase_indentation_tab	შეწევის გაზრდა (Tab)
+@id	ui.index_of_total_sections	სექცია {index} / {total}
+@id	ui.info	ინფორმაცია
+@id	ui.inherit_notebook_section_or_global_setting	მემკვიდრეობით (ბლოკნოტის, სექციის ან გლობალური პარამეტრი)
+@id	ui.input_mode	შეყვანის რეჟიმი
+@id	ui.insert	ჩასმა
+@id	ui.insert_a_common_symbol	ხშირად გამოყენებული სიმბოლოს ჩასმა
+@id	ui.insert_column_left_2	სვეტის ჩასმა\nმარცხნივ
+@id	ui.insert_column_right_2	სვეტის ჩასმა\nმარჯვნივ
+@id	ui.insert_printout	ამონაბეჭდის ჩასმა
+@id	ui.insert_row_above_2	სტრიქონის ჩასმა\nზემოთ
+@id	ui.insert_row_below_2	სტრიქონის ჩასმა\nქვემოთ
+@id	ui.insert_space_2	სივრცის\nჩასმა
+@id	ui.insert_symbol	სიმბოლოს ჩასმა
+@id	ui.insert_table_not_built	ცხრილის ჩასმა... (არ არის შექმნილი)
+@id	ui.insert_the_picture	სურათის ჩასმა
+@id	ui.insert_the_recording	ჩანაწერის ჩასმა
+@id	ui.insert_the_video	ვიდეოს ჩასმა
+@id	ui.inserted_name_and_count_printout_pages	ჩაისვა {name} და ამონაბეჭდის გვერდი: {count}
+@id	ui.interface_language	ინტერფეისის ენა
+@id	ui.interface_language_language	ინტერფეისის ენა: {language}
+@id	ui.interface_size	ინტერფეისის ზომა
+@id	ui.interface_size_hint	ამ ეკრანზე ადიდებს ან აპატარავებს ლენტს, მენიუებსა და გვერდს.
+@id	ui.interface_size_percent	{percent}%
+@id	ui.issues_the_roadmap_and_the_documentation_are_all_the_2beb6e100f	შეცდომების შეტყობინებები, გეგმა და დოკუმენტაცია სულ იქ არის. NoteCraft-ში არაფერი უკავშირდება მას ან სხვა რომელიმე სერვისს თავისით.
+@id	ui.it_is_listed_so_the_page_s_folder_is_not_a_secret	ის სიაშია, რადგან გვერდის საქაღალდე საიდუმლო არ არის.
+@id	ui.italic	დახრილი
+@id	ui.italic_ctrl_i	დახრილი (Ctrl+I)
+@id	ui.json	JSON
+@id	ui.justification_goes_on_a_paragraph_of_text	სწორება ტექსტის აბზაცს ენიჭება
+@id	ui.keep_this_window_above_the_others	ამ ფანჯრის სხვა ფანჯრების ზემოთ შენარჩუნება
+@id	ui.kept_the_original_drawing_file_path	ამ გვერდის ნახატის ფაილი შეიცავდა ხაზებს, რომელთა რედაქტირებაც NoteCraft-ს არ შეუძლია. ფაილი თავდაპირველი სახით შენახულია აქ: {path}.
+@id	ui.label	იარლიყი
+@id	ui.label_not_built_yet	{label}: ჯერ არ არის შექმნილი
+@id	ui.label_nothing_to_action	{label}: სამოქმედო არაფერია ({action})
+@id	ui.language_click_to_change_it	{language}. შესაცვლელად დაწკაპეთ.
+@id	ui.large	დიდი
+@id	ui.large_squares	დიდი უჯრები
+@id	ui.laser_pointer	ლაზერული მაჩვენებელი
+@id	ui.lasso_select	ლასოთი\nმონიშვნა
+@id	ui.layout	განლაგება
+@id	ui.leave_it	დატოვება ისე
+@id	ui.left_to_right	მარცხნიდან მარჯვნივ
+@id	ui.level	დონე:
+@id	ui.licence	ლიცენზია
+@id	ui.light	ღია
+@id	ui.light_or_dark_and_the_accent_colour	ღია ან ბნელი რეჟიმი და აქცენტის ფერი
+@id	ui.line	ხაზი
+@id	ui.lines_or_squares_behind_the_page_as_on_paper	ხაზები ან უჯრები გვერდის ფონზე, როგორც ქაღალდზე
+@id	ui.link	ბმული
+@id	ui.link_to_the_file_where_it_is	ბმული ფაილზე მის ადგილას
+@id	ui.link_to_title_copied	„{title}“-ის ბმული დაკოპირდა
+@id	ui.linked_name_where_it_is_the_file_was_not_copied	{name} დაკავშირდა თავის ადგილას; ფაილი არ დაკოპირებულა
+@id	ui.links	ბმულები
+@id	ui.live_captions	ცოცხალი სუბტიტრები
+@id	ui.local_collection_level	ლოკალური შეგროვების დონე
+@id	ui.local_diagnostics	ლოკალური დიაგნოსტიკა
+@id	ui.local_diagnostics_and_usage	ლოკალური დიაგნოსტიკა და გამოყენება
+@id	ui.logging_folder_folder	ჟურნალის საქაღალდე: {folder}
+@id	ui.logs_and_telemetry_stay_on_this_device_notecraft_doe_87b8387dee	ჟურნალები და ტელემეტრია ამ მოწყობილობაზე რჩება. NoteCraft მათ ავტომატურად არ აგზავნის.
+@id	ui.magenta	მეწამული
+@id	ui.make_subpage	ქვეგვერდად გადაქცევა
+@id	ui.make_the_page_larger	გვერდის გადიდება
+@id	ui.make_the_page_smaller	გვერდის დაპატარავება
+@id	ui.making_a_printout_of_name	ამონაბეჭდის შექმნა: {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	ამონაბეჭდის შექმნა: {name}, გვერდი {done} / {total}
+@id	ui.markdown	Markdown
+@id	ui.match_case	რეგისტრის გათვალისწინება
+@id	ui.math	მათემატიკა
+@id	ui.maximize	გაშლა
+@id	ui.md_2	md
+@id	ui.media	მედია
+@id	ui.medium	საშუალო
+@id	ui.medium_squares	საშუალო უჯრები
+@id	ui.meeting_details	შეხვედრის დეტალები
+@id	ui.meeting_details_3	შეხვედრის\nდეტალები
+@id	ui.meetings	შეხვედრები
+@id	ui.merge	შერწყმა
+@id	ui.mermaid	Mermaid
+@id	ui.mint	პიტნისფერი
+@id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT ან Apache-2.0, თქვენი არჩევით. კოალას გამოსახულებაზე ეს არ ვრცელდება; იხილეთ ATTRIBUTION.md.
+@id	ui.mode	რეჟიმი
+@id	ui.modify_tool	ხელსაწყოს შეცვლა
+@id	ui.more	მეტი...
+@id	ui.more_2	მეტი
+@id	ui.more_colours	სხვა ფერები...
+@id	ui.more_styles	სხვა სტილები
+@id	ui.more_tags	სხვა ტეგები
+@id	ui.move_down	ჩამოწევა
+@id	ui.move_left	მარცხნივ გადატანა
+@id	ui.move_right	მარჯვნივ გადატანა
+@id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	გადავიტანოთ „{title}“ და მთელი მისი შიგთავსი ({n} ელემენტი) ამ ბლოკნოტის ნაგვის ყუთში?|გადავიტანოთ „{title}“ და მთელი მისი შიგთავსი ({n} ელემენტი) ამ ბლოკნოტის ნაგვის ყუთში?
+@id	ui.move_to_recycle_bin	ნაგვის ყუთში გადატანა
+@id	ui.move_up	აწევა
+@id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	ამ გვერდის ძველი ნახატიდან გვერდზე გადავიდა შტრიხი: {moved}
+@id	ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef	გვერდზე გადავიდა შტრიხი: {moved}; ძველი ნახატის ფაილების წაშლა ვერ მოხერხდა: {left}
+@id	ui.moved_to_the_notebook_recycle_bin	გადავიდა ბლოკნოტის ნაგვის ყუთში
+@id	ui.n_item_n_items	{n} ელემენტი|{n} ელემენტი
+@id	ui.n_notebook_n_notebooks	{n} ბლოკნოტი|{n} ბლოკნოტი
+@id	ui.n_notebook_opened_n_notebooks_opened	გაიხსნა {n} ბლოკნოტი|გაიხსნა {n} ბლოკნოტი
+@id	ui.n_stroke_n_strokes	{n} შტრიხი|{n} შტრიხი
+@id	ui.name_2	სახელი
+@id	ui.name_is_not_built_yet_see_the_roadmap_for_what_is_coming	{name} ჯერ არ არის შექმნილი. დაგეგმილი ფუნქციები იხილეთ გეგმაში.
+@id	ui.name_is_now_a_file_in_this_page_s_folder	{name} ახლა ამ გვერდის საქაღალდეში არსებული ფაილია
+@id	ui.name_is_open_in_gridcraft	{name} გახსნილია GridCraft-ში
+@id	ui.name_not_used_by_the_page	{name}: გვერდი არ იყენებს
+@id	ui.narrow	ვიწრო
+@id	ui.narrow_ruled	ვიწრო ხაზები
+@id	ui.new_gridcraft_spreadsheet	ახალი GridCraft ელცხრილი
+@id	ui.new_gridcraft_spreadsheet_not_installed	ახალი GridCraft ელცხრილი (დაინსტალირებული არ არის)
+@id	ui.new_notebook	ახალი ბლოკნოტი
+@id	ui.new_notebook_2	ახალი ბლოკნოტი...
+@id	ui.new_page	ახალი გვერდი
+@id	ui.new_section_button	+ ახალი სექცია
+@id	ui.new_page_button	+ ახალი გვერდი
+@id	ui.new_page_2	ახალი გვერდი...
+@id	ui.new_page_cmd_n	ახალი გვერდი (Cmd+N)
+@id	ui.new_page_ctrl_n	ახალი გვერდი (Ctrl+N)
+@id	ui.new_pages	ახალი გვერდები:
+@id	ui.new_pages_use_format_unless_the_notebook_or_section_2678c9f7e6	ახალი გვერდები იყენებს ფორმატს {format}, თუ ბლოკნოტი ან სექცია სხვას არ ითხოვს
+@id	ui.new_quick_note	ახალი სწრაფი შენიშვნა
+@id	ui.new_window	ახალი ფანჯარა
+@id	ui.next	შემდეგი
+@id	ui.next_match_enter_f3	შემდეგი დამთხვევა (Enter, F3)
+@id	ui.no	არა
+@id	ui.no_colour	ფერის გარეშე
+@id	ui.no_generated_preview_icon_is_available	გენერირებული გადახედვის ხატულა მიუწვდომელია.
+@id	ui.no_lines_behind_the_page	გვერდის ფონზე ხაზების გარეშე
+@id	ui.no_name_beside_this_page_hand_the_table_over_first	ამ გვერდთან {name} არ არის: ჯერ ცხრილი გადაეცით
+@id	ui.no_notebooks_yet_use_new_notebook	ბლოკნოტები ჯერ არ არის. გამოიყენეთ „ახალი ბლოკნოტი“.
+@id	ui.no_pages_in_this_section_yet	ამ სექციაში გვერდები ჯერ არ არის.
+@id	ui.no_pages_match	შესაბამისი გვერდი არ არის.
+@id	ui.no_saved_versions_yet_notecraft_keeps_a_copy_when_th_aa2e25acad	შენახული ვერსიები ჯერ არ არის. გვერდის შეცვლისას NoteCraft ასლს ინახავს.
+@id	ui.none	არცერთი
+@id	ui.normal_view	ჩვეულებრივი\nხედი
+@id	ui.not_built	არ არის შექმნილი
+@id	ui.not_built_2	არ არის შექმნილი
+@id	ui.not_built_yet	ჯერ არ არის შექმნილი
+@id	ui.not_drawn_why	არ დაიხატა: {why}
+@id	ui.not_used_by_the_page	გვერდი არ იყენებს
+@id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	შენიშვნები და მათი ორგანიზება სუფთა Rust-ზე. თქვენი შენიშვნები ჩვეულებრივი საქაღალდეები და ფაილებია.
+@id	ui.notebook	ბლოკნოტი
+@id	ui.notebook_closed_its_files_are_still_on_disk	ბლოკნოტი დაიხურა; მისი ფაილები დისკზე რჩება
+@id	ui.notebook_created	ბლოკნოტი შეიქმნა
+@id	ui.notebook_information	ბლოკნოტის ინფორმაცია
+@id	ui.notebook_recycle_bin_2	ბლოკნოტის ნაგვის ყუთი
+@id	ui.notebook_recycle_bin_3	ბლოკნოტის\nნაგვის ყუთი
+@id	ui.notebooks_2	ბლოკნოტები
+@id	ui.save_the_page_before_locking_it	ჩაკეტვამდე შეინახეთ გვერდი
+@id	ui.page_is_read_only	ეს გვერდი ჩაკეტილია მხოლოდ წასაკითხად
+@id	ui.lock_read_only	მხოლოდ წასაკითხად ჩაკეტვა
+@id	ui.unlock_read_only	განბლოკვა
+@id	ui.page_locked_read_only	გვერდი ჩაიკეტა მხოლოდ წასაკითხად
+@id	ui.page_unlocked	გვერდი განიბლოკა
+@id	ui.page_unlocked_reopen_to_edit	გვერდი განიბლოკა. რედაქტირებისთვის ხელახლა გახსენით.
+@id	ui.notebook_details	ბლოკნოტის დეტალები
+@id	ui.notebooks_and_pages_in_their_own_columns	ბლოკნოტები და გვერდები ცალკე სვეტებში
+@id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	ბლოკნოტები და სექციები ერთ სვეტში, გვერდები შემდეგში
+@id	ui.notebooks_folder_folder	ბლოკნოტების საქაღალდე: {folder}
+@id	ui.notebooks_items_folder	{notebooks} · {items} | {folder}
+@id	ui.notebooks_you_open_will_appear_here	აქ გამოჩნდება თქვენ მიერ გახსნილი ბლოკნოტები.
+@id	ui.notecraft	NoteCraft
+@id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft-მა იპოვა დანართი, რომელსაც ეს გვერდი არ მიმართავს:
+@id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft-მა იპოვა დანართი გენერირებული ხატულის გარეშე:
+@id	ui.notecraft_ruled	NoteCraft-ის ხაზები
+@id	ui.notecraft_squares	NoteCraft-ის უჯრები
+@id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	შენიშვნები ჩვეულებრივ საქაღალდეებში. დასაწყებად გახსენით გვერდი ან შექმენით ბლოკნოტი.
+@id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	{path} ცარიელია: ბმული მიუთითებს გვერდზე ან ფაილზე, რომელიც იქ არ არის
+@id	ui.nothing_here_can_show_this_kind_of_file	აქ ვერაფერი აჩვენებს ამ ტიპის ფაილს.
+@id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	არაფერი კოპირდება. ფაილის გადატანისას ბმული გაწყდება.
+@id	ui.nothing_to_redo	ხელახლა შესასრულებელი არაფერია
+@id	ui.nothing_to_undo	დასაბრუნებელი არაფერია
+@id	ui.numbering	დანომვრა
+@id	ui.off	გამორთული
+@id	ui.off_2	გამორთული
+@id	ui.office_document	Office დოკუმენტი
+@id	ui.office_text_inspection	Office-ის ტექსტის შემოწმება
+@id	ui.ok	OK
+@id	ui.one_tree_of_notebooks	ბლოკნოტების ერთი ხე
+@id	ui.only_a_list_item_can_be_indented	შეწევა მხოლოდ სიის ელემენტს შეიძლება
+@id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	გახსენით მხოლოდ მაშინ, თუ ენდობით ფაილს და მის შემქმნელს.
+@id	ui.open	გახსნა
+@id	ui.open_a_folder	საქაღალდის გახსნა...
+@id	ui.open_a_notebook	ბლოკნოტის გახსნა
+@id	ui.open_a_page_first	ჯერ გახსენით გვერდი
+@id	ui.open_a_page_first_then_drop_files_onto_it	ჯერ გახსენით გვერდი, შემდეგ ჩააგდეთ მასზე ფაილები.
+@id	ui.open_attachment	დანართის გახსნა
+@id	ui.open_every_level	ყველა დონის გაშლა
+@id	ui.open_folder	საქაღალდის გახსნა
+@id	ui.open_in_folder	საქაღალდეში გახსნა
+@id	ui.open_name	გახსნა: {name}
+@id	ui.open_telemetry_folder	ტელემეტრიის საქაღალდის გახსნა
+@id	ui.open_the_artcraft_discord	ArtCraft-ის Discord-ის გახსნა
+@id	ui.open_this_notebook	ამ ბლოკნოტის გახსნა
+@id	ui.open_using_shell	გარსით გახსნა
+@id	ui.open_with_associated_app	დაკავშირებული აპლიკაციით გახსნა
+@id	ui.opened	გაიხსნა
+@id	ui.opened_path	გაიხსნა: {path}
+@id	ui.opened_path_it_has_no_pages_yet	გაიხსნა: {path}; მასში გვერდები ჯერ არ არის
+@id	ui.opened_the_containing_folder	შემცველი საქაღალდე გაიხსნა
+@id	ui.opened_url_in_the_browser	{url} გაიხსნა ბრაუზერში
+@id	ui.opened_using_the_associated_application	გაიხსნა დაკავშირებული აპლიკაციით
+@id	ui.opening_path	იხსნება: {path}
+@id	ui.options	პარამეტრები
+@id	ui.orange	ნარინჯისფერი
+@id	ui.page	გვერდი
+@id	ui.page_colour	გვერდის ფერი
+@id	ui.page_direction_from_the_words	გვერდის მიმართულება სიტყვების მიხედვით
+@id	ui.page_format	გვერდის ფორმატი
+@id	ui.page_left_to_right	გვერდი მარცხნიდან მარჯვნივ
+@id	ui.page_right_to_left	გვერდი მარჯვნიდან მარცხნივ
+@id	ui.page_setup	გვერდის პარამეტრები
+@id	ui.page_source	გვერდის საწყისი კოდი
+@id	ui.page_versions_2	გვერდის ვერსიები
+@id	ui.page_versions_4	გვერდის\nვერსიები
+@id	ui.page_width	გვერდის სიგანე
+@id	ui.pages	გვერდები
+@id	ui.paper_behind_the_page	{paper} გვერდის ფონზე
+@id	ui.paper_size	ფურცლის ზომა
+@id	ui.para	აბზ.
+@id	ui.paragraph_direction_from_the_words	აბზაცის მიმართულება სიტყვების მიხედვით
+@id	ui.paragraph_left_to_right	აბზაცი მარცხნიდან მარჯვნივ
+@id	ui.paragraph_right_to_left	აბზაცი მარჯვნიდან მარცხნივ
+@id	ui.paragraph_selected	აბზაცი მონიშნულია
+@id	ui.paste	ჩასმა
+@id	ui.pasted	ჩაისვა
+@id	ui.pasted_a_picture_width_by_height	ჩაისვა სურათი, {width} x {height}
+@id	ui.pasted_formatted_content	ჩაისვა ფორმატირებული შიგთავსი
+@id	ui.path_opened_as_an_empty_notebook	{path} გაიხსნა ცარიელ ბლოკნოტად
+@id	ui.pdf_and_office_documents	PDF და Office დოკუმენტები
+@id	ui.pdf_document	PDF დოკუმენტი
+@id	ui.pdf_text_inspection	PDF-ის ტექსტის შემოწმება
+@id	ui.pen	კალამი
+@id	ui.pencil	ფანქარი
+@id	ui.permanently_delete	წაიშალოს სამუდამოდ?
+@id	ui.permanently_delete_title_and_everything_inside_it	წაიშალოს სამუდამოდ „{title}“ და მთელი მისი შიგთავსი?
+@id	ui.permanently_deleted	სამუდამოდ წაიშალა
+@id	ui.phone_number	ტელეფონის ნომერი
+@id	ui.pick_a_pdf_or_office_document_and_insert_its_pages_as_pictures	PDF ან Office დოკუმენტის არჩევა და მისი გვერდების სურათებად ჩასმა
+@id	ui.pick_the_caret_s_column	კურსორის სვეტის მონიშვნა
+@id	ui.pick_the_caret_s_row	კურსორის სტრიქონის მონიშვნა
+@id	ui.pick_the_whole_table	მთელი ცხრილის მონიშვნა
+@id	ui.picture_from_a_file	სურათი ფაილიდან
+@id	ui.pictures	სურათები
+@id	ui.plain	უბრალო
+@id	ui.plain_text	უბრალო ტექსტი
+@id	ui.pressure_sensitivity_now_of_100	დაწოლის მგრძნობელობა: {now} / 100
+@id	ui.pressure_sensitivity_tip	რამდენად ადვილად პასუხობს კალამი დაწოლას: მაღალ მნიშვნელობაზე მსუბუქი ხელი მეტ მელანს ტოვებს
+@id	ui.pressure_sensitivity_unavailable	დაწოლის მგრძნობელობა მიუწვდომელია
+@id	ui.pressure_unavailable_tip_linux	ამ ფანჯარას კალმის დაწოლის მონაცემები ჯერ არ მიუღია. Linux-ზე გამოიყენეთ დაწოლის მხარდაჭერის მქონე გრაფიკული პლანშეტი Wayland სესიაში.
+@id	ui.pressure_unavailable_tip_other	ამ ფანჯარას კალმის დაწოლის მონაცემები ჯერ არ მიუღია. გამოიყენეთ დაწოლის მხარდაჭერის მქონე კალამი.
+@id	ui.pressure_unavailable_tip_windows	ამ ფანჯარას კალმის დაწოლის მონაცემები ჯერ არ მიუღია. გამოიყენეთ დაწოლის მხარდაჭერის მქონე კალამი და ჩართეთ Windows Ink.
+@id	ui.previous	წინა
+@id	ui.previous_match_shift_enter	წინა დამთხვევა (Shift+Enter)
+@id	ui.printout_is_available_for_pdf_and_office_documents	ამონაბეჭდი ხელმისაწვდომია PDF და Office დოკუმენტებისთვის.
+@id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	კონფიდენციალურობა ჩვენი მთავარი პრიორიტეტია. ყველა ჟურნალი და ტელემეტრია ამ მოწყობილობაზე რჩება. NoteCraft მათ ავტომატურად არასოდეს აგზავნის.
+@id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	კონფიდენციალურობა ჩვენი მთავარი პრიორიტეტია. ჟურნალები და ტელემეტრია ამ მოწყობილობაზე რჩება. NoteCraft მათ ჩვენთან არ აგზავნის.
+@id	ui.promote_subpage	ქვეგვერდის დაწინაურება
+@id	ui.purple	იისფერი
+@id	ui.put_a_sheet_to_draw_on_into_the_page	გვერდში სახატავი ფურცლის ჩასმა
+@id	ui.put_another_tool_on_the_rack	თაროზე კიდევ ერთი ხელსაწყოს დამატება
+@id	ui.put_the_pointer_back_to_the_words_and_the_caret	მაჩვენებლის დაბრუნება სიტყვებსა და კურსორზე
+@id	ui.put_what_the_spreadsheet_holds_back_into_this_table	ელცხრილის შიგთავსის დაბრუნება ამ ცხრილში
+@id	ui.question	კითხვა
+@id	ui.quote_2	ციტატა
+@id	ui.quote_this_paragraph	ამ აბზაცის ციტირება
+@id	ui.read_back_from_it_2	მისგან\nწაკითხვა
+@id	ui.read_back_rows_rows_and_columns_columns	წაკითხულია სტრიქონი: {rows}, სვეტი: {columns}
+@id	ui.read_only	მხოლოდ წასაკითხი
+@id	ui.ready_2	მზადაა
+@id	ui.recently_opened	ბოლოს გახსნილი
+@id	ui.recording	ჩაწერა
+@id	ui.rectangle	მართკუთხედი
+@id	ui.red	წითელი
+@id	ui.red_2	წითელი
+@id	ui.redo	ხელახლა შესრულება
+@id	ui.redo_ctrl_y	ხელახლა შესრულება (Ctrl+Y)
+@id	ui.remember_for_later	მოგვიანებით დამახსოვრება
+@id	ui.remove_from_list	სიიდან ამოშლა
+@id	ui.remove_this_tool_from_the_rack	ამ ხელსაწყოს თაროდან მოხსნა
+@id	ui.removed_notebook_from_the_known_notebooks_list	ბლოკნოტი ამოიშალა ცნობილი ბლოკნოტების სიიდან
+@id	ui.rename	სახელის შეცვლა
+@id	ui.rename_ellipsis	სახელის შეცვლა...
+@id	ui.it_is_in_place_now	ახლა ის აქ არის: {place}
+@id	ui.move_or_copy_title_to	„{title}“-ის გადატანა ან კოპირება აქ:
+@id	ui.moved	გადავიდა
+@id	ui.move	გადატანა
+@id	ui.move_or_copy	გადატანა ან კოპირება
+@id	ui.move_or_copy_ellipsis	გადატანა ან კოპირება...
+@id	ui.renamed	სახელი შეიცვალა
+@id	ui.rendered_svg_preview	SVG-ის რენდერირებული გადახედვა
+@id	ui.repair_icon	ხატულის აღდგენა
+@id	ui.repaired_the_attachment_icon_for_name	დანართის ხატულა აღდგა: {name}
+@id	ui.replay	ხელახლა დაკვრა
+@id	ui.reset_app_preferences	აპლიკაციის პარამეტრების ჩამოყრა
+@id	ui.reset_app_preferences_2	აპლიკაციის პარამეტრების ჩამოყრა…
+@id	ui.reset_notecraft_s_saved_preferences_to_their_built_in_defaults	ჩამოიყაროს NoteCraft-ის შენახული პარამეტრები ჩაშენებულ ნაგულისხმევ მნიშვნელობებზე?
+@id	ui.reset_preferences	პარამეტრების ჩამოყრა
+@id	ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb	თემების, განლაგების, ლენტის არჩევანისა და NoteCraft-ის სხვა შენახული პარამეტრების ნაგულისხმევ მნიშვნელობებზე ჩამოყრა.
+@id	ui.restore	აღდგენა
+@id	ui.restore_pages_sections_and_groups_removed_from_this_notebook	ამ ბლოკნოტიდან წაშლილი გვერდების, სექციებისა და ჯგუფების აღდგენა
+@id	ui.restored_the_saved_page_version	გვერდის შენახული ვერსია აღდგა
+@id	ui.restored_to_the_original_location	აღდგა თავდაპირველ ადგილას
+@id	ui.right_to_left	მარჯვნიდან მარცხნივ
+@id	ui.rounded	მომრგვალებული
+@id	ui.rub_out_whatever_the_pointer_passes_over	ყველაფრის წაშლა, რაზეც მაჩვენებელი გადაივლის
+@id	ui.rule_line_colour_not_built	ხაზების ფერი (არ არის შექმნილი)
+@id	ui.ruled	ხაზებიანი
+@id	ui.save_picture_as	სურათის შენახვა როგორც...
+@id	ui.take_out_of_box	ბლოკიდან ამოღება
+@id	ui.save_picture_2	სურათის\nშენახვა
+@id	ui.saved	შენახულია
+@id	ui.saved_copies_of_this_page	ამ გვერდის შენახული ასლები
+@id	ui.saved_picture_as_path	სურათი შენახულია როგორც: {path}
+@id	ui.saved_the_drawing_as_a_picture_path	ნახატი შენახულია სურათად: {path}
+@id	ui.saved_time	შენახულია {time}
+@id	ui.saving	შენახვა...
+@id	ui.search	ძიება
+@id	ui.search_all_pages	ძიება ყველა გვერდზე
+@id	ui.section	სექცია
+@id	ui.section_group	სექციების ჯგუფი
+@id	ui.see_and_restore_saved_copies_of_this_page	ამ გვერდის შენახული ასლების ნახვა და აღდგენა
+@id	ui.select	მონიშვნა
+@id	ui.select_columns_2	სვეტების\nმონიშვნა
+@id	ui.select_rows_2	სტრიქონების\nმონიშვნა
+@id	ui.select_some_words_first	ჯერ მონიშნეთ რამდენიმე სიტყვა
+@id	ui.select_table_2	ცხრილის\nმონიშვნა
+@id	ui.selected_text_next_typing	მონიშნული ტექსტი / შემდეგი აკრეფა
+@id	ui.selection	მონიშნული
+@id	ui.send_page	გვერდის გაგზავნა
+@id	ui.send_page_3	გვერდის\nგაგზავნა
+@id	ui.separate_pages	ცალკე გვერდები
+@id	ui.session_id_id	სესიის ID: {id}
+@id	ui.set_the_direction_of_selected_text_or_the_text_typed_next	მონიშნული ტექსტის ან შემდეგ აკრეფილი ტექსტის მიმართულების დაყენება
+@id	ui.shape	ფიგურა
+@id	ui.shape_drag_on_the_page_to_draw_one	{shape}: ერთის დასახატად გადაათრიეთ გვერდზე
+@id	ui.shapes	ფიგურები
+@id	ui.show	ჩვენება
+@id	ui.show_notebooks_folder	ბლოკნოტების საქაღალდის ჩვენება
+@id	ui.show_or_hide_the_notebooks_column	ბლოკნოტების სვეტის ჩვენება ან დამალვა
+@id	ui.show_the_code	კოდის ჩვენება
+@id	ui.show_the_notebooks_again	ბლოკნოტების ხელახლა ჩვენება
+@id	ui.show_the_notebooks_folder	ბლოკნოტების საქაღალდის ჩვენება
+@id	ui.show_the_page_at_100	გვერდის ჩვენება 100%-ზე
+@id	ui.show_the_page_source	გვერდის საწყისი კოდის ჩვენება
+@id	ui.show_the_ribbon_ctrl_f1	ლენტის ჩვენება (Ctrl+F1)
+@id	ui.show_the_strokes	შტრიხების ჩვენება
+@id	ui.size_kb	{size} KB
+@id	ui.size_pt	{size} პტ
+@id	ui.small	პატარა
+@id	ui.small_squares	პატარა უჯრები
+@id	ui.source	წყარო
+@id	ui.split	დაყოფა
+@id	ui.spreadsheet	ელცხრილი
+@id	ui.square	კვადრატი
+@id	ui.squares	უჯრები
+@id	ui.standard	სტანდარტული
+@id	ui.standard_ruled	სტანდარტული ხაზები
+@id	ui.star	ვარსკვლავი
+@id	ui.stencils	ტრაფარეტები
+@id	ui.strike_through	გადახაზვა
+@id	ui.strikethrough	გადახაზული
+@id	ui.styles	სტილები
+@id	ui.styles_2	სტილები
+@id	ui.svg_source	SVG-ის საწყისი კოდი
+@id	ui.symbol	სიმბოლო
+@id	ui.symbols	სიმბოლოები
+@id	ui.table_3	ცხრილი
+@id	ui.tables	ცხრილები
+@id	ui.tabs_layout	ჩანართებიანი განლაგება
+@id	ui.tag_tag	ტეგი: {tag}
+@id	ui.tags	ტეგები
+@id	ui.take_the_caret_s_column_out	კურსორის სვეტის ამოღება
+@id	ui.take_the_caret_s_row_out	კურსორის სტრიქონის ამოღება
+@id	ui.take_the_last_stroke_back	ბოლო შტრიხის დაბრუნება
+@id	ui.take_the_marks_off	ფორმატირების გასუფთავება
+@id	ui.teal_2	ზღვისფერი
+@id	ui.text	ტექსტი
+@id	ui.text_122	█
+@id	ui.text_74	{} {}
+@id	ui.text_run_direction	ტექსტის ფრაგმენტის მიმართულება
+@id	ui.thank_you_for_trying_notecraft	გმადლობთ, რომ NoteCraft-ს ცდით!
+@id	ui.that_file_has_nothing_in_it_to_put_back	ამ ფაილში დასაბრუნებელი არაფერია
+@id	ui.that_file_is_not_in_this_page_s_folder	ეს ფაილი ამ გვერდის საქაღალდეში არ არის
+@id	ui.that_is_not_something_a_page_can_hold	ეს ისეთი რამ არ არის, რასაც გვერდი დაიტევს
+@id	ui.that_link_points_outside_the_notebooks_folder_so_it_3a37bd9b91	ეს ბმული ბლოკნოტების საქაღალდის გარეთ მიუთითებს, ამიტომ მასზე გადასვლა არ მოხდა
+@id	ui.that_page_is_not_in_a_notebook_that_is_open	ეს გვერდი არ არის გახსნილ ბლოკნოტში
+@id	ui.the_attachment_returned_an_invalid_page_link	დანართმა გვერდის არასწორი ბმული დააბრუნა
+@id	ui.the_built_in_default	ჩაშენებული ნაგულისხმევი
+@id	ui.the_code	კოდი
+@id	ui.the_diagnostics_folder_could_not_be_created_error	დიაგნოსტიკის საქაღალდის შექმნა ვერ მოხერხდა: {error}
+@id	ui.the_file_could_not_be_opened_error	ფაილის გახსნა ვერ მოხერხდა: {error}
+@id	ui.the_file_is_gone	ფაილი აღარ არსებობს
+@id	ui.the_file_is_removed_from_disk_undo_does_not_bring_a_file_back	ფაილი დისკიდან იშლება. დაბრუნება ფაილს ვერ აღადგენს.
+@id	ui.the_file_is_safe_notecraft_can_append_a_link_to_it_a_c31b3d9716	ფაილი უსაფრთხოდაა. NoteCraft-ს შეუძლია გვერდის ბოლოს მისი ბმული დაამატოს.
+@id	ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0	ფაილი არ მიმაგრდა: მიმაგრების ბრძანებამ მოულოდნელი შედეგი დააბრუნა.
+@id	ui.the_folder_could_not_be_opened_error	საქაღალდის გახსნა ვერ მოხერხდა: {error}
+@id	ui.the_format_is_set_when_the_page_is_created	ფორმატი გვერდის შექმნისას დგინდება
+@id	ui.the_global_setting	გლობალური პარამეტრი
+@id	ui.the_last_tool_stays_on_the_rack	ბოლო ხელსაწყო თაროზე რჩება
+@id	ui.the_notebook_could_not_be_deleted_error	ბლოკნოტის წაშლა ვერ მოხერხდა: {error}
+@id	ui.the_notebook_or_section_setting	ბლოკნოტის ან სექციის პარამეტრი
+@id	ui.the_original_file_is_still_safe_notecraft_can_regene_f10ded524a	თავდაპირველი ფაილი ისევ უსაფრთხოდაა. NoteCraft-ს შეუძლია მის გვერდით ხატულა ხელახლა შექმნას.
+@id	ui.the_page_beside_the_notebooks	გვერდი ბლოკნოტების გვერდით
+@id	ui.the_page_is_colour	გვერდის ფერი: {colour}
+@id	ui.the_page_is_the_theme_s_own_colour	გვერდს თემის საკუთარი ფერი აქვს
+@id	ui.the_page_source_beside_the_page	გვერდის საწყისი კოდი, გვერდის გვერდით
+@id	ui.the_paper_and_colour_apply_to_this_page_only	ფურცელი და ფერი მხოლოდ ამ გვერდზე ვრცელდება.
+@id	ui.the_theme_could_not_be_saved_error	თემის შენახვა ვერ მოხერხდა: {error}
+@id	ui.the_time_now	მიმდინარე დრო
+@id	ui.the_welcome_notebook	მისასალმებელი ბლოკნოტი
+@id	ui.the_whole_page_reads_left_to_right	მთელი გვერდი იკითხება მარცხნიდან მარჯვნივ
+@id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	მთელი გვერდი იკითხება მარჯვნიდან მარცხნივ (არაბული, ივრითი)
+@id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	ფანჯარა, დახატული GPU-ზე. ხატულები კოდით იხატება. ლოგო ერთადერთი სურათია.
+@id	ui.theme	თემა
+@id	ui.theme_theme	თემა {theme}
+@id	ui.theme_theme_2	თემა: {theme}
+@id	ui.theme_theme_click_to_change_it	თემა: {theme}. შესაცვლელად დაწკაპეთ.
+@id	ui.there_are_no_notebooks_yet_new_starts_one	ბლოკნოტები ჯერ არ არის. ახალს „ახალი“ შექმნის.
+@id	ui.there_is_no_drawing_on_this_page	ამ გვერდზე ნახატი არ არის
+@id	ui.there_is_no_earlier_page	უფრო ადრეული გვერდი არ არის
+@id	ui.there_is_no_later_page	უფრო გვიანდელი გვერდი არ არის
+@id	ui.there_is_no_room_on_the_rack_for_another_tool	თაროზე კიდევ ერთი ხელსაწყოსთვის ადგილი აღარ არის
+@id	ui.there_is_no_stroke_to_take_back	დასაბრუნებელი შტრიხი არ არის
+@id	ui.there_is_nothing_on_the_clipboard_to_paste	გაცვლის ბუფერში ჩასასმელი არაფერია
+@id	ui.thickness	სისქე
+@id	ui.this_cannot_be_undone	ამის დაბრუნება შეუძლებელია.
+@id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	ამის ნაგვის ყუთში გადატანა ვერ მოხერხდა. არაფერი წაშლილა.
+@id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	ეს ბლოკნოტებსა და გვერდებს არ შლის. მისი დაბრუნება შეუძლებელია.
+@id	ui.this_file_will_be_opened_by_its_associated_application	ეს ფაილი გაიხსნება მასთან დაკავშირებული აპლიკაციით.
+@id	ui.this_is_the_first_page	ეს პირველი გვერდია
+@id	ui.this_is_the_last_page	ეს ბოლო გვერდია
+@id	ui.this_notebook_s_recycle_bin_is_empty	ამ ბლოკნოტის ნაგვის ყუთი ცარიელია.
+@id	ui.this_page	ეს გვერდი
+@id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	ეს გვერდი შეიცავს მარკირებას, რომლის რედაქტირებაც NoteCraft-ს ჯერ არ შეუძლია, ამიტომ ის ნაჩვენებია ისე, როგორც იკითხება.
+@id	ui.this_page_reads_left_to_right	ეს გვერდი იკითხება მარცხნიდან მარჯვნივ
+@id	ui.this_page_reads_right_to_left	ეს გვერდი იკითხება მარჯვნიდან მარცხნივ
+@id	ui.this_paragraph_decides_from_its_own_first_letter	ეს აბზაცი მიმართულებას საკუთარი პირველი ასოს მიხედვით ირჩევს
+@id	ui.this_paragraph_fills_the_column	ეს აბზაცი ავსებს სვეტს
+@id	ui.this_paragraph_fills_the_column_stretched_hard	ეს აბზაცი ავსებს სვეტს, ძლიერად გაწელილი
+@id	ui.this_paragraph_fills_the_column_stretched_lightly	ეს აბზაცი ავსებს სვეტს, ოდნავ გაწელილი
+@id	ui.this_paragraph_is_ragged_again	ეს აბზაცი ისევ არასწორი კიდითაა
+@id	ui.this_paragraph_reads_left_to_right	ეს აბზაცი იკითხება მარცხნიდან მარჯვნივ
+@id	ui.this_paragraph_reads_right_to_left	ეს აბზაცი იკითხება მარჯვნიდან მარცხნივ
+@id	ui.this_paragraph_reads_right_to_left_arabic_hebrew	ეს აბზაცი იკითხება მარჯვნიდან მარცხნივ (არაბული, ივრითი)
+@id	ui.this_paragraph_reads_whichever_way_its_words_do	ეს აბზაცი იკითხება იმ მიმართულებით, რომლითაც მისი სიტყვები
+@id	ui.this_picture_cannot_be_shown_here	ამ სურათის აქ ჩვენება შეუძლებელია.
+@id	ui.this_removes_the_notebook_folder_from_disk_and_cannot_be_undone	ეს ბლოკნოტის საქაღალდეს დისკიდან შლის და მისი დაბრუნება შეუძლებელია.
+@id	ui.this_run_reads_left_to_right_a_mixed_line_is_still_d_af62d34d2f	ეს ფრაგმენტი იკითხება მარცხნიდან მარჯვნივ. შერეული სტრიქონი ჯერ კიდევ ერთი მიმართულებით იხატება; იხილეთ გეგმა
+@id	ui.this_run_reads_right_to_left_a_mixed_line_is_still_d_d2a74de074	ეს ფრაგმენტი იკითხება მარჯვნიდან მარცხნივ. შერეული სტრიქონი ჯერ კიდევ ერთი მიმართულებით იხატება; იხილეთ გეგმა
+@id	ui.this_svg_cannot_be_rendered_here	ამ SVG-ის აქ რენდერირება შეუძლებელია.
+@id	ui.this_window_behaves_like_the_others	ეს ფანჯარა სხვებივით იქცევა
+@id	ui.this_window_stays_on_top	ეს ფანჯარა ყოველთვის ზემოთ რჩება
+@id	ui.time	დრო
+@id	ui.time_stamp	დროის შტამპი
+@id	ui.title_2	სათაური
+@id	ui.title_saved	სათაური შენახულია
+@id	ui.title_the_folder_name_does_not_change	სათაური (საქაღალდის სახელი არ იცვლება)
+@id	ui.to_do_2	გასაკეთებელი
+@id	ui.to_do_tag_2	„გასაკეთებელი“\nტეგი
+@id	ui.today_s_date	დღევანდელი თარიღი
+@id	ui.toml	TOML
+@id	ui.took_it_off_the_rack	თაროდან მოიხსნა
+@id	ui.took_the_last_stroke_back_count_left	ბოლო შტრიხი დაბრუნდა; დარჩა: {count}
+@id	ui.tool_colour	{tool} {colour}
+@id	ui.tools	ხელსაწყოები
+@id	ui.top	ზემოთ
+@id	ui.triangle	სამკუთხედი
+@id	ui.type	აკრეფა
+@id	ui.undo	დაბრუნება
+@id	ui.undo_ctrl_z	დაბრუნება (Ctrl+Z)
+@id	ui.undo_stroke	შტრიხის\nდაბრუნება
+@id	ui.unread	წაუკითხავი
+@id	ui.updated_the_welcome_notebook	მისასალმებელი ბლოკნოტი განახლდა
+@id	ui.use_notecraft_s_own_title_bar	NoteCraft-ის საკუთარი სათაურის ზოლის გამოყენება
+@id	ui.use_the_system_title_bar	სისტემის სათაურის ზოლის გამოყენება
+@id	ui.version_version_alpha	ვერსია {version} (ალფა)
+@id	ui.very_large	ძალიან დიდი
+@id	ui.very_large_squares	ძალიან დიდი უჯრები
+@id	ui.view	ხედი
+@id	ui.views	ხედები
+@id	ui.warn	გაფრთხილება
+@id	ui.web_site_to_visit	მოსანახულებელი ვებგვერდი
+@id	ui.welcome_to_notecraft	მოგესალმებათ NoteCraft
+@id	ui.what_should_happen_to_this_file	რა მოუვიდეს ამ ფაილს?
+@id	ui.what_to_add	რისი დამატება
+@id	ui.wide	ფართო
+@id	ui.wide_ruled	ფართო ხაზები
+@id	ui.window	ფანჯარა
+@id	ui.write_anywhere_on_the_page	წერა გვერდის ნებისმიერ ადგილას
+@id	ui.write_the_drawing_again_with_no_pen_readings_in_it_f_09e93dbd9f	ნახატის ხელახლა ჩაწერა კალმის მონაცემების გარეშე, გასაგზავნად
+@id	ui.write_the_table_out_and_open_it_in_gridcraft	ცხრილის ჩაწერა და GridCraft-ში გახსნა
+@id	ui.xml_2	XML
+@id	ui.yaml	YAML
+@id	ui.yellow	ყვითელი
+@id	ui.yellow_2	ყვითელი
+@id	ui.you_can_continue_working_while_the_import_runs	იმპორტის მიმდინარეობისას შეგიძლიათ მუშაობის გაგრძელება.
+@id	ui.you_can_restore_it_from_history	მისი აღდგენა შეგიძლიათ ისტორიიდან.
+@id	ui.zoom	მასშტაბი
+@id	ui.zoom_in	გადიდება
+@id	ui.zoom_out	დაპატარავება
+@id	ui.zoom_to_100	მასშტაბი 100%
+@id	ui.welcome_format_title	აირჩიეთ გვერდის ფორმატი
+@id	ui.welcome_format_body	NoteCraft თითოეულ გვერდს ინახავს HTML-ად (რეკომენდებული) ან CommonMark + GFM Markdown-ად. ახალი გვერდები აქ არჩეულ ფორმატს გამოიყენებს. მოგვიანებით შეგიძლიათ შეცვალოთ.
+@id	ui.welcome_format_next	შემდეგი
+@id	ui.welcome_notebook_prompt_format	ფორმატი: {format}.
+@id	ui.welcome_notebook_prompt_title	დაემატოს მისასალმებელი ბლოკნოტი?
+@id	ui.welcome_notebook_prompt_body	ამ გამოშვების მისასალმებელი ბლოკნოტის დამატება თქვენს ბლოკნოტებში. თუ ის უკვე არსებობს, წაიშლება და ახალი ასლით ჩანაცვლდება.
+@id	ui.welcome_notebook_replace_warning	არსებულ მისასალმებელ ბლოკნოტში შეტანილი ცვლილებები დაიკარგება. სხვა ბლოკნოტები არ შეიცვლება.
+@id	ui.welcome_notebook_add_yes	დიახ, დაემატოს
+@id	ui.welcome_notebook_add_no	არა, ახლა არა
+@id	ui.welcome_notebook_action_failed	მისასალმებელი ბლოკნოტის განახლება ვერ მოხერხდა: {error}
+@id	ui.welcome_notebook_update_title	განახლდეს მისასალმებელი ბლოკნოტი?
+@id	ui.welcome_notebook_update_body	ამ გამოშვებაში ხელმისაწვდომია ახალი მისასალმებელი ბლოკნოტი (ვერსია {version}). თქვენი ასლი შეცვლილია, ამიტომ განახლება მას ჩაანაცვლებს.
+@id	ui.welcome_notebook_update	განახლება
+@id	ui.welcome_notebook_keep_mine	ჩემის დატოვება
+@id	ui.welcome_wizard_back	უკან
+@id	ui.welcome_wizard_finish	დასრულება
+@id	ui.welcome_wizard_done_title	გმადლობთ
+@id	ui.welcome_wizard_done_body	NoteCraft მზადაა გამოსაყენებლად. თქვენი არჩევანი შენახულია. ეს გამართვა ხელახლა მხოლოდ პარამეტრების ჩამოყრის შემდეგ გამოჩნდება.
+@id	ui.kept_in_this_tab	ინახება ამ ჩანართში
+@id	ui.session_only_storage_notice	მხოლოდ სესიის შენიშვნები: ცვლილებები გაქრება ჩანართის ხელახლა ჩატვირთვისას ან დახურვისას.
+@id	ui.session_storage_guard_failed	ჩანართის დახურვის გაფრთხილების ჩართვა ვერ მოხერხდა. ჩანართის ხელახლა ჩატვირთვამდე ან დახურვამდე დააკოპირეთ თქვენი შენიშვნები.
+@id	ui.table_align_left	მარცხნივ\nსწორება
+@id	ui.table_align_left_tip	სიტყვების სწორება უჯრის მარცხენა კიდეზე
+@id	ui.table_align_center	ცენტრში
+@id	ui.table_align_center_tip	სიტყვების განთავსება უჯრის შუაში
+@id	ui.table_align_right	მარჯვნივ\nსწორება
+@id	ui.table_align_right_tip	სიტყვების სწორება უჯრის მარჯვენა კიდეზე
+@id	ui.table_shading	ფონი
+@id	ui.table_shading_tip	ფერი მონიშნული უჯრების ფონზე
+@id	ui.list_the_tagged_notes_and_go_to_them	ტეგიანი შენიშვნების სია და მათზე გადასვლა
+@id	ui.tags_summary	ტეგების შეჯამება
+@id	ui.close_the_tags_summary	ტეგების შეჯამების დახურვა
+@id	ui.tags_look_in	სად ვეძებოთ
+@id	ui.tags_scope_this_page	ეს გვერდი
+@id	ui.tags_scope_this_section	ეს სექცია
+@id	ui.tags_scope_this_notebook	ეს ბლოკნოტი
+@id	ui.tags_scope_all_notebooks	ყველა ბლოკნოტი
+@id	ui.tags_only_unchecked_to_do_items	მხოლოდ მოუნიშნავი გასაკეთებელი ელემენტები
+@id	ui.refresh	განახლება
+@id	ui.look_again_for_tagged_notes	ტეგიანი შენიშვნების ხელახლა მოძიება
+@id	ui.no_tagged_notes_here	აქ ტეგიანი შენიშვნები არ არის.
+@id	ui.tags_empty_line	(ცარიელი სტრიქონი)
+@id	ui.scroll_the_page_sideways	გვერდის გვერდულად გადახვევა
+@id	ui.collect_all	ყველას\nშეკრება
+@id	ui.collect_all_tip	გვერდზე ერთმანეთს დაშორებული ბლოკებისა და მელნის ერთად თავმოყრა
+@id	ui.page_templates	გვერდის\nშაბლონები
+@id	ui.page_templates_tip	ახალი გვერდის შაბლონიდან დაწყება, ან ამ გვერდის შაბლონად შენახვა
+@id	ui.page_templates_title	გვერდის შაბლონები
+@id	ui.close_the_page_templates	გვერდის შაბლონების დახურვა
+@id	ui.page_templates_hint	ამ სექციაში გვერდის დასამატებლად დაწკაპეთ შაბლონზე.
+@id	ui.add_a_page_from_this_template	ამ სექციაში გვერდის დამატება ამ შაბლონით
+@id	ui.no_saved_templates	შენახული შაბლონები ჯერ არ არის.
+@id	ui.save_current_page_as_a_template	მიმდინარე გვერდის შაბლონად შენახვა:
+@id	ui.template_name	შაბლონის სახელი
+@id	ui.save_as_template	შაბლონად შენახვა
+@id	ui.page_from_template	ახალი გვერდი შაბლონიდან „{name}“
+@id	ui.saved_as_template	ეს გვერდი შენახულია შაბლონად „{name}“
+@id	ui.open_a_section_first_for_a_template	ჯერ გახსენით სექცია: ახალი გვერდი მასში ჩაემატება
+@id	ui.template_category_academic	სასწავლო
+@id	ui.template_category_blank	ცარიელი
+@id	ui.template_category_business	საქმიანი
+@id	ui.template_category_planners	დამგეგმავები
+@id	ui.template_category_mine	ჩემი შაბლონები
+@id	ui.template_lecture_notes	ლექციის კონსპექტი
+@id	ui.template_study_guide	სასწავლო გზამკვლევი
+@id	ui.template_college_ruled	კოლეჯის ხაზები
+@id	ui.template_grid	ბადე
+@id	ui.template_meeting_notes	შეხვედრის ოქმი
+@id	ui.template_project_overview	პროექტის მიმოხილვა
+@id	ui.template_to_do_list	გასაკეთებელი საქმეების სია
+@id	ui.template_weekly_planner	კვირის გეგმა
+@id	ui.insert_space_tip	ადგილის დასამატებლად გადაათრიეთ გვერდზე ქვემოთ, მოსაშორებლად კი ზემოთ
+@id	ui.insert_space_how	გადაათრიეთ ქვემოთ იქ, სადაც მეტი ადგილი გჭირდებათ, ან ზემოთ, ადგილის მოსაშორებლად. Esc ხელსაწყოს გამორთავს.
+@id	ui.pen_keys_typing	აკრეფა (Alt+0)
+@id	ui.pen_keys_picked	კალამი {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	ელცხრილი: GridCraft დაინსტალირებული არ არის
+@id	ui.redo_stroke	შტრიხის\nხელახლა შესრულება
+@id	ui.put_back_the_stroke_undo_stroke_took_back	„შტრიხის დაბრუნებით“ მოხსნილი შტრიხის ხელახლა დადება
+@id	ui.version_and_updates	ვერსია და განახლებები
+@id	ui.you_are_running_version	თქვენ იყენებთ NoteCraft {version}-ს.
+@id	ui.check_for_updates	განახლებების შემოწმება
+@id	ui.check_for_updates_hint	NoteCraft ყოველი გაშვებისას და „განახლებების შემოწმების“ დაჭერისას GitHub-ზე ახალ გამოშვებას ეძებს. ჩამოტვირთვა და ინსტალაცია მხოლოდ „განახლებისა და გადატვირთვის“ დაჭერისას ხდება.
+@id	ui.update_check_off_at_start	გაშვებისას განახლებები არ შემოწმდეს
+@id	ui.update_check_not_saved	განახლების პარამეტრის შენახვა ვერ მოხერხდა: {error}
+@id	ui.open_the_releases_page	გამოშვებების გვერდის გახსნა
+@id	ui.update_checking	ახალი ვერსიის ძიება…
+@id	ui.update_up_to_date	NoteCraft განახლებულია. უახლესი გამოშვებაა {version}.
+@id	ui.update_downloading_of	NoteCraft {version}-ის ჩამოტვირთვა: {done} / {total} MB…
+@id	ui.update_downloading	NoteCraft {version}-ის ჩამოტვირთვა: {done} MB…
+@id	ui.update_verifying	NoteCraft {version}-ის ჩამოტვირთული ფაილის შემოწმება გამოქვეყნებული საკონტროლო ჯამით…
+@id	ui.update_restarting	NoteCraft {version} მზადაა. NoteCraft ახლა დაიხურება მის დასაყენებლად, შემდეგ კი ხელახლა გაეშვება.
+@id	ui.update_handed	NoteCraft {version} ჩამოიტვირთა და გაიხსნა თქვენი სისტემის პროგრამების ინსტალატორში.
+@id	ui.update_manual	გამოვიდა NoteCraft {version}, მაგრამ ამ კომპიუტერზე მისი აქედან დაინსტალირება შეუძლებელია. ჩამოტვირთეთ ის გამოშვებების გვერდიდან.
+@id	ui.update_manual_this_build	ამ ვერსიას განახლებების თავად დაინსტალირება არ შეუძლია. უახლესი ვერსია გამოშვებების გვერდზეა.
+@id	ui.update_failed	განახლება ვერ მოხერხდა: {reason}
+@id	ui.panning_hand_2	გადასაადგილებელი\nხელი
+@id	ui.drag_to_move_around_the_page	გვერდზე გადასაადგილებლად გადაათრიეთ
+@id	ui.insert_table	ცხრილის ჩასმა
+@id	ui.insert_table_2	ცხრილის ჩასმა…
+@id	ui.number_of_columns	სვეტების რაოდენობა
+@id	ui.number_of_rows	სტრიქონების რაოდენობა
+@id	ui.table_size_limits	სვეტები: 1-დან {columns}-მდე. სტრიქონები: 1-დან {rows}-მდე.
+@id	ui.delete_table_2	ცხრილის\nწაშლა
+@id	ui.take_the_whole_table_out	მთელი ცხრილის ამოღება
+@id	ui.put_the_caret_in_a_table_first	ჯერ მოათავსეთ კურსორი ცხრილში
+@id	ui.deleted_the_table	ცხრილი წაიშალა
+@id	ui.align_left_ctrl_l	მარცხნივ სწორება (Ctrl+L)
+@id	ui.center	ცენტრში
+@id	ui.align_right_ctrl_r	მარჯვნივ სწორება (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	სწორება აბზაცს ან სათაურს ენიჭება
+@id	ui.the_paragraph_follows_its_words_again	აბზაცი ისევ მისი სიტყვების კითხვის მიმართულებითაა სწორებული
+@id	ui.aligned_left	სწორებულია მარცხნივ
+@id	ui.centred	ცენტრში
+@id	ui.aligned_right	სწორებულია მარჯვნივ
+@id	ui.point_at_the_page_without_drawing_on_it	გვერდზე მითითება მასზე ხატვის გარეშე
+@id	ui.laser_pointer_put_down	ლაზერული მაჩვენებელი გამოირთო
+@id	ui.rule_line_colour	ხაზების ფერი
+@id	ui.automatic_rule_lines	ავტომატური ხაზები
+@id	ui.the_lines_are_colour	გვერდის ხაზების ფერი: {colour}
+@id	ui.the_lines_are_the_theme_s_own_colour	გვერდის ხაზებს თემის საკუთარი ფერი აქვს
+@id	ui.colour_lines	ხაზები: {colour}
+@id	ui.rotate_right_90	90°-ით მარჯვნივ შემობრუნება
+@id	ui.rotate_left_90	90°-ით მარცხნივ შემობრუნება
+@id	ui.flip_horizontal	ჰორიზონტალურად არეკვლა
+@id	ui.flip_vertical	ვერტიკალურად არეკვლა
+@id	ui.this_picture_cannot_be_turned_here	ამ სურათის შემობრუნება ან არეკვლა შეუძლებელია
+@id	ui.rotated_the_picture	სურათი შემობრუნდა
+@id	ui.flipped_the_picture	სურათი აირეკლა
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	სურათი შემობრუნდა. გვერდზე არსებული მელანი თავის ადგილას რჩება
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	სურათი აირეკლა. გვერდზე არსებული მელანი თავის ადგილას რჩება
+@id	ui.save_a_copy	ასლის შენახვა
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	ჯერ გახსენით გვერდი: „ასლის შენახვა“ აკოპირებს მას, მის სექციას ან მის ბლოკნოტს.
+@id	ui.what_to_copy	რისი კოპირება
+@id	ui.this_section	ეს სექცია
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	ამ საქაღალდეში კოპირება
+@id	ui.folder	საქაღალდე
+@id	ui.choose	არჩევა…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	ასლი ცალკე საქაღალდეა გვერდის ფაილებით, სურათებითა და მელნით, მაგრამ შენახული ვერსიებისა და ნაგვის ყუთის გარეშე. ორიგინალი გახსნილი და უცვლელი რჩება.
+@id	ui.saved_a_copy_in_path	ასლი შენახულია აქ: {path}
+@id	ui.could_not_save_the_copy_why	ასლის შენახვა ვერ მოხერხდა: {why}
+@id	ui.choose_the_folder_for_the_copy	აირჩიეთ საქაღალდე ასლისთვის
+@id	ui.this_notebook	ეს ბლოკნოტი
+@id	ui.save_the_copy	ასლის შენახვა
+@id	ui.next_unread_2	შემდეგი\nწაუკითხავი
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	შემდეგ გვერდზე გადასვლა, რომელიც ბოლო წაკითხვის შემდეგ შეიცვალა
+@id	ui.mark_as_read_2	წაკითხულად\nმონიშვნა
+@id	ui.mark_as_unread_2	წაუკითხავად\nმონიშვნა
+@id	ui.mark_this_page_as_read	ამ გვერდის წაკითხულად მონიშვნა
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	ამ გვერდის წაუკითხავად მონიშვნა, მასთან მოგვიანებით დასაბრუნებლად
+@id	ui.there_are_no_unread_pages	წაუკითხავი გვერდები არ არის.
+@id	ui.marked_as_read	მონიშნულია წაკითხულად
+@id	ui.marked_as_unread	მონიშნულია წაუკითხავად
+@id	ui.title_unread	{title}, წაუკითხავი
+@id	ui.recent_edits_2	ბოლო\nცვლილებები
+@id	ui.see_the_pages_changed_lately	ბოლო დროს შეცვლილი გვერდების ნახვა
+@id	ui.recent_edits	ბოლო ცვლილებები
+@id	ui.all_open_notebooks	ყველა გახსნილი ბლოკნოტი
+@id	ui.filter_by_title_section_or_notebook	ფილტრი სათაურის, სექციის ან ბლოკნოტის მიხედვით
+@id	ui.no_pages_were_changed_in_this_time	ამ პერიოდში გვერდები არ შეცვლილა.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	ამ გვერდს საკუთარი დრო არ აქვს: ეს მისი ფაილის ბოლო ცვლილების დროა.
+@id	ui.last_7_days	ბოლო 7 დღე
+@id	ui.last_30_days	ბოლო 30 დღე
+@id	ui.all_time	მთელი პერიოდი
+@id	ui.untitled_page	უსათაურო გვერდი
+@id	ui.place_separator	›
+@id	ui.filter	ფილტრი
+@id	ui.version_saved_when	ვერსია შენახულია {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	ძველი ვერსია, მხოლოდ წასაკითხი. გვერდი არ შეიცვლება, თუ მას არ აღადგენთ.
+@id	ui.this_version	ეს ვერსია
+@id	ui.compare_with_the_page	გვერდთან შედარება
+@id	ui.page_version_comparison_truncated	თითოეული ვერსიიდან მხოლოდ პირველი 4,000 არაცარიელი სტრიქონი შედარდება. ქვემოთ შეიძლება ცვლილებები იყოს.
+@id	ui.this_version_has_the_same_words_as_the_page	ამ ვერსიაში იგივე სიტყვებია, რაც გვერდზე.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	− ნიშნით მონიშნული სტრიქონები მხოლოდ ამ ვერსიაშია; + ნიშნით მონიშნული სტრიქონები მხოლოდ ახლანდელ გვერდზეა.
+@id	ui.restore_this_version	ამ ვერსიის აღდგენა
+@id	ui.back_to_the_list	სიაში დაბრუნება
+@id	ui.preview	წინასწარი ნახვა
+@id	ui.cannot_open_that_version_error	ამ ვერსიის გახსნა შეუძლებელია: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	ფურცელი, რომლისთვისაც ეს გვერდი იწერება: მისი ზომა, ორიენტაცია და ველები
+@id	ui.size	ზომა
+@id	ui.auto_the_page_grows_with_what_is_on_it	ავტომატური (გვერდი შიგთავსთან ერთად იზრდება)
+@id	ui.custom_size	მორგებული ზომა
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	ავტომატურ გვერდს კიდეები არ აქვს. ფურცლისა და მისი ველების სანახავად აირჩიეთ ზომა.
+@id	ui.width_mm	სიგანე (მმ)
+@id	ui.height_mm	სიმაღლე (მმ)
+@id	ui.orientation	ორიენტაცია
+@id	ui.portrait	ვერტიკალური
+@id	ui.landscape	ჰორიზონტალური
+@id	ui.margins_mm	ველები (მმ)
+@id	ui.top_margin_mm	ზედა
+@id	ui.bottom_margin_mm	ქვედა
+@id	ui.left_margin_mm	მარცხენა
+@id	ui.right_margin_mm	მარჯვენა
+@id	ui.restore_default_margins	ნაგულისხმევი ველების აღდგენა
+@id	ui.the_page_is_written_on_size_turn	გვერდის ფურცელი: {size}, {turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	გვერდი ავტომატურია: ის შიგთავსთან ერთად იზრდება
+@id	ui.paper_letter	Letter
+@id	ui.paper_legal	Legal
+@id	ui.paper_tabloid	Tabloid
+@id	ui.paper_executive	Executive
+@id	ui.index_card_3_x_5_in	საკატალოგო ბარათი (3 x 5 დუიმი)
+@id	ui.index_card_4_x_6_in	საკატალოგო ბარათი (4 x 6 დუიმი)
+@id	ui.index_card_5_x_8_in	საკატალოგო ბარათი (5 x 8 დუიმი)
+@id	ui.customize_tags	ტეგების მორგება...
+@id	ui.customize_tags_title	ტეგების მორგება
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	შექმენით საკუთარი ტეგები, თითოეული სახელით, სიმბოლოთი და ფერით
+@id	ui.custom_tags_none_yet	საკუთარი ტეგები ჯერ არ გაქვთ.
+@id	ui.custom_tags_explained	თქვენი ტეგები თქვენს პარამეტრებში ინახება და ყველა ბლოკნოტში მუშაობს. ტეგის სახელის შეცვლისას ის ყველა სტრიქონზე რჩება, სადაც ის არის. ტეგის წაშლისას ეს სტრიქონები ისე რჩება, როგორც არის, მარკერი სიტყვის ჩათვლით, ასე რომ, იგივე ტეგის ხელახლა შექმნა მას დააბრუნებს.
+@id	ui.tag_name	ტეგის სახელი
+@id	ui.tag_symbol_for_name	სიმბოლო: {name}
+@id	ui.tag_colour_for_name	ფერი: {name}
+@id	ui.move_name_up	აწევა: {name}
+@id	ui.move_name_down	ჩამოწევა: {name}
+@id	ui.remove_name	წაშლა: {name}
+@id	ui.new_tag_name	ახალი ტეგის სახელი
+@id	ui.add_tag	ტეგის დამატება
+@id	ui.tag_name_added	დაემატა ტეგი {name}
+@id	ui.tag_name_removed	ტეგი {name} წაიშალა; სტრიქონებში, სადაც ის იყო, სიტყვები რჩება
+@id	ui.the_word_written_in_the_page	გვერდზე დაწერილი სიტყვა
+@id	ui.could_not_save_your_tags_error	ტეგების შენახვა ვერ მოხერხდა: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	ფერის აღება გვერდზე არსებული მელნიდან
+@id	ui.no_ink_here	აქ მელანი არ არის
+@id	ui.the_pen_takes_colour	კალამს მიენიჭა ფერი {colour}
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	პიპეტი გამოირთო; კალამი ისეთივეა, როგორიც იყო
+@id	ui.show_more_of_the_ribbon_to_the_left	ლენტის მეტი ნაწილის ჩვენება მარცხნივ
+@id	ui.show_more_of_the_ribbon_to_the_right	ლენტის მეტი ნაწილის ჩვენება მარჯვნივ
+@id	ui.paragraph_spacing_options	აბზაცთა ინტერვალის პარამეტრები…
+@id	ui.paragraph_spacing	აბზაცთა ინტერვალი
+@id	ui.space_before_points	ინტერვალი ზემოთ (პუნქტი)
+@id	ui.space_after_points	ინტერვალი ქვემოთ (პუნქტი)
+@id	ui.least_line_height_points	სტრიქონის სიმაღლე, მინიმუმ (პუნქტი)
+@id	ui.spacing_mixed	შერეული
+@id	ui.spacing_reset	ჩამოყრა
+@id	ui.spacing_limits	თითოეული მნიშვნელობა არის მთელი რიცხვი პუნქტებში, 0-დან {max}-მდე. თუ ველს ცარიელს დატოვებთ, ყოველი აბზაცი თავის მნიშვნელობას შეინარჩუნებს.
+@id	ui.spacing_goes_on_text	ინტერვალი ენიჭება აბზაცს, სათაურს, სიის ელემენტს ან ციტატას
+@id	ui.paragraph_spacing_set	აბზაცთა ინტერვალი დაყენდა
+@id	ui.reading_the_onenote_files	OneNote-ის ფაილების წაკითხვა…
+@id	ui.the_import_stopped_unexpectedly	იმპორტირება მოულოდნელად შეწყდა
+@id	ui.portable_export_title	გადატანადი ექსპორტირება და გაზიარება
+@id	ui.portable_export_explanation	გადახედეთ გადატანად ბლოკნოტის საქაღალდეს მონიშნული შიგთავსით, მისი რესურსებითა და დაკავშირებული ლოკალური გვერდებით. მომზადებისას მონაცემები არსად იგზავნება და წყარო არ იცვლება.
+@id	ui.portable_share_fallback	სისტემის გაზიარება ჯერ ინტეგრირებული არ არის. შეინახეთ ექსპორტირებული ფაილები და მთელი საქაღალდე გააზიარეთ თქვენთვის სასურველი აპლიკაციით. ლოკალური გზა დისტანციურ წვდომას არ იძლევა. ანგარიში საჭირო არ არის.
+@id	ui.portable_open_page	გახსენით გვერდი, რომ აირჩიოთ მისი გვერდი, სექცია ან ბლოკნოტი.
+@id	ui.portable_original_formats	ფორმატი: ორიგინალური HTML / CMGFM ფაილები, გარდაქმნის გარეშე. ეს ექსპორტირების ანაბეჭდია და არა „ასლის შენახვა“ ან „ბეჭდვა“. OneNote-სა და PDF-ში ექსპორტირება აქ არ არის.
+@id	ui.portable_download_destination	დანიშნულება: თქვენი ბრაუზერის ჩამოტვირთვების საქაღალდე. გადახედილი ფაილები ZIP-ად შეიფუთება. NoteCraft-ში გახსნამდე ამოაარქივეთ მთელი საქაღალდე.
+@id	ui.portable_destination	ექსპორტირების დანიშნულების საქაღალდე
+@id	ui.portable_no_overwrite	იქმნება ექსპორტირების ახალი საქაღალდე. არსებული ფაილები არასოდეს გადაიწერება. შენახული ვერსიები, ნაგვის ყუთები და შაბლონები არ შედის.
+@id	ui.portable_review	ექსპორტირების გადახედვა
+@id	ui.portable_cancel	ექსპორტირების გაუქმება
+@id	ui.portable_review_summary	{title} | გვერდი: {pages} | ფაილი: {files} | ბაიტი: {bytes}
+@id	ui.portable_dependencies	ჩართულია მონიშნული არის გარეთ არსებული დაკავშირებული შიგთავსი. ექსპორტირებამდე გადახედეთ ამ დამატებით ფაილებს:
+@id	ui.portable_external_links	გარე ბმულები შენარჩუნებულია. მათი შიგთავსი არ ჩამოიტვირთება და შეიძლება ქსელთან კავშირი ან სხვა აპლიკაცია დასჭირდეს:
+@id	ui.portable_included_files	ჩართული ფაილები
+@id	ui.portable_page_contents	გვერდის ტექსტის გადახედვა
+@id	ui.portable_review_snapshot	ჩაწერისას გამოიყენება ეს გადახედილი ანაბეჭდი, გვერდის შეუნახავი ტექსტის ჩათვლით. მოგვიანებით შეტანილი ცვლილებების ჩასართავად ხელახლა გადახედეთ. ყველა ექსპორტირებული ფაილი ერთად გააზიარეთ.
+@id	ui.portable_write	გადახედილი ექსპორტის ჩაწერა
+@id	ui.portable_download_ready	გადახედილი არქივი ჩამოსატვირთად გადაეცა თქვენს ბრაუზერს.
+@id	ui.portable_saved	ექსპორტი შენახულია აქ: {path}
+@id	ui.portable_no_snapshot	ჩაწერამდე გადახედეთ ექსპორტს.
+@id	ui.portable_send_hint	გაზიარებამდე ამ გვერდის გადატანადი ასლის გადახედვა
+@id	ui.ink_help_2	მელნის\nდახმარება
+@id	ui.ink_help_tip	მისასალმებელი ბლოკნოტის გვერდის გახსნა ხელით წერისა და ხატვის შესახებ
+@id	ui.ink_help_missing	ხატვის დახმარება მისასალმებელ ბლოკნოტშია, რომელიც გახსნილი არ არის. ხელახლა დაამატეთ ის პირველი გაშვების შეკითხვიდან, ან გახსენით მისი საქაღალდე: ფაილი > გახსნა.
+@id	ui.online_video_2	ონლაინ\nვიდეო
+@id	ui.online_video_tip	ვებში არსებული ვიდეოს ბმულის ჩასმა გვერდში
+@id	ui.online_video_title	ონლაინ ვიდეო
+@id	ui.online_video_address	ვიდეოს მისამართი
+@id	ui.online_video_line	ვიდეო ({site}): {address}
+@id	ui.online_video_explain	გვერდი ბმულს ინახავს. სანამ მასზე არ დაწკაპებთ, არაფერი იტვირთება, შემდეგ კი ის თქვენს ბრაუზერში გაიხსნება.
+@id	ui.online_video_bad_address	ჩასვით ვებში არსებული ვიდეოს მისამართი, რომელიც https://-ით იწყება
+@id	ui.online_video_inserted	დაემატა ვიდეოს ბმული.
+@id	ui.ruler_2	სახაზავი
+@id	ui.ruler_tip	დადეთ სახაზავი გვერდზე: მის კიდეზე გავლებული მელანი სწორი გამოდის. გადასაადგილებლად გადაათრიეთ, შესატრიალებლად გადაათრიეთ მისი მრგვალი სახელური, ან დააჭირეთ [ და ] (Shift-ით 15 გრადუსით). მოსაშორებლად ხელახლა დააჭირეთ.
+@id	ui.reader_focus_off	გამორთული
+@id	ui.reader_focus_one	1 სტრიქონი
+@id	ui.reader_focus_three	3 სტრიქონი
+@id	ui.reader_focus_five	5 სტრიქონი
+@id	ui.reader_picture_without_description	სურათი (აღწერის გარეშე)
+@id	ui.reader_picture_alt	სურათი: {alt}
+@id	ui.reader_handwriting_not_shown	ამ გვერდზე ხელნაწერია, რომელსაც წამკითხველი არ აჩვენებს. მის სანახავად დახურეთ წამკითხველი.
+@id	ui.reader_text_size	ტექსტის ზომა
+@id	ui.reader_smaller	უფრო პატარა
+@id	ui.reader_larger	უფრო დიდი
+@id	ui.reader_smaller_text	ტექსტის დაპატარავება
+@id	ui.reader_larger_text	ტექსტის გადიდება
+@id	ui.reader_line_spacing	სტრიქონთა დაშორება
+@id	ui.reader_less	ნაკლები
+@id	ui.reader_more	მეტი
+@id	ui.reader_less_space	სტრიქონებს შორის ნაკლები ადგილი
+@id	ui.reader_more_space	სტრიქონებს შორის მეტი ადგილი
+@id	ui.reader_line_focus	სტრიქონზე ფოკუსი
+@id	ui.reader_close	დახურვა
+@id	ui.reader_close_tip	გვერდზე დაბრუნება (Escape)
+@id	ui.reader_read_aloud_not_available	ზემოთ და ქვემოთ ისრები სტრიქონზე ფოკუსს აადგილებს. ხმამაღლა წაკითხვა ჯერ არ არის შექმნილი: NoteCraft-ს არცერთ პლატფორმაზე არ აქვს მეტყველების სერვისი.
+@id	ui.immersive_reader_tip	გვერდის წაკითხვა დიდი, მარტივი შრიფტით და სტრიქონზე ფოკუსით. გვერდი არ იცვლება.
+@id	ui.reader_open_a_page	იმერსიულ წამკითხველში წასაკითხად გახსენით გვერდი.
+@id	ui.automatic_shapes_2	ავტომატური\nფიგურები
+@id	ui.automatic_shapes_tip	ჩართვისას ხელით დახატული ხაზი, მართკუთხედი, ელიფსი ან სამკუთხედი კალმის აწევისას სუფთად გადაიხატება. დაბრუნება დახატულს აღადგენს.
+@id	ui.automatic_shapes_on	ავტომატური ფიგურები ჩართულია: მარტივი ხაზები, მართკუთხედები, ელიფსები და სამკუთხედები სუფთად გადაიხატება.
+@id	ui.automatic_shapes_off	ავტომატური ფიგურები გამორთულია.
+@id	ui.auto_switch	ხელსაწყოების გადართვა კალმითა და სენსორული პანელით
+@id	ui.auto_switch_off	ავტომატური გადართვა გამორთულია: ხელსაწყოები მხოლოდ მაშინ იცვლება, როცა თავად აირჩევთ.
+@id	ui.auto_switch_not_saved	ხელსაწყოების კალმითა და სენსორული პანელით გადართვის არჩევანი ვერ შეინახა: {error}
+@id	ui.auto_switch_on	ავტომატური გადართვა ჩართულია: კალამი კალმის ხელსაწყოს იღებს, აკრეფა ან სენსორული პანელი კი მას გამორთავს.
+@id	ui.auto_switch_tip	ჩართვისას გვერდზე კალმის შეხება ბოლოს გამოყენებულ კალამს იღებს, აკრეფა ან სენსორული პანელით დაწკაპება კი მას ისევ გამორთავს.
+@id	ui.draw_with_touch	ხატვა შეხებით
+@id	ui.draw_with_touch_off	ხატვა შეხებით გამორთულია: თითი გვერდს აადგილებს, ხატავს მხოლოდ კალამი.
+@id	ui.draw_with_touch_on	ხატვა შეხებით ჩართულია: თითი ხატავს არჩეული ხელსაწყოთი.
+@id	ui.draw_with_touch_tip	ჩართვისას თითი ხატავს არჩეული ხელსაწყოთი. გამორთვისას თითი გვერდს აადგილებს და ხატავს მხოლოდ კალამი, ასე რომ ეკრანზე დაყრდნობილი ხელი მელანს არ ტოვებს.
+@id	ui.recognised_line	დაიხატა სწორ ხაზად. დაბრუნება დახატულს აღადგენს.
+@id	ui.recognised_rectangle	დაიხატა მართკუთხედად. დაბრუნება დახატულს აღადგენს.
+@id	ui.recognised_ellipse	დაიხატა ელიფსად. დაბრუნება დახატულს აღადგენს.
+@id	ui.recognised_triangle	დაიხატა სამკუთხედად. დაბრუნება დახატულს აღადგენს.
+@id	ui.ink_replay_2	მელნის\nდაკვრა
+@id	ui.ink_replay_tip	გვერდის მელნის ხელახლა დახატვა, შტრიხ-შტრიხ, იმ რიგით, რომლითაც დაიხატა. გვერდი არ იცვლება.
+@id	ui.ink_replay_title	მელნის დაკვრა
+@id	ui.replay_restart	თავიდან დაწყება
+@id	ui.replay_previous	წინა შტრიხი
+@id	ui.replay_previous_tip	ერთი შტრიხით უკან
+@id	ui.replay_pause	პაუზა
+@id	ui.replay_pause_tip	პაუზა (Space)
+@id	ui.replay_play	დაკვრა
+@id	ui.replay_play_tip	დაკვრა (Space)
+@id	ui.replay_next	შემდეგი შტრიხი
+@id	ui.replay_next_tip	ერთი შტრიხით წინ
+@id	ui.replay_speed	სიჩქარე {speed}x
+@id	ui.replay_speed_tip	სიჩქარის შეცვლა: 0.5x, 1x, 2x, 4x
+@id	ui.replay_count	შტრიხი {shown} / {total}
+@id	ui.replay_close_tip	დაკვრის შეწყვეტა და გვერდზე დაბრუნება (Escape)
+@id	ui.replay_order_note	შტრიხები ბრუნდება იმ რიგით, რომლითაც დაიხატა, თითოეული თანაბარი სიჩქარით: NoteCraft ინახავს რიგს და არა დროს.
+@id	ui.replay_nothing_to_replay	ამ გვერდზე დასაკრავი მელანი არ არის.
+@id	ui.tabs_layout_tip	ამ ბლოკნოტის სექციების ჩვენება ფერად ჩანართებად გვერდის ზემოთ. ხე გვერდით პანელში რჩება.
+@id	ui.tabs_layout_on	სექციები ნაჩვენებია ჩანართებად გვერდის ზემოთ.
+@id	ui.tabs_layout_off	სექციები მხოლოდ ხეშია ნაჩვენები.
+@id	ui.section_group_tab	{name} (ჯგუფი)
+@id	ui.this_group_has_no_sections	ამ ჯგუფში სექციები არ არის.
+@id	ui.this_section_has_no_pages_yet	ამ სექციაში გვერდები ჯერ არ არის.
+@id	ui.colour_dark_red	მუქი წითელი
+@id	ui.colour_red	წითელი
+@id	ui.colour_orange	ნარინჯისფერი
+@id	ui.colour_yellow	ყვითელი
+@id	ui.colour_light_green	ღია მწვანე
+@id	ui.colour_green	მწვანე
+@id	ui.colour_light_blue	ღია ლურჯი
+@id	ui.colour_blue	ლურჯი
+@id	ui.colour_dark_blue	მუქი ლურჯი
+@id	ui.colour_purple	იისფერი
+@id	ui.colour_bright_green	კაშკაშა მწვანე
+@id	ui.colour_turquoise	ფირუზისფერი
+@id	ui.colour_pink	ვარდისფერი
+@id	ui.colour_gray	ნაცრისფერი
+@id	ui.font_colour	შრიფტის ფერი
+@id	ui.font_colour_tip	მონიშნული სიტყვების ან შემდეგ აკრეფილი ტექსტის შეფერადება
+@id	ui.text_highlight_colour	მარკერის ფერი
+@id	ui.text_highlight_colour_tip	მონიშნული სიტყვების ან შემდეგ აკრეფილი ტექსტის მარკერით მონიშვნა
+@id	ui.automatic_colour	ავტომატური
+@id	ui.notebooks_folder	ბლოკნოტების საქაღალდე
+@id	ui.notebooks_folder_hint	თქვენ მიერ არჩეულ საქაღალდეში უკვე არსებული ბლოკნოტები ახლავე გაიხსნება. ახალი ბლოკნოტები იქ შემდეგი გაშვებიდან შეინახება. არაფერი გადაიტანება.
+@id	ui.change_notebooks_folder	ბლოკნოტების საქაღალდის შეცვლა...
+@id	ui.use_the_default_notebooks_folder	ნაგულისხმევი საქაღალდის გამოყენება
+@id	ui.choose_the_notebooks_folder	აირჩიეთ ბლოკნოტების საქაღალდე
+@id	ui.could_not_save_the_notebooks_folder_error	ბლოკნოტების საქაღალდის შენახვა ვერ მოხერხდა: {error}
+@id	ui.notebooks_folder_current	NoteCraft ახალ ბლოკნოტებს აქ ინახავს: {folder}.
+@id	ui.window_native_only	შენიშვნების დამატებითი ფანჯრები ხელმისაწვდომია დესკტოპის აპლიკაციაში. ამ ბრაუზერში ან მობილურ აპლიკაციაში სანაცვლოდ გახსენით სხვა ჩანართი ან გვერდი.
+@id	ui.window_conflict_title	ეს გვერდი სხვაგან შეიცვალა
+@id	ui.window_conflict_detail	თქვენი შეუნახავი ცვლილებები ისევ აქ არის. შეინახეთ ისინი ახალ გვერდად, ან გააუქმეთ და ჩატვირთეთ უფრო ახალი გვერდი. ფანჯრის დახურვამდე გადაწყვიტეთ ეს საკითხი.
+@id	ui.window_keep_copy	ჩემი ცვლილებების ახალ გვერდად შენახვა
+@id	ui.window_reload	ჩემი ცვლილებების გაუქმება და ხელახლა ჩატვირთვა
+@id	ui.window_quick_title	სწრაფი შენიშვნები - NoteCraft
+@id	ui.window_new_tip	მიმდინარე გვერდის სხვა ფანჯარაში გახსნა (Ctrl+M)
+@id	ui.window_quick_tip	მუდმივი სწრაფი შენიშვნის შექმნა (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	შენიშვნის ეს ფანჯარა რენდერის ნაკადში მიუწვდომელია.
+@id	ui.notebooks_folder_changed	ბლოკნოტების საქაღალდე ახლა არის {folder}.
+@id	ui.could_not_open_the_notebooks_folder_error	ბლოკნოტების საქაღალდის გახსნა ვერ მოხერხდა: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	სხვა პროგრამამ ეს გვერდი შეცვალა. ხელახლა ჩატვირთეთ და შემდეგ კვლავ იკარნახეთ.
+@id	voice.at_the_end_of_the_page_24302b0e	გვერდის ბოლოს
+@id	voice.at_your_cursor_e3b613bb	კურსორთან
+@id	voice.browse_c1b20f52	არჩევა…
+@id	voice.cannot_create_the_voice_cache_error_05777284	ხმის ქეშის შექმნა შეუძლებელია: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	პარამეტრების ლოკალური საქაღალდე ვერ მოიძებნა.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	მიკროფონის პარამეტრების გახსნა შეუძლებელია: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	გვერდის დისკიდან წაკითხვა შეუძლებელია. ხელახლა ჩატვირთეთ და შემდეგ კვლავ იკარნახეთ.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	გვერდის საწყისი კოდის წაკითხვა შეუძლებელია: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	ხმის ქეშის მისამართის დადგენა შეუძლებელია: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	კარნახის პარამეტრების შენახვა შეუძლებელია: {error}
+@id	voice.check_your_setup_b61b421a	შეამოწმეთ გამართვა
+@id	voice.chinese_15dc1886	ჩინური
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	აირჩიეთ კურსორის პოზიცია აბზაცის სიტყვებში, ფორმატირების ნიშნების გარეთ.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	აირჩიეთ კურსორის პოზიცია ფორმატირების ნიშნების გარეთ.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	ჩასმამდე აირჩიეთ აბზაცი.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	კარნახამდე აირჩიეთ აბზაცი, რომელშიც არ არის ჩაშენებული კოდი ან განტოლებები.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	დასასრულებლად აირჩიეთ პროგრამა და მოდელი.
+@id	voice.choose_a_speech_model_f18c2ce5	აირჩიეთ მეტყველების მოდელი
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	კარნახის დასაწყებად აირჩიეთ მეტყველების ამომცნობი და მოდელი.
+@id	voice.choose_whisper_cli_db09c1c2	აირჩიეთ whisper-cli
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	დაწკაპეთ იქ, სადაც სიტყვები უნდა ჩაისვას, და კვლავ აირჩიეთ „ჩასმა“.
+@id	voice.detect_automatically_25a36033	ავტომატური ამოცნობა
+@id	voice.dictate_3eaff69c	კარნახი
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	კარნახი კურსორთან ან გვერდის ბოლოს
+@id	voice.dictated_words_8c96e44a	ნაკარნახევი სიტყვები
+@id	voice.dictation_2a7fe421	კარნახი
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	კარნახი ამჟამად მუშაობს აბზაცებში, სათაურებში, ციტატებსა და სიის ტექსტში.
+@id	voice.dictation_discarded_2159761f	ნაკარნახევი უარყოფილია.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	ნაკარნახევი ჩაისვა. Ctrl+Z მას გააუქმებს.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	კარნახი ამ კომპიუტერზე whisper.cpp-ით მუშაობს. აირჩიეთ მისი whisper-cli პროგრამა და თქვენ მიერ ჩამოტვირთული მეტყველების მოდელი. NoteCraft მათ არასოდეს ჩამოტვირთავს და აუდიოს არსად აგზავნის.
+@id	voice.dictation_setup_6be1e51d	კარნახის გამართვა…
+@id	voice.dictation_setup_b70a0aa8	კარნახის გამართვა
+@id	voice.discard_36fff63c	უარყოფა
+@id	voice.dismiss_70afe9ef	დახურვა
+@id	voice.done_e9b450d1	მზადაა
+@id	voice.done_editing_b4938456	რედაქტირების დასრულება
+@id	voice.dutch_334a85f1	ნიდერლანდური
+@id	voice.enter_or_shortcut_25ef81f2	Enter ან {shortcut}
+@id	voice.esc_1f7a4f9e	Esc
+@id	voice.finish_dictating_0f7d9f4b	კარნახის დასრულება
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	კარნახის დასრულება (Enter). Esc აუქმებს.
+@id	voice.finishing_90218af7	სრულდება…
+@id	voice.found_bbba8413	ნაპოვნია
+@id	voice.french_44389f6a	ფრანგული
+@id	voice.german_da91388c	გერმანული
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	გესმით. ყველაზე ხმამაღალი ბგერა: {decibels} dB.
+@id	voice.insert_here_1fe34d33	აქ ჩასმა
+@id	voice.insert_on_this_page_f7f93d5b	ამ გვერდზე ჩასმა
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	ჯერ ჩასვით ან უარყავით ნაკარნახევი სიტყვები
+@id	voice.italian_485b57ad	იტალიური
+@id	voice.japanese_9239c22d	იაპონური
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	კარნახის ჩართვამდე პარამეტრების საქაღალდე ბლოკნოტების გარეთ მოათავსეთ.
+@id	voice.korean_dec66c5b	კორეული
+@id	voice.language_89b86ab0	ენა
+@id	voice.listening_dc353487	მოსმენა
+@id	voice.loading_the_model_45a4f448	მოდელის ჩატვირთვა…
+@id	voice.microphone_24280537	მიკროფონი
+@id	voice.microphone_level_7b9bf79a	მიკროფონის დონე
+@id	voice.microphone_settings_2a04af24	მიკროფონის პარამეტრები
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	მოდელებს, რომელთა სახელი .en-ით მთავრდება, მხოლოდ ინგლისური ესმით.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	მიკროფონიდან აუდიო არ მოსულა. შეამოწმეთ არჩეული მიკროფონი და სისტემის ნებართვა მიკროფონზე.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	მიკროფონიდან ხმა ჯერ არ მოდის. შეამოწმეთ, რომ არჩეულია სწორი მიკროფონი და ის დადუმებული არ არის.
+@id	voice.no_speech_was_recognized_7ff9a913	მეტყველება ვერ ამოიცნო.
+@id	voice.not_found_475c8486	ვერ მოიძებნა
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft-ს თქვენი მიკროფონი არ ესმის. შეამოწმეთ, რომ ის მიერთებულია და დადუმებული არ არის, რომ კარნახის გამართვაში სწორი მიკროფონია არჩეული და რომ {system} დესკტოპის აპლიკაციებს მისი გამოყენების უფლებას აძლევს.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft-მა გვერდი ვერ შეინახა, ამიტომ ნაკარნახევ სიტყვებს მასში ჯერ არ დაამატებს.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	გახსენით გვერდი, რომელშიც უნდა იკარნახოთ.
+@id	voice.open_system_microphone_settings_11e3ebb5	მიკროფონის პარამეტრების გახსნა: {system}
+@id	voice.page_view_6a49efac	გვერდის ხედი
+@id	voice.portuguese_23882c57	პორტუგალიური
+@id	voice.preview_going_place_2eeaa180	გადახედვა, ჩაისმება: {place}
+@id	voice.ready_to_insert_place_7f3f4d09	მზადაა ჩასასმელად: {place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	ამოცნობას ძალიან დიდი დრო დასჭირდა. უფრო პატარა მოდელი, მაგალითად base ან tiny, უფრო სწრაფია.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	ამომცნობი პროგრამა (whisper-cli)
+@id	voice.refresh_56e3badc	განახლება
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	ახალი სამიზნე თანმიმდევრობის დასაწყებად ხელახლა გახსენით აპლიკაცია.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	კარნახამდე დაბრუნდით გვერდის ხედზე.
+@id	voice.say_something_9aa1505d	თქვით რამე…
+@id	voice.shortcut_e2012dea	მალსახმობი
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	ჩასმამდე სიტყვების ჩვენება გადასახედად
+@id	voice.spanish_8df7f1b3	ესპანური
+@id	voice.speech_model_3c5f0bfe	მეტყველების მოდელი
+@id	voice.starting_the_microphone_26a22bd2	მიკროფონის ჩართვა…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	კარნახისთვის დაბრუნდით გვერდის ხედზე.
+@id	voice.system_default_9d8d3808	სისტემის ნაგულისხმევი
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	დასაწყებად დააჭირეთ {shortcut}-ს და დასასრულებლად კიდევ ერთხელ, ან ილაპარაკეთ მისი დაჭერილი ყოფნისას.
+@id	voice.test_microphone_49e76fed	მიკროფონის შემოწმება
+@id	voice.test_recognizer_f042c45f	ამომცნობის შემოწმება
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	ჩაწერისას კომპიუტერი ვერ ასწრებდა. სცადეთ ხელახლა; თუ ეს განმეორდება, დატვირთული აპლიკაციების დახურვა დაგეხმარებათ.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	ნაჩვენები მონახაზი მიღებული ვერსია არ არის. ჩასმამდე ხელახლა გადახედეთ.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	მიკროფონი აუდიოს აგზავნის, მაგრამ ის ჩუმია. შეამოწმეთ დადუმების გადამრთველები და ის, რომ სწორი მიკროფონია არჩეული.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	თქვენი ლაპარაკისას გვერდი შეიცვალა. დაწკაპეთ იქ, სადაც სიტყვები უნდა ჩაისვას, და კვლავ აირჩიეთ „ჩასმა“.
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	გვერდი ან კურსორი შეიცვალა, ამიტომ სიტყვები იქ ჩაისვა, სადაც ახლა თქვენი კურსორია. Ctrl+Z მათ გააუქმებს.
+@id	voice.the_page_closed_fc708395	გვერდი დაიხურა.
+@id	voice.the_paragraph_closed_868b6d17	აბზაცი დაიხურა.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	ამომცნობი და მოდელი მუშაობს.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	მეტყველების ამომცნობი სწორად არ არის გამართული. პროგრამისა და მოდელის შესამოწმებლად გახსენით კარნახის გამართვა.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	მეტყველების ამომცნობი, მოდელი, ენა, მიკროფონი და მალსახმობი, რომლებიც გვერდებში კარნახისთვის გამოიყენება.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	ხმის ქეში ბლოკნოტის შიგნით აღმოჩნდება. აირჩიეთ პარამეტრების ლოკალური საქაღალდე ბლოკნოტების გარეთ.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	სიტყვები 64 KiB-ზე გრძელია. ჩასმამდე შეამოკლეთ.
+@id	voice.there_are_no_words_to_insert_d397d6a5	ჩასასმელი სიტყვები არ არის.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	ეს სიტყვები განკუთვნილი იყო გვერდისთვის „{title}“
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	ეს სიტყვები განკუთვნილი იყო გვერდისთვის „{title}“. სანაცვლოდ აქ ჩასასმელად აირჩიეთ „ამ გვერდზე ჩასმა“.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	ეს სიტყვები გვერდის ტეგად იქცევა. ჩასმამდე შეცვალეთ ტეგის მარკერი.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	კურსორის ამ პოზიციაზე არსებული ტექსტის შენარჩუნება შეუძლებელია. სანაცვლოდ სიტყვების ბოლოში დასამატებლად დაწკაპეთ გვერდის ქვემოთ.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	გვერდის ამ ფორმატს ჯერ არ შეუძლია ამ სიტყვების ზუსტად შენარჩუნება. შეცვალეთ პუნქტუაცია მონახაზში, ან უარყოფამდე დააკოპირეთ მონახაზი.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	ეს გვერდი აქ მხოლოდ წასაკითხია, ამიტომ კარნახი მასში ვერ ჩაწერს.
+@id	voice.try_again_042c862e	ხელახლა ცდა
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	სცადეთ ხელახლა, მიკროფონთან ცოტა უფრო ახლოს.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	სად ვიშოვოთ whisper-cli და მოდელი
+@id	voice.your_system_3a1356ff	თქვენი სისტემა
+@id	voice.layout_would_shift	ეს ჩასმა აბზაცის ან ცხრილის განლაგებას შეცვლის. ჩასვით ერთი სტრიქონი, ან სიტყვების ბოლოში დასამატებლად დაწკაპეთ გვერდის ქვემოთ.
+@id	voice.target_changed_review_required	გვერდი ან კურსორი შეიცვალა. გადახედეთ სიტყვებს და მიმდინარე პოზიციის გამოსაყენებლად აირჩიეთ „ჩასმა“.
+@id	voice.multiline_needs_line_end	რამდენიმე სტრიქონისთვის კურსორი აბზაცის ბოლოში უნდა იყოს. გადადით იქ, ან სიტყვების ბოლოში დასამატებლად დაწკაპეთ გვერდის ქვემოთ.
+@id	ui.merge_cells	უჯრების\nშერწყმა
+@id	ui.merge_cells_tip	მონიშნული უჯრების ერთ უჯრად გაერთიანება. მათი სიტყვები კითხვის რიგით შენარჩუნდება.
+@id	ui.split_cells	უჯრების\nდაყოფა
+@id	ui.split_cells_tip	კურსორიანი შერწყმული უჯრის ისევ ცალკეულ უჯრებად დაყოფა. მისი სიტყვები პირველში რჩება.
+@id	ui.pick_two_or_more_cells_to_merge	შესაწყმელად აირჩიეთ ორი ან მეტი უჯრა: ჯერ გადაათრიეთ მათზე.
+@id	ui.these_cells_cannot_be_merged	ამ უჯრების შერწყმა შეუძლებელია.
+@id	ui.the_cells_are_merged	უჯრები შეირწყა.
+@id	ui.this_cell_is_not_merged	ეს უჯრა შერწყმული არ არის.
+@id	ui.the_merged_cell_is_split	შერწყმული უჯრა დაიყო.
+@id	ui.account	ანგარიში
+@id	ui.account_signed_out	სისტემაში შესული არ ხართ და ამის საჭიროებაც არ არის.
+@id	ui.account_no_account_needed	NoteCraft-ს ანგარიში არ სჭირდება. თქვენი ბლოკნოტები ამ კომპიუტერზე არსებული საქაღალდეებია და ყველაფერი შესვლის გარეშე მუშაობს.
+@id	ui.account_no_online_services	ეს ვერსია არცერთ ონლაინ სერვისს არ უკავშირდება: დასამატებელი, დასაკავშირებელი ან გამოსასვლელი ანგარიშები არ არის. ონლაინ ბლოკნოტები ჯერ არ არის შექმნილი.
+@id	ui.your_name_on_your_changes	თქვენი სახელი თქვენს ცვლილებებზე
+@id	ui.your_name_on_your_changes_hint	აქ შენახული სახელით ყოველი გვერდი, რომელსაც ამიერიდან შეცვლით, მას აღნიშნავს, ასე რომ „ისტორია > ავტორის მიხედვით ძებნა“ თქვენს გვერდებს იპოვის. სახელი ამ კომპიუტერის პარამეტრებში ინახება და იწერება თქვენ მიერ შეცვლილ გვერდებში, ასე რომ გვერდის ასლსაც თან ახლავს. ადრე შეცვლილი გვერდები ინარჩუნებს იმას, რაც ჰქონდა.
+@id	ui.your_name	სახელი
+@id	ui.keep_this_name	ამ სახელის შენახვა
+@id	ui.keep_no_name	სახელის გარეშე
+@id	ui.your_changes_are_marked_name	თქვენი ცვლილებები მონიშნულია სახელით: {name}.
+@id	ui.your_changes_are_marked_with_no_name	თქვენი ცვლილებები მონიშნულია სახელის გარეშე.
+@id	ui.find_by_author	ავტორის\nმიხედვით ძებნა
+@id	ui.find_by_author_tip	თითოეული ადამიანის მიერ შეცვლილი გვერდების სია
+@id	ui.hide_authors	ავტორების\nდამალვა
+@id	ui.hide_authors_tip	გვერდის სათაურის ქვეშ იმის დამალვა, ვინ შეცვალა ის. სახელები გვერდში რჩება.
+@id	ui.who_changed_a_page_is_hidden	ვინ შეცვალა გვერდი, დამალულია. გვერდები სახელებს მაინც ინახავს.
+@id	ui.who_changed_a_page_is_shown_under_its_title	ვინ შეცვალა გვერდი, ნაჩვენებია მისი სათაურის ქვეშ.
+@id	ui.find_by_author_title	ავტორის მიხედვით ძებნა
+@id	ui.find_by_author_hint	გვერდი აღნიშნავს თითოეული ადამიანის სახელს, ვინც მასში ცვლილება შეინახა „ფაილი > ანგარიში“-ში შენახული სახელით. მათი გვერდების სანახავად აირჩიეთ სახელი.
+@id	ui.no_page_keeps_a_name_yet	გახსნილ ბლოკნოტებში არცერთ გვერდს სახელი ჯერ არ აქვს. შეინახეთ სახელი „ფაილი > ანგარიში“-ში და ამის შემდეგ თქვენ მიერ შეცვლილ გვერდებს ექნება.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	უცნობი ავტორი ({n})
+@id	ui.unknown_author_tip	გვერდები, რომლებიც სახელით შენახვას არ შეუცვლია: დაწერილია სახელების შენახვამდე, იმპორტირებულია ან სხვა პროგრამით შეიცვალა.
+@id	ui.pages_changed_by_name	გვერდები, რომლებიც შეცვალა: {name}
+@id	ui.pages_whose_author_is_unknown	გვერდები, რომელთა ავტორი უცნობია
+@id	ui.back_to_the_names	სახელებზე დაბრუნება
+@id	ui.changed_by_names	შეცვალა: {names}
+@id	ui.changed_by_names_last_by_name	შეცვალა: {names}; ბოლოს: {name}
+@id	ui.stickers	სტიკერები
+@id	ui.stickers_tip	გვერდზე სტიკერის დადება
+@id	ui.stickers_gallery	სტიკერები
+@id	ui.sticker_star	ვარსკვლავის სტიკერი
+@id	ui.sticker_heart	გულის სტიკერი
+@id	ui.sticker_check	თოლიის სტიკერი
+@id	ui.sticker_smile	მომღიმარი სახის სტიკერი
+@id	ui.sticker_sun	მზის სტიკერი
+@id	ui.sticker_lightbulb	ნათურის სტიკერი
+@id	ui.sticker_warning	გაფრთხილების სტიკერი
+@id	ui.sticker_question	კითხვის სტიკერი
+@id	ui.sticker_flower	ყვავილის სტიკერი
+@id	ui.sticker_trophy	თასის სტიკერი
+@id	ui.sticker_rainbow	ცისარტყელის სტიკერი
+@id	ui.sticker_pin	ჭიკარტის სტიკერი
+@id	ui.cannot_add_the_sticker_error	სტიკერის დამატება შეუძლებელია: {error}
+@id	ui.added_the_name_sticker	დაემატა: {name}.
+@id	ui.meeting_details_tip	კალენდრის ფაილიდან შეხვედრის დეტალების განთავსება გვერდზე
+@id	ui.meeting_details_title	შეხვედრის დეტალები
+@id	ui.meetings_from_file	შეხვედრები კალენდრის ფაილიდან {file}
+@id	ui.meeting_details_privacy	NoteCraft ამ ფაილს მხოლოდ კითხულობს. ის არცერთ კალენდრის სერვისს არ უკავშირდება და არაფერს არსად აგზავნის.
+@id	ui.previous_day	წინა დღე
+@id	ui.next_day	შემდეგი დღე
+@id	ui.no_meetings_on_this_day	ამ დღეს შეხვედრები არ არის.
+@id	ui.meeting_details_preview	რა განთავსდება გვერდზე:
+@id	ui.insert_meeting_details	დეტალების ჩასმა
+@id	ui.choose_another_calendar_file	სხვა კალენდრის ფაილის არჩევა
+@id	ui.choose_a_calendar_file	აირჩიეთ კალენდრის ფაილი
+@id	ui.calendar_files	კალენდრის ფაილები
+@id	ui.meeting_details_added	შეხვედრის დეტალები გვერდზეა.
+@id	ui.meeting_file_too_large	კალენდრის ეს ფაილი წასაკითხად ძალიან დიდია.
+@id	ui.meeting_file_has_no_events	ეს ფაილი არ შეიცავს მოვლენებს, რომლებსაც NoteCraft წაიკითხავს. ეს iCalendar (.ics) ფაილია?
+@id	ui.meeting_file_unreadable_error	კალენდრის ფაილის წაკითხვა შეუძლებელია: {error}
+@id	ui.meeting_to	–
+@id	ui.meeting_with_no_title	შეხვედრა სათაურის გარეშე
+@id	ui.meeting_when	როდის
+@id	ui.meeting_where	სად
+@id	ui.meeting_link	ბმული
+@id	ui.meeting_organizer	ორგანიზატორი
+@id	ui.meeting_participants	მონაწილეები
+@id	ui.meeting_recurrence	მეორდება
+@id	ui.meeting_repeats	დიახ, ეს მისი ერთ-ერთი შეხვედრაა
+@id	ui.meeting_repeats_not_followed	დიახ, ისე, როგორც NoteCraft ვერ ასახავს; ეს მისი პირველი შეხვედრაა
+@id	ui.meeting_agenda	დღის წესრიგი
+@id	ui.dock_to_desktop_tip	ფანჯრის ეკრანის კიდეზე ვიწრო სვეტად გადაქცევა, სხვა ფანჯრების ზემოთ, მათ გვერდით შენიშვნების ჩასაწერად. ხელახლა დაჭერა მას ძველ სახეს უბრუნებს.
+@id	ui.the_window_is_docked	მიმაგრებულია ეკრანის მარჯვენა კიდეზე. სხვა ფანჯრები გვერდზე არ გადაიწევს; „სამუშაო მაგიდაზე მიმაგრების“ ხელახლა დაჭერა ფანჯარას ძველ სახეს უბრუნებს.
+@id	ui.the_window_is_undocked	ფანჯარა ისეთივეა, როგორიც იყო.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	ეკრანის ზომა აქ უცნობია, ამიტომ ფანჯრის მიმაგრება შეუძლებელია.
+@id	ui.back_to_notes	შენიშვნებზე დაბრუნება
+@id	ui.recycle_bin_explainer	თქვენ მიერ წაშლილი გვერდები, სექციები და სექციების ჯგუფები აქ ელოდება. აღდგენა მას იქ დააბრუნებს, სადაც იყო.
+@id	ui.recycle_bin_deleted_from	წაიშალა {when}, ადგილი: {place}
+@id	ui.recycle_bin_deleted_at	წაიშალა {when}
+@id	ui.delete_permanently_ellipsis	სამუდამოდ წაშლა...
+@id	ui.add_page_empty_hint	დასაწყებად ზემოთ აირჩიეთ „გვერდის დამატება“.
+@id	ui.search_scope_all_notebooks	ძიება ყველა ბლოკნოტში. Enter ხსნის არჩეულ გვერდს; ზემოთ და ქვემოთ ისრები ირჩევს.
+@id	ui.all_sections	ყველა სექცია
+@id	ui.reset_zoom	მასშტაბის ჩამოყრა
+@id	ui.new_version_title	ხელმისაწვდომია NoteCraft {version}
+@id	ui.new_version_body	თქვენ იყენებთ NoteCraft {current}-ს. უახლესი გამოშვება გამოშვებების გვერდზეა.
+@id	ui.new_version_open_releases	გამოშვებების გვერდის გახსნა
+@id	ui.new_version_later	მოგვიანებით
+@id	ui.update_prompt.available	ხელმისაწვდომია {app} {version} უახლესი ფუნქციებითა და შეცდომების გასწორებებით.
+@id	ui.update_prompt.newest_available	{app} {version} უახლესი ხელმისაწვდომი ვერსიაა.
+@id	ui.update_prompt.by_developer	ავტორი: {developer}
+@id	ui.update_prompt.version_change	v{from} → {to}
+@id	ui.update_prompt.whats_new	რა არის ახალი
+@id	ui.update_prompt.download	ჩამოტვირთვა
+@id	ui.update_prompt.later	მოგვიანებით
+@id	ui.update_prompt.dismiss	დახურვა
+@id	ui.update_prompt.all_releases	ყველა გამოშვების სია იხილეთ მისამართზე {url}
+@id	ui.update_prompt.update	განახლება
+@id	ui.update_prompt.restart_to_update	გადატვირთვა განახლებისთვის
+@id	ui.update_prompt.update_and_restart	განახლება და გადატვირთვა
+@id	ui.update_prompt.downloading	განახლების ჩამოტვირთვა და ინსტალაცია…
+@id	ui.update_prompt.close	დახურვა
+@id	ui.appearance_and_language	იერსახე და ენა
+@id	ui.notebook_storage	ბლოკნოტების საცავი
+@id	ui.local_notebook	ლოკალური ბლოკნოტი
+@id	ui.expand_navigation_node	გაშლა: {title}
+@id	ui.collapse_navigation_node	ჩაკეცვა: {title}
+@id	ui.find_in_current_note	ძებნა მიმდინარე შენიშვნაში
+@id	ui.find_on_this_page	ძებნა ამ გვერდზე
+@id	ui.search_prompt	შენიშვნების მოსაძებნად აკრიფეთ.
+@id	ui.copy_text_from_picture	ტექსტის კოპირება სურათიდან
+@id	ui.copy_text_from_this_printout_page	ტექსტის კოპირება ამონაბეჭდის ამ გვერდიდან
+@id	ui.copy_text_from_all_printout_pages	ტექსტის კოპირება ამონაბეჭდის ყველა გვერდიდან
+@id	ui.copy_text	ტექსტის კოპირება
+@id	ui.choose_the_models_folder	აირჩიეთ მოდელების საქაღალდე
+@id	ui.picture_text_reading	სურათში ტექსტის წაკითხვა...
+@id	ui.picture_text_reading_page_of	გვერდის ტექსტის წაკითხვა: {done} / {total}...
+@id	ui.picture_text_review	შეამოწმეთ ტექსტი, საჭიროებისამებრ შეცვალეთ და შემდეგ დააკოპირეთ.
+@id	ui.picture_text_none_found	ამ სურათში ტექსტი ვერ მოიძებნა.
+@id	ui.picture_text_none_in_printout	ამ ამონაბეჭდში ტექსტი ვერ მოიძებნა.
+@id	ui.picture_text_not_set_up	ტექსტის ამოცნობა გამართული არ არის. ის ამ კომპიუტერზე ორი მოდელის ფაილით მუშაობს: text-detection.onnx და text-recognition.onnx. აირჩიეთ საქაღალდე, რომელშიც ისინი არის. არაფერი იტვირთება.
+@id	ui.picture_text_failed	ტექსტის წაკითხვა ვერ მოხერხდა: {error}
+@id	ui.picture_text_reading_stopped	წაკითხვა დასრულებამდე შეჩერდა
+@id	ui.picture_text_language	კითხულობს ლათინური ანბანით ნაბეჭდ ტექსტს, მაგალითად ინგლისურს, ფრანგულს ან ესპანურს. თქვენი სურათები უცვლელი რჩება.
+@id	ui.picture_text_copied	ტექსტი გაცვლის ბუფერშია.
+@id	ui.picture_text_models_folder_incomplete	ამ საქაღალდეში არ არის text-detection.onnx და text-recognition.onnx.
+@id	ui.image_text_detect	ტექსტის ამოცნობა
+@id	ui.image_text_hide	ამოცნობილი ტექსტის დამალვა
+@id	ui.image_text_none_yet	ამ სურათიდან ტექსტი ჯერ არ წაკითხულა.
+@id	ui.image_text_models_not_set	ჯერ გამართეთ ტექსტის ამოცნობის მოდელები: აირჩიეთ OCR მოდელების საქაღალდე „ტექსტის კოპირება სურათიდან“-ში.
+@id	ui.image_text_detect_first	ჯერ წაიკითხეთ ტექსტი: ამ სურათზე აირჩიეთ „ტექსტის ამოცნობა“.
+@id	ui.save_ocr_file	ამ OCR ფაილის შენახვა
+@id	ui.image_text_convert_text	ტექსტად გარდაქმნა
+@id	ui.image_text_convert_equation	განტოლებად გარდაქმნა
+@id	ui.image_text_convert_permanent	(!) სამუდამოდ გარდაქმნა
+@id	ui.image_text_why_page_format	საჭიროებს გადაწყვეტილებას გვერდის ფორმატზე: გვერდი ტექსტად გარდაქმნას ჯერ არ ინახავს.
+@id	ui.image_text_why_equation_model	საჭიროებს ფორმულების მოდელს: ის ჯერ არჩეული არ არის.
+@id	ui.choose_the_ocr_models_folder	აირჩიეთ საქაღალდე ტექსტის ამოცნობის მოდელებით
+@id	ui.picture_text_copy_failed	ტექსტის გაცვლის ბუფერში მოთავსება ვერ მოხერხდა: {error}
+@id	ui.print	ბეჭდვა
+@id	ui.print_what	რა დაიბეჭდოს
+@id	ui.print_this_page	ეს გვერდი
+@id	ui.print_this_section	ამ სექციის ყველა გვერდი
+@id	ui.print_paper	ქაღალდი
+@id	ui.print_portrait	ვერტიკალური
+@id	ui.print_landscape	ჰორიზონტალური
+@id	ui.print_margins_mm	ველები (მმ)
+@id	ui.print_top	ზედა
+@id	ui.print_right	მარჯვენა
+@id	ui.print_bottom	ქვედა
+@id	ui.print_left	მარცხენა
+@id	ui.print_fit_width	ქაღალდის სიგანეში ჩატევა
+@id	ui.print_printer	პრინტერი
+@id	ui.print_default_printer	ნაგულისხმევი პრინტერი
+@id	ui.print_no_printers	პრინტერები ვერ მოიძებნა. PDF-ის შენახვა მაინც შეგიძლიათ.
+@id	ui.print_copies	ასლები
+@id	ui.print_drawing	გვერდის განლაგება...
+@id	ui.print_drawing_page_of	გვერდის განლაგება: {done} / {total}...
+@id	ui.print_drawing_stopped	განლაგება დასრულებამდე შეჩერდა
+@id	ui.print_failed	გვერდის განლაგება ვერ მოხერხდა: {error}
+@id	ui.print_preview	ნახვა ამობეჭდვამდე
+@id	ui.print_previous_sheet	წინა ფურცელი
+@id	ui.print_next_sheet	შემდეგი ფურცელი
+@id	ui.print_sheet_of	ფურცელი {sheet} / {total}
+@id	ui.print_cut_off	შენიშვნა ქაღალდზე განიერია. ის, რაც მარჯვენა ველს მიღმაა, არ დაიბეჭდება. ყველაფრის დასაბეჭდად ჩართეთ „ქაღალდის სიგანეში ჩატევა“.
+@id	ui.print_send	ბეჭდვა
+@id	ui.print_sending	პრინტერზე გაგზავნა...
+@id	ui.print_sent	გაიგზავნა პრინტერზე.
+@id	ui.print_send_failed	პრინტერმა დავალება არ მიიღო: {error}
+@id	ui.print_save_as_pdf	PDF-ად შენახვა
+@id	ui.print_saved_pdf	PDF შენახულია როგორც {path}.
+@id	ui.print_could_not_save_pdf	PDF-ის შენახვა ვერ მოხერხდა: {error}
+@id	ui.print_save_first	გვერდის შენახვა ვერ მოხერხდა, ამიტომ ის არ დაიბეჭდა.
+@id	ui.print_default_printer_named	ნაგულისხმევი პრინტერი ({name})
+@id	ui.print_finding_printers	პრინტერების ძებნა...
+@id	ui.print_sides	მხარეები
+@id	ui.print_sides_as_set	პრინტერის პარამეტრების მიხედვით
+@id	ui.print_one_sided	ცალმხრივი
+@id	ui.print_two_sided_long_edge	ორმხრივი, გრძელი კიდე
+@id	ui.print_two_sided_short_edge	ორმხრივი, მოკლე კიდე
+@id	ui.print_fit_printer_paper	პრინტერის ქაღალდზე დაპატარავება, თუ მას ეს ზომა არ აქვს
+@id	ui.print_sending_sheet_of	ფურცლის პრინტერზე გაგზავნა: {sheet} / {total}...
+@id	ui.print_job_stopped	ბეჭდვის დავალება დასრულებამდე შეჩერდა
+@id	ui.zoom_out_tip	გვერდის დაპატარავება (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	გვერდის გადიდება (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	გვერდის მიმდინარე მასშტაბი; აირჩიეთ სხვა
+@id	ui.page_colour_tip	ამ გვერდის ფონის ფერი
+@id	ui.rule_lines	ხაზები
+@id	ui.custom_paper_mm	მორგებული, {w} x {h} მმ
+@id	ui.full_page_off_tip	გვერდისთვის მთელი ფანჯრის დათმობა (F11). გვერდი იგივე რჩება; იმალება მხოლოდ ბლოკნოტები და გვერდები.
+@id	ui.full_page_on_tip	ბლოკნოტებისა და გვერდების დაბრუნება (F11)
+@id	ui.zoom_level	მასშტაბის დონე
+@id	ui.modify_named_tool	შეცვლა: {tool}
+@id	ui.thickness_now	სისქე: {size}
+@id	ui.colour_now	ფერი: {colour}
+@id	ui.delete_tool_confirm	მოიხსნას ეს ხელსაწყო თაროდან? მისი შტრიხები გვერდებზე დარჩება.
+@id	ui.keep_tool	ხელსაწყოს დატოვება
+@id	ui.keep_tool_tip	ხელსაწყოს თაროზე დატოვება
+@id	ui.delete_tool_ellipsis	ხელსაწყოს წაშლა...
+@id	ui.pressure_why	რატომ?
+@id	ui.pressure_on	დაწოლა ჩართულია
+@id	ui.pressure_off	დაწოლა გამორთულია
+@id	ui.dark_grey	მუქი ნაცრისფერი
+@id	ui.mid_grey	საშუალო ნაცრისფერი
+@id	ui.light_grey	ღია ნაცრისფერი
+@id	ui.pale_grey	მკრთალი ნაცრისფერი
+@id	ui.white	თეთრი
+@id	ui.dark_red	მუქი წითელი
+@id	ui.amber	ქარვისფერი
+@id	ui.pale_yellow	მკრთალი ყვითელი
+@id	ui.dark_green	მუქი მწვანე
+@id	ui.light_green	ღია მწვანე
+@id	ui.teal	ზღვისფერი
+@id	ui.aqua	ცისფერ-მწვანე
+@id	ui.navy	მუქი ლურჯი
+@id	ui.sky_blue	ცისფერი
+@id	ui.light_blue	ღია ლურჯი
+@id	ui.violet	იისფერი
+@id	ui.plum	ქლიავისფერი
+@id	ui.pink	ვარდისფერი
+@id	ui.light_pink	ღია ვარდისფერი
+@id	ui.brown	ყავისფერი
+@id	ui.tan	ღია ყავისფერი
+@id	ui.orange_2	ნარინჯისფერი
+@id	ui.purple_2	იისფერი
+@id	ui.magenta_2	მეწამული
+@id	ui.current_page	მიმდინარე გვერდი
+@id	ui.saved_version	შენახული ვერსია
+@id	ui.saved_when	შენახულია {when}
+@id	ui.the_page_as_it_is_now	გვერდი ახლანდელი სახით
+@id	ui.current_page_explainer	ეს გვერდია ახლანდელი სახით. აირჩიეთ შენახული ვერსია სიაში, რომ აქ წაიკითხოთ და გვერდს შეადაროთ.
+@id	ui.saved_version_when	შენახული ვერსია, {when}
+@id	ui.return_to_page	გვერდზე დაბრუნება
+@id	ui.stamp_tip_example	{what}. ჩასვამს: {example}
+@id	ui.date_and_time	თარიღი და დრო
+@id	ui.this_picture	ეს სურათი
+@id	ui.select_note_container	შენიშვნის ბლოკის მონიშვნა
+@id	ui.this_box	ეს ბლოკი
+@id	ui.lock_page_named	„{title}“-ის მხოლოდ წასაკითხად ჩაკეტვა
+@id	ui.unlock_page_named	„{title}“-ის განბლოკვა
+@id	ui.name_options	პარამეტრები: {name}
+@id	ui.insert_a_picture_from	სურათის ჩასმა აქედან
+@id	ui.start_from_an_equation	განტოლებიდან დაწყება
+@id	ui.font_mixed_tip	მონიშნული სიტყვები ერთზე მეტ შრიფტს ან ზომას იყენებს
+@id	ui.font_default_tip	გამოიყენება გვერდის საკუთარი შრიფტი და ზომა
+@id	ui.paragraph_row	აბზაცი
+@id	ui.add_the_first_page	პირველი გვერდის დამატება
+@id	ui.the_page_title_is_hidden	გვერდის სათაური დამალულია. მის საჩვენებლად გამორთეთ „ხედი > გვერდის სათაურის დამალვა“.
+@id	ui.notebooks_switch	ბლოკნოტის გადართვა
+@id	ui.notebooks_switch_hint	ზემოთ და ქვემოთ ისრები ირჩევს, Enter ხსნის, Escape ადგილზე გტოვებთ.
+@id	ui.copy_link_to_notebook	ბლოკნოტის ბმულის კოპირება
+@id	ui.copy_link_to_section_group	სექციების ჯგუფის ბმულის კოპირება
+@id	ui.copy_link_to_section	სექციის ბმულის კოპირება
+@id	ui.paste_options	როგორ ჩაისვას
+@id	ui.keep_source_formatting	წყაროს ფორმატირების შენარჩუნება
+@id	ui.keep_text_only	მხოლოდ ტექსტის დატოვება
+@id	ui.pasted_as_text	ჩაისვა ტექსტად
+@id	ui.it_is_at_the_top_of_its_box	ის უკვე თავისი ბლოკის თავშია.
+@id	ui.it_is_at_the_bottom_of_its_box	ის უკვე თავისი ბლოკის ბოლოშია.
+@id	ui.page_cut_paste_it	ამოიჭრა „{title}“. ჩასვით ის გვერდზე ან სექციაზე.
+@id	ui.page_copied_paste_it	დაკოპირდა „{title}“. ჩასვით ის გვერდზე ან სექციაზე.
+@id	ui.the_page_held_is_no_longer_there	ამოჭრილი ან დაკოპირებული გვერდი აღარ არსებობს.
+@id	ui.a_page_cannot_go_inside_itself	გვერდის საკუთარ თავში ჩასმა შეუძლებელია.
+@id	ui.paste_page	გვერდის ჩასმა
+@id	ui.the_copy_is_last_in_the_section	ასლი შეიქმნა სექციის ბოლოში: იმ გვერდის შემდეგ მისი განთავსება ვერ მოხერხდა.
+@id	ui.this_section_group	ეს სექციების ჯგუფი
+@id	ui.this_section_group_name	ეს სექციების ჯგუფი ({name})
+@id	ui.sort_by	სორტირება:
+@id	ui.sort_best_match	საუკეთესო დამთხვევა
+@id	ui.sort_page_title	გვერდის სათაური
+@id	ui.sort_recently_changed	ბოლოს შეცვლილი
+@id	ui.the_note_container_is_selected	შენიშვნის ბლოკი მონიშნულია. Ctrl+A კიდევ ერთხელ მთელ გვერდს მონიშნავს.
+@id	ui.the_whole_page_is_selected	მთელი გვერდი მონიშნულია.
+@id	ui.this_page_has_one_note_container	ამ გვერდზე ერთი შენიშვნის ბლოკია.
+@id	ui.this_is_the_last_note_container	ეს გვერდის ბოლო შენიშვნის ბლოკია.
+@id	ui.this_is_the_first_note_container	ეს გვერდის პირველი შენიშვნის ბლოკია.
+@id	ui.that_note_container_has_nothing_to_write_in	ამ შენიშვნის ბლოკში დასაწერი ადგილი არ არის.
+@id	ui.print_the_page_ctrl_p	გვერდის ბეჭდვა (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	გვერდის ნახვა ისე, როგორც დაიბეჭდება
+@id	ui.tags_group_by	დაჯგუფება
+@id	ui.tags_group_tag_name	ტეგის სახელი
+@id	ui.tags_group_section	სექცია
+@id	ui.tags_group_page	გვერდი
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	შეჯამების გვერდის შექმნა
+@id	ui.create_summary_page_hint	აქ ჩამოთვლილი სტრიქონების ჩაწერა ამ სექციის ახალ გვერდზე, თითოეული თავისი გვერდის ბმულით
+@id	ui.open_a_section_for_the_summary_page	ჯერ გახსენით სექცია: შეჯამების გვერდი იქ შეიქმნება.
+@id	ui.tags_summary_page_title	ტეგების შეჯამება
+@id	ui.summary_page_created	შეჯამების გვერდი შეიქმნა, თითოეული სტრიქონის გვერდის ბმულით.
+@id	ui.up_to_name	ზემოთ: {name}
+@id	ui.this_section_group_has_no_sections_yet	ამ სექციების ჯგუფში სექციები ჯერ არ არის.
+@id	ui.no_sections_in_this_group_yet	ამ ჯგუფში სექციები ჯერ არ არის.
+@id	ui.add_the_first_section	პირველი სექციის დამატება
+@id	ui.page_list_on_right	გვერდების სია მარჯვნივ
+@id	ui.page_list_on_right_tip	ჩანართებიან განლაგებაში გვერდების სიის ჩვენება გვერდის მარჯვნივ, მარცხნის ნაცვლად
+@id	ui.page_list_on_the_right	გვერდების სია გვერდის მარჯვნივაა.
+@id	ui.page_list_on_the_left	გვერდების სია გვერდის მარცხნივაა.
+@id	ui.quick_notes	სწრაფი შენიშვნები
+@id	ui.quick_notes_row_hint	სექცია, სადაც თქვენი სწრაფი შენიშვნები ინახება
+@id	ui.no_quick_notes_yet	სწრაფი შენიშვნები ჯერ არ არის. თქვენ მიერ შექმნილი სწრაფი შენიშვნები აქ ინახება.
+@id	ui.quick_notes_section	სწრაფი შენიშვნების სექცია
+@id	ui.quick_notes_notebook	სწრაფი შენიშვნების ბლოკნოტი
+@id	ui.quick_notes_go_to	ახალი სწრაფი შენიშვნები აქ შეინახება: {place}.
+@id	ui.quick_notes_go_to_the_default	ახალი სწრაფი შენიშვნები სწრაფი შენიშვნების ბლოკნოტში შეინახება.
+@id	ui.quick_notes_section_missing	სწრაფი შენიშვნებისთვის არჩეული სექცია აღარ არსებობს. აირჩიეთ სხვა: ფაილი > პარამეტრები.
+@id	ui.quick_notes_section_hint	უკვე შექმნილი სწრაფი შენიშვნები იქ რჩება, სადაც შეინახა.
+@id	ui.quick_notes_need_a_section	სწრაფი შენიშვნები სექციაში ინახება: აირჩიეთ ჩამოთვლილი სექციებიდან ერთ-ერთი.
+@id	ui.open_quick_notes	სწრაფი შენიშვნების გახსნა
+@id	ui.always_use_a_template	ყოველთვის შაბლონის გამოყენება
+@id	ui.no_default_template	შაბლონის გარეშე: ცარიელი გვერდები
+@id	ui.section_template_missing_short	შაბლონი, რომელიც აღარ არსებობს
+@id	ui.template_for_new_pages	შაბლონი ამ სექციის ახალი გვერდებისთვის
+@id	ui.always_use_a_template_hint	„გვერდის დამატება“ და Ctrl+N აქ ამ შაბლონით დაიწყებს. სექციაში უკვე არსებული გვერდები არ იცვლება.
+@id	ui.section_template_is_gone	ახალი გვერდი: შაბლონი, რომლითაც ეს სექცია გვერდებს იწყებს, აღარ არსებობს, ამიტომ გვერდი ცარიელია.
+@id	ui.new_pages_here_start_from	ამ სექციის ახალი გვერდები იწყება შაბლონით „{name}“.
+@id	ui.new_pages_here_start_blank	ამ სექციის ახალი გვერდები ცარიელი იწყება.
+@id	ui.pages_picked	არჩეული გვერდი: {count}. „გადატანა ან კოპირება“ მათ ერთად წაიღებს; უბრალო დაწკაპება არჩევანს მოხსნის.
+@id	ui.no_pages_picked	გვერდები არჩეული არ არის.
+@id	ui.move_or_copy_pages_to	არჩეული გვერდების ({count}) გადატანა ან კოპირება აქ:
+@id	ui.pages_moved	გადატანილი გვერდი: {count}.
+@id	ui.pages_copied	დაკოპირებული გვერდი: {count}.
+@id	ui.or_link_to_a_place_in_your_notebooks	ან ბმული თქვენი ბლოკნოტების რომელიმე ადგილზე:
+@id	ui.find_a_notebook_section_or_page	ბლოკნოტის, სექციის ან გვერდის ძებნა
+@id	ui.more_places_type_to_narrow	სხვა ადგილებიც არის: სიის შესავიწროებლად აკრიფეთ სახელის მეტი ნაწილი.
+@id	ui.no_place_has_those_words	ამ სიტყვებით არცერთი ბლოკნოტი, სექცია ან გვერდი არ მოიძებნა.
+@id	ui.pin_results	შედეგების მიმაგრება
+@id	ui.pin_results_hint	ამ შედეგების გვერდის გვერდით დატოვება მათი გახსნისას
+@id	ui.search_results	ძიების შედეგები
+@id	ui.close_the_pinned_results	მიმაგრებული შედეგების დახურვა
+@id	ui.pinned_results_about	„{query}“, არე: {scope}; ნაპოვნია: {count}
+@id	ui.image_text_read_failed	სურათების ტექსტის წაკითხვა ვერ მოხერხდა. სცადეთ ხელახლა.
+@id	ui.eraser_stroke	შტრიხის საშლელი
+@id	ui.eraser_small	პატარა საშლელი
+@id	ui.eraser_medium	საშუალო საშლელი
+@id	ui.eraser_large	დიდი საშლელი
+@id	ui.eraser_now	საშლელი: {eraser}
+@id	ui.eraser_options	საშლელის პარამეტრები
+@id	ui.eraser_chosen	არჩეულია: {eraser}.
+@id	ui.rotate_ink	შემობრუნება
+@id	ui.rotate_ink_tip	აღებული მელნის შემობრუნება ან არეკვლა
+@id	ui.ink_restyled	აღებული მელანი ახლა არჩეულ კალამს იყენებს.
+@id	ui.ink_turned	აღებული მელანი შემობრუნდა.
+@id	ui.group	დაჯგუფება
+@id	ui.group_tip	აღებული ბლოკებისა და მელნის ერთ ჯგუფად გაერთიანება, რომელიც ერთად აიღება და გადაადგილდება
+@id	ui.grouped	დაჯგუფდა: ერთის აღება ყველას აიღებს.
+@id	ui.pick_up_two_things_to_group	დასაჯგუფებლად აიღეთ ორი ან მეტი ბლოკი ან შტრიხი.
+@id	ui.ungroup	დაჯგუფების მოხსნა
+@id	ui.ungroup_tip	აღებულის ჯგუფიდან ამოღება, რომ თითოეული ნაწილი ისევ ცალკე აიღებოდეს
+@id	ui.ungrouped	ისინი აღარ არის დაჯგუფებული.
+@id	ui.pick_up_ink_first	ჯერ აიღეთ მელანი „მონიშვნით“ ან „ლასოთი მონიშვნით“.
+@id	ui.new_docked_window	ახალი მიმაგრებული ფანჯარა
+@id	ui.new_docked_window_tip	ამ გვერდის გახსნა მეორე ფანჯარაში, ეკრანის კიდეზე მიმაგრებულ, და ამ ფანჯრის ისე დატოვება, როგორც არის
+@id	ui.merge_into_another_section	სხვა სექციასთან შერწყმა…
+@id	ui.merge_section	სექციის შერწყმა
+@id	ui.merge_section_into	„{title}“-ის გვერდების შერწყმა აქ:
+@id	ui.merge_section_note	ისინი იქ არსებული გვერდების შემდეგ თავისი რიგით განთავსდება, შემდეგ კი „{title}“ წაიშლება. მისი ასლი ძველი სახით ნაგვის ყუთში გადავა.
+@id	ui.section_merged	„{title}“ შეირწყა აქ: {place}. გადატანილი გვერდი: {count}.
+@id	ui.find_no_matches	ამ გვერდზე დამთხვევები არ არის
+@id	ui.find_count	{current} / {count}
+@id	ui.find_on_page_hint	საძიებელი სიტყვები
+@id	ui.find_on_page_field	ძებნა გვერდზე:
+@id	ui.find_previous	წინა დამთხვევა
+@id	ui.find_previous_tip	ამის წინ ნაპოვნი ადგილი (Shift+F3)
+@id	ui.find_next	შემდეგი დამთხვევა
+@id	ui.find_next_tip	შემდეგი ნაპოვნი ადგილი (F3)
+@id	ui.find_close	ძებნის დახურვა
+@id	ui.find_close_tip	ძებნის ზოლის დახურვა და გვერდზე დაბრუნება (Escape)
+@id	ui.discard_ocr_edits	ამ OCR ფაილის შეუნახავი ცვლილებების გაუქმება
+@id	ui.image_text_why_web	სურათებიდან ტექსტის წაკითხვა ბრაუზერის ვერსიაში ჯერ არ არის.
+@id	ui.ribbon_display_options	ლენტის ჩვენების პარამეტრები
+@id	ui.ribbon_more_commands	სხვა ბრძანებები
+@id	ui.classic_ribbon	კლასიკური ლენტი
+@id	ui.simplified_ribbon	გამარტივებული ლენტი
+@id	ui.full_screen_mode	სრულეკრანიანი რეჟიმი
+@id	ui.show_tabs_only	მხოლოდ ჩანართების ჩვენება
+@id	ui.always_show_ribbon	ლენტის ყოველთვის ჩვენება
+@id	ui.hide_quick_access_toolbar	სწრაფი წვდომის პანელის დამალვა
+@id	ui.show_quick_access_toolbar	სწრაფი წვდომის პანელის ჩვენება
+@id	ui.merge_formatting	ფორმატირების შერწყმა
+@id	ui.pasted_merged	ჩაისვა გვერდის საკუთარი შრიფტებითა და ფერებით.
+@id	ui.version_words_only	მხოლოდ სიტყვები
+@id	ui.version_with_files	მელანი და ფაილები: {count}
+@id	ui.scratch_out	მელნის წაშლა გადახაზვის ჟესტით
+@id	ui.scratch_out_tip	მელნის წასაშლელად სწრაფად აჯღაბნეთ მასზე წინ და უკან. აჯღაბნა იქ, სადაც მელანი არ არის, ან ისეთი, რომელიც აშკარად გადახაზვა არ არის, მელნად რჩება.
+@id	ui.centre_the_page	გვერდის ცენტრში განთავსება
+@id	ui.centre_the_page_tip	ფართო ფანჯარაში გვერდი შუაშია. გამორთეთ, რომ გვერდი მარცხენა კიდესთან დაიწყოს. ქაღალდის ზომის მქონე გვერდი ცენტრში რჩება.
+@id	ui.fit_the_date_box	თარიღის ბლოკის მორგება
+@id	ui.fit_the_date_box_tip	ახალი გვერდის თარიღის ბლოკი თავისი თარიღის სიმაღლისაა, როგორც ნებისმიერი სხვა ბლოკი, ოცი ცარიელი სტრიქონის ნაცვლად. სხვა ბლოკის დასაწყებად დაწკაპეთ მის ქვემოთ.
+@id	ui.outline_new_boxes	ახალი ბლოკების საზღვრების ჩვენება
+@id	ui.outline_new_boxes_tip	ქაღალდზე დაწკაპება ახალი ბლოკის კიდეებსა და სახელურს მაშინვე აჩვენებს. გამორთეთ, რომ რამის დაწერამდე მხოლოდ კურსორი ჩანდეს.
+@id	ui.show_note_containers	შენიშვნის ბლოკების ჩვენება გვერდებზე
+@id	ui.show_note_containers_tip	ბლოკი აჩვენებს თავის კიდეებს და ზოლს, რომლითაც მას გადაადგილებთ, სანამ მაჩვენებელი ან კურსორი მასშია. გამორთეთ, რომ მხოლოდ სიტყვები ჩანდეს, როგორც ქაღალდზე.
+@id	ui.scratch_out_on	გადახაზვა მელანზე ახლა მას შლის.
+@id	ui.scratch_out_off	გადახაზვა ახლა ჩვეულებრივი მელანია.
+@id	ui.change_page_date	თარიღისა და დროის შეცვლა…
+@id	ui.page_date_title	თარიღი და დრო
+@id	ui.page_date_show_date	თარიღის ჩვენება
+@id	ui.page_date_show_time	დროის ჩვენება
+@id	ui.page_date_day	დღე
+@id	ui.page_date_month	თვე
+@id	ui.page_date_year	წელი
+@id	ui.page_date_hour	საათი
+@id	ui.page_date_minute	წუთი
+@id	ui.page_date_none	არცერთი: სათაურის ქვემოთ არსებული სტრიქონი მოიხსნება.
+@id	ui.page_date_removed	სათაურის ქვემოთ არსებული თარიღი და დრო მოიხსნა.
+@id	ui.page_date_changed	სათაურის ქვემოთ არსებული თარიღი და დრო შეიცვალა.
+@id	ui.the_page_changed_try_again	გვერდი შეიცვალა; სცადეთ ხელახლა.
+@id	ui.review	განხილვა
+@id	ui.accessibility	ხელმისაწვდომობა
+@id	ui.check_accessibility	ხელმისაწვდომობის შემოწმება
+@id	ui.check_accessibility_tip	ამ გვერდზე იმის ჩამოთვლა, რაზეც ეკრანის წამკითხველი ან კლავიატურა დაბრკოლდება, და თითოეულზე გადასვლა
+@id	ui.a11y_picture_without_description	სურათს აღწერა არ აქვს
+@id	ui.a11y_picture_without_description_how	მის აღსაწერად დაწკაპეთ სურათზე მარჯვენა ღილაკით და აირჩიეთ „ალტერნატიული ტექსტი“.
+@id	ui.a11y_unclear_link	ბმული არ ამბობს, სად მიდის
+@id	ui.a11y_unclear_link_how	სანაცვლოდ დაწერეთ სიტყვები, რომლებიც ადგილს ასახელებს, მაგალითად გვერდს ან საიტს.
+@id	ui.a11y_empty_heading	სათაურს სიტყვები არ აქვს
+@id	ui.a11y_empty_heading_how	დაწერეთ სათაური, ან სტრიქონი ჩვეულებრივ ტექსტად აქციეთ.
+@id	ui.a11y_skipped_heading_level	სათაური დონეს გამოტოვებს
+@id	ui.a11y_skipped_heading_level_how	გამოიყენეთ სათაურის შემდეგი, ქვედა დონე, რომ გვერდის სტრუქტურაში ხარვეზი არ იყოს.
+@id	ui.a11y_table_without_header	ცხრილის სათაურის სტრიქონი ცარიელია
+@id	ui.a11y_table_without_header_how	დაასახელეთ თითოეული სვეტი ცხრილის პირველ სტრიქონში.
+@id	ui.a11y_none	ამ გვერდზე არაფერი მოიძებნა.
+@id	ui.a11y_count	ამ გვერდზე ნაპოვნია: {count}
+@id	ui.a11y_go_to	გადასვლა
+@id	ui.printout_page_title	{name}, გვერდი {page} / {count}
+@id	ui.printout_from	წყარო: {name}, გვერდი {page} / {count}
+@id	ui.printout_pages_failed	გვერდი ვერ შეიქმნა
+@id	ui.printout_pages_failed_error	{name}-ის ამონაბეჭდი ახალ გვერდებზე ვერ განთავსდა და არაფერი შეცვლილა: {error}
+@id	ui.printout_pages_made	{name}-ის თითოეული გვერდი ახლა ცალკე გვერდია. შექმნილი გვერდი: {count}
+@id	ui.insert_printout_on_new_pages	ამონაბეჭდის ჩასმა ახალ გვერდებზე
+@id	ui.insert_printout_on_new_pages_tip	ფაილს აკოპირებს და ყოველ დაბეჭდილ გვერდს ცალკე ახალ გვერდზე სვამს ამის შემდეგ, რიგის მიხედვით.
+@id	ui.more_tabs	სხვა ჩანართები
+@id	ui.colour_black	შავი
+@id	ui.theme_colors	თემის ფერები
+@id	ui.standard_colors	სტანდარტული ფერები
+@id	ui.colour_standard_tab	სტანდარტული
+@id	ui.colour_custom_tab	მორგებული
+@id	ui.highlight_colors	მარკერის ფერები
+@id	ui.colour_teal	ზღვისფერი
+@id	ui.colour_violet	იისფერი
+@id	ui.colour_dark_yellow	მუქი ყვითელი
+@id	ui.colour_gray50	ნაცრისფერი 50%
+@id	ui.colour_gray25	ნაცრისფერი 25%
+@id	ui.colour_white	თეთრი
+@id	ui.colour_new	ახალი
+@id	ui.colour_current	მიმდინარე
+@id	ui.colours_title	ფერები
+@id	ui.colours_label	ფერები:
+@id	ui.colour_model	ფერის მოდელი:
+@id	ui.colour_rgb	RGB
+@id	ui.colour_red_field	წითელი:
+@id	ui.colour_green_field	მწვანე:
+@id	ui.colour_blue_field	ლურჯი:
+@id	ui.colour_hex_field	Hex:
+@id	ui.new_page_font	ახალი გვერდის შრიფტი
+@id	ui.new_page_font_noto	Noto Sans
+@id	ui.new_page_font_interface	ინტერფეისის შრიფტი
+@id	ui.new_page_size	ახალი გვერდის ტექსტის ზომა
+@id	ui.new_page_size_tip	გამოიყენება ახალ გვერდზე აკრეფილი ტექსტისთვის. არსებული გვერდები თავის ზომას ინარჩუნებს.
+@id	ui.template_pale_yellow_page	მკრთალი ყვითელი გვერდი
+@id	ui.template_mint_page	პიტნისფერი გვერდი
+@id	ui.template_sky_blue_page	ცისფერი გვერდი
+@id	ui.template_pink_page	ვარდისფერი გვერდი
+@id	ui.template_grey_page	ნაცრისფერი გვერდი
+@id	ui.template_category_decorative	დეკორატიული
+@id	ui.template_leaves_page	ფოთლები
+@id	ui.template_butterflies_page	პეპლები
+@id	ui.template_cats_page	კატები
+@id	ui.template_dogs_page	ძაღლები
+@id	ui.template_bows_page	ბაფთები
+@id	ui.set_picture_as_background	სურათის ფონად დაყენება
+@id	ui.template_leaves_rtl_page	ფოთლები (RTL)
+@id	ui.template_cats_rtl_page	კატები (RTL)
+@id	ui.template_butterflies_rtl_page	პეპლები (RTL)
+@id	ui.picture_background_needs_own_box	მიმაგრებამდე სურათი ან ამონაბეჭდი ცალკე ბლოკში გადაიტანეთ
+@id	ui.make_background_editable	{name}-ის რედაქტირებადად გადაქცევა
+@id	ui.bullet_library	ბურთულების ნაკრები
+@id	ui.numbering_library	დანომვრის ნაკრები
+@id	ui.list_none	არცერთი
+@id	ui.template_arabesque_page	არაბესკა
+@id	ui.template_arabesque_edge_ltr_page	არაბესკის კიდე
+@id	ui.template_arabesque_edge_rtl_page	არაბესკის კიდე (RTL)
+@id	ui.proofing	კორექტურა
+@id	ui.proofing_add_dictionaries	ლექსიკონების დამატება…
+@id	ui.proofing_add_dictionaries_tip	იმ საქაღალდის გახსნა, სადაც NoteCraft ასევე ეძებს Hunspell ლექსიკონებს (.aff და .dic) და MyThes თეზაურუსებს (th_*.dat)
+@id	ui.proofing_automatic	ავტომატური
+@id	ui.proofing_automatic_is	ავტომატური: {language}
+@id	ui.proofing_dictionaries_folder	მოათავსეთ ლექსიკონები აქ: {folder}
+@id	ui.proofing_dictionaries_opened	გაიხსნა {folder}. იქ მოთავსებული ლექსიკონები ენების შემდეგი ჩამოთვლისას მოიძებნება.
+@id	ui.proofing_language	ენა
+@id	ui.proofing_language_tip	აირჩიეთ ენა, რომელზეც მართლწერა მოწმდება, NoteCraft-ის ინტერფეისის ენისგან დამოუკიდებლად
+@id	ui.proofing_language_chosen	მართლწერა მოწმდება ენაზე: {language}
+@id	ui.proofing_languages_looking	ლექსიკონების ძებნა…
+@id	ui.proofing_no_dictionaries	ამ კომპიუტერზე ლექსიკონები ვერ მოიძებნა.
+@id	ui.spelling	მართლწერა
+@id	ui.spelling_tip	ამ გვერდზე მართლწერის შემოწმება და შეცდომით დაწერილ სიტყვებზე გავლა (F7)
+@id	ui.spelling_add	ლექსიკონში დამატება
+@id	ui.spelling_add_tip	ამ სიტყვის საკუთარ ლექსიკონში დამატება, რომ აღარასოდეს მოინიშნოს
+@id	ui.spelling_added	{word} დაემატა თქვენს ლექსიკონში
+@id	ui.spelling_cannot_add	სიტყვის თქვენს ლექსიკონში დამატება ვერ მოხერხდა
+@id	ui.spelling_change	ჩანაცვლება
+@id	ui.spelling_change_tip	ამ სიტყვის პირველი შეთავაზებით ჩანაცვლება
+@id	ui.spelling_change_all	ყველას ჩანაცვლება
+@id	ui.spelling_change_all_tip	ამ სიტყვის პირველი შეთავაზებით ჩანაცვლება გვერდზე ყველგან
+@id	ui.spelling_change_to	{word} → {with}
+@id	ui.spelling_changed	ჩანაცვლდა: {word} → {with}
+@id	ui.spelling_changed_all	ჩანაცვლდა: {word} → {with}, ადგილი: {count}
+@id	ui.spelling_close_tip	მართლწერის პანელის დახურვა
+@id	ui.spelling_count	შეცდომით დაწერილი სიტყვა ({language}): {count}
+@id	ui.spelling_dictionary_unreadable	ლექსიკონის წაკითხვა ვერ მოხერხდა: {why}
+@id	ui.spelling_from_dictionary	შემოწმდა ამ კომპიუტერზე არსებული ლექსიკონით ({language})
+@id	ui.spelling_from_native	შემოწმდა მართლწერის შემმოწმებლით {checker} ({language})
+@id	ui.spelling_go_to_word	გადასვლა: {word}
+@id	ui.spelling_how_to_add	დაამატეთ ენა სისტემის პარამეტრებში, ან მოათავსეთ მისი Hunspell ლექსიკონი თქვენს ლექსიკონების საქაღალდეში.
+@id	ui.spelling_ignore	უგულებელყოფა
+@id	ui.spelling_ignore_tip	ამ სიტყვის უგულებელყოფა ყველგან, NoteCraft-ის დახურვამდე
+@id	ui.spelling_ignored	უგულებელყოფილია: {word}
+@id	ui.spelling_no_dictionary	ამ კომპიუტერზე ლექსიკონი ({language}) არ არის, ამიტომ მართლწერა არ მოწმდება.
+@id	ui.spelling_no_suggestions	შეთავაზებები არ არის
+@id	ui.spelling_none	მართლწერის შეცდომები ვერ მოიძებნა ({language}).
+@id	ui.spelling_not_checked	მართლწერა არ მოწმდება ენისთვის {language}, რომელიც სიტყვებს შორის შორისების გარეშე იწერება.
+@id	ui.spelling_not_in_dictionary	ლექსიკონში არ არის:
+@id	ui.spelling_other_script	სხვა დამწერლობის სიტყვები, რომლებიც არ მოწმდება ენის ({language}) მიხედვით: {count}
+@id	ui.spelling_page_locked	ამ გვერდის აქ შეცვლა შეუძლებელია
+@id	ui.spelling_suggestions	შეთავაზებები:
+@id	ui.spelling_word_moved	ეს სიტყვა შემოწმების შემდეგ შეიცვალა; შეამოწმეთ ხელახლა
+@id	ui.thesaurus	თეზაურუსი
+@id	ui.thesaurus_tip	კურსორთან არსებული სიტყვის სხვა სიტყვების პოვნა (Shift+F7)
+@id	ui.thesaurus_close_tip	თეზაურუსის დახურვა
+@id	ui.thesaurus_found	{word}: მნიშვნელობა: {count}
+@id	ui.thesaurus_how_to_add	მოათავსეთ ამ ენის MyThes თეზაურუსი (th_*_v2.dat) თქვენს ლექსიკონების საქაღალდეში.
+@id	ui.thesaurus_insert	ჩასმა
+@id	ui.thesaurus_insert_word	{word}-ის ჩასმა გვერდზე არსებული სიტყვის ნაცვლად
+@id	ui.thesaurus_look_up	მოძიება
+@id	ui.thesaurus_look_up_word	მოძიება: {word}
+@id	ui.thesaurus_none	ამ კომპიუტერზე თეზაურუსი ({language}) არ არის.
+@id	ui.thesaurus_nothing	{word}-ისთვის ვერაფერი მოიძებნა
+@id	ui.thesaurus_put_caret	მოათავსეთ კურსორი სიტყვაში, ან დაწერეთ სიტყვა ზემოთ.
+@id	ui.thesaurus_unreadable	თეზაურუსის წაკითხვა ვერ მოხერხდა: {why}
+@id	ui.thesaurus_word	სიტყვა
+@id	transcribe.title	ტრანსკრიბირება
+@id	transcribe.tip	ლოკალური აუდიოს ტრანსკრიპტის გადახედვა და გვერდზე ჩასმა
+@id	transcribe.local_requirements	NoteCraft შეიცავს Whisper-ს და მის მეტყველების მოდელს. WAV, FLAC, MP3 და Ogg ფაილები 64 MiB-მდე ამ მოწყობილობაზე რჩება.
+@id	transcribe.bundle_missing	NoteCraft-ის ამ ასლს აკლია ხაზგარეშე ტრანსკრიბირების ფაილები. გამოიყენეთ დესკტოპის სრული პაკეტი.
+@id	transcribe.page_audio	ამ გვერდზე მიმაგრებული აუდიო
+@id	transcribe.no_audio	ამ გვერდს მხარდაჭერილი აუდიო დანართები არ აქვს.
+@id	transcribe.browse_audio	აირჩიეთ აუდიოფაილი
+@id	transcribe.audio_files	აუდიოფაილები
+@id	transcribe.language	ენა (auto ან ენის კოდი)
+@id	transcribe.start	ტრანსკრიბირების დაწყება
+@id	transcribe.choose_audio	ჯერ აირჩიეთ ჩანაწერი.
+@id	transcribe.preparing	ლოკალური ამომცნობისა და აუდიოს მომზადება...
+@id	transcribe.recognizing	აუდიოს ლოკალური ტრანსკრიბირება...
+@id	transcribe.review	ჩასმამდე გადახედეთ სეგმენტებს. სიტყვების შესწორება აქ შეგიძლიათ.
+@id	transcribe.time_unavailable	დროის ნიშნული მიუწვდომელია
+@id	transcribe.editable_page	ტრანსკრიპტის ჩასასმელად გახსენით რედაქტირებადი გვერდი.
+@id	transcribe.desktop_required	ჩაწერილი აუდიოს ტრანსკრიბირება ხელმისაწვდომია დესკტოპის აპლიკაციის პაკეტში.
+@id	transcribe.no_transcript	ჩასასმელი ტრანსკრიპტი არ არის.
+@id	transcribe.invalid_path	ჩანაწერის გზის წაკითხვა ვერ მოხერხდა.
+@id	transcribe.page_changed	დანიშნულების გვერდი შეიცვალა. ტრანსკრიპტის ჩასასმელად გახსენით მისი რედაქტირებადი ხედი.
+@id	transcribe.inserted	ტრანსკრიპტი ჩაისვა თავისი წყარო აუდიოთი.
+@id	ui.copy_link_to_paragraph	აბზაცის ბმულის კოპირება
+@id	ui.link_to_paragraph_copied	აბზაცის ბმული დაკოპირდა
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	დაკავშირებული აბზაცი ამ გვერდზე აღარ არის. გვერდი თავიდან გაიხსნა.
+@id	ui.notes_group	შენიშვნები
+@id	ui.linked_notes	დაკავშირებული შენიშვნები
+@id	ui.linked_notes_tip	შენიშვნების წერა ვებგვერდთან, ფაილთან ან თქვენ მიერ წაკითხულ გვერდთან დაკავშირებით და წყაროს მოგვიანებით ხელახლა გახსნა
+@id	ui.linked_notes_no_source	ჯერ აკრიფეთ ან ჩასვით ვებმისამართი, ფაილი ან NoteCraft-ის ბმული.
+@id	ui.linked_notes_no_such_file	ეს ფაილი ამ კომპიუტერზე არ არის.
+@id	ui.linked_notes_no_such_page	NoteCraft-ის ეს ბმული გახსნილი ბლოკნოტის გვერდზე არ მიდის.
+@id	ui.linked_notes_started	დაკავშირებული შენიშვნები დაიწყო: რასაც დაწერთ, დაუკავშირდება წყაროს {source}
+@id	ui.linked_notes_stopped	დაკავშირებული შენიშვნები შეწყდა
+@id	ui.linked_notes_choose_file	აირჩიეთ ფაილი, რომელსაც თქვენი შენიშვნები ეხება
+@id	ui.linked_notes_linking_to	შენიშვნები უკავშირდება წყაროს: {source}
+@id	ui.linked_notes_stop	დაკავშირებული შენიშვნების შეწყვეტა
+@id	ui.linked_notes_about	აირჩიეთ, რას კითხულობთ. სანამ დაკავშირებული შენიშვნები მუშაობს, ყოველი დაწერილი აბზაცი მას უკავშირდება, ასე რომ მისი აქედან ხელახლა გახსნა შეგიძლიათ.
+@id	ui.linked_notes_source_hint	ვებმისამართი, ფაილი ან NoteCraft-ის ბმული
+@id	ui.linked_notes_source	წყარო
+@id	ui.linked_notes_browse	ფაილის მოძიება…
+@id	ui.linked_notes_start	დაკავშირებული შენიშვნების დაწყება
+@id	ui.linked_notes_on_this_page	დაკავშირებული შენიშვნები ამ გვერდზე
+@id	ui.linked_notes_none	ამ გვერდზე არცერთი აბზაცი არ არის წყაროსთან დაკავშირებული.
+@id	ui.linked_notes_open_source	გახსნა: {source}
+@id	ui.linked_notes_open	წყაროს გახსნა
+@id	ui.linked_notes_unlink	ბმულის წაშლა
+@id	ui.section_lock_save_first	ამ სექციის გახსნილი გვერდის შენახვა ვერ მოხერხდა, ამიტომ სექცია არ ჩაიკეტა.
+@id	ui.section_lock_failed	სექციის ჩაკეტვა ვერ მოხერხდა.
+@id	ui.section_protected	სექცია დაცულია პაროლით და ჩაკეტილია.
+@id	ui.section_wrong_password	პაროლი არასწორია. პაროლში რეგისტრს მნიშვნელობა აქვს.
+@id	ui.section_unlocked	სექცია განიბლოკა.
+@id	ui.section_password_changed	სექციის პაროლი შეიცვალა.
+@id	ui.section_password_removed	სექციის პაროლი მოიხსნა.
+@id	ui.section_password_no_section	ჯერ გახსენით სექცია.
+@id	ui.sections_locked_after_idle	დაცული სექციები უმოქმედობის გარკვეული დროის შემდეგ ჩაიკეტა.
+@id	ui.password_protect_section	ამ სექციის პაროლით დაცვა
+@id	ui.password_protect_about	სექციის მთელი შიგთავსი ამ პაროლით იბეჭდება. სანამ ის ჩაკეტილია, მისი გვერდები, სურათები და ადრინდელი ვერსიები ამ კომპიუტერზე არსად იკითხება: არც სარეზერვო ასლებში, არც ძიებაში.
+@id	ui.change_section_password	პაროლის შეცვლა
+@id	ui.change_section_password_about	შეიყვანეთ მიმდინარე პაროლი, შემდეგ კი ახალი ორჯერ.
+@id	ui.remove_section_password	პაროლის მოხსნა
+@id	ui.remove_section_password_about	სექცია განიბლოკება და ჩვეულებრივ სექციად დარჩება, პაროლის გარეშე წაკითხვადი.
+@id	ui.lock_section_left_open	დაცული სექციის ჩაკეტვა
+@id	ui.lock_section_left_open_about	NoteCraft-ის ბოლო დახურვისას ეს სექცია განბლოკილი დარჩა. ხელახლა ჩასაკეტად შეიყვანეთ მისი პაროლი.
+@id	ui.section_password	პაროლი
+@id	ui.confirm_section_password	გაიმეორეთ პაროლი
+@id	ui.old_section_password	მიმდინარე პაროლი
+@id	ui.new_section_password	ახალი პაროლი
+@id	ui.section_password_cannot_be_recovered	დავიწყებული პაროლის აღდგენა შეუძლებელია და მის გარეშე სექციის გახსნა ვერ მოხერხდება.
+@id	ui.section_password_empty	შეიყვანეთ პაროლი.
+@id	ui.section_passwords_differ	პაროლები არ ემთხვევა.
+@id	ui.this_section_is_password_protected	ეს სექცია დაცულია პაროლით.
+@id	ui.unlock_section	განბლოკვა
+@id	ui.password_protect_this_section_ellipsis	ამ სექციის პაროლით დაცვა…
+@id	ui.lock_section	სექციის ჩაკეტვა
+@id	ui.change_password_ellipsis	პაროლის შეცვლა…
+@id	ui.remove_password_ellipsis	პაროლის მოხსნა…
+@id	ui.deleted_for_good_in_a_protected_section	ამ სექციას პაროლი აქვს, ამიტომ მისგან წაშლილი სამუდამოდ იშლება და ნაგვის ყუთში არ ინახება.
+@id	ui.section_password_button	პაროლი
+@id	ui.section_password_tip	გახსნილი სექციის პაროლით დაცვა ან მისი პაროლის შეცვლა.
+@id	ui.lock_all_sections	ყველას ჩაკეტვა
+@id	ui.lock_all_sections_tip	ყველა განბლოკილი, პაროლით დაცული სექციის ჩაკეტვა.
+@id	ui.sections_locked_n	ჩაიკეტა {n} სექცია.|ჩაიკეტა {n} სექცია.
+@id	ui.review_section_group	სექცია
+@id	ui.search_spoken_words	წარმოთქმული სიტყვები
+@id	ui.search_spoken_words_tip	ძიება ასევე ჩანაწერებსა და ვიდეოებში წარმოთქმულ სიტყვებში, ტრანსკრიპტებიდან, რომლებიც „ჩასმა > ტრანსკრიბირებით“ დამტკიცდა. გამორთულია, სანამ არ ჩართავთ.
+@id	ui.spoken_words_heading	წარმოთქმულია ჩანაწერებში
+@id	ui.spoken_result_tip	გვერდის გახსნა სტრიქონზე, რომელიც წარმოითქვა {time}-ზე ჩანაწერში {recording}
+@id	ui.spoken_result_opened	წარმოითქვა {time}-ზე ჩანაწერში {recording}. ჩანაწერის ბმული ტრანსკრიპტის ზემოთაა.
+@id	ui.recordings_not_searchable_n	{n} ჩანაწერს არ აქვს დროის ნიშნულებიანი ტრანსკრიპტი, ამიტომ მის სიტყვებში ძებნა არ ხდება.|{n} ჩანაწერს არ აქვს დროის ნიშნულებიანი ტრანსკრიპტი, ამიტომ მათ სიტყვებში ძებნა არ ხდება.
+@id	ui.customize_the_ribbon_ellipsis	ლენტის მორგება…
+@id	ui.customize_the_ribbon_hint	შექმენით ყველაზე ხშირად გამოყენებული ბრძანებების ჯგუფები და განათავსეთ ისინი თქვენ მიერ არჩეულ ჩანართებზე.
+@id	ui.customize_the_ribbon	ლენტის მორგება
+@id	ui.customize_the_ribbon_about	თქვენი ჯგუფები ჩანართის საკუთარი ჯგუფების შემდეგ განთავსდება. თითოეული ღილაკი იმავეს აკეთებს, რასაც ლენტის შესაბამისი ღილაკი. შენახვამდე არაფერი იცვლება.
+@id	ui.ribbon_groups_saved	ლენტის ჯგუფები შენახულია.
+@id	ui.no_custom_groups_yet	საკუთარი ჯგუფები ჯერ არ გაქვთ.
+@id	ui.custom_group_commands_below	ამ ჯგუფის ბრძანებების ჩვენება ქვემოთ
+@id	ui.custom_group_name	ჯგუფის სახელი
+@id	ui.custom_group_shown	ნაჩვენები
+@id	ui.remove_custom_group	ამ ჯგუფის წაშლა
+@id	ui.new_custom_group	ახალი ჯგუფი
+@id	ui.new_group_name	ახალი ჯგუფი
+@id	ui.commands_in_group	ბრძანებები ჯგუფში {name}
+@id	ui.remove_command	ამ ბრძანების წაშლა
+@id	ui.add_a_command	ბრძანების დამატება…
+@id	ui.reset_ribbon_groups	ჩამოყრა
+@id	ui.reset_ribbon_groups_tip	ყველა თქვენი ჯგუფის წაშლა: ლენტი საწყისი სახით.
+@id	ribbon_custom.paste	ჩასმა
+@id	ribbon_custom.paste_text_only	მხოლოდ ტექსტის დატოვება
+@id	ribbon_custom.clear_formatting	ფორმატირების გასუფთავება
+@id	ribbon_custom.find_tags	ტეგების ძებნა
+@id	ribbon_custom.meeting_details	შეხვედრის დეტალები
+@id	ribbon_custom.insert_table	ცხრილის ჩასმა
+@id	ribbon_custom.add_file	ფაილი
+@id	ribbon_custom.add_picture	სურათი
+@id	ribbon_custom.add_printout	ამონაბეჭდი
+@id	ribbon_custom.symbols	სიმბოლო
+@id	ribbon_custom.insert_space	სივრცის ჩასმა
+@id	ribbon_custom.spelling	მართლწერა
+@id	ribbon_custom.thesaurus	თეზაურუსი
+@id	ribbon_custom.check_accessibility	ხელმისაწვდომობის შემოწმება
+@id	ribbon_custom.page_versions	გვერდის ვერსიები
+@id	ribbon_custom.recent_edits	ბოლო ცვლილებები
+@id	ribbon_custom.next_unread	შემდეგი წაუკითხავი
+@id	ribbon_custom.find_by_author	ავტორის მიხედვით ძებნა
+@id	ribbon_custom.recycle_bin	ნაგვის ყუთი
+@id	ribbon_custom.quick_note	სწრაფი შენიშვნა
+@id	ribbon_custom.new_window	ახალი ფანჯარა
+@id	ribbon_custom.dock_to_desktop	სამუშაო მაგიდაზე მიმაგრება
+@id	ribbon_custom.always_on_top	ყოველთვის ზემოთ
+@id	ribbon_custom.full_page	სრული გვერდის ხედი
+@id	ribbon_custom.immersive_reader	იმერსიული წამკითხველი
+@id	ribbon_custom.page_templates	გვერდის შაბლონები
+@id	ribbon_custom.send_page	გვერდის გაგზავნა
+@id	ui.save_custom_groups	შენახვა
+@id	ui.live_captions_tip	მიკროფონის მიერ მოსმენილის სუბტიტრების ჩვენება, ამ კომპიუტერზე ამოცნობილი. არაფერი ინახება, თუ არ ჩასვამთ.
+@id	ui.captions_desktop_required	ცოცხალ სუბტიტრებს დესკტოპის აპლიკაცია სჭირდება: ბრაუზერისა და Android-ის ვერსიებს მიკროფონის გახსნა არ შეუძლია.
+@id	ui.captions_no_recogniser	მეტყველების ამომცნობი გამართული არ არის. სუბტიტრები იყენებს NoteCraft-თან ერთად მიწოდებულ Whisper პროგრამას, ან კარნახის პარამეტრებში არჩეულს.
+@id	ui.captions_nothing_to_insert	ჩასასმელი სუბტიტრები ჯერ არ არის.
+@id	ui.captions_finishing	მიკროფონი დაიხურა. ბოლო სიტყვების დასრულება…
+@id	ui.captions_microphone_closed	მიკროფონი დაიხურა
+@id	ui.captions_opening_microphone	მიკროფონის გახსნა…
+@id	ui.captions_closing_microphone	მიკროფონის დახურვა…
+@id	ui.captions_listening	მიკროფონის მოსმენა
+@id	ui.captions_start	დაწყება
+@id	ui.captions_start_tip	არჩეული მიკროფონის გახსნა და მოსმენილის სუბტიტრირება
+@id	ui.captions_stop	შეწყვეტა
+@id	ui.captions_stop_tip	მიკროფონის ახლავე დახურვა
+@id	ui.captions_default_microphone	ნაგულისხმევი მიკროფონი
+@id	ui.captions_close_tip	სუბტიტრების დახურვა: მიკროფონი დაიხურება და სუბტიტრები გაქრება
+@id	ui.captions_clear	გასუფთავება
+@id	ui.captions_copy	კოპირება
+@id	ui.captions_insert	გვერდში ჩასმა
+@id	ui.captions_insert_tip	სუბტიტრების გვერდში ჩასმა კურსორთან, უბრალო ტექსტად
+@id	ui.captions_scope	სუბტიტრები მხოლოდ მიკროფონიდან მოდის: ხმა, რომელსაც NoteCraft ან სხვა აპლიკაციები უკრავს, არ სუბტიტრირდება. სიტყვები ამ კომპიუტერზე ამოიცნობა და არა სერვისით, და არ ინახება, თუ არ ჩასვამთ.
+@id	ui.captions_problem	სუბტიტრები შეწყდა: {problem}
+@id	ui.captions_set_up_recognition	მეტყველების ამოცნობის გამართვა…
+@id	ui.captions_microphone_privacy	მიკროფონის კონფიდენციალურობის პარამეტრები…
+@id	ui.captions_press_start	მიკროფონის მიერ მოსმენილის სუბტიტრირებისთვის დააჭირეთ „დაწყებას“.
+@id	ui.captions_words_appear	სიტყვები წარმოთქმიდან რამდენიმე წამში ჩნდება.
+@id	ui.captions_copied	სუბტიტრები დაკოპირდა.
+@id	ui.preview_supported_types	გვერდები ნაჩვენებია PDF ფაილებისთვის, ხოლო DOCX, XLSX და PPTX ფაილებისთვის, თუ LibreOffice დაინსტალირებულია.
+@id	ui.document_preview	გვერდები
+@id	ui.read_only_text_extraction	დოკუმენტიდან ამოღებული მხოლოდ წასაკითხი ტექსტი.
+@id	ui.preview_missing_file	ფაილი გვერდის საქაღალდეში არ არის
+@id	ui.preview_stopped	გადახედვა დასრულებამდე შეჩერდა
+@id	ui.preview_preparing	დოკუმენტის მომზადება…
+@id	ui.preview_rendering	გვერდის რენდერირება: {done} / {total}…
+@id	ui.preview_cancel	გაუქმება
+@id	ui.preview_cancelled	გადახედვა შეჩერდა.
+@id	ui.preview_try_again	ხელახლა ცდა
+@id	ui.preview_failed	ამ დოკუმენტის ჩვენება შეუძლებელია: {why}
+@id	ui.preview_fallback	მისი ტექსტი ტექსტის ჩანართშია, ან გახსენით ის დაკავშირებული აპლიკაციით.
+@id	ui.preview_previous_page	წინა გვერდი
+@id	ui.preview_next_page	შემდეგი გვერდი
+@id	ui.preview_page_of	გვერდი {page} / {pages}
+@id	ui.preview_first_pages	ნაჩვენებია პირველი {shown} გვერდი {total}-დან.
+@id	ui.preview_zoom_out	დაპატარავება
+@id	ui.preview_zoom_in	გადიდება
+@id	ui.preview_fit_width	სიგანეში ჩატევა
+@id	ui.screen_clipping	ეკრანის ფრაგმენტი
+@id	ui.screen_clipping_tip	ეკრანის არის არჩევა და მისი სურათის გვერდში ჩასმა
+@id	ui.screen_clip_an_area	ეკრანის არის ამოჭრა
+@id	ui.screen_clip_capture_command	გადაღების ბრძანება...
+@id	ui.screen_clip_desktop_required	ეკრანის ფრაგმენტს NoteCraft-ის დესკტოპის აპლიკაცია სჭირდება. აქ გადაიღეთ ეკრანის ანაბეჭდი სისტემის საკუთარი ხელსაწყოთი და ჩასვით გვერდში Ctrl+V-ით.
+@id	ui.screen_clip_bad_command	ამ ბრძანებაში ბრჭყალი დახურული არ არის.
+@id	ui.screen_clip_no_tool	NoteCraft-მა ამ კომპიუტერზე ეკრანის გადაღების ხელსაწყო ვერ იპოვა. დააინსტალირეთ GNOME Screenshot, Spectacle, grim და slurp, Flameshot, maim ან scrot, ან ქვემოთ აკრიფეთ გადაღების ბრძანება.
+@id	ui.screen_clip_stopped	ეკრანის გადაღება დასრულებამდე შეჩერდა.
+@id	ui.screen_clip_cannot_run	{program}-ის გაშვება შეუძლებელია: {error}
+@id	ui.screen_clip_too_large	ფრაგმენტი გვერდში ჩასასმელად ძალიან დიდია.
+@id	ui.screen_clip_not_a_picture	გადაღების ხელსაწყომ სურათი არ შეინახა: {error}
+@id	ui.screen_clip_pick_an_area	აირჩიეთ ეკრანის ამოსაჭრელი არე. გასაუქმებლად გადაღების ხელსაწყოში დააჭირეთ Escape-ს.
+@id	ui.screen_clip_cancelled	ეკრანის ამოჭრა გაუქმდა. გვერდი არ შეცვლილა.
+@id	ui.screen_clip_timed_out	ორ წუთში არაფერი ამოიჭრა. გვერდი არ შეცვლილა.
+@id	ui.screen_clip_nothing	არე არ აირჩა. გვერდი არ შეცვლილა.
+@id	ui.screen_clip_page_changed	ეკრანის ამოჭრისას გვერდი შეიცვალა, ამიტომ ფრაგმენტი არ ჩაისვა.
+@id	ui.screen_clip_alt	ეკრანის ფრაგმენტი
+@id	ui.screen_clip_inserted	ჩაისვა ეკრანის ფრაგმენტი ({width} x {height})
+@id	ui.screen_clip_waiting_for_clipboard	ფრაგმენტის მოლოდინი. აირჩიეთ ეკრანის არე ან დააჭირეთ „გაუქმებას“.
+@id	ui.screen_clip_command_label	გადაღების ბრძანება
+@id	ui.screen_clip_system_tool	დატოვეთ ცარიელი ამ კომპიუტერის საკუთარი ხელსაწყოს გამოსაყენებლად: {command}
+@id	ui.screen_clip_no_system_tool	ამ კომპიუტერზე NoteCraft-ისთვის ცნობილი გადაღების ხელსაწყო არ არის, ამიტომ ბრძანებაა საჭირო.
+@id	ui.screen_clip_command_explain	ჩასვით {file} იქ, სადაც ბრძანება სურათს ინახავს; NoteCraft მას ბრძანების დასრულებისას წაიკითხავს. {file}-ის გარეშე NoteCraft დაელოდება, სანამ ბრძანება სურათს გაცვლის ბუფერში მოათავსებს.
+@id	ui.screen_clip_save	შენახვა
+@id	ui.screen_clip_save_and_clip	შენახვა და ამოჭრა
+@id	ui.screen_clip_command_saved	გადაღების ბრძანება შენახულია.
+@id	ui.playback_pause	პაუზა
+@id	ui.playback_play	დაკვრა
+@id	ui.playing_recording	იკვრება {name}, დაწყებული {time}-დან
+@id	ui.record_audio	აუდიოს\nჩაწერა
+@id	ui.record_audio_tip	მიკროფონიდან ჩაწერა ამ გვერდთან არსებულ ფაილში
+@id	ui.record_video	ვიდეოს ჩაწერა
+@id	ui.record_video_now	ვიდეოს ჩაწერა კამერიდან
+@id	ui.record_video_tip	კამერიდან ჩაწერა ამ გვერდთან არსებულ ფაილში
+@id	ui.recording_audio_already	აუდიო უკვე იწერება. ჯერ შეწყვიტეთ.
+@id	ui.recording_audio_now	აუდიოს ჩაწერა
+@id	ui.recording_audio_started	აუდიო იწერება. ახლა დაწერილი შენიშვნები ჩანაწერის ამ მომენტს უკავშირდება.
+@id	ui.recording_cannot_play	ამ ჩანაწერის აქ დაკვრა შეუძლებელია: {error}
+@id	ui.recording_cannot_start	ჩაწერის დაწყება ვერ მოხერხდა: {error}
+@id	ui.recording_desktop_required	ჩაწერას NoteCraft-ის დესკტოპის აპლიკაცია სჭირდება. აქ ჩაწერეთ თქვენი მოწყობილობის საკუთარი აპლიკაციით და შემდეგ მიამაგრეთ ფაილი გვერდს.
+@id	ui.recording_missing	ჩანაწერი, რომლის დროსაც ეს შენიშვნა დაიწერა, გვერდთან აღარ არის.
+@id	ui.recording_needs_an_editable_page	ჩასაწერად გახსენით რედაქტირებადი გვერდი.
+@id	ui.recording_nothing	არაფერი ჩაიწერა
+@id	ui.recording_nothing_kept	არაფერი ჩაიწერა, ამიტომ გვერდი არ შეცვლილა: {error}
+@id	ui.recording_opening_microphone	მიკროფონის გახსნა
+@id	ui.recording_pause	პაუზა
+@id	ui.recording_paused	შეჩერებულია
+@id	ui.recording_resume	გაგრძელება
+@id	ui.recording_saved	ჩაიწერა {length}, ფაილი: {name}
+@id	ui.recording_saved_page_changed	ჩაიწერა ფაილში {name}, მისი გვერდის გვერდით. ეს გვერდი აღარ არის გახსნილი, ამიტომ ბმული არ დაემატა.
+@id	ui.recording_saving	ჩანაწერის შენახვა
+@id	ui.recording_stop	შეწყვეტა
+@id	ui.recording_stopped_by_error	ჩაწერა შეწყდა: {error}. მანამდე ჩაწერილი {length} შენახულია და გვერდზე დაკავშირებულია.
+@id	ui.recording_title	ჩანაწერი
+@id	ui.recording_untitled	ჩანაწერი
+@id	ui.recording_video_already	ვიდეო უკვე იწერება. ჯერ შეწყვიტეთ.
+@id	ui.recording_video_now	ვიდეოს ჩაწერა
+@id	ui.recording_video_started	ვიდეო იწერება. ახლა დაწერილი შენიშვნები ჩანაწერის ამ მომენტს უკავშირდება.
+@id	ui.video_bad_command	ამ ბრძანებაში ბრჭყალი დახურული არ არის.
+@id	ui.video_cannot_run	{program}-ის გაშვება შეუძლებელია: {error}
+@id	ui.video_command_explain	დატოვეთ ცარიელი, რომ გამოიყენოთ FFmpeg ამ კომპიუტერის კამერითა და მიკროფონით. ჩასვით {file} იქ, სადაც ბრძანება ვიდეოს ინახავს; NoteCraft ბრძანებას „შეწყვეტაზე“ აჩერებს.
+@id	ui.video_command_label	ჩაწერის ბრძანება
+@id	ui.video_command_needs_file	ბრძანებაში უნდა იყოს {file} იქ, სადაც ის ვიდეოს ინახავს.
+@id	ui.video_command_save	შენახვა
+@id	ui.video_command_save_and_record	შენახვა და ჩაწერა
+@id	ui.video_command_saved	ჩაწერის ბრძანება შენახულია.
+@id	ui.video_join_failed	FFmpeg-მა ჩაწერილი ნაწილების გაერთიანება ვერ შეძლო.
+@id	ui.video_no_camera	კამერა ვერ მოიძებნა.
+@id	ui.online_picture_title	სურათი ინტერნეტიდან
+@id	ui.online_picture_address	სურათის ვებმისამართი
+@id	ui.online_picture_bad_address	ეს არ არის ვებმისამართი, საიდანაც სურათის მიღება შეიძლება. ის https://-ით იწყება და საიტს ასახელებს.
+@id	ui.online_picture_explain	NoteCraft სურათს ერთხელ იღებს, „ჩასმაზე“ დაჭერისას, და მის ასლს გვერდთან ინახავს, ასე რომ შემდეგ გვერდი ხაზგარეშეც გაიხსნება.
+@id	ui.online_picture_fetching	სურათის მიღება...
+@id	ui.online_picture_failed	სურათის მიღება ვერ მოხერხდა: {why}
+@id	ui.online_picture_not_a_picture	ეს მისამართი არ არის სურათი, რომელსაც NoteCraft აჩვენებს (PNG, JPEG, GIF, WebP, BMP, SVG ან JPEG XL).
+@id	ui.online_picture_too_large	სურათი 40 MB-ზე დიდია, ამიტომ არ ჩაისვა.
+@id	ui.camera_picture_taking	კამერით სურათის გადაღება...
+@id	ui.camera_picture_no_ffmpeg	„კამერიდან“ სურათს FFmpeg-ით იღებს, რომელიც დაინსტალირებული არ არის. დააინსტალირეთ FFmpeg, ან გადაიღეთ სურათი კამერის აპლიკაციით და გამოიყენეთ „ფაილიდან“.
+@id	ui.camera_picture_failed	კამერამ სურათი ვერ გადაიღო: {why}
+@id	ui.picture_on_its_way	სურათი უკვე ჩაისმება გვერდში.
+@id	ui.picture_not_inserted	სურათი არ ჩაისვა.
+@id	ui.picture_source_desktop_required	აქ გადაიღეთ ან შეინახეთ სურათი თქვენი მოწყობილობის საკუთარი აპლიკაციებით და შემდეგ გამოიყენეთ „სურათები > ფაილიდან“.
+@id	ui.translate	თარგმნა
+@id	ui.translate_tip	მონიშნული სიტყვების ან მთელი გვერდის სხვა ენაზე თარგმნა. სანამ თარგმნის სერვისს არ აირჩევთ და „თარგმნას“ არ დააჭერთ, არაფერი იგზავნება.
+@id	ui.translate_selection	მონიშნულის თარგმნა
+@id	ui.translate_page	გვერდის თარგმნა
+@id	ui.translate_title_selection	მონიშნული სიტყვების თარგმნა
+@id	ui.translate_title_paragraph	ამ აბზაცის თარგმნა
+@id	ui.translate_title_page	ამ გვერდის თარგმნა
+@id	ui.translate_into	სამიზნე ენა
+@id	ui.translate_service	თარგმნის სერვისი
+@id	ui.translate_service_hint	https://translate.example.org
+@id	ui.translate_key	გასაღები, თუ სერვისი მოითხოვს
+@id	ui.translate_no_service	NoteCraft-ს საკუთარი თარგმნის სერვისი არ აქვს. აკრიფეთ ისეთი სერვისის მისამართი, რომელიც LibreTranslate-ის მსგავსად მუშაობს: საჯარო, ან თქვენ მიერ გაშვებული.
+@id	ui.translate_service_bad	ეს არ არის მისამართი, რომელზეც სიტყვების გაგზავნა შეიძლება. გამოიყენეთ https://, ან http:// ამ კომპიუტერზე გაშვებული სერვისისთვის.
+@id	ui.translate_will_send	„თარგმნაზე“ დაჭერა ამ სიტყვებს აგზავნის მხოლოდ აქ: {host}. სანამ არ აირჩევთ, რა უყოთ თარგმანს, არაფერი იცვლება.
+@id	ui.translate_send	გაგზავნა {host}-ზე და თარგმნა
+@id	ui.translate_busy	თარგმნა...
+@id	ui.translate_preview	თარგმანი
+@id	ui.translate_replace	მონიშნულის ჩანაცვლება
+@id	ui.translate_insert_below	ქვემოთ ჩასმა
+@id	ui.translate_copy	კოპირება
+@id	ui.translate_make_page	ნათარგმნი გვერდის შექმნა
+@id	ui.translate_page_note	ამ სექციაში გვერდის ასლი შეიქმნება არჩეულ ენაზე. ეს გვერდი უცვლელი რჩება.
+@id	ui.translate_nothing	აქ სათარგმნი სიტყვები არ არის.
+@id	ui.translate_service_said	თარგმნის სერვისის პასუხი: {why}
+@id	ui.translate_service_odd_answer	თარგმნის სერვისმა თარგმანის ნაცვლად სხვა რამ დააბრუნა.
+@id	ui.translate_service_unreached	თარგმნის სერვისს ვერ დავუკავშირდით: {why}
+@id	ui.translate_desktop_required	თარგმნა NoteCraft-ის დესკტოპის ვერსიაშია.
+@id	ui.translate_page_made	შეიქმნა „{title}“, გვერდის ნათარგმნი ასლი.
+@id	ui.translate_copied	თარგმანი გაცვლის ბუფერშია.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	აბზაცის ჩანაცვლება
+@id	ui.translation_group	თარგმანი
+@id	ui.video_player	ვიდეო
+@id	ui.video_player_waits	ვიდეოს აქ დასაკრავად დააჭირეთ „დაკვრას“. მანამდე არაფერი იკითხება.
+@id	ui.video_player_web_waits	{host}-დან ვიდეოს აქ დასაკრავად დააჭირეთ „დაკვრას“. მანამდე არაფერი ჩამოიტვირთება.
+@id	ui.video_player_position	ვიდეოს მიმდინარე პოზიცია. სხვა მომენტზე გადასასვლელად გადაათრიეთ.
+@id	ui.video_player_silent	ხმა არ არის: ვიდეოს ხმა არ აქვს, ან FFplay, რომელიც FFmpeg-თან ერთად მოდის, ვერ მოიძებნა.
+@id	ui.video_player_outside	NoteCraft-ის გარეთ გახსნა
+@id	ui.video_player_needs_ffmpeg	NoteCraft-ში ვიდეოს დასაკრავად საჭიროა FFmpeg, რომელიც დაინსტალირებული არ არის. დააინსტალირეთ FFmpeg, ან გახსენით ვიდეო NoteCraft-ის გარეთ.
+@id	ui.video_player_unreadable	FFmpeg-მა ამ ვიდეოს წაკითხვა ვერ შეძლო.
+@id	ui.video_no_recorder	NoteCraft ვიდეოს FFmpeg-ით იწერს, რომელიც დაინსტალირებული არ არის. დააინსტალირეთ FFmpeg, ან ქვემოთ აკრიფეთ ჩაწერის ბრძანება.
+@id	ui.video_recorder_stopped	ვიდეოს ჩამწერი თავისით შეჩერდა.
+@id	ui.video_recording_command	ჩაწერის ბრძანება...
+@id	ui.ink_to_text	მელნიდან ტექსტი
+@id	ui.ink_to_text_2	მელნიდან\nტექსტი
+@id	ui.ink_to_text_tip	აღებული ხელნაწერის რედაქტირებად ტექსტად გარდაქმნა. ჯერ ტექსტს თქვენ ამოწმებთ; მელანი რჩება, სანამ ტექსტს არ ჩასვამთ.
+@id	ui.ink_to_text_insert	ტექსტის ჩასმა
+@id	ui.ink_to_text_review	შეამოწმეთ და შეასწორეთ ტექსტი, ან აკრიფეთ, რაც ხელნაწერშია. მელანი ისე რჩება, სანამ ტექსტს არ ჩასვამთ.
+@id	ui.ink_to_text_none_found	ამ ხელნაწერში ტექსტი ვერ ამოიცნო.
+@id	ui.ink_to_text_language	ამ კომპიუტერზე კითხულობს ლათინური ანბანით შესრულებულ ხელნაწერს, მაგალითად ინგლისურს, ფრანგულს ან ესპანურს. არაფერი იტვირთება.
+@id	ui.ink_to_text_no_writing	წასაკითხი ხელნაწერი არ არის: მარკერი ნაწერად არ იკითხება.
+@id	ui.ink_to_text_pick_up_first	ჯერ აიღეთ ხელნაწერი „მონიშვნით“ ან „ლასოთი მონიშვნით“, შემდეგ აირჩიეთ „მელნიდან ტექსტი“.
+@id	ui.ink_to_text_inserted	ხელნაწერი ახლა ტექსტია. დაბრუნება მელანს აღადგენს.
+@id	ui.ink_to_text_cannot_draw	ხელნაწერის წასაკითხად მომზადება ვერ მოხერხდა: {error}
+@id	ui.ink_to_math	მელნიდან ფორმულა
+@id	ui.ink_to_math_2	მელნიდან\nფორმულა
+@id	ui.ink_to_math_tip	აღებული ხელნაწერი განტოლების რედაქტირებად განტოლებად გარდაქმნა. ჯერ თქვენ ამოწმებთ და ასწორებთ; მელანი რჩება, სანამ განტოლებას არ ჩასვამთ.
+@id	ui.ink_to_math_insert	განტოლების ჩასმა
+@id	ui.ink_to_math_review	შეამოწმეთ TeX-ში ჩაწერილი განტოლება და შეასწორეთ არასწორად წაკითხული სიმბოლოები, ან აკრიფეთ ის. მელანი ისე რჩება, სანამ განტოლებას არ ჩასვამთ.
+@id	ui.ink_to_math_preview	როგორ გამოჩნდება:
+@id	ui.ink_to_math_nothing_yet	აქ სანახავად აკრიფეთ განტოლება ზემოთ.
+@id	ui.ink_to_math_inserted	ხელნაწერი ახლა განტოლებაა. დაბრუნება მელანს აღადგენს.
+@id	ui.ink_to_math_language	ამ კომპიუტერზე კითხულობს ხელით დაწერილ ასოებს, ციფრებსა და ნიშნებს. წილადები, ფესვები და სხვა სტრუქტურები TeX-ში დაწერეთ. არაფერი იტვირთება.
+@id	ui.attach_page_changed	ფაილის დამატებამდე სხვა გვერდი გაიხსნა. გახსენით გვერდი და ხელახლა დაამატეთ ფაილი.
+@id	ui.search_in_handwriting	ხელნაწერში: {words}
+@id	ui.browse_new_folder	ახალი საქაღალდე
+@id	ui.page_menu_date_and_time	თარიღი და დრო
+@id	ui.page_menu_attach_a_file	ფაილის მიმაგრება
+@id	ui.date_format	თარიღის ფორმატი
+@id	ui.time_format	დროის ფორმატი
+@id	ui.date_time_format_hint	ნაგულისხმევის გამოსაყენებლად ველი ცარიელი დატოვეთ. თარიღის კოდები: %Y %y %m %d %e %A %a %B %b. დროის კოდები: %H %I %M %p. პროცენტის ნიშნისთვის გამოიყენეთ %%.
+@id	ui.date_time_format_invalid	არასწორი ფორმატი
+@id	ui.date_time_format_save	ფორმატების შენახვა
+@id	ui.date_time_formats	თარიღისა და დროის ფორმატები
+@id	ui.save_pens_for_other_devices	კალმების შენახვა სხვა მოწყობილობებისთვის
+@id	ui.load_saved_pens	შენახული კალმების ჩატვირთვა
+@id	ui.saved_the_pens_to_the_notebooks_folder	კალმები შენახულია ბლოკნოტების საქაღალდეში.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	კალმები ჩაიტვირთა ბლოკნოტების საქაღალდიდან.
+@id	ui.the_pens_could_not_be_saved	კალმების შენახვა ვერ მოხერხდა: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	ბლოკნოტების საქაღალდეში შენახული კალმები არ არის.
+@id	ui.the_saved_pens_could_not_be_read	შენახული კალმების წაკითხვა ვერ მოხერხდა, ამიტომ თქვენი კალმები არ შეცვლილა.
+@id	ui.save_pens_tip	კალმებს ბლოკნოტების საქაღალდეში ინახავს, ასე რომ სინქრონიზებული საქაღალდე მათ თქვენს სხვა მოწყობილობებზე გადაიტანს
+@id	ui.load_saved_pens_tip	თქვენს კალმებს ბლოკნოტების საქაღალდეში შენახულით ჩაანაცვლებს
+@id	ui.cloud_storage	ღრუბლოვანი საცავი
+@id	ui.cloud_storage_explainer	ღრუბლოვან საქაღალდეში შენახულ ბლოკნოტს სინქრონიზაციას ამ მომწოდებლის საკუთარი აპლიკაცია უკეთებს, და მისი გახსნა ყველა მოწყობილობას შეუძლია, სადაც იგივე საქაღალდეა. NoteCraft ეძებს OneDrive-ს, Google Drive-ს, Dropbox-ს, kDrive-ს, Nextcloud-ს, ownCloud-სა და iCloud Drive-ს.
+@id	ui.no_cloud_folder_found	ამ კომპიუტერზე ღრუბლოვანი საქაღალდე ვერ მოიძებნა. დააინსტალირეთ მომწოდებლის დესკტოპის აპლიკაცია, ან აირჩიეთ ნებისმიერი საქაღალდე, რომელსაც თქვენი სინქრონიზაციის ხელსაწყო აკონტროლებს.
+@id	ui.new_notebook_in_name	ახალი ბლოკნოტი აქ: {name}
+@id	ui.open_from_name	გახსნა აქედან: {name}
+@id	ui.stored_in_name	შენახულია აქ: {name}
+@id	ui.cloud_notebooks_info	ღრუბლოვან საქაღალდეში (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) არსებულ ბლოკნოტს სინქრონიზაციას ამ მომწოდებლის აპლიკაცია უკეთებს. NoteCraft თავად არაფერს ტვირთავს.
+@id	ui.new_notebook_goes_in_folder	ბლოკნოტი იქმნება აქ: {folder}.
+@id	ui.options_general	ზოგადი
+@id	ui.options_pages	გვერდები
+@id	ui.options_pen_and_input	კალამი და შეყვანა
+@id	ui.options_notebooks	ბლოკნოტები
+@id	ui.options_updates	განახლებები
+@id	ui.options_privacy	კონფიდენციალურობა და დიაგნოსტიკა
+@id	ui.options_reset	ჩამოყრა
+@id	ui.language_and_region	ენა და რეგიონი
+@id	ui.display	ეკრანი
+@id	ui.ribbon	ლენტი
+@id	ui.page_layout	გვერდის განლაგება
+@id	ui.options_new_pages	ახალი გვერდები
+@id	ui.pen_and_touch	კალამი და შეხება
+@id	ui.switch_on	ჩართული
+@id	ui.switch_off	გამორთული
+@id	ui.file_info	ინფორმაცია
+@id	ui.file_share	გაზიარება
+@id	ui.file_export	ექსპორტი
+@id	ui.file_about	შესახებ

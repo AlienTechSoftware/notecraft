@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	Новый блокнот...
 @id	ui.new_page	Новая страница
 @id	ui.new_section_button	+ Новый раздел
+@id	ui.new_page_button	+ Новая страница
 @id	ui.new_page_2	Новая страница...
 @id	ui.new_page_cmd_n	Новая страница (Cmd+N)
 @id	ui.new_page_ctrl_n	Новая страница (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	Блок даты новой страницы имеет высоту своей даты, как любой другой блок, а не двадцать пустых строк. Нажмите под ним, чтобы начать новый блок.
 @id	ui.outline_new_boxes	Показывать контур новых блоков
 @id	ui.outline_new_boxes_tip	Щелчок по бумаге сразу показывает края и маркер нового блока. Отключите, чтобы до начала ввода видеть только курсор.
+@id	ui.show_note_containers	Показывать контейнеры заметок на страницах
+@id	ui.show_note_containers_tip	Блок показывает свои края и полосу для перемещения, пока в нём находится указатель или курсор. Отключите, чтобы видеть только текст, как на бумаге.
 @id	ui.scratch_out_on	Теперь зачёркивание чернил стирает их.
 @id	ui.scratch_out_off	Теперь зачёркивание — это обычные чернила.
 @id	ui.change_page_date	Изменить дату и время…
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	Хранится в {name}
 @id	ui.cloud_notebooks_info	Блокнот в облачной папке (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) синхронизируется приложением провайдера. Сам NoteCraft никогда ничего не загружает в сеть.
 @id	ui.new_notebook_goes_in_folder	Блокнот создаётся в {folder}.
+@id	ui.options_general	Общие
+@id	ui.options_pages	Страницы
+@id	ui.options_pen_and_input	Перо и ввод
+@id	ui.options_notebooks	Блокноты
+@id	ui.options_updates	Обновления
+@id	ui.options_privacy	Конфиденциальность и диагностика
+@id	ui.options_reset	Сброс
+@id	ui.language_and_region	Язык и регион
+@id	ui.display	Экран
+@id	ui.ribbon	Лента
+@id	ui.page_layout	Макет страницы
+@id	ui.options_new_pages	Новые страницы
+@id	ui.pen_and_touch	Перо и сенсорный ввод
+@id	ui.switch_on	Вкл.
+@id	ui.switch_off	Выкл.
+@id	ui.file_info	Сведения
+@id	ui.file_share	Поделиться
+@id	ui.file_export	Экспорт
+@id	ui.file_about	О программе

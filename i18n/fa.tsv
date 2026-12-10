@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	دفترچه جدید...
 @id	ui.new_page	صفحه جدید
 @id	ui.new_section_button	+ بخش جدید
+@id	ui.new_page_button	+ صفحه جدید
 @id	ui.new_page_2	صفحه جدید...
 @id	ui.new_page_cmd_n	صفحه جدید (Cmd+N)
 @id	ui.new_page_ctrl_n	صفحه جدید (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	کادر تاریخ صفحه جدید، مانند هر کادر دیگری، به اندازه تاریخ آن بلند است، نه اینکه بیست خط خالی داشته باشد. برای شروع کادر دیگری، زیر آن کلیک کنید.
 @id	ui.outline_new_boxes	نمایش لبه کادرهای جدید
 @id	ui.outline_new_boxes_tip	کلیک روی کاغذ بلافاصله لبه‌ها و دستگیره کادر جدید را نشان می‌دهد. برای دیدن فقط نشانگر تا زمانی که چیزی بنویسید، این گزینه را خاموش کنید.
+@id	ui.show_note_containers	نمایش ظرف‌های یادداشت در صفحه‌ها
+@id	ui.show_note_containers_tip	تا وقتی نشانگر یا مکان‌نما داخل کادر است، لبه‌ها و نوار جابه‌جایی آن نمایش داده می‌شود. این گزینه را خاموش کنید تا فقط نوشته‌ها مانند روی کاغذ دیده شوند.
 @id	ui.scratch_out_on	خط‌خطی روی جوهر اکنون آن را پاک می‌کند.
 @id	ui.scratch_out_off	خط‌خطی اکنون مانند هر جوهر دیگری است.
 @id	ui.change_page_date	تغییر تاریخ و زمان…
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	ذخیره‌شده در {name}
 @id	ui.cloud_notebooks_info	دفترچه‌ای که در یک پوشه ابری (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) باشد با برنامه همان ارائه‌دهنده همگام‌سازی می‌شود. خود NoteCraft هرگز چیزی آپلود نمی‌کند.
 @id	ui.new_notebook_goes_in_folder	دفترچه در {folder} ساخته می‌شود.
+@id	ui.options_general	عمومی
+@id	ui.options_pages	صفحه‌ها
+@id	ui.options_pen_and_input	قلم و ورودی
+@id	ui.options_notebooks	دفترچه‌ها
+@id	ui.options_updates	به‌روزرسانی‌ها
+@id	ui.options_privacy	حریم خصوصی و عیب‌یابی
+@id	ui.options_reset	بازنشانی
+@id	ui.language_and_region	زبان و منطقه
+@id	ui.display	نمایش
+@id	ui.ribbon	روبان
+@id	ui.page_layout	طرح‌بندی صفحه
+@id	ui.options_new_pages	صفحه‌های جدید
+@id	ui.pen_and_touch	قلم و لمس
+@id	ui.switch_on	روشن
+@id	ui.switch_off	خاموش
+@id	ui.file_info	اطلاعات
+@id	ui.file_share	اشتراک‌گذاری
+@id	ui.file_export	صدور
+@id	ui.file_about	درباره

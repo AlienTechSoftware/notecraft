@@ -548,6 +548,7 @@
 @id	ui.new_notebook_2	$$$New notebook...@@@
 @id	ui.new_page	$$$New page@@@
 @id	ui.new_section_button	$$$+ New section@@@
+@id	ui.new_page_button	$$$+ New page@@@
 @id	ui.new_page_2	$$$New page...@@@
 @id	ui.new_page_cmd_n	$$$New Page (Cmd+N)@@@
 @id	ui.new_page_ctrl_n	$$$New Page (Ctrl+N)@@@
@@ -1823,6 +1824,8 @@
 @id	ui.fit_the_date_box_tip	$$$A new page's date box is as tall as its date, like any other box, instead of holding twenty empty lines. Click below it to start another box.@@@
 @id	ui.outline_new_boxes	$$$Outline new boxes@@@
 @id	ui.outline_new_boxes_tip	$$$A click on the paper shows the new box's edges and handle at once. Turn this off to see only the caret until you write something.@@@
+@id	ui.show_note_containers	$$$Show note containers on pages@@@
+@id	ui.show_note_containers_tip	$$$A box shows its edges and the strip to move it by while the pointer or the caret is in it. Turn this off to see only the words, as on paper.@@@
 @id	ui.scratch_out_on	$$$A scratch-out over ink now rubs it out.@@@
 @id	ui.scratch_out_off	$$$A scratch-out is now ink like any other.@@@
 @id	ui.change_page_date	$$$Change date and time…@@@
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	$$$Stored in {name}@@@
 @id	ui.cloud_notebooks_info	$$$A notebook in a cloud folder (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) is synced by that provider's app. NoteCraft itself never uploads anything.@@@
 @id	ui.new_notebook_goes_in_folder	$$$The notebook is made in {folder}.@@@
+@id	ui.options_general	$$$General@@@
+@id	ui.options_pages	$$$Pages@@@
+@id	ui.options_pen_and_input	$$$Pen and input@@@
+@id	ui.options_notebooks	$$$Notebooks@@@
+@id	ui.options_updates	$$$Updates@@@
+@id	ui.options_privacy	$$$Privacy and diagnostics@@@
+@id	ui.options_reset	$$$Reset@@@
+@id	ui.language_and_region	$$$Language and region@@@
+@id	ui.display	$$$Display@@@
+@id	ui.ribbon	$$$Ribbon@@@
+@id	ui.page_layout	$$$Page layout@@@
+@id	ui.options_new_pages	$$$New pages@@@
+@id	ui.pen_and_touch	$$$Pen and touch@@@
+@id	ui.switch_on	$$$On@@@
+@id	ui.switch_off	$$$Off@@@
+@id	ui.file_info	$$$Info@@@
+@id	ui.file_share	$$$Share@@@
+@id	ui.file_export	$$$Export@@@
+@id	ui.file_about	$$$About@@@

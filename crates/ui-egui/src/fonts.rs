@@ -1,10 +1,10 @@
 //! The fonts the window draws with.
 //!
 //! egui bundles faces that cover Latin, Greek and Cyrillic and nothing else, so Arabic,
-//! Hebrew, Devanagari, Chinese, Japanese and Korean letters come out as empty boxes. Its
+//! Hebrew, Devanagari, Georgian, Chinese, Japanese and Korean letters come out as empty boxes. Its
 //! proportional face is Ubuntu Light, which looks faint at interface sizes, so NoteCraft puts
 //! Ubuntu Regular, the same family one weight up, in front of it (issue #841).
-//! NoteCraft adds four Noto faces (SIL Open Font License 1.1, texts in
+//! NoteCraft adds five Noto faces (SIL Open Font License 1.1, texts in
 //! `assets/fonts/OFL-*.txt`) as fallbacks behind the bundled ones: Latin text keeps its
 //! family and line heights, and anything the first face has no glyph for falls through to the first of ours that has
 //! it. The CJK face is 16 MB, most of the app's size; the owner chose to bundle it so a
@@ -25,7 +25,7 @@ pub const ARABIC_NAME: &str = "noto-naskh-arabic";
 
 /// The faces NoteCraft bundles, in fallback order, with their bytes. The bytes live in the
 /// text crate so the window and the text layer share one copy.
-pub const BUNDLED: [(&str, &[u8]); 4] = notecraft_text::fonts::ALL;
+pub const BUNDLED: [(&str, &[u8]); 5] = notecraft_text::fonts::ALL;
 
 pub fn named_family(name: &str) -> egui::FontFamily {
     egui::FontFamily::Name(format!("notecraft-system-font:{name}").into())
@@ -584,8 +584,8 @@ mod tests {
 
     #[test]
     fn a_context_with_them_has_the_glyphs_and_one_without_does_not() {
-        // One word per script: Arabic, Persian, Urdu, Hebrew, Hindi, Chinese, Japanese, Korean.
-        const WORDS: [&str; 8] = ["مرحبا", "سلام", "خوش آمدید", "שלום", "नमस्ते", "你好", "こんにちは", "안녕하세요"];
+        // One word per script: Arabic, Persian, Urdu, Hebrew, Hindi, Georgian, Chinese, Japanese, Korean.
+        const WORDS: [&str; 9] = ["مرحبا", "سلام", "خوش آمدید", "שלום", "नमस्ते", "გამარჯობა", "你好", "こんにちは", "안녕하세요"];
         let plain = egui::Context::default();
         let mut out = plain.run_ui(egui::RawInput::default(), |_| {});
         out.textures_delta.clear();

@@ -283,14 +283,14 @@
 @id	ui.choose_a_section_to_see_its_pages	יש לבחור מקטע כדי להציג את הדפים שבו.
 @id	ui.choose_a_symbol_to_insert_at_the_caret	בחירת סמל להוספה במיקום סמן הכתיבה
 @id	ui.choose_how_to_insert_a_picture	בחירת אופן הכנסת תמונה
-@id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	בחירת מה NoteCraft מקליט מקומית. אין העלאה אוטומטית.
+@id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	בחר מה NoteCraft מתעד במכשיר. שום מידע אינו מועלה באופן אוטומטי.
 @id	ui.chosen_for_this_page	נבחר עבור דף זה
 @id	ui.circle	עיגול
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	לנקות את כל סשני הטלמטריה המקומיים ואת קובצי ה-ZIP של טלמטריה מיובאים?
+@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	לנקות את כל נתוני הטלמטריה של ההפעלות המקומיות ואת קובצי ה-ZIP של הטלמטריה שיוצאו?
 @id	ui.clear_formatting	ניקוי עיצוב
 @id	ui.clear_formatting_2	ניקוי עיצוב
 @id	ui.clear_telemetry	ניקוי טלמטריה
-@id	ui.click_a_stroke_to_pick_it_up_then_move_stretch_or_delete_it	לחץ על קו כדי לבחור אותו, ואז הזז, מתיח או מחק אותו
+@id	ui.click_a_stroke_to_pick_it_up_then_move_stretch_or_delete_it	לחץ על קו כדי לבחור אותו, ואז הזז, מתח או מחק אותו
 @id	ui.click_in_a_table_first	לחץ בתוך טבלה תחילה
 @id	ui.click_in_the_page_first	לחץ בתוך הדף תחילה
 @id	ui.click_in_the_page_first_then_use_the_ribbon	לחץ בתוך הדף תחילה, ואז השתמש בסרט
@@ -369,7 +369,7 @@
 @id	ui.take_a_colour_from_ink_on_the_page	קח צבע מהדיו שבדף
 @id	ui.no_ink_here	אין כאן דיו
 @id	ui.the_pen_takes_colour	העט מקבל את הצבע {colour}
-@id	ui.eyedropper_put_down_the_pen_is_as_it_was	מכשיר מציצת הצבע כובה; העט נשאר כפי שהיה
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	הטפטפת בוטלה; העט נשאר כפי שהיה
 @id	ui.show_more_of_the_ribbon_to_the_left	הצג עוד מהרצועה משמאל
 @id	ui.show_more_of_the_ribbon_to_the_right	הצג עוד מהרצועה מימין
 @id	ui.paragraph_spacing_options	אפשרויות ריווח פסקאות…
@@ -543,10 +543,10 @@
 @id	ui.don_t_show_this_again_in_this_session	אל תציג שוב בהפעלה זו
 @id	ui.don_t_show_this_ever	אל תציג לעולם
 @id	ui.draw	צייר
-@id	ui.draw_a_loop_round_ink_to_pick_it_up	שרטט לולאה סביב הדיו כדי לאסוף אותו
+@id	ui.draw_a_loop_round_ink_to_pick_it_up	שרטט לולאה סביב קווי הדיו כדי לבחור אותם
 @id	ui.draw_here_2	שרטת \nכאן
 @id	ui.drawing	מצייר...
-@id	ui.drawing_saved_count_strokes	הציור נשמר, {count} קווי מתאר
+@id	ui.drawing_saved_count_strokes	הציור נשמר, {count} קווים
 @id	ui.drawing_tools	כלי ציור
 @id	ui.drop_a_file_onto_the_page_to_add_it	גרור קובץ לדף כדי להוסיף אותו
 @id	ui.edit	עריכה
@@ -557,7 +557,7 @@
 @id	ui.english	אנגלית
 @id	ui.equation	משוואה
 @id	ui.equation_name	משוואה: {name}
-@id	ui.eraser	מחקן
+@id	ui.eraser	מחק
 @id	ui.error	שגיאה
 @id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	כל חמישייה שורות חזקה מעט יותר לספירה קלה יותר.
 @id	ui.every_line_of_this_page_decides_for_itself	כל שורה בדף מחליטה בעצמה
@@ -566,9 +566,9 @@
 @id	ui.expand_all	הרחב הכל
 @id	ui.expand_subpages	הרחב דפי משנה
 @id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ייצור יוצר ZIP שנבחר על ידי המשתמש, ואז מסיר את תיקיית ההפעלה שיוצאה.
-@id	ui.export_current_session_zip	ייצא ZIP של הפעלה נוכחית
-@id	ui.export_telemetry_zip	ייצא ZIP של טלמטריה
-@id	ui.eyedropper	מכשיר מציצת צבע
+@id	ui.export_current_session_zip	ייצא את ההפעלה הנוכחית לקובץ ZIP
+@id	ui.export_telemetry_zip	ייצא נתוני טלמטריה לקובץ ZIP
+@id	ui.eyedropper	טפטפת
 @id	ui.eyedropper_not_built	מכשיר מציצת הצבע עדיין לא בנוי
 @id	ui.file	קובץ
 @id	ui.file_attachment_2	צירוף\nקובץ
@@ -674,7 +674,7 @@
 @id	ui.large	גדול
 @id	ui.large_squares	ריבועים גדולים
 @id	ui.laser_pointer	מצביע לייזר
-@id	ui.lasso_select	לולאה \nבחירה
+@id	ui.lasso_select	בחירה\nבלולאה
 @id	ui.layout	פריסה
 @id	ui.leave_it	השאר כמות שהוא
 @id	ui.left_to_right	משמאל לימין
@@ -729,13 +729,13 @@
 @id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	להעביר את "{title}" ואת כל מה שבתוכו ({n} פריט) לסל המיחזור של המחברת הזו?|להעביר את "{title}" ואת כל מה שבתוכו ({n} פריטים) לסל המיחזור של המחברת הזו?
 @id	ui.move_to_recycle_bin	העבר לסל המיחזור
 @id	ui.move_up	הזז למעלה
-@id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	מכחולי {moved} הועברו מהציור הישן של הדף לדף עצמו
-@id	ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef	מכחולי {moved} הועברו לדף; לא ניתן היה להסיר את קבצי הציור הישנים {left}
+@id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	הועברו {moved} קווים מהציור הישן של הדף אל הדף עצמו
+@id	ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef	הועברו {moved} קווים לדף; לא ניתן היה להסיר {left} קובצי ציור ישנים
 @id	ui.moved_to_the_notebook_recycle_bin	הועבר לסל המיחזור של המחברת
 @id	ui.n_item_n_items	פריט {n}|פריטים {n}
 @id	ui.n_notebook_n_notebooks	מחברת {n}|מחברות {n}
 @id	ui.n_notebook_opened_n_notebooks_opened	מחברת {n} נפתחה|מחברות {n} נפתחו
-@id	ui.n_stroke_n_strokes	מכחול {n}|מכחולים {n}
+@id	ui.n_stroke_n_strokes	{n} קו|{n} קווים
 @id	ui.name_2	שם
 @id	ui.name_is_not_built_yet_see_the_roadmap_for_what_is_coming	{name} טרם נבנה. ראה את מסלול המוצר לפרטים על מה שעתיד לבוא.
 @id	ui.name_is_now_a_file_in_this_page_s_folder	{name} הוא כעת קובץ בתיקייה של הדף הזה
@@ -749,6 +749,7 @@
 @id	ui.new_notebook_2	מחברת חדשה...
 @id	ui.new_page	דף חדש
 @id	ui.new_section_button	+ מקטע חדש
+@id	ui.new_page_button	+ דף חדש
 @id	ui.new_page_2	דף חדש...
 @id	ui.new_page_cmd_n	דף חדש (Cmd+N)
 @id	ui.new_page_ctrl_n	דף חדש (Ctrl+N)
@@ -889,8 +890,8 @@
 @id	ui.previous	הקודם
 @id	ui.previous_match_shift_enter	התאמה קודמת (Shift+Enter)
 @id	ui.printout_is_available_for_pdf_and_office_documents	ניתן להוסיף תדפיס של מסמכי PDF ו-Office.
-@id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	פרטיות היא בראש סדר העדיפויות שלנו. כל היומן והטלמטריה נשארים במכשיר זה. NoteCraft לעולם לא שולח אותם באופן אוטומטי.
-@id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	פרטיות היא בראש סדר העדיפויות שלנו. היומן והטלמטריה נשארים במכשיר זה. NoteCraft אינו שולח אותם אלינו.
+@id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	פרטיות היא בראש סדר העדיפויות שלנו. כל היומנים ונתוני הטלמטריה נשארים במכשיר זה. NoteCraft לעולם לא שולח אותם באופן אוטומטי.
+@id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	פרטיות היא בראש סדר העדיפויות שלנו. היומנים ונתוני הטלמטריה נשארים במכשיר זה. NoteCraft אינו שולח אותם אלינו.
 @id	ui.promote_subpage	העלה את דף המשנה רמה
 @id	ui.purple	סגול
 @id	ui.put_a_sheet_to_draw_on_into_the_page	הוסף דף ציור לדף
@@ -966,7 +967,7 @@
 @id	ui.send_page	שלח דף
 @id	ui.send_page_3	שלח \n דף
 @id	ui.separate_pages	דפים נפרדים
-@id	ui.session_id_id	מזהה מפגש: {id}
+@id	ui.session_id_id	מזהה הפעלה: {id}
 @id	ui.set_the_direction_of_selected_text_or_the_text_typed_next	קבע את כיוון הטקסט הנבחר, או הטקסט שיכתב בהמשך
 @id	ui.shape	צורה
 @id	ui.shape_drag_on_the_page_to_draw_one	{shape}: גרור על הדף כדי לצייר אחת
@@ -1105,7 +1106,7 @@
 @id	ui.type	סוג
 @id	ui.undo	ביטול פעולה
 @id	ui.undo_ctrl_z	ביטול פעולה (Ctrl+Z)
-@id	ui.undo_stroke	קו \n
+@id	ui.undo_stroke	בטל\nקו
 @id	ui.unread	לא נקרא
 @id	ui.updated_the_welcome_notebook	עודכן מחברת הברכה
 @id	ui.use_notecraft_s_own_title_bar	השתמש בשורת הכותרת של NoteCraft
@@ -2213,6 +2214,8 @@
 @id	ui.fit_the_date_box_tip	תיבת התאריך של דף חדש גבוהה בדיוק כמו התאריך, כמו כל תיבה אחרת, במקום להכיל עשרים שורות ריקות. לחצו מתחתיה כדי להתחיל תיבה נוספת.
 @id	ui.outline_new_boxes	הצג מסגרת לתיבות חדשות
 @id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את סמן הכתיבה עד שתכתבו משהו.
+@id	ui.show_note_containers	הצג מכלי הערות בדפים
+@id	ui.show_note_containers_tip	תיבה מציגה את גבולותיה ואת הפס להזזתה כל עוד המצביע או הסמן נמצאים בה. כבה אפשרות זו כדי לראות רק את המילים, כמו על נייר.
 @id	ui.scratch_out_on	קשקוש מחיקה על דיו מוחק אותו כעת.
 @id	ui.scratch_out_off	קשקוש מחיקה הוא כעת דיו כמו כל דיו אחר.
 @id	ui.change_page_date	שנה תאריך ושעה…
@@ -2322,3 +2325,22 @@
 @id	ui.scope_title	{scope}: {title}
 @id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	העותק הוא תיקייה נפרדת, ובה קובצי הדף, התמונות והדיו, אך לא הגרסאות השמורות או סל המיחזור. המחברת המקורית נשארת פתוחה וללא שינוי.
 @id	ui.what_to_copy	מה להעתיק
+@id	ui.options_general	כללי
+@id	ui.options_pages	דפים
+@id	ui.options_pen_and_input	עט וקלט
+@id	ui.options_notebooks	מחברות
+@id	ui.options_updates	עדכונים
+@id	ui.options_privacy	פרטיות ואבחון
+@id	ui.options_reset	איפוס
+@id	ui.language_and_region	שפה ואזור
+@id	ui.display	תצוגה
+@id	ui.ribbon	רצועת הכלים
+@id	ui.page_layout	פריסת דף
+@id	ui.options_new_pages	דפים חדשים
+@id	ui.pen_and_touch	עט ומגע
+@id	ui.switch_on	מופעל
+@id	ui.switch_off	כבוי
+@id	ui.file_info	מידע
+@id	ui.file_share	שיתוף
+@id	ui.file_export	ייצוא
+@id	ui.file_about	אודות

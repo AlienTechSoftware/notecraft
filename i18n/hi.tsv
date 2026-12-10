@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	नई नोटबुक...
 @id	ui.new_page	नया पृष्ठ
 @id	ui.new_section_button	+ नया खंड
+@id	ui.new_page_button	+ नया पृष्ठ
 @id	ui.new_page_2	नया पृष्ठ...
 @id	ui.new_page_cmd_n	नया पृष्ठ (Cmd+N)
 @id	ui.new_page_ctrl_n	नया पृष्ठ (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	नए पृष्ठ का तारीख बॉक्स, किसी अन्य बॉक्स की तरह, अपनी तारीख जितना ही ऊँचा होता है, बीस खाली पंक्तियों वाला नहीं। दूसरा बॉक्स शुरू करने के लिए इसके नीचे क्लिक करें।
 @id	ui.outline_new_boxes	नए बॉक्स की रूपरेखा दिखाएं
 @id	ui.outline_new_boxes_tip	कागज़ पर क्लिक करते ही नए बॉक्स के किनारे और हैंडल दिख जाते हैं। कुछ लिखने तक केवल केरेट देखने के लिए यह बंद करें।
+@id	ui.show_note_containers	पृष्ठों पर नोट कंटेनर दिखाएं
+@id	ui.show_note_containers_tip	जब पॉइंटर या कर्सर किसी बॉक्स में हो, तो वह अपने किनारे और उसे खिसकाने की पट्टी दिखाता है। इसे बंद करें ताकि कागज़ की तरह केवल शब्द दिखें।
 @id	ui.scratch_out_on	इंक पर मिटाने का इशारा अब उसे मिटा देता है।
 @id	ui.scratch_out_off	मिटाने का इशारा अब अन्य इंक की तरह ही इंक है।
 @id	ui.change_page_date	तारीख और समय बदलें…
@@ -2322,3 +2325,22 @@
 @id	ui.stored_in_name	{name} में संग्रहीत
 @id	ui.cloud_notebooks_info	क्लाउड फ़ोल्डर (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) में रखी नोटबुक उस प्रदाता के ऐप से सिंक होती है। NoteCraft स्वयं कभी कुछ अपलोड नहीं करता।
 @id	ui.new_notebook_goes_in_folder	नोटबुक {folder} में बनाई जाती है।
+@id	ui.options_general	सामान्य
+@id	ui.options_pages	पेज
+@id	ui.options_pen_and_input	पेन और इनपुट
+@id	ui.options_notebooks	नोटबुक
+@id	ui.options_updates	अपडेट
+@id	ui.options_privacy	गोपनीयता और निदान
+@id	ui.options_reset	रीसेट
+@id	ui.language_and_region	भाषा और क्षेत्र
+@id	ui.display	डिस्प्ले
+@id	ui.ribbon	रिबन
+@id	ui.page_layout	पेज लेआउट
+@id	ui.options_new_pages	नए पेज
+@id	ui.pen_and_touch	पेन और टच
+@id	ui.switch_on	चालू
+@id	ui.switch_off	बंद
+@id	ui.file_info	जानकारी
+@id	ui.file_share	साझा करें
+@id	ui.file_export	निर्यात करें
+@id	ui.file_about	परिचय
