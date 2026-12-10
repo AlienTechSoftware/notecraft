@@ -1,0 +1,12 @@
+# Starts NoteCraft when a document is printed to it (issue #818), as OneNote's printer starts
+# OneNote. The folder is the print folder of the default settings location.
+[Unit]
+Description=Watch the NoteCraft print folder
+
+[Path]
+PathChanged=%E/notecraft/send-to-notecraft
+MakeDirectory=yes
+Unit=notecraft-print.service
+
+[Install]
+WantedBy=default.target

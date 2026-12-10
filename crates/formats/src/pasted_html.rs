@@ -72,6 +72,8 @@ struct Open {
     name: String,
     look: Look,
     written: bool,
+    math: bool,
+    content_start: usize,
 }
 
 #[derive(Default)]
@@ -82,6 +84,8 @@ struct Cleaner {
     run: String,
     run_look: Look,
     in_pre: usize,
+    in_code: usize,
+    in_math: usize,
     in_heading: usize,
     in_link: usize,
     /// The lists opened for Word's list paragraphs: whether each is numbered.
@@ -95,6 +99,9 @@ struct Cleaner {
 /// Cleans clipboard HTML for [`crate::html::to_markdown`]. See the module documentation.
 pub fn clean(html: &str) -> String {
     let mut c = Cleaner::default();
+    // ASCII case conversion preserves offsets, including through non-ASCII text.
+    let lower = html.to_ascii_lowercase();
+    let lower_suffix = |rest: &str| lower.get(html.len() - rest.len()..).unwrap_or_default();
     let mut rest = html;
     while !rest.is_empty() {
         let Some(lt) = rest.find('<') else {
@@ -116,7 +123,7 @@ pub fn clean(html: &str) -> String {
             let directive = after.get(..end).unwrap_or_default().to_ascii_lowercase();
             rest = after.get(end + 2..).unwrap_or_default();
             if directive.contains("supportlists") {
-                let close = rest.to_ascii_lowercase().find("<![endif]>").unwrap_or(rest.len());
+                let close = lower_suffix(rest).find("<![endif]>").unwrap_or(rest.len());
                 let marker = rest.get(..close).unwrap_or_default();
                 rest = rest.get(close..).and_then(|r| r.get("<![endif]>".len().min(r.len())..)).unwrap_or_default();
                 c.word_marker(&crate::html::strip_tags(marker));
@@ -140,8 +147,7 @@ pub fn clean(html: &str) -> String {
         }
         if SKIPPED.contains(&name.as_str()) && !closing {
             let needle = format!("</{name}");
-            let lower = rest.to_ascii_lowercase();
-            rest = match lower.find(&needle) {
+            rest = match lower_suffix(rest).find(&needle) {
                 Some(at) => rest.get(at..).and_then(|r| r.find('>').map(|e| at + e + 1)).and_then(|e| rest.get(e..)).unwrap_or_default(),
                 None => "",
             };
@@ -149,7 +155,7 @@ pub fn clean(html: &str) -> String {
         }
         // Word's newer bullet: a span marked `mso-list:Ignore`, skipped with what is in it.
         if name == "span" && !closing && style_of(&attrs).is_some_and(|s| s.to_ascii_lowercase().replace(' ', "").contains("mso-list:ignore")) {
-            let (inside, after) = span_content(rest);
+            let (inside, after) = span_content(rest, lower_suffix(rest));
             c.word_marker(&crate::html::strip_tags(inside));
             rest = after;
             continue;
@@ -196,7 +202,7 @@ impl Cleaner {
             return;
         }
         let look = &self.run_look;
-        if self.in_pre > 0 {
+        if self.in_pre > 0 || self.in_code > 0 || self.in_math > 0 {
             self.out.push_str(&run);
             return;
         }
@@ -246,7 +252,8 @@ impl Cleaner {
 
     fn open(&mut self, name: &str, attrs: &str, self_closing: bool) {
         let parent = self.look();
-        let structural = STRUCTURE.contains(&name);
+        let math = self.in_code == 0 && self.in_math == 0 && matches!(name, "p" | "span") && attribute(attrs, "class").as_deref() == Some("math");
+        let structural = STRUCTURE.contains(&name) || math;
         let word_list = matches!(name, "p" | "div" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6")
             && style_of(attrs).is_some_and(|s| s.to_ascii_lowercase().contains("mso-list:") && !s.to_ascii_lowercase().contains("mso-list:none"));
         if structural {
@@ -265,12 +272,22 @@ impl Cleaner {
         if word_list {
             self.word_item = Some(word_level(&style_of(attrs).unwrap_or_default()));
             self.word_item_open = true;
-        } else if structural && !self.drops_block(name) {
-            self.out.push_str(&format!("<{name}{}>", kept_attributes(name, attrs)));
+        } else if math {
+            self.out.push_str(&format!("<{name} class=\"math\">"));
             written = true;
+        } else if structural {
+            if let Some(start) = self.dropped_block_start(name) {
+                if self.out.get(start..).is_some_and(|s| !s.is_empty() && !s.ends_with(is_html_space)) {
+                    self.out.push(' ');
+                }
+            } else if self.in_code == 0 && self.in_math == 0 {
+                self.out.push_str(&format!("<{name}{}>", kept_attributes(name, attrs)));
+                written = true;
+            }
         }
         match name {
             "pre" => self.in_pre += 1,
+            "code" => self.in_code += 1,
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => self.in_heading += 1,
             "a" => self.in_link += 1,
             _ => {}
@@ -279,7 +296,8 @@ impl Cleaner {
             self.undo_counters(name);
             return;
         }
-        self.stack.push(Open { name: name.to_string(), look, written });
+        self.in_math += usize::from(math);
+        self.stack.push(Open { name: name.to_string(), look, written, math, content_start: self.out.len() });
     }
 
     fn close(&mut self, name: &str) {
@@ -287,7 +305,7 @@ impl Cleaner {
         // Elements left open inside it end with it, as a browser ends them.
         while self.stack.len() > at {
             let Some(open) = self.stack.pop() else { break };
-            if STRUCTURE.contains(&open.name.as_str()) || open.name == "p" {
+            if STRUCTURE.contains(&open.name.as_str()) || open.math {
                 self.flush();
             }
             if open.written {
@@ -300,6 +318,7 @@ impl Cleaner {
                 self.out.push_str("</li>");
                 self.word_item_open = false;
             }
+            self.in_math = self.in_math.saturating_sub(usize::from(open.math));
             self.undo_counters(&open.name);
         }
     }
@@ -307,6 +326,7 @@ impl Cleaner {
     fn undo_counters(&mut self, name: &str) {
         match name {
             "pre" => self.in_pre = self.in_pre.saturating_sub(1),
+            "code" => self.in_code = self.in_code.saturating_sub(1),
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => self.in_heading = self.in_heading.saturating_sub(1),
             "a" => self.in_link = self.in_link.saturating_sub(1),
             _ => {}
@@ -318,8 +338,11 @@ impl Cleaner {
     }
 
     /// A paragraph inside a list item or a table cell would split it: its words join the item.
-    fn drops_block(&self, name: &str) -> bool {
-        matches!(name, "p" | "div") && self.stack.iter().rev().find(|o| o.written).is_some_and(|o| matches!(o.name.as_str(), "li" | "td" | "th"))
+    fn dropped_block_start(&self, name: &str) -> Option<usize> {
+        if !matches!(name, "p" | "div") || self.in_code > 0 || self.in_math > 0 {
+            return None;
+        }
+        self.stack.iter().rev().find(|o| o.written).filter(|o| matches!(o.name.as_str(), "li" | "td" | "th")).map(|o| o.content_start)
     }
 
     /// The bullet or number Word drew for the list paragraph being read.
@@ -643,8 +666,7 @@ fn word_level(style: &str) -> usize {
 }
 
 /// The inside of the span whose opening tag was just read, and what follows its closing tag.
-fn span_content(rest: &str) -> (&str, &str) {
-    let lower = rest.to_ascii_lowercase();
+fn span_content<'a>(rest: &'a str, lower: &str) -> (&'a str, &'a str) {
     let mut depth = 1usize;
     let mut at = 0;
     while at < lower.len() {
@@ -792,6 +814,39 @@ mod tests {
         assert_eq!(attribute("data-style=\"x\" style=\"y\"", "style").as_deref(), Some("y"));
         assert_eq!(attribute("href=https://a.b/c title=x", "href").as_deref(), Some("https://a.b/c"));
         assert_eq!(attribute("checked", "style"), None);
+    }
+
+    #[test]
+    fn inline_code_does_not_include_formatting_markup() {
+        let html = r#"<p><b>before</b> <code><span style="color: red"><em>map&lt;T&gt;</em></span></code></p>"#;
+        let spans = spans(html);
+        assert!(span(&spans, "before").bold);
+        assert!(spans.iter().any(|s| s.code && s.text == "map<T>"), "{spans:?}");
+    }
+
+    #[test]
+    fn successive_wrapped_blocks_stay_separate_within_one_item() {
+        let html = "<ul><li><p>First</p><div>second</div></li><li><p>Solo</p></li></ul>";
+        assert_eq!(clean(html), "<ul><li>First second</li><li>Solo</li></ul>");
+        let blocks = blocks(html);
+        assert!(matches!(&blocks[0], Block::Item { spans, .. } if spans.iter().map(|s| s.text.as_str()).collect::<String>() == "First second"));
+    }
+
+    #[test]
+    fn notecraft_equations_keep_their_semantics() {
+        let html = r#"<p><span class=math style="color:red">$a_b$</span></p><p class='math' data-other="drop">x^2_y</p>"#;
+        let cleaned = clean(html);
+        assert_eq!(cleaned, r#"<p><span class="math">$a_b$</span></p><p class="math">x^2_y</p>"#);
+        let blocks = blocks(html);
+        assert!(matches!(&blocks[0], Block::Paragraph(spans, _) if spans.iter().any(|s| s.math && s.text == "a_b")), "{blocks:?}");
+        assert!(matches!(&blocks[1], Block::MathBlock(body, _) if body == "x^2_y"), "{blocks:?}");
+    }
+
+    #[test]
+    fn many_word_markers_keep_case_and_unicode_offsets() {
+        let item = "<p style='mso-list:l0 level1 lfo1'><SPAN style='MSO-LIST:IGNORE'>1.<span>&nbsp;</span></SPAN>Élan</p>";
+        let cleaned = clean(&item.repeat(512));
+        assert_eq!(cleaned.matches("<li>Élan</li>").count(), 512);
     }
 
     #[test]

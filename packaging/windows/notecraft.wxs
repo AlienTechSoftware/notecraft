@@ -88,6 +88,7 @@
       </Component>
       <ComponentRef Id="Notices" />
       <ComponentRef Id="PdfRenderingNotices" />
+      <ComponentRef Id="PortugueseDictionaryLicense" />
     </ComponentGroup>
   </Fragment>
 
@@ -109,6 +110,9 @@
       <Directory Id="LicensesDir" Name="licenses">
         <Component Id="PdfRenderingNotices" Guid="36A97956-CB23-4AAE-BE12-CE39555E9EE3">
           <File Id="PdfRenderingNoticesFile" Source="$(var.BinDir)\licenses\PDF-RENDERING-NOTICES.txt" KeyPath="yes" />
+        </Component>
+        <Component Id="PortugueseDictionaryLicense" Guid="46F72837-0854-43D0-B79E-A5468BED435F">
+          <File Id="PortugueseDictionaryLicenseFile" Source="$(var.BinDir)\licenses\pt_BR.LICENSE.txt" KeyPath="yes" />
         </Component>
         <!-- The bundled fonts' licence texts, which their licences ask every copy to carry (#851). -->
         <Directory Id="FontLicencesDir" Name="fonts" />

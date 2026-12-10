@@ -2,6 +2,9 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::Path;
 
+/// Packs the files of the session folder `session` into a ZIP at `destination`. The folder is
+/// left as it is: the session exported is the one NoteCraft is still writing to, so it stays
+/// until Clear telemetry deletes it (issue #861).
 pub fn export(session: &Path, destination: &Path) -> io::Result<()> {
     let mut zip = zip::ZipWriter::new(File::create(destination)?);
     let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
@@ -22,6 +25,28 @@ pub fn export(session: &Path, destination: &Path) -> io::Result<()> {
     if signature != [0x50, 0x4b] {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid ZIP export"));
     }
-    let _ = session;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn export_packs_the_session_files_and_keeps_the_session_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let session = dir.path().join("session-1");
+        fs::create_dir(&session).unwrap();
+        fs::write(session.join("manifest.json"), b"{}").unwrap();
+        fs::write(session.join("events.jsonl"), b"{\"event\":1}\n").unwrap();
+        let destination = dir.path().join("out.zip");
+        export(&session, &destination).unwrap();
+
+        let mut zip = zip::ZipArchive::new(File::open(&destination).unwrap()).unwrap();
+        let mut names: Vec<_> = (0..zip.len()).map(|i| zip.by_index(i).unwrap().name().to_owned()).collect();
+        names.sort();
+        assert_eq!(names, ["events.jsonl", "manifest.json"]);
+        assert!(session.join("events.jsonl").is_file(), "the session folder stays as the text in File > Options says");
+        assert!(session.join("manifest.json").is_file());
+    }
 }

@@ -101,7 +101,7 @@ for format in html cmgfm; do
   [[ "$languages" = 16 ]] || { echo "$format demo has $languages language folders, expected 16" >&2; exit 1; }
 done
 [[ -s "$MOUNT/Read Me First.txt" ]]
-for doc in licenses/LICENSE-MIT licenses/LICENSE-APACHE licenses/NOTICE ATTRIBUTION.md licenses/PDF-RENDERING-NOTICES.txt licenses/fonts/OFL-NotoSans.txt licenses/fonts/OFL-KaTeX.txt licenses/fonts/UFL-Ubuntu.txt; do
+for doc in licenses/LICENSE-MIT licenses/LICENSE-APACHE licenses/NOTICE ATTRIBUTION.md licenses/PDF-RENDERING-NOTICES.txt licenses/pt_BR.LICENSE.txt licenses/fonts/OFL-NotoSans.txt licenses/fonts/OFL-KaTeX.txt licenses/fonts/UFL-Ubuntu.txt; do
   [[ -s "$APP/Contents/Resources/$doc" ]] || { echo "app notice missing: $doc" >&2; exit 1; }
 done
 diff -rq "$ROOT/docs/demo/DemoNotebook" "$APP/Contents/Resources/demo/welcome-to-notecraft"
@@ -141,7 +141,7 @@ if [[ "$ARCH" = universal || ( "$ARCH" = aarch64 && "$(uname -m)" = arm64 ) || \
       ( "$ARCH" = x86_64 && "$(uname -m)" = x86_64 ) ]]; then
   check_version "$CLI" notecraft-cli
 fi
-for doc in licenses/LICENSE-MIT licenses/LICENSE-APACHE licenses/NOTICE ATTRIBUTION.md licenses/PDF-RENDERING-NOTICES.txt licenses/fonts/OFL-NotoSans.txt licenses/fonts/OFL-KaTeX.txt licenses/fonts/UFL-Ubuntu.txt; do
+for doc in licenses/LICENSE-MIT licenses/LICENSE-APACHE licenses/NOTICE ATTRIBUTION.md licenses/PDF-RENDERING-NOTICES.txt licenses/pt_BR.LICENSE.txt licenses/fonts/OFL-NotoSans.txt licenses/fonts/OFL-KaTeX.txt licenses/fonts/UFL-Ubuntu.txt; do
   [[ -s "${CLI%/*}/$doc" ]] || { echo "CLI notice missing: $doc" >&2; exit 1; }
 done
 echo "verified macOS $ARCH package: $DMG and $ZIP"

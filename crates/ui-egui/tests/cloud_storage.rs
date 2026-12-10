@@ -50,6 +50,7 @@ fn file_screen(page: &'static str, notebooks: Vec<notecraft_store::Node>, cloud:
                 false,
                 PagePrefs::default(),
                 &QuickNotes::default(),
+                &notecraft_ui_egui::backstage::SendTo::default(),
                 false,
                 &notecraft_ui_egui::update::Status::Idle,
                 &mut CopyChoice::default(),

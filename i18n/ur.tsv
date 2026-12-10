@@ -516,7 +516,7 @@
 @id	ui.expand	پھیلائیں
 @id	ui.expand_all	سب کو پھیلائیں
 @id	ui.expand_subpages	ذیلی صفحات پھیلائیں
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ایکسپورٹ صارف کے منتخب کردہ ZIP بناتا ہے، پھر ایکسپورٹ شدہ سیشن فولڈر کو ہٹا دیتا ہے۔
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	ایکسپورٹ موجودہ سیشن کو آپ کی منتخب کردہ جگہ پر ZIP کے طور پر محفوظ کرتا ہے۔ سیشن فولڈر اس وقت تک ڈسک پر رہتا ہے جب تک آپ ٹیلی میٹری صاف نہ کریں۔
 @id	ui.export_current_session_zip	موجودہ سیشن ZIP ایکسپورٹ کریں
 @id	ui.export_telemetry_zip	ٹیلمیٹری ZIP ایکسپورٹ کریں
 @id	ui.eyedropper	آئی ڈراپر
@@ -2326,3 +2326,57 @@
 @id	ui.stored_in_name	{name} میں محفوظ
 @id	ui.cloud_notebooks_info	کلاؤڈ فولڈر (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) میں رکھی گئی نوٹ بک اس فراہم کنندہ کی ایپ سے ہم آہنگ ہوتی ہے۔ NoteCraft خود کبھی کچھ اپ لوڈ نہیں کرتا۔
 @id	ui.new_notebook_goes_in_folder	نوٹ بک {folder} میں بنائی جاتی ہے۔
+@id	ui.send_to_notecraft	NoteCraft کو بھیجیں
+@id	ui.print_to_notecraft	NoteCraft میں پرنٹ کریں
+@id	ui.always_ask_where_to_send	ہمیشہ پوچھیں کہ کہاں بھیجنا ہے
+@id	ui.to_current_page	موجودہ صفحے پر
+@id	ui.to_new_page_in_current_section	موجودہ سیکشن میں نئے صفحے پر
+@id	ui.print_to_notecraft_section_missing	پرنٹ آؤٹ کے لیے چنا گیا سیکشن اب موجود نہیں ہے۔ NoteCraft ہر پرنٹ آؤٹ کے لیے پوچھتا ہے کہ اسے کہاں بھیجنا ہے۔
+@id	ui.print_to_notecraft_unavailable	اس آلے پر NoteCraft میں پرنٹ کرنا دستیاب نہیں ہے۔
+@id	ui.print_to_notecraft_folder	اس فولڈر میں پرنٹ کی گئی دستاویزات NoteCraft میں جاتی ہیں: {folder}
+@id	ui.open_the_print_folder	پرنٹ فولڈر کھولیں
+@id	ui.print_to_notecraft_hint	آپ کسی بھی پروگرام میں PDF میں پرنٹ کر کے PDF کو اس فولڈر میں بھی محفوظ کر سکتے ہیں۔
+@id	ui.print_to_notecraft_saved	NoteCraft کو بھیجے گئے پرنٹ آؤٹ کہاں جائیں، یہ محفوظ کر لیا گیا۔
+@id	ui.select_location_in_notecraft	NoteCraft میں مقام منتخب کریں
+@id	ui.pick_a_location_in_notecraft_for	{title} کے لیے NoteCraft میں ایک مقام چنیں:
+@id	ui.search_for_section_or_page_titles	سیکشن یا صفحے کے عنوانات تلاش کریں
+@id	ui.location_title_in_place	{place} میں {title}
+@id	ui.print_sent_to_notecraft	{title} NoteCraft کو بھیج دیا گیا: {count} پرنٹ شدہ صفحات۔
+@id	ui.print_not_sent_to_notecraft	{title} کو NoteCraft کو نہیں بھیجا جا سکا: {error}۔ دستاویز {folder} میں رکھی گئی ہے۔
+@id	ui.print_to_notecraft_cancelled	{title} NoteCraft کو نہیں بھیجا گیا۔
+@id	ui.printer_looking	Send to NoteCraft پرنٹر تلاش کیا جا رہا ہے...
+@id	ui.printer_installed	Send to NoteCraft پرنٹر انسٹال ہے۔ کسی بھی پروگرام سے اس پر پرنٹ کریں۔
+@id	ui.printer_missing	Send to NoteCraft پرنٹر انسٹال نہیں ہے۔
+@id	ui.printer_installed_mac	Send to NoteCraft ہر پروگرام کے پرنٹ ڈائیلاگ کے PDF مینو میں ہے۔
+@id	ui.printer_missing_mac	Send to NoteCraft پرنٹ ڈائیلاگ کے PDF مینو میں نہیں ہے۔
+@id	ui.printer_working	Send to NoteCraft ترتیب دیا جا رہا ہے...
+@id	ui.printer_failed	Send to NoteCraft ترتیب نہیں دیا جا سکا: {error}
+@id	ui.add_the_printer	Send to NoteCraft پرنٹر شامل کریں
+@id	ui.remove_the_printer	Send to NoteCraft پرنٹر ہٹائیں
+@id	ui.add_to_the_pdf_menu	Send to NoteCraft کو PDF مینو میں شامل کریں
+@id	ui.remove_from_the_pdf_menu	Send to NoteCraft کو PDF مینو سے ہٹائیں
+@id	ui.printer_hint_windows	پرنٹر شامل کرنے یا ہٹانے کے لیے منتظم کی اجازت مانگی جاتی ہے۔ اس پر کچھ پرنٹ ہونے پر، اگر NoteCraft نہیں چل رہا تو شروع ہو جاتا ہے۔
+@id	ui.printer_hint_mac	PDF مینو میں اسے چننے سے، اگر NoteCraft نہیں چل رہا تو کھل جاتا ہے۔
+@id	ui.printer_hint_linux	پرنٹر شامل کرنے یا ہٹانے کے لیے منتظم کی اجازت مانگی جاتی ہے۔ deb اور rpm پیکیج انسٹال ہوتے وقت اسے شامل کرتے ہیں۔ اس پر کچھ پرنٹ ہونے پر، اگر NoteCraft نہیں چل رہا تو شروع ہو جاتا ہے۔
+@id	ui.printer_needs_permission	منتظم کی اجازت نہیں دی گئی۔
+@id	ui.printer_added	Send to NoteCraft تیار ہے۔ کسی بھی پروگرام سے اس پر پرنٹ کریں۔
+@id	ui.printer_removed	Send to NoteCraft ہٹا دیا گیا۔
+@id	ui.options_general	عمومی
+@id	ui.options_pages	صفحات
+@id	ui.options_pen_and_input	قلم اور ان پٹ
+@id	ui.options_notebooks	نوٹ بکس
+@id	ui.options_updates	اپ ڈیٹس
+@id	ui.options_privacy	رازداری اور تشخیص
+@id	ui.options_reset	ری سیٹ
+@id	ui.language_and_region	زبان اور علاقہ
+@id	ui.display	ڈسپلے
+@id	ui.ribbon	ربن
+@id	ui.page_layout	صفحہ لے آؤٹ
+@id	ui.options_new_pages	نئے صفحات
+@id	ui.pen_and_touch	قلم اور ٹچ
+@id	ui.switch_on	آن
+@id	ui.switch_off	آف
+@id	ui.file_info	معلومات
+@id	ui.file_share	شیئر کریں
+@id	ui.file_export	ایکسپورٹ کریں
+@id	ui.file_about	تعارف

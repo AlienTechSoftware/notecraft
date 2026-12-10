@@ -516,7 +516,7 @@
 @id	ui.expand	توسيع
 @id	ui.expand_all	توسيع الكل
 @id	ui.expand_subpages	توسيع الصفحات الفرعية
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	يُنشئ التصدير ملف ZIP الذي يختاره المستخدم، ثم يزيل مجلد الجلسة المصدرة.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	يحفظ التصدير الجلسة الحالية كملف ZIP في المكان الذي تختاره. يبقى مجلد الجلسة على القرص حتى تمسح التليمتري.
 @id	ui.export_current_session_zip	تصدير ملف ZIP للجلسة الحالية
 @id	ui.export_telemetry_zip	تصدير ملف ZIP للتقارير
 @id	ui.eyedropper	قطارة
@@ -2326,3 +2326,57 @@
 @id	ui.stored_in_name	مخزّن في {name}
 @id	ui.cloud_notebooks_info	يُزامن الدفتر الموجود في مجلد سحابي (OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وiCloud Drive) بواسطة تطبيق مزوّد الخدمة. لا يرفع NoteCraft نفسه أي شيء أبدًا.
 @id	ui.new_notebook_goes_in_folder	يُنشأ الدفتر في {folder}.
+@id	ui.send_to_notecraft	إرسال إلى NoteCraft
+@id	ui.print_to_notecraft	الطباعة إلى NoteCraft
+@id	ui.always_ask_where_to_send	السؤال دائمًا عن مكان الإرسال
+@id	ui.to_current_page	إلى الصفحة الحالية
+@id	ui.to_new_page_in_current_section	إلى صفحة جديدة في المقطع الحالي
+@id	ui.print_to_notecraft_section_missing	لم يعد المقطع المختار للمطبوعات موجودًا. يسأل NoteCraft عن مكان إرسال كل مطبوعة.
+@id	ui.print_to_notecraft_unavailable	الطباعة إلى NoteCraft غير متاحة على هذا الجهاز.
+@id	ui.print_to_notecraft_folder	المستندات المطبوعة في هذا المجلد تذهب إلى NoteCraft: {folder}
+@id	ui.open_the_print_folder	فتح مجلد الطباعة
+@id	ui.print_to_notecraft_hint	يمكنك أيضًا الطباعة إلى PDF من أي برنامج وحفظ ملف PDF في هذا المجلد.
+@id	ui.print_to_notecraft_saved	تم حفظ المكان الذي تذهب إليه المطبوعات المرسلة إلى NoteCraft.
+@id	ui.select_location_in_notecraft	تحديد موقع في NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	اختر موقعًا في NoteCraft لـ {title}:
+@id	ui.search_for_section_or_page_titles	البحث في عناوين المقاطع أو الصفحات
+@id	ui.location_title_in_place	{title} في {place}
+@id	ui.print_sent_to_notecraft	تم إرسال {title} إلى NoteCraft: عدد الصفحات المطبوعة {count}.
+@id	ui.print_not_sent_to_notecraft	تعذر إرسال {title} إلى NoteCraft: {error}. المستند محفوظ في {folder}.
+@id	ui.print_to_notecraft_cancelled	لم يتم إرسال {title} إلى NoteCraft.
+@id	ui.printer_looking	جارٍ البحث عن الطابعة Send to NoteCraft...
+@id	ui.printer_installed	الطابعة Send to NoteCraft مثبتة. اطبع عليها من أي برنامج.
+@id	ui.printer_missing	الطابعة Send to NoteCraft غير مثبتة.
+@id	ui.printer_installed_mac	يوجد Send to NoteCraft في قائمة PDF في مربع حوار الطباعة في كل البرامج.
+@id	ui.printer_missing_mac	لا يوجد Send to NoteCraft في قائمة PDF في مربع حوار الطباعة.
+@id	ui.printer_working	جارٍ إعداد Send to NoteCraft...
+@id	ui.printer_failed	تعذر إعداد Send to NoteCraft: {error}
+@id	ui.add_the_printer	إضافة الطابعة Send to NoteCraft
+@id	ui.remove_the_printer	إزالة الطابعة Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	إضافة Send to NoteCraft إلى قائمة PDF
+@id	ui.remove_from_the_pdf_menu	إزالة Send to NoteCraft من قائمة PDF
+@id	ui.printer_hint_windows	تطلب إضافة الطابعة أو إزالتها إذن المسؤول. عند طباعة شيء عليها، يبدأ NoteCraft إن لم يكن قيد التشغيل.
+@id	ui.printer_hint_mac	اختياره من قائمة PDF يفتح NoteCraft إن لم يكن قيد التشغيل.
+@id	ui.printer_hint_linux	تطلب إضافة الطابعة أو إزالتها إذن المسؤول. تضيفها حزم deb وrpm عند تثبيتها. عند طباعة شيء عليها، يبدأ NoteCraft إن لم يكن قيد التشغيل.
+@id	ui.printer_needs_permission	لم يُمنح إذن المسؤول.
+@id	ui.printer_added	Send to NoteCraft جاهز. اطبع عليه من أي برنامج.
+@id	ui.printer_removed	تمت إزالة Send to NoteCraft.
+@id	ui.options_general	عام
+@id	ui.options_pages	الصفحات
+@id	ui.options_pen_and_input	القلم والإدخال
+@id	ui.options_notebooks	الدفاتر
+@id	ui.options_updates	التحديثات
+@id	ui.options_privacy	الخصوصية والتشخيص
+@id	ui.options_reset	إعادة التعيين
+@id	ui.language_and_region	اللغة والمنطقة
+@id	ui.display	العرض
+@id	ui.ribbon	الشريط
+@id	ui.page_layout	تخطيط الصفحة
+@id	ui.options_new_pages	صفحات جديدة
+@id	ui.pen_and_touch	القلم واللمس
+@id	ui.switch_on	تشغيل
+@id	ui.switch_off	إيقاف
+@id	ui.file_info	معلومات
+@id	ui.file_share	مشاركة
+@id	ui.file_export	تصدير
+@id	ui.file_about	حول

@@ -516,7 +516,7 @@
 @id	ui.expand	D?velopper
 @id	ui.expand_all	Tout déplier
 @id	ui.expand_subpages	Développer les sous-pages
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	L’export crée un fichier ZIP à l’emplacement choisi, puis supprime le dossier de session exporté.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	L’export enregistre la session en cours dans un fichier ZIP à l’emplacement choisi. Le dossier de session reste sur le disque jusqu’à ce que vous effaciez les données de télémétrie.
 @id	ui.export_current_session_zip	Exporter la session actuelle en ZIP
 @id	ui.export_telemetry_zip	Exporter le ZIP de télémétrie
 @id	ui.eyedropper	Pipette
@@ -2326,3 +2326,57 @@
 @id	ui.stored_in_name	Stocké dans {name}
 @id	ui.cloud_notebooks_info	Un carnet placé dans un dossier cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) est synchronisé par l'application de ce fournisseur. NoteCraft lui-même n'envoie jamais rien en ligne.
 @id	ui.new_notebook_goes_in_folder	Le carnet est créé dans {folder}.
+@id	ui.send_to_notecraft	Envoyer vers NoteCraft
+@id	ui.print_to_notecraft	Imprimer dans NoteCraft
+@id	ui.always_ask_where_to_send	Toujours demander où envoyer
+@id	ui.to_current_page	Vers la page active
+@id	ui.to_new_page_in_current_section	Vers une nouvelle page de la section active
+@id	ui.print_to_notecraft_section_missing	La section choisie pour les impressions n'existe plus. NoteCraft demande où envoyer chacune.
+@id	ui.print_to_notecraft_unavailable	L'impression dans NoteCraft n'est pas disponible sur cet appareil.
+@id	ui.print_to_notecraft_folder	Les documents imprimés dans ce dossier arrivent dans NoteCraft : {folder}
+@id	ui.open_the_print_folder	Ouvrir le dossier d'impression
+@id	ui.print_to_notecraft_hint	Vous pouvez aussi imprimer en PDF depuis n'importe quel programme et enregistrer le PDF dans ce dossier.
+@id	ui.print_to_notecraft_saved	La destination des impressions envoyées vers NoteCraft est enregistrée.
+@id	ui.select_location_in_notecraft	Sélectionner l'emplacement dans NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	Choisissez un emplacement dans NoteCraft pour {title} :
+@id	ui.search_for_section_or_page_titles	Rechercher des titres de sections ou de pages
+@id	ui.location_title_in_place	{title} dans {place}
+@id	ui.print_sent_to_notecraft	{title} a été envoyé vers NoteCraft : {count} pages imprimées.
+@id	ui.print_not_sent_to_notecraft	Impossible d'envoyer {title} vers NoteCraft : {error}. Le document est conservé dans {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} n'a pas été envoyé vers NoteCraft.
+@id	ui.printer_looking	Recherche de l'imprimante Send to NoteCraft...
+@id	ui.printer_installed	L'imprimante Send to NoteCraft est installée. Imprimez dessus depuis n'importe quel programme.
+@id	ui.printer_missing	L'imprimante Send to NoteCraft n'est pas installée.
+@id	ui.printer_installed_mac	Send to NoteCraft figure dans le menu PDF de la boîte d'impression de tous les programmes.
+@id	ui.printer_missing_mac	Send to NoteCraft ne figure pas dans le menu PDF de la boîte d'impression.
+@id	ui.printer_working	Configuration de Send to NoteCraft...
+@id	ui.printer_failed	Impossible de configurer Send to NoteCraft : {error}
+@id	ui.add_the_printer	Ajouter l'imprimante Send to NoteCraft
+@id	ui.remove_the_printer	Supprimer l'imprimante Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	Ajouter Send to NoteCraft au menu PDF
+@id	ui.remove_from_the_pdf_menu	Retirer Send to NoteCraft du menu PDF
+@id	ui.printer_hint_windows	Ajouter ou supprimer l'imprimante demande l'autorisation d'un administrateur. Quand quelque chose y est imprimé, NoteCraft démarre s'il n'est pas ouvert.
+@id	ui.printer_hint_mac	Le choisir dans le menu PDF ouvre NoteCraft s'il n'est pas ouvert.
+@id	ui.printer_hint_linux	Ajouter ou supprimer l'imprimante demande l'autorisation d'un administrateur. Les paquets deb et rpm l'ajoutent à l'installation. Quand quelque chose y est imprimé, NoteCraft démarre s'il n'est pas ouvert.
+@id	ui.printer_needs_permission	L'autorisation d'administrateur n'a pas été accordée.
+@id	ui.printer_added	Send to NoteCraft est prêt. Imprimez dessus depuis n'importe quel programme.
+@id	ui.printer_removed	Send to NoteCraft a été supprimé.
+@id	ui.options_general	Général
+@id	ui.options_pages	Pages
+@id	ui.options_pen_and_input	Stylet et saisie
+@id	ui.options_notebooks	Carnets
+@id	ui.options_updates	Mises à jour
+@id	ui.options_privacy	Confidentialité et diagnostics
+@id	ui.options_reset	Réinitialiser
+@id	ui.language_and_region	Langue et région
+@id	ui.display	Affichage
+@id	ui.ribbon	Ruban
+@id	ui.page_layout	Mise en page
+@id	ui.options_new_pages	Nouvelles pages
+@id	ui.pen_and_touch	Stylet et tactile
+@id	ui.switch_on	Activé
+@id	ui.switch_off	Désactivé
+@id	ui.file_info	Informations
+@id	ui.file_share	Partager
+@id	ui.file_export	Exporter
+@id	ui.file_about	À propos

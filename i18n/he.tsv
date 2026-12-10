@@ -307,8 +307,8 @@
 @id	ui.collapse_all	צמצם הכל
 @id	ui.collapse_subpages	כווץ דפי משנה
 @id	ui.collapse_the_ribbon_ctrl_f1	כווץ את הרצועה (Ctrl+F1)
-@id	ui.college	מכללה
-@id	ui.college_ruled	החלטת מכללה
+@id	ui.college	בינוני
+@id	ui.college_ruled	שורות בריווח בינוני
 @id	ui.colour	צבע
 @id	ui.colour_hex	{colour} {hex}
 @id	ui.colour_removed	צבע הוסר
@@ -559,13 +559,13 @@
 @id	ui.equation_name	משוואה: {name}
 @id	ui.eraser	מחק
 @id	ui.error	שגיאה
-@id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	כל חמישייה שורות חזקה מעט יותר לספירה קלה יותר.
+@id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	כל קו חמישי מודגש מעט כדי להקל על הספירה.
 @id	ui.every_line_of_this_page_decides_for_itself	כל שורה בדף מחליטה בעצמה
 @id	ui.every_paragraph_decides_for_itself	כל פסקה מחליטה בעצמה
 @id	ui.expand	הרחב
 @id	ui.expand_all	הרחב הכל
 @id	ui.expand_subpages	הרחב דפי משנה
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ייצור יוצר ZIP שנבחר על ידי המשתמש, ואז מסיר את תיקיית ההפעלה שיוצאה.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	הייצוא שומר את ההפעלה הנוכחית כקובץ ZIP במקום שתבחרו. תיקיית ההפעלה נשארת בדיסק עד לניקוי הטלמטריה.
 @id	ui.export_current_session_zip	ייצא את ההפעלה הנוכחית לקובץ ZIP
 @id	ui.export_telemetry_zip	ייצא נתוני טלמטריה לקובץ ZIP
 @id	ui.eyedropper	טפטפת
@@ -584,7 +584,7 @@
 @id	ui.folder_folder	תיקייה: {folder}
 @id	ui.follow_the_system_light_or_dark_setting	התאם להגדרת המערכת (בהיר/כהה)
 @id	ui.format	פורמט
-@id	ui.format_background_2	רקע של פורמט \n
+@id	ui.format_background_2	עיצוב\nהרקע
 @id	ui.format_for_this_page	פורמט לדף זה
 @id	ui.format_painter	מברשת עיצוב
 @id	ui.click_in_the_words_whose_formatting_to_copy	לחצו בתוך המילים שאת העיצוב שלהן תרצו להעתיק
@@ -742,7 +742,7 @@
 @id	ui.name_is_open_in_gridcraft	{name} פתוח ב-GridCraft
 @id	ui.name_not_used_by_the_page	{name}: לא בשימוש על ידי הדף
 @id	ui.narrow	צר
-@id	ui.narrow_ruled	משובץ צר
+@id	ui.narrow_ruled	שורות בריווח צר
 @id	ui.new_gridcraft_spreadsheet	גיליון GridCraft חדש
 @id	ui.new_gridcraft_spreadsheet_not_installed	גיליון GridCraft חדש (לא מותקן)
 @id	ui.new_notebook	מחברת חדשה
@@ -799,7 +799,7 @@
 @id	ui.notecraft	NoteCraft
 @id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft מצא קובץ מצורף שאין אליו קישור בדף זה:
 @id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft מצא קובץ מצורף שחסר לו הסמל שנוצר עבורו:
-@id	ui.notecraft_ruled	משובץ NoteCraft
+@id	ui.notecraft_ruled	שורות NoteCraft
 @id	ui.notecraft_squares	ריבועי NoteCraft
 @id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	הערות כתיקיות רגילות. פתח דף, או צור מחברת כדי להתחיל.
 @id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	אין כלל ב-{path}: הקישור מפנה לדף או קובץ שאינם קיימים
@@ -943,7 +943,7 @@
 @id	ui.rounded	מעוגל
 @id	ui.rub_out_whatever_the_pointer_passes_over	מחק את כל מה שכלי המחיקה עובר עליו
 @id	ui.rule_line_colour_not_built	צבע קווי רשת (לא בנוי)
-@id	ui.ruled	משורטט
+@id	ui.ruled	שורות
 @id	ui.save_picture_as	שמור תמונה בשם...
 @id	ui.take_out_of_box	הוצא מהתיבה
 @id	ui.save_picture_2	שמור תמונת \n
@@ -993,7 +993,7 @@
 @id	ui.square	ריבוע
 @id	ui.squares	@plural:ריבוע|ריבועים
 @id	ui.standard	סטנדרטי
-@id	ui.standard_ruled	סטנדרטי עם שורות
+@id	ui.standard_ruled	שורות בריווח רגיל
 @id	ui.star	כוכב
 @id	ui.stencils	סטנסילים
 @id	ui.strike_through	קו חוצה
@@ -1123,7 +1123,7 @@
 @id	ui.what_should_happen_to_this_file	מה צריך לקרות עם הקובץ הזה?
 @id	ui.what_to_add	מה להוסיף
 @id	ui.wide	רחב
-@id	ui.wide_ruled	משובץ רחב
+@id	ui.wide_ruled	שורות בריווח רחב
 @id	ui.window	חלון
 @id	ui.write_anywhere_on_the_page	כתוב בכל מקום בדף
 @id	ui.write_the_drawing_again_with_no_pen_readings_in_it_f_09e93dbd9f	כתוב מחדש את הציור ללא קריאות עט, לשליחה
@@ -1476,13 +1476,13 @@
 @id	ui.template_meeting_notes	הערות פגישה
 @id	ui.template_category_academic	אקדמי
 @id	ui.template_category_blank	ריק
-@id	ui.template_category_planners	מתכננים
+@id	ui.template_category_planners	תכנון
 @id	ui.template_to_do_list	רשימת משימות
 @id	ui.template_grid	רשת
 @id	ui.template_lecture_notes	הערות הרצאה
 @id	ui.template_project_overview	סקירת פרויקט
-@id	ui.template_college_ruled	משובץ שורות
-@id	ui.template_weekly_planner	מתכנן שבועי
+@id	ui.template_college_ruled	דף עם שורות בריווח בינוני
+@id	ui.template_weekly_planner	תכנון שבועי
 @id	ui.insert_space_tip	גררו בדף למטה כדי להוסיף מקום, או למעלה כדי להסיר אותו
 @id	ui.insert_space_how	גררו למטה במקום שבו תרצו עוד מקום, או למעלה כדי להסיר מקום. Esc מניח את הכלי.
 @id	ui.pen_keys_typing	הקלדה (Alt+0)
@@ -1515,8 +1515,8 @@
 @id	ui.numbering_library	ספריית מספור
 @id	ui.list_none	ללא
 @id	ui.template_arabesque_page	ארבסקה
-@id	ui.template_arabesque_edge_ltr_page	ארבסקה (edge)
-@id	ui.template_arabesque_edge_rtl_page	ארבסקה (edge, RTL)
+@id	ui.template_arabesque_edge_ltr_page	ערבסקה בשוליים
+@id	ui.template_arabesque_edge_rtl_page	ערבסקה בשוליים (RTL)
 @id	ui.proofing	הגהה
 @id	ui.proofing_add_dictionaries	הוסף מילונים…
 @id	ui.proofing_add_dictionaries_tip	פתח את התיקייה שבה NoteCraft מחפש גם מילוני Hunspell (.aff ו-.dic) ומילוני נרדפים של MyThes (th_*.dat)
@@ -2326,3 +2326,57 @@
 @id	ui.scope_title	{scope}: {title}
 @id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	העותק הוא תיקייה נפרדת, ובה קובצי הדף, התמונות והדיו, אך לא הגרסאות השמורות או סל המיחזור. המחברת המקורית נשארת פתוחה וללא שינוי.
 @id	ui.what_to_copy	מה להעתיק
+@id	ui.send_to_notecraft	שליחה ל-NoteCraft
+@id	ui.print_to_notecraft	הדפסה ל-NoteCraft
+@id	ui.always_ask_where_to_send	לשאול תמיד לאן לשלוח
+@id	ui.to_current_page	לעמוד הנוכחי
+@id	ui.to_new_page_in_current_section	לעמוד חדש במקטע הנוכחי
+@id	ui.print_to_notecraft_section_missing	המקטע שנבחר להדפסות כבר לא קיים. NoteCraft שואל לאן לשלוח כל הדפסה.
+@id	ui.print_to_notecraft_unavailable	הדפסה ל-NoteCraft אינה זמינה במכשיר זה.
+@id	ui.print_to_notecraft_folder	מסמכים שמודפסים לתיקייה הזו נכנסים ל-NoteCraft: {folder}
+@id	ui.open_the_print_folder	פתיחת תיקיית ההדפסה
+@id	ui.print_to_notecraft_hint	אפשר גם להדפיס ל-PDF מכל תוכנה ולשמור את ה-PDF בתיקייה הזו.
+@id	ui.print_to_notecraft_saved	נשמר לאן הולכות הדפסות שנשלחות ל-NoteCraft.
+@id	ui.select_location_in_notecraft	בחירת מיקום ב-NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	בחרו מיקום ב-NoteCraft עבור {title}:
+@id	ui.search_for_section_or_page_titles	חיפוש בכותרות מקטעים או עמודים
+@id	ui.location_title_in_place	{title} ב-{place}
+@id	ui.print_sent_to_notecraft	{title} נשלח ל-NoteCraft: {count} עמודים מודפסים.
+@id	ui.print_not_sent_to_notecraft	לא ניתן היה לשלוח את {title} ל-NoteCraft: {error}. המסמך נשמר ב-{folder}.
+@id	ui.print_to_notecraft_cancelled	{title} לא נשלח ל-NoteCraft.
+@id	ui.printer_looking	מחפש את המדפסת Send to NoteCraft...
+@id	ui.printer_installed	המדפסת Send to NoteCraft מותקנת. אפשר להדפיס אליה מכל תוכנה.
+@id	ui.printer_missing	המדפסת Send to NoteCraft אינה מותקנת.
+@id	ui.printer_installed_mac	Send to NoteCraft נמצא בתפריט PDF של חלון ההדפסה בכל תוכנה.
+@id	ui.printer_missing_mac	Send to NoteCraft אינו בתפריט PDF של חלון ההדפסה.
+@id	ui.printer_working	מגדיר את Send to NoteCraft...
+@id	ui.printer_failed	לא ניתן היה להגדיר את Send to NoteCraft: {error}
+@id	ui.add_the_printer	הוספת המדפסת Send to NoteCraft
+@id	ui.remove_the_printer	הסרת המדפסת Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	הוספת Send to NoteCraft לתפריט PDF
+@id	ui.remove_from_the_pdf_menu	הסרת Send to NoteCraft מתפריט PDF
+@id	ui.printer_hint_windows	הוספה או הסרה של המדפסת דורשות הרשאת מנהל. כשמדפיסים אליה משהו, NoteCraft נפתח אם אינו פועל.
+@id	ui.printer_hint_mac	בחירה בו בתפריט PDF פותחת את NoteCraft אם אינו פועל.
+@id	ui.printer_hint_linux	הוספה או הסרה של המדפסת דורשות הרשאת מנהל. חבילות deb ו-rpm מוסיפות אותה בהתקנה. כשמדפיסים אליה משהו, NoteCraft נפתח אם אינו פועל.
+@id	ui.printer_needs_permission	הרשאת מנהל לא ניתנה.
+@id	ui.printer_added	Send to NoteCraft מוכן. אפשר להדפיס אליו מכל תוכנה.
+@id	ui.printer_removed	Send to NoteCraft הוסר.
+@id	ui.options_general	כללי
+@id	ui.options_pages	דפים
+@id	ui.options_pen_and_input	עט וקלט
+@id	ui.options_notebooks	מחברות
+@id	ui.options_updates	עדכונים
+@id	ui.options_privacy	פרטיות ואבחון
+@id	ui.options_reset	איפוס
+@id	ui.language_and_region	שפה ואזור
+@id	ui.display	תצוגה
+@id	ui.ribbon	רצועת הכלים
+@id	ui.page_layout	פריסת דף
+@id	ui.options_new_pages	דפים חדשים
+@id	ui.pen_and_touch	עט ומגע
+@id	ui.switch_on	מופעל
+@id	ui.switch_off	כבוי
+@id	ui.file_info	מידע
+@id	ui.file_share	שיתוף
+@id	ui.file_export	ייצוא
+@id	ui.file_about	אודות

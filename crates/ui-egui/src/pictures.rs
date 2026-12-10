@@ -22,6 +22,7 @@ pub fn install(ctx: &egui::Context) {
     if ctx.is_loader_installed(Capped::<egui_extras::loaders::image_loader::ImageCrateLoader>::ID) {
         return;
     }
+    #[cfg(not(target_arch = "wasm32"))]
     if !ctx.is_loader_installed(egui_extras::loaders::file_loader::FileLoader::ID) {
         ctx.add_bytes_loader(Arc::new(egui_extras::loaders::file_loader::FileLoader::default()));
     }

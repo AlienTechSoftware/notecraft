@@ -235,7 +235,7 @@
 @id	ui.expand	展开
 @id	ui.expand_all	全部展开
 @id	ui.expand_subpages	展开子页面
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	导出将创建用户选择的 ZIP 文件，然后删除导出的会话文件夹。
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	导出会把当前会话保存为 ZIP 文件，放在你选择的位置。会话文件夹会留在磁盘上，直到你清除遥测数据。
 @id	ui.export_current_session_zip	导出当前会话 ZIP
 @id	ui.export_telemetry_zip	导出遥测 ZIP
 @id	ui.eyedropper	吸管
@@ -2326,3 +2326,57 @@
 @id	ui.stored_in_name	存储在 {name}
 @id	ui.cloud_notebooks_info	云文件夹（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）中的笔记本由该服务商的应用同步。NoteCraft 本身从不上传任何内容。
 @id	ui.new_notebook_goes_in_folder	笔记本将创建在 {folder} 中。
+@id	ui.send_to_notecraft	发送到 NoteCraft
+@id	ui.print_to_notecraft	打印到 NoteCraft
+@id	ui.always_ask_where_to_send	始终询问发送位置
+@id	ui.to_current_page	到当前页
+@id	ui.to_new_page_in_current_section	到当前分区的新页
+@id	ui.print_to_notecraft_section_missing	为打印输出选择的分区已不存在。NoteCraft 会询问每份打印输出的发送位置。
+@id	ui.print_to_notecraft_unavailable	此设备不支持打印到 NoteCraft。
+@id	ui.print_to_notecraft_folder	打印到此文件夹的文档会进入 NoteCraft：{folder}
+@id	ui.open_the_print_folder	打开打印文件夹
+@id	ui.print_to_notecraft_hint	也可以在任意程序中打印为 PDF，并将 PDF 保存到此文件夹。
+@id	ui.print_to_notecraft_saved	已保存发送到 NoteCraft 的打印输出的位置。
+@id	ui.select_location_in_notecraft	在 NoteCraft 中选择位置
+@id	ui.pick_a_location_in_notecraft_for	为 {title} 选择 NoteCraft 中的位置：
+@id	ui.search_for_section_or_page_titles	搜索分区或页面标题
+@id	ui.location_title_in_place	{place} 中的 {title}
+@id	ui.print_sent_to_notecraft	已将 {title} 发送到 NoteCraft：打印了 {count} 页。
+@id	ui.print_not_sent_to_notecraft	无法将 {title} 发送到 NoteCraft：{error}。文档保存在 {folder}。
+@id	ui.print_to_notecraft_cancelled	{title} 未发送到 NoteCraft。
+@id	ui.printer_looking	正在查找 Send to NoteCraft 打印机...
+@id	ui.printer_installed	Send to NoteCraft 打印机已安装。可从任意程序打印到它。
+@id	ui.printer_missing	Send to NoteCraft 打印机未安装。
+@id	ui.printer_installed_mac	Send to NoteCraft 位于所有程序打印对话框的 PDF 菜单中。
+@id	ui.printer_missing_mac	Send to NoteCraft 不在打印对话框的 PDF 菜单中。
+@id	ui.printer_working	正在设置 Send to NoteCraft...
+@id	ui.printer_failed	无法设置 Send to NoteCraft：{error}
+@id	ui.add_the_printer	添加 Send to NoteCraft 打印机
+@id	ui.remove_the_printer	删除 Send to NoteCraft 打印机
+@id	ui.add_to_the_pdf_menu	将 Send to NoteCraft 添加到 PDF 菜单
+@id	ui.remove_from_the_pdf_menu	从 PDF 菜单删除 Send to NoteCraft
+@id	ui.printer_hint_windows	添加或删除打印机需要管理员权限。打印到它时，如果 NoteCraft 未运行，会自动启动。
+@id	ui.printer_hint_mac	在 PDF 菜单中选择它时，如果 NoteCraft 未运行，会将其打开。
+@id	ui.printer_hint_linux	添加或删除打印机需要管理员权限。deb 和 rpm 软件包在安装时会添加它。打印到它时，如果 NoteCraft 未运行，会自动启动。
+@id	ui.printer_needs_permission	未获得管理员权限。
+@id	ui.printer_added	Send to NoteCraft 已就绪。可从任意程序打印到它。
+@id	ui.printer_removed	已删除 Send to NoteCraft。
+@id	ui.options_general	常规
+@id	ui.options_pages	页面
+@id	ui.options_pen_and_input	笔和输入
+@id	ui.options_notebooks	笔记本
+@id	ui.options_updates	更新
+@id	ui.options_privacy	隐私和诊断
+@id	ui.options_reset	重置
+@id	ui.language_and_region	语言和区域
+@id	ui.display	显示
+@id	ui.ribbon	功能区
+@id	ui.page_layout	页面布局
+@id	ui.options_new_pages	新页面
+@id	ui.pen_and_touch	笔和触控
+@id	ui.switch_on	开
+@id	ui.switch_off	关
+@id	ui.file_info	信息
+@id	ui.file_share	共享
+@id	ui.file_export	导出
+@id	ui.file_about	关于
