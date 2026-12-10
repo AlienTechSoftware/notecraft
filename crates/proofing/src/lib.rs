@@ -728,7 +728,7 @@ mod tests {
         install_bundled_pt_br(&folder);
         assert!(folder.join("pt_BR.aff").is_file());
         assert!(folder.join("pt_BR.dic").is_file());
-        let catalog = Catalog::scan(&[folder.clone()]);
+        let catalog = Catalog::scan(std::slice::from_ref(&folder));
         assert_eq!(catalog.source("pt-BR").map(|(tag, _)| tag), Some("pt-BR"));
         let (proofer, problem) = Proofer::open(&catalog, "pt-BR", Personal::default());
         assert!(problem.is_none(), "{problem:?}");
