@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the app can hand to another app: the PDFs Send writes into the cache's send folder (the
+     cache on the shared storage, or the internal one when there is none), and the files in the
+     notebooks that Open Link opens (attachments, recordings); and the folder a camera app writes
+     a quick note's photo into. -->
+<paths>
+    <external-cache-path name="send" path="send/" />
+    <cache-path name="send-internal" path="send/" />
+    <external-files-path name="notebooks" path="NoteCraft/" />
+    <cache-path name="photo" path="photo/" />
+</paths>

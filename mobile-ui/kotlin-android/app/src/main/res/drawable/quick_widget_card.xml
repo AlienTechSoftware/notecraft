@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The quick-capture widget's card: white with rounded corners (dark grey at night). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/quick_widget_card" />
+    <corners android:radius="24dp" />
+</shape>

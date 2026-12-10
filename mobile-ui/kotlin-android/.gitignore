@@ -1,0 +1,10 @@
+# Gradle and Android Studio output for the Kotlin app (the Gradle project is this folder).
+.gradle/
+.kotlin/
+.idea/
+*.iml
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
