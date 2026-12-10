@@ -2247,6 +2247,9 @@ pub struct NoteCraftApp {
     stylus: crate::stylus::Stylus,
     /// Where the page's words were drawn last frame, which is where its ink goes.
     page_rect: Option<egui::Rect>,
+    /// Where the notebooks list and the page list were drawn last frame: a finger there taps,
+    /// scrolls and opens a row's menu with a long press (issue #792).
+    list_rects: Vec<egui::Rect>,
     /// The canvas translation in screen points. It is UI state, so it never changes page data.
     canvas_pan: egui::Vec2,
     /// A page asked for whose files were still being read when it was (see [`fetch_page_files`]):
@@ -2637,6 +2640,7 @@ impl NoteCraftApp {
             ribbon_tab: "Home".to_string(),
             stylus: crate::stylus::Stylus::default(),
             page_rect: None,
+            list_rects: Vec::new(),
             canvas_pan: egui::Vec2::ZERO,
             opening: None,
             fetched: None,
@@ -3756,6 +3760,8 @@ impl NoteCraftApp {
         let unobscured = |at| ctx.layer_id_at(at).is_none_or(|layer| layer.order < egui::Order::Foreground);
         let on_page = |at| page.is_some_and(|page| page.contains(at)) && unobscured(at);
         let on_text = |at| type_tap && self.ink_text_targets.iter().any(|rect| rect.contains(at));
+        let on_list =
+            |at| self.dialog.is_none() && self.backstage.is_none() && self.list_rects.iter().any(|rect| rect.contains(at)) && unobscured(at);
         // A stylus held still opens the page's menu only where a pen on the page does not draw (#714).
         self.touch.pen_menu = page.is_some()
             && (matches!(self.pointer, ribbon::Pointer::Pick | ribbon::Pointer::Pan)
@@ -3766,6 +3772,8 @@ impl NoteCraftApp {
                 (drag, on_text(at))
             } else if file && unobscured(at) && backstage::scrolls_at(ctx, at) {
                 (crate::touch::Drag::PanOrClick, false)
+            } else if on_list(at) {
+                (crate::touch::Drag::List, false)
             } else {
                 (crate::touch::Drag::Pointer, false)
             }
@@ -14571,6 +14579,7 @@ impl NoteCraftApp {
     }
 
     fn side_panel(&mut self, ui: &mut Ui) {
+        self.list_rects.clear();
         // Full page view: the notebooks step aside until the user asks for them again.
         if self.full_page && self.editor.is_some() {
             return;
@@ -14599,7 +14608,7 @@ impl NoteCraftApp {
         } else {
             egui::Panel::left("tree").resizable(true).show_separator_line(true).default_size(300.0).size_range(200.0..=700.0)
         };
-        panel.show(ui, |ui| {
+        let shown = panel.show(ui, |ui| {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 // In the one-tree layout the same button splits the panel and hides the
@@ -14642,6 +14651,7 @@ impl NoteCraftApp {
                 self.empty_space_menu(ui, None, &mut acts);
             });
         });
+        self.list_rects.push(shown.response.rect);
         if split_now {
             self.split_panes = true;
             self.organisers = false;
@@ -14877,7 +14887,7 @@ impl NoteCraftApp {
             } else {
                 egui::Panel::left("organisers").resizable(true).show_separator_line(true).default_size(240.0).size_range(160.0..=520.0)
             };
-            panel.show(ui, |ui| {
+            let shown = panel.show(ui, |ui| {
                 ui.add_space(4.0);
                 // The three-bar button sits at the top left of the notebooks, where
                 // OneNote keeps it, and hides this column.
@@ -14913,6 +14923,7 @@ impl NoteCraftApp {
                     self.empty_space_menu(ui, None, acts);
                 });
             });
+            self.list_rects.push(shown.response.rect);
         }
         let section = self.current_section(self.session.tree()).map(|n| (n.path.clone(), n.info.title.clone(), n.children.clone(), n.info.color));
         // A locked section has no pages to list or add to (issue #523).
@@ -14927,7 +14938,7 @@ impl NoteCraftApp {
             }
             (true, None) => egui::Panel::right("pages-right").resizable(true).show_separator_line(true).default_size(230.0).size_range(150.0..=520.0),
         };
-        panel.show(ui, |ui| {
+        let shown = panel.show(ui, |ui| {
             ui.add_space(4.0);
             match &section {
                 Some((path, title, pages, colour)) => {
@@ -14995,6 +15006,7 @@ impl NoteCraftApp {
                 }
             }
         });
+        self.list_rects.push(shown.response.rect);
         if toggle {
             self.organisers = !self.organisers;
         }

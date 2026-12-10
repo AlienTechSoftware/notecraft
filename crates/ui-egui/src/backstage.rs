@@ -835,6 +835,7 @@ fn about_page(
     // Keep the embedded font licence readable in Web and Android builds, which do not ship the desktop NOTICE file.
     let ubuntu_licence = format!("Ubuntu ({})", crate::tl_id!("ui.licence"));
     egui::CollapsingHeader::new(ubuntu_licence).id_salt("ubuntu-font-licence").show(ui, |ui| {
+        // i18n-exempt: the font's copyright notice, quoted as its licence gives it.
         ui.label("Copyright © 2010, 2011 Canonical Ltd.");
         let licence = include_str!("../../../assets/fonts/UFL-Ubuntu.txt");
         ui.add(egui::Label::new(egui::RichText::new(licence).size(11.5).color(t.text)).wrap());
