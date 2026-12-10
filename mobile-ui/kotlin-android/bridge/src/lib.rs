@@ -211,7 +211,7 @@ impl NoteCraftCore {
                     notecraft_store::page::containers(&dir).ok().filter(|b| !b.is_empty())
                 }
             };
-            let editable = !page.read_only && round_trips(page.format, &page.body);
+            let editable = !page.read_only && round_trips(page.format, &page.body) && blocks::survive_the_app(&blocks);
             Ok(json!({
                 "format": page.format.id(),
                 "title": page.title,
@@ -444,7 +444,11 @@ mod tests {
         let core = core(&t);
         assert_eq!(core.tree_json(), "[]");
         let made: Value = serde_json::from_str(&core.run("notebook.create".into(), r#"{"name": "Work"}"#.into()).expect("create")).expect("json");
-        assert!(made.as_str().is_some_and(|p| p.contains(&core.notebooks_folder())), "the new notebook's path: {made}");
+        // Compared as resolved paths: a temporary folder can be named in its short form (Windows
+        // runners give `RUNNER~1`) while the engine reports the long one.
+        let resolved = |p: &str| std::fs::canonicalize(p).expect("an existing folder");
+        let made_path = made.as_str().expect("a path");
+        assert_eq!(resolved(made_path).parent(), Some(resolved(&core.notebooks_folder()).as_path()), "the new notebook's path: {made}");
         let tree: Value = serde_json::from_str(&core.tree_json()).expect("json");
         assert_eq!(tree[0]["kind"], "notebook");
         assert_eq!(tree[0]["title"], "Work");
