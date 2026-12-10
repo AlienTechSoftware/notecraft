@@ -93,16 +93,20 @@ jobs:
           tasks=(:app:assembleRelease)
           if [ "$UNIT_TESTS" = true ]; then tasks=(:app:testDebugUnitTest "${tasks[@]}"); fi
           ./gradlew "${tasks[@]}" -Pnotecraft.abis="$ABI" --console=plain
-      - name: Name the APK after the version
+      - name: Name the APK as the releases name theirs
+        id: apk
         run: |
           set -euo pipefail
           version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          [ -n "$version" ] || { echo "::error::no [workspace.package] version in Cargo.toml"; exit 1; }
+          name="notecraft-$version-mobile-android-$ABI_NAME"
           mkdir -p dist/mobile-android
-          cp mobile-ui/kotlin-android/app/build/outputs/apk/release/app-release.apk "dist/mobile-android/notecraft-$version-${GITHUB_SHA::7}-mobile-android-$ABI_NAME.apk"
+          cp mobile-ui/kotlin-android/app/build/outputs/apk/release/app-release.apk "dist/mobile-android/$name.apk"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
           ls -l dist/mobile-android
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: mobile-android-${{ matrix.name }}
+          name: ${{ steps.apk.outputs.name }}
           compression-level: 0
           path: dist/mobile-android/*.apk
           if-no-files-found: error
