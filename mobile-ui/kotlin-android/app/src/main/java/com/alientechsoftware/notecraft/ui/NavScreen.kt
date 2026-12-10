@@ -38,6 +38,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -569,10 +570,11 @@ private fun NavDialogs(vm: AppViewModel, dialog: NavDialog?, close: () -> Unit) 
 @Composable
 private fun MoreNotebooksDialog(vm: AppViewModel, close: () -> Unit) {
     val c = LocalChrome.current
-    val closed = remember { vm.closedNotebooks() }
+    // Read off the main thread; null until it is.
+    val closed by produceState<List<String>?>(null) { value = vm.closedNotebooks() }
     AppDialog(title = "More notebooks", onDismiss = close, confirm = "Close", dismiss = null, onConfirm = close) {
         Column {
-            for (path in closed) {
+            for (path in closed.orEmpty()) {
                 Text(
                     java.io.File(path).name,
                     color = c.navText,
@@ -580,7 +582,7 @@ private fun MoreNotebooksDialog(vm: AppViewModel, close: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().clickable { vm.reopenNotebook(path); close() }.padding(vertical = 12.dp),
                 )
             }
-            if (closed.isEmpty()) Text("Every notebook in the notebooks folder is open.", color = c.muted, modifier = Modifier.padding(bottom = 8.dp))
+            if (closed?.isEmpty() == true) Text("Every notebook in the notebooks folder is open.", color = c.muted, modifier = Modifier.padding(bottom = 8.dp))
             Text("Add the Welcome notebook", color = c.accent, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             Row {
                 TextButton(onClick = { vm.addWelcome("html"); close() }) { Text("AS HTML", color = c.accent) }
