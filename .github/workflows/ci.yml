@@ -33,11 +33,9 @@ env:
   NC_LLVM_COV_VERSION: "0.9.1"
 
 jobs:
-  # Decides whether the Rust jobs need to run at all. A pull request that only touches prose
-  # (Markdown at the top level, `docs/` apart from the files tests read, `SKILLS/`, `work/`)
-  # cannot change a build or a test result, so it skips the build, test, clippy and coverage
-  # jobs; fmt and the static checks (links, text style, PII) still run on it. Pushes to main
-  # and manual runs always run everything.
+  # Only PRs limited to prose or the explicitly listed release workflows can skip the Rust
+  # build/test matrix. Changes to ci.yml, build inputs, and unknown paths still run everything.
+  # Formatting and static checks still run; pushes, merge groups, and manual runs stay full.
   changes:
     name: changes
     runs-on: ubuntu-24.04
@@ -71,6 +69,8 @@ jobs:
             case "$f" in
               # Read by tests: the demo notebooks, the generated command list, the coverage baseline.
               docs/demo/* | docs/commands.md | docs/coverage.json) code=true ;;
+              # Release entry points are not invoked by this PR CI. Keep the allowlist exact.
+              .github/workflows/nightly-release.yml | .github/workflows/release.yml) ;;
               docs/* | SKILLS/* | work/*) ;;
               */*) code=true ;;
               *.md) ;;
@@ -374,7 +374,7 @@ jobs:
         run: |
           case "$CLASSIFICATION:$CODE" in
             success:true) echo "Code changed: checking the coverage reports." ;;
-            success:false) echo "Only prose changed. Coverage is unchanged." ;;
+            success:false) echo "No Rust build inputs changed. Coverage reports are not needed for this PR." ;;
             *) echo "::error title=Coverage floor unavailable::See the classification job."; exit 1 ;;
           esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -471,7 +471,7 @@ jobs:
               exit 1
             fi
           done
-          if [[ "$CODE" != "true" ]]; then echo "Only prose changed: build, test, clippy, voice and coverage were skipped"; fi
+          if [[ "$CODE" != "true" ]]; then echo "Only prose or release workflow files changed: skipped build, test, clippy, voice and coverage"; fi
           echo "Quality checks passed"
       # Keep this in the required job so every attempt checks the current label,
       # even if a job rerun reuses the original event or successful dependencies.

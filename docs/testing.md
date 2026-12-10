@@ -157,9 +157,9 @@ retries and timeouts.
 
 ## Continuous integration
 
-[`ci.yml`](../.github/workflows/ci.yml) runs the same gates on every pull request and on main:
-fmt, clippy, the static checks, and a build and test with coverage on Linux, Windows and macOS.
-Each platform builds the entire workspace once, with coverage instrumentation and
+[`ci.yml`](../.github/workflows/ci.yml) runs formatting and static checks on every PR. The required `CI` and `Coverage floor` checks still report. PRs limited to prose or the two release entry points (`.github/workflows/nightly-release.yml` and `.github/workflows/release.yml`) skip the Rust build, test, clippy, voice, and coverage jobs. This exception does not cover changes to CI, packaging, build or test inputs, or unknown paths. Pushes to `main`, merge groups, and manually dispatched CI always run the full suite.
+
+In a full run, each platform builds the entire workspace once, with coverage instrumentation and
 `notecraft/voice` enabled, and runs every test in that build. Windows and macOS check the
 default features first; on Linux the clippy job checks them.
 
