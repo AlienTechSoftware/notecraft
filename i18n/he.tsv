@@ -1517,14 +1517,14 @@
 @id	ui.template_arabesque_edge_rtl_page	ארבסקה (edge, RTL)
 @id	ui.proofing	הגהה
 @id	ui.proofing_add_dictionaries	הוסף מילונים…
-@id	ui.proofing_add_dictionaries_tip	פתח את התיקייה שבה NoteCraft מחפש גם מילוני Hunspell (.aff ו-.dic) ואוצרות מילים של MyThes (th_*.dat)
+@id	ui.proofing_add_dictionaries_tip	פתח את התיקייה שבה NoteCraft מחפש גם מילוני Hunspell (.aff ו-.dic) ומילוני נרדפים של MyThes (th_*.dat)
 @id	ui.proofing_automatic	אוטומטי
 @id	ui.proofing_automatic_is	אוטומטי: {language}
 @id	ui.proofing_dictionaries_folder	שימו מילונים ב-{folder}
 @id	ui.proofing_dictionaries_opened	התיקייה {folder} נפתחה. מילונים שיונחו בה יימצאו בפעם הבאה שהשפות יוצגו ברשימה.
 @id	ui.proofing_language	שפה
 @id	ui.proofing_language_tip	בחר את השפה שבה נבדק האיות, בנפרד משפת הממשק של NoteCraft
-@id	ui.proofing_language_chosen	האיות נבדק ב{language}
+@id	ui.proofing_language_chosen	שפת בדיקת האיות: {language}
 @id	ui.proofing_languages_looking	מחפש מילונים…
 @id	ui.proofing_no_dictionaries	לא נמצאו מילונים במחשב זה.
 @id	ui.spelling	איות
@@ -1540,10 +1540,10 @@
 @id	ui.spelling_change_to	שנה את {word} ל-{with}
 @id	ui.spelling_changed	{word} שונתה ל-{with}
 @id	ui.spelling_changed_all	{word} שונתה ל-{with} ב-{count} מקומות
-@id	ui.spelling_close_tip	סגור את חלונית האיות
-@id	ui.spelling_count	מילים שגויות ב{language}: {count}
+@id	ui.spelling_close_tip	סגור את חלונית בדיקת האיות
+@id	ui.spelling_count	מילים שנמצאו בהן שגיאות איות בשפה {language}: {count}
 @id	ui.spelling_dictionary_unreadable	לא ניתן היה לקרוא את המילון: {why}
-@id	ui.spelling_from_dictionary	נבדק באמצעות המילון ל{language} שבמחשב זה
+@id	ui.spelling_from_dictionary	נבדק באמצעות מילון השפה {language} במחשב זה
 @id	ui.spelling_from_native	נבדק באמצעות בודק האיות {checker} עבור {language}
 @id	ui.spelling_go_to_word	עבור אל {word}
 @id	ui.spelling_how_to_add	הוסיפו את השפה בהגדרות המערכת, או שימו מילון Hunspell עבורה בתיקיית המילונים שלכם.
@@ -1552,26 +1552,26 @@
 @id	ui.spelling_ignored	מתעלם מ-{word}
 @id	ui.spelling_no_dictionary	אין במחשב זה מילון עבור {language}, ולכן האיות אינו נבדק.
 @id	ui.spelling_no_suggestions	אין הצעות
-@id	ui.spelling_none	לא נמצאו שגיאות איות ב{language}.
+@id	ui.spelling_none	לא נמצאו שגיאות איות בשפה {language}.
 @id	ui.spelling_not_checked	האיות אינו נבדק עבור {language}, שנכתבת ללא רווחים בין מילים.
 @id	ui.spelling_not_in_dictionary	לא במילון:
-@id	ui.spelling_other_script	מילים בכתבים אחרים אינן נבדקות מול {language}: {count}
+@id	ui.spelling_other_script	מילים במערכות כתב אחרות שאינן נבדקות מול מילון השפה {language}: {count}
 @id	ui.spelling_page_locked	לא ניתן לשנות דף זה כאן
 @id	ui.spelling_suggestions	הצעות:
 @id	ui.spelling_word_moved	המילה הזו השתנתה מאז שנבדקה; בדקו שוב
-@id	ui.thesaurus	אוצר מילים
+@id	ui.thesaurus	מילון נרדפים
 @id	ui.thesaurus_tip	מצא מילים אחרות למילה שבמיקום סמן הכתיבה (Shift+F7)
-@id	ui.thesaurus_close_tip	סגור את אוצר המילים
+@id	ui.thesaurus_close_tip	סגור את מילון הנרדפים
 @id	ui.thesaurus_found	{word}: {count} משמעויות
-@id	ui.thesaurus_how_to_add	שימו אוצר מילים של MyThes (th_*_v2.dat) עבור השפה בתיקיית המילונים שלכם.
+@id	ui.thesaurus_how_to_add	יש להוסיף מילון נרדפים של MyThes (th_*_v2.dat) עבור השפה לתיקיית המילונים.
 @id	ui.thesaurus_insert	הוסף
 @id	ui.thesaurus_insert_word	הוסף את {word} במקום המילה שבדף
 @id	ui.thesaurus_look_up	חפש
 @id	ui.thesaurus_look_up_word	חפש את {word}
-@id	ui.thesaurus_none	אין במחשב זה אוצר מילים עבור {language}.
-@id	ui.thesaurus_nothing	לא נמצא דבר עבור {word}
+@id	ui.thesaurus_none	אין במחשב זה מילון נרדפים עבור {language}.
+@id	ui.thesaurus_nothing	לא נמצאו תוצאות עבור {word}
 @id	ui.thesaurus_put_caret	מקמו את סמן הכתיבה בתוך מילה, או כתבו מילה למעלה.
-@id	ui.thesaurus_unreadable	לא ניתן היה לקרוא את אוצר המילים: {why}
+@id	ui.thesaurus_unreadable	לא ניתן היה לקרוא את מילון הנרדפים: {why}
 @id	ui.thesaurus_word	מילה
 @id	transcribe.title	תמלול
 @id	transcribe.tip	סקרו תמליל משמע מקומי והוסיפו אותו לדף
@@ -1690,7 +1690,7 @@
 @id	ribbon_custom.symbols	סמל
 @id	ribbon_custom.insert_space	הוספת מרווח
 @id	ribbon_custom.spelling	איות
-@id	ribbon_custom.thesaurus	אוצר מילים
+@id	ribbon_custom.thesaurus	מילון נרדפים
 @id	ribbon_custom.check_accessibility	בדוק נגישות
 @id	ribbon_custom.page_versions	גרסאות הדף
 @id	ribbon_custom.recent_edits	עריכות אחרונות
