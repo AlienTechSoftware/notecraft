@@ -72,5 +72,8 @@ class LinksTest {
         assertEquals("../right-to-left/", fullAddress("../right-to-left/", ""))
         assertEquals("./assets/notes.txt", fullAddress("./assets/notes.txt", ""))
         assertEquals("an address left as it was", "assets/notes.txt", fullAddress("assets/notes.txt", "assets/notes.txt"))
+        assertEquals("a path into a folder beside the page", "assets/notes.txt", fullAddress("assets/notes.txt", ""))
+        assertEquals("https://example.com/notes", fullAddress("example.com/notes", ""))
+        assertEquals("https://www.example.com", fullAddress("www.example.com", ""))
     }
 }

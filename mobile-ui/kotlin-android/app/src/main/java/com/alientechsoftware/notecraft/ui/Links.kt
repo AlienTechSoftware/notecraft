@@ -56,7 +56,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -69,7 +68,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.core.content.FileProvider
 import com.alientechsoftware.notecraft.core.LinkTarget
 import java.io.File
-import kotlinx.coroutines.launch
 
 /** Where a line's words are: its text layout and its place on screen, for taps on links. */
 internal class LineGeometry {
@@ -115,15 +113,15 @@ internal fun Modifier.glyphTaps(geometry: LineGeometry, onTap: (Int) -> Unit): M
 @Composable
 internal fun LinkBarMenu(vm: AppViewModel, ed: PageEditor, bar: PageEditor.LinkBar, onEdit: (PageEditor.LinkRun) -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val clipboard = context.getSystemService(ClipboardManager::class.java)
     val run = bar.run
     val items = buildList<Pair<String, () -> Unit>> {
-        // Open Link and Copy leave the caret after the link: the words stay as they were.
+        // Open Link and Copy leave the caret after the link: the words stay as they were. The
+        // page opens the link, so the bar going away doesn't stop it half way.
         add("Open Link" to {
             bar.select(TextRange(run.end))
             ed.linkBar = null
-            scope.launch { openLink(context, vm, run.address) }
+            ed.openRequest = run.address
         })
         add("Edit Link" to { ed.linkBar = null; onEdit(run) })
         add("Remove Link" to { ed.linkBar = null; ed.removeLink(run); vm.edited() })
@@ -246,7 +244,9 @@ internal fun LinkDialog(selected: String, initialAddress: String = "", onDone: (
  */
 internal fun fullAddress(typed: String, initial: String): String {
     val a = typed.trim()
-    val kept = a == initial.trim() || a.startsWith(".") || a.startsWith("/") || a.startsWith("#")
+    // A path into a folder (`assets/notes.txt`): its first part has no dot, as a web address's host has.
+    val folder = a.contains('/') && !a.substringBefore('/').contains('.')
+    val kept = a == initial.trim() || a.startsWith(".") || a.startsWith("/") || a.startsWith("#") || folder
     return if (kept || Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:").containsMatchIn(a)) a else "https://$a"
 }
 
@@ -337,7 +337,6 @@ private fun dialogText(c: Chrome): Color = if (c.dark) Color(0xFFE1E1E1) else Co
 @Composable
 internal fun PictureBarMenu(vm: AppViewModel, ed: PageEditor, bar: PageEditor.PictureBar, onAltText: (Int) -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val chosen = ed.blocks.getOrNull(bar.index)
     val card = chosen?.fileCard
     val block = chosen?.takeIf { it.kind == "image" }
@@ -346,11 +345,25 @@ internal fun PictureBarMenu(vm: AppViewModel, ed: PageEditor, bar: PageEditor.Pi
         return
     }
     val clipboard = remember { context.getSystemService(ClipboardManager::class.java) }
+    fun copied(clip: ClipData?, what: String): Boolean {
+        val done = clip != null && clipboard != null && runCatching { clipboard.setPrimaryClip(clip) }.isSuccess
+        if (!done) vm.message = "That $what could not be copied."
+        return done
+    }
+    // Cut takes the picture or file off the page only once it is on the clipboard.
+    fun cut(onClipboard: Boolean) {
+        if (onClipboard) {
+            ed.deletePicture(bar.index)
+            vm.edited()
+        }
+        ed.pictureBar = null
+    }
     if (card != null) {
-        val copyFile = { pictureClip(context, ed.doc.path, card.src, "File")?.let { clipboard?.setPrimaryClip(it) } }
+        val copyFile = { copied(pictureClip(context, ed.doc.path, card.src, "File"), "file") }
         val printed = !ed.printoutPages(bar.index).isEmpty()
         val items = buildList {
-            add("Open" to { ed.pictureBar = null; scope.launch { openLink(context, vm, card.src) }; Unit })
+            // The page opens it, so the bar going away doesn't stop it half way.
+            add("Open" to { ed.pictureBar = null; ed.openRequest = card.src })
             if (card.printable) {
                 if (printed) {
                     add("Remove Printout" to { ed.removePrintout(bar.index); vm.edited() })
@@ -358,7 +371,7 @@ internal fun PictureBarMenu(vm: AppViewModel, ed: PageEditor, bar: PageEditor.Pi
                     add("Printout" to { ed.pictureBar = null; vm.printOut(bar.index) })
                 }
             }
-            add("Cut" to { copyFile(); ed.deletePicture(bar.index); vm.edited() })
+            add("Cut" to { cut(copyFile()) })
             add("Copy" to { copyFile(); ed.pictureBar = null })
             add("Delete" to { ed.deletePicture(bar.index); vm.edited() })
             add("Alt Text" to { ed.pictureBar = null; onAltText(bar.index) })
@@ -367,10 +380,10 @@ internal fun PictureBarMenu(vm: AppViewModel, ed: PageEditor, bar: PageEditor.Pi
         return
     }
     if (block == null) return
-    val copy = { pictureClip(context, ed.doc.path, block.src)?.let { clipboard?.setPrimaryClip(it) } }
+    val copy = { copied(pictureClip(context, ed.doc.path, block.src), "picture") }
     val items = listOf(
-        "Open" to { ed.pictureBar = null; scope.launch { openLink(context, vm, block.src) }; Unit },
-        "Cut" to { copy(); ed.deletePicture(bar.index); vm.edited() },
+        "Open" to { ed.pictureBar = null; ed.openRequest = block.src },
+        "Cut" to { cut(copy()) },
         "Copy" to { copy(); ed.pictureBar = null },
         "Delete" to { ed.deletePicture(bar.index); vm.edited() },
         "Alt Text" to { ed.pictureBar = null; onAltText(bar.index) },
@@ -415,7 +428,7 @@ internal fun OpenFileDialog(name: String, onOpen: () -> Unit, onDismiss: () -> U
             DialogTitle("Open this file?")
             Spacer(Modifier.height(10.dp))
             Text(
-                "“$name” will open in another app. Open files only from people and places you trust.",
+                "\"$name\" will open in another app. Open files only from people and places you trust.",
                 color = if (c.dark) Color(0xFFB4B4B4) else Color(0xFF616161),
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
