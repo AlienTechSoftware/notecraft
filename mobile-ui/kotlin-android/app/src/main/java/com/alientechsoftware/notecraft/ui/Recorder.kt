@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.MediaRecorder
 import android.os.Build
 import java.io.File
+import java.io.IOException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -22,21 +23,24 @@ class Recorder(private val context: Context) {
     fun start(): Boolean {
         if (recorder != null) return true
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss"))
-        val out = File(context.cacheDir, "Recording $stamp.m4a")
-        val made = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
+        var made: MediaRecorder? = null
+        var out: File? = null
+        // Making the recorder can fail too (no microphone service): that is no recording, not a crash.
         val started = runCatching {
-            made.setAudioSource(MediaRecorder.AudioSource.MIC)
-            made.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            made.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            made.setAudioEncodingBitRate(96_000)
-            made.setAudioSamplingRate(44_100)
-            made.setOutputFile(out.absolutePath)
-            made.prepare()
-            made.start()
+            val into = newRecordingFile(context.cacheDir, stamp).also { out = it }
+            val r = (if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()).also { made = it }
+            r.setAudioSource(MediaRecorder.AudioSource.MIC)
+            r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            r.setAudioEncodingBitRate(96_000)
+            r.setAudioSamplingRate(44_100)
+            r.setOutputFile(into.absolutePath)
+            r.prepare()
+            r.start()
         }.isSuccess
         if (!started) {
-            runCatching { made.release() }
-            out.delete()
+            made?.let { runCatching { it.release() } }
+            out?.delete()
             return false
         }
         recorder = made
@@ -59,4 +63,17 @@ class Recorder(private val context: Context) {
         }
         return out
     }
+}
+
+/**
+ * A new file of its own in [dir] for a recording begun at [stamp]: `Recording <stamp>.m4a`, or
+ * `Recording <stamp> (2).m4a` and on when that name is taken (two begun within a second). Its
+ * name is the name the page gives the recording.
+ */
+internal fun newRecordingFile(dir: File, stamp: String): File {
+    for (n in 1..999) {
+        val file = File(dir, if (n == 1) "Recording $stamp.m4a" else "Recording $stamp ($n).m4a")
+        if (file.createNewFile()) return file
+    }
+    throw IOException("no free name for a recording in $dir")
 }
