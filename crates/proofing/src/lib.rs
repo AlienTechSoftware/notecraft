@@ -671,7 +671,11 @@ impl Proofer {
             let word: String = chars[a..b].iter().collect();
             if !self.in_script(&word) {
                 other += 1;
-            } else if !self.is_correct(&word) {
+            } else if !self.is_correct(&word)
+                && !(self.tag.eq_ignore_ascii_case("pt-BR")
+                    && word.contains('-')
+                    && word.split('-').all(|part| !part.is_empty() && self.is_correct(part)))
+            {
                 wrong.push((a, b));
             }
         }
@@ -788,6 +792,10 @@ mod tests {
         }
         assert!(!proofer.is_correct("vendidísmo"), "shortened suffix must not generate a misspelling");
         let text = "amá-lo-á";
+        let (wrong, other) = proofer.misspelled(text, &[(0, text.chars().count())]);
+        assert!(wrong.is_empty(), "{wrong:?}");
+        assert_eq!(other, 0);
+        let text = "bem-te-vi dia-a-dia é-me";
         let (wrong, other) = proofer.misspelled(text, &[(0, text.chars().count())]);
         assert!(wrong.is_empty(), "{wrong:?}");
         assert_eq!(other, 0);
