@@ -11,11 +11,15 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.alientechsoftware.notecraft.core.LinkTarget
+import com.alientechsoftware.notecraft.engine.Block
 import com.alientechsoftware.notecraft.engine.Nib
 import com.alientechsoftware.notecraft.engine.NoteCraftEngine
 import com.alientechsoftware.notecraft.engine.SearchHit
+import com.alientechsoftware.notecraft.engine.Span
 import com.alientechsoftware.notecraft.engine.TreeNode
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -162,13 +166,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     else -> NarrowList.Recent
                 }
                 io { it.run("settings.default_format.get") }?.let { defaultFormat = if (jsonText(it).startsWith("cmgfm")) "cmgfm" else "html" }
-                // The app opens on what a shortcut named, or else on the page it was left on.
+                // Ready now: a shortcut, link or quick note that came while the notebooks were
+                // read was held until here. The app opens on it, or else on the page it was left on.
+                ready = true
                 val asked = shortcut
                 shortcut = null
                 val linked = pendingLink
                 pendingLink = null
                 val quick = pendingQuick
                 pendingQuick = null
+                keepPending()
                 val page = prefs.getString("page", null)?.takeIf { node(it)?.isPage == true }
                 when {
                     quick != null -> makeQuickNote(quick)
@@ -192,7 +199,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun reloadTree() {
-        io { it.tree() }?.let { tree = it }
+        // A listing that failed (the notebooks folder unreadable) keeps the last tree: nothing in
+        // it is taken for gone, so the recent pages and the open page stay.
+        tree = io { it.tree() } ?: return
         // What the columns show may have gone (deleted, or changed on disk): fall back.
         if (navNotebook?.let(::node) == null) navNotebook = null
         if (navFolder?.let(::node) == null) navFolder = navNotebook
@@ -291,16 +300,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         selection = null
     }
 
-    /** Folders in the notebooks folder that are not open: notebooks that were put away. */
-    /** The notebooks in the notebooks folder that aren't open; none when the folder can't be read. */
-    fun closedNotebooks(): List<String> = runCatching {
+    /**
+     * The notebooks in the notebooks folder that aren't open (put away); none when the folder
+     * can't be read. The folder is read off the main thread.
+     */
+    suspend fun closedNotebooks(): List<String> {
         val folder = notebooksFolder.takeIf { it.isNotBlank() } ?: return emptyList()
-        val open = tree.mapNotNull { canonical(it.path) }.toSet()
-        File(folder).listFiles().orEmpty()
-            .filter { it.isDirectory && !it.name.startsWith(".") && canonical(it.path) !in open }
-            .map { it.path }
-            .sorted()
-    }.getOrDefault(emptyList())
+        val paths = tree.map { it.path }
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val open = paths.mapNotNull { canonical(it) }.toSet()
+                File(folder).listFiles().orEmpty()
+                    .filter { it.isDirectory && !it.name.startsWith(".") && canonical(it.path) !in open }
+                    .map { it.path }
+                    .sorted()
+            }.getOrDefault(emptyList())
+        }
+    }
 
     fun reopenNotebook(path: String) = viewModelScope.launch {
         io { it.run("notebook.open", mapOf("path" to path)) }
@@ -339,7 +355,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun selectFolder(group: TreeNode) {
         selection = null
         navFolder = group.path
-        navSection = firstSection(group)?.path ?: navSection
+        // An empty group shows no section's pages, not those of the section shown before it.
+        navSection = firstSection(group)?.path
     }
 
     fun selectSection(path: String) {
@@ -368,24 +385,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openPage(path: String, fromRecent: Boolean = this.fromRecent) = viewModelScope.launch {
         selection = null
-        this@AppViewModel.fromRecent = fromRecent
-        // Back from the page, a narrow phone shows the list it came from.
-        narrowList = if (fromRecent) NarrowList.Recent else NarrowList.Pages
-        lastPage = path
-        prefs.edit().putString("page", path).putBoolean("pageFromRecent", fromRecent).apply()
-        flushSave()
+        // A page on show whose changes couldn't be written stays open, so they aren't lost by leaving it.
+        if (!flushSave() && stack.any { it is Screen.Page }) return@launch
         val doc = io { it.openPage(path) } ?: return@launch
         val look = io { it.run("page.paper", mapOf("path" to path)) }?.let(::parseLook) ?: ("none" to null)
         val justify = io { it.run("page.justify", mapOf("path" to path)) }?.let(::jsonText).orEmpty()
         val columns = io { it.run("page.columns", mapOf("path" to path)) }?.let(::jsonText).orEmpty()
         val ink = io { it.openInk(path) }
-        editor = PageEditor(doc).also {
+        val ed = PageEditor(doc).also {
             it.paper = look.first
             it.pageColor = look.second
             it.loadJustify(justify)
             it.loadColumns(columns)
             it.ink = ink?.let { page -> InkLayer(page, doc.editable) }
         }
+        // Ink the page's words don't name (drawn elsewhere, or the name lost) is named now and
+        // saved so, as drawing would. Ink that couldn't all be read back is left as it is.
+        if (ed.ink?.let { it.canDraw && it.strokes.isNotEmpty() } == true) ed.nameInk(true)
+        editor = ed
+        // Only now that the page is open: where Back from it goes, the page the columns mark,
+        // and where the app opens next time.
+        this@AppViewModel.fromRecent = fromRecent
+        // Back from the page, a narrow phone shows the list it came from.
+        narrowList = if (fromRecent) NarrowList.Recent else NarrowList.Pages
+        lastPage = path
+        prefs.edit().putString("page", path).putBoolean("pageFromRecent", fromRecent).apply()
         keepRecent(listOf(path) + (recent - path))
         // The columns follow the page, so going back shows where it lives.
         sectionOf(path)?.let { s ->
@@ -396,6 +420,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         if (stack.last() is Screen.Page) stack[stack.lastIndex] = Screen.Page(path) else stack.add(Screen.Page(path))
+        if (ed.dirty) edited()
     }
 
     /** A command's text answer, which comes as a JSON string. */
@@ -410,9 +435,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun closePage() {
         val ed = editor ?: return
         viewModelScope.launch {
-            saveNow(ed)
+            // A page whose changes couldn't be written stays the editor: the next flush (the app
+            // leaving, another page opening) tries again.
+            val saved = flushSave()
             renameIfChanged(ed)
-            if (editor === ed) editor = null
+            if (saved && editor === ed) editor = null
             reloadTree()
         }
     }
@@ -429,46 +456,70 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    suspend fun flushSave() {
-        saveJob?.cancel()
-        inkJob?.cancel()
-        editor?.let { ed ->
-            ed.ink?.let { saveInk(ed, it) }
-            saveNow(ed)
+    /**
+     * Writes the open page's ink and words now, strokes still being settled included. False when
+     * something that needed writing couldn't be written (the engine says why).
+     */
+    suspend fun flushSave(): Boolean {
+        val ed = editor
+        // Strokes the engine is still settling go on first, so each is saved on its own page.
+        settling.toList().forEach { it.join() }
+        if (ed == null) return true
+        if (editor === ed) {
+            saveJob?.cancel()
+            inkJob?.cancel()
         }
+        val inked = ed.ink?.let { saveInk(ed, it) } ?: true
+        return saveNow(ed) && inked
     }
 
-    /** A stroke the pen just finished: settled by the engine, then put on the page. */
+    /** Strokes the pen finished that the engine is still settling. */
+    private val settling = mutableListOf<Job>()
+
+    /** A stroke the pen just finished: settled by the engine, then put on its page. */
     fun addStroke(raw: com.alientechsoftware.notecraft.engine.InkStroke, live: Any) {
-        val layer = editor?.ink ?: return
-        viewModelScope.launch {
+        val ed = editor ?: return
+        val layer = ed.ink ?: return
+        settling.removeAll { it.isCompleted }
+        settling += viewModelScope.launch {
             val done = io { it.finishStroke(raw) } ?: raw
             layer.add(done)
             // The plain line goes when its finished stroke is there, unless a new one began.
             layer.endLive(live)
-            inkEdited()
+            inkEdited(ed, layer)
         }
     }
 
     /** Called after every change to the ink: saves it a moment after the last one. */
     fun inkEdited() {
         val ed = editor ?: return
-        val layer = ed.ink ?: return
+        inkEdited(ed, ed.ink ?: return)
+    }
+
+    private fun inkEdited(ed: PageEditor, layer: InkLayer) {
+        // Once begun, a save finishes: stopped half way, the file would be written but not
+        // known to be, and the next save would take it for someone else's change.
+        if (editor !== ed || ed.ink !== layer) {
+            // The page was left meanwhile: its ink is saved on it now.
+            viewModelScope.launch { withContext(NonCancellable) { saveInk(ed, layer) } }
+            return
+        }
         inkJob?.cancel()
         inkJob = viewModelScope.launch {
             delay(500)
-            // Once begun, a save finishes: stopped half way, the file would be written but not
-            // known to be, and the next save would take it for someone else's change.
             withContext(NonCancellable) { saveInk(ed, layer) }
         }
     }
 
-    /** Writes the ink beside the page, then has the page's words name it, or stop naming it. */
-    private suspend fun saveInk(ed: PageEditor, layer: InkLayer) = inkLock.withLock {
-        if (!layer.dirty || !layer.canDraw) return@withLock
+    /**
+     * Writes the ink beside the page, then has the page's words name it, or stop naming it.
+     * False when it needed writing and couldn't be.
+     */
+    private suspend fun saveInk(ed: PageEditor, layer: InkLayer): Boolean = inkLock.withLock {
+        if (!layer.dirty || !layer.canDraw) return@withLock true
         val revision = layer.revision
         val strokes = layer.strokes.toList()
-        val written = io { it.saveInk(ed.doc.path, strokes, layer.savedText) ?: NO_INK_FILE } ?: return@withLock
+        val written = io { it.saveInk(ed.doc.path, strokes, layer.savedText) ?: NO_INK_FILE } ?: return@withLock false
         layer.savedText = written.takeUnless { it == NO_INK_FILE }
         layer.savedRevision = revision
         ed.nameInk(strokes.isNotEmpty())
@@ -488,12 +539,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Writes what changed on the page. One save at a time, and once begun it finishes: a save
      * stopped half way (by the next keystroke, or by leaving the page) would have written the
      * page without knowing it had, and every later save would take the page for someone else's
-     * change and be refused.
+     * change and be refused. False when the page had changes that couldn't be written.
      */
-    private suspend fun saveNow(ed: PageEditor) = withContext(NonCancellable) { saveLock.withLock { writePage(ed) } }
+    private suspend fun saveNow(ed: PageEditor): Boolean = withContext(NonCancellable) { saveLock.withLock { writePage(ed) } }
 
-    private suspend fun writePage(ed: PageEditor) {
-        if (!ed.editable || !ed.dirty) return
+    private suspend fun writePage(ed: PageEditor): Boolean {
+        if (!ed.editable || !ed.dirty) return true
         val revision = ed.revision
         val blocks = ed.blocksForSave()
         val boxes = ed.boxes()
@@ -506,11 +557,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val newJustify = justify.takeIf { it != ed.lastJustify }
         val newColumns = columns.takeIf { it != ed.lastColumns }
         val expected = ed.expectedBody
-        val written = io { it.savePage(ed.doc, expected, blocks, boxes, newColumns, newJustify) } ?: return
+        val written = io { it.savePage(ed.doc, expected, blocks, boxes, newColumns, newJustify) } ?: return false
         ed.expectedBody = written
         ed.savedRevision = revision
         ed.lastJustify = justify
         ed.lastColumns = columns
+        return true
     }
 
     /** Writes the page's title when it changed; true when it did. Like [saveNow], it finishes once begun. */
@@ -518,12 +570,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun writeTitle(ed: PageEditor): Boolean {
         val wanted = ed.title.trim()
-        if (wanted == ed.savedTitle.trim() || !ed.editable) return false
+        val was = ed.savedTitle.trim()
+        if (wanted == was || !ed.editable) return false
+        // The words as this page last wrote them (no save runs meanwhile: both hold the lock).
+        val before = ed.expectedBody
         io { it.run("node.title", mapOf("path" to ed.doc.path, "title" to wanted)) } ?: return false
         ed.savedTitle = wanted
-        // Renaming can change a heading in the body that matched the old title: the next save
-        // checks against the text as it is now. Only when nothing is waiting to be saved.
-        if (!ed.dirty) io { it.openPage(ed.doc.path) }?.let { ed.expectedBody = it.body }
+        // Renaming moves the page's first heading too when it still said the old title. The open
+        // page's heading moves with it, unless it was retyped meanwhile, and the next save checks
+        // against the words as they are now, whatever was typed during the rename. Words changed
+        // in any other way were changed by someone else: the next save's check still finds that.
+        val now = io { it.openPage(ed.doc.path) }?.body ?: return true
+        if (now != before && sameButFirstHeading(ed.doc.format, before, now)) {
+            retitleFirstHeading(ed.blocks, was, wanted)
+            ed.expectedBody = now
+        }
         return true
     }
 
@@ -553,25 +614,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             flushSave()
             val app = getApplication<Application>()
             val name = withContext(Dispatchers.IO) { displayName(app, uri) } ?: if (picture) "picture.jpg" else "file"
-            val temp = File(app.cacheDir, name.replace(Regex("[\\\\/:*?\"<>|]"), "_"))
-            val copied = withContext(Dispatchers.IO) {
-                runCatching { app.contentResolver.openInputStream(uri)?.use { input -> temp.outputStream().use { input.copyTo(it) } } != null }.getOrDefault(false)
+            // Each file copied in has a folder of its own, so two of one name don't meet.
+            val staging = scratchDir(app, "attach")
+            try {
+                val temp = File(staging, name.replace(Regex("[\\\\/:*?\"<>|]"), "_"))
+                // Copied no further than the store takes: a larger file doesn't fill the cache first.
+                val copied = withContext(Dispatchers.IO) {
+                    runCatching {
+                        staging.mkdirs()
+                        app.contentResolver.openInputStream(uri)?.use { input -> temp.outputStream().use { copyAtMost(input, it, MAX_ATTACHMENT_BYTES) } }
+                    }.getOrNull()
+                }
+                if (copied != true) {
+                    message = when {
+                        copied == false -> if (picture) "That picture is too large to add." else "That file is too large to add."
+                        picture -> "That picture could not be read."
+                        else -> "That file could not be read."
+                    }
+                    return@launch
+                }
+                val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to temp.absolutePath)) }
+                val src = asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() } ?: return@launch
+                val page = current(ed)
+                if (picture) {
+                    page.insertImage(src, name.substringBeforeLast('.'))
+                } else {
+                    val at = page.insertFile(name, src)
+                    // A file whose pages the phone can draw: kept as it is, or printed out too.
+                    if (page.blocks[at].fileCard?.printable == true && editor === page) insertAs = at
+                }
+                changedLater(page)
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { staging.deleteRecursively() }
             }
-            if (!copied) {
-                message = if (picture) "That picture could not be read." else "That file could not be read."
-                return@launch
-            }
-            val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to temp.absolutePath)) }
-            withContext(Dispatchers.IO) { temp.delete() }
-            val src = asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() } ?: return@launch
-            if (picture) {
-                ed.insertImage(src, name.substringBeforeLast('.'))
-            } else {
-                val at = ed.insertFile(name, src)
-                // A file whose pages the phone can draw: kept as it is, or printed out too.
-                if (ed.blocks[at].fileCard?.printable == true && editor === ed) insertAs = at
-            }
-            changedLater(ed)
         }
     }
 
@@ -589,20 +664,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             flushSave()
             val app = getApplication<Application>()
-            val scratch = File(app.cacheDir, "printout")
-            val drawn = withContext(Dispatchers.IO) { runCatching { drawPrintout(File(ed.doc.path), card.src, scratch) }.getOrDefault(emptyList()) }
-            val links = if (drawn.isEmpty()) null else io { it.storePrintout(ed.doc.path, card.src, drawn.map { f -> f.absolutePath }) }
-            withContext(Dispatchers.IO) { scratch.deleteRecursively() }
+            // Each printout is drawn in a folder of its own, so two at once keep their pictures apart.
+            val scratch = scratchDir(app, "printout")
+            val links = try {
+                val drawn = withContext(Dispatchers.IO) { runCatching { drawPrintout(File(ed.doc.path), card.src, scratch) }.getOrDefault(emptyList()) }
+                if (drawn.isEmpty()) null else io { it.storePrintout(ed.doc.path, card.src, drawn.map { f -> f.absolutePath }) }
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { scratch.deleteRecursively() }
+            }
             val pages = links?.size ?: 0
             if (pages <= 0) {
                 message = "That file could not be printed out."
                 return@launch
             }
-            // The page may have changed while the pages were drawn: the card is looked for again.
-            val at = if (ed.blocks.getOrNull(index)?.fileCard?.src == card.src) index else ed.blocks.indexOfFirst { it.fileCard?.src == card.src }
+            // The page may have changed while the pages were drawn (or been opened again): the
+            // card is looked for again.
+            val page = current(ed)
+            val at = if (page.blocks.getOrNull(index)?.fileCard?.src == card.src) index else page.blocks.indexOfFirst { it.fileCard?.src == card.src }
             if (at < 0) return@launch
-            ed.addPrintout(at, pages)
-            changedLater(ed)
+            page.addPrintout(at, pages)
+            changedLater(page)
         }
     }
 
@@ -616,38 +697,49 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             flushSave()
             val app = getApplication<Application>()
-            val turned = withContext(Dispatchers.IO) { runCatching { turnPicture(File(ed.doc.path), block.src, File(app.cacheDir, "turn")) }.getOrNull() }
-            if (turned == null) {
-                message = "That picture could not be turned."
-                return@launch
+            // Each turn in a folder of its own, so two pictures of one name don't meet.
+            val scratch = scratchDir(app, "turn")
+            try {
+                val turned = withContext(Dispatchers.IO) { runCatching { turnPicture(File(ed.doc.path), block.src, scratch) }.getOrNull() }
+                if (turned == null) {
+                    message = "That picture could not be turned."
+                    return@launch
+                }
+                val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to turned.absolutePath)) }
+                val src = asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() } ?: return@launch
+                val page = current(ed)
+                if (page.blocks.getOrNull(index)?.src != block.src) return@launch
+                page.setPicture(index, src = src)
+                changedLater(page)
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { scratch.deleteRecursively() }
             }
-            val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to turned.absolutePath)) }
-            withContext(Dispatchers.IO) { turned.delete() }
-            val src = asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() } ?: return@launch
-            if (ed.blocks.getOrNull(index)?.src != block.src) return@launch
-            ed.setPicture(index, src = src)
-            changedLater(ed)
         }
     }
 
     /**
      * INSERT > Audio: a finished recording becomes a file on page [ed], then leaves the cache.
      * Back while recording ends it as the page closes: it is still kept, on the page it was made on.
+     * A recording the page couldn't take stays in the cache rather than being lost.
      */
     fun attachRecording(file: File, ed: PageEditor) {
         viewModelScope.launch {
             if (editor === ed) flushSave()
             val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to file.absolutePath)) }
-            withContext(Dispatchers.IO) { file.delete() }
             val src = asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() }
             if (src == null) {
                 message = "The recording could not be added to the page."
                 return@launch
             }
-            ed.insertFile(file.name, src)
-            changedLater(ed)
+            withContext(Dispatchers.IO) { file.delete() }
+            val page = current(ed)
+            page.insertFile(file.name, src)
+            changedLater(page)
         }
     }
+
+    /** The editor of [ed]'s page now: the page may have been left and opened again meanwhile. */
+    private fun current(ed: PageEditor): PageEditor = editor?.takeIf { it.doc.path == ed.doc.path } ?: ed
 
     /**
      * A change made to page [ed] after a wait (a file copied in, pages drawn): saved as any edit
@@ -656,6 +748,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun changedLater(ed: PageEditor) {
         if (editor === ed) edited() else saveNow(ed)
     }
+
+    /** A folder of its own in the cache for one task's files; the task makes it and removes it when done. */
+    private fun scratchDir(app: Context, kind: String): File = File(app.cacheDir, "$kind-${java.util.UUID.randomUUID()}")
 
     private fun displayName(context: Context, uri: Uri): String? = runCatching {
         context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
@@ -747,7 +842,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun place(path: String, to: String, before: String) = viewModelScope.launch {
         selection = null
-        flushSave()
+        // The open page goes with it only once its changes are written; else nothing moves.
+        if (!flushSave() && holdsOpenPage(path)) return@launch
         val shown = navSection == path
         val moved = io { it.runForPath("node.place", mapOf("path" to path, "to" to to, "before" to before)) } ?: return@launch
         if (editor?.doc?.path == path && moved != path) editor = null
@@ -761,35 +857,61 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         selection = node(path)
     }
 
+    /** Whether the open page is the node at [path] or inside it. */
+    private fun holdsOpenPage(path: String): Boolean = editor?.doc?.path?.let { it == path || it.startsWith(path.trimEnd('/') + "/") } == true
+
     /** Pages, sections and groups go to their notebook's recycle bin; a notebook is put away. */
     fun delete(node: TreeNode) = viewModelScope.launch {
         selection = null
-        if (node.isPage && editor?.doc?.path == node.path) {
+        val open = editor?.takeIf { node.isPage && it.doc.path == node.path }
+        // Its waiting save is held back while it goes, so the page isn't written as it goes.
+        if (open != null) {
             saveJob?.cancel()
-            editor = null
-            if (stack.last() is Screen.Page) stack.removeAt(stack.lastIndex)
+            inkJob?.cancel()
         }
-        if (node.isNotebook) io { it.run("notebook.close", mapOf("path" to node.path)) } else io { it.run("node.delete", mapOf("path" to node.path)) }
+        val done = if (node.isNotebook) io { it.run("notebook.close", mapOf("path" to node.path)) } else io { it.run("node.delete", mapOf("path" to node.path)) }
+        if (open != null && editor === open) {
+            if (done != null) {
+                editor = null
+                if (stack.last() is Screen.Page) stack.removeAt(stack.lastIndex)
+            } else {
+                // Not deleted: the page stays open, and what was waiting is saved after all.
+                if (open.dirty) edited()
+                if (open.ink?.dirty == true) inkEdited()
+            }
+        }
         reloadTree()
     }
 
-    /** Copy/Move page: into [to], a section, put last there. A moved open page is closed first. */
+    /**
+     * Copy/Move page: into [to], a section, put last there. An open page's changes are written
+     * first (nothing is copied or moved when they can't be); a moved open page is closed.
+     */
     fun copyOrMove(node: TreeNode, to: String, move: Boolean) = viewModelScope.launch {
         selection = null
-        if (move && editor?.doc?.path == node.path) {
-            flushSave()
-            editor?.let { renameIfChanged(it) }
-            editor = null
-            if (stack.last() is Screen.Page) stack.removeAt(stack.lastIndex)
+        val open = editor?.takeIf { it.doc.path == node.path }
+        if (open != null) {
+            if (!flushSave()) return@launch
+            renameIfChanged(open)
+            if (move) {
+                editor = null
+                if (stack.last() is Screen.Page) stack.removeAt(stack.lastIndex)
+            }
         }
         io { it.run(if (move) "node.move" else "node.copy", mapOf("path" to node.path, "to" to to)) }
         reloadTree()
     }
 
     fun addWelcome(format: String, thenHelp: Boolean = false) = viewModelScope.launch {
-        val path = io { it.installWelcome(format) }
+        // Not added: nothing else is chosen in its place (the engine says why).
+        val path = io { it.installWelcome(format) } ?: return@launch
         reloadTree()
-        val nb = path?.let { p -> tree.firstOrNull { it.path == p } } ?: tree.lastOrNull()
+        // Only the notebook just added is chosen, its path as given or as the phone resolves it.
+        val notebooks = tree
+        val nb = notebooks.firstOrNull { it.path == path } ?: withContext(Dispatchers.IO) {
+            val wanted = canonical(path) ?: return@withContext null
+            notebooks.firstOrNull { canonical(it.path) == wanted }
+        }
         nb?.let { selectNotebook(it.path) }
         if (thenHelp) openHelp()
     }
@@ -811,23 +933,73 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString("defaultSection", section.path).apply()
     }
 
+    /**
+     * Whether the notebooks, the default section and the settings are read. Until then a
+     * shortcut, link or quick note is held, and carried out once they are.
+     */
+    private var ready = false
+
     /** A home-screen shortcut's page or section, held until the notebooks are read. */
     private var shortcut: String? = null
 
     /** Opens what a home-screen shortcut names: a page, or a section's list of pages. */
     fun openFromShortcut(path: String) {
-        if (engine == null) shortcut = path else openNode(path)
+        if (ready) {
+            openNode(path)
+        } else {
+            shortcut = path
+            keepPending()
+        }
     }
 
     /** An app-icon shortcut's new note, held until the notebooks are read. */
     private var pendingQuick: QuickNote? = null
 
-    /** What the quick note just opened starts with, for its page to carry out once it shows. */
-    var quickStart by mutableStateOf<QuickNote?>(null)
+    /** What the quick note just opened starts with, and the editor of the page it is for. */
+    private var quickStartOn by mutableStateOf<Pair<PageEditor, QuickNote>?>(null)
+
+    /**
+     * What the quick note just opened starts with, for its page to carry out once it shows. Only
+     * that page's editor sees it: another page open meanwhile doesn't carry it out.
+     */
+    var quickStart: QuickNote?
+        get() = quickStartOn?.takeIf { it.first === editor }?.second
+        set(value) {
+            quickStartOn = value?.let { kind -> editor?.let { it to kind } }
+        }
 
     /** An app-icon shortcut: a new page in the default section, opened and ready for [kind]. */
     fun quickNote(kind: QuickNote) {
-        if (engine == null) pendingQuick = kind else viewModelScope.launch { makeQuickNote(kind) }
+        if (ready) {
+            viewModelScope.launch { makeQuickNote(kind) }
+        } else {
+            pendingQuick = kind
+            keepPending()
+        }
+    }
+
+    /**
+     * Keeps the requests held until the notebooks are read with the settings, so a process the
+     * system stops meanwhile takes them up again when its window comes back ([resumePending]).
+     */
+    private fun keepPending() {
+        val edit = prefs.edit()
+        if (shortcut != null) edit.putString("pendingShortcut", shortcut) else edit.remove("pendingShortcut")
+        if (pendingLink != null) edit.putString("pendingLink", pendingLink) else edit.remove("pendingLink")
+        if (pendingQuick != null) edit.putString("pendingQuick", pendingQuick?.name) else edit.remove("pendingQuick")
+        edit.apply()
+    }
+
+    /**
+     * The window came back after the system stopped the app: a shortcut, link or quick note it
+     * hadn't carried out yet is held again. One carried out already is no longer kept, so it
+     * isn't done twice (a second page, a second photo).
+     */
+    fun resumePending() {
+        if (ready) return
+        shortcut = shortcut ?: prefs.getString("pendingShortcut", null)
+        pendingLink = pendingLink ?: prefs.getString("pendingLink", null)
+        pendingQuick = pendingQuick ?: prefs.getString("pendingQuick", null)?.let { name -> QuickNote.entries.firstOrNull { it.name == name } }
     }
 
     private suspend fun makeQuickNote(kind: QuickNote) {
@@ -842,7 +1014,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         reloadTree()
         if (stack.last() !is Screen.Page) showNav()
         openPage(path, fromRecent = true).join()
-        quickStart = kind
+        // Only once the new page is open, and for its editor alone.
+        if (editor?.doc?.path == path) quickStart = kind
     }
 
     /** A `notecraft:` link tapped in another app, held until the notebooks are read. */
@@ -850,7 +1023,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Opens what a `notecraft:` link names (Send > Link writes them). */
     fun openFromLink(link: String) {
-        if (engine == null) pendingLink = link else viewModelScope.launch { followLink(link) }
+        if (ready) {
+            viewModelScope.launch { followLink(link) }
+        } else {
+            pendingLink = link
+            keepPending()
+        }
     }
 
     private suspend fun followLink(link: String) {
@@ -870,7 +1048,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return io { it.resolveLink(page, href) }
     }
 
-    /** Open Link to a notebook, section or page: a page opens, a section shows its pages. */
+    /**
+     * Open Link to a notebook, section group, section or page: a page opens, a section shows its
+     * pages, a notebook or group its sections.
+     */
     fun openLinked(path: String) = openNode(path)
 
     private fun openNode(path: String) {
@@ -884,6 +1065,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 navFolder = parentOf(path)?.path ?: navNotebook
                 selectSection(path)
             }
+            n.isNotebook -> {
+                showNav()
+                selectNotebook(path)
+            }
+            n.isGroup -> {
+                showNav()
+                notebookOf(path)?.let { selectNotebook(it.path) }
+                selectFolder(n)
+            }
+            else -> message = "That can't be opened here."
         }
     }
 
@@ -911,7 +1102,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun organize(to: String) = viewModelScope.launch {
         val ed = editor ?: return@launch
         if (sectionOf(ed.doc.path)?.path == to) return@launch
-        flushSave()
+        // Filed only once its changes are written.
+        if (!flushSave()) return@launch
         renameIfChanged(ed)
         val moved = io { it.runForPath("node.move", mapOf("path" to ed.doc.path, "to" to to)) } ?: return@launch
         editor = null
@@ -921,10 +1113,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- search ----
 
+    /** Counts the searches asked for: only the latest one's hits are shown. */
+    private var searchGeneration = 0
+
     fun search(query: String) {
         searchQuery = query
+        // A newer search, or the field cleared, drops what an older one is still looking for.
+        val generation = ++searchGeneration
+        if (query.isBlank()) {
+            searchHits = emptyList()
+            return
+        }
         viewModelScope.launch {
-            searchHits = if (query.isBlank()) emptyList() else io { it.search(query) } ?: emptyList()
+            val hits = io { it.search(query) } ?: emptyList()
+            if (generation == searchGeneration) searchHits = hits
         }
     }
 
@@ -933,6 +1135,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
         /** Stands for "no ink file now" in a save's answer; an SVG's text never starts so. */
         private const val NO_INK_FILE = "\u0000no ink file"
+
+        /** The largest file the store puts on a page (512 MiB). */
+        private const val MAX_ATTACHMENT_BYTES = 512L * 1024 * 1024
     }
 }
 
@@ -940,10 +1145,51 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 enum class NarrowList { Notebooks, Recent, Sections, Pages }
 
 /**
- * The picture [src] of the page folder [pageDir], turned a quarter clockwise, written into
- * [scratch] under its own name (PNG stays PNG, anything else becomes JPEG); null when it isn't in
- * the page's folder or can't be read. Very large pictures are scaled to 4096 pixels on the long side.
+ * Copies [input] to [output], no more than [limit] bytes: true when all of it fit, false when
+ * there was more (the rest isn't read).
  */
+internal fun copyAtMost(input: InputStream, output: OutputStream, limit: Long): Boolean {
+    val buffer = ByteArray(64 * 1024)
+    var total = 0L
+    while (true) {
+        val n = input.read(buffer)
+        if (n < 0) return true
+        total += n
+        if (total > limit) return false
+        output.write(buffer, 0, n)
+    }
+}
+
+/**
+ * Whether page words [a] and [b] (a page's body in [format]) differ only inside the first
+ * heading, as a rename leaves them: the first `<h1>` of an HTML page, or the first `# ` line of
+ * a Markdown one.
+ */
+internal fun sameButFirstHeading(format: String, a: String, b: String): Boolean {
+    fun around(s: String): Pair<String, String>? = if (format == "cmgfm") {
+        val lines = s.split('\n')
+        val i = lines.indexOfFirst { it.startsWith("# ") }
+        if (i < 0) null else lines.take(i).joinToString("\n") to lines.drop(i + 1).joinToString("\n")
+    } else {
+        val start = s.indexOf("<h1>")
+        val end = if (start < 0) -1 else s.indexOf("</h1>", start + 4)
+        if (end < 0) null else s.substring(0, start + 4) to s.substring(end)
+    }
+    val outside = around(a) ?: return false
+    return outside == around(b)
+}
+
+/**
+ * Renames the first top-level heading among [blocks] from [was] to [now], as renaming the page
+ * renames it on disk; false (nothing changed) when it doesn't say [was].
+ */
+internal fun retitleFirstHeading(blocks: MutableList<Block>, was: String, now: String): Boolean {
+    val at = blocks.indexOfFirst { it.kind == "heading" && it.level == 1 }
+    if (at < 0 || blocks[at].plainText.trim() != was.trim()) return false
+    blocks[at] = blocks[at].copy(spans = listOf(Span(now)))
+    return true
+}
+
 /**
  * Where Help and Support leads: the first section of the Welcome notebook's group for the
  * language of [languageTag] (groups are named like `10-en`), else the English one. Null when
@@ -983,12 +1229,17 @@ internal fun drawPrintout(pageDir: File, src: String, scratch: File): List<File>
                             (page.height * scale).toInt().coerceAtLeast(1),
                             android.graphics.Bitmap.Config.ARGB_8888,
                         )
-                        bitmap.eraseColor(android.graphics.Color.WHITE)
-                        page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        val out = File(scratch, "page-${(i + 1).toString().padStart(3, '0')}.png")
-                        made += out
-                        out.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-                        bitmap.recycle()
+                        try {
+                            bitmap.eraseColor(android.graphics.Color.WHITE)
+                            page.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val out = File(scratch, "page-${(i + 1).toString().padStart(3, '0')}.png")
+                            made += out
+                            // A picture that couldn't be encoded fails the whole printout.
+                            val written = out.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                            if (!written) throw java.io.IOException("page ${i + 1} could not be encoded")
+                        } finally {
+                            bitmap.recycle()
+                        }
                     } finally {
                         page.close()
                     }
@@ -1006,6 +1257,12 @@ internal fun drawPrintout(pageDir: File, src: String, scratch: File): List<File>
     return made
 }
 
+/**
+ * The picture [src] of the page folder [pageDir], turned a quarter clockwise, written into
+ * [scratch] under its own name (PNG stays PNG, anything else becomes JPEG); null when it isn't in
+ * the page's folder or can't be read or written. Very large pictures are scaled to 4096 pixels on
+ * the long side.
+ */
 internal fun turnPicture(pageDir: File, src: String, scratch: File): File? {
     val root = pageDir.canonicalFile
     val file = File(root, src).canonicalFile
@@ -1020,9 +1277,17 @@ internal fun turnPicture(pageDir: File, src: String, scratch: File): File? {
     val turned = android.graphics.Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     if (turned !== bitmap) bitmap.recycle()
     val png = file.extension.equals("png", ignoreCase = true)
-    scratch.mkdirs()
     val out = File(scratch, file.nameWithoutExtension + if (png) ".png" else ".jpg")
-    out.outputStream().use { turned.compress(if (png) android.graphics.Bitmap.CompressFormat.PNG else android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }
-    turned.recycle()
+    val written = try {
+        scratch.mkdirs()
+        out.outputStream().use { turned.compress(if (png) android.graphics.Bitmap.CompressFormat.PNG else android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }
+    } finally {
+        turned.recycle()
+    }
+    // Not encoded: no half-written picture takes the old one's place.
+    if (!written) {
+        out.delete()
+        return null
+    }
     return out
 }

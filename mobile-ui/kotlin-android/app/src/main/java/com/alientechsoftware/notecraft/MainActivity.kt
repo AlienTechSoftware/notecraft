@@ -26,6 +26,9 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             publishQuickNotes(this)
             intent?.let(::follow)
+        } else {
+            // Back after the system stopped the app: only a request not carried out yet is taken up.
+            vm.resumePending()
         }
         setContent {
             val dark = when (vm.themeMode) {
