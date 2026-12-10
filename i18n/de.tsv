@@ -516,7 +516,7 @@
 @id	ui.expand	Erweitern
 @id	ui.expand_all	Alle erweitern
 @id	ui.expand_subpages	Unterseiten ausklappen
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Export erstellt einen benutzerdefinierten ZIP und entfernt dann den exportierten Sitzungsort.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Der Export speichert die aktuelle Sitzung als ZIP-Datei am gewählten Ort. Der Sitzungsordner bleibt auf dem Datenträger, bis Sie die Telemetrie löschen.
 @id	ui.export_current_session_zip	Aktuelle Sitzung als ZIP exportieren
 @id	ui.export_telemetry_zip	Telemetrie als ZIP exportieren
 @id	ui.eyedropper	Pipette

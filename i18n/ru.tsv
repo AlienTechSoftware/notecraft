@@ -516,7 +516,7 @@
 @id	ui.expand	Развернуть
 @id	ui.expand_all	Развернуть все
 @id	ui.expand_subpages	Развернуть подстраницы
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Экспорт создаёт ZIP-архив по выбору пользователя, затем удаляет папку экспортированной сессии.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Экспорт сохраняет текущую сессию в ZIP-архив в выбранном месте. Папка сессии остаётся на диске, пока вы не очистите телеметрию.
 @id	ui.export_current_session_zip	Экспортировать текущую сессию в ZIP
 @id	ui.export_telemetry_zip	Экспортировать телеметрию в ZIP
 @id	ui.eyedropper	Пипетка

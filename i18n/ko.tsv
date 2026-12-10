@@ -516,7 +516,7 @@
 @id	ui.expand	펼치기
 @id	ui.expand_all	모두 펼치기
 @id	ui.expand_subpages	하위 페이지 펼치기
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	내보내기는 사용자가 선택한 ZIP을 생성한 후 내보낸 세션 폴더를 제거합니다.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	내보내기는 현재 세션을 선택한 위치에 ZIP으로 저장합니다. 세션 폴더는 원격 측정 데이터를 지울 때까지 디스크에 남아 있습니다.
 @id	ui.export_current_session_zip	현재 세션 ZIP 내보내기
 @id	ui.export_telemetry_zip	텔레메트리 ZIP 내보내기
 @id	ui.eyedropper	 eyedropper (색상 추출기)

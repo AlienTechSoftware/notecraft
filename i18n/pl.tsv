@@ -364,7 +364,7 @@
 @id	ui.expand	Rozwiń
 @id	ui.expand_all	Rozwiń wszystko
 @id	ui.expand_subpages	Rozwiń podstrony
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Eksport tworzy wybrany przez użytkownika plik ZIP, a następnie usuwa folder wyeksportowanej sesji.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Eksport zapisuje bieżącą sesję jako plik ZIP w wybranym miejscu. Folder sesji pozostaje na dysku, dopóki nie wyczyścisz telemetrii.
 @id	ui.export_current_session_zip	Eksportuj bieżącą sesję (ZIP)
 @id	ui.export_telemetry_zip	Eksportuj telemetrię (ZIP)
 @id	ui.eyedropper	Kroplomierz

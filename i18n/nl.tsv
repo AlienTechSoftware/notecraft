@@ -364,7 +364,7 @@
 @id	ui.expand	Uitklappen
 @id	ui.expand_all	Alles uitklappen
 @id	ui.expand_subpages	Subpagina’s uitklappen
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Exporteren maakt een ZIP-bestand op een locatie naar keuze en verwijdert daarna de geëxporteerde sessiemap.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Exporteren slaat de huidige sessie op als ZIP-bestand op een locatie naar keuze. De sessiemap blijft op de schijf staan tot u de telemetrie wist.
 @id	ui.export_current_session_zip	Huidige sessie exporteren als ZIP
 @id	ui.export_telemetry_zip	Telemetrie exporteren als ZIP
 @id	ui.eyedropper	Kleurpipet

@@ -364,7 +364,7 @@
 @id	ui.expand	Expand
 @id	ui.expand_all	Expand all
 @id	ui.expand_subpages	Expand Subpages
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Export creates a user-selected ZIP, then removes the exported session folder.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Export saves the current session as a ZIP where you choose. The session folder stays on disk until you clear telemetry.
 @id	ui.export_current_session_zip	Export current session ZIP
 @id	ui.export_telemetry_zip	Export telemetry ZIP
 @id	ui.eyedropper	Eyedropper

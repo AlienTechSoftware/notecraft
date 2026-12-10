@@ -516,7 +516,7 @@
 @id	ui.expand	D?velopper
 @id	ui.expand_all	Tout déplier
 @id	ui.expand_subpages	Développer les sous-pages
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	L’export crée un fichier ZIP à l’emplacement choisi, puis supprime le dossier de session exporté.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	L’export enregistre la session en cours dans un fichier ZIP à l’emplacement choisi. Le dossier de session reste sur le disque jusqu’à ce que vous effaciez les données de télémétrie.
 @id	ui.export_current_session_zip	Exporter la session actuelle en ZIP
 @id	ui.export_telemetry_zip	Exporter le ZIP de télémétrie
 @id	ui.eyedropper	Pipette

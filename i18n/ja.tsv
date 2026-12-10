@@ -516,7 +516,7 @@
 @id	ui.expand	展開
 @id	ui.expand_all	すべて展開
 @id	ui.expand_subpages	サブページを展開
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	エクスポートはユーザーが選択したZIPを作成し、その後エクスポートされたセッションフォルダを削除します。
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	エクスポートは現在のセッションを、選んだ場所に ZIP として保存します。セッションフォルダーは、テレメトリデータをクリアするまでディスクに残ります。
 @id	ui.export_current_session_zip	現在のセッションのZIPをエクスポート
 @id	ui.export_telemetry_zip	テレメトリのZIPをエクスポート
 @id	ui.eyedropper	スポイト
