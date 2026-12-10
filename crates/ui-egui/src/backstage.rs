@@ -279,6 +279,7 @@ impl Default for SendTo {
     fn default() -> Self {
         SendTo {
             destination: crate::send_to::Destination::Ask,
+            chosen_section: None,
             chosen_place: String::new(),
             broken: false,
             sections: Vec::new(),
