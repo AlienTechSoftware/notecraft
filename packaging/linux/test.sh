@@ -23,7 +23,7 @@ tar -tzf "$ARCHIVE" | grep -Fx "notecraft-$VERSION-linux-$ARCH/bin/notecraft-cli
 MCP_DIR="$(mktemp -d "$DIST/mcp.XXXXXX")"
 tar -C "$MCP_DIR" -xzf "$ARCHIVE" "notecraft-$VERSION-linux-$ARCH/bin/notecraft-cli"
 if ! MCP_REPLY="$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' \
-    | "$MCP_DIR/notecraft-$VERSION-linux-$ARCH/bin/notecraft-cli" mcp --notebooks "$MCP_DIR")"; then
+    | NOTECRAFT_SETTINGS="$MCP_DIR/settings.toml" "$MCP_DIR/notecraft-$VERSION-linux-$ARCH/bin/notecraft-cli" mcp --notebooks "$MCP_DIR")"; then
     echo "notecraft-cli mcp failed to start or handle initialize" >&2
     exit 1
 fi
