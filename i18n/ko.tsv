@@ -2360,3 +2360,22 @@
 @id	ui.printer_needs_permission	관리자 권한이 주어지지 않았습니다.
 @id	ui.printer_added	Send to NoteCraft가 준비되었습니다. 어떤 프로그램에서든 인쇄하세요.
 @id	ui.printer_removed	Send to NoteCraft를 제거했습니다.
+@id	ui.options_general	일반
+@id	ui.options_pages	페이지
+@id	ui.options_pen_and_input	펜 및 입력
+@id	ui.options_notebooks	노트북
+@id	ui.options_updates	업데이트
+@id	ui.options_privacy	개인 정보 및 진단
+@id	ui.options_reset	초기화
+@id	ui.language_and_region	언어 및 지역
+@id	ui.display	표시
+@id	ui.ribbon	리본
+@id	ui.page_layout	페이지 레이아웃
+@id	ui.options_new_pages	새 페이지
+@id	ui.pen_and_touch	펜 및 터치
+@id	ui.switch_on	켬
+@id	ui.switch_off	끔
+@id	ui.file_info	정보
+@id	ui.file_share	공유
+@id	ui.file_export	내보내기
+@id	ui.file_about	프로그램 정보

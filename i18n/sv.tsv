@@ -2360,3 +2360,22 @@
 @id	ui.printer_needs_permission	Administratörsbehörighet gavs inte.
 @id	ui.printer_added	Send to NoteCraft är klar. Skriv ut till den från valfritt program.
 @id	ui.printer_removed	Send to NoteCraft togs bort.
+@id	ui.options_general	Allmänt
+@id	ui.options_pages	Sidor
+@id	ui.options_pen_and_input	Penna och inmatning
+@id	ui.options_notebooks	Anteckningsböcker
+@id	ui.options_updates	Uppdateringar
+@id	ui.options_privacy	Integritet och diagnostik
+@id	ui.options_reset	Återställ
+@id	ui.language_and_region	Språk och region
+@id	ui.display	Visning
+@id	ui.ribbon	Menyfliksområde
+@id	ui.page_layout	Sidlayout
+@id	ui.options_new_pages	Nya sidor
+@id	ui.pen_and_touch	Penna och pekskärm
+@id	ui.switch_on	På
+@id	ui.switch_off	Av
+@id	ui.file_info	Information
+@id	ui.file_share	Dela
+@id	ui.file_export	Exportera
+@id	ui.file_about	Om

@@ -2360,3 +2360,22 @@
 @id	ui.printer_needs_permission	未获得管理员权限。
 @id	ui.printer_added	Send to NoteCraft 已就绪。可从任意程序打印到它。
 @id	ui.printer_removed	已删除 Send to NoteCraft。
+@id	ui.options_general	常规
+@id	ui.options_pages	页面
+@id	ui.options_pen_and_input	笔和输入
+@id	ui.options_notebooks	笔记本
+@id	ui.options_updates	更新
+@id	ui.options_privacy	隐私和诊断
+@id	ui.options_reset	重置
+@id	ui.language_and_region	语言和区域
+@id	ui.display	显示
+@id	ui.ribbon	功能区
+@id	ui.page_layout	页面布局
+@id	ui.options_new_pages	新页面
+@id	ui.pen_and_touch	笔和触控
+@id	ui.switch_on	开
+@id	ui.switch_off	关
+@id	ui.file_info	信息
+@id	ui.file_share	共享
+@id	ui.file_export	导出
+@id	ui.file_about	关于

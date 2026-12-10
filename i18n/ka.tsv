@@ -2360,3 +2360,22 @@
 @id	ui.printer_needs_permission	ადმინისტრატორის ნებართვა არ გაიცა.
 @id	ui.printer_added	„NoteCraft-ში გაგზავნა“ მზადაა. შეგიძლიათ ნებისმიერი პროგრამიდან დაბეჭდოთ.
 @id	ui.printer_removed	„NoteCraft-ში გაგზავნა“ წაიშალა.
+@id	ui.options_general	ზოგადი
+@id	ui.options_pages	გვერდები
+@id	ui.options_pen_and_input	კალამი და შეყვანა
+@id	ui.options_notebooks	ბლოკნოტები
+@id	ui.options_updates	განახლებები
+@id	ui.options_privacy	კონფიდენციალურობა და დიაგნოსტიკა
+@id	ui.options_reset	ჩამოყრა
+@id	ui.language_and_region	ენა და რეგიონი
+@id	ui.display	ეკრანი
+@id	ui.ribbon	ლენტი
+@id	ui.page_layout	გვერდის განლაგება
+@id	ui.options_new_pages	ახალი გვერდები
+@id	ui.pen_and_touch	კალამი და შეხება
+@id	ui.switch_on	ჩართული
+@id	ui.switch_off	გამორთული
+@id	ui.file_info	ინფორმაცია
+@id	ui.file_share	გაზიარება
+@id	ui.file_export	ექსპორტი
+@id	ui.file_about	შესახებ

@@ -2360,3 +2360,22 @@
 @id	ui.printer_needs_permission	L'autorisation d'administrateur n'a pas été accordée.
 @id	ui.printer_added	Send to NoteCraft est prêt. Imprimez dessus depuis n'importe quel programme.
 @id	ui.printer_removed	Send to NoteCraft a été supprimé.
+@id	ui.options_general	Général
+@id	ui.options_pages	Pages
+@id	ui.options_pen_and_input	Stylet et saisie
+@id	ui.options_notebooks	Carnets
+@id	ui.options_updates	Mises à jour
+@id	ui.options_privacy	Confidentialité et diagnostics
+@id	ui.options_reset	Réinitialiser
+@id	ui.language_and_region	Langue et région
+@id	ui.display	Affichage
+@id	ui.ribbon	Ruban
+@id	ui.page_layout	Mise en page
+@id	ui.options_new_pages	Nouvelles pages
+@id	ui.pen_and_touch	Stylet et tactile
+@id	ui.switch_on	Activé
+@id	ui.switch_off	Désactivé
+@id	ui.file_info	Informations
+@id	ui.file_share	Partager
+@id	ui.file_export	Exporter
+@id	ui.file_about	À propos

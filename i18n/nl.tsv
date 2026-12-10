@@ -2360,3 +2360,22 @@
 @id	ui.printer_needs_permission	Er zijn geen beheerdersrechten gegeven.
 @id	ui.printer_added	Send to NoteCraft is klaar. Druk er vanuit elk programma op af.
 @id	ui.printer_removed	Send to NoteCraft is verwijderd.
+@id	ui.options_general	Algemeen
+@id	ui.options_pages	Pagina's
+@id	ui.options_pen_and_input	Pen en invoer
+@id	ui.options_notebooks	Notitieblokken
+@id	ui.options_updates	Updates
+@id	ui.options_privacy	Privacy en diagnose
+@id	ui.options_reset	Opnieuw instellen
+@id	ui.language_and_region	Taal en regio
+@id	ui.display	Weergave
+@id	ui.ribbon	Lint
+@id	ui.page_layout	Pagina-indeling
+@id	ui.options_new_pages	Nieuwe pagina's
+@id	ui.pen_and_touch	Pen en aanraken
+@id	ui.switch_on	Aan
+@id	ui.switch_off	Uit
+@id	ui.file_info	Info
+@id	ui.file_share	Delen
+@id	ui.file_export	Exporteren
+@id	ui.file_about	Over

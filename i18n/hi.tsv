@@ -2360,3 +2360,22 @@
 @id	ui.printer_needs_permission	व्यवस्थापक अनुमति नहीं दी गई।
 @id	ui.printer_added	Send to NoteCraft तैयार है। किसी भी प्रोग्राम से इस पर प्रिंट करें।
 @id	ui.printer_removed	Send to NoteCraft हटा दिया गया।
+@id	ui.options_general	सामान्य
+@id	ui.options_pages	पेज
+@id	ui.options_pen_and_input	पेन और इनपुट
+@id	ui.options_notebooks	नोटबुक
+@id	ui.options_updates	अपडेट
+@id	ui.options_privacy	गोपनीयता और निदान
+@id	ui.options_reset	रीसेट
+@id	ui.language_and_region	भाषा और क्षेत्र
+@id	ui.display	डिस्प्ले
+@id	ui.ribbon	रिबन
+@id	ui.page_layout	पेज लेआउट
+@id	ui.options_new_pages	नए पेज
+@id	ui.pen_and_touch	पेन और टच
+@id	ui.switch_on	चालू
+@id	ui.switch_off	बंद
+@id	ui.file_info	जानकारी
+@id	ui.file_share	साझा करें
+@id	ui.file_export	निर्यात करें
+@id	ui.file_about	परिचय

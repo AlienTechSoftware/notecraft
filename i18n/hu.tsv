@@ -2360,3 +2360,22 @@
 @id	ui.printer_needs_permission	Nem kaptál rendszergazdai engedélyt.
 @id	ui.printer_added	A „Küldés a NoteCraftba” használatra kész. Bármely programból nyomtathatsz rá.
 @id	ui.printer_removed	A „Küldés a NoteCraftba” el lett távolítva.
+@id	ui.options_general	Általános
+@id	ui.options_pages	Oldalak
+@id	ui.options_pen_and_input	Toll és bevitel
+@id	ui.options_notebooks	Jegyzetfüzetek
+@id	ui.options_updates	Frissítések
+@id	ui.options_privacy	Adatvédelem és diagnosztika
+@id	ui.options_reset	Visszaállítás
+@id	ui.language_and_region	Nyelv és régió
+@id	ui.display	Megjelenítés
+@id	ui.ribbon	Menüszalag
+@id	ui.page_layout	Oldalelrendezés
+@id	ui.options_new_pages	Új oldalak
+@id	ui.pen_and_touch	Toll és érintés
+@id	ui.switch_on	Be
+@id	ui.switch_off	Ki
+@id	ui.file_info	Információ
+@id	ui.file_share	Megosztás
+@id	ui.file_export	Exportálás
+@id	ui.file_about	Névjegy

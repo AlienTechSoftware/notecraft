@@ -2360,3 +2360,22 @@
 @id	ui.printer_needs_permission	منتظم کی اجازت نہیں دی گئی۔
 @id	ui.printer_added	Send to NoteCraft تیار ہے۔ کسی بھی پروگرام سے اس پر پرنٹ کریں۔
 @id	ui.printer_removed	Send to NoteCraft ہٹا دیا گیا۔
+@id	ui.options_general	عمومی
+@id	ui.options_pages	صفحات
+@id	ui.options_pen_and_input	قلم اور ان پٹ
+@id	ui.options_notebooks	نوٹ بکس
+@id	ui.options_updates	اپ ڈیٹس
+@id	ui.options_privacy	رازداری اور تشخیص
+@id	ui.options_reset	ری سیٹ
+@id	ui.language_and_region	زبان اور علاقہ
+@id	ui.display	ڈسپلے
+@id	ui.ribbon	ربن
+@id	ui.page_layout	صفحہ لے آؤٹ
+@id	ui.options_new_pages	نئے صفحات
+@id	ui.pen_and_touch	قلم اور ٹچ
+@id	ui.switch_on	آن
+@id	ui.switch_off	آف
+@id	ui.file_info	معلومات
+@id	ui.file_share	شیئر کریں
+@id	ui.file_export	ایکسپورٹ کریں
+@id	ui.file_about	تعارف
