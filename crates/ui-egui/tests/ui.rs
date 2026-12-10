@@ -21666,13 +21666,14 @@ fn print_to_notecraft_options_choose_where_printouts_go() {
     // To current page: onto the page open, no question asked.
     choose(&mut h, "To current page");
     assert!(settings().contains("print_to_notecraft = \"current-page\""), "{}", settings());
-    h.state_mut().open_backstage_page("Options");
-    settle(&mut h);
+    open_options(&mut h, "Send to NoteCraft");
+    assert_eq!(h.query_all_by_label("Open the print folder").count(), 1, "File is visible before the print arrives");
     std::fs::write(inbox.join("a.pdf"), printed_pdf("Onto this page")).expect("print");
-    wait_for_print(&mut h, "the durable printout on Format ideas", |_| {
-        page_text(&s.md_page).contains("printout-001.png") && !inbox.join(".taking/a.pdf").exists()
+    wait_for_print(&mut h, "the saved printout and return from File", |h| {
+        page_text(&s.md_page).contains("printout-001.png")
+            && !inbox.join(".taking/a.pdf").exists()
+            && h.query_all_by_label("Open the print folder").count() == 0
     });
-    assert_eq!(h.query_all_by_label("Send to NoteCraft").count(), 0, "successful delivery returns from File");
     assert_eq!(h.query_all_by_label("Select Location in NoteCraft").count(), 0, "nothing was asked");
 
     // The source is retained when the current page cannot be saved.

@@ -141,21 +141,23 @@ mod tests {
         let deliver = t.path().join("deliver");
         std::fs::write(&deliver, DELIVER).expect("write");
         let home = t.path().join("home");
-        for job in ["7", "8"] {
-            let mut child = Command::new("/bin/sh")
-                .arg(&deliver)
-                .arg(&home)
-                .arg("Router: log/2")
-                .arg(job)
-                .stdin(std::process::Stdio::piped())
-                .spawn()
-                .expect("run");
-            child.stdin.take().expect("stdin").write_all(b"%PDF-1.4 printed").expect("pipe");
-            assert!(child.wait().expect("wait").success());
+        let custom = t.path().join("custom config");
+        for config in [None, Some(custom.as_path())] {
+            for job in ["7", "8"] {
+                let mut command = Command::new("/bin/sh");
+                command.env_remove("XDG_CONFIG_HOME").env_remove("XDG_RUNTIME_DIR");
+                if let Some(config) = config {
+                    command.env("XDG_CONFIG_HOME", config);
+                }
+                let mut child =
+                    command.arg(&deliver).arg(&home).arg("Router: log/2").arg(job).stdin(std::process::Stdio::piped()).spawn().expect("run");
+                child.stdin.take().expect("stdin").write_all(b"%PDF-1.4 printed").expect("pipe");
+                assert!(child.wait().expect("wait").success());
+            }
+            let inbox = config.map_or_else(|| home.join(".config"), Path::to_path_buf).join("notecraft/send-to-notecraft");
+            assert_eq!(std::fs::read(inbox.join("Router- log-2.pdf")).expect("first"), b"%PDF-1.4 printed");
+            assert!(inbox.join("Router- log-2 (2).pdf").is_file(), "the second keeps its own name");
+            assert_eq!(std::fs::read_dir(inbox.join(".incoming")).map(|d| d.count()).unwrap_or(9), 0, "nothing half written is left");
         }
-        let inbox = home.join(".config/notecraft/send-to-notecraft");
-        assert_eq!(std::fs::read(inbox.join("Router- log-2.pdf")).expect("first"), b"%PDF-1.4 printed");
-        assert!(inbox.join("Router- log-2 (2).pdf").is_file(), "the second keeps its own name");
-        assert_eq!(std::fs::read_dir(inbox.join(".incoming")).map(|d| d.count()).unwrap_or(9), 0, "nothing half written is left");
     }
 }
