@@ -3,7 +3,9 @@
 //!
 //! A stroke crosses to Kotlin as JSON: `tool`, `colour` (`#rrggbb`), `width` (points at full
 //! pressure), `gain`, `dabs` (x, y, pressure, flat) and `outline` (x, y, flat: the filled shape
-//! to paint, worked out here so the phone draws a stroke the way the desktop does).
+//! to paint, worked out here so the phone draws a stroke the way the desktop does). The desktop's
+//! own settings, `fountain_flipped`, `brush_trim` (two numbers) and `group`, come only when set,
+//! and go back as they came, so a save on the phone keeps them.
 
 use notecraft_ink::{Dab, Drawing, MAX_DABS, MAX_STROKES, Rgb, Stroke, Tool, shape, svg};
 use serde_json::{Value, json};
@@ -32,14 +34,26 @@ fn numbers(values: &[f32]) -> Value {
 pub fn stroke_json(stroke: &Stroke) -> Value {
     let dabs: Vec<f32> = stroke.dabs.iter().flat_map(|d| [d.x, d.y, d.pressure]).collect();
     let outline: Vec<f32> = shape::outline(stroke).into_iter().flat_map(|(x, y)| [x, y]).collect();
-    json!({
+    let mut out = json!({
         "tool": stroke.tool.id(),
         "colour": stroke.colour.hex(),
         "width": stroke.width,
         "gain": stroke.gain,
         "dabs": numbers(&dabs),
         "outline": numbers(&outline),
-    })
+    });
+    if let Some(map) = out.as_object_mut() {
+        if stroke.fountain_flipped {
+            map.insert("fountain_flipped".into(), Value::Bool(true));
+        }
+        if stroke.brush_trim.iter().any(|d| *d > 0.0) {
+            map.insert("brush_trim".into(), json!(stroke.brush_trim));
+        }
+        if stroke.group != 0 {
+            map.insert("group".into(), json!(stroke.group));
+        }
+    }
+    out
 }
 
 /// A stroke from JSON. Its readings are taken as they are, so a stroke read and written back is
@@ -50,6 +64,13 @@ pub fn stroke_from_json(value: &Value) -> Option<Stroke> {
     let width = value.get("width").and_then(Value::as_f64).unwrap_or(3.0) as f32;
     let gain = value.get("gain").and_then(Value::as_f64).unwrap_or(1.0) as f32;
     let mut stroke = Stroke::with_gain(tool, colour, width, gain);
+    stroke.fountain_flipped = value.get("fountain_flipped").and_then(Value::as_bool).unwrap_or(false);
+    let trim: Vec<f32> =
+        value.get("brush_trim").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_f64).map(|n| n as f32).collect()).unwrap_or_default();
+    if let [before, after] = trim[..] {
+        stroke.brush_trim = [before, after];
+    }
+    stroke.group = value.get("group").and_then(Value::as_u64).and_then(|g| u32::try_from(g).ok()).unwrap_or(0);
     let flat: Vec<f32> = value.get("dabs")?.as_array()?.iter().filter_map(Value::as_f64).map(|n| n as f32).collect();
     stroke.dabs = flat.as_chunks::<3>().0.iter().map(|&[x, y, p]| Dab::new(x, y, p)).take(MAX_DABS).collect();
     (!stroke.is_empty()).then(|| stroke.sane())
@@ -111,8 +132,18 @@ pub fn save(dir: &Path, strokes: &[Value], expected: Option<&str>) -> Result<Opt
         };
     }
     let text = svg::write(&drawing, svg::Flavour::Editable);
-    notecraft_store::page::write_atomic(&file, &text).map_err(|e| format!("the drawing could not be saved: {e}"))?;
+    write_capped(&file, &text, svg::MAX_BYTES)?;
     Ok(Some(text))
+}
+
+/// Writes the ink file, unless `text` is more than `max` bytes: the reader refuses a file over
+/// [`svg::MAX_BYTES`], so a drawing that large would be saved but never open again. The file
+/// already there is left as it was.
+fn write_capped(file: &Path, text: &str, max: usize) -> Result<(), String> {
+    if text.len() > max {
+        return Err("This drawing is too large to save. Rub some of it out to keep the rest.".into());
+    }
+    notecraft_store::page::write_atomic(file, text).map_err(|e| format!("the drawing could not be saved: {e}"))
 }
 
 #[cfg(test)]
@@ -152,6 +183,57 @@ mod tests {
         assert!(odd.width <= notecraft_ink::MAX_WIDTH && odd.dabs[0].pressure <= 1.0, "put back in range");
         assert_eq!(finished("not json"), Value::Null);
         assert!(finished(&line("#123456").to_string())["outline"].is_array());
+    }
+
+    /// The desktop's settings for a stroke (a turned fountain nib, a trimmed brush stroke, a
+    /// group) go to the app and come back, so a save on the phone keeps them.
+    #[test]
+    fn a_strokes_desktop_settings_survive_the_trip_through_the_app() {
+        let mut fountain = Stroke::new(Tool::FountainPen, Rgb::BLACK, 4.0);
+        fountain.dabs = vec![Dab::new(10.0, 10.0, 0.5), Dab::new(30.0, 12.0, 0.7), Dab::new(50.0, 18.0, 0.9)];
+        fountain.fountain_flipped = true;
+        fountain.group = 7;
+        let mut brush = Stroke::new(Tool::BrushPen, Rgb::BLACK, 6.0);
+        brush.dabs = fountain.dabs.clone();
+        brush.brush_trim = [1.5, 2.25];
+        for stroke in [fountain, brush] {
+            let sent = stroke_json(&stroke);
+            let back = stroke_from_json(&sent).expect("a stroke");
+            assert_eq!(back.fountain_flipped, stroke.fountain_flipped, "{sent}");
+            assert_eq!(back.brush_trim, stroke.brush_trim, "{sent}");
+            assert_eq!(back.group, stroke.group, "{sent}");
+        }
+        // A plain stroke says nothing of them, and nonsense reads as none.
+        let plain = stroke_json(&Stroke { dabs: vec![Dab::new(1.0, 2.0, 1.0)], ..Stroke::default() });
+        assert!(plain.get("fountain_flipped").is_none() && plain.get("brush_trim").is_none() && plain.get("group").is_none(), "{plain}");
+        let odd = stroke_from_json(&json!({"dabs": [1.0, 2.0, 1.0], "fountain_flipped": "yes", "brush_trim": [1.0], "group": 1_u64 << 40}))
+            .expect("one reading");
+        assert!(!odd.fountain_flipped && odd.brush_trim == [0.0; 2] && odd.group == 0);
+    }
+
+    #[test]
+    fn the_settings_are_kept_in_the_file_the_phone_saves() {
+        let t = TempDir::new("bridge-ink-settings");
+        let mut sent = line("#202020");
+        sent["tool"] = json!("fountain-pen");
+        sent["fountain_flipped"] = json!(true);
+        sent["group"] = json!(3);
+        let text = save(t.path(), &[sent], None).expect("save").expect("a file");
+        let opened = open(t.path());
+        assert_eq!(opened["strokes"][0]["fountain_flipped"], true, "{text}");
+        assert_eq!(opened["strokes"][0]["group"], 3, "{text}");
+    }
+
+    /// A drawing larger than the reader takes is not written: it could not be opened again.
+    #[test]
+    fn a_drawing_too_large_to_read_back_is_not_saved() {
+        let t = TempDir::new("bridge-ink-big");
+        let file = t.path().join(FILE);
+        std::fs::write(&file, "<svg/>").expect("write");
+        assert!(write_capped(&file, &"x".repeat(11), 10).is_err());
+        assert_eq!(std::fs::read_to_string(&file).expect("read"), "<svg/>", "the file there is left as it was");
+        write_capped(&file, "<svg>1</svg>", 100).expect("a drawing that fits is written");
+        assert_eq!(std::fs::read_to_string(&file).expect("read"), "<svg>1</svg>");
     }
 
     #[test]

@@ -344,6 +344,25 @@ mod tests {
                 assert_eq!(back.len(), if kept { 3 } else { 2 }, "{kind} {format:?}: {written:?}");
             }
         }
+        // A line of only spaces is read back as no line too, and so is a quote of them in HTML;
+        // in CMGFM `> ` starts a quote, so there it is read back.
+        for text in [" ", "  \t ", "\u{a0}"] {
+            for (kind, format, kept) in [
+                ("paragraph", PageFormat::Html, false),
+                ("paragraph", PageFormat::Cmgfm, false),
+                ("quote", PageFormat::Html, false),
+                ("quote", PageFormat::Cmgfm, true),
+            ] {
+                let app = json!([
+                    {"t": "paragraph", "spans": [{"text": "a"}]},
+                    {"t": kind, "spans": [{"text": text}]},
+                    {"t": "paragraph", "spans": [{"text": "b"}]},
+                ]);
+                let written = boxes::write(format, &blocks_from_json(&app), None);
+                let (back, _) = boxes::read(format, &written);
+                assert_eq!(back.len(), if kept { 3 } else { 2 }, "{kind} {text:?} {format:?}: {written:?}");
+            }
+        }
     }
 
     #[test]
