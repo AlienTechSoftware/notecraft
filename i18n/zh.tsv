@@ -474,6 +474,7 @@
 @id	ui.open_a_notebook	打开笔记本
 @id	ui.open_a_page_first	请先打开一个页面
 @id	ui.open_a_page_first_then_drop_files_onto_it	请先打开一个页面，然后将文件拖放到该页面上。
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	上次显示最后一页时 NoteCraft 关闭了，因此没有再次打开该页。要重试，请从它所在的分区打开。
 @id	ui.open_attachment	打开附件
 @id	ui.open_every_level	展开所有层级
 @id	ui.open_folder	打开文件夹

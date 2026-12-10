@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	$$$Open a notebook@@@
 @id	ui.open_a_page_first	$$$Open a page first@@@
 @id	ui.open_a_page_first_then_drop_files_onto_it	$$$Open a page first, then drop files onto it.@@@
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	$$$NoteCraft closed while showing the last page, so it was not opened again. Open it from its section to try again.@@@
 @id	ui.open_attachment	$$$Open attachment@@@
 @id	ui.open_every_level	$$$Open every level@@@
 @id	ui.open_folder	$$$Open folder@@@

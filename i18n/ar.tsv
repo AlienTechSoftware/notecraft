@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	فتح دفتر
 @id	ui.open_a_page_first	افتح صفحة أولاً
 @id	ui.open_a_page_first_then_drop_files_onto_it	افتح صفحة أولاً، ثم أفلت الملفات عليها.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	أُغلق NoteCraft أثناء عرض الصفحة الأخيرة، لذا لم تُفتح مرة أخرى. افتحها من قسمها للمحاولة مجددًا.
 @id	ui.open_attachment	فتح المرفق
 @id	ui.open_every_level	فتح كل المستويات
 @id	ui.open_folder	فتح المجلد

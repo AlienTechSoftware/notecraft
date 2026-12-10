@@ -157,6 +157,11 @@ const LAST_ZOOM_KEY: &str = "last_zoom";
 /// The recently used font families, most recent first, saved with the other local settings.
 const RECENT_FONTS_KEY: &str = "recent_fonts";
 const LAST_SCROLL_KEY: &str = "last_scroll";
+/// The page being opened, until it has been on screen for [`PAGE_SHOWN_AFTER`] (issue #863). Still
+/// set at the next start, it names a page NoteCraft closed while showing, which is then not opened
+/// again: a page that crashed the window would otherwise close it on every start.
+const PAGE_NOT_SHOWN_KEY: &str = "page_not_shown_yet";
+const PAGE_SHOWN_AFTER: Duration = Duration::from_secs(5);
 /// How long after the last change to the ink it is written, once the pen is up. A write on a
 /// synced folder waits on the mount; made after every stroke on the window's thread, the next
 /// stroke waited for it.
@@ -2413,6 +2418,8 @@ pub struct NoteCraftApp {
     focus_search: bool,
     /// The page the window closed on has been opened again (once per run).
     restored: bool,
+    /// When the open page was opened, until [`PAGE_NOT_SHOWN_KEY`] is cleared for it (#863).
+    page_opened_at: Option<Instant>,
     /// How far down the open page should be scrolled once it is drawn, coming back to where the
     /// window was left, with how many frames that is still tried for (a page's height is known
     /// only once it is drawn).
@@ -2718,6 +2725,7 @@ impl NoteCraftApp {
             page_opened: false,
             focus_search: false,
             restored: false,
+            page_opened_at: None,
             icon_recovery_reported: HashSet::new(),
             icon_recovery_suppressed: false,
             muted_alerts: HashSet::new(),
@@ -2973,6 +2981,16 @@ impl NoteCraftApp {
         if !path.is_dir() {
             return;
         }
+        // NoteCraft closed while this page was being shown, last time: opening it again would
+        // most likely close it again, on every start (issue #863). The page stays in its
+        // section, to be opened from the list.
+        let not_shown = self.session.settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default();
+        if !saved.is_empty() && not_shown.trim() == saved {
+            let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, "");
+            log::warn!("the last page was not reopened: NoteCraft closed while showing it last time");
+            self.say(crate::tl_id!("ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened"));
+            return;
+        }
         // Open every container above it, up to the notebook it is in, so the page is visible in
         // the tree.
         let notebooks: Vec<PathBuf> = self.session.tree().iter().map(|n| n.path.clone()).collect();
@@ -2998,6 +3016,18 @@ impl NoteCraftApp {
         }
     }
 
+    /// Clears [`PAGE_NOT_SHOWN_KEY`] at the first frame after the open page has been on screen a
+    /// while: NoteCraft did not close while showing it. No frame is asked for just for this; a
+    /// window left alone clears it at its next frame or when it is closed.
+    fn page_shown_tick(&mut self) {
+        let Some(opened) = self.page_opened_at else { return };
+        if opened.elapsed() < PAGE_SHOWN_AFTER {
+            return;
+        }
+        self.page_opened_at = None;
+        let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, "");
+    }
+
     /// What the window keeps of where it was left when it closes: the open page written, the zoom,
     /// and how far down the page is scrolled.
     pub fn before_close(&mut self) {
@@ -3016,6 +3046,7 @@ impl NoteCraftApp {
         if self.secondary_window {
             return;
         }
+        let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, "");
         let _ = self.session.settings.set(LAST_ZOOM_KEY, &self.zoom_percent.to_string());
         let _ = self.session.settings.set(LAST_SCROLL_KEY, &format!("{:.0}", self.page_offset_y.max(0.0)));
     }
@@ -3038,6 +3069,8 @@ impl NoteCraftApp {
             Err(_) => dir.to_string_lossy().into_owned(),
         };
         let _ = self.session.settings.set("last_page", &value);
+        let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, &value);
+        self.page_opened_at = Some(Instant::now());
         // A new page starts at its top; the same page read again keeps where it is scrolled to.
         if another_page && self.restore_scroll.is_none() {
             self.page_offset_y = 0.0;
@@ -19930,6 +19963,7 @@ impl NoteCraftApp {
         self.direction_keys(ctx);
         self.hierarchy_keys(ctx);
         self.restore_last_page();
+        self.page_shown_tick();
         self.customize_ribbon_window(ctx);
         self.section_locks_tick(ctx);
         self.attach_dropped(ctx);
@@ -21414,6 +21448,56 @@ mod alert_tests {
         let (at, end) = (h.state().page_offset_y, h.state().page_offset_max);
         assert!(at <= end + 1.0, "the page is not past its end: {at} of {end}");
         assert!(!h.ctx.has_requested_repaint(), "and with nothing happening the window asks for no more frames");
+    }
+
+    /// Issue #863: a page NoteCraft closed while showing is not opened again at the next start,
+    /// which would close it again on every start; the window says why and opens on no page. A
+    /// page that was shown, or that the window was closed on, is opened as before.
+    #[test]
+    fn a_page_the_window_closed_while_showing_is_not_reopened() {
+        let t = notecraft_store::testing::TempDir::new("reopen-after-crash");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        settings.set("privacy_welcome_seen", "true").expect("settings");
+        let mut session = Session::new(&t.path().join("notebooks"), settings.clone()).expect("session");
+        let sample = notecraft_engine::sample::create_sample(&mut session, None).expect("sample");
+        let page = sample.html_page.to_string_lossy().into_owned();
+        let start = |settings: &notecraft_store::Settings| {
+            let session = Session::new(&t.path().join("notebooks"), settings.clone()).expect("session");
+            let mut h = egui_kittest::Harness::builder()
+                .with_size(vec2(1200.0, 760.0))
+                .with_accessibility_check(false)
+                .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), NoteCraftApp::new(session));
+            for _ in 0..8 {
+                h.step();
+            }
+            h
+        };
+
+        // The last run opened the page and never got to show it for long.
+        settings.set("last_page", &page).expect("last page");
+        settings.set(PAGE_NOT_SHOWN_KEY, &page).expect("not shown");
+        let h = start(&settings);
+        assert!(h.state().editor.is_none(), "the page it closed on is not opened again");
+        assert!(h.state().status.contains("closed while showing the last page"), "and it says why: {}", h.state().status);
+        assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default(), "", "the next start opens it again");
+        drop(h);
+
+        // The next start does: it was not the page that closed it, or it is fixed.
+        let mut h = start(&settings);
+        let open = h.state().editor.as_ref().map(|ed| ed.dir.to_string_lossy().into_owned());
+        assert_eq!(open.as_deref(), Some(page.as_str()), "the page is opened as before");
+        assert!(!h.state().status.contains("closed while showing"), "{}", h.state().status);
+        // Until it has been on screen a while, it is the page being shown, named as the last page is.
+        let remembered = settings.get("last_page").unwrap_or_default();
+        assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default(), remembered);
+        h.state_mut().page_opened_at = Some(Instant::now() - PAGE_SHOWN_AFTER);
+        h.step();
+        assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default(), "", "shown a while, it is cleared");
+        // Closing the window on a page just opened clears it too.
+        h.state_mut().page_opened_at = Some(Instant::now());
+        settings.set(PAGE_NOT_SHOWN_KEY, &page).expect("not shown");
+        h.state_mut().before_close();
+        assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default(), "");
     }
 
     #[test]

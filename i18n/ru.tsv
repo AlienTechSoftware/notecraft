@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	Открыть блокнот
 @id	ui.open_a_page_first	Сначала откройте страницу
 @id	ui.open_a_page_first_then_drop_files_onto_it	Сначала откройте страницу, затем перетащите на неё файлы.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft закрылся во время показа последней страницы, поэтому она не открыта снова. Откройте её из её раздела, чтобы попробовать ещё раз.
 @id	ui.open_attachment	Открыть вложение
 @id	ui.open_every_level	Открыть все уровни
 @id	ui.open_folder	Открыть папку

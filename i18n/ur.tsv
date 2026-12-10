@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	نوٹ بک کھولیں
 @id	ui.open_a_page_first	پہلے ایک صفحہ کھولیں
 @id	ui.open_a_page_first_then_drop_files_onto_it	پہلے ایک صفحہ کھولیں، پھر فائلیں اس پر ڈالیں۔
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	آخری صفحہ دکھاتے ہوئے NoteCraft بند ہو گیا تھا، اس لیے اسے دوبارہ نہیں کھولا گیا۔ دوبارہ کوشش کرنے کے لیے اسے اس کے سیکشن سے کھولیں۔
 @id	ui.open_attachment	منسلک فائل کھولیں
 @id	ui.open_every_level	ہر سطح کھولیں
 @id	ui.open_folder	فولڈر کھولیں

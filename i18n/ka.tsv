@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	ბლოკნოტის გახსნა
 @id	ui.open_a_page_first	ჯერ გახსენით გვერდი
 @id	ui.open_a_page_first_then_drop_files_onto_it	ჯერ გახსენით გვერდი, შემდეგ ჩააგდეთ მასზე ფაილები.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft დაიხურა ბოლო გვერდის ჩვენებისას, ამიტომ ის ხელახლა არ გაიხსნა. ხელახლა საცდელად გახსენით ის თავისი სექციიდან.
 @id	ui.open_attachment	დანართის გახსნა
 @id	ui.open_every_level	ყველა დონის გაშლა
 @id	ui.open_folder	საქაღალდის გახსნა

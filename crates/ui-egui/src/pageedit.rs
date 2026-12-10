@@ -4008,8 +4008,12 @@ pub fn pasted_blocks(p: Pasted) -> Vec<Block> {
     match p {
         Pasted::Inline => Vec::new(),
         // The same path an HTML page takes when it is opened, so a pasted table keeps its
-        // cells and a pasted sentence keeps its bold and its links.
-        Pasted::Markup(html) => notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&html)),
+        // cells and a pasted sentence keeps its bold and its links. Other programs' HTML is
+        // cleaned first: browsers, Word and OneNote write emphasis, sizes, colours and lists
+        // as inline styles that the page reader does not take as they are.
+        Pasted::Markup(html) => {
+            notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&notecraft_formats::pasted_html::clean(&html)))
+        }
         Pasted::Paragraphs(lines) => lines.into_iter().map(|l| Block::Paragraph(parse_inline(&l), Vec::new())).collect(),
         Pasted::Table(mut rows) => {
             if rows.is_empty() {

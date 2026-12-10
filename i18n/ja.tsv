@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	ノートブックを開く
 @id	ui.open_a_page_first	まずページを開いてください
 @id	ui.open_a_page_first_then_drop_files_onto_it	まずページを開き、その後ファイルをドロップしてください。
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	前回、最後のページを表示中に NoteCraft が終了したため、そのページは再度開かれませんでした。もう一度試すには、セクションから開いてください。
 @id	ui.open_attachment	添付ファイルを開く
 @id	ui.open_every_level	すべてのレベルを開く
 @id	ui.open_folder	フォルダを開く

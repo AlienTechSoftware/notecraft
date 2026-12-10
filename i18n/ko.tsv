@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	노트북 열기
 @id	ui.open_a_page_first	먼저 페이지를 여십시오
 @id	ui.open_a_page_first_then_drop_files_onto_it	먼저 페이지를 연 후 파일을 드롭하십시오.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	마지막 페이지를 표시하는 중에 NoteCraft가 종료되어 해당 페이지를 다시 열지 않았습니다. 다시 시도하려면 섹션에서 여세요.
 @id	ui.open_attachment	첨부 파일 열기
 @id	ui.open_every_level	모든 수준 열기
 @id	ui.open_folder	폴더 열기

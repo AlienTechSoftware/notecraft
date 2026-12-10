@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	Abrir un cuaderno
 @id	ui.open_a_page_first	Abre primero una página
 @id	ui.open_a_page_first_then_drop_files_onto_it	Abre primero una página, luego arrastra archivos sobre ella.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft se cerró mientras mostraba la última página, así que no se volvió a abrir. Ábrela desde su sección para intentarlo de nuevo.
 @id	ui.open_attachment	Abrir archivo adjunto
 @id	ui.open_every_level	Abrir todos los niveles
 @id	ui.open_folder	Abrir carpeta

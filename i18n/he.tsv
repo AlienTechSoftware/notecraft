@@ -821,6 +821,7 @@
 @id	ui.open_a_notebook	פתח מחברת
 @id	ui.open_a_page_first	פתח דף תחילה
 @id	ui.open_a_page_first_then_drop_files_onto_it	פתח דף תחילה, ואז גרור קבצים אליו.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft נסגר בזמן הצגת הדף האחרון, ולכן הוא לא נפתח שוב. פתחו אותו מהמקטע שלו כדי לנסות שוב.
 @id	ui.open_attachment	פתח קובץ מצורף
 @id	ui.open_every_level	פתח כל רמה
 @id	ui.open_folder	פתח תיקיה
