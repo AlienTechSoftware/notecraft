@@ -412,7 +412,8 @@ pub(crate) fn modal_title_bar(ui: &mut Ui, tokens: &Tokens, title: &str) -> bool
 /// not reach the page underneath. Returns the backdrop's layer: the dialog's window keeps itself
 /// above it with [`stay_above`].
 pub(crate) fn modal_backdrop(ctx: &egui::Context, id: &str) -> egui::LayerId {
-    ctx.data_mut(|d| d.insert_temp(modal_open_id(), true));
+    let modal_id = modal_open_id(ctx.viewport_id());
+    ctx.data_mut(|d| d.insert_temp(modal_id, true));
     let screen = ctx.viewport_rect();
     egui::Area::new(egui::Id::new(id))
         .order(egui::Order::Foreground)
@@ -425,14 +426,29 @@ pub(crate) fn modal_backdrop(ctx: &egui::Context, id: &str) -> egui::LayerId {
         .layer_id
 }
 
-fn modal_open_id() -> egui::Id {
-    egui::Id::new("modal-backdrop-open")
+fn modal_open_id(viewport: egui::ViewportId) -> egui::Id {
+    egui::Id::new(("modal-backdrop-open", viewport))
+}
+
+#[cfg(test)]
+#[test]
+fn modal_open_flags_are_independent_by_viewport() {
+    let ctx = egui::Context::default();
+    let first = modal_open_id(egui::ViewportId::ROOT);
+    let other = modal_open_id(egui::ViewportId::from_hash_of("other-modal-window"));
+    ctx.data_mut(|data| {
+        data.insert_temp(first, true);
+        assert_eq!(data.get_temp::<bool>(other), None);
+        data.remove::<bool>(other);
+        assert_eq!(data.get_temp::<bool>(first), Some(true));
+    });
 }
 
 /// True while a modal dialog is open. Page controls read it, so they stay out of the way of the
 /// dialog (the dimmed page must not show a menu above it).
 pub(crate) fn modal_open(ctx: &egui::Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(modal_open_id())).unwrap_or(false)
+    let modal_id = modal_open_id(ctx.viewport_id());
+    ctx.data(|d| d.get_temp::<bool>(modal_id)).unwrap_or(false)
 }
 
 /// Keeps a modal dialog's window directly above its backdrop. Both are foreground areas, and egui
@@ -16346,7 +16362,8 @@ impl NoteCraftApp {
 
     fn dialogs(&mut self, ctx: &Context) {
         // Each frame's modals set the flag again; the page drawn next frame reads it.
-        ctx.data_mut(|d| d.remove::<bool>(modal_open_id()));
+        let modal_id = modal_open_id(ctx.viewport_id());
+        ctx.data_mut(|d| d.remove::<bool>(modal_id));
         // The update card may ask the app to close for an installed update. It is asked only
         // when no page has unsaved work: the close below then goes through the normal close
         // path, which saves the page first.
