@@ -56,6 +56,9 @@ class InkLayer(page: InkPage, val editable: Boolean) {
         remember(strokes.toList())
         edit()
         revision++
+        // Any other change during a rub (a stroke the pen finished just then) is its own step;
+        // what the rub takes after it is another.
+        rubStep = false
     }
 
     private fun remember(before: List<InkStroke>) {
@@ -64,10 +67,14 @@ class InkLayer(page: InkPage, val editable: Boolean) {
         redo.clear()
     }
 
-    /** The strokes as one rub of the eraser found them: the whole rub is one step to undo. */
-    private var beforeRub: List<InkStroke>? = null
-    fun startRub() { beforeRub = strokes.toList() }
-    fun endRub() { beforeRub = null }
+    /**
+     * One rub of the eraser is one step to undo, remembered at its first hit with the strokes as
+     * they are then; a rub that takes nothing leaves no step.
+     */
+    private var rubbing = false
+    private var rubStep = false
+    fun startRub() { rubbing = true; rubStep = false }
+    fun endRub() { rubbing = false; rubStep = false }
 
     fun add(stroke: InkStroke) = change { strokes.add(stroke) }
 
@@ -121,6 +128,9 @@ class InkLayer(page: InkPage, val editable: Boolean) {
 
     fun dragBy(by: Offset) { dragging += by }
 
+    /** A drag let go of without moving anything (it turned into a pinch). */
+    fun cancelDrag() { dragging = Offset.Zero }
+
     /** The chosen strokes let go where they were dragged: one step to undo. */
     fun dropChosen() {
         val by = dragging
@@ -145,15 +155,19 @@ class InkLayer(page: InkPage, val editable: Boolean) {
     }
 
     /** The stroke eraser: takes away every stroke within [radius] of the point. True when one went. */
-    fun eraseAt(x: Float, y: Float, radius: Float): Boolean {
-        val hit = strokes.filter { it.touches(x, y, radius) }
+    fun eraseAt(x: Float, y: Float, radius: Float): Boolean = eraseAlong(x, y, x, y, radius)
+
+    /** The stroke eraser moved from ([x0], [y0]) to ([x1], [y1]): every stroke it passed within [radius] of goes. */
+    fun eraseAlong(x0: Float, y0: Float, x1: Float, y1: Float, radius: Float): Boolean {
+        val hit = strokes.filter { it.touches(x0, y0, x1, y1, radius) }
         if (hit.isEmpty()) return false
-        val before = beforeRub
-        if (before == null) {
+        if (!rubbing) {
             change { strokes.removeAll(hit.toSet()) }
         } else {
-            // Strokes only go during a rub, so the first to go is the step to remember.
-            if (strokes.size == before.size) remember(before)
+            if (!rubStep) {
+                remember(strokes.toList())
+                rubStep = true
+            }
             strokes.removeAll(hit.toSet())
             revision++
         }
@@ -162,6 +176,7 @@ class InkLayer(page: InkPage, val editable: Boolean) {
 
     fun undo() {
         clearChosen()
+        rubStep = false
         val before = undo.removeLastOrNull() ?: return
         redo.addLast(strokes.toList())
         strokes.clear(); strokes.addAll(before)
@@ -170,6 +185,7 @@ class InkLayer(page: InkPage, val editable: Boolean) {
 
     fun redo() {
         clearChosen()
+        rubStep = false
         val after = redo.removeLastOrNull() ?: return
         undo.addLast(strokes.toList())
         strokes.clear(); strokes.addAll(after)
