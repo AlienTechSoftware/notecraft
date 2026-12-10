@@ -43,6 +43,6 @@ class QuickNoteTest {
         val line = ed.startBody(task = true)
         assertEquals(1, line)
         assertEquals(false, ed.blocks[1].task)
-        assertEquals("the date stays as it was", "paragraph", ed.blocks[0].kind)
+        assertEquals("the date stays as it was", date, ed.blocks[0])
     }
 }

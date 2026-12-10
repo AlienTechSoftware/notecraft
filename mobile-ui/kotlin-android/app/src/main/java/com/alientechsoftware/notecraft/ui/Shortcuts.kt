@@ -22,7 +22,8 @@ fun pinToHome(context: Context, node: TreeNode): Boolean {
     val open = Intent(context, MainActivity::class.java)
         .setAction(Intent.ACTION_VIEW)
         .putExtra(EXTRA_OPEN, node.path)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        // The window already open takes it (onNewIntent), so the page on it is saved as it is left.
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val shortcut = ShortcutInfoCompat.Builder(context, "open:${node.path}")
         .setShortLabel(name.take(24))
         .setLongLabel(name.take(48))
