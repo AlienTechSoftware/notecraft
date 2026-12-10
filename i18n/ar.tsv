@@ -2325,3 +2325,22 @@
 @id	ui.stored_in_name	مخزّن في {name}
 @id	ui.cloud_notebooks_info	يُزامن الدفتر الموجود في مجلد سحابي (OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وiCloud Drive) بواسطة تطبيق مزوّد الخدمة. لا يرفع NoteCraft نفسه أي شيء أبدًا.
 @id	ui.new_notebook_goes_in_folder	يُنشأ الدفتر في {folder}.
+@id	ui.options_general	عام
+@id	ui.options_pages	الصفحات
+@id	ui.options_pen_and_input	القلم والإدخال
+@id	ui.options_notebooks	الدفاتر
+@id	ui.options_updates	التحديثات
+@id	ui.options_privacy	الخصوصية والتشخيص
+@id	ui.options_reset	إعادة التعيين
+@id	ui.language_and_region	اللغة والمنطقة
+@id	ui.display	العرض
+@id	ui.ribbon	الشريط
+@id	ui.page_layout	تخطيط الصفحة
+@id	ui.options_new_pages	صفحات جديدة
+@id	ui.pen_and_touch	القلم واللمس
+@id	ui.switch_on	تشغيل
+@id	ui.switch_off	إيقاف
+@id	ui.file_info	معلومات
+@id	ui.file_share	مشاركة
+@id	ui.file_export	تصدير
+@id	ui.file_about	حول
