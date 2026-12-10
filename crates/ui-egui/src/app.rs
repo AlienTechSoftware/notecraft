@@ -183,6 +183,7 @@ const CENTRE_PAGE_KEY: &str = "centre_page";
 const PAGE_EDGE_PADDING: f32 = 8.0;
 const FIT_DATE_BOX_KEY: &str = "fit_date_box";
 const OUTLINE_NEW_BOXES_KEY: &str = "outline_new_boxes";
+const SHOW_CONTAINERS_KEY: &str = "show_containers";
 const BODY_FONT_KEY: &str = "new_page_body_font";
 const BODY_SIZE_KEY: &str = "new_page_body_size";
 
@@ -194,6 +195,7 @@ fn page_prefs_in(settings: &notecraft_store::Settings) -> backstage::PagePrefs {
         centre_page: read(CENTRE_PAGE_KEY, default.centre_page),
         fit_date_box: read(FIT_DATE_BOX_KEY, default.fit_date_box),
         outline_new_boxes: read(OUTLINE_NEW_BOXES_KEY, default.outline_new_boxes),
+        show_containers: read(SHOW_CONTAINERS_KEY, default.show_containers),
         body_font: settings.get(BODY_FONT_KEY).map_or(default.body_font, |v| backstage::BodyFont::from_key(&v)),
         body_size: settings
             .get(BODY_SIZE_KEY)
@@ -2247,6 +2249,9 @@ pub struct NoteCraftApp {
     stylus: crate::stylus::Stylus,
     /// Where the page's words were drawn last frame, which is where its ink goes.
     page_rect: Option<egui::Rect>,
+    /// Where the notebooks list and the page list were drawn last frame: a finger there taps,
+    /// scrolls and opens a row's menu with a long press (issue #792).
+    list_rects: Vec<egui::Rect>,
     /// The canvas translation in screen points. It is UI state, so it never changes page data.
     canvas_pan: egui::Vec2,
     /// A page asked for whose files were still being read when it was (see [`fetch_page_files`]):
@@ -2637,6 +2642,7 @@ impl NoteCraftApp {
             ribbon_tab: "Home".to_string(),
             stylus: crate::stylus::Stylus::default(),
             page_rect: None,
+            list_rects: Vec::new(),
             canvas_pan: egui::Vec2::ZERO,
             opening: None,
             fetched: None,
@@ -3756,6 +3762,8 @@ impl NoteCraftApp {
         let unobscured = |at| ctx.layer_id_at(at).is_none_or(|layer| layer.order < egui::Order::Foreground);
         let on_page = |at| page.is_some_and(|page| page.contains(at)) && unobscured(at);
         let on_text = |at| type_tap && self.ink_text_targets.iter().any(|rect| rect.contains(at));
+        let on_list =
+            |at| self.dialog.is_none() && self.backstage.is_none() && self.list_rects.iter().any(|rect| rect.contains(at)) && unobscured(at);
         // A stylus held still opens the page's menu only where a pen on the page does not draw (#714).
         self.touch.pen_menu = page.is_some()
             && (matches!(self.pointer, ribbon::Pointer::Pick | ribbon::Pointer::Pan)
@@ -3766,6 +3774,8 @@ impl NoteCraftApp {
                 (drag, on_text(at))
             } else if file && unobscured(at) && backstage::scrolls_at(ctx, at) {
                 (crate::touch::Drag::PanOrClick, false)
+            } else if on_list(at) {
+                (crate::touch::Drag::List, false)
             } else {
                 (crate::touch::Drag::Pointer, false)
             }
@@ -7548,6 +7558,7 @@ impl NoteCraftApp {
                     let saved = self.session.settings.set(CENTRE_PAGE_KEY, flag(prefs.centre_page)).and_then(|()| {
                         self.session.settings.set(FIT_DATE_BOX_KEY, flag(prefs.fit_date_box))?;
                         self.session.settings.set(OUTLINE_NEW_BOXES_KEY, flag(prefs.outline_new_boxes))?;
+                        self.session.settings.set(SHOW_CONTAINERS_KEY, flag(prefs.show_containers))?;
                         self.session.settings.set(BODY_FONT_KEY, prefs.body_font.key())?;
                         self.session.settings.set(BODY_SIZE_KEY, &prefs.body_size.to_string())
                     });
@@ -14571,6 +14582,7 @@ impl NoteCraftApp {
     }
 
     fn side_panel(&mut self, ui: &mut Ui) {
+        self.list_rects.clear();
         // Full page view: the notebooks step aside until the user asks for them again.
         if self.full_page && self.editor.is_some() {
             return;
@@ -14599,7 +14611,7 @@ impl NoteCraftApp {
         } else {
             egui::Panel::left("tree").resizable(true).show_separator_line(true).default_size(300.0).size_range(200.0..=700.0)
         };
-        panel.show(ui, |ui| {
+        let shown = panel.show(ui, |ui| {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 // In the one-tree layout the same button splits the panel and hides the
@@ -14621,6 +14633,7 @@ impl NoteCraftApp {
                     self.open.clear();
                 }
                 self.new_section_button(ui, &mut acts);
+                self.new_page_button(ui, &mut acts);
             });
             self.active_notebook_label(ui);
             ui.add_space(2.0);
@@ -14642,6 +14655,7 @@ impl NoteCraftApp {
                 self.empty_space_menu(ui, None, &mut acts);
             });
         });
+        self.list_rects.push(shown.response.rect);
         if split_now {
             self.split_panes = true;
             self.organisers = false;
@@ -14809,6 +14823,36 @@ impl NoteCraftApp {
         }
     }
 
+    /// The section a new page from the notebooks list goes in: the chosen one, or the one the
+    /// chosen or open page is in (issue #795). None when nothing in a section is chosen.
+    fn new_page_parent(&self) -> Option<PathBuf> {
+        // From the tree the window holds, not the folders, as `new_section_parent` reads it.
+        let mut at = self.selected.clone().or_else(|| self.editor.as_ref().map(|e| e.dir.clone()));
+        while let Some(path) = at {
+            match self.kind_in_tree(&path)? {
+                NodeKind::Section => return Some(path),
+                NodeKind::Page => at = path.parent().map(Path::to_path_buf),
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    /// A plain "+ New page" button beside "+ New section" (issue #795). The one-tree list has no
+    /// page list with its Add page row, and a phone-width window shows only this list, so without
+    /// it a page could be added only from the right-click menu, which a finger reaches by a long
+    /// press at best.
+    fn new_page_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let target = self.new_page_parent();
+        let button = egui::Button::new(crate::tl_id!("ui.new_page_button")).stroke(egui::Stroke::new(1.0, self.tokens.container_border));
+        let resp = ui.add_enabled(target.is_some(), button).on_hover_text(crate::tl_id!("ui.a_new_page_in_this_section"));
+        if resp.clicked()
+            && let Some(section) = target
+        {
+            acts.push(Act::NewPage(section));
+        }
+    }
+
     /// Add page (issue #366): one full-width row across the top of the page list, with a plus
     /// and the words, about 32 points tall, marked with the section's colour. The whole row is
     /// one target, so the plus, the words and the far edge all add the same page.
@@ -14877,7 +14921,7 @@ impl NoteCraftApp {
             } else {
                 egui::Panel::left("organisers").resizable(true).show_separator_line(true).default_size(240.0).size_range(160.0..=520.0)
             };
-            panel.show(ui, |ui| {
+            let shown = panel.show(ui, |ui| {
                 ui.add_space(4.0);
                 // The three-bar button sits at the top left of the notebooks, where
                 // OneNote keeps it, and hides this column.
@@ -14913,6 +14957,7 @@ impl NoteCraftApp {
                     self.empty_space_menu(ui, None, acts);
                 });
             });
+            self.list_rects.push(shown.response.rect);
         }
         let section = self.current_section(self.session.tree()).map(|n| (n.path.clone(), n.info.title.clone(), n.children.clone(), n.info.color));
         // A locked section has no pages to list or add to (issue #523).
@@ -14927,7 +14972,7 @@ impl NoteCraftApp {
             }
             (true, None) => egui::Panel::right("pages-right").resizable(true).show_separator_line(true).default_size(230.0).size_range(150.0..=520.0),
         };
-        panel.show(ui, |ui| {
+        let shown = panel.show(ui, |ui| {
             ui.add_space(4.0);
             match &section {
                 Some((path, title, pages, colour)) => {
@@ -14995,6 +15040,7 @@ impl NoteCraftApp {
                 }
             }
         });
+        self.list_rects.push(shown.response.rect);
         if toggle {
             self.organisers = !self.organisers;
         }
@@ -19395,6 +19441,7 @@ impl NoteCraftApp {
                 "centrePage": self.page_prefs.centre_page,
                 "fitDateBox": self.page_prefs.fit_date_box,
                 "outlineNewBoxes": self.page_prefs.outline_new_boxes,
+                "showContainers": self.page_prefs.show_containers,
             },
             // The paper behind the pages, as the View tab's gallery sets it.
             "paper": self.paper_now().id(),

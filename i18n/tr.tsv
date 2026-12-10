@@ -548,6 +548,7 @@
 @id	ui.new_notebook_2	Yeni not defteri...
 @id	ui.new_page	Yeni sayfa
 @id	ui.new_section_button	+ Yeni bölüm
+@id	ui.new_page_button	+ Yeni sayfa
 @id	ui.new_page_2	Yeni sayfa...
 @id	ui.new_page_cmd_n	Yeni Sayfa (Cmd+N)
 @id	ui.new_page_ctrl_n	Yeni Sayfa (Ctrl+N)
@@ -1320,6 +1321,8 @@
 @id	ui.fit_the_date_box_tip	Yeni bir sayfanın tarih kutusu, yirmi boş satır tutmak yerine diğer kutular gibi yalnızca tarihi kadar yüksek olur. Başka bir kutu başlatmak için altına tıklayın.
 @id	ui.outline_new_boxes	Yeni kutuların çerçevesini göster
 @id	ui.outline_new_boxes_tip	Kâğıda tıklamak yeni kutunun kenarlarını ve tutamacını hemen gösterir. Bir şey yazana kadar yalnızca imleci görmek için bunu kapatın.
+@id	ui.show_note_containers	Sayfalarda not kapsayıcılarını göster
+@id	ui.show_note_containers_tip	İşaretçi veya imleç bir kutunun içindeyken kutu kenarlarını ve taşıma çubuğunu gösterir. Yalnızca metni kâğıttaki gibi görmek için bunu kapatın.
 @id	ui.scratch_out_on	Mürekkebin üzerine yapılan karalama artık onu siler.
 @id	ui.scratch_out_off	Karalama artık diğerleri gibi normal mürekkeptir.
 @id	ui.change_page_date	Tarih ve saati değiştir…

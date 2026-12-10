@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	新しいノートブック...
 @id	ui.new_page	新しいページ
 @id	ui.new_section_button	+ 新しいセクション
+@id	ui.new_page_button	+ 新しいページ
 @id	ui.new_page_2	新しいページ...
 @id	ui.new_page_cmd_n	新しいページ (Cmd+N)
 @id	ui.new_page_ctrl_n	新しいページ (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	新しいページの日付ボックスを、20 行分の空白を確保する代わりに、他のボックスと同様に日付の高さに合わせます。その下をクリックすると別のボックスを開始できます。
 @id	ui.outline_new_boxes	新しいボックスの枠線を表示
 @id	ui.outline_new_boxes_tip	用紙をクリックすると、新しいボックスの枠とハンドルがすぐに表示されます。オフにすると、何か書き込むまでカーソルだけが表示されます。
+@id	ui.show_note_containers	ページにノート コンテナーを表示
+@id	ui.show_note_containers_tip	ポインターまたはカーソルがボックス内にあるとき、ボックスの枠と移動用のバーを表示します。オフにすると、紙のように文字だけが表示されます。
 @id	ui.scratch_out_on	インクの上で書きなぐると、そのインクが消去されるようになりました。
 @id	ui.scratch_out_off	書きなぐりは、他のインクと同じように扱われるようになりました。
 @id	ui.change_page_date	日付と時刻を変更…
