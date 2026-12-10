@@ -364,8 +364,9 @@ The GitHub workflow keeps the expensive checks separate so failures identify the
 phase. Rust jobs set `CARGO_BUILD_JOBS=2` and reduce dev/test debug information to lower linker
 memory and disk pressure. Heavy jobs print CPU count, memory, and disk capacity before building.
 The test job may retry only errors that identify runner infrastructure pressure (`No space left
-on device`, linker I/O failure, `Bus error`, or signal 7); ordinary compiler and test failures are
-never retried.
+on device`, linker I/O failure, `Bus error`, or signal 7 on Linux; on macOS, `hdiutil: attach
+failed - Resource temporarily unavailable` when the disk-image install test is the only failure,
+issue #839); ordinary compiler and test failures are never retried.
 
 Coverage remains visible on pull requests so developers can think about coverage before merge;
 its warning-only result must not block merging. Do not select a larger runner unless the
