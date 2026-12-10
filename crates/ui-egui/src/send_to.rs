@@ -298,7 +298,9 @@ fn take(inbox: &Path, file: &Path) -> Option<PathBuf> {
 fn claim_inbox(inbox: &Path) -> std::io::Result<Option<std::fs::File>> {
     // Keep the lock file in place so every process locks the same file. The OS releases the
     // lock when its owner exits, including an unexpected exit.
-    let lock = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(inbox.join(".watcher.lock"))?;
+    let state = inbox.join(".watcher");
+    std::fs::create_dir_all(&state)?;
+    let lock = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(state.join("owner.lock"))?;
     match lock.try_lock() {
         Ok(()) => {
             put_back(inbox);
@@ -486,6 +488,10 @@ mod tests {
         let claimed = take(t.path(), &original).expect("claim print");
         assert!(claim_inbox(t.path()).expect("check ownership").is_none());
         assert!(claimed.is_file() && !original.exists(), "starting another watcher must not move an active claim");
+        assert!(
+            std::fs::read_dir(t.path()).expect("inbox").flatten().all(|entry| !entry.path().is_file()),
+            "internal watcher state must not appear as a top-level print"
+        );
 
         drop(owner);
         let _successor = claim_inbox(t.path()).expect("open ownership").expect("successor");
