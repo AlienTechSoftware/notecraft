@@ -15,7 +15,7 @@
 @id	ui.a_column_right_of_the_caret_s	הוספת עמודה מימין לעמודה שבה נמצא סמן הכתיבה
 @id	ui.a_copy_goes_into_this_page_s_folder_so_the_notebook_5f331e4138	העתקה תישמר בתיקיית הדף, כך שהמחברת תוכל לשאת אותה לכל מקום.
 @id	ui.a_direction_goes_on_a_paragraph_of_text	כיוון מופיע על פסקה של טקסט
-@id	ui.a_file_copied_in_or_linked_where_it_is	קובץ: הועתק פנימה או מקושר למיקומו
+@id	ui.a_file_copied_in_or_linked_where_it_is	קובץ: העתקה פנימה או קישור למיקומו הקיים
 @id	ui.a_link	קישור
 @id	ui.a_link_to_a_page_or_an_address	קישור לדף או לכתובת
 @id	ui.a_link_to_paste_into_another_page	קישור להדבקה בדף אחר
@@ -37,7 +37,7 @@
 @id	ui.accent_accent	גוון: {accent}
 @id	ui.accept	קבל
 @id	ui.add	הוסף
-@id	ui.add_a_blank_paragraph_at_the_caret	הוסף פסקה ריקה במיקום העכבר
+@id	ui.add_a_blank_paragraph_at_the_caret	הוסף פסקה ריקה במיקום סמן הכתיבה
 @id	ui.add_a_page_here	הוסף דף כאן
 @id	ui.add_a_sub_page	הוסף תת-דף
 @id	ui.add_another_tool	הוסף עוד {tool}
@@ -64,9 +64,9 @@
 @id	ui.application_preferences	הגדרות אפליקציה
 @id	ui.arrow	חץ
 @id	ui.attach_the_file	צרף את הקובץ
-@id	ui.attachment_icon_missing	אייקון הצרופים חסר
-@id	ui.attachment_not_linked	הצרוף לא מקושר
-@id	ui.attachment_recovery	החזרת קבצים מצורפים
+@id	ui.attachment_icon_missing	סמל הקובץ המצורף חסר
+@id	ui.attachment_not_linked	הקובץ המצורף אינו מקושר
+@id	ui.attachment_recovery	שחזור קבצים מצורפים
 @id	ui.authors	מחברים
 @id	ui.auto	אוטומטי
 @id	ui.automatic_system_language	אוטומטי (שפת המערכת)
@@ -179,7 +179,7 @@
 @id	ui.underline	קו תחתון
 @id	ui.subscript	כתב תחתי
 @id	ui.superscript	כתב עילי
-@id	ui.inline_mark_whole_line	עיצוב זה עדיין אינו זמין עבור הבחירה או מיקום הסמן הנוכחיים. בחרו שורה שלמה במקום זאת.
+@id	ui.inline_mark_whole_line	עיצוב זה עדיין אינו זמין עבור הבחירה או מיקום סמן הכתיבה הנוכחיים. בחרו שורה שלמה במקום זאת.
 @id	ui.fonts_unavailable	לא ניתן היה לטעון את הגופנים האלה; מוצגים גופנים חלופיים: {fonts}
 @id	ui.untitled_page	דף ללא כותרת
 @id	ui.place_separator	›
@@ -281,7 +281,7 @@
 @id	ui.choose_a_pdf_or_office_document_to_print_out	בחירת מסמך PDF או Office להדפסה
 @id	ui.choose_a_picture	בחירת תמונה
 @id	ui.choose_a_section_to_see_its_pages	יש לבחור מקטע כדי להציג את הדפים שבו.
-@id	ui.choose_a_symbol_to_insert_at_the_caret	בחירת סמל להכנסה בנקודת ההזנה
+@id	ui.choose_a_symbol_to_insert_at_the_caret	בחירת סמל להוספה במיקום סמן הכתיבה
 @id	ui.choose_how_to_insert_a_picture	בחירת אופן הכנסת תמונה
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	בחירת מה NoteCraft מקליט מקומית. אין העלאה אוטומטית.
 @id	ui.chosen_for_this_page	נבחר עבור דף זה
@@ -332,7 +332,7 @@
 @id	ui.could_not_import_the_notebook_error	לא ניתן לייבא את המחברת: {error}
 @id	ui.could_not_open_the_containing_folder_error	לא ניתן לפתוח את התיקייה המכילה: {error}
 @id	ui.could_not_open_the_file_error	לא ניתן לפתוח את הקובץ: {error}
-@id	ui.could_not_repair_the_icon_for_name_error	לא ניתן לתקן את האייקון עבור {name}: {error}
+@id	ui.could_not_repair_the_icon_for_name_error	לא ניתן לתקן את הסמל של {name}: {error}
 @id	ui.could_not_reset_app_preferences_error	לא ניתן לאפס את הגדרות האפליקציה: {error}
 @id	ui.could_not_restore_the_link_for_name_error	לא ניתן לשחזר את הקישור עבור {name}: {error}
 @id	ui.could_not_save_the_interface_language_error	לא ניתן לשמור את שפת הממשק: {error}
@@ -536,8 +536,8 @@
 @id	ui.diamond	יהלום
 @id	ui.direction_from_the_words	כיוון מהמילים
 @id	ui.discovering_sections	מגלה מקטעים…
-@id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	אל תתריע שוב על בעיות צירוף דומות בהפעלה זו
-@id	ui.do_not_warn_about_similar_missing_icons_again_this_session	אל תתריע שוב על אייקונים חסרים דומים בהפעלה זו
+@id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	אין להציג עוד אזהרות על בעיות דומות בקבצים מצורפים בהפעלה זו
+@id	ui.do_not_warn_about_similar_missing_icons_again_this_session	אין להציג עוד אזהרות על סמלים חסרים דומים בהפעלה זו
 @id	ui.do_not_warn_again_for_this_file_type_this_session	אל תתריע שוב עבור סוג קובץ זה בהפעלה זו
 @id	ui.dock_to_desktop	עגן לשולחן העבודה
 @id	ui.don_t_show_this_again_in_this_session	אל תציג שוב בהפעלה זו
@@ -571,7 +571,7 @@
 @id	ui.eyedropper	מכשיר מציצת צבע
 @id	ui.eyedropper_not_built	מכשיר מציצת הצבע עדיין לא בנוי
 @id	ui.file	קובץ
-@id	ui.file_attachment_2	קובץ \nצרופה
+@id	ui.file_attachment_2	צירוף\nקובץ
 @id	ui.file_options	אפשרויות קובץ
 @id	ui.file_printout_2	תדפיס\nקובץ
 @id	ui.files	קבצים
@@ -591,7 +591,7 @@
 @id	ui.pick_the_words_to_give_that_formatting	בחרו את המילים שיקבלו את העיצוב הזה
 @id	ui.format_painter_keeps_painting_until_escape	מברשת העיצוב ממשיכה לפעול עד הקשה על Escape
 @id	ui.format_painter_put_down	מברשת העיצוב כובתה
-@id	ui.format_painter_tip	העתק את העיצוב שבמיקום הסמן אל המילים הבאות שתבחרו. לחצו פעמיים כדי להמשיך להחיל עיצוב עד הקשה על Escape.
+@id	ui.format_painter_tip	העתק את העיצוב שבמיקום סמן הכתיבה אל המילים הבאות שתבחרו. לחצו פעמיים כדי להמשיך להחיל עיצוב עד הקשה על Escape.
 @id	ui.forward	קדימה
 @id	ui.forward_to_the_page_after_alt_right	מעבר לדף הבא (Alt+Right)
 @id	ui.fountain_pen	עט נובע
@@ -616,8 +616,8 @@
 @id	ui.snap_to_grid	הצמד לרשת
 @id	ui.sort_ascending_2	מיין\nבסדר עולה
 @id	ui.sort_descending_2	מיין\nבסדר יורד
-@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	מיין את השורות לפי העמודה שבה נמצא הסמן, מ-א' עד ת' ומ-1 עד 9. שורת הכותרת נשארת למעלה.
-@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	מיין את השורות לפי העמודה שבה נמצא הסמן, מ-ת' עד א' ומ-9 עד 1. שורת הכותרת נשארת למעלה.
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	מיין את השורות לפי העמודה שבה נמצא סמן הכתיבה, מ-א' עד ת' ומ-1 עד 9. שורת הכותרת נשארת למעלה.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	מיין את השורות לפי העמודה שבה נמצא סמן הכתיבה, מ-ת' עד א' ומ-9 עד 1. שורת הכותרת נשארת למעלה.
 @id	ui.the_rows_are_already_in_that_order	השורות כבר מסודרות בסדר הזה
 @id	ui.highlight	סימון
 @id	ui.highlighter	מסמן טקסט
@@ -685,9 +685,9 @@
 @id	ui.line	קו
 @id	ui.lines_or_squares_behind_the_page_as_on_paper	קווים או ריבועים מאחורי הדף, כמו על נייר
 @id	ui.link	קישור
-@id	ui.link_to_the_file_where_it_is	קישור לקובץ שבו הוא נמצא
+@id	ui.link_to_the_file_where_it_is	קישור לקובץ במיקומו הקיים
 @id	ui.link_to_title_copied	הקישור ל-"{title}" הועתק
-@id	ui.linked_name_where_it_is_the_file_was_not_copied	הוקשר {name} במקו; הקובץ לא הועתק
+@id	ui.linked_name_where_it_is_the_file_was_not_copied	נוצר קישור אל {name} במיקומו הקיים; הקובץ לא הועתק
 @id	ui.links	קישורים
 @id	ui.live_captions	כתוביות חיות
 @id	ui.local_collection_level	רמת אוסף מקומי
@@ -796,14 +796,14 @@
 @id	ui.notebooks_items_folder	{notebooks} · {items} | {folder}
 @id	ui.notebooks_you_open_will_appear_here	המחברות שתפתח תופענה כאן.
 @id	ui.notecraft	NoteCraft
-@id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft מצא קובץ מצורף שאינו מופיע בהפניה של הדף הזה:
-@id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft מצא קובץ מצורף ללא התמונה שנוצרה עבורו:
+@id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft מצא קובץ מצורף שאין אליו קישור בדף זה:
+@id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft מצא קובץ מצורף שחסר לו הסמל שנוצר עבורו:
 @id	ui.notecraft_ruled	משובץ NoteCraft
 @id	ui.notecraft_squares	ריבועי NoteCraft
 @id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	הערות כתיקיות רגילות. פתח דף, או צור מחברת כדי להתחיל.
 @id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	אין כלל ב-{path}: הקישור מפנה לדף או קובץ שאינם קיימים
 @id	ui.nothing_here_can_show_this_kind_of_file	שום דבר כאן לא יכול להציג סוג קובע זה.
-@id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	לא הועתק כלל. הקישר ייקרע אם הקובץ יזוז.
+@id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	לא מתבצעת העתקה. הקישור יפסיק לפעול אם הקובץ יועבר.
 @id	ui.nothing_to_redo	אין מה לבצע מחדש
 @id	ui.nothing_to_undo	אין מה לבטל
 @id	ui.numbering	מספור
@@ -895,7 +895,7 @@
 @id	ui.purple	סגול
 @id	ui.put_a_sheet_to_draw_on_into_the_page	הוסף דף ציור לדף
 @id	ui.put_another_tool_on_the_rack	הוסף כלי נוסף למדף
-@id	ui.put_the_pointer_back_to_the_words_and_the_caret	החזר את הסמן למילים ולסמן הכתיבה
+@id	ui.put_the_pointer_back_to_the_words_and_the_caret	החזר את המצביע למצב כתיבה, כדי למקם את סמן הכתיבה בטקסט
 @id	ui.put_what_the_spreadsheet_holds_back_into_this_table	החזר את תוכן גיליון העבודה לטבלה זו
 @id	ui.question	שאלה
 @id	ui.quote_2	ציטוט
@@ -926,7 +926,7 @@
 @id	ui.renamed	שם שונה
 @id	ui.rendered_svg_preview	תצוגה מקדימה של SVG שהודמה
 @id	ui.repair_icon	תקן סמל
-@id	ui.repaired_the_attachment_icon_for_name	תוקן סמל הקובץ הצמוד עבור {name}
+@id	ui.repaired_the_attachment_icon_for_name	תוקן סמל הקובץ המצורף עבור {name}
 @id	ui.replay	הפעל מחדש
 @id	ui.reset_app_preferences	אפס הגדרות אפליקציה
 @id	ui.reset_app_preferences_2	אפס הגדרות אפליקציה…
@@ -939,7 +939,7 @@
 @id	ui.restored_to_the_original_location	שוחזר למיקום המקורי
 @id	ui.right_to_left	מימין לשמאל
 @id	ui.rounded	מעוגל
-@id	ui.rub_out_whatever_the_pointer_passes_over	מחק את כל מה שהסמן עובר עליו
+@id	ui.rub_out_whatever_the_pointer_passes_over	מחק את כל מה שכלי המחיקה עובר עליו
 @id	ui.rule_line_colour_not_built	צבע קווי רשת (לא בנוי)
 @id	ui.ruled	משורטט
 @id	ui.save_picture_as	שמור תמונה בשם...
@@ -1028,15 +1028,15 @@
 @id	ui.the_file_could_not_be_opened_error	לא ניתן לפתוח את הקובץ: {error}
 @id	ui.the_file_is_gone	הקובץ אינו קיים עוד
 @id	ui.the_file_is_removed_from_disk_undo_does_not_bring_a_file_back	הקובץ הוסר מהדיסק. פעולת ביטול לא תחזיר את הקובץ.
-@id	ui.the_file_is_safe_notecraft_can_append_a_link_to_it_a_c31b3d9716	הקובץ בטוח. NoteCraft יכול להוסיף קישור אליו בסוף הדף.
-@id	ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0	הקובץ לא צורף: פקודת ההצמדה החזירה תוצאה בלתי צפויה.
+@id	ui.the_file_is_safe_notecraft_can_append_a_link_to_it_a_c31b3d9716	הקובץ לא נפגע. NoteCraft יכול להוסיף קישור אליו בסוף הדף.
+@id	ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0	הקובץ לא צורף: פקודת צירוף הקובץ החזירה תוצאה בלתי צפויה.
 @id	ui.the_folder_could_not_be_opened_error	לא ניתן לפתוח את התיקייה: {error}
 @id	ui.the_format_is_set_when_the_page_is_created	הפורמט נקבע בעת יצירת הדף
 @id	ui.the_global_setting	ההגדרה הגלובלית
 @id	ui.the_last_tool_stays_on_the_rack	הכלי האחרון נשאר על הסרגל
 @id	ui.the_notebook_could_not_be_deleted_error	לא ניתן למחוק את המחברת: {error}
 @id	ui.the_notebook_or_section_setting	ההגדרה של המחברת או החלק
-@id	ui.the_original_file_is_still_safe_notecraft_can_regene_f10ded524a	הקובץ המקורי עדיין בטוח. NoteCraft יכול לייצר מחדש את האייקון לצדו.
+@id	ui.the_original_file_is_still_safe_notecraft_can_regene_f10ded524a	הקובץ המקורי לא נפגע. NoteCraft יכול ליצור מחדש את הסמל לצדו.
 @id	ui.the_page_beside_the_notebooks	הדף הסמוך למחברות
 @id	ui.the_page_is_colour	הדף הוא {colour}
 @id	ui.the_page_is_the_theme_s_own_colour	צבע הדף תואם את צבע הערכת הנושא
@@ -1198,7 +1198,7 @@
 @id	ui.table_size_limits	עמודות: 1 עד {columns}. שורות: 1 עד {rows}.
 @id	ui.delete_table_2	מחק\nטבלה
 @id	ui.take_the_whole_table_out	הסר את הטבלה כולה
-@id	ui.put_the_caret_in_a_table_first	מקמו תחילה את הסמן בטבלה
+@id	ui.put_the_caret_in_a_table_first	מקמו תחילה את סמן הכתיבה בטבלה
 @id	ui.deleted_the_table	הטבלה נמחקה
 @id	ui.align_left_ctrl_l	יישר לשמאל (Ctrl+L)
 @id	ui.center	מרכז
@@ -1258,7 +1258,7 @@
 @id	ui.could_not_open_the_notebooks_folder_error	לא ניתן לפתוח את תיקיית המחברות: {error}
 @id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	תוכנה אחרת שינתה את הדף הזה. טענו אותו מחדש ואז הכתיבו שוב.
 @id	voice.at_the_end_of_the_page_24302b0e	בסוף הדף
-@id	voice.at_your_cursor_e3b613bb	במיקום הסמן
+@id	voice.at_your_cursor_e3b613bb	במיקום סמן הכתיבה
 @id	voice.browse_c1b20f52	עיון…
 @id	voice.cannot_create_the_voice_cache_error_05777284	לא ניתן ליצור את מטמון הקול: {error}
 @id	voice.cannot_locate_the_local_settings_folder_6346b636	לא ניתן למצוא את תיקיית ההגדרות המקומית.
@@ -1269,8 +1269,8 @@
 @id	voice.cannot_save_dictation_settings_error_fa8703c7	לא ניתן לשמור את הגדרות ההכתבה: {error}
 @id	voice.check_your_setup_b61b421a	בדקו את ההגדרות
 @id	voice.chinese_15dc1886	סינית
-@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	בחרו מיקום סמן בתוך המילים של הפסקה, מחוץ לסימני עיצוב.
-@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	בחרו מיקום סמן מחוץ לסימני עיצוב.
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	בחרו מיקום לסמן הכתיבה בתוך המילים של הפסקה, מחוץ לסימני עיצוב.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	בחרו מיקום לסמן הכתיבה מחוץ לסימני עיצוב.
 @id	voice.choose_a_paragraph_before_inserting_3f802b0c	בחרו פסקה לפני ההוספה.
 @id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	בחרו פסקה ללא קוד מוטבע או משוואות לפני ההכתבה.
 @id	voice.choose_a_program_and_a_model_to_finish_82dc257d	בחרו תוכנה ומודל כדי לסיים.
@@ -1280,7 +1280,7 @@
 @id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	לחצו במקום שבו המילים צריכות להופיע ובחרו שוב "הוסף".
 @id	voice.detect_automatically_25a36033	זיהוי אוטומטי
 @id	voice.dictate_3eaff69c	הכתב
-@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	הכתב במיקום הסמן, או בסוף הדף
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	הכתב במיקום סמן הכתיבה, או בסוף הדף
 @id	voice.dictated_words_8c96e44a	מילים שהוכתבו
 @id	voice.dictation_2a7fe421	הכתבה
 @id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	ההכתבה תומכת כרגע בפסקאות, כותרות, ציטוטים וטקסט של רשימות.
@@ -1349,7 +1349,7 @@
 @id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	הטיוטה המוצגת אינה הגרסה שאושרה. בדקו אותה שוב לפני ההוספה.
 @id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	המיקרופון שולח שמע, אך הוא שקט. בדקו מתגי השתקה וודאו שנבחר המיקרופון הנכון.
 @id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	הדף השתנה בזמן שדיברתם. לחצו במקום שבו המילים צריכות להופיע ובחרו שוב "הוסף".
-@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	הדף או הסמן השתנו, ולכן המילים נוספו במקום שבו נמצא הסמן כעת. Ctrl+Z מבטל אותן.
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	הדף או מיקום סמן הכתיבה השתנו, ולכן המילים נוספו במיקום הנוכחי של סמן הכתיבה. Ctrl+Z מבטל את ההוספה.
 @id	voice.the_page_closed_fc708395	הדף נסגר.
 @id	voice.the_paragraph_closed_868b6d17	הפסקה נסגרה.
 @id	voice.the_recognizer_and_the_model_work_11e481ee	מזהה הדיבור והמודל פועלים.
@@ -1361,7 +1361,7 @@
 @id	voice.these_words_were_for_the_page_title_c7a50f95	המילים האלה נועדו לדף "{title}"
 @id	voice.these_words_were_for_the_page_title_choose_insert_27760264	המילים האלה נועדו לדף "{title}". בחרו "הוסף בדף זה" כדי להוסיף אותן כאן במקום זאת.
 @id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	המילים האלה יהפכו לתגית דף. ערכו את סימון התגית לפני ההוספה.
-@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	מיקום סמן זה אינו יכול לשמר את הטקסט הקיים. לחצו מתחת לדף כדי להוסיף את המילים בסופו במקום זאת.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	במיקום זה של סמן הכתיבה לא ניתן לשמר את הטקסט הקיים. לחצו מתחת לדף כדי להוסיף את המילים בסופו במקום זאת.
 @id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	פורמט דף זה עדיין אינו יכול לשמר את המילים האלה כלשונן. ערכו את הפיסוק בטיוטה, או העתיקו את הטיוטה לפני שתבטלו אותה.
 @id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	דף זה מיועד כאן לקריאה בלבד, ולכן ההכתבה אינה יכולה לכתוב בו.
 @id	voice.try_again_042c862e	נסה שוב
@@ -1369,8 +1369,8 @@
 @id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	מאיפה להשיג את whisper-cli ומודל
 @id	voice.your_system_3a1356ff	המערכת שלכם
 @id	voice.layout_would_shift	הוספה זו תזיז את פריסת הפסקה או הטבלה. הוסיפו שורה אחת, או לחצו מתחת לדף כדי להוסיף את המילים בסופו.
-@id	voice.target_changed_review_required	הדף או הסמן השתנו. בדקו את המילים ובחרו "הוסף" כדי להשתמש במיקום הנוכחי.
-@id	voice.multiline_needs_line_end	שורות מרובות דורשות שהסמן יהיה בסוף פסקה. עברו לשם, או לחצו מתחת לדף כדי להוסיף את המילים בסופו.
+@id	voice.target_changed_review_required	הדף או מיקום סמן הכתיבה השתנו. בדקו את המילים ובחרו "הוסף" כדי להשתמש במיקום הנוכחי.
+@id	voice.multiline_needs_line_end	כדי להוסיף כמה שורות, סמן הכתיבה צריך להיות בסוף פסקה. העבירו אותו לשם, או לחצו מתחת לדף כדי להוסיף את המילים בסופו.
 @id	ui.merge_cells	מזג\nתאים
 @id	ui.merge_cells_tip	הפוך את התאים שנבחרו לתא אחד. המילים שבהם נשמרות, לפי סדר הקריאה.
 @id	ui.split_cells	פצל\nתאים
@@ -1560,7 +1560,7 @@
 @id	ui.spelling_suggestions	הצעות:
 @id	ui.spelling_word_moved	המילה הזו השתנתה מאז שנבדקה; בדקו שוב
 @id	ui.thesaurus	אוצר מילים
-@id	ui.thesaurus_tip	מצא מילים אחרות למילה שבמיקום הסמן (Shift+F7)
+@id	ui.thesaurus_tip	מצא מילים אחרות למילה שבמיקום סמן הכתיבה (Shift+F7)
 @id	ui.thesaurus_close_tip	סגור את אוצר המילים
 @id	ui.thesaurus_found	{word}: {count} משמעויות
 @id	ui.thesaurus_how_to_add	שימו אוצר מילים של MyThes (th_*_v2.dat) עבור השפה בתיקיית המילונים שלכם.
@@ -1570,7 +1570,7 @@
 @id	ui.thesaurus_look_up_word	חפש את {word}
 @id	ui.thesaurus_none	אין במחשב זה אוצר מילים עבור {language}.
 @id	ui.thesaurus_nothing	לא נמצא דבר עבור {word}
-@id	ui.thesaurus_put_caret	מקמו את הסמן בתוך מילה, או כתבו מילה למעלה.
+@id	ui.thesaurus_put_caret	מקמו את סמן הכתיבה בתוך מילה, או כתבו מילה למעלה.
 @id	ui.thesaurus_unreadable	לא ניתן היה לקרוא את אוצר המילים: {why}
 @id	ui.thesaurus_word	מילה
 @id	transcribe.title	תמלול
@@ -1724,7 +1724,7 @@
 @id	ui.captions_clear	נקה
 @id	ui.captions_copy	העתק
 @id	ui.captions_insert	הוסף לדף
-@id	ui.captions_insert_tip	הוסף את הכתוביות לדף במיקום הסמן, כטקסט רגיל
+@id	ui.captions_insert_tip	הוסף את הכתוביות לדף במיקום סמן הכתיבה, כטקסט רגיל
 @id	ui.captions_scope	הכתוביות מגיעות מהמיקרופון בלבד: צלילים ש-NoteCraft או אפליקציות אחרות מנגנים אינם מתומללים. המילים מזוהות במחשב זה, לא על ידי שירות, ואינן נשמרות אלא אם תוסיפו אותן.
 @id	ui.captions_problem	הכתוביות נעצרו: {problem}
 @id	ui.captions_set_up_recognition	הגדר זיהוי דיבור…
@@ -2212,7 +2212,7 @@
 @id	ui.fit_the_date_box	התאם את תיבת התאריך
 @id	ui.fit_the_date_box_tip	תיבת התאריך של דף חדש גבוהה בדיוק כמו התאריך, כמו כל תיבה אחרת, במקום להכיל עשרים שורות ריקות. לחצו מתחתיה כדי להתחיל תיבה נוספת.
 @id	ui.outline_new_boxes	הצג מסגרת לתיבות חדשות
-@id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את הסמן עד שתכתבו משהו.
+@id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את סמן הכתיבה עד שתכתבו משהו.
 @id	ui.scratch_out_on	קשקוש מחיקה על דיו מוחק אותו כעת.
 @id	ui.scratch_out_off	קשקוש מחיקה הוא כעת דיו כמו כל דיו אחר.
 @id	ui.change_page_date	שנה תאריך ושעה…
