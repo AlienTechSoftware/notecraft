@@ -4,7 +4,7 @@
 Description=Watch the NoteCraft print folder
 
 [Path]
-PathChanged=%h/.config/notecraft/send-to-notecraft
+PathChanged=%E/notecraft/send-to-notecraft
 MakeDirectory=yes
 Unit=notecraft-print.service
 

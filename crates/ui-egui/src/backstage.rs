@@ -258,6 +258,8 @@ pub struct QuickNotes {
 #[derive(Clone, Debug)]
 pub struct SendTo {
     pub destination: crate::send_to::Destination,
+    /// The resolved path, distinct even when two sections have the same label.
+    pub chosen_section: Option<std::path::PathBuf>,
     /// Where the chosen default section is, as "Notebook > Section".
     pub chosen_place: String,
     /// The setting names a section that is not there any more.
@@ -1099,10 +1101,6 @@ fn send_to_options(ui: &mut Ui, choice: &SendTo, show_path: &dyn Fn(&std::path::
             Destination::Section(_) if choice.broken => ask.to_string(),
             Destination::Section(_) => choice.chosen_place.clone(),
         };
-        let chosen_section = match &choice.destination {
-            Destination::Section(_) if !choice.broken => Some(choice.chosen_place.as_str()),
-            _ => None,
-        };
         let label = crate::tl_id!("ui.print_to_notecraft");
         rows.named_row(label, None, |ui| {
             let combo = egui::ComboBox::from_id_salt("print-to-notecraft-destination")
@@ -1119,7 +1117,7 @@ fn send_to_options(ui: &mut Ui, choice: &SendTo, show_path: &dyn Fn(&std::path::
                         }
                     }
                     for (path, place) in &choice.sections {
-                        if ui.selectable_label(chosen_section == Some(place.as_str()), place).clicked() {
+                        if ui.selectable_label(choice.chosen_section.as_ref() == Some(path), place).clicked() {
                             acts.push(Act::SetPrintTo(Destination::Section(path.to_string_lossy().into_owned())));
                             ui.close();
                         }

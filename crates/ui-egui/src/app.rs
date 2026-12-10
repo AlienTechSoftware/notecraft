@@ -1703,7 +1703,7 @@ enum PrintoutKind {
     /// A document printed to NoteCraft (issue #818): its pages only, as OneNote puts a print on a
     /// page, and the page is shown. `file` is the print, removed once it is on the page;
     /// `new_page` says the page was made for it, and goes again if the printout cannot be made.
-    Printed { file: PathBuf, title: String, new_page: bool },
+    Printed { file: PathBuf, title: String, new_page: bool, stamp: Option<crate::send_to::FileStamp> },
 }
 
 /// What to do with the folder or file chosen in the window's own browser ([`Dialog::Browse`]).
@@ -6138,6 +6138,12 @@ impl NoteCraftApp {
     fn poll_printouts(&mut self, ctx: &Context) {
         let mut i = 0;
         while i < self.printouts.len() {
+            // A printer delivery can change pages. Leave it pending until a dialog
+            // that acts on the currently visible editor has closed.
+            if matches!(&self.printouts[i].2, PrintoutKind::Printed { .. }) && (self.dialog.is_some() || self.own_modal_open()) {
+                i += 1;
+                continue;
+            }
             match self.printouts[i].0.poll() {
                 None => {
                     let (done, total) = self.printouts[i].0.pages;
@@ -6155,7 +6161,9 @@ impl NoteCraftApp {
                     match kind {
                         PrintoutKind::Pages => self.finish_printout_pages(&job, format, made),
                         PrintoutKind::Here => self.finish_printout(&job, format, made),
-                        PrintoutKind::Printed { file, title, new_page } => self.finish_print(&job, format, made, &file, &title, new_page),
+                        PrintoutKind::Printed { file, title, new_page, stamp } => {
+                            self.finish_print(&job, format, made, (&file, &title, new_page, stamp));
+                        }
                     }
                 }
             }
@@ -6332,7 +6340,7 @@ impl NoteCraftApp {
             }
             _ => format!("{}\n{text}", page.body.trim_end()),
         };
-        self.run("page.save", &params(&[("path", &path_str(dir)), ("body", &body)])).is_some()
+        self.run("page.save", &params(&[("path", &path_str(dir)), ("body", &body), ("expected_body", &page.body)])).is_some()
     }
 
     // ---------- Print to NoteCraft (issue #818) ----------
@@ -6410,19 +6418,21 @@ impl NoteCraftApp {
 
     /// Starts making the printout of a print for the page in `page`.
     fn print_onto(&mut self, page: &Path, print: crate::send_to::Arrived, new_page: bool) {
-        let format = match self.editor.as_ref().filter(|ed| ed.dir == page) {
-            Some(ed) => ed.format,
-            None => match notecraft_store::page::load_page(page) {
-                Ok(loaded) => loaded.format,
-                Err(e) => {
-                    self.print_not_sent(&print.file, &print.title, &e.to_string());
-                    return;
-                }
-            },
+        let format = match notecraft_store::page::load_page(page) {
+            Ok(loaded) if loaded.read_only => {
+                self.print_not_sent(&print.file, &print.title, crate::tl_id!("ui.page_is_read_only"));
+                return;
+            }
+            Ok(loaded) => loaded.format,
+            Err(e) => {
+                self.print_not_sent(&print.file, &print.title, &e.to_string());
+                return;
+            }
         };
+        let stamp = crate::send_to::file_stamp(&print.file);
         let job = crate::printout::Job::start(page, &print.file);
         self.say(crate::i18n::format_message_id("ui.making_a_printout_of_name", &[("name", &print.title)]));
-        self.printouts.push((job, format, PrintoutKind::Printed { file: print.file, title: print.title, new_page }));
+        self.printouts.push((job, format, PrintoutKind::Printed { file: print.file, title: print.title, new_page, stamp }));
     }
 
     /// Puts a print's pages on its page once they are made, and shows the page. The document
@@ -6433,10 +6443,20 @@ impl NoteCraftApp {
         job: &crate::printout::Job,
         format: PageFormat,
         made: Result<crate::printout::Made, String>,
-        file: &Path,
-        title: &str,
-        new_page: bool,
+        (file, title, new_page, stamp): (&Path, &str, bool, Option<crate::send_to::FileStamp>),
     ) {
+        if let Some(now) = crate::send_to::file_stamp(file)
+            && Some(now) != stamp
+        {
+            if new_page {
+                let _ = self.session.run("node.delete", &params(&[("path", &path_str(&job.dir))]));
+                self.session.refresh();
+            }
+            if let Err(e) = crate::send_to::retry(file) {
+                self.print_not_sent(file, title, &e.to_string());
+            }
+            return;
+        }
         let made = match made {
             Ok(made) => made,
             Err(error) => {
@@ -6448,23 +6468,25 @@ impl NoteCraftApp {
                 return;
             }
         };
-        if let Some(name) = made.link.strip_prefix("assets/") {
-            let _ = self.session.run("page.detach", &params(&[("path", &path_str(&job.dir)), ("name", name)]));
-        }
         let text: String = made.images.iter().enumerate().map(|(index, image)| snippets::printout_page(format, image, index + 1)).collect();
-        if self.editor.as_ref().is_some_and(|ed| ed.dir == job.dir) {
-            self.insert_printout_blocks(&text);
-            if let Some(ed) = self.editor.as_mut() {
-                ed.attachments = notecraft_store::assets::list(&ed.dir);
-            }
-        } else if self.add_to_page_file(&job.dir, &text) {
-            self.session.refresh();
-            self.open_path(&path_str(&job.dir));
-        } else {
+        let here = self.editor.as_ref().is_some_and(|ed| ed.dir == job.dir);
+        // Flush open-page edits first, then persist the append against the saved body.
+        // On failure the editor has no uncommitted print that may later be duplicated.
+        if (here && !self.save_page_here((false, false))) || !self.add_to_page_file(&job.dir, &text) {
             let error = self.status.clone();
             self.print_not_sent(file, title, &error);
             return;
         }
+        if let Some(name) = made.link.strip_prefix("assets/") {
+            let _ = self.session.run("page.detach", &params(&[("path", &path_str(&job.dir)), ("name", name)]));
+        }
+        self.session.refresh();
+        if here {
+            self.check_page_changes();
+        } else {
+            self.open_path(&path_str(&job.dir));
+        }
+        self.close_backstage();
         crate::send_to::done_with(file);
         self.say(crate::i18n::format_message_id("ui.print_sent_to_notecraft", &[("title", title), ("count", &made.images.len().to_string())]));
     }
@@ -6556,17 +6578,18 @@ impl NoteCraftApp {
         use crate::send_to::Destination;
         let quick = self.quick_notes_choice();
         let destination = Destination::parse(self.session.settings.get(crate::send_to::SETTING).as_deref());
-        let (chosen_place, broken) = match &destination {
-            Destination::Section(section) => match self.configured_quick_notes_section(section) {
-                Some(path) => (quick.sections.iter().find(|(p, _)| *p == path).map(|(_, place)| place.clone()).unwrap_or_default(), false),
-                None => (String::new(), true),
-            },
-            _ => (String::new(), false),
+        let chosen_section = match &destination {
+            Destination::Section(section) => self.configured_quick_notes_section(section),
+            _ => None,
         };
+        let broken = matches!(&destination, Destination::Section(_)) && chosen_section.is_none();
+        let chosen_place =
+            quick.sections.iter().find(|(path, _)| Some(path) == chosen_section.as_ref()).map(|(_, place)| place.clone()).unwrap_or_default();
         let folder = crate::send_to::inbox(self.session.settings.path());
         let available = cfg!(all(not(target_arch = "wasm32"), not(target_os = "android")));
         backstage::SendTo {
             destination,
+            chosen_section,
             chosen_place,
             broken,
             sections: quick.sections,
@@ -20142,7 +20165,7 @@ impl NoteCraftApp {
         // On the File screen a paste goes to its text boxes (the Backups and Save a Copy folders),
         // never into the page hidden behind it. The Follow-up Task dialog's fields
         // and the Screen Clipping command field likewise own their clipboard shortcuts.
-        let text_dialog = matches!(self.dialog, Some(Dialog::FollowUp(_)));
+        let text_dialog = matches!(self.dialog, Some(Dialog::FollowUp(_) | Dialog::SendTo { .. }));
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         let text_dialog = text_dialog || matches!(self.dialog, Some(Dialog::ScreenClipTool { .. }));
         let search_focused =

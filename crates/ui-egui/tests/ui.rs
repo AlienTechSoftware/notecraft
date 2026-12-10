@@ -21641,27 +21641,49 @@ fn print_to_notecraft_options_choose_where_printouts_go() {
         h.query_all_by_label_contains("Documents printed into this folder go into NoteCraft:").next().is_some(),
         "Options names the print folder"
     );
-    // The Send to NoteCraft printer is looked for and offered. A build machine has none: adding
-    // one changes the system, so that is left to a person (see the pull request for #818).
-    let (missing, add) = if cfg!(target_os = "macos") {
-        ("Send to NoteCraft is not in the PDF menu of the Print dialog.", "Add Send to NoteCraft to the PDF menu")
+    // The lookup is real. Do not change the host's printer to run this test.
+    let (missing, add, installed, remove) = if cfg!(target_os = "macos") {
+        (
+            "Send to NoteCraft is not in the PDF menu of the Print dialog.",
+            "Add Send to NoteCraft to the PDF menu",
+            "Send to NoteCraft is in the PDF menu of the Print dialog in every program.",
+            "Remove Send to NoteCraft from the PDF menu",
+        )
     } else {
-        ("The Send to NoteCraft printer is not installed.", "Add the Send to NoteCraft printer")
+        (
+            "The Send to NoteCraft printer is not installed.",
+            "Add the Send to NoteCraft printer",
+            "The Send to NoteCraft printer is installed. Print to it from any program.",
+            "Remove the Send to NoteCraft printer",
+        )
     };
-    wait_for_print(&mut h, "the printer looked for", |h| h.query_all_by_label(missing).count() == 1);
-    assert_eq!(h.query_all_by_label(add).count(), 1, "and offered");
+    wait_for_print(&mut h, "the printer looked for", |h| h.query_all_by_label(missing).count() + h.query_all_by_label(installed).count() == 1);
+    let action = if h.query_all_by_label(installed).count() == 1 { remove } else { add };
+    assert_eq!(h.query_all_by_label(action).count(), 1, "matching printer action offered");
     h.state_mut().close_backstage();
     settle(&mut h);
 
     // To current page: onto the page open, no question asked.
     choose(&mut h, "To current page");
     assert!(settings().contains("print_to_notecraft = \"current-page\""), "{}", settings());
+    h.state_mut().open_backstage_page("Options");
+    settle(&mut h);
     std::fs::write(inbox.join("a.pdf"), printed_pdf("Onto this page")).expect("print");
-    wait_for_print(&mut h, "the printout on Format ideas", |h| {
-        settle_saved(h);
-        page_text(&s.md_page).contains("printout-001.png")
+    wait_for_print(&mut h, "the durable printout on Format ideas", |_| {
+        page_text(&s.md_page).contains("printout-001.png") && !inbox.join(".taking/a.pdf").exists()
     });
+    assert_eq!(h.query_all_by_label("Send to NoteCraft").count(), 0, "successful delivery returns from File");
     assert_eq!(h.query_all_by_label("Select Location in NoteCraft").count(), 0, "nothing was asked");
+
+    // The source is retained when the current page cannot be saved.
+    let locked_pdf = printed_pdf("Locked destination");
+    notecraft_store::page::set_read_only(&s.md_page, true).expect("lock");
+    let locked_body = page_text(&s.md_page);
+    std::fs::write(inbox.join("locked.pdf"), &locked_pdf).expect("print");
+    wait_for_print(&mut h, "the source retained after a locked page", |_| inbox.join("not-sent/locked.pdf").is_file());
+    assert_eq!(page_text(&s.md_page), locked_body, "the locked page is unchanged");
+    assert_eq!(std::fs::read(inbox.join("not-sent/locked.pdf")).expect("retained PDF"), locked_pdf);
+    notecraft_store::page::set_read_only(&s.md_page, false).expect("unlock");
 
     // To new page in current section: Ideas, the section of the page open.
     choose(&mut h, "To new page in current section");

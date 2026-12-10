@@ -38,7 +38,10 @@ else
     run_as() { "$@"; }
 fi
 
-if run_as /bin/sh "$DELIVER" "$home" "$title" "$job" < "$file"; then
+uid=$(id -u -- "$user") || exit 1
+# Query only the printing user's service manager, after dropping privileges.
+if run_as env -u XDG_CONFIG_HOME -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR="/run/user/$uid" \
+    /bin/sh "$DELIVER" "$home" "$title" "$job" < "$file"; then
     echo "INFO: Sent to NoteCraft" >&2
     exit 0
 fi

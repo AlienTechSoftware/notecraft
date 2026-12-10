@@ -334,23 +334,49 @@ fn make(dir: &Path, source: &Path, name: &str, progress: &(dyn Fn(usize, usize) 
         .and_then(|link| Path::new(link).file_name())
         .map(|name| name.to_string_lossy().into_owned())
         .ok_or_else(|| crate::tl_id!("ui.the_attachment_returned_an_invalid_page_link").to_string())?;
-    let assets = dir.join("assets");
-    let mut stored: Vec<PathBuf> = Vec::with_capacity(rendered.pages().len());
-    for (index, page) in rendered.pages().iter().enumerate() {
-        let target = assets.join(format!("{base}.printout-{:03}.png", index + 1));
-        if let Err(error) = fs::copy(page, &target) {
-            for path in &stored {
-                let _ = fs::remove_file(path);
-            }
-            return Err(crate::i18n::format_message_id(
-                "ui.could_not_store_printout_page_page_error",
-                &[("page", &(index + 1).to_string()), ("error", &error.to_string())],
-            ));
-        }
-        stored.push(target);
-    }
-    let images = (1..=stored.len()).map(|n| format!("assets/{base}.printout-{n:03}.png")).collect();
+    let images = store_printout_pages(&dir.join("assets"), &base, rendered.pages()).map_err(|(page, error)| {
+        crate::i18n::format_message_id("ui.could_not_store_printout_page_page_error", &[("page", &page.to_string()), ("error", &error.to_string())])
+    })?;
     Ok(Made { link, images })
+}
+
+/// Claims each image name without replacing an existing asset, even if another print is being
+/// stored at the same time. Rollback removes only the files this render created.
+fn store_printout_pages(assets: &Path, base: &str, pages: &[PathBuf]) -> Result<Vec<String>, (usize, std::io::Error)> {
+    let mut names = Vec::with_capacity(pages.len());
+    for (index, source) in pages.iter().enumerate() {
+        let page = index + 1;
+        match store_printout_page(assets, base, page, source) {
+            Ok(name) => names.push(name),
+            Err(error) => {
+                for name in &names {
+                    let _ = fs::remove_file(assets.join(name));
+                }
+                return Err((page, error));
+            }
+        }
+    }
+    Ok(names.into_iter().map(|name| format!("assets/{name}")).collect())
+}
+
+fn store_printout_page(assets: &Path, base: &str, page: usize, source: &Path) -> std::io::Result<String> {
+    let mut source = fs::File::open(source)?;
+    for variant in 1.. {
+        let name = if variant == 1 { format!("{base}.printout-{page:03}.png") } else { format!("{base} ({variant}).printout-{page:03}.png") };
+        let target = assets.join(&name);
+        let mut output = match fs::File::create_new(&target) {
+            Ok(output) => output,
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        };
+        if let Err(error) = std::io::copy(&mut source, &mut output) {
+            drop(output);
+            let _ = fs::remove_file(target);
+            return Err(error);
+        }
+        return Ok(name);
+    }
+    unreachable!("there are more name variants than the filesystem can hold");
 }
 
 fn temporary_workspace() -> Result<PathBuf, String> {
@@ -385,6 +411,27 @@ pub(crate) mod tests {
         let names: Vec<_> = (0..50).map(|_| temporary_workspace().expect("a workspace name")).collect();
         let unique: std::collections::HashSet<_> = names.iter().collect();
         assert_eq!(unique.len(), names.len(), "every workspace has its own folder (#616)");
+    }
+
+    #[test]
+    fn same_name_printouts_do_not_overwrite_or_rollback_existing_images() {
+        let workspace = tempfile::tempdir().expect("temporary folder");
+        let dir = workspace.path();
+        let old = dir.join("Report.pdf.printout-001.png");
+        fs::write(&old, b"first print").expect("old image");
+        let source = dir.join("rendered.png");
+        fs::write(&source, b"second print").expect("rendered page");
+        let images = super::store_printout_pages(dir, "Report.pdf", std::slice::from_ref(&source)).expect("store second print");
+        assert_eq!(images, ["assets/Report.pdf (2).printout-001.png"]);
+        let second = dir.join("Report.pdf (2).printout-001.png");
+        assert_eq!(fs::read(&old).expect("older image"), b"first print");
+        assert_eq!(fs::read(&second).expect("renamed image"), b"second print");
+
+        let (failed, _) = super::store_printout_pages(dir, "Report.pdf", &[source, dir.join("missing.png")]).expect_err("second page fails");
+        assert_eq!(failed, 2);
+        assert_eq!(fs::read(old).expect("older image remains"), b"first print");
+        assert_eq!(fs::read(second).expect("second image remains"), b"second print");
+        assert!(!dir.join("Report.pdf (3).printout-001.png").exists(), "only this render's partial output is removed");
     }
 
     #[test]

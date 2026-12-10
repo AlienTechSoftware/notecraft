@@ -62,8 +62,11 @@ printer. **File > Options > Send to NoteCraft** adds the printer:
 - **macOS**: **Add Send to NoteCraft to the PDF menu** puts Send to NoteCraft in the PDF menu at
   the bottom of every program's Print dialog. Choosing it opens NoteCraft.
 - **Linux**: the deb and rpm packages add a CUPS printer named Send to NoteCraft when they
-  install. For other builds, **Add the Send to NoteCraft printer** adds it, after an
+  install. Sign out and back in to enable automatic startup; until then, open NoteCraft
+  manually to pick up incoming prints. For other builds, **Add the Send to NoteCraft printer** adds it, after an
   administrator password. When something is printed to it, NoteCraft starts if it is not running.
+  If you use a custom `XDG_CONFIG_HOME`, set it for the user session so the printer and
+  NoteCraft use the same folder.
 
 Behind each is the print folder, a folder named `send-to-notecraft` beside the settings file.
 Options names it and opens it. A PDF saved there by hand comes in the same way. Once the file is

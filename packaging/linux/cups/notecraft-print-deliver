@@ -8,13 +8,31 @@ set -u
 home=$1
 title=$2
 job=$3
-inbox="$home/.config/notecraft/send-to-notecraft"
+config=${XDG_CONFIG_HOME:-}
+if [ -z "$config" ] && [ -n "${XDG_RUNTIME_DIR:-}" ] && command -v systemd-run >/dev/null 2>&1; then
+    # Get the exact value from a user process, not shell-quoted environment output.
+    # No user-supplied string is evaluated, and the PDF stays on stdin for cat.
+    config=$(systemd-run --user --quiet --wait --pipe --property=RuntimeMaxSec=3s \
+        /usr/bin/printenv XDG_CONFIG_HOME </dev/null 2>/dev/null) || config=
+fi
+case "$config" in
+    /*) ;;
+    *) config="$home/.config" ;;
+esac
+inbox="$config/notecraft/send-to-notecraft"
 incoming="$inbox/.incoming"
 umask 077
 mkdir -p "$incoming" || exit 1
 
 name=$(printf '%s' "$title" | tr '/\\:*?"<>|' '---------' | tr -d '\000-\037' | cut -c1-120)
-name=${name#.}
+# The inbox watcher ignores dotfiles and temporary names.
+while :; do
+    case "$name" in
+        .*) name=${name#.} ;;
+        ~*) name=${name#\~} ;;
+        *) break ;;
+    esac
+done
 [ -n "$name" ] || name=Printout
 
 part="$incoming/job-$job-$$.pdf"
@@ -25,8 +43,14 @@ if [ ! -s "$part" ]; then
 fi
 dest="$inbox/$name.pdf"
 n=2
-while [ -e "$dest" ]; do
+# The hard link is an atomic, no-replace publication on the same filesystem.
+while ! ln -T -- "$part" "$dest" 2>/dev/null; do
+    if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
+        echo "Could not publish the PDF to the print inbox." >&2
+        rm -f "$part"
+        exit 1
+    fi
     dest="$inbox/$name ($n).pdf"
     n=$((n + 1))
 done
-mv "$part" "$dest"
+rm -f "$part"

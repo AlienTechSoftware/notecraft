@@ -237,7 +237,23 @@ pub(crate) struct Arrived {
 }
 
 /// What the print folder held at the last look: each file's size and time.
-type Seen = HashMap<PathBuf, (u64, Option<SystemTime>)>;
+pub(crate) type FileStamp = (u64, Option<SystemTime>);
+type Seen = HashMap<PathBuf, FileStamp>;
+
+pub(crate) fn file_stamp(path: &Path) -> Option<FileStamp> {
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.len(), meta.modified().ok()))
+}
+
+/// Direct writers (including the Windows port) do not stage atomically. A pause in writing
+/// is not enough: require the final PDF marker as well, using a bounded tail read.
+fn has_pdf_end(path: &Path, len: u64) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut tail = [0; 1024];
+    let n = len.min(tail.len() as u64) as usize;
+    let Ok(mut f) = std::fs::File::open(path) else { return false };
+    f.seek(SeekFrom::Start(len - n as u64)).is_ok() && f.read_exact(&mut tail[..n]).is_ok() && tail[..n].trim_ascii_end().ends_with(b"%%EOF")
+}
 
 /// The files in `inbox` that can be sent: PDFs whose size and time are what they were at the
 /// last look. `seen` is updated to this look. A file being written changes between looks; one
@@ -262,7 +278,7 @@ fn ready(inbox: &Path, seen: &mut Seen) -> Vec<PathBuf> {
             continue;
         }
         let stamp = (meta.len(), meta.modified().ok());
-        if seen.get(&path) == Some(&stamp) {
+        if seen.get(&path) == Some(&stamp) && has_pdf_end(&path, meta.len()) && file_stamp(&path) == Some(stamp) {
             out.push(path.clone());
         }
         now.insert(path, stamp);
@@ -326,6 +342,23 @@ pub(crate) fn done_with(file: &Path) {
     let _ = std::fs::remove_file(file);
 }
 
+/// Returns a still-changing claim for another scan, without overwriting a new print.
+pub(crate) fn retry(file: &Path) -> std::io::Result<()> {
+    let invalid = || std::io::Error::new(std::io::ErrorKind::InvalidInput, "print claim has no inbox");
+    let inbox = file.parent().and_then(Path::parent).ok_or_else(invalid)?;
+    let name = file.file_name().ok_or_else(invalid)?;
+    // The same directory is written by the printer. Link without replacement before unlinking.
+    let name = Path::new(name);
+    loop {
+        let dest = free_name(inbox, name);
+        match std::fs::hard_link(file, &dest) {
+            Ok(()) => return std::fs::remove_file(file),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+}
+
 /// Keeps a print that could not be sent in the print folder's `not-sent` folder, and returns
 /// that folder.
 pub(crate) fn set_aside(file: &Path) -> Option<PathBuf> {
@@ -347,7 +380,7 @@ pub(crate) fn document_title(file: &Path) -> String {
 }
 
 /// A PDF text string: UTF-16 with its byte order mark, UTF-8 with its mark, or else one byte a
-/// character (PDFDocEncoding, read as Latin-1, which it matches for letters).
+/// character (PDFDocEncoding, ISO 32000-1 Annex D).
 fn pdf_text(bytes: &[u8]) -> String {
     if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
         let units: Vec<u16> = rest.as_chunks::<2>().0.iter().map(|c| u16::from_be_bytes(*c)).collect();
@@ -360,7 +393,21 @@ fn pdf_text(bytes: &[u8]) -> String {
     if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
         return String::from_utf8_lossy(rest).into_owned();
     }
-    bytes.iter().map(|&b| char::from(b)).collect()
+    const ACCENTS: [char; 8] = ['˘', 'ˇ', 'ˆ', '˙', '˝', '˛', '˚', '˜'];
+    const SPECIAL: [char; 31] = [
+        '•', '†', '‡', '…', '—', '–', 'ƒ', '⁄', '‹', '›', '−', '‰', '„', '“', '”', '‘', '’', '‚', '™', 'ﬁ', 'ﬂ', 'Ł', 'Œ', 'Š', 'Ÿ', 'Ž', 'ı', 'ł',
+        'œ', 'š', 'ž',
+    ];
+    bytes
+        .iter()
+        .map(|&b| match b {
+            0x18..=0x1f => ACCENTS[usize::from(b - 0x18)],
+            0x80..=0x9e => SPECIAL[usize::from(b - 0x80)],
+            0x7f | 0x9f | 0xad => char::REPLACEMENT_CHARACTER,
+            0xa0 => '€',
+            _ => char::from(b),
+        })
+        .collect()
 }
 
 /// Watches the print folder on a thread of its own, and hands the window each document taken in.
@@ -385,6 +432,7 @@ impl Watcher {
         let watching = std::sync::Arc::downgrade(&alive);
         let folder = inbox;
         let spawned = std::thread::Builder::new().name("notecraft-print-folder".into()).spawn(move || {
+            let mut retry = LOOK_EVERY;
             let _owner = loop {
                 if watching.upgrade().is_none() {
                     return;
@@ -394,7 +442,11 @@ impl Watcher {
                     Ok(None) => std::thread::sleep(LOOK_EVERY),
                     Err(e) => {
                         log::warn!("cannot claim print folder {folder:?}: {e}");
-                        return;
+                        if matches!(e.kind(), std::io::ErrorKind::Unsupported | std::io::ErrorKind::InvalidInput) {
+                            return;
+                        }
+                        std::thread::sleep(retry);
+                        retry = (retry * 2).min(std::time::Duration::from_secs(4));
                     }
                 }
             };
@@ -432,6 +484,13 @@ mod tests {
     use notecraft_store::testing::TempDir;
 
     #[test]
+    fn decodes_pdfdocencoding_title_punctuation() {
+        assert_eq!(pdf_text(b"Price\xa010\x84sale"), "Price€10—sale");
+        assert_eq!(pdf_text(b"\x9f"), "�");
+        assert_eq!(pdf_text(b"\xfe\xff\x00A"), "A");
+    }
+
+    #[test]
     fn the_setting_reads_back_as_written_and_asks_by_default() {
         for d in [Destination::Ask, Destination::CurrentPage, Destination::CurrentSection, Destination::Section("my-notebook/ideas".into())] {
             assert_eq!(Destination::parse(Some(&d.value())), d);
@@ -447,7 +506,7 @@ mod tests {
     }
 
     #[test]
-    fn a_print_is_ready_once_it_has_not_changed_since_the_last_look() {
+    fn a_print_is_ready_only_after_its_eof_marker_and_a_stable_scan() {
         let t = TempDir::new("send-to-ready");
         let mut seen = Seen::new();
         let file = t.path().join("doc.pdf");
@@ -458,7 +517,10 @@ mod tests {
         assert!(ready(t.path(), &mut seen).is_empty(), "seen for the first time: it may still be being written");
         std::fs::write(&file, b"%PDF-1.4 part and more").expect("grow");
         assert!(ready(t.path(), &mut seen).is_empty(), "it changed since the last look");
-        assert_eq!(ready(t.path(), &mut seen), vec![file], "unchanged: ready, and only the PDF");
+        assert!(ready(t.path(), &mut seen).is_empty(), "a pause is not a complete PDF");
+        std::fs::write(&file, b"%PDF-1.4 part and more\n%%EOF\r\n").expect("finish");
+        assert!(ready(t.path(), &mut seen).is_empty(), "newly finished file still needs a stable scan");
+        assert_eq!(ready(t.path(), &mut seen), vec![file], "stable complete PDF");
     }
 
     #[test]

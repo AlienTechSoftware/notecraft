@@ -76,8 +76,12 @@ install -Dm755 "$ROOT/packaging/linux/cups/notecraft-print-deliver" "$STAGE/usr/
 install -Dm644 "$ROOT/packaging/linux/cups/send-to-notecraft.ppd" "$STAGE/usr/share/notecraft/cups/send-to-notecraft.ppd"
 install -Dm644 "$ROOT/packaging/linux/cups/notecraft-print.path" "$STAGE/usr/lib/systemd/user/notecraft-print.path"
 install -Dm644 "$ROOT/packaging/linux/cups/notecraft-print.service" "$STAGE/usr/lib/systemd/user/notecraft-print.service"
-install -Dm755 "$ROOT/packaging/linux/cups/add-printer.sh" "$WORK/scripts/add-printer.sh"
-install -Dm755 "$ROOT/packaging/linux/cups/remove-printer.sh" "$WORK/scripts/remove-printer.sh"
+# Optional package hooks differ from the strict scripts embedded by File > Options.
+mkdir -p "$WORK/scripts"
+for hook in add-printer remove-printer; do
+    sed '2iNOTECRAFT_PACKAGE_HOOK=1' "$ROOT/packaging/linux/cups/$hook.sh" > "$WORK/scripts/$hook.sh"
+    chmod 0755 "$WORK/scripts/$hook.sh"
+done
 mkdir -p "$STAGE/usr/share/doc/notecraft"
 install -Dm644 "$ROOT/LICENSE-MIT" "$STAGE/usr/share/doc/notecraft/LICENSE-MIT"
 install -Dm644 "$ROOT/LICENSE-APACHE" "$STAGE/usr/share/doc/notecraft/LICENSE-APACHE"

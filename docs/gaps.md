@@ -486,8 +486,8 @@ browser build has not been tried on a physical phone.
   every job is written to the same file, so a job printed less than a second after another can
   replace it. The Microsoft Print To PDF driver may not write the document's title into the PDF;
   the page is then named "Send to NoteCraft". On Linux the backend writes to the default settings
-  folder, so a person with XDG_CONFIG_HOME set elsewhere is not found, and Flatpak and AppImage
-  cannot add the printer. OneNote's Send to OneNote tool (screen clipping, Win+N) and its other
+  folder, so a person with XDG_CONFIG_HOME set elsewhere is not found. Flatpak cannot run the host
+  printer setup from Options; AppImage setup through the host’s pkexec has not been verified. OneNote's Send to OneNote tool (screen clipping, Win+N) and its other
   Send to options (Outlook items, web pages) are not built. The web and Android builds have no
   print folder.
 - **The date and time below a page's title** can be changed or hidden from the page's menu,

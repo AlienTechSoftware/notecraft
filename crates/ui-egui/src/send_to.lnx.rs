@@ -53,11 +53,16 @@ fn run_as_root(script: &str) -> Result<(), String> {
     }
 }
 
+fn user_unit_dir() -> Option<std::path::PathBuf> {
+    let config = std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from).filter(|p| p.is_absolute());
+    let config = config.or_else(|| std::env::var_os("HOME").map(|home| Path::new(&home).join(".config")))?;
+    Some(config.join("systemd/user"))
+}
+
 /// Starts NoteCraft when a print arrives, for this person: the units in their systemd folder.
 /// A help, not the printer: when there is no systemd it is skipped.
 fn start_on_print() {
-    let Some(home) = std::env::var_os("HOME") else { return };
-    let units = Path::new(&home).join(".config/systemd/user");
+    let Some(units) = user_unit_dir() else { return };
     let Ok(exe) = std::env::current_exe() else { return };
     if std::fs::create_dir_all(&units).is_err()
         || std::fs::write(units.join("notecraft-print.path"), PATH_UNIT).is_err()
@@ -80,8 +85,7 @@ pub(super) fn add(_inbox: &Path) -> Result<(), String> {
 pub(super) fn remove(_inbox: &Path) -> Result<(), String> {
     run_as_root(REMOVE)?;
     let _ = Command::new("systemctl").args(["--user", "disable", "--now", "notecraft-print.path"]).status();
-    if let Some(home) = std::env::var_os("HOME") {
-        let units = Path::new(&home).join(".config/systemd/user");
+    if let Some(units) = user_unit_dir() {
         let _ = std::fs::remove_file(units.join("notecraft-print.path"));
         let _ = std::fs::remove_file(units.join("notecraft-print.service"));
     }

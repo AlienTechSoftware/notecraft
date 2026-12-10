@@ -25,8 +25,15 @@ inbox={inbox}
 incoming="$inbox/.incoming"
 umask 077
 mkdir -p "$incoming" || exit 1
-name=$(printf '%s' "$1" | tr '/:' '--' | cut -c1-120)
-name=${{name#.}}
+name=$(printf '%s' "$1" | tr '/:' '\055\055' | cut -c1-120)
+# The watcher ignores files beginning with dots or a tilde. A print title may start with either.
+while :; do
+    case "$name" in
+        .*) name=${{name#.}} ;;
+        ~*) name=${{name#\~}} ;;
+        *) break ;;
+    esac
+done
 [ -n "$name" ] || name=Printout
 part="$incoming/print-$$.pdf"
 cp "$3" "$part" || exit 1
@@ -99,5 +106,20 @@ mod tests {
         let status = std::process::Command::new("/bin/sh").arg(&service).arg("Notes: week 2").arg("").arg(&pdf).status().expect("run");
         assert!(status.success());
         assert_eq!(std::fs::read(inbox.join("Notes- week 2.pdf")).expect("delivered"), b"%PDF-1.4 printed");
+    }
+
+    #[test]
+    fn service_titles_remain_visible_to_the_print_watcher() {
+        let t = TempDir::new("send-to-pdf-service-visible");
+        let inbox = t.path().join("inbox");
+        let service = t.path().join("Send to NoteCraft");
+        std::fs::write(&service, service_script(&inbox)).expect("write");
+        let pdf = t.path().join("made.pdf");
+        std::fs::write(&pdf, b"%PDF-1.4 printed").expect("write");
+        for (title, name) in [("..~Notes: week 2", "Notes- week 2.pdf"), ("~..", "Printout.pdf")] {
+            let status = std::process::Command::new("/bin/sh").arg(&service).arg(title).arg("").arg(&pdf).status().expect("run");
+            assert!(status.success());
+            assert_eq!(std::fs::read(inbox.join(name)).expect("visible print delivered"), b"%PDF-1.4 printed");
+        }
     }
 }
