@@ -579,7 +579,7 @@
 @id	ui.find	חפש
 @id	ui.find_in_this_file	חפש בקובץ זה
 @id	ui.find_tags	חפש תגיות
-@id	ui.find_tags_3	חפש \nתגיות
+@id	ui.find_tags_3	חפש\nתגיות
 @id	ui.fit_the_page_to_the_available_width	התאם את הדף לרוחב הזמין
 @id	ui.folder_folder	תיקייה: {folder}
 @id	ui.follow_the_system_light_or_dark_setting	התאם להגדרת המערכת (בהיר/כהה)
@@ -765,7 +765,7 @@
 @id	ui.no_name_beside_this_page_hand_the_table_over_first	אין {name} לצד דף זה: יש להעביר את הטבלה תחילה
 @id	ui.no_notebooks_yet_use_new_notebook	טרם נוצרו מחברות. השתמש ב-"מחברת חדשה".
 @id	ui.no_pages_in_this_section_yet	טרם נוצרו דפים במקטע זה.
-@id	ui.no_pages_match	אין התאמות לדפים.
+@id	ui.no_pages_match	לא נמצאו דפים תואמים.
 @id	ui.no_saved_versions_yet_notecraft_keeps_a_copy_when_th_aa2e25acad	טרם נשמרו גרסאות. NoteCraft שומר עותק כאשר הדף משתנה.
 @id	ui.none	ללא
 @id	ui.normal_view	תצוגה רגילה\n
@@ -1394,15 +1394,15 @@
 @id	ui.find_by_author	חיפוש\nלפי מחבר
 @id	ui.find_by_author_tip	הצג את הדפים שכל אדם שינה
 @id	ui.hide_authors	הסתר\nמחברים
-@id	ui.hide_authors_tip	הסתר את שמות מי ששינו דף מתחת לכותרת שלו. השמות נשארים בדף.
+@id	ui.hide_authors_tip	הסתר את שמות האנשים ששינו את הדף, המוצגים מתחת לכותרתו. השמות נשארים שמורים בדף.
 @id	ui.who_changed_a_page_is_hidden	שמות מי ששינו דף מוסתרים. הדפים עדיין שומרים את השמות.
 @id	ui.who_changed_a_page_is_shown_under_its_title	שמות מי ששינו דף מוצגים מתחת לכותרת שלו.
 @id	ui.find_by_author_title	חיפוש לפי מחבר
-@id	ui.find_by_author_hint	דף רושם את שמו של כל אדם ששמר בו שינוי עם שם שמור ב"קובץ > חשבון". בחרו שם כדי לראות את הדפים שלו.
+@id	ui.find_by_author_hint	בכל דף נשמרים שמות האנשים ששמרו בו שינויים, לפי השם שהוגדר בקובץ > חשבון. בחרו שם כדי להציג את הדפים שאותו אדם שינה.
 @id	ui.no_page_keeps_a_name_yet	אף דף במחברות הפתוחות עדיין אינו שומר שם. שמרו שם ב"קובץ > חשבון", והדפים שתשנו מאותו רגע ישמרו אותו.
 @id	ui.name_n_pages	{name} ({n})
 @id	ui.unknown_author_n_pages	מחבר לא ידוע ({n})
-@id	ui.unknown_author_tip	דפים שלא שונו באף שמירה עם שם: נכתבו לפני ששמות נשמרו, יובאו, או שונו על ידי תוכנה אחרת.
+@id	ui.unknown_author_tip	דפים שלא נשמר בהם שינוי תחת שם של מחבר: דפים שנכתבו לפני תחילת שמירת השמות, שיובאו או ששונו בתוכנה אחרת.
 @id	ui.pages_changed_by_name	דפים ששונו על ידי {name}
 @id	ui.pages_whose_author_is_unknown	דפים שהמחבר שלהם אינו ידוע
 @id	ui.back_to_the_names	חזרה לשמות
@@ -1655,11 +1655,11 @@
 @id	ui.lock_all_sections_tip	נעל כל מקטע מוגן בסיסמה שאינו נעול.
 @id	ui.sections_locked_n	ננעל מקטע {n}.|ננעלו {n} מקטעים.
 @id	ui.review_section_group	מקטע
-@id	ui.search_spoken_words	מילים מדוברות
-@id	ui.search_spoken_words_tip	חפש גם במילים שנאמרו בהקלטות ובסרטונים, מתוך התמלילים שאושרו באמצעות "הוספה > תמלול". כבוי עד להפעלה.
+@id	ui.search_spoken_words	מילים שנאמרו
+@id	ui.search_spoken_words_tip	חפש גם מילים שנאמרו בהקלטות ובסרטונים, בתמלילים שאושרו דרך הוספה > תמלול. אפשרות זו כבויה כברירת מחדל.
 @id	ui.spoken_words_heading	נאמר בהקלטות
-@id	ui.spoken_result_tip	פתח את הדף בשורה שנאמרה ב-{time} ב-{recording}
-@id	ui.spoken_result_opened	נאמר ב-{time} ב-{recording}. הקישור להקלטה נמצא מעל התמליל.
+@id	ui.spoken_result_tip	פתח את הדף בשורה המתאימה ל-{time} בהקלטה {recording}
+@id	ui.spoken_result_opened	נאמר בזמן {time} בהקלטה {recording}. הקישור להקלטה נמצא מעל התמליל.
 @id	ui.recordings_not_searchable_n	להקלטה {n} אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלה.|ל-{n} הקלטות אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלהן.
 @id	ui.customize_the_ribbon_ellipsis	התאמה אישית של הרצועה…
 @id	ui.customize_the_ribbon_hint	צרו קבוצות של הפקודות שאתם משתמשים בהן הכי הרבה, והציבו אותן בלשוניות שתבחרו.
@@ -2149,7 +2149,7 @@
 @id	ui.more_places_type_to_narrow	מקומות נוספים: הקלידו עוד מהשם כדי לצמצם את הרשימה.
 @id	ui.no_place_has_those_words	אין מחברת, מקטע או דף שמכילים את המילים האלה.
 @id	ui.pin_results	הצמד תוצאות
-@id	ui.pin_results_hint	השאר את התוצאות האלה לצד הדף בזמן שאתם פותחים אותן
+@id	ui.pin_results_hint	השאר את תוצאות החיפוש לצד הדף בעת פתיחתן.
 @id	ui.search_results	תוצאות חיפוש
 @id	ui.close_the_pinned_results	סגור את התוצאות המוצמדות
 @id	ui.pinned_results_about	“{query}” ב-{scope}: נמצאו {count}
@@ -2185,9 +2185,9 @@
 @id	ui.find_on_page_hint	מילים לחיפוש
 @id	ui.find_on_page_field	חפש בדף:
 @id	ui.find_previous	ההתאמה הקודמת
-@id	ui.find_previous_tip	המקום שנמצא לפני המקום הזה (Shift+F3)
+@id	ui.find_previous_tip	עבור לתוצאה הקודמת (Shift+F3)
 @id	ui.find_next	ההתאמה הבאה
-@id	ui.find_next_tip	המקום הבא שנמצא (F3)
+@id	ui.find_next_tip	עבור לתוצאה הבאה (F3)
 @id	ui.find_close	סגור חיפוש
 @id	ui.find_close_tip	סגור את סרגל החיפוש וחזור לדף (Escape)
 @id	ui.discard_ocr_edits	בטל את העריכות שלא נשמרו בקובץ OCR זה
