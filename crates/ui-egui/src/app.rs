@@ -183,6 +183,7 @@ const CENTRE_PAGE_KEY: &str = "centre_page";
 const PAGE_EDGE_PADDING: f32 = 8.0;
 const FIT_DATE_BOX_KEY: &str = "fit_date_box";
 const OUTLINE_NEW_BOXES_KEY: &str = "outline_new_boxes";
+const SHOW_CONTAINERS_KEY: &str = "show_containers";
 const BODY_FONT_KEY: &str = "new_page_body_font";
 const BODY_SIZE_KEY: &str = "new_page_body_size";
 
@@ -194,6 +195,7 @@ fn page_prefs_in(settings: &notecraft_store::Settings) -> backstage::PagePrefs {
         centre_page: read(CENTRE_PAGE_KEY, default.centre_page),
         fit_date_box: read(FIT_DATE_BOX_KEY, default.fit_date_box),
         outline_new_boxes: read(OUTLINE_NEW_BOXES_KEY, default.outline_new_boxes),
+        show_containers: read(SHOW_CONTAINERS_KEY, default.show_containers),
         body_font: settings.get(BODY_FONT_KEY).map_or(default.body_font, |v| backstage::BodyFont::from_key(&v)),
         body_size: settings
             .get(BODY_SIZE_KEY)
@@ -7548,6 +7550,7 @@ impl NoteCraftApp {
                     let saved = self.session.settings.set(CENTRE_PAGE_KEY, flag(prefs.centre_page)).and_then(|()| {
                         self.session.settings.set(FIT_DATE_BOX_KEY, flag(prefs.fit_date_box))?;
                         self.session.settings.set(OUTLINE_NEW_BOXES_KEY, flag(prefs.outline_new_boxes))?;
+                        self.session.settings.set(SHOW_CONTAINERS_KEY, flag(prefs.show_containers))?;
                         self.session.settings.set(BODY_FONT_KEY, prefs.body_font.key())?;
                         self.session.settings.set(BODY_SIZE_KEY, &prefs.body_size.to_string())
                     });
@@ -14621,6 +14624,7 @@ impl NoteCraftApp {
                     self.open.clear();
                 }
                 self.new_section_button(ui, &mut acts);
+                self.new_page_button(ui, &mut acts);
             });
             self.active_notebook_label(ui);
             ui.add_space(2.0);
@@ -14806,6 +14810,36 @@ impl NoteCraftApp {
             && let Some((parent, kind)) = target
         {
             acts.push(Act::AddKind(parent, kind, NodeKind::Section));
+        }
+    }
+
+    /// The section a new page from the notebooks list goes in: the chosen one, or the one the
+    /// chosen or open page is in (issue #795). None when nothing in a section is chosen.
+    fn new_page_parent(&self) -> Option<PathBuf> {
+        // From the tree the window holds, not the folders, as `new_section_parent` reads it.
+        let mut at = self.selected.clone().or_else(|| self.editor.as_ref().map(|e| e.dir.clone()));
+        while let Some(path) = at {
+            match self.kind_in_tree(&path)? {
+                NodeKind::Section => return Some(path),
+                NodeKind::Page => at = path.parent().map(Path::to_path_buf),
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    /// A plain "+ New page" button beside "+ New section" (issue #795). The one-tree list has no
+    /// page list with its Add page row, and a phone-width window shows only this list, so without
+    /// it a page could be added only from the right-click menu, which a finger reaches by a long
+    /// press at best.
+    fn new_page_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let target = self.new_page_parent();
+        let button = egui::Button::new(crate::tl_id!("ui.new_page_button")).stroke(egui::Stroke::new(1.0, self.tokens.container_border));
+        let resp = ui.add_enabled(target.is_some(), button).on_hover_text(crate::tl_id!("ui.a_new_page_in_this_section"));
+        if resp.clicked()
+            && let Some(section) = target
+        {
+            acts.push(Act::NewPage(section));
         }
     }
 
@@ -19395,6 +19429,7 @@ impl NoteCraftApp {
                 "centrePage": self.page_prefs.centre_page,
                 "fitDateBox": self.page_prefs.fit_date_box,
                 "outlineNewBoxes": self.page_prefs.outline_new_boxes,
+                "showContainers": self.page_prefs.show_containers,
             },
             // The paper behind the pages, as the View tab's gallery sets it.
             "paper": self.paper_now().id(),

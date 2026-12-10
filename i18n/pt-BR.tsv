@@ -548,6 +548,7 @@
 @id	ui.new_notebook_2	Novo caderno...
 @id	ui.new_page	Nova página
 @id	ui.new_section_button	+ Nova seção
+@id	ui.new_page_button	+ Nova página
 @id	ui.new_page_2	Nova página...
 @id	ui.new_page_cmd_n	Nova página (Cmd+N)
 @id	ui.new_page_ctrl_n	Nova página (Ctrl+N)
@@ -1823,6 +1824,8 @@
 @id	ui.fit_the_date_box_tip	A caixa de data de uma nova página tem a altura da sua data, como qualquer outra caixa, em vez de conter vinte linhas vazias. Clique abaixo dela para começar outra caixa.
 @id	ui.outline_new_boxes	Contornar novas caixas
 @id	ui.outline_new_boxes_tip	Um clique no papel mostra as bordas e a alça da nova caixa de imediato. Desative isto para ver somente o cursor até escrever algo.
+@id	ui.show_note_containers	Mostrar contêineres de anotações nas páginas
+@id	ui.show_note_containers_tip	Uma caixa mostra suas bordas e a barra para movê-la enquanto o ponteiro ou o cursor está nela. Desative isto para ver apenas o texto, como no papel.
 @id	ui.scratch_out_on	Um rabisco sobre tinta agora a apaga.
 @id	ui.scratch_out_off	Um rabisco agora é tinta como qualquer outra.
 @id	ui.change_page_date	Alterar data e hora…

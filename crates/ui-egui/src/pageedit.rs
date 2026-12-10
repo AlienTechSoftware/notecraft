@@ -3900,8 +3900,11 @@ pub fn pasted(text: &str) -> Pasted {
     if lines.iter().any(|l| l.contains('\t')) {
         let rows: Vec<Vec<String>> = lines.iter().map(|l| l.split('\t').map(|c| c.trim().to_string()).collect()).collect();
         let width = rows.iter().map(Vec::len).max().unwrap_or(0);
-        // A table of one column is a list of lines, not a table.
-        if width > 1 {
+        // A table of one column is a list of lines, not a table. That counts the columns words are
+        // in, not the tabs: plain text from OneNote can end every line in a tab (#846), and lines
+        // indented alike start with one, and neither makes a second column.
+        let filled = (0..width).filter(|&c| rows.iter().any(|r| r.get(c).is_some_and(|cell| !cell.is_empty()))).count();
+        if filled > 1 {
             let rows: Vec<Vec<String>> = rows
                 .into_iter()
                 .map(|mut r| {
@@ -3911,6 +3914,7 @@ pub fn pasted(text: &str) -> Pasted {
                 .collect();
             return Pasted::Table(rows);
         }
+        return Pasted::Paragraphs(lines.iter().map(|l| l.trim_matches('\t').to_string()).collect());
     }
     Pasted::Paragraphs(lines)
 }
@@ -5543,6 +5547,22 @@ mod tests {
 
         // Windows line endings are the usual case and must not leave stray returns.
         assert_eq!(pasted("one\r\ntwo\r\n"), Pasted::Paragraphs(vec!["one".into(), "two".into()]));
+    }
+
+    /// Issue #846: lines copied from OneNote as plain text can each end in a tab. All their
+    /// words are in one column, so they are lines, not a table with an empty second column.
+    #[test]
+    fn lines_with_only_trailing_or_leading_tabs_are_paragraphs_not_a_table() {
+        let clip = "नमस्ते दुनिया\t\r\nHello world\t\r\nयह एक परीक्षण है and a test\t\r\n";
+        assert_eq!(pasted(clip), Pasted::Paragraphs(vec!["नमस्ते दुनिया".into(), "Hello world".into(), "यह एक परीक्षण है and a test".into()]));
+        let blocks = pasted_blocks(pasted(clip));
+        assert_eq!(blocks.len(), 3, "three paragraphs: {blocks:?}");
+        assert!(blocks.iter().all(|b| matches!(b, Block::Paragraph(..))), "no table: {blocks:?}");
+        // Every line pushed in by the same tab: still one column of words.
+        assert_eq!(pasted("\tone\n\ttwo\n"), Pasted::Paragraphs(vec!["one".into(), "two".into()]));
+        // Words in two columns are a table, even with only one filled cell to a row.
+        assert!(matches!(pasted("a\t\n\tb\n"), Pasted::Table(_)));
+        assert!(matches!(pasted("a\tb\nc\td\n"), Pasted::Table(_)));
     }
 
     #[test]

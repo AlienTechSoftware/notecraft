@@ -79,6 +79,15 @@ internal storage once per app version (application data, like the desktop's `dem
 runs the same first-use wizard, which asks before copying the chosen edition into the notebooks
 folder (`android/src/welcome.rs`).
 
+## Licence texts
+
+Every desktop package carries `NOTICE`, both NoteCraft licences, and a `licenses` folder with
+the PDF rendering notices and, under `licenses/fonts`, the licence text of each bundled font
+(the SIL Open Font License asks for its text to travel with each copy, issue #851). Windows MSI
+and portable ZIP put the folder next to NoteCraft, macOS in Contents/Resources (and beside the
+command-line tool), Linux and FreeBSD in share/doc/notecraft. `packaging/stage-licences.sh` fills
+it for macOS, Linux and FreeBSD; `packaging/windows/package.ps1` does the same for Windows.
+
 ## Offline transcription
 
 Desktop packages carry a CPU-only Whisper executable, the quantized multilingual base model
