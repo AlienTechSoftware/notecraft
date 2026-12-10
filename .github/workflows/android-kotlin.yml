@@ -1,0 +1,114 @@
+name: Android Kotlin app
+
+# The Kotlin phone app (mobile-ui/kotlin-android, a Gradle project): its unit tests and release
+# APKs for 64-bit ARM (arm64-v8a) and 32-bit ARM (armeabi-v7a) phones, kept as workflow artifacts
+# for testing. It runs when the Kotlin app, its bridge or its Gradle files change, and by hand.
+# The APKs are signed with a key made for each run (Gradle's debug key), so an APK from one run
+# cannot update one from another run in place. They share the application id with the egui APK,
+# so only one of them can be installed at a time.
+
+on:
+  push:
+    paths:
+      - "mobile-ui/kotlin-android/**"
+      - ".github/workflows/android-kotlin.yml"
+  pull_request:
+    paths:
+      - "mobile-ui/kotlin-android/**"
+      - ".github/workflows/android-kotlin.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-kotlin-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  apk:
+    name: Kotlin app (${{ matrix.name }} APK${{ matrix.tests && ', unit tests' || '' }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: arm64
+            abi: arm64-v8a
+            rust-target: aarch64-linux-android
+            tests: true
+          - name: arm32
+            abi: armeabi-v7a
+            rust-target: armv7-linux-androideabi
+            tests: false
+    env:
+      ABI: ${{ matrix.abi }}
+      ABI_NAME: ${{ matrix.name }}
+      RUST_TARGET: ${{ matrix.rust-target }}
+      UNIT_TESTS: ${{ matrix.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Restore pinned cargo-ndk
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: cargo-ndk-ubuntu24-${{ runner.arch }}-${{ hashFiles('android/ci-setup.sh', 'rust-toolchain.toml') }}
+      - name: Install JDK 21, the Rust target and cargo-ndk
+        run: |
+          set -euo pipefail
+          bash android/ci-setup.sh
+          rustup target add "$RUST_TARGET"
+      - name: Install the SDK platform and NDK the Gradle build names
+        run: |
+          set -euo pipefail
+          gradle=mobile-ui/kotlin-android/app/build.gradle.kts
+          sdk=$(sed -n 's/^ *compileSdk = \([0-9][0-9]*\)$/\1/p' "$gradle")
+          ndk=$(sed -n 's/^ *ndkVersion = "\([0-9.]*\)"$/\1/p' "$gradle")
+          [ -n "$sdk" ] && [ -n "$ndk" ] || { echo "::error::compileSdk or ndkVersion not found in $gradle"; exit 1; }
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          for delay in 5 10 20 0; do
+            if timeout --kill-after=20s 12m "$sdkmanager" --install "platforms;android-$sdk.0" "ndk;$ndk" > /dev/null; then
+              exit 0
+            fi
+            [ "$delay" = 0 ] && break
+            echo "sdkmanager failed; retrying in $delay seconds" >&2
+            sleep "$delay"
+          done
+          exit 1
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          key: android-kotlin-${{ matrix.name }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build the release APK (and run the unit tests once)
+        working-directory: mobile-ui/kotlin-android
+        run: |
+          set -euo pipefail
+          tasks=(:app:assembleRelease)
+          if [ "$UNIT_TESTS" = true ]; then tasks=(:app:testDebugUnitTest "${tasks[@]}"); fi
+          ./gradlew "${tasks[@]}" -Pnotecraft.abis="$ABI" --console=plain
+      - name: Name the APK after the version
+        run: |
+          set -euo pipefail
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          mkdir -p dist/mobile-android
+          cp mobile-ui/kotlin-android/app/build/outputs/apk/release/app-release.apk "dist/mobile-android/notecraft-$version-${GITHUB_SHA::7}-mobile-android-$ABI_NAME.apk"
+          ls -l dist/mobile-android
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mobile-android-${{ matrix.name }}
+          compression-level: 0
+          path: dist/mobile-android/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure() && matrix.tests
+        with:
+          name: mobile-android-test-reports
+          path: mobile-ui/kotlin-android/app/build/reports/tests/
+          if-no-files-found: ignore
