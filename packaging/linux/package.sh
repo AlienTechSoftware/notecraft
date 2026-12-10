@@ -73,6 +73,7 @@ mkdir -p "$STAGE/usr/share/doc/notecraft"
 install -Dm644 "$ROOT/LICENSE-MIT" "$STAGE/usr/share/doc/notecraft/LICENSE-MIT"
 install -Dm644 "$ROOT/LICENSE-APACHE" "$STAGE/usr/share/doc/notecraft/LICENSE-APACHE"
 install -Dm644 "$ROOT/NOTICE" "$STAGE/usr/share/doc/notecraft/NOTICE"
+bash "$ROOT/packaging/stage-licences.sh" "$ROOT" "$STAGE/usr/share/doc/notecraft/licenses"
 
 # The app offers both generated formats on first launch of each app version.
 DEMO_SOURCE="$ROOT/docs/demo/DemoNotebook"

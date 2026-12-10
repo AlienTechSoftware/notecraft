@@ -76,6 +76,7 @@ done
 install -m 644 "$ROOT/LICENSE-MIT" "$STAGE/share/doc/notecraft/LICENSE-MIT"
 install -m 644 "$ROOT/LICENSE-APACHE" "$STAGE/share/doc/notecraft/LICENSE-APACHE"
 install -m 644 "$ROOT/NOTICE" "$STAGE/share/doc/notecraft/NOTICE"
+bash "$ROOT/packaging/stage-licences.sh" "$ROOT" "$STAGE/share/doc/notecraft/licenses"
 
 DEMO_SOURCE="$ROOT/docs/demo/DemoNotebook"
 DEMO_DEST="$STAGE/share/notecraft/demo/welcome-to-notecraft"

@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	नई नोटबुक...
 @id	ui.new_page	नया पृष्ठ
 @id	ui.new_section_button	+ नया खंड
+@id	ui.new_page_button	+ नया पृष्ठ
 @id	ui.new_page_2	नया पृष्ठ...
 @id	ui.new_page_cmd_n	नया पृष्ठ (Cmd+N)
 @id	ui.new_page_ctrl_n	नया पृष्ठ (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	नए पृष्ठ का तारीख बॉक्स, किसी अन्य बॉक्स की तरह, अपनी तारीख जितना ही ऊँचा होता है, बीस खाली पंक्तियों वाला नहीं। दूसरा बॉक्स शुरू करने के लिए इसके नीचे क्लिक करें।
 @id	ui.outline_new_boxes	नए बॉक्स की रूपरेखा दिखाएं
 @id	ui.outline_new_boxes_tip	कागज़ पर क्लिक करते ही नए बॉक्स के किनारे और हैंडल दिख जाते हैं। कुछ लिखने तक केवल केरेट देखने के लिए यह बंद करें।
+@id	ui.show_note_containers	पृष्ठों पर नोट कंटेनर दिखाएं
+@id	ui.show_note_containers_tip	जब पॉइंटर या कर्सर किसी बॉक्स में हो, तो वह अपने किनारे और उसे खिसकाने की पट्टी दिखाता है। इसे बंद करें ताकि कागज़ की तरह केवल शब्द दिखें।
 @id	ui.scratch_out_on	इंक पर मिटाने का इशारा अब उसे मिटा देता है।
 @id	ui.scratch_out_off	मिटाने का इशारा अब अन्य इंक की तरह ही इंक है।
 @id	ui.change_page_date	तारीख और समय बदलें…

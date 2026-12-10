@@ -999,6 +999,7 @@
 @id	ui.making_a_printout_of_name	正在制作 {name} 的打印输出…
 @id	ui.making_a_printout_of_name_page_done_of_total	正在制作 {name} 的打印输出：第 {done} 页，共 {total} 页
 @id	ui.new_section_button	+ 新建章节
+@id	ui.new_page_button	+ 新建页面
 @id	ui.notebook_details	笔记本详细信息
 @id	ui.pressure_sensitivity_tip	笔对压力的灵敏程度：调高后，轻轻书写也能留下更多墨迹
 @id	ui.pressure_unavailable_tip_linux	此窗口尚未收到笔压数据。在 Linux 上，请在 Wayland 会话中使用支持压感的数位板。
@@ -1849,6 +1850,8 @@
 @id	ui.fit_the_date_box_tip	新页面的日期框与其日期等高，与其他框一样，而不是容纳二十个空行。点击其下方可开始新的框。
 @id	ui.outline_new_boxes	显示新框的轮廓
 @id	ui.outline_new_boxes_tip	点击纸张时立即显示新框的边缘和手柄。关闭此选项后，在你书写之前只显示光标。
+@id	ui.show_note_containers	在页面上显示笔记容器
+@id	ui.show_note_containers_tip	指针或光标位于框中时，显示框的边缘和用于移动它的横条。关闭此选项后，只显示文字，就像在纸上一样。
 @id	ui.scratch_out_on	现在在墨迹上划除即可将其擦除。
 @id	ui.scratch_out_off	划除现在与其他墨迹一样。
 @id	ui.change_page_date	更改日期和时间…
