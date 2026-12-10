@@ -9,6 +9,11 @@
 set -uo pipefail
 
 text=$(cat)
+# A shell command may go on over several lines: a line ending in a backslash, or in a pipe, is
+# joined to the next, so that curl ... \ on one line and | bash on the next are one command.
+text=${text//$'\r'/}
+text=${text//$'\\\n'/ }
+text=${text//$'|\n'/| }
 
 has() {
   grep -qiE -- "$1" <<<"$text"
@@ -24,17 +29,61 @@ if has '\b(iex|invoke-expression)\b|scriptblock\]::create' &&
 fi
 
 # A download piped straight into a shell or an interpreter, named or by its path (/bin/bash,
-# /usr/bin/env bash), or read by one as a file. The interpreter must run what it reads: its
-# options are only those that leave stdin as the program (bash -s, python3 -u, a lone -, a
-# -- before the script's own options). One that is given its program in the command itself
-# reads the download as data: curl ... | python3 -m json.tool, | python3 -c ..., | node -e ...,
-# | bash -c ....
-pipe='\b(curl|wget)\b[^|;]*\|[[:space:]]*(sudo([[:space:]]+-[^[:space:]]+)*[[:space:]]+)?([^[:space:]|;]*/)?(env[[:space:]]+)?'
-then_end="([[:space:]]+--([[:space:]]|\$)|[[:space:]]*(\$|[|;&)\`\"'<>])|[[:space:]]+[^-[:space:]])"
-if has "${pipe}(ba|z|da|k)?sh([[:space:]]+-[^[:space:]c|;&]*)*${then_end}" ||
-  has "${pipe}python[0-9.]*([[:space:]]+-[^[:space:]cm|;&]*)*${then_end}" ||
-  has "${pipe}(perl|ruby|node)([[:space:]]+-[^[:space:]eEnp|;&]*)*${then_end}" ||
-  has '\b(ba|z)?sh[[:space:]]+<\([[:space:]]*(curl|wget)\b'; then
+# /usr/bin/env bash), or read by one as a file. The interpreter must run what it reads: an
+# interpreter given its program in the command itself reads the download as data, so
+# curl ... | python3 -m json.tool, | python3 -c ..., | node -e ... and | bash -c ... are left
+# alone. Other options (bash -s, bash --norc, node --no-warnings, a lone -, a -- before the
+# script's own options) still leave the download as the program.
+runs_download() {
+  local after name tok
+  local -a words
+  after=${1#*|}
+  read -r -a words <<<"$after"
+  set -- "${words[@]}"
+  if [[ "${1:-}" == sudo ]]; then
+    shift
+    while [[ "${1:-}" == -* ]]; do
+      case $1 in -u | -g | -C | -D | -h | -p | -r | -t | -U) shift ;; esac
+      shift || true
+    done
+  fi
+  if [[ "${1:-}" == env || "${1:-}" == */env ]]; then
+    shift
+    while [[ "${1:-}" == -* || "${1:-}" == *=* ]]; do shift; done
+  fi
+  name=${1:-}
+  name=${name##*/}
+  name=${name%%[!A-Za-z0-9.]*}
+  name=${name,,}
+  [[ "$name" =~ ^((ba|z|da|k)?sh|python[0-9.]*|perl|ruby|node)$ ]] || return 1
+  shift
+  for tok in "$@"; do
+    case $tok in
+      -- | -) return 0 ;;
+      --*)
+        # Long options that give the program: node --eval and --print.
+        [[ "$name" == node && "$tok" =~ ^--(eval|print)(=|$) ]] && return 1
+        ;;
+      -?*)
+        case $name in
+          *sh) [[ "$tok" == *c* ]] && return 1 ;;
+          python*) [[ "$tok" == *[cm]* ]] && return 1 ;;
+          *) [[ "$tok" == *[eEp]* ]] && return 1 ;;
+        esac
+        ;;
+      *) return 0 ;;
+    esac
+  done
+  return 0
+}
+
+while IFS= read -r pipeline; do
+  if runs_download "$pipeline"; then
+    echo shell-pipe
+    exit 0
+  fi
+done < <(grep -oiE '\b(curl|wget)\b[^|;]*\|[^|;&]*' <<<"$text")
+if has '\b(ba|z)?sh[[:space:]]+<\([[:space:]]*(curl|wget)\b'; then
   echo shell-pipe
   exit 0
 fi
