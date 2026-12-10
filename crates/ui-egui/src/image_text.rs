@@ -75,6 +75,10 @@ fn set_showing(ctx: &egui::Context, page: &Path, block: usize, on: bool) {
 /// The (>) button above a picture's top left corner, and its menu. The menu only changes the overlay
 /// state. "Detect text" is offered once the picture has a `.lines` file to show.
 pub fn menu(ui: &mut egui::Ui, picture_rect: Rect, page: &Path, block: usize, picture: &Path, src: &str, acts: &mut Vec<Act>, t: &Tokens) {
+    // A modal dialog is open over the page: its dimmed page shows no picture menu above the dialog.
+    if crate::app::modal_open(ui.ctx()) {
+        return;
+    }
     // A read asked for by Detect text shows the overlay once the boxes exist.
     let pending = pending_id(page, block);
     if ui.ctx().data(|d| d.get_temp::<bool>(pending)).unwrap_or(false) && !read_boxes(picture).is_empty() {
