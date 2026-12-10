@@ -4,6 +4,7 @@
 //! built, rather than hidden, so nobody goes looking for it.
 
 use crate::icons::{self, Icon};
+use crate::settings_ui;
 use crate::theme::Tokens;
 use egui::{Align2, Sense, Ui, vec2};
 use notecraft_store::tree::Node;
@@ -230,25 +231,7 @@ fn version_and_updates(ui: &mut Ui, update: &crate::update::Status, t: &Tokens, 
             acts.push(Act::OpenReleases);
         }
     });
-    let mib = |bytes: u64| format!("{:.1}", bytes as f64 / (1024.0 * 1024.0));
-    let (line, error) = match update {
-        Status::Idle => (crate::tl_id!("ui.check_for_updates_hint").to_string(), false),
-        Status::Checking => (crate::tl_id!("ui.update_checking").to_string(), false),
-        Status::UpToDate { latest } => (crate::i18n::format_message_id("ui.update_up_to_date", &[("version", latest)]), false),
-        Status::Downloading { version, done, total: Some(total) } => (
-            crate::i18n::format_message_id("ui.update_downloading_of", &[("version", version), ("done", &mib(*done)), ("total", &mib(*total))]),
-            false,
-        ),
-        Status::Downloading { version, done, total: None } => {
-            (crate::i18n::format_message_id("ui.update_downloading", &[("version", version), ("done", &mib(*done))]), false)
-        }
-        Status::Verifying { version } => (crate::i18n::format_message_id("ui.update_verifying", &[("version", version)]), false),
-        Status::Restart { version } => (crate::i18n::format_message_id("ui.update_restarting", &[("version", version)]), false),
-        Status::Handed { version, .. } => (crate::i18n::format_message_id("ui.update_handed", &[("version", version)]), false),
-        Status::Manual { version } if version.is_empty() => (crate::tl_id!("ui.update_manual_this_build").to_string(), false),
-        Status::Manual { version } => (crate::i18n::format_message_id("ui.update_manual", &[("version", version)]), false),
-        Status::Failed(reason) => (crate::i18n::format_message_id("ui.update_failed", &[("reason", reason)]), true),
-    };
+    let (line, error) = update_line(update);
     ui.label(egui::RichText::new(line).size(11.5).color(if error { t.warn } else { t.muted }));
 }
 
@@ -318,7 +301,9 @@ pub fn show(
                 .inner_rect;
             ui.add_space(14.0);
             let render_page = |ui: &mut Ui| {
-                ui.set_max_width(ui.available_width().min(760.0));
+                // Options has its list of categories beside its 720 point column.
+                let widest = if page == "Options" { 720.0 + OPTIONS_LIST_ROOM } else { 760.0 };
+                ui.set_max_width(ui.available_width().min(widest));
                 ui.add_space(10.0);
                 match page {
                     "New" => new_page(ui, notebooks_folder, cloud, show_path, t, &mut acts),
@@ -374,6 +359,18 @@ pub fn show(
     acts
 }
 
+/// A side bar entry's name in the interface's language. The entries are kept by their English
+/// names, which is what the rest of the app asks for.
+fn side_name(name: &str) -> &str {
+    match name {
+        "Info" => crate::tl_id!("ui.file_info"),
+        "Share" => crate::tl_id!("ui.file_share"),
+        "Export" => crate::tl_id!("ui.file_export"),
+        "About" => crate::tl_id!("ui.file_about"),
+        _ => crate::tl!(name),
+    }
+}
+
 fn side_bar(ui: &mut Ui, page: &str, t: &Tokens, acts: &mut Vec<Act>) {
     let width = (ui.available_width() * 0.22).clamp(94.0, 170.0);
     ui.vertical(|ui| {
@@ -384,44 +381,16 @@ fn side_bar(ui: &mut Ui, page: &str, t: &Tokens, acts: &mut Vec<Act>) {
         }
         ui.add_space(8.0);
         for (name, built) in SIDE {
-            if name == "Account" {
+            // Three groups: notebooks, what is open, and the app.
+            if matches!(name, "Save a Copy" | "Account") {
                 ui.add_space(6.0);
                 ui.separator();
                 ui.add_space(6.0);
             }
             // File > Info > Open Backups is a page of Info, as it is in OneNote.
             let selected = name == page || (name == "Info" && page == "Backups");
-            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
-            let painter = ui.painter_at(rect);
-            if selected {
-                painter.rect_filled(rect, 4.0, t.row_selected);
-                painter.rect_filled(egui::Rect::from_min_size(rect.min, vec2(3.0, rect.height())), 2.0, t.accent);
-            } else if resp.hovered() {
-                painter.rect_filled(rect, 4.0, t.row_hover);
-            }
-            if resp.has_focus() {
-                painter.rect_stroke(rect.shrink(1.0), 4.0, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
-            }
-            let color = if built { t.text } else { t.muted };
-            painter.text(
-                egui::pos2(rect.min.x + 12.0, rect.center().y),
-                Align2::LEFT_CENTER,
-                crate::tl!(name),
-                egui::FontId::proportional(13.5),
-                color,
-            );
-            if !built {
-                painter.text(
-                    egui::pos2(rect.max.x - 8.0, rect.center().y),
-                    Align2::RIGHT_CENTER,
-                    crate::tl_id!("ui.not_built_2"),
-                    egui::FontId::proportional(10.0),
-                    t.muted,
-                );
-            }
-            let enabled = ui.is_enabled();
-            let label = crate::tl!(name).to_string();
-            resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, selected, label.clone()));
+            let note = (!built).then(|| crate::tl_id!("ui.not_built_2"));
+            let resp = settings_ui::nav_item(ui, side_name(name), selected, !built, note, t);
             if resp.clicked() {
                 acts.push(if name == "Print" {
                     Act::Print
@@ -477,8 +446,7 @@ fn save_copy_page(ui: &mut Ui, copy: &mut CopyChoice, show_path: &dyn Fn(&std::p
     let folder = copy.folder.trim();
     let node = copy.node(copy.scope);
     let ready = !folder.is_empty() && node.is_some();
-    let save =
-        egui::Button::new(egui::RichText::new(crate::tl_id!("ui.save_the_copy")).color(t.band_text)).min_size(vec2(140.0, 32.0)).fill(t.accent);
+    let save = egui::Button::new(egui::RichText::new(crate::tl_id!("ui.save_the_copy")).color(t.band_text)).min_size(vec2(140.0, 32.0)).fill(t.band);
     if ui.add_enabled(ready, save).clicked()
         && let Some(node) = node
     {
@@ -639,7 +607,7 @@ fn new_page(
     let explanation = crate::i18n::format_message_id("ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4", &[("folder", folder)]);
     ui.label(egui::RichText::new(explanation).color(t.text));
     ui.add_space(10.0);
-    if ui.button(crate::tl_id!("ui.new_notebook")).clicked() {
+    if settings_ui::primary_button(ui, crate::tl_id!("ui.new_notebook"), t).clicked() {
         acts.push(Act::NewNotebook);
     }
     // Android and the browser have no cloud folders to find (see File > Open).
@@ -660,7 +628,8 @@ fn open_page(
 ) {
     heading(ui, crate::tl_id!("ui.open_a_notebook"), t);
     ui.horizontal_wrapped(|ui| {
-        if ui.add_sized([230.0, 42.0], egui::Button::new(egui::RichText::new(crate::tl_id!("ui.browse_for_a_notebook")).size(15.0))).clicked() {
+        // The page's one main action (the File tab redesign); the rest are outlined.
+        if open_action(ui, crate::tl_id!("ui.browse_for_a_notebook"), 230.0, 42.0, t, true).clicked() {
             acts.push(Act::ChooseFolder);
         }
         if open_action(ui, crate::tl_id!("ui.show_notebooks_folder"), 210.0, 42.0, t, false).clicked() {
@@ -669,10 +638,10 @@ fn open_page(
     });
     ui.add_space(10.0);
     ui.horizontal_wrapped(|ui| {
-        if open_action(ui, crate::tl_id!("ui.import_notebook_folder"), 230.0, 36.0, t, true).clicked() {
+        if open_action(ui, crate::tl_id!("ui.import_notebook_folder"), 230.0, 36.0, t, false).clicked() {
             acts.push(Act::ImportNotebookFolder);
         }
-        if open_action(ui, crate::tl_id!("ui.import_file"), 230.0, 36.0, t, true).clicked() {
+        if open_action(ui, crate::tl_id!("ui.import_file"), 230.0, 36.0, t, false).clicked() {
             acts.push(Act::ImportFile);
         }
         let cloud = ui.add_enabled(
@@ -753,7 +722,9 @@ fn open_page(
 // i18n-ui-text: label
 fn open_action(ui: &mut Ui, label: &str, width: f32, height: f32, t: &Tokens, primary: bool) -> egui::Response {
     let label = crate::tl!(label);
-    let (fill, stroke, text) = if primary { (t.accent, t.accent, t.band_text) } else { (t.panel, t.faint, t.text) };
+    // The main action is filled with the title band's colour: its words reach 7:1 in light
+    // and dark themes, where the accent left white on light purple at 2.85:1 in dark ones.
+    let (fill, stroke, text) = if primary { (t.band, t.band, t.band_text) } else { (t.panel, t.faint, t.text) };
     let response = ui
         .add(
             egui::Button::new(egui::RichText::new(label).size(if primary { 13.5 } else { 14.0 }).color(text))
@@ -784,32 +755,35 @@ fn account_page(ui: &mut Ui, account: &mut AccountChoice, t: &Tokens, acts: &mut
     ui.add_space(4.0);
     ui.label(egui::RichText::new(crate::tl_id!("ui.account_no_online_services")).size(11.5).color(t.muted));
     ui.add_space(16.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.your_name_on_your_changes")).size(14.0).color(t.strong));
-    ui.label(egui::RichText::new(crate::tl_id!("ui.your_name_on_your_changes_hint")).size(12.0).color(t.text));
-    ui.add_space(6.0);
-    ui.horizontal_wrapped(|ui| {
-        let name = ui.label(crate::tl_id!("ui.your_name"));
-        ui.add(
-            egui::TextEdit::singleline(&mut account.typed)
-                .desired_width(ui.available_width().clamp(40.0, 260.0))
-                .char_limit(notecraft_store::authors::MAX_NAME),
-        )
-        .labelled_by(name.id);
-        let tidy = notecraft_store::authors::clean(&account.typed);
-        let changed = tidy != account.kept;
-        if ui.add_enabled(tidy.is_some() && changed, egui::Button::new(crate::tl_id!("ui.keep_this_name"))).clicked() {
-            acts.push(Act::SetAuthor(tidy));
-        }
-        if ui.add_enabled(account.kept.is_some(), egui::Button::new(crate::tl_id!("ui.keep_no_name"))).clicked() {
-            acts.push(Act::SetAuthor(None));
-        }
+    settings_ui::card(ui, crate::tl_id!("ui.your_name_on_your_changes"), t, |rows| {
+        rows.full(|ui| {
+            ui.label(egui::RichText::new(crate::tl_id!("ui.your_name_on_your_changes_hint")).size(12.0).color(t.muted));
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                let name = ui.label(crate::tl_id!("ui.your_name"));
+                ui.add(
+                    egui::TextEdit::singleline(&mut account.typed)
+                        .desired_width(ui.available_width().clamp(40.0, 260.0))
+                        .char_limit(notecraft_store::authors::MAX_NAME),
+                )
+                .labelled_by(name.id);
+                let tidy = notecraft_store::authors::clean(&account.typed);
+                let changed = tidy != account.kept;
+                if ui.add_enabled(tidy.is_some() && changed, settings_ui::secondary(crate::tl_id!("ui.keep_this_name"), t)).clicked() {
+                    acts.push(Act::SetAuthor(tidy));
+                }
+                if ui.add_enabled(account.kept.is_some(), egui::Button::new(crate::tl_id!("ui.keep_no_name")).frame(false)).clicked() {
+                    acts.push(Act::SetAuthor(None));
+                }
+            });
+            ui.add_space(4.0);
+            let now = match &account.kept {
+                Some(name) => crate::i18n::format_message_id("ui.your_changes_are_marked_name", &[("name", name)]),
+                None => crate::tl_id!("ui.your_changes_are_marked_with_no_name").to_string(),
+            };
+            ui.label(egui::RichText::new(now).size(12.0).color(t.text));
+        });
     });
-    ui.add_space(4.0);
-    let now = match &account.kept {
-        Some(name) => crate::i18n::format_message_id("ui.your_changes_are_marked_name", &[("name", name)]),
-        None => crate::tl_id!("ui.your_changes_are_marked_with_no_name").to_string(),
-    };
-    ui.label(egui::RichText::new(now).size(12.0).color(t.muted));
 }
 
 fn about_page(
@@ -877,69 +851,186 @@ fn scale_label(percent: u16) -> String {
     crate::i18n::format_message_id("ui.interface_size_percent", &[("percent", &percent.to_string())])
 }
 
+/// What the update check is doing, as one line, and whether it is an error.
+fn update_line(update: &crate::update::Status) -> (String, bool) {
+    use crate::update::Status;
+    let mib = |bytes: u64| format!("{:.1}", bytes as f64 / (1024.0 * 1024.0));
+    match update {
+        Status::Idle => (crate::tl_id!("ui.check_for_updates_hint").to_string(), false),
+        Status::Checking => (crate::tl_id!("ui.update_checking").to_string(), false),
+        Status::UpToDate { latest } => (crate::i18n::format_message_id("ui.update_up_to_date", &[("version", latest)]), false),
+        Status::Downloading { version, done, total: Some(total) } => (
+            crate::i18n::format_message_id("ui.update_downloading_of", &[("version", version), ("done", &mib(*done)), ("total", &mib(*total))]),
+            false,
+        ),
+        Status::Downloading { version, done, total: None } => {
+            (crate::i18n::format_message_id("ui.update_downloading", &[("version", version), ("done", &mib(*done))]), false)
+        }
+        Status::Verifying { version } => (crate::i18n::format_message_id("ui.update_verifying", &[("version", version)]), false),
+        Status::Restart { version } => (crate::i18n::format_message_id("ui.update_restarting", &[("version", version)]), false),
+        Status::Handed { version, .. } => (crate::i18n::format_message_id("ui.update_handed", &[("version", version)]), false),
+        Status::Manual { version } if version.is_empty() => (crate::tl_id!("ui.update_manual_this_build").to_string(), false),
+        Status::Manual { version } => (crate::i18n::format_message_id("ui.update_manual", &[("version", version)]), false),
+        Status::Failed(reason) => (crate::i18n::format_message_id("ui.update_failed", &[("reason", reason)]), true),
+    }
+}
+
+/// The parts of File > Options, one shown at a time (the File tab redesign): what someone is
+/// changing, not how it is built. Reset is kept last and apart, so it is never beside a setting
+/// someone is adjusting.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum OptionsCategory {
+    #[default]
+    General,
+    Pages,
+    PenAndInput,
+    Notebooks,
+    Updates,
+    Privacy,
+    Reset,
+}
+
+impl OptionsCategory {
+    pub const ALL: [Self; 7] = [Self::General, Self::Pages, Self::PenAndInput, Self::Notebooks, Self::Updates, Self::Privacy, Self::Reset];
+
+    /// The category's name, in the interface's language.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::General => crate::tl_id!("ui.options_general"),
+            Self::Pages => crate::tl_id!("ui.options_pages"),
+            Self::PenAndInput => crate::tl_id!("ui.options_pen_and_input"),
+            Self::Notebooks => crate::tl_id!("ui.options_notebooks"),
+            Self::Updates => crate::tl_id!("ui.options_updates"),
+            Self::Privacy => crate::tl_id!("ui.options_privacy"),
+            Self::Reset => crate::tl_id!("ui.options_reset"),
+        }
+    }
+}
+
+fn options_category_id(ctx: &egui::Context) -> egui::Id {
+    egui::Id::new(("options-category", ctx.viewport_id()))
+}
+
+/// The Options category shown. It stays as it was left while the app runs.
+pub fn options_category(ctx: &egui::Context) -> OptionsCategory {
+    let id = options_category_id(ctx);
+    ctx.data(|data| data.get_temp(id)).unwrap_or_default()
+}
+
+/// Shows another Options category, as a click on its name does.
+pub fn set_options_category(ctx: &egui::Context, category: OptionsCategory) {
+    let id = options_category_id(ctx);
+    ctx.data_mut(|data| data.insert_temp(id, category));
+}
+
+/// Options gets the room of its category list as well as the content column.
+const OPTIONS_LIST: f32 = 190.0;
+/// The least room the settings take beside the list; with less, the categories go in a row
+/// above the settings instead.
+const OPTIONS_CONTENT_MIN: f32 = 440.0;
+/// The room the list takes from the settings: the list, and the line and gaps after it.
+const OPTIONS_LIST_ROOM: f32 = OPTIONS_LIST + 44.0;
+
+/// The width of a select in a setting row.
+fn select_width(ui: &Ui) -> f32 {
+    (ui.available_width() - 4.0).clamp(120.0, 260.0)
+}
+
 /// Options > Quick Notes (issue #567): the section new Quick Notes go into, chosen from the
 /// sections there are, or the Quick Notes notebook kept for them. What is chosen is said before
 /// any Quick Note is made; notes already made stay where they were saved.
-fn quick_notes_options(ui: &mut Ui, choice: &QuickNotes, width: f32, t: &Tokens, acts: &mut Vec<Act>) {
-    ui.label(egui::RichText::new(crate::tl_id!("ui.quick_notes")).strong().color(t.strong));
-    let now = if choice.broken {
-        crate::tl_id!("ui.quick_notes_section_missing").to_string()
-    } else if choice.chosen.is_some() {
-        crate::i18n::format_message_id("ui.quick_notes_go_to", &[("place", &choice.chosen_place)])
-    } else {
-        crate::tl_id!("ui.quick_notes_go_to_the_default").to_string()
-    };
-    ui.label(egui::RichText::new(now).size(12.0).color(if choice.broken { t.warn } else { t.text }));
-    let shown =
-        if choice.chosen.is_some() && !choice.broken { choice.chosen_place.clone() } else { crate::tl_id!("ui.quick_notes_notebook").to_string() };
-    egui::ComboBox::from_label(crate::tl_id!("ui.quick_notes_section"))
-        .width(width)
-        .truncate()
-        .selected_text(shown)
-        .popup_style(crate::theme::picker_popup_style(*t))
-        .show_ui(ui, |ui| {
-            if ui.selectable_label(choice.chosen.is_none(), crate::tl_id!("ui.quick_notes_notebook")).clicked() {
-                acts.push(Act::SetQuickNotesSection(None));
-                ui.close();
-            }
-            for (path, place) in &choice.sections {
-                if ui.selectable_label(choice.chosen.as_ref() == Some(path), place).clicked() {
-                    acts.push(Act::SetQuickNotesSection(Some(path.clone())));
-                    ui.close();
-                }
-            }
+fn quick_notes_options(ui: &mut Ui, choice: &QuickNotes, t: &Tokens, acts: &mut Vec<Act>) {
+    settings_ui::card(ui, crate::tl_id!("ui.quick_notes"), t, |rows| {
+        let label = crate::tl_id!("ui.quick_notes_section");
+        rows.named_row(label, Some(crate::tl_id!("ui.quick_notes_section_hint")), |ui| {
+            let shown = if choice.chosen.is_some() && !choice.broken {
+                choice.chosen_place.clone()
+            } else {
+                crate::tl_id!("ui.quick_notes_notebook").to_string()
+            };
+            let combo = egui::ComboBox::from_id_salt("quick-notes-section")
+                .width(select_width(ui))
+                .truncate()
+                .selected_text(shown)
+                .popup_style(crate::theme::picker_popup_style(*t))
+                .show_ui(ui, |ui| {
+                    if ui.selectable_label(choice.chosen.is_none(), crate::tl_id!("ui.quick_notes_notebook")).clicked() {
+                        acts.push(Act::SetQuickNotesSection(None));
+                        ui.close();
+                    }
+                    for (path, place) in &choice.sections {
+                        if ui.selectable_label(choice.chosen.as_ref() == Some(path), place).clicked() {
+                            acts.push(Act::SetQuickNotesSection(Some(path.clone())));
+                            ui.close();
+                        }
+                    }
+                });
+            settings_ui::name(&combo.response, label);
         });
-    ui.label(egui::RichText::new(crate::tl_id!("ui.quick_notes_section_hint")).size(11.5).color(t.muted));
+        let now = if choice.broken {
+            crate::tl_id!("ui.quick_notes_section_missing").to_string()
+        } else if choice.chosen.is_some() {
+            crate::i18n::format_message_id("ui.quick_notes_go_to", &[("place", &choice.chosen_place)])
+        } else {
+            crate::tl_id!("ui.quick_notes_go_to_the_default").to_string()
+        };
+        rows.full(|ui| ui.label(egui::RichText::new(now).size(12.0).color(if choice.broken { t.warn } else { t.text })));
+    });
 }
 
-/// How a page is laid out: four checkboxes, each with what it does under it.
+/// How a page is laid out and what a new page is written in. A switch applies at once.
 fn page_prefs_options(ui: &mut Ui, prefs: PagePrefs, t: &Tokens, acts: &mut Vec<Act>) {
     let mut now = prefs;
-    for (on, label, tip) in [
-        (&mut now.centre_page, crate::tl_id!("ui.centre_the_page"), crate::tl_id!("ui.centre_the_page_tip")),
-        (&mut now.fit_date_box, crate::tl_id!("ui.fit_the_date_box"), crate::tl_id!("ui.fit_the_date_box_tip")),
-        (&mut now.outline_new_boxes, crate::tl_id!("ui.outline_new_boxes"), crate::tl_id!("ui.outline_new_boxes_tip")),
-        (&mut now.show_containers, crate::tl_id!("ui.show_note_containers"), crate::tl_id!("ui.show_note_containers_tip")),
-    ] {
-        ui.checkbox(on, label);
-        ui.label(egui::RichText::new(tip).size(11.5).color(t.muted));
-        ui.add_space(12.0);
-    }
+    settings_ui::card(ui, crate::tl_id!("ui.page_layout"), t, |rows| {
+        rows.switch(&mut now.centre_page, crate::tl_id!("ui.centre_the_page"), Some(crate::tl_id!("ui.centre_the_page_tip")), false);
+        rows.switch(&mut now.show_containers, crate::tl_id!("ui.show_note_containers"), Some(crate::tl_id!("ui.show_note_containers_tip")), false);
+        // Set under Show note containers, which it goes with.
+        rows.switch(&mut now.outline_new_boxes, crate::tl_id!("ui.outline_new_boxes"), Some(crate::tl_id!("ui.outline_new_boxes_tip")), true);
+        rows.switch(&mut now.fit_date_box, crate::tl_id!("ui.fit_the_date_box"), Some(crate::tl_id!("ui.fit_the_date_box_tip")), false);
+    });
     // The font and size of the text typed on a new page (#542).
-    ui.label(crate::tl_id!("ui.new_page_font"));
-    ui.horizontal(|ui| {
-        ui.radio_value(&mut now.body_font, BodyFont::NotoSans, crate::tl_id!("ui.new_page_font_noto"));
-        ui.radio_value(&mut now.body_font, BodyFont::Interface, crate::tl_id!("ui.new_page_font_interface"));
+    settings_ui::card(ui, crate::tl_id!("ui.options_new_pages"), t, |rows| {
+        rows.row(Some(crate::tl_id!("ui.new_page_font")), None, |ui| {
+            // Laid out from the trailing edge, so the last one added is the first read.
+            ui.radio_value(&mut now.body_font, BodyFont::Interface, crate::tl_id!("ui.new_page_font_interface"));
+            ui.radio_value(&mut now.body_font, BodyFont::NotoSans, crate::tl_id!("ui.new_page_font_noto"));
+        });
+        rows.row(Some(crate::tl_id!("ui.new_page_size")), Some(crate::tl_id!("ui.new_page_size_tip")), |ui| {
+            ui.add(egui::DragValue::new(&mut now.body_size).range(BODY_SIZE_RANGE).suffix(" pt"));
+        });
     });
-    ui.horizontal(|ui| {
-        ui.label(crate::tl_id!("ui.new_page_size"));
-        ui.add(egui::DragValue::new(&mut now.body_size).range(BODY_SIZE_RANGE).suffix(" pt"));
-    });
-    ui.label(egui::RichText::new(crate::tl_id!("ui.new_page_size_tip")).size(11.5).color(t.muted));
-    ui.add_space(12.0);
     if now != prefs {
         acts.push(Act::SetPagePrefs(now));
     }
+}
+
+/// Options > Updates: the running version, the button that looks for a newer one (issue #253),
+/// and whether NoteCraft looks when it starts.
+fn updates_options(ui: &mut Ui, update: &crate::update::Status, update_check_off: bool, t: &Tokens, acts: &mut Vec<Act>) {
+    settings_ui::card(ui, crate::tl_id!("ui.version_and_updates"), t, |rows| {
+        rows.full(|ui| {
+            let running = crate::i18n::format_message_id("ui.you_are_running_version", &[("version", VERSION)]);
+            ui.label(egui::RichText::new(running).size(13.5).color(t.text));
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                if ui.add_enabled(!update.busy(), settings_ui::secondary(crate::tl_id!("ui.check_for_updates"), t)).clicked() {
+                    acts.push(Act::CheckForUpdates);
+                }
+                if matches!(update, crate::update::Status::Manual { .. } | crate::update::Status::Failed(_))
+                    && ui.link(crate::tl_id!("ui.open_the_releases_page")).clicked()
+                {
+                    acts.push(Act::OpenReleases);
+                }
+            });
+            let (line, error) = update_line(update);
+            ui.label(egui::RichText::new(line).size(12.0).color(if error { t.warn } else { t.muted }));
+        });
+        // Off by default: a start checks GitHub. Turning this on stops that; Options still checks.
+        let mut off = update_check_off;
+        if rows.switch(&mut off, crate::tl_id!("ui.update_check_off_at_start"), None, false).changed() {
+            acts.push(Act::SetUpdateCheckOff(off));
+        }
+    });
 }
 
 fn options_page(
@@ -962,207 +1053,245 @@ fn options_page(
     acts: &mut Vec<Act>,
 ) {
     heading(ui, crate::tl_id!("ui.options"), t);
-    let sections = [
-        crate::tl_id!("ui.appearance_and_language"),
-        crate::tl_id!("ui.notebook_storage"),
-        crate::tl_id!("ui.version_and_updates"),
-        crate::tl_id!("ui.local_diagnostics_and_usage"),
-        crate::tl_id!("ui.application_preferences"),
-    ];
-    let mut jump = None;
-    ui.horizontal_wrapped(|ui| {
-        for (index, section) in sections.iter().enumerate() {
-            if ui.link(*section).clicked() {
-                jump = Some(index);
+    let mut category = options_category(ui.ctx());
+    let mut settings = |ui: &mut Ui, category: OptionsCategory| {
+        ui.label(egui::RichText::new(category.name()).size(18.0).color(t.strong));
+        ui.add_space(12.0);
+        match category {
+            OptionsCategory::General => {
+                general_options(ui, ui_language, languages, ui_scale, t, acts);
             }
-        }
-    });
-    ui.add_space(12.0);
-    let section_heading = |ui: &mut Ui, index: usize| {
-        ui.separator();
-        ui.add_space(4.0);
-        let title = egui::RichText::new(sections[index]).strong().size(15.0).color(t.strong);
-        let response = ui.label(title);
-        if jump == Some(index) {
-            response.scroll_to_me(Some(egui::Align::Min));
-        }
-    };
-    section_heading(ui, 0);
-    egui::CollapsingHeader::new(crate::tl_id!("ui.date_time_formats")).id_salt("date-time-formats").show(ui, |ui| {
-        let saved_formats = crate::date_formats::current(ui.ctx());
-        if let Some(formats) = crate::date_formats::options(ui, &saved_formats, t) {
-            acts.push(Act::SetDateFormats(formats));
-        }
-    });
-    let field_width = (ui.available_width() * 0.57).clamp(125.0, 205.0);
-    let automatic = crate::tl_id!("ui.automatic_system_language");
-    let selected = if ui_language == crate::i18n::AUTO {
-        automatic.to_string()
-    } else {
-        languages
-            .iter()
-            .find(|language| language.code == ui_language)
-            .map_or_else(|| crate::tl_id!("ui.english").to_string(), |language| language.name.clone())
-    };
-    egui::ComboBox::from_label(crate::tl_id!("ui.interface_language"))
-        .width(field_width)
-        .truncate()
-        .selected_text(selected)
-        .popup_style(crate::theme::picker_popup_style(*t))
-        .show_ui(ui, |ui| {
-            if ui.selectable_label(ui_language == crate::i18n::AUTO, automatic).clicked() {
-                acts.push(Act::SetUiLanguage(crate::i18n::AUTO.into()));
-                ui.close();
-            }
-            for language in languages {
-                let mut clicked = false;
-                ui.horizontal(|ui| {
-                    crate::language_flag::paint(ui, &language.code);
-                    clicked = ui.selectable_label(ui_language == language.code, &language.name).clicked();
+            OptionsCategory::Pages => page_prefs_options(ui, page_prefs, t, acts),
+            OptionsCategory::PenAndInput => pen_options(ui, auto_switch, scratch_out, t, acts),
+            OptionsCategory::Notebooks => {
+                settings_ui::card(ui, crate::tl_id!("ui.notebook_storage"), t, |rows| {
+                    rows.full(|ui| {
+                        let current = crate::i18n::format_message_id("ui.notebooks_folder_current", &[("folder", notebooks_folder)]);
+                        ui.add(egui::Label::new(egui::RichText::new(&current).size(13.5).color(t.text)).truncate()).on_hover_text(current);
+                        ui.label(egui::RichText::new(crate::tl_id!("ui.notebooks_folder_hint")).size(12.0).color(t.muted));
+                        ui.add_space(6.0);
+                        ui.horizontal_wrapped(|ui| {
+                            // The web build has no folder dialog, so the change button is shown only where one exists.
+                            if !cfg!(target_arch = "wasm32")
+                                && settings_ui::secondary_button(ui, crate::tl_id!("ui.change_notebooks_folder"), t).clicked()
+                            {
+                                acts.push(Act::ChooseNotebooksFolder);
+                            }
+                            if ui.link(crate::tl_id!("ui.use_the_default_notebooks_folder")).clicked() {
+                                acts.push(Act::UseDefaultNotebooksFolder);
+                            }
+                        });
+                    });
                 });
-                if clicked {
-                    acts.push(Act::SetUiLanguage(language.code.clone()));
-                    ui.close();
+                quick_notes_options(ui, quick_notes, t, acts);
+            }
+            // Shown here too: Options is where someone asked for a log looks, and an older build may
+            // not have the option they were told about.
+            OptionsCategory::Updates => updates_options(ui, update, update_check_off, t, acts),
+            OptionsCategory::Privacy => privacy_options(ui, root, show_path, level, session_id, t, acts),
+            OptionsCategory::Reset => {
+                settings_ui::card(ui, crate::tl_id!("ui.reset_app_preferences"), t, |rows| {
+                    rows.row(None, Some(crate::tl_id!("ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb")), |ui| {
+                        if settings_ui::danger_button(ui, crate::tl_id!("ui.reset_app_preferences_2"), t).clicked() {
+                            acts.push(Act::ResetPreferences);
+                        }
+                    });
+                    rows.full(|ui| ui.colored_label(t.warn, crate::tl_id!("ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone")));
+                });
+            }
+        }
+    };
+    // Less the scroll bar's room, so the cards' right edge is not drawn under it.
+    let content = (ui.available_width() - OPTIONS_LIST_ROOM - 12.0).min(720.0);
+    if content < OPTIONS_CONTENT_MIN {
+        // A narrow window: the categories in a row above the settings.
+        ui.horizontal_wrapped(|ui| {
+            for c in OptionsCategory::ALL {
+                if ui.selectable_label(c == category, c.name()).clicked() {
+                    category = c;
                 }
             }
         });
-    ui.add_space(8.0);
-    egui::ComboBox::from_label(crate::tl_id!("ui.interface_size"))
-        .width(field_width)
-        .selected_text(scale_label(ui_scale))
-        .popup_style(crate::theme::picker_popup_style(*t))
-        .show_ui(ui, |ui| {
-            for percent in UI_SCALES {
-                if ui.selectable_label(ui_scale == percent, scale_label(percent)).clicked() {
-                    acts.push(Act::SetUiScale(percent));
-                    ui.close();
+        ui.add_space(12.0);
+        settings(ui, category);
+    } else {
+        ui.horizontal_top(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width(OPTIONS_LIST);
+                for c in OptionsCategory::ALL {
+                    if c == OptionsCategory::Reset {
+                        ui.add_space(4.0);
+                        ui.separator();
+                        ui.add_space(4.0);
+                    }
+                    if settings_ui::nav_item(ui, c.name(), c == category, false, None, t).clicked() {
+                        category = c;
+                    }
                 }
-            }
+            });
+            ui.add_space(12.0);
+            ui.separator();
+            ui.add_space(20.0);
+            ui.vertical(|ui| {
+                ui.set_width(content);
+                settings(ui, category);
+            });
         });
-    ui.label(egui::RichText::new(crate::tl_id!("ui.interface_size_hint")).size(11.5).color(t.muted));
-    ui.add_space(12.0);
-    // Issue #9: the window follows what the hand holds, pen or trackpad, unless this is off.
-    let mut switching = auto_switch;
-    if ui.checkbox(&mut switching, crate::tl_id!("ui.auto_switch")).changed() {
-        acts.push(Act::SetAutoSwitch(switching));
     }
-    ui.label(egui::RichText::new(crate::tl_id!("ui.auto_switch_tip")).size(11.5).color(t.muted));
-    ui.add_space(12.0);
-    // Issue #569: a quick zigzag over ink rubs it out, when this is on.
-    let mut scratching = scratch_out;
-    if ui.checkbox(&mut scratching, crate::tl_id!("ui.scratch_out")).changed() {
-        acts.push(Act::SetScratchOut(scratching));
-    }
-    ui.label(egui::RichText::new(crate::tl_id!("ui.scratch_out_tip")).size(11.5).color(t.muted));
-    ui.add_space(12.0);
-    // Issue #568: groups of the commands the person uses most, on the tabs they choose.
-    if open_action(ui, crate::tl_id!("ui.customize_the_ribbon_ellipsis"), 230.0, 34.0, t, false).clicked() {
-        acts.push(Act::CustomizeRibbon);
-    }
-    ui.label(egui::RichText::new(crate::tl_id!("ui.customize_the_ribbon_hint")).size(11.5).color(t.muted));
-    ui.add_space(12.0);
-    page_prefs_options(ui, page_prefs, t, acts);
-    section_heading(ui, 1);
-    let current = crate::i18n::format_message_id("ui.notebooks_folder_current", &[("folder", notebooks_folder)]);
-    ui.add(egui::Label::new(egui::RichText::new(&current).size(12.0).color(t.text)).truncate()).on_hover_text(current);
-    ui.horizontal_wrapped(|ui| {
-        // The web build has no folder dialog, so the change button is shown only where one exists.
-        if !cfg!(target_arch = "wasm32") && open_action(ui, crate::tl_id!("ui.change_notebooks_folder"), 230.0, 34.0, t, true).clicked() {
-            acts.push(Act::ChooseNotebooksFolder);
-        }
-        if open_action(ui, crate::tl_id!("ui.use_the_default_notebooks_folder"), 260.0, 34.0, t, false).clicked() {
-            acts.push(Act::UseDefaultNotebooksFolder);
-        }
-    });
-    ui.label(egui::RichText::new(crate::tl_id!("ui.notebooks_folder_hint")).size(11.5).color(t.muted));
-    ui.add_space(12.0);
-    quick_notes_options(ui, quick_notes, field_width, t, acts);
-    ui.add_space(12.0);
-    ui.separator();
-    ui.add_space(4.0);
-    if jump == Some(2) {
-        ui.scroll_to_cursor(Some(egui::Align::Min));
-    }
-    // Shown here too: Options is where someone asked for a log looks, and an older build may
-    // not have the option they were told about.
-    version_and_updates(ui, update, t, acts);
-    // Off by default: a start checks GitHub. Ticking this turns the start check off; Options still checks.
-    let mut off = update_check_off;
-    if ui.checkbox(&mut off, crate::tl_id!("ui.update_check_off_at_start")).changed() {
-        acts.push(Act::SetUpdateCheckOff(off));
-    }
-    ui.add_space(12.0);
-    section_heading(ui, 3);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0")).strong().color(t.strong));
-    ui.add_space(12.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8")).size(12.0).color(t.muted));
-    ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(crate::tl_id!("ui.level")).strong());
-        let selected_level = crate::tl!(level);
-        egui::ComboBox::from_id_salt("telemetry-level").selected_text(selected_level).show_ui(ui, |ui| {
-            for choice in ["none", "usage", "warning", "error", "debug"] {
-                if ui.selectable_label(level == choice, crate::tl!(choice)).clicked() {
-                    acts.push(Act::SetTelemetryLevel(choice.into()));
-                    ui.close();
-                }
-            }
-        });
-    });
-    if let Some(id) = session_id {
-        let label = crate::i18n::format_message_id("ui.current_session_id", &[("id", id)]);
-        ui.label(egui::RichText::new(label).strong().monospace().size(11.0).color(t.text));
-    }
-    let folder = show_path(root);
-    let label = crate::i18n::format_message_id("ui.folder_folder", &[("folder", &folder)]);
-    ui.add(egui::Label::new(egui::RichText::new(&label).strong().size(11.0).color(t.text)).truncate()).on_hover_text(label);
-    ui.horizontal_wrapped(|ui| {
-        if open_action(ui, crate::tl_id!("ui.open_telemetry_folder"), 190.0, 34.0, t, true).clicked() {
-            acts.push(Act::OpenTelemetryFolder(root.to_path_buf()));
-        }
-        if open_action(ui, crate::tl_id!("ui.export_current_session_zip"), 220.0, 34.0, t, true).clicked() {
-            acts.push(Act::ExportTelemetry(root.to_path_buf()));
-        }
-        if warning_action(ui, crate::tl_id!("ui.clear_telemetry"), 150.0, 34.0, t).clicked() {
-            acts.push(Act::ClearTelemetry(root.to_path_buf()));
-        }
-    });
-    ui.add_space(12.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400")).size(11.5).color(t.muted));
-    #[cfg(feature = "voice")]
-    {
-        ui.add_space(18.0);
-        ui.separator();
-        ui.label(egui::RichText::new(crate::tl_id!("voice.dictation_2a7fe421")).strong().size(15.0).color(t.strong));
-        ui.label(egui::RichText::new(crate::tl_id!("voice.the_speech_recognizer_model_language_microphone_an_3fece2c0")).size(11.5).color(t.muted));
-        if open_action(ui, crate::tl_id!("voice.dictation_setup_6be1e51d"), 190.0, 34.0, t, true).clicked() {
-            acts.push(Act::DictationSetup);
-        }
-    }
-    section_heading(ui, 4);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb")).size(11.5).color(t.muted));
-    ui.colored_label(t.warn, crate::tl_id!("ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone"));
-    if warning_action(ui, crate::tl_id!("ui.reset_app_preferences_2"), 210.0, 34.0, t).clicked() {
-        acts.push(Act::ResetPreferences);
-    }
+    set_options_category(ui.ctx(), category);
 }
 
-fn warning_action(ui: &mut Ui, label: &str, width: f32, height: f32, t: &Tokens) -> egui::Response {
-    let response = ui
-        .add(
-            egui::Button::new(egui::RichText::new(label).size(14.0).color(t.warn))
-                .min_size(vec2(width, height))
-                .fill(t.panel)
-                .stroke(egui::Stroke::new(1.0, t.warn)),
-        )
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(label);
-    if response.hovered() {
-        ui.painter().rect_stroke(response.rect, 4.0, egui::Stroke::new(2.0, t.warn), egui::StrokeKind::Inside);
-    }
-    if response.is_pointer_button_down_on() {
-        ui.painter().rect_stroke(response.rect, 4.0, egui::Stroke::new(3.0, t.strong), egui::StrokeKind::Inside);
-    }
-    response
+/// Options > General: the interface's language, its date formats, its size, and the ribbon.
+fn general_options(ui: &mut Ui, ui_language: &str, languages: &[crate::i18n::LanguageChoice], ui_scale: u16, t: &Tokens, acts: &mut Vec<Act>) {
+    settings_ui::card(ui, crate::tl_id!("ui.language_and_region"), t, |rows| {
+        let label = crate::tl_id!("ui.interface_language");
+        rows.named_row(label, None, |ui| {
+            let automatic = crate::tl_id!("ui.automatic_system_language");
+            let selected = if ui_language == crate::i18n::AUTO {
+                automatic.to_string()
+            } else {
+                languages
+                    .iter()
+                    .find(|language| language.code == ui_language)
+                    .map_or_else(|| crate::tl_id!("ui.english").to_string(), |language| language.name.clone())
+            };
+            let combo = egui::ComboBox::from_id_salt("interface-language")
+                .width(select_width(ui))
+                .truncate()
+                .selected_text(selected)
+                .popup_style(crate::theme::picker_popup_style(*t))
+                .show_ui(ui, |ui| {
+                    if ui.selectable_label(ui_language == crate::i18n::AUTO, automatic).clicked() {
+                        acts.push(Act::SetUiLanguage(crate::i18n::AUTO.into()));
+                        ui.close();
+                    }
+                    for language in languages {
+                        let mut clicked = false;
+                        ui.horizontal(|ui| {
+                            crate::language_flag::paint(ui, &language.code);
+                            clicked = ui.selectable_label(ui_language == language.code, &language.name).clicked();
+                        });
+                        if clicked {
+                            acts.push(Act::SetUiLanguage(language.code.clone()));
+                            ui.close();
+                        }
+                    }
+                });
+            settings_ui::name(&combo.response, label);
+        });
+        rows.full(|ui| {
+            egui::CollapsingHeader::new(crate::tl_id!("ui.date_time_formats")).id_salt("date-time-formats").show(ui, |ui| {
+                let saved_formats = crate::date_formats::current(ui.ctx());
+                if let Some(formats) = crate::date_formats::options(ui, &saved_formats, t) {
+                    acts.push(Act::SetDateFormats(formats));
+                }
+            });
+        });
+    });
+    settings_ui::card(ui, crate::tl_id!("ui.display"), t, |rows| {
+        let label = crate::tl_id!("ui.interface_size");
+        rows.named_row(label, Some(crate::tl_id!("ui.interface_size_hint")), |ui| {
+            let combo = egui::ComboBox::from_id_salt("interface-size")
+                .width(select_width(ui))
+                .selected_text(scale_label(ui_scale))
+                .popup_style(crate::theme::picker_popup_style(*t))
+                .show_ui(ui, |ui| {
+                    for percent in UI_SCALES {
+                        if ui.selectable_label(ui_scale == percent, scale_label(percent)).clicked() {
+                            acts.push(Act::SetUiScale(percent));
+                            ui.close();
+                        }
+                    }
+                });
+            settings_ui::name(&combo.response, label);
+        });
+    });
+    // Issue #568: groups of the commands the person uses most, on the tabs they choose.
+    settings_ui::card(ui, crate::tl_id!("ui.ribbon"), t, |rows| {
+        rows.row(None, Some(crate::tl_id!("ui.customize_the_ribbon_hint")), |ui| {
+            if settings_ui::secondary_button(ui, crate::tl_id!("ui.customize_the_ribbon_ellipsis"), t).clicked() {
+                acts.push(Act::CustomizeRibbon);
+            }
+        });
+    });
+}
+
+/// Options > Pen and input: how the pen, the trackpad and a finger are read.
+fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, t: &Tokens, acts: &mut Vec<Act>) {
+    settings_ui::card(ui, crate::tl_id!("ui.pen_and_touch"), t, |rows| {
+        // Issue #9: the window follows what the hand holds, pen or trackpad, unless this is off.
+        let mut switching = auto_switch;
+        if rows.switch(&mut switching, crate::tl_id!("ui.auto_switch"), Some(crate::tl_id!("ui.auto_switch_tip")), false).changed() {
+            acts.push(Act::SetAutoSwitch(switching));
+        }
+        // Issue #569: a quick zigzag over ink rubs it out, when this is on.
+        let mut scratching = scratch_out;
+        if rows.switch(&mut scratching, crate::tl_id!("ui.scratch_out"), Some(crate::tl_id!("ui.scratch_out_tip")), false).changed() {
+            acts.push(Act::SetScratchOut(scratching));
+        }
+    });
+    #[cfg(feature = "voice")]
+    settings_ui::card(ui, crate::tl_id!("voice.dictation_2a7fe421"), t, |rows| {
+        rows.row(None, Some(crate::tl_id!("voice.the_speech_recognizer_model_language_microphone_an_3fece2c0")), |ui| {
+            if settings_ui::secondary_button(ui, crate::tl_id!("voice.dictation_setup_6be1e51d"), t).clicked() {
+                acts.push(Act::DictationSetup);
+            }
+        });
+    });
+}
+
+/// Options > Privacy and diagnostics: what is recorded on this computer, where, and the ways
+/// to take it away or clear it.
+fn privacy_options(
+    ui: &mut Ui,
+    root: &std::path::Path,
+    show_path: &dyn Fn(&std::path::Path) -> String,
+    level: &str,
+    session_id: Option<&str>,
+    t: &Tokens,
+    acts: &mut Vec<Act>,
+) {
+    ui.label(egui::RichText::new(crate::tl_id!("ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0")).size(13.5).color(t.text));
+    ui.add_space(12.0);
+    settings_ui::card(ui, crate::tl_id!("ui.local_diagnostics_and_usage"), t, |rows| {
+        // The catalog's word carries a colon for the old layout; a row's label has none.
+        let label = crate::tl_id!("ui.level").trim_end_matches([':', '\u{ff1a}', ' ']);
+        rows.named_row(label, Some(crate::tl_id!("ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8")), |ui| {
+            let combo = egui::ComboBox::from_id_salt("telemetry-level").width(select_width(ui)).selected_text(crate::tl!(level)).show_ui(ui, |ui| {
+                for choice in ["none", "usage", "warning", "error", "debug"] {
+                    if ui.selectable_label(level == choice, crate::tl!(choice)).clicked() {
+                        acts.push(Act::SetTelemetryLevel(choice.into()));
+                        ui.close();
+                    }
+                }
+            });
+            settings_ui::name(&combo.response, label);
+        });
+        rows.full(|ui| {
+            if let Some(id) = session_id {
+                let label = crate::i18n::format_message_id("ui.current_session_id", &[("id", id)]);
+                ui.label(egui::RichText::new(label).monospace().size(12.0).color(t.text));
+            }
+            let folder = show_path(root);
+            let label = crate::i18n::format_message_id("ui.folder_folder", &[("folder", &folder)]);
+            ui.add(egui::Label::new(egui::RichText::new(&label).size(12.0).color(t.text)).truncate()).on_hover_text(label);
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                if settings_ui::secondary_button(ui, crate::tl_id!("ui.open_telemetry_folder"), t).clicked() {
+                    acts.push(Act::OpenTelemetryFolder(root.to_path_buf()));
+                }
+                if settings_ui::secondary_button(ui, crate::tl_id!("ui.export_current_session_zip"), t).clicked() {
+                    acts.push(Act::ExportTelemetry(root.to_path_buf()));
+                }
+                if settings_ui::danger_button(ui, crate::tl_id!("ui.clear_telemetry"), t).clicked() {
+                    acts.push(Act::ClearTelemetry(root.to_path_buf()));
+                }
+            });
+            ui.label(
+                egui::RichText::new(crate::tl_id!("ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400")).size(12.0).color(t.muted),
+            );
+        });
+    });
 }
 
 #[cfg(test)]

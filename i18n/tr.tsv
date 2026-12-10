@@ -2325,3 +2325,22 @@
 @id	ui.stored_in_name	Konum: {name}
 @id	ui.cloud_notebooks_info	Bulut klasöründeki bir not defteri (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) o sağlayıcının uygulamasıyla eşitlenir. NoteCraft hiçbir zaman kendisi bir şey karşıya yüklemez.
 @id	ui.new_notebook_goes_in_folder	Not defteri {folder} içinde oluşturulur.
+@id	ui.options_general	Genel
+@id	ui.options_pages	Sayfalar
+@id	ui.options_pen_and_input	Kalem ve giriş
+@id	ui.options_notebooks	Not defterleri
+@id	ui.options_updates	Güncellemeler
+@id	ui.options_privacy	Gizlilik ve tanılama
+@id	ui.options_reset	Sıfırla
+@id	ui.language_and_region	Dil ve bölge
+@id	ui.display	Görünüm
+@id	ui.ribbon	Şerit
+@id	ui.page_layout	Sayfa düzeni
+@id	ui.options_new_pages	Yeni sayfalar
+@id	ui.pen_and_touch	Kalem ve dokunma
+@id	ui.switch_on	Açık
+@id	ui.switch_off	Kapalı
+@id	ui.file_info	Bilgi
+@id	ui.file_share	Paylaş
+@id	ui.file_export	Dışa aktar
+@id	ui.file_about	Hakkında
