@@ -13101,7 +13101,7 @@ impl NoteCraftApp {
         }
     }
 
-    /// The theme switcher: 14 swatches (light and dark, seven accents each) and a switch to
+    /// The theme switcher: 12 swatches (light and dark, six accents each) and a switch to
     /// follow the system setting.
     fn theme_menu(&mut self, ui: &mut Ui, tokens: Tokens) {
         let current = self.theme();
@@ -19181,7 +19181,7 @@ impl NoteCraftApp {
             "ui.theme" => {
                 let mode = text("mode").map(|m| ModePref::parse(m).ok_or("mode must be light, dark or system")).transpose()?;
                 let accent =
-                    text("accent").map(|a| Accent::parse(a).ok_or("accent must be default, red, green, yellow, blue, gray or purple")).transpose()?;
+                    text("accent").map(|a| Accent::parse(a).ok_or("accent must be default, red, green, yellow, blue or gray")).transpose()?;
                 let accent = accent.unwrap_or(self.accent);
                 match mode.unwrap_or(self.mode_pref) {
                     ModePref::Light => self.set_theme(Theme { mode: Mode::Light, accent }),
@@ -20225,7 +20225,7 @@ fn first_page_under(tree: &[Node], at: &Path) -> Option<PathBuf> {
     first_page(std::slice::from_ref(node), &node.path)
 }
 
-/// The 14 swatches and the switch that follows the system, shared by the sun or moon button
+/// The 12 swatches and the switch that follows the system, shared by the sun or moon button
 /// and the ribbon's Theme button.
 pub fn theme_grid(ui: &mut Ui, current: Theme, pick: &mut Option<(Mode, Accent)>, follow: &mut bool) {
     egui::Grid::new("theme-grid").spacing([6.0, 6.0]).show(ui, |ui| {

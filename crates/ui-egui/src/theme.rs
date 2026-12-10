@@ -1,4 +1,4 @@
-//! Themes: light and dark, each with seven accents, 14 in all. The UI reads colours
+//! Themes: light and dark, each with six accents, 12 in all. The UI reads colours
 //! from `Tokens` and never uses literal colours.
 //!
 //! Every text and accent colour is checked against its background (WCAG contrast) when
@@ -68,12 +68,10 @@ pub enum Accent {
     Yellow,
     Blue,
     Gray,
-    /// Purple surfaces as well as a purple accent.
-    Purple,
 }
 
 impl Accent {
-    pub const ALL: [Accent; 7] = [Accent::Default, Accent::Red, Accent::Green, Accent::Yellow, Accent::Blue, Accent::Gray, Accent::Purple];
+    pub const ALL: [Accent; 6] = [Accent::Default, Accent::Red, Accent::Green, Accent::Yellow, Accent::Blue, Accent::Gray];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -83,7 +81,6 @@ impl Accent {
             Accent::Yellow => "yellow",
             Accent::Blue => "blue",
             Accent::Gray => "gray",
-            Accent::Purple => "purple",
         }
     }
 
@@ -95,7 +92,6 @@ impl Accent {
             Accent::Yellow => "Yellow",
             Accent::Blue => "Blue",
             Accent::Gray => "Gray",
-            Accent::Purple => "Purple",
         }
     }
 
@@ -106,7 +102,7 @@ impl Accent {
     /// The accent colour before the contrast check.
     fn base(self, mode: Mode) -> Color32 {
         let (l, d) = match self {
-            Accent::Default | Accent::Purple => ((0x7a, 0x45, 0xb8), (0xb0, 0x85, 0xe8)),
+            Accent::Default => ((0x7a, 0x45, 0xb8), (0xb0, 0x85, 0xe8)),
             Accent::Red => ((0xc0, 0x39, 0x2b), (0xff, 0x8a, 0x80)),
             Accent::Green => ((0x1e, 0x8a, 0x44), (0x6c, 0xd0, 0x8a)),
             Accent::Yellow => ((0xa8, 0x74, 0x00), (0xf2, 0xc9, 0x4c)),
@@ -141,7 +137,7 @@ pub struct Theme {
 impl Theme {
     pub const DEFAULT: Theme = Theme { mode: Mode::Light, accent: Accent::Default };
 
-    /// All 14 themes: light then dark, each with the seven accents.
+    /// All 12 themes: light then dark, each with the six accents.
     pub fn all() -> Vec<Theme> {
         [Mode::Light, Mode::Dark].into_iter().flat_map(|mode| Accent::ALL.into_iter().map(move |accent| Theme { mode, accent })).collect()
     }
@@ -414,7 +410,7 @@ impl Tokens {
 pub fn picker_popup_style(tokens: Tokens) -> egui::style::StyleModifier {
     egui::style::StyleModifier::new(move |style| {
         style.visuals.window_fill = tokens.panel;
-        // The popup can have a strongly tinted surface (for example, the Purple
+        // The popup can have a strongly tinted surface (for example, the Red
         // accent). Do not inherit the app's unrelated widget foreground colors.
         style.visuals.override_text_color = Some(tokens.text);
         style.visuals.window_stroke = egui::Stroke::new(1.0, tokens.container_border);
@@ -473,11 +469,11 @@ mod tests {
     }
 
     #[test]
-    fn there_are_fourteen_distinct_themes() {
+    fn there_are_twelve_distinct_themes() {
         let all = Theme::all();
-        assert_eq!(all.len(), 14);
+        assert_eq!(all.len(), 12);
         let ids: std::collections::HashSet<String> = all.iter().map(|t| t.id()).collect();
-        assert_eq!(ids.len(), 14);
+        assert_eq!(ids.len(), 12);
         let toks: Vec<Tokens> = all.iter().map(|t| t.tokens()).collect();
         for (i, a) in toks.iter().enumerate() {
             for b in toks.iter().skip(i + 1) {
@@ -491,11 +487,12 @@ mod tests {
         for t in Theme::all() {
             assert_eq!(Theme::parse(&t.id()), Some(t));
         }
-        assert_eq!(Theme::parse("light-purple"), Some(Theme { mode: Mode::Light, accent: Accent::Purple }));
+        assert_eq!(Theme::parse("light-purple"), None, "a removed accent is not a theme");
         assert_eq!(Theme::parse("sepia-pink"), None);
         assert_eq!(ModePref::parse("system"), Some(ModePref::System));
         assert_eq!(ModePref::parse("auto"), None);
         assert_eq!(Accent::parse(" red "), Some(Accent::Red));
+        assert_eq!(Accent::parse("purple"), None);
     }
 
     /// Issue #288: coloured rule lines are as quiet as the theme's own: seen against the page,
