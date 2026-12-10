@@ -565,7 +565,7 @@
 @id	ui.expand	הרחב
 @id	ui.expand_all	הרחב הכל
 @id	ui.expand_subpages	הרחב דפי משנה
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ייצור יוצר ZIP שנבחר על ידי המשתמש, ואז מסיר את תיקיית ההפעלה שיוצאה.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	הייצוא שומר את ההפעלה הנוכחית כקובץ ZIP במקום שתבחרו. תיקיית ההפעלה נשארת בדיסק עד לניקוי הטלמטריה.
 @id	ui.export_current_session_zip	ייצא את ההפעלה הנוכחית לקובץ ZIP
 @id	ui.export_telemetry_zip	ייצא נתוני טלמטריה לקובץ ZIP
 @id	ui.eyedropper	טפטפת

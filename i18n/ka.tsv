@@ -364,7 +364,7 @@
 @id	ui.expand	გაშლა
 @id	ui.expand_all	ყველას გაშლა
 @id	ui.expand_subpages	ქვეგვერდების გაშლა
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ექსპორტირება ქმნის მომხმარებლის მიერ არჩეულ ZIP ფაილს, შემდეგ კი ექსპორტირებული სესიის საქაღალდეს შლის.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	ექსპორტი მიმდინარე სესიას ინახავს ZIP ფაილად თქვენ მიერ არჩეულ ადგილას. სესიის საქაღალდე დისკზე რჩება, სანამ ტელემეტრიას არ გაასუფთავებთ.
 @id	ui.export_current_session_zip	მიმდინარე სესიის ZIP-ის ექსპორტირება
 @id	ui.export_telemetry_zip	ტელემეტრიის ZIP-ის ექსპორტირება
 @id	ui.eyedropper	პიპეტი

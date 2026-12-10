@@ -364,7 +364,7 @@
 @id	ui.expand	Genişlet
 @id	ui.expand_all	Tümünü genişlet
 @id	ui.expand_subpages	Alt Sayfaları Genişlet
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Dışa aktarma, kullanıcının seçtiği bir ZIP dosyası oluşturur ve ardından dışa aktarılan oturum klasörünü kaldırır.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Dışa aktarma, geçerli oturumu seçtiğiniz yere ZIP olarak kaydeder. Oturum klasörü, telemetriyi temizleyene kadar diskte kalır.
 @id	ui.export_current_session_zip	Geçerli oturum ZIP'ini dışa aktar
 @id	ui.export_telemetry_zip	Telemetri ZIP'ini dışa aktar
 @id	ui.eyedropper	Damlalık

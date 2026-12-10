@@ -1269,7 +1269,7 @@ fn options_page(
         }
     });
     ui.add_space(12.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400")).size(11.5).color(t.muted));
+    ui.label(egui::RichText::new(crate::tl_id!("ui.export_saves_a_zip_and_keeps_the_session_folder")).size(11.5).color(t.muted));
     #[cfg(feature = "voice")]
     {
         ui.add_space(18.0);

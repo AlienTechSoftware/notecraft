@@ -516,7 +516,7 @@
 @id	ui.expand	باز کردن
 @id	ui.expand_all	باز کردن همه
 @id	ui.expand_subpages	باز کردن زیرصفحه‌ها
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	خروجی یک ZIP انتخاب‌شده توسط کاربر ایجاد می‌کند، سپس پوشه جلسه صادر شده را حذف می‌کند.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	خروجی، جلسه فعلی را به صورت ZIP در جایی که انتخاب می‌کنید ذخیره می‌کند. پوشه جلسه تا وقتی تله‌متری را پاک نکنید روی دیسک می‌ماند.
 @id	ui.export_current_session_zip	خروجی ZIP جلسه فعلی
 @id	ui.export_telemetry_zip	خروجی ZIP تلومیتری
 @id	ui.eyedropper	قطره‌چکان

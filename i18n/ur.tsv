@@ -516,7 +516,7 @@
 @id	ui.expand	پھیلائیں
 @id	ui.expand_all	سب کو پھیلائیں
 @id	ui.expand_subpages	ذیلی صفحات پھیلائیں
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ایکسپورٹ صارف کے منتخب کردہ ZIP بناتا ہے، پھر ایکسپورٹ شدہ سیشن فولڈر کو ہٹا دیتا ہے۔
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	ایکسپورٹ موجودہ سیشن کو آپ کی منتخب کردہ جگہ پر ZIP کے طور پر محفوظ کرتا ہے۔ سیشن فولڈر اس وقت تک ڈسک پر رہتا ہے جب تک آپ ٹیلی میٹری صاف نہ کریں۔
 @id	ui.export_current_session_zip	موجودہ سیشن ZIP ایکسپورٹ کریں
 @id	ui.export_telemetry_zip	ٹیلمیٹری ZIP ایکسپورٹ کریں
 @id	ui.eyedropper	آئی ڈراپر

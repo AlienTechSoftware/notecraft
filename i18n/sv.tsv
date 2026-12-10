@@ -364,7 +364,7 @@
 @id	ui.expand	Visa
 @id	ui.expand_all	Visa alla
 @id	ui.expand_subpages	Visa undersidor
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Exporten skapar en ZIP-fil som du väljer och tar sedan bort den exporterade sessionsmappen.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Exporten sparar den aktuella sessionen som en ZIP-fil där du väljer. Sessionsmappen ligger kvar på disken tills du rensar telemetrin.
 @id	ui.export_current_session_zip	Exportera aktuell session som ZIP
 @id	ui.export_telemetry_zip	Exportera telemetri som ZIP
 @id	ui.eyedropper	Pipett

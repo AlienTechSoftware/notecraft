@@ -235,7 +235,7 @@
 @id	ui.expand	展开
 @id	ui.expand_all	全部展开
 @id	ui.expand_subpages	展开子页面
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	导出将创建用户选择的 ZIP 文件，然后删除导出的会话文件夹。
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	导出会把当前会话保存为 ZIP 文件，放在你选择的位置。会话文件夹会留在磁盘上，直到你清除遥测数据。
 @id	ui.export_current_session_zip	导出当前会话 ZIP
 @id	ui.export_telemetry_zip	导出遥测 ZIP
 @id	ui.eyedropper	吸管

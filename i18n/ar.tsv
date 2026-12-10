@@ -516,7 +516,7 @@
 @id	ui.expand	توسيع
 @id	ui.expand_all	توسيع الكل
 @id	ui.expand_subpages	توسيع الصفحات الفرعية
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	يُنشئ التصدير ملف ZIP الذي يختاره المستخدم، ثم يزيل مجلد الجلسة المصدرة.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	يحفظ التصدير الجلسة الحالية كملف ZIP في المكان الذي تختاره. يبقى مجلد الجلسة على القرص حتى تمسح التليمتري.
 @id	ui.export_current_session_zip	تصدير ملف ZIP للجلسة الحالية
 @id	ui.export_telemetry_zip	تصدير ملف ZIP للتقارير
 @id	ui.eyedropper	قطارة

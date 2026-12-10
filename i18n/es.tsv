@@ -516,7 +516,7 @@
 @id	ui.expand	Expandir
 @id	ui.expand_all	Expandir todo
 @id	ui.expand_subpages	Expandir subpáginas
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	La exportación crea un ZIP seleccionado por el usuario y luego elimina la carpeta de sesión exportada.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	La exportación guarda la sesión actual como ZIP donde elijas. La carpeta de la sesión se queda en el disco hasta que limpies la telemetría.
 @id	ui.export_current_session_zip	Exportar ZIP de la sesión actual
 @id	ui.export_telemetry_zip	Exportar ZIP de telemetría
 @id	ui.eyedropper	Cuentagotas
