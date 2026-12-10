@@ -16,6 +16,9 @@ contents:
   - src: ${STAGE}/usr/bin/notecraft
     dst: /usr/bin/notecraft
     file_info: { mode: 0755 }
+  - src: ${STAGE}/usr/bin/notecraft-cli
+    dst: /usr/bin/notecraft-cli
+    file_info: { mode: 0755 }
   - src: ${STAGE}/usr/share/applications/com.alientechsoftware.notecraft.desktop
     dst: /usr/share/applications/com.alientechsoftware.notecraft.desktop
   - src: ${STAGE}/usr/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml
