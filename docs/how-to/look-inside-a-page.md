@@ -45,7 +45,7 @@ Each file is coloured by what it is, so the shape of a page is easy to read: Mar
 links, code, the head at the top, and the fenced blocks inside it in their own language), HTML and SVG
 (tags, attributes, strings, comments), JSON, TOML, YAML, and Mermaid diagrams. The colours help you read;
 they do not check the file, and a half-typed tag is coloured as far as it goes. A file over 160 KB is
-shown plain, so typing in it stays quick. Every colour reads on the editor in all fourteen themes.
+shown plain, so typing in it stays quick. Every colour reads on the editor in all twelve themes.
 
 **Ctrl+F** opens a Find bar under the editor. Type to find: every match is highlighted and the one the
 bar is on is underlined, with how many there are (`3 of 12`). **Enter** or **F3** goes to the next match,

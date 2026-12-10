@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-10-17.
 
-NoteCraft has 14 themes: **light and dark**, each with **seven accents**:
+NoteCraft has 12 themes: **light and dark**, each with **six accents**:
 
 | Accent | Light accent | Dark accent | Surfaces |
 |---|---|---|---|
@@ -12,15 +12,13 @@ NoteCraft has 14 themes: **light and dark**, each with **seven accents**:
 | Yellow | dark amber | yellow | tinted yellow |
 | Blue | blue | sky | tinted blue |
 | Gray | slate | light slate | neutral |
-| Purple | purple | lighter purple | tinted purple |
 
-"Default" is the brand purple on neutral surfaces; "Purple" also tints the surfaces. "Gray" is
-neutral on purpose.
+"Default" is the brand purple on neutral surfaces. "Gray" is neutral on purpose.
 
 ## The switcher
 
-The title band, at the top right beside Search, has a **Theme: Light Default** button. It opens a grid of 14 swatches (a light row
-and a dark row, seven accents each) and a switch, **Follow the system light or dark setting**.
+The title band, at the top right beside Search, has a **Theme: Light Default** button. It opens a grid of 12 swatches (a light row
+and a dark row, six accents each) and a switch, **Follow the system light or dark setting**.
 Each swatch shows the theme's surface colour ringed and dotted in its accent. A swatch names a
 mode, so clicking one picks that mode and turns the switch off. The switch is the way back to
 following the system. (Until 2026-10-17 a swatch changed only the accent while the switch was
@@ -54,7 +52,7 @@ must be visible on the page but must never compete with the writing on top of it
 4.5 to 1 against a rule line it crosses. Ruled and grid page backgrounds are not drawn yet
 (see `gaps.md`); the colours exist so that when they are, they are part of the same check.
 
-The test `every_theme_is_readable` checks every pair in all 14 themes. When it was first run it
+The test `every_theme_is_readable` checks every pair in all 12 themes. When it was first run it
 found a real problem (text on the selected row in the dark yellow theme was 6.4 to 1), which
 the selection tint now avoids by lowering its strength until the target is met.
 
