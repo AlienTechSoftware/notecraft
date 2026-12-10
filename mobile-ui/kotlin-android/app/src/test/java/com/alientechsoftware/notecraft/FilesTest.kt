@@ -1,6 +1,7 @@
 package com.alientechsoftware.notecraft
 
 import com.alientechsoftware.notecraft.engine.Block
+import com.alientechsoftware.notecraft.engine.PageBox
 import com.alientechsoftware.notecraft.engine.PageDoc
 import com.alientechsoftware.notecraft.engine.Span
 import com.alientechsoftware.notecraft.ui.PageEditor
@@ -48,6 +49,39 @@ class FilesTest {
         assertTrue(linkedPicture.isText)
         val wordsAfter = Block("paragraph", spans = listOf(Span("", link = "assets/a.pdf", image = "assets/a.pdf.svg"), Span(" and more words")))
         assertNull("other words make it a line", wordsAfter.fileCard)
+        // A small picture that links to its full size is a picture, not a file's card.
+        val thumbnail = Block("paragraph", spans = listOf(Span("", link = "assets/beach.jpg", image = "assets/beach-small.jpg"), Span(" beach.jpg", link = "assets/beach.jpg")))
+        assertNull(thumbnail.fileCard)
+        assertTrue(thumbnail.isText)
+    }
+
+    @Test
+    fun aPrintoutsTitleIsTakenBackWithItUnlessItWasChangedSince() {
+        val ed = editor(before, card)
+        ed.addPrintout(1, 1)
+        assertEquals("report.pdf", ed.title)
+        ed.undo()
+        assertEquals("Undo takes the title back with the pages", "", ed.title)
+        ed.redo()
+        assertEquals("report.pdf", ed.title)
+        ed.title = "My trip"
+        ed.undo()
+        assertEquals("a title typed since is kept", "My trip", ed.title)
+        assertTrue(ed.printoutPages(1).isEmpty())
+    }
+
+    @Test
+    fun removingAPrintoutTakesEachPictureFromItsOwnBox() {
+        // The card and the first page in one box, the second page and a line in the next.
+        val blocks = listOf(card, Block.printoutPage("assets/report.pdf", 1), Block.printoutPage("assets/report.pdf", 2), Block.paragraph("After"))
+        val ed = PageEditor(
+            PageDoc(
+                path = "page", format = "cmgfm", title = "", hasTitle = false, readOnly = false, editable = true, dir = null, body = "",
+                blocks = blocks, boxes = listOf(PageBox(0.0, 0.0, 300.0, 2, false), PageBox(0.0, 400.0, 300.0, 2, false)), boxesInText = true,
+            ),
+        )
+        ed.removePrintout(0)
+        assertEquals(listOf(1, 1), ed.boxes()?.map { it.blocks })
     }
 
     @Test

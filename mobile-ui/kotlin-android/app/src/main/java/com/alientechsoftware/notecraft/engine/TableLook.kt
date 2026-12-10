@@ -124,15 +124,21 @@ data class TableLook(
         /**
          * The page's line read into a look per table, by the table's place among the blocks:
          * `b:w,w,w` (with `!` for hidden borders, `b:!` alone), `b@r.c=a~colour,...` and
-         * `b+r.c=RxC,...`, parts split by `;`. Anything that doesn't read is left out.
+         * `b+r.c=RxC,...`, parts split by `;`. Anything that doesn't read is left out. As on the
+         * desktop, a table's first widths (or borders), first cell looks and first merges that read
+         * are the ones kept; a later part of the same kind for the same table is left out.
          */
         fun parse(line: String): Map<Int, TableLook> {
             val out = sortedMapOf<Int, TableLook>()
             fun at(block: Int) = out[block] ?: TableLook()
+            val sized = HashSet<Int>()
+            val styled = HashSet<Int>()
+            val merged = HashSet<Int>()
             for (part in line.split(';').map { it.trim() }.filter { it.isNotEmpty() }) {
                 when {
                     ':' !in part && '@' !in part && '+' in part -> {
                         val block = part.substringBefore('+').trim().toIntOrNull() ?: continue
+                        if (block in merged) continue
                         val spans = part.substringAfter('+').split(',').mapNotNull { entry ->
                             val cell = entry.substringBefore('=', "").trim()
                             val size = entry.substringAfter('=', "").trim()
@@ -142,10 +148,14 @@ data class TableLook(
                             val w = size.substringAfter('x', "").toIntOrNull() ?: return@mapNotNull null
                             if (h >= 1 && w >= 1 && h * w > 1) CellSpan(r, c, h, w) else null
                         }
-                        if (spans.isNotEmpty()) out[block] = at(block).copy(spans = spans.sortedWith(compareBy({ it.row }, { it.column })))
+                        if (spans.isNotEmpty()) {
+                            merged += block
+                            out[block] = at(block).copy(spans = spans.sortedWith(compareBy({ it.row }, { it.column })))
+                        }
                     }
                     ':' !in part && '@' in part -> {
                         val block = part.substringBefore('@').trim().toIntOrNull() ?: continue
+                        if (block in styled) continue
                         val cells = part.substringAfter('@').split(',').mapNotNull { entry ->
                             val cell = entry.substringBefore('=', "").trim()
                             val what = entry.substringAfter('=', "")
@@ -156,15 +166,20 @@ data class TableLook(
                             val align = if (a.isEmpty()) null else a.singleOrNull()?.takeIf { it in "lcr" } ?: return@mapNotNull null
                             CellLook(align, shade).takeIf { !it.bare }?.let { (r to c) to it }
                         }.toMap()
-                        if (cells.isNotEmpty()) out[block] = at(block).copy(cells = cells)
+                        if (cells.isNotEmpty()) {
+                            styled += block
+                            out[block] = at(block).copy(cells = cells)
+                        }
                     }
                     ':' in part -> {
                         val block = part.substringBefore(':').trim().toIntOrNull() ?: continue
+                        if (block in sized) continue
                         var list = part.substringAfter(':').trimEnd()
                         val borderless = list.endsWith("!")
                         if (borderless) list = list.dropLast(1)
                         val widths = list.split(',').map { it.trim() }.filter { it.isNotEmpty() }.mapNotNull { it.toFloatOrNull()?.coerceIn(MIN_WIDTH, MAX_WIDTH) }.take(MAX_COLUMNS)
                         if (widths.isEmpty() && !borderless) continue
+                        sized += block
                         out[block] = at(block).copy(widths = widths, borderless = borderless)
                     }
                 }
