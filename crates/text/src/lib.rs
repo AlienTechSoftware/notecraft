@@ -34,6 +34,8 @@ pub mod fonts {
     pub const HEBREW: &[u8] = include_bytes!("../../../assets/fonts/NotoSansHebrew.ttf");
     /// Noto Sans Devanagari, variable width and weight, 630 KB: Hindi, Marathi, Nepali, Sanskrit.
     pub const DEVANAGARI: &[u8] = include_bytes!("../../../assets/fonts/NotoSansDevanagari.ttf");
+    /// Noto Sans Georgian, variable width and weight, 230 KB: Georgian (Mkhedruli and Mtavruli).
+    pub const GEORGIAN: &[u8] = include_bytes!("../../../assets/fonts/NotoSansGeorgian.ttf");
     /// Noto Sans CJK SC, Regular, 16 MB: Chinese, Japanese and Korean, with Simplified Chinese
     /// forms where the scripts share a character.
     pub const CJK: &[u8] = include_bytes!("../../../assets/fonts/NotoSansCJKsc-Regular.otf");
@@ -46,8 +48,13 @@ pub mod fonts {
     pub const EMOJI_MONO: &[u8] = include_bytes!("../../../assets/fonts/NotoEmoji.ttf");
 
     /// All of them, in fallback order, each with the name the window registers it under.
-    pub const ALL: [(&str, &[u8]); 4] =
-        [("noto-naskh-arabic", ARABIC), ("noto-sans-hebrew", HEBREW), ("noto-sans-devanagari", DEVANAGARI), ("noto-sans-cjk-sc", CJK)];
+    pub const ALL: [(&str, &[u8]); 5] = [
+        ("noto-naskh-arabic", ARABIC),
+        ("noto-sans-hebrew", HEBREW),
+        ("noto-sans-devanagari", DEVANAGARI),
+        ("noto-sans-georgian", GEORGIAN),
+        ("noto-sans-cjk-sc", CJK),
+    ];
 }
 
 /// The KaTeX maths faces, the glyphs equations are drawn with (SIL Open Font License 1.1, text in
