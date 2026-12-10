@@ -4,8 +4,10 @@ import com.alientechsoftware.notecraft.engine.Block
 import com.alientechsoftware.notecraft.engine.Span
 import com.alientechsoftware.notecraft.ui.TableEdit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TableEditTest {
@@ -66,6 +68,20 @@ class TableEditTest {
         assertNull(TableEdit.deleteColumn(table(listOf("x"), listOf("y")), 0))
         // out of range: unchanged
         assertSame(t, TableEdit.deleteRow(t, 9))
+    }
+
+    @Test
+    fun aRaggedTableTooLargeToShowIsShownByItsStartAndKeptWhole() {
+        // A head of 1000 cells over 999 rows of one: every row padded, a million cells.
+        val ragged = Block("table", head = List(1000) { listOf(Span("h$it")) }, rows = List(999) { listOf(listOf(Span("r$it"))) })
+        assertEquals(1000 to 1000, TableEdit.size(ragged))
+        assertTrue(TableEdit.tooLargeToShow(ragged))
+        val shown = TableEdit.preview(ragged)
+        assertTrue(TableEdit.rowCount(shown) * TableEdit.columnCount(shown) <= TableEdit.MAX_SHOWN_CELLS)
+        assertEquals("h0", TableEdit.cell(shown, 0, 0)?.single()?.text)
+        assertEquals("r0", TableEdit.cell(shown, 1, 0)?.single()?.text)
+        assertEquals("the table itself is left whole", 1000, ragged.head.size)
+        assertFalse(TableEdit.tooLargeToShow(TableEdit.create(TableEdit.MAX_ROWS, TableEdit.MAX_COLUMNS)))
     }
 
     @Test

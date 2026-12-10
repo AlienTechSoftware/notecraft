@@ -218,13 +218,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun node(path: String): TreeNode? = tree.firstNotNullOfOrNull { it.find(path) }
 
     /** The notebook a node is in. */
-    fun notebookOf(path: String): TreeNode? = tree.firstOrNull { it.find(path) != null }
+    fun notebookOf(path: String): TreeNode? = TreeNode.notebookOf(tree, path)
 
     /** The section a page is in, and the folders above it. */
-    fun parentOf(path: String): TreeNode? {
-        fun walk(n: TreeNode): TreeNode? = n.children.firstNotNullOfOrNull { c -> if (c.path == path) n else walk(c) }
-        return tree.firstNotNullOfOrNull { walk(it) }
-    }
+    fun parentOf(path: String): TreeNode? = TreeNode.parentOf(tree, path)
 
     /** The section a page belongs to (a subpage's section, not its parent page). */
     fun sectionOf(path: String): TreeNode? {

@@ -49,48 +49,50 @@ fun MathFormula(layout: MathLayout, colour: Color, tex: String, modifier: Modifi
     val density = LocalDensity.current
     val ink = colour.toArgb()
     Canvas(modifier.size(with(density) { layout.width.toDp() }, with(density) { layout.height.toDp() }).semantics { contentDescription = tex }) {
-        drawIntoCanvas { canvas ->
-            val c = canvas.nativeCanvas
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            for (s in layout.shapes) {
-                paint.reset()
-                paint.isAntiAlias = true
-                paint.color = mathColour(s.colour, ink)
-                when (s) {
-                    is MathShape.Glyph -> {
-                        paint.typeface = KatexFaces.of(context, s.face) ?: Typeface.SERIF
-                        paint.textSize = s.size
-                        c.drawText(s.ch, s.x, s.y, paint)
-                    }
-                    is MathShape.Text -> {
-                        paint.typeface = if (s.italic) Typeface.create(Typeface.SERIF, Typeface.ITALIC) else Typeface.SERIF
-                        paint.textSize = s.size
-                        c.drawText(s.text, s.x, s.y, paint)
-                    }
-                    is MathShape.Line -> {
-                        paint.style = Paint.Style.STROKE
-                        paint.strokeWidth = s.width.coerceAtLeast(1f)
-                        if (s.dashed) paint.pathEffect = DashPathEffect(floatArrayOf(4f, 3f), 0f)
-                        c.drawLine(s.x1, s.y1, s.x2, s.y2, paint)
-                    }
-                    is MathShape.Box -> c.drawRect(s.x, s.y, s.x + s.width, s.y + s.height, paint)
-                    is MathShape.Outline -> {
-                        val path = android.graphics.Path()
-                        for (step in s.steps) {
-                            val n = step.drop(1).map { (it as? Float ?: 0f) }
-                            when (step.firstOrNull()) {
-                                "M" -> if (n.size >= 2) path.moveTo(s.x + n[0], s.y + n[1])
-                                "L" -> if (n.size >= 2) path.lineTo(s.x + n[0], s.y + n[1])
-                                "Q" -> if (n.size >= 4) path.quadTo(s.x + n[0], s.y + n[1], s.x + n[2], s.y + n[3])
-                                "C" -> if (n.size >= 6) path.cubicTo(s.x + n[0], s.y + n[1], s.x + n[2], s.y + n[3], s.x + n[4], s.y + n[5])
-                                "Z" -> path.close()
-                            }
-                        }
-                        paint.style = if (s.fill) Paint.Style.FILL else Paint.Style.STROKE
-                        if (!s.fill) paint.strokeWidth = s.width.coerceAtLeast(1f)
-                        c.drawPath(path, paint)
+        drawIntoCanvas { canvas -> drawMath(canvas.nativeCanvas, layout, ink, context) }
+    }
+}
+
+/** Draws [layout] on [c] from its top left corner, in pixels, in [ink] (shapes that chose a colour keep it). Shared with Send > PDF. */
+internal fun drawMath(c: android.graphics.Canvas, layout: MathLayout, ink: Int, context: Context) {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    for (s in layout.shapes) {
+        paint.reset()
+        paint.isAntiAlias = true
+        paint.color = mathColour(s.colour, ink)
+        when (s) {
+            is MathShape.Glyph -> {
+                paint.typeface = KatexFaces.of(context, s.face) ?: Typeface.SERIF
+                paint.textSize = s.size
+                c.drawText(s.ch, s.x, s.y, paint)
+            }
+            is MathShape.Text -> {
+                paint.typeface = if (s.italic) Typeface.create(Typeface.SERIF, Typeface.ITALIC) else Typeface.SERIF
+                paint.textSize = s.size
+                c.drawText(s.text, s.x, s.y, paint)
+            }
+            is MathShape.Line -> {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = s.width.coerceAtLeast(1f)
+                if (s.dashed) paint.pathEffect = DashPathEffect(floatArrayOf(4f, 3f), 0f)
+                c.drawLine(s.x1, s.y1, s.x2, s.y2, paint)
+            }
+            is MathShape.Box -> c.drawRect(s.x, s.y, s.x + s.width, s.y + s.height, paint)
+            is MathShape.Outline -> {
+                val path = android.graphics.Path()
+                for (step in s.steps) {
+                    val n = step.drop(1).map { (it as? Float ?: 0f) }
+                    when (step.firstOrNull()) {
+                        "M" -> if (n.size >= 2) path.moveTo(s.x + n[0], s.y + n[1])
+                        "L" -> if (n.size >= 2) path.lineTo(s.x + n[0], s.y + n[1])
+                        "Q" -> if (n.size >= 4) path.quadTo(s.x + n[0], s.y + n[1], s.x + n[2], s.y + n[3])
+                        "C" -> if (n.size >= 6) path.cubicTo(s.x + n[0], s.y + n[1], s.x + n[2], s.y + n[3], s.x + n[4], s.y + n[5])
+                        "Z" -> path.close()
                     }
                 }
+                paint.style = if (s.fill) Paint.Style.FILL else Paint.Style.STROKE
+                if (!s.fill) paint.strokeWidth = s.width.coerceAtLeast(1f)
+                c.drawPath(path, paint)
             }
         }
     }

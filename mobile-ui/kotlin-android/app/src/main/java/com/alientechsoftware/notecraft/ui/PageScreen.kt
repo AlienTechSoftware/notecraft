@@ -135,6 +135,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.alientechsoftware.notecraft.engine.Block
 import com.alientechsoftware.notecraft.engine.CellSpan
 import com.alientechsoftware.notecraft.engine.FileCard
@@ -173,16 +175,22 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
     val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { vm.attach(it, picture = true) } }
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.attach(it, picture = false) } }
     // A photo taken for a quick note goes to the cache first, where the camera app may write it.
-    var photo by remember { mutableStateOf<android.net.Uri?>(null) }
+    // Where it goes and the page it is for are kept together, through the app being closed and
+    // made again while the camera is open.
+    var photo by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
-        photo?.let { if (taken) vm.attach(it, picture = true) }
+        val pending = photo
         photo = null
+        if (taken && pending != null) {
+            if (pending.second == ed.doc.path) vm.attach(android.net.Uri.parse(pending.first), picture = true) else vm.message = "The photo was taken for another page."
+        }
     }
     val recorder = remember { Recorder(context.applicationContext) }
     var recordingSince by remember { mutableStateOf<Long?>(null) }
     val startRecording = {
         if (recorder.start()) recordingSince = System.currentTimeMillis() else vm.message = "The microphone could not be opened."
     }
+    // One way to end a recording, whatever ends it; once it has ended, it does nothing.
     val stopRecording: () -> Unit = {
         recordingSince = null
         recorder.stop()?.let { vm.attachRecording(it, ed) }
@@ -190,8 +198,10 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startRecording() else vm.message = "Recording needs the microphone. It can be allowed in the phone's settings."
     }
-    // Leaving the page, or the app, ends a recording and keeps what was said.
+    // Leaving the page, or the app, ends a recording and keeps what was said: the app sent to the
+    // background stops it as well, though the page stays open behind.
     DisposableEffect(ed) { onDispose { if (recorder.recording) stopRecording() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (recorder.recording) stopRecording() }
     val title = if (vm.fromRecent) "Recent Pages" else vm.sectionOf(ed.doc.path)?.title.orEmpty()
     val narrow = isNarrow()
     // Narrow phones: the pen in the bar starts drawing with the tool used last.
@@ -244,7 +254,7 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
                     androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
                 }.getOrNull()
                 // No camera app: a picture from the gallery instead.
-                val launched = uri != null && runCatching { photo = uri; takePhoto.launch(uri) }.isSuccess
+                val launched = uri != null && runCatching { photo = uri.toString() to ed.doc.path; takePhoto.launch(uri) }.isSuccess
                 if (!launched) onPicture()
             }
             QuickNote.Audio -> {
@@ -391,8 +401,7 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
     }
     ed.openFileAsk?.let { src ->
         val name = ed.blocks.firstNotNullOfOrNull { it.fileCard?.takeIf { card -> card.src == src }?.name } ?: src.substringAfterLast('/')
-        val context = LocalContext.current
-        val scope = rememberCoroutineScope()
+        // The page's scope, not the dialog's: the file is still being found when the dialog goes.
         OpenFileDialog(name, onOpen = { scope.launch { openLink(context, vm, src) } }) { ed.openFileAsk = null }
     }
     // A PDF just put in: kept as a file, or printed out as well.
@@ -415,8 +424,9 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
     }
     LaunchedEffect(ed.openRequest) {
         val href = ed.openRequest ?: return@LaunchedEffect
+        // Clearing the request restarts this effect: the open goes on in the page's scope.
         ed.openRequest = null
-        openLink(context, vm, href)
+        scope.launch { openLink(context, vm, href) }
     }
     if (organizeDialog) {
         val page = vm.node(ed.doc.path)
@@ -443,7 +453,8 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
 
 /**
  * Send as PDF, Plain Text or Link: the page handed to an app the person picks. The PDF is drawn
- * off the main thread into the cache's send folder (one at a time: the last one is cleared).
+ * off the main thread into a folder of its own in the cache's send folder (older ones are cleared
+ * a day later).
  */
 private suspend fun sendPage(context: android.content.Context, vm: AppViewModel, ed: PageEditor, how: String) {
     val title = ed.title.ifBlank { "Untitled page" }
@@ -459,20 +470,32 @@ private suspend fun sendPage(context: android.content.Context, vm: AppViewModel,
             val pixelsPerPoint = context.resources.displayMetrics.density
             val drawings = blocks.filter { it.kind == "drawing" }.map { it.svg }.distinct()
                 .mapNotNull { svg -> vm.drawing(ed.doc.path, svg, pixelsPerPoint)?.let { svg to it.asImageBitmap() } }.toMap()
-            val page = PagePdf.Page(ed.title, date, blocks, ed.ink?.strokes?.toList().orEmpty(), ed.paper, ed.pageColor, ed.doc.path, ed.editable, drawings)
             val config = context.resources.configuration
+            // Equations laid out as the page view lays them out (MathBlock), at the screen's pixels.
+            val mathSize = PagePdf.MATH_SIZE * config.fontScale * pixelsPerPoint
+            val maths = blocks.filter { it.kind == "math" }.map { it.text }.distinct()
+                .mapNotNull { tex -> vm.mathLayout(tex, mathSize, display = true)?.let { tex to it } }.toMap()
+            val page = PagePdf.Page(ed.title, date, blocks, ed.ink?.strokes?.toList().orEmpty(), ed.paper, ed.pageColor, ed.doc.path, ed.editable, drawings, maths)
             val width = ed.pageWidth.takeIf { it > 0f } ?: config.screenWidthDp.toFloat()
-            val file = withContext(Dispatchers.Default) {
+            val made = withContext(Dispatchers.Default) {
                 runCatching {
-                    // The app's cache on the shared storage, where it can be copied off over USB.
-                    val folder = File(context.externalCacheDir ?: context.cacheDir, "send").apply { deleteRecursively(); mkdirs() }
+                    // The app's cache on the shared storage, where it can be copied off over USB. Each
+                    // PDF has a folder of its own, so one shared before stays there for the app it went to.
+                    val send = File(context.externalCacheDir ?: context.cacheDir, "send")
+                    PagePdf.clearStale(send, System.currentTimeMillis())
+                    val folder = File(send, System.currentTimeMillis().toString()).apply { mkdirs() }
                     File(folder, PagePdf.fileName(ed.title)).also {
                         PagePdf.write(context, page, width, config.fontScale, context.resources.displayMetrics.density, it)
                     }
-                }.onFailure { android.util.Log.w("NoteCraft", "Send as PDF", it) }.getOrNull()
+                }.onFailure { android.util.Log.w("NoteCraft", "Send as PDF", it) }
             }
+            val file = made.getOrNull()
             if (file == null) {
-                vm.message = "The PDF could not be made."
+                vm.message = if (made.exceptionOrNull() is PagePdf.TooLong) {
+                    "This page is too long for one PDF: it would take more than ${PagePdf.MAX_SHEETS} sheets."
+                } else {
+                    "The PDF could not be made."
+                }
                 return
             }
             val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
@@ -766,7 +789,11 @@ private fun BlockView(vm: AppViewModel, ed: PageEditor, index: Int, block: Block
             "code" -> CodeBlock(vm, ed, index, block)
             "math" -> MathBlock(vm, block.text)
             "rule" -> Box(Modifier.padding(vertical = 10.dp).fillMaxWidth().height(1.dp).background(c.rule))
-            "table" -> if (ed.editable) EditableTable(vm, ed, index, block, found, current) else TableBlock(block, found, current)
+            "table" -> when {
+                TableEdit.tooLargeToShow(block) -> LargeTable(block)
+                ed.editable -> EditableTable(vm, ed, index, block, found, current)
+                else -> TableBlock(block, found, current)
+            }
             "drawing" -> DrawingBlock(vm, ed, block)
             "image" -> ImageBlock(vm, ed, index, block)
         }
@@ -942,7 +969,7 @@ private fun TextBlock(vm: AppViewModel, ed: PageEditor, index: Int, block: Block
     Row(Modifier.bringIntoViewRequester(bring), verticalAlignment = Alignment.Top) {
         if (block.kind == "item") Spacer(Modifier.width(24.dp * block.depth))
         if (block.task != null) {
-            TodoCircle(block.task, line) { ed.toggleTask(index); vm.edited() }
+            TodoCircle(block.task, line, enabled = ed.editable) { ed.toggleTask(index); vm.edited() }
             Spacer(Modifier.width(5.dp))
         }
         block.tag?.let { tag ->
@@ -989,10 +1016,10 @@ private fun TextBlock(vm: AppViewModel, ed: PageEditor, index: Int, block: Block
 
 /** A to-do's round box: empty, or filled with a tick when done. The words are not struck through. */
 @Composable
-private fun TodoCircle(done: Boolean, line: androidx.compose.ui.unit.Dp, onTick: () -> Unit) {
+private fun TodoCircle(done: Boolean, line: androidx.compose.ui.unit.Dp, enabled: Boolean, onTick: () -> Unit) {
     val c = LocalChrome.current
     Box(
-        Modifier.width(19.dp).height(line).clickable(role = Role.Checkbox, onClickLabel = if (done) "Not done" else "Done", onClick = onTick),
+        Modifier.width(19.dp).height(line).clickable(enabled = enabled, role = Role.Checkbox, onClickLabel = if (done) "Not done" else "Done", onClick = onTick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -1064,7 +1091,7 @@ private fun EditableLine(vm: AppViewModel, ed: PageEditor, index: Int, block: Bl
                 return@BasicTextField
             }
             if (next.text != value.text) {
-                ed.editText(index, next.text)
+                ed.editText(index, next.text, next.selection.takeIf { it.collapsed }?.end ?: -1)
                 vm.edited()
             }
             value = next
@@ -1363,6 +1390,26 @@ private fun TableBlock(block: Block, found: List<FindHit> = emptyList(), current
     }
 }
 
+/**
+ * A table with more cells than the phone shows (a long ragged row can make one): its first rows
+ * and columns, read only. The block itself is left whole, so the page keeps every cell.
+ */
+@Composable
+private fun LargeTable(block: Block) {
+    val c = LocalChrome.current
+    val (rows, columns) = TableEdit.size(block)
+    val shown = remember(block) { TableEdit.preview(block) }
+    Column {
+        TableBlock(shown)
+        Text(
+            "This table has $rows rows and $columns columns, more than can be shown or changed here. " +
+                "Its first ${TableEdit.rowCount(shown)} rows and ${TableEdit.columnCount(shown)} columns are shown; the rest is kept as it is.",
+            color = c.muted,
+            fontSize = 13.sp,
+        )
+    }
+}
+
 /** A table on a page being edited: every cell is a field of its own (a merged cell, one field). */
 @Composable
 private fun EditableTable(vm: AppViewModel, ed: PageEditor, index: Int, block: Block, found: List<FindHit> = emptyList(), current: FindHit? = null) {
@@ -1413,7 +1460,7 @@ private fun CellField(vm: AppViewModel, ed: PageEditor, index: Int, row: Int, co
             // A cell is one paragraph: a new line becomes a space.
             val clean = if ('\n' in next.text) next.copy(text = next.text.replace('\n', ' ')) else next
             if (clean.text != value.text) {
-                ed.editCell(index, row, column, clean.text)
+                ed.editCell(index, row, column, clean.text, clean.selection.takeIf { it.collapsed }?.end ?: -1)
                 vm.edited()
             }
             value = clean
@@ -1550,7 +1597,8 @@ private fun ImageBlock(vm: AppViewModel, ed: PageEditor, index: Int, block: Bloc
                                 // Sideways handles follow the finger across, top and bottom ones up and down.
                                 val m = grab.moved
                                 val grow = with(density) { if (h.ax != 0) (h.ax * m.x).toDp().value else (h.ay * m.y).toDp().value * aspect }
-                                live = (grab.start + grow).coerceIn(48f, widest.value)
+                                // At least 48 dp, unless the page itself is narrower than that.
+                                live = (grab.start + grow).coerceIn(minOf(48f, widest.value), widest.value)
                             }
                             else -> {
                                 live?.let { w -> ed.setPictureWidth(index, w.toDouble()); vm.edited() }

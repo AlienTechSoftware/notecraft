@@ -33,6 +33,17 @@ class TableLookTest {
     }
 
     @Test
+    fun aTablesFirstPartOfEachKindIsTheOneKept() {
+        // as the desktop reads it: cell looks and merges before the widths don't stand in for them
+        val look = TableLook.parse("1@0.0=~red; 1+0.0=1x2; 1:80,120; 1:200!; 1@0.0=~blue; 1+0.0=2x1")[1]!!
+        assertEquals(listOf(80f, 120f), look.widths)
+        assertEquals(false, look.borderless)
+        assertEquals(CellLook(null, "red"), look.cell(0, 0))
+        assertEquals(listOf(CellSpan(0, 0, 1, 2)), look.spans)
+        assertEquals("a part that doesn't read doesn't count", listOf(90f), TableLook.parse("2:; 2:90")[2]?.widths)
+    }
+
+    @Test
     fun rowsAndColumnsCarryTheirLooks() {
         val look = TableLook.parse("0:100,150,200; 0@1.1=~red,2.2=r; 0+1.0=2x1")[0]!!
         val below = look.rowInserted(1)
@@ -80,6 +91,8 @@ class TableLookTest {
         ed.tableCommand("above")
         assertEquals("2:80,120!; 2@1.1=~yellow,2.0=~green", ed.columnsLine())
         ed.setCellShade(null)
+        assertNull("the caret's cell has no colour now", ed.blocks[2].look?.cell(1, 1)?.shade)
+        assertEquals("2:80,120!; 2@2.0=~green", ed.columnsLine())
         ed.undo()
         assertEquals("2:80,120!; 2@1.1=~yellow,2.0=~green", ed.columnsLine())
     }
