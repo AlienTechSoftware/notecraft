@@ -307,8 +307,8 @@
 @id	ui.collapse_all	צמצם הכל
 @id	ui.collapse_subpages	כווץ דפי משנה
 @id	ui.collapse_the_ribbon_ctrl_f1	כווץ את הרצועה (Ctrl+F1)
-@id	ui.college	מכללה
-@id	ui.college_ruled	החלטת מכללה
+@id	ui.college	בינוני
+@id	ui.college_ruled	שורות בריווח בינוני
 @id	ui.colour	צבע
 @id	ui.colour_hex	{colour} {hex}
 @id	ui.colour_removed	צבע הוסר
@@ -559,7 +559,7 @@
 @id	ui.equation_name	משוואה: {name}
 @id	ui.eraser	מחק
 @id	ui.error	שגיאה
-@id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	כל חמישייה שורות חזקה מעט יותר לספירה קלה יותר.
+@id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	כל קו חמישי מודגש מעט כדי להקל על הספירה.
 @id	ui.every_line_of_this_page_decides_for_itself	כל שורה בדף מחליטה בעצמה
 @id	ui.every_paragraph_decides_for_itself	כל פסקה מחליטה בעצמה
 @id	ui.expand	הרחב
@@ -584,7 +584,7 @@
 @id	ui.folder_folder	תיקייה: {folder}
 @id	ui.follow_the_system_light_or_dark_setting	התאם להגדרת המערכת (בהיר/כהה)
 @id	ui.format	פורמט
-@id	ui.format_background_2	רקע של פורמט \n
+@id	ui.format_background_2	עיצוב\nהרקע
 @id	ui.format_for_this_page	פורמט לדף זה
 @id	ui.format_painter	מברשת עיצוב
 @id	ui.click_in_the_words_whose_formatting_to_copy	לחצו בתוך המילים שאת העיצוב שלהן תרצו להעתיק
@@ -742,7 +742,7 @@
 @id	ui.name_is_open_in_gridcraft	{name} פתוח ב-GridCraft
 @id	ui.name_not_used_by_the_page	{name}: לא בשימוש על ידי הדף
 @id	ui.narrow	צר
-@id	ui.narrow_ruled	משובץ צר
+@id	ui.narrow_ruled	שורות בריווח צר
 @id	ui.new_gridcraft_spreadsheet	גיליון GridCraft חדש
 @id	ui.new_gridcraft_spreadsheet_not_installed	גיליון GridCraft חדש (לא מותקן)
 @id	ui.new_notebook	מחברת חדשה
@@ -799,7 +799,7 @@
 @id	ui.notecraft	NoteCraft
 @id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft מצא קובץ מצורף שאין אליו קישור בדף זה:
 @id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft מצא קובץ מצורף שחסר לו הסמל שנוצר עבורו:
-@id	ui.notecraft_ruled	משובץ NoteCraft
+@id	ui.notecraft_ruled	שורות NoteCraft
 @id	ui.notecraft_squares	ריבועי NoteCraft
 @id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	הערות כתיקיות רגילות. פתח דף, או צור מחברת כדי להתחיל.
 @id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	אין כלל ב-{path}: הקישור מפנה לדף או קובץ שאינם קיימים
@@ -942,7 +942,7 @@
 @id	ui.rounded	מעוגל
 @id	ui.rub_out_whatever_the_pointer_passes_over	מחק את כל מה שכלי המחיקה עובר עליו
 @id	ui.rule_line_colour_not_built	צבע קווי רשת (לא בנוי)
-@id	ui.ruled	משורטט
+@id	ui.ruled	שורות
 @id	ui.save_picture_as	שמור תמונה בשם...
 @id	ui.take_out_of_box	הוצא מהתיבה
 @id	ui.save_picture_2	שמור תמונת \n
@@ -992,7 +992,7 @@
 @id	ui.square	ריבוע
 @id	ui.squares	@plural:ריבוע|ריבועים
 @id	ui.standard	סטנדרטי
-@id	ui.standard_ruled	סטנדרטי עם שורות
+@id	ui.standard_ruled	שורות בריווח רגיל
 @id	ui.star	כוכב
 @id	ui.stencils	סטנסילים
 @id	ui.strike_through	קו חוצה
@@ -1122,7 +1122,7 @@
 @id	ui.what_should_happen_to_this_file	מה צריך לקרות עם הקובץ הזה?
 @id	ui.what_to_add	מה להוסיף
 @id	ui.wide	רחב
-@id	ui.wide_ruled	משובץ רחב
+@id	ui.wide_ruled	שורות בריווח רחב
 @id	ui.window	חלון
 @id	ui.write_anywhere_on_the_page	כתוב בכל מקום בדף
 @id	ui.write_the_drawing_again_with_no_pen_readings_in_it_f_09e93dbd9f	כתוב מחדש את הציור ללא קריאות עט, לשליחה
@@ -1475,13 +1475,13 @@
 @id	ui.template_meeting_notes	הערות פגישה
 @id	ui.template_category_academic	אקדמי
 @id	ui.template_category_blank	ריק
-@id	ui.template_category_planners	מתכננים
+@id	ui.template_category_planners	תכנון
 @id	ui.template_to_do_list	רשימת משימות
 @id	ui.template_grid	רשת
 @id	ui.template_lecture_notes	הערות הרצאה
 @id	ui.template_project_overview	סקירת פרויקט
-@id	ui.template_college_ruled	משובץ שורות
-@id	ui.template_weekly_planner	מתכנן שבועי
+@id	ui.template_college_ruled	דף עם שורות בריווח בינוני
+@id	ui.template_weekly_planner	תכנון שבועי
 @id	ui.insert_space_tip	גררו בדף למטה כדי להוסיף מקום, או למעלה כדי להסיר אותו
 @id	ui.insert_space_how	גררו למטה במקום שבו תרצו עוד מקום, או למעלה כדי להסיר מקום. Esc מניח את הכלי.
 @id	ui.pen_keys_typing	הקלדה (Alt+0)
@@ -1514,8 +1514,8 @@
 @id	ui.numbering_library	ספריית מספור
 @id	ui.list_none	ללא
 @id	ui.template_arabesque_page	ארבסקה
-@id	ui.template_arabesque_edge_ltr_page	ארבסקה (edge)
-@id	ui.template_arabesque_edge_rtl_page	ארבסקה (edge, RTL)
+@id	ui.template_arabesque_edge_ltr_page	ערבסקה בשוליים
+@id	ui.template_arabesque_edge_rtl_page	ערבסקה בשוליים (RTL)
 @id	ui.proofing	הגהה
 @id	ui.proofing_add_dictionaries	הוסף מילונים…
 @id	ui.proofing_add_dictionaries_tip	פתח את התיקייה שבה NoteCraft מחפש גם מילוני Hunspell (.aff ו-.dic) ומילוני נרדפים של MyThes (th_*.dat)
