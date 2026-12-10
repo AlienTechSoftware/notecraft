@@ -15,7 +15,7 @@
 @id	ui.a_column_right_of_the_caret_s	הוספת עמודה מימין לעמודה שבה נמצא סמן הכתיבה
 @id	ui.a_copy_goes_into_this_page_s_folder_so_the_notebook_5f331e4138	העתקה תישמר בתיקיית הדף, כך שהמחברת תוכל לשאת אותה לכל מקום.
 @id	ui.a_direction_goes_on_a_paragraph_of_text	כיוון מופיע על פסקה של טקסט
-@id	ui.a_file_copied_in_or_linked_where_it_is	קובץ: הועתק פנימה או מקושר למיקומו
+@id	ui.a_file_copied_in_or_linked_where_it_is	קובץ: העתקה פנימה או קישור למיקומו הקיים
 @id	ui.a_link	קישור
 @id	ui.a_link_to_a_page_or_an_address	קישור לדף או לכתובת
 @id	ui.a_link_to_paste_into_another_page	קישור להדבקה בדף אחר
@@ -64,9 +64,9 @@
 @id	ui.application_preferences	הגדרות אפליקציה
 @id	ui.arrow	חץ
 @id	ui.attach_the_file	צרף את הקובץ
-@id	ui.attachment_icon_missing	אייקון הצרופים חסר
-@id	ui.attachment_not_linked	הצרוף לא מקושר
-@id	ui.attachment_recovery	החזרת קבצים מצורפים
+@id	ui.attachment_icon_missing	סמל הקובץ המצורף חסר
+@id	ui.attachment_not_linked	הקובץ המצורף אינו מקושר
+@id	ui.attachment_recovery	שחזור קבצים מצורפים
 @id	ui.authors	מחברים
 @id	ui.auto	אוטומטי
 @id	ui.automatic_system_language	אוטומטי (שפת המערכת)
@@ -332,7 +332,7 @@
 @id	ui.could_not_import_the_notebook_error	לא ניתן לייבא את המחברת: {error}
 @id	ui.could_not_open_the_containing_folder_error	לא ניתן לפתוח את התיקייה המכילה: {error}
 @id	ui.could_not_open_the_file_error	לא ניתן לפתוח את הקובץ: {error}
-@id	ui.could_not_repair_the_icon_for_name_error	לא ניתן לתקן את האייקון עבור {name}: {error}
+@id	ui.could_not_repair_the_icon_for_name_error	לא ניתן לתקן את הסמל של {name}: {error}
 @id	ui.could_not_reset_app_preferences_error	לא ניתן לאפס את הגדרות האפליקציה: {error}
 @id	ui.could_not_restore_the_link_for_name_error	לא ניתן לשחזר את הקישור עבור {name}: {error}
 @id	ui.could_not_save_the_interface_language_error	לא ניתן לשמור את שפת הממשק: {error}
@@ -536,8 +536,8 @@
 @id	ui.diamond	יהלום
 @id	ui.direction_from_the_words	כיוון מהמילים
 @id	ui.discovering_sections	מגלה מקטעים…
-@id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	אל תתריע שוב על בעיות צירוף דומות בהפעלה זו
-@id	ui.do_not_warn_about_similar_missing_icons_again_this_session	אל תתריע שוב על אייקונים חסרים דומים בהפעלה זו
+@id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	אין להציג עוד אזהרות על בעיות דומות בקבצים מצורפים בהפעלה זו
+@id	ui.do_not_warn_about_similar_missing_icons_again_this_session	אין להציג עוד אזהרות על סמלים חסרים דומים בהפעלה זו
 @id	ui.do_not_warn_again_for_this_file_type_this_session	אל תתריע שוב עבור סוג קובץ זה בהפעלה זו
 @id	ui.dock_to_desktop	עגן לשולחן העבודה
 @id	ui.don_t_show_this_again_in_this_session	אל תציג שוב בהפעלה זו
@@ -571,7 +571,7 @@
 @id	ui.eyedropper	מכשיר מציצת צבע
 @id	ui.eyedropper_not_built	מכשיר מציצת הצבע עדיין לא בנוי
 @id	ui.file	קובץ
-@id	ui.file_attachment_2	קובץ \nצרופה
+@id	ui.file_attachment_2	צירוף\nקובץ
 @id	ui.file_options	אפשרויות קובץ
 @id	ui.file_printout_2	תדפיס\nקובץ
 @id	ui.files	קבצים
@@ -685,9 +685,9 @@
 @id	ui.line	קו
 @id	ui.lines_or_squares_behind_the_page_as_on_paper	קווים או ריבועים מאחורי הדף, כמו על נייר
 @id	ui.link	קישור
-@id	ui.link_to_the_file_where_it_is	קישור לקובץ שבו הוא נמצא
+@id	ui.link_to_the_file_where_it_is	קישור לקובץ במיקומו הקיים
 @id	ui.link_to_title_copied	הקישור ל-"{title}" הועתק
-@id	ui.linked_name_where_it_is_the_file_was_not_copied	הוקשר {name} במקו; הקובץ לא הועתק
+@id	ui.linked_name_where_it_is_the_file_was_not_copied	נוצר קישור אל {name} במיקומו הקיים; הקובץ לא הועתק
 @id	ui.links	קישורים
 @id	ui.live_captions	כתוביות חיות
 @id	ui.local_collection_level	רמת אוסף מקומי
@@ -796,14 +796,14 @@
 @id	ui.notebooks_items_folder	{notebooks} · {items} | {folder}
 @id	ui.notebooks_you_open_will_appear_here	המחברות שתפתח תופענה כאן.
 @id	ui.notecraft	NoteCraft
-@id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft מצא קובץ מצורף שאינו מופיע בהפניה של הדף הזה:
-@id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft מצא קובץ מצורף ללא התמונה שנוצרה עבורו:
+@id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft מצא קובץ מצורף שאין אליו קישור בדף זה:
+@id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft מצא קובץ מצורף שחסר לו הסמל שנוצר עבורו:
 @id	ui.notecraft_ruled	משובץ NoteCraft
 @id	ui.notecraft_squares	ריבועי NoteCraft
 @id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	הערות כתיקיות רגילות. פתח דף, או צור מחברת כדי להתחיל.
 @id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	אין כלל ב-{path}: הקישור מפנה לדף או קובץ שאינם קיימים
 @id	ui.nothing_here_can_show_this_kind_of_file	שום דבר כאן לא יכול להציג סוג קובע זה.
-@id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	לא הועתק כלל. הקישר ייקרע אם הקובץ יזוז.
+@id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	לא מתבצעת העתקה. הקישור יפסיק לפעול אם הקובץ יועבר.
 @id	ui.nothing_to_redo	אין מה לבצע מחדש
 @id	ui.nothing_to_undo	אין מה לבטל
 @id	ui.numbering	מספור
@@ -926,7 +926,7 @@
 @id	ui.renamed	שם שונה
 @id	ui.rendered_svg_preview	תצוגה מקדימה של SVG שהודמה
 @id	ui.repair_icon	תקן סמל
-@id	ui.repaired_the_attachment_icon_for_name	תוקן סמל הקובץ הצמוד עבור {name}
+@id	ui.repaired_the_attachment_icon_for_name	תוקן סמל הקובץ המצורף עבור {name}
 @id	ui.replay	הפעל מחדש
 @id	ui.reset_app_preferences	אפס הגדרות אפליקציה
 @id	ui.reset_app_preferences_2	אפס הגדרות אפליקציה…
@@ -1028,15 +1028,15 @@
 @id	ui.the_file_could_not_be_opened_error	לא ניתן לפתוח את הקובץ: {error}
 @id	ui.the_file_is_gone	הקובץ אינו קיים עוד
 @id	ui.the_file_is_removed_from_disk_undo_does_not_bring_a_file_back	הקובץ הוסר מהדיסק. פעולת ביטול לא תחזיר את הקובץ.
-@id	ui.the_file_is_safe_notecraft_can_append_a_link_to_it_a_c31b3d9716	הקובץ בטוח. NoteCraft יכול להוסיף קישור אליו בסוף הדף.
-@id	ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0	הקובץ לא צורף: פקודת ההצמדה החזירה תוצאה בלתי צפויה.
+@id	ui.the_file_is_safe_notecraft_can_append_a_link_to_it_a_c31b3d9716	הקובץ לא נפגע. NoteCraft יכול להוסיף קישור אליו בסוף הדף.
+@id	ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0	הקובץ לא צורף: פקודת צירוף הקובץ החזירה תוצאה בלתי צפויה.
 @id	ui.the_folder_could_not_be_opened_error	לא ניתן לפתוח את התיקייה: {error}
 @id	ui.the_format_is_set_when_the_page_is_created	הפורמט נקבע בעת יצירת הדף
 @id	ui.the_global_setting	ההגדרה הגלובלית
 @id	ui.the_last_tool_stays_on_the_rack	הכלי האחרון נשאר על הסרגל
 @id	ui.the_notebook_could_not_be_deleted_error	לא ניתן למחוק את המחברת: {error}
 @id	ui.the_notebook_or_section_setting	ההגדרה של המחברת או החלק
-@id	ui.the_original_file_is_still_safe_notecraft_can_regene_f10ded524a	הקובץ המקורי עדיין בטוח. NoteCraft יכול לייצר מחדש את האייקון לצדו.
+@id	ui.the_original_file_is_still_safe_notecraft_can_regene_f10ded524a	הקובץ המקורי לא נפגע. NoteCraft יכול ליצור מחדש את הסמל לצדו.
 @id	ui.the_page_beside_the_notebooks	הדף הסמוך למחברות
 @id	ui.the_page_is_colour	הדף הוא {colour}
 @id	ui.the_page_is_the_theme_s_own_colour	צבע הדף תואם את צבע הערכת הנושא
