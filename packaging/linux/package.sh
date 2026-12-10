@@ -48,12 +48,15 @@ mkdir -p "$DIST"
 rm -rf "$WORK"
 
 if [ "$SKIP_BUILD" = 0 ]; then
-    (cd "$ROOT" && cargo build --release --locked -p notecraft)
+    (cd "$ROOT" && cargo build --release --locked -p notecraft -p notecraft-cli)
 fi
 
 BIN="${CARGO_TARGET_DIR:-$ROOT/target}/release/notecraft"
 [ -x "$BIN" ] || { echo "release binary not found: $BIN" >&2; exit 1; }
 install -Dm755 "$BIN" "$STAGE/usr/bin/notecraft"
+CLI_BIN="${CARGO_TARGET_DIR:-$ROOT/target}/release/notecraft-cli"
+[ -x "$CLI_BIN" ] || { echo "CLI binary not found: $CLI_BIN" >&2; exit 1; }
+install -Dm755 "$CLI_BIN" "$STAGE/usr/bin/notecraft-cli"
 VOICE_STAGE="$STAGE/usr/share/notecraft/voice"
 cmake "-DBIN_DIR=$VOICE_STAGE" "-DMODEL_DIR=$VOICE_STAGE" \
     "-DWORK_DIR=${CARGO_TARGET_DIR:-$ROOT/target}/transcription-package" -P "$ROOT/packaging/stage-transcription.cmake"
@@ -173,4 +176,5 @@ if has_format appimage; then
 fi
 
 "$STAGE/usr/bin/notecraft" --version
+"$STAGE/usr/bin/notecraft-cli" --version
 echo "==> done: $DIST"

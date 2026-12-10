@@ -25,7 +25,7 @@ visual regressions.
 - Modal title bands, body surfaces, buttons, progress indicators, and backdrops must share the
   same token system.
 - Do not use color as the sole indicator of state; pair it with text, shape, icon, or focus.
-- Check all fourteen themes and both light/dark system modes where the test harness supports them.
+- Check all twelve themes and both light/dark system modes where the test harness supports them.
 
 ## Verification
 

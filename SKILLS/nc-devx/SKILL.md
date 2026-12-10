@@ -321,7 +321,7 @@ services or signing infrastructure without explicit owner approval.
 | Lane | Purpose | Trigger | Produces | Merge/deployment authority |
 |---|---|---|---|---|
 | **1. Code quality** | fmt, clippy, static checks, docs/assets/demo checks, and coverage | Every pull request and main push as configured | Check results and diagnostics | Required quality checks. Baseline drops warn and the 80% floor has its own check |
-| **2. Platform build/test** | Prove the source builds and applicable tests pass on Linux, Windows, and macOS | Every pull request | Per-platform logs and test results | Required for merge; no installers |
+| **2. Platform build/test** | Prove the source builds and applicable tests pass on Linux, Windows, and macOS | Pull requests, main pushes, merge groups, and manual CI runs | Per-platform logs and test results | Required for merge except PRs limited to prose or the two [allowlisted release entry points](../../docs/testing.md#continuous-integration); no installers |
 | **3. Packaging** | Build and inspect MSI/ZIP, Linux packages, and macOS artifacts | Manual `Packaging` workflow only | Versioned, checksumed workflow artifacts | Never publishes by itself |
 | **4. Installation/deployment** | Install/uninstall, first launch, notebook placement, upgrade/data persistence, then publish | Manual `Release` workflow after selecting a successful Packaging run | Installation evidence and an approved release | Only this lane may deploy or publish |
 
@@ -364,8 +364,9 @@ The GitHub workflow keeps the expensive checks separate so failures identify the
 phase. Rust jobs set `CARGO_BUILD_JOBS=2` and reduce dev/test debug information to lower linker
 memory and disk pressure. Heavy jobs print CPU count, memory, and disk capacity before building.
 The test job may retry only errors that identify runner infrastructure pressure (`No space left
-on device`, linker I/O failure, `Bus error`, or signal 7); ordinary compiler and test failures are
-never retried.
+on device`, linker I/O failure, `Bus error`, or signal 7 on Linux; on macOS, `hdiutil: attach
+failed - Resource temporarily unavailable` when the disk-image install test is the only failure,
+issue #839); ordinary compiler and test failures are never retried.
 
 Coverage remains visible on pull requests so developers can think about coverage before merge;
 its warning-only result must not block merging. Do not select a larger runner unless the
@@ -682,7 +683,7 @@ Before submitting a PR:
 1. Verify git hooks are enabled: `git config core.hooksPath` should show `.githooks`
 2. Fix any failures and commit with a clear message
 3. Push; the pre-push hook runs the fast L2 checks (branch freshness, PII, formatting of the changed files). Run `cargo xtask pre-push` first if you want the full gate locally
-4. Open the PR; CI runs the full gate
+4. Open the PR; CI runs the applicable checks
 
 See [AGENTS.md](../../AGENTS.md) for submission guidelines.
 
