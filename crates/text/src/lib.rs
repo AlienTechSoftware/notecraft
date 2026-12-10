@@ -358,6 +358,20 @@ mod tests {
             // character, and shaped Devanagari or joined Arabic never is.
             let glyphs: usize = layout.lines().flat_map(|l| l.runs()).map(|r| r.len()).sum();
             assert!(glyphs > 0, "{word}: no glyphs at all");
+            if word == "გამარჯობა" {
+                let mut seen = 0;
+                for line in layout.lines() {
+                    for run in line.runs() {
+                        for cluster in run.clusters() {
+                            for glyph in cluster.glyphs() {
+                                assert_ne!(glyph.id, 0, "Georgian must not render a missing glyph");
+                                seen += 1;
+                            }
+                        }
+                    }
+                }
+                assert!(seen > 0, "Georgian must produce at least one glyph");
+            }
         }
         let hebrew = t.layout("שלום", 16.0, None);
         assert!(runs(&hebrew).iter().all(|r| r.rtl), "Hebrew is laid out right to left");
