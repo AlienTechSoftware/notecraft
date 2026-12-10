@@ -361,7 +361,7 @@ fn store_printout_pages(assets: &Path, base: &str, pages: &[PathBuf]) -> Result<
 
 fn store_printout_page(assets: &Path, base: &str, page: usize, source: &Path) -> std::io::Result<String> {
     let mut source = fs::File::open(source)?;
-    for variant in 1.. {
+    for variant in 1..=10_000 {
         let name = if variant == 1 { format!("{base}.printout-{page:03}.png") } else { format!("{base} ({variant}).printout-{page:03}.png") };
         let target = assets.join(&name);
         let mut output = match fs::File::create_new(&target) {
@@ -376,7 +376,7 @@ fn store_printout_page(assets: &Path, base: &str, page: usize, source: &Path) ->
         }
         return Ok(name);
     }
-    unreachable!("there are more name variants than the filesystem can hold");
+    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "no free name for the rendered printout page"))
 }
 
 fn temporary_workspace() -> Result<PathBuf, String> {
