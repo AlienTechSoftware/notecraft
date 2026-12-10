@@ -2149,25 +2149,25 @@
 @id	ui.preview_zoom_out	დაპატარავება
 @id	ui.preview_zoom_in	გადიდება
 @id	ui.preview_fit_width	სიგანეში ჩატევა
-@id	ui.screen_clipping	ეკრანის ამონაჭერი
+@id	ui.screen_clipping	ეკრანის ფრაგმენტი
 @id	ui.screen_clipping_tip	ეკრანის არის არჩევა და მისი სურათის გვერდში ჩასმა
 @id	ui.screen_clip_an_area	ეკრანის არის ამოჭრა
 @id	ui.screen_clip_capture_command	გადაღების ბრძანება...
-@id	ui.screen_clip_desktop_required	ეკრანის ამონაჭერს NoteCraft-ის დესკტოპის აპლიკაცია სჭირდება. აქ გადაიღეთ ეკრანის ანაბეჭდი სისტემის საკუთარი ხელსაწყოთი და ჩასვით გვერდში Ctrl+V-ით.
+@id	ui.screen_clip_desktop_required	ეკრანის ფრაგმენტს NoteCraft-ის დესკტოპის აპლიკაცია სჭირდება. აქ გადაიღეთ ეკრანის ანაბეჭდი სისტემის საკუთარი ხელსაწყოთი და ჩასვით გვერდში Ctrl+V-ით.
 @id	ui.screen_clip_bad_command	ამ ბრძანებაში ბრჭყალი დახურული არ არის.
 @id	ui.screen_clip_no_tool	NoteCraft-მა ამ კომპიუტერზე ეკრანის გადაღების ხელსაწყო ვერ იპოვა. დააინსტალირეთ GNOME Screenshot, Spectacle, grim და slurp, Flameshot, maim ან scrot, ან ქვემოთ აკრიფეთ გადაღების ბრძანება.
 @id	ui.screen_clip_stopped	ეკრანის გადაღება დასრულებამდე შეჩერდა.
 @id	ui.screen_clip_cannot_run	{program}-ის გაშვება შეუძლებელია: {error}
-@id	ui.screen_clip_too_large	ამონაჭერი გვერდში ჩასასმელად ძალიან დიდია.
+@id	ui.screen_clip_too_large	ფრაგმენტი გვერდში ჩასასმელად ძალიან დიდია.
 @id	ui.screen_clip_not_a_picture	გადაღების ხელსაწყომ სურათი არ შეინახა: {error}
 @id	ui.screen_clip_pick_an_area	აირჩიეთ ეკრანის ამოსაჭრელი არე. გასაუქმებლად გადაღების ხელსაწყოში დააჭირეთ Escape-ს.
 @id	ui.screen_clip_cancelled	ეკრანის ამოჭრა გაუქმდა. გვერდი არ შეცვლილა.
 @id	ui.screen_clip_timed_out	ორ წუთში არაფერი ამოიჭრა. გვერდი არ შეცვლილა.
 @id	ui.screen_clip_nothing	არე არ აირჩა. გვერდი არ შეცვლილა.
-@id	ui.screen_clip_page_changed	ეკრანის ამოჭრისას გვერდი შეიცვალა, ამიტომ ამონაჭერი არ ჩაისვა.
-@id	ui.screen_clip_alt	ეკრანის ამონაჭერი
-@id	ui.screen_clip_inserted	ჩაისვა ეკრანის ამონაჭერი ({width} x {height})
-@id	ui.screen_clip_waiting_for_clipboard	ამონაჭერის მოლოდინი. აირჩიეთ ეკრანის არე ან დააჭირეთ „გაუქმებას“.
+@id	ui.screen_clip_page_changed	ეკრანის ამოჭრისას გვერდი შეიცვალა, ამიტომ ფრაგმენტი არ ჩაისვა.
+@id	ui.screen_clip_alt	ეკრანის ფრაგმენტი
+@id	ui.screen_clip_inserted	ჩაისვა ეკრანის ფრაგმენტი ({width} x {height})
+@id	ui.screen_clip_waiting_for_clipboard	ფრაგმენტის მოლოდინი. აირჩიეთ ეკრანის არე ან დააჭირეთ „გაუქმებას“.
 @id	ui.screen_clip_command_label	გადაღების ბრძანება
 @id	ui.screen_clip_system_tool	დატოვეთ ცარიელი ამ კომპიუტერის საკუთარი ხელსაწყოს გამოსაყენებლად: {command}
 @id	ui.screen_clip_no_system_tool	ამ კომპიუტერზე NoteCraft-ისთვის ცნობილი გადაღების ხელსაწყო არ არის, ამიტომ ბრძანებაა საჭირო.
