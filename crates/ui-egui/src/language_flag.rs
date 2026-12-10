@@ -43,6 +43,7 @@ mod tests {
             ("ja", "JA"),
             ("ko", "KO"),
             ("pl", "PL"),
+            ("pt-BR", "PT"),
             ("ru", "RU"),
             ("tr", "TR"),
             ("ur", "UR"),

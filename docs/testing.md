@@ -33,7 +33,7 @@ or `cargo xtask demo both` to request both explicitly. Each can be run alone:
 | Install payload checks | `packaging/*`, `.github/web-build`, `android/test.sh` and `android/src/welcome.rs` tests | Windows, Linux, macOS, Android and browser payloads include both generated formats and every language folder; release page version and archive checks guard the website bundle. Each check states the language count, and `cargo xtask language-count` (part of `cargo xtask ci`) fails when any of them differs from the folders in `docs/demo/DemoNotebook`. |
 | MCP tests | `crates/mcp` | The protocol lifecycle over a pipe, the tool list and its schemas, a notebook made, written, searched and checked through the tools, and the errors a tool reports instead of failing. |
 | UI behaviour tests | `crates/ui-egui/tests/ui.rs` | The real window, driven headlessly through the control methods: open a page, toolbar buttons, dialogs, default format, theme, restart with the saved theme, a real TCP control connection, accessibility labels. |
-| Pixel tests | same file | Rendered pixels have the theme's colours for all 14 themes; display math leaves ink where it should. |
+| Pixel tests | same file | Rendered pixels have the theme's colours for all 12 themes; display math leaves ink where it should. |
 | Icon tests | `crates/ui-egui/tests/icons_visual.rs` | Each code-drawn icon is rendered twice by the same renderer and compared; the pairs must match exactly, and negative controls prove the comparison can fail. |
 | Repository gates | `xtask` | Layering, asset attribution, links in documents, no byte order marks, plain punctuation. |
 
@@ -157,9 +157,9 @@ retries and timeouts.
 
 ## Continuous integration
 
-[`ci.yml`](../.github/workflows/ci.yml) runs the same gates on every pull request and on main:
-fmt, clippy, the static checks, and a build and test with coverage on Linux, Windows and macOS.
-Each platform builds the entire workspace once, with coverage instrumentation and
+[`ci.yml`](../.github/workflows/ci.yml) runs formatting and static checks on every PR. The required `CI` and `Coverage floor` checks still report. PRs limited to prose or the two release entry points (`.github/workflows/nightly-release.yml` and `.github/workflows/release.yml`) skip the Rust build, test, clippy, voice, and coverage jobs. This exception does not cover changes to CI, packaging, build or test inputs, or unknown paths. Pushes to `main`, merge groups, and manually dispatched CI always run the full suite.
+
+In a full run, each platform builds the entire workspace once, with coverage instrumentation and
 `notecraft/voice` enabled, and runs every test in that build. Windows and macOS check the
 default features first; on Linux the clippy job checks them.
 

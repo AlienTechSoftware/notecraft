@@ -22,12 +22,13 @@
 <meta name="twitter:image" content="https://notecraft.cloud/assets/social-light.png">
 <link rel="stylesheet" href="styles.css">
 <script>
-// Default is dark (one of the app's real 14 themes), not whatever the OS prefers —
+// Default is dark (one of the app's real 12 themes), not whatever the OS prefers —
 // set before first paint so there's no flash. See AGENTS.md / theme.js.
 (function () {
   var saved = null;
   try { saved = localStorage.getItem("notecraft-theme"); } catch (e) {}
-  document.documentElement.setAttribute("data-theme", saved || "dark-default");
+  // A theme removed from the app (purple) falls back to the default.
+  document.documentElement.setAttribute("data-theme", saved && !/-purple$/.test(saved) ? saved : "dark-default");
 })();
 </script>
 </head>

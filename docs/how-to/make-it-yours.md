@@ -3,7 +3,7 @@
 ## Themes
 
 The sun or moon at the top right opens the theme chooser: **light and dark**, each in seven
-accents (default, red, green, yellow, blue, gray, purple), so 14 in all. **View**, then
+accents (default, red, green, yellow, blue, gray), so 12 in all. **View**, then
 **Theme** opens the same chooser.
 
 A swatch picks that mode: clicking a dark swatch gives you a dark window even if NoteCraft was

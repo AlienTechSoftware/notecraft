@@ -28,6 +28,11 @@ use std::sync::Arc;
 /// `assets/fonts/OFL-*.txt`, provenance in `ATTRIBUTION.md`). They live here, in the lowest
 /// crate that needs them, so the window and the text layer share one copy of the bytes.
 pub mod fonts {
+    /// Ubuntu Regular, 350 KB (Ubuntu Font Licence 1.0, text in `assets/fonts/UFL-Ubuntu.txt`):
+    /// the interface's Latin, Greek and Cyrillic. egui bundles only the Light weight, which looks
+    /// faint at interface sizes (issue #841); this is the same family one weight up, with the same
+    /// line heights. The window registers it apart from [`ALL`], ahead of egui's own faces.
+    pub const INTERFACE: &[u8] = include_bytes!("../../../assets/fonts/Ubuntu-Regular.ttf");
     /// Noto Naskh Arabic, variable weight, 300 KB: Arabic, Persian and Urdu letters, and Latin.
     pub const ARABIC: &[u8] = include_bytes!("../../../assets/fonts/NotoNaskhArabic.ttf");
     /// Noto Sans Hebrew, variable width and weight, 110 KB.

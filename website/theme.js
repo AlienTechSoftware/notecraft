@@ -1,13 +1,13 @@
-// The 14 NoteCraft themes (light/dark x 7 accents) — accent hex values are a direct
+// The 12 NoteCraft themes (light/dark x 6 accents) — accent hex values are a direct
 // port of crates/ui-egui/src/theme.rs's color math, matching the app exactly. See
 // AGENTS.md for how to regenerate this if theme.rs changes.
-const ACCENT_ORDER = ["default", "red", "green", "yellow", "blue", "gray", "purple"];
-const ACCENT_LABEL = { default: "Default", red: "Red", green: "Green", yellow: "Yellow", blue: "Blue", gray: "Gray", purple: "Purple" };
+const ACCENT_ORDER = ["default", "red", "green", "yellow", "blue", "gray"];
+const ACCENT_LABEL = { default: "Default", red: "Red", green: "Green", yellow: "Yellow", blue: "Blue", gray: "Gray" };
 const THEME_ACCENTS = {
   "light-default": "#7a45b8", "light-red": "#c0392b", "light-green": "#1e8a44",
-  "light-yellow": "#a87400", "light-blue": "#1a5fd0", "light-gray": "#5b6472", "light-purple": "#7a45b8",
+  "light-yellow": "#a87400", "light-blue": "#1a5fd0", "light-gray": "#5b6472",
   "dark-default": "#b085e8", "dark-red": "#ff8a80", "dark-green": "#6cd08a",
-  "dark-yellow": "#f2c94c", "dark-blue": "#8fb8ff", "dark-gray": "#b4bcc8", "dark-purple": "#b085e8",
+  "dark-yellow": "#f2c94c", "dark-blue": "#8fb8ff", "dark-gray": "#b4bcc8",
 };
 const STORAGE_KEY = "notecraft-theme";
 const DEFAULT_THEME = "dark-default";

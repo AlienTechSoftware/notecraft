@@ -1,10 +1,12 @@
 //! The fonts the window draws with.
 //!
 //! egui bundles faces that cover Latin, Greek and Cyrillic and nothing else, so Arabic,
-//! Hebrew, Devanagari, Georgian, Chinese, Japanese and Korean letters come out as empty boxes.
+//! Hebrew, Devanagari, Georgian, Chinese, Japanese and Korean letters come out as empty boxes. Its
+//! proportional face is Ubuntu Light, which looks faint at interface sizes, so NoteCraft puts
+//! Ubuntu Regular, the same family one weight up, in front of it (issue #841).
 //! NoteCraft adds five Noto faces (SIL Open Font License 1.1, texts in
-//! `assets/fonts/OFL-*.txt`) as fallbacks behind the bundled ones: Latin text is unchanged,
-//! and anything the first face has no glyph for falls through to the first of ours that has
+//! `assets/fonts/OFL-*.txt`) as fallbacks behind the bundled ones: Latin text keeps its
+//! family and line heights, and anything the first face has no glyph for falls through to the first of ours that has
 //! it. The CJK face is 16 MB, most of the app's size; the owner chose to bundle it so a
 //! notebook reads the same on every machine.
 //!
@@ -288,6 +290,9 @@ fn chinese_interface() -> bool {
     crate::i18n::current_code().starts_with("zh")
 }
 
+/// The name Ubuntu Regular, the interface's Latin, Greek and Cyrillic face, goes by inside egui.
+pub const INTERFACE_NAME: &str = "ubuntu-regular";
+
 /// The name the Windows Chinese interface face goes by inside egui.
 pub const CHINESE_UI_NAME: &str = "system-chinese-ui";
 
@@ -317,6 +322,11 @@ pub fn definitions() -> egui::FontDefinitions {
 /// a character it lacks still falls through to the bundled face.
 fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
     let mut fonts = egui::FontDefinitions::default();
+    // Ubuntu Regular in front of egui's Ubuntu Light (issue #841), placed and sized as egui
+    // places and sizes the Light face, so only the strokes change.
+    let tweak = fonts.font_data.get("Ubuntu-Light").map(|light| light.tweak.clone()).unwrap_or_default();
+    fonts.font_data.insert(INTERFACE_NAME.to_owned(), Arc::new(egui::FontData::from_static(notecraft_text::fonts::INTERFACE).tweak(tweak)));
+    fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, INTERFACE_NAME.to_owned());
     // Emoji come from the operating system's own emoji face, read at run time and never
     // bundled. It goes before our faces, so the faces we ship stay last, in order. On Windows
     // that is Segoe UI Emoji; elsewhere there is none yet.
@@ -510,6 +520,34 @@ mod tests {
             let want: Vec<&str> = BUNDLED.iter().map(|(n, _)| *n).collect();
             assert_eq!(tail, want, "{family:?}: ours must come last, in order");
         }
+    }
+
+    #[test]
+    fn the_interface_draws_latin_text_in_ubuntu_regular_with_the_lights_line_height() {
+        // Issue #841: egui's Ubuntu Light is a thin weight, and the interface looked faint and
+        // blurry next to the system's text. Ubuntu Regular, the same family one weight up, goes
+        // first; Ubuntu Light stays behind it, and code keeps its fixed-width face.
+        let fonts = definitions_with(None);
+        assert!(fonts.font_data.contains_key(INTERFACE_NAME), "the face is registered");
+        let proportional = fonts.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
+        assert_eq!(proportional.first().map(String::as_str), Some(INTERFACE_NAME), "it is the first proportional face");
+        assert_eq!(proportional.get(1).map(String::as_str), Some("Ubuntu-Light"), "egui's face stays just behind it");
+        let monospace = fonts.families.get(&egui::FontFamily::Monospace).cloned().unwrap_or_default();
+        assert!(!monospace.iter().any(|n| n == INTERFACE_NAME), "code keeps its fixed-width face");
+
+        // The point of the same family: a line is exactly as tall as before, so nothing in the
+        // window moves. Only the strokes are heavier.
+        let row_height = |fonts: egui::FontDefinitions| {
+            let ctx = egui::Context::default();
+            ctx.set_fonts(fonts);
+            let mut height = 0.0;
+            let output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                height = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(13.0)));
+            });
+            output.drop_without_applying_deltas();
+            height
+        };
+        assert_eq!(row_height(definitions_with(None)), row_height(egui::FontDefinitions::default()), "the line height is unchanged");
     }
 
     #[test]
