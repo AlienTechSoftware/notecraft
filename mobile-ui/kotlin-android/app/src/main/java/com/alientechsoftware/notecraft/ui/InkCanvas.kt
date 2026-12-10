@@ -34,6 +34,22 @@ private const val ERASER_REACH = 8f
 /** Each stroke's outline as a path in page points, made once: strokes do not change once drawn. */
 class InkPaths {
     private val made = IdentityHashMap<InkStroke, Path>()
+    private var syncedLayer: InkLayer? = null
+    private var syncedRevision = -1
+
+    /**
+     * Lets go of the paths of strokes no longer on [layer] (rubbed out, moved, undone), once per
+     * change to it. A stroke that comes back (Redo, Undo) gets its path made again.
+     */
+    fun sync(layer: InkLayer) {
+        if (layer === syncedLayer && layer.revision == syncedRevision) return
+        syncedLayer = layer
+        syncedRevision = layer.revision
+        if (made.isEmpty()) return
+        val shown = IdentityHashMap<InkStroke, Unit>(layer.strokes.size * 2)
+        for (s in layer.strokes) shown[s] = Unit
+        made.keys.retainAll(shown.keys)
+    }
 
     fun of(stroke: InkStroke): Path = made.getOrPut(stroke) {
         Path().apply {
@@ -95,6 +111,7 @@ private fun DrawScope.drawPolyline(size: Int, at: (Int) -> Float, colour: Color,
 /** Highlighter strokes, under the page's words (chosen ones being dragged where the finger is). */
 fun Modifier.inkUnder(layer: InkLayer?, paths: InkPaths, dark: Boolean): Modifier = if (layer == null) this else drawBehind {
     layer.revision
+    paths.sync(layer)
     val moving = layer.dragging.takeIf { it != Offset.Zero }?.let { layer.chosen.toSet() }.orEmpty()
     paintInk(layer.strokes.filter { it.highlighter && it !in moving }, paths, dark)
     if (moving.isNotEmpty()) paintInk(moving.filter { it.highlighter }, paths, dark, layer.dragging)
@@ -104,6 +121,7 @@ fun Modifier.inkUnder(layer: InkLayer?, paths: InkPaths, dark: Boolean): Modifie
 fun Modifier.inkOver(layer: InkLayer?, paths: InkPaths, dark: Boolean, nib: Nib?, accent: Color = Color(0xFF7A45B8)): Modifier = if (layer == null) this else drawWithContent {
     drawContent()
     layer.revision
+    paths.sync(layer)
     val moving = layer.dragging.takeIf { it != Offset.Zero }?.let { layer.chosen.toSet() }.orEmpty()
     paintInk(layer.strokes.filter { !it.highlighter && it !in moving }, paths, dark)
     if (moving.isNotEmpty()) paintInk(moving.filter { !it.highlighter }, paths, dark, layer.dragging)
@@ -156,7 +174,11 @@ fun Modifier.inkInput(layer: InkLayer?, tool: Int?, onStroke: (InkStroke, Any) -
                 if (box != null && box.contains(at)) {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.changes.count { it.pressed } >= 2) break
+                        // A second finger makes it a pinch: the strokes stay where they were.
+                        if (event.changes.count { it.pressed } >= 2) {
+                            layer.cancelDrag()
+                            return@awaitEachGesture
+                        }
                         val c = event.changes.firstOrNull { it.id == down.id } ?: break
                         layer.dragBy((c.position - c.previousPosition) / k)
                         c.consume()
@@ -182,12 +204,24 @@ fun Modifier.inkInput(layer: InkLayer?, tool: Int?, onStroke: (InkStroke, Any) -
             }
             if (tool == ERASER) {
                 layer.startRub()
-                var gone = layer.eraseAt(down.position.x / k, down.position.y / k, ERASER_REACH)
+                var x = down.position.x / k
+                var y = down.position.y / k
+                var gone = layer.eraseAt(x, y, ERASER_REACH)
+                // The eraser takes what it passes over between one reading and the next, not only
+                // what is under each reading, so a quick rub misses nothing.
+                fun rubTo(to: Offset) {
+                    val nx = to.x / k
+                    val ny = to.y / k
+                    gone = layer.eraseAlong(x, y, nx, ny, ERASER_REACH) || gone
+                    x = nx
+                    y = ny
+                }
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     if (event.changes.count { it.pressed } >= 2) break
                     val c = event.changes.firstOrNull { it.id == down.id } ?: break
-                    gone = layer.eraseAt(c.position.x / k, c.position.y / k, ERASER_REACH) || gone
+                    for (h in c.historical) rubTo(h.position)
+                    rubTo(c.position)
                     c.consume()
                     if (!c.pressed) break
                 }
@@ -198,22 +232,30 @@ fun Modifier.inkInput(layer: InkLayer?, tool: Int?, onStroke: (InkStroke, Any) -
             if (nib == null) return@awaitEachGesture
             val points = layer.startLive()
             fun add(x: Float, y: Float, p: Float) { points.add(x / k); points.add(y / k); points.add(p) }
-            add(down.position.x, down.position.y, pressure(down))
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                // A second finger makes it a pinch, not a stroke.
-                if (event.changes.count { it.pressed } >= 2) {
-                    layer.endLive(points)
-                    return@awaitEachGesture
+            var handed = false
+            try {
+                add(down.position.x, down.position.y, pressure(down))
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    // A second finger makes it a pinch, not a stroke.
+                    if (event.changes.count { it.pressed } >= 2) {
+                        layer.endLive(points)
+                        return@awaitEachGesture
+                    }
+                    val c = event.changes.firstOrNull { it.id == down.id } ?: break
+                    for (h in c.historical) add(h.position.x, h.position.y, pressure(c))
+                    add(c.position.x, c.position.y, pressure(c))
+                    c.consume()
+                    layer.liveMoved()
+                    if (!c.pressed) break
                 }
-                val c = event.changes.firstOrNull { it.id == down.id } ?: break
-                for (h in c.historical) add(h.position.x, h.position.y, pressure(c))
-                add(c.position.x, c.position.y, pressure(c))
-                c.consume()
-                layer.liveMoved()
-                if (!c.pressed) break
+                onStroke(InkStroke(nib.tool, nib.colour, nib.width, 1f, points.toFloatArray(), FloatArray(0)), points)
+                handed = true
+            } finally {
+                // A gesture cut short (the pen or the page changed under it) leaves no line behind;
+                // a stroke handed on keeps its line until the finished stroke is there.
+                if (!handed) layer.endLive(points)
             }
-            onStroke(InkStroke(nib.tool, nib.colour, nib.width, 1f, points.toFloatArray(), FloatArray(0)), points)
         }
     }
 }

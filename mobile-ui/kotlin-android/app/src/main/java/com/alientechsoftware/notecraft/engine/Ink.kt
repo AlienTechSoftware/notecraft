@@ -5,7 +5,9 @@ import org.json.JSONObject
 
 /**
  * One stroke of a page's ink, as the bridge hands it over (`mobile-ui/kotlin-android/bridge/src/ink.rs`): the
- * pen's readings, x, y and pressure in turn, in page points, and the outline to paint.
+ * pen's readings, x, y and pressure in turn, in page points, and the outline to paint. The
+ * desktop's own settings ([fountainFlipped], [brushTrim]: none or two distances, [group]) are
+ * kept as they came, so a save here gives them back.
  */
 data class InkStroke(
     val tool: String,
@@ -14,18 +16,50 @@ data class InkStroke(
     val gain: Float,
     val dabs: FloatArray,
     val outline: FloatArray,
+    val fountainFlipped: Boolean = false,
+    val brushTrim: FloatArray = FloatArray(0),
+    val group: Long = 0,
 ) {
     val highlighter get() = tool == "highlighter"
 
+    /** The box round the ink (its outline, or its readings and half its width): left, top, right, bottom. */
+    private val box: FloatArray by lazy {
+        val b = floatArrayOf(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
+        if (outline.size >= 6) {
+            var i = 0
+            while (i + 1 < outline.size) { grow(b, outline[i], outline[i + 1], 0f); i += 2 }
+        } else {
+            var i = 0
+            while (i + 1 < dabs.size) { grow(b, dabs[i], dabs[i + 1], width / 2f); i += 3 }
+        }
+        b
+    }
+
     /** Whether the stroke passes within [radius] of ([x], [y]), for the stroke eraser. */
-    fun touches(x: Float, y: Float, radius: Float): Boolean {
+    fun touches(x: Float, y: Float, radius: Float): Boolean = touches(x, y, x, y, radius)
+
+    /**
+     * Whether an eraser of [radius] moved from ([x0], [y0]) to ([x1], [y1]) touches the stroke.
+     * As on the desktop it asks of the ink as painted, its outline: a point inside it, or within
+     * [radius] of its edge. A stroke with no outline is its readings joined, as wide as the pen.
+     */
+    fun touches(x0: Float, y0: Float, x1: Float, y1: Float, radius: Float): Boolean {
+        val b = box
+        if (minOf(x0, x1) > b[2] + radius || maxOf(x0, x1) < b[0] - radius || minOf(y0, y1) > b[3] + radius || maxOf(y0, y1) < b[1] - radius) return false
+        if (outline.size >= 6) {
+            if (enclosedBy(outline, x0, y0) || enclosedBy(outline, x1, y1)) return true
+            val n = outline.size / 2
+            for (i in 0 until n) {
+                val j = (i + 1) % n
+                if (segmentGap(x0, y0, x1, y1, outline[i * 2], outline[i * 2 + 1], outline[j * 2], outline[j * 2 + 1]) <= radius) return true
+            }
+            return false
+        }
         val reach = radius + width / 2f
-        var i = 0
-        while (i + 1 < dabs.size) {
-            val dx = dabs[i] - x
-            val dy = dabs[i + 1] - y
-            if (dx * dx + dy * dy <= reach * reach) return true
-            i += 3
+        val readings = dabs.size / 3
+        if (readings == 1) return segmentGap(x0, y0, x1, y1, dabs[0], dabs[1], dabs[0], dabs[1]) <= reach
+        for (r in 0 until readings - 1) {
+            if (segmentGap(x0, y0, x1, y1, dabs[r * 3], dabs[r * 3 + 1], dabs[r * 3 + 3], dabs[r * 3 + 4]) <= reach) return true
         }
         return false
     }
@@ -48,10 +82,14 @@ data class InkStroke(
     fun toJson(): JSONObject = JSONObject().apply {
         put("tool", tool); put("colour", colour); put("width", width.toDouble()); put("gain", gain.toDouble())
         put("dabs", JSONArray().apply { dabs.forEach { put(it.toDouble()) } })
+        if (fountainFlipped) put("fountain_flipped", true)
+        if (brushTrim.size == 2 && brushTrim.any { it > 0f }) put("brush_trim", JSONArray().apply { brushTrim.forEach { put(it.toDouble()) } })
+        if (group != 0L) put("group", group)
     }
 
     override fun equals(other: Any?) = other is InkStroke && tool == other.tool && colour == other.colour &&
-        width == other.width && gain == other.gain && dabs.contentEquals(other.dabs)
+        width == other.width && gain == other.gain && dabs.contentEquals(other.dabs) &&
+        fountainFlipped == other.fountainFlipped && brushTrim.contentEquals(other.brushTrim) && group == other.group
 
     override fun hashCode() = (tool.hashCode() * 31 + colour.hashCode()) * 31 + dabs.contentHashCode()
 
@@ -65,6 +103,9 @@ data class InkStroke(
             gain = o.optDouble("gain", 1.0).toFloat(),
             dabs = floats(o.optJSONArray("dabs")),
             outline = floats(o.optJSONArray("outline")),
+            fountainFlipped = o.optBoolean("fountain_flipped", false),
+            brushTrim = floats(o.optJSONArray("brush_trim")).takeIf { it.size == 2 } ?: FloatArray(0),
+            group = o.optLong("group", 0),
         )
 
         fun listToJson(strokes: List<InkStroke>): String = JSONArray().apply { strokes.forEach { put(it.toJson()) } }.toString()
@@ -81,6 +122,44 @@ data class InkPage(val text: String?, val complete: Boolean, val strokes: List<I
             return InkPage(if (o.isNull("text")) null else o.optString("text"), o.optBoolean("complete", false), strokes)
         }
     }
+}
+
+private fun grow(b: FloatArray, x: Float, y: Float, by: Float) {
+    b[0] = minOf(b[0], x - by); b[1] = minOf(b[1], y - by); b[2] = maxOf(b[2], x + by); b[3] = maxOf(b[3], y + by)
+}
+
+/** Whether ([x], [y]) is inside the outline of x, y pairs as it is filled (the nonzero winding rule, as SVG fills it). */
+private fun enclosedBy(ring: FloatArray, x: Float, y: Float): Boolean {
+    var winding = 0
+    val n = ring.size / 2
+    for (i in 0 until n) {
+        val j = (i + 1) % n
+        val ax = ring[i * 2]; val ay = ring[i * 2 + 1]; val bx = ring[j * 2]; val by = ring[j * 2 + 1]
+        val cross = (bx - ax) * (y - ay) - (x - ax) * (by - ay)
+        if (ay <= y && by > y && cross > 0f) winding++ else if (ay > y && by <= y && cross < 0f) winding--
+    }
+    return winding != 0
+}
+
+/** How far ([x], [y]) is from the segment ([ax], [ay]) to ([bx], [by]). */
+private fun pointGap(x: Float, y: Float, ax: Float, ay: Float, bx: Float, by: Float): Float {
+    val vx = bx - ax
+    val vy = by - ay
+    val len2 = vx * vx + vy * vy
+    if (len2 <= 1e-12f) return kotlin.math.hypot(ax - x, ay - y)
+    val t = (((x - ax) * vx + (y - ay) * vy) / len2).coerceIn(0f, 1f)
+    return kotlin.math.hypot(ax + vx * t - x, ay + vy * t - y)
+}
+
+/** How far apart two segments come: 0 where they cross. */
+private fun segmentGap(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float, dx: Float, dy: Float): Float {
+    fun side(ox: Float, oy: Float, px: Float, py: Float, qx: Float, qy: Float) = (px - ox) * (qy - oy) - (py - oy) * (qx - ox)
+    val d1 = side(cx, cy, dx, dy, ax, ay)
+    val d2 = side(cx, cy, dx, dy, bx, by)
+    val d3 = side(ax, ay, bx, by, cx, cy)
+    val d4 = side(ax, ay, bx, by, dx, dy)
+    if (((d1 > 0f && d2 < 0f) || (d1 < 0f && d2 > 0f)) && ((d3 > 0f && d4 < 0f) || (d3 < 0f && d4 > 0f))) return 0f
+    return minOf(minOf(pointGap(ax, ay, cx, cy, dx, dy), pointGap(bx, by, cx, cy, dx, dy)), minOf(pointGap(cx, cy, ax, ay, bx, by), pointGap(dx, dy, ax, ay, bx, by)))
 }
 
 /** Whether ([x], [y]) is inside the closed loop of x, y pairs (crossings of a ray to the right). */
