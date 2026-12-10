@@ -337,7 +337,7 @@
 @id	ui.could_not_restore_the_link_for_name_error	לא ניתן לשחזר את הקישור עבור {name}: {error}
 @id	ui.could_not_save_the_interface_language_error	לא ניתן לשמור את שפת הממשק: {error}
 @id	ui.could_not_save_the_interface_size_error	לא ניתן לשמור את גודל הממשק: {error}
-@id	ui.could_not_store_printout_page_page_error	לא ניתן לאחסן עמוד הדפסה {page}: {error}
+@id	ui.could_not_store_printout_page_page_error	לא ניתן לאחסן את עמוד התדפיס {page}: {error}
 @id	ui.count_deleted	{count} · {deleted}
 @id	ui.count_items_colour_colour	פריטים {count}, צבע {colour}
 @id	ui.create	צור
@@ -573,7 +573,7 @@
 @id	ui.file	קובץ
 @id	ui.file_attachment_2	קובץ \nצרופה
 @id	ui.file_options	אפשרויות קובץ
-@id	ui.file_printout_2	קובץ \nהדפסה
+@id	ui.file_printout_2	תדפיס\nקובץ
 @id	ui.files	קבצים
 @id	ui.files_in_this_page	קבצים בדף זה
 @id	ui.find	חפש
@@ -644,7 +644,7 @@
 @id	ui.insert_a_common_symbol	הוספת סמל נפוץ
 @id	ui.insert_column_left_2	הוסף עמודה \nשמאלה
 @id	ui.insert_column_right_2	הוסף עמודה \nימינה
-@id	ui.insert_printout	הוספת הדפסה
+@id	ui.insert_printout	הוספת תדפיס
 @id	ui.insert_row_above_2	הוסף שורה \nמעל
 @id	ui.insert_row_below_2	הוסף שורה \nמתחת
 @id	ui.insert_space_2	הוספת מרווח \n
@@ -653,7 +653,7 @@
 @id	ui.insert_the_picture	הוספת תמונה
 @id	ui.insert_the_recording	הוספת הקלטה
 @id	ui.insert_the_video	הוספת וידאו
-@id	ui.inserted_name_and_count_printout_pages	הודבקו {name} ו-{count} דפי הדפסה
+@id	ui.inserted_name_and_count_printout_pages	נוספו {name} ו-{count} עמודי תדפיס
 @id	ui.interface_language	שפת ממשק
 @id	ui.interface_language_language	שפת ממשק: {language}
 @id	ui.interface_size	גודל הממשק
@@ -699,8 +699,8 @@
 @id	ui.make_subpage	הפוך לעמוד משנה
 @id	ui.make_the_page_larger	הגדלת הדף
 @id	ui.make_the_page_smaller	הקטנת הדף
-@id	ui.making_a_printout_of_name	יוצר הדפסה של {name}…
-@id	ui.making_a_printout_of_name_page_done_of_total	יוצר הדפסה של {name}: עמוד {done} מתוך {total}
+@id	ui.making_a_printout_of_name	הכנת תדפיס של {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	הכנת תדפיס של {name}: עמוד {done} מתוך {total}
 @id	ui.markdown	Markdown
 @id	ui.match_case	התאמת אותיות גדולות/קטנות
 @id	ui.math	מתמטיקה
@@ -888,7 +888,7 @@
 @id	ui.pressure_unavailable_tip_windows	טרם התקבלו בחלון זה קריאות לחץ מהעט. השתמשו בעט התומך בלחץ כש-Windows Ink מופעל.
 @id	ui.previous	הקודם
 @id	ui.previous_match_shift_enter	התאמה קודמת (Shift+Enter)
-@id	ui.printout_is_available_for_pdf_and_office_documents	הדפסה זמינה למסמכי PDF ו-Office.
+@id	ui.printout_is_available_for_pdf_and_office_documents	ניתן להוסיף תדפיס של מסמכי PDF ו-Office.
 @id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	פרטיות היא בראש סדר העדיפויות שלנו. כל היומן והטלמטריה נשארים במכשיר זה. NoteCraft לעולם לא שולח אותם באופן אוטומטי.
 @id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	פרטיות היא בראש סדר העדיפויות שלנו. היומן והטלמטריה נשארים במכשיר זה. NoteCraft אינו שולח אותם אלינו.
 @id	ui.promote_subpage	קדם עמוד משנה
@@ -1507,7 +1507,7 @@
 @id	ui.template_leaves_rtl_page	עלים (RTL)
 @id	ui.template_cats_rtl_page	חתולים (RTL)
 @id	ui.template_butterflies_rtl_page	פרפרים (RTL)
-@id	ui.picture_background_needs_own_box	העבירו את התמונה או ההדפסה לתיבה משלה לפני הצמדתה
+@id	ui.picture_background_needs_own_box	העבירו את התמונה או התדפיס לתיבה נפרדת לפני ההצמדה
 @id	ui.make_background_editable	הפוך את {name} לניתן לעריכה
 @id	ui.bullet_library	ספריית תבליטים
 @id	ui.numbering_library	ספריית מספור
@@ -1686,7 +1686,7 @@
 @id	ribbon_custom.insert_table	הוסף טבלה
 @id	ribbon_custom.add_file	קובץ
 @id	ribbon_custom.add_picture	תמונה
-@id	ribbon_custom.add_printout	הדפסה
+@id	ribbon_custom.add_printout	תדפיס
 @id	ribbon_custom.symbols	סמל
 @id	ribbon_custom.insert_space	הוספת מרווח
 @id	ribbon_custom.spelling	איות
@@ -1934,15 +1934,15 @@
 @id	ui.find_on_this_page	חפש בדף זה
 @id	ui.search_prompt	הקלידו כדי למצוא הערות.
 @id	ui.copy_text_from_picture	העתק טקסט מתמונה
-@id	ui.copy_text_from_this_printout_page	העתק טקסט מעמוד זה של ההדפסה
-@id	ui.copy_text_from_all_printout_pages	העתק טקסט מכל עמודי ההדפסה
+@id	ui.copy_text_from_this_printout_page	העתק טקסט מעמוד זה של התדפיס
+@id	ui.copy_text_from_all_printout_pages	העתק טקסט מכל עמודי התדפיס
 @id	ui.copy_text	העתק טקסט
 @id	ui.choose_the_models_folder	בחירת תיקיית המודלים
 @id	ui.picture_text_reading	קורא את הטקסט שבתמונה...
 @id	ui.picture_text_reading_page_of	קורא את הטקסט של עמוד {done} מתוך {total}...
 @id	ui.picture_text_review	בדקו את הטקסט, שנו אותו אם תרצו, ואז העתיקו אותו.
 @id	ui.picture_text_none_found	לא נמצא טקסט בתמונה זו.
-@id	ui.picture_text_none_in_printout	לא נמצא טקסט בהדפסה זו.
+@id	ui.picture_text_none_in_printout	לא נמצא טקסט בתדפיס זה.
 @id	ui.picture_text_not_set_up	זיהוי טקסט אינו מוגדר. הוא פועל במחשב זה עם שני קובצי מודל, text-detection.onnx ו-text-recognition.onnx. בחרו את התיקייה שמכילה אותם. דבר אינו מועלה.
 @id	ui.picture_text_failed	לא ניתן היה לקרוא את הטקסט: {error}
 @id	ui.picture_text_reading_stopped	הקריאה נעצרה לפני שהסתיימה
@@ -1991,9 +1991,9 @@
 @id	ui.print_send	הדפס
 @id	ui.print_sending	שולח למדפסת...
 @id	ui.print_sent	נשלח למדפסת.
-@id	ui.print_send_failed	המדפסת לא קיבלה את העבודה: {error}
+@id	ui.print_send_failed	המדפסת לא קיבלה את משימת ההדפסה: {error}
 @id	ui.print_save_as_pdf	שמור כ-PDF
-@id	ui.print_saved_pdf	קובץ ה-PDF נשמר בשם {path}.
+@id	ui.print_saved_pdf	קובץ ה-PDF נשמר: {path}.
 @id	ui.print_could_not_save_pdf	לא ניתן היה לשמור את קובץ ה-PDF: {error}
 @id	ui.print_save_first	לא ניתן היה לשמור את הדף, ולכן הוא לא הודפס.
 @id	ui.print_default_printer_named	מדפסת ברירת המחדל ({name})
@@ -2001,11 +2001,11 @@
 @id	ui.print_sides	צדדים
 @id	ui.print_sides_as_set	לפי הגדרות המדפסת
 @id	ui.print_one_sided	חד-צדדי
-@id	ui.print_two_sided_long_edge	דו-צדדי, לאורך הקצה הארוך
-@id	ui.print_two_sided_short_edge	דו-צדדי, לאורך הקצה הקצר
-@id	ui.print_fit_printer_paper	כווץ לנייר של המדפסת אם אין לה גודל זה
+@id	ui.print_two_sided_long_edge	דו-צדדי, היפוך בצלע הארוכה
+@id	ui.print_two_sided_short_edge	דו-צדדי, היפוך בצלע הקצרה
+@id	ui.print_fit_printer_paper	הקטן לגודל הנייר של המדפסת אם הגודל שנבחר אינו זמין
 @id	ui.print_sending_sheet_of	שולח את גיליון {sheet} מתוך {total} למדפסת...
-@id	ui.print_job_stopped	עבודת ההדפסה נעצרה לפני שהסתיימה
+@id	ui.print_job_stopped	משימת ההדפסה נעצרה לפני שהסתיימה
 @id	ui.zoom_out_tip	הקטן את הדף (Ctrl+Alt+-)
 @id	ui.zoom_in_tip	הגדל את הדף (Ctrl+Alt+=)
 @id	ui.zoom_percent_tip	רמת התקריב הנוכחית של הדף; בחרו רמה אחרת
@@ -2248,10 +2248,10 @@
 @id	ui.printout_page_title	{name}, עמוד {page} מתוך {count}
 @id	ui.printout_from	מתוך {name}, עמוד {page} מתוך {count}
 @id	ui.printout_pages_failed	לא ניתן היה ליצור דף
-@id	ui.printout_pages_failed_error	ההדפסה של {name} לא הועברה לדפים חדשים, ודבר לא שונה: {error}
-@id	ui.printout_pages_made	כל עמוד של {name} הוא כעת דף נפרד. דפים שנוצרו: {count}
-@id	ui.insert_printout_on_new_pages	הוסף הדפסה בדפים חדשים
-@id	ui.insert_printout_on_new_pages_tip	מעתיק את הקובץ פנימה, ומציב כל עמוד מודפס בדף חדש משלו אחרי דף זה, לפי הסדר.
+@id	ui.printout_pages_failed_error	לא ניתן היה להוסיף את התדפיס של {name} לדפים חדשים. לא בוצע כל שינוי: {error}
+@id	ui.printout_pages_made	כל עמוד של {name} נמצא כעת בדף נפרד. מספר הדפים שנוצרו: {count}
+@id	ui.insert_printout_on_new_pages	הוסף תדפיס בדפים חדשים
+@id	ui.insert_printout_on_new_pages_tip	מעתיק את הקובץ ומוסיף כל עמוד בתדפיס כדף חדש ונפרד אחרי דף זה, לפי הסדר.
 @id	ui.more_tabs	לשוניות נוספות
 @id	ui.colour_black	שחור
 @id	ui.theme_colors	צבעי ערכת הנושא
