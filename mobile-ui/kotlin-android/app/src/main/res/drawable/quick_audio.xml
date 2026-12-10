@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App-icon shortcut: a microphone on a pale circle, the same line drawing as the page's ribbon icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#EDE3F8"
+        android:pathData="M24 0a24 24 0 1 0 0 48a24 24 0 1 0 0-48Z" />
+    <group android:translateX="12" android:translateY="12">
+        <path
+            android:strokeColor="#7A45B8"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M12 3a3 3 0 0 0-3 3V12a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3" />
+        <path
+            android:strokeColor="#7A45B8"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M6 11a6 6 0 0 0 12 0" />
+        <path
+            android:strokeColor="#7A45B8"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M12 17V21" />
+    </group>
+</vector>
