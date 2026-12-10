@@ -2097,6 +2097,27 @@ fn blink_phase(since: f64, on: f32, off: f32) -> (bool, f32) {
 /// A light frame around the block the caret is in, the way a container is outlined in
 /// OneNote, so it is plain which block is being written in and where it ends. Blocks that
 /// are only being read get nothing, so a page at rest stays quiet.
+/// The colour block `i`'s words are drawn in when it is finished (preview.rs): a heading's
+/// strong colour, the muted one of a quote and of the page's date stamp, and egui's text colour
+/// for the rest. The editor writes in the same colour, so a line keeps its colour when the caret
+/// arrives (issue #846).
+fn finished_colour(ui: &Ui, blocks: &[Block], i: usize, t: &Tokens) -> egui::Color32 {
+    match blocks.get(i) {
+        Some(Block::Heading { .. }) => t.strong,
+        Some(Block::Quote(..)) => t.muted,
+        _ if is_page_stamp(blocks, i) => t.muted,
+        _ => ui.style().visuals.text_color(),
+    }
+}
+
+/// The room a finished block leaves below its words (preview.rs), left below the block being
+/// written in too, so the lines under it do not move when the caret arrives (issue #846).
+fn room_below(ui: &mut Ui, block: &Block, zoom: f32) {
+    if matches!(block, Block::Paragraph(..) | Block::Quote(..) | Block::Code { .. } | Block::MathBlock(..)) {
+        ui.add_space(4.0 * zoom);
+    }
+}
+
 fn frame_block(ui: &Ui, top: f32, editing: bool, t: &Tokens, zoom: f32) {
     if !editing {
         return;
@@ -2843,9 +2864,7 @@ pub fn show_blocks(
             // source look.
             let rich = spans_of(&block).is_some();
             let mut live = inline.clone();
-            // The colour the finished block is drawn in (preview.rs), so a line does not darken
-            // when the caret arrives (issue #846).
-            let colour = if strong { t.strong } else { ui.style().visuals.text_color() };
+            let colour = finished_colour(ui, blocks, i, t);
             let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| {
                 let mut job = if rich {
                     live.parse(text.as_str());
@@ -2889,7 +2908,7 @@ pub fn show_blocks(
                         if let Some(done) = lead(ui, &block, t) {
                             ticked = Some(done);
                         }
-                        let w = write_rtl(ui, c, size, t, id, page);
+                        let w = write_rtl(ui, c, size, colour, t, id, page);
                         let resp = w.response.clone();
                         wrote = Some(w);
                         resp
@@ -2948,8 +2967,13 @@ pub fn show_blocks(
                         }
                     }
                 }
+                // A finished block is drawn in a scope, which leaves the item spacing after its
+                // words inside it as well as after it; the row here leaves it once, so it is left
+                // again and the lines below do not move up when the caret arrives (issue #846).
+                ui.add_space(ui.spacing().item_spacing.y);
                 note_stamp(ui, blocks, i, top);
                 frame_block(ui, top, outlined, t, zoom);
+                room_below(ui, &block, zoom);
                 paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
                 if let Some(a) = action.take() {
                     apply_keeping_widths(a, blocks, caret, &mut changed, cols);
@@ -3325,11 +3349,7 @@ pub fn show_blocks(
             }
             note_stamp(ui, blocks, i, top);
             frame_block(ui, top, outlined, t, zoom);
-            // The room the finished block leaves below its words (preview.rs), so the lines
-            // under it do not move up when the caret arrives (issue #846).
-            if matches!(block, Block::Paragraph(..) | Block::Quote(..) | Block::Code { .. } | Block::MathBlock(..)) {
-                ui.add_space(4.0 * zoom);
-            }
+            room_below(ui, &block, zoom);
             paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
         } else {
             // A finished block. Clicking it puts the caret in it, under the pointer, and a
@@ -4074,10 +4094,19 @@ pub struct Wrote {
 /// a click asks parley which character is under the pointer, and the arrow keys step the
 /// way the eye moves, not the way the bytes run. `page` is the page's direction, which the
 /// line reads in when it has no mark of its own, the same as when it is not being written in.
-pub fn write_rtl(ui: &mut Ui, c: &mut Caret, size: f32, t: &Tokens, id: egui::Id, page: Option<notecraft_model::Dir>) -> Wrote {
+/// `colour` is the colour the finished block's words are drawn in ([`finished_colour`]).
+pub fn write_rtl(
+    ui: &mut Ui,
+    c: &mut Caret,
+    size: f32,
+    colour: egui::Color32,
+    t: &Tokens,
+    id: egui::Id,
+    page: Option<notecraft_model::Dir>,
+) -> Wrote {
     let width = ui.available_width().max(32.0);
     let inline = c.inline.clone().unwrap_or_default();
-    let job = preview::edit_job(ui, inline.spans(), size, ui.style().visuals.text_color(), t, page, width);
+    let job = preview::edit_job(ui, inline.spans(), size, colour, t, page, width);
     let pieces = job.sections.into_iter().map(|section| (section.byte_range.start.0..section.byte_range.end.0, section.format)).collect::<Vec<_>>();
     let (drawn, used) = crate::bidi::runs(ui, &c.text, &pieces, size, width, page);
     // The block's own id, the same one the egui text box uses for a line without
@@ -4984,6 +5013,28 @@ mod tests {
 
     /// A composing keyboard sends a word as a commit once it is final (Android's soft keyboard,
     /// a desktop input method). In a right-to-left paragraph the word goes in once, at the caret.
+    /// Issue #846: the editor writes each kind of block in the colour it is finished in.
+    #[test]
+    fn a_block_is_written_in_the_colour_it_is_finished_in() {
+        let tokens = crate::theme::Theme::DEFAULT.tokens();
+        let paragraph = |text: &str| Block::Paragraph(super::parse_inline(text), Vec::new());
+        let blocks = vec![
+            paragraph("Thursday, 10 December 2026, 16:55"),
+            Block::Heading { level: 2, spans: super::parse_inline("Goals"), emoji: Vec::new() },
+            paragraph("Ship it"),
+            Block::Quote(super::parse_inline("Quality is not negotiable."), Vec::new()),
+        ];
+        let ctx = egui::Context::default();
+        let mut seen = Vec::new();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            seen = (0..blocks.len()).map(|i| super::finished_colour(ui, &blocks, i, &tokens)).collect();
+            seen.push(ui.style().visuals.text_color());
+        });
+        frame.textures_delta.clear();
+        let text = seen.pop().expect("egui's text colour");
+        assert_eq!(seen, vec![tokens.muted, tokens.strong, text, tokens.muted], "stamp, heading, paragraph, quote");
+    }
+
     #[test]
     fn a_composing_keyboards_commit_types_into_a_right_to_left_paragraph() {
         let ctx = egui::Context::default();
@@ -5010,7 +5061,7 @@ mod tests {
             let input = egui::RawInput { events, ..Default::default() };
             let mut frame = ctx.run_ui(input, |ui| {
                 crate::fonts::install_once(ui.ctx());
-                super::write_rtl(ui, &mut caret, 16.0, &tokens, id, None);
+                super::write_rtl(ui, &mut caret, 16.0, tokens.text, &tokens, id, None);
             });
             frame.textures_delta.clear();
         }

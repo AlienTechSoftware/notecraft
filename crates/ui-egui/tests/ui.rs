@@ -1696,13 +1696,28 @@ fn a_line_looks_the_same_when_the_caret_arrives() {
     assert!(h.state().body().unwrap_or_default().contains("#important "), "and the file still has the tag");
 }
 
-/// Issue #846: lines of Hindi and English pasted from OneNote, each ending in a tab, are
-/// paragraphs, and moving the caret through them changes neither the colour of the line it
-/// lands in nor the place of the lines below.
+/// Issue #846: lines pasted from OneNote, each ending in a tab, are paragraphs, and moving the
+/// caret through them changes neither the colour of the line it lands in nor the place of the
+/// lines below. Hindi and English lines are written in egui's own text box; Arabic ones by the
+/// bidi painter (`write_rtl`), so both ways are checked.
 #[test]
 fn a_line_keeps_its_colour_and_the_lines_below_stay_put_when_the_caret_arrives() {
     let _pixels = support::gui::pixel_test();
-    let lines = ["आज की बैठक Meeting notes", "हमें यह काम पूरा करना है before Friday", "प्रोजेक्ट की स्थिति: on track", "अगले कदम next steps"];
+    caret_arrives_without_a_change([
+        "आज की बैठक Meeting notes",
+        "हमें यह काम पूरा करना है before Friday",
+        "प्रोजेक्ट की स्थिति: on track",
+        "अगले कदम next steps",
+    ]);
+}
+
+#[test]
+fn a_right_to_left_line_keeps_its_colour_and_the_lines_below_stay_put_when_the_caret_arrives() {
+    let _pixels = support::gui::pixel_test();
+    caret_arrives_without_a_change(["ملاحظات اجتماع اليوم", "يجب أن ننهي هذا العمل قبل الجمعة", "حالة المشروع على المسار", "الخطوات التالية"]);
+}
+
+fn caret_arrives_without_a_change(lines: [&str; 4]) {
     let (_t, mut app, s) = sample_app("ui-caret-line-846");
     app.open_path(&s.md_page.to_string_lossy());
     let mut h = harness(app, LIGHT);
@@ -1738,12 +1753,12 @@ fn a_line_keeps_its_colour_and_the_lines_below_stay_put_when_the_caret_arrives()
         }
         least
     };
-    let below = |h: &mut Harness<'_, NoteCraftApp>| h.get_by_label(lines[2]).rect();
+    let below = |h: &mut Harness<'_, NoteCraftApp>| h.get_by_label_contains(lines[2]).rect();
 
     // The caret in the last line: the second line and the third are both finished lines.
     let third_before = below(&mut h);
-    let second_finished = h.get_by_label(lines[1]).rect();
-    let ink_finished = darkest(&mut h, second_finished);
+    let second = h.get_by_label_contains(lines[1]).rect();
+    let ink_finished = darkest(&mut h, second);
 
     // Up two lines, into the second: it is written in now, and the third is still below it.
     for _ in 0..2 {
@@ -1759,12 +1774,8 @@ fn a_line_keeps_its_colour_and_the_lines_below_stay_put_when_the_caret_arrives()
         third_before,
         third_after
     );
-    let editing = h
-        .get_all_by_role(egui::accesskit::Role::TextInput)
-        .find(|node| node.value().as_deref() == Some(lines[1]))
-        .expect("the second line is being written in")
-        .rect();
-    let ink_editing = darkest(&mut h, editing);
+    // Measured where the finished line was drawn: the line being written in is in the same place.
+    let ink_editing = darkest(&mut h, second);
     assert!(
         ink_finished.abs_diff(ink_editing) <= 12,
         "the line is as dark written in as finished: darkest {ink_finished} finished, {ink_editing} with the caret in it"
