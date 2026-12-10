@@ -349,7 +349,8 @@ mod tests {
         let mut t = Text::new();
         assert!(!t.family().is_empty(), "the face registered under a name");
         assert_eq!(t.fallbacks.len(), 4, "Hebrew, Devanagari, Georgian and CJK registered: {:?}", t.fallbacks);
-        for word in ["Hello", "مرحبا", "שלום", "नमस्ते", "გამარჯობა", "你好", "こんにちは", "안녕하세요"] {
+        for word in ["Hello", "مرحبا", "שלום", "नमस्ते", "გამარჯობა", "你好", "こんにちは", "안녕하세요"]
+        {
             let layout = t.layout(word, 16.0, None);
             assert!(layout.width() > 0.0, "{word} has glyphs");
             // A face that lacks the script gives notdef boxes, which parley still advances;
