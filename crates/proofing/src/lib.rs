@@ -8,7 +8,8 @@
 //! Where the dictionaries come from, in this order:
 //! - on Windows, the Windows spell checker, for every language Windows has one for;
 //! - Hunspell dictionaries (`xx_YY.aff` with `xx_YY.dic`) in the person's own dictionaries
-//!   folder and in the places the system keeps them (see [`default_folders`]).
+//!   folder and in the places the system keeps them (see [`default_folders`]);
+//! - the built-in Brazilian Portuguese dictionary, when no other pt-BR checker was found.
 //!
 //! A language with no dictionary is reported as such ([`Status::NoDictionary`]); nothing is ever
 //! underlined by a checker that is not there. A language whose script is not written with spaces
@@ -284,6 +285,8 @@ pub enum Source {
     Native,
     /// A Hunspell dictionary: its `.aff` and `.dic`.
     Hunspell { aff: PathBuf, dic: PathBuf },
+    /// The bundled Brazilian Portuguese Hunspell dictionary.
+    BundledPtBr,
 }
 
 /// The dictionaries and thesauri found on this computer, by language.
@@ -314,7 +317,7 @@ impl Catalog {
                 catalog.add_spelling(tag, Source::Native);
             }
         }
-        catalog.with_folders(&default_folders(user))
+        catalog.with_folders(&default_folders(user)).with_bundled_spelling()
     }
 
     fn with_folders(mut self, folders: &[PathBuf]) -> Catalog {
@@ -323,6 +326,12 @@ impl Catalog {
         }
         self.spelling.sort_by(|a, b| a.0.cmp(&b.0));
         self.thesauri.sort_by(|a, b| a.0.cmp(&b.0));
+        self
+    }
+
+    fn with_bundled_spelling(mut self) -> Catalog {
+        self.add_spelling("pt-BR".to_string(), Source::BundledPtBr);
+        self.spelling.sort_by(|a, b| a.0.cmp(&b.0));
         self
     }
 
@@ -411,7 +420,6 @@ pub fn default_folders(user: &Path) -> Vec<PathBuf> {
         return folders;
     }
     let mut out = vec![user.to_path_buf()];
-    install_bundled_pt_br(user);
     let home = std::env::var_os("HOME").map(PathBuf::from);
     if cfg!(target_os = "linux") || cfg!(target_os = "freebsd") {
         for dir in [
@@ -444,23 +452,6 @@ pub fn default_folders(user: &Path) -> Vec<PathBuf> {
         }
     }
     out
-}
-
-/// Makes the bundled Brazilian Portuguese dictionary available in the user's dictionary folder.
-///
-/// The folder remains the user's own folder, so the normal catalog precedence and the
-/// "open dictionaries folder" action continue to work. Existing files are never replaced.
-fn install_bundled_pt_br(user: &Path) {
-    let aff = user.join("pt_BR.aff");
-    let dic = user.join("pt_BR.dic");
-    if aff.exists() || dic.exists() {
-        return;
-    }
-    if std::fs::create_dir_all(user).is_err() {
-        return;
-    }
-    let _ = std::fs::write(&aff, include_bytes!("../../../assets/dictionaries/pt_BR.aff"))
-        .and_then(|()| std::fs::write(&dic, include_bytes!("../../../assets/dictionaries/pt_BR.dic")));
 }
 
 /// What a [`Proofer`] can do for its language.
@@ -542,7 +533,14 @@ impl Proofer {
         let (tag, engine, native) = match (script, catalog.source(tag)) {
             (None, _) | (_, None) => (tag.to_string(), None, false),
             (Some(_), Some((found, Source::Native))) => (found.to_string(), native::engine(found), true),
-            (Some(_), Some((found, Source::Hunspell { aff, dic }))) => match Hunspell::open(aff, dic) {
+            (Some(_), Some((found, source))) => match match source {
+                Source::Hunspell { aff, dic } => Hunspell::open(aff, dic),
+                Source::BundledPtBr => Hunspell::from_texts(
+                    include_str!("../../../assets/dictionaries/pt_BR.aff"),
+                    include_str!("../../../assets/dictionaries/pt_BR.dic"),
+                ),
+                Source::Native => unreachable!("native checkers are handled above"),
+            } {
                 Ok(h) => (found.to_string(), Some(Box::new(h) as Box<dyn Engine>), false),
                 Err(e) => {
                     problem = Some(e);
@@ -722,19 +720,32 @@ mod tests {
     }
 
     #[test]
-    fn the_bundled_brazilian_dictionary_is_installed_for_the_catalog() {
-        let folder = std::env::temp_dir().join(format!("nc-proofing-pt-br-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&folder);
-        install_bundled_pt_br(&folder);
-        assert!(folder.join("pt_BR.aff").is_file());
-        assert!(folder.join("pt_BR.dic").is_file());
-        let catalog = Catalog::scan(std::slice::from_ref(&folder));
-        assert_eq!(catalog.source("pt-BR").map(|(tag, _)| tag), Some("pt-BR"));
+    fn the_bundled_brazilian_dictionary_checks_words_without_installing_files() {
+        let catalog = Catalog::default().with_bundled_spelling();
+        assert!(matches!(catalog.source("pt-BR"), Some(("pt-BR", Source::BundledPtBr))));
         let (proofer, problem) = Proofer::open(&catalog, "pt-BR", Personal::default());
         assert!(problem.is_none(), "{problem:?}");
         assert!(matches!(proofer.status(), Status::Checking { native: false }));
         assert!(proofer.is_correct("português"));
         assert!(!proofer.is_correct("portugûes"));
+    }
+
+    #[test]
+    fn the_bundled_dictionary_keeps_custom_dictionaries_in_control() {
+        let folder = std::env::temp_dir().join(format!("nc-proofing-pt-br-{}", std::process::id()));
+        let nested = folder.join("vero-custom");
+        std::fs::create_dir_all(&nested).expect("dictionary folder");
+        let aff = nested.join("pt_BR.aff");
+        let dic = nested.join("pt_BR.dic");
+        std::fs::write(&aff, "SET UTF-8\n").expect("custom affix file");
+        let catalog = Catalog::scan(std::slice::from_ref(&folder)).with_bundled_spelling();
+        assert!(matches!(catalog.source("pt-BR"), Some(("pt-BR", Source::BundledPtBr))));
+        assert!(!dic.exists());
+        std::fs::write(&dic, "1\ncustomword\n").expect("custom word list");
+        let catalog = Catalog::scan(std::slice::from_ref(&folder)).with_bundled_spelling();
+        assert!(matches!(catalog.source("pt-BR"), Some(("pt-BR", Source::Hunspell { aff: a, dic: d })) if a == &aff && d == &dic));
+        assert!(!folder.join("pt_BR.aff").exists());
+        assert!(!folder.join("pt_BR.dic").exists());
         let _ = std::fs::remove_dir_all(folder);
     }
 
