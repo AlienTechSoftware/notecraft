@@ -516,7 +516,7 @@
 @id	ui.expand	펼치기
 @id	ui.expand_all	모두 펼치기
 @id	ui.expand_subpages	하위 페이지 펼치기
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	내보내기는 사용자가 선택한 ZIP을 생성한 후 내보낸 세션 폴더를 제거합니다.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	내보내기는 현재 세션을 선택한 위치에 ZIP으로 저장합니다. 세션 폴더는 원격 측정 데이터를 지울 때까지 디스크에 남아 있습니다.
 @id	ui.export_current_session_zip	현재 세션 ZIP 내보내기
 @id	ui.export_telemetry_zip	텔레메트리 ZIP 내보내기
 @id	ui.eyedropper	 eyedropper (색상 추출기)
@@ -2325,3 +2325,57 @@
 @id	ui.stored_in_name	{name}에 저장됨
 @id	ui.cloud_notebooks_info	클라우드 폴더(OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive)에 있는 노트북은 해당 서비스 제공업체의 앱으로 동기화됩니다. NoteCraft 자체는 아무것도 업로드하지 않습니다.
 @id	ui.new_notebook_goes_in_folder	노트북이 {folder}에 만들어집니다.
+@id	ui.send_to_notecraft	NoteCraft로 보내기
+@id	ui.print_to_notecraft	NoteCraft로 인쇄
+@id	ui.always_ask_where_to_send	보낼 위치를 항상 묻기
+@id	ui.to_current_page	현재 페이지로
+@id	ui.to_new_page_in_current_section	현재 섹션의 새 페이지로
+@id	ui.print_to_notecraft_section_missing	인쇄물용으로 선택한 섹션이 더 이상 없습니다. NoteCraft가 인쇄물마다 보낼 위치를 묻습니다.
+@id	ui.print_to_notecraft_unavailable	이 장치에서는 NoteCraft로 인쇄할 수 없습니다.
+@id	ui.print_to_notecraft_folder	이 폴더에 인쇄한 문서는 NoteCraft로 들어갑니다: {folder}
+@id	ui.open_the_print_folder	인쇄 폴더 열기
+@id	ui.print_to_notecraft_hint	어떤 프로그램에서든 PDF로 인쇄한 뒤 PDF를 이 폴더에 저장할 수도 있습니다.
+@id	ui.print_to_notecraft_saved	NoteCraft로 보낸 인쇄물이 갈 위치를 저장했습니다.
+@id	ui.select_location_in_notecraft	NoteCraft에서 위치 선택
+@id	ui.pick_a_location_in_notecraft_for	{title}을(를) 보낼 NoteCraft 위치를 선택하세요:
+@id	ui.search_for_section_or_page_titles	섹션 또는 페이지 제목 검색
+@id	ui.location_title_in_place	{place}의 {title}
+@id	ui.print_sent_to_notecraft	{title}을(를) NoteCraft로 보냈습니다: 인쇄된 페이지 {count}개.
+@id	ui.print_not_sent_to_notecraft	{title}을(를) NoteCraft로 보낼 수 없습니다: {error}. 문서는 {folder}에 보관되어 있습니다.
+@id	ui.print_to_notecraft_cancelled	{title}을(를) NoteCraft로 보내지 않았습니다.
+@id	ui.printer_looking	Send to NoteCraft 프린터를 찾는 중...
+@id	ui.printer_installed	Send to NoteCraft 프린터가 설치되어 있습니다. 어떤 프로그램에서든 인쇄하세요.
+@id	ui.printer_missing	Send to NoteCraft 프린터가 설치되어 있지 않습니다.
+@id	ui.printer_installed_mac	Send to NoteCraft는 모든 프로그램의 인쇄 대화 상자 PDF 메뉴에 있습니다.
+@id	ui.printer_missing_mac	Send to NoteCraft가 인쇄 대화 상자의 PDF 메뉴에 없습니다.
+@id	ui.printer_working	Send to NoteCraft 설정 중...
+@id	ui.printer_failed	Send to NoteCraft를 설정할 수 없습니다: {error}
+@id	ui.add_the_printer	Send to NoteCraft 프린터 추가
+@id	ui.remove_the_printer	Send to NoteCraft 프린터 제거
+@id	ui.add_to_the_pdf_menu	PDF 메뉴에 Send to NoteCraft 추가
+@id	ui.remove_from_the_pdf_menu	PDF 메뉴에서 Send to NoteCraft 제거
+@id	ui.printer_hint_windows	프린터를 추가하거나 제거하려면 관리자 권한이 필요합니다. 프린터로 인쇄하면 NoteCraft가 실행 중이 아닐 때 시작됩니다.
+@id	ui.printer_hint_mac	PDF 메뉴에서 선택하면 NoteCraft가 실행 중이 아닐 때 열립니다.
+@id	ui.printer_hint_linux	프린터를 추가하거나 제거하려면 관리자 권한이 필요합니다. deb 및 rpm 패키지는 설치할 때 프린터를 추가합니다. 프린터로 인쇄하면 NoteCraft가 실행 중이 아닐 때 시작됩니다.
+@id	ui.printer_needs_permission	관리자 권한이 주어지지 않았습니다.
+@id	ui.printer_added	Send to NoteCraft가 준비되었습니다. 어떤 프로그램에서든 인쇄하세요.
+@id	ui.printer_removed	Send to NoteCraft를 제거했습니다.
+@id	ui.options_general	일반
+@id	ui.options_pages	페이지
+@id	ui.options_pen_and_input	펜 및 입력
+@id	ui.options_notebooks	노트북
+@id	ui.options_updates	업데이트
+@id	ui.options_privacy	개인 정보 및 진단
+@id	ui.options_reset	초기화
+@id	ui.language_and_region	언어 및 지역
+@id	ui.display	표시
+@id	ui.ribbon	리본
+@id	ui.page_layout	페이지 레이아웃
+@id	ui.options_new_pages	새 페이지
+@id	ui.pen_and_touch	펜 및 터치
+@id	ui.switch_on	켬
+@id	ui.switch_off	끔
+@id	ui.file_info	정보
+@id	ui.file_share	공유
+@id	ui.file_export	내보내기
+@id	ui.file_about	프로그램 정보

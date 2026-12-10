@@ -364,7 +364,7 @@
 @id	ui.expand	Visa
 @id	ui.expand_all	Visa alla
 @id	ui.expand_subpages	Visa undersidor
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Exporten skapar en ZIP-fil som du väljer och tar sedan bort den exporterade sessionsmappen.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Exporten sparar den aktuella sessionen som en ZIP-fil där du väljer. Sessionsmappen ligger kvar på disken tills du rensar telemetrin.
 @id	ui.export_current_session_zip	Exportera aktuell session som ZIP
 @id	ui.export_telemetry_zip	Exportera telemetri som ZIP
 @id	ui.eyedropper	Pipett
@@ -2325,3 +2325,57 @@
 @id	ui.stored_in_name	Lagrad i {name}
 @id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
 @id	ui.new_notebook_goes_in_folder	Anteckningsboken skapas i {folder}.
+@id	ui.send_to_notecraft	Skicka till NoteCraft
+@id	ui.print_to_notecraft	Skriv ut till NoteCraft
+@id	ui.always_ask_where_to_send	Fråga alltid vart det ska skickas
+@id	ui.to_current_page	Till aktuell sida
+@id	ui.to_new_page_in_current_section	Till en ny sida i aktuellt avsnitt
+@id	ui.print_to_notecraft_section_missing	Avsnittet som valts för utskrifter finns inte längre. NoteCraft frågar vart varje utskrift ska skickas.
+@id	ui.print_to_notecraft_unavailable	Utskrift till NoteCraft är inte tillgängligt på den här enheten.
+@id	ui.print_to_notecraft_folder	Dokument som skrivs ut till den här mappen hamnar i NoteCraft: {folder}
+@id	ui.open_the_print_folder	Öppna utskriftsmappen
+@id	ui.print_to_notecraft_hint	Du kan också skriva ut till PDF i valfritt program och spara PDF-filen i den här mappen.
+@id	ui.print_to_notecraft_saved	Sparat vart utskrifter som skickas till NoteCraft hamnar.
+@id	ui.select_location_in_notecraft	Välj plats i NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	Välj en plats i NoteCraft för {title}:
+@id	ui.search_for_section_or_page_titles	Sök efter avsnitts- eller sidrubriker
+@id	ui.location_title_in_place	{title} i {place}
+@id	ui.print_sent_to_notecraft	{title} skickades till NoteCraft: {count} utskrivna sidor.
+@id	ui.print_not_sent_to_notecraft	Det gick inte att skicka {title} till NoteCraft: {error}. Dokumentet finns kvar i {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} skickades inte till NoteCraft.
+@id	ui.printer_looking	Letar efter skrivaren Send to NoteCraft...
+@id	ui.printer_installed	Skrivaren Send to NoteCraft är installerad. Skriv ut till den från valfritt program.
+@id	ui.printer_missing	Skrivaren Send to NoteCraft är inte installerad.
+@id	ui.printer_installed_mac	Send to NoteCraft finns i PDF-menyn i utskriftsdialogen i alla program.
+@id	ui.printer_missing_mac	Send to NoteCraft finns inte i PDF-menyn i utskriftsdialogen.
+@id	ui.printer_working	Ställer in Send to NoteCraft...
+@id	ui.printer_failed	Send to NoteCraft kunde inte ställas in: {error}
+@id	ui.add_the_printer	Lägg till skrivaren Send to NoteCraft
+@id	ui.remove_the_printer	Ta bort skrivaren Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	Lägg till Send to NoteCraft i PDF-menyn
+@id	ui.remove_from_the_pdf_menu	Ta bort Send to NoteCraft från PDF-menyn
+@id	ui.printer_hint_windows	Att lägga till eller ta bort skrivaren kräver administratörsbehörighet. När något skrivs ut till den startar NoteCraft om det inte körs.
+@id	ui.printer_hint_mac	Att välja den i PDF-menyn öppnar NoteCraft om det inte körs.
+@id	ui.printer_hint_linux	Att lägga till eller ta bort skrivaren kräver administratörsbehörighet. Deb- och rpm-paketen lägger till den när de installeras. När något skrivs ut till den startar NoteCraft om det inte körs.
+@id	ui.printer_needs_permission	Administratörsbehörighet gavs inte.
+@id	ui.printer_added	Send to NoteCraft är klar. Skriv ut till den från valfritt program.
+@id	ui.printer_removed	Send to NoteCraft togs bort.
+@id	ui.options_general	Allmänt
+@id	ui.options_pages	Sidor
+@id	ui.options_pen_and_input	Penna och inmatning
+@id	ui.options_notebooks	Anteckningsböcker
+@id	ui.options_updates	Uppdateringar
+@id	ui.options_privacy	Integritet och diagnostik
+@id	ui.options_reset	Återställ
+@id	ui.language_and_region	Språk och region
+@id	ui.display	Visning
+@id	ui.ribbon	Menyfliksområde
+@id	ui.page_layout	Sidlayout
+@id	ui.options_new_pages	Nya sidor
+@id	ui.pen_and_touch	Penna och pekskärm
+@id	ui.switch_on	På
+@id	ui.switch_off	Av
+@id	ui.file_info	Information
+@id	ui.file_share	Dela
+@id	ui.file_export	Exportera
+@id	ui.file_about	Om

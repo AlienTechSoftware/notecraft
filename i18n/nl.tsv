@@ -364,7 +364,7 @@
 @id	ui.expand	Uitklappen
 @id	ui.expand_all	Alles uitklappen
 @id	ui.expand_subpages	Subpagina’s uitklappen
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Exporteren maakt een ZIP-bestand op een locatie naar keuze en verwijdert daarna de geëxporteerde sessiemap.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Exporteren slaat de huidige sessie op als ZIP-bestand op een locatie naar keuze. De sessiemap blijft op de schijf staan tot u de telemetrie wist.
 @id	ui.export_current_session_zip	Huidige sessie exporteren als ZIP
 @id	ui.export_telemetry_zip	Telemetrie exporteren als ZIP
 @id	ui.eyedropper	Kleurpipet
@@ -2325,3 +2325,57 @@
 @id	ui.stored_in_name	Opgeslagen in {name}
 @id	ui.cloud_notebooks_info	Een notitieblok in een cloudmap (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wordt gesynchroniseerd door de app van die aanbieder. NoteCraft uploadt zelf nooit iets.
 @id	ui.new_notebook_goes_in_folder	Het notitieblok wordt gemaakt in {folder}.
+@id	ui.send_to_notecraft	Naar NoteCraft verzenden
+@id	ui.print_to_notecraft	Afdrukken naar NoteCraft
+@id	ui.always_ask_where_to_send	Altijd vragen waarheen
+@id	ui.to_current_page	Naar de huidige pagina
+@id	ui.to_new_page_in_current_section	Naar een nieuwe pagina in de huidige sectie
+@id	ui.print_to_notecraft_section_missing	De sectie die voor afdrukken is gekozen, bestaat niet meer. NoteCraft vraagt bij elke afdruk waarheen.
+@id	ui.print_to_notecraft_unavailable	Afdrukken naar NoteCraft is niet beschikbaar op dit apparaat.
+@id	ui.print_to_notecraft_folder	Documenten die in deze map worden afgedrukt, gaan naar NoteCraft: {folder}
+@id	ui.open_the_print_folder	De afdrukmap openen
+@id	ui.print_to_notecraft_hint	U kunt ook in elk programma naar PDF afdrukken en de PDF in deze map opslaan.
+@id	ui.print_to_notecraft_saved	Opgeslagen waar afdrukken naar NoteCraft heen gaan.
+@id	ui.select_location_in_notecraft	Locatie in NoteCraft selecteren
+@id	ui.pick_a_location_in_notecraft_for	Kies een locatie in NoteCraft voor {title}:
+@id	ui.search_for_section_or_page_titles	Zoeken naar titels van secties of pagina's
+@id	ui.location_title_in_place	{title} in {place}
+@id	ui.print_sent_to_notecraft	{title} is naar NoteCraft verzonden: {count} afgedrukte pagina's.
+@id	ui.print_not_sent_to_notecraft	{title} kon niet naar NoteCraft worden verzonden: {error}. Het document staat in {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} is niet naar NoteCraft verzonden.
+@id	ui.printer_looking	De printer Send to NoteCraft wordt gezocht...
+@id	ui.printer_installed	De printer Send to NoteCraft is geïnstalleerd. Druk er vanuit elk programma op af.
+@id	ui.printer_missing	De printer Send to NoteCraft is niet geïnstalleerd.
+@id	ui.printer_installed_mac	Send to NoteCraft staat in elk programma in het PDF-menu van het afdrukvenster.
+@id	ui.printer_missing_mac	Send to NoteCraft staat niet in het PDF-menu van het afdrukvenster.
+@id	ui.printer_working	Send to NoteCraft wordt ingesteld...
+@id	ui.printer_failed	Send to NoteCraft kon niet worden ingesteld: {error}
+@id	ui.add_the_printer	De printer Send to NoteCraft toevoegen
+@id	ui.remove_the_printer	De printer Send to NoteCraft verwijderen
+@id	ui.add_to_the_pdf_menu	Send to NoteCraft aan het PDF-menu toevoegen
+@id	ui.remove_from_the_pdf_menu	Send to NoteCraft uit het PDF-menu verwijderen
+@id	ui.printer_hint_windows	Voor het toevoegen of verwijderen van de printer wordt om beheerdersrechten gevraagd. Als er iets op wordt afgedrukt, start NoteCraft als het niet actief is.
+@id	ui.printer_hint_mac	Kiezen in het PDF-menu opent NoteCraft als het niet actief is.
+@id	ui.printer_hint_linux	Voor het toevoegen of verwijderen van de printer wordt om beheerdersrechten gevraagd. De deb- en rpm-pakketten voegen hem bij installatie toe. Als er iets op wordt afgedrukt, start NoteCraft als het niet actief is.
+@id	ui.printer_needs_permission	Er zijn geen beheerdersrechten gegeven.
+@id	ui.printer_added	Send to NoteCraft is klaar. Druk er vanuit elk programma op af.
+@id	ui.printer_removed	Send to NoteCraft is verwijderd.
+@id	ui.options_general	Algemeen
+@id	ui.options_pages	Pagina's
+@id	ui.options_pen_and_input	Pen en invoer
+@id	ui.options_notebooks	Notitieblokken
+@id	ui.options_updates	Updates
+@id	ui.options_privacy	Privacy en diagnose
+@id	ui.options_reset	Opnieuw instellen
+@id	ui.language_and_region	Taal en regio
+@id	ui.display	Weergave
+@id	ui.ribbon	Lint
+@id	ui.page_layout	Pagina-indeling
+@id	ui.options_new_pages	Nieuwe pagina's
+@id	ui.pen_and_touch	Pen en aanraken
+@id	ui.switch_on	Aan
+@id	ui.switch_off	Uit
+@id	ui.file_info	Info
+@id	ui.file_share	Delen
+@id	ui.file_export	Exporteren
+@id	ui.file_about	Over

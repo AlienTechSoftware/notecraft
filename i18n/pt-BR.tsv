@@ -364,7 +364,7 @@
 @id	ui.expand	Expandir
 @id	ui.expand_all	Expandir tudo
 @id	ui.expand_subpages	Expandir subpáginas
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Exportar cria um ZIP escolhido pelo usuário e depois remove a pasta da sessão exportada.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Exportar salva a sessão atual como ZIP no local que você escolher. A pasta da sessão continua no disco até você limpar a telemetria.
 @id	ui.export_current_session_zip	Exportar ZIP da sessão atual
 @id	ui.export_telemetry_zip	Exportar ZIP de telemetria
 @id	ui.eyedropper	Conta-gotas
@@ -2325,3 +2325,57 @@
 @id	ui.stored_in_name	Armazenado em {name}
 @id	ui.cloud_notebooks_info	Um caderno em uma pasta na nuvem (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) é sincronizado pelo aplicativo desse provedor. O NoteCraft em si nunca envia nada.
 @id	ui.new_notebook_goes_in_folder	O caderno é criado em {folder}.
+@id	ui.send_to_notecraft	Enviar para o NoteCraft
+@id	ui.print_to_notecraft	Imprimir no NoteCraft
+@id	ui.always_ask_where_to_send	Sempre perguntar onde enviar
+@id	ui.to_current_page	Para a página atual
+@id	ui.to_new_page_in_current_section	Para uma nova página na seção atual
+@id	ui.print_to_notecraft_section_missing	A seção escolhida para as impressões não existe mais. O NoteCraft pergunta onde enviar cada uma.
+@id	ui.print_to_notecraft_unavailable	Imprimir no NoteCraft não está disponível neste dispositivo.
+@id	ui.print_to_notecraft_folder	Documentos impressos nesta pasta vão para o NoteCraft: {folder}
+@id	ui.open_the_print_folder	Abrir a pasta de impressão
+@id	ui.print_to_notecraft_hint	Você também pode imprimir em PDF em qualquer programa e salvar o PDF nesta pasta.
+@id	ui.print_to_notecraft_saved	Foi salvo para onde vão as impressões enviadas ao NoteCraft.
+@id	ui.select_location_in_notecraft	Selecionar local no NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	Escolha um local no NoteCraft para {title}:
+@id	ui.search_for_section_or_page_titles	Pesquisar títulos de seções ou páginas
+@id	ui.location_title_in_place	{title} em {place}
+@id	ui.print_sent_to_notecraft	{title} foi enviado ao NoteCraft: {count} páginas impressas.
+@id	ui.print_not_sent_to_notecraft	Não foi possível enviar {title} ao NoteCraft: {error}. O documento está guardado em {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} não foi enviado ao NoteCraft.
+@id	ui.printer_looking	Procurando a impressora Send to NoteCraft...
+@id	ui.printer_installed	A impressora Send to NoteCraft está instalada. Imprima nela de qualquer programa.
+@id	ui.printer_missing	A impressora Send to NoteCraft não está instalada.
+@id	ui.printer_installed_mac	Send to NoteCraft está no menu PDF da caixa de impressão de todos os programas.
+@id	ui.printer_missing_mac	Send to NoteCraft não está no menu PDF da caixa de impressão.
+@id	ui.printer_working	Configurando o Send to NoteCraft...
+@id	ui.printer_failed	Não foi possível configurar o Send to NoteCraft: {error}
+@id	ui.add_the_printer	Adicionar a impressora Send to NoteCraft
+@id	ui.remove_the_printer	Remover a impressora Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	Adicionar Send to NoteCraft ao menu PDF
+@id	ui.remove_from_the_pdf_menu	Remover Send to NoteCraft do menu PDF
+@id	ui.printer_hint_windows	Adicionar ou remover a impressora pede permissão de administrador. Quando algo é impresso nela, o NoteCraft é iniciado se não estiver aberto.
+@id	ui.printer_hint_mac	Escolhê-lo no menu PDF abre o NoteCraft se não estiver aberto.
+@id	ui.printer_hint_linux	Adicionar ou remover a impressora pede permissão de administrador. Os pacotes deb e rpm a adicionam ao serem instalados. Quando algo é impresso nela, o NoteCraft é iniciado se não estiver aberto.
+@id	ui.printer_needs_permission	A permissão de administrador não foi concedida.
+@id	ui.printer_added	O Send to NoteCraft está pronto. Imprima nele de qualquer programa.
+@id	ui.printer_removed	O Send to NoteCraft foi removido.
+@id	ui.options_general	Geral
+@id	ui.options_pages	Páginas
+@id	ui.options_pen_and_input	Caneta e entrada
+@id	ui.options_notebooks	Cadernos
+@id	ui.options_updates	Atualizações
+@id	ui.options_privacy	Privacidade e diagnóstico
+@id	ui.options_reset	Redefinir
+@id	ui.language_and_region	Idioma e região
+@id	ui.display	Exibição
+@id	ui.ribbon	Faixa de opções
+@id	ui.page_layout	Layout da página
+@id	ui.options_new_pages	Novas páginas
+@id	ui.pen_and_touch	Caneta e toque
+@id	ui.switch_on	Ativado
+@id	ui.switch_off	Desativado
+@id	ui.file_info	Informações
+@id	ui.file_share	Compartilhar
+@id	ui.file_export	Exportar
+@id	ui.file_about	Sobre

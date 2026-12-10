@@ -1,0 +1,49 @@
+#!/bin/sh
+# CUPS backend for the Send to NoteCraft printer (issue #818).
+#
+# CUPS runs this as root (the file is mode 0700) with: job-id user title copies options [file].
+# With no arguments it names the device it offers. It hands the printed PDF to the person who
+# printed it: notecraft-print-deliver runs as that person and puts the PDF in their NoteCraft
+# print folder, where NoteCraft takes it in. Nothing is written as root.
+
+if [ "$#" -eq 0 ]; then
+    echo 'file notecraft:/ "NoteCraft" "Send to NoteCraft"'
+    exit 0
+fi
+if [ "$#" -lt 5 ] || [ "$#" -gt 6 ]; then
+    echo "ERROR: usage: notecraft job-id user title copies options [file]" >&2
+    exit 1
+fi
+
+DELIVER=/usr/lib/notecraft/notecraft-print-deliver
+job=$1
+user=$2
+title=$3
+file=${6:-/dev/stdin}
+
+if ! getent passwd "$user" >/dev/null 2>&1; then
+    echo "ERROR: Send to NoteCraft: $user is not a user of this computer" >&2
+    exit 1
+fi
+home=$(getent passwd "$user" | cut -d: -f6)
+if [ -z "$home" ] || [ ! -d "$home" ]; then
+    echo "ERROR: Send to NoteCraft: $user has no home folder" >&2
+    exit 1
+fi
+
+if [ "$(id -u)" -eq 0 ]; then
+    command -v runuser >/dev/null 2>&1 || { echo "ERROR: Send to NoteCraft needs runuser (util-linux)" >&2; exit 1; }
+    run_as() { runuser -u "$user" -- "$@"; }
+else
+    run_as() { "$@"; }
+fi
+
+uid=$(id -u -- "$user") || exit 1
+# Query only the printing user's service manager, after dropping privileges.
+if run_as env -u XDG_CONFIG_HOME -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR="/run/user/$uid" \
+    /bin/sh "$DELIVER" "$home" "$title" "$job" < "$file"; then
+    echo "INFO: Sent to NoteCraft" >&2
+    exit 0
+fi
+echo "ERROR: Send to NoteCraft could not write the print for $user" >&2
+exit 1

@@ -79,6 +79,18 @@ internal storage once per app version (application data, like the desktop's `dem
 runs the same first-use wizard, which asks before copying the chosen edition into the notebooks
 folder (`android/src/welcome.rs`).
 
+## Send to NoteCraft printer
+
+The deb and rpm packages add a CUPS printer named Send to NoteCraft (issue #818). They install
+the backend `/usr/lib/cups/backend/notecraft` (mode 0700, so CUPS runs it as root), the script
+`/usr/lib/notecraft/notecraft-print-deliver` that the backend runs as the person who printed, the
+PPD `/usr/share/notecraft/cups/send-to-notecraft.ppd`, and the systemd user units
+`notecraft-print.path` and `notecraft-print.service` that start NoteCraft when a print arrives.
+`packaging/linux/cups/add-printer.sh` runs after install and `remove-printer.sh` before removal.
+The tar, AppImage and Flatpak builds add no printer: File > Options offers to add it through
+pkexec where that is possible. The Windows MSI and the macOS DMG add nothing; Options adds the
+printer for the person who asks. None of this has been tried on a real install yet.
+
 ## Licence texts
 
 Every desktop package carries `NOTICE`, both NoteCraft licences, and a `licenses` folder with

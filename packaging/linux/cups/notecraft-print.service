@@ -1,0 +1,9 @@
+# Started by notecraft-print.path. NoteCraft takes the print in; one already running does so
+# itself, so no second window is opened.
+[Unit]
+Description=Start NoteCraft for a document printed to it
+
+[Service]
+Type=exec
+ExecCondition=/bin/sh -c '! pgrep -u "$(id -u)" -x notecraft >/dev/null'
+ExecStart=/usr/bin/notecraft

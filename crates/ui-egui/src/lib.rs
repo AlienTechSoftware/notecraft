@@ -39,6 +39,7 @@ pub mod java;
 pub mod picturesource;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub mod screenclip;
+pub mod settings_ui;
 pub mod softkeyboard;
 pub mod spelling;
 pub mod update;
@@ -104,6 +105,7 @@ pub mod ribbon_custom;
 pub mod ribbon_icons;
 pub mod saver;
 pub mod sectiontabs;
+pub mod send_to;
 pub mod snippets;
 pub mod stylus;
 pub mod telemetry_export;
