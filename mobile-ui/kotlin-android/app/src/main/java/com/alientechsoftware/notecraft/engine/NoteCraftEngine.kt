@@ -27,7 +27,15 @@ class NoteCraftEngine private constructor(private val core: NoteCraftCore) {
     /** Tells the engine the phone's clock, for the date a new page is stamped with. */
     fun followClock() = core.setLocalOffset(java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000)
 
-    fun tree(): List<TreeNode> = TreeNode.parseList(core.treeJson())
+    /**
+     * The notebooks as last read. A notebooks folder that can't be listed at all (its storage
+     * away) is an error, not an empty list: the engine reads it as empty, and the app would take
+     * every notebook for gone.
+     */
+    fun tree(): List<TreeNode> {
+        if (File(notebooksFolder).list() == null) throw EngineException("The notebooks folder can't be read right now.")
+        return TreeNode.parseList(core.treeJson())
+    }
 
     fun refresh() = core.refresh()
 
@@ -106,8 +114,9 @@ class NoteCraftEngine private constructor(private val core: NoteCraftCore) {
         val version = BuildConfig.VERSION_NAME
         if (core.welcomePayloadCurrent(version)) return@call
         val copy = File(context.cacheDir, "welcome-to-notecraft.zip")
-        context.assets.open("welcome-to-notecraft.zip").use { input -> copy.outputStream().use { input.copyTo(it) } }
+        // A copy cut short (the cache full) is removed too, not only one the engine has unpacked.
         try {
+            context.assets.open("welcome-to-notecraft.zip").use { input -> copy.outputStream().use { input.copyTo(it) } }
             core.refreshWelcome(copy.absolutePath, version)
         } finally {
             copy.delete()
