@@ -1,7 +1,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 //! Builds full HTML and CMGFM Welcome notebooks under `docs/demo/DemoNotebook` from `docs/demo/scripts/content`.
 //!
-//! The two notebooks contain the same tour in fourteen languages. Every page and asset is
+//! The two notebooks contain the same tour in sixteen languages. Every page and asset is
 //! converted to the notebook's one format. Both generated formats are bundled by installers and
 //! refreshed into the app-managed Welcome notebook at startup.
 //!
@@ -54,7 +54,7 @@ struct Language {
     color: &'static str,
 }
 
-/// The fourteen languages of the demo, left-to-right ones first. The How to titles are
+/// The sixteen languages of the demo, left-to-right ones first. The How to titles are
 /// the plain word for a short guide in each language; a native reader may improve them.
 const LANGUAGES: &[Language] = &[
     Language { code: "en", name: "English", english: "English", how_to: "How to", rtl: false, number: 10, color: "purple" },
@@ -74,6 +74,7 @@ const LANGUAGES: &[Language] = &[
     Language { code: "ur", name: "اردو", english: "Urdu", how_to: "طریقہ", rtl: true, number: 22, color: "teal" },
     Language { code: "he", name: "עברית", english: "Hebrew", how_to: "איך", rtl: true, number: 23, color: "green" },
     Language { code: "pl", name: "Polski", english: "Polish", how_to: "Poradniki", rtl: false, number: 24, color: "red" },
+    Language { code: "pt", name: "Português (Brasil)", english: "Portuguese", how_to: "Como fazer", rtl: false, number: 25, color: "blue" },
 ];
 
 impl Language {
@@ -528,7 +529,7 @@ fn write_ink(dir: &Path) -> Result<(), String> {
     drawing.add(line);
 
     // Two strokes, not more: a stroke is stored as a filled outline, and an outline is
-    // some 30 KB a stroke. Thirteen languages carry a copy of this page.
+    // some 30 KB a stroke. Sixteen languages carry a copy of this page.
     let mut tick = Stroke::new(Tool::Pen, Rgb(0x1E, 0x8A, 0x44), 3.5);
     for i in 0..=6 {
         let t = i as f32 / 6.0;

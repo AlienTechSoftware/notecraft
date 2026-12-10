@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Importar o OneNote para o NoteCraft</title>
+<meta name="notecraft:id" content="b8d0ad718335d5155595">
+<meta name="notecraft:order" content="95">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>O leitor nativo do NoteCraft importa seções do OneNote compatíveis para o seu formato de pastas simples. A origem permanece inalterada. As seções que ele não consegue ler são listadas com passos de recuperação; abra cada uma no OneNote e salve-a como uma seção <code>.one</code> antes de tentar de novo. Desbloqueie primeiro as seções protegidas por senha.</p>
+<p>Em <b>Arquivo &gt; Abrir</b>, use as duas ações de importação:</p>
+<ul>
+<li><b>Importar pasta de cadernos</b> importa uma árvore de pastas completa.</li>
+<li><b>Importar arquivo</b> importa um único arquivo de seção <code>.one</code>.</li>
+</ul>
+<p><img src="assets/import-open.png" alt="Ações de importação"></p>
+<h2>Importar pasta de cadernos</h2>
+<p>Escolha <b>Importar pasta de cadernos</b> e selecione uma pasta como <code>2026</code>. O nome da pasta vira o nome do caderno. Pastas aninhadas viram grupos de seções, e arquivos <code>.one</code> viram seções. Páginas e páginas aninhadas mantêm seus nomes e hierarquia.</p>
+<h2>Importar arquivo</h2>
+<p>Escolha <b>Importar arquivo</b> e selecione um arquivo <code>.one</code>. O NoteCraft cria um caderno com o nome do arquivo e coloca a seção importada dentro dele.</p>
+<h2>O que acontece durante a importação</h2>
+<p>O NoteCraft cria o destino dentro da pasta de cadernos configurada, abre o caderno importado após uma importação bem-sucedida e o adiciona a Abertos recentemente. Os arquivos originais do OneNote nunca são alterados. Uma caixa de diálogo de progresso mostra a seção atual e permite cancelar com segurança.</p>
+<p>Se já existe um caderno com o mesmo nome, o NoteCraft evita sobrescrevê-lo adicionando um sufixo no estilo do Windows: <code>2026</code>, <code>2026 (1)</code>, <code>2026 (2)</code> e assim por diante.</p>
+<p>As importações de pasta percorrem pastas aninhadas. Pastas viram grupos de seções, arquivos <code>.one</code> viram seções, e páginas e páginas aninhadas mantêm seus nomes e hierarquia.</p>
+<p><img src="assets/imported-notebook.png" alt="Visão do caderno"></p>
+<p>Enquanto uma importação está em andamento, o NoteCraft mostra uma caixa de diálogo de progresso com o tema atual, a seção atual, a contagem de progresso e um botão Cancelar importação.</p>
+<p><img src="assets/import-progress.png" alt="Progresso da importação"></p>
+<p>Seções criptografadas ou sem suporte são relatadas no <code>import-errors.txt</code> do caderno importado. As seções legíveis ainda abrem quando uma pasta contém uma mistura de arquivos legíveis e sem suporte.</p>
+<p><i>Esta página foi traduzida por um modelo de inteligência artificial. Correções são bem-vindas.</i></p>
+</body>
+</html>
