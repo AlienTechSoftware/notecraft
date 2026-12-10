@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	Afdrukken naar NoteCraft is niet beschikbaar op dit apparaat.
 @id	ui.print_to_notecraft_folder	Documenten die in deze map worden afgedrukt, gaan naar NoteCraft: {folder}
 @id	ui.open_the_print_folder	De afdrukmap openen
-@id	ui.print_to_notecraft_hint	NoteCraft installeert nog geen eigen printer. Druk in een willekeurig programma af naar PDF en sla de PDF op in deze map.
+@id	ui.print_to_notecraft_hint	U kunt ook in elk programma naar PDF afdrukken en de PDF in deze map opslaan.
 @id	ui.print_to_notecraft_saved	Opgeslagen waar afdrukken naar NoteCraft heen gaan.
 @id	ui.select_location_in_notecraft	Locatie in NoteCraft selecteren
 @id	ui.pick_a_location_in_notecraft_for	Kies een locatie in NoteCraft voor {title}:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	{title} is naar NoteCraft verzonden: {count} afgedrukte pagina's.
 @id	ui.print_not_sent_to_notecraft	{title} kon niet naar NoteCraft worden verzonden: {error}. Het document staat in {folder}.
 @id	ui.print_to_notecraft_cancelled	{title} is niet naar NoteCraft verzonden.
+@id	ui.printer_looking	De printer Send to NoteCraft wordt gezocht...
+@id	ui.printer_installed	De printer Send to NoteCraft is geïnstalleerd. Druk er vanuit elk programma op af.
+@id	ui.printer_missing	De printer Send to NoteCraft is niet geïnstalleerd.
+@id	ui.printer_installed_mac	Send to NoteCraft staat in elk programma in het PDF-menu van het afdrukvenster.
+@id	ui.printer_missing_mac	Send to NoteCraft staat niet in het PDF-menu van het afdrukvenster.
+@id	ui.printer_working	Send to NoteCraft wordt ingesteld...
+@id	ui.printer_failed	Send to NoteCraft kon niet worden ingesteld: {error}
+@id	ui.add_the_printer	De printer Send to NoteCraft toevoegen
+@id	ui.remove_the_printer	De printer Send to NoteCraft verwijderen
+@id	ui.add_to_the_pdf_menu	Send to NoteCraft aan het PDF-menu toevoegen
+@id	ui.remove_from_the_pdf_menu	Send to NoteCraft uit het PDF-menu verwijderen
+@id	ui.printer_hint_windows	Voor het toevoegen of verwijderen van de printer wordt om beheerdersrechten gevraagd. Als er iets op wordt afgedrukt, start NoteCraft als het niet actief is.
+@id	ui.printer_hint_mac	Kiezen in het PDF-menu opent NoteCraft als het niet actief is.
+@id	ui.printer_hint_linux	Voor het toevoegen of verwijderen van de printer wordt om beheerdersrechten gevraagd. De deb- en rpm-pakketten voegen hem bij installatie toe. Als er iets op wordt afgedrukt, start NoteCraft als het niet actief is.
+@id	ui.printer_needs_permission	Er zijn geen beheerdersrechten gegeven.
+@id	ui.printer_added	Send to NoteCraft is klaar. Druk er vanuit elk programma op af.
+@id	ui.printer_removed	Send to NoteCraft is verwijderd.

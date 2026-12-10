@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	Печать в NoteCraft недоступна на этом устройстве.
 @id	ui.print_to_notecraft_folder	Документы, напечатанные в эту папку, попадают в NoteCraft: {folder}
 @id	ui.open_the_print_folder	Открыть папку печати
-@id	ui.print_to_notecraft_hint	NoteCraft пока не устанавливает собственный принтер. В любой программе напечатайте в PDF и сохраните PDF в этой папке.
+@id	ui.print_to_notecraft_hint	Можно также напечатать в PDF из любой программы и сохранить PDF в этой папке.
 @id	ui.print_to_notecraft_saved	Сохранено, куда попадают распечатки, отправленные в NoteCraft.
 @id	ui.select_location_in_notecraft	Выбор расположения в NoteCraft
 @id	ui.pick_a_location_in_notecraft_for	Выберите расположение в NoteCraft для {title}:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	{title} отправлен в NoteCraft: напечатано страниц: {count}.
 @id	ui.print_not_sent_to_notecraft	Не удалось отправить {title} в NoteCraft: {error}. Документ сохранён в {folder}.
 @id	ui.print_to_notecraft_cancelled	{title} не отправлен в NoteCraft.
+@id	ui.printer_looking	Поиск принтера Send to NoteCraft...
+@id	ui.printer_installed	Принтер Send to NoteCraft установлен. Печатайте на нём из любой программы.
+@id	ui.printer_missing	Принтер Send to NoteCraft не установлен.
+@id	ui.printer_installed_mac	Send to NoteCraft есть в меню PDF окна печати любой программы.
+@id	ui.printer_missing_mac	Send to NoteCraft нет в меню PDF окна печати.
+@id	ui.printer_working	Настройка Send to NoteCraft...
+@id	ui.printer_failed	Не удалось настроить Send to NoteCraft: {error}
+@id	ui.add_the_printer	Добавить принтер Send to NoteCraft
+@id	ui.remove_the_printer	Удалить принтер Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	Добавить Send to NoteCraft в меню PDF
+@id	ui.remove_from_the_pdf_menu	Убрать Send to NoteCraft из меню PDF
+@id	ui.printer_hint_windows	Для добавления или удаления принтера нужны права администратора. Когда на него что-то печатают, NoteCraft запускается, если он не открыт.
+@id	ui.printer_hint_mac	Выбор этого пункта в меню PDF открывает NoteCraft, если он не открыт.
+@id	ui.printer_hint_linux	Для добавления или удаления принтера нужны права администратора. Пакеты deb и rpm добавляют его при установке. Когда на него что-то печатают, NoteCraft запускается, если он не открыт.
+@id	ui.printer_needs_permission	Права администратора не предоставлены.
+@id	ui.printer_added	Send to NoteCraft готов. Печатайте на нём из любой программы.
+@id	ui.printer_removed	Send to NoteCraft удалён.

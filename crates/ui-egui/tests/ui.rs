@@ -21623,6 +21623,15 @@ fn print_to_notecraft_options_choose_where_printouts_go() {
         h.query_all_by_label_contains("Documents printed into this folder go into NoteCraft:").next().is_some(),
         "Options names the print folder"
     );
+    // The Send to NoteCraft printer is looked for and offered. A build machine has none: adding
+    // one changes the system, so that is left to a person (see the pull request for #818).
+    let (missing, add) = if cfg!(target_os = "macos") {
+        ("Send to NoteCraft is not in the PDF menu of the Print dialog.", "Add Send to NoteCraft to the PDF menu")
+    } else {
+        ("The Send to NoteCraft printer is not installed.", "Add the Send to NoteCraft printer")
+    };
+    wait_for_print(&mut h, "the printer looked for", |h| h.query_all_by_label(missing).count() == 1);
+    assert_eq!(h.query_all_by_label(add).count(), 1, "and offered");
     h.state_mut().close_backstage();
     settle(&mut h);
 

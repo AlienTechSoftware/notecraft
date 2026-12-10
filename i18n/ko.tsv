@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	이 장치에서는 NoteCraft로 인쇄할 수 없습니다.
 @id	ui.print_to_notecraft_folder	이 폴더에 인쇄한 문서는 NoteCraft로 들어갑니다: {folder}
 @id	ui.open_the_print_folder	인쇄 폴더 열기
-@id	ui.print_to_notecraft_hint	NoteCraft는 아직 자체 프린터를 추가하지 않습니다. 아무 프로그램에서나 PDF로 인쇄한 뒤 PDF를 이 폴더에 저장하세요.
+@id	ui.print_to_notecraft_hint	어떤 프로그램에서든 PDF로 인쇄한 뒤 PDF를 이 폴더에 저장할 수도 있습니다.
 @id	ui.print_to_notecraft_saved	NoteCraft로 보낸 인쇄물이 갈 위치를 저장했습니다.
 @id	ui.select_location_in_notecraft	NoteCraft에서 위치 선택
 @id	ui.pick_a_location_in_notecraft_for	{title}을(를) 보낼 NoteCraft 위치를 선택하세요:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	{title}을(를) NoteCraft로 보냈습니다: 인쇄된 페이지 {count}개.
 @id	ui.print_not_sent_to_notecraft	{title}을(를) NoteCraft로 보낼 수 없습니다: {error}. 문서는 {folder}에 보관되어 있습니다.
 @id	ui.print_to_notecraft_cancelled	{title}을(를) NoteCraft로 보내지 않았습니다.
+@id	ui.printer_looking	Send to NoteCraft 프린터를 찾는 중...
+@id	ui.printer_installed	Send to NoteCraft 프린터가 설치되어 있습니다. 어떤 프로그램에서든 인쇄하세요.
+@id	ui.printer_missing	Send to NoteCraft 프린터가 설치되어 있지 않습니다.
+@id	ui.printer_installed_mac	Send to NoteCraft는 모든 프로그램의 인쇄 대화 상자 PDF 메뉴에 있습니다.
+@id	ui.printer_missing_mac	Send to NoteCraft가 인쇄 대화 상자의 PDF 메뉴에 없습니다.
+@id	ui.printer_working	Send to NoteCraft 설정 중...
+@id	ui.printer_failed	Send to NoteCraft를 설정할 수 없습니다: {error}
+@id	ui.add_the_printer	Send to NoteCraft 프린터 추가
+@id	ui.remove_the_printer	Send to NoteCraft 프린터 제거
+@id	ui.add_to_the_pdf_menu	PDF 메뉴에 Send to NoteCraft 추가
+@id	ui.remove_from_the_pdf_menu	PDF 메뉴에서 Send to NoteCraft 제거
+@id	ui.printer_hint_windows	프린터를 추가하거나 제거하려면 관리자 권한이 필요합니다. 프린터로 인쇄하면 NoteCraft가 실행 중이 아닐 때 시작됩니다.
+@id	ui.printer_hint_mac	PDF 메뉴에서 선택하면 NoteCraft가 실행 중이 아닐 때 열립니다.
+@id	ui.printer_hint_linux	프린터를 추가하거나 제거하려면 관리자 권한이 필요합니다. deb 및 rpm 패키지는 설치할 때 프린터를 추가합니다. 프린터로 인쇄하면 NoteCraft가 실행 중이 아닐 때 시작됩니다.
+@id	ui.printer_needs_permission	관리자 권한이 주어지지 않았습니다.
+@id	ui.printer_added	Send to NoteCraft가 준비되었습니다. 어떤 프로그램에서든 인쇄하세요.
+@id	ui.printer_removed	Send to NoteCraft를 제거했습니다.

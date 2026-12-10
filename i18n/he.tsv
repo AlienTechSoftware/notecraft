@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	הדפסה ל-NoteCraft אינה זמינה במכשיר זה.
 @id	ui.print_to_notecraft_folder	מסמכים שמודפסים לתיקייה הזו נכנסים ל-NoteCraft: {folder}
 @id	ui.open_the_print_folder	פתיחת תיקיית ההדפסה
-@id	ui.print_to_notecraft_hint	NoteCraft עדיין לא מוסיף מדפסת משלו. בכל תוכנה, הדפיסו ל-PDF ושמרו את ה-PDF בתיקייה הזו.
+@id	ui.print_to_notecraft_hint	אפשר גם להדפיס ל-PDF מכל תוכנה ולשמור את ה-PDF בתיקייה הזו.
 @id	ui.print_to_notecraft_saved	נשמר לאן הולכות הדפסות שנשלחות ל-NoteCraft.
 @id	ui.select_location_in_notecraft	בחירת מיקום ב-NoteCraft
 @id	ui.pick_a_location_in_notecraft_for	בחרו מיקום ב-NoteCraft עבור {title}:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	{title} נשלח ל-NoteCraft: {count} עמודים מודפסים.
 @id	ui.print_not_sent_to_notecraft	לא ניתן היה לשלוח את {title} ל-NoteCraft: {error}. המסמך נשמר ב-{folder}.
 @id	ui.print_to_notecraft_cancelled	{title} לא נשלח ל-NoteCraft.
+@id	ui.printer_looking	מחפש את המדפסת Send to NoteCraft...
+@id	ui.printer_installed	המדפסת Send to NoteCraft מותקנת. אפשר להדפיס אליה מכל תוכנה.
+@id	ui.printer_missing	המדפסת Send to NoteCraft אינה מותקנת.
+@id	ui.printer_installed_mac	Send to NoteCraft נמצא בתפריט PDF של חלון ההדפסה בכל תוכנה.
+@id	ui.printer_missing_mac	Send to NoteCraft אינו בתפריט PDF של חלון ההדפסה.
+@id	ui.printer_working	מגדיר את Send to NoteCraft...
+@id	ui.printer_failed	לא ניתן היה להגדיר את Send to NoteCraft: {error}
+@id	ui.add_the_printer	הוספת המדפסת Send to NoteCraft
+@id	ui.remove_the_printer	הסרת המדפסת Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	הוספת Send to NoteCraft לתפריט PDF
+@id	ui.remove_from_the_pdf_menu	הסרת Send to NoteCraft מתפריט PDF
+@id	ui.printer_hint_windows	הוספה או הסרה של המדפסת דורשות הרשאת מנהל. כשמדפיסים אליה משהו, NoteCraft נפתח אם אינו פועל.
+@id	ui.printer_hint_mac	בחירה בו בתפריט PDF פותחת את NoteCraft אם אינו פועל.
+@id	ui.printer_hint_linux	הוספה או הסרה של המדפסת דורשות הרשאת מנהל. חבילות deb ו-rpm מוסיפות אותה בהתקנה. כשמדפיסים אליה משהו, NoteCraft נפתח אם אינו פועל.
+@id	ui.printer_needs_permission	הרשאת מנהל לא ניתנה.
+@id	ui.printer_added	Send to NoteCraft מוכן. אפשר להדפיס אליו מכל תוכנה.
+@id	ui.printer_removed	Send to NoteCraft הוסר.

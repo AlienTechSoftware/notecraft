@@ -69,6 +69,15 @@ for size in 32 64 128 256 512; do
     install -Dm644 "$ROOT/assets/brand/notecraft-$size.png" \
         "$STAGE/usr/share/icons/hicolor/${size}x${size}/apps/com.alientechsoftware.notecraft.png"
 done
+# Send to NoteCraft (issue #818): the CUPS backend, the script that hands a print to the person
+# who printed it, the printer's PPD, and the units that start NoteCraft when a print arrives.
+install -Dm700 "$ROOT/packaging/linux/cups/notecraft" "$STAGE/usr/lib/cups/backend/notecraft"
+install -Dm755 "$ROOT/packaging/linux/cups/notecraft-print-deliver" "$STAGE/usr/lib/notecraft/notecraft-print-deliver"
+install -Dm644 "$ROOT/packaging/linux/cups/send-to-notecraft.ppd" "$STAGE/usr/share/notecraft/cups/send-to-notecraft.ppd"
+install -Dm644 "$ROOT/packaging/linux/cups/notecraft-print.path" "$STAGE/usr/lib/systemd/user/notecraft-print.path"
+install -Dm644 "$ROOT/packaging/linux/cups/notecraft-print.service" "$STAGE/usr/lib/systemd/user/notecraft-print.service"
+install -Dm755 "$ROOT/packaging/linux/cups/add-printer.sh" "$WORK/scripts/add-printer.sh"
+install -Dm755 "$ROOT/packaging/linux/cups/remove-printer.sh" "$WORK/scripts/remove-printer.sh"
 mkdir -p "$STAGE/usr/share/doc/notecraft"
 install -Dm644 "$ROOT/LICENSE-MIT" "$STAGE/usr/share/doc/notecraft/LICENSE-MIT"
 install -Dm644 "$ROOT/LICENSE-APACHE" "$STAGE/usr/share/doc/notecraft/LICENSE-APACHE"
@@ -110,6 +119,7 @@ if has_format deb || has_format rpm || has_format arch; then
     need_command nfpm
     NFPM_SED_ARGS=(
         -e "s|\${STAGE}|$STAGE|g"
+        -e "s|\${WORK}|$WORK|g"
         -e "s|\${VERSION}|$VERSION|g"
         -e "s|\${NFPM_ARCH}|$NFPM_ARCH|g"
     )

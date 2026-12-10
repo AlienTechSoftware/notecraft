@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	Drucken in NoteCraft ist auf diesem Gerät nicht verfügbar.
 @id	ui.print_to_notecraft_folder	In diesen Ordner gedruckte Dokumente kommen in NoteCraft: {folder}
 @id	ui.open_the_print_folder	Druckordner öffnen
-@id	ui.print_to_notecraft_hint	NoteCraft richtet noch keinen eigenen Drucker ein. Drucken Sie in einem beliebigen Programm als PDF und speichern Sie die PDF in diesem Ordner.
+@id	ui.print_to_notecraft_hint	Sie können auch in jedem Programm als PDF drucken und die PDF in diesem Ordner speichern.
 @id	ui.print_to_notecraft_saved	Gespeichert, wohin an NoteCraft gesendete Ausdrucke gehen.
 @id	ui.select_location_in_notecraft	Ort in NoteCraft auswählen
 @id	ui.pick_a_location_in_notecraft_for	Wählen Sie einen Ort in NoteCraft für {title}:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	{title} wurde an NoteCraft gesendet: {count} gedruckte Seiten.
 @id	ui.print_not_sent_to_notecraft	{title} konnte nicht an NoteCraft gesendet werden: {error}. Das Dokument liegt in {folder}.
 @id	ui.print_to_notecraft_cancelled	{title} wurde nicht an NoteCraft gesendet.
+@id	ui.printer_looking	Der Drucker "Send to NoteCraft" wird gesucht...
+@id	ui.printer_installed	Der Drucker "Send to NoteCraft" ist installiert. Drucken Sie aus jedem Programm darauf.
+@id	ui.printer_missing	Der Drucker "Send to NoteCraft" ist nicht installiert.
+@id	ui.printer_installed_mac	"Send to NoteCraft" steht in jedem Programm im PDF-Menü des Druckdialogs.
+@id	ui.printer_missing_mac	"Send to NoteCraft" steht nicht im PDF-Menü des Druckdialogs.
+@id	ui.printer_working	"Send to NoteCraft" wird eingerichtet...
+@id	ui.printer_failed	"Send to NoteCraft" konnte nicht eingerichtet werden: {error}
+@id	ui.add_the_printer	Drucker "Send to NoteCraft" hinzufügen
+@id	ui.remove_the_printer	Drucker "Send to NoteCraft" entfernen
+@id	ui.add_to_the_pdf_menu	"Send to NoteCraft" zum PDF-Menü hinzufügen
+@id	ui.remove_from_the_pdf_menu	"Send to NoteCraft" aus dem PDF-Menü entfernen
+@id	ui.printer_hint_windows	Zum Hinzufügen oder Entfernen des Druckers wird um Administratorrechte gebeten. Wird etwas darauf gedruckt, startet NoteCraft, falls es nicht läuft.
+@id	ui.printer_hint_mac	Die Auswahl im PDF-Menü öffnet NoteCraft, falls es nicht läuft.
+@id	ui.printer_hint_linux	Zum Hinzufügen oder Entfernen des Druckers wird um Administratorrechte gebeten. Die deb- und rpm-Pakete fügen ihn bei der Installation hinzu. Wird etwas darauf gedruckt, startet NoteCraft, falls es nicht läuft.
+@id	ui.printer_needs_permission	Die Administratorrechte wurden nicht erteilt.
+@id	ui.printer_added	"Send to NoteCraft" ist bereit. Drucken Sie aus jedem Programm darauf.
+@id	ui.printer_removed	"Send to NoteCraft" wurde entfernt.

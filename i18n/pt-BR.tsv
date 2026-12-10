@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	Imprimir no NoteCraft não está disponível neste dispositivo.
 @id	ui.print_to_notecraft_folder	Documentos impressos nesta pasta vão para o NoteCraft: {folder}
 @id	ui.open_the_print_folder	Abrir a pasta de impressão
-@id	ui.print_to_notecraft_hint	O NoteCraft ainda não instala uma impressora própria. Em qualquer programa, imprima em PDF e salve o PDF nesta pasta.
+@id	ui.print_to_notecraft_hint	Você também pode imprimir em PDF em qualquer programa e salvar o PDF nesta pasta.
 @id	ui.print_to_notecraft_saved	Foi salvo para onde vão as impressões enviadas ao NoteCraft.
 @id	ui.select_location_in_notecraft	Selecionar local no NoteCraft
 @id	ui.pick_a_location_in_notecraft_for	Escolha um local no NoteCraft para {title}:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	{title} foi enviado ao NoteCraft: {count} páginas impressas.
 @id	ui.print_not_sent_to_notecraft	Não foi possível enviar {title} ao NoteCraft: {error}. O documento está guardado em {folder}.
 @id	ui.print_to_notecraft_cancelled	{title} não foi enviado ao NoteCraft.
+@id	ui.printer_looking	Procurando a impressora Send to NoteCraft...
+@id	ui.printer_installed	A impressora Send to NoteCraft está instalada. Imprima nela de qualquer programa.
+@id	ui.printer_missing	A impressora Send to NoteCraft não está instalada.
+@id	ui.printer_installed_mac	Send to NoteCraft está no menu PDF da caixa de impressão de todos os programas.
+@id	ui.printer_missing_mac	Send to NoteCraft não está no menu PDF da caixa de impressão.
+@id	ui.printer_working	Configurando o Send to NoteCraft...
+@id	ui.printer_failed	Não foi possível configurar o Send to NoteCraft: {error}
+@id	ui.add_the_printer	Adicionar a impressora Send to NoteCraft
+@id	ui.remove_the_printer	Remover a impressora Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	Adicionar Send to NoteCraft ao menu PDF
+@id	ui.remove_from_the_pdf_menu	Remover Send to NoteCraft do menu PDF
+@id	ui.printer_hint_windows	Adicionar ou remover a impressora pede permissão de administrador. Quando algo é impresso nela, o NoteCraft é iniciado se não estiver aberto.
+@id	ui.printer_hint_mac	Escolhê-lo no menu PDF abre o NoteCraft se não estiver aberto.
+@id	ui.printer_hint_linux	Adicionar ou remover a impressora pede permissão de administrador. Os pacotes deb e rpm a adicionam ao serem instalados. Quando algo é impresso nela, o NoteCraft é iniciado se não estiver aberto.
+@id	ui.printer_needs_permission	A permissão de administrador não foi concedida.
+@id	ui.printer_added	O Send to NoteCraft está pronto. Imprima nele de qualquer programa.
+@id	ui.printer_removed	O Send to NoteCraft foi removido.

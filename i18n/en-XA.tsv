@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	$$$Printing to NoteCraft is not available on this device.@@@
 @id	ui.print_to_notecraft_folder	$$$Documents printed into this folder go into NoteCraft: {folder}@@@
 @id	ui.open_the_print_folder	$$$Open the print folder@@@
-@id	ui.print_to_notecraft_hint	$$$NoteCraft adds no printer of its own yet. In any program, print to PDF and save the PDF in this folder.@@@
+@id	ui.print_to_notecraft_hint	$$$You can also print to PDF in any program and save the PDF in this folder.@@@
 @id	ui.print_to_notecraft_saved	$$$Saved where printouts sent to NoteCraft go.@@@
 @id	ui.select_location_in_notecraft	$$$Select Location in NoteCraft@@@
 @id	ui.pick_a_location_in_notecraft_for	$$$Pick a location in NoteCraft for {title}:@@@
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	$$$Sent {title} to NoteCraft: {count} printed pages.@@@
 @id	ui.print_not_sent_to_notecraft	$$$Could not send {title} to NoteCraft: {error}. The document is kept in {folder}.@@@
 @id	ui.print_to_notecraft_cancelled	$$${title} was not sent to NoteCraft.@@@
+@id	ui.printer_looking	$$$Looking for the Send to NoteCraft printer...@@@
+@id	ui.printer_installed	$$$The Send to NoteCraft printer is installed. Print to it from any program.@@@
+@id	ui.printer_missing	$$$The Send to NoteCraft printer is not installed.@@@
+@id	ui.printer_installed_mac	$$$Send to NoteCraft is in the PDF menu of the Print dialog in every program.@@@
+@id	ui.printer_missing_mac	$$$Send to NoteCraft is not in the PDF menu of the Print dialog.@@@
+@id	ui.printer_working	$$$Setting up Send to NoteCraft...@@@
+@id	ui.printer_failed	$$$Send to NoteCraft could not be set up: {error}@@@
+@id	ui.add_the_printer	$$$Add the Send to NoteCraft printer@@@
+@id	ui.remove_the_printer	$$$Remove the Send to NoteCraft printer@@@
+@id	ui.add_to_the_pdf_menu	$$$Add Send to NoteCraft to the PDF menu@@@
+@id	ui.remove_from_the_pdf_menu	$$$Remove Send to NoteCraft from the PDF menu@@@
+@id	ui.printer_hint_windows	$$$Adding or removing the printer asks for administrator permission. When something is printed to it, NoteCraft starts if it is not running.@@@
+@id	ui.printer_hint_mac	$$$Choosing it in the PDF menu opens NoteCraft if it is not running.@@@
+@id	ui.printer_hint_linux	$$$Adding or removing the printer asks for administrator permission. The deb and rpm packages add it when they install. When something is printed to it, NoteCraft starts if it is not running.@@@
+@id	ui.printer_needs_permission	$$$Administrator permission was not given.@@@
+@id	ui.printer_added	$$$Send to NoteCraft is ready. Print to it from any program.@@@
+@id	ui.printer_removed	$$$Send to NoteCraft was removed.@@@

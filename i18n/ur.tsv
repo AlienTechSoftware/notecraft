@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	اس آلے پر NoteCraft میں پرنٹ کرنا دستیاب نہیں ہے۔
 @id	ui.print_to_notecraft_folder	اس فولڈر میں پرنٹ کی گئی دستاویزات NoteCraft میں جاتی ہیں: {folder}
 @id	ui.open_the_print_folder	پرنٹ فولڈر کھولیں
-@id	ui.print_to_notecraft_hint	NoteCraft ابھی اپنا پرنٹر شامل نہیں کرتا۔ کسی بھی پروگرام میں PDF میں پرنٹ کریں اور PDF کو اس فولڈر میں محفوظ کریں۔
+@id	ui.print_to_notecraft_hint	آپ کسی بھی پروگرام میں PDF میں پرنٹ کر کے PDF کو اس فولڈر میں بھی محفوظ کر سکتے ہیں۔
 @id	ui.print_to_notecraft_saved	NoteCraft کو بھیجے گئے پرنٹ آؤٹ کہاں جائیں، یہ محفوظ کر لیا گیا۔
 @id	ui.select_location_in_notecraft	NoteCraft میں مقام منتخب کریں
 @id	ui.pick_a_location_in_notecraft_for	{title} کے لیے NoteCraft میں ایک مقام چنیں:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	{title} NoteCraft کو بھیج دیا گیا: {count} پرنٹ شدہ صفحات۔
 @id	ui.print_not_sent_to_notecraft	{title} کو NoteCraft کو نہیں بھیجا جا سکا: {error}۔ دستاویز {folder} میں رکھی گئی ہے۔
 @id	ui.print_to_notecraft_cancelled	{title} NoteCraft کو نہیں بھیجا گیا۔
+@id	ui.printer_looking	Send to NoteCraft پرنٹر تلاش کیا جا رہا ہے...
+@id	ui.printer_installed	Send to NoteCraft پرنٹر انسٹال ہے۔ کسی بھی پروگرام سے اس پر پرنٹ کریں۔
+@id	ui.printer_missing	Send to NoteCraft پرنٹر انسٹال نہیں ہے۔
+@id	ui.printer_installed_mac	Send to NoteCraft ہر پروگرام کے پرنٹ ڈائیلاگ کے PDF مینو میں ہے۔
+@id	ui.printer_missing_mac	Send to NoteCraft پرنٹ ڈائیلاگ کے PDF مینو میں نہیں ہے۔
+@id	ui.printer_working	Send to NoteCraft ترتیب دیا جا رہا ہے...
+@id	ui.printer_failed	Send to NoteCraft ترتیب نہیں دیا جا سکا: {error}
+@id	ui.add_the_printer	Send to NoteCraft پرنٹر شامل کریں
+@id	ui.remove_the_printer	Send to NoteCraft پرنٹر ہٹائیں
+@id	ui.add_to_the_pdf_menu	Send to NoteCraft کو PDF مینو میں شامل کریں
+@id	ui.remove_from_the_pdf_menu	Send to NoteCraft کو PDF مینو سے ہٹائیں
+@id	ui.printer_hint_windows	پرنٹر شامل کرنے یا ہٹانے کے لیے منتظم کی اجازت مانگی جاتی ہے۔ اس پر کچھ پرنٹ ہونے پر، اگر NoteCraft نہیں چل رہا تو شروع ہو جاتا ہے۔
+@id	ui.printer_hint_mac	PDF مینو میں اسے چننے سے، اگر NoteCraft نہیں چل رہا تو کھل جاتا ہے۔
+@id	ui.printer_hint_linux	پرنٹر شامل کرنے یا ہٹانے کے لیے منتظم کی اجازت مانگی جاتی ہے۔ deb اور rpm پیکیج انسٹال ہوتے وقت اسے شامل کرتے ہیں۔ اس پر کچھ پرنٹ ہونے پر، اگر NoteCraft نہیں چل رہا تو شروع ہو جاتا ہے۔
+@id	ui.printer_needs_permission	منتظم کی اجازت نہیں دی گئی۔
+@id	ui.printer_added	Send to NoteCraft تیار ہے۔ کسی بھی پروگرام سے اس پر پرنٹ کریں۔
+@id	ui.printer_removed	Send to NoteCraft ہٹا دیا گیا۔

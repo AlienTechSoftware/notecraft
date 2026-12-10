@@ -1,0 +1,32 @@
+#!/bin/sh
+# Puts a printed PDF, read from standard input, into NoteCraft's print folder (issue #818).
+# Run as the person who printed: home title job-id. The PDF is written under a hidden name and
+# moved into place when it is complete, so NoteCraft never takes a part of it. It is named after
+# the document's title, and a name in use gets " (2)", " (3)" and so on.
+
+set -u
+home=$1
+title=$2
+job=$3
+inbox="$home/.config/notecraft/send-to-notecraft"
+incoming="$inbox/.incoming"
+umask 077
+mkdir -p "$incoming" || exit 1
+
+name=$(printf '%s' "$title" | tr '/\\:*?"<>|' '---------' | tr -d '\000-\037' | cut -c1-120)
+name=${name#.}
+[ -n "$name" ] || name=Printout
+
+part="$incoming/job-$job-$$.pdf"
+cat > "$part" || { rm -f "$part"; exit 1; }
+if [ ! -s "$part" ]; then
+    rm -f "$part"
+    exit 1
+fi
+dest="$inbox/$name.pdf"
+n=2
+while [ -e "$dest" ]; do
+    dest="$inbox/$name ($n).pdf"
+    n=$((n + 1))
+done
+mv "$part" "$dest"

@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	چاپ در NoteCraft در این دستگاه در دسترس نیست.
 @id	ui.print_to_notecraft_folder	سندهایی که در این پوشه چاپ می‌شوند به NoteCraft می‌روند: {folder}
 @id	ui.open_the_print_folder	باز کردن پوشهٔ چاپ
-@id	ui.print_to_notecraft_hint	NoteCraft هنوز چاپگر خودش را اضافه نمی‌کند. در هر برنامه‌ای به PDF چاپ کنید و فایل PDF را در این پوشه ذخیره کنید.
+@id	ui.print_to_notecraft_hint	همچنین می‌توانید در هر برنامه‌ای به PDF چاپ کنید و PDF را در این پوشه ذخیره کنید.
 @id	ui.print_to_notecraft_saved	مقصد چاپ‌هایی که به NoteCraft ارسال می‌شوند ذخیره شد.
 @id	ui.select_location_in_notecraft	انتخاب مکان در NoteCraft
 @id	ui.pick_a_location_in_notecraft_for	مکانی در NoteCraft برای {title} انتخاب کنید:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	{title} به NoteCraft ارسال شد: {count} صفحهٔ چاپی.
 @id	ui.print_not_sent_to_notecraft	ارسال {title} به NoteCraft ممکن نشد: {error}. سند در {folder} نگه داشته شده است.
 @id	ui.print_to_notecraft_cancelled	{title} به NoteCraft ارسال نشد.
+@id	ui.printer_looking	در حال جستجوی چاپگر Send to NoteCraft...
+@id	ui.printer_installed	چاپگر Send to NoteCraft نصب است. از هر برنامه‌ای روی آن چاپ کنید.
+@id	ui.printer_missing	چاپگر Send to NoteCraft نصب نیست.
+@id	ui.printer_installed_mac	Send to NoteCraft در منوی PDF پنجرهٔ چاپ همهٔ برنامه‌ها هست.
+@id	ui.printer_missing_mac	Send to NoteCraft در منوی PDF پنجرهٔ چاپ نیست.
+@id	ui.printer_working	در حال راه‌اندازی Send to NoteCraft...
+@id	ui.printer_failed	راه‌اندازی Send to NoteCraft ممکن نشد: {error}
+@id	ui.add_the_printer	افزودن چاپگر Send to NoteCraft
+@id	ui.remove_the_printer	حذف چاپگر Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	افزودن Send to NoteCraft به منوی PDF
+@id	ui.remove_from_the_pdf_menu	حذف Send to NoteCraft از منوی PDF
+@id	ui.printer_hint_windows	افزودن یا حذف چاپگر اجازهٔ مدیر را می‌خواهد. وقتی چیزی روی آن چاپ شود، NoteCraft اگر باز نباشد اجرا می‌شود.
+@id	ui.printer_hint_mac	انتخاب آن در منوی PDF، اگر NoteCraft باز نباشد آن را باز می‌کند.
+@id	ui.printer_hint_linux	افزودن یا حذف چاپگر اجازهٔ مدیر را می‌خواهد. بسته‌های deb و rpm هنگام نصب آن را اضافه می‌کنند. وقتی چیزی روی آن چاپ شود، NoteCraft اگر باز نباشد اجرا می‌شود.
+@id	ui.printer_needs_permission	اجازهٔ مدیر داده نشد.
+@id	ui.printer_added	Send to NoteCraft آماده است. از هر برنامه‌ای روی آن چاپ کنید.
+@id	ui.printer_removed	Send to NoteCraft حذف شد.

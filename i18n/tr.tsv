@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	NoteCraft'a yazdırma bu cihazda kullanılamıyor.
 @id	ui.print_to_notecraft_folder	Bu klasöre yazdırılan belgeler NoteCraft'a gider: {folder}
 @id	ui.open_the_print_folder	Yazdırma klasörünü aç
-@id	ui.print_to_notecraft_hint	NoteCraft henüz kendi yazıcısını kurmuyor. Herhangi bir programda PDF olarak yazdırın ve PDF dosyasını bu klasöre kaydedin.
+@id	ui.print_to_notecraft_hint	Ayrıca herhangi bir programda PDF olarak yazdırıp PDF dosyasını bu klasöre kaydedebilirsiniz.
 @id	ui.print_to_notecraft_saved	NoteCraft'a gönderilen çıktıların gideceği yer kaydedildi.
 @id	ui.select_location_in_notecraft	NoteCraft'ta Konum Seç
 @id	ui.pick_a_location_in_notecraft_for	{title} için NoteCraft'ta bir konum seçin:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	{title} NoteCraft'a gönderildi: {count} yazdırılmış sayfa.
 @id	ui.print_not_sent_to_notecraft	{title} NoteCraft'a gönderilemedi: {error}. Belge {folder} içinde tutuluyor.
 @id	ui.print_to_notecraft_cancelled	{title} NoteCraft'a gönderilmedi.
+@id	ui.printer_looking	Send to NoteCraft yazıcısı aranıyor...
+@id	ui.printer_installed	Send to NoteCraft yazıcısı kurulu. Herhangi bir programdan ona yazdırın.
+@id	ui.printer_missing	Send to NoteCraft yazıcısı kurulu değil.
+@id	ui.printer_installed_mac	Send to NoteCraft her programda Yazdır penceresinin PDF menüsünde.
+@id	ui.printer_missing_mac	Send to NoteCraft, Yazdır penceresinin PDF menüsünde değil.
+@id	ui.printer_working	Send to NoteCraft ayarlanıyor...
+@id	ui.printer_failed	Send to NoteCraft ayarlanamadı: {error}
+@id	ui.add_the_printer	Send to NoteCraft yazıcısını ekle
+@id	ui.remove_the_printer	Send to NoteCraft yazıcısını kaldır
+@id	ui.add_to_the_pdf_menu	Send to NoteCraft'ı PDF menüsüne ekle
+@id	ui.remove_from_the_pdf_menu	Send to NoteCraft'ı PDF menüsünden kaldır
+@id	ui.printer_hint_windows	Yazıcıyı eklemek veya kaldırmak yönetici izni ister. Ona bir şey yazdırıldığında, NoteCraft çalışmıyorsa başlar.
+@id	ui.printer_hint_mac	PDF menüsünde seçmek, NoteCraft çalışmıyorsa onu açar.
+@id	ui.printer_hint_linux	Yazıcıyı eklemek veya kaldırmak yönetici izni ister. deb ve rpm paketleri kurulurken onu ekler. Ona bir şey yazdırıldığında, NoteCraft çalışmıyorsa başlar.
+@id	ui.printer_needs_permission	Yönetici izni verilmedi.
+@id	ui.printer_added	Send to NoteCraft hazır. Herhangi bir programdan ona yazdırın.
+@id	ui.printer_removed	Send to NoteCraft kaldırıldı.

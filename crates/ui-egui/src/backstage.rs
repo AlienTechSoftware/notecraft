@@ -118,6 +118,8 @@ pub enum Act {
     /// Options > Send to NoteCraft (issue #818): where printouts go. A section is given by its
     /// folder.
     SetPrintTo(crate::send_to::Destination),
+    /// Add the Send to NoteCraft printer, or with `false` take it away.
+    SetPrinter(bool),
     /// Don't check for updates at start up: the setting is saved, and on by default is off.
     SetUpdateCheckOff(bool),
     /// Pick the folder NoteCraft keeps new notebooks in, from the next start.
@@ -283,6 +285,9 @@ pub struct SendTo {
     pub folder: std::path::PathBuf,
     /// Whether this build can print to NoteCraft at all.
     pub available: bool,
+    /// The Send to NoteCraft printer, and what it is on this system.
+    pub printer: crate::send_to::PrinterState,
+    pub printer_kind: crate::send_to::PrinterKind,
 }
 
 impl Default for SendTo {
@@ -294,6 +299,8 @@ impl Default for SendTo {
             sections: Vec::new(),
             folder: std::path::PathBuf::new(),
             available: false,
+            printer: crate::send_to::PrinterState::Unknown,
+            printer_kind: crate::send_to::PrinterKind::None,
         }
     }
 }
@@ -995,12 +1002,53 @@ fn send_to_options(ui: &mut Ui, choice: &SendTo, width: f32, show_path: &dyn Fn(
                 }
             }
         });
+    send_to_printer(ui, choice, t, acts);
+    ui.add_space(6.0);
     let folder = crate::i18n::format_message_id("ui.print_to_notecraft_folder", &[("folder", &show_path(&choice.folder))]);
     ui.add(egui::Label::new(egui::RichText::new(&folder).size(12.0).color(t.text)).truncate()).on_hover_text(folder);
     if open_action(ui, crate::tl_id!("ui.open_the_print_folder"), 230.0, 34.0, t, false).clicked() {
         acts.push(Act::OpenFolder(choice.folder.clone()));
     }
     ui.label(egui::RichText::new(crate::tl_id!("ui.print_to_notecraft_hint")).size(11.5).color(t.muted));
+}
+
+/// The Send to NoteCraft printer (issue #818): whether it is there, and a button to add or remove
+/// it. On a Mac it is an entry in the Print dialog's PDF menu rather than a printer.
+fn send_to_printer(ui: &mut Ui, choice: &SendTo, t: &Tokens, acts: &mut Vec<Act>) {
+    use crate::send_to::{PrinterKind, PrinterState};
+    let menu = choice.printer_kind == PrinterKind::PdfMenu;
+    if choice.printer_kind == PrinterKind::None {
+        return;
+    }
+    let (line, warn) = match &choice.printer {
+        PrinterState::Unknown | PrinterState::Looking => (crate::tl_id!("ui.printer_looking").to_string(), false),
+        PrinterState::Installed if menu => (crate::tl_id!("ui.printer_installed_mac").to_string(), false),
+        PrinterState::Installed => (crate::tl_id!("ui.printer_installed").to_string(), false),
+        PrinterState::Missing if menu => (crate::tl_id!("ui.printer_missing_mac").to_string(), false),
+        PrinterState::Missing => (crate::tl_id!("ui.printer_missing").to_string(), false),
+        PrinterState::Working => (crate::tl_id!("ui.printer_working").to_string(), false),
+        PrinterState::Failed(why) => (crate::i18n::format_message_id("ui.printer_failed", &[("error", why)]), true),
+    };
+    ui.label(egui::RichText::new(line).size(12.0).color(if warn { t.warn } else { t.text }));
+    let busy = matches!(choice.printer, PrinterState::Unknown | PrinterState::Looking | PrinterState::Working);
+    let installed = choice.printer == PrinterState::Installed;
+    let label = match (installed, menu) {
+        (true, true) => crate::tl_id!("ui.remove_from_the_pdf_menu"),
+        (true, false) => crate::tl_id!("ui.remove_the_printer"),
+        (false, true) => crate::tl_id!("ui.add_to_the_pdf_menu"),
+        (false, false) => crate::tl_id!("ui.add_the_printer"),
+    };
+    if !busy && open_action(ui, label, 300.0, 34.0, t, !installed).clicked() {
+        acts.push(Act::SetPrinter(!installed));
+    }
+    let hint = if menu {
+        crate::tl_id!("ui.printer_hint_mac")
+    } else if cfg!(target_os = "windows") {
+        crate::tl_id!("ui.printer_hint_windows")
+    } else {
+        crate::tl_id!("ui.printer_hint_linux")
+    };
+    ui.label(egui::RichText::new(hint).size(11.5).color(t.muted));
 }
 
 /// How a page is laid out: four checkboxes, each with what it does under it.

@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	Drukowanie do NoteCraft nie jest dostępne na tym urządzeniu.
 @id	ui.print_to_notecraft_folder	Dokumenty wydrukowane do tego folderu trafiają do NoteCraft: {folder}
 @id	ui.open_the_print_folder	Otwórz folder wydruków
-@id	ui.print_to_notecraft_hint	NoteCraft nie instaluje jeszcze własnej drukarki. W dowolnym programie wydrukuj do PDF i zapisz plik PDF w tym folderze.
+@id	ui.print_to_notecraft_hint	Możesz też wydrukować do PDF w dowolnym programie i zapisać plik PDF w tym folderze.
 @id	ui.print_to_notecraft_saved	Zapisano, dokąd trafiają wydruki wysłane do NoteCraft.
 @id	ui.select_location_in_notecraft	Wybierz lokalizację w NoteCraft
 @id	ui.pick_a_location_in_notecraft_for	Wybierz lokalizację w NoteCraft dla {title}:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	Wysłano {title} do NoteCraft: wydrukowane strony: {count}.
 @id	ui.print_not_sent_to_notecraft	Nie można wysłać {title} do NoteCraft: {error}. Dokument jest zachowany w {folder}.
 @id	ui.print_to_notecraft_cancelled	{title} nie został wysłany do NoteCraft.
+@id	ui.printer_looking	Wyszukiwanie drukarki Send to NoteCraft...
+@id	ui.printer_installed	Drukarka Send to NoteCraft jest zainstalowana. Drukuj na niej z dowolnego programu.
+@id	ui.printer_missing	Drukarka Send to NoteCraft nie jest zainstalowana.
+@id	ui.printer_installed_mac	Send to NoteCraft jest w menu PDF okna drukowania w każdym programie.
+@id	ui.printer_missing_mac	Send to NoteCraft nie ma w menu PDF okna drukowania.
+@id	ui.printer_working	Konfigurowanie Send to NoteCraft...
+@id	ui.printer_failed	Nie można skonfigurować Send to NoteCraft: {error}
+@id	ui.add_the_printer	Dodaj drukarkę Send to NoteCraft
+@id	ui.remove_the_printer	Usuń drukarkę Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	Dodaj Send to NoteCraft do menu PDF
+@id	ui.remove_from_the_pdf_menu	Usuń Send to NoteCraft z menu PDF
+@id	ui.printer_hint_windows	Dodanie lub usunięcie drukarki wymaga uprawnień administratora. Gdy coś zostanie na niej wydrukowane, NoteCraft uruchamia się, jeśli nie działa.
+@id	ui.printer_hint_mac	Wybranie go w menu PDF otwiera NoteCraft, jeśli nie działa.
+@id	ui.printer_hint_linux	Dodanie lub usunięcie drukarki wymaga uprawnień administratora. Pakiety deb i rpm dodają ją podczas instalacji. Gdy coś zostanie na niej wydrukowane, NoteCraft uruchamia się, jeśli nie działa.
+@id	ui.printer_needs_permission	Nie przyznano uprawnień administratora.
+@id	ui.printer_added	Send to NoteCraft jest gotowy. Drukuj na nim z dowolnego programu.
+@id	ui.printer_removed	Usunięto Send to NoteCraft.

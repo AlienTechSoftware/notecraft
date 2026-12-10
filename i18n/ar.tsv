@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	الطباعة إلى NoteCraft غير متاحة على هذا الجهاز.
 @id	ui.print_to_notecraft_folder	المستندات المطبوعة في هذا المجلد تذهب إلى NoteCraft: {folder}
 @id	ui.open_the_print_folder	فتح مجلد الطباعة
-@id	ui.print_to_notecraft_hint	لا يضيف NoteCraft طابعة خاصة به بعد. اطبع إلى PDF من أي برنامج واحفظ ملف PDF في هذا المجلد.
+@id	ui.print_to_notecraft_hint	يمكنك أيضًا الطباعة إلى PDF من أي برنامج وحفظ ملف PDF في هذا المجلد.
 @id	ui.print_to_notecraft_saved	تم حفظ المكان الذي تذهب إليه المطبوعات المرسلة إلى NoteCraft.
 @id	ui.select_location_in_notecraft	تحديد موقع في NoteCraft
 @id	ui.pick_a_location_in_notecraft_for	اختر موقعًا في NoteCraft لـ {title}:
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	تم إرسال {title} إلى NoteCraft: عدد الصفحات المطبوعة {count}.
 @id	ui.print_not_sent_to_notecraft	تعذر إرسال {title} إلى NoteCraft: {error}. المستند محفوظ في {folder}.
 @id	ui.print_to_notecraft_cancelled	لم يتم إرسال {title} إلى NoteCraft.
+@id	ui.printer_looking	جارٍ البحث عن الطابعة Send to NoteCraft...
+@id	ui.printer_installed	الطابعة Send to NoteCraft مثبتة. اطبع عليها من أي برنامج.
+@id	ui.printer_missing	الطابعة Send to NoteCraft غير مثبتة.
+@id	ui.printer_installed_mac	يوجد Send to NoteCraft في قائمة PDF في مربع حوار الطباعة في كل البرامج.
+@id	ui.printer_missing_mac	لا يوجد Send to NoteCraft في قائمة PDF في مربع حوار الطباعة.
+@id	ui.printer_working	جارٍ إعداد Send to NoteCraft...
+@id	ui.printer_failed	تعذر إعداد Send to NoteCraft: {error}
+@id	ui.add_the_printer	إضافة الطابعة Send to NoteCraft
+@id	ui.remove_the_printer	إزالة الطابعة Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	إضافة Send to NoteCraft إلى قائمة PDF
+@id	ui.remove_from_the_pdf_menu	إزالة Send to NoteCraft من قائمة PDF
+@id	ui.printer_hint_windows	تطلب إضافة الطابعة أو إزالتها إذن المسؤول. عند طباعة شيء عليها، يبدأ NoteCraft إن لم يكن قيد التشغيل.
+@id	ui.printer_hint_mac	اختياره من قائمة PDF يفتح NoteCraft إن لم يكن قيد التشغيل.
+@id	ui.printer_hint_linux	تطلب إضافة الطابعة أو إزالتها إذن المسؤول. تضيفها حزم deb وrpm عند تثبيتها. عند طباعة شيء عليها، يبدأ NoteCraft إن لم يكن قيد التشغيل.
+@id	ui.printer_needs_permission	لم يُمنح إذن المسؤول.
+@id	ui.printer_added	Send to NoteCraft جاهز. اطبع عليه من أي برنامج.
+@id	ui.printer_removed	تمت إزالة Send to NoteCraft.

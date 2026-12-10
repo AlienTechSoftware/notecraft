@@ -2111,6 +2111,8 @@ pub struct NoteCraftApp {
     print_folder: Option<crate::send_to::Watcher>,
     print_folder_started: bool,
     prints_waiting: VecDeque<crate::send_to::Arrived>,
+    /// The Send to NoteCraft printer, as Options shows it and adds or removes it.
+    send_to_printer: crate::send_to::Printer,
     open: HashSet<PathBuf>,
     selected: Option<PathBuf>,
     /// The page last open in each section, so going back to a section opens where it was left
@@ -2567,6 +2569,7 @@ impl NoteCraftApp {
             print_folder: None,
             print_folder_started: false,
             prints_waiting: VecDeque::new(),
+            send_to_printer: crate::send_to::Printer::default(),
             nav: NavHistory::default(),
             qat,
             last_ink_change: None,
@@ -6351,6 +6354,14 @@ impl NoteCraftApp {
         if let Some(watcher) = &self.print_folder {
             self.prints_waiting.extend(watcher.arrived());
         }
+        match self.send_to_printer.poll() {
+            Some(crate::send_to::PrinterDone::Added) => self.say(crate::tl_id!("ui.printer_added")),
+            Some(crate::send_to::PrinterDone::Removed) => self.say(crate::tl_id!("ui.printer_removed")),
+            Some(crate::send_to::PrinterDone::Failed(why)) => {
+                self.complain(&crate::i18n::format_message_id("ui.printer_failed", &[("error", &why)]));
+            }
+            None => {}
+        }
         while self.dialog.is_none() {
             let Some(print) = self.prints_waiting.pop_front() else { break };
             log::debug!("print to NoteCraft: taken in {:?}", print.file);
@@ -6554,7 +6565,16 @@ impl NoteCraftApp {
         };
         let folder = crate::send_to::inbox(self.session.settings.path());
         let available = cfg!(all(not(target_arch = "wasm32"), not(target_os = "android")));
-        backstage::SendTo { destination, chosen_place, broken, sections: quick.sections, folder, available }
+        backstage::SendTo {
+            destination,
+            chosen_place,
+            broken,
+            sections: quick.sections,
+            folder,
+            available,
+            printer: self.send_to_printer.state().clone(),
+            printer_kind: crate::send_to::PrinterKind::here(),
+        }
     }
 
     /// Options > Send to NoteCraft (issue #818): where printouts go from now on.
@@ -7709,6 +7729,11 @@ impl NoteCraftApp {
         // every hover frame used to make even Settings wait on notebook storage.
         let options = page == "Options";
         let quick_notes = if options { self.quick_notes_choice() } else { backstage::QuickNotes::default() };
+        if options {
+            let wake = ui.ctx().clone();
+            let inbox = crate::send_to::inbox(self.session.settings.path());
+            self.send_to_printer.look(&inbox, move || wake.request_repaint());
+        }
         let send_to = if options { self.send_to_choice() } else { backstage::SendTo::default() };
         let folder = self.shown(self.session.root());
         let recent = if page == "Open" { self.recent_notebooks() } else { Vec::new() };
@@ -7812,6 +7837,11 @@ impl NoteCraftApp {
                 backstage::Act::SetUiScale(percent) => self.set_ui_scale(percent),
                 backstage::Act::SetQuickNotesSection(section) => self.set_quick_notes_section(section.as_deref()),
                 backstage::Act::SetPrintTo(destination) => self.set_print_to(destination),
+                backstage::Act::SetPrinter(add) => {
+                    let wake = ui.ctx().clone();
+                    let inbox = crate::send_to::inbox(self.session.settings.path());
+                    self.send_to_printer.set(&inbox, add, move || wake.request_repaint());
+                }
                 backstage::Act::SetScratchOut(on) => match self.session.settings.set(SCRATCH_OUT_KEY, if on { "true" } else { "false" }) {
                     Ok(()) => {
                         self.scratch_out = on;
@@ -20245,6 +20275,9 @@ impl NoteCraftApp {
             self.search_popup(ctx);
             self.dialogs(ctx);
             self.import_progress(ctx);
+            // A print still comes in while File is open, and the printer's state comes back.
+            self.take_prints(ctx);
+            self.poll_printouts(ctx);
             self.frame_edges(ctx);
             #[cfg(feature = "voice")]
             self.show_voice(ctx);

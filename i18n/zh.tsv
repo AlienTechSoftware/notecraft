@@ -2334,7 +2334,7 @@
 @id	ui.print_to_notecraft_unavailable	此设备不支持打印到 NoteCraft。
 @id	ui.print_to_notecraft_folder	打印到此文件夹的文档会进入 NoteCraft：{folder}
 @id	ui.open_the_print_folder	打开打印文件夹
-@id	ui.print_to_notecraft_hint	NoteCraft 尚未安装自己的打印机。请在任意程序中打印为 PDF，并将 PDF 保存到此文件夹。
+@id	ui.print_to_notecraft_hint	也可以在任意程序中打印为 PDF，并将 PDF 保存到此文件夹。
 @id	ui.print_to_notecraft_saved	已保存发送到 NoteCraft 的打印输出的位置。
 @id	ui.select_location_in_notecraft	在 NoteCraft 中选择位置
 @id	ui.pick_a_location_in_notecraft_for	为 {title} 选择 NoteCraft 中的位置：
@@ -2343,3 +2343,20 @@
 @id	ui.print_sent_to_notecraft	已将 {title} 发送到 NoteCraft：打印了 {count} 页。
 @id	ui.print_not_sent_to_notecraft	无法将 {title} 发送到 NoteCraft：{error}。文档保存在 {folder}。
 @id	ui.print_to_notecraft_cancelled	{title} 未发送到 NoteCraft。
+@id	ui.printer_looking	正在查找 Send to NoteCraft 打印机...
+@id	ui.printer_installed	Send to NoteCraft 打印机已安装。可从任意程序打印到它。
+@id	ui.printer_missing	Send to NoteCraft 打印机未安装。
+@id	ui.printer_installed_mac	Send to NoteCraft 位于所有程序打印对话框的 PDF 菜单中。
+@id	ui.printer_missing_mac	Send to NoteCraft 不在打印对话框的 PDF 菜单中。
+@id	ui.printer_working	正在设置 Send to NoteCraft...
+@id	ui.printer_failed	无法设置 Send to NoteCraft：{error}
+@id	ui.add_the_printer	添加 Send to NoteCraft 打印机
+@id	ui.remove_the_printer	删除 Send to NoteCraft 打印机
+@id	ui.add_to_the_pdf_menu	将 Send to NoteCraft 添加到 PDF 菜单
+@id	ui.remove_from_the_pdf_menu	从 PDF 菜单删除 Send to NoteCraft
+@id	ui.printer_hint_windows	添加或删除打印机需要管理员权限。打印到它时，如果 NoteCraft 未运行，会自动启动。
+@id	ui.printer_hint_mac	在 PDF 菜单中选择它时，如果 NoteCraft 未运行，会将其打开。
+@id	ui.printer_hint_linux	添加或删除打印机需要管理员权限。deb 和 rpm 软件包在安装时会添加它。打印到它时，如果 NoteCraft 未运行，会自动启动。
+@id	ui.printer_needs_permission	未获得管理员权限。
+@id	ui.printer_added	Send to NoteCraft 已就绪。可从任意程序打印到它。
+@id	ui.printer_removed	已删除 Send to NoteCraft。

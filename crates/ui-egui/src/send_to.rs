@@ -19,6 +19,163 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+/// The printer's name, as the system's printer list and the PDF menu show it.
+pub const PRINTER: &str = "Send to NoteCraft";
+
+// The printer itself is a different thing on each system: one file each, chosen here.
+#[cfg(target_os = "windows")]
+#[path = "send_to.win.rs"]
+mod printer;
+#[cfg(target_os = "macos")]
+#[path = "send_to.mac.rs"]
+mod printer;
+#[cfg(target_os = "linux")]
+#[path = "send_to.lnx.rs"]
+mod printer;
+
+/// Which kind of printer this system has, for what Options says about it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrinterKind {
+    /// No printer can be added here: the web and Android.
+    None,
+    /// A printer in the system's printer list, added with an administrator's permission.
+    Printer,
+    /// An entry in the Print dialog's PDF menu (macOS).
+    PdfMenu,
+}
+
+impl PrinterKind {
+    pub fn here() -> PrinterKind {
+        if cfg!(target_os = "macos") {
+            PrinterKind::PdfMenu
+        } else if cfg!(any(target_os = "windows", target_os = "linux")) {
+            PrinterKind::Printer
+        } else {
+            PrinterKind::None
+        }
+    }
+}
+
+/// Where the Send to NoteCraft printer stands, as Options shows it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum PrinterState {
+    /// Not looked for yet.
+    #[default]
+    Unknown,
+    Looking,
+    Installed,
+    Missing,
+    /// Being added or removed.
+    Working,
+    /// Adding or removing it did not work, and why.
+    Failed(String),
+}
+
+/// What the printer's thread reports.
+enum PrinterNews {
+    Looked(bool),
+    Added(Result<(), String>, bool),
+    Removed(Result<(), String>, bool),
+}
+
+/// What became of adding or removing the printer, for the window to say.
+pub(crate) enum PrinterDone {
+    Added,
+    Removed,
+    Failed(String),
+}
+
+/// The Send to NoteCraft printer: looked for, added and removed on a thread of its own, since
+/// each can wait on the spooler or on the person answering a permission prompt.
+#[derive(Default)]
+pub(crate) struct Printer {
+    state: PrinterState,
+    news: Option<std::sync::mpsc::Receiver<PrinterNews>>,
+}
+
+impl Printer {
+    pub(crate) fn state(&self) -> &PrinterState {
+        &self.state
+    }
+
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+    fn start(&mut self, inbox: &Path, wake: impl Fn() + Send + 'static, work: fn(&Path) -> PrinterNews, state: PrinterState) {
+        let (tell, news) = std::sync::mpsc::channel();
+        let inbox = inbox.to_path_buf();
+        let spawned = std::thread::Builder::new().name("notecraft-send-to-printer".into()).spawn(move || {
+            let _ = tell.send(work(&inbox));
+            wake();
+        });
+        if spawned.is_ok() {
+            self.state = state;
+            self.news = Some(news);
+        }
+    }
+
+    /// Looks for the printer once.
+    pub(crate) fn look(&mut self, inbox: &Path, wake: impl Fn() + Send + 'static) {
+        if self.state != PrinterState::Unknown {
+            return;
+        }
+        #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+        self.start(inbox, wake, |inbox| PrinterNews::Looked(printer::installed(inbox)), PrinterState::Looking);
+        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+        {
+            let _ = (inbox, wake);
+            self.state = PrinterState::Missing;
+        }
+    }
+
+    /// Adds the printer, or with `add` false takes it away.
+    pub(crate) fn set(&mut self, inbox: &Path, add: bool, wake: impl Fn() + Send + 'static) {
+        if matches!(self.state, PrinterState::Working | PrinterState::Looking) {
+            return;
+        }
+        #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+        {
+            let work: fn(&Path) -> PrinterNews = if add {
+                |inbox| {
+                    let done = printer::add(inbox);
+                    PrinterNews::Added(done, printer::installed(inbox))
+                }
+            } else {
+                |inbox| {
+                    let done = printer::remove(inbox);
+                    PrinterNews::Removed(done, printer::installed(inbox))
+                }
+            };
+            self.start(inbox, wake, work, PrinterState::Working);
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+        let _ = (inbox, add, wake);
+    }
+
+    /// Takes in what the thread found. `Some` when adding or removing it has finished.
+    pub(crate) fn poll(&mut self) -> Option<PrinterDone> {
+        let news = self.news.as_ref()?.try_recv().ok()?;
+        self.news = None;
+        let there = |there: bool| if there { PrinterState::Installed } else { PrinterState::Missing };
+        match news {
+            PrinterNews::Looked(found) => {
+                self.state = there(found);
+                None
+            }
+            PrinterNews::Added(Ok(()), found) => {
+                self.state = there(found);
+                Some(PrinterDone::Added)
+            }
+            PrinterNews::Removed(Ok(()), found) => {
+                self.state = there(found);
+                Some(PrinterDone::Removed)
+            }
+            PrinterNews::Added(Err(why), _) | PrinterNews::Removed(Err(why), _) => {
+                self.state = PrinterState::Failed(why.clone());
+                Some(PrinterDone::Failed(why))
+            }
+        }
+    }
+}
+
 /// The settings key for where printouts go.
 pub(crate) const SETTING: &str = "print_to_notecraft";
 

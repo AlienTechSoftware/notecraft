@@ -33,6 +33,20 @@ contents:
     dst: /usr/share/icons/hicolor/256x256/apps/com.alientechsoftware.notecraft.png
   - src: ${STAGE}/usr/share/icons/hicolor/512x512/apps/com.alientechsoftware.notecraft.png
     dst: /usr/share/icons/hicolor/512x512/apps/com.alientechsoftware.notecraft.png
+  # Send to NoteCraft (issue #818): the printer's CUPS backend runs as root (mode 0700) and hands
+  # each print to the person who printed it.
+  - src: ${STAGE}/usr/lib/cups/backend/notecraft
+    dst: /usr/lib/cups/backend/notecraft
+    file_info: { mode: 0700 }
+  - src: ${STAGE}/usr/lib/notecraft/notecraft-print-deliver
+    dst: /usr/lib/notecraft/notecraft-print-deliver
+    file_info: { mode: 0755 }
+  - src: ${STAGE}/usr/share/notecraft/cups/send-to-notecraft.ppd
+    dst: /usr/share/notecraft/cups/send-to-notecraft.ppd
+  - src: ${STAGE}/usr/lib/systemd/user/notecraft-print.path
+    dst: /usr/lib/systemd/user/notecraft-print.path
+  - src: ${STAGE}/usr/lib/systemd/user/notecraft-print.service
+    dst: /usr/lib/systemd/user/notecraft-print.service
   - src: ${STAGE}/usr/share/doc/notecraft/LICENSE-MIT
     dst: /usr/share/doc/notecraft/LICENSE-MIT
   - src: ${STAGE}/usr/share/doc/notecraft/LICENSE-APACHE
@@ -48,6 +62,9 @@ contents:
   - src: ${STAGE}/usr/share/notecraft/voice/
     dst: /usr/share/notecraft/voice/
     type: tree
+scripts:
+  postinstall: ${WORK}/scripts/add-printer.sh
+  preremove: ${WORK}/scripts/remove-printer.sh
 overrides:
   deb:
     depends:
