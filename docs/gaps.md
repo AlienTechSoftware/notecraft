@@ -152,6 +152,13 @@ browser build has not been tried on a physical phone.
   block, and written back to the page's own format. But a page whose markup the writer cannot
   reproduce exactly is opened read-only rather than risking it, and a table, a picture or a
   horizontal rule cannot be edited in place: only the blocks around it.
+- **Text is smoothed in grey, not ClearType.** egui anti-aliases text in one shade, where
+  Windows' own text uses the screen's red, green and blue sub-pixels, so NoteCraft's text looks
+  a little softer than other Windows apps' at 100% scaling. The interface's Latin text is drawn
+  in Ubuntu Regular rather than egui's Ubuntu Light (issue #841), and with a Chinese interface on
+  Windows, Chinese is drawn in Microsoft YaHei when it is installed. Off-screen pictures show
+  heavier strokes; that this narrows the gap on a real Windows 10 screen at 100% scaling is
+  expected but not yet checked. Closing it needs sub-pixel text in egui itself.
 - **No bold or italic font.** egui bundles none; the preview uses colour and slant for emphasis.
   A bundled font family is the fix and needs a licence check.
 - **Installed font selection is in progress.** The desktop font catalog can discover and load
