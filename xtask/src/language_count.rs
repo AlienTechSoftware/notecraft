@@ -1,4 +1,4 @@
-//! The Welcome notebook ships one folder per interface language (`10-en` to `24-pl`) in both
+//! The Welcome notebook ships one folder per interface language (`10-en` to `25-pt`) in both
 //! editions. The release packaging checks that count in scripts that run without the repository
 //! (on a build machine, inside an APK check, in the installer), so each one states the number
 //! itself. This gate keeps every stated number equal to the folders in `docs/demo/DemoNotebook`,
@@ -88,7 +88,7 @@ fn languages(root: &Path) -> Result<(usize, u8), String> {
     Ok((html.len(), *last))
 }
 
-/// The number of a language folder such as `24-pl`; `00-start` and other folders are not languages.
+/// The number of a language folder such as `25-pt`; `00-start` and other folders are not languages.
 fn language_number(name: &str) -> Option<u8> {
     let (number, language) = name.split_once('-')?;
     let valid = number.len() == 2 && language.len() == 2 && language.bytes().all(|b| b.is_ascii_lowercase());
@@ -132,28 +132,28 @@ mod tests {
 
     #[test]
     fn language_numbers_skip_the_start_section() {
-        assert_eq!(language_number("24-pl"), Some(24));
+        assert_eq!(language_number("25-pt"), Some(25));
         assert_eq!(language_number("10-en"), Some(10));
         assert_eq!(language_number("00-start"), None);
         assert_eq!(language_number("05-xx"), None);
         assert_eq!(language_number("_node.toml"), None);
-        assert_eq!(language_number("24-PL"), None);
+        assert_eq!(language_number("25-PT"), None);
     }
 
     #[test]
     fn a_check_left_at_the_old_count_is_reported() {
         let stale = r#"assert len(languages) == 14, f"... expected 14: {sorted(languages)}""#;
         let needles = ["len(languages) == {n},", "expected {n}:"];
-        assert_eq!(site_problems("android/test.sh", stale, &needles, 15, 24).len(), 2);
-        let current = stale.replace("14", "15");
-        assert!(site_problems("android/test.sh", &current, &needles, 15, 24).is_empty());
+        assert_eq!(site_problems("android/test.sh", stale, &needles, 16, 25).len(), 2);
+        let current = stale.replace("14", "16");
+        assert!(site_problems("android/test.sh", &current, &needles, 16, 25).is_empty());
     }
 
     #[test]
     fn the_last_folder_number_is_checked() {
-        let text = "matches!(number.parse::<u8>(), Ok(10..=24))";
-        assert!(site_problems("lib.rs", text, &["Ok(10..={last})"], 15, 24).is_empty());
-        assert_eq!(site_problems("lib.rs", text, &["Ok(10..={last})"], 16, 25).len(), 1);
+        let text = "matches!(number.parse::<u8>(), Ok(10..=25))";
+        assert!(site_problems("lib.rs", text, &["Ok(10..={last})"], 16, 25).is_empty());
+        assert_eq!(site_problems("lib.rs", text, &["Ok(10..={last})"], 17, 26).len(), 1);
     }
 
     #[test]
