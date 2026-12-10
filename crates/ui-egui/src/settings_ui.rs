@@ -190,11 +190,15 @@ fn switch_row(ui: &mut Ui, on: &mut bool, label: &str, description: Option<&str>
     let word = if *on { crate::tl_id!("ui.switch_on") } else { crate::tl_id!("ui.switch_off") };
     let word_galley = ui.painter().layout_no_wrap(word.to_string(), egui::FontId::proportional(13.0), if *on { t.text } else { t.muted });
     let trailing = TRACK.x + 8.0 + word_galley.size().x.max(24.0);
-    let lead_w = (width - 2.0 * PAD_X - indent - GAP - trailing).max(80.0);
+    let content_w = width - 2.0 * PAD_X;
+    let lead_w = content_w - indent - GAP - trailing;
+    let stacked = lead_w < LEAD_MIN;
+    let lead_w = if stacked { (content_w - indent).max(1.0) } else { lead_w };
     let label_galley = ui.painter().layout(label.to_string(), egui::FontId::proportional(13.5), t.text, lead_w);
     let desc_galley = description.map(|d| ui.painter().layout(d.to_string(), egui::FontId::proportional(12.0), t.muted, lead_w));
     let words_h = label_galley.size().y + desc_galley.as_ref().map_or(0.0, |g| 2.0 + g.size().y);
-    let height = words_h.max(TRACK.y) + 2.0 * PAD_Y;
+    let control_h = TRACK.y.max(word_galley.size().y);
+    let height = if stacked { words_h + 6.0 + control_h } else { words_h.max(control_h) } + 2.0 * PAD_Y;
     let (rect, mut response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
     if response.clicked() {
         *on = !*on;
@@ -208,14 +212,15 @@ fn switch_row(ui: &mut Ui, on: &mut bool, label: &str, description: Option<&str>
         painter.rect_filled(rect.shrink(1.0), 4.0, t.row_hover);
     }
     let x = rect.min.x + PAD_X + indent;
-    let top = rect.center().y - words_h / 2.0;
+    let top = if stacked { rect.min.y + PAD_Y } else { rect.center().y - words_h / 2.0 };
     let label_h = label_galley.size().y;
     painter.galley(egui::pos2(x, top), label_galley, t.text);
     if let Some(g) = desc_galley {
         painter.galley(egui::pos2(x, top + label_h + 2.0), g, t.muted);
     }
-    // The track at the trailing edge, the word just before it.
-    let track = egui::Rect::from_min_size(egui::pos2(rect.max.x - PAD_X - TRACK.x, rect.center().y - TRACK.y / 2.0), TRACK);
+    // Keep the control at the trailing edge, below the words in a narrow card.
+    let control_y = if stacked { top + words_h + 6.0 + control_h / 2.0 } else { rect.center().y };
+    let track = egui::Rect::from_min_size(egui::pos2(rect.max.x - PAD_X - TRACK.x, control_y - TRACK.y / 2.0), TRACK);
     let knob_r = TRACK.y / 2.0 - 3.0;
     let shown = ui.ctx().animate_bool(response.id, *on);
     if *on {
@@ -226,7 +231,7 @@ fn switch_row(ui: &mut Ui, on: &mut bool, label: &str, description: Option<&str>
     }
     let knob_x = egui::lerp((track.min.x + TRACK.y / 2.0)..=(track.max.x - TRACK.y / 2.0), shown);
     painter.circle_filled(egui::pos2(knob_x, track.center().y), knob_r, if *on { t.band_text } else { t.muted });
-    painter.galley(egui::pos2(track.min.x - 8.0 - word_galley.size().x, rect.center().y - word_galley.size().y / 2.0), word_galley, t.text);
+    painter.galley(egui::pos2(track.min.x - 8.0 - word_galley.size().x, control_y - word_galley.size().y / 2.0), word_galley, t.text);
     if response.has_focus() {
         painter.rect_stroke(track.expand(3.0), TRACK.y / 2.0 + 3.0, egui::Stroke::new(2.0, t.accent), egui::StrokeKind::Outside);
     }
@@ -323,6 +328,37 @@ mod tests {
             let edge = crate::theme::contrast(t.muted, t.editor);
             assert!(edge >= 3.0, "{theme:?}: a field's outline is {edge:.2}:1");
         }
+    }
+
+    #[test]
+    fn an_indented_switch_stacks_at_the_leading_width_threshold() {
+        let t = crate::theme::Theme::DEFAULT.tokens();
+        let label = "Outline new boxes";
+        let measure = |width| {
+            let ctx = egui::Context::default();
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::top_down(Align::Min), |ui| {
+                    ui.set_width(width);
+                    switch_row(ui, &mut false, label, Some("A border around each box."), GAP, &t);
+                });
+            });
+            out.textures_delta.clear();
+            let text = |content: &str| {
+                out.shapes
+                    .iter()
+                    .find_map(|s| match &s.shape {
+                        egui::Shape::Text(shape) if shape.galley.job.text == content => Some((shape.pos.y, shape.pos.y + shape.galley.size().y)),
+                        _ => None,
+                    })
+                    .expect("text was painted")
+            };
+            (text(label), text("A border around each box."), text(&crate::tl_id!("ui.switch_off")))
+        };
+        let (_, description, off) = measure(300.0);
+        assert!(off.0 > description.1, "the control goes below the description");
+        let (heading, _, off) = measure(450.0);
+        assert!(off.0 < heading.1, "the control stays beside the words in a wider card");
     }
 
     #[test]
