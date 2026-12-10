@@ -1,0 +1,50 @@
+name: Moderation trial
+
+# Report suspicious new/edited posts in Actions only. No models or moderation API calls.
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  pattern-check:
+    name: Report suspicious commands (log only)
+    if: >-
+      github.event.sender.type != 'Bot' &&
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association || github.event.issue.author_association)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Check the post without printing its contents
+        shell: bash
+        run: |
+          set -euo pipefail
+          content=$(jq -er '
+            if .comment != null then (.comment.body // "")
+            else [(.issue.title // ""), (.issue.body // "")] | join("\n")
+            end
+          ' "$GITHUB_EVENT_PATH")
+          if rule=$(printf '%s\n' "$content" | bash .github/scripts/moderation-check.sh); then
+            [[ "$rule" =~ ^[a-z0-9-]+$ ]]
+            number=$(jq -er '.issue.number' "$GITHUB_EVENT_PATH")
+            comment=$(jq -r '.comment.id // empty' "$GITHUB_EVENT_PATH")
+            [[ "$number" =~ ^[0-9]+$ && "$comment" =~ ^[0-9]*$ ]]
+            link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/issues/$number"
+            if [[ -n "$comment" ]]; then
+              link="$link#issuecomment-$comment"
+            fi
+            printf '::notice title=Review suspicious post::%s (%s)\n' "$link" "$rule"
+          else
+            status=$?
+            if [[ "$status" -ne 1 ]]; then
+              exit "$status"
+            fi
+          fi
