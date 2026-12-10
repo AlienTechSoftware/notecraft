@@ -1696,6 +1696,81 @@ fn a_line_looks_the_same_when_the_caret_arrives() {
     assert!(h.state().body().unwrap_or_default().contains("#important "), "and the file still has the tag");
 }
 
+/// Issue #846: lines of Hindi and English pasted from OneNote, each ending in a tab, are
+/// paragraphs, and moving the caret through them changes neither the colour of the line it
+/// lands in nor the place of the lines below.
+#[test]
+fn a_line_keeps_its_colour_and_the_lines_below_stay_put_when_the_caret_arrives() {
+    let _pixels = support::gui::pixel_test();
+    let lines = ["आज की बैठक Meeting notes", "हमें यह काम पूरा करना है before Friday", "प्रोजेक्ट की स्थिति: on track", "अगले कदम next steps"];
+    let (_t, mut app, s) = sample_app("ui-caret-line-846");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    pump(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end");
+    pump(&mut h);
+    let pasted: String = lines.iter().map(|l| format!("{l}\t\n")).collect();
+    ask(&mut h, "ui.paste", json!({"text": pasted})).expect("paste");
+    settle(&mut h);
+    let caret_text = |h: &mut Harness<'_, NoteCraftApp>| -> String {
+        ask(h, "ui.inspect", json!({})).expect("inspect").pointer("/page/caret/text").and_then(Value::as_str).unwrap_or_default().to_string()
+    };
+    assert_eq!(caret_text(&mut h), lines[3], "the caret is in the last pasted line, a paragraph of its own");
+
+    // The darkest grey on the page inside `rect`: the words' ink, leaving out the caret and
+    // anything else in the accent colour.
+    let darkest = |h: &mut Harness<'_, NoteCraftApp>, rect: egui::Rect| -> u8 {
+        let scale = h.ctx.pixels_per_point();
+        let image = support::gui::render(h).expect("render");
+        let (x0, y0) = ((rect.min.x * scale) as u32, (rect.min.y * scale) as u32);
+        let (x1, y1) = (((rect.max.x * scale) as u32).min(image.width()), ((rect.max.y * scale) as u32).min(image.height()));
+        let mut least = 255;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let [r, g, b, _] = image.get_pixel(x, y).0;
+                let (lo, hi) = (r.min(g).min(b), r.max(g).max(b));
+                if hi - lo < 30 {
+                    least = least.min(lo);
+                }
+            }
+        }
+        least
+    };
+    let below = |h: &mut Harness<'_, NoteCraftApp>| h.get_by_label(lines[2]).rect();
+
+    // The caret in the last line: the second line and the third are both finished lines.
+    let third_before = below(&mut h);
+    let second_finished = h.get_by_label(lines[1]).rect();
+    let ink_finished = darkest(&mut h, second_finished);
+
+    // Up two lines, into the second: it is written in now, and the third is still below it.
+    for _ in 0..2 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowUp"})).expect("up");
+        pump(&mut h);
+    }
+    settle(&mut h);
+    assert_eq!(caret_text(&mut h), lines[1], "the caret moved up into the second line");
+    let third_after = below(&mut h);
+    assert!(
+        (third_after.min.y - third_before.min.y).abs() < 0.5,
+        "the line below does not move when the caret arrives above it: {:?} then {:?}",
+        third_before,
+        third_after
+    );
+    let editing = h
+        .get_all_by_role(egui::accesskit::Role::TextInput)
+        .find(|node| node.value().as_deref() == Some(lines[1]))
+        .expect("the second line is being written in")
+        .rect();
+    let ink_editing = darkest(&mut h, editing);
+    assert!(
+        ink_finished.abs_diff(ink_editing) <= 12,
+        "the line is as dark written in as finished: darkest {ink_finished} finished, {ink_editing} with the caret in it"
+    );
+}
+
 /// A page arranged in containers opens that way, and the arrangement is the page's own.
 #[test]
 fn a_page_opens_in_the_boxes_it_was_arranged_in() {

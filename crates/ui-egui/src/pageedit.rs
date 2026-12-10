@@ -302,7 +302,7 @@ fn char_at_spans(
     let spans = preview::tagged(spans).map(|(_, stripped)| stripped).unwrap_or_else(|| spans.to_vec());
     let edit = InlineEdit::from_spans(&spans);
     let text = edit.text().to_owned();
-    let colour = if strong { t.strong } else { t.text };
+    let colour = if strong { t.strong } else { ui.style().visuals.text_color() };
     let mut job = preview::edit_job(ui, edit.spans(), size, colour, t, page, width.max(1.0));
     pagetext::floor_lines(ui.ctx(), &mut job, crate::bidi::current_floor());
     char_at_laid(ui, job, &text, offset)
@@ -2843,7 +2843,9 @@ pub fn show_blocks(
             // source look.
             let rich = spans_of(&block).is_some();
             let mut live = inline.clone();
-            let colour = if strong { t.strong } else { t.text };
+            // The colour the finished block is drawn in (preview.rs), so a line does not darken
+            // when the caret arrives (issue #846).
+            let colour = if strong { t.strong } else { ui.style().visuals.text_color() };
             let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| {
                 let mut job = if rich {
                     live.parse(text.as_str());
@@ -3323,6 +3325,11 @@ pub fn show_blocks(
             }
             note_stamp(ui, blocks, i, top);
             frame_block(ui, top, outlined, t, zoom);
+            // The room the finished block leaves below its words (preview.rs), so the lines
+            // under it do not move up when the caret arrives (issue #846).
+            if matches!(block, Block::Paragraph(..) | Block::Quote(..) | Block::Code { .. } | Block::MathBlock(..)) {
+                ui.add_space(4.0 * zoom);
+            }
             paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
         } else {
             // A finished block. Clicking it puts the caret in it, under the pointer, and a
@@ -4070,7 +4077,7 @@ pub struct Wrote {
 pub fn write_rtl(ui: &mut Ui, c: &mut Caret, size: f32, t: &Tokens, id: egui::Id, page: Option<notecraft_model::Dir>) -> Wrote {
     let width = ui.available_width().max(32.0);
     let inline = c.inline.clone().unwrap_or_default();
-    let job = preview::edit_job(ui, inline.spans(), size, t.text, t, page, width);
+    let job = preview::edit_job(ui, inline.spans(), size, ui.style().visuals.text_color(), t, page, width);
     let pieces = job.sections.into_iter().map(|section| (section.byte_range.start.0..section.byte_range.end.0, section.format)).collect::<Vec<_>>();
     let (drawn, used) = crate::bidi::runs(ui, &c.text, &pieces, size, width, page);
     // The block's own id, the same one the egui text box uses for a line without
@@ -4733,7 +4740,7 @@ pub(crate) fn mixed_text_char_under(
         let byte = crate::bidi::hit(&text, offset, size, width, page);
         text.get(..byte).unwrap_or(&text).chars().count()
     } else {
-        let colour = if strong { t.strong } else { t.text };
+        let colour = if strong { t.strong } else { ui.style().visuals.text_color() };
         let mut job = preview::job(ui, &visible, size, colour, t, page);
         job.wrap.max_width = width;
         pagetext::floor_lines(ui.ctx(), &mut job, crate::bidi::current_floor());
