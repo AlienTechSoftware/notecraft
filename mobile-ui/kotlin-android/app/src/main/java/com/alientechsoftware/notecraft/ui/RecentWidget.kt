@@ -110,8 +110,9 @@ class RecentWidgetService : RemoteViewsService() {
 
         override fun getViewTypeCount() = 1
 
-        override fun getItemId(position: Int) = pages.getOrNull(position)?.path?.hashCode()?.toLong() ?: position.toLong()
+        // By place in the list: two paths can share a hash, and a row's id must be its own.
+        override fun getItemId(position: Int) = position.toLong()
 
-        override fun hasStableIds() = true
+        override fun hasStableIds() = false
     }
 }
