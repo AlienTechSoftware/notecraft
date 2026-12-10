@@ -1,0 +1,80 @@
+# Hides issue and pull request comments that ask readers to download and run code, like the
+# malware "fixes" posted on issues #835 and #841. Two checks run side by side:
+#
+# - pattern check: .github/scripts/moderation-check.sh, a fixed list of command shapes. It
+#   sees new and edited comments and issues, needs no model, and is tested in CI
+#   (.github/scripts/test-moderation-check.sh).
+# - AI moderator: github/ai-moderator with the built-in spam and link-spam prompts and our own
+#   prompt (.github/prompts/run-this-command.prompt.yml), on GitHub Models. It reads for intent,
+#   so it can catch a shape the patterns do not know. Its AI-generated-text detection is off:
+#   it would label contributors who write with an assistant. The action only reads new issues
+#   and comments, not edits, and the repository was archived on 2026-09-09, so it is pinned to
+#   its last release and gets no updates.
+#
+# Maintainers, collaborators and bots are not checked. Hidden comments can be shown again from
+# the comment's menu.
+name: Moderation
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+
+permissions: {}
+
+jobs:
+  pattern-check:
+    name: pattern check
+    if: >-
+      github.event.sender.type != 'Bot' &&
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association || github.event.issue.author_association)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Hide a comment that asks readers to download and run code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event_name == 'issues' && github.event.issue.title || '' }}
+          BODY: ${{ github.event.comment.body || github.event.issue.body }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+          COMMENT_NODE: ${{ github.event.comment.node_id }}
+        run: bash .github/scripts/moderation-hide.sh
+
+  ai-moderator:
+    name: AI moderator
+    if: >-
+      (github.event.action == 'opened' || github.event.action == 'created') &&
+      github.event.sender.type != 'Bot' &&
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association || github.event.issue.author_association)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      models: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/prompts
+          persist-credentials: false
+      - uses: github/ai-moderator@81159c370785e295c97461ade67d7c33576e9319 # v1.1.4, archived 2026-09-09
+        with:
+          token: ${{ github.token }}
+          spam-label: spam
+          minimize-detected-comments: true
+          enable-spam-detection: true
+          enable-link-spam-detection: true
+          enable-ai-detection: false
+          custom-prompt-path: .github/prompts/run-this-command.prompt.yml
