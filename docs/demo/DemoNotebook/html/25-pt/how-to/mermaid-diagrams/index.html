@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Diagramas Mermaid</title>
+<meta name="notecraft:id" content="653cfa6b9e886d19b7f5">
+<meta name="notecraft:order" content="82">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>Escreva um diagrama como texto Mermaid em um bloco cercado. O NoteCraft desenha o bloco na página no tema atual; abra a origem da página com <b>&lt; &gt;</b> para editar o texto.</p>
+<h2>Fluxograma</h2>
+<pre class="diagram">flowchart TD
+  Start[Escrever uma nota] --&gt; Save{Salvo?}
+  Save --&gt;|sim| Ready[Continuar]
+  Save --&gt;|ainda não| Wait[Pausar um instante]
+  Wait --&gt; Save</pre>
+<h2>Sequência</h2>
+<pre class="diagram">sequenceDiagram
+  Writer-&gt;&gt;Page: Digitar uma linha
+  Page-&gt;&gt;Files: Salvar a página
+  Files--&gt;&gt;Page: Salvo
+  Page--&gt;&gt;Writer: Continuar escrevendo</pre>
+<h2>Mapa mental</h2>
+<pre class="diagram">mindmap
+  root((Um caderno))
+    Páginas
+      Palavras
+      Equações
+    Desenhos
+      Formas
+      Tinta
+    Arquivos
+      Imagens
+      Anexos</pre>
+<h2>Diagrama de estados</h2>
+<pre class="diagram">stateDiagram-v2
+  [*] --&gt; Pronto
+  Pronto --&gt; Editando: digitar
+  Editando --&gt; Salvo: pausa
+  Salvo --&gt; Editando: digitar de novo
+  Salvo --&gt; [*]</pre>
+<h2>Gráfico de pizza</h2>
+<pre class="diagram">pie title Páginas neste guia
+  &quot;Escrita&quot; : 4
+  &quot;Desenho&quot; : 2
+  &quot;Arquivos&quot; : 2</pre>
+<p>Cada bloco é um diagrama próprio. O texto fica no arquivo da página, então pode ser alterado ou copiado sem um editor de imagens.</p>
+<p>A seguir: <a href="../charts-vega-d3/">Gráficos, Vega e D3</a>.</p>
+<p><i>Esta página foi traduzida por um modelo de inteligência artificial. Correções são bem-vindas.</i></p>
+</body>
+</html>
