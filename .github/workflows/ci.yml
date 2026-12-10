@@ -353,6 +353,8 @@ jobs:
         run: cargo xtask text
       - name: Demo check
         run: cargo xtask demo-check
+      - name: Welcome notebook language count in release checks
+        run: cargo xtask language-count
       - name: Test nightly version selection
         run: bash .github/scripts/test-nightly-version.sh
 

@@ -1,5 +1,5 @@
 //! Every built-in page template and category has a translated label in every language NoteCraft
-//! ships: the 14 languages plus the two pseudo-locales used for testing. A template with no
+//! ships: the 15 languages plus the two pseudo-locales used for testing. A template with no
 //! translation would show English in the Templates pane, so this is checked against the real
 //! catalog files and the real template list.
 
