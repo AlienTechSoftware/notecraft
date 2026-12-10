@@ -39,6 +39,8 @@ pub mod fonts {
     pub const HEBREW: &[u8] = include_bytes!("../../../assets/fonts/NotoSansHebrew.ttf");
     /// Noto Sans Devanagari, variable width and weight, 630 KB: Hindi, Marathi, Nepali, Sanskrit.
     pub const DEVANAGARI: &[u8] = include_bytes!("../../../assets/fonts/NotoSansDevanagari.ttf");
+    /// Noto Sans Georgian, variable width and weight, 230 KB: Georgian (Mkhedruli and Mtavruli).
+    pub const GEORGIAN: &[u8] = include_bytes!("../../../assets/fonts/NotoSansGeorgian.ttf");
     /// Noto Sans CJK SC, Regular, 16 MB: Chinese, Japanese and Korean, with Simplified Chinese
     /// forms where the scripts share a character.
     pub const CJK: &[u8] = include_bytes!("../../../assets/fonts/NotoSansCJKsc-Regular.otf");
@@ -51,8 +53,13 @@ pub mod fonts {
     pub const EMOJI_MONO: &[u8] = include_bytes!("../../../assets/fonts/NotoEmoji.ttf");
 
     /// All of them, in fallback order, each with the name the window registers it under.
-    pub const ALL: [(&str, &[u8]); 4] =
-        [("noto-naskh-arabic", ARABIC), ("noto-sans-hebrew", HEBREW), ("noto-sans-devanagari", DEVANAGARI), ("noto-sans-cjk-sc", CJK)];
+    pub const ALL: [(&str, &[u8]); 5] = [
+        ("noto-naskh-arabic", ARABIC),
+        ("noto-sans-hebrew", HEBREW),
+        ("noto-sans-devanagari", DEVANAGARI),
+        ("noto-sans-georgian", GEORGIAN),
+        ("noto-sans-cjk-sc", CJK),
+    ];
 }
 
 /// The KaTeX maths faces, the glyphs equations are drawn with (SIL Open Font License 1.1, text in
@@ -84,7 +91,7 @@ pub mod katex {
     ];
 }
 
-use fonts::{ARABIC, CJK, DEVANAGARI, HEBREW};
+use fonts::{ARABIC, CJK, DEVANAGARI, GEORGIAN, HEBREW};
 
 /// No brush: the spike cares about where things are, not what colour they are.
 type Brush = [u8; 0];
@@ -116,7 +123,7 @@ impl Text {
         let registered = fonts.collection.register_fonts(blob, None);
         let family = registered.first().and_then(|(id, _)| fonts.collection.family_name(*id)).unwrap_or("Noto Naskh Arabic").to_string();
         let mut fallbacks = Vec::new();
-        for bytes in [HEBREW, DEVANAGARI, CJK] {
+        for bytes in [HEBREW, DEVANAGARI, GEORGIAN, CJK] {
             let blob = Blob::new(Arc::new(bytes) as Arc<dyn AsRef<[u8]> + Send + Sync>);
             let registered = fonts.collection.register_fonts(blob, None);
             if let Some(name) = registered.first().and_then(|(id, _)| fonts.collection.family_name(*id)) {
@@ -341,8 +348,9 @@ mod tests {
     fn the_bundled_faces_register_and_cover_their_scripts() {
         let mut t = Text::new();
         assert!(!t.family().is_empty(), "the face registered under a name");
-        assert_eq!(t.fallbacks.len(), 3, "Hebrew, Devanagari and CJK registered: {:?}", t.fallbacks);
-        for word in ["Hello", "مرحبا", "שלום", "नमस्ते", "你好", "こんにちは", "안녕하세요"] {
+        assert_eq!(t.fallbacks.len(), 4, "Hebrew, Devanagari, Georgian and CJK registered: {:?}", t.fallbacks);
+        for word in ["Hello", "مرحبا", "שלום", "नमस्ते", "გამარჯობა", "你好", "こんにちは", "안녕하세요"]
+        {
             let layout = t.layout(word, 16.0, None);
             assert!(layout.width() > 0.0, "{word} has glyphs");
             // A face that lacks the script gives notdef boxes, which parley still advances;
@@ -350,6 +358,20 @@ mod tests {
             // character, and shaped Devanagari or joined Arabic never is.
             let glyphs: usize = layout.lines().flat_map(|l| l.runs()).map(|r| r.len()).sum();
             assert!(glyphs > 0, "{word}: no glyphs at all");
+            if word == "გამარჯობა" {
+                let mut seen = 0;
+                for line in layout.lines() {
+                    for run in line.runs() {
+                        for cluster in run.clusters() {
+                            for glyph in cluster.glyphs() {
+                                assert_ne!(glyph.id, 0, "Georgian must not render a missing glyph");
+                                seen += 1;
+                            }
+                        }
+                    }
+                }
+                assert!(seen > 0, "Georgian must produce at least one glyph");
+            }
         }
         let hebrew = t.layout("שלום", 16.0, None);
         assert!(runs(&hebrew).iter().all(|r| r.rtl), "Hebrew is laid out right to left");

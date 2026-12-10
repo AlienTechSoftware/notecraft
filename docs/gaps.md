@@ -197,10 +197,10 @@ browser build has not been tried on a physical phone.
   still has limits on clicking links inside table cells and mixed-direction lines. Typed
   web addresses become links when a space or newline ends them in a paragraph, heading,
   list item or quote. This automatic linking is unavailable for table cells and pasted text.
-- **One weight per bundled script.** Arabic, Hebrew, Devanagari, Chinese, Japanese and
-  Korean draw from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
+- **One weight per bundled script.** Arabic, Hebrew, Devanagari, Georgian, Chinese, Japanese
+  and Korean draw from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
   one weight each and with Simplified Chinese forms for characters the CJK scripts share; a
-  Japanese or Korean reader may see a few unfamiliar shapes. Scripts outside these six still
+  Japanese or Korean reader may see a few unfamiliar shapes. Scripts outside these seven still
   draw as boxes.
 - **The Welcome notebook is in sixteen languages, and fifteen are machine translated.**
   `docs/demo/DemoNotebook`, built by `cargo xtask demo` and carried inside the app, appears in an
