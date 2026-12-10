@@ -9,7 +9,8 @@
 //! - `{"shot": "/abs/out.png"}` saves the window as a PNG;
 //! - `{"steps": n}` runs more frames, `{"wait": ms}` keeps running frames for a while;
 //! - options, anywhere before the first other line: `{"width": 1440, "height": 900,
-//!   "scale": 2.0, "empty": true, "theme": "dark-green", "notebook": "docs/demo/DemoNotebook"}`.
+//!   "scale": 2.0, "empty": true, "theme": "dark-green", "notebook": "docs/demo/DemoNotebook",
+//!   "language": "zh"}`. `language` is the interface language, as File > Options saves it.
 //!   The window opens on the sample notebooks unless `empty` is true; `notebook` copies that
 //!   notebook folder into the window's own temporary notebooks folder as well (the original
 //!   is never touched). Paths are redacted (`<notebooks>/...`).
@@ -102,6 +103,9 @@ fn main() {
     // profile, so mark it seen as the UI tests do, or the welcome dialog covers every picture.
     let settings = Settings::at(dir.path().join("settings.toml"));
     settings.set("privacy_welcome_seen", "true").expect("screenshot settings");
+    if let Some(language) = opt("language").and_then(|v| v.as_str().map(str::to_string)) {
+        settings.set("ui_language", &language).expect("screenshot language");
+    }
     let mut session = Session::new(&notebooks, settings).expect("session");
     if !empty {
         create_sample(&mut session, Some(LOGO_PNG)).expect("sample notebooks");
