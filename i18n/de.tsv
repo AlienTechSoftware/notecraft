@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	Gespeichert in {name}
 @id	ui.cloud_notebooks_info	Ein Notizbuch in einem Cloud-Ordner (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wird von der App des jeweiligen Anbieters synchronisiert. NoteCraft selbst lädt nie etwas hoch.
 @id	ui.new_notebook_goes_in_folder	Das Notizbuch wird in {folder} erstellt.
+@id	ui.linked_folders	Ordner aus anderen Apps
+@id	ui.linked_folders_explainer	Verknüpfen Sie einen Ordner, den eine App wie Google Drive in der Ordnerauswahl von Android freigibt. NoteCraft behält eine Kopie auf diesem Gerät und überträgt Änderungen beim Synchronisieren in beide Richtungen. NoteCraft meldet sich nicht bei der App an; die App lädt die Dateien hoch. Eine App, die nicht in der Auswahl erscheint, kann keine Ordner freigeben: Verwenden Sie ihre eigene Synchronisierung oder kopieren Sie das Notizbuch auf dieses Gerät.
+@id	ui.link_a_folder	Ordner verknüpfen
+@id	ui.sync_now	Jetzt synchronisieren
+@id	ui.unlink	Verknüpfung lösen
+@id	ui.linked_copy_here	Kopie auf diesem Gerät: {path}
+@id	ui.linked_copy_of	Kopie des freigegebenen Ordners {name}
+@id	ui.linked_not_synced_yet	Noch nicht synchronisiert
+@id	ui.linked_syncing	Wird synchronisiert
+@id	ui.linked_synced_at	Synchronisiert {time}: {sent} gesendet, {received} empfangen, {removed} entfernt
+@id	ui.linked_sync_failed	Synchronisierung fehlgeschlagen: {reason}
+@id	ui.linked_no_access	NoteCraft kann diesen Ordner nicht mehr verwenden. Lösen Sie die Verknüpfung und verknüpfen Sie ihn erneut.
+@id	ui.linked_conflicts	Auf beiden Seiten geändert, beide Fassungen behalten: {n}
+@id	ui.linked_failed	Für die nächste Synchronisierung zurückgestellt: {n}
+@id	ui.linked_unlinked	Verknüpfung mit {name} gelöst. Die Kopie auf diesem Gerät und der freigegebene Ordner bleiben erhalten.
+@id	ui.linked_no_picker	Dieses Gerät hat keine Ordnerauswahl, daher kann kein Ordner verknüpft werden.
+@id	ui.linked_default_name	Freigegebener Ordner

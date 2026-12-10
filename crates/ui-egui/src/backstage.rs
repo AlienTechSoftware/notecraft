@@ -91,6 +91,14 @@ pub enum Act {
     OpenFromCloud(std::path::PathBuf),
     /// Issue #730: make a new notebook in this cloud folder.
     NewNotebookIn(std::path::PathBuf),
+    /// Issue #862: open the system's folder picker, to link a folder another app shares.
+    LinkFolder,
+    /// Issue #862: sync this linked folder now.
+    SyncLinked(String),
+    /// Issue #862: open the copy of this linked folder.
+    OpenLinked(String),
+    /// Issue #862: unlink this folder; its copy here and its files there both stay.
+    UnlinkFolder(String),
     /// Open a page of this notebook (the first one).
     Open(std::path::PathBuf),
     /// Open a notebook from the recent list.
@@ -282,6 +290,7 @@ pub fn show(
     recent: &[Node],
     notebooks_folder: &str,
     cloud: &[notecraft_store::cloud::CloudFolder],
+    linked: &crate::linked::View,
     page: &str,
     show_path: &dyn Fn(&std::path::Path) -> String,
     telemetry_root: &std::path::Path,
@@ -322,7 +331,7 @@ pub fn show(
                 ui.add_space(10.0);
                 match page {
                     "New" => new_page(ui, notebooks_folder, cloud, show_path, t, &mut acts),
-                    "Open" => open_page(ui, recent, notebooks_folder, cloud, show_path, t, &mut acts),
+                    "Open" => open_page(ui, recent, notebooks_folder, cloud, linked, show_path, t, &mut acts),
                     "Save a Copy" => save_copy_page(ui, copy, show_path, t, &mut acts),
                     "Account" => account_page(ui, account, t, &mut acts),
                     "Share" | "Export" => {
@@ -351,7 +360,7 @@ pub fn show(
                         t,
                         &mut acts,
                     ),
-                    _ => info_page(ui, notebooks, notebooks_folder, cloud, show_path, t, &mut acts),
+                    _ => info_page(ui, notebooks, notebooks_folder, cloud, linked, show_path, t, &mut acts),
                 }
             };
             if !matches!(page, "Share" | "Export") {
@@ -504,6 +513,43 @@ fn heading(ui: &mut Ui, text: &str, t: &Tokens) {
     ui.add_space(8.0);
 }
 
+/// Issue #862: File > Open's folders other apps share. Link a folder, then for each one how it
+/// stands, with Open, Sync now and Unlink.
+pub fn linked_folders(ui: &mut Ui, view: &crate::linked::View, t: &Tokens, acts: &mut Vec<Act>) {
+    ui.label(egui::RichText::new(crate::tl_id!("ui.linked_folders")).size(14.0).color(t.strong));
+    ui.label(egui::RichText::new(crate::tl_id!("ui.linked_folders_explainer")).size(11.5).color(t.muted));
+    ui.add_space(6.0);
+    if open_action(ui, crate::tl_id!("ui.link_a_folder"), 230.0, 36.0, t, true).clicked() {
+        acts.push(Act::LinkFolder);
+    }
+    for row in &view.rows {
+        ui.add_space(6.0);
+        ui.push_id(&row.id, |ui| {
+            egui::Frame::new().stroke(egui::Stroke::new(1.0, t.faint)).corner_radius(6.0).inner_margin(10.0).show(ui, |ui| {
+                ui.set_width(ui.available_width().min(680.0));
+                ui.label(egui::RichText::new(&row.name).size(15.0).strong().color(t.strong));
+                ui.add(egui::Label::new(egui::RichText::new(&row.here).size(11.5).color(t.muted)).truncate()).on_hover_text(&row.here);
+                ui.label(egui::RichText::new(&row.status).size(12.0).color(t.text));
+                for line in &row.details {
+                    ui.label(egui::RichText::new(line).size(11.5).color(t.muted));
+                }
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(crate::tl_id!("ui.open")).clicked() {
+                        acts.push(Act::OpenLinked(row.id.clone()));
+                    }
+                    if ui.add_enabled(!row.syncing, egui::Button::new(crate::tl_id!("ui.sync_now"))).clicked() {
+                        acts.push(Act::SyncLinked(row.id.clone()));
+                    }
+                    if ui.button(crate::tl_id!("ui.unlink")).clicked() {
+                        acts.push(Act::UnlinkFolder(row.id.clone()));
+                    }
+                });
+            });
+        });
+    }
+}
+
 /// The name a cloud folder goes by on a button: the provider's, and the account folder's when
 /// it says more, such as `OneDrive (OneDrive - Contoso)`.
 pub fn cloud_name(folder: &notecraft_store::cloud::CloudFolder) -> String {
@@ -544,6 +590,7 @@ fn info_page(
     notebooks: &[Node],
     folder: &str,
     cloud: &[notecraft_store::cloud::CloudFolder],
+    linked: &crate::linked::View,
     show_path: &dyn Fn(&std::path::Path) -> String,
     t: &Tokens,
     acts: &mut Vec<Act>,
@@ -572,9 +619,14 @@ fn info_page(
                         let path = show_path(&n.path);
                         ui.label(egui::RichText::new(&n.info.title).size(17.0).strong().color(t.strong));
                         ui.add(egui::Label::new(egui::RichText::new(&path).size(11.5).monospace().color(t.muted)).truncate()).on_hover_text(&path);
-                        let kept = match notecraft_store::cloud::containing(cloud, &n.path) {
-                            Some(c) => crate::i18n::format_message_id("ui.stored_in_name", &[("name", &cloud_name(c))]),
-                            None => crate::tl_id!("ui.local_notebook").to_string(),
+                        // Issue #862: a copy of a folder another app shares says so, never passing
+                        // for an ordinary local notebook.
+                        let copy_of =
+                            linked.copies.iter().find(|(here, _)| notecraft_store::cloud::is_within(&n.path, here)).map(|(_, line)| line.clone());
+                        let kept = match (copy_of, notecraft_store::cloud::containing(cloud, &n.path)) {
+                            (Some(line), _) => line,
+                            (None, Some(c)) => crate::i18n::format_message_id("ui.stored_in_name", &[("name", &cloud_name(c))]),
+                            (None, None) => crate::tl_id!("ui.local_notebook").to_string(),
                         };
                         ui.label(egui::RichText::new(kept).size(11.5).color(t.muted));
                         ui.add_space(4.0);
@@ -654,6 +706,7 @@ fn open_page(
     recent: &[Node],
     folder: &str,
     cloud: &[notecraft_store::cloud::CloudFolder],
+    linked: &crate::linked::View,
     show_path: &dyn Fn(&std::path::Path) -> String,
     t: &Tokens,
     acts: &mut Vec<Act>,
@@ -684,6 +737,10 @@ fn open_page(
     if !cfg!(any(target_arch = "wasm32", target_os = "android")) {
         ui.add_space(14.0);
         cloud_buttons(ui, cloud, "ui.open_from_name", Act::OpenFromCloud, show_path, t, acts);
+    }
+    if linked.offered {
+        ui.add_space(14.0);
+        linked_folders(ui, linked, t, acts);
     }
     ui.add_space(22.0);
     ui.label(egui::RichText::new(crate::tl_id!("ui.recently_opened")).size(16.0).color(t.strong));
@@ -1188,6 +1245,7 @@ mod tests {
                 &[],
                 "C:/notebooks",
                 &[],
+                &crate::linked::View::default(),
                 "About",
                 &|p| p.to_string_lossy().into_owned(),
                 std::path::Path::new("C:/telemetry"),

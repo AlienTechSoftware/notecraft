@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	{name} में संग्रहीत
 @id	ui.cloud_notebooks_info	क्लाउड फ़ोल्डर (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) में रखी नोटबुक उस प्रदाता के ऐप से सिंक होती है। NoteCraft स्वयं कभी कुछ अपलोड नहीं करता।
 @id	ui.new_notebook_goes_in_folder	नोटबुक {folder} में बनाई जाती है।
+@id	ui.linked_folders	अन्य ऐप्स के फ़ोल्डर
+@id	ui.linked_folders_explainer	ऐसा फ़ोल्डर लिंक करें जिसे Google Drive जैसा कोई ऐप Android के फ़ोल्डर पिकर में साझा करता है। NoteCraft इस डिवाइस पर एक प्रति रखता है और सिंक करते समय बदलावों को दोनों ओर कॉपी करता है। NoteCraft ऐप में साइन इन नहीं करता; फ़ाइलें ऐप ही अपलोड करता है। जो ऐप पिकर में नहीं दिखता, वह फ़ोल्डर साझा नहीं कर सकता: उसका अपना सिंक इस्तेमाल करें या नोटबुक को इस डिवाइस पर कॉपी करें।
+@id	ui.link_a_folder	फ़ोल्डर लिंक करें
+@id	ui.sync_now	अभी सिंक करें
+@id	ui.unlink	लिंक हटाएँ
+@id	ui.linked_copy_here	इस डिवाइस पर प्रति: {path}
+@id	ui.linked_copy_of	साझा फ़ोल्डर {name} की प्रति
+@id	ui.linked_not_synced_yet	अभी तक सिंक नहीं हुआ
+@id	ui.linked_syncing	सिंक हो रहा है
+@id	ui.linked_synced_at	{time} पर सिंक हुआ: {sent} भेजे, {received} मिले, {removed} हटाए
+@id	ui.linked_sync_failed	सिंक विफल रहा: {reason}
+@id	ui.linked_no_access	NoteCraft अब इस फ़ोल्डर का उपयोग नहीं कर सकता। इसका लिंक हटाएँ और फिर से लिंक करें।
+@id	ui.linked_conflicts	दोनों ओर बदला गया, दोनों संस्करण रखे गए: {n}
+@id	ui.linked_failed	अगले सिंक के लिए छोड़ा गया: {n}
+@id	ui.linked_unlinked	{name} का लिंक हटा दिया गया। इस डिवाइस पर प्रति और साझा फ़ोल्डर बने रहते हैं।
+@id	ui.linked_no_picker	इस डिवाइस पर फ़ोल्डर पिकर नहीं है, इसलिए कोई फ़ोल्डर लिंक नहीं किया जा सकता।
+@id	ui.linked_default_name	साझा फ़ोल्डर

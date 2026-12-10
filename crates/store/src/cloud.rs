@@ -221,6 +221,12 @@ pub fn containing<'a>(folders: &'a [CloudFolder], path: &Path) -> Option<&'a Clo
         .map(|(f, _)| f)
 }
 
+/// Whether `path` is `folder` or inside it, however the two are spelled (see [`containing`]).
+pub fn is_within(path: &Path, folder: &Path) -> bool {
+    let (path, folder) = (comparable(path), comparable(folder));
+    path == folder || path.strip_prefix(&folder).is_some_and(|rest| rest.starts_with('/'))
+}
+
 /// A path as text that two spellings of one folder share, without touching the disk (File >
 /// Info draws every frame). The engine opens notebooks by their canonical path, which Windows
 /// writes as `\\?\C:\...` or `\\?\UNC\server\...`, while the cloud folders come from variables

@@ -38,6 +38,7 @@ fn file_screen(page: &'static str, notebooks: Vec<notecraft_store::Node>, cloud:
                 &[],
                 "/notebooks",
                 &cloud,
+                &notecraft_ui_egui::linked::View::default(),
                 page,
                 &|p: &Path| p.to_string_lossy().into_owned(),
                 Path::new("/telemetry"),

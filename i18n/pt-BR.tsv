@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	Armazenado em {name}
 @id	ui.cloud_notebooks_info	Um caderno em uma pasta na nuvem (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) é sincronizado pelo aplicativo desse provedor. O NoteCraft em si nunca envia nada.
 @id	ui.new_notebook_goes_in_folder	O caderno é criado em {folder}.
+@id	ui.linked_folders	Pastas de outros aplicativos
+@id	ui.linked_folders_explainer	Vincule uma pasta que um aplicativo como o Google Drive compartilha no seletor de pastas do Android. O NoteCraft mantém uma cópia neste dispositivo e copia as alterações nos dois sentidos ao sincronizar. O NoteCraft não entra no aplicativo; o aplicativo envia os arquivos. Um aplicativo que não aparece no seletor não pode compartilhar pastas: use a sincronização dele ou copie o bloco de anotações para este dispositivo.
+@id	ui.link_a_folder	Vincular uma pasta
+@id	ui.sync_now	Sincronizar agora
+@id	ui.unlink	Desvincular
+@id	ui.linked_copy_here	Cópia neste dispositivo: {path}
+@id	ui.linked_copy_of	Cópia da pasta compartilhada {name}
+@id	ui.linked_not_synced_yet	Ainda não sincronizado
+@id	ui.linked_syncing	Sincronizando
+@id	ui.linked_synced_at	Sincronizado {time}: {sent} enviados, {received} recebidos, {removed} removidos
+@id	ui.linked_sync_failed	Falha na sincronização: {reason}
+@id	ui.linked_no_access	O NoteCraft não pode mais usar esta pasta. Desvincule-a e vincule-a de novo.
+@id	ui.linked_conflicts	Alterados nos dois lados, as duas versões foram mantidas: {n}
+@id	ui.linked_failed	Deixados para a próxima sincronização: {n}
+@id	ui.linked_unlinked	{name} foi desvinculada. A cópia neste dispositivo e a pasta compartilhada são mantidas.
+@id	ui.linked_no_picker	Este dispositivo não tem seletor de pastas, então não é possível vincular uma pasta.
+@id	ui.linked_default_name	Pasta compartilhada

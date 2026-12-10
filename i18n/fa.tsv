@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	ذخیره‌شده در {name}
 @id	ui.cloud_notebooks_info	دفترچه‌ای که در یک پوشه ابری (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) باشد با برنامه همان ارائه‌دهنده همگام‌سازی می‌شود. خود NoteCraft هرگز چیزی آپلود نمی‌کند.
 @id	ui.new_notebook_goes_in_folder	دفترچه در {folder} ساخته می‌شود.
+@id	ui.linked_folders	پوشه‌هایی از برنامه‌های دیگر
+@id	ui.linked_folders_explainer	پوشه‌ای را پیوند دهید که برنامه‌ای مانند Google Drive در انتخابگر پوشهٔ Android به اشتراک می‌گذارد. NoteCraft یک نسخه روی این دستگاه نگه می‌دارد و هنگام همگام‌سازی تغییرات را در هر دو جهت کپی می‌کند. NoteCraft وارد برنامه نمی‌شود؛ خود برنامه پرونده‌ها را بارگذاری می‌کند. برنامه‌ای که در انتخابگر نیست نمی‌تواند پوشه به اشتراک بگذارد: از همگام‌سازی خود آن استفاده کنید یا دفترچه را به این دستگاه کپی کنید.
+@id	ui.link_a_folder	پیوند دادن پوشه
+@id	ui.sync_now	همگام‌سازی اکنون
+@id	ui.unlink	لغو پیوند
+@id	ui.linked_copy_here	نسخه روی این دستگاه: {path}
+@id	ui.linked_copy_of	نسخه‌ای از پوشهٔ مشترک {name}
+@id	ui.linked_not_synced_yet	هنوز همگام‌سازی نشده
+@id	ui.linked_syncing	در حال همگام‌سازی
+@id	ui.linked_synced_at	همگام‌سازی شد {time}: {sent} ارسال، {received} دریافت، {removed} حذف
+@id	ui.linked_sync_failed	همگام‌سازی ناموفق بود: {reason}
+@id	ui.linked_no_access	NoteCraft دیگر نمی‌تواند از این پوشه استفاده کند. پیوند آن را لغو کنید و دوباره پیوند دهید.
+@id	ui.linked_conflicts	در هر دو طرف تغییر کرده، هر دو نسخه نگه داشته شد: {n}
+@id	ui.linked_failed	برای همگام‌سازی بعدی ماند: {n}
+@id	ui.linked_unlinked	پیوند {name} لغو شد. نسخهٔ روی این دستگاه و پوشهٔ مشترک باقی می‌مانند.
+@id	ui.linked_no_picker	این دستگاه انتخابگر پوشه ندارد، پس نمی‌توان پوشه‌ای را پیوند داد.
+@id	ui.linked_default_name	پوشهٔ مشترک

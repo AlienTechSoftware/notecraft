@@ -31,6 +31,14 @@ tablets with Android 8 (API 26) or later. An x86_64 APK can be built for emulato
 - **TalkBack** reads egui's accessibility tree through the vendored `accesskit_winit`
   ([`vendor/accesskit_winit/NOTECRAFT.md`](../vendor/accesskit_winit/NOTECRAFT.md)), hosted on
   `InputView`.
+- **Folders other apps share** (issue #862). File > Open > Link a folder opens Android's folder
+  picker (`ACTION_OPEN_DOCUMENT_TREE`) and keeps the access with a persisted permission. The
+  folder is copied into the notebooks folder and the copy is synced both ways
+  ([`crates/store/src/mirror.rs`](../crates/store/src/mirror.rs),
+  [`crates/ui-egui/src/linked.rs`](../crates/ui-egui/src/linked.rs)); the Java side only lists,
+  reads, writes, makes and removes documents
+  ([`crates/ui-egui/src/shared_folder.android.rs`](../crates/ui-egui/src/shared_folder.android.rs)).
+  See [`docs/how-to/sync-a-notebook.md`](../docs/how-to/sync-a-notebook.md).
 - **Folders anywhere.** With "All files access" (Android 11 and later) or the storage permission
   (Android 8 to 10), Open, Import, Add file and Change notebooks folder browse the phone's storage
   in the window itself ([`crates/ui-egui/src/browse.rs`](../crates/ui-egui/src/browse.rs)), so a

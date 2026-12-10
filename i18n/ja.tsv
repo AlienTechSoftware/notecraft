@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	保存場所: {name}
 @id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
 @id	ui.new_notebook_goes_in_folder	ノートブックは {folder} に作成されます。
+@id	ui.linked_folders	他のアプリのフォルダー
+@id	ui.linked_folders_explainer	Google ドライブなどのアプリが Android のフォルダー選択画面で共有するフォルダーをリンクします。NoteCraft はこのデバイスにコピーを保持し、同期するときに変更を双方向にコピーします。NoteCraft はアプリにサインインしません。ファイルをアップロードするのはアプリです。選択画面に表示されないアプリはフォルダーを共有できません。そのアプリ自身の同期を使うか、ノートブックをこのデバイスにコピーしてください。
+@id	ui.link_a_folder	フォルダーをリンク
+@id	ui.sync_now	今すぐ同期
+@id	ui.unlink	リンクを解除
+@id	ui.linked_copy_here	このデバイス上のコピー: {path}
+@id	ui.linked_copy_of	共有フォルダー {name} のコピー
+@id	ui.linked_not_synced_yet	まだ同期していません
+@id	ui.linked_syncing	同期中
+@id	ui.linked_synced_at	{time} に同期: 送信 {sent}、受信 {received}、削除 {removed}
+@id	ui.linked_sync_failed	同期に失敗しました: {reason}
+@id	ui.linked_no_access	NoteCraft はこのフォルダーを使用できなくなりました。リンクを解除してから、もう一度リンクしてください。
+@id	ui.linked_conflicts	両方で変更され、両方の版を保持: {n}
+@id	ui.linked_failed	次回の同期に持ち越し: {n}
+@id	ui.linked_unlinked	{name} のリンクを解除しました。このデバイス上のコピーと共有フォルダーはそのまま残ります。
+@id	ui.linked_no_picker	このデバイスにはフォルダー選択画面がないため、フォルダーをリンクできません。
+@id	ui.linked_default_name	共有フォルダー

@@ -92,6 +92,8 @@ const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
 #[path = "app/customize_ribbon.rs"]
 mod customize_ribbon;
+#[path = "app/linked_folders.rs"]
+mod linked_folders;
 #[path = "app/linked_notes.rs"]
 mod linked_notes;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -2390,6 +2392,13 @@ pub struct NoteCraftApp {
     cloud_cache: Option<(Instant, Vec<notecraft_store::cloud::CloudFolder>)>,
     /// The look for cloud folders under way on a worker thread, if any.
     cloud_scan: Option<Receiver<Vec<notecraft_store::cloud::CloudFolder>>>,
+    /// Folders other apps share, linked to copies here, and their syncs (issue #862).
+    linked: crate::linked::Linked,
+    /// The link to open once its first sync is done: one just picked.
+    open_after_sync: Option<String>,
+    /// The system's folder picker is open, for Link a folder.
+    #[cfg(target_os = "android")]
+    picking_folder: bool,
     /// File > Save a Copy as it is being filled in (issue #301).
     copy_choice: backstage::CopyChoice,
     /// File > Account as it is being filled in (issue #304).
@@ -2490,6 +2499,8 @@ impl NoteCraftApp {
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         let captions = live_captions::Captions::new(&session.settings);
         let session_settings_groups = session.settings.get(crate::ribbon_custom::KEY).unwrap_or_default();
+        // Beside the settings file, like the telemetry folder.
+        let linked_folders_dir = session.settings.path().parent().unwrap_or(std::path::Path::new(".")).join("linked-folders");
         let session_page_prefs = page_prefs_in(&session.settings);
         let date_formats = session.settings.date_time_formats();
         let session_auto_switch = session.settings.get("switch_by_device").is_none_or(|v| v.trim() != "false");
@@ -2706,6 +2717,10 @@ impl NoteCraftApp {
             backstage: None,
             cloud_cache: None,
             cloud_scan: None,
+            linked: crate::linked::Linked::load(&linked_folders_dir),
+            open_after_sync: None,
+            #[cfg(target_os = "android")]
+            picking_folder: false,
             copy_choice: backstage::CopyChoice::default(),
             account_choice: backstage::AccountChoice::default(),
             backup_choice: crate::backups::Choice::default(),
@@ -7437,6 +7452,8 @@ impl NoteCraftApp {
         let cloud = if matches!(page, "New" | "Open" | "Info") { self.cloud_folders(&ui.ctx().clone()) } else { Vec::new() };
         let (root, redact) = (self.session.root().to_path_buf(), self.redact_paths);
         let show_path = move |p: &Path| shown_in(&root, p, redact);
+        let linked =
+            if matches!(page, "Open" | "Info") { self.linked.view(cfg!(target_os = "android"), &show_path) } else { crate::linked::View::default() };
         let ui_language = self.ui_language.clone();
         let languages = if options { crate::i18n::available_languages() } else { Vec::new() };
         let about_or_options = options || page == "About";
@@ -7452,6 +7469,7 @@ impl NoteCraftApp {
                 &recent,
                 &folder,
                 &cloud,
+                &linked,
                 page,
                 &show_path,
                 &telemetry_root,
@@ -7500,6 +7518,10 @@ impl NoteCraftApp {
                 backstage::Act::ImportNotebookFolder => self.import_notebook_folder(),
                 backstage::Act::ImportFile => self.import_file(),
                 backstage::Act::OpenFromCloud(folder) => self.open_from_cloud(folder),
+                backstage::Act::LinkFolder => self.link_folder(),
+                backstage::Act::SyncLinked(id) => self.sync_linked(&id, &ui.ctx().clone()),
+                backstage::Act::OpenLinked(id) => self.open_linked(&id),
+                backstage::Act::UnlinkFolder(id) => self.unlink_folder(&id),
                 backstage::Act::NewNotebookIn(folder) => {
                     self.backstage = None;
                     self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: Some(folder) });
@@ -19847,6 +19869,7 @@ impl NoteCraftApp {
         }
         self.poll_control(ctx);
         self.poll_import(ctx);
+        self.poll_linked(ctx);
         #[cfg(feature = "voice")]
         self.poll_voice(ctx);
         if !self.event_frames.is_empty() {

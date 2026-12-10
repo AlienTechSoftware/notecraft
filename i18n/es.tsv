@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	Guardado en {name}
 @id	ui.cloud_notebooks_info	Un cuaderno en una carpeta en la nube (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) lo sincroniza la aplicación de ese proveedor. NoteCraft nunca sube nada por sí mismo.
 @id	ui.new_notebook_goes_in_folder	El cuaderno se crea en {folder}.
+@id	ui.linked_folders	Carpetas de otras aplicaciones
+@id	ui.linked_folders_explainer	Vincula una carpeta que una aplicación como Google Drive comparte en el selector de carpetas de Android. NoteCraft guarda una copia en este dispositivo y copia los cambios en ambos sentidos al sincronizar. NoteCraft no inicia sesión en la aplicación; la aplicación sube los archivos. Una aplicación que no aparece en el selector no puede compartir carpetas: usa su propia sincronización o copia el bloc de notas a este dispositivo.
+@id	ui.link_a_folder	Vincular una carpeta
+@id	ui.sync_now	Sincronizar ahora
+@id	ui.unlink	Desvincular
+@id	ui.linked_copy_here	Copia en este dispositivo: {path}
+@id	ui.linked_copy_of	Copia de la carpeta compartida {name}
+@id	ui.linked_not_synced_yet	Aún sin sincronizar
+@id	ui.linked_syncing	Sincronizando
+@id	ui.linked_synced_at	Sincronizado {time}: {sent} enviados, {received} recibidos, {removed} quitados
+@id	ui.linked_sync_failed	Error al sincronizar: {reason}
+@id	ui.linked_no_access	NoteCraft ya no puede usar esta carpeta. Desvincúlala y vuelve a vincularla.
+@id	ui.linked_conflicts	Cambiados en ambos lados, se conservan las dos versiones: {n}
+@id	ui.linked_failed	Pendientes para la próxima sincronización: {n}
+@id	ui.linked_unlinked	Se desvinculó {name}. Se conservan la copia en este dispositivo y la carpeta compartida.
+@id	ui.linked_no_picker	Este dispositivo no tiene selector de carpetas, así que no se puede vincular una carpeta.
+@id	ui.linked_default_name	Carpeta compartida

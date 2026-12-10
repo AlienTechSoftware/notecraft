@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	$$$Stored in {name}@@@
 @id	ui.cloud_notebooks_info	$$$A notebook in a cloud folder (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) is synced by that provider's app. NoteCraft itself never uploads anything.@@@
 @id	ui.new_notebook_goes_in_folder	$$$The notebook is made in {folder}.@@@
+@id	ui.linked_folders	$$$Folders from other apps@@@
+@id	ui.linked_folders_explainer	$$$Link a folder that an app such as Google Drive shares in Android's folder picker. NoteCraft keeps a copy on this device and copies changes both ways when it syncs. NoteCraft does not sign in to the app; the app uploads the files. An app that is not in the picker cannot share folders: use its own sync, or copy the notebook to this device.@@@
+@id	ui.link_a_folder	$$$Link a folder@@@
+@id	ui.sync_now	$$$Sync now@@@
+@id	ui.unlink	$$$Unlink@@@
+@id	ui.linked_copy_here	$$$Copy on this device: {path}@@@
+@id	ui.linked_copy_of	$$$Copy of the shared folder {name}@@@
+@id	ui.linked_not_synced_yet	$$$Not synced yet@@@
+@id	ui.linked_syncing	$$$Syncing@@@
+@id	ui.linked_synced_at	$$$Synced {time}: {sent} sent, {received} received, {removed} removed@@@
+@id	ui.linked_sync_failed	$$$Sync failed: {reason}@@@
+@id	ui.linked_no_access	$$$NoteCraft can no longer use this folder. Unlink it and link it again.@@@
+@id	ui.linked_conflicts	$$$Changed on both sides, both versions kept: {n}@@@
+@id	ui.linked_failed	$$$Left for the next sync: {n}@@@
+@id	ui.linked_unlinked	$$$Unlinked {name}. The copy on this device and the shared folder are kept.@@@
+@id	ui.linked_no_picker	$$$This device has no folder picker, so a folder cannot be linked.@@@
+@id	ui.linked_default_name	$$$Shared folder@@@

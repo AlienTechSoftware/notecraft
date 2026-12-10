@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	Konum: {name}
 @id	ui.cloud_notebooks_info	Bulut klasöründeki bir not defteri (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) o sağlayıcının uygulamasıyla eşitlenir. NoteCraft hiçbir zaman kendisi bir şey karşıya yüklemez.
 @id	ui.new_notebook_goes_in_folder	Not defteri {folder} içinde oluşturulur.
+@id	ui.linked_folders	Diğer uygulamalardan klasörler
+@id	ui.linked_folders_explainer	Google Drive gibi bir uygulamanın Android klasör seçicisinde paylaştığı bir klasörü bağlayın. NoteCraft bu cihazda bir kopya tutar ve eşitlerken değişiklikleri iki yönde de kopyalar. NoteCraft uygulamada oturum açmaz; dosyaları uygulama yükler. Seçicide görünmeyen bir uygulama klasör paylaşamaz: uygulamanın kendi eşitlemesini kullanın veya not defterini bu cihaza kopyalayın.
+@id	ui.link_a_folder	Klasör bağla
+@id	ui.sync_now	Şimdi eşitle
+@id	ui.unlink	Bağlantıyı kaldır
+@id	ui.linked_copy_here	Bu cihazdaki kopya: {path}
+@id	ui.linked_copy_of	{name} paylaşılan klasörünün kopyası
+@id	ui.linked_not_synced_yet	Henüz eşitlenmedi
+@id	ui.linked_syncing	Eşitleniyor
+@id	ui.linked_synced_at	Eşitlendi {time}: {sent} gönderildi, {received} alındı, {removed} kaldırıldı
+@id	ui.linked_sync_failed	Eşitleme başarısız: {reason}
+@id	ui.linked_no_access	NoteCraft bu klasörü artık kullanamıyor. Bağlantısını kaldırıp yeniden bağlayın.
+@id	ui.linked_conflicts	İki tarafta da değişti, iki sürüm de saklandı: {n}
+@id	ui.linked_failed	Sonraki eşitlemeye bırakıldı: {n}
+@id	ui.linked_unlinked	{name} bağlantısı kaldırıldı. Bu cihazdaki kopya ve paylaşılan klasör korunur.
+@id	ui.linked_no_picker	Bu cihazda klasör seçici yok, bu yüzden klasör bağlanamaz.
+@id	ui.linked_default_name	Paylaşılan klasör

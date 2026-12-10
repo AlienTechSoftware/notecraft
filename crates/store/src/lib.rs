@@ -19,6 +19,7 @@ pub mod cloud;
 pub mod error;
 pub mod export;
 pub mod links;
+pub mod mirror;
 pub mod ops;
 pub mod page;
 pub mod page_templates;

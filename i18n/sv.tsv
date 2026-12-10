@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	Lagrad i {name}
 @id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
 @id	ui.new_notebook_goes_in_folder	Anteckningsboken skapas i {folder}.
+@id	ui.linked_folders	Mappar från andra appar
+@id	ui.linked_folders_explainer	Länka en mapp som en app som Google Drive delar i Androids mappväljare. NoteCraft behåller en kopia på den här enheten och kopierar ändringar åt båda hållen när den synkroniserar. NoteCraft loggar inte in i appen; appen laddar upp filerna. En app som inte finns i väljaren kan inte dela mappar: använd appens egen synkronisering eller kopiera anteckningsboken till den här enheten.
+@id	ui.link_a_folder	Länka en mapp
+@id	ui.sync_now	Synkronisera nu
+@id	ui.unlink	Ta bort länk
+@id	ui.linked_copy_here	Kopia på den här enheten: {path}
+@id	ui.linked_copy_of	Kopia av den delade mappen {name}
+@id	ui.linked_not_synced_yet	Inte synkroniserad än
+@id	ui.linked_syncing	Synkroniserar
+@id	ui.linked_synced_at	Synkroniserad {time}: {sent} skickade, {received} mottagna, {removed} borttagna
+@id	ui.linked_sync_failed	Synkroniseringen misslyckades: {reason}
+@id	ui.linked_no_access	NoteCraft kan inte längre använda den här mappen. Ta bort länken och länka den igen.
+@id	ui.linked_conflicts	Ändrade på båda sidor, båda versionerna sparade: {n}
+@id	ui.linked_failed	Kvar till nästa synkronisering: {n}
+@id	ui.linked_unlinked	Länken till {name} är borttagen. Kopian på den här enheten och den delade mappen finns kvar.
+@id	ui.linked_no_picker	Den här enheten har ingen mappväljare, så ingen mapp kan länkas.
+@id	ui.linked_default_name	Delad mapp

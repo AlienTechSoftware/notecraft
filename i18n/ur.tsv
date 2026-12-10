@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	{name} میں محفوظ
 @id	ui.cloud_notebooks_info	کلاؤڈ فولڈر (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) میں رکھی گئی نوٹ بک اس فراہم کنندہ کی ایپ سے ہم آہنگ ہوتی ہے۔ NoteCraft خود کبھی کچھ اپ لوڈ نہیں کرتا۔
 @id	ui.new_notebook_goes_in_folder	نوٹ بک {folder} میں بنائی جاتی ہے۔
+@id	ui.linked_folders	دوسری ایپس کے فولڈر
+@id	ui.linked_folders_explainer	ایسا فولڈر لنک کریں جسے Google Drive جیسی کوئی ایپ Android کے فولڈر منتخب کنندہ میں شیئر کرتی ہے۔ NoteCraft اس آلے پر ایک نقل رکھتا ہے اور ہم آہنگی کے وقت تبدیلیاں دونوں طرف نقل کرتا ہے۔ NoteCraft ایپ میں سائن ان نہیں کرتا؛ فائلیں ایپ خود اپ لوڈ کرتی ہے۔ جو ایپ منتخب کنندہ میں نظر نہیں آتی وہ فولڈر شیئر نہیں کر سکتی: اس کی اپنی ہم آہنگی استعمال کریں یا نوٹ بک کو اس آلے پر نقل کریں۔
+@id	ui.link_a_folder	فولڈر لنک کریں
+@id	ui.sync_now	ابھی ہم آہنگ کریں
+@id	ui.unlink	لنک ختم کریں
+@id	ui.linked_copy_here	اس آلے پر نقل: {path}
+@id	ui.linked_copy_of	مشترکہ فولڈر {name} کی نقل
+@id	ui.linked_not_synced_yet	ابھی ہم آہنگ نہیں ہوا
+@id	ui.linked_syncing	ہم آہنگ ہو رہا ہے
+@id	ui.linked_synced_at	{time} پر ہم آہنگ ہوا: {sent} بھیجی گئیں، {received} موصول ہوئیں، {removed} ہٹائی گئیں
+@id	ui.linked_sync_failed	ہم آہنگی ناکام رہی: {reason}
+@id	ui.linked_no_access	NoteCraft اب یہ فولڈر استعمال نہیں کر سکتا۔ اس کا لنک ختم کریں اور دوبارہ لنک کریں۔
+@id	ui.linked_conflicts	دونوں طرف تبدیل ہوئیں، دونوں ورژن رکھے گئے: {n}
+@id	ui.linked_failed	اگلی ہم آہنگی کے لیے چھوڑی گئیں: {n}
+@id	ui.linked_unlinked	{name} کا لنک ختم کر دیا گیا۔ اس آلے پر نقل اور مشترکہ فولڈر باقی رہتے ہیں۔
+@id	ui.linked_no_picker	اس آلے پر فولڈر منتخب کنندہ نہیں ہے، اس لیے فولڈر لنک نہیں کیا جا سکتا۔
+@id	ui.linked_default_name	مشترکہ فولڈر

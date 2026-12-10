@@ -2325,3 +2325,20 @@
 @id	ui.scope_title	{scope}: {title}
 @id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	העותק הוא תיקייה נפרדת, ובה קובצי הדף, התמונות והדיו, אך לא הגרסאות השמורות או סל המיחזור. המחברת המקורית נשארת פתוחה וללא שינוי.
 @id	ui.what_to_copy	מה להעתיק
+@id	ui.linked_folders	תיקיות מאפליקציות אחרות
+@id	ui.linked_folders_explainer	קשרו תיקייה שאפליקציה כמו Google Drive משתפת בבורר התיקיות של Android. NoteCraft שומר עותק במכשיר הזה ומעתיק שינויים בשני הכיוונים בזמן הסנכרון. NoteCraft לא מתחבר לאפליקציה; האפליקציה היא שמעלה את הקבצים. אפליקציה שלא מופיעה בבורר לא יכולה לשתף תיקיות: השתמשו בסנכרון שלה או העתיקו את המחברת למכשיר הזה.
+@id	ui.link_a_folder	קישור תיקייה
+@id	ui.sync_now	סנכרון עכשיו
+@id	ui.unlink	ביטול קישור
+@id	ui.linked_copy_here	עותק במכשיר הזה: {path}
+@id	ui.linked_copy_of	עותק של התיקייה המשותפת {name}
+@id	ui.linked_not_synced_yet	עדיין לא סונכרן
+@id	ui.linked_syncing	מסנכרן
+@id	ui.linked_synced_at	סונכרן {time}: נשלחו {sent}, התקבלו {received}, הוסרו {removed}
+@id	ui.linked_sync_failed	הסנכרון נכשל: {reason}
+@id	ui.linked_no_access	NoteCraft כבר לא יכול להשתמש בתיקייה הזו. בטלו את הקישור וקשרו אותה מחדש.
+@id	ui.linked_conflicts	השתנו בשני הצדדים, שתי הגרסאות נשמרו: {n}
+@id	ui.linked_failed	נדחו לסנכרון הבא: {n}
+@id	ui.linked_unlinked	הקישור אל {name} בוטל. העותק במכשיר הזה והתיקייה המשותפת נשמרים.
+@id	ui.linked_no_picker	אין במכשיר הזה בורר תיקיות, ולכן אי אפשר לקשר תיקייה.
+@id	ui.linked_default_name	תיקייה משותפת

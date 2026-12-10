@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	مخزّن في {name}
 @id	ui.cloud_notebooks_info	يُزامن الدفتر الموجود في مجلد سحابي (OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وiCloud Drive) بواسطة تطبيق مزوّد الخدمة. لا يرفع NoteCraft نفسه أي شيء أبدًا.
 @id	ui.new_notebook_goes_in_folder	يُنشأ الدفتر في {folder}.
+@id	ui.linked_folders	مجلدات من تطبيقات أخرى
+@id	ui.linked_folders_explainer	اربط مجلدًا يشاركه تطبيق مثل Google Drive في أداة اختيار المجلدات في Android. يحتفظ NoteCraft بنسخة على هذا الجهاز وينسخ التغييرات في الاتجاهين عند المزامنة. لا يسجّل NoteCraft الدخول إلى التطبيق؛ فالتطبيق هو الذي يرفع الملفات. التطبيق غير الظاهر في أداة الاختيار لا يمكنه مشاركة المجلدات: استخدم مزامنته الخاصة أو انسخ الدفتر إلى هذا الجهاز.
+@id	ui.link_a_folder	ربط مجلد
+@id	ui.sync_now	مزامنة الآن
+@id	ui.unlink	إلغاء الربط
+@id	ui.linked_copy_here	النسخة على هذا الجهاز: {path}
+@id	ui.linked_copy_of	نسخة من المجلد المشترك {name}
+@id	ui.linked_not_synced_yet	لم تتم المزامنة بعد
+@id	ui.linked_syncing	جارٍ المزامنة
+@id	ui.linked_synced_at	تمت المزامنة {time}: أُرسل {sent}، استُلم {received}، أُزيل {removed}
+@id	ui.linked_sync_failed	فشلت المزامنة: {reason}
+@id	ui.linked_no_access	لم يعد بإمكان NoteCraft استخدام هذا المجلد. ألغِ ربطه ثم اربطه من جديد.
+@id	ui.linked_conflicts	تغيّرت في الجانبين، واحتُفظ بالنسختين: {n}
+@id	ui.linked_failed	مؤجلة إلى المزامنة التالية: {n}
+@id	ui.linked_unlinked	أُلغي ربط {name}. تبقى النسخة على هذا الجهاز والمجلد المشترك كما هما.
+@id	ui.linked_no_picker	لا توجد على هذا الجهاز أداة لاختيار المجلدات، لذا لا يمكن ربط مجلد.
+@id	ui.linked_default_name	مجلد مشترك

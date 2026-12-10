@@ -35,10 +35,14 @@ pub mod fscache;
 #[cfg(target_os = "android")]
 #[path = "java.android.rs"]
 pub mod java;
+pub mod linked;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub mod picturesource;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub mod screenclip;
+#[cfg(target_os = "android")]
+#[path = "shared_folder.android.rs"]
+pub mod shared_folder;
 pub mod softkeyboard;
 pub mod spelling;
 pub mod update;

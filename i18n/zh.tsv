@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	存储在 {name}
 @id	ui.cloud_notebooks_info	云文件夹（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）中的笔记本由该服务商的应用同步。NoteCraft 本身从不上传任何内容。
 @id	ui.new_notebook_goes_in_folder	笔记本将创建在 {folder} 中。
+@id	ui.linked_folders	来自其他应用的文件夹
+@id	ui.linked_folders_explainer	链接 Google 云端硬盘等应用在 Android 文件夹选择器中共享的文件夹。NoteCraft 会在此设备上保留一份副本，并在同步时双向复制更改。NoteCraft 不会登录该应用，文件由该应用上传。未出现在选择器中的应用无法共享文件夹：请使用它自己的同步功能，或将笔记本复制到此设备。
+@id	ui.link_a_folder	链接文件夹
+@id	ui.sync_now	立即同步
+@id	ui.unlink	取消链接
+@id	ui.linked_copy_here	此设备上的副本：{path}
+@id	ui.linked_copy_of	共享文件夹 {name} 的副本
+@id	ui.linked_not_synced_yet	尚未同步
+@id	ui.linked_syncing	正在同步
+@id	ui.linked_synced_at	已于 {time} 同步：发送 {sent} 个，接收 {received} 个，删除 {removed} 个
+@id	ui.linked_sync_failed	同步失败：{reason}
+@id	ui.linked_no_access	NoteCraft 已无法使用此文件夹。请取消链接后重新链接。
+@id	ui.linked_conflicts	两边都有更改，已保留两个版本：{n}
+@id	ui.linked_failed	留待下次同步：{n}
+@id	ui.linked_unlinked	已取消链接 {name}。此设备上的副本和共享文件夹都会保留。
+@id	ui.linked_no_picker	此设备没有文件夹选择器，因此无法链接文件夹。
+@id	ui.linked_default_name	共享文件夹

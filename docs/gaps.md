@@ -42,7 +42,8 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   Syncthing or cloud folder) need "All files access" (Android 11 and later) or the storage
   permission (8 to 10), which the browser asks for. Saving to a chosen place (a picture, a PDF,
   diagnostics, a backup or copy folder) still shows "Android cannot show this file dialog yet".
-  Android's own pickers return `content://` addresses, which NoteCraft cannot read as folders.
+  Android's own pickers return `content://` addresses, which NoteCraft cannot read as folders;
+  the one exception is a linked folder (issue #862), which is copied to the device and synced.
   Change notebooks folder can create a subfolder before choosing it. Use the default notebooks
   folder returns to the app-specific location used at startup (issue #725).
 - **The system clipboard holds text and HTML** (issue #671), through the Java activity. Pictures
@@ -907,12 +908,19 @@ browser build has not been tried on a physical phone.
   are not captured by those snapshots. (Tags are: to-do boxes and the other familiar marks,
   stored as plain text in the page.)
 - **Sync conflicts** are only detected by name by the checker; there is no merge or resolve UI.
+  A linked folder on Android (issue #862) lists the conflict copies its last sync made under the
+  link in File > Open, by path; opening and comparing them is by hand.
 - **Cloud storage** (issue #730) works through the provider's own desktop app: File > New and
   File > Open find the local folders of OneDrive, Google Drive, Dropbox, kDrive, Nextcloud,
   ownCloud and iCloud Drive. Not built: talking to any of these services directly (their web
-  APIs or WebDAV), so Android and the browser demo cannot reach a notebook that is only in the
-  cloud. On Android, a notebook a sync app keeps in the device's own storage opens with File >
-  Open > Browse like any folder. The folder locations are the apps' documented defaults and
+  APIs or WebDAV), so the browser demo cannot reach a notebook that is only in the cloud. On
+  Android, a notebook a sync app keeps in the device's own storage opens with File > Open > Browse
+  like any folder, and a folder a cloud app shares only through Android's folder picker (Google
+  Drive's app) can be linked: File > Open > Link a folder copies it to the phone and syncs the
+  copy both ways (issue #862, `crates/store/src/mirror.rs`). The sync rules are tested against
+  real folders on a computer; the picker and the document calls (`NoteCraftActivity`) were
+  compiled but not run on a phone, and Google Drive's Android app was not tried. Whether Drive's
+  app offers whole folders in the picker on current Android is not verified. The folder locations are the apps' documented defaults and
   config files, tested with folders laid out the same way, not against every real app on every
   platform.
 

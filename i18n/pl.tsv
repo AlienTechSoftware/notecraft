@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	Przechowywane w {name}
 @id	ui.cloud_notebooks_info	Notatnik w folderze chmury (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) jest synchronizowany przez aplikację tego dostawcy. Sam NoteCraft niczego nie wysyła.
 @id	ui.new_notebook_goes_in_folder	Notatnik zostanie utworzony w {folder}.
+@id	ui.linked_folders	Foldery z innych aplikacji
+@id	ui.linked_folders_explainer	Połącz folder, który aplikacja taka jak Dysk Google udostępnia w selektorze folderów Androida. NoteCraft przechowuje kopię na tym urządzeniu i podczas synchronizacji kopiuje zmiany w obie strony. NoteCraft nie loguje się do aplikacji; to aplikacja przesyła pliki. Aplikacja, której nie ma w selektorze, nie może udostępniać folderów: użyj jej własnej synchronizacji albo skopiuj notes na to urządzenie.
+@id	ui.link_a_folder	Połącz folder
+@id	ui.sync_now	Synchronizuj teraz
+@id	ui.unlink	Odłącz
+@id	ui.linked_copy_here	Kopia na tym urządzeniu: {path}
+@id	ui.linked_copy_of	Kopia udostępnionego folderu {name}
+@id	ui.linked_not_synced_yet	Jeszcze nie zsynchronizowano
+@id	ui.linked_syncing	Synchronizowanie
+@id	ui.linked_synced_at	Zsynchronizowano {time}: wysłane {sent}, odebrane {received}, usunięte {removed}
+@id	ui.linked_sync_failed	Synchronizacja nie powiodła się: {reason}
+@id	ui.linked_no_access	NoteCraft nie może już używać tego folderu. Odłącz go i połącz ponownie.
+@id	ui.linked_conflicts	Zmienione po obu stronach, zachowano obie wersje: {n}
+@id	ui.linked_failed	Odłożone do następnej synchronizacji: {n}
+@id	ui.linked_unlinked	Odłączono {name}. Kopia na tym urządzeniu i udostępniony folder zostają zachowane.
+@id	ui.linked_no_picker	To urządzenie nie ma selektora folderów, więc nie można połączyć folderu.
+@id	ui.linked_default_name	Udostępniony folder

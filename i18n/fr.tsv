@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	Stocké dans {name}
 @id	ui.cloud_notebooks_info	Un carnet placé dans un dossier cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) est synchronisé par l'application de ce fournisseur. NoteCraft lui-même n'envoie jamais rien en ligne.
 @id	ui.new_notebook_goes_in_folder	Le carnet est créé dans {folder}.
+@id	ui.linked_folders	Dossiers d'autres applications
+@id	ui.linked_folders_explainer	Liez un dossier qu'une application comme Google Drive partage dans le sélecteur de dossiers d'Android. NoteCraft garde une copie sur cet appareil et copie les modifications dans les deux sens lors de la synchronisation. NoteCraft ne se connecte pas à l'application ; c'est l'application qui envoie les fichiers. Une application absente du sélecteur ne peut pas partager de dossiers : utilisez sa propre synchronisation ou copiez le bloc-notes sur cet appareil.
+@id	ui.link_a_folder	Lier un dossier
+@id	ui.sync_now	Synchroniser maintenant
+@id	ui.unlink	Délier
+@id	ui.linked_copy_here	Copie sur cet appareil : {path}
+@id	ui.linked_copy_of	Copie du dossier partagé {name}
+@id	ui.linked_not_synced_yet	Pas encore synchronisé
+@id	ui.linked_syncing	Synchronisation en cours
+@id	ui.linked_synced_at	Synchronisé {time} : {sent} envoyés, {received} reçus, {removed} supprimés
+@id	ui.linked_sync_failed	Échec de la synchronisation : {reason}
+@id	ui.linked_no_access	NoteCraft ne peut plus utiliser ce dossier. Déliez-le puis liez-le à nouveau.
+@id	ui.linked_conflicts	Modifiés des deux côtés, les deux versions sont conservées : {n}
+@id	ui.linked_failed	Reportés à la prochaine synchronisation : {n}
+@id	ui.linked_unlinked	{name} est délié. La copie sur cet appareil et le dossier partagé sont conservés.
+@id	ui.linked_no_picker	Cet appareil n'a pas de sélecteur de dossiers : impossible de lier un dossier.
+@id	ui.linked_default_name	Dossier partagé

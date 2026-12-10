@@ -1,6 +1,7 @@
 //! Calls into the APK's Java activity, `com.alientechsoftware.notecraft.NoteCraftActivity`
 //! (`android/java`), for what Android offers only to Java: the clipboard (issue #671), the soft
-//! keyboard's composing text (issue #672) and access to shared storage (issues #636, #657).
+//! keyboard's composing text (issue #672), access to shared storage (issues #636, #657) and the
+//! folders another app shares through the system's folder picker (issue #862).
 //!
 //! No unsafe code. android-activity creates `jni`'s `JavaVM` singleton before `android_main`
 //! runs and gives the app's thread the app's class loader, so the activity's class is found by
@@ -182,4 +183,167 @@ pub fn storage_roots() -> Vec<PathBuf> {
     .flatten()
     .map(|roots| roots.lines().filter(|line| !line.is_empty()).map(PathBuf::from).collect())
     .unwrap_or_default()
+}
+
+// ---- Folders other apps share (issue #862) ----
+
+/// Runs `f` with `class` on the calling thread, which may be any thread: a worker cannot find
+/// the activity's class by name, so it is given a global reference made on the app's thread.
+fn call_on<T>(
+    class: &Global<JClass<'static>>,
+    what: &str,
+    f: impl for<'local> FnOnce(&mut Env<'local>, &Global<JClass<'static>>) -> jni::errors::Result<T>,
+) -> Option<T> {
+    let vm = match JavaVM::singleton() {
+        Ok(vm) => vm,
+        Err(error) => {
+            log::warn!("Java {what}: no JavaVM: {error}");
+            return None;
+        }
+    };
+    match vm.attach_current_thread(|env| f(env, class)) {
+        Ok(value) => Some(value),
+        Err(error) => {
+            log::warn!("Java {what}: {error}");
+            None
+        }
+    }
+}
+
+/// The activity's class, for the calls a worker thread makes.
+pub fn activity_class() -> Option<Global<JClass<'static>>> {
+    call("activity class", |env, class| env.new_global_ref(class))
+}
+
+/// Opens the system's folder picker; [`take_picked_folder`] has its answer later.
+pub fn pick_shared_folder() -> bool {
+    call("pickSharedFolder", |env, class| env.call_static_method(class, jni_str!("pickSharedFolder"), jni_sig!("()Z"), &[])?.z()).unwrap_or(false)
+}
+
+/// The picker's answer, once: a tree address, `""` when it was cancelled, `"!"` when no picker
+/// opened. `None` while there is no answer.
+pub fn take_picked_folder() -> Option<String> {
+    call("takePickedFolder", |env, class| {
+        let answer = env.call_static_method(class, jni_str!("takePickedFolder"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
+        string_of(env, answer)
+    })
+    .flatten()
+}
+
+/// The shared folder's name, as the app that shares it gives it.
+pub fn shared_folder_name(tree: &str) -> Option<String> {
+    call("sharedFolderName", |env, class| {
+        let tree = env.new_string(tree)?;
+        let name = env
+            .call_static_method(class, jni_str!("sharedFolderName"), jni_sig!("(Ljava/lang/String;)Ljava/lang/String;"), &[JValue::Object(&tree)])?
+            .l()?;
+        string_of(env, name)
+    })
+    .flatten()
+}
+
+/// Gives back the access Android keeps for a shared folder. Its files are not touched.
+pub fn forget_shared_folder(tree: &str) {
+    call("forgetSharedFolder", |env, class| {
+        let tree = env.new_string(tree)?;
+        env.call_static_method(class, jni_str!("forgetSharedFolder"), jni_sig!("(Ljava/lang/String;)V"), &[JValue::Object(&tree)])?;
+        Ok(())
+    });
+}
+
+/// Whether NoteCraft still may read and write the shared folder.
+pub fn can_use_shared_folder(class: &Global<JClass<'static>>, tree: &str) -> bool {
+    call_on(class, "canUseSharedFolder", |env, class| {
+        let tree = env.new_string(tree)?;
+        env.call_static_method(class, jni_str!("canUseSharedFolder"), jni_sig!("(Ljava/lang/String;)Z"), &[JValue::Object(&tree)])?.z()
+    })
+    .unwrap_or(false)
+}
+
+/// One folder of the tree, as `NoteCraftActivity.listSharedFolder` writes it.
+pub fn list_shared_folder(class: &Global<JClass<'static>>, tree: &str, id: &str) -> Option<String> {
+    call_on(class, "listSharedFolder", |env, class| {
+        let (tree, id) = (env.new_string(tree)?, env.new_string(id)?);
+        let listing = env
+            .call_static_method(
+                class,
+                jni_str!("listSharedFolder"),
+                jni_sig!("(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"),
+                &[JValue::Object(&tree), JValue::Object(&id)],
+            )?
+            .l()?;
+        string_of(env, listing)
+    })
+    .flatten()
+}
+
+/// One document's bytes.
+pub fn read_shared_file(class: &Global<JClass<'static>>, tree: &str, id: &str) -> Option<Vec<u8>> {
+    call_on(class, "readSharedFile", |env, class| {
+        let (tree, id) = (env.new_string(tree)?, env.new_string(id)?);
+        let bytes = env
+            .call_static_method(
+                class,
+                jni_str!("readSharedFile"),
+                jni_sig!("(Ljava/lang/String;Ljava/lang/String;)[B"),
+                &[JValue::Object(&tree), JValue::Object(&id)],
+            )?
+            .l()?;
+        if bytes.is_null() {
+            return Ok(None);
+        }
+        let bytes = env.cast_local::<JByteArray>(bytes)?;
+        Ok(Some(env.convert_byte_array(&bytes)?))
+    })
+    .flatten()
+}
+
+/// Replaces one document's bytes; answers its new stamp.
+pub fn write_shared_file(class: &Global<JClass<'static>>, tree: &str, id: &str, bytes: &[u8]) -> Option<String> {
+    call_on(class, "writeSharedFile", |env, class| {
+        let (tree, id) = (env.new_string(tree)?, env.new_string(id)?);
+        let bytes = env.byte_array_from_slice(bytes)?;
+        let stamp = env
+            .call_static_method(
+                class,
+                jni_str!("writeSharedFile"),
+                jni_sig!("(Ljava/lang/String;Ljava/lang/String;[B)Ljava/lang/String;"),
+                &[JValue::Object(&tree), JValue::Object(&id), JValue::Object(&bytes)],
+            )?
+            .l()?;
+        string_of(env, stamp)
+    })
+    .flatten()
+}
+
+/// Makes a file or a folder in the folder `parent`; answers its id.
+pub fn create_shared_item(class: &Global<JClass<'static>>, tree: &str, parent: &str, name: &str, folder: bool) -> Option<String> {
+    call_on(class, "createSharedItem", |env, class| {
+        let (tree, parent, name) = (env.new_string(tree)?, env.new_string(parent)?, env.new_string(name)?);
+        let id = env
+            .call_static_method(
+                class,
+                jni_str!("createSharedItem"),
+                jni_sig!("(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/String;"),
+                &[JValue::Object(&tree), JValue::Object(&parent), JValue::Object(&name), JValue::Bool(folder)],
+            )?
+            .l()?;
+        string_of(env, id)
+    })
+    .flatten()
+}
+
+/// Removes one document, or an empty folder.
+pub fn delete_shared_item(class: &Global<JClass<'static>>, tree: &str, id: &str) -> bool {
+    call_on(class, "deleteSharedItem", |env, class| {
+        let (tree, id) = (env.new_string(tree)?, env.new_string(id)?);
+        env.call_static_method(
+            class,
+            jni_str!("deleteSharedItem"),
+            jni_sig!("(Ljava/lang/String;Ljava/lang/String;)Z"),
+            &[JValue::Object(&tree), JValue::Object(&id)],
+        )?
+        .z()
+    })
+    .unwrap_or(false)
 }

@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	Хранится в {name}
 @id	ui.cloud_notebooks_info	Блокнот в облачной папке (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) синхронизируется приложением провайдера. Сам NoteCraft никогда ничего не загружает в сеть.
 @id	ui.new_notebook_goes_in_folder	Блокнот создаётся в {folder}.
+@id	ui.linked_folders	Папки из других приложений
+@id	ui.linked_folders_explainer	Привяжите папку, которую приложение, например Google Диск, открывает в средстве выбора папок Android. NoteCraft хранит копию на этом устройстве и при синхронизации переносит изменения в обе стороны. NoteCraft не входит в приложение; файлы загружает само приложение. Приложение, которого нет в средстве выбора, не может открывать доступ к папкам: используйте его собственную синхронизацию или скопируйте записную книжку на это устройство.
+@id	ui.link_a_folder	Привязать папку
+@id	ui.sync_now	Синхронизировать сейчас
+@id	ui.unlink	Отвязать
+@id	ui.linked_copy_here	Копия на этом устройстве: {path}
+@id	ui.linked_copy_of	Копия общей папки {name}
+@id	ui.linked_not_synced_yet	Ещё не синхронизировано
+@id	ui.linked_syncing	Идёт синхронизация
+@id	ui.linked_synced_at	Синхронизировано {time}: отправлено {sent}, получено {received}, удалено {removed}
+@id	ui.linked_sync_failed	Сбой синхронизации: {reason}
+@id	ui.linked_no_access	NoteCraft больше не может использовать эту папку. Отвяжите её и привяжите снова.
+@id	ui.linked_conflicts	Изменены с обеих сторон, сохранены обе версии: {n}
+@id	ui.linked_failed	Отложено до следующей синхронизации: {n}
+@id	ui.linked_unlinked	Папка {name} отвязана. Копия на этом устройстве и общая папка сохранены.
+@id	ui.linked_no_picker	На этом устройстве нет средства выбора папок, поэтому папку привязать нельзя.
+@id	ui.linked_default_name	Общая папка

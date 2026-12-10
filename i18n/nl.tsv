@@ -2325,3 +2325,20 @@
 @id	ui.stored_in_name	Opgeslagen in {name}
 @id	ui.cloud_notebooks_info	Een notitieblok in een cloudmap (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wordt gesynchroniseerd door de app van die aanbieder. NoteCraft uploadt zelf nooit iets.
 @id	ui.new_notebook_goes_in_folder	Het notitieblok wordt gemaakt in {folder}.
+@id	ui.linked_folders	Mappen uit andere apps
+@id	ui.linked_folders_explainer	Koppel een map die een app zoals Google Drive deelt in de mapkiezer van Android. NoteCraft bewaart een kopie op dit apparaat en kopieert wijzigingen bij het synchroniseren in beide richtingen. NoteCraft meldt zich niet aan bij de app; de app uploadt de bestanden. Een app die niet in de kiezer staat, kan geen mappen delen: gebruik de eigen synchronisatie van die app of kopieer het notitieblok naar dit apparaat.
+@id	ui.link_a_folder	Map koppelen
+@id	ui.sync_now	Nu synchroniseren
+@id	ui.unlink	Ontkoppelen
+@id	ui.linked_copy_here	Kopie op dit apparaat: {path}
+@id	ui.linked_copy_of	Kopie van de gedeelde map {name}
+@id	ui.linked_not_synced_yet	Nog niet gesynchroniseerd
+@id	ui.linked_syncing	Bezig met synchroniseren
+@id	ui.linked_synced_at	Gesynchroniseerd {time}: {sent} verzonden, {received} ontvangen, {removed} verwijderd
+@id	ui.linked_sync_failed	Synchroniseren mislukt: {reason}
+@id	ui.linked_no_access	NoteCraft kan deze map niet meer gebruiken. Ontkoppel de map en koppel hem opnieuw.
+@id	ui.linked_conflicts	Aan beide kanten gewijzigd, beide versies bewaard: {n}
+@id	ui.linked_failed	Bewaard voor de volgende synchronisatie: {n}
+@id	ui.linked_unlinked	{name} is ontkoppeld. De kopie op dit apparaat en de gedeelde map blijven bewaard.
+@id	ui.linked_no_picker	Dit apparaat heeft geen mapkiezer, dus er kan geen map worden gekoppeld.
+@id	ui.linked_default_name	Gedeelde map
