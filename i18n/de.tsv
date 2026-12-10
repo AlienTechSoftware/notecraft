@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	Neues Notizbuch...
 @id	ui.new_page	Neue Seite
 @id	ui.new_section_button	+ Neuer Abschnitt
+@id	ui.new_page_button	+ Neue Seite
 @id	ui.new_page_2	Neue Seite...
 @id	ui.new_page_cmd_n	Neue Seite (Cmd+N)
 @id	ui.new_page_ctrl_n	Neue Seite (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	Das Datumsfeld einer neuen Seite ist so hoch wie sein Datum, wie jedes andere Feld, statt zwanzig leere Zeilen zu enthalten. Klicken Sie darunter, um ein weiteres Feld zu beginnen.
 @id	ui.outline_new_boxes	Neue Felder umranden
 @id	ui.outline_new_boxes_tip	Ein Klick auf das Papier zeigt sofort die Ränder und den Griff des neuen Felds. Deaktivieren Sie dies, um nur die Einfügemarke zu sehen, bis Sie etwas schreiben.
+@id	ui.show_note_containers	Notizcontainer auf Seiten anzeigen
+@id	ui.show_note_containers_tip	Ein Feld zeigt seine Ränder und die Leiste zum Verschieben, solange der Mauszeiger oder die Einfügemarke darin ist. Deaktivieren Sie dies, um nur den Text zu sehen, wie auf Papier.
 @id	ui.scratch_out_on	Eine Durchstreichgeste über Tinte radiert sie jetzt weg.
 @id	ui.scratch_out_off	Eine Durchstreichgeste ist jetzt Tinte wie jede andere.
 @id	ui.change_page_date	Datum und Uhrzeit ändern…

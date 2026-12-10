@@ -700,6 +700,7 @@
 @id	ui.new_notebook_2	Nuevo cuaderno...
 @id	ui.new_page	Nueva página
 @id	ui.new_section_button	+ Nueva sección
+@id	ui.new_page_button	+ Nueva página
 @id	ui.new_page_2	Nueva página...
 @id	ui.new_page_cmd_n	Página nueva (Cmd+N)
 @id	ui.new_page_ctrl_n	Página nueva (Ctrl+N)
@@ -1569,6 +1570,8 @@
 @id	ui.fit_the_date_box_tip	El cuadro de fecha de una página nueva es tan alto como su fecha, como cualquier otro cuadro, en lugar de contener veinte líneas vacías. Haz clic debajo de él para empezar otro cuadro.
 @id	ui.outline_new_boxes	Mostrar el contorno de los cuadros nuevos
 @id	ui.outline_new_boxes_tip	Un clic en el papel muestra de inmediato los bordes y el asa del cuadro nuevo. Desactívalo para ver solo el cursor hasta que escribas algo.
+@id	ui.show_note_containers	Mostrar los contenedores de notas en las páginas
+@id	ui.show_note_containers_tip	Un cuadro muestra sus bordes y la barra para moverlo mientras el puntero o el cursor está en él. Desactívalo para ver solo el texto, como en papel.
 @id	ui.scratch_out_on	Ahora, un tachón sobre la tinta la borra.
 @id	ui.scratch_out_off	Ahora, un tachón es tinta como cualquier otra.
 @id	ui.change_page_date	Cambiar fecha y hora…

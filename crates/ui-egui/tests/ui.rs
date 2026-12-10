@@ -5965,6 +5965,38 @@ fn a_new_section_button_adds_a_section_to_the_chosen_notebook() {
     }
 }
 
+/// Issue #795: a phone-width window shows only the notebooks list, which had a button for a
+/// new section but none for a new page, so a page could be added only from the right-click
+/// menu. A labelled "+ New page" button beside it adds a page to the chosen section, there and
+/// in a desktop window's one-tree list.
+#[test]
+fn a_new_page_button_adds_a_page_to_the_chosen_section_on_a_phone() {
+    for phone in [false, true] {
+        let (_t, app, s) = sample_app("ui-new-page-button");
+        let mut h = harness(app, LIGHT);
+        ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+        settle(&mut h);
+        if phone {
+            // Narrowed after the page was opened, the window shows the list, not the page.
+            h.set_size(egui::vec2(360.0, 740.0));
+            settle(&mut h);
+            assert_eq!(look_at(&mut h).pointer("/panes/compact").and_then(Value::as_bool), Some(true), "a phone-width window");
+        }
+        let was_open = h.state().current_page().map(std::path::Path::to_path_buf).expect("the sample page is open");
+        let section = was_open.parent().expect("the page's section").to_path_buf();
+        let pages = |dir: &std::path::Path| notecraft_store::tree::child_dirs(dir).len();
+        let before = pages(&section);
+        review(&mut h, if phone { "new_page_button_phone" } else { "new_page_button_tree" });
+
+        h.get_by_label("+ New page").click();
+        settle(&mut h);
+        assert_eq!(pages(&section), before + 1, "phone={phone}: one page was added to the section the open page is in");
+        let open = h.state().current_page().map(std::path::Path::to_path_buf).expect("a page is open");
+        assert_eq!(open.parent(), Some(section.as_path()), "phone={phone}: and the new page is the one open");
+        assert_ne!(open, was_open, "phone={phone}: not the page that was open before");
+    }
+}
+
 /// Ctrl+F1 folds the ribbon away to its tab names and puts it back, as in Office, and the
 /// page takes the room; a tab clicked while it is folded shows its commands over the page
 /// until one is used or Escape is pressed. The choice is kept for the next start (issue #136).
@@ -22833,8 +22865,8 @@ fn toggle_page_pref(h: &mut Harness<'_, NoteCraftApp>, label: &str) {
     settle(h);
 }
 
-/// File > Options holds three ways to lay out a page: centre the page, fit the date box, outline
-/// new boxes. Each starts as the window's own way, and a click on each is kept in the settings and
+/// File > Options holds four ways to lay out a page: centre the page, fit the date box, outline
+/// new boxes, show note containers (#832). Each starts as the window's own way, and a click on each is kept in the settings and
 /// is there again in a new window.
 #[test]
 fn the_page_layout_preferences_have_defaults_and_are_kept() {
@@ -22843,20 +22875,32 @@ fn the_page_layout_preferences_have_defaults_and_are_kept() {
     let mut h = sized_harness(NoteCraftApp::new(s), LIGHT, egui::vec2(1400.0, 1400.0));
     pump(&mut h);
     let prefs = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["pagePrefs"].clone();
-    assert_eq!(prefs(&mut h), json!({"centrePage": false, "fitDateBox": false, "outlineNewBoxes": true}), "the window's own way to begin with");
-    for label in ["Centre the page", "Fit the date box", "Outline new boxes"] {
+    assert_eq!(
+        prefs(&mut h),
+        json!({"centrePage": false, "fitDateBox": false, "outlineNewBoxes": true, "showContainers": true}),
+        "the window's own way to begin with"
+    );
+    for label in ["Centre the page", "Fit the date box", "Outline new boxes", "Show note containers on pages"] {
         toggle_page_pref(&mut h, label);
     }
-    assert_eq!(prefs(&mut h), json!({"centrePage": true, "fitDateBox": true, "outlineNewBoxes": false}), "each click turned one over");
+    assert_eq!(
+        prefs(&mut h),
+        json!({"centrePage": true, "fitDateBox": true, "outlineNewBoxes": false, "showContainers": false}),
+        "each click turned one over"
+    );
     drop(h);
 
     let settings = Settings::at(t.path().join("settings.toml"));
-    let kept = ["centre_page", "fit_date_box", "outline_new_boxes"].map(|k| settings.get(k));
-    assert_eq!(kept, [Some("true".into()), Some("true".into()), Some("false".into())], "all three are saved");
+    let kept = ["centre_page", "fit_date_box", "outline_new_boxes", "show_containers"].map(|k| settings.get(k));
+    assert_eq!(kept, [Some("true".into()), Some("true".into()), Some("false".into()), Some("false".into())], "all four are saved");
     let restored = NoteCraftApp::new(Session::new(&t.path().join("notebooks"), settings).expect("reopen session"));
     let mut restored = sized_harness(restored, LIGHT, egui::vec2(1400.0, 1400.0));
     pump(&mut restored);
-    assert_eq!(prefs(&mut restored), json!({"centrePage": true, "fitDateBox": true, "outlineNewBoxes": false}), "and read again at start");
+    assert_eq!(
+        prefs(&mut restored),
+        json!({"centrePage": true, "fitDateBox": true, "outlineNewBoxes": false, "showContainers": false}),
+        "and read again at start"
+    );
 }
 
 #[test]
@@ -22959,6 +23003,41 @@ fn a_new_box_is_outlined_only_once_written_in_when_asked() {
         ask(&mut h, "ui.move", json!({"x": 5.0, "y": 5.0})).expect("move the pointer away");
         settle(&mut h);
         assert_eq!(edges(&look_at(&mut h)), json!([2]), "outline={outline}: once written in, the box is outlined");
+    }
+}
+
+/// Issue #832: File > Options: Show note containers on pages. On, a box with words in it shows
+/// its edges and strip while the caret or the pointer is in it. Off, nothing is drawn round it,
+/// and typing in it goes on as before. A click on open paper starts a box with no outline either.
+#[test]
+fn hidden_note_containers_draw_no_frame_round_the_words() {
+    for shown in [true, false] {
+        let (_t, mut h, _blocks, (ox, oy)) = two_boxes("ui-show-containers");
+        if !shown {
+            toggle_page_pref(&mut h, "Show note containers on pages");
+        }
+        // Into the words of the second box, whose first block is block 3, and the pointer left over them.
+        let header = h.get_by_label("Add emoji to block 3").rect();
+        ask(&mut h, "ui.click", json!({"x": header.left() + 60.0, "y": header.bottom() as f64 + 30.0})).expect("click the words");
+        settle(&mut h);
+        let v = look_at(&mut h);
+        assert!(!v.pointer("/page/caret").is_none_or(Value::is_null), "shown={shown}: the caret is in the box: {v}");
+        let edges = |v: &Value| v.pointer("/page/edgesShown").cloned().unwrap_or(Value::Null);
+        assert_eq!(edges(&v), if shown { json!([1]) } else { json!([]) }, "shown={shown}: the box's edges with the caret and pointer in it: {v}");
+
+        let before = h.state().body().unwrap_or_default().to_string();
+        ask(&mut h, "ui.text", json!({"text": "plain"})).expect("type");
+        settle(&mut h);
+        let after = h.state().body().unwrap_or_default().to_string();
+        assert!(after.contains("plain") && after != before, "shown={shown}: typing still goes into the box");
+
+        ask(&mut h, "ui.click", json!({"x": ox + 100.0, "y": oy + 400.0})).expect("click open paper");
+        settle(&mut h);
+        ask(&mut h, "ui.move", json!({"x": 5.0, "y": 5.0})).expect("move the pointer away");
+        settle(&mut h);
+        let v = look_at(&mut h);
+        assert_eq!(v.pointer("/page/containers").and_then(Value::as_array).map(Vec::len), Some(3), "shown={shown}: the click started a box: {v}");
+        assert_eq!(edges(&v), if shown { json!([2]) } else { json!([]) }, "shown={shown}: the new box's outline: {v}");
     }
 }
 

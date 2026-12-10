@@ -898,7 +898,8 @@ pub fn show(
         // is drawn, so a block made by clicking on the paper is seen as one and its strip and edge
         // work like any box's, unless File > Options turns that off: then it is only the caret
         // until something is written in it.
-        let outlined_empty = editing && prefs.outline_new_boxes;
+        // File > Options can hide every box's frame (#832): then a new box is not outlined either.
+        let outlined_empty = editing && prefs.outline_new_boxes && prefs.show_containers;
         let inert = holds_nothing && !outlined_empty;
         let move_enabled = !image_object && !inert;
         let move_sense = if move_enabled { Sense::click_and_drag() } else { Sense::hover() };
@@ -1012,9 +1013,12 @@ pub fn show(
         let busy = drag.dragged() || grip.dragged();
         let hovered = hovered || drag.hovered() || grip.hovered();
         let focused = drag.has_focus();
+        // With note containers hidden (#832), the pointer or the caret in a box draws nothing round it.
+        // A box picked by its strip, or being moved or sized, still shows where it is.
+        let framed = prefs.show_containers || busy || is_sel || focused;
         // A box with nothing in it and no caret is only a place and shows no edges. Once the caret is in it,
         // the edges and the strip are drawn, so a block made by clicking on the paper is seen as a block.
-        if (hovered || focused || editing || busy || is_sel) && (!holds_nothing || outlined_empty) {
+        if (hovered || focused || editing || busy || is_sel) && framed && (!holds_nothing || outlined_empty) {
             edges.push(i);
             log::trace!("render: i={} image_object={} hovered={} editing={} busy={} is_sel={}", i, image_object, hovered, editing, busy, is_sel);
             // Skip faint stroke for images; the selection affordance shows the picture boundary
