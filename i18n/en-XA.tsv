@@ -2325,22 +2325,3 @@
 @id	ui.stored_in_name	$$$Stored in {name}@@@
 @id	ui.cloud_notebooks_info	$$$A notebook in a cloud folder (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) is synced by that provider's app. NoteCraft itself never uploads anything.@@@
 @id	ui.new_notebook_goes_in_folder	$$$The notebook is made in {folder}.@@@
-@id	ui.options_general	$$$General@@@
-@id	ui.options_pages	$$$Pages@@@
-@id	ui.options_pen_and_input	$$$Pen and input@@@
-@id	ui.options_notebooks	$$$Notebooks@@@
-@id	ui.options_updates	$$$Updates@@@
-@id	ui.options_privacy	$$$Privacy and diagnostics@@@
-@id	ui.options_reset	$$$Reset@@@
-@id	ui.language_and_region	$$$Language and region@@@
-@id	ui.display	$$$Display@@@
-@id	ui.ribbon	$$$Ribbon@@@
-@id	ui.page_layout	$$$Page layout@@@
-@id	ui.options_new_pages	$$$New pages@@@
-@id	ui.pen_and_touch	$$$Pen and touch@@@
-@id	ui.switch_on	$$$On@@@
-@id	ui.switch_off	$$$Off@@@
-@id	ui.file_info	$$$Info@@@
-@id	ui.file_share	$$$Share@@@
-@id	ui.file_export	$$$Export@@@
-@id	ui.file_about	$$$About@@@

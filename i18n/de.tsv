@@ -2325,22 +2325,3 @@
 @id	ui.stored_in_name	Gespeichert in {name}
 @id	ui.cloud_notebooks_info	Ein Notizbuch in einem Cloud-Ordner (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wird von der App des jeweiligen Anbieters synchronisiert. NoteCraft selbst lädt nie etwas hoch.
 @id	ui.new_notebook_goes_in_folder	Das Notizbuch wird in {folder} erstellt.
-@id	ui.options_general	Allgemein
-@id	ui.options_pages	Seiten
-@id	ui.options_pen_and_input	Stift und Eingabe
-@id	ui.options_notebooks	Notizbücher
-@id	ui.options_updates	Updates
-@id	ui.options_privacy	Datenschutz und Diagnose
-@id	ui.options_reset	Zurücksetzen
-@id	ui.language_and_region	Sprache und Region
-@id	ui.display	Anzeige
-@id	ui.ribbon	Menüband
-@id	ui.page_layout	Seitenlayout
-@id	ui.options_new_pages	Neue Seiten
-@id	ui.pen_and_touch	Stift und Touch
-@id	ui.switch_on	Ein
-@id	ui.switch_off	Aus
-@id	ui.file_info	Informationen
-@id	ui.file_share	Freigeben
-@id	ui.file_export	Exportieren
-@id	ui.file_about	Info

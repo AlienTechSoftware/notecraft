@@ -2325,22 +2325,3 @@
 @id	ui.scope_title	{scope}: {title}
 @id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	העותק הוא תיקייה נפרדת, ובה קובצי הדף, התמונות והדיו, אך לא הגרסאות השמורות או סל המיחזור. המחברת המקורית נשארת פתוחה וללא שינוי.
 @id	ui.what_to_copy	מה להעתיק
-@id	ui.options_general	כללי
-@id	ui.options_pages	דפים
-@id	ui.options_pen_and_input	עט וקלט
-@id	ui.options_notebooks	מחברות
-@id	ui.options_updates	עדכונים
-@id	ui.options_privacy	פרטיות ואבחון
-@id	ui.options_reset	איפוס
-@id	ui.language_and_region	שפה ואזור
-@id	ui.display	תצוגה
-@id	ui.ribbon	רצועת הכלים
-@id	ui.page_layout	פריסת דף
-@id	ui.options_new_pages	דפים חדשים
-@id	ui.pen_and_touch	עט ומגע
-@id	ui.switch_on	מופעל
-@id	ui.switch_off	כבוי
-@id	ui.file_info	מידע
-@id	ui.file_share	שיתוף
-@id	ui.file_export	ייצוא
-@id	ui.file_about	אודות

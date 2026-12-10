@@ -2325,22 +2325,3 @@
 @id	ui.stored_in_name	Armazenado em {name}
 @id	ui.cloud_notebooks_info	Um caderno em uma pasta na nuvem (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) é sincronizado pelo aplicativo desse provedor. O NoteCraft em si nunca envia nada.
 @id	ui.new_notebook_goes_in_folder	O caderno é criado em {folder}.
-@id	ui.options_general	Geral
-@id	ui.options_pages	Páginas
-@id	ui.options_pen_and_input	Caneta e entrada
-@id	ui.options_notebooks	Cadernos
-@id	ui.options_updates	Atualizações
-@id	ui.options_privacy	Privacidade e diagnóstico
-@id	ui.options_reset	Redefinir
-@id	ui.language_and_region	Idioma e região
-@id	ui.display	Exibição
-@id	ui.ribbon	Faixa de opções
-@id	ui.page_layout	Layout da página
-@id	ui.options_new_pages	Novas páginas
-@id	ui.pen_and_touch	Caneta e toque
-@id	ui.switch_on	Ativado
-@id	ui.switch_off	Desativado
-@id	ui.file_info	Informações
-@id	ui.file_share	Compartilhar
-@id	ui.file_export	Exportar
-@id	ui.file_about	Sobre

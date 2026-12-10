@@ -451,10 +451,6 @@ fn about_and_options_show_the_version_and_an_update_button() {
         let mut h = harness(app, LIGHT);
         h.state_mut().open_backstage_page(page);
         pump(&mut h);
-        if page == "Options" {
-            h.get_by_role_and_label(egui::accesskit::Role::Button, "Updates").click();
-            pump(&mut h);
-        }
         let _ = h.get_by_label(&format!("You are running NoteCraft {VERSION}."));
         let _ = h.get_by_label("Check for updates");
         let _ = h.get_by_label_contains("It downloads and installs only when you press Update and Restart.");
@@ -15510,7 +15506,7 @@ fn a_trackpad_click_puts_down_the_pen_the_pen_picked_up() {
     // Auto-switch off: the pen no longer picks up a pen, and it stays off for the next window.
     h.get_by_label("Type").click();
     settle(&mut h);
-    open_options(&mut h, "Pen and input");
+    h.state_mut().open_backstage_page("Options");
     settle(&mut h);
     h.get_by_label("Switch tools with the pen and the trackpad").click();
     settle(&mut h);
@@ -17487,30 +17483,13 @@ fn file_info_opens_a_notebook_by_its_named_action_and_options_group_settings() {
         settle(&mut h);
         assert_eq!(h.query_all_by_label("Notebook information").count(), 0);
 
-        // Options opens at General: its categories are listed in order, and one is shown at a time.
-        use egui_kittest::kittest::NodeT as _;
         h.state_mut().open_backstage_page("Options");
         settle(&mut h);
-        let category = |h: &Harness<'_, NoteCraftApp>, name: &str| h.get_by_role_and_label(egui::accesskit::Role::Button, name).rect();
-        let (general, pages, notebooks, reset) = (category(&h, "General"), category(&h, "Pages"), category(&h, "Notebooks"), category(&h, "Reset"));
-        // In reading order: in a list beside the settings, or in a row above them in a narrow window.
-        let before = |a: egui::Rect, b: egui::Rect| a.bottom() <= b.top() || (a.top() < b.bottom() && a.right() <= b.left());
-        assert!(before(general, pages) && before(pages, notebooks) && before(notebooks, reset), "the categories in order");
-        assert!(
-            h.get_by_role_and_label(egui::accesskit::Role::Button, "General").accesskit_node().toggled() == Some(egui::accesskit::Toggled::True),
-            "General is shown first"
-        );
-        let region = h.get_by_role_and_label(egui::accesskit::Role::Label, "Language and region").rect();
+        let appearance = h.get_by_role_and_label(egui::accesskit::Role::Label, "Appearance and language").rect();
         let language = h.get_by_label("Interface language").rect();
-        assert!(region.bottom() < language.top(), "the language is in the Language and region card");
-        assert!(h.query_by_label("Notebook storage").is_none(), "another category's settings are not shown");
+        let storage = h.get_by_role_and_label(egui::accesskit::Role::Label, "Notebook storage").rect();
+        assert!(appearance.bottom() < language.top() && language.bottom() < storage.top());
         review(&mut h, &format!("file_options_{}", theme.id()));
-        h.get_by_role_and_label(egui::accesskit::Role::Button, "Notebooks").click();
-        settle(&mut h);
-        assert!(
-            h.query_by_label("Notebook storage").is_some() && h.query_by_label("Interface language").is_none(),
-            "Notebooks shows its own settings"
-        );
     }
 }
 
@@ -19573,10 +19552,9 @@ fn locked_pages_explain_the_lock_and_keep_version_preview_available() {
 fn file_options_finger_swipes_scroll_and_taps_still_select() {
     let (_tmp, app, _sample) = sample_app("ui-file-touch");
     let mut h = sized_harness(app, LIGHT, egui::vec2(635.0, 425.0));
-    // Pages: the category with the most settings, taller than this window.
-    open_options(&mut h, "Pages");
+    h.state_mut().open_backstage_page("Options");
     settle(&mut h);
-    let label = "Centre the page";
+    let label = "Switch tools with the pen and the trackpad";
     let at = h.get_by_label(label).rect().center();
     assert!((50.0..425.0).contains(&at.y), "the swipe starts on a visible setting");
     let ctx = h.ctx.clone();
@@ -21445,7 +21423,8 @@ fn quick_notes_open_from_the_navigator_and_their_section_is_chosen_in_options() 
     assert!(made.ends_with(&open), "the note made: {made:?} {open}");
 
     // Options: Ideas is chosen, and said.
-    open_options(&mut h, "Notebooks");
+    h.state_mut().open_backstage_page("Options");
+    pump(&mut h);
     assert_eq!(h.query_all_by_label("New Quick Notes go to the Quick Notes notebook.").count(), 1, "the default, said before any choice");
     h.get_by_label("Quick Notes section").click();
     h.run();
@@ -21473,7 +21452,8 @@ fn quick_notes_open_from_the_navigator_and_their_section_is_chosen_in_options() 
     let v = row(&mut h);
     assert!(v["status"]["text"].as_str().unwrap_or_default().contains("not there any more"), "{}", v["status"]);
     // Back to the default.
-    open_options(&mut h, "Notebooks");
+    h.state_mut().open_backstage_page("Options");
+    pump(&mut h);
     assert!(h.query_all_by_label("The section chosen for Quick Notes is not there any more. Choose another in File > Options.").count() == 1);
     h.get_by_label("Quick Notes section").click();
     h.run();
@@ -22356,7 +22336,8 @@ fn a_scratch_out_rubs_out_the_ink_under_it_when_turned_on() {
     app.open_path(&s.md_page.to_string_lossy());
     let mut h = harness(app, LIGHT);
     settle(&mut h);
-    open_options(&mut h, "Pen and input");
+    h.state_mut().open_backstage_page("Options");
+    pump(&mut h);
     h.get_by_label("Erase ink with a scratch-out gesture").click();
     settle(&mut h);
     h.state_mut().close_backstage();
@@ -22397,7 +22378,8 @@ fn a_scratch_out_rubs_out_the_ink_under_it_when_turned_on() {
     scratch(&mut h, x, y + 120.0);
     assert_eq!(strokes(&mut h), Some(2), "a scribble over nothing stays");
     // Turned off, a zigzag over ink is ink.
-    open_options(&mut h, "Pen and input");
+    h.state_mut().open_backstage_page("Options");
+    pump(&mut h);
     h.get_by_label("Erase ink with a scratch-out gesture").click();
     settle(&mut h);
     h.state_mut().close_backstage();
@@ -22959,101 +22941,10 @@ fn more_colors_opens_a_colour_picker_that_applies_its_colour() {
     assert!(h.query_all_by_label("OK").next().is_some(), "More Colors... opens the picker, with OK");
 }
 
-/// Opens File > Options at one of its categories, with a click on the category's name.
-fn open_options(h: &mut Harness<'_, NoteCraftApp>, category: &str) {
-    h.state_mut().open_backstage_page("Options");
-    pump(h);
-    h.get_by_role_and_label(egui::accesskit::Role::Button, category).click();
-    pump(h);
-}
-
-/// The File tab redesign: each Options category shows its own settings and none of another's,
-/// and the category stays as it was left when File is closed and opened again.
-#[test]
-fn each_options_category_shows_its_own_settings() {
-    let (_t, app, _s) = sample_app("ui-options-categories");
-    let mut h = sized_harness(app, LIGHT, egui::vec2(1440.0, 900.0));
-    settle(&mut h);
-    let own = [
-        ("General", "Interface language"),
-        ("Pages", "Centre the page"),
-        ("Pen and input", "Erase ink with a scratch-out gesture"),
-        ("Notebooks", "Quick Notes section"),
-        ("Updates", "Check for updates"),
-        ("Privacy and diagnostics", "Open telemetry folder"),
-        ("Reset", "Reset app preferences\u{2026}"),
-    ];
-    for (category, setting) in own {
-        open_options(&mut h, category);
-        assert!(h.query_by_label(setting).is_some(), "{category} shows {setting}");
-        for (other, theirs) in own {
-            if other != category {
-                assert!(h.query_by_label(theirs).is_none(), "{category} does not show {other}'s {theirs}");
-            }
-        }
-    }
-    // Pen and input, then File closed and opened again: still Pen and input.
-    open_options(&mut h, "Pen and input");
-    h.state_mut().close_backstage();
-    settle(&mut h);
-    h.state_mut().open_backstage_page("Options");
-    settle(&mut h);
-    assert!(h.query_by_label("Switch tools with the pen and the trackpad").is_some(), "the category is kept");
-}
-
-/// A switch in Options says On or Off in words as well as by its colour, and a screen reader
-/// hears it as a checkbox named by its setting, ticked or not.
-#[test]
-fn an_options_switch_says_on_or_off_and_is_a_named_checkbox() {
-    let (_t, app, _s) = sample_app("ui-options-switch");
-    let mut h = sized_harness(app, LIGHT, egui::vec2(1440.0, 900.0));
-    settle(&mut h);
-    open_options(&mut h, "Pages");
-    let ticked = |h: &Harness<'_, NoteCraftApp>| {
-        use egui_kittest::kittest::NodeT as _;
-        let node = h.get_by_label("Centre the page");
-        assert_eq!(node.accesskit_node().role(), egui::accesskit::Role::CheckBox);
-        node.accesskit_node().toggled()
-    };
-    assert_eq!(ticked(&h), Some(egui::accesskit::Toggled::False), "off by default");
-    let row = h.get_by_label("Centre the page").rect();
-    h.get_by_label("Centre the page").click();
-    settle(&mut h);
-    assert_eq!(ticked(&h), Some(egui::accesskit::Toggled::True), "a click turns it on");
-    assert_eq!(look_at(&mut h)["pagePrefs"]["centrePage"], json!(true), "and the setting with it");
-    assert!(row.width() > 400.0, "the whole row is the switch: {row:?}");
-}
-
-/// The File tab redesign's new names are translated: the side bar's Info and About and the
-/// Options categories read in German and in Arabic, and the settings are still there.
-#[test]
-fn the_file_side_bar_and_options_categories_are_translated() {
-    for (language, info, about, pages, setting) in [
-        ("de", "Informationen", "Info", "Seiten", "Seite zentrieren"),
-        ("ar", "\u{645}\u{639}\u{644}\u{648}\u{645}\u{627}\u{62a}", "\u{62d}\u{648}\u{644}", "\u{627}\u{644}\u{635}\u{641}\u{62d}\u{627}\u{62a}", ""),
-    ] {
-        let t = TempDir::new("ui-file-translated");
-        let s = session(&t);
-        s.settings.set("ui_language", language).expect("set the language");
-        let mut h = harness(NoteCraftApp::new(s), LIGHT);
-        pump(&mut h);
-        h.state_mut().open_backstage_page("Options");
-        pump(&mut h);
-        for name in [info, about] {
-            assert!(h.query_by_label(name).is_some(), "{language}: the side bar says {name}");
-        }
-        h.get_by_role_and_label(egui::accesskit::Role::Button, pages).click();
-        pump(&mut h);
-        if !setting.is_empty() {
-            assert!(h.query_by_label(setting).is_some(), "{language}: {pages} shows {setting}");
-        }
-        assert!(h.query_all_by_role(egui::accesskit::Role::CheckBox).count() >= 4, "{language}: the four page layout switches");
-    }
-}
-
-/// Turns over one of the page layout preferences in File > Options, then goes back to the page.
+/// Ticks one of the page layout preferences in File > Options, then goes back to the page.
 fn toggle_page_pref(h: &mut Harness<'_, NoteCraftApp>, label: &str) {
-    open_options(h, "Pages");
+    h.state_mut().open_backstage_page("Options");
+    pump(h);
     h.get_by_label(label).click();
     settle(h);
     h.state_mut().close_backstage();

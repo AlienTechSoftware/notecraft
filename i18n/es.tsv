@@ -2325,22 +2325,3 @@
 @id	ui.stored_in_name	Guardado en {name}
 @id	ui.cloud_notebooks_info	Un cuaderno en una carpeta en la nube (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) lo sincroniza la aplicación de ese proveedor. NoteCraft nunca sube nada por sí mismo.
 @id	ui.new_notebook_goes_in_folder	El cuaderno se crea en {folder}.
-@id	ui.options_general	General
-@id	ui.options_pages	Páginas
-@id	ui.options_pen_and_input	Lápiz y entrada
-@id	ui.options_notebooks	Cuadernos
-@id	ui.options_updates	Actualizaciones
-@id	ui.options_privacy	Privacidad y diagnóstico
-@id	ui.options_reset	Restablecer
-@id	ui.language_and_region	Idioma y región
-@id	ui.display	Pantalla
-@id	ui.ribbon	Cinta de opciones
-@id	ui.page_layout	Diseño de página
-@id	ui.options_new_pages	Páginas nuevas
-@id	ui.pen_and_touch	Lápiz y entrada táctil
-@id	ui.switch_on	Activado
-@id	ui.switch_off	Desactivado
-@id	ui.file_info	Información
-@id	ui.file_share	Compartir
-@id	ui.file_export	Exportar
-@id	ui.file_about	Acerca de
