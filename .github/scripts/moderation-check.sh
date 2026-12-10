@@ -4,7 +4,7 @@
 # and exits 0. Otherwise exits 1 and prints nothing.
 #
 # These are patterns, not a judgement: they catch the shapes such comments have taken and miss
-# a new one. The AI moderator in .github/workflows/moderation.yml reads for intent alongside.
+# a new one. Treat matches as leads for human review.
 # Each rule has cases in test-moderation-check.sh.
 set -uo pipefail
 
@@ -13,6 +13,8 @@ text=$(cat)
 # joined to the next, so that curl ... \ on one line and | bash on the next are one command.
 text=${text//$'\r'/}
 text=${text//$'\\\n'/ }
+# PowerShell also uses a backtick at the end of a continued line.
+text=${text//$'`\n'/ }
 text=${text//$'|\n'/| }
 
 has() {
