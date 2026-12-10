@@ -833,7 +833,9 @@ fn about_page(
     ui.label(egui::RichText::new(crate::tl_id!("ui.licence")).size(14.0).color(t.strong));
     ui.label(egui::RichText::new(crate::tl_id!("ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0")).size(11.5).color(t.muted));
     // Keep the embedded font licence readable in Web and Android builds, which do not ship the desktop NOTICE file.
-    egui::CollapsingHeader::new("Ubuntu Font Licence").id_salt("ubuntu-font-licence").show(ui, |ui| {
+    let ubuntu_licence = format!("Ubuntu ({})", crate::tl_id!("ui.licence"));
+    egui::CollapsingHeader::new(ubuntu_licence).id_salt("ubuntu-font-licence").show(ui, |ui| {
+        ui.label("Copyright © 2010, 2011 Canonical Ltd.");
         let licence = include_str!("../../../assets/fonts/UFL-Ubuntu.txt");
         ui.add(egui::Label::new(egui::RichText::new(licence).size(11.5).color(t.text)).wrap());
     });
