@@ -294,7 +294,22 @@ fn take(inbox: &Path, file: &Path) -> Option<PathBuf> {
     Some(to)
 }
 
-/// Puts back into the print folder what a window that closed before sending it left in `.taking`.
+/// A single watcher owns this profile's claims and can recover unfinished prints after it exits.
+fn claim_inbox(inbox: &Path) -> std::io::Result<Option<std::fs::File>> {
+    // Keep the lock file in place so every process locks the same file. The OS releases the
+    // lock when its owner exits, including an unexpected exit.
+    let lock = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(inbox.join(".watcher.lock"))?;
+    match lock.try_lock() {
+        Ok(()) => {
+            put_back(inbox);
+            Ok(Some(lock))
+        }
+        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
+        Err(std::fs::TryLockError::Error(e)) => Err(e),
+    }
+}
+
+/// Puts back into the print folder what the former watcher left in `.taking`.
 fn put_back(inbox: &Path) {
     let Ok(entries) = std::fs::read_dir(inbox.join(TAKING)) else { return };
     for entry in entries.flatten() {
@@ -363,12 +378,24 @@ impl Watcher {
         if let Err(e) = std::fs::create_dir_all(&inbox) {
             log::warn!("print folder {inbox:?} could not be made: {e}");
         }
-        put_back(&inbox);
         let (tell, news) = std::sync::mpsc::channel();
         let alive = std::sync::Arc::new(());
         let watching = std::sync::Arc::downgrade(&alive);
         let folder = inbox;
         let spawned = std::thread::Builder::new().name("notecraft-print-folder".into()).spawn(move || {
+            let _owner = loop {
+                if watching.upgrade().is_none() {
+                    return;
+                }
+                match claim_inbox(&folder) {
+                    Ok(Some(lock)) => break lock,
+                    Ok(None) => std::thread::sleep(LOOK_EVERY),
+                    Err(e) => {
+                        log::warn!("cannot claim print folder {folder:?}: {e}");
+                        return;
+                    }
+                }
+            };
             let mut seen = Seen::new();
             while watching.upgrade().is_some() {
                 for file in ready(&folder, &mut seen) {
@@ -448,6 +475,21 @@ mod tests {
         assert_eq!(std::fs::read_dir(&taking).map(|d| d.count()).unwrap_or(0), 0);
         let kept = set_aside(&take(t.path(), &t.path().join("Send to NoteCraft.pdf")).expect("taken")).expect("kept");
         assert!(kept.join("Send to NoteCraft.pdf").is_file(), "a print not sent is kept in not-sent");
+    }
+
+    #[test]
+    fn a_second_watcher_recovers_a_print_only_after_the_owner_exits() {
+        let t = TempDir::new("send-to-owner");
+        let original = t.path().join("doc.pdf");
+        let owner = claim_inbox(t.path()).expect("open ownership").expect("first owner");
+        std::fs::write(&original, b"%PDF").expect("write");
+        let claimed = take(t.path(), &original).expect("claim print");
+        assert!(claim_inbox(t.path()).expect("check ownership").is_none());
+        assert!(claimed.is_file() && !original.exists(), "starting another watcher must not move an active claim");
+
+        drop(owner);
+        let _successor = claim_inbox(t.path()).expect("open ownership").expect("successor");
+        assert!(original.is_file() && !claimed.exists(), "an abandoned claim is returned for delivery");
     }
 
     #[test]
