@@ -22,8 +22,11 @@ tar -tzf "$ARCHIVE" | grep -Fx "notecraft-$VERSION-linux-$ARCH/bin/notecraft-cli
 # The MCP server ships in the CLI. Start it from the extracted archive and check the initialize reply.
 MCP_DIR="$(mktemp -d "$DIST/mcp.XXXXXX")"
 tar -C "$MCP_DIR" -xzf "$ARCHIVE" "notecraft-$VERSION-linux-$ARCH/bin/notecraft-cli"
-MCP_REPLY="$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' \
-    | "$MCP_DIR/notecraft-$VERSION-linux-$ARCH/bin/notecraft-cli" mcp --notebooks "$MCP_DIR" 2>/dev/null)"
+if ! MCP_REPLY="$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' \
+    | "$MCP_DIR/notecraft-$VERSION-linux-$ARCH/bin/notecraft-cli" mcp --notebooks "$MCP_DIR")"; then
+    echo "notecraft-cli mcp failed to start or handle initialize" >&2
+    exit 1
+fi
 rm -rf "$MCP_DIR"
 grep -F '"protocolVersion":"2025-06-18"' <<<"$MCP_REPLY" >/dev/null || { echo "notecraft-cli mcp did not answer initialize: $MCP_REPLY" >&2; exit 1; }
 tar -tzf "$ARCHIVE" | grep -Fx "notecraft-$VERSION-linux-$ARCH/share/metainfo/com.alientechsoftware.notecraft.metainfo.xml" >/dev/null
