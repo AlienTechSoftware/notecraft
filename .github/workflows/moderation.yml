@@ -31,6 +31,12 @@ jobs:
       !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association || github.event.issue.author_association)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # One run at a time for each comment, or for each issue body, so a quick edit cannot post a
+    # second warning while the first run is still deciding. A run that has started is never
+    # cancelled: it may already have hidden the comment.
+    concurrency:
+      group: moderation-${{ github.event.issue.number }}-${{ github.event.comment.id || 'issue' }}
+      cancel-in-progress: false
     permissions:
       contents: read
       issues: write
