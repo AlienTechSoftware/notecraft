@@ -2408,7 +2408,7 @@ fn control_requests_run_commands_and_drive_input() {
     let titles: Vec<String> = h.state().session().tree().iter().map(|n| n.info.title.clone()).collect();
     assert!(titles.contains(&"Typed by control".to_string()), "{titles:?}");
     // Themes and opening pages.
-    assert_eq!(ask(&mut h, "ui.theme", json!({"mode": "dark", "accent": "purple"})).expect("theme")["theme"], "dark-purple");
+    assert_eq!(ask(&mut h, "ui.theme", json!({"mode": "dark", "accent": "red"})).expect("theme")["theme"], "dark-red");
     assert!(ask(&mut h, "ui.theme", json!({"accent": "pink"})).is_err());
     let opened = ask(&mut h, "ui.open", json!({"path": "my-notebook/ideas/format-ideas"})).expect("open");
     assert_eq!(opened["page"]["format"], "cmgfm");
@@ -2905,13 +2905,13 @@ fn an_equation_in_a_page_is_not_shown_as_tex_source() {
 // ---------- themes ----------
 
 #[test]
-fn the_theme_menu_offers_fourteen_themes() {
+fn the_theme_menu_offers_twelve_themes() {
     let t = TempDir::new("ui-menu");
     let mut h = harness(NoteCraftApp::new(session(&t)), DARK);
     h.run();
     h.get_by_label("Theme: Dark Default").click();
     h.run();
-    assert_eq!(h.query_all_by_role(egui::accesskit::Role::RadioButton).count(), 14);
+    assert_eq!(h.query_all_by_role(egui::accesskit::Role::RadioButton).count(), 12);
     review(&mut h, "theme_menu");
 }
 
@@ -2922,9 +2922,9 @@ fn picking_a_swatch_changes_the_theme_and_is_remembered() {
     h.run();
     h.get_by_label("Theme: Light Default").click();
     h.run();
-    h.get_by_label("Theme Dark Purple").click();
+    h.get_by_label("Theme Dark Red").click();
     h.run();
-    assert_eq!(h.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Purple });
+    assert_eq!(h.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Red });
     assert_eq!(h.state().mode_pref(), ModePref::Dark);
     drop(h);
     let again = NoteCraftApp::new(session(&t));
@@ -2934,7 +2934,7 @@ fn picking_a_swatch_changes_the_theme_and_is_remembered() {
         .with_accessibility_check(false)
         .build_ui_state(|ui, a: &mut NoteCraftApp| a.show(ui), again);
     h2.run();
-    assert_eq!(h2.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Purple });
+    assert_eq!(h2.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Red });
 }
 
 /// A swatch names a mode, so clicking one means that mode even while the window is following
@@ -2998,7 +2998,7 @@ fn the_ribbon_theme_button_opens_the_chooser() {
     h.run();
     h.get_by_label("Theme").click();
     h.run();
-    assert!(h.query_all_by_role(egui::accesskit::Role::RadioButton).count() >= 14, "the 14 swatches are on the screen");
+    assert!(h.query_all_by_role(egui::accesskit::Role::RadioButton).count() >= 12, "the 12 swatches are on the screen");
     h.get_by_label("Theme Dark Green").click();
     h.run();
     assert_eq!(h.state().theme(), Theme { mode: Mode::Dark, accent: Accent::Green });
@@ -9064,10 +9064,10 @@ fn following_the_system_keeps_the_accent() {
     assert_eq!(h.state().theme().accent, Accent::Green);
 }
 
-/// Renders the window in each of the 14 themes and checks the pixels: the page is not blank,
+/// Renders the window in each of the 12 themes and checks the pixels: the page is not blank,
 /// the main area has the theme's panel colour, and the accent colour appears.
 #[test]
-fn all_fourteen_themes_render_with_their_own_colours() {
+fn all_twelve_themes_render_with_their_own_colours() {
     let _pixel_test = support::gui::pixel_test();
     for theme in Theme::all() {
         let (_t, mut app, s) = sample_app("ui-all");

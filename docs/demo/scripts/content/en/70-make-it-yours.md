@@ -10,8 +10,8 @@ Open **File > Options > Date and time formats**, then enter a date format such a
 
 ## Themes
 
-The sun or moon at the top right opens the theme chooser: light and dark, each in seven accents,
-14 in all. A swatch picks that mode. The switch under the swatches makes NoteCraft follow your
+The sun or moon at the top right opens the theme chooser: light and dark, each in six accents,
+12 in all. A swatch picks that mode. The switch under the swatches makes NoteCraft follow your
 system's light or dark setting again.
 
 Every colour in every theme is checked against its background by a test, so no theme can show

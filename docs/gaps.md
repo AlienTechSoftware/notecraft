@@ -201,12 +201,12 @@ browser build has not been tried on a physical phone.
   source. The other twelve (four of them right to left) were translated by an AI model, and each
   translated page says so at its foot and asks for corrections. Every language has the same pages in
   the same order, including the one on the code view.
-- **Most of the interface's translations are unreviewed.** Every one of the sixteen interface
+- **Most of the interface's translations are unreviewed.** Every one of the seventeen interface
   languages now has a row for every string in `i18n/en.tsv`, the English source, so none falls
   back to English. The rows that filled the gaps on 2026-12-10 (about 1,470 per language for most)
-  were translated by an AI model and no fluent reader has checked them; `SKILLS/nc-uiux-i18n`
-  says what a review covers. Arabic, Hebrew, Persian and Urdu text still runs in a window that is
-  not mirrored right to left.
+  and the complete Brazilian Portuguese catalog were translated by an AI model and no fluent
+  reader has checked them; `SKILLS/nc-uiux-i18n` says what a review covers. Arabic, Hebrew,
+  Persian and Urdu text still runs in a window that is not mirrored right to left.
 - **No icons of the user's own** on a notebook or section. Colours are there (nine of them,
   on notebooks, section groups and sections); a chosen icon or picture is not.
 - **Rule lines are a window setting, not a page setting.** View, Rule Lines draws none, lines
