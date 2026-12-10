@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	Gespeichert in {name}
 @id	ui.cloud_notebooks_info	Ein Notizbuch in einem Cloud-Ordner (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wird von der App des jeweiligen Anbieters synchronisiert. NoteCraft selbst lädt nie etwas hoch.
 @id	ui.new_notebook_goes_in_folder	Das Notizbuch wird in {folder} erstellt.
+@id	ui.send_to_notecraft	An NoteCraft senden
+@id	ui.print_to_notecraft	In NoteCraft drucken
+@id	ui.always_ask_where_to_send	Immer fragen, wohin gesendet werden soll
+@id	ui.to_current_page	Auf die aktuelle Seite
+@id	ui.to_new_page_in_current_section	Auf eine neue Seite im aktuellen Abschnitt
+@id	ui.print_to_notecraft_section_missing	Der für Ausdrucke gewählte Abschnitt ist nicht mehr vorhanden. NoteCraft fragt bei jedem Ausdruck, wohin er gesendet werden soll.
+@id	ui.print_to_notecraft_unavailable	Drucken in NoteCraft ist auf diesem Gerät nicht verfügbar.
+@id	ui.print_to_notecraft_folder	In diesen Ordner gedruckte Dokumente kommen in NoteCraft: {folder}
+@id	ui.open_the_print_folder	Druckordner öffnen
+@id	ui.print_to_notecraft_hint	NoteCraft richtet noch keinen eigenen Drucker ein. Drucken Sie in einem beliebigen Programm als PDF und speichern Sie die PDF in diesem Ordner.
+@id	ui.print_to_notecraft_saved	Gespeichert, wohin an NoteCraft gesendete Ausdrucke gehen.
+@id	ui.select_location_in_notecraft	Ort in NoteCraft auswählen
+@id	ui.pick_a_location_in_notecraft_for	Wählen Sie einen Ort in NoteCraft für {title}:
+@id	ui.search_for_section_or_page_titles	Nach Abschnitts- oder Seitentiteln suchen
+@id	ui.location_title_in_place	{title} in {place}
+@id	ui.print_sent_to_notecraft	{title} wurde an NoteCraft gesendet: {count} gedruckte Seiten.
+@id	ui.print_not_sent_to_notecraft	{title} konnte nicht an NoteCraft gesendet werden: {error}. Das Dokument liegt in {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} wurde nicht an NoteCraft gesendet.

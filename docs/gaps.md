@@ -472,6 +472,18 @@ browser build has not been tried on a physical phone.
   page it is from; the page asked on keeps the document, attached, and a link to each new page.
   The new pages are made before anything is put on the first one: if one cannot be, those made go
   to the recycle bin and nothing else changes.
+- **Print to NoteCraft has a print folder, not a printer yet** (issue #818). A PDF saved into the
+  `send-to-notecraft` folder beside the settings file becomes a printout on a page, sent where
+  File > Options > Send to NoteCraft says: Select Location in NoteCraft by default, the current
+  page, a new page in the current section, or a chosen section. NoteCraft does not yet add a
+  "Send to NoteCraft" printer to the system printer list, as OneNote's installer does. That needs a
+  printer on each system: on Windows one that prints to a PDF file in the folder, on macOS an
+  entry in the print dialog's PDF menu, on Linux a CUPS printer. The window must be running to take
+  a print in; a print made while it is closed waits in the folder for the next start, where
+  OneNote's printer starts OneNote. The PDF's own title names the page when the printer wrote
+  one; otherwise the file's name does. OneNote's Send to OneNote tool (screen clipping, Win+N) and
+  its other Send to options (Outlook items, web pages) are not built. The web and Android builds
+  have no print folder.
 - **The date and time below a page's title** can be changed or hidden from the page's menu,
   opened over them (issue #541): Change date and time sets the day, month, year, hour and minute,
   and shows or hides the date and the time apart; with neither, the line is taken off the page.

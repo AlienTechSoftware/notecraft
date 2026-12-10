@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	مخزّن في {name}
 @id	ui.cloud_notebooks_info	يُزامن الدفتر الموجود في مجلد سحابي (OneDrive وGoogle Drive وDropbox وkDrive وNextcloud وownCloud وiCloud Drive) بواسطة تطبيق مزوّد الخدمة. لا يرفع NoteCraft نفسه أي شيء أبدًا.
 @id	ui.new_notebook_goes_in_folder	يُنشأ الدفتر في {folder}.
+@id	ui.send_to_notecraft	إرسال إلى NoteCraft
+@id	ui.print_to_notecraft	الطباعة إلى NoteCraft
+@id	ui.always_ask_where_to_send	السؤال دائمًا عن مكان الإرسال
+@id	ui.to_current_page	إلى الصفحة الحالية
+@id	ui.to_new_page_in_current_section	إلى صفحة جديدة في المقطع الحالي
+@id	ui.print_to_notecraft_section_missing	لم يعد المقطع المختار للمطبوعات موجودًا. يسأل NoteCraft عن مكان إرسال كل مطبوعة.
+@id	ui.print_to_notecraft_unavailable	الطباعة إلى NoteCraft غير متاحة على هذا الجهاز.
+@id	ui.print_to_notecraft_folder	المستندات المطبوعة في هذا المجلد تذهب إلى NoteCraft: {folder}
+@id	ui.open_the_print_folder	فتح مجلد الطباعة
+@id	ui.print_to_notecraft_hint	لا يضيف NoteCraft طابعة خاصة به بعد. اطبع إلى PDF من أي برنامج واحفظ ملف PDF في هذا المجلد.
+@id	ui.print_to_notecraft_saved	تم حفظ المكان الذي تذهب إليه المطبوعات المرسلة إلى NoteCraft.
+@id	ui.select_location_in_notecraft	تحديد موقع في NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	اختر موقعًا في NoteCraft لـ {title}:
+@id	ui.search_for_section_or_page_titles	البحث في عناوين المقاطع أو الصفحات
+@id	ui.location_title_in_place	{title} في {place}
+@id	ui.print_sent_to_notecraft	تم إرسال {title} إلى NoteCraft: عدد الصفحات المطبوعة {count}.
+@id	ui.print_not_sent_to_notecraft	تعذر إرسال {title} إلى NoteCraft: {error}. المستند محفوظ في {folder}.
+@id	ui.print_to_notecraft_cancelled	لم يتم إرسال {title} إلى NoteCraft.

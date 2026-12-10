@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	ذخیره‌شده در {name}
 @id	ui.cloud_notebooks_info	دفترچه‌ای که در یک پوشه ابری (OneDrive، Google Drive، Dropbox، kDrive، Nextcloud، ownCloud، iCloud Drive) باشد با برنامه همان ارائه‌دهنده همگام‌سازی می‌شود. خود NoteCraft هرگز چیزی آپلود نمی‌کند.
 @id	ui.new_notebook_goes_in_folder	دفترچه در {folder} ساخته می‌شود.
+@id	ui.send_to_notecraft	ارسال به NoteCraft
+@id	ui.print_to_notecraft	چاپ در NoteCraft
+@id	ui.always_ask_where_to_send	همیشه بپرس کجا ارسال شود
+@id	ui.to_current_page	به صفحهٔ فعلی
+@id	ui.to_new_page_in_current_section	به صفحهٔ جدید در بخش فعلی
+@id	ui.print_to_notecraft_section_missing	بخشی که برای چاپ‌ها انتخاب شده بود دیگر وجود ندارد. NoteCraft برای هر چاپ می‌پرسد کجا ارسال شود.
+@id	ui.print_to_notecraft_unavailable	چاپ در NoteCraft در این دستگاه در دسترس نیست.
+@id	ui.print_to_notecraft_folder	سندهایی که در این پوشه چاپ می‌شوند به NoteCraft می‌روند: {folder}
+@id	ui.open_the_print_folder	باز کردن پوشهٔ چاپ
+@id	ui.print_to_notecraft_hint	NoteCraft هنوز چاپگر خودش را اضافه نمی‌کند. در هر برنامه‌ای به PDF چاپ کنید و فایل PDF را در این پوشه ذخیره کنید.
+@id	ui.print_to_notecraft_saved	مقصد چاپ‌هایی که به NoteCraft ارسال می‌شوند ذخیره شد.
+@id	ui.select_location_in_notecraft	انتخاب مکان در NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	مکانی در NoteCraft برای {title} انتخاب کنید:
+@id	ui.search_for_section_or_page_titles	جستجوی عنوان بخش یا صفحه
+@id	ui.location_title_in_place	{title} در {place}
+@id	ui.print_sent_to_notecraft	{title} به NoteCraft ارسال شد: {count} صفحهٔ چاپی.
+@id	ui.print_not_sent_to_notecraft	ارسال {title} به NoteCraft ممکن نشد: {error}. سند در {folder} نگه داشته شده است.
+@id	ui.print_to_notecraft_cancelled	{title} به NoteCraft ارسال نشد.

@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	Guardado en {name}
 @id	ui.cloud_notebooks_info	Un cuaderno en una carpeta en la nube (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) lo sincroniza la aplicación de ese proveedor. NoteCraft nunca sube nada por sí mismo.
 @id	ui.new_notebook_goes_in_folder	El cuaderno se crea en {folder}.
+@id	ui.send_to_notecraft	Enviar a NoteCraft
+@id	ui.print_to_notecraft	Imprimir en NoteCraft
+@id	ui.always_ask_where_to_send	Preguntar siempre dónde enviar
+@id	ui.to_current_page	A la página actual
+@id	ui.to_new_page_in_current_section	A una página nueva en la sección actual
+@id	ui.print_to_notecraft_section_missing	La sección elegida para las impresiones ya no existe. NoteCraft pregunta dónde enviar cada una.
+@id	ui.print_to_notecraft_unavailable	Imprimir en NoteCraft no está disponible en este dispositivo.
+@id	ui.print_to_notecraft_folder	Los documentos impresos en esta carpeta van a NoteCraft: {folder}
+@id	ui.open_the_print_folder	Abrir la carpeta de impresión
+@id	ui.print_to_notecraft_hint	NoteCraft todavía no instala una impresora propia. En cualquier programa, imprima en PDF y guarde el PDF en esta carpeta.
+@id	ui.print_to_notecraft_saved	Se guardó dónde van las impresiones enviadas a NoteCraft.
+@id	ui.select_location_in_notecraft	Seleccionar ubicación en NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	Elija una ubicación en NoteCraft para {title}:
+@id	ui.search_for_section_or_page_titles	Buscar títulos de secciones o páginas
+@id	ui.location_title_in_place	{title} en {place}
+@id	ui.print_sent_to_notecraft	{title} se envió a NoteCraft: {count} páginas impresas.
+@id	ui.print_not_sent_to_notecraft	No se pudo enviar {title} a NoteCraft: {error}. El documento se guarda en {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} no se envió a NoteCraft.

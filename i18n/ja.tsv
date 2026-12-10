@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	保存場所: {name}
 @id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
 @id	ui.new_notebook_goes_in_folder	ノートブックは {folder} に作成されます。
+@id	ui.send_to_notecraft	NoteCraft に送る
+@id	ui.print_to_notecraft	NoteCraft に印刷
+@id	ui.always_ask_where_to_send	送信先を毎回確認する
+@id	ui.to_current_page	現在のページへ
+@id	ui.to_new_page_in_current_section	現在のセクションの新しいページへ
+@id	ui.print_to_notecraft_section_missing	印刷物用に選んだセクションはもうありません。NoteCraft は印刷物ごとに送信先を確認します。
+@id	ui.print_to_notecraft_unavailable	このデバイスでは NoteCraft への印刷を利用できません。
+@id	ui.print_to_notecraft_folder	このフォルダーに印刷した文書は NoteCraft に取り込まれます: {folder}
+@id	ui.open_the_print_folder	印刷フォルダーを開く
+@id	ui.print_to_notecraft_hint	NoteCraft はまだ独自のプリンターを追加しません。任意のプログラムで PDF に印刷し、その PDF をこのフォルダーに保存してください。
+@id	ui.print_to_notecraft_saved	NoteCraft に送った印刷物の送信先を保存しました。
+@id	ui.select_location_in_notecraft	NoteCraft で場所を選択
+@id	ui.pick_a_location_in_notecraft_for	{title} の送信先を NoteCraft で選んでください:
+@id	ui.search_for_section_or_page_titles	セクションまたはページのタイトルを検索
+@id	ui.location_title_in_place	{place} の {title}
+@id	ui.print_sent_to_notecraft	{title} を NoteCraft に送りました: 印刷ページ {count} 枚。
+@id	ui.print_not_sent_to_notecraft	{title} を NoteCraft に送れませんでした: {error}。文書は {folder} に保管されています。
+@id	ui.print_to_notecraft_cancelled	{title} は NoteCraft に送られませんでした。

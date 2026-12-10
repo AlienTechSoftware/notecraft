@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	{name} में संग्रहीत
 @id	ui.cloud_notebooks_info	क्लाउड फ़ोल्डर (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) में रखी नोटबुक उस प्रदाता के ऐप से सिंक होती है। NoteCraft स्वयं कभी कुछ अपलोड नहीं करता।
 @id	ui.new_notebook_goes_in_folder	नोटबुक {folder} में बनाई जाती है।
+@id	ui.send_to_notecraft	NoteCraft को भेजें
+@id	ui.print_to_notecraft	NoteCraft में प्रिंट करें
+@id	ui.always_ask_where_to_send	हमेशा पूछें कि कहाँ भेजना है
+@id	ui.to_current_page	वर्तमान पृष्ठ पर
+@id	ui.to_new_page_in_current_section	वर्तमान अनुभाग में नए पृष्ठ पर
+@id	ui.print_to_notecraft_section_missing	प्रिंटआउट के लिए चुना गया अनुभाग अब मौजूद नहीं है। NoteCraft हर प्रिंटआउट के लिए पूछता है कि उसे कहाँ भेजना है।
+@id	ui.print_to_notecraft_unavailable	इस डिवाइस पर NoteCraft में प्रिंट करना उपलब्ध नहीं है।
+@id	ui.print_to_notecraft_folder	इस फ़ोल्डर में प्रिंट किए गए दस्तावेज़ NoteCraft में जाते हैं: {folder}
+@id	ui.open_the_print_folder	प्रिंट फ़ोल्डर खोलें
+@id	ui.print_to_notecraft_hint	NoteCraft अभी अपना प्रिंटर नहीं जोड़ता। किसी भी प्रोग्राम में PDF में प्रिंट करें और PDF को इस फ़ोल्डर में सहेजें।
+@id	ui.print_to_notecraft_saved	NoteCraft को भेजे गए प्रिंटआउट कहाँ जाएँ, यह सहेजा गया।
+@id	ui.select_location_in_notecraft	NoteCraft में स्थान चुनें
+@id	ui.pick_a_location_in_notecraft_for	{title} के लिए NoteCraft में एक स्थान चुनें:
+@id	ui.search_for_section_or_page_titles	अनुभाग या पृष्ठ शीर्षक खोजें
+@id	ui.location_title_in_place	{place} में {title}
+@id	ui.print_sent_to_notecraft	{title} NoteCraft को भेजा गया: {count} प्रिंट किए गए पृष्ठ।
+@id	ui.print_not_sent_to_notecraft	{title} को NoteCraft को नहीं भेजा जा सका: {error}। दस्तावेज़ {folder} में रखा गया है।
+@id	ui.print_to_notecraft_cancelled	{title} NoteCraft को नहीं भेजा गया।

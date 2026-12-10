@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	$$$Stored in {name}@@@
 @id	ui.cloud_notebooks_info	$$$A notebook in a cloud folder (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) is synced by that provider's app. NoteCraft itself never uploads anything.@@@
 @id	ui.new_notebook_goes_in_folder	$$$The notebook is made in {folder}.@@@
+@id	ui.send_to_notecraft	$$$Send to NoteCraft@@@
+@id	ui.print_to_notecraft	$$$Print to NoteCraft@@@
+@id	ui.always_ask_where_to_send	$$$Always ask where to send@@@
+@id	ui.to_current_page	$$$To current page@@@
+@id	ui.to_new_page_in_current_section	$$$To new page in current section@@@
+@id	ui.print_to_notecraft_section_missing	$$$The section chosen for printouts is not there any more. NoteCraft asks where to send each one.@@@
+@id	ui.print_to_notecraft_unavailable	$$$Printing to NoteCraft is not available on this device.@@@
+@id	ui.print_to_notecraft_folder	$$$Documents printed into this folder go into NoteCraft: {folder}@@@
+@id	ui.open_the_print_folder	$$$Open the print folder@@@
+@id	ui.print_to_notecraft_hint	$$$NoteCraft adds no printer of its own yet. In any program, print to PDF and save the PDF in this folder.@@@
+@id	ui.print_to_notecraft_saved	$$$Saved where printouts sent to NoteCraft go.@@@
+@id	ui.select_location_in_notecraft	$$$Select Location in NoteCraft@@@
+@id	ui.pick_a_location_in_notecraft_for	$$$Pick a location in NoteCraft for {title}:@@@
+@id	ui.search_for_section_or_page_titles	$$$Search for section or page titles@@@
+@id	ui.location_title_in_place	$$${title} in {place}@@@
+@id	ui.print_sent_to_notecraft	$$$Sent {title} to NoteCraft: {count} printed pages.@@@
+@id	ui.print_not_sent_to_notecraft	$$$Could not send {title} to NoteCraft: {error}. The document is kept in {folder}.@@@
+@id	ui.print_to_notecraft_cancelled	$$${title} was not sent to NoteCraft.@@@

@@ -21462,6 +21462,209 @@ fn quick_notes_open_from_the_navigator_and_their_section_is_chosen_in_options() 
     assert!(settings().contains("quick_notes_section = \"\""), "{}", settings());
 }
 
+/// A one-page PDF with the document's title in its information dictionary, the way a printer
+/// driver writes the document it was given (issue #818).
+fn printed_pdf(title: &str) -> Vec<u8> {
+    use std::io::Write as _;
+    let content = "0.2 0.4 0.8 rg 0 0 200 200 re f";
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_owned(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>".to_owned(),
+        format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()),
+        format!("<< /Title ({title}) /Producer (a printer) >>"),
+    ];
+    let mut pdf = b"%PDF-1.4\n".to_vec();
+    let mut offsets = Vec::new();
+    for (index, object) in objects.iter().enumerate() {
+        offsets.push(pdf.len());
+        write!(pdf, "{} 0 obj\n{object}\nendobj\n", index + 1).expect("object");
+    }
+    let xref = pdf.len();
+    write!(pdf, "xref\n0 {}\n0000000000 65535 f \n", offsets.len() + 1).expect("xref");
+    for offset in &offsets {
+        writeln!(pdf, "{offset:010} 00000 n ").expect("entry");
+    }
+    write!(pdf, "trailer\n<< /Size {} /Root 1 0 R /Info 5 0 R >>\nstartxref\n{xref}\n%%EOF\n", offsets.len() + 1).expect("trailer");
+    pdf
+}
+
+/// Steps the window until `done` holds: a print is taken in by a watcher that looks every half
+/// second, and its pages are rendered off the window's thread.
+fn wait_for_print(h: &mut Harness<'_, NoteCraftApp>, what: &str, done: impl Fn(&mut Harness<'_, NoteCraftApp>) -> bool) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    loop {
+        pump(h);
+        if done(h) {
+            return;
+        }
+        if std::time::Instant::now() >= deadline {
+            let v = look_at(h);
+            panic!("waited 20 s for {what}; the window says {}", v["status"]);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// The page titled `title` in the section at `section`, if there is one.
+fn page_titled(section: &std::path::Path, title: &str) -> Option<PathBuf> {
+    notecraft_store::tree::child_dirs(section).into_iter().find(|p| notecraft_store::tree::read_node(p).is_some_and(|n| n.title == title))
+}
+
+fn page_text(page: &std::path::Path) -> String {
+    notecraft_store::tree::page_file(page).and_then(|(_, file)| std::fs::read_to_string(file).ok()).unwrap_or_default()
+}
+
+/// Issue #818: Print to NoteCraft, as OneNote's printer does it. A document printed into
+/// NoteCraft's print folder is taken in once it is complete, and by default NoteCraft asks where to
+/// send it, in Select Location in NoteCraft. A section chosen there gets a new page, titled with the
+/// document's own title, holding the printed page and no attached file, and that page is shown. A
+/// page chosen there gets the printout added below what it holds. Cancel throws the print away. The
+/// folder keeps nothing it has sent.
+#[test]
+fn a_document_printed_to_notecraft_asks_where_to_send_it() {
+    let (t, app, s) = sample_app("ui-print-to-notecraft-ask");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    let inbox = t.path().join("send-to-notecraft");
+    std::fs::create_dir_all(&inbox).expect("print folder");
+    let ideas = s.md_page.parent().expect("Ideas").to_path_buf();
+    let printed = |name: &str| std::fs::read_dir(&inbox).map(|d| d.flatten().filter(|e| e.file_name() == name).count()).unwrap_or(0);
+
+    // A section: a new page there, named as the document is.
+    std::fs::write(inbox.join("Send to NoteCraft.pdf"), printed_pdf("Router log")).expect("print");
+    wait_for_print(&mut h, "Select Location in NoteCraft", |h| h.query_all_by_label("Select Location in NoteCraft").count() >= 1);
+    assert_eq!(h.query_all_by_label("Pick a location in NoteCraft for Router log:").count(), 1, "the document is named");
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Search for section or page titles").click();
+    pump(&mut h);
+    h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Search for section or page titles").type_text("idea");
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Project X in My Notebook > Work > Projects").count(), 0, "the search leaves out what does not match");
+    assert_eq!(h.query_all_by_label("Format ideas in My Notebook > Ideas").count(), 1, "and finds pages too");
+    h.get_by_label("Ideas in My Notebook").click();
+    pump(&mut h);
+    h.get_by_label("OK").click();
+    wait_for_print(&mut h, "the new page", |_| page_titled(&ideas, "Router log").is_some_and(|p| page_text(&p).contains("printout-001.png")));
+    let page = page_titled(&ideas, "Router log").expect("the new page");
+    let text = page_text(&page);
+    assert!(!text.contains(".pdf)"), "a print has no attached file: {text}");
+    let assets: Vec<String> = std::fs::read_dir(page.join("assets"))
+        .map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+        .unwrap_or_default();
+    assert!(assets.iter().all(|a| !a.ends_with(".pdf")), "nor a copy of the document: {assets:?}");
+    wait_for_print(&mut h, "the new page shown", |h| {
+        look_at(h)
+            .pointer("/page/path")
+            .and_then(Value::as_str)
+            .is_some_and(|p| p.starts_with("my-notebook/ideas/") && p != "my-notebook/ideas/format-ideas")
+    });
+    assert_eq!(printed("Send to NoteCraft.pdf"), 0, "the print folder keeps nothing it has sent");
+
+    // A page: the printout goes onto it, after what is there.
+    let before = page_text(&s.html_page);
+    std::fs::write(inbox.join("Send to NoteCraft.pdf"), printed_pdf("Switch config")).expect("print");
+    wait_for_print(&mut h, "Select Location in NoteCraft", |h| h.query_all_by_label("Select Location in NoteCraft").count() >= 1);
+    // The window takes a frame to find its size: rows are clicked where they are drawn.
+    settle(&mut h);
+    h.get_by_label("Project X in My Notebook > Work > Projects").click();
+    pump(&mut h);
+    h.get_by_label("OK").click();
+    wait_for_print(&mut h, "the printout on Project X", |h| {
+        settle_saved(h);
+        page_text(&s.html_page).contains("printout-001.png")
+    });
+    let after = page_text(&s.html_page);
+    assert!(after.contains("Project X") && after.len() > before.len(), "what was there stays: {after}");
+    assert!(page_titled(s.html_page.parent().expect("Projects"), "Switch config").is_none(), "no new page");
+
+    // Cancel: thrown away.
+    std::fs::write(inbox.join("Send to NoteCraft.pdf"), printed_pdf("Not wanted")).expect("print");
+    wait_for_print(&mut h, "Select Location in NoteCraft", |h| h.query_all_by_label("Select Location in NoteCraft").count() >= 1);
+    settle(&mut h);
+    h.get_by_label("Cancel").click();
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Select Location in NoteCraft").count(), 0, "closed");
+    assert_eq!(printed("Send to NoteCraft.pdf"), 0, "the print is not kept");
+    assert!(page_titled(&ideas, "Not wanted").is_none(), "nor sent");
+}
+
+/// Issue #818: File > Options > Send to NoteCraft chooses where printouts go, as OneNote's
+/// Print to OneNote option does: always ask (the default), to the current page, to a new page in the
+/// current section, or to a section chosen as the default location. Options also says which folder
+/// a print goes into. A default section that is gone means NoteCraft asks again, and Options says so.
+#[test]
+fn print_to_notecraft_options_choose_where_printouts_go() {
+    let (t, app, s) = sample_app("ui-print-to-notecraft-options");
+    // Tall enough for Send to NoteCraft to be on screen in File > Options.
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 2000.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let inbox = t.path().join("send-to-notecraft");
+    std::fs::create_dir_all(&inbox).expect("print folder");
+    let ideas = s.md_page.parent().expect("Ideas").to_path_buf();
+    let projects = s.html_page.parent().expect("Projects").to_path_buf();
+    let settings = || std::fs::read_to_string(t.path().join("settings.toml")).unwrap_or_default();
+    let choose = |h: &mut Harness<'_, NoteCraftApp>, label: &str| {
+        h.state_mut().open_backstage_page("Options");
+        pump(h);
+        h.get_by_label("Print to NoteCraft").click();
+        h.run();
+        h.query_all_by_label(label).last().expect("in the list").click();
+        settle(h);
+        h.state_mut().close_backstage();
+        settle(h);
+    };
+
+    h.state_mut().open_backstage_page("Options");
+    pump(&mut h);
+    assert_eq!(h.query_all_by_label("Print to NoteCraft").count(), 1, "Options has the choice");
+    assert!(
+        h.query_all_by_label_contains("Documents printed into this folder go into NoteCraft:").next().is_some(),
+        "Options names the print folder"
+    );
+    h.state_mut().close_backstage();
+    settle(&mut h);
+
+    // To current page: onto the page open, no question asked.
+    choose(&mut h, "To current page");
+    assert!(settings().contains("print_to_notecraft = \"current-page\""), "{}", settings());
+    std::fs::write(inbox.join("a.pdf"), printed_pdf("Onto this page")).expect("print");
+    wait_for_print(&mut h, "the printout on Format ideas", |h| {
+        settle_saved(h);
+        page_text(&s.md_page).contains("printout-001.png")
+    });
+    assert_eq!(h.query_all_by_label("Select Location in NoteCraft").count(), 0, "nothing was asked");
+
+    // To new page in current section: Ideas, the section of the page open.
+    choose(&mut h, "To new page in current section");
+    assert!(settings().contains("print_to_notecraft = \"current-section\""), "{}", settings());
+    std::fs::write(inbox.join("b.pdf"), printed_pdf("New in Ideas")).expect("print");
+    wait_for_print(&mut h, "the new page in Ideas", |_| {
+        page_titled(&ideas, "New in Ideas").is_some_and(|p| page_text(&p).contains("printout-001.png"))
+    });
+    assert_eq!(h.query_all_by_label("Select Location in NoteCraft").count(), 0, "nothing was asked");
+
+    // A default location: Projects, whatever page is open.
+    choose(&mut h, "My Notebook > Work > Projects");
+    assert!(settings().contains("print_to_notecraft = \"my-notebook/work/projects\""), "{}", settings());
+    std::fs::write(inbox.join("c.pdf"), printed_pdf("Into Projects")).expect("print");
+    wait_for_print(&mut h, "the new page in Projects", |_| {
+        page_titled(&projects, "Into Projects").is_some_and(|p| page_text(&p).contains("printout-001.png"))
+    });
+
+    // The default location is gone: Options says so, and a print asks where to go.
+    Settings::at(t.path().join("settings.toml")).set("print_to_notecraft", "my-notebook/gone").expect("set");
+    h.state_mut().open_backstage_page("Options");
+    pump(&mut h);
+    assert_eq!(h.query_all_by_label("The section chosen for printouts is not there any more. NoteCraft asks where to send each one.").count(), 1);
+    h.state_mut().close_backstage();
+    settle(&mut h);
+    std::fs::write(inbox.join("d.pdf"), printed_pdf("Where now")).expect("print");
+    wait_for_print(&mut h, "Select Location in NoteCraft", |h| h.query_all_by_label("Select Location in NoteCraft").count() >= 1);
+    assert_eq!(std::fs::read_dir(&inbox).map(|d| d.flatten().filter(|e| e.path().is_file()).count()).unwrap_or(9), 0, "taken in");
+}
+
 /// Issue #519: a section can keep a template its new pages start from. Add page and the line
 /// between pages use it, in their own place; the pages already there are as they were; a saved
 /// template that is then removed gives a blank page, and says so; and it can be cleared.

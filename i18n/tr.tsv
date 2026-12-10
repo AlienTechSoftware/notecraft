@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	Konum: {name}
 @id	ui.cloud_notebooks_info	Bulut klasöründeki bir not defteri (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) o sağlayıcının uygulamasıyla eşitlenir. NoteCraft hiçbir zaman kendisi bir şey karşıya yüklemez.
 @id	ui.new_notebook_goes_in_folder	Not defteri {folder} içinde oluşturulur.
+@id	ui.send_to_notecraft	NoteCraft'a Gönder
+@id	ui.print_to_notecraft	NoteCraft'a Yazdır
+@id	ui.always_ask_where_to_send	Her zaman nereye gönderileceğini sor
+@id	ui.to_current_page	Geçerli sayfaya
+@id	ui.to_new_page_in_current_section	Geçerli bölümde yeni sayfaya
+@id	ui.print_to_notecraft_section_missing	Çıktılar için seçilen bölüm artık yok. NoteCraft her çıktı için nereye gönderileceğini sorar.
+@id	ui.print_to_notecraft_unavailable	NoteCraft'a yazdırma bu cihazda kullanılamıyor.
+@id	ui.print_to_notecraft_folder	Bu klasöre yazdırılan belgeler NoteCraft'a gider: {folder}
+@id	ui.open_the_print_folder	Yazdırma klasörünü aç
+@id	ui.print_to_notecraft_hint	NoteCraft henüz kendi yazıcısını kurmuyor. Herhangi bir programda PDF olarak yazdırın ve PDF dosyasını bu klasöre kaydedin.
+@id	ui.print_to_notecraft_saved	NoteCraft'a gönderilen çıktıların gideceği yer kaydedildi.
+@id	ui.select_location_in_notecraft	NoteCraft'ta Konum Seç
+@id	ui.pick_a_location_in_notecraft_for	{title} için NoteCraft'ta bir konum seçin:
+@id	ui.search_for_section_or_page_titles	Bölüm veya sayfa başlıklarında ara
+@id	ui.location_title_in_place	{title}, {place} içinde
+@id	ui.print_sent_to_notecraft	{title} NoteCraft'a gönderildi: {count} yazdırılmış sayfa.
+@id	ui.print_not_sent_to_notecraft	{title} NoteCraft'a gönderilemedi: {error}. Belge {folder} içinde tutuluyor.
+@id	ui.print_to_notecraft_cancelled	{title} NoteCraft'a gönderilmedi.

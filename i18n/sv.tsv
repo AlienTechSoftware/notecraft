@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	Lagrad i {name}
 @id	ui.cloud_notebooks_info	En anteckningsbok i en molnmapp (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) synkroniseras av leverantörens app. NoteCraft självt laddar aldrig upp något.
 @id	ui.new_notebook_goes_in_folder	Anteckningsboken skapas i {folder}.
+@id	ui.send_to_notecraft	Skicka till NoteCraft
+@id	ui.print_to_notecraft	Skriv ut till NoteCraft
+@id	ui.always_ask_where_to_send	Fråga alltid vart det ska skickas
+@id	ui.to_current_page	Till aktuell sida
+@id	ui.to_new_page_in_current_section	Till en ny sida i aktuellt avsnitt
+@id	ui.print_to_notecraft_section_missing	Avsnittet som valts för utskrifter finns inte längre. NoteCraft frågar vart varje utskrift ska skickas.
+@id	ui.print_to_notecraft_unavailable	Utskrift till NoteCraft är inte tillgängligt på den här enheten.
+@id	ui.print_to_notecraft_folder	Dokument som skrivs ut till den här mappen hamnar i NoteCraft: {folder}
+@id	ui.open_the_print_folder	Öppna utskriftsmappen
+@id	ui.print_to_notecraft_hint	NoteCraft installerar ännu ingen egen skrivare. Skriv ut till PDF i valfritt program och spara PDF-filen i den här mappen.
+@id	ui.print_to_notecraft_saved	Sparat vart utskrifter som skickas till NoteCraft hamnar.
+@id	ui.select_location_in_notecraft	Välj plats i NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	Välj en plats i NoteCraft för {title}:
+@id	ui.search_for_section_or_page_titles	Sök efter avsnitts- eller sidrubriker
+@id	ui.location_title_in_place	{title} i {place}
+@id	ui.print_sent_to_notecraft	{title} skickades till NoteCraft: {count} utskrivna sidor.
+@id	ui.print_not_sent_to_notecraft	Det gick inte att skicka {title} till NoteCraft: {error}. Dokumentet finns kvar i {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} skickades inte till NoteCraft.

@@ -2325,3 +2325,21 @@
 @id	ui.scope_title	{scope}: {title}
 @id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	העותק הוא תיקייה נפרדת, ובה קובצי הדף, התמונות והדיו, אך לא הגרסאות השמורות או סל המיחזור. המחברת המקורית נשארת פתוחה וללא שינוי.
 @id	ui.what_to_copy	מה להעתיק
+@id	ui.send_to_notecraft	שליחה ל-NoteCraft
+@id	ui.print_to_notecraft	הדפסה ל-NoteCraft
+@id	ui.always_ask_where_to_send	לשאול תמיד לאן לשלוח
+@id	ui.to_current_page	לעמוד הנוכחי
+@id	ui.to_new_page_in_current_section	לעמוד חדש במקטע הנוכחי
+@id	ui.print_to_notecraft_section_missing	המקטע שנבחר להדפסות כבר לא קיים. NoteCraft שואל לאן לשלוח כל הדפסה.
+@id	ui.print_to_notecraft_unavailable	הדפסה ל-NoteCraft אינה זמינה במכשיר זה.
+@id	ui.print_to_notecraft_folder	מסמכים שמודפסים לתיקייה הזו נכנסים ל-NoteCraft: {folder}
+@id	ui.open_the_print_folder	פתיחת תיקיית ההדפסה
+@id	ui.print_to_notecraft_hint	NoteCraft עדיין לא מוסיף מדפסת משלו. בכל תוכנה, הדפיסו ל-PDF ושמרו את ה-PDF בתיקייה הזו.
+@id	ui.print_to_notecraft_saved	נשמר לאן הולכות הדפסות שנשלחות ל-NoteCraft.
+@id	ui.select_location_in_notecraft	בחירת מיקום ב-NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	בחרו מיקום ב-NoteCraft עבור {title}:
+@id	ui.search_for_section_or_page_titles	חיפוש בכותרות מקטעים או עמודים
+@id	ui.location_title_in_place	{title} ב-{place}
+@id	ui.print_sent_to_notecraft	{title} נשלח ל-NoteCraft: {count} עמודים מודפסים.
+@id	ui.print_not_sent_to_notecraft	לא ניתן היה לשלוח את {title} ל-NoteCraft: {error}. המסמך נשמר ב-{folder}.
+@id	ui.print_to_notecraft_cancelled	{title} לא נשלח ל-NoteCraft.

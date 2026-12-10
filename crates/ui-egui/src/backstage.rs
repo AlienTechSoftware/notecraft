@@ -115,6 +115,9 @@ pub enum Act {
     /// Options > Quick Notes (issue #567): new Quick Notes go into this section, or with `None`
     /// into the Quick Notes notebook NoteCraft keeps for them.
     SetQuickNotesSection(Option<std::path::PathBuf>),
+    /// Options > Send to NoteCraft (issue #818): where printouts go. A section is given by its
+    /// folder.
+    SetPrintTo(crate::send_to::Destination),
     /// Don't check for updates at start up: the setting is saved, and on by default is off.
     SetUpdateCheckOff(bool),
     /// Pick the folder NoteCraft keeps new notebooks in, from the next start.
@@ -265,6 +268,36 @@ pub struct QuickNotes {
     pub sections: Vec<(std::path::PathBuf, String)>,
 }
 
+/// Options > Send to NoteCraft (issue #818): where printouts go, where they can go, and the folder
+/// a document is printed into.
+#[derive(Clone, Debug)]
+pub struct SendTo {
+    pub destination: crate::send_to::Destination,
+    /// Where the chosen default section is, as "Notebook > Section".
+    pub chosen_place: String,
+    /// The setting names a section that is not there any more.
+    pub broken: bool,
+    /// Every section that can be the default location: its folder, and where it is.
+    pub sections: Vec<(std::path::PathBuf, String)>,
+    /// The print folder.
+    pub folder: std::path::PathBuf,
+    /// Whether this build can print to NoteCraft at all.
+    pub available: bool,
+}
+
+impl Default for SendTo {
+    fn default() -> Self {
+        SendTo {
+            destination: crate::send_to::Destination::Ask,
+            chosen_place: String::new(),
+            broken: false,
+            sections: Vec::new(),
+            folder: std::path::PathBuf::new(),
+            available: false,
+        }
+    }
+}
+
 fn scroll_regions_id(ctx: &egui::Context) -> egui::Id {
     egui::Id::new(("file-scroll-regions", ctx.viewport_id()))
 }
@@ -294,6 +327,7 @@ pub fn show(
     scratch_out: bool,
     page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
+    send_to: &SendTo,
     update_check_off: bool,
     update: &crate::update::Status,
     copy: &mut CopyChoice,
@@ -346,6 +380,7 @@ pub fn show(
                         scratch_out,
                         page_prefs,
                         quick_notes,
+                        send_to,
                         update_check_off,
                         update,
                         t,
@@ -912,6 +947,62 @@ fn quick_notes_options(ui: &mut Ui, choice: &QuickNotes, width: f32, t: &Tokens,
     ui.label(egui::RichText::new(crate::tl_id!("ui.quick_notes_section_hint")).size(11.5).color(t.muted));
 }
 
+/// Options > Send to NoteCraft (issue #818), as OneNote's Options > Send to OneNote > Print to
+/// OneNote: always ask where to send (the default), to the current page, to a new page in the
+/// current section, or to a section chosen as the default location. Under it, the folder a
+/// document is printed into, since NoteCraft adds no printer of its own yet.
+fn send_to_options(ui: &mut Ui, choice: &SendTo, width: f32, show_path: &dyn Fn(&std::path::Path) -> String, t: &Tokens, acts: &mut Vec<Act>) {
+    use crate::send_to::Destination;
+    ui.label(egui::RichText::new(crate::tl_id!("ui.send_to_notecraft")).strong().color(t.strong));
+    if !choice.available {
+        ui.label(egui::RichText::new(crate::tl_id!("ui.print_to_notecraft_unavailable")).size(12.0).color(t.muted));
+        return;
+    }
+    if choice.broken {
+        ui.label(egui::RichText::new(crate::tl_id!("ui.print_to_notecraft_section_missing")).size(12.0).color(t.warn));
+    }
+    let ask = crate::tl_id!("ui.always_ask_where_to_send");
+    let page = crate::tl_id!("ui.to_current_page");
+    let section = crate::tl_id!("ui.to_new_page_in_current_section");
+    let shown = match &choice.destination {
+        Destination::Ask => ask.to_string(),
+        Destination::CurrentPage => page.to_string(),
+        Destination::CurrentSection => section.to_string(),
+        Destination::Section(_) if choice.broken => ask.to_string(),
+        Destination::Section(_) => choice.chosen_place.clone(),
+    };
+    let chosen_section = match &choice.destination {
+        Destination::Section(_) if !choice.broken => Some(choice.chosen_place.as_str()),
+        _ => None,
+    };
+    egui::ComboBox::from_label(crate::tl_id!("ui.print_to_notecraft"))
+        .width(width)
+        .truncate()
+        .selected_text(shown)
+        .popup_style(crate::theme::picker_popup_style(*t))
+        .show_ui(ui, |ui| {
+            for (destination, label) in [(Destination::Ask, ask), (Destination::CurrentPage, page), (Destination::CurrentSection, section)] {
+                let on = choice.destination == destination || (destination == Destination::Ask && choice.broken);
+                if ui.selectable_label(on, label).clicked() {
+                    acts.push(Act::SetPrintTo(destination));
+                    ui.close();
+                }
+            }
+            for (path, place) in &choice.sections {
+                if ui.selectable_label(chosen_section == Some(place.as_str()), place).clicked() {
+                    acts.push(Act::SetPrintTo(Destination::Section(path.to_string_lossy().into_owned())));
+                    ui.close();
+                }
+            }
+        });
+    let folder = crate::i18n::format_message_id("ui.print_to_notecraft_folder", &[("folder", &show_path(&choice.folder))]);
+    ui.add(egui::Label::new(egui::RichText::new(&folder).size(12.0).color(t.text)).truncate()).on_hover_text(folder);
+    if open_action(ui, crate::tl_id!("ui.open_the_print_folder"), 230.0, 34.0, t, false).clicked() {
+        acts.push(Act::OpenFolder(choice.folder.clone()));
+    }
+    ui.label(egui::RichText::new(crate::tl_id!("ui.print_to_notecraft_hint")).size(11.5).color(t.muted));
+}
+
 /// How a page is laid out: four checkboxes, each with what it does under it.
 fn page_prefs_options(ui: &mut Ui, prefs: PagePrefs, t: &Tokens, acts: &mut Vec<Act>) {
     let mut now = prefs;
@@ -956,6 +1047,7 @@ fn options_page(
     scratch_out: bool,
     page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
+    send_to: &SendTo,
     update_check_off: bool,
     update: &crate::update::Status,
     t: &Tokens,
@@ -1077,6 +1169,8 @@ fn options_page(
     ui.label(egui::RichText::new(crate::tl_id!("ui.notebooks_folder_hint")).size(11.5).color(t.muted));
     ui.add_space(12.0);
     quick_notes_options(ui, quick_notes, field_width, t, acts);
+    ui.add_space(12.0);
+    send_to_options(ui, send_to, field_width, show_path, t, acts);
     ui.add_space(12.0);
     ui.separator();
     ui.add_space(4.0);
@@ -1200,6 +1294,7 @@ mod tests {
                 false,
                 PagePrefs::default(),
                 &QuickNotes::default(),
+                &SendTo::default(),
                 false,
                 &crate::update::Status::Idle,
                 &mut CopyChoice::default(),

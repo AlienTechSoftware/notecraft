@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	Przechowywane w {name}
 @id	ui.cloud_notebooks_info	Notatnik w folderze chmury (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) jest synchronizowany przez aplikację tego dostawcy. Sam NoteCraft niczego nie wysyła.
 @id	ui.new_notebook_goes_in_folder	Notatnik zostanie utworzony w {folder}.
+@id	ui.send_to_notecraft	Wyślij do NoteCraft
+@id	ui.print_to_notecraft	Drukuj do NoteCraft
+@id	ui.always_ask_where_to_send	Zawsze pytaj, gdzie wysłać
+@id	ui.to_current_page	Do bieżącej strony
+@id	ui.to_new_page_in_current_section	Do nowej strony w bieżącej sekcji
+@id	ui.print_to_notecraft_section_missing	Sekcja wybrana dla wydruków już nie istnieje. NoteCraft pyta, gdzie wysłać każdy wydruk.
+@id	ui.print_to_notecraft_unavailable	Drukowanie do NoteCraft nie jest dostępne na tym urządzeniu.
+@id	ui.print_to_notecraft_folder	Dokumenty wydrukowane do tego folderu trafiają do NoteCraft: {folder}
+@id	ui.open_the_print_folder	Otwórz folder wydruków
+@id	ui.print_to_notecraft_hint	NoteCraft nie instaluje jeszcze własnej drukarki. W dowolnym programie wydrukuj do PDF i zapisz plik PDF w tym folderze.
+@id	ui.print_to_notecraft_saved	Zapisano, dokąd trafiają wydruki wysłane do NoteCraft.
+@id	ui.select_location_in_notecraft	Wybierz lokalizację w NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	Wybierz lokalizację w NoteCraft dla {title}:
+@id	ui.search_for_section_or_page_titles	Szukaj tytułów sekcji lub stron
+@id	ui.location_title_in_place	{title} w {place}
+@id	ui.print_sent_to_notecraft	Wysłano {title} do NoteCraft: wydrukowane strony: {count}.
+@id	ui.print_not_sent_to_notecraft	Nie można wysłać {title} do NoteCraft: {error}. Dokument jest zachowany w {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} nie został wysłany do NoteCraft.

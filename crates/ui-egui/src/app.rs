@@ -1694,6 +1694,18 @@ enum FileChoice {
     PrintoutPages,
 }
 
+/// What a printout being made is for, once it is ready.
+enum PrintoutKind {
+    /// Into its page where the writer is, with the document attached ([`FileChoice::Printout`]).
+    Here,
+    /// Each printed page on a new page of its own ([`FileChoice::PrintoutPages`]).
+    Pages,
+    /// A document printed to NoteCraft (issue #818): its pages only, as OneNote puts a print on a
+    /// page, and the page is shown. `file` is the print, removed once it is on the page;
+    /// `new_page` says the page was made for it, and goes again if the printout cannot be made.
+    Printed { file: PathBuf, title: String, new_page: bool },
+}
+
 /// What to do with the folder or file chosen in the window's own browser ([`Dialog::Browse`]).
 /// Each names what the button that opened the browser does after a system dialog answers.
 #[derive(Clone, Debug)]
@@ -1717,6 +1729,13 @@ enum Dialog {
     Transcribe(Box<transcribe::Review>),
     /// Review > Translate (issue #521).
     Translate(Box<translate::Translate>),
+    /// Select Location in NoteCraft (issue #818): where a document printed to NoteCraft goes. A
+    /// section gets a new page; a page gets the printout added to it.
+    SendTo {
+        print: crate::send_to::Arrived,
+        query: String,
+        dest: Option<PathBuf>,
+    },
     /// A dropped file: copy it in, or link to it where it is.
     FileOptions {
         dir: PathBuf,
@@ -2086,7 +2105,12 @@ pub struct NoteCraftApp {
     /// Printouts being made off the window's thread, with the format of the page each is for.
     /// Printouts being made: the job, the page's format, and whether its printed pages go on new
     /// pages of their own (issue #572).
-    printouts: Vec<(crate::printout::Job, PageFormat, bool)>,
+    printouts: Vec<(crate::printout::Job, PageFormat, PrintoutKind)>,
+    /// Print to NoteCraft (issue #818): the watcher of the print folder, started on the first
+    /// frame, and the prints taken in that wait to be sent, one at a time.
+    print_folder: Option<crate::send_to::Watcher>,
+    print_folder_started: bool,
+    prints_waiting: VecDeque<crate::send_to::Arrived>,
     open: HashSet<PathBuf>,
     selected: Option<PathBuf>,
     /// The page last open in each section, so going back to a section opens where it was left
@@ -2540,6 +2564,9 @@ impl NoteCraftApp {
             author_name,
             hide_authors,
             printouts: Vec::new(),
+            print_folder: None,
+            print_folder_started: false,
+            prints_waiting: VecDeque::new(),
             nav: NavHistory::default(),
             qat,
             last_ink_change: None,
@@ -6101,7 +6128,7 @@ impl NoteCraftApp {
     fn insert_printout(&mut self, dir: &Path, file: &Path, format: PageFormat, pages: bool) {
         let job = crate::printout::Job::start(dir, file);
         self.say(crate::i18n::format_message_id("ui.making_a_printout_of_name", &[("name", &job.name)]));
-        self.printouts.push((job, format, pages));
+        self.printouts.push((job, format, if pages { PrintoutKind::Pages } else { PrintoutKind::Here }));
     }
 
     /// Takes in the printouts that are ready, and says how far along the others are.
@@ -6121,11 +6148,11 @@ impl NoteCraftApp {
                     i += 1;
                 }
                 Some(made) => {
-                    let (job, format, pages) = self.printouts.remove(i);
-                    if pages {
-                        self.finish_printout_pages(&job, format, made);
-                    } else {
-                        self.finish_printout(&job, format, made);
+                    let (job, format, kind) = self.printouts.remove(i);
+                    match kind {
+                        PrintoutKind::Pages => self.finish_printout_pages(&job, format, made),
+                        PrintoutKind::Here => self.finish_printout(&job, format, made),
+                        PrintoutKind::Printed { file, title, new_page } => self.finish_print(&job, format, made, &file, &title, new_page),
                     }
                 }
             }
@@ -6303,6 +6330,256 @@ impl NoteCraftApp {
             _ => format!("{}\n{text}", page.body.trim_end()),
         };
         self.run("page.save", &params(&[("path", &path_str(dir)), ("body", &body)])).is_some()
+    }
+
+    // ---------- Print to NoteCraft (issue #818) ----------
+
+    /// Starts watching the print folder on the first frame, takes in what it has found, and sends
+    /// the prints waiting one at a time: one that asks where to go waits until no other dialog is
+    /// open, and the next waits for its answer.
+    fn take_prints(&mut self, ctx: &Context) {
+        if !self.print_folder_started {
+            self.print_folder_started = true;
+            // The web and Android builds have no printer to print to NoteCraft with; Options says so.
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            {
+                let wake = ctx.clone();
+                self.print_folder =
+                    crate::send_to::Watcher::start(crate::send_to::inbox(self.session.settings.path()), move || wake.request_repaint());
+            }
+        }
+        if let Some(watcher) = &self.print_folder {
+            self.prints_waiting.extend(watcher.arrived());
+        }
+        while self.dialog.is_none() {
+            let Some(print) = self.prints_waiting.pop_front() else { break };
+            log::debug!("print to NoteCraft: taken in {:?}", print.file);
+            self.send_print(ctx, print);
+        }
+    }
+
+    /// Sends a print where File > Options > Send to NoteCraft says, asking where when that is
+    /// what it says, or when the place it names is not there to send to.
+    fn send_print(&mut self, ctx: &Context, print: crate::send_to::Arrived) {
+        use crate::send_to::Destination;
+        let to = match Destination::parse(self.session.settings.get(crate::send_to::SETTING).as_deref()) {
+            Destination::Ask => None,
+            Destination::CurrentPage => self.editor.as_ref().map(|ed| (ed.dir.clone(), false)),
+            Destination::CurrentSection => self.current_section(self.session.tree()).map(|n| (n.path.clone(), true)),
+            Destination::Section(section) => self.configured_quick_notes_section(&section).map(|section| (section, true)),
+        };
+        // OneNote comes to the front with the page, or with the question.
+        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        match to {
+            Some((page, false)) => self.print_onto(&page, print, false),
+            Some((section, true)) => self.print_to_new_page(&section, print),
+            None => {
+                self.dialog = Some(Dialog::SendTo { print, query: String::new(), dest: None });
+                ctx.request_repaint();
+            }
+        }
+    }
+
+    /// Makes a new page in `section`, titled as the printed document is, for the print to go on.
+    fn print_to_new_page(&mut self, section: &Path, print: crate::send_to::Arrived) {
+        match self.session.run("node.create", &params(&[("parent", &path_str(section)), ("kind", "page"), ("title", &print.title)])) {
+            Ok(Output::Path(page)) => {
+                self.session.refresh();
+                self.print_onto(&page, print, true);
+            }
+            other => {
+                let error = match other {
+                    Err(e) => e.to_string(),
+                    Ok(_) => crate::tl_id!("ui.printout_pages_failed").to_string(),
+                };
+                self.print_not_sent(&print.file, &print.title, &error);
+            }
+        }
+    }
+
+    /// Starts making the printout of a print for the page in `page`.
+    fn print_onto(&mut self, page: &Path, print: crate::send_to::Arrived, new_page: bool) {
+        let format = match self.editor.as_ref().filter(|ed| ed.dir == page) {
+            Some(ed) => ed.format,
+            None => match notecraft_store::page::load_page(page) {
+                Ok(loaded) => loaded.format,
+                Err(e) => {
+                    self.print_not_sent(&print.file, &print.title, &e.to_string());
+                    return;
+                }
+            },
+        };
+        let job = crate::printout::Job::start(page, &print.file);
+        self.say(crate::i18n::format_message_id("ui.making_a_printout_of_name", &[("name", &print.title)]));
+        self.printouts.push((job, format, PrintoutKind::Printed { file: print.file, title: print.title, new_page }));
+    }
+
+    /// Puts a print's pages on its page once they are made, and shows the page. The document
+    /// itself is not kept: a print is its pages. If they could not be made, a page made for them
+    /// goes again and the print is kept in the print folder's `not-sent` folder.
+    fn finish_print(
+        &mut self,
+        job: &crate::printout::Job,
+        format: PageFormat,
+        made: Result<crate::printout::Made, String>,
+        file: &Path,
+        title: &str,
+        new_page: bool,
+    ) {
+        let made = match made {
+            Ok(made) => made,
+            Err(error) => {
+                if new_page {
+                    let _ = self.session.run("node.delete", &params(&[("path", &path_str(&job.dir))]));
+                    self.session.refresh();
+                }
+                self.print_not_sent(file, title, &error);
+                return;
+            }
+        };
+        if let Some(name) = made.link.strip_prefix("assets/") {
+            let _ = self.session.run("page.detach", &params(&[("path", &path_str(&job.dir)), ("name", name)]));
+        }
+        let text: String = made.images.iter().enumerate().map(|(index, image)| snippets::printout_page(format, image, index + 1)).collect();
+        if self.editor.as_ref().is_some_and(|ed| ed.dir == job.dir) {
+            self.insert_printout_blocks(&text);
+            if let Some(ed) = self.editor.as_mut() {
+                ed.attachments = notecraft_store::assets::list(&ed.dir);
+            }
+        } else if self.add_to_page_file(&job.dir, &text) {
+            self.session.refresh();
+            self.open_path(&path_str(&job.dir));
+        } else {
+            let error = self.status.clone();
+            self.print_not_sent(file, title, &error);
+            return;
+        }
+        crate::send_to::done_with(file);
+        self.say(crate::i18n::format_message_id("ui.print_sent_to_notecraft", &[("title", title), ("count", &made.images.len().to_string())]));
+    }
+
+    /// Says a print could not be sent, and keeps it in the print folder's `not-sent` folder.
+    fn print_not_sent(&mut self, file: &Path, title: &str, error: &str) {
+        log::warn!("print to NoteCraft: {title:?} not sent: {error}");
+        let kept = crate::send_to::set_aside(file).map(|folder| self.shown(&folder)).unwrap_or_default();
+        self.complain(&crate::i18n::format_message_id("ui.print_not_sent_to_notecraft", &[("title", title), ("error", error), ("folder", &kept)]));
+    }
+
+    /// Select Location in NoteCraft: every notebook, section group, section and page, as the
+    /// navigator nests them, or those whose titles hold the words searched for. Sections and pages
+    /// can be picked; a double click picks and sends. Returns (send, cancel).
+    fn send_to_dialog(&mut self, ctx: &Context, print: &crate::send_to::Arrived, query: &mut String, dest: &mut Option<PathBuf>) -> (bool, bool) {
+        let places = link_places(self.session.tree());
+        let (mut go, mut cancel) = (false, false);
+        let tokens = self.tokens;
+        egui::Window::new(crate::tl_id!("ui.select_location_in_notecraft"))
+            .collapsible(false)
+            .resizable(false)
+            .title_bar(false)
+            .frame(modal_frame(&tokens))
+            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+            .show(ctx, |ui| {
+                modal_title(ui, &tokens, crate::tl_id!("ui.select_location_in_notecraft"));
+                ui.label(crate::i18n::format_message_id("ui.pick_a_location_in_notecraft_for", &[("title", &print.title)]));
+                ui.add_space(4.0);
+                let search =
+                    ui.add(egui::TextEdit::singleline(query).desired_width(380.0).hint_text(crate::tl_id!("ui.search_for_section_or_page_titles")));
+                search.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::WidgetType::TextInput, true, crate::tl_id!("ui.search_for_section_or_page_titles"))
+                });
+                let words = query.trim().to_lowercase();
+                egui::ScrollArea::vertical().max_height(320.0).min_scrolled_height(180.0).show(ui, |ui| {
+                    ui.set_min_width(380.0);
+                    for (path, title, trail, kind) in &places {
+                        let pickable = matches!(kind, NodeKind::Section | NodeKind::Page);
+                        if !words.is_empty() && (!pickable || !title.to_lowercase().contains(&words)) {
+                            continue;
+                        }
+                        let depth = if trail.is_empty() { 0 } else { trail.matches(" > ").count() + 1 };
+                        ui.horizontal(|ui| {
+                            if words.is_empty() {
+                                ui.add_space(depth as f32 * 16.0);
+                            }
+                            if !pickable {
+                                ui.label(egui::RichText::new(title).color(tokens.muted));
+                                return;
+                            }
+                            // Read out with where it is: two sections can share a name.
+                            let spoken = if trail.is_empty() {
+                                title.clone()
+                            } else {
+                                crate::i18n::format_message_id("ui.location_title_in_place", &[("title", title), ("place", trail)])
+                            };
+                            let row = ui.selectable_label(dest.as_deref() == Some(path.as_path()), title);
+                            row.widget_info(|| {
+                                egui::WidgetInfo::selected(egui::WidgetType::Button, true, dest.as_deref() == Some(path.as_path()), &spoken)
+                            });
+                            if row.clicked() {
+                                *dest = Some(path.clone());
+                            }
+                            if row.double_clicked() {
+                                *dest = Some(path.clone());
+                                go = true;
+                            }
+                            if !words.is_empty() && !trail.is_empty() {
+                                ui.label(egui::RichText::new(trail).small().color(tokens.muted));
+                            }
+                        });
+                    }
+                });
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    if modal_button(ui, &tokens, crate::tl_id!("ui.cancel"), false).clicked() || ui.input(|i| i.key_pressed(Key::Escape)) {
+                        cancel = true;
+                    }
+                    if modal_button_enabled(ui, &tokens, crate::tl_id!("ui.ok"), true, dest.is_some()).clicked() {
+                        go = true;
+                    }
+                });
+            });
+        (go && dest.is_some(), cancel)
+    }
+
+    /// What File > Options shows under Send to NoteCraft (issue #818).
+    fn send_to_choice(&self) -> backstage::SendTo {
+        use crate::send_to::Destination;
+        let quick = self.quick_notes_choice();
+        let destination = Destination::parse(self.session.settings.get(crate::send_to::SETTING).as_deref());
+        let (chosen_place, broken) = match &destination {
+            Destination::Section(section) => match self.configured_quick_notes_section(section) {
+                Some(path) => (quick.sections.iter().find(|(p, _)| *p == path).map(|(_, place)| place.clone()).unwrap_or_default(), false),
+                None => (String::new(), true),
+            },
+            _ => (String::new(), false),
+        };
+        let folder = crate::send_to::inbox(self.session.settings.path());
+        let available = cfg!(all(not(target_arch = "wasm32"), not(target_os = "android")));
+        backstage::SendTo { destination, chosen_place, broken, sections: quick.sections, folder, available }
+    }
+
+    /// Options > Send to NoteCraft (issue #818): where printouts go from now on.
+    fn set_print_to(&mut self, destination: crate::send_to::Destination) {
+        use crate::send_to::Destination;
+        let destination = match destination {
+            Destination::Section(section) => {
+                let path = PathBuf::from(&section);
+                if !node_at(self.session.tree(), &path).is_some_and(|n| n.info.kind == NodeKind::Section) {
+                    self.complain(crate::tl_id!("ui.quick_notes_need_a_section"));
+                    return;
+                }
+                // Kept relative to the notebooks folder when it is inside it, as the Quick Notes
+                // section is, so the choice moves with the folder.
+                match path.strip_prefix(self.session.root()) {
+                    Ok(inside) => Destination::Section(inside.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")),
+                    Err(_) => Destination::Section(section),
+                }
+            }
+            other => other,
+        };
+        match self.session.settings.set(crate::send_to::SETTING, &destination.value()) {
+            Ok(()) => self.say(crate::tl_id!("ui.print_to_notecraft_saved")),
+            Err(e) => self.complain(&e.to_string()),
+        }
     }
 
     // ---------- tree ----------
@@ -7432,6 +7709,7 @@ impl NoteCraftApp {
         // every hover frame used to make even Settings wait on notebook storage.
         let options = page == "Options";
         let quick_notes = if options { self.quick_notes_choice() } else { backstage::QuickNotes::default() };
+        let send_to = if options { self.send_to_choice() } else { backstage::SendTo::default() };
         let folder = self.shown(self.session.root());
         let recent = if page == "Open" { self.recent_notebooks() } else { Vec::new() };
         let cloud = if matches!(page, "New" | "Open" | "Info") { self.cloud_folders(&ui.ctx().clone()) } else { Vec::new() };
@@ -7464,6 +7742,7 @@ impl NoteCraftApp {
                 self.scratch_out,
                 self.page_prefs,
                 &quick_notes,
+                &send_to,
                 self.update_check_off,
                 &update,
                 &mut copy,
@@ -7532,6 +7811,7 @@ impl NoteCraftApp {
                 }
                 backstage::Act::SetUiScale(percent) => self.set_ui_scale(percent),
                 backstage::Act::SetQuickNotesSection(section) => self.set_quick_notes_section(section.as_deref()),
+                backstage::Act::SetPrintTo(destination) => self.set_print_to(destination),
                 backstage::Act::SetScratchOut(on) => match self.session.settings.set(SCRATCH_OUT_KEY, if on { "true" } else { "false" }) {
                     Ok(()) => {
                         self.scratch_out = on;
@@ -17312,6 +17592,23 @@ impl NoteCraftApp {
                     keep = false;
                 }
             }
+            Dialog::SendTo { print, query, dest } => {
+                let (go, cancel) = self.send_to_dialog(ctx, print, query, dest);
+                if cancel {
+                    // Cancel throws the print away, as OneNote's does.
+                    crate::send_to::done_with(&print.file);
+                    self.say(crate::i18n::format_message_id("ui.print_to_notecraft_cancelled", &[("title", &print.title)]));
+                    keep = false;
+                } else if let (true, Some(to)) = (go, dest.clone()) {
+                    let print = print.clone();
+                    keep = false;
+                    if notecraft_store::tree::read_node(&to).is_some_and(|n| n.kind == NodeKind::Page) {
+                        self.print_onto(&to, print, false);
+                    } else {
+                        self.print_to_new_page(&to, print);
+                    }
+                }
+            }
             Dialog::MergeSection { path, title, dest } => {
                 let places = self.move_destinations(path, NodeKind::Page);
                 let mut go = false;
@@ -20005,6 +20302,7 @@ impl NoteCraftApp {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             }
         }
+        self.take_prints(ctx);
         self.poll_printouts(ctx);
         self.take_saves(false);
         if self.saver.busy() {

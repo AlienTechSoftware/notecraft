@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	{name}에 저장됨
 @id	ui.cloud_notebooks_info	클라우드 폴더(OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive)에 있는 노트북은 해당 서비스 제공업체의 앱으로 동기화됩니다. NoteCraft 자체는 아무것도 업로드하지 않습니다.
 @id	ui.new_notebook_goes_in_folder	노트북이 {folder}에 만들어집니다.
+@id	ui.send_to_notecraft	NoteCraft로 보내기
+@id	ui.print_to_notecraft	NoteCraft로 인쇄
+@id	ui.always_ask_where_to_send	보낼 위치를 항상 묻기
+@id	ui.to_current_page	현재 페이지로
+@id	ui.to_new_page_in_current_section	현재 섹션의 새 페이지로
+@id	ui.print_to_notecraft_section_missing	인쇄물용으로 선택한 섹션이 더 이상 없습니다. NoteCraft가 인쇄물마다 보낼 위치를 묻습니다.
+@id	ui.print_to_notecraft_unavailable	이 장치에서는 NoteCraft로 인쇄할 수 없습니다.
+@id	ui.print_to_notecraft_folder	이 폴더에 인쇄한 문서는 NoteCraft로 들어갑니다: {folder}
+@id	ui.open_the_print_folder	인쇄 폴더 열기
+@id	ui.print_to_notecraft_hint	NoteCraft는 아직 자체 프린터를 추가하지 않습니다. 아무 프로그램에서나 PDF로 인쇄한 뒤 PDF를 이 폴더에 저장하세요.
+@id	ui.print_to_notecraft_saved	NoteCraft로 보낸 인쇄물이 갈 위치를 저장했습니다.
+@id	ui.select_location_in_notecraft	NoteCraft에서 위치 선택
+@id	ui.pick_a_location_in_notecraft_for	{title}을(를) 보낼 NoteCraft 위치를 선택하세요:
+@id	ui.search_for_section_or_page_titles	섹션 또는 페이지 제목 검색
+@id	ui.location_title_in_place	{place}의 {title}
+@id	ui.print_sent_to_notecraft	{title}을(를) NoteCraft로 보냈습니다: 인쇄된 페이지 {count}개.
+@id	ui.print_not_sent_to_notecraft	{title}을(를) NoteCraft로 보낼 수 없습니다: {error}. 문서는 {folder}에 보관되어 있습니다.
+@id	ui.print_to_notecraft_cancelled	{title}을(를) NoteCraft로 보내지 않았습니다.

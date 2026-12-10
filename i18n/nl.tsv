@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	Opgeslagen in {name}
 @id	ui.cloud_notebooks_info	Een notitieblok in een cloudmap (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) wordt gesynchroniseerd door de app van die aanbieder. NoteCraft uploadt zelf nooit iets.
 @id	ui.new_notebook_goes_in_folder	Het notitieblok wordt gemaakt in {folder}.
+@id	ui.send_to_notecraft	Naar NoteCraft verzenden
+@id	ui.print_to_notecraft	Afdrukken naar NoteCraft
+@id	ui.always_ask_where_to_send	Altijd vragen waarheen
+@id	ui.to_current_page	Naar de huidige pagina
+@id	ui.to_new_page_in_current_section	Naar een nieuwe pagina in de huidige sectie
+@id	ui.print_to_notecraft_section_missing	De sectie die voor afdrukken is gekozen, bestaat niet meer. NoteCraft vraagt bij elke afdruk waarheen.
+@id	ui.print_to_notecraft_unavailable	Afdrukken naar NoteCraft is niet beschikbaar op dit apparaat.
+@id	ui.print_to_notecraft_folder	Documenten die in deze map worden afgedrukt, gaan naar NoteCraft: {folder}
+@id	ui.open_the_print_folder	De afdrukmap openen
+@id	ui.print_to_notecraft_hint	NoteCraft installeert nog geen eigen printer. Druk in een willekeurig programma af naar PDF en sla de PDF op in deze map.
+@id	ui.print_to_notecraft_saved	Opgeslagen waar afdrukken naar NoteCraft heen gaan.
+@id	ui.select_location_in_notecraft	Locatie in NoteCraft selecteren
+@id	ui.pick_a_location_in_notecraft_for	Kies een locatie in NoteCraft voor {title}:
+@id	ui.search_for_section_or_page_titles	Zoeken naar titels van secties of pagina's
+@id	ui.location_title_in_place	{title} in {place}
+@id	ui.print_sent_to_notecraft	{title} is naar NoteCraft verzonden: {count} afgedrukte pagina's.
+@id	ui.print_not_sent_to_notecraft	{title} kon niet naar NoteCraft worden verzonden: {error}. Het document staat in {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} is niet naar NoteCraft verzonden.

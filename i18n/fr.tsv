@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	Stocké dans {name}
 @id	ui.cloud_notebooks_info	Un carnet placé dans un dossier cloud (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) est synchronisé par l'application de ce fournisseur. NoteCraft lui-même n'envoie jamais rien en ligne.
 @id	ui.new_notebook_goes_in_folder	Le carnet est créé dans {folder}.
+@id	ui.send_to_notecraft	Envoyer vers NoteCraft
+@id	ui.print_to_notecraft	Imprimer dans NoteCraft
+@id	ui.always_ask_where_to_send	Toujours demander où envoyer
+@id	ui.to_current_page	Vers la page active
+@id	ui.to_new_page_in_current_section	Vers une nouvelle page de la section active
+@id	ui.print_to_notecraft_section_missing	La section choisie pour les impressions n'existe plus. NoteCraft demande où envoyer chacune.
+@id	ui.print_to_notecraft_unavailable	L'impression dans NoteCraft n'est pas disponible sur cet appareil.
+@id	ui.print_to_notecraft_folder	Les documents imprimés dans ce dossier arrivent dans NoteCraft : {folder}
+@id	ui.open_the_print_folder	Ouvrir le dossier d'impression
+@id	ui.print_to_notecraft_hint	NoteCraft n'installe pas encore d'imprimante. Dans n'importe quel programme, imprimez en PDF et enregistrez le PDF dans ce dossier.
+@id	ui.print_to_notecraft_saved	La destination des impressions envoyées vers NoteCraft est enregistrée.
+@id	ui.select_location_in_notecraft	Sélectionner l'emplacement dans NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	Choisissez un emplacement dans NoteCraft pour {title} :
+@id	ui.search_for_section_or_page_titles	Rechercher des titres de sections ou de pages
+@id	ui.location_title_in_place	{title} dans {place}
+@id	ui.print_sent_to_notecraft	{title} a été envoyé vers NoteCraft : {count} pages imprimées.
+@id	ui.print_not_sent_to_notecraft	Impossible d'envoyer {title} vers NoteCraft : {error}. Le document est conservé dans {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} n'a pas été envoyé vers NoteCraft.

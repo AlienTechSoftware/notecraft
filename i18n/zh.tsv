@@ -2325,3 +2325,21 @@
 @id	ui.stored_in_name	存储在 {name}
 @id	ui.cloud_notebooks_info	云文件夹（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）中的笔记本由该服务商的应用同步。NoteCraft 本身从不上传任何内容。
 @id	ui.new_notebook_goes_in_folder	笔记本将创建在 {folder} 中。
+@id	ui.send_to_notecraft	发送到 NoteCraft
+@id	ui.print_to_notecraft	打印到 NoteCraft
+@id	ui.always_ask_where_to_send	始终询问发送位置
+@id	ui.to_current_page	到当前页
+@id	ui.to_new_page_in_current_section	到当前分区的新页
+@id	ui.print_to_notecraft_section_missing	为打印输出选择的分区已不存在。NoteCraft 会询问每份打印输出的发送位置。
+@id	ui.print_to_notecraft_unavailable	此设备不支持打印到 NoteCraft。
+@id	ui.print_to_notecraft_folder	打印到此文件夹的文档会进入 NoteCraft：{folder}
+@id	ui.open_the_print_folder	打开打印文件夹
+@id	ui.print_to_notecraft_hint	NoteCraft 尚未安装自己的打印机。请在任意程序中打印为 PDF，并将 PDF 保存到此文件夹。
+@id	ui.print_to_notecraft_saved	已保存发送到 NoteCraft 的打印输出的位置。
+@id	ui.select_location_in_notecraft	在 NoteCraft 中选择位置
+@id	ui.pick_a_location_in_notecraft_for	为 {title} 选择 NoteCraft 中的位置：
+@id	ui.search_for_section_or_page_titles	搜索分区或页面标题
+@id	ui.location_title_in_place	{place} 中的 {title}
+@id	ui.print_sent_to_notecraft	已将 {title} 发送到 NoteCraft：打印了 {count} 页。
+@id	ui.print_not_sent_to_notecraft	无法将 {title} 发送到 NoteCraft：{error}。文档保存在 {folder}。
+@id	ui.print_to_notecraft_cancelled	{title} 未发送到 NoteCraft。
