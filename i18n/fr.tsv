@@ -558,6 +558,8 @@
 @id	ui.green_2	green
 @id	ui.grey	grey
 @id	ui.gridcraft_is_not_installed	GridCraft n'est pas installé
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft n’est pas installé : ajoute plutôt un tableau à la page
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft n’est pas installé ; un tableau a donc été ajouté à la place. Tableau > Convertir en GridCraft le transmet une fois GridCraft installé.
 @id	ui.help	Aide
 @id	ui.hide	Hide
 @id	ui.hide_everything_but_the_page	Masquer tout sauf la page
@@ -1892,7 +1894,6 @@
 @id	ui.insert_space_how	Faites glisser vers le bas là où vous voulez plus d'espace, ou vers le haut pour en retirer. Échap repose l'outil.
 @id	ui.pen_keys_typing	Saisie (Alt+0)
 @id	ui.pen_keys_picked	Stylo {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	Feuille de calcul : GridCraft n'est pas installé
 @id	ui.redo_stroke	Rétablir\ntrait
 @id	ui.put_back_the_stroke_undo_stroke_took_back	Rétablir le trait retiré par Annuler trait
 @id	ui.version_and_updates	Version et mises à jour

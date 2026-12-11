@@ -406,6 +406,8 @@
 @id	ui.green_2	zielony
 @id	ui.grey	szary
 @id	ui.gridcraft_is_not_installed	Program GridCraft nie jest zainstalowany
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft nie jest zainstalowany: zamiast tego dodaje tabelę do strony
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft nie jest zainstalowany, więc zamiast tego dodano tabelę. Tabela > Konwertuj na GridCraft przekaże ją po zainstalowaniu GridCraft.
 @id	ui.help	Pomoc
 @id	ui.hide	Ukryj
 @id	ui.hide_everything_but_the_page	Ukryj wszystko poza stroną
@@ -1017,7 +1019,6 @@
 @id	ui.insert_space_how	Przeciągnij w dół w miejscu, gdzie potrzebujesz więcej miejsca, lub w górę, aby je zmniejszyć. Klawisz Esc wyłącza narzędzie.
 @id	ui.pen_keys_typing	Pisanie (Alt+0)
 @id	ui.pen_keys_picked	Pióro {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	Arkusz kalkulacyjny: program GridCraft nie jest zainstalowany
 @id	ui.redo_stroke	Ponów\nkreskę
 @id	ui.put_back_the_stroke_undo_stroke_took_back	Przywróć kreskę cofniętą poleceniem Cofnij kreskę
 @id	ui.version_and_updates	Wersja i aktualizacje

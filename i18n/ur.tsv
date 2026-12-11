@@ -558,6 +558,8 @@
 @id	ui.green_2	سبز
 @id	ui.grey	سرمئی
 @id	ui.gridcraft_is_not_installed	GridCraft نصب نہیں ہے
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft انسٹال نہیں ہے: اس کے بجائے صفحے میں ایک جدول شامل کرتا ہے
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft انسٹال نہیں ہے، اس لیے اس کے بجائے ایک جدول شامل کیا گیا۔ GridCraft انسٹال ہونے پر جدول > GridCraft میں تبدیل کریں اسے منتقل کر دیتا ہے۔
 @id	ui.help	مدد
 @id	ui.hide	چھپائیں
 @id	ui.hide_everything_but_the_page	صفحے کے سوا سب چھپائیں
@@ -1892,7 +1894,6 @@
 @id	ui.insert_space_how	جہاں مزید جگہ چاہیے وہاں نیچے کی طرف ڈریگ کریں، یا جگہ کم کرنے کے لیے اوپر کی طرف۔ Esc دبانے سے ٹول رکھ دیا جاتا ہے۔
 @id	ui.pen_keys_typing	ٹائپنگ (Alt+0)
 @id	ui.pen_keys_picked	قلم {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	اسپریڈ شیٹ: GridCraft انسٹال نہیں ہے
 @id	ui.redo_stroke	اسٹروک\nدوبارہ کریں
 @id	ui.put_back_the_stroke_undo_stroke_took_back	وہ اسٹروک واپس لائیں جسے "اسٹروک واپس لیں" نے ہٹایا تھا
 @id	ui.version_and_updates	ورژن اور اپ ڈیٹس

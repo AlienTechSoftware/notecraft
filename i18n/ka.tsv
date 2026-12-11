@@ -406,6 +406,8 @@
 @id	ui.green_2	მწვანე
 @id	ui.grey	ნაცრისფერი
 @id	ui.gridcraft_is_not_installed	GridCraft დაინსტალირებული არ არის
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft არ არის დაინსტალირებული: სანაცვლოდ გვერდს ცხრილს ამატებს
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft არ არის დაინსტალირებული, ამიტომ სანაცვლოდ ცხრილი დაემატა. GridCraft-ის დაინსტალირების შემდეგ ცხრილი > GridCraft-ად გადაყვანა მას გადასცემს.
 @id	ui.help	დახმარება
 @id	ui.hide	დამალვა
 @id	ui.hide_everything_but_the_page	ყველაფრის დამალვა გვერდის გარდა
@@ -1017,7 +1019,6 @@
 @id	ui.insert_space_how	გადაათრიეთ ქვემოთ იქ, სადაც მეტი ადგილი გჭირდებათ, ან ზემოთ, ადგილის მოსაშორებლად. Esc ხელსაწყოს გამორთავს.
 @id	ui.pen_keys_typing	აკრეფა (Alt+0)
 @id	ui.pen_keys_picked	კალამი {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	ელცხრილი: GridCraft დაინსტალირებული არ არის
 @id	ui.redo_stroke	შტრიხის\nხელახლა შესრულება
 @id	ui.put_back_the_stroke_undo_stroke_took_back	„შტრიხის დაბრუნებით“ მოხსნილი შტრიხის ხელახლა დადება
 @id	ui.version_and_updates	ვერსია და განახლებები

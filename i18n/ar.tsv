@@ -558,6 +558,8 @@
 @id	ui.green_2	أخضر
 @id	ui.grey	رمادي
 @id	ui.gridcraft_is_not_installed	GridCraft غير مثبت
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft غير مثبّت: يضيف جدولًا إلى الصفحة بدلًا من ذلك
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft غير مثبّت، لذا أُضيف جدول بدلًا من ذلك. ينقله «جدول > تحويل إلى GridCraft» بعد تثبيت GridCraft.
 @id	ui.help	المساعدة
 @id	ui.hide	إخفاء
 @id	ui.hide_everything_but_the_page	إخفاء كل شيء باستثناء الصفحة
@@ -1892,7 +1894,6 @@
 @id	ui.insert_space_how	اسحب لأسفل حيث تريد مساحة أكبر، أو لأعلى لإزالة المساحة. يضع Esc الأداة جانبًا.
 @id	ui.pen_keys_typing	الكتابة (Alt+0)
 @id	ui.pen_keys_picked	القلم {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	جدول البيانات: GridCraft غير مثبت
 @id	ui.redo_stroke	إعادة\nالضربة
 @id	ui.put_back_the_stroke_undo_stroke_took_back	إعادة الضربة التي تراجع عنها أمر "تراجع عن الضربة"
 @id	ui.version_and_updates	الإصدار والتحديثات

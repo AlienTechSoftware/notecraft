@@ -406,6 +406,8 @@
 @id	ui.green_2	zöld
 @id	ui.grey	szürke
 @id	ui.gridcraft_is_not_installed	A GridCraft nincs telepítve
+@id	ui.gridcraft_is_not_installed_adds_a_table	A GridCraft nincs telepítve: helyette táblázatot ad az oldalhoz
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	A GridCraft nincs telepítve, ezért helyette táblázat került az oldalra. A GridCraft telepítése után a Táblázat > Átalakítás GridCrafttá átadja.
 @id	ui.help	Súgó
 @id	ui.hide	Elrejtés
 @id	ui.hide_everything_but_the_page	Minden elrejtése az oldalon kívül
@@ -1017,7 +1019,6 @@
 @id	ui.insert_space_how	Húzd lefelé ott, ahol több helyet szeretnél, vagy felfelé, hogy elvegyél. Az Esc leteszi az eszközt.
 @id	ui.pen_keys_typing	Gépelés (Alt+0)
 @id	ui.pen_keys_picked	{number}. toll (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	Táblázat: a GridCraft nincs telepítve
 @id	ui.redo_stroke	Vonás\nismétlése
 @id	ui.put_back_the_stroke_undo_stroke_took_back	A Vonás visszavonása által visszavont vonás visszatétele
 @id	ui.version_and_updates	Verzió és frissítések

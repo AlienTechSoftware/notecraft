@@ -272,6 +272,8 @@
 @id	ui.green_2	绿色
 @id	ui.grey	灰色
 @id	ui.gridcraft_is_not_installed	未安装 GridCraft
+@id	ui.gridcraft_is_not_installed_adds_a_table	未安装 GridCraft：改为在页面中添加表格
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	未安装 GridCraft，因此改为添加了表格。安装 GridCraft 后，“表格 > 转换为 GridCraft”会将其移交。
 @id	ui.help	帮助
 @id	ui.hide	隐藏
 @id	ui.hide_everything_but_the_page	隐藏除页面外的所有内容
@@ -1070,7 +1072,6 @@
 @id	ui.insert_space_how	在需要更多空间的位置向下拖动，或向上拖动以减少空间。按 Esc 放下此工具。
 @id	ui.pen_keys_typing	键入 (Alt+0)
 @id	ui.pen_keys_picked	笔 {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	电子表格：未安装 GridCraft
 @id	ui.redo_stroke	恢复\n笔画
 @id	ui.put_back_the_stroke_undo_stroke_took_back	恢复“撤销笔画”撤回的笔画
 @id	ui.version_and_updates	版本和更新

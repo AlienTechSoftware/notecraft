@@ -13,7 +13,8 @@ at 07:00 UTC, which is midnight Mountain Standard Time. While daylight time is i
 One run:
 
 1. Stops, and releases nothing, when no commit reached `main` since the last release.
-2. Stops with an error when CI on `main`'s newest commit is not green.
+2. Stops with an error when CI on `main`'s newest commit is not green. CI that has not started or not finished
+   is waited for, up to 75 minutes, so a merge just before the run does not fail the night (issue #834).
 3. Takes the next patch after the highest published version (0.0.30 becomes 0.0.31). When no
    published version exists, it uses the workspace version as the starting point. If `main` already
    has the selected version, the workflow tags that CI-checked commit. Otherwise, it runs
