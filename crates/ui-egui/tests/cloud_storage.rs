@@ -128,3 +128,30 @@ fn notebook(dir: &Path, title: &str) -> notecraft_store::Node {
     let made = notecraft_store::ops::create_notebook(&parent, title, None, &settings).expect("notebook");
     notecraft_store::tree::load_tree(&made).expect("tree")
 }
+
+/// A cloud account folder can have a long name. On Info, where a notebook is kept stays inside
+/// the column: beside its path when both fit, else under the path and wrapped, never past the
+/// edge where the page could not be scrolled to see it.
+#[test]
+fn file_info_keeps_a_long_cloud_account_name_inside_a_narrow_window() {
+    let t = TempDir::new("ui-cloud-long-name");
+    let folder = t.path().join("OneDrive");
+    std::fs::create_dir_all(&folder).expect("cloud folder");
+    let label = "OneDrive - Contoso Research and Development Laboratories International".to_string();
+    let cloud = vec![CloudFolder { provider: Provider::OneDrive, label: label.clone(), path: folder.clone(), real: None }];
+    let kept = format!("Stored in OneDrive ({label})");
+    let mut h = file_screen("Info", vec![notebook(&folder.join("plans"), "Plans")], cloud);
+    h.set_size(vec2(460.0, 900.0));
+    h.run();
+    let at = h.get_by_label(&kept).rect();
+    assert!(at.right() <= 460.0 + 0.5, "where it is kept stays in the window: {at:?}");
+    let path = h.get_all_by_label_contains("plans").next().expect("the path").rect();
+    assert!(at.top() >= path.bottom() - 1.0, "and goes under the path when the two do not fit: {path:?} {at:?}");
+
+    // With room for both, they share a line.
+    h.set_size(vec2(1600.0, 900.0));
+    h.run();
+    let at = h.get_by_label(&kept).rect();
+    let path = h.get_all_by_label_contains("plans").next().expect("the path").rect();
+    assert!((at.center().y - path.center().y).abs() < 4.0 && path.right() < at.left(), "one line when both fit: {path:?} {at:?}");
+}

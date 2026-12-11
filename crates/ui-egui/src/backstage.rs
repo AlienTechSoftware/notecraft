@@ -590,16 +590,24 @@ fn info_page(
                             Some(c) => crate::i18n::format_message_id("ui.stored_in_name", &[("name", &cloud_name(c))]),
                             None => crate::tl_id!("ui.local_notebook").to_string(),
                         };
-                        // The path, cut short when it is long, then where it is kept, on one line.
-                        ui.horizontal(|ui| {
-                            let kept_width = ui.painter().layout_no_wrap(kept.clone(), egui::FontId::proportional(12.0), t.muted).size().x;
-                            let room = (ui.available_width() - kept_width - 12.0).max(40.0);
-                            ui.allocate_ui(vec2(room, 18.0), |ui| {
-                                ui.add(egui::Label::new(egui::RichText::new(&path).size(12.0).color(t.muted)).truncate()).on_hover_text(&path);
+                        // The path, cut short when it is long, then where it is kept: on one line
+                        // when both fit, else where it is kept goes under the path and wraps, so a
+                        // long cloud account name never runs past the column.
+                        let kept_width = ui.painter().layout_no_wrap(kept.clone(), egui::FontId::proportional(12.0), t.muted).size().x;
+                        let room = ui.available_width() - kept_width - 12.0;
+                        let path_label = |ui: &mut Ui| {
+                            ui.add(egui::Label::new(egui::RichText::new(&path).size(12.0).color(t.muted)).truncate()).on_hover_text(&path);
+                        };
+                        if room >= PATH_MIN {
+                            ui.horizontal(|ui| {
+                                ui.allocate_ui(vec2(room, 18.0), path_label);
+                                ui.add_space(4.0);
+                                ui.label(egui::RichText::new(kept).size(12.0).color(t.muted));
                             });
-                            ui.add_space(4.0);
-                            ui.label(egui::RichText::new(kept).size(12.0).color(t.muted));
-                        });
+                        } else {
+                            path_label(ui);
+                            ui.add(egui::Label::new(egui::RichText::new(kept).size(12.0).color(t.muted)).wrap());
+                        }
                         ui.add_space(8.0);
                         ui.horizontal_wrapped(|ui| {
                             let action = crate::i18n::format_message_id("ui.open_name", &[("name", &n.info.title)]);
@@ -627,6 +635,9 @@ fn info_page(
     ui.label(egui::RichText::new(location).size(12.0).color(t.muted));
     ui.label(egui::RichText::new(crate::tl_id!("ui.cloud_notebooks_info")).size(12.0).color(t.muted));
 }
+
+/// The narrowest a notebook's path is cut to before where it is kept moves under it.
+const PATH_MIN: f32 = 120.0;
 
 /// File > Info's Backups (issue #552): Back Up Now, and Open Backups to see and restore them.
 /// Open Backups is there with no notebook open too: a backup can bring a lost one back.
