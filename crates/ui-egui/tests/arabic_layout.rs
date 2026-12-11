@@ -174,3 +174,80 @@ fn render(draw: impl Fn(&mut egui::Ui) + 'static) -> image::RgbaImage {
     h.run();
     h.render().expect("render")
 }
+
+/// Where `c` is drawn in a one-row layout of `text` at the interface's size: the left edge of
+/// the first glyph for it that moves the pen, so a mark or a continuation glyph does not count.
+fn x_of(text: &str, c: char) -> f32 {
+    run_in_ui(|ui| {
+        let galley = ui.painter().layout_no_wrap(text.to_owned(), egui::FontId::proportional(14.0), egui::Color32::WHITE);
+        let glyph = galley.rows[0].glyphs.iter().find(|g| g.chr == c && g.advance_width > 0.0);
+        glyph.unwrap_or_else(|| panic!("{c:?} is drawn in {text:?}")).pos.x
+    })
+}
+
+/// Issue #857: the words of an interface label in a right-to-left language read right to left,
+/// the first word at the right. The space between two Hebrew words comes from the Latin face, so
+/// egui made each word a run of its own and placed the runs left to right, backwards. Each pair
+/// is a letter only in the first word and one only in the last, from the catalogs' "Add page".
+#[test]
+fn the_words_of_a_right_to_left_label_read_right_to_left() {
+    for (language, text, first, last) in [
+        ("Hebrew", "הוסף דף", 'ה', 'ד'),
+        ("Arabic", "إضافة صفحة", 'إ', 'ص'),
+        ("Persian", "افزودن صفحه", 'ن', 'ص'),
+        ("Urdu", "صفحہ شامل کریں", 'ص', 'ک'),
+        ("Hebrew, three words", "חפש בכל הדפים", 'ח', 'ה'),
+    ] {
+        let (first_x, last_x) = (x_of(text, first), x_of(text, last));
+        assert!(first_x > last_x, "{language}: the first word is right of the last ({first_x} vs {last_x}) in {text:?}");
+    }
+}
+
+/// The change for #857 is only for right-to-left runs: a label in Latin or Devanagari still reads
+/// left to right, first word at the left.
+#[test]
+fn the_words_of_a_left_to_right_label_stay_left_to_right() {
+    for (language, text, first, last) in [("English", "Add page", 'A', 'p'), ("Hindi", "पेज जोड़ें", 'प', 'ज')] {
+        let (first_x, last_x) = (x_of(text, first), x_of(text, last));
+        assert!(first_x < last_x, "{language}: the first word is left of the last ({first_x} vs {last_x}) in {text:?}");
+    }
+}
+
+/// Issue #857, when a right-to-left label wraps: the first words are on the first row, and each
+/// row reads right to left. The empty-page hint, in Hebrew and in Arabic, wrapped narrow.
+#[test]
+fn a_wrapped_right_to_left_label_starts_on_its_first_row() {
+    for (language, text, first, last) in [
+        ("Hebrew", "הערות כתיקיות רגילות. פתח דף, או צור מחברת כדי להתחיל.", "הערות", "להתחיל"),
+        ("Arabic", "الملاحظات كمجلدات عادية. افتح صفحة، أو أنشئ دفتراً للبدء.", "الملاحظات", "للبدء"),
+    ] {
+        let rows: Vec<String> = run_in_ui(|ui| {
+            let galley = ui.painter().layout(text.to_owned(), egui::FontId::proportional(14.0), egui::Color32::WHITE, 150.0);
+            galley.rows.iter().map(|r| r.glyphs.iter().map(|g| g.chr).collect()).collect()
+        });
+        assert!(rows.len() > 1, "{language}: it wraps: {rows:?}");
+        assert!(rows[0].contains(first), "{language}: the first row starts the sentence: {rows:?}");
+        assert!(rows.last().is_some_and(|r| r.contains(last)), "{language}: the last row ends it: {rows:?}");
+    }
+    // And within the first Hebrew row, the first word is at the right.
+    let (first_x, second_x) = (x_of("הערות כתיקיות", 'ה'), x_of("הערות כתיקיות", 'כ'));
+    assert!(first_x > second_x, "the first word is right of the second ({first_x} vs {second_x})");
+}
+
+/// A number in a right-to-left label stays in place and in order: in "page 3 of 5" in Hebrew the
+/// words and the numbers read right to left, and "12" is not turned into "21".
+#[test]
+fn a_number_in_a_right_to_left_label_keeps_its_place_and_its_digits_order() {
+    let text = "עמוד 12 מתוך 5";
+    let (word, twelve_1, twelve_2, of, five) = (x_of(text, 'ע'), x_of(text, '1'), x_of(text, '2'), x_of(text, 'ת'), x_of(text, '5'));
+    assert!(word > twelve_1 && twelve_1 > of && of > five, "right to left: {word} {twelve_1} {of} {five}");
+    assert!(twelve_1 < twelve_2, "12 reads left to right");
+}
+
+/// An English label with a Hebrew name in it still reads left to right, with the name in place.
+#[test]
+fn a_left_to_right_label_with_a_hebrew_name_keeps_its_order() {
+    let text = "Open הוסף דף now";
+    let (open, name_start, name_end, now) = (x_of(text, 'O'), x_of(text, 'ה'), x_of(text, 'ד'), x_of(text, 'w'));
+    assert!(open < name_end && name_end < name_start && name_start < now, "{open} {name_end} {name_start} {now}");
+}
