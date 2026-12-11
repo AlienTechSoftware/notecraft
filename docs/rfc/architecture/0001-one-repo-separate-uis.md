@@ -3,6 +3,17 @@
 Status: draft. Proposed 2026-12-10. Nothing in this document is adopted until the owner
 accepts it. Feedback is wanted from DWAA1660 and bearinmindcat before any decision.
 
+## Executive summary
+
+- One repo
+  - Shared core: model, formats, store, text, ink
+  - Separate UIs
+    - Desktop pointer: egui
+    - Touch: egui, tablets and Chromebooks
+    - Mobile: Kotlin, phone first
+  - One notebook format everywhere
+  - Mobile cannot block desktop releases
+
 ## Context
 
 NoteCraft is becoming several products:
