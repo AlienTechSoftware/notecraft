@@ -29,9 +29,6 @@ pub fn current(ctx: &egui::Context) -> StampFormats {
 /// Apply a display preference to a readable header without modifying its stored block.
 pub fn display_block(ctx: &egui::Context, block: &Block) -> Option<Block> {
     let formats = current(ctx);
-    if formats == StampFormats::default() {
-        return None;
-    }
     let Block::Paragraph(spans, emoji) = block else { return None };
     // A custom pattern can reorder fields and replace their punctuation. Only substitute
     // a single text run: keep the original when it has distinct styles, links or images.
@@ -40,7 +37,12 @@ pub fn display_block(ctx: &egui::Context, block: &Block) -> Option<Block> {
         return None;
     }
     let mut span = span.clone();
-    span.text = formats.display(parse_stamp(&span.text)?);
+    let original = span.text.clone();
+    let locale = crate::i18n::current_code();
+    span.text = formats.display_for(parse_stamp(&span.text)?, &locale);
+    if span.text == original {
+        return None;
+    }
     Some(Block::Paragraph(vec![span], emoji.clone()))
 }
 
@@ -126,4 +128,17 @@ fn custom_stamp_display_reformats_a_plain_span_but_leaves_mixed_styles_alone() {
     );
     assert_eq!(display_block(&ctx, &plain), Some(Block::Paragraph(vec![Span { text: "2001, 17.08".into(), ..Default::default() }], vec![])));
     assert_eq!(display_block(&ctx, &mixed), None, "keep both original text styles");
+}
+
+#[test]
+fn brazilian_portuguese_display_localizes_an_existing_stamp_without_writing_it() {
+    crate::i18n::set_current("pt-BR");
+    let ctx = egui::Context::default();
+    let original = "Friday, 11 December 2026, 10:00";
+    let block = Block::Paragraph(vec![notecraft_formats::Span { text: original.into(), ..Default::default() }], vec![]);
+    let displayed = display_block(&ctx, &block).expect("localized display block");
+    let Block::Paragraph(displayed_spans, _) = displayed else { panic!("paragraph") };
+    assert_eq!(displayed_spans[0].text, "sexta-feira, 11 de dezembro de 2026, 10:00");
+    let Block::Paragraph(original_spans, _) = block else { panic!("paragraph") };
+    assert_eq!(original_spans[0].text, original, "the saved block is unchanged");
 }
