@@ -161,6 +161,13 @@ pub fn code_body<R>(ui: &mut Ui, block: usize, wrap: bool, t: &Tokens, add: impl
     out.inner
 }
 
+/// The marks the code block's header row draws as text: Copy's tick. They must be in the bundled
+/// fonts (see `code_glyph_tests`); the chip's drop-down chevron is painted, since no bundled face
+/// has one.
+pub const CODE_HEADER_MARKS: &[&str] = &["\u{2713}"];
+/// The mark the number column draws on the rows a long line wrapped onto.
+pub const CODE_NUMBER_MARKS: &[&str] = &["\u{21aa}"];
+
 /// A change asked for from a code block's header row (#898).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CodeEdit {
@@ -280,8 +287,23 @@ pub fn code_header(
         ui.set_width(ui.available_width());
         // The chip: the language and a mark that says it opens a list.
         let name = if language.is_empty() { plain_text.to_string() } else { language.to_string() };
-        let chip = egui::Button::new(RichText::new(format!("{name} \u{25be}")).size(12.0 * zoom).color(t.muted)).frame(false).small();
-        let chip = ui.add(chip);
+        // Drawn by hand, the name then a chevron like the ribbon's drop-down arrows: no bundled
+        // face has a drop-down triangle, and a layout drops spaces left at a line's end.
+        let galley = ui.painter().layout_no_wrap(name.clone(), egui::FontId::proportional(12.0 * zoom), t.muted);
+        // The name starts where the code does; the chevron sits a little way after it.
+        let (left, right, pad_y) = (1.0 * zoom, 3.0 * zoom, 2.0 * zoom);
+        let arrow = 16.0 * zoom;
+        let size = egui::vec2(left + galley.size().x + arrow + right, galley.size().y + 2.0 * pad_y);
+        let (rect, chip) = ui.allocate_exact_size(size, egui::Sense::click());
+        if chip.hovered() {
+            ui.painter().rect_filled(rect, 4.0 * zoom, ui.visuals().widgets.hovered.weak_bg_fill);
+        }
+        ui.painter().galley(rect.min + egui::vec2(left, pad_y), galley, t.muted);
+        let at = egui::pos2(rect.right() - right - 4.0 * zoom, rect.center().y);
+        ui.painter().add(egui::Shape::line(
+            vec![at + egui::vec2(-3.5, -1.5) * zoom, at + egui::vec2(0.0, 2.0) * zoom, at + egui::vec2(3.5, -1.5) * zoom],
+            egui::Stroke::new(1.2 * zoom, t.muted),
+        ));
         let chip_name = crate::i18n::format_message_id("ui.change_language", &[("language", &name)]);
         chip.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &chip_name));
         // The block's own click area is laid over its contents once they are drawn, and takes
@@ -2614,5 +2636,35 @@ mod code_picker_tests {
         assert_eq!(code_language_choices("json", "Plain text"), [("json".to_string(), false)], "an exact name is not offered twice");
         assert_eq!(code_language_choices("pla", "Plain text"), [(String::new(), false), ("pla".to_string(), true)]);
         assert!(code_language_choices("two words", "Plain text").is_empty(), "a fence name has no spaces");
+    }
+}
+
+#[cfg(test)]
+mod code_glyph_tests {
+    /// Issue #898: every mark the code block's header and number column draw is in the app's own
+    /// fonts. A missing one is a panic in the headless test runs on Linux and macOS, and a box on
+    /// a machine without a system font that has it.
+    #[test]
+    fn the_code_block_marks_are_in_the_bundled_fonts() {
+        // The app's fonts without the operating system's emoji face, which CI's Linux and macOS
+        // runners don't have and which Windows has.
+        let mut fonts = crate::fonts::definitions();
+        for family in fonts.families.values_mut() {
+            family.retain(|name| name != "system-emoji");
+        }
+        let ctx = egui::Context::default();
+        ctx.set_fonts(fonts);
+        let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
+        out.textures_delta.clear();
+        let mut missing = Vec::new();
+        for (font, marks) in [(egui::FontId::proportional(12.0), super::CODE_HEADER_MARKS), (egui::FontId::monospace(14.5), super::CODE_NUMBER_MARKS)]
+        {
+            for mark in marks {
+                if !ctx.fonts_mut(|f| f.has_glyphs(&font, mark)) {
+                    missing.push(format!("{mark:?} in {:?}", font.family));
+                }
+            }
+        }
+        assert!(missing.is_empty(), "these would not draw: {missing:?}");
     }
 }
