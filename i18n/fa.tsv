@@ -585,6 +585,9 @@
 @id	ui.import_file	وارد کردن فایل
 @id	ui.import_from_the_cloud	وارد کردن از فضای ابری
 @id	ui.import_notebook_folder	وارد کردن پوشه دفترچه یادداشت
+@id	ui.import_title	وارد کردن
+@id	ui.import_notebook_folder_ellipsis	وارد کردن پوشه دفترچه یادداشت…
+@id	ui.import_file_ellipsis	وارد کردن فایل…
 @id	ui.important	مهم
 @id	ui.importing	در حال وارد کردن…
 @id	ui.importing_onenote	وارد کردن OneNote

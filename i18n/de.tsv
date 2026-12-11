@@ -585,6 +585,9 @@
 @id	ui.import_file	Datei importieren
 @id	ui.import_from_the_cloud	Aus der Cloud importieren
 @id	ui.import_notebook_folder	Notizbuchordner importieren
+@id	ui.import_title	Importieren
+@id	ui.import_notebook_folder_ellipsis	Notizbuchordner importieren…
+@id	ui.import_file_ellipsis	Datei importieren…
 @id	ui.important	Wichtig
 @id	ui.importing	Importiere…
 @id	ui.importing_onenote	OneNote wird importiert

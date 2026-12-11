@@ -433,6 +433,9 @@
 @id	ui.import_file	$$$Import file@@@
 @id	ui.import_from_the_cloud	$$$Import from the cloud@@@
 @id	ui.import_notebook_folder	$$$Import notebook folder@@@
+@id	ui.import_title	$$$Import@@@
+@id	ui.import_notebook_folder_ellipsis	$$$Import notebook folder…@@@
+@id	ui.import_file_ellipsis	$$$Import file…@@@
 @id	ui.important	$$$Important@@@
 @id	ui.importing	$$$Importing…@@@
 @id	ui.importing_onenote	$$$Importing OneNote@@@

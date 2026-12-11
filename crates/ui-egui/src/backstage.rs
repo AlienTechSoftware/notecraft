@@ -524,8 +524,10 @@ pub fn cloud_name(folder: &notecraft_store::cloud::CloudFolder) -> String {
     if folder.label == name { name.to_string() } else { format!("{name} ({})", folder.label) }
 }
 
-/// Issue #730: the cloud folders found on this computer, each with one button that does `act`.
-fn cloud_buttons(
+/// Issue #730: the cloud folders found on this computer, as a Cloud storage card (the File tab
+/// redesign): one row for each folder, its name and path on the leading side and a button that
+/// does `act` on the trailing side.
+fn cloud_card(
     ui: &mut Ui,
     cloud: &[notecraft_store::cloud::CloudFolder],
     button_id: &str,
@@ -534,20 +536,20 @@ fn cloud_buttons(
     t: &Tokens,
     acts: &mut Vec<Act>,
 ) {
-    ui.label(egui::RichText::new(crate::tl_id!("ui.cloud_storage")).size(14.0).color(t.strong));
-    ui.label(egui::RichText::new(crate::tl_id!("ui.cloud_storage_explainer")).size(11.5).color(t.muted));
-    ui.add_space(6.0);
-    if cloud.is_empty() {
-        ui.label(egui::RichText::new(crate::tl_id!("ui.no_cloud_folder_found")).size(11.5).color(t.muted));
-        return;
-    }
-    ui.horizontal_wrapped(|ui| {
+    settings_ui::card(ui, crate::tl_id!("ui.cloud_storage"), t, |rows| {
+        rows.full(|ui| ui.label(egui::RichText::new(crate::tl_id!("ui.cloud_storage_explainer")).size(12.0).color(t.muted)));
+        if cloud.is_empty() {
+            rows.full(|ui| ui.label(egui::RichText::new(crate::tl_id!("ui.no_cloud_folder_found")).size(12.0).color(t.text)));
+            return;
+        }
         for folder in cloud {
-            let path = show_path(&folder.path);
-            let label = crate::i18n::format_message_id(button_id, &[("name", &cloud_name(folder))]);
-            if ui.add(egui::Button::new(egui::RichText::new(label).size(13.0)).min_size(vec2(190.0, 36.0))).on_hover_text(&path).clicked() {
-                acts.push(act(folder.path.clone()));
-            }
+            let (name, path) = (cloud_name(folder), show_path(&folder.path));
+            rows.row(Some(&name), Some(&path), |ui| {
+                let label = crate::i18n::format_message_id(button_id, &[("name", &name)]);
+                if settings_ui::secondary_button(ui, &label, t).on_hover_text(&path).clicked() {
+                    acts.push(act(folder.path.clone()));
+                }
+            });
         }
     });
 }
@@ -665,16 +667,24 @@ fn new_page(
     acts: &mut Vec<Act>,
 ) {
     heading(ui, crate::tl_id!("ui.new_notebook"), t);
-    let explanation = crate::i18n::format_message_id("ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4", &[("folder", folder)]);
-    ui.label(egui::RichText::new(explanation).color(t.text));
-    ui.add_space(10.0);
-    if settings_ui::primary_button(ui, crate::tl_id!("ui.new_notebook"), t).clicked() {
-        acts.push(Act::NewNotebook);
-    }
+    // The page's one main action, beside what it makes (the File tab redesign).
+    settings_ui::plain_card(ui, t, |ui| {
+        let explanation = crate::i18n::format_message_id("ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4", &[("folder", folder)]);
+        settings_ui::beside(
+            ui,
+            |ui| {
+                ui.add(egui::Label::new(egui::RichText::new(explanation).size(13.5).color(t.text)).wrap());
+            },
+            |ui| {
+                if settings_ui::primary_button(ui, crate::tl_id!("ui.new_notebook"), t).clicked() {
+                    acts.push(Act::NewNotebook);
+                }
+            },
+        );
+    });
     // Android and the browser have no cloud folders to find (see File > Open).
     if !cfg!(any(target_arch = "wasm32", target_os = "android")) {
-        ui.add_space(14.0);
-        cloud_buttons(ui, cloud, "ui.new_notebook_in_name", Act::NewNotebookIn, show_path, t, acts);
+        cloud_card(ui, cloud, "ui.new_notebook_in_name", Act::NewNotebookIn, show_path, t, acts);
     }
 }
 
@@ -689,119 +699,99 @@ fn open_page(
 ) {
     heading(ui, crate::tl_id!("ui.open_a_notebook"), t);
     ui.horizontal_wrapped(|ui| {
-        // The page's one main action (the File tab redesign); the rest are outlined.
-        if open_action(ui, crate::tl_id!("ui.browse_for_a_notebook"), 230.0, 42.0, t, true).clicked() {
+        // The page's one main action (the File tab redesign); the other is outlined.
+        if settings_ui::primary_button(ui, crate::tl_id!("ui.browse_for_a_notebook"), t).clicked() {
             acts.push(Act::ChooseFolder);
         }
-        if open_action(ui, crate::tl_id!("ui.show_notebooks_folder"), 210.0, 42.0, t, false).clicked() {
+        if settings_ui::secondary_button(ui, crate::tl_id!("ui.show_notebooks_folder"), t).clicked() {
             acts.push(Act::OpenNotebooksFolder);
         }
     });
-    ui.add_space(10.0);
-    ui.horizontal_wrapped(|ui| {
-        if open_action(ui, crate::tl_id!("ui.import_notebook_folder"), 230.0, 36.0, t, false).clicked() {
-            acts.push(Act::ImportNotebookFolder);
-        }
-        if open_action(ui, crate::tl_id!("ui.import_file"), 230.0, 36.0, t, false).clicked() {
-            acts.push(Act::ImportFile);
-        }
-        let cloud = ui.add_enabled(
-            false,
-            egui::Button::new(egui::RichText::new(crate::tl_id!("ui.import_from_the_cloud")).size(13.0)).min_size(vec2(190.0, 36.0)),
-        );
-        cloud.on_hover_text(crate::tl_id!("ui.cloud_import_is_not_implemented_yet"));
-    });
-    if !cfg!(any(target_arch = "wasm32", target_os = "android")) {
-        ui.add_space(14.0);
-        cloud_buttons(ui, cloud, "ui.open_from_name", Act::OpenFromCloud, show_path, t, acts);
-    }
-    ui.add_space(22.0);
+    ui.add_space(16.0);
     ui.label(egui::RichText::new(crate::tl_id!("ui.recently_opened")).size(16.0).color(t.strong));
     ui.add_space(8.0);
     if recent.is_empty() {
         ui.label(egui::RichText::new(crate::tl_id!("ui.notebooks_you_open_will_appear_here")).size(13.0).color(t.muted));
-        return;
+        ui.add_space(12.0);
     }
-    egui::ScrollArea::vertical().id_salt("backstage-recent-notebooks").show(ui, |ui| {
-        for notebook in recent {
-            let width = ui.available_width().min(680.0);
-            let (rect, response) = ui.allocate_exact_size(vec2(width, 70.0), Sense::click());
-            let background = if response.hovered() { t.row_hover } else { t.panel };
-            let painter = ui.painter_at(rect);
-            painter.rect_filled(rect, 5.0, background);
-            painter.rect_stroke(rect, 5.0, egui::Stroke::new(1.0, t.faint), egui::StrokeKind::Inside);
-            let cover = egui::Rect::from_center_size(egui::pos2(rect.left() + 32.0, rect.center().y), vec2(40.0, 46.0));
-            let color = notebook
-                .info
-                .color
-                .map(|c| {
-                    let (r, g, b) = c.rgb(t.panel.r() < 128);
-                    egui::Color32::from_rgb(r, g, b)
-                })
-                .unwrap_or(t.notebook);
-            icons::paint(&painter, cover, Icon::Notebook, color);
-            painter.text(
-                egui::pos2(rect.left() + 64.0, rect.center().y - 9.0),
-                Align2::LEFT_CENTER,
-                &notebook.info.title,
-                egui::FontId::proportional(16.0),
-                t.text,
-            );
-            painter.text(
-                egui::pos2(rect.left() + 64.0, rect.center().y + 13.0),
-                Align2::LEFT_CENTER,
-                show_path(&notebook.path),
-                egui::FontId::monospace(11.0),
-                t.muted,
-            );
-            painter.text(egui::pos2(rect.right() - 18.0, rect.center().y), Align2::CENTER_CENTER, "›", egui::FontId::proportional(25.0), t.accent);
-            let name = notebook.info.title.clone();
-            let accessible_name = crate::i18n::format_message_id("ui.open_name", &[("name", &name)]);
-            response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, accessible_name.clone()));
-            let path = notebook.path.clone();
-            response.context_menu(|ui| {
-                if ui.button(crate::tl_id!("ui.remove_from_list")).clicked() {
-                    acts.push(Act::RemoveRecent(path.clone()));
-                    ui.close();
-                }
-                if ui.button(crate::tl_id!("ui.delete_notebook_2")).clicked() {
-                    acts.push(Act::DeleteRecent(path.clone(), name.clone()));
-                    ui.close();
-                }
-            });
-            if response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                acts.push(Act::OpenRecent(notebook.path.clone()));
+    for notebook in recent {
+        recent_card(ui, notebook, show_path, t, acts);
+    }
+    if !recent.is_empty() {
+        let hint = crate::i18n::format_message_id("ui.browse_notebooks_in_folder_or_choose_another_folder", &[("folder", folder)]);
+        ui.label(egui::RichText::new(hint).size(12.0).color(t.muted));
+        ui.add_space(16.0);
+    }
+    if !cfg!(any(target_arch = "wasm32", target_os = "android")) {
+        cloud_card(ui, cloud, "ui.open_from_name", Act::OpenFromCloud, show_path, t, acts);
+    }
+    settings_ui::card(ui, crate::tl_id!("ui.import_title"), t, |rows| {
+        rows.row(Some(crate::tl_id!("ui.import_notebook_folder")), None, |ui| {
+            if settings_ui::secondary_button(ui, crate::tl_id!("ui.import_notebook_folder_ellipsis"), t).clicked() {
+                acts.push(Act::ImportNotebookFolder);
             }
-            ui.add_space(6.0);
-        }
+        });
+        rows.row(Some(crate::tl_id!("ui.import_file")), None, |ui| {
+            if settings_ui::secondary_button(ui, crate::tl_id!("ui.import_file_ellipsis"), t).clicked() {
+                acts.push(Act::ImportFile);
+            }
+        });
+        // Not built: shown, disabled, with the reason in words (the File tab redesign).
+        rows.row(Some(crate::tl_id!("ui.import_from_the_cloud")), Some(crate::tl_id!("ui.cloud_import_is_not_implemented_yet")), |ui| {
+            ui.add_enabled(false, settings_ui::secondary(crate::tl_id!("ui.not_built_yet"), t));
+        });
     });
-    ui.add_space(8.0);
-    let hint = crate::i18n::format_message_id("ui.browse_notebooks_in_folder_or_choose_another_folder", &[("folder", folder)]);
-    ui.label(egui::RichText::new(hint).size(11.5).color(t.muted));
 }
 
-// i18n-ui-text: label
-fn open_action(ui: &mut Ui, label: &str, width: f32, height: f32, t: &Tokens, primary: bool) -> egui::Response {
-    let label = crate::tl!(label);
-    // The main action is filled with the title band's colour: its words reach 7:1 in light
-    // and dark themes, where the accent left white on light purple at 2.85:1 in dark ones.
-    let (fill, stroke, text) = if primary { (t.band, t.band, t.band_text) } else { (t.panel, t.faint, t.text) };
-    let response = ui
-        .add(
-            egui::Button::new(egui::RichText::new(label).size(if primary { 13.5 } else { 14.0 }).color(text))
-                .min_size(vec2(width, height))
-                .fill(fill)
-                .stroke(egui::Stroke::new(if primary { 1.0 } else { 0.8 }, stroke)),
-        )
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(label);
-    if response.hovered() {
-        ui.painter().rect_stroke(response.rect, 4.0, egui::Stroke::new(2.0, t.band_text), egui::StrokeKind::Inside);
+/// One recently opened notebook on File > Open: a card that opens it on a click, with its
+/// cover, name and path, a chevron, and its row menu (Remove from list, Delete notebook).
+fn recent_card(ui: &mut Ui, notebook: &Node, show_path: &dyn Fn(&std::path::Path) -> String, t: &Tokens, acts: &mut Vec<Act>) {
+    let width = ui.available_width();
+    let (rect, response) = ui.allocate_exact_size(vec2(width, 64.0), Sense::click());
+    let background = if response.hovered() { t.row_hover } else { t.editor };
+    let painter = ui.painter_at(rect);
+    painter.rect_filled(rect, 8.0, background);
+    painter.rect_stroke(rect, 8.0, egui::Stroke::new(1.0, t.container_border), egui::StrokeKind::Inside);
+    let cover = egui::Rect::from_center_size(egui::pos2(rect.left() + 30.0, rect.center().y), vec2(28.0, 34.0));
+    let color = notebook
+        .info
+        .color
+        .map(|c| {
+            let (r, g, b) = c.rgb(t.panel.r() < 128);
+            egui::Color32::from_rgb(r, g, b)
+        })
+        .unwrap_or(t.notebook);
+    icons::paint(&painter, cover, Icon::Notebook, color);
+    let text_left = cover.right() + 14.0;
+    let text_w = (rect.right() - 44.0 - text_left).max(20.0);
+    let name = painter.layout(notebook.info.title.clone(), egui::FontId::proportional(16.0), t.strong, f32::INFINITY);
+    let path = painter.layout(show_path(&notebook.path), egui::FontId::proportional(12.0), t.muted, f32::INFINITY);
+    let text = painter.with_clip_rect(egui::Rect::from_min_max(egui::pos2(text_left, rect.top()), egui::pos2(text_left + text_w, rect.bottom())));
+    text.galley(egui::pos2(text_left, rect.center().y - name.size().y), name, t.strong);
+    text.galley(egui::pos2(text_left, rect.center().y + 2.0), path, t.muted);
+    painter.text(egui::pos2(rect.right() - 22.0, rect.center().y), Align2::CENTER_CENTER, "\u{203a}", egui::FontId::proportional(24.0), t.link);
+    if response.has_focus() {
+        painter.rect_stroke(rect, 8.0, egui::Stroke::new(2.0, t.strong), egui::StrokeKind::Inside);
     }
-    if response.is_pointer_button_down_on() {
-        ui.painter().rect_stroke(response.rect, 4.0, egui::Stroke::new(3.0, t.strong), egui::StrokeKind::Inside);
+    let name = notebook.info.title.clone();
+    let accessible_name = crate::i18n::format_message_id("ui.open_name", &[("name", &name)]);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, accessible_name.clone()));
+    let path = notebook.path.clone();
+    crate::floating::row_menu(&response, |ui| {
+        if crate::floating::menu_row(ui, None, crate::tl_id!("ui.remove_from_list"), t).clicked() {
+            acts.push(Act::RemoveRecent(path.clone()));
+            ui.close();
+        }
+        crate::floating::menu_separator(ui, t);
+        if crate::floating::menu_row_danger(ui, None, crate::tl_id!("ui.delete_notebook_2"), t).clicked() {
+            acts.push(Act::DeleteRecent(path.clone(), name.clone()));
+            ui.close();
+        }
+    });
+    if response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+        acts.push(Act::OpenRecent(notebook.path.clone()));
     }
-    response
+    ui.add_space(8.0);
 }
 
 /// About: what this is, which version, and where the code lives.

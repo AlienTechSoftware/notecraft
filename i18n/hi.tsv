@@ -585,6 +585,9 @@
 @id	ui.import_file	फ़ाइल आयात करें
 @id	ui.import_from_the_cloud	क्लाउड से आयात करें
 @id	ui.import_notebook_folder	नोटबुक फ़ोल्डर आयात करें
+@id	ui.import_title	आयात
+@id	ui.import_notebook_folder_ellipsis	नोटबुक फ़ोल्डर आयात करें…
+@id	ui.import_file_ellipsis	फ़ाइल आयात करें…
 @id	ui.important	महत्वपूर्ण
 @id	ui.importing	आयात हो रहा है…
 @id	ui.importing_onenote	OneNote आयात हो रहा है

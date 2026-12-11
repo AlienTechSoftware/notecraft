@@ -433,6 +433,9 @@
 @id	ui.import_file	Fájl importálása
 @id	ui.import_from_the_cloud	Importálás a felhőből
 @id	ui.import_notebook_folder	Jegyzetfüzet-mappa importálása
+@id	ui.import_title	Importálás
+@id	ui.import_notebook_folder_ellipsis	Jegyzetfüzet-mappa importálása…
+@id	ui.import_file_ellipsis	Fájl importálása…
 @id	ui.important	Fontos
 @id	ui.importing	Importálás…
 @id	ui.importing_onenote	OneNote importálása

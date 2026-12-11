@@ -433,6 +433,9 @@
 @id	ui.import_file	ფაილის იმპორტირება
 @id	ui.import_from_the_cloud	ღრუბლიდან იმპორტირება
 @id	ui.import_notebook_folder	ბლოკნოტის საქაღალდის იმპორტირება
+@id	ui.import_title	იმპორტი
+@id	ui.import_notebook_folder_ellipsis	ბლოკნოტის საქაღალდის იმპორტირება…
+@id	ui.import_file_ellipsis	ფაილის იმპორტირება…
 @id	ui.important	მნიშვნელოვანი
 @id	ui.importing	იმპორტირება…
 @id	ui.importing_onenote	OneNote-იდან იმპორტირება

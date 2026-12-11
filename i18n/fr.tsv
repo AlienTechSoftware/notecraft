@@ -585,6 +585,9 @@
 @id	ui.import_file	Importer un fichier
 @id	ui.import_from_the_cloud	Importer depuis le cloud
 @id	ui.import_notebook_folder	Importer un dossier de bloc-notes
+@id	ui.import_title	Importer
+@id	ui.import_notebook_folder_ellipsis	Importer un dossier de bloc-notes…
+@id	ui.import_file_ellipsis	Importer un fichier…
 @id	ui.important	Important
 @id	ui.importing	Importation en cours…
 @id	ui.importing_onenote	Importation OneNote

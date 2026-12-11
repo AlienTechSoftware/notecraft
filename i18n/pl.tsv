@@ -433,6 +433,9 @@
 @id	ui.import_file	Importuj plik
 @id	ui.import_from_the_cloud	Importuj z chmury
 @id	ui.import_notebook_folder	Importuj folder notatnika
+@id	ui.import_title	Importuj
+@id	ui.import_notebook_folder_ellipsis	Importuj folder notatnika…
+@id	ui.import_file_ellipsis	Importuj plik…
 @id	ui.important	Ważne
 @id	ui.importing	Importowanie…
 @id	ui.importing_onenote	Importowanie z OneNote
