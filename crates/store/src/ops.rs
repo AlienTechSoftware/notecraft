@@ -793,9 +793,10 @@ fn create_node_inner(
     let written = (|| -> Result<()> {
         if kind == NodeKind::Page {
             let (format, _) = effective_format(Some(parent), explicit, settings);
+            let locale = settings.get("ui_language").unwrap_or_default();
             let body = match format {
-                PageFormat::Html => templates::html_page(page_title, &id, order, &now),
-                PageFormat::Cmgfm => templates::markdown_page(page_title, &id, order, &now),
+                PageFormat::Html => templates::html_page_for_locale(page_title, &id, order, &now, &locale),
+                PageFormat::Cmgfm => templates::markdown_page_for_locale(page_title, &id, order, &now, &locale),
             };
             let file = dir.join(format.file_name());
             fs::write(&file, body).map_err(|e| StoreError::io("write", &file, e))?;
