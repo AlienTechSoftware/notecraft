@@ -1,0 +1,94 @@
+# cargo-deny policy for NoteCraft: advisories, licences, bans and sources.
+# Run locally: cargo deny --locked check advisories licenses bans sources
+# Run by CI: the "Advisories, licences, bans and sources (cargo deny)" job in .github/workflows/ci.yml.
+# Tool version is pinned in CI (cargo-deny 0.20.2). Policy modelled on the ArtCraft repositories
+# AniCraft (licence allow-list, locked sources) and craft-ai-integrations (advisories, yanked denied).
+
+[graph]
+all-features = false
+
+[advisories]
+yanked = "deny"
+# Each ignore is an unmaintained warning, not a vulnerability. None has a patched version we can
+# take without a change to the crate that pulls it in. Each needs its removal condition met.
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained. craft-update uses it for release dates. Remove when craft-update moves to jiff or time." },
+    { id = "RUSTSEC-2024-0370", reason = "proc-macro-error is unmaintained. It is a build-time macro dependency of craft-print, which is an ArtCraft library. Remove when craft-libs moves off it." },
+    { id = "RUSTSEC-2026-0206", reason = "rustybuzz is unmaintained. It is the text shaper egui's text stack uses. Remove when egui moves to a maintained shaper." },
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser is unmaintained. It is a font parser pulled in by the diagram and text stack. Remove when those crates move to skrifa." },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names is unmaintained, merged into zbus 6. It arrives through ashpd and rfd for file dialogs. Remove when rfd and ashpd move to zbus 6." },
+    { id = "RUSTSEC-2026-0370", reason = "zvariant is unmaintained, merged into zbus 6. It arrives through ashpd and rfd for file dialogs. Remove when rfd and ashpd move to zbus 6." },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive is unmaintained, merged into zbus 6. It arrives through ashpd and rfd for file dialogs. Remove when rfd and ashpd move to zbus 6." },
+]
+
+[licenses]
+confidence-threshold = 0.93
+# Permissive licences only. Where a crate offers a choice ("MIT OR GPL"), the permissive one is used.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "BSL-1.0",
+    "CC0-1.0",
+    "Unicode-3.0",
+    "Unlicense",
+]
+
+# Exceptions, each with its reason. Add nothing here without a reason.
+
+# Font licences for the fonts egui's epaint bundles. Same exception as AniCraft.
+[[licenses.exceptions]]
+crate = "epaint_default_fonts"
+allow = ["OFL-1.1", "Ubuntu-font-1.0"]
+
+# Mozilla root certificate data, pulled in by the HTTPS updater. Same exception as AniCraft; applies
+# to this data crate only, not application code.
+[[licenses.exceptions]]
+crate = "webpki-root-certs"
+allow = ["CDLA-Permissive-2.0"]
+
+[[licenses.exceptions]]
+crate = "webpki-roots"
+allow = ["CDLA-Permissive-2.0"]
+
+# PENDING OWNER DECISION. MPL-2.0 is file-level copyleft. Both crates are used unmodified.
+# onenote_parser is the core of OneNote import (crates/import). spellbook is the spelling
+# engine (crates/proofing). Remove these entries only if the owner rejects MPL-2.0 for them.
+[[licenses.exceptions]]
+crate = "onenote_parser"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "onenote_parser-macros"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "spellbook"
+allow = ["MPL-2.0"]
+
+[licenses.private]
+ignore = false
+
+[bans]
+multiple-versions = "warn"
+# Registry wildcard versions are denied. Workspace and path dependencies are not registry crates.
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# storytold repositories are the shared ArtCraft libraries, pinned by revision in Cargo.toml:
+# craft-libs (craft-gpu, craft-i18n, craft-print) and winprint.rs (winprint, craft-winprint-gdi).
+allow-git = [
+    "https://github.com/storytold/craft-libs",
+    "https://github.com/storytold/winprint.rs",
+]
