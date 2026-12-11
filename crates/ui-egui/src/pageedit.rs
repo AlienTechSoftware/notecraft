@@ -3021,31 +3021,44 @@ pub fn show_blocks(
                     let out = if multiline {
                         // The same box the finished block is drawn in (preview.rs), so the block does not
                         // change its look when the caret arrives in it.
-                        let code_lang = match &block {
-                            Block::Code { lang, .. } => Some(lang.clone()),
+                        // The code's language: its card, header row and colours (issue #898).
+                        let language = match &block {
+                            Block::Code { lang, .. } => Some(notecraft_formats::markdown::code_lang(lang).1.to_string()),
                             _ => None,
                         };
-                        let card = if code_lang.is_some() {
+                        let card = if language.is_some() {
                             crate::codeview::code_card(t)
                         } else {
                             egui::Frame::new().fill(t.code_bg).corner_radius(6.0).inner_margin(8.0)
                         };
-                        // Top to bottom from the left, the language over the code, as in the finished
-                        // block: in the row's own layout the language would sit beside the code and push
+                        // Top to bottom from the left, the header over the code, as in the finished
+                        // block: in the row's own layout the header would sit beside the code and push
                         // it along.
-                        card.show(ui, |ui| ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                        card.show(ui, |ui| {
+                            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                                 ui.set_width(ui.available_width());
-                                if let Block::Code { lang, .. } = &block
-                                    && !notecraft_formats::markdown::code_lang(lang).1.is_empty()
-                                {
-                                    ui.label(egui::RichText::new(notecraft_formats::markdown::code_lang(lang).1).size(12.0 * zoom).color(t.muted));
+                                if let Some(language) = &language {
+                                    crate::preview::code_header(ui, language, &c.text, t, zoom);
                                 }
                                 let at = (i, c.text.clone(), c.selection);
-                                // Code is coloured by its language with the finished block's own layout (#898).
                                 let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap: f32| {
-                                    let lang = code_lang.as_deref().unwrap_or_default();
-                                    // Code reads left to right on any page (#898).
-                                    crate::codeview::code_block_galley(ui, text.as_str(), lang, t, egui::FontId::monospace(size), wrap, egui::Align::LEFT)
+                                    let job = match &language {
+                                        // The finished block's own layout: colours, line height, left to right.
+                                        Some(language) => crate::preview::code_job(ui, language, text.as_str(), t, size, wrap),
+                                        None => {
+                                            let mut job = egui::text::LayoutJob::simple(
+                                                text.as_str().to_string(),
+                                                egui::FontId::monospace(size),
+                                                ui.visuals().text_color(),
+                                                wrap,
+                                            );
+                                            // As egui's own layouter does: the block's alignment, and spaces typed at a line's end kept.
+                                            job.halign = align;
+                                            job.keep_trailing_whitespace = true;
+                                            job
+                                        }
+                                    };
+                                    ui.fonts_mut(|f| f.layout_job(job))
                                 };
                                 steady_blink(ui, (at.0, &at.1, at.2), |ui| {
                                     let mut buffer = GraphemeBuffer(&mut c.text);
@@ -3053,16 +3066,24 @@ pub fn show_blocks(
                                         .id(id)
                                         .frame(egui::Frame::NONE)
                                         .desired_width(ui.available_width())
-                                        .horizontal_align(if code_lang.is_some() { egui::Align::LEFT } else { align })
-                                        .font(egui::FontId::monospace(size));
+                                        // Code reads left to right on any page (#898).
+                                        .horizontal_align(if language.is_some() { egui::Align::LEFT } else { align })
+                                        .font(egui::FontId::monospace(size))
+                                        .layouter(&mut layouter);
                                     // One row at least, not egui's four, and no taller than its lines (a widget's
                                     // least height is more than one line of code), so a short block is as tall
                                     // as when it is read.
-                                    if code_lang.is_some() {
-                                        ui.spacing_mut().interact_size.y = 0.0; edit.desired_rows(1).layouter(&mut layouter).show(ui) } else { edit.show(ui) }
+                                    if language.is_some() {
+                                        ui.spacing_mut().interact_size.y = 0.0;
+                                        edit.desired_rows(1).show(ui)
+                                    } else {
+                                        edit.show(ui)
+                                    }
                                 })
-                            }).inner)
+                            })
                             .inner
+                        })
+                        .inner
                     } else {
                         if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id)
                             && let Some(range) = state.cursor.char_range()

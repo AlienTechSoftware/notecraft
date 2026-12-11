@@ -109,7 +109,11 @@ fn portable_export_writes_the_reviewed_section_and_download_hosts_get_the_same_f
             assert_eq!(downloads[0].mime, "application/zip");
             let mut zip = zip::ZipArchive::new(std::io::Cursor::new(&downloads[0].bytes)).expect("portable ZIP");
             assert!(zip.len() > 2);
-            let md = zip.file_names().find(|n| n.ends_with("index.md")).expect("CMGFM page").to_string();
+            let md = zip
+                .file_names()
+                .filter_map(|n| n.as_ref().ok().filter(|s| s.ends_with("index.md")).map(|s| s.to_string()))
+                .next()
+                .expect("CMGFM page");
             let mut text = String::new();
             std::io::Read::read_to_string(&mut zip.by_name(&md).expect("page"), &mut text).expect("body");
             assert!(text.contains("plain files"));
@@ -203,6 +207,16 @@ fn session(t: &TempDir) -> Session {
 fn sample_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
     let t = TempDir::new(label);
     let mut s = session(&t);
+    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let mut app = NoteCraftApp::new(s);
+    app.set_redact_paths(true);
+    (t, app, sample)
+}
+
+fn sample_app_with_ui_language(label: &str, language: &str) -> (TempDir, NoteCraftApp, Sample) {
+    let t = TempDir::new(label);
+    let mut s = session(&t);
+    s.settings.set("ui_language", language).expect("test UI language");
     let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
     let mut app = NoteCraftApp::new(s);
     app.set_redact_paths(true);
@@ -5084,7 +5098,7 @@ fn ink_to_math_reviews_the_equation_and_puts_it_where_the_ink_was() {
         h.get_by_label("Ink to Math").click();
         settle(&mut h);
         assert!(h.query_by_label("Insert Equation").is_none(), "no review without handwriting");
-        assert_eq!(look(&mut h)["status"]["text"], "Pick up the handwriting with Select or Lasso Select first, then choose Ink to Text.");
+        assert_eq!(look(&mut h)["status"]["text"], "There is no handwriting to read: a highlighter is not read as writing.");
 
         let bounds = pick_up_two_strokes(&mut h);
         let blocks = look(&mut h)["page"]["blocks"].as_u64().expect("blocks");
@@ -5194,11 +5208,12 @@ fn ink_to_text_reviews_the_handwriting_and_puts_its_text_where_it_was() {
         h.get_by_label("Draw").click();
         h.run();
 
-        // With nothing picked up, it says what to do and opens nothing.
+        // With nothing picked up it reads the whole page (issue #902); with no ink on the page it
+        // says so and opens nothing.
         h.get_by_label("Ink to Text").click();
         settle(&mut h);
         assert!(h.query_by_label("Insert Text").is_none(), "no review without handwriting");
-        assert_eq!(look(&mut h)["status"]["text"], "Pick up the handwriting with Select or Lasso Select first, then choose Ink to Text.");
+        assert_eq!(look(&mut h)["status"]["text"], "There is no handwriting to read: a highlighter is not read as writing.");
 
         let bounds = pick_up_two_strokes(&mut h);
         let blocks = look(&mut h)["page"]["blocks"].as_u64().expect("blocks");
@@ -14179,6 +14194,38 @@ fn numbered_code_shows_its_numbers_in_view_and_hides_them_in_edit() {
     assert!(file.contains("```123|rust"), "the page keeps saying so");
 }
 
+/// Issue #898: a code block has a row with its language and a Copy button, the same in view and
+/// while it is written in, and the button copies the code alone.
+#[test]
+fn a_code_block_copies_its_code_with_its_own_button() {
+    let (_t, app, s) = sample_app("ui-code-copy");
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\n```rust\nfn main() {{\n    // hello\n    let n = 42;\n}}\n```\n")).expect("write");
+    let mut app = app;
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    // Named for what it copies, so it is not taken for the ribbon's Copy.
+    assert_eq!(h.query_all_by_label("Copy the code").count(), 1, "one Copy button, for the one code block");
+    let board = MemoryBoard::new();
+    h.get_by_label("Copy the code").click();
+    for _ in 0..3 {
+        pump(&mut h);
+        forward_copies(&mut h, &board);
+    }
+    assert_eq!(board.read_text(), "fn main() {\n    // hello\n    let n = 42;\n}", "the code alone, not the fence");
+    // Written in, it keeps the row.
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+    ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret");
+    for _ in 0..4 {
+        pump(&mut h);
+    }
+    assert_eq!(h.query_all_by_label("Copy the code").count(), 1, "the same row while it is written in");
+    let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
+    assert!(file.contains("```rust\nfn main() {"), "the page is saved as it was: {file}");
+}
+
 /// Down from the paragraph above a numbered code block puts the caret at the start of the block's
 /// first line (owner, 2026-11-11). Enter then adds a line before "line one".
 #[test]
@@ -22060,6 +22107,64 @@ fn several_pages_are_picked_and_moved_together() {
     assert!(!copies.iter().any(|t| t == "Gamma page"), "Gamma went inside Alpha, not beside it: {copies:?}");
 }
 
+/// Issue #889: Delete (or Backspace) on picked pages, or Delete from the menu of one of them,
+/// moves all of them to the recycle bin in one go; a page not picked is left alone.
+#[test]
+fn several_picked_pages_go_to_the_recycle_bin_together() {
+    let (_t, app, s) = sample_app("ui-pick-delete");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    for title in ["Alpha page", "Beta page", "Gamma page", "Delta page"] {
+        page_of(&mut h, &s, title, &format!("{title} words"));
+    }
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let ideas = s.md_page.parent().expect("Ideas").to_path_buf();
+    let titles = |ideas: &std::path::Path| -> Vec<String> {
+        notecraft_store::tree::child_dirs(ideas).iter().filter_map(|d| notecraft_store::tree::read_node(d)).map(|n| n.title).collect()
+    };
+    // Beta, Gamma and Delta picked, and the page open put down again.
+    for title in ["Beta page", "Gamma page", "Delta page", "Format ideas"] {
+        h.get_by_label(title).click_modifiers(egui::Modifiers::COMMAND);
+        settle(&mut h);
+    }
+    assert_eq!(look_at(&mut h)["pickedPages"].as_array().map(Vec::len), Some(3), "Beta, Gamma and Delta");
+    // Delete, with the row last clicked (the page put down) holding the keyboard: it is the
+    // picked pages that go, not that row.
+    h.key_press(egui::Key::Delete);
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label_contains("Pages: 3").count(), 1, "the count is said");
+    assert!(h.query_all_by_label_contains("Gamma page").count() >= 2, "and the pages are named, beside their rows");
+    h.query_all_by_label("Move to recycle bin").last().expect("Move to recycle bin").click();
+    settle(&mut h);
+    let left = titles(&ideas);
+    for gone in ["Beta page", "Gamma page", "Delta page"] {
+        assert!(!left.iter().any(|t| t == gone), "{gone} went: {left:?}");
+    }
+    assert!(left.iter().any(|t| t == "Alpha page") && left.iter().any(|t| t == "Format ideas"), "the others stay: {left:?}");
+    assert!(look_at(&mut h)["pickedPages"].as_array().is_none_or(Vec::is_empty), "and the pick is put down");
+
+    // Delete from the menu of one picked page takes the other picked page too.
+    page_of(&mut h, &s, "Epsilon page", "Epsilon words");
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Alpha page").click_modifiers(egui::Modifiers::COMMAND);
+    settle(&mut h);
+    h.get_by_label("Epsilon page").click_modifiers(egui::Modifiers::COMMAND);
+    settle(&mut h);
+    h.get_by_label("Format ideas").click_modifiers(egui::Modifiers::COMMAND);
+    settle(&mut h);
+    h.get_by_label("Alpha page").click_secondary();
+    settle(&mut h);
+    h.get_by_label("Delete...").click();
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label_contains("Pages: 2").count(), 1, "Alpha and Epsilon");
+    h.query_all_by_label("Move to recycle bin").last().expect("Move to recycle bin").click();
+    settle(&mut h);
+    let left = titles(&ideas);
+    assert!(!left.iter().any(|t| t == "Alpha page" || t == "Epsilon page"), "both went: {left:?}");
+    assert!(left.iter().any(|t| t == "Format ideas"), "the page not picked stays: {left:?}");
+}
+
 /// Issue #539: the Link dialog finds a notebook, section or page by name; picking one makes a
 /// local link to it and fills in its name when there are no words yet; the link leads there;
 /// and a typed web address still works as before.
@@ -22814,7 +22919,7 @@ fn a_scratch_out_rubs_out_the_ink_under_it_when_turned_on() {
 /// both page formats, and Undo puts it back.
 #[test]
 fn the_date_and_time_below_the_title_can_be_changed_or_hidden() {
-    let (_t, app, s) = sample_app("ui-page-stamp");
+    let (_t, app, s) = sample_app_with_ui_language("ui-page-stamp", "en");
     let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
     for page in [&s.md_page, &s.html_page] {
         let body = if page == &s.md_page {
@@ -23832,6 +23937,31 @@ fn new_subpage_keeps_the_first_body_edit_on_close() {
         assert_eq!(saved.title, "Autosave check title", "{format}");
         assert!(restarted.body().expect("reopened page").contains("First words after the title."), "{format}");
     }
+}
+
+/// Issue #887: closing the window keeps where it was, how big, and whether it was maximized,
+/// for the next start to open it the same.
+#[test]
+fn closing_the_window_remembers_its_size_place_and_maximized() {
+    let (t, app, _s) = sample_app("ui-window-place");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1300.0, 860.0));
+    settle(&mut h);
+    let settings = || Settings::at(t.path().join("settings.toml"));
+    let close = |h: &mut Harness<'_, NoteCraftApp>, maximized: bool| {
+        let view = h.input_mut().viewports.get_mut(&egui::ViewportId::ROOT).expect("root view");
+        view.maximized = Some(maximized);
+        view.outer_rect = Some(egui::Rect::from_min_size(egui::pos2(120.0, 80.0), egui::vec2(1300.0, 890.0)));
+        view.inner_rect = Some(egui::Rect::from_min_size(egui::pos2(120.0, 110.0), egui::vec2(1300.0, 860.0)));
+        view.events.push(egui::ViewportEvent::Close);
+        h.step();
+    };
+    close(&mut h, false);
+    let place = notecraft_ui_egui::window_place::Place::read(&settings());
+    assert_eq!(place, notecraft_ui_egui::window_place::Place { maximized: false, size: Some([1300.0, 860.0]), position: Some([120.0, 80.0]) });
+    close(&mut h, true);
+    let place = notecraft_ui_egui::window_place::Place::read(&settings());
+    assert!(place.maximized, "a maximized window opens maximized");
+    assert_eq!(place.size, Some([1300.0, 860.0]), "and keeps the size it is restored to");
 }
 
 /// Desktop audio transcription can be cancelled without changing the page.

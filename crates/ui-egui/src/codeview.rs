@@ -218,12 +218,12 @@ fn readable_on(c: Color32, bg: Color32) -> Color32 {
 }
 
 /// The layout of a page's code block, `lang` being its fence's language (a numbered block's
-/// `123|` prefix included): coloured by the language when the highlighter knows it, in the one
-/// code colour when not. The finished block (preview.rs) and the one being written in
-/// (pageedit.rs) are both laid out by this, so the colours do not change when the caret arrives.
+/// `123|` prefix included), coloured as `highlight::Lang::of_fence` reads that language, in the
+/// readable code colours; plain text is in the one code colour. `preview::code_job` lays out
+/// both the finished block and the one being written in from this.
 pub fn code_block_job(text: &str, lang: &str, t: &Tokens, font: egui::FontId, wrap: f32) -> LayoutJob {
     let language = notecraft_formats::markdown::code_lang(lang).1;
-    let spans = Lang::named(language).map(|l| highlight::spans(l, text)).unwrap_or_default();
+    let spans = highlight::spans(Lang::of_fence(language), text);
     let mut job = colour_job_by(text, &spans, &[], None, t, font.clone(), code_text(t), wrap, &|c| code_colour(c, t));
     if job.sections.is_empty() {
         // An empty block still has its one line, in the code font.
@@ -232,27 +232,6 @@ pub fn code_block_job(text: &str, lang: &str, t: &Tokens, font: egui::FontId, wr
     // As the text field lays out what is typed, so the finished block keeps the same lines.
     job.keep_trailing_whitespace = true;
     job
-}
-
-/// A page's code block laid out for `ui`: [`code_block_job`] with the line height a text field
-/// gives each line (the font's row and the style's extra line spacing). The finished block and
-/// the one being written in are both drawn from this, so their lines are the same height.
-pub fn code_block_galley(
-    ui: &Ui,
-    text: &str,
-    lang: &str,
-    t: &Tokens,
-    font: egui::FontId,
-    wrap: f32,
-    halign: egui::Align,
-) -> std::sync::Arc<egui::Galley> {
-    let line_height = ui.fonts_mut(|f| f.row_height(&font)) + ui.spacing().extra_text_line_spacing;
-    let mut job = code_block_job(text, lang, t, font, wrap);
-    for section in &mut job.sections {
-        section.format.line_height = Some(line_height);
-    }
-    job.halign = halign;
-    ui.fonts_mut(|f| f.layout_job(job))
 }
 
 /// The card a page's code block is drawn in: the code background, a hairline edge a little toward
@@ -612,7 +591,7 @@ fn office_text(path: &Path) -> (String, bool) {
     let mut text = String::new();
     for i in 0..archive.len() {
         let Ok(mut item) = archive.by_index(i) else { continue };
-        let name = item.name().to_string();
+        let Ok(name) = item.name().map(|n| n.to_string()) else { continue };
         if !name.ends_with(".xml") || (!name.contains("document") && !name.contains("sharedStrings") && !name.contains("/slide")) {
             continue;
         }
@@ -1234,11 +1213,11 @@ mod tests {
         }
     }
 
-    /// Issue #898: a page's code block is coloured by its language, the same way in the finished
-    /// block and in the one being written in, from this one job. A language the highlighter does
-    /// not know stays in the one text colour.
+    /// Issue #898: a page's code block is coloured by its language in the readable code colours,
+    /// the same way in the finished block and in the one being written in, from this one job.
+    /// Plain text stays in the one code colour.
     #[test]
-    fn a_code_block_is_coloured_by_its_language() {
+    fn a_code_block_job_uses_the_readable_code_colours() {
         let t = crate::theme::Theme::all()[0].tokens();
         let font = egui::FontId::monospace(14.5);
         let colours = |job: &LayoutJob| {
@@ -1257,9 +1236,11 @@ mod tests {
         assert!(json.sections.iter().all(|s| s.format.font_id == font), "all of it in the code font");
         // The `123|` prefix of a numbered block names the same language.
         assert_eq!(colours(&code_block_job(text, "123|json", &t, font.clone(), f32::INFINITY)), got);
-        for lang in ["", "rust", "text"] {
+        for lang in ["", "text"] {
             assert_eq!(colours(&code_block_job("fn main() {}", lang, &t, font.clone(), f32::INFINITY)), vec![code_text(&t)], "{lang:?} stays plain");
         }
+        let rust = colours(&code_block_job("fn main() {}", "rust", &t, font.clone(), f32::INFINITY));
+        assert!(rust.contains(&code_colour(Class::Keyword, &t)), "Rust's keywords in the readable keyword colour: {rust:?}");
         assert_eq!(code_block_job(text, "json", &t, font, 300.0).wrap.max_width, 300.0);
     }
 

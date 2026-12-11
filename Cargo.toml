@@ -42,7 +42,7 @@ epaint = { version = "0.37", features = ["color_fonts"] }
 egui_extras = { version = "0.37", default-features = false, features = ["image", "file", "svg_text"] }
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
 serde_json = "1"
-zip = "4"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 # Joplin exports (.jex) are uncompressed POSIX tar archives. Pure Rust, reading only.
 tar = "0.4"
 # Equations: a pure Rust, KaTeX compatible TeX maths typesetter. Pinned exactly, because it is

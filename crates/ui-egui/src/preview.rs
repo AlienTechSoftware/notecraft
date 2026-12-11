@@ -88,6 +88,52 @@ pub(crate) fn line_numbers(lines: usize) -> String {
     (1..=lines).map(|n| format!("{n} |")).collect::<Vec<_>>().join("\n")
 }
 
+/// The row above a code block's code (issue #898): its language and a Copy button. The block
+/// being written in (pageedit.rs) draws the same row, so the block keeps its look when the caret
+/// arrives in it.
+pub fn code_header(ui: &mut Ui, language: &str, text: &str, t: &Tokens, zoom: f32) {
+    let id = ui.id().with(("code-copy", text.len(), language));
+    ui.horizontal(|ui| {
+        if !language.is_empty() {
+            ui.label(RichText::new(language).size(12.0 * zoom).color(t.muted));
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            // "Copied" for a moment after the click, then Copy again.
+            let now = ui.input(|i| i.time);
+            let copied = ui.data(|d| d.get_temp::<f64>(id)).is_some_and(|at| now - at < 1.5);
+            let label = if copied { crate::tl_id!("ui.copied") } else { crate::tl_id!("ui.copy") };
+            let button = egui::Button::new(RichText::new(label).size(12.0 * zoom).color(t.muted)).frame(false).small();
+            // Named for what it copies, apart from the other Copy buttons, for screen readers.
+            let resp = ui.add(button).on_hover_text(crate::tl_id!("ui.copy_the_code"));
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, crate::tl_id!("ui.copy_the_code")));
+            // The block's own click area is laid over its contents once they are drawn, and takes
+            // the click; the press on the button is read from the pointer as well.
+            let pressed = ui.input(|i| i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|at| resp.rect.contains(at)));
+            if resp.clicked() || pressed {
+                ui.ctx().copy_text(text.trim_end_matches('\n').to_string());
+                ui.data_mut(|d| d.insert_temp(id, now));
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(1600));
+            }
+        });
+    });
+}
+
+/// A code block's code with the colours of its language (issue #898), in the page's monospace.
+///
+/// Its colours meet WCAG AA on the code background (`codeview::code_colour`), each line is as
+/// tall as a text field makes it, and it reads left to right on any page, so the finished block
+/// and the block being written in (pageedit.rs) are laid out the same.
+pub fn code_job(ui: &Ui, language: &str, text: &str, t: &Tokens, size: f32, wrap: f32) -> LayoutJob {
+    let font = FontId::monospace(size);
+    let line_height = ui.fonts_mut(|f| f.row_height(&font)) + ui.spacing().extra_text_line_spacing;
+    let mut job = crate::codeview::code_block_job(text, language, t, font, wrap);
+    for section in &mut job.sections {
+        section.format.line_height = Some(line_height);
+    }
+    job.halign = egui::Align::LEFT;
+    job
+}
+
 /// A page's picture, as far as the window has it.
 #[derive(Debug)]
 enum Picture {
@@ -1232,31 +1278,24 @@ fn draw_block(
             }
             Block::Code { lang, text, .. } => {
                 let (numbered, language) = notecraft_formats::markdown::code_lang(lang);
-                // The same card and colours as the block being written in (pageedit.rs), so the
-                // block does not change its look when the caret arrives in it (#846, #898).
-                // Code reads left to right on any page, so the card is laid out from its left (#898).
+                // The same card, header and colours as the block being written in (pageedit.rs),
+                // so the block does not change its look when the caret arrives in it (#846, #898).
+                // Code reads left to right on any page, so the card is laid out from its left.
                 crate::codeview::code_card(tokens).show(ui, |ui| {
                     ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                         ui.set_width(ui.available_width());
-                        if !language.is_empty() {
-                            ui.label(RichText::new(language).size(12.0 * zoom).color(tokens.muted));
-                        }
-                        let font = egui::FontId::monospace(14.5 * zoom);
-                        let code = |ui: &mut egui::Ui, text: &str| {
-                            let galley =
-                                crate::codeview::code_block_galley(ui, text, lang, tokens, font.clone(), ui.available_width(), egui::Align::LEFT);
-                            ui.label(galley);
-                        };
+                        code_header(ui, language, text, tokens, zoom);
                         if numbered {
                             // Numbers are for reading: the block being written in shows none (pageedit.rs).
                             let lines = text.trim_end_matches('\n').split('\n').count();
                             let numbers = line_numbers(lines);
                             ui.horizontal_top(|ui| {
                                 ui.label(RichText::new(numbers).monospace().size(14.5 * zoom).color(tokens.muted));
-                                code(ui, text.trim_end_matches('\n'));
+                                let shown = text.trim_end_matches('\n');
+                                ui.label(code_job(ui, language, shown, tokens, 14.5 * zoom, ui.available_width()));
                             });
                         } else {
-                            code(ui, text);
+                            ui.label(code_job(ui, language, text, tokens, 14.5 * zoom, ui.available_width()));
                         }
                     })
                 });

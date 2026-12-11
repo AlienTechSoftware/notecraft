@@ -596,6 +596,35 @@ impl Pad {
         true
     }
 
+    /// Picks up every stroke on the page: what Ink to Text reads when nothing was picked up, as
+    /// OneNote converts the whole page then (issue #902).
+    pub fn hold_all(&mut self) {
+        let all: Vec<usize> = (0..self.drawing.strokes.len()).collect();
+        self.hold_also(&all);
+    }
+
+    /// Redraws clean each held stroke that is plainly a line, rectangle, ellipse or triangle, as
+    /// Automatic Shapes does for a stroke as it is drawn (issue #902), and says how many. One
+    /// step for undo; the strokes stay held.
+    pub fn shape_held(&mut self) -> usize {
+        let mut made = 0;
+        for &i in &self.held {
+            let Some(stroke) = self.drawing.strokes.get_mut(i) else { continue };
+            if let Some(shape) = notecraft_ink::recognise::recognise(stroke) {
+                let mut clean = notecraft_ink::recognise::redraw(stroke, shape);
+                clean.group = stroke.group;
+                *stroke = clean;
+                made += 1;
+            }
+        }
+        if made > 0 {
+            self.dirty = true;
+            self.touched = true;
+            self.settle();
+        }
+        made
+    }
+
     /// The strokes being held, for Ink to Text to read (issue #271).
     pub fn held_strokes(&self) -> Vec<Stroke> {
         self.held.iter().filter_map(|&i| self.drawing.strokes.get(i).cloned()).collect()
@@ -2275,6 +2304,52 @@ mod tests {
         s.dabs.push(Dab::new(x, 40.0, 0.3));
         s.dabs.push(Dab::new(x + 30.0, 40.0, 1.0));
         s
+    }
+
+    /// A hand-drawn box: a wobbly walk round four corners.
+    fn hand_box() -> Stroke {
+        let corners = [(50.0, 50.0), (250.0, 50.0), (250.0, 150.0), (50.0, 150.0), (52.0, 54.0)];
+        let mut s = Stroke::new(Tool::Pen, Rgb(0x20, 0x40, 0xa0), 3.0);
+        let mut i = 0usize;
+        for w in corners.windows(2) {
+            let (a, b): ((f32, f32), (f32, f32)) = (w[0], w[1]);
+            let n = (((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt() / 4.0).ceil().max(1.0) as usize;
+            for k in 0..n {
+                let t = k as f32 / n as f32;
+                let wobble = [0.0, 0.8, -0.6, 0.5, -0.9][i % 5];
+                i += 1;
+                s.dabs.push(Dab::new(a.0 + (b.0 - a.0) * t + wobble * 0.5, a.1 + (b.1 - a.1) * t + wobble, 0.6));
+            }
+        }
+        s
+    }
+
+    /// Issue #902: Automatic Shapes turned on with ink picked up redraws the held shapes clean,
+    /// in their colour and group, leaves writing alone, and one Undo brings back the hand.
+    #[test]
+    fn held_shapes_are_redrawn_clean_and_writing_is_left_alone() {
+        let t = TempDir::new("ink-shape-held");
+        let mut pad = Pad::of_page(t.path());
+        let mut boxed = hand_box();
+        boxed.group = 7;
+        assert!(pad.drawing.add(boxed));
+        assert!(pad.drawing.add(stroke(400.0)));
+        pad.save().expect("original ink");
+        let mut pad = Pad::of_page(t.path());
+        // The box as the page keeps it, after the round trip through the file.
+        let hand = pad.drawing.strokes[0].clone();
+        let other = pad.drawing.strokes[1].clone();
+        pad.hold_all();
+        assert_eq!(pad.holding(), 2, "everything on the page is picked up");
+        assert_eq!(pad.shape_held(), 1, "the box, not the short stroke");
+        let clean = &pad.drawing.strokes[0];
+        assert_ne!(clean.dabs, hand.dabs, "the box is redrawn");
+        assert_eq!((clean.colour, clean.group), (hand.colour, 7), "in its own colour and group");
+        assert_eq!(pad.drawing.strokes[1].dabs, other.dabs, "the other stroke is as it was");
+        assert_eq!(pad.holding(), 2, "and both stay held");
+        assert!(pad.undo());
+        assert_eq!(pad.drawing.strokes[0].dabs, hand.dabs, "one Undo brings back the hand-drawn box");
+        assert_eq!(Pad::of_page(t.path()).shape_held(), 0, "nothing held, nothing changed");
     }
 
     #[test]
