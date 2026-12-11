@@ -4,8 +4,10 @@
 # Tool version is pinned in CI (cargo-deny 0.20.2). Policy modelled on the ArtCraft repositories
 # AniCraft (licence allow-list, locked sources) and craft-ai-integrations (advisories, yanked denied).
 
+# Check the graph with every feature on, so feature-gated dependencies such as the voice feature's
+# cpal are covered by the policy. With this setting all four checks pass on main's dependency tree.
 [graph]
-all-features = false
+all-features = true
 
 [advisories]
 yanked = "deny"
@@ -42,17 +44,22 @@ allow = [
 
 # Exceptions, each with its reason. Add nothing here without a reason.
 
-# Font licences for the fonts egui's epaint bundles. Same exception as AniCraft.
+# Font licences for the default UI fonts that egui's epaint bundles. Same exception as AniCraft.
+# Applies to this font crate only. Removal condition: epaint stops bundling these fonts, or
+# NoteCraft stops using epaint's default fonts.
 [[licenses.exceptions]]
 crate = "epaint_default_fonts"
 allow = ["OFL-1.1", "Ubuntu-font-1.0"]
 
-# Mozilla root certificate data, pulled in by the HTTPS updater. Same exception as AniCraft; applies
-# to this data crate only, not application code.
+# Mozilla root certificate data, bundled for TLS certificate checks. Same exception as AniCraft.
+# Applies to this data crate only, not application code. Removal condition: TLS certificate checks
+# use only the platform trust store and no longer bundle these roots.
 [[licenses.exceptions]]
 crate = "webpki-root-certs"
 allow = ["CDLA-Permissive-2.0"]
 
+# The same CA certificate data through webpki-roots, for TLS certificate checks. Same reason as
+# webpki-root-certs above. Removal condition: as for webpki-root-certs.
 [[licenses.exceptions]]
 crate = "webpki-roots"
 allow = ["CDLA-Permissive-2.0"]
