@@ -6,7 +6,7 @@
 #
 # What one run does (docs/releasing.md has the long form):
 #   1. prepare: stops when nothing merged to main since the last release, or when main's own CI is
-#      not green. Otherwise takes the next patch number above the highest published release.
+#      not green (CI still running is waited for, up to 75 minutes). Otherwise takes the next patch number above the highest published release.
 #      If main already has that version, it tags the checked commit. Otherwise it sets the version,
 #      regenerates the Welcome notebook and lands the bump. It mints a token for the nightly GitHub App
 #      (see Needs), opens a pull request with it, queues it like any other change, and waits for it
@@ -139,9 +139,27 @@ jobs:
         run: |
           set -euo pipefail
           sha="$(git rev-parse HEAD)"
-          conclusion="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=CI&per_page=100" \
-            --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.id) | last | .conclusion // "missing"')"
-          echo "CI on main $sha: $conclusion"
+          # CI that has not started or not finished is waited for, not taken as a failure: a merge
+          # minutes before the run left CI "missing" and failed the night (run #55, issue #834).
+          # CI takes about half an hour; 75 minutes leaves room for a queue, inside the job's timeout.
+          deadline=$((SECONDS + 75 * 60))
+          last=""
+          while :; do
+            read -r status conclusion <<<"$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=CI&per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.id) | last | [(.status // "missing"), (.conclusion // "missing")] | @tsv')"
+            if [ "$status $conclusion" != "$last" ]; then
+              echo "CI on main $sha: status $status, conclusion $conclusion"
+              last="$status $conclusion"
+            fi
+            if [ "$status" = completed ] || [ "$SECONDS" -ge "$deadline" ]; then
+              break
+            fi
+            sleep 60
+          done
+          if [ "$status" != completed ]; then
+            echo "::error::CI on main ($sha) did not finish within 75 minutes (status '$status'). Run this workflow again when it has."
+            exit 1
+          fi
           if [ "$conclusion" != success ]; then
             echo "::error::CI on main ($sha) is '$conclusion', not success. Fix main or wait for CI, then run this workflow again."
             exit 1

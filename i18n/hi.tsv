@@ -558,6 +558,8 @@
 @id	ui.green_2	हरा
 @id	ui.grey	ग्रे
 @id	ui.gridcraft_is_not_installed	GridCraft स्थापित नहीं है
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft इंस्टॉल नहीं है: इसके बजाय पेज में एक तालिका जोड़ता है
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft इंस्टॉल नहीं है, इसलिए इसके बजाय एक तालिका जोड़ी गई। GridCraft इंस्टॉल होने पर तालिका > GridCraft में बदलें इसे सौंप देता है।
 @id	ui.help	मदद
 @id	ui.hide	छुपाएं
 @id	ui.hide_everything_but_the_page	पृष्ठ को छोड़कर सब कुछ छुपाएं
@@ -1889,7 +1891,6 @@
 @id	ui.insert_space_how	जहाँ अधिक जगह चाहिए वहाँ नीचे की ओर खींचें, या जगह हटाने के लिए ऊपर की ओर। Esc उपकरण को रख देता है।
 @id	ui.pen_keys_typing	टाइपिंग (Alt+0)
 @id	ui.pen_keys_picked	पेन {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	स्प्रेडशीट: GridCraft स्थापित नहीं है
 @id	ui.redo_stroke	स्ट्रोक\nरीडो
 @id	ui.put_back_the_stroke_undo_stroke_took_back	"स्ट्रोक पूर्ववत करें" द्वारा वापस लिया गया स्ट्रोक फिर से लगाएं
 @id	ui.version_and_updates	संस्करण और अपडेट

@@ -558,6 +558,8 @@
 @id	ui.green_2	green
 @id	ui.grey	grey
 @id	ui.gridcraft_is_not_installed	GridCraft no está instalado
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft no está instalado: añade una tabla a la página en su lugar
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft no está instalado, así que se añadió una tabla en su lugar. Tabla > Convertir a GridCraft la entrega cuando GridCraft esté instalado.
 @id	ui.help	Ayuda
 @id	ui.hide	Ocultar
 @id	ui.hide_everything_but_the_page	Ocultar todo excepto la página
@@ -1889,7 +1891,6 @@
 @id	ui.insert_space_how	Arrastra hacia abajo donde quieras más espacio, o hacia arriba para quitarlo. Esc desactiva la herramienta.
 @id	ui.pen_keys_typing	Escritura (Alt+0)
 @id	ui.pen_keys_picked	Bolígrafo {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	Hoja de cálculo: GridCraft no está instalado
 @id	ui.redo_stroke	Rehacer \ntrazo
 @id	ui.put_back_the_stroke_undo_stroke_took_back	Restaurar el trazo que se quitó con Deshacer trazo
 @id	ui.version_and_updates	Versión y actualizaciones
