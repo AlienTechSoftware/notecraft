@@ -775,9 +775,13 @@ browser build has not been tried on a physical phone.
   other two-dimensional layouts are not recognised, and are written in TeX in the review.
   **Not built:** other stencils (protractor); More Colours in the
   tool editor; replaying only selected ink. Pressure is real and measured on Windows (hardest 0.930 over 1223
-  readings, 2026-10-18); on macOS, Linux and Wayland winit drops the tablet fields, so a
-  pen there draws at full pressure like a mouse, and tilt and the eraser end are on no
-  platform. `cargo run -p notecraft --example pen_check` shows what a pen reports.
+  readings, 2026-10-18). On Wayland the patched winit passes the pen's pressure on
+  (`vendor/winit/NOTECRAFT.md`), not yet measured; on macOS and X11 winit drops the tablet
+  fields, so a pen there draws at full pressure like a mouse. On Wayland the eraser end of a
+  pen erases with the eraser last chosen, whatever tool is in hand, and the tool stays in
+  hand, as in OneNote; on other platforms the eraser end draws like the tip. Tilt is on no
+  platform.
+  `cargo run -p notecraft --example pen_check` shows what a pen reports.
 - **Tables are edited cell by cell**: click a cell to write in it, Tab walks along the row
   and on to the next and grows a row off the end, Escape leaves. While the caret is in a
   table the ribbon offers a Table tab, as Office does for the thing in hand: rows and

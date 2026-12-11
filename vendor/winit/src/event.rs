@@ -859,6 +859,11 @@ pub struct Touch {
     ///   [android documentation](https://developer.android.com/reference/android/view/MotionEvent#AXIS_PRESSURE).
     pub force: Option<Force>,
     /// Unique identifier of a finger.
+    ///
+    /// ## Platform-specific
+    ///
+    /// - **Wayland**: a tablet tool's touches have ids from `1 << 40` up, and the eraser end of a
+    ///   pen has bit 41 set besides.
     pub id: u64,
 }
 

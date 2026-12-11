@@ -146,7 +146,7 @@ impl Router {
             match event {
                 Event::Touch { id, phase, pos, force, .. } => {
                     self.settle_pen(&mut follow, &mut out);
-                    let pen = force.is_some() || self.pen.is_some_and(|p| p.id == id);
+                    let pen = force.is_some() || crate::stylus::is_eraser(id) || self.pen.is_some_and(|p| p.id == id);
                     follow = if pen {
                         tap_to_type = None;
                         let list = phase == TouchPhase::Start && matches!(target(pos).0, Drag::List);
@@ -467,7 +467,9 @@ impl Router {
                     *finger = Finger::Palm;
                 }
                 self.fingers = fingers;
-                self.pen = Some(Pen { id, made: None, start: pos, since: time, still: self.pen_menu || list, list, pressed: false });
+                // The eraser end held still erases, and opens no page menu.
+                let menu = self.pen_menu && !crate::stylus::is_eraser(id);
+                self.pen = Some(Pen { id, made: None, start: pos, since: time, still: menu || list, list, pressed: false });
                 out.push(event);
                 Follow::PenStart(pos)
             }
@@ -908,6 +910,14 @@ mod tests {
             r.route(&mut up, LONG_PRESS + 0.1, target);
             assert_eq!(!secondary_clicks(&up).is_empty(), menu, "pen menu {pen_menu}: {up:?}");
         }
+        // The eraser end held still erases: it opens no menu where the tip would.
+        let eraser = |phase, pos| contact(9 | crate::stylus::ERASER_TOUCH_BIT, phase, pos, Some(0.5), true);
+        let mut r = Router { pen_menu: true, ..Router::default() };
+        let mut down = eraser(TouchPhase::Start, AT);
+        r.route(&mut down, 0.0, |_| (Drag::Pan, false));
+        let mut up = eraser(TouchPhase::End, AT);
+        r.route(&mut up, LONG_PRESS + 0.1, |_| (Drag::Pan, false));
+        assert!(secondary_clicks(&up).is_empty(), "the eraser end: {up:?}");
         // A quick stylus tap opens none.
         let mut r = Router { pen_menu: true, ..Router::default() };
         let mut down = pen(TouchPhase::Start, AT);
