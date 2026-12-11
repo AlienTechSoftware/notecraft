@@ -643,6 +643,11 @@
 @id	ui.leave_it	Оставить как есть
 @id	ui.left_to_right	Слева направо
 @id	ui.level	Уровень:
+@id	ui.diagnostics_level_none	Нет
+@id	ui.diagnostics_level_usage	Использование
+@id	ui.diagnostics_level_warning	Предупреждение
+@id	ui.diagnostics_level_error	Ошибка
+@id	ui.diagnostics_level_debug	Отладка
 @id	ui.licence	Лицензия
 @id	ui.light	Светлая
 @id	ui.light_or_dark_and_the_accent_colour	Светлая или тёмная, и акцентный цвет
@@ -1583,6 +1588,13 @@
 @id	ui.centre_the_page_tip	В широком окне страница располагается посередине. Отключите, чтобы она начиналась у левого края. Страница с заданным размером бумаги остаётся по центру.
 @id	ui.fit_the_date_box	Подгонять блок даты
 @id	ui.fit_the_date_box_tip	Блок даты новой страницы имеет высоту своей даты, как любой другой блок, а не двадцать пустых строк. Нажмите под ним, чтобы начать новый блок.
+@id	ui.centre_the_page_desc	Держать страницу посередине широкого окна.
+@id	ui.show_note_containers_desc	Показывать края блока, пока вы в нём работаете.
+@id	ui.outline_new_boxes_desc	Показывать края нового блока, как только вы щёлкнете по бумаге.
+@id	ui.fit_the_date_box_desc	Поле даты новой страницы высотой только с саму дату.
+@id	ui.new_page_size_desc	Существующие страницы сохраняют свой размер.
+@id	ui.auto_switch_desc	Касание страницы пером берёт перо; набор текста откладывает его.
+@id	ui.scratch_out_desc	Зачеркните рукописные штрихи зигзагом, чтобы стереть их.
 @id	ui.outline_new_boxes	Показывать контур новых блоков
 @id	ui.outline_new_boxes_tip	Щелчок по бумаге сразу показывает края и маркер нового блока. Отключите, чтобы до начала ввода видеть только курсор.
 @id	ui.show_note_containers	Показывать контейнеры заметок на страницах

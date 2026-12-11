@@ -643,6 +643,11 @@
 @id	ui.leave_it	そのままにする
 @id	ui.left_to_right	左から右へ
 @id	ui.level	レベル:
+@id	ui.diagnostics_level_none	なし
+@id	ui.diagnostics_level_usage	使用状況
+@id	ui.diagnostics_level_warning	警告
+@id	ui.diagnostics_level_error	エラー
+@id	ui.diagnostics_level_debug	デバッグ
 @id	ui.licence	ライセンス
 @id	ui.light	ライト
 @id	ui.light_or_dark_and_the_accent_colour	ライトまたはダーク、およびアクセントカラー
@@ -1583,6 +1588,13 @@
 @id	ui.centre_the_page_tip	幅の広いウィンドウでは、ページが中央に配置されます。オフにすると、左端の近くから表示されます。用紙サイズが設定されたページは中央に配置されたままです。
 @id	ui.fit_the_date_box	日付ボックスを内容に合わせる
 @id	ui.fit_the_date_box_tip	新しいページの日付ボックスを、20 行分の空白を確保する代わりに、他のボックスと同様に日付の高さに合わせます。その下をクリックすると別のボックスを開始できます。
+@id	ui.centre_the_page_desc	幅の広いウィンドウでページを中央に置きます。
+@id	ui.show_note_containers_desc	作業中のボックスの枠を表示します。
+@id	ui.outline_new_boxes_desc	用紙をクリックするとすぐに新しいボックスの枠を表示します。
+@id	ui.fit_the_date_box_desc	新しいページの日付ボックスを日付の高さに合わせます。
+@id	ui.new_page_size_desc	既存のページは元のサイズのままです。
+@id	ui.auto_switch_desc	ペンでページに触れるとペンを持ち、入力するとペンを置きます。
+@id	ui.scratch_out_desc	インクの上で前後に走り書きすると消えます。
 @id	ui.outline_new_boxes	新しいボックスの枠線を表示
 @id	ui.outline_new_boxes_tip	用紙をクリックすると、新しいボックスの枠とハンドルがすぐに表示されます。オフにすると、何か書き込むまでカーソルだけが表示されます。
 @id	ui.show_note_containers	ページにノート コンテナーを表示

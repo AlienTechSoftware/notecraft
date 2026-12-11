@@ -488,6 +488,11 @@
 @id	ui.leave_it	Lascialo
 @id	ui.left_to_right	Da sinistra a destra
 @id	ui.level	Livello:
+@id	ui.diagnostics_level_none	Nessuno
+@id	ui.diagnostics_level_usage	Utilizzo
+@id	ui.diagnostics_level_warning	Avviso
+@id	ui.diagnostics_level_error	Errore
+@id	ui.diagnostics_level_debug	Debug
 @id	ui.licence	Licenza
 @id	ui.light	Chiaro
 @id	ui.light_or_dark_and_the_accent_colour	Chiaro o scuro e il colore in risalto
@@ -1836,6 +1841,13 @@
 @id	ui.centre_the_page_tip	In un'ampia finestra la pagina si trova al centro. Disattivalo per avviarlo vicino al bordo sinistro. Una pagina con un formato carta rimane centrata.
 @id	ui.fit_the_date_box	Inserire la casella della data
 @id	ui.fit_the_date_box_tip	La casella della data di una nuova pagina è alta quanto la sua data, come qualsiasi altra casella, invece di contenere venti righe vuote. Fare clic sotto per avviare un'altra casella.
+@id	ui.centre_the_page_desc	Mantieni la pagina al centro di una finestra larga.
+@id	ui.show_note_containers_desc	Mostra i bordi di una casella mentre ci lavori.
+@id	ui.outline_new_boxes_desc	Mostra i bordi di una nuova casella appena fai clic sulla carta.
+@id	ui.fit_the_date_box_desc	La casella della data di una nuova pagina è alta solo quanto la sua data.
+@id	ui.new_page_size_desc	Le pagine esistenti mantengono la propria dimensione.
+@id	ui.auto_switch_desc	Toccare la pagina con la penna la prende; digitare la posa.
+@id	ui.scratch_out_desc	Scarabocchia avanti e indietro sull'inchiostro per cancellarlo.
 @id	ui.outline_new_boxes	Delinea nuove scatole
 @id	ui.outline_new_boxes_tip	Un clic sulla carta mostra immediatamente i bordi e la maniglia della nuova scatola. Disattiva questa opzione per vedere solo il cursore finché non scrivi qualcosa.
 @id	ui.show_note_containers	Mostra contenitori di note sulle pagine

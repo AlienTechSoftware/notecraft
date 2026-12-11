@@ -643,6 +643,11 @@
 @id	ui.leave_it	Dejarlo así
 @id	ui.left_to_right	Left-to-Right
 @id	ui.level	Nivel:
+@id	ui.diagnostics_level_none	Ninguno
+@id	ui.diagnostics_level_usage	Uso
+@id	ui.diagnostics_level_warning	Advertencia
+@id	ui.diagnostics_level_error	Error
+@id	ui.diagnostics_level_debug	Depuración
 @id	ui.licence	Licencia
 @id	ui.light	Claro
 @id	ui.light_or_dark_and_the_accent_colour	Claro u oscuro, y el color de acento
@@ -1583,6 +1588,13 @@
 @id	ui.centre_the_page_tip	En una ventana ancha, la página queda en el centro. Desactívalo para que empiece cerca del borde izquierdo. Una página con tamaño de papel sigue centrada.
 @id	ui.fit_the_date_box	Ajustar el cuadro de fecha
 @id	ui.fit_the_date_box_tip	El cuadro de fecha de una página nueva es tan alto como su fecha, como cualquier otro cuadro, en lugar de contener veinte líneas vacías. Haz clic debajo de él para empezar otro cuadro.
+@id	ui.centre_the_page_desc	Mantener la página en el centro de una ventana ancha.
+@id	ui.show_note_containers_desc	Mostrar los bordes de un cuadro mientras trabaja en él.
+@id	ui.outline_new_boxes_desc	Mostrar los bordes de un cuadro nuevo en cuanto hace clic en el papel.
+@id	ui.fit_the_date_box_desc	El cuadro de fecha de una página nueva solo es tan alto como su fecha.
+@id	ui.new_page_size_desc	Las páginas existentes conservan su propio tamaño.
+@id	ui.auto_switch_desc	Tocar la página con el lápiz lo toma; escribir lo deja.
+@id	ui.scratch_out_desc	Garabatee de un lado a otro sobre la tinta para borrarla.
 @id	ui.outline_new_boxes	Mostrar el contorno de los cuadros nuevos
 @id	ui.outline_new_boxes_tip	Un clic en el papel muestra de inmediato los bordes y el asa del cuadro nuevo. Desactívalo para ver solo el cursor hasta que escribas algo.
 @id	ui.show_note_containers	Mostrar los contenedores de notas en las páginas

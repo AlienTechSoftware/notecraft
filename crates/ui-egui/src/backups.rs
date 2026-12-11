@@ -153,12 +153,7 @@ pub fn show(ui: &mut Ui, choice: &mut Choice, show_path: &dyn Fn(&Path) -> Strin
 /// "Every this many hours, 24" and not a number on its own.
 fn number(ui: &mut Ui, value: &mut u32, range: std::ops::RangeInclusive<u32>, name: &str) -> egui::Response {
     let response = ui.add(egui::DragValue::new(value).range(range));
-    let (enabled, now, name) = (response.enabled(), f64::from(*value), name.to_string());
-    response.widget_info(move || {
-        let mut info = egui::WidgetInfo::drag_value(enabled, now);
-        info.label = Some(name.clone());
-        info
-    });
+    settings_ui::name_number(&response, name, f64::from(*value));
     response
 }
 

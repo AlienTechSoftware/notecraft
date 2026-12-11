@@ -488,6 +488,11 @@
 @id	ui.leave_it	Hagyd így
 @id	ui.left_to_right	Balról jobbra
 @id	ui.level	Szint:
+@id	ui.diagnostics_level_none	Nincs
+@id	ui.diagnostics_level_usage	Használat
+@id	ui.diagnostics_level_warning	Figyelmeztetés
+@id	ui.diagnostics_level_error	Hiba
+@id	ui.diagnostics_level_debug	Hibakeresés
 @id	ui.licence	Licenc
 @id	ui.light	Világos
 @id	ui.light_or_dark_and_the_accent_colour	Világos vagy sötét, és a kiemelőszín
@@ -1836,6 +1841,13 @@
 @id	ui.centre_the_page_tip	Széles ablakban az oldal középen áll. Kapcsold ki, hogy a bal szél közelében kezdődjön. A papírmérettel rendelkező oldal középen marad.
 @id	ui.fit_the_date_box	A dátummező méretre igazítása
 @id	ui.fit_the_date_box_tip	Az új oldal dátummezője csak olyan magas, mint a dátum, mint bármely más doboz, ahelyett hogy húsz üres sort tartana. Kattints alá egy újabb doboz kezdéséhez.
+@id	ui.centre_the_page_desc	A lap széles ablakban középen marad.
+@id	ui.show_note_containers_desc	A doboz széle látszik, amíg benne dolgozik.
+@id	ui.outline_new_boxes_desc	Az új doboz széle rögtön látszik, amint a papírra kattint.
+@id	ui.fit_the_date_box_desc	Az új lap dátumdoboza csak a dátumnyi magas.
+@id	ui.new_page_size_desc	A meglévő lapok megtartják a saját méretüket.
+@id	ui.auto_switch_desc	A tollal a lapot megérintve felveszi; gépeléskor leteszi.
+@id	ui.scratch_out_desc	Firkáljon oda-vissza a tinta fölött a törléshez.
 @id	ui.outline_new_boxes	Új dobozok körvonala
 @id	ui.outline_new_boxes_tip	A papírra kattintva azonnal látszanak az új doboz szélei és fogantyúja. Kapcsold ki, hogy írásig csak a kurzort lásd.
 @id	ui.show_note_containers	Jegyzettárolók megjelenítése az oldalakon

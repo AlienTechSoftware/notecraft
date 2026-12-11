@@ -488,6 +488,11 @@
 @id	ui.leave_it	Låt den vara
 @id	ui.left_to_right	Vänster till höger
 @id	ui.level	Nivå:
+@id	ui.diagnostics_level_none	Ingen
+@id	ui.diagnostics_level_usage	Användning
+@id	ui.diagnostics_level_warning	Varning
+@id	ui.diagnostics_level_error	Fel
+@id	ui.diagnostics_level_debug	Felsökning
 @id	ui.licence	Licens
 @id	ui.light	Ljust
 @id	ui.light_or_dark_and_the_accent_colour	Ljust eller mörkt, och accentfärgen
@@ -1836,6 +1841,13 @@
 @id	ui.centre_the_page_tip	I ett brett fönster placeras sidan i mitten. Stäng av detta för att börja den nära vänsterkanten. En sida med en pappersstorlek förblir centrerad.
 @id	ui.fit_the_date_box	Anpassa datumrutan
 @id	ui.fit_the_date_box_tip	En ny sidas datumruta är lika hög som sitt datum, precis som andra rutor, i stället för att rymma tjugo tomma rader. Klicka nedanför den för att starta en ny ruta.
+@id	ui.centre_the_page_desc	Håll sidan i mitten av ett brett fönster.
+@id	ui.show_note_containers_desc	Visa en rutas kanter medan du arbetar i den.
+@id	ui.outline_new_boxes_desc	Visa en ny rutas kanter så fort du klickar på papperet.
+@id	ui.fit_the_date_box_desc	En ny sidas datumruta är bara så hög som datumet.
+@id	ui.new_page_size_desc	Befintliga sidor behåller sin egen storlek.
+@id	ui.auto_switch_desc	När pennan rör sidan tas den upp; när du skriver läggs den ned.
+@id	ui.scratch_out_desc	Klottra fram och tillbaka över bläck för att sudda ut det.
 @id	ui.outline_new_boxes	Visa kanter på nya rutor
 @id	ui.outline_new_boxes_tip	Ett klick på papperet visar den nya rutans kanter och handtag direkt. Stäng av detta för att bara se markören tills du skriver något.
 @id	ui.show_note_containers	Visa anteckningsbehållare på sidor

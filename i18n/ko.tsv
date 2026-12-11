@@ -643,6 +643,11 @@
 @id	ui.leave_it	변경 안 함
 @id	ui.left_to_right	왼쪽에서 오른쪽으로
 @id	ui.level	수준:
+@id	ui.diagnostics_level_none	없음
+@id	ui.diagnostics_level_usage	사용
+@id	ui.diagnostics_level_warning	경고
+@id	ui.diagnostics_level_error	오류
+@id	ui.diagnostics_level_debug	디버그
 @id	ui.licence	라이선스
 @id	ui.light	밝게
 @id	ui.light_or_dark_and_the_accent_colour	밝기 또는 어두움 및 강조 색상
@@ -1583,6 +1588,13 @@
 @id	ui.centre_the_page_tip	넓은 창에서는 페이지가 가운데에 놓입니다. 이 옵션을 끄면 왼쪽 가장자리 근처에서 시작합니다. 용지 크기가 지정된 페이지는 계속 가운데에 놓입니다.
 @id	ui.fit_the_date_box	날짜 상자 크기 맞추기
 @id	ui.fit_the_date_box_tip	새 페이지의 날짜 상자를 빈 줄 20개 대신 다른 상자처럼 날짜 높이에 맞춥니다. 아래를 클릭하면 새 상자를 시작할 수 있습니다.
+@id	ui.centre_the_page_desc	넓은 창에서 페이지를 가운데에 둡니다.
+@id	ui.show_note_containers_desc	작업 중인 상자의 테두리를 표시합니다.
+@id	ui.outline_new_boxes_desc	용지를 클릭하는 즉시 새 상자의 테두리를 표시합니다.
+@id	ui.fit_the_date_box_desc	새 페이지의 날짜 상자를 날짜 높이에 맞춥니다.
+@id	ui.new_page_size_desc	기존 페이지는 원래 크기를 유지합니다.
+@id	ui.auto_switch_desc	펜으로 페이지를 터치하면 펜을 들고, 입력하면 내려놓습니다.
+@id	ui.scratch_out_desc	잉크 위를 앞뒤로 휘갈기면 지워집니다.
 @id	ui.outline_new_boxes	새 상자 윤곽선 표시
 @id	ui.outline_new_boxes_tip	용지를 클릭하면 새 상자의 가장자리와 핸들이 바로 표시됩니다. 이 옵션을 끄면 무언가를 입력하기 전까지 캐럿만 표시됩니다.
 @id	ui.show_note_containers	페이지에 노트 컨테이너 표시

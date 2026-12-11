@@ -233,6 +233,18 @@ pub fn name(response: &Response, label: &str) {
     response.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, enabled, label.clone()));
 }
 
+/// Names a number set with a drag value after its row, so a screen reader hears "New page text
+/// size, 11" and not a number on its own.
+pub fn name_number(response: &Response, label: &str, value: f64) {
+    let enabled = response.enabled();
+    let label = label.to_string();
+    response.widget_info(move || {
+        let mut info = egui::WidgetInfo::drag_value(enabled, value);
+        info.label = Some(label.clone());
+        info
+    });
+}
+
 /// The switch's row: the label and description drawn on the leading side, the track and the
 /// word On or Off on the trailing side, one target for the click and one checkbox for a screen
 /// reader, named by the label.
@@ -258,6 +270,11 @@ fn switch_row(ui: &mut Ui, on: &mut bool, label: &str, description: Option<&str>
     let enabled = ui.is_enabled();
     let (named, checked) = (label.to_string(), *on);
     response.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::CheckBox, enabled, checked, named.clone()));
+    // The words under the label are painted, so a screen reader is given them as the switch's
+    // description.
+    if let Some(words) = description {
+        ui.ctx().accesskit_node_builder(response.id, |node| node.set_description(words));
+    }
     let painter = ui.painter_at(rect);
     if response.hovered() {
         painter.rect_filled(rect.shrink(1.0), 4.0, t.row_hover);

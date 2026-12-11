@@ -488,6 +488,11 @@
 @id	ui.leave_it	Залишити
 @id	ui.left_to_right	Зліва направо
 @id	ui.level	Рівень:
+@id	ui.diagnostics_level_none	Немає
+@id	ui.diagnostics_level_usage	Використання
+@id	ui.diagnostics_level_warning	Попередження
+@id	ui.diagnostics_level_error	Помилка
+@id	ui.diagnostics_level_debug	Налагодження
 @id	ui.licence	Ліцензія
 @id	ui.light	Світла
 @id	ui.light_or_dark_and_the_accent_colour	Світла чи темна тема й акцентний колір
@@ -1836,6 +1841,13 @@
 @id	ui.centre_the_page_tip	У широкому вікні сторінка розташована посередині. Вимкніть це, щоб починати її біля лівого краю. Сторінка з розміром паперу залишається по центру.
 @id	ui.fit_the_date_box	Підганяти блок дати
 @id	ui.fit_the_date_box_tip	Блок дати нової сторінки має висоту своєї дати, як будь-який інший блок, а не містить двадцять порожніх рядків. Натисніть під ним, щоб почати інший блок.
+@id	ui.centre_the_page_desc	Тримати сторінку посередині широкого вікна.
+@id	ui.show_note_containers_desc	Показувати краї блоку, поки ви в ньому працюєте.
+@id	ui.outline_new_boxes_desc	Показувати краї нового блоку, щойно ви клацнете на папері.
+@id	ui.fit_the_date_box_desc	Поле дати нової сторінки заввишки лише з саму дату.
+@id	ui.new_page_size_desc	Наявні сторінки зберігають свій розмір.
+@id	ui.auto_switch_desc	Дотик пера до сторінки бере його; введення тексту відкладає.
+@id	ui.scratch_out_desc	Закресліть рукописні штрихи зиґзаґом, щоб стерти їх.
 @id	ui.outline_new_boxes	Обводити нові блоки
 @id	ui.outline_new_boxes_tip	Натискання на папері одразу показує краї й ручку нового блоку. Вимкніть це, щоб бачити лише курсор, доки щось не напишете.
 @id	ui.show_note_containers	Показувати контейнери нотаток на сторінках

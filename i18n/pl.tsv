@@ -488,6 +488,11 @@
 @id	ui.leave_it	Pozostaw
 @id	ui.left_to_right	Od lewej do prawej
 @id	ui.level	Poziom:
+@id	ui.diagnostics_level_none	Brak
+@id	ui.diagnostics_level_usage	Użycie
+@id	ui.diagnostics_level_warning	Ostrzeżenie
+@id	ui.diagnostics_level_error	Błąd
+@id	ui.diagnostics_level_debug	Debugowanie
 @id	ui.licence	Licencja
 @id	ui.light	Jasny
 @id	ui.light_or_dark_and_the_accent_colour	Tryb jasny lub ciemny oraz kolor wiodący
@@ -1836,6 +1841,13 @@
 @id	ui.centre_the_page_tip	W szerokim oknie strona jest wyświetlana na środku. Wyłącz tę opcję, aby zaczynać ją przy lewej krawędzi. Strona o określonym formacie papieru pozostaje wyśrodkowana.
 @id	ui.fit_the_date_box	Dopasuj ramkę daty
 @id	ui.fit_the_date_box_tip	Ramka daty na nowej stronie ma wysokość samej daty, tak jak każda inna ramka, zamiast zajmować dwadzieścia pustych wierszy. Kliknij poniżej, aby rozpocząć kolejną ramkę.
+@id	ui.centre_the_page_desc	Utrzymuj stronę na środku szerokiego okna.
+@id	ui.show_note_containers_desc	Pokazuj krawędzie pola, gdy w nim pracujesz.
+@id	ui.outline_new_boxes_desc	Pokazuj krawędzie nowego pola, gdy tylko klikniesz papier.
+@id	ui.fit_the_date_box_desc	Pole daty nowej strony jest tylko tak wysokie jak data.
+@id	ui.new_page_size_desc	Istniejące strony zachowują własny rozmiar.
+@id	ui.auto_switch_desc	Dotknięcie strony piórem je podnosi; pisanie na klawiaturze je odkłada.
+@id	ui.scratch_out_desc	Zamaż atrament ruchem tam i z powrotem, aby go zetrzeć.
 @id	ui.outline_new_boxes	Pokazuj obrys nowych ramek
 @id	ui.outline_new_boxes_tip	Kliknięcie strony od razu pokazuje krawędzie i uchwyt nowej ramki. Wyłącz tę opcję, aby widzieć tylko kursor, dopóki czegoś nie napiszesz.
 @id	ui.show_note_containers	Pokazuj kontenery notatek na stronach

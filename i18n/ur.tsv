@@ -643,6 +643,11 @@
 @id	ui.leave_it	اسے چھوڑ دیں
 @id	ui.left_to_right	بائیں سے دائیں
 @id	ui.level	سطح:
+@id	ui.diagnostics_level_none	کوئی نہیں
+@id	ui.diagnostics_level_usage	استعمال
+@id	ui.diagnostics_level_warning	انتباہ
+@id	ui.diagnostics_level_error	خرابی
+@id	ui.diagnostics_level_debug	ڈی بگ
 @id	ui.licence	لائسنس
 @id	ui.light	ہلکا
 @id	ui.light_or_dark_and_the_accent_colour	ہلکا یا گہرا، اور ایسیٹ رنگ
@@ -1583,6 +1588,13 @@
 @id	ui.centre_the_page_tip	چوڑی ونڈو میں صفحہ درمیان میں رہتا ہے۔ اسے بائیں کنارے کے قریب سے شروع کرنے کے لیے یہ بند کریں۔ کاغذ کے سائز والا صفحہ وسط میں ہی رہتا ہے۔
 @id	ui.fit_the_date_box	تاریخ کے باکس کو فٹ کریں
 @id	ui.fit_the_date_box_tip	نئے صفحے کا تاریخ والا باکس، دوسرے باکسز کی طرح، اپنی تاریخ جتنا اونچا ہوتا ہے، بیس خالی لائنوں والا نہیں۔ نیا باکس شروع کرنے کے لیے اس کے نیچے کلک کریں۔
+@id	ui.centre_the_page_desc	چوڑی ونڈو میں صفحے کو درمیان میں رکھیں۔
+@id	ui.show_note_containers_desc	کسی خانے میں کام کرتے وقت اس کے کنارے دکھائیں۔
+@id	ui.outline_new_boxes_desc	کاغذ پر کلک کرتے ہی نئے خانے کے کنارے دکھائیں۔
+@id	ui.fit_the_date_box_desc	نئے صفحے کا تاریخ والا خانہ صرف تاریخ جتنا اونچا ہوتا ہے۔
+@id	ui.new_page_size_desc	موجودہ صفحات اپنا سائز برقرار رکھتے ہیں۔
+@id	ui.auto_switch_desc	قلم سے صفحہ چھونے پر قلم اٹھ جاتا ہے؛ ٹائپ کرنے پر رکھ دیا جاتا ہے۔
+@id	ui.scratch_out_desc	سیاہی مٹانے کے لیے اس پر آگے پیچھے لکیریں کھینچیں۔
 @id	ui.outline_new_boxes	نئے باکسز کی حد دکھائیں
 @id	ui.outline_new_boxes_tip	کاغذ پر کلک کرتے ہی نئے باکس کے کنارے اور ہینڈل دکھائی دیتے ہیں۔ کچھ لکھنے تک صرف کیئرٹ دیکھنے کے لیے یہ بند کریں۔
 @id	ui.show_note_containers	صفحات پر نوٹ کنٹینرز دکھائیں

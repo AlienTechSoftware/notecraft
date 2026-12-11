@@ -1067,11 +1067,15 @@ fn quick_notes_options(ui: &mut Ui, choice: &QuickNotes, t: &Tokens, acts: &mut 
 fn page_prefs_options(ui: &mut Ui, prefs: PagePrefs, t: &Tokens, acts: &mut Vec<Act>) {
     let mut now = prefs;
     settings_ui::card(ui, crate::tl_id!("ui.page_layout"), t, |rows| {
-        rows.switch(&mut now.centre_page, crate::tl_id!("ui.centre_the_page"), Some(crate::tl_id!("ui.centre_the_page_tip")), false);
-        rows.switch(&mut now.show_containers, crate::tl_id!("ui.show_note_containers"), Some(crate::tl_id!("ui.show_note_containers_tip")), false);
+        rows.switch(&mut now.centre_page, crate::tl_id!("ui.centre_the_page"), Some(crate::tl_id!("ui.centre_the_page_desc")), false)
+            .on_hover_text(crate::tl_id!("ui.centre_the_page_tip"));
+        rows.switch(&mut now.show_containers, crate::tl_id!("ui.show_note_containers"), Some(crate::tl_id!("ui.show_note_containers_desc")), false)
+            .on_hover_text(crate::tl_id!("ui.show_note_containers_tip"));
         // Set under Show note containers, which it goes with.
-        rows.switch(&mut now.outline_new_boxes, crate::tl_id!("ui.outline_new_boxes"), Some(crate::tl_id!("ui.outline_new_boxes_tip")), true);
-        rows.switch(&mut now.fit_date_box, crate::tl_id!("ui.fit_the_date_box"), Some(crate::tl_id!("ui.fit_the_date_box_tip")), false);
+        rows.switch(&mut now.outline_new_boxes, crate::tl_id!("ui.outline_new_boxes"), Some(crate::tl_id!("ui.outline_new_boxes_desc")), true)
+            .on_hover_text(crate::tl_id!("ui.outline_new_boxes_tip"));
+        rows.switch(&mut now.fit_date_box, crate::tl_id!("ui.fit_the_date_box"), Some(crate::tl_id!("ui.fit_the_date_box_desc")), false)
+            .on_hover_text(crate::tl_id!("ui.fit_the_date_box_tip"));
     });
     // The font and size of the text typed on a new page (#542).
     settings_ui::card(ui, crate::tl_id!("ui.options_new_pages"), t, |rows| {
@@ -1080,8 +1084,10 @@ fn page_prefs_options(ui: &mut Ui, prefs: PagePrefs, t: &Tokens, acts: &mut Vec<
             ui.radio_value(&mut now.body_font, BodyFont::Interface, crate::tl_id!("ui.new_page_font_interface"));
             ui.radio_value(&mut now.body_font, BodyFont::NotoSans, crate::tl_id!("ui.new_page_font_noto"));
         });
-        rows.row(Some(crate::tl_id!("ui.new_page_size")), Some(crate::tl_id!("ui.new_page_size_tip")), |ui| {
-            ui.add(egui::DragValue::new(&mut now.body_size).range(BODY_SIZE_RANGE).suffix(" pt"));
+        rows.row(Some(crate::tl_id!("ui.new_page_size")), Some(crate::tl_id!("ui.new_page_size_desc")), |ui| {
+            let size = ui.add(egui::DragValue::new(&mut now.body_size).range(BODY_SIZE_RANGE).suffix(" pt"));
+            settings_ui::name_number(&size, crate::tl_id!("ui.new_page_size"), f64::from(now.body_size));
+            size.on_hover_text(crate::tl_id!("ui.new_page_size_tip"));
         });
     });
     if now != prefs {
@@ -1405,12 +1411,20 @@ fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, t: &Tokens, ac
     settings_ui::card(ui, crate::tl_id!("ui.pen_and_touch"), t, |rows| {
         // Issue #9: the window follows what the hand holds, pen or trackpad, unless this is off.
         let mut switching = auto_switch;
-        if rows.switch(&mut switching, crate::tl_id!("ui.auto_switch"), Some(crate::tl_id!("ui.auto_switch_tip")), false).changed() {
+        if rows
+            .switch(&mut switching, crate::tl_id!("ui.auto_switch"), Some(crate::tl_id!("ui.auto_switch_desc")), false)
+            .on_hover_text(crate::tl_id!("ui.auto_switch_tip"))
+            .changed()
+        {
             acts.push(Act::SetAutoSwitch(switching));
         }
         // Issue #569: a quick zigzag over ink rubs it out, when this is on.
         let mut scratching = scratch_out;
-        if rows.switch(&mut scratching, crate::tl_id!("ui.scratch_out"), Some(crate::tl_id!("ui.scratch_out_tip")), false).changed() {
+        if rows
+            .switch(&mut scratching, crate::tl_id!("ui.scratch_out"), Some(crate::tl_id!("ui.scratch_out_desc")), false)
+            .on_hover_text(crate::tl_id!("ui.scratch_out_tip"))
+            .changed()
+        {
             acts.push(Act::SetScratchOut(scratching));
         }
     });
@@ -1422,6 +1436,22 @@ fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, t: &Tokens, ac
             }
         });
     });
+}
+
+/// The diagnostics levels in the order they are offered, as the words saved in settings.
+pub(crate) const DIAGNOSTICS_LEVELS: [&str; 5] = ["none", "usage", "warning", "error", "debug"];
+
+/// A diagnostics level's name in the interface's language (the File tab redesign). The saved
+/// value stays the lower-case word; one this build does not know is shown as it is.
+pub(crate) fn diagnostics_level_name(level: &str) -> &str {
+    match level {
+        "none" => crate::tl_id!("ui.diagnostics_level_none"),
+        "usage" => crate::tl_id!("ui.diagnostics_level_usage"),
+        "warning" => crate::tl_id!("ui.diagnostics_level_warning"),
+        "error" => crate::tl_id!("ui.diagnostics_level_error"),
+        "debug" => crate::tl_id!("ui.diagnostics_level_debug"),
+        other => other,
+    }
 }
 
 /// Options > Privacy and diagnostics: what is recorded on this computer, where, and the ways
@@ -1441,14 +1471,17 @@ fn privacy_options(
         // The catalog's word carries a colon for the old layout; a row's label has none.
         let label = crate::tl_id!("ui.level").trim_end_matches([':', '\u{ff1a}', ' ']);
         rows.named_row(label, Some(crate::tl_id!("ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8")), |ui| {
-            let combo = egui::ComboBox::from_id_salt("telemetry-level").width(select_width(ui)).selected_text(crate::tl!(level)).show_ui(ui, |ui| {
-                for choice in ["none", "usage", "warning", "error", "debug"] {
-                    if ui.selectable_label(level == choice, crate::tl!(choice)).clicked() {
-                        acts.push(Act::SetTelemetryLevel(choice.into()));
-                        ui.close();
+            let combo = egui::ComboBox::from_id_salt("telemetry-level").width(select_width(ui)).selected_text(diagnostics_level_name(level)).show_ui(
+                ui,
+                |ui| {
+                    for choice in DIAGNOSTICS_LEVELS {
+                        if ui.selectable_label(level == choice, diagnostics_level_name(choice)).clicked() {
+                            acts.push(Act::SetTelemetryLevel(choice.into()));
+                            ui.close();
+                        }
                     }
-                }
-            });
+                },
+            );
             settings_ui::name(&combo.response, label);
         });
         rows.full(|ui| {
@@ -1479,6 +1512,19 @@ fn privacy_options(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_diagnostics_level_has_its_own_name_and_an_unknown_one_shows_as_saved() {
+        let names: Vec<&str> = DIAGNOSTICS_LEVELS.iter().map(|level| diagnostics_level_name(level)).collect();
+        for (level, name) in DIAGNOSTICS_LEVELS.iter().zip(&names) {
+            assert_ne!(name, level, "{level} has a name, not its saved word");
+        }
+        let mut distinct = names.clone();
+        distinct.sort_unstable();
+        distinct.dedup();
+        assert_eq!(distinct.len(), names.len(), "no two levels share a name: {names:?}");
+        assert_eq!(diagnostics_level_name("verbose"), "verbose", "a level this build does not know");
+    }
 
     #[test]
     fn long_cloud_locations_wrap_inside_a_narrow_notebook_card() {

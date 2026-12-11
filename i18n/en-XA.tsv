@@ -488,6 +488,11 @@
 @id	ui.leave_it	$$$Leave it@@@
 @id	ui.left_to_right	$$$Left-to-Right@@@
 @id	ui.level	$$$Level:@@@
+@id	ui.diagnostics_level_none	$$$None@@@
+@id	ui.diagnostics_level_usage	$$$Usage@@@
+@id	ui.diagnostics_level_warning	$$$Warning@@@
+@id	ui.diagnostics_level_error	$$$Error@@@
+@id	ui.diagnostics_level_debug	$$$Debug@@@
 @id	ui.licence	$$$Licence@@@
 @id	ui.light	$$$Light@@@
 @id	ui.light_or_dark_and_the_accent_colour	$$$Light or dark, and the accent colour@@@
@@ -1836,6 +1841,13 @@
 @id	ui.centre_the_page_tip	$$$In a wide window the page sits in the middle. Turn this off to start it near the left edge. A page with a paper size stays centred.@@@
 @id	ui.fit_the_date_box	$$$Fit the date box@@@
 @id	ui.fit_the_date_box_tip	$$$A new page's date box is as tall as its date, like any other box, instead of holding twenty empty lines. Click below it to start another box.@@@
+@id	ui.centre_the_page_desc	$$$Keep the page in the middle of a wide window.@@@
+@id	ui.show_note_containers_desc	$$$Show a box's edges while you work in it.@@@
+@id	ui.outline_new_boxes_desc	$$$Show a new box's edges as soon as you click the paper.@@@
+@id	ui.fit_the_date_box_desc	$$$A new page's date box is only as tall as its date.@@@
+@id	ui.new_page_size_desc	$$$Existing pages keep their own size.@@@
+@id	ui.auto_switch_desc	$$$Touching the page with the pen picks it up; typing puts it down.@@@
+@id	ui.scratch_out_desc	$$$Scribble back and forth over ink to rub it out.@@@
 @id	ui.outline_new_boxes	$$$Outline new boxes@@@
 @id	ui.outline_new_boxes_tip	$$$A click on the paper shows the new box's edges and handle at once. Turn this off to see only the caret until you write something.@@@
 @id	ui.show_note_containers	$$$Show note containers on pages@@@

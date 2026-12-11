@@ -643,6 +643,11 @@
 @id	ui.leave_it	Laisser tel quel
 @id	ui.left_to_right	Left-to-Right
 @id	ui.level	Niveau :
+@id	ui.diagnostics_level_none	Aucun
+@id	ui.diagnostics_level_usage	Utilisation
+@id	ui.diagnostics_level_warning	Avertissement
+@id	ui.diagnostics_level_error	Erreur
+@id	ui.diagnostics_level_debug	Débogage
 @id	ui.licence	Licence
 @id	ui.light	Light
 @id	ui.light_or_dark_and_the_accent_colour	Clair ou sombre, et la couleur d'accentuation
@@ -1583,6 +1588,13 @@
 @id	ui.centre_the_page_tip	Dans une fenêtre large, la page est placée au milieu. Désactivez cette option pour la faire commencer près du bord gauche. Une page avec une taille de papier reste centrée.
 @id	ui.fit_the_date_box	Ajuster la zone de date
 @id	ui.fit_the_date_box_tip	La zone de date d'une nouvelle page a la hauteur de sa date, comme toute autre zone, au lieu de contenir vingt lignes vides. Cliquez en dessous pour commencer une autre zone.
+@id	ui.centre_the_page_desc	Garder la page au milieu d'une fenêtre large.
+@id	ui.show_note_containers_desc	Afficher les bords d'une boîte pendant que vous y travaillez.
+@id	ui.outline_new_boxes_desc	Afficher les bords d'une nouvelle boîte dès que vous cliquez sur le papier.
+@id	ui.fit_the_date_box_desc	La boîte de date d'une nouvelle page n'est pas plus haute que sa date.
+@id	ui.new_page_size_desc	Les pages existantes gardent leur propre taille.
+@id	ui.auto_switch_desc	Toucher la page avec le stylet le prend ; taper le repose.
+@id	ui.scratch_out_desc	Griffonnez en va-et-vient sur l'encre pour l'effacer.
 @id	ui.outline_new_boxes	Afficher le contour des nouvelles zones
 @id	ui.outline_new_boxes_tip	Un clic sur le papier affiche immédiatement les bords et la poignée de la nouvelle zone. Désactivez cette option pour ne voir que le curseur jusqu'à ce que vous écriviez quelque chose.
 @id	ui.show_note_containers	Afficher les conteneurs de notes sur les pages

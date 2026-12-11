@@ -643,6 +643,11 @@
 @id	ui.leave_it	رها کنید
 @id	ui.left_to_right	چپ‌به‌راست
 @id	ui.level	سطح:
+@id	ui.diagnostics_level_none	هیچ
+@id	ui.diagnostics_level_usage	استفاده
+@id	ui.diagnostics_level_warning	هشدار
+@id	ui.diagnostics_level_error	خطا
+@id	ui.diagnostics_level_debug	اشکال‌زدایی
 @id	ui.licence	مجوز
 @id	ui.light	روشن
 @id	ui.light_or_dark_and_the_accent_colour	روشن یا تاریک، و رنگ تأکیدی
@@ -1583,6 +1588,13 @@
 @id	ui.centre_the_page_tip	در پنجره پهن، صفحه در وسط قرار می‌گیرد. برای شروع آن نزدیک لبه چپ، این گزینه را خاموش کنید. صفحه‌ای که اندازه کاغذ دارد در وسط می‌ماند.
 @id	ui.fit_the_date_box	هم‌اندازه کردن کادر تاریخ
 @id	ui.fit_the_date_box_tip	کادر تاریخ صفحه جدید، مانند هر کادر دیگری، به اندازه تاریخ آن بلند است، نه اینکه بیست خط خالی داشته باشد. برای شروع کادر دیگری، زیر آن کلیک کنید.
+@id	ui.centre_the_page_desc	صفحه را در وسط پنجرهٔ پهن نگه دار.
+@id	ui.show_note_containers_desc	لبه‌های کادر را هنگام کار در آن نشان بده.
+@id	ui.outline_new_boxes_desc	لبه‌های کادر تازه را به‌محض کلیک روی کاغذ نشان بده.
+@id	ui.fit_the_date_box_desc	کادر تاریخ صفحهٔ تازه فقط به بلندی تاریخش است.
+@id	ui.new_page_size_desc	صفحه‌های موجود اندازهٔ خود را نگه می‌دارند.
+@id	ui.auto_switch_desc	لمس صفحه با قلم آن را برمی‌دارد و تایپ کردن آن را کنار می‌گذارد.
+@id	ui.scratch_out_desc	برای پاک کردن جوهر، روی آن رفت‌وبرگشتی خط بکش.
 @id	ui.outline_new_boxes	نمایش لبه کادرهای جدید
 @id	ui.outline_new_boxes_tip	کلیک روی کاغذ بلافاصله لبه‌ها و دستگیره کادر جدید را نشان می‌دهد. برای دیدن فقط نشانگر تا زمانی که چیزی بنویسید، این گزینه را خاموش کنید.
 @id	ui.show_note_containers	نمایش ظرف‌های یادداشت در صفحه‌ها

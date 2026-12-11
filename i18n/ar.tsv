@@ -643,6 +643,11 @@
 @id	ui.leave_it	اتركه كما هو
 @id	ui.left_to_right	من اليسار إلى اليمين
 @id	ui.level	المستوى:
+@id	ui.diagnostics_level_none	لا شيء
+@id	ui.diagnostics_level_usage	الاستخدام
+@id	ui.diagnostics_level_warning	تحذير
+@id	ui.diagnostics_level_error	خطأ
+@id	ui.diagnostics_level_debug	تصحيح الأخطاء
 @id	ui.licence	الترخيص
 @id	ui.light	فاتح
 @id	ui.light_or_dark_and_the_accent_colour	فاتح أو داكن، ولون التمييز
@@ -1551,6 +1556,13 @@
 @id	ui.centre_the_page_tip	في النافذة العريضة تكون الصفحة في المنتصف. أوقف هذا الخيار لتبدأ الصفحة قرب الحافة اليسرى. تبقى الصفحة ذات حجم الورق في المنتصف.
 @id	ui.fit_the_date_box	ملاءمة مربع التاريخ
 @id	ui.fit_the_date_box_tip	يكون مربع تاريخ الصفحة الجديدة بارتفاع التاريخ فقط، كأي مربع آخر، بدلاً من احتواء عشرين سطرًا فارغًا. انقر أسفله لبدء مربع آخر.
+@id	ui.centre_the_page_desc	إبقاء الصفحة في منتصف النافذة العريضة.
+@id	ui.show_note_containers_desc	إظهار حواف المربع أثناء العمل فيه.
+@id	ui.outline_new_boxes_desc	إظهار حواف المربع الجديد بمجرد النقر على الورقة.
+@id	ui.fit_the_date_box_desc	مربع التاريخ في الصفحة الجديدة بارتفاع تاريخه فقط.
+@id	ui.new_page_size_desc	تحتفظ الصفحات الموجودة بحجمها.
+@id	ui.auto_switch_desc	لمس الصفحة بالقلم يلتقطه، والكتابة بلوحة المفاتيح تضعه جانبًا.
+@id	ui.scratch_out_desc	اخربش ذهابًا وإيابًا فوق الحبر لمسحه.
 @id	ui.outline_new_boxes	إظهار حدود المربعات الجديدة
 @id	ui.outline_new_boxes_tip	يُظهر النقر على الورقة حواف المربع الجديد ومقبضه فورًا. أوقف هذا الخيار لرؤية المؤشر فقط حتى تكتب شيئًا.
 @id	ui.show_note_containers	إظهار حاويات الملاحظات على الصفحات

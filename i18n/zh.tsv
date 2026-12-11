@@ -345,6 +345,11 @@
 @id	ui.leave_it	保留
 @id	ui.left_to_right	从左到右
 @id	ui.level	级别：
+@id	ui.diagnostics_level_none	无
+@id	ui.diagnostics_level_usage	使用情况
+@id	ui.diagnostics_level_warning	警告
+@id	ui.diagnostics_level_error	错误
+@id	ui.diagnostics_level_debug	调试
 @id	ui.licence	许可证
 @id	ui.light	浅色
 @id	ui.light_or_dark_and_the_accent_colour	浅色或深色，以及强调色
@@ -1862,6 +1867,13 @@
 @id	ui.centre_the_page_tip	在宽窗口中页面位于中间。关闭此选项可使页面从靠近左边缘处开始。设置了纸张大小的页面仍保持居中。
 @id	ui.fit_the_date_box	日期框适应内容
 @id	ui.fit_the_date_box_tip	新页面的日期框与其日期等高，与其他框一样，而不是容纳二十个空行。点击其下方可开始新的框。
+@id	ui.centre_the_page_desc	在宽窗口中让页面居中。
+@id	ui.show_note_containers_desc	在框中工作时显示其边框。
+@id	ui.outline_new_boxes_desc	单击纸面后立即显示新框的边框。
+@id	ui.fit_the_date_box_desc	新页面的日期框只与日期一样高。
+@id	ui.new_page_size_desc	现有页面保留其原有大小。
+@id	ui.auto_switch_desc	用笔触碰页面即拿起笔；打字即放下笔。
+@id	ui.scratch_out_desc	在墨迹上来回涂画即可擦除。
 @id	ui.outline_new_boxes	显示新框的轮廓
 @id	ui.outline_new_boxes_tip	点击纸张时立即显示新框的边缘和手柄。关闭此选项后，在你书写之前只显示光标。
 @id	ui.show_note_containers	在页面上显示笔记容器

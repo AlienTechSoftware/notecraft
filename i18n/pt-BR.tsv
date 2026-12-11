@@ -488,6 +488,11 @@
 @id	ui.leave_it	Deixar como está
 @id	ui.left_to_right	Da esquerda para a direita
 @id	ui.level	Nível:
+@id	ui.diagnostics_level_none	Nenhum
+@id	ui.diagnostics_level_usage	Uso
+@id	ui.diagnostics_level_warning	Aviso
+@id	ui.diagnostics_level_error	Erro
+@id	ui.diagnostics_level_debug	Depuração
 @id	ui.licence	Licença
 @id	ui.light	Claro
 @id	ui.light_or_dark_and_the_accent_colour	Claro ou escuro, e a cor de destaque
@@ -1836,6 +1841,13 @@
 @id	ui.centre_the_page_tip	Em uma janela larga, a página fica no meio. Desative isto para começar perto da borda esquerda. Uma página com tamanho de papel permanece centralizada.
 @id	ui.fit_the_date_box	Ajustar a caixa de data
 @id	ui.fit_the_date_box_tip	A caixa de data de uma nova página tem a altura da sua data, como qualquer outra caixa, em vez de conter vinte linhas vazias. Clique abaixo dela para começar outra caixa.
+@id	ui.centre_the_page_desc	Manter a página no meio de uma janela larga.
+@id	ui.show_note_containers_desc	Mostrar as bordas de uma caixa enquanto você trabalha nela.
+@id	ui.outline_new_boxes_desc	Mostrar as bordas de uma nova caixa assim que você clicar no papel.
+@id	ui.fit_the_date_box_desc	A caixa de data de uma nova página tem só a altura da data.
+@id	ui.new_page_size_desc	Páginas existentes mantêm o próprio tamanho.
+@id	ui.auto_switch_desc	Tocar a página com a caneta a pega; digitar a guarda.
+@id	ui.scratch_out_desc	Rabisque de um lado para o outro sobre a tinta para apagá-la.
 @id	ui.outline_new_boxes	Contornar novas caixas
 @id	ui.outline_new_boxes_tip	Um clique no papel mostra as bordas e a alça da nova caixa de imediato. Desative isto para ver somente o cursor até escrever algo.
 @id	ui.show_note_containers	Mostrar contêineres de anotações nas páginas

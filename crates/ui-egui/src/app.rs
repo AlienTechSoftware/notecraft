@@ -17269,10 +17269,10 @@ impl NoteCraftApp {
                                         ui.add_space(6.0);
                                         ui.label(crate::tl_id!("ui.choose_a_local_collection_level_logging_is_off_by_de_5dfbe386e0"));
                                         egui::ComboBox::from_label(crate::tl_id!("ui.local_collection_level"))
-                                            .selected_text(crate::tl!(level.as_str()))
+                                            .selected_text(backstage::diagnostics_level_name(level.as_str()))
                                             .show_ui(ui, |ui| {
-                                                for choice in ["none", "usage", "warning", "error", "debug"] {
-                                                    ui.selectable_value(level, choice.into(), crate::tl!(choice));
+                                                for choice in backstage::DIAGNOSTICS_LEVELS {
+                                                    ui.selectable_value(level, choice.into(), backstage::diagnostics_level_name(choice));
                                                 }
                                             });
                                     }

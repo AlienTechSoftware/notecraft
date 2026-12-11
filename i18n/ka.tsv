@@ -488,6 +488,11 @@
 @id	ui.leave_it	დატოვება ისე
 @id	ui.left_to_right	მარცხნიდან მარჯვნივ
 @id	ui.level	დონე:
+@id	ui.diagnostics_level_none	არცერთი
+@id	ui.diagnostics_level_usage	გამოყენება
+@id	ui.diagnostics_level_warning	გაფრთხილება
+@id	ui.diagnostics_level_error	შეცდომა
+@id	ui.diagnostics_level_debug	გამართვა
 @id	ui.licence	ლიცენზია
 @id	ui.light	ღია
 @id	ui.light_or_dark_and_the_accent_colour	ღია ან ბნელი რეჟიმი და აქცენტის ფერი
@@ -1836,6 +1841,13 @@
 @id	ui.centre_the_page_tip	ფართო ფანჯარაში გვერდი შუაშია. გამორთეთ, რომ გვერდი მარცხენა კიდესთან დაიწყოს. ქაღალდის ზომის მქონე გვერდი ცენტრში რჩება.
 @id	ui.fit_the_date_box	თარიღის ბლოკის მორგება
 @id	ui.fit_the_date_box_tip	ახალი გვერდის თარიღის ბლოკი თავისი თარიღის სიმაღლისაა, როგორც ნებისმიერი სხვა ბლოკი, ოცი ცარიელი სტრიქონის ნაცვლად. სხვა ბლოკის დასაწყებად დაწკაპეთ მის ქვემოთ.
+@id	ui.centre_the_page_desc	ფართო ფანჯარაში გვერდი შუაში დარჩეს.
+@id	ui.show_note_containers_desc	ყუთის კიდეების ჩვენება, სანამ მასში მუშაობთ.
+@id	ui.outline_new_boxes_desc	ახალი ყუთის კიდეების ჩვენება ქაღალდზე დაწკაპუნებისთანავე.
+@id	ui.fit_the_date_box_desc	ახალი გვერდის თარიღის ყუთი მხოლოდ თარიღის სიმაღლისაა.
+@id	ui.new_page_size_desc	არსებული გვერდები საკუთარ ზომას ინარჩუნებენ.
+@id	ui.auto_switch_desc	კალმით გვერდზე შეხება მას აიღებს; აკრეფა დადებს.
+@id	ui.scratch_out_desc	მელნის წასაშლელად მასზე აქეთ-იქით მოხაზეთ.
 @id	ui.outline_new_boxes	ახალი ბლოკების საზღვრების ჩვენება
 @id	ui.outline_new_boxes_tip	ქაღალდზე დაწკაპება ახალი ბლოკის კიდეებსა და სახელურს მაშინვე აჩვენებს. გამორთეთ, რომ რამის დაწერამდე მხოლოდ კურსორი ჩანდეს.
 @id	ui.show_note_containers	შენიშვნის ბლოკების ჩვენება გვერდებზე

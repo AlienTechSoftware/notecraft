@@ -534,6 +534,95 @@ fn about_and_options_show_the_version_and_an_update_button() {
     }
 }
 
+/// The File tab redesign: Options > Privacy and diagnostics named its recording levels by their
+/// saved values (none, usage, warning, error, debug). They read as names now, in the interface's
+/// language, and the value saved is still the same word.
+#[test]
+fn the_diagnostics_levels_have_names_and_keep_their_saved_values() {
+    use egui::accesskit::Role;
+    for (language, names) in [("en", ["None", "Usage", "Warning", "Error", "Debug"]), ("de", ["Keine", "Nutzung", "Warnung", "Fehler", "Debug"])] {
+        let t = TempDir::new("ui-diagnostics-levels");
+        let s = session(&t);
+        s.settings.set("ui_language", language).expect("set the language");
+        s.settings.set("telemetry_level", "none").expect("start at none");
+        let mut h = harness(NoteCraftApp::new(s), LIGHT);
+        pump(&mut h);
+        let privacy = if language == "de" { "Datenschutz und Diagnose" } else { "Privacy and diagnostics" };
+        open_options(&mut h, privacy);
+        settle(&mut h);
+        let level = if language == "de" { "Ebene" } else { "Level" };
+        h.get_by_role_and_label(Role::ComboBox, level).click();
+        settle(&mut h);
+        for name in names {
+            assert!(h.query_by_label(name).is_some(), "{language}: {name} is offered");
+        }
+        h.get_by_label(names[4]).click();
+        settle(&mut h);
+        assert_eq!(h.state().session().settings.get("telemetry_level").as_deref(), Some("debug"), "{language}: the saved value is the same word");
+    }
+}
+
+/// The File tab redesign: an Options setting says what it does in one short line under its
+/// name, and the longer explanation it used to show there is its tooltip.
+#[test]
+fn options_settings_have_a_short_description_and_the_long_one_as_a_tooltip() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, app, _s) = sample_app("ui-options-short-descriptions");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1440.0, 900.0));
+    settle(&mut h);
+    let long = |h: &Harness<'_, NoteCraftApp>, words: &str| h.query_all_by_label_contains(words).count();
+    for (category, rows) in [
+        (
+            "Pages",
+            vec![
+                ("Centre the page", "Keep the page in the middle of a wide window.", "In a wide window the page sits in the middle."),
+                ("Show note containers on pages", "Show a box's edges while you work in it.", "A box shows its edges and the strip to move it by"),
+                ("Outline new boxes", "Show a new box's edges as soon as you click the paper.", "A click on the paper shows the new box's edges"),
+                ("Fit the date box", "A new page's date box is only as tall as its date.", "instead of holding twenty empty lines"),
+            ],
+        ),
+        (
+            "Pen and input",
+            vec![
+                (
+                    "Switch tools with the pen and the trackpad",
+                    "Touching the page with the pen picks it up; typing puts it down.",
+                    "picks up the pen last in hand",
+                ),
+                (
+                    "Erase ink with a scratch-out gesture",
+                    "Scribble back and forth over ink to rub it out.",
+                    "Scribble quickly back and forth over ink",
+                ),
+            ],
+        ),
+    ] {
+        open_options(&mut h, category);
+        settle(&mut h);
+        for (name, short, tip) in rows {
+            let switch = h.get_by_role_and_label(Role::CheckBox, name);
+            assert_eq!(switch.accesskit_node().description().as_deref(), Some(short), "{name}: the short description is under it");
+            assert_eq!(long(&h, tip), 0, "{name}: the long explanation is not on the page");
+            h.get_by_role_and_label(Role::CheckBox, name).hover();
+            for _ in 0..60 {
+                pump(&mut h);
+            }
+            assert_eq!(long(&h, tip), 1, "{name}: pointing at it shows the long explanation");
+        }
+    }
+    // The text size of a new page: the short line under it, the long one on its number.
+    open_options(&mut h, "Pages");
+    settle(&mut h);
+    assert!(h.query_by_label("Existing pages keep their own size.").is_some(), "New page text size: the short description");
+    assert_eq!(long(&h, "Used for the text you type on a new page."), 0);
+    h.get_by_role_and_label(Role::SpinButton, "New page text size").hover();
+    for _ in 0..60 {
+        pump(&mut h);
+    }
+    assert_eq!(long(&h, "Used for the text you type on a new page."), 1, "New page text size: its tooltip");
+}
+
 /// Issue #63: on a high-resolution screen the ribbon and the menus can come out too small to
 /// read. File > Options has an interface size that draws the whole window larger, and it is
 /// there again when the app starts.

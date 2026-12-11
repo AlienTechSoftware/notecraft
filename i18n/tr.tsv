@@ -488,6 +488,11 @@
 @id	ui.leave_it	Olduğu gibi bırak
 @id	ui.left_to_right	Soldan Sağa
 @id	ui.level	Düzey:
+@id	ui.diagnostics_level_none	Yok
+@id	ui.diagnostics_level_usage	Kullanım
+@id	ui.diagnostics_level_warning	Uyarı
+@id	ui.diagnostics_level_error	Hata
+@id	ui.diagnostics_level_debug	Hata ayıklama
 @id	ui.licence	Lisans
 @id	ui.light	Açık
 @id	ui.light_or_dark_and_the_accent_colour	Açık veya koyu tema ve vurgu rengi
@@ -1330,6 +1335,13 @@
 @id	ui.centre_the_page_tip	Geniş bir pencerede sayfa ortada durur. Sayfayı sol kenara yakın başlatmak için bunu kapatın. Kâğıt boyutu olan bir sayfa ortada kalır.
 @id	ui.fit_the_date_box	Tarih kutusunu sığdır
 @id	ui.fit_the_date_box_tip	Yeni bir sayfanın tarih kutusu, yirmi boş satır tutmak yerine diğer kutular gibi yalnızca tarihi kadar yüksek olur. Başka bir kutu başlatmak için altına tıklayın.
+@id	ui.centre_the_page_desc	Sayfayı geniş bir pencerenin ortasında tut.
+@id	ui.show_note_containers_desc	Bir kutuda çalışırken kenarlarını göster.
+@id	ui.outline_new_boxes_desc	Kâğıda tıkladığınız anda yeni kutunun kenarlarını göster.
+@id	ui.fit_the_date_box_desc	Yeni sayfanın tarih kutusu yalnızca tarihi kadar yüksek olur.
+@id	ui.new_page_size_desc	Var olan sayfalar kendi boyutlarını korur.
+@id	ui.auto_switch_desc	Kalemle sayfaya dokunmak kalemi alır; yazmak bırakır.
+@id	ui.scratch_out_desc	Mürekkebi silmek için üzerine ileri geri karalayın.
 @id	ui.outline_new_boxes	Yeni kutuların çerçevesini göster
 @id	ui.outline_new_boxes_tip	Kâğıda tıklamak yeni kutunun kenarlarını ve tutamacını hemen gösterir. Bir şey yazana kadar yalnızca imleci görmek için bunu kapatın.
 @id	ui.show_note_containers	Sayfalarda not kapsayıcılarını göster

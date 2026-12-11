@@ -488,6 +488,11 @@
 @id	ui.leave_it	Laten staan
 @id	ui.left_to_right	Van links naar rechts
 @id	ui.level	Niveau:
+@id	ui.diagnostics_level_none	Geen
+@id	ui.diagnostics_level_usage	Gebruik
+@id	ui.diagnostics_level_warning	Waarschuwing
+@id	ui.diagnostics_level_error	Fout
+@id	ui.diagnostics_level_debug	Foutopsporing
 @id	ui.licence	Licentie
 @id	ui.light	Licht
 @id	ui.light_or_dark_and_the_accent_colour	Licht of donker en de accentkleur
@@ -1836,6 +1841,13 @@
 @id	ui.centre_the_page_tip	In een breed venster staat de pagina in het midden. Schakel dit uit om de pagina dicht bij de linkerrand te plaatsen. Een pagina met papierformaat blijft gecentreerd.
 @id	ui.fit_the_date_box	Datumbox aanpassen
 @id	ui.fit_the_date_box_tip	De datumbox van een nieuwe pagina is even hoog als de datum, net als andere kaders, en bevat geen twintig lege regels. Klik eronder om een nieuw kader te beginnen.
+@id	ui.centre_the_page_desc	Houd de pagina in het midden van een breed venster.
+@id	ui.show_note_containers_desc	Toon de randen van een vak terwijl u erin werkt.
+@id	ui.outline_new_boxes_desc	Toon de randen van een nieuw vak zodra u op het papier klikt.
+@id	ui.fit_the_date_box_desc	Het datumvak van een nieuwe pagina is maar zo hoog als de datum.
+@id	ui.new_page_size_desc	Bestaande pagina's houden hun eigen grootte.
+@id	ui.auto_switch_desc	De pagina aanraken met de pen pakt hem op; typen legt hem neer.
+@id	ui.scratch_out_desc	Krabbel heen en weer over inkt om die uit te gummen.
 @id	ui.outline_new_boxes	Nieuwe kaders omlijnen
 @id	ui.outline_new_boxes_tip	Als je op het papier klikt, verschijnen meteen de randen en het handvat van het nieuwe kader. Schakel dit uit om alleen de cursor te zien tot je iets schrijft.
 @id	ui.show_note_containers	Notitiecontainers op pagina's weergeven

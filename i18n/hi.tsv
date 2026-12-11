@@ -643,6 +643,11 @@
 @id	ui.leave_it	वैसे ही छोड़ें
 @id	ui.left_to_right	बाएँ से दाएँ
 @id	ui.level	स्तर:
+@id	ui.diagnostics_level_none	कोई नहीं
+@id	ui.diagnostics_level_usage	उपयोग
+@id	ui.diagnostics_level_warning	चेतावनी
+@id	ui.diagnostics_level_error	त्रुटि
+@id	ui.diagnostics_level_debug	डीबग
 @id	ui.licence	लाइसेंस
 @id	ui.light	हल्का
 @id	ui.light_or_dark_and_the_accent_colour	हल्का या गहरा, और एक्सेंट रंग
@@ -1583,6 +1588,13 @@
 @id	ui.centre_the_page_tip	चौड़ी विंडो में पृष्ठ बीच में रहता है। इसे बाएँ किनारे के पास से शुरू करने के लिए यह बंद करें। कागज़ के आकार वाला पृष्ठ केंद्र में ही रहता है।
 @id	ui.fit_the_date_box	तारीख बॉक्स को फिट करें
 @id	ui.fit_the_date_box_tip	नए पृष्ठ का तारीख बॉक्स, किसी अन्य बॉक्स की तरह, अपनी तारीख जितना ही ऊँचा होता है, बीस खाली पंक्तियों वाला नहीं। दूसरा बॉक्स शुरू करने के लिए इसके नीचे क्लिक करें।
+@id	ui.centre_the_page_desc	चौड़ी विंडो में पृष्ठ को बीच में रखें।
+@id	ui.show_note_containers_desc	किसी बॉक्स में काम करते समय उसके किनारे दिखाएँ।
+@id	ui.outline_new_boxes_desc	कागज़ पर क्लिक करते ही नए बॉक्स के किनारे दिखाएँ।
+@id	ui.fit_the_date_box_desc	नए पृष्ठ का दिनांक बॉक्स केवल उसकी दिनांक जितना ऊँचा होता है।
+@id	ui.new_page_size_desc	मौजूदा पृष्ठ अपना आकार बनाए रखते हैं।
+@id	ui.auto_switch_desc	पेन से पृष्ठ छूने पर पेन उठ जाता है; टाइप करने पर रख दिया जाता है।
+@id	ui.scratch_out_desc	स्याही मिटाने के लिए उस पर आगे-पीछे घसीटें।
 @id	ui.outline_new_boxes	नए बॉक्स की रूपरेखा दिखाएं
 @id	ui.outline_new_boxes_tip	कागज़ पर क्लिक करते ही नए बॉक्स के किनारे और हैंडल दिख जाते हैं। कुछ लिखने तक केवल केरेट देखने के लिए यह बंद करें।
 @id	ui.show_note_containers	पृष्ठों पर नोट कंटेनर दिखाएं

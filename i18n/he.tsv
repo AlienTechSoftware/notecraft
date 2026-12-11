@@ -692,6 +692,11 @@
 @id	ui.leave_it	השאר כמות שהוא
 @id	ui.left_to_right	משמאל לימין
 @id	ui.level	רמה:
+@id	ui.diagnostics_level_none	ללא
+@id	ui.diagnostics_level_usage	שימוש
+@id	ui.diagnostics_level_warning	אזהרה
+@id	ui.diagnostics_level_error	שגיאה
+@id	ui.diagnostics_level_debug	ניפוי באגים
 @id	ui.licence	רישיון
 @id	ui.light	בהיר
 @id	ui.light_or_dark_and_the_accent_colour	בהיר או כהה, וצבע הדגשה
@@ -2226,6 +2231,13 @@
 @id	ui.centre_the_page_tip	בחלון רחב הדף ממוקם באמצע. כבו אפשרות זו כדי להתחיל אותו ליד הקצה השמאלי. דף עם גודל נייר נשאר ממורכז.
 @id	ui.fit_the_date_box	התאם את תיבת התאריך
 @id	ui.fit_the_date_box_tip	תיבת התאריך של דף חדש גבוהה בדיוק כמו התאריך, כמו כל תיבה אחרת, במקום להכיל עשרים שורות ריקות. לחצו מתחתיה כדי להתחיל תיבה נוספת.
+@id	ui.centre_the_page_desc	השארת הדף במרכז של חלון רחב.
+@id	ui.show_note_containers_desc	הצגת גבולות התיבה בזמן העבודה בה.
+@id	ui.outline_new_boxes_desc	הצגת גבולות של תיבה חדשה מיד עם הלחיצה על הנייר.
+@id	ui.fit_the_date_box_desc	תיבת התאריך בדף חדש גבוהה רק כמו התאריך.
+@id	ui.new_page_size_desc	דפים קיימים שומרים על הגודל שלהם.
+@id	ui.auto_switch_desc	נגיעה בדף עם העט מרימה אותו; הקלדה מניחה אותו.
+@id	ui.scratch_out_desc	שרבטו הלוך ושוב על הדיו כדי למחוק אותו.
 @id	ui.outline_new_boxes	הצג מסגרת לתיבות חדשות
 @id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את סמן הכתיבה עד שתכתבו משהו.
 @id	ui.show_note_containers	הצג מכלי הערות בדפים

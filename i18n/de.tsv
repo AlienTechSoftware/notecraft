@@ -643,6 +643,11 @@
 @id	ui.leave_it	Unverändert lassen
 @id	ui.left_to_right	Links-nach-rechts
 @id	ui.level	Ebene:
+@id	ui.diagnostics_level_none	Keine
+@id	ui.diagnostics_level_usage	Nutzung
+@id	ui.diagnostics_level_warning	Warnung
+@id	ui.diagnostics_level_error	Fehler
+@id	ui.diagnostics_level_debug	Debug
 @id	ui.licence	Lizenz
 @id	ui.light	Hell
 @id	ui.light_or_dark_and_the_accent_colour	Helles oder dunkles Design sowie die Akzentfarbe
@@ -1583,6 +1588,13 @@
 @id	ui.centre_the_page_tip	In einem breiten Fenster steht die Seite in der Mitte. Deaktivieren Sie dies, damit sie nahe am linken Rand beginnt. Eine Seite mit Papierformat bleibt zentriert.
 @id	ui.fit_the_date_box	Datumsfeld anpassen
 @id	ui.fit_the_date_box_tip	Das Datumsfeld einer neuen Seite ist so hoch wie sein Datum, wie jedes andere Feld, statt zwanzig leere Zeilen zu enthalten. Klicken Sie darunter, um ein weiteres Feld zu beginnen.
+@id	ui.centre_the_page_desc	Die Seite in einem breiten Fenster mittig halten.
+@id	ui.show_note_containers_desc	Die Ränder eines Felds zeigen, während Sie darin arbeiten.
+@id	ui.outline_new_boxes_desc	Die Ränder eines neuen Felds zeigen, sobald Sie auf das Papier klicken.
+@id	ui.fit_the_date_box_desc	Das Datumsfeld einer neuen Seite ist nur so hoch wie sein Datum.
+@id	ui.new_page_size_desc	Vorhandene Seiten behalten ihre eigene Größe.
+@id	ui.auto_switch_desc	Wenn der Stift die Seite berührt, wird er aufgenommen; Tippen legt ihn ab.
+@id	ui.scratch_out_desc	Kritzeln Sie hin und her über Freihand, um sie wegzuradieren.
 @id	ui.outline_new_boxes	Neue Felder umranden
 @id	ui.outline_new_boxes_tip	Ein Klick auf das Papier zeigt sofort die Ränder und den Griff des neuen Felds. Deaktivieren Sie dies, um nur die Einfügemarke zu sehen, bis Sie etwas schreiben.
 @id	ui.show_note_containers	Notizcontainer auf Seiten anzeigen
