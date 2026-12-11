@@ -3151,6 +3151,7 @@ pub fn show_blocks(
                             Block::Code { lang, .. } => Some(notecraft_formats::markdown::code_lang(lang).1.to_string()),
                             _ => None,
                         };
+                        let numbered = matches!(&block, Block::Code { lang, .. } if notecraft_formats::markdown::code_lang(lang).0);
                         let card = if language.is_some() {
                             crate::codeview::code_card(t)
                         } else {
@@ -3185,6 +3186,7 @@ pub fn show_blocks(
                                     };
                                     ui.fonts_mut(|f| f.layout_job(job))
                                 };
+                                let numbers_text = c.text.clone();
                                 steady_blink(ui, (at.0, &at.1, at.2), |ui| {
                                     let mut buffer = GraphemeBuffer(&mut c.text);
                                     let edit = egui::TextEdit::multiline(&mut buffer)
@@ -3200,7 +3202,15 @@ pub fn show_blocks(
                                     // One row at least, not egui's four, and no taller than its lines (a widget's
                                     // least height is more than one line of code), so a short block is as tall
                                     // as when it is read.
-                                    if language.is_some() {
+                                    if numbered {
+                                        // The finished block's number column, in its place (#898).
+                                        ui.horizontal_top(|ui| {
+                                            crate::preview::code_numbers(ui, &numbers_text, t, size);
+                                            ui.spacing_mut().interact_size.y = 0.0;
+                                            edit.desired_rows(1).show(ui)
+                                        })
+                                        .inner
+                                    } else if language.is_some() {
                                         ui.spacing_mut().interact_size.y = 0.0;
                                         edit.desired_rows(1).show(ui)
                                     } else {
@@ -3497,6 +3507,10 @@ pub fn show_blocks(
                         changed.select_object = Some((image, "image".to_string()));
                     } else {
                         action = adjacent_writable(blocks, i, true, shown_title).map(Action::MoveStart);
+                        // Code at the end of the page: Down goes on to a new line after it (#898).
+                        if action.is_none() && matches!(block, Block::Code { .. }) {
+                            action = Some(Action::LineAfter(i));
+                        }
                     }
                 } else if multiline && left && selection.is_some_and(|(a, b)| a == 0 && b == 0) {
                     action = adjacent_writable(blocks, i, false, shown_title).map(Action::Move);

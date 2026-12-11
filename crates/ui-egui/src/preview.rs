@@ -88,6 +88,20 @@ pub(crate) fn line_numbers(lines: usize) -> String {
     (1..=lines).map(|n| format!("{n} |")).collect::<Vec<_>>().join("\n")
 }
 
+/// The number column beside numbered code, one number for each line of `text`, at the code's
+/// own line height so each number sits on its line. The finished block and the block being
+/// written in (pageedit.rs) both draw it, so the code does not move sideways when the caret
+/// arrives (#898).
+pub fn code_numbers(ui: &mut Ui, text: &str, t: &Tokens, size: f32) -> egui::Response {
+    let font = FontId::monospace(size);
+    let line_height = ui.fonts_mut(|f| f.row_height(&font)) + ui.spacing().extra_text_line_spacing;
+    let mut job = LayoutJob::default();
+    let format = egui::TextFormat { font_id: font, color: t.muted, line_height: Some(line_height), ..Default::default() };
+    job.append(&line_numbers(text.split('\n').count()), 0.0, format);
+    job.halign = egui::Align::LEFT;
+    ui.label(job)
+}
+
 /// The row above a code block's code (issue #898): its language and a Copy button. The block
 /// being written in (pageedit.rs) draws the same row, so the block keeps its look when the caret
 /// arrives in it.
@@ -1286,12 +1300,9 @@ fn draw_block(
                         ui.set_width(ui.available_width());
                         code_header(ui, language, text, tokens, zoom);
                         if numbered {
-                            // Numbers are for reading: the block being written in shows none (pageedit.rs).
-                            let lines = text.trim_end_matches('\n').split('\n').count();
-                            let numbers = line_numbers(lines);
                             ui.horizontal_top(|ui| {
-                                ui.label(RichText::new(numbers).monospace().size(14.5 * zoom).color(tokens.muted));
                                 let shown = text.trim_end_matches('\n');
+                                code_numbers(ui, shown, tokens, 14.5 * zoom);
                                 ui.label(code_job(ui, language, shown, tokens, 14.5 * zoom, ui.available_width()));
                             });
                         } else {

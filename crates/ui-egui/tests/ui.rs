@@ -14081,7 +14081,7 @@ fn a_code_block_is_coloured_and_draws_the_same_pixels_when_the_caret_arrives() {
     use notecraft_ui_egui::codeview::code_colour;
     use notecraft_ui_egui::highlight::Class;
     for theme in [LIGHT, DARK] {
-        let (before, _) = code_block_before_and_after(theme, None);
+        let (before, _) = code_block_before_and_after(theme, None, "json");
         let t = theme.tokens();
         let near = |image: &image::RgbaImage, c: egui::Color32| {
             image.pixels().map(|p| (0..3).map(|i| (i32::from(p[i]) - i32::from(c[i])).abs()).sum::<i32>()).min().unwrap_or(i32::MAX)
@@ -14097,7 +14097,7 @@ fn a_code_block_is_coloured_and_draws_the_same_pixels_when_the_caret_arrives() {
 /// the left, in the finished block and in the one being written in alike.
 #[test]
 fn code_on_a_right_to_left_page_stays_left_to_right_when_the_caret_arrives() {
-    let (_, left) = code_block_before_and_after(LIGHT, Some(notecraft_model::Dir::Rtl));
+    let (_, left) = code_block_before_and_after(LIGHT, Some(notecraft_model::Dir::Rtl), "json");
     assert!(left < 16.0, "the code starts at the left of its card: {left} points in");
 }
 
@@ -14105,12 +14105,12 @@ fn code_on_a_right_to_left_page_stays_left_to_right_when_the_caret_arrives() {
 /// it, puts the caret in it and renders the strip again. Asserts that only a caret-wide column
 /// changed, and returns the first picture and how far in from its card's left edge the code
 /// starts, in both pictures alike.
-fn code_block_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>) -> (image::RgbaImage, f32) {
+fn code_block_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, lang: &str) -> (image::RgbaImage, f32) {
     let (_t, app, s) = sample_app("ui-code-pixels");
     let file = s.md_page.join("index.md");
     let md = std::fs::read_to_string(&file).expect("page");
     let code = "{\"name\": \"NoteCraft\", \"pages\": 12, \"open\": true}";
-    std::fs::write(&file, format!("{md}\n```json\n{code}\n```\n\nThe line under the code.\n")).expect("write");
+    std::fs::write(&file, format!("{md}\n```{lang}\n{code}\n```\n\nThe line under the code.\n")).expect("write");
     if let Some(dir) = dir {
         notecraft_store::page::set_direction(&s.md_page, Some(dir)).expect("page direction");
     }
@@ -14244,9 +14244,29 @@ fn ctrl_enter_leaves_a_code_block_for_a_new_line_below() {
     assert_eq!(caret_now(&mut h).1, "after");
 }
 
-/// Numbered code shows its line numbers on the page and none while it is being written in.
+/// Issue #898: numbered code draws the same pixels when the caret arrives, numbers included.
 #[test]
-fn numbered_code_shows_its_numbers_in_view_and_hides_them_in_edit() {
+fn numbered_code_draws_the_same_pixels_when_the_caret_arrives() {
+    code_block_before_and_after(LIGHT, None, "123|json");
+}
+
+/// Issue #898: Down on the last line of a code block at the end of the page goes on to a new
+/// line below it, so the page can be written on after the code.
+#[test]
+fn down_from_the_last_line_of_code_at_the_end_makes_a_line_below() {
+    let (_t, mut h, code) = caret_in_code("ui-code-down-out", "rust", "let x = 1;\nlet y = 2;", 14);
+    ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64 + 1), String::new()), "the caret went to a new line below");
+    let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(v.pointer("/page/blocks").and_then(Value::as_u64), Some(code as u64 + 2));
+}
+
+/// Numbered code shows its line numbers on the page and, since #898, while it is being written
+/// in too, in the same place, so the code does not move sideways when the caret arrives. They
+/// follow the lines as they are typed.
+#[test]
+fn numbered_code_shows_its_numbers_in_view_and_in_edit() {
     let (_t, app, s) = sample_app("ui-code-numbers");
     let file = s.md_page.join("index.md");
     let md = std::fs::read_to_string(&file).expect("page");
@@ -14257,12 +14277,17 @@ fn numbered_code_shows_its_numbers_in_view_and_hides_them_in_edit() {
     settle(&mut h);
     assert_eq!(h.query_all_by_label("1 |\n2 |\n3 |").count(), 1, "the numbers are drawn beside the code");
     assert!(h.query_all_by_label("123|rust").count() == 0 && h.query_all_by_label("rust").count() >= 1, "the label is the language alone");
+    let in_view = h.query_by_label("1 |\n2 |\n3 |").map(|n| n.rect()).expect("numbers");
     let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
-    ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret");
-    for _ in 0..4 {
-        pump(&mut h);
-    }
-    assert_eq!(h.query_all_by_label("1 |\n2 |\n3 |").count(), 0, "no numbers while it is written in");
+    ask(&mut h, "ui.caret", json!({"block": blocks - 1, "at": "line one\nline two\nline three".len()})).expect("caret");
+    settle(&mut h);
+    let in_edit = h.query_by_label("1 |\n2 |\n3 |").map(|n| n.rect()).expect("the numbers are there while it is written in");
+    assert!((in_edit.min - in_view.min).length() < 0.5, "the numbers stay where they were: {in_view:?} then {in_edit:?}");
+    ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("1 |\n2 |\n3 |\n4 |").count(), 1, "a new line gets its number");
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("leave");
+    settle(&mut h);
     let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
     assert!(file.contains("```123|rust"), "the page keeps saying so");
 }
