@@ -162,6 +162,7 @@ const LAST_SCROLL_KEY: &str = "last_scroll";
 /// again: a page that crashed the window would otherwise close it on every start.
 const PAGE_NOT_SHOWN_KEY: &str = "page_not_shown_yet";
 const PAGE_SHOWN_AFTER: Duration = Duration::from_secs(5);
+const PAGE_MARKER_RETRY: Duration = Duration::from_secs(1);
 /// How long after the last change to the ink it is written, once the pen is up. A write on a
 /// synced folder waits on the mount; made after every stroke on the window's thread, the next
 /// stroke waited for it.
@@ -2444,9 +2445,11 @@ pub struct NoteCraftApp {
     focus_search: bool,
     /// The page the window closed on has been opened again (once per run).
     restored: bool,
-    /// When the open page was opened, until [`PAGE_NOT_SHOWN_KEY`] is cleared for it (#863).
+    /// The original settings key and path until startup actually attempts its page load.
+    startup_page_attempt: Option<(PathBuf, String)>,
+    /// The recovery marker waits until the page is drawn, then stays for a short interval.
     page_waiting_to_show: bool,
-    page_opened_at: Option<Instant>,
+    page_marker_deadline: Option<Instant>,
     /// How far down the open page should be scrolled once it is drawn, coming back to where the
     /// window was left, with how many frames that is still tried for (a page's height is known
     /// only once it is drawn).
@@ -2756,8 +2759,9 @@ impl NoteCraftApp {
             page_opened: false,
             focus_search: false,
             restored: false,
+            startup_page_attempt: None,
             page_waiting_to_show: false,
-            page_opened_at: None,
+            page_marker_deadline: None,
             icon_recovery_reported: HashSet::new(),
             icon_recovery_suppressed: false,
             muted_alerts: HashSet::new(),
@@ -3037,6 +3041,9 @@ impl NoteCraftApp {
             }
             at = dir.parent();
         }
+        if !saved.is_empty() && !self.secondary_window {
+            self.startup_page_attempt = Some((path.clone(), saved.to_string()));
+        }
         self.open_page_soon(&path);
         // Scrolled to where it was.
         if let Some(y) = self.session.settings.get(LAST_SCROLL_KEY).and_then(|y| y.trim().parse::<f32>().ok()).filter(|y| y.is_finite() && *y > 0.0) {
@@ -3052,23 +3059,36 @@ impl NoteCraftApp {
     /// while: NoteCraft did not close while showing it. Request a frame at the deadline so
     /// an idle window clears the marker too.
     fn page_shown_tick(&mut self, ctx: &Context) {
+        let now = Instant::now();
         if std::mem::take(&mut self.page_waiting_to_show) {
-            self.page_opened_at = Some(Instant::now());
+            self.page_marker_deadline = Some(now + PAGE_SHOWN_AFTER);
         }
-        let Some(opened) = self.page_opened_at else { return };
-        if let Some(remaining) = PAGE_SHOWN_AFTER.checked_sub(opened.elapsed()).filter(|d| !d.is_zero()) {
-            ctx.request_repaint_after(remaining);
-            return;
+        let Some(deadline) = self.page_marker_deadline else { return };
+        if deadline > now {
+            ctx.request_repaint_after(deadline.duration_since(now));
+        } else if !self.clear_open_page_marker() {
+            // Keep the marker pending without hammering settings on every active frame.
+            self.page_marker_deadline = Some(now + PAGE_MARKER_RETRY);
+            ctx.request_repaint_after(PAGE_MARKER_RETRY);
         }
-        self.clear_open_page_marker();
     }
 
-    pub(super) fn clear_open_page_marker(&mut self) {
+    pub(super) fn clear_open_page_marker(&mut self) -> bool {
         if !self.secondary_window {
+            if self.session.settings.set(PAGE_NOT_SHOWN_KEY, "").is_err() {
+                return false;
+            }
             self.page_waiting_to_show = false;
-            self.page_opened_at = None;
-            let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, "");
+            self.page_marker_deadline = None;
         }
+        true
+    }
+
+    /// Mark only the startup restore that is actually about to load, not a queued or superseded page.
+    fn mark_startup_page_load(&mut self, dir: &Path) -> bool {
+        self.startup_page_attempt
+            .take()
+            .is_some_and(|(path, remembered)| path == dir && self.session.settings.set(PAGE_NOT_SHOWN_KEY, &remembered).is_ok())
     }
 
     /// What the window keeps of where it was left when it closes: the open page written, the zoom,
@@ -3090,7 +3110,7 @@ impl NoteCraftApp {
         if !can_close || self.secondary_window {
             return can_close;
         }
-        self.clear_open_page_marker();
+        let _ = self.clear_open_page_marker();
         let _ = self.session.settings.set(LAST_ZOOM_KEY, &self.zoom_percent.to_string());
         let _ = self.session.settings.set(LAST_SCROLL_KEY, &format!("{:.0}", self.page_offset_y.max(0.0)));
         true
@@ -3115,7 +3135,7 @@ impl NoteCraftApp {
         };
         let _ = self.session.settings.set("last_page", &value);
         let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, &value);
-        self.page_opened_at = None;
+        self.page_marker_deadline = None;
         self.page_waiting_to_show = true;
         // A new page starts at its top; the same page read again keeps where it is scrolled to.
         if another_page && self.restore_scroll.is_none() {
@@ -5609,6 +5629,7 @@ impl NoteCraftApp {
                 .tags_pane
                 .as_ref()
                 .is_some_and(|pane| pane.scope != TagScope::All && pane.scope.path(self.current_page()) != pane.scope.path(Some(dir)));
+        let marked_startup = self.mark_startup_page_load(dir);
         if let Some(Output::Page(page)) = self.run("page.load", &params(&[("path", &path_str(dir))])) {
             // OCR must describe the ink we just saved, even when reopening the current page.
             // Do not read the drawing when a save blocked opening or the files are still syncing.
@@ -5759,6 +5780,9 @@ impl NoteCraftApp {
             }
             self.say(crate::tl_id!("ui.opened"));
             self.page_revision = crate::windows::Revision::read(dir).ok();
+        } else if marked_startup {
+            // A normal load error was handled without a crash.
+            let _ = self.clear_open_page_marker();
         }
     }
 
@@ -15601,8 +15625,9 @@ impl NoteCraftApp {
                 });
                 return;
             }
+            let drawing_page = !self.show_source;
             self.editor_ui(ui);
-            if self.editor.is_some() {
+            if self.editor.is_some() && drawing_page {
                 self.page_shown_tick(ui.ctx());
             }
         });
@@ -21809,8 +21834,8 @@ mod alert_tests {
         for _ in 0..300 {
             // The harness advances frames, not the recovery timer's wall clock. Let that
             // independent one-shot deadline expire before measuring scroll settling.
-            if h.state().page_opened_at.is_some() {
-                h.state_mut().page_opened_at = Some(Instant::now() - PAGE_SHOWN_AFTER);
+            if h.state().page_marker_deadline.is_some() {
+                h.state_mut().page_marker_deadline = Some(Instant::now());
             }
             h.step();
             if h.state().editor.is_some() && !h.ctx.has_requested_repaint() {
@@ -21866,32 +21891,37 @@ mod alert_tests {
         assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default(), remembered);
         // A page ready behind File has not been displayed yet.
         h.state_mut().backstage = Some("Options");
-        h.state_mut().page_opened_at = None;
+        h.state_mut().page_marker_deadline = None;
         h.state_mut().page_waiting_to_show = true;
         h.step();
         assert!(h.state().page_waiting_to_show);
-        assert!(h.state().page_opened_at.is_none());
+        assert!(h.state().page_marker_deadline.is_none());
         assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).as_deref(), Some(remembered.as_str()));
         h.state_mut().backstage = None;
+        h.state_mut().show_source = true;
+        h.step();
+        assert!(h.state().page_waiting_to_show);
+        assert!(h.state().page_marker_deadline.is_none());
+        h.state_mut().show_source = false;
         h.step();
         assert!(!h.state().page_waiting_to_show);
-        assert!(h.state().page_opened_at.is_some());
+        assert!(h.state().page_marker_deadline.is_some());
         // An idle window gets a delayed frame even when it has no other work to do.
         let idle = Context::default();
         let (tx, rx) = std::sync::mpsc::channel();
         idle.set_repaint_observer(move |request| {
             let _ = tx.send(request.delay);
         });
-        h.state_mut().page_opened_at = Some(Instant::now());
+        h.state_mut().page_marker_deadline = Some(Instant::now() + PAGE_SHOWN_AFTER);
         h.state_mut().page_shown_tick(&idle);
         let wait = rx.try_recv().expect("page marker schedules a repaint");
         assert!(!wait.is_zero() && wait <= PAGE_SHOWN_AFTER);
         assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default(), remembered);
-        h.state_mut().page_opened_at = Some(Instant::now() - PAGE_SHOWN_AFTER);
+        h.state_mut().page_marker_deadline = Some(Instant::now());
         h.step();
         assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default(), "", "shown a while, it is cleared");
         // Closing the window on a page just opened clears it too.
-        h.state_mut().page_opened_at = Some(Instant::now());
+        h.state_mut().page_marker_deadline = Some(Instant::now());
         settings.set(PAGE_NOT_SHOWN_KEY, &page).expect("not shown");
         h.state_mut().page_conflict = true;
         assert!(!h.state_mut().before_close());
@@ -21899,6 +21929,38 @@ mod alert_tests {
         h.state_mut().page_conflict = false;
         assert!(h.state_mut().before_close());
         assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default(), "");
+    }
+
+    #[test]
+    fn startup_page_marker_is_written_for_the_attempted_path_and_clear_is_retried() {
+        let t = notecraft_store::testing::TempDir::new("startup-page-marker-retry");
+        let settings_path = t.path().join("settings.toml");
+        let settings = notecraft_store::Settings::at(settings_path.clone());
+        let session = Session::new(&t.path().join("notebooks"), settings.clone()).expect("session");
+        let mut app = NoteCraftApp::new(session);
+        let page = t.path().join("page");
+        app.startup_page_attempt = Some((page.clone(), "page".to_string()));
+        assert!(!app.mark_startup_page_load(&t.path().join("another page")));
+        assert_ne!(settings.get(PAGE_NOT_SHOWN_KEY).as_deref(), Some("page"));
+        app.startup_page_attempt = Some((page.clone(), "page".to_string()));
+        assert!(app.mark_startup_page_load(&page));
+        assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).as_deref(), Some("page"));
+
+        let backup = t.path().join("saved-settings.toml");
+        std::fs::rename(&settings_path, &backup).expect("move settings");
+        std::fs::create_dir(&settings_path).expect("block settings write");
+        let ctx = Context::default();
+        let expired = Instant::now();
+        app.page_marker_deadline = Some(expired);
+        app.page_shown_tick(&ctx);
+        assert!(app.page_marker_deadline.is_some_and(|deadline| deadline >= expired + PAGE_MARKER_RETRY));
+
+        std::fs::remove_dir(&settings_path).expect("unblock settings write");
+        std::fs::rename(backup, &settings_path).expect("restore settings");
+        app.page_marker_deadline = Some(Instant::now());
+        app.page_shown_tick(&ctx);
+        assert!(app.page_marker_deadline.is_none());
+        assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).as_deref(), Some(""));
     }
 
     #[test]
