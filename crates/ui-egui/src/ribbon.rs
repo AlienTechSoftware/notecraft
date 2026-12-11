@@ -1384,8 +1384,8 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             let live = mic == Mic::Live;
             let label = if live { crate::tl_id!("voice.finish_dictating_0f7d9f4b") } else { crate::tl_id!("voice.dictate_3eaff69c") };
             let font = egui::FontId::proportional(12.5);
-            let galley = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.band_text);
-            let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 40.0, TAB_STRIP_H), Sense::click());
+            let width = crate::bidi::line_width(ui, label, font.size, None);
+            let (rect, resp) = ui.allocate_exact_size(vec2(width + 40.0, TAB_STRIP_H), Sense::click());
             let painter = ui.painter_at(rect);
             let pill = rect.shrink2(vec2(2.0, 4.0));
             if live || (resp.hovered() && mic == Mic::Ready) {
@@ -1393,7 +1393,16 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             }
             let ink = if mic == Mic::Busy { t.band_text.gamma_multiply(0.5) } else { t.band_text };
             paint_mic(&painter, egui::pos2(rect.min.x + 16.0, rect.center().y), ink);
-            painter.text(egui::pos2(rect.min.x + 28.0, rect.center().y + 1.0), Align2::LEFT_CENTER, label, font, ink);
+            crate::bidi::line_at(
+                ui,
+                &painter,
+                egui::pos2(rect.min.x + 28.0, rect.center().y + 1.0),
+                Align2::LEFT_CENTER,
+                label,
+                font.size,
+                ink,
+                None,
+            );
             let enabled = mic != Mic::Busy;
             resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
             let tip = match mic {
@@ -1802,12 +1811,15 @@ fn picture_menu_row(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled: b
     let painter = ui.painter_at(rect);
     let icon_rect = Rect::from_center_size(egui::pos2(rect.left() + 20.0, rect.center().y), vec2(20.0, 20.0));
     icons::paint_ribbon(ui, icon_rect, icon, color);
-    painter.text(
+    crate::bidi::line_at(
+        ui,
+        &painter,
         egui::pos2(rect.left() + 43.0, rect.center().y),
         Align2::LEFT_CENTER,
         label,
-        egui::FontId::proportional(13.5),
+        13.5,
         if enabled { t.text } else { t.muted },
+        None,
     );
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
     // A source that is not there yet says so where it is pointed at, briefly (issue #374).

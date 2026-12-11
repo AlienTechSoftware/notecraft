@@ -388,29 +388,59 @@ pub fn line_at(ui: &Ui, painter: &egui::Painter, at: Pos2, align: Align2, text: 
 
 /// A non-editable, one-line atom, painted by the same bidi path as tree names.
 pub(crate) fn ui_label_atom(ui: &Ui, text: impl Into<String>, style: egui::TextStyle, color: Option<Color32>) -> egui::Atom<'static> {
-    let text = text.into();
+    label_atom(ui, text.into(), style, color, false)
+}
+
+/// Ask the atom layout for the actual inner width after the widget's frame and padding.
+/// Paint atoms declare a fixed size and cannot shrink by themselves. A sizing closure
+/// keeps the hint on one line, and allows a button's longer label to wrap in its popup.
+fn label_atom(ui: &Ui, text: String, style: egui::TextStyle, color: Option<Color32>, wrap: bool) -> egui::Atom<'static> {
+    use egui::AtomExt as _;
     if !paints(&text, None) {
         return text.into();
     }
     let font = style.resolve(ui.style());
     let size = font.size;
-    let width = line_width(ui, &text, size, None);
+    let natural = line_width(ui, &text, size, None);
     let height = ui.fonts_mut(|f| f.row_height(&font));
-    egui::Atom::paint(vec2(width, height), move |ui, args| {
-        let painter = ui.painter_at(args.rect);
-        line_at(ui, &painter, args.rect.left_center(), Align2::LEFT_CENTER, &text, size, color.unwrap_or(args.fallback_text_color), None);
+    egui::AtomKind::closure(move |ui, args| {
+        let width = natural.min(args.available_size.x.max(0.0));
+        let intrinsic_size = vec2(natural, height);
+        if wrap && natural > width && width > 0.0 {
+            let pieces = [(0..text.len(), TextFormat { font_id: font.clone(), color: Color32::PLACEHOLDER, ..TextFormat::default() })];
+            let (drawn, used) = label_runs(ui, &text, &pieces, size, width, None);
+            let paint: egui::AtomPaint<'static> = std::sync::Arc::new(move |ui, args| {
+                let painter = ui.painter_at(args.rect);
+                let color = color.unwrap_or(args.fallback_text_color);
+                for d in &drawn {
+                    let at = args.rect.min + d.at - vec2(d.galley.rect.min.x, 0.0);
+                    painter.galley(at, d.galley.clone(), color);
+                }
+            });
+            return egui::IntoSizedResult { intrinsic_size, sized: egui::SizedAtomKind::Paint { paint, size: vec2(width, used.y.max(height)) } };
+        }
+        let paint: egui::AtomPaint<'static> = std::sync::Arc::new(move |ui, args| {
+            let painter = ui.painter_at(args.rect);
+            // A clipped RTL hint keeps its beginning in view; the full logical hint
+            // is still announced by the text edit's accessibility information.
+            let (at, align) =
+                if width < natural { (args.rect.right_center(), Align2::RIGHT_CENTER) } else { (args.rect.left_center(), Align2::LEFT_CENTER) };
+            line_at(ui, &painter, at, align, &text, size, color.unwrap_or(args.fallback_text_color), None);
+        });
+        egui::IntoSizedResult { intrinsic_size, sized: egui::SizedAtomKind::Paint { paint, size: vec2(width, height) } }
     })
+    .atom_shrink(true)
 }
 
 /// A translated button retains egui's interaction and the original logical accessible name.
 pub(crate) fn ui_button(ui: &mut Ui, text: &str, selected: Option<bool>, enabled: bool) -> egui::Response {
     let rtl = paints(text, None);
-    let atom = ui_label_atom(ui, text, egui::TextStyle::Button, None);
+    let atom = label_atom(ui, text.to_owned(), egui::TextStyle::Button, None, true);
     let button = match selected {
         Some(on) => egui::Button::selectable(on, atom),
         None => egui::Button::new(atom),
     };
-    let response = ui.add_enabled(enabled, button);
+    let response = ui.add_enabled(enabled, if rtl { button.wrap() } else { button });
     if rtl {
         response.widget_info(|| match selected {
             Some(on) => egui::WidgetInfo::selected(egui::WidgetType::Button, response.enabled(), on, text),
