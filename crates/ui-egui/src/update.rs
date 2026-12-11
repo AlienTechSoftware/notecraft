@@ -273,6 +273,10 @@ pub fn unzip(zip_path: &Path, dest: &Path) -> Result<(), String> {
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
         let Some(name) = entry.enclosed_name() else { continue };
+        // A symlink entry is skipped: later entries under its name must not write through it.
+        if entry.is_symlink() {
+            continue;
+        }
         let out = dest.join(name);
         if entry.is_dir() {
             std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
@@ -794,6 +798,26 @@ mod tests {
         assert_eq!(std::fs::read(root.join("notecraft.exe")).expect("exe"), b"new exe");
         assert!(root.join("demo/a.txt").is_file());
         assert!(!dir.path().join("escaped.txt").exists(), "an entry naming a parent folder is skipped");
+    }
+
+    #[test]
+    fn a_symlink_entry_never_redirects_later_entries_outside_the_folder() {
+        use std::io::Write;
+        let dir = notecraft_store::testing::TempDir::new("update-unzip-symlink");
+        let outside = dir.path().join("outside");
+        std::fs::create_dir_all(&outside).expect("outside folder");
+        let zip_path = dir.path().join("portable.zip");
+        {
+            let mut w = zip::ZipWriter::new(std::fs::File::create(&zip_path).expect("zip"));
+            let opts = zip::write::SimpleFileOptions::default();
+            w.add_symlink("portable/link", outside.to_string_lossy(), opts).expect("symlink entry");
+            w.start_file("portable/link/escaped.txt", opts).expect("entry");
+            w.write_all(b"escaped").expect("write");
+            w.finish().expect("finish");
+        }
+        let out = dir.path().join("out");
+        unzip(&zip_path, &out).expect("a symlink entry is skipped, not fatal");
+        assert!(!outside.join("escaped.txt").exists(), "a symlink entry must not send a later entry outside");
     }
 
     #[test]

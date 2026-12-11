@@ -28,6 +28,8 @@ type_complexity = "allow"
 # Shared with the host, so the payload code is tested on every CI run.
 [dependencies]
 zip = { workspace = true }
+# The zip deflate backend needs a flate2 backend; the default (miniz_oxide) is what craft-update uses.
+flate2 = "1"
 log = { workspace = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
