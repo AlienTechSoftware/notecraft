@@ -583,6 +583,9 @@
 @id	ui.import_file	Importar archivo
 @id	ui.import_from_the_cloud	Importar desde la nube
 @id	ui.import_notebook_folder	Importar carpeta del cuaderno
+@id	ui.import_title	Importar
+@id	ui.import_notebook_folder_ellipsis	Importar carpeta del cuaderno…
+@id	ui.import_file_ellipsis	Importar archivo…
 @id	ui.important	Importante
 @id	ui.importing	Importando…
 @id	ui.importing_onenote	Importando OneNote

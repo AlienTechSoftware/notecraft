@@ -19642,6 +19642,62 @@ fn locked_pages_explain_the_lock_and_keep_version_preview_available() {
     assert_eq!(std::fs::read(&file).expect("locked page"), before);
 }
 
+/// The File tab redesign: File > New and File > Open in cards. New has its one main action,
+/// New notebook, beside what it makes, then a Cloud storage card. Open has Browse for a
+/// notebook as its main action, Recently opened as a list of cards that open a notebook on a
+/// click and have a row menu, and Cloud storage and Import as cards. Import from the cloud is
+/// shown, disabled, as "Not built yet", with the reason in words rather than in a tooltip.
+#[test]
+fn file_new_and_open_are_laid_out_in_cards() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::NodeT as _;
+    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+        let (_t, mut app, s) = sample_app("ui-file-new-open-cards");
+        app.open_path(&s.md_page.to_string_lossy());
+        app.open_backstage_page("New");
+        let mut h = sized_harness(app, theme, size);
+        settle(&mut h);
+        review(&mut h, &format!("file_new_cards_{}_{}", theme.id(), size.x));
+        let at = |h: &Harness<'_, NoteCraftApp>, role: Role, name: &str| h.get_by_role_and_label(role, name).rect();
+        let explanation = h.get_all_by_label_contains("A new notebook is a folder").next().expect("what New makes").rect();
+        let new = at(&h, Role::Button, "New notebook");
+        assert!(new.left() > explanation.right() && new.top() < explanation.bottom(), "New notebook is beside what it makes");
+        if !cfg!(any(target_arch = "wasm32", target_os = "android")) {
+            let cloud = at(&h, Role::Label, "Cloud storage");
+            assert!(cloud.top() > new.bottom(), "the Cloud storage card comes after it");
+        }
+
+        h.state_mut().open_backstage_page("Open");
+        settle(&mut h);
+        review(&mut h, &format!("file_open_cards_{}_{}", theme.id(), size.x));
+        let browse = at(&h, Role::Button, "Browse for a notebook\u{2026}");
+        let folder = at(&h, Role::Button, "Show notebooks folder");
+        assert!((browse.center().y - folder.center().y).abs() < 4.0 && browse.right() < folder.left(), "Browse first, then Show notebooks folder");
+        let heading = at(&h, Role::Label, "Recently opened");
+        let card = at(&h, Role::Button, "Open My Notebook");
+        assert!(card.top() > heading.bottom() && card.height() >= 48.0, "each recent notebook is a card under the heading");
+        assert!(card.width() > 0.8 * (size.x - 300.0).min(720.0), "as wide as the column: {card:?}");
+        // Its row menu, from a right click, as on any row.
+        h.get_by_role_and_label(Role::Button, "Open My Notebook").click_secondary();
+        settle(&mut h);
+        assert!(h.query_by_label("Remove from list").is_some() && h.query_by_label("Delete notebook...").is_some(), "the row menu");
+        h.key_press(egui::Key::Escape);
+        settle(&mut h);
+        assert!(h.query_by_label("Remove from list").is_none(), "Escape closes it");
+        assert!(h.query_by_label("Notebook information").is_none() && h.query_by_label("Recently opened").is_some(), "and stays on Open");
+
+        let import = at(&h, Role::Label, "Import");
+        let (folder_import, file_import) = (at(&h, Role::Button, "Import notebook folder\u{2026}"), at(&h, Role::Button, "Import file\u{2026}"));
+        assert!(import.bottom() < folder_import.top() && folder_import.bottom() < file_import.top(), "the Import card lists its imports");
+        let cloud_row = at(&h, Role::Label, "Import from the cloud");
+        let reason = at(&h, Role::Label, "Cloud import is not implemented yet.");
+        let not_built = h.get_by_role_and_label(Role::Button, "Not built yet");
+        assert!(not_built.accesskit_node().is_disabled(), "Import from the cloud cannot be pressed");
+        assert!(cloud_row.bottom() <= reason.top() + 1.0 && file_import.bottom() < cloud_row.top(), "it says why in words, under its name");
+        assert!((not_built.rect().center().y - reason.center().y).abs() < 30.0, "beside it");
+    }
+}
+
 #[test]
 fn file_options_finger_swipes_scroll_and_taps_still_select() {
     let (_tmp, app, _sample) = sample_app("ui-file-touch");

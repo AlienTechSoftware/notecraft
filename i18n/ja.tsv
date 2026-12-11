@@ -583,6 +583,9 @@
 @id	ui.import_file	ファイルのインポート
 @id	ui.import_from_the_cloud	クラウドからインポート
 @id	ui.import_notebook_folder	ノートブックフォルダーをインポート
+@id	ui.import_title	インポート
+@id	ui.import_notebook_folder_ellipsis	ノートブックフォルダーをインポート…
+@id	ui.import_file_ellipsis	ファイルのインポート…
 @id	ui.important	重要
 @id	ui.importing	インポート中…
 @id	ui.importing_onenote	OneNote をインポート中

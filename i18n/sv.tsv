@@ -431,6 +431,9 @@
 @id	ui.import_file	Importera fil
 @id	ui.import_from_the_cloud	Importera från molnet
 @id	ui.import_notebook_folder	Importera anteckningsboksmapp
+@id	ui.import_title	Importera
+@id	ui.import_notebook_folder_ellipsis	Importera anteckningsboksmapp…
+@id	ui.import_file_ellipsis	Importera fil…
 @id	ui.important	Viktigt
 @id	ui.importing	Importerar…
 @id	ui.importing_onenote	Importerar OneNote

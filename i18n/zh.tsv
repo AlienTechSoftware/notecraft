@@ -290,6 +290,9 @@
 @id	ui.import_file	导入文件
 @id	ui.import_from_the_cloud	从云端导入
 @id	ui.import_notebook_folder	导入笔记本文件夹
+@id	ui.import_title	导入
+@id	ui.import_notebook_folder_ellipsis	导入笔记本文件夹…
+@id	ui.import_file_ellipsis	导入文件…
 @id	ui.important	重要
 @id	ui.importing	正在导入…
 @id	ui.importing_onenote	正在导入 OneNote

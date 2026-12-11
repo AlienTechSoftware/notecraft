@@ -431,6 +431,9 @@
 @id	ui.import_file	Імпортувати файл
 @id	ui.import_from_the_cloud	Імпортувати з хмари
 @id	ui.import_notebook_folder	Імпортувати папку блокнота
+@id	ui.import_title	Імпорт
+@id	ui.import_notebook_folder_ellipsis	Імпортувати папку блокнота…
+@id	ui.import_file_ellipsis	Імпортувати файл…
 @id	ui.important	Важливо
 @id	ui.importing	Імпортування…
 @id	ui.importing_onenote	Імпортування OneNote

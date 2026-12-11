@@ -583,6 +583,9 @@
 @id	ui.import_file	فائل درآمد کریں
 @id	ui.import_from_the_cloud	کلاؤڈ سے درآمد کریں
 @id	ui.import_notebook_folder	نوٹ بک فولڈر درآمد کریں
+@id	ui.import_title	درآمد
+@id	ui.import_notebook_folder_ellipsis	نوٹ بک فولڈر درآمد کریں…
+@id	ui.import_file_ellipsis	فائل درآمد کریں…
 @id	ui.important	اہم
 @id	ui.importing	درآمد ہو رہا ہے…
 @id	ui.importing_onenote	OneNote درآمد ہو رہا ہے

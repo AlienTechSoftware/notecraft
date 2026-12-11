@@ -431,6 +431,9 @@
 @id	ui.import_file	Importar arquivo
 @id	ui.import_from_the_cloud	Importar da nuvem
 @id	ui.import_notebook_folder	Importar pasta de cadernos
+@id	ui.import_title	Importar
+@id	ui.import_notebook_folder_ellipsis	Importar pasta de cadernos…
+@id	ui.import_file_ellipsis	Importar arquivo…
 @id	ui.important	Importante
 @id	ui.importing	Importando…
 @id	ui.importing_onenote	Importando OneNote

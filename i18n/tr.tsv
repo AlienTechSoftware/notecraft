@@ -431,6 +431,9 @@
 @id	ui.import_file	Dosya içe aktar
 @id	ui.import_from_the_cloud	Buluttan içe aktar
 @id	ui.import_notebook_folder	Not defteri klasörünü içe aktar
+@id	ui.import_title	İçe aktar
+@id	ui.import_notebook_folder_ellipsis	Not defteri klasörünü içe aktar…
+@id	ui.import_file_ellipsis	Dosya içe aktar…
 @id	ui.important	Önemli
 @id	ui.importing	İçe aktarılıyor…
 @id	ui.importing_onenote	OneNote içe aktarılıyor

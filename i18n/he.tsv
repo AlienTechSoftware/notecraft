@@ -632,6 +632,9 @@
 @id	ui.import_file	ייבוא קובץ
 @id	ui.import_from_the_cloud	ייבוא מהענן
 @id	ui.import_notebook_folder	ייבוא תיקיית מחברת
+@id	ui.import_title	ייבוא
+@id	ui.import_notebook_folder_ellipsis	ייבוא תיקיית מחברת…
+@id	ui.import_file_ellipsis	ייבוא קובץ…
 @id	ui.important	חשוב
 @id	ui.importing	מייבא…
 @id	ui.importing_onenote	ייבוא OneNote

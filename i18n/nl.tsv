@@ -431,6 +431,9 @@
 @id	ui.import_file	Bestand importeren
 @id	ui.import_from_the_cloud	Importeren uit de cloud
 @id	ui.import_notebook_folder	Notitieblokmap importeren
+@id	ui.import_title	Importeren
+@id	ui.import_notebook_folder_ellipsis	Notitieblokmap importeren…
+@id	ui.import_file_ellipsis	Bestand importeren…
 @id	ui.important	Belangrijk
 @id	ui.importing	Bezig met importeren…
 @id	ui.importing_onenote	OneNote importeren

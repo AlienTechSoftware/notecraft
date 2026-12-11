@@ -583,6 +583,9 @@
 @id	ui.import_file	استيراد ملف
 @id	ui.import_from_the_cloud	استيراد من السحابة
 @id	ui.import_notebook_folder	استيراد مجلد الدفتر
+@id	ui.import_title	استيراد
+@id	ui.import_notebook_folder_ellipsis	استيراد مجلد الدفتر…
+@id	ui.import_file_ellipsis	استيراد ملف…
 @id	ui.important	مهم
 @id	ui.importing	جارٍ الاستيراد…
 @id	ui.importing_onenote	جارٍ استيراد OneNote
