@@ -124,7 +124,7 @@
 @id	ui.choose_the_folder_for_the_task	בחירת התיקייה לקובץ המשימה
 @id	ui.follow_up_task	משימת המשך
 @id	ui.follow_up_task_due	תאריך יעד
-@id	ui.follow_up_task_explainer	המשימה נוספת לרשימת המשימות שלכם כקובץ משימה של לוח שנה (.ics), עם קישור חזרה לדף זה. NoteCraft אינו מתחבר לשום שירות ואינו שולח דבר. בדקו אותה תחילה. הדף ותגיות "לעשות" שבו אינם משתנים.
+@id	ui.follow_up_task_explainer	המשימה נוספת לרשימת המשימות שלכם כקובץ משימה של לוח שנה (.ics), עם קישור חזרה לדף זה. NoteCraft אינו מתחבר לשום שירות ואינו שולח דבר. בדקו אותה תחילה. לא ייעשה שינוי בדף או בתגיות לביצוע שבו.
 @id	ui.follow_up_task_tip	צרו משימה מהמילים שנבחרו, עם יום יעד וקישור חזרה לדף זה. תוכלו לראות אותה לפני שהיא נשלחת לאנשהו.
 @id	ui.follow_up_task_title	משימת המשך
 @id	ui.task_due	תאריך יעד
@@ -1015,8 +1015,8 @@
 @id	ui.table_3	טבלה
 @id	ui.tables	@plural:טבלה|טבלאות
 @id	ui.tabs_layout	פריסת לשוניות
-@id	ui.tag_tag	תג {tag}
-@id	ui.tags	תגים
+@id	ui.tag_tag	תגית {tag}
+@id	ui.tags	תגיות
 @id	ui.take_the_caret_s_column_out	מחיקת העמודה שבה נמצא סמן הכתיבה
 @id	ui.take_the_caret_s_row_out	מחיקת השורה שבה נמצא סמן הכתיבה
 @id	ui.take_the_last_stroke_back	בטל את הקו האחרון
@@ -1103,8 +1103,8 @@
 @id	ui.title_2	כותרת
 @id	ui.title_saved	הכותרת נשמרה
 @id	ui.title_the_folder_name_does_not_change	כותרת (שם התיקייה אינו משתנה)
-@id	ui.to_do_2	לעשות
-@id	ui.to_do_tag_2	לעשות\nTag
+@id	ui.to_do_2	משימה לביצוע
+@id	ui.to_do_tag_2	תגית\nלביצוע
 @id	ui.today_s_date	תאריך היום
 @id	ui.toml	TOML
 @id	ui.took_it_off_the_rack	הוסר מהסרגל
@@ -1184,7 +1184,7 @@
 @id	ui.tags_scope_this_section	מקטע זה
 @id	ui.tags_scope_this_notebook	מחברת זו
 @id	ui.tags_scope_all_notebooks	כל המחברות
-@id	ui.tags_only_unchecked_to_do_items	רק פריטי "לעשות" שלא סומנו
+@id	ui.tags_only_unchecked_to_do_items	רק משימות שלא סומנו
 @id	ui.update_prompt.available	{app} {version} זמין עם התכונות החדשות ותיקוני השגיאות האחרונים.
 @id	ui.check_for_updates_hint	בודק ב-GitHub אם יש גרסה חדשה בכל הפעלה של NoteCraft, וכשלוחצים על בדיקת עדכונים. ההורדה וההתקנה מתבצעות רק אחרי לחיצה על עדכון והפעלה מחדש.
 @id	ui.update_check_off_at_start	לא לבדוק עדכונים בהפעלה
