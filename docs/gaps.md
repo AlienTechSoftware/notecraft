@@ -35,7 +35,7 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   2026-12-08, NoteCraft logged that it picked Vulkan and then never opened its window, on the
   emulator's software Vulkan device (`-gpu lavapipe`). Not explained yet, and not seen on a phone
   because none was tried. `android/smoke.sh` now keeps the log and thread stacks of a hung start
-  (`smoke-hang-*.txt` in the `notecraft-android-smoke` artifact) and tries once more.
+  (`smoke-hang-*.txt` in the `diagnostics-android-smoke` artifact) and tries once more.
 - **Folders are browsed in the window, not with Android's pickers.** Open, Import, Change
   notebooks folder, Add file or picture and Print out list folders in NoteCraft's own browser
   (`crates/ui-egui/src/browse.rs`, issues #636, #657). Folders outside the app's storage (a
