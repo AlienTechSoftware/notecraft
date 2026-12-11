@@ -82,24 +82,83 @@ fn decode_asset_component(raw: &str) -> Cow<'_, str> {
 /// apart and a replaced picture is drawn anew.
 /// A picture's last change, where the platform reports one. The browser build's file shim has no
 /// modification time, so there the stamp is the size alone.
-/// The number column of a numbered code block: each line's number and a bar after it, one line per
-/// line of code. The bar is the separator the owner asked for (SUP-004).
-pub(crate) fn line_numbers(lines: usize) -> String {
-    (1..=lines).map(|n| format!("{n} |")).collect::<Vec<_>>().join("\n")
+/// One line's number in the number column of a numbered code block, with a bar after it, the
+/// separator the owner asked for (SUP-004).
+pub(crate) fn line_number(n: usize) -> String {
+    format!("{n} |")
 }
 
 /// The number column beside numbered code, one number for each line of `text`, at the code's
 /// own line height so each number sits on its line. The finished block and the block being
 /// written in (pageedit.rs) both draw it, so the code does not move sideways when the caret
 /// arrives (#898).
-pub fn code_numbers(ui: &mut Ui, text: &str, t: &Tokens, size: f32) -> egui::Response {
+pub fn code_numbers(ui: &mut Ui, code: &egui::Galley, t: &Tokens, size: f32) -> egui::Response {
     let font = FontId::monospace(size);
     let line_height = ui.fonts_mut(|f| f.row_height(&font)) + ui.spacing().extra_text_line_spacing;
     let mut job = LayoutJob::default();
     let format = egui::TextFormat { font_id: font, color: t.muted, line_height: Some(line_height), ..Default::default() };
-    job.append(&line_numbers(text.split('\n').count()), 0.0, format);
+    job.append(&numbers_for_rows(code), 0.0, format);
     job.halign = egui::Align::LEFT;
     ui.label(job)
+}
+
+/// The number column's text for code laid out as `code`: each line's number on its first row
+/// (`line_number`), and \u{21aa} on the rows a long line wrapped onto (#898).
+pub fn numbers_for_rows(code: &egui::Galley) -> String {
+    let mut rows = Vec::with_capacity(code.rows.len());
+    let mut line = 1;
+    let mut starts_a_line = true;
+    for row in &code.rows {
+        rows.push(if starts_a_line {
+            line += 1;
+            line_number(line - 1)
+        } else {
+            "\u{21aa}".to_string()
+        });
+        starts_a_line = row.ends_with_newline;
+    }
+    rows.join("\n")
+}
+
+/// The width code is laid out to in a block `width` wide: all of it when long lines wrap, less
+/// the number column if there is one, and no limit when they scroll (#898).
+pub fn code_wrap_width(ui: &Ui, text: &str, numbered: bool, wrap: bool, size: f32, width: f32) -> f32 {
+    if !wrap {
+        return f32::INFINITY;
+    }
+    if !numbered {
+        return width;
+    }
+    let widest = line_number(text.split('\n').count());
+    let numbers = ui.fonts_mut(|f| f.layout_no_wrap(widest, FontId::monospace(size), egui::Color32::WHITE)).size().x;
+    (width - numbers - ui.spacing().item_spacing.x).max(40.0)
+}
+
+/// The code's part of the block: as it is when long lines wrap, or in a strip that scrolls
+/// sideways, its end edge fading while there is more, when they don't (#898). The finished block
+/// and the block being written in both put their code in here, under the same id, so it is
+/// scrolled the same in both.
+pub fn code_body<R>(ui: &mut Ui, block: usize, wrap: bool, t: &Tokens, add: impl FnOnce(&mut Ui) -> R) -> R {
+    if wrap {
+        return add(ui);
+    }
+    let out = egui::ScrollArea::horizontal().id_salt(("code-scroll", block)).auto_shrink([false, true]).show(ui, add);
+    let (offset, content, view) = (out.state.offset().x, out.content_size.x, out.inner_rect);
+    if content - offset > view.width() + 0.5 {
+        // The end edge fades into the card: there is more of the line to scroll to.
+        let fade = 28.0_f32.min(view.width() / 4.0);
+        let rect = egui::Rect::from_min_max(egui::pos2(view.right() - fade, view.top()), view.right_bottom());
+        let clear = egui::Color32::from_rgba_unmultiplied(t.code_bg.r(), t.code_bg.g(), t.code_bg.b(), 0);
+        let mut mesh = egui::Mesh::default();
+        mesh.colored_vertex(rect.left_top(), clear);
+        mesh.colored_vertex(rect.right_top(), t.code_bg);
+        mesh.colored_vertex(rect.right_bottom(), t.code_bg);
+        mesh.colored_vertex(rect.left_bottom(), clear);
+        mesh.add_triangle(0, 1, 2);
+        mesh.add_triangle(0, 2, 3);
+        ui.painter().add(egui::Shape::mesh(mesh));
+    }
+    out.inner
 }
 
 /// A change asked for from a code block's header row (#898).
@@ -1511,6 +1570,8 @@ fn draw_block(
             Block::Code { lang, text, .. } if lang == "mermaid" => {
                 egui::Frame::new().fill(tokens.editor).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
                     ui.set_width(ui.available_width());
+                    // The code block's header row, above the diagram: Copy gives its source (#898).
+                    (code_edit, header_hit) = code_header(ui, i, "mermaid", false, text, tokens, zoom, page.is_some_and(Dir::is_rtl));
                     if let crate::diagramview::Shown::Failed(_) = crate::diagramview::show_zoomed(ui, text, tokens, zoom) {
                         ui.label(RichText::new(text).monospace().size(14.5 * zoom));
                     }
@@ -1526,15 +1587,18 @@ fn draw_block(
                     ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                         ui.set_width(ui.available_width());
                         (code_edit, header_hit) = code_header(ui, i, language, numbered, text, tokens, zoom, page.is_some_and(Dir::is_rtl));
-                        if numbered {
-                            ui.horizontal_top(|ui| {
-                                let shown = text.trim_end_matches('\n');
-                                code_numbers(ui, shown, tokens, 14.5 * zoom);
-                                ui.label(code_job(ui, language, shown, tokens, 14.5 * zoom, ui.available_width()));
-                            });
-                        } else {
-                            ui.label(code_job(ui, language, text, tokens, 14.5 * zoom, ui.available_width()));
-                        }
+                        let size = 14.5 * zoom;
+                        let wrap = code_wrap(ui.ctx());
+                        let shown = if numbered { text.trim_end_matches('\n') } else { text.as_str() };
+                        let wrap_width = code_wrap_width(ui, shown, numbered, wrap, size, ui.available_width());
+                        let job = code_job(ui, language, shown, tokens, size, wrap_width);
+                        let galley = ui.fonts_mut(|f| f.layout_job(job));
+                        ui.horizontal_top(|ui| {
+                            if numbered {
+                                code_numbers(ui, &galley, tokens, size);
+                            }
+                            code_body(ui, i, wrap, tokens, |ui| ui.label(galley.clone()));
+                        });
                     })
                 });
                 ui.add_space(4.0 * zoom);
@@ -1928,12 +1992,13 @@ mod tests {
 
     #[test]
     fn numbered_lines_have_a_bar_after_each_number() {
-        assert_eq!(super::line_numbers(3), "1 |\n2 |\n3 |");
+        let column: Vec<String> = (1..=3).map(super::line_number).collect();
+        assert_eq!(column.join("\n"), "1 |\n2 |\n3 |");
     }
 
     #[test]
     fn the_bar_follows_every_number_including_two_digit_ones() {
-        let column = super::line_numbers(12);
+        let column = (1..=12).map(super::line_number).collect::<Vec<_>>().join("\n");
         let lines: Vec<&str> = column.split('\n').collect();
         assert_eq!(lines.len(), 12);
         assert!(lines.iter().all(|l| l.ends_with(" |")), "{column}");
@@ -2530,5 +2595,24 @@ mod tests {
         let quad = [[0.0, 0.0], [50.0, 0.0], [50.0, 25.0], [0.0, 25.0]];
         let corners = box_on_screen(quad, drawn, (100, 50));
         assert_eq!(corners, [egui::pos2(10.0, 10.0), egui::pos2(110.0, 10.0), egui::pos2(110.0, 60.0), egui::pos2(10.0, 60.0)]);
+    }
+}
+
+#[cfg(test)]
+mod code_picker_tests {
+    use super::code_language_choices;
+
+    /// Issue #898: the picker's filter keeps Plain text and the listed languages that contain
+    /// what is typed, and offers the typed name itself when no listed language is it.
+    #[test]
+    fn the_language_filter_keeps_matches_and_offers_any_name() {
+        let all = code_language_choices("", "Plain text");
+        assert_eq!(all.first(), Some(&(String::new(), false)), "Plain text comes first");
+        assert!(all.iter().all(|(_, typed)| !typed), "nothing typed, nothing offered");
+        let ya: Vec<_> = code_language_choices("YA", "Plain text").into_iter().map(|(l, _)| l).collect();
+        assert_eq!(ya, ["yaml", "ya"], "matches ignore case; the typed name comes last");
+        assert_eq!(code_language_choices("json", "Plain text"), [("json".to_string(), false)], "an exact name is not offered twice");
+        assert_eq!(code_language_choices("pla", "Plain text"), [(String::new(), false), ("pla".to_string(), true)]);
+        assert!(code_language_choices("two words", "Plain text").is_empty(), "a fence name has no spaces");
     }
 }

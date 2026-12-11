@@ -1522,8 +1522,6 @@ pub struct Changed {
     pub select_object: Option<(usize, String)>,
     /// A formatting gesture owned by the focused page text widget, for the controller.
     pub mark: Option<&'static str>,
-    /// Long lines in code blocks were set to wrap (true) or scroll, a setting of this device (#898).
-    pub code_wrap: Option<bool>,
 }
 
 /// Consume before TextEdit handles Command+B/I/U as cursor movement or text deletion.
@@ -2200,6 +2198,17 @@ pub fn code_newline(text: &str, sel: (usize, usize), lang: &str) -> (String, usi
     let at = out.chars().count();
     out.extend(&chars[hi..]);
     (out, at)
+}
+
+/// What a change from a code block's header row does. Wrapping is a setting of this device,
+/// not of the page: it goes to the frame's data, where the window keeps it from (#898).
+fn code_edit_action(ui: &Ui, block: usize, edit: crate::preview::CodeEdit) -> Option<Action> {
+    if let crate::preview::CodeEdit::Wrap(on) = edit {
+        ui.data_mut(|d| d.insert_temp(crate::preview::code_wrap_id(), on));
+        ui.ctx().request_repaint();
+        return None;
+    }
+    Some(Action::CodeEdit(block, edit))
 }
 
 fn room_below(ui: &mut Ui, block: &Block, zoom: f32) {
@@ -3076,10 +3085,16 @@ pub fn show_blocks(
                 }
                 continue;
             }
-            // A diagram being edited stays drawn above its source, and follows what is typed.
-            if matches!(&block, Block::Code { lang, .. } if lang == "mermaid") {
+            // A diagram being edited stays drawn above its source, and follows what is typed. Its
+            // header row stays above it, where the finished block has it (#898).
+            let diagram = matches!(&block, Block::Code { lang, .. } if lang == "mermaid");
+            if diagram {
                 egui::Frame::new().fill(t.editor).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
                     ui.set_width(ui.available_width());
+                    let rtl = page.is_some_and(notecraft_model::Dir::is_rtl);
+                    if let (Some(edit), _) = crate::preview::code_header(ui, i, "mermaid", false, &c.text, t, zoom, rtl) {
+                        code_edit = Some(edit);
+                    }
                     crate::diagramview::show_zoomed(ui, &c.text, t, zoom);
                 });
                 ui.add_space(4.0);
@@ -3166,17 +3181,20 @@ pub fn show_blocks(
                         card.show(ui, |ui| {
                             ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                                 ui.set_width(ui.available_width());
-                                if let Some(language) = &language {
+                                if let Some(language) = language.as_ref().filter(|_| !diagram) {
                                     let rtl = page.is_some_and(notecraft_model::Dir::is_rtl);
                                     if let (Some(edit), _) = crate::preview::code_header(ui, i, language, numbered, &c.text, t, zoom, rtl) {
                                         code_edit = Some(edit);
                                     }
                                 }
                                 let at = (i, c.text.clone(), c.selection);
+                                // Long lines wrap or scroll as in the finished block (#898).
+                                let wrap_lines = crate::preview::code_wrap(ui.ctx());
+                                let code_width = crate::preview::code_wrap_width(ui, &c.text, numbered, wrap_lines, size, ui.available_width());
                                 let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap: f32| {
                                     let job = match &language {
                                         // The finished block's own layout: colours, line height, left to right.
-                                        Some(language) => crate::preview::code_job(ui, language, text.as_str(), t, size, wrap),
+                                        Some(language) => crate::preview::code_job(ui, language, text.as_str(), t, size, if wrap_lines { wrap } else { code_width }),
                                         None => {
                                             let mut job = egui::text::LayoutJob::simple(
                                                 text.as_str().to_string(),
@@ -3192,7 +3210,10 @@ pub fn show_blocks(
                                     };
                                     ui.fonts_mut(|f| f.layout_job(job))
                                 };
-                                let numbers_text = c.text.clone();
+                                let numbers = numbered.then(|| {
+                                    let job = crate::preview::code_job(ui, language.as_deref().unwrap_or_default(), &c.text, t, size, code_width);
+                                    ui.fonts_mut(|f| f.layout_job(job))
+                                });
                                 steady_blink(ui, (at.0, &at.1, at.2), |ui| {
                                     let mut buffer = GraphemeBuffer(&mut c.text);
                                     let edit = egui::TextEdit::multiline(&mut buffer)
@@ -3208,17 +3229,19 @@ pub fn show_blocks(
                                     // One row at least, not egui's four, and no taller than its lines (a widget's
                                     // least height is more than one line of code), so a short block is as tall
                                     // as when it is read.
-                                    if numbered {
-                                        // The finished block's number column, in its place (#898).
+                                    if language.is_some() {
+                                        // The finished block's number column and code strip, in their places (#898).
                                         ui.horizontal_top(|ui| {
-                                            crate::preview::code_numbers(ui, &numbers_text, t, size);
-                                            ui.spacing_mut().interact_size.y = 0.0;
-                                            edit.desired_rows(1).show(ui)
+                                            if let Some(numbers) = &numbers {
+                                                crate::preview::code_numbers(ui, numbers, t, size);
+                                            }
+                                            let visible = if wrap_lines { code_width } else { ui.available_width() };
+                                            crate::preview::code_body(ui, i, wrap_lines, t, |ui| {
+                                                ui.spacing_mut().interact_size.y = 0.0;
+                                                edit.desired_width(visible).desired_rows(1).show(ui)
+                                            })
                                         })
                                         .inner
-                                    } else if language.is_some() {
-                                        ui.spacing_mut().interact_size.y = 0.0;
-                                        edit.desired_rows(1).show(ui)
                                     } else {
                                         edit.show(ui)
                                     }
@@ -3463,7 +3486,7 @@ pub fn show_blocks(
                 }
             }
             if let Some(edit) = code_edit {
-                action = Some(Action::CodeEdit(i, edit));
+                action = code_edit_action(ui, i, edit);
             }
             if resp.changed() || code_keyed {
                 // What was typed goes into the block at once, so the page and the file
@@ -3698,7 +3721,7 @@ pub fn show_blocks(
             if let Some(done) = out.task_set {
                 action = Some(Action::SetTask(i, done));
             } else if let Some(edit) = out.code_edit.clone() {
-                action = Some(Action::CodeEdit(i, edit));
+                action = code_edit_action(ui, i, edit);
             } else if out.header_hit {
                 // The chip or Copy took the press; the caret stays where it was.
             } else if (resp.clicked() || resp.double_clicked()) && is_writable(&block) {
@@ -4675,19 +4698,17 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
         }
         Action::CodeEdit(at, edit) => {
             use notecraft_formats::markdown::{NUMBERED, code_lang};
-            match edit {
-                crate::preview::CodeEdit::Wrap(on) => changed.code_wrap = Some(on),
-                crate::preview::CodeEdit::Language(_) | crate::preview::CodeEdit::Numbered(_) => {
-                    if let Some(Block::Code { lang, .. }) = blocks.get_mut(at) {
-                        let (numbered, language) = code_lang(lang);
-                        let (numbered, language) = match edit {
-                            crate::preview::CodeEdit::Language(new) => (numbered, new),
-                            crate::preview::CodeEdit::Numbered(on) => (on, language.to_string()),
-                            crate::preview::CodeEdit::Wrap(_) => unreachable!(),
-                        };
-                        *lang = if numbered { format!("{NUMBERED}{language}") } else { language };
-                        changed.blocks = true;
-                    }
+            if let Some(Block::Code { lang, .. }) = blocks.get_mut(at) {
+                let (numbered, language) = code_lang(lang);
+                let new = match edit {
+                    crate::preview::CodeEdit::Language(new) => Some((numbered, new)),
+                    crate::preview::CodeEdit::Numbered(on) => Some((on, language.to_string())),
+                    // Kept by the window, from the frame's data (see `code_edit_action`).
+                    crate::preview::CodeEdit::Wrap(_) => None,
+                };
+                if let Some((numbered, language)) = new {
+                    *lang = if numbered { format!("{NUMBERED}{language}") } else { language };
+                    changed.blocks = true;
                 }
             }
         }

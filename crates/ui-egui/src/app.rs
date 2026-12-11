@@ -16520,9 +16520,6 @@ impl NoteCraftApp {
                             }
                             ed.origin = moved.origin;
                             ed.origin_in_canvas = Some(moved.origin - content_rect.min);
-                            if let Some(wrap) = moved.changed.code_wrap {
-                                ui.data_mut(|d| d.insert_temp(crate::preview::code_wrap_id(), wrap));
-                            }
                             if moved.changed.link.is_some() {
                                 *follow = moved.changed.link;
                             }

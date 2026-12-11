@@ -14126,10 +14126,22 @@ fn code_on_a_right_to_left_page_stays_left_to_right_when_the_caret_arrives() {
 /// changed, and returns the first picture and how far in from its card's left edge the code
 /// starts, in both pictures alike.
 fn code_block_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, lang: &str) -> (image::RgbaImage, f32) {
+    code_before_and_after(theme, dir, lang, "{\"name\": \"NoteCraft\", \"pages\": 12, \"open\": true}", false)
+}
+
+/// A long line of JSON, longer than the page is wide.
+fn long_code_line() -> String {
+    let fields: Vec<String> = (0..24).map(|n| format!("\"field{n}\": {n}")).collect();
+    format!("{{{}}}", fields.join(", "))
+}
+
+/// Draws the code block ```{lang} with `code`, then the same with the caret at its start, and
+/// checks that only the caret changed. With `wrap`, long lines are first set to wrap from the
+/// block's picker.
+fn code_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, lang: &str, code: &str, wrap: bool) -> (image::RgbaImage, f32) {
     let (_t, app, s) = sample_app("ui-code-pixels");
     let file = s.md_page.join("index.md");
     let md = std::fs::read_to_string(&file).expect("page");
-    let code = "{\"name\": \"NoteCraft\", \"pages\": 12, \"open\": true}";
     std::fs::write(&file, format!("{md}\n```{lang}\n{code}\n```\n\nThe line under the code.\n")).expect("write");
     if let Some(dir) = dir {
         notecraft_store::page::set_direction(&s.md_page, Some(dir)).expect("page direction");
@@ -14138,9 +14150,35 @@ fn code_block_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, 
     app.open_path(&s.md_page.to_string_lossy());
     let mut h = sized_harness(app, theme, egui::vec2(1600.0, 2400.0));
     settle(&mut h);
+    if wrap {
+        let language = lang.trim_start_matches("123|");
+        h.get_by_label(&format!("Language: {language}, change language")).click();
+        settle(&mut h);
+        h.get_by_label("Wrap long lines").click();
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("close the picker");
+        settle(&mut h);
+        let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+        assert_eq!(v.pointer("/codeWrap"), Some(&json!(true)), "the setting is kept");
+    }
     let page = h.state().page_rect().expect("page");
     let words = h.query_all_by_label(code).next().expect("the code is on the page").rect();
-    assert!(page.contains_rect(words.expand(12.0)), "the whole card is in view: {words:?} in {page:?}");
+    // A long line that scrolls runs on past the page's edge, out of sight; its card is in view.
+    assert!(
+        page.y_range().contains(words.top() - 12.0) && page.y_range().contains(words.bottom() + 12.0) && page.contains(words.left_top()),
+        "the whole card is in view: {words:?} in {page:?}"
+    );
+    let row = 24.0;
+    if code.len() > 200 {
+        if wrap {
+            assert!(words.height() > 2.0 * row, "the long line wraps: {words:?}");
+            if lang.starts_with("123|") {
+                assert!(h.query_all_by_label_contains("\u{21aa}").next().is_some(), "the rest of a wrapped line is marked \u{21aa}");
+            }
+        } else {
+            assert!(words.height() < row, "the long line stays one line, and scrolls: {words:?}");
+        }
+    }
     // The strip of the page the card is in, its edge and corners included.
     let strip = egui::Rect::from_x_y_ranges(page.x_range(), words.top() - 12.0..=words.bottom() + 12.0);
     let crop = |h: &mut Harness<'_, NoteCraftApp>| {
@@ -14155,7 +14193,7 @@ fn code_block_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, 
     let under = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label("The line under the code.").next().expect("the line under the code").rect();
     let under_before = under(&h);
     let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
-    ask(&mut h, "ui.caret", json!({"block": blocks - 2})).expect("caret");
+    ask(&mut h, "ui.caret", json!({"block": blocks - 2, "at": 0})).expect("caret");
     // Until the page is still, not a fixed number of frames: on a busy machine the block being
     // written in may take a few more to be laid out.
     settle(&mut h);
@@ -14231,6 +14269,19 @@ fn tab_and_shift_tab_indent_a_line_of_code() {
     assert_eq!(caret_now(&mut h), (Some(code as u64), "fn main() {\nlet x = 1;\n}".to_string()), "Shift+Tab takes it off");
 }
 
+/// Issue #898: undo takes back an indent as one step, not one space at a time.
+#[test]
+fn undo_takes_back_an_indent_in_one_step() {
+    let (_t, mut h, _) = caret_in_code("ui-code-tab-undo", "rust", "fn main() {\nlet x = 1;\n}", "fn main() {\nlet".chars().count());
+    let body = |h: &Harness<'_, NoteCraftApp>| h.state().body().unwrap_or_default().to_string();
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert!(body(&h).contains("```rust\nfn main() {\n    let x = 1;\n}\n```"), "indented: {}", body(&h));
+    ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
+    settle(&mut h);
+    assert!(body(&h).contains("```rust\nfn main() {\nlet x = 1;\n}\n```"), "one undo takes the whole indent back: {}", body(&h));
+}
+
 /// Issue #898: Enter in code keeps the line's indent, one step deeper after an opening bracket.
 #[test]
 fn enter_in_code_keeps_the_indent() {
@@ -14268,6 +14319,44 @@ fn ctrl_enter_leaves_a_code_block_for_a_new_line_below() {
 #[test]
 fn numbered_code_draws_the_same_pixels_when_the_caret_arrives() {
     code_block_before_and_after(LIGHT, None, "123|json");
+}
+
+/// Issue #898: a line longer than the page scrolls, by default, on one line, and the block
+/// draws the same pixels when the caret arrives.
+#[test]
+fn a_long_line_of_code_scrolls_and_looks_the_same_when_the_caret_arrives() {
+    code_before_and_after(LIGHT, None, "123|json", &long_code_line(), false);
+}
+
+/// Issue #898: with Wrap long lines on, the rest of a long line goes on under it, marked
+/// \u{21aa} in the number column, the same when the caret arrives.
+#[test]
+fn wrapped_code_looks_the_same_when_the_caret_arrives() {
+    code_before_and_after(LIGHT, None, "123|json", &long_code_line(), true);
+    code_before_and_after(DARK, None, "json", &long_code_line(), true);
+}
+
+/// Issue #898: a Mermaid block keeps its diagram, with the header row above it, in the same
+/// place when the caret arrives; its Copy copies the diagram's source.
+#[test]
+fn a_mermaid_block_has_its_header_above_the_diagram() {
+    let source = "flowchart TD\n  A[Start] --> B[Keep it]";
+    let (_t, mut h, _file) = page_with_code("ui-code-mermaid-header", "mermaid", source, None);
+    // The sample page has a diagram of its own; this block is the last on the page.
+    let chip = h.query_all_by_label("Language: mermaid, change language").last().expect("the chip").rect();
+    let board = MemoryBoard::new();
+    h.query_all_by_label("Copy the code").last().expect("Copy").click();
+    for _ in 0..3 {
+        pump(&mut h);
+        forward_copies(&mut h, &board);
+    }
+    assert_eq!(board.read_text(), source, "Copy gives the diagram's source");
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+    ask(&mut h, "ui.caret", json!({"block": blocks - 1, "at": 0})).expect("caret");
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Language: mermaid, change language").count(), 2, "one header for each diagram while it is written in");
+    let after = h.query_all_by_label("Language: mermaid, change language").last().expect("the chip").rect();
+    assert!((after.min - chip.min).length() < 0.5, "the header stays above the diagram: {chip:?} then {after:?}");
 }
 
 /// Issue #898: Down on the last line of a code block at the end of the page goes on to a new
@@ -14408,7 +14497,7 @@ fn the_language_chip_works_while_writing_code() {
 #[test]
 fn copy_says_copied_with_a_tick() {
     let (_t, mut h, _file) = page_with_code("ui-code-copied", "json", "{}", None);
-    h.get_by_label("Copy the code").click();
+    h.query_all_by_label("Copy the code").last().expect("Copy").click();
     settle(&mut h);
     assert_eq!(h.query_all_by_label("\u{2713} Copied").count(), 1, "the button says it copied");
 }
@@ -14420,7 +14509,8 @@ fn the_code_header_follows_a_right_to_left_page() {
     for dir in [None, Some(notecraft_model::Dir::Rtl)] {
         let (_t, h, _file) = page_with_code("ui-code-header-rtl", "json", "{}", dir);
         let chip = h.get_by_label("Language: json, change language").rect();
-        let copy = h.get_by_label("Copy the code").rect();
+        // The sample page's own diagram has a Copy too; this block's is the last.
+        let copy = h.query_all_by_label("Copy the code").last().expect("Copy").rect();
         assert_eq!(chip.center().x > copy.center().x, dir.is_some(), "{dir:?}: chip {chip:?}, copy {copy:?}");
     }
 }
@@ -14534,10 +14624,11 @@ fn a_code_block_copies_its_code_with_its_own_button() {
     app.open_path(&s.md_page.to_string_lossy());
     let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
     settle(&mut h);
-    // Named for what it copies, so it is not taken for the ribbon's Copy.
-    assert_eq!(h.query_all_by_label("Copy the code").count(), 1, "one Copy button, for the one code block");
+    // Named for what it copies, so it is not taken for the ribbon's Copy. The sample page's
+    // diagram has its own since #898; this block's is the last.
+    assert_eq!(h.query_all_by_label("Copy the code").count(), 2, "one Copy button for the code block, one for the diagram");
     let board = MemoryBoard::new();
-    h.get_by_label("Copy the code").click();
+    h.query_all_by_label("Copy the code").last().expect("Copy").click();
     for _ in 0..3 {
         pump(&mut h);
         forward_copies(&mut h, &board);
@@ -14549,7 +14640,7 @@ fn a_code_block_copies_its_code_with_its_own_button() {
     for _ in 0..4 {
         pump(&mut h);
     }
-    assert_eq!(h.query_all_by_label("Copy the code").count(), 1, "the same row while it is written in");
+    assert_eq!(h.query_all_by_label("Copy the code").count(), 2, "the same row while it is written in");
     let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
     assert!(file.contains("```rust\nfn main() {"), "the page is saved as it was: {file}");
 }
