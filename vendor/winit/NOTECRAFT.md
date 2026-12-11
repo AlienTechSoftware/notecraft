@@ -17,7 +17,11 @@ Two changes in the Wayland backend:
   pressure (NoteCraft #8). The pen's barrel buttons are mouse buttons, the
   lower one the middle and the upper one the right: a client that binds the
   tablet protocol gets them as tool buttons, and without this they did
-  nothing, where every other program had a right click.
+  nothing, where every other program had a right click. The eraser end of a
+  pen is a tool of type `eraser`: its touches have bit 41 (`ERASER_TOUCH_BIT`)
+  set in their id, because winit 0.30's `Touch` has no field for the tool.
+  egui-winit passes the id on unchanged, and NoteCraft reads the bit in
+  `crates/ui-egui/src/stylus.rs`.
 
 Three changes are in the Android backend:
 

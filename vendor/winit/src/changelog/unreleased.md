@@ -48,4 +48,5 @@ changelog entry.
 - On Wayland, report pen tablets (`zwp_tablet_manager_v2`): the tip as a
   `WindowEvent::Touch` with its pressure as the force, hovering as cursor
   moves, and the barrel buttons as `WindowEvent::MouseInput` (the lower one
-  `Middle`, the upper one `Right`).
+  `Middle`, the upper one `Right`). A touch made with the eraser end of a pen
+  has bit 41 set in its `Touch::id`.
