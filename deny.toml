@@ -64,9 +64,10 @@ allow = ["CDLA-Permissive-2.0"]
 crate = "webpki-roots"
 allow = ["CDLA-Permissive-2.0"]
 
-# PENDING OWNER DECISION. MPL-2.0 is file-level copyleft. Both crates are used unmodified.
-# onenote_parser is the core of OneNote import (crates/import). spellbook is the spelling
-# engine (crates/proofing). Remove these entries only if the owner rejects MPL-2.0 for them.
+# Approved by the owner (2026-12-11). MPL-2.0 is file-level copyleft. Both crates are used
+# unmodified and are not vendored or patched. onenote_parser is the core of OneNote import
+# (crates/import). spellbook is the spelling engine (crates/proofing). Same precedent as AniCraft's
+# symphonia exception. Removal condition: a replacement crate with a permissive licence.
 [[licenses.exceptions]]
 crate = "onenote_parser"
 allow = ["MPL-2.0"]
