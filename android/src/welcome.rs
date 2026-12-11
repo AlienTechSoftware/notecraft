@@ -82,8 +82,17 @@ fn unpack(archive: impl Read + Seek, into: &Path) -> io::Result<()> {
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).map_err(io::Error::other)?;
         let Some(relative) = entry.enclosed_name() else {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, format!("unsafe name in the Welcome notebook asset: {}", entry.name())));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("unsafe name in the Welcome notebook asset: {}", entry.name().unwrap_or_default()),
+            ));
         };
+        if entry.is_symlink() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("a symlink in the Welcome notebook asset is refused: {}", entry.name().unwrap_or_default()),
+            ));
+        }
         let target = into.join(relative);
         if entry.is_dir() {
             fs::create_dir_all(&target)?;
@@ -218,6 +227,27 @@ mod tests {
         assert!(refresh(Cursor::new(bad), &payload, "1").is_err());
         assert!(!t.path().join("demo").join("escaped.txt").exists());
         assert!(!t.path().join("escaped.txt").exists());
+        assert!(!payload.exists());
+    }
+
+    #[test]
+    fn a_symlink_entry_is_refused_and_writes_nothing() {
+        let t = TempDir::new("android-welcome-symlink");
+        let payload = t.path().join("demo").join(NOTEBOOK_NAME);
+        let outside = t.path().join("outside");
+        std::fs::create_dir_all(&outside).expect("outside folder");
+        let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        zip.add_symlink("html/link", outside.to_string_lossy(), zip::write::SimpleFileOptions::default()).expect("symlink");
+        zip.start_file("html/link/escaped.txt", zip::write::SimpleFileOptions::default()).expect("file");
+        zip.write_all(b"outside").expect("write");
+        let bad = zip.finish().expect("finish").into_inner();
+
+        let err = match refresh(Cursor::new(bad), &payload, "1") {
+            Ok(_) => panic!("a symlink entry must be refused"),
+            Err(e) => e,
+        };
+        assert!(err.to_string().contains("symlink"), "refused for the symlink, not by accident: {err}");
+        assert!(!outside.join("escaped.txt").exists());
         assert!(!payload.exists());
     }
 }
