@@ -196,6 +196,71 @@ pub fn class_colour(class: Class, t: &Tokens) -> Color32 {
     }
 }
 
+/// The colour `class` is drawn in inside a page's code block (#898). It starts from the code
+/// view's colour for it and, where that is under WCAG AA (4.5:1) on the code background, is
+/// darkened toward black in a light theme or lightened toward white in a dark one until it
+/// passes, so it keeps its hue.
+pub fn code_colour(class: Class, t: &Tokens) -> Color32 {
+    readable_on(class_colour(class, t), t.code_bg)
+}
+
+/// The colour of a page's code that is not coloured by its class.
+pub fn code_text(t: &Tokens) -> Color32 {
+    readable_on(t.text, t.code_bg)
+}
+
+/// `c`, moved toward black or white, whichever stands out more on `bg`, just far enough to be read
+/// on `bg` at 4.5:1.
+fn readable_on(c: Color32, bg: Color32) -> Color32 {
+    use crate::theme::contrast;
+    let toward = if contrast(Color32::BLACK, bg) >= contrast(Color32::WHITE, bg) { Color32::BLACK } else { Color32::WHITE };
+    (0..=50).map(|step| mix(c, toward, step as f32 / 50.0)).find(|m| contrast(*m, bg) >= 4.5).unwrap_or(toward)
+}
+
+/// The layout of a page's code block, `lang` being its fence's language (a numbered block's
+/// `123|` prefix included): coloured by the language when the highlighter knows it, in the one
+/// code colour when not. The finished block (preview.rs) and the one being written in
+/// (pageedit.rs) are both laid out by this, so the colours do not change when the caret arrives.
+pub fn code_block_job(text: &str, lang: &str, t: &Tokens, font: egui::FontId, wrap: f32) -> LayoutJob {
+    let language = notecraft_formats::markdown::code_lang(lang).1;
+    let spans = Lang::named(language).map(|l| highlight::spans(l, text)).unwrap_or_default();
+    let mut job = colour_job_by(text, &spans, &[], None, t, font.clone(), code_text(t), wrap, &|c| code_colour(c, t));
+    if job.sections.is_empty() {
+        // An empty block still has its one line, in the code font.
+        job.append("", 0.0, TextFormat::simple(font, code_text(t)));
+    }
+    // As the text field lays out what is typed, so the finished block keeps the same lines.
+    job.keep_trailing_whitespace = true;
+    job
+}
+
+/// A page's code block laid out for `ui`: [`code_block_job`] with the line height a text field
+/// gives each line (the font's row and the style's extra line spacing). The finished block and
+/// the one being written in are both drawn from this, so their lines are the same height.
+pub fn code_block_galley(
+    ui: &Ui,
+    text: &str,
+    lang: &str,
+    t: &Tokens,
+    font: egui::FontId,
+    wrap: f32,
+    halign: egui::Align,
+) -> std::sync::Arc<egui::Galley> {
+    let line_height = ui.fonts_mut(|f| f.row_height(&font)) + ui.spacing().extra_text_line_spacing;
+    let mut job = code_block_job(text, lang, t, font, wrap);
+    for section in &mut job.sections {
+        section.format.line_height = Some(line_height);
+    }
+    job.halign = halign;
+    ui.fonts_mut(|f| f.layout_job(job))
+}
+
+/// The card a page's code block is drawn in: the code background, a hairline edge a little toward
+/// the text colour, and round corners. The finished block and the one being written in use it.
+pub fn code_card(t: &Tokens) -> egui::Frame {
+    egui::Frame::new().fill(t.code_bg).stroke(egui::Stroke::new(1.0, mix(t.code_bg, t.text, 0.10))).corner_radius(10.0).inner_margin(8.0)
+}
+
 /// The background of every match, and of the one the bar is on.
 pub fn match_colours(t: &Tokens) -> (Color32, Color32) {
     (t.row_selected, mix(t.row_selected, t.accent, 0.15))
@@ -240,6 +305,22 @@ pub fn colour_job(
     base: Color32,
     wrap: f32,
 ) -> LayoutJob {
+    colour_job_by(text, spans, matches, current, t, font, base, wrap, &|c| class_colour(c, t))
+}
+
+/// [`colour_job`], with each class drawn in the colour `colour` gives it.
+#[allow(clippy::too_many_arguments)]
+fn colour_job_by(
+    text: &str,
+    spans: &[Span],
+    matches: &[(usize, usize)],
+    current: Option<usize>,
+    t: &Tokens,
+    font: egui::FontId,
+    base: Color32,
+    wrap: f32,
+    colour: &dyn Fn(Class) -> Color32,
+) -> LayoutJob {
     let mut job = LayoutJob::default();
     job.wrap.max_width = wrap;
     let found = byte_ranges(text, matches);
@@ -267,7 +348,7 @@ pub fn colour_job(
             mi += 1;
         }
         let hit = found.get(mi).filter(|r| r.0 <= a && a < r.1).map(|_| mi);
-        let mut f = TextFormat::simple(font.clone(), class.map_or(base, |c| class_colour(c, t)));
+        let mut f = TextFormat::simple(font.clone(), class.map_or(base, colour));
         f.italics = class == Some(Class::Comment);
         if let Some(k) = hit {
             let this = Some(k) == current;
@@ -1118,6 +1199,69 @@ fn row(ui: &mut Ui, entry: &Entry, picked: bool, t: &Tokens, action: &mut Option
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const CLASSES: [Class; 12] = [
+        Class::Tag,
+        Class::Keyword,
+        Class::Heading,
+        Class::Attr,
+        Class::Code,
+        Class::Str,
+        Class::Number,
+        Class::Emphasis,
+        Class::Link,
+        Class::Comment,
+        Class::Punct,
+        Class::Meta,
+    ];
+
+    /// Issue #898: every colour code is drawn in on a page meets WCAG AA (4.5:1) on the code
+    /// background, in light and dark and every accent, and keeps the hue it starts from.
+    #[test]
+    fn code_colours_are_readable_on_the_code_background_in_every_theme() {
+        for theme in crate::theme::Theme::all() {
+            let t = theme.tokens();
+            for class in CLASSES {
+                let c = code_colour(class, &t);
+                let k = crate::theme::contrast(c, t.code_bg);
+                assert!(k >= 4.5, "{} {class:?}: {k:.2} on the code background", theme.label());
+                let start = class_colour(class, &t);
+                if crate::theme::contrast(start, t.code_bg) >= 4.5 {
+                    assert_eq!(c, start, "{} {class:?}: a colour that already passes is kept", theme.label());
+                }
+            }
+            assert!(crate::theme::contrast(code_text(&t), t.code_bg) >= 4.5, "{}: plain code text", theme.label());
+        }
+    }
+
+    /// Issue #898: a page's code block is coloured by its language, the same way in the finished
+    /// block and in the one being written in, from this one job. A language the highlighter does
+    /// not know stays in the one text colour.
+    #[test]
+    fn a_code_block_is_coloured_by_its_language() {
+        let t = crate::theme::Theme::all()[0].tokens();
+        let font = egui::FontId::monospace(14.5);
+        let colours = |job: &LayoutJob| {
+            let mut c: Vec<Color32> = job.sections.iter().map(|s| s.format.color).collect();
+            c.sort_by_key(|c| c.to_array());
+            c.dedup();
+            c
+        };
+        let text = "{\"name\": \"NoteCraft\", \"pages\": 12, \"open\": true}";
+        let json = code_block_job(text, "json", &t, font.clone(), f32::INFINITY);
+        assert_eq!(json.text, text, "the text is the block's own");
+        let got = colours(&json);
+        for class in [Class::Attr, Class::Str, Class::Number, Class::Keyword, Class::Punct] {
+            assert!(got.contains(&code_colour(class, &t)), "JSON {class:?} is in its colour: {got:?}");
+        }
+        assert!(json.sections.iter().all(|s| s.format.font_id == font), "all of it in the code font");
+        // The `123|` prefix of a numbered block names the same language.
+        assert_eq!(colours(&code_block_job(text, "123|json", &t, font.clone(), f32::INFINITY)), got);
+        for lang in ["", "rust", "text"] {
+            assert_eq!(colours(&code_block_job("fn main() {}", lang, &t, font.clone(), f32::INFINITY)), vec![code_text(&t)], "{lang:?} stays plain");
+        }
+        assert_eq!(code_block_job(text, "json", &t, font, 300.0).wrap.max_width, 300.0);
+    }
 
     /// Issue #125: the text of a Word document with a character across the shown limit is
     /// cut before that character and said to be cut, rather than panicking.

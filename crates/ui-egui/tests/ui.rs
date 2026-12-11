@@ -14054,6 +14054,73 @@ fn a_code_block_looks_the_same_when_the_caret_arrives() {
     assert!((before.top() - after.top()).abs() < 1.5, "and down: {before:?} then {after:?}");
 }
 
+/// Issue #898: a page's code block is coloured by its language, and the block with the caret in
+/// it draws the very same pixels as the finished one: the card, its edge and every colour. Only
+/// the caret, a column a few pixels wide, may differ (the rule from #846). Light and dark.
+#[test]
+fn a_code_block_is_coloured_and_draws_the_same_pixels_when_the_caret_arrives() {
+    use notecraft_ui_egui::codeview::code_colour;
+    use notecraft_ui_egui::highlight::Class;
+    for theme in [LIGHT, DARK] {
+        let (_t, app, s) = sample_app("ui-code-pixels");
+        let file = s.md_page.join("index.md");
+        let md = std::fs::read_to_string(&file).expect("page");
+        let code = "{\"name\": \"NoteCraft\", \"pages\": 12, \"open\": true}";
+        std::fs::write(&file, format!("{md}\n```json\n{code}\n```\n")).expect("write");
+        let mut app = app;
+        app.open_path(&s.md_page.to_string_lossy());
+        let mut h = sized_harness(app, theme, egui::vec2(1600.0, 1400.0));
+        settle(&mut h);
+        let words = |h: &Harness<'_, NoteCraftApp>| -> egui::Rect {
+            let n = h.query_all_by_label(code).next().or_else(|| h.query_all_by_value(code).next());
+            n.expect("the code is on the page").rect()
+        };
+        // The card round the words, with its edge: a margin of 12 points on every side.
+        let card = words(&h).expand(12.0);
+        let crop = |h: &mut Harness<'_, NoteCraftApp>| {
+            let scale = h.ctx.pixels_per_point();
+            let image = support::gui::render(h).expect("render");
+            let (x, y) = ((card.min.x * scale).round() as u32, (card.min.y * scale).round() as u32);
+            let (w, hh) = ((card.width() * scale).round() as u32, (card.height() * scale).round() as u32);
+            image::imageops::crop_imm(&image, x, y, w, hh).to_image()
+        };
+        let before = crop(&mut h);
+        let t = theme.tokens();
+        let near = |image: &image::RgbaImage, c: egui::Color32| {
+            image.pixels().map(|p| (0..3).map(|i| (i32::from(p[i]) - i32::from(c[i])).abs()).sum::<i32>()).min().unwrap_or(i32::MAX)
+        };
+        for class in [Class::Attr, Class::Str, Class::Number, Class::Keyword] {
+            let d = near(&before, code_colour(class, &t));
+            assert!(d <= 36, "{}: {class:?} is drawn in its colour (nearest pixel off by {d})", theme.label());
+        }
+        let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+        ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret");
+        for _ in 0..4 {
+            pump(&mut h);
+        }
+        assert!(h.query_all_by_value(code).next().is_some(), "{}: the caret is in the code", theme.label());
+        let after = crop(&mut h);
+        assert_eq!(before.dimensions(), after.dimensions());
+        before.save(format!("C:/Users/kaust/AppData/Local/Temp/claude/s/380981597206/scratchpad/898/before-{}.png", theme.label())).ok();
+        let changed: Vec<u32> = before
+            .enumerate_pixels()
+            .filter(|(x, y, p)| {
+                let q = after.get_pixel(*x, *y);
+                (0..3).any(|i| (i32::from(p[i]) - i32::from(q[i])).abs() > 24)
+            })
+            .map(|(x, _, _)| x)
+            .collect();
+        let (lo, hi) = (changed.iter().min().copied().unwrap_or(0), changed.iter().max().copied().unwrap_or(0));
+        let scale = h.ctx.pixels_per_point();
+        assert!(
+            changed.is_empty() || (hi - lo) as f32 <= 4.0 * scale,
+            "{}: only the caret changes, but {} pixels across x {lo}..{hi} did",
+            theme.label(),
+            changed.len()
+        );
+    }
+}
+
 /// Numbered code shows its line numbers on the page and none while it is being written in.
 #[test]
 fn numbered_code_shows_its_numbers_in_view_and_hides_them_in_edit() {

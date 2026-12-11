@@ -3021,11 +3021,18 @@ pub fn show_blocks(
                     let out = if multiline {
                         // The same box the finished block is drawn in (preview.rs), so the block does not
                         // change its look when the caret arrives in it.
-                        egui::Frame::new()
-                            .fill(t.code_bg)
-                            .corner_radius(6.0)
-                            .inner_margin(8.0)
-                            .show(ui, |ui| {
+                        let code_lang = match &block {
+                            Block::Code { lang, .. } => Some(lang.clone()),
+                            _ => None,
+                        };
+                        let card = if code_lang.is_some() {
+                            crate::codeview::code_card(t)
+                        } else {
+                            egui::Frame::new().fill(t.code_bg).corner_radius(6.0).inner_margin(8.0)
+                        };
+                        // Top to bottom, the language over the code, as in the finished block: in the
+                        // row's own layout the language would sit beside the code and push it along.
+                        card.show(ui, |ui| ui.vertical(|ui| {
                                 ui.set_width(ui.available_width());
                                 if let Block::Code { lang, .. } = &block
                                     && !notecraft_formats::markdown::code_lang(lang).1.is_empty()
@@ -3033,16 +3040,26 @@ pub fn show_blocks(
                                     ui.label(egui::RichText::new(notecraft_formats::markdown::code_lang(lang).1).size(12.0 * zoom).color(t.muted));
                                 }
                                 let at = (i, c.text.clone(), c.selection);
+                                // Code is coloured by its language with the finished block's own layout (#898).
+                                let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap: f32| {
+                                    let lang = code_lang.as_deref().unwrap_or_default();
+                                    crate::codeview::code_block_galley(ui, text.as_str(), lang, t, egui::FontId::monospace(size), wrap, align)
+                                };
                                 steady_blink(ui, (at.0, &at.1, at.2), |ui| {
-                                    egui::TextEdit::multiline(&mut GraphemeBuffer(&mut c.text))
+                                    let mut buffer = GraphemeBuffer(&mut c.text);
+                                    let edit = egui::TextEdit::multiline(&mut buffer)
                                         .id(id)
                                         .frame(egui::Frame::NONE)
                                         .desired_width(ui.available_width())
                                         .horizontal_align(align)
-                                        .font(egui::FontId::monospace(size))
-                                        .show(ui)
+                                        .font(egui::FontId::monospace(size));
+                                    // One row at least, not egui's four, and no taller than its lines (a widget's
+                                    // least height is more than one line of code), so a short block is as tall
+                                    // as when it is read.
+                                    if code_lang.is_some() {
+                                        ui.spacing_mut().interact_size.y = 0.0; edit.desired_rows(1).layouter(&mut layouter).show(ui) } else { edit.show(ui) }
                                 })
-                            })
+                            }).inner)
                             .inner
                     } else {
                         if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id)

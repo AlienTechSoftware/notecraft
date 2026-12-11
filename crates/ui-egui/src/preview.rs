@@ -1232,21 +1232,29 @@ fn draw_block(
             }
             Block::Code { lang, text, .. } => {
                 let (numbered, language) = notecraft_formats::markdown::code_lang(lang);
-                egui::Frame::new().fill(tokens.code_bg).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
+                // The same card and colours as the block being written in (pageedit.rs), so the
+                // block does not change its look when the caret arrives in it (#846, #898).
+                crate::codeview::code_card(tokens).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     if !language.is_empty() {
                         ui.label(RichText::new(language).size(12.0 * zoom).color(tokens.muted));
                     }
+                    let font = egui::FontId::monospace(14.5 * zoom);
+                    let code = |ui: &mut egui::Ui, text: &str| {
+                        let galley =
+                            crate::codeview::code_block_galley(ui, text, lang, tokens, font.clone(), ui.available_width(), egui::Align::LEFT);
+                        ui.label(galley);
+                    };
                     if numbered {
                         // Numbers are for reading: the block being written in shows none (pageedit.rs).
                         let lines = text.trim_end_matches('\n').split('\n').count();
                         let numbers = line_numbers(lines);
                         ui.horizontal_top(|ui| {
                             ui.label(RichText::new(numbers).monospace().size(14.5 * zoom).color(tokens.muted));
-                            ui.label(RichText::new(text.trim_end_matches('\n')).monospace().size(14.5 * zoom));
+                            code(ui, text.trim_end_matches('\n'));
                         });
                     } else {
-                        ui.label(RichText::new(text).monospace().size(14.5 * zoom));
+                        code(ui, text);
                     }
                 });
                 ui.add_space(4.0 * zoom);
