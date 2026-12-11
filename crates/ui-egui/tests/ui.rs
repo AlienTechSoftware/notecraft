@@ -1721,6 +1721,29 @@ fn a_right_to_left_line_keeps_its_colour_and_the_lines_below_stay_put_when_the_c
     caret_arrives_without_a_change(["ملاحظات اجتماع اليوم", "يجب أن ننهي هذا العمل قبل الجمعة", "حالة المشروع على المسار", "الخطوات التالية"]);
 }
 
+/// Review of #866: a right-to-left list item leaves no room of its own below it when finished,
+/// so the line under it stays where it was when the caret arrives in the item.
+#[test]
+fn the_line_under_a_right_to_left_list_item_stays_put_when_the_caret_arrives() {
+    let (first, second, below) = (
+        "\u{628}\u{646}\u{62f} \u{623}\u{648}\u{644}",
+        "\u{628}\u{646}\u{62f} \u{62b}\u{627}\u{646}",
+        "\u{641}\u{642}\u{631}\u{629} \u{628}\u{639}\u{62f} \u{627}\u{644}\u{642}\u{627}\u{626}\u{645}\u{629}",
+    );
+    let (_t, mut app, s) = sample_app("ui-caret-rtl-item-846");
+    std::fs::write(s.md_page.join("index.md"), format!("# Items\n\n- {first}\n- {second}\n\n{below}\n")).expect("the page");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    let finished = h.get_by_label_contains(below).rect();
+    ask(&mut h, "ui.caret", json!({"block": 2})).expect("caret");
+    settle(&mut h);
+    let caret = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(caret.pointer("/page/caret/text").and_then(Value::as_str), Some(second), "the caret is in the second item");
+    let editing = h.get_by_label_contains(below).rect();
+    assert!((editing.min.y - finished.min.y).abs() < 0.5, "the line under the item does not move: {finished:?} then {editing:?}");
+}
+
 fn caret_arrives_without_a_change(lines: [&str; 4]) {
     let (_t, mut app, s) = sample_app("ui-caret-line-846");
     app.open_path(&s.md_page.to_string_lossy());

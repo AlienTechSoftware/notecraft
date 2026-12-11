@@ -2970,7 +2970,11 @@ pub fn show_blocks(
                 // A finished block is drawn in a scope, which leaves the item spacing after its
                 // words inside it as well as after it; the row here leaves it once, so it is left
                 // again and the lines below do not move up when the caret arrives (issue #846).
-                ui.add_space(ui.spacing().item_spacing.y);
+                // A finished list item ends with its row, so nothing is left inside it and the gap
+                // is not added again: the line under it stays put too.
+                if !matches!(block, Block::Item { .. }) {
+                    ui.add_space(ui.spacing().item_spacing.y);
+                }
                 note_stamp(ui, blocks, i, top);
                 frame_block(ui, top, outlined, t, zoom);
                 room_below(ui, &block, zoom);
