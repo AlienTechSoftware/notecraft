@@ -22827,6 +22827,12 @@ fn proofing_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
     (t, app.with_dictionary_folders(vec![dicts], Some("en-US")), s)
 }
 
+fn pt_br_proofing_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
+    let (t, app, s) = sample_app(label);
+    let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/dictionaries");
+    (t, app.with_dictionary_folders(vec![dicts], Some("pt-BR")), s)
+}
+
 fn misspelt(h: &mut Harness<'_, NoteCraftApp>) -> Vec<String> {
     look_at(h)["proofing"]["spelling"]["words"]
         .as_array()
@@ -22937,6 +22943,29 @@ fn the_page_menu_offers_corrections_for_a_word_spelt_wrong() {
     h.query_all_by_label("the").last().expect("the menu's row").click();
     settle(&mut h);
     assert!(h.state().body().unwrap_or_default().starts_with("the cat sat."), "{:?}", h.state().body());
+}
+
+#[test]
+fn the_page_menu_replaces_a_joined_brazilian_portuguese_word_as_a_whole() {
+    use egui_kittest::kittest::NodeT as _;
+
+    let (_t, mut app, s) = pt_br_proofing_app("ui-spelling-menu-pt-br");
+    app.set_proofing_language("pt-BR");
+    notecraft_store::page::save_body(&s.md_page, "amr-lo.\n").expect("fixture");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "F7"})).expect("F7");
+    settle(&mut h);
+    assert_eq!(misspelt(&mut h), ["amr-lo"]);
+    ask(&mut h, "ui.caret", json!({"block": 0, "at": 1})).expect("caret in the joined word");
+    settle(&mut h);
+    h.key_press(egui::Key::Menu);
+    settle(&mut h);
+    let menu = h.get_by_label("This page").parent().expect("the page menu");
+    menu.get_by_label("amá-lo").click();
+    settle(&mut h);
+    assert_eq!(h.state().body().unwrap_or_default(), "amá-lo.\n");
 }
 
 /// Issue #276: Review > Language lists the languages this computer has a dictionary for, with
