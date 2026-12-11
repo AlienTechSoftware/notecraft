@@ -14226,21 +14226,29 @@ fn a_code_block_looks_the_same_when_the_caret_arrives() {
 
 /// Issue #898: a page's code block is coloured by its language, and the block with the caret in
 /// it draws the very same pixels as the finished one: the card, its edge and every colour. Only
-/// the caret, a column a few pixels wide, may differ (the rule from #846). Light and dark.
+/// the caret, a column a few pixels wide, may differ (the rule from #846). Light theme.
 #[test]
-fn a_code_block_is_coloured_and_draws_the_same_pixels_when_the_caret_arrives() {
+fn a_code_block_is_coloured_and_draws_the_same_pixels_when_the_caret_arrives_light() {
+    coloured_and_steady(LIGHT);
+}
+
+/// The same in the dark theme.
+#[test]
+fn a_code_block_is_coloured_and_draws_the_same_pixels_when_the_caret_arrives_dark() {
+    coloured_and_steady(DARK);
+}
+
+fn coloured_and_steady(theme: Theme) {
     use notecraft_ui_egui::codeview::code_colour;
     use notecraft_ui_egui::highlight::Class;
-    for theme in [LIGHT, DARK] {
-        let (before, _) = code_block_before_and_after(theme, None, "json");
-        let t = theme.tokens();
-        let near = |image: &image::RgbaImage, c: egui::Color32| {
-            image.pixels().map(|p| (0..3).map(|i| (i32::from(p[i]) - i32::from(c[i])).abs()).sum::<i32>()).min().unwrap_or(i32::MAX)
-        };
-        for class in [Class::Attr, Class::Str, Class::Number, Class::Keyword] {
-            let d = near(&before, code_colour(class, &t));
-            assert!(d <= 36, "{}: {class:?} is drawn in its colour (nearest pixel off by {d})", theme.label());
-        }
+    let (before, _) = code_block_before_and_after(theme, None, "json");
+    let t = theme.tokens();
+    let near = |image: &image::RgbaImage, c: egui::Color32| {
+        image.pixels().map(|p| (0..3).map(|i| (i32::from(p[i]) - i32::from(c[i])).abs()).sum::<i32>()).min().unwrap_or(i32::MAX)
+    };
+    for class in [Class::Attr, Class::Str, Class::Number, Class::Keyword] {
+        let d = near(&before, code_colour(class, &t));
+        assert!(d <= 36, "{}: {class:?} is drawn in its colour (nearest pixel off by {d})", theme.label());
     }
 }
 
@@ -14270,6 +14278,8 @@ fn long_code_line() -> String {
 /// checks that only the caret changed. With `wrap`, long lines are first set to wrap from the
 /// block's picker.
 fn code_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, lang: &str, code: &str, wrap: bool) -> (image::RgbaImage, f32) {
+    // The test binary's one offscreen GPU device, not a new one for each render.
+    let _pixels = support::gui::pixel_test();
     let (_t, app, s) = sample_app("ui-code-pixels");
     let file = s.md_page.join("index.md");
     let md = std::fs::read_to_string(&file).expect("page");
@@ -14460,10 +14470,15 @@ fn a_long_line_of_code_scrolls_and_looks_the_same_when_the_caret_arrives() {
 }
 
 /// Issue #898: with Wrap long lines on, the rest of a long line goes on under it, marked
-/// \u{21aa} in the number column, the same when the caret arrives.
+/// \u{21aa} in the number column, the same when the caret arrives. Numbered, light theme.
 #[test]
-fn wrapped_code_looks_the_same_when_the_caret_arrives() {
+fn wrapped_code_looks_the_same_when_the_caret_arrives_numbered_light() {
     code_before_and_after(LIGHT, None, "123|json", &long_code_line(), true);
+}
+
+/// The same without numbers, dark theme.
+#[test]
+fn wrapped_code_looks_the_same_when_the_caret_arrives_dark() {
     code_before_and_after(DARK, None, "json", &long_code_line(), true);
 }
 
@@ -14633,17 +14648,26 @@ fn copy_says_copied_with_a_tick() {
     assert_eq!(h.query_all_by_label("\u{2713} Copied").count(), 1, "the button says it copied");
 }
 
-/// Issue #898: the header follows the page's direction: on a right-to-left page the chip is on
-/// the right and Copy on the left, while the code still reads from the left.
+/// Issue #898: the header follows the page's direction: chip then Copy from the left on a
+/// left-to-right page.
 #[test]
-fn the_code_header_follows_a_right_to_left_page() {
-    for dir in [None, Some(notecraft_model::Dir::Rtl)] {
-        let (_t, h, _file) = page_with_code("ui-code-header-rtl", "json", "{}", dir);
-        let chip = h.get_by_label("Language: json, change language").rect();
-        // The sample page's own diagram has a Copy too; this block's is the last.
-        let copy = h.query_all_by_label("Copy the code").last().expect("Copy").rect();
-        assert_eq!(chip.center().x > copy.center().x, dir.is_some(), "{dir:?}: chip {chip:?}, copy {copy:?}");
-    }
+fn the_code_header_follows_the_page_direction_ltr() {
+    code_header_order(None);
+}
+
+/// On a right-to-left page the chip is on the right and Copy on the left, while the code still
+/// reads from the left.
+#[test]
+fn the_code_header_follows_the_page_direction_rtl() {
+    code_header_order(Some(notecraft_model::Dir::Rtl));
+}
+
+fn code_header_order(dir: Option<notecraft_model::Dir>) {
+    let (_t, h, _file) = page_with_code("ui-code-header-rtl", "json", "{}", dir);
+    let chip = h.get_by_label("Language: json, change language").rect();
+    // The sample page's own diagram has a Copy too; this block's is the last.
+    let copy = h.query_all_by_label("Copy the code").last().expect("Copy").rect();
+    assert_eq!(chip.center().x > copy.center().x, dir.is_some(), "{dir:?}: chip {chip:?}, copy {copy:?}");
 }
 
 /// Numbered code shows its line numbers on the page and, since #898, while it is being written

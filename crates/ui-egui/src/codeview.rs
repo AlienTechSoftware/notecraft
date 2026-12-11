@@ -224,7 +224,18 @@ fn readable_on(c: Color32, bg: Color32) -> Color32 {
 pub fn code_block_job(text: &str, lang: &str, t: &Tokens, font: egui::FontId, wrap: f32) -> LayoutJob {
     let language = notecraft_formats::markdown::code_lang(lang).1;
     let spans = highlight::spans(Lang::of_fence(language), text);
-    let mut job = colour_job_by(text, &spans, &[], None, t, font.clone(), code_text(t), wrap, &|c| code_colour(c, t));
+    // Each class's readable colour is worked out once for the block, not once per stretch: a big
+    // JSON file is tens of thousands of stretches, and the search is redone on every redraw.
+    let palette = std::cell::RefCell::new(Vec::<(Class, Color32)>::new());
+    let colour = |class: Class| {
+        if let Some((_, c)) = palette.borrow().iter().find(|(k, _)| *k == class) {
+            return *c;
+        }
+        let c = code_colour(class, t);
+        palette.borrow_mut().push((class, c));
+        c
+    };
+    let mut job = colour_job_by(text, &spans, &[], None, t, font.clone(), code_text(t), wrap, &colour);
     if job.sections.is_empty() {
         // An empty block still has its one line, in the code font.
         job.append("", 0.0, TextFormat::simple(font, code_text(t)));
