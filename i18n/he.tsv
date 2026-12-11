@@ -384,27 +384,27 @@
 @id	ui.paragraph_spacing_set	ריווח הפסקאות הוגדר
 @id	ui.reading_the_onenote_files	קורא את קובצי OneNote…
 @id	ui.the_import_stopped_unexpectedly	הייבוא נעצר באופן בלתי צפוי
-@id	ui.portable_export_title	ייצוא נייד ושיתוף
-@id	ui.portable_export_explanation	סקרו תיקיית מחברת ניידת עם התוכן שנבחר, הקבצים שלו והדפים המקומיים המקושרים. ההכנה לעולם אינה שולחת נתונים ואינה משנה את המקור.
+@id	ui.portable_export_title	ייצוא ושיתוף של עותק נייד
+@id	ui.portable_export_explanation	בדקו את תיקיית המחברת הניידת, הכוללת את התוכן שנבחר, את הקבצים המשויכים אליו ואת הדפים המקומיים המקושרים. הכנת הייצוא לעולם אינה שולחת נתונים ואינה משנה את המקור.
 @id	ui.portable_share_fallback	שיתוף דרך המערכת עדיין אינו משולב. שמרו את הייצוא, ואז שתפו את התיקייה כולה באפליקציה שתבחרו. נתיב מקומי אינו מעניק גישה מרחוק. לא נדרש חשבון.
 @id	ui.portable_open_page	פתחו דף כדי לבחור את הדף, המקטע או המחברת שלו.
 @id	ui.portable_original_formats	פורמט: קובצי HTML / CMGFM המקוריים, ללא המרה. זוהי תמונת מצב של ייצוא, לא "שמור עותק" או הדפסה. ייצוא ל-OneNote ול-PDF אינו זמין כאן.
-@id	ui.portable_download_destination	יעד: תיקיית ההורדות של הדפדפן. הקבצים שנסקרו יאוגדו כ-ZIP. חלצו את התיקייה כולה לפני פתיחתה ב-NoteCraft.
+@id	ui.portable_download_destination	יעד: תיקיית ההורדות של הדפדפן. הקבצים שנבדקו ייארזו בקובץ ZIP. חלצו את התיקייה כולה לפני פתיחתה ב-NoteCraft.
 @id	ui.portable_destination	תיקיית היעד לייצוא
 @id	ui.portable_no_overwrite	נוצרת תיקיית ייצוא חדשה. קבצים קיימים לעולם אינם נדרסים. גרסאות שמורות, סלי מיחזור ותבניות אינם נכללים.
-@id	ui.portable_review	סקור ייצוא
+@id	ui.portable_review	בדוק את הייצוא
 @id	ui.portable_cancel	בטל ייצוא
 @id	ui.portable_review_summary	{title} | דפים: {pages} | קבצים: {files} | בתים: {bytes}
-@id	ui.portable_dependencies	נכלל תוכן מקושר מחוץ לטווח שנבחר. סקרו את הקבצים הנוספים האלה לפני הייצוא:
+@id	ui.portable_dependencies	הייצוא כולל תוכן מקושר מחוץ לטווח שנבחר. בדקו את הקבצים הנוספים האלה לפני הייצוא:
 @id	ui.portable_external_links	קישורים חיצוניים נשמרים. התוכן שלהם אינו מורד, וייתכן שיידרשו חיבור לרשת או אפליקציה אחרת:
 @id	ui.portable_included_files	קבצים כלולים
 @id	ui.portable_page_contents	תצוגה מקדימה של טקסט הדף
-@id	ui.portable_review_snapshot	הכתיבה משתמשת בתמונת המצב שנסקרה, כולל טקסט דף שלא נשמר. סקרו שוב כדי לכלול עריכות מאוחרות יותר. שתפו את כל הקבצים שיוצאו יחד.
-@id	ui.portable_write	כתוב את הייצוא שנסקר
-@id	ui.portable_download_ready	הארכיון שנסקר הועבר לדפדפן להורדה.
+@id	ui.portable_review_snapshot	השמירה מתבססת על תמונת המצב שנבדקה, לרבות טקסט בדף שטרם נשמר. בדקו שוב כדי לכלול שינויים מאוחרים יותר. שתפו את כל הקבצים שיוצאו יחד.
+@id	ui.portable_write	שמור את הייצוא שנבדק
+@id	ui.portable_download_ready	הארכיון שנבדק הועבר לדפדפן להורדה.
 @id	ui.portable_saved	הייצוא נשמר ב-{path}
-@id	ui.portable_no_snapshot	סקרו את הייצוא לפני כתיבתו.
-@id	ui.portable_send_hint	סקרו עותק נייד של דף זה לפני שיתופו
+@id	ui.portable_no_snapshot	בדקו את הייצוא לפני שמירתו.
+@id	ui.portable_send_hint	בדקו עותק נייד של דף זה לפני שיתופו
 @id	ui.ink_help_2	עזרה\nבדיו
 @id	ui.ink_help_tip	פתח את הדף על כתב יד וציור במחברת הברוכים הבאים
 @id	ui.ink_help_missing	העזרה לציור נמצאת במחברת הברוכים הבאים, שאינה פתוחה. הוסיפו אותה שוב מההודעה שבהפעלה הראשונה, או פתחו את התיקייה שלה דרך קובץ > פתח.
