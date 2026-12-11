@@ -280,6 +280,7 @@
 @id	ui.other_language	„{name}“ verwenden
 @id	ui.line_numbers	Zeilennummern
 @id	ui.wrap_long_lines	Lange Zeilen umbrechen
+@id	ui.change_the_code_language	Sprache des Codes ändern
 @id	ui.copy_full_path	Vollständigen Pfad kopieren
 @id	ui.copy_link_to_page	Link zur Seite kopieren
 @id	ui.copy_the_selection	Die Auswahl kopieren

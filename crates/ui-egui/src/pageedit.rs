@@ -2121,63 +2121,6 @@ pub fn code_indent_unit(lang: &str) -> usize {
     }
 }
 
-/// Tab and Shift+Tab in a code block (#898): every line the selection touches (the caret's line
-/// when nothing is selected) gets one more step of `unit` spaces at its start, or, outdenting,
-/// loses up to one step of spaces or a tab. A selection that ends at the very start of a line
-/// leaves that line alone. Returns the text and the selection's ends (characters, in the order
-/// given), moved with their words.
-pub fn indent_code_lines(text: &str, sel: (usize, usize), unit: usize, outdent: bool) -> (String, (usize, usize)) {
-    let chars: Vec<char> = text.chars().collect();
-    let (lo, mut hi) = (sel.0.min(sel.1).min(chars.len()), sel.0.max(sel.1).min(chars.len()));
-    if hi > lo && chars[hi - 1] == '\n' {
-        hi -= 1;
-    }
-    // The start of each line the selection touches.
-    let line_start = |at: usize| chars[..at].iter().rposition(|c| *c == '\n').map_or(0, |n| n + 1);
-    let mut starts = vec![line_start(lo)];
-    for (k, c) in chars.iter().enumerate().take(hi).skip(lo) {
-        if *c == '\n' {
-            starts.push(k + 1);
-        }
-    }
-    // What each line gains (positive) or loses at its start.
-    let mut out = String::with_capacity(text.len() + starts.len() * unit);
-    let mut shifts: Vec<(usize, isize, usize)> = Vec::new();
-    let mut next = 0;
-    for (k, c) in chars.iter().enumerate() {
-        if next < starts.len() && starts[next] == k {
-            next += 1;
-            if outdent {
-                let gone = if chars.get(k) == Some(&'\t') { 1 } else { chars[k..].iter().take(unit).take_while(|c| **c == ' ').count() };
-                shifts.push((k, -(gone as isize), gone));
-            } else {
-                out.extend(std::iter::repeat_n(' ', unit));
-                shifts.push((k, unit as isize, 0));
-            }
-        }
-        let removed = shifts.last().is_some_and(|(at, _, gone)| k >= *at && k < at + gone);
-        if !removed {
-            out.push(*c);
-        }
-    }
-    if next < starts.len() && starts[next] == chars.len() && !outdent {
-        out.extend(std::iter::repeat_n(' ', unit));
-        shifts.push((chars.len(), unit as isize, 0));
-    }
-    let moved = |at: usize| {
-        let mut to = at as isize;
-        for (start, by, gone) in &shifts {
-            if *by > 0 && at >= *start {
-                to += by;
-            } else if *by < 0 && at > *start {
-                to -= (at - start).min(*gone) as isize;
-            }
-        }
-        to.max(0) as usize
-    };
-    (out, (moved(sel.0.min(chars.len())), moved(sel.1.min(chars.len()))))
-}
-
 /// Enter in a code block (#898): what is selected goes, and the new line starts with the indent
 /// of the line the caret was on, one step deeper after an opening bracket (or a key that opens
 /// a map in YAML). Returns the text and where the caret goes, in characters.
@@ -3140,8 +3083,8 @@ pub fn show_blocks(
                         let mut state = egui::TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
                         let sel = state.cursor.char_range().map_or(c.selection, |r| (r.secondary.index.0, r.primary.index.0));
                         let edited = if tab {
-                            let (text, (from, to)) = indent_code_lines(&c.text, sel, code_indent_unit(lang), outdent);
-                            Some((text, egui::text::CCursorRange::two(egui::text::CCursor::new(from), egui::text::CCursor::new(to))))
+                            let (text, (primary, secondary)) = code_tab_by(&c.text, sel.1, sel.0, outdent, code_indent_unit(lang));
+                            Some((text, egui::text::CCursorRange::two(egui::text::CCursor::new(secondary), egui::text::CCursor::new(primary))))
                         } else if enter {
                             let (text, at) = code_newline(&c.text, sel, lang);
                             Some((text, egui::text::CCursorRange::one(egui::text::CCursor::new(at))))
@@ -4283,6 +4226,73 @@ fn backspace_grapheme(text: &str, at: usize) -> Option<std::ops::Range<usize>> {
 }
 
 // Selective override: TextEdit still handles selections, word deletion, IME and undo.
+/// How far one Tab indents a line of code (issue #898), unless the language says otherwise
+/// (`code_indent_unit`).
+#[cfg(test)]
+const CODE_INDENT: usize = 4;
+
+#[cfg(test)]
+fn code_tab(text: &str, primary: usize, secondary: usize, outdent: bool) -> (String, (usize, usize)) {
+    code_tab_by(text, primary, secondary, outdent, CODE_INDENT)
+}
+
+/// Tab or Shift+Tab in a code block (issue #898), indenting by `unit` spaces, on `text` with the caret at char `primary` and
+/// the other end of the selection at `secondary`. Returns the new text and the new
+/// `(primary, secondary)`.
+///
+/// Tab with nothing selected puts spaces at the caret up to the next indent stop. Tab over a
+/// selection indents every line it touches; Shift+Tab takes up to one indent of spaces, or one
+/// tab, off the front of every line the selection or caret is on.
+fn code_tab_by(text: &str, primary: usize, secondary: usize, outdent: bool, unit: usize) -> (String, (usize, usize)) {
+    let chars: Vec<char> = text.chars().collect();
+    let (primary, secondary) = (primary.min(chars.len()), secondary.min(chars.len()));
+    let line_start = |at: usize| chars[..at].iter().rposition(|c| *c == '\n').map_or(0, |n| n + 1);
+    if !outdent && primary == secondary {
+        let column = primary - line_start(primary);
+        let pad = unit - column % unit;
+        let mut out: String = chars[..primary].iter().collect();
+        out.extend(std::iter::repeat_n(' ', pad));
+        out.extend(&chars[primary..]);
+        return (out, (primary + pad, primary + pad));
+    }
+    let (lo, hi) = (primary.min(secondary), primary.max(secondary));
+    // A selection that ends at the very start of a line does not take that line with it.
+    let last = if hi > lo && hi > 0 && chars[hi - 1] == '\n' { hi - 1 } else { hi };
+    let mut starts = vec![line_start(lo)];
+    starts.extend((starts[0]..last).filter(|n| chars[*n] == '\n').map(|n| n + 1));
+    // Each line's change, by where it starts in the text as it was: the lines are changed from
+    // the last back, so an earlier line's start still stands where it stood.
+    let mut out = chars.clone();
+    let mut changes: Vec<(usize, usize)> = Vec::new();
+    for &start in starts.iter().rev() {
+        if outdent {
+            let take = if out.get(start) == Some(&'\t') { 1 } else { out[start..].iter().take(unit).take_while(|c| **c == ' ').count() };
+            out.drain(start..start + take);
+            changes.push((start, take));
+        } else {
+            out.splice(start..start, std::iter::repeat_n(' ', unit));
+            changes.push((start, unit));
+        }
+    }
+    // Indenting moves a position on by every indent put at or before it. Outdenting moves it
+    // back by every indent taken from before it, and one inside an indent taken away lands at
+    // its line's start.
+    let moved = |at: usize| {
+        changes.iter().fold(at, |new, &(start, by)| {
+            if !outdent {
+                if start <= at { new + by } else { new }
+            } else if start + by <= at {
+                new - by
+            } else if start < at {
+                new - (at - start)
+            } else {
+                new
+            }
+        })
+    };
+    (out.into_iter().collect(), (moved(primary), moved(secondary)))
+}
+
 struct GraphemeBuffer<'a>(&'a mut String);
 
 impl egui::TextBuffer for GraphemeBuffer<'_> {
@@ -5270,7 +5280,7 @@ pub fn round_trips(format: notecraft_model::PageFormat, body: &str) -> bool {
 
 #[cfg(test)]
 mod code_keys_tests {
-    use super::{code_indent_unit, code_newline, indent_code_lines};
+    use super::{code_indent_unit, code_newline, code_tab_by};
 
     /// Issue #898: the indent step is two spaces for YAML, JSON and Markdown, four elsewhere.
     #[test]
@@ -5283,39 +5293,14 @@ mod code_keys_tests {
         }
     }
 
-    /// Tab indents the caret's line by one step, Shift+Tab takes one step off, and the caret
-    /// moves with its words.
+    /// The step follows the language: two spaces at a time in YAML, over a caret or the lines
+    /// selected, and Shift+Tab takes two back.
     #[test]
-    fn tab_indents_the_caret_line_and_shift_tab_outdents_it() {
-        let text = "fn main() {\nlet x = 1;\n}";
-        let at = "fn main() {\nlet".chars().count();
-        let (out, sel) = indent_code_lines(text, (at, at), 4, false);
-        assert_eq!(out, "fn main() {\n    let x = 1;\n}");
-        assert_eq!(sel, (at + 4, at + 4));
-        let (back, sel) = indent_code_lines(&out, sel, 4, true);
-        assert_eq!(back, text);
-        assert_eq!(sel, (at, at));
-        // Shift+Tab on a line with less than a step takes what there is, and never goes past the line.
-        let (out, sel) = indent_code_lines("  x", (1, 1), 4, true);
-        assert_eq!((out.as_str(), sel), ("x", (0, 0)));
-        // A raw tab counts as one step.
-        assert_eq!(indent_code_lines("\tx", (2, 2), 4, true).0, "x");
-    }
-
-    /// With several lines selected, each of them is indented, and the selection still holds them.
-    #[test]
-    fn tab_indents_every_selected_line() {
-        let text = "a\nb\nc";
-        let (out, sel) = indent_code_lines(text, (0, 3), 2, false);
-        assert_eq!(out, "  a\n  b\nc", "a selection ending at the start of a line leaves that line alone");
-        assert_eq!(sel, (2, 7));
-        let (out, sel) = indent_code_lines(text, (4, 1), 2, false);
-        assert_eq!(out, "  a\n  b\nc", "the selection's ends in either order");
-        assert_eq!(sel, (8, 3));
-        let (out, sel) = indent_code_lines(text, (5, 0), 2, false);
-        assert_eq!(out, "  a\n  b\n  c", "a selection into the last line takes it too");
-        assert_eq!(sel, (11, 2));
-        assert_eq!(indent_code_lines(&out, (0, 11), 2, true).0, text);
+    fn tab_steps_by_the_language_s_indent() {
+        let unit = code_indent_unit("yaml");
+        assert_eq!(code_tab_by("a:", 0, 0, false, unit), ("  a:".to_string(), (2, 2)));
+        assert_eq!(code_tab_by("a:\nb:", 0, 4, false, unit).0, "  a:\n  b:");
+        assert_eq!(code_tab_by("    a:", 6, 6, true, unit), ("  a:".to_string(), (4, 4)));
     }
 
     /// Enter keeps the line's indent, and goes one step deeper after an opening bracket or a
@@ -5338,6 +5323,31 @@ mod code_keys_tests {
 
 #[cfg(test)]
 mod tests {
+    use super::code_tab;
+
+    /// Issue #898: Tab and Shift+Tab in a code block, on the text alone.
+    #[test]
+    fn code_tab_indents_to_the_next_stop_and_outdents_the_lines_selected() {
+        // Tab at a caret pads to the next stop of four, from wherever on the line it is.
+        assert_eq!(code_tab("ab", 0, 0, false), ("    ab".to_string(), (4, 4)));
+        assert_eq!(code_tab("ab", 2, 2, false), ("ab  ".to_string(), (4, 4)));
+        assert_eq!(code_tab("x\nab", 4, 4, false), ("x\nab  ".to_string(), (6, 6)));
+        // Over a selection every line it touches is indented, and the selection follows.
+        let (text, sel) = code_tab("a\nb\nc", 0, 3, false);
+        assert_eq!(text, "    a\n    b\nc");
+        assert_eq!(sel, (4, 11));
+        // A selection ending at the start of a line leaves that line alone.
+        assert_eq!(code_tab("a\nb\n", 0, 2, false).0, "    a\nb\n");
+        // Shift+Tab takes up to one indent, or one tab, off each line the selection is on.
+        assert_eq!(code_tab("      a\n\tb\n  c", 0, 13, true).0, "  a\nb\nc");
+        // With only a caret, Shift+Tab outdents its own line; the caret keeps its place in the
+        // words and lands at the line's start if it was inside the indent taken away.
+        assert_eq!(code_tab("x\n    abc", 8, 8, true), ("x\nabc".to_string(), (4, 4)));
+        assert_eq!(code_tab("x\n    abc", 4, 4, true), ("x\nabc".to_string(), (2, 2)));
+        // A line with no indent stays as it is.
+        assert_eq!(code_tab("abc", 1, 1, true), ("abc".to_string(), (1, 1)));
+    }
+
     /// Where the stamp was drawn is read once per frame while the file watcher may be asking for
     /// a repaint from its own thread; reading the context inside another read of it froze the
     /// window when the two met.

@@ -179,33 +179,35 @@ pub enum CodeEdit {
     Wrap(bool),
 }
 
-/// The languages the code block's picker lists (#898). Any other name can be typed in its
-/// filter box, since a fence can name anything.
-pub const CODE_LANGUAGES: &[&str] = &[
-    "bash",
-    "c",
-    "cpp",
-    "csharp",
-    "css",
-    "go",
-    "html",
-    "java",
-    "javascript",
-    "json",
-    "kotlin",
-    "lua",
-    "markdown",
-    "mermaid",
-    "python",
-    "ruby",
-    "rust",
-    "sql",
-    "svg",
-    "swift",
-    "toml",
-    "typescript",
-    "xml",
-    "yaml",
+/// The languages the code block's picker lists (#898): the name written in the fence, and the
+/// name shown, in the order shown. Any other name can be typed in its filter box, since a fence
+/// can name anything.
+pub const CODE_LANGUAGES: &[(&str, &str)] = &[
+    ("c", "C"),
+    ("csharp", "C#"),
+    ("cpp", "C++"),
+    ("css", "CSS"),
+    ("go", "Go"),
+    ("html", "HTML"),
+    ("java", "Java"),
+    ("javascript", "JavaScript"),
+    ("json", "JSON"),
+    ("kotlin", "Kotlin"),
+    ("lua", "Lua"),
+    ("markdown", "Markdown"),
+    ("mermaid", "Mermaid"),
+    ("php", "PHP"),
+    ("python", "Python"),
+    ("ruby", "Ruby"),
+    ("rust", "Rust"),
+    ("bash", "Shell"),
+    ("sql", "SQL"),
+    ("svg", "SVG"),
+    ("swift", "Swift"),
+    ("toml", "TOML"),
+    ("typescript", "TypeScript"),
+    ("xml", "XML"),
+    ("yaml", "YAML"),
 ];
 
 /// What the code block picker's filter `typed` leaves: Plain text (as "") when it matches, then
@@ -217,11 +219,18 @@ pub fn code_language_choices(typed: &str, plain_text: &str) -> Vec<(String, bool
     if typed.is_empty() || plain_text.to_lowercase().contains(&typed) {
         out.push((String::new(), false));
     }
-    out.extend(CODE_LANGUAGES.iter().filter(|l| l.contains(typed.as_str())).map(|l| (l.to_string(), false)));
-    if !typed.is_empty() && !CODE_LANGUAGES.contains(&typed.as_str()) && !typed.contains(char::is_whitespace) {
+    let matches = |(fence, name): &&(&str, &str)| fence.contains(typed.as_str()) || name.to_lowercase().contains(typed.as_str());
+    out.extend(CODE_LANGUAGES.iter().filter(matches).map(|(fence, _)| (fence.to_string(), false)));
+    let listed = CODE_LANGUAGES.iter().any(|(fence, name)| *fence == typed || name.to_lowercase() == typed);
+    if !typed.is_empty() && !listed && !typed.contains(char::is_whitespace) {
         out.push((typed, true));
     }
     out
+}
+
+/// The name the picker shows for a fence language it lists, as "C++" for `cpp`.
+pub fn code_language_name(fence: &str) -> Option<&'static str> {
+    CODE_LANGUAGES.iter().find(|(f, _)| f.eq_ignore_ascii_case(fence)).map(|(_, name)| *name)
 }
 
 /// Whether long lines in code blocks wrap on this device (#898): kept by the app and handed
@@ -304,6 +313,7 @@ pub fn code_header(
             vec![at + egui::vec2(-3.5, -1.5) * zoom, at + egui::vec2(0.0, 2.0) * zoom, at + egui::vec2(3.5, -1.5) * zoom],
             egui::Stroke::new(1.2 * zoom, t.muted),
         ));
+        let chip = chip.on_hover_text(crate::tl_id!("ui.change_the_code_language"));
         let chip_name = crate::i18n::format_message_id("ui.change_language", &[("language", &name)]);
         chip.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &chip_name));
         // The block's own click area is laid over its contents once they are drawn, and takes
@@ -394,9 +404,9 @@ fn language_picker(
                     } else if *typed {
                         crate::i18n::format_message_id("ui.other_language", &[("name", choice)])
                     } else {
-                        choice.clone()
+                        code_language_name(choice).map_or_else(|| choice.clone(), str::to_string)
                     };
-                    let current = choice == language;
+                    let current = choice.eq_ignore_ascii_case(language);
                     let resp = ui.selectable_label(current, &shown);
                     resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::ListBoxOption, true, current, &shown));
                     if current && fresh {
@@ -2636,6 +2646,9 @@ mod code_picker_tests {
         assert_eq!(code_language_choices("json", "Plain text"), [("json".to_string(), false)], "an exact name is not offered twice");
         assert_eq!(code_language_choices("pla", "Plain text"), [(String::new(), false), ("pla".to_string(), true)]);
         assert!(code_language_choices("two words", "Plain text").is_empty(), "a fence name has no spaces");
+        // The names shown match too, and pick the fence's name.
+        assert_eq!(code_language_choices("c++", "Plain text"), [("cpp".to_string(), false)]);
+        assert_eq!(code_language_choices("shell", "Plain text"), [("bash".to_string(), false)]);
     }
 }
 

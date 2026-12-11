@@ -280,6 +280,7 @@
 @id	ui.other_language	Использовать «{name}»
 @id	ui.line_numbers	Номера строк
 @id	ui.wrap_long_lines	Переносить длинные строки
+@id	ui.change_the_code_language	Изменить язык кода
 @id	ui.copy_full_path	Копировать полный путь
 @id	ui.copy_link_to_page	Копировать ссылку на страницу
 @id	ui.copy_the_selection	Копировать выделение

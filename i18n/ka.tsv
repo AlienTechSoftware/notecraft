@@ -280,6 +280,7 @@
 @id	ui.other_language	„{name}“-ის გამოყენება
 @id	ui.line_numbers	ხაზების ნომრები
 @id	ui.wrap_long_lines	გრძელი ხაზების გადატანა
+@id	ui.change_the_code_language	კოდის ენის შეცვლა
 @id	ui.copy_full_path	სრული გზის კოპირება
 @id	ui.copy_link_to_page	გვერდის ბმულის კოპირება
 @id	ui.copy_the_selection	მონიშნულის კოპირება

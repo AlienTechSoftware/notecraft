@@ -280,6 +280,7 @@
 @id	ui.other_language	Використати «{name}»
 @id	ui.line_numbers	Номери рядків
 @id	ui.wrap_long_lines	Переносити довгі рядки
+@id	ui.change_the_code_language	Змінити мову коду
 @id	ui.copy_full_path	Копіювати повний шлях
 @id	ui.copy_link_to_page	Копіювати посилання на сторінку
 @id	ui.copy_the_selection	Копіювати виділене

@@ -329,6 +329,7 @@
 @id	ui.other_language	שימוש ב־„{name}”
 @id	ui.line_numbers	מספרי שורות
 @id	ui.wrap_long_lines	גלישת שורות ארוכות
+@id	ui.change_the_code_language	שינוי שפת הקוד
 @id	ui.copy_full_path	העתק נתיב מלא
 @id	ui.copy_link_to_page	העתק קישור לדף
 @id	ui.copy_the_selection	העתק את הבחירה

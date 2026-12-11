@@ -280,6 +280,7 @@
 @id	ui.other_language	استفاده از «{name}»
 @id	ui.line_numbers	شماره خطوط
 @id	ui.wrap_long_lines	شکستن خطوط بلند
+@id	ui.change_the_code_language	تغییر زبان کد
 @id	ui.copy_full_path	کپی مسیر کامل
 @id	ui.copy_link_to_page	کپی لینک به صفحه
 @id	ui.copy_the_selection	کپی انتخاب

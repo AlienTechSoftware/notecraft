@@ -280,6 +280,7 @@
 @id	ui.other_language	Använd ”{name}”
 @id	ui.line_numbers	Radnummer
 @id	ui.wrap_long_lines	Radbryt långa rader
+@id	ui.change_the_code_language	Ändra kodens språk
 @id	ui.copy_full_path	Kopiera fullständig sökväg
 @id	ui.copy_link_to_page	Kopiera länk till sida
 @id	ui.copy_the_selection	Kopiera markeringen

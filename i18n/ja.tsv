@@ -280,6 +280,7 @@
 @id	ui.other_language	「{name}」を使用
 @id	ui.line_numbers	行番号
 @id	ui.wrap_long_lines	長い行を折り返す
+@id	ui.change_the_code_language	コードの言語を変更
 @id	ui.copy_full_path	フルパスをコピー
 @id	ui.copy_link_to_page	ページのリンクをコピー
 @id	ui.copy_the_selection	選択範囲をコピー

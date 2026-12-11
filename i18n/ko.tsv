@@ -280,6 +280,7 @@
 @id	ui.other_language	“{name}” 사용
 @id	ui.line_numbers	줄 번호
 @id	ui.wrap_long_lines	긴 줄 자동 줄 바꿈
+@id	ui.change_the_code_language	코드 언어 변경
 @id	ui.copy_full_path	전체 경로 복사
 @id	ui.copy_link_to_page	페이지 링크 복사
 @id	ui.copy_the_selection	선택 항목 복사

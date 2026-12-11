@@ -280,6 +280,7 @@
 @id	ui.other_language	استخدام «{name}»
 @id	ui.line_numbers	أرقام الأسطر
 @id	ui.wrap_long_lines	التفاف الأسطر الطويلة
+@id	ui.change_the_code_language	تغيير لغة الشيفرة
 @id	ui.copy_full_path	نسخ المسار الكامل
 @id	ui.copy_link_to_page	نسخ الرابط إلى الصفحة
 @id	ui.copy_the_selection	نسخ التحديد

@@ -280,6 +280,7 @@
 @id	ui.other_language	“{name}” का उपयोग करें
 @id	ui.line_numbers	पंक्ति संख्याएँ
 @id	ui.wrap_long_lines	लंबी पंक्तियाँ लपेटें
+@id	ui.change_the_code_language	कोड की भाषा बदलें
 @id	ui.copy_full_path	पूर्ण पथ कॉपी करें
 @id	ui.copy_link_to_page	पृष्ठ के लिए लिंक कॉपी करें
 @id	ui.copy_the_selection	चयन की प्रतिलिपि बनाएं

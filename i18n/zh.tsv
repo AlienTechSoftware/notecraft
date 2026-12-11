@@ -152,6 +152,7 @@
 @id	ui.other_language	使用“{name}”
 @id	ui.line_numbers	行号
 @id	ui.wrap_long_lines	长行自动换行
+@id	ui.change_the_code_language	更改代码语言
 @id	ui.copy_full_path	复制完整路径
 @id	ui.copy_link_to_page	复制页面链接
 @id	ui.copy_the_selection	复制所选内容

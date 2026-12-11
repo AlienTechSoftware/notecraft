@@ -280,6 +280,7 @@
 @id	ui.other_language	“{name}” استعمال کریں
 @id	ui.line_numbers	سطر نمبر
 @id	ui.wrap_long_lines	لمبی سطریں لپیٹیں
+@id	ui.change_the_code_language	کوڈ کی زبان تبدیل کریں
 @id	ui.copy_full_path	مکمل راستہ کاپی کریں
 @id	ui.copy_link_to_page	صفحے کے لنک کو کاپی کریں
 @id	ui.copy_the_selection	منتخب شدہ حصہ کاپی کریں

@@ -280,6 +280,7 @@
 @id	ui.other_language	„{name}” gebruiken
 @id	ui.line_numbers	Regelnummers
 @id	ui.wrap_long_lines	Lange regels laten teruglopen
+@id	ui.change_the_code_language	Taal van de code wijzigen
 @id	ui.copy_full_path	Volledig pad kopiëren
 @id	ui.copy_link_to_page	Koppeling naar pagina kopiëren
 @id	ui.copy_the_selection	Selectie kopiëren
