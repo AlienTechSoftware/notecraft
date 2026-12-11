@@ -209,6 +209,16 @@ fn sample_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
     (t, app, sample)
 }
 
+fn sample_app_with_ui_language(label: &str, language: &str) -> (TempDir, NoteCraftApp, Sample) {
+    let t = TempDir::new(label);
+    let mut s = session(&t);
+    s.settings.set("ui_language", language).expect("test UI language");
+    let sample = create_sample(&mut s, Some(LOGO_PNG)).expect("sample");
+    let mut app = NoteCraftApp::new(s);
+    app.set_redact_paths(true);
+    (t, app, sample)
+}
+
 /// Issue #150: a host with temporary files must not promise durable saves.
 #[test]
 fn session_only_host_discloses_storage_before_editing_and_after_saving() {
@@ -22689,7 +22699,7 @@ fn a_scratch_out_rubs_out_the_ink_under_it_when_turned_on() {
 /// both page formats, and Undo puts it back.
 #[test]
 fn the_date_and_time_below_the_title_can_be_changed_or_hidden() {
-    let (_t, app, s) = sample_app("ui-page-stamp");
+    let (_t, app, s) = sample_app_with_ui_language("ui-page-stamp", "en");
     let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
     for page in [&s.md_page, &s.html_page] {
         let body = if page == &s.md_page {
