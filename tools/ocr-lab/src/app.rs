@@ -661,6 +661,7 @@ impl Lab {
             table_align: None,
             table_shade: None,
             gridcraft: false,
+            table_insertion_available: false,
             page_colour: None,
             rule_colour: None,
             paper_size: None,

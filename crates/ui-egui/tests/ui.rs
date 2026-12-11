@@ -9039,9 +9039,29 @@ fn insert_spreadsheet_without_gridcraft_adds_a_table_and_says_why() {
             settle(&mut h);
             let status = look_at(&mut h)["status"]["text"].as_str().unwrap_or_default().to_string();
             assert!(status.contains("GridCraft is not installed"), "the reason is given: {status}");
-            assert!(tables(&mut h) > before, "a table is on the page: {}", h.state().body().unwrap_or_default());
+            let after = tables(&mut h);
+            assert!(after > before, "a table is on the page: {}", h.state().body().unwrap_or_default());
+            ask(&mut h, "ui.undo", json!({})).expect("undo the fallback table");
+            settle(&mut h);
+            assert_eq!(tables(&mut h), before, "undo removes only the fallback table");
+            ask(&mut h, "ui.redo", json!({})).expect("redo the fallback table");
+            settle(&mut h);
+            assert_eq!(tables(&mut h), after, "redo restores the fallback table");
         }
     }
+}
+
+#[test]
+fn spreadsheet_fallback_is_disabled_on_a_locked_page() {
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, app, s) = sample_app("ui-spreadsheet-read-only");
+    notecraft_store::page::set_read_only(&s.md_page, true).expect("lock page");
+    let mut h = sized_harness(app.with_gridcraft(None), LIGHT, egui::vec2(2000.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    assert!(h.get_by_label("Spreadsheet").accesskit_node().is_disabled());
 }
 
 /// A table handed to a spreadsheet and read back again: what the spreadsheet holds is
@@ -14442,50 +14462,64 @@ fn numbered_code_shows_its_numbers_in_view_and_in_edit() {
 /// (egui-winit turns the keys into the event). Words selected on a page are copied by it, on an
 /// HTML page and a Markdown one, and Ctrl+X cuts them once.
 #[test]
-fn ctrl_c_from_a_real_keyboard_copies_the_selected_words() {
-    use notecraft_ui_egui::clipboard::Board as _;
-    for format in ["html", "md"] {
-        let board = MemoryBoard::new();
-        let (_t, app, s) = sample_app(&format!("ui-copy-event-{format}"));
-        let app = app.with_clipboard(Box::new(board.clone()));
-        let mut h = harness(app, LIGHT);
-        h.run();
-        let section = s.md_page.parent().expect("the section").to_string_lossy().into_owned();
-        let made = ask(
-            &mut h,
-            "engine.execute",
-            json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Copy", "format": format}}),
-        )
-        .expect("a page");
-        let dir = made.as_str().expect("its path").to_string();
-        ask(&mut h, "ui.open", json!({"path": dir})).expect("open it");
-        settle(&mut h);
-        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
-        settle(&mut h);
-        ask(&mut h, "ui.text", json!({"text": "copy these words"})).expect("type");
-        settle(&mut h);
-        ask(&mut h, "ui.key", json!({"key": "Home", "shift": true})).expect("select them");
-        settle(&mut h);
-        // The new page's first line may already hold words (a date); the selection is the line.
-        let line = look_at(&mut h).pointer("/page/caret/text").and_then(Value::as_str).unwrap_or_default().to_string();
-        assert!(line.ends_with("copy these words"), "{format}: typed: {line:?}");
-        ask(&mut h, "ui.copy", json!({})).expect("Ctrl+C");
-        for _ in 0..6 {
-            pump(&mut h);
-            forward_copies(&mut h, &board);
-        }
-        assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: Ctrl+C copies the selection");
+fn ctrl_c_from_a_real_keyboard_copies_selected_html() {
+    check_desktop_clipboard_events("html");
+}
 
-        ask(&mut h, "ui.cut", json!({})).expect("Ctrl+X");
-        for _ in 0..6 {
-            pump(&mut h);
-            forward_copies(&mut h, &board);
-        }
-        settle(&mut h);
-        let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
-        assert_eq!(caret["text"], "", "{format}: Ctrl+X takes the words out, once: {caret}");
-        assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: and they are on the clipboard");
+#[test]
+fn ctrl_c_from_a_real_keyboard_copies_selected_markdown() {
+    check_desktop_clipboard_events("md");
+}
+
+fn check_desktop_clipboard_events(format: &str) {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app(&format!("ui-copy-event-{format}"));
+    let app = app.with_clipboard(Box::new(board.clone()));
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let section = s.md_page.parent().expect("the section").to_string_lossy().into_owned();
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Copy", "format": format}}),
+    )
+    .expect("a page");
+    let dir = made.as_str().expect("its path").to_string();
+    ask(&mut h, "ui.open", json!({"path": dir})).expect("open it");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "copy these words"})).expect("type");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Home", "shift": true})).expect("select them");
+    settle(&mut h);
+    // The new page's first line may already hold words (a date); the selection is the line.
+    let line = look_at(&mut h).pointer("/page/caret/text").and_then(Value::as_str).unwrap_or_default().to_string();
+    assert!(line.ends_with("copy these words"), "{format}: typed: {line:?}");
+    ask(&mut h, "ui.copy", json!({})).expect("Ctrl+C");
+    for _ in 0..6 {
+        pump(&mut h);
+        forward_copies(&mut h, &board);
     }
+    assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: Ctrl+C copies the selection");
+
+    board.clone().set_text("clipboard sentinel").expect("seed clipboard");
+    ask(&mut h, "ui.cut", json!({})).expect("Ctrl+X");
+    for _ in 0..6 {
+        pump(&mut h);
+        forward_copies(&mut h, &board);
+    }
+    settle(&mut h);
+    let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert_eq!(caret["text"], "", "{format}: Ctrl+X takes the words out, once: {caret}");
+    assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: and they are on the clipboard");
+    ask(&mut h, "ui.undo", json!({})).expect("undo Cut");
+    settle(&mut h);
+    assert!(h.state().body().unwrap_or_default().contains("copy these words"), "{format}: Undo restores the cut");
+    ask(&mut h, "ui.redo", json!({})).expect("redo Cut");
+    settle(&mut h);
+    assert!(!h.state().body().unwrap_or_default().contains("copy these words"), "{format}: Redo removes the selection again");
 }
 
 /// Issue #898: a code block has a row with its language and a Copy button, the same in view and
@@ -15903,6 +15937,135 @@ fn a_pen_on_the_page_picks_up_the_last_pen_and_typing_puts_it_down() {
     // text; the Z goes there.
     assert!(after.contains("CommonMark + GFM.Z"), "where the caret was before the pen: {after}");
 }
+/// The eraser end of a pen erases, as in OneNote: whatever the ribbon has in hand, the pen turned
+/// over rubs out with the eraser last chosen, and the ribbon keeps its tool, so the tip draws
+/// again when the pen is turned back. With the caret as the pointer it erases too, and picks up
+/// no pen. The window layer marks the eraser's touches with a bit in their id
+/// (`vendor/winit/NOTECRAFT.md`).
+#[test]
+fn the_eraser_end_of_a_pen_erases_and_leaves_the_tool_in_hand() {
+    let (_t, mut app, s) = sample_app("ui-eraser-end");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 1000.0));
+    settle(&mut h);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| {
+        let v = ask(h, "ui.inspect", json!({})).expect("inspect");
+        (
+            v.pointer("/ink/pointer").and_then(Value::as_str).unwrap_or_default().to_string(),
+            v.pointer("/ink/strokes").and_then(Value::as_u64).unwrap_or(0),
+        )
+    };
+    let header_row = h.query_all_by_label_contains("Add emoji to block").next().expect("the header of the box's top block").rect();
+    let at = egui::pos2(header_row.center().x + 60.0, header_row.top() + 2.0);
+    let stroke = |h: &mut Harness<'_, NoteCraftApp>, id: u64| {
+        let contact = |phase, pos| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(id), phase, pos, force: Some(0.6) };
+        h.input_mut().events.push(contact(egui::TouchPhase::Start, at));
+        h.input_mut().events.push(egui::Event::PointerMoved(at));
+        h.input_mut().events.push(egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.step();
+        for n in 1..=3 {
+            let to = at + egui::vec2(25.0 * n as f32, 6.0 * n as f32);
+            h.input_mut().events.push(contact(egui::TouchPhase::Move, to));
+            h.input_mut().events.push(egui::Event::PointerMoved(to));
+            h.step();
+        }
+        let to = at + egui::vec2(75.0, 18.0);
+        h.input_mut().events.push(contact(egui::TouchPhase::End, to));
+        h.input_mut().events.push(egui::Event::PointerButton {
+            pos: to,
+            button: egui::PointerButton::Primary,
+            pressed: false,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.step();
+        settle(h);
+    };
+    let tip = (1 << 40) + 3;
+    let eraser = tip | notecraft_ui_egui::stylus::ERASER_TOUCH_BIT;
+
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    stroke(&mut h, tip);
+    assert_eq!(ink(&mut h), ("draw".to_string(), 1), "the tip draws");
+
+    stroke(&mut h, eraser);
+    assert_eq!(ink(&mut h), ("draw".to_string(), 0), "the eraser end rubs the stroke out and the pen stays in hand");
+
+    stroke(&mut h, tip);
+    assert_eq!(ink(&mut h), ("draw".to_string(), 1), "turned back, the tip draws again");
+
+    // With the caret as the pointer the eraser end erases as well, and picks up no pen.
+    h.get_by_label("Type").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h).0, "write");
+    stroke(&mut h, eraser);
+    assert_eq!(ink(&mut h), ("write".to_string(), 0), "the eraser end erased and left the caret as the pointer");
+}
+
+/// The eraser end rubs with the eraser chosen in the eraser's menu, not always the Stroke Eraser:
+/// a Medium Eraser cuts a stroke in two and leaves the pen in hand. With the Panning Hand in
+/// hand it erases too, and does not drag the page.
+#[test]
+fn the_eraser_end_uses_the_chosen_eraser_and_does_not_pan() {
+    let (_t, mut app, s) = sample_app("ui-eraser-end-medium");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen black").click();
+    h.run();
+    let body = h.state().page_rect().expect("the page");
+    let (x, y) = (body.min.x + 40.0, body.min.y + 160.0);
+    draw_across(&mut h, x, y);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["ink"].clone();
+    h.get_by_label("Eraser").click();
+    h.run();
+    h.get_by_label("Eraser options").click();
+    h.run();
+    h.get_by_label("Medium Eraser").click();
+    settle(&mut h);
+    h.get_by_label("Pen black").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["pointer"].as_str(), Some("draw"));
+    let rub = |h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, to: egui::Pos2| {
+        let id = (1 << 40) | notecraft_ui_egui::stylus::ERASER_TOUCH_BIT;
+        let contact = |phase, pos| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(id), phase, pos, force: Some(0.6) };
+        let button =
+            |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        h.input_mut().events.extend([contact(egui::TouchPhase::Start, from), egui::Event::PointerMoved(from), button(from, true)]);
+        h.step();
+        for n in 1..=4 {
+            let at = from + (to - from) * (n as f32 / 4.0);
+            h.input_mut().events.extend([contact(egui::TouchPhase::Move, at), egui::Event::PointerMoved(at)]);
+            h.step();
+        }
+        h.input_mut().events.extend([contact(egui::TouchPhase::End, to), button(to, false), egui::Event::PointerGone]);
+        h.step();
+        settle(h);
+    };
+    rub(&mut h, egui::pos2(x + 80.0, y), egui::pos2(x + 81.0, y));
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "the Medium Eraser cut it in two: {}", ink(&mut h));
+    assert_eq!(ink(&mut h)["pointer"].as_str(), Some("draw"), "the pen stays in hand");
+
+    // With the Panning Hand, the eraser end erases and the page stays where it is.
+    h.get_by_label("Panning Hand").click();
+    settle(&mut h);
+    let offset = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/canvas/viewOffset").cloned().expect("canvas view offset");
+    let pan = offset(&mut h);
+    // Upward: a hand dragging that way would scroll the page down, which nothing clamps.
+    rub(&mut h, egui::pos2(x + 30.0, y + 20.0), egui::pos2(x + 30.0, y - 20.0));
+    assert_eq!(offset(&mut h), pan, "the eraser end did not drag the page");
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(3), "it cut the first piece again: {}", ink(&mut h));
+}
+
 /// The other half of the automatic switching: a pen the pen picked up is put down again by a
 /// click or a tap on the page with the trackpad, which puts the caret where it landed. A pen
 /// chosen by hand stays in hand, so a mouse or a trackpad can still draw. File > Options turns
