@@ -802,7 +802,7 @@
 @id	ui.notecraft_ruled	שורות NoteCraft
 @id	ui.notecraft_squares	ריבועי NoteCraft
 @id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	הערות כתיקיות רגילות. פתח דף, או צור מחברת כדי להתחיל.
-@id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	אין כלל ב-{path}: הקישור מפנה לדף או קובץ שאינם קיימים
+@id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	לא נמצא דבר בנתיב {path}: הקישור מפנה לדף או לקובץ שאינם קיימים
 @id	ui.nothing_here_can_show_this_kind_of_file	שום דבר כאן לא יכול להציג סוג קובע זה.
 @id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	לא מתבצעת העתקה. הקישור יפסיק לפעול אם הקובץ יועבר.
 @id	ui.nothing_to_redo	אין מה לבצע מחדש
@@ -1021,7 +1021,7 @@
 @id	ui.that_file_has_nothing_in_it_to_put_back	לקובץ זה אין תוכן לשחזור
 @id	ui.that_file_is_not_in_this_page_s_folder	הקובץ אינו נמצא בתיקייה של הדף הזה
 @id	ui.that_is_not_something_a_page_can_hold	זהו דבר שאינו יכול להיכלל בדף
-@id	ui.that_link_points_outside_the_notebooks_folder_so_it_3a37bd9b91	הקישור מצביע מחוץ לתיקיית המחברות, ולכן לא נעקב אחריו
+@id	ui.that_link_points_outside_the_notebooks_folder_so_it_3a37bd9b91	הקישור מפנה למיקום מחוץ לתיקיית המחברות, ולכן לא נפתח
 @id	ui.that_page_is_not_in_a_notebook_that_is_open	דף זה אינו נמצא במחברת פתוחה
 @id	ui.the_attachment_returned_an_invalid_page_link	הקובץ המצורף החזיר קישור דף לא תקין
 @id	ui.the_built_in_default	הברירת מחדל המובנית
@@ -1598,22 +1598,22 @@
 @id	transcribe.inserted	התמליל נוסף יחד עם שמע המקור שלו.
 @id	ui.copy_link_to_paragraph	העתק קישור לפסקה
 @id	ui.link_to_paragraph_copied	הקישור לפסקה הועתק
-@id	ui.the_linked_paragraph_is_no_longer_on_this_page	הפסקה המקושרת כבר אינה בדף זה. הדף נפתח בראשו.
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	הפסקה המקושרת כבר אינה נמצאת בדף זה. הדף נפתח בתחילתו.
 @id	ui.notes_group	הערות
 @id	ui.linked_notes	הערות מקושרות
 @id	ui.linked_notes_tip	כתבו הערות שקשורות לדף אינטרנט, לקובץ או לדף שאתם קוראים, ופתחו שוב את המקור מאוחר יותר
 @id	ui.linked_notes_no_source	הקלידו או הדביקו תחילה כתובת אינטרנט, קובץ או קישור של NoteCraft.
 @id	ui.linked_notes_no_such_file	הקובץ הזה אינו נמצא במחשב זה.
 @id	ui.linked_notes_no_such_page	קישור NoteCraft זה אינו מוביל לדף במחברת פתוחה.
-@id	ui.linked_notes_started	הערות מקושרות הופעלו: מה שתכתבו מקושר אל {source}
-@id	ui.linked_notes_stopped	הערות מקושרות הופסקו
-@id	ui.linked_notes_choose_file	בחירת הקובץ שההערות שלכם עוסקות בו
-@id	ui.linked_notes_linking_to	מקשר הערות אל {source}
+@id	ui.linked_notes_started	כתיבת הערות מקושרות החלה: כל מה שתכתבו יקושר אל {source}
+@id	ui.linked_notes_stopped	כתיבת הערות מקושרות הסתיימה
+@id	ui.linked_notes_choose_file	בחרו את הקובץ שאליו יקושרו ההערות
+@id	ui.linked_notes_linking_to	ההערות מקושרות אל {source}
 @id	ui.linked_notes_stop	הפסק לרשום הערות מקושרות
-@id	ui.linked_notes_about	בחרו את מה שאתם קוראים. כל עוד "הערות מקושרות" פועל, כל פסקה שתכתבו מקושרת אליו, כך שתוכלו לפתוח אותו שוב מכאן.
+@id	ui.linked_notes_about	בחרו את המקור שאתם קוראים. כל עוד התכונה פעילה, כל פסקה שתכתבו תקושר למקור, ותוכלו לפתוח אותו שוב מכאן.
 @id	ui.linked_notes_source_hint	כתובת אינטרנט, קובץ או קישור של NoteCraft
 @id	ui.linked_notes_source	מקור
-@id	ui.linked_notes_browse	חפש קובץ…
+@id	ui.linked_notes_browse	עיון בקבצים…
 @id	ui.linked_notes_start	התחל לרשום הערות מקושרות
 @id	ui.linked_notes_on_this_page	הערות מקושרות בדף זה
 @id	ui.linked_notes_none	אף פסקה בדף זה אינה מקושרת למקור.
@@ -2146,7 +2146,7 @@
 @id	ui.move_or_copy_pages_to	העבר או העתק את {count} הדפים שנבחרו אל:
 @id	ui.pages_moved	דפים שהועברו: {count}.
 @id	ui.pages_copied	דפים שהועתקו: {count}.
-@id	ui.or_link_to_a_place_in_your_notebooks	או קשר למקום במחברות שלכם:
+@id	ui.or_link_to_a_place_in_your_notebooks	או צרו קישור למיקום במחברות שלכם:
 @id	ui.find_a_notebook_section_or_page	חפש מחברת, מקטע או דף
 @id	ui.more_places_type_to_narrow	מקומות נוספים: הקלידו עוד מהשם כדי לצמצם את הרשימה.
 @id	ui.no_place_has_those_words	אין מחברת, מקטע או דף שמכילים את המילים האלה.
