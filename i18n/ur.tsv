@@ -357,6 +357,9 @@
 @id	ui.portable_saved	ایکسپورٹ {path} میں محفوظ ہو گیا
 @id	ui.portable_no_snapshot	لکھنے سے پہلے ایکسپورٹ کا جائزہ لیں۔
 @id	ui.portable_send_hint	شیئر کرنے سے پہلے اس صفحے کی قابلِ نقل کاپی کا جائزہ لیں
+@id	ui.export_step_what	کیا برآمد کرنا ہے
+@id	ui.export_step_where	اسے کہاں رکھنا ہے
+@id	ui.export_step_review	جائزہ لیں اور لکھیں
 @id	ui.ink_help_2	سیاہی\nمدد
 @id	ui.ink_help_tip	خوش آمدید نوٹ بک میں ہاتھ سے لکھنے اور ڈرائنگ والا صفحہ کھولیں
 @id	ui.ink_help_missing	ڈرائنگ کی مدد خوش آمدید نوٹ بک میں ہے، جو کھلی نہیں ہے۔ اسے پہلی بار استعمال والے اشارے سے دوبارہ شامل کریں، یا فائل > کھولیں سے اس کا فولڈر کھولیں۔

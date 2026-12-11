@@ -175,6 +175,12 @@ fn lead(ui: &mut Ui, label: Option<&str>, description: Option<&str>, drawn: Opti
     }
 }
 
+/// A numbered step of a task done in order, drawn as a `card` whose title starts with its number:
+/// File > Export's What to export, Where to put it, Review and write.
+pub fn step_card<R>(ui: &mut Ui, number: u8, title: &str, t: &Tokens, body: impl FnOnce(&mut Rows<'_>) -> R) -> R {
+    card(ui, &format!("{number}  {title}"), t, body)
+}
+
 /// A select named by its row's label: `ComboBox` with the name a screen reader says.
 pub fn name(response: &Response, label: &str) {
     let enabled = response.enabled();

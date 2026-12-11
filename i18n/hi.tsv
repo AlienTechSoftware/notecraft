@@ -357,6 +357,9 @@
 @id	ui.portable_saved	निर्यात {path} में सहेजा गया
 @id	ui.portable_no_snapshot	लिखने से पहले निर्यात की समीक्षा करें।
 @id	ui.portable_send_hint	साझा करने से पहले इस पृष्ठ की पोर्टेबल प्रतिलिपि की समीक्षा करें
+@id	ui.export_step_what	क्या निर्यात करें
+@id	ui.export_step_where	इसे कहाँ रखें
+@id	ui.export_step_review	समीक्षा करें और लिखें
 @id	ui.ink_help_2	इंक\nसहायता
 @id	ui.ink_help_tip	हस्तलेखन और ड्रॉइंग के बारे में स्वागत नोटबुक का पृष्ठ खोलें
 @id	ui.ink_help_missing	ड्रॉइंग सहायता स्वागत नोटबुक में है, जो खुली नहीं है। इसे पहली बार उपयोग वाले संकेत से फिर से जोड़ें, या फ़ाइल > खोलें से इसका फ़ोल्डर खोलें।

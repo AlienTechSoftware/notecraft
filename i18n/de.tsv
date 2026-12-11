@@ -357,6 +357,9 @@
 @id	ui.portable_saved	Export gespeichert in {path}
 @id	ui.portable_no_snapshot	Prüfen Sie den Export, bevor Sie ihn schreiben.
 @id	ui.portable_send_hint	Eine portable Kopie dieser Seite vor dem Teilen prüfen
+@id	ui.export_step_what	Was exportiert wird
+@id	ui.export_step_where	Wohin damit
+@id	ui.export_step_review	Prüfen und schreiben
 @id	ui.ink_help_2	Tinten-\nhilfe
 @id	ui.ink_help_tip	Die Seite zu Handschrift und Zeichnen im Willkommens-Notizbuch öffnen
 @id	ui.ink_help_missing	Die Zeichenhilfe befindet sich im Willkommens-Notizbuch, das nicht geöffnet ist. Fügen Sie es über die Abfrage beim ersten Start erneut hinzu oder öffnen Sie seinen Ordner über Datei > Öffnen.

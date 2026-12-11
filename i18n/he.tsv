@@ -406,6 +406,9 @@
 @id	ui.portable_saved	הייצוא נשמר ב-{path}
 @id	ui.portable_no_snapshot	בדקו את הייצוא לפני שמירתו.
 @id	ui.portable_send_hint	בדקו עותק נייד של דף זה לפני שיתופו
+@id	ui.export_step_what	מה לייצא
+@id	ui.export_step_where	היכן לשמור
+@id	ui.export_step_review	סקירה וכתיבה
 @id	ui.ink_help_2	עזרה\nבדיו
 @id	ui.ink_help_tip	פתח את הדף על כתב יד וציור במחברת הברוכים הבאים
 @id	ui.ink_help_missing	העזרה לציור נמצאת במחברת הברוכים הבאים, שאינה פתוחה. הוסיפו אותה שוב מההודעה שבהפעלה הראשונה, או פתחו את התיקייה שלה דרך קובץ > פתח.

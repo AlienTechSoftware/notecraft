@@ -1199,6 +1199,9 @@
 @id	ui.portable_saved	Export mentve ide: {path}
 @id	ui.portable_no_snapshot	Írás előtt tekintsd át az exportot.
 @id	ui.portable_send_hint	Az oldal hordozható másolatának áttekintése megosztás előtt
+@id	ui.export_step_what	Mit exportál
+@id	ui.export_step_where	Hová kerüljön
+@id	ui.export_step_review	Ellenőrzés és írás
 @id	ui.ink_help_2	Tinta\nsúgó
 @id	ui.ink_help_tip	Az üdvözlő jegyzetfüzet kézírásról és rajzolásról szóló oldalának megnyitása
 @id	ui.ink_help_missing	A rajzolási súgó az üdvözlő jegyzetfüzetben van, amely nincs megnyitva. Add hozzá újra az első használatkor megjelenő kérdésből, vagy nyisd meg a mappáját a Fájl > Megnyitás menüből.

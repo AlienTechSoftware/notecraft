@@ -1199,6 +1199,9 @@
 @id	ui.portable_saved	Eksport zapisano w {path}
 @id	ui.portable_no_snapshot	Przejrzyj eksport przed jego zapisaniem.
 @id	ui.portable_send_hint	Przejrzyj przenośną kopię tej strony przed jej udostępnieniem
+@id	ui.export_step_what	Co wyeksportować
+@id	ui.export_step_where	Gdzie zapisać
+@id	ui.export_step_review	Przejrzyj i zapisz
 @id	ui.ink_help_2	Pomoc\npisma odręcznego
 @id	ui.ink_help_tip	Otwórz stronę o piśmie odręcznym i rysowaniu w notatniku Powitanie
 @id	ui.ink_help_missing	Pomoc dotycząca rysowania znajduje się w notatniku Powitanie, który nie jest otwarty. Dodaj go ponownie z okna pierwszego uruchomienia lub otwórz jego folder przez Plik > Otwórz.

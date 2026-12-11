@@ -357,6 +357,9 @@
 @id	ui.portable_saved	Exportation enregistrée dans {path}
 @id	ui.portable_no_snapshot	Vérifiez l'exportation avant de l'écrire.
 @id	ui.portable_send_hint	Vérifier une copie portable de cette page avant de la partager
+@id	ui.export_step_what	Quoi exporter
+@id	ui.export_step_where	Où le mettre
+@id	ui.export_step_review	Vérifier et écrire
 @id	ui.ink_help_2	Aide\nencre
 @id	ui.ink_help_tip	Ouvrir la page du carnet de bienvenue consacrée à l'écriture manuscrite et au dessin
 @id	ui.ink_help_missing	L'aide sur le dessin se trouve dans le carnet de bienvenue, qui n'est pas ouvert. Ajoutez-le de nouveau depuis l'invite de première utilisation, ou ouvrez son dossier depuis Fichier > Ouvrir.

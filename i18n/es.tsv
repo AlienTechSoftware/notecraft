@@ -357,6 +357,9 @@
 @id	ui.portable_saved	Exportación guardada en {path}
 @id	ui.portable_no_snapshot	Revisa la exportación antes de escribirla.
 @id	ui.portable_send_hint	Revisa una copia portátil de esta página antes de compartirla
+@id	ui.export_step_what	Qué exportar
+@id	ui.export_step_where	Dónde guardarlo
+@id	ui.export_step_review	Revisar y escribir
 @id	ui.ink_help_2	Ayuda \ncon la tinta
 @id	ui.ink_help_tip	Abrir la página sobre escritura a mano y dibujo del cuaderno de bienvenida
 @id	ui.ink_help_missing	La ayuda de dibujo está en el cuaderno de bienvenida, que no está abierto. Vuelve a añadirlo desde el aviso del primer uso o abre su carpeta desde Archivo > Abrir.

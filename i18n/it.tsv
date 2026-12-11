@@ -1199,6 +1199,9 @@
 @id	ui.portable_saved	Esportazione salvata in {path}
 @id	ui.portable_no_snapshot	Rivedi l'esportazione prima di scriverla.
 @id	ui.portable_send_hint	Rivedi una copia portatile di questa pagina prima di condividerla
+@id	ui.export_step_what	Cosa esportare
+@id	ui.export_step_where	Dove metterlo
+@id	ui.export_step_review	Rivedi e scrivi
 @id	ui.ink_help_2	Inchiostro\nAiuto
 @id	ui.ink_help_tip	Apri la pagina del taccuino di benvenuto su scrittura e disegno
 @id	ui.ink_help_missing	La guida per il disegno si trova nel taccuino di benvenuto, che non è aperto. Aggiungilo di nuovo dal prompt del primo utilizzo o apri la sua cartella da File > Apri.

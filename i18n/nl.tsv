@@ -1199,6 +1199,9 @@
 @id	ui.portable_saved	Export opgeslagen in {path}
 @id	ui.portable_no_snapshot	Controleer de export voordat je deze opslaat.
 @id	ui.portable_send_hint	Controleer een draagbare kopie van deze pagina voordat je die deelt
+@id	ui.export_step_what	Wat exporteren
+@id	ui.export_step_where	Waar het komt
+@id	ui.export_step_review	Controleren en schrijven
 @id	ui.ink_help_2	Inkt\nhulp
 @id	ui.ink_help_tip	Open de pagina over handschrift en tekenen in het welkomstnotitieblok
 @id	ui.ink_help_missing	De tekengids staat in het welkomstnotitieblok, dat niet geopend is. Voeg het opnieuw toe via de eerste-startprompt of open de map via Bestand > Openen.

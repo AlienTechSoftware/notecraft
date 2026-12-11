@@ -1199,6 +1199,9 @@
 @id	ui.portable_saved	Export saved in {path}
 @id	ui.portable_no_snapshot	Review the export before writing it.
 @id	ui.portable_send_hint	Review a portable copy of this page before sharing it
+@id	ui.export_step_what	What to export
+@id	ui.export_step_where	Where to put it
+@id	ui.export_step_review	Review and write
 @id	ui.ink_help_2	Ink\nHelp
 @id	ui.ink_help_tip	Open the Welcome notebook's page on handwriting and drawing
 @id	ui.ink_help_missing	The drawing help is in the Welcome notebook, which is not open. Add it again from the first-use prompt, or open its folder from File > Open.
