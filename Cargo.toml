@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "apps/*", "tools/ocr-lab", "android", "mobile-ui/kotlin-android/bridge", "mobile-ui/kotlin-android/bindgen", "xtask", "docs/demo/scripts"]
 default-members = ["crates/*", "apps/notecraft", "apps/notecraft-cli", "apps/notecraft-setup", "xtask"]
 # Patched dependencies, not ours: kept out so their own tests run from their folders (NOTECRAFT.md in each).
-exclude = ["vendor/winit", "vendor/accesskit_winit", "vendor/eframe", "vendor/epaint"]
+exclude = ["vendor/winit", "vendor/accesskit_winit", "vendor/eframe", "vendor/epaint", "crates/core", "crates/ui-desktop", "crates/ui-touch", "crates/ui-mobile", "apps/notecraft-touch"]
 
 [workspace.package]
 version = "0.0.33"
