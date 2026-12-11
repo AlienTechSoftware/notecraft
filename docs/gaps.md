@@ -69,8 +69,8 @@ browser build has not been tried on a physical phone.
 
 ## Product
 
-- **Optional dictation needs real speech and device acceptance.** The `voice` build
-  supports reviewed text insertion through a local whisper-cli/model.
+- **Dictation needs real speech and device acceptance.** The desktop packages and the
+  `voice` source build support reviewed text insertion through a local whisper-cli/model.
   Real recognition, device permissions/disconnects, and Windows/macOS voice paths
   remain unverified. Inline code/math targets, tables, source view, and cross-block
   selections are unsupported. Model language capability and transcript language
@@ -858,10 +858,11 @@ browser build has not been tried on a physical phone.
   capture tools and real window minimise/restore were not tested.
   **Not built:** NoteCraft's own area picker, and browser screen-sharing as a capture source.
 - **Record Audio and Record Video** (issue #261). Record Audio writes the microphone to a WAV
-  file beside the page as it is heard. Builds without microphone support (the `voice` feature)
-  say so instead. Record Video runs FFmpeg with the system's camera and microphone, or a
-  recording command the person sets from the button's list (`{file}` is where it saves). The
-  file is named by the page and the time it began. A bar along the bottom shows the recording,
+  file beside the page as it is heard. The desktop packages and the `voice` source build carry
+  microphone support; builds without it say so instead. Record Video runs FFmpeg with the
+  system's camera and microphone, or a recording command the person sets from the button's list
+  (`{file}` is where it saves). The file is named by the page and the time it began. A bar along
+  the bottom shows the recording,
   its length and level, with Pause, Resume and Stop. Pause closes the microphone; for video it
   ends a part, and FFmpeg joins the parts at Stop (another recorder's parts are linked in
   order). At Stop, or when the device fails, the link goes under the caret's paragraph in one

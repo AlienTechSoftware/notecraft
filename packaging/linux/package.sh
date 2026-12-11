@@ -2,12 +2,16 @@
 # Build NoteCraft Linux release packages from one staged FHS tree.
 #
 # Usage:
-#   packaging/linux/package.sh [--skip-build] [--formats "tar appimage deb rpm arch flatpak"]
+#   packaging/linux/package.sh [--skip-build] [--no-voice] [--formats "tar appimage deb rpm arch flatpak"]
 #
-# The default format is tar. All formats need CMake 3.20+ and a C/C++ toolchain.
+# The default format is tar. All formats need CMake 3.20+, a C/C++ toolchain and the ALSA
+# development headers (libasound2-dev on Debian and Ubuntu); see .github/scripts/linux-deps.sh.
 # AppImage needs appimagetool. Deb, rpm, and arch need nfpm.
 # Flatpak needs flatpak (and optionally flatpak-builder). Missing optional tools are reported
 # as errors only when their format is requested.
+#
+# The app is built with the voice feature, so Insert > Record Audio and Dictate can open the
+# microphone. --no-voice builds without it, as a plain `cargo build` does.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -21,12 +25,14 @@ case "$ARCH" in
 esac
 
 SKIP_BUILD=0
+VOICE=1
 FORMATS="tar"
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --skip-build) SKIP_BUILD=1; shift ;;
+        --no-voice) VOICE=0; shift ;;
         --formats) FORMATS="${2:?--formats needs a value}"; shift 2 ;;
-        -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done
@@ -48,7 +54,9 @@ mkdir -p "$DIST"
 rm -rf "$WORK"
 
 if [ "$SKIP_BUILD" = 0 ]; then
-    (cd "$ROOT" && cargo build --release --locked -p notecraft -p notecraft-cli)
+    FEATURES=()
+    if [ "$VOICE" = 1 ]; then FEATURES=(--features notecraft/voice); fi
+    (cd "$ROOT" && cargo build --release --locked -p notecraft -p notecraft-cli ${FEATURES[@]+"${FEATURES[@]}"})
 fi
 
 BIN="${CARGO_TARGET_DIR:-$ROOT/target}/release/notecraft"
