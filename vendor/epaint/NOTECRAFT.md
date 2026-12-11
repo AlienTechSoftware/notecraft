@@ -15,7 +15,9 @@ Two changes, both for issue #857 (the words of a Hebrew or Arabic label read bac
   whole words: a word keeps its glyphs as harfrust ordered them, and only the words, spaces,
   numbers and marks move. A paragraph reads right to left when its first letter does (P2). A
   row with no right-to-left letter in it is not touched, so Latin, Devanagari, CJK and every
-  other left-to-right text is laid out exactly as before.
+  other left-to-right text is laid out exactly as before. A bracket or quote mark that ends
+  up reading right to left is drawn mirrored (L4), by reading its bitmap from the other side
+  and keeping it inside its advance.
 - `src/text/text_layout_types.rs`: `Row::char_at` counts the glyphs left of the pointer by
   where they are, instead of taking the first glyph past it. On a row that runs left to right
   the answer is the same; on a reordered row it is still the visual position, which

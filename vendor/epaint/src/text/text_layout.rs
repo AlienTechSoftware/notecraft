@@ -1024,6 +1024,30 @@ fn is_combining(c: char) -> bool {
     matches!(c as u32, 0x0300..=0x036F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F)
 }
 
+/// The characters drawn mirrored in a right-to-left run: brackets, angle brackets and quotes
+/// (the common part of Unicode's `Bidi_Mirrored` set).
+fn is_mirrored(c: char) -> bool {
+    matches!(
+        c,
+        '(' | ')' | '[' | ']' | '{' | '}' | '<' | '>' | '«' | '»' | '‹' | '›'
+    )
+}
+
+/// Draws `glyph` flipped left to right inside its own advance: its texture is read from the
+/// other side, and its ink moved to the mirror place in the advance. Done once: a glyph already
+/// read from the right is left alone.
+fn mirror_glyph(glyph: &mut Glyph) {
+    let uv = &mut glyph.uv_rect;
+    if uv.is_nothing() || uv.min[0] > uv.max[0] {
+        return;
+    }
+    std::mem::swap(&mut uv.min[0], &mut uv.max[0]);
+    // The bitmap is a pixel or so wider than the ink, so mirrored exactly it would hang out of its
+    // advance into the letter beside it. Kept inside, it sits where the paired glyph would.
+    let room = (glyph.advance_width - uv.size.x).max(0.0);
+    uv.offset.x = (glyph.advance_width - uv.offset.x - uv.size.x).clamp(0.0, room);
+}
+
 fn reorder_rtl_rows(rows: &mut [PlacedRow]) {
     // A paragraph's direction is its first letter's (UAX #9, P2), so a Hebrew label reads right
     // to left and an English one with a Hebrew name in it reads left to right.
@@ -1130,6 +1154,17 @@ fn reorder_row(row: &mut Row, rtl: bool) {
     }
     let pieces = row_pieces(&row.glyphs, end);
     let levels = piece_levels(&pieces, rtl);
+    // UAX #9, L4: a bracket that reads right to left is drawn mirrored. A bracket is always a
+    // run of its own here, from the Latin face, so harfrust has not mirrored it already.
+    for ((range, class), level) in pieces.iter().zip(&levels) {
+        if *class == BidiClass::Neutral && level % 2 == 1 {
+            for glyph in &mut row.glyphs[range.clone()] {
+                if is_mirrored(glyph.chr) {
+                    mirror_glyph(glyph);
+                }
+            }
+        }
+    }
     let mut order: Vec<usize> = (0..pieces.len()).collect();
     // UAX #9 L2: from the highest level down, reverse each run of pieces at that level or above.
     let highest = levels.iter().copied().max().unwrap_or(0);

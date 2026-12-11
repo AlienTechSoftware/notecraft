@@ -432,7 +432,8 @@ browser build has not been tried on a physical phone.
   egui a whole string, so a Hebrew or Arabic interface read its multi-word labels backwards
   (`הוסף דף`, Add page, as `דף הוסף`). NoteCraft's copy of epaint (`vendor/epaint/NOTECRAFT.md`)
   now puts the words of each row in reading order after the rows are broken, so a wrapped
-  hint starts on its first row and a number keeps its digits in order.
+  hint starts on its first row, a number keeps its digits in order, and brackets round an
+  English phrase inside a Hebrew sentence are mirrored, as a Hebrew reader expects.
   `crates/ui-egui/tests/arabic_layout.rs` and `rtl_quality.rs` measure it. **Not done:** the
   window is not mirrored for a right-to-left language (labels still hang from the left), and a
   caret placed by a click in a right-to-left field of egui's own, such as the search box, lands

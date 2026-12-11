@@ -251,3 +251,37 @@ fn a_left_to_right_label_with_a_hebrew_name_keeps_its_order() {
     let (open, name_start, name_end, now) = (x_of(text, 'O'), x_of(text, 'ה'), x_of(text, 'ד'), x_of(text, 'w'));
     assert!(open < name_end && name_end < name_start && name_start < now, "{open} {name_end} {name_start} {now}");
 }
+
+/// Whether `c`'s glyph in a one-row layout of `text` is drawn mirrored: its texture is read from
+/// right to left.
+fn mirrored(text: &str, c: char) -> bool {
+    run_in_ui(|ui| {
+        let galley = ui.painter().layout_no_wrap(text.to_owned(), egui::FontId::proportional(14.0), egui::Color32::WHITE);
+        let glyph = galley.rows[0].glyphs.iter().find(|g| g.chr == c).unwrap_or_else(|| panic!("{c:?} is drawn in {text:?}"));
+        glyph.uv_rect.min[0] > glyph.uv_rect.max[0]
+    })
+}
+
+/// Issue #857, brackets: in a Hebrew sentence the brackets round an English phrase read right to
+/// left with it, so each is drawn mirrored (UAX #9, L4), the way a Hebrew reader expects. In an
+/// English line they are drawn as they are.
+#[test]
+fn brackets_in_a_right_to_left_label_are_mirrored() {
+    let hebrew = "קבוצת מקטעים (Work) חדשה";
+    assert!(mirrored(hebrew, '(') && mirrored(hebrew, ')'), "both brackets mirrored in {hebrew:?}");
+    let english = "A section group (Work) here";
+    assert!(!mirrored(english, '(') && !mirrored(english, ')'), "not mirrored in {english:?}");
+    // A mirrored bracket stays inside its own advance, so it does not touch the letter beside it.
+    let inside = run_in_ui(|ui| {
+        let galley = ui.painter().layout_no_wrap(hebrew.to_owned(), egui::FontId::proportional(14.0), egui::Color32::WHITE);
+        galley.rows[0]
+            .glyphs
+            .iter()
+            .filter(|g| g.chr == '(' || g.chr == ')')
+            .all(|g| g.uv_rect.offset.x >= 0.0 && g.uv_rect.offset.x + g.uv_rect.size.x <= g.advance_width.max(g.uv_rect.size.x))
+    });
+    assert!(inside, "each mirrored bracket is drawn inside its advance");
+    // And the bracket sits where it belongs: the opening one is at the right of the phrase.
+    let (open, close, w) = (x_of(hebrew, '('), x_of(hebrew, ')'), x_of(hebrew, 'W'));
+    assert!(open > w && w > close, "( is right of Work and ) left of it: {open} {w} {close}");
+}
