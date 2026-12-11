@@ -278,7 +278,7 @@ the earlier versions and their notes. `<ver>` in a file name is the version numb
 | Build | Installer | Portable |
 |---|---|---|
 | Windows x64 (64-bit Intel and AMD) | `notecraft-<ver>-windows-x64.msi` | `notecraft-<ver>-windows-x64-portable.zip` |
-| Linux x64 (glibc, 64-bit Intel and AMD) | - | `notecraft-<ver>-linux-x86_64.tar.gz` |
+| Linux x64 and ARM64 (glibc 2.35 or later: Ubuntu 22.04, Debian 12, Raspberry Pi OS Bookworm or newer) | - | `notecraft-<ver>-linux-x86_64.tar.gz`, `notecraft-<ver>-linux-aarch64.tar.gz` |
 | FreeBSD x86_64 (FreeBSD 15.1 or later, 64-bit Intel and AMD) | - | `notecraft-<ver>-freebsd-x86_64.tar.gz` |
 | Android (64-bit ARM, Android 8 or later) | `notecraft-<ver>-android-arm64.apk` | - |
 

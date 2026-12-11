@@ -274,6 +274,7 @@
 @id	ui.copied	Gekopieerd
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopieert het bestand en voegt één afbeelding in voor elke afgedrukte pagina.
 @id	ui.copy	Kopiëren
+@id	ui.copy_the_code	Code kopiëren
 @id	ui.copy_full_path	Volledig pad kopiëren
 @id	ui.copy_link_to_page	Koppeling naar pagina kopiëren
 @id	ui.copy_the_selection	Selectie kopiëren
@@ -526,6 +527,7 @@
 @id	ui.move_left	Naar links verplaatsen
 @id	ui.move_right	Naar rechts verplaatsen
 @id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	"{title}" en alles erin ({n} item) naar de prullenbak van dit notitieblok verplaatsen?|"{title}" en alles erin ({n} items) naar de prullenbak van dit notitieblok verplaatsen?
+@id	ui.move_the_picked_pages_to_this_notebooks_recycle_bin_pages_n	De gekozen pagina's, en alles erin, naar de prullenbak van dit notitieblok verplaatsen? Pagina's: {n}
 @id	ui.move_to_recycle_bin	Naar de prullenbak verplaatsen
 @id	ui.move_up	Omhoog verplaatsen
 @id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	{moved} penstreken van de oude tekening van deze pagina naar de pagina zelf verplaatst

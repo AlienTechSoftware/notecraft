@@ -1870,6 +1870,8 @@ enum Dialog {
         path: PathBuf,
         title: String,
         count: usize,
+        /// The other pages picked with it, which go to the recycle bin too (issue #889).
+        with: Vec<PathBuf>,
     },
     DeleteNotebook {
         path: PathBuf,
@@ -6851,7 +6853,13 @@ impl NoteCraftApp {
             }
             Act::PastePage(target) => self.paste_page(&target),
             Act::PageVersions(path) => self.show_page_versions(&path),
-            Act::Delete(path, title, count) => self.dialog = Some(Dialog::Delete { path, title, count }),
+            Act::Delete(path, title, count) => {
+                // A page among several picked takes the others with it (issue #889), as Move or
+                // Copy does (#533).
+                let with =
+                    if self.picked_pages.contains(&path) { self.picked_in_order().into_iter().filter(|p| *p != path).collect() } else { Vec::new() };
+                self.dialog = Some(Dialog::Delete { path, title, count, with });
+            }
             Act::Color(path, color) => {
                 let value = color.map_or("none", NodeColor::id);
                 if self.run("node.color", &params(&[("path", &path_str(&path)), ("color", value)])).is_some() {
@@ -7446,8 +7454,28 @@ impl NoteCraftApp {
                 acts.push(Act::Add(node.path.clone(), node.info.kind));
             } else if page && (held.command || held.shift) {
                 acts.push(Act::PickPage(node.path.clone(), held.shift && !held.command));
+                // The row keeps the keyboard, so Delete then takes the picked pages (issue #889).
+                resp.request_focus();
             } else {
                 acts.push(Act::Select(node.path.clone()));
+            }
+        }
+        // Delete or Backspace on a page row asks to move it, and the pages picked with it, to the
+        // recycle bin (issue #889). Only while the row has the keyboard: never while typing.
+        if page
+            && resp.has_focus()
+            && !notecraft_store::page::read_only(&node.path).unwrap_or(false)
+            && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Delete) || i.consume_key(Modifiers::NONE, Key::Backspace))
+        {
+            // A row just put down (Ctrl+click) still has the keyboard: Delete then means the
+            // pages still picked, not that row.
+            let picked = self.picked_in_order();
+            match picked.first().filter(|_| !picked.contains(&node.path)) {
+                Some(first) => {
+                    let title = notecraft_store::tree::read_node(first).map(|n| n.title).unwrap_or_default();
+                    acts.push(Act::Delete(first.clone(), title, 0));
+                }
+                None => acts.push(Act::Delete(node.path.clone(), node.info.title.clone(), node.count())),
             }
         }
         floating::row_menu(&resp, |ui| self.node_menu_items(ui, node, open, has_kids, acts));
@@ -9597,6 +9625,18 @@ impl NoteCraftApp {
                 self.auto_shapes = !self.auto_shapes;
                 let _ = self.session.settings.set("auto_shapes", if self.auto_shapes { "true" } else { "false" });
                 self.say(if self.auto_shapes { crate::tl_id!("ui.automatic_shapes_on") } else { crate::tl_id!("ui.automatic_shapes_off") });
+                // Turned on with ink picked up, it redraws that ink clean too (issue #902): it
+                // seemed to do nothing, since it only acted on strokes drawn after it.
+                if self.auto_shapes
+                    && self.editor.as_ref().is_some_and(|ed| ed.writable)
+                    && let Some(pad) = self.pad.as_mut().filter(|pad| pad.holding() > 0)
+                    && pad.shape_held() > 0
+                {
+                    if let Err(e) = pad.save() {
+                        self.complain(&crate::i18n::format_message_id("ui.cannot_write_the_drawing_error", &[("error", &e.to_string())]));
+                    }
+                    self.tell_kept_ink();
+                }
             }
             ribbon::Act::ToggleRuler => {
                 self.ruler = !self.ruler;
@@ -11824,8 +11864,13 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
         }
+        // With nothing picked up, all the ink on the page is read, as OneNote does (issue #902):
+        // the button seemed to do nothing until Select or Lasso Select had picked the writing up.
+        if let Some(pad) = self.pad.as_mut().filter(|pad| pad.holding() == 0) {
+            pad.hold_all();
+        }
         let Some(pad) = self.pad.as_ref().filter(|pad| pad.holding() > 0) else {
-            self.say(crate::tl_id!("ui.ink_to_text_pick_up_first"));
+            self.say(crate::tl_id!("ui.ink_to_text_no_writing"));
             return;
         };
         let strokes = pad.held_strokes();
@@ -18486,7 +18531,7 @@ impl NoteCraftApp {
                     keep = false;
                 }
             }
-            Dialog::Delete { path, title, count } => {
+            Dialog::Delete { path, title, count, with } => {
                 let mut go = false;
                 let is_notebook = notecraft_store::tree::read_node(path).is_some_and(|node| node.kind == NodeKind::Notebook);
                 // Issue #381: the same modal as the other confirmations. The page behind is
@@ -18515,6 +18560,20 @@ impl NoteCraftApp {
                         if is_notebook {
                             ui.label(crate::i18n::format_message_id("ui.delete_notebook_title_and_everything_inside_it", &[("title", title)]));
                             ui.colored_label(self.tokens.warn, crate::tl_id!("ui.this_removes_the_notebook_folder_from_disk_and_cannot_be_undone"));
+                        } else if !with.is_empty() {
+                            // Several picked pages (issue #889): how many, and which.
+                            let n = (with.len() + 1).to_string();
+                            ui.label(crate::i18n::format_message_id("ui.move_the_picked_pages_to_this_notebooks_recycle_bin_pages_n", &[("n", &n)]));
+                            let titles: Vec<String> = std::iter::once(title.clone())
+                                .chain(with.iter().filter_map(|p| notecraft_store::tree::read_node(p).map(|node| node.title)))
+                                .collect();
+                            const SHOWN: usize = 8;
+                            let mut list = titles.iter().take(SHOWN).map(|t| format!("• {t}")).collect::<Vec<_>>().join("\n");
+                            if titles.len() > SHOWN {
+                                list.push_str("\n…");
+                            }
+                            ui.label(egui::RichText::new(list).color(self.tokens.muted));
+                            ui.label(egui::RichText::new(crate::tl_id!("ui.you_can_restore_it_from_history")).color(self.tokens.muted));
                         } else {
                             ui.label(crate::i18n::format_count_message_id(
                                 "ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1",
@@ -18572,6 +18631,39 @@ impl NoteCraftApp {
                                     crate::i18n::format_message_id("ui.the_notebook_could_not_be_deleted_error", &[("error", &error.to_string())]);
                                 self.alert("delete-failed", crate::tl_id!("ui.delete_notebook"), &message);
                             }
+                        }
+                    } else if !with.is_empty() {
+                        // The picked pages go together (issue #889). One that cannot be moved is
+                        // said; the others still go.
+                        let pages: Vec<PathBuf> = std::iter::once(path.clone()).chain(with.iter().cloned()).collect();
+                        let was_open = self.editor.as_ref().is_some_and(|e| pages.iter().any(|p| e.dir.starts_with(p)));
+                        let mut failed = 0usize;
+                        for page in &pages {
+                            if self.run("node.delete", &params(&[("path", &path_str(page))])).is_none() {
+                                log::error!("node.delete command failed: {:?}", page);
+                                failed += 1;
+                            }
+                        }
+                        let _ = self.run("tree.refresh", &Params::new());
+                        if was_open {
+                            self.editor = None;
+                            self.pad = None;
+                            self.page_revision = None;
+                        }
+                        if was_open || self.selected.as_ref().is_some_and(|s| pages.iter().any(|p| s.starts_with(p))) {
+                            self.selected = path.parent().map(Path::to_path_buf);
+                        }
+                        self.picked_pages.clear();
+                        self.pick_anchor = None;
+                        self.put_down.clear();
+                        if failed == 0 {
+                            self.say(crate::tl_id!("ui.moved_to_the_notebook_recycle_bin"));
+                        } else {
+                            self.alert(
+                                "delete-failed",
+                                crate::tl_id!("ui.delete"),
+                                crate::tl_id!("ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted"),
+                            );
                         }
                     } else {
                         let was_open = self.editor.as_ref().map(|e| e.dir.starts_with(&*path)).unwrap_or(false);
@@ -20454,6 +20546,11 @@ impl NoteCraftApp {
         self.frame_edges(ctx);
         // Closing the window writes the page first, and waits for an autosave still being
         // written: what was typed in the moment before closing is not lost.
+        // The main window opens next time where it is now, as big, maximized or not (#887).
+        if ctx.input(|i| i.viewport().close_requested()) && !self.secondary_window {
+            let before = crate::window_place::Place::read(&self.session.settings);
+            crate::window_place::Place::of(&ctx.input(|i| i.viewport().clone()), before).write(&self.session.settings);
+        }
         if ctx.input(|i| i.viewport().close_requested()) && !self.before_close() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
@@ -21500,7 +21597,7 @@ mod alert_tests {
         let _app = NoteCraftApp::new(session);
 
         // Simulate triggering delete notebook dialog
-        let dialog = Dialog::Delete { path: nb_path.clone(), title: "Test Notebook".to_string(), count: 0 };
+        let dialog = Dialog::Delete { path: nb_path.clone(), title: "Test Notebook".to_string(), count: 0, with: Vec::new() };
 
         // Verify the dialog is properly structured for a notebook delete
         assert!(matches!(dialog, Dialog::Delete { .. }));

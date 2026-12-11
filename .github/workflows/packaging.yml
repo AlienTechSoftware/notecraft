@@ -47,12 +47,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Built on the oldest Ubuntu the packages support: a binary runs on a newer glibc, never an
+        # older one. Ubuntu 24.04's glibc 2.39 kept the AppImage from starting on Debian 12 and
+        # Raspberry Pi OS Bookworm (glibc 2.36), issue #913. 22.04 has glibc 2.35.
         include:
           - arch: x86_64
-            runner: ubuntu-24.04
+            runner: ubuntu-22.04
             nfpm: Linux_x86_64
           - arch: aarch64
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-22.04-arm
             nfpm: Linux_arm64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
@@ -88,6 +91,8 @@ jobs:
           save-if: false
       - name: Build the tarball, AppImage, deb and rpm
         run: packaging/linux/package.sh --formats "tar appimage deb rpm"
+      - name: Check the oldest glibc the binaries need
+        run: packaging/linux/glibc-check.sh 2.35 target/release/notecraft target/release/notecraft-cli
       - name: Verify the package
         run: packaging/linux/test.sh
         env:

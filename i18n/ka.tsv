@@ -274,6 +274,7 @@
 @id	ui.copied	დაკოპირდა
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	ფაილს აკოპირებს და ყოველი დაბეჭდილი გვერდისთვის ერთ სურათს სვამს.
 @id	ui.copy	კოპირება
+@id	ui.copy_the_code	კოდის კოპირება
 @id	ui.copy_full_path	სრული გზის კოპირება
 @id	ui.copy_link_to_page	გვერდის ბმულის კოპირება
 @id	ui.copy_the_selection	მონიშნულის კოპირება
@@ -526,6 +527,7 @@
 @id	ui.move_left	მარცხნივ გადატანა
 @id	ui.move_right	მარჯვნივ გადატანა
 @id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	გადავიტანოთ „{title}“ და მთელი მისი შიგთავსი ({n} ელემენტი) ამ ბლოკნოტის ნაგვის ყუთში?|გადავიტანოთ „{title}“ და მთელი მისი შიგთავსი ({n} ელემენტი) ამ ბლოკნოტის ნაგვის ყუთში?
+@id	ui.move_the_picked_pages_to_this_notebooks_recycle_bin_pages_n	გადავიტანოთ არჩეული გვერდები და მათში არსებული ყველაფერი ამ რვეულის სანაგვე ყუთში? გვერდები: {n}
 @id	ui.move_to_recycle_bin	ნაგვის ყუთში გადატანა
 @id	ui.move_up	აწევა
 @id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	ამ გვერდის ძველი ნახატიდან გვერდზე გადავიდა შტრიხი: {moved}
