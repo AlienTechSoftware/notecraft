@@ -2791,6 +2791,34 @@ fn declining_the_welcome_notebook_prompt_does_not_create_it() {
     assert_eq!(h.state().session().settings.get("privacy_welcome_seen").as_deref(), Some("true"), "finishing the wizard marks it seen");
 }
 
+/// A script or an assistant driving a fresh window is not stuck behind the Welcome wizard:
+/// `ui.inspect` names it, and `ui.dialog.close` closes it as its × does, marking it seen so it
+/// does not open again. The window then takes keys: Ctrl+F1 folds the ribbon.
+#[test]
+fn the_control_channel_closes_the_welcome_wizard() {
+    let t = TempDir::new("ui-close-wizard");
+    let s = session(&t);
+    s.settings.set("ui_language", "en").expect("English UI setting");
+    s.settings.set("privacy_welcome_seen", "").expect("first use: the wizard opens");
+    let mut h = harness(NoteCraftApp::new(s), LIGHT);
+    settle(&mut h);
+    let inspect = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(inspect(&mut h)["dialog"], json!("first-use-wizard"), "a first start shows the wizard");
+
+    let closed = ask(&mut h, "ui.dialog.close", json!({})).expect("close");
+    settle(&mut h);
+    assert_eq!(closed, json!({"closed": "first-use-wizard"}));
+    let state = inspect(&mut h);
+    assert_eq!((state["dialog"].clone(), state["dialogOpen"].clone()), (Value::Null, json!(false)), "the wizard is gone");
+    assert!(h.query_all_by_label("Next").next().is_none(), "with its buttons");
+    assert_eq!(h.state().session().settings.get("privacy_welcome_seen").as_deref(), Some("true"), "and is marked seen");
+    assert_eq!(ask(&mut h, "ui.dialog.close", json!({})).expect("close again"), json!({"closed": null}), "nothing else was open");
+
+    ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("Ctrl+F1");
+    settle(&mut h);
+    assert_eq!(inspect(&mut h)["ribbon"]["collapsed"], json!(true), "the window takes keys again");
+}
+
 /// Issue #98: a click on the dimmed backdrop outside the wizard used to raise the backdrop
 /// above the wizard, so Next and Finish stopped responding and the app could not be used.
 #[test]
@@ -6182,6 +6210,62 @@ fn ctrl_f1_folds_the_ribbon_and_a_tab_shows_it_over_the_page() {
     assert_eq!(Settings::at(t.path().join("settings.toml")).get("ribbon_collapsed").as_deref(), Some("false"));
 }
 
+/// Double-clicking a ribbon tab folds the ribbon to its tab names, and double-clicking one
+/// while it is folded opens it again on that tab, as in Office. Each double-click toggles once,
+/// on the tab in hand or another one (issue #921).
+#[test]
+fn double_clicking_a_ribbon_tab_folds_and_unfolds_the_ribbon() {
+    let (_t, app, s) = sample_app("ui-ribbon-double-click");
+    let mut h = harness(app, LIGHT);
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let ribbon = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ribbon"].clone();
+    // Each click is one frame, a press and its release, so the two land inside egui's
+    // double-click time (0.3 s) at the harness's quarter-second frames.
+    let double_click = |h: &mut Harness<'_, NoteCraftApp>, tab: &str| {
+        let pos = h.get_by_label(tab).rect().center();
+        h.input_mut().events.push(egui::Event::PointerMoved(pos));
+        h.step();
+        for _ in 0..2 {
+            let button =
+                |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            h.input_mut().events.extend([button(true), button(false)]);
+            h.step();
+        }
+        settle(h);
+    };
+    assert_eq!(ribbon(&mut h)["tab"], json!("Home"));
+
+    // The tab in hand, open: the ribbon folds and the tab names stay.
+    double_click(&mut h, "Home");
+    let r = ribbon(&mut h);
+    assert_eq!((r["collapsed"].clone(), r["shown"].clone()), (json!(true), json!(false)), "double-clicking Home folded the ribbon: {r}");
+    assert!(h.query_all_by_label("Bold").next().is_none(), "its commands are gone");
+    assert!(h.query_all_by_label("Insert").next().is_some(), "the tab names stay");
+
+    // Another tab, folded: the ribbon opens on it, not over the page.
+    double_click(&mut h, "Insert");
+    let r = ribbon(&mut h);
+    assert_eq!(r["collapsed"], json!(false), "double-clicking Insert opened the ribbon: {r}");
+    assert_eq!(r["tab"], json!("Insert"), "on the tab that was double-clicked");
+
+    // Another tab, open: it folds once, and is the tab in hand.
+    double_click(&mut h, "View");
+    let r = ribbon(&mut h);
+    assert_eq!((r["collapsed"].clone(), r["shown"].clone(), r["tab"].clone()), (json!(true), json!(false), json!("View")), "{r}");
+
+    // The tab in hand, folded: open again on it.
+    double_click(&mut h, "View");
+    let r = ribbon(&mut h);
+    assert_eq!((r["collapsed"].clone(), r["tab"].clone()), (json!(false), json!("View")), "{r}");
+
+    // A single click still only picks a tab.
+    h.get_by_label("Home").click();
+    settle(&mut h);
+    let r = ribbon(&mut h);
+    assert_eq!((r["collapsed"].clone(), r["tab"].clone()), (json!(false), json!("Home")), "{r}");
+}
+
 /// A shortcut can leave the previous page visible while the requested page loads in the
 /// background. Wait for that page, without sending another shortcut on a slow runner.
 #[track_caller]
@@ -9012,6 +9096,53 @@ fn a_shape_is_drawn_on_the_page_as_ink() {
     settle(&mut h);
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     assert_eq!(state["ink"]["inked"], json!(false), "the shape was taken back: {}", state["ink"]);
+}
+
+/// Issue #867: with a shape tool still in hand, a click on a shape picks it up rather than
+/// starting another shape, and a click on bare page leaves no dot. The shape picked up then takes
+/// a new pen colour, from the pen gallery or the pen's own colour menu.
+#[test]
+fn a_click_with_a_shape_tool_picks_up_the_shape_under_it() {
+    let (_t, app, s) = sample_app("ui-shape-click");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Rectangle").click();
+    settle(&mut h);
+    ask(&mut h, "ui.press", json!({"x": 620, "y": 420})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": 760, "y": 520})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": 760, "y": 520})).expect("let go");
+    settle(&mut h);
+    let drawn = ink(&mut h);
+    assert_eq!(drawn["strokeColours"].as_array().map(Vec::len), Some(1), "one shape: {drawn}");
+
+    // A click on bare page with the rectangle still in hand leaves nothing behind.
+    ask(&mut h, "ui.click", json!({"x": 900, "y": 300})).expect("click bare page");
+    settle(&mut h);
+    let after = ink(&mut h);
+    assert_eq!(after["strokeColours"].as_array().map(Vec::len), Some(1), "no dot was left: {after}");
+    assert_eq!(after["holding"].as_u64(), Some(0), "and nothing is picked up: {after}");
+
+    // A click on the shape's top edge picks it up, and draws no second shape.
+    ask(&mut h, "ui.click", json!({"x": 690, "y": 420})).expect("click the shape");
+    settle(&mut h);
+    let picked = ink(&mut h);
+    assert_eq!(picked["holding"].as_u64(), Some(1), "the shape is picked up: {picked}");
+    assert_eq!(picked["strokeColours"].as_array().map(Vec::len), Some(1), "and no second shape was drawn: {picked}");
+    assert_eq!(picked["pointer"], json!("rectangle"), "the rectangle stays in hand");
+
+    // Its colour can then be changed.
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    let red = ink(&mut h);
+    assert_eq!(red["strokeColours"], json!([red["colour"]]), "the shape took the red pen's colour: {red}");
+    assert_ne!(red["strokeColours"], drawn["strokeColours"], "and is no longer the colour it was drawn in");
 }
 
 /// Issue #306: without GridCraft, Insert > Spreadsheet was the generic "not built yet"

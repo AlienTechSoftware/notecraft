@@ -386,10 +386,11 @@ mod tests {
             result
         };
         let pointer = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
-        let touch = |pos, phase, force| Event::Touch { device_id: TouchDeviceId(1), id: TouchId(1), phase, pos, force };
+        let contact = |id, pos, phase, force| Event::Touch { device_id: TouchDeviceId(1), id: TouchId(id), phase, pos, force };
+        let touch = |pos, phase, force| contact(1, pos, phase, force);
 
         let mut next_tab_center = frame(vec![]).0;
-        for pen_force in [None, Some(0.5)] {
+        for pen in [None, Some((1, Some(0.5))), Some(((1 << 40) | 7, None))] {
             let previous_offset = frame(vec![]).2;
             let start = next_tab_center;
             let to = start - vec2(16.0, 0.0);
@@ -404,10 +405,10 @@ mod tests {
             let mut press = vec![Event::PointerMoved(start), pointer(start, true)];
             let mut drag = vec![Event::PointerMoved(to)];
             let mut release = vec![pointer(to, false)];
-            if pen_force.is_some() {
-                press.push(touch(start, TouchPhase::Start, pen_force));
-                drag.push(touch(to, TouchPhase::Move, pen_force));
-                release.extend([Event::PointerGone, touch(to, TouchPhase::End, pen_force)]);
+            if let Some((id, force)) = pen {
+                press.push(contact(id, start, TouchPhase::Start, force));
+                drag.push(contact(id, to, TouchPhase::Move, force));
+                release.extend([Event::PointerGone, contact(id, to, TouchPhase::End, force)]);
             }
             frame(press);
             let (_, reorder, after_drag, _) = frame(drag);
