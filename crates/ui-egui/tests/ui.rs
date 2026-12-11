@@ -9039,9 +9039,29 @@ fn insert_spreadsheet_without_gridcraft_adds_a_table_and_says_why() {
             settle(&mut h);
             let status = look_at(&mut h)["status"]["text"].as_str().unwrap_or_default().to_string();
             assert!(status.contains("GridCraft is not installed"), "the reason is given: {status}");
-            assert!(tables(&mut h) > before, "a table is on the page: {}", h.state().body().unwrap_or_default());
+            let after = tables(&mut h);
+            assert!(after > before, "a table is on the page: {}", h.state().body().unwrap_or_default());
+            ask(&mut h, "ui.undo", json!({})).expect("undo the fallback table");
+            settle(&mut h);
+            assert_eq!(tables(&mut h), before, "undo removes only the fallback table");
+            ask(&mut h, "ui.redo", json!({})).expect("redo the fallback table");
+            settle(&mut h);
+            assert_eq!(tables(&mut h), after, "redo restores the fallback table");
         }
     }
+}
+
+#[test]
+fn spreadsheet_fallback_is_disabled_on_a_locked_page() {
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, app, s) = sample_app("ui-spreadsheet-read-only");
+    notecraft_store::page::set_read_only(&s.md_page, true).expect("lock page");
+    let mut h = sized_harness(app.with_gridcraft(None), LIGHT, egui::vec2(2000.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    assert!(h.get_by_label("Spreadsheet").accesskit_node().is_disabled());
 }
 
 /// A table handed to a spreadsheet and read back again: what the spreadsheet holds is
@@ -14100,50 +14120,64 @@ fn numbered_code_shows_its_numbers_in_view_and_hides_them_in_edit() {
 /// (egui-winit turns the keys into the event). Words selected on a page are copied by it, on an
 /// HTML page and a Markdown one, and Ctrl+X cuts them once.
 #[test]
-fn ctrl_c_from_a_real_keyboard_copies_the_selected_words() {
-    use notecraft_ui_egui::clipboard::Board as _;
-    for format in ["html", "md"] {
-        let board = MemoryBoard::new();
-        let (_t, app, s) = sample_app(&format!("ui-copy-event-{format}"));
-        let app = app.with_clipboard(Box::new(board.clone()));
-        let mut h = harness(app, LIGHT);
-        h.run();
-        let section = s.md_page.parent().expect("the section").to_string_lossy().into_owned();
-        let made = ask(
-            &mut h,
-            "engine.execute",
-            json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Copy", "format": format}}),
-        )
-        .expect("a page");
-        let dir = made.as_str().expect("its path").to_string();
-        ask(&mut h, "ui.open", json!({"path": dir})).expect("open it");
-        settle(&mut h);
-        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
-        settle(&mut h);
-        ask(&mut h, "ui.text", json!({"text": "copy these words"})).expect("type");
-        settle(&mut h);
-        ask(&mut h, "ui.key", json!({"key": "Home", "shift": true})).expect("select them");
-        settle(&mut h);
-        // The new page's first line may already hold words (a date); the selection is the line.
-        let line = look_at(&mut h).pointer("/page/caret/text").and_then(Value::as_str).unwrap_or_default().to_string();
-        assert!(line.ends_with("copy these words"), "{format}: typed: {line:?}");
-        ask(&mut h, "ui.copy", json!({})).expect("Ctrl+C");
-        for _ in 0..6 {
-            pump(&mut h);
-            forward_copies(&mut h, &board);
-        }
-        assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: Ctrl+C copies the selection");
+fn ctrl_c_from_a_real_keyboard_copies_selected_html() {
+    check_desktop_clipboard_events("html");
+}
 
-        ask(&mut h, "ui.cut", json!({})).expect("Ctrl+X");
-        for _ in 0..6 {
-            pump(&mut h);
-            forward_copies(&mut h, &board);
-        }
-        settle(&mut h);
-        let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
-        assert_eq!(caret["text"], "", "{format}: Ctrl+X takes the words out, once: {caret}");
-        assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: and they are on the clipboard");
+#[test]
+fn ctrl_c_from_a_real_keyboard_copies_selected_markdown() {
+    check_desktop_clipboard_events("md");
+}
+
+fn check_desktop_clipboard_events(format: &str) {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app(&format!("ui-copy-event-{format}"));
+    let app = app.with_clipboard(Box::new(board.clone()));
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let section = s.md_page.parent().expect("the section").to_string_lossy().into_owned();
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Copy", "format": format}}),
+    )
+    .expect("a page");
+    let dir = made.as_str().expect("its path").to_string();
+    ask(&mut h, "ui.open", json!({"path": dir})).expect("open it");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "copy these words"})).expect("type");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Home", "shift": true})).expect("select them");
+    settle(&mut h);
+    // The new page's first line may already hold words (a date); the selection is the line.
+    let line = look_at(&mut h).pointer("/page/caret/text").and_then(Value::as_str).unwrap_or_default().to_string();
+    assert!(line.ends_with("copy these words"), "{format}: typed: {line:?}");
+    ask(&mut h, "ui.copy", json!({})).expect("Ctrl+C");
+    for _ in 0..6 {
+        pump(&mut h);
+        forward_copies(&mut h, &board);
     }
+    assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: Ctrl+C copies the selection");
+
+    board.clone().set_text("clipboard sentinel").expect("seed clipboard");
+    ask(&mut h, "ui.cut", json!({})).expect("Ctrl+X");
+    for _ in 0..6 {
+        pump(&mut h);
+        forward_copies(&mut h, &board);
+    }
+    settle(&mut h);
+    let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert_eq!(caret["text"], "", "{format}: Ctrl+X takes the words out, once: {caret}");
+    assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: and they are on the clipboard");
+    ask(&mut h, "ui.undo", json!({})).expect("undo Cut");
+    settle(&mut h);
+    assert!(h.state().body().unwrap_or_default().contains("copy these words"), "{format}: Undo restores the cut");
+    ask(&mut h, "ui.redo", json!({})).expect("redo Cut");
+    settle(&mut h);
+    assert!(!h.state().body().unwrap_or_default().contains("copy these words"), "{format}: Redo removes the selection again");
 }
 
 /// Issue #898: a code block has a row with its language and a Copy button, the same in view and

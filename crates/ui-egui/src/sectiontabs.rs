@@ -88,7 +88,10 @@ fn tab(ui: &mut Ui, label: &str, name: &str, group: bool, colour: egui::Color32,
     let chevron = if group { 14.0 } else { 0.0 };
     let width = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 26.0 + chevron;
     let height = if current { 28.0 } else { 25.0 };
-    let (rect, resp) = ui.allocate_exact_size(vec2(width.clamp(60.0, 240.0), 28.0), Sense::click_and_drag());
+    // Match the scroll area's touch policy: a finger swipe over a tab belongs to the strip.
+    // A mouse or pen can still drag the tab itself to reorder it.
+    let sense = if crate::ribbon::finger_in_hand(ui.ctx()) { Sense::click() } else { Sense::click_and_drag() };
+    let (rect, resp) = ui.allocate_exact_size(vec2(width.clamp(60.0, 240.0), 28.0), sense);
     let body = egui::Rect::from_min_max(egui::pos2(rect.min.x, rect.max.y - height), rect.max);
     let fill = if current { crate::theme::mix(t.editor, colour, 0.28) } else { crate::theme::mix(t.panel, colour, 0.16) };
     let radius = egui::CornerRadius { nw: 6, ne: 6, sw: 0, se: 0 };

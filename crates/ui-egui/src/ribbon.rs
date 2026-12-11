@@ -805,6 +805,8 @@ pub struct View<'a> {
     pub table_shade: Option<Option<notecraft_model::NodeColor>>,
     /// True when GridCraft is installed, which is when a table can be handed to it.
     pub gridcraft: bool,
+    /// A page is open and can accept a fallback spreadsheet table.
+    pub table_insertion_available: bool,
     /// The colour behind the open page, when it carries one of its own.
     pub page_colour: Option<notecraft_model::NodeColor>,
     /// The colour of the open page's rule and grid lines, `None` for the theme's (issue #288).
@@ -3510,14 +3512,23 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             {
                 acts.push(Act::NewGridCraft);
             }
-        } else if big(ui, Icon::Spreadsheet, crate::tl_id!("ui.spreadsheet"), crate::tl_id!("ui.gridcraft_is_not_installed_adds_a_table"), t)
-            .clicked()
-        {
+        } else {
+            let detail = if view.table_insertion_available {
+                crate::tl_id!("ui.gridcraft_is_not_installed_adds_a_table")
+            } else {
+                crate::tl_id!("ui.gridcraft_is_not_installed")
+            };
             // GridCraft is what makes the spreadsheet. Without it the button was greyed (#306),
             // and a greyed button read as one not built yet (#916): it now puts a table on the
             // page, which Table > Convert to GridCraft hands over once GridCraft is installed,
             // and the status line says so.
-            acts.push(Act::NewGridCraft);
+            if ui
+                .add_enabled_ui(view.table_insertion_available, |ui| big(ui, Icon::Spreadsheet, crate::tl_id!("ui.spreadsheet"), detail, t))
+                .inner
+                .clicked()
+            {
+                acts.push(Act::NewGridCraft);
+            }
         }
     });
     group(ui, crate::tl_id!("ui.images"), t, |ui| {

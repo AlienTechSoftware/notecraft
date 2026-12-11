@@ -8873,6 +8873,7 @@ impl NoteCraftApp {
             table_align: self.caret_cells_align(),
             table_shade: self.caret_cells_shade(),
             gridcraft: self.gridcraft.is_some(),
+            table_insertion_available: self.editor.as_ref().is_some_and(|ed| ed.writable && !ed.locked),
             page_colour: self.editor.as_ref().and_then(|e| e.colour),
             rule_colour: self.editor.as_ref().and_then(|e| e.rule_colour),
             paper_size: self.editor.as_ref().and_then(|e| e.paper_size),
@@ -11334,8 +11335,12 @@ impl NoteCraftApp {
     fn new_gridcraft(&mut self) {
         let Some(exe) = self.gridcraft.clone() else {
             // Without GridCraft, a table on the page in its place (issue #916).
-            if self.editor.as_ref().is_some_and(|ed| ed.writable) {
+            if let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable && !ed.locked) {
+                Self::remember_step(ed);
                 self.insert_table(3, 3);
+                if let Some(ed) = self.editor.as_mut() {
+                    Self::remember_edit(ed);
+                }
                 self.say(crate::tl_id!("ui.gridcraft_is_not_installed_a_table_was_added_instead"));
             } else {
                 self.say(crate::tl_id!("ui.gridcraft_is_not_installed"));
@@ -13077,7 +13082,8 @@ impl NoteCraftApp {
         });
         let (copy_event, cut_event) =
             ctx.input(|i| (i.events.iter().any(|e| matches!(e, egui::Event::Copy)), i.events.iter().any(|e| matches!(e, egui::Event::Cut))));
-        if (copy || cut || copy_event || cut_event) && self.page_words_selected(ctx) {
+        let handled_page_clipboard = (copy || cut || copy_event || cut_event) && self.page_words_selected(ctx);
+        if handled_page_clipboard {
             ctx.input_mut(|i| {
                 i.events.retain(|e| {
                     !matches!(e, egui::Event::Copy | egui::Event::Cut)
@@ -13109,10 +13115,10 @@ impl NoteCraftApp {
             return;
         }
         let ours = self.words_are_ours();
-        if copy && ours {
+        if copy && ours && !handled_page_clipboard {
             self.clipboard("copy");
         }
-        if cut && ours {
+        if cut && ours && !handled_page_clipboard {
             self.clipboard("cut");
         }
         // A screenshot has no text for egui's text widget to consume. Route every Ctrl+V
@@ -13332,6 +13338,7 @@ impl NoteCraftApp {
 
     fn clipboard(&mut self, which: &str) {
         let Some(ed) = self.editor.as_mut() else { return };
+        let cut = which == "cut" && ed.writable && !ed.locked;
         // A selection that runs across blocks is not any one block's, so it is taken from
         // the blocks themselves. Cut takes the words out and joins what is left.
         if let Some(open) = ed.across.filter(|a| !a.inside_one_block()) {
@@ -13343,7 +13350,7 @@ impl NoteCraftApp {
             let Some(copied) = pageedit::copied_span(&ed.blocks, open) else { return };
             self.pending_copy = Some(notecraft_formats::render::blocks_to_text(&copied));
             self.pending_copy_html = Some(notecraft_formats::render::blocks_to_html(&copied));
-            if which == "cut" {
+            if cut {
                 // The page before the cut is a step of its own, widths and justification with
                 // it, so Undo puts them back with the paragraphs.
                 Self::remember_step(ed);
@@ -13359,10 +13366,10 @@ impl NoteCraftApp {
                 Self::remember_edit(ed);
                 self.save_block_marks(marks);
             }
-            self.say(if which == crate::tl_id!("ui.cut_2") { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
+            self.say(if cut { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
             return;
         }
-        let Some(caret) = ed.caret.as_mut() else {
+        let Some(caret) = ed.caret.as_ref() else {
             self.status = crate::tl_id!("ui.click_in_the_page_first").into();
             self.status_is_error = false;
             return;
@@ -13377,7 +13384,9 @@ impl NoteCraftApp {
         let Some(copied) = ed.blocks.get(caret.block).and_then(|block| caret.copied_blocks(block)) else { return };
         self.pending_copy = Some(notecraft_formats::render::blocks_to_text(&copied));
         self.pending_copy_html = Some(notecraft_formats::render::blocks_to_html(&copied));
-        if which == "cut" {
+        if cut {
+            Self::remember_step(ed);
+            let Some(caret) = ed.caret.as_mut() else { return };
             let (text, at) = pageedit::insert_at_caret(&caret.text, caret.selection, "");
             caret.text = text;
             caret.selection = (at, at);
@@ -13388,8 +13397,9 @@ impl NoteCraftApp {
             }
             ed.rebuild_body();
             Self::mark_dirty_from_blocks(ed);
+            Self::remember_edit(ed);
         }
-        self.say(if which == crate::tl_id!("ui.cut_2") { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
+        self.say(if cut { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
     }
 
     /// More or less indent on the list item the caret is in, or on every list item a selection
@@ -23261,6 +23271,32 @@ mod literal_formatting_tests {
             assert_eq!(app.pending_copy.as_deref(), Some(text));
             assert_eq!(pageedit::block_text(&app.editor.as_ref().expect("editor").blocks[0]), "");
         }
+    }
+
+    #[test]
+    fn cut_on_a_locked_page_copies_without_editing() {
+        let original = vec![
+            Block::Paragraph(vec![Span { text: "left".into(), ..Default::default() }], Vec::new()),
+            Block::Paragraph(vec![Span { text: "right".into(), ..Default::default() }], Vec::new()),
+        ];
+        let (_temp, mut app, _path) = opened_literal_page(&original, notecraft_model::PageFormat::Html);
+        let ed = app.editor.as_mut().expect("editor");
+        ed.writable = false;
+        ed.locked = true;
+        ed.caret = Some(pageedit::Caret { selection: (0, 4), text: "left".into(), ..Default::default() });
+
+        app.clipboard("cut");
+        assert_eq!(app.pending_copy.as_deref(), Some("left"));
+        let ed = app.editor.as_mut().expect("editor");
+        assert_eq!(ed.blocks, original);
+        assert!(ed.dirty_since.is_none());
+
+        ed.across = Some(pageedit::Across { from: (0, 0), to: (1, 5) });
+        app.clipboard("cut");
+        assert_eq!(app.pending_copy.as_deref(), Some("left\nright"));
+        let ed = app.editor.as_ref().expect("editor");
+        assert_eq!(ed.blocks, original);
+        assert!(ed.dirty_since.is_none());
     }
 
     #[test]
