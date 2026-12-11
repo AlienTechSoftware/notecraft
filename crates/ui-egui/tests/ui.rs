@@ -9005,13 +9005,13 @@ fn a_shape_is_drawn_on_the_page_as_ink() {
 }
 
 /// Issue #306: without GridCraft, Insert > Spreadsheet was the generic "not built yet"
-/// placeholder, though the spreadsheet is built and only GridCraft is missing. It is an
-/// unavailable Spreadsheet button that says GridCraft is not installed, and with GridCraft it
-/// is the working button.
+/// placeholder, though the spreadsheet is built and only GridCraft is missing. Then it was a
+/// greyed button, which still read as not built (issue #916). Without GridCraft it now works:
+/// it puts a table on the page and says why, and it is never called unbuilt.
 #[test]
-fn insert_spreadsheet_says_gridcraft_is_missing_rather_than_not_built() {
+fn insert_spreadsheet_without_gridcraft_adds_a_table_and_says_why() {
     use egui_kittest::kittest::NodeT as _;
-    for (gridcraft, enabled) in [(None, false), (Some(std::path::PathBuf::from("gridcraft")), true)] {
+    for gridcraft in [None, Some(std::path::PathBuf::from("gridcraft"))] {
         let (_t, app, s) = sample_app("ui-spreadsheet-gridcraft");
         let app = app.with_gridcraft(gridcraft.clone());
         let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
@@ -9020,12 +9020,16 @@ fn insert_spreadsheet_says_gridcraft_is_missing_rather_than_not_built() {
         h.get_by_label("Insert").click();
         settle(&mut h);
         let button = h.get_by_label("Spreadsheet");
-        assert_eq!(!button.accesskit_node().is_disabled(), enabled, "Spreadsheet is available only with GridCraft ({gridcraft:?})");
-        if !enabled {
-            button.hover();
+        assert!(!button.accesskit_node().is_disabled(), "Spreadsheet can be clicked ({gridcraft:?})");
+        assert_eq!(h.query_all_by_label("Spreadsheet: not built yet").count(), 0, "and it is not called unbuilt");
+        if gridcraft.is_none() {
+            let tables = |h: &mut Harness<'_, NoteCraftApp>| h.state().body().unwrap_or_default().matches("| --- |").count();
+            let before = tables(&mut h);
+            h.get_by_label("Spreadsheet").click();
             settle(&mut h);
-            assert!(h.query_all_by_label_contains("GridCraft is not installed").count() > 0, "the reason is given");
-            assert_eq!(h.query_all_by_label("Spreadsheet: not built yet").count(), 0, "and it is not called unbuilt");
+            let status = look_at(&mut h)["status"]["text"].as_str().unwrap_or_default().to_string();
+            assert!(status.contains("GridCraft is not installed"), "the reason is given: {status}");
+            assert!(tables(&mut h) > before, "a table is on the page: {}", h.state().body().unwrap_or_default());
         }
     }
 }
@@ -14080,6 +14084,56 @@ fn numbered_code_shows_its_numbers_in_view_and_hides_them_in_edit() {
     assert_eq!(h.query_all_by_label("1 |\n2 |\n3 |").count(), 0, "no numbers while it is written in");
     let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
     assert!(file.contains("```123|rust"), "the page keeps saying so");
+}
+
+/// Issue #914: Ctrl+C on a desktop arrives as egui's Copy event, with no key press beside it
+/// (egui-winit turns the keys into the event). Words selected on a page are copied by it, on an
+/// HTML page and a Markdown one, and Ctrl+X cuts them once.
+#[test]
+fn ctrl_c_from_a_real_keyboard_copies_the_selected_words() {
+    use notecraft_ui_egui::clipboard::Board as _;
+    for format in ["html", "md"] {
+        let board = MemoryBoard::new();
+        let (_t, app, s) = sample_app(&format!("ui-copy-event-{format}"));
+        let app = app.with_clipboard(Box::new(board.clone()));
+        let mut h = harness(app, LIGHT);
+        h.run();
+        let section = s.md_page.parent().expect("the section").to_string_lossy().into_owned();
+        let made = ask(
+            &mut h,
+            "engine.execute",
+            json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Copy", "format": format}}),
+        )
+        .expect("a page");
+        let dir = made.as_str().expect("its path").to_string();
+        ask(&mut h, "ui.open", json!({"path": dir})).expect("open it");
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text": "copy these words"})).expect("type");
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Home", "shift": true})).expect("select them");
+        settle(&mut h);
+        // The new page's first line may already hold words (a date); the selection is the line.
+        let line = look_at(&mut h).pointer("/page/caret/text").and_then(Value::as_str).unwrap_or_default().to_string();
+        assert!(line.ends_with("copy these words"), "{format}: typed: {line:?}");
+        ask(&mut h, "ui.copy", json!({})).expect("Ctrl+C");
+        for _ in 0..6 {
+            pump(&mut h);
+            forward_copies(&mut h, &board);
+        }
+        assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: Ctrl+C copies the selection");
+
+        ask(&mut h, "ui.cut", json!({})).expect("Ctrl+X");
+        for _ in 0..6 {
+            pump(&mut h);
+            forward_copies(&mut h, &board);
+        }
+        settle(&mut h);
+        let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
+        assert_eq!(caret["text"], "", "{format}: Ctrl+X takes the words out, once: {caret}");
+        assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: and they are on the clipboard");
+    }
 }
 
 /// Issue #898: a code block has a row with its language and a Copy button, the same in view and

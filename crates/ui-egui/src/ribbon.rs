@@ -3510,16 +3510,14 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
             {
                 acts.push(Act::NewGridCraft);
             }
-        } else {
-            // Built, but GridCraft is what makes the spreadsheet: without it the button is
-            // unavailable and says why, as Table > Convert to GridCraft does (#306).
-            let dim = Tokens { accent: t.muted, text: t.muted, ..*t };
-            let resp = ui
-                .add_enabled_ui(false, |ui| {
-                    big(ui, Icon::Spreadsheet, crate::tl_id!("ui.spreadsheet"), crate::tl_id!("ui.gridcraft_is_not_installed"), &dim)
-                })
-                .inner;
-            resp.on_disabled_hover_text(crate::tl_id!("ui.spreadsheet_gridcraft_is_not_installed"));
+        } else if big(ui, Icon::Spreadsheet, crate::tl_id!("ui.spreadsheet"), crate::tl_id!("ui.gridcraft_is_not_installed_adds_a_table"), t)
+            .clicked()
+        {
+            // GridCraft is what makes the spreadsheet. Without it the button was greyed (#306),
+            // and a greyed button read as one not built yet (#916): it now puts a table on the
+            // page, which Table > Convert to GridCraft hands over once GridCraft is installed,
+            // and the status line says so.
+            acts.push(Act::NewGridCraft);
         }
     });
     group(ui, crate::tl_id!("ui.images"), t, |ui| {
@@ -5978,6 +5976,6 @@ pub fn finger_in_hand(ctx: &egui::Context) -> bool {
 /// instead of a click. The ribbon scrolls under a drag while the last touch was a finger, as
 /// `OnTouch` does once a finger has been seen, and not once a pen has come down. It is decided
 /// before a press, not on it: egui finds what a press is on among the last frame's widgets.
-fn finger_drag(ctx: &egui::Context) -> egui::scroll_area::DragScroll {
+pub(crate) fn finger_drag(ctx: &egui::Context) -> egui::scroll_area::DragScroll {
     if finger_in_hand(ctx) { egui::scroll_area::DragScroll::Always } else { egui::scroll_area::DragScroll::Never }
 }

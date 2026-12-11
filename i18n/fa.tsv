@@ -558,6 +558,8 @@
 @id	ui.green_2	سبز
 @id	ui.grey	خاکستری
 @id	ui.gridcraft_is_not_installed	GridCraft نصب نشده است
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft نصب نیست: به‌جای آن یک جدول به صفحه اضافه می‌کند
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft نصب نیست، بنابراین به‌جای آن یک جدول اضافه شد. پس از نصب GridCraft، «جدول > تبدیل به GridCraft» آن را تحویل می‌دهد.
 @id	ui.help	راهنما
 @id	ui.hide	مخفی کردن
 @id	ui.hide_everything_but_the_page	همه چیز به جز صفحه را مخفی کنید
@@ -1889,7 +1891,6 @@
 @id	ui.insert_space_how	هر جا فضای بیشتری می‌خواهید به پایین بکشید، یا برای برداشتن فضا به بالا. Esc ابزار را کنار می‌گذارد.
 @id	ui.pen_keys_typing	تایپ (Alt+0)
 @id	ui.pen_keys_picked	قلم {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	صفحه‌گسترده: GridCraft نصب نشده است
 @id	ui.redo_stroke	انجام دوباره\nخط
 @id	ui.put_back_the_stroke_undo_stroke_took_back	بازگرداندن خطی که «واگردانی خط» برداشته بود
 @id	ui.version_and_updates	نسخه و به‌روزرسانی‌ها
