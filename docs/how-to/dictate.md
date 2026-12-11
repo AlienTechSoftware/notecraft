@@ -1,6 +1,7 @@
 # Dictate into a page
 
-Dictation is an optional native feature. Build with:
+Dictation is a native desktop feature. The Linux, Windows and macOS packages built by
+`packaging/` include it. Build it from source with:
 
 ```sh
 cargo build -p notecraft --features voice
@@ -9,12 +10,14 @@ cargo build -p notecraft --features voice
 Choose **Dictate** (the microphone beside the ribbon tabs) or press **F8**. The first
 time, **Dictation setup** opens: choose a local `whisper.cpp` `whisper-cli` executable
 and a model, then use **Test microphone** and **Test recognizer** to check both halves.
-The executable and model must already exist on your computer. NoteCraft does not
-download them, contact a hosted provider, or require an account. Setup stays
-available from the `...` button beside **Dictate** and from **File > Options**.
-Linux builds need the CPAL/ALSA development dependencies. On macOS,
-`bash packaging/OSX/package.sh --voice` builds an optional voice-enabled app bundle
-with the microphone usage description and hardened runtime audio-input entitlement.
+The desktop packages carry both files. NoteCraft does not download them, contact a
+hosted provider, or require an account. Setup stays available from the `...` button
+beside **Dictate** and from **File > Options**.
+Linux source builds need the CPAL/ALSA development dependencies (`libasound2-dev` on
+Debian and Ubuntu). A source build without `--features voice` has no microphone
+support, and **Record Audio** and **Dictate** say so. Packaging builds include the
+feature; `--no-voice` leaves it out. On macOS the app bundle carries the microphone
+usage description and the hardened runtime audio-input entitlement.
 
 Choose the language in setup: **Detect automatically**, English, Spanish, and others.
 Use a multilingual model for Spanish and other languages; models whose name ends in
