@@ -4520,9 +4520,9 @@ dependencies = [
 
 [[package]]
 name = "owned_ttf_parser"
-version = "0.25.3"
+version = "0.25.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9940e65afd456f5d960fb31337ddc19f3ab0d29683527145bde9b68d6a1cf17f"
+checksum = "72fa05682d8580e725b9cec5d4039a812303cea487a61fdc5313ac5b371ef2b4"
 dependencies = [
  "ttf-parser",
 ]
