@@ -3027,12 +3027,32 @@ pub fn show_blocks(
                             .inner_margin(8.0)
                             .show(ui, |ui| {
                                 ui.set_width(ui.available_width());
-                                if let Block::Code { lang, .. } = &block
-                                    && !notecraft_formats::markdown::code_lang(lang).1.is_empty()
-                                {
-                                    ui.label(egui::RichText::new(notecraft_formats::markdown::code_lang(lang).1).size(12.0 * zoom).color(t.muted));
+                                // The row this block sits in is horizontal; the header goes above the code, as in view.
+                                ui.vertical(|ui| {
+                                // The code's language: its header row and its colours (issue #898).
+                                let language = match &block {
+                                    Block::Code { lang, .. } => Some(notecraft_formats::markdown::code_lang(lang).1.to_string()),
+                                    _ => None,
+                                };
+                                if let Some(language) = &language {
+                                    crate::preview::code_header(ui, language, &c.text, t, zoom);
                                 }
                                 let at = (i, c.text.clone(), c.selection);
+                                let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap: f32| {
+                                    let mut job = match &language {
+                                        Some(language) => crate::preview::code_job(ui, language, text.as_str(), t, size, wrap),
+                                        None => egui::text::LayoutJob::simple(
+                                            text.as_str().to_string(),
+                                            egui::FontId::monospace(size),
+                                            ui.visuals().text_color(),
+                                            wrap,
+                                        ),
+                                    };
+                                    // As egui's own layouter does: the block's alignment, and spaces typed at a line's end kept.
+                                    job.halign = align;
+                                    job.keep_trailing_whitespace = true;
+                                    ui.fonts_mut(|f| f.layout_job(job))
+                                };
                                 steady_blink(ui, (at.0, &at.1, at.2), |ui| {
                                     egui::TextEdit::multiline(&mut GraphemeBuffer(&mut c.text))
                                         .id(id)
@@ -3040,8 +3060,11 @@ pub fn show_blocks(
                                         .desired_width(ui.available_width())
                                         .horizontal_align(align)
                                         .font(egui::FontId::monospace(size))
+                                        .layouter(&mut layouter)
                                         .show(ui)
                                 })
+                                })
+                                .inner
                             })
                             .inner
                     } else {

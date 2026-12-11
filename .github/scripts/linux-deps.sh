@@ -53,7 +53,7 @@ if (( ${#missing[@]} )); then
         install --download-only -y --no-install-recommends "${missing[@]}"
   }
 
-  if [[ ${GITHUB_ACTIONS:-} == true && ${ImageOS:-} =~ ^ubuntu24(-arm64)?$ ]]; then
+  if [[ ${GITHUB_ACTIONS:-} == true && ${ImageOS:-} =~ ^ubuntu(22|24)(-arm64)?$ ]]; then
     # Give the runner's regional mirror a head start, then use Ubuntu's archive if it stalls.
     if ! download_dependencies 8m; then
       echo "::warning::Ubuntu runner mirror failed; trying the official Ubuntu archive."
@@ -71,11 +71,13 @@ if (( ${#missing[@]} )); then
       sources=$(mktemp --suffix=.list)
       trap 'rm -f -- "$sources"' EXIT
       keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
+      # noble (24.04) for the test lanes, jammy (22.04) for packaging (issue #913).
+      codename=$(. /etc/os-release && echo "${VERSION_CODENAME:-noble}")
       cat >"$sources" <<EOF
-deb [signed-by=$keyring] $archive noble main restricted universe multiverse
-deb [signed-by=$keyring] $archive noble-updates main restricted universe multiverse
-deb [signed-by=$keyring] $archive noble-backports main restricted universe multiverse
-deb [signed-by=$keyring] $security noble-security main restricted universe multiverse
+deb [signed-by=$keyring] $archive $codename main restricted universe multiverse
+deb [signed-by=$keyring] $archive $codename-updates main restricted universe multiverse
+deb [signed-by=$keyring] $archive $codename-backports main restricted universe multiverse
+deb [signed-by=$keyring] $security $codename-security main restricted universe multiverse
 EOF
       source_options=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=false)
       download_dependencies 20m

@@ -274,6 +274,7 @@
 @id	ui.copied	Kopiert
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopiert die Datei und fügt für jede gedruckte Seite ein Bild ein.
 @id	ui.copy	Kopieren
+@id	ui.copy_the_code	Code kopieren
 @id	ui.copy_full_path	Vollständigen Pfad kopieren
 @id	ui.copy_link_to_page	Link zur Seite kopieren
 @id	ui.copy_the_selection	Die Auswahl kopieren
@@ -678,6 +679,7 @@
 @id	ui.move_left	Nach links verschieben
 @id	ui.move_right	Nach rechts verschieben
 @id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	{title} und alles darin ({n}-Element) in den Papierkorb dieses Notizbuchs verschieben?|{title} und alles darin ({n}-Elemente) in den Papierkorb dieses Notizbuchs verschieben?
+@id	ui.move_the_picked_pages_to_this_notebooks_recycle_bin_pages_n	Die ausgewählten Seiten und alles darin in den Papierkorb dieses Notizbuchs verschieben? Seiten: {n}
 @id	ui.move_to_recycle_bin	In den Papierkorb verschieben
 @id	ui.move_up	Nach oben
 @id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	{moved} Striche vom alten Zeichnungsbereich dieser Seite auf die Seite selbst verschoben

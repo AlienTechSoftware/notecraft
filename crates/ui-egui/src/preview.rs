@@ -88,6 +88,43 @@ pub(crate) fn line_numbers(lines: usize) -> String {
     (1..=lines).map(|n| format!("{n} |")).collect::<Vec<_>>().join("\n")
 }
 
+/// The row above a code block's code (issue #898): its language and a Copy button. The block
+/// being written in (pageedit.rs) draws the same row, so the block keeps its look when the caret
+/// arrives in it.
+pub fn code_header(ui: &mut Ui, language: &str, text: &str, t: &Tokens, zoom: f32) {
+    let id = ui.id().with(("code-copy", text.len(), language));
+    ui.horizontal(|ui| {
+        if !language.is_empty() {
+            ui.label(RichText::new(language).size(12.0 * zoom).color(t.muted));
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            // "Copied" for a moment after the click, then Copy again.
+            let now = ui.input(|i| i.time);
+            let copied = ui.data(|d| d.get_temp::<f64>(id)).is_some_and(|at| now - at < 1.5);
+            let label = if copied { crate::tl_id!("ui.copied") } else { crate::tl_id!("ui.copy") };
+            let button = egui::Button::new(RichText::new(label).size(12.0 * zoom).color(t.muted)).frame(false).small();
+            // Named for what it copies, apart from the other Copy buttons, for screen readers.
+            let resp = ui.add(button).on_hover_text(crate::tl_id!("ui.copy_the_code"));
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, crate::tl_id!("ui.copy_the_code")));
+            // The block's own click area is laid over its contents once they are drawn, and takes
+            // the click; the press on the button is read from the pointer as well.
+            let pressed = ui.input(|i| i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|at| resp.rect.contains(at)));
+            if resp.clicked() || pressed {
+                ui.ctx().copy_text(text.trim_end_matches('\n').to_string());
+                ui.data_mut(|d| d.insert_temp(id, now));
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(1600));
+            }
+        });
+    });
+}
+
+/// A code block's code with the colours of its language (issue #898), in the page's monospace.
+pub fn code_job(ui: &Ui, language: &str, text: &str, t: &Tokens, size: f32, wrap: f32) -> LayoutJob {
+    let lang = crate::highlight::Lang::of_fence(language);
+    let spans = crate::highlight::spans(lang, text);
+    crate::codeview::colour_job(text, &spans, &[], None, t, FontId::monospace(size), ui.visuals().text_color(), wrap)
+}
+
 /// A page's picture, as far as the window has it.
 #[derive(Debug)]
 enum Picture {
@@ -1234,19 +1271,18 @@ fn draw_block(
                 let (numbered, language) = notecraft_formats::markdown::code_lang(lang);
                 egui::Frame::new().fill(tokens.code_bg).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    if !language.is_empty() {
-                        ui.label(RichText::new(language).size(12.0 * zoom).color(tokens.muted));
-                    }
+                    code_header(ui, language, text, tokens, zoom);
                     if numbered {
                         // Numbers are for reading: the block being written in shows none (pageedit.rs).
                         let lines = text.trim_end_matches('\n').split('\n').count();
                         let numbers = line_numbers(lines);
                         ui.horizontal_top(|ui| {
                             ui.label(RichText::new(numbers).monospace().size(14.5 * zoom).color(tokens.muted));
-                            ui.label(RichText::new(text.trim_end_matches('\n')).monospace().size(14.5 * zoom));
+                            let shown = text.trim_end_matches('\n');
+                            ui.label(code_job(ui, language, shown, tokens, 14.5 * zoom, ui.available_width()));
                         });
                     } else {
-                        ui.label(RichText::new(text).monospace().size(14.5 * zoom));
+                        ui.label(code_job(ui, language, text, tokens, 14.5 * zoom, ui.available_width()));
                     }
                 });
                 ui.add_space(4.0 * zoom);
