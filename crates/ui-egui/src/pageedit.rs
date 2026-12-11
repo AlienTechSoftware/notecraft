@@ -3370,6 +3370,12 @@ pub fn show_blocks(
                     }
                 }
             }
+            // A finished code block is drawn in a scope, which leaves the item spacing after its
+            // card inside it as well as after it; the text field here leaves it once, so it is
+            // left again and the lines below do not move up when the caret arrives (#846, #898).
+            if matches!(block, Block::Code { .. }) {
+                ui.add_space(ui.spacing().item_spacing.y);
+            }
             note_stamp(ui, blocks, i, top);
             frame_block(ui, top, outlined, t, zoom);
             room_below(ui, &block, zoom);

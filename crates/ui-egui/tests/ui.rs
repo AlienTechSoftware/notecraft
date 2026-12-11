@@ -14091,7 +14091,7 @@ fn code_block_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>) 
     let file = s.md_page.join("index.md");
     let md = std::fs::read_to_string(&file).expect("page");
     let code = "{\"name\": \"NoteCraft\", \"pages\": 12, \"open\": true}";
-    std::fs::write(&file, format!("{md}\n```json\n{code}\n```\n")).expect("write");
+    std::fs::write(&file, format!("{md}\n```json\n{code}\n```\n\nThe line under the code.\n")).expect("write");
     if let Some(dir) = dir {
         notecraft_store::page::set_direction(&s.md_page, Some(dir)).expect("page direction");
     }
@@ -14113,12 +14113,20 @@ fn code_block_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>) 
         image::imageops::crop_imm(&image, x, y, w, hh).to_image()
     };
     let before = crop(&mut h);
+    let under = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label("The line under the code.").next().expect("the line under the code").rect();
+    let under_before = under(&h);
     let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
-    ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret");
+    ask(&mut h, "ui.caret", json!({"block": blocks - 2})).expect("caret");
     // Until the page is still, not a fixed number of frames: on a busy machine the block being
     // written in may take a few more to be laid out.
     settle(&mut h);
     assert!(h.query_all_by_value(code).next().is_some(), "{}: the caret is in the code", theme.label());
+    let under_after = under(&h);
+    assert!(
+        (under_before.top() - under_after.top()).abs() < 0.5,
+        "{} {dir:?}: the line under the code stays put: {under_before:?} then {under_after:?}",
+        theme.label()
+    );
     let after = crop(&mut h);
     assert_eq!(before.dimensions(), after.dimensions());
     let mut per_column = std::collections::BTreeMap::<u32, u32>::new();
