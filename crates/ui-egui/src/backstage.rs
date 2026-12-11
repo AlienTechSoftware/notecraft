@@ -590,16 +590,7 @@ fn info_page(
                             Some(c) => crate::i18n::format_message_id("ui.stored_in_name", &[("name", &cloud_name(c))]),
                             None => crate::tl_id!("ui.local_notebook").to_string(),
                         };
-                        // The path, cut short when it is long, then where it is kept, on one line.
-                        ui.horizontal(|ui| {
-                            let kept_width = ui.painter().layout_no_wrap(kept.clone(), egui::FontId::proportional(12.0), t.muted).size().x;
-                            let room = (ui.available_width() - kept_width - 12.0).max(40.0);
-                            ui.allocate_ui(vec2(room, 18.0), |ui| {
-                                ui.add(egui::Label::new(egui::RichText::new(&path).size(12.0).color(t.muted)).truncate()).on_hover_text(&path);
-                            });
-                            ui.add_space(4.0);
-                            ui.label(egui::RichText::new(kept).size(12.0).color(t.muted));
-                        });
+                        notebook_location(ui, &path, &kept, t);
                         ui.add_space(8.0);
                         ui.horizontal_wrapped(|ui| {
                             let action = crate::i18n::format_message_id("ui.open_name", &[("name", &n.info.title)]);
@@ -626,6 +617,26 @@ fn info_page(
     let location = crate::i18n::format_message_id("ui.notebooks_folder_current", &[("folder", folder)]);
     ui.label(egui::RichText::new(location).size(12.0).color(t.muted));
     ui.label(egui::RichText::new(crate::tl_id!("ui.cloud_notebooks_info")).size(12.0).color(t.muted));
+}
+
+/// Keep the path and storage label side by side where they fit. On narrow views the path
+/// still has a tooltip, and a long cloud-account label can wrap below it.
+fn notebook_location(ui: &mut Ui, path: &str, kept: &str, t: &Tokens) {
+    let path_label = || egui::Label::new(egui::RichText::new(path).size(12.0).color(t.muted)).truncate();
+    let location_label = || egui::Label::new(egui::RichText::new(kept).size(12.0).color(t.muted));
+    let kept_width = ui.painter().layout_no_wrap(kept.to_owned(), egui::FontId::proportional(12.0), t.muted).size().x;
+    let room = ui.available_width() - kept_width - ui.spacing().item_spacing.x - 4.0;
+    if room >= 40.0 {
+        ui.horizontal(|ui| {
+            ui.allocate_ui(vec2(room, 18.0), |ui| {
+                ui.add(path_label()).on_hover_text(path);
+            });
+            ui.add(location_label());
+        });
+    } else {
+        ui.add(path_label()).on_hover_text(path);
+        ui.add(location_label().wrap());
+    }
 }
 
 /// File > Info's Backups (issue #552): Back Up Now, and Open Backups to see and restore them.
@@ -1447,6 +1458,20 @@ fn privacy_options(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn long_cloud_locations_wrap_inside_a_narrow_notebook_card() {
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let rect = egui::Rect::from_min_size(ui.cursor().min, vec2(145.0, 200.0));
+            let mut card = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Min)));
+            let account = "Stored in OneDrive Commercial: Library archive and notebook backups";
+            notebook_location(&mut card, "/a/long/notebook/path", account, &crate::theme::Theme::DEFAULT.tokens());
+            assert!(card.min_rect().right() <= rect.right() + 1.0, "the cloud location must stay within the card");
+            assert!(card.min_rect().height() > 25.0, "the long location wraps under the path");
+        });
+        out.textures_delta.clear();
+    }
 
     #[test]
     fn the_side_entries_say_what_works() {
