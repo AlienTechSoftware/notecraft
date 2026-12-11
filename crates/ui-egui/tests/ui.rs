@@ -22924,6 +22924,8 @@ fn the_page_menu_offers_corrections_for_a_word_spelt_wrong() {
 
 #[test]
 fn the_page_menu_replaces_a_joined_brazilian_portuguese_word_as_a_whole() {
+    use egui_kittest::kittest::NodeT as _;
+
     let (_t, mut app, s) = pt_br_proofing_app("ui-spelling-menu-pt-br");
     app.set_proofing_language("pt-BR");
     notecraft_store::page::save_body(&s.md_page, "amr-lo.\n").expect("fixture");
@@ -22937,9 +22939,8 @@ fn the_page_menu_replaces_a_joined_brazilian_portuguese_word_as_a_whole() {
     settle(&mut h);
     h.key_press(egui::Key::Menu);
     settle(&mut h);
-    let correction: Vec<_> = h.query_all_by_label("amá-lo").collect();
-    assert!(!correction.is_empty(), "the menu shows the complete correction");
-    correction.last().expect("the menu's correction row").click();
+    let menu = h.get_by_label("This page").parent().expect("the page menu");
+    menu.get_by_label("amá-lo").click();
     settle(&mut h);
     assert_eq!(h.state().body().unwrap_or_default(), "amá-lo.\n");
 }
