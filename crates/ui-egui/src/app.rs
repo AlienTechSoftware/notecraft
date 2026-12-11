@@ -1983,6 +1983,7 @@ impl Dialog {
     /// The dialog's name for the control channel: `ui.inspect`'s `dialog` and `ui.dialog.close`.
     fn name(&self) -> &'static str {
         match self {
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Self::Transcribe { .. } => "transcribe",
             Self::Translate { .. } => "translate",
             Self::SendTo { .. } => "send-to",
@@ -1996,9 +1997,12 @@ impl Dialog {
             Self::MoreColours { .. } => "more-colours",
             Self::MorePageColours { .. } => "more-page-colours",
             Self::Link { .. } => "link",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Self::OnlinePicture { .. } => "online-picture",
             Self::OnlineVideo { .. } => "online-video",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Self::ScreenClipTool { .. } => "screen-clip-tool",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Self::VideoTool { .. } => "video-tool",
             Self::InsertTable { .. } => "insert-table",
             Self::ParagraphSpacing { .. } => "paragraph-spacing",
