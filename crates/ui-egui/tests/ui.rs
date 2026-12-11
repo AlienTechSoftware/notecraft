@@ -24077,6 +24077,75 @@ fn file_info_backs_up_notebooks_and_restores_a_copy_from_a_backup() {
     assert_ne!(copy.id, first.id, "with an id of its own");
 }
 
+/// The File tab redesign: About is three cards (Version and updates; Code and licence; Local
+/// diagnostics), each link or button on its row's trailing side. Backups is two cards, Backup
+/// settings and Backups in this folder, with Back Up Now, the page's one main action, between
+/// them. Nothing but the folder can be set, and nothing backed up, until there is a folder.
+#[test]
+fn file_about_and_backups_are_laid_out_in_cards() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::NodeT as _;
+    use notecraft_ui_egui::backstage::VERSION;
+    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+        let (t, mut app, _s) = sample_app("ui-about-backups-cards");
+        app.open_backstage_page("About");
+        let mut h = sized_harness(app, theme, size);
+        settle(&mut h);
+        review(&mut h, &format!("file_about_cards_{}_{}", theme.id(), size.x));
+        let at = |h: &Harness<'_, NoteCraftApp>, role: Role, name: &str| h.get_by_role_and_label(role, name).rect();
+        let (versions, code, diagnostics) =
+            (at(&h, Role::Label, "Version and updates"), at(&h, Role::Label, "Code and licence"), at(&h, Role::Label, "Local diagnostics"));
+        let running = at(&h, Role::Label, &format!("You are running NoteCraft {VERSION}."));
+        let check = at(&h, Role::Button, "Check for updates");
+        assert!(versions.bottom() <= running.top() && running.bottom() < code.top() && code.bottom() < diagnostics.top(), "three cards in order");
+        assert!(check.left() > running.right() && check.top() < code.top() - 20.0, "Check for updates beside the version, in its card");
+        let the_code = at(&h, Role::Label, "The code");
+        let repository = at(&h, Role::Link, notecraft_ui_egui::backstage::REPOSITORY);
+        assert!(repository.left() > the_code.right() && (repository.top() - the_code.top()).abs() < 40.0, "the repository link beside The code");
+        let licence = h.get_all_by_label_contains("MIT or Apache-2.0").next().expect("the licence").rect();
+        let ubuntu = h.get_all_by_label_contains("Ubuntu (Licence)").next().expect("the font licence").rect();
+        assert!(licence.bottom() <= ubuntu.top() + 1.0 && ubuntu.left() < licence.center().x, "the font licence opens under the licence, full width");
+        let built = at(&h, Role::Label, "Built with");
+        let egui_link = at(&h, Role::Link, "egui and eframe");
+        assert!(egui_link.left() > built.right() && ubuntu.bottom() < built.top(), "egui and eframe beside Built with");
+        assert!(diagnostics.bottom() < h.get_all_by_label_contains("Logs and telemetry stay on this device").next().expect("why").rect().top());
+
+        h.state_mut().open_backstage_page("Backups");
+        settle(&mut h);
+        review(&mut h, &format!("file_backups_cards_{}_{}", theme.id(), size.x));
+        let settings = at(&h, Role::Label, "Backup settings");
+        let folder = at(&h, Role::TextInput, "Folder");
+        let automatic = h.get_by_role_and_label(Role::CheckBox, "Back up automatically");
+        assert!(automatic.accesskit_node().is_disabled(), "no folder: nothing to back up on its own");
+        let every = h.get_by_role_and_label(Role::SpinButton, "Every this many hours");
+        assert!(every.accesskit_node().is_disabled(), "nor how often");
+        let kept = at(&h, Role::SpinButton, "Backups kept of each notebook");
+        let now = h.get_by_role_and_label(Role::Button, "Back Up Now");
+        assert!(now.accesskit_node().is_disabled(), "nor anything to back up now");
+        let listed = at(&h, Role::Label, "Backups in this folder");
+        let none = at(&h, Role::Label, "There are no backups in this folder yet.");
+        assert!(
+            settings.bottom() < folder.top() && folder.bottom() < automatic.rect().top() && automatic.rect().bottom() <= every.rect().top() + 1.0,
+            "settings in order"
+        );
+        assert!(every.rect().bottom() <= kept.top() + 1.0 && kept.bottom() + 12.0 < now.rect().top(), "Back Up Now after the settings card");
+        assert!(now.rect().bottom() + 12.0 < listed.top() && listed.bottom() < none.top(), "then the backups in this folder");
+        assert!(automatic.rect().right() > folder.right(), "the switch takes its row");
+
+        let out = t.path().join("backups");
+        h.get_by_role_and_label(Role::TextInput, "Folder").click();
+        h.run();
+        h.get_by_role_and_label(Role::TextInput, "Folder").type_text(&out.to_string_lossy());
+        settle(&mut h);
+        assert!(!h.get_by_role_and_label(Role::CheckBox, "Back up automatically").accesskit_node().is_disabled(), "a folder named, it can be set");
+        assert!(!h.get_by_role_and_label(Role::SpinButton, "Every this many hours").accesskit_node().is_disabled());
+        assert!(!h.get_by_role_and_label(Role::Button, "Back Up Now").accesskit_node().is_disabled(), "and backed up");
+        h.get_by_role_and_label(Role::Link, "Back to Info").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Notebook information").is_some(), "Back to Info goes back to Info");
+    }
+}
+
 /// Issue #551: Home had no way to turn a note into a task. Follow-up Task makes one from the
 /// caret's line (or the words selected), due on the day picked, linked back to the page, and
 /// shows it for review first. Cancel writes nothing; writing it makes a calendar task file and

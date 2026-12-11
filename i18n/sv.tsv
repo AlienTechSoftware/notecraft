@@ -80,6 +80,8 @@
 @id	ui.backups	Säkerhetskopior
 @id	ui.backups_back_to_info	Tillbaka till Info
 @id	ui.backups_explainer	En säkerhetskopia är en kopia av en hel anteckningsbok: dess sidor i båda formaten, deras filer, pennanteckningar och sparade versioner. Säkerhetskopiorna sparas i en mapp du väljer, och de äldsta tas bort när det finns fler än du vill behålla. En återställning skapar en kopia bredvid dina anteckningar. Den skriver aldrig över dem.
+@id	ui.backup_settings	Inställningar för säkerhetskopiering
+@id	ui.backups_in_this_folder	Säkerhetskopior i den här mappen
 @id	ui.backups_info_explainer	Spara daterade kopior av dina anteckningsböcker i en mapp du väljer, och kopiera tillbaka sidor eller avsnitt från dem.
 @id	ui.backups_not_in_the_browser	Säkerhetskopior skapas av skrivbordsappen. I webbläsaren sparar du i stället dina anteckningar med Exportera.
 @id	ui.block_emoji_clear_search	Rensa
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Bläddra bland anteckningsböcker i {folder} eller välj en annan mapp.
 @id	ui.brush_pen	Penselpenna
 @id	ui.built_with	Byggd med
+@id	ui.code_and_licence	Kod och licens
 @id	ui.bullets	Punkter
 @id	ui.cancel	Avbryt
 @id	ui.cancel_import	Avbryt import

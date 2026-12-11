@@ -80,6 +80,8 @@
 @id	ui.backups	Back-ups
 @id	ui.backups_back_to_info	Terug naar informatie
 @id	ui.backups_explainer	Een back-up is een kopie van een heel notitieblok: de pagina’s in beide indelingen, de bijbehorende bestanden, inkt en opgeslagen versies. Back-ups worden opgeslagen in een map die je kiest. De oudste worden verwijderd zodra er meer zijn dan je hebt ingesteld. Terugzetten maakt een kopie naast je notities en overschrijft ze nooit.
+@id	ui.backup_settings	Back-upinstellingen
+@id	ui.backups_in_this_folder	Back-ups in deze map
 @id	ui.backups_info_explainer	Bewaar gedateerde kopieën van je notitieblokken in een map naar keuze en kopieer pagina’s of secties daaruit terug.
 @id	ui.backups_not_in_the_browser	Back-ups worden gemaakt in de desktop-app. Gebruik in de browser Exporteren om je notities te bewaren.
 @id	ui.block_emoji_clear_search	Wissen
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Blader door de notitieblokken in {folder} of kies een andere map.
 @id	ui.brush_pen	Brushpen
 @id	ui.built_with	Gemaakt met
+@id	ui.code_and_licence	Code en licentie
 @id	ui.bullets	Opsommingstekens
 @id	ui.cancel	Annuleren
 @id	ui.cancel_import	Importeren annuleren

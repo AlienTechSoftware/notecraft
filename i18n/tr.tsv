@@ -80,6 +80,8 @@
 @id	ui.backups	Yedekler
 @id	ui.backups_back_to_info	Bilgi'ye dön
 @id	ui.backups_explainer	Yedek, bir not defterinin tamamının kopyasıdır: her iki biçimdeki sayfaları, dosyaları, mürekkebi ve kayıtlı sürümleri. Yedekler seçtiğiniz bir klasöre kaydedilir ve sakladığınız sayıyı aştığında en eskileri kaldırılır. Geri yükleme, notlarınızın yanında bir kopya oluşturur; notlarınızın üzerine asla yazmaz.
+@id	ui.backup_settings	Yedekleme ayarları
+@id	ui.backups_in_this_folder	Bu klasördeki yedekler
 @id	ui.backups_info_explainer	Not defterlerinizin tarihli kopyalarını seçtiğiniz bir klasörde saklayın ve bunlardan sayfaları veya bölümleri geri kopyalayın.
 @id	ui.backups_not_in_the_browser	Yedekler masaüstü uygulaması tarafından alınır. Tarayıcıda notlarınızı bunun yerine Dışa Aktar ile saklayın.
 @id	ui.block_emoji_clear_search	Temizle
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	{folder} içindeki not defterlerine göz atın veya başka bir klasör seçin.
 @id	ui.brush_pen	Fırça Kalem
 @id	ui.built_with	Şununla geliştirildi
+@id	ui.code_and_licence	Kod ve lisans
 @id	ui.bullets	Madde İşaretleri
 @id	ui.cancel	İptal
 @id	ui.cancel_import	İçe aktarmayı iptal et

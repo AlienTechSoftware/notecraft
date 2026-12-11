@@ -118,6 +118,22 @@ impl Rows<'_> {
         switch_row(ui, on, label, description, if indent { GAP } else { 0.0 }, &t)
     }
 
+    /// Rows that can be used only when `enabled`: drawn dimmed and left alone otherwise, as the
+    /// backup schedule is until there is a folder to back up into.
+    pub fn enabled_if<R>(&mut self, enabled: bool, body: impl FnOnce(&mut Rows<'_>) -> R) -> R {
+        let (t, first) = (self.t, self.first);
+        let (out, first) = self
+            .ui
+            .add_enabled_ui(enabled, |ui| {
+                let mut rows = Rows { ui, t, first };
+                let out = body(&mut rows);
+                (out, rows.first)
+            })
+            .inner;
+        self.first = first;
+        out
+    }
+
     fn laid_out<R>(&mut self, lead: impl FnOnce(&mut Ui), control: impl FnOnce(&mut Ui) -> R) -> R {
         self.divider();
         let ui = &mut *self.ui;

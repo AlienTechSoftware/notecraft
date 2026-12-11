@@ -80,6 +80,8 @@
 @id	ui.backups	バックアップ
 @id	ui.backups_back_to_info	情報に戻る
 @id	ui.backups_explainer	バックアップは、ノートブック全体のコピーです。いずれかの形式のページ、そのファイル、インク、保存されたバージョンが含まれます。バックアップは選択したフォルダに保存され、保持する数を超えると古いものから削除されます。復元すると、ノートの隣にコピーが作成されます。既存のノートが上書きされることはありません。
+@id	ui.backup_settings	バックアップの設定
+@id	ui.backups_in_this_folder	このフォルダー内のバックアップ
 @id	ui.backups_info_explainer	選択したフォルダにノートブックの日付付きコピーを保存し、そこからページやセクションを復元できます。
 @id	ui.backups_not_in_the_browser	バックアップはデスクトップ アプリで作成されます。ブラウザーでは、代わりに「エクスポート」でノートを保存してください。
 @id	ui.block_emoji_clear_search	クリア
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	{folder}内のノートブックを参照するか、別のフォルダを選択します。
 @id	ui.brush_pen	ブラシペン
 @id	ui.built_with	構築技術
+@id	ui.code_and_licence	コードとライセンス
 @id	ui.bullets	箇条書き
 @id	ui.cancel	キャンセル
 @id	ui.cancel_import	インポートをキャンセル

@@ -220,24 +220,25 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// version on this page tells whether a build is behind.
 pub const LATEST_RELEASE: &str = "https://github.com/AlienTechSoftware/notecraft/releases/latest";
 
-/// The running version, and the button that updates NoteCraft (issue #253). Nothing is sent
-/// until it is pressed; see `crate::update` for what it does.
+/// The running version, and the button that updates NoteCraft (issue #253), as a card. Nothing
+/// is sent until it is pressed; see `crate::update` for what it does.
 fn version_and_updates(ui: &mut Ui, update: &crate::update::Status, t: &Tokens, acts: &mut Vec<Act>) {
     use crate::update::Status;
-    ui.label(egui::RichText::new(crate::tl_id!("ui.version_and_updates")).strong().size(14.0).color(t.strong));
-    let running = crate::i18n::format_message_id("ui.you_are_running_version", &[("version", VERSION)]);
-    ui.label(egui::RichText::new(running).size(12.0).color(t.text));
-    ui.horizontal(|ui| {
-        let button = egui::Button::new(crate::tl_id!("ui.check_for_updates")).stroke(egui::Stroke::new(1.0, t.container_border));
-        if ui.add_enabled(!update.busy(), button).clicked() {
-            acts.push(Act::CheckForUpdates);
-        }
-        if matches!(update, Status::Manual { .. } | Status::Failed(_)) && ui.link(crate::tl_id!("ui.open_the_releases_page")).clicked() {
-            acts.push(Act::OpenReleases);
-        }
+    settings_ui::card(ui, crate::tl_id!("ui.version_and_updates"), t, |rows| {
+        let running = crate::i18n::format_message_id("ui.you_are_running_version", &[("version", VERSION)]);
+        rows.row(None, Some(&running), |ui| {
+            if ui.add_enabled(!update.busy(), settings_ui::secondary(crate::tl_id!("ui.check_for_updates"), t)).clicked() {
+                acts.push(Act::CheckForUpdates);
+            }
+        });
+        rows.full(|ui| {
+            let (line, error) = update_line(update);
+            ui.add(egui::Label::new(egui::RichText::new(line).size(12.0).color(if error { t.warn } else { t.muted })).wrap());
+            if matches!(update, Status::Manual { .. } | Status::Failed(_)) && ui.link(crate::tl_id!("ui.open_the_releases_page")).clicked() {
+                acts.push(Act::OpenReleases);
+            }
+        });
     });
-    let (line, error) = update_line(update);
-    ui.label(egui::RichText::new(line).size(11.5).color(if error { t.warn } else { t.muted }));
 }
 
 /// Options > Quick Notes (issue #567): where new Quick Notes go, and where they can go.
@@ -844,46 +845,62 @@ fn about_page(
         ui.add(egui::Image::from_bytes("bytes://notecraft-logo", crate::LOGO_PNG).fit_to_exact_size(vec2(64.0, 64.0)));
         ui.add_space(8.0);
         ui.vertical(|ui| {
-            ui.label(egui::RichText::new(crate::tl_id!("ui.notecraft")).size(20.0).color(t.accent));
+            ui.label(egui::RichText::new(crate::tl_id!("ui.notecraft")).size(18.0).color(t.accent));
             let version = crate::i18n::format_message_id("ui.version_version_alpha", &[("version", VERSION)]);
             ui.label(egui::RichText::new(version).size(12.0).color(t.muted));
             ui.label(
-                egui::RichText::new(crate::tl_id!("ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25")).size(12.5).color(t.text),
+                egui::RichText::new(crate::tl_id!("ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25")).size(13.5).color(t.text),
             );
         });
     });
-    ui.add_space(14.0);
+    ui.add_space(16.0);
     version_and_updates(ui, update, t, acts);
-    ui.add_space(14.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.the_code")).size(14.0).color(t.strong));
-    ui.hyperlink_to(REPOSITORY, REPOSITORY);
-    ui.add_space(4.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.issues_the_roadmap_and_the_documentation_are_all_the_2beb6e100f")).size(11.5).color(t.muted));
-    ui.add_space(14.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.licence")).size(14.0).color(t.strong));
-    ui.label(egui::RichText::new(crate::tl_id!("ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0")).size(11.5).color(t.muted));
-    // Keep the embedded font licence readable in Web and Android builds, which do not ship the desktop NOTICE file.
-    let ubuntu_licence = format!("Ubuntu ({})", crate::tl_id!("ui.licence"));
-    egui::CollapsingHeader::new(ubuntu_licence).id_salt("ubuntu-font-licence").show(ui, |ui| {
-        // i18n-exempt: the font's copyright notice, quoted as its licence gives it.
-        ui.label("Copyright © 2010, 2011 Canonical Ltd.");
-        let licence = include_str!("../../../assets/fonts/UFL-Ubuntu.txt");
-        ui.add(egui::Label::new(egui::RichText::new(licence).size(11.5).color(t.text)).wrap());
+    settings_ui::card(ui, crate::tl_id!("ui.code_and_licence"), t, |rows| {
+        rows.row(
+            Some(crate::tl_id!("ui.the_code")),
+            Some(crate::tl_id!("ui.issues_the_roadmap_and_the_documentation_are_all_the_2beb6e100f")),
+            |ui| {
+                ui.hyperlink_to(REPOSITORY, REPOSITORY);
+            },
+        );
+        // The licence takes the card's width: the font licence it holds opens under it.
+        rows.full(|ui| {
+            ui.label(egui::RichText::new(crate::tl_id!("ui.licence")).size(13.5).color(t.text));
+            ui.add_space(2.0);
+            let terms = crate::tl_id!("ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0");
+            ui.add(egui::Label::new(egui::RichText::new(terms).size(12.0).color(t.muted)).wrap());
+            // Keep the embedded font licence readable in Web and Android builds, which do not ship the desktop NOTICE file.
+            let ubuntu_licence = format!("Ubuntu ({})", crate::tl_id!("ui.licence"));
+            egui::CollapsingHeader::new(ubuntu_licence).id_salt("ubuntu-font-licence").show(ui, |ui| {
+                // i18n-exempt: the font's copyright notice, quoted as its licence gives it.
+                ui.label("Copyright © 2010, 2011 Canonical Ltd.");
+                let licence = include_str!("../../../assets/fonts/UFL-Ubuntu.txt");
+                ui.add(egui::Label::new(egui::RichText::new(licence).size(11.5).color(t.text)).wrap());
+            });
+        });
+        rows.row(
+            Some(crate::tl_id!("ui.built_with")),
+            Some(crate::tl_id!("ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f")),
+            |ui| {
+                ui.hyperlink_to(crate::tl_id!("ui.egui_and_eframe"), "https://github.com/emilk/egui");
+            },
+        );
     });
-    ui.add_space(14.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.built_with")).size(14.0).color(t.strong));
-    ui.hyperlink_to(crate::tl_id!("ui.egui_and_eframe"), "https://github.com/emilk/egui");
-    ui.label(egui::RichText::new(crate::tl_id!("ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f")).size(11.5).color(t.muted));
-    ui.add_space(14.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.local_diagnostics")).strong().size(14.0).color(t.strong));
-    ui.label(egui::RichText::new(crate::tl_id!("ui.logs_and_telemetry_stay_on_this_device_notecraft_doe_87b8387dee")).size(11.5).color(t.muted));
-    if let Some(id) = session_id {
-        let label = crate::i18n::format_message_id("ui.session_id_id", &[("id", id)]);
-        ui.label(egui::RichText::new(label).strong().monospace().size(11.5).color(t.text));
-    }
-    let folder = telemetry_root.display().to_string();
-    let label = crate::i18n::format_message_id("ui.logging_folder_folder", &[("folder", &folder)]);
-    ui.label(egui::RichText::new(label).strong().size(11.5).color(t.text));
+    settings_ui::card(ui, crate::tl_id!("ui.local_diagnostics"), t, |rows| {
+        rows.full(|ui| {
+            ui.label(
+                egui::RichText::new(crate::tl_id!("ui.logs_and_telemetry_stay_on_this_device_notecraft_doe_87b8387dee")).size(12.0).color(t.muted),
+            );
+            ui.add_space(4.0);
+            if let Some(id) = session_id {
+                let label = crate::i18n::format_message_id("ui.session_id_id", &[("id", id)]);
+                ui.label(egui::RichText::new(label).monospace().size(12.0).color(t.text));
+            }
+            let folder = telemetry_root.display().to_string();
+            let label = crate::i18n::format_message_id("ui.logging_folder_folder", &[("folder", &folder)]);
+            ui.add(egui::Label::new(egui::RichText::new(label).size(12.0).color(t.text)).wrap());
+        });
+    });
 }
 
 /// The sizes the whole window can be drawn at, in percent of the system's own scale. 100 leaves

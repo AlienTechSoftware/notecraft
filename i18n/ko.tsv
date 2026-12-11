@@ -80,6 +80,8 @@
 @id	ui.backups	백업
 @id	ui.backups_back_to_info	정보로 돌아가기
 @id	ui.backups_explainer	백업은 노트북 전체의 사본입니다. 어느 형식이든 페이지와 해당 파일, 잉크, 저장된 버전이 모두 포함됩니다. 백업은 선택한 폴더에 저장되며, 보관 개수를 넘으면 가장 오래된 백업부터 제거됩니다. 복원하면 노트 옆에 사본이 만들어지며, 기존 노트를 덮어쓰지 않습니다.
+@id	ui.backup_settings	백업 설정
+@id	ui.backups_in_this_folder	이 폴더의 백업
 @id	ui.backups_info_explainer	선택한 폴더에 노트북의 날짜별 사본을 보관하고, 그 사본에서 페이지나 섹션을 다시 복사해 올 수 있습니다.
 @id	ui.backups_not_in_the_browser	백업은 데스크톱 앱에서 만들어집니다. 브라우저에서는 내보내기로 노트를 보관하세요.
 @id	ui.block_emoji_clear_search	지우기
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	{folder}에서 노트북을 찾거나 다른 폴더를 선택하세요.
 @id	ui.brush_pen	브러시 펜
 @id	ui.built_with	제작 기술
+@id	ui.code_and_licence	코드 및 라이선스
 @id	ui.bullets	글머리 기호
 @id	ui.cancel	취소
 @id	ui.cancel_import	가져오기 취소

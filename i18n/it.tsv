@@ -80,6 +80,8 @@
 @id	ui.backups	Backup
 @id	ui.backups_back_to_info	Torna alle informazioni
 @id	ui.backups_explainer	Un backup è una copia di un intero taccuino: le sue pagine in entrambi i formati, i file, l'inchiostro e le versioni salvate. I backup vengono inseriti in una cartella scelta e i più vecchi vengono rimossi quando ce ne sono più di quelli che conservi. Il ripristino crea una copia accanto alle note. Non ci scrive mai sopra.
+@id	ui.backup_settings	Impostazioni di backup
+@id	ui.backups_in_this_folder	Backup in questa cartella
 @id	ui.backups_info_explainer	Conserva copie datate dei tuoi taccuini in una cartella di tua scelta e copia da essi le pagine posteriori o le sezioni.
 @id	ui.backups_not_in_the_browser	I backup vengono eseguiti dall'app desktop. Nel browser, conserva invece le note con Esporta.
 @id	ui.block_emoji_clear_search	Cancella
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Sfoglia i taccuini in {folder} o scegli un'altra cartella.
 @id	ui.brush_pen	Penna pennello
 @id	ui.built_with	Costruito con
+@id	ui.code_and_licence	Codice e licenza
 @id	ui.bullets	Elenchi puntati
 @id	ui.cancel	Annulla
 @id	ui.cancel_import	Annulla importazione
