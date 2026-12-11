@@ -14115,9 +14115,9 @@ fn code_block_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>) 
     let before = crop(&mut h);
     let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
     ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret");
-    for _ in 0..4 {
-        pump(&mut h);
-    }
+    // Until the page is still, not a fixed number of frames: on a busy machine the block being
+    // written in may take a few more to be laid out.
+    settle(&mut h);
     assert!(h.query_all_by_value(code).next().is_some(), "{}: the caret is in the code", theme.label());
     let after = crop(&mut h);
     assert_eq!(before.dimensions(), after.dimensions());
