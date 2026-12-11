@@ -253,7 +253,8 @@ impl Cleaner {
     fn open(&mut self, name: &str, attrs: &str, self_closing: bool) {
         let parent = self.look();
         let math = self.in_code == 0 && self.in_math == 0 && matches!(name, "p" | "span") && attribute(attrs, "class").as_deref() == Some("math");
-        let structural = STRUCTURE.contains(&name) || math;
+        let drawing = name == "figure" && attribute(attrs, "class").is_some_and(|classes| classes.split_whitespace().any(|class| class == "drawing"));
+        let structural = STRUCTURE.contains(&name) || math || drawing;
         let word_list = matches!(name, "p" | "div" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6")
             && style_of(attrs).is_some_and(|s| s.to_ascii_lowercase().contains("mso-list:") && !s.to_ascii_lowercase().contains("mso-list:none"));
         if structural {
@@ -273,7 +274,7 @@ impl Cleaner {
             self.word_item = Some(word_level(&style_of(attrs).unwrap_or_default()));
             self.word_item_open = true;
         } else if math {
-            self.out.push_str(&format!("<{name} class=\"math\">"));
+            self.out.push_str(&format!("<{name} class=\"math\"{}>", kept_attributes(name, attrs)));
             written = true;
         } else if structural {
             if let Some(start) = self.dropped_block_start(name) {
@@ -305,7 +306,7 @@ impl Cleaner {
         // Elements left open inside it end with it, as a browser ends them.
         while self.stack.len() > at {
             let Some(open) = self.stack.pop() else { break };
-            if STRUCTURE.contains(&open.name.as_str()) || open.math {
+            if STRUCTURE.contains(&open.name.as_str()) || open.written {
                 self.flush();
             }
             if open.written {
@@ -480,10 +481,16 @@ fn kept_attributes(name: &str, attrs: &str) -> String {
     let keys: &[&str] = match name {
         "a" => &["href", "title"],
         "img" => &["src", "alt", "width", "height"],
-        "pre" | "code" => &["class"],
+        "code" => &["class"],
+        "pre" => &["class", "data-nc-emoji"],
+        "li" => &["data-list", "data-nc-emoji"],
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "blockquote" | "table" | "hr" => &["data-nc-emoji"],
+        "figure" => &["data-ink", "data-raw"],
         _ => &[],
     };
-    keys.iter().filter_map(|key| attribute(attrs, key).filter(|v| !v.is_empty()).map(|v| format!(" {key}=\"{}\"", escape(&v)))).collect()
+    let attributes: String =
+        keys.iter().filter_map(|key| attribute(attrs, key).filter(|v| !v.is_empty()).map(|v| format!(" {key}=\"{}\"", escape(&v)))).collect();
+    if name == "figure" { format!(" class=\"drawing\"{attributes}") } else { attributes }
 }
 
 /// What a tag itself says about the look of its text.
@@ -840,6 +847,19 @@ mod tests {
         let blocks = blocks(html);
         assert!(matches!(&blocks[0], Block::Paragraph(spans, _) if spans.iter().any(|s| s.math && s.text == "a_b")), "{blocks:?}");
         assert!(matches!(&blocks[1], Block::MathBlock(body, _) if body == "x^2_y"), "{blocks:?}");
+    }
+
+    #[test]
+    fn notecraft_paste_keeps_drawing_emoji_and_list_metadata() {
+        let html = r#"<figure data-extra="drop" class="drawing" data-ink="strokes.json" data-raw="original.isf"><img src="ink.svg" alt="ink"></figure><p data-nc-emoji="&#128512;">note</p><ul><li data-list="custom">item</li></ul>"#;
+        let pasted = blocks(html);
+        assert!(
+            matches!(&pasted[0], Block::Drawing { svg, data, raw, .. } if svg == "ink.svg" && data == "strokes.json" && raw == "original.isf"),
+            "{pasted:?}"
+        );
+        assert_eq!(pasted[1].emoji(), ["😀"]);
+        assert!(matches!(&pasted[2], Block::Item { style: Some(style), .. } if style == "custom"), "{pasted:?}");
+        assert!(!clean(html).contains("data-extra"));
     }
 
     #[test]

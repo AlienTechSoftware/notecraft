@@ -42,7 +42,7 @@ use std::sync::{Arc, Mutex};
 /// page; it is only drawn from fewer pixels.
 pub struct Capped<L> {
     inner: L,
-    smaller: Mutex<HashMap<String, Arc<egui::ColorImage>>>,
+    smaller: Mutex<HashMap<(String, usize, Option<SizeHint>), Arc<egui::ColorImage>>>,
 }
 
 impl<L> Capped<L> {
@@ -66,7 +66,9 @@ impl<L: ImageLoader> ImageLoader for Capped<L> {
         if image.size[0] <= side && image.size[1] <= side {
             return Ok(ImagePoll::Ready { image });
         }
-        let key = format!("{uri}\u{1f}{side}");
+        // The raster decoder ignores the hint, so avoid storing the same bitmap at every zoom.
+        let hint = self.inner.id().contains("Svg").then_some(size_hint);
+        let key = (uri.to_owned(), side, hint);
         let Ok(mut smaller) = self.smaller.lock() else { return Ok(ImagePoll::Ready { image: Arc::new(fit(&image, side)) }) };
         let image = smaller.entry(key).or_insert_with(|| Arc::new(fit(&image, side))).clone();
         Ok(ImagePoll::Ready { image })
@@ -74,7 +76,7 @@ impl<L: ImageLoader> ImageLoader for Capped<L> {
 
     fn forget(&self, uri: &str) {
         if let Ok(mut smaller) = self.smaller.lock() {
-            smaller.retain(|key, _| key.split('\u{1f}').next() != Some(uri));
+            smaller.retain(|(cached_uri, _, _), _| cached_uri != uri);
         }
         self.inner.forget(uri);
     }
@@ -144,6 +146,39 @@ mod tests {
         let junk = [0xFF_u8, 0x0A, 1, 2, 3];
         let read = image::ImageReader::new(std::io::Cursor::new(&junk[..])).with_guessed_format().expect("read");
         assert!(read.decode().is_err());
+    }
+
+    #[test]
+    fn one_svg_can_be_fitted_at_two_aspect_ratios() {
+        struct Vector;
+        impl ImageLoader for Vector {
+            fn id(&self) -> &str {
+                "TestSvg"
+            }
+            fn load(&self, _ctx: &egui::Context, _uri: &str, size_hint: SizeHint) -> ImageLoadResult {
+                let size = match size_hint {
+                    SizeHint::Width(_) => [2048, 4],
+                    _ => [4, 2048],
+                };
+                Ok(ImagePoll::Ready { image: Arc::new(egui::ColorImage::filled(size, egui::Color32::WHITE)) })
+            }
+            fn forget(&self, _uri: &str) {}
+            fn forget_all(&self) {}
+            fn byte_size(&self) -> usize {
+                0
+            }
+        }
+        let ctx = egui::Context::default();
+        ctx.begin_pass(egui::RawInput { max_texture_side: Some(1024), ..Default::default() });
+        let loader = Capped::new(Vector);
+        let uri = "test.svg";
+        let ImagePoll::Ready { image: wide } = loader.load(&ctx, uri, SizeHint::Width(2048)).expect("image") else { panic!("ready") };
+        let ImagePoll::Ready { image: tall } = loader.load(&ctx, uri, SizeHint::Height(2048)).expect("image") else { panic!("ready") };
+        assert_eq!(wide.size, [1024, 2]);
+        assert_eq!(tall.size, [2, 1024]);
+        loader.forget(uri);
+        assert!(loader.smaller.lock().expect("cache").is_empty());
+        ctx.end_pass().textures_delta.clear();
     }
 
     /// Issue #863: a picture over the graphics card's largest texture comes back small enough

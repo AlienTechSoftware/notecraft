@@ -2445,6 +2445,7 @@ pub struct NoteCraftApp {
     /// The page the window closed on has been opened again (once per run).
     restored: bool,
     /// When the open page was opened, until [`PAGE_NOT_SHOWN_KEY`] is cleared for it (#863).
+    page_waiting_to_show: bool,
     page_opened_at: Option<Instant>,
     /// How far down the open page should be scrolled once it is drawn, coming back to where the
     /// window was left, with how many frames that is still tried for (a page's height is known
@@ -2755,6 +2756,7 @@ impl NoteCraftApp {
             page_opened: false,
             focus_search: false,
             restored: false,
+            page_waiting_to_show: false,
             page_opened_at: None,
             icon_recovery_reported: HashSet::new(),
             icon_recovery_suppressed: false,
@@ -3050,6 +3052,9 @@ impl NoteCraftApp {
     /// while: NoteCraft did not close while showing it. Request a frame at the deadline so
     /// an idle window clears the marker too.
     fn page_shown_tick(&mut self, ctx: &Context) {
+        if std::mem::take(&mut self.page_waiting_to_show) {
+            self.page_opened_at = Some(Instant::now());
+        }
         let Some(opened) = self.page_opened_at else { return };
         if let Some(remaining) = PAGE_SHOWN_AFTER.checked_sub(opened.elapsed()).filter(|d| !d.is_zero()) {
             ctx.request_repaint_after(remaining);
@@ -3060,6 +3065,7 @@ impl NoteCraftApp {
 
     pub(super) fn clear_open_page_marker(&mut self) {
         if !self.secondary_window {
+            self.page_waiting_to_show = false;
             self.page_opened_at = None;
             let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, "");
         }
@@ -3067,7 +3073,7 @@ impl NoteCraftApp {
 
     /// What the window keeps of where it was left when it closes: the open page written, the zoom,
     /// and how far down the page is scrolled.
-    pub fn before_close(&mut self) {
+    pub fn before_close(&mut self) -> bool {
         // A recording is closed and linked before the page is saved for the last time (#261).
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         {
@@ -3075,17 +3081,19 @@ impl NoteCraftApp {
             self.playback = None;
         }
         self.save_now();
+        let can_close = !self.is_dirty() && !self.page_conflict;
         // Nothing this window unlocked is left readable once it is gone (issue #523).
         self.lock_all_sections();
         // The microphone is never left open behind a closed window (issue #300).
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         self.shut_down_live_captions();
-        if self.secondary_window {
-            return;
+        if !can_close || self.secondary_window {
+            return can_close;
         }
         self.clear_open_page_marker();
         let _ = self.session.settings.set(LAST_ZOOM_KEY, &self.zoom_percent.to_string());
         let _ = self.session.settings.set(LAST_SCROLL_KEY, &format!("{:.0}", self.page_offset_y.max(0.0)));
+        true
     }
 
     /// Whether this window draws its own title bar (true) or keeps the system's (false).
@@ -3107,7 +3115,8 @@ impl NoteCraftApp {
         };
         let _ = self.session.settings.set("last_page", &value);
         let _ = self.session.settings.set(PAGE_NOT_SHOWN_KEY, &value);
-        self.page_opened_at = Some(Instant::now());
+        self.page_opened_at = None;
+        self.page_waiting_to_show = true;
         // A new page starts at its top; the same page read again keeps where it is scrolled to.
         if another_page && self.restore_scroll.is_none() {
             self.page_offset_y = 0.0;
@@ -15593,6 +15602,9 @@ impl NoteCraftApp {
                 return;
             }
             self.editor_ui(ui);
+            if self.editor.is_some() {
+                self.page_shown_tick(ui.ctx());
+            }
         });
     }
 
@@ -16553,7 +16565,7 @@ impl NoteCraftApp {
         }
         if let Some(y) = scroll_now {
             // Tried until the page is there, which may take a frame or two to be tall enough.
-            self.restore_scroll = self.restore_scroll.and_then(|(want, left)| ((y - want).abs() > 1.0 && left > 0).then_some((want, left - 1)));
+            self.restore_scroll = self.restore_scroll.and_then(|(want, left)| ((y - want).abs() > 1.0 && left > 0).then(|| (want, left - 1)));
         }
         for act in page_acts {
             self.ribbon_act(act);
@@ -20320,7 +20332,6 @@ impl NoteCraftApp {
         self.direction_keys(ctx);
         self.hierarchy_keys(ctx);
         self.restore_last_page();
-        self.page_shown_tick(ctx);
         self.customize_ribbon_window(ctx);
         self.section_locks_tick(ctx);
         self.attach_dropped(ctx);
@@ -20393,11 +20404,8 @@ impl NoteCraftApp {
         self.frame_edges(ctx);
         // Closing the window writes the page first, and waits for an autosave still being
         // written: what was typed in the moment before closing is not lost.
-        if ctx.input(|i| i.viewport().close_requested()) {
-            self.before_close();
-            if self.is_dirty() || self.page_conflict {
-                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            }
+        if ctx.input(|i| i.viewport().close_requested()) && !self.before_close() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
         self.take_prints(ctx);
         self.poll_printouts(ctx);
@@ -21851,6 +21859,18 @@ mod alert_tests {
         // Until it has been on screen a while, it is the page being shown, named as the last page is.
         let remembered = settings.get("last_page").unwrap_or_default();
         assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default(), remembered);
+        // A page ready behind File has not been displayed yet.
+        h.state_mut().backstage = Some("Options");
+        h.state_mut().page_opened_at = None;
+        h.state_mut().page_waiting_to_show = true;
+        h.step();
+        assert!(h.state().page_waiting_to_show);
+        assert!(h.state().page_opened_at.is_none());
+        assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).as_deref(), Some(remembered.as_str()));
+        h.state_mut().backstage = None;
+        h.step();
+        assert!(!h.state().page_waiting_to_show);
+        assert!(h.state().page_opened_at.is_some());
         // An idle window gets a delayed frame even when it has no other work to do.
         let idle = Context::default();
         let (tx, rx) = std::sync::mpsc::channel();
@@ -21868,7 +21888,11 @@ mod alert_tests {
         // Closing the window on a page just opened clears it too.
         h.state_mut().page_opened_at = Some(Instant::now());
         settings.set(PAGE_NOT_SHOWN_KEY, &page).expect("not shown");
-        h.state_mut().before_close();
+        h.state_mut().page_conflict = true;
+        assert!(!h.state_mut().before_close());
+        assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).as_deref(), Some(page.as_str()));
+        h.state_mut().page_conflict = false;
+        assert!(h.state_mut().before_close());
         assert_eq!(settings.get(PAGE_NOT_SHOWN_KEY).unwrap_or_default(), "");
     }
 
