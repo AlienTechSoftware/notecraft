@@ -1234,28 +1234,31 @@ fn draw_block(
                 let (numbered, language) = notecraft_formats::markdown::code_lang(lang);
                 // The same card and colours as the block being written in (pageedit.rs), so the
                 // block does not change its look when the caret arrives in it (#846, #898).
+                // Code reads left to right on any page, so the card is laid out from its left (#898).
                 crate::codeview::code_card(tokens).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    if !language.is_empty() {
-                        ui.label(RichText::new(language).size(12.0 * zoom).color(tokens.muted));
-                    }
-                    let font = egui::FontId::monospace(14.5 * zoom);
-                    let code = |ui: &mut egui::Ui, text: &str| {
-                        let galley =
-                            crate::codeview::code_block_galley(ui, text, lang, tokens, font.clone(), ui.available_width(), egui::Align::LEFT);
-                        ui.label(galley);
-                    };
-                    if numbered {
-                        // Numbers are for reading: the block being written in shows none (pageedit.rs).
-                        let lines = text.trim_end_matches('\n').split('\n').count();
-                        let numbers = line_numbers(lines);
-                        ui.horizontal_top(|ui| {
-                            ui.label(RichText::new(numbers).monospace().size(14.5 * zoom).color(tokens.muted));
-                            code(ui, text.trim_end_matches('\n'));
-                        });
-                    } else {
-                        code(ui, text);
-                    }
+                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                        ui.set_width(ui.available_width());
+                        if !language.is_empty() {
+                            ui.label(RichText::new(language).size(12.0 * zoom).color(tokens.muted));
+                        }
+                        let font = egui::FontId::monospace(14.5 * zoom);
+                        let code = |ui: &mut egui::Ui, text: &str| {
+                            let galley =
+                                crate::codeview::code_block_galley(ui, text, lang, tokens, font.clone(), ui.available_width(), egui::Align::LEFT);
+                            ui.label(galley);
+                        };
+                        if numbered {
+                            // Numbers are for reading: the block being written in shows none (pageedit.rs).
+                            let lines = text.trim_end_matches('\n').split('\n').count();
+                            let numbers = line_numbers(lines);
+                            ui.horizontal_top(|ui| {
+                                ui.label(RichText::new(numbers).monospace().size(14.5 * zoom).color(tokens.muted));
+                                code(ui, text.trim_end_matches('\n'));
+                            });
+                        } else {
+                            code(ui, text);
+                        }
+                    })
                 });
                 ui.add_space(4.0 * zoom);
             }

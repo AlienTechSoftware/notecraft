@@ -14062,29 +14062,7 @@ fn a_code_block_is_coloured_and_draws_the_same_pixels_when_the_caret_arrives() {
     use notecraft_ui_egui::codeview::code_colour;
     use notecraft_ui_egui::highlight::Class;
     for theme in [LIGHT, DARK] {
-        let (_t, app, s) = sample_app("ui-code-pixels");
-        let file = s.md_page.join("index.md");
-        let md = std::fs::read_to_string(&file).expect("page");
-        let code = "{\"name\": \"NoteCraft\", \"pages\": 12, \"open\": true}";
-        std::fs::write(&file, format!("{md}\n```json\n{code}\n```\n")).expect("write");
-        let mut app = app;
-        app.open_path(&s.md_page.to_string_lossy());
-        let mut h = sized_harness(app, theme, egui::vec2(1600.0, 1400.0));
-        settle(&mut h);
-        let words = |h: &Harness<'_, NoteCraftApp>| -> egui::Rect {
-            let n = h.query_all_by_label(code).next().or_else(|| h.query_all_by_value(code).next());
-            n.expect("the code is on the page").rect()
-        };
-        // The card round the words, with its edge: a margin of 12 points on every side.
-        let card = words(&h).expand(12.0);
-        let crop = |h: &mut Harness<'_, NoteCraftApp>| {
-            let scale = h.ctx.pixels_per_point();
-            let image = support::gui::render(h).expect("render");
-            let (x, y) = ((card.min.x * scale).round() as u32, (card.min.y * scale).round() as u32);
-            let (w, hh) = ((card.width() * scale).round() as u32, (card.height() * scale).round() as u32);
-            image::imageops::crop_imm(&image, x, y, w, hh).to_image()
-        };
-        let before = crop(&mut h);
+        let (before, _) = code_block_before_and_after(theme, None);
         let t = theme.tokens();
         let near = |image: &image::RgbaImage, c: egui::Color32| {
             image.pixels().map(|p| (0..3).map(|i| (i32::from(p[i]) - i32::from(c[i])).abs()).sum::<i32>()).min().unwrap_or(i32::MAX)
@@ -14093,32 +14071,81 @@ fn a_code_block_is_coloured_and_draws_the_same_pixels_when_the_caret_arrives() {
             let d = near(&before, code_colour(class, &t));
             assert!(d <= 36, "{}: {class:?} is drawn in its colour (nearest pixel off by {d})", theme.label());
         }
-        let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
-        ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret");
-        for _ in 0..4 {
-            pump(&mut h);
-        }
-        assert!(h.query_all_by_value(code).next().is_some(), "{}: the caret is in the code", theme.label());
-        let after = crop(&mut h);
-        assert_eq!(before.dimensions(), after.dimensions());
-        before.save(format!("C:/Users/kaust/AppData/Local/Temp/claude/s/380981597206/scratchpad/898/before-{}.png", theme.label())).ok();
-        let changed: Vec<u32> = before
-            .enumerate_pixels()
-            .filter(|(x, y, p)| {
-                let q = after.get_pixel(*x, *y);
-                (0..3).any(|i| (i32::from(p[i]) - i32::from(q[i])).abs() > 24)
-            })
-            .map(|(x, _, _)| x)
-            .collect();
-        let (lo, hi) = (changed.iter().min().copied().unwrap_or(0), changed.iter().max().copied().unwrap_or(0));
-        let scale = h.ctx.pixels_per_point();
-        assert!(
-            changed.is_empty() || (hi - lo) as f32 <= 4.0 * scale,
-            "{}: only the caret changes, but {} pixels across x {lo}..{hi} did",
-            theme.label(),
-            changed.len()
-        );
     }
+}
+
+/// Issue #898: code reads left to right on a right-to-left page too, at the start of its card on
+/// the left, in the finished block and in the one being written in alike.
+#[test]
+fn code_on_a_right_to_left_page_stays_left_to_right_when_the_caret_arrives() {
+    let (_, left) = code_block_before_and_after(LIGHT, Some(notecraft_model::Dir::Rtl));
+    assert!(left < 16.0, "the code starts at the left of its card: {left} points in");
+}
+
+/// Writes a JSON code block on a page (in `dir`, if given), renders the strip of the page across
+/// it, puts the caret in it and renders the strip again. Asserts that only a caret-wide column
+/// changed, and returns the first picture and how far in from its card's left edge the code
+/// starts, in both pictures alike.
+fn code_block_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>) -> (image::RgbaImage, f32) {
+    let (_t, app, s) = sample_app("ui-code-pixels");
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    let code = "{\"name\": \"NoteCraft\", \"pages\": 12, \"open\": true}";
+    std::fs::write(&file, format!("{md}\n```json\n{code}\n```\n")).expect("write");
+    if let Some(dir) = dir {
+        notecraft_store::page::set_direction(&s.md_page, Some(dir)).expect("page direction");
+    }
+    let mut app = app;
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, theme, egui::vec2(1600.0, 2400.0));
+    settle(&mut h);
+    let page = h.state().page_rect().expect("page");
+    let words = h.query_all_by_label(code).next().expect("the code is on the page").rect();
+    assert!(page.contains_rect(words.expand(12.0)), "the whole card is in view: {words:?} in {page:?}");
+    // The strip of the page the card is in, its edge and corners included.
+    let strip = egui::Rect::from_x_y_ranges(page.x_range(), words.top() - 12.0..=words.bottom() + 12.0);
+    let crop = |h: &mut Harness<'_, NoteCraftApp>| {
+        let scale = h.ctx.pixels_per_point();
+        let image = support::gui::render(h).expect("render");
+        let (x, y) = ((strip.min.x * scale).round() as u32, (strip.min.y * scale).round() as u32);
+        let w = ((strip.width() * scale).round() as u32).min(image.width() - x);
+        let hh = (strip.height() * scale).round() as u32;
+        image::imageops::crop_imm(&image, x, y, w, hh).to_image()
+    };
+    let before = crop(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+    ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret");
+    for _ in 0..4 {
+        pump(&mut h);
+    }
+    assert!(h.query_all_by_value(code).next().is_some(), "{}: the caret is in the code", theme.label());
+    let after = crop(&mut h);
+    assert_eq!(before.dimensions(), after.dimensions());
+    let mut per_column = std::collections::BTreeMap::<u32, u32>::new();
+    for (x, y, p) in before.enumerate_pixels() {
+        let q = after.get_pixel(x, y);
+        if (0..3).any(|i| (i32::from(p[i]) - i32::from(q[i])).abs() > 24) {
+            *per_column.entry(x).or_default() += 1;
+        }
+    }
+    // The thin outline every block being written in gets (`frame_block`) is a column changed from
+    // top to bottom of the strip, outside the card. The caret is shorter: it is one line high.
+    let changed: Vec<u32> = per_column.into_iter().filter(|(_, n)| *n + 2 < before.height()).map(|(x, _)| x).collect();
+    let (lo, hi) = (changed.iter().min().copied().unwrap_or(0), changed.iter().max().copied().unwrap_or(0));
+    let scale = h.ctx.pixels_per_point();
+    assert!(
+        changed.is_empty() || (hi - lo) as f32 <= 4.0 * scale,
+        "{} {dir:?}: only the caret changes, but {} columns across x {lo}..{hi} did",
+        theme.label(),
+        changed.len()
+    );
+    // Along the middle of the code line: the first pixel of the card, then the first of the code.
+    let t = theme.tokens();
+    let y = ((words.center().y - strip.top()) * scale).round() as u32;
+    let off = |x: u32, c: egui::Color32| (0..3).map(|i| (i32::from(before.get_pixel(x, y)[i]) - i32::from(c[i])).abs()).sum::<i32>();
+    let card = (0..before.width()).find(|x| off(*x, t.code_bg) <= 6).expect("the card is in the strip");
+    let ink = (card..before.width()).find(|x| off(*x, t.code_bg) > 60).expect("the code is in the card");
+    (before, (ink - card) as f32 / scale)
 }
 
 /// Numbered code shows its line numbers on the page and none while it is being written in.

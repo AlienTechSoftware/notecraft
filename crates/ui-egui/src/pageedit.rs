@@ -3030,9 +3030,10 @@ pub fn show_blocks(
                         } else {
                             egui::Frame::new().fill(t.code_bg).corner_radius(6.0).inner_margin(8.0)
                         };
-                        // Top to bottom, the language over the code, as in the finished block: in the
-                        // row's own layout the language would sit beside the code and push it along.
-                        card.show(ui, |ui| ui.vertical(|ui| {
+                        // Top to bottom from the left, the language over the code, as in the finished
+                        // block: in the row's own layout the language would sit beside the code and push
+                        // it along.
+                        card.show(ui, |ui| ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                                 ui.set_width(ui.available_width());
                                 if let Block::Code { lang, .. } = &block
                                     && !notecraft_formats::markdown::code_lang(lang).1.is_empty()
@@ -3043,7 +3044,8 @@ pub fn show_blocks(
                                 // Code is coloured by its language with the finished block's own layout (#898).
                                 let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap: f32| {
                                     let lang = code_lang.as_deref().unwrap_or_default();
-                                    crate::codeview::code_block_galley(ui, text.as_str(), lang, t, egui::FontId::monospace(size), wrap, align)
+                                    // Code reads left to right on any page (#898).
+                                    crate::codeview::code_block_galley(ui, text.as_str(), lang, t, egui::FontId::monospace(size), wrap, egui::Align::LEFT)
                                 };
                                 steady_blink(ui, (at.0, &at.1, at.2), |ui| {
                                     let mut buffer = GraphemeBuffer(&mut c.text);
@@ -3051,7 +3053,7 @@ pub fn show_blocks(
                                         .id(id)
                                         .frame(egui::Frame::NONE)
                                         .desired_width(ui.available_width())
-                                        .horizontal_align(align)
+                                        .horizontal_align(if code_lang.is_some() { egui::Align::LEFT } else { align })
                                         .font(egui::FontId::monospace(size));
                                     // One row at least, not egui's four, and no taller than its lines (a widget's
                                     // least height is more than one line of code), so a short block is as tall
