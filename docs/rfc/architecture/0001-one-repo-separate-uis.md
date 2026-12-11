@@ -1,7 +1,7 @@
 # RFC 0001: One repository, separate UIs on a shared core
 
 Status: draft. Proposed 2026-12-10. Nothing in this document is adopted until the owner
-accepts it. Feedback is wanted from DWAA1660, bearinmindcat and MostafaXS1
+accepts it. Feedback is wanted from the reviewers
 before any decision.
 
 ## Executive summary
@@ -24,7 +24,7 @@ before any decision.
 NoteCraft is becoming several products:
 
 - A desktop app, pointer-based: hover, keyboard, right-click, dense layout.
-  It ships on Windows, macOS, and Linux, and DWAA's ARM builds run the same desktop
+  It ships on Windows, macOS, and Linux, and the ARM builds run the same desktop
   egui interface on ARM chips, tablets, and Chromebooks.
 - A web demo, the desktop UI compiled to WASM.
 - A touch-first mobile app. PR #858 adds a Kotlin Android phone app under
@@ -40,9 +40,10 @@ Two concerns frame this RFC:
 
 1. The products must remain one product underneath: one core, one notebook format,
    so a notebook made anywhere opens the same everywhere.
-2. DWAA, 2026-12-10: the Kotlin work must not block releases.
-   "I just don't want any of his errors or packaging failures blocking our releases.
-   If it's going to be totally separate and a new UI, maybe it should be a separate repo."
+2. Community feedback, 2026-12-10: the Kotlin work must not block releases.
+   Errors or packaging failures in the mobile work must not block
+   desktop releases. If it is totally separate and a new UI,
+   maybe it should be a separate repository.
 
 ## Options considered
 
@@ -72,7 +73,7 @@ crates/
                   # no UI in core, ever
   ui-desktop/     egui, pointer, hover, keyboard, right click, dense layout
   ui-touch/       egui, touch, large targets, gestures, no hover
-                  # DWAA ARM tablets / Chromebooks
+                  # ARM tablets / Chromebooks
   ui-mobile/      shared mobile logic and bridge contract, if any
                   # no Android-only or iOS-only UI in here
 
@@ -190,7 +191,7 @@ The decision is recorded here when the owner makes it.
    Proposal to confirm or amend: ui-touch serves Chromebooks and Windows tablets;
    Kotlin serves Android phone and Android tablet.
    Both touch UIs surviving long-term is double work, so one owner per device class.
-   Decision needed from: owner, with DWAA1660 and bearinmindcat.
+   Decision needed from: owner, with the reviewers.
 2. **The Kotlin bridge: what may cross it, and who reviews it?**
    PR #858 reaches the core through a Rust bridge. That bridge is the contract.
    Thin and stable, the Kotlin app is just another shell.
@@ -208,7 +209,7 @@ The decision is recorded here when the owner makes it.
    Open: how much mobile logic is shared with Android through
    `ui-mobile` and the bridge contract, how much stays separate,
    and who owns the iOS shell.
-   Decision needed from: owner, with DWAA1660 and bearinmindcat.
+   Decision needed from: owner, with the reviewers.
 5. **RFC folder: is `architecture/` approved?**
    This RFC creates `docs/rfc/architecture/`.
    New RFC folders need the owner's approval.
