@@ -57,6 +57,8 @@ New window and Quick Note requests are also available through the normal engine 
 The new recovery messages use stable catalog IDs. Locales without a translation use the
 English fallback. No page format or demo content changes are required.
 
-Windows UI Automation exposed the native child title bar but not the editor controls during
-this verification. Headless semantic labels are tested; full child-window screen-reader
-coverage remains a backend integration gap and is not claimed here.
+Each child window, a second note window or Quick Note, has its own AccessKit adapter, as the
+main window does. Windows UI Automation exposed its ribbon, page list and editor rather than
+only the title bar (issue #576); real screen-reader use is not yet verified. eframe gave the adapter to the main window
+only; the vendored copy (`vendor/eframe/NOTECRAFT.md`) makes each child window hidden, gives it
+the adapter, and then shows it, because AccessKit must be in place before a window first shows.

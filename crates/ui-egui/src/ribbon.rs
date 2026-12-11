@@ -473,6 +473,9 @@ pub enum Act {
     InkExportPlain,
     /// The user picked another tab.
     Tab(String),
+    /// The user double-clicked a tab: the ribbon folds to its tab names, or comes back open on
+    /// that tab, as in Office (issue #921).
+    TabDoubleClicked(String),
 }
 
 /// What the pointer does on a page. The Draw tab sets it; everywhere else it is `Write`.
@@ -1359,7 +1362,11 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             let enabled = ui.is_enabled();
             let label = display_name.to_string();
             resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, selected, label.clone()));
-            if resp.clicked() {
+            // The second click of a double-click is a click too: it folds or opens the ribbon
+            // instead of picking the tab again, so the gesture toggles exactly once (issue #921).
+            if resp.double_clicked() && name != FILE_TAB {
+                acts.push(Act::TabDoubleClicked(name.to_string()));
+            } else if resp.clicked() {
                 acts.push(if name == FILE_TAB { Act::File } else { Act::Tab(name.to_string()) });
             }
         }
@@ -5966,7 +5973,10 @@ pub fn note_touches(ctx: &egui::Context) {
     let now = ctx.input(|i| {
         let touched = i.events.iter().any(|e| matches!(e, egui::Event::Touch { .. }));
         i.events.iter().fold(was, |finger, e| match e {
-            egui::Event::Touch { phase: egui::TouchPhase::Start, force, .. } => force.is_none(),
+            // Patched Wayland tablet tool IDs carry bit 40 even when pressure is unavailable.
+            egui::Event::Touch { phase: egui::TouchPhase::Start, force, id, .. } => {
+                force.is_none() && id.0 & (1 << 40) == 0 && !crate::stylus::is_eraser(*id)
+            }
             egui::Event::PointerButton { pressed: true, .. } if !touched => false,
             _ => finger,
         })
