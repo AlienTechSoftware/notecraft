@@ -1,0 +1,2382 @@
+@plural	Move "{title}" and everything inside it ({n} item) to this notebook's recycle bin?|Move "{title}" and everything inside it ({n} items) to this notebook's recycle bin?	Перемістити «{title}» і все, що в ньому ({n} елемент), до кошика цього блокнота?|Перемістити «{title}» і все, що в ньому ({n} елементи), до кошика цього блокнота?|Перемістити «{title}» і все, що в ньому ({n} елементів), до кошика цього блокнота?
+@plural	{n} item|{n} items	{n} елемент|{n} елементи|{n} елементів
+@plural	{n} notebook opened|{n} notebooks opened	Відкрито {n} блокнот|Відкрито {n} блокноти|Відкрито {n} блокнотів
+@plural	{n} notebook|{n} notebooks	{n} блокнот|{n} блокноти|{n} блокнотів
+@plural	{n} stroke|{n} strokes	{n} штрих|{n} штрихи|{n} штрихів
+@plural	Locked {n} section.|Locked {n} sections.	Заблоковано {n} розділ.|Заблоковано {n} розділи.|Заблоковано {n} розділів.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} запис не має транскрипту з часовими мітками, тому його слова не шукаються.|{n} записи не мають транскрипту з часовими мітками, тому їхні слова не шукаються.|{n} записів не мають транскрипту з часовими мітками, тому їхні слова не шукаються.
+@id	language.name	Українська
+@id	product.about	NoteCraft — це проєкт на чистому Rust, який розробляється відкрито на основі оригінального, незалежно написаного коду та публічної документації. Його мета — поєднати звичну організацію OneNote з локальними переносними файлами, які можна переглядати, резервувати й синхронізувати за допомогою обраних вами сервісів та інструментів.
+@id	product.long_description	NoteCraft — це відкрита, незалежно створена реалізація досвіду роботи з блокнотами OneNote. Він зберігає блокноти, розділи, сторінки, зображення та вкладення як звичайні папки й файли на вашому пристрої. Ви самі обираєте, як їх синхронізувати та резервувати, використовуючи інструменти, яким уже довіряєте, без сервера чи облікового запису NoteCraft.
+@id	product.short_description	NoteCraft — це відкрита, незалежно створена реалізація досвіду OneNote, побудована навколо локальних файлів. Зберігайте нотатки на своєму пристрої та синхронізуйте чи резервуйте їх за допомогою обраних інструментів.
+@id	product.tagline	Незалежна реалізація OneNote для локальних файлів і синхронізації на ваших умовах.
+@id	ui.a_bullet_list	Маркований список
+@id	ui.a_column_left_of_the_caret_s	Стовпець ліворуч від курсора
+@id	ui.a_column_right_of_the_caret_s	Стовпець праворуч від курсора
+@id	ui.a_copy_goes_into_this_page_s_folder_so_the_notebook_5f331e4138	Копія потрапляє до папки цієї сторінки, тому блокнот переносить її всюди.
+@id	ui.a_direction_goes_on_a_paragraph_of_text	Напрям застосовується до абзацу тексту
+@id	ui.a_file_copied_in_or_linked_where_it_is	Файл: скопійований або прив'язаний там, де він є
+@id	ui.a_link	Посилання
+@id	ui.a_link_to_a_page_or_an_address	Посилання на сторінку або адресу
+@id	ui.a_link_to_paste_into_another_page	Посилання для вставлення на іншу сторінку
+@id	ui.a_mermaid_diagram_kept_as_its_source	Діаграма Mermaid, збережена як джерело
+@id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Новий блокнот — це папка в {folder}, із одним розділом і однією сторінкою всередині.
+@id	ui.a_new_page_in_this_section	Нова сторінка в цьому розділі
+@id	ui.a_new_section_in_the_chosen_notebook	Новий розділ у вибраному блокноті
+@id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	Нова електронна таблиця поряд зі сторінкою, відкрита в GridCraft
+@id	ui.a_numbered_list	Нумерований список
+@id	ui.a_page_here	Сторінка тут
+@id	ui.a_row_above_the_caret_s	Рядок над курсором
+@id	ui.a_row_below_the_caret_s	Рядок під курсором
+@id	ui.a_table_keeps_its_heading_row_and_at_least_one_column	Таблиця зберігає рядок заголовка і принаймні один стовпець
+@id	ui.a_table_pick_its_size	Таблиця: виберіть її розмір
+@id	ui.a_tag_goes_on_a_line_of_text	Тег застосовується до рядка тексту
+@id	ui.a_to_do_box_on_this_line_ctrl_1	Поле завдання в цьому рядку (Ctrl+1)
+@id	ui.a_tour_of_notecraft_shown_on_its_own_pages_it_is_add_96221451f0	Екскурсія NoteCraft на власних сторінках. Вона додається до порожньої папки блокнотів під час першого запуску; ця дія додає її знову або відкриває, якщо вона ще тут.
+@id	ui.about_notecraft	Про NoteCraft
+@id	ui.accent_accent	Акцент: {accent}
+@id	ui.accept	Прийняти
+@id	ui.add	Додати
+@id	ui.add_a_blank_paragraph_at_the_caret	Додати порожній абзац у позиції курсора
+@id	ui.add_a_page_here	Додати сторінку тут
+@id	ui.add_a_sub_page	Додати підсторінку
+@id	ui.add_another_tool	Додати ще: {tool}
+@id	ui.add_file	Додати файл
+@id	ui.add_file_to_this_page	Додати файл на цю сторінку
+@id	ui.add_inside_this_kind	Додати всередину: {kind}
+@id	ui.add_name	Додати: {name}
+@id	ui.add_name_left_more	Додати: {name} (ще {left})
+@id	ui.add_page	Додати сторінку
+@id	ui.add_the_welcome_notebook	Додати вітальний блокнот
+@id	ui.add_tool	Додати: {tool}
+@id	ui.added_a_link_to_name_at_the_end_of_the_page	Додано посилання на {name} у кінці сторінки
+@id	ui.added_a_tool	Додано: {tool}
+@id	ui.address	Адреса
+@id	ui.all_backups	Усі резервні копії
+@id	ui.android_no_file_picker	Android поки не може показати цей діалог вибору файлів. Блокноти зберігаються в Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
+@id	ui.browse_access_note	Android ще не надав NoteCraft доступу до спільного сховища телефона, тому можна читати лише власні папки NoteCraft. Дозвольте «Доступ до всіх файлів», щоб відкривати блокноти, збережені будь-де, наприклад у синхронізованій папці.
+@id	ui.browse_allow_access	Дозволити доступ…
+@id	ui.browse_empty	Тут нічого немає.
+@id	ui.browse_place_notebooks	Блокноти
+@id	ui.browse_place_other	Сховище: {name}
+@id	ui.browse_place_phone	Пам'ять телефона
+@id	ui.browse_unreadable	Не вдалося прочитати цю папку: {error}
+@id	ui.browse_up	Вгору
+@id	ui.browse_use_this_folder	Використати цю папку
+@id	ui.show_the_whole_message	Показати повідомлення повністю
+@id	ui.back_up_automatically	Створювати резервні копії автоматично
+@id	ui.back_up_now	Створити резервну копію зараз
+@id	ui.backed_up_n_notebooks	Створено резервні копії блокнотів: {n}.
+@id	ui.backed_up_n_notebooks_failed	Створено резервні копії блокнотів: {n}. Деякі не вдалося зберегти: {why}
+@id	ui.backed_up_old_ones_not_removed	Створено резервні копії блокнотів: {n}, але старі копії не вдалося видалити: {why}
+@id	ui.backing_up	Створення резервної копії...
+@id	ui.backup_choose_a_folder_first	Спершу виберіть папку для резервних копій. Доки ви цього не зробите, нічого не копіюється.
+@id	ui.backup_detail	{when}. Сторінок: {pages}. Розмір: {size}.
+@id	ui.backup_every_hours	Кожні стільки годин:
+@id	ui.backup_folder	Куди зберігаються резервні копії
+@id	ui.backup_keep	Скільки резервних копій зберігати для кожного блокнота:
+@id	ui.backup_page_not_saved	Відкриту сторінку не вдалося зберегти, тому резервну копію не створено. Збережіть її й повторіть.
+@id	ui.backup_restored_a_copy	Відновлено копію: {path}
+@id	ui.backups	Резервні копії
+@id	ui.backups_back_to_info	Назад до відомостей
+@id	ui.backups_explainer	Резервна копія — це копія всього блокнота: його сторінок в обох форматах, файлів, рукопису та збережених версій. Копії зберігаються в обраній вами папці, а найстаріші видаляються, коли їх стає більше, ніж ви дозволили. Відновлення створює копію поряд із вашими нотатками. Воно ніколи не перезаписує їх.
+@id	ui.backups_info_explainer	Зберігайте датовані копії своїх блокнотів в обраній папці та відновлюйте з них сторінки чи розділи.
+@id	ui.backups_not_in_the_browser	Резервні копії створює настільна програма. У браузері зберігайте нотатки за допомогою експорту.
+@id	ui.block_emoji_clear_search	Очистити
+@id	ui.block_emoji_no_matches	Емодзі не знайдено.
+@id	ui.block_emoji_search	Пошук емодзі
+@id	ui.choose_the_backup_folder	Виберіть папку для резервних копій
+@id	ui.look_inside_title	Переглянути вміст: {title}
+@id	ui.open_backups	Відкрити резервні копії
+@id	ui.restore_a_copy	Відновити копію
+@id	ui.restore_a_copy_explainer	«Відновити копію» повертає сторінку, розділ або групу до блокнота, з якого їх взято, на останнє місце в старому розташуванні. Те, що є там зараз, не змінюється. До назви розділу або групи додається дата резервної копії.
+@id	ui.restore_a_copy_of_title	Скопіювати «{title}» назад до блокнота
+@id	ui.restore_as_a_new_notebook	Відновити як новий блокнот
+@id	ui.choose_the_folder_for_the_task	Виберіть папку для файлу завдання
+@id	ui.follow_up_task	Подальше завдання
+@id	ui.follow_up_task_due	Термін
+@id	ui.follow_up_task_explainer	Завдання додається до вашого списку завдань як файл календарного завдання (.ics) із посиланням назад на цю сторінку. NoteCraft нікуди не входить і нічого не надсилає. Спершу перегляньте його. Сторінка та її теги «Завдання» не змінюються.
+@id	ui.follow_up_task_tip	Створіть завдання з вибраних слів, із терміном виконання та посиланням назад на цю сторінку. Ви побачите його, перш ніж воно кудись потрапить.
+@id	ui.follow_up_task_title	Подальше завдання
+@id	ui.task_due	Термін
+@id	ui.task_due_custom	Виберіть день...
+@id	ui.task_due_next_week	Наступний тиждень
+@id	ui.task_due_no_date	Без дати
+@id	ui.task_due_not_a_day	Запишіть день у форматі рік-місяць-день, наприклад 2026-12-04, або залиште поле порожнім, щоб не вказувати дату.
+@id	ui.task_due_this_week	Цей тиждень
+@id	ui.task_due_today	Сьогодні
+@id	ui.task_due_tomorrow	Завтра
+@id	ui.task_link_back	Посилання назад на цю сторінку
+@id	ui.task_notes	Нотатки
+@id	ui.task_open_in_task_list	Відкрити в списку завдань
+@id	ui.task_opened_in_task_list	Завдання відкрито у вашому списку завдань. Збережіть його там, щоб не втратити.
+@id	ui.task_save_file	Зберегти як файл...
+@id	ui.task_saved_in_path	Файл завдання збережено: {path}
+@id	ui.task_saved_not_opened	Файл завдання збережено ({path}), але не вдалося відкрити: {why}
+@id	ui.task_title	Завдання
+@id	ui.the_line_changed_put_the_link_in_again	Рядок змінено; вставте посилання знову
+@id	ui.select_words_in_one_line_for_a_link	Виберіть слова в одному рядку для посилання
+@id	ui.that_address_cannot_be_used_for_a_link	Цю адресу не можна використати для посилання
+@id	ui.remove_link	Видалити посилання
+@id	ui.text_to_display	Текст для показу
+@id	ui.alignment	Вирівнювання
+@id	ui.alignment_and_direction	Вирівнювання й напрям
+@id	ui.alignment_and_which_way_this_paragraph_reads	Вирівнювання та напрям читання цього абзацу
+@id	ui.all_of_them_live_in_folder	Усі вони містяться в {folder}
+@id	ui.always_on_top	Завжди зверху
+@id	ui.an_equation_written_in_tex_pick_one_to_start_from	Рівняння, записане в TeX: виберіть одне як основу
+@id	ui.app_preferences_reset_restart_notecraft_to_apply_every_default	Параметри програми скинуто. Перезапустіть NoteCraft, щоб застосувати всі типові значення.
+@id	ui.appearance	Вигляд
+@id	ui.append_link	Додати посилання
+@id	ui.application_preferences	Параметри програми
+@id	ui.arrow	Стрілка
+@id	ui.attach_the_file	Прикріпити файл
+@id	ui.attachment_icon_missing	Немає значка вкладення
+@id	ui.attachment_not_linked	Вкладення не пов'язане
+@id	ui.attachment_recovery	Відновлення вкладень
+@id	ui.authors	Автори
+@id	ui.auto	Авто
+@id	ui.automatic_system_language	Автоматично (мова системи)
+@id	ui.back	Назад
+@id	ui.back_to_the_notebook	Назад до блокнота
+@id	ui.back_to_the_page_before_alt_left	Назад до попередньої сторінки (Alt+Left)
+@id	ui.basic_text	Основний текст
+@id	ui.font_size	Розмір шрифту
+@id	ui.font_size_box	Розмір шрифту
+@id	ui.font_family	Сімейство шрифтів
+@id	ui.font_family_box	Назва шрифту
+@id	ui.recent_fonts	Нещодавно використані шрифти
+@id	ui.all_fonts	Усі шрифти
+@id	ui.font_missing	Цей шрифт не встановлено. Сторінка показує запасний шрифт.
+@id	ui.font_add_none	Шрифт не додано.
+@id	ui.script_latin	Латинська
+@id	ui.script_greek	Грецька
+@id	ui.script_cyrillic	Кирилиця
+@id	ui.script_arabic	Арабська
+@id	ui.script_hebrew	Іврит
+@id	ui.script_devanagari	Деванагарі
+@id	ui.script_thai	Тайська
+@id	ui.script_han	Китайська
+@id	ui.script_kana	Японська
+@id	ui.script_hangul	Корейська
+@id	ui.script_other	Інші письменства
+@id	ui.add_font	Додати шрифт…
+@id	ui.add_font_dialog_title	Виберіть файли шрифтів для додавання
+@id	ui.font_files_filter	Файли шрифтів
+@id	ui.pick_date	Виберіть дату
+@id	ui.pick_time	Виберіть час
+@id	ui.am	ДП
+@id	ui.pm	ПП
+@id	ui.pick_date_and_time	Виберіть дату й час
+@id	ui.there_are_no_backups_yet	У цій папці ще немає резервних копій.
+@id	ui.this_backup_has_no_sections_or_pages	У цій резервній копії немає розділів або сторінок.
+@id	ui.title_as_it_was_on_when	{title}, як було {when}
+@id	ui.today	Сьогодні
+@id	ui.month_1	Січень
+@id	ui.month_2	Лютий
+@id	ui.month_3	Березень
+@id	ui.month_4	Квітень
+@id	ui.month_5	Травень
+@id	ui.month_6	Червень
+@id	ui.month_7	Липень
+@id	ui.month_8	Серпень
+@id	ui.month_9	Вересень
+@id	ui.month_10	Жовтень
+@id	ui.month_11	Листопад
+@id	ui.month_12	Грудень
+@id	ui.weekday_short_0	Нд
+@id	ui.weekday_short_1	Пн
+@id	ui.weekday_short_2	Вт
+@id	ui.weekday_short_3	Ср
+@id	ui.weekday_short_4	Чт
+@id	ui.weekday_short_5	Пт
+@id	ui.weekday_short_6	Сб
+@id	ui.loading_fonts	Завантаження шрифтів...
+@id	ui.page_on_its_way	Відкриття «{page}»: її файли ще надходять із синхронізованої папки.
+@id	ui.loading_picture	Завантаження зображення...
+@id	ui.mixed	Змішане
+@id	ui.font_catalog_unavailable	Не вдалося перелічити встановлені шрифти на цьому пристрої.
+@id	ui.underline	Підкреслення
+@id	ui.subscript	Нижній індекс
+@id	ui.superscript	Верхній індекс
+@id	ui.inline_mark_whole_line	Це форматування ще недоступне для цього виділення або позиції курсора. Натомість виділіть цілий рядок.
+@id	ui.fonts_unavailable	Ці шрифти не вдалося завантажити; показано запасні: {fonts}
+@id	ui.select_text_before_changing_font_size	Виділіть текст, перш ніж змінювати розмір шрифту.
+@id	ui.black	чорний
+@id	ui.blue	синій
+@id	ui.blue_2	Синій
+@id	ui.bold	Жирний
+@id	ui.bold_ctrl_b	Жирний (Ctrl+B)
+@id	ui.both_as_the_page_s_own_stamp_is_written	Обидва, як записано у власній відмітці сторінки
+@id	ui.browse_for_a_notebook	Оглянути, щоб вибрати блокнот…
+@id	ui.browse_notebooks_in_folder_or_choose_another_folder	Перегляньте блокноти в {folder} або виберіть іншу папку.
+@id	ui.brush_pen	Пензель
+@id	ui.built_with	Створено за допомогою
+@id	ui.bullets	Маркери
+@id	ui.cancel	Скасувати
+@id	ui.cancel_import	Скасувати імпорт
+@id	ui.cannot_open_gridcraft_error	Не вдалося відкрити GridCraft: {error}
+@id	ui.cannot_open_the_table_in_gridcraft_error	Не вдалося відкрити таблицю в GridCraft: {error}
+@id	ui.cannot_read_the_picture_error	Не вдалося прочитати зображення: {error}
+@id	ui.cannot_save_the_pasted_picture_error	Не вдалося зберегти вставлене зображення: {error}
+@id	ui.cannot_write_name_error	Не вдалося записати {name}: {error}
+@id	ui.cannot_write_the_drawing_error	Не вдалося записати малюнок: {error}
+@id	ui.cannot_write_the_picture_error	Не вдалося записати зображення: {error}
+@id	ui.cannot_write_this_page_s_ink	Не вдалося записати рукопис цієї сторінки
+@id	ui.choose_a_custom_ink_colour	Виберіть власний колір чорнила
+@id	ui.choose_a_file_to_attach	Виберіть файл для прикріплення
+@id	ui.choose_a_file_to_import	Виберіть файл для імпорту
+@id	ui.choose_a_local_collection_level_logging_is_off_by_de_5dfbe386e0	Виберіть локальний рівень збору. У випускних збірках журналювання типово вимкнено.
+@id	ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f	Виберіть блокнот, папку з блокнотами або порожню папку для нового блокнота
+@id	ui.choose_a_onenote_notebook_folder	Виберіть папку блокнота OneNote
+@id	ui.choose_a_pdf_or_office_document_to_print_out	Виберіть PDF-файл або документ Office для друку
+@id	ui.choose_a_picture	Виберіть зображення
+@id	ui.choose_a_section_to_see_its_pages	Виберіть розділ, щоб побачити його сторінки.
+@id	ui.choose_a_symbol_to_insert_at_the_caret	Виберіть символ для вставлення в позиції курсора
+@id	ui.choose_how_to_insert_a_picture	Виберіть спосіб вставлення зображення
+@id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Виберіть, що NoteCraft збирає локально. Нічого не надсилається автоматично.
+@id	ui.chosen_for_this_page	вибрано для цієї сторінки
+@id	ui.circle	Коло
+@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Очистити всі локальні сеанси телеметрії та експортовані ZIP-файли телеметрії?
+@id	ui.clear_formatting	Очистити форматування
+@id	ui.clear_formatting_2	Очистити форматування
+@id	ui.clear_telemetry	Очистити телеметрію
+@id	ui.click_a_stroke_to_pick_it_up_then_move_stretch_or_delete_it	Натисніть на штрих, щоб вибрати його, а потім перемістіть, розтягніть або видаліть
+@id	ui.click_in_a_table_first	Спершу натисніть у таблиці
+@id	ui.click_in_the_page_first	Спершу натисніть на сторінці
+@id	ui.click_in_the_page_first_then_use_the_ribbon	Спершу натисніть на сторінці, потім скористайтеся стрічкою
+@id	ui.click_in_the_table_first	Спершу натисніть у таблиці
+@id	ui.clipboard	Буфер обміну
+@id	ui.close	Закрити
+@id	ui.close_notebook	Закрити блокнот
+@id	ui.close_the_find_bar_escape	Закрити панель пошуку (Escape)
+@id	ui.close_the_source_pane	Закрити панель джерела
+@id	ui.cloud_import_is_not_implemented_yet	Імпорт із хмари ще не реалізовано.
+@id	ui.code_2	Код
+@id	ui.code_in_one_line	Код в один рядок
+@id	ui.collapse	Згорнути
+@id	ui.collapse_all	Згорнути все
+@id	ui.collapse_subpages	Згорнути підсторінки
+@id	ui.collapse_the_ribbon_ctrl_f1	Згорнути стрічку (Ctrl+F1)
+@id	ui.college	Коледж
+@id	ui.college_ruled	Лінійка «Коледж»
+@id	ui.colour	Колір
+@id	ui.colour_hex	{colour} {hex}
+@id	ui.colour_removed	Колір видалено
+@id	ui.colour_set_to_colour	Колір змінено на {colour}
+@id	ui.colours	Кольори
+@id	ui.columns_x_rows_table	Таблиця {columns} × {rows}
+@id	ui.commonmark_gfm	CommonMark + GFM
+@id	ui.contact	Контакт
+@id	ui.convert	Перетворити
+@id	ui.convert_to_gridcraft_2	Перетворити на\nGridCraft
+@id	ui.convert_to_gridcraft_gridcraft_is_not_installed	Перетворити на GridCraft: GridCraft не встановлено
+@id	ui.copied	Скопійовано
+@id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Копіює файл і вставляє одне зображення для кожної надрукованої сторінки.
+@id	ui.copy	Копіювати
+@id	ui.copy_full_path	Копіювати повний шлях
+@id	ui.copy_link_to_page	Копіювати посилання на сторінку
+@id	ui.copy_the_selection	Копіювати виділене
+@id	ui.could_not_attach_name_before_rendering_its_pages	Не вдалося прикріпити {name} перед відображенням його сторінок
+@id	ui.could_not_attach_name_to_this_page	Не вдалося прикріпити {name} до цієї сторінки.
+@id	ui.could_not_complete_the_action_error	Не вдалося виконати дію: {error}
+@id	ui.could_not_import_the_notebook_error	Не вдалося імпортувати блокнот: {error}
+@id	ui.could_not_open_the_containing_folder_error	Не вдалося відкрити папку, що містить файл: {error}
+@id	ui.could_not_open_the_file_error	Не вдалося відкрити файл: {error}
+@id	ui.could_not_repair_the_icon_for_name_error	Не вдалося відновити значок для {name}: {error}
+@id	ui.could_not_reset_app_preferences_error	Не вдалося скинути параметри програми: {error}
+@id	ui.could_not_restore_the_link_for_name_error	Не вдалося відновити посилання для {name}: {error}
+@id	ui.could_not_save_the_interface_language_error	Не вдалося зберегти мову інтерфейсу: {error}
+@id	ui.could_not_save_the_interface_size_error	Не вдалося зберегти розмір інтерфейсу: {error}
+@id	ui.could_not_store_printout_page_page_error	Не вдалося зберегти сторінку роздруківки {page}: {error}
+@id	ui.count_deleted	{count} · {deleted}
+@id	ui.count_items_colour_colour	Елементів: {count}, колір: {colour}
+@id	ui.create	Створити
+@id	ui.created	Створено
+@id	ui.critical	Критичне
+@id	ui.ctrl_v_pastes_into_the_page	Ctrl+V вставляє на сторінку
+@id	ui.ctrl_y_puts_it_back	Ctrl+Y повертає
+@id	ui.ctrl_z_takes_back_the_last_change	Ctrl+Z скасовує останню зміну
+@id	ui.current_session_id	Поточний сеанс: {id}
+@id	ui.custom	власний
+@id	ui.customize_quick_access_toolbar	Налаштувати панель швидкого доступу
+@id	ui.cut	Вирізати
+@id	ui.cut_2	вирізати
+@id	ui.cut_the_selection	Вирізати виділене
+@id	ui.dark	Темна
+@id	ui.data	Дані
+@id	ui.date	Дата
+@id	ui.date_time_2	Дата й\nчас
+@id	ui.debug	налагодження
+@id	ui.decrease_indentation	Зменшити відступ
+@id	ui.decrease_indentation_shift_tab	Зменшити відступ (Shift+Tab)
+@id	ui.default	Типово
+@id	ui.default_format	Типовий формат
+@id	ui.default_format_for_pages_below	Типовий формат для сторінок нижче
+@id	ui.definition	Визначення
+@id	ui.delete	Видалити
+@id	ui.delete_assets_name_from_this_page_s_folder	Видалити «assets/{name}» з папки цієї сторінки?
+@id	ui.delete_columns_2	Видалити\nстовпці
+@id	ui.delete_ellipsis	Видалити...
+@id	ui.delete_file	Видалити файл
+@id	ui.delete_ink	Видалити рукопис
+@id	ui.delete_ink_tip	Видалити вибраний рукопис
+@id	ui.delete_notebook	Видалити блокнот
+@id	ui.delete_notebook_2	Видалити блокнот...
+@id	ui.delete_notebook_title_and_everything_inside_it	Видалити блокнот «{title}» і все, що в ньому?
+@id	ui.delete_permanently	Видалити назавжди
+@id	ui.delete_rows_2	Видалити\nрядки
+@id	ui.delete_tool	Видалити інструмент
+@id	ui.delete_tool_2	Видалити: {tool}
+@id	ui.deleted_notebook	Блокнот видалено
+@id	ui.deleted_notebook_path	Видалено блокнот {path}
+@id	ui.deny	Заборонити
+@id	ui.diagram	Діаграма
+@id	ui.diamond	Ромб
+@id	ui.direction_from_the_words	Напрям за словами
+@id	ui.discovering_sections	Пошук розділів…
+@id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	Не попереджати про схожі проблеми з вкладеннями в цьому сеансі
+@id	ui.do_not_warn_about_similar_missing_icons_again_this_session	Не попереджати про схожі відсутні значки в цьому сеансі
+@id	ui.do_not_warn_again_for_this_file_type_this_session	Не попереджати про цей тип файлів у цьому сеансі
+@id	ui.dock_to_desktop	Закріпити на робочому столі
+@id	ui.don_t_show_this_again_in_this_session	Не показувати це знову в цьому сеансі
+@id	ui.don_t_show_this_ever	Не показувати це ніколи
+@id	ui.draw	Малювати
+@id	ui.draw_a_loop_round_ink_to_pick_it_up	Обведіть чорнило, щоб вибрати його
+@id	ui.draw_here_2	Малювати\nтут
+@id	ui.drawing	Малювання...
+@id	ui.drawing_saved_count_strokes	Малюнок збережено, штрихів: {count}
+@id	ui.drawing_tools	Засоби малювання
+@id	ui.drop_a_file_onto_the_page_to_add_it	Перетягніть файл на сторінку, щоб додати його
+@id	ui.edit	Редагувати
+@id	ui.editing	Редагування...
+@id	ui.egui_and_eframe	egui та eframe
+@id	ui.ellipse	Еліпс
+@id	ui.email	Електронна пошта
+@id	ui.english	Англійська
+@id	ui.equation	Рівняння
+@id	ui.equation_name	Рівняння: {name}
+@id	ui.eraser	Гумка
+@id	ui.error	помилка
+@id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	Кожна п'ята лінія трохи товстіша, щоб легше було рахувати.
+@id	ui.every_line_of_this_page_decides_for_itself	Кожен рядок цієї сторінки вирішує сам
+@id	ui.every_paragraph_decides_for_itself	Кожен абзац вирішує сам
+@id	ui.expand	Розгорнути
+@id	ui.expand_all	Розгорнути все
+@id	ui.expand_subpages	Розгорнути підсторінки
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Експорт зберігає поточний сеанс як ZIP-файл у вибраному місці. Папка сеансу залишається на диску, доки ви не очистите телеметрію.
+@id	ui.export_current_session_zip	Експортувати ZIP поточного сеансу
+@id	ui.export_telemetry_zip	Експортувати ZIP телеметрії
+@id	ui.eyedropper	Піпетка
+@id	ui.eyedropper_not_built	Піпетку ще не реалізовано
+@id	ui.file	Файл
+@id	ui.file_attachment_2	Файл\nВкладення
+@id	ui.file_options	Параметри файлу
+@id	ui.file_printout_2	Файл\nРоздруківка
+@id	ui.files	Файли
+@id	ui.files_in_this_page	ФАЙЛИ НА ЦІЙ СТОРІНЦІ
+@id	ui.find	Знайти
+@id	ui.find_in_this_file	Знайти в цьому файлі
+@id	ui.find_tags	Знайти теги
+@id	ui.find_tags_3	Знайти\nтеги
+@id	ui.fit_the_page_to_the_available_width	Вписати сторінку в доступну ширину
+@id	ui.folder_folder	Папка: {folder}
+@id	ui.follow_the_system_light_or_dark_setting	Дотримуватися системної світлої або темної теми
+@id	ui.format	Формат
+@id	ui.format_background_2	Формат\nфону
+@id	ui.format_for_this_page	Формат для цієї сторінки
+@id	ui.format_painter	Форматування за зразком
+@id	ui.click_in_the_words_whose_formatting_to_copy	Натисніть на слова, форматування яких потрібно скопіювати
+@id	ui.pick_the_words_to_give_that_formatting	Виберіть слова, до яких застосувати це форматування
+@id	ui.format_painter_keeps_painting_until_escape	Форматування за зразком діє до натискання Escape
+@id	ui.format_painter_put_down	Форматування за зразком завершено
+@id	ui.format_painter_tip	Копіює форматування в позиції курсора до наступних вибраних слів. Двічі натисніть, щоб застосовувати його до натискання Escape.
+@id	ui.forward	Уперед
+@id	ui.forward_to_the_page_after_alt_right	Перейти до наступної сторінки (Alt+Right)
+@id	ui.fountain_pen	Авторучка
+@id	ui.from_camera	З камери
+@id	ui.from_online	З інтернету
+@id	ui.full_page	Повна сторінка
+@id	ui.full_page_view_2	Перегляд\nна всю сторінку
+@id	ui.full_path_copied	Повний шлях скопійовано
+@id	ui.give_the_page_the_whole_window	Надати сторінці все вікно
+@id	ui.gray	Сірий
+@id	ui.green	Зелений
+@id	ui.green_2	зелений
+@id	ui.grey	сірий
+@id	ui.gridcraft_is_not_installed	GridCraft не встановлено
+@id	ui.help	Довідка
+@id	ui.hide	Сховати
+@id	ui.hide_everything_but_the_page	Сховати все, крім сторінки
+@id	ui.hide_page_title	Сховати заголовок сторінки
+@id	ui.hide_the_page_source	Сховати джерело сторінки
+@id	ui.hide_the_page_title	Сховати заголовок сторінки
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	Прив'язуйте блоки до сітки сторінки під час переміщення чи зміни розміру. Утримуйте Alt, щоб розмістити блок вільно.
+@id	ui.snap_to_grid	Прив'язати до сітки
+@id	ui.sort_ascending_2	Сортувати\nза зростанням
+@id	ui.sort_descending_2	Сортувати\nза спаданням
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	Сортувати рядки за стовпцем курсора: від A до Z і від 1 до 9. Заголовок залишається зверху.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	Сортувати рядки за стовпцем курсора: від Z до A і від 9 до 1. Заголовок залишається зверху.
+@id	ui.the_rows_are_already_in_that_order	Рядки вже в такому порядку
+@id	ui.highlight	Виділити
+@id	ui.highlighter	Маркер
+@id	ui.history	Історія
+@id	ui.home	Головна
+@id	ui.html_3	HTML
+@id	ui.html_4	html
+@id	ui.idea_3	Ідея
+@id	ui.images	Зображення
+@id	ui.immersive_reader	Занурене читання
+@id	ui.import_file	Імпортувати файл
+@id	ui.import_from_the_cloud	Імпортувати з хмари
+@id	ui.import_notebook_folder	Імпортувати папку блокнота
+@id	ui.important	Важливо
+@id	ui.importing	Імпортування…
+@id	ui.importing_onenote	Імпортування OneNote
+@id	ui.increase_indentation	Збільшити відступ
+@id	ui.increase_indentation_tab	Збільшити відступ (Tab)
+@id	ui.index_of_total_sections	{index} з {total} розділів
+@id	ui.info	інформація
+@id	ui.inherit_notebook_section_or_global_setting	Успадкувати (блокнот, розділ або глобальне налаштування)
+@id	ui.input_mode	Режим введення
+@id	ui.insert	Вставити
+@id	ui.insert_a_common_symbol	Вставити поширений символ
+@id	ui.insert_column_left_2	Вставити стовпець\nліворуч
+@id	ui.insert_column_right_2	Вставити стовпець\nправоруч
+@id	ui.insert_printout	Вставити роздруківку
+@id	ui.insert_row_above_2	Вставити рядок\nвище
+@id	ui.insert_row_below_2	Вставити рядок\nнижче
+@id	ui.insert_space_2	Вставити\nпробіл
+@id	ui.insert_symbol	Вставити символ
+@id	ui.insert_table_not_built	Вставити таблицю... (ще не реалізовано)
+@id	ui.insert_the_picture	Вставити зображення
+@id	ui.insert_the_recording	Вставити запис
+@id	ui.insert_the_video	Вставити відео
+@id	ui.inserted_name_and_count_printout_pages	Вставлено {name} і сторінок роздруківки: {count}
+@id	ui.interface_language	Мова інтерфейсу
+@id	ui.interface_language_language	Мова інтерфейсу: {language}
+@id	ui.interface_size	Розмір інтерфейсу
+@id	ui.interface_size_hint	Збільшує або зменшує стрічку, меню та сторінку на цьому екрані.
+@id	ui.interface_size_percent	{percent}%
+@id	ui.issues_the_roadmap_and_the_documentation_are_all_the_2beb6e100f	Завдання, план розвитку й документація — усе там. NoteCraft сам нічого туди й ні до якого іншого сервісу не надсилає.
+@id	ui.it_is_listed_so_the_page_s_folder_is_not_a_secret	Його показано, щоб папка сторінки не була таємницею.
+@id	ui.italic	Курсив
+@id	ui.italic_ctrl_i	Курсив (Ctrl+I)
+@id	ui.json	JSON
+@id	ui.justification_goes_on_a_paragraph_of_text	Вирівнювання по ширині застосовується до абзацу тексту
+@id	ui.keep_this_window_above_the_others	Тримати це вікно над іншими
+@id	ui.kept_the_original_drawing_file_path	Файл малюнка цієї сторінки містив лінії, які NoteCraft не може редагувати. Початковий файл збережено як {path}.
+@id	ui.label	мітка
+@id	ui.label_not_built_yet	{label}: ще не реалізовано
+@id	ui.label_nothing_to_action	{label}: немає чого {action}
+@id	ui.language_click_to_change_it	{language}. Натисніть, щоб змінити.
+@id	ui.large	Великий
+@id	ui.large_squares	Великі клітинки
+@id	ui.laser_pointer	Лазерна указка
+@id	ui.lasso_select	Виділення\nласо
+@id	ui.layout	Макет
+@id	ui.leave_it	Залишити
+@id	ui.left_to_right	Зліва направо
+@id	ui.level	Рівень:
+@id	ui.licence	Ліцензія
+@id	ui.light	Світла
+@id	ui.light_or_dark_and_the_accent_colour	Світла чи темна тема й акцентний колір
+@id	ui.line	Лінія
+@id	ui.lines_or_squares_behind_the_page_as_on_paper	Лінії або клітинки позаду сторінки, як на папері
+@id	ui.link	Посилання
+@id	ui.link_to_the_file_where_it_is	Посилання на файл там, де він є
+@id	ui.link_to_title_copied	Посилання на «{title}» скопійовано
+@id	ui.linked_name_where_it_is_the_file_was_not_copied	Додано посилання на {name} там, де він є; файл не скопійовано
+@id	ui.links	Посилання
+@id	ui.live_captions	Живі субтитри
+@id	ui.local_collection_level	Локальний рівень збору
+@id	ui.local_diagnostics	Локальна діагностика
+@id	ui.local_diagnostics_and_usage	Локальна діагностика й використання
+@id	ui.logging_folder_folder	Папка журналів: {folder}
+@id	ui.logs_and_telemetry_stay_on_this_device_notecraft_doe_87b8387dee	Журнали й телеметрія залишаються на цьому пристрої. NoteCraft не надсилає їх автоматично.
+@id	ui.magenta	Пурпуровий
+@id	ui.make_subpage	Зробити підсторінкою
+@id	ui.make_the_page_larger	Збільшити сторінку
+@id	ui.make_the_page_smaller	Зменшити сторінку
+@id	ui.making_a_printout_of_name	Створення роздруківки {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	Створення роздруківки {name}: сторінка {done} з {total}
+@id	ui.markdown	Markdown
+@id	ui.match_case	Враховувати регістр
+@id	ui.math	Математика
+@id	ui.maximize	Розгорнути на весь екран
+@id	ui.md_2	md
+@id	ui.media	Медіа
+@id	ui.medium	Середній
+@id	ui.medium_squares	Середні клітинки
+@id	ui.meeting_details	Відомості про зустріч
+@id	ui.meeting_details_3	Відомості\nпро зустріч
+@id	ui.meetings	Зустрічі
+@id	ui.merge	Об'єднати
+@id	ui.mermaid	Mermaid
+@id	ui.mint	м'ятний
+@id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT або Apache-2.0 на ваш вибір. Ліцензія не поширюється на зображення коали; див. ATTRIBUTION.md.
+@id	ui.mode	Режим
+@id	ui.modify_tool	Змінити інструмент
+@id	ui.more	Більше...
+@id	ui.more_2	Більше
+@id	ui.more_colours	Більше кольорів...
+@id	ui.more_styles	Більше стилів
+@id	ui.more_tags	Більше тегів
+@id	ui.move_down	Перемістити вниз
+@id	ui.move_left	Перемістити ліворуч
+@id	ui.move_right	Перемістити праворуч
+@id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	Перемістити «{title}» і все, що в ньому ({n} елемент), до кошика цього блокнота?|Перемістити «{title}» і все, що в ньому ({n} елементів), до кошика цього блокнота?
+@id	ui.move_to_recycle_bin	Перемістити до кошика
+@id	ui.move_up	Перемістити вгору
+@id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	Переміщено {moved} штрихів зі старого малюнка цієї сторінки на саму сторінку
+@id	ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef	Переміщено {moved} штрихів на сторінку; {left} старих файлів малюнка не вдалося видалити
+@id	ui.moved_to_the_notebook_recycle_bin	Переміщено до кошика блокнота
+@id	ui.n_item_n_items	{n} елемент|{n} елементів
+@id	ui.n_notebook_n_notebooks	{n} блокнот|{n} блокнотів
+@id	ui.n_notebook_opened_n_notebooks_opened	Відкрито {n} блокнот|Відкрито {n} блокнотів
+@id	ui.n_stroke_n_strokes	{n} штрих|{n} штрихів
+@id	ui.name_2	Назва
+@id	ui.name_is_not_built_yet_see_the_roadmap_for_what_is_coming	{name}: ще не реалізовано. Див. план розвитку, щоб дізнатися, що заплановано.
+@id	ui.name_is_now_a_file_in_this_page_s_folder	{name} тепер файл у папці цієї сторінки
+@id	ui.name_is_open_in_gridcraft	{name} відкрито в GridCraft
+@id	ui.name_not_used_by_the_page	{name}: не використовується сторінкою
+@id	ui.narrow	Вузький
+@id	ui.narrow_ruled	Вузька лінійка
+@id	ui.new_gridcraft_spreadsheet	Нова таблиця GridCraft
+@id	ui.new_gridcraft_spreadsheet_not_installed	Нова таблиця GridCraft (не встановлено)
+@id	ui.new_notebook	Новий блокнот
+@id	ui.new_notebook_2	Новий блокнот...
+@id	ui.new_page	Нова сторінка
+@id	ui.new_section_button	+ Новий розділ
+@id	ui.new_page_button	+ Нова сторінка
+@id	ui.new_page_2	Нова сторінка...
+@id	ui.new_page_cmd_n	Нова сторінка (Cmd+N)
+@id	ui.new_page_ctrl_n	Нова сторінка (Ctrl+N)
+@id	ui.new_pages	Нові сторінки:
+@id	ui.new_pages_use_format_unless_the_notebook_or_section_2678c9f7e6	Нові сторінки використовують {format}, якщо блокнот або розділ не вказує інше
+@id	ui.new_quick_note	Нова швидка нотатка
+@id	ui.new_window	Нове вікно
+@id	ui.next	Далі
+@id	ui.next_match_enter_f3	Наступний збіг (Enter, F3)
+@id	ui.no	ні
+@id	ui.no_colour	Без кольору
+@id	ui.no_generated_preview_icon_is_available	Згенерований значок попереднього перегляду недоступний.
+@id	ui.no_lines_behind_the_page	Без ліній позаду сторінки
+@id	ui.no_name_beside_this_page_hand_the_table_over_first	Поряд із цією сторінкою немає {name}: спершу передайте таблицю
+@id	ui.no_notebooks_yet_use_new_notebook	Блокнотів ще немає. Скористайтеся «Новий блокнот».
+@id	ui.no_pages_in_this_section_yet	У цьому розділі ще немає сторінок.
+@id	ui.no_pages_match	Жодна сторінка не відповідає.
+@id	ui.no_saved_versions_yet_notecraft_keeps_a_copy_when_th_aa2e25acad	Збережених версій ще немає. NoteCraft зберігає копію, коли сторінка змінюється.
+@id	ui.none	Немає
+@id	ui.normal_view	Звичайний\nвигляд
+@id	ui.not_built	Не реалізовано
+@id	ui.not_built_2	не реалізовано
+@id	ui.not_built_yet	Ще не реалізовано
+@id	ui.not_drawn_why	Не намальовано: {why}
+@id	ui.not_used_by_the_page	не використовується сторінкою
+@id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Нотатки й організація на чистому Rust. Ваші нотатки — це звичайні папки та файли.
+@id	ui.notebook	Блокнот
+@id	ui.notebook_closed_its_files_are_still_on_disk	Блокнот закрито; його файли все ще на диску
+@id	ui.notebook_created	Блокнот створено
+@id	ui.notebook_information	Відомості про блокнот
+@id	ui.notebook_recycle_bin_2	Кошик блокнота
+@id	ui.notebook_recycle_bin_3	Кошик\nблокнота
+@id	ui.notebooks_2	БЛОКНОТИ
+@id	ui.save_the_page_before_locking_it	Збережіть сторінку перед блокуванням
+@id	ui.page_is_read_only	Ця сторінка заблокована лише для читання
+@id	ui.lock_read_only	Заблокувати для читання
+@id	ui.unlock_read_only	Розблокувати
+@id	ui.page_locked_read_only	Сторінку заблоковано для читання
+@id	ui.page_unlocked	Сторінку розблоковано
+@id	ui.page_unlocked_reopen_to_edit	Сторінку розблоковано. Відкрийте її знову, щоб редагувати.
+@id	ui.notebook_details	Подробиці блокнота
+@id	ui.notebooks_and_pages_in_their_own_columns	Блокноти й сторінки в окремих стовпцях
+@id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	Блокноти й розділи в одному стовпці, сторінки — у наступному
+@id	ui.notebooks_folder_folder	Папка блокнотів: {folder}
+@id	ui.notebooks_items_folder	{notebooks} · {items} | {folder}
+@id	ui.notebooks_you_open_will_appear_here	Блокноти, які ви відкриєте, з'являться тут.
+@id	ui.notecraft	NoteCraft
+@id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	NoteCraft знайшов вкладення, на яке ця сторінка не посилається:
+@id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	NoteCraft знайшов вкладення без згенерованого значка:
+@id	ui.notecraft_ruled	Лінійка NoteCraft
+@id	ui.notecraft_squares	Клітинки NoteCraft
+@id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	Нотатки як звичайні папки. Відкрийте сторінку або створіть блокнот, щоб почати.
+@id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	За шляхом {path} нічого немає: посилання вказує на сторінку або файл, яких там немає
+@id	ui.nothing_here_can_show_this_kind_of_file	Тут ніщо не може показати файл цього типу.
+@id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	Нічого не копіюється. Якщо файл перемістити, посилання зламається.
+@id	ui.nothing_to_redo	Немає що повторити
+@id	ui.nothing_to_undo	Немає що скасувати
+@id	ui.numbering	Нумерація
+@id	ui.off	ВИМК.
+@id	ui.off_2	вимк.
+@id	ui.office_document	Документ Office
+@id	ui.office_text_inspection	Перевірка тексту Office
+@id	ui.ok	OK
+@id	ui.one_tree_of_notebooks	Одне дерево блокнотів
+@id	ui.only_a_list_item_can_be_indented	Відступ можна додати лише до елемента списку
+@id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Відкривайте, лише якщо довіряєте файлу та людині, яка його створила.
+@id	ui.open	Відкрити
+@id	ui.open_a_folder	Відкрити папку...
+@id	ui.open_a_notebook	Відкрити блокнот
+@id	ui.open_a_page_first	Спершу відкрийте сторінку
+@id	ui.open_a_page_first_then_drop_files_onto_it	Спершу відкрийте сторінку, потім перетягніть на неї файли.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft закрився під час показу останньої сторінки, тому її не відкрито знову. Відкрийте її з відповідного розділу, щоб спробувати ще раз.
+@id	ui.open_attachment	Відкрити вкладення
+@id	ui.open_every_level	Розгорнути всі рівні
+@id	ui.open_folder	Відкрити папку
+@id	ui.open_in_folder	Відкрити в папці
+@id	ui.open_name	Відкрити {name}
+@id	ui.open_telemetry_folder	Відкрити папку телеметрії
+@id	ui.open_the_artcraft_discord	Відкрити Discord ArtCraft
+@id	ui.open_this_notebook	Відкрити цей блокнот
+@id	ui.open_using_shell	Відкрити за допомогою оболонки
+@id	ui.open_with_associated_app	Відкрити пов'язаною програмою
+@id	ui.opened	Відкрито
+@id	ui.opened_path	Відкрито {path}
+@id	ui.opened_path_it_has_no_pages_yet	Відкрито {path}; у ньому ще немає сторінок
+@id	ui.opened_the_containing_folder	Відкрито папку, що містить файл
+@id	ui.opened_url_in_the_browser	Відкрито {url} у браузері
+@id	ui.opened_using_the_associated_application	Відкрито за допомогою пов'язаної програми
+@id	ui.opening_path	Відкриття {path}
+@id	ui.options	Параметри
+@id	ui.orange	Помаранчевий
+@id	ui.page	Сторінка
+@id	ui.page_colour	Колір сторінки
+@id	ui.page_direction_from_the_words	Напрям сторінки за словами
+@id	ui.page_format	Формат сторінки
+@id	ui.page_left_to_right	Сторінка зліва направо
+@id	ui.page_right_to_left	Сторінка справа наліво
+@id	ui.page_setup	Параметри сторінки
+@id	ui.page_source	Джерело сторінки
+@id	ui.page_versions_2	Версії сторінки
+@id	ui.page_versions_4	Версії\nсторінки
+@id	ui.page_width	Ширина сторінки
+@id	ui.pages	Сторінки
+@id	ui.paper_behind_the_page	{paper} позаду сторінки
+@id	ui.paper_size	Розмір паперу
+@id	ui.para	Абзац
+@id	ui.paragraph_direction_from_the_words	Напрям абзацу за словами
+@id	ui.paragraph_left_to_right	Абзац зліва направо
+@id	ui.paragraph_right_to_left	Абзац справа наліво
+@id	ui.paragraph_selected	Вибрано абзац
+@id	ui.paste	Вставити
+@id	ui.pasted	Вставлено
+@id	ui.pasted_a_picture_width_by_height	Вставлено зображення, {width} × {height}
+@id	ui.pasted_formatted_content	Вставлено форматований вміст
+@id	ui.path_opened_as_an_empty_notebook	{path} відкрито як порожній блокнот
+@id	ui.pdf_and_office_documents	Документи PDF і Office
+@id	ui.pdf_document	Документ PDF
+@id	ui.pdf_text_inspection	Перевірка тексту PDF
+@id	ui.pen	Ручка
+@id	ui.pencil	Олівець
+@id	ui.permanently_delete	Видалити назавжди?
+@id	ui.permanently_delete_title_and_everything_inside_it	Видалити назавжди «{title}» і все, що в ньому?
+@id	ui.permanently_deleted	Видалено назавжди
+@id	ui.phone_number	Номер телефона
+@id	ui.pick_a_pdf_or_office_document_and_insert_its_pages_as_pictures	Виберіть документ PDF або Office і вставте його сторінки як зображення
+@id	ui.pick_the_caret_s_column	Вибрати стовпець курсора
+@id	ui.pick_the_caret_s_row	Вибрати рядок курсора
+@id	ui.pick_the_whole_table	Вибрати всю таблицю
+@id	ui.picture_from_a_file	Зображення з файлу
+@id	ui.pictures	Зображення
+@id	ui.plain	Простий
+@id	ui.plain_text	Звичайний текст
+@id	ui.pressure_sensitivity_now_of_100	Чутливість до натиску: {now} зі 100
+@id	ui.pressure_sensitivity_tip	Наскільки ручка реагує на натиск: що вище значення, то більше чорнила лягає навіть від легкого дотику
+@id	ui.pressure_sensitivity_unavailable	Чутливість до натиску недоступна
+@id	ui.pressure_unavailable_tip_linux	До цього вікна ще не надходили дані про натиск пера. У Linux використовуйте графічний планшет із підтримкою натиску в сеансі Wayland.
+@id	ui.pressure_unavailable_tip_other	До цього вікна ще не надходили дані про натиск пера. Використовуйте перо з підтримкою натиску.
+@id	ui.pressure_unavailable_tip_windows	До цього вікна ще не надходили дані про натиск пера. Використовуйте перо з підтримкою натиску та ввімкненим Windows Ink.
+@id	ui.previous	Назад
+@id	ui.previous_match_shift_enter	Попередній збіг (Shift+Enter)
+@id	ui.printout_is_available_for_pdf_and_office_documents	Роздруківка доступна для документів PDF і Office.
+@id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	Конфіденційність — наш головний пріоритет. Усі журнали й телеметрія залишаються на цьому пристрої. NoteCraft ніколи не надсилає їх автоматично.
+@id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	Конфіденційність — наш головний пріоритет. Журнали й телеметрія залишаються на цьому пристрої. NoteCraft не надсилає їх нам.
+@id	ui.promote_subpage	Підвищити до сторінки
+@id	ui.purple	Фіолетовий
+@id	ui.put_a_sheet_to_draw_on_into_the_page	Додати на сторінку аркуш для малювання
+@id	ui.put_another_tool_on_the_rack	Додати ще один інструмент на панель
+@id	ui.put_the_pointer_back_to_the_words_and_the_caret	Повернути вказівник до слів і курсора
+@id	ui.put_what_the_spreadsheet_holds_back_into_this_table	Повернути вміст електронної таблиці назад до цієї таблиці
+@id	ui.question	Питання
+@id	ui.quote_2	Цитата
+@id	ui.quote_this_paragraph	Оформити цей абзац як цитату
+@id	ui.read_back_from_it_2	Зчитати\nназад
+@id	ui.read_back_rows_rows_and_columns_columns	Зчитано {rows} рядків і {columns} стовпців
+@id	ui.read_only	лише читання
+@id	ui.ready_2	Готово
+@id	ui.recently_opened	Нещодавно відкриті
+@id	ui.recording	Запис
+@id	ui.rectangle	Прямокутник
+@id	ui.red	червоний
+@id	ui.red_2	Червоний
+@id	ui.redo	Повторити
+@id	ui.redo_ctrl_y	Повторити (Ctrl+Y)
+@id	ui.remember_for_later	Запам'ятати на потім
+@id	ui.remove_from_list	Видалити зі списку
+@id	ui.remove_this_tool_from_the_rack	Прибрати цей інструмент з панелі
+@id	ui.removed_notebook_from_the_known_notebooks_list	Блокнот видалено зі списку відомих блокнотів
+@id	ui.rename	Перейменувати
+@id	ui.rename_ellipsis	Перейменувати...
+@id	ui.it_is_in_place_now	Тепер він у {place}
+@id	ui.move_or_copy_title_to	Перемістити або скопіювати «{title}» до:
+@id	ui.moved	Переміщено
+@id	ui.move	Перемістити
+@id	ui.move_or_copy	Перемістити або скопіювати
+@id	ui.move_or_copy_ellipsis	Перемістити або скопіювати...
+@id	ui.renamed	Перейменовано
+@id	ui.rendered_svg_preview	Попередній перегляд SVG
+@id	ui.repair_icon	Відновити значок
+@id	ui.repaired_the_attachment_icon_for_name	Відновлено значок вкладення для {name}
+@id	ui.replay	Відтворити
+@id	ui.reset_app_preferences	Скинути параметри програми
+@id	ui.reset_app_preferences_2	Скинути параметри програми…
+@id	ui.reset_notecraft_s_saved_preferences_to_their_built_in_defaults	Скинути збережені параметри NoteCraft до вбудованих типових значень?
+@id	ui.reset_preferences	Скинути параметри
+@id	ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb	Скинути теми, макет, вибір на стрічці та інші збережені параметри NoteCraft до типових значень.
+@id	ui.restore	Відновити
+@id	ui.restore_pages_sections_and_groups_removed_from_this_notebook	Відновити сторінки, розділи й групи, видалені з цього блокнота
+@id	ui.restored_the_saved_page_version	Відновлено збережену версію сторінки
+@id	ui.restored_to_the_original_location	Відновлено в початковому розташуванні
+@id	ui.right_to_left	Справа наліво
+@id	ui.rounded	Заокруглений
+@id	ui.rub_out_whatever_the_pointer_passes_over	Стирати все, над чим проходить вказівник
+@id	ui.rule_line_colour_not_built	Колір ліній (ще не реалізовано)
+@id	ui.ruled	У лінійку
+@id	ui.save_picture_as	Зберегти зображення як...
+@id	ui.take_out_of_box	Прибрати рамку
+@id	ui.save_picture_2	Зберегти\nзображення
+@id	ui.saved	Збережено
+@id	ui.saved_copies_of_this_page	Збережені копії цієї сторінки
+@id	ui.saved_picture_as_path	Зображення збережено як: {path}
+@id	ui.saved_the_drawing_as_a_picture_path	Малюнок збережено як зображення: {path}
+@id	ui.saved_time	Збережено {time}
+@id	ui.saving	Збереження...
+@id	ui.search	Пошук
+@id	ui.search_all_pages	Шукати на всіх сторінках
+@id	ui.section	Розділ
+@id	ui.section_group	Група розділів
+@id	ui.see_and_restore_saved_copies_of_this_page	Переглянути й відновити збережені копії цієї сторінки
+@id	ui.select	Вибрати
+@id	ui.select_columns_2	Вибрати\nстовпці
+@id	ui.select_rows_2	Вибрати\nрядки
+@id	ui.select_some_words_first	Спершу виділіть слова
+@id	ui.select_table_2	Вибрати\nтаблицю
+@id	ui.selected_text_next_typing	Виділений текст / наступне введення
+@id	ui.selection	Виділене
+@id	ui.send_page	Надіслати сторінку
+@id	ui.send_page_3	Надіслати\nсторінку
+@id	ui.separate_pages	Окремі сторінки
+@id	ui.session_id_id	Ідентифікатор сеансу: {id}
+@id	ui.set_the_direction_of_selected_text_or_the_text_typed_next	Задати напрям виділеного тексту або тексту, який буде введено далі
+@id	ui.shape	фігура
+@id	ui.shape_drag_on_the_page_to_draw_one	{shape}: перетягніть на сторінці, щоб намалювати
+@id	ui.shapes	Фігури
+@id	ui.show	Показати
+@id	ui.show_notebooks_folder	Показати папку блокнотів
+@id	ui.show_or_hide_the_notebooks_column	Показати або сховати стовпець блокнотів
+@id	ui.show_the_code	Показати код
+@id	ui.show_the_notebooks_again	Знову показати блокноти
+@id	ui.show_the_notebooks_folder	Показати папку блокнотів
+@id	ui.show_the_page_at_100	Показати сторінку з масштабом 100%
+@id	ui.show_the_page_source	Показати джерело сторінки
+@id	ui.show_the_ribbon_ctrl_f1	Показати стрічку (Ctrl+F1)
+@id	ui.show_the_strokes	Показати штрихи
+@id	ui.size_kb	{size} КБ
+@id	ui.size_pt	{size} пт
+@id	ui.small	Малий
+@id	ui.small_squares	Малі клітинки
+@id	ui.source	Джерело
+@id	ui.split	Розділити
+@id	ui.spreadsheet	Електронна таблиця
+@id	ui.square	Квадрат
+@id	ui.squares	Клітинки
+@id	ui.standard	Стандартний
+@id	ui.standard_ruled	Стандартна лінійка
+@id	ui.star	Зірка
+@id	ui.stencils	Трафарети
+@id	ui.strike_through	Закреслити
+@id	ui.strikethrough	Закреслення
+@id	ui.styles	Стилі
+@id	ui.styles_2	стилі
+@id	ui.svg_source	Джерело SVG
+@id	ui.symbol	Символ
+@id	ui.symbols	Символи
+@id	ui.table_3	Таблиця
+@id	ui.tables	Таблиці
+@id	ui.tabs_layout	Макет вкладок
+@id	ui.tag_tag	Тег «{tag}»
+@id	ui.tags	Теги
+@id	ui.take_the_caret_s_column_out	Вилучити стовпець курсора
+@id	ui.take_the_caret_s_row_out	Вилучити рядок курсора
+@id	ui.take_the_last_stroke_back	Скасувати останній штрих
+@id	ui.take_the_marks_off	Очистити форматування
+@id	ui.teal_2	Бірюзовий
+@id	ui.text	Текст
+@id	ui.text_122	█
+@id	ui.text_74	{} {}
+@id	ui.text_run_direction	Напрям тексту
+@id	ui.thank_you_for_trying_notecraft	Дякуємо, що пробуєте NoteCraft!
+@id	ui.that_file_has_nothing_in_it_to_put_back	У цьому файлі немає нічого, що можна повернути
+@id	ui.that_file_is_not_in_this_page_s_folder	Цього файлу немає в папці цієї сторінки
+@id	ui.that_is_not_something_a_page_can_hold	Сторінка не може містити таке
+@id	ui.that_link_points_outside_the_notebooks_folder_so_it_3a37bd9b91	Це посилання вказує за межі папки блокнотів, тому його не відкрито
+@id	ui.that_page_is_not_in_a_notebook_that_is_open	Ця сторінка не належить до відкритого блокнота
+@id	ui.the_attachment_returned_an_invalid_page_link	Вкладення повернуло недійсне посилання на сторінку
+@id	ui.the_built_in_default	вбудоване типове значення
+@id	ui.the_code	Код
+@id	ui.the_diagnostics_folder_could_not_be_created_error	Не вдалося створити папку діагностики: {error}
+@id	ui.the_file_could_not_be_opened_error	Не вдалося відкрити файл: {error}
+@id	ui.the_file_is_gone	Файл зник
+@id	ui.the_file_is_removed_from_disk_undo_does_not_bring_a_file_back	Файл видалено з диска. Скасування не повертає файл.
+@id	ui.the_file_is_safe_notecraft_can_append_a_link_to_it_a_c31b3d9716	Файл у безпеці. NoteCraft може додати посилання на нього в кінці сторінки.
+@id	ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0	Файл не прикріплено: команда прикріплення повернула неочікуваний результат.
+@id	ui.the_folder_could_not_be_opened_error	Не вдалося відкрити папку: {error}
+@id	ui.the_format_is_set_when_the_page_is_created	Формат задається під час створення сторінки
+@id	ui.the_global_setting	глобальне налаштування
+@id	ui.the_last_tool_stays_on_the_rack	Останній інструмент залишається на панелі
+@id	ui.the_notebook_could_not_be_deleted_error	Не вдалося видалити блокнот: {error}
+@id	ui.the_notebook_or_section_setting	налаштування блокнота або розділу
+@id	ui.the_original_file_is_still_safe_notecraft_can_regene_f10ded524a	Початковий файл у безпеці. NoteCraft може повторно згенерувати значок поряд із ним.
+@id	ui.the_page_beside_the_notebooks	Сторінка поряд із блокнотами
+@id	ui.the_page_is_colour	Сторінка має колір: {colour}
+@id	ui.the_page_is_the_theme_s_own_colour	Сторінка має власний колір теми
+@id	ui.the_page_source_beside_the_page	Джерело сторінки, поряд зі сторінкою
+@id	ui.the_paper_and_colour_apply_to_this_page_only	Папір і колір застосовуються лише до цієї сторінки.
+@id	ui.the_theme_could_not_be_saved_error	Не вдалося зберегти тему: {error}
+@id	ui.the_time_now	Поточний час
+@id	ui.the_welcome_notebook	Вітальний блокнот
+@id	ui.the_whole_page_reads_left_to_right	Уся сторінка читається зліва направо
+@id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Уся сторінка читається справа наліво (арабська, іврит)
+@id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Вікно, намальоване на GPU. Значки створені кодом. Логотип — єдине зображення.
+@id	ui.theme	Тема
+@id	ui.theme_theme	Тема {theme}
+@id	ui.theme_theme_2	Тема: {theme}
+@id	ui.theme_theme_click_to_change_it	Тема «{theme}». Натисніть, щоб змінити.
+@id	ui.there_are_no_notebooks_yet_new_starts_one	Блокнотів ще немає. «Новий» створить перший.
+@id	ui.there_is_no_drawing_on_this_page	На цій сторінці немає малюнка
+@id	ui.there_is_no_earlier_page	Немає попередньої сторінки
+@id	ui.there_is_no_later_page	Немає наступної сторінки
+@id	ui.there_is_no_room_on_the_rack_for_another_tool	На панелі немає місця для ще одного інструмента
+@id	ui.there_is_no_stroke_to_take_back	Немає штриха, який можна скасувати
+@id	ui.there_is_nothing_on_the_clipboard_to_paste	У буфері обміну немає нічого для вставлення
+@id	ui.thickness	Товщина
+@id	ui.this_cannot_be_undone	Цю дію неможливо скасувати.
+@id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	Не вдалося перемістити це до кошика. Нічого не видалено.
+@id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	Це не видаляє блокноти чи сторінки. Дію неможливо скасувати.
+@id	ui.this_file_will_be_opened_by_its_associated_application	Цей файл буде відкрито пов'язаною програмою.
+@id	ui.this_is_the_first_page	Це перша сторінка
+@id	ui.this_is_the_last_page	Це остання сторінка
+@id	ui.this_notebook_s_recycle_bin_is_empty	Кошик цього блокнота порожній.
+@id	ui.this_page	Ця сторінка
+@id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	Ця сторінка містить розмітку, яку NoteCraft ще не редагує, тому вона показана в тому вигляді, як читається.
+@id	ui.this_page_reads_left_to_right	Ця сторінка читається зліва направо
+@id	ui.this_page_reads_right_to_left	Ця сторінка читається справа наліво
+@id	ui.this_paragraph_decides_from_its_own_first_letter	Цей абзац визначається за першою літерою
+@id	ui.this_paragraph_fills_the_column	Цей абзац заповнює стовпець
+@id	ui.this_paragraph_fills_the_column_stretched_hard	Цей абзац заповнює стовпець із сильним розтягуванням
+@id	ui.this_paragraph_fills_the_column_stretched_lightly	Цей абзац заповнює стовпець із легким розтягуванням
+@id	ui.this_paragraph_is_ragged_again	Цей абзац знову має нерівний край
+@id	ui.this_paragraph_reads_left_to_right	Цей абзац читається зліва направо
+@id	ui.this_paragraph_reads_right_to_left	Цей абзац читається справа наліво
+@id	ui.this_paragraph_reads_right_to_left_arabic_hebrew	Цей абзац читається справа наліво (арабська, іврит)
+@id	ui.this_paragraph_reads_whichever_way_its_words_do	Цей абзац читається в напрямі своїх слів
+@id	ui.this_picture_cannot_be_shown_here	Це зображення неможливо показати тут.
+@id	ui.this_removes_the_notebook_folder_from_disk_and_cannot_be_undone	Це видаляє папку блокнота з диска, і дію неможливо скасувати.
+@id	ui.this_run_reads_left_to_right_a_mixed_line_is_still_d_af62d34d2f	Цей фрагмент читається зліва направо. Змішаний рядок усе ще малюється в одному порядку; див. план розвитку
+@id	ui.this_run_reads_right_to_left_a_mixed_line_is_still_d_d2a74de074	Цей фрагмент читається справа наліво. Змішаний рядок усе ще малюється в одному порядку; див. план розвитку
+@id	ui.this_svg_cannot_be_rendered_here	Цей SVG неможливо відобразити тут.
+@id	ui.this_window_behaves_like_the_others	Це вікно поводиться як інші
+@id	ui.this_window_stays_on_top	Це вікно залишається зверху
+@id	ui.time	Час
+@id	ui.time_stamp	Позначка часу
+@id	ui.title_2	Заголовок
+@id	ui.title_saved	Заголовок збережено
+@id	ui.title_the_folder_name_does_not_change	Заголовок (назва папки не змінюється)
+@id	ui.to_do_2	Завдання
+@id	ui.to_do_tag_2	Тег\nзавдання
+@id	ui.today_s_date	Сьогоднішня дата
+@id	ui.toml	TOML
+@id	ui.took_it_off_the_rack	Прибрано з панелі
+@id	ui.took_the_last_stroke_back_count_left	Скасовано останній штрих; залишилося: {count}
+@id	ui.tool_colour	{tool} {colour}
+@id	ui.tools	Інструменти
+@id	ui.top	Угорі
+@id	ui.triangle	Трикутник
+@id	ui.type	Тип
+@id	ui.undo	Скасувати
+@id	ui.undo_ctrl_z	Скасувати (Ctrl+Z)
+@id	ui.undo_stroke	Скасувати\nштрих
+@id	ui.unread	Не прочитано
+@id	ui.updated_the_welcome_notebook	Вітальний блокнот оновлено
+@id	ui.use_notecraft_s_own_title_bar	Використовувати власний рядок заголовка NoteCraft
+@id	ui.use_the_system_title_bar	Використовувати системний рядок заголовка
+@id	ui.version_version_alpha	Версія {version} (альфа)
+@id	ui.very_large	Дуже великий
+@id	ui.very_large_squares	Дуже великі клітинки
+@id	ui.view	Вигляд
+@id	ui.views	Вигляди
+@id	ui.warn	попередження
+@id	ui.web_site_to_visit	Вебсайт для відвідування
+@id	ui.welcome_to_notecraft	Вітаємо в NoteCraft
+@id	ui.what_should_happen_to_this_file	Що робити з цим файлом?
+@id	ui.what_to_add	Що додати
+@id	ui.wide	Широкий
+@id	ui.wide_ruled	Широка лінійка
+@id	ui.window	Вікно
+@id	ui.write_anywhere_on_the_page	Писати будь-де на сторінці
+@id	ui.write_the_drawing_again_with_no_pen_readings_in_it_f_09e93dbd9f	Перезаписати малюнок без даних про натиск пера, щоб його можна було надіслати
+@id	ui.write_the_table_out_and_open_it_in_gridcraft	Експортувати таблицю й відкрити її в GridCraft
+@id	ui.xml_2	XML
+@id	ui.yaml	YAML
+@id	ui.yellow	Жовтий
+@id	ui.yellow_2	жовтий
+@id	ui.you_can_continue_working_while_the_import_runs	Ви можете продовжити роботу, поки виконується імпорт.
+@id	ui.you_can_restore_it_from_history	Ви можете відновити її з історії.
+@id	ui.zoom	Масштаб
+@id	ui.zoom_in	Збільшити масштаб
+@id	ui.zoom_out	Зменшити масштаб
+@id	ui.zoom_to_100	Масштаб 100%
+@id	ui.welcome_format_title	Виберіть формат сторінки
+@id	ui.welcome_format_body	NoteCraft зберігає кожну сторінку як HTML (рекомендовано) або як Markdown CommonMark + GFM. Нові сторінки використовують формат, вибраний тут. Пізніше його можна змінити.
+@id	ui.welcome_format_next	Далі
+@id	ui.welcome_notebook_prompt_format	Формат: {format}.
+@id	ui.welcome_notebook_prompt_title	Додати вітальний блокнот?
+@id	ui.welcome_notebook_prompt_body	Додайте вітальний блокнот цього випуску до своїх блокнотів. Якщо він уже існує, його буде видалено й замінено новою копією.
+@id	ui.welcome_notebook_replace_warning	Зміни, внесені до наявного вітального блокнота, буде втрачено. Інші блокноти не зміняться.
+@id	ui.welcome_notebook_add_yes	Так, додати
+@id	ui.welcome_notebook_add_no	Ні, не зараз
+@id	ui.welcome_notebook_action_failed	Не вдалося оновити вітальний блокнот: {error}
+@id	ui.welcome_notebook_update_title	Оновити вітальний блокнот?
+@id	ui.welcome_notebook_update_body	У цьому випуску доступний новий вітальний блокнот (версія {version}). Вашу копію було змінено, тому оновлення замінить її.
+@id	ui.welcome_notebook_update	Оновити
+@id	ui.welcome_notebook_keep_mine	Залишити мою копію
+@id	ui.welcome_wizard_back	Назад
+@id	ui.welcome_wizard_finish	Готово
+@id	ui.welcome_wizard_done_title	Дякуємо
+@id	ui.welcome_wizard_done_body	NoteCraft готовий до використання. Ваші вибори збережено. Це налаштування з'явиться знову лише після скидання параметрів.
+@id	ui.kept_in_this_tab	Зберігається в цій вкладці
+@id	ui.session_only_storage_notice	Нотатки лише для цього сеансу: зміни зникають після перезавантаження або закриття вкладки.
+@id	ui.session_storage_guard_failed	Не вдалося ввімкнути попередження про закриття вкладки. Скопіюйте нотатки, перш ніж перезавантажувати або закривати цю вкладку.
+@id	ui.table_align_left	Вирівняти\nліворуч
+@id	ui.table_align_left_tip	Вирівняти слова по лівому краю клітинки
+@id	ui.table_align_center	По центру
+@id	ui.table_align_center_tip	Розмістити слова посередині клітинки
+@id	ui.table_align_right	Вирівняти\nправоруч
+@id	ui.table_align_right_tip	Вирівняти слова по правому краю клітинки
+@id	ui.table_shading	Затінення
+@id	ui.table_shading_tip	Колір позаду вибраних клітинок
+@id	ui.list_the_tagged_notes_and_go_to_them	Показати список нотаток із тегами та перейти до них
+@id	ui.tags_summary	Зведення тегів
+@id	ui.close_the_tags_summary	Закрити зведення тегів
+@id	ui.tags_look_in	Шукати в
+@id	ui.tags_scope_this_page	Ця сторінка
+@id	ui.tags_scope_this_section	Цей розділ
+@id	ui.tags_scope_this_notebook	Цей блокнот
+@id	ui.tags_scope_all_notebooks	Усі блокноти
+@id	ui.tags_only_unchecked_to_do_items	Лише невиконані завдання
+@id	ui.refresh	Оновити
+@id	ui.look_again_for_tagged_notes	Повторно шукати нотатки з тегами
+@id	ui.no_tagged_notes_here	Тут немає нотаток із тегами.
+@id	ui.tags_empty_line	(порожній рядок)
+@id	ui.scroll_the_page_sideways	Прокручувати сторінку горизонтально
+@id	ui.collect_all	Зібрати\nвсе
+@id	ui.collect_all_tip	Зібрати докупи блоки й чорнило, які розійшлися на сторінці
+@id	ui.page_templates	Шаблони\nсторінок
+@id	ui.page_templates_tip	Створити нову сторінку за шаблоном або зберегти цю сторінку як шаблон
+@id	ui.page_templates_title	Шаблони сторінок
+@id	ui.close_the_page_templates	Закрити шаблони сторінок
+@id	ui.page_templates_hint	Натисніть шаблон, щоб додати сторінку до цього розділу.
+@id	ui.add_a_page_from_this_template	Додати сторінку до цього розділу за цим шаблоном
+@id	ui.no_saved_templates	Збережених шаблонів ще немає.
+@id	ui.save_current_page_as_a_template	Зберегти поточну сторінку як шаблон:
+@id	ui.template_name	Назва шаблону
+@id	ui.save_as_template	Зберегти як шаблон
+@id	ui.page_from_template	Нова сторінка за шаблоном «{name}»
+@id	ui.saved_as_template	Цю сторінку збережено як шаблон «{name}»
+@id	ui.open_a_section_first_for_a_template	Спершу відкрийте розділ: нова сторінка потрапить до нього
+@id	ui.template_category_academic	Академічний
+@id	ui.template_category_blank	Порожній
+@id	ui.template_category_business	Діловий
+@id	ui.template_category_planners	Планери
+@id	ui.template_category_mine	Мої шаблони
+@id	ui.template_lecture_notes	Конспект лекцій
+@id	ui.template_study_guide	Навчальний посібник
+@id	ui.template_college_ruled	Лінійка «Коледж»
+@id	ui.template_grid	Сітка
+@id	ui.template_meeting_notes	Нотатки зустрічі
+@id	ui.template_project_overview	Огляд проєкту
+@id	ui.template_to_do_list	Список завдань
+@id	ui.template_weekly_planner	Тижневий планер
+@id	ui.insert_space_tip	Перетягніть униз сторінки, щоб додати місце, або вгору, щоб прибрати
+@id	ui.insert_space_how	Перетягніть униз там, де потрібно більше місця, або вгору, щоб прибрати місце. Esc прибирає інструмент.
+@id	ui.pen_keys_typing	Введення (Alt+0)
+@id	ui.pen_keys_picked	Ручка {number} (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	Електронна таблиця: GridCraft не встановлено
+@id	ui.redo_stroke	Повторити\nштрих
+@id	ui.put_back_the_stroke_undo_stroke_took_back	Повернути штрих, скасований дією «Скасувати штрих»
+@id	ui.version_and_updates	Версія й оновлення
+@id	ui.you_are_running_version	Ви використовуєте NoteCraft {version}.
+@id	ui.check_for_updates	Перевірити оновлення
+@id	ui.check_for_updates_hint	Перевіряє GitHub на наявність новішого випуску щоразу під час запуску NoteCraft і коли ви натискаєте «Перевірити оновлення». Завантажує й установлює, лише коли ви натискаєте «Оновити й перезапустити».
+@id	ui.update_check_off_at_start	Не перевіряти оновлення під час запуску
+@id	ui.update_check_not_saved	Не вдалося зберегти налаштування оновлень: {error}
+@id	ui.open_the_releases_page	Відкрити сторінку випусків
+@id	ui.update_checking	Пошук новішої версії…
+@id	ui.update_up_to_date	NoteCraft оновлено. Найновіший випуск — {version}.
+@id	ui.update_downloading_of	Завантаження NoteCraft {version}: {done} з {total} МБ…
+@id	ui.update_downloading	Завантаження NoteCraft {version}: {done} МБ…
+@id	ui.update_verifying	Перевірка завантаження NoteCraft {version} за опублікованою контрольною сумою…
+@id	ui.update_restarting	NoteCraft {version} готовий. NoteCraft зараз закриється, щоб установити його, а потім запуститься знову.
+@id	ui.update_handed	NoteCraft {version} завантажено й відкрито в інсталяторі програм вашої системи.
+@id	ui.update_manual	NoteCraft {version} уже вийшов, але його не можна встановити звідси на цьому комп'ютері. Завантажте його зі сторінки випусків.
+@id	ui.update_manual_this_build	Ця збірка не може самостійно встановлювати оновлення. Найновіша версія є на сторінці випусків.
+@id	ui.update_failed	Оновлення не вдалося: {reason}
+@id	ui.panning_hand_2	Переміщення\nрукою
+@id	ui.drag_to_move_around_the_page	Перетягніть, щоб переміщатися сторінкою
+@id	ui.insert_table	Вставити таблицю
+@id	ui.insert_table_2	Вставити таблицю…
+@id	ui.number_of_columns	Кількість стовпців
+@id	ui.number_of_rows	Кількість рядків
+@id	ui.table_size_limits	Стовпці: від 1 до {columns}. Рядки: від 1 до {rows}.
+@id	ui.delete_table_2	Видалити\nтаблицю
+@id	ui.take_the_whole_table_out	Вилучити всю таблицю
+@id	ui.put_the_caret_in_a_table_first	Спершу поставте курсор у таблицю
+@id	ui.deleted_the_table	Таблицю видалено
+@id	ui.align_left_ctrl_l	Вирівняти ліворуч (Ctrl+L)
+@id	ui.center	По центру
+@id	ui.align_right_ctrl_r	Вирівняти праворуч (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	Вирівнювання застосовується до абзацу або заголовка
+@id	ui.the_paragraph_follows_its_words_again	Абзац знову вирівняно за напрямом його слів
+@id	ui.aligned_left	Вирівняно ліворуч
+@id	ui.centred	Вирівняно по центру
+@id	ui.aligned_right	Вирівняно праворуч
+@id	ui.point_at_the_page_without_drawing_on_it	Вказувати на сторінку, не малюючи на ній
+@id	ui.laser_pointer_put_down	Лазерну указку прибрано
+@id	ui.rule_line_colour	Колір ліній
+@id	ui.automatic_rule_lines	Автоматичні лінії
+@id	ui.the_lines_are_colour	Лінії сторінки мають колір {colour}
+@id	ui.the_lines_are_the_theme_s_own_colour	Лінії сторінки мають власний колір теми
+@id	ui.colour_lines	Лінії: {colour}
+@id	ui.rotate_right_90	Повернути праворуч на 90°
+@id	ui.rotate_left_90	Повернути ліворуч на 90°
+@id	ui.flip_horizontal	Відобразити горизонтально
+@id	ui.flip_vertical	Відобразити вертикально
+@id	ui.this_picture_cannot_be_turned_here	Це зображення не можна повернути чи відобразити
+@id	ui.rotated_the_picture	Зображення повернуто
+@id	ui.flipped_the_picture	Зображення відображено
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	Зображення повернуто. Рукопис на сторінці залишається на місці
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	Зображення відображено. Рукопис на сторінці залишається на місці
+@id	ui.save_a_copy	Зберегти копію
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	Спершу відкрийте сторінку: «Зберегти копію» копіює її, її розділ або її блокнот.
+@id	ui.what_to_copy	Що копіювати
+@id	ui.this_section	Цей розділ
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	Скопіювати до цієї папки
+@id	ui.folder	Папка
+@id	ui.choose	Вибрати…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	Копія — це окрема папка з файлами сторінки, зображеннями й рукописом, але без збережених версій і кошика. Оригінал залишається відкритим і незміненим.
+@id	ui.saved_a_copy_in_path	Копію збережено в {path}
+@id	ui.could_not_save_the_copy_why	Не вдалося зберегти копію: {why}
+@id	ui.choose_the_folder_for_the_copy	Виберіть папку для копії
+@id	ui.this_notebook	Цей блокнот
+@id	ui.save_the_copy	Зберегти копію
+@id	ui.next_unread_2	Наступна\nнепрочитана
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	Перейти до наступної сторінки, зміненої після останнього прочитання
+@id	ui.mark_as_read_2	Позначити як\nпрочитане
+@id	ui.mark_as_unread_2	Позначити як\nнепрочитане
+@id	ui.mark_this_page_as_read	Позначити цю сторінку як прочитану
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	Позначити цю сторінку як непрочитану, щоб повернутися до неї
+@id	ui.there_are_no_unread_pages	Немає непрочитаних сторінок.
+@id	ui.marked_as_read	Позначено як прочитане
+@id	ui.marked_as_unread	Позначено як непрочитане
+@id	ui.title_unread	{title}, не прочитано
+@id	ui.recent_edits_2	Останні\nзміни
+@id	ui.see_the_pages_changed_lately	Переглянути сторінки, змінені нещодавно
+@id	ui.recent_edits	Останні зміни
+@id	ui.all_open_notebooks	Усі відкриті блокноти
+@id	ui.filter_by_title_section_or_notebook	Фільтрувати за заголовком, розділом або блокнотом
+@id	ui.no_pages_were_changed_in_this_time	За цей час жодна сторінка не змінювалася.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	Ця сторінка не зберігає власного часу: це час останньої зміни її файлу.
+@id	ui.last_7_days	Останні 7 днів
+@id	ui.last_30_days	Останні 30 днів
+@id	ui.all_time	Увесь час
+@id	ui.untitled_page	Сторінка без назви
+@id	ui.place_separator	›
+@id	ui.filter	Фільтр
+@id	ui.version_saved_when	Версію збережено {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	Старіша версія, лише для читання. Сторінка не змінюється, якщо ви її не відновите.
+@id	ui.this_version	Ця версія
+@id	ui.compare_with_the_page	Порівняти зі сторінкою
+@id	ui.page_version_comparison_truncated	Порівнюються лише перші 4000 непорожніх рядків кожної версії. Нижче можуть бути зміни.
+@id	ui.this_version_has_the_same_words_as_the_page	Ця версія містить ті самі слова, що й сторінка.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	Рядки з позначкою − є лише в цій версії; рядки з позначкою + є лише на поточній сторінці.
+@id	ui.restore_this_version	Відновити цю версію
+@id	ui.back_to_the_list	Назад до списку
+@id	ui.preview	Попередній перегляд
+@id	ui.cannot_open_that_version_error	Не вдалося відкрити цю версію: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	Аркуш, для якого написано цю сторінку: його розмір, орієнтація та поля
+@id	ui.size	Розмір
+@id	ui.auto_the_page_grows_with_what_is_on_it	Авто (сторінка зростає разом зі вмістом)
+@id	ui.custom_size	Власний розмір
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	Сторінка «Авто» не має країв. Виберіть розмір, щоб побачити аркуш і його поля.
+@id	ui.width_mm	Ширина (мм)
+@id	ui.height_mm	Висота (мм)
+@id	ui.orientation	Орієнтація
+@id	ui.portrait	Книжкова
+@id	ui.landscape	Альбомна
+@id	ui.margins_mm	Поля (мм)
+@id	ui.top_margin_mm	Угорі
+@id	ui.bottom_margin_mm	Унизу
+@id	ui.left_margin_mm	Ліворуч
+@id	ui.right_margin_mm	Праворуч
+@id	ui.restore_default_margins	Відновити типові поля
+@id	ui.the_page_is_written_on_size_turn	Сторінка написана на {size}, {turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	Сторінка «Авто»: вона зростає разом зі вмістом
+@id	ui.paper_letter	Letter
+@id	ui.paper_legal	Legal
+@id	ui.paper_tabloid	Tabloid
+@id	ui.paper_executive	Executive
+@id	ui.index_card_3_x_5_in	Картка (3 × 5 дюйма)
+@id	ui.index_card_4_x_6_in	Картка (4 × 6 дюймів)
+@id	ui.index_card_5_x_8_in	Картка (5 × 8 дюймів)
+@id	ui.customize_tags	Налаштувати теги...
+@id	ui.customize_tags_title	Налаштувати теги
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	Створюйте власні теги, кожен із назвою, символом і кольором
+@id	ui.custom_tags_none_yet	У вас ще немає власних тегів.
+@id	ui.custom_tags_explained	Ваші теги зберігаються в налаштуваннях і діють у кожному блокноті. Перейменування тега зберігає його в усіх рядках, де він є. Видалення залишає ці рядки незмінними, разом із словом-маркером, тож повторне створення того самого тега повертає його.
+@id	ui.tag_name	Назва тега
+@id	ui.tag_symbol_for_name	Символ для {name}
+@id	ui.tag_colour_for_name	Колір для {name}
+@id	ui.move_name_up	Перемістити {name} вгору
+@id	ui.move_name_down	Перемістити {name} вниз
+@id	ui.remove_name	Видалити {name}
+@id	ui.new_tag_name	Назва нового тега
+@id	ui.add_tag	Додати тег
+@id	ui.tag_name_added	Тег «{name}» додано
+@id	ui.tag_name_removed	Тег «{name}» видалено; рядки, де він був, зберігають свої слова
+@id	ui.the_word_written_in_the_page	Слово, записане на сторінці
+@id	ui.could_not_save_your_tags_error	Не вдалося зберегти ваші теги: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	Взяти колір із чорнила на сторінці
+@id	ui.no_ink_here	Тут немає чорнила
+@id	ui.the_pen_takes_colour	Ручка бере колір {colour}
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	Піпетку прибрано; ручка залишилася як була
+@id	ui.show_more_of_the_ribbon_to_the_left	Показати більше стрічки ліворуч
+@id	ui.show_more_of_the_ribbon_to_the_right	Показати більше стрічки праворуч
+@id	ui.paragraph_spacing_options	Параметри інтервалів абзацу…
+@id	ui.paragraph_spacing	Інтервали абзацу
+@id	ui.space_before_points	Інтервал перед (пункти)
+@id	ui.space_after_points	Інтервал після (пункти)
+@id	ui.least_line_height_points	Висота рядка, щонайменше (пункти)
+@id	ui.spacing_mixed	Змішане
+@id	ui.spacing_reset	Скинути
+@id	ui.spacing_limits	Кожне значення — ціле число пунктів від 0 до {max}. Залиште поле порожнім, щоб зберегти наявне значення абзацу.
+@id	ui.spacing_goes_on_text	Інтервали застосовуються до абзацу, заголовка, елемента списку або цитати
+@id	ui.paragraph_spacing_set	Інтервали абзацу задано
+@id	ui.reading_the_onenote_files	Читання файлів OneNote…
+@id	ui.the_import_stopped_unexpectedly	Імпорт несподівано зупинився
+@id	ui.portable_export_title	Переносний експорт і поширення
+@id	ui.portable_export_explanation	Перегляньте переносну папку блокнота з вибраним вмістом, його ресурсами та пов'язаними локальними сторінками. Підготовка ніколи не надсилає дані й не змінює джерело.
+@id	ui.portable_share_fallback	Системне поширення ще не інтегровано. Збережіть експорт, а потім поділіться всією папкою в обраній програмі. Локальний шлях не надає віддаленого доступу. Обліковий запис не потрібен.
+@id	ui.portable_open_page	Відкрийте сторінку, щоб вибрати її сторінку, розділ або блокнот.
+@id	ui.portable_original_formats	Формат: оригінальні файли HTML / CMGFM без перетворення. Це знімок експорту, а не «Зберегти копію» чи «Друк». Експорт у OneNote і PDF тут не пропонується.
+@id	ui.portable_download_destination	Призначення: папка завантажень вашого браузера. Переглянуті файли буде запаковано в ZIP. Розпакуйте всю папку, перш ніж відкривати її в NoteCraft.
+@id	ui.portable_destination	Папка призначення експорту
+@id	ui.portable_no_overwrite	Створюється нова папка експорту. Наявні файли ніколи не перезаписуються. Збережені версії, кошики й шаблони не включаються.
+@id	ui.portable_review	Переглянути експорт
+@id	ui.portable_cancel	Скасувати експорт
+@id	ui.portable_review_summary	{title} | Сторінок: {pages} | Файлів: {files} | Байтів: {bytes}
+@id	ui.portable_dependencies	Включено пов'язаний вміст поза вибраним обсягом. Перегляньте ці додаткові файли перед експортом:
+@id	ui.portable_external_links	Зовнішні посилання збережено. Їхній вміст не завантажується, і для нього може знадобитися мережа або інша програма:
+@id	ui.portable_included_files	Включені файли
+@id	ui.portable_page_contents	Попередній перегляд тексту сторінки
+@id	ui.portable_review_snapshot	Під час запису використовується цей переглянутий знімок, зокрема незбережений текст сторінки. Перегляньте ще раз, щоб включити пізніші зміни. Діліться всіма експортованими файлами разом.
+@id	ui.portable_write	Записати переглянутий експорт
+@id	ui.portable_download_ready	Переглянутий архів передано вашому браузеру для завантаження.
+@id	ui.portable_saved	Експорт збережено в {path}
+@id	ui.portable_no_snapshot	Перегляньте експорт, перш ніж записувати його.
+@id	ui.portable_send_hint	Перегляньте переносну копію цієї сторінки, перш ніж нею поділитися
+@id	ui.ink_help_2	Довідка\nз рукопису
+@id	ui.ink_help_tip	Відкрити сторінку вітального блокнота про рукопис і малювання
+@id	ui.ink_help_missing	Довідка з малювання є у вітальному блокноті, який не відкрито. Додайте його знову з підказки першого запуску або відкрийте його папку через «Файл > Відкрити».
+@id	ui.online_video_2	Онлайн-\nвідео
+@id	ui.online_video_tip	Вставити на сторінку посилання на відео з інтернету
+@id	ui.online_video_title	Онлайн-відео
+@id	ui.online_video_address	Адреса відео
+@id	ui.online_video_line	Відео ({site}): {address}
+@id	ui.online_video_explain	Сторінка зберігає посилання. Нічого не завантажується, доки ви не натиснете на нього; тоді воно відкривається у вашому браузері.
+@id	ui.online_video_bad_address	Вставте адресу відео з інтернету, що починається з https://
+@id	ui.online_video_inserted	Додано посилання на відео.
+@id	ui.ruler_2	Лінійка
+@id	ui.ruler_tip	Покладіть лінійку на сторінку: чорнило, намальоване вздовж її краю, буде рівним. Перетягніть її, щоб перемістити, потягніть за круглу ручку, щоб повернути, або натискайте [ і ] (із Shift — на 15 градусів). Натисніть ще раз, щоб прибрати.
+@id	ui.reader_focus_off	Вимк.
+@id	ui.reader_focus_one	1 лінія
+@id	ui.reader_focus_three	3 лінії
+@id	ui.reader_focus_five	5 ліній
+@id	ui.reader_picture_without_description	Зображення (без опису)
+@id	ui.reader_picture_alt	Зображення: {alt}
+@id	ui.reader_handwriting_not_shown	На цій сторінці є рукописний текст, який засіб читання не показує. Закрийте засіб читання, щоб побачити його.
+@id	ui.reader_text_size	Розмір тексту
+@id	ui.reader_smaller	Менший
+@id	ui.reader_larger	Більший
+@id	ui.reader_smaller_text	Зменшити текст
+@id	ui.reader_larger_text	Збільшити текст
+@id	ui.reader_line_spacing	Міжрядковий інтервал
+@id	ui.reader_less	Менше
+@id	ui.reader_more	Більше
+@id	ui.reader_less_space	Менше місця між рядками
+@id	ui.reader_more_space	Більше місця між рядками
+@id	ui.reader_line_focus	Фокус на рядку
+@id	ui.reader_close	Закрити
+@id	ui.reader_close_tip	Назад до сторінки (Escape)
+@id	ui.reader_read_aloud_not_available	Клавіші вгору й униз переміщують фокус на рядку. Читання вголос ще не реалізовано: NoteCraft не має мовленнєвого сервісу на жодній платформі.
+@id	ui.immersive_reader_tip	Читайте сторінку великим простим шрифтом із фокусом на рядку. Сторінка не змінюється.
+@id	ui.reader_open_a_page	Відкрийте сторінку, щоб читати її в режимі зануреного читання.
+@id	ui.automatic_shapes_2	Автоматичні\nфігури
+@id	ui.automatic_shapes_tip	Коли ввімкнено, лінія, прямокутник, еліпс або трикутник, намальовані від руки, перемальовуються рівно, щойно ручка відривається від сторінки. Скасування повертає намальоване.
+@id	ui.automatic_shapes_on	Автоматичні фігури ввімкнено: прості лінії, прямокутники, еліпси й трикутники перемальовуються рівно.
+@id	ui.automatic_shapes_off	Автоматичні фігури вимкнено.
+@id	ui.auto_switch	Перемикати інструменти ручкою й трекпадом
+@id	ui.auto_switch_off	Автоперемикання вимкнено: інструменти змінюються, лише коли ви їх вибираєте.
+@id	ui.auto_switch_not_saved	Не вдалося зберегти вибір перемикання інструментів ручкою й трекпадом: {error}
+@id	ui.auto_switch_on	Автоперемикання ввімкнено: ручка бере ручку, а введення тексту або трекпад повертають її на місце.
+@id	ui.auto_switch_tip	Коли ввімкнено, дотик ручки до сторінки бере останню ручку, а введення тексту або клацання трекпадом повертає її на місце.
+@id	ui.draw_with_touch	Малювати пальцем
+@id	ui.draw_with_touch_off	Малювання пальцем вимкнено: палець переміщує сторінку, а малює лише ручка.
+@id	ui.draw_with_touch_on	Малювання пальцем увімкнено: палець малює поточним інструментом.
+@id	ui.draw_with_touch_tip	Коли ввімкнено, палець малює поточним інструментом. Коли вимкнено, палець переміщує сторінку, а малює лише ручка, тож долоня, що лежить на екрані, не залишає чорнила.
+@id	ui.recognised_line	Намальовано як пряму лінію. Скасування повертає намальоване.
+@id	ui.recognised_rectangle	Намальовано як прямокутник. Скасування повертає намальоване.
+@id	ui.recognised_ellipse	Намальовано як еліпс. Скасування повертає намальоване.
+@id	ui.recognised_triangle	Намальовано як трикутник. Скасування повертає намальоване.
+@id	ui.ink_replay_2	Відтворення\nрукопису
+@id	ui.ink_replay_tip	Намалюйте рукопис сторінки знову, штрих за штрихом, у тому порядку, у якому його малювали. Сторінка не змінюється.
+@id	ui.ink_replay_title	Відтворення рукопису
+@id	ui.replay_restart	Почати спочатку
+@id	ui.replay_previous	Попередній штрих
+@id	ui.replay_previous_tip	На один штрих назад
+@id	ui.replay_pause	Пауза
+@id	ui.replay_pause_tip	Пауза (Space)
+@id	ui.replay_play	Відтворити
+@id	ui.replay_play_tip	Відтворити (Space)
+@id	ui.replay_next	Наступний штрих
+@id	ui.replay_next_tip	На один штрих уперед
+@id	ui.replay_speed	Швидкість {speed}x
+@id	ui.replay_speed_tip	Змінити швидкість: 0.5x, 1x, 2x, 4x
+@id	ui.replay_count	{shown} з {total} штрихів
+@id	ui.replay_close_tip	Зупинити відтворення й повернутися до сторінки (Escape)
+@id	ui.replay_order_note	Штрихи повертаються в порядку малювання, кожен із рівномірною швидкістю: NoteCraft зберігає порядок, а не час.
+@id	ui.replay_nothing_to_replay	На цій сторінці немає рукопису для відтворення.
+@id	ui.tabs_layout_tip	Показувати розділи цього блокнота кольоровими вкладками вгорі сторінки. Дерево залишається на бічній панелі.
+@id	ui.tabs_layout_on	Розділи показано як вкладки над сторінкою.
+@id	ui.tabs_layout_off	Розділи показано лише в дереві.
+@id	ui.section_group_tab	{name} (група)
+@id	ui.this_group_has_no_sections	У цій групі немає розділів.
+@id	ui.this_section_has_no_pages_yet	У цьому розділі ще немає сторінок.
+@id	ui.colour_dark_red	Темно-червоний
+@id	ui.colour_red	Червоний
+@id	ui.colour_orange	Помаранчевий
+@id	ui.colour_yellow	Жовтий
+@id	ui.colour_light_green	Світло-зелений
+@id	ui.colour_green	Зелений
+@id	ui.colour_light_blue	Світло-синій
+@id	ui.colour_blue	Синій
+@id	ui.colour_dark_blue	Темно-синій
+@id	ui.colour_purple	Фіолетовий
+@id	ui.colour_bright_green	Яскраво-зелений
+@id	ui.colour_turquoise	Бірюзовий
+@id	ui.colour_pink	Рожевий
+@id	ui.colour_gray	Сірий
+@id	ui.font_colour	Колір шрифту
+@id	ui.font_colour_tip	Забарвити виділені слова або текст, який ви введете далі
+@id	ui.text_highlight_colour	Колір виділення тексту
+@id	ui.text_highlight_colour_tip	Позначити виділені слова кольором виділення або текст, який ви введете далі
+@id	ui.automatic_colour	Автоматично
+@id	ui.notebooks_folder	Папка блокнотів
+@id	ui.notebooks_folder_hint	Блокноти, які вже є у вибраній папці, відкриються зараз. Нові блокноти потраплятимуть туди з наступного запуску. Нічого не переміщується.
+@id	ui.change_notebooks_folder	Змінити папку блокнотів...
+@id	ui.use_the_default_notebooks_folder	Використовувати типову папку
+@id	ui.choose_the_notebooks_folder	Виберіть папку блокнотів
+@id	ui.could_not_save_the_notebooks_folder_error	Не вдалося зберегти папку блокнотів: {error}
+@id	ui.notebooks_folder_current	NoteCraft зберігає нові блокноти в {folder}.
+@id	ui.window_native_only	Додаткові вікна нотаток доступні в настільній програмі. У цьому браузері або мобільній програмі натомість відкрийте іншу вкладку чи сторінку.
+@id	ui.window_conflict_title	Цю сторінку змінено в іншому місці
+@id	ui.window_conflict_detail	Ваші незбережені зміни все ще тут. Збережіть їх як нову сторінку або відкиньте й перезавантажте новішу сторінку. Розв'яжіть це, перш ніж закривати вікно.
+@id	ui.window_keep_copy	Зберегти мої зміни як нову сторінку
+@id	ui.window_reload	Відкинути мої зміни й перезавантажити
+@id	ui.window_quick_title	Швидкі нотатки — NoteCraft
+@id	ui.window_new_tip	Відкрити поточну сторінку в іншому вікні (Ctrl+M)
+@id	ui.window_quick_tip	Створити постійну швидку нотатку (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	Це вікно нотатки недоступне в потоці візуалізації.
+@id	ui.notebooks_folder_changed	Папка блокнотів тепер {folder}.
+@id	ui.could_not_open_the_notebooks_folder_error	Не вдалося відкрити папку блокнотів: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	Інша програма змінила цю сторінку. Перезавантажте її, потім знову диктуйте.
+@id	voice.at_the_end_of_the_page_24302b0e	у кінці сторінки
+@id	voice.at_your_cursor_e3b613bb	у позиції курсора
+@id	voice.browse_c1b20f52	Оглянути…
+@id	voice.cannot_create_the_voice_cache_error_05777284	Не вдалося створити кеш голосу: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	Не вдалося знайти папку локальних налаштувань.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	Не вдалося відкрити налаштування мікрофона: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	Не вдалося прочитати сторінку з диска. Перезавантажте її, потім знову диктуйте.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	Не вдалося прочитати джерело сторінки: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	Не вдалося визначити кеш голосу: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	Не вдалося зберегти налаштування диктування: {error}
+@id	voice.check_your_setup_b61b421a	Перевірте налаштування
+@id	voice.chinese_15dc1886	Китайська
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	Виберіть позицію курсора серед слів абзацу, поза позначками форматування.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	Виберіть позицію курсора поза позначками форматування.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	Виберіть абзац перед вставленням.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	Виберіть абзац без вбудованого коду або рівнянь, перш ніж диктувати.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	Виберіть програму й модель, щоб завершити.
+@id	voice.choose_a_speech_model_f18c2ce5	Виберіть мовленнєву модель
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	Виберіть розпізнавач мовлення й модель, щоб почати диктування.
+@id	voice.choose_whisper_cli_db09c1c2	Виберіть whisper-cli
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	Натисніть там, де мають бути слова, і знову виберіть «Вставити».
+@id	voice.detect_automatically_25a36033	Визначати автоматично
+@id	voice.dictate_3eaff69c	Диктувати
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	Диктувати в позиції курсора або в кінці сторінки
+@id	voice.dictated_words_8c96e44a	Надиктовані слова
+@id	voice.dictation_2a7fe421	Диктування
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	Диктування наразі підтримує абзаци, заголовки, цитати й текст списків.
+@id	voice.dictation_discarded_2159761f	Диктування відкинуто.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	Диктування вставлено. Ctrl+Z скасовує.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	Диктування працює на цьому комп'ютері за допомогою whisper.cpp. Виберіть його програму whisper-cli і заздалегідь завантажену мовленнєву модель. NoteCraft ніколи їх не завантажує й нікуди не надсилає аудіо.
+@id	voice.dictation_setup_6be1e51d	Налаштування диктування…
+@id	voice.dictation_setup_b70a0aa8	Налаштування диктування
+@id	voice.discard_36fff63c	Відкинути
+@id	voice.dismiss_70afe9ef	Закрити
+@id	voice.done_e9b450d1	Готово
+@id	voice.done_editing_b4938456	Редагування завершено
+@id	voice.dutch_334a85f1	Нідерландська
+@id	voice.enter_or_shortcut_25ef81f2	Enter або {shortcut}
+@id	voice.esc_1f7a4f9e	Esc
+@id	voice.finish_dictating_0f7d9f4b	Завершити диктування
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	Завершити диктування (Enter). Esc скасовує.
+@id	voice.finishing_90218af7	Завершення…
+@id	voice.found_bbba8413	Знайдено
+@id	voice.french_44389f6a	Французька
+@id	voice.german_da91388c	Німецька
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	Вас чути. Найгучніший звук: {decibels} дБ.
+@id	voice.insert_here_1fe34d33	Вставити тут
+@id	voice.insert_on_this_page_f7f93d5b	Вставити на цій сторінці
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	Спершу вставте або відкиньте надиктовані слова
+@id	voice.italian_485b57ad	Італійська
+@id	voice.japanese_9239c22d	Японська
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	Перш ніж вмикати диктування, збережіть папку налаштувань поза блокнотами.
+@id	voice.korean_dec66c5b	Корейська
+@id	voice.language_89b86ab0	Мова
+@id	voice.listening_dc353487	Слухаю
+@id	voice.loading_the_model_45a4f448	Завантаження моделі…
+@id	voice.microphone_24280537	Мікрофон
+@id	voice.microphone_level_7b9bf79a	Рівень мікрофона
+@id	voice.microphone_settings_2a04af24	Налаштування мікрофона
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	Моделі, назва яких закінчується на .en, розуміють лише англійську.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	Від мікрофона не надійшло аудіо. Перевірте вибраний мікрофон і дозвіл системи на використання мікрофона.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	З мікрофона ще не надходить звук. Перевірте, чи вибрано правильний мікрофон і чи він не вимкнений.
+@id	voice.no_speech_was_recognized_7ff9a913	Мовлення не розпізнано.
+@id	voice.not_found_475c8486	Не знайдено
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	NoteCraft не чує ваш мікрофон. Перевірте, чи він підключений і не вимкнений, чи правильний вибрано в налаштуваннях диктування і чи {system} дозволяє настільним програмам використовувати його.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	NoteCraft не вдалося зберегти сторінку, тому надиктовані слова до неї ще не додано.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	Відкрийте сторінку, щоб диктувати в неї.
+@id	voice.open_system_microphone_settings_11e3ebb5	Відкрити налаштування мікрофона {system}
+@id	voice.page_view_6a49efac	Вигляд сторінки
+@id	voice.portuguese_23882c57	Португальська
+@id	voice.preview_going_place_2eeaa180	Попередній перегляд: вставлення {place}
+@id	voice.ready_to_insert_place_7f3f4d09	Готово до вставлення {place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	Розпізнавання тривало занадто довго. Менша модель, наприклад base або tiny, працює швидше.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	Програма розпізнавання (whisper-cli)
+@id	voice.refresh_56e3badc	Оновити
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	Знову відкрийте програму, щоб почати нову послідовність цілей.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	Поверніться до вигляду сторінки, перш ніж диктувати.
+@id	voice.say_something_9aa1505d	Скажіть щось…
+@id	voice.shortcut_e2012dea	Сполучення клавіш
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	Показати слова для перегляду, перш ніж їх вставити
+@id	voice.spanish_8df7f1b3	Іспанська
+@id	voice.speech_model_3c5f0bfe	Мовленнєва модель
+@id	voice.starting_the_microphone_26a22bd2	Запуск мікрофона…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	Поверніться до вигляду сторінки, щоб диктувати.
+@id	voice.system_default_9d8d3808	Типово в системі
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	Натисніть {shortcut}, щоб почати, і ще раз, щоб завершити, або утримуйте її, поки говорите.
+@id	voice.test_microphone_49e76fed	Перевірити мікрофон
+@id	voice.test_recognizer_f042c45f	Перевірити розпізнавач
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	Комп'ютер не встигав під час запису. Спробуйте ще раз; якщо це повторюється, допомагає закриття завантажених програм.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	Показаний чернетковий варіант не є прийнятою редакцією. Перегляньте його ще раз, перш ніж вставляти.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	Мікрофон передає аудіо, але воно тихе. Перевірте перемикачі вимкнення звуку та чи вибрано правильний мікрофон.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	Сторінка змінилася, поки ви говорили. Натисніть там, де мають бути слова, і знову виберіть «Вставити».
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	Сторінка або курсор змінилися, тому слова потрапили туди, де курсор зараз. Ctrl+Z їх скасовує.
+@id	voice.the_page_closed_fc708395	Сторінку закрито.
+@id	voice.the_paragraph_closed_868b6d17	Абзац закрито.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	Розпізнавач і модель працюють.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	Розпізнавач мовлення налаштовано неправильно. Відкрийте налаштування диктування, щоб перевірити програму й модель.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	Розпізнавач мовлення, модель, мова, мікрофон і сполучення клавіш, які використовуються для диктування на сторінки.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	Кеш голосу вказує на блокнот. Виберіть папку локальних налаштувань поза блокнотами.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	Слова довші за 64 КіБ. Скоротіть їх перед вставленням.
+@id	voice.there_are_no_words_to_insert_d397d6a5	Немає слів для вставлення.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	Ці слова призначалися для сторінки «{title}»
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	Ці слова призначалися для сторінки «{title}». Виберіть «Вставити» на цій сторінці, щоб додати їх сюди.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	Ці слова стануть тегом сторінки. Відредагуйте маркер тега перед вставленням.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	Ця позиція курсора не може зберегти наявний текст. Натисніть нижче сторінки, щоб натомість додати слова в кінець.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	Цей формат сторінки ще не може зберегти ці буквальні слова. Відредагуйте пунктуацію в чернетці або скопіюйте чернетку, перш ніж її відкинути.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	Ця сторінка тут доступна лише для читання, тому диктування не може до неї записати.
+@id	voice.try_again_042c862e	Спробувати ще раз
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	Спробуйте ще раз, трохи ближче до мікрофона.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	Де взяти whisper-cli і модель
+@id	voice.your_system_3a1356ff	ваша система
+@id	voice.layout_would_shift	Це вставлення змінить макет абзацу або таблиці. Вставте один рядок або натисніть нижче сторінки, щоб додати слова в кінець.
+@id	voice.target_changed_review_required	Сторінка або курсор змінилися. Перегляньте слова й виберіть «Вставити», щоб використати поточну позицію.
+@id	voice.multiline_needs_line_end	Для кількох рядків курсор має бути в кінці абзацу. Перемістіть його туди або натисніть нижче сторінки, щоб додати слова в кінець.
+@id	ui.merge_cells	Об'єднати\nклітинки
+@id	ui.merge_cells_tip	Зробити вибрані клітинки однією. Їхні слова зберігаються в порядку читання.
+@id	ui.split_cells	Розділити\nклітинки
+@id	ui.split_cells_tip	Знову розділити об'єднану клітинку, у якій перебуває курсор, на клітинки. Її слова залишаються в першій.
+@id	ui.pick_two_or_more_cells_to_merge	Виберіть дві або більше клітинок для об'єднання: спершу протягніть по них.
+@id	ui.these_cells_cannot_be_merged	Ці клітинки не можна об'єднати.
+@id	ui.the_cells_are_merged	Клітинки об'єднано.
+@id	ui.this_cell_is_not_merged	Ця клітинка не є об'єднаною.
+@id	ui.the_merged_cell_is_split	Об'єднану клітинку розділено.
+@id	ui.account	Обліковий запис
+@id	ui.account_signed_out	Ви не ввійшли й не маєте входити.
+@id	ui.account_no_account_needed	NoteCraft не потребує облікового запису. Ваші блокноти — це папки на цьому комп'ютері, і все працює без входу.
+@id	ui.account_no_online_services	Ця збірка не підключається до жодного онлайн-сервісу: немає облікових записів, які можна додати, підключити чи з яких можна вийти. Онлайн-блокноти ще не реалізовано.
+@id	ui.your_name_on_your_changes	Ваше ім'я у ваших змінах
+@id	ui.your_name_on_your_changes_hint	Якщо тут збережено ім'я, кожна сторінка, яку ви зміните відтепер, позначатиметься ним, тож «Історія > Знайти за автором» зможе знайти ваші сторінки. Ім'я зберігається в налаштуваннях цього комп'ютера й записується в сторінки, які ви змінюєте, тож копія сторінки переносить його. Раніше змінені сторінки зберігають те, що мали.
+@id	ui.your_name	Ім'я
+@id	ui.keep_this_name	Зберегти це ім'я
+@id	ui.keep_no_name	Не зберігати ім'я
+@id	ui.your_changes_are_marked_name	Ваші зміни позначено як {name}.
+@id	ui.your_changes_are_marked_with_no_name	Ваші зміни позначено без імені.
+@id	ui.find_by_author	Знайти за\nавтором
+@id	ui.find_by_author_tip	Показати сторінки, змінені кожною людиною
+@id	ui.hide_authors	Сховати\nавторів
+@id	ui.hide_authors_tip	Сховати, хто змінив сторінку, під її заголовком. Імена залишаються на сторінці.
+@id	ui.who_changed_a_page_is_hidden	Хто змінив сторінку, приховано. Імена все ще зберігаються на сторінках.
+@id	ui.who_changed_a_page_is_shown_under_its_title	Хто змінив сторінку, показано під її заголовком.
+@id	ui.find_by_author_title	Знайти за автором
+@id	ui.find_by_author_hint	Сторінка зберігає ім'я кожної людини, яка зберегла зміну в ній з іменем, збереженим у «Файл > Обліковий запис». Виберіть ім'я, щоб побачити її сторінки.
+@id	ui.no_page_keeps_a_name_yet	Жодна сторінка у відкритих блокнотах ще не зберігає імені. Збережіть ім'я в «Файл > Обліковий запис», і сторінки, які ви зміните відтоді, зберігатимуть його.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	Невідомий автор ({n})
+@id	ui.unknown_author_tip	Сторінки, які не змінювалися збереженням з іменем: написані до того, як почали зберігати імена, імпортовані або змінені іншою програмою.
+@id	ui.pages_changed_by_name	Сторінки, змінені {name}
+@id	ui.pages_whose_author_is_unknown	Сторінки з невідомим автором
+@id	ui.back_to_the_names	Назад до імен
+@id	ui.changed_by_names	Змінено: {names}
+@id	ui.changed_by_names_last_by_name	Змінено: {names}; останній — {name}
+@id	ui.stickers	Наліпки
+@id	ui.stickers_tip	Додати наліпку на сторінку
+@id	ui.stickers_gallery	Наліпки
+@id	ui.sticker_star	Наліпка «Зірка»
+@id	ui.sticker_heart	Наліпка «Серце»
+@id	ui.sticker_check	Наліпка «Позначка»
+@id	ui.sticker_smile	Наліпка «Усміхнене обличчя»
+@id	ui.sticker_sun	Наліпка «Сонце»
+@id	ui.sticker_lightbulb	Наліпка «Лампочка»
+@id	ui.sticker_warning	Наліпка «Попередження»
+@id	ui.sticker_question	Наліпка «Знак питання»
+@id	ui.sticker_flower	Наліпка «Квітка»
+@id	ui.sticker_trophy	Наліпка «Кубок»
+@id	ui.sticker_rainbow	Наліпка «Веселка»
+@id	ui.sticker_pin	Наліпка «Шпилька»
+@id	ui.cannot_add_the_sticker_error	Не вдалося додати наліпку: {error}
+@id	ui.added_the_name_sticker	Додано: {name}.
+@id	ui.meeting_details_tip	Додати на сторінку відомості про зустріч із файлу календаря
+@id	ui.meeting_details_title	Відомості про зустріч
+@id	ui.meetings_from_file	Зустрічі з файлу календаря {file}
+@id	ui.meeting_details_privacy	NoteCraft лише читає цей файл. Він не підключається до жодного календарного сервісу й нічого нікуди не надсилає.
+@id	ui.previous_day	Попередній день
+@id	ui.next_day	Наступний день
+@id	ui.no_meetings_on_this_day	Цього дня немає зустрічей.
+@id	ui.meeting_details_preview	Що буде додано на сторінку:
+@id	ui.insert_meeting_details	Вставити відомості
+@id	ui.choose_another_calendar_file	Виберіть інший файл календаря
+@id	ui.choose_a_calendar_file	Виберіть файл календаря
+@id	ui.calendar_files	Файли календаря
+@id	ui.meeting_details_added	Відомості про зустріч додано на сторінку.
+@id	ui.meeting_file_too_large	Цей файл календаря завеликий для читання.
+@id	ui.meeting_file_has_no_events	Цей файл не містить подій, які NoteCraft може прочитати. Це файл iCalendar (.ics)?
+@id	ui.meeting_file_unreadable_error	Не вдалося прочитати файл календаря: {error}
+@id	ui.meeting_to	до
+@id	ui.meeting_with_no_title	Зустріч без назви
+@id	ui.meeting_when	Коли
+@id	ui.meeting_where	Де
+@id	ui.meeting_link	Посилання
+@id	ui.meeting_organizer	Організатор
+@id	ui.meeting_participants	Учасники
+@id	ui.meeting_recurrence	Повторюється
+@id	ui.meeting_repeats	Так, це одна з його зустрічей
+@id	ui.meeting_repeats_not_followed	Так, у спосіб, який NoteCraft не відтворює; це його перша зустріч
+@id	ui.meeting_agenda	Порядок денний
+@id	ui.dock_to_desktop_tip	Зробити вікно вузькою колонкою збоку екрана, поверх інших вікон, щоб робити нотатки поряд із ними. Повторне натискання повертає його назад.
+@id	ui.the_window_is_docked	Закріплено праворуч на екрані. Інші вікна не зсуваються; повторне «Закріпити на робочому столі» повертає вікно назад.
+@id	ui.the_window_is_undocked	Вікно повернулося до попереднього вигляду.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	Розмір екрана тут невідомий, тому вікно не можна закріпити.
+@id	ui.back_to_notes	Назад до нотаток
+@id	ui.recycle_bin_explainer	Видалені сторінки, розділи й групи розділів чекають тут. Відновіть потрібне, щоб повернути його на місце.
+@id	ui.recycle_bin_deleted_from	Видалено {when} з {place}
+@id	ui.recycle_bin_deleted_at	Видалено {when}
+@id	ui.delete_permanently_ellipsis	Видалити назавжди...
+@id	ui.add_page_empty_hint	Виберіть «Додати сторінку» вище, щоб почати.
+@id	ui.search_scope_all_notebooks	Пошук у всіх блокнотах. Enter відкриває вибрану сторінку; стрілки вгору й униз вибирають.
+@id	ui.all_sections	Усі розділи
+@id	ui.reset_zoom	Скинути масштаб
+@id	ui.new_version_title	Доступний NoteCraft {version}
+@id	ui.new_version_body	Ви використовуєте NoteCraft {current}. Найновіший випуск — на сторінці випусків.
+@id	ui.new_version_open_releases	Відкрити сторінку випусків
+@id	ui.new_version_later	Пізніше
+@id	ui.update_prompt.available	Доступний {app} {version} з найновішими функціями й виправленнями помилок.
+@id	ui.update_prompt.newest_available	{app} {version} — найновіша доступна версія.
+@id	ui.update_prompt.by_developer	від {developer}
+@id	ui.update_prompt.version_change	з v{from} до {to}
+@id	ui.update_prompt.whats_new	Що нового
+@id	ui.update_prompt.download	Завантажити
+@id	ui.update_prompt.later	Пізніше
+@id	ui.update_prompt.dismiss	Відхилити
+@id	ui.update_prompt.all_releases	Усі випуски перелічено на {url}
+@id	ui.update_prompt.update	Оновити
+@id	ui.update_prompt.restart_to_update	Перезапустити для оновлення
+@id	ui.update_prompt.update_and_restart	Оновити й перезапустити
+@id	ui.update_prompt.downloading	Завантаження й установлення оновлення…
+@id	ui.update_prompt.close	Закрити
+@id	ui.appearance_and_language	Вигляд і мова
+@id	ui.notebook_storage	Сховище блокнотів
+@id	ui.local_notebook	Локальний блокнот
+@id	ui.expand_navigation_node	Розгорнути {title}
+@id	ui.collapse_navigation_node	Згорнути {title}
+@id	ui.find_in_current_note	Знайти в поточній нотатці
+@id	ui.find_on_this_page	Знайти на цій сторінці
+@id	ui.search_prompt	Введіть текст, щоб знайти нотатки.
+@id	ui.copy_text_from_picture	Скопіювати текст із зображення
+@id	ui.copy_text_from_this_printout_page	Скопіювати текст із цієї сторінки роздруківки
+@id	ui.copy_text_from_all_printout_pages	Скопіювати текст з усіх сторінок роздруківки
+@id	ui.copy_text	Скопіювати текст
+@id	ui.choose_the_models_folder	Виберіть папку моделей
+@id	ui.picture_text_reading	Читання тексту на зображенні...
+@id	ui.picture_text_reading_page_of	Читання тексту сторінки {done} з {total}...
+@id	ui.picture_text_review	Перегляньте текст, за потреби змініть його, а потім скопіюйте.
+@id	ui.picture_text_none_found	На цьому зображенні тексту не знайдено.
+@id	ui.picture_text_none_in_printout	У цій роздруківці тексту не знайдено.
+@id	ui.picture_text_not_set_up	Розпізнавання тексту не налаштовано. Воно працює на цьому комп'ютері з двома файлами моделей: text-detection.onnx і text-recognition.onnx. Виберіть папку, де вони містяться. Нічого не надсилається.
+@id	ui.picture_text_failed	Не вдалося прочитати текст: {error}
+@id	ui.picture_text_reading_stopped	читання зупинилося, не завершившись
+@id	ui.picture_text_language	Розпізнає друкований текст латинським алфавітом, наприклад англійською, французькою чи іспанською. Ваші зображення залишаються незмінними.
+@id	ui.picture_text_copied	Текст скопійовано до буфера обміну.
+@id	ui.picture_text_models_folder_incomplete	У цій папці немає text-detection.onnx і text-recognition.onnx.
+@id	ui.image_text_detect	Виявити текст
+@id	ui.image_text_hide	Сховати виявлений текст
+@id	ui.image_text_none_yet	З цього зображення ще не прочитано жодного тексту.
+@id	ui.image_text_models_not_set	Спершу налаштуйте моделі розпізнавання тексту: виберіть папку моделей OCR у «Скопіювати текст із зображення».
+@id	ui.image_text_detect_first	Спершу прочитайте текст: виберіть «Виявити текст» на цьому зображенні.
+@id	ui.save_ocr_file	Зберегти цей файл OCR
+@id	ui.image_text_convert_text	Перетворити на текст
+@id	ui.image_text_convert_equation	Перетворити на рівняння
+@id	ui.image_text_convert_permanent	(!) Перетворити назавжди
+@id	ui.image_text_why_page_format	Потрібне рішення щодо формату сторінки: сторінка ще не зберігає перетворення на текст.
+@id	ui.image_text_why_equation_model	Потрібна модель формул: жодної ще не вибрано.
+@id	ui.choose_the_ocr_models_folder	Виберіть папку з моделями розпізнавання тексту
+@id	ui.picture_text_copy_failed	Не вдалося скопіювати текст до буфера обміну: {error}
+@id	ui.print	Друк
+@id	ui.print_what	Що друкувати
+@id	ui.print_this_page	Цю сторінку
+@id	ui.print_this_section	Усі сторінки цього розділу
+@id	ui.print_paper	Папір
+@id	ui.print_portrait	Книжкова
+@id	ui.print_landscape	Альбомна
+@id	ui.print_margins_mm	Поля (мм)
+@id	ui.print_top	Угорі
+@id	ui.print_right	Праворуч
+@id	ui.print_bottom	Унизу
+@id	ui.print_left	Ліворуч
+@id	ui.print_fit_width	Вписати в ширину паперу
+@id	ui.print_printer	Принтер
+@id	ui.print_default_printer	Типовий принтер
+@id	ui.print_no_printers	Принтерів не знайдено. Ви все одно можете зберегти PDF.
+@id	ui.print_copies	Копії
+@id	ui.print_drawing	Компонування сторінки...
+@id	ui.print_drawing_page_of	Компонування сторінки {done} з {total}...
+@id	ui.print_drawing_stopped	компонування зупинилося, не завершившись
+@id	ui.print_failed	Не вдалося скомпонувати сторінку: {error}
+@id	ui.print_preview	Попередній перегляд друку
+@id	ui.print_previous_sheet	Попередній аркуш
+@id	ui.print_next_sheet	Наступний аркуш
+@id	ui.print_sheet_of	Аркуш {sheet} з {total}
+@id	ui.print_cut_off	Нотатка ширша за папір. Те, що виходить за праве поле, не друкується. Увімкніть «Вписати в ширину паперу», щоб надрукувати все.
+@id	ui.print_send	Друк
+@id	ui.print_sending	Надсилання на принтер...
+@id	ui.print_sent	Надіслано на принтер.
+@id	ui.print_send_failed	Принтер не прийняв завдання: {error}
+@id	ui.print_save_as_pdf	Зберегти як PDF
+@id	ui.print_saved_pdf	PDF збережено як {path}.
+@id	ui.print_could_not_save_pdf	Не вдалося зберегти PDF: {error}
+@id	ui.print_save_first	Не вдалося зберегти сторінку, тому її не надруковано.
+@id	ui.print_default_printer_named	Типовий принтер ({name})
+@id	ui.print_finding_printers	Пошук принтерів...
+@id	ui.print_sides	Сторони
+@id	ui.print_sides_as_set	Як налаштовано принтер
+@id	ui.print_one_sided	Односторонній
+@id	ui.print_two_sided_long_edge	Двосторонній, довгий край
+@id	ui.print_two_sided_short_edge	Двосторонній, короткий край
+@id	ui.print_fit_printer_paper	Зменшити до паперу принтера, якщо він не має цього розміру
+@id	ui.print_sending_sheet_of	Надсилання аркуша {sheet} з {total} на принтер...
+@id	ui.print_job_stopped	завдання друку зупинилося, не завершившись
+@id	ui.zoom_out_tip	Зменшити сторінку (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	Збільшити сторінку (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	Поточний масштаб сторінки; виберіть інший
+@id	ui.page_colour_tip	Колір позаду цієї сторінки
+@id	ui.rule_lines	Лінії
+@id	ui.custom_paper_mm	Власний, {w} x {h} мм
+@id	ui.full_page_off_tip	Надати сторінці все вікно (F11). Сторінка не змінюється; ховаються лише блокноти й сторінки.
+@id	ui.full_page_on_tip	Повернути блокноти й сторінки (F11)
+@id	ui.zoom_level	Рівень масштабу
+@id	ui.modify_named_tool	Змінити {tool}
+@id	ui.thickness_now	Товщина: {size}
+@id	ui.colour_now	Колір: {colour}
+@id	ui.delete_tool_confirm	Прибрати цей інструмент з панелі? Його штрихи на сторінках залишаться.
+@id	ui.keep_tool	Залишити інструмент
+@id	ui.keep_tool_tip	Залишити інструмент на панелі
+@id	ui.delete_tool_ellipsis	Видалити інструмент...
+@id	ui.pressure_why	Чому?
+@id	ui.pressure_on	Натиск увімкнено
+@id	ui.pressure_off	Натиск вимкнено
+@id	ui.dark_grey	темно-сірий
+@id	ui.mid_grey	середньо-сірий
+@id	ui.light_grey	світло-сірий
+@id	ui.pale_grey	блідо-сірий
+@id	ui.white	білий
+@id	ui.dark_red	темно-червоний
+@id	ui.amber	бурштиновий
+@id	ui.pale_yellow	блідо-жовтий
+@id	ui.dark_green	темно-зелений
+@id	ui.light_green	світло-зелений
+@id	ui.teal	бірюзовий
+@id	ui.aqua	аквамариновий
+@id	ui.navy	темно-синій
+@id	ui.sky_blue	небесно-блакитний
+@id	ui.light_blue	світло-синій
+@id	ui.violet	фіолетовий
+@id	ui.plum	сливовий
+@id	ui.pink	рожевий
+@id	ui.light_pink	світло-рожевий
+@id	ui.brown	коричневий
+@id	ui.tan	бежевий
+@id	ui.orange_2	помаранчевий
+@id	ui.purple_2	пурпуровий
+@id	ui.magenta_2	пурпурово-рожевий
+@id	ui.current_page	Поточна сторінка
+@id	ui.saved_version	Збережена версія
+@id	ui.saved_when	Збережено {when}
+@id	ui.the_page_as_it_is_now	Сторінка в поточному вигляді
+@id	ui.current_page_explainer	Це сторінка в поточному вигляді. Виберіть збережену версію зі списку, щоб прочитати її тут і порівняти зі сторінкою.
+@id	ui.saved_version_when	Збережена версія, {when}
+@id	ui.return_to_page	Повернутися до сторінки
+@id	ui.stamp_tip_example	{what}. Вставляє: {example}
+@id	ui.date_and_time	Дата й час
+@id	ui.this_picture	Це зображення
+@id	ui.select_note_container	Вибрати контейнер нотатки
+@id	ui.this_box	Цей блок
+@id	ui.lock_page_named	Заблокувати «{title}» лише для читання
+@id	ui.unlock_page_named	Розблокувати «{title}»
+@id	ui.name_options	Параметри {name}
+@id	ui.insert_a_picture_from	Вставити зображення з
+@id	ui.start_from_an_equation	Почати з рівняння
+@id	ui.font_mixed_tip	Вибрані слова мають більше ніж один шрифт або розмір
+@id	ui.font_default_tip	Використовуються власні шрифт і розмір сторінки
+@id	ui.paragraph_row	Абзац
+@id	ui.add_the_first_page	Додати першу сторінку
+@id	ui.the_page_title_is_hidden	Заголовок сторінки приховано. Вимкніть «Вигляд > Сховати заголовок сторінки», щоб показати його.
+@id	ui.notebooks_switch	Перемкнути блокнот
+@id	ui.notebooks_switch_hint	Стрілки вгору й униз вибирають, Enter відкриває, Escape залишає.
+@id	ui.copy_link_to_notebook	Скопіювати посилання на блокнот
+@id	ui.copy_link_to_section_group	Скопіювати посилання на групу розділів
+@id	ui.copy_link_to_section	Скопіювати посилання на розділ
+@id	ui.paste_options	Як вставити
+@id	ui.keep_source_formatting	Зберегти форматування джерела
+@id	ui.keep_text_only	Зберегти лише текст
+@id	ui.pasted_as_text	Вставлено як текст
+@id	ui.it_is_at_the_top_of_its_box	Воно вже на початку свого блоку.
+@id	ui.it_is_at_the_bottom_of_its_box	Воно вже в кінці свого блоку.
+@id	ui.page_cut_paste_it	Вирізано «{title}». Вставте його на сторінку або в розділ.
+@id	ui.page_copied_paste_it	Скопійовано «{title}». Вставте його на сторінку або в розділ.
+@id	ui.the_page_held_is_no_longer_there	Сторінки, яку було вирізано чи скопійовано, уже немає.
+@id	ui.a_page_cannot_go_inside_itself	Сторінку не можна вставити всередину неї самої.
+@id	ui.paste_page	Вставити сторінку
+@id	ui.the_copy_is_last_in_the_section	Копію створено останньою в розділі: її не вдалося розмістити після тієї сторінки.
+@id	ui.this_section_group	Ця група розділів
+@id	ui.this_section_group_name	Ця група розділів ({name})
+@id	ui.sort_by	Сортувати за
+@id	ui.sort_best_match	Найкращий збіг
+@id	ui.sort_page_title	Заголовок сторінки
+@id	ui.sort_recently_changed	Нещодавно змінені
+@id	ui.the_note_container_is_selected	Контейнер нотатки вибрано. Повторне Ctrl+A вибирає всю сторінку.
+@id	ui.the_whole_page_is_selected	Вибрано всю сторінку.
+@id	ui.this_page_has_one_note_container	На цій сторінці один контейнер нотатки.
+@id	ui.this_is_the_last_note_container	Це останній контейнер нотатки на сторінці.
+@id	ui.this_is_the_first_note_container	Це перший контейнер нотатки на сторінці.
+@id	ui.that_note_container_has_nothing_to_write_in	У цьому контейнері нотатки немає де писати.
+@id	ui.print_the_page_ctrl_p	Надрукувати сторінку (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	Побачити сторінку так, як вона буде надрукована
+@id	ui.tags_group_by	Групувати за
+@id	ui.tags_group_tag_name	Назва тега
+@id	ui.tags_group_section	Розділ
+@id	ui.tags_group_page	Сторінка
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	Створити зведену сторінку
+@id	ui.create_summary_page_hint	Записати перелічені тут рядки на новій сторінці цього розділу, кожен із посиланням на свою сторінку
+@id	ui.open_a_section_for_the_summary_page	Спершу відкрийте розділ: зведена сторінка створюється там.
+@id	ui.tags_summary_page_title	Зведення тегів
+@id	ui.summary_page_created	Зведену сторінку створено, із посиланням на сторінку кожного рядка.
+@id	ui.up_to_name	До {name}
+@id	ui.this_section_group_has_no_sections_yet	У цій групі розділів ще немає розділів.
+@id	ui.no_sections_in_this_group_yet	У цій групі ще немає розділів.
+@id	ui.add_the_first_section	Додати перший розділ
+@id	ui.page_list_on_right	Список сторінок праворуч
+@id	ui.page_list_on_right_tip	У макеті вкладок показувати список сторінок праворуч від сторінки, а не ліворуч
+@id	ui.page_list_on_the_right	Список сторінок розташовано праворуч від сторінки.
+@id	ui.page_list_on_the_left	Список сторінок розташовано ліворуч від сторінки.
+@id	ui.quick_notes	Швидкі нотатки
+@id	ui.quick_notes_row_hint	Розділ, у якому зберігаються ваші швидкі нотатки
+@id	ui.no_quick_notes_yet	Швидких нотаток ще немає. Створені вами швидкі нотатки зберігаються тут.
+@id	ui.quick_notes_section	Розділ швидких нотаток
+@id	ui.quick_notes_notebook	Блокнот швидких нотаток
+@id	ui.quick_notes_go_to	Нові швидкі нотатки потрапляють до {place}.
+@id	ui.quick_notes_go_to_the_default	Нові швидкі нотатки потрапляють до блокнота швидких нотаток.
+@id	ui.quick_notes_section_missing	Розділ, вибраний для швидких нотаток, уже не існує. Виберіть інший у «Файл > Параметри».
+@id	ui.quick_notes_section_hint	Уже створені швидкі нотатки залишаються там, де їх збережено.
+@id	ui.quick_notes_need_a_section	Швидкі нотатки потрапляють до розділу: виберіть один із перелічених.
+@id	ui.open_quick_notes	Відкрити швидкі нотатки
+@id	ui.always_use_a_template	Завжди використовувати шаблон
+@id	ui.no_default_template	Без шаблону: порожні сторінки
+@id	ui.section_template_missing_short	Шаблон, якого вже немає
+@id	ui.template_for_new_pages	Шаблон для нових сторінок цього розділу
+@id	ui.always_use_a_template_hint	«Додати сторінку» й Ctrl+N починають із нього тут. Уже наявні в розділі сторінки не змінюються.
+@id	ui.section_template_is_gone	Нова сторінка: шаблон, із якого цей розділ починає сторінки, уже не існує, тому сторінка порожня.
+@id	ui.new_pages_here_start_from	Нові сторінки цього розділу починаються з {name}.
+@id	ui.new_pages_here_start_blank	Нові сторінки цього розділу починаються порожніми.
+@id	ui.pages_picked	Вибрано сторінок: {count}. «Перемістити» чи «Копіювати» бере їх разом; звичайний натиск опускає їх.
+@id	ui.no_pages_picked	Сторінок не вибрано.
+@id	ui.move_or_copy_pages_to	Перемістити або скопіювати {count} вибраних сторінок до:
+@id	ui.pages_moved	Переміщено сторінок: {count}.
+@id	ui.pages_copied	Скопійовано сторінок: {count}.
+@id	ui.or_link_to_a_place_in_your_notebooks	Або дайте посилання на місце у ваших блокнотах:
+@id	ui.find_a_notebook_section_or_page	Знайти блокнот, розділ або сторінку
+@id	ui.more_places_type_to_narrow	Більше місць: введіть більше назви, щоб звузити список.
+@id	ui.no_place_has_those_words	Жоден блокнот, розділ або сторінка не містять цих слів.
+@id	ui.pin_results	Закріпити результати
+@id	ui.pin_results_hint	Тримати ці результати поряд зі сторінкою, поки ви їх відкриваєте
+@id	ui.search_results	Результати пошуку
+@id	ui.close_the_pinned_results	Закрити закріплені результати
+@id	ui.pinned_results_about	«{query}» у {scope}: знайдено {count}
+@id	ui.image_text_read_failed	Не вдалося прочитати текст на зображеннях. Спробуйте ще раз.
+@id	ui.eraser_stroke	Гумка для штрихів
+@id	ui.eraser_small	Мала гумка
+@id	ui.eraser_medium	Середня гумка
+@id	ui.eraser_large	Велика гумка
+@id	ui.eraser_now	Гумка: {eraser}
+@id	ui.eraser_options	Параметри гумки
+@id	ui.eraser_chosen	У руці: {eraser}.
+@id	ui.rotate_ink	Повернути
+@id	ui.rotate_ink_tip	Повернути або відобразити вибране чорнило
+@id	ui.ink_restyled	Вибране чорнило тепер використовує обрану ручку.
+@id	ui.ink_turned	Вибране чорнило повернуто.
+@id	ui.group	Згрупувати
+@id	ui.group_tip	Зробити вибрані блоки й чорнило однією групою, яку вибирають і переміщують разом
+@id	ui.grouped	Згруповано: вибір одного вибирає всі.
+@id	ui.pick_up_two_things_to_group	Виберіть два або більше блоків чи штрихів, щоб згрупувати їх.
+@id	ui.ungroup	Розгрупувати
+@id	ui.ungroup_tip	Вивести вибране з групи, щоб кожну частину знову можна було вибирати окремо
+@id	ui.ungrouped	Вони більше не згруповані.
+@id	ui.pick_up_ink_first	Спершу виберіть трохи чорнила за допомогою «Виділити» або «Виділення ласо».
+@id	ui.new_docked_window	Нове закріплене вікно
+@id	ui.new_docked_window_tip	Відкрити цю сторінку в другому вікні, закріпленому збоку екрана, залишивши це вікно незмінним
+@id	ui.merge_into_another_section	Об'єднати з іншим розділом…
+@id	ui.merge_section	Об'єднати розділ
+@id	ui.merge_section_into	Об'єднати сторінки {title} з:
+@id	ui.merge_section_note	Вони додаються після наявних там сторінок у своєму порядку, а {title} потім прибирається. Його копія в попередньому вигляді потрапляє до кошика.
+@id	ui.section_merged	{title} об'єднано з {place}. Переміщено сторінок: {count}.
+@id	ui.find_no_matches	На цій сторінці збігів немає
+@id	ui.find_count	{current} з {count}
+@id	ui.find_on_page_hint	Слова для пошуку
+@id	ui.find_on_page_field	Знайти на сторінці:
+@id	ui.find_previous	Попередній збіг
+@id	ui.find_previous_tip	Попереднє знайдене місце (Shift+F3)
+@id	ui.find_next	Наступний збіг
+@id	ui.find_next_tip	Наступне знайдене місце (F3)
+@id	ui.find_close	Закрити пошук
+@id	ui.find_close_tip	Закрити панель пошуку й повернутися до сторінки (Escape)
+@id	ui.discard_ocr_edits	Відкинути незбережені зміни цього файлу OCR
+@id	ui.image_text_why_web	Читання тексту із зображень ще недоступне у браузерній версії.
+@id	ui.ribbon_display_options	Параметри показу стрічки
+@id	ui.ribbon_more_commands	Більше команд
+@id	ui.classic_ribbon	Класична стрічка
+@id	ui.simplified_ribbon	Спрощена стрічка
+@id	ui.full_screen_mode	Повноекранний режим
+@id	ui.show_tabs_only	Показувати лише вкладки
+@id	ui.always_show_ribbon	Завжди показувати стрічку
+@id	ui.hide_quick_access_toolbar	Сховати панель швидкого доступу
+@id	ui.show_quick_access_toolbar	Показати панель швидкого доступу
+@id	ui.merge_formatting	Об'єднати форматування
+@id	ui.pasted_merged	Вставлено з власними шрифтами й кольорами сторінки.
+@id	ui.version_words_only	лише слова
+@id	ui.version_with_files	чорнило й файли: {count}
+@id	ui.scratch_out	Стирати чорнило жестом закреслення
+@id	ui.scratch_out_tip	Швидко чіркайте туди й назад по намальованому чорнилу, щоб стерти його. Чіркання поза чорнилом або те, що явно не є закресленням, залишається чорнилом.
+@id	ui.centre_the_page	Центрувати сторінку
+@id	ui.centre_the_page_tip	У широкому вікні сторінка розташована посередині. Вимкніть це, щоб починати її біля лівого краю. Сторінка з розміром паперу залишається по центру.
+@id	ui.fit_the_date_box	Підганяти блок дати
+@id	ui.fit_the_date_box_tip	Блок дати нової сторінки має висоту своєї дати, як будь-який інший блок, а не містить двадцять порожніх рядків. Натисніть під ним, щоб почати інший блок.
+@id	ui.outline_new_boxes	Обводити нові блоки
+@id	ui.outline_new_boxes_tip	Натискання на папері одразу показує краї й ручку нового блоку. Вимкніть це, щоб бачити лише курсор, доки щось не напишете.
+@id	ui.show_note_containers	Показувати контейнери нотаток на сторінках
+@id	ui.show_note_containers_tip	Блок показує свої краї й смужку для переміщення, поки вказівник або курсор у ньому. Вимкніть це, щоб бачити лише слова, як на папері.
+@id	ui.scratch_out_on	Закреслення чорнила тепер стирає його.
+@id	ui.scratch_out_off	Закреслення тепер є чорнилом, як і будь-яке інше.
+@id	ui.change_page_date	Змінити дату й час…
+@id	ui.page_date_title	Дата й час
+@id	ui.page_date_show_date	Показати дату
+@id	ui.page_date_show_time	Показати час
+@id	ui.page_date_day	День
+@id	ui.page_date_month	Місяць
+@id	ui.page_date_year	Рік
+@id	ui.page_date_hour	Година
+@id	ui.page_date_minute	Хвилина
+@id	ui.page_date_none	Жодне: рядок під заголовком прибирається.
+@id	ui.page_date_removed	Дату й час під заголовком прибрано.
+@id	ui.page_date_changed	Дату й час під заголовком змінено.
+@id	ui.the_page_changed_try_again	Сторінка змінилася; спробуйте ще раз.
+@id	ui.review	Перегляд
+@id	ui.accessibility	Доступність
+@id	ui.check_accessibility	Перевірити доступність
+@id	ui.check_accessibility_tip	Перелічити те на цій сторінці, на чому спіткнуться засіб читання з екрана або клавіатура, і перейти до кожного
+@id	ui.a11y_picture_without_description	Зображення не має опису
+@id	ui.a11y_picture_without_description_how	Клацніть зображення правою кнопкою й виберіть «Альтернативний текст», щоб описати його.
+@id	ui.a11y_unclear_link	Посилання не вказує, куди веде
+@id	ui.a11y_unclear_link_how	Натомість напишіть слова, що називають місце, наприклад сторінку або сайт.
+@id	ui.a11y_empty_heading	Заголовок не має слів
+@id	ui.a11y_empty_heading_how	Напишіть заголовок або зробіть рядок звичайним текстом.
+@id	ui.a11y_skipped_heading_level	Заголовок пропускає рівень
+@id	ui.a11y_skipped_heading_level_how	Використайте наступний нижчий рівень заголовка, щоб у структурі сторінки не було прогалин.
+@id	ui.a11y_table_without_header	Таблиця має порожній рядок заголовка
+@id	ui.a11y_table_without_header_how	Назвіть кожен стовпець у першому рядку таблиці.
+@id	ui.a11y_none	На цій сторінці нічого не знайдено.
+@id	ui.a11y_count	Знайдено на цій сторінці: {count}
+@id	ui.a11y_go_to	Перейти до
+@id	ui.printout_page_title	{name}, сторінка {page} з {count}
+@id	ui.printout_from	З {name}, сторінка {page} з {count}
+@id	ui.printout_pages_failed	не вдалося створити сторінку
+@id	ui.printout_pages_failed_error	Роздруківку {name} не розміщено на нових сторінках, і нічого не змінено: {error}
+@id	ui.printout_pages_made	Кожна сторінка {name} тепер є окремою сторінкою. Створено сторінок: {count}
+@id	ui.insert_printout_on_new_pages	Вставити роздруківку на нові сторінки
+@id	ui.insert_printout_on_new_pages_tip	Копіює файл і розміщує кожну надруковану сторінку на окремій новій сторінці після цієї, у відповідному порядку.
+@id	ui.more_tabs	Більше вкладок
+@id	ui.colour_black	Чорний
+@id	ui.theme_colors	Кольори теми
+@id	ui.standard_colors	Стандартні кольори
+@id	ui.colour_standard_tab	Стандартний
+@id	ui.colour_custom_tab	Власний
+@id	ui.highlight_colors	Кольори виділення
+@id	ui.colour_teal	Бірюзовий
+@id	ui.colour_violet	Фіолетовий
+@id	ui.colour_dark_yellow	Темно-жовтий
+@id	ui.colour_gray50	Сірий 50%
+@id	ui.colour_gray25	Сірий 25%
+@id	ui.colour_white	Білий
+@id	ui.colour_new	Новий
+@id	ui.colour_current	Поточний
+@id	ui.colours_title	Кольори
+@id	ui.colours_label	Кольори:
+@id	ui.colour_model	Колірна модель:
+@id	ui.colour_rgb	RGB
+@id	ui.colour_red_field	Червоний:
+@id	ui.colour_green_field	Зелений:
+@id	ui.colour_blue_field	Синій:
+@id	ui.colour_hex_field	Hex:
+@id	ui.new_page_font	Шрифт нових сторінок
+@id	ui.new_page_font_noto	Noto Sans
+@id	ui.new_page_font_interface	Шрифт інтерфейсу
+@id	ui.new_page_size	Розмір тексту нових сторінок
+@id	ui.new_page_size_tip	Використовується для тексту, який ви вводите на новій сторінці. Наявні сторінки зберігають власний розмір.
+@id	ui.template_pale_yellow_page	Блідо-жовта сторінка
+@id	ui.template_mint_page	М'ятна сторінка
+@id	ui.template_sky_blue_page	Небесно-блакитна сторінка
+@id	ui.template_pink_page	Рожева сторінка
+@id	ui.template_grey_page	Сіра сторінка
+@id	ui.template_category_decorative	Декоративні
+@id	ui.template_leaves_page	Листя
+@id	ui.template_butterflies_page	Метелики
+@id	ui.template_cats_page	Коти
+@id	ui.template_dogs_page	Собаки
+@id	ui.template_bows_page	Банти
+@id	ui.set_picture_as_background	Зробити зображення тлом
+@id	ui.template_leaves_rtl_page	Листя (RTL)
+@id	ui.template_cats_rtl_page	Коти (RTL)
+@id	ui.template_butterflies_rtl_page	Метелики (RTL)
+@id	ui.picture_background_needs_own_box	Перемістіть зображення або роздруківку до окремого блоку, перш ніж закріплювати його
+@id	ui.make_background_editable	Зробити {name} редагованим
+@id	ui.bullet_library	Бібліотека маркерів
+@id	ui.numbering_library	Бібліотека нумерації
+@id	ui.list_none	Немає
+@id	ui.template_arabesque_page	Арабеска
+@id	ui.template_arabesque_edge_ltr_page	Край арабески
+@id	ui.template_arabesque_edge_rtl_page	Край арабески (RTL)
+@id	ui.proofing	Перевірка
+@id	ui.proofing_add_dictionaries	Додати словники…
+@id	ui.proofing_add_dictionaries_tip	Відкрити папку, у якій NoteCraft також шукає словники Hunspell (.aff і .dic) та тезауруси MyThes (th_*.dat)
+@id	ui.proofing_automatic	Автоматично
+@id	ui.proofing_automatic_is	Автоматично: {language}
+@id	ui.proofing_dictionaries_folder	Розмістіть словники в {folder}
+@id	ui.proofing_dictionaries_opened	Відкрито {folder}. Словники, розміщені там, буде знайдено наступного разу під час переліку мов.
+@id	ui.proofing_language	Мова
+@id	ui.proofing_language_tip	Виберіть мову, якою перевіряється орфографія, окрім мови самого NoteCraft
+@id	ui.proofing_language_chosen	Орфографія перевіряється мовою: {language}
+@id	ui.proofing_languages_looking	Пошук словників…
+@id	ui.proofing_no_dictionaries	На цьому комп'ютері словників не знайдено.
+@id	ui.spelling	Орфографія
+@id	ui.spelling_tip	Перевірити орфографію на цій сторінці й переглянути слова з помилками (F7)
+@id	ui.spelling_add	Додати до словника
+@id	ui.spelling_add_tip	Додати це слово до власного словника, щоб його більше не позначало
+@id	ui.spelling_added	Додано {word} до вашого словника
+@id	ui.spelling_cannot_add	Не вдалося додати слово до вашого словника
+@id	ui.spelling_change	Змінити
+@id	ui.spelling_change_tip	Замінити це слово першою підказкою
+@id	ui.spelling_change_all	Змінити все
+@id	ui.spelling_change_all_tip	Замінити це слово першою підказкою всюди на сторінці
+@id	ui.spelling_change_to	Замінити {word} на {with}
+@id	ui.spelling_changed	Замінено {word} на {with}
+@id	ui.spelling_changed_all	Замінено {word} на {with} у {count} місцях
+@id	ui.spelling_close_tip	Закрити панель орфографії
+@id	ui.spelling_count	Слів із помилками ({language}): {count}
+@id	ui.spelling_dictionary_unreadable	Не вдалося прочитати словник: {why}
+@id	ui.spelling_from_dictionary	Перевірено словником {language} на цьому комп'ютері
+@id	ui.spelling_from_native	Перевірено засобом перевірки орфографії {checker} для {language}
+@id	ui.spelling_go_to_word	Перейти до {word}
+@id	ui.spelling_how_to_add	Додайте мову в налаштуваннях системи або розмістіть для неї словник Hunspell у папці словників.
+@id	ui.spelling_ignore	Ігнорувати
+@id	ui.spelling_ignore_tip	Не чіпати це слово ніде, доки NoteCraft не буде закрито
+@id	ui.spelling_ignored	Ігнорування {word}
+@id	ui.spelling_no_dictionary	На цьому комп'ютері немає словника {language}, тому орфографія не перевіряється.
+@id	ui.spelling_no_suggestions	Немає підказок
+@id	ui.spelling_none	Помилок орфографії ({language}) не знайдено.
+@id	ui.spelling_not_checked	Орфографія для {language} не перевіряється, бо ця мова пишеться без пробілів між словами.
+@id	ui.spelling_not_in_dictionary	Немає у словнику:
+@id	ui.spelling_other_script	Слова іншими письменствами не перевіряються за {language}: {count}
+@id	ui.spelling_page_locked	Цю сторінку тут не можна змінити
+@id	ui.spelling_suggestions	Підказки:
+@id	ui.spelling_word_moved	Це слово змінилося після перевірки; перевірте ще раз
+@id	ui.thesaurus	Тезаурус
+@id	ui.thesaurus_tip	Знайти інші слова для слова під курсором (Shift+F7)
+@id	ui.thesaurus_close_tip	Закрити тезаурус
+@id	ui.thesaurus_found	{word}: значень — {count}
+@id	ui.thesaurus_how_to_add	Розмістіть тезаурус MyThes (th_*_v2.dat) для цієї мови в папці словників.
+@id	ui.thesaurus_insert	Вставити
+@id	ui.thesaurus_insert_word	Вставити {word} замість слова на сторінці
+@id	ui.thesaurus_look_up	Знайти
+@id	ui.thesaurus_look_up_word	Знайти {word}
+@id	ui.thesaurus_none	На цьому комп'ютері немає тезаурусу {language}.
+@id	ui.thesaurus_nothing	Для {word} нічого не знайдено
+@id	ui.thesaurus_put_caret	Поставте курсор у слово або напишіть його вище.
+@id	ui.thesaurus_unreadable	Не вдалося прочитати тезаурус: {why}
+@id	ui.thesaurus_word	Слово
+@id	transcribe.title	Транскрибувати
+@id	transcribe.tip	Переглянути транскрипт локального аудіо й вставити його на сторінку
+@id	transcribe.local_requirements	NoteCraft містить Whisper і його мовленнєву модель. Файли WAV, FLAC, MP3 та Ogg розміром до 64 МіБ залишаються на цьому пристрої.
+@id	transcribe.bundle_missing	У цій копії NoteCraft бракує файлів офлайн-транскрибування. Використовуйте повний настільний пакет.
+@id	transcribe.page_audio	Аудіо, прикріплене до цієї сторінки
+@id	transcribe.no_audio	Ця сторінка не має підтримуваних аудіовкладень.
+@id	transcribe.browse_audio	Виберіть аудіофайл
+@id	transcribe.audio_files	Аудіофайли
+@id	transcribe.language	Мова (автоматично або код мови)
+@id	transcribe.start	Почати транскрибування
+@id	transcribe.choose_audio	Спершу виберіть запис.
+@id	transcribe.preparing	Підготовка локального розпізнавача й аудіо...
+@id	transcribe.recognizing	Локальне транскрибування аудіо...
+@id	transcribe.review	Перегляньте сегменти перед вставленням. Тут можна виправити слова.
+@id	transcribe.time_unavailable	Часова мітка недоступна
+@id	transcribe.editable_page	Відкрийте редаговану сторінку, щоб вставити транскрипт.
+@id	transcribe.desktop_required	Транскрибування записаного аудіо доступне в пакованій настільній програмі.
+@id	transcribe.no_transcript	Немає транскрипту для вставлення.
+@id	transcribe.invalid_path	Не вдалося прочитати шлях запису.
+@id	transcribe.page_changed	Цільова сторінка змінилася. Відкрийте її редагований вигляд, щоб вставити транскрипт.
+@id	transcribe.inserted	Транскрипт вставлено разом із вихідним аудіо.
+@id	ui.copy_link_to_paragraph	Скопіювати посилання на абзац
+@id	ui.link_to_paragraph_copied	Посилання на абзац скопійовано
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	Пов'язаного абзацу більше немає на цій сторінці. Сторінку відкрито на її початку.
+@id	ui.notes_group	Нотатки
+@id	ui.linked_notes	Пов'язані нотатки
+@id	ui.linked_notes_tip	Пишіть нотатки, прив'язані до вебсторінки, файлу або сторінки, яку читаєте, і пізніше знову відкривайте джерело
+@id	ui.linked_notes_no_source	Спершу введіть або вставте вебадресу, файл чи посилання NoteCraft.
+@id	ui.linked_notes_no_such_file	Цього файлу немає на цьому комп'ютері.
+@id	ui.linked_notes_no_such_page	Це посилання NoteCraft не веде до сторінки у відкритому блокноті.
+@id	ui.linked_notes_started	Пов'язані нотатки розпочато: написане вами пов'язано з {source}
+@id	ui.linked_notes_stopped	Пов'язані нотатки зупинено
+@id	ui.linked_notes_choose_file	Виберіть файл, якого стосуються ваші нотатки
+@id	ui.linked_notes_linking_to	Прив'язування нотаток до {source}
+@id	ui.linked_notes_stop	Припинити пов'язані нотатки
+@id	ui.linked_notes_about	Виберіть те, що читаєте. Поки працюють пов'язані нотатки, кожен написаний вами абзац прив'язується до нього, тож його можна знову відкрити звідси.
+@id	ui.linked_notes_source_hint	Вебадреса, файл або посилання NoteCraft
+@id	ui.linked_notes_source	Джерело
+@id	ui.linked_notes_browse	Оглянути файл…
+@id	ui.linked_notes_start	Почати пов'язані нотатки
+@id	ui.linked_notes_on_this_page	Пов'язані нотатки на цій сторінці
+@id	ui.linked_notes_none	Жоден абзац на цій сторінці не пов'язано з джерелом.
+@id	ui.linked_notes_open_source	Відкрити {source}
+@id	ui.linked_notes_open	Відкрити джерело
+@id	ui.linked_notes_unlink	Видалити посилання
+@id	ui.section_lock_save_first	Не вдалося зберегти відкриту сторінку цього розділу, тому розділ не заблоковано.
+@id	ui.section_lock_failed	Не вдалося заблокувати розділ.
+@id	ui.section_protected	Розділ захищено паролем і заблоковано.
+@id	ui.section_wrong_password	Цей пароль неправильний. Паролі чутливі до регістру.
+@id	ui.section_unlocked	Розділ розблоковано.
+@id	ui.section_password_changed	Пароль розділу змінено.
+@id	ui.section_password_removed	Пароль розділу видалено.
+@id	ui.section_password_no_section	Спершу відкрийте розділ.
+@id	ui.sections_locked_after_idle	Захищені розділи заблоковано після періоду без активності.
+@id	ui.password_protect_section	Захистити цей розділ паролем
+@id	ui.password_protect_about	Усе в розділі запечатується цим паролем. Поки його заблоковано, його сторінки, зображення й попередні версії не читаються ніде на цьому комп'ютері, у резервних копіях чи в пошуку.
+@id	ui.change_section_password	Змінити пароль
+@id	ui.change_section_password_about	Введіть поточний пароль, а потім двічі новий.
+@id	ui.remove_section_password	Видалити пароль
+@id	ui.remove_section_password_about	Розділ розблоковано й збережено як звичайний розділ, який читається без пароля.
+@id	ui.lock_section_left_open	Заблокувати захищений розділ
+@id	ui.lock_section_left_open_about	Цей розділ залишився розблокованим, коли NoteCraft востаннє закривався. Введіть його пароль, щоб знову заблокувати.
+@id	ui.section_password	Пароль
+@id	ui.confirm_section_password	Підтвердьте пароль
+@id	ui.old_section_password	Поточний пароль
+@id	ui.new_section_password	Новий пароль
+@id	ui.section_password_cannot_be_recovered	Забутий пароль неможливо відновити, і без нього розділ не відкрити.
+@id	ui.section_password_empty	Введіть пароль.
+@id	ui.section_passwords_differ	Паролі не збігаються.
+@id	ui.this_section_is_password_protected	Цей розділ захищено паролем.
+@id	ui.unlock_section	Розблокувати
+@id	ui.password_protect_this_section_ellipsis	Захистити цей розділ паролем…
+@id	ui.lock_section	Заблокувати розділ
+@id	ui.change_password_ellipsis	Змінити пароль…
+@id	ui.remove_password_ellipsis	Видалити пароль…
+@id	ui.deleted_for_good_in_a_protected_section	Цей розділ має пароль, тому видалене з нього видаляється назавжди й не потрапляє до кошика.
+@id	ui.section_password_button	Пароль
+@id	ui.section_password_tip	Захистіть відкритий розділ паролем або змініть його пароль.
+@id	ui.lock_all_sections	Заблокувати все
+@id	ui.lock_all_sections_tip	Заблокувати кожен захищений паролем розділ, який розблоковано.
+@id	ui.sections_locked_n	Заблоковано {n} розділ.|Заблоковано {n} розділів.
+@id	ui.review_section_group	Розділ
+@id	ui.search_spoken_words	Вимовлені слова
+@id	ui.search_spoken_words_tip	Також шукати слова, сказані в записах і відео, із транскриптів, затверджених через «Вставити > Транскрибувати». Вимкнено, доки не ввімкнено.
+@id	ui.spoken_words_heading	Сказане в записах
+@id	ui.spoken_result_tip	Відкрити сторінку на рядку, сказаному о {time} у {recording}
+@id	ui.spoken_result_opened	Сказано о {time} у {recording}. Посилання на запис — над транскриптом.
+@id	ui.recordings_not_searchable_n	{n} запис не має транскрипту з часовими мітками, тому його слова не шукаються.|{n} записів не мають транскрипту з часовими мітками, тому їхні слова не шукаються.
+@id	ui.customize_the_ribbon_ellipsis	Налаштувати стрічку…
+@id	ui.customize_the_ribbon_hint	Створюйте групи команд, якими користуєтеся найчастіше, і розміщуйте їх на вибраних вкладках.
+@id	ui.customize_the_ribbon	Налаштувати стрічку
+@id	ui.customize_the_ribbon_about	Ваші групи йдуть після власних груп вкладки. Кожна кнопка робить те саме, що й власна кнопка стрічки для неї. Нічого не змінюється, доки ви не збережете.
+@id	ui.ribbon_groups_saved	Групи стрічки збережено.
+@id	ui.no_custom_groups_yet	Власних груп ще немає.
+@id	ui.custom_group_commands_below	Показувати команди цієї групи нижче
+@id	ui.custom_group_name	Назва групи
+@id	ui.custom_group_shown	Показано
+@id	ui.remove_custom_group	Видалити цю групу
+@id	ui.new_custom_group	Нова група
+@id	ui.new_group_name	Нова група
+@id	ui.commands_in_group	Команди в {name}
+@id	ui.remove_command	Видалити цю команду
+@id	ui.add_a_command	Додати команду…
+@id	ui.reset_ribbon_groups	Скинути
+@id	ui.reset_ribbon_groups_tip	Видалити всі ваші групи: стрічка в типовому вигляді.
+@id	ribbon_custom.paste	Вставити
+@id	ribbon_custom.paste_text_only	Зберегти лише текст
+@id	ribbon_custom.clear_formatting	Очистити форматування
+@id	ribbon_custom.find_tags	Знайти теги
+@id	ribbon_custom.meeting_details	Відомості про зустріч
+@id	ribbon_custom.insert_table	Вставити таблицю
+@id	ribbon_custom.add_file	Файл
+@id	ribbon_custom.add_picture	Зображення
+@id	ribbon_custom.add_printout	Роздруківка
+@id	ribbon_custom.symbols	Символ
+@id	ribbon_custom.insert_space	Вставити пробіл
+@id	ribbon_custom.spelling	Орфографія
+@id	ribbon_custom.thesaurus	Тезаурус
+@id	ribbon_custom.check_accessibility	Перевірити доступність
+@id	ribbon_custom.page_versions	Версії сторінки
+@id	ribbon_custom.recent_edits	Останні зміни
+@id	ribbon_custom.next_unread	Наступна непрочитана
+@id	ribbon_custom.find_by_author	Знайти за автором
+@id	ribbon_custom.recycle_bin	Кошик
+@id	ribbon_custom.quick_note	Швидка нотатка
+@id	ribbon_custom.new_window	Нове вікно
+@id	ribbon_custom.dock_to_desktop	Закріпити на робочому столі
+@id	ribbon_custom.always_on_top	Завжди зверху
+@id	ribbon_custom.full_page	Перегляд на всю сторінку
+@id	ribbon_custom.immersive_reader	Занурене читання
+@id	ribbon_custom.page_templates	Шаблони сторінок
+@id	ribbon_custom.send_page	Надіслати сторінку
+@id	ui.save_custom_groups	Зберегти
+@id	ui.live_captions_tip	Показувати субтитри того, що чує мікрофон, розпізнаного на цьому комп'ютері. Нічого не зберігається, доки ви не вставите.
+@id	ui.captions_desktop_required	Живі субтитри потребують настільної програми: браузерна й Android-версії не можуть відкрити мікрофон.
+@id	ui.captions_no_recogniser	Розпізнавач мовлення не налаштовано. Субтитри використовують програму Whisper, що постачається з NoteCraft, або ту, яку вибрано в налаштуваннях диктування.
+@id	ui.captions_nothing_to_insert	Субтитрів для вставлення ще немає.
+@id	ui.captions_finishing	Мікрофон закрито. Завершення останніх слів…
+@id	ui.captions_microphone_closed	Мікрофон закрито
+@id	ui.captions_opening_microphone	Відкриття мікрофона…
+@id	ui.captions_closing_microphone	Закриття мікрофона…
+@id	ui.captions_listening	Прослуховування мікрофона
+@id	ui.captions_start	Почати
+@id	ui.captions_start_tip	Відкрити вибраний мікрофон і додавати субтитри до того, що він чує
+@id	ui.captions_stop	Зупинити
+@id	ui.captions_stop_tip	Закрити мікрофон зараз
+@id	ui.captions_default_microphone	Типовий мікрофон
+@id	ui.captions_close_tip	Закрити субтитри: мікрофон закривається, а субтитри зникають
+@id	ui.captions_clear	Очистити
+@id	ui.captions_copy	Копіювати
+@id	ui.captions_insert	Вставити на сторінку
+@id	ui.captions_insert_tip	Розмістити субтитри на сторінці в позиції курсора як звичайний текст
+@id	ui.captions_scope	Субтитри надходять лише з мікрофона: звук, який відтворюють NoteCraft чи інші програми, не субтитрується. Слова розпізнаються на цьому комп'ютері, а не сервісом, і не зберігаються, доки ви їх не вставите.
+@id	ui.captions_problem	Субтитри зупинено: {problem}
+@id	ui.captions_set_up_recognition	Налаштувати розпізнавання мовлення…
+@id	ui.captions_microphone_privacy	Параметри конфіденційності мікрофона…
+@id	ui.captions_press_start	Натисніть «Почати», щоб додавати субтитри до того, що чує мікрофон.
+@id	ui.captions_words_appear	Слова з'являються через кілька секунд після того, як їх сказано.
+@id	ui.captions_copied	Субтитри скопійовано.
+@id	ui.preview_supported_types	Сторінки показуються для файлів PDF, а також DOCX, XLSX і PPTX, якщо встановлено LibreOffice.
+@id	ui.document_preview	Сторінки
+@id	ui.read_only_text_extraction	Текст із документа, лише для читання.
+@id	ui.preview_missing_file	файлу немає в папці сторінки
+@id	ui.preview_stopped	перегляд зупинився, не завершившись
+@id	ui.preview_preparing	Підготовка документа…
+@id	ui.preview_rendering	Відображення сторінки {done} з {total}…
+@id	ui.preview_cancel	Скасувати
+@id	ui.preview_cancelled	Перегляд зупинено.
+@id	ui.preview_try_again	Спробувати ще раз
+@id	ui.preview_failed	Цей документ неможливо показати: {why}
+@id	ui.preview_fallback	Його текст — на вкладці тексту, або відкрийте його пов'язаною програмою.
+@id	ui.preview_previous_page	Попередня сторінка
+@id	ui.preview_next_page	Наступна сторінка
+@id	ui.preview_page_of	Сторінка {page} з {pages}
+@id	ui.preview_first_pages	Показано перші {shown} з {total} сторінок.
+@id	ui.preview_zoom_out	Зменшити масштаб
+@id	ui.preview_zoom_in	Збільшити масштаб
+@id	ui.preview_fit_width	Вписати в ширину
+@id	ui.screen_clipping	Фрагмент екрана
+@id	ui.screen_clipping_tip	Виберіть ділянку екрана й розмістіть її зображення на сторінці
+@id	ui.screen_clip_an_area	Вирізати ділянку екрана
+@id	ui.screen_clip_capture_command	Команда захоплення...
+@id	ui.screen_clip_desktop_required	Фрагмент екрана потребує настільної програми NoteCraft. Тут зробіть знімок екрана власним інструментом системи, а потім вставте його на сторінку через Ctrl+V.
+@id	ui.screen_clip_bad_command	У цій команді є незакрита лапка.
+@id	ui.screen_clip_no_tool	NoteCraft не знайшов на цьому комп'ютері інструмента захоплення екрана. Установіть GNOME Screenshot, Spectacle, grim із slurp, Flameshot, maim або scrot чи введіть команду захоплення нижче.
+@id	ui.screen_clip_stopped	Захоплення екрана зупинилося, не завершившись.
+@id	ui.screen_clip_cannot_run	Не вдалося запустити {program}: {error}
+@id	ui.screen_clip_too_large	Фрагмент завеликий, щоб розмістити його на сторінці.
+@id	ui.screen_clip_not_a_picture	Інструмент захоплення не зберіг зображення: {error}
+@id	ui.screen_clip_pick_an_area	Виберіть ділянку екрана для вирізання. Натисніть Escape в інструменті захоплення, щоб скасувати.
+@id	ui.screen_clip_cancelled	Вирізання фрагмента екрана скасовано. Сторінка не змінилася.
+@id	ui.screen_clip_timed_out	За дві хвилини нічого не вирізано. Сторінка не змінилася.
+@id	ui.screen_clip_nothing	Ділянку не вибрано. Сторінка не змінилася.
+@id	ui.screen_clip_page_changed	Сторінка змінилася під час вирізання екрана, тому фрагмент не вставлено.
+@id	ui.screen_clip_alt	Фрагмент екрана
+@id	ui.screen_clip_inserted	Вставлено фрагмент екрана ({width} × {height})
+@id	ui.screen_clip_waiting_for_clipboard	Очікування фрагмента. Виберіть ділянку екрана або натисніть «Скасувати».
+@id	ui.screen_clip_command_label	Команда захоплення
+@id	ui.screen_clip_system_tool	Залиште порожнім, щоб використати власний інструмент цього комп'ютера: {command}
+@id	ui.screen_clip_no_system_tool	На цьому комп'ютері немає відомого NoteCraft інструмента захоплення, тому потрібна команда.
+@id	ui.screen_clip_command_explain	Вкажіть {file} там, куди команда зберігає своє зображення; NoteCraft прочитає його після завершення команди. Без {file} NoteCraft чекає, доки команда розмістить зображення в буфері обміну.
+@id	ui.screen_clip_save	Зберегти
+@id	ui.screen_clip_save_and_clip	Зберегти й вирізати
+@id	ui.screen_clip_command_saved	Команду захоплення збережено.
+@id	ui.playback_pause	Пауза
+@id	ui.playback_play	Відтворити
+@id	ui.playing_recording	Відтворення {name} з {time}
+@id	ui.record_audio	Записати\nаудіо
+@id	ui.record_audio_tip	Записати з мікрофона у файл поряд із цією сторінкою
+@id	ui.record_video	Записати відео
+@id	ui.record_video_now	Записати відео з камери
+@id	ui.record_video_tip	Записати з камери у файл поряд із цією сторінкою
+@id	ui.recording_audio_already	Аудіо вже записується. Спершу зупиніть це.
+@id	ui.recording_audio_now	Запис аудіо
+@id	ui.recording_audio_started	Запис аудіо. Нотатки, які ви зараз пишете, прив'язуються до цього моменту запису.
+@id	ui.recording_cannot_play	Цей запис неможливо відтворити тут: {error}
+@id	ui.recording_cannot_start	Не вдалося почати запис: {error}
+@id	ui.recording_desktop_required	Запис потребує настільної програми NoteCraft. Тут записуйте власною програмою пристрою, а потім прикріпіть файл до сторінки.
+@id	ui.recording_missing	Запису, під час якого написано цю нотатку, уже немає поряд зі сторінкою.
+@id	ui.recording_needs_an_editable_page	Відкрийте сторінку, яку можна редагувати, щоб записати до неї.
+@id	ui.recording_nothing	нічого не записано
+@id	ui.recording_nothing_kept	Нічого не записано, тому сторінка не змінилася: {error}
+@id	ui.recording_opening_microphone	Відкриття мікрофона
+@id	ui.recording_pause	Пауза
+@id	ui.recording_paused	Призупинено
+@id	ui.recording_resume	Продовжити
+@id	ui.recording_saved	Записано {length} у {name}
+@id	ui.recording_saved_page_changed	Записано в {name} поряд із його сторінкою. Ту сторінку вже закрито, тому посилання не додано.
+@id	ui.recording_saving	Збереження запису
+@id	ui.recording_stop	Зупинити
+@id	ui.recording_stopped_by_error	Запис зупинено: {error}. Записані до того {length} збережено й пов'язано на сторінці.
+@id	ui.recording_title	Запис
+@id	ui.recording_untitled	Запис
+@id	ui.recording_video_already	Відео вже записується. Спершу зупиніть це.
+@id	ui.recording_video_now	Запис відео
+@id	ui.recording_video_started	Запис відео. Нотатки, які ви зараз пишете, прив'язуються до цього моменту запису.
+@id	ui.video_bad_command	У цій команді є незакрита лапка.
+@id	ui.video_cannot_run	Не вдалося запустити {program}: {error}
+@id	ui.video_command_explain	Залиште порожнім, щоб використовувати FFmpeg із камерою й мікрофоном цього комп'ютера. Вкажіть {file} там, куди команда зберігає відео; NoteCraft зупиняє команду після «Зупинити».
+@id	ui.video_command_label	Команда запису
+@id	ui.video_command_needs_file	Команда повинна містити {file} там, куди вона зберігає відео.
+@id	ui.video_command_save	Зберегти
+@id	ui.video_command_save_and_record	Зберегти й записати
+@id	ui.video_command_saved	Команду запису збережено.
+@id	ui.video_join_failed	FFmpeg не вдалося об'єднати записані частини.
+@id	ui.video_no_camera	Камеру не знайдено.
+@id	ui.online_picture_title	Зображення з інтернету
+@id	ui.online_picture_address	Вебадреса зображення
+@id	ui.online_picture_bad_address	Це не вебадреса, з якої може надійти зображення. Вона починається з https:// і називає сайт.
+@id	ui.online_picture_explain	NoteCraft завантажує зображення один раз, коли ви натискаєте «Вставити», і зберігає копію поряд зі сторінкою, тож згодом сторінка відкривається офлайн.
+@id	ui.online_picture_fetching	Завантаження зображення...
+@id	ui.online_picture_failed	Не вдалося завантажити зображення: {why}
+@id	ui.online_picture_not_a_picture	Ця адреса не вказує на зображення, яке NoteCraft може показати (PNG, JPEG, GIF, WebP, BMP, SVG або JPEG XL).
+@id	ui.online_picture_too_large	Це зображення більше за 40 МБ, тому його не вставлено.
+@id	ui.camera_picture_taking	Фотографування камерою...
+@id	ui.camera_picture_no_ffmpeg	«З камери» робить знімок через FFmpeg, який не встановлено. Установіть FFmpeg або зробіть знімок програмою камери й скористайтеся «З файлу».
+@id	ui.camera_picture_failed	Камера не зробила знімка: {why}
+@id	ui.picture_on_its_way	Зображення вже прямує на сторінку.
+@id	ui.picture_not_inserted	Зображення не вставлено.
+@id	ui.picture_source_desktop_required	Тут зробіть або збережіть зображення власними програмами пристрою, а потім скористайтеся «Зображення > З файлу».
+@id	ui.translate	Перекласти
+@id	ui.translate_tip	Перекладіть вибрані слова або всю сторінку іншою мовою. Нічого не надсилається, доки ви не виберете службу перекладу й не натиснете «Перекласти».
+@id	ui.translate_selection	Перекласти виділене
+@id	ui.translate_page	Перекласти сторінку
+@id	ui.translate_title_selection	Перекласти вибрані слова
+@id	ui.translate_title_paragraph	Перекласти цей абзац
+@id	ui.translate_title_page	Перекласти цю сторінку
+@id	ui.translate_into	На мову
+@id	ui.translate_service	Служба перекладу
+@id	ui.translate_service_hint	https://translate.example.org
+@id	ui.translate_key	Ключ, якщо служба його вимагає
+@id	ui.translate_no_service	NoteCraft не має власної служби перекладу. Введіть адресу служби, що працює як LibreTranslate: публічної або власної.
+@id	ui.translate_service_bad	Це не адреса, на яку можна надсилати слова. Використовуйте https:// або http:// для служби на цьому комп'ютері.
+@id	ui.translate_will_send	Натискання «Перекласти» надсилає ці слова до {host} і більше нікуди. Нічого не змінюється, доки ви не виберете, що робити з перекладом.
+@id	ui.translate_send	Надіслати до {host} і перекласти
+@id	ui.translate_busy	Перекладання...
+@id	ui.translate_preview	Переклад
+@id	ui.translate_replace	Замінити виділене
+@id	ui.translate_insert_below	Вставити нижче
+@id	ui.translate_copy	Копіювати
+@id	ui.translate_make_page	Створити перекладену сторінку
+@id	ui.translate_page_note	У цьому розділі створюється копія сторінки вибраною мовою. Ця сторінка залишається незмінною.
+@id	ui.translate_nothing	Тут немає слів для перекладу.
+@id	ui.translate_service_said	Служба перекладу повідомила: {why}
+@id	ui.translate_service_odd_answer	Служба перекладу відповіла чимось іншим, а не перекладом.
+@id	ui.translate_service_unreached	Не вдалося зв'язатися зі службою перекладу: {why}
+@id	ui.translate_desktop_required	Переклад доступний у настільній версії NoteCraft.
+@id	ui.translate_page_made	Створено «{title}» — перекладену копію сторінки.
+@id	ui.translate_copied	Переклад скопійовано до буфера обміну.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	Замінити абзац
+@id	ui.translation_group	Переклад
+@id	ui.video_player	Відео
+@id	ui.video_player_waits	Натисніть «Відтворити», щоб відтворити відео тут. До того нічого не читається.
+@id	ui.video_player_web_waits	Натисніть «Відтворити», щоб відтворити відео з {host} тут. До того нічого не завантажується.
+@id	ui.video_player_position	Позиція відео. Перетягніть, щоб перейти до іншого моменту.
+@id	ui.video_player_silent	Без звуку: у відео його немає або не знайдено FFplay, що постачається з FFmpeg.
+@id	ui.video_player_outside	Відкрити поза NoteCraft
+@id	ui.video_player_needs_ffmpeg	Відтворення відео в NoteCraft потребує FFmpeg, який не встановлено. Установіть FFmpeg або відкрийте відео поза NoteCraft.
+@id	ui.video_player_unreadable	FFmpeg не вдалося прочитати це відео.
+@id	ui.video_no_recorder	NoteCraft записує відео через FFmpeg, який не встановлено. Установіть FFmpeg або введіть команду запису нижче.
+@id	ui.video_recorder_stopped	Записувач відео зупинився сам.
+@id	ui.video_recording_command	Команда запису...
+@id	ui.ink_to_text	Чорнило в текст
+@id	ui.ink_to_text_2	Чорнило\nв текст
+@id	ui.ink_to_text_tip	Перетворіть вибраний рукопис на текст, який можна редагувати. Спершу ви переглядаєте текст; чорнило залишається, доки ви його не вставите.
+@id	ui.ink_to_text_insert	Вставити текст
+@id	ui.ink_to_text_review	Перегляньте текст і виправте його або введіть те, що написано від руки. Чорнило залишається незмінним, доки ви не вставите текст.
+@id	ui.ink_to_text_none_found	У цьому рукописі не розпізнано жодного тексту.
+@id	ui.ink_to_text_language	Розпізнає рукопис латинським алфавітом, наприклад англійською, французькою чи іспанською, на цьому комп'ютері. Нічого не надсилається.
+@id	ui.ink_to_text_no_writing	Немає рукопису для читання: маркер не розпізнається як письмо.
+@id	ui.ink_to_text_pick_up_first	Спершу виберіть рукопис за допомогою «Виділити» або «Виділення ласо», а потім виберіть «Чорнило в текст».
+@id	ui.ink_to_text_inserted	Рукопис тепер став текстом. Скасування повертає чорнило.
+@id	ui.ink_to_text_cannot_draw	Не вдалося підготувати рукопис до читання: {error}
+@id	ui.ink_to_math	Чорнило в рівняння
+@id	ui.ink_to_math_2	Чорнило\nв рівняння
+@id	ui.ink_to_math_tip	Перетворіть вибране рукописне рівняння на рівняння, яке можна редагувати. Спершу ви переглядаєте й виправляєте його; чорнило залишається, доки ви його не вставите.
+@id	ui.ink_to_math_insert	Вставити рівняння
+@id	ui.ink_to_math_review	Перегляньте рівняння, записане в TeX, і виправте будь-який неправильно розпізнаний символ або введіть його. Чорнило залишається незмінним, доки ви не вставите рівняння.
+@id	ui.ink_to_math_preview	Як воно виглядатиме:
+@id	ui.ink_to_math_nothing_yet	Введіть рівняння вище, щоб побачити його тут.
+@id	ui.ink_to_math_inserted	Рукопис тепер став рівнянням. Скасування повертає чорнило.
+@id	ui.ink_to_math_language	Розпізнає рукописні літери, цифри й знаки на цьому комп'ютері. Записуйте дроби, корені та інші структури в TeX. Нічого не надсилається.
+@id	ui.attach_page_changed	Перед додаванням файлу було відкрито іншу сторінку. Відкрийте сторінку й додайте файл знову.
+@id	ui.search_in_handwriting	У рукописі: {words}
+@id	ui.browse_new_folder	Нова папка
+@id	ui.page_menu_date_and_time	Дата й час
+@id	ui.page_menu_attach_a_file	Прикріпити файл
+@id	ui.date_format	Формат дати
+@id	ui.time_format	Формат часу
+@id	ui.date_time_format_hint	Залиште поле порожнім, щоб використати типове значення. Коди дати: %Y %y %m %d %e %A %a %B %b. Коди часу: %H %I %M %p. Використовуйте %% для знака відсотка.
+@id	ui.date_time_format_invalid	Недійсний формат
+@id	ui.date_time_format_save	Зберегти формати
+@id	ui.date_time_formats	Формати дати й часу
+@id	ui.save_pens_for_other_devices	Зберегти ручки для інших пристроїв
+@id	ui.load_saved_pens	Завантажити збережені ручки
+@id	ui.saved_the_pens_to_the_notebooks_folder	Ручки збережено в папці блокнотів.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	Ручки завантажено з папки блокнотів.
+@id	ui.the_pens_could_not_be_saved	Не вдалося зберегти ручки: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	У папці блокнотів не збережено жодної ручки.
+@id	ui.the_saved_pens_could_not_be_read	Не вдалося прочитати збережені ручки, тому ваші залишилися незмінними.
+@id	ui.save_pens_tip	Зберігає ваші ручки в папці блокнотів, тож синхронізована папка переносить їх на інші пристрої
+@id	ui.load_saved_pens_tip	Замінює ваші ручки тими, що збережені в папці блокнотів
+@id	ui.cloud_storage	Хмарне сховище
+@id	ui.cloud_storage_explainer	Блокнот, що зберігається в хмарній папці, синхронізується власною програмою цього постачальника, і кожен пристрій із тією самою папкою може його відкрити. NoteCraft шукає OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud та iCloud Drive.
+@id	ui.no_cloud_folder_found	На цьому комп'ютері хмарної папки не знайдено. Установіть настільну програму постачальника або виберіть будь-яку папку, яку відстежує ваш інструмент синхронізації.
+@id	ui.new_notebook_in_name	Новий блокнот у {name}
+@id	ui.open_from_name	Відкрити з {name}
+@id	ui.stored_in_name	Збережено в {name}
+@id	ui.cloud_notebooks_info	Блокнот у хмарній папці (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) синхронізується програмою цього постачальника. Сам NoteCraft ніколи нічого не завантажує.
+@id	ui.new_notebook_goes_in_folder	Блокнот створюється в {folder}.
+@id	ui.send_to_notecraft	Надіслати до NoteCraft
+@id	ui.print_to_notecraft	Друкувати в NoteCraft
+@id	ui.always_ask_where_to_send	Завжди запитувати, куди надсилати
+@id	ui.to_current_page	На поточну сторінку
+@id	ui.to_new_page_in_current_section	На нову сторінку в поточному розділі
+@id	ui.print_to_notecraft_section_missing	Розділ, вибраний для роздруківок, уже не існує. NoteCraft запитує, куди надсилати кожну.
+@id	ui.print_to_notecraft_unavailable	Друк у NoteCraft недоступний на цьому пристрої.
+@id	ui.print_to_notecraft_folder	Документи, надруковані в цю папку, потрапляють до NoteCraft: {folder}
+@id	ui.open_the_print_folder	Відкрити папку друку
+@id	ui.print_to_notecraft_hint	Ви також можете друкувати в PDF у будь-якій програмі й зберігати PDF у цій папці.
+@id	ui.print_to_notecraft_saved	Збережено там, куди потрапляють роздруківки, надіслані до NoteCraft.
+@id	ui.select_location_in_notecraft	Вибрати місце в NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	Виберіть місце в NoteCraft для {title}:
+@id	ui.search_for_section_or_page_titles	Шукати назви розділів або сторінок
+@id	ui.location_title_in_place	{title} у {place}
+@id	ui.print_sent_to_notecraft	Надіслано {title} до NoteCraft: надрукованих сторінок — {count}.
+@id	ui.print_not_sent_to_notecraft	Не вдалося надіслати {title} до NoteCraft: {error}. Документ збережено в {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} не надіслано до NoteCraft.
+@id	ui.printer_looking	Пошук принтера «Надіслати до NoteCraft»...
+@id	ui.printer_installed	Принтер «Надіслати до NoteCraft» встановлено. Друкуйте на нього з будь-якої програми.
+@id	ui.printer_missing	Принтер «Надіслати до NoteCraft» не встановлено.
+@id	ui.printer_installed_mac	«Надіслати до NoteCraft» є в меню PDF діалогу друку в кожній програмі.
+@id	ui.printer_missing_mac	«Надіслати до NoteCraft» немає в меню PDF діалогу друку.
+@id	ui.printer_working	Налаштування «Надіслати до NoteCraft»...
+@id	ui.printer_failed	Не вдалося налаштувати «Надіслати до NoteCraft»: {error}
+@id	ui.add_the_printer	Додати принтер «Надіслати до NoteCraft»
+@id	ui.remove_the_printer	Видалити принтер «Надіслати до NoteCraft»
+@id	ui.add_to_the_pdf_menu	Додати «Надіслати до NoteCraft» до меню PDF
+@id	ui.remove_from_the_pdf_menu	Видалити «Надіслати до NoteCraft» з меню PDF
+@id	ui.printer_hint_windows	Додавання або видалення принтера вимагає прав адміністратора. Коли на нього щось друкують, NoteCraft запускається, якщо він не працює.
+@id	ui.printer_hint_mac	Вибір його в меню PDF відкриває NoteCraft, якщо він не працює.
+@id	ui.printer_hint_linux	Додавання або видалення принтера вимагає прав адміністратора. Пакети deb і rpm додають його під час установлення. Коли на нього щось друкують, NoteCraft запускається, якщо він не працює.
+@id	ui.printer_needs_permission	Права адміністратора не надано.
+@id	ui.printer_added	«Надіслати до NoteCraft» готово. Друкуйте на нього з будь-якої програми.
+@id	ui.printer_removed	«Надіслати до NoteCraft» видалено.
+@id	ui.options_general	Загальні
+@id	ui.options_pages	Сторінки
+@id	ui.options_pen_and_input	Ручка й введення
+@id	ui.options_notebooks	Блокноти
+@id	ui.options_updates	Оновлення
+@id	ui.options_privacy	Приватність і діагностика
+@id	ui.options_reset	Скинути
+@id	ui.language_and_region	Мова й регіон
+@id	ui.display	Дисплей
+@id	ui.ribbon	Стрічка
+@id	ui.page_layout	Макет сторінки
+@id	ui.options_new_pages	Нові сторінки
+@id	ui.pen_and_touch	Ручка й дотик
+@id	ui.switch_on	Увімкнено
+@id	ui.switch_off	Вимкнено
+@id	ui.file_info	Відомості
+@id	ui.file_share	Поділитися
+@id	ui.file_export	Експорт
+@id	ui.file_about	Про програму

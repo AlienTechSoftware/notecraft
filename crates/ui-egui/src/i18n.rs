@@ -34,11 +34,12 @@ static EMBEDDED: &craft_i18n::Embedded = &[
     ("ru", "", include_str!("../../../i18n/ru.tsv")),
     ("sv", "", include_str!("../../../i18n/sv.tsv")),
     ("tr", "", include_str!("../../../i18n/tr.tsv")),
+    ("uk", "", include_str!("../../../i18n/uk.tsv")),
     ("ur", "", include_str!("../../../i18n/ur.tsv")),
     ("zh", "", include_str!("../../../i18n/zh.tsv")),
 ];
 static OFFERED: &[&str] =
-    &["en-XA", "ar-XB", "ar", "de", "es", "fa", "fr", "he", "hi", "hu", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "ur", "zh"];
+    &["en-XA", "ar-XB", "ar", "de", "es", "fa", "fr", "he", "hi", "hu", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "uk", "ur", "zh"];
 static PSEUDO_LOOKED_UP: LazyLock<Mutex<std::collections::BTreeSet<String>>> = LazyLock::new(|| Mutex::new(std::collections::BTreeSet::new()));
 static AR_XB_RENDERED: LazyLock<Mutex<BTreeMap<String, &'static str>>> = LazyLock::new(|| Mutex::new(BTreeMap::new()));
 
@@ -269,12 +270,12 @@ mod tests {
         assert_eq!(
             codes,
             [
-                "en", "ar", "de", "es", "fa", "fr", "he", "hi", "hu", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "ur", "zh", "en-XA",
-                "ar-XB"
+                "en", "ar", "de", "es", "fa", "fr", "he", "hi", "hu", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "uk", "ur", "zh",
+                "en-XA", "ar-XB"
             ]
         );
-        assert_eq!(languages[20].name, "English (Pseudo, LTR)");
-        assert_eq!(languages[21].name, "Arabic (Pseudo, RTL)");
+        assert_eq!(languages[21].name, "English (Pseudo, LTR)");
+        assert_eq!(languages[22].name, "Arabic (Pseudo, RTL)");
         for (code, name) in [
             ("ar", "العربية"),
             ("de", "Deutsch"),
@@ -293,6 +294,7 @@ mod tests {
             ("ru", "Русский"),
             ("sv", "Svenska"),
             ("tr", "Türkçe"),
+            ("uk", "Українська"),
             ("ur", "اردو"),
             ("zh", "中文（简体）"),
         ] {
@@ -358,6 +360,34 @@ mod tests {
         };
         let missing: Vec<String> = ids(source).difference(&ids(catalog)).cloned().collect();
         assert!(missing.is_empty(), "pl.tsv lacks {} interface strings: {:?}", missing.len(), missing);
+        assert!(I18N.check_all().is_empty(), "invalid embedded catalog rows: {:?}", I18N.check_all());
+    }
+
+    #[test]
+    fn ukrainian_catalog_covers_every_interface_string_and_plurals() {
+        assert_eq!(normalize_preference("UK"), "uk");
+        assert_eq!(resolve_preference(AUTO, &["uk-UA", "en-US"]), "uk");
+        assert_eq!(resolve_preference("en", &["uk-UA"]), "en", "an explicit English choice still wins");
+        assert_eq!(translate_for("uk", "Interface language"), "Мова інтерфейсу");
+        assert_eq!(translate_for("uk", "Search all pages"), "Шукати на всіх сторінках");
+        assert_eq!(
+            format_message_for("uk", "Could not save the interface language: {error}", &[("error", "disk full")]),
+            "Не вдалося зберегти мову інтерфейсу: disk full"
+        );
+        let ukrainian = I18N.from_code("uk").expect("embedded Ukrainian");
+        assert_eq!(I18N.trn(ukrainian, 1, "{n} notebook", "{n} notebooks"), "1 блокнот");
+        assert_eq!(I18N.trn(ukrainian, 2, "{n} notebook", "{n} notebooks"), "2 блокноти");
+        assert_eq!(I18N.trn(ukrainian, 5, "{n} notebook", "{n} notebooks"), "5 блокнотів");
+        assert_eq!(I18N.trn(ukrainian, 1, "{n} item", "{n} items"), "1 елемент");
+        assert_eq!(I18N.trn(ukrainian, 3, "{n} item", "{n} items"), "3 елементи");
+        assert_eq!(I18N.trn(ukrainian, 5, "{n} item", "{n} items"), "5 елементів");
+        let source = include_str!("../../../i18n/en.tsv");
+        let catalog = include_str!("../../../i18n/uk.tsv");
+        let ids = |text: &str| -> std::collections::BTreeSet<String> {
+            text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
+        };
+        let missing: Vec<String> = ids(source).difference(&ids(catalog)).cloned().collect();
+        assert!(missing.is_empty(), "uk.tsv lacks {} interface strings: {:?}", missing.len(), missing);
         assert!(I18N.check_all().is_empty(), "invalid embedded catalog rows: {:?}", I18N.check_all());
     }
 
