@@ -66,8 +66,8 @@ fail() {
     elif [[ -s "$WORK/last-ui.xml" ]]; then
         cp "$WORK/last-ui.xml" "$DIST/smoke-last-ui.txt"
     fi
-    if [[ -s "$WORK/dump.log" ]]; then
-        cp "$WORK/dump.log" "$DIST/smoke-ui-dump.txt"
+    if [[ -s "$WORK/last-dump-error.log" ]]; then
+        cp "$WORK/last-dump-error.log" "$DIST/smoke-ui-dump.txt"
     fi
     echo "The log is in $DIST/smoke-logcat.txt and the screen in $DIST/smoke-failure.png." >&2
     exit 1
@@ -169,6 +169,8 @@ dump() {
         cp "$WORK/ui.xml" "$WORK/last-ui.xml"
     else
         : > "$WORK/ui.xml"
+        # Keep the newest failed sample even if a later dump succeeds but lacks the field.
+        { echo "Accessibility dump failed or returned an empty tree."; cat "$WORK/dump.log"; } > "$WORK/last-dump-error.log"
     fi
 }
 
