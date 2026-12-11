@@ -55,11 +55,12 @@
 
 ## A tour
 
-Optional local dictation is available with `cargo build -p notecraft --features voice`.
-Use your own whisper-cli/model, review the transcript, then Insert with normal Undo
-and autosave. See [dictation setup and limits](docs/how-to/dictate.md).
-The feature is disabled by default. Hardware/model and Windows/macOS voice acceptance
-remain unverified.
+Local dictation is included in the Linux, Windows and macOS packages, which carry a whisper-cli
+and model. Build it from source with `cargo build -p notecraft --features voice` and choose your
+own; review the transcript, then Insert with normal Undo and autosave. See
+[dictation setup and limits](docs/how-to/dictate.md). A plain source build without the
+`voice` feature has no microphone support. Hardware/model and Windows/macOS voice
+acceptance remain unverified.
 
 Every picture below is NoteCraft itself, drawn off screen by its own test harness
 (`cargo xtask screenshots`), not a mock-up.

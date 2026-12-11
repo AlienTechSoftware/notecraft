@@ -23,7 +23,7 @@ case "$1" in
   build) ;;
   test) packages+=("${runtime[@]}") ;;
   voice) packages+=("${runtime[@]}" libasound2-dev) ;;
-  packaging) packages+=("${runtime[@]}" file flatpak flatpak-builder elfutils zstd zsync) ;;
+  packaging) packages+=("${runtime[@]}" libasound2-dev file flatpak flatpak-builder elfutils zstd zsync) ;;
   *) usage ;;
 esac
 if [[ "$list" == true ]]; then
