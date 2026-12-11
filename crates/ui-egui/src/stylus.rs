@@ -14,12 +14,25 @@
 //! - **macOS, Linux and Wayland**: winit drops the tablet fields entirely, so no force
 //!   arrives and a pen is indistinguishable from a mouse here. Covering those needs a
 //!   per-platform reader, which is decision 1 of the request.
-//! - **Tilt, barrel rotation and the eraser end**: not exposed by winit on any platform.
+//! - **The eraser end**: on Wayland the patched winit marks its touches with
+//!   [`ERASER_TOUCH_BIT`] in the id (`vendor/winit/NOTECRAFT.md`), and the page erases with it
+//!   while it is down. Other platforms report it as the tip.
+//! - **Tilt and barrel rotation**: not exposed by winit on any platform.
 //!   The word "tilt" does not appear in its source.
 //!
 //! So on Windows this reports real pressure, and elsewhere it honestly reports a mouse.
 //! Nothing here guesses: a device that sends no force is a mouse and writes at full
 //! pressure, which is what a mouse should do.
+
+/// Set in the id of a touch made with the eraser end of a pen. winit's `Touch` has no field for
+/// the tool, so the patched Wayland backend marks the eraser in the id, which egui-winit passes
+/// on unchanged (`vendor/winit/NOTECRAFT.md`). It matches `ERASER_TOUCH_BIT` there.
+pub const ERASER_TOUCH_BIT: u64 = 1 << 41;
+
+/// Whether a touch is the eraser end of a pen.
+pub fn is_eraser(id: egui::TouchId) -> bool {
+    id.0 & ERASER_TOUCH_BIT != 0
+}
 
 /// What the pen is doing now.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -30,6 +43,9 @@ pub struct Sample {
     pub pen: bool,
     /// A contact is on the glass now.
     pub down: bool,
+    /// The eraser end of a pen is on the glass now ([`ERASER_TOUCH_BIT`]). Not evidence of
+    /// pressure: an eraser that reports no force leaves `pen` as it was.
+    pub eraser: bool,
 }
 
 /// Counters used to distinguish a pressure-capable pen from a mouse-shaped fallback.
@@ -47,7 +63,7 @@ pub struct Diagnostics {
 
 impl Default for Sample {
     fn default() -> Self {
-        Self { pressure: 1.0, pen: false, down: false }
+        Self { pressure: 1.0, pen: false, down: false, eraser: false }
     }
 }
 
@@ -64,6 +80,9 @@ pub struct Stylus {
     /// Where a pen came down on the glass this frame, if one did: a touch that reports a force
     /// as it starts. What the window uses to pick the pen up by itself (issue #9).
     landed: Option<egui::Pos2>,
+    /// The eraser end of a pen is on the glass, and where it came down this frame if it did.
+    eraser: bool,
+    eraser_landed: Option<egui::Pos2>,
 }
 
 impl Stylus {
@@ -71,6 +90,7 @@ impl Stylus {
     pub fn update(&mut self, events: &[egui::Event]) {
         self.diagnostics.frames += 1;
         self.landed = None;
+        self.eraser_landed = None;
         for e in events {
             self.diagnostics.events += 1;
             match e {
@@ -80,7 +100,8 @@ impl Stylus {
                 egui::Event::Touch { .. } => self.diagnostics.touch_events += 1,
                 _ => {}
             }
-            let egui::Event::Touch { phase, force, pos, .. } = e else { continue };
+            let egui::Event::Touch { id, phase, force, pos, .. } = e else { continue };
+            let eraser = is_eraser(*id);
             self.last_event = if force.is_some() { "touch with force" } else { "touch without force" };
             if force.is_some() {
                 self.diagnostics.touch_with_force += 1;
@@ -95,9 +116,12 @@ impl Stylus {
             }
             match phase {
                 egui::TouchPhase::Start | egui::TouchPhase::Move => {
-                    if *phase == egui::TouchPhase::Start && reported.is_some() {
+                    if *phase == egui::TouchPhase::Start && eraser {
+                        self.eraser_landed = Some(*pos);
+                    } else if *phase == egui::TouchPhase::Start && reported.is_some() {
                         self.landed = Some(*pos);
                     }
+                    self.eraser = eraser;
                     self.down = true;
                     if self.pen {
                         self.pressure = reported.unwrap_or(0.0);
@@ -107,6 +131,7 @@ impl Stylus {
                 }
                 egui::TouchPhase::End | egui::TouchPhase::Cancel => {
                     self.down = false;
+                    self.eraser = false;
                     self.pressure = 0.0;
                 }
             }
@@ -134,9 +159,9 @@ impl Stylus {
     /// The reading now. A window that has never seen a pen answers like a mouse.
     pub fn sample(&self) -> Sample {
         if !self.pen {
-            return Sample { pressure: 1.0, pen: false, down: self.down };
+            return Sample { pressure: 1.0, pen: false, down: self.down, eraser: self.eraser };
         }
-        Sample { pressure: self.pressure, pen: true, down: self.down }
+        Sample { pressure: self.pressure, pen: true, down: self.down, eraser: self.eraser }
     }
 
     /// The hardest this pen has been pressed in this window, and how many readings have
@@ -147,9 +172,15 @@ impl Stylus {
     }
 
     /// Where a pen touched down this frame, in points: only a contact that reports a force as it
-    /// starts, so a mouse or a finger on a touch screen never counts.
+    /// starts, so a mouse or a finger on a touch screen never counts, and not the pen's eraser
+    /// end ([`Stylus::eraser_landed`]).
     pub fn landed(&self) -> Option<egui::Pos2> {
         self.landed
+    }
+
+    /// Where the eraser end of a pen touched down this frame, in points.
+    pub fn eraser_landed(&self) -> Option<egui::Pos2> {
+        self.eraser_landed
     }
 
     /// Event counters for the pressure diagnostic canvas and troubleshooting logs.
@@ -169,10 +200,10 @@ mod tests {
     #[test]
     fn a_window_with_no_pen_writes_at_full_pressure() {
         let mut s = Stylus::default();
-        assert_eq!(s.sample(), Sample { pressure: 1.0, pen: false, down: false });
+        assert_eq!(s.sample(), Sample { pressure: 1.0, pen: false, down: false, eraser: false });
         // A touch screen that reports no force is not a pen, and must not write at nothing.
         s.update(&[touch(egui::TouchPhase::Start, None), touch(egui::TouchPhase::Move, None)]);
-        assert_eq!(s.sample(), Sample { pressure: 1.0, pen: false, down: true });
+        assert_eq!(s.sample(), Sample { pressure: 1.0, pen: false, down: true, eraser: false });
         assert_eq!(s.seen(), (0.0, 0));
     }
 
@@ -180,7 +211,7 @@ mod tests {
     fn a_pen_is_believed_once_it_reports_a_force() {
         let mut s = Stylus::default();
         s.update(&[touch(egui::TouchPhase::Start, Some(0.25)), touch(egui::TouchPhase::Move, Some(0.8))]);
-        assert_eq!(s.sample(), Sample { pressure: 0.8, pen: true, down: true });
+        assert_eq!(s.sample(), Sample { pressure: 0.8, pen: true, down: true, eraser: false });
         assert_eq!(s.seen(), (0.8, 2), "the hardest press and how many readings arrived");
 
         // Once a pen is known, a reading with no force is a reading of nothing, not a mouse:
@@ -191,7 +222,7 @@ mod tests {
 
         // Lifting ends the contact.
         s.update(&[touch(egui::TouchPhase::End, Some(0.1))]);
-        assert_eq!(s.sample(), Sample { pressure: 0.0, pen: true, down: false });
+        assert_eq!(s.sample(), Sample { pressure: 0.0, pen: true, down: false, eraser: false });
     }
 
     /// Issue #9: a pen coming down is noticed for the one frame it happens in; a finger with no
@@ -208,6 +239,35 @@ mod tests {
         assert_eq!(s.landed(), None, "only the frame it came down in");
         s.update(&[]);
         assert_eq!(s.landed(), None);
+    }
+
+    /// The eraser end of a pen is a pen, is noticed while it is down, and is not a pen landing:
+    /// it must not pick up a pen (issue #9).
+    #[test]
+    fn the_eraser_end_is_told_from_the_tip() {
+        let rubber = |phase| egui::Event::Touch {
+            device_id: egui::TouchDeviceId(0),
+            id: egui::TouchId((1 << 40) | ERASER_TOUCH_BIT),
+            phase,
+            pos: egui::Pos2::ZERO,
+            force: None,
+        };
+        let mut s = Stylus::default();
+        s.update(&[rubber(egui::TouchPhase::Start)]);
+        assert!(s.sample().eraser, "erasing even before it reports a force");
+        assert!(!s.sample().pen, "but an eraser with no force says nothing of pressure");
+        assert_eq!(s.landed(), None, "it is not the tip landing");
+        assert_eq!(s.eraser_landed(), Some(egui::Pos2::ZERO));
+        s.update(&[rubber(egui::TouchPhase::Move)]);
+        assert!(s.sample().eraser && s.eraser_landed().is_none(), "still erasing, landed only once");
+        s.update(&[rubber(egui::TouchPhase::End)]);
+        assert!(!s.sample().eraser, "lifted");
+        s.update(&[touch(egui::TouchPhase::Start, None)]);
+        assert_eq!(s.sample().pressure, 1.0, "a device with no force still writes at full pressure");
+        s.update(&[touch(egui::TouchPhase::End, None)]);
+        s.update(&[touch(egui::TouchPhase::Start, Some(0.5))]);
+        assert!(!s.sample().eraser, "the tip is not the eraser");
+        assert_eq!(s.landed(), Some(egui::Pos2::ZERO));
     }
 
     #[test]

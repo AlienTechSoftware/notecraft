@@ -473,6 +473,9 @@ pub enum Act {
     InkExportPlain,
     /// The user picked another tab.
     Tab(String),
+    /// The user double-clicked a tab: the ribbon folds to its tab names, or comes back open on
+    /// that tab, as in Office (issue #921).
+    TabDoubleClicked(String),
 }
 
 /// What the pointer does on a page. The Draw tab sets it; everywhere else it is `Write`.
@@ -805,6 +808,8 @@ pub struct View<'a> {
     pub table_shade: Option<Option<notecraft_model::NodeColor>>,
     /// True when GridCraft is installed, which is when a table can be handed to it.
     pub gridcraft: bool,
+    /// A page is open and can accept a fallback spreadsheet table.
+    pub table_insertion_available: bool,
     /// The colour behind the open page, when it carries one of its own.
     pub page_colour: Option<notecraft_model::NodeColor>,
     /// The colour of the open page's rule and grid lines, `None` for the theme's (issue #288).
@@ -1357,7 +1362,11 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             let enabled = ui.is_enabled();
             let label = display_name.to_string();
             resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, selected, label.clone()));
-            if resp.clicked() {
+            // The second click of a double-click is a click too: it folds or opens the ribbon
+            // instead of picking the tab again, so the gesture toggles exactly once (issue #921).
+            if resp.double_clicked() && name != FILE_TAB {
+                acts.push(Act::TabDoubleClicked(name.to_string()));
+            } else if resp.clicked() {
                 acts.push(if name == FILE_TAB { Act::File } else { Act::Tab(name.to_string()) });
             }
         }
@@ -3511,15 +3520,22 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
                 acts.push(Act::NewGridCraft);
             }
         } else {
-            // Built, but GridCraft is what makes the spreadsheet: without it the button is
-            // unavailable and says why, as Table > Convert to GridCraft does (#306).
-            let dim = Tokens { accent: t.muted, text: t.muted, ..*t };
-            let resp = ui
-                .add_enabled_ui(false, |ui| {
-                    big(ui, Icon::Spreadsheet, crate::tl_id!("ui.spreadsheet"), crate::tl_id!("ui.gridcraft_is_not_installed"), &dim)
-                })
-                .inner;
-            resp.on_disabled_hover_text(crate::tl_id!("ui.spreadsheet_gridcraft_is_not_installed"));
+            let detail = if view.table_insertion_available {
+                crate::tl_id!("ui.gridcraft_is_not_installed_adds_a_table")
+            } else {
+                crate::tl_id!("ui.gridcraft_is_not_installed")
+            };
+            // GridCraft is what makes the spreadsheet. Without it the button was greyed (#306),
+            // and a greyed button read as one not built yet (#916): it now puts a table on the
+            // page, which Table > Convert to GridCraft hands over once GridCraft is installed,
+            // and the status line says so.
+            if ui
+                .add_enabled_ui(view.table_insertion_available, |ui| big(ui, Icon::Spreadsheet, crate::tl_id!("ui.spreadsheet"), detail, t))
+                .inner
+                .clicked()
+            {
+                acts.push(Act::NewGridCraft);
+            }
         }
     });
     group(ui, crate::tl_id!("ui.images"), t, |ui| {
@@ -5957,7 +5973,10 @@ pub fn note_touches(ctx: &egui::Context) {
     let now = ctx.input(|i| {
         let touched = i.events.iter().any(|e| matches!(e, egui::Event::Touch { .. }));
         i.events.iter().fold(was, |finger, e| match e {
-            egui::Event::Touch { phase: egui::TouchPhase::Start, force, .. } => force.is_none(),
+            // Patched Wayland tablet tool IDs carry bit 40 even when pressure is unavailable.
+            egui::Event::Touch { phase: egui::TouchPhase::Start, force, id, .. } => {
+                force.is_none() && id.0 & (1 << 40) == 0 && !crate::stylus::is_eraser(*id)
+            }
             egui::Event::PointerButton { pressed: true, .. } if !touched => false,
             _ => finger,
         })
@@ -5978,6 +5997,6 @@ pub fn finger_in_hand(ctx: &egui::Context) -> bool {
 /// instead of a click. The ribbon scrolls under a drag while the last touch was a finger, as
 /// `OnTouch` does once a finger has been seen, and not once a pen has come down. It is decided
 /// before a press, not on it: egui finds what a press is on among the last frame's widgets.
-fn finger_drag(ctx: &egui::Context) -> egui::scroll_area::DragScroll {
+pub(crate) fn finger_drag(ctx: &egui::Context) -> egui::scroll_area::DragScroll {
     if finger_in_hand(ctx) { egui::scroll_area::DragScroll::Always } else { egui::scroll_area::DragScroll::Never }
 }

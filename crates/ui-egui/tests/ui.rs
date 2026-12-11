@@ -2791,6 +2791,34 @@ fn declining_the_welcome_notebook_prompt_does_not_create_it() {
     assert_eq!(h.state().session().settings.get("privacy_welcome_seen").as_deref(), Some("true"), "finishing the wizard marks it seen");
 }
 
+/// A script or an assistant driving a fresh window is not stuck behind the Welcome wizard:
+/// `ui.inspect` names it, and `ui.dialog.close` closes it as its × does, marking it seen so it
+/// does not open again. The window then takes keys: Ctrl+F1 folds the ribbon.
+#[test]
+fn the_control_channel_closes_the_welcome_wizard() {
+    let t = TempDir::new("ui-close-wizard");
+    let s = session(&t);
+    s.settings.set("ui_language", "en").expect("English UI setting");
+    s.settings.set("privacy_welcome_seen", "").expect("first use: the wizard opens");
+    let mut h = harness(NoteCraftApp::new(s), LIGHT);
+    settle(&mut h);
+    let inspect = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(inspect(&mut h)["dialog"], json!("first-use-wizard"), "a first start shows the wizard");
+
+    let closed = ask(&mut h, "ui.dialog.close", json!({})).expect("close");
+    settle(&mut h);
+    assert_eq!(closed, json!({"closed": "first-use-wizard"}));
+    let state = inspect(&mut h);
+    assert_eq!((state["dialog"].clone(), state["dialogOpen"].clone()), (Value::Null, json!(false)), "the wizard is gone");
+    assert!(h.query_all_by_label("Next").next().is_none(), "with its buttons");
+    assert_eq!(h.state().session().settings.get("privacy_welcome_seen").as_deref(), Some("true"), "and is marked seen");
+    assert_eq!(ask(&mut h, "ui.dialog.close", json!({})).expect("close again"), json!({"closed": null}), "nothing else was open");
+
+    ask(&mut h, "ui.key", json!({"key": "F1", "ctrl": true})).expect("Ctrl+F1");
+    settle(&mut h);
+    assert_eq!(inspect(&mut h)["ribbon"]["collapsed"], json!(true), "the window takes keys again");
+}
+
 /// Issue #98: a click on the dimmed backdrop outside the wizard used to raise the backdrop
 /// above the wizard, so Next and Finish stopped responding and the app could not be used.
 #[test]
@@ -6182,6 +6210,62 @@ fn ctrl_f1_folds_the_ribbon_and_a_tab_shows_it_over_the_page() {
     assert_eq!(Settings::at(t.path().join("settings.toml")).get("ribbon_collapsed").as_deref(), Some("false"));
 }
 
+/// Double-clicking a ribbon tab folds the ribbon to its tab names, and double-clicking one
+/// while it is folded opens it again on that tab, as in Office. Each double-click toggles once,
+/// on the tab in hand or another one (issue #921).
+#[test]
+fn double_clicking_a_ribbon_tab_folds_and_unfolds_the_ribbon() {
+    let (_t, app, s) = sample_app("ui-ribbon-double-click");
+    let mut h = harness(app, LIGHT);
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let ribbon = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ribbon"].clone();
+    // Each click is one frame, a press and its release, so the two land inside egui's
+    // double-click time (0.3 s) at the harness's quarter-second frames.
+    let double_click = |h: &mut Harness<'_, NoteCraftApp>, tab: &str| {
+        let pos = h.get_by_label(tab).rect().center();
+        h.input_mut().events.push(egui::Event::PointerMoved(pos));
+        h.step();
+        for _ in 0..2 {
+            let button =
+                |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            h.input_mut().events.extend([button(true), button(false)]);
+            h.step();
+        }
+        settle(h);
+    };
+    assert_eq!(ribbon(&mut h)["tab"], json!("Home"));
+
+    // The tab in hand, open: the ribbon folds and the tab names stay.
+    double_click(&mut h, "Home");
+    let r = ribbon(&mut h);
+    assert_eq!((r["collapsed"].clone(), r["shown"].clone()), (json!(true), json!(false)), "double-clicking Home folded the ribbon: {r}");
+    assert!(h.query_all_by_label("Bold").next().is_none(), "its commands are gone");
+    assert!(h.query_all_by_label("Insert").next().is_some(), "the tab names stay");
+
+    // Another tab, folded: the ribbon opens on it, not over the page.
+    double_click(&mut h, "Insert");
+    let r = ribbon(&mut h);
+    assert_eq!(r["collapsed"], json!(false), "double-clicking Insert opened the ribbon: {r}");
+    assert_eq!(r["tab"], json!("Insert"), "on the tab that was double-clicked");
+
+    // Another tab, open: it folds once, and is the tab in hand.
+    double_click(&mut h, "View");
+    let r = ribbon(&mut h);
+    assert_eq!((r["collapsed"].clone(), r["shown"].clone(), r["tab"].clone()), (json!(true), json!(false), json!("View")), "{r}");
+
+    // The tab in hand, folded: open again on it.
+    double_click(&mut h, "View");
+    let r = ribbon(&mut h);
+    assert_eq!((r["collapsed"].clone(), r["tab"].clone()), (json!(false), json!("View")), "{r}");
+
+    // A single click still only picks a tab.
+    h.get_by_label("Home").click();
+    settle(&mut h);
+    let r = ribbon(&mut h);
+    assert_eq!((r["collapsed"].clone(), r["tab"].clone()), (json!(false), json!("Home")), "{r}");
+}
+
 /// A shortcut can leave the previous page visible while the requested page loads in the
 /// background. Wait for that page, without sending another shortcut on a slow runner.
 #[track_caller]
@@ -9014,14 +9098,61 @@ fn a_shape_is_drawn_on_the_page_as_ink() {
     assert_eq!(state["ink"]["inked"], json!(false), "the shape was taken back: {}", state["ink"]);
 }
 
-/// Issue #306: without GridCraft, Insert > Spreadsheet was the generic "not built yet"
-/// placeholder, though the spreadsheet is built and only GridCraft is missing. It is an
-/// unavailable Spreadsheet button that says GridCraft is not installed, and with GridCraft it
-/// is the working button.
+/// Issue #867: with a shape tool still in hand, a click on a shape picks it up rather than
+/// starting another shape, and a click on bare page leaves no dot. The shape picked up then takes
+/// a new pen colour, from the pen gallery or the pen's own colour menu.
 #[test]
-fn insert_spreadsheet_says_gridcraft_is_missing_rather_than_not_built() {
+fn a_click_with_a_shape_tool_picks_up_the_shape_under_it() {
+    let (_t, app, s) = sample_app("ui-shape-click");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Rectangle").click();
+    settle(&mut h);
+    ask(&mut h, "ui.press", json!({"x": 620, "y": 420})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": 760, "y": 520})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": 760, "y": 520})).expect("let go");
+    settle(&mut h);
+    let drawn = ink(&mut h);
+    assert_eq!(drawn["strokeColours"].as_array().map(Vec::len), Some(1), "one shape: {drawn}");
+
+    // A click on bare page with the rectangle still in hand leaves nothing behind.
+    ask(&mut h, "ui.click", json!({"x": 900, "y": 300})).expect("click bare page");
+    settle(&mut h);
+    let after = ink(&mut h);
+    assert_eq!(after["strokeColours"].as_array().map(Vec::len), Some(1), "no dot was left: {after}");
+    assert_eq!(after["holding"].as_u64(), Some(0), "and nothing is picked up: {after}");
+
+    // A click on the shape's top edge picks it up, and draws no second shape.
+    ask(&mut h, "ui.click", json!({"x": 690, "y": 420})).expect("click the shape");
+    settle(&mut h);
+    let picked = ink(&mut h);
+    assert_eq!(picked["holding"].as_u64(), Some(1), "the shape is picked up: {picked}");
+    assert_eq!(picked["strokeColours"].as_array().map(Vec::len), Some(1), "and no second shape was drawn: {picked}");
+    assert_eq!(picked["pointer"], json!("rectangle"), "the rectangle stays in hand");
+
+    // Its colour can then be changed.
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    let red = ink(&mut h);
+    assert_eq!(red["strokeColours"], json!([red["colour"]]), "the shape took the red pen's colour: {red}");
+    assert_ne!(red["strokeColours"], drawn["strokeColours"], "and is no longer the colour it was drawn in");
+}
+
+/// Issue #306: without GridCraft, Insert > Spreadsheet was the generic "not built yet"
+/// placeholder, though the spreadsheet is built and only GridCraft is missing. Then it was a
+/// greyed button, which still read as not built (issue #916). Without GridCraft it now works:
+/// it puts a table on the page and says why, and it is never called unbuilt.
+#[test]
+fn insert_spreadsheet_without_gridcraft_adds_a_table_and_says_why() {
     use egui_kittest::kittest::NodeT as _;
-    for (gridcraft, enabled) in [(None, false), (Some(std::path::PathBuf::from("gridcraft")), true)] {
+    for gridcraft in [None, Some(std::path::PathBuf::from("gridcraft"))] {
         let (_t, app, s) = sample_app("ui-spreadsheet-gridcraft");
         let app = app.with_gridcraft(gridcraft.clone());
         let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
@@ -9030,14 +9161,38 @@ fn insert_spreadsheet_says_gridcraft_is_missing_rather_than_not_built() {
         h.get_by_label("Insert").click();
         settle(&mut h);
         let button = h.get_by_label("Spreadsheet");
-        assert_eq!(!button.accesskit_node().is_disabled(), enabled, "Spreadsheet is available only with GridCraft ({gridcraft:?})");
-        if !enabled {
-            button.hover();
+        assert!(!button.accesskit_node().is_disabled(), "Spreadsheet can be clicked ({gridcraft:?})");
+        assert_eq!(h.query_all_by_label("Spreadsheet: not built yet").count(), 0, "and it is not called unbuilt");
+        if gridcraft.is_none() {
+            let tables = |h: &mut Harness<'_, NoteCraftApp>| h.state().body().unwrap_or_default().matches("| --- |").count();
+            let before = tables(&mut h);
+            h.get_by_label("Spreadsheet").click();
             settle(&mut h);
-            assert!(h.query_all_by_label_contains("GridCraft is not installed").count() > 0, "the reason is given");
-            assert_eq!(h.query_all_by_label("Spreadsheet: not built yet").count(), 0, "and it is not called unbuilt");
+            let status = look_at(&mut h)["status"]["text"].as_str().unwrap_or_default().to_string();
+            assert!(status.contains("GridCraft is not installed"), "the reason is given: {status}");
+            let after = tables(&mut h);
+            assert!(after > before, "a table is on the page: {}", h.state().body().unwrap_or_default());
+            ask(&mut h, "ui.undo", json!({})).expect("undo the fallback table");
+            settle(&mut h);
+            assert_eq!(tables(&mut h), before, "undo removes only the fallback table");
+            ask(&mut h, "ui.redo", json!({})).expect("redo the fallback table");
+            settle(&mut h);
+            assert_eq!(tables(&mut h), after, "redo restores the fallback table");
         }
     }
+}
+
+#[test]
+fn spreadsheet_fallback_is_disabled_on_a_locked_page() {
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, app, s) = sample_app("ui-spreadsheet-read-only");
+    notecraft_store::page::set_read_only(&s.md_page, true).expect("lock page");
+    let mut h = sized_harness(app.with_gridcraft(None), LIGHT, egui::vec2(2000.0, 900.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    assert!(h.get_by_label("Spreadsheet").accesskit_node().is_disabled());
 }
 
 /// A table handed to a spreadsheet and read back again: what the spreadsheet holds is
@@ -14092,6 +14247,70 @@ fn numbered_code_shows_its_numbers_in_view_and_hides_them_in_edit() {
     assert!(file.contains("```123|rust"), "the page keeps saying so");
 }
 
+/// Issue #914: Ctrl+C on a desktop arrives as egui's Copy event, with no key press beside it
+/// (egui-winit turns the keys into the event). Words selected on a page are copied by it, on an
+/// HTML page and a Markdown one, and Ctrl+X cuts them once.
+#[test]
+fn ctrl_c_from_a_real_keyboard_copies_selected_html() {
+    check_desktop_clipboard_events("html");
+}
+
+#[test]
+fn ctrl_c_from_a_real_keyboard_copies_selected_markdown() {
+    check_desktop_clipboard_events("md");
+}
+
+fn check_desktop_clipboard_events(format: &str) {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app(&format!("ui-copy-event-{format}"));
+    let app = app.with_clipboard(Box::new(board.clone()));
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let section = s.md_page.parent().expect("the section").to_string_lossy().into_owned();
+    let made = ask(
+        &mut h,
+        "engine.execute",
+        json!({"command": "node.create", "params": {"parent": section, "kind": "page", "title": "Copy", "format": format}}),
+    )
+    .expect("a page");
+    let dir = made.as_str().expect("its path").to_string();
+    ask(&mut h, "ui.open", json!({"path": dir})).expect("open it");
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "copy these words"})).expect("type");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Home", "shift": true})).expect("select them");
+    settle(&mut h);
+    // The new page's first line may already hold words (a date); the selection is the line.
+    let line = look_at(&mut h).pointer("/page/caret/text").and_then(Value::as_str).unwrap_or_default().to_string();
+    assert!(line.ends_with("copy these words"), "{format}: typed: {line:?}");
+    ask(&mut h, "ui.copy", json!({})).expect("Ctrl+C");
+    for _ in 0..6 {
+        pump(&mut h);
+        forward_copies(&mut h, &board);
+    }
+    assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: Ctrl+C copies the selection");
+
+    board.clone().set_text("clipboard sentinel").expect("seed clipboard");
+    ask(&mut h, "ui.cut", json!({})).expect("Ctrl+X");
+    for _ in 0..6 {
+        pump(&mut h);
+        forward_copies(&mut h, &board);
+    }
+    settle(&mut h);
+    let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert_eq!(caret["text"], "", "{format}: Ctrl+X takes the words out, once: {caret}");
+    assert_eq!(board.clone().text().unwrap_or_default(), line, "{format}: and they are on the clipboard");
+    ask(&mut h, "ui.undo", json!({})).expect("undo Cut");
+    settle(&mut h);
+    assert!(h.state().body().unwrap_or_default().contains("copy these words"), "{format}: Undo restores the cut");
+    ask(&mut h, "ui.redo", json!({})).expect("redo Cut");
+    settle(&mut h);
+    assert!(!h.state().body().unwrap_or_default().contains("copy these words"), "{format}: Redo removes the selection again");
+}
+
 /// Issue #898: a code block has a row with its language and a Copy button, the same in view and
 /// while it is written in, and the button copies the code alone.
 #[test]
@@ -15506,6 +15725,135 @@ fn a_pen_on_the_page_picks_up_the_last_pen_and_typing_puts_it_down() {
     // text; the Z goes there.
     assert!(after.contains("CommonMark + GFM.Z"), "where the caret was before the pen: {after}");
 }
+/// The eraser end of a pen erases, as in OneNote: whatever the ribbon has in hand, the pen turned
+/// over rubs out with the eraser last chosen, and the ribbon keeps its tool, so the tip draws
+/// again when the pen is turned back. With the caret as the pointer it erases too, and picks up
+/// no pen. The window layer marks the eraser's touches with a bit in their id
+/// (`vendor/winit/NOTECRAFT.md`).
+#[test]
+fn the_eraser_end_of_a_pen_erases_and_leaves_the_tool_in_hand() {
+    let (_t, mut app, s) = sample_app("ui-eraser-end");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 1000.0));
+    settle(&mut h);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| {
+        let v = ask(h, "ui.inspect", json!({})).expect("inspect");
+        (
+            v.pointer("/ink/pointer").and_then(Value::as_str).unwrap_or_default().to_string(),
+            v.pointer("/ink/strokes").and_then(Value::as_u64).unwrap_or(0),
+        )
+    };
+    let header_row = h.query_all_by_label_contains("Add emoji to block").next().expect("the header of the box's top block").rect();
+    let at = egui::pos2(header_row.center().x + 60.0, header_row.top() + 2.0);
+    let stroke = |h: &mut Harness<'_, NoteCraftApp>, id: u64| {
+        let contact = |phase, pos| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(id), phase, pos, force: Some(0.6) };
+        h.input_mut().events.push(contact(egui::TouchPhase::Start, at));
+        h.input_mut().events.push(egui::Event::PointerMoved(at));
+        h.input_mut().events.push(egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.step();
+        for n in 1..=3 {
+            let to = at + egui::vec2(25.0 * n as f32, 6.0 * n as f32);
+            h.input_mut().events.push(contact(egui::TouchPhase::Move, to));
+            h.input_mut().events.push(egui::Event::PointerMoved(to));
+            h.step();
+        }
+        let to = at + egui::vec2(75.0, 18.0);
+        h.input_mut().events.push(contact(egui::TouchPhase::End, to));
+        h.input_mut().events.push(egui::Event::PointerButton {
+            pos: to,
+            button: egui::PointerButton::Primary,
+            pressed: false,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.step();
+        settle(h);
+    };
+    let tip = (1 << 40) + 3;
+    let eraser = tip | notecraft_ui_egui::stylus::ERASER_TOUCH_BIT;
+
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    stroke(&mut h, tip);
+    assert_eq!(ink(&mut h), ("draw".to_string(), 1), "the tip draws");
+
+    stroke(&mut h, eraser);
+    assert_eq!(ink(&mut h), ("draw".to_string(), 0), "the eraser end rubs the stroke out and the pen stays in hand");
+
+    stroke(&mut h, tip);
+    assert_eq!(ink(&mut h), ("draw".to_string(), 1), "turned back, the tip draws again");
+
+    // With the caret as the pointer the eraser end erases as well, and picks up no pen.
+    h.get_by_label("Type").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h).0, "write");
+    stroke(&mut h, eraser);
+    assert_eq!(ink(&mut h), ("write".to_string(), 0), "the eraser end erased and left the caret as the pointer");
+}
+
+/// The eraser end rubs with the eraser chosen in the eraser's menu, not always the Stroke Eraser:
+/// a Medium Eraser cuts a stroke in two and leaves the pen in hand. With the Panning Hand in
+/// hand it erases too, and does not drag the page.
+#[test]
+fn the_eraser_end_uses_the_chosen_eraser_and_does_not_pan() {
+    let (_t, mut app, s) = sample_app("ui-eraser-end-medium");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen black").click();
+    h.run();
+    let body = h.state().page_rect().expect("the page");
+    let (x, y) = (body.min.x + 40.0, body.min.y + 160.0);
+    draw_across(&mut h, x, y);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["ink"].clone();
+    h.get_by_label("Eraser").click();
+    h.run();
+    h.get_by_label("Eraser options").click();
+    h.run();
+    h.get_by_label("Medium Eraser").click();
+    settle(&mut h);
+    h.get_by_label("Pen black").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["pointer"].as_str(), Some("draw"));
+    let rub = |h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, to: egui::Pos2| {
+        let id = (1 << 40) | notecraft_ui_egui::stylus::ERASER_TOUCH_BIT;
+        let contact = |phase, pos| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(id), phase, pos, force: Some(0.6) };
+        let button =
+            |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        h.input_mut().events.extend([contact(egui::TouchPhase::Start, from), egui::Event::PointerMoved(from), button(from, true)]);
+        h.step();
+        for n in 1..=4 {
+            let at = from + (to - from) * (n as f32 / 4.0);
+            h.input_mut().events.extend([contact(egui::TouchPhase::Move, at), egui::Event::PointerMoved(at)]);
+            h.step();
+        }
+        h.input_mut().events.extend([contact(egui::TouchPhase::End, to), button(to, false), egui::Event::PointerGone]);
+        h.step();
+        settle(h);
+    };
+    rub(&mut h, egui::pos2(x + 80.0, y), egui::pos2(x + 81.0, y));
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "the Medium Eraser cut it in two: {}", ink(&mut h));
+    assert_eq!(ink(&mut h)["pointer"].as_str(), Some("draw"), "the pen stays in hand");
+
+    // With the Panning Hand, the eraser end erases and the page stays where it is.
+    h.get_by_label("Panning Hand").click();
+    settle(&mut h);
+    let offset = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/canvas/viewOffset").cloned().expect("canvas view offset");
+    let pan = offset(&mut h);
+    // Upward: a hand dragging that way would scroll the page down, which nothing clamps.
+    rub(&mut h, egui::pos2(x + 30.0, y + 20.0), egui::pos2(x + 30.0, y - 20.0));
+    assert_eq!(offset(&mut h), pan, "the eraser end did not drag the page");
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(3), "it cut the first piece again: {}", ink(&mut h));
+}
+
 /// The other half of the automatic switching: a pen the pen picked up is put down again by a
 /// click or a tap on the page with the trackpad, which puts the caret where it landed. A pen
 /// chosen by hand stays in hand, so a mouse or a trackpad can still draw. File > Options turns

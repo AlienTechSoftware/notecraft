@@ -558,6 +558,8 @@
 @id	ui.green_2	зелёный
 @id	ui.grey	серый
 @id	ui.gridcraft_is_not_installed	GridCraft не установлен
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft не установлен: вместо этого добавляет на страницу таблицу
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft не установлен, поэтому вместо этого добавлена таблица. Таблица > Преобразовать в GridCraft передаст её, когда GridCraft будет установлен.
 @id	ui.help	Помощь
 @id	ui.hide	Скрыть
 @id	ui.hide_everything_but_the_page	Скрыть всё, кроме страницы
@@ -1889,7 +1891,6 @@
 @id	ui.insert_space_how	Перетащите вниз в том месте, где нужно больше места, или вверх, чтобы убрать место. Esc отключает инструмент.
 @id	ui.pen_keys_typing	Ввод текста (Alt+0)
 @id	ui.pen_keys_picked	Перо {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	Таблица: GridCraft не установлен
 @id	ui.redo_stroke	Вернуть\nштрих
 @id	ui.put_back_the_stroke_undo_stroke_took_back	Вернуть штрих, удалённый командой «Отменить штрих»
 @id	ui.version_and_updates	Версия и обновления

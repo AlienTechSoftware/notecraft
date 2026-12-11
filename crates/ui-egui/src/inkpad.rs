@@ -170,6 +170,8 @@ pub struct Pad {
     loop_now: Vec<(f32, f32)>,
     /// Where a shape's drag began, which is one of the two corners it is drawn between.
     shape_from: Option<(f32, f32)>,
+    /// Distance between the drag endpoints in page points, independent of the generated dabs.
+    shape_spread: f32,
     /// Where the pointer was when a move or a stretch began, and the box as it was then.
     grabbed: Option<(egui::Pos2, (f32, f32, f32, f32), Grab)>,
     /// How far held ink was moved by hand in the ordinary pointer since the window last asked,
@@ -256,6 +258,7 @@ impl Pad {
             held: Vec::new(),
             loop_now: Vec::new(),
             shape_from: None,
+            shape_spread: 0.0,
             grabbed: None,
             shift: (0.0, 0.0),
             minimum_box_shift: None,
@@ -965,6 +968,9 @@ fn finish_held_drag(pad: &mut Pad) -> bool {
 
 /// How near a corner of the box the pointer has to be to take hold of it.
 const HANDLE: f32 = 9.0;
+/// A Shapes-tool drag smaller than this, in page points, is a click: it picks up the ink under it
+/// rather than laying down a shape too small to see (issue #867).
+const SHAPE_CLICK: f32 = 3.0;
 
 /// Draws a page's ink over the page, and takes what the pen does to it. `body` is the
 /// rectangle the page's words were drawn in; the ink is kept in that rectangle's own
@@ -1263,6 +1269,7 @@ pub fn show(
             if down {
                 if let Some((x, y)) = at {
                     let from = *pad.shape_from.get_or_insert((x, y));
+                    pad.shape_spread = (x - from.0).abs().max((y - from.1).abs());
                     let dabs = notecraft_ink::shapes::trace(shape, from, (x, y), 0.6);
                     let mut stroke = Stroke::with_gain(pen.tool, pen.colour, pen.width, pen.gain);
                     for dab in dabs {
@@ -1272,9 +1279,23 @@ pub fn show(
                     ui.ctx().request_repaint();
                 }
             } else {
-                pad.shape_from = None;
+                let from = pad.shape_from.take();
+                let spread = std::mem::take(&mut pad.shape_spread);
                 if let Some(stroke) = pad.drawing_now.take() {
-                    changed = pad.drawing.add(stroke);
+                    // A click that drags out no shape picks up the ink under it instead, so a
+                    // shape just drawn can be selected and restyled without changing tools; a
+                    // click on bare page leaves no dot behind (issue #867).
+                    if spread < SHAPE_CLICK {
+                        crate::containers::let_go_of_selection(ui.ctx());
+                        if let Some(i) = from.and_then(|(x, y)| pick::at(&pad.drawing, x, y, 4.0)) {
+                            let (_, whole_ink) = notecraft_model::group::expand(&[], &pad.stroke_groups(), &[], &[i]);
+                            pad.held = whole_ink;
+                        } else {
+                            pad.held.clear();
+                        }
+                    } else {
+                        changed = pad.drawing.add(stroke);
+                    }
                 }
             }
         }
