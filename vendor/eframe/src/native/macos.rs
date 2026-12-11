@@ -213,6 +213,17 @@ pub(crate) fn apply_title_bar_request(
     ctx.data_mut(|data| data.remove::<bool>(id));
 }
 
+/// Show an inactive child after AccessKit is initialized, without taking keyboard focus.
+pub(crate) fn show_inactive(window: &winit::window::Window) -> Option<()> {
+    MainThreadMarker::new()?;
+    let handle = window.window_handle().ok()?;
+    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+        return None;
+    };
+    ns_view_from_handle(&handle)?.window()?.orderFront(None);
+    Some(())
+}
+
 fn ns_view_from_handle(handle: &AppKitWindowHandle) -> Option<&NSView> {
     let ns_view_ptr = handle.ns_view.as_ptr().cast::<NSView>();
 

@@ -1979,6 +1979,59 @@ enum Dialog {
     },
 }
 
+impl Dialog {
+    /// The dialog's name for the control channel: `ui.inspect`'s `dialog` and `ui.dialog.close`.
+    fn name(&self) -> &'static str {
+        match self {
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Self::Transcribe { .. } => "transcribe",
+            Self::Translate { .. } => "translate",
+            Self::SendTo { .. } => "send-to",
+            Self::FileOptions { .. } => "file-options",
+            Self::NewNotebook { .. } => "new-notebook",
+            Self::Add { .. } => "add",
+            Self::Rename { .. } => "rename",
+            Self::PageStamp { .. } => "page-stamp",
+            Self::MergeSection { .. } => "merge-section",
+            Self::MoveOrCopy { .. } => "move-or-copy",
+            Self::MoreColours { .. } => "more-colours",
+            Self::MorePageColours { .. } => "more-page-colours",
+            Self::Link { .. } => "link",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Self::OnlinePicture { .. } => "online-picture",
+            Self::OnlineVideo { .. } => "online-video",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Self::ScreenClipTool { .. } => "screen-clip-tool",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            Self::VideoTool { .. } => "video-tool",
+            Self::InsertTable { .. } => "insert-table",
+            Self::ParagraphSpacing { .. } => "paragraph-spacing",
+            Self::DeleteFile { .. } => "delete-file",
+            Self::Delete { .. } => "delete",
+            Self::DeleteNotebook { .. } => "delete-notebook",
+            Self::ClearTelemetry { .. } => "clear-telemetry",
+            Self::ResetPreferences { .. } => "reset-preferences",
+            Self::MeetingDetails { .. } => "meeting-details",
+            Self::FollowUp { .. } => "follow-up",
+            Self::FindByAuthor { .. } => "find-by-author",
+            Self::RecentEdits { .. } => "recent-edits",
+            Self::PageVersions { .. } => "page-versions",
+            Self::RecycleBin { .. } => "recycle-bin",
+            Self::PurgeRecycleItem { .. } => "purge-recycle-item",
+            Self::Symbols { .. } => "symbols",
+            Self::Notebooks { .. } => "notebooks",
+            Self::FirstUseWizard { .. } => "first-use-wizard",
+            Self::WelcomeNotebookUpdate { .. } => "welcome-notebook-update",
+            Self::Alert { .. } => "alert",
+            Self::Message { .. } => "message",
+            Self::Browse { .. } => "browse",
+            Self::MissingAttachmentIcon { .. } => "missing-attachment-icon",
+            Self::OpenAttachmentWarning { .. } => "open-attachment-warning",
+            Self::UnreferencedAttachment { .. } => "unreferenced-attachment",
+        }
+    }
+}
+
 struct ImportJob {
     rx: Receiver<ImportMessage>,
     keep_alive: Option<Sender<ImportMessage>>,
@@ -2355,6 +2408,9 @@ pub struct NoteCraftApp {
     /// The pen in hand was picked up by the pen touching the page, not chosen: a trackpad click
     /// on the page puts it down again. One chosen by hand stays, so a trackpad can draw too.
     pen_picked_by_pen: bool,
+    /// The eraser end of a pen came down on the page with the caret or Select as the pointer,
+    /// and is still down: the page erases with it (`claim_eraser_press`).
+    eraser_on_page: bool,
     /// Draw > Ink Replay is showing (issue #295). Its progress is the ink layer's.
     replaying: bool,
     /// View > Tabs layout: the sections as tabs over the page (issues #268, #33). Kept.
@@ -2712,6 +2768,7 @@ impl NoteCraftApp {
             auto_switch: session_auto_switch,
             update_check_off: session_update_check_off,
             pen_picked_by_pen: false,
+            eraser_on_page: false,
             replaying: false,
             tabs_layout: session_tabs_layout,
             pages_right: session_pages_right,
@@ -3274,6 +3331,25 @@ impl NoteCraftApp {
     /// Whether a start checks GitHub for a newer release: on unless Options turns it off.
     pub fn update_check_at_start(&self) -> bool {
         !self.update_check_off
+    }
+
+    /// Closes the open dialog without doing what it asks, as its close button or Cancel would,
+    /// and gives its name. The Welcome wizard is marked seen, as its × marks it, so it does not
+    /// come back on the next start.
+    fn close_dialog(&mut self) -> Result<Option<&'static str>, String> {
+        if matches!(self.dialog, Some(Dialog::FirstUseWizard { .. }))
+            && let Err(e) = self.session.settings.set("privacy_welcome_seen", "true")
+        {
+            let message = e.to_string();
+            self.complain(&message);
+            return Err(message);
+        }
+        let Some(dialog) = self.dialog.take() else { return Ok(None) };
+        if let Dialog::SendTo { print, .. } = &dialog {
+            crate::send_to::done_with(&print.file);
+            self.say(crate::i18n::format_message_id("ui.print_to_notecraft_cancelled", &[("title", &print.title)]));
+        }
+        Ok(Some(dialog.name()))
     }
 
     pub fn skip_first_use_wizard(&mut self) {
@@ -3887,6 +3963,28 @@ impl NoteCraftApp {
         // nothing else may come to wake the window.
         if let Some(at) = self.touch.wakes_at() {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64((at - time).max(0.0)));
+        }
+    }
+
+    /// The eraser end of a pen coming down on the page with the caret or Select as the pointer:
+    /// the page is drawn with the eraser while it is down (`stylus.rs`), but its press began
+    /// before the ink layer was there, and egui gave it to the words under it. Handed to the ink
+    /// layer, as a pen picking up a pen is (issue #9). Not on a menu or a folded ribbon over the
+    /// page: that touch is theirs.
+    fn claim_eraser_press(&mut self, ctx: &Context) {
+        if !self.stylus.sample().eraser {
+            self.eraser_on_page = false;
+        }
+        if !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick) || !self.editor.as_ref().is_some_and(|ed| ed.writable) {
+            return;
+        }
+        let page = self.page_view.or(self.page_rect);
+        let on_page = |at: egui::Pos2| {
+            page.is_some_and(|page| page.contains(at)) && ctx.layer_id_at(at).is_none_or(|layer| layer.order < egui::Order::Foreground)
+        };
+        if self.stylus.eraser_landed().is_some_and(on_page) {
+            self.eraser_on_page = true;
+            crate::inkpad::claim_press(ctx);
         }
     }
 
@@ -8873,6 +8971,7 @@ impl NoteCraftApp {
             table_align: self.caret_cells_align(),
             table_shade: self.caret_cells_shade(),
             gridcraft: self.gridcraft.is_some(),
+            table_insertion_available: self.editor.as_ref().is_some_and(|ed| ed.writable && !ed.locked),
             page_colour: self.editor.as_ref().and_then(|e| e.colour),
             rule_colour: self.editor.as_ref().and_then(|e| e.rule_colour),
             paper_size: self.editor.as_ref().and_then(|e| e.paper_size),
@@ -9299,6 +9398,18 @@ impl NoteCraftApp {
                     self.ribbon_peek = !(self.ribbon_peek && self.ribbon_tab == name);
                 }
                 self.ribbon_tab = name;
+            }
+            ribbon::Act::TabDoubleClicked(name) => {
+                // Folded, the first click showed the tab over the page; the second puts the
+                // ribbon back open on it. Open, the first click picked the tab; the second folds
+                // the ribbon to its names (issue #921).
+                self.ribbon_tab = name;
+                // Full Page and compact layout force folding regardless of the user's setting.
+                if self.compact || self.full_page_folds_ribbon() {
+                    self.ribbon_peek = true;
+                } else {
+                    self.toggle_ribbon();
+                }
             }
             ribbon::Act::ToggleRibbon => self.toggle_ribbon(),
             ribbon::Act::SetRibbonCollapsed(collapsed) => self.set_ribbon_collapsed(collapsed),
@@ -9930,6 +10041,13 @@ impl NoteCraftApp {
                 if let Some(slot) = self.rack.get_mut(i) {
                     *slot = nib;
                     self.nib = i;
+                    // With ink picked up, a new colour or thickness goes onto that ink, as choosing a
+                    // pen does (issue #664): a shape just selected can be recoloured (issue #867).
+                    if self.pad.as_ref().is_some_and(|pad| pad.holding() > 0) {
+                        self.remember_rack();
+                        self.restyle_held_ink();
+                        return;
+                    }
                     self.pointer = ribbon::Pointer::Draw;
                     self.pen_picked_by_pen = false;
                 }
@@ -10702,6 +10820,9 @@ impl NoteCraftApp {
     /// Gives the ink picked up the chosen pen's kind, colour and thickness (issue #664), and writes
     /// the drawing.
     fn restyle_held_ink(&mut self) {
+        if self.editor.as_ref().is_none_or(|ed| !ed.writable || ed.locked) || self.show_source || self.page_conflict {
+            return;
+        }
         self.take_ink_save(true);
         let Some(nib) = self.rack.get(self.nib).copied() else { return };
         let Some(pad) = self.pad.as_mut().filter(|pad| pad.holding() > 0) else { return };
@@ -11334,8 +11455,12 @@ impl NoteCraftApp {
     fn new_gridcraft(&mut self) {
         let Some(exe) = self.gridcraft.clone() else {
             // Without GridCraft, a table on the page in its place (issue #916).
-            if self.editor.as_ref().is_some_and(|ed| ed.writable) {
+            if let Some(ed) = self.editor.as_mut().filter(|ed| ed.writable && !ed.locked) {
+                Self::remember_step(ed);
                 self.insert_table(3, 3);
+                if let Some(ed) = self.editor.as_mut() {
+                    Self::remember_edit(ed);
+                }
                 self.say(crate::tl_id!("ui.gridcraft_is_not_installed_a_table_was_added_instead"));
             } else {
                 self.say(crate::tl_id!("ui.gridcraft_is_not_installed"));
@@ -12297,6 +12422,8 @@ impl NoteCraftApp {
             && let Some(nib) = self.rack.get(i).copied()
         {
             self.edit_rack(ribbon::RackEdit::Set(i, notecraft_ink::rack::Nib::new(nib.tool, colour, nib.tenths)));
+            self.pointer = ribbon::Pointer::Draw;
+            self.pen_picked_by_pen = false;
             self.say(crate::i18n::format_message_id("ui.the_pen_takes_colour", &[("colour", &colour.hex())]));
             return;
         }
@@ -13077,7 +13204,8 @@ impl NoteCraftApp {
         });
         let (copy_event, cut_event) =
             ctx.input(|i| (i.events.iter().any(|e| matches!(e, egui::Event::Copy)), i.events.iter().any(|e| matches!(e, egui::Event::Cut))));
-        if (copy || cut || copy_event || cut_event) && self.page_words_selected(ctx) {
+        let handled_page_clipboard = (copy || cut || copy_event || cut_event) && self.page_words_selected(ctx);
+        if handled_page_clipboard {
             ctx.input_mut(|i| {
                 i.events.retain(|e| {
                     !matches!(e, egui::Event::Copy | egui::Event::Cut)
@@ -13109,10 +13237,10 @@ impl NoteCraftApp {
             return;
         }
         let ours = self.words_are_ours();
-        if copy && ours {
+        if copy && ours && !handled_page_clipboard {
             self.clipboard("copy");
         }
-        if cut && ours {
+        if cut && ours && !handled_page_clipboard {
             self.clipboard("cut");
         }
         // A screenshot has no text for egui's text widget to consume. Route every Ctrl+V
@@ -13332,6 +13460,7 @@ impl NoteCraftApp {
 
     fn clipboard(&mut self, which: &str) {
         let Some(ed) = self.editor.as_mut() else { return };
+        let cut = which == "cut" && ed.writable && !ed.locked;
         // A selection that runs across blocks is not any one block's, so it is taken from
         // the blocks themselves. Cut takes the words out and joins what is left.
         if let Some(open) = ed.across.filter(|a| !a.inside_one_block()) {
@@ -13343,7 +13472,7 @@ impl NoteCraftApp {
             let Some(copied) = pageedit::copied_span(&ed.blocks, open) else { return };
             self.pending_copy = Some(notecraft_formats::render::blocks_to_text(&copied));
             self.pending_copy_html = Some(notecraft_formats::render::blocks_to_html(&copied));
-            if which == "cut" {
+            if cut {
                 // The page before the cut is a step of its own, widths and justification with
                 // it, so Undo puts them back with the paragraphs.
                 Self::remember_step(ed);
@@ -13359,10 +13488,10 @@ impl NoteCraftApp {
                 Self::remember_edit(ed);
                 self.save_block_marks(marks);
             }
-            self.say(if which == crate::tl_id!("ui.cut_2") { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
+            self.say(if cut { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
             return;
         }
-        let Some(caret) = ed.caret.as_mut() else {
+        let Some(caret) = ed.caret.as_ref() else {
             self.status = crate::tl_id!("ui.click_in_the_page_first").into();
             self.status_is_error = false;
             return;
@@ -13377,7 +13506,9 @@ impl NoteCraftApp {
         let Some(copied) = ed.blocks.get(caret.block).and_then(|block| caret.copied_blocks(block)) else { return };
         self.pending_copy = Some(notecraft_formats::render::blocks_to_text(&copied));
         self.pending_copy_html = Some(notecraft_formats::render::blocks_to_html(&copied));
-        if which == "cut" {
+        if cut {
+            Self::remember_step(ed);
+            let Some(caret) = ed.caret.as_mut() else { return };
             let (text, at) = pageedit::insert_at_caret(&caret.text, caret.selection, "");
             caret.text = text;
             caret.selection = (at, at);
@@ -13388,8 +13519,9 @@ impl NoteCraftApp {
             }
             ed.rebuild_body();
             Self::mark_dirty_from_blocks(ed);
+            Self::remember_edit(ed);
         }
-        self.say(if which == crate::tl_id!("ui.cut_2") { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
+        self.say(if cut { crate::tl_id!("ui.cut") } else { crate::tl_id!("ui.copied") });
     }
 
     /// More or less indent on the list item the caret is in, or on every list item a selection
@@ -15814,7 +15946,8 @@ impl NoteCraftApp {
         if self.editor.is_some() && !self.show_source {
             // Draw > Panning Hand: the main button drags the page as the middle one always does
             // (issue #270), but not from the scroll bar, which keeps its own drag.
-            let hand = self.pointer == ribbon::Pointer::Pan;
+            // Not while the eraser end of a pen is down: it erases, and the page stays under it.
+            let hand = self.pointer == ribbon::Pointer::Pan && !self.stylus.sample().eraser;
             let bar = self.page_scroll_strip;
             let view_height = page_input_rect.map_or(600.0, |r| r.height());
             let line = ui.ctx().options(|o| o.input_options.line_scroll_speed);
@@ -15997,7 +16130,15 @@ impl NoteCraftApp {
         let mut follow: Option<String> = None;
         // The drawing on this page is lent to the block that holds it, and written back
         // once the page's borrow is over.
-        let (pen, pressure) = (self.pen(), self.stylus.sample().pressure);
+        let (mut pen, pressure) = (self.pen(), self.stylus.sample().pressure);
+        // The eraser end of a pen erases while it is down, whatever is in hand, as in OneNote;
+        // the ribbon keeps its tool for when the pen is turned back.
+        // With the caret or Select as the pointer, only an eraser that came down on the page: one
+        // on the ribbon must leave the page as it is.
+        let words = matches!(pen.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick);
+        if self.stylus.sample().eraser && (!words || self.eraser_on_page) {
+            pen.pointer = ribbon::Pointer::Erase;
+        }
         let mut pad = self.pad.take();
         let mut ink_changed = false;
         // What Automatic Shapes made of a stroke this frame, to say after the save (#294).
@@ -19743,6 +19884,10 @@ impl NoteCraftApp {
             }
             "ui.inspect" => Ok(self.inspect(ctx)),
             "ui.window.reload" => Ok(json!({"reloaded": self.reload_conflicted_page()})),
+            // Closes the open dialog the way its own close button or Cancel does, so a script or an
+            // agent is not stuck behind one: the Welcome wizard shown on a first start, say. Closing
+            // the wizard skips setup and marks it seen, as its × does.
+            "ui.dialog.close" => self.close_dialog().map(|closed| json!({"closed": closed})),
             "ui.window.keep-copy" => self.keep_conflicted_copy().map(|p| json!({"path": path_str(&p)})),
             "ui.open" => {
                 self.open_path(text("path").ok_or("missing path")?);
@@ -20030,6 +20175,7 @@ impl NoteCraftApp {
             "ribbon": {"collapsed": self.ribbon_collapsed, "shown": !self.ribbon_folded() || self.ribbon_peek, "tab": self.ribbon_tab},
             // Whether a dialog is up over the window (Android's Back closes it first).
             "dialogOpen": self.dialog.is_some(),
+            "dialog": self.dialog.as_ref().map(Dialog::name),
             "theme": {"id": self.theme().id(), "modePref": self.mode_pref.id(), "accent": self.accent.id()},
             // How a page is laid out (File > Options).
             "pagePrefs": {
@@ -20521,6 +20667,7 @@ impl NoteCraftApp {
         self.onenote_keys(ctx);
         self.replay_typing(ctx);
         self.switch_by_device(ctx);
+        self.claim_eraser_press(ctx);
         self.pen_keys(ctx);
         self.direction_keys(ctx);
         self.hierarchy_keys(ctx);
@@ -22501,6 +22648,24 @@ mod keep_boxes_tests {
         }
     }
 
+    #[test]
+    fn ribbon_double_click_preserves_a_forced_fold_and_shows_the_tab() {
+        let (_t, _page, mut h) = two_boxes(false, "ribbon-forced-double-click");
+        let app = h.state_mut();
+        for (compact, full_page) in [(true, false), (false, true)] {
+            app.compact = compact;
+            app.full_page = full_page;
+            for collapsed in [false, true] {
+                app.set_ribbon_collapsed(collapsed);
+                app.ribbon_act(ribbon::Act::Tab("Home".to_string()));
+                app.ribbon_act(ribbon::Act::TabDoubleClicked("Insert".to_string()));
+                assert_eq!(app.ribbon_tab, "Insert");
+                assert_eq!(app.ribbon_collapsed, collapsed);
+                assert!(app.ribbon_folded() && app.ribbon_peek);
+            }
+        }
+    }
+
     /// Review of #599: Alt+Y on a folded ribbon opens the tab as an overlay and keeps the fold.
     #[test]
     fn alt_and_a_letter_on_a_folded_ribbon_opens_the_tab_over_the_page() {
@@ -23261,6 +23426,32 @@ mod literal_formatting_tests {
             assert_eq!(app.pending_copy.as_deref(), Some(text));
             assert_eq!(pageedit::block_text(&app.editor.as_ref().expect("editor").blocks[0]), "");
         }
+    }
+
+    #[test]
+    fn cut_on_a_locked_page_copies_without_editing() {
+        let original = vec![
+            Block::Paragraph(vec![Span { text: "left".into(), ..Default::default() }], Vec::new()),
+            Block::Paragraph(vec![Span { text: "right".into(), ..Default::default() }], Vec::new()),
+        ];
+        let (_temp, mut app, _path) = opened_literal_page(&original, notecraft_model::PageFormat::Html);
+        let ed = app.editor.as_mut().expect("editor");
+        ed.writable = false;
+        ed.locked = true;
+        ed.caret = Some(pageedit::Caret { selection: (0, 4), text: "left".into(), ..Default::default() });
+
+        app.clipboard("cut");
+        assert_eq!(app.pending_copy.as_deref(), Some("left"));
+        let ed = app.editor.as_mut().expect("editor");
+        assert_eq!(ed.blocks, original);
+        assert!(ed.dirty_since.is_none());
+
+        ed.across = Some(pageedit::Across { from: (0, 0), to: (1, 5) });
+        app.clipboard("cut");
+        assert_eq!(app.pending_copy.as_deref(), Some("left\nright"));
+        let ed = app.editor.as_ref().expect("editor");
+        assert_eq!(ed.blocks, original);
+        assert!(ed.dirty_since.is_none());
     }
 
     #[test]

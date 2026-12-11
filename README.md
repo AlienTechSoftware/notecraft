@@ -28,7 +28,7 @@
   <a href="docs/coverage.json"><img alt="Line coverage on Windows, from docs/coverage.json" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FAlienTechSoftware%2Fnotecraft%2Fmain%2Fdocs%2Fcoverage.json&query=%24.badges.windows&label=coverage%20%C2%B7%20windows&color=2f9e44&style=flat-square&cb=2"></a>
   <a href="docs/coverage.json"><img alt="Line coverage on Linux, from docs/coverage.json" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FAlienTechSoftware%2Fnotecraft%2Fmain%2Fdocs%2Fcoverage.json&query=%24.badges.linux&label=coverage%20%C2%B7%20linux&color=2f9e44&style=flat-square&cb=2"></a>
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-2b47b5?style=flat-square&logo=rust&logoColor=white">
-  <img alt="Runs on Windows and Linux" src="https://img.shields.io/badge/runs%20on-Windows%20%26%20Linux-3b5bdb?style=flat-square">
+  <img alt="Runs on Windows, macOS, Linux, FreeBSD and Android" src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux%20%C2%B7%20FreeBSD%20%C2%B7%20Android-3b5bdb?style=flat-square">
   <img alt="Licensed MIT or Apache-2.0, at your option" src="https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-3b5bdb?style=flat-square">
   <img alt="Drivable from a command line, a control channel and an MCP server" src="https://img.shields.io/badge/agents-CLI%20%C2%B7%20control%20channel%20%C2%B7%20MCP-3b5bdb?style=flat-square">
 </p>
@@ -77,6 +77,9 @@ Every picture below is NoteCraft itself, drawn off screen by its own test harnes
 <tr>
 <td width="50%" valign="top"><img src="docs/images/file-screen.png" alt="The File screen listing two notebooks with their coloured covers, the folder each one lives in, an Open folder button and a note that online notebooks are not built" width="100%"><p align="center"><sub><b>File.</b> Your notebooks and where they live on disk. Anything not built says so instead of hiding.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/html-page.png" alt="An HTML page shown as it reads: a heading, bold and italic text, a link, a bulleted list, a to-do line, a table, a quote, an inline equation and a Mermaid diagram drawn as connected boxes. The navigation shows nested sub-pages." width="100%"><p align="center"><sub><b>Both formats.</b> A page is HTML or CommonMark; the same editor, the same look, the file stays in its own format.</sub></p></td>
+</tr>
+<tr>
+<td colspan="2" valign="top"><img src="docs/images/ribbon-insert.png" alt="The Insert tab of the ribbon with groups for Insert Space, Tables, Files, Images, Media, Links, Recording, Time Stamp, Pages and Symbols" width="100%"><p align="center"><sub><b>Insert.</b> Tables and spreadsheets, files and printouts, pictures and screen clippings, recordings, date stamps, page templates, equations and symbols.</sub></p></td>
 </tr>
 <tr>
 <td colspan="2" valign="top"><img src="docs/images/page-source.png" alt="The page source view: a list of the page's files on the left, index.md and assets/koala.png, and on the right the whole page file as text, its head with the id, title, order and dates above its Markdown body" width="100%"><p align="center"><sub><b>Inside a page.</b> The files a page owns, and what is in each: the whole page file, head and body, to read and to edit.</sub></p></td>
@@ -128,10 +131,15 @@ Every picture below is NoteCraft itself, drawn off screen by its own test harnes
 | **Colours** | Nine colours for notebooks, section groups and sections, saved in the folder |
 | **Themes** | 12 themes, light and dark in six accents, with contrast guaranteed by a test; a sun or moon switcher |
 | **Finding things** | Search across every page of every notebook, with snippets |
-| **Ribbon** | Home, Insert and View, with a Source tab that appears with the page source view; a File screen for whole notebooks |
+| **Ribbon** | Home, Insert, Draw, History, Review and View, with Table and Source tabs that appear when they apply; a File screen for whole notebooks. Ctrl+F1 or a double-click on a tab folds it to its tab names |
+| **Drawing** | Pens, fountain pens, pencils and highlighters with pressure, erasers, Select and Lasso Select to move, stretch, turn and restyle ink, ten regular shapes, a ruler, Automatic Shapes, and Ink to Text and Ink to Shape |
+| **Review and History** | Spelling and a thesaurus, password-protected sections, page versions, recent edits, find by author and a recycle bin for pages and sections |
+| **Recording** | Audio and video recordings on the page, and local dictation that never leaves the computer |
+| **Windows** | A second note window (Ctrl+M) and Quick Notes (Ctrl+Shift+M), each with its own navigation, and each exposed to accessibility tools such as Windows UI Automation |
+| **Languages** | The interface in 22 languages, including Arabic, Hebrew, Persian and Urdu written right to left; the Welcome notebook in 16 |
 | **Safety** | Autosave through a temporary file and a rename; a checker for the folder rules; every command tested against junk parameters |
-| **Agents** | An MCP server on stdin and stdout: the tree, search, reading and writing pages, making notebooks, running any command; with the window open it can also see what you see |
-| **Import** | `notecraft-cli import onenote` turns a folder of `.one` section files, the ones the Office note taking app writes on Windows, into notebooks, sections, pages and sub-pages in either page format, with pictures, attachments, handwriting and drawings. Password protected sections are not read yet |
+| **Agents** | An MCP server on stdin and stdout: the tree, search, reading and writing pages, making notebooks, running any command; with the window open it can also see what you see, take a screenshot and close a dialog such as the first-start Welcome wizard |
+| **Import** | Import notebook folder and Import file in the window, or `notecraft-cli import onenote`, turns `.one` section files and `.onepkg` packages, the ones the Office note taking app writes, into notebooks, sections, pages and sub-pages in either page format, with pictures, attachments, handwriting, drawings and tags. Password protected sections are not read yet |
 
 The honest picture is in [docs/feature-parity.md](docs/feature-parity.md) (feature by feature
 against the app most people are moving from) and [docs/gaps.md](docs/gaps.md) (what is missing
@@ -207,7 +215,8 @@ notecraft --control 0        # prints nothing; the port and key are in control-k
 ```
 
 It speaks JSON lines: `engine.execute`, `ui.open`, `ui.caret`, `ui.click`, `ui.key`, `ui.text`,
-`ui.theme`, `ui.screenshot`, `ui.inspect`. See [docs/control-protocol.md](docs/control-protocol.md)
+`ui.theme`, `ui.screenshot`, `ui.inspect`, `ui.dialog.close`. A window started with a new
+settings file opens on the Welcome wizard; `ui.dialog.close` closes it before a script goes on. See [docs/control-protocol.md](docs/control-protocol.md)
 and the command list in [docs/commands.md](docs/commands.md), which a test keeps in step with the
 code.
 
@@ -219,7 +228,8 @@ notecraft-cli mcp --connect 54321  # a running window, so it sees what you see
 ```
 
 Tools for the tree, search, reading and writing pages, making notebooks and nodes, checking a
-notebook, and running any command by id; resources for the tree, the commands and any page.
+notebook, and running any command by id, and with a window, inspecting it, closing its dialog and
+taking a screenshot; resources for the tree, the commands and any page.
 Deleting is not a tool of its own. It is stdio only: no network, no account, nothing uploaded.
 See [docs/mcp.md](docs/mcp.md).
 
@@ -231,13 +241,24 @@ layers, and that nothing below the UI layer knows about egui.
 | Layer | Crate | Job |
 |---|---|---|
 | L0 | `notecraft-model` | Node kinds, page formats, tags, name rules, ids, time |
+| L0 | `craft-update` | Release checking and self-updating, shared with the other Craft apps |
 | L1 | `notecraft-formats` | HTML and CommonMark: front matter, parsing into blocks, writing blocks back |
 | L1 | `notecraft-math` | TeX maths typeset into drawing items (RaTeX, with a small engine of its own as the fallback) |
+| L1 | `notecraft-diagram` | Mermaid source found in a page, drawn as a picture |
+| L1 | `notecraft-ink` | Pen strokes, their shape on the page, and the SVG they are stored in |
+| L1 | `notecraft-text` | parley for the runs of a line, their order and direction |
+| L1 | `notecraft-search` | A tokenizer and a BM25 index for search |
+| L1 | `notecraft-proofing` | Spelling and the thesaurus |
+| L1 | `notecraft-ocr` | Printed text read from pictures |
 | L1 | `notecraft-onenote` | Reads `.one` section files: the revision store and its objects |
+| L1 | `notecraft-input-language` | The active keyboard language, for the direction at the caret |
+| L1, L3 | `craft-voice-core`, `craft-voice-runtime` | Local dictation: sessions, capture and transcription |
 | L2 | `notecraft-store` | Notebooks as folders: the tree, pages, attachments, settings, search, the checker |
+| L3 | `notecraft-import` | A folder of `.one` files turned into a notebook tree |
 | L4 | `notecraft-engine` | The session and the command registry |
+| L5 | `notecraft-mcp` | The command registry as an MCP server |
 | L6 | `notecraft-ui-egui` | The window: tree, ribbon, the page and how it is written on, themes |
-| apps | `notecraft`, `notecraft-cli` | The desktop window and the command line |
+| apps | `notecraft`, `notecraft-cli`, `notecraft-setup`, `notecraft-web`, `notecraft-android` | The desktop window, the command line, the first-run setup helper, the browser demo and the Android app |
 | tools | `xtask` | `cargo xtask ci` and friends |
 
 More in [docs/architecture.md](docs/architecture.md). Guides for using it are in
@@ -251,7 +272,7 @@ notes in with the importer.
 cargo xtask ci     # fmt, clippy -D warnings, every test, layers, assets, links, text style
 ```
 
-292 tests. The interesting ones:
+About 2,950 tests. The interesting ones:
 
 - **Paired pixel tests.** Every icon is drawn by the app and by an independent reference in the
   same run and compared pixel for pixel, with negative controls that must fail. No golden images
@@ -278,18 +299,23 @@ the earlier versions and their notes. `<ver>` in a file name is the version numb
 | Build | Installer | Portable |
 |---|---|---|
 | Windows x64 (64-bit Intel and AMD) | `notecraft-<ver>-windows-x64.msi` | `notecraft-<ver>-windows-x64-portable.zip` |
-| Linux x64 and ARM64 (glibc 2.35 or later: Ubuntu 22.04, Debian 12, Raspberry Pi OS Bookworm or newer) | - | `notecraft-<ver>-linux-x86_64.tar.gz`, `notecraft-<ver>-linux-aarch64.tar.gz` |
+| macOS (Apple Silicon and Intel) | `NoteCraft-<ver>-macos-aarch64.dmg`, `NoteCraft-<ver>-macos-x86_64.dmg` | `NoteCraft-cli-<ver>-macos-aarch64.zip`, `NoteCraft-cli-<ver>-macos-x86_64.zip` (command line) |
+| Linux x64 and ARM64 (glibc 2.35 or later: Ubuntu 22.04, Debian 12, Raspberry Pi OS Bookworm or newer) | `.deb`, `.rpm`, `.pkg.tar.zst`, `.flatpak`, `.AppImage` | `notecraft-<ver>-linux-x86_64.tar.gz`, `notecraft-<ver>-linux-aarch64.tar.gz` |
 | FreeBSD x86_64 (FreeBSD 15.1 or later, 64-bit Intel and AMD) | - | `notecraft-<ver>-freebsd-x86_64.tar.gz` |
 | Android (64-bit ARM, Android 8 or later) | `notecraft-<ver>-android-arm64.apk` | - |
 
 ![Tested on FreeBSD, NoteCraft 0.0.25](docs/images/freebsd-0.0.25.png)
 *Tested on FreeBSD, NoteCraft 0.0.25*
 
-Windows x64, Linux x64, and FreeBSD x86_64 builds are available. For macOS, see the
-[Quick start](#quick-start) to build from source.
+The browser demo is `notecraft-web-<ver>.zip`, the same build [notecraft.cloud](https://notecraft.cloud/) runs.
 
-**The builds are not code-signed yet.** Windows SmartScreen may show "Windows protected your PC".
-Choose More info, then Run anyway. Check the download against `SHA256SUMS.txt`, and for a release
+**The desktop builds are not code-signed yet.** Windows SmartScreen may show "Windows protected
+your PC": choose More info, then Run anyway. Smart App Control, where it is on, blocks the app
+outright (issue #905). macOS may say the app is from an unidentified developer: right-click it and
+choose Open. With the project's Android release key, updates install in place. If that key is unavailable,
+a nightly uses a throwaway key and cannot update an APK signed by a different key. Back up your
+notebooks before uninstalling. When release checksum signing is configured, `SHA256SUMS.txt.asc`
+and `notecraft-linux-signing.public.asc` are published with the checksums. Check the download against `SHA256SUMS.txt`, and for a release
 built on GitHub, against its build attestation:
 `gh attestation verify <file> --repo AlienTechSoftware/notecraft`.
 
@@ -313,7 +339,9 @@ tar -xzf notecraft-0.0.25-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/loc
 The FreeBSD 14.5 loader cannot start this build because it lacks the required `setgroups`
 symbol version.
 
-The Android APK is new and has not yet been checked on a phone; [android/README.md](android/README.md)
+The Android APK is new. Each release attempts an Android 15 emulator smoke check
+(`android/smoke.sh`). People also run it on phones and tablets, where the keyboard and the pen
+still have known problems (issues #727, #672 and #845); [android/README.md](android/README.md)
 says how it works and [docs/gaps.md](docs/gaps.md) what it cannot do yet. Allow installs from your
 browser or file manager to install it. Its notebooks live in the app's own storage, which Android
 removes with the app. On a phone the window shows the notebooks or the page, one at a time.
@@ -333,22 +361,25 @@ the version and write no file.
 
 ## Status and what is missing
 
-NoteCraft is **alpha**, version 0.0.9. It is not a ready product: it runs and it is tested, but
+NoteCraft is **alpha**, version 0.0.33. It is not a ready product: it runs and it is tested, but
 it is not finished, it has had little use, and a notebook you care about should have a backup. The
 folder format can still change before 0.1. The other Craft apps describe themselves the same way.
 What is missing:
 
-- Built and run on **Windows and Linux**. The code avoids OS features, but macOS is untested.
-- **Right-to-left text is half there.** Arabic and Hebrew draw, and a page, a line or a run
-  can be given a direction. A line that mixes the two directions is still drawn in one order,
-  and the window is not mirrored. Measured, not assumed; the stages are in the roadmap.
-- The caret belongs to egui, so **there is no selection across blocks**.
-- **Import** is command line only for now, and does not read tags or password protected sections.
+- Built for **Windows, macOS, Linux, FreeBSD and Android**, and used most on Windows and Linux.
+  macOS and Android get less testing, and none of the builds is signed with a trusted certificate.
+- **Right-to-left text is most of the way there.** Arabic, Hebrew, Persian and Urdu draw, the
+  interface reads in reading order, and a page, a line or a run can be given a direction. The
+  window is not mirrored, and mixed-direction lines still have limits. Measured, not assumed;
+  the stages are in the roadmap.
+- The caret belongs to egui. **A selection can span blocks**, but typing over it is not built yet.
+- **Import** does not read password protected sections or page dates, and a section with
+  pictures, files or ink loses its tags.
 - **Mermaid diagrams** are drawn in the page, and a click opens the source. They are drawn with a young renderer that is pinned to one version, and a very large one is refused.
 - The koala artwork was generated by the owner with a licensed Windows Copilot (the owner's
   statement); it is not covered by the licence below. See [ATTRIBUTION.md](ATTRIBUTION.md).
 
-**Versions.** The version on `main` is 0.0.9. A nightly release takes the next patch number each day it has new work, so check [Releases](https://github.com/AlienTechSoftware/notecraft/releases) for the newest build; any other change needs the owner's approval. NoteCraft follows the versioning of the Craft apps: `MAJOR.MINOR.PATCH`, still 0.x, tags like `v0.1.0`, and a hyphen such as `0.2.0-rc.1` for a pre-release. A minor release adds features, and a patch release only fixes bugs or rebuilds. We took this from the Craft apps' public tags and release guides, not from a written rule of theirs. Nightly releases are regular GitHub releases marked latest. See [docs/releasing.md](docs/releasing.md).
+**Versions.** The version on `main` is 0.0.33. A nightly release takes the next patch number each day it has new work, so check [Releases](https://github.com/AlienTechSoftware/notecraft/releases) for the newest build; any other change needs the owner's approval. NoteCraft follows the versioning of the Craft apps: `MAJOR.MINOR.PATCH`, still 0.x, tags like `v0.1.0`, and a hyphen such as `0.2.0-rc.1` for a pre-release. A minor release adds features, and a patch release only fixes bugs or rebuilds. We took this from the Craft apps' public tags and release guides, not from a written rule of theirs. Nightly releases are regular GitHub releases marked latest. See [docs/releasing.md](docs/releasing.md).
 
 [ROADMAP.md](ROADMAP.md) has the order of work; [docs/gaps.md](docs/gaps.md) is the full list.
 

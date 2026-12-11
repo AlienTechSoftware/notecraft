@@ -88,6 +88,8 @@ fn tab(ui: &mut Ui, label: &str, name: &str, group: bool, colour: egui::Color32,
     let chevron = if group { 14.0 } else { 0.0 };
     let width = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 26.0 + chevron;
     let height = if current { 28.0 } else { 25.0 };
+    // egui hit-tests the previous frame. Keep the drag target registered for every device
+    // and decide what the gesture does after receiving its actual input.
     let (rect, resp) = ui.allocate_exact_size(vec2(width.clamp(60.0, 240.0), 28.0), Sense::click_and_drag());
     let body = egui::Rect::from_min_max(egui::pos2(rect.min.x, rect.max.y - height), rect.max);
     let fill = if current { crate::theme::mix(t.editor, colour, 0.28) } else { crate::theme::mix(t.panel, colour, 0.16) };
@@ -126,6 +128,18 @@ fn tab(ui: &mut Ui, label: &str, name: &str, group: bool, colour: egui::Color32,
     let name = name.to_string();
     resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, true, current, name.clone()));
     resp.on_hover_text(label)
+}
+
+/// Route a captured tab drag to horizontal scrolling or to mouse/pen reordering.
+fn tab_drag_starts_reorder(ui: &Ui, resp: &egui::Response) -> bool {
+    if crate::ribbon::finger_in_hand(ui.ctx()) {
+        if resp.dragged_by(egui::PointerButton::Primary) {
+            ui.scroll_with_delta_animation(vec2(resp.drag_delta().x, 0.0), egui::style::ScrollAnimation::none());
+        }
+        false
+    } else {
+        resp.drag_started()
+    }
 }
 
 /// Draws the row of tabs. `here` is the open page's section. `all` is every tab of the notebook,
@@ -184,7 +198,9 @@ pub fn show(
                     if let Some(above) = up {
                         let label = format!("\u{2039} {above}");
                         let name = crate::i18n::format_message_id("ui.up_to_name", &[("name", above)]);
-                        if tab(ui, &label, &name, false, t.faint, false, t).clicked() {
+                        let resp = tab(ui, &label, &name, false, t.faint, false, t);
+                        tab_drag_starts_reorder(ui, &resp);
+                        if resp.clicked() {
                             chosen = Some(Pick::Up);
                         }
                     }
@@ -214,7 +230,7 @@ pub fn show(
                         if resp.clicked() {
                             chosen = Some(if t_.inside.is_some() { Pick::Group(t_.path.clone()) } else { Pick::Section(t_.path.clone()) });
                         }
-                        if resp.drag_started() {
+                        if tab_drag_starts_reorder(ui, &resp) {
                             carried = Some(t_.path.clone());
                         }
                         if resp.drag_stopped() && carried.as_deref() == Some(t_.path.as_path()) {
@@ -345,5 +361,60 @@ mod tests {
         let inside: Vec<&str> = tabs[1].inside.as_ref().expect("a group").iter().map(|t| t.title.as_str()).collect();
         assert_eq!(inside, ["2024", "2019"], "a group's sections, groups within it included");
         assert!(tabs[0].inside.is_none() && tabs[2].inside.is_none());
+    }
+
+    #[test]
+    fn first_drag_after_switching_devices_uses_the_new_device() {
+        use egui::{Event, Modifiers, PointerButton, RawInput, Rect, TouchDeviceId, TouchId, TouchPhase};
+
+        let ctx = egui::Context::default();
+        let tokens = crate::theme::Theme::DEFAULT.tokens();
+        let frame = |events| {
+            let mut result = (egui::Pos2::ZERO, false, 0.0, false);
+            let input = RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(200.0, 100.0))), events, ..Default::default() };
+            let mut output = ctx.run_ui(input, |ui| {
+                crate::ribbon::note_touches(ui.ctx());
+                let area = egui::ScrollArea::horizontal().show(ui, |ui| {
+                    let response = tab(ui, "First tab", "First tab", false, tokens.accent, false, &tokens);
+                    let reorder = tab_drag_starts_reorder(ui, &response);
+                    ui.set_min_width(400.0);
+                    (response.rect.center(), reorder, response.clicked())
+                });
+                result = (area.inner.0, area.inner.1, area.state.clamped_offset().x, area.inner.2);
+            });
+            output.textures_delta.clear();
+            result
+        };
+        let pointer = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+        let contact = |id, pos, phase, force| Event::Touch { device_id: TouchDeviceId(1), id: TouchId(id), phase, pos, force };
+        let touch = |pos, phase, force| contact(1, pos, phase, force);
+
+        let mut next_tab_center = frame(vec![]).0;
+        for pen in [None, Some((1, Some(0.5))), Some(((1 << 40) | 7, None))] {
+            let previous_offset = frame(vec![]).2;
+            let start = next_tab_center;
+            let to = start - vec2(16.0, 0.0);
+            // No warm-up touch: the preceding frame followed a mouse or pen gesture.
+            frame(vec![Event::PointerMoved(start), pointer(start, true), touch(start, TouchPhase::Start, None)]);
+            let (_, reorder, _, clicked) = frame(vec![Event::PointerMoved(to), touch(to, TouchPhase::Move, None)]);
+            assert!(!reorder && !clicked, "a finger swipe must not move or open a tab");
+            let (start, _, offset, clicked) = frame(vec![pointer(to, false), Event::PointerGone, touch(to, TouchPhase::End, None)]);
+            assert!(offset > previous_offset && !clicked, "the first finger swipe should scroll without opening a tab");
+
+            let to = start + vec2(20.0, 0.0);
+            let mut press = vec![Event::PointerMoved(start), pointer(start, true)];
+            let mut drag = vec![Event::PointerMoved(to)];
+            let mut release = vec![pointer(to, false)];
+            if let Some((id, force)) = pen {
+                press.push(contact(id, start, TouchPhase::Start, force));
+                drag.push(contact(id, to, TouchPhase::Move, force));
+                release.extend([Event::PointerGone, contact(id, to, TouchPhase::End, force)]);
+            }
+            frame(press);
+            let (_, reorder, after_drag, _) = frame(drag);
+            assert!(reorder, "the first mouse or pen drag should start reordering");
+            assert_eq!(after_drag, offset, "mouse and pen drags must not scroll");
+            next_tab_center = frame(release).0;
+        }
     }
 }
