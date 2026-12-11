@@ -341,8 +341,10 @@ fn picture(plain: &str, justified: &str, column: f32) {
 /// visible one left in the app: `Painter::text` shapes the letters of each word correctly
 /// and then puts the next word to the right of the one before it, so the demo notebook's
 /// Arabic section listed `الصور والملفات` as `والملفات الصور` in a tree that is on screen
-/// all the time. `bidi::line_at` is what the window now draws a label with, and the second
-/// half of this test is the fault it was built for, still there in egui underneath.
+/// all the time. `bidi::line_at` is what the window now draws a label with. The second half of
+/// this test is the fault it was built for, which egui itself no longer has: NoteCraft's copy of
+/// epaint puts the words of each row in reading order (issue #857, `vendor/epaint/NOTECRAFT.md`),
+/// so the labels not drawn through `bidi::line_at` read right too.
 #[test]
 fn the_words_of_an_arabic_name_are_drawn_in_reading_order_in_the_window() {
     let first = 'ص'; // in الصور, the word that is read first
@@ -381,8 +383,8 @@ fn the_words_of_an_arabic_name_are_drawn_in_reading_order_in_the_window() {
     let (a, b) = (x_of(first).unwrap_or(0.0), x_of(second).unwrap_or(0.0));
     assert!(a > b, "the word that is read first is drawn to the right of the second: {a} then {b} in {words:?}");
 
-    // And the fault underneath, so this test says why the helper exists: handed the whole
-    // string, egui draws the first word to the left of the second, which is backwards.
+    // And egui on its own: handed the whole string, it drew the first word to the left of the
+    // second, backwards, until NoteCraft's copy of epaint ordered the words of a row (#857).
     let mut frame = h.ctx.run_ui(egui::RawInput::default(), |ui| {
         fonts::install_once(ui.ctx());
         ui.painter().text(egui::pos2(40.0, 40.0), egui::Align2::LEFT_CENTER, NAME, egui::FontId::proportional(14.0), egui::Color32::BLACK);
@@ -400,7 +402,7 @@ fn the_words_of_an_arabic_name_are_drawn_in_reading_order_in_the_window() {
         .collect();
     frame.textures_delta.clear();
     let (a, b) = plain.first().copied().unwrap_or_default();
-    assert!(a < b, "egui on its own still draws the words the other way round: {a} then {b}");
+    assert!(a > b, "egui on its own draws the word that is read first to the right too: {a} then {b}");
 }
 
 /// 1.1 of the bar: a page the writer has set to right to left is laid out that way, words

@@ -428,9 +428,17 @@ browser build has not been tried on a physical phone.
   **That now covers the window as well as the page**, from 2026-10-19: every row of the
   notebook tree and the window's title band draw their label through `bidi::line_at`, so a
   section called `الصور والملفات` is no longer listed as `والملفات الصور`. The tree was the
-  most visible instance left, because it is on screen all the time. Anywhere else that hands
-  a whole string to `Painter::text` still has the fault; `line_at` is the fix, and
-  `crates/ui-egui/tests/rtl_quality.rs` measures both halves of it.
+  most visible instance left, because it is on screen all the time. **The rest of the window
+  followed in issue #857**: every other label, button, menu, hint and field placeholder handed
+  egui a whole string, so a Hebrew or Arabic interface read its multi-word labels backwards
+  (`הוסף דף`, Add page, as `דף הוסף`). NoteCraft's copy of epaint (`vendor/epaint/NOTECRAFT.md`)
+  now puts the words of each row in reading order after the rows are broken, so a wrapped
+  hint starts on its first row, a number keeps its digits in order, and brackets round an
+  English phrase inside a Hebrew sentence are mirrored, as a Hebrew reader expects.
+  `crates/ui-egui/tests/arabic_layout.rs` and `rtl_quality.rs` measure it. **Not done:** the
+  window is not mirrored for a right-to-left language (labels still hang from the left), and a
+  caret placed by a click in a right-to-left field of egui's own, such as the search box, lands
+  by position, which is a character or two off in a long phrase.
 - **The caret in a right-to-left line is NoteCraft's own, and it is new.** egui cannot place
   one there (`crates/ui-egui/tests/arabic_layout.rs` measures why: it counts glyphs where it
   means characters), so a line with Arabic in it is drawn by `crates/ui-egui/src/bidi.rs` and
