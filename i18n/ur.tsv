@@ -274,6 +274,7 @@
 @id	ui.copied	کاپی ہو گیا
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	فائل کی کاپی کرتا ہے اور ہر پرنٹ شدہ صفحے کے لیے ایک تصویر درج کرتا ہے۔
 @id	ui.copy	کاپی
+@id	ui.copy_the_code	کوڈ کاپی کریں
 @id	ui.copy_full_path	مکمل راستہ کاپی کریں
 @id	ui.copy_link_to_page	صفحے کے لنک کو کاپی کریں
 @id	ui.copy_the_selection	منتخب شدہ حصہ کاپی کریں
@@ -678,6 +679,7 @@
 @id	ui.move_left	بائیں طرف منتقل کریں
 @id	ui.move_right	دائیں طرف منتقل کریں
 @id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	کیا "{title}" اور اس کے اندر موجود سب کچھ ({n} آئٹم) اس نوٹ بک کے ری سائیکل بین میں منتقل کیا جائے؟|کیا "{title}" اور اس کے اندر موجود سب کچھ ({n} آئٹمز) اس نوٹ بک کے ری سائیکل بین میں منتقل کیا جائے؟
+@id	ui.move_the_picked_pages_to_this_notebooks_recycle_bin_pages_n	منتخب صفحات اور ان کے اندر کی ہر چیز اس نوٹ بک کے ری سائیکل بن میں منتقل کریں؟ صفحات: {n}
 @id	ui.move_to_recycle_bin	ری سائیکل بین میں منتقل کریں
 @id	ui.move_up	اوپر لے جائیں
 @id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	{moved} اسٹروکس اس صفحے کے پرانے ڈرائنگ سے صفحے پر منتقل کر دیے گئے
