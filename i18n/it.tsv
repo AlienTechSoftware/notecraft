@@ -433,6 +433,9 @@
 @id	ui.import_file	Importa file
 @id	ui.import_from_the_cloud	Importa dal cloud
 @id	ui.import_notebook_folder	Importa cartella taccuino
+@id	ui.import_title	Importa
+@id	ui.import_notebook_folder_ellipsis	Importa cartella taccuino…
+@id	ui.import_file_ellipsis	Importa file…
 @id	ui.important	Importante
 @id	ui.importing	Importazione…
 @id	ui.importing_onenote	Importazione OneNote
