@@ -278,7 +278,6 @@
 @id	ui.change_language	Språk: {language}, byt språk
 @id	ui.find_a_language	Hitta ett språk
 @id	ui.other_language	Använd ”{name}”
-@id	ui.plain_text	Oformaterad text
 @id	ui.line_numbers	Radnummer
 @id	ui.wrap_long_lines	Radbryt långa rader
 @id	ui.copy_full_path	Kopiera fullständig sökväg

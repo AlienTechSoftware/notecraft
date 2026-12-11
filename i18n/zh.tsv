@@ -150,7 +150,6 @@
 @id	ui.change_language	语言：{language}，更改语言
 @id	ui.find_a_language	查找语言
 @id	ui.other_language	使用“{name}”
-@id	ui.plain_text	纯文本
 @id	ui.line_numbers	行号
 @id	ui.wrap_long_lines	长行自动换行
 @id	ui.copy_full_path	复制完整路径

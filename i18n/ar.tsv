@@ -278,7 +278,6 @@
 @id	ui.change_language	اللغة: {language}، تغيير اللغة
 @id	ui.find_a_language	البحث عن لغة
 @id	ui.other_language	استخدام «{name}»
-@id	ui.plain_text	نص عادي
 @id	ui.line_numbers	أرقام الأسطر
 @id	ui.wrap_long_lines	التفاف الأسطر الطويلة
 @id	ui.copy_full_path	نسخ المسار الكامل

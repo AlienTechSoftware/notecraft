@@ -278,7 +278,6 @@
 @id	ui.change_language	$$$Language: {language}, change language@@@
 @id	ui.find_a_language	$$$Find a language@@@
 @id	ui.other_language	$$$Use “{name}”@@@
-@id	ui.plain_text	$$$Plain text@@@
 @id	ui.line_numbers	$$$Line numbers@@@
 @id	ui.wrap_long_lines	$$$Wrap long lines@@@
 @id	ui.copy_full_path	$$$Copy full path@@@

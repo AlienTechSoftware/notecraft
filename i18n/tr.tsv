@@ -278,7 +278,6 @@
 @id	ui.change_language	Dil: {language}, dili değiştir
 @id	ui.find_a_language	Dil bul
 @id	ui.other_language	“{name}” kullan
-@id	ui.plain_text	Düz metin
 @id	ui.line_numbers	Satır numaraları
 @id	ui.wrap_long_lines	Uzun satırları kaydır
 @id	ui.copy_full_path	Tam yolu kopyala

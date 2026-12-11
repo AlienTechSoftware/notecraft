@@ -278,7 +278,6 @@
 @id	ui.change_language	Taal: {language}, taal wijzigen
 @id	ui.find_a_language	Een taal zoeken
 @id	ui.other_language	„{name}” gebruiken
-@id	ui.plain_text	Platte tekst
 @id	ui.line_numbers	Regelnummers
 @id	ui.wrap_long_lines	Lange regels laten teruglopen
 @id	ui.copy_full_path	Volledig pad kopiëren

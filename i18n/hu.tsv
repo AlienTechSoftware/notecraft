@@ -278,7 +278,6 @@
 @id	ui.change_language	Nyelv: {language}, nyelv módosítása
 @id	ui.find_a_language	Nyelv keresése
 @id	ui.other_language	„{name}” használata
-@id	ui.plain_text	Egyszerű szöveg
 @id	ui.line_numbers	Sorszámok
 @id	ui.wrap_long_lines	Hosszú sorok tördelése
 @id	ui.copy_full_path	Teljes elérési út másolása

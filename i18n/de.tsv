@@ -278,7 +278,6 @@
 @id	ui.change_language	Sprache: {language}, Sprache ändern
 @id	ui.find_a_language	Sprache suchen
 @id	ui.other_language	„{name}“ verwenden
-@id	ui.plain_text	Nur Text
 @id	ui.line_numbers	Zeilennummern
 @id	ui.wrap_long_lines	Lange Zeilen umbrechen
 @id	ui.copy_full_path	Vollständigen Pfad kopieren

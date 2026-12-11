@@ -278,7 +278,6 @@
 @id	ui.change_language	ენა: {language}, ენის შეცვლა
 @id	ui.find_a_language	ენის მოძებნა
 @id	ui.other_language	„{name}“-ის გამოყენება
-@id	ui.plain_text	უბრალო ტექსტი
 @id	ui.line_numbers	ხაზების ნომრები
 @id	ui.wrap_long_lines	გრძელი ხაზების გადატანა
 @id	ui.copy_full_path	სრული გზის კოპირება

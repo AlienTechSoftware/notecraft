@@ -278,7 +278,6 @@
 @id	ui.change_language	[[RLI]]$$$Language: {language}, change language@@@[[PDI]]
 @id	ui.find_a_language	[[RLI]]$$$Find a language@@@[[PDI]]
 @id	ui.other_language	[[RLI]]$$$Use “{name}”@@@[[PDI]]
-@id	ui.plain_text	[[RLI]]$$$Plain text@@@[[PDI]]
 @id	ui.line_numbers	[[RLI]]$$$Line numbers@@@[[PDI]]
 @id	ui.wrap_long_lines	[[RLI]]$$$Wrap long lines@@@[[PDI]]
 @id	ui.copy_full_path	[[RLI]]$$$Copy full path@@@[[PDI]]

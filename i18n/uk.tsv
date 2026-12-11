@@ -278,7 +278,6 @@
 @id	ui.change_language	Мова: {language}, змінити мову
 @id	ui.find_a_language	Знайти мову
 @id	ui.other_language	Використати «{name}»
-@id	ui.plain_text	Звичайний текст
 @id	ui.line_numbers	Номери рядків
 @id	ui.wrap_long_lines	Переносити довгі рядки
 @id	ui.copy_full_path	Копіювати повний шлях

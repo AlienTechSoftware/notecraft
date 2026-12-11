@@ -327,7 +327,6 @@
 @id	ui.change_language	שפה: {language}, שינוי שפה
 @id	ui.find_a_language	חיפוש שפה
 @id	ui.other_language	שימוש ב־„{name}”
-@id	ui.plain_text	טקסט פשוט
 @id	ui.line_numbers	מספרי שורות
 @id	ui.wrap_long_lines	גלישת שורות ארוכות
 @id	ui.copy_full_path	העתק נתיב מלא

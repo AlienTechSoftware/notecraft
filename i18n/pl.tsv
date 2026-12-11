@@ -278,7 +278,6 @@
 @id	ui.change_language	Język: {language}, zmień język
 @id	ui.find_a_language	Znajdź język
 @id	ui.other_language	Użyj „{name}”
-@id	ui.plain_text	Zwykły tekst
 @id	ui.line_numbers	Numery wierszy
 @id	ui.wrap_long_lines	Zawijaj długie wiersze
 @id	ui.copy_full_path	Kopiuj pełną ścieżkę

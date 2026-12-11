@@ -278,7 +278,6 @@
 @id	ui.change_language	भाषा: {language}, भाषा बदलें
 @id	ui.find_a_language	भाषा खोजें
 @id	ui.other_language	“{name}” का उपयोग करें
-@id	ui.plain_text	सादा टेक्स्ट
 @id	ui.line_numbers	पंक्ति संख्याएँ
 @id	ui.wrap_long_lines	लंबी पंक्तियाँ लपेटें
 @id	ui.copy_full_path	पूर्ण पथ कॉपी करें

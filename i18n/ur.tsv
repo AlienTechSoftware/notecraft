@@ -278,7 +278,6 @@
 @id	ui.change_language	زبان: {language}، زبان تبدیل کریں
 @id	ui.find_a_language	زبان تلاش کریں
 @id	ui.other_language	“{name}” استعمال کریں
-@id	ui.plain_text	سادہ متن
 @id	ui.line_numbers	سطر نمبر
 @id	ui.wrap_long_lines	لمبی سطریں لپیٹیں
 @id	ui.copy_full_path	مکمل راستہ کاپی کریں
