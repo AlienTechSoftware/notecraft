@@ -80,6 +80,8 @@
 @id	ui.backups	النسخ الاحتياطية
 @id	ui.backups_back_to_info	العودة إلى المعلومات
 @id	ui.backups_explainer	النسخة الاحتياطية نسخة من دفتر كامل: صفحاته بأي من التنسيقين، وملفاتها، والحبر، والنسخ المحفوظة. تُحفظ النسخ الاحتياطية في مجلد تختاره، وتُزال الأقدم منها عندما يتجاوز عددها ما تحتفظ به. تُنشئ الاستعادة نسخة بجانب ملاحظاتك، ولا تكتب فوقها أبدًا.
+@id	ui.backup_settings	إعدادات النسخ الاحتياطي
+@id	ui.backups_in_this_folder	النسخ الاحتياطية في هذا المجلد
 @id	ui.backups_info_explainer	احتفظ بنسخ مؤرخة من دفاترك في مجلد تختاره، وانسخ منها الصفحات أو الأقسام مرة أخرى.
 @id	ui.backups_not_in_the_browser	يُنشئ تطبيق سطح المكتب النسخ الاحتياطية. في المتصفح، احتفظ بملاحظاتك باستخدام التصدير بدلاً من ذلك.
 @id	ui.alignment	المحاذاة
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	استعراض الدفاتر في {folder} أو اختر مجلداً آخر.
 @id	ui.brush_pen	قلم فرشاة
 @id	ui.built_with	مبني باستخدام
+@id	ui.code_and_licence	الشيفرة والترخيص
 @id	ui.bullets	نقاط
 @id	ui.cancel	إلغاء
 @id	ui.cancel_import	إلغاء الاستيراد
@@ -275,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	ينسخ الملف ويضع صورة واحدة لكل صفحة مطبوعة.
 @id	ui.copy	نسخ
 @id	ui.copy_the_code	نسخ الشيفرة
+@id	ui.change_the_code_language	تغيير لغة الشيفرة
 @id	ui.copy_full_path	نسخ المسار الكامل
 @id	ui.copy_link_to_page	نسخ الرابط إلى الصفحة
 @id	ui.copy_the_selection	نسخ التحديد

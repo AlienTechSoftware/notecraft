@@ -80,6 +80,8 @@
 @id	ui.backups	پشتیبان‌ها
 @id	ui.backups_back_to_info	بازگشت به اطلاعات
 @id	ui.backups_explainer	پشتیبان یک کپی از کل دفترچه است: صفحه‌های آن در هر دو قالب، فایل‌ها، جوهر و نسخه‌های ذخیره‌شده آن‌ها. پشتیبان‌ها در پوشه‌ای که انتخاب می‌کنید ذخیره می‌شوند و وقتی تعدادشان از حدی که نگه می‌دارید بیشتر شود، قدیمی‌ترین‌ها حذف می‌شوند. بازیابی یک کپی در کنار یادداشت‌های شما می‌سازد و هرگز روی آن‌ها نمی‌نویسد.
+@id	ui.backup_settings	تنظیمات پشتیبان‌گیری
+@id	ui.backups_in_this_folder	پشتیبان‌های این پوشه
 @id	ui.backups_info_explainer	کپی‌های تاریخ‌دار از دفترچه‌هایتان را در پوشه‌ای که انتخاب می‌کنید نگه دارید و صفحه‌ها یا بخش‌ها را از آن‌ها بازگردانید.
 @id	ui.backups_not_in_the_browser	پشتیبان‌ها را برنامه دسکتاپ می‌سازد. در مرورگر، یادداشت‌هایتان را با «خروجی» نگه دارید.
 @id	ui.block_emoji_clear_search	پاک کردن
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	دفترچه‌های یادداشت را در {folder} مرور کنید یا پوشه دیگری را انتخاب کنید.
 @id	ui.brush_pen	قلم براش
 @id	ui.built_with	ساخته شده با
+@id	ui.code_and_licence	کد و مجوز
 @id	ui.bullets	لیست‌های نشانه‌دار
 @id	ui.cancel	لغو
 @id	ui.cancel_import	لغو وارد کردن
@@ -275,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	فایل را کپی کرده و برای هر صفحه چاپ‌شده یک تصویر درج می‌کند.
 @id	ui.copy	کپی
 @id	ui.copy_the_code	کپی کد
+@id	ui.change_the_code_language	تغییر زبان کد
 @id	ui.copy_full_path	کپی مسیر کامل
 @id	ui.copy_link_to_page	کپی لینک به صفحه
 @id	ui.copy_the_selection	کپی انتخاب

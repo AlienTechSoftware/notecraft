@@ -80,6 +80,8 @@
 @id	ui.backups	Copias de seguridad
 @id	ui.backups_back_to_info	Volver a Información
 @id	ui.backups_explainer	Una copia de seguridad es una copia de un cuaderno completo: sus páginas en cualquiera de los dos formatos, sus archivos, la tinta y las versiones guardadas. Las copias se guardan en la carpeta que elijas, y las más antiguas se eliminan cuando hay más de las que conservas. Al restaurar se crea una copia junto a tus notas. Nunca las sobrescribe.
+@id	ui.backup_settings	Configuración de copias de seguridad
+@id	ui.backups_in_this_folder	Copias de seguridad en esta carpeta
 @id	ui.backups_info_explainer	Guarda copias fechadas de tus cuadernos en la carpeta que elijas y recupera de ellas páginas o secciones.
 @id	ui.backups_not_in_the_browser	Las copias de seguridad las hace la aplicación de escritorio. En el navegador, conserva tus notas con Exportar.
 @id	ui.block_emoji_clear_search	Borrar
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Explora los cuadernos en {folder} o elige otra carpeta.
 @id	ui.brush_pen	Brush Pen
 @id	ui.built_with	Creado con
+@id	ui.code_and_licence	Código y licencia
 @id	ui.bullets	Viñetas
 @id	ui.cancel	Cancelar
 @id	ui.cancel_import	Cancelar importación
@@ -275,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Copia el archivo e inserta una imagen por cada página impresa.
 @id	ui.copy	Copiar
 @id	ui.copy_the_code	Copiar el código
+@id	ui.change_the_code_language	Cambiar el lenguaje del código
 @id	ui.copy_full_path	Copiar la ruta completa
 @id	ui.copy_link_to_page	Copiar enlace a la p?gina
 @id	ui.copy_the_selection	Copiar la selección

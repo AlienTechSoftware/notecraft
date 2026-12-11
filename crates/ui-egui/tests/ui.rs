@@ -6257,7 +6257,43 @@ fn a_new_page_button_adds_a_page_to_the_chosen_section_on_a_phone() {
         let open = h.state().current_page().map(std::path::Path::to_path_buf).expect("a page is open");
         assert_eq!(open.parent(), Some(section.as_path()), "phone={phone}: and the new page is the one open");
         assert_ne!(open, was_open, "phone={phone}: not the page that was open before");
+
+        // The new page's title has the keyboard, so what is typed first is its name: on a phone
+        // there is no menu under a finger to rename it from (issue #795).
+        ask(&mut h, "ui.text", json!({"text": "Groceries"})).expect("type");
+        settle(&mut h);
+        assert_eq!(
+            look_at(&mut h).pointer("/page/titleArea").and_then(Value::as_str),
+            Some("Groceries"),
+            "phone={phone}: typed straight into the title"
+        );
     }
+}
+
+/// Issue #795: on a phone the box that asks for a new section's name was wider than the screen,
+/// and stayed up over whatever was gone to next. It fits the screen, at its top above the
+/// keyboard, and a press on the window behind it lets it go, as Cancel does.
+#[test]
+fn the_new_section_box_fits_a_phone_and_goes_when_the_window_behind_is_used() {
+    let (_t, app, s) = sample_app("ui-new-section-phone");
+    let mut h = harness(app, LIGHT);
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    h.set_size(egui::vec2(360.0, 740.0));
+    settle(&mut h);
+    h.get_by_label("+ New section").click();
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["dialog"], json!("add"), "the box asking for the name is up");
+    let create = h.get_by_label("Create").rect();
+    let cancel = h.get_by_label("Cancel").rect();
+    assert!(cancel.min.x >= 0.0 && create.max.x <= 360.0, "its buttons are on the screen: {cancel:?} {create:?}");
+    assert!(create.max.y < 370.0, "in the top half, clear of the keyboard: {create:?}");
+
+    // A press on the window below the box (the notebooks list) lets it go, as a finger going
+    // to another menu does.
+    ask(&mut h, "ui.click", json!({"x": 180.0, "y": 600.0})).expect("press behind the box");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["dialog"], Value::Null, "the box went with the press behind it");
 }
 
 /// Ctrl+F1 folds the ribbon away to its tab names and puts it back, as in Office, and the
@@ -20281,9 +20317,16 @@ fn the_notebook_recycle_bin_is_available_when_its_last_content_is_deleted() {
         settle(&mut h);
         h.get_by_label("Delete...").click();
         settle(&mut h);
-        ask(&mut h, "ui.key", json!({"key":"Enter"})).expect("confirm recycle move");
+        // Activate the confirmation directly: this test exercises the recycle and restore
+        // flow, independently of how focus was assigned to the dialog.
+        h.query_all_by_label("Move to recycle bin").last().expect("recycle confirmation").click();
         settle(&mut h);
-        assert!(!target.exists());
+        assert!(
+            !target.exists(),
+            "{kind} still exists after the recycle confirmation: {:?}; recycle bin: {:?}",
+            target,
+            notecraft_store::recycle::list(&nb)
+        );
         h.get_by_label("History").click();
         settle(&mut h);
         assert!(!h.get_by_label("Notebook Recycle Bin").accesskit_node().is_disabled(), "{kind} after deletion");
@@ -24281,6 +24324,75 @@ fn file_info_backs_up_notebooks_and_restores_a_copy_from_a_backup() {
     assert_ne!(copy.id, first.id, "with an id of its own");
 }
 
+/// The File tab redesign: About is three cards (Version and updates; Code and licence; Local
+/// diagnostics), each link or button on its row's trailing side. Backups is two cards, Backup
+/// settings and Backups in this folder, with Back Up Now, the page's one main action, between
+/// them. Nothing but the folder can be set, and nothing backed up, until there is a folder.
+#[test]
+fn file_about_and_backups_are_laid_out_in_cards() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::NodeT as _;
+    use notecraft_ui_egui::backstage::VERSION;
+    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+        let (t, mut app, _s) = sample_app("ui-about-backups-cards");
+        app.open_backstage_page("About");
+        let mut h = sized_harness(app, theme, size);
+        settle(&mut h);
+        review(&mut h, &format!("file_about_cards_{}_{}", theme.id(), size.x));
+        let at = |h: &Harness<'_, NoteCraftApp>, role: Role, name: &str| h.get_by_role_and_label(role, name).rect();
+        let (versions, code, diagnostics) =
+            (at(&h, Role::Label, "Version and updates"), at(&h, Role::Label, "Code and licence"), at(&h, Role::Label, "Local diagnostics"));
+        let running = at(&h, Role::Label, &format!("You are running NoteCraft {VERSION}."));
+        let check = at(&h, Role::Button, "Check for updates");
+        assert!(versions.bottom() <= running.top() && running.bottom() < code.top() && code.bottom() < diagnostics.top(), "three cards in order");
+        assert!(check.left() > running.right() && check.top() < code.top() - 20.0, "Check for updates beside the version, in its card");
+        let the_code = at(&h, Role::Label, "The code");
+        let repository = at(&h, Role::Link, notecraft_ui_egui::backstage::REPOSITORY);
+        assert!(repository.left() > the_code.right() && (repository.top() - the_code.top()).abs() < 40.0, "the repository link beside The code");
+        let licence = h.get_all_by_label_contains("MIT or Apache-2.0").next().expect("the licence").rect();
+        let ubuntu = h.get_all_by_label_contains("Ubuntu (Licence)").next().expect("the font licence").rect();
+        assert!(licence.bottom() <= ubuntu.top() + 1.0 && ubuntu.left() < licence.center().x, "the font licence opens under the licence, full width");
+        let built = at(&h, Role::Label, "Built with");
+        let egui_link = at(&h, Role::Link, "egui and eframe");
+        assert!(egui_link.left() > built.right() && ubuntu.bottom() < built.top(), "egui and eframe beside Built with");
+        assert!(diagnostics.bottom() < h.get_all_by_label_contains("Logs and telemetry stay on this device").next().expect("why").rect().top());
+
+        h.state_mut().open_backstage_page("Backups");
+        settle(&mut h);
+        review(&mut h, &format!("file_backups_cards_{}_{}", theme.id(), size.x));
+        let settings = at(&h, Role::Label, "Backup settings");
+        let folder = at(&h, Role::TextInput, "Folder");
+        let automatic = h.get_by_role_and_label(Role::CheckBox, "Back up automatically");
+        assert!(automatic.accesskit_node().is_disabled(), "no folder: nothing to back up on its own");
+        let every = h.get_by_role_and_label(Role::SpinButton, "Every this many hours");
+        assert!(every.accesskit_node().is_disabled(), "nor how often");
+        let kept = at(&h, Role::SpinButton, "Backups kept of each notebook");
+        let now = h.get_by_role_and_label(Role::Button, "Back Up Now");
+        assert!(now.accesskit_node().is_disabled(), "nor anything to back up now");
+        let listed = at(&h, Role::Label, "Backups in this folder");
+        let none = at(&h, Role::Label, "There are no backups in this folder yet.");
+        assert!(
+            settings.bottom() < folder.top() && folder.bottom() < automatic.rect().top() && automatic.rect().bottom() <= every.rect().top() + 1.0,
+            "settings in order"
+        );
+        assert!(every.rect().bottom() <= kept.top() + 1.0 && kept.bottom() + 12.0 < now.rect().top(), "Back Up Now after the settings card");
+        assert!(now.rect().bottom() + 12.0 < listed.top() && listed.bottom() < none.top(), "then the backups in this folder");
+        assert!(automatic.rect().right() > folder.right(), "the switch takes its row");
+
+        let out = t.path().join("backups");
+        h.get_by_role_and_label(Role::TextInput, "Folder").click();
+        h.run();
+        h.get_by_role_and_label(Role::TextInput, "Folder").type_text(&out.to_string_lossy());
+        settle(&mut h);
+        assert!(!h.get_by_role_and_label(Role::CheckBox, "Back up automatically").accesskit_node().is_disabled(), "a folder named, it can be set");
+        assert!(!h.get_by_role_and_label(Role::SpinButton, "Every this many hours").accesskit_node().is_disabled());
+        assert!(!h.get_by_role_and_label(Role::Button, "Back Up Now").accesskit_node().is_disabled(), "and backed up");
+        h.get_by_role_and_label(Role::Link, "Back to Info").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Notebook information").is_some(), "Back to Info goes back to Info");
+    }
+}
+
 /// Issue #551: Home had no way to turn a note into a task. Follow-up Task makes one from the
 /// caret's line (or the words selected), due on the day picked, linked back to the page, and
 /// shows it for review first. Cancel writes nothing; writing it makes a calendar task file and
@@ -26229,4 +26341,82 @@ fn pens_travel_with_the_notebooks_folder() {
     std::fs::remove_file(&file).expect("remove");
     choose(&mut h, "Load saved pens");
     assert_eq!(rack(&mut h), notecraft_ink::rack::write(&mine), "nor does a missing one");
+}
+
+/// Issue #898: Tab in a code block sent the keyboard to the next control, so code could not be
+/// indented. Tab now puts spaces at the caret up to the next indent stop and keeps the keyboard
+/// in the code; Shift+Tab takes the indent off again; and the page saves what was done.
+#[test]
+fn tab_and_shift_tab_indent_and_outdent_inside_a_code_block() {
+    let (_t, app, s) = sample_app("ui-code-tab");
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\nA paragraph above.\n\n```python\nif x:\nreturn y\n```\n")).expect("write");
+    let mut app = app;
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+    ask(&mut h, "ui.caret", json!({"block": blocks - 2})).expect("caret into the paragraph");
+    for _ in 0..4 {
+        pump(&mut h);
+    }
+    // Down to the code's first line, Down again to its second, at the line's start.
+    for key in ["ArrowDown", "ArrowDown", "Home", "Tab"] {
+        ask(&mut h, "ui.key", json!({"key": key})).expect(key);
+        for _ in 0..4 {
+            pump(&mut h);
+        }
+    }
+    ask(&mut h, "ui.text", json!({"text": "#"})).expect("type after the indent");
+    for _ in 0..4 {
+        pump(&mut h);
+    }
+    let saved = |h: &mut Harness<'_, NoteCraftApp>| {
+        for _ in 0..30 {
+            pump(h);
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default()
+    };
+    let file = saved(&mut h);
+    assert!(file.contains("```python\nif x:\n    #return y\n```"), "Tab indented the line and kept the keyboard in the code:\n{file}");
+
+    ask(&mut h, "ui.key", json!({"key": "Tab", "shift": true})).expect("shift tab");
+    for _ in 0..4 {
+        pump(&mut h);
+    }
+    let file = saved(&mut h);
+    assert!(file.contains("```python\nif x:\n#return y\n```"), "Shift+Tab took the indent off:\n{file}");
+}
+
+/// Issue #898: a code block's language could only be changed by editing the page's source. With
+/// the caret in the block, its language in the header is a menu; the language picked is saved,
+/// and a block with numbered lines keeps them.
+#[test]
+fn the_language_of_a_code_block_is_picked_from_its_header() {
+    let (_t, app, s) = sample_app("ui-code-language");
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\nA paragraph above.\n\n```123|python\nprint(1)\n```\n")).expect("write");
+    let mut app = app;
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+    ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret into the code");
+    settle(&mut h);
+    review(&mut h, "code_language_header");
+    h.get_by_label("Change the code's language").click();
+    settle(&mut h);
+    review(&mut h, "code_language_menu");
+    h.get_by_label("Rust").click();
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("leave the block");
+    for _ in 0..30 {
+        pump(&mut h);
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
+    assert!(file.contains("```123|rust\nprint(1)\n```"), "Rust was picked and the lines stay numbered:\n{file}");
 }

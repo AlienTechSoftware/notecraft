@@ -31,7 +31,10 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   NoteCraft is stopped and reopened failed and is not yet explained. The arm64 APK starts there
   through ARM translation. The maintainers have not tried a physical phone or pen, but people
   run the nightly APK on phones and tablets (a Samsung Galaxy S24 in issue #795, an S Pen in
-  #845) and report keyboard and pen problems there (#727, #672, #845). The Packaging workflow's
+  #845) and report keyboard and pen problems there (#727, #672, #845). On a phone, a new page
+  opens with the keyboard in its title, and the box asking for a section's or a renamed page's
+  name sits at the top of the screen above the keyboard and goes when the window behind it is
+  used (#795); none of that has been tried on a phone yet. The Packaging workflow's
   `android-smoke` job runs the same check, and does not yet hold back a release.
 - **Android start can hang on the CI emulator.** In 2 of the 5 nightlies from 2026-12-05 to
   2026-12-08, NoteCraft logged that it picked Vulkan and then never opened its window, on the
@@ -143,6 +146,11 @@ browser build has not been tried on a physical phone.
   no visual formula editor. The engine (RaTeX) is young and has one main author; it is pinned to
   one version, and a smaller engine of our own is the fallback. Arabic, Hebrew and Chinese inside
   `\text{}` are drawn in the page's font; how they line up with the maths is judged by eye only.
+- **Code blocks** (issue #898) are coloured by language, with a Copy button in their header.
+  With the caret in one, the language in the header is a menu to change it, Tab indents to the
+  next stop of four spaces or indents every line selected, and Shift+Tab outdents. **Not built:**
+  a switch between wrapping and scrolling long lines, and turning line numbers on or off from
+  the block itself (the numbered kind is chosen when the block is inserted).
 - **Mermaid diagrams are drawn in the page.** The code view shows their source as text, and a diagram kept as a file of its own (`.mmd`) is listed there and is not drawn by the page. Saving the drawn picture beside the page
   is not built, nor are zoom and pan, nor a double click: a single click opens the source. The renderer (`mermaid-rs-renderer`) is young, with one
   main author, and pinned to one version. Large graphs are refused (150 lines), its pie, Gantt and
@@ -623,7 +631,9 @@ browser build has not been tried on a physical phone.
   it. An SVG counts as ink because it carries NoteCraft's namespace, not because of its
   name, so a picture of your own in the page's folder is never adopted as a drawing. It is SVG that also carries the pen's own readings in our
   namespace, so NoteCraft can change a stroke later while anything else sees the picture.
-  Built: the Draw tab; five nibs (pen, pencil, fountain pen, brush pen, highlighter); a
+  Built: the Draw tab; five nibs (pen, pencil, fountain pen, brush pen, highlighter), the
+  pencil drawn with the paper's grain inside its line (issue #793) on the screen only, while
+  the SVG file keeps its outline in one even colour; a
   rack the owner arranges, with Add, a right-click menu, a Modify Tool editor for colour
   and thickness, and the whole rack remembered between runs; a pressure sensitivity wedge;
   an eraser that takes away the whole stroke, and Small, Medium and Large erasers that rub

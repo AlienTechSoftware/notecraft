@@ -80,6 +80,8 @@
 @id	ui.backups	बैकअप
 @id	ui.backups_back_to_info	जानकारी पर वापस
 @id	ui.backups_explainer	बैकअप पूरी नोटबुक की एक प्रतिलिपि है: उसके पृष्ठ (किसी भी प्रारूप में), उनकी फ़ाइलें, इंक और सहेजे गए संस्करण। बैकअप आपके चुने हुए फ़ोल्डर में जाते हैं, और जब वे आपकी तय संख्या से अधिक हो जाते हैं तो सबसे पुराने हटा दिए जाते हैं। पुनर्स्थापित करने पर आपके नोट्स के बगल में एक प्रतिलिपि बनती है। यह उन्हें कभी अधिलेखित नहीं करता।
+@id	ui.backup_settings	बैकअप सेटिंग्स
+@id	ui.backups_in_this_folder	इस फ़ोल्डर में बैकअप
 @id	ui.backups_info_explainer	अपनी नोटबुक की दिनांकित प्रतियाँ अपने चुने हुए फ़ोल्डर में रखें, और उनसे पृष्ठ या खंड वापस कॉपी करें।
 @id	ui.backups_not_in_the_browser	बैकअप डेस्कटॉप ऐप बनाता है। ब्राउज़र में, इसके बजाय निर्यात से अपने नोट्स सुरक्षित रखें।
 @id	ui.block_emoji_clear_search	साफ़ करें
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	{folder} में नोटबुक्स ब्राउज़ करें या कोई अन्य फ़ोल्डर चुनें।
 @id	ui.brush_pen	ब्रश पेन
 @id	ui.built_with	निर्मित
+@id	ui.code_and_licence	कोड और लाइसेंस
 @id	ui.bullets	बुलेट्स
 @id	ui.cancel	रद्द करें
 @id	ui.cancel_import	आयात रद्द करें
@@ -275,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	फ़ाइल की प्रतिलिपि बनाता है और प्रत्येक मुद्रित पृष्ठ के लिए एक चित्र सम्मिलित करता है।
 @id	ui.copy	प्रतिलिपि बनाएं
 @id	ui.copy_the_code	कोड कॉपी करें
+@id	ui.change_the_code_language	कोड की भाषा बदलें
 @id	ui.copy_full_path	पूर्ण पथ कॉपी करें
 @id	ui.copy_link_to_page	पृष्ठ के लिए लिंक कॉपी करें
 @id	ui.copy_the_selection	चयन की प्रतिलिपि बनाएं

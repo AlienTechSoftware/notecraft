@@ -80,6 +80,8 @@
 @id	ui.backups	$$$Backups@@@
 @id	ui.backups_back_to_info	$$$Back to Info@@@
 @id	ui.backups_explainer	$$$A backup is a copy of a whole notebook: its pages in either format, their files, ink and saved versions. Backups go into a folder you choose, and the oldest are removed once there are more than you keep. Restoring makes a copy beside your notes. It never writes over them.@@@
+@id	ui.backup_settings	$$$Backup settings@@@
+@id	ui.backups_in_this_folder	$$$Backups in this folder@@@
 @id	ui.backups_info_explainer	$$$Keep dated copies of your notebooks in a folder you choose, and copy back pages or sections from them.@@@
 @id	ui.backups_not_in_the_browser	$$$Backups are made by the desktop app. In the browser, keep your notes with Export instead.@@@
 @id	ui.block_emoji_clear_search	$$$Clear@@@
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	$$$Browse notebooks in {folder} or choose another folder.@@@
 @id	ui.brush_pen	$$$Brush Pen@@@
 @id	ui.built_with	$$$Built with@@@
+@id	ui.code_and_licence	$$$Code and licence@@@
 @id	ui.bullets	$$$Bullets@@@
 @id	ui.cancel	$$$Cancel@@@
 @id	ui.cancel_import	$$$Cancel import@@@
@@ -275,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	$$$Copies the file and inserts one picture for each printed page.@@@
 @id	ui.copy	$$$Copy@@@
 @id	ui.copy_the_code	$$$Copy the code@@@
+@id	ui.change_the_code_language	$$$Change the code's language@@@
 @id	ui.copy_full_path	$$$Copy full path@@@
 @id	ui.copy_link_to_page	$$$Copy link to page@@@
 @id	ui.copy_the_selection	$$$Copy the selection@@@

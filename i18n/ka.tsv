@@ -80,6 +80,8 @@
 @id	ui.backups	სარეზერვო ასლები
 @id	ui.backups_back_to_info	ინფორმაციაზე დაბრუნება
 @id	ui.backups_explainer	სარეზერვო ასლი მთელი ბლოკნოტის ასლია: მისი გვერდები ორივე ფორმატში, მათი ფაილები, მელანი და შენახული ვერსიები. სარეზერვო ასლები თქვენ მიერ არჩეულ საქაღალდეში ინახება, და როცა მათი რაოდენობა დასაშვებს გადააჭარბებს, უძველესები იშლება. აღდგენა ასლს თქვენი შენიშვნების გვერდით ქმნის. ის მათ არასოდეს გადააწერს.
+@id	ui.backup_settings	სარეზერვო ასლის პარამეტრები
+@id	ui.backups_in_this_folder	სარეზერვო ასლები ამ საქაღალდეში
 @id	ui.backups_info_explainer	შეინახეთ ბლოკნოტების თარიღიანი ასლები თქვენ მიერ არჩეულ საქაღალდეში და აღადგინეთ მათგან გვერდები ან სექციები.
 @id	ui.backups_not_in_the_browser	სარეზერვო ასლებს დესკტოპის აპლიკაცია ქმნის. ბრაუზერში შენიშვნები ექსპორტირებით შეინახეთ.
 @id	ui.block_emoji_clear_search	გასუფთავება
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	დაათვალიერეთ ბლოკნოტები აქ: {folder}, ან აირჩიეთ სხვა საქაღალდე.
 @id	ui.brush_pen	ფუნჯ-კალამი
 @id	ui.built_with	გამოყენებული ტექნოლოგიები
+@id	ui.code_and_licence	კოდი და ლიცენზია
 @id	ui.bullets	ბურთულები
 @id	ui.cancel	გაუქმება
 @id	ui.cancel_import	იმპორტის გაუქმება
@@ -275,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	ფაილს აკოპირებს და ყოველი დაბეჭდილი გვერდისთვის ერთ სურათს სვამს.
 @id	ui.copy	კოპირება
 @id	ui.copy_the_code	კოდის კოპირება
+@id	ui.change_the_code_language	კოდის ენის შეცვლა
 @id	ui.copy_full_path	სრული გზის კოპირება
 @id	ui.copy_link_to_page	გვერდის ბმულის კოპირება
 @id	ui.copy_the_selection	მონიშნულის კოპირება

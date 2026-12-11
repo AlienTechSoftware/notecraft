@@ -85,6 +85,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	在 {folder} 中浏览笔记本或选择其他文件夹。
 @id	ui.brush_pen	画笔
 @id	ui.built_with	使用
+@id	ui.code_and_licence	代码和许可证
 @id	ui.bullets	项目符号
 @id	ui.cancel	取消
 @id	ui.cancel_import	取消导入
@@ -147,6 +148,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	复制文件并为每个打印页面插入一张图片。
 @id	ui.copy	复制
 @id	ui.copy_the_code	复制代码
+@id	ui.change_the_code_language	更改代码语言
 @id	ui.copy_full_path	复制完整路径
 @id	ui.copy_link_to_page	复制页面链接
 @id	ui.copy_the_selection	复制所选内容
@@ -891,6 +893,8 @@
 @id	ui.backups	备份
 @id	ui.backups_back_to_info	返回信息
 @id	ui.backups_explainer	备份是整个笔记本的副本：包括任一格式的页面、其文件、墨迹和已保存的版本。备份存放在你选择的文件夹中，超过保留数量时会删除最旧的备份。恢复时会在你的笔记旁边创建副本，绝不会覆盖它们。
+@id	ui.backup_settings	备份设置
+@id	ui.backups_in_this_folder	此文件夹中的备份
 @id	ui.backups_info_explainer	在你选择的文件夹中保留笔记本的带日期副本，并可从中复制回页面或章节。
 @id	ui.backups_not_in_the_browser	备份由桌面应用创建。在浏览器中，请改用“导出”保存你的笔记。
 @id	ui.block_emoji_clear_search	清除

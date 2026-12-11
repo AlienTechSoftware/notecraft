@@ -80,6 +80,8 @@
 @id	ui.backups	بیک اپس
 @id	ui.backups_back_to_info	معلومات پر واپس
 @id	ui.backups_explainer	بیک اپ پوری نوٹ بک کی ایک کاپی ہوتا ہے: اس کے صفحات کسی بھی فارمیٹ میں، ان کی فائلیں، سیاہی اور محفوظ کردہ ورژنز۔ بیک اپس آپ کے منتخب کردہ فولڈر میں جاتے ہیں، اور جب ان کی تعداد آپ کی مقرر کردہ حد سے بڑھ جائے تو سب سے پرانے ہٹا دیے جاتے ہیں۔ بحال کرنے سے آپ کے نوٹس کے ساتھ ایک کاپی بنتی ہے۔ یہ کبھی ان کے اوپر نہیں لکھتا۔
+@id	ui.backup_settings	بیک اپ کی ترتیبات
+@id	ui.backups_in_this_folder	اس فولڈر میں بیک اپ
 @id	ui.backups_info_explainer	اپنی نوٹ بکس کی تاریخ وار کاپیاں اپنے منتخب کردہ فولڈر میں رکھیں، اور ان سے صفحات یا سیکشنز واپس کاپی کریں۔
 @id	ui.backups_not_in_the_browser	بیک اپس ڈیسک ٹاپ ایپ بناتی ہے۔ براؤزر میں اپنے نوٹس ایکسپورٹ کے ذریعے محفوظ رکھیں۔
 @id	ui.block_emoji_clear_search	صاف کریں
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	{folder} میں نات بکس دیکھیں یا کوئی اور فولڈر منتخب کریں۔
 @id	ui.brush_pen	برش پن
 @id	ui.built_with	بنایا گیا ہے
+@id	ui.code_and_licence	کوڈ اور لائسنس
 @id	ui.bullets	بلیٹس
 @id	ui.cancel	منسوخ
 @id	ui.cancel_import	درآمد منسوخ کریں
@@ -275,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	فائل کی کاپی کرتا ہے اور ہر پرنٹ شدہ صفحے کے لیے ایک تصویر درج کرتا ہے۔
 @id	ui.copy	کاپی
 @id	ui.copy_the_code	کوڈ کاپی کریں
+@id	ui.change_the_code_language	کوڈ کی زبان تبدیل کریں
 @id	ui.copy_full_path	مکمل راستہ کاپی کریں
 @id	ui.copy_link_to_page	صفحے کے لنک کو کاپی کریں
 @id	ui.copy_the_selection	منتخب شدہ حصہ کاپی کریں
