@@ -25338,6 +25338,62 @@ fn a_finger_long_press_on_a_list_row_opens_the_rows_menu() {
     }
 }
 
+/// Issue #792 (pen part): a pen held still on a list row and lifted in place opens that row's
+/// menu, as a right click does, and does not click the row first. The page under it stays as it
+/// was. A quick pen tap on the row still opens its page.
+#[test]
+fn a_pen_long_press_on_a_list_row_opens_the_rows_menu() {
+    for phone in [false, true] {
+        let (_t, mut app, s) = sample_app(if phone { "ui-pen-long-press-row-phone" } else { "ui-pen-long-press-row" });
+        app.open_path(&s.md_page.to_string_lossy());
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        settle(&mut h);
+        let open_before = h.state().current_page().map(std::path::Path::to_path_buf).expect("the sample page is open");
+        let section = open_before.parent().expect("the page's section").to_path_buf();
+        let had = notecraft_store::tree::child_dirs(&section);
+        h.state_mut().create_page_in(&section);
+        settle(&mut h);
+        let other = notecraft_store::tree::child_dirs(&section).into_iter().find(|d| !had.contains(d)).expect("the new page");
+        h.state_mut().open_path(&open_before.to_string_lossy());
+        settle(&mut h);
+        if phone {
+            h.set_size(egui::vec2(360.0, 740.0));
+            settle(&mut h);
+        }
+        let row_title = notecraft_store::tree::read_node(&other).map(|n| n.title).expect("the new page's title");
+        let row = h
+            .query_all_by_label(&row_title)
+            .map(|node| node.rect())
+            .filter(|rect| rect.min.x < 400.0)
+            .min_by(|a, b| a.min.x.total_cmp(&b.min.x))
+            .unwrap_or_else(|| panic!("phone={phone}: a row for {row_title:?} in the list"));
+        let at = row.center();
+        assert!(h.query_by_label("Add a sub-page").is_none(), "phone={phone}: no menu yet");
+
+        // A pen as egui-winit sends it: the touch with its force, then the press it makes.
+        let pen = |phase, pos| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(9), phase, pos, force: Some(0.5) };
+        let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        routed_frame(&mut h, vec![pen(egui::TouchPhase::Start, at), egui::Event::PointerMoved(at), press(true)]);
+        let started = h.ctx.input(|i| i.time);
+        while h.ctx.input(|i| i.time) - started < 0.7 {
+            routed_frame(&mut h, vec![pen(egui::TouchPhase::Move, at), egui::Event::PointerMoved(at)]);
+        }
+        routed_frame(&mut h, vec![pen(egui::TouchPhase::End, at), press(false), egui::Event::PointerGone]);
+        settle(&mut h);
+        assert!(h.query_by_label("Add a sub-page").is_some(), "phone={phone}: the pen's row menu opened");
+        let open = h.state().current_page().map(std::path::Path::to_path_buf);
+        assert_eq!(open.as_ref(), Some(&open_before), "phone={phone}: and the held page was not opened under it");
+
+        h.key_press(egui::Key::Escape);
+        settle(&mut h);
+        routed_frame(&mut h, vec![pen(egui::TouchPhase::Start, at), egui::Event::PointerMoved(at), press(true)]);
+        routed_frame(&mut h, vec![pen(egui::TouchPhase::End, at), press(false), egui::Event::PointerGone]);
+        settle(&mut h);
+        let open = h.state().current_page().map(std::path::Path::to_path_buf);
+        assert_eq!(open.as_deref(), Some(other.as_path()), "phone={phone}: a pen tap on the row opens its page");
+    }
+}
+
 /// Issue #515: the Alt KeyTips over the real ribbon. Alt alone marks every tab with its letter,
 /// and the Insert tab's letter marks each of its commands with a tip of its own: no two tips
 /// alike, and none the start of another. Writes review pictures of both steps.

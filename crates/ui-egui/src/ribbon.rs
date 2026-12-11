@@ -1384,8 +1384,8 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             let live = mic == Mic::Live;
             let label = if live { crate::tl_id!("voice.finish_dictating_0f7d9f4b") } else { crate::tl_id!("voice.dictate_3eaff69c") };
             let font = egui::FontId::proportional(12.5);
-            let galley = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.band_text);
-            let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 40.0, TAB_STRIP_H), Sense::click());
+            let width = crate::bidi::line_width(ui, label, font.size, None);
+            let (rect, resp) = ui.allocate_exact_size(vec2(width + 40.0, TAB_STRIP_H), Sense::click());
             let painter = ui.painter_at(rect);
             let pill = rect.shrink2(vec2(2.0, 4.0));
             if live || (resp.hovered() && mic == Mic::Ready) {
@@ -1393,7 +1393,16 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             }
             let ink = if mic == Mic::Busy { t.band_text.gamma_multiply(0.5) } else { t.band_text };
             paint_mic(&painter, egui::pos2(rect.min.x + 16.0, rect.center().y), ink);
-            painter.text(egui::pos2(rect.min.x + 28.0, rect.center().y + 1.0), Align2::LEFT_CENTER, label, font, ink);
+            crate::bidi::line_at(
+                ui,
+                &painter,
+                egui::pos2(rect.min.x + 28.0, rect.center().y + 1.0),
+                Align2::LEFT_CENTER,
+                label,
+                font.size,
+                ink,
+                None,
+            );
             let enabled = mic != Mic::Busy;
             resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
             let tip = match mic {
@@ -1533,12 +1542,15 @@ fn group(ui: &mut Ui, title: &str, t: &Tokens, add: impl FnOnce(&mut Ui)) {
         .response
         .rect;
     let painter = ui.painter();
-    painter.text(
+    crate::bidi::line_at(
+        ui,
+        painter,
         egui::pos2(inner.center().x, inner.min.y + GROUP_H - GROUP_NAME_Y),
         Align2::CENTER_CENTER,
         display_title,
-        egui::FontId::proportional(11.5),
+        11.5,
         t.muted,
+        None,
     );
     // The name is painted, so it is no widget by itself and a screen reader would skip
     // straight from one group's buttons to the next with nothing to say where it is. It is
@@ -1589,7 +1601,7 @@ fn big_split(ui: &mut Ui, icon: impl Into<SplitIconArg>, label: &str, tip: &str,
     let label = crate::tl!(label);
     let tip = crate::tl!(tip);
     let font = egui::FontId::proportional(12.0);
-    let widest = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x;
+    let widest = crate::bidi::line_width(ui, label, font.size, None);
     let (rect, _) = ui.allocate_exact_size(vec2(BIG.max(widest + BIG_PAD), GROUP_H - 18.0), Sense::hover());
     let split_y = rect.min.y + ICON_Y + 15.0;
     let (top, bottom) =
@@ -1623,7 +1635,7 @@ fn big_split(ui: &mut Ui, icon: impl Into<SplitIconArg>, label: &str, tip: &str,
             ribbon_icons::paint(&painter, Rect::from_center_size(at, vec2(24.0, 24.0)), mark, colour);
         }
     }
-    painter.text(egui::pos2(rect.center().x, rect.min.y + LABEL_Y), Align2::CENTER_CENTER, label, font, t.text);
+    crate::bidi::line_at(ui, &painter, egui::pos2(rect.center().x, rect.min.y + LABEL_Y), Align2::CENTER_CENTER, label, font.size, t.text, None);
     chevron(&painter, egui::pos2(rect.center().x, rect.min.y + LABEL_Y + LINE_H - 1.0), t.muted);
     let (name, options) = (label.to_string(), crate::i18n::format_message_id("ui.name_options", &[("name", label)]));
     main.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name.clone()));
@@ -1799,12 +1811,15 @@ fn picture_menu_row(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled: b
     let painter = ui.painter_at(rect);
     let icon_rect = Rect::from_center_size(egui::pos2(rect.left() + 20.0, rect.center().y), vec2(20.0, 20.0));
     icons::paint_ribbon(ui, icon_rect, icon, color);
-    painter.text(
+    crate::bidi::line_at(
+        ui,
+        &painter,
         egui::pos2(rect.left() + 43.0, rect.center().y),
         Align2::LEFT_CENTER,
         label,
-        egui::FontId::proportional(13.5),
+        13.5,
         if enabled { t.text } else { t.muted },
+        None,
     );
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
     // A source that is not there yet says so where it is pointed at, briefly (issue #374).
@@ -1826,7 +1841,7 @@ fn big_inner(ui: &mut Ui, icon: Icon, label: &str, tip: &str, menu: bool, on: bo
     let tip = crate::tl!(tip);
     let lines: Vec<&str> = label.split('\n').collect();
     let font = egui::FontId::proportional(12.0);
-    let widest = lines.iter().map(|l| ui.painter().layout_no_wrap((*l).to_string(), font.clone(), t.text).size().x).fold(0.0_f32, f32::max);
+    let widest = lines.iter().map(|l| crate::bidi::line_width(ui, l, font.size, None)).fold(0.0_f32, f32::max);
     let (rect, resp) = ui.allocate_exact_size(vec2(BIG.max(widest + BIG_PAD), GROUP_H - 18.0), Sense::click());
     let painter = ui.painter_at(rect);
     if on {
@@ -1859,7 +1874,7 @@ fn big_inner(ui: &mut Ui, icon: Icon, label: &str, tip: &str, menu: bool, on: bo
     for (i, line) in lines.iter().enumerate() {
         #[allow(clippy::cast_precision_loss)]
         let y = rect.min.y + LABEL_Y + i as f32 * LINE_H;
-        painter.text(egui::pos2(rect.center().x, y), Align2::CENTER_CENTER, line, font.clone(), t.text);
+        crate::bidi::line_at(ui, &painter, egui::pos2(rect.center().x, y), Align2::CENTER_CENTER, line, font.size, t.text, None);
     }
     if menu {
         // A chevron under the writing: this one opens something rather than doing it.
@@ -1960,8 +1975,8 @@ fn script_button(ui: &mut Ui, raised: bool, label: &str, on: bool, t: &Tokens) -
 fn small_check(ui: &mut Ui, label: &str, tip: &str, on: bool, t: &Tokens) -> egui::Response {
     let label = crate::tl!(label);
     let tip = crate::tl!(tip);
-    let text = ui.painter().layout_no_wrap(label.to_string(), egui::FontId::proportional(12.0), t.text).size();
-    let (rect, resp) = ui.allocate_exact_size(vec2(text.x + 30.0, SMALL_H), Sense::click());
+    let width = crate::bidi::line_width(ui, label, 12.0, None);
+    let (rect, resp) = ui.allocate_exact_size(vec2(width + 30.0, SMALL_H), Sense::click());
     let painter = ui.painter_at(rect);
     if resp.hovered() {
         painter.rect_filled(rect, 4.0, t.row_hover);
@@ -1979,7 +1994,7 @@ fn small_check(ui: &mut Ui, label: &str, tip: &str, on: bool, t: &Tokens) -> egu
     } else {
         painter.rect_stroke(boxed, 2.0, egui::Stroke::new(1.2, t.muted), egui::StrokeKind::Inside);
     }
-    painter.text(egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, egui::FontId::proportional(12.0), t.text);
+    crate::bidi::line_at(ui, &painter, egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, 12.0, t.text, None);
     let enabled = ui.is_enabled();
     let name = label.to_string();
     crate::keytips::offer(ui, &resp, label);
@@ -1992,12 +2007,12 @@ fn small_check(ui: &mut Ui, label: &str, tip: &str, on: bool, t: &Tokens) -> egu
 fn small_labeled_icon(ui: &mut Ui, icon: Icon, label: &str, tip: &str, t: &Tokens) -> egui::Response {
     let label = crate::tl!(label);
     let tip = crate::tl!(tip);
-    let text = ui.painter().layout_no_wrap(label.to_string(), egui::FontId::proportional(12.0), t.text).size();
-    let (rect, resp) = ui.allocate_exact_size(vec2(text.x + 34.0, SMALL_H), Sense::click());
+    let width = crate::bidi::line_width(ui, label, 12.0, None);
+    let (rect, resp) = ui.allocate_exact_size(vec2(width + 34.0, SMALL_H), Sense::click());
     let painter = ui.painter_at(rect);
     small_back(&painter, rect, &resp, false, t);
     icons::paint_ribbon(ui, Rect::from_center_size(egui::pos2(rect.min.x + 13.0, rect.center().y), vec2(18.0, 18.0)), icon, t.accent);
-    painter.text(egui::pos2(rect.min.x + 27.0, rect.center().y), Align2::LEFT_CENTER, label, egui::FontId::proportional(12.0), t.text);
+    crate::bidi::line_at(ui, &painter, egui::pos2(rect.min.x + 27.0, rect.center().y), Align2::LEFT_CENTER, label, 12.0, t.text, None);
     let enabled = ui.is_enabled();
     let name = label.to_string();
     crate::keytips::offer(ui, &resp, label);
@@ -3174,7 +3189,7 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
     let label = crate::tl!(label);
     let tip = crate::tl!(tip);
     let font = egui::FontId::proportional(11.0);
-    let width = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + SMALL_W + 8.0;
+    let width = crate::bidi::line_width(ui, label, font.size, None) + SMALL_W + 8.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(width, SMALL_H), Sense::click());
     let painter = ui.painter_at(rect);
     small_back(&painter, rect, &resp, on, t);
@@ -3187,7 +3202,7 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
         Mark::Copy => icons::paint_mono_svg(ui, left, "copy16", include_bytes!("../assets/fluent/copy16.svg"), t.text),
         _ => ribbon_icons::paint(&painter, left, mark, mark.color(t.text, t.accent)),
     }
-    painter.text(egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, font, t.text);
+    crate::bidi::line_at(ui, &painter, egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, font.size, t.text, None);
     let enabled = ui.is_enabled();
     let name = label.to_string();
     crate::keytips::offer(ui, &resp, label);

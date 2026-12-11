@@ -81,6 +81,15 @@ pub fn saved_formats_changed(ctx: &egui::Context, before: &StampFormats, after: 
     set_save_error(ctx, None);
 }
 
+// When Android's keyboard shortens the window, the focused field can fall below the
+// new scroll viewport. Follow it on that transition only, not on ordinary user scrolls.
+fn field_needs_reveal(focused: bool, previous_bottom: Option<f32>, viewport: egui::Rect, field: egui::Rect) -> bool {
+    focused
+        && previous_bottom.is_some_and(|previous| viewport.bottom() < previous - 1.0)
+        && viewport.height() >= field.height()
+        && field.bottom() > viewport.bottom()
+}
+
 pub fn options(ui: &mut egui::Ui, saved: &StampFormats, t: &crate::theme::Tokens) -> Option<StampFormats> {
     let id = draft_id(ui.ctx());
     let mut draft = ui.data(|data| data.get_temp::<StampFormats>(id)).unwrap_or_else(|| saved.clone());
@@ -89,6 +98,18 @@ pub fn options(ui: &mut egui::Ui, saved: &StampFormats, t: &crate::theme::Tokens
         let response = ui.add(egui::TextEdit::singleline(text).char_limit(96).hint_text(hint));
         if caption.clicked() {
             response.request_focus();
+        }
+        if cfg!(target_os = "android") {
+            let viewport = ui.clip_rect();
+            let reveal_id = response.id.with("date-format-viewport-bottom");
+            let previous_bottom = ui.data_mut(|data| {
+                let previous = data.get_temp::<f32>(reveal_id);
+                data.insert_temp(reveal_id, viewport.bottom());
+                previous
+            });
+            if field_needs_reveal(response.has_focus(), previous_bottom, viewport, response.rect) {
+                response.scroll_to_me(Some(egui::Align::Center));
+            }
         }
         ui.ctx().accesskit_node_builder(response.id, |node| node.set_label(label));
     };
@@ -126,4 +147,15 @@ fn custom_stamp_display_reformats_a_plain_span_but_leaves_mixed_styles_alone() {
     );
     assert_eq!(display_block(&ctx, &plain), Some(Block::Paragraph(vec![Span { text: "2001, 17.08".into(), ..Default::default() }], vec![])));
     assert_eq!(display_block(&ctx, &mixed), None, "keep both original text styles");
+}
+
+#[cfg(test)]
+#[test]
+fn a_shorter_keyboard_viewport_reveals_only_the_obscured_focused_format_field() {
+    let viewport = egui::Rect::from_min_max(egui::pos2(0.0, 50.0), egui::pos2(320.0, 381.0));
+    let field = egui::Rect::from_min_size(egui::pos2(124.0, 466.0), egui::vec2(170.0, 20.0));
+    assert!(field_needs_reveal(true, Some(615.0), viewport, field));
+    assert!(!field_needs_reveal(false, Some(615.0), viewport, field));
+    assert!(!field_needs_reveal(true, Some(381.0), viewport, field), "manual scrolling must not snap back");
+    assert!(!field_needs_reveal(true, Some(615.0), viewport, field.translate(egui::vec2(0.0, -200.0))));
 }
