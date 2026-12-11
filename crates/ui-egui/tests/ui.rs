@@ -3973,6 +3973,53 @@ fn save_a_copy_copies_the_section_into_a_folder_and_leaves_the_original() {
     assert_eq!(std::fs::read_dir(&section).expect("read").count(), before, "the original is as it was");
     assert!(h.state().body().is_some(), "and the page is still open");
 }
+
+/// The File tab redesign: Save a Copy is two cards, What to copy and Copy into this folder, then
+/// the page's one main action, Save the copy, which cannot be pressed until there is a folder.
+#[test]
+fn file_save_a_copy_is_two_cards_then_save_the_copy_once_a_folder_is_named() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::NodeT as _;
+    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+        let (t, mut app, s) = sample_app("ui-save-a-copy-cards");
+        app.open_path(&s.html_page.to_string_lossy());
+        app.open_backstage_page("Save a Copy");
+        let mut h = sized_harness(app, theme, size);
+        settle(&mut h);
+        review(&mut h, &format!("file_save_a_copy_cards_{}_{}", theme.id(), size.x));
+        let page_title = notecraft_store::tree::read_node(&s.html_page).expect("page").title;
+        let what = h.get_by_role_and_label(Role::Label, "What to copy").rect();
+        let this_page = h.get_by_role_and_label(Role::RadioButton, &format!("This page: {page_title}")).rect();
+        let into = h.get_by_role_and_label(Role::Label, "Copy into this folder").rect();
+        let folder_name = h.get_by_role_and_label(Role::Label, "Folder").rect();
+        let folder = h.get_by_role_and_label(Role::TextInput, "Folder").rect();
+        let choose = h.get_by_role_and_label(Role::Button, "Choose\u{2026}").rect();
+        let note = h.get_all_by_label_contains("The copy is a folder of its own").next().expect("what the copy holds").rect();
+        assert!(what.bottom() <= this_page.top() && this_page.bottom() < into.top(), "What to copy, its choices, then Copy into this folder");
+        assert!(into.bottom() <= folder_name.top() && folder_name.bottom() <= folder.top() + 1.0, "the Folder name over its box");
+        assert!((folder.center().y - choose.center().y).abs() < 4.0 && folder.right() < choose.left(), "Choose beside the box");
+        assert!(folder.bottom() <= note.top() + 1.0, "what the copy holds, under the box");
+        // The cards are a gap apart: the second card's title is well under the first card's choices.
+        assert!(into.top() - this_page.bottom() >= 40.0, "two cards, not one list: {this_page:?} {into:?}");
+        let save = h.get_by_role_and_label(Role::Button, "Save the copy");
+        assert!(save.rect().top() > note.bottom() + 12.0, "Save the copy comes after the cards, outside them");
+        assert!(save.accesskit_node().is_disabled(), "with no folder it cannot be pressed");
+
+        let out = t.path().join("copies");
+        std::fs::create_dir_all(&out).expect("out");
+        h.get_by_role_and_label(Role::TextInput, "Folder").click();
+        h.run();
+        h.get_by_role_and_label(Role::TextInput, "Folder").type_text(&out.to_string_lossy());
+        settle(&mut h);
+        assert!(!h.get_by_role_and_label(Role::Button, "Save the copy").accesskit_node().is_disabled(), "a folder named, it can");
+        h.get_by_role_and_label(Role::Button, "Save the copy").click();
+        settle(&mut h);
+        let copied = std::fs::canonicalize(&out).expect("out").join(notecraft_store::tree::folder_name(&s.html_page));
+        assert!(notecraft_store::page::load_page(&copied).is_ok(), "the page was copied");
+        assert!(h.query_by_role_and_label(Role::Link, "Open folder").is_some(), "the page says where it went");
+    }
+}
+
 /// Issue #291: History > Next Unread and Mark as Read were "not built". A page changed after the
 /// user last read it is unread (a dot in the page list), Next Unread opens it, opening it reads
 /// it, Mark as Unread keeps it unread until it is opened again, and the user's own edits never

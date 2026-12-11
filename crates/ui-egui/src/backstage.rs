@@ -6,7 +6,7 @@
 use crate::icons::{self, Icon};
 use crate::settings_ui;
 use crate::theme::Tokens;
-use egui::{Align2, Sense, Ui, vec2};
+use egui::{Align, Align2, Layout, Sense, Ui, vec2};
 use notecraft_store::tree::Node;
 
 /// How a page is laid out, as the person likes it (File > Options). Each default is the window's own
@@ -451,58 +451,72 @@ fn side_bar(ui: &mut Ui, page: &str, t: &Tokens, acts: &mut Vec<Act>) {
 
 /// File > Save a Copy (issue #301): a page, its section or its notebook copied, with its files
 /// and ink, into a folder of the user's choosing, as content of its own. The original stays open.
+/// In the File tab redesign it is two cards, What to copy and Copy into this folder, then the
+/// page's one main action, Save the copy, which waits for a folder.
 fn save_copy_page(ui: &mut Ui, copy: &mut CopyChoice, show_path: &dyn Fn(&std::path::Path) -> String, t: &Tokens, acts: &mut Vec<Act>) {
     heading(ui, crate::tl_id!("ui.save_a_copy"), t);
     if copy.here.is_none() {
         ui.label(egui::RichText::new(crate::tl_id!("ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook")).color(t.muted));
         return;
     }
-    ui.label(egui::RichText::new(crate::tl_id!("ui.what_to_copy")).strong().color(t.text));
-    for (scope, label) in [
-        (CopyScope::Page, crate::tl_id!("ui.this_page")),
-        (CopyScope::Section, crate::tl_id!("ui.this_section")),
-        (CopyScope::Notebook, crate::tl_id!("ui.this_notebook")),
-    ] {
-        let Some(node) = copy.node(scope) else { continue };
-        let title = notecraft_store::tree::read_node(&node).map(|n| n.title).unwrap_or_default();
-        let text = crate::i18n::format_message_id("ui.scope_title", &[("scope", label), ("title", &title)]);
-        if ui.radio(copy.scope == scope, text).clicked() {
-            copy.scope = scope;
-        }
-    }
-    ui.add_space(8.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.copy_into_this_folder")).strong().color(t.text));
-    ui.horizontal_wrapped(|ui| {
-        let name = ui.label(crate::tl_id!("ui.folder"));
-        ui.add(egui::TextEdit::singleline(&mut copy.folder).desired_width(ui.available_width().clamp(40.0, 420.0))).labelled_by(name.id);
-        let choose = egui::Button::new(crate::tl_id!("ui.choose")).stroke(egui::Stroke::new(1.0, t.container_border));
-        if ui.add(choose).clicked() {
-            acts.push(Act::ChooseCopyFolder);
-        }
+    settings_ui::card(ui, crate::tl_id!("ui.what_to_copy"), t, |rows| {
+        rows.full(|ui| {
+            ui.spacing_mut().item_spacing.y = 8.0;
+            for (scope, label) in [
+                (CopyScope::Page, crate::tl_id!("ui.this_page")),
+                (CopyScope::Section, crate::tl_id!("ui.this_section")),
+                (CopyScope::Notebook, crate::tl_id!("ui.this_notebook")),
+            ] {
+                let Some(node) = copy.node(scope) else { continue };
+                let title = notecraft_store::tree::read_node(&node).map(|n| n.title).unwrap_or_default();
+                let text = crate::i18n::format_message_id("ui.scope_title", &[("scope", label), ("title", &title)]);
+                if ui.radio(copy.scope == scope, egui::RichText::new(text).size(13.5).color(t.text)).clicked() {
+                    copy.scope = scope;
+                }
+            }
+        });
     });
-    ui.label(
-        egui::RichText::new(crate::tl_id!(
-            "ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open"
-        ))
-        .small()
-        .color(t.muted),
-    );
-    ui.add_space(8.0);
+    settings_ui::card(ui, crate::tl_id!("ui.copy_into_this_folder"), t, |rows| {
+        rows.full(|ui| {
+            let name = ui.label(egui::RichText::new(crate::tl_id!("ui.folder")).size(13.5).color(t.text));
+            // The box as tall as Choose beside it, the two centred on one line.
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                let width = (ui.available_width() - 110.0).clamp(40.0, 420.0);
+                let field =
+                    egui::TextEdit::singleline(&mut copy.folder).desired_width(width).min_size(vec2(width, 30.0)).vertical_align(Align::Center);
+                ui.add(field).labelled_by(name.id);
+                if settings_ui::secondary_button(ui, crate::tl_id!("ui.choose"), t).clicked() {
+                    acts.push(Act::ChooseCopyFolder);
+                }
+            });
+            ui.label(
+                egui::RichText::new(crate::tl_id!(
+                    "ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open"
+                ))
+                .size(12.0)
+                .color(t.muted),
+            );
+        });
+    });
     let folder = copy.folder.trim();
     let node = copy.node(copy.scope);
     let ready = !folder.is_empty() && node.is_some();
-    let save = egui::Button::new(egui::RichText::new(crate::tl_id!("ui.save_the_copy")).color(t.band_text)).min_size(vec2(140.0, 32.0)).fill(t.band);
-    if ui.add_enabled(ready, save).clicked()
+    // The page's one main action; it waits for a folder to copy into.
+    let save = ui.add_enabled_ui(ready, |ui| settings_ui::primary_button(ui, crate::tl_id!("ui.save_the_copy"), t)).inner;
+    if save.clicked()
         && let Some(node) = node
     {
         acts.push(Act::SaveCopy { node, folder: std::path::PathBuf::from(folder) });
     }
+    ui.add_space(8.0);
     match &copy.result {
         Some(Ok(at)) => {
-            ui.label(egui::RichText::new(crate::i18n::format_message_id("ui.saved_a_copy_in_path", &[("path", &show_path(at))])).color(t.text));
-            if ui.link(crate::tl_id!("ui.open_folder")).clicked() {
-                acts.push(Act::OpenFolder(at.clone()));
-            }
+            ui.horizontal_wrapped(|ui| {
+                ui.label(egui::RichText::new(crate::i18n::format_message_id("ui.saved_a_copy_in_path", &[("path", &show_path(at))])).color(t.text));
+                if ui.link(crate::tl_id!("ui.open_folder")).clicked() {
+                    acts.push(Act::OpenFolder(at.clone()));
+                }
+            });
         }
         Some(Err(why)) => {
             ui.colored_label(t.warn, crate::i18n::format_message_id("ui.could_not_save_the_copy_why", &[("why", why)]));
