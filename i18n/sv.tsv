@@ -406,6 +406,8 @@
 @id	ui.green_2	grön
 @id	ui.grey	grå
 @id	ui.gridcraft_is_not_installed	GridCraft är inte installerat
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft är inte installerat: lägger till en tabell på sidan i stället
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft är inte installerat, så en tabell lades till i stället. Tabell > Konvertera till GridCraft lämnar över den när GridCraft är installerat.
 @id	ui.help	Hjälp
 @id	ui.hide	Dölj
 @id	ui.hide_everything_but_the_page	Dölj allt utom sidan
@@ -1014,7 +1016,6 @@
 @id	ui.insert_space_how	Dra nedåt där du vill ha mer utrymme, eller uppåt för att ta bort utrymme. Esc lägger undan verktyget.
 @id	ui.pen_keys_typing	Skriva (Alt+0)
 @id	ui.pen_keys_picked	Penna {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	Kalkylblad: GridCraft är inte installerat
 @id	ui.redo_stroke	Gör om\nstreck
 @id	ui.put_back_the_stroke_undo_stroke_took_back	Lägg tillbaka strecket som Ångra streck tog bort
 @id	ui.version_and_updates	Version och uppdateringar
