@@ -14,7 +14,7 @@
 @id	ui.a_column_left_of_the_caret_s	הוספת עמודה משמאל לעמודה שבה נמצא סמן הכתיבה
 @id	ui.a_column_right_of_the_caret_s	הוספת עמודה מימין לעמודה שבה נמצא סמן הכתיבה
 @id	ui.a_copy_goes_into_this_page_s_folder_so_the_notebook_5f331e4138	העתקה תישמר בתיקיית הדף, כך שהמחברת תוכל לשאת אותה לכל מקום.
-@id	ui.a_direction_goes_on_a_paragraph_of_text	כיוון מופיע על פסקה של טקסט
+@id	ui.a_direction_goes_on_a_paragraph_of_text	אפשר להגדיר כיוון לפסקת טקסט
 @id	ui.a_file_copied_in_or_linked_where_it_is	קובץ: העתקה פנימה או קישור למיקומו הקיים
 @id	ui.a_link	קישור
 @id	ui.a_link_to_a_page_or_an_address	קישור לדף או לכתובת
@@ -261,7 +261,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	עיון במחברות ב-{folder} או בחירת תיקייה אחרת.
 @id	ui.brush_pen	מכחול
 @id	ui.built_with	נוצר באמצעות
-@id	ui.bullets	רשימות מסומנות
+@id	ui.bullets	תבליטים
 @id	ui.cancel	ביטול
 @id	ui.cancel_import	ביטול ייבוא
 @id	ui.cannot_open_gridcraft_error	לא ניתן לפתוח את GridCraft: {error}
@@ -634,8 +634,8 @@
 @id	ui.important	חשוב
 @id	ui.importing	מייבא…
 @id	ui.importing_onenote	ייבוא OneNote
-@id	ui.increase_indentation	הגדלת הזחה
-@id	ui.increase_indentation_tab	הגדלת הזחה (Tab)
+@id	ui.increase_indentation	הגדל הזחה
+@id	ui.increase_indentation_tab	הגדל הזחה (Tab)
 @id	ui.index_of_total_sections	{index} מתוך {total} מקטעים
 @id	ui.info	מידע
 @id	ui.inherit_notebook_section_or_global_setting	לפי הגדרת המחברת, המקטע או ההגדרה הכללית
@@ -664,7 +664,7 @@
 @id	ui.italic	נטוי
 @id	ui.italic_ctrl_i	נטוי (Ctrl+I)
 @id	ui.json	JSON
-@id	ui.justification_goes_on_a_paragraph_of_text	יישור מתייחס לפסקת טקסט
+@id	ui.justification_goes_on_a_paragraph_of_text	אפשר ליישר לשני הצדדים רק פסקת טקסט
 @id	ui.keep_this_window_above_the_others	החזק חלון זה מעל האחרים
 @id	ui.kept_the_original_drawing_file_path	קובץ הציור של דף זה הכיל קווים ש-NoteCraft אינו יכול לערוך. הקובץ המקורי נשמר בשם {path}.
 @id	ui.label	תווית
@@ -859,7 +859,7 @@
 @id	ui.paragraph_direction_from_the_words	כיוון פסקה לפי המילים
 @id	ui.paragraph_left_to_right	פסקה משמאל לימין
 @id	ui.paragraph_right_to_left	פסקה מימין לשמאל
-@id	ui.paragraph_selected	פסקה נבחרת
+@id	ui.paragraph_selected	הפסקה נבחרה
 @id	ui.paste	הדבק
 @id	ui.pasted	הודבק
 @id	ui.pasted_a_picture_width_by_height	הודבקה תמונה ({width} × {height})
@@ -1077,7 +1077,7 @@
 @id	ui.this_paragraph_fills_the_column	הפסקה ממלאת את העמודה
 @id	ui.this_paragraph_fills_the_column_stretched_hard	הפסקה ממלאת את העמודה, במתיחה חזקה
 @id	ui.this_paragraph_fills_the_column_stretched_lightly	הפסקה ממלאת את העמודה, במתיחה קלה
-@id	ui.this_paragraph_is_ragged_again	הפסקה הזו שוב עם שוליים לא ישרים
+@id	ui.this_paragraph_is_ragged_again	היישור לשני הצדדים של הפסקה בוטל
 @id	ui.this_paragraph_reads_left_to_right	קריאת הפסקה משמאל לימין
 @id	ui.this_paragraph_reads_right_to_left	קריאת הפסקה מימין לשמאל
 @id	ui.this_paragraph_reads_right_to_left_arabic_hebrew	קריאת הפסקה מימין לשמאל (ערבית, עברית)
