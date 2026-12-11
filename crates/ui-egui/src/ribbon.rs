@@ -5973,7 +5973,10 @@ pub fn note_touches(ctx: &egui::Context) {
     let now = ctx.input(|i| {
         let touched = i.events.iter().any(|e| matches!(e, egui::Event::Touch { .. }));
         i.events.iter().fold(was, |finger, e| match e {
-            egui::Event::Touch { phase: egui::TouchPhase::Start, force, .. } => force.is_none(),
+            // Patched Wayland tablet tool IDs carry bit 40 even when pressure is unavailable.
+            egui::Event::Touch { phase: egui::TouchPhase::Start, force, id, .. } => {
+                force.is_none() && id.0 & (1 << 40) == 0 && !crate::stylus::is_eraser(*id)
+            }
             egui::Event::PointerButton { pressed: true, .. } if !touched => false,
             _ => finger,
         })

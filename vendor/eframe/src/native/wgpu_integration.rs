@@ -1168,6 +1168,13 @@ impl Viewport {
                 if let Some(proxy) = accesskit_proxy {
                     egui_winit.init_accesskit(event_loop, &window, proxy.clone());
                     if show {
+                        #[cfg(target_os = "macos")]
+                        if self.builder.active == Some(false) {
+                            let _ = super::macos::show_inactive(&window);
+                        } else {
+                            window.set_visible(true);
+                        }
+                        #[cfg(not(target_os = "macos"))]
                         window.set_visible(true);
                     }
                 }

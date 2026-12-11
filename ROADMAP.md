@@ -6,8 +6,8 @@ Last reviewed: 2026-12-11. Status of the alpha, measured where a number is given
 
 - Version 0.0.33, released nightly for Windows, macOS, Linux (x86_64 and ARM64), FreeBSD and
   Android, with the browser demo at [notecraft.cloud](https://notecraft.cloud/).
-- About 2,950 tests across the workspace. CI builds and tests on Linux, Windows and macOS on every
-  pull request; packaging and the website deploy run in their own workflows.
+- About 2,950 tests across the workspace. CI normally builds and tests on Linux, Windows and macOS.
+  Documentation-only pull requests skip that matrix. Packaging and website deployment have separate workflows.
 - Line coverage was last measured on 2026-10-17 (87.8% of lines), before most of today's code; it
   has not been measured again.
 
@@ -50,7 +50,7 @@ Last reviewed: 2026-12-11. Status of the alpha, measured where a number is given
   or a double-click on a tab.
 - **Import in the window and from the command line**: ink, tags, `.onetoc2` order and colours,
   `.onepkg` packages and OneDrive-packaged sections.
-- **Pasting** HTML with its formatting and pictures from other apps, through `arboard`.
+- **Pasting** formatted HTML and, in a separate paste path, pictures from other apps through `arboard`.
 - Mermaid diagrams drawn in the page; clickable links; page templates; printouts; printing.
 - Note windows and Quick Notes; spelling and the thesaurus; password-protected sections; page
   versions, recent edits, authors and a recycle bin; backups; audio and video recording, local

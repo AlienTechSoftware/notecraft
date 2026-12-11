@@ -1997,6 +1997,7 @@ impl Dialog {
     /// The dialog's name for the control channel: `ui.inspect`'s `dialog` and `ui.dialog.close`.
     fn name(&self) -> &'static str {
         match self {
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Self::Transcribe { .. } => "transcribe",
             Self::Translate { .. } => "translate",
             Self::SendTo { .. } => "send-to",
@@ -2010,9 +2011,12 @@ impl Dialog {
             Self::MoreColours { .. } => "more-colours",
             Self::MorePageColours { .. } => "more-page-colours",
             Self::Link { .. } => "link",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Self::OnlinePicture { .. } => "online-picture",
             Self::OnlineVideo { .. } => "online-video",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Self::ScreenClipTool { .. } => "screen-clip-tool",
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             Self::VideoTool { .. } => "video-tool",
             Self::InsertTable { .. } => "insert-table",
             Self::ParagraphSpacing { .. } => "paragraph-spacing",
@@ -3350,14 +3354,20 @@ impl NoteCraftApp {
     /// Closes the open dialog without doing what it asks, as its close button or Cancel would,
     /// and gives its name. The Welcome wizard is marked seen, as its × marks it, so it does not
     /// come back on the next start.
-    fn close_dialog(&mut self) -> Option<&'static str> {
-        let dialog = self.dialog.take()?;
-        if matches!(dialog, Dialog::FirstUseWizard { .. })
+    fn close_dialog(&mut self) -> Result<Option<&'static str>, String> {
+        if matches!(self.dialog, Some(Dialog::FirstUseWizard { .. }))
             && let Err(e) = self.session.settings.set("privacy_welcome_seen", "true")
         {
-            self.complain(&e.to_string());
+            let message = e.to_string();
+            self.complain(&message);
+            return Err(message);
         }
-        Some(dialog.name())
+        let Some(dialog) = self.dialog.take() else { return Ok(None) };
+        if let Dialog::SendTo { print, .. } = &dialog {
+            crate::send_to::done_with(&print.file);
+            self.say(crate::i18n::format_message_id("ui.print_to_notecraft_cancelled", &[("title", &print.title)]));
+        }
+        Ok(Some(dialog.name()))
     }
 
     pub fn skip_first_use_wizard(&mut self) {
@@ -9415,7 +9425,12 @@ impl NoteCraftApp {
                 // ribbon back open on it. Open, the first click picked the tab; the second folds
                 // the ribbon to its names (issue #921).
                 self.ribbon_tab = name;
-                self.toggle_ribbon();
+                // Full Page and compact layout force folding regardless of the user's setting.
+                if self.compact || self.full_page_folds_ribbon() {
+                    self.ribbon_peek = true;
+                } else {
+                    self.toggle_ribbon();
+                }
             }
             ribbon::Act::ToggleRibbon => self.toggle_ribbon(),
             ribbon::Act::SetRibbonCollapsed(collapsed) => self.set_ribbon_collapsed(collapsed),
@@ -10826,6 +10841,9 @@ impl NoteCraftApp {
     /// Gives the ink picked up the chosen pen's kind, colour and thickness (issue #664), and writes
     /// the drawing.
     fn restyle_held_ink(&mut self) {
+        if self.editor.as_ref().is_none_or(|ed| !ed.writable || ed.locked) || self.show_source || self.page_conflict {
+            return;
+        }
         self.take_ink_save(true);
         let Some(nib) = self.rack.get(self.nib).copied() else { return };
         let Some(pad) = self.pad.as_mut().filter(|pad| pad.holding() > 0) else { return };
@@ -12425,6 +12443,8 @@ impl NoteCraftApp {
             && let Some(nib) = self.rack.get(i).copied()
         {
             self.edit_rack(ribbon::RackEdit::Set(i, notecraft_ink::rack::Nib::new(nib.tool, colour, nib.tenths)));
+            self.pointer = ribbon::Pointer::Draw;
+            self.pen_picked_by_pen = false;
             self.say(crate::i18n::format_message_id("ui.the_pen_takes_colour", &[("colour", &colour.hex())]));
             return;
         }
@@ -19900,7 +19920,7 @@ impl NoteCraftApp {
             // Closes the open dialog the way its own close button or Cancel does, so a script or an
             // agent is not stuck behind one: the Welcome wizard shown on a first start, say. Closing
             // the wizard skips setup and marks it seen, as its × does.
-            "ui.dialog.close" => Ok(json!({"closed": self.close_dialog()})),
+            "ui.dialog.close" => self.close_dialog().map(|closed| json!({"closed": closed})),
             "ui.window.keep-copy" => self.keep_conflicted_copy().map(|p| json!({"path": path_str(&p)})),
             "ui.open" => {
                 self.open_path(text("path").ok_or("missing path")?);
@@ -22664,6 +22684,24 @@ mod keep_boxes_tests {
             let request = crate::windows::Request { path: page.clone(), quick: false, docked: false };
             let child = h.state().child_window(&request).expect("the secondary window opens");
             assert_eq!(child.own_frame(), own, "secondary window follows own={own}");
+        }
+    }
+
+    #[test]
+    fn ribbon_double_click_preserves_a_forced_fold_and_shows_the_tab() {
+        let (_t, _page, mut h) = two_boxes(false, "ribbon-forced-double-click");
+        let app = h.state_mut();
+        for (compact, full_page) in [(true, false), (false, true)] {
+            app.compact = compact;
+            app.full_page = full_page;
+            for collapsed in [false, true] {
+                app.set_ribbon_collapsed(collapsed);
+                app.ribbon_act(ribbon::Act::Tab("Home".to_string()));
+                app.ribbon_act(ribbon::Act::TabDoubleClicked("Insert".to_string()));
+                assert_eq!(app.ribbon_tab, "Insert");
+                assert_eq!(app.ribbon_collapsed, collapsed);
+                assert!(app.ribbon_folded() && app.ribbon_peek);
+            }
         }
     }
 

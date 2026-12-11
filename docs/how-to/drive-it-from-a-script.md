@@ -50,7 +50,7 @@ A window started with a new settings file opens on the Welcome wizard, which cov
 and takes its clicks and keys. Close it first:
 
 ```json
-{"id": 7, "method": "ui.dialog.close"}
+{"id": 7, "key": "<key>", "method": "ui.dialog.close"}
 ```
 
 It answers with the dialog it closed (`first-use-wizard`), or null when none was open, and marks
