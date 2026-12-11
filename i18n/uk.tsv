@@ -406,6 +406,8 @@
 @id	ui.green_2	зелений
 @id	ui.grey	сірий
 @id	ui.gridcraft_is_not_installed	GridCraft не встановлено
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft не встановлено: натомість додає на сторінку таблицю
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft не встановлено, тому натомість додано таблицю. Таблиця > Перетворити на GridCraft передасть її, щойно GridCraft буде встановлено.
 @id	ui.help	Довідка
 @id	ui.hide	Сховати
 @id	ui.hide_everything_but_the_page	Сховати все, крім сторінки
@@ -1014,7 +1016,6 @@
 @id	ui.insert_space_how	Перетягніть униз там, де потрібно більше місця, або вгору, щоб прибрати місце. Esc прибирає інструмент.
 @id	ui.pen_keys_typing	Введення (Alt+0)
 @id	ui.pen_keys_picked	Ручка {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	Електронна таблиця: GridCraft не встановлено
 @id	ui.redo_stroke	Повторити\nштрих
 @id	ui.put_back_the_stroke_undo_stroke_took_back	Повернути штрих, скасований дією «Скасувати штрих»
 @id	ui.version_and_updates	Версія й оновлення

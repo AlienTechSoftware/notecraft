@@ -558,6 +558,8 @@
 @id	ui.green_2	緑色
 @id	ui.grey	灰色
 @id	ui.gridcraft_is_not_installed	GridCraft がインストールされていません
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft がインストールされていません: 代わりにページに表を追加します
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft がインストールされていないため、代わりに表を追加しました。GridCraft をインストールすると、[表] > [GridCraft に変換] で渡せます。
 @id	ui.help	ヘルプ
 @id	ui.hide	非表示
 @id	ui.hide_everything_but_the_page	ページ以外のすべてを非表示にする
@@ -1889,7 +1891,6 @@
 @id	ui.insert_space_how	スペースを広げたい位置で下へドラッグするか、上へドラッグしてスペースを詰めます。Esc でツールを終了します。
 @id	ui.pen_keys_typing	入力（Alt+0）
 @id	ui.pen_keys_picked	ペン {number}（Alt+{number}）
-@id	ui.spreadsheet_gridcraft_is_not_installed	スプレッドシート: GridCraft がインストールされていません
 @id	ui.redo_stroke	ストロークを\nやり直す
 @id	ui.put_back_the_stroke_undo_stroke_took_back	「ストロークを元に戻す」で取り消したストロークを戻します
 @id	ui.version_and_updates	バージョンとアップデート

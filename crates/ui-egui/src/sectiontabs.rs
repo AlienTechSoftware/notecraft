@@ -165,84 +165,99 @@ pub fn show(
             chosen = Some(Pick::Section(picked));
         }
         ui.add_space(4.0);
-        egui::ScrollArea::horizontal().id_salt("section-tabs").auto_shrink([false, true]).show(ui, |ui| {
-            ui.with_layout(layout, |ui| {
-                ui.spacing_mut().item_spacing.x = 3.0;
-                // Inside a group: first a way back up, named for where it goes.
-                if let Some(above) = up {
-                    let label = format!("\u{2039} {above}");
-                    let name = crate::i18n::format_message_id("ui.up_to_name", &[("name", above)]);
-                    if tab(ui, &label, &name, false, t.faint, false, t).clicked() {
-                        chosen = Some(Pick::Up);
-                    }
-                }
-                // Issue #555: a tab dragged along the row is moved there when let go, with a bar
-                // where it would land while it is carried.
-                let carried_id = ui.id().with("tab-carried");
-                let mut carried: Option<PathBuf> = ui.data(|d| d.get_temp::<PathBuf>(carried_id));
-                let pointer = ui.ctx().pointer_latest_pos();
-                let mut landing: Option<crate::navdrag::Drop> = None;
-                let mut let_go = false;
-                for t_ in tabs {
-                    let colour = colour_of(ui, t_.colour, t);
-                    let (current, resp) = match &t_.inside {
-                        None => {
-                            let current = here == Some(t_.path.as_path());
-                            (current, tab(ui, &t_.title, &t_.title, false, colour, current, t))
+        // No scroll bar (issue #915): egui floats it over the bottom of the tabs, a thick dark bar
+        // across their names. The ribbon hides its own for the same reason. The tabs past the edge
+        // are reached with the overflow button, the wheel, or a finger on a touch screen, and the
+        // open tab is scrolled into view.
+        egui::ScrollArea::horizontal()
+            .id_salt("section-tabs")
+            .auto_shrink([false, true])
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+            .scroll_source(egui::scroll_area::ScrollSource {
+                drag: crate::ribbon::finger_drag(ui.ctx()),
+                ..egui::scroll_area::ScrollSource::default()
+            })
+            .show(ui, |ui| {
+                ui.with_layout(layout, |ui| {
+                    ui.spacing_mut().item_spacing.x = 3.0;
+                    // Inside a group: first a way back up, named for where it goes.
+                    if let Some(above) = up {
+                        let label = format!("\u{2039} {above}");
+                        let name = crate::i18n::format_message_id("ui.up_to_name", &[("name", above)]);
+                        if tab(ui, &label, &name, false, t.faint, false, t).clicked() {
+                            chosen = Some(Pick::Up);
                         }
-                        Some(_) => {
-                            let current = here.is_some_and(|h| h.starts_with(&t_.path));
-                            let name = crate::i18n::format_message_id("ui.section_group_tab", &[("name", &t_.title)]);
-                            (current, tab(ui, &t_.title, &name, true, colour, current, t))
+                    }
+                    // Issue #555: a tab dragged along the row is moved there when let go, with a bar
+                    // where it would land while it is carried.
+                    let carried_id = ui.id().with("tab-carried");
+                    let mut carried: Option<PathBuf> = ui.data(|d| d.get_temp::<PathBuf>(carried_id));
+                    let pointer = ui.ctx().pointer_latest_pos();
+                    let mut landing: Option<crate::navdrag::Drop> = None;
+                    let mut let_go = false;
+                    for t_ in tabs {
+                        let colour = colour_of(ui, t_.colour, t);
+                        let (current, resp) = match &t_.inside {
+                            None => {
+                                let current = here == Some(t_.path.as_path());
+                                (current, tab(ui, &t_.title, &t_.title, false, colour, current, t))
+                            }
+                            Some(_) => {
+                                let current = here.is_some_and(|h| h.starts_with(&t_.path));
+                                let name = crate::i18n::format_message_id("ui.section_group_tab", &[("name", &t_.title)]);
+                                (current, tab(ui, &t_.title, &name, true, colour, current, t))
+                            }
+                        };
+                        if current && moved {
+                            resp.scroll_to_me(None);
                         }
-                    };
-                    if current && moved {
-                        resp.scroll_to_me(None);
+                        if resp.clicked() {
+                            chosen = Some(if t_.inside.is_some() { Pick::Group(t_.path.clone()) } else { Pick::Section(t_.path.clone()) });
+                        }
+                        if resp.drag_started() {
+                            carried = Some(t_.path.clone());
+                        }
+                        if resp.drag_stopped() && carried.as_deref() == Some(t_.path.as_path()) {
+                            let_go = true;
+                        }
+                        // Over another tab while one is carried: before it or after it, by the half
+                        // of the tab the pointer is in, read the way the row runs.
+                        // Only a tab that can be seen: one scrolled out of the row is no place to land.
+                        let visible = resp.rect.intersect(ui.clip_rect());
+                        if let (Some(from), Some(at)) = (carried.as_ref(), pointer)
+                            && *from != t_.path
+                            && visible.is_positive()
+                            && visible.x_range().contains(at.x)
+                            && visible.y_range().expand(12.0).contains(at.y)
+                        {
+                            let first_half = at.x < resp.rect.center().x;
+                            let before = first_half != rtl;
+                            let x = if first_half { resp.rect.left() - 1.5 } else { resp.rect.right() + 1.5 };
+                            ui.painter()
+                                .line_segment([egui::pos2(x, resp.rect.top()), egui::pos2(x, resp.rect.bottom())], egui::Stroke::new(2.5, t.accent));
+                            landing = Some(if before {
+                                crate::navdrag::Drop::Before(t_.path.clone())
+                            } else {
+                                crate::navdrag::Drop::After(t_.path.clone())
+                            });
+                        }
+                        crate::floating::row_menu(&resp, |ui| menu(ui, &t_.path));
                     }
-                    if resp.clicked() {
-                        chosen = Some(if t_.inside.is_some() { Pick::Group(t_.path.clone()) } else { Pick::Section(t_.path.clone()) });
+                    if let_go {
+                        if let (Some(from), Some(to)) = (carried.take(), landing) {
+                            chosen = Some(Pick::Move(from, to));
+                        }
+                    } else if !ui.input(|i| i.pointer.any_down()) {
+                        carried = None;
                     }
-                    if resp.drag_started() {
-                        carried = Some(t_.path.clone());
-                    }
-                    if resp.drag_stopped() && carried.as_deref() == Some(t_.path.as_path()) {
-                        let_go = true;
-                    }
-                    // Over another tab while one is carried: before it or after it, by the half
-                    // of the tab the pointer is in, read the way the row runs.
-                    // Only a tab that can be seen: one scrolled out of the row is no place to land.
-                    let visible = resp.rect.intersect(ui.clip_rect());
-                    if let (Some(from), Some(at)) = (carried.as_ref(), pointer)
-                        && *from != t_.path
-                        && visible.is_positive()
-                        && visible.x_range().contains(at.x)
-                        && visible.y_range().expand(12.0).contains(at.y)
-                    {
-                        let first_half = at.x < resp.rect.center().x;
-                        let before = first_half != rtl;
-                        let x = if first_half { resp.rect.left() - 1.5 } else { resp.rect.right() + 1.5 };
-                        ui.painter()
-                            .line_segment([egui::pos2(x, resp.rect.top()), egui::pos2(x, resp.rect.bottom())], egui::Stroke::new(2.5, t.accent));
-                        landing =
-                            Some(if before { crate::navdrag::Drop::Before(t_.path.clone()) } else { crate::navdrag::Drop::After(t_.path.clone()) });
-                    }
-                    crate::floating::row_menu(&resp, |ui| menu(ui, &t_.path));
-                }
-                if let_go {
-                    if let (Some(from), Some(to)) = (carried.take(), landing) {
-                        chosen = Some(Pick::Move(from, to));
-                    }
-                } else if !ui.input(|i| i.pointer.any_down()) {
-                    carried = None;
-                }
-                ui.data_mut(|d| match &carried {
-                    Some(path) => {
-                        d.insert_temp(carried_id, path.clone());
-                    }
-                    None => d.remove::<PathBuf>(carried_id),
+                    ui.data_mut(|d| match &carried {
+                        Some(path) => {
+                            d.insert_temp(carried_id, path.clone());
+                        }
+                        None => d.remove::<PathBuf>(carried_id),
+                    });
                 });
             });
-        });
     });
     chosen
 }

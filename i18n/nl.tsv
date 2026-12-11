@@ -406,6 +406,8 @@
 @id	ui.green_2	groen
 @id	ui.grey	grijs
 @id	ui.gridcraft_is_not_installed	GridCraft is niet geïnstalleerd
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft is niet geïnstalleerd: voegt in plaats daarvan een tabel aan de pagina toe
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft is niet geïnstalleerd, dus is er in plaats daarvan een tabel toegevoegd. Tabel > Omzetten naar GridCraft geeft hem door zodra GridCraft is geïnstalleerd.
 @id	ui.help	Help
 @id	ui.hide	Verbergen
 @id	ui.hide_everything_but_the_page	Alles behalve de pagina verbergen
@@ -1014,7 +1016,6 @@
 @id	ui.insert_space_how	Sleep omlaag op de plek waar je meer ruimte wilt, of omhoog om ruimte weg te halen. Druk op Esc om het hulpmiddel neer te leggen.
 @id	ui.pen_keys_typing	Typen (Alt+0)
 @id	ui.pen_keys_picked	Pen {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	Spreadsheet: GridCraft is niet geïnstalleerd
 @id	ui.redo_stroke	Penstreek\nopnieuw uitvoeren
 @id	ui.put_back_the_stroke_undo_stroke_took_back	De penstreek terugzetten die met Penstreek ongedaan maken is verwijderd
 @id	ui.version_and_updates	Versie en updates
