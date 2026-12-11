@@ -516,7 +516,7 @@
 @id	ui.expand	展開
 @id	ui.expand_all	すべて展開
 @id	ui.expand_subpages	サブページを展開
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	エクスポートはユーザーが選択したZIPを作成し、その後エクスポートされたセッションフォルダを削除します。
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	エクスポートは現在のセッションを、選んだ場所に ZIP として保存します。セッションフォルダーは、テレメトリデータをクリアするまでディスクに残ります。
 @id	ui.export_current_session_zip	現在のセッションのZIPをエクスポート
 @id	ui.export_telemetry_zip	テレメトリのZIPをエクスポート
 @id	ui.eyedropper	スポイト
@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	ノートブックを開く
 @id	ui.open_a_page_first	まずページを開いてください
 @id	ui.open_a_page_first_then_drop_files_onto_it	まずページを開き、その後ファイルをドロップしてください。
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	前回、最後のページを表示中に NoteCraft が終了したため、そのページは再度開かれませんでした。もう一度試すには、セクションから開いてください。
 @id	ui.open_attachment	添付ファイルを開く
 @id	ui.open_every_level	すべてのレベルを開く
 @id	ui.open_folder	フォルダを開く
@@ -2325,6 +2326,41 @@
 @id	ui.stored_in_name	保存場所: {name}
 @id	ui.cloud_notebooks_info	クラウド フォルダ（OneDrive、Google Drive、Dropbox、kDrive、Nextcloud、ownCloud、iCloud Drive）にあるノートブックは、そのプロバイダーのアプリによって同期されます。NoteCraft 自体が何かをアップロードすることはありません。
 @id	ui.new_notebook_goes_in_folder	ノートブックは {folder} に作成されます。
+@id	ui.send_to_notecraft	NoteCraft に送る
+@id	ui.print_to_notecraft	NoteCraft に印刷
+@id	ui.always_ask_where_to_send	送信先を毎回確認する
+@id	ui.to_current_page	現在のページへ
+@id	ui.to_new_page_in_current_section	現在のセクションの新しいページへ
+@id	ui.print_to_notecraft_section_missing	印刷物用に選んだセクションはもうありません。NoteCraft は印刷物ごとに送信先を確認します。
+@id	ui.print_to_notecraft_unavailable	このデバイスでは NoteCraft への印刷を利用できません。
+@id	ui.print_to_notecraft_folder	このフォルダーに印刷した文書は NoteCraft に取り込まれます: {folder}
+@id	ui.open_the_print_folder	印刷フォルダーを開く
+@id	ui.print_to_notecraft_hint	どのプログラムでも PDF に印刷し、その PDF をこのフォルダーに保存することもできます。
+@id	ui.print_to_notecraft_saved	NoteCraft に送った印刷物の送信先を保存しました。
+@id	ui.select_location_in_notecraft	NoteCraft で場所を選択
+@id	ui.pick_a_location_in_notecraft_for	{title} の送信先を NoteCraft で選んでください:
+@id	ui.search_for_section_or_page_titles	セクションまたはページのタイトルを検索
+@id	ui.location_title_in_place	{place} の {title}
+@id	ui.print_sent_to_notecraft	{title} を NoteCraft に送りました: 印刷ページ {count} 枚。
+@id	ui.print_not_sent_to_notecraft	{title} を NoteCraft に送れませんでした: {error}。文書は {folder} に保管されています。
+@id	ui.print_to_notecraft_cancelled	{title} は NoteCraft に送られませんでした。
+@id	ui.printer_looking	Send to NoteCraft プリンターを探しています...
+@id	ui.printer_installed	Send to NoteCraft プリンターはインストールされています。どのプログラムからでも印刷できます。
+@id	ui.printer_missing	Send to NoteCraft プリンターはインストールされていません。
+@id	ui.printer_installed_mac	Send to NoteCraft はすべてのプログラムの印刷ダイアログの PDF メニューにあります。
+@id	ui.printer_missing_mac	Send to NoteCraft は印刷ダイアログの PDF メニューにありません。
+@id	ui.printer_working	Send to NoteCraft を設定しています...
+@id	ui.printer_failed	Send to NoteCraft を設定できませんでした: {error}
+@id	ui.add_the_printer	Send to NoteCraft プリンターを追加
+@id	ui.remove_the_printer	Send to NoteCraft プリンターを削除
+@id	ui.add_to_the_pdf_menu	Send to NoteCraft を PDF メニューに追加
+@id	ui.remove_from_the_pdf_menu	Send to NoteCraft を PDF メニューから削除
+@id	ui.printer_hint_windows	プリンターの追加と削除には管理者の許可が必要です。印刷されると、NoteCraft が起動していなければ起動します。
+@id	ui.printer_hint_mac	PDF メニューで選ぶと、NoteCraft が起動していなければ開きます。
+@id	ui.printer_hint_linux	プリンターの追加と削除には管理者の許可が必要です。deb と rpm のパッケージはインストール時に追加します。印刷されると、NoteCraft が起動していなければ起動します。
+@id	ui.printer_needs_permission	管理者の許可が得られませんでした。
+@id	ui.printer_added	Send to NoteCraft の準備ができました。どのプログラムからでも印刷できます。
+@id	ui.printer_removed	Send to NoteCraft を削除しました。
 @id	ui.options_general	全般
 @id	ui.options_pages	ページ
 @id	ui.options_pen_and_input	ペンと入力

@@ -364,7 +364,7 @@
 @id	ui.expand	Rozwiń
 @id	ui.expand_all	Rozwiń wszystko
 @id	ui.expand_subpages	Rozwiń podstrony
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Eksport tworzy wybrany przez użytkownika plik ZIP, a następnie usuwa folder wyeksportowanej sesji.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Eksport zapisuje bieżącą sesję jako plik ZIP w wybranym miejscu. Folder sesji pozostaje na dysku, dopóki nie wyczyścisz telemetrii.
 @id	ui.export_current_session_zip	Eksportuj bieżącą sesję (ZIP)
 @id	ui.export_telemetry_zip	Eksportuj telemetrię (ZIP)
 @id	ui.eyedropper	Kroplomierz
@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	Otwórz notatnik
 @id	ui.open_a_page_first	Najpierw otwórz stronę
 @id	ui.open_a_page_first_then_drop_files_onto_it	Najpierw otwórz stronę, a następnie upuść na nią pliki.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft zamknął się podczas wyświetlania ostatniej strony, więc nie została ponownie otwarta. Otwórz ją z jej sekcji, aby spróbować ponownie.
 @id	ui.open_attachment	Otwórz załącznik
 @id	ui.open_every_level	Rozwiń wszystkie poziomy
 @id	ui.open_folder	Otwórz folder
@@ -2325,6 +2326,41 @@
 @id	ui.stored_in_name	Przechowywane w {name}
 @id	ui.cloud_notebooks_info	Notatnik w folderze chmury (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) jest synchronizowany przez aplikację tego dostawcy. Sam NoteCraft niczego nie wysyła.
 @id	ui.new_notebook_goes_in_folder	Notatnik zostanie utworzony w {folder}.
+@id	ui.send_to_notecraft	Wyślij do NoteCraft
+@id	ui.print_to_notecraft	Drukuj do NoteCraft
+@id	ui.always_ask_where_to_send	Zawsze pytaj, gdzie wysłać
+@id	ui.to_current_page	Do bieżącej strony
+@id	ui.to_new_page_in_current_section	Do nowej strony w bieżącej sekcji
+@id	ui.print_to_notecraft_section_missing	Sekcja wybrana dla wydruków już nie istnieje. NoteCraft pyta, gdzie wysłać każdy wydruk.
+@id	ui.print_to_notecraft_unavailable	Drukowanie do NoteCraft nie jest dostępne na tym urządzeniu.
+@id	ui.print_to_notecraft_folder	Dokumenty wydrukowane do tego folderu trafiają do NoteCraft: {folder}
+@id	ui.open_the_print_folder	Otwórz folder wydruków
+@id	ui.print_to_notecraft_hint	Możesz też wydrukować do PDF w dowolnym programie i zapisać plik PDF w tym folderze.
+@id	ui.print_to_notecraft_saved	Zapisano, dokąd trafiają wydruki wysłane do NoteCraft.
+@id	ui.select_location_in_notecraft	Wybierz lokalizację w NoteCraft
+@id	ui.pick_a_location_in_notecraft_for	Wybierz lokalizację w NoteCraft dla {title}:
+@id	ui.search_for_section_or_page_titles	Szukaj tytułów sekcji lub stron
+@id	ui.location_title_in_place	{title} w {place}
+@id	ui.print_sent_to_notecraft	Wysłano {title} do NoteCraft: wydrukowane strony: {count}.
+@id	ui.print_not_sent_to_notecraft	Nie można wysłać {title} do NoteCraft: {error}. Dokument jest zachowany w {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} nie został wysłany do NoteCraft.
+@id	ui.printer_looking	Wyszukiwanie drukarki Send to NoteCraft...
+@id	ui.printer_installed	Drukarka Send to NoteCraft jest zainstalowana. Drukuj na niej z dowolnego programu.
+@id	ui.printer_missing	Drukarka Send to NoteCraft nie jest zainstalowana.
+@id	ui.printer_installed_mac	Send to NoteCraft jest w menu PDF okna drukowania w każdym programie.
+@id	ui.printer_missing_mac	Send to NoteCraft nie ma w menu PDF okna drukowania.
+@id	ui.printer_working	Konfigurowanie Send to NoteCraft...
+@id	ui.printer_failed	Nie można skonfigurować Send to NoteCraft: {error}
+@id	ui.add_the_printer	Dodaj drukarkę Send to NoteCraft
+@id	ui.remove_the_printer	Usuń drukarkę Send to NoteCraft
+@id	ui.add_to_the_pdf_menu	Dodaj Send to NoteCraft do menu PDF
+@id	ui.remove_from_the_pdf_menu	Usuń Send to NoteCraft z menu PDF
+@id	ui.printer_hint_windows	Dodanie lub usunięcie drukarki wymaga uprawnień administratora. Gdy coś zostanie na niej wydrukowane, NoteCraft uruchamia się, jeśli nie działa.
+@id	ui.printer_hint_mac	Wybranie go w menu PDF otwiera NoteCraft, jeśli nie działa.
+@id	ui.printer_hint_linux	Dodanie lub usunięcie drukarki wymaga uprawnień administratora. Pakiety deb i rpm dodają ją podczas instalacji. Gdy coś zostanie na niej wydrukowane, NoteCraft uruchamia się, jeśli nie działa.
+@id	ui.printer_needs_permission	Nie przyznano uprawnień administratora.
+@id	ui.printer_added	Send to NoteCraft jest gotowy. Drukuj na nim z dowolnego programu.
+@id	ui.printer_removed	Usunięto Send to NoteCraft.
 @id	ui.options_general	Ogólne
 @id	ui.options_pages	Strony
 @id	ui.options_pen_and_input	Pióro i wprowadzanie

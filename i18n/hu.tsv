@@ -1,0 +1,2382 @@
+@plural	Move "{title}" and everything inside it ({n} item) to this notebook's recycle bin?|Move "{title}" and everything inside it ({n} items) to this notebook's recycle bin?	Áthelyezed a(z) „{title}” elemet és mindent, ami benne van ({n} elem), a jegyzetfüzet lomtárába?|Áthelyezed a(z) „{title}” elemet és mindent, ami benne van ({n} elem), a jegyzetfüzet lomtárába?
+@plural	{n} item|{n} items	{n} elem|{n} elem
+@plural	{n} notebook opened|{n} notebooks opened	{n} jegyzetfüzet megnyitva|{n} jegyzetfüzet megnyitva
+@plural	{n} notebook|{n} notebooks	{n} jegyzetfüzet|{n} jegyzetfüzet
+@plural	{n} stroke|{n} strokes	{n} vonás|{n} vonás
+@plural	Locked {n} section.|Locked {n} sections.	{n} szakasz zárolva.|{n} szakasz zárolva.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	{n} felvételnek nincs időzített átirata, ezért a szavai nincsenek keresve.|{n} felvételnek nincs időzített átirata, ezért a szavaik nincsenek keresve.
+@id	language.name	Magyar
+@id	product.about	A NoteCraft tisztán Rust nyelven írt projekt, amelyet nyíltan fejlesztünk eredeti, önállóan megírt kódból és nyilvános dokumentációból. Célja, hogy a OneNote megszokott rendszerezését helyi, hordozható fájlokkal párosítsa, amelyeket megvizsgálhatsz, menthetsz, és a választott szolgáltatásokkal és eszközökkel szinkronizálhatsz.
+@id	product.long_description	A NoteCraft a OneNote jegyzetfüzet-élményének nyílt forráskódú, tiszta szobás újraalkotása. A jegyzetfüzeteket, szakaszokat, oldalakat, képeket és mellékleteket közönséges mappákként és fájlokként tárolja az eszközödön. Te döntöd el, hogyan szinkronizálod és mented őket, a már megbízható eszközeiddel, NoteCraft-kiszolgáló és -fiók nélkül.
+@id	product.short_description	A NoteCraft a OneNote jegyzetfüzet-élményének nyílt forráskódú, tiszta szobás újraalkotása, helyi fájlokra építve. Tartsd a jegyzeteidet az eszközödön, és szinkronizáld vagy mentsd őket a választott eszközökkel.
+@id	product.tagline	Tiszta szobás OneNote-újraalkotás helyi fájlokhoz, a saját feltételeid szerinti szinkronizálással.
+@id	ui.a_bullet_list	Felsorolás
+@id	ui.a_column_left_of_the_caret_s	Egy oszlop a kurzoré mellett balra
+@id	ui.a_column_right_of_the_caret_s	Egy oszlop a kurzoré mellett jobbra
+@id	ui.a_copy_goes_into_this_page_s_folder_so_the_notebook_5f331e4138	Egy másolat kerül az oldal mappájába, így a jegyzetfüzet mindenhová magával viszi.
+@id	ui.a_direction_goes_on_a_paragraph_of_text	Az irány egy szövegbekezdésre vonatkozik
+@id	ui.a_file_copied_in_or_linked_where_it_is	Fájl: bemásolva, vagy a helyén csatolva
+@id	ui.a_link	Hivatkozás
+@id	ui.a_link_to_a_page_or_an_address	Hivatkozás egy oldalra vagy címre
+@id	ui.a_link_to_paste_into_another_page	Másik oldalba beilleszthető hivatkozás
+@id	ui.a_mermaid_diagram_kept_as_its_source	Mermaid-diagram, forrásként megőrizve
+@id	ui.a_new_notebook_is_a_folder_in_folder_with_one_sectio_7208ff46e4	Az új jegyzetfüzet egy mappa itt: {folder}, benne egy szakasszal és egy oldallal.
+@id	ui.a_new_page_in_this_section	Új oldal ebben a szakaszban
+@id	ui.a_new_section_in_the_chosen_notebook	Új szakasz a kiválasztott jegyzetfüzetben
+@id	ui.a_new_spreadsheet_beside_the_page_opened_in_gridcraft	Új táblázat az oldal mellett, a GridCraftban megnyitva
+@id	ui.a_numbered_list	Számozott lista
+@id	ui.a_page_here	Egy oldal ide
+@id	ui.a_row_above_the_caret_s	Egy sor a kurzoré fölé
+@id	ui.a_row_below_the_caret_s	Egy sor a kurzoré alá
+@id	ui.a_table_keeps_its_heading_row_and_at_least_one_column	A táblázat megtartja a fejlécsorát és legalább egy oszlopát
+@id	ui.a_table_pick_its_size	Táblázat: válaszd ki a méretét
+@id	ui.a_tag_goes_on_a_line_of_text	A címke egy szövegsorra kerül
+@id	ui.a_to_do_box_on_this_line_ctrl_1	Teendő jelölőnégyzet ezen a soron (Ctrl+1)
+@id	ui.a_tour_of_notecraft_shown_on_its_own_pages_it_is_add_96221451f0	A NoteCraft bemutatója, saját oldalain. Az első indításkor egy üres jegyzetfüzet-mappába kerül; ez újra hozzáadja, vagy megnyitja, ha még itt van.
+@id	ui.about_notecraft	A NoteCraft névjegye
+@id	ui.accent_accent	Kiemelőszín: {accent}
+@id	ui.accept	Elfogadás
+@id	ui.add	Hozzáadás
+@id	ui.add_a_blank_paragraph_at_the_caret	Üres bekezdés beszúrása a kurzornál
+@id	ui.add_a_page_here	Oldal hozzáadása ide
+@id	ui.add_a_sub_page	Aloldal hozzáadása
+@id	ui.add_another_tool	Még egy {tool} hozzáadása
+@id	ui.add_file	Fájl hozzáadása
+@id	ui.add_file_to_this_page	Fájl hozzáadása ehhez az oldalhoz
+@id	ui.add_inside_this_kind	Hozzáadás ezen belül: {kind}
+@id	ui.add_name	{name} hozzáadása
+@id	ui.add_name_left_more	{name} hozzáadása (még {left})
+@id	ui.add_page	Oldal hozzáadása
+@id	ui.add_the_welcome_notebook	Az üdvözlő jegyzetfüzet hozzáadása
+@id	ui.add_tool	{tool} hozzáadása
+@id	ui.added_a_link_to_name_at_the_end_of_the_page	Hivatkozás hozzáadva ide: {name}, az oldal végére
+@id	ui.added_a_tool	Hozzáadva: {tool}
+@id	ui.address	Cím
+@id	ui.all_backups	Összes biztonsági mentés
+@id	ui.android_no_file_picker	Az Android még nem tudja megjeleníteni ezt a fájlpárbeszédet. A jegyzetfüzetek itt vannak: Android/data/com.alientechsoftware.notecraft/files/NoteCraft.
+@id	ui.browse_access_note	Az Android még nem engedte be a NoteCraftot a telefon megosztott tárhelyére, ezért csak a NoteCraft saját mappái olvashatók. Engedélyezd a „Hozzáférés minden fájlhoz” lehetőséget, hogy bárhol tárolt jegyzetfüzetet megnyithass, például egy szinkronizált mappában.
+@id	ui.browse_allow_access	Hozzáférés engedélyezése…
+@id	ui.browse_empty	Itt nincs semmi.
+@id	ui.browse_place_notebooks	Jegyzetfüzetek
+@id	ui.browse_place_other	Tárhely: {name}
+@id	ui.browse_place_phone	Telefon tárhelye
+@id	ui.browse_unreadable	Ez a mappa nem olvasható: {error}
+@id	ui.browse_up	Fel
+@id	ui.browse_use_this_folder	Ennek a mappának a használata
+@id	ui.show_the_whole_message	A teljes üzenet megjelenítése
+@id	ui.back_up_automatically	Automatikus biztonsági mentés
+@id	ui.back_up_now	Mentés most
+@id	ui.backed_up_n_notebooks	{n} jegyzetfüzet mentve.
+@id	ui.backed_up_n_notebooks_failed	{n} jegyzetfüzet mentve. Néhányat nem sikerült menteni: {why}
+@id	ui.backed_up_old_ones_not_removed	{n} jegyzetfüzet mentve, de a régi mentéseket nem sikerült eltávolítani: {why}
+@id	ui.backing_up	Mentés folyamatban...
+@id	ui.backup_choose_a_folder_first	Előbb válassz mappát a biztonsági mentéseknek. Addig semmi sem lesz mentve.
+@id	ui.backup_detail	{when}. Oldalak: {pages}. Méret: {size}.
+@id	ui.backup_every_hours	Ennyi óránként:
+@id	ui.backup_folder	A mentések helye
+@id	ui.backup_keep	Megőrzött mentések jegyzetfüzetenként:
+@id	ui.backup_page_not_saved	A megnyitott oldalt nem sikerült menteni, ezért nem készült biztonsági mentés. Mentsd, majd próbáld újra.
+@id	ui.backup_restored_a_copy	Másolat visszaállítva: {path}
+@id	ui.backups	Biztonsági mentések
+@id	ui.backups_back_to_info	Vissza az Információhoz
+@id	ui.backups_explainer	A biztonsági mentés egy teljes jegyzetfüzet másolata: oldalai bármelyik formátumban, fájljai, tintája és mentett verziói. A mentések egy általad választott mappába kerülnek, és a legrégebbiek törlődnek, ha több van, mint amennyit megtartasz. A visszaállítás másolatot készít a jegyzeteid mellé. Soha nem írja felül őket.
+@id	ui.backups_info_explainer	Tarts dátummal ellátott másolatokat a jegyzetfüzeteidről egy általad választott mappában, és másolj vissza belőlük oldalakat vagy szakaszokat.
+@id	ui.backups_not_in_the_browser	A biztonsági mentéseket az asztali alkalmazás készíti. A böngészőben inkább az Exportálással őrizd meg a jegyzeteidet.
+@id	ui.block_emoji_clear_search	Törlés
+@id	ui.block_emoji_no_matches	Nincs egyező emoji.
+@id	ui.block_emoji_search	Emoji keresése
+@id	ui.choose_the_backup_folder	Válaszd ki a biztonsági mentések mappáját
+@id	ui.look_inside_title	Betekintés ebbe: {title}
+@id	ui.open_backups	Biztonsági mentések megnyitása
+@id	ui.restore_a_copy	Másolat visszaállítása
+@id	ui.restore_a_copy_explainer	A Másolat visszaállítása visszateszi az oldalt, szakaszt vagy csoportot abba a jegyzetfüzetbe, ahonnan származik, a régi helyén utolsóként. Ami most ott van, nem változik. A szakasz vagy csoport címébe bekerül a mentés dátuma.
+@id	ui.restore_a_copy_of_title	{title} visszamásolása a jegyzetfüzetbe
+@id	ui.restore_as_a_new_notebook	Visszaállítás új jegyzetfüzetként
+@id	ui.choose_the_folder_for_the_task	Válaszd ki a feladatfájl mappáját
+@id	ui.follow_up_task	Nyomon követési feladat
+@id	ui.follow_up_task_due	Határidő
+@id	ui.follow_up_task_explainer	A feladat naptári feladatfájlként (.ics) kerül a feladatlistádba, egy erre az oldalra mutató hivatkozással. A NoteCraft nem jelentkezik be sehová, és nem küld semmit. Előbb ellenőrizd. Az oldal és a Teendő címkéi nem változnak.
+@id	ui.follow_up_task_tip	Feladat készítése a kijelölt szavakból, határidővel és erre az oldalra mutató hivatkozással. Mielőtt bárhová kerül, megnézheted.
+@id	ui.follow_up_task_title	Nyomon követési feladat
+@id	ui.task_due	Határidő
+@id	ui.task_due_custom	Nap kiválasztása...
+@id	ui.task_due_next_week	Jövő héten
+@id	ui.task_due_no_date	Nincs dátum
+@id	ui.task_due_not_a_day	A napot év-hónap-nap alakban írd, például 2026-12-04, vagy hagyd üresen, ha nincs dátum.
+@id	ui.task_due_this_week	Ezen a héten
+@id	ui.task_due_today	Ma
+@id	ui.task_due_tomorrow	Holnap
+@id	ui.task_link_back	Hivatkozás erre az oldalra
+@id	ui.task_notes	Jegyzetek
+@id	ui.task_open_in_task_list	Megnyitás a feladatlistában
+@id	ui.task_opened_in_task_list	A feladat megnyílt a feladatlistádban. Mentsd ott, hogy megmaradjon.
+@id	ui.task_save_file	Mentés fájlként...
+@id	ui.task_saved_in_path	A feladatfájl mentve: {path}
+@id	ui.task_saved_not_opened	A feladatfájl mentve ({path}), de nem sikerült megnyitni: {why}
+@id	ui.task_title	Feladat
+@id	ui.the_line_changed_put_the_link_in_again	A sor megváltozott; illeszd be újra a hivatkozást
+@id	ui.select_words_in_one_line_for_a_link	Jelölj ki szavakat egy sorban a hivatkozáshoz
+@id	ui.that_address_cannot_be_used_for_a_link	Ez a cím nem használható hivatkozáshoz
+@id	ui.remove_link	Hivatkozás eltávolítása
+@id	ui.text_to_display	Megjelenítendő szöveg
+@id	ui.alignment	Igazítás
+@id	ui.alignment_and_direction	Igazítás és irány
+@id	ui.alignment_and_which_way_this_paragraph_reads	Igazítás, és hogy merre olvasható ez a bekezdés
+@id	ui.all_of_them_live_in_folder	Mind itt találhatók: {folder}
+@id	ui.always_on_top	Mindig felül
+@id	ui.an_equation_written_in_tex_pick_one_to_start_from	TeX nyelven írt egyenlet: válassz egyet kiindulásnak
+@id	ui.app_preferences_reset_restart_notecraft_to_apply_every_default	Az alkalmazás beállításai visszaálltak. Indítsd újra a NoteCraftot, hogy minden alapértelmezés érvényesüljön.
+@id	ui.appearance	Megjelenés
+@id	ui.append_link	Hivatkozás hozzáfűzése
+@id	ui.application_preferences	Alkalmazásbeállítások
+@id	ui.arrow	Nyíl
+@id	ui.attach_the_file	A fájl csatolása
+@id	ui.attachment_icon_missing	Hiányzik a melléklet ikonja
+@id	ui.attachment_not_linked	A melléklet nincs összekapcsolva
+@id	ui.attachment_recovery	Melléklet-helyreállítás
+@id	ui.authors	Szerzők
+@id	ui.auto	Automatikus
+@id	ui.automatic_system_language	Automatikus (a rendszer nyelve)
+@id	ui.back	Vissza
+@id	ui.back_to_the_notebook	Vissza a jegyzetfüzethez
+@id	ui.back_to_the_page_before_alt_left	Vissza az előző oldalra (Alt+Balra)
+@id	ui.basic_text	Alapszöveg
+@id	ui.font_size	Betűméret
+@id	ui.font_size_box	Betűméret
+@id	ui.font_family	Betűtípus
+@id	ui.font_family_box	Betűtípus neve
+@id	ui.recent_fonts	Legutóbb használt betűtípusok
+@id	ui.all_fonts	Összes betűtípus
+@id	ui.font_missing	Ez a betűtípus nincs telepítve. Az oldal tartalék betűtípust mutat.
+@id	ui.font_add_none	Nem lett betűtípus hozzáadva.
+@id	ui.script_latin	Latin
+@id	ui.script_greek	Görög
+@id	ui.script_cyrillic	Cirill
+@id	ui.script_arabic	Arab
+@id	ui.script_hebrew	Héber
+@id	ui.script_devanagari	Dévanágari
+@id	ui.script_thai	Thai
+@id	ui.script_han	Kínai
+@id	ui.script_kana	Japán
+@id	ui.script_hangul	Koreai
+@id	ui.script_other	Egyéb írásrendszerek
+@id	ui.add_font	Betűtípus hozzáadása…
+@id	ui.add_font_dialog_title	Válaszd ki a hozzáadandó betűtípusfájlokat
+@id	ui.font_files_filter	Betűtípusfájlok
+@id	ui.pick_date	Dátum kiválasztása
+@id	ui.pick_time	Időpont kiválasztása
+@id	ui.am	de.
+@id	ui.pm	du.
+@id	ui.pick_date_and_time	Dátum és időpont kiválasztása
+@id	ui.there_are_no_backups_yet	Ebben a mappában még nincsenek biztonsági mentések.
+@id	ui.this_backup_has_no_sections_or_pages	Ebben a mentésben nincsenek szakaszok vagy oldalak.
+@id	ui.title_as_it_was_on_when	{title}, ahogy ekkor volt: {when}
+@id	ui.today	Ma
+@id	ui.month_1	január
+@id	ui.month_2	február
+@id	ui.month_3	március
+@id	ui.month_4	április
+@id	ui.month_5	május
+@id	ui.month_6	június
+@id	ui.month_7	július
+@id	ui.month_8	augusztus
+@id	ui.month_9	szeptember
+@id	ui.month_10	október
+@id	ui.month_11	november
+@id	ui.month_12	december
+@id	ui.weekday_short_0	V
+@id	ui.weekday_short_1	H
+@id	ui.weekday_short_2	K
+@id	ui.weekday_short_3	Sze
+@id	ui.weekday_short_4	Cs
+@id	ui.weekday_short_5	P
+@id	ui.weekday_short_6	Szo
+@id	ui.loading_fonts	Betűtípusok betöltése...
+@id	ui.page_on_its_way	„{page}” megnyitása: a fájljai még érkeznek a szinkronizált mappából.
+@id	ui.loading_picture	Kép betöltése...
+@id	ui.mixed	Vegyes
+@id	ui.font_catalog_unavailable	A telepített betűtípusokat nem sikerült listázni ezen az eszközön.
+@id	ui.underline	Aláhúzás
+@id	ui.subscript	Alsó index
+@id	ui.superscript	Felső index
+@id	ui.inline_mark_whole_line	Ez a formázás ennél a kijelölésnél vagy kurzorhelyzetnél még nem érhető el. Jelölj ki inkább egy teljes sort.
+@id	ui.fonts_unavailable	Ezeket a betűtípusokat nem sikerült betölteni; tartalék betűtípusok látszanak: {fonts}
+@id	ui.select_text_before_changing_font_size	A betűméret módosítása előtt jelölj ki szöveget.
+@id	ui.black	fekete
+@id	ui.blue	kék
+@id	ui.blue_2	Kék
+@id	ui.bold	Félkövér
+@id	ui.bold_ctrl_b	Félkövér (Ctrl+B)
+@id	ui.both_as_the_page_s_own_stamp_is_written	Mindkettő, ahogy az oldal saját bélyegzője írja
+@id	ui.browse_for_a_notebook	Jegyzetfüzet tallózása…
+@id	ui.browse_notebooks_in_folder_or_choose_another_folder	Böngészd a jegyzetfüzeteket itt: {folder}, vagy válassz másik mappát.
+@id	ui.brush_pen	Ecsettoll
+@id	ui.built_with	Felhasznált összetevők
+@id	ui.bullets	Felsorolásjelek
+@id	ui.cancel	Mégse
+@id	ui.cancel_import	Importálás megszakítása
+@id	ui.cannot_open_gridcraft_error	A GridCraft nem nyitható meg: {error}
+@id	ui.cannot_open_the_table_in_gridcraft_error	A táblázat nem nyitható meg a GridCraftban: {error}
+@id	ui.cannot_read_the_picture_error	A kép nem olvasható: {error}
+@id	ui.cannot_save_the_pasted_picture_error	A beillesztett kép nem menthető: {error}
+@id	ui.cannot_write_name_error	Nem írható: {name}: {error}
+@id	ui.cannot_write_the_drawing_error	A rajz nem írható: {error}
+@id	ui.cannot_write_the_picture_error	A kép nem írható: {error}
+@id	ui.cannot_write_this_page_s_ink	Az oldal tintája nem írható
+@id	ui.choose_a_custom_ink_colour	Egyéni tintaszín választása
+@id	ui.choose_a_file_to_attach	Válassz csatolandó fájlt
+@id	ui.choose_a_file_to_import	Válassz importálandó fájlt
+@id	ui.choose_a_local_collection_level_logging_is_off_by_de_5dfbe386e0	Válassz helyi gyűjtési szintet. A kiadott változatokban a naplózás alapból ki van kapcsolva.
+@id	ui.choose_a_notebook_a_folder_of_notebooks_or_an_empty_9de57f8f1f	Válassz jegyzetfüzetet, jegyzetfüzeteket tartalmazó mappát, vagy üres mappát egy új jegyzetfüzethez
+@id	ui.choose_a_onenote_notebook_folder	Válassz OneNote-jegyzetfüzet mappát
+@id	ui.choose_a_pdf_or_office_document_to_print_out	Válassz kinyomtatandó PDF- vagy Office-dokumentumot
+@id	ui.choose_a_picture	Válassz képet
+@id	ui.choose_a_section_to_see_its_pages	Válassz szakaszt az oldalai megtekintéséhez.
+@id	ui.choose_a_symbol_to_insert_at_the_caret	Válassz szimbólumot a kurzorhoz való beszúráshoz
+@id	ui.choose_how_to_insert_a_picture	Válaszd ki, hogyan szúrod be a képet
+@id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Válaszd ki, mit rögzítsen a NoteCraft helyben. Semmi sem töltődik fel automatikusan.
+@id	ui.chosen_for_this_page	ehhez az oldalhoz választva
+@id	ui.circle	Kör
+@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Törlöd az összes helyi telemetriai munkamenetet és az exportált telemetriai ZIP-fájlokat?
+@id	ui.clear_formatting	Formázás törlése
+@id	ui.clear_formatting_2	Formázás törlése
+@id	ui.clear_telemetry	Telemetria törlése
+@id	ui.click_a_stroke_to_pick_it_up_then_move_stretch_or_delete_it	Kattints egy vonásra a kijelöléséhez, majd mozgasd, nyújtsd vagy töröld
+@id	ui.click_in_a_table_first	Előbb kattints egy táblázatba
+@id	ui.click_in_the_page_first	Előbb kattints az oldalra
+@id	ui.click_in_the_page_first_then_use_the_ribbon	Előbb kattints az oldalra, aztán használd a menüszalagot
+@id	ui.click_in_the_table_first	Előbb kattints a táblázatba
+@id	ui.clipboard	Vágólap
+@id	ui.close	Bezárás
+@id	ui.close_notebook	Jegyzetfüzet bezárása
+@id	ui.close_the_find_bar_escape	A keresősáv bezárása (Escape)
+@id	ui.close_the_source_pane	A forrásablaktábla bezárása
+@id	ui.cloud_import_is_not_implemented_yet	A felhőből való importálás még nincs megvalósítva.
+@id	ui.code_2	Kód
+@id	ui.code_in_one_line	Kód, egy sorban
+@id	ui.collapse	Összecsukás
+@id	ui.collapse_all	Az összes összecsukása
+@id	ui.collapse_subpages	Aloldalak összecsukása
+@id	ui.collapse_the_ribbon_ctrl_f1	A menüszalag összecsukása (Ctrl+F1)
+@id	ui.college	Sűrű vonalas
+@id	ui.college_ruled	Sűrű vonalazás
+@id	ui.colour	Szín
+@id	ui.colour_hex	{colour} {hex}
+@id	ui.colour_removed	Szín eltávolítva
+@id	ui.colour_set_to_colour	Szín beállítva: {colour}
+@id	ui.colours	Színek
+@id	ui.columns_x_rows_table	{columns} x {rows} táblázat
+@id	ui.commonmark_gfm	CommonMark + GFM
+@id	ui.contact	Kapcsolat
+@id	ui.convert	Átalakítás
+@id	ui.convert_to_gridcraft_2	Átalakítás\nGridCrafttá
+@id	ui.convert_to_gridcraft_gridcraft_is_not_installed	Átalakítás GridCrafttá: a GridCraft nincs telepítve
+@id	ui.copied	Másolva
+@id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Átmásolja a fájlt, és minden nyomtatott oldalhoz beszúr egy képet.
+@id	ui.copy	Másolás
+@id	ui.copy_full_path	Teljes elérési út másolása
+@id	ui.copy_link_to_page	Az oldal hivatkozásának másolása
+@id	ui.copy_the_selection	A kijelölés másolása
+@id	ui.could_not_attach_name_before_rendering_its_pages	Nem sikerült csatolni ezt: {name}, mielőtt az oldalai elkészültek volna
+@id	ui.could_not_attach_name_to_this_page	Nem sikerült csatolni ezt az oldalhoz: {name}.
+@id	ui.could_not_complete_the_action_error	A műveletet nem sikerült befejezni: {error}
+@id	ui.could_not_import_the_notebook_error	A jegyzetfüzetet nem sikerült importálni: {error}
+@id	ui.could_not_open_the_containing_folder_error	A tartalmazó mappát nem sikerült megnyitni: {error}
+@id	ui.could_not_open_the_file_error	A fájlt nem sikerült megnyitni: {error}
+@id	ui.could_not_repair_the_icon_for_name_error	Nem sikerült kijavítani ennek az ikonját: {name}: {error}
+@id	ui.could_not_reset_app_preferences_error	Az alkalmazás beállításait nem sikerült visszaállítani: {error}
+@id	ui.could_not_restore_the_link_for_name_error	Nem sikerült helyreállítani ennek a hivatkozását: {name}: {error}
+@id	ui.could_not_save_the_interface_language_error	A felület nyelvét nem sikerült menteni: {error}
+@id	ui.could_not_save_the_interface_size_error	A felület méretét nem sikerült menteni: {error}
+@id	ui.could_not_store_printout_page_page_error	A nyomat {page}. oldalát nem sikerült tárolni: {error}
+@id	ui.count_deleted	{count} · {deleted}
+@id	ui.count_items_colour_colour	{count} elem, szín: {colour}
+@id	ui.create	Létrehozás
+@id	ui.created	Létrehozva
+@id	ui.critical	Kritikus
+@id	ui.ctrl_v_pastes_into_the_page	A Ctrl+V az oldalba illeszt be
+@id	ui.ctrl_y_puts_it_back	A Ctrl+Y visszaállítja
+@id	ui.ctrl_z_takes_back_the_last_change	A Ctrl+Z visszavonja az utolsó módosítást
+@id	ui.current_session_id	Jelenlegi munkamenet: {id}
+@id	ui.custom	egyéni
+@id	ui.customize_quick_access_toolbar	Gyorselérési eszköztár testreszabása
+@id	ui.cut	Kivágás
+@id	ui.cut_2	kivágás
+@id	ui.cut_the_selection	A kijelölés kivágása
+@id	ui.dark	Sötét
+@id	ui.data	Adatok
+@id	ui.date	Dátum
+@id	ui.date_time_2	Dátum és\nidő
+@id	ui.debug	hibakeresés
+@id	ui.decrease_indentation	Behúzás csökkentése
+@id	ui.decrease_indentation_shift_tab	Behúzás csökkentése (Shift+Tab)
+@id	ui.default	Alapértelmezett
+@id	ui.default_format	Alapértelmezett formátum
+@id	ui.default_format_for_pages_below	Alapértelmezett formátum az alábbi oldalakhoz
+@id	ui.definition	Definíció
+@id	ui.delete	Törlés
+@id	ui.delete_assets_name_from_this_page_s_folder	Törlöd az „assets/{name}” fájlt az oldal mappájából?
+@id	ui.delete_columns_2	Oszlopok\ntörlése
+@id	ui.delete_ellipsis	Törlés...
+@id	ui.delete_file	Fájl törlése
+@id	ui.delete_ink	Tinta törlése
+@id	ui.delete_ink_tip	A kijelölt tinta törlése
+@id	ui.delete_notebook	Jegyzetfüzet törlése
+@id	ui.delete_notebook_2	Jegyzetfüzet törlése...
+@id	ui.delete_notebook_title_and_everything_inside_it	Törlöd a(z) „{title}” jegyzetfüzetet és mindent, ami benne van?
+@id	ui.delete_permanently	Végleges törlés
+@id	ui.delete_rows_2	Sorok\ntörlése
+@id	ui.delete_tool	Eszköz törlése
+@id	ui.delete_tool_2	{tool} törlése
+@id	ui.deleted_notebook	Törölt jegyzetfüzet
+@id	ui.deleted_notebook_path	Törölt jegyzetfüzet: {path}
+@id	ui.deny	Elutasítás
+@id	ui.diagram	Diagram
+@id	ui.diamond	Rombusz
+@id	ui.direction_from_the_words	Irány a szavak alapján
+@id	ui.discovering_sections	Szakaszok felderítése…
+@id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	Ebben a munkamenetben ne figyelmeztessen többé hasonló mellékletproblémákra
+@id	ui.do_not_warn_about_similar_missing_icons_again_this_session	Ebben a munkamenetben ne figyelmeztessen többé hasonló hiányzó ikonokra
+@id	ui.do_not_warn_again_for_this_file_type_this_session	Ebben a munkamenetben ne figyelmeztessen többé erre a fájltípusra
+@id	ui.dock_to_desktop	Rögzítés az asztalra
+@id	ui.don_t_show_this_again_in_this_session	Ne jelenjen meg újra ebben a munkamenetben
+@id	ui.don_t_show_this_ever	Soha ne jelenjen meg
+@id	ui.draw	Rajzolás
+@id	ui.draw_a_loop_round_ink_to_pick_it_up	Rajzolj hurkot a tinta köré a kijelöléséhez
+@id	ui.draw_here_2	Rajzolj\nide
+@id	ui.drawing	Rajzolás...
+@id	ui.drawing_saved_count_strokes	Rajz mentve, {count} vonás
+@id	ui.drawing_tools	Rajzeszközök
+@id	ui.drop_a_file_onto_the_page_to_add_it	Ejts egy fájlt az oldalra a hozzáadásához
+@id	ui.edit	Szerkesztés
+@id	ui.editing	Szerkesztés...
+@id	ui.egui_and_eframe	egui és eframe
+@id	ui.ellipse	Ellipszis
+@id	ui.email	E-mail
+@id	ui.english	Angol
+@id	ui.equation	Egyenlet
+@id	ui.equation_name	Egyenlet: {name}
+@id	ui.eraser	Radír
+@id	ui.error	hiba
+@id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	Minden ötödik vonal kissé erősebb, hogy könnyebb legyen számolni.
+@id	ui.every_line_of_this_page_decides_for_itself	Az oldal minden sora maga dönt
+@id	ui.every_paragraph_decides_for_itself	Minden bekezdés maga dönt
+@id	ui.expand	Kibontás
+@id	ui.expand_all	Az összes kibontása
+@id	ui.expand_subpages	Aloldalak kibontása
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Az exportálás ZIP-fájlként menti a jelenlegi munkamenetet a választott helyre. A munkamenet mappája a lemezen marad, amíg nem törlöd a telemetriát.
+@id	ui.export_current_session_zip	A jelenlegi munkamenet exportálása ZIP-be
+@id	ui.export_telemetry_zip	Telemetria exportálása ZIP-be
+@id	ui.eyedropper	Pipetta
+@id	ui.eyedropper_not_built	A pipetta még nem készült el
+@id	ui.file	Fájl
+@id	ui.file_attachment_2	Fájl\nmelléklet
+@id	ui.file_options	Fájlbeállítások
+@id	ui.file_printout_2	Fájl\nnyomat
+@id	ui.files	Fájlok
+@id	ui.files_in_this_page	AZ OLDAL FÁJLJAI
+@id	ui.find	Keresés
+@id	ui.find_in_this_file	Keresés ebben a fájlban
+@id	ui.find_tags	Címkék keresése
+@id	ui.find_tags_3	Címkék\nkeresése
+@id	ui.fit_the_page_to_the_available_width	Az oldal igazítása a rendelkezésre álló szélességhez
+@id	ui.folder_folder	Mappa: {folder}
+@id	ui.follow_the_system_light_or_dark_setting	A rendszer világos vagy sötét beállításának követése
+@id	ui.format	Formátum
+@id	ui.format_background_2	Háttér\nformázása
+@id	ui.format_for_this_page	Az oldal formátuma
+@id	ui.format_painter	Formátummásoló
+@id	ui.click_in_the_words_whose_formatting_to_copy	Kattints azokba a szavakba, amelyek formázását másolnád
+@id	ui.pick_the_words_to_give_that_formatting	Válaszd ki a szavakat, amelyek ezt a formázást kapják
+@id	ui.format_painter_keeps_painting_until_escape	A formátummásoló az Escape-ig folytatja
+@id	ui.format_painter_put_down	Formátummásoló letéve
+@id	ui.format_painter_tip	A kurzornál lévő formázás másolása a következőként kiválasztott szavakra. Dupla kattintással az Escape-ig folytathatod.
+@id	ui.forward	Előre
+@id	ui.forward_to_the_page_after_alt_right	Előre a következő oldalra (Alt+Jobbra)
+@id	ui.fountain_pen	Töltőtoll
+@id	ui.from_camera	Kamerából
+@id	ui.from_online	Online forrásból
+@id	ui.full_page	Teljes oldal
+@id	ui.full_page_view_2	Teljes oldalas\nnézet
+@id	ui.full_path_copied	Teljes elérési út másolva
+@id	ui.give_the_page_the_whole_window	Az egész ablak az oldalé legyen
+@id	ui.gray	Szürke
+@id	ui.green	Zöld
+@id	ui.green_2	zöld
+@id	ui.grey	szürke
+@id	ui.gridcraft_is_not_installed	A GridCraft nincs telepítve
+@id	ui.help	Súgó
+@id	ui.hide	Elrejtés
+@id	ui.hide_everything_but_the_page	Minden elrejtése az oldalon kívül
+@id	ui.hide_page_title	Oldalcím elrejtése
+@id	ui.hide_the_page_source	Az oldal forrásának elrejtése
+@id	ui.hide_the_page_title	Az oldal címének elrejtése
+@id	ui.snap_boxes_to_the_page_s_grid_hold_alt_to_place_one_freely	A dobozok illesztése az oldal rácsához mozgatáskor vagy átméretezéskor. Az Alt nyomva tartásával szabadon helyezheted el.
+@id	ui.snap_to_grid	Illesztés rácshoz
+@id	ui.sort_ascending_2	Rendezés\nnövekvő
+@id	ui.sort_descending_2	Rendezés\ncsökkenő
+@id	ui.sort_the_rows_by_the_caret_s_column_a_to_z	A sorok rendezése a kurzor oszlopa szerint, A-tól Z-ig és 1-től 9-ig. A fejléc felül marad.
+@id	ui.sort_the_rows_by_the_caret_s_column_z_to_a	A sorok rendezése a kurzor oszlopa szerint, Z-től A-ig és 9-től 1-ig. A fejléc felül marad.
+@id	ui.the_rows_are_already_in_that_order	A sorok már ebben a sorrendben vannak
+@id	ui.highlight	Kiemelés
+@id	ui.highlighter	Kiemelő
+@id	ui.history	Előzmények
+@id	ui.home	Kezdőlap
+@id	ui.html_3	HTML
+@id	ui.html_4	html
+@id	ui.idea_3	Ötlet
+@id	ui.images	Képek
+@id	ui.immersive_reader	Modern olvasó
+@id	ui.import_file	Fájl importálása
+@id	ui.import_from_the_cloud	Importálás a felhőből
+@id	ui.import_notebook_folder	Jegyzetfüzet-mappa importálása
+@id	ui.important	Fontos
+@id	ui.importing	Importálás…
+@id	ui.importing_onenote	OneNote importálása
+@id	ui.increase_indentation	Behúzás növelése
+@id	ui.increase_indentation_tab	Behúzás növelése (Tab)
+@id	ui.index_of_total_sections	{index}. / {total} szakasz
+@id	ui.info	információ
+@id	ui.inherit_notebook_section_or_global_setting	Öröklés (jegyzetfüzet-, szakasz- vagy általános beállítás)
+@id	ui.input_mode	Beviteli mód
+@id	ui.insert	Beszúrás
+@id	ui.insert_a_common_symbol	Gyakori szimbólum beszúrása
+@id	ui.insert_column_left_2	Oszlop beszúrása\nbalra
+@id	ui.insert_column_right_2	Oszlop beszúrása\njobbra
+@id	ui.insert_printout	Nyomat beszúrása
+@id	ui.insert_row_above_2	Sor beszúrása\nfölé
+@id	ui.insert_row_below_2	Sor beszúrása\nalá
+@id	ui.insert_space_2	Hely\nbeszúrása
+@id	ui.insert_symbol	Szimbólum beszúrása
+@id	ui.insert_table_not_built	Táblázat beszúrása... (nincs kész)
+@id	ui.insert_the_picture	A kép beszúrása
+@id	ui.insert_the_recording	A felvétel beszúrása
+@id	ui.insert_the_video	A videó beszúrása
+@id	ui.inserted_name_and_count_printout_pages	Beszúrva: {name} és {count} nyomatoldal
+@id	ui.interface_language	A felület nyelve
+@id	ui.interface_language_language	A felület nyelve: {language}
+@id	ui.interface_size	A felület mérete
+@id	ui.interface_size_hint	Nagyobbá vagy kisebbé teszi a menüszalagot, a menüket és az oldalt ezen a képernyőn.
+@id	ui.interface_size_percent	{percent}%
+@id	ui.issues_the_roadmap_and_the_documentation_are_all_the_2beb6e100f	A hibajegyek, az ütemterv és a dokumentáció mind ott vannak. A NoteCraft semmilyen része nem kommunikál magától vele vagy bármely más szolgáltatással.
+@id	ui.it_is_listed_so_the_page_s_folder_is_not_a_secret	Azért szerepel a listán, hogy az oldal mappája ne legyen titok.
+@id	ui.italic	Dőlt
+@id	ui.italic_ctrl_i	Dőlt (Ctrl+I)
+@id	ui.json	JSON
+@id	ui.justification_goes_on_a_paragraph_of_text	A sorkizárás egy szövegbekezdésre vonatkozik
+@id	ui.keep_this_window_above_the_others	Ez az ablak a többi fölött maradjon
+@id	ui.kept_the_original_drawing_file_path	Az oldal rajzfájljában olyan vonalak voltak, amelyeket a NoteCraft nem tud szerkeszteni. Az eredeti fájl megmaradt itt: {path}.
+@id	ui.label	címke
+@id	ui.label_not_built_yet	{label}: még nem készült el
+@id	ui.label_nothing_to_action	{label}: nincs mit {action}
+@id	ui.language_click_to_change_it	{language}. Kattints a módosításhoz.
+@id	ui.large	Nagy
+@id	ui.large_squares	Nagy négyzetek
+@id	ui.laser_pointer	Lézermutató
+@id	ui.lasso_select	Lasszós\nkijelölés
+@id	ui.layout	Elrendezés
+@id	ui.leave_it	Hagyd így
+@id	ui.left_to_right	Balról jobbra
+@id	ui.level	Szint:
+@id	ui.licence	Licenc
+@id	ui.light	Világos
+@id	ui.light_or_dark_and_the_accent_colour	Világos vagy sötét, és a kiemelőszín
+@id	ui.line	Vonal
+@id	ui.lines_or_squares_behind_the_page_as_on_paper	Vonalak vagy négyzetek az oldal mögött, mint a papíron
+@id	ui.link	Hivatkozás
+@id	ui.link_to_the_file_where_it_is	Hivatkozás a fájlra a helyén
+@id	ui.link_to_title_copied	A(z) „{title}” hivatkozása másolva
+@id	ui.linked_name_where_it_is_the_file_was_not_copied	{name} a helyén csatolva; a fájl nem lett átmásolva
+@id	ui.links	Hivatkozások
+@id	ui.live_captions	Élő feliratok
+@id	ui.local_collection_level	Helyi gyűjtési szint
+@id	ui.local_diagnostics	Helyi diagnosztika
+@id	ui.local_diagnostics_and_usage	Helyi diagnosztika és használat
+@id	ui.logging_folder_folder	Naplómappa: {folder}
+@id	ui.logs_and_telemetry_stay_on_this_device_notecraft_doe_87b8387dee	A naplók és a telemetria ezen az eszközön maradnak. A NoteCraft nem küldi el őket automatikusan.
+@id	ui.magenta	Bíbor
+@id	ui.make_subpage	Aloldallá alakítás
+@id	ui.make_the_page_larger	Az oldal nagyítása
+@id	ui.make_the_page_smaller	Az oldal kicsinyítése
+@id	ui.making_a_printout_of_name	Nyomat készítése: {name}…
+@id	ui.making_a_printout_of_name_page_done_of_total	Nyomat készítése: {name}: {done}. / {total} oldal
+@id	ui.markdown	Markdown
+@id	ui.match_case	Kis- és nagybetűk megkülönböztetése
+@id	ui.math	Matematika
+@id	ui.maximize	Teljes méret
+@id	ui.md_2	md
+@id	ui.media	Média
+@id	ui.medium	Közepes
+@id	ui.medium_squares	Közepes négyzetek
+@id	ui.meeting_details	Értekezlet részletei
+@id	ui.meeting_details_3	Értekezlet\nrészletei
+@id	ui.meetings	Értekezletek
+@id	ui.merge	Egyesítés
+@id	ui.mermaid	Mermaid
+@id	ui.mint	menta
+@id	ui.mit_or_apache_2_0_at_your_option_the_koala_artwork_i_2ad8f523c0	MIT vagy Apache-2.0, tetszés szerint. A koalás grafikára nem vonatkozik; lásd: ATTRIBUTION.md.
+@id	ui.mode	Mód
+@id	ui.modify_tool	Eszköz módosítása
+@id	ui.more	Továbbiak...
+@id	ui.more_2	Továbbiak
+@id	ui.more_colours	További színek...
+@id	ui.more_styles	További stílusok
+@id	ui.more_tags	További címkék
+@id	ui.move_down	Mozgatás le
+@id	ui.move_left	Mozgatás balra
+@id	ui.move_right	Mozgatás jobbra
+@id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	Áthelyezed a(z) „{title}” elemet és mindent, ami benne van ({n} elem), a jegyzetfüzet lomtárába?|Áthelyezed a(z) „{title}” elemet és mindent, ami benne van ({n} elem), a jegyzetfüzet lomtárába?
+@id	ui.move_to_recycle_bin	Áthelyezés a lomtárba
+@id	ui.move_up	Mozgatás fel
+@id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	{moved} vonás áthelyezve az oldal régi rajzáról magára az oldalra
+@id	ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef	{moved} vonás áthelyezve az oldalra; {left} régi rajzfájlt nem sikerült eltávolítani
+@id	ui.moved_to_the_notebook_recycle_bin	Áthelyezve a jegyzetfüzet lomtárába
+@id	ui.n_item_n_items	{n} elem|{n} elem
+@id	ui.n_notebook_n_notebooks	{n} jegyzetfüzet|{n} jegyzetfüzet
+@id	ui.n_notebook_opened_n_notebooks_opened	{n} jegyzetfüzet megnyitva|{n} jegyzetfüzet megnyitva
+@id	ui.n_stroke_n_strokes	{n} vonás|{n} vonás
+@id	ui.name_2	Név
+@id	ui.name_is_not_built_yet_see_the_roadmap_for_what_is_coming	{name} még nem készült el. Az ütemtervben láthatod, mi várható.
+@id	ui.name_is_now_a_file_in_this_page_s_folder	{name} most már fájl az oldal mappájában
+@id	ui.name_is_open_in_gridcraft	{name} meg van nyitva a GridCraftban
+@id	ui.name_not_used_by_the_page	{name}: az oldal nem használja
+@id	ui.narrow	Keskeny
+@id	ui.narrow_ruled	Keskeny vonalazás
+@id	ui.new_gridcraft_spreadsheet	Új GridCraft-táblázat
+@id	ui.new_gridcraft_spreadsheet_not_installed	Új GridCraft-táblázat (nincs telepítve)
+@id	ui.new_notebook	Új jegyzetfüzet
+@id	ui.new_notebook_2	Új jegyzetfüzet...
+@id	ui.new_page	Új oldal
+@id	ui.new_section_button	+ Új szakasz
+@id	ui.new_page_button	+ Új oldal
+@id	ui.new_page_2	Új oldal...
+@id	ui.new_page_cmd_n	Új oldal (Cmd+N)
+@id	ui.new_page_ctrl_n	Új oldal (Ctrl+N)
+@id	ui.new_pages	Új oldalak:
+@id	ui.new_pages_use_format_unless_the_notebook_or_section_2678c9f7e6	Az új oldalak formátuma {format}, hacsak a jegyzetfüzet vagy a szakasz mást nem mond
+@id	ui.new_quick_note	Új gyorsjegyzet
+@id	ui.new_window	Új ablak
+@id	ui.next	Következő
+@id	ui.next_match_enter_f3	Következő találat (Enter, F3)
+@id	ui.no	nem
+@id	ui.no_colour	Nincs szín
+@id	ui.no_generated_preview_icon_is_available	Nincs elérhető generált előnézeti ikon.
+@id	ui.no_lines_behind_the_page	Nincsenek vonalak az oldal mögött
+@id	ui.no_name_beside_this_page_hand_the_table_over_first	Nincs {name} az oldal mellett: előbb add át a táblázatot
+@id	ui.no_notebooks_yet_use_new_notebook	Még nincsenek jegyzetfüzetek. Használd az „Új jegyzetfüzet” lehetőséget.
+@id	ui.no_pages_in_this_section_yet	Ebben a szakaszban még nincsenek oldalak.
+@id	ui.no_pages_match	Nincs egyező oldal.
+@id	ui.no_saved_versions_yet_notecraft_keeps_a_copy_when_th_aa2e25acad	Még nincsenek mentett verziók. A NoteCraft másolatot őriz, amikor az oldal megváltozik.
+@id	ui.none	Nincs
+@id	ui.normal_view	Normál\nnézet
+@id	ui.not_built	Nincs kész
+@id	ui.not_built_2	nincs kész
+@id	ui.not_built_yet	Még nincs kész
+@id	ui.not_drawn_why	Nincs megrajzolva: {why}
+@id	ui.not_used_by_the_page	az oldal nem használja
+@id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Jegyzetelés és rendszerezés tisztán Rust nyelven. A jegyzeteid egyszerű mappák és fájlok.
+@id	ui.notebook	Jegyzetfüzet
+@id	ui.notebook_closed_its_files_are_still_on_disk	A jegyzetfüzet bezárva; a fájljai még a lemezen vannak
+@id	ui.notebook_created	Jegyzetfüzet létrehozva
+@id	ui.notebook_information	Jegyzetfüzet adatai
+@id	ui.notebook_recycle_bin_2	Jegyzetfüzet lomtára
+@id	ui.notebook_recycle_bin_3	Jegyzetfüzet\nlomtára
+@id	ui.notebooks_2	JEGYZETFÜZETEK
+@id	ui.save_the_page_before_locking_it	Zárolás előtt mentsd az oldalt
+@id	ui.page_is_read_only	Ez az oldal írásvédetten zárolva van
+@id	ui.lock_read_only	Zárolás írásvédetten
+@id	ui.unlock_read_only	Zárolás feloldása
+@id	ui.page_locked_read_only	Az oldal írásvédetten zárolva
+@id	ui.page_unlocked	Az oldal zárolása feloldva
+@id	ui.page_unlocked_reopen_to_edit	Az oldal zárolása feloldva. Nyisd meg újra a szerkesztéshez.
+@id	ui.notebook_details	Jegyzetfüzet részletei
+@id	ui.notebooks_and_pages_in_their_own_columns	Jegyzetfüzetek és oldalak külön oszlopokban
+@id	ui.notebooks_and_sections_in_one_column_pages_in_the_next	Jegyzetfüzetek és szakaszok egy oszlopban, az oldalak a következőben
+@id	ui.notebooks_folder_folder	Jegyzetfüzetek mappája: {folder}
+@id	ui.notebooks_items_folder	{notebooks} · {items} | {folder}
+@id	ui.notebooks_you_open_will_appear_here	A megnyitott jegyzetfüzetek itt jelennek meg.
+@id	ui.notecraft	NoteCraft
+@id	ui.notecraft_found_an_attachment_that_is_not_referenced_8c0eb51257	A NoteCraft olyan mellékletet talált, amelyre ez az oldal nem hivatkozik:
+@id	ui.notecraft_found_an_attachment_without_its_generated_icon_name	A NoteCraft generált ikon nélküli mellékletet talált:
+@id	ui.notecraft_ruled	NoteCraft vonalas
+@id	ui.notecraft_squares	NoteCraft négyzetes
+@id	ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start	Jegyzetek egyszerű mappákként. Kezdésként nyiss meg egy oldalt, vagy hozz létre jegyzetfüzetet.
+@id	ui.nothing_at_path_the_link_points_to_a_page_or_file_th_18d71ccd21	Itt nincs semmi: {path}: a hivatkozás olyan oldalra vagy fájlra mutat, amely nincs ott
+@id	ui.nothing_here_can_show_this_kind_of_file	Itt semmi sem tudja megjeleníteni ezt a fájltípust.
+@id	ui.nothing_is_copied_the_link_breaks_if_the_file_moves	Semmi sem lesz átmásolva. A hivatkozás megszakad, ha a fájl máshová kerül.
+@id	ui.nothing_to_redo	Nincs mit újra végrehajtani
+@id	ui.nothing_to_undo	Nincs mit visszavonni
+@id	ui.numbering	Számozás
+@id	ui.off	KI
+@id	ui.off_2	ki
+@id	ui.office_document	Office-dokumentum
+@id	ui.office_text_inspection	Office-szöveg vizsgálata
+@id	ui.ok	OK
+@id	ui.one_tree_of_notebooks	A jegyzetfüzetek egyetlen fában
+@id	ui.only_a_list_item_can_be_indented	Csak listaelem húzható be
+@id	ui.only_open_it_if_you_trust_the_file_and_the_person_who_created_it	Csak akkor nyisd meg, ha megbízol a fájlban és a készítőjében.
+@id	ui.open	Megnyitás
+@id	ui.open_a_folder	Mappa megnyitása...
+@id	ui.open_a_notebook	Jegyzetfüzet megnyitása
+@id	ui.open_a_page_first	Előbb nyiss meg egy oldalt
+@id	ui.open_a_page_first_then_drop_files_onto_it	Előbb nyiss meg egy oldalt, aztán ejts rá fájlokat.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	A NoteCraft bezárult az utolsó oldal megjelenítése közben, ezért nem nyitotta meg újra. A próbálkozáshoz nyisd meg az oldalt a saját szakaszából.
+@id	ui.open_attachment	Melléklet megnyitása
+@id	ui.open_every_level	Minden szint kibontása
+@id	ui.open_folder	Mappa megnyitása
+@id	ui.open_in_folder	Megnyitás a mappában
+@id	ui.open_name	{name} megnyitása
+@id	ui.open_telemetry_folder	Telemetriamappa megnyitása
+@id	ui.open_the_artcraft_discord	Az ArtCraft Discord megnyitása
+@id	ui.open_this_notebook	A jegyzetfüzet megnyitása
+@id	ui.open_using_shell	Megnyitás a rendszerhéjjal
+@id	ui.open_with_associated_app	Megnyitás a társított alkalmazással
+@id	ui.opened	Megnyitva
+@id	ui.opened_path	Megnyitva: {path}
+@id	ui.opened_path_it_has_no_pages_yet	Megnyitva: {path}; még nincsenek oldalai
+@id	ui.opened_the_containing_folder	A tartalmazó mappa megnyitva
+@id	ui.opened_url_in_the_browser	{url} megnyitva a böngészőben
+@id	ui.opened_using_the_associated_application	Megnyitva a társított alkalmazással
+@id	ui.opening_path	Megnyitás: {path}
+@id	ui.options	Beállítások
+@id	ui.orange	Narancs
+@id	ui.page	Oldal
+@id	ui.page_colour	Oldalszín
+@id	ui.page_direction_from_the_words	Az oldal iránya a szavak alapján
+@id	ui.page_format	Oldalformátum
+@id	ui.page_left_to_right	Az oldal balról jobbra
+@id	ui.page_right_to_left	Az oldal jobbról balra
+@id	ui.page_setup	Oldalbeállítás
+@id	ui.page_source	Az oldal forrása
+@id	ui.page_versions_2	Oldalverziók
+@id	ui.page_versions_4	Oldal-\nverziók
+@id	ui.page_width	Oldalszélesség
+@id	ui.pages	Oldalak
+@id	ui.paper_behind_the_page	{paper} az oldal mögött
+@id	ui.paper_size	Papírméret
+@id	ui.para	Bek.
+@id	ui.paragraph_direction_from_the_words	A bekezdés iránya a szavak alapján
+@id	ui.paragraph_left_to_right	Bekezdés balról jobbra
+@id	ui.paragraph_right_to_left	Bekezdés jobbról balra
+@id	ui.paragraph_selected	Bekezdés kijelölve
+@id	ui.paste	Beillesztés
+@id	ui.pasted	Beillesztve
+@id	ui.pasted_a_picture_width_by_height	Kép beillesztve, {width} × {height}
+@id	ui.pasted_formatted_content	Formázott tartalom beillesztve
+@id	ui.path_opened_as_an_empty_notebook	{path} üres jegyzetfüzetként megnyitva
+@id	ui.pdf_and_office_documents	PDF- és Office-dokumentumok
+@id	ui.pdf_document	PDF-dokumentum
+@id	ui.pdf_text_inspection	PDF-szöveg vizsgálata
+@id	ui.pen	Toll
+@id	ui.pencil	Ceruza
+@id	ui.permanently_delete	Végleg törlöd?
+@id	ui.permanently_delete_title_and_everything_inside_it	Végleg törlöd a(z) „{title}” elemet és mindent, ami benne van?
+@id	ui.permanently_deleted	Véglegesen törölve
+@id	ui.phone_number	Telefonszám
+@id	ui.pick_a_pdf_or_office_document_and_insert_its_pages_as_pictures	Válassz PDF- vagy Office-dokumentumot, és szúrd be az oldalait képként
+@id	ui.pick_the_caret_s_column	A kurzor oszlopának kijelölése
+@id	ui.pick_the_caret_s_row	A kurzor sorának kijelölése
+@id	ui.pick_the_whole_table	A teljes táblázat kijelölése
+@id	ui.picture_from_a_file	Kép fájlból
+@id	ui.pictures	Képek
+@id	ui.plain	Egyszerű
+@id	ui.plain_text	Egyszerű szöveg
+@id	ui.pressure_sensitivity_now_of_100	Nyomásérzékenység: {now} / 100
+@id	ui.pressure_sensitivity_tip	Mennyire érzékenyen reagál a toll a nyomásra: feljebb állítva már enyhe kézzel is több tinta kerül le
+@id	ui.pressure_sensitivity_unavailable	A nyomásérzékenység nem érhető el
+@id	ui.pressure_unavailable_tip_linux	Ehhez az ablakhoz még nem érkezett tollnyomás-adat. Linuxon használj nyomásérzékeny tolltáblát Wayland-munkamenetben.
+@id	ui.pressure_unavailable_tip_other	Ehhez az ablakhoz még nem érkezett tollnyomás-adat. Használj nyomásérzékeny tollat.
+@id	ui.pressure_unavailable_tip_windows	Ehhez az ablakhoz még nem érkezett tollnyomás-adat. Használj nyomásérzékeny tollat bekapcsolt Windows Inkkel.
+@id	ui.previous	Előző
+@id	ui.previous_match_shift_enter	Előző találat (Shift+Enter)
+@id	ui.printout_is_available_for_pdf_and_office_documents	Nyomat PDF- és Office-dokumentumokhoz készíthető.
+@id	ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac	Az adatvédelem a legfontosabb számunkra. Minden napló és telemetria ezen az eszközön marad. A NoteCraft soha nem küldi el őket automatikusan.
+@id	ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0	Az adatvédelem a legfontosabb számunkra. A naplók és a telemetria ezen az eszközön maradnak. A NoteCraft nem küldi el őket nekünk.
+@id	ui.promote_subpage	Aloldal előléptetése
+@id	ui.purple	Lila
+@id	ui.put_a_sheet_to_draw_on_into_the_page	Rajzlap elhelyezése az oldalon
+@id	ui.put_another_tool_on_the_rack	Még egy eszköz a tartóra
+@id	ui.put_the_pointer_back_to_the_words_and_the_caret	A mutató visszaállítása a szavakhoz és a kurzorhoz
+@id	ui.put_what_the_spreadsheet_holds_back_into_this_table	A táblázatfájl tartalmának visszaírása ebbe a táblázatba
+@id	ui.question	Kérdés
+@id	ui.quote_2	Idézet
+@id	ui.quote_this_paragraph	A bekezdés idézetté alakítása
+@id	ui.read_back_from_it_2	Visszaolvasás\nbelőle
+@id	ui.read_back_rows_rows_and_columns_columns	{rows} sor és {columns} oszlop visszaolvasva
+@id	ui.read_only	írásvédett
+@id	ui.ready_2	Kész
+@id	ui.recently_opened	Legutóbb megnyitott
+@id	ui.recording	Felvétel
+@id	ui.rectangle	Téglalap
+@id	ui.red	piros
+@id	ui.red_2	Piros
+@id	ui.redo	Ismétlés
+@id	ui.redo_ctrl_y	Ismétlés (Ctrl+Y)
+@id	ui.remember_for_later	Megjegyzés későbbre
+@id	ui.remove_from_list	Eltávolítás a listáról
+@id	ui.remove_this_tool_from_the_rack	Az eszköz levétele a tartóról
+@id	ui.removed_notebook_from_the_known_notebooks_list	A jegyzetfüzet eltávolítva az ismert jegyzetfüzetek listájáról
+@id	ui.rename	Átnevezés
+@id	ui.rename_ellipsis	Átnevezés...
+@id	ui.it_is_in_place_now	Most itt van: {place}
+@id	ui.move_or_copy_title_to	A(z) „{title}” áthelyezése vagy másolása ide:
+@id	ui.moved	Áthelyezve
+@id	ui.move	Áthelyezés
+@id	ui.move_or_copy	Áthelyezés vagy másolás
+@id	ui.move_or_copy_ellipsis	Áthelyezés vagy másolás...
+@id	ui.renamed	Átnevezve
+@id	ui.rendered_svg_preview	Megjelenített SVG-előnézet
+@id	ui.repair_icon	Ikon javítása
+@id	ui.repaired_the_attachment_icon_for_name	A melléklet ikonja kijavítva: {name}
+@id	ui.replay	Visszajátszás
+@id	ui.reset_app_preferences	Alkalmazásbeállítások visszaállítása
+@id	ui.reset_app_preferences_2	Alkalmazásbeállítások visszaállítása…
+@id	ui.reset_notecraft_s_saved_preferences_to_their_built_in_defaults	Visszaállítod a NoteCraft mentett beállításait a beépített alapértékekre?
+@id	ui.reset_preferences	Beállítások visszaállítása
+@id	ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb	A témák, az elrendezés, a menüszalag-választások és a NoteCraft többi mentett beállításának visszaállítása az alapértékekre.
+@id	ui.restore	Visszaállítás
+@id	ui.restore_pages_sections_and_groups_removed_from_this_notebook	A jegyzetfüzetből eltávolított oldalak, szakaszok és csoportok visszaállítása
+@id	ui.restored_the_saved_page_version	A mentett oldalverzió visszaállítva
+@id	ui.restored_to_the_original_location	Visszaállítva az eredeti helyére
+@id	ui.right_to_left	Jobbról balra
+@id	ui.rounded	Lekerekített
+@id	ui.rub_out_whatever_the_pointer_passes_over	Kiradíroz mindent, amin a mutató áthalad
+@id	ui.rule_line_colour_not_built	Vonalszín (nincs kész)
+@id	ui.ruled	Vonalas
+@id	ui.save_picture_as	Kép mentése másként...
+@id	ui.take_out_of_box	Kivétel a dobozból
+@id	ui.save_picture_2	Kép\nmentése
+@id	ui.saved	Mentve
+@id	ui.saved_copies_of_this_page	Az oldal mentett másolatai
+@id	ui.saved_picture_as_path	Kép mentve ide: {path}
+@id	ui.saved_the_drawing_as_a_picture_path	A rajz képként mentve: {path}
+@id	ui.saved_time	Mentve: {time}
+@id	ui.saving	Mentés...
+@id	ui.search	Keresés
+@id	ui.search_all_pages	Keresés az összes oldalon
+@id	ui.section	Szakasz
+@id	ui.section_group	Szakaszcsoport
+@id	ui.see_and_restore_saved_copies_of_this_page	Az oldal mentett másolatainak megtekintése és visszaállítása
+@id	ui.select	Kijelölés
+@id	ui.select_columns_2	Oszlopok\nkijelölése
+@id	ui.select_rows_2	Sorok\nkijelölése
+@id	ui.select_some_words_first	Előbb jelölj ki néhány szót
+@id	ui.select_table_2	Táblázat\nkijelölése
+@id	ui.selected_text_next_typing	Kijelölt szöveg / következő gépelés
+@id	ui.selection	Kijelölés
+@id	ui.send_page	Oldal küldése
+@id	ui.send_page_3	Oldal\nküldése
+@id	ui.separate_pages	Különálló oldalak
+@id	ui.session_id_id	Munkamenet-azonosító: {id}
+@id	ui.set_the_direction_of_selected_text_or_the_text_typed_next	A kijelölt vagy a következőként begépelt szöveg irányának beállítása
+@id	ui.shape	alakzat
+@id	ui.shape_drag_on_the_page_to_draw_one	{shape}: húzd az oldalon a rajzoláshoz
+@id	ui.shapes	Alakzatok
+@id	ui.show	Megjelenítés
+@id	ui.show_notebooks_folder	Jegyzetfüzetek mappájának megjelenítése
+@id	ui.show_or_hide_the_notebooks_column	A jegyzetfüzetek oszlopának megjelenítése vagy elrejtése
+@id	ui.show_the_code	A kód megjelenítése
+@id	ui.show_the_notebooks_again	A jegyzetfüzetek ismételt megjelenítése
+@id	ui.show_the_notebooks_folder	A jegyzetfüzetek mappájának megjelenítése
+@id	ui.show_the_page_at_100	Az oldal megjelenítése 100%-on
+@id	ui.show_the_page_source	Az oldal forrásának megjelenítése
+@id	ui.show_the_ribbon_ctrl_f1	A menüszalag megjelenítése (Ctrl+F1)
+@id	ui.show_the_strokes	A vonások megjelenítése
+@id	ui.size_kb	{size} KB
+@id	ui.size_pt	{size} pt
+@id	ui.small	Kicsi
+@id	ui.small_squares	Kis négyzetek
+@id	ui.source	Forrás
+@id	ui.split	Felosztás
+@id	ui.spreadsheet	Táblázat
+@id	ui.square	Négyzet
+@id	ui.squares	Négyzetek
+@id	ui.standard	Normál
+@id	ui.standard_ruled	Normál vonalazás
+@id	ui.star	Csillag
+@id	ui.stencils	Sablonok
+@id	ui.strike_through	Áthúzás
+@id	ui.strikethrough	Áthúzott
+@id	ui.styles	Stílusok
+@id	ui.styles_2	stílusok
+@id	ui.svg_source	SVG-forrás
+@id	ui.symbol	Szimbólum
+@id	ui.symbols	Szimbólumok
+@id	ui.table_3	Táblázat
+@id	ui.tables	Táblázatok
+@id	ui.tabs_layout	Lapfül-elrendezés
+@id	ui.tag_tag	{tag} címke
+@id	ui.tags	Címkék
+@id	ui.take_the_caret_s_column_out	A kurzor oszlopának eltávolítása
+@id	ui.take_the_caret_s_row_out	A kurzor sorának eltávolítása
+@id	ui.take_the_last_stroke_back	Az utolsó vonás visszavonása
+@id	ui.take_the_marks_off	Formázás törlése
+@id	ui.teal_2	Kékeszöld
+@id	ui.text	Szöveg
+@id	ui.text_122	█
+@id	ui.text_74	{} {}
+@id	ui.text_run_direction	A szövegrész iránya
+@id	ui.thank_you_for_trying_notecraft	Köszönjük, hogy kipróbálod a NoteCraftot!
+@id	ui.that_file_has_nothing_in_it_to_put_back	Abban a fájlban nincs semmi, amit vissza lehetne tenni
+@id	ui.that_file_is_not_in_this_page_s_folder	Az a fájl nincs az oldal mappájában
+@id	ui.that_is_not_something_a_page_can_hold	Ez nem olyasmi, amit egy oldal tartalmazhat
+@id	ui.that_link_points_outside_the_notebooks_folder_so_it_3a37bd9b91	A hivatkozás a jegyzetfüzetek mappáján kívülre mutat, ezért nem lett követve
+@id	ui.that_page_is_not_in_a_notebook_that_is_open	Az az oldal nincs megnyitott jegyzetfüzetben
+@id	ui.the_attachment_returned_an_invalid_page_link	A melléklet érvénytelen oldalhivatkozást adott vissza
+@id	ui.the_built_in_default	a beépített alapérték
+@id	ui.the_code	A kód
+@id	ui.the_diagnostics_folder_could_not_be_created_error	A diagnosztikai mappát nem sikerült létrehozni: {error}
+@id	ui.the_file_could_not_be_opened_error	A fájlt nem sikerült megnyitni: {error}
+@id	ui.the_file_is_gone	A fájl eltűnt
+@id	ui.the_file_is_removed_from_disk_undo_does_not_bring_a_file_back	A fájl törlődik a lemezről. A visszavonás nem hozza vissza a fájlt.
+@id	ui.the_file_is_safe_notecraft_can_append_a_link_to_it_a_c31b3d9716	A fájl biztonságban van. A NoteCraft hivatkozást fűzhet hozzá az oldal végére.
+@id	ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0	A fájl nem lett csatolva: a csatolási parancs váratlan eredményt adott vissza.
+@id	ui.the_folder_could_not_be_opened_error	A mappát nem sikerült megnyitni: {error}
+@id	ui.the_format_is_set_when_the_page_is_created	A formátum az oldal létrehozásakor dől el
+@id	ui.the_global_setting	az általános beállítás
+@id	ui.the_last_tool_stays_on_the_rack	Az utolsó eszköz a tartón marad
+@id	ui.the_notebook_could_not_be_deleted_error	A jegyzetfüzetet nem sikerült törölni: {error}
+@id	ui.the_notebook_or_section_setting	a jegyzetfüzet vagy a szakasz beállítása
+@id	ui.the_original_file_is_still_safe_notecraft_can_regene_f10ded524a	Az eredeti fájl még biztonságban van. A NoteCraft újra létre tudja hozni mellette az ikont.
+@id	ui.the_page_beside_the_notebooks	Az oldal a jegyzetfüzetek mellett
+@id	ui.the_page_is_colour	Az oldal színe: {colour}
+@id	ui.the_page_is_the_theme_s_own_colour	Az oldal a téma saját színét használja
+@id	ui.the_page_source_beside_the_page	Az oldal forrása az oldal mellett
+@id	ui.the_paper_and_colour_apply_to_this_page_only	A papír és a szín csak erre az oldalra vonatkozik.
+@id	ui.the_theme_could_not_be_saved_error	A témát nem sikerült menteni: {error}
+@id	ui.the_time_now	A pontos idő
+@id	ui.the_welcome_notebook	Az üdvözlő jegyzetfüzet
+@id	ui.the_whole_page_reads_left_to_right	Az egész oldal balról jobbra olvasható
+@id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Az egész oldal jobbról balra olvasható (arab, héber)
+@id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Az ablakot a GPU rajzolja. Az ikonok kódból készülnek. A logó az egyetlen kép.
+@id	ui.theme	Téma
+@id	ui.theme_theme	{theme} téma
+@id	ui.theme_theme_2	Téma: {theme}
+@id	ui.theme_theme_click_to_change_it	{theme} téma. Kattints a módosításhoz.
+@id	ui.there_are_no_notebooks_yet_new_starts_one	Még nincsenek jegyzetfüzetek. Az „Új” gombbal kezdhetsz egyet.
+@id	ui.there_is_no_drawing_on_this_page	Ezen az oldalon nincs rajz
+@id	ui.there_is_no_earlier_page	Nincs korábbi oldal
+@id	ui.there_is_no_later_page	Nincs későbbi oldal
+@id	ui.there_is_no_room_on_the_rack_for_another_tool	Nincs hely a tartón újabb eszköznek
+@id	ui.there_is_no_stroke_to_take_back	Nincs visszavonható vonás
+@id	ui.there_is_nothing_on_the_clipboard_to_paste	A vágólapon nincs beilleszthető tartalom
+@id	ui.thickness	Vastagság
+@id	ui.this_cannot_be_undone	Ez nem vonható vissza.
+@id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	Ezt nem sikerült a lomtárba helyezni. Semmi sem lett törölve.
+@id	ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone	Ez nem töröl jegyzetfüzeteket vagy oldalakat. Nem vonható vissza.
+@id	ui.this_file_will_be_opened_by_its_associated_application	A fájlt a társított alkalmazása nyitja meg.
+@id	ui.this_is_the_first_page	Ez az első oldal
+@id	ui.this_is_the_last_page	Ez az utolsó oldal
+@id	ui.this_notebook_s_recycle_bin_is_empty	A jegyzetfüzet lomtára üres.
+@id	ui.this_page	Ez az oldal
+@id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	Az oldal olyan jelölést tartalmaz, amelyet a NoteCraft még nem szerkeszt, ezért úgy jelenik meg, ahogy íródott.
+@id	ui.this_page_reads_left_to_right	Ez az oldal balról jobbra olvasható
+@id	ui.this_page_reads_right_to_left	Ez az oldal jobbról balra olvasható
+@id	ui.this_paragraph_decides_from_its_own_first_letter	Ez a bekezdés a saját első betűje alapján dönt
+@id	ui.this_paragraph_fills_the_column	Ez a bekezdés kitölti az oszlopot
+@id	ui.this_paragraph_fills_the_column_stretched_hard	Ez a bekezdés kitölti az oszlopot, erősen széthúzva
+@id	ui.this_paragraph_fills_the_column_stretched_lightly	Ez a bekezdés kitölti az oszlopot, enyhén széthúzva
+@id	ui.this_paragraph_is_ragged_again	Ez a bekezdés újra egyenetlen szélű
+@id	ui.this_paragraph_reads_left_to_right	Ez a bekezdés balról jobbra olvasható
+@id	ui.this_paragraph_reads_right_to_left	Ez a bekezdés jobbról balra olvasható
+@id	ui.this_paragraph_reads_right_to_left_arabic_hebrew	Ez a bekezdés jobbról balra olvasható (arab, héber)
+@id	ui.this_paragraph_reads_whichever_way_its_words_do	Ez a bekezdés arra olvasható, amerre a szavai
+@id	ui.this_picture_cannot_be_shown_here	Ez a kép itt nem jeleníthető meg.
+@id	ui.this_removes_the_notebook_folder_from_disk_and_cannot_be_undone	Ez törli a jegyzetfüzet mappáját a lemezről, és nem vonható vissza.
+@id	ui.this_run_reads_left_to_right_a_mixed_line_is_still_d_af62d34d2f	Ez a szövegrész balról jobbra olvasható. A vegyes irányú sor még egyetlen sorrendben jelenik meg; lásd az ütemtervet
+@id	ui.this_run_reads_right_to_left_a_mixed_line_is_still_d_d2a74de074	Ez a szövegrész jobbról balra olvasható. A vegyes irányú sor még egyetlen sorrendben jelenik meg; lásd az ütemtervet
+@id	ui.this_svg_cannot_be_rendered_here	Ez az SVG itt nem jeleníthető meg.
+@id	ui.this_window_behaves_like_the_others	Ez az ablak úgy viselkedik, mint a többi
+@id	ui.this_window_stays_on_top	Ez az ablak felül marad
+@id	ui.time	Idő
+@id	ui.time_stamp	Időbélyeg
+@id	ui.title_2	Cím
+@id	ui.title_saved	Cím mentve
+@id	ui.title_the_folder_name_does_not_change	Cím (a mappa neve nem változik)
+@id	ui.to_do_2	Teendő
+@id	ui.to_do_tag_2	Teendő\ncímke
+@id	ui.today_s_date	A mai dátum
+@id	ui.toml	TOML
+@id	ui.took_it_off_the_rack	Levéve a tartóról
+@id	ui.took_the_last_stroke_back_count_left	Az utolsó vonás visszavonva; maradt: {count}
+@id	ui.tool_colour	{tool} {colour}
+@id	ui.tools	Eszközök
+@id	ui.top	Felül
+@id	ui.triangle	Háromszög
+@id	ui.type	Gépelés
+@id	ui.undo	Visszavonás
+@id	ui.undo_ctrl_z	Visszavonás (Ctrl+Z)
+@id	ui.undo_stroke	Vonás\nvisszavonása
+@id	ui.unread	Olvasatlan
+@id	ui.updated_the_welcome_notebook	Az üdvözlő jegyzetfüzet frissítve
+@id	ui.use_notecraft_s_own_title_bar	A NoteCraft saját címsorának használata
+@id	ui.use_the_system_title_bar	A rendszer címsorának használata
+@id	ui.version_version_alpha	Verzió: {version} (alfa)
+@id	ui.very_large	Nagyon nagy
+@id	ui.very_large_squares	Nagyon nagy négyzetek
+@id	ui.view	Nézet
+@id	ui.views	Nézetek
+@id	ui.warn	figyelmeztetés
+@id	ui.web_site_to_visit	Felkeresendő webhely
+@id	ui.welcome_to_notecraft	Üdvözöl a NoteCraft
+@id	ui.what_should_happen_to_this_file	Mi történjen ezzel a fájllal?
+@id	ui.what_to_add	Mit adjunk hozzá
+@id	ui.wide	Széles
+@id	ui.wide_ruled	Széles vonalazás
+@id	ui.window	Ablak
+@id	ui.write_anywhere_on_the_page	Írj bárhová az oldalon
+@id	ui.write_the_drawing_again_with_no_pen_readings_in_it_f_09e93dbd9f	A rajz újraírása tollnyomás-adatok nélkül, továbbküldéshez
+@id	ui.write_the_table_out_and_open_it_in_gridcraft	A táblázat kiírása és megnyitása a GridCraftban
+@id	ui.xml_2	XML
+@id	ui.yaml	YAML
+@id	ui.yellow	Sárga
+@id	ui.yellow_2	sárga
+@id	ui.you_can_continue_working_while_the_import_runs	Az importálás közben tovább dolgozhatsz.
+@id	ui.you_can_restore_it_from_history	Visszaállíthatod az Előzményekből.
+@id	ui.zoom	Nagyítás
+@id	ui.zoom_in	Nagyítás
+@id	ui.zoom_out	Kicsinyítés
+@id	ui.zoom_to_100	Nagyítás 100%-ra
+@id	ui.welcome_format_title	Válassz oldalformátumot
+@id	ui.welcome_format_body	A NoteCraft minden oldalt HTML-ként (ajánlott) vagy CommonMark + GFM Markdownként ment. Az új oldalak az itt választott formátumot használják. Később módosíthatod.
+@id	ui.welcome_format_next	Tovább
+@id	ui.welcome_notebook_prompt_format	Formátum: {format}.
+@id	ui.welcome_notebook_prompt_title	Hozzáadod az üdvözlő jegyzetfüzetet?
+@id	ui.welcome_notebook_prompt_body	Add hozzá a kiadás üdvözlő jegyzetfüzetét a jegyzetfüzeteidhez. Ha már van egy, az törlődik, és az új példány kerül a helyére.
+@id	ui.welcome_notebook_replace_warning	A meglévő üdvözlő jegyzetfüzeten végzett módosítások elvesznek. A többi jegyzetfüzet nem változik.
+@id	ui.welcome_notebook_add_yes	Igen, add hozzá
+@id	ui.welcome_notebook_add_no	Most nem
+@id	ui.welcome_notebook_action_failed	Az üdvözlő jegyzetfüzetet nem sikerült frissíteni: {error}
+@id	ui.welcome_notebook_update_title	Frissíted az üdvözlő jegyzetfüzetet?
+@id	ui.welcome_notebook_update_body	Ebben a kiadásban új üdvözlő jegyzetfüzet érhető el ({version}. verzió). A te példányod módosult, ezért a frissítés lecseréli.
+@id	ui.welcome_notebook_update	Frissítés
+@id	ui.welcome_notebook_keep_mine	A sajátom megtartása
+@id	ui.welcome_wizard_back	Vissza
+@id	ui.welcome_wizard_finish	Befejezés
+@id	ui.welcome_wizard_done_title	Köszönjük
+@id	ui.welcome_wizard_done_body	A NoteCraft használatra kész. A választásaid mentve vannak. Ez a beállítás csak a beállítások visszaállítása után jelenik meg újra.
+@id	ui.kept_in_this_tab	Ebben a lapon tárolva
+@id	ui.session_only_storage_notice	Csak munkamenetre szóló jegyzetek: a módosítások eltűnnek, ha újratöltöd vagy bezárod ezt a lapot.
+@id	ui.session_storage_guard_failed	Nem sikerült bekapcsolni a lap bezárása előtti figyelmeztetést. Másold ki a jegyzeteidet, mielőtt újratöltöd vagy bezárod ezt a lapot.
+@id	ui.table_align_left	Balra\nigazítás
+@id	ui.table_align_left_tip	A szavak igazítása a cella bal széléhez
+@id	ui.table_align_center	Középre
+@id	ui.table_align_center_tip	A szavak elhelyezése a cella közepén
+@id	ui.table_align_right	Jobbra\nigazítás
+@id	ui.table_align_right_tip	A szavak igazítása a cella jobb széléhez
+@id	ui.table_shading	Árnyékolás
+@id	ui.table_shading_tip	Szín a kijelölt cellák mögött
+@id	ui.list_the_tagged_notes_and_go_to_them	A címkézett jegyzetek listázása és megnyitása
+@id	ui.tags_summary	Címkék összesítése
+@id	ui.close_the_tags_summary	A címkék összesítésének bezárása
+@id	ui.tags_look_in	Keresés itt
+@id	ui.tags_scope_this_page	Ez az oldal
+@id	ui.tags_scope_this_section	Ez a szakasz
+@id	ui.tags_scope_this_notebook	Ez a jegyzetfüzet
+@id	ui.tags_scope_all_notebooks	Összes jegyzetfüzet
+@id	ui.tags_only_unchecked_to_do_items	Csak a ki nem pipált teendők
+@id	ui.refresh	Frissítés
+@id	ui.look_again_for_tagged_notes	A címkézett jegyzetek újbóli keresése
+@id	ui.no_tagged_notes_here	Itt nincsenek címkézett jegyzetek.
+@id	ui.tags_empty_line	(üres sor)
+@id	ui.scroll_the_page_sideways	Az oldal görgetése oldalirányban
+@id	ui.collect_all	Összes\nösszegyűjtése
+@id	ui.collect_all_tip	Az oldalon szétsodródott dobozok és tinta visszaterelése egymás mellé
+@id	ui.page_templates	Oldal-\nsablonok
+@id	ui.page_templates_tip	Új oldal kezdése sablonból, vagy ennek az oldalnak a megőrzése sablonként
+@id	ui.page_templates_title	Oldalsablonok
+@id	ui.close_the_page_templates	Az oldalsablonok bezárása
+@id	ui.page_templates_hint	Kattints egy sablonra, hogy oldalt adj ehhez a szakaszhoz.
+@id	ui.add_a_page_from_this_template	Oldal hozzáadása ehhez a szakaszhoz ebből a sablonból
+@id	ui.no_saved_templates	Még nincsenek mentett sablonok.
+@id	ui.save_current_page_as_a_template	A jelenlegi oldal mentése sablonként:
+@id	ui.template_name	Sablon neve
+@id	ui.save_as_template	Mentés sablonként
+@id	ui.page_from_template	Új oldal a(z) {name} sablonból
+@id	ui.saved_as_template	Az oldal mentve {name} sablonként
+@id	ui.open_a_section_first_for_a_template	Előbb nyiss meg egy szakaszt: abba kerül az új oldal
+@id	ui.template_category_academic	Tanulmányi
+@id	ui.template_category_blank	Üres
+@id	ui.template_category_business	Üzleti
+@id	ui.template_category_planners	Tervezők
+@id	ui.template_category_mine	Saját sablonok
+@id	ui.template_lecture_notes	Előadásjegyzet
+@id	ui.template_study_guide	Tanulási útmutató
+@id	ui.template_college_ruled	Sűrű vonalas
+@id	ui.template_grid	Rács
+@id	ui.template_meeting_notes	Értekezleti jegyzet
+@id	ui.template_project_overview	Projektáttekintés
+@id	ui.template_to_do_list	Teendőlista
+@id	ui.template_weekly_planner	Heti tervező
+@id	ui.insert_space_tip	Húzd lefelé az oldalon, hogy helyet adj hozzá, vagy felfelé, hogy elvegyél
+@id	ui.insert_space_how	Húzd lefelé ott, ahol több helyet szeretnél, vagy felfelé, hogy elvegyél. Az Esc leteszi az eszközt.
+@id	ui.pen_keys_typing	Gépelés (Alt+0)
+@id	ui.pen_keys_picked	{number}. toll (Alt+{number})
+@id	ui.spreadsheet_gridcraft_is_not_installed	Táblázat: a GridCraft nincs telepítve
+@id	ui.redo_stroke	Vonás\nismétlése
+@id	ui.put_back_the_stroke_undo_stroke_took_back	A Vonás visszavonása által visszavont vonás visszatétele
+@id	ui.version_and_updates	Verzió és frissítések
+@id	ui.you_are_running_version	A NoteCraft {version} verzióját használod.
+@id	ui.check_for_updates	Frissítések keresése
+@id	ui.check_for_updates_hint	A NoteCraft minden indításkor és a Frissítések keresése gomb megnyomásakor újabb kiadást keres a GitHubon. Csak akkor tölt le és telepít, ha a Frissítés és újraindítás gombot megnyomod.
+@id	ui.update_check_off_at_start	Ne keressen frissítést indításkor
+@id	ui.update_check_not_saved	A frissítési beállítást nem sikerült menteni: {error}
+@id	ui.open_the_releases_page	A kiadások oldalának megnyitása
+@id	ui.update_checking	Újabb verzió keresése…
+@id	ui.update_up_to_date	A NoteCraft naprakész. A legújabb kiadás: {version}.
+@id	ui.update_downloading_of	A NoteCraft {version} letöltése: {done} / {total} MB…
+@id	ui.update_downloading	A NoteCraft {version} letöltése: {done} MB…
+@id	ui.update_verifying	A NoteCraft {version} letöltésének ellenőrzése a közzétett ellenőrzőösszeggel…
+@id	ui.update_restarting	A NoteCraft {version} készen áll. A NoteCraft most bezárul, hogy a helyére tegye, majd újraindul.
+@id	ui.update_handed	A NoteCraft {version} letöltődött, és megnyílt a rendszer szoftvertelepítőjében.
+@id	ui.update_manual	Megjelent a NoteCraft {version}, de ezen a számítógépen innen nem telepíthető. Töltsd le a kiadások oldaláról.
+@id	ui.update_manual_this_build	Ez a változat nem tudja magát frissíteni. A legújabb verzió a kiadások oldalán található.
+@id	ui.update_failed	A frissítés nem sikerült: {reason}
+@id	ui.panning_hand_2	Mozgató\nkéz
+@id	ui.drag_to_move_around_the_page	Húzással mozoghatsz az oldalon
+@id	ui.insert_table	Táblázat beszúrása
+@id	ui.insert_table_2	Táblázat beszúrása…
+@id	ui.number_of_columns	Oszlopok száma
+@id	ui.number_of_rows	Sorok száma
+@id	ui.table_size_limits	Oszlopok: 1–{columns}. Sorok: 1–{rows}.
+@id	ui.delete_table_2	Táblázat\ntörlése
+@id	ui.take_the_whole_table_out	A teljes táblázat eltávolítása
+@id	ui.put_the_caret_in_a_table_first	Előbb tedd a kurzort egy táblázatba
+@id	ui.deleted_the_table	A táblázat törölve
+@id	ui.align_left_ctrl_l	Balra igazítás (Ctrl+L)
+@id	ui.center	Középre
+@id	ui.align_right_ctrl_r	Jobbra igazítás (Ctrl+R)
+@id	ui.alignment_goes_on_a_paragraph_or_a_heading	Az igazítás bekezdésre vagy címsorra vonatkozik
+@id	ui.the_paragraph_follows_its_words_again	A bekezdés újra a szavai olvasási iránya szerint igazodik
+@id	ui.aligned_left	Balra igazítva
+@id	ui.centred	Középre igazítva
+@id	ui.aligned_right	Jobbra igazítva
+@id	ui.point_at_the_page_without_drawing_on_it	Mutatás az oldalon rajzolás nélkül
+@id	ui.laser_pointer_put_down	Lézermutató letéve
+@id	ui.rule_line_colour	Vonalszín
+@id	ui.automatic_rule_lines	Automatikus vonalak
+@id	ui.the_lines_are_colour	Az oldal vonalainak színe: {colour}
+@id	ui.the_lines_are_the_theme_s_own_colour	Az oldal vonalai a téma saját színét használják
+@id	ui.colour_lines	{colour} vonalak
+@id	ui.rotate_right_90	Forgatás jobbra 90°-kal
+@id	ui.rotate_left_90	Forgatás balra 90°-kal
+@id	ui.flip_horizontal	Vízszintes tükrözés
+@id	ui.flip_vertical	Függőleges tükrözés
+@id	ui.this_picture_cannot_be_turned_here	Ez a kép nem forgatható és nem tükrözhető
+@id	ui.rotated_the_picture	A kép elforgatva
+@id	ui.flipped_the_picture	A kép tükrözve
+@id	ui.rotated_the_picture_ink_on_the_page_stays_where_it_is	A kép elforgatva. Az oldalon lévő tinta a helyén marad
+@id	ui.flipped_the_picture_ink_on_the_page_stays_where_it_is	A kép tükrözve. Az oldalon lévő tinta a helyén marad
+@id	ui.save_a_copy	Másolat mentése
+@id	ui.open_a_page_first_save_a_copy_copies_it_its_section_or_its_notebook	Előbb nyiss meg egy oldalt: a Másolat mentése az oldalt, a szakaszát vagy a jegyzetfüzetét másolja.
+@id	ui.what_to_copy	Mit másoljunk
+@id	ui.this_section	Ez a szakasz
+@id	ui.scope_title	{scope}: {title}
+@id	ui.copy_into_this_folder	Másolás ebbe a mappába
+@id	ui.folder	Mappa
+@id	ui.choose	Tallózás…
+@id	ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open	A másolat egy önálló mappa az oldalfájlokkal, képekkel és tintával, de a mentett verziók és a lomtár nélkül. Az eredeti nyitva és változatlan marad.
+@id	ui.saved_a_copy_in_path	Másolat mentve ide: {path}
+@id	ui.could_not_save_the_copy_why	A másolatot nem sikerült menteni: {why}
+@id	ui.choose_the_folder_for_the_copy	Válaszd ki a másolat mappáját
+@id	ui.this_notebook	Ez a jegyzetfüzet
+@id	ui.save_the_copy	A másolat mentése
+@id	ui.next_unread_2	Következő\nolvasatlan
+@id	ui.go_to_the_next_page_changed_since_you_last_read_it	Ugrás a következő oldalra, amely a legutóbbi olvasásod óta változott
+@id	ui.mark_as_read_2	Megjelölés\nolvasottként
+@id	ui.mark_as_unread_2	Megjelölés\nolvasatlanként
+@id	ui.mark_this_page_as_read	Az oldal megjelölése olvasottként
+@id	ui.mark_this_page_as_unread_to_come_back_to_it	Az oldal megjelölése olvasatlanként, hogy visszatérj hozzá
+@id	ui.there_are_no_unread_pages	Nincsenek olvasatlan oldalak.
+@id	ui.marked_as_read	Megjelölve olvasottként
+@id	ui.marked_as_unread	Megjelölve olvasatlanként
+@id	ui.title_unread	{title}, olvasatlan
+@id	ui.recent_edits_2	Legutóbbi\nmódosítások
+@id	ui.see_the_pages_changed_lately	A nemrég módosított oldalak megtekintése
+@id	ui.recent_edits	Legutóbbi módosítások
+@id	ui.all_open_notebooks	Összes megnyitott jegyzetfüzet
+@id	ui.filter_by_title_section_or_notebook	Szűrés cím, szakasz vagy jegyzetfüzet szerint
+@id	ui.no_pages_were_changed_in_this_time	Ebben az időszakban nem módosult oldal.
+@id	ui.this_page_keeps_no_time_of_its_own_this_is_when_its_file_was_last_changed	Ez az oldal nem tárol saját időpontot: ez a fájlja legutóbbi módosításának ideje.
+@id	ui.last_7_days	Az elmúlt 7 nap
+@id	ui.last_30_days	Az elmúlt 30 nap
+@id	ui.all_time	Mindig
+@id	ui.untitled_page	Névtelen oldal
+@id	ui.place_separator	›
+@id	ui.filter	Szűrő
+@id	ui.version_saved_when	Verzió mentve: {when}
+@id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	Egy régebbi verzió, írásvédetten. Az oldal csak akkor változik, ha visszaállítod.
+@id	ui.this_version	Ez a verzió
+@id	ui.compare_with_the_page	Összehasonlítás az oldallal
+@id	ui.page_version_comparison_truncated	Mindkét verziónak csak az első 4000 nem üres sora lesz összehasonlítva. Lejjebb is lehetnek eltérések.
+@id	ui.this_version_has_the_same_words_as_the_page	Ebben a verzióban ugyanazok a szavak vannak, mint az oldalon.
+@id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	A − jellel jelölt sorok csak ebben a verzióban vannak; a + jellel jelöltek csak a mostani oldalon.
+@id	ui.restore_this_version	Ennek a verziónak a visszaállítása
+@id	ui.back_to_the_list	Vissza a listához
+@id	ui.preview	Előnézet
+@id	ui.cannot_open_that_version_error	Az a verzió nem nyitható meg: {error}
+@id	ui.the_sheet_this_page_is_written_for_its_size_turn_and_margins	A lap, amelyre az oldal készül: a mérete, az iránya és a margói
+@id	ui.size	Méret
+@id	ui.auto_the_page_grows_with_what_is_on_it	Automatikus (az oldal a tartalmával együtt nő)
+@id	ui.custom_size	Egyéni méret
+@id	ui.auto_pages_have_no_edges_choose_a_size_to_see_the_sheet	Az automatikus oldalnak nincsenek szélei. Válassz méretet a lap és a margói megjelenítéséhez.
+@id	ui.width_mm	Szélesség (mm)
+@id	ui.height_mm	Magasság (mm)
+@id	ui.orientation	Tájolás
+@id	ui.portrait	Álló
+@id	ui.landscape	Fekvő
+@id	ui.margins_mm	Margók (mm)
+@id	ui.top_margin_mm	Felső
+@id	ui.bottom_margin_mm	Alsó
+@id	ui.left_margin_mm	Bal
+@id	ui.right_margin_mm	Jobb
+@id	ui.restore_default_margins	Alapértelmezett margók visszaállítása
+@id	ui.the_page_is_written_on_size_turn	Az oldal mérete: {size}, {turn}
+@id	ui.the_page_is_auto_it_grows_with_what_is_on_it	Az oldal automatikus: a tartalmával együtt nő
+@id	ui.paper_letter	Letter
+@id	ui.paper_legal	Legal
+@id	ui.paper_tabloid	Tabloid
+@id	ui.paper_executive	Executive
+@id	ui.index_card_3_x_5_in	Kartotékkártya (3 x 5 hüvelyk)
+@id	ui.index_card_4_x_6_in	Kartotékkártya (4 x 6 hüvelyk)
+@id	ui.index_card_5_x_8_in	Kartotékkártya (5 x 8 hüvelyk)
+@id	ui.customize_tags	Címkék testreszabása...
+@id	ui.customize_tags_title	Címkék testreszabása
+@id	ui.make_your_own_tags_with_a_name_symbol_and_colour	Saját címkék készítése, mindegyik névvel, szimbólummal és színnel
+@id	ui.custom_tags_none_yet	Még nincsenek saját címkéid.
+@id	ui.custom_tags_explained	A címkéid a beállításaidban tárolódnak, és minden jegyzetfüzetben működnek. Egy címke átnevezésekor az minden során megmarad. Eltávolításakor azok a sorok változatlanok maradnak a jelölőszóval együtt, így ha újra létrehozod ugyanazt a címkét, visszatér.
+@id	ui.tag_name	Címke neve
+@id	ui.tag_symbol_for_name	{name} szimbóluma
+@id	ui.tag_colour_for_name	{name} színe
+@id	ui.move_name_up	{name} feljebb mozgatása
+@id	ui.move_name_down	{name} lejjebb mozgatása
+@id	ui.remove_name	{name} eltávolítása
+@id	ui.new_tag_name	Új címke neve
+@id	ui.add_tag	Címke hozzáadása
+@id	ui.tag_name_added	{name} címke hozzáadva
+@id	ui.tag_name_removed	{name} címke eltávolítva; a sorok, amelyeken rajta volt, megtartják a szavaikat
+@id	ui.the_word_written_in_the_page	Az oldalba írt szó
+@id	ui.could_not_save_your_tags_error	A címkéidet nem sikerült menteni: {error}
+@id	ui.take_a_colour_from_ink_on_the_page	Szín felvétele az oldalon lévő tintáról
+@id	ui.no_ink_here	Itt nincs tinta
+@id	ui.the_pen_takes_colour	A toll színe mostantól: {colour}
+@id	ui.eyedropper_put_down_the_pen_is_as_it_was	Pipetta letéve; a toll olyan maradt, amilyen volt
+@id	ui.show_more_of_the_ribbon_to_the_left	A menüszalag további részének megjelenítése balra
+@id	ui.show_more_of_the_ribbon_to_the_right	A menüszalag további részének megjelenítése jobbra
+@id	ui.paragraph_spacing_options	Bekezdéstávolság beállításai…
+@id	ui.paragraph_spacing	Bekezdéstávolság
+@id	ui.space_before_points	Térköz előtte (pont)
+@id	ui.space_after_points	Térköz utána (pont)
+@id	ui.least_line_height_points	Sormagasság, legalább (pont)
+@id	ui.spacing_mixed	Vegyes
+@id	ui.spacing_reset	Visszaállítás
+@id	ui.spacing_limits	Minden érték 0 és {max} közötti egész számú pont. Ha egyet üresen hagysz, minden bekezdés megtartja a sajátját.
+@id	ui.spacing_goes_on_text	A térköz bekezdésre, címsorra, listaelemre vagy idézetre vonatkozik
+@id	ui.paragraph_spacing_set	Bekezdéstávolság beállítva
+@id	ui.reading_the_onenote_files	A OneNote-fájlok olvasása…
+@id	ui.the_import_stopped_unexpectedly	Az importálás váratlanul leállt
+@id	ui.portable_export_title	Hordozható exportálás és megosztás
+@id	ui.portable_export_explanation	Hordozható jegyzetfüzet-mappa áttekintése a kijelölt tartalommal, annak elemeivel és a csatolt helyi oldalakkal. Az előkészítés soha nem küld adatot, és nem módosítja a forrást.
+@id	ui.portable_share_fallback	A rendszer megosztási funkciója még nincs beépítve. Mentsd az exportot, majd oszd meg a teljes mappát a választott alkalmazással. Egy helyi elérési út nem ad távoli hozzáférést. Fiók nem szükséges.
+@id	ui.portable_open_page	Nyiss meg egy oldalt, hogy kiválaszthasd az oldalát, szakaszát vagy jegyzetfüzetét.
+@id	ui.portable_original_formats	Formátum: eredeti HTML / CMGFM fájlok, átalakítás nélkül. Ez exportált pillanatkép, nem Másolat mentése és nem Nyomtatás. OneNote- és PDF-exportálás itt nem érhető el.
+@id	ui.portable_download_destination	Cél: a böngésző letöltési mappája. Az áttekintett fájlok ZIP-be kerülnek. Csomagold ki a teljes mappát, mielőtt megnyitod a NoteCraftban.
+@id	ui.portable_destination	Az exportálás célmappája
+@id	ui.portable_no_overwrite	Új exportmappa jön létre. A meglévő fájlok soha nem íródnak felül. A mentett verziók, a lomtárak és a sablonok kimaradnak.
+@id	ui.portable_review	Export áttekintése
+@id	ui.portable_cancel	Exportálás megszakítása
+@id	ui.portable_review_summary	{title} | Oldalak: {pages} | Fájlok: {files} | Bájtok: {bytes}
+@id	ui.portable_dependencies	A kijelölt tartományon kívüli csatolt tartalom is bekerült. Exportálás előtt nézd át ezeket a további fájlokat:
+@id	ui.portable_external_links	A külső hivatkozások megmaradnak. A tartalmuk nem töltődik le, és hálózati kapcsolat vagy másik alkalmazás kellhet hozzájuk:
+@id	ui.portable_included_files	Belefoglalt fájlok
+@id	ui.portable_page_contents	Oldalszöveg előnézete
+@id	ui.portable_review_snapshot	Az írás ezt az áttekintett pillanatképet használja, a nem mentett oldalszöveggel együtt. A későbbi módosítások belefoglalásához tekintsd át újra. Az összes exportált fájlt együtt oszd meg.
+@id	ui.portable_write	Az áttekintett export írása
+@id	ui.portable_download_ready	Az áttekintett archívum átadva a böngészőnek letöltésre.
+@id	ui.portable_saved	Export mentve ide: {path}
+@id	ui.portable_no_snapshot	Írás előtt tekintsd át az exportot.
+@id	ui.portable_send_hint	Az oldal hordozható másolatának áttekintése megosztás előtt
+@id	ui.ink_help_2	Tinta\nsúgó
+@id	ui.ink_help_tip	Az üdvözlő jegyzetfüzet kézírásról és rajzolásról szóló oldalának megnyitása
+@id	ui.ink_help_missing	A rajzolási súgó az üdvözlő jegyzetfüzetben van, amely nincs megnyitva. Add hozzá újra az első használatkor megjelenő kérdésből, vagy nyisd meg a mappáját a Fájl > Megnyitás menüből.
+@id	ui.online_video_2	Online\nvideó
+@id	ui.online_video_tip	Webes videóra mutató hivatkozás elhelyezése az oldalon
+@id	ui.online_video_title	Online videó
+@id	ui.online_video_address	Videó címe
+@id	ui.online_video_line	Videó ({site}): {address}
+@id	ui.online_video_explain	Az oldal egy hivatkozást tárol. Semmi sem töltődik be, amíg rá nem kattintasz, és akkor a böngésződben nyílik meg.
+@id	ui.online_video_bad_address	Illeszd be egy webes videó címét, https:// kezdettel
+@id	ui.online_video_inserted	Hivatkozás hozzáadva a videóhoz.
+@id	ui.ruler_2	Vonalzó
+@id	ui.ruler_tip	Vonalzó elhelyezése az oldalon: a széle mentén húzott tinta egyenes lesz. Húzással mozgathatod, a kerek fogantyújával forgathatod, vagy nyomd meg a [ és ] billentyűt (Shifttel 15 fokonként). Újbóli megnyomásra elteszed.
+@id	ui.reader_focus_off	Ki
+@id	ui.reader_focus_one	1 sor
+@id	ui.reader_focus_three	3 sor
+@id	ui.reader_focus_five	5 sor
+@id	ui.reader_picture_without_description	Kép (leírás nélkül)
+@id	ui.reader_picture_alt	Kép: {alt}
+@id	ui.reader_handwriting_not_shown	Az oldalon kézírás van, amelyet az olvasó nem jelenít meg. Zárd be az olvasót a megtekintéséhez.
+@id	ui.reader_text_size	Szövegméret
+@id	ui.reader_smaller	Kisebb
+@id	ui.reader_larger	Nagyobb
+@id	ui.reader_smaller_text	A szöveg kicsinyítése
+@id	ui.reader_larger_text	A szöveg nagyítása
+@id	ui.reader_line_spacing	Sorköz
+@id	ui.reader_less	Kevesebb
+@id	ui.reader_more	Több
+@id	ui.reader_less_space	Kevesebb hely a sorok között
+@id	ui.reader_more_space	Több hely a sorok között
+@id	ui.reader_line_focus	Sorfókusz
+@id	ui.reader_close	Bezárás
+@id	ui.reader_close_tip	Vissza az oldalhoz (Escape)
+@id	ui.reader_read_aloud_not_available	A Fel és Le billentyű mozgatja a sorfókuszt. A felolvasás még nem készült el: a NoteCraftnak egyik platformon sincs beszédszolgáltatása.
+@id	ui.immersive_reader_tip	Az oldal olvasása nagy, egyszerű betűkkel, sorfókusszal. Az oldal nem változik.
+@id	ui.reader_open_a_page	Nyiss meg egy oldalt, hogy a Modern olvasóban olvashasd.
+@id	ui.automatic_shapes_2	Automatikus\nalakzatok
+@id	ui.automatic_shapes_tip	Bekapcsolva a kézzel rajzolt vonal, téglalap, ellipszis vagy háromszög tisztán újrarajzolódik, amikor felemeled a tollat. A visszavonás visszahozza, amit rajzoltál.
+@id	ui.automatic_shapes_on	Az Automatikus alakzatok be van kapcsolva: az egyszerű vonalak, téglalapok, ellipszisek és háromszögek tisztán újrarajzolódnak.
+@id	ui.automatic_shapes_off	Az Automatikus alakzatok ki van kapcsolva.
+@id	ui.auto_switch	Eszközváltás a tollal és az érintőpaddal
+@id	ui.auto_switch_off	Az automatikus váltás ki van kapcsolva: az eszközök csak akkor változnak, amikor kiválasztod őket.
+@id	ui.auto_switch_not_saved	Az eszközváltás tollal és érintőpaddal beállítást nem sikerült menteni: {error}
+@id	ui.auto_switch_on	Az automatikus váltás be van kapcsolva: a toll felveszi a tollat, a gépelés vagy az érintőpad leteszi.
+@id	ui.auto_switch_tip	Bekapcsolva, ha a toll hozzáér az oldalhoz, a legutóbb használt tollat veszi fel, a gépelés vagy egy érintőpados kattintás pedig újra leteszi.
+@id	ui.draw_with_touch	Rajzolás érintéssel
+@id	ui.draw_with_touch_off	A Rajzolás érintéssel ki van kapcsolva: az ujj az oldalt mozgatja, és csak a toll rajzol.
+@id	ui.draw_with_touch_on	A Rajzolás érintéssel be van kapcsolva: az ujj a kézben lévő eszközzel rajzol.
+@id	ui.draw_with_touch_tip	Bekapcsolva az ujj a kézben lévő eszközzel rajzol. Kikapcsolva az ujj az oldalt mozgatja, és csak a toll rajzol, így a képernyőn nyugvó kéz nem hagy tintát.
+@id	ui.recognised_line	Egyenes vonalként rajzolva. A visszavonás visszahozza, amit rajzoltál.
+@id	ui.recognised_rectangle	Téglalapként rajzolva. A visszavonás visszahozza, amit rajzoltál.
+@id	ui.recognised_ellipse	Ellipszisként rajzolva. A visszavonás visszahozza, amit rajzoltál.
+@id	ui.recognised_triangle	Háromszögként rajzolva. A visszavonás visszahozza, amit rajzoltál.
+@id	ui.ink_replay_2	Tinta\nvisszajátszása
+@id	ui.ink_replay_tip	Az oldal tintájának újrarajzolása vonásról vonásra, abban a sorrendben, ahogy készült. Az oldal nem változik.
+@id	ui.ink_replay_title	Tinta visszajátszása
+@id	ui.replay_restart	Újrakezdés
+@id	ui.replay_previous	Előző vonás
+@id	ui.replay_previous_tip	Egy vonással vissza
+@id	ui.replay_pause	Szünet
+@id	ui.replay_pause_tip	Szünet (Szóköz)
+@id	ui.replay_play	Lejátszás
+@id	ui.replay_play_tip	Lejátszás (Szóköz)
+@id	ui.replay_next	Következő vonás
+@id	ui.replay_next_tip	Egy vonással előre
+@id	ui.replay_speed	Sebesség: {speed}x
+@id	ui.replay_speed_tip	A sebesség módosítása: 0,5x, 1x, 2x, 4x
+@id	ui.replay_count	{shown} / {total} vonás
+@id	ui.replay_close_tip	A visszajátszás leállítása és vissza az oldalhoz (Escape)
+@id	ui.replay_order_note	A vonások abban a sorrendben jelennek meg, ahogy rajzolták őket, mindegyik egyenletes sebességgel: a NoteCraft a sorrendet őrzi meg, nem az időpontokat.
+@id	ui.replay_nothing_to_replay	Ezen az oldalon nincs visszajátszható tinta.
+@id	ui.tabs_layout_tip	A jegyzetfüzet szakaszainak megjelenítése színes lapfülekként az oldal tetején. A fa az oldalsó panelen marad.
+@id	ui.tabs_layout_on	A szakaszok lapfülekként jelennek meg az oldal fölött.
+@id	ui.tabs_layout_off	A szakaszok csak a fában jelennek meg.
+@id	ui.section_group_tab	{name} (csoport)
+@id	ui.this_group_has_no_sections	Ebben a csoportban nincsenek szakaszok.
+@id	ui.this_section_has_no_pages_yet	Ebben a szakaszban még nincsenek oldalak.
+@id	ui.colour_dark_red	Sötétpiros
+@id	ui.colour_red	Piros
+@id	ui.colour_orange	Narancs
+@id	ui.colour_yellow	Sárga
+@id	ui.colour_light_green	Világoszöld
+@id	ui.colour_green	Zöld
+@id	ui.colour_light_blue	Világoskék
+@id	ui.colour_blue	Kék
+@id	ui.colour_dark_blue	Sötétkék
+@id	ui.colour_purple	Lila
+@id	ui.colour_bright_green	Élénkzöld
+@id	ui.colour_turquoise	Türkiz
+@id	ui.colour_pink	Rózsaszín
+@id	ui.colour_gray	Szürke
+@id	ui.font_colour	Betűszín
+@id	ui.font_colour_tip	A kijelölt szavak vagy a következőként begépelt szöveg színezése
+@id	ui.text_highlight_colour	Szövegkiemelés színe
+@id	ui.text_highlight_colour_tip	A kijelölt szavak vagy a következőként begépelt szöveg megjelölése kiemelőszínnel
+@id	ui.automatic_colour	Automatikus
+@id	ui.notebooks_folder	Jegyzetfüzetek mappája
+@id	ui.notebooks_folder_hint	A választott mappában már meglévő jegyzetfüzetek most megnyílnak. Az új jegyzetfüzetek a következő indítástól oda kerülnek. Semmi sem lesz áthelyezve.
+@id	ui.change_notebooks_folder	Jegyzetfüzetek mappájának módosítása...
+@id	ui.use_the_default_notebooks_folder	Az alapértelmezett mappa használata
+@id	ui.choose_the_notebooks_folder	Válaszd ki a jegyzetfüzetek mappáját
+@id	ui.could_not_save_the_notebooks_folder_error	A jegyzetfüzetek mappáját nem sikerült menteni: {error}
+@id	ui.notebooks_folder_current	A NoteCraft az új jegyzetfüzeteket itt tárolja: {folder}.
+@id	ui.window_native_only	További jegyzetablakok az asztali alkalmazásban érhetők el. Ebben a böngészőben vagy mobilalkalmazásban inkább nyiss meg egy másik lapot vagy oldalt.
+@id	ui.window_conflict_title	Ez az oldal máshol megváltozott
+@id	ui.window_conflict_detail	A nem mentett módosításaid még itt vannak. Tartsd meg őket új oldalként, vagy dobd el őket, és töltsd be újra az újabb oldalt. Az ablak bezárása előtt oldd fel ezt az ütközést.
+@id	ui.window_keep_copy	A módosításaim megtartása új oldalként
+@id	ui.window_reload	A módosításaim elvetése és újratöltés
+@id	ui.window_quick_title	Gyorsjegyzetek - NoteCraft
+@id	ui.window_new_tip	A jelenlegi oldal megnyitása másik ablakban (Ctrl+M)
+@id	ui.window_quick_tip	Tartós gyorsjegyzet létrehozása (Ctrl+Shift+M)
+@id	ui.window_owner_unavailable	Ez a jegyzetablak nem érhető el a megjelenítési szálon.
+@id	ui.notebooks_folder_changed	A jegyzetfüzetek mappája mostantól: {folder}.
+@id	ui.could_not_open_the_notebooks_folder_error	A jegyzetfüzetek mappáját nem sikerült megnyitni: {error}
+@id	voice.another_program_changed_this_page_reload_it_then_d_cc71cb4e	Egy másik program módosította ezt az oldalt. Töltsd be újra, majd diktálj ismét.
+@id	voice.at_the_end_of_the_page_24302b0e	az oldal végére
+@id	voice.at_your_cursor_e3b613bb	a kurzorhoz
+@id	voice.browse_c1b20f52	Tallózás…
+@id	voice.cannot_create_the_voice_cache_error_05777284	A hang-gyorsítótár nem hozható létre: {error}
+@id	voice.cannot_locate_the_local_settings_folder_6346b636	A helyi beállítások mappája nem található.
+@id	voice.cannot_open_the_microphone_settings_error_b3a9cb13	A mikrofonbeállítások nem nyithatók meg: {error}
+@id	voice.cannot_read_the_page_from_disk_reload_it_then_dict_b17aa77a	Az oldal nem olvasható a lemezről. Töltsd be újra, majd diktálj ismét.
+@id	voice.cannot_read_the_page_source_error_3c53fd4d	Az oldal forrása nem olvasható: {error}
+@id	voice.cannot_resolve_the_voice_cache_error_902cca25	A hang-gyorsítótár helye nem határozható meg: {error}
+@id	voice.cannot_save_dictation_settings_error_fa8703c7	A diktálási beállítások nem menthetők: {error}
+@id	voice.check_your_setup_b61b421a	Ellenőrizd a beállításaidat
+@id	voice.chinese_15dc1886	Kínai
+@id	voice.choose_a_cursor_position_in_the_paragraph_s_words_6538d9ab	Válassz kurzorhelyet a bekezdés szavai között, a formázási jeleken kívül.
+@id	voice.choose_a_cursor_position_outside_formatting_marks_54a40d44	Válassz kurzorhelyet a formázási jeleken kívül.
+@id	voice.choose_a_paragraph_before_inserting_3f802b0c	Beszúrás előtt válassz bekezdést.
+@id	voice.choose_a_paragraph_without_inline_code_or_equation_bf91894f	Diktálás előtt válassz olyan bekezdést, amelyben nincs beágyazott kód vagy egyenlet.
+@id	voice.choose_a_program_and_a_model_to_finish_82dc257d	A befejezéshez válassz programot és modellt.
+@id	voice.choose_a_speech_model_f18c2ce5	Válassz beszédmodellt
+@id	voice.choose_the_speech_recognizer_and_a_model_to_start_4a44889b	A diktálás megkezdéséhez válaszd ki a beszédfelismerőt és egy modellt.
+@id	voice.choose_whisper_cli_db09c1c2	A whisper-cli kiválasztása
+@id	voice.click_where_the_words_should_go_and_choose_insert_473a713a	Kattints oda, ahová a szavaknak kerülniük kell, és válaszd újra a Beszúrás lehetőséget.
+@id	voice.detect_automatically_25a36033	Automatikus felismerés
+@id	voice.dictate_3eaff69c	Diktálás
+@id	voice.dictate_at_the_cursor_or_at_the_end_of_the_page_12635b46	Diktálás a kurzorhoz vagy az oldal végére
+@id	voice.dictated_words_8c96e44a	Diktált szavak
+@id	voice.dictation_2a7fe421	Diktálás
+@id	voice.dictation_currently_supports_paragraphs_headings_q_4db15ad2	A diktálás jelenleg bekezdéseket, címsorokat, idézeteket és listaszöveget támogat.
+@id	voice.dictation_discarded_2159761f	Diktálás elvetve.
+@id	voice.dictation_inserted_ctrl_z_takes_it_back_a6eb393d	Diktálás beszúrva. A Ctrl+Z visszavonja.
+@id	voice.dictation_runs_on_this_computer_with_whisper_cpp_c_fe751c46	A diktálás ezen a számítógépen fut a whisper.cpp segítségével. Válaszd ki a whisper-cli programját és egy letöltött beszédmodellt. A NoteCraft soha nem tölti le őket, és soha nem küld sehová hangot.
+@id	voice.dictation_setup_6be1e51d	Diktálás beállítása…
+@id	voice.dictation_setup_b70a0aa8	Diktálás beállítása
+@id	voice.discard_36fff63c	Elvetés
+@id	voice.dismiss_70afe9ef	Bezárás
+@id	voice.done_e9b450d1	Kész
+@id	voice.done_editing_b4938456	Szerkesztés kész
+@id	voice.dutch_334a85f1	Holland
+@id	voice.enter_or_shortcut_25ef81f2	Enter vagy {shortcut}
+@id	voice.esc_1f7a4f9e	Esc
+@id	voice.finish_dictating_0f7d9f4b	Diktálás befejezése
+@id	voice.finish_dictating_enter_esc_cancels_2151a686	Diktálás befejezése (Enter). Az Esc megszakítja.
+@id	voice.finishing_90218af7	Befejezés…
+@id	voice.found_bbba8413	Megtalálva
+@id	voice.french_44389f6a	Francia
+@id	voice.german_da91388c	Német
+@id	voice.heard_you_loudest_sound_decibels_db_ce75d644	Hallottalak. A leghangosabb hang: {decibels} dB.
+@id	voice.insert_here_1fe34d33	Beszúrás ide
+@id	voice.insert_on_this_page_f7f93d5b	Beszúrás erre az oldalra
+@id	voice.insert_or_discard_the_dictated_words_first_df8983ce	Előbb szúrd be vagy vesd el a diktált szavakat
+@id	voice.italian_485b57ad	Olasz
+@id	voice.japanese_9239c22d	Japán
+@id	voice.keep_the_settings_folder_outside_notebooks_before_a55ba6bc	A diktálás bekapcsolása előtt a beállítások mappája legyen a jegyzetfüzeteken kívül.
+@id	voice.korean_dec66c5b	Koreai
+@id	voice.language_89b86ab0	Nyelv
+@id	voice.listening_dc353487	Figyelés
+@id	voice.loading_the_model_45a4f448	A modell betöltése…
+@id	voice.microphone_24280537	Mikrofon
+@id	voice.microphone_level_7b9bf79a	Mikrofonszint
+@id	voice.microphone_settings_2a04af24	Mikrofonbeállítások
+@id	voice.models_whose_name_ends_in_en_understand_english_on_41b266d0	A .en végű nevű modellek csak angolul értenek.
+@id	voice.no_audio_arrived_from_the_microphone_check_the_sel_68498934	Nem érkezett hang a mikrofonból. Ellenőrizd a kiválasztott mikrofont és a rendszer mikrofonengedélyét.
+@id	voice.no_sound_from_the_microphone_yet_check_that_the_ri_84320e7b	Még nincs hang a mikrofonból. Ellenőrizd, hogy a megfelelő mikrofon van-e kiválasztva, és nincs-e lenémítva.
+@id	voice.no_speech_was_recognized_7ff9a913	Nem sikerült beszédet felismerni.
+@id	voice.not_found_475c8486	Nem található
+@id	voice.notecraft_can_t_hear_your_microphone_check_that_it_5f82d9f8	A NoteCraft nem hallja a mikrofonodat. Ellenőrizd, hogy csatlakoztatva van-e és nincs-e lenémítva, hogy a Diktálás beállításában a megfelelő van-e kiválasztva, és hogy a(z) {system} engedi-e az asztali alkalmazásoknak a használatát.
+@id	voice.notecraft_couldn_t_save_the_page_so_it_won_t_add_d_5c189933	A NoteCraft nem tudta menteni az oldalt, ezért egyelőre nem ad hozzá diktált szavakat.
+@id	voice.open_a_page_to_dictate_into_0300e9a6	Nyiss meg egy oldalt, amelybe diktálhatsz.
+@id	voice.open_system_microphone_settings_11e3ebb5	A(z) {system} mikrofonbeállításainak megnyitása
+@id	voice.page_view_6a49efac	Oldalnézet
+@id	voice.portuguese_23882c57	Portugál
+@id	voice.preview_going_place_2eeaa180	Előnézet, a beszúrás helye: {place}
+@id	voice.ready_to_insert_place_7f3f4d09	Beszúrásra kész: {place}
+@id	voice.recognition_took_too_long_a_smaller_model_such_as_fff73af3	A felismerés túl sokáig tartott. Egy kisebb modell, például a base vagy a tiny, gyorsabb.
+@id	voice.recognizer_program_whisper_cli_eb53d9da	Felismerőprogram (whisper-cli)
+@id	voice.refresh_56e3badc	Frissítés
+@id	voice.reopen_the_app_to_start_a_new_target_sequence_907696fc	Nyisd meg újra az alkalmazást egy új célsorozat indításához.
+@id	voice.return_to_the_page_view_before_dictating_2c363339	Diktálás előtt térj vissza az oldalnézethez.
+@id	voice.say_something_9aa1505d	Mondj valamit…
+@id	voice.shortcut_e2012dea	Billentyűparancs
+@id	voice.show_the_words_for_review_before_inserting_them_d313939a	A szavak megjelenítése ellenőrzésre a beszúrás előtt
+@id	voice.spanish_8df7f1b3	Spanyol
+@id	voice.speech_model_3c5f0bfe	Beszédmodell
+@id	voice.starting_the_microphone_26a22bd2	A mikrofon indítása…
+@id	voice.switch_back_to_the_page_view_to_dictate_e3deb7f8	A diktáláshoz válts vissza az oldalnézetre.
+@id	voice.system_default_9d8d3808	Rendszer alapértelmezése
+@id	voice.tap_shortcut_to_start_and_again_to_finish_or_hold_6f592a2d	Nyomd meg a(z) {shortcut} billentyűt az indításhoz, majd újra a befejezéshez, vagy tartsd lenyomva, amíg beszélsz.
+@id	voice.test_microphone_49e76fed	Mikrofon tesztelése
+@id	voice.test_recognizer_f042c45f	Felismerő tesztelése
+@id	voice.the_computer_fell_behind_while_recording_try_again_e30d7359	A számítógép lemaradt a felvétel közben. Próbáld újra; ha ismétlődik, segít a terhelő alkalmazások bezárása.
+@id	voice.the_displayed_draft_is_not_the_accepted_revision_r_3002e242	A megjelenített piszkozat nem az elfogadott változat. Beszúrás előtt nézd át újra.
+@id	voice.the_microphone_sends_audio_but_it_is_silent_check_d7cf0faa	A mikrofon küld hangot, de az néma. Ellenőrizd a némítókapcsolókat, és hogy a megfelelő mikrofon van-e kiválasztva.
+@id	voice.the_page_changed_while_you_were_talking_click_wher_2d22a184	Az oldal megváltozott, amíg beszéltél. Kattints oda, ahová a szavaknak kerülniük kell, és válaszd újra a Beszúrás lehetőséget.
+@id	voice.the_page_changed_while_you_were_talking_so_the_wor_41829e1a	Az oldal vagy a kurzor megváltozott, ezért a szavak oda kerültek, ahol most a kurzor van. A Ctrl+Z visszavonja őket.
+@id	voice.the_page_closed_fc708395	Az oldal bezárult.
+@id	voice.the_paragraph_closed_868b6d17	A bekezdés bezárult.
+@id	voice.the_recognizer_and_the_model_work_11e481ee	A felismerő és a modell működik.
+@id	voice.the_speech_recognizer_isn_t_set_up_correctly_open_57ac2283	A beszédfelismerő nincs megfelelően beállítva. A program és a modell ellenőrzéséhez nyisd meg a Diktálás beállítását.
+@id	voice.the_speech_recognizer_model_language_microphone_an_3fece2c0	Az oldalakba diktáláshoz használt beszédfelismerő, modell, nyelv, mikrofon és billentyűparancs.
+@id	voice.the_voice_cache_resolves_into_a_notebook_choose_a_1f9a56e8	A hang-gyorsítótár egy jegyzetfüzeten belülre esik. Válassz a jegyzetfüzeteken kívüli helyi beállítási mappát.
+@id	voice.the_words_are_longer_than_64_kib_shorten_them_befo_74a29916	A szavak hosszabbak 64 KiB-nál. Beszúrás előtt rövidítsd le őket.
+@id	voice.there_are_no_words_to_insert_d397d6a5	Nincsenek beszúrható szavak.
+@id	voice.these_words_were_for_the_page_title_c7a50f95	Ezek a szavak a(z) „{title}” oldalhoz szóltak
+@id	voice.these_words_were_for_the_page_title_choose_insert_27760264	Ezek a szavak a(z) „{title}” oldalhoz szóltak. Válaszd a Beszúrás erre az oldalra lehetőséget, hogy inkább ide kerüljenek.
+@id	voice.these_words_would_become_a_page_tag_edit_the_tag_m_bfed5fa8	Ezekből a szavakból oldalcímke lenne. Beszúrás előtt módosítsd a címkejelölőt.
+@id	voice.this_cursor_position_cannot_preserve_the_existing_ccbd81ed	Ennél a kurzorhelynél a meglévő szöveg nem őrizhető meg. Kattints az oldal alá, hogy a szavak a végére kerüljenek.
+@id	voice.this_page_format_cannot_preserve_these_literal_wor_fc42673c	Ez az oldalformátum még nem tudja szó szerint megőrizni ezeket a szavakat. Javítsd az írásjeleket a piszkozatban, vagy másold ki a piszkozatot, mielőtt elveted.
+@id	voice.this_page_is_read_only_here_so_dictation_can_t_wri_47a8e613	Ez az oldal itt írásvédett, ezért a diktálás nem írhat bele.
+@id	voice.try_again_042c862e	Próbáld újra
+@id	voice.try_again_a_little_closer_to_the_microphone_30f96ada	Próbáld újra, egy kicsit közelebb a mikrofonhoz.
+@id	voice.where_to_get_whisper_cli_and_a_model_3b6c0fcb	Honnan szerezhető be a whisper-cli és egy modell
+@id	voice.your_system_3a1356ff	a rendszered
+@id	voice.layout_would_shift	Ez a beszúrás elmozdítaná a bekezdés vagy a táblázat elrendezését. Szúrj be egyetlen sort, vagy kattints az oldal alá, hogy a szavak a végére kerüljenek.
+@id	voice.target_changed_review_required	Az oldal vagy a kurzor megváltozott. Nézd át a szavakat, és válaszd a Beszúrás lehetőséget a jelenlegi hely használatához.
+@id	voice.multiline_needs_line_end	Több sorhoz a kurzornak egy bekezdés végén kell lennie. Lépj oda, vagy kattints az oldal alá, hogy a szavak a végére kerüljenek.
+@id	ui.merge_cells	Cellák\negyesítése
+@id	ui.merge_cells_tip	A kijelölt cellák egyetlen cellává alakítása. A szavaik megmaradnak, olvasási sorrendben.
+@id	ui.split_cells	Cellák\nfelosztása
+@id	ui.split_cells_tip	A kurzort tartalmazó egyesített cella visszaalakítása külön cellákká. A szavai az elsőben maradnak.
+@id	ui.pick_two_or_more_cells_to_merge	Jelölj ki két vagy több cellát az egyesítéshez: előbb húzd át rajtuk a mutatót.
+@id	ui.these_cells_cannot_be_merged	Ezek a cellák nem egyesíthetők.
+@id	ui.the_cells_are_merged	A cellák egyesítve.
+@id	ui.this_cell_is_not_merged	Ez nem egyesített cella.
+@id	ui.the_merged_cell_is_split	Az egyesített cella felosztva.
+@id	ui.account	Fiók
+@id	ui.account_signed_out	Nem vagy bejelentkezve, és nem is kell.
+@id	ui.account_no_account_needed	A NoteCrafthoz nem kell fiók. A jegyzetfüzeteid mappák ezen a számítógépen, és minden működik bejelentkezés nélkül.
+@id	ui.account_no_online_services	Ez a változat semmilyen online szolgáltatáshoz nem csatlakozik: nincs hozzáadható, csatlakoztatható vagy kijelentkeztethető fiók. Az online jegyzetfüzetek még nem készültek el.
+@id	ui.your_name_on_your_changes	A neved a módosításaidon
+@id	ui.your_name_on_your_changes_hint	Ha itt megadsz egy nevet, minden mostantól módosított oldal feljegyzi, így az Előzmények > Keresés szerző szerint megtalálja az oldalaidat. A név a számítógép beállításaiban tárolódik, és bekerül a módosított oldalakba, így az oldal másolata is viszi magával. A korábban módosított oldalak megtartják, ami rajtuk volt.
+@id	ui.your_name	Név
+@id	ui.keep_this_name	A név megtartása
+@id	ui.keep_no_name	Ne legyen név
+@id	ui.your_changes_are_marked_name	A módosításaid jelölése: {name}.
+@id	ui.your_changes_are_marked_with_no_name	A módosításaid név nélkül vannak jelölve.
+@id	ui.find_by_author	Keresés\nszerző szerint
+@id	ui.find_by_author_tip	Az egyes személyek által módosított oldalak listázása
+@id	ui.hide_authors	Szerzők\nelrejtése
+@id	ui.hide_authors_tip	Az oldal címe alatt annak elrejtése, ki módosította. A nevek az oldalon maradnak.
+@id	ui.who_changed_a_page_is_hidden	Rejtve van, ki módosította az oldalt. Az oldalak továbbra is őrzik a neveket.
+@id	ui.who_changed_a_page_is_shown_under_its_title	Az oldal címe alatt látható, ki módosította.
+@id	ui.find_by_author_title	Keresés szerző szerint
+@id	ui.find_by_author_hint	Az oldal feljegyzi mindenki nevét, aki a Fájl > Fiók menüben megadott névvel módosítást mentett rajta. Válassz nevet, hogy lásd az oldalait.
+@id	ui.no_page_keeps_a_name_yet	A megnyitott jegyzetfüzetekben még egyik oldal sem őriz nevet. Adj meg egy nevet a Fájl > Fiók menüben, és az onnantól módosított oldalaid őrizni fogják.
+@id	ui.name_n_pages	{name} ({n})
+@id	ui.unknown_author_n_pages	Ismeretlen szerző ({n})
+@id	ui.unknown_author_tip	Olyan oldalak, amelyeket név megadásával történt mentés nem módosított: a nevek megőrzése előtt íródtak, importálták őket, vagy egy másik program módosította őket.
+@id	ui.pages_changed_by_name	{name} által módosított oldalak
+@id	ui.pages_whose_author_is_unknown	Ismeretlen szerzőjű oldalak
+@id	ui.back_to_the_names	Vissza a nevekhez
+@id	ui.changed_by_names	Módosította: {names}
+@id	ui.changed_by_names_last_by_name	Módosította: {names}; utoljára: {name}
+@id	ui.stickers	Matricák
+@id	ui.stickers_tip	Matrica elhelyezése az oldalon
+@id	ui.stickers_gallery	Matricák
+@id	ui.sticker_star	Csillag matrica
+@id	ui.sticker_heart	Szív matrica
+@id	ui.sticker_check	Pipa matrica
+@id	ui.sticker_smile	Mosolygó arc matrica
+@id	ui.sticker_sun	Nap matrica
+@id	ui.sticker_lightbulb	Villanykörte matrica
+@id	ui.sticker_warning	Figyelmeztetés matrica
+@id	ui.sticker_question	Kérdőjel matrica
+@id	ui.sticker_flower	Virág matrica
+@id	ui.sticker_trophy	Trófea matrica
+@id	ui.sticker_rainbow	Szivárvány matrica
+@id	ui.sticker_pin	Gombostű matrica
+@id	ui.cannot_add_the_sticker_error	A matrica nem adható hozzá: {error}
+@id	ui.added_the_name_sticker	Hozzáadva: {name}.
+@id	ui.meeting_details_tip	Egy naptárfájlban lévő értekezlet részleteinek elhelyezése az oldalon
+@id	ui.meeting_details_title	Értekezlet részletei
+@id	ui.meetings_from_file	Értekezletek a(z) {file} naptárfájlból
+@id	ui.meeting_details_privacy	A NoteCraft csak olvassa ezt a fájlt. Nem csatlakozik naptárszolgáltatáshoz, és nem küld semmit sehová.
+@id	ui.previous_day	Előző nap
+@id	ui.next_day	Következő nap
+@id	ui.no_meetings_on_this_day	Ezen a napon nincs értekezlet.
+@id	ui.meeting_details_preview	Ez kerül az oldalra:
+@id	ui.insert_meeting_details	Részletek beszúrása
+@id	ui.choose_another_calendar_file	Másik naptárfájl választása
+@id	ui.choose_a_calendar_file	Naptárfájl választása
+@id	ui.calendar_files	Naptárfájlok
+@id	ui.meeting_details_added	Az értekezlet részletei az oldalon vannak.
+@id	ui.meeting_file_too_large	Ez a naptárfájl túl nagy a beolvasáshoz.
+@id	ui.meeting_file_has_no_events	Ebben a fájlban nincs olyan esemény, amelyet a NoteCraft be tudna olvasni. Biztosan iCalendar (.ics) fájl?
+@id	ui.meeting_file_unreadable_error	A naptárfájl nem olvasható: {error}
+@id	ui.meeting_to	–
+@id	ui.meeting_with_no_title	Cím nélküli értekezlet
+@id	ui.meeting_when	Időpont
+@id	ui.meeting_where	Helyszín
+@id	ui.meeting_link	Hivatkozás
+@id	ui.meeting_organizer	Szervező
+@id	ui.meeting_participants	Résztvevők
+@id	ui.meeting_recurrence	Ismétlődik
+@id	ui.meeting_repeats	Igen, ez az egyik alkalma
+@id	ui.meeting_repeats_not_followed	Igen, olyan módon, amelyet a NoteCraft nem bont ki; ez az első alkalma
+@id	ui.meeting_agenda	Napirend
+@id	ui.dock_to_desktop_tip	Az ablak keskeny oszloppá alakítása a képernyő szélén, a többi ablak fölött tartva, hogy mellettük jegyzetelhess. Újbóli használatra visszaáll.
+@id	ui.the_window_is_docked	Rögzítve a képernyő jobb szélén. A többi ablak nem húzódik félre; a Rögzítés az asztalra újbóli használata visszaállítja az ablakot.
+@id	ui.the_window_is_undocked	Az ablak visszaállt az eredeti állapotába.
+@id	ui.the_screen_size_is_not_known_so_the_window_cannot_be_docked	A képernyő mérete itt nem ismert, ezért az ablak nem rögzíthető.
+@id	ui.back_to_notes	Vissza a jegyzetekhez
+@id	ui.recycle_bin_explainer	A törölt oldalak, szakaszok és szakaszcsoportok itt várakoznak. Állíts vissza egyet, hogy visszakerüljön a helyére.
+@id	ui.recycle_bin_deleted_from	Törölve: {when}, innen: {place}
+@id	ui.recycle_bin_deleted_at	Törölve: {when}
+@id	ui.delete_permanently_ellipsis	Végleges törlés...
+@id	ui.add_page_empty_hint	Kezdéshez válaszd fent az Oldal hozzáadása lehetőséget.
+@id	ui.search_scope_all_notebooks	Keresés az összes jegyzetfüzetben. Az Enter megnyitja a kiválasztott oldalt; a Fel és Le billentyűvel választhatsz.
+@id	ui.all_sections	Összes szakasz
+@id	ui.reset_zoom	Nagyítás alaphelyzetbe
+@id	ui.new_version_title	Elérhető a NoteCraft {version}
+@id	ui.new_version_body	A NoteCraft {current} verzióját használod. A legújabb kiadás a kiadások oldalán található.
+@id	ui.new_version_open_releases	A kiadások oldalának megnyitása
+@id	ui.new_version_later	Később
+@id	ui.update_prompt.available	Elérhető a(z) {app} {version} a legújabb funkciókkal és hibajavításokkal.
+@id	ui.update_prompt.newest_available	A(z) {app} {version} a legújabb elérhető verzió.
+@id	ui.update_prompt.by_developer	fejlesztő: {developer}
+@id	ui.update_prompt.version_change	v{from} → {to}
+@id	ui.update_prompt.whats_new	Újdonságok
+@id	ui.update_prompt.download	Letöltés
+@id	ui.update_prompt.later	Később
+@id	ui.update_prompt.dismiss	Bezárás
+@id	ui.update_prompt.all_releases	Az összes kiadás listája: {url}
+@id	ui.update_prompt.update	Frissítés
+@id	ui.update_prompt.restart_to_update	Újraindítás a frissítéshez
+@id	ui.update_prompt.update_and_restart	Frissítés és újraindítás
+@id	ui.update_prompt.downloading	A frissítés letöltése és telepítése…
+@id	ui.update_prompt.close	Bezárás
+@id	ui.appearance_and_language	Megjelenés és nyelv
+@id	ui.notebook_storage	Jegyzetfüzetek tárolása
+@id	ui.local_notebook	Helyi jegyzetfüzet
+@id	ui.expand_navigation_node	{title} kibontása
+@id	ui.collapse_navigation_node	{title} összecsukása
+@id	ui.find_in_current_note	Keresés a jelenlegi jegyzetben
+@id	ui.find_on_this_page	Keresés ezen az oldalon
+@id	ui.search_prompt	Gépelj a jegyzetek kereséséhez.
+@id	ui.copy_text_from_picture	Szöveg másolása a képről
+@id	ui.copy_text_from_this_printout_page	Szöveg másolása a nyomat ezen oldaláról
+@id	ui.copy_text_from_all_printout_pages	Szöveg másolása a nyomat összes oldaláról
+@id	ui.copy_text	Szöveg másolása
+@id	ui.choose_the_models_folder	Válaszd ki a modellek mappáját
+@id	ui.picture_text_reading	A képen lévő szöveg olvasása...
+@id	ui.picture_text_reading_page_of	A(z) {done}. / {total} oldal szövegének olvasása...
+@id	ui.picture_text_review	Ellenőrizd a szöveget, módosítsd, ha szeretnéd, aztán másold.
+@id	ui.picture_text_none_found	Ezen a képen nem található szöveg.
+@id	ui.picture_text_none_in_printout	Ebben a nyomatban nem található szöveg.
+@id	ui.picture_text_not_set_up	A szövegfelismerés nincs beállítva. Ezen a számítógépen fut két modellfájllal: text-detection.onnx és text-recognition.onnx. Válaszd ki az őket tartalmazó mappát. Semmi sem töltődik fel.
+@id	ui.picture_text_failed	A szöveget nem sikerült beolvasni: {error}
+@id	ui.picture_text_reading_stopped	az olvasás leállt, mielőtt befejeződött volna
+@id	ui.picture_text_language	Latin betűs nyomtatott szöveget olvas, például angolt, franciát vagy spanyolt. A képeid változatlanok maradnak.
+@id	ui.picture_text_copied	A szöveg a vágólapon van.
+@id	ui.picture_text_models_folder_incomplete	Abban a mappában nincs text-detection.onnx és text-recognition.onnx.
+@id	ui.image_text_detect	Szöveg felismerése
+@id	ui.image_text_hide	A felismert szöveg elrejtése
+@id	ui.image_text_none_yet	Erről a képről még nem lett szöveg beolvasva.
+@id	ui.image_text_models_not_set	Előbb állítsd be a szövegfelismerő modelleket: válaszd ki az OCR-modellek mappáját a Szöveg másolása a képről lehetőségnél.
+@id	ui.image_text_detect_first	Előbb olvasd be a szöveget: válaszd a Szöveg felismerése lehetőséget ezen a képen.
+@id	ui.save_ocr_file	Az OCR-fájl mentése
+@id	ui.image_text_convert_text	Átalakítás szöveggé
+@id	ui.image_text_convert_equation	Átalakítás egyenletté
+@id	ui.image_text_convert_permanent	(!) Végleges átalakítás
+@id	ui.image_text_why_page_format	Az oldalformátumról szóló döntésre vár: az oldal még nem tárol szöveges átalakítást.
+@id	ui.image_text_why_equation_model	Képletmodell kell hozzá: még nincs kiválasztva.
+@id	ui.choose_the_ocr_models_folder	Válaszd ki a szövegfelismerő modelleket tartalmazó mappát
+@id	ui.picture_text_copy_failed	A szöveget nem sikerült a vágólapra tenni: {error}
+@id	ui.print	Nyomtatás
+@id	ui.print_what	Mit nyomtatsz
+@id	ui.print_this_page	Ezt az oldalt
+@id	ui.print_this_section	A szakasz összes oldalát
+@id	ui.print_paper	Papír
+@id	ui.print_portrait	Álló
+@id	ui.print_landscape	Fekvő
+@id	ui.print_margins_mm	Margók (mm)
+@id	ui.print_top	Felső
+@id	ui.print_right	Jobb
+@id	ui.print_bottom	Alsó
+@id	ui.print_left	Bal
+@id	ui.print_fit_width	Igazítás a papír szélességéhez
+@id	ui.print_printer	Nyomtató
+@id	ui.print_default_printer	Az alapértelmezett nyomtató
+@id	ui.print_no_printers	Nem található nyomtató. PDF-et így is menthetsz.
+@id	ui.print_copies	Példányszám
+@id	ui.print_drawing	Az oldal tördelése...
+@id	ui.print_drawing_page_of	A(z) {done}. / {total} oldal tördelése...
+@id	ui.print_drawing_stopped	a tördelés leállt, mielőtt befejeződött volna
+@id	ui.print_failed	Az oldalt nem sikerült tördelni: {error}
+@id	ui.print_preview	Nyomtatási kép
+@id	ui.print_previous_sheet	Előző lap
+@id	ui.print_next_sheet	Következő lap
+@id	ui.print_sheet_of	{sheet}. / {total} lap
+@id	ui.print_cut_off	A jegyzet szélesebb a papírnál. Ami a jobb margón túl van, nem kerül nyomtatásra. Kapcsold be az Igazítás a papír szélességéhez lehetőséget, hogy minden kinyomtatódjon.
+@id	ui.print_send	Nyomtatás
+@id	ui.print_sending	Küldés a nyomtatóra...
+@id	ui.print_sent	Elküldve a nyomtatóra.
+@id	ui.print_send_failed	A nyomtató nem fogadta a feladatot: {error}
+@id	ui.print_save_as_pdf	Mentés PDF-ként
+@id	ui.print_saved_pdf	A PDF mentve ide: {path}.
+@id	ui.print_could_not_save_pdf	A PDF-et nem sikerült menteni: {error}
+@id	ui.print_save_first	Az oldalt nem sikerült menteni, ezért nem lett kinyomtatva.
+@id	ui.print_default_printer_named	Az alapértelmezett nyomtató ({name})
+@id	ui.print_finding_printers	Nyomtatók keresése...
+@id	ui.print_sides	Oldalak
+@id	ui.print_sides_as_set	A nyomtató beállítása szerint
+@id	ui.print_one_sided	Egyoldalas
+@id	ui.print_two_sided_long_edge	Kétoldalas, hosszú él mentén
+@id	ui.print_two_sided_short_edge	Kétoldalas, rövid él mentén
+@id	ui.print_fit_printer_paper	Kicsinyítés a nyomtató papírjára, ha nincs ilyen mérete
+@id	ui.print_sending_sheet_of	A(z) {sheet}. / {total} lap küldése a nyomtatóra...
+@id	ui.print_job_stopped	a nyomtatási feladat leállt, mielőtt befejeződött volna
+@id	ui.zoom_out_tip	Az oldal kicsinyítése (Ctrl+Alt+-)
+@id	ui.zoom_in_tip	Az oldal nagyítása (Ctrl+Alt+=)
+@id	ui.zoom_percent_tip	Az oldal jelenlegi nagyítása; válassz másikat
+@id	ui.page_colour_tip	Az oldal mögötti szín
+@id	ui.rule_lines	Vonalazás
+@id	ui.custom_paper_mm	Egyéni, {w} x {h} mm
+@id	ui.full_page_off_tip	Az egész ablak az oldalé legyen (F11). Az oldal ugyanaz; csak a jegyzetfüzetek és az oldalak rejtőznek el.
+@id	ui.full_page_on_tip	A jegyzetfüzetek és az oldalak visszahozása (F11)
+@id	ui.zoom_level	Nagyítási szint
+@id	ui.modify_named_tool	{tool} módosítása
+@id	ui.thickness_now	Vastagság: {size}
+@id	ui.colour_now	Szín: {colour}
+@id	ui.delete_tool_confirm	Leveszed ezt az eszközt a tartóról? A vonásai az oldalakon megmaradnak.
+@id	ui.keep_tool	Eszköz megtartása
+@id	ui.keep_tool_tip	Az eszköz a tartón marad
+@id	ui.delete_tool_ellipsis	Eszköz törlése...
+@id	ui.pressure_why	Miért?
+@id	ui.pressure_on	Nyomás be
+@id	ui.pressure_off	Nyomás ki
+@id	ui.dark_grey	sötétszürke
+@id	ui.mid_grey	középszürke
+@id	ui.light_grey	világosszürke
+@id	ui.pale_grey	halványszürke
+@id	ui.white	fehér
+@id	ui.dark_red	sötétpiros
+@id	ui.amber	borostyán
+@id	ui.pale_yellow	halványsárga
+@id	ui.dark_green	sötétzöld
+@id	ui.light_green	világoszöld
+@id	ui.teal	kékeszöld
+@id	ui.aqua	vízkék
+@id	ui.navy	tengerészkék
+@id	ui.sky_blue	égszínkék
+@id	ui.light_blue	világoskék
+@id	ui.violet	ibolya
+@id	ui.plum	szilva
+@id	ui.pink	rózsaszín
+@id	ui.light_pink	világos rózsaszín
+@id	ui.brown	barna
+@id	ui.tan	drapp
+@id	ui.orange_2	narancs
+@id	ui.purple_2	lila
+@id	ui.magenta_2	bíbor
+@id	ui.current_page	Jelenlegi oldal
+@id	ui.saved_version	Mentett verzió
+@id	ui.saved_when	Mentve: {when}
+@id	ui.the_page_as_it_is_now	Az oldal jelenlegi állapota
+@id	ui.current_page_explainer	Ez az oldal jelenlegi állapota. Válassz egy mentett verziót a listában, hogy itt elolvashasd és összehasonlíthasd az oldallal.
+@id	ui.saved_version_when	Mentett verzió, {when}
+@id	ui.return_to_page	Vissza az oldalhoz
+@id	ui.stamp_tip_example	{what}. Beszúrja: {example}
+@id	ui.date_and_time	Dátum és idő
+@id	ui.this_picture	Ez a kép
+@id	ui.select_note_container	Jegyzettároló kijelölése
+@id	ui.this_box	Ez a doboz
+@id	ui.lock_page_named	„{title}” zárolása írásvédetten
+@id	ui.unlock_page_named	„{title}” zárolásának feloldása
+@id	ui.name_options	{name} beállításai
+@id	ui.insert_a_picture_from	Kép beszúrása innen
+@id	ui.start_from_an_equation	Kezdés egy egyenletből
+@id	ui.font_mixed_tip	A kijelölt szavak több betűtípust vagy méretet használnak
+@id	ui.font_default_tip	Az oldal saját betűtípusa és mérete van használatban
+@id	ui.paragraph_row	Bekezdés
+@id	ui.add_the_first_page	Az első oldal hozzáadása
+@id	ui.the_page_title_is_hidden	Az oldal címe el van rejtve. A megjelenítéséhez kapcsold ki a Nézet > Oldalcím elrejtése lehetőséget.
+@id	ui.notebooks_switch	Jegyzetfüzet váltása
+@id	ui.notebooks_switch_hint	Fel és Le a választáshoz, Enter a megnyitáshoz, Escape a maradáshoz.
+@id	ui.copy_link_to_notebook	A jegyzetfüzet hivatkozásának másolása
+@id	ui.copy_link_to_section_group	A szakaszcsoport hivatkozásának másolása
+@id	ui.copy_link_to_section	A szakasz hivatkozásának másolása
+@id	ui.paste_options	Beillesztés módja
+@id	ui.keep_source_formatting	A forrás formázásának megtartása
+@id	ui.keep_text_only	Csak a szöveg megtartása
+@id	ui.pasted_as_text	Beillesztve szövegként
+@id	ui.it_is_at_the_top_of_its_box	Már a doboza tetején van.
+@id	ui.it_is_at_the_bottom_of_its_box	Már a doboza alján van.
+@id	ui.page_cut_paste_it	„{title}” kivágva. Illeszd be egy oldalra vagy szakaszra.
+@id	ui.page_copied_paste_it	„{title}” másolva. Illeszd be egy oldalra vagy szakaszra.
+@id	ui.the_page_held_is_no_longer_there	A kivágott vagy másolt oldal már nincs meg.
+@id	ui.a_page_cannot_go_inside_itself	Egy oldal nem illeszthető be saját magába.
+@id	ui.paste_page	Oldal beillesztése
+@id	ui.the_copy_is_last_in_the_section	A másolat elkészült, a szakasz végére: nem kerülhetett az oldal mögé.
+@id	ui.this_section_group	Ez a szakaszcsoport
+@id	ui.this_section_group_name	Ez a szakaszcsoport ({name})
+@id	ui.sort_by	Rendezés
+@id	ui.sort_best_match	Legjobb egyezés
+@id	ui.sort_page_title	Oldalcím
+@id	ui.sort_recently_changed	Legutóbb módosított
+@id	ui.the_note_container_is_selected	A jegyzettároló kijelölve. A Ctrl+A újra az egész oldalt jelöli ki.
+@id	ui.the_whole_page_is_selected	Az egész oldal kijelölve.
+@id	ui.this_page_has_one_note_container	Ezen az oldalon egy jegyzettároló van.
+@id	ui.this_is_the_last_note_container	Ez az oldal utolsó jegyzettárolója.
+@id	ui.this_is_the_first_note_container	Ez az oldal első jegyzettárolója.
+@id	ui.that_note_container_has_nothing_to_write_in	Abban a jegyzettárolóban nincs hová írni.
+@id	ui.print_the_page_ctrl_p	Az oldal nyomtatása (Ctrl+P)
+@id	ui.see_the_page_as_it_will_print	Az oldal megtekintése nyomtatási képben
+@id	ui.tags_group_by	Csoportosítás
+@id	ui.tags_group_tag_name	Címke neve
+@id	ui.tags_group_section	Szakasz
+@id	ui.tags_group_page	Oldal
+@id	ui.tags_group_count	{name} ({count})
+@id	ui.create_summary_page	Összesítő oldal létrehozása
+@id	ui.create_summary_page_hint	Az itt listázott sorok kiírása egy új oldalra ebben a szakaszban, mindegyik mellé az oldalára mutató hivatkozással
+@id	ui.open_a_section_for_the_summary_page	Előbb nyiss meg egy szakaszt: az összesítő oldal abban készül.
+@id	ui.tags_summary_page_title	Címkék összesítése
+@id	ui.summary_page_created	Az összesítő oldal elkészült, minden sor oldalára mutató hivatkozással.
+@id	ui.up_to_name	Fel ide: {name}
+@id	ui.this_section_group_has_no_sections_yet	Ebben a szakaszcsoportban még nincsenek szakaszok.
+@id	ui.no_sections_in_this_group_yet	Ebben a csoportban még nincsenek szakaszok.
+@id	ui.add_the_first_section	Az első szakasz hozzáadása
+@id	ui.page_list_on_right	Oldallista jobb oldalon
+@id	ui.page_list_on_right_tip	A lapfüles elrendezésben az oldalak listája az oldal jobb oldalán jelenjen meg a bal helyett
+@id	ui.page_list_on_the_right	Az oldalak listája az oldal jobb oldalán van.
+@id	ui.page_list_on_the_left	Az oldalak listája az oldal bal oldalán van.
+@id	ui.quick_notes	Gyorsjegyzetek
+@id	ui.quick_notes_row_hint	A szakasz, amelyben a gyorsjegyzeteid tárolódnak
+@id	ui.no_quick_notes_yet	Még nincsenek gyorsjegyzetek. Az általad készített gyorsjegyzetek itt tárolódnak.
+@id	ui.quick_notes_section	Gyorsjegyzetek szakasza
+@id	ui.quick_notes_notebook	A Gyorsjegyzetek jegyzetfüzet
+@id	ui.quick_notes_go_to	Az új gyorsjegyzetek ide kerülnek: {place}.
+@id	ui.quick_notes_go_to_the_default	Az új gyorsjegyzetek a Gyorsjegyzetek jegyzetfüzetbe kerülnek.
+@id	ui.quick_notes_section_missing	A gyorsjegyzetekhez választott szakasz már nincs meg. Válassz másikat a Fájl > Beállítások menüben.
+@id	ui.quick_notes_section_hint	A már elkészült gyorsjegyzetek ott maradnak, ahová mentve lettek.
+@id	ui.quick_notes_need_a_section	A gyorsjegyzetek egy szakaszba kerülnek: válassz a listázott szakaszok közül.
+@id	ui.open_quick_notes	Gyorsjegyzetek megnyitása
+@id	ui.always_use_a_template	Mindig sablon használata
+@id	ui.no_default_template	Nincs sablon: üres oldalak
+@id	ui.section_template_missing_short	Már nem létező sablon
+@id	ui.template_for_new_pages	Sablon a szakasz új oldalaihoz
+@id	ui.always_use_a_template_hint	Itt az Oldal hozzáadása és a Ctrl+N ebből indul. A szakaszban már meglévő oldalak nem változnak.
+@id	ui.section_template_is_gone	Új oldal: a sablon, amelyből ez a szakasz az oldalakat indítja, már nincs meg, ezért az oldal üres.
+@id	ui.new_pages_here_start_from	A szakasz új oldalai ebből indulnak: {name}.
+@id	ui.new_pages_here_start_blank	A szakasz új oldalai üresen indulnak.
+@id	ui.pages_picked	Kijelölt oldalak: {count}. Az Áthelyezés vagy másolás együtt viszi őket; egy sima kattintás leteszi őket.
+@id	ui.no_pages_picked	Nincs kijelölt oldal.
+@id	ui.move_or_copy_pages_to	A {count} kijelölt oldal áthelyezése vagy másolása ide:
+@id	ui.pages_moved	Áthelyezett oldalak: {count}.
+@id	ui.pages_copied	Másolt oldalak: {count}.
+@id	ui.or_link_to_a_place_in_your_notebooks	Vagy hivatkozz egy helyre a jegyzetfüzeteidben:
+@id	ui.find_a_notebook_section_or_page	Jegyzetfüzet, szakasz vagy oldal keresése
+@id	ui.more_places_type_to_narrow	További helyek: gépelj többet egy névből a lista szűkítéséhez.
+@id	ui.no_place_has_those_words	Egyik jegyzetfüzetben, szakaszban vagy oldalon sincsenek ezek a szavak.
+@id	ui.pin_results	Találatok rögzítése
+@id	ui.pin_results_hint	A találatok maradjanak az oldal mellett, amíg megnyitod őket
+@id	ui.search_results	Keresési találatok
+@id	ui.close_the_pinned_results	A rögzített találatok bezárása
+@id	ui.pinned_results_about	„{query}” itt: {scope}: {count} találat
+@id	ui.image_text_read_failed	A képek szövegét nem sikerült beolvasni. Próbáld újra.
+@id	ui.eraser_stroke	Vonásradír
+@id	ui.eraser_small	Kis radír
+@id	ui.eraser_medium	Közepes radír
+@id	ui.eraser_large	Nagy radír
+@id	ui.eraser_now	Radír: {eraser}
+@id	ui.eraser_options	Radírbeállítások
+@id	ui.eraser_chosen	Kézben: {eraser}.
+@id	ui.rotate_ink	Forgatás
+@id	ui.rotate_ink_tip	A kijelölt tinta forgatása vagy tükrözése
+@id	ui.ink_restyled	A kijelölt tinta mostantól a választott tollat használja.
+@id	ui.ink_turned	A kijelölt tinta elforgatva.
+@id	ui.group	Csoportosítás
+@id	ui.group_tip	A kijelölt dobozok és tinta egy csoporttá alakítása, amely együtt jelölhető ki és mozgatható
+@id	ui.grouped	Csoportosítva: ha egyet kijelölsz, mindegyik kijelölődik.
+@id	ui.pick_up_two_things_to_group	A csoportosításhoz jelölj ki legalább két dobozt vagy vonást.
+@id	ui.ungroup	Csoportbontás
+@id	ui.ungroup_tip	A kijelölt elemek kivétele a csoportjukból, hogy mindegyik újra külön legyen kijelölhető
+@id	ui.ungrouped	Már nincsenek csoportosítva.
+@id	ui.pick_up_ink_first	Előbb jelölj ki tintát a Kijelölés vagy a Lasszós kijelölés eszközzel.
+@id	ui.new_docked_window	Új rögzített ablak
+@id	ui.new_docked_window_tip	Az oldal megnyitása egy második, a képernyő szélére rögzített ablakban, ez az ablak pedig maradjon változatlan
+@id	ui.merge_into_another_section	Egyesítés másik szakasszal…
+@id	ui.merge_section	Szakasz egyesítése
+@id	ui.merge_section_into	{title} oldalainak egyesítése ide:
+@id	ui.merge_section_note	Az ottani oldalak után kerülnek, a saját sorrendjükben, és ezután {title} megszűnik. Az eredeti állapot másolata a lomtárba kerül.
+@id	ui.section_merged	{title} egyesítve ide: {place}. Áthelyezett oldalak: {count}.
+@id	ui.find_no_matches	Nincs találat ezen az oldalon
+@id	ui.find_count	{current} / {count}
+@id	ui.find_on_page_hint	Keresendő szavak
+@id	ui.find_on_page_field	Keresés az oldalon:
+@id	ui.find_previous	Előző találat
+@id	ui.find_previous_tip	Az ezelőtti találat helye (Shift+F3)
+@id	ui.find_next	Következő találat
+@id	ui.find_next_tip	A következő találat helye (F3)
+@id	ui.find_close	Keresés bezárása
+@id	ui.find_close_tip	A keresősáv bezárása és vissza az oldalhoz (Escape)
+@id	ui.discard_ocr_edits	Az OCR-fájl nem mentett módosításainak elvetése
+@id	ui.image_text_why_web	A képekről való szövegolvasás még nincs benne a böngészős változatban.
+@id	ui.ribbon_display_options	A menüszalag megjelenítési beállításai
+@id	ui.ribbon_more_commands	További parancsok
+@id	ui.classic_ribbon	Klasszikus menüszalag
+@id	ui.simplified_ribbon	Egyszerűsített menüszalag
+@id	ui.full_screen_mode	Teljes képernyős mód
+@id	ui.show_tabs_only	Csak a lapfülek megjelenítése
+@id	ui.always_show_ribbon	Menüszalag mindig látható
+@id	ui.hide_quick_access_toolbar	Gyorselérési eszköztár elrejtése
+@id	ui.show_quick_access_toolbar	Gyorselérési eszköztár megjelenítése
+@id	ui.merge_formatting	Formázás egyesítése
+@id	ui.pasted_merged	Beillesztve az oldal saját betűtípusaival és színeivel.
+@id	ui.version_words_only	csak szavak
+@id	ui.version_with_files	tinta és fájlok: {count}
+@id	ui.scratch_out	Tinta törlése firkáló mozdulattal
+@id	ui.scratch_out_tip	Firkálj gyorsan oda-vissza a rajzolt tintán, hogy kiradírozd. A tinta nélküli helyre húzott, vagy nem egyértelműen törlő firka tintaként marad.
+@id	ui.centre_the_page	Az oldal középre helyezése
+@id	ui.centre_the_page_tip	Széles ablakban az oldal középen áll. Kapcsold ki, hogy a bal szél közelében kezdődjön. A papírmérettel rendelkező oldal középen marad.
+@id	ui.fit_the_date_box	A dátummező méretre igazítása
+@id	ui.fit_the_date_box_tip	Az új oldal dátummezője csak olyan magas, mint a dátum, mint bármely más doboz, ahelyett hogy húsz üres sort tartana. Kattints alá egy újabb doboz kezdéséhez.
+@id	ui.outline_new_boxes	Új dobozok körvonala
+@id	ui.outline_new_boxes_tip	A papírra kattintva azonnal látszanak az új doboz szélei és fogantyúja. Kapcsold ki, hogy írásig csak a kurzort lásd.
+@id	ui.show_note_containers	Jegyzettárolók megjelenítése az oldalakon
+@id	ui.show_note_containers_tip	A doboz megmutatja a széleit és a mozgatósávját, amíg a mutató vagy a kurzor benne van. Kapcsold ki, hogy csak a szavakat lásd, mint a papíron.
+@id	ui.scratch_out_on	A tintán végzett firka mostantól kiradírozza azt.
+@id	ui.scratch_out_off	A firka mostantól ugyanolyan tinta, mint bármely más.
+@id	ui.change_page_date	Dátum és idő módosítása…
+@id	ui.page_date_title	Dátum és idő
+@id	ui.page_date_show_date	A dátum megjelenítése
+@id	ui.page_date_show_time	Az idő megjelenítése
+@id	ui.page_date_day	Nap
+@id	ui.page_date_month	Hónap
+@id	ui.page_date_year	Év
+@id	ui.page_date_hour	Óra
+@id	ui.page_date_minute	Perc
+@id	ui.page_date_none	Egyik sem: a cím alatti sor eltűnik.
+@id	ui.page_date_removed	A cím alatti dátum és idő eltávolítva.
+@id	ui.page_date_changed	A cím alatti dátum és idő módosítva.
+@id	ui.the_page_changed_try_again	Az oldal megváltozott; próbáld újra.
+@id	ui.review	Véleményezés
+@id	ui.accessibility	Akadálymentesség
+@id	ui.check_accessibility	Akadálymentesség ellenőrzése
+@id	ui.check_accessibility_tip	Annak listázása, min akadna fenn ezen az oldalon egy képernyőolvasó vagy a billentyűzet, és odaugrás mindegyikhez
+@id	ui.a11y_picture_without_description	Egy képnek nincs leírása
+@id	ui.a11y_picture_without_description_how	Kattints jobb gombbal a képre, és válaszd a Helyettesítő szöveg lehetőséget a leírásához.
+@id	ui.a11y_unclear_link	Egy hivatkozás nem mondja meg, hová vezet
+@id	ui.a11y_unclear_link_how	Írj helyette olyan szavakat, amelyek megnevezik a helyet, például az oldalt vagy a webhelyet.
+@id	ui.a11y_empty_heading	Egy címsorban nincsenek szavak
+@id	ui.a11y_empty_heading_how	Írd meg a címsort, vagy alakítsd a sort közönséges szöveggé.
+@id	ui.a11y_skipped_heading_level	Egy címsor kihagy egy szintet
+@id	ui.a11y_skipped_heading_level_how	Használd a következő alacsonyabb címsorszintet, hogy az oldal vázlatában ne legyenek hézagok.
+@id	ui.a11y_table_without_header	Egy táblázat fejlécsora üres
+@id	ui.a11y_table_without_header_how	Nevezd el az egyes oszlopokat a táblázat első sorában.
+@id	ui.a11y_none	Ezen az oldalon nincs találat.
+@id	ui.a11y_count	Találatok ezen az oldalon: {count}
+@id	ui.a11y_go_to	Ugrás
+@id	ui.printout_page_title	{name}, {page}. / {count} oldal
+@id	ui.printout_from	Forrás: {name}, {page}. / {count} oldal
+@id	ui.printout_pages_failed	egy oldalt nem sikerült elkészíteni
+@id	ui.printout_pages_failed_error	A(z) {name} nyomata nem került új oldalakra, és semmi sem változott: {error}
+@id	ui.printout_pages_made	A(z) {name} minden oldala most önálló oldal. Elkészült oldalak: {count}
+@id	ui.insert_printout_on_new_pages	Nyomat beszúrása új oldalakra
+@id	ui.insert_printout_on_new_pages_tip	Bemásolja a fájlt, és minden nyomtatott oldalt sorrendben egy-egy saját új oldalra tesz az aktuális után.
+@id	ui.more_tabs	További lapfülek
+@id	ui.colour_black	Fekete
+@id	ui.theme_colors	Témaszínek
+@id	ui.standard_colors	Alapszínek
+@id	ui.colour_standard_tab	Alapszínek
+@id	ui.colour_custom_tab	Egyéni
+@id	ui.highlight_colors	Kiemelőszínek
+@id	ui.colour_teal	Kékeszöld
+@id	ui.colour_violet	Ibolya
+@id	ui.colour_dark_yellow	Sötétsárga
+@id	ui.colour_gray50	50%-os szürke
+@id	ui.colour_gray25	25%-os szürke
+@id	ui.colour_white	Fehér
+@id	ui.colour_new	Új
+@id	ui.colour_current	Jelenlegi
+@id	ui.colours_title	Színek
+@id	ui.colours_label	Színek:
+@id	ui.colour_model	Színmodell:
+@id	ui.colour_rgb	RGB
+@id	ui.colour_red_field	Piros:
+@id	ui.colour_green_field	Zöld:
+@id	ui.colour_blue_field	Kék:
+@id	ui.colour_hex_field	Hex:
+@id	ui.new_page_font	Új oldal betűtípusa
+@id	ui.new_page_font_noto	Noto Sans
+@id	ui.new_page_font_interface	A felület betűtípusa
+@id	ui.new_page_size	Új oldal szövegmérete
+@id	ui.new_page_size_tip	Az új oldalra gépelt szövegre vonatkozik. A meglévő oldalak megtartják a saját méretüket.
+@id	ui.template_pale_yellow_page	Halványsárga oldal
+@id	ui.template_mint_page	Mentaszínű oldal
+@id	ui.template_sky_blue_page	Égszínkék oldal
+@id	ui.template_pink_page	Rózsaszín oldal
+@id	ui.template_grey_page	Szürke oldal
+@id	ui.template_category_decorative	Díszes
+@id	ui.template_leaves_page	Levelek
+@id	ui.template_butterflies_page	Pillangók
+@id	ui.template_cats_page	Macskák
+@id	ui.template_dogs_page	Kutyák
+@id	ui.template_bows_page	Masnik
+@id	ui.set_picture_as_background	Kép beállítása háttérként
+@id	ui.template_leaves_rtl_page	Levelek (RTL)
+@id	ui.template_cats_rtl_page	Macskák (RTL)
+@id	ui.template_butterflies_rtl_page	Pillangók (RTL)
+@id	ui.picture_background_needs_own_box	Rögzítés előtt tedd a képet vagy a nyomatot egy saját dobozba
+@id	ui.make_background_editable	{name} szerkeszthetővé tétele
+@id	ui.bullet_library	Felsorolásjel-tár
+@id	ui.numbering_library	Számozástár
+@id	ui.list_none	Nincs
+@id	ui.template_arabesque_page	Arabeszk
+@id	ui.template_arabesque_edge_ltr_page	Arabeszk szegély
+@id	ui.template_arabesque_edge_rtl_page	Arabeszk szegély (RTL)
+@id	ui.proofing	Nyelvi ellenőrzés
+@id	ui.proofing_add_dictionaries	Szótárak hozzáadása…
+@id	ui.proofing_add_dictionaries_tip	Annak a mappának a megnyitása, ahol a NoteCraft Hunspell-szótárakat (.aff és .dic) és MyThes-szinonimaszótárakat (th_*.dat) is keres
+@id	ui.proofing_automatic	Automatikus
+@id	ui.proofing_automatic_is	Automatikus: {language}
+@id	ui.proofing_dictionaries_folder	Tedd a szótárakat ide: {folder}
+@id	ui.proofing_dictionaries_opened	Megnyitva: {folder}. Az ide tett szótárakat a nyelvek következő listázásakor találja meg.
+@id	ui.proofing_language	Nyelv
+@id	ui.proofing_language_tip	Annak a nyelvnek a kiválasztása, amelyen a helyesírás-ellenőrzés történik, a NoteCraft saját nyelvétől függetlenül
+@id	ui.proofing_language_chosen	A helyesírás-ellenőrzés nyelve: {language}
+@id	ui.proofing_languages_looking	Szótárak keresése…
+@id	ui.proofing_no_dictionaries	Ezen a számítógépen nem található szótár.
+@id	ui.spelling	Helyesírás
+@id	ui.spelling_tip	Az oldal helyesírásának ellenőrzése és a hibás szavak végignézése (F7)
+@id	ui.spelling_add	Hozzáadás a szótárhoz
+@id	ui.spelling_add_tip	A szó hozzáadása a saját szótáradhoz, hogy többé ne legyen megjelölve
+@id	ui.spelling_added	{word} hozzáadva a szótáradhoz
+@id	ui.spelling_cannot_add	A szót nem sikerült hozzáadni a szótáradhoz
+@id	ui.spelling_change	Csere
+@id	ui.spelling_change_tip	Az első javaslat beírása a szó helyére
+@id	ui.spelling_change_all	Az összes cseréje
+@id	ui.spelling_change_all_tip	Az első javaslat beírása a szó helyére az oldalon mindenhol
+@id	ui.spelling_change_to	{word} cseréje erre: {with}
+@id	ui.spelling_changed	{word} lecserélve erre: {with}
+@id	ui.spelling_changed_all	{word} lecserélve erre: {with}, {count} helyen
+@id	ui.spelling_close_tip	A helyesírási ablaktábla bezárása
+@id	ui.spelling_count	Hibásan írt szavak ({language}): {count}
+@id	ui.spelling_dictionary_unreadable	A szótárat nem sikerült beolvasni: {why}
+@id	ui.spelling_from_dictionary	Ellenőrizve a számítógépen lévő {language} szótárral
+@id	ui.spelling_from_native	Ellenőrizve a(z) {checker} helyesírás-ellenőrzővel, nyelv: {language}
+@id	ui.spelling_go_to_word	Ugrás ide: {word}
+@id	ui.spelling_how_to_add	Add hozzá a nyelvet a rendszer beállításaiban, vagy tegyél hozzá Hunspell-szótárat a szótárak mappájába.
+@id	ui.spelling_ignore	Kihagyás
+@id	ui.spelling_ignore_tip	A szó békén hagyása mindenhol, amíg a NoteCraft be nem záródik
+@id	ui.spelling_ignored	Kihagyva: {word}
+@id	ui.spelling_no_dictionary	Ezen a számítógépen nincs szótár ehhez a nyelvhez: {language}, ezért a helyesírás nincs ellenőrizve.
+@id	ui.spelling_no_suggestions	Nincs javaslat
+@id	ui.spelling_none	Nem található helyesírási hiba ({language}).
+@id	ui.spelling_not_checked	A helyesírás nincs ellenőrizve ennél a nyelvnél: {language}, mert szóközök nélkül írják.
+@id	ui.spelling_not_in_dictionary	Nincs a szótárban:
+@id	ui.spelling_other_script	Más írásrendszerű szavak, amelyek nincsenek ellenőrizve ({language}): {count}
+@id	ui.spelling_page_locked	Ez az oldal itt nem módosítható
+@id	ui.spelling_suggestions	Javaslatok:
+@id	ui.spelling_word_moved	Ez a szó az ellenőrzés óta megváltozott; ellenőrizd újra
+@id	ui.thesaurus	Szinonimaszótár
+@id	ui.thesaurus_tip	Más szavak keresése a kurzornál lévő szóra (Shift+F7)
+@id	ui.thesaurus_close_tip	A szinonimaszótár bezárása
+@id	ui.thesaurus_found	{word}: {count} jelentés
+@id	ui.thesaurus_how_to_add	Tegyél a nyelvhez MyThes-szinonimaszótárat (th_*_v2.dat) a szótárak mappájába.
+@id	ui.thesaurus_insert	Beszúrás
+@id	ui.thesaurus_insert_word	{word} beszúrása az oldalon lévő szó helyére
+@id	ui.thesaurus_look_up	Keresés
+@id	ui.thesaurus_look_up_word	{word} keresése
+@id	ui.thesaurus_none	Ezen a számítógépen nincs szinonimaszótár ehhez a nyelvhez: {language}.
+@id	ui.thesaurus_nothing	Nincs találat erre: {word}
+@id	ui.thesaurus_put_caret	Tedd a kurzort egy szóba, vagy írj be egyet fent.
+@id	ui.thesaurus_unreadable	A szinonimaszótárat nem sikerült beolvasni: {why}
+@id	ui.thesaurus_word	Szó
+@id	transcribe.title	Átírás
+@id	transcribe.tip	Helyi hangfelvétel átiratának áttekintése és beszúrása az oldalra
+@id	transcribe.local_requirements	A NoteCraft tartalmazza a Whispert és a beszédmodelljét. A legfeljebb 64 MiB méretű WAV-, FLAC-, MP3- és Ogg-fájlok ezen az eszközön maradnak.
+@id	transcribe.bundle_missing	A NoteCraft ezen példányából hiányoznak az offline átírás fájljai. Használd a teljes asztali csomagot.
+@id	transcribe.page_audio	Az oldalhoz csatolt hang
+@id	transcribe.no_audio	Ehhez az oldalhoz nincs támogatott hangmelléklet csatolva.
+@id	transcribe.browse_audio	Hangfájl választása
+@id	transcribe.audio_files	Hangfájlok
+@id	transcribe.language	Nyelv (auto vagy egy nyelvkód)
+@id	transcribe.start	Átírás indítása
+@id	transcribe.choose_audio	Előbb válassz felvételt.
+@id	transcribe.preparing	A helyi felismerő és a hang előkészítése...
+@id	transcribe.recognizing	A hang átírása helyben...
+@id	transcribe.review	Beszúrás előtt nézd át a szakaszokat. Itt javíthatod a szavakat.
+@id	transcribe.time_unavailable	Időbélyeg nem érhető el
+@id	transcribe.editable_page	Az átirat beszúrásához nyiss meg egy szerkeszthető oldalt.
+@id	transcribe.desktop_required	A rögzített hang átírása a csomagolt asztali alkalmazásban érhető el.
+@id	transcribe.no_transcript	Nincs beszúrható átirat.
+@id	transcribe.invalid_path	A felvétel elérési útja nem olvasható.
+@id	transcribe.page_changed	A céloldal megváltozott. Az átirat beszúrásához nyisd meg a szerkeszthető nézetét.
+@id	transcribe.inserted	Az átirat beszúrva a forráshanggal együtt.
+@id	ui.copy_link_to_paragraph	A bekezdés hivatkozásának másolása
+@id	ui.link_to_paragraph_copied	A bekezdés hivatkozása másolva
+@id	ui.the_linked_paragraph_is_no_longer_on_this_page	A hivatkozott bekezdés már nincs ezen az oldalon. Az oldal a tetejénél nyílt meg.
+@id	ui.notes_group	Jegyzetek
+@id	ui.linked_notes	Csatolt jegyzetek
+@id	ui.linked_notes_tip	Weboldalhoz, fájlhoz vagy olvasott oldalhoz kötött jegyzetek írása, és a forrás későbbi újbóli megnyitása
+@id	ui.linked_notes_no_source	Előbb gépelj vagy illessz be egy webcímet, egy fájlt vagy egy NoteCraft-hivatkozást.
+@id	ui.linked_notes_no_such_file	Ez a fájl nincs ezen a számítógépen.
+@id	ui.linked_notes_no_such_page	Ez a NoteCraft-hivatkozás nem vezet megnyitott jegyzetfüzetben lévő oldalra.
+@id	ui.linked_notes_started	Csatolt jegyzetek elindítva: amit írsz, ehhez kapcsolódik: {source}
+@id	ui.linked_notes_stopped	Csatolt jegyzetek leállítva
+@id	ui.linked_notes_choose_file	Válaszd ki a fájlt, amelyről a jegyzeteid szólnak
+@id	ui.linked_notes_linking_to	Jegyzetek csatolása ehhez: {source}
+@id	ui.linked_notes_stop	Csatolt jegyzetek készítésének leállítása
+@id	ui.linked_notes_about	Válaszd ki, mit olvasol. Amíg a Csatolt jegyzetek fut, minden megírt bekezdésed ahhoz kapcsolódik, így innen újra megnyithatod.
+@id	ui.linked_notes_source_hint	Webcím, fájl vagy NoteCraft-hivatkozás
+@id	ui.linked_notes_source	Forrás
+@id	ui.linked_notes_browse	Fájl tallózása…
+@id	ui.linked_notes_start	Csatolt jegyzetek készítésének indítása
+@id	ui.linked_notes_on_this_page	Csatolt jegyzetek ezen az oldalon
+@id	ui.linked_notes_none	Ezen az oldalon egyik bekezdés sincs forráshoz csatolva.
+@id	ui.linked_notes_open_source	{source} megnyitása
+@id	ui.linked_notes_open	Forrás megnyitása
+@id	ui.linked_notes_unlink	Hivatkozás eltávolítása
+@id	ui.section_lock_save_first	A szakasz megnyitott oldalát nem sikerült menteni, ezért a szakasz nem lett zárolva.
+@id	ui.section_lock_failed	A szakaszt nem sikerült zárolni.
+@id	ui.section_protected	A szakasz jelszóval védett és zárolva van.
+@id	ui.section_wrong_password	Ez a jelszó nem helyes. A jelszavakban számít a kis- és nagybetű.
+@id	ui.section_unlocked	A szakasz zárolása feloldva.
+@id	ui.section_password_changed	A szakasz jelszava megváltozott.
+@id	ui.section_password_removed	A szakasz jelszava eltávolítva.
+@id	ui.section_password_no_section	Előbb nyiss meg egy szakaszt.
+@id	ui.sections_locked_after_idle	A védett szakaszok egy tétlen időszak után zárolódtak.
+@id	ui.password_protect_section	A szakasz védelme jelszóval
+@id	ui.password_protect_about	A szakaszban minden ezzel a jelszóval lesz lezárva. Amíg zárolva van, az oldalai, képei és korábbi verziói sehol sem olvashatók ezen a számítógépen, sem a biztonsági mentésekben, sem a keresésben.
+@id	ui.change_section_password	Jelszó módosítása
+@id	ui.change_section_password_about	Add meg a jelenlegi jelszót, majd kétszer az újat.
+@id	ui.remove_section_password	Jelszó eltávolítása
+@id	ui.remove_section_password_about	A szakasz zárolása feloldódik, és közönséges, jelszó nélkül olvasható szakaszként marad meg.
+@id	ui.lock_section_left_open	Védett szakasz zárolása
+@id	ui.lock_section_left_open_about	Ez a szakasz zárolatlan maradt, amikor a NoteCraft legutóbb bezárult. Add meg a jelszavát az újbóli zároláshoz.
+@id	ui.section_password	Jelszó
+@id	ui.confirm_section_password	Jelszó megerősítése
+@id	ui.old_section_password	Jelenlegi jelszó
+@id	ui.new_section_password	Új jelszó
+@id	ui.section_password_cannot_be_recovered	Az elfelejtett jelszó nem állítható helyre, és nélküle a szakasz nem nyitható meg.
+@id	ui.section_password_empty	Adj meg egy jelszót.
+@id	ui.section_passwords_differ	A jelszavak nem egyeznek.
+@id	ui.this_section_is_password_protected	Ez a szakasz jelszóval védett.
+@id	ui.unlock_section	Zárolás feloldása
+@id	ui.password_protect_this_section_ellipsis	A szakasz védelme jelszóval…
+@id	ui.lock_section	Szakasz zárolása
+@id	ui.change_password_ellipsis	Jelszó módosítása…
+@id	ui.remove_password_ellipsis	Jelszó eltávolítása…
+@id	ui.deleted_for_good_in_a_protected_section	Ennek a szakasznak jelszava van, ezért ami törlődik belőle, az véglegesen törlődik, nem kerül a lomtárba.
+@id	ui.section_password_button	Jelszó
+@id	ui.section_password_tip	A megnyitott szakasz védelme jelszóval, vagy a jelszavának módosítása.
+@id	ui.lock_all_sections	Összes zárolása
+@id	ui.lock_all_sections_tip	Minden zárolatlan, jelszóval védett szakasz zárolása.
+@id	ui.sections_locked_n	{n} szakasz zárolva.|{n} szakasz zárolva.
+@id	ui.review_section_group	Szakasz
+@id	ui.search_spoken_words	Kimondott szavak
+@id	ui.search_spoken_words_tip	Keresés a felvételekben és videókban elhangzott szavakban is, a Beszúrás > Átírás során jóváhagyott átiratokból. Bekapcsolásig ki van kapcsolva.
+@id	ui.spoken_words_heading	Elhangzott a felvételekben
+@id	ui.spoken_result_tip	Az oldal megnyitása annál a sornál, amely {time}-kor hangzott el itt: {recording}
+@id	ui.spoken_result_opened	Elhangzott {time}-kor itt: {recording}. A felvétel hivatkozása az átirat fölött van.
+@id	ui.recordings_not_searchable_n	{n} felvételnek nincs időzített átirata, ezért a szavai nincsenek keresve.|{n} felvételnek nincs időzített átirata, ezért a szavaik nincsenek keresve.
+@id	ui.customize_the_ribbon_ellipsis	A menüszalag testreszabása…
+@id	ui.customize_the_ribbon_hint	A leggyakrabban használt parancsaidból csoportokat készíthetsz, és a választott lapokra teheted őket.
+@id	ui.customize_the_ribbon	A menüszalag testreszabása
+@id	ui.customize_the_ribbon_about	A saját csoportjaid a lap saját csoportjai után következnek. Minden gomb ugyanazt teszi, mint a menüszalag megfelelő gombja. Mentésig semmi sem változik.
+@id	ui.ribbon_groups_saved	A menüszalag csoportjai mentve.
+@id	ui.no_custom_groups_yet	Még nincsenek saját csoportjaid.
+@id	ui.custom_group_commands_below	A csoport parancsainak megjelenítése alább
+@id	ui.custom_group_name	Csoport neve
+@id	ui.custom_group_shown	Látható
+@id	ui.remove_custom_group	A csoport eltávolítása
+@id	ui.new_custom_group	Új csoport
+@id	ui.new_group_name	Új csoport
+@id	ui.commands_in_group	Parancsok itt: {name}
+@id	ui.remove_command	A parancs eltávolítása
+@id	ui.add_a_command	Parancs hozzáadása…
+@id	ui.reset_ribbon_groups	Visszaállítás
+@id	ui.reset_ribbon_groups_tip	Az összes saját csoport eltávolítása: a menüszalag eredeti állapota.
+@id	ribbon_custom.paste	Beillesztés
+@id	ribbon_custom.paste_text_only	Csak a szöveg megtartása
+@id	ribbon_custom.clear_formatting	Formázás törlése
+@id	ribbon_custom.find_tags	Címkék keresése
+@id	ribbon_custom.meeting_details	Értekezlet részletei
+@id	ribbon_custom.insert_table	Táblázat beszúrása
+@id	ribbon_custom.add_file	Fájl
+@id	ribbon_custom.add_picture	Kép
+@id	ribbon_custom.add_printout	Nyomat
+@id	ribbon_custom.symbols	Szimbólum
+@id	ribbon_custom.insert_space	Hely beszúrása
+@id	ribbon_custom.spelling	Helyesírás
+@id	ribbon_custom.thesaurus	Szinonimaszótár
+@id	ribbon_custom.check_accessibility	Akadálymentesség ellenőrzése
+@id	ribbon_custom.page_versions	Oldalverziók
+@id	ribbon_custom.recent_edits	Legutóbbi módosítások
+@id	ribbon_custom.next_unread	Következő olvasatlan
+@id	ribbon_custom.find_by_author	Keresés szerző szerint
+@id	ribbon_custom.recycle_bin	Lomtár
+@id	ribbon_custom.quick_note	Gyorsjegyzet
+@id	ribbon_custom.new_window	Új ablak
+@id	ribbon_custom.dock_to_desktop	Rögzítés az asztalra
+@id	ribbon_custom.always_on_top	Mindig felül
+@id	ribbon_custom.full_page	Teljes oldalas nézet
+@id	ribbon_custom.immersive_reader	Modern olvasó
+@id	ribbon_custom.page_templates	Oldalsablonok
+@id	ribbon_custom.send_page	Oldal küldése
+@id	ui.save_custom_groups	Mentés
+@id	ui.live_captions_tip	A mikrofon által hallott szöveg feliratként, ezen a számítógépen felismerve. Semmi sem marad meg, hacsak be nem szúrod.
+@id	ui.captions_desktop_required	Az élő feliratokhoz az asztali alkalmazás kell: a böngészős és az androidos változat nem tudja megnyitni a mikrofont.
+@id	ui.captions_no_recogniser	Nincs beállítva beszédfelismerő. A feliratok a NoteCrafttal érkező Whisper programot vagy a diktálás beállításaiban választottat használják.
+@id	ui.captions_nothing_to_insert	Még nincs beszúrható felirat.
+@id	ui.captions_finishing	A mikrofon bezárva. Az utolsó szavak befejezése…
+@id	ui.captions_microphone_closed	A mikrofon bezárva
+@id	ui.captions_opening_microphone	A mikrofon megnyitása…
+@id	ui.captions_closing_microphone	A mikrofon bezárása…
+@id	ui.captions_listening	Figyelés a mikrofonra
+@id	ui.captions_start	Indítás
+@id	ui.captions_start_tip	A kiválasztott mikrofon megnyitása és a hallottak feliratozása
+@id	ui.captions_stop	Leállítás
+@id	ui.captions_stop_tip	A mikrofon bezárása most
+@id	ui.captions_default_microphone	Alapértelmezett mikrofon
+@id	ui.captions_close_tip	A feliratok bezárása: a mikrofon bezárul, és a feliratok eltűnnek
+@id	ui.captions_clear	Törlés
+@id	ui.captions_copy	Másolás
+@id	ui.captions_insert	Beszúrás az oldalra
+@id	ui.captions_insert_tip	A feliratok elhelyezése az oldalon a kurzornál, egyszerű szövegként
+@id	ui.captions_scope	A feliratok csak a mikrofonból származnak: a NoteCraft vagy más alkalmazások által lejátszott hang nem kap feliratot. A szavak felismerése ezen a számítógépen történik, nem egy szolgáltatásnál, és nem maradnak meg, hacsak be nem szúrod őket.
+@id	ui.captions_problem	A feliratozás leállt: {problem}
+@id	ui.captions_set_up_recognition	Beszédfelismerés beállítása…
+@id	ui.captions_microphone_privacy	Mikrofon adatvédelmi beállításai…
+@id	ui.captions_press_start	Nyomd meg az Indítás gombot a mikrofon által hallottak feliratozásához.
+@id	ui.captions_words_appear	A szavak néhány másodperccel a kimondásuk után jelennek meg.
+@id	ui.captions_copied	A feliratok másolva.
+@id	ui.preview_supported_types	Oldalak jelennek meg a PDF-fájlokhoz, valamint a DOCX-, XLSX- és PPTX-fájlokhoz, ha a LibreOffice telepítve van.
+@id	ui.document_preview	Oldalak
+@id	ui.read_only_text_extraction	A dokumentumból kinyert, írásvédett szöveg.
+@id	ui.preview_missing_file	a fájl nincs az oldal mappájában
+@id	ui.preview_stopped	az előnézet leállt, mielőtt elkészült volna
+@id	ui.preview_preparing	A dokumentum előkészítése…
+@id	ui.preview_rendering	A(z) {done}. / {total} oldal megjelenítése…
+@id	ui.preview_cancel	Mégse
+@id	ui.preview_cancelled	Az előnézet leállítva.
+@id	ui.preview_try_again	Újra
+@id	ui.preview_failed	Ez a dokumentum nem jeleníthető meg: {why}
+@id	ui.preview_fallback	A szövege a szöveg lapon van, vagy nyisd meg a társított alkalmazással.
+@id	ui.preview_previous_page	Előző oldal
+@id	ui.preview_next_page	Következő oldal
+@id	ui.preview_page_of	{page}. / {pages} oldal
+@id	ui.preview_first_pages	Az első {shown} oldal látható a(z) {total} oldalból.
+@id	ui.preview_zoom_out	Kicsinyítés
+@id	ui.preview_zoom_in	Nagyítás
+@id	ui.preview_fit_width	Szélességhez igazítás
+@id	ui.screen_clipping	Képernyőkivágás
+@id	ui.screen_clipping_tip	A képernyő egy területének kiválasztása, és róla készült kép elhelyezése az oldalon
+@id	ui.screen_clip_an_area	A képernyő egy területének kivágása
+@id	ui.screen_clip_capture_command	Rögzítési parancs...
+@id	ui.screen_clip_desktop_required	A képernyőkivágáshoz a NoteCraft asztali alkalmazása kell. Itt készíts képernyőképet a rendszer saját eszközével, majd illeszd be az oldalra a Ctrl+V billentyűkkel.
+@id	ui.screen_clip_bad_command	Ebben a parancsban van egy lezáratlan idézőjel.
+@id	ui.screen_clip_no_tool	A NoteCraft nem talált képernyőrögzítő eszközt ezen a számítógépen. Telepítsd a GNOME Screenshotot, a Spectacle-t, a grimet a slurppel, a Flameshotot, a maimot vagy a scrotot, vagy írj be alább egy rögzítési parancsot.
+@id	ui.screen_clip_stopped	A képernyőrögzítés leállt, mielőtt befejeződött volna.
+@id	ui.screen_clip_cannot_run	A(z) {program} nem futtatható: {error}
+@id	ui.screen_clip_too_large	A kivágás túl nagy ahhoz, hogy az oldalra kerüljön.
+@id	ui.screen_clip_not_a_picture	A rögzítőeszköz nem mentett képet: {error}
+@id	ui.screen_clip_pick_an_area	Válaszd ki a képernyő kivágandó területét. A megszakításhoz nyomd meg az Escape billentyűt a rögzítőeszközben.
+@id	ui.screen_clip_cancelled	A képernyőkivágás megszakítva. Az oldal változatlan.
+@id	ui.screen_clip_timed_out	Két perc alatt semmi sem lett kivágva. Az oldal változatlan.
+@id	ui.screen_clip_nothing	Nem lett terület kiválasztva. Az oldal változatlan.
+@id	ui.screen_clip_page_changed	Az oldal megváltozott a képernyő kivágása közben, ezért a kivágás nem lett beszúrva.
+@id	ui.screen_clip_alt	Képernyőkivágás
+@id	ui.screen_clip_inserted	Képernyőkivágás beszúrva ({width} × {height})
+@id	ui.screen_clip_waiting_for_clipboard	Várakozás a kivágásra. Válassz ki egy területet a képernyőn, vagy nyomd meg a Mégse gombot.
+@id	ui.screen_clip_command_label	Rögzítési parancs
+@id	ui.screen_clip_system_tool	Hagyd üresen a számítógép saját eszközének használatához: {command}
+@id	ui.screen_clip_no_system_tool	Ezen a számítógépen nincs olyan rögzítőeszköz, amelyet a NoteCraft ismer, ezért parancsra van szükség.
+@id	ui.screen_clip_command_explain	Tedd a {file} jelölőt oda, ahová a parancs a képet menti; a NoteCraft a parancs befejeződésekor beolvassa. {file} nélkül a NoteCraft arra vár, hogy a parancs a vágólapra tegyen egy képet.
+@id	ui.screen_clip_save	Mentés
+@id	ui.screen_clip_save_and_clip	Mentés és kivágás
+@id	ui.screen_clip_command_saved	Rögzítési parancs mentve.
+@id	ui.playback_pause	Szünet
+@id	ui.playback_play	Lejátszás
+@id	ui.playing_recording	{name} lejátszása innen: {time}
+@id	ui.record_audio	Hang\nrögzítése
+@id	ui.record_audio_tip	Felvétel a mikrofonról egy fájlba az oldal mellé
+@id	ui.record_video	Videó rögzítése
+@id	ui.record_video_now	Videó rögzítése a kamerával
+@id	ui.record_video_tip	Felvétel a kameráról egy fájlba az oldal mellé
+@id	ui.recording_audio_already	Már folyik hangfelvétel. Előbb állítsd le.
+@id	ui.recording_audio_now	Hangfelvétel folyamatban
+@id	ui.recording_audio_started	Hangfelvétel folyamatban. A most írt jegyzeteid a felvétel ezen pillanatához kapcsolódnak.
+@id	ui.recording_cannot_play	Ez a felvétel itt nem játszható le: {error}
+@id	ui.recording_cannot_start	A felvétel nem indult el: {error}
+@id	ui.recording_desktop_required	A felvételhez a NoteCraft asztali alkalmazása kell. Itt rögzíts az eszközöd saját alkalmazásával, majd csatold a fájlt az oldalhoz.
+@id	ui.recording_missing	A felvétel, amely alatt ez a jegyzet készült, már nincs az oldal mellett.
+@id	ui.recording_needs_an_editable_page	A felvételhez nyiss meg egy szerkeszthető oldalt.
+@id	ui.recording_nothing	semmi sem lett rögzítve
+@id	ui.recording_nothing_kept	Semmi sem lett rögzítve, így az oldal változatlan: {error}
+@id	ui.recording_opening_microphone	A mikrofon megnyitása
+@id	ui.recording_pause	Szünet
+@id	ui.recording_paused	Szüneteltetve
+@id	ui.recording_resume	Folytatás
+@id	ui.recording_saved	{length} rögzítve ide: {name}
+@id	ui.recording_saved_page_changed	Rögzítve ide: {name}, az oldala mellé. Az az oldal már nincs megnyitva, ezért a hivatkozás nem lett hozzáadva.
+@id	ui.recording_saving	A felvétel mentése
+@id	ui.recording_stop	Leállítás
+@id	ui.recording_stopped_by_error	A felvétel leállt: {error}. Az addig rögzített {length} megmarad, és az oldalon csatolva van.
+@id	ui.recording_title	Felvétel
+@id	ui.recording_untitled	Felvétel
+@id	ui.recording_video_already	Már folyik videófelvétel. Előbb állítsd le.
+@id	ui.recording_video_now	Videófelvétel folyamatban
+@id	ui.recording_video_started	Videófelvétel folyamatban. A most írt jegyzeteid a felvétel ezen pillanatához kapcsolódnak.
+@id	ui.video_bad_command	Ebben a parancsban van egy lezáratlan idézőjel.
+@id	ui.video_cannot_run	A(z) {program} nem futtatható: {error}
+@id	ui.video_command_explain	Hagyd üresen, hogy az FFmpeg a számítógép kameráját és mikrofonját használja. Tedd a {file} jelölőt oda, ahová a parancs a videót menti; a NoteCraft a Leállításnál leállítja a parancsot.
+@id	ui.video_command_label	Felvételi parancs
+@id	ui.video_command_needs_file	A parancsban szerepelnie kell a {file} jelölőnek ott, ahová a videót menti.
+@id	ui.video_command_save	Mentés
+@id	ui.video_command_save_and_record	Mentés és felvétel
+@id	ui.video_command_saved	Felvételi parancs mentve.
+@id	ui.video_join_failed	Az FFmpeg nem tudta összefűzni a rögzített részeket.
+@id	ui.video_no_camera	Nem található kamera.
+@id	ui.online_picture_title	Kép online forrásból
+@id	ui.online_picture_address	A kép webcíme
+@id	ui.online_picture_bad_address	Ez nem olyan webcím, ahonnan kép érkezhet. https:// kezdetű, és egy webhelyet nevez meg.
+@id	ui.online_picture_explain	A NoteCraft egyszer, a Beszúrás megnyomásakor tölti le a képet, és másolatot tart belőle az oldal mellett, így az oldal utána offline is megnyílik.
+@id	ui.online_picture_fetching	A kép letöltése...
+@id	ui.online_picture_failed	A képet nem sikerült letölteni: {why}
+@id	ui.online_picture_not_a_picture	Ez a cím nem olyan kép, amelyet a NoteCraft meg tud jeleníteni (PNG, JPEG, GIF, WebP, BMP, SVG vagy JPEG XL).
+@id	ui.online_picture_too_large	A kép nagyobb 40 MB-nál, ezért nem lett beszúrva.
+@id	ui.camera_picture_taking	Kép készítése a kamerával...
+@id	ui.camera_picture_no_ffmpeg	A Kamerából funkció az FFmpeggel készíti a képet, amely nincs telepítve. Telepítsd az FFmpeget, vagy készítsd el a képet a kameraalkalmazással, és használd a Fájlból lehetőséget.
+@id	ui.camera_picture_failed	A kamera nem készített képet: {why}
+@id	ui.picture_on_its_way	Egy kép már úton van az oldalra.
+@id	ui.picture_not_inserted	A kép nem lett beszúrva.
+@id	ui.picture_source_desktop_required	Itt készítsd vagy mentsd el a képet az eszközöd saját alkalmazásaival, majd használd a Képek > Fájlból lehetőséget.
+@id	ui.translate	Fordítás
+@id	ui.translate_tip	A kijelölt szavak vagy a teljes oldal lefordítása egy másik nyelvre. Semmi sem lesz elküldve, amíg nem választasz fordítószolgáltatást, és meg nem nyomod a Fordítás gombot.
+@id	ui.translate_selection	Kijelölés fordítása
+@id	ui.translate_page	Oldal fordítása
+@id	ui.translate_title_selection	A kijelölt szavak fordítása
+@id	ui.translate_title_paragraph	A bekezdés fordítása
+@id	ui.translate_title_page	Az oldal fordítása
+@id	ui.translate_into	Célnyelv
+@id	ui.translate_service	Fordítószolgáltatás
+@id	ui.translate_service_hint	https://translate.example.org
+@id	ui.translate_key	Kulcs, ha a szolgáltatás kér
+@id	ui.translate_no_service	A NoteCraftnak nincs saját fordítószolgáltatása. Írd be egy LibreTranslate-hez hasonlóan működő szolgáltatás címét: egy nyilvánosét vagy egy saját magad által futtatottét.
+@id	ui.translate_service_bad	Erre a címre nem lehet szavakat küldeni. Használj https:// címet, vagy http:// címet egy ezen a számítógépen futó szolgáltatáshoz.
+@id	ui.translate_will_send	A Fordítás megnyomásával ezek a szavak ide kerülnek: {host}, és sehová máshová. Semmi sem változik, amíg el nem döntöd, mi legyen a fordítással.
+@id	ui.translate_send	Küldés ide: {host}, és fordítás
+@id	ui.translate_busy	Fordítás...
+@id	ui.translate_preview	Fordítás
+@id	ui.translate_replace	A kijelölés cseréje
+@id	ui.translate_insert_below	Beszúrás alá
+@id	ui.translate_copy	Másolás
+@id	ui.translate_make_page	Lefordított oldal készítése
+@id	ui.translate_page_note	Az oldal másolata elkészül ebben a szakaszban, a választott nyelven. Ez az oldal változatlan marad.
+@id	ui.translate_nothing	Itt nincsenek fordítható szavak.
+@id	ui.translate_service_said	A fordítószolgáltatás válasza: {why}
+@id	ui.translate_service_odd_answer	A fordítószolgáltatás nem fordítással válaszolt.
+@id	ui.translate_service_unreached	A fordítószolgáltatás nem érhető el: {why}
+@id	ui.translate_desktop_required	A fordítás a NoteCraft asztali változatában érhető el.
+@id	ui.translate_page_made	Elkészült a(z) „{title}”, az oldal lefordított másolata.
+@id	ui.translate_copied	A fordítás a vágólapon van.
+@id	ui.translate_page_title	{title} ({language})
+@id	ui.translate_replace_line	A bekezdés cseréje
+@id	ui.translation_group	Fordítás
+@id	ui.video_player	Videó
+@id	ui.video_player_waits	Nyomd meg a Lejátszás gombot a videó itteni lejátszásához. Addig semmi sem töltődik be.
+@id	ui.video_player_web_waits	Nyomd meg a Lejátszás gombot, hogy itt lejátszd a videót innen: {host}. Addig semmi sem töltődik le.
+@id	ui.video_player_position	A videó jelenlegi helye. Húzással másik pillanatra ugorhatsz.
+@id	ui.video_player_silent	Nincs hang: a videóban nincs, vagy az FFmpeggel érkező FFplay nem található.
+@id	ui.video_player_outside	Megnyitás a NoteCrafton kívül
+@id	ui.video_player_needs_ffmpeg	A videó NoteCraftban való lejátszásához FFmpeg kell, amely nincs telepítve. Telepítsd az FFmpeget, vagy nyisd meg a videót a NoteCrafton kívül.
+@id	ui.video_player_unreadable	Az FFmpeg nem tudta beolvasni ezt a videót.
+@id	ui.video_no_recorder	A NoteCraft az FFmpeggel rögzít videót, amely nincs telepítve. Telepítsd az FFmpeget, vagy írj be alább egy felvételi parancsot.
+@id	ui.video_recorder_stopped	A videórögzítő magától leállt.
+@id	ui.video_recording_command	Felvételi parancs...
+@id	ui.ink_to_text	Tintából szöveg
+@id	ui.ink_to_text_2	Tintából\nszöveg
+@id	ui.ink_to_text_tip	A kijelölt kézírás szerkeszthető szöveggé alakítása. Előbb ellenőrzöd a szöveget; a tinta a beszúrásig megmarad.
+@id	ui.ink_to_text_insert	Szöveg beszúrása
+@id	ui.ink_to_text_review	Ellenőrizd és javítsd a szöveget, vagy gépeld be, amit a kézírás mond. A tinta változatlan marad, amíg be nem szúrod a szöveget.
+@id	ui.ink_to_text_none_found	Ebben a kézírásban nem sikerült szöveget felismerni.
+@id	ui.ink_to_text_language	Latin betűs kézírást olvas, például angolt, franciát vagy spanyolt, ezen a számítógépen. Semmi sem töltődik fel.
+@id	ui.ink_to_text_no_writing	Nincs olvasható kézírás: a kiemelő nem számít írásnak.
+@id	ui.ink_to_text_pick_up_first	Előbb jelöld ki a kézírást a Kijelölés vagy a Lasszós kijelölés eszközzel, majd válaszd a Tintából szöveg lehetőséget.
+@id	ui.ink_to_text_inserted	A kézírás most már szöveg. A visszavonás visszahozza a tintát.
+@id	ui.ink_to_text_cannot_draw	A kézírást nem sikerült előkészíteni az olvasáshoz: {error}
+@id	ui.ink_to_math	Tintából képlet
+@id	ui.ink_to_math_2	Tintából\nképlet
+@id	ui.ink_to_math_tip	A kijelölt kézzel írt egyenlet szerkeszthető egyenletté alakítása. Előbb ellenőrzöd és javítod; a tinta a beszúrásig megmarad.
+@id	ui.ink_to_math_insert	Egyenlet beszúrása
+@id	ui.ink_to_math_review	Ellenőrizd a TeX nyelven írt egyenletet, és javítsd a rosszul olvasott jeleket, vagy gépeld be. A tinta változatlan marad, amíg be nem szúrod az egyenletet.
+@id	ui.ink_to_math_preview	Így fog kinézni:
+@id	ui.ink_to_math_nothing_yet	Gépeld be fent az egyenletet, hogy itt lásd.
+@id	ui.ink_to_math_inserted	A kézírás most már egyenlet. A visszavonás visszahozza a tintát.
+@id	ui.ink_to_math_language	Kézzel írt betűket, számjegyeket és jeleket olvas ezen a számítógépen. A törteket, gyököket és más elrendezéseket TeX nyelven írd. Semmi sem töltődik fel.
+@id	ui.attach_page_changed	A fájl hozzáadása előtt egy másik oldal nyílt meg. Nyisd meg az oldalt, és add hozzá újra a fájlt.
+@id	ui.search_in_handwriting	Kézírásban: {words}
+@id	ui.browse_new_folder	Új mappa
+@id	ui.page_menu_date_and_time	Dátum és idő
+@id	ui.page_menu_attach_a_file	Fájl csatolása
+@id	ui.date_format	Dátumformátum
+@id	ui.time_format	Időformátum
+@id	ui.date_time_format_hint	Hagyj üresen egy mezőt az alapértelmezés használatához. Dátumkódok: %Y %y %m %d %e %A %a %B %b. Időkódok: %H %I %M %p. Százalékjelhez használd a %% kódot.
+@id	ui.date_time_format_invalid	Érvénytelen formátum
+@id	ui.date_time_format_save	Formátumok mentése
+@id	ui.date_time_formats	Dátum- és időformátumok
+@id	ui.save_pens_for_other_devices	Tollak mentése más eszközök számára
+@id	ui.load_saved_pens	Mentett tollak betöltése
+@id	ui.saved_the_pens_to_the_notebooks_folder	A tollak mentve a jegyzetfüzetek mappájába.
+@id	ui.loaded_the_pens_from_the_notebooks_folder	A tollak betöltve a jegyzetfüzetek mappájából.
+@id	ui.the_pens_could_not_be_saved	A tollakat nem sikerült menteni: {error}
+@id	ui.no_pens_are_saved_in_the_notebooks_folder	A jegyzetfüzetek mappájában nincsenek mentett tollak.
+@id	ui.the_saved_pens_could_not_be_read	A mentett tollakat nem sikerült beolvasni, ezért a tieid változatlanok.
+@id	ui.save_pens_tip	A tollaid tárolása a jegyzetfüzetek mappájában, így egy szinkronizált mappa átviszi őket a többi eszközödre
+@id	ui.load_saved_pens_tip	A tollaid lecserélése a jegyzetfüzetek mappájába mentettekre
+@id	ui.cloud_storage	Felhőtárhely
+@id	ui.cloud_storage_explainer	A felhőmappában tárolt jegyzetfüzetet a szolgáltató saját alkalmazása szinkronizálja, és minden eszköz megnyithatja, amelyen ugyanaz a mappa megvan. A NoteCraft a OneDrive, a Google Drive, a Dropbox, a kDrive, a Nextcloud, az ownCloud és az iCloud Drive mappáit keresi.
+@id	ui.no_cloud_folder_found	Ezen a számítógépen nem található felhőmappa. Telepítsd a szolgáltató asztali alkalmazását, vagy tallózz bármely mappát, amelyet a szinkronizáló eszközöd figyel.
+@id	ui.new_notebook_in_name	Új jegyzetfüzet itt: {name}
+@id	ui.open_from_name	Megnyitás innen: {name}
+@id	ui.stored_in_name	Tárolás helye: {name}
+@id	ui.cloud_notebooks_info	A felhőmappában (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) lévő jegyzetfüzetet a szolgáltató alkalmazása szinkronizálja. A NoteCraft maga soha nem tölt fel semmit.
+@id	ui.new_notebook_goes_in_folder	A jegyzetfüzet itt készül el: {folder}.
+@id	ui.send_to_notecraft	Küldés a NoteCraftba
+@id	ui.print_to_notecraft	Nyomtatás a NoteCraftba
+@id	ui.always_ask_where_to_send	Mindig kérdezze meg, hová küldje
+@id	ui.to_current_page	Az aktuális oldalra
+@id	ui.to_new_page_in_current_section	Az aktuális szakasz új oldalára
+@id	ui.print_to_notecraft_section_missing	A nyomatokhoz kiválasztott szakasz már nem létezik. A NoteCraft minden nyomatnál megkérdezi, hová küldje.
+@id	ui.print_to_notecraft_unavailable	Ezen az eszközön nem lehet a NoteCraftba nyomtatni.
+@id	ui.print_to_notecraft_folder	Az ebbe a mappába nyomtatott dokumentumok a NoteCraftba kerülnek: {folder}
+@id	ui.open_the_print_folder	A nyomtatási mappa megnyitása
+@id	ui.print_to_notecraft_hint	Bármely programból PDF-be is nyomtathatsz, majd a PDF-et ebbe a mappába mentheted.
+@id	ui.print_to_notecraft_saved	A NoteCraftba küldött nyomatok célhelye mentve.
+@id	ui.select_location_in_notecraft	Hely kiválasztása a NoteCraftban
+@id	ui.pick_a_location_in_notecraft_for	Válassz helyet a NoteCraftban ehhez: {title}
+@id	ui.search_for_section_or_page_titles	Keresés a szakasz- és oldalcímekben
+@id	ui.location_title_in_place	{title} itt: {place}
+@id	ui.print_sent_to_notecraft	A NoteCraftba küldve: {title} ({count} nyomtatott oldal).
+@id	ui.print_not_sent_to_notecraft	Nem sikerült a NoteCraftba küldeni: {title}. Hiba: {error}. A dokumentum megmarad itt: {folder}.
+@id	ui.print_to_notecraft_cancelled	A következő dokumentum nem lett elküldve a NoteCraftba: {title}.
+@id	ui.printer_looking	A „Küldés a NoteCraftba” nyomtató keresése…
+@id	ui.printer_installed	A „Küldés a NoteCraftba” nyomtató telepítve van. Bármely programból nyomtathatsz rá.
+@id	ui.printer_missing	A „Küldés a NoteCraftba” nyomtató nincs telepítve.
+@id	ui.printer_installed_mac	A „Küldés a NoteCraftba” lehetőség minden program nyomtatási ablakának PDF menüjében elérhető.
+@id	ui.printer_missing_mac	A „Küldés a NoteCraftba” lehetőség nincs a nyomtatási ablak PDF menüjében.
+@id	ui.printer_working	A „Küldés a NoteCraftba” beállítása…
+@id	ui.printer_failed	Nem sikerült beállítani a „Küldés a NoteCraftba” lehetőséget: {error}
+@id	ui.add_the_printer	A „Küldés a NoteCraftba” nyomtató hozzáadása
+@id	ui.remove_the_printer	A „Küldés a NoteCraftba” nyomtató eltávolítása
+@id	ui.add_to_the_pdf_menu	A „Küldés a NoteCraftba” hozzáadása a PDF menühöz
+@id	ui.remove_from_the_pdf_menu	A „Küldés a NoteCraftba” eltávolítása a PDF menüből
+@id	ui.printer_hint_windows	A nyomtató hozzáadásához vagy eltávolításához rendszergazdai engedély kell. Ha a NoteCraft nem fut, a nyomtatás elindítja.
+@id	ui.printer_hint_mac	Ha a NoteCraft nem fut, a PDF menüben kiválasztva ez a lehetőség elindítja.
+@id	ui.printer_hint_linux	A nyomtató hozzáadásához vagy eltávolításához rendszergazdai engedély kell. A deb és rpm csomagok telepítéskor hozzáadják. Ha a NoteCraft nem fut, a nyomtatás elindítja.
+@id	ui.printer_needs_permission	Nem kaptál rendszergazdai engedélyt.
+@id	ui.printer_added	A „Küldés a NoteCraftba” használatra kész. Bármely programból nyomtathatsz rá.
+@id	ui.printer_removed	A „Küldés a NoteCraftba” el lett távolítva.
+@id	ui.options_general	Általános
+@id	ui.options_pages	Oldalak
+@id	ui.options_pen_and_input	Toll és bevitel
+@id	ui.options_notebooks	Jegyzetfüzetek
+@id	ui.options_updates	Frissítések
+@id	ui.options_privacy	Adatvédelem és diagnosztika
+@id	ui.options_reset	Visszaállítás
+@id	ui.language_and_region	Nyelv és régió
+@id	ui.display	Megjelenítés
+@id	ui.ribbon	Menüszalag
+@id	ui.page_layout	Oldalelrendezés
+@id	ui.options_new_pages	Új oldalak
+@id	ui.pen_and_touch	Toll és érintés
+@id	ui.switch_on	Be
+@id	ui.switch_off	Ki
+@id	ui.file_info	Információ
+@id	ui.file_share	Megosztás
+@id	ui.file_export	Exportálás
+@id	ui.file_about	Névjegy

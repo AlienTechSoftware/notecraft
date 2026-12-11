@@ -516,7 +516,7 @@
 @id	ui.expand	विस्तारित करें
 @id	ui.expand_all	सभी को विस्तारित करें
 @id	ui.expand_subpages	उपपृष्ठ फैलाएँ
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	निर्यात एक उपयोगकर्ता-चयनित ZIP बनाता है, फिर निर्यात किए गए सत्र फ़ोल्डर को हटा देता है।
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	निर्यात वर्तमान सत्र को आपकी चुनी हुई जगह पर ZIP के रूप में सहेजता है। सत्र फ़ोल्डर तब तक डिस्क पर रहता है जब तक आप टेलीमेट्री साफ़ नहीं करते।
 @id	ui.export_current_session_zip	वर्तमान सत्र ZIP निर्यात करें
 @id	ui.export_telemetry_zip	टेलीमेट्री ZIP निर्यात करें
 @id	ui.eyedropper	आइड्रॉपर
@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	एक नोटबुक खोलें
 @id	ui.open_a_page_first	पहले एक पृष्ठ खोलें
 @id	ui.open_a_page_first_then_drop_files_onto_it	पहले एक पृष्ठ खोलें, फिर उस पर फ़ाइलें ड्रैग करें।
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	पिछला पेज दिखाते समय NoteCraft बंद हो गया था, इसलिए उसे फिर से नहीं खोला गया। फिर से कोशिश करने के लिए उसे उसके सेक्शन से खोलें।
 @id	ui.open_attachment	संलग्नक खोलें
 @id	ui.open_every_level	हर स्तर खोलें
 @id	ui.open_folder	फ़ोल्डर खोलें
@@ -2325,6 +2326,41 @@
 @id	ui.stored_in_name	{name} में संग्रहीत
 @id	ui.cloud_notebooks_info	क्लाउड फ़ोल्डर (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) में रखी नोटबुक उस प्रदाता के ऐप से सिंक होती है। NoteCraft स्वयं कभी कुछ अपलोड नहीं करता।
 @id	ui.new_notebook_goes_in_folder	नोटबुक {folder} में बनाई जाती है।
+@id	ui.send_to_notecraft	NoteCraft को भेजें
+@id	ui.print_to_notecraft	NoteCraft में प्रिंट करें
+@id	ui.always_ask_where_to_send	हमेशा पूछें कि कहाँ भेजना है
+@id	ui.to_current_page	वर्तमान पृष्ठ पर
+@id	ui.to_new_page_in_current_section	वर्तमान अनुभाग में नए पृष्ठ पर
+@id	ui.print_to_notecraft_section_missing	प्रिंटआउट के लिए चुना गया अनुभाग अब मौजूद नहीं है। NoteCraft हर प्रिंटआउट के लिए पूछता है कि उसे कहाँ भेजना है।
+@id	ui.print_to_notecraft_unavailable	इस डिवाइस पर NoteCraft में प्रिंट करना उपलब्ध नहीं है।
+@id	ui.print_to_notecraft_folder	इस फ़ोल्डर में प्रिंट किए गए दस्तावेज़ NoteCraft में जाते हैं: {folder}
+@id	ui.open_the_print_folder	प्रिंट फ़ोल्डर खोलें
+@id	ui.print_to_notecraft_hint	आप किसी भी प्रोग्राम में PDF में प्रिंट करके PDF को इस फ़ोल्डर में भी सहेज सकते हैं।
+@id	ui.print_to_notecraft_saved	NoteCraft को भेजे गए प्रिंटआउट कहाँ जाएँ, यह सहेजा गया।
+@id	ui.select_location_in_notecraft	NoteCraft में स्थान चुनें
+@id	ui.pick_a_location_in_notecraft_for	{title} के लिए NoteCraft में एक स्थान चुनें:
+@id	ui.search_for_section_or_page_titles	अनुभाग या पृष्ठ शीर्षक खोजें
+@id	ui.location_title_in_place	{place} में {title}
+@id	ui.print_sent_to_notecraft	{title} NoteCraft को भेजा गया: {count} प्रिंट किए गए पृष्ठ।
+@id	ui.print_not_sent_to_notecraft	{title} को NoteCraft को नहीं भेजा जा सका: {error}। दस्तावेज़ {folder} में रखा गया है।
+@id	ui.print_to_notecraft_cancelled	{title} NoteCraft को नहीं भेजा गया।
+@id	ui.printer_looking	Send to NoteCraft प्रिंटर खोजा जा रहा है...
+@id	ui.printer_installed	Send to NoteCraft प्रिंटर इंस्टॉल है। किसी भी प्रोग्राम से इस पर प्रिंट करें।
+@id	ui.printer_missing	Send to NoteCraft प्रिंटर इंस्टॉल नहीं है।
+@id	ui.printer_installed_mac	Send to NoteCraft हर प्रोग्राम के प्रिंट डायलॉग के PDF मेनू में है।
+@id	ui.printer_missing_mac	Send to NoteCraft प्रिंट डायलॉग के PDF मेनू में नहीं है।
+@id	ui.printer_working	Send to NoteCraft सेट किया जा रहा है...
+@id	ui.printer_failed	Send to NoteCraft सेट नहीं किया जा सका: {error}
+@id	ui.add_the_printer	Send to NoteCraft प्रिंटर जोड़ें
+@id	ui.remove_the_printer	Send to NoteCraft प्रिंटर हटाएँ
+@id	ui.add_to_the_pdf_menu	Send to NoteCraft को PDF मेनू में जोड़ें
+@id	ui.remove_from_the_pdf_menu	Send to NoteCraft को PDF मेनू से हटाएँ
+@id	ui.printer_hint_windows	प्रिंटर जोड़ने या हटाने के लिए व्यवस्थापक अनुमति माँगी जाती है। इस पर कुछ प्रिंट होने पर, यदि NoteCraft नहीं चल रहा है तो वह शुरू होता है।
+@id	ui.printer_hint_mac	PDF मेनू में इसे चुनने पर, यदि NoteCraft नहीं चल रहा है तो वह खुलता है।
+@id	ui.printer_hint_linux	प्रिंटर जोड़ने या हटाने के लिए व्यवस्थापक अनुमति माँगी जाती है। deb और rpm पैकेज इंस्टॉल होते समय इसे जोड़ते हैं। इस पर कुछ प्रिंट होने पर, यदि NoteCraft नहीं चल रहा है तो वह शुरू होता है।
+@id	ui.printer_needs_permission	व्यवस्थापक अनुमति नहीं दी गई।
+@id	ui.printer_added	Send to NoteCraft तैयार है। किसी भी प्रोग्राम से इस पर प्रिंट करें।
+@id	ui.printer_removed	Send to NoteCraft हटा दिया गया।
 @id	ui.options_general	सामान्य
 @id	ui.options_pages	पेज
 @id	ui.options_pen_and_input	पेन और इनपुट

@@ -364,7 +364,7 @@
 @id	ui.expand	Genişlet
 @id	ui.expand_all	Tümünü genişlet
 @id	ui.expand_subpages	Alt Sayfaları Genişlet
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	Dışa aktarma, kullanıcının seçtiği bir ZIP dosyası oluşturur ve ardından dışa aktarılan oturum klasörünü kaldırır.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	Dışa aktarma, geçerli oturumu seçtiğiniz yere ZIP olarak kaydeder. Oturum klasörü, telemetriyi temizleyene kadar diskte kalır.
 @id	ui.export_current_session_zip	Geçerli oturum ZIP'ini dışa aktar
 @id	ui.export_telemetry_zip	Telemetri ZIP'ini dışa aktar
 @id	ui.eyedropper	Damlalık
@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	Bir not defteri aç
 @id	ui.open_a_page_first	Önce bir sayfa açın
 @id	ui.open_a_page_first_then_drop_files_onto_it	Önce bir sayfa açın, ardından dosyaları üzerine bırakın.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft son sayfayı gösterirken kapandı, bu yüzden sayfa yeniden açılmadı. Tekrar denemek için sayfayı bölümünden açın.
 @id	ui.open_attachment	Eki aç
 @id	ui.open_every_level	Tüm düzeyleri aç
 @id	ui.open_folder	Klasörü aç
@@ -2325,6 +2326,41 @@
 @id	ui.stored_in_name	Konum: {name}
 @id	ui.cloud_notebooks_info	Bulut klasöründeki bir not defteri (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) o sağlayıcının uygulamasıyla eşitlenir. NoteCraft hiçbir zaman kendisi bir şey karşıya yüklemez.
 @id	ui.new_notebook_goes_in_folder	Not defteri {folder} içinde oluşturulur.
+@id	ui.send_to_notecraft	NoteCraft'a Gönder
+@id	ui.print_to_notecraft	NoteCraft'a Yazdır
+@id	ui.always_ask_where_to_send	Her zaman nereye gönderileceğini sor
+@id	ui.to_current_page	Geçerli sayfaya
+@id	ui.to_new_page_in_current_section	Geçerli bölümde yeni sayfaya
+@id	ui.print_to_notecraft_section_missing	Çıktılar için seçilen bölüm artık yok. NoteCraft her çıktı için nereye gönderileceğini sorar.
+@id	ui.print_to_notecraft_unavailable	NoteCraft'a yazdırma bu cihazda kullanılamıyor.
+@id	ui.print_to_notecraft_folder	Bu klasöre yazdırılan belgeler NoteCraft'a gider: {folder}
+@id	ui.open_the_print_folder	Yazdırma klasörünü aç
+@id	ui.print_to_notecraft_hint	Ayrıca herhangi bir programda PDF olarak yazdırıp PDF dosyasını bu klasöre kaydedebilirsiniz.
+@id	ui.print_to_notecraft_saved	NoteCraft'a gönderilen çıktıların gideceği yer kaydedildi.
+@id	ui.select_location_in_notecraft	NoteCraft'ta Konum Seç
+@id	ui.pick_a_location_in_notecraft_for	{title} için NoteCraft'ta bir konum seçin:
+@id	ui.search_for_section_or_page_titles	Bölüm veya sayfa başlıklarında ara
+@id	ui.location_title_in_place	{title}, {place} içinde
+@id	ui.print_sent_to_notecraft	{title} NoteCraft'a gönderildi: {count} yazdırılmış sayfa.
+@id	ui.print_not_sent_to_notecraft	{title} NoteCraft'a gönderilemedi: {error}. Belge {folder} içinde tutuluyor.
+@id	ui.print_to_notecraft_cancelled	{title} NoteCraft'a gönderilmedi.
+@id	ui.printer_looking	Send to NoteCraft yazıcısı aranıyor...
+@id	ui.printer_installed	Send to NoteCraft yazıcısı kurulu. Herhangi bir programdan ona yazdırın.
+@id	ui.printer_missing	Send to NoteCraft yazıcısı kurulu değil.
+@id	ui.printer_installed_mac	Send to NoteCraft her programda Yazdır penceresinin PDF menüsünde.
+@id	ui.printer_missing_mac	Send to NoteCraft, Yazdır penceresinin PDF menüsünde değil.
+@id	ui.printer_working	Send to NoteCraft ayarlanıyor...
+@id	ui.printer_failed	Send to NoteCraft ayarlanamadı: {error}
+@id	ui.add_the_printer	Send to NoteCraft yazıcısını ekle
+@id	ui.remove_the_printer	Send to NoteCraft yazıcısını kaldır
+@id	ui.add_to_the_pdf_menu	Send to NoteCraft'ı PDF menüsüne ekle
+@id	ui.remove_from_the_pdf_menu	Send to NoteCraft'ı PDF menüsünden kaldır
+@id	ui.printer_hint_windows	Yazıcıyı eklemek veya kaldırmak yönetici izni ister. Ona bir şey yazdırıldığında, NoteCraft çalışmıyorsa başlar.
+@id	ui.printer_hint_mac	PDF menüsünde seçmek, NoteCraft çalışmıyorsa onu açar.
+@id	ui.printer_hint_linux	Yazıcıyı eklemek veya kaldırmak yönetici izni ister. deb ve rpm paketleri kurulurken onu ekler. Ona bir şey yazdırıldığında, NoteCraft çalışmıyorsa başlar.
+@id	ui.printer_needs_permission	Yönetici izni verilmedi.
+@id	ui.printer_added	Send to NoteCraft hazır. Herhangi bir programdan ona yazdırın.
+@id	ui.printer_removed	Send to NoteCraft kaldırıldı.
 @id	ui.options_general	Genel
 @id	ui.options_pages	Sayfalar
 @id	ui.options_pen_and_input	Kalem ve giriş

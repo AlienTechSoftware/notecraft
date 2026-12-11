@@ -136,11 +136,13 @@ impl NoteCraftApp {
     /// The page's menu entries for the word at the caret, when the pane is open and that word is
     /// one of those spelt wrong (issue #276).
     pub(super) fn spell_menu(&mut self) -> Option<SpellMenu> {
+        self.refresh_spelling();
         let pane = self.spelling.as_ref()?;
-        let ((block, cell, start, end), word) = self.caret_word()?;
-        pane.found.places.iter().find(|p| p.block == block && p.cell == cell && p.start == start && p.end == end)?;
-        let suggestions = self.proofing.proofer().suggest(&word, 5);
-        Some(SpellMenu { place: (block, cell, start, end), word, suggestions })
+        let ((block, cell, start, end), _) = self.caret_word()?;
+        // The proofing language can join hyphenated parts into one reported word.
+        let found = pane.found.places.iter().find(|p| p.block == block && p.cell == cell && p.start <= start && end <= p.end)?;
+        let suggestions = self.proofing.proofer().suggest(&found.word, 5);
+        Some(SpellMenu { place: (block, cell, found.start, found.end), word: found.word.clone(), suggestions })
     }
 
     /// Puts `with` in place of the words at `at`, when they are still `expected` there. One step

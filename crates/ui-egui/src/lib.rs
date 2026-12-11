@@ -105,6 +105,7 @@ pub mod ribbon_custom;
 pub mod ribbon_icons;
 pub mod saver;
 pub mod sectiontabs;
+pub mod send_to;
 pub mod snippets;
 pub mod stylus;
 pub mod telemetry_export;

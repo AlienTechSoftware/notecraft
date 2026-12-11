@@ -364,7 +364,7 @@
 @id	ui.expand	გაშლა
 @id	ui.expand_all	ყველას გაშლა
 @id	ui.expand_subpages	ქვეგვერდების გაშლა
-@id	ui.export_creates_a_user_selected_zip_then_removes_the_66f2bf3400	ექსპორტირება ქმნის მომხმარებლის მიერ არჩეულ ZIP ფაილს, შემდეგ კი ექსპორტირებული სესიის საქაღალდეს შლის.
+@id	ui.export_saves_a_zip_and_keeps_the_session_folder	ექსპორტი მიმდინარე სესიას ინახავს ZIP ფაილად თქვენ მიერ არჩეულ ადგილას. სესიის საქაღალდე დისკზე რჩება, სანამ ტელემეტრიას არ გაასუფთავებთ.
 @id	ui.export_current_session_zip	მიმდინარე სესიის ZIP-ის ექსპორტირება
 @id	ui.export_telemetry_zip	ტელემეტრიის ZIP-ის ექსპორტირება
 @id	ui.eyedropper	პიპეტი
@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	ბლოკნოტის გახსნა
 @id	ui.open_a_page_first	ჯერ გახსენით გვერდი
 @id	ui.open_a_page_first_then_drop_files_onto_it	ჯერ გახსენით გვერდი, შემდეგ ჩააგდეთ მასზე ფაილები.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft დაიხურა ბოლო გვერდის ჩვენებისას, ამიტომ ის ხელახლა არ გაიხსნა. ხელახლა საცდელად გახსენით ის თავისი სექციიდან.
 @id	ui.open_attachment	დანართის გახსნა
 @id	ui.open_every_level	ყველა დონის გაშლა
 @id	ui.open_folder	საქაღალდის გახსნა
@@ -2325,6 +2326,41 @@
 @id	ui.stored_in_name	შენახულია აქ: {name}
 @id	ui.cloud_notebooks_info	ღრუბლოვან საქაღალდეში (OneDrive, Google Drive, Dropbox, kDrive, Nextcloud, ownCloud, iCloud Drive) არსებულ ბლოკნოტს სინქრონიზაციას ამ მომწოდებლის აპლიკაცია უკეთებს. NoteCraft თავად არაფერს ტვირთავს.
 @id	ui.new_notebook_goes_in_folder	ბლოკნოტი იქმნება აქ: {folder}.
+@id	ui.send_to_notecraft	NoteCraft-ში გაგზავნა
+@id	ui.print_to_notecraft	NoteCraft-ში დაბეჭდვა
+@id	ui.always_ask_where_to_send	ყოველთვის იკითხე, სად გაიგზავნოს
+@id	ui.to_current_page	მიმდინარე გვერდზე
+@id	ui.to_new_page_in_current_section	მიმდინარე განყოფილების ახალ გვერდზე
+@id	ui.print_to_notecraft_section_missing	ამონაბეჭდებისთვის არჩეული განყოფილება აღარ არსებობს. NoteCraft ყოველ ჯერზე გკითხავთ, სად გაიგზავნოს ამონაბეჭდი.
+@id	ui.print_to_notecraft_unavailable	ამ მოწყობილობიდან NoteCraft-ში დაბეჭდვა შეუძლებელია.
+@id	ui.print_to_notecraft_folder	ამ საქაღალდეში დაბეჭდილი დოკუმენტები NoteCraft-ში გაიგზავნება: {folder}
+@id	ui.open_the_print_folder	ბეჭდვის საქაღალდის გახსნა
+@id	ui.print_to_notecraft_hint	ასევე შეგიძლიათ ნებისმიერ პროგრამაში დოკუმენტი PDF-ად დაბეჭდოთ და ამ საქაღალდეში შეინახოთ.
+@id	ui.print_to_notecraft_saved	NoteCraft-ში გაგზავნილი ამონაბეჭდების დანიშნულების ადგილი შენახულია.
+@id	ui.select_location_in_notecraft	ადგილის არჩევა NoteCraft-ში
+@id	ui.pick_a_location_in_notecraft_for	აირჩიეთ ადგილი NoteCraft-ში დოკუმენტისთვის {title}:
+@id	ui.search_for_section_or_page_titles	განყოფილების ან გვერდის სათაურით ძიება
+@id	ui.location_title_in_place	{title}, მდებარეობა: {place}
+@id	ui.print_sent_to_notecraft	{title} გაიგზავნა NoteCraft-ში: {count} დაბეჭდილი გვერდი.
+@id	ui.print_not_sent_to_notecraft	{title} ვერ გაიგზავნა NoteCraft-ში: {error}. დოკუმენტი შენახულია აქ: {folder}.
+@id	ui.print_to_notecraft_cancelled	{title} არ გაიგზავნა NoteCraft-ში.
+@id	ui.printer_looking	მიმდინარეობს პრინტერის „NoteCraft-ში გაგზავნა“ ძიება…
+@id	ui.printer_installed	პრინტერი „NoteCraft-ში გაგზავნა“ დაყენებულია. შეგიძლიათ მასზე ნებისმიერი პროგრამიდან დაბეჭდოთ.
+@id	ui.printer_missing	პრინტერი „NoteCraft-ში გაგზავნა“ არ არის დაყენებული.
+@id	ui.printer_installed_mac	„NoteCraft-ში გაგზავნა“ ყველა პროგრამის ბეჭდვის ფანჯარაში, PDF მენიუშია.
+@id	ui.printer_missing_mac	„NoteCraft-ში გაგზავნა“ ბეჭდვის ფანჯრის PDF მენიუში არ არის.
+@id	ui.printer_working	მიმდინარეობს „NoteCraft-ში გაგზავნის“ დაყენება…
+@id	ui.printer_failed	„NoteCraft-ში გაგზავნის“ დაყენება ვერ მოხერხდა: {error}
+@id	ui.add_the_printer	პრინტერის „NoteCraft-ში გაგზავნა“ დამატება
+@id	ui.remove_the_printer	პრინტერის „NoteCraft-ში გაგზავნა“ წაშლა
+@id	ui.add_to_the_pdf_menu	„NoteCraft-ში გაგზავნის“ დამატება PDF მენიუში
+@id	ui.remove_from_the_pdf_menu	„NoteCraft-ში გაგზავნის“ წაშლა PDF მენიუდან
+@id	ui.printer_hint_windows	პრინტერის დამატებას ან წაშლას ადმინისტრატორის ნებართვა სჭირდება. თუ NoteCraft გაშვებული არ არის, ამ პრინტერზე დაბეჭდვისას გაიხსნება.
+@id	ui.printer_hint_mac	ამ პუნქტის PDF მენიუში არჩევისას NoteCraft გაიხსნება, თუ ის გაშვებული არ არის.
+@id	ui.printer_hint_linux	პრინტერის დამატებას ან წაშლას ადმინისტრატორის ნებართვა სჭირდება. deb და rpm პაკეტები პრინტერს ინსტალაციისას ამატებს. თუ NoteCraft გაშვებული არ არის, ამ პრინტერზე დაბეჭდვისას გაიხსნება.
+@id	ui.printer_needs_permission	ადმინისტრატორის ნებართვა არ გაიცა.
+@id	ui.printer_added	„NoteCraft-ში გაგზავნა“ მზადაა. შეგიძლიათ ნებისმიერი პროგრამიდან დაბეჭდოთ.
+@id	ui.printer_removed	„NoteCraft-ში გაგზავნა“ წაიშალა.
 @id	ui.options_general	ზოგადი
 @id	ui.options_pages	გვერდები
 @id	ui.options_pen_and_input	კალამი და შეყვანა
