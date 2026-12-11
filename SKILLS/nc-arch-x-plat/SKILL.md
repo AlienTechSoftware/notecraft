@@ -27,6 +27,20 @@ notifications, paths, or installers.
   How it is achieved is native to each platform. Both the Windows Shell icon for an attachment and
   a macOS or Linux equivalent answer the same question, "what does this file look like?"
 
+## Platforms and products are different
+
+This skill covers what one platform's branch does inside a shell. Which products exist, what a
+product shell may depend on, and the bridge between a native UI and the core are covered by
+[`nc-arch-x-products`](../nc-arch-x-products/SKILL.md).
+
+- A desktop pointer app, a desktop touch app, a web demo, an Android app and an iOS app are
+  products. Each is a shell over the same core.
+- Kotlin (Android) and Swift or Objective-C (iOS) are shell languages. They do not get
+  `.android.rs` or `.ios.rs` branches inside `crates/` for UI code. Shared logic stays in core,
+  reached through the bridge contract.
+- The suffixes in rule 2 name Rust files only. They do not cover Kotlin or Swift UI, which live in
+  their shell folders.
+
 ## Rules
 
 1. **The core is platform-free.** Engine, store, model and formats do not name an operating system.

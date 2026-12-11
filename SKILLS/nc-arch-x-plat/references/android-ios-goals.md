@@ -11,7 +11,12 @@ direction, 2026-11-10.
 | `crates/*` | Shared core. Platform code inside a shared crate uses `<feature>.<platform>.rs`. |
 | `apps/notecraft`, `crates/ui-egui` | Desktop front end today. No move in this step. |
 | `android/` | Android-only app shell: Kotlin where the platform needs it, touch UI, packaging. No suffix. |
-| `ios/` | iOS-only app shell, touch UI, packaging. No suffix. |
+| `ios/` | iOS-only app shell, touch UI, packaging. No suffix. Swift / Objective-C. |
+| `mobile-ui/kotlin-android/` | Kotlin Android phone shell (PR #858, on the POC branch only). Reaches the core through the bridge contract. Proposed in RFC 0001. |
+
+Product-level rules for these shells are in
+[`SKILLS/nc-arch-x-products/SKILL.md`](../../nc-arch-x-products/SKILL.md). The `android/` row is
+the existing egui Android build; whether the Kotlin app replaces it is an open owner decision.
 
 ## Android goals
 
