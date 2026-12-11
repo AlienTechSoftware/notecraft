@@ -1251,6 +1251,9 @@
 @id	ui.portable_saved	导出已保存到 {path}
 @id	ui.portable_no_snapshot	请在写入之前检查导出。
 @id	ui.portable_send_hint	共享之前检查此页面的便携副本
+@id	ui.export_step_what	导出内容
+@id	ui.export_step_where	保存位置
+@id	ui.export_step_review	检查并写入
 @id	ui.ink_help_2	墨迹\n帮助
 @id	ui.ink_help_tip	打开欢迎笔记本中关于手写和绘图的页面
 @id	ui.ink_help_missing	绘图帮助位于欢迎笔记本中，但该笔记本未打开。请从首次使用提示中重新添加，或通过“文件 > 打开”打开其文件夹。

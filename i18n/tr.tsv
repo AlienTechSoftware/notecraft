@@ -1572,6 +1572,9 @@
 @id	ui.portable_saved	Dışa aktarım {path} konumuna kaydedildi
 @id	ui.portable_no_snapshot	Yazmadan önce dışa aktarımı gözden geçirin.
 @id	ui.portable_send_hint	Paylaşmadan önce bu sayfanın taşınabilir bir kopyasını gözden geçirin
+@id	ui.export_step_what	Neyi dışa aktarmalı
+@id	ui.export_step_where	Nereye konacak
+@id	ui.export_step_review	Gözden geçir ve yaz
 @id	ui.ink_help_2	Mürekkep\nYardım
 @id	ui.ink_help_tip	Hoş Geldiniz not defterindeki el yazısı ve çizim sayfasını aç
 @id	ui.ink_help_missing	Çizim yardımı, şu anda açık olmayan Hoş Geldiniz not defterinde bulunur. İlk kullanım isteminden yeniden ekleyin veya klasörünü Dosya > Aç menüsünden açın.

@@ -1202,6 +1202,9 @@
 @id	ui.portable_saved	Exporten sparades i {path}
 @id	ui.portable_no_snapshot	Granska exporten innan du skriver den.
 @id	ui.portable_send_hint	Granska en portabel kopia av den här sidan innan du delar den
+@id	ui.export_step_what	Vad som exporteras
+@id	ui.export_step_where	Var den hamnar
+@id	ui.export_step_review	Granska och skriv
 @id	ui.ink_help_2	Penn-\nhjälp
 @id	ui.ink_help_tip	Öppna välkomstanteckningsbokens sida om handskrift och ritning
 @id	ui.ink_help_missing	Hjälpen för ritning finns i välkomstanteckningsboken, som inte är öppen. Lägg till den igen från frågan vid första användningen, eller öppna dess mapp från Arkiv > Öppna.

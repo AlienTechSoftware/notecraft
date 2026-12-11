@@ -186,6 +186,63 @@ fn portable_export_review_is_accessible_in_a_narrow_window_in_light_and_dark() {
     }
 }
 
+/// The File tab redesign: Export is three numbered steps, each a card: What to export, Where to
+/// put it, Review and write. Every explanation it had is still on the page, as a step's
+/// description. Review export needs no folder; Write reviewed export, the page's one main action,
+/// waits for one.
+#[test]
+fn file_export_is_three_numbered_steps_that_keep_every_explanation() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::NodeT as _;
+    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+        let (t, mut app, s) = sample_app("ui-export-steps");
+        app.open_path(&s.html_page.to_string_lossy());
+        app.open_backstage_page("Export");
+        let mut h = sized_harness(app, theme, size);
+        settle(&mut h);
+        review(&mut h, &format!("file_export_steps_{}_{}", theme.id(), size.x));
+        let label =
+            |h: &Harness<'_, NoteCraftApp>, words: &str| h.get_all_by_label_contains(words).next().unwrap_or_else(|| panic!("{words}")).rect();
+        let (one, two, three) = (label(&h, "1  What to export"), label(&h, "2  Where to put it"), label(&h, "3  Review and write"));
+        let page_title = notecraft_store::tree::read_node(&s.html_page).expect("page").title;
+        let this_page = h.get_by_role_and_label(Role::RadioButton, &format!("This page: {page_title}")).rect();
+        let formats = label(&h, "Format: original HTML / CMGFM files");
+        let folder = h.get_by_role_and_label(Role::TextInput, "Export destination folder").rect();
+        let no_overwrite = label(&h, "Existing files are never overwritten");
+        let fallback = label(&h, "System sharing is not integrated yet");
+        let review_button = h.get_by_role_and_label(Role::Button, "Review export");
+        assert!(
+            one.bottom() <= this_page.top() && this_page.bottom() < formats.top() && formats.bottom() < two.top(),
+            "step 1: what, and the format note"
+        );
+        assert!(
+            two.bottom() < folder.top() && folder.bottom() <= no_overwrite.top() + 1.0 && no_overwrite.bottom() < three.top(),
+            "step 2: where, and the overwrite note"
+        );
+        assert!(three.bottom() < fallback.top(), "step 3 says how to share");
+        assert!(two.top() - formats.bottom() >= 20.0 && three.top() - no_overwrite.bottom() >= 20.0, "three cards, a gap apart");
+        let at = review_button.rect();
+        assert!(at.left() > fallback.right() && at.top() < fallback.bottom(), "Review export beside it");
+        assert!(!review_button.accesskit_node().is_disabled(), "Review export needs no folder");
+        assert!(label(&h, "Review a portable notebook folder").bottom() < one.top(), "the page still says what export is");
+
+        h.get_by_role_and_label(Role::Button, "Review export").click();
+        settle(&mut h);
+        let write = h.get_by_role_and_label(Role::Button, "Write reviewed export");
+        assert!(write.rect().top() > fallback.bottom(), "the review opens in step 3");
+        assert!(write.accesskit_node().is_disabled(), "with no folder, nothing can be written");
+        assert!(h.query_by_role_and_label(Role::Link, "Cancel export").is_some(), "Cancel export is a quiet link");
+        let out = t.path().join("exports");
+        std::fs::create_dir_all(&out).expect("out");
+        h.get_by_role_and_label(Role::TextInput, "Export destination folder").click();
+        h.run();
+        h.get_by_role_and_label(Role::TextInput, "Export destination folder").type_text(&out.to_string_lossy());
+        settle(&mut h);
+        assert!(!h.get_by_role_and_label(Role::Button, "Write reviewed export").accesskit_node().is_disabled(), "a folder named, it can");
+        review(&mut h, &format!("file_export_reviewed_{}_{}", theme.id(), size.x));
+    }
+}
+
 // The system clipboard is shared by parallel UI tests, even when each test has its own window.
 fn params(pairs: &[(&str, &str)]) -> Params {
     pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()

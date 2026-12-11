@@ -1202,6 +1202,9 @@
 @id	ui.portable_saved	Exportação salva em {path}
 @id	ui.portable_no_snapshot	Revise a exportação antes de gravá-la.
 @id	ui.portable_send_hint	Revise uma cópia portátil desta página antes de compartilhá-la
+@id	ui.export_step_what	O que exportar
+@id	ui.export_step_where	Onde colocar
+@id	ui.export_step_review	Revisar e gravar
 @id	ui.ink_help_2	Ajuda de\ntinta
 @id	ui.ink_help_tip	Abrir a página do caderno de boas-vindas sobre caligrafia e desenho
 @id	ui.ink_help_missing	A ajuda de desenho está no caderno de boas-vindas, que não está aberto. Adicione-o novamente pelo aviso de primeiro uso ou abra sua pasta em Arquivo > Abrir.

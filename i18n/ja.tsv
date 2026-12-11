@@ -357,6 +357,9 @@
 @id	ui.portable_saved	エクスポートを {path} に保存しました
 @id	ui.portable_no_snapshot	書き出す前にエクスポートを確認してください。
 @id	ui.portable_send_hint	共有する前に、このページのポータブル コピーを確認します
+@id	ui.export_step_what	エクスポートする内容
+@id	ui.export_step_where	保存先
+@id	ui.export_step_review	確認して書き出す
 @id	ui.ink_help_2	インクの\nヘルプ
 @id	ui.ink_help_tip	ようこそノートブックの手書きと描画に関するページを開きます
 @id	ui.ink_help_missing	描画のヘルプはようこそノートブックにありますが、開かれていません。初回起動時の確認画面から再度追加するか、[ファイル] > [開く] からそのフォルダを開いてください。

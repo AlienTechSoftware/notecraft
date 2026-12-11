@@ -357,6 +357,9 @@
 @id	ui.portable_saved	تم حفظ التصدير في {path}
 @id	ui.portable_no_snapshot	راجع التصدير قبل كتابته.
 @id	ui.portable_send_hint	راجع نسخة محمولة من هذه الصفحة قبل مشاركتها
+@id	ui.export_step_what	ما الذي سيُصدَّر
+@id	ui.export_step_where	أين يوضع
+@id	ui.export_step_review	المراجعة والكتابة
 @id	ui.ink_help_2	تعليمات\nالحبر
 @id	ui.ink_help_tip	فتح صفحة الكتابة اليدوية والرسم في دفتر الترحيب
 @id	ui.ink_help_missing	تعليمات الرسم موجودة في دفتر الترحيب، وهو غير مفتوح. أضفه مرة أخرى من مطالبة الاستخدام الأول، أو افتح مجلده من ملف > فتح.

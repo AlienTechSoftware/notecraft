@@ -357,6 +357,9 @@
 @id	ui.portable_saved	خروجی در {path} ذخیره شد
 @id	ui.portable_no_snapshot	پیش از نوشتن خروجی، آن را بررسی کنید.
 @id	ui.portable_send_hint	پیش از اشتراک‌گذاری، یک کپی قابل‌حمل از این صفحه را بررسی کنید
+@id	ui.export_step_what	چه چیزی صادر شود
+@id	ui.export_step_where	کجا گذاشته شود
+@id	ui.export_step_review	بازبینی و نوشتن
 @id	ui.ink_help_2	راهنمای\nجوهر
 @id	ui.ink_help_tip	باز کردن صفحه دست‌نویسی و نقاشی در دفترچه خوش‌آمدگویی
 @id	ui.ink_help_missing	راهنمای نقاشی در دفترچه خوش‌آمدگویی است که باز نیست. آن را دوباره از پیام اولین استفاده اضافه کنید، یا پوشه‌اش را از فایل > باز کردن باز کنید.

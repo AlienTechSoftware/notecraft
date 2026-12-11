@@ -357,6 +357,9 @@
 @id	ui.portable_saved	{path}에 내보내기를 저장했습니다
 @id	ui.portable_no_snapshot	기록하기 전에 내보내기를 검토하세요.
 @id	ui.portable_send_hint	공유하기 전에 이 페이지의 휴대용 사본 검토
+@id	ui.export_step_what	내보낼 항목
+@id	ui.export_step_where	저장할 위치
+@id	ui.export_step_review	검토 및 쓰기
 @id	ui.ink_help_2	잉크\n도움말
 @id	ui.ink_help_tip	환영 노트북의 필기 및 그리기 페이지 열기
 @id	ui.ink_help_missing	그리기 도움말은 환영 노트북에 있지만 이 노트북이 열려 있지 않습니다. 처음 사용 시 나타나는 안내에서 다시 추가하거나 파일 > 열기에서 해당 폴더를 여세요.
