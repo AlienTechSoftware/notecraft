@@ -275,6 +275,12 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	ფაილს აკოპირებს და ყოველი დაბეჭდილი გვერდისთვის ერთ სურათს სვამს.
 @id	ui.copy	კოპირება
 @id	ui.copy_the_code	კოდის კოპირება
+@id	ui.change_language	ენა: {language}, ენის შეცვლა
+@id	ui.find_a_language	ენის მოძებნა
+@id	ui.other_language	„{name}“-ის გამოყენება
+@id	ui.plain_text	უბრალო ტექსტი
+@id	ui.line_numbers	ხაზების ნომრები
+@id	ui.wrap_long_lines	გრძელი ხაზების გადატანა
 @id	ui.copy_full_path	სრული გზის კოპირება
 @id	ui.copy_link_to_page	გვერდის ბმულის კოპირება
 @id	ui.copy_the_selection	მონიშნულის კოპირება

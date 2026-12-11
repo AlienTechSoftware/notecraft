@@ -102,34 +102,255 @@ pub fn code_numbers(ui: &mut Ui, text: &str, t: &Tokens, size: f32) -> egui::Res
     ui.label(job)
 }
 
-/// The row above a code block's code (issue #898): its language and a Copy button. The block
-/// being written in (pageedit.rs) draws the same row, so the block keeps its look when the caret
-/// arrives in it.
-pub fn code_header(ui: &mut Ui, language: &str, text: &str, t: &Tokens, zoom: f32) {
-    let id = ui.id().with(("code-copy", text.len(), language));
-    ui.horizontal(|ui| {
-        if !language.is_empty() {
-            ui.label(RichText::new(language).size(12.0 * zoom).color(t.muted));
+/// A change asked for from a code block's header row (#898).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CodeEdit {
+    /// The fence's language, without the numbers mark; empty for plain text.
+    Language(String),
+    /// Line numbers on or off.
+    Numbered(bool),
+    /// Long lines wrap (true) or scroll (false), on this device.
+    Wrap(bool),
+}
+
+/// The languages the code block's picker lists (#898). Any other name can be typed in its
+/// filter box, since a fence can name anything.
+pub const CODE_LANGUAGES: &[&str] = &[
+    "bash",
+    "c",
+    "cpp",
+    "csharp",
+    "css",
+    "go",
+    "html",
+    "java",
+    "javascript",
+    "json",
+    "kotlin",
+    "lua",
+    "markdown",
+    "mermaid",
+    "python",
+    "ruby",
+    "rust",
+    "sql",
+    "svg",
+    "swift",
+    "toml",
+    "typescript",
+    "xml",
+    "yaml",
+];
+
+/// What the code block picker's filter `typed` leaves: Plain text (as "") when it matches, then
+/// the listed languages containing it, and last the typed name itself when no listed language
+/// is exactly it.
+pub fn code_language_choices(typed: &str, plain_text: &str) -> Vec<(String, bool)> {
+    let typed = typed.trim().to_lowercase();
+    let mut out = Vec::new();
+    if typed.is_empty() || plain_text.to_lowercase().contains(&typed) {
+        out.push((String::new(), false));
+    }
+    out.extend(CODE_LANGUAGES.iter().filter(|l| l.contains(typed.as_str())).map(|l| (l.to_string(), false)));
+    if !typed.is_empty() && !CODE_LANGUAGES.contains(&typed.as_str()) && !typed.contains(char::is_whitespace) {
+        out.push((typed, true));
+    }
+    out
+}
+
+/// Whether long lines in code blocks wrap on this device (#898): kept by the app and handed
+/// to the page each frame under this id.
+pub fn code_wrap_id() -> egui::Id {
+    egui::Id::new("code-blocks-wrap")
+}
+
+pub fn code_wrap(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(code_wrap_id())).unwrap_or(false)
+}
+
+/// A primary press landed in `rect` this frame.
+fn pressed_on(ui: &Ui, rect: egui::Rect) -> bool {
+    ui.input(|i| i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|at| rect.contains(at)))
+}
+
+/// A small on/off switch, named and reporting its state to screen readers.
+fn code_switch(ui: &mut Ui, on: bool, label: &str, t: &Tokens) -> bool {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width().max(180.0), 24.0), egui::Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::CheckBox, true, on, label));
+    let painter = ui.painter();
+    painter.text(rect.left_center(), egui::Align2::LEFT_CENTER, label, FontId::proportional(13.0), t.text);
+    let track = egui::Rect::from_center_size(rect.right_center() - egui::vec2(18.0, 0.0), egui::vec2(32.0, 16.0));
+    painter.rect_filled(track, 8.0, if on { t.accent } else { crate::theme::mix(t.code_bg, t.text, 0.25) });
+    let knob = if on { track.right_center() - egui::vec2(8.0, 0.0) } else { track.left_center() + egui::vec2(8.0, 0.0) };
+    painter.circle_filled(knob, 6.0, egui::Color32::WHITE);
+    if resp.has_focus() {
+        painter.rect_stroke(track.expand(2.0), 10.0, ui.visuals().selection.stroke, egui::StrokeKind::Outside);
+    }
+    resp.clicked()
+}
+
+/// The row above a code block's code (issue #898): a chip with its language, which opens a
+/// picker, and a Copy button. The block being written in (pageedit.rs) draws the same row, so
+/// the block keeps its look when the caret arrives in it. On a right-to-left page the row reads
+/// from the right; the code itself always reads from the left.
+///
+/// `block` is the block's place on the page, which keeps the picker open when the caret moves
+/// in or out of the block. Returns what the picker changed, and whether the press was on the row's
+/// controls rather than the code.
+#[allow(clippy::too_many_arguments)]
+pub fn code_header(
+    ui: &mut Ui,
+    block: usize,
+    language: &str,
+    numbered: bool,
+    text: &str,
+    t: &Tokens,
+    zoom: f32,
+    rtl: bool,
+) -> (Option<CodeEdit>, bool) {
+    let copy_id = egui::Id::new(("code-copy", block));
+    let picker_id = egui::Id::new(("code-language-picker", block));
+    let mut edit = None;
+    let mut hit = false;
+    let row = if rtl { egui::Layout::right_to_left(egui::Align::Center) } else { egui::Layout::left_to_right(egui::Align::Center) };
+    let plain_text = crate::tl_id!("ui.plain_text");
+    // One row high: a horizontal layout given the rest of the block would centre its buttons
+    // in all of it.
+    let row_size = egui::vec2(ui.available_width(), ui.spacing().interact_size.y.max(18.0 * zoom));
+    ui.allocate_ui_with_layout(row_size, row, |ui| {
+        ui.set_width(ui.available_width());
+        // The chip: the language and a mark that says it opens a list.
+        let name = if language.is_empty() { plain_text.to_string() } else { language.to_string() };
+        let chip = egui::Button::new(RichText::new(format!("{name} \u{25be}")).size(12.0 * zoom).color(t.muted)).frame(false).small();
+        let chip = ui.add(chip);
+        let chip_name = crate::i18n::format_message_id("ui.change_language", &[("language", &name)]);
+        chip.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &chip_name));
+        // The block's own click area is laid over its contents once they are drawn, and takes
+        // the click; the press on the row's buttons is read from the pointer as well.
+        let chip_pressed = chip.clicked() || pressed_on(ui, chip.rect);
+        if chip_pressed {
+            hit = true;
+            let open = ui.data(|d| d.get_temp::<bool>(picker_id)).unwrap_or(false);
+            ui.data_mut(|d| {
+                d.insert_temp(picker_id, !open);
+                d.insert_temp(picker_id.with("filter"), String::new());
+                d.insert_temp(picker_id.with("fresh"), true);
+            });
         }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            // "Copied" for a moment after the click, then Copy again.
+        // Copy, at the row's other end.
+        let other_end = if rtl { egui::Layout::left_to_right(egui::Align::Center) } else { egui::Layout::right_to_left(egui::Align::Center) };
+        ui.with_layout(other_end, |ui| {
+            // "✓ Copied" for a moment after the click, then Copy again.
             let now = ui.input(|i| i.time);
-            let copied = ui.data(|d| d.get_temp::<f64>(id)).is_some_and(|at| now - at < 1.5);
-            let label = if copied { crate::tl_id!("ui.copied") } else { crate::tl_id!("ui.copy") };
-            let button = egui::Button::new(RichText::new(label).size(12.0 * zoom).color(t.muted)).frame(false).small();
-            // Named for what it copies, apart from the other Copy buttons, for screen readers.
+            let copied = ui.data(|d| d.get_temp::<f64>(copy_id)).is_some_and(|at| now - at < 2.0);
+            let (label, colour) =
+                if copied { (format!("\u{2713} {}", crate::tl_id!("ui.copied")), t.ok) } else { (crate::tl_id!("ui.copy").to_string(), t.muted) };
+            let button = egui::Button::new(RichText::new(&label).size(12.0 * zoom).color(colour)).frame(false).small();
             let resp = ui.add(button).on_hover_text(crate::tl_id!("ui.copy_the_code"));
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, crate::tl_id!("ui.copy_the_code")));
-            // The block's own click area is laid over its contents once they are drawn, and takes
-            // the click; the press on the button is read from the pointer as well.
-            let pressed = ui.input(|i| i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|at| resp.rect.contains(at)));
-            if resp.clicked() || pressed {
+            // Named for what it copies, apart from the other Copy buttons; once it has copied,
+            // its name says so, which screen readers read out.
+            let copy_name = if copied { label.clone() } else { crate::tl_id!("ui.copy_the_code").to_string() };
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &copy_name));
+            if resp.clicked() || pressed_on(ui, resp.rect) {
+                hit = true;
                 ui.ctx().copy_text(text.trim_end_matches('\n').to_string());
-                ui.data_mut(|d| d.insert_temp(id, now));
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(1600));
+                ui.data_mut(|d| d.insert_temp(copy_id, now));
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(2100));
+            }
+        });
+        if ui.data(|d| d.get_temp::<bool>(picker_id)).unwrap_or(false) {
+            edit = language_picker(ui, picker_id, &chip, language, numbered, t, rtl, chip_pressed);
+        }
+    });
+    // The row's divider, a hairline as faint as the card's edge.
+    let width = ui.available_width();
+    let (line, _) = ui.allocate_exact_size(egui::vec2(width, 5.0 * zoom), egui::Sense::hover());
+    ui.painter().hline(line.x_range(), line.center().y, egui::Stroke::new(1.0, crate::theme::mix(t.code_bg, t.text, 0.10)));
+    (edit, hit)
+}
+
+/// The list the language chip opens: a filter box, the languages, and switches for line numbers
+/// and wrapping. Closes on a choice, on Escape, or on a click outside it.
+#[allow(clippy::too_many_arguments)]
+fn language_picker(
+    ui: &mut Ui,
+    id: egui::Id,
+    chip: &egui::Response,
+    language: &str,
+    numbered: bool,
+    t: &Tokens,
+    rtl: bool,
+    just_toggled: bool,
+) -> Option<CodeEdit> {
+    let mut edit = None;
+    let mut close = false;
+    let width = 240.0;
+    let at = if rtl { chip.rect.right_bottom() - egui::vec2(width, -4.0) } else { chip.rect.left_bottom() + egui::vec2(0.0, 4.0) };
+    let mut filter = ui.data(|d| d.get_temp::<String>(id.with("filter"))).unwrap_or_default();
+    let fresh = ui.data(|d| d.get_temp::<bool>(id.with("fresh"))).unwrap_or(false);
+    let plain_text = crate::tl_id!("ui.plain_text");
+    let area = egui::Area::new(id.with("area")).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
+        egui::Frame::popup(ui.style()).show(ui, |ui| {
+            ui.set_width(width);
+            let find = crate::tl_id!("ui.find_a_language");
+            let box_resp = ui.add(egui::TextEdit::singleline(&mut filter).hint_text(find).desired_width(width));
+            box_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::TextInput, true, find));
+            if fresh {
+                box_resp.request_focus();
+                ui.data_mut(|d| d.insert_temp(id.with("fresh"), false));
+            }
+            let choices = code_language_choices(&filter, plain_text);
+            let entered = box_resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if entered && let Some((first, _)) = choices.first() {
+                edit = Some(CodeEdit::Language(first.clone()));
+            }
+            ui.add_space(4.0);
+            egui::ScrollArea::vertical().id_salt(id.with("list")).max_height(220.0).show(ui, |ui| {
+                ui.set_width(width);
+                for (choice, typed) in &choices {
+                    let shown = if choice.is_empty() {
+                        plain_text.to_string()
+                    } else if *typed {
+                        crate::i18n::format_message_id("ui.other_language", &[("name", choice)])
+                    } else {
+                        choice.clone()
+                    };
+                    let current = choice == language;
+                    let resp = ui.selectable_label(current, &shown);
+                    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::ListBoxOption, true, current, &shown));
+                    if current && fresh {
+                        resp.scroll_to_me(Some(egui::Align::Center));
+                    }
+                    if resp.clicked() {
+                        edit = Some(CodeEdit::Language(choice.clone()));
+                    }
+                }
+            });
+            ui.separator();
+            if code_switch(ui, numbered, crate::tl_id!("ui.line_numbers"), t) {
+                edit = Some(CodeEdit::Numbered(!numbered));
+            }
+            let wrap = code_wrap(ui.ctx());
+            if code_switch(ui, wrap, crate::tl_id!("ui.wrap_long_lines"), t) {
+                edit = Some(CodeEdit::Wrap(!wrap));
             }
         });
     });
+    if matches!(edit, Some(CodeEdit::Language(_))) || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        close = true;
+    }
+    let outside =
+        ui.input(|i| i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|p| !area.response.rect.contains(p) && !chip.rect.contains(p)));
+    if outside && !just_toggled {
+        close = true;
+    }
+    ui.data_mut(|d| {
+        d.insert_temp(id.with("filter"), filter);
+        if close {
+            d.insert_temp(id, false);
+        }
+    });
+    edit
 }
 
 /// A code block's code with the colours of its language (issue #898), in the page's monospace.
@@ -1023,6 +1244,10 @@ pub struct BlockResponse {
     pub(crate) words: Option<DrawnWords>,
     /// A to-do box the user ticked or cleared, and its new state.
     pub task_set: Option<bool>,
+    /// What a code block's header row changed (#898).
+    pub code_edit: Option<CodeEdit>,
+    /// The press was on a code block's header row (its chip or Copy), not on the code.
+    pub header_hit: bool,
 }
 
 /// Draws blocks into `ui`. `page_dir` is the page's folder, used to find attachments.
@@ -1195,6 +1420,8 @@ fn draw_block(
     let floor = take_line_floor(ui.ctx());
     let body = ui.style().visuals.text_color();
     let mut task_set = None;
+    let mut code_edit = None;
+    let mut header_hit = false;
     let mut words = None;
     // Keep the actual painted bounds for rich-object hit testing.  The block's
     // layout row may be as wide as the page even when an image is narrower.
@@ -1298,7 +1525,7 @@ fn draw_block(
                 crate::codeview::code_card(tokens).show(ui, |ui| {
                     ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                         ui.set_width(ui.available_width());
-                        code_header(ui, language, text, tokens, zoom);
+                        (code_edit, header_hit) = code_header(ui, i, language, numbered, text, tokens, zoom, page.is_some_and(Dir::is_rtl));
                         if numbered {
                             ui.horizontal_top(|ui| {
                                 let shown = text.trim_end_matches('\n');
@@ -1455,7 +1682,7 @@ fn draw_block(
             log::debug!("embedded object click: block={i} kind={kind} rect={:?} pointer={pointer:?}", response.rect);
         }
     }
-    BlockResponse { response, words, task_set }
+    BlockResponse { response, words, task_set, code_edit, header_hit }
 }
 
 pub(crate) fn object_kind(block: &Block) -> Option<&'static str> {

@@ -275,6 +275,12 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Copia el archivo e inserta una imagen por cada página impresa.
 @id	ui.copy	Copiar
 @id	ui.copy_the_code	Copiar el código
+@id	ui.change_language	Lenguaje: {language}, cambiar lenguaje
+@id	ui.find_a_language	Buscar un lenguaje
+@id	ui.other_language	Usar «{name}»
+@id	ui.plain_text	Texto sin formato
+@id	ui.line_numbers	Números de línea
+@id	ui.wrap_long_lines	Ajustar líneas largas
 @id	ui.copy_full_path	Copiar la ruta completa
 @id	ui.copy_link_to_page	Copiar enlace a la p?gina
 @id	ui.copy_the_selection	Copiar la selección

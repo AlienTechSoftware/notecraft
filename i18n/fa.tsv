@@ -275,6 +275,12 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	فایل را کپی کرده و برای هر صفحه چاپ‌شده یک تصویر درج می‌کند.
 @id	ui.copy	کپی
 @id	ui.copy_the_code	کپی کد
+@id	ui.change_language	زبان: {language}، تغییر زبان
+@id	ui.find_a_language	یافتن زبان
+@id	ui.other_language	استفاده از «{name}»
+@id	ui.plain_text	متن ساده
+@id	ui.line_numbers	شماره خطوط
+@id	ui.wrap_long_lines	شکستن خطوط بلند
 @id	ui.copy_full_path	کپی مسیر کامل
 @id	ui.copy_link_to_page	کپی لینک به صفحه
 @id	ui.copy_the_selection	کپی انتخاب

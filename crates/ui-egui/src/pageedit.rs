@@ -1522,6 +1522,8 @@ pub struct Changed {
     pub select_object: Option<(usize, String)>,
     /// A formatting gesture owned by the focused page text widget, for the controller.
     pub mark: Option<&'static str>,
+    /// Long lines in code blocks were set to wrap (true) or scroll, a setting of this device (#898).
+    pub code_wrap: Option<bool>,
 }
 
 /// Consume before TextEdit handles Command+B/I/U as cursor movement or text deletion.
@@ -2965,6 +2967,7 @@ pub fn show_blocks(
             };
             let mut at_start = false;
             let mut code_keyed = false;
+            let mut code_edit = None;
             let mut selection = None;
             let mut ticked = None;
             let mut input_caret = None;
@@ -3164,7 +3167,10 @@ pub fn show_blocks(
                             ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                                 ui.set_width(ui.available_width());
                                 if let Some(language) = &language {
-                                    crate::preview::code_header(ui, language, &c.text, t, zoom);
+                                    let rtl = page.is_some_and(notecraft_model::Dir::is_rtl);
+                                    if let (Some(edit), _) = crate::preview::code_header(ui, i, language, numbered, &c.text, t, zoom, rtl) {
+                                        code_edit = Some(edit);
+                                    }
                                 }
                                 let at = (i, c.text.clone(), c.selection);
                                 let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap: f32| {
@@ -3456,6 +3462,9 @@ pub fn show_blocks(
                     None => resp.scroll_to_me(Some(egui::Align::Center)),
                 }
             }
+            if let Some(edit) = code_edit {
+                action = Some(Action::CodeEdit(i, edit));
+            }
             if resp.changed() || code_keyed {
                 // What was typed goes into the block at once, so the page and the file
                 // follow the caret without waiting for it to leave the block.
@@ -3688,6 +3697,10 @@ pub fn show_blocks(
             }
             if let Some(done) = out.task_set {
                 action = Some(Action::SetTask(i, done));
+            } else if let Some(edit) = out.code_edit.clone() {
+                action = Some(Action::CodeEdit(i, edit));
+            } else if out.header_hit {
+                // The chip or Copy took the press; the caret stays where it was.
             } else if (resp.clicked() || resp.double_clicked()) && is_writable(&block) {
                 // A click on a link follows it; anywhere else it puts the caret there.
                 let link = (!contains_inline_image(&block))
@@ -4023,6 +4036,8 @@ enum Action {
     /// Ctrl+Enter in a code block (#898): out of it to the empty line after it, made if
     /// there is none.
     LineAfter(usize),
+    /// A change from a code block's header row: its language, its numbers, or wrapping (#898).
+    CodeEdit(usize, crate::preview::CodeEdit),
 }
 
 /// What a pasted clipboard string should become on the page.
@@ -4657,6 +4672,24 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
         Action::Leave => {
             *caret = None;
             changed.caret = true;
+        }
+        Action::CodeEdit(at, edit) => {
+            use notecraft_formats::markdown::{NUMBERED, code_lang};
+            match edit {
+                crate::preview::CodeEdit::Wrap(on) => changed.code_wrap = Some(on),
+                crate::preview::CodeEdit::Language(_) | crate::preview::CodeEdit::Numbered(_) => {
+                    if let Some(Block::Code { lang, .. }) = blocks.get_mut(at) {
+                        let (numbered, language) = code_lang(lang);
+                        let (numbered, language) = match edit {
+                            crate::preview::CodeEdit::Language(new) => (numbered, new),
+                            crate::preview::CodeEdit::Numbered(on) => (on, language.to_string()),
+                            crate::preview::CodeEdit::Wrap(_) => unreachable!(),
+                        };
+                        *lang = if numbered { format!("{NUMBERED}{language}") } else { language };
+                        changed.blocks = true;
+                    }
+                }
+            }
         }
         Action::LineAfter(at) => {
             let empty_next = matches!(blocks.get(at + 1), Some(Block::Paragraph(spans, _)) if spans.iter().all(|span| span.text.is_empty() && span.image.is_none()));

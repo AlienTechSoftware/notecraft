@@ -275,6 +275,12 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopierar filen och infogar en bild för varje utskriven sida.
 @id	ui.copy	Kopiera
 @id	ui.copy_the_code	Kopiera koden
+@id	ui.change_language	Språk: {language}, byt språk
+@id	ui.find_a_language	Hitta ett språk
+@id	ui.other_language	Använd ”{name}”
+@id	ui.plain_text	Oformaterad text
+@id	ui.line_numbers	Radnummer
+@id	ui.wrap_long_lines	Radbryt långa rader
 @id	ui.copy_full_path	Kopiera fullständig sökväg
 @id	ui.copy_link_to_page	Kopiera länk till sida
 @id	ui.copy_the_selection	Kopiera markeringen

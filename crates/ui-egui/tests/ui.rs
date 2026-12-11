@@ -14262,6 +14262,149 @@ fn down_from_the_last_line_of_code_at_the_end_makes_a_line_below() {
     assert_eq!(v.pointer("/page/blocks").and_then(Value::as_u64), Some(code as u64 + 2));
 }
 
+/// A page whose last block is the finished code block ```{fence}, and that page's file.
+fn page_with_code(label: &str, fence: &str, code: &str, dir: Option<notecraft_model::Dir>) -> (TempDir, Harness<'static, NoteCraftApp>, PathBuf) {
+    let (t, app, s) = sample_app(label);
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\n```{fence}\n{code}\n```\n")).expect("write");
+    if let Some(dir) = dir {
+        notecraft_store::page::set_direction(&s.md_page, Some(dir)).expect("page direction");
+    }
+    let mut app = app;
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    (t, h, file)
+}
+
+/// Waits for the page file to say `needle`, and fails with what it says if it never does.
+fn saved_with(h: &mut Harness<'_, NoteCraftApp>, file: &std::path::Path, needle: &str) {
+    let mut now = String::new();
+    for _ in 0..80 {
+        pump(h);
+        now = std::fs::read_to_string(file).unwrap_or_default();
+        if now.contains(needle) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    panic!("the page never said {needle:?}:\n{now}");
+}
+
+/// Issue #898: the language chip opens a picker; choosing a language rewrites the fence's
+/// language and keeps its numbers.
+#[test]
+fn the_language_chip_picks_a_language_and_keeps_the_numbers() {
+    let (_t, mut h, file) = page_with_code("ui-code-chip", "123|json", "{\"a\": 1}", None);
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Find a language").count(), 1, "the picker has a filter box");
+    ask(&mut h, "ui.text", json!({"text": "ya"})).expect("narrow the list");
+    settle(&mut h);
+    h.get_by_label("yaml").click();
+    settle(&mut h);
+    saved_with(&mut h, &file, "```123|yaml\n{\"a\": 1}\n```");
+    assert_eq!(h.query_all_by_label("Find a language").count(), 0, "the picker closed");
+    assert_eq!(h.query_all_by_label("Language: yaml, change language").count(), 1);
+}
+
+/// Issue #898: the filter box narrows the list; Enter takes the first match, or the typed name
+/// itself when nothing matches, since a fence can name any language.
+#[test]
+fn the_language_filter_takes_the_first_match_or_any_name() {
+    let (_t, mut h, file) = page_with_code("ui-code-filter", "json", "{}", None);
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "ya"})).expect("type");
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("toml").count(), 0, "what doesn't match is hidden");
+    ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+    settle(&mut h);
+    saved_with(&mut h, &file, "```yaml\n{}\n```");
+    h.get_by_label("Language: yaml, change language").click();
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "zig"})).expect("type");
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Use \u{201c}zig\u{201d}").count(), 1, "the typed name is offered");
+    ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+    settle(&mut h);
+    saved_with(&mut h, &file, "```zig\n{}\n```");
+}
+
+/// Issue #898: a block with no language shows a Plain text chip, so there is always one to
+/// click, and Plain text in the list takes the language off again.
+#[test]
+fn a_block_with_no_language_has_a_plain_text_chip() {
+    let (_t, mut h, file) = page_with_code("ui-code-plain", "", "just words", None);
+    h.get_by_label("Language: Plain text, change language").click();
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "js"})).expect("narrow the list");
+    settle(&mut h);
+    h.get_by_label("json").click();
+    settle(&mut h);
+    saved_with(&mut h, &file, "```json\njust words\n```");
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "plain"})).expect("narrow the list");
+    settle(&mut h);
+    h.get_by_label("Plain text").click();
+    settle(&mut h);
+    saved_with(&mut h, &file, "```\njust words\n```");
+}
+
+/// Issue #898: the picker's Line numbers switch turns the block's numbers on and off.
+#[test]
+fn the_line_numbers_switch_numbers_a_block() {
+    let (_t, mut h, file) = page_with_code("ui-code-number-switch", "json", "{}", None);
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    h.get_by_label("Line numbers").click();
+    settle(&mut h);
+    saved_with(&mut h, &file, "```123|json\n{}\n```");
+    assert_eq!(h.query_all_by_label("1 |").count(), 1, "the number is shown");
+}
+
+/// Issue #898: the chip works while the caret is in the block, and the caret stays there with
+/// what was typed.
+#[test]
+fn the_language_chip_works_while_writing_code() {
+    let (_t, mut h, code) = caret_in_code("ui-code-chip-edit", "json", "{}", 2);
+    ask(&mut h, "ui.text", json!({"text": " "})).expect("type");
+    settle(&mut h);
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "to"})).expect("narrow the list");
+    settle(&mut h);
+    h.get_by_label("toml").click();
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Language: toml, change language").count(), 1);
+    let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(v.pointer("/page/blocks").and_then(Value::as_u64), Some(code as u64 + 1), "no block was added or lost: {v}");
+    assert_eq!(caret_now(&mut h).1, "{} ", "what was typed is kept");
+}
+
+/// Issue #898: Copy reads "✓ Copied" for a moment after a click.
+#[test]
+fn copy_says_copied_with_a_tick() {
+    let (_t, mut h, _file) = page_with_code("ui-code-copied", "json", "{}", None);
+    h.get_by_label("Copy the code").click();
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("\u{2713} Copied").count(), 1, "the button says it copied");
+}
+
+/// Issue #898: the header follows the page's direction: on a right-to-left page the chip is on
+/// the right and Copy on the left, while the code still reads from the left.
+#[test]
+fn the_code_header_follows_a_right_to_left_page() {
+    for dir in [None, Some(notecraft_model::Dir::Rtl)] {
+        let (_t, h, _file) = page_with_code("ui-code-header-rtl", "json", "{}", dir);
+        let chip = h.get_by_label("Language: json, change language").rect();
+        let copy = h.get_by_label("Copy the code").rect();
+        assert_eq!(chip.center().x > copy.center().x, dir.is_some(), "{dir:?}: chip {chip:?}, copy {copy:?}");
+    }
+}
+
 /// Numbered code shows its line numbers on the page and, since #898, while it is being written
 /// in too, in the same place, so the code does not move sideways when the caret arrives. They
 /// follow the lines as they are typed.
@@ -14276,7 +14419,10 @@ fn numbered_code_shows_its_numbers_in_view_and_in_edit() {
     let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
     settle(&mut h);
     assert_eq!(h.query_all_by_label("1 |\n2 |\n3 |").count(), 1, "the numbers are drawn beside the code");
-    assert!(h.query_all_by_label("123|rust").count() == 0 && h.query_all_by_label("rust").count() >= 1, "the label is the language alone");
+    assert!(
+        h.query_all_by_label("123|rust").count() == 0 && h.query_all_by_label("Language: rust, change language").count() == 1,
+        "the chip names the language alone"
+    );
     let in_view = h.query_by_label("1 |\n2 |\n3 |").map(|n| n.rect()).expect("numbers");
     let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
     ask(&mut h, "ui.caret", json!({"block": blocks - 1, "at": "line one\nline two\nline three".len()})).expect("caret");
@@ -14782,7 +14928,8 @@ fn up_in_a_code_block_moves_a_line_and_stays_in_edit_mode() {
             pump(&mut h);
         }
     }
-    assert_eq!(h.query_all_by_label("1 |\n2 |\n3 |").count(), 0, "Up left the block: the view with numbers came back");
+    // Numbers show in both states since #898, so the caret is asked where it is.
+    assert_eq!(caret_now(&mut h).0, Some(blocks as u64 - 1), "Up left the block");
     let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
     assert!(file.contains("```123|rust\nline one\nline two\nline three\n```"), "the words are unchanged");
 }
