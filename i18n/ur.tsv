@@ -278,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	فائل کی کاپی کرتا ہے اور ہر پرنٹ شدہ صفحے کے لیے ایک تصویر درج کرتا ہے۔
 @id	ui.copy	کاپی
 @id	ui.copy_the_code	کوڈ کاپی کریں
+@id	ui.change_the_code_language	کوڈ کی زبان تبدیل کریں
 @id	ui.copy_full_path	مکمل راستہ کاپی کریں
 @id	ui.copy_link_to_page	صفحے کے لنک کو کاپی کریں
 @id	ui.copy_the_selection	منتخب شدہ حصہ کاپی کریں

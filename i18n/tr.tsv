@@ -278,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Dosyayı kopyalar ve yazdırılan her sayfa için bir resim ekler.
 @id	ui.copy	Kopyala
 @id	ui.copy_the_code	Kodu kopyala
+@id	ui.change_the_code_language	Kodun dilini değiştir
 @id	ui.copy_full_path	Tam yolu kopyala
 @id	ui.copy_link_to_page	Sayfa bağlantısını kopyala
 @id	ui.copy_the_selection	Seçimi kopyala

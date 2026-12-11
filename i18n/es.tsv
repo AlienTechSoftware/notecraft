@@ -278,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Copia el archivo e inserta una imagen por cada página impresa.
 @id	ui.copy	Copiar
 @id	ui.copy_the_code	Copiar el código
+@id	ui.change_the_code_language	Cambiar el lenguaje del código
 @id	ui.copy_full_path	Copiar la ruta completa
 @id	ui.copy_link_to_page	Copiar enlace a la p?gina
 @id	ui.copy_the_selection	Copiar la selección

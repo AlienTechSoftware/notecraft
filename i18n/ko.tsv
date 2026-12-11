@@ -278,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	파일을 복사하고 인쇄된 페이지마다 하나의 이미지를 삽입합니다.
 @id	ui.copy	복사
 @id	ui.copy_the_code	코드 복사
+@id	ui.change_the_code_language	코드 언어 변경
 @id	ui.copy_full_path	전체 경로 복사
 @id	ui.copy_link_to_page	페이지 링크 복사
 @id	ui.copy_the_selection	선택 항목 복사

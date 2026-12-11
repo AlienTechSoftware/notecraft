@@ -88,13 +88,57 @@ pub(crate) fn line_numbers(lines: usize) -> String {
     (1..=lines).map(|n| format!("{n} |")).collect::<Vec<_>>().join("\n")
 }
 
+/// The languages a code block's language menu offers (issue #898): the name written in the
+/// fence, and the name shown. The first, no name, is plain text.
+pub(crate) const CODE_LANGUAGES: [(&str, &str); 24] = [
+    ("", ""),
+    ("python", "Python"),
+    ("rust", "Rust"),
+    ("javascript", "JavaScript"),
+    ("typescript", "TypeScript"),
+    ("c", "C"),
+    ("cpp", "C++"),
+    ("csharp", "C#"),
+    ("java", "Java"),
+    ("go", "Go"),
+    ("kotlin", "Kotlin"),
+    ("swift", "Swift"),
+    ("php", "PHP"),
+    ("ruby", "Ruby"),
+    ("bash", "Shell"),
+    ("sql", "SQL"),
+    ("lua", "Lua"),
+    ("html", "HTML"),
+    ("xml", "XML"),
+    ("json", "JSON"),
+    ("toml", "TOML"),
+    ("yaml", "YAML"),
+    ("markdown", "Markdown"),
+    ("mermaid", "Mermaid"),
+];
+
 /// The row above a code block's code (issue #898): its language and a Copy button. The block
 /// being written in (pageedit.rs) draws the same row, so the block keeps its look when the caret
-/// arrives in it.
-pub fn code_header(ui: &mut Ui, language: &str, text: &str, t: &Tokens, zoom: f32) {
+/// arrives in it; there, with `choose` set, the language is a menu, and the language chosen from
+/// it is returned, `""` for plain text.
+pub fn code_header(ui: &mut Ui, language: &str, text: &str, t: &Tokens, zoom: f32, choose: bool) -> Option<String> {
     let id = ui.id().with(("code-copy", text.len(), language));
+    let mut chosen = None;
     ui.horizontal(|ui| {
-        if !language.is_empty() {
+        if choose {
+            let shown = if language.is_empty() { crate::tl_id!("ui.plain_text").to_string() } else { language.to_string() };
+            let menu = ui.menu_button(RichText::new(shown).size(12.0 * zoom).color(t.muted), |ui| {
+                for (fence, name) in CODE_LANGUAGES {
+                    let name = if fence.is_empty() { crate::tl_id!("ui.plain_text").to_string() } else { name.to_string() };
+                    if ui.selectable_label(fence.eq_ignore_ascii_case(language), name).clicked() {
+                        chosen = Some(fence.to_string());
+                        ui.close();
+                    }
+                }
+            });
+            let tip = crate::tl_id!("ui.change_the_code_language");
+            menu.response.on_hover_text(tip).widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tip));
+        } else if !language.is_empty() {
             ui.label(RichText::new(language).size(12.0 * zoom).color(t.muted));
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -116,6 +160,7 @@ pub fn code_header(ui: &mut Ui, language: &str, text: &str, t: &Tokens, zoom: f3
             }
         });
     });
+    chosen
 }
 
 /// A code block's code with the colours of its language (issue #898), in the page's monospace.
@@ -1271,7 +1316,7 @@ fn draw_block(
                 let (numbered, language) = notecraft_formats::markdown::code_lang(lang);
                 egui::Frame::new().fill(tokens.code_bg).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    code_header(ui, language, text, tokens, zoom);
+                    code_header(ui, language, text, tokens, zoom, false);
                     if numbered {
                         // Numbers are for reading: the block being written in shows none (pageedit.rs).
                         let lines = text.trim_end_matches('\n').split('\n').count();

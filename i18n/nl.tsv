@@ -278,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopieert het bestand en voegt één afbeelding in voor elke afgedrukte pagina.
 @id	ui.copy	Kopiëren
 @id	ui.copy_the_code	Code kopiëren
+@id	ui.change_the_code_language	Taal van de code wijzigen
 @id	ui.copy_full_path	Volledig pad kopiëren
 @id	ui.copy_link_to_page	Koppeling naar pagina kopiëren
 @id	ui.copy_the_selection	Selectie kopiëren

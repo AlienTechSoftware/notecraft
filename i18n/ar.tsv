@@ -278,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	ينسخ الملف ويضع صورة واحدة لكل صفحة مطبوعة.
 @id	ui.copy	نسخ
 @id	ui.copy_the_code	نسخ الشيفرة
+@id	ui.change_the_code_language	تغيير لغة الشيفرة
 @id	ui.copy_full_path	نسخ المسار الكامل
 @id	ui.copy_link_to_page	نسخ الرابط إلى الصفحة
 @id	ui.copy_the_selection	نسخ التحديد

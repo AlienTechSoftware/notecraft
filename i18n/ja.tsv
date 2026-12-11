@@ -278,6 +278,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	ファイルをコピーし、印刷ページごとに画像を1つ挿入します。
 @id	ui.copy	コピー
 @id	ui.copy_the_code	コードをコピー
+@id	ui.change_the_code_language	コードの言語を変更
 @id	ui.copy_full_path	フルパスをコピー
 @id	ui.copy_link_to_page	ページのリンクをコピー
 @id	ui.copy_the_selection	選択範囲をコピー

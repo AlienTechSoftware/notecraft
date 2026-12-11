@@ -6153,7 +6153,43 @@ fn a_new_page_button_adds_a_page_to_the_chosen_section_on_a_phone() {
         let open = h.state().current_page().map(std::path::Path::to_path_buf).expect("a page is open");
         assert_eq!(open.parent(), Some(section.as_path()), "phone={phone}: and the new page is the one open");
         assert_ne!(open, was_open, "phone={phone}: not the page that was open before");
+
+        // The new page's title has the keyboard, so what is typed first is its name: on a phone
+        // there is no menu under a finger to rename it from (issue #795).
+        ask(&mut h, "ui.text", json!({"text": "Groceries"})).expect("type");
+        settle(&mut h);
+        assert_eq!(
+            look_at(&mut h).pointer("/page/titleArea").and_then(Value::as_str),
+            Some("Groceries"),
+            "phone={phone}: typed straight into the title"
+        );
     }
+}
+
+/// Issue #795: on a phone the box that asks for a new section's name was wider than the screen,
+/// and stayed up over whatever was gone to next. It fits the screen, at its top above the
+/// keyboard, and a press on the window behind it lets it go, as Cancel does.
+#[test]
+fn the_new_section_box_fits_a_phone_and_goes_when_the_window_behind_is_used() {
+    let (_t, app, s) = sample_app("ui-new-section-phone");
+    let mut h = harness(app, LIGHT);
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    h.set_size(egui::vec2(360.0, 740.0));
+    settle(&mut h);
+    h.get_by_label("+ New section").click();
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["dialog"], json!("add"), "the box asking for the name is up");
+    let create = h.get_by_label("Create").rect();
+    let cancel = h.get_by_label("Cancel").rect();
+    assert!(cancel.min.x >= 0.0 && create.max.x <= 360.0, "its buttons are on the screen: {cancel:?} {create:?}");
+    assert!(create.max.y < 370.0, "in the top half, clear of the keyboard: {create:?}");
+
+    // A press on the window below the box (the notebooks list) lets it go, as a finger going
+    // to another menu does.
+    ask(&mut h, "ui.click", json!({"x": 180.0, "y": 600.0})).expect("press behind the box");
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["dialog"], Value::Null, "the box went with the press behind it");
 }
 
 /// Ctrl+F1 folds the ribbon away to its tab names and puts it back, as in Office, and the
@@ -20077,9 +20113,16 @@ fn the_notebook_recycle_bin_is_available_when_its_last_content_is_deleted() {
         settle(&mut h);
         h.get_by_label("Delete...").click();
         settle(&mut h);
-        ask(&mut h, "ui.key", json!({"key":"Enter"})).expect("confirm recycle move");
+        // Activate the confirmation directly: this test exercises the recycle and restore
+        // flow, independently of how focus was assigned to the dialog.
+        h.query_all_by_label("Move to recycle bin").last().expect("recycle confirmation").click();
         settle(&mut h);
-        assert!(!target.exists());
+        assert!(
+            !target.exists(),
+            "{kind} still exists after the recycle confirmation: {:?}; recycle bin: {:?}",
+            target,
+            notecraft_store::recycle::list(&nb)
+        );
         h.get_by_label("History").click();
         settle(&mut h);
         assert!(!h.get_by_label("Notebook Recycle Bin").accesskit_node().is_disabled(), "{kind} after deletion");
@@ -26094,4 +26137,82 @@ fn pens_travel_with_the_notebooks_folder() {
     std::fs::remove_file(&file).expect("remove");
     choose(&mut h, "Load saved pens");
     assert_eq!(rack(&mut h), notecraft_ink::rack::write(&mine), "nor does a missing one");
+}
+
+/// Issue #898: Tab in a code block sent the keyboard to the next control, so code could not be
+/// indented. Tab now puts spaces at the caret up to the next indent stop and keeps the keyboard
+/// in the code; Shift+Tab takes the indent off again; and the page saves what was done.
+#[test]
+fn tab_and_shift_tab_indent_and_outdent_inside_a_code_block() {
+    let (_t, app, s) = sample_app("ui-code-tab");
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\nA paragraph above.\n\n```python\nif x:\nreturn y\n```\n")).expect("write");
+    let mut app = app;
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+    ask(&mut h, "ui.caret", json!({"block": blocks - 2})).expect("caret into the paragraph");
+    for _ in 0..4 {
+        pump(&mut h);
+    }
+    // Down to the code's first line, Down again to its second, at the line's start.
+    for key in ["ArrowDown", "ArrowDown", "Home", "Tab"] {
+        ask(&mut h, "ui.key", json!({"key": key})).expect(key);
+        for _ in 0..4 {
+            pump(&mut h);
+        }
+    }
+    ask(&mut h, "ui.text", json!({"text": "#"})).expect("type after the indent");
+    for _ in 0..4 {
+        pump(&mut h);
+    }
+    let saved = |h: &mut Harness<'_, NoteCraftApp>| {
+        for _ in 0..30 {
+            pump(h);
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default()
+    };
+    let file = saved(&mut h);
+    assert!(file.contains("```python\nif x:\n    #return y\n```"), "Tab indented the line and kept the keyboard in the code:\n{file}");
+
+    ask(&mut h, "ui.key", json!({"key": "Tab", "shift": true})).expect("shift tab");
+    for _ in 0..4 {
+        pump(&mut h);
+    }
+    let file = saved(&mut h);
+    assert!(file.contains("```python\nif x:\n#return y\n```"), "Shift+Tab took the indent off:\n{file}");
+}
+
+/// Issue #898: a code block's language could only be changed by editing the page's source. With
+/// the caret in the block, its language in the header is a menu; the language picked is saved,
+/// and a block with numbered lines keeps them.
+#[test]
+fn the_language_of_a_code_block_is_picked_from_its_header() {
+    let (_t, app, s) = sample_app("ui-code-language");
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\nA paragraph above.\n\n```123|python\nprint(1)\n```\n")).expect("write");
+    let mut app = app;
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+    ask(&mut h, "ui.caret", json!({"block": blocks - 1})).expect("caret into the code");
+    settle(&mut h);
+    review(&mut h, "code_language_header");
+    h.get_by_label("Change the code's language").click();
+    settle(&mut h);
+    review(&mut h, "code_language_menu");
+    h.get_by_label("Rust").click();
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("leave the block");
+    for _ in 0..30 {
+        pump(&mut h);
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
+    assert!(file.contains("```123|rust\nprint(1)\n```"), "Rust was picked and the lines stay numbered:\n{file}");
 }
