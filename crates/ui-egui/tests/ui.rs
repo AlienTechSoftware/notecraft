@@ -17544,6 +17544,50 @@ fn file_info_opens_a_notebook_by_its_named_action_and_options_group_settings() {
     }
 }
 
+/// The File tab redesign: File > Info shows each notebook as a card with its cover, its name and
+/// where it is kept. Open is the card's own action and Open folder a link beside it, so the two
+/// do not look alike. Backups is a card too, its two buttons beside its description.
+#[test]
+fn file_info_shows_each_notebook_and_backups_as_a_card() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::NodeT as _;
+    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+        let (_t, mut app, _s) = sample_app("ui-file-info-cards");
+        app.open_backstage_page("Info");
+        let mut h = sized_harness(app, theme, size);
+        settle(&mut h);
+        review(&mut h, &format!("file_info_cards_{}_{}", theme.id(), size.x));
+        let at = |h: &Harness<'_, NoteCraftApp>, role: Role, name: &str| h.get_by_role_and_label(role, name).rect();
+        let (archive, mine) = (at(&h, Role::Label, "Archive"), at(&h, Role::Label, "My Notebook"));
+        let (first, second, first_open, second_open) = if archive.top() < mine.top() {
+            (archive, mine, at(&h, Role::Button, "Open Archive"), at(&h, Role::Button, "Open My Notebook"))
+        } else {
+            (mine, archive, at(&h, Role::Button, "Open My Notebook"), at(&h, Role::Button, "Open Archive"))
+        };
+        assert!(first.bottom() < first_open.top() && first_open.bottom() < second.top(), "each notebook's Open is in its own card");
+        assert!(second.bottom() < second_open.top(), "under its name");
+        assert_eq!(h.query_all_by_label("Local notebook").count(), 2, "each card says where its notebook is kept");
+        let folders: Vec<_> = h.query_all_by_label("Open folder").collect();
+        assert_eq!(folders.len(), 2, "each card has Open folder");
+        for folder in &folders {
+            assert_eq!(folder.accesskit_node().role(), Role::Link, "Open folder is a link, not a second button like Open");
+        }
+        let first_folder = folders.iter().map(|f| f.rect()).find(|r| r.top() < second.top()).expect("the first card's Open folder");
+        assert!(first_folder.left() > first_open.right() && (first_folder.center().y - first_open.center().y).abs() < 8.0, "beside Open");
+
+        // Backups: a card titled Backups, its description on the leading side, its buttons beside it.
+        let heading = at(&h, Role::Label, "Backups");
+        let about = at(&h, Role::Label, "Keep dated copies of your notebooks in a folder you choose, and copy back pages or sections from them.");
+        let (now, open) = (at(&h, Role::Button, "Back Up Now"), at(&h, Role::Button, "Open Backups"));
+        assert!(heading.bottom() <= about.top() + 1.0 && second_open.bottom() < heading.top(), "Backups comes after the notebooks");
+        assert!((now.center().y - open.center().y).abs() < 4.0 && now.right() <= open.left(), "Back Up Now, then Open Backups, on one line");
+        assert!(about.right() < now.left() && now.top() < about.bottom(), "the buttons are beside the description");
+        h.get_by_label("Open Backups").click();
+        settle(&mut h);
+        assert!(h.query_by_label("Back to Info").is_some(), "Open Backups still opens the Backups page");
+    }
+}
+
 /// Issue #369: the tab row has a button listing every section, groups included, so a tab that
 /// has scrolled out of sight is one click away.
 #[test]

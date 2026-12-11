@@ -566,11 +566,12 @@ fn info_page(
         ui.label(egui::RichText::new(crate::tl_id!("ui.there_are_no_notebooks_yet_new_starts_one")).color(t.muted));
     }
     for n in notebooks {
+        // The File tab redesign: each notebook is a card, with its cover, its name and where it
+        // is kept. Open is the card's action, outlined; Open folder is a link beside it.
         ui.push_id(&n.path, |ui| {
-            egui::Frame::new().stroke(egui::Stroke::new(1.0, t.faint)).corner_radius(6.0).inner_margin(10.0).show(ui, |ui| {
-                ui.set_width(ui.available_width());
+            settings_ui::plain_card(ui, t, |ui| {
                 ui.horizontal_top(|ui| {
-                    let (rect, _) = ui.allocate_exact_size(vec2(32.0, 38.0), Sense::hover());
+                    let (rect, _) = ui.allocate_exact_size(vec2(28.0, 34.0), Sense::hover());
                     let painter = ui.painter_at(rect);
                     let color = n
                         .info
@@ -580,27 +581,37 @@ fn info_page(
                             egui::Color32::from_rgb(r, g, b)
                         })
                         .unwrap_or(t.notebook);
-                    icons::paint(&painter, rect.shrink(3.0), Icon::Notebook, color);
+                    icons::paint(&painter, rect, Icon::Notebook, color);
+                    ui.add_space(8.0);
                     ui.vertical(|ui| {
                         let path = show_path(&n.path);
-                        ui.label(egui::RichText::new(&n.info.title).size(17.0).strong().color(t.strong));
-                        ui.add(egui::Label::new(egui::RichText::new(&path).size(11.5).monospace().color(t.muted)).truncate()).on_hover_text(&path);
+                        ui.add(egui::Label::new(egui::RichText::new(&n.info.title).size(16.0).color(t.strong)).wrap());
                         let kept = match notecraft_store::cloud::containing(cloud, &n.path) {
                             Some(c) => crate::i18n::format_message_id("ui.stored_in_name", &[("name", &cloud_name(c))]),
                             None => crate::tl_id!("ui.local_notebook").to_string(),
                         };
-                        ui.label(egui::RichText::new(kept).size(11.5).color(t.muted));
-                        ui.add_space(4.0);
+                        // The path, cut short when it is long, then where it is kept, on one line.
+                        ui.horizontal(|ui| {
+                            let kept_width = ui.painter().layout_no_wrap(kept.clone(), egui::FontId::proportional(12.0), t.muted).size().x;
+                            let room = (ui.available_width() - kept_width - 12.0).max(40.0);
+                            ui.allocate_ui(vec2(room, 18.0), |ui| {
+                                ui.add(egui::Label::new(egui::RichText::new(&path).size(12.0).color(t.muted)).truncate()).on_hover_text(&path);
+                            });
+                            ui.add_space(4.0);
+                            ui.label(egui::RichText::new(kept).size(12.0).color(t.muted));
+                        });
+                        ui.add_space(8.0);
                         ui.horizontal_wrapped(|ui| {
                             let action = crate::i18n::format_message_id("ui.open_name", &[("name", &n.info.title)]);
-                            let open = ui.add(egui::Button::new(&action).wrap()).on_hover_text(&path);
+                            let open = ui.add(settings_ui::secondary(&action, t).wrap()).on_hover_text(&path);
                             if notebooks.iter().any(|other| other.path != n.path && other.info.title == n.info.title) {
                                 open.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, format!("{action}, {path}")));
                             }
-                            if open.clicked() {
+                            if open.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                                 acts.push(Act::Open(n.path.clone()));
                             }
-                            if !cfg!(target_arch = "wasm32") && ui.button(crate::tl_id!("ui.open_folder")).on_hover_text(&path).clicked() {
+                            ui.add_space(12.0);
+                            if !cfg!(target_arch = "wasm32") && ui.link(crate::tl_id!("ui.open_folder")).on_hover_text(&path).clicked() {
                                 acts.push(Act::OpenFolder(n.path.clone()));
                             }
                         });
@@ -608,36 +619,30 @@ fn info_page(
                 });
             });
         });
-        ui.add_space(8.0);
     }
     if !cfg!(target_arch = "wasm32") {
         backups_block(ui, !notebooks.is_empty(), t, acts);
     }
-    ui.add_space(6.0);
-    ui.separator();
     let location = crate::i18n::format_message_id("ui.notebooks_folder_current", &[("folder", folder)]);
-    ui.label(egui::RichText::new(location).size(11.5).color(t.muted));
-    ui.label(egui::RichText::new(crate::tl_id!("ui.cloud_notebooks_info")).size(11.5).color(t.muted));
+    ui.label(egui::RichText::new(location).size(12.0).color(t.muted));
+    ui.label(egui::RichText::new(crate::tl_id!("ui.cloud_notebooks_info")).size(12.0).color(t.muted));
 }
 
 /// File > Info's Backups (issue #552): Back Up Now, and Open Backups to see and restore them.
 /// Open Backups is there with no notebook open too: a backup can bring a lost one back.
 fn backups_block(ui: &mut Ui, has_notebooks: bool, t: &Tokens, acts: &mut Vec<Act>) {
-    egui::Frame::new().stroke(egui::Stroke::new(1.0, t.faint)).corner_radius(6.0).inner_margin(10.0).show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(crate::tl_id!("ui.backups")).size(15.0).strong().color(t.strong));
-        ui.label(egui::RichText::new(crate::tl_id!("ui.backups_info_explainer")).size(11.5).color(t.muted));
-        ui.add_space(4.0);
-        ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(has_notebooks && !crate::backups::running(), egui::Button::new(crate::tl_id!("ui.back_up_now"))).clicked() {
-                acts.push(Act::BackUpNow);
-            }
-            if ui.button(crate::tl_id!("ui.open_backups")).clicked() {
+    settings_ui::card(ui, crate::tl_id!("ui.backups"), t, |rows| {
+        rows.row(None, Some(crate::tl_id!("ui.backups_info_explainer")), |ui| {
+            // Laid out from the trailing edge, so the last one added is the first read.
+            if settings_ui::secondary_button(ui, crate::tl_id!("ui.open_backups"), t).clicked() {
                 acts.push(Act::Page("Backups"));
+            }
+            let now = settings_ui::secondary(crate::tl_id!("ui.back_up_now"), t);
+            if ui.add_enabled(has_notebooks && !crate::backups::running(), now).clicked() {
+                acts.push(Act::BackUpNow);
             }
         });
     });
-    ui.add_space(8.0);
 }
 
 fn new_page(

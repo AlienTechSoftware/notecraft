@@ -56,6 +56,22 @@ pub fn card<R>(ui: &mut Ui, title: &str, t: &Tokens, body: impl FnOnce(&mut Rows
     out
 }
 
+/// A card with no title, drawn like `card`: a notebook in a list, or a page's one main action.
+pub fn plain_card<R>(ui: &mut Ui, t: &Tokens, body: impl FnOnce(&mut Ui) -> R) -> R {
+    let out = egui::Frame::new()
+        .fill(t.editor)
+        .stroke(egui::Stroke::new(1.0, t.container_border))
+        .corner_radius(8.0)
+        .inner_margin(egui::Margin::symmetric(PAD_X as i8, PAD_Y as i8))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            body(ui)
+        })
+        .inner;
+    ui.add_space(12.0);
+    out
+}
+
 /// The rows of one card, each with a line between it and the one before.
 pub struct Rows<'a> {
     pub ui: &'a mut Ui,
@@ -324,10 +340,37 @@ mod tests {
                 let ratio = crate::theme::contrast(fg, bg);
                 assert!(ratio >= 4.5, "{theme:?}: {what} is {ratio:.2}:1");
             }
+            // A link inside a card, such as Info's Open folder, is read on the card's colour.
+            let link = crate::theme::contrast(t.link, t.editor);
+            assert!(link >= 4.5, "{theme:?}: a link in a card is {link:.2}:1");
             // The edge of a field or a select against its card (3:1, WCAG 1.4.11).
             let edge = crate::theme::contrast(t.muted, t.editor);
             assert!(edge >= 3.0, "{theme:?}: a field's outline is {edge:.2}:1");
         }
+    }
+
+    /// A card with no title is drawn as a titled one is: filled with the editor's colour and
+    /// outlined in the border colour, inside the width it is given.
+    #[test]
+    fn a_plain_card_is_filled_and_outlined_like_a_titled_one() {
+        let t = crate::theme::Theme::DEFAULT.tokens();
+        let ctx = egui::Context::default();
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| {
+            ui.set_width(500.0);
+            plain_card(ui, &t, |ui| ui.label("Archive"));
+        });
+        out.textures_delta.clear();
+        let frame = out
+            .shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.fill == t.editor => Some(r.clone()),
+                _ => None,
+            })
+            .expect("the card is filled with the editor's colour");
+        assert_eq!(frame.stroke.color, t.container_border);
+        assert!(frame.rect.width() <= 500.5 && frame.rect.width() > 400.0, "it takes the width it is given: {:?}", frame.rect);
     }
 
     #[test]
