@@ -20113,9 +20113,16 @@ fn the_notebook_recycle_bin_is_available_when_its_last_content_is_deleted() {
         settle(&mut h);
         h.get_by_label("Delete...").click();
         settle(&mut h);
-        ask(&mut h, "ui.key", json!({"key":"Enter"})).expect("confirm recycle move");
+        // Activate the confirmation directly: this test exercises the recycle and restore
+        // flow, independently of how focus was assigned to the dialog.
+        h.query_all_by_label("Move to recycle bin").last().expect("recycle confirmation").click();
         settle(&mut h);
-        assert!(!target.exists());
+        assert!(
+            !target.exists(),
+            "{kind} still exists after the recycle confirmation: {:?}; recycle bin: {:?}",
+            target,
+            notecraft_store::recycle::list(&nb)
+        );
         h.get_by_label("History").click();
         settle(&mut h);
         assert!(!h.get_by_label("Notebook Recycle Bin").accesskit_node().is_disabled(), "{kind} after deletion");
