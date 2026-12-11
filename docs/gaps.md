@@ -211,8 +211,9 @@ browser build has not been tried on a physical phone.
 - **Most of the interface's translations are unreviewed.** Every interface language has a row
   for every string in `i18n/en.tsv`, the English source, so none falls back to English. The rows
   that filled the gaps on 2026-12-10 (about 1,470 per language for most), the complete Brazilian
-  Portuguese catalog, the complete Hungarian catalog (issue #869) and the complete Ukrainian
-  catalog were translated by an AI model and no fluent reader has checked them;
+  Portuguese catalog, the complete Hungarian catalog (issue #869), the complete Italian catalog
+  and the complete Ukrainian catalog were translated by an AI model and no fluent reader has
+  checked them;
   `SKILLS/nc-uiux-i18n` says what a review covers. Arabic, Hebrew, Persian and Urdu text still
   runs in a window that is not mirrored right to left.
 - **No icons of the user's own** on a notebook or section. Colours are there (nine of them,

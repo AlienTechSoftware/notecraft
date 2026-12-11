@@ -9,8 +9,8 @@ use std::fs;
 use std::path::Path;
 
 /// The interface languages and the two pseudo-locales (`en-XA`, `ar-XB`).
-const LANGUAGES: [&str; 19] =
-    ["ar", "ar-XB", "de", "en", "en-XA", "es", "fa", "fr", "he", "hi", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "ur", "zh"];
+const LANGUAGES: [&str; 20] =
+    ["ar", "ar-XB", "de", "en", "en-XA", "es", "fa", "fr", "he", "hi", "it", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "ur", "zh"];
 
 /// The catalog keys a template pane needs: one per category and one per built-in template.
 fn required_keys() -> Vec<String> {
