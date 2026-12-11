@@ -2112,6 +2112,94 @@ fn finished_colour(ui: &Ui, blocks: &[Block], i: usize, t: &Tokens) -> egui::Col
 
 /// The room a finished block leaves below its words (preview.rs), left below the block being
 /// written in too, so the lines under it do not move when the caret arrives (issue #846).
+/// How many spaces one step of indent is in a code block of this fence language (#898): two in
+/// YAML, JSON and Markdown, where two is the custom, and four elsewhere.
+pub fn code_indent_unit(lang: &str) -> usize {
+    match notecraft_formats::markdown::code_lang(lang).1.trim().to_ascii_lowercase().as_str() {
+        "yaml" | "yml" | "json" | "jsonc" | "json5" | "md" | "markdown" => 2,
+        _ => 4,
+    }
+}
+
+/// Tab and Shift+Tab in a code block (#898): every line the selection touches (the caret's line
+/// when nothing is selected) gets one more step of `unit` spaces at its start, or, outdenting,
+/// loses up to one step of spaces or a tab. A selection that ends at the very start of a line
+/// leaves that line alone. Returns the text and the selection's ends (characters, in the order
+/// given), moved with their words.
+pub fn indent_code_lines(text: &str, sel: (usize, usize), unit: usize, outdent: bool) -> (String, (usize, usize)) {
+    let chars: Vec<char> = text.chars().collect();
+    let (lo, mut hi) = (sel.0.min(sel.1).min(chars.len()), sel.0.max(sel.1).min(chars.len()));
+    if hi > lo && chars[hi - 1] == '\n' {
+        hi -= 1;
+    }
+    // The start of each line the selection touches.
+    let line_start = |at: usize| chars[..at].iter().rposition(|c| *c == '\n').map_or(0, |n| n + 1);
+    let mut starts = vec![line_start(lo)];
+    for (k, c) in chars.iter().enumerate().take(hi).skip(lo) {
+        if *c == '\n' {
+            starts.push(k + 1);
+        }
+    }
+    // What each line gains (positive) or loses at its start.
+    let mut out = String::with_capacity(text.len() + starts.len() * unit);
+    let mut shifts: Vec<(usize, isize, usize)> = Vec::new();
+    let mut next = 0;
+    for (k, c) in chars.iter().enumerate() {
+        if next < starts.len() && starts[next] == k {
+            next += 1;
+            if outdent {
+                let gone = if chars.get(k) == Some(&'\t') { 1 } else { chars[k..].iter().take(unit).take_while(|c| **c == ' ').count() };
+                shifts.push((k, -(gone as isize), gone));
+            } else {
+                out.extend(std::iter::repeat_n(' ', unit));
+                shifts.push((k, unit as isize, 0));
+            }
+        }
+        let removed = shifts.last().is_some_and(|(at, _, gone)| k >= *at && k < at + gone);
+        if !removed {
+            out.push(*c);
+        }
+    }
+    if next < starts.len() && starts[next] == chars.len() && !outdent {
+        out.extend(std::iter::repeat_n(' ', unit));
+        shifts.push((chars.len(), unit as isize, 0));
+    }
+    let moved = |at: usize| {
+        let mut to = at as isize;
+        for (start, by, gone) in &shifts {
+            if *by > 0 && at >= *start {
+                to += by;
+            } else if *by < 0 && at > *start {
+                to -= (at - start).min(*gone) as isize;
+            }
+        }
+        to.max(0) as usize
+    };
+    (out, (moved(sel.0.min(chars.len())), moved(sel.1.min(chars.len()))))
+}
+
+/// Enter in a code block (#898): what is selected goes, and the new line starts with the indent
+/// of the line the caret was on, one step deeper after an opening bracket (or a key that opens
+/// a map in YAML). Returns the text and where the caret goes, in characters.
+pub fn code_newline(text: &str, sel: (usize, usize), lang: &str) -> (String, usize) {
+    let chars: Vec<char> = text.chars().collect();
+    let (lo, hi) = (sel.0.min(sel.1).min(chars.len()), sel.0.max(sel.1).min(chars.len()));
+    let start = chars[..lo].iter().rposition(|c| *c == '\n').map_or(0, |n| n + 1);
+    let line: String = chars[start..lo].iter().collect();
+    let mut indent: String = line.chars().take_while(|c| *c == ' ' || *c == '\t').collect();
+    let before = line.trim_end();
+    let yaml = matches!(notecraft_formats::markdown::code_lang(lang).1.trim().to_ascii_lowercase().as_str(), "yaml" | "yml");
+    if before.ends_with(['{', '[', '(']) || (yaml && before.ends_with(':')) {
+        indent.extend(std::iter::repeat_n(' ', code_indent_unit(lang)));
+    }
+    let mut out: String = chars[..lo].iter().collect();
+    out.push('\n');
+    out.push_str(&indent);
+    let at = out.chars().count();
+    out.extend(&chars[hi..]);
+    (out, at)
+}
+
 fn room_below(ui: &mut Ui, block: &Block, zoom: f32) {
     if matches!(block, Block::Paragraph(..) | Block::Quote(..) | Block::Code { .. } | Block::MathBlock(..)) {
         ui.add_space(4.0 * zoom);
@@ -2876,6 +2964,7 @@ pub fn show_blocks(
                 ui.fonts_mut(|f| f.layout_job(job))
             };
             let mut at_start = false;
+            let mut code_keyed = false;
             let mut selection = None;
             let mut ticked = None;
             let mut input_caret = None;
@@ -3018,6 +3107,42 @@ pub fn show_blocks(
                     // A deletion that moves the caret to zero is not a block join.
                     at_start = pre_key.is_some_and(|r| r.primary.index.0 == 0 && r.secondary.index.0 == 0);
                     ui.data_mut(|d| d.insert_temp(pre_key_caret_id(), (id, pre_key.map_or(0, |r| r.primary.index.0))));
+                    // Keys a code block keeps for itself (#898): Tab and Shift+Tab indent its lines,
+                    // Enter starts a line at the same indent, and Ctrl+Enter leaves it for the line after.
+                    if let Block::Code { lang, .. } = &block
+                        && ui.memory(|m| m.has_focus(id))
+                    {
+                        let (tab, outdent, enter, out_below) = ui.input_mut(|input| {
+                            let outdent = input.consume_key(egui::Modifiers::SHIFT, Key::Tab);
+                            let tab = outdent || input.consume_key(egui::Modifiers::NONE, Key::Tab);
+                            let out_below = input.consume_key(egui::Modifiers::COMMAND, Key::Enter);
+                            let enter = !out_below && input.consume_key(egui::Modifiers::NONE, Key::Enter);
+                            (tab, outdent, enter, out_below)
+                        });
+                        let mut state = egui::TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
+                        let sel = state.cursor.char_range().map_or(c.selection, |r| (r.secondary.index.0, r.primary.index.0));
+                        let edited = if tab {
+                            let (text, (from, to)) = indent_code_lines(&c.text, sel, code_indent_unit(lang), outdent);
+                            Some((text, egui::text::CCursorRange::two(egui::text::CCursor::new(from), egui::text::CCursor::new(to))))
+                        } else if enter {
+                            let (text, at) = code_newline(&c.text, sel, lang);
+                            Some((text, egui::text::CCursorRange::one(egui::text::CCursor::new(at))))
+                        } else {
+                            None
+                        };
+                        if let Some((text, range)) = edited
+                            && text != c.text
+                        {
+                            c.text = text;
+                            c.selection = (range.secondary.index.0, range.primary.index.0);
+                            state.cursor.set_char_range(Some(range));
+                            state.store(ui.ctx(), id);
+                            code_keyed = true;
+                        }
+                        if out_below {
+                            action = Some(Action::LineAfter(i));
+                        }
+                    }
                     let out = if multiline {
                         // The same box the finished block is drawn in (preview.rs), so the block does not
                         // change its look when the caret arrives in it.
@@ -3064,6 +3189,8 @@ pub fn show_blocks(
                                     let mut buffer = GraphemeBuffer(&mut c.text);
                                     let edit = egui::TextEdit::multiline(&mut buffer)
                                         .id(id)
+                                        // Tab stays in a code block, which indents with it (#898).
+                                        .lock_focus(language.is_some())
                                         .frame(egui::Frame::NONE)
                                         .desired_width(ui.available_width())
                                         // Code reads left to right on any page (#898).
@@ -3319,7 +3446,7 @@ pub fn show_blocks(
                     None => resp.scroll_to_me(Some(egui::Align::Center)),
                 }
             }
-            if resp.changed() {
+            if resp.changed() || code_keyed {
                 // What was typed goes into the block at once, so the page and the file
                 // follow the caret without waiting for it to leave the block.
                 if let Some(b) = blocks.get_mut(i) {
@@ -3879,6 +4006,9 @@ enum Action {
     Select(usize, (usize, usize), (usize, usize)),
     /// Empty every cell of the picked block, which is what Delete does to a selection.
     ClearCells(usize),
+    /// Ctrl+Enter in a code block (#898): out of it to the empty line after it, made if
+    /// there is none.
+    LineAfter(usize),
 }
 
 /// What a pasted clipboard string should become on the page.
@@ -4400,7 +4530,7 @@ fn apply_keeping_widths(
     // Which block the action takes out, if it does (`Some` for certain; the bool says it
     // happens only when the count drops), and where the blocks it puts in start.
     let reshape = match &action {
-        Action::Split(at) => Some((None, *at + 1)),
+        Action::Split(at) | Action::LineAfter(at) => Some((None, *at + 1)),
         Action::JoinBack(at) => Some((Some((*at, true)), *at)),
         Action::Paste(at, _) => {
             // An empty line is replaced by what is pasted; otherwise it goes in after the line.
@@ -4512,6 +4642,24 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
         }
         Action::Leave => {
             *caret = None;
+            changed.caret = true;
+        }
+        Action::LineAfter(at) => {
+            let empty_next = matches!(blocks.get(at + 1), Some(Block::Paragraph(spans, _)) if spans.iter().all(|span| span.text.is_empty() && span.image.is_none()));
+            if !empty_next {
+                blocks.insert((at + 1).min(blocks.len()), Block::Paragraph(Vec::new(), Vec::new()));
+                changed.blocks = true;
+            }
+            *caret = Some(Caret {
+                block: (at + 1).min(blocks.len() - 1),
+                text: String::new(),
+                focus: true,
+                selection: (0, 0),
+                place: None,
+                cell: None,
+                span: None,
+                inline: None,
+            });
             changed.caret = true;
         }
         // Enter splits the line at the caret, the way it does in Word and OneNote: what is
@@ -5050,6 +5198,74 @@ pub fn round_trips(format: notecraft_model::PageFormat, body: &str) -> bool {
     let (blocks, boxes) = notecraft_formats::boxes::read(format, body);
     let written = notecraft_formats::boxes::write(format, &blocks, boxes.as_deref());
     notecraft_formats::boxes::read(format, &written) == (blocks, boxes)
+}
+
+#[cfg(test)]
+mod code_keys_tests {
+    use super::{code_indent_unit, code_newline, indent_code_lines};
+
+    /// Issue #898: the indent step is two spaces for YAML, JSON and Markdown, four elsewhere.
+    #[test]
+    fn the_indent_step_follows_the_language() {
+        for lang in ["yaml", "yml", "json", "md", "markdown", "123|yaml"] {
+            assert_eq!(code_indent_unit(lang), 2, "{lang}");
+        }
+        for lang in ["", "rust", "python", "123|rust", "toml"] {
+            assert_eq!(code_indent_unit(lang), 4, "{lang}");
+        }
+    }
+
+    /// Tab indents the caret's line by one step, Shift+Tab takes one step off, and the caret
+    /// moves with its words.
+    #[test]
+    fn tab_indents_the_caret_line_and_shift_tab_outdents_it() {
+        let text = "fn main() {\nlet x = 1;\n}";
+        let at = "fn main() {\nlet".chars().count();
+        let (out, sel) = indent_code_lines(text, (at, at), 4, false);
+        assert_eq!(out, "fn main() {\n    let x = 1;\n}");
+        assert_eq!(sel, (at + 4, at + 4));
+        let (back, sel) = indent_code_lines(&out, sel, 4, true);
+        assert_eq!(back, text);
+        assert_eq!(sel, (at, at));
+        // Shift+Tab on a line with less than a step takes what there is, and never goes past the line.
+        let (out, sel) = indent_code_lines("  x", (1, 1), 4, true);
+        assert_eq!((out.as_str(), sel), ("x", (0, 0)));
+        // A raw tab counts as one step.
+        assert_eq!(indent_code_lines("\tx", (2, 2), 4, true).0, "x");
+    }
+
+    /// With several lines selected, each of them is indented, and the selection still holds them.
+    #[test]
+    fn tab_indents_every_selected_line() {
+        let text = "a\nb\nc";
+        let (out, sel) = indent_code_lines(text, (0, 3), 2, false);
+        assert_eq!(out, "  a\n  b\nc", "a selection ending at the start of a line leaves that line alone");
+        assert_eq!(sel, (2, 7));
+        let (out, sel) = indent_code_lines(text, (4, 1), 2, false);
+        assert_eq!(out, "  a\n  b\nc", "the selection's ends in either order");
+        assert_eq!(sel, (8, 3));
+        let (out, sel) = indent_code_lines(text, (5, 0), 2, false);
+        assert_eq!(out, "  a\n  b\n  c", "a selection into the last line takes it too");
+        assert_eq!(sel, (11, 2));
+        assert_eq!(indent_code_lines(&out, (0, 11), 2, true).0, text);
+    }
+
+    /// Enter keeps the line's indent, and goes one step deeper after an opening bracket or a
+    /// YAML key. What was selected is replaced.
+    #[test]
+    fn enter_keeps_the_indent_and_opens_a_bracket() {
+        let text = "fn main() {\n    let x = 1;";
+        let end = text.chars().count();
+        assert_eq!(code_newline(text, (end, end), "rust"), ("fn main() {\n    let x = 1;\n    ".to_string(), end + 5));
+        let open = "fn main() {".chars().count();
+        let (out, at) = code_newline(text, (open, open), "rust");
+        assert_eq!(out, "fn main() {\n    \n    let x = 1;");
+        assert_eq!(at, open + 5);
+        assert_eq!(code_newline("  [", (3, 3), "json"), ("  [\n    ".to_string(), 8));
+        assert_eq!(code_newline("sync:", (5, 5), "yaml"), ("sync:\n  ".to_string(), 8));
+        assert_eq!(code_newline("sync:", (5, 5), "rust"), ("sync:\n".to_string(), 6), "a colon opens nothing outside YAML");
+        assert_eq!(code_newline("  abc", (3, 5), "rust"), ("  a\n  ".to_string(), 6), "the selection goes");
+    }
 }
 
 #[cfg(test)]

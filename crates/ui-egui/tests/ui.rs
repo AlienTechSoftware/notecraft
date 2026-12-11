@@ -14175,6 +14175,75 @@ fn code_block_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>) 
     (before, (ink - card) as f32 / scale)
 }
 
+/// A page whose last block is the code block `code` in `lang`, with the caret put at `at` in it.
+fn caret_in_code(label: &str, lang: &str, code: &str, at: usize) -> (TempDir, Harness<'static, NoteCraftApp>, usize) {
+    let (t, app, s) = sample_app(label);
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\n```{lang}\n{code}\n```\n")).expect("write");
+    let mut app = app;
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+    ask(&mut h, "ui.caret", json!({"block": blocks - 1, "at": at})).expect("caret");
+    settle(&mut h);
+    (t, h, blocks - 1)
+}
+
+/// The caret's block and its text.
+fn caret_now(h: &mut Harness<'_, NoteCraftApp>) -> (Option<u64>, String) {
+    let v = ask(h, "ui.inspect", json!({})).expect("inspect");
+    let block = v.pointer("/page/caret/block").and_then(Value::as_u64);
+    (block, v.pointer("/page/caret/text").and_then(Value::as_str).unwrap_or_default().to_string())
+}
+
+/// Issue #898: Tab indents the caret's line of code by one step and Shift+Tab takes it off
+/// again. The caret stays in the block; Tab neither types a tab nor moves the focus away.
+#[test]
+fn tab_and_shift_tab_indent_a_line_of_code() {
+    let (_t, mut h, code) = caret_in_code("ui-code-tab", "rust", "fn main() {\nlet x = 1;\n}", "fn main() {\nlet".chars().count());
+    ask(&mut h, "ui.key", json!({"key": "Tab"})).expect("tab");
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64), "fn main() {\n    let x = 1;\n}".to_string()), "Tab indents the line by four spaces");
+    ask(&mut h, "ui.key", json!({"key": "Tab", "shift": true})).expect("shift tab");
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64), "fn main() {\nlet x = 1;\n}".to_string()), "Shift+Tab takes it off");
+}
+
+/// Issue #898: Enter in code keeps the line's indent, one step deeper after an opening bracket.
+#[test]
+fn enter_in_code_keeps_the_indent() {
+    let (_t, mut h, code) = caret_in_code("ui-code-enter", "rust", "fn main() {\n    let x = 1;\n}", "fn main() {".chars().count());
+    ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "y"})).expect("type");
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64), "fn main() {\n    y\n    let x = 1;\n}".to_string()));
+    // In YAML the step is two spaces, and a key that opens a map opens one.
+    let (_t, mut h, code) = caret_in_code("ui-code-enter-yaml", "yaml", "sync:", 5);
+    ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "on: true"})).expect("type");
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64), "sync:\n  on: true".to_string()));
+}
+
+/// Issue #898: Ctrl+Enter leaves a code block for the line below it, and makes that line when
+/// the block is the last thing on the page.
+#[test]
+fn ctrl_enter_leaves_a_code_block_for_a_new_line_below() {
+    let (_t, mut h, code) = caret_in_code("ui-code-ctrl-enter", "rust", "let x = 1;", 3);
+    ask(&mut h, "ui.key", json!({"key": "Enter", "ctrl": true})).expect("ctrl enter");
+    settle(&mut h);
+    let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(v.pointer("/page/blocks").and_then(Value::as_u64), Some(code as u64 + 2), "a line was made below the code: {v}");
+    assert_eq!(caret_now(&mut h), (Some(code as u64 + 1), String::new()), "the caret is on it");
+    ask(&mut h, "ui.text", json!({"text": "after"})).expect("type");
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h).1, "after");
+}
+
 /// Numbered code shows its line numbers on the page and none while it is being written in.
 #[test]
 fn numbered_code_shows_its_numbers_in_view_and_hides_them_in_edit() {
