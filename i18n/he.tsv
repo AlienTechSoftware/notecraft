@@ -295,7 +295,7 @@
 @id	ui.click_in_the_page_first	לחץ בתוך הדף תחילה
 @id	ui.click_in_the_page_first_then_use_the_ribbon	לחץ בתוך הדף תחילה, ואז השתמש בסרט
 @id	ui.click_in_the_table_first	לחץ בתוך הטבלה תחילה
-@id	ui.clipboard	לוח גזירים
+@id	ui.clipboard	לוח ההעתקה
 @id	ui.close	סגירה
 @id	ui.close_notebook	סגירת מחברת
 @id	ui.close_the_find_bar_escape	סגירת סרגל החיפוש (Escape)
@@ -862,7 +862,7 @@
 @id	ui.paragraph_selected	פסקה נבחרת
 @id	ui.paste	הדבק
 @id	ui.pasted	הודבק
-@id	ui.pasted_a_picture_width_by_height	הודבקה תמונה, {width} על ידי {height}
+@id	ui.pasted_a_picture_width_by_height	הודבקה תמונה ({width} × {height})
 @id	ui.pasted_formatted_content	תוכן מעוצב הודבק
 @id	ui.path_opened_as_an_empty_notebook	{path} נפתח כמחברת ריקה
 @id	ui.pdf_and_office_documents	מסמכי PDF ו-Office
@@ -1060,7 +1060,7 @@
 @id	ui.there_is_no_later_page	אין דף הבא
 @id	ui.there_is_no_room_on_the_rack_for_another_tool	אין מקום על הסרגל לכלי נוסף
 @id	ui.there_is_no_stroke_to_take_back	אין קו לבטל
-@id	ui.there_is_nothing_on_the_clipboard_to_paste	אין תוכן בגזיר להדבקה
+@id	ui.there_is_nothing_on_the_clipboard_to_paste	אין תוכן להדבקה בלוח ההעתקה
 @id	ui.thickness	עובי
 @id	ui.this_cannot_be_undone	פעולה זו אינה ניתנת לביטול.
 @id	ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted	לא ניתן היה להעביר את הפריט לסל המיחזור. לא נמחק דבר.
@@ -1753,32 +1753,32 @@
 @id	ui.preview_zoom_out	הקטן תקריב
 @id	ui.preview_zoom_in	הגדל תקריב
 @id	ui.preview_fit_width	התאם לרוחב
-@id	ui.screen_clipping	גזיר מסך
+@id	ui.screen_clipping	צילום אזור במסך
 @id	ui.screen_clipping_tip	בחר אזור במסך והוסף תמונה שלו לדף
-@id	ui.screen_clip_an_area	גזור אזור במסך
-@id	ui.screen_clip_capture_command	פקודת לכידה...
-@id	ui.screen_clip_desktop_required	גזיר מסך דורש את אפליקציית שולחן העבודה של NoteCraft. כאן, צלמו את המסך בכלי של המערכת, ואז הדביקו אותו לדף באמצעות Ctrl+V.
+@id	ui.screen_clip_an_area	צלם אזור במסך
+@id	ui.screen_clip_capture_command	פקודת צילום מסך...
+@id	ui.screen_clip_desktop_required	צילום אזור במסך מחייב את אפליקציית שולחן העבודה של NoteCraft. כאן, צלמו את המסך באמצעות כלי המערכת, ולאחר מכן הדביקו את התמונה בדף באמצעות Ctrl+V.
 @id	ui.screen_clip_bad_command	בפקודה זו יש מירכאה שלא נסגרה.
-@id	ui.screen_clip_no_tool	NoteCraft לא מצא כלי לצילום מסך במחשב זה. התקינו את GNOME Screenshot, Spectacle, grim עם slurp, Flameshot, maim או scrot, או הקלידו פקודת לכידה למטה.
+@id	ui.screen_clip_no_tool	NoteCraft לא מצא כלי לצילום מסך במחשב זה. התקינו את GNOME Screenshot, Spectacle, grim עם slurp, Flameshot, maim או scrot, או הזינו פקודת צילום מסך למטה.
 @id	ui.screen_clip_stopped	צילום המסך נעצר לפני שהסתיים.
 @id	ui.screen_clip_cannot_run	לא ניתן להפעיל את {program}: {error}
-@id	ui.screen_clip_too_large	הגזיר גדול מכדי להוסיף אותו לדף.
-@id	ui.screen_clip_not_a_picture	כלי הלכידה לא שמר תמונה: {error}
-@id	ui.screen_clip_pick_an_area	בחרו אזור במסך לגזירה. הקישו Escape בכלי הלכידה כדי לבטל.
-@id	ui.screen_clip_cancelled	גזיר המסך בוטל. הדף לא השתנה.
-@id	ui.screen_clip_timed_out	דבר לא נגזר במשך שתי דקות. הדף לא השתנה.
+@id	ui.screen_clip_too_large	צילום המסך גדול מכדי להוסיף אותו לדף.
+@id	ui.screen_clip_not_a_picture	כלי צילום המסך לא שמר תמונה: {error}
+@id	ui.screen_clip_pick_an_area	בחרו אזור במסך לצילום. לחצו על Escape בכלי צילום המסך כדי לבטל.
+@id	ui.screen_clip_cancelled	צילום המסך בוטל. הדף לא השתנה.
+@id	ui.screen_clip_timed_out	לא צולם אזור במסך במשך שתי דקות. הדף לא השתנה.
 @id	ui.screen_clip_nothing	לא נבחר אזור. הדף לא השתנה.
-@id	ui.screen_clip_page_changed	הדף השתנה בזמן גזירת המסך, ולכן הגזיר לא נוסף.
-@id	ui.screen_clip_alt	גזיר מסך
-@id	ui.screen_clip_inserted	נוסף גזיר מסך ({width} על {height})
-@id	ui.screen_clip_waiting_for_clipboard	ממתין לגזיר. בחרו אזור במסך, או לחצו על "ביטול".
-@id	ui.screen_clip_command_label	פקודת לכידה
+@id	ui.screen_clip_page_changed	הדף השתנה בזמן צילום המסך, ולכן התמונה לא נוספה.
+@id	ui.screen_clip_alt	צילום מסך
+@id	ui.screen_clip_inserted	נוסף צילום מסך ({width} × {height})
+@id	ui.screen_clip_waiting_for_clipboard	ממתין לצילום המסך. בחרו אזור במסך, או לחצו על "ביטול".
+@id	ui.screen_clip_command_label	פקודת צילום מסך
 @id	ui.screen_clip_system_tool	השאירו ריק כדי להשתמש בכלי של מחשב זה: {command}
-@id	ui.screen_clip_no_system_tool	במחשב זה אין כלי לכידה ש-NoteCraft מכיר, ולכן נדרשת פקודה.
-@id	ui.screen_clip_command_explain	שימו את {file} במקום שבו הפקודה שומרת את התמונה; NoteCraft קורא אותה כשהפקודה מסתיימת. ללא {file}, NoteCraft ממתין שהפקודה תעתיק תמונה ללוח הגזירים.
+@id	ui.screen_clip_no_system_tool	במחשב זה אין כלי צילום מסך ש-NoteCraft מכיר, ולכן נדרשת פקודה.
+@id	ui.screen_clip_command_explain	הציבו את {file} במקום נתיב התמונה שהפקודה שומרת; NoteCraft קורא את התמונה כשהפקודה מסתיימת. ללא {file}, NoteCraft ממתין שהפקודה תעתיק תמונה ללוח ההעתקה.
 @id	ui.screen_clip_save	שמור
-@id	ui.screen_clip_save_and_clip	שמור וגזור
-@id	ui.screen_clip_command_saved	פקודת הלכידה נשמרה.
+@id	ui.screen_clip_save_and_clip	שמור וצלם
+@id	ui.screen_clip_command_saved	פקודת צילום המסך נשמרה.
 @id	ui.playback_pause	השהה
 @id	ui.playback_play	הפעל
 @id	ui.playing_recording	מפעיל את {name} מ-{time}
@@ -1863,7 +1863,7 @@
 @id	ui.translate_service_unreached	לא ניתן היה להתחבר לשירות התרגום: {why}
 @id	ui.translate_desktop_required	תרגום זמין בגרסת שולחן העבודה של NoteCraft.
 @id	ui.translate_page_made	נוצר "{title}", עותק מתורגם של הדף.
-@id	ui.translate_copied	התרגום הועתק ללוח הגזירים.
+@id	ui.translate_copied	התרגום הועתק ללוח ההעתקה.
 @id	ui.translate_page_title	{title} ({language})
 @id	ui.translate_replace_line	החלף את הפסקה
 @id	ui.translation_group	תרגום
@@ -1949,7 +1949,7 @@
 @id	ui.picture_text_failed	לא ניתן היה לקרוא את הטקסט: {error}
 @id	ui.picture_text_reading_stopped	הקריאה נעצרה לפני שהסתיימה
 @id	ui.picture_text_language	קורא טקסט מודפס באלפבית הלטיני, כמו אנגלית, צרפתית או ספרדית. התמונות שלכם נשארות כפי שהן.
-@id	ui.picture_text_copied	הטקסט הועתק ללוח הגזירים.
+@id	ui.picture_text_copied	הטקסט הועתק ללוח ההעתקה.
 @id	ui.picture_text_models_folder_incomplete	התיקייה הזו אינה מכילה את text-detection.onnx ואת text-recognition.onnx.
 @id	ui.image_text_detect	זהה טקסט
 @id	ui.image_text_hide	הסתר טקסט שזוהה
@@ -1963,7 +1963,7 @@
 @id	ui.image_text_why_page_format	דורש החלטה לגבי פורמט הדף: הדף עדיין אינו שומר המרת טקסט.
 @id	ui.image_text_why_equation_model	דורש מודל נוסחאות: עדיין לא נבחר אף מודל.
 @id	ui.choose_the_ocr_models_folder	בחירת התיקייה עם מודלי זיהוי הטקסט
-@id	ui.picture_text_copy_failed	לא ניתן היה להעתיק את הטקסט ללוח הגזירים: {error}
+@id	ui.picture_text_copy_failed	לא ניתן להעתיק את הטקסט ללוח ההעתקה: {error}
 @id	ui.print	הדפס
 @id	ui.print_what	מה להדפיס
 @id	ui.print_this_page	דף זה
