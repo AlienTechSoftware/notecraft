@@ -146,7 +146,7 @@ impl Router {
             match event {
                 Event::Touch { id, phase, pos, force, .. } => {
                     self.settle_pen(&mut follow, &mut out);
-                    let pen = force.is_some() || self.pen.is_some_and(|p| p.id == id);
+                    let pen = force.is_some() || crate::stylus::is_eraser(id) || self.pen.is_some_and(|p| p.id == id);
                     follow = if pen {
                         tap_to_type = None;
                         let list = phase == TouchPhase::Start && matches!(target(pos).0, Drag::List);

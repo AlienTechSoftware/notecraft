@@ -2355,6 +2355,9 @@ pub struct NoteCraftApp {
     /// The pen in hand was picked up by the pen touching the page, not chosen: a trackpad click
     /// on the page puts it down again. One chosen by hand stays, so a trackpad can draw too.
     pen_picked_by_pen: bool,
+    /// The eraser end of a pen came down on the page with the caret or Select as the pointer,
+    /// and is still down: the page erases with it (`claim_eraser_press`).
+    eraser_on_page: bool,
     /// Draw > Ink Replay is showing (issue #295). Its progress is the ink layer's.
     replaying: bool,
     /// View > Tabs layout: the sections as tabs over the page (issues #268, #33). Kept.
@@ -2712,6 +2715,7 @@ impl NoteCraftApp {
             auto_switch: session_auto_switch,
             update_check_off: session_update_check_off,
             pen_picked_by_pen: false,
+            eraser_on_page: false,
             replaying: false,
             tabs_layout: session_tabs_layout,
             pages_right: session_pages_right,
@@ -3887,6 +3891,28 @@ impl NoteCraftApp {
         // nothing else may come to wake the window.
         if let Some(at) = self.touch.wakes_at() {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64((at - time).max(0.0)));
+        }
+    }
+
+    /// The eraser end of a pen coming down on the page with the caret or Select as the pointer:
+    /// the page is drawn with the eraser while it is down (`stylus.rs`), but its press began
+    /// before the ink layer was there, and egui gave it to the words under it. Handed to the ink
+    /// layer, as a pen picking up a pen is (issue #9). Not on a menu or a folded ribbon over the
+    /// page: that touch is theirs.
+    fn claim_eraser_press(&mut self, ctx: &Context) {
+        if !self.stylus.sample().eraser {
+            self.eraser_on_page = false;
+        }
+        if !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick) || !self.editor.as_ref().is_some_and(|ed| ed.writable) {
+            return;
+        }
+        let page = self.page_view.or(self.page_rect);
+        let on_page = |at: egui::Pos2| {
+            page.is_some_and(|page| page.contains(at)) && ctx.layer_id_at(at).is_none_or(|layer| layer.order < egui::Order::Foreground)
+        };
+        if self.stylus.eraser_landed().is_some_and(on_page) {
+            self.eraser_on_page = true;
+            crate::inkpad::claim_press(ctx);
         }
     }
 
@@ -15953,7 +15979,15 @@ impl NoteCraftApp {
         let mut follow: Option<String> = None;
         // The drawing on this page is lent to the block that holds it, and written back
         // once the page's borrow is over.
-        let (pen, pressure) = (self.pen(), self.stylus.sample().pressure);
+        let (mut pen, pressure) = (self.pen(), self.stylus.sample().pressure);
+        // The eraser end of a pen erases while it is down, whatever is in hand, as in OneNote;
+        // the ribbon keeps its tool for when the pen is turned back.
+        // With the caret or Select as the pointer, only an eraser that came down on the page: one
+        // on the ribbon must leave the page as it is.
+        let words = matches!(pen.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick);
+        if self.stylus.sample().eraser && (!words || self.eraser_on_page) {
+            pen.pointer = ribbon::Pointer::Erase;
+        }
         let mut pad = self.pad.take();
         let mut ink_changed = false;
         // What Automatic Shapes made of a stroke this frame, to say after the save (#294).
@@ -20470,6 +20504,7 @@ impl NoteCraftApp {
         self.onenote_keys(ctx);
         self.replay_typing(ctx);
         self.switch_by_device(ctx);
+        self.claim_eraser_press(ctx);
         self.pen_keys(ctx);
         self.direction_keys(ctx);
         self.hierarchy_keys(ctx);

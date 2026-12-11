@@ -9,6 +9,10 @@
 //! pen's barrel are mouse buttons (`MouseInput`): the upper one the right button and the lower one
 //! the middle, as a compositor makes them for a client without the tablet protocol.
 //!
+//! The eraser end of a pen is a tool of its own, of type `eraser`. Its touches carry
+//! [`ERASER_TOUCH_BIT`] in their id, so a toolkit that passes touch ids through (egui-winit does)
+//! lets the application tell it from the tip: winit 0.30's `Touch` has no field for the tool.
+//!
 //! Modelled on winit 0.31's `wp_tablet_input_v2`, written against the 0.30 event types.
 
 use std::sync::Mutex;
@@ -33,7 +37,7 @@ use sctk::reexports::protocols::wp::tablet::zv2::client::zwp_tablet_seat_v2::{
 };
 use sctk::reexports::client::WEnum;
 use sctk::reexports::protocols::wp::tablet::zv2::client::zwp_tablet_tool_v2::{
-    ButtonState, Event as ToolEvent, ZwpTabletToolV2,
+    ButtonState, Event as ToolEvent, Type as ToolType, ZwpTabletToolV2,
 };
 use sctk::reexports::protocols::wp::tablet::zv2::client::zwp_tablet_v2::ZwpTabletV2;
 
@@ -44,6 +48,20 @@ use crate::platform_impl::wayland::{self, DeviceId};
 
 /// Touch ids of tablet tools start here, well clear of a touchscreen's own ids.
 const TOOL_TOUCH_ID_BASE: u64 = 1 << 40;
+
+/// Set in the touch id of a tool that is the eraser end of a pen.
+const ERASER_TOUCH_BIT: u64 = 1 << 41;
+
+/// The touch id a tool's touches carry: clear of a touchscreen's ids, and marked when the tool is
+/// an eraser.
+fn tool_touch_id(protocol_id: u32, eraser: bool) -> u64 {
+    let id = TOOL_TOUCH_ID_BASE + u64::from(protocol_id);
+    if eraser {
+        id | ERASER_TOUCH_BIT
+    } else {
+        id
+    }
+}
 
 /// The pen's barrel buttons, as Linux numbers them (`linux/input-event-codes.h`).
 const BTN_STYLUS: u32 = 0x14b;
@@ -109,6 +127,8 @@ struct TabletToolDataInner {
     pressure_changed: bool,
     /// Barrel buttons held down, to be let go if the pen leaves before they are.
     held: Vec<MouseButton>,
+    /// The tool is the eraser end of a pen. Its `type` comes once, before its first `done`.
+    eraser: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -204,6 +224,9 @@ impl Dispatch<ZwpTabletToolV2, TabletToolData, WinitState> for TabletState {
                 inner.pressure = Some(pressure);
                 inner.pressure_changed = true;
             },
+            ToolEvent::Type { tool_type } => {
+                inner.eraser = matches!(tool_type, WEnum::Value(ToolType::Eraser));
+            },
             ToolEvent::Removed => {
                 drop(inner);
                 tool.destroy();
@@ -290,13 +313,14 @@ fn deliver(
     };
     let location = LogicalPosition::new(inner.position.0, inner.position.1).to_physical(scale_factor);
     let device_id = crate::event::DeviceId(crate::platform_impl::DeviceId::Wayland(DeviceId));
+    let id = tool_touch_id(tool.id().protocol_id(), inner.eraser);
     let touch = |phase: TouchPhase, force: Option<Force>| {
         WindowEvent::Touch(Touch {
             device_id,
             phase,
             location,
             force,
-            id: TOOL_TOUCH_ID_BASE + u64::from(tool.id().protocol_id()),
+            id,
         })
     };
 
@@ -422,6 +446,16 @@ delegate_dispatch!(WinitState: [ZwpTabletPadStripV2: ()] => TabletState);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_eraser_touch_carries_the_eraser_bit() {
+        let tip = tool_touch_id(7, false);
+        let eraser = tool_touch_id(7, true);
+        assert_eq!(tip, TOOL_TOUCH_ID_BASE + 7);
+        assert_eq!(tip & ERASER_TOUCH_BIT, 0, "the tip is not an eraser");
+        assert_ne!(eraser & ERASER_TOUCH_BIT, 0, "the eraser end is marked");
+        assert_eq!(eraser & !ERASER_TOUCH_BIT, tip, "and is otherwise the same tool's id");
+    }
 
     #[test]
     fn the_barrel_buttons_are_the_middle_and_right_mouse_buttons() {

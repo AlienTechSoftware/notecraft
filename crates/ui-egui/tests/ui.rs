@@ -15506,6 +15506,78 @@ fn a_pen_on_the_page_picks_up_the_last_pen_and_typing_puts_it_down() {
     // text; the Z goes there.
     assert!(after.contains("CommonMark + GFM.Z"), "where the caret was before the pen: {after}");
 }
+/// The eraser end of a pen erases, as in OneNote: whatever the ribbon has in hand, the pen turned
+/// over rubs out with the eraser last chosen, and the ribbon keeps its tool, so the tip draws
+/// again when the pen is turned back. With the caret as the pointer it erases too, and picks up
+/// no pen. The window layer marks the eraser's touches with a bit in their id
+/// (`vendor/winit/NOTECRAFT.md`).
+#[test]
+fn the_eraser_end_of_a_pen_erases_and_leaves_the_tool_in_hand() {
+    let (_t, mut app, s) = sample_app("ui-eraser-end");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 1000.0));
+    settle(&mut h);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| {
+        let v = ask(h, "ui.inspect", json!({})).expect("inspect");
+        (
+            v.pointer("/ink/pointer").and_then(Value::as_str).unwrap_or_default().to_string(),
+            v.pointer("/ink/strokes").and_then(Value::as_u64).unwrap_or(0),
+        )
+    };
+    let header_row = h.query_all_by_label_contains("Add emoji to block").next().expect("the header of the box's top block").rect();
+    let at = egui::pos2(header_row.center().x + 60.0, header_row.top() + 2.0);
+    let stroke = |h: &mut Harness<'_, NoteCraftApp>, id: u64| {
+        let contact = |phase, pos| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(id), phase, pos, force: Some(0.6) };
+        h.input_mut().events.push(contact(egui::TouchPhase::Start, at));
+        h.input_mut().events.push(egui::Event::PointerMoved(at));
+        h.input_mut().events.push(egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.step();
+        for n in 1..=3 {
+            let to = at + egui::vec2(25.0 * n as f32, 6.0 * n as f32);
+            h.input_mut().events.push(contact(egui::TouchPhase::Move, to));
+            h.input_mut().events.push(egui::Event::PointerMoved(to));
+            h.step();
+        }
+        let to = at + egui::vec2(75.0, 18.0);
+        h.input_mut().events.push(contact(egui::TouchPhase::End, to));
+        h.input_mut().events.push(egui::Event::PointerButton {
+            pos: to,
+            button: egui::PointerButton::Primary,
+            pressed: false,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.step();
+        settle(h);
+    };
+    let tip = (1 << 40) + 3;
+    let eraser = tip | notecraft_ui_egui::stylus::ERASER_TOUCH_BIT;
+
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    stroke(&mut h, tip);
+    assert_eq!(ink(&mut h), ("draw".to_string(), 1), "the tip draws");
+
+    stroke(&mut h, eraser);
+    assert_eq!(ink(&mut h), ("draw".to_string(), 0), "the eraser end rubs the stroke out and the pen stays in hand");
+
+    stroke(&mut h, tip);
+    assert_eq!(ink(&mut h), ("draw".to_string(), 1), "turned back, the tip draws again");
+
+    // With the caret as the pointer the eraser end erases as well, and picks up no pen.
+    h.get_by_label("Type").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h).0, "write");
+    stroke(&mut h, eraser);
+    assert_eq!(ink(&mut h), ("write".to_string(), 0), "the eraser end erased and left the caret as the pointer");
+}
+
 /// The other half of the automatic switching: a pen the pen picked up is put down again by a
 /// click or a tap on the page with the trackpad, which puts the caret where it landed. A pen
 /// chosen by hand stays in hand, so a mouse or a trackpad can still draw. File > Options turns
