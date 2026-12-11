@@ -382,6 +382,20 @@ fn message_width(ctx: &Context) -> f32 {
 /// The footer row under the Simplified ribbon's controls, where the display options button sits.
 const DISPLAY_FOOTER_H: f32 = 16.0;
 
+/// The width of a box that asks for a name, and where it stands: centred on a desktop, and on a
+/// phone as wide as the screen allows and at its top, above the soft keyboard (issue #795).
+fn name_box_place(ctx: &Context, compact: bool) -> (f32, (Align2, egui::Vec2)) {
+    let room = (ctx.content_rect().width() - 48.0).max(200.0);
+    if compact { (room.min(420.0), (Align2::CENTER_TOP, vec2(0.0, 12.0))) } else { (420.0, (Align2::CENTER_CENTER, vec2(0.0, 0.0))) }
+}
+
+/// Whether a press this frame landed on the window behind a box rather than on the box or on a
+/// menu it opened: the ribbon, the notebooks, the page list or the page (issue #795).
+fn pressed_away(ctx: &Context, rect: egui::Rect) -> bool {
+    let Some(pos) = ctx.input(|i| i.pointer.any_pressed().then(|| i.pointer.press_origin()).flatten()) else { return false };
+    !rect.contains(pos) && ctx.layer_id_at(pos).is_none_or(|l| matches!(l.order, egui::Order::Background | egui::Order::Middle))
+}
+
 pub(crate) fn modal_frame(tokens: &Tokens) -> egui::Frame {
     // Snug, as the dialog skill asks: 10 points down the sides and top and bottom.
     egui::Frame::NONE.fill(tokens.panel).stroke(egui::Stroke::new(2.0, tokens.accent)).inner_margin(egui::Margin::same(10))
@@ -2499,6 +2513,9 @@ pub struct NoteCraftApp {
     compact_full_page: bool,
     /// A page was opened since the last frame: the compact layout shows it.
     page_opened: bool,
+    /// A new page was made: its title gets the keyboard once the page is open, so its name is
+    /// typed first, as in OneNote (issue #795).
+    title_focus_pending: bool,
     /// Put the keyboard in the search box on the next frame.
     focus_search: bool,
     /// The page the window closed on has been opened again (once per run).
@@ -2816,6 +2833,7 @@ impl NoteCraftApp {
             compact: false,
             compact_full_page: false,
             page_opened: false,
+            title_focus_pending: false,
             focus_search: false,
             restored: false,
             startup_page_attempt: None,
@@ -4772,6 +4790,9 @@ impl NoteCraftApp {
             self.open_page(&page);
             self.prepare_new_page_font();
             self.say_new_page(parent);
+            // The page is named first (issue #795): on a phone, where the page list has no
+            // menu under a finger yet, the title is the one place to name it.
+            self.title_focus_pending = true;
         }
     }
 
@@ -17850,16 +17871,20 @@ impl NoteCraftApp {
                     let kind = crate::tl!(parent_kind.label());
                     crate::i18n::format_message_id("ui.add_inside_this_kind", &[("kind", &kind.to_lowercase())])
                 };
-                egui::Window::new(heading.clone())
+                // On a phone the box fits the screen and sits at its top, clear of the keyboard
+                // that comes up for the title (issue #795).
+                let (width, anchor) = name_box_place(ctx, self.compact);
+                let shown = egui::Window::new(heading.clone())
                     .title_bar(false)
                     .collapsible(false)
                     .resizable(false)
                     .order(egui::Order::Foreground)
-                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+                    .anchor(anchor.0, anchor.1)
                     .frame(modal_frame(&self.tokens))
                     .show(ctx, |ui| {
                         modal_title(ui, &self.tokens, &heading);
-                        ui.set_min_width(420.0);
+                        ui.set_min_width(width);
+                        ui.set_max_width(width);
                         let kinds = parent_kind.may_contain();
                         if kinds.len() > 1 {
                             ui.label(crate::tl_id!("ui.what_to_add"));
@@ -17893,6 +17918,11 @@ impl NoteCraftApp {
                             }
                         });
                     });
+                // Going to another menu, the ribbon, the notebooks or the page lets go of the box,
+                // as Cancel does, rather than leaving it over what was gone to (issue #795).
+                if shown.is_some_and(|r| pressed_away(ctx, r.response.rect)) {
+                    keep = false;
+                }
                 if go {
                     let mut p = params(&[("parent", &path_str(parent)), ("kind", kind.id()), ("title", title.trim())]);
                     if let Some(f) = format {
@@ -18471,9 +18501,10 @@ impl NoteCraftApp {
             }
             Dialog::Rename { path, title } => {
                 let mut go = false;
-                egui::Window::new(crate::tl_id!("ui.rename")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(
-                    ctx,
-                    |ui| {
+                let (width, anchor) = name_box_place(ctx, self.compact);
+                let shown =
+                    egui::Window::new(crate::tl_id!("ui.rename")).collapsible(false).resizable(false).anchor(anchor.0, anchor.1).show(ctx, |ui| {
+                        ui.set_max_width(width);
                         ui.label(crate::tl_id!("ui.title_the_folder_name_does_not_change"));
                         let r = ui.text_edit_singleline(title);
                         // Read Enter before asking for focus again: a new focus request hides the lost focus.
@@ -18487,8 +18518,10 @@ impl NoteCraftApp {
                                 go = true;
                             }
                         });
-                    },
-                );
+                    });
+                if shown.is_some_and(|r| pressed_away(ctx, r.response.rect)) {
+                    keep = false;
+                }
                 if go {
                     if self.run("node.title", &params(&[("path", &path_str(path)), ("title", title.trim())])).is_some() {
                         if self.editor.as_ref().map(|e| e.dir == *path).unwrap_or(false) {
@@ -20699,6 +20732,12 @@ impl NoteCraftApp {
             return;
         }
         self.compact_layout(ctx);
+        if self.title_focus_pending && self.editor.is_some() && self.dialog.is_none() {
+            self.title_focus_pending = false;
+            if !self.hide_title {
+                self.focus_page_title(ctx);
+            }
+        }
         self.top_bar(ui);
         self.storage_notice(ui);
         self.status_bar(ui);

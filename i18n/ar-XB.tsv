@@ -275,6 +275,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	[[RLI]]$$$Copies the file and inserts one picture for each printed page.@@@[[PDI]]
 @id	ui.copy	[[RLI]]$$$Copy@@@[[PDI]]
 @id	ui.copy_the_code	[[RLI]]$$$Copy the code@@@[[PDI]]
+@id	ui.change_the_code_language	[[RLI]]$$$Change the code's language@@@[[PDI]]
 @id	ui.copy_full_path	[[RLI]]$$$Copy full path@@@[[PDI]]
 @id	ui.copy_link_to_page	[[RLI]]$$$Copy link to page@@@[[PDI]]
 @id	ui.copy_the_selection	[[RLI]]$$$Copy the selection@@@[[PDI]]

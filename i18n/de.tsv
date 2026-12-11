@@ -275,6 +275,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopiert die Datei und fügt für jede gedruckte Seite ein Bild ein.
 @id	ui.copy	Kopieren
 @id	ui.copy_the_code	Code kopieren
+@id	ui.change_the_code_language	Sprache des Codes ändern
 @id	ui.copy_full_path	Vollständigen Pfad kopieren
 @id	ui.copy_link_to_page	Link zur Seite kopieren
 @id	ui.copy_the_selection	Die Auswahl kopieren

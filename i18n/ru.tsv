@@ -275,6 +275,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Копирует файл и вставляет по одному изображению для каждой напечатанной страницы.
 @id	ui.copy	Копировать
 @id	ui.copy_the_code	Копировать код
+@id	ui.change_the_code_language	Изменить язык кода
 @id	ui.copy_full_path	Копировать полный путь
 @id	ui.copy_link_to_page	Копировать ссылку на страницу
 @id	ui.copy_the_selection	Копировать выделение

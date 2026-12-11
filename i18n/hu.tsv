@@ -275,6 +275,7 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Átmásolja a fájlt, és minden nyomtatott oldalhoz beszúr egy képet.
 @id	ui.copy	Másolás
 @id	ui.copy_the_code	Kód másolása
+@id	ui.change_the_code_language	A kód nyelvének módosítása
 @id	ui.copy_full_path	Teljes elérési út másolása
 @id	ui.copy_link_to_page	Az oldal hivatkozásának másolása
 @id	ui.copy_the_selection	A kijelölés másolása
