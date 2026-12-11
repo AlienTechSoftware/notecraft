@@ -22937,9 +22937,9 @@ fn the_page_menu_replaces_a_joined_brazilian_portuguese_word_as_a_whole() {
     settle(&mut h);
     h.key_press(egui::Key::Menu);
     settle(&mut h);
-    let correction: Vec<_> = h.query_all_by_label("amá-lo").collect();
-    assert!(!correction.is_empty(), "the menu shows the complete correction");
-    correction.last().expect("the menu's correction row").click();
+    let menu = h.get_by_role(egui::accesskit::Role::Menu);
+    let correction = menu.get_by_label("amá-lo");
+    correction.click();
     settle(&mut h);
     assert_eq!(h.state().body().unwrap_or_default(), "amá-lo.\n");
 }
