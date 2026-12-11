@@ -14,6 +14,7 @@
 //! quotes, tables, links, pictures, code) is kept and every other attribute is dropped.
 
 use crate::html::{escape, unescape};
+use std::collections::HashMap;
 
 /// The look of a run of text.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -80,6 +81,8 @@ struct Open {
 struct Cleaner {
     out: String,
     stack: Vec<Open>,
+    /// Positions of each open tag, so an unmatched close never rescans the stack.
+    open_positions: HashMap<String, Vec<usize>>,
     /// Text waiting to be written, with the look it has.
     run: String,
     run_look: Look,
@@ -298,14 +301,21 @@ impl Cleaner {
             return;
         }
         self.in_math += usize::from(math);
+        self.open_positions.entry(name.to_string()).or_default().push(self.stack.len());
         self.stack.push(Open { name: name.to_string(), look, written, math, content_start: self.out.len() });
     }
 
     fn close(&mut self, name: &str) {
-        let Some(at) = self.stack.iter().rposition(|o| o.name == name) else { return };
+        let Some(at) = self.open_positions.get(name).and_then(|positions| positions.last()).copied() else { return };
         // Elements left open inside it end with it, as a browser ends them.
         while self.stack.len() > at {
             let Some(open) = self.stack.pop() else { break };
+            if let Some(positions) = self.open_positions.get_mut(&open.name) {
+                positions.pop();
+                if positions.is_empty() {
+                    self.open_positions.remove(&open.name);
+                }
+            }
             if STRUCTURE.contains(&open.name.as_str()) || open.written {
                 self.flush();
             }
@@ -860,6 +870,22 @@ mod tests {
         assert_eq!(pasted[1].emoji(), ["😀"]);
         assert!(matches!(&pasted[2], Block::Item { style: Some(style), .. } if style == "custom"), "{pasted:?}");
         assert!(!clean(html).contains("data-extra"));
+    }
+
+    #[test]
+    fn closing_tags_unwind_open_positions_and_ignore_absent_names() {
+        let mut cleaner = Cleaner::default();
+        cleaner.open("p", "", false);
+        cleaner.open("b", "", false);
+        cleaner.open("b", "", false);
+        cleaner.close("span");
+        assert_eq!(cleaner.open_positions.get("b").map(Vec::as_slice), Some(&[1, 2][..]));
+        cleaner.close("b");
+        assert_eq!(cleaner.open_positions.get("b").map(Vec::as_slice), Some(&[1][..]));
+        cleaner.close("p");
+        assert!(cleaner.stack.is_empty());
+        assert!(cleaner.open_positions.is_empty());
+        assert_eq!(cleaner.out, "<p></p>");
     }
 
     #[test]

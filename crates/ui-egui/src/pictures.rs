@@ -42,14 +42,25 @@ use std::sync::{Arc, Mutex};
 /// page; it is only drawn from fewer pixels.
 pub struct Capped<L> {
     inner: L,
-    smaller: Mutex<HashMap<(String, usize, Option<SizeHint>), Arc<egui::ColorImage>>>,
+    smaller: Mutex<FittedImages>,
+}
+
+#[derive(Default)]
+struct FittedImages {
+    pass_index: u64,
+    images: HashMap<(String, usize, Option<SizeHint>), FittedImage>,
+}
+
+struct FittedImage {
+    image: Arc<egui::ColorImage>,
+    last_used: u64,
 }
 
 impl<L> Capped<L> {
     pub const ID: &'static str = concat!(module_path!(), "::Capped");
 
     pub fn new(inner: L) -> Self {
-        Capped { inner, smaller: Mutex::new(HashMap::new()) }
+        Capped { inner, smaller: Mutex::new(FittedImages::default()) }
     }
 }
 
@@ -70,30 +81,38 @@ impl<L: ImageLoader> ImageLoader for Capped<L> {
         let hint = self.inner.id().contains("Svg").then_some(size_hint);
         let key = (uri.to_owned(), side, hint);
         let Ok(mut smaller) = self.smaller.lock() else { return Ok(ImagePoll::Ready { image: Arc::new(fit(&image, side)) }) };
-        let image = smaller.entry(key).or_insert_with(|| Arc::new(fit(&image, side))).clone();
-        Ok(ImagePoll::Ready { image })
+        let pass_index = smaller.pass_index;
+        let entry = smaller.images.entry(key).or_insert_with(|| FittedImage { image: Arc::new(fit(&image, side)), last_used: pass_index });
+        entry.last_used = pass_index;
+        Ok(ImagePoll::Ready { image: entry.image.clone() })
     }
 
     fn forget(&self, uri: &str) {
         if let Ok(mut smaller) = self.smaller.lock() {
-            smaller.retain(|(cached_uri, _, _), _| cached_uri != uri);
+            smaller.images.retain(|(cached_uri, _, _), _| cached_uri != uri);
         }
         self.inner.forget(uri);
     }
 
     fn forget_all(&self) {
         if let Ok(mut smaller) = self.smaller.lock() {
-            smaller.clear();
+            smaller.images.clear();
         }
         self.inner.forget_all();
     }
 
     fn end_pass(&self, pass_index: u64) {
         self.inner.end_pass(pass_index);
+        if let Ok(mut smaller) = self.smaller.lock() {
+            smaller.pass_index = pass_index;
+            // Like the SVG decoder, drop inactive zoom variants. Keep the single fitted bitmap
+            // per raster request, since changing a raster's display size does not re-decode it.
+            smaller.images.retain(|(_, _, hint), entry| hint.is_none() || pass_index <= entry.last_used.saturating_add(1));
+        }
     }
 
     fn byte_size(&self) -> usize {
-        let own = self.smaller.lock().map_or(0, |smaller| smaller.values().map(|image| image.pixels.len() * 4).sum());
+        let own = self.smaller.lock().map_or(0, |smaller| smaller.images.values().map(|entry| entry.image.pixels.len() * 4).sum());
         self.inner.byte_size() + own
     }
 
@@ -176,8 +195,15 @@ mod tests {
         let ImagePoll::Ready { image: tall } = loader.load(&ctx, uri, SizeHint::Height(2048)).expect("image") else { panic!("ready") };
         assert_eq!(wide.size, [1024, 2]);
         assert_eq!(tall.size, [2, 1024]);
+        loader.end_pass(1);
+        let _ = loader.load(&ctx, uri, SizeHint::Width(2048)).expect("still in use");
+        loader.end_pass(2);
+        let cache = loader.smaller.lock().expect("cache");
+        assert_eq!(cache.images.len(), 1);
+        assert!(cache.images.contains_key(&(uri.to_owned(), 1024, Some(SizeHint::Width(2048)))));
+        drop(cache);
         loader.forget(uri);
-        assert!(loader.smaller.lock().expect("cache").is_empty());
+        assert!(loader.smaller.lock().expect("cache").images.is_empty());
         ctx.end_pass().textures_delta.clear();
     }
 

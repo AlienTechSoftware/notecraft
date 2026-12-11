@@ -21807,8 +21807,13 @@ mod alert_tests {
         // catches a window that never settles.
         let mut settled = false;
         for _ in 0..300 {
+            // The harness advances frames, not the recovery timer's wall clock. Let that
+            // independent one-shot deadline expire before measuring scroll settling.
+            if h.state().page_opened_at.is_some() {
+                h.state_mut().page_opened_at = Some(Instant::now() - PAGE_SHOWN_AFTER);
+            }
             h.step();
-            if !h.ctx.has_requested_repaint() {
+            if h.state().editor.is_some() && !h.ctx.has_requested_repaint() {
                 settled = true;
                 break;
             }
