@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	एक नोटबुक खोलें
 @id	ui.open_a_page_first	पहले एक पृष्ठ खोलें
 @id	ui.open_a_page_first_then_drop_files_onto_it	पहले एक पृष्ठ खोलें, फिर उस पर फ़ाइलें ड्रैग करें।
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	पिछला पेज दिखाते समय NoteCraft बंद हो गया था, इसलिए उसे फिर से नहीं खोला गया। फिर से कोशिश करने के लिए उसे उसके सेक्शन से खोलें।
 @id	ui.open_attachment	संलग्नक खोलें
 @id	ui.open_every_level	हर स्तर खोलें
 @id	ui.open_folder	फ़ोल्डर खोलें

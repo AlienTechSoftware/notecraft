@@ -2166,6 +2166,9 @@ fn the_last_page_opens_again_next_time() {
     let mut h = harness(app, LIGHT);
     settle(&mut h);
     assert!(h.state().body().is_some_and(|b| b.starts_with("# Format ideas")));
+    // The window is closed, as its close button does. (One that ends without closing, a moment
+    // after opening the page, does not reopen it: issue #863.)
+    h.state_mut().before_close();
     drop(h);
     // A new window on the same notebooks folder and settings file.
     let again = NoteCraftApp::new(session(&t));
@@ -20617,6 +20620,45 @@ fn ctrl_shift_v_pastes_the_text_only() {
     settle(&mut h);
     let body = h.state().body().unwrap_or_default().to_string();
     assert!(body.contains("link.test"), "Paste keeps the link:\n{body}");
+}
+
+/// Formatted text copied from a browser, Word or OneNote keeps its look on Ctrl+V: those programs
+/// write bold, sizes, colours and lists as inline styles (`font-weight: 700`, `24px`,
+/// `rgb(192, 0, 0)`, Word's list paragraphs), which used to be dropped so only the words came in.
+#[test]
+fn ctrl_v_keeps_the_formatting_other_programs_copy() {
+    use notecraft_ui_egui::clipboard::Board as _;
+    let board = MemoryBoard::new();
+    let (_t, app, s) = sample_app("ui-paste-rich");
+    let mut h = harness(app.with_clipboard(Box::new(board.clone())), LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let rich = concat!(
+        r#"<h2 style="font-size: 24px; font-weight: 700;">Pasted heading</h2>"#,
+        r#"<p style="margin: 0px;"><span style="font-weight: 700;">Heavy</span> <span style="font-style: italic;">slanted</span> "#,
+        r#"<span style="color: rgb(192, 0, 0); font-size: 24px;">red big</span> <a href="https://link.test/x" style="color: rgb(5, 99, 193);">a link</a></p>"#,
+        r#"<ul><li>first item</li><li>second item</li></ul>"#,
+        "<p class=MsoListParagraph style='mso-list:l0 level1 lfo1'><![if !supportLists]><span>1.<span>&nbsp; </span></span><![endif]>Word item</p>",
+    );
+    board.clone().set_html(rich, "Pasted heading\nHeavy slanted red big a link\nfirst item\nsecond item\nWord item").expect("clipboard");
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::V);
+    settle(&mut h);
+    let body = h.state().body().unwrap_or_default().to_string();
+    for kept in [
+        "## Pasted heading",
+        "**Heavy**",
+        "*slanted*",
+        "font-size: 18pt",
+        "color: #c00000",
+        "[a link](https://link.test/x)",
+        "- first item",
+        "- second item",
+        "1. Word item",
+    ] {
+        assert!(body.contains(kept), "{kept:?} is kept:\n{body}");
+    }
 }
 
 /// Issue #564: Paste options > Merge formatting brings a formatted clipboard item in with its

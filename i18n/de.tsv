@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	Notizbuch öffnen
 @id	ui.open_a_page_first	Zuerst eine Seite öffnen
 @id	ui.open_a_page_first_then_drop_files_onto_it	Zuerst eine Seite öffnen, dann Dateien darauf ablegen.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft wurde beim Anzeigen der letzten Seite beendet, daher wurde sie nicht erneut geöffnet. Öffnen Sie sie aus ihrem Abschnitt, um es noch einmal zu versuchen.
 @id	ui.open_attachment	Anhang öffnen
 @id	ui.open_every_level	Alle Ebenen öffnen
 @id	ui.open_folder	Ordner öffnen

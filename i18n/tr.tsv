@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	Bir not defteri aç
 @id	ui.open_a_page_first	Önce bir sayfa açın
 @id	ui.open_a_page_first_then_drop_files_onto_it	Önce bir sayfa açın, ardından dosyaları üzerine bırakın.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft son sayfayı gösterirken kapandı, bu yüzden sayfa yeniden açılmadı. Tekrar denemek için sayfayı bölümünden açın.
 @id	ui.open_attachment	Eki aç
 @id	ui.open_every_level	Tüm düzeyleri aç
 @id	ui.open_folder	Klasörü aç

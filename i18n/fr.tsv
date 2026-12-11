@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	Ouvrir un bloc-notes
 @id	ui.open_a_page_first	Ouvrez d'abord une page
 @id	ui.open_a_page_first_then_drop_files_onto_it	Ouvrez d'abord une page, puis déposez les fichiers dessus.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft s’est fermé pendant l’affichage de la dernière page, elle n’a donc pas été rouverte. Ouvrez-la depuis sa section pour réessayer.
 @id	ui.open_attachment	Ouvrir la pièce jointe
 @id	ui.open_every_level	Ouvrir tous les niveaux
 @id	ui.open_folder	Ouvrir le dossier
