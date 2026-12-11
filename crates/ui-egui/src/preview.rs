@@ -127,7 +127,7 @@ pub fn code_header(ui: &mut Ui, language: &str, text: &str, t: &Tokens, zoom: f3
     ui.horizontal(|ui| {
         if choose {
             let shown = if language.is_empty() { crate::tl_id!("ui.plain_text").to_string() } else { language.to_string() };
-            let menu = ui.menu_button(RichText::new(format!("{shown} ▾")).size(12.0 * zoom).color(t.muted), |ui| {
+            let menu = ui.menu_button(RichText::new(shown).size(12.0 * zoom).color(t.muted), |ui| {
                 for (fence, name) in CODE_LANGUAGES {
                     let name = if fence.is_empty() { crate::tl_id!("ui.plain_text").to_string() } else { name.to_string() };
                     if ui.selectable_label(fence.eq_ignore_ascii_case(language), name).clicked() {
