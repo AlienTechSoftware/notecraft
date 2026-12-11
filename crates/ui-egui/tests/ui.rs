@@ -15578,6 +15578,63 @@ fn the_eraser_end_of_a_pen_erases_and_leaves_the_tool_in_hand() {
     assert_eq!(ink(&mut h), ("write".to_string(), 0), "the eraser end erased and left the caret as the pointer");
 }
 
+/// The eraser end rubs with the eraser chosen in the eraser's menu, not always the Stroke Eraser:
+/// a Medium Eraser cuts a stroke in two and leaves the pen in hand. With the Panning Hand in
+/// hand it erases too, and does not drag the page.
+#[test]
+fn the_eraser_end_uses_the_chosen_eraser_and_does_not_pan() {
+    let (_t, mut app, s) = sample_app("ui-eraser-end-medium");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pen black").click();
+    h.run();
+    let body = h.state().page_rect().expect("the page");
+    let (x, y) = (body.min.x + 40.0, body.min.y + 160.0);
+    draw_across(&mut h, x, y);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| look_at(h)["ink"].clone();
+    h.get_by_label("Eraser").click();
+    h.run();
+    h.get_by_label("Eraser options").click();
+    h.run();
+    h.get_by_label("Medium Eraser").click();
+    settle(&mut h);
+    h.get_by_label("Pen black").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["pointer"].as_str(), Some("draw"));
+    let rub = |h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, to: egui::Pos2| {
+        let id = (1 << 40) | notecraft_ui_egui::stylus::ERASER_TOUCH_BIT;
+        let contact = |phase, pos| egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(id), phase, pos, force: Some(0.6) };
+        let button =
+            |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        h.input_mut().events.extend([contact(egui::TouchPhase::Start, from), egui::Event::PointerMoved(from), button(from, true)]);
+        h.step();
+        for n in 1..=4 {
+            let at = from + (to - from) * (n as f32 / 4.0);
+            h.input_mut().events.extend([contact(egui::TouchPhase::Move, at), egui::Event::PointerMoved(at)]);
+            h.step();
+        }
+        h.input_mut().events.extend([contact(egui::TouchPhase::End, to), button(to, false), egui::Event::PointerGone]);
+        h.step();
+        settle(h);
+    };
+    rub(&mut h, egui::pos2(x + 80.0, y), egui::pos2(x + 81.0, y));
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(2), "the Medium Eraser cut it in two: {}", ink(&mut h));
+    assert_eq!(ink(&mut h)["pointer"].as_str(), Some("draw"), "the pen stays in hand");
+
+    // With the Panning Hand, the eraser end erases and the page stays where it is.
+    h.get_by_label("Panning Hand").click();
+    settle(&mut h);
+    let offset = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/canvas/viewOffset").cloned().expect("canvas view offset");
+    let pan = offset(&mut h);
+    // Upward: a hand dragging that way would scroll the page down, which nothing clamps.
+    rub(&mut h, egui::pos2(x + 30.0, y + 20.0), egui::pos2(x + 30.0, y - 20.0));
+    assert_eq!(offset(&mut h), pan, "the eraser end did not drag the page");
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(3), "it cut the first piece again: {}", ink(&mut h));
+}
+
 /// The other half of the automatic switching: a pen the pen picked up is put down again by a
 /// click or a tap on the page with the trackpad, which puts the caret where it landed. A pen
 /// chosen by hand stays in hand, so a mouse or a trackpad can still draw. File > Options turns

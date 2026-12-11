@@ -15796,7 +15796,8 @@ impl NoteCraftApp {
         if self.editor.is_some() && !self.show_source {
             // Draw > Panning Hand: the main button drags the page as the middle one always does
             // (issue #270), but not from the scroll bar, which keeps its own drag.
-            let hand = self.pointer == ribbon::Pointer::Pan;
+            // Not while the eraser end of a pen is down: it erases, and the page stays under it.
+            let hand = self.pointer == ribbon::Pointer::Pan && !self.stylus.sample().eraser;
             let bar = self.page_scroll_strip;
             let view_height = page_input_rect.map_or(600.0, |r| r.height());
             let line = ui.ctx().options(|o| o.input_options.line_scroll_speed);

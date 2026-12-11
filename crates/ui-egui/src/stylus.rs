@@ -43,7 +43,8 @@ pub struct Sample {
     pub pen: bool,
     /// A contact is on the glass now.
     pub down: bool,
-    /// The eraser end of a pen is on the glass now ([`ERASER_TOUCH_BIT`]).
+    /// The eraser end of a pen is on the glass now ([`ERASER_TOUCH_BIT`]). Not evidence of
+    /// pressure: an eraser that reports no force leaves `pen` as it was.
     pub eraser: bool,
 }
 
@@ -110,7 +111,7 @@ impl Stylus {
             // A force at all means the device reports pressure: that is a pen, and from
             // then on this window believes what it says, including a reading of zero.
             let reported = force.filter(|f| f.is_finite()).map(|f| f.clamp(0.0, 1.0));
-            if reported.is_some() || eraser {
+            if reported.is_some() {
                 self.pen = true;
             }
             match phase {
@@ -158,7 +159,7 @@ impl Stylus {
     /// The reading now. A window that has never seen a pen answers like a mouse.
     pub fn sample(&self) -> Sample {
         if !self.pen {
-            return Sample { pressure: 1.0, pen: false, down: self.down, eraser: false };
+            return Sample { pressure: 1.0, pen: false, down: self.down, eraser: self.eraser };
         }
         Sample { pressure: self.pressure, pen: true, down: self.down, eraser: self.eraser }
     }
@@ -253,14 +254,17 @@ mod tests {
         };
         let mut s = Stylus::default();
         s.update(&[rubber(egui::TouchPhase::Start)]);
-        assert!(s.sample().pen, "an eraser is a pen even before it reports a force");
-        assert!(s.sample().eraser, "and is erasing");
+        assert!(s.sample().eraser, "erasing even before it reports a force");
+        assert!(!s.sample().pen, "but an eraser with no force says nothing of pressure");
         assert_eq!(s.landed(), None, "it is not the tip landing");
         assert_eq!(s.eraser_landed(), Some(egui::Pos2::ZERO));
         s.update(&[rubber(egui::TouchPhase::Move)]);
         assert!(s.sample().eraser && s.eraser_landed().is_none(), "still erasing, landed only once");
         s.update(&[rubber(egui::TouchPhase::End)]);
         assert!(!s.sample().eraser, "lifted");
+        s.update(&[touch(egui::TouchPhase::Start, None)]);
+        assert_eq!(s.sample().pressure, 1.0, "a device with no force still writes at full pressure");
+        s.update(&[touch(egui::TouchPhase::End, None)]);
         s.update(&[touch(egui::TouchPhase::Start, Some(0.5))]);
         assert!(!s.sample().eraser, "the tip is not the eraser");
         assert_eq!(s.landed(), Some(egui::Pos2::ZERO));
