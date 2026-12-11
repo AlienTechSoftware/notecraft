@@ -182,21 +182,28 @@ for node in root.iter("node"):
 PY
 }
 
-# Taps the node named $1, waiting up to 20 seconds for it to appear.
-tap() {
+# Poll for a node using fresh dumps; never reuse the previous screen after a failed dump.
+wait_for_node() {
     local i at
     for ((i = 0; i < 10; i++)); do
         dump
         at="$(find_node "$1" "${2:-exact}")"
         if [[ -n "$at" ]]; then
-            # shellcheck disable=SC2086
-            adb shell input tap $at
-            sleep 1
+            printf '%s\n' "$at"
             return 0
         fi
         sleep 2
     done
-    fail "no \"$1\" on screen"
+    return 1
+}
+
+# Tap once, only after the requested node appears.
+tap() {
+    local at
+    at="$(wait_for_node "$@")" || fail "no \"$1\" on screen"
+    # shellcheck disable=SC2086
+    adb shell input tap $at
+    sleep 1
 }
 
 # Succeeds when a node named $1 is on screen.
@@ -251,10 +258,11 @@ for step in Next Next Next Next Finish; do
     tap "$step"
     sleep 1
 done
+# Installing and opening Welcome can outlast the first accessibility dump after Finish.
+# Keep the same assertion, but wait for the real Welcome page to appear.
+wait_for_node "Welcome to NoteCraft" prefix >/dev/null || fail "the Welcome notebook did not open"
 alive "wizard"
 pass "wizard: finished"
-
-shown "Welcome to NoteCraft" prefix || fail "the Welcome notebook did not open"
 pass "the Welcome notebook opened"
 
 # Type into the page title and check it is saved: reopen NoteCraft and look for the words.
