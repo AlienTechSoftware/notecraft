@@ -39,7 +39,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.png" alt="NoteCraft 窗口顶部有紫色标题栏，包含快速访问工具栏、页面标题和标签名称，功能区打开了「」标签。左侧的树状图显示两个笔记本：蓝色的「」下有橙色的「」分组，以及青绿色的「」分区。选中的页面「」以标题开头，接着是带勾选框的清单、编号列表、引文、表格和一个公式。它的格式和保存状态显示在状态栏中。" width="100%">
+  <img src="docs/images/hero.png" alt="NoteCraft 窗口顶部有紫色标题栏，包含快速访问工具栏、页面标题和标签名称，功能区打开了「开始」标签。左侧的树状图显示两个笔记本：蓝色的「我的笔记本」下有橙色的「工作」分组，以及青绿色的「想法」分区。选中的页面「格式想法」以标题开头，接着是带勾选框的清单、编号列表、引文、表格和一个公式。它的格式和保存状态显示在状态栏中。" width="100%">
   <br><sub><b>示例笔记本。</b>功能区、彩色的笔记本和分区，以及一个用阅读时使用的字体书写的页面。</sub>
 </p>
 
@@ -70,14 +70,14 @@
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="功能区的开始标签，包含剪贴板、基本文本、样式、标签、电子邮件和会议等组；样式框预览标题 1 和标题 2，标签框显示待办和重要" width="100%"><p align="center"><sub><b>开始。</b>Office 风格的功能区：分组、样式和标签库，以及尚未实现的控件会明确说明。</sub></p></td>
-<td width="50%" valign="top"><img src="docs/images/tags.png" alt="名为「」的页面，有两个待办框（一个已勾选），以及五行带标签的文字：重要用星标，问题用问号，想法用灯泡，还有电话和地球图标" width="100%"><p align="center"><sub><b>标签。</b>待办、重要、问题、想法等，以纯文本形式写入页面，并以你熟悉的标记显示。</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/tags.png" alt="名为「旅行」的页面，有两个待办框（一个已勾选），以及五行带标签的文字：重要用星标，问题用问号，想法用灯泡，还有电话和地球图标" width="100%"><p align="center"><sub><b>标签。</b>待办、重要、问题、想法等，以纯文本形式写入页面，并以你熟悉的标记显示。</sub></p></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/images/equations.png" alt="一页公式：行内的分数和平方根与文字排列在一起，两个独立公式（求根公式和带积分的求和）绘制在有底色的框中" width="100%"><p align="center"><sub><b>公式。</b>原生绘制的 TeX 子集：分数、根式、求和、积分和可缩放的括号。</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/dark-default.png" alt="同一窗口使用默认深色主题：深色背景、浅色文字和紫色强调色" width="100%"><p align="center"><sub><b>14 个主题。</b>浅色和深色，每种有七种强调色，每个颜色都经过测试检查对比度。</sub></p></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/file-screen.png" alt="文件界面列出两个带彩色封面的笔记本、每个笔记本所在的文件夹、一个「」按钮，以及说明在线笔记本尚未实现的提示" width="100%"><p align="center"><sub><b>文件。</b>你的笔记本以及它们在磁盘上的位置。未实现的功能会明确说明，而不是隐藏。</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/file-screen.png" alt="文件界面列出两个带彩色封面的笔记本、每个笔记本所在的文件夹、一个「打开文件夹」按钮，以及说明在线笔记本尚未实现的提示" width="100%"><p align="center"><sub><b>文件。</b>你的笔记本以及它们在磁盘上的位置。未实现的功能会明确说明，而不是隐藏。</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/html-page.png" alt="按阅读效果显示的 HTML 页面：标题、粗体和斜体文字、链接、项目符号列表、待办行、表格、引文、行内公式，以及绘制为相连方框的 Mermaid 图。导航中显示嵌套的子页面。" width="100%"><p align="center"><sub><b>两种格式。</b>页面可以是 HTML 或 CommonMark；编辑器和外观相同，文件保留自己的格式。</sub></p></td>
 </tr>
 <tr>
@@ -104,7 +104,7 @@
 - **可脚本化。** 每个操作都是带 id 的命令，窗口、命令行、本地回环控制通道和 MCP 服务器共用同一套命令，
   因此助手无需云账户即可使用你的笔记。
 - **诚实。** 所有未完成的内容都记录在 [docs/gaps.md](docs/gaps.md) 和 [ROADMAP.md](ROADMAP.md) 中。
-  应用在功能未实现的地方会明确显示「」。
+  应用在功能未实现的地方会明确显示「尚未实现」。
 
 ## 目前可用的功能
 
@@ -123,7 +123,7 @@
 | **颜色** | 为笔记本、分组和分区提供九种颜色，保存在文件夹中 |
 | **主题** | 14 个主题，浅色和深色各七种强调色，对比度由测试保证；可切换日间和夜间模式 |
 | **查找** | 跨所有笔记本的所有页面搜索，并显示摘要片段 |
-| **功能区** | 开始、插入和查看，另有一个随页面源代码视图出现的「」标签；整个笔记本的文件界面 |
+| **功能区** | 开始、插入和查看，另有按需出现的「表格」和「源代码」标签；整个笔记本的文件界面 |
 | **安全性** | 通过临时文件和重命名自动保存；文件夹规则检查器；每个命令都用异常参数测试 |
 | **代理** | 基于标准输入和输出的 MCP 服务器：可查看目录树、搜索、读取和写入页面、创建笔记本，并运行任意命令；窗口打开时，它还能看到你所看到的内容 |
 | **导入** | `notecraft-cli import onenote` 可将 Office 笔记应用在 Windows 上写入的一个 `.one` 分区文件夹，转换为笔记本、分区、页面和子页面，两种页面格式均可，并保留图片、附件、手写内容和绘图。受密码保护的分区暂时无法读取 |
@@ -155,9 +155,7 @@ cargo xtask demo-copy html
 cargo run -p notecraft -- --notebooks ./my-notebooks --expand-all
 ```
 
-CMGFM 版本使用 `cargo xtask demo-copy cmgfm`。`cargo xtask demo` 会重新生成官方演示并检查 HTML 副本，
-但绝不会覆盖已更改的副本笔记本。如果它报告差异，请检查这些更改，并通过
-`cargo xtask demo-copy html --replace` 明确批准替换；这会覆盖你对该副本所做的编辑。
+CMGFM 版本使用 `cargo xtask demo-copy cmgfm`。`cargo xtask demo` 会重新生成官方演示，然后用它替换 HTML 工作副本，因此你对该副本所做的编辑会丢失。若要在不重新生成的情况下有意替换副本，请使用 `cargo xtask demo-copy html --replace`；这同样会丢弃该副本中的编辑。
 
 ## 笔记如何存储
 
@@ -271,16 +269,16 @@ cargo xtask ci     # fmt、clippy -D warnings、所有测试、分层、资源�
 
 Windows x64、Linux x64 和 FreeBSD x86_64 构建均可使用。对于 macOS，请参见[快速开始](#快速开始)从源代码构建。
 
-**这些构建尚未进行代码签名。** Windows SmartScreen 可能会显示「」。
-选择「」，然后选择「」。请用 `SHA256SUMS.txt` 检查下载的文件；对于在 GitHub 上构建的版本，
+**这些构建尚未进行代码签名。** Windows SmartScreen 可能会显示「Windows 已保护你的电脑」。
+选择「更多信息」，然后选择「仍要运行」。请用 `SHA256SUMS.txt` 检查下载的文件；对于在 GitHub 上构建的版本，
 还可以用其构建证明进行验证：
 `gh attestation verify <file> --repo AlienTechSoftware/notecraft`。
 
 MSI 会把程序安装到 Program Files 中，需要管理员权限。它的独立设置助手会在首次启动时，把可选的演示笔记本放入
-常规笔记本文件夹（默认是「」）；应用本身只打开笔记本文件夹。在便携 zip 中，运行 `notecraft-setup.exe`
+常规笔记本文件夹（默认是「文档」）；应用本身只打开笔记本文件夹。在便携 zip 中，运行 `notecraft-setup.exe`
 可以使用相同的设置流程，或者直接运行 `notecraft.exe` 跳过设置。用户笔记本仍是普通文件夹，卸载时会保留。
 
-对于 Linux 的 tar 压缩包，解压后从解压出的软件包的 `bin` 目录运行 `./notecraft-setup`。
+对于 Linux 的 tar 压缩包，解压后从解压出的软件包中运行 `usr/bin/notecraft`（应用）或 `usr/bin/notecraft-cli`（命令行）。该压缩包不含设置助手。
 Debian 软件包和 AppImage 会从其应用程序入口启动该助手。
 
 在 FreeBSD 15.1 或更高版本上，请在 root shell 中把压缩包解压到 `/usr/local`。使用你下载的文件名，例如：
@@ -308,7 +306,7 @@ Android APK 是新产品，尚未在手机上测试；[android/README.md](androi
 
 ## 状态与缺失功能
 
-NoteCraft 是 **alpha** 版，版本 0.0.9。它还不是成品：它能运行，也经过了测试，但尚未完成，使用的人还很少，
+NoteCraft 是 **alpha** 版，版本 0.0.33。它还不是成品：它能运行，也经过了测试，但尚未完成，使用的人还很少，
 重要的笔记本应该做好备份。在 0.1 之前，文件夹格式仍可能变化。其他 Craft 应用也是这样描述自己的。目前缺少的内容：
 
 - 仅在 **Windows 和 Linux** 上构建和运行。代码避免依赖操作系统功能，但 macOS 尚未测试。
@@ -319,7 +317,7 @@ NoteCraft 是 **alpha** 版，版本 0.0.9。它还不是成品：它能运行�
 - **Mermaid 图表**在页面中绘制，点击即可打开源代码。它们由一个固定版本的年轻渲染器绘制，过大的图表会被拒绝。
 - 窗口中的考拉插图由所有者使用已授权的 Windows Copilot 生成（所有者的说明）；它不受下方的许可协议覆盖。参见 [ATTRIBUTION.md](ATTRIBUTION.md)。
 
-**版本。** `main` 上的版本是 0.0.9。每日构建在每个有新工作的日子取下一个补丁版本号，因此请查看
+**版本。** `main` 上的版本是 0.0.33。每日构建在每个有新工作的日子取下一个补丁版本号，因此请查看
 [Releases](https://github.com/AlienTechSoftware/notecraft/releases) 以获取最新构建；其他任何更改都需要所有者批准。
 NoteCraft 遵循 Craft 应用的版本规则：`MAJOR.MINOR.PATCH`，仍处于 0.x，标签如 `v0.1.0`，预发布版使用连字符，如 `0.2.0-rc.1`。
 次版本发布增加功能，补丁版本发布仅修复错误或重新构建。我们是从 Craft 应用公开的标签和发布指南中得出这一做法的，

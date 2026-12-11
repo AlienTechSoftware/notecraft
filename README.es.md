@@ -165,10 +165,7 @@ cargo xtask demo-copy html
 cargo run -p notecraft -- --notebooks ./my-notebooks --expand-all
 ```
 
-Usa `cargo xtask demo-copy cmgfm` para la versión CMGFM. `cargo xtask demo` reconstruye la demo
-oficial y comprueba la copia HTML de trabajo, pero nunca sobrescribe una copia de cuaderno cambiada.
-Si informa de diferencias, revísalas y aprueba el reemplazo de forma explícita con
-`cargo xtask demo-copy html --replace`; esto reemplaza los cambios hechos en esa copia.
+Usa `cargo xtask demo-copy cmgfm` para la versión CMGFM. `cargo xtask demo` reconstruye la demo oficial y después reemplaza la copia de trabajo HTML por ella, así que se pierden los cambios hechos en esa copia. Para reemplazar la copia a propósito sin reconstruir, usa `cargo xtask demo-copy html --replace`; esto también descarta los cambios de esa copia.
 
 ## Cómo se guardan tus notas
 
@@ -305,7 +302,7 @@ En el zip portátil, ejecuta `notecraft-setup.exe` para el mismo flujo de config
 `notecraft.exe` para iniciar sin configurar. Los cuadernos de usuario siguen siendo carpetas normales,
 y al desinstalar se quedan donde están.
 
-Para el archivo tar de Linux, descomprímelo y ejecuta `./notecraft-setup` desde la carpeta `bin` del
+Para el archivo tar de Linux, descomprímelo y ejecuta `usr/bin/notecraft` (la aplicación) o `usr/bin/notecraft-cli` (la línea de comandos) desde el paquete extraído. El archivo no incluye el asistente de configuración.
 paquete extraído. Los paquetes Debian y el AppImage inician el asistente desde su entrada de aplicación.
 
 En FreeBSD 15.1 o posterior, extrae el archivo en `/usr/local` desde una shell de root. Usa el nombre de
@@ -339,7 +336,7 @@ antes de compartirlo. Un registro de más de 1 MB pasa a `notecraft.log.old`. `n
 
 ## Estado y lo que falta
 
-NoteCraft es **alfa**, versión 0.0.9. No es un producto terminado: funciona y está probado, pero no está
+NoteCraft es **alfa**, versión 0.0.33. No es un producto terminado: funciona y está probado, pero no está
 acabado, ha tenido poco uso, y un cuaderno que te importe debe tener copia de seguridad. El formato de carpeta
 todavía puede cambiar antes de la 0.1. Las otras aplicaciones Craft se describen igual. Lo que falta:
 
@@ -354,7 +351,7 @@ todavía puede cambiar antes de la 0.1. Las otras aplicaciones Craft se describe
 - El arte de koala lo generó el propietario con un Copilot de Windows con licencia (declaración del propietario); no
   está cubierto por la licencia de abajo. Consulta [ATTRIBUTION.md](ATTRIBUTION.md).
 
-**Versiones.** La versión en `main` es 0.0.9. Una versión nocturna toma el siguiente número de parche cada día que
+**Versiones.** La versión en `main` es 0.0.33. Una versión nocturna toma el siguiente número de parche cada día que
 tenga trabajo nuevo, así que revisa [Versiones](https://github.com/AlienTechSoftware/notecraft/releases) para ver la
 compilación más reciente; cualquier otro cambio necesita la aprobación del propietario. NoteCraft sigue el versionado
 de las aplicaciones Craft: `MAJOR.MINOR.PATCH`, aún 0.x, etiquetas como `v0.1.0`, y un guion como `0.2.0-rc.1` para una

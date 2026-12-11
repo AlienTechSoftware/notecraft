@@ -155,7 +155,7 @@ cargo xtask demo-copy html
 cargo run -p notecraft -- --notebooks ./my-notebooks --expand-all
 ```
 
-Gebruik `cargo xtask demo-copy cmgfm` voor de CMGFM-versie. `cargo xtask demo` bouwt de officiële demo opnieuw en controleert de HTML-werkkopie, maar overschrijft nooit een gewijzigde werkkopie van het notitieboek. Meldt het een afwijking, bekijk dan de wijzigingen en keur de vervanging uitdrukkelijk goed met `cargo xtask demo-copy html --replace`; dat vervangt de wijzigingen die in die kopie zijn gemaakt.
+Gebruik `cargo xtask demo-copy cmgfm` voor de CMGFM-versie. `cargo xtask demo` bouwt de officiële demo opnieuw en vervangt daarna de HTML-werkkopie door die versie, dus wijzigingen in die kopie gaan verloren. Om de kopie bewust te vervangen zonder opnieuw te bouwen, gebruik je `cargo xtask demo-copy html --replace`; dat verwijdert ook de wijzigingen in die kopie.
 
 ## Hoe je notities worden opgeslagen
 
@@ -263,7 +263,7 @@ Kies Meer informatie en daarna Toch uitvoeren. Controleer de download met `SHA25
 
 Het MSI-bestand zet het programma in Program Files en heeft beheerdersrechten nodig. De aparte installatiehulp zet bij de eerste start het optionele demonotitieboek in de gewone map met notitieboeken (standaard Documenten); de app zelf opent alleen mappen met notitieboeken. In de draagbare zip start je `notecraft-setup.exe` voor dezelfde installatiestroom, of `notecraft.exe` om zonder installatie te starten. Notitieboeken van gebruikers blijven gewone mappen, en het verwijderen laat ze staan.
 
-Voor het Linux-tar-archief pak je het uit en voer je `./notecraft-setup` uit vanuit de map `bin` van het uitgepakte pakket. Debian-pakketten en de AppImage starten de hulp vanuit hun applicatie-ingang.
+Voor het Linux-tar-archief pak je het uit en voer je `usr/bin/notecraft` (de app) of `usr/bin/notecraft-cli` (de opdrachtregel) uit vanuit het uitgepakte pakket. Het archief bevat geen installatiehulp. Debian-pakketten en de AppImage starten de hulp vanuit hun applicatie-ingang.
 
 Op FreeBSD 15.1 of nieuwer pak je het archief vanuit een root-shell uit in `/usr/local`. Gebruik de bestandsnaam die je hebt gedownload; bijvoorbeeld:
 
@@ -283,7 +283,7 @@ De bureaubladapp schrijft `notecraft.log` naast zijn instellingen: op Windows `%
 
 ## Status en wat er ontbreekt
 
-NoteCraft is **alfa**, versie 0.0.9. Het is geen af product: het draait en is getest, maar het is niet af, er is weinig mee gewerkt, en een notitieboek waar je om geeft, moet een back-up hebben. Het mapformaat kan nog veranderen vóór 0.1. De andere Craft-apps beschrijven zichzelf op dezelfde manier. Wat ontbreekt:
+NoteCraft is **alfa**, versie 0.0.33. Het is geen af product: het draait en is getest, maar het is niet af, er is weinig mee gewerkt, en een notitieboek waar je om geeft, moet een back-up hebben. Het mapformaat kan nog veranderen vóór 0.1. De andere Craft-apps beschrijven zichzelf op dezelfde manier. Wat ontbreekt:
 
 - Gebouwd en gedraaid op **Windows en Linux**. De code vermijdt OS-functies, maar macOS is niet getest.
 - **Rechts-naar-links-tekst is half af.** Arabisch en Hebreeuws worden getekend, en een pagina, een regel of een stuk kan een richting krijgen. Een regel die beide richtingen mengt, wordt nog in één volgorde getekend, en het venster is niet gespiegeld. Gemeten, niet aangenomen; de stappen staan in de roadmap.
@@ -292,7 +292,7 @@ NoteCraft is **alfa**, versie 0.0.9. Het is geen af product: het draait en is ge
 - **Mermaid-diagrammen** worden in de pagina getekend, en een klik opent de bron. Ze worden getekend met een jonge renderer die op één versie is vastgezet, en een heel groot diagram wordt geweigerd.
 - De koala-illustratie is gemaakt door de eigenaar met een gelicentieerde Windows Copilot (verklaring van de eigenaar); die valt niet onder de licentie hieronder. Zie [ATTRIBUTION.md](ATTRIBUTION.md).
 
-**Versies.** De versie op `main` is 0.0.9. Een nachtelijke release neemt elke dag dat er nieuw werk is het volgende patchnummer; controleer dus [Releases](https://github.com/AlienTechSoftware/notecraft/releases) voor de nieuwste build. Elke andere wijziging heeft goedkeuring van de eigenaar nodig. NoteCraft volgt de versionering van de Craft-apps: `MAJOR.MINOR.PATCH`, nog altijd 0.x, tags zoals `v0.1.0`, en een streepje zoals in `0.2.0-rc.1` voor een pre-release. Een minor-release voegt functies toe, een patch-release herstelt alleen fouten of bouwt opnieuw. We hebben dit overgenomen uit de openbare tags en releasegidsen van de Craft-apps, niet uit een geschreven regel van hen. Nachtelijke releases zijn gewone GitHub-releases die als laatste zijn gemarkeerd. Zie [docs/releasing.md](docs/releasing.md).
+**Versies.** De versie op `main` is 0.0.33. Een nachtelijke release neemt elke dag dat er nieuw werk is het volgende patchnummer; controleer dus [Releases](https://github.com/AlienTechSoftware/notecraft/releases) voor de nieuwste build. Elke andere wijziging heeft goedkeuring van de eigenaar nodig. NoteCraft volgt de versionering van de Craft-apps: `MAJOR.MINOR.PATCH`, nog altijd 0.x, tags zoals `v0.1.0`, en een streepje zoals in `0.2.0-rc.1` voor een pre-release. Een minor-release voegt functies toe, een patch-release herstelt alleen fouten of bouwt opnieuw. We hebben dit overgenomen uit de openbare tags en releasegidsen van de Craft-apps, niet uit een geschreven regel van hen. Nachtelijke releases zijn gewone GitHub-releases die als laatste zijn gemarkeerd. Zie [docs/releasing.md](docs/releasing.md).
 
 [ROADMAP.md](ROADMAP.md) geeft de volgorde van het werk; [docs/gaps.md](docs/gaps.md) is de volledige lijst.
 

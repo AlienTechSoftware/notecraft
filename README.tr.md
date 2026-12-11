@@ -155,7 +155,7 @@ cargo xtask demo-copy html
 cargo run -p notecraft -- --notebooks ./my-notebooks --expand-all
 ```
 
-CMGFM sürümü için `cargo xtask demo-copy cmgfm` kullanın. `cargo xtask demo`, resmi demoyu yeniden oluşturur ve HTML çalışma kopyasını denetler, ancak değiştirilmiş bir defter kopyasının üzerine asla yazmaz. Bir sapma bildirirse, değişiklikleri inceleyin ve değiştirmeyi `cargo xtask demo-copy html --replace` ile açıkça onaylayın; bu, o kopyada yapılan düzenlemeleri değiştirir.
+CMGFM sürümü için `cargo xtask demo-copy cmgfm` kullanın. `cargo xtask demo`, resmi demoyu yeniden oluşturur ve ardından HTML çalışma kopyasını onunla değiştirir; bu kopyada yapılan düzenlemeler kaybolur. Yeniden oluşturmadan kopyayı bilerek değiştirmek için `cargo xtask demo-copy html --replace` kullanın; bu da o kopyadaki düzenlemeleri siler.
 
 ## Notlarınız nasıl saklanır
 
@@ -264,7 +264,7 @@ Ek bilgi ve ardından Yine de çalıştır seçin. İndirilen dosyayı `SHA256SU
 MSI programı Program Files'a kurar ve yönetici hakları gerektirir. Ayrı kurulum yardımcısı ilk açılışta isteğe bağlı demo defterini normal defterler klasörüne (varsayılan olarak Belgeler) yerleştirir; uygulamanın kendisi yalnızca defter klasörlerini açar.
 Taşınabilir zip'te aynı kurulum akışı için `notecraft-setup.exe` çalıştırın, ya da kurulum yapmadan başlamak için `notecraft.exe`. Kullanıcı defterleri sıradan klasörler olarak kalır ve kaldırma bunları yerinde bırakır.
 
-Linux tar arşivi için arşivi açın ve açılan paketin `bin` klasöründen `./notecraft-setup` çalıştırın. Debian paketleri ve AppImage yardımcıyı kendi uygulama girişlerinden başlatır.
+Linux tar arşivi için arşivi açın ve açılan paketten `usr/bin/notecraft` (uygulama) ya da `usr/bin/notecraft-cli` (komut satırı) çalıştırın. Arşivde kurulum yardımcısı yoktur. Debian paketleri ve AppImage yardımcıyı kendi uygulama girişlerinden başlatır.
 
 FreeBSD 15.1 veya sonrasında arşivi bir root kabuğundan `/usr/local` içine açın. İndirdiğiniz dosya adını kullanın; örneğin:
 
@@ -284,7 +284,7 @@ Masaüstü uygulaması ayarlarının yanına `notecraft.log` yazar: Windows'ta `
 
 ## Durum ve eksikler
 
-NoteCraft **alfa** sürümündedir, sürüm 0.0.9. Hazır bir ürün değildir: çalışır ve test edilmiştir, ama tamamlanmamıştır, çok az kullanılmıştır ve önemsediğiniz bir defterin yedeği olmalıdır. Klasör biçimi 0.1'den önce değişebilir. Diğer Craft uygulamaları da kendilerini aynı şekilde tanımlar. Eksik olanlar:
+NoteCraft **alfa** sürümündedir, sürüm 0.0.33. Hazır bir ürün değildir: çalışır ve test edilmiştir, ama tamamlanmamıştır, çok az kullanılmıştır ve önemsediğiniz bir defterin yedeği olmalıdır. Klasör biçimi 0.1'den önce değişebilir. Diğer Craft uygulamaları da kendilerini aynı şekilde tanımlar. Eksik olanlar:
 
 - **Windows ve Linux** üzerinde derlenir ve çalıştırılır. Kod işletim sistemi özelliklerine bağımlılıktan kaçınır, ancak macOS test edilmemiştir.
 - **Sağdan sola metin yarım kalmıştır.** Arapça ve İbranice çizilir ve bir sayfa, satır veya parça bir yön alabilir. İki yönü karıştıran bir satır hâlâ tek bir sırayla çizilir ve pencere aynalanmaz. Bu ölçülmüştür, varsayılmamıştır; aşamalar yol haritasındadır.
@@ -293,7 +293,7 @@ NoteCraft **alfa** sürümündedir, sürüm 0.0.9. Hazır bir ürün değildir: 
 - **Mermaid diyagramları** sayfada çizilir ve tıklamak kaynağı açar. Tek bir sürüme sabitlenmiş genç bir çizici ile çizilirler ve çok büyük bir diyagram reddedilir.
 - Koala çizimi sahibi tarafından lisanslı bir Windows Copilot ile üretilmiştir (sahibin beyanı); aşağıdaki lisans kapsamında değildir. [ATTRIBUTION.md](ATTRIBUTION.md) bölümüne bakın.
 
-**Sürümler.** `main` üzerindeki sürüm 0.0.9'dur. Gece sürümü yeni işin olduğu her gün bir sonraki yama numarasını alır; bu yüzden en yeni yapı için [Releases](https://github.com/AlienTechSoftware/notecraft/releases) sayfasını kontrol edin. Diğer her değişiklik sahibin onayını gerektirir. NoteCraft, Craft uygulamalarının sürümleme yöntemini izler: `MAJOR.MINOR.PATCH`, hâlâ 0.x, `v0.1.0` gibi etiketler ve bir ön sürüm için `0.2.0-rc.1` gibi bir kısa çizgi. Bir minör sürüm özellik ekler, bir yama sürümü yalnızca hataları düzeltir veya yeniden derler. Bunu Craft uygulamalarının genel etiketlerinden ve sürüm kılavuzlarından aldık, yazılı bir kuralından değil. Gece sürümleri, en son olarak işaretlenmiş olağan GitHub sürümleridir. [docs/releasing.md](docs/releasing.md) bölümüne bakın.
+**Sürümler.** `main` üzerindeki sürüm 0.0.33'dur. Gece sürümü yeni işin olduğu her gün bir sonraki yama numarasını alır; bu yüzden en yeni yapı için [Releases](https://github.com/AlienTechSoftware/notecraft/releases) sayfasını kontrol edin. Diğer her değişiklik sahibin onayını gerektirir. NoteCraft, Craft uygulamalarının sürümleme yöntemini izler: `MAJOR.MINOR.PATCH`, hâlâ 0.x, `v0.1.0` gibi etiketler ve bir ön sürüm için `0.2.0-rc.1` gibi bir kısa çizgi. Bir minör sürüm özellik ekler, bir yama sürümü yalnızca hataları düzeltir veya yeniden derler. Bunu Craft uygulamalarının genel etiketlerinden ve sürüm kılavuzlarından aldık, yazılı bir kuralından değil. Gece sürümleri, en son olarak işaretlenmiş olağan GitHub sürümleridir. [docs/releasing.md](docs/releasing.md) bölümüne bakın.
 
 İş sırası [ROADMAP.md](ROADMAP.md) dosyasındadır; tam liste [docs/gaps.md](docs/gaps.md) dosyasındadır.
 

@@ -154,7 +154,7 @@ cargo xtask demo-copy html
 cargo run -p notecraft -- --notebooks ./my-notebooks --expand-all
 ```
 
-CMGFM 버전은 `cargo xtask demo-copy cmgfm`을 사용하세요. `cargo xtask demo`는 공식 데모를 다시 만들고 HTML 임시 복사본을 점검하지만, 바뀐 임시 노트북을 절대 덮어쓰지 않습니다. 차이가 보고되면 변경 내용을 검토하고, `cargo xtask demo-copy html --replace`로 교체를 명시적으로 승인하세요. 이 명령은 그 복사본에서 한 편집을 대체합니다.
+CMGFM 버전은 `cargo xtask demo-copy cmgfm`을 사용하세요. `cargo xtask demo`는 공식 데모를 다시 만든 다음 그 내용으로 HTML 임시 복사본을 교체하므로, 그 복사본에 한 편집은 사라집니다. 다시 만들지 않고 의도적으로 복사본을 교체하려면 `cargo xtask demo-copy html --replace`를 사용하세요. 이 명령도 그 복사본의 편집을 버립니다.
 
 ## 노트가 저장되는 방식
 
@@ -259,7 +259,7 @@ Windows x64, Linux x64, FreeBSD x86_64 빌드를 사용할 수 있습니다. mac
 
 MSI는 프로그램을 Program Files에 설치하며 관리자 권한이 필요합니다. 별도의 설정 도우미는 처음 실행할 때 선택 사항인 데모 노트북을 일반 노트북 폴더(기본값은 문서)에 넣습니다. 앱 자체는 노트북 폴더만 엽니다. 포터블 zip에서는 같은 설정 흐름을 위해 `notecraft-setup.exe`를, 설정 없이 시작하려면 `notecraft.exe`를 실행하세요. 사용자의 노트북은 일반 폴더로 남으며, 제거해도 그대로 남습니다.
 
-Linux tar 압축 파일은 풀고 나서 풀린 패키지의 `bin` 폴더에서 `./notecraft-setup`을 실행하세요. Debian 패키지와 AppImage는 앱 항목에서 도우미를 시작합니다.
+Linux tar 압축 파일은 풀고 나서 풀린 패키지에서 `usr/bin/notecraft`(앱) 또는 `usr/bin/notecraft-cli`(명령줄)를 실행하세요. 이 압축 파일에는 설정 도우미가 들어 있지 않습니다. Debian 패키지와 AppImage는 앱 항목에서 도우미를 시작합니다.
 
 FreeBSD 15.1 이상에서는 root 셸로 압축 파일을 `/usr/local`에 풀어 주세요. 내려받은 파일 이름을 사용하세요. 예:
 
@@ -279,7 +279,7 @@ Android APK는 새로 만들어졌고 아직 전화기에서 검증되지 않았
 
 ## 상태와 부족한 점
 
-NoteCraft는 **알파**이며 버전은 0.0.9입니다. 완성된 제품이 아닙니다. 실행되고 테스트도 되어 있지만 아직 끝나지 않았고, 사용된 적이 거의 없으므로 소중한 노트북은 백업해 두어야 합니다. 폴더 형식은 0.1 전에 바뀔 수 있습니다. 다른 Craft 앱들도 자신을 이렇게 설명합니다. 부족한 점은 다음과 같습니다:
+NoteCraft는 **알파**이며 버전은 0.0.33입니다. 완성된 제품이 아닙니다. 실행되고 테스트도 되어 있지만 아직 끝나지 않았고, 사용된 적이 거의 없으므로 소중한 노트북은 백업해 두어야 합니다. 폴더 형식은 0.1 전에 바뀔 수 있습니다. 다른 Craft 앱들도 자신을 이렇게 설명합니다. 부족한 점은 다음과 같습니다:
 
 - **Windows와 Linux**에서 빌드되고 실행됩니다. 코드는 OS 기능 의존을 피하지만 macOS는 테스트되지 않았습니다.
 - **오른쪽에서 왼쪽으로 쓰는 텍스트는 절반만 되어 있습니다.** 아랍어와 히브리어가 그려지고, 페이지, 줄, 구간에 방향을 줄 수 있습니다. 두 방향이 섞인 줄은 여전히 한 가지 순서로 그려지며, 창은 좌우 반전되지 않습니다. 이것은 추측이 아니라 측정된 결과이며, 단계는 로드맵에 있습니다.
@@ -288,7 +288,7 @@ NoteCraft는 **알파**이며 버전은 0.0.9입니다. 완성된 제품이 아�
 - **Mermaid 다이어그램**은 페이지에 그려지고, 클릭하면 원본이 열립니다. 한 버전에 고정된 새 렌더러로 그리며, 아주 큰 다이어그램은 거부됩니다.
 - 코알라 그림은 소유자가 라이선스를 받은 Windows Copilot으로 만들었습니다(소유자의 진술). 아래 라이선스 대상이 아닙니다. [ATTRIBUTION.md](ATTRIBUTION.md)를 참고하세요.
 
-**버전.** `main`의 버전은 0.0.9입니다. 야간 릴리스는 새 작업이 있는 날마다 다음 패치 번호를 받으므로, 최신 빌드는 [Releases](https://github.com/AlienTechSoftware/notecraft/releases)에서 확인하세요. 그 밖의 변경은 소유자의 승인이 필요합니다. NoteCraft는 Craft 앱들의 버전 규칙을 따릅니다: `MAJOR.MINOR.PATCH`, 아직 0.x, `v0.1.0` 같은 태그, 미리 보기 릴리스는 `0.2.0-rc.1`처럼 하이픈을 씁니다. 마이너 릴리스는 기능을 더하고, 패치 릴리스는 버그를 고치거나 다시 빌드할 뿐입니다. 이 규칙은 Craft 앱들의 공개 태그와 릴리스 가이드에서 가져온 것이며, 그들이 쓴 규칙은 아닙니다. 야간 릴리스는 최신으로 표시된 일반 GitHub 릴리스입니다. [docs/releasing.md](docs/releasing.md)를 참고하세요.
+**버전.** `main`의 버전은 0.0.33입니다. 야간 릴리스는 새 작업이 있는 날마다 다음 패치 번호를 받으므로, 최신 빌드는 [Releases](https://github.com/AlienTechSoftware/notecraft/releases)에서 확인하세요. 그 밖의 변경은 소유자의 승인이 필요합니다. NoteCraft는 Craft 앱들의 버전 규칙을 따릅니다: `MAJOR.MINOR.PATCH`, 아직 0.x, `v0.1.0` 같은 태그, 미리 보기 릴리스는 `0.2.0-rc.1`처럼 하이픈을 씁니다. 마이너 릴리스는 기능을 더하고, 패치 릴리스는 버그를 고치거나 다시 빌드할 뿐입니다. 이 규칙은 Craft 앱들의 공개 태그와 릴리스 가이드에서 가져온 것이며, 그들이 쓴 규칙은 아닙니다. 야간 릴리스는 최신으로 표시된 일반 GitHub 릴리스입니다. [docs/releasing.md](docs/releasing.md)를 참고하세요.
 
 작업 순서는 [ROADMAP.md](ROADMAP.md)에, 전체 목록은 [docs/gaps.md](docs/gaps.md)에 있습니다.
 

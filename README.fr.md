@@ -159,9 +159,7 @@ cargo xtask demo-copy html
 cargo run -p notecraft -- --notebooks ./my-notebooks --expand-all
 ```
 
-Utilisez `cargo xtask demo-copy cmgfm` pour la version CMGFM. `cargo xtask demo` reconstruit la démonstration officielle et vérifie
-la copie HTML de travail, mais n'écrase jamais une copie de carnet modifiée. S'il signale un écart, examinez les modifications et approuvez
-explicitement le remplacement avec `cargo xtask demo-copy html --replace` ; cela remplace les modifications faites dans cette copie.
+Utilisez `cargo xtask demo-copy cmgfm` pour la version CMGFM. `cargo xtask demo` reconstruit la démonstration officielle, puis remplace par elle la copie de travail HTML : les modifications faites dans cette copie sont perdues. Pour remplacer la copie volontairement sans reconstruire, utilisez `cargo xtask demo-copy html --replace` ; cela supprime aussi les modifications de cette copie.
 
 ## Comment vos notes sont stockées
 
@@ -289,7 +287,7 @@ place le carnet de démonstration facultatif dans le dossier de carnets habituel
 se contente d'ouvrir des dossiers de carnets. Dans le zip portable, lancez `notecraft-setup.exe` pour le même parcours de configuration,
 ou `notecraft.exe` pour démarrer sans configuration. Vos carnets restent des dossiers ordinaires, et la désinstallation les laisse en place.
 
-Pour l'archive tar Linux, décompressez-la puis lancez `./notecraft-setup` depuis le dossier `bin` du paquet extrait.
+Pour l'archive tar Linux, décompressez-la puis lancez `usr/bin/notecraft` (l'application) ou `usr/bin/notecraft-cli` (la ligne de commande) depuis le paquet extrait. L'archive ne contient pas d'assistant de configuration.
 Les paquets Debian et l'AppImage lancent l'assistant depuis leur entrée d'application.
 
 Sous FreeBSD 15.1 ou plus récent, extrayez l'archive dans `/usr/local` depuis un shell root. Utilisez le nom du fichier téléchargé ; par exemple :
@@ -317,7 +315,7 @@ volontairement, mais un message de plantage peut citer ce que le code traitait, 
 
 ## État et ce qui manque
 
-NoteCraft est en **alpha**, version 0.0.9. Ce n'est pas un produit fini : il fonctionne et il est testé, mais il n'est pas achevé, il a très peu servi,
+NoteCraft est en **alpha**, version 0.0.33. Ce n'est pas un produit fini : il fonctionne et il est testé, mais il n'est pas achevé, il a très peu servi,
 et un carnet qui vous tient à cœur doit avoir une sauvegarde. Le format de dossier peut encore changer avant la 0.1. Les autres applications Craft se décrivent de la même façon.
 Ce qui manque :
 
@@ -329,7 +327,7 @@ Ce qui manque :
 - **Les diagrammes Mermaid** sont dessinés dans la page, et un clic ouvre la source. Ils sont dessinés par un moteur récent, figé sur une version, et un diagramme très grand est refusé.
 - Les illustrations de koala ont été générées par le propriétaire avec un Copilot Windows sous licence (déclaration du propriétaire) ; elles ne sont pas couvertes par la licence ci-dessous. Voir [ATTRIBUTION.md](ATTRIBUTION.md).
 
-**Versions.** La version sur `main` est 0.0.9. Une version nocturne prend le numéro de correctif suivant chaque jour où il y a du nouveau travail ; consultez donc
+**Versions.** La version sur `main` est 0.0.33. Une version nocturne prend le numéro de correctif suivant chaque jour où il y a du nouveau travail ; consultez donc
 [Releases](https://github.com/AlienTechSoftware/notecraft/releases) pour le build le plus récent. Toute autre modification nécessite l'approbation du propriétaire. NoteCraft suit la numérotation des applications Craft :
 `MAJOR.MINOR.PATCH`, toujours en 0.x, avec des étiquettes comme `v0.1.0`, et un tiret comme dans `0.2.0-rc.1` pour une préversion. Une version mineure ajoute des fonctions,
 une version de correctif ne fait que corriger des bogues ou reconstruire. Nous avons repris cela des étiquettes publiques et des guides de publication des applications Craft, et non d'une règle écrite de leur part.
