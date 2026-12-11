@@ -162,18 +162,23 @@ dump() {
 }
 
 # Prints "x y" for the centre of the first node whose text or description is $1 (exactly, or
-# starting with it when $2 is "prefix"), or nothing.
+# starting with it when $2 is "prefix"), or nothing. An optional $3 restricts the node
+# to an editable field with this label and checks its actual text instead.
 find_node() {
-    python3 - "$WORK/ui.xml" "$1" "${2:-exact}" <<'PY'
+    python3 - "$WORK/ui.xml" "$1" "${2:-exact}" "${3:-}" <<'PY'
 import re, sys
 import xml.etree.ElementTree as ET
 try:
     root = ET.parse(sys.argv[1]).getroot()
 except Exception:
     sys.exit(0)
-want, mode = sys.argv[2], sys.argv[3]
+want, mode, field = sys.argv[2:]
 for node in root.iter("node"):
-    for label in (node.get("content-desc", ""), node.get("text", "")):
+    if field and (node.get("class") != "android.widget.EditText"
+                  or node.get("content-desc") != field):
+        continue
+    labels = (node.get("text", ""),) if field else (node.get("content-desc", ""), node.get("text", ""))
+    for label in labels:
         if label == want or (mode == "prefix" and label.startswith(want)):
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
             if x2 > x1 and y2 > y1:
@@ -187,7 +192,7 @@ wait_for_node() {
     local i at
     for ((i = 0; i < 10; i++)); do
         dump
-        at="$(find_node "$1" "${2:-exact}")"
+        at="$(find_node "$@")"
         if [[ -n "$at" ]]; then
             printf '%s\n' "$at"
             return 0
@@ -292,26 +297,39 @@ tap "Home"
 alive "Home tab"
 pass "Draw and Home tabs switch"
 
+# ADB's synthetic key burst can drop characters on the software-rendered emulator.
+# Pace these short input sequences and check the exact field before judging its preview.
+type_format() {
+    local label="$1" value="$2" i
+    tap "$label"
+    for ((i = 0; i < ${#value}; i++)); do
+        adb shell input text "${value:i:1}"
+        sleep 0.15
+    done
+}
+
 # File > Options saves the formats as a pair. A fixed preview makes this independent of
 # the emulator's date, clock, and time zone.
 tap "File"
 tap "Options"
 tap "Date and time formats"
-tap "Date format"
-adb shell input text '%Y/%m/%d'
-tap "Time format"
-adb shell input text '%H.%M'
+date_format='%Y/%m/%d'
+time_format='%H.%M'
+type_format "Date format" "$date_format"
+type_format "Time format" "$time_format"
 if adb shell dumpsys input_method | grep 'mInputShown=true' >/dev/null; then
     adb shell input keyevent KEYCODE_BACK
 fi
-shown "2001/02/03, 17.08" || fail "date/time: the preview did not use both formats"
+wait_for_node "$date_format" exact "Date format" >/dev/null || fail "date/time: the Date format field did not receive the expected text"
+wait_for_node "$time_format" exact "Time format" >/dev/null || fail "date/time: the Time format field did not receive the expected text"
+wait_for_node "2001/02/03, 17.08" >/dev/null || fail "date/time: the preview did not use both formats"
 tap "Save formats"
 adb shell am force-stop "$PACKAGE"
 open_window "relaunch to verify formats"
 tap "File"
 tap "Options"
 tap "Date and time formats"
-shown "2001/02/03, 17.08" || fail "date/time: the formats did not persist after restart"
+wait_for_node "2001/02/03, 17.08" >/dev/null || fail "date/time: the formats did not persist after restart"
 pass "date/time: custom formats previewed, saved, and persisted after restart"
 
 echo "All checks passed." | tee -a "$REPORT"
