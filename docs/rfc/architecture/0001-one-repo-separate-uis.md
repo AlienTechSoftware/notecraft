@@ -88,20 +88,33 @@ The web demo is ui-desktop compiled to WASM. It is not a separate UI.
 
 ## Open questions
 
-1. **Two touch UIs.** ui-touch (egui) and the Kotlin phone app overlap.
-   Which one serves an Android tablet? Both surviving long-term is double work.
-   Is ui-touch for Chromebooks and Windows tablets only,
-   with Kotlin covering Android phone and tablet?
-2. **The Kotlin seam.** PR #858 reaches the core through a Rust bridge.
-   That bridge is the contract. Thin and stable, the Kotlin app is just another shell.
+Each question needs a decision, not just discussion.
+The decision is recorded here when the owner makes it.
+
+1. **Two touch UIs: who serves the Android tablet?**
+   ui-touch (egui) and the Kotlin phone app overlap.
+   Proposal to confirm or amend: ui-touch serves Chromebooks and Windows tablets;
+   Kotlin serves Android phone and Android tablet.
+   Both touch UIs surviving long-term is double work, so one owner per device class.
+   Decision needed from: owner, with DWAA1660 and bearinmindcat.
+2. **The Kotlin bridge: what may cross it, and who reviews it?**
+   PR #858 reaches the core through a Rust bridge. That bridge is the contract.
+   Thin and stable, the Kotlin app is just another shell.
    If logic grows on the Kotlin side, the project ends up with two cores.
-   Where is the line, and who reviews bridge changes?
-3. **The old Android app.** Does the Kotlin app replace the broken egui Android build,
-   or do both live? The proposal assumes replacement.
-4. **iOS.** Under this proposal, iOS is another shell on ui-mobile.
-   Does that match the plan, or is iOS its own UI again?
-5. **Folder name.** This RFC creates `docs/rfc/architecture/`.
-   New RFC folders need the owner's approval; this proposal asks for it.
+   Decision needed: what the bridge may expose, what must stay in core,
+   and who must review bridge changes.
+3. **The old Android app: replaced or kept?**
+   The egui Android build is broken since 0.0.13.
+   Proposal to confirm or amend: the Kotlin app replaces it,
+   and the old build is retired on a schedule the owner sets.
+   Decision needed from: owner.
+4. **iOS: shell or separate UI?**
+   Under this proposal, iOS is another shell on ui-mobile, sharing mobile logic.
+   Decision needed: confirm, or state that iOS gets its own UI.
+5. **RFC folder: is `architecture/` approved?**
+   This RFC creates `docs/rfc/architecture/`.
+   New RFC folders need the owner's approval.
+   Decision needed from: owner. If not approved, the RFC moves to `uiux/`.
 
 ## Consequences if accepted
 
