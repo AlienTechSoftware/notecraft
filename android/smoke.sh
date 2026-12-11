@@ -60,8 +60,14 @@ fail() {
     echo "FAIL $*" | tee -a "$REPORT"
     save_logcat "$DIST/smoke-logcat.txt"
     adb exec-out screencap -p > "$DIST/smoke-failure.png" 2>/dev/null || true
+    # The last successful tree is diagnostic only; assertions always use a fresh dump.
     if [[ -s "$WORK/ui.xml" ]]; then
         cp "$WORK/ui.xml" "$DIST/smoke-ui.txt"
+    elif [[ -s "$WORK/last-ui.xml" ]]; then
+        cp "$WORK/last-ui.xml" "$DIST/smoke-last-ui.txt"
+    fi
+    if [[ -s "$WORK/last-dump-error.log" ]]; then
+        cp "$WORK/last-dump-error.log" "$DIST/smoke-ui-dump.txt"
     fi
     echo "The log is in $DIST/smoke-logcat.txt and the screen in $DIST/smoke-failure.png." >&2
     exit 1
@@ -157,8 +163,15 @@ start_activity() {
 # The accessibility tree, as uiautomator reads it, in $WORK/ui.xml.
 dump() {
     # A failed dump must not let the previous screen satisfy the next assertion.
-    adb shell 'rm -f /sdcard/notecraft-ui.xml && uiautomator dump /sdcard/notecraft-ui.xml' >/dev/null 2>&1 &&
-        adb pull /sdcard/notecraft-ui.xml "$WORK/ui.xml" >/dev/null 2>&1 || : > "$WORK/ui.xml"
+    if adb shell 'rm -f /sdcard/notecraft-ui.xml && uiautomator dump /sdcard/notecraft-ui.xml' > "$WORK/dump.log" 2>&1 &&
+        adb pull /sdcard/notecraft-ui.xml "$WORK/ui.xml" >> "$WORK/dump.log" 2>&1 &&
+        [[ -s "$WORK/ui.xml" ]]; then
+        cp "$WORK/ui.xml" "$WORK/last-ui.xml"
+    else
+        : > "$WORK/ui.xml"
+        # Keep the newest failed sample even if a later dump succeeds but lacks the field.
+        { echo "Accessibility dump failed or returned an empty tree."; cat "$WORK/dump.log"; } > "$WORK/last-dump-error.log"
+    fi
 }
 
 # Prints "x y" for the centre of the first node whose text or description is $1 (exactly, or
@@ -339,7 +352,14 @@ type_format() {
                 unchanged=0
             fi
         done
-        [[ "$actual" == "$next" ]] || fail "date/time: $label did not accept character $((i+1))"
+        if [[ "$actual" != "$next" ]]; then
+            if [[ ! -s "$WORK/ui.xml" ]]; then
+                fail "date/time: no fresh accessibility tree for $label at character $((i+1))"
+            elif [[ -z "$actual" ]]; then
+                fail "date/time: $label was not visible and focused at character $((i+1))"
+            fi
+            fail "date/time: $label did not accept character $((i+1))"
+        fi
     done
 }
 

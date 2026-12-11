@@ -1,15 +1,16 @@
 //! Every built-in page template and category has a translated label in every language NoteCraft
-//! ships: the 16 languages plus the two pseudo-locales used for testing. A template with no
-//! translation would show English in the Templates pane, so this is checked against the real
-//! catalog files and the real template list.
+//! ships, plus the two pseudo-locales used for testing. A template with no translation would show
+//! English in the Templates pane, so this is checked against the real catalog files and the real
+//! template list.
 
 use notecraft_store::page_templates::{BUILT_IN, Category};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-/// The 16 languages and the two pseudo-locales (`en-XA`, `ar-XB`).
-const LANGUAGES: [&str; 18] = ["ar", "ar-XB", "de", "en", "en-XA", "es", "fa", "fr", "he", "hi", "ja", "ko", "pl", "pt-BR", "ru", "tr", "ur", "zh"];
+/// The interface languages and the two pseudo-locales (`en-XA`, `ar-XB`).
+const LANGUAGES: [&str; 19] =
+    ["ar", "ar-XB", "de", "en", "en-XA", "es", "fa", "fr", "he", "hi", "ja", "ko", "pl", "pt-BR", "ru", "tr", "uk", "ur", "zh"];
 
 /// The catalog keys a template pane needs: one per category and one per built-in template.
 fn required_keys() -> Vec<String> {

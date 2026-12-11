@@ -3606,8 +3606,9 @@ impl NoteCraftApp {
                 .flatten()
                 .is_some_and(|section| self.current_section(self.session.tree()).is_some_and(|c| c.path == section));
         ui.add_space(4.0);
+        let label = crate::bidi::ui_label_atom(ui, crate::tl_id!("ui.quick_notes"), egui::TextStyle::Button, None);
         let row = ui
-            .add(egui::Button::selectable(here, crate::tl_id!("ui.quick_notes")).min_size(vec2(ui.available_width(), 0.0)))
+            .add(egui::Button::selectable(here, label).min_size(vec2(ui.available_width(), 0.0)))
             .on_hover_text(crate::tl_id!("ui.quick_notes_row_hint"));
         // Named for what it does: the default notebook it opens is called Quick Notes as well.
         row.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, true, here, crate::tl_id!("ui.open_quick_notes")));
@@ -7611,12 +7612,24 @@ impl NoteCraftApp {
         // on a phone it does not run over the Quick Access Toolbar.
         let left_used = left.min_rect().right() - row.left();
         let search_width = (right.available_width() - left_used - 8.0).clamp(60.0, 200.0);
+        let hint = crate::tl_id!("ui.search_all_pages");
+        let rtl_hint = crate::bidi::paints(hint, None);
+        let mut hint_atom = crate::bidi::ui_label_atom(&right, hint, egui::TextStyle::Body, Some(right.visuals().weak_text_color()));
+        let before = if rtl_hint { self.search.clone() } else { String::new() };
+        if rtl_hint {
+            hint_atom.shrink = true;
+            hint_atom.grow = true;
+        }
         let resp = right.add(
             egui::TextEdit::singleline(&mut self.search)
                 .id(Id::new(("page-search", ui.ctx().viewport_id())))
-                .hint_text(crate::tl_id!("ui.search_all_pages"))
+                .hint_text(hint_atom)
                 .desired_width(search_width),
         );
+        // The paint atom has no built-in accessible text; keep the hint in logical order.
+        if rtl_hint {
+            resp.widget_info(|| egui::WidgetInfo::text_edit(right.is_enabled(), &before, &self.search, hint));
+        }
         if self.focus_search {
             resp.request_focus();
             self.focus_search = false;
@@ -14337,13 +14350,12 @@ impl NoteCraftApp {
                         if choice == SearchScope::Group && !available {
                             continue;
                         }
-                        if ui.add_enabled(available, egui::Button::selectable(scope == choice, label)).clicked() {
+                        if crate::bidi::ui_button(ui, &label, Some(scope == choice), available).clicked() {
                             scope = choice;
                         }
                     }
                     // Issue #550: the words said in recordings, once turned on.
-                    if ui
-                        .add(egui::Button::selectable(audio, crate::tl_id!("ui.search_spoken_words")))
+                    if crate::bidi::ui_button(ui, crate::tl_id!("ui.search_spoken_words"), Some(audio), true)
                         .on_hover_text(crate::tl_id!("ui.search_spoken_words_tip"))
                         .clicked()
                     {
@@ -14352,33 +14364,36 @@ impl NoteCraftApp {
                 });
                 if !empty && !self.hits.is_empty() {
                     ui.horizontal_wrapped(|ui| {
-                        ui.weak(crate::tl_id!("ui.sort_by"));
+                        crate::bidi::ui_weak(ui, crate::tl_id!("ui.sort_by"));
                         let sorts = [
                             (SearchSort::Best, crate::tl_id!("ui.sort_best_match")),
                             (SearchSort::Title, crate::tl_id!("ui.sort_page_title")),
                             (SearchSort::Changed, crate::tl_id!("ui.sort_recently_changed")),
                         ];
                         for (choice, label) in sorts {
-                            if ui.add(egui::Button::selectable(sort == choice, label)).clicked() {
+                            if crate::bidi::ui_button(ui, label, Some(sort == choice), true).clicked() {
                                 sort = choice;
                             }
                         }
                         // Issue #527: the results kept beside the page while they are worked through.
-                        if ui.button(crate::tl_id!("ui.pin_results")).on_hover_text(crate::tl_id!("ui.pin_results_hint")).clicked() {
+                        if crate::bidi::ui_button(ui, crate::tl_id!("ui.pin_results"), None, true)
+                            .on_hover_text(crate::tl_id!("ui.pin_results_hint"))
+                            .clicked()
+                        {
                             pin = true;
                         }
                     });
                 }
                 ui.add_space(2.0);
                 if empty {
-                    ui.weak(crate::tl_id!("ui.search_prompt"));
+                    crate::bidi::ui_weak(ui, crate::tl_id!("ui.search_prompt"));
                     return;
                 }
                 // Issue #550: the lines said in recordings, each with its time, above the pages.
                 if audio_on {
                     let spoken = &self.spoken;
                     if !spoken.clips.is_empty() {
-                        ui.weak(crate::tl_id!("ui.spoken_words_heading"));
+                        crate::bidi::ui_weak(ui, crate::tl_id!("ui.spoken_words_heading"));
                         for clip in spoken.clips.iter().take(8) {
                             let recording = clip.recording.rsplit('/').next().unwrap_or(&clip.recording);
                             let line = format!("\u{25B6} {}  {}  \u{2014} {}", notecraft_store::spoken::clock(clip.start_ms), clip.text, clip.title);
@@ -14414,7 +14429,7 @@ impl NoteCraftApp {
                     ui.add_space(2.0);
                 }
                 if self.hits.is_empty() {
-                    ui.weak(crate::tl_id!("ui.no_pages_match"));
+                    crate::bidi::ui_weak(ui, crate::tl_id!("ui.no_pages_match"));
                     return;
                 }
                 egui::ScrollArea::vertical().id_salt("search-results-list").max_height(max_height).auto_shrink([false, true]).show(ui, |ui| {
@@ -15276,7 +15291,7 @@ impl NoteCraftApp {
         let plus = egui::Rect::from_center_size(egui::pos2(rect.min.x + 20.0, rect.center().y), vec2(16.0, 16.0));
         icons::paint(&painter, plus, Icon::Plus, t.text);
         let label = crate::tl_id!("ui.add_page");
-        painter.text(egui::pos2(rect.min.x + 36.0, rect.center().y), Align2::LEFT_CENTER, label, egui::FontId::proportional(14.0), t.text);
+        crate::bidi::line_at(ui, &painter, egui::pos2(rect.min.x + 36.0, rect.center().y), Align2::LEFT_CENTER, label, 14.0, t.text, None);
         let enabled = ui.is_enabled();
         resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
         let shortcut = if cfg!(target_os = "macos") { crate::tl_id!("ui.new_page_cmd_n") } else { crate::tl_id!("ui.new_page_ctrl_n") };
@@ -15419,7 +15434,12 @@ impl NoteCraftApp {
                         let list: Vec<&Node> = pages.iter().filter(|p| p.info.kind == NodeKind::Page).collect();
                         if list.is_empty() {
                             ui.add_space(6.0);
-                            ui.label(egui::RichText::new(crate::tl_id!("ui.no_pages_in_this_section_yet")).color(self.tokens.text));
+                            crate::bidi::ui_label(
+                                ui,
+                                crate::tl_id!("ui.no_pages_in_this_section_yet"),
+                                egui::TextStyle::Body,
+                                Some(self.tokens.text),
+                            );
                             ui.label(egui::RichText::new(crate::tl_id!("ui.add_page_empty_hint")).small().color(self.tokens.muted));
                         }
                         // A line between every pair, and above the first and below the
@@ -15546,7 +15566,7 @@ impl NoteCraftApp {
                     ui.add_space(ui.available_height() * 0.25);
                     ui.label(egui::RichText::new(crate::tl_id!("ui.quick_notes")).size(20.0).strong().color(self.tokens.text));
                     ui.add_space(6.0);
-                    ui.label(egui::RichText::new(crate::tl_id!("ui.no_quick_notes_yet")).color(self.tokens.text));
+                    crate::bidi::ui_label(ui, crate::tl_id!("ui.no_quick_notes_yet"), egui::TextStyle::Body, Some(self.tokens.text));
                     ui.add_space(10.0);
                     make = modal_button(ui, &self.tokens, crate::tl_id!("ui.new_quick_note"), true).clicked();
                 });
@@ -15570,7 +15590,7 @@ impl NoteCraftApp {
                     ui.add_space(ui.available_height() * 0.25);
                     ui.label(egui::RichText::new(title).size(20.0).strong().color(self.tokens.text));
                     ui.add_space(6.0);
-                    ui.label(egui::RichText::new(crate::tl_id!("ui.no_sections_in_this_group_yet")).color(self.tokens.text));
+                    crate::bidi::ui_label(ui, crate::tl_id!("ui.no_sections_in_this_group_yet"), egui::TextStyle::Body, Some(self.tokens.text));
                     ui.add_space(10.0);
                     add = modal_button(ui, &self.tokens, crate::tl_id!("ui.add_the_first_section"), true).clicked();
                 });
@@ -15602,7 +15622,7 @@ impl NoteCraftApp {
                     ui.add_space(ui.available_height() * 0.25);
                     ui.label(egui::RichText::new(title).size(20.0).strong().color(self.tokens.text));
                     ui.add_space(6.0);
-                    ui.label(egui::RichText::new(crate::tl_id!("ui.no_pages_in_this_section_yet")).color(self.tokens.text));
+                    crate::bidi::ui_label(ui, crate::tl_id!("ui.no_pages_in_this_section_yet"), egui::TextStyle::Body, Some(self.tokens.text));
                     ui.add_space(10.0);
                     add = modal_button(ui, &self.tokens, crate::tl_id!("ui.add_the_first_page"), true).clicked();
                 });
@@ -15617,11 +15637,16 @@ impl NoteCraftApp {
                     ui.add(egui::Image::from_bytes("bytes://notecraft-logo", crate::LOGO_PNG).fit_to_exact_size(vec2(128.0, 128.0)));
                     ui.add_space(8.0);
                     ui.heading(crate::tl_id!("ui.notecraft"));
-                    ui.label(crate::tl_id!("ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start"));
+                    crate::bidi::ui_label(
+                        ui,
+                        crate::tl_id!("ui.notes_as_plain_folders_open_a_page_or_create_a_notebook_to_start"),
+                        egui::TextStyle::Body,
+                        None,
+                    );
                     ui.add_space(4.0);
                     let folder = self.shown(self.session.root());
                     let message = crate::i18n::format_message_id("ui.notebooks_folder_folder", &[("folder", &folder)]);
-                    ui.label(egui::RichText::new(message).small().color(self.tokens.muted));
+                    crate::bidi::ui_label(ui, &message, egui::TextStyle::Small, Some(self.tokens.muted));
                 });
                 return;
             }
