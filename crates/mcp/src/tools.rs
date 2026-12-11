@@ -108,10 +108,10 @@ pub static TOOLS: &[Tool] = &[
     },
     Tool {
         name: "close_dialog",
-        description: "Close the dialog open in the running window, as its close button or Cancel would, and say which it was. On a first start the Welcome wizard covers the window and takes its clicks and keys; closing it skips setup and marks it seen. Needs a running window.",
+        description: "Close the dialog open in the running window, as its close button or Cancel would, and say which it was. Closing the Welcome wizard skips setup and marks it seen. Cancelling Send to NoteCraft discards the pending print. Needs a running window.",
         params: &[],
         needs_window: true,
-        writes: false,
+        writes: true,
     },
     Tool {
         name: "screenshot",
@@ -140,7 +140,7 @@ pub fn definitions(has_window: bool) -> Vec<Value> {
                 "name": t.name,
                 "description": t.description,
                 "inputSchema": {"type": "object", "properties": properties, "required": required},
-                "annotations": {"readOnlyHint": !t.writes, "destructiveHint": t.name == "execute"},
+                "annotations": {"readOnlyHint": !t.writes, "destructiveHint": matches!(t.name, "execute" | "close_dialog")},
             })
         })
         .collect()

@@ -731,6 +731,11 @@ impl Lab {
                     self.ribbon_tab = name;
                     self.remember();
                 }
+                ribbon::Act::TabDoubleClicked(name) => {
+                    self.ribbon_tab = name;
+                    self.ribbon_folded = !self.ribbon_folded;
+                    self.remember();
+                }
                 ribbon::Act::ToggleRibbon => {
                     self.ribbon_folded = !self.ribbon_folded;
                     self.remember();

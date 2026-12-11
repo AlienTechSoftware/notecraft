@@ -259,8 +259,9 @@ browser build has not been tried on a physical phone.
   used), docking to the left, and the browser build, which has no window to move.
 - **The ribbon is a first pass.** Home, Insert, Draw, History, Review and View with Office-style
   groups, a Styles gallery, a Tags gallery and a File screen. Page Versions previews saved copies and restores their editable content without rolling back
-  the current page title or order. A version keeps the page's ink and attachments too, and
-  restoring it brings them back (issue #553); one taken before that keeps its words alone. The
+  the current page title or order. New versions keep ink and attachments when they can read them
+  (issue #553). If a file cannot be read, the version keeps only the words. Files over 32 MiB
+  are not copied, so restoring a version cannot restore those files. The
   notebook recycle bin can restore or permanently remove pages, sections and groups. A whole
   notebook is deleted from File's list of notebooks, which removes its folder from disk for good:
   no recycle bin holds it. File > Info > Backups (issue #552) keeps dated copies of
@@ -864,8 +865,8 @@ browser build has not been tried on a physical phone.
 ## Engineering
 
 - **Used most on Windows and Linux.** CI builds and tests on Windows, Linux and macOS, and every
-  release ships Windows, macOS, Linux, FreeBSD and Android packages, but macOS, FreeBSD and
-  Android get far less hands-on use than Windows and Linux.
+  full release ships Windows, macOS, Linux and Android packages. FreeBSD packages are included
+  when that build succeeds. macOS, FreeBSD and Android get far less hands-on use than Windows and Linux.
 - **Coverage is 87.8% of lines** (measured 2026-10-17); window start-up and `app.rs` are the weakest.
 - **Control key file permissions on Windows** rely on the user folder's access rules.
 - **Large pages and attachments** are capped but not load tested.

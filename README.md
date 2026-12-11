@@ -312,9 +312,10 @@ The browser demo is `notecraft-web-<ver>.zip`, the same build [notecraft.cloud](
 **The desktop builds are not code-signed yet.** Windows SmartScreen may show "Windows protected
 your PC": choose More info, then Run anyway. Smart App Control, where it is on, blocks the app
 outright (issue #905). macOS may say the app is from an unidentified developer: right-click it and
-choose Open. The Android APK is signed with the project's release key, so each release updates the
-last one in place. `SHA256SUMS.txt` is signed (`SHA256SUMS.txt.asc`) with
-the key in `notecraft-linux-signing.public.asc`. Check the download against `SHA256SUMS.txt`, and for a release
+choose Open. With the project's Android release key, updates install in place. If that key is unavailable,
+a nightly uses a throwaway key and cannot update an APK signed by a different key. Back up your
+notebooks before uninstalling. When release checksum signing is configured, `SHA256SUMS.txt.asc`
+and `notecraft-linux-signing.public.asc` are published with the checksums. Check the download against `SHA256SUMS.txt`, and for a release
 built on GitHub, against its build attestation:
 `gh attestation verify <file> --repo AlienTechSoftware/notecraft`.
 
@@ -338,8 +339,8 @@ tar -xzf notecraft-0.0.25-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/loc
 The FreeBSD 14.5 loader cannot start this build because it lacks the required `setgroups`
 symbol version.
 
-The Android APK is new. Each release installs and starts it on an Android 15 emulator
-(`android/smoke.sh`), and people run it on phones and tablets, where the keyboard and the pen
+The Android APK is new. Each release attempts an Android 15 emulator smoke check
+(`android/smoke.sh`). People also run it on phones and tablets, where the keyboard and the pen
 still have known problems (issues #727, #672 and #845); [android/README.md](android/README.md)
 says how it works and [docs/gaps.md](docs/gaps.md) what it cannot do yet. Allow installs from your
 browser or file manager to install it. Its notebooks live in the app's own storage, which Android

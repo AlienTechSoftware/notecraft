@@ -14,8 +14,8 @@ Changes:
   TalkBack (NoteCraft #673).
 - `src/native/wgpu_integration.rs` gives each child window (a deferred or immediate
   viewport) its own AccessKit adapter, as eframe does for the root window, so a
-  second note window or Quick Note shows its controls to Windows UI Automation and
-  screen readers (NoteCraft #576). The adapter must exist before a window is first
+  second note window or Quick Note exposes controls to Windows UI Automation
+  (NoteCraft #576); a real screen reader has not been verified. The adapter must exist before a window is first
   shown, so the child is created hidden and shown once the adapter is in place.
 - `src/native/macos.rs` places the native window controls on the left (NoteCraft #794).
 
