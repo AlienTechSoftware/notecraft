@@ -16,7 +16,7 @@ RFC: `docs/rfc/architecture/0001-one-repo-separate-uis.md` (PR #878, draft,
 | `apps/notecraft-touch/`, `ios/`, `mobile-ui/README.md` | Placeholder `README.md` only |
 | `android/` | Existing egui Android build from main, untouched |
 
-Placeholders have no `Cargo.toml`, no workspace entry, and no workflow.
+Placeholders have no `Cargo.toml`, are excluded from the Cargo workspace in the root `Cargo.toml`, and have no workflow.
 They cannot break CI and they compile nothing.
 Hello-world snippets live in each placeholder README. They are not compiled.
 

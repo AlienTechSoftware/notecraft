@@ -172,8 +172,9 @@ It contains:
   in each proposed new place: `poc/`, `crates/core/`, `crates/ui-desktop/`,
   `crates/ui-touch/`, `crates/ui-mobile/`, `apps/notecraft-touch/`,
   `ios/`, and `mobile-ui/`.
-  No `Cargo.toml`, no workspace changes, no workflow files,
-  so placeholders cannot break CI.
+  No `Cargo.toml`. The root `Cargo.toml` excludes these paths from the
+  workspace, so the workspace loads and no placeholder crate builds.
+  No workflow files, so placeholders cannot break CI.
   `android/README.md` already exists on main and is not overwritten.
 - The Kotlin Android app from PR #858, merged into the POC branch only,
   so the real mobile UI can be seen in place.
@@ -188,8 +189,9 @@ The decision is recorded here when the owner makes it.
 
 1. **Two touch UIs: who serves the Android tablet?**
    ui-touch (egui) and the Kotlin phone app overlap.
-   Proposal to confirm or amend: ui-touch serves Chromebooks and Windows tablets;
-   Kotlin serves Android phone and Android tablet.
+   Options, none decided:
+   (a) ui-touch serves Chromebooks and Windows tablets; Kotlin serves Android phone and Android tablet.
+   (b) Kotlin serves Android phone only; the Android tablet is served by another option, to be named.
    Both touch UIs surviving long-term is double work, so one owner per device class.
    Decision needed from: owner, with the reviewers.
 2. **The Kotlin bridge: what may cross it, and who reviews it?**
