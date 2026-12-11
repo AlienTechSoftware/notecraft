@@ -2328,19 +2328,19 @@
 @id	ui.send_to_notecraft	שליחה ל-NoteCraft
 @id	ui.print_to_notecraft	הדפסה ל-NoteCraft
 @id	ui.always_ask_where_to_send	לשאול תמיד לאן לשלוח
-@id	ui.to_current_page	לעמוד הנוכחי
-@id	ui.to_new_page_in_current_section	לעמוד חדש במקטע הנוכחי
+@id	ui.to_current_page	לדף הנוכחי
+@id	ui.to_new_page_in_current_section	לדף חדש במקטע הנוכחי
 @id	ui.print_to_notecraft_section_missing	המקטע שנבחר להדפסות כבר לא קיים. NoteCraft שואל לאן לשלוח כל הדפסה.
 @id	ui.print_to_notecraft_unavailable	הדפסה ל-NoteCraft אינה זמינה במכשיר זה.
-@id	ui.print_to_notecraft_folder	מסמכים שמודפסים לתיקייה הזו נכנסים ל-NoteCraft: {folder}
-@id	ui.open_the_print_folder	פתיחת תיקיית ההדפסה
+@id	ui.print_to_notecraft_folder	מסמכים שמודפסים לתיקייה זו מיובאים ל-NoteCraft: {folder}
+@id	ui.open_the_print_folder	פתח את תיקיית ההדפסה
 @id	ui.print_to_notecraft_hint	אפשר גם להדפיס ל-PDF מכל תוכנה ולשמור את ה-PDF בתיקייה הזו.
-@id	ui.print_to_notecraft_saved	נשמר לאן הולכות הדפסות שנשלחות ל-NoteCraft.
+@id	ui.print_to_notecraft_saved	יעד ההדפסה ל-NoteCraft נשמר.
 @id	ui.select_location_in_notecraft	בחירת מיקום ב-NoteCraft
 @id	ui.pick_a_location_in_notecraft_for	בחרו מיקום ב-NoteCraft עבור {title}:
-@id	ui.search_for_section_or_page_titles	חיפוש בכותרות מקטעים או עמודים
+@id	ui.search_for_section_or_page_titles	חיפוש בכותרות מקטעים או דפים
 @id	ui.location_title_in_place	{title} ב-{place}
-@id	ui.print_sent_to_notecraft	{title} נשלח ל-NoteCraft: {count} עמודים מודפסים.
+@id	ui.print_sent_to_notecraft	{title} נשלח ל-NoteCraft: {count} דפים שהודפסו.
 @id	ui.print_not_sent_to_notecraft	לא ניתן היה לשלוח את {title} ל-NoteCraft: {error}. המסמך נשמר ב-{folder}.
 @id	ui.print_to_notecraft_cancelled	{title} לא נשלח ל-NoteCraft.
 @id	ui.printer_looking	מחפש את המדפסת Send to NoteCraft...
