@@ -772,6 +772,7 @@
 @id	ui.open_a_notebook	باز کردن یک دفترچه
 @id	ui.open_a_page_first	ابتدا یک صفحه را باز کنید
 @id	ui.open_a_page_first_then_drop_files_onto_it	ابتدا یک صفحه را باز کنید، سپس فایل‌ها را روی آن رها کنید.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft هنگام نمایش آخرین صفحه بسته شد، بنابراین دوباره باز نشد. برای امتحان دوباره، آن را از بخش خودش باز کنید.
 @id	ui.open_attachment	باز کردن پیوست
 @id	ui.open_every_level	باز کردن همه سطوح
 @id	ui.open_folder	باز کردن پوشه

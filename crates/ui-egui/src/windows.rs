@@ -121,13 +121,16 @@ impl Host {
             self.primary.save();
             if self.primary.is_dirty() || self.primary.has_page_conflict() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            } else if !self.windows.is_empty() {
+                return;
+            }
+            self.primary.clear_open_page_marker();
+            if self.windows.is_empty() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            } else {
                 self.primary_closed = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
                 ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaintWhileHidden);
-            } else {
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
     }

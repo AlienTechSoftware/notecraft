@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	Otwórz notatnik
 @id	ui.open_a_page_first	Najpierw otwórz stronę
 @id	ui.open_a_page_first_then_drop_files_onto_it	Najpierw otwórz stronę, a następnie upuść na nią pliki.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft zamknął się podczas wyświetlania ostatniej strony, więc nie została ponownie otwarta. Otwórz ją z jej sekcji, aby spróbować ponownie.
 @id	ui.open_attachment	Otwórz załącznik
 @id	ui.open_every_level	Rozwiń wszystkie poziomy
 @id	ui.open_folder	Otwórz folder

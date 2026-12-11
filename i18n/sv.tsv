@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	Öppna en anteckningsbok
 @id	ui.open_a_page_first	Öppna en sida först
 @id	ui.open_a_page_first_then_drop_files_onto_it	Öppna en sida först och släpp sedan filer på den.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft stängdes medan den senaste sidan visades, så den öppnades inte igen. Öppna den från dess avsnitt för att försöka igen.
 @id	ui.open_attachment	Öppna bifogad fil
 @id	ui.open_every_level	Öppna alla nivåer
 @id	ui.open_folder	Öppna mapp

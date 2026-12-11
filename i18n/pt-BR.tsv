@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	Abrir um caderno
 @id	ui.open_a_page_first	Abra uma página primeiro
 @id	ui.open_a_page_first_then_drop_files_onto_it	Abra uma página primeiro e depois solte arquivos sobre ela.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	O NoteCraft fechou enquanto mostrava a última página, por isso ela não foi aberta novamente. Abra-a pela seção dela para tentar de novo.
 @id	ui.open_attachment	Abrir anexo
 @id	ui.open_every_level	Abrir todos os níveis
 @id	ui.open_folder	Abrir pasta

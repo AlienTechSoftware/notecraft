@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	Jegyzetfüzet megnyitása
 @id	ui.open_a_page_first	Előbb nyiss meg egy oldalt
 @id	ui.open_a_page_first_then_drop_files_onto_it	Előbb nyiss meg egy oldalt, aztán ejts rá fájlokat.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	A NoteCraft bezárult az utolsó oldal megjelenítése közben, ezért nem nyitotta meg újra. A próbálkozáshoz nyisd meg az oldalt a saját szakaszából.
 @id	ui.open_attachment	Melléklet megnyitása
 @id	ui.open_every_level	Minden szint kibontása
 @id	ui.open_folder	Mappa megnyitása

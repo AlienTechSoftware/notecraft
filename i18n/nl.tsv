@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	Een notitieblok openen
 @id	ui.open_a_page_first	Open eerst een pagina
 @id	ui.open_a_page_first_then_drop_files_onto_it	Open eerst een pagina en sleep er daarna bestanden naartoe.
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft sloot tijdens het tonen van de laatste pagina, dus die is niet opnieuw geopend. Open hem vanuit zijn sectie om het opnieuw te proberen.
 @id	ui.open_attachment	Bijlage openen
 @id	ui.open_every_level	Alle niveaus openen
 @id	ui.open_folder	Map openen

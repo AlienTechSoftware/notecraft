@@ -620,6 +620,7 @@
 @id	ui.open_a_notebook	[[RLI]]$$$Open a notebook@@@[[PDI]]
 @id	ui.open_a_page_first	[[RLI]]$$$Open a page first@@@[[PDI]]
 @id	ui.open_a_page_first_then_drop_files_onto_it	[[RLI]]$$$Open a page first, then drop files onto it.@@@[[PDI]]
+@id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	[[RLI]]$$$NoteCraft closed while showing the last page, so it was not opened again. Open it from its section to try again.@@@[[PDI]]
 @id	ui.open_attachment	[[RLI]]$$$Open attachment@@@[[PDI]]
 @id	ui.open_every_level	[[RLI]]$$$Open every level@@@[[PDI]]
 @id	ui.open_folder	[[RLI]]$$$Open folder@@@[[PDI]]
