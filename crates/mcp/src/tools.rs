@@ -107,6 +107,13 @@ pub static TOOLS: &[Tool] = &[
         writes: false,
     },
     Tool {
+        name: "close_dialog",
+        description: "Close the dialog open in the running window, as its close button or Cancel would, and say which it was. On a first start the Welcome wizard covers the window and takes its clicks and keys; closing it skips setup and marks it seen. Needs a running window.",
+        params: &[],
+        needs_window: true,
+        writes: false,
+    },
+    Tool {
         name: "screenshot",
         description: "A picture of the running window, saved to a file. Needs a running window.",
         params: &[("path", "string", false, "where to save the PNG; without it the picture comes back as base64")],
@@ -237,6 +244,7 @@ pub fn call(backend: &mut dyn Backend, name: &str, args: &Value) -> Result<Strin
                 "no NoteCraft window is running, so nothing was opened. The page is {page}. Start a window on it with `notecraft-cli open \"{path}\"`."
             ))
         }
+        "close_dialog" => backend.call("ui.dialog.close", &json!({})).map(|v| render(&v)),
         "screenshot" => {
             let mut p = json!({});
             if let (Some(path), Some(obj)) = (optional(args, "path"), p.as_object_mut()) {

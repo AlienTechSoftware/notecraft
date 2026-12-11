@@ -46,6 +46,17 @@ settings file as `control-key.local-PORT`; every request needs that key. It spea
 caret is, the theme and the window size. That is how the tests check their work without
 screenshots. The full list of methods is in [../control-protocol.md](../control-protocol.md).
 
+A window started with a new settings file opens on the Welcome wizard, which covers the window
+and takes its clicks and keys. Close it first:
+
+```json
+{"id": 7, "method": "ui.dialog.close"}
+```
+
+It answers with the dialog it closed (`first-use-wizard`), or null when none was open, and marks
+the wizard seen, so it does not come back. `ui.inspect`'s `dialog` names whichever dialog is
+open. Over MCP the same is the `close_dialog` tool.
+
 ## Pictures without a window
 
 The same methods drive a window drawn off screen, which is how this repository's screenshots are

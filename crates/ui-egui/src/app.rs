@@ -1979,6 +1979,55 @@ enum Dialog {
     },
 }
 
+impl Dialog {
+    /// The dialog's name for the control channel: `ui.inspect`'s `dialog` and `ui.dialog.close`.
+    fn name(&self) -> &'static str {
+        match self {
+            Self::Transcribe { .. } => "transcribe",
+            Self::Translate { .. } => "translate",
+            Self::SendTo { .. } => "send-to",
+            Self::FileOptions { .. } => "file-options",
+            Self::NewNotebook { .. } => "new-notebook",
+            Self::Add { .. } => "add",
+            Self::Rename { .. } => "rename",
+            Self::PageStamp { .. } => "page-stamp",
+            Self::MergeSection { .. } => "merge-section",
+            Self::MoveOrCopy { .. } => "move-or-copy",
+            Self::MoreColours { .. } => "more-colours",
+            Self::MorePageColours { .. } => "more-page-colours",
+            Self::Link { .. } => "link",
+            Self::OnlinePicture { .. } => "online-picture",
+            Self::OnlineVideo { .. } => "online-video",
+            Self::ScreenClipTool { .. } => "screen-clip-tool",
+            Self::VideoTool { .. } => "video-tool",
+            Self::InsertTable { .. } => "insert-table",
+            Self::ParagraphSpacing { .. } => "paragraph-spacing",
+            Self::DeleteFile { .. } => "delete-file",
+            Self::Delete { .. } => "delete",
+            Self::DeleteNotebook { .. } => "delete-notebook",
+            Self::ClearTelemetry { .. } => "clear-telemetry",
+            Self::ResetPreferences { .. } => "reset-preferences",
+            Self::MeetingDetails { .. } => "meeting-details",
+            Self::FollowUp { .. } => "follow-up",
+            Self::FindByAuthor { .. } => "find-by-author",
+            Self::RecentEdits { .. } => "recent-edits",
+            Self::PageVersions { .. } => "page-versions",
+            Self::RecycleBin { .. } => "recycle-bin",
+            Self::PurgeRecycleItem { .. } => "purge-recycle-item",
+            Self::Symbols { .. } => "symbols",
+            Self::Notebooks { .. } => "notebooks",
+            Self::FirstUseWizard { .. } => "first-use-wizard",
+            Self::WelcomeNotebookUpdate { .. } => "welcome-notebook-update",
+            Self::Alert { .. } => "alert",
+            Self::Message { .. } => "message",
+            Self::Browse { .. } => "browse",
+            Self::MissingAttachmentIcon { .. } => "missing-attachment-icon",
+            Self::OpenAttachmentWarning { .. } => "open-attachment-warning",
+            Self::UnreferencedAttachment { .. } => "unreferenced-attachment",
+        }
+    }
+}
+
 struct ImportJob {
     rx: Receiver<ImportMessage>,
     keep_alive: Option<Sender<ImportMessage>>,
@@ -3278,6 +3327,19 @@ impl NoteCraftApp {
     /// Whether a start checks GitHub for a newer release: on unless Options turns it off.
     pub fn update_check_at_start(&self) -> bool {
         !self.update_check_off
+    }
+
+    /// Closes the open dialog without doing what it asks, as its close button or Cancel would,
+    /// and gives its name. The Welcome wizard is marked seen, as its × marks it, so it does not
+    /// come back on the next start.
+    fn close_dialog(&mut self) -> Option<&'static str> {
+        let dialog = self.dialog.take()?;
+        if matches!(dialog, Dialog::FirstUseWizard { .. })
+            && let Err(e) = self.session.settings.set("privacy_welcome_seen", "true")
+        {
+            self.complain(&e.to_string());
+        }
+        Some(dialog.name())
     }
 
     pub fn skip_first_use_wizard(&mut self) {
@@ -9327,6 +9389,13 @@ impl NoteCraftApp {
                 }
                 self.ribbon_tab = name;
             }
+            ribbon::Act::TabDoubleClicked(name) => {
+                // Folded, the first click showed the tab over the page; the second puts the
+                // ribbon back open on it. Open, the first click picked the tab; the second folds
+                // the ribbon to its names (issue #921).
+                self.ribbon_tab = name;
+                self.toggle_ribbon();
+            }
             ribbon::Act::ToggleRibbon => self.toggle_ribbon(),
             ribbon::Act::SetRibbonCollapsed(collapsed) => self.set_ribbon_collapsed(collapsed),
             ribbon::Act::ToggleFullScreen => {
@@ -9957,6 +10026,13 @@ impl NoteCraftApp {
                 if let Some(slot) = self.rack.get_mut(i) {
                     *slot = nib;
                     self.nib = i;
+                    // With ink picked up, a new colour or thickness goes onto that ink, as choosing a
+                    // pen does (issue #664): a shape just selected can be recoloured (issue #867).
+                    if self.pad.as_ref().is_some_and(|pad| pad.holding() > 0) {
+                        self.remember_rack();
+                        self.restyle_held_ink();
+                        return;
+                    }
                     self.pointer = ribbon::Pointer::Draw;
                     self.pen_picked_by_pen = false;
                 }
@@ -19788,6 +19864,10 @@ impl NoteCraftApp {
             }
             "ui.inspect" => Ok(self.inspect(ctx)),
             "ui.window.reload" => Ok(json!({"reloaded": self.reload_conflicted_page()})),
+            // Closes the open dialog the way its own close button or Cancel does, so a script or an
+            // agent is not stuck behind one: the Welcome wizard shown on a first start, say. Closing
+            // the wizard skips setup and marks it seen, as its × does.
+            "ui.dialog.close" => Ok(json!({"closed": self.close_dialog()})),
             "ui.window.keep-copy" => self.keep_conflicted_copy().map(|p| json!({"path": path_str(&p)})),
             "ui.open" => {
                 self.open_path(text("path").ok_or("missing path")?);
@@ -20075,6 +20155,7 @@ impl NoteCraftApp {
             "ribbon": {"collapsed": self.ribbon_collapsed, "shown": !self.ribbon_folded() || self.ribbon_peek, "tab": self.ribbon_tab},
             // Whether a dialog is up over the window (Android's Back closes it first).
             "dialogOpen": self.dialog.is_some(),
+            "dialog": self.dialog.as_ref().map(Dialog::name),
             "theme": {"id": self.theme().id(), "modePref": self.mode_pref.id(), "accent": self.accent.id()},
             // How a page is laid out (File > Options).
             "pagePrefs": {

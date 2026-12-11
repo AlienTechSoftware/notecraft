@@ -93,6 +93,10 @@ pub struct SharedState {
 
     /// Passed on to each [`egui_winit::State`]. See [`NativeOptions::clipboard_shortcuts`].
     clipboard_shortcuts: bool,
+
+    /// NoteCraft: gives each child window its own AccessKit adapter, as the root window has, so a
+    /// screen reader sees its controls (NoteCraft issue #576).
+    accesskit_proxy: EventLoopProxy<UserEvent>,
 }
 
 pub type Viewports = egui::OrderedViewportIdMap<Viewport>;
@@ -165,6 +169,7 @@ impl<'app> WgpuWinitApp<'app> {
             painter,
             viewport_from_window,
             clipboard_shortcuts,
+            accesskit_proxy,
             ..
         } = &mut *shared;
 
@@ -175,6 +180,7 @@ impl<'app> WgpuWinitApp<'app> {
                 viewport_from_window,
                 painter,
                 *clipboard_shortcuts,
+                Some(accesskit_proxy),
             );
         }
     }
@@ -204,6 +210,7 @@ impl<'app> WgpuWinitApp<'app> {
             viewport_from_window,
             painter,
             *clipboard_shortcuts,
+            None,
         );
     }
 
@@ -373,6 +380,7 @@ impl<'app> WgpuWinitApp<'app> {
             focused_viewport: Some(ViewportId::ROOT),
             resized_viewport: None,
             clipboard_shortcuts: self.native_options.clipboard_shortcuts,
+            accesskit_proxy: self.repaint_proxy.lock().clone(),
         }));
 
         {
@@ -1119,6 +1127,7 @@ impl Viewport {
         windows_id: &mut HashMap<WindowId, ViewportId>,
         painter: &mut egui_wgpu::winit::Painter,
         clipboard_shortcuts: bool,
+        accesskit_proxy: Option<&EventLoopProxy<UserEvent>>,
     ) {
         if self.window.is_some() {
             return; // we already have one
@@ -1128,7 +1137,13 @@ impl Viewport {
 
         let viewport_id = self.ids.this;
 
-        match egui_winit::create_window(egui_ctx, event_loop, &self.builder) {
+        // NoteCraft (issue #576): AccessKit's adapter must exist before the window is first shown,
+        // so a child window that gets one is made hidden and shown once the adapter is there.
+        let accesskit_proxy = accesskit_proxy.filter(|_| cfg!(feature = "accesskit") && viewport_id != ViewportId::ROOT);
+        let show = self.builder.visible.unwrap_or(true);
+        let builder = if accesskit_proxy.is_some() { self.builder.clone().with_visible(false) } else { self.builder.clone() };
+
+        match egui_winit::create_window(egui_ctx, event_loop, &builder) {
             Ok(window) => {
                 windows_id.insert(window.id(), viewport_id);
 
@@ -1149,6 +1164,15 @@ impl Viewport {
                     painter.max_texture_side(),
                 );
                 egui_winit.set_clipboard_shortcuts(clipboard_shortcuts);
+                #[cfg(feature = "accesskit")]
+                if let Some(proxy) = accesskit_proxy {
+                    egui_winit.init_accesskit(event_loop, &window, proxy.clone());
+                    if show {
+                        window.set_visible(true);
+                    }
+                }
+                #[cfg(not(feature = "accesskit"))]
+                let _ = (accesskit_proxy, show);
                 self.egui_winit = Some(egui_winit);
 
                 egui_winit::update_viewport_info(&mut self.info, egui_ctx, &window, true);
@@ -1222,6 +1246,7 @@ fn render_immediate_viewport(
             painter,
             viewport_from_window,
             clipboard_shortcuts,
+            accesskit_proxy,
             ..
         } = &mut *shared.borrow_mut();
 
@@ -1241,6 +1266,7 @@ fn render_immediate_viewport(
                     viewport_from_window,
                     painter,
                     *clipboard_shortcuts,
+                    Some(accesskit_proxy),
                 );
             });
         }
