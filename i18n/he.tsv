@@ -54,7 +54,7 @@
 @id	ui.address	כתובת
 @id	ui.alignment	יישור
 @id	ui.alignment_and_direction	יישור וכיוון
-@id	ui.alignment_and_which_way_this_paragraph_reads	יישור, והכיוון שבו נקראת הפסקה הזו
+@id	ui.alignment_and_which_way_this_paragraph_reads	יישור וכיוון הקריאה של הפסקה
 @id	ui.all_of_them_live_in_folder	כולם חיים ב-{folder}
 @id	ui.always_on_top	תמיד בחזית
 @id	ui.an_equation_written_in_tex_pick_one_to_start_from	משוואה, כתובה ב-TeX: בחר אחת להתחיל ממנה
@@ -379,7 +379,7 @@
 @id	ui.least_line_height_points	גובה שורה, לפחות (נקודות)
 @id	ui.spacing_mixed	מעורב
 @id	ui.spacing_reset	אפס
-@id	ui.spacing_limits	כל ערך הוא מספר שלם של נקודות בין 0 ל-{max}. השאירו שדה ריק כדי לשמור על מה שיש בכל פסקה.
+@id	ui.spacing_limits	כל ערך הוא מספר שלם של נקודות בין 0 ל-{max}. השאירו שדה ריק כדי לשמור על הערך הקיים בכל פסקה.
 @id	ui.spacing_goes_on_text	ריווח חל על פסקה, כותרת, פריט רשימה או ציטוט
 @id	ui.paragraph_spacing_set	ריווח הפסקאות הוגדר
 @id	ui.reading_the_onenote_files	קורא את קובצי OneNote…
@@ -534,7 +534,7 @@
 @id	ui.deny	דחה
 @id	ui.diagram	דיאגרמה
 @id	ui.diamond	יהלום
-@id	ui.direction_from_the_words	כיוון מהמילים
+@id	ui.direction_from_the_words	כיוון לפי הטקסט
 @id	ui.discovering_sections	מגלה מקטעים…
 @id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	אין להציג עוד אזהרות על בעיות דומות בקבצים מצורפים בהפעלה זו
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	אין להציג עוד אזהרות על סמלים חסרים דומים בהפעלה זו
@@ -561,7 +561,7 @@
 @id	ui.error	שגיאה
 @id	ui.every_fifth_line_is_slightly_stronger_for_easier_counting	כל קו חמישי מודגש מעט כדי להקל על הספירה.
 @id	ui.every_line_of_this_page_decides_for_itself	כל שורה בדף מחליטה בעצמה
-@id	ui.every_paragraph_decides_for_itself	כל פסקה מחליטה בעצמה
+@id	ui.every_paragraph_decides_for_itself	כיוון הקריאה נקבע בנפרד לכל פסקה
 @id	ui.expand	הרחב
 @id	ui.expand_all	הרחב הכל
 @id	ui.expand_subpages	הרחב דפי משנה
@@ -843,7 +843,7 @@
 @id	ui.orange	כתום
 @id	ui.page	דף
 @id	ui.page_colour	צבע הדף
-@id	ui.page_direction_from_the_words	כיוון הדף מהמילים
+@id	ui.page_direction_from_the_words	כיוון הדף לפי הטקסט
 @id	ui.page_format	פורמט הדף
 @id	ui.page_left_to_right	הדף משמאל לימין
 @id	ui.page_right_to_left	הדף מימין לשמאל
@@ -856,7 +856,7 @@
 @id	ui.paper_behind_the_page	{paper} מאחורי הדף
 @id	ui.paper_size	גודל נייר
 @id	ui.para	פסקה
-@id	ui.paragraph_direction_from_the_words	כיוון פסקה לפי המילים
+@id	ui.paragraph_direction_from_the_words	כיוון הפסקה לפי הטקסט
 @id	ui.paragraph_left_to_right	פסקה משמאל לימין
 @id	ui.paragraph_right_to_left	פסקה מימין לשמאל
 @id	ui.paragraph_selected	הפסקה נבחרה
@@ -1073,10 +1073,10 @@
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	דף זה מכיל סימון ש-NoteCraft עדיין לא עורך, ולכן הוא מוצג כפי שהוא נקרא.
 @id	ui.this_page_reads_left_to_right	קריאת הדף משמאל לימין
 @id	ui.this_page_reads_right_to_left	קריאת הדף מימין לשמאל
-@id	ui.this_paragraph_decides_from_its_own_first_letter	הפסקה הזו קובעת כיוון לפי האות הראשונה שלה
-@id	ui.this_paragraph_fills_the_column	הפסקה ממלאת את העמודה
-@id	ui.this_paragraph_fills_the_column_stretched_hard	הפסקה ממלאת את העמודה, במתיחה חזקה
-@id	ui.this_paragraph_fills_the_column_stretched_lightly	הפסקה ממלאת את העמודה, במתיחה קלה
+@id	ui.this_paragraph_decides_from_its_own_first_letter	כיוון הפסקה נקבע לפי האות הראשונה שלה
+@id	ui.this_paragraph_fills_the_column	הפסקה מיושרת לשני הצדדים
+@id	ui.this_paragraph_fills_the_column_stretched_hard	הפסקה מיושרת לשני הצדדים במתיחה חזקה
+@id	ui.this_paragraph_fills_the_column_stretched_lightly	הפסקה מיושרת לשני הצדדים במתיחה קלה
 @id	ui.this_paragraph_is_ragged_again	היישור לשני הצדדים של הפסקה בוטל
 @id	ui.this_paragraph_reads_left_to_right	קריאת הפסקה משמאל לימין
 @id	ui.this_paragraph_reads_right_to_left	קריאת הפסקה מימין לשמאל
