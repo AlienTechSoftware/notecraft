@@ -11359,7 +11359,13 @@ impl NoteCraftApp {
     /// so it can be found again.
     fn new_gridcraft(&mut self) {
         let Some(exe) = self.gridcraft.clone() else {
-            self.say(crate::tl_id!("ui.gridcraft_is_not_installed"));
+            // Without GridCraft, a table on the page in its place (issue #916).
+            if self.editor.as_ref().is_some_and(|ed| ed.writable) {
+                self.insert_table(3, 3);
+                self.say(crate::tl_id!("ui.gridcraft_is_not_installed_a_table_was_added_instead"));
+            } else {
+                self.say(crate::tl_id!("ui.gridcraft_is_not_installed"));
+            }
             return;
         };
         let Some(ed) = self.editor.as_ref() else { return };
@@ -13085,11 +13091,30 @@ impl NoteCraftApp {
     /// The keys are read here and sent to the same `clipboard` and `paste_here` the ribbon
     /// buttons use, so there is one path and not two. Nothing is done when egui's text box
     /// is holding the keyboard, or both would act and the words would be pasted twice.
+    ///
+    /// On a desktop, Ctrl+C and Ctrl+X do not arrive as keys at all: egui-winit turns them into
+    /// egui's Copy and Cut events. Those were left to egui's text box, which copied nothing from
+    /// a page (issue #914; the menu's Copy worked). With words selected on the page they now go
+    /// the menu's way too, and the events are taken so that the text box does not act as well.
     fn clipboard_keys(&mut self, ctx: &egui::Context) {
         let (copy, cut, paste, all) = ctx.input(|input| {
             let hit = |key| Self::clipboard_key_hit(input, key);
             (hit(Key::C), hit(Key::X), hit(Key::V), hit(Key::A))
         });
+        let (copy_event, cut_event) =
+            ctx.input(|i| (i.events.iter().any(|e| matches!(e, egui::Event::Copy)), i.events.iter().any(|e| matches!(e, egui::Event::Cut))));
+        if (copy || cut || copy_event || cut_event) && self.page_words_selected(ctx) {
+            ctx.input_mut(|i| {
+                i.events.retain(|e| {
+                    !matches!(e, egui::Event::Copy | egui::Event::Cut)
+                        && !matches!(e, egui::Event::Key { key: Key::C | Key::X, modifiers, .. } if modifiers.command || modifiers.ctrl)
+                })
+            });
+            self.clipboard(if cut || cut_event { "cut" } else { "copy" });
+            if !(paste || all) {
+                return;
+            }
+        }
         if !(copy || cut || paste || all) {
             return;
         }
@@ -13146,6 +13171,25 @@ impl NoteCraftApp {
         if all && ours {
             self.select_all_in_block();
         }
+    }
+
+    /// Whether words are selected on the page and the page's text has the keyboard: a search box
+    /// or the title keeps its own Ctrl+C.
+    fn page_words_selected(&self, ctx: &egui::Context) -> bool {
+        let Some(ed) = self.editor.as_ref() else { return false };
+        if self.dialog.is_some() || self.own_modal_open() {
+            return false;
+        }
+        let focused = ctx.memory(|m| m.focused());
+        let text_box_elsewhere = focused == Some(page_title_id(ctx))
+            || (focused.is_some_and(|id| egui::TextEdit::load_state(ctx, id).is_some()) && !self.page_text_has_focus(ctx));
+        if text_box_elsewhere {
+            return false;
+        }
+        if ed.across.is_some_and(|a| !a.inside_one_block()) {
+            return true;
+        }
+        ed.caret.as_ref().is_some_and(|c| c.selection.0 != c.selection.1)
     }
 
     fn clipboard_key_hit(input: &egui::InputState, want: Key) -> bool {
@@ -19846,6 +19890,13 @@ impl NoteCraftApp {
                 for pressed in [true, false] {
                     self.event_frames.push_back(vec![egui::Event::Key { key, physical_key: Some(key), pressed, repeat: false, modifiers }]);
                 }
+                ctx.request_repaint();
+                Ok(json!({}))
+            }
+            // Ctrl+C and Ctrl+X as the desktop window delivers them: egui-winit turns the keys into
+            // these events and sends no key press with them (issue #914).
+            "ui.copy" | "ui.cut" => {
+                self.event_frames.push_back(vec![if method == "ui.copy" { egui::Event::Copy } else { egui::Event::Cut }]);
                 ctx.request_repaint();
                 Ok(json!({}))
             }
