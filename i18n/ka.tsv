@@ -791,6 +791,11 @@
 @id	ui.size_pt	{size} პტ
 @id	ui.small	პატარა
 @id	ui.small_squares	პატარა უჯრები
+@id	ui.small_dots	პატარა წერტილები
+@id	ui.medium_dots	საშუალო წერტილები
+@id	ui.large_dots	დიდი წერტილები
+@id	ui.triangle_dots	სამკუთხა წერტილები
+@id	ui.dot_grids	წერტილოვანი ბადეები
 @id	ui.source	წყარო
 @id	ui.split	დაყოფა
 @id	ui.spreadsheet	ელცხრილი

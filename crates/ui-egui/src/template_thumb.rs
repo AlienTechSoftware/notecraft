@@ -62,12 +62,14 @@ pub enum Paper {
     Plain,
     Ruled,
     Grid,
+    Dots,
 }
 
 /// The paper for a template's paper name, as `page.paper` writes it.
 pub fn paper_for(name: Option<&str>) -> Paper {
     match name {
         Some("grid-medium") | Some("grid") => Paper::Grid,
+        Some(name) if name.starts_with("dots-") => Paper::Dots,
         Some(_) => Paper::Ruled,
         None => Paper::Plain,
     }
@@ -103,6 +105,17 @@ pub fn paint(ui: &mut egui::Ui, rect: Rect, body: &str, paper: Paper, colours: C
             let mut y = inner.top() + 12.0;
             while y < inner.bottom() {
                 painter.line_segment([pos2(inner.left(), y), pos2(inner.right(), y)], Stroke::new(0.5, colours.rule));
+                y += step;
+            }
+        }
+        Paper::Dots => {
+            let mut y = inner.top() + step;
+            while y < inner.bottom() {
+                let mut x = inner.left() + step;
+                while x < inner.right() {
+                    painter.circle_filled(pos2(x, y), 0.6, colours.rule);
+                    x += step;
+                }
                 y += step;
             }
         }
@@ -255,6 +268,7 @@ mod tests {
     fn paper_names_map_to_the_three_papers() {
         assert_eq!(paper_for(None), Paper::Plain);
         assert_eq!(paper_for(Some("college")), Paper::Ruled);
+        assert_eq!(paper_for(Some("dots-triangle")), Paper::Dots);
         assert_eq!(paper_for(Some("grid-medium")), Paper::Grid);
     }
 }

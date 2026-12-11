@@ -791,6 +791,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Pequeno
 @id	ui.small_squares	Quadrados pequenos
+@id	ui.small_dots	Pontos pequenos
+@id	ui.medium_dots	Pontos médios
+@id	ui.large_dots	Pontos grandes
+@id	ui.triangle_dots	Pontos triangulares
+@id	ui.dot_grids	Grades de pontos
 @id	ui.source	Origem
 @id	ui.split	Dividir
 @id	ui.spreadsheet	Planilha
