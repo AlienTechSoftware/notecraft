@@ -164,6 +164,7 @@ dump() {
 # Prints "x y" for the centre of the first node whose text or description is $1 (exactly, or
 # starting with it when $2 is "prefix"), or nothing. An optional $3 restricts the node
 # to an editable field with this label and checks its actual text instead.
+# With focused-text mode, report that visible, focused field value (including empty).
 find_node() {
     python3 - "$WORK/ui.xml" "$1" "${2:-exact}" "${3:-}" <<'PY'
 import re, sys
@@ -178,12 +179,22 @@ for node in root.iter("node"):
                   or node.get("content-desc") != field):
         continue
     labels = (node.get("text", ""),) if field else (node.get("content-desc", ""), node.get("text", ""))
-    for label in labels:
-        if label == want or (mode == "prefix" and label.startswith(want)):
-            x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
-            if x2 > x1 and y2 > y1:
-                print((x1 + x2) // 2, (y1 + y2) // 2)
-                sys.exit(0)
+    if mode == "focused-text":
+        matches = field and node.get("focused") == "true"
+    else:
+        matches = any(label == want or (mode == "prefix" and label.startswith(want)) for label in labels)
+    if not matches:
+        continue
+    bounds = list(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+    if len(bounds) != 4:
+        continue
+    x1, y1, x2, y2 = bounds
+    if x2 > x1 and y2 > y1:
+        if mode == "focused-text":
+            print("text=" + labels[0])
+        else:
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+        sys.exit(0)
 PY
 }
 
@@ -297,14 +308,38 @@ tap "Home"
 alive "Home tab"
 pass "Draw and Home tabs switch"
 
-# ADB's synthetic key burst can drop characters on the software-rendered emulator.
-# Pace these short input sequences and check the exact field before judging its preview.
+# The emulator can drop even paced synthetic keystrokes. Confirm each prefix in the
+# focused EditText, and retry a key only after two fresh readings of the old value.
 type_format() {
-    local label="$1" value="$2" i
-    tap "$label"
+    local label="$1" value="$2" i sample actual previous next unchanged
+    tap "" exact "$label"
+    dump
+    [[ "$(find_node "" focused-text "$label")" == "text=" ]] ||
+        fail "date/time: $label was not focused and empty"
     for ((i = 0; i < ${#value}; i++)); do
+        previous="text=${value:0:i}"
+        next="text=${value:0:i+1}"
+        unchanged=0
         adb shell input text "${value:i:1}"
-        sleep 0.15
+        for ((sample = 0; sample < 6; sample++)); do
+            dump
+            actual="$(find_node "" focused-text "$label")"
+            if [[ "$actual" == "$next" ]]; then
+                break
+            elif [[ "$actual" == "$previous" ]]; then
+                unchanged=$((unchanged + 1))
+                if [[ "$unchanged" == 2 && "$sample" -lt 5 ]]; then
+                    adb shell input text "${value:i:1}"
+                    unchanged=0
+                fi
+            elif [[ -n "$actual" ]]; then
+                fail "date/time: $label received unexpected text at character $((i+1))"
+            else
+                # No fresh focused field: don't infer a dropped key or send more input.
+                unchanged=0
+            fi
+        done
+        [[ "$actual" == "$next" ]] || fail "date/time: $label did not accept character $((i+1))"
     done
 }
 
