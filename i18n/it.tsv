@@ -406,6 +406,8 @@
 @id	ui.green_2	verde
 @id	ui.grey	grigio
 @id	ui.gridcraft_is_not_installed	GridCraft non è installato
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft non è installato: al suo posto verrà aggiunta una tabella alla pagina
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft non è installato, quindi è stata aggiunta una tabella. Dopo aver installato GridCraft, usa Tabella > Converti in GridCraft per aprirla.
 @id	ui.help	Aiuto
 @id	ui.hide	Nascondi
 @id	ui.hide_everything_but_the_page	Nascondi tutto tranne la pagina
@@ -1014,7 +1016,6 @@
 @id	ui.insert_space_how	Trascina verso il basso dove desideri più spazio o verso l'alto per togliere spazio. Esc mette giù lo strumento.
 @id	ui.pen_keys_typing	Digitando (Alt+0)
 @id	ui.pen_keys_picked	Penna {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	Foglio di calcolo: GridCraft non è installato
 @id	ui.redo_stroke	Ripeti\ntratto
 @id	ui.put_back_the_stroke_undo_stroke_took_back	Ripristina il tratto Annulla tratto ritirato
 @id	ui.version_and_updates	Versione e aggiornamenti
