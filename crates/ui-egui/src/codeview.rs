@@ -531,7 +531,7 @@ fn office_text(path: &Path) -> (String, bool) {
     let mut text = String::new();
     for i in 0..archive.len() {
         let Ok(mut item) = archive.by_index(i) else { continue };
-        let name = item.name().to_string();
+        let Ok(name) = item.name().map(|n| n.to_string()) else { continue };
         if !name.ends_with(".xml") || (!name.contains("document") && !name.contains("sharedStrings") && !name.contains("/slide")) {
             continue;
         }

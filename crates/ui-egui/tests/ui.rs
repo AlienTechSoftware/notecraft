@@ -109,7 +109,11 @@ fn portable_export_writes_the_reviewed_section_and_download_hosts_get_the_same_f
             assert_eq!(downloads[0].mime, "application/zip");
             let mut zip = zip::ZipArchive::new(std::io::Cursor::new(&downloads[0].bytes)).expect("portable ZIP");
             assert!(zip.len() > 2);
-            let md = zip.file_names().find(|n| n.ends_with("index.md")).expect("CMGFM page").to_string();
+            let md = zip
+                .file_names()
+                .filter_map(|n| n.as_ref().ok().filter(|s| s.ends_with("index.md")).map(|s| s.to_string()))
+                .next()
+                .expect("CMGFM page");
             let mut text = String::new();
             std::io::Read::read_to_string(&mut zip.by_name(&md).expect("page"), &mut text).expect("body");
             assert!(text.contains("plain files"));
