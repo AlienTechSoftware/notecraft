@@ -2992,12 +2992,42 @@ pub fn show_blocks(
                 });
                 ui.add_space(4.0);
             }
+            // Tab and Shift+Tab indented in a code block this frame, and a language chosen from
+            // its header (issue #898).
+            let mut tabbed = false;
+            let mut new_language: Option<String> = None;
             let resp = ui
                 .with_layout(row, |ui| {
                     if let Some(done) = lead(ui, &block, t) {
                         ticked = Some(done);
                     }
                     let multiline = matches!(block, Block::Code { .. } | Block::MathBlock(_, _));
+                    // In code, Tab indents and Shift+Tab outdents the lines the selection is on, as
+                    // in a code editor, rather than sending the keyboard to the next control (#898).
+                    if matches!(block, Block::Code { .. })
+                        && ui.memory(|m| m.has_focus(id))
+                        && let Some(outdent) = ui.input_mut(|i| {
+                            if i.consume_key(egui::Modifiers::SHIFT, Key::Tab) {
+                                Some(true)
+                            } else if i.consume_key(egui::Modifiers::NONE, Key::Tab) {
+                                Some(false)
+                            } else {
+                                None
+                            }
+                        })
+                        && let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id)
+                        && let Some(range) = state.cursor.char_range()
+                    {
+                        let (primary, secondary) = (range.primary.index.0, range.secondary.index.0);
+                        let (text, (p, s)) = code_tab(&c.text, primary, secondary, outdent);
+                        if text != c.text {
+                            c.text = text;
+                            tabbed = true;
+                        }
+                        state.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(s), egui::text::CCursor::new(p))));
+                        state.store(ui.ctx(), id);
+                        c.selection = (p.min(s), p.max(s));
+                    }
                     // A caret moved into this block by a key lands where the move asked (the start from Down),
                     // not at the end the text field kept from before.
                     // The text field moves its cursor to the end when it gains focus, a frame after the
@@ -3027,21 +3057,46 @@ pub fn show_blocks(
                             .inner_margin(8.0)
                             .show(ui, |ui| {
                                 ui.set_width(ui.available_width());
-                                if let Block::Code { lang, .. } = &block
-                                    && !notecraft_formats::markdown::code_lang(lang).1.is_empty()
-                                {
-                                    ui.label(egui::RichText::new(notecraft_formats::markdown::code_lang(lang).1).size(12.0 * zoom).color(t.muted));
+                                // The row this block sits in is horizontal; the header goes above the code, as in view.
+                                ui.vertical(|ui| {
+                                // The code's language: its header row and its colours (issue #898).
+                                let language = match &block {
+                                    Block::Code { lang, .. } => Some(notecraft_formats::markdown::code_lang(lang).1.to_string()),
+                                    _ => None,
+                                };
+                                if let Some(language) = &language {
+                                    new_language = crate::preview::code_header(ui, language, &c.text, t, zoom, true);
                                 }
                                 let at = (i, c.text.clone(), c.selection);
+                                let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap: f32| {
+                                    let mut job = match &language {
+                                        Some(language) => crate::preview::code_job(ui, language, text.as_str(), t, size, wrap),
+                                        None => egui::text::LayoutJob::simple(
+                                            text.as_str().to_string(),
+                                            egui::FontId::monospace(size),
+                                            ui.visuals().text_color(),
+                                            wrap,
+                                        ),
+                                    };
+                                    // As egui's own layouter does: the block's alignment, and spaces typed at a line's end kept.
+                                    job.halign = align;
+                                    job.keep_trailing_whitespace = true;
+                                    ui.fonts_mut(|f| f.layout_job(job))
+                                };
                                 steady_blink(ui, (at.0, &at.1, at.2), |ui| {
                                     egui::TextEdit::multiline(&mut GraphemeBuffer(&mut c.text))
                                         .id(id)
+                                        // Tab stays in the code, where it indents (issue #898).
+                                        .lock_focus(language.is_some())
                                         .frame(egui::Frame::NONE)
                                         .desired_width(ui.available_width())
                                         .horizontal_align(align)
                                         .font(egui::FontId::monospace(size))
+                                        .layouter(&mut layouter)
                                         .show(ui)
                                 })
+                                })
+                                .inner
                             })
                             .inner
                     } else {
@@ -3279,7 +3334,15 @@ pub fn show_blocks(
                     None => resp.scroll_to_me(Some(egui::Align::Center)),
                 }
             }
-            if resp.changed() {
+            if let Some(chosen) = new_language.take()
+                && let Some(Block::Code { lang, .. }) = blocks.get_mut(i)
+            {
+                // The numbered lines stay as they were; only the language changes.
+                let numbered = notecraft_formats::markdown::code_lang(lang).0;
+                *lang = if numbered { format!("{}{chosen}", notecraft_formats::markdown::NUMBERED) } else { chosen };
+                changed.blocks = true;
+            }
+            if resp.changed() || tabbed {
                 // What was typed goes into the block at once, so the page and the file
                 // follow the caret without waiting for it to leave the block.
                 if let Some(b) = blocks.get_mut(i) {
@@ -4055,6 +4118,66 @@ fn backspace_grapheme(text: &str, at: usize) -> Option<std::ops::Range<usize>> {
 }
 
 // Selective override: TextEdit still handles selections, word deletion, IME and undo.
+/// How far one Tab indents a line of code (issue #898).
+const CODE_INDENT: usize = 4;
+
+/// Tab or Shift+Tab in a code block (issue #898), on `text` with the caret at char `primary` and
+/// the other end of the selection at `secondary`. Returns the new text and the new
+/// `(primary, secondary)`.
+///
+/// Tab with nothing selected puts spaces at the caret up to the next indent stop. Tab over a
+/// selection indents every line it touches; Shift+Tab takes up to one indent of spaces, or one
+/// tab, off the front of every line the selection or caret is on.
+fn code_tab(text: &str, primary: usize, secondary: usize, outdent: bool) -> (String, (usize, usize)) {
+    let chars: Vec<char> = text.chars().collect();
+    let (primary, secondary) = (primary.min(chars.len()), secondary.min(chars.len()));
+    let line_start = |at: usize| chars[..at].iter().rposition(|c| *c == '\n').map_or(0, |n| n + 1);
+    if !outdent && primary == secondary {
+        let column = primary - line_start(primary);
+        let pad = CODE_INDENT - column % CODE_INDENT;
+        let mut out: String = chars[..primary].iter().collect();
+        out.extend(std::iter::repeat_n(' ', pad));
+        out.extend(&chars[primary..]);
+        return (out, (primary + pad, primary + pad));
+    }
+    let (lo, hi) = (primary.min(secondary), primary.max(secondary));
+    // A selection that ends at the very start of a line does not take that line with it.
+    let last = if hi > lo && hi > 0 && chars[hi - 1] == '\n' { hi - 1 } else { hi };
+    let mut starts = vec![line_start(lo)];
+    starts.extend((starts[0]..last).filter(|n| chars[*n] == '\n').map(|n| n + 1));
+    // Each line's change, by where it starts in the text as it was: the lines are changed from
+    // the last back, so an earlier line's start still stands where it stood.
+    let mut out = chars.clone();
+    let mut changes: Vec<(usize, usize)> = Vec::new();
+    for &start in starts.iter().rev() {
+        if outdent {
+            let take = if out.get(start) == Some(&'\t') { 1 } else { out[start..].iter().take(CODE_INDENT).take_while(|c| **c == ' ').count() };
+            out.drain(start..start + take);
+            changes.push((start, take));
+        } else {
+            out.splice(start..start, std::iter::repeat_n(' ', CODE_INDENT));
+            changes.push((start, CODE_INDENT));
+        }
+    }
+    // Indenting moves a position on by every indent put at or before it. Outdenting moves it
+    // back by every indent taken from before it, and one inside an indent taken away lands at
+    // its line's start.
+    let moved = |at: usize| {
+        changes.iter().fold(at, |new, &(start, by)| {
+            if !outdent {
+                if start <= at { new + by } else { new }
+            } else if start + by <= at {
+                new - by
+            } else if start < at {
+                new - (at - start)
+            } else {
+                new
+            }
+        })
+    };
+    (out.into_iter().collect(), (moved(primary), moved(secondary)))
+}
+
 struct GraphemeBuffer<'a>(&'a mut String);
 
 impl egui::TextBuffer for GraphemeBuffer<'_> {
@@ -5008,6 +5131,31 @@ pub fn round_trips(format: notecraft_model::PageFormat, body: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::code_tab;
+
+    /// Issue #898: Tab and Shift+Tab in a code block, on the text alone.
+    #[test]
+    fn code_tab_indents_to_the_next_stop_and_outdents_the_lines_selected() {
+        // Tab at a caret pads to the next stop of four, from wherever on the line it is.
+        assert_eq!(code_tab("ab", 0, 0, false), ("    ab".to_string(), (4, 4)));
+        assert_eq!(code_tab("ab", 2, 2, false), ("ab  ".to_string(), (4, 4)));
+        assert_eq!(code_tab("x\nab", 4, 4, false), ("x\nab  ".to_string(), (6, 6)));
+        // Over a selection every line it touches is indented, and the selection follows.
+        let (text, sel) = code_tab("a\nb\nc", 0, 3, false);
+        assert_eq!(text, "    a\n    b\nc");
+        assert_eq!(sel, (4, 11));
+        // A selection ending at the start of a line leaves that line alone.
+        assert_eq!(code_tab("a\nb\n", 0, 2, false).0, "    a\nb\n");
+        // Shift+Tab takes up to one indent, or one tab, off each line the selection is on.
+        assert_eq!(code_tab("      a\n\tb\n  c", 0, 13, true).0, "  a\nb\nc");
+        // With only a caret, Shift+Tab outdents its own line; the caret keeps its place in the
+        // words and lands at the line's start if it was inside the indent taken away.
+        assert_eq!(code_tab("x\n    abc", 8, 8, true), ("x\nabc".to_string(), (4, 4)));
+        assert_eq!(code_tab("x\n    abc", 4, 4, true), ("x\nabc".to_string(), (2, 2)));
+        // A line with no indent stays as it is.
+        assert_eq!(code_tab("abc", 1, 1, true), ("abc".to_string(), (1, 1)));
+    }
+
     /// Where the stamp was drawn is read once per frame while the file watcher may be asking for
     /// a repaint from its own thread; reading the context inside another read of it froze the
     /// window when the two met.

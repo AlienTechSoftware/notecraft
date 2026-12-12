@@ -19,6 +19,14 @@ ARCHIVE="$DIST/notecraft-$VERSION-linux-$ARCH.tar.gz"
 [ -s "$ARCHIVE" ] || { echo "missing package: $ARCHIVE" >&2; exit 1; }
 tar -tzf "$ARCHIVE" | grep -Fx "notecraft-$VERSION-linux-$ARCH/bin/notecraft" >/dev/null
 tar -tzf "$ARCHIVE" | grep -Fx "notecraft-$VERSION-linux-$ARCH/bin/notecraft-cli" >/dev/null
+# The packages build the app with the voice feature, so the microphone code and ALSA are in.
+APP_DIR="$(mktemp -d "$DIST/app.XXXXXX")"
+tar -C "$APP_DIR" -xzf "$ARCHIVE" "notecraft-$VERSION-linux-$ARCH/bin/notecraft"
+ldd "$APP_DIR/notecraft-$VERSION-linux-$ARCH/bin/notecraft" | grep -F "libasound.so" >/dev/null || {
+    echo "packaged notecraft is missing ALSA: it was built without the voice feature" >&2
+    exit 1
+}
+rm -rf "$APP_DIR"
 # The MCP server ships in the CLI. Start it from the extracted archive and check the initialize reply.
 MCP_DIR="$(mktemp -d "$DIST/mcp.XXXXXX")"
 tar -C "$MCP_DIR" -xzf "$ARCHIVE" "notecraft-$VERSION-linux-$ARCH/bin/notecraft-cli"

@@ -20,14 +20,19 @@
     wix extension add -g WixToolset.UI.wixext/5.0.2
     wix extension add -g WixToolset.Util.wixext/5.0.2
 
+  The app is built with the voice feature, so Insert > Record Audio and Dictate can open the
+  microphone. -NoVoice builds without it, as a plain cargo build does.
+
 .EXAMPLE
   pwsh packaging/windows/package.ps1
   pwsh packaging/windows/package.ps1 -SkipBuild
   pwsh packaging/windows/package.ps1 -ZipOnly      # no WiX needed
+  pwsh packaging/windows/package.ps1 -NoVoice      # no microphone support
 #>
 param(
   [switch] $SkipBuild,
-  [switch] $ZipOnly
+  [switch] $ZipOnly,
+  [switch] $NoVoice
 )
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -65,7 +70,8 @@ if (-not $SkipBuild) {
   # proc-macros are unaffected.
   $flagVar = 'CARGO_TARGET_' + ($Target.ToUpper() -replace '-', '_') + '_RUSTFLAGS'
   [Environment]::SetEnvironmentVariable($flagVar, '-C target-feature=+crt-static')
-  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p notecraft -p notecraft-cli --target $Target }
+  $Features = if ($NoVoice) { @() } else { @('--features', 'notecraft/voice') }
+  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p notecraft -p notecraft-cli @Features --target $Target }
 }
 
 $Bin = Join-Path $TargetDir "$Target\release"

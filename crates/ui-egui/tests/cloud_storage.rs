@@ -53,6 +53,7 @@ fn file_screen(page: &'static str, notebooks: Vec<notecraft_store::Node>, cloud:
                 &notecraft_ui_egui::backstage::SendTo::default(),
                 false,
                 &notecraft_ui_egui::update::Status::Idle,
+                (notecraft_ui_egui::theme::ModePref::Light, notecraft_ui_egui::theme::Accent::Default),
                 &mut CopyChoice::default(),
                 &mut AccountChoice::default(),
                 &mut notecraft_ui_egui::portable::Choice::default(),
@@ -127,4 +128,58 @@ fn notebook(dir: &Path, title: &str) -> notecraft_store::Node {
     let settings = notecraft_store::Settings::at(parent.join("settings.toml"));
     let made = notecraft_store::ops::create_notebook(&parent, title, None, &settings).expect("notebook");
     notecraft_store::tree::load_tree(&made).expect("tree")
+}
+
+/// A cloud account folder can have a long name. On Info, where a notebook is kept stays inside
+/// the column: beside its path when both fit, else under the path and wrapped, never past the
+/// edge where the page could not be scrolled to see it.
+#[test]
+fn file_info_keeps_a_long_cloud_account_name_inside_a_narrow_window() {
+    let t = TempDir::new("ui-cloud-long-name");
+    let folder = t.path().join("OneDrive");
+    std::fs::create_dir_all(&folder).expect("cloud folder");
+    let label = "OneDrive - Contoso Research and Development Laboratories International".to_string();
+    let cloud = vec![CloudFolder { provider: Provider::OneDrive, label: label.clone(), path: folder.clone(), real: None }];
+    let kept = format!("Stored in OneDrive ({label})");
+    let mut h = file_screen("Info", vec![notebook(&folder.join("plans"), "Plans")], cloud);
+    h.set_size(vec2(460.0, 900.0));
+    h.run();
+    let at = h.get_by_label(&kept).rect();
+    assert!(at.right() <= 460.0 + 0.5, "where it is kept stays in the window: {at:?}");
+    let path = h.get_all_by_label_contains("plans").next().expect("the path").rect();
+    assert!(at.top() >= path.bottom() - 1.0, "and goes under the path when the two do not fit: {path:?} {at:?}");
+
+    // With room for both, they share a line.
+    h.set_size(vec2(1600.0, 900.0));
+    h.run();
+    let at = h.get_by_label(&kept).rect();
+    let path = h.get_all_by_label_contains("plans").next().expect("the path").rect();
+    assert!((at.center().y - path.center().y).abs() < 4.0 && path.right() < at.left(), "one line when both fit: {path:?} {at:?}");
+}
+
+/// A cloud folder's button sits beside its name only when it fits in the row's control column.
+/// A long account folder name makes "New notebook in {name}" wider than that column, so the button
+/// goes under the name and path and wraps there: never over the name, never past the window's edge.
+#[test]
+fn file_new_keeps_a_long_cloud_buttons_label_off_its_name_and_inside_the_window() {
+    use egui::accesskit::Role;
+    let t = TempDir::new("ui-cloud-long-button");
+    let folder = t.path().join("OneDrive");
+    std::fs::create_dir_all(&folder).expect("cloud folder");
+    let label = "OneDrive - Contoso Research and Development Laboratories International".to_string();
+    let cloud = vec![CloudFolder { provider: Provider::OneDrive, label: label.clone(), path: folder.clone(), real: None }];
+    let name = format!("OneDrive ({label})");
+    let button = format!("New notebook in {name}");
+    let mut h = file_screen("New", Vec::new(), cloud);
+    for width in [460.0, 1100.0, 1600.0] {
+        h.set_size(vec2(width, 900.0));
+        h.run();
+        let named = h.get_by_role_and_label(Role::Label, &name).rect();
+        let at = h.get_by_role_and_label(Role::Button, &button).rect();
+        assert!(at.right() <= width + 0.5, "the button stays inside a {width} window: {at:?}");
+        assert!(!at.intersects(named), "and is not drawn over the folder's name at {width}: {at:?} {named:?}");
+    }
+    h.get_by_role_and_label(Role::Button, &button).click();
+    h.run();
+    assert_eq!(h.state().as_slice(), [Act::NewNotebookIn(folder)], "a wrapped button still does its work");
 }

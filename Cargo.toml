@@ -3,10 +3,10 @@ resolver = "3"
 members = ["crates/*", "apps/*", "tools/ocr-lab", "android", "xtask", "docs/demo/scripts"]
 default-members = ["crates/*", "apps/notecraft", "apps/notecraft-cli", "apps/notecraft-setup", "xtask"]
 # Patched dependencies, not ours: kept out so their own tests run from their folders (NOTECRAFT.md in each).
-exclude = ["vendor/winit", "vendor/accesskit_winit", "vendor/eframe"]
+exclude = ["vendor/winit", "vendor/accesskit_winit", "vendor/eframe", "vendor/epaint"]
 
 [workspace.package]
-version = "0.0.33"
+version = "0.0.34"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -42,7 +42,7 @@ epaint = { version = "0.37", features = ["color_fonts"] }
 egui_extras = { version = "0.37", default-features = false, features = ["image", "file", "svg_text"] }
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
 serde_json = "1"
-zip = "4"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 # Joplin exports (.jex) are uncompressed POSIX tar archives. Pure Rust, reading only.
 tar = "0.4"
 # Equations: a pure Rust, KaTeX compatible TeX maths typesetter. Pinned exactly, because it is
@@ -98,6 +98,9 @@ winit = { path = "vendor/winit" }
 accesskit_winit = { path = "vendor/accesskit_winit" }
 # eframe 0.37.0 refuses accesskit with NativeActivity for the same reason; the patch drops that check.
 eframe = { path = "vendor/eframe" }
+# epaint 0.37.0 lays the words of a right-to-left label out left to right when the space between
+# them comes from another face (#857). See its NOTECRAFT.md.
+epaint = { path = "vendor/epaint" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

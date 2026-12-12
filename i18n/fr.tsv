@@ -80,6 +80,8 @@
 @id	ui.backups	Sauvegardes
 @id	ui.backups_back_to_info	Retour aux informations
 @id	ui.backups_explainer	Une sauvegarde est une copie d'un carnet entier : ses pages dans l'un ou l'autre format, leurs fichiers, l'encre et les versions enregistrées. Les sauvegardes sont placées dans un dossier de votre choix, et les plus anciennes sont supprimées dès qu'il y en a plus que le nombre à conserver. La restauration crée une copie à côté de vos notes. Elle ne les écrase jamais.
+@id	ui.backup_settings	Paramètres de sauvegarde
+@id	ui.backups_in_this_folder	Sauvegardes dans ce dossier
 @id	ui.backups_info_explainer	Conservez des copies datées de vos carnets dans un dossier de votre choix, et récupérez-y des pages ou des sections.
 @id	ui.backups_not_in_the_browser	Les sauvegardes sont effectuées par l'application de bureau. Dans le navigateur, conservez plutôt vos notes avec Exporter.
 @id	ui.block_emoji_clear_search	Effacer
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Parcourez les blocs-notes dans {folder} ou choisissez un autre dossier.
 @id	ui.brush_pen	Brush Pen
 @id	ui.built_with	Réalisé avec
+@id	ui.code_and_licence	Code et licence
 @id	ui.bullets	Puces
 @id	ui.cancel	Annuler
 @id	ui.cancel_import	Annuler l'importation
@@ -274,6 +277,8 @@
 @id	ui.copied	Copié
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Copie le fichier et insère une image pour chaque page imprimée.
 @id	ui.copy	Copier
+@id	ui.copy_the_code	Copier le code
+@id	ui.change_the_code_language	Changer le langage du code
 @id	ui.copy_full_path	Copier le chemin complet
 @id	ui.copy_link_to_page	Copier le lien vers la page
 @id	ui.copy_the_selection	Copier la sélection
@@ -338,6 +343,7 @@
 @id	ui.portable_export_title	Exportation portable et partage
 @id	ui.portable_export_explanation	Vérifiez un dossier de carnet portable contenant le contenu sélectionné, ses ressources et les pages locales liées. La préparation n'envoie jamais de données et ne modifie jamais la source.
 @id	ui.portable_share_fallback	Le partage du système n'est pas encore intégré. Enregistrez l'exportation, puis partagez le dossier entier avec l'application de votre choix. Un chemin local ne donne pas d'accès à distance. Aucun compte n'est nécessaire.
+@id	ui.export_check_before_writing	Vérifier avant d'écrire
 @id	ui.portable_open_page	Ouvrez une page pour choisir sa page, sa section ou son carnet.
 @id	ui.portable_original_formats	Format : fichiers HTML / CMGFM d'origine, sans conversion. Il s'agit d'un instantané d'exportation, et non d'Enregistrer une copie ou d'Imprimer. L'exportation OneNote et PDF n'est pas proposée ici.
 @id	ui.portable_download_destination	Destination : le dossier de téléchargement de votre navigateur. Les fichiers vérifiés seront regroupés dans un ZIP. Décompressez le dossier entier avant de l'ouvrir dans NoteCraft.
@@ -356,6 +362,9 @@
 @id	ui.portable_saved	Exportation enregistrée dans {path}
 @id	ui.portable_no_snapshot	Vérifiez l'exportation avant de l'écrire.
 @id	ui.portable_send_hint	Vérifier une copie portable de cette page avant de la partager
+@id	ui.export_step_what	Quoi exporter
+@id	ui.export_step_where	Où le mettre
+@id	ui.export_step_review	Vérifier et écrire
 @id	ui.ink_help_2	Aide\nencre
 @id	ui.ink_help_tip	Ouvrir la page du carnet de bienvenue consacrée à l'écriture manuscrite et au dessin
 @id	ui.ink_help_missing	L'aide sur le dessin se trouve dans le carnet de bienvenue, qui n'est pas ouvert. Ajoutez-le de nouveau depuis l'invite de première utilisation, ou ouvrez son dossier depuis Fichier > Ouvrir.
@@ -557,6 +566,8 @@
 @id	ui.green_2	green
 @id	ui.grey	grey
 @id	ui.gridcraft_is_not_installed	GridCraft n'est pas installé
+@id	ui.gridcraft_is_not_installed_adds_a_table	GridCraft n’est pas installé : ajoute plutôt un tableau à la page
+@id	ui.gridcraft_is_not_installed_a_table_was_added_instead	GridCraft n’est pas installé ; un tableau a donc été ajouté à la place. Tableau > Convertir en GridCraft le transmet une fois GridCraft installé.
 @id	ui.help	Aide
 @id	ui.hide	Hide
 @id	ui.hide_everything_but_the_page	Masquer tout sauf la page
@@ -582,6 +593,9 @@
 @id	ui.import_file	Importer un fichier
 @id	ui.import_from_the_cloud	Importer depuis le cloud
 @id	ui.import_notebook_folder	Importer un dossier de bloc-notes
+@id	ui.import_title	Importer
+@id	ui.import_notebook_folder_ellipsis	Importer un dossier de bloc-notes…
+@id	ui.import_file_ellipsis	Importer un fichier…
 @id	ui.important	Important
 @id	ui.importing	Importation en cours…
 @id	ui.importing_onenote	Importation OneNote
@@ -630,6 +644,11 @@
 @id	ui.leave_it	Laisser tel quel
 @id	ui.left_to_right	Left-to-Right
 @id	ui.level	Niveau :
+@id	ui.diagnostics_level_none	Aucun
+@id	ui.diagnostics_level_usage	Utilisation
+@id	ui.diagnostics_level_warning	Avertissement
+@id	ui.diagnostics_level_error	Erreur
+@id	ui.diagnostics_level_debug	Débogage
 @id	ui.licence	Licence
 @id	ui.light	Light
 @id	ui.light_or_dark_and_the_accent_colour	Clair ou sombre, et la couleur d'accentuation
@@ -678,6 +697,7 @@
 @id	ui.move_left	Déplacer à gauche
 @id	ui.move_right	Déplacer à droite
 @id	ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1	Déplacer « {title} » et tout ce qu'il contient ({n} élément) dans la corbeille de ce carnet ?|Déplacer « {title} » et tout ce qu'il contient ({n} éléments) dans la corbeille de ce carnet ?
+@id	ui.move_the_picked_pages_to_this_notebooks_recycle_bin_pages_n	Déplacer les pages sélectionnées, et tout ce qu’elles contiennent, dans la corbeille de ce bloc-notes ? Pages : {n}
 @id	ui.move_to_recycle_bin	Move to recycle bin
 @id	ui.move_up	Déplacer vers le haut
 @id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	Traits {moved} déplacés de l'ancien dessin de cette page vers la page elle-même
@@ -938,6 +958,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Petit
 @id	ui.small_squares	Petits carrés
+@id	ui.small_dots	Petits points
+@id	ui.medium_dots	Points moyens
+@id	ui.large_dots	Grands points
+@id	ui.triangle_dots	Points triangulaires
+@id	ui.dot_grids	Grilles de points
 @id	ui.source	Source
 @id	ui.split	Split
 @id	ui.spreadsheet	Tableur
@@ -1002,6 +1027,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	La page entière se lit de droite à gauche (arabe, hébreu)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	La fenêtre est dessinée par le GPU. Les icônes sont dessinées par le code. Le logo est la seule image.
 @id	ui.theme	Thème
+@id	ui.theme_same_as_the_system	Comme le système
+@id	ui.accent_colour	Couleur d'accentuation
 @id	ui.theme_theme	Thème {theme}
 @id	ui.theme_theme_2	Thème : {theme}
 @id	ui.theme_theme_click_to_change_it	Thème {theme}. Cliquez pour le modifier.
@@ -1150,6 +1177,7 @@
 @id	ui.update_prompt.available	{app} {version} est disponible avec les dernières nouveautés et corrections.
 @id	ui.check_for_updates_hint	Vérifie GitHub pour une version plus récente à chaque démarrage de NoteCraft, et lorsque vous appuyez sur Rechercher des mises à jour. Elle ne se télécharge et ne s'installe qu'après que vous appuyez sur Mettre à jour et redémarrer.
 @id	ui.update_check_off_at_start	Ne pas rechercher les mises à jour au démarrage
+@id	ui.check_for_updates_when_notecraft_starts	Rechercher des mises à jour au démarrage de NoteCraft
 @id	ui.update_check_not_saved	Le réglage de mise à jour n'a pas pu être enregistré : {error}
 @id	ui.open_the_releases_page	Ouvrir la page des versions
 @id	ui.update_checking	Recherche d'une version plus récente…
@@ -1569,6 +1597,13 @@
 @id	ui.centre_the_page_tip	Dans une fenêtre large, la page est placée au milieu. Désactivez cette option pour la faire commencer près du bord gauche. Une page avec une taille de papier reste centrée.
 @id	ui.fit_the_date_box	Ajuster la zone de date
 @id	ui.fit_the_date_box_tip	La zone de date d'une nouvelle page a la hauteur de sa date, comme toute autre zone, au lieu de contenir vingt lignes vides. Cliquez en dessous pour commencer une autre zone.
+@id	ui.centre_the_page_desc	Garder la page au milieu d'une fenêtre large.
+@id	ui.show_note_containers_desc	Afficher les bords d'une boîte pendant que vous y travaillez.
+@id	ui.outline_new_boxes_desc	Afficher les bords d'une nouvelle boîte dès que vous cliquez sur le papier.
+@id	ui.fit_the_date_box_desc	La boîte de date d'une nouvelle page n'est pas plus haute que sa date.
+@id	ui.new_page_size_desc	Les pages existantes gardent leur propre taille.
+@id	ui.auto_switch_desc	Toucher la page avec le stylet le prend ; taper le repose.
+@id	ui.scratch_out_desc	Griffonnez en va-et-vient sur l'encre pour l'effacer.
 @id	ui.outline_new_boxes	Afficher le contour des nouvelles zones
 @id	ui.outline_new_boxes_tip	Un clic sur le papier affiche immédiatement les bords et la poignée de la nouvelle zone. Désactivez cette option pour ne voir que le curseur jusqu'à ce que vous écriviez quelque chose.
 @id	ui.show_note_containers	Afficher les conteneurs de notes sur les pages
@@ -1887,7 +1922,6 @@
 @id	ui.insert_space_how	Faites glisser vers le bas là où vous voulez plus d'espace, ou vers le haut pour en retirer. Échap repose l'outil.
 @id	ui.pen_keys_typing	Saisie (Alt+0)
 @id	ui.pen_keys_picked	Stylo {number} (Alt+{number})
-@id	ui.spreadsheet_gridcraft_is_not_installed	Feuille de calcul : GridCraft n'est pas installé
 @id	ui.redo_stroke	Rétablir\ntrait
 @id	ui.put_back_the_stroke_undo_stroke_took_back	Rétablir le trait retiré par Annuler trait
 @id	ui.version_and_updates	Version et mises à jour
@@ -2379,4 +2413,5 @@
 @id	ui.file_info	Informations
 @id	ui.file_share	Partager
 @id	ui.file_export	Exporter
+@id	ui.file_share_and_export	Partager et exporter
 @id	ui.file_about	À propos

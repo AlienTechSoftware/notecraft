@@ -43,9 +43,13 @@ mod tests {
         export(&session, &destination).unwrap();
 
         let mut zip = zip::ZipArchive::new(File::open(&destination).unwrap()).unwrap();
-        let mut names: Vec<_> = (0..zip.len()).map(|i| zip.by_index(i).unwrap().name().to_owned()).collect();
+        let mut names: Vec<String> = Vec::new();
+        for i in 0..zip.len() {
+            let entry = zip.by_index(i).unwrap();
+            names.push(entry.name().unwrap().into_owned());
+        }
         names.sort();
-        assert_eq!(names, ["events.jsonl", "manifest.json"]);
+        assert_eq!(names, ["events.jsonl".to_string(), "manifest.json".to_string()]);
         assert!(session.join("events.jsonl").is_file(), "the session folder stays as the text in File > Options says");
         assert!(session.join("manifest.json").is_file());
     }

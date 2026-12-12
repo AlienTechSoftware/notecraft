@@ -29,9 +29,6 @@ pub fn current(ctx: &egui::Context) -> StampFormats {
 /// Apply a display preference to a readable header without modifying its stored block.
 pub fn display_block(ctx: &egui::Context, block: &Block) -> Option<Block> {
     let formats = current(ctx);
-    if formats == StampFormats::default() {
-        return None;
-    }
     let Block::Paragraph(spans, emoji) = block else { return None };
     // A custom pattern can reorder fields and replace their punctuation. Only substitute
     // a single text run: keep the original when it has distinct styles, links or images.
@@ -40,7 +37,12 @@ pub fn display_block(ctx: &egui::Context, block: &Block) -> Option<Block> {
         return None;
     }
     let mut span = span.clone();
-    span.text = formats.display(parse_stamp(&span.text)?);
+    let original = span.text.clone();
+    let locale = crate::i18n::current_code();
+    span.text = formats.display_for(parse_stamp(&span.text)?, &locale);
+    if span.text == original {
+        return None;
+    }
     Some(Block::Paragraph(vec![span], emoji.clone()))
 }
 
@@ -81,6 +83,15 @@ pub fn saved_formats_changed(ctx: &egui::Context, before: &StampFormats, after: 
     set_save_error(ctx, None);
 }
 
+// When Android's keyboard shortens the window, the focused field can fall below the
+// new scroll viewport. Follow it on that transition only, not on ordinary user scrolls.
+fn field_needs_reveal(focused: bool, previous_bottom: Option<f32>, viewport: egui::Rect, field: egui::Rect) -> bool {
+    focused
+        && previous_bottom.is_some_and(|previous| viewport.bottom() < previous - 1.0)
+        && viewport.height() >= field.height()
+        && field.bottom() > viewport.bottom()
+}
+
 pub fn options(ui: &mut egui::Ui, saved: &StampFormats, t: &crate::theme::Tokens) -> Option<StampFormats> {
     let id = draft_id(ui.ctx());
     let mut draft = ui.data(|data| data.get_temp::<StampFormats>(id)).unwrap_or_else(|| saved.clone());
@@ -89,6 +100,18 @@ pub fn options(ui: &mut egui::Ui, saved: &StampFormats, t: &crate::theme::Tokens
         let response = ui.add(egui::TextEdit::singleline(text).char_limit(96).hint_text(hint));
         if caption.clicked() {
             response.request_focus();
+        }
+        if cfg!(target_os = "android") {
+            let viewport = ui.clip_rect();
+            let reveal_id = response.id.with("date-format-viewport-bottom");
+            let previous_bottom = ui.data_mut(|data| {
+                let previous = data.get_temp::<f32>(reveal_id);
+                data.insert_temp(reveal_id, viewport.bottom());
+                previous
+            });
+            if field_needs_reveal(response.has_focus(), previous_bottom, viewport, response.rect) {
+                response.scroll_to_me(Some(egui::Align::Center));
+            }
         }
         ui.ctx().accesskit_node_builder(response.id, |node| node.set_label(label));
     };
@@ -126,4 +149,28 @@ fn custom_stamp_display_reformats_a_plain_span_but_leaves_mixed_styles_alone() {
     );
     assert_eq!(display_block(&ctx, &plain), Some(Block::Paragraph(vec![Span { text: "2001, 17.08".into(), ..Default::default() }], vec![])));
     assert_eq!(display_block(&ctx, &mixed), None, "keep both original text styles");
+}
+
+#[cfg(test)]
+#[test]
+fn a_shorter_keyboard_viewport_reveals_only_the_obscured_focused_format_field() {
+    let viewport = egui::Rect::from_min_max(egui::pos2(0.0, 50.0), egui::pos2(320.0, 381.0));
+    let field = egui::Rect::from_min_size(egui::pos2(124.0, 466.0), egui::vec2(170.0, 20.0));
+    assert!(field_needs_reveal(true, Some(615.0), viewport, field));
+    assert!(!field_needs_reveal(false, Some(615.0), viewport, field));
+    assert!(!field_needs_reveal(true, Some(381.0), viewport, field), "manual scrolling must not snap back");
+    assert!(!field_needs_reveal(true, Some(615.0), viewport, field.translate(egui::vec2(0.0, -200.0))));
+}
+
+#[test]
+fn brazilian_portuguese_display_localizes_an_existing_stamp_without_writing_it() {
+    crate::i18n::set_current("pt-BR");
+    let ctx = egui::Context::default();
+    let original = "Friday, 11 December 2026, 10:00";
+    let block = Block::Paragraph(vec![notecraft_formats::Span { text: original.into(), ..Default::default() }], vec![]);
+    let displayed = display_block(&ctx, &block).expect("localized display block");
+    let Block::Paragraph(displayed_spans, _) = displayed else { panic!("paragraph") };
+    assert_eq!(displayed_spans[0].text, "sexta-feira, 11 de dezembro de 2026, 10:00");
+    let Block::Paragraph(original_spans, _) = block else { panic!("paragraph") };
+    assert_eq!(original_spans[0].text, original, "the saved block is unchanged");
 }

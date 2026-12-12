@@ -20,7 +20,24 @@ pub enum Lang {
     Toml,
     Yaml,
     Mermaid,
+    /// A programming language in a page's code block (issue #898): comments, strings, numbers and
+    /// the words most languages reserve, with the comments the language writes.
+    Code(Comments),
     Plain,
+}
+
+/// How a programming language writes comments.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Comments {
+    /// `//` to the end of the line and `/* ... */`: JavaScript, TypeScript, PHP, Swift.
+    Slashes,
+    /// The same comments, where a single quote holds one character (`'x'`), not a string: C,
+    /// C++, C#, Rust, Java, Go, Kotlin. Rust's `'a` lifetime is then no string either.
+    SlashesCharQuotes,
+    /// `#` to the end of the line: Python, shell, Ruby, R, Perl.
+    Hash,
+    /// `--` to the end of the line: SQL, Lua, Haskell.
+    Dashes,
 }
 
 impl Lang {
@@ -33,6 +50,7 @@ impl Lang {
             Lang::Toml => "TOML",
             Lang::Yaml => "YAML",
             Lang::Mermaid => "Mermaid",
+            Lang::Code(_) => "Code",
             Lang::Plain => "Plain text",
         }
     }
@@ -48,6 +66,26 @@ impl Lang {
             "yml" | "yaml" => Some(Lang::Yaml),
             "mmd" | "mermaid" => Some(Lang::Mermaid),
             _ => None,
+        }
+    }
+
+    /// The colouring for a code block's language (issue #898): one of the formats above, a
+    /// programming language by how it writes comments, or plain for text, output and no name.
+    pub fn of_fence(name: &str) -> Lang {
+        if let Some(lang) = Lang::named(name) {
+            return lang;
+        }
+        let name = name.trim().to_ascii_lowercase();
+        match name.as_str() {
+            "" | "text" | "txt" | "plain" | "plaintext" | "output" | "console" | "log" | "diff" | "csv" => Lang::Plain,
+            "python" | "py" | "sh" | "bash" | "zsh" | "fish" | "shell" | "ruby" | "rb" | "perl" | "pl" | "r" | "make" | "makefile" | "dockerfile"
+            | "powershell" | "ps1" | "nim" | "elixir" | "ex" | "coffee" | "cmake" | "julia" | "jl" | "tcl" | "nix" => Lang::Code(Comments::Hash),
+            "sql" | "lua" | "haskell" | "hs" | "ada" | "elm" | "plsql" | "postgresql" | "mysql" | "sqlite" => Lang::Code(Comments::Dashes),
+            "rust" | "rs" | "c" | "h" | "cpp" | "c++" | "cc" | "hpp" | "cs" | "csharp" | "c#" | "java" | "go" | "golang" | "kotlin" | "kt"
+            | "scala" | "zig" | "d" | "objc" | "objective-c" | "glsl" | "hlsl" | "wgsl" | "verilog" | "arduino" => {
+                Lang::Code(Comments::SlashesCharQuotes)
+            }
+            _ => Lang::Code(Comments::Slashes),
         }
     }
 
@@ -104,6 +142,7 @@ pub fn spans(lang: Lang, text: &str) -> Vec<Span> {
         Lang::Toml => toml(text, 0, &mut out),
         Lang::Yaml => yaml(text, 0, &mut out),
         Lang::Mermaid => mermaid(text, 0, &mut out),
+        Lang::Code(comments) => code(text, comments, &mut out),
         Lang::Plain => {}
     }
     // Sorted, and cut so that none overlaps the one before: the layout trusts that.
@@ -120,6 +159,251 @@ pub fn spans(lang: Lang, text: &str) -> Vec<Span> {
         }
     }
     clean
+}
+
+/// Words most programming languages reserve, and their constants. One list for all of them: a
+/// word that is a keyword in one language and a name in another is rare, and only coloured.
+const KEYWORDS: &[&str] = &[
+    "abstract",
+    "and",
+    "as",
+    "async",
+    "await",
+    "bool",
+    "boolean",
+    "break",
+    "byte",
+    "case",
+    "catch",
+    "char",
+    "class",
+    "const",
+    "continue",
+    "crate",
+    "def",
+    "default",
+    "defer",
+    "del",
+    "delete",
+    "do",
+    "done",
+    "double",
+    "dyn",
+    "elif",
+    "else",
+    "elsif",
+    "end",
+    "enum",
+    "esac",
+    "except",
+    "export",
+    "extends",
+    "extern",
+    "false",
+    "fi",
+    "final",
+    "finally",
+    "float",
+    "fn",
+    "for",
+    "from",
+    "func",
+    "function",
+    "go",
+    "goto",
+    "if",
+    "impl",
+    "implements",
+    "import",
+    "in",
+    "include",
+    "instanceof",
+    "int",
+    "interface",
+    "is",
+    "lambda",
+    "let",
+    "local",
+    "long",
+    "loop",
+    "match",
+    "mod",
+    "module",
+    "move",
+    "mut",
+    "namespace",
+    "new",
+    "nil",
+    "None",
+    "nonlocal",
+    "not",
+    "null",
+    "or",
+    "package",
+    "pass",
+    "private",
+    "protected",
+    "pub",
+    "public",
+    "raise",
+    "ref",
+    "return",
+    "self",
+    "Self",
+    "short",
+    "static",
+    "string",
+    "struct",
+    "super",
+    "switch",
+    "then",
+    "this",
+    "throw",
+    "throws",
+    "trait",
+    "True",
+    "False",
+    "true",
+    "try",
+    "type",
+    "typeof",
+    "undefined",
+    "union",
+    "unless",
+    "unsafe",
+    "use",
+    "using",
+    "var",
+    "void",
+    "where",
+    "while",
+    "with",
+    "yield",
+    "SELECT",
+    "FROM",
+    "WHERE",
+    "INSERT",
+    "INTO",
+    "UPDATE",
+    "DELETE",
+    "JOIN",
+    "LEFT",
+    "RIGHT",
+    "INNER",
+    "OUTER",
+    "ON",
+    "GROUP",
+    "ORDER",
+    "BY",
+    "HAVING",
+    "LIMIT",
+    "AS",
+    "AND",
+    "OR",
+    "NOT",
+    "NULL",
+    "CREATE",
+    "TABLE",
+    "VALUES",
+    "SET",
+    "DISTINCT",
+    "UNION",
+    "select",
+    "where",
+    "insert",
+    "update",
+    "join",
+    "order",
+    "group",
+    "values",
+];
+
+/// A programming language's comments, strings, numbers and keywords (issue #898). What is none
+/// of those stays plain. A quote with no partner on its line is not a string: Rust's `'a` and
+/// an apostrophe in a comment-free line are left alone.
+fn code(text: &str, comments: Comments, out: &mut Vec<Span>) {
+    let bytes = text.as_bytes();
+    let line_end = |from: usize| text.get(from..).and_then(|r| r.find('\n')).map_or(text.len(), |n| from + n);
+    let mut i = 0;
+    while i < bytes.len() {
+        let rest = &bytes[i..];
+        let slashes = matches!(comments, Comments::Slashes | Comments::SlashesCharQuotes);
+        let line_comment = match comments {
+            Comments::Slashes | Comments::SlashesCharQuotes => rest.starts_with(b"//"),
+            Comments::Hash => rest.starts_with(b"#"),
+            Comments::Dashes => rest.starts_with(b"--"),
+        };
+        if line_comment {
+            let end = line_end(i);
+            push(out, 0, i, end, Class::Comment);
+            i = end;
+            continue;
+        }
+        if slashes && rest.starts_with(b"/*") {
+            let end = text.get(i + 2..).and_then(|r| r.find("*/")).map_or(text.len(), |n| i + 2 + n + 2);
+            push(out, 0, i, end, Class::Comment);
+            i = end;
+            continue;
+        }
+        let c = bytes[i];
+        if c == b'"' || c == b'\'' || c == b'`' {
+            // A backtick string may run over lines (JavaScript templates); the others end at theirs.
+            // Where a single quote holds one character, it closes within a few bytes or not at all.
+            let limit = if c == b'`' {
+                text.len()
+            } else if c == b'\'' && comments == Comments::SlashesCharQuotes {
+                // One character (`'x'`, `'é'`) or an escape (`'\n'`, `'\u{1F600}'`), nothing longer.
+                let one = text.get(i + 1..).and_then(|r| r.chars().next()).map_or(1, char::len_utf8);
+                if bytes.get(i + 1) == Some(&b'\\') { line_end(i).min(i + 12) } else { line_end(i).min(i + 2 + one) }
+            } else {
+                line_end(i)
+            };
+            let mut j = i + 1;
+            let mut closed = None;
+            while j < limit {
+                match bytes[j] {
+                    b'\\' => j += 2,
+                    b if b == c => {
+                        closed = Some(j + 1);
+                        break;
+                    }
+                    _ => j += 1,
+                }
+            }
+            match closed {
+                Some(end) => {
+                    push(out, 0, i, end, Class::Str);
+                    i = end;
+                }
+                None => i += 1,
+            }
+            continue;
+        }
+        let word_before = i > 0 && (bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_');
+        if c.is_ascii_digit() && !word_before {
+            let mut j = i + 1;
+            while j < bytes.len()
+                && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_' || (bytes[j] == b'.' && bytes.get(j + 1).is_some_and(u8::is_ascii_digit)))
+            {
+                j += 1;
+            }
+            push(out, 0, i, j, Class::Number);
+            i = j;
+            continue;
+        }
+        if (c.is_ascii_alphabetic() || c == b'_') && !word_before {
+            let mut j = i + 1;
+            while j < bytes.len() && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_') {
+                j += 1;
+            }
+            if text.get(i..j).is_some_and(|word| KEYWORDS.contains(&word)) {
+                push(out, 0, i, j, Class::Keyword);
+            }
+            i = j;
+            continue;
+        }
+        i += 1;
+    }
 }
 
 fn push(out: &mut Vec<Span>, base: usize, start: usize, end: usize, class: Class) {
@@ -632,7 +916,7 @@ fn sub(text: &str, from: usize, to: usize, lang: Lang, base: usize, out: &mut Ve
         Lang::Toml => toml(part, base + from, out),
         Lang::Yaml => yaml(part, base + from, out),
         Lang::Mermaid => mermaid(part, base + from, out),
-        Lang::Markdown | Lang::Plain => push(out, base, from, to, Class::Code),
+        Lang::Markdown | Lang::Code(_) | Lang::Plain => push(out, base, from, to, Class::Code),
     }
 }
 
@@ -792,6 +1076,49 @@ mod tests {
 
     fn has(lang: Lang, text: &str, what: &str, class: Class) -> bool {
         classes(lang, text).iter().any(|(t, c)| t == what && *c == class)
+    }
+
+    /// Issue #898: a page's code block is coloured by its language.
+    #[test]
+    fn a_code_block_is_coloured_by_its_language() {
+        assert_eq!(Lang::of_fence("rust"), Lang::Code(Comments::SlashesCharQuotes));
+        assert_eq!(Lang::of_fence("javascript"), Lang::Code(Comments::Slashes));
+        assert_eq!(Lang::of_fence("Python"), Lang::Code(Comments::Hash));
+        assert_eq!(Lang::of_fence("sql"), Lang::Code(Comments::Dashes));
+        assert_eq!(Lang::of_fence("json"), Lang::Json, "a format of our own keeps its colouring");
+        assert_eq!(Lang::of_fence(""), Lang::Plain);
+        assert_eq!(Lang::of_fence("text"), Lang::Plain);
+
+        let rust = Lang::Code(Comments::SlashesCharQuotes);
+        let src = "fn main() {\n    // say it\n    let n = 42; /* why */\n    println!(\"hi \\\"you\\\"\");\n}\nfn f<'a>(x: &'a str) {}";
+        assert!(has(rust, src, "fn", Class::Keyword));
+        assert!(has(rust, src, "let", Class::Keyword));
+        assert!(has(rust, src, "// say it", Class::Comment));
+        assert!(has(rust, src, "/* why */", Class::Comment));
+        assert!(has(rust, src, "42", Class::Number));
+        assert!(has(rust, src, "\"hi \\\"you\\\"\"", Class::Str), "an escaped quote stays inside: {:?}", classes(rust, src));
+        assert!(!classes(rust, src).iter().any(|(t, c)| *c == Class::Str && t.contains("'a")), "a lifetime is not a string");
+        assert!(!has(rust, src, "main", Class::Keyword), "a name is plain");
+
+        let py = Lang::Code(Comments::Hash);
+        let src = "def f(x2):\n    return 'ok'  # done\n";
+        assert!(has(py, src, "def", Class::Keyword));
+        assert!(has(py, src, "'ok'", Class::Str));
+        assert!(has(py, src, "# done", Class::Comment));
+        assert!(!has(py, src, "2", Class::Number), "a digit inside a name is not a number");
+
+        let js = Lang::Code(Comments::Slashes);
+        assert!(has(js, "const s = 'hello world';", "'hello world'", Class::Str), "a single-quoted string in JavaScript");
+        assert!(has(rust, "let c = 'x';", "'x'", Class::Str), "a character in Rust");
+        let sql = Lang::Code(Comments::Dashes);
+        assert!(has(sql, "SELECT a FROM t -- all", "-- all", Class::Comment));
+        assert!(has(sql, "SELECT a FROM t -- all", "SELECT", Class::Keyword));
+        // Never panics on anything, unfinished or not.
+        for odd in ["\"", "/*", "'", "`never ends", "1.", "é'ü\"ä", "#", "--"] {
+            for lang in [rust, py, sql] {
+                let _ = spans(lang, odd);
+            }
+        }
     }
 
     #[test]

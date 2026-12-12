@@ -94,6 +94,11 @@ struct Pen {
     start: Pos2,
     since: f64,
     still: bool,
+    /// Where it came down on a list row (issue #792). The router makes no press until the pen
+    /// travels, so a pen held still and lifted can open the row's menu without clicking it.
+    list: bool,
+    /// Whether the router has pressed for the pen, once it has travelled off a list row.
+    pressed: bool,
 }
 
 /// What happens to the pointer events that follow a touch in the frame's events: the window
@@ -141,10 +146,11 @@ impl Router {
             match event {
                 Event::Touch { id, phase, pos, force, .. } => {
                     self.settle_pen(&mut follow, &mut out);
-                    let pen = force.is_some() || self.pen.is_some_and(|p| p.id == id);
+                    let pen = force.is_some() || crate::stylus::is_eraser(id) || self.pen.is_some_and(|p| p.id == id);
                     follow = if pen {
                         tap_to_type = None;
-                        self.pen_touch(event, id, phase, pos, time, &mut out)
+                        let list = phase == TouchPhase::Start && matches!(target(pos).0, Drag::List);
+                        self.pen_touch(event, id, phase, pos, time, list, &mut out)
                     } else {
                         if phase == TouchPhase::Start {
                             tap_to_type = None;
@@ -172,12 +178,21 @@ impl Router {
                             }
                         }
                         Follow::PenStart(_) => {
-                            // The window layer presses for the pen: it follows the pen itself.
-                            if let Some(pen) = self.pen.as_mut() {
-                                pen.made = Some(false);
+                            if self.pen.is_some_and(|p| p.list) {
+                                // On a list row the router makes the pen's press, once it travels
+                                // (issue #792): the window layer's own press is dropped here.
+                                if let Some(pen) = self.pen.as_mut() {
+                                    pen.made = Some(true);
+                                }
+                                follow = Follow::Drop;
+                            } else {
+                                // The window layer presses for the pen: it follows the pen itself.
+                                if let Some(pen) = self.pen.as_mut() {
+                                    pen.made = Some(false);
+                                }
+                                follow = Follow::PenPass;
+                                out.push(event);
                             }
-                            follow = Follow::PenPass;
-                            out.push(event);
                         }
                     }
                 }
@@ -252,11 +267,14 @@ impl Router {
     /// layer follows a finger, so the pen's pointer is made here from now on.
     fn settle_pen(&mut self, follow: &mut Follow, out: &mut Vec<Event>) {
         if let Follow::PenStart(at) = *follow {
+            let list = self.pen.is_some_and(|p| p.list);
             if let Some(pen) = self.pen.as_mut() {
                 pen.made = Some(true);
             }
-            out.push(Event::PointerMoved(at));
-            out.push(press_event(at, true, Modifiers::NONE));
+            if !list {
+                out.push(Event::PointerMoved(at));
+                out.push(press_event(at, true, Modifiers::NONE));
+            }
             *follow = Follow::Drop;
         }
     }
@@ -424,7 +442,7 @@ impl Router {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn pen_touch(&mut self, event: Event, id: TouchId, phase: TouchPhase, pos: Pos2, time: f64, out: &mut Vec<Event>) -> Follow {
+    fn pen_touch(&mut self, event: Event, id: TouchId, phase: TouchPhase, pos: Pos2, time: f64, list: bool, out: &mut Vec<Event>) -> Follow {
         match phase {
             TouchPhase::Start => {
                 // Every finger on the glass is a palm now. egui is told each has gone, so its
@@ -449,24 +467,58 @@ impl Router {
                     *finger = Finger::Palm;
                 }
                 self.fingers = fingers;
-                self.pen = Some(Pen { id, made: None, start: pos, since: time, still: self.pen_menu });
+                // The eraser end held still erases, and opens no page menu.
+                let menu = self.pen_menu && !crate::stylus::is_eraser(id);
+                self.pen = Some(Pen { id, made: None, start: pos, since: time, still: menu || list, list, pressed: false });
                 out.push(event);
                 Follow::PenStart(pos)
             }
             TouchPhase::Move | TouchPhase::End | TouchPhase::Cancel => {
                 let made = self.pen.is_some_and(|p| p.id == id && p.made == Some(true));
+                let mut list_pen = None;
                 if let Some(pen) = self.pen.as_mut().filter(|p| p.id == id) {
                     pen.still &= pen.start.distance(pos) <= SLOP;
                     if phase == TouchPhase::End && pen.still && time - pen.since >= LONG_PRESS {
                         self.menu_at = Some(pen.start);
                     }
+                    if pen.list && made {
+                        list_pen = Some((pen.start, pen.still, pen.pressed));
+                    }
                 }
+                let menu = list_pen.is_some() && self.menu_at.is_some();
                 if matches!(phase, TouchPhase::End | TouchPhase::Cancel) && self.pen.is_some_and(|p| p.id == id) {
                     self.pen = None;
                 }
                 out.push(event);
                 if !made {
                     return Follow::Pass;
+                }
+                if let Some((start, still, pressed)) = list_pen {
+                    // On a list row the press waits until the pen travels or lifts. A pen that lifts
+                    // in place after a long press opens the row's menu and clicks nothing (#792).
+                    let mut pressed = pressed;
+                    if phase == TouchPhase::Move && !still && !pressed {
+                        out.push(Event::PointerMoved(start));
+                        out.push(press_event(start, true, Modifiers::NONE));
+                        pressed = true;
+                    }
+                    if let Some(pen) = self.pen.as_mut().filter(|p| p.id == id) {
+                        pen.pressed = pressed;
+                    }
+                    match phase {
+                        TouchPhase::Move if pressed => out.push(Event::PointerMoved(pos)),
+                        TouchPhase::Move => {}
+                        _ if menu => {}
+                        _ => {
+                            if !pressed {
+                                out.push(Event::PointerMoved(start));
+                                out.push(press_event(start, true, Modifiers::NONE));
+                            }
+                            out.push(press_event(pos, false, Modifiers::NONE));
+                            out.push(Event::PointerGone);
+                        }
+                    }
+                    return Follow::Drop;
                 }
                 match phase {
                     TouchPhase::Move => out.push(Event::PointerMoved(pos)),
@@ -858,6 +910,14 @@ mod tests {
             r.route(&mut up, LONG_PRESS + 0.1, target);
             assert_eq!(!secondary_clicks(&up).is_empty(), menu, "pen menu {pen_menu}: {up:?}");
         }
+        // The eraser end held still erases: it opens no menu where the tip would.
+        let eraser = |phase, pos| contact(9 | crate::stylus::ERASER_TOUCH_BIT, phase, pos, Some(0.5), true);
+        let mut r = Router { pen_menu: true, ..Router::default() };
+        let mut down = eraser(TouchPhase::Start, AT);
+        r.route(&mut down, 0.0, |_| (Drag::Pan, false));
+        let mut up = eraser(TouchPhase::End, AT);
+        r.route(&mut up, LONG_PRESS + 0.1, |_| (Drag::Pan, false));
+        assert!(secondary_clicks(&up).is_empty(), "the eraser end: {up:?}");
         // A quick stylus tap opens none.
         let mut r = Router { pen_menu: true, ..Router::default() };
         let mut down = pen(TouchPhase::Start, AT);

@@ -113,6 +113,14 @@ checks the model checksum, and runs a speech-recognition smoke test for native b
 finds these files in its own installation. It uses no network access for transcription. The
 browser and Android distributions do not carry this desktop payload.
 
+The same Linux, Windows and macOS packages build the app with its `voice` feature, so **Insert >
+Record Audio**, **Dictate** and **View > Live Captions** can open the microphone. A packaging run
+can pass `--no-voice` (`-NoVoice` on Windows) to omit it. Linux source and packaging builds need
+the ALSA development headers, `libasound2-dev` on Debian and Ubuntu. The deb, rpm and Arch
+packages declare the ALSA runtime, and the Flatpak bundle gets the PulseAudio socket. The tar
+and AppImage packages use the system's ALSA runtime. FreeBSD packaging and plain `cargo build`
+keep the feature off.
+
 ## Platform scope for 0.0.9 (owner, 2026-11-08)
 
 The first-use wizard is implemented and verified on Windows only for this release. macOS, Linux,

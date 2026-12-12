@@ -56,6 +56,22 @@ pub fn card<R>(ui: &mut Ui, title: &str, t: &Tokens, body: impl FnOnce(&mut Rows
     out
 }
 
+/// A card with no title, drawn like `card`: a notebook in a list, or a page's one main action.
+pub fn plain_card<R>(ui: &mut Ui, t: &Tokens, body: impl FnOnce(&mut Ui) -> R) -> R {
+    let out = egui::Frame::new()
+        .fill(t.editor)
+        .stroke(egui::Stroke::new(1.0, t.container_border))
+        .corner_radius(8.0)
+        .inner_margin(egui::Margin::symmetric(PAD_X as i8, PAD_Y as i8))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            body(ui)
+        })
+        .inner;
+    ui.add_space(12.0);
+    out
+}
+
 /// The rows of one card, each with a line between it and the one before.
 pub struct Rows<'a> {
     pub ui: &'a mut Ui,
@@ -78,7 +94,15 @@ impl Rows<'_> {
     /// button keeps its own name.
     pub fn row<R>(&mut self, label: Option<&str>, description: Option<&str>, control: impl FnOnce(&mut Ui) -> R) -> R {
         let t = self.t;
-        self.laid_out(move |ui| lead(ui, label, description, None, &t), control)
+        self.laid_out(0.0, move |ui| lead(ui, label, description, None, &t), control)
+    }
+
+    /// A row whose actions are as wide as `need` (see `button_width`), such as a button whose
+    /// words hold a name: beside the label and description when they fit in the control column,
+    /// else under them, one to a line.
+    pub fn row_fitting<R>(&mut self, label: Option<&str>, description: Option<&str>, need: f32, control: impl FnOnce(&mut Ui) -> R) -> R {
+        let t = self.t;
+        self.laid_out(need, move |ui| lead(ui, label, description, None, &t), control)
     }
 
     /// A setting whose control is named by the row's label (a select): the label is drawn, and
@@ -86,7 +110,7 @@ impl Rows<'_> {
     /// the select and not the label as a thing of its own.
     pub fn named_row<R>(&mut self, label: &str, description: Option<&str>, control: impl FnOnce(&mut Ui) -> R) -> R {
         let t = self.t;
-        self.laid_out(move |ui| lead(ui, None, description, Some(label), &t), control)
+        self.laid_out(0.0, move |ui| lead(ui, None, description, Some(label), &t), control)
     }
 
     /// Something that takes the card's whole width: a status line, or a block of fields.
@@ -118,44 +142,85 @@ impl Rows<'_> {
         switch_row(ui, on, label, description, if indent { GAP } else { 0.0 }, &t)
     }
 
-    fn laid_out<R>(&mut self, lead: impl FnOnce(&mut Ui), control: impl FnOnce(&mut Ui) -> R) -> R {
+    /// Rows that can be used only when `enabled`: drawn dimmed and left alone otherwise, as the
+    /// backup schedule is until there is a folder to back up into.
+    pub fn enabled_if<R>(&mut self, enabled: bool, body: impl FnOnce(&mut Rows<'_>) -> R) -> R {
+        let (t, first) = (self.t, self.first);
+        let (out, first) = self
+            .ui
+            .add_enabled_ui(enabled, |ui| {
+                let mut rows = Rows { ui, t, first };
+                let out = body(&mut rows);
+                (out, rows.first)
+            })
+            .inner;
+        self.first = first;
+        out
+    }
+
+    fn laid_out<R>(&mut self, need: f32, lead: impl FnOnce(&mut Ui), control: impl FnOnce(&mut Ui) -> R) -> R {
         self.divider();
         let ui = &mut *self.ui;
         ui.add_space(PAD_Y);
         let width = (ui.available_width() - 2.0 * PAD_X).max(40.0);
-        let out = if stacked(width + 2.0 * PAD_X) {
-            ui.horizontal(|ui| {
+        let out = ui
+            .horizontal(|ui| {
                 ui.add_space(PAD_X);
                 ui.vertical(|ui| {
                     ui.set_width(width);
-                    lead(ui);
-                    ui.add_space(6.0);
-                    ui.horizontal_wrapped(control).inner
+                    beside_fitting(ui, need, lead, control)
                 })
                 .inner
             })
-            .inner
-        } else {
-            let control_w = control_width(width);
-            let lead_w = width - control_w - GAP;
-            ui.horizontal(|ui| {
-                ui.add_space(PAD_X);
-                ui.allocate_ui_with_layout(vec2(lead_w, 0.0), Layout::top_down(Align::Min), |ui| {
-                    ui.set_width(lead_w);
-                    lead(ui);
-                });
-                ui.add_space(GAP);
-                ui.allocate_ui_with_layout(vec2(control_w, 0.0), Layout::right_to_left(Align::Center), |ui| {
-                    ui.set_width(control_w);
-                    control(ui)
-                })
-                .inner
-            })
-            .inner
-        };
+            .inner;
         ui.add_space(PAD_Y);
         out
     }
+}
+
+/// Words on the leading side and a control in a column on the trailing side: a setting row's
+/// two sides, or a page's one main action beside what it does (File > New). When the words would
+/// be squeezed, the control goes under them instead.
+pub fn beside<R>(ui: &mut Ui, words: impl FnOnce(&mut Ui), control: impl FnOnce(&mut Ui) -> R) -> R {
+    beside_fitting(ui, 0.0, words, control)
+}
+
+/// `beside`, for a control as wide as `need`: when that is wider than the control column, the
+/// control goes under the words, one widget to a line with the whole width to wrap in, so it is
+/// never drawn over the words or past the edge.
+pub fn beside_fitting<R>(ui: &mut Ui, need: f32, words: impl FnOnce(&mut Ui), control: impl FnOnce(&mut Ui) -> R) -> R {
+    let width = ui.available_width();
+    if stacked(width + 2.0 * PAD_X) {
+        words(ui);
+        ui.add_space(6.0);
+        return if need > width { ui.vertical(control).inner } else { ui.horizontal_wrapped(control).inner };
+    }
+    let control_w = control_width(width);
+    if need > control_w {
+        words(ui);
+        ui.add_space(6.0);
+        return ui.vertical(control).inner;
+    }
+    let lead_w = width - control_w - GAP;
+    let spacing = ui.spacing().item_spacing.x;
+    ui.horizontal(|ui| {
+        // The gap is GAP alone: egui's spacing between the two sides would push the control past
+        // the edge. Each side keeps the usual spacing between its own widgets.
+        ui.spacing_mut().item_spacing.x = 0.0;
+        ui.allocate_ui_with_layout(vec2(lead_w, 0.0), Layout::top_down(Align::Min), |ui| {
+            ui.spacing_mut().item_spacing.x = spacing;
+            ui.set_width(lead_w);
+            words(ui);
+        });
+        ui.add_space(GAP);
+        ui.allocate_ui_with_layout(vec2(control_w, 0.0), Layout::right_to_left(Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = spacing;
+            ui.set_width(control_w);
+            control(ui)
+        })
+        .inner
+    })
+    .inner
 }
 
 /// The leading side of a row: the label, then the description under it.
@@ -175,11 +240,29 @@ fn lead(ui: &mut Ui, label: Option<&str>, description: Option<&str>, drawn: Opti
     }
 }
 
+/// A numbered step of a task done in order, drawn as a `card` whose title starts with its number:
+/// File > Export's What to export, Where to put it, Review and write.
+pub fn step_card<R>(ui: &mut Ui, number: u8, title: &str, t: &Tokens, body: impl FnOnce(&mut Rows<'_>) -> R) -> R {
+    card(ui, &format!("{number}  {title}"), t, body)
+}
+
 /// A select named by its row's label: `ComboBox` with the name a screen reader says.
 pub fn name(response: &Response, label: &str) {
     let enabled = response.enabled();
     let label = label.to_string();
     response.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::ComboBox, enabled, label.clone()));
+}
+
+/// Names a number set with a drag value after its row, so a screen reader hears "New page text
+/// size, 11" and not a number on its own.
+pub fn name_number(response: &Response, label: &str, value: f64) {
+    let enabled = response.enabled();
+    let label = label.to_string();
+    response.widget_info(move || {
+        let mut info = egui::WidgetInfo::drag_value(enabled, value);
+        info.label = Some(label.clone());
+        info
+    });
 }
 
 /// The switch's row: the label and description drawn on the leading side, the track and the
@@ -207,6 +290,11 @@ fn switch_row(ui: &mut Ui, on: &mut bool, label: &str, description: Option<&str>
     let enabled = ui.is_enabled();
     let (named, checked) = (label.to_string(), *on);
     response.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::CheckBox, enabled, checked, named.clone()));
+    // The words under the label are painted, so a screen reader is given them as the switch's
+    // description.
+    if let Some(words) = description {
+        ui.ctx().accesskit_node_builder(response.id, |node| node.set_description(words));
+    }
     let painter = ui.painter_at(rect);
     if response.hovered() {
         painter.rect_filled(rect.shrink(1.0), 4.0, t.row_hover);
@@ -269,8 +357,24 @@ pub fn nav_item(ui: &mut Ui, text: &str, selected: bool, dim: bool, note: Option
 /// The one main action of a page: filled with the title band's colour, which keeps its words
 /// readable (7:1 and more) in light and dark themes alike.
 pub fn primary_button(ui: &mut Ui, label: &str, t: &Tokens) -> Response {
-    ui.add(egui::Button::new(RichText::new(label).size(13.5).color(t.band_text)).min_size(vec2(0.0, 30.0)).fill(t.band))
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
+    ui.add(primary(label, t)).on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// The filled button, for a page's one main action when it needs more than `primary_button`.
+pub fn primary<'a>(label: &str, t: &Tokens) -> egui::Button<'a> {
+    egui::Button::new(RichText::new(label).size(13.5).color(t.band_text)).min_size(vec2(0.0, 30.0)).fill(t.band)
+}
+
+/// How wide a button with these words is when they are on one line, as `primary` and
+/// `secondary` draw them: what `Rows::row_fitting` needs to know.
+pub fn button_width(ui: &Ui, label: &str) -> f32 {
+    let galley = egui::WidgetText::from(RichText::new(label).size(13.5)).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Extend),
+        f32::INFINITY,
+        egui::TextStyle::Button,
+    );
+    galley.size().x + 2.0 * ui.spacing().button_padding.x
 }
 
 /// Any other action: outlined.
@@ -324,10 +428,59 @@ mod tests {
                 let ratio = crate::theme::contrast(fg, bg);
                 assert!(ratio >= 4.5, "{theme:?}: {what} is {ratio:.2}:1");
             }
+            // A link inside a card, such as Info's Open folder, is read on the card's colour.
+            let link = crate::theme::contrast(t.link, t.editor);
+            assert!(link >= 4.5, "{theme:?}: a link in a card is {link:.2}:1");
             // The edge of a field or a select against its card (3:1, WCAG 1.4.11).
             let edge = crate::theme::contrast(t.muted, t.editor);
             assert!(edge >= 3.0, "{theme:?}: a field's outline is {edge:.2}:1");
         }
+    }
+
+    /// A card with no title is drawn as a titled one is: filled with the editor's colour and
+    /// outlined in the border colour, inside the width it is given.
+    #[test]
+    fn a_plain_card_is_filled_and_outlined_like_a_titled_one() {
+        let t = crate::theme::Theme::DEFAULT.tokens();
+        let ctx = egui::Context::default();
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| {
+            ui.set_width(500.0);
+            plain_card(ui, &t, |ui| ui.label("Archive"));
+        });
+        out.textures_delta.clear();
+        let frame = out
+            .shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.fill == t.editor => Some(r.clone()),
+                _ => None,
+            })
+            .expect("the card is filled with the editor's colour");
+        assert_eq!(frame.stroke.color, t.container_border);
+        assert!(frame.rect.width() <= 500.5 && frame.rect.width() > 400.0, "it takes the width it is given: {:?}", frame.rect);
+    }
+
+    #[test]
+    fn beside_puts_the_control_on_the_trailing_side_until_the_words_would_be_squeezed() {
+        let measure = |width: f32| {
+            let ctx = egui::Context::default();
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1000.0, 600.0))), ..Default::default() };
+            let mut rects = (egui::Rect::NOTHING, egui::Rect::NOTHING);
+            let mut out = ctx.run_ui(input, |ui| {
+                ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::top_down(Align::Min), |ui| {
+                    ui.set_width(width);
+                    beside(ui, |ui| rects.0 = ui.label("A new notebook is a folder.").rect, |ui| rects.1 = ui.button("New notebook").rect);
+                });
+            });
+            out.textures_delta.clear();
+            rects
+        };
+        let (words, control) = measure(700.0);
+        assert!(control.left() > words.right() && control.top() < words.bottom(), "wide: side by side, {words:?} {control:?}");
+        assert!(control.right() > 690.0, "the control keeps to the trailing edge: {control:?}");
+        let (words, control) = measure(300.0);
+        assert!(control.top() >= words.bottom(), "narrow: the control goes under the words, {words:?} {control:?}");
     }
 
     #[test]

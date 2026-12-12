@@ -73,6 +73,7 @@ overrides:
       - libstdc++6
       - libxkbcommon0
       - libxkbcommon-x11-0
+      - libasound2 | libasound2t64
       - libwayland-client0
       - libx11-6
       - libxcursor1
@@ -88,6 +89,7 @@ overrides:
       - libstdc++.so.6()(64bit)
       - libxkbcommon.so.0()(64bit)
       - libxkbcommon-x11.so.0()(64bit)
+      - alsa-lib
       - libwayland-client.so.0()(64bit)
       - libX11.so.6()(64bit)
       - libXcursor.so.1()(64bit)
@@ -98,6 +100,7 @@ overrides:
       - gcc-libs
       - libxkbcommon
       - libxkbcommon-x11
+      - alsa-lib
       - wayland
       - libx11
       - libxcursor

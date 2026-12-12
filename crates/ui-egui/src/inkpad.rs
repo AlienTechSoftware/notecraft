@@ -170,6 +170,8 @@ pub struct Pad {
     loop_now: Vec<(f32, f32)>,
     /// Where a shape's drag began, which is one of the two corners it is drawn between.
     shape_from: Option<(f32, f32)>,
+    /// Distance between the drag endpoints in page points, independent of the generated dabs.
+    shape_spread: f32,
     /// Where the pointer was when a move or a stretch began, and the box as it was then.
     grabbed: Option<(egui::Pos2, (f32, f32, f32, f32), Grab)>,
     /// How far held ink was moved by hand in the ordinary pointer since the window last asked,
@@ -256,6 +258,7 @@ impl Pad {
             held: Vec::new(),
             loop_now: Vec::new(),
             shape_from: None,
+            shape_spread: 0.0,
             grabbed: None,
             shift: (0.0, 0.0),
             minimum_box_shift: None,
@@ -594,6 +597,35 @@ impl Pad {
         self.touched = true;
         self.settle();
         true
+    }
+
+    /// Picks up every stroke on the page: what Ink to Text reads when nothing was picked up, as
+    /// OneNote converts the whole page then (issue #902).
+    pub fn hold_all(&mut self) {
+        let all: Vec<usize> = (0..self.drawing.strokes.len()).collect();
+        self.hold_also(&all);
+    }
+
+    /// Redraws clean each held stroke that is plainly a line, rectangle, ellipse or triangle, as
+    /// Automatic Shapes does for a stroke as it is drawn (issue #902), and says how many. One
+    /// step for undo; the strokes stay held.
+    pub fn shape_held(&mut self) -> usize {
+        let mut made = 0;
+        for &i in &self.held {
+            let Some(stroke) = self.drawing.strokes.get_mut(i) else { continue };
+            if let Some(shape) = notecraft_ink::recognise::recognise(stroke) {
+                let mut clean = notecraft_ink::recognise::redraw(stroke, shape);
+                clean.group = stroke.group;
+                *stroke = clean;
+                made += 1;
+            }
+        }
+        if made > 0 {
+            self.dirty = true;
+            self.touched = true;
+            self.settle();
+        }
+        made
     }
 
     /// The strokes being held, for Ink to Text to read (issue #271).
@@ -936,6 +968,9 @@ fn finish_held_drag(pad: &mut Pad) -> bool {
 
 /// How near a corner of the box the pointer has to be to take hold of it.
 const HANDLE: f32 = 9.0;
+/// A Shapes-tool drag smaller than this, in page points, is a click: it picks up the ink under it
+/// rather than laying down a shape too small to see (issue #867).
+const SHAPE_CLICK: f32 = 3.0;
 
 /// Draws a page's ink over the page, and takes what the pen does to it. `body` is the
 /// rectangle the page's words were drawn in; the ink is kept in that rectangle's own
@@ -1234,6 +1269,7 @@ pub fn show(
             if down {
                 if let Some((x, y)) = at {
                     let from = *pad.shape_from.get_or_insert((x, y));
+                    pad.shape_spread = (x - from.0).abs().max((y - from.1).abs());
                     let dabs = notecraft_ink::shapes::trace(shape, from, (x, y), 0.6);
                     let mut stroke = Stroke::with_gain(pen.tool, pen.colour, pen.width, pen.gain);
                     for dab in dabs {
@@ -1243,9 +1279,23 @@ pub fn show(
                     ui.ctx().request_repaint();
                 }
             } else {
-                pad.shape_from = None;
+                let from = pad.shape_from.take();
+                let spread = std::mem::take(&mut pad.shape_spread);
                 if let Some(stroke) = pad.drawing_now.take() {
-                    changed = pad.drawing.add(stroke);
+                    // A click that drags out no shape picks up the ink under it instead, so a
+                    // shape just drawn can be selected and restyled without changing tools; a
+                    // click on bare page leaves no dot behind (issue #867).
+                    if spread < SHAPE_CLICK {
+                        crate::containers::let_go_of_selection(ui.ctx());
+                        if let Some(i) = from.and_then(|(x, y)| pick::at(&pad.drawing, x, y, 4.0)) {
+                            let (_, whole_ink) = notecraft_model::group::expand(&[], &pad.stroke_groups(), &[], &[i]);
+                            pad.held = whole_ink;
+                        } else {
+                            pad.held.clear();
+                        }
+                    } else {
+                        changed = pad.drawing.add(stroke);
+                    }
                 }
             }
         }
@@ -1753,7 +1803,7 @@ pub fn shown_colour(colour: Rgb, dark_page: bool) -> Rgb {
 }
 
 pub fn paint_stroke(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke) {
-    if let Some(shape) = stroke_shape(stroke, origin, 1.0 / painter.ctx().pixels_per_point(), 0.0) {
+    if let Some(shape) = stroke_shape(stroke, origin, 1.0 / painter.ctx().pixels_per_point(), 0.0, 1.0) {
         painter.add(shape);
     }
 }
@@ -1778,7 +1828,37 @@ fn scaled_shape(stroke: &Stroke, zoom: f32, dark_page: bool, feather: f32) -> Op
         dab.x *= zoom;
         dab.y *= zoom;
     }
-    stroke_shape(&scaled, egui::Pos2::ZERO, feather, SCREEN_STEP)
+    stroke_shape(&scaled, egui::Pos2::ZERO, feather, SCREEN_STEP, zoom)
+}
+
+/// How many lanes a pencil's ink is laid in across its width (issue #793).
+const TOOTH_LANES: u32 = 4;
+/// The size of the paper's tooth along a pencil stroke, in page points: about one fleck a
+/// pixel and a half at 100%, so even a thin pencil line breaks up, and larger when zoomed in.
+const TOOTH: f32 = 1.5;
+
+/// How much of a pencil's ink stays at `along`, measured in teeth of the paper from the stroke's
+/// start, on lane edge `lane`: from 0.45 to 1, the same for the same place every time, so a
+/// stroke never shimmers as it is redrawn.
+fn tooth(along: f32, lane: u32) -> f32 {
+    let s = along;
+    let cell = s.floor();
+    let f = s - cell;
+    #[allow(clippy::cast_possible_truncation)]
+    let i = cell as i64;
+    let hash = |n: i64| -> f32 {
+        #[allow(clippy::cast_sign_loss)]
+        let mut x = (n as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ u64::from(lane).wrapping_mul(0xD6E8_FEB8_6659_FD93);
+        x ^= x >> 29;
+        x = x.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        x ^= x >> 32;
+        #[allow(clippy::cast_precision_loss)]
+        let v = (x >> 40) as f32 / (1u64 << 24) as f32;
+        v
+    };
+    let (a, b) = (hash(i), hash(i + 1));
+    let v = a + (b - a) * f;
+    0.45 + 0.55 * v
 }
 
 /// How far apart, in screen points, the points of a stroke's curve are when it is drawn at the
@@ -1790,15 +1870,18 @@ const SCREEN_THIN: f32 = 0.15;
 
 /// The shape [`paint_stroke`] paints: a ribbon with feathered edges and round caps, or a blob for
 /// a stroke of one reading. `feather` is one screen pixel, in points; `step` is how far apart the
-/// points of the curve are (the finest the ink crate allows, for nothing finer than that).
-fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32) -> Option<egui::Shape> {
+/// points of the curve are (the finest the ink crate allows, for nothing finer than that). `zoom`
+/// is how much the stroke was scaled by, so a pencil's grain stays the size of the paper's tooth.
+fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32, zoom: f32) -> Option<egui::Shape> {
     #[cfg(test)]
     STROKE_SHAPES.with(|n| n.set(n.get() + 1));
     let colour = egui::Color32::from_rgb(stroke.colour.0, stroke.colour.1, stroke.colour.2).gamma_multiply(stroke.tool.opacity());
     let put = |x: f32, y: f32| egui::pos2(origin.x + x, origin.y + y);
     // The middle is worked out once, for the ribbon and for the way its ends face.
     let (line, mut left, mut right) = shape::ribbon_every(stroke, step);
-    if step > 0.0 && line.len() > 2 {
+    // A pencil keeps every point: its grain changes from one to the next (issue #793).
+    let pencil = stroke.tool == notecraft_ink::Tool::Pencil;
+    if step > 0.0 && line.len() > 2 && !pencil {
         // Drawn at the zoom it is shown at: a point both of whose edges lie within a fraction of a
         // screen point of the edge through the rest is let go. A page of long loops made millions
         // of points, most of them along stretches that are all but straight. Each edge is asked
@@ -1821,23 +1904,38 @@ fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32) ->
     let clear = egui::Color32::TRANSPARENT;
     let mut mesh = egui::Mesh::default();
     let mut across = egui::vec2(0.0, 1.0);
+    // A pencil's ink is laid in lanes along the stroke, each lighter or darker by the paper's
+    // tooth, so graphite shows its grain inside the line and not only at its edge (issue #793).
+    // Other tools lay one even band between the edges.
+    let lanes = if pencil { TOOTH_LANES } else { 1 };
+    let per_row = lanes + 3;
+    let mut along = 0.0;
+    let mut last_mid: Option<egui::Pos2> = None;
     for (l, r) in left.iter().zip(&right) {
         let (l, r) = (put(l.0, l.1), put(r.0, r.1));
         // From the right edge to the left; a point of no width keeps the last direction.
         if let Some(d) = Some(l - r).filter(|d| d.length() > 1e-4) {
             across = d.normalized();
         }
+        let mid = l + (r - l) / 2.0;
+        along += last_mid.map_or(0.0, |m| m.distance(mid));
+        last_mid = Some(mid);
         let half = across * (feather / 2.0);
+        let (inner_l, inner_r) = (l - half, r + half);
         mesh.colored_vertex(l + half, clear);
-        mesh.colored_vertex(l - half, colour);
-        mesh.colored_vertex(r + half, colour);
+        for k in 0..=lanes {
+            #[allow(clippy::cast_precision_loss)]
+            let t = k as f32 / lanes as f32;
+            let tint = if pencil { colour.gamma_multiply(tooth(along / (TOOTH * zoom.max(0.01)), k)) } else { colour };
+            mesh.colored_vertex(inner_l + (inner_r - inner_l) * t, tint);
+        }
         mesh.colored_vertex(r - half, clear);
     }
     #[allow(clippy::cast_possible_truncation)]
     for i in 0..(left.len() as u32 - 1) {
-        let (a, b) = (i * 4, i * 4 + 4);
-        // Left fringe, the ink between the edges, right fringe.
-        for k in 0..3 {
+        let (a, b) = (i * per_row, (i + 1) * per_row);
+        // Left fringe, the ink between the edges lane by lane, right fringe.
+        for k in 0..(per_row - 1) {
             mesh.add_triangle(a + k, a + k + 1, b + k);
             mesh.add_triangle(a + k + 1, b + k, b + k + 1);
         }
@@ -2275,6 +2373,52 @@ mod tests {
         s.dabs.push(Dab::new(x, 40.0, 0.3));
         s.dabs.push(Dab::new(x + 30.0, 40.0, 1.0));
         s
+    }
+
+    /// A hand-drawn box: a wobbly walk round four corners.
+    fn hand_box() -> Stroke {
+        let corners = [(50.0, 50.0), (250.0, 50.0), (250.0, 150.0), (50.0, 150.0), (52.0, 54.0)];
+        let mut s = Stroke::new(Tool::Pen, Rgb(0x20, 0x40, 0xa0), 3.0);
+        let mut i = 0usize;
+        for w in corners.windows(2) {
+            let (a, b): ((f32, f32), (f32, f32)) = (w[0], w[1]);
+            let n = (((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt() / 4.0).ceil().max(1.0) as usize;
+            for k in 0..n {
+                let t = k as f32 / n as f32;
+                let wobble = [0.0, 0.8, -0.6, 0.5, -0.9][i % 5];
+                i += 1;
+                s.dabs.push(Dab::new(a.0 + (b.0 - a.0) * t + wobble * 0.5, a.1 + (b.1 - a.1) * t + wobble, 0.6));
+            }
+        }
+        s
+    }
+
+    /// Issue #902: Automatic Shapes turned on with ink picked up redraws the held shapes clean,
+    /// in their colour and group, leaves writing alone, and one Undo brings back the hand.
+    #[test]
+    fn held_shapes_are_redrawn_clean_and_writing_is_left_alone() {
+        let t = TempDir::new("ink-shape-held");
+        let mut pad = Pad::of_page(t.path());
+        let mut boxed = hand_box();
+        boxed.group = 7;
+        assert!(pad.drawing.add(boxed));
+        assert!(pad.drawing.add(stroke(400.0)));
+        pad.save().expect("original ink");
+        let mut pad = Pad::of_page(t.path());
+        // The box as the page keeps it, after the round trip through the file.
+        let hand = pad.drawing.strokes[0].clone();
+        let other = pad.drawing.strokes[1].clone();
+        pad.hold_all();
+        assert_eq!(pad.holding(), 2, "everything on the page is picked up");
+        assert_eq!(pad.shape_held(), 1, "the box, not the short stroke");
+        let clean = &pad.drawing.strokes[0];
+        assert_ne!(clean.dabs, hand.dabs, "the box is redrawn");
+        assert_eq!((clean.colour, clean.group), (hand.colour, 7), "in its own colour and group");
+        assert_eq!(pad.drawing.strokes[1].dabs, other.dabs, "the other stroke is as it was");
+        assert_eq!(pad.holding(), 2, "and both stay held");
+        assert!(pad.undo());
+        assert_eq!(pad.drawing.strokes[0].dabs, hand.dabs, "one Undo brings back the hand-drawn box");
+        assert_eq!(Pad::of_page(t.path()).shape_held(), 0, "nothing held, nothing changed");
     }
 
     #[test]
@@ -2727,6 +2871,36 @@ mod tests {
         assert!(!pad.can_redo(), "a new stroke starts a new branch");
         assert!(!pad.redo());
         assert_eq!(pad.strokes(), 2);
+    }
+
+    /// Issue #793: a pencil looked like a thin grey pen. Its ink is now grainy inside the line:
+    /// the mesh's ink varies in strength along and across the stroke, while a pen's stays even,
+    /// and the same stroke draws the same grain every time.
+    #[test]
+    fn a_pencil_stroke_is_grainy_inside_and_a_pen_stroke_is_even() {
+        use notecraft_ink::{Dab, Rgb, Stroke, Tool};
+        let line = |tool| {
+            let mut s = Stroke::new(tool, Rgb(40, 40, 40), 6.0);
+            for i in 0..=60 {
+                #[allow(clippy::cast_precision_loss)]
+                s.dabs.push(Dab { x: 10.0 + i as f32 * 3.0, y: 50.0, pressure: 0.6 });
+            }
+            s
+        };
+        let alphas = |stroke: &Stroke| {
+            let Some(egui::Shape::Mesh(mesh)) = super::scaled_shape(stroke, 1.0, false, 1.0) else { panic!("a ribbon mesh") };
+            let mut seen: Vec<u8> = mesh.vertices.iter().map(|v| v.color.a()).filter(|a| *a > 0).collect();
+            seen.sort_unstable();
+            seen.dedup();
+            seen
+        };
+        let pen = alphas(&line(Tool::Pen));
+        assert_eq!(pen.len(), 1, "a pen's ink is one even strength: {pen:?}");
+        let pencil = alphas(&line(Tool::Pencil));
+        assert!(pencil.len() > 20, "a pencil's ink varies with the paper's grain: {} strengths", pencil.len());
+        let (lightest, darkest) = (pencil[0], pencil[pencil.len() - 1]);
+        assert!(f32::from(lightest) < f32::from(darkest) * 0.6, "light specks beside dark ones: {lightest}..{darkest}");
+        assert_eq!(alphas(&line(Tool::Pencil)), pencil, "the same stroke draws the same grain again");
     }
 
     #[test]

@@ -473,6 +473,9 @@ pub enum Act {
     InkExportPlain,
     /// The user picked another tab.
     Tab(String),
+    /// The user double-clicked a tab: the ribbon folds to its tab names, or comes back open on
+    /// that tab, as in Office (issue #921).
+    TabDoubleClicked(String),
 }
 
 /// What the pointer does on a page. The Draw tab sets it; everywhere else it is `Write`.
@@ -552,6 +555,12 @@ pub enum RuleLines {
     GridMedium,
     GridLarge,
     GridHuge,
+    /// Dotted paper: a dot at every crossing of a square grid, in three sizes, and the
+    /// same dots laid out as equilateral triangles.
+    DotsSmall,
+    DotsMedium,
+    DotsLarge,
+    DotsTriangle,
     /// NoteCraft's own two: the same paper with every fifth line drawn stronger, which is
     /// easier to count down and across than a plain grid.
     CraftLines,
@@ -562,7 +571,9 @@ impl RuleLines {
     /// Every choice, in the order the menu shows them: the ruled ones, then the squares.
     pub const RULED: [RuleLines; 4] = [RuleLines::Narrow, RuleLines::College, RuleLines::Standard, RuleLines::Wide];
     pub const GRIDS: [RuleLines; 4] = [RuleLines::GridSmall, RuleLines::GridMedium, RuleLines::GridLarge, RuleLines::GridHuge];
-    /// NoteCraft's own, offered under the other two.
+    /// Dotted papers, offered after the squares.
+    pub const DOTS: [RuleLines; 4] = [RuleLines::DotsSmall, RuleLines::DotsMedium, RuleLines::DotsLarge, RuleLines::DotsTriangle];
+    /// NoteCraft's own, offered under the other three.
     pub const CRAFT: [RuleLines; 2] = [RuleLines::CraftLines, RuleLines::CraftGrid];
 
     pub fn id(self) -> &'static str {
@@ -576,6 +587,10 @@ impl RuleLines {
             RuleLines::GridMedium => "grid-medium",
             RuleLines::GridLarge => "grid-large",
             RuleLines::GridHuge => "grid-huge",
+            RuleLines::DotsSmall => "dots-small",
+            RuleLines::DotsMedium => "dots-medium",
+            RuleLines::DotsLarge => "dots-large",
+            RuleLines::DotsTriangle => "dots-triangle",
             RuleLines::CraftLines => "lines",
             RuleLines::CraftGrid => "grid",
         }
@@ -592,6 +607,10 @@ impl RuleLines {
             RuleLines::GridMedium => "Medium squares",
             RuleLines::GridLarge => "Large squares",
             RuleLines::GridHuge => "Very large squares",
+            RuleLines::DotsSmall => "Small dots",
+            RuleLines::DotsMedium => "Medium dots",
+            RuleLines::DotsLarge => "Large dots",
+            RuleLines::DotsTriangle => "Triangle dots",
             RuleLines::CraftLines => "NoteCraft ruled",
             RuleLines::CraftGrid => "NoteCraft squares",
         }
@@ -615,6 +634,10 @@ impl RuleLines {
             RuleLines::GridMedium => "Medium",
             RuleLines::GridLarge => "Large",
             RuleLines::GridHuge => "Very large",
+            RuleLines::DotsSmall => "Small",
+            RuleLines::DotsMedium => "Medium",
+            RuleLines::DotsLarge => "Large",
+            RuleLines::DotsTriangle => "Triangle",
             RuleLines::CraftLines => "Ruled",
             RuleLines::CraftGrid => "Squares",
         }
@@ -635,6 +658,10 @@ impl RuleLines {
             RuleLines::GridMedium => crate::tl_id!("ui.medium_squares"),
             RuleLines::GridLarge => crate::tl_id!("ui.large_squares"),
             RuleLines::GridHuge => crate::tl_id!("ui.very_large_squares"),
+            RuleLines::DotsSmall => crate::tl_id!("ui.small_dots"),
+            RuleLines::DotsMedium => crate::tl_id!("ui.medium_dots"),
+            RuleLines::DotsLarge => crate::tl_id!("ui.large_dots"),
+            RuleLines::DotsTriangle => crate::tl_id!("ui.triangle_dots"),
             RuleLines::CraftLines => crate::tl_id!("ui.notecraft_ruled"),
             RuleLines::CraftGrid => crate::tl_id!("ui.notecraft_squares"),
         }
@@ -653,6 +680,10 @@ impl RuleLines {
             RuleLines::GridMedium => 18.0,
             RuleLines::GridLarge => 24.0,
             RuleLines::GridHuge => 32.0,
+            RuleLines::DotsSmall => 12.0,
+            RuleLines::DotsMedium => 18.0,
+            RuleLines::DotsLarge => 24.0,
+            RuleLines::DotsTriangle => 24.0,
             RuleLines::CraftLines | RuleLines::CraftGrid => 24.0,
         }
     }
@@ -660,6 +691,22 @@ impl RuleLines {
     /// True for the squared papers, which draw the upright lines as well.
     pub fn squares(self) -> bool {
         matches!(self, RuleLines::GridSmall | RuleLines::GridMedium | RuleLines::GridLarge | RuleLines::GridHuge | RuleLines::CraftGrid)
+    }
+
+    /// True for the dotted papers, which draw a dot at each point instead of lines.
+    pub fn dots(self) -> bool {
+        RuleLines::DOTS.contains(&self)
+    }
+
+    /// The papers as the menus lay them out: a title and the papers under it.
+    pub fn shelves() -> [(&'static str, &'static [RuleLines]); 5] {
+        [
+            ("No lines", &[RuleLines::None]),
+            ("Rule lines", &RuleLines::RULED),
+            ("Grid lines", &RuleLines::GRIDS),
+            ("Dot grids", &RuleLines::DOTS),
+            ("NoteCraft's own", &RuleLines::CRAFT),
+        ]
     }
 
     /// True where every fifth line is drawn stronger: NoteCraft's own two papers.
@@ -677,7 +724,7 @@ impl RuleLines {
             return Some(RuleLines::None);
         }
         // "lines" and "grid" are NoteCraft's own two, and the ids the first version wrote.
-        RuleLines::RULED.into_iter().chain(RuleLines::GRIDS).chain(RuleLines::CRAFT).find(|r| r.id() == want)
+        RuleLines::RULED.into_iter().chain(RuleLines::GRIDS).chain(RuleLines::DOTS).chain(RuleLines::CRAFT).find(|r| r.id() == want)
     }
 }
 
@@ -686,6 +733,11 @@ impl RuleLines {
 /// small and cannot drift from what the page will show.
 pub fn paint_paper(painter: &egui::Painter, area: egui::Rect, rules: RuleLines, scale: f32, line: egui::Color32, strong: egui::Color32) {
     if !rules.on() {
+        return;
+    }
+    if rules.dots() {
+        let step = (rules.step() * scale).max(4.0);
+        paint_dots(painter, &paper_dots(area, rules, scale, area.min + egui::vec2(step, step)), scale, strong);
         return;
     }
     let step = (rules.step() * scale).max(4.0);
@@ -729,6 +781,10 @@ pub fn paint_paper_canvas(
     if !area.is_positive() {
         return;
     }
+    if rules.dots() {
+        paint_dots(painter, &paper_dots(area, rules, scale, anchor), scale, strong);
+        return;
+    }
     let step = (rules.step() * scale).max(4.0);
     let index = |screen: f32, anchor: f32| {
         let line = ((screen - anchor) / step).round();
@@ -749,6 +805,48 @@ pub fn paint_paper_canvas(
         while x < area.max.x {
             painter.line_segment([egui::pos2(x, area.min.y), egui::pos2(x, area.max.y)], egui::Stroke::new(1.0, colour(index(x, anchor.x))));
             x += step;
+        }
+    }
+}
+
+/// Where the dots of a dotted paper fall inside `area`: on the crossings of a square grid, or
+/// on an equilateral-triangle lattice whose rows are `step * sqrt(3) / 2` apart and every other
+/// row is shifted half a step. One dot sits on `anchor`, so the dots stay put as the page pans.
+/// Papers without dots give none.
+pub fn paper_dots(area: egui::Rect, rules: RuleLines, scale: f32, anchor: egui::Pos2) -> Vec<egui::Pos2> {
+    if !rules.dots() {
+        return Vec::new();
+    }
+    let step = (rules.step() * scale).max(4.0);
+    let rows_apart = if rules == RuleLines::DotsTriangle { step * 3f32.sqrt() / 2.0 } else { step };
+    #[allow(clippy::cast_possible_truncation)]
+    let index = |from: f32, anchor: f32, apart: f32| ((from - anchor) / apart).ceil() as i64;
+    #[allow(clippy::cast_possible_truncation)]
+    let last = |to: f32, anchor: f32, apart: f32| ((to - anchor) / apart).floor() as i64;
+    let mut dots = Vec::new();
+    for row in index(area.min.y, anchor.y, rows_apart)..=last(area.max.y, anchor.y, rows_apart) {
+        #[allow(clippy::cast_precision_loss)]
+        let y = anchor.y + row as f32 * rows_apart;
+        let shift = if rules == RuleLines::DotsTriangle && row.rem_euclid(2) == 1 { step / 2.0 } else { 0.0 };
+        let origin = anchor.x + shift;
+        for col in index(area.min.x, origin, step)..=last(area.max.x, origin, step) {
+            #[allow(clippy::cast_precision_loss)]
+            let x = origin + col as f32 * step;
+            dots.push(egui::pos2(x, y));
+        }
+    }
+    dots
+}
+
+/// Draws the dots of a dotted paper. A big screen holds tens of thousands of them, so past a
+/// limit each is a small square, which costs far less to tessellate than a circle.
+fn paint_dots(painter: &egui::Painter, dots: &[egui::Pos2], scale: f32, colour: egui::Color32) {
+    let radius = (0.8 + 0.35 * scale).clamp(0.8, 2.2);
+    for d in dots {
+        if dots.len() > 20_000 {
+            painter.rect_filled(egui::Rect::from_center_size(*d, egui::vec2(radius * 2.0, radius * 2.0)), 0.0, colour);
+        } else {
+            painter.circle_filled(*d, radius, colour);
         }
     }
 }
@@ -805,6 +903,8 @@ pub struct View<'a> {
     pub table_shade: Option<Option<notecraft_model::NodeColor>>,
     /// True when GridCraft is installed, which is when a table can be handed to it.
     pub gridcraft: bool,
+    /// A page is open and can accept a fallback spreadsheet table.
+    pub table_insertion_available: bool,
     /// The colour behind the open page, when it carries one of its own.
     pub page_colour: Option<notecraft_model::NodeColor>,
     /// The colour of the open page's rule and grid lines, `None` for the theme's (issue #288).
@@ -1357,7 +1457,11 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             let enabled = ui.is_enabled();
             let label = display_name.to_string();
             resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, selected, label.clone()));
-            if resp.clicked() {
+            // The second click of a double-click is a click too: it folds or opens the ribbon
+            // instead of picking the tab again, so the gesture toggles exactly once (issue #921).
+            if resp.double_clicked() && name != FILE_TAB {
+                acts.push(Act::TabDoubleClicked(name.to_string()));
+            } else if resp.clicked() {
                 acts.push(if name == FILE_TAB { Act::File } else { Act::Tab(name.to_string()) });
             }
         }
@@ -1384,8 +1488,8 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             let live = mic == Mic::Live;
             let label = if live { crate::tl_id!("voice.finish_dictating_0f7d9f4b") } else { crate::tl_id!("voice.dictate_3eaff69c") };
             let font = egui::FontId::proportional(12.5);
-            let galley = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.band_text);
-            let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 40.0, TAB_STRIP_H), Sense::click());
+            let width = crate::bidi::line_width(ui, label, font.size, None);
+            let (rect, resp) = ui.allocate_exact_size(vec2(width + 40.0, TAB_STRIP_H), Sense::click());
             let painter = ui.painter_at(rect);
             let pill = rect.shrink2(vec2(2.0, 4.0));
             if live || (resp.hovered() && mic == Mic::Ready) {
@@ -1393,7 +1497,16 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             }
             let ink = if mic == Mic::Busy { t.band_text.gamma_multiply(0.5) } else { t.band_text };
             paint_mic(&painter, egui::pos2(rect.min.x + 16.0, rect.center().y), ink);
-            painter.text(egui::pos2(rect.min.x + 28.0, rect.center().y + 1.0), Align2::LEFT_CENTER, label, font, ink);
+            crate::bidi::line_at(
+                ui,
+                &painter,
+                egui::pos2(rect.min.x + 28.0, rect.center().y + 1.0),
+                Align2::LEFT_CENTER,
+                label,
+                font.size,
+                ink,
+                None,
+            );
             let enabled = mic != Mic::Busy;
             resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
             let tip = match mic {
@@ -1533,12 +1646,15 @@ fn group(ui: &mut Ui, title: &str, t: &Tokens, add: impl FnOnce(&mut Ui)) {
         .response
         .rect;
     let painter = ui.painter();
-    painter.text(
+    crate::bidi::line_at(
+        ui,
+        painter,
         egui::pos2(inner.center().x, inner.min.y + GROUP_H - GROUP_NAME_Y),
         Align2::CENTER_CENTER,
         display_title,
-        egui::FontId::proportional(11.5),
+        11.5,
         t.muted,
+        None,
     );
     // The name is painted, so it is no widget by itself and a screen reader would skip
     // straight from one group's buttons to the next with nothing to say where it is. It is
@@ -1589,7 +1705,7 @@ fn big_split(ui: &mut Ui, icon: impl Into<SplitIconArg>, label: &str, tip: &str,
     let label = crate::tl!(label);
     let tip = crate::tl!(tip);
     let font = egui::FontId::proportional(12.0);
-    let widest = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x;
+    let widest = crate::bidi::line_width(ui, label, font.size, None);
     let (rect, _) = ui.allocate_exact_size(vec2(BIG.max(widest + BIG_PAD), GROUP_H - 18.0), Sense::hover());
     let split_y = rect.min.y + ICON_Y + 15.0;
     let (top, bottom) =
@@ -1623,7 +1739,7 @@ fn big_split(ui: &mut Ui, icon: impl Into<SplitIconArg>, label: &str, tip: &str,
             ribbon_icons::paint(&painter, Rect::from_center_size(at, vec2(24.0, 24.0)), mark, colour);
         }
     }
-    painter.text(egui::pos2(rect.center().x, rect.min.y + LABEL_Y), Align2::CENTER_CENTER, label, font, t.text);
+    crate::bidi::line_at(ui, &painter, egui::pos2(rect.center().x, rect.min.y + LABEL_Y), Align2::CENTER_CENTER, label, font.size, t.text, None);
     chevron(&painter, egui::pos2(rect.center().x, rect.min.y + LABEL_Y + LINE_H - 1.0), t.muted);
     let (name, options) = (label.to_string(), crate::i18n::format_message_id("ui.name_options", &[("name", label)]));
     main.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name.clone()));
@@ -1799,12 +1915,15 @@ fn picture_menu_row(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled: b
     let painter = ui.painter_at(rect);
     let icon_rect = Rect::from_center_size(egui::pos2(rect.left() + 20.0, rect.center().y), vec2(20.0, 20.0));
     icons::paint_ribbon(ui, icon_rect, icon, color);
-    painter.text(
+    crate::bidi::line_at(
+        ui,
+        &painter,
         egui::pos2(rect.left() + 43.0, rect.center().y),
         Align2::LEFT_CENTER,
         label,
-        egui::FontId::proportional(13.5),
+        13.5,
         if enabled { t.text } else { t.muted },
+        None,
     );
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
     // A source that is not there yet says so where it is pointed at, briefly (issue #374).
@@ -1826,7 +1945,7 @@ fn big_inner(ui: &mut Ui, icon: Icon, label: &str, tip: &str, menu: bool, on: bo
     let tip = crate::tl!(tip);
     let lines: Vec<&str> = label.split('\n').collect();
     let font = egui::FontId::proportional(12.0);
-    let widest = lines.iter().map(|l| ui.painter().layout_no_wrap((*l).to_string(), font.clone(), t.text).size().x).fold(0.0_f32, f32::max);
+    let widest = lines.iter().map(|l| crate::bidi::line_width(ui, l, font.size, None)).fold(0.0_f32, f32::max);
     let (rect, resp) = ui.allocate_exact_size(vec2(BIG.max(widest + BIG_PAD), GROUP_H - 18.0), Sense::click());
     let painter = ui.painter_at(rect);
     if on {
@@ -1859,7 +1978,7 @@ fn big_inner(ui: &mut Ui, icon: Icon, label: &str, tip: &str, menu: bool, on: bo
     for (i, line) in lines.iter().enumerate() {
         #[allow(clippy::cast_precision_loss)]
         let y = rect.min.y + LABEL_Y + i as f32 * LINE_H;
-        painter.text(egui::pos2(rect.center().x, y), Align2::CENTER_CENTER, line, font.clone(), t.text);
+        crate::bidi::line_at(ui, &painter, egui::pos2(rect.center().x, y), Align2::CENTER_CENTER, line, font.size, t.text, None);
     }
     if menu {
         // A chevron under the writing: this one opens something rather than doing it.
@@ -1960,8 +2079,8 @@ fn script_button(ui: &mut Ui, raised: bool, label: &str, on: bool, t: &Tokens) -
 fn small_check(ui: &mut Ui, label: &str, tip: &str, on: bool, t: &Tokens) -> egui::Response {
     let label = crate::tl!(label);
     let tip = crate::tl!(tip);
-    let text = ui.painter().layout_no_wrap(label.to_string(), egui::FontId::proportional(12.0), t.text).size();
-    let (rect, resp) = ui.allocate_exact_size(vec2(text.x + 30.0, SMALL_H), Sense::click());
+    let width = crate::bidi::line_width(ui, label, 12.0, None);
+    let (rect, resp) = ui.allocate_exact_size(vec2(width + 30.0, SMALL_H), Sense::click());
     let painter = ui.painter_at(rect);
     if resp.hovered() {
         painter.rect_filled(rect, 4.0, t.row_hover);
@@ -1979,7 +2098,7 @@ fn small_check(ui: &mut Ui, label: &str, tip: &str, on: bool, t: &Tokens) -> egu
     } else {
         painter.rect_stroke(boxed, 2.0, egui::Stroke::new(1.2, t.muted), egui::StrokeKind::Inside);
     }
-    painter.text(egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, egui::FontId::proportional(12.0), t.text);
+    crate::bidi::line_at(ui, &painter, egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, 12.0, t.text, None);
     let enabled = ui.is_enabled();
     let name = label.to_string();
     crate::keytips::offer(ui, &resp, label);
@@ -1992,12 +2111,12 @@ fn small_check(ui: &mut Ui, label: &str, tip: &str, on: bool, t: &Tokens) -> egu
 fn small_labeled_icon(ui: &mut Ui, icon: Icon, label: &str, tip: &str, t: &Tokens) -> egui::Response {
     let label = crate::tl!(label);
     let tip = crate::tl!(tip);
-    let text = ui.painter().layout_no_wrap(label.to_string(), egui::FontId::proportional(12.0), t.text).size();
-    let (rect, resp) = ui.allocate_exact_size(vec2(text.x + 34.0, SMALL_H), Sense::click());
+    let width = crate::bidi::line_width(ui, label, 12.0, None);
+    let (rect, resp) = ui.allocate_exact_size(vec2(width + 34.0, SMALL_H), Sense::click());
     let painter = ui.painter_at(rect);
     small_back(&painter, rect, &resp, false, t);
     icons::paint_ribbon(ui, Rect::from_center_size(egui::pos2(rect.min.x + 13.0, rect.center().y), vec2(18.0, 18.0)), icon, t.accent);
-    painter.text(egui::pos2(rect.min.x + 27.0, rect.center().y), Align2::LEFT_CENTER, label, egui::FontId::proportional(12.0), t.text);
+    crate::bidi::line_at(ui, &painter, egui::pos2(rect.min.x + 27.0, rect.center().y), Align2::LEFT_CENTER, label, 12.0, t.text, None);
     let enabled = ui.is_enabled();
     let name = label.to_string();
     crate::keytips::offer(ui, &resp, label);
@@ -3174,7 +3293,7 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
     let label = crate::tl!(label);
     let tip = crate::tl!(tip);
     let font = egui::FontId::proportional(11.0);
-    let width = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + SMALL_W + 8.0;
+    let width = crate::bidi::line_width(ui, label, font.size, None) + SMALL_W + 8.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(width, SMALL_H), Sense::click());
     let painter = ui.painter_at(rect);
     small_back(&painter, rect, &resp, on, t);
@@ -3187,7 +3306,7 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
         Mark::Copy => icons::paint_mono_svg(ui, left, "copy16", include_bytes!("../assets/fluent/copy16.svg"), t.text),
         _ => ribbon_icons::paint(&painter, left, mark, mark.color(t.text, t.accent)),
     }
-    painter.text(egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, font, t.text);
+    crate::bidi::line_at(ui, &painter, egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, font.size, t.text, None);
     let enabled = ui.is_enabled();
     let name = label.to_string();
     crate::keytips::offer(ui, &resp, label);
@@ -3496,15 +3615,22 @@ fn insert_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
                 acts.push(Act::NewGridCraft);
             }
         } else {
-            // Built, but GridCraft is what makes the spreadsheet: without it the button is
-            // unavailable and says why, as Table > Convert to GridCraft does (#306).
-            let dim = Tokens { accent: t.muted, text: t.muted, ..*t };
-            let resp = ui
-                .add_enabled_ui(false, |ui| {
-                    big(ui, Icon::Spreadsheet, crate::tl_id!("ui.spreadsheet"), crate::tl_id!("ui.gridcraft_is_not_installed"), &dim)
-                })
-                .inner;
-            resp.on_disabled_hover_text(crate::tl_id!("ui.spreadsheet_gridcraft_is_not_installed"));
+            let detail = if view.table_insertion_available {
+                crate::tl_id!("ui.gridcraft_is_not_installed_adds_a_table")
+            } else {
+                crate::tl_id!("ui.gridcraft_is_not_installed")
+            };
+            // GridCraft is what makes the spreadsheet. Without it the button was greyed (#306),
+            // and a greyed button read as one not built yet (#916): it now puts a table on the
+            // page, which Table > Convert to GridCraft hands over once GridCraft is installed,
+            // and the status line says so.
+            if ui
+                .add_enabled_ui(view.table_insertion_available, |ui| big(ui, Icon::Spreadsheet, crate::tl_id!("ui.spreadsheet"), detail, t))
+                .inner
+                .clicked()
+            {
+                acts.push(Act::NewGridCraft);
+            }
         }
     });
     group(ui, crate::tl_id!("ui.images"), t, |ui| {
@@ -4027,7 +4153,7 @@ fn rule_lines_row(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>)
     );
     egui::Popup::menu(&resp).id(popup_id).show(|ui| {
         let mut picked = false;
-        for papers in [&[RuleLines::None][..], &RuleLines::RULED[..], &RuleLines::GRIDS[..], &RuleLines::CRAFT[..]] {
+        for (_, papers) in RuleLines::shelves() {
             ui.horizontal(|ui| {
                 for r in papers {
                     if paper_swatch(ui, *r, view.rules == *r, t).clicked() {
@@ -4137,10 +4263,9 @@ fn rule_lines_menu(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>
                             }
                         });
                     };
-                    shelf(ui, "No lines", &[RuleLines::None], acts, &mut picked);
-                    shelf(ui, "Rule lines", &RuleLines::RULED, acts, &mut picked);
-                    shelf(ui, "Grid lines", &RuleLines::GRIDS, acts, &mut picked);
-                    shelf(ui, "NoteCraft's own", &RuleLines::CRAFT, acts, &mut picked);
+                    for (title, papers) in RuleLines::shelves() {
+                        shelf(ui, crate::tl!(title), papers, acts, &mut picked);
+                    }
                     ui.add_space(1.0);
                     ui.label(
                         egui::RichText::new(crate::tl_id!("ui.every_fifth_line_is_slightly_stronger_for_easier_counting")).small().color(t.muted),
@@ -5873,8 +5998,9 @@ mod tests {
     #[test]
     fn every_paper_has_a_name_an_id_and_a_spacing() {
         use std::collections::HashSet;
-        let all: Vec<RuleLines> = std::iter::once(RuleLines::None).chain(RuleLines::RULED).chain(RuleLines::GRIDS).chain(RuleLines::CRAFT).collect();
-        assert_eq!(all.len(), 11, "none, four ruled, four grids, two of ours");
+        let all: Vec<RuleLines> =
+            std::iter::once(RuleLines::None).chain(RuleLines::RULED).chain(RuleLines::GRIDS).chain(RuleLines::DOTS).chain(RuleLines::CRAFT).collect();
+        assert_eq!(all.len(), 15, "none, four ruled, four grids, four dotted, two of ours");
         let mut ids = HashSet::new();
         for r in &all {
             assert!(ids.insert(r.id()), "two papers share an id: {}", r.id());
@@ -5893,6 +6019,83 @@ mod tests {
         assert_eq!(RuleLines::parse("lines"), Some(RuleLines::CraftLines));
         assert_eq!(RuleLines::parse("grid"), Some(RuleLines::CraftGrid));
         assert_eq!(RuleLines::parse("nonsense"), None);
+    }
+
+    #[test]
+    fn dotted_papers_are_three_square_dot_grids_and_a_triangle_pattern() {
+        let ids: Vec<&str> = RuleLines::DOTS.iter().map(|r| r.id()).collect();
+        assert_eq!(ids, ["dots-small", "dots-medium", "dots-large", "dots-triangle"]);
+        for r in RuleLines::DOTS {
+            assert_eq!(RuleLines::parse(r.id()), Some(r), "{} reads back", r.id());
+            assert!(r.on() && r.dots(), "{} is dotted paper", r.id());
+            assert!(!r.squares() && !r.fives(), "{} draws dots, never lines", r.id());
+            assert!(r.step() > 8.0, "{} has a spacing", r.id());
+        }
+        assert!(RuleLines::RULED.iter().chain(&RuleLines::GRIDS).chain(&RuleLines::CRAFT).all(|r| !r.dots()));
+        let steps: Vec<f32> = RuleLines::DOTS[..3].iter().map(|r| r.step()).collect();
+        assert!(steps.windows(2).all(|w| w[0] < w[1]), "small < medium < large: {steps:?}");
+    }
+
+    #[test]
+    fn square_dots_sit_on_the_grid_crossings_through_the_page_origin() {
+        let origin = egui::pos2(100.0, 50.0);
+        let area = egui::Rect::from_min_max(egui::pos2(90.0, 40.0), egui::pos2(260.0, 160.0));
+        let step = RuleLines::DotsMedium.step();
+        let dots = paper_dots(area, RuleLines::DotsMedium, 1.0, origin);
+        assert!(!dots.is_empty());
+        for d in &dots {
+            assert!(area.contains(*d), "{d:?} is inside the view");
+            let (nx, ny) = ((d.x - origin.x) / step, (d.y - origin.y) / step);
+            assert!((nx - nx.round()).abs() < 1e-3 && (ny - ny.round()).abs() < 1e-3, "{d:?} is on a crossing");
+        }
+        assert!(dots.contains(&origin), "the page origin carries a dot, as it carries a line on the other papers");
+        // Every crossing in view is there once: 9 columns by 7 rows here.
+        assert_eq!(dots.len(), 9 * 7);
+    }
+
+    #[test]
+    fn triangle_dots_have_six_neighbours_one_step_away() {
+        let origin = egui::pos2(0.0, 0.0);
+        let area = egui::Rect::from_min_max(egui::pos2(-200.0, -200.0), egui::pos2(200.0, 200.0));
+        let step = RuleLines::DotsTriangle.step();
+        let dots = paper_dots(area, RuleLines::DotsTriangle, 1.0, origin);
+        let middle = dots.iter().copied().min_by(|a, b| a.to_vec2().length().total_cmp(&b.to_vec2().length())).expect("dots");
+        let near: Vec<_> = dots.iter().filter(|d| ((**d - middle).length() - step).abs() < 0.01).collect();
+        assert_eq!(near.len(), 6, "an equilateral lattice: every dot has six neighbours at one step");
+        // And nothing sits closer than a step.
+        assert!(dots.iter().all(|d| *d == middle || (*d - middle).length() > step - 0.01));
+        // Rows are sqrt(3)/2 of a step apart, so the triangles are equilateral.
+        let mut rows: Vec<f32> = dots.iter().map(|d| d.y).collect();
+        rows.sort_by(f32::total_cmp);
+        rows.dedup_by(|a, b| (*a - *b).abs() < 0.01);
+        let gap = rows[1] - rows[0];
+        assert!((gap - step * 3f32.sqrt() / 2.0).abs() < 0.01, "row gap {gap}");
+    }
+
+    #[test]
+    fn dots_keep_their_place_as_the_page_pans_and_scale_with_zoom() {
+        let area = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(300.0, 300.0));
+        for r in RuleLines::DOTS {
+            let a = paper_dots(area, r, 1.0, egui::pos2(10.0, 10.0));
+            let b = paper_dots(area, r, 1.0, egui::pos2(10.0 + r.step(), 10.0));
+            assert_eq!(a.len(), b.len(), "{} pans by whole steps without change", r.id());
+            let zoomed = paper_dots(area, r, 2.0, egui::pos2(0.0, 0.0));
+            let first_row_gap = zoomed.iter().map(|d| d.x).filter(|x| *x > 0.5).fold(f32::MAX, f32::min);
+            assert!(first_row_gap >= r.step() - 0.01, "{} spaced at the zoomed step", r.id());
+        }
+        assert!(paper_dots(area, RuleLines::Wide, 1.0, egui::Pos2::ZERO).is_empty(), "lined paper has no dots");
+    }
+
+    #[test]
+    fn both_paper_menus_come_from_one_list_with_the_dotted_shelf_before_ours() {
+        let shelves = RuleLines::shelves();
+        let all: Vec<RuleLines> = shelves.iter().flat_map(|(_, papers)| papers.iter().copied()).collect();
+        assert_eq!(all.len(), 15, "every paper is on exactly one shelf");
+        for r in RuleLines::DOTS {
+            assert!(all.contains(&r), "{} is in the menu", r.id());
+        }
+        let titles: Vec<&str> = shelves.iter().map(|(title, _)| *title).collect();
+        assert_eq!(titles, ["No lines", "Rule lines", "Grid lines", "Dot grids", "NoteCraft's own"]);
     }
 
     #[test]
@@ -5942,7 +6145,10 @@ pub fn note_touches(ctx: &egui::Context) {
     let now = ctx.input(|i| {
         let touched = i.events.iter().any(|e| matches!(e, egui::Event::Touch { .. }));
         i.events.iter().fold(was, |finger, e| match e {
-            egui::Event::Touch { phase: egui::TouchPhase::Start, force, .. } => force.is_none(),
+            // Patched Wayland tablet tool IDs carry bit 40 even when pressure is unavailable.
+            egui::Event::Touch { phase: egui::TouchPhase::Start, force, id, .. } => {
+                force.is_none() && id.0 & (1 << 40) == 0 && !crate::stylus::is_eraser(*id)
+            }
             egui::Event::PointerButton { pressed: true, .. } if !touched => false,
             _ => finger,
         })
@@ -5963,6 +6169,6 @@ pub fn finger_in_hand(ctx: &egui::Context) -> bool {
 /// instead of a click. The ribbon scrolls under a drag while the last touch was a finger, as
 /// `OnTouch` does once a finger has been seen, and not once a pen has come down. It is decided
 /// before a press, not on it: egui finds what a press is on among the last frame's widgets.
-fn finger_drag(ctx: &egui::Context) -> egui::scroll_area::DragScroll {
+pub(crate) fn finger_drag(ctx: &egui::Context) -> egui::scroll_area::DragScroll {
     if finger_in_hand(ctx) { egui::scroll_area::DragScroll::Always } else { egui::scroll_area::DragScroll::Never }
 }
