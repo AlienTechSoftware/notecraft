@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App-icon shortcut: a ticked box on a pale circle, the same line drawing as the page's ribbon icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#EDE3F8"
+        android:pathData="M24 0a24 24 0 1 0 0 48a24 24 0 1 0 0-48Z" />
+    <group android:translateX="12" android:translateY="12">
+        <path
+            android:strokeColor="#7A45B8"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M5 4H19a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
+        <path
+            android:strokeColor="#7A45B8"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M8 12L11 15L16 9" />
+    </group>
+</vector>
