@@ -89,6 +89,8 @@
 @id	ui.backups	גיבויים
 @id	ui.backups_back_to_info	חזרה למידע
 @id	ui.backups_explainer	גיבוי הוא עותק של מחברת שלמה: הדפים שלה בכל אחת מתבניות הקובץ הנתמכות, הקבצים שלהם, הדיו והגרסאות השמורות. הגיבויים נשמרים בתיקייה שתבחר. הגיבויים הישנים ביותר נמחקים כשמספר הגיבויים עולה על הכמות שנקבעה לשמירה. בעת שחזור נוצר עותק לצד ההערות הקיימות, מבלי לדרוס אותן.
+@id	ui.backup_settings	הגדרות גיבוי
+@id	ui.backups_in_this_folder	גיבויים בתיקייה זו
 @id	ui.backups_info_explainer	שמור עותקים מתוארכים של המחברות בתיקייה שתבחר, ושחזר מהם דפים או מקטעים.
 @id	ui.backups_not_in_the_browser	הגיבויים נוצרים באפליקציית שולחן העבודה. בדפדפן אפשר לשמור את ההערות באמצעות ייצוא.
 @id	ui.block_emoji_clear_search	נקה
@@ -261,6 +263,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	עיון במחברות ב-{folder} או בחירת תיקייה אחרת.
 @id	ui.brush_pen	מכחול
 @id	ui.built_with	נוצר באמצעות
+@id	ui.code_and_licence	קוד ורישיון
 @id	ui.bullets	תבליטים
 @id	ui.cancel	ביטול
 @id	ui.cancel_import	ביטול ייבוא
@@ -389,6 +392,7 @@
 @id	ui.portable_export_title	ייצוא ושיתוף של עותק נייד
 @id	ui.portable_export_explanation	בדקו את תיקיית המחברת הניידת, הכוללת את התוכן שנבחר, את הקבצים המשויכים אליו ואת הדפים המקומיים המקושרים. הכנת הייצוא לעולם אינה שולחת נתונים ואינה משנה את המקור.
 @id	ui.portable_share_fallback	שיתוף דרך המערכת עדיין אינו משולב. שמרו את הייצוא, ואז שתפו את התיקייה כולה באפליקציה שתבחרו. נתיב מקומי אינו מעניק גישה מרחוק. לא נדרש חשבון.
+@id	ui.export_check_before_writing	בדיקה לפני השמירה
 @id	ui.portable_open_page	פתחו דף כדי לבחור את הדף, המקטע או המחברת שלו.
 @id	ui.portable_original_formats	פורמט: קובצי HTML / CMGFM המקוריים, ללא המרה. זוהי תמונת מצב של ייצוא, לא "שמור עותק" או הדפסה. ייצוא ל-OneNote ול-PDF אינו זמין כאן.
 @id	ui.portable_download_destination	יעד: תיקיית ההורדות של הדפדפן. הקבצים שנבדקו ייארזו בקובץ ZIP. חלצו את התיקייה כולה לפני פתיחתה ב-NoteCraft.
@@ -407,6 +411,9 @@
 @id	ui.portable_saved	הייצוא נשמר ב-{path}
 @id	ui.portable_no_snapshot	בדקו את הייצוא לפני שמירתו.
 @id	ui.portable_send_hint	בדקו עותק נייד של דף זה לפני שיתופו
+@id	ui.export_step_what	מה לייצא
+@id	ui.export_step_where	היכן לשמור
+@id	ui.export_step_review	סקירה ושמירה
 @id	ui.ink_help_2	עזרה\nבדיו
 @id	ui.ink_help_tip	פתח את הדף על כתב יד וציור במחברת הברוכים הבאים
 @id	ui.ink_help_missing	העזרה לציור נמצאת במחברת הברוכים הבאים, שאינה פתוחה. הוסיפו אותה שוב מההודעה שבהפעלה הראשונה, או פתחו את התיקייה שלה דרך קובץ > פתח.
@@ -635,6 +642,9 @@
 @id	ui.import_file	ייבוא קובץ
 @id	ui.import_from_the_cloud	ייבוא מהענן
 @id	ui.import_notebook_folder	ייבוא תיקיית מחברת
+@id	ui.import_title	ייבוא
+@id	ui.import_notebook_folder_ellipsis	ייבוא תיקיית מחברת…
+@id	ui.import_file_ellipsis	ייבוא קובץ…
 @id	ui.important	חשוב
 @id	ui.importing	מייבא…
 @id	ui.importing_onenote	ייבוא OneNote
@@ -683,6 +693,11 @@
 @id	ui.leave_it	השאר כמות שהוא
 @id	ui.left_to_right	משמאל לימין
 @id	ui.level	רמה:
+@id	ui.diagnostics_level_none	ללא
+@id	ui.diagnostics_level_usage	שימוש
+@id	ui.diagnostics_level_warning	אזהרה
+@id	ui.diagnostics_level_error	שגיאה
+@id	ui.diagnostics_level_debug	ניפוי באגים
 @id	ui.licence	רישיון
 @id	ui.light	בהיר
 @id	ui.light_or_dark_and_the_accent_colour	בהיר או כהה, וצבע הדגשה
@@ -1061,6 +1076,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	קריאת הדף כולה מימין לשמאל (ערבית, עברית)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	החלון מצויר על ידי GPU. האייקים מצוירים בקוד. הלוגו הוא התמונה היחידה.
 @id	ui.theme	ערכת נושא
+@id	ui.theme_same_as_the_system	כמו המערכת
+@id	ui.accent_colour	צבע הדגשה
 @id	ui.theme_theme	ערכת נושא {theme}
 @id	ui.theme_theme_2	ערכת נושא: {theme}
 @id	ui.theme_theme_click_to_change_it	ערכת נושא {theme}. לחץ לשינוי.
@@ -1189,6 +1206,7 @@
 @id	ui.update_prompt.available	{app} {version} זמין עם התכונות החדשות ותיקוני השגיאות האחרונים.
 @id	ui.check_for_updates_hint	בודק ב-GitHub אם יש גרסה חדשה בכל הפעלה של NoteCraft, וכשלוחצים על בדיקת עדכונים. ההורדה וההתקנה מתבצעות רק אחרי לחיצה על עדכון והפעלה מחדש.
 @id	ui.update_check_off_at_start	לא לבדוק עדכונים בהפעלה
+@id	ui.check_for_updates_when_notecraft_starts	בדיקת עדכונים כש-NoteCraft מופעל
 @id	ui.update_check_not_saved	לא ניתן לשמור את הגדרת העדכונים: {error}
 @id	ui.open_the_releases_page	פתח את דף הגרסאות
 @id	ui.update_checking	מחפש גרסה חדשה יותר…
@@ -2222,6 +2240,13 @@
 @id	ui.centre_the_page_tip	בחלון רחב הדף ממוקם באמצע. כבו אפשרות זו כדי להתחיל אותו ליד הקצה השמאלי. דף עם גודל נייר נשאר ממורכז.
 @id	ui.fit_the_date_box	התאם את תיבת התאריך
 @id	ui.fit_the_date_box_tip	תיבת התאריך של דף חדש גבוהה בדיוק כמו התאריך, כמו כל תיבה אחרת, במקום להכיל עשרים שורות ריקות. לחצו מתחתיה כדי להתחיל תיבה נוספת.
+@id	ui.centre_the_page_desc	השארת הדף במרכז של חלון רחב.
+@id	ui.show_note_containers_desc	הצגת גבולות התיבה בזמן העבודה בה.
+@id	ui.outline_new_boxes_desc	הצגת גבולות של תיבה חדשה מיד עם הלחיצה על הנייר.
+@id	ui.fit_the_date_box_desc	תיבת התאריך בדף חדש גבוהה רק כמו התאריך.
+@id	ui.new_page_size_desc	דפים קיימים שומרים על הגודל שלהם.
+@id	ui.auto_switch_desc	נגיעה בדף בעט מפעילה את כלי העט; הקלדה מבטלת את בחירתו.
+@id	ui.scratch_out_desc	שרבטו הלוך ושוב על הדיו כדי למחוק אותו.
 @id	ui.outline_new_boxes	הצג מסגרת לתיבות חדשות
 @id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את סמן הכתיבה עד שתכתבו משהו.
 @id	ui.show_note_containers	הצג מכלי הערות בדפים
@@ -2388,4 +2413,5 @@
 @id	ui.file_info	מידע
 @id	ui.file_share	שיתוף
 @id	ui.file_export	ייצוא
+@id	ui.file_share_and_export	שיתוף וייצוא
 @id	ui.file_about	אודות

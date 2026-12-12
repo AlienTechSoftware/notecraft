@@ -5,6 +5,7 @@
 //! window's thread, so a large notebook does not hold up typing. One backup runs at a time for
 //! the whole app, however many note windows are open.
 
+use crate::settings_ui;
 use crate::theme::Tokens;
 use egui::{Ui, vec2};
 use notecraft_model::{NodeKind, time};
@@ -106,24 +107,24 @@ fn when(created: &str) -> String {
 pub fn show(ui: &mut Ui, choice: &mut Choice, show_path: &dyn Fn(&Path) -> String, t: &Tokens) -> Vec<Act> {
     let mut acts = Vec::new();
     ui.label(egui::RichText::new(crate::tl_id!("ui.backups")).size(22.0).color(t.strong));
-    ui.add_space(8.0);
-    if ui.button(crate::tl_id!("ui.backups_back_to_info")).clicked() {
+    ui.add_space(4.0);
+    if ui.link(crate::tl_id!("ui.backups_back_to_info")).clicked() {
         acts.push(Act::Back);
     }
-    ui.add_space(6.0);
+    ui.add_space(8.0);
     if cfg!(target_arch = "wasm32") {
         ui.label(egui::RichText::new(crate::tl_id!("ui.backups_not_in_the_browser")).color(t.muted));
         return acts;
     }
-    ui.label(egui::RichText::new(crate::tl_id!("ui.backups_explainer")).color(t.text));
-    ui.add_space(10.0);
+    ui.add(egui::Label::new(egui::RichText::new(crate::tl_id!("ui.backups_explainer")).size(13.5).color(t.text)).wrap());
+    ui.add_space(12.0);
     settings(ui, choice, t, &mut acts);
-    ui.add_space(10.0);
+    // The page's one main action (the File tab redesign). It waits for a folder, and for a
+    // backup that is already running.
     let running = running();
     ui.horizontal_wrapped(|ui| {
-        let now =
-            egui::Button::new(egui::RichText::new(crate::tl_id!("ui.back_up_now")).color(t.band_text)).min_size(vec2(140.0, 32.0)).fill(t.accent);
-        if ui.add_enabled(!running && !choice.folder.trim().is_empty(), now).clicked() {
+        let ready = !running && !choice.folder.trim().is_empty();
+        if ui.add_enabled_ui(ready, |ui| settings_ui::primary_button(ui, crate::tl_id!("ui.back_up_now"), t)).inner.clicked() {
             acts.push(Act::BackUpNow);
         }
         if running {
@@ -140,108 +141,137 @@ pub fn show(ui: &mut Ui, choice: &mut Choice, show_path: &dyn Fn(&Path) -> Strin
         }
         None => {}
     }
-    ui.add_space(10.0);
-    ui.separator();
-    match choice.inspecting.clone() {
-        Some((snapshot, node)) => inspect(ui, &snapshot, &node, show_path, t, &mut acts),
-        None => listing(ui, choice, show_path, t, &mut acts),
-    }
+    ui.add_space(16.0);
+    settings_ui::card(ui, crate::tl_id!("ui.backups_in_this_folder"), t, |rows| match choice.inspecting.clone() {
+        Some((snapshot, node)) => rows.full(|ui| inspect(ui, &snapshot, &node, show_path, t, &mut acts)),
+        None => listing(rows, choice, show_path, t, &mut acts),
+    });
     acts
 }
 
+/// A number set with a drag value in a setting row, named by the row, so a screen reader hears
+/// "Every this many hours, 24" and not a number on its own.
+fn number(ui: &mut Ui, value: &mut u32, range: std::ops::RangeInclusive<u32>, name: &str) -> egui::Response {
+    let response = ui.add(egui::DragValue::new(value).range(range));
+    settings_ui::name_number(&response, name, f64::from(*value));
+    response
+}
+
+/// A catalog's words for a setting that had a colon after it, as a row's label, which has none.
+fn without_colon(words: &str) -> &str {
+    words.trim_end_matches([':', '\u{ff1a}', '\u{061b}', ' ', '\u{a0}'])
+}
+
+/// Backup settings (the File tab redesign): where backups go, whether they are made on their
+/// own, how often, and how many are kept. Only the folder can be set until there is one.
 fn settings(ui: &mut Ui, choice: &mut Choice, t: &Tokens, acts: &mut Vec<Act>) {
-    ui.label(egui::RichText::new(crate::tl_id!("ui.backup_folder")).strong().color(t.text));
-    ui.horizontal_wrapped(|ui| {
-        let name = ui.label(crate::tl_id!("ui.folder"));
-        let edit = ui.add(egui::TextEdit::singleline(&mut choice.folder).desired_width(ui.available_width().clamp(40.0, 420.0))).labelled_by(name.id);
-        if edit.lost_focus() {
-            acts.push(Act::Save);
-        }
-        let choose = egui::Button::new(crate::tl_id!("ui.choose")).stroke(egui::Stroke::new(1.0, t.container_border));
-        if ui.add(choose).clicked() {
-            acts.push(Act::ChooseFolder);
-        }
-    });
-    if choice.folder.trim().is_empty() {
-        ui.label(egui::RichText::new(crate::tl_id!("ui.backup_choose_a_folder_first")).size(11.5).color(t.muted));
-    }
-    ui.add_space(6.0);
-    let has_folder = !choice.folder.trim().is_empty();
-    let automatic = ui.add_enabled(has_folder, egui::Checkbox::new(&mut choice.automatic, crate::tl_id!("ui.back_up_automatically")));
-    if automatic.changed() {
-        acts.push(Act::Save);
-    }
-    ui.add_enabled_ui(has_folder, |ui| {
-        ui.horizontal_wrapped(|ui| {
-            let name = ui.label(crate::tl_id!("ui.backup_every_hours"));
-            let every = ui.add(egui::DragValue::new(&mut choice.every_hours).range(1..=backup::MAX_EVERY_HOURS)).labelled_by(name.id);
-            let name = ui.label(crate::tl_id!("ui.backup_keep"));
-            let keep = ui.add(egui::DragValue::new(&mut choice.keep).range(1..=backup::MAX_KEEP)).labelled_by(name.id);
-            if every.changed() || keep.changed() {
+    settings_ui::card(ui, crate::tl_id!("ui.backup_settings"), t, |rows| {
+        rows.full(|ui| {
+            ui.label(egui::RichText::new(crate::tl_id!("ui.backup_folder")).size(13.5).color(t.text));
+            ui.add_space(4.0);
+            // The box as tall as Choose beside it, the two centred on one line.
+            ui.allocate_ui_with_layout(vec2(ui.available_width(), 30.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                let name = ui.label(egui::RichText::new(crate::tl_id!("ui.folder")).size(12.0).color(t.muted));
+                let width = (ui.available_width() - 110.0).clamp(40.0, 420.0);
+                let field = egui::TextEdit::singleline(&mut choice.folder)
+                    .desired_width(width)
+                    .min_size(vec2(width, 30.0))
+                    .vertical_align(egui::Align::Center);
+                if ui.add(field).labelled_by(name.id).lost_focus() {
+                    acts.push(Act::Save);
+                }
+                if settings_ui::secondary_button(ui, crate::tl_id!("ui.choose"), t).clicked() {
+                    acts.push(Act::ChooseFolder);
+                }
+            });
+            if choice.folder.trim().is_empty() {
+                ui.label(egui::RichText::new(crate::tl_id!("ui.backup_choose_a_folder_first")).size(12.0).color(t.muted));
+            }
+        });
+        let has_folder = !choice.folder.trim().is_empty();
+        rows.enabled_if(has_folder, |rows| {
+            if rows.switch(&mut choice.automatic, crate::tl_id!("ui.back_up_automatically"), None, false).changed() {
+                acts.push(Act::Save);
+            }
+            let every = without_colon(crate::tl_id!("ui.backup_every_hours"));
+            if rows.named_row(every, None, |ui| number(ui, &mut choice.every_hours, 1..=backup::MAX_EVERY_HOURS, every)).changed() {
+                acts.push(Act::Save);
+            }
+            let keep = without_colon(crate::tl_id!("ui.backup_keep"));
+            let mut kept = u32::try_from(choice.keep).unwrap_or(u32::MAX);
+            let most = u32::try_from(backup::MAX_KEEP).unwrap_or(u32::MAX);
+            if rows.named_row(keep, None, |ui| number(ui, &mut kept, 1..=most, keep)).changed() {
+                choice.keep = usize::try_from(kept).unwrap_or(choice.keep);
                 acts.push(Act::Save);
             }
         });
     });
 }
 
-fn listing(ui: &mut Ui, choice: &Choice, show_path: &dyn Fn(&Path) -> String, t: &Tokens, acts: &mut Vec<Act>) {
-    ui.horizontal_wrapped(|ui| {
-        ui.label(egui::RichText::new(crate::tl_id!("ui.open_backups")).size(15.0).strong().color(t.strong));
-        if choice.listed.is_some() && ui.button(crate::tl_id!("ui.refresh")).clicked() {
-            acts.push(Act::Refresh);
-        }
-        if let Some(folder) = &choice.listed
-            && ui.button(crate::tl_id!("ui.open_folder")).on_hover_text(show_path(folder)).clicked()
-        {
-            acts.push(Act::Reveal(folder.clone()));
-        }
-    });
+/// Backups in this folder: one row for each, its name and when it was made on the leading side,
+/// a look inside and a way back on the trailing side.
+fn listing(rows: &mut settings_ui::Rows<'_>, choice: &Choice, show_path: &dyn Fn(&Path) -> String, t: &Tokens, acts: &mut Vec<Act>) {
+    if let Some(folder) = &choice.listed {
+        let path = show_path(folder);
+        rows.row(None, Some(&path), |ui| {
+            // Laid out from the trailing edge, so the last one added is the first read.
+            if ui.link(crate::tl_id!("ui.open_folder")).on_hover_text(&path).clicked() {
+                acts.push(Act::Reveal(folder.clone()));
+            }
+            ui.add_space(12.0);
+            if ui.link(crate::tl_id!("ui.refresh")).clicked() {
+                acts.push(Act::Refresh);
+            }
+        });
+    }
     if choice.list.is_empty() {
-        ui.label(egui::RichText::new(crate::tl_id!("ui.there_are_no_backups_yet")).color(t.muted));
+        rows.full(|ui| ui.label(egui::RichText::new(crate::tl_id!("ui.there_are_no_backups_yet")).size(13.5).color(t.text)));
         return;
     }
     for snapshot in &choice.list {
-        ui.push_id(&snapshot.path, |ui| {
-            egui::Frame::new().stroke(egui::Stroke::new(1.0, t.faint)).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.label(egui::RichText::new(&snapshot.title).strong().color(t.strong));
-                let pages = snapshot.pages.to_string();
-                let detail = crate::i18n::format_message_id(
-                    "ui.backup_detail",
-                    &[("when", &when(&snapshot.created)), ("pages", &pages), ("size", &size(snapshot.bytes))],
-                );
-                ui.label(egui::RichText::new(detail).size(11.5).color(t.muted));
-                ui.horizontal_wrapped(|ui| {
-                    let look = crate::i18n::format_message_id("ui.look_inside_title", &[("title", &snapshot.title)]);
-                    if ui.button(look).clicked() {
-                        acts.push(Act::Inspect(snapshot.path.clone()));
-                    }
-                    if ui.button(crate::tl_id!("ui.restore_as_a_new_notebook")).clicked() {
-                        acts.push(Act::Restore { backup: snapshot.path.clone(), node: None });
-                    }
-                });
+        let pages = snapshot.pages.to_string();
+        let detail = crate::i18n::format_message_id(
+            "ui.backup_detail",
+            &[("when", &when(&snapshot.created)), ("pages", &pages), ("size", &size(snapshot.bytes))],
+        );
+        // "Look inside" holds the notebook's title, which can be long: the two actions go under
+        // the title and details, wrapped, when they do not fit beside them.
+        let restore = crate::tl_id!("ui.restore_as_a_new_notebook");
+        let look = crate::i18n::format_message_id("ui.look_inside_title", &[("title", &snapshot.title)]);
+        let need = settings_ui::button_width(rows.ui, restore) + rows.ui.spacing().item_spacing.x + settings_ui::button_width(rows.ui, &look);
+        rows.row_fitting(Some(&snapshot.title), Some(&detail), need, |ui| {
+            ui.push_id(&snapshot.path, |ui| {
+                // Beside the title they are laid out from the trailing edge, so the last one
+                // added is the first read.
+                if settings_ui::secondary_button(ui, restore, t).clicked() {
+                    acts.push(Act::Restore { backup: snapshot.path.clone(), node: None });
+                }
+                let button = settings_ui::secondary(&look, t).wrap();
+                if ui.add(button).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                    acts.push(Act::Inspect(snapshot.path.clone()));
+                }
             });
         });
-        ui.add_space(6.0);
     }
 }
 
 /// One backup, as the notebook was: every section, group and page, each with a way back.
 fn inspect(ui: &mut Ui, snapshot: &Snapshot, node: &Node, show_path: &dyn Fn(&Path) -> String, t: &Tokens, acts: &mut Vec<Act>) {
     ui.horizontal_wrapped(|ui| {
-        if ui.button(crate::tl_id!("ui.all_backups")).clicked() {
+        if settings_ui::secondary_button(ui, crate::tl_id!("ui.all_backups"), t).clicked() {
             acts.push(Act::CloseInspect);
         }
-        if ui.button(crate::tl_id!("ui.open_folder")).on_hover_text(show_path(&snapshot.notebook)).clicked() {
-            acts.push(Act::Reveal(snapshot.notebook.clone()));
-        }
-        if ui.button(crate::tl_id!("ui.restore_as_a_new_notebook")).clicked() {
+        if settings_ui::secondary_button(ui, crate::tl_id!("ui.restore_as_a_new_notebook"), t).clicked() {
             acts.push(Act::Restore { backup: snapshot.path.clone(), node: None });
         }
+        if ui.link(crate::tl_id!("ui.open_folder")).on_hover_text(show_path(&snapshot.notebook)).clicked() {
+            acts.push(Act::Reveal(snapshot.notebook.clone()));
+        }
     });
+    ui.add_space(8.0);
     let heading = crate::i18n::format_message_id("ui.title_as_it_was_on_when", &[("title", &snapshot.title), ("when", &when(&snapshot.created))]);
-    ui.label(egui::RichText::new(heading).size(15.0).strong().color(t.strong));
-    ui.label(egui::RichText::new(crate::tl_id!("ui.restore_a_copy_explainer")).size(11.5).color(t.muted));
+    ui.label(egui::RichText::new(heading).size(14.0).color(t.strong));
+    ui.add(egui::Label::new(egui::RichText::new(crate::tl_id!("ui.restore_a_copy_explainer")).size(12.0).color(t.muted)).wrap());
     ui.add_space(6.0);
     if node.children.is_empty() {
         ui.label(egui::RichText::new(crate::tl_id!("ui.this_backup_has_no_sections_or_pages")).color(t.muted));

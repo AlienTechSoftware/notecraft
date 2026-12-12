@@ -80,6 +80,8 @@
 @id	ui.backups	بیک اپس
 @id	ui.backups_back_to_info	معلومات پر واپس
 @id	ui.backups_explainer	بیک اپ پوری نوٹ بک کی ایک کاپی ہوتا ہے: اس کے صفحات کسی بھی فارمیٹ میں، ان کی فائلیں، سیاہی اور محفوظ کردہ ورژنز۔ بیک اپس آپ کے منتخب کردہ فولڈر میں جاتے ہیں، اور جب ان کی تعداد آپ کی مقرر کردہ حد سے بڑھ جائے تو سب سے پرانے ہٹا دیے جاتے ہیں۔ بحال کرنے سے آپ کے نوٹس کے ساتھ ایک کاپی بنتی ہے۔ یہ کبھی ان کے اوپر نہیں لکھتا۔
+@id	ui.backup_settings	بیک اپ کی ترتیبات
+@id	ui.backups_in_this_folder	اس فولڈر میں بیک اپ
 @id	ui.backups_info_explainer	اپنی نوٹ بکس کی تاریخ وار کاپیاں اپنے منتخب کردہ فولڈر میں رکھیں، اور ان سے صفحات یا سیکشنز واپس کاپی کریں۔
 @id	ui.backups_not_in_the_browser	بیک اپس ڈیسک ٹاپ ایپ بناتی ہے۔ براؤزر میں اپنے نوٹس ایکسپورٹ کے ذریعے محفوظ رکھیں۔
 @id	ui.block_emoji_clear_search	صاف کریں
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	{folder} میں نات بکس دیکھیں یا کوئی اور فولڈر منتخب کریں۔
 @id	ui.brush_pen	برش پن
 @id	ui.built_with	بنایا گیا ہے
+@id	ui.code_and_licence	کوڈ اور لائسنس
 @id	ui.bullets	بلیٹس
 @id	ui.cancel	منسوخ
 @id	ui.cancel_import	درآمد منسوخ کریں
@@ -340,6 +343,7 @@
 @id	ui.portable_export_title	قابلِ نقل ایکسپورٹ اور شیئرنگ
 @id	ui.portable_export_explanation	منتخب مواد، اس کے اثاثوں اور منسلک مقامی صفحات کے ساتھ ایک قابلِ نقل نوٹ بک فولڈر کا جائزہ لیں۔ تیاری کے دوران نہ کوئی ڈیٹا بھیجا جاتا ہے اور نہ ماخذ تبدیل ہوتا ہے۔
 @id	ui.portable_share_fallback	سسٹم شیئرنگ ابھی شامل نہیں کی گئی۔ ایکسپورٹ محفوظ کریں، پھر پورا فولڈر اپنی پسند کی ایپ سے شیئر کریں۔ مقامی راستہ دور سے رسائی نہیں دیتا۔ کسی اکاؤنٹ کی ضرورت نہیں۔
+@id	ui.export_check_before_writing	لکھنے سے پہلے جانچیں
 @id	ui.portable_open_page	اس کا صفحہ، سیکشن یا نوٹ بک منتخب کرنے کے لیے ایک صفحہ کھولیں۔
 @id	ui.portable_original_formats	فارمیٹ: اصل HTML / CMGFM فائلیں، بغیر کسی تبدیلی کے۔ یہ ایکسپورٹ کا اسنیپ شاٹ ہے، "ایک کاپی محفوظ کریں" یا پرنٹ نہیں۔ OneNote اور PDF ایکسپورٹ یہاں دستیاب نہیں۔
 @id	ui.portable_download_destination	منزل: آپ کے براؤزر کا ڈاؤن لوڈ فولڈر۔ جائزہ شدہ فائلیں ZIP میں پیک کی جائیں گی۔ NoteCraft میں کھولنے سے پہلے پورا فولڈر ان زپ کریں۔
@@ -358,6 +362,9 @@
 @id	ui.portable_saved	ایکسپورٹ {path} میں محفوظ ہو گیا
 @id	ui.portable_no_snapshot	لکھنے سے پہلے ایکسپورٹ کا جائزہ لیں۔
 @id	ui.portable_send_hint	شیئر کرنے سے پہلے اس صفحے کی قابلِ نقل کاپی کا جائزہ لیں
+@id	ui.export_step_what	کیا برآمد کرنا ہے
+@id	ui.export_step_where	اسے کہاں رکھنا ہے
+@id	ui.export_step_review	جائزہ لیں اور لکھیں
 @id	ui.ink_help_2	سیاہی\nمدد
 @id	ui.ink_help_tip	خوش آمدید نوٹ بک میں ہاتھ سے لکھنے اور ڈرائنگ والا صفحہ کھولیں
 @id	ui.ink_help_missing	ڈرائنگ کی مدد خوش آمدید نوٹ بک میں ہے، جو کھلی نہیں ہے۔ اسے پہلی بار استعمال والے اشارے سے دوبارہ شامل کریں، یا فائل > کھولیں سے اس کا فولڈر کھولیں۔
@@ -586,6 +593,9 @@
 @id	ui.import_file	فائل درآمد کریں
 @id	ui.import_from_the_cloud	کلاؤڈ سے درآمد کریں
 @id	ui.import_notebook_folder	نوٹ بک فولڈر درآمد کریں
+@id	ui.import_title	درآمد
+@id	ui.import_notebook_folder_ellipsis	نوٹ بک فولڈر درآمد کریں…
+@id	ui.import_file_ellipsis	فائل درآمد کریں…
 @id	ui.important	اہم
 @id	ui.importing	درآمد ہو رہا ہے…
 @id	ui.importing_onenote	OneNote درآمد ہو رہا ہے
@@ -634,6 +644,11 @@
 @id	ui.leave_it	اسے چھوڑ دیں
 @id	ui.left_to_right	بائیں سے دائیں
 @id	ui.level	سطح:
+@id	ui.diagnostics_level_none	کوئی نہیں
+@id	ui.diagnostics_level_usage	استعمال
+@id	ui.diagnostics_level_warning	انتباہ
+@id	ui.diagnostics_level_error	خرابی
+@id	ui.diagnostics_level_debug	ڈی بگ
 @id	ui.licence	لائسنس
 @id	ui.light	ہلکا
 @id	ui.light_or_dark_and_the_accent_colour	ہلکا یا گہرا، اور ایسیٹ رنگ
@@ -1012,6 +1027,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	پورا صفحہ دائیں سے بائیں پڑھا جاتا ہے (عربی، عبری)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	ونڈو، GPU پر بنائی گئی ہے۔ آئیکنز کوڈ میں بنائے گئے ہیں۔ لوگو واحد تصویر ہے۔
 @id	ui.theme	تھیم
+@id	ui.theme_same_as_the_system	سسٹم کے مطابق
+@id	ui.accent_colour	ایکسنٹ رنگ
 @id	ui.theme_theme	تھیم {theme}
 @id	ui.theme_theme_2	تھیم: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} تھیم۔ تبدیل کرنے کے لیے کلک کریں۔
@@ -1160,6 +1177,7 @@
 @id	ui.update_prompt.available	{app} {version} دستیاب ہے، جس میں نئی خصوصیات اور بگ کی اصلاحات شامل ہیں۔
 @id	ui.check_for_updates_hint	NoteCraft کے ہر آغاز پر، اور جب آپ اپ ڈیٹس چیک کریں دبائیں تو GitHub پر نیا ریلیز دیکھا جاتا ہے۔ ڈاؤن لوڈ اور انسٹال صرف اس وقت ہوتا ہے جب آپ اپ ڈیٹ اور دوبارہ شروع کریں دبائیں۔
 @id	ui.update_check_off_at_start	شروع پر اپ ڈیٹس نہ چیک کریں
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft شروع ہونے پر اپ ڈیٹس چیک کریں
 @id	ui.update_check_not_saved	اپ ڈیٹ کی ترتیب محفوظ نہیں ہو سکی: {error}
 @id	ui.open_the_releases_page	ریلیزز کا صفحہ کھولیں
 @id	ui.update_checking	نیا ورژن تلاش کیا جا رہا ہے…
@@ -1579,6 +1597,13 @@
 @id	ui.centre_the_page_tip	چوڑی ونڈو میں صفحہ درمیان میں رہتا ہے۔ اسے بائیں کنارے کے قریب سے شروع کرنے کے لیے یہ بند کریں۔ کاغذ کے سائز والا صفحہ وسط میں ہی رہتا ہے۔
 @id	ui.fit_the_date_box	تاریخ کے باکس کو فٹ کریں
 @id	ui.fit_the_date_box_tip	نئے صفحے کا تاریخ والا باکس، دوسرے باکسز کی طرح، اپنی تاریخ جتنا اونچا ہوتا ہے، بیس خالی لائنوں والا نہیں۔ نیا باکس شروع کرنے کے لیے اس کے نیچے کلک کریں۔
+@id	ui.centre_the_page_desc	چوڑی ونڈو میں صفحے کو درمیان میں رکھیں۔
+@id	ui.show_note_containers_desc	کسی خانے میں کام کرتے وقت اس کے کنارے دکھائیں۔
+@id	ui.outline_new_boxes_desc	کاغذ پر کلک کرتے ہی نئے خانے کے کنارے دکھائیں۔
+@id	ui.fit_the_date_box_desc	نئے صفحے کا تاریخ والا خانہ صرف تاریخ جتنا اونچا ہوتا ہے۔
+@id	ui.new_page_size_desc	موجودہ صفحات اپنا سائز برقرار رکھتے ہیں۔
+@id	ui.auto_switch_desc	قلم سے صفحہ چھونے پر قلم اٹھ جاتا ہے؛ ٹائپ کرنے پر رکھ دیا جاتا ہے۔
+@id	ui.scratch_out_desc	سیاہی مٹانے کے لیے اس پر آگے پیچھے لکیریں کھینچیں۔
 @id	ui.outline_new_boxes	نئے باکسز کی حد دکھائیں
 @id	ui.outline_new_boxes_tip	کاغذ پر کلک کرتے ہی نئے باکس کے کنارے اور ہینڈل دکھائی دیتے ہیں۔ کچھ لکھنے تک صرف کیئرٹ دیکھنے کے لیے یہ بند کریں۔
 @id	ui.show_note_containers	صفحات پر نوٹ کنٹینرز دکھائیں
@@ -2388,4 +2413,5 @@
 @id	ui.file_info	معلومات
 @id	ui.file_share	شیئر کریں
 @id	ui.file_export	ایکسپورٹ کریں
+@id	ui.file_share_and_export	شیئر اور ایکسپورٹ کریں
 @id	ui.file_about	تعارف

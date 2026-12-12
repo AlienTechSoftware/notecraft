@@ -84,7 +84,7 @@ browser build has not been tried on a physical phone.
   Conversation, hosted providers, synthesis and browser capture are later work.
   See [dictation](how-to/dictate.md).
 
-- **Portable sharing uses a save-and-share fallback.** File > Export, File > Share and
+- **Portable sharing uses a save-and-share fallback.** File > Share and Export and
   Home > Send Page share a reviewed, original-format folder export. Download-enabled
   browser hosts receive a ZIP. Native share sheets and automatic mail attachments are
   not integrated yet on any native platform. No OneNote or PDF writer is advertised.

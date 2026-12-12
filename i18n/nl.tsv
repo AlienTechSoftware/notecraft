@@ -80,6 +80,8 @@
 @id	ui.backups	Back-ups
 @id	ui.backups_back_to_info	Terug naar informatie
 @id	ui.backups_explainer	Een back-up is een kopie van een heel notitieblok: de pagina’s in beide indelingen, de bijbehorende bestanden, inkt en opgeslagen versies. Back-ups worden opgeslagen in een map die je kiest. De oudste worden verwijderd zodra er meer zijn dan je hebt ingesteld. Terugzetten maakt een kopie naast je notities en overschrijft ze nooit.
+@id	ui.backup_settings	Back-upinstellingen
+@id	ui.backups_in_this_folder	Back-ups in deze map
 @id	ui.backups_info_explainer	Bewaar gedateerde kopieën van je notitieblokken in een map naar keuze en kopieer pagina’s of secties daaruit terug.
 @id	ui.backups_not_in_the_browser	Back-ups worden gemaakt in de desktop-app. Gebruik in de browser Exporteren om je notities te bewaren.
 @id	ui.block_emoji_clear_search	Wissen
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Blader door de notitieblokken in {folder} of kies een andere map.
 @id	ui.brush_pen	Brushpen
 @id	ui.built_with	Gemaakt met
+@id	ui.code_and_licence	Code en licentie
 @id	ui.bullets	Opsommingstekens
 @id	ui.cancel	Annuleren
 @id	ui.cancel_import	Importeren annuleren
@@ -434,6 +437,9 @@
 @id	ui.import_file	Bestand importeren
 @id	ui.import_from_the_cloud	Importeren uit de cloud
 @id	ui.import_notebook_folder	Notitieblokmap importeren
+@id	ui.import_title	Importeren
+@id	ui.import_notebook_folder_ellipsis	Notitieblokmap importeren…
+@id	ui.import_file_ellipsis	Bestand importeren…
 @id	ui.important	Belangrijk
 @id	ui.importing	Bezig met importeren…
 @id	ui.importing_onenote	OneNote importeren
@@ -482,6 +488,11 @@
 @id	ui.leave_it	Laten staan
 @id	ui.left_to_right	Van links naar rechts
 @id	ui.level	Niveau:
+@id	ui.diagnostics_level_none	Geen
+@id	ui.diagnostics_level_usage	Gebruik
+@id	ui.diagnostics_level_warning	Waarschuwing
+@id	ui.diagnostics_level_error	Fout
+@id	ui.diagnostics_level_debug	Foutopsporing
 @id	ui.licence	Licentie
 @id	ui.light	Licht
 @id	ui.light_or_dark_and_the_accent_colour	Licht of donker en de accentkleur
@@ -860,6 +871,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	De hele pagina loopt van rechts naar links (Arabisch, Hebreeuws)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Het venster wordt door de GPU getekend. De pictogrammen worden in code getekend. Alleen het logo is een afbeelding.
 @id	ui.theme	Thema
+@id	ui.theme_same_as_the_system	Zelfde als het systeem
+@id	ui.accent_colour	Accentkleur
 @id	ui.theme_theme	Thema {theme}
 @id	ui.theme_theme_2	Thema: {theme}
 @id	ui.theme_theme_click_to_change_it	Thema {theme}. Klik om het te wijzigen.
@@ -1029,6 +1042,7 @@
 @id	ui.check_for_updates	Controleren op updates
 @id	ui.check_for_updates_hint	Controleert bij het starten van NoteCraft en wanneer je op Controleren op updates drukt of er op GitHub een nieuwere versie is. De update wordt alleen gedownload en geïnstalleerd wanneer je op Bijwerken en opnieuw starten drukt.
 @id	ui.update_check_off_at_start	Bij het opstarten niet op updates controleren
+@id	ui.check_for_updates_when_notecraft_starts	Controleren op updates als NoteCraft start
 @id	ui.update_check_not_saved	De update-instelling kon niet worden opgeslagen: {error}
 @id	ui.open_the_releases_page	Releasepagina openen
 @id	ui.update_checking	Zoeken naar een nieuwere versie…
@@ -1187,6 +1201,7 @@
 @id	ui.portable_export_title	Draagbare export en delen
 @id	ui.portable_export_explanation	Bekijk een draagbare map met het geselecteerde notitieblok, bijbehorende bestanden en gekoppelde lokale pagina’s. Voorbereiden verstuurt geen gegevens en wijzigt de bron niet.
 @id	ui.portable_share_fallback	Delen via het systeem is nog niet geïntegreerd. Sla de export op en deel daarna de hele map via de app van je keuze. Een lokaal pad geeft geen toegang op afstand. Je hebt geen account nodig.
+@id	ui.export_check_before_writing	Controleren voor het schrijven
 @id	ui.portable_open_page	Open een pagina om te kiezen of je de pagina, sectie of het notitieblok wilt exporteren.
 @id	ui.portable_original_formats	Indeling: oorspronkelijke HTML- en CMGFM-bestanden, zonder conversie. Dit is een momentopname voor export, geen kopie opslaan of afdruk. Exporteren naar OneNote of PDF is hier niet mogelijk.
 @id	ui.portable_download_destination	Bestemming: de downloadmap van je browser. De gecontroleerde bestanden worden verpakt als ZIP. Pak de hele map uit voordat je deze opent in NoteCraft.
@@ -1205,6 +1220,9 @@
 @id	ui.portable_saved	Export opgeslagen in {path}
 @id	ui.portable_no_snapshot	Controleer de export voordat je deze opslaat.
 @id	ui.portable_send_hint	Controleer een draagbare kopie van deze pagina voordat je die deelt
+@id	ui.export_step_what	Wat exporteren
+@id	ui.export_step_where	Waar het komt
+@id	ui.export_step_review	Controleren en schrijven
 @id	ui.ink_help_2	Inkt\nhulp
 @id	ui.ink_help_tip	Open de pagina over handschrift en tekenen in het welkomstnotitieblok
 @id	ui.ink_help_missing	De tekengids staat in het welkomstnotitieblok, dat niet geopend is. Voeg het opnieuw toe via de eerste-startprompt of open de map via Bestand > Openen.
@@ -1832,6 +1850,13 @@
 @id	ui.centre_the_page_tip	In een breed venster staat de pagina in het midden. Schakel dit uit om de pagina dicht bij de linkerrand te plaatsen. Een pagina met papierformaat blijft gecentreerd.
 @id	ui.fit_the_date_box	Datumbox aanpassen
 @id	ui.fit_the_date_box_tip	De datumbox van een nieuwe pagina is even hoog als de datum, net als andere kaders, en bevat geen twintig lege regels. Klik eronder om een nieuw kader te beginnen.
+@id	ui.centre_the_page_desc	Houd de pagina in het midden van een breed venster.
+@id	ui.show_note_containers_desc	Toon de randen van een vak terwijl u erin werkt.
+@id	ui.outline_new_boxes_desc	Toon de randen van een nieuw vak zodra u op het papier klikt.
+@id	ui.fit_the_date_box_desc	Het datumvak van een nieuwe pagina is maar zo hoog als de datum.
+@id	ui.new_page_size_desc	Bestaande pagina's houden hun eigen grootte.
+@id	ui.auto_switch_desc	De pagina aanraken met de pen pakt hem op; typen legt hem neer.
+@id	ui.scratch_out_desc	Krabbel heen en weer over inkt om die uit te gummen.
 @id	ui.outline_new_boxes	Nieuwe kaders omlijnen
 @id	ui.outline_new_boxes_tip	Als je op het papier klikt, verschijnen meteen de randen en het handvat van het nieuwe kader. Schakel dit uit om alleen de cursor te zien tot je iets schrijft.
 @id	ui.show_note_containers	Notitiecontainers op pagina's weergeven
@@ -2388,4 +2413,5 @@
 @id	ui.file_info	Info
 @id	ui.file_share	Delen
 @id	ui.file_export	Exporteren
+@id	ui.file_share_and_export	Delen en exporteren
 @id	ui.file_about	Over

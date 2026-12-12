@@ -80,6 +80,8 @@
 @id	ui.backups	Copias de seguridad
 @id	ui.backups_back_to_info	Volver a Información
 @id	ui.backups_explainer	Una copia de seguridad es una copia de un cuaderno completo: sus páginas en cualquiera de los dos formatos, sus archivos, la tinta y las versiones guardadas. Las copias se guardan en la carpeta que elijas, y las más antiguas se eliminan cuando hay más de las que conservas. Al restaurar se crea una copia junto a tus notas. Nunca las sobrescribe.
+@id	ui.backup_settings	Configuración de copias de seguridad
+@id	ui.backups_in_this_folder	Copias de seguridad en esta carpeta
 @id	ui.backups_info_explainer	Guarda copias fechadas de tus cuadernos en la carpeta que elijas y recupera de ellas páginas o secciones.
 @id	ui.backups_not_in_the_browser	Las copias de seguridad las hace la aplicación de escritorio. En el navegador, conserva tus notas con Exportar.
 @id	ui.block_emoji_clear_search	Borrar
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Explora los cuadernos en {folder} o elige otra carpeta.
 @id	ui.brush_pen	Brush Pen
 @id	ui.built_with	Creado con
+@id	ui.code_and_licence	Código y licencia
 @id	ui.bullets	Viñetas
 @id	ui.cancel	Cancelar
 @id	ui.cancel_import	Cancelar importación
@@ -340,6 +343,7 @@
 @id	ui.portable_export_title	Exportación portátil y uso compartido
 @id	ui.portable_export_explanation	Revisa una carpeta de cuaderno portátil con el contenido seleccionado, sus recursos y las páginas locales enlazadas. La preparación nunca envía datos ni modifica el origen.
 @id	ui.portable_share_fallback	El uso compartido del sistema aún no está integrado. Guarda la exportación y luego comparte la carpeta completa con la aplicación que elijas. Una ruta local no concede acceso remoto. No se necesita ninguna cuenta.
+@id	ui.export_check_before_writing	Comprobar antes de escribir
 @id	ui.portable_open_page	Abre una página para elegir su página, sección o cuaderno.
 @id	ui.portable_original_formats	Formato: archivos HTML / CMGFM originales, sin conversión. Es una instantánea de exportación, no Guardar una copia ni Imprimir. La exportación a OneNote y PDF no se ofrece aquí.
 @id	ui.portable_download_destination	Destino: la carpeta de descargas de tu navegador. Los archivos revisados se empaquetarán en un ZIP. Descomprime la carpeta completa antes de abrirla en NoteCraft.
@@ -358,6 +362,9 @@
 @id	ui.portable_saved	Exportación guardada en {path}
 @id	ui.portable_no_snapshot	Revisa la exportación antes de escribirla.
 @id	ui.portable_send_hint	Revisa una copia portátil de esta página antes de compartirla
+@id	ui.export_step_what	Qué exportar
+@id	ui.export_step_where	Dónde guardarlo
+@id	ui.export_step_review	Revisar y escribir
 @id	ui.ink_help_2	Ayuda \ncon la tinta
 @id	ui.ink_help_tip	Abrir la página sobre escritura a mano y dibujo del cuaderno de bienvenida
 @id	ui.ink_help_missing	La ayuda de dibujo está en el cuaderno de bienvenida, que no está abierto. Vuelve a añadirlo desde el aviso del primer uso o abre su carpeta desde Archivo > Abrir.
@@ -586,6 +593,9 @@
 @id	ui.import_file	Importar archivo
 @id	ui.import_from_the_cloud	Importar desde la nube
 @id	ui.import_notebook_folder	Importar carpeta del cuaderno
+@id	ui.import_title	Importar
+@id	ui.import_notebook_folder_ellipsis	Importar carpeta del cuaderno…
+@id	ui.import_file_ellipsis	Importar archivo…
 @id	ui.important	Importante
 @id	ui.importing	Importando…
 @id	ui.importing_onenote	Importando OneNote
@@ -634,6 +644,11 @@
 @id	ui.leave_it	Dejarlo así
 @id	ui.left_to_right	Left-to-Right
 @id	ui.level	Nivel:
+@id	ui.diagnostics_level_none	Ninguno
+@id	ui.diagnostics_level_usage	Uso
+@id	ui.diagnostics_level_warning	Advertencia
+@id	ui.diagnostics_level_error	Error
+@id	ui.diagnostics_level_debug	Depuración
 @id	ui.licence	Licencia
 @id	ui.light	Claro
 @id	ui.light_or_dark_and_the_accent_colour	Claro u oscuro, y el color de acento
@@ -1012,6 +1027,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Toda la página se lee de derecha a izquierda (árabe, hebreo)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	La ventana, dibujada en la GPU. Los iconos se dibujan con código. El logotipo es la única imagen.
 @id	ui.theme	Tema
+@id	ui.theme_same_as_the_system	Igual que el sistema
+@id	ui.accent_colour	Color de acento
 @id	ui.theme_theme	Tema {theme}
 @id	ui.theme_theme_2	Tema: {theme}
 @id	ui.theme_theme_click_to_change_it	tema {theme}. Haz clic para cambiarlo.
@@ -1160,6 +1177,7 @@
 @id	ui.update_prompt.available	{app} {version} está disponible con las últimas novedades y correcciones.
 @id	ui.check_for_updates_hint	Consulta GitHub por una versión más reciente cada vez que se inicia NoteCraft y cuando pulsas Buscar actualizaciones. Solo se descarga e instala cuando pulsas Actualizar y reiniciar.
 @id	ui.update_check_off_at_start	No buscar actualizaciones al iniciar
+@id	ui.check_for_updates_when_notecraft_starts	Buscar actualizaciones al iniciar NoteCraft
 @id	ui.update_check_not_saved	No se pudo guardar el ajuste de actualizaciones: {error}
 @id	ui.open_the_releases_page	Abrir la página de versiones
 @id	ui.update_checking	Buscando una versión más reciente…
@@ -1579,6 +1597,13 @@
 @id	ui.centre_the_page_tip	En una ventana ancha, la página queda en el centro. Desactívalo para que empiece cerca del borde izquierdo. Una página con tamaño de papel sigue centrada.
 @id	ui.fit_the_date_box	Ajustar el cuadro de fecha
 @id	ui.fit_the_date_box_tip	El cuadro de fecha de una página nueva es tan alto como su fecha, como cualquier otro cuadro, en lugar de contener veinte líneas vacías. Haz clic debajo de él para empezar otro cuadro.
+@id	ui.centre_the_page_desc	Mantener la página en el centro de una ventana ancha.
+@id	ui.show_note_containers_desc	Mostrar los bordes de un cuadro mientras trabaja en él.
+@id	ui.outline_new_boxes_desc	Mostrar los bordes de un cuadro nuevo en cuanto hace clic en el papel.
+@id	ui.fit_the_date_box_desc	El cuadro de fecha de una página nueva solo es tan alto como su fecha.
+@id	ui.new_page_size_desc	Las páginas existentes conservan su propio tamaño.
+@id	ui.auto_switch_desc	Tocar la página con el lápiz lo toma; escribir lo deja.
+@id	ui.scratch_out_desc	Garabatee de un lado a otro sobre la tinta para borrarla.
 @id	ui.outline_new_boxes	Mostrar el contorno de los cuadros nuevos
 @id	ui.outline_new_boxes_tip	Un clic en el papel muestra de inmediato los bordes y el asa del cuadro nuevo. Desactívalo para ver solo el cursor hasta que escribas algo.
 @id	ui.show_note_containers	Mostrar los contenedores de notas en las páginas
@@ -2388,4 +2413,5 @@
 @id	ui.file_info	Información
 @id	ui.file_share	Compartir
 @id	ui.file_export	Exportar
+@id	ui.file_share_and_export	Compartir y exportar
 @id	ui.file_about	Acerca de

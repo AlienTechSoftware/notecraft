@@ -80,6 +80,8 @@
 @id	ui.backups	백업
 @id	ui.backups_back_to_info	정보로 돌아가기
 @id	ui.backups_explainer	백업은 노트북 전체의 사본입니다. 어느 형식이든 페이지와 해당 파일, 잉크, 저장된 버전이 모두 포함됩니다. 백업은 선택한 폴더에 저장되며, 보관 개수를 넘으면 가장 오래된 백업부터 제거됩니다. 복원하면 노트 옆에 사본이 만들어지며, 기존 노트를 덮어쓰지 않습니다.
+@id	ui.backup_settings	백업 설정
+@id	ui.backups_in_this_folder	이 폴더의 백업
 @id	ui.backups_info_explainer	선택한 폴더에 노트북의 날짜별 사본을 보관하고, 그 사본에서 페이지나 섹션을 다시 복사해 올 수 있습니다.
 @id	ui.backups_not_in_the_browser	백업은 데스크톱 앱에서 만들어집니다. 브라우저에서는 내보내기로 노트를 보관하세요.
 @id	ui.block_emoji_clear_search	지우기
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	{folder}에서 노트북을 찾거나 다른 폴더를 선택하세요.
 @id	ui.brush_pen	브러시 펜
 @id	ui.built_with	제작 기술
+@id	ui.code_and_licence	코드 및 라이선스
 @id	ui.bullets	글머리 기호
 @id	ui.cancel	취소
 @id	ui.cancel_import	가져오기 취소
@@ -340,6 +343,7 @@
 @id	ui.portable_export_title	휴대용 내보내기 및 공유
 @id	ui.portable_export_explanation	선택한 콘텐츠와 해당 자산, 연결된 로컬 페이지가 포함된 휴대용 노트북 폴더를 검토합니다. 준비 과정에서는 데이터를 보내거나 원본을 변경하지 않습니다.
 @id	ui.portable_share_fallback	시스템 공유 기능은 아직 통합되지 않았습니다. 내보내기를 저장한 후 원하는 앱으로 폴더 전체를 공유하세요. 로컬 경로를 공유한다고 원격 접근 권한이 부여되지는 않습니다. 계정은 필요하지 않습니다.
+@id	ui.export_check_before_writing	쓰기 전에 확인
 @id	ui.portable_open_page	페이지, 섹션 또는 노트북을 선택하려면 페이지를 여세요.
 @id	ui.portable_original_formats	형식: 변환하지 않은 원본 HTML / CMGFM 파일. 이것은 내보내기 스냅샷이며 사본 저장이나 인쇄가 아닙니다. OneNote 및 PDF 내보내기는 여기서 제공되지 않습니다.
 @id	ui.portable_download_destination	대상: 브라우저 다운로드 폴더. 검토한 파일은 ZIP으로 묶입니다. NoteCraft에서 열기 전에 폴더 전체의 압축을 푸세요.
@@ -358,6 +362,9 @@
 @id	ui.portable_saved	{path}에 내보내기를 저장했습니다
 @id	ui.portable_no_snapshot	기록하기 전에 내보내기를 검토하세요.
 @id	ui.portable_send_hint	공유하기 전에 이 페이지의 휴대용 사본 검토
+@id	ui.export_step_what	내보낼 항목
+@id	ui.export_step_where	저장할 위치
+@id	ui.export_step_review	검토 및 쓰기
 @id	ui.ink_help_2	잉크\n도움말
 @id	ui.ink_help_tip	환영 노트북의 필기 및 그리기 페이지 열기
 @id	ui.ink_help_missing	그리기 도움말은 환영 노트북에 있지만 이 노트북이 열려 있지 않습니다. 처음 사용 시 나타나는 안내에서 다시 추가하거나 파일 > 열기에서 해당 폴더를 여세요.
@@ -586,6 +593,9 @@
 @id	ui.import_file	파일 가져오기
 @id	ui.import_from_the_cloud	클라우드에서 가져오기
 @id	ui.import_notebook_folder	노트북 폴더 가져오기
+@id	ui.import_title	가져오기
+@id	ui.import_notebook_folder_ellipsis	노트북 폴더 가져오기…
+@id	ui.import_file_ellipsis	파일 가져오기…
 @id	ui.important	중요
 @id	ui.importing	가져오는 중…
 @id	ui.importing_onenote	OneNote 가져오기
@@ -634,6 +644,11 @@
 @id	ui.leave_it	변경 안 함
 @id	ui.left_to_right	왼쪽에서 오른쪽으로
 @id	ui.level	수준:
+@id	ui.diagnostics_level_none	없음
+@id	ui.diagnostics_level_usage	사용
+@id	ui.diagnostics_level_warning	경고
+@id	ui.diagnostics_level_error	오류
+@id	ui.diagnostics_level_debug	디버그
 @id	ui.licence	라이선스
 @id	ui.light	밝게
 @id	ui.light_or_dark_and_the_accent_colour	밝기 또는 어두움 및 강조 색상
@@ -1012,6 +1027,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	전체 페이지가 오른쪽에서 왼쪽으로 읽힙니다 (아랍어, 히브리어)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	GPU로 렌더링된 창. 아이콘은 코드로 그려집니다. 로고만 이미지입니다.
 @id	ui.theme	테마
+@id	ui.theme_same_as_the_system	시스템과 동일
+@id	ui.accent_colour	강조 색상
 @id	ui.theme_theme	테마 {theme}
 @id	ui.theme_theme_2	테마: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} 테마. 클릭하여 변경하세요.
@@ -1160,6 +1177,7 @@
 @id	ui.update_prompt.available	{app} {version}을(를) 사용할 수 있습니다. 최신 기능과 버그 수정이 포함되어 있습니다.
 @id	ui.check_for_updates_hint	NoteCraft를 시작할 때마다, 그리고 업데이트 확인을 누를 때 GitHub에서 새 릴리스를 확인합니다. 업데이트 및 다시 시작을 누를 때만 다운로드하고 설치합니다.
 @id	ui.update_check_off_at_start	시작할 때 업데이트를 확인하지 않음
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft를 시작할 때 업데이트 확인
 @id	ui.update_check_not_saved	업데이트 설정을 저장할 수 없습니다: {error}
 @id	ui.open_the_releases_page	릴리스 페이지 열기
 @id	ui.update_checking	새 버전을 찾는 중…
@@ -1579,6 +1597,13 @@
 @id	ui.centre_the_page_tip	넓은 창에서는 페이지가 가운데에 놓입니다. 이 옵션을 끄면 왼쪽 가장자리 근처에서 시작합니다. 용지 크기가 지정된 페이지는 계속 가운데에 놓입니다.
 @id	ui.fit_the_date_box	날짜 상자 크기 맞추기
 @id	ui.fit_the_date_box_tip	새 페이지의 날짜 상자를 빈 줄 20개 대신 다른 상자처럼 날짜 높이에 맞춥니다. 아래를 클릭하면 새 상자를 시작할 수 있습니다.
+@id	ui.centre_the_page_desc	넓은 창에서 페이지를 가운데에 둡니다.
+@id	ui.show_note_containers_desc	작업 중인 상자의 테두리를 표시합니다.
+@id	ui.outline_new_boxes_desc	용지를 클릭하는 즉시 새 상자의 테두리를 표시합니다.
+@id	ui.fit_the_date_box_desc	새 페이지의 날짜 상자를 날짜 높이에 맞춥니다.
+@id	ui.new_page_size_desc	기존 페이지는 원래 크기를 유지합니다.
+@id	ui.auto_switch_desc	펜으로 페이지를 터치하면 펜을 들고, 입력하면 내려놓습니다.
+@id	ui.scratch_out_desc	잉크 위를 앞뒤로 휘갈기면 지워집니다.
 @id	ui.outline_new_boxes	새 상자 윤곽선 표시
 @id	ui.outline_new_boxes_tip	용지를 클릭하면 새 상자의 가장자리와 핸들이 바로 표시됩니다. 이 옵션을 끄면 무언가를 입력하기 전까지 캐럿만 표시됩니다.
 @id	ui.show_note_containers	페이지에 노트 컨테이너 표시
@@ -2388,4 +2413,5 @@
 @id	ui.file_info	정보
 @id	ui.file_share	공유
 @id	ui.file_export	내보내기
+@id	ui.file_share_and_export	공유 및 내보내기
 @id	ui.file_about	프로그램 정보
