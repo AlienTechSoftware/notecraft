@@ -190,11 +190,12 @@ fn portable_export_review_is_accessible_in_a_narrow_window_in_light_and_dark() {
 /// put it, Review and write. Every explanation it had is still on the page, as a step's
 /// description. Review export needs no folder; Write reviewed export, the page's one main action,
 /// waits for one.
-#[test]
-fn file_export_is_three_numbered_steps_that_keep_every_explanation() {
-    use egui::accesskit::Role;
-    use egui_kittest::kittest::NodeT as _;
-    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+mod file_export_is_three_numbered_steps_that_keep_every_explanation {
+    use super::*;
+
+    fn run_case(theme: Theme, size: egui::Vec2) {
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::NodeT as _;
         let (t, mut app, s) = sample_app("ui-export-steps");
         app.open_path(&s.html_page.to_string_lossy());
         app.open_backstage_page("Export");
@@ -240,6 +241,21 @@ fn file_export_is_three_numbered_steps_that_keep_every_explanation() {
         settle(&mut h);
         assert!(!h.get_by_role_and_label(Role::Button, "Write reviewed export").accesskit_node().is_disabled(), "a folder named, it can");
         review(&mut h, &format!("file_export_reviewed_{}_{}", theme.id(), size.x));
+    }
+
+    #[test]
+    fn light_1440x900() {
+        run_case(LIGHT, egui::vec2(1440.0, 900.0));
+    }
+
+    #[test]
+    fn dark_1440x900() {
+        run_case(DARK, egui::vec2(1440.0, 900.0));
+    }
+
+    #[test]
+    fn light_900x700() {
+        run_case(LIGHT, egui::vec2(900.0, 700.0));
     }
 }
 
@@ -4267,11 +4283,12 @@ fn save_a_copy_copies_the_section_into_a_folder_and_leaves_the_original() {
 
 /// The File tab redesign: Save a Copy is two cards, What to copy and Copy into this folder, then
 /// the page's one main action, Save the copy, which cannot be pressed until there is a folder.
-#[test]
-fn file_save_a_copy_is_two_cards_then_save_the_copy_once_a_folder_is_named() {
-    use egui::accesskit::Role;
-    use egui_kittest::kittest::NodeT as _;
-    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+mod file_save_a_copy_is_two_cards_then_save_the_copy_once_a_folder_is_named {
+    use super::*;
+
+    fn run_case(theme: Theme, size: egui::Vec2) {
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::NodeT as _;
         let (t, mut app, s) = sample_app("ui-save-a-copy-cards");
         app.open_path(&s.html_page.to_string_lossy());
         app.open_backstage_page("Save a Copy");
@@ -4308,6 +4325,21 @@ fn file_save_a_copy_is_two_cards_then_save_the_copy_once_a_folder_is_named() {
         let copied = std::fs::canonicalize(&out).expect("out").join(notecraft_store::tree::folder_name(&s.html_page));
         assert!(notecraft_store::page::load_page(&copied).is_ok(), "the page was copied");
         assert!(h.query_by_role_and_label(Role::Link, "Open folder").is_some(), "the page says where it went");
+    }
+
+    #[test]
+    fn light_1440x900() {
+        run_case(LIGHT, egui::vec2(1440.0, 900.0));
+    }
+
+    #[test]
+    fn dark_1440x900() {
+        run_case(DARK, egui::vec2(1440.0, 900.0));
+    }
+
+    #[test]
+    fn light_900x700() {
+        run_case(LIGHT, egui::vec2(900.0, 700.0));
     }
 }
 
@@ -18313,11 +18345,12 @@ fn file_info_opens_a_notebook_by_its_named_action_and_options_group_settings() {
 /// The File tab redesign: File > Info shows each notebook as a card with its cover, its name and
 /// where it is kept. Open is the card's own action and Open folder a link beside it, so the two
 /// do not look alike. Backups is a card too, its two buttons beside its description.
-#[test]
-fn file_info_shows_each_notebook_and_backups_as_a_card() {
-    use egui::accesskit::Role;
-    use egui_kittest::kittest::NodeT as _;
-    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+mod file_info_shows_each_notebook_and_backups_as_a_card {
+    use super::*;
+
+    fn run_case(theme: Theme, size: egui::Vec2) {
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::NodeT as _;
         let (_t, mut app, _s) = sample_app("ui-file-info-cards");
         app.open_backstage_page("Info");
         let mut h = sized_harness(app, theme, size);
@@ -18351,6 +18384,21 @@ fn file_info_shows_each_notebook_and_backups_as_a_card() {
         h.get_by_label("Open Backups").click();
         settle(&mut h);
         assert!(h.query_by_label("Back to Info").is_some(), "Open Backups still opens the Backups page");
+    }
+
+    #[test]
+    fn light_1440x900() {
+        run_case(LIGHT, egui::vec2(1440.0, 900.0));
+    }
+
+    #[test]
+    fn dark_1440x900() {
+        run_case(DARK, egui::vec2(1440.0, 900.0));
+    }
+
+    #[test]
+    fn light_900x700() {
+        run_case(LIGHT, egui::vec2(900.0, 700.0));
     }
 }
 
@@ -20414,11 +20462,12 @@ fn locked_pages_explain_the_lock_and_keep_version_preview_available() {
 /// notebook as its main action, Recently opened as a list of cards that open a notebook on a
 /// click and have a row menu, and Cloud storage and Import as cards. Import from the cloud is
 /// shown, disabled, as "Not built yet", with the reason in words rather than in a tooltip.
-#[test]
-fn file_new_and_open_are_laid_out_in_cards() {
-    use egui::accesskit::Role;
-    use egui_kittest::kittest::NodeT as _;
-    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+mod file_new_and_open_are_laid_out_in_cards {
+    use super::*;
+
+    fn run_case(theme: Theme, size: egui::Vec2) {
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::NodeT as _;
         let (_t, mut app, s) = sample_app("ui-file-new-open-cards");
         app.open_path(&s.md_page.to_string_lossy());
         app.open_backstage_page("New");
@@ -20462,6 +20511,21 @@ fn file_new_and_open_are_laid_out_in_cards() {
         assert!(not_built.accesskit_node().is_disabled(), "Import from the cloud cannot be pressed");
         assert!(cloud_row.bottom() <= reason.top() + 1.0 && file_import.bottom() < cloud_row.top(), "it says why in words, under its name");
         assert!((not_built.rect().center().y - reason.center().y).abs() < 30.0, "beside it");
+    }
+
+    #[test]
+    fn light_1440x900() {
+        run_case(LIGHT, egui::vec2(1440.0, 900.0));
+    }
+
+    #[test]
+    fn dark_1440x900() {
+        run_case(DARK, egui::vec2(1440.0, 900.0));
+    }
+
+    #[test]
+    fn light_900x700() {
+        run_case(LIGHT, egui::vec2(900.0, 700.0));
     }
 }
 
@@ -24562,12 +24626,13 @@ fn file_info_backs_up_notebooks_and_restores_a_copy_from_a_backup() {
 /// diagnostics), each link or button on its row's trailing side. Backups is two cards, Backup
 /// settings and Backups in this folder, with Back Up Now, the page's one main action, between
 /// them. Nothing but the folder can be set, and nothing backed up, until there is a folder.
-#[test]
-fn file_about_and_backups_are_laid_out_in_cards() {
-    use egui::accesskit::Role;
-    use egui_kittest::kittest::NodeT as _;
-    use notecraft_ui_egui::backstage::VERSION;
-    for (theme, size) in [(LIGHT, egui::vec2(1440.0, 900.0)), (DARK, egui::vec2(1440.0, 900.0)), (LIGHT, egui::vec2(900.0, 700.0))] {
+mod file_about_and_backups_are_laid_out_in_cards {
+    use super::*;
+
+    fn run_case(theme: Theme, size: egui::Vec2) {
+        use egui::accesskit::Role;
+        use egui_kittest::kittest::NodeT as _;
+        use notecraft_ui_egui::backstage::VERSION;
         let (t, mut app, _s) = sample_app("ui-about-backups-cards");
         app.open_backstage_page("About");
         let mut h = sized_harness(app, theme, size);
@@ -24624,6 +24689,21 @@ fn file_about_and_backups_are_laid_out_in_cards() {
         h.get_by_role_and_label(Role::Link, "Back to Info").click();
         settle(&mut h);
         assert!(h.query_by_label("Notebook information").is_some(), "Back to Info goes back to Info");
+    }
+
+    #[test]
+    fn light_1440x900() {
+        run_case(LIGHT, egui::vec2(1440.0, 900.0));
+    }
+
+    #[test]
+    fn dark_1440x900() {
+        run_case(DARK, egui::vec2(1440.0, 900.0));
+    }
+
+    #[test]
+    fn light_900x700() {
+        run_case(LIGHT, egui::vec2(900.0, 700.0));
     }
 }
 
