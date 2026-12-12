@@ -86,6 +86,8 @@ pub enum Act {
     ImportNotebookFolder,
     /// Choose one file for the native OneNote importer.
     ImportFile,
+    /// Choose an Obsidian vault folder for the Obsidian importer.
+    ImportObsidianVault,
     /// Cloud import is intentionally visible but unavailable.
     ImportCloud,
     /// Issue #730: ask the system for a notebook, starting in this cloud folder.
@@ -761,6 +763,11 @@ fn open_page(
         rows.row(Some(crate::tl_id!("ui.import_file")), None, |ui| {
             if settings_ui::secondary_button(ui, crate::tl_id!("ui.import_file_ellipsis"), t).clicked() {
                 acts.push(Act::ImportFile);
+            }
+        });
+        rows.row(Some(crate::tl_id!("ui.import_obsidian_vault")), None, |ui| {
+            if settings_ui::secondary_button(ui, crate::tl_id!("ui.import_obsidian_vault_ellipsis"), t).clicked() {
+                acts.push(Act::ImportObsidianVault);
             }
         });
         // Not built: shown, disabled, with the reason in words (the File tab redesign).

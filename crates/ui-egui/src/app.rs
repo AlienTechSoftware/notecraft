@@ -1736,6 +1736,8 @@ enum Picked {
     OpenNotebooks,
     /// Import a OneNote notebook folder or file.
     Import,
+    /// Import an Obsidian vault folder.
+    ImportObsidian,
     /// The notebooks folder NoteCraft uses.
     NotebooksRoot,
     /// Attach a file or picture to the page in `dir`.
@@ -2048,7 +2050,31 @@ impl Dialog {
     }
 }
 
+/// Which importer a job runs: it decides the progress dialog's words and the log lines.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ImportKind {
+    OneNote,
+    Obsidian,
+}
+
+impl ImportKind {
+    fn name(self) -> &'static str {
+        match self {
+            ImportKind::OneNote => "OneNote",
+            ImportKind::Obsidian => "Obsidian",
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            ImportKind::OneNote => crate::tl_id!("ui.importing_onenote"),
+            ImportKind::Obsidian => crate::tl_id!("ui.importing_obsidian_vault"),
+        }
+    }
+}
+
 struct ImportJob {
+    kind: ImportKind,
     rx: Receiver<ImportMessage>,
     keep_alive: Option<Sender<ImportMessage>>,
     cancel: Arc<AtomicBool>,
@@ -3289,6 +3315,7 @@ impl NoteCraftApp {
     pub fn show_demo_import_progress(&mut self, index: usize, total: usize, current: &str) {
         let (tx, rx) = std::sync::mpsc::channel();
         self.import_job = Some(ImportJob {
+            kind: ImportKind::OneNote,
             rx,
             keep_alive: Some(tx),
             cancel: Arc::new(AtomicBool::new(false)),
@@ -8065,6 +8092,7 @@ impl NoteCraftApp {
                 backstage::Act::OpenFolder(p) => self.reveal(&p),
                 backstage::Act::ChooseFolder => self.choose_notebooks_folder(),
                 backstage::Act::ImportNotebookFolder => self.import_notebook_folder(),
+                backstage::Act::ImportObsidianVault => self.import_obsidian_vault(),
                 backstage::Act::ImportFile => self.import_file(),
                 backstage::Act::OpenFromCloud(folder) => self.open_from_cloud(folder),
                 backstage::Act::NewNotebookIn(folder) => {
@@ -8642,12 +8670,81 @@ impl NoteCraftApp {
             let _ = tx.send(ImportMessage::Finished(result));
         });
         self.import_job = Some(ImportJob {
+            kind: ImportKind::OneNote,
             rx,
             keep_alive: None,
             cancel,
             source,
             destination,
             current: crate::tl_id!("ui.reading_the_onenote_files").into(),
+            index: 0,
+            total: 0,
+        });
+        self.status = crate::tl_id!("ui.importing").into();
+        self.status_is_error = false;
+    }
+
+    fn import_obsidian_vault(&mut self) {
+        if cfg!(target_os = "android") {
+            self.browse(crate::tl_id!("ui.choose_an_obsidian_vault_folder"), crate::browse::Want::Folder, None, Picked::ImportObsidian);
+            return;
+        }
+        let dialog = rfd::FileDialog::new().set_title(crate::tl_id!("ui.choose_an_obsidian_vault_folder"));
+        let Some(source) = dialog.pick_folder() else { return };
+        self.import_obsidian_source(source);
+    }
+
+    /// Imports an Obsidian vault as a new notebook beside the others (`Name (2)` when the name is
+    /// taken), with the same progress dialog and cancel as the OneNote import. The vault is only
+    /// read. Runs on a thread, so the window stays usable.
+    fn import_obsidian_source(&mut self, source: PathBuf) {
+        let format = self
+            .session
+            .settings
+            .get("page_format")
+            .and_then(|v| notecraft_model::PageFormat::parse(&v).ok())
+            .unwrap_or(notecraft_model::PageFormat::Html);
+        let destination = self.session.root().to_path_buf();
+        log::info!("Obsidian import requested: source={} destination={}", source.display(), destination.display());
+        let (tx, rx) = std::sync::mpsc::channel();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut options = notecraft_import::obsidian::ObsidianOptions::new(source.clone(), destination.clone());
+        options.format = format;
+        options.existing = notecraft_import::Existing::Keep;
+        options.cancelled = Some(Arc::clone(&cancel));
+        std::thread::spawn(move || {
+            let mut progress = |event: &notecraft_import::obsidian::ObsidianEvent| {
+                let message = match event {
+                    notecraft_import::obsidian::ObsidianEvent::Found { notes, .. } => ImportMessage::Found(*notes),
+                    notecraft_import::obsidian::ObsidianEvent::Note { index, total, title } => {
+                        ImportMessage::Section { index: *index, total: *total, label: title.to_string() }
+                    }
+                    notecraft_import::obsidian::ObsidianEvent::Done => return,
+                };
+                let _ = tx.send(message);
+            };
+            let result = notecraft_import::obsidian::import_vault(&options, &mut progress);
+            let finished = match result {
+                Ok(report) if report.cancelled => Err("the import was cancelled; nothing of the vault was kept".to_string()),
+                Ok(report) => match &report.notebook {
+                    Some(path) => {
+                        let _ = tx.send(ImportMessage::Destination(path.clone()));
+                        Ok(report.to_string())
+                    }
+                    None => Err(report.to_string()),
+                },
+                Err(error) => Err(error),
+            };
+            let _ = tx.send(ImportMessage::Finished(finished));
+        });
+        self.import_job = Some(ImportJob {
+            kind: ImportKind::Obsidian,
+            rx,
+            keep_alive: None,
+            cancel,
+            source,
+            destination,
+            current: crate::tl_id!("ui.reading_the_vault").into(),
             index: 0,
             total: 0,
         });
@@ -8683,7 +8780,7 @@ impl NoteCraftApp {
             match result {
                 Ok(message) => {
                     let _ = self.run("tree.refresh", &Params::new());
-                    log::info!("OneNote import succeeded: source={} destination={}", job.source.display(), job.destination.display());
+                    log::info!("{} import succeeded: source={} destination={}", job.kind.name(), job.source.display(), job.destination.display());
                     self.status_is_error = false;
                     self.open_notebook_from_path(&job.destination);
                     if !self.status_is_error {
@@ -8691,7 +8788,12 @@ impl NoteCraftApp {
                     }
                 }
                 Err(error) => {
-                    log::error!("OneNote import failed: source={} destination={} error={error}", job.source.display(), job.destination.display());
+                    log::error!(
+                        "{} import failed: source={} destination={} error={error}",
+                        job.kind.name(),
+                        job.source.display(),
+                        job.destination.display()
+                    );
                     self.status = crate::i18n::format_message_id("ui.could_not_import_the_notebook_error", &[("error", &error)]);
                     self.status_is_error = true;
                 }
@@ -8704,7 +8806,11 @@ impl NoteCraftApp {
     fn import_progress(&mut self, ctx: &Context) {
         let Some(job) = self.import_job.as_mut() else { return };
         let mut cancel = false;
-        egui::Window::new(crate::tl_id!("ui.importing_onenote"))
+        let (title, count, discovering) = match job.kind {
+            ImportKind::OneNote => (job.kind.title(), "ui.index_of_total_sections", crate::tl_id!("ui.discovering_sections")),
+            ImportKind::Obsidian => (job.kind.title(), "ui.index_of_total_notes", crate::tl_id!("ui.finding_notes")),
+        };
+        egui::Window::new(title)
             .collapsible(false)
             .resizable(false)
             .title_bar(false)
@@ -8712,7 +8818,7 @@ impl NoteCraftApp {
             .frame(modal_frame(&self.tokens))
             .show(ctx, |ui| {
                 ui.set_min_width(420.0);
-                modal_title(ui, &self.tokens, crate::tl_id!("ui.importing_onenote"));
+                modal_title(ui, &self.tokens, title);
                 ui.label(egui::RichText::new(crate::tl_id!("ui.you_can_continue_working_while_the_import_runs")).color(self.tokens.muted));
                 ui.add_space(12.0);
                 ui.label(egui::RichText::new(crate::i18n::pseudo_dynamic(&job.current)).strong());
@@ -8721,9 +8827,9 @@ impl NoteCraftApp {
                 if job.total > 0 {
                     let index = job.index.to_string();
                     let total = job.total.to_string();
-                    ui.label(crate::i18n::format_message_id("ui.index_of_total_sections", &[("index", &index), ("total", &total)]));
+                    ui.label(crate::i18n::format_message_id(count, &[("index", &index), ("total", &total)]));
                 } else {
-                    ui.label(crate::tl_id!("ui.discovering_sections"));
+                    ui.label(discovering);
                 }
                 ui.add_space(14.0);
                 ui.separator();
@@ -19847,6 +19953,7 @@ impl NoteCraftApp {
         match then {
             Picked::OpenNotebooks => self.open_notebooks_from_folder(path),
             Picked::Import => self.import_onenote_source(path),
+            Picked::ImportObsidian => self.import_obsidian_source(path),
             Picked::NotebooksRoot => self.apply_notebooks_root_choice(Some(&path)),
             Picked::Attach { dir } => self.dialog = Some(Dialog::FileOptions { dir, files: vec![path] }),
             Picked::Printout { dir } => self.add_file(&dir, &path, FileChoice::Printout),

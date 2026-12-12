@@ -90,7 +90,10 @@ were imported, what was left out and why, and what could not be carried over.
 
 ## Obsidian vaults
 
-An Obsidian vault is a folder of `.md` notes. The command line imports one into a notebook:
+An Obsidian vault is a folder of `.md` notes. In the window, open **File**, **Open**, then
+**Import Obsidian vault** and choose the vault's folder. The vault becomes a new notebook,
+named `Name (2)` if you already have one of that name, and it opens when the import ends. The
+page format is the one in the **New pages** box. The command line does the same:
 
 ```text
 notecraft-cli import obsidian D:\Notes\MyVault --dry-run     show what would be imported
@@ -103,12 +106,17 @@ sit directly in a folder that also has folders, or at the top of the vault, go i
 Notes. Each note becomes a page, titled with its file name. The vault is only read.
 
 - `[[Note]]`, `[[Note|text]]` and `[[Note#Heading]]` become links to the other page, which open it
-  in the window. A link to a note that is not in the vault becomes plain text, and the report
-  counts it. `[[#Heading]]` inside a page becomes plain text.
+  in the window. A link with a folder path that is no longer in the vault, because the folders
+  were moved or renamed, goes to the note of that name whose folders match the most of the
+  path, then the one nearest the top of the vault. This is NoteCraft's rule, not taken from
+  Obsidian. A link to a note that is not in the vault becomes plain text, and the report counts
+  it. `[[#Heading]]` inside a page becomes plain text.
 - `![[picture.png]]`, `![[picture.png|300]]` and a standard Markdown picture with a relative
   path copy the picture into the page's `assets` folder. A file is found the way Obsidian finds it: next to the note, from
   the top of the vault, then by name anywhere in it. Other files a note embeds or links to,
-  such as a PDF, are copied the same way.
+  such as a PDF, are copied the same way. A file that is not in the vault stays on the page as
+  the note wrote it, and is listed in `missing-files.txt` in the new notebook's folder, under
+  the note that names it.
 - `![[Note]]` becomes a link to that page; the other note is not copied into this one.
 - `==text==` becomes highlighted text. A callout keeps its title and body as quotes.
 - Code, fenced or inline, is kept exactly as written.

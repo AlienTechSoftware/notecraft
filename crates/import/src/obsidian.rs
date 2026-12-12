@@ -78,6 +78,8 @@ impl ObsidianOptions {
 pub struct ObsidianReport {
     pub dry_run: bool,
     pub notebooks_made: usize,
+    /// The notebook folder that was written. `None` for a dry run, a skip or a cancel.
+    pub notebook: Option<PathBuf>,
     pub sections_imported: usize,
     pub pages: usize,
     /// Pictures copied into pages.
@@ -90,6 +92,9 @@ pub struct ObsidianReport {
     pub unresolved_links: usize,
     /// Embedded or linked files that were not found or could not be copied.
     pub missing_files: usize,
+    /// Each of those: the note (vault-relative) and the file it names, with why it is missing.
+    /// Written to `missing-files.txt` in the notebook.
+    pub missing: Vec<MissingFile>,
     /// `.canvas` files, which have no page form yet.
     pub canvases_skipped: usize,
     pub rtl_pages: usize,
@@ -111,7 +116,8 @@ impl fmt::Display for ObsidianReport {
             writeln!(f, "  links to notes not imported, kept as text: {}", self.unresolved_links)?;
         }
         if self.missing_files > 0 {
-            writeln!(f, "  files not found or not copied: {}", self.missing_files)?;
+            let listed = if self.dry_run { String::new() } else { format!(" (listed in {MISSING_LIST} in the notebook)") };
+            writeln!(f, "  files not found or not copied: {}{listed}", self.missing_files)?;
         }
         if self.canvases_skipped > 0 {
             writeln!(f, "  canvases left out: {}", self.canvases_skipped)?;
@@ -132,6 +138,20 @@ impl fmt::Display for ObsidianReport {
         write!(f, "  took {:.1} s", self.elapsed.as_secs_f64())
     }
 }
+
+/// A file a note embeds or links to that did not reach the page.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MissingFile {
+    /// The note, vault-relative: `Work/Kickoff.md`.
+    pub note: String,
+    /// The file as the note names it.
+    pub target: String,
+    /// Found in the vault but could not be copied (too large, or unreadable). `false`: not in the vault.
+    pub found: bool,
+}
+
+/// The name of the list of missing files written into the notebook.
+pub const MISSING_LIST: &str = "missing-files.txt";
 
 /// Something that happened, for a progress display.
 #[derive(Clone, Debug)]
@@ -231,6 +251,8 @@ pub fn import_vault(options: &ObsidianOptions, progress: &mut dyn FnMut(&Obsidia
     let settings = Settings::default_location();
     // The new notebook is written first; create_notebook picks a unique folder while an older
     // one is still there. For Replace, the older one is removed only once every write worked.
+    // Keep imports beside a notebook of the same name as `Name (2)`, so the two can be told apart.
+    let title = if existing.is_some() && options.existing == Existing::Keep { free_title(&options.dest, &title) } else { title };
     let nb_dir = ops::create_notebook(&options.dest, &title, Some(options.format), &settings).map_err(|e| e.to_string())?;
     let mut nb_report = ObsidianReport::default();
     let written = write_notebook(options, &settings, &vault, &nb_dir, &nodes, total, &mut nb_report, progress);
@@ -245,14 +267,23 @@ pub fn import_vault(options: &ObsidianOptions, progress: &mut dyn FnMut(&Obsidia
         progress(&ObsidianEvent::Done);
         return Ok(report);
     }
+    if !nb_report.missing.is_empty() {
+        let list = missing_list(&nb_report.missing);
+        if let Err(e) = fs::write(nb_dir.join(MISSING_LIST), list) {
+            let _ = ops::delete_node(&options.dest, &nb_dir);
+            return Err(format!("cannot write {MISSING_LIST}: {e}"));
+        }
+    }
+    let mut written_to = nb_dir.clone();
     if let Some(orig) = existing.as_deref()
         && options.existing == Existing::Replace
     {
         ops::delete_node(&options.dest, orig).map_err(|e| e.to_string())?;
-        if nb_dir != orig && !orig.exists() {
-            let _ = fs::rename(&nb_dir, orig);
+        if nb_dir != orig && !orig.exists() && fs::rename(&nb_dir, orig).is_ok() {
+            written_to = orig.to_path_buf();
         }
     }
+    report.notebook = Some(written_to);
 
     report.notebooks_made = 1;
     report.sections_imported = nb_report.sections_imported;
@@ -262,11 +293,52 @@ pub fn import_vault(options: &ObsidianOptions, progress: &mut dyn FnMut(&Obsidia
     report.links = nb_report.links;
     report.unresolved_links = nb_report.unresolved_links;
     report.missing_files = nb_report.missing_files;
+    report.missing = nb_report.missing;
     report.rtl_pages = nb_report.rtl_pages;
     report.skipped.extend(nb_report.skipped);
     report.elapsed = started.elapsed();
     progress(&ObsidianEvent::Done);
     Ok(report)
+}
+
+/// `title`, or `title (2)`, `title (3)` and so on: the first no notebook in `dest` has.
+fn free_title(dest: &Path, title: &str) -> String {
+    (2..10_000)
+        .map(|n| {
+            let suffix = format!(" ({n})");
+            let base: String = title.chars().take(ops::MAX_TITLE.saturating_sub(suffix.chars().count())).collect();
+            format!("{}{suffix}", base.trim_end())
+        })
+        .find(|candidate| child_by_title(dest, candidate, NodeKind::Notebook).is_none())
+        .unwrap_or_else(|| title.to_string())
+}
+
+fn note_missing(report: &mut ObsidianReport, note: &str, target: &str, found: bool) {
+    report.missing_files += 1;
+    report.missing.push(MissingFile { note: note.to_string(), target: target.to_string(), found });
+}
+
+/// The text of `missing-files.txt`: each note in path order, with the files it names that did
+/// not reach its page.
+fn missing_list(missing: &[MissingFile]) -> String {
+    let mut by_note: BTreeMap<&str, Vec<&MissingFile>> = BTreeMap::new();
+    for m in missing {
+        by_note.entry(m.note.as_str()).or_default().push(m);
+    }
+    let mut out = String::from(
+        "Files that notes in the Obsidian vault embed or link to, which did not reach their page.\n\
+         A file not in the vault is shown as Obsidian showed it: as a broken embed or link.\n",
+    );
+    for (note, files) in by_note {
+        out.push('\n');
+        out.push_str(note);
+        out.push('\n');
+        for m in files {
+            let why = if m.found { "found, but could not be copied" } else { "not in the vault" };
+            out.push_str(&format!("  {} ({why})\n", m.target));
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -832,7 +904,7 @@ fn wikilink(inner: &str, embed: bool, ctx: &PageCtx, report: &mut ObsidianReport
                 return md_text(heading.unwrap_or(inner));
             }
             if embed && looks_like_file(path) {
-                report.missing_files += 1;
+                note_missing(report, &ctx.note.rel, path, false);
                 return md_text(&format!("![[{inner}]]"));
             }
             report.unresolved_links += 1;
@@ -895,15 +967,25 @@ fn resolve_note(vault: &Vault, from_dir: &str, target: &str) -> Option<Target> {
     if !base.contains('/') {
         return vault.notes_by_name.get(base).and_then(|v| v.first()).map(|&i| Target::Note(i));
     }
-    // A partial path: the nearest note whose path ends with it.
-    let suffix = format!("/{}.md", base.trim_start_matches('/'));
+    // A path that is not in the vault as written: a partial path, or one whose folders were
+    // moved or renamed since the link was made. The note of that name whose folders match the
+    // most of the link's, from the end, wins; then the one nearest the vault root.
+    let wanted: Vec<&str> = base.split('/').filter(|s| !s.is_empty()).collect();
+    let name = wanted.last()?;
+    let shared = |rel: &str| {
+        let lower = rel.to_lowercase();
+        let have: Vec<&str> = lower.strip_suffix(".md").unwrap_or(&lower).split('/').collect();
+        have.iter().rev().zip(wanted.iter().rev()).take_while(|(a, b)| a == b).count()
+    };
     vault
-        .notes
+        .notes_by_name
+        .get(*name)?
         .iter()
-        .enumerate()
-        .filter(|(_, n)| n.rel.to_lowercase().ends_with(&suffix))
-        .min_by_key(|(_, n)| (n.rel.matches('/').count(), n.rel.clone()))
-        .map(|(i, _)| Target::Note(i))
+        .max_by_key(|&&i| {
+            let rel = &vault.notes[i].rel;
+            (shared(rel), std::cmp::Reverse((rel.matches('/').count(), rel.clone())))
+        })
+        .map(|&i| Target::Note(i))
 }
 
 fn resolve_file(vault: &Vault, from_dir: &str, target: &str) -> Option<Target> {
@@ -991,7 +1073,7 @@ fn rewrite_target(target: &str, ctx: &mut PageCtx, report: &mut ObsidianReport) 
         let path = percent_decode(target.split(['#', '?']).next().unwrap_or(target));
         let found = resolve(ctx.vault, &ctx.note.dir, &path);
         if found.is_none() && looks_like_file(&path) {
-            report.missing_files += 1;
+            note_missing(report, &ctx.note.rel, &path, false);
         }
         found
     }?;
@@ -1043,7 +1125,7 @@ fn attach(f: usize, ctx: &mut PageCtx, report: &mut ObsidianReport) -> Option<St
     let readable = fs::metadata(&path).is_ok_and(|m| m.len() <= MAX_ASSET_BYTES);
     let copied = if readable { fs::read(&path).ok().and_then(|bytes| assets::attach_bytes(ctx.page_dir, &file.name, &bytes).ok()) } else { None };
     let Some(rel) = copied else {
-        report.missing_files += 1;
+        note_missing(report, &ctx.note.rel, &file.rel, true);
         return None;
     };
     if assets::media_kind(&file.name) == MediaKind::Image {

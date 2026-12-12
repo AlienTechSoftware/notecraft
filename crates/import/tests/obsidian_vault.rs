@@ -542,3 +542,85 @@ fn a_callout_keeps_its_title_and_body_without_the_marker() {
         assert_eq!(quotes, vec!["Careful now", "The body.", "Tip", "Folded body."], "{format:?}");
     }
 }
+
+#[test]
+fn keep_imports_beside_a_notebook_of_the_same_name_and_reports_where() {
+    let tmp = TempDir::new("obsidian_keep");
+    let vault = tmp.path().join("Vault");
+    let dest = tmp.path().join("notebooks");
+    write(&vault, "First.md", b"first\n");
+    let first = import(&vault, &dest, PageFormat::Cmgfm);
+    let first_dir = first.notebook.clone().expect("the notebook made");
+    assert_eq!(first_dir, child(&dest, "Vault", NodeKind::Notebook));
+
+    let mut options = ObsidianOptions::new(&vault, &dest);
+    options.existing = Existing::Keep;
+    let second = import_vault(&options, &mut |_| {}).expect("keep");
+    let second_dir = second.notebook.clone().expect("the notebook made");
+    assert_eq!(second_dir, child(&dest, "Vault (2)", NodeKind::Notebook));
+    assert_ne!(first_dir, second_dir);
+
+    let mut dry = ObsidianOptions::new(&vault, &dest);
+    dry.dry_run = true;
+    assert_eq!(import_vault(&dry, &mut |_| {}).expect("dry run").notebook, None, "a dry run makes nothing");
+}
+
+#[test]
+fn missing_files_are_listed_in_the_notebook_by_note() {
+    let tmp = TempDir::new("obsidian_missing_list");
+    let vault = tmp.path().join("Vault");
+    let dest = tmp.path().join("notebooks");
+    write(&vault, "Work/A.md", b"![[gone.png]]\n\n![old](pics/old.jpg)\n\n![[here.png]]\n");
+    write(&vault, "B.md", b"Inline ![[lost.pdf]] file.\n");
+    write(&vault, "C.md", b"Nothing missing.\n");
+    write(&vault, "here.png", PIXEL);
+    let report = import(&vault, &dest, PageFormat::Cmgfm);
+
+    assert_eq!(report.missing_files, 3);
+    assert!(report.to_string().contains("missing-files.txt"), "{report}");
+    let nb = report.notebook.clone().expect("notebook");
+    let list = fs::read_to_string(nb.join("missing-files.txt")).expect("the list");
+    let b = list.find("B.md").expect("B listed");
+    let a = list.find("Work/A.md").expect("A listed");
+    assert!(b < a, "notes in path order:\n{list}");
+    for name in ["gone.png", "pics/old.jpg", "lost.pdf"] {
+        assert!(list.contains(name), "{name} in:\n{list}");
+    }
+    assert!(!list.contains("here.png") && !list.contains("C.md"), "{list}");
+
+    let clean = tmp.path().join("Clean");
+    write(&clean, "Only.md", b"text\n");
+    let report = import(&clean, &dest, PageFormat::Cmgfm);
+    assert!(!report.notebook.expect("notebook").join("missing-files.txt").exists(), "no list when nothing is missing");
+}
+
+#[test]
+fn a_link_with_an_old_folder_path_finds_the_note_by_name() {
+    for format in FORMATS {
+        let tmp = TempDir::new("obsidian_moved");
+        let vault = tmp.path().join("Vault");
+        let dest = tmp.path().join("notebooks");
+        write(&vault, "Gear/Ammo/9mm.md", b"near\n");
+        write(&vault, "Old/Deep/Firearms/Ammo/9mm.md", b"deeper\n");
+        write(&vault, "Shop/List.md", b"Buy [[Gone/Folder/Ammo/9mm|9mm]] and [[Gone/Firearms/Ammo/9mm]] and [[Gone/Nothing]].\n");
+        let report = import(&vault, &dest, format);
+
+        let nb = child(&dest, "Vault", NodeKind::Notebook);
+        let list = child(&child(&nb, "Shop", NodeKind::Section), "List", NodeKind::Page);
+        let near = child(&child(&child(&nb, "Gear", NodeKind::SectionGroup), "Ammo", NodeKind::Section), "9mm", NodeKind::Page);
+        let deeper = child(
+            &child(
+                &child(&child(&child(&nb, "Old", NodeKind::SectionGroup), "Deep", NodeKind::SectionGroup), "Firearms", NodeKind::SectionGroup),
+                "Ammo",
+                NodeKind::Section,
+            ),
+            "9mm",
+            NodeKind::Page,
+        );
+        let links = links_of(&list);
+        assert_eq!(links.len(), 2, "{format:?}: {links:?}");
+        assert_eq!(resolve(&dest, &list, &links[0].1), Link::Node(near), "{format:?}: the nearest of equal matches");
+        assert_eq!(resolve(&dest, &list, &links[1].1), Link::Node(deeper), "{format:?}: the one sharing the most folders");
+        assert_eq!(report.unresolved_links, 1, "{format:?}");
+    }
+}
