@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Діаграми Mermaid</title>
+<meta name="notecraft:id" content="308918a174b205b24562">
+<meta name="notecraft:order" content="82">
+<meta name="notecraft:created" content="2026-10-18T00:00:00Z">
+<meta name="notecraft:updated" content="2026-10-18T00:00:00Z">
+</head>
+<body>
+<p>Напишіть діаграму як текст Mermaid у блоці коду. NoteCraft малює цей блок просто на сторінці в поточній темі; відкрийте джерело сторінки кнопкою <b>&lt; &gt;</b>, щоб редагувати текст.</p>
+<h2>Блок-схема</h2>
+<pre class="diagram">flowchart TD
+  Start[Написати нотатку] --&gt; Save{Збережено?}
+  Save --&gt;|так| Ready[Продовжувати]
+  Save --&gt;|ще ні| Wait[Коротка пауза]
+  Wait --&gt; Save</pre>
+<h2>Діаграма послідовності</h2>
+<pre class="diagram">sequenceDiagram
+  Writer-&gt;&gt;Page: Ввести рядок
+  Page-&gt;&gt;Files: Зберегти сторінку
+  Files--&gt;&gt;Page: Збережено
+  Page--&gt;&gt;Writer: Писати далі</pre>
+<h2>Карта думок</h2>
+<pre class="diagram">mindmap
+  root((Блокнот))
+    Сторінки
+      Слова
+      Рівняння
+    Малюнки
+      Фігури
+      Чорнило
+    Файли
+      Зображення
+      Вкладення</pre>
+<h2>Діаграма станів</h2>
+<pre class="diagram">stateDiagram-v2
+  [*] --&gt; Ready
+  Ready --&gt; Editing: введення
+  Editing --&gt; Saved: пауза
+  Saved --&gt; Editing: знову введення
+  Saved --&gt; [*]</pre>
+<h2>Кругова діаграма</h2>
+<pre class="diagram">pie title Сторінки в цій екскурсії
+  &quot;Письмо&quot; : 4
+  &quot;Малювання&quot; : 2
+  &quot;Файли&quot; : 2</pre>
+<p>Кожен блок це окрема діаграма. Текст лишається у файлі сторінки, тож його можна змінювати чи копіювати без графічного редактора.</p>
+<p>Далі: <a href="../charts-vega-d3/">Діаграми, Vega і D3</a>.</p>
+</body>
+</html>

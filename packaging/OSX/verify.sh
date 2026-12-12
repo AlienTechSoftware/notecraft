@@ -98,7 +98,7 @@ for format in html cmgfm; do
     name="${folder##*/}"
     if [[ "$name" =~ ^(1[0-9]|2[0-9])-[a-z]{2}$ ]]; then languages=$((languages + 1)); fi
   done
-  [[ "$languages" = 16 ]] || { echo "$format demo has $languages language folders, expected 16" >&2; exit 1; }
+  [[ "$languages" = 17 ]] || { echo "$format demo has $languages language folders, expected 17" >&2; exit 1; }
 done
 [[ -s "$MOUNT/Read Me First.txt" ]]
 for doc in licenses/LICENSE-MIT licenses/LICENSE-APACHE licenses/NOTICE ATTRIBUTION.md licenses/PDF-RENDERING-NOTICES.txt licenses/pt_BR.LICENSE.txt licenses/fonts/OFL-NotoSans.txt licenses/fonts/OFL-KaTeX.txt licenses/fonts/UFL-Ubuntu.txt; do

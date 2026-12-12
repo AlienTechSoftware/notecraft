@@ -54,7 +54,7 @@ struct Language {
     color: &'static str,
 }
 
-/// The sixteen languages of the demo, left-to-right ones first. The How to titles are
+/// The seventeen languages of the demo, left-to-right ones first. The How to titles are
 /// the plain word for a short guide in each language; a native reader may improve them.
 const LANGUAGES: &[Language] = &[
     Language { code: "en", name: "English", english: "English", how_to: "How to", rtl: false, number: 10, color: "purple" },
@@ -75,6 +75,7 @@ const LANGUAGES: &[Language] = &[
     Language { code: "he", name: "עברית", english: "Hebrew", how_to: "איך", rtl: true, number: 23, color: "green" },
     Language { code: "pl", name: "Polski", english: "Polish", how_to: "Poradniki", rtl: false, number: 24, color: "red" },
     Language { code: "pt", name: "Português (Brasil)", english: "Portuguese", how_to: "Como fazer", rtl: false, number: 25, color: "blue" },
+    Language { code: "uk", name: "Українська", english: "Ukrainian", how_to: "Як зробити", rtl: false, number: 26, color: "blue" },
 ];
 
 impl Language {

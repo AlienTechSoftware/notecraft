@@ -1,4 +1,4 @@
-//! The Welcome notebook ships one folder per interface language (`10-en` to `25-pt`) in both
+//! The Welcome notebook ships one folder per interface language (`10-en` to `26-uk`) in both
 //! editions. The release packaging checks that count in scripts that run without the repository
 //! (on a build machine, inside an APK check, in the installer), so each one states the number
 //! itself. This gate keeps every stated number equal to the folders in `docs/demo/DemoNotebook`,
@@ -20,6 +20,7 @@ const NUMBERS: std::ops::RangeInclusive<u8> = 10..=29;
 const SITES: &[(&str, &[&str])] = &[
     ("android/test.sh", &["len(languages) == {n},", "expected {n}:"]),
     (".github/web-build/bundle_demo.py", &["len(language_folders) != {n}:", "expected {n}\""]),
+    (".github/web-build/test_bundle_demo.py", &["len(languages), {n},"]),
     (".github/web-build/web.diff", &["languages.len() != {n} {", "expected {n}\""]),
     ("apps/notecraft-setup/src/lib.rs", &["Ok(10..={last})", "language_count != {n} {", "expected {n}\""]),
     ("packaging/linux/package.sh", &["\"$count\" -eq {n} ]", "expected {n}\""]),
