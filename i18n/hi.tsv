@@ -943,6 +943,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	छोटा
 @id	ui.small_squares	छोटे वर्ग
+@id	ui.small_dots	छोटे बिंदु
+@id	ui.medium_dots	मध्यम बिंदु
+@id	ui.large_dots	बड़े बिंदु
+@id	ui.triangle_dots	त्रिकोणीय बिंदु
+@id	ui.dot_grids	बिंदु ग्रिड
 @id	ui.source	स्रोत
 @id	ui.split	विभाजित करें
 @id	ui.spreadsheet	स्प्रेडशीट

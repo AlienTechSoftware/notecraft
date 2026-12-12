@@ -943,6 +943,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	작게
 @id	ui.small_squares	작은 사각형
+@id	ui.small_dots	작은 점
+@id	ui.medium_dots	중간 점
+@id	ui.large_dots	큰 점
+@id	ui.triangle_dots	삼각형 점
+@id	ui.dot_grids	점 격자
 @id	ui.source	소스
 @id	ui.split	분할
 @id	ui.spreadsheet	스프레드시트
