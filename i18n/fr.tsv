@@ -948,6 +948,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Petit
 @id	ui.small_squares	Petits carrés
+@id	ui.small_dots	Petits points
+@id	ui.medium_dots	Points moyens
+@id	ui.large_dots	Grands points
+@id	ui.triangle_dots	Points triangulaires
+@id	ui.dot_grids	Grilles de points
 @id	ui.source	Source
 @id	ui.split	Split
 @id	ui.spreadsheet	Tableur

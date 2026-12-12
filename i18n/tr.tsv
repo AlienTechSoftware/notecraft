@@ -796,6 +796,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Küçük
 @id	ui.small_squares	Küçük kareler
+@id	ui.small_dots	Küçük noktalar
+@id	ui.medium_dots	Orta noktalar
+@id	ui.large_dots	Büyük noktalar
+@id	ui.triangle_dots	Üçgen noktalar
+@id	ui.dot_grids	Nokta ızgaraları
 @id	ui.source	Kaynak
 @id	ui.split	Böl
 @id	ui.spreadsheet	Elektronik tablo

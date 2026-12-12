@@ -1411,7 +1411,7 @@ boxes (optional): x,y,width,blocks per container, separated by semicolons. The c
         id: "page.paper",
         label: "The paper a page is drawn on, the colour behind it and the colour of its lines",
         params: "path (required): the page
-paper (optional): none, narrow, college, standard, wide, grid-small, grid-medium, grid-large, grid-huge, craft-lines, craft-grid
+paper (optional): none, narrow, college, standard, wide, grid-small, grid-medium, grid-large, grid-huge, dots-small, dots-medium, dots-large, dots-triangle, craft-lines, craft-grid
 color (optional): purple, blue, teal, green, yellow, orange, red, magenta, gray, or none
 rules (optional): the colour of the rule and grid lines, one of the same colours, or none for the theme's own grey. Without paper or color, the page's own are reported, followed by the lines' colour when it has one",
         changes_tree: false,
