@@ -16,6 +16,7 @@ mod file_data;
 mod ink;
 pub mod joplin;
 pub mod notebook;
+pub mod obsidian;
 pub mod package;
 #[cfg(not(target_arch = "wasm32"))]
 mod tagged;

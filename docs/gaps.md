@@ -142,6 +142,13 @@ browser build has not been tried on a physical phone.
   pictures, attached files or ink is read by the reader that carries those, which does not keep
   its tags yet. Still missing: page dates and importing password-protected sections.
   Underline and equation structure have nowhere to go in the page formats.
+  `notecraft-cli import obsidian VAULT` imports an Obsidian vault into one notebook, with links
+  between pages, pictures and attached files (see [move your notes](how-to/move-your-notes.md)).
+  It is on the command line only, as `import joplin` is. Not carried yet: note properties (front
+  matter, including tags and aliases), links to a heading or block inside a page (they go to the
+  page), note embeds (they become links), canvases, and the vault's attachment folder setting
+  (files are found by name instead). It was tested on vaults built by the tests, not on a real
+  vault.
 - **Equations are KaTeX's TeX, not all of LaTeX.** No packages, no chemistry (`\ce`), no TikZ, and
   no visual formula editor. The engine (RaTeX) is young and has one main author; it is pinned to
   one version, and a smaller engine of our own is the fallback. Arabic, Hebrew and Chinese inside
