@@ -943,6 +943,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	چھوٹا
 @id	ui.small_squares	چھوٹے چوکڑے
+@id	ui.small_dots	چھوٹے نقطے
+@id	ui.medium_dots	درمیانے نقطے
+@id	ui.large_dots	بڑے نقطے
+@id	ui.triangle_dots	تکونی نقطے
+@id	ui.dot_grids	نقطہ جال
 @id	ui.source	سورس
 @id	ui.split	تقسیم
 @id	ui.spreadsheet	اسپریڈ شیٹ

@@ -632,6 +632,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	小
 @id	ui.small_squares	小方格
+@id	ui.small_dots	小圆点
+@id	ui.medium_dots	中圆点
+@id	ui.large_dots	大圆点
+@id	ui.triangle_dots	三角形圆点
+@id	ui.dot_grids	点阵
 @id	ui.source	来源
 @id	ui.split	拆分
 @id	ui.spreadsheet	电子表格

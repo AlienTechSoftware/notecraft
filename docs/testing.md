@@ -11,6 +11,14 @@ window. Run everything the way the gate does:
 cargo xtask ci
 ```
 
+The dependency policy in `deny.toml` is checked by CI's `deny` job, not by `cargo xtask ci`. Run it
+locally with the pinned tool:
+
+```bash
+cargo install cargo-deny --locked --version 0.20.2
+cargo deny --locked check advisories licenses bans sources
+```
+
 That runs, in order: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
 `cargo test --workspace`, the layer check, the asset attribution check, the documentation
 link check, the text style check, the check that every packaging check expects the Welcome
