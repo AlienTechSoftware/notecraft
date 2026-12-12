@@ -278,6 +278,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Átmásolja a fájlt, és minden nyomtatott oldalhoz beszúr egy képet.
 @id	ui.copy	Másolás
 @id	ui.copy_the_code	Kód másolása
+@id	ui.change_language	Nyelv: {language}, nyelv módosítása
+@id	ui.find_a_language	Nyelv keresése
+@id	ui.other_language	„{name}” használata
+@id	ui.line_numbers	Sorszámok
+@id	ui.wrap_long_lines	Hosszú sorok tördelése
 @id	ui.change_the_code_language	A kód nyelvének módosítása
 @id	ui.copy_full_path	Teljes elérési út másolása
 @id	ui.copy_link_to_page	Az oldal hivatkozásának másolása

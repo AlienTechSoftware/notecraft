@@ -278,6 +278,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopiuje plik i wstawia po jednym obrazie dla każdej wydrukowanej strony.
 @id	ui.copy	Kopiuj
 @id	ui.copy_the_code	Kopiuj kod
+@id	ui.change_language	Język: {language}, zmień język
+@id	ui.find_a_language	Znajdź język
+@id	ui.other_language	Użyj „{name}”
+@id	ui.line_numbers	Numery wierszy
+@id	ui.wrap_long_lines	Zawijaj długie wiersze
 @id	ui.change_the_code_language	Zmień język kodu
 @id	ui.copy_full_path	Kopiuj pełną ścieżkę
 @id	ui.copy_link_to_page	Kopiuj łącze do strony
