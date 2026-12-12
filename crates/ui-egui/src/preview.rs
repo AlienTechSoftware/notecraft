@@ -222,15 +222,59 @@ pub fn code_language_choices(typed: &str, plain_text: &str) -> Vec<(String, bool
     let matches = |(fence, name): &&(&str, &str)| fence.contains(typed.as_str()) || name.to_lowercase().contains(typed.as_str());
     out.extend(CODE_LANGUAGES.iter().filter(matches).map(|(fence, _)| (fence.to_string(), false)));
     let listed = CODE_LANGUAGES.iter().any(|(fence, name)| *fence == typed || name.to_lowercase() == typed);
-    if !typed.is_empty() && !listed && !typed.contains(char::is_whitespace) {
+    if !typed.is_empty() && !listed && fence_language_ok(&typed) {
         out.push((typed, true));
     }
     out
 }
 
+/// Whether a code fence can hold `name` as its language and read it back the same: no spaces,
+/// which end it, and no backticks, which would change the fence itself (CodeRabbit on #926).
+pub fn fence_language_ok(name: &str) -> bool {
+    !name.contains(|c: char| c == '`' || c.is_whitespace())
+}
+
 /// The name the picker shows for a fence language it lists, as "C++" for `cpp`.
 pub fn code_language_name(fence: &str) -> Option<&'static str> {
     CODE_LANGUAGES.iter().find(|(f, _)| f.eq_ignore_ascii_case(fence)).map(|(_, name)| *name)
+}
+
+/// Where the finished code blocks' code was drawn this pass: the part on screen (a long line
+/// scrolled sideways shows only some of it), where the code's first character is, and its
+/// layout. A click on a finished code block finds its character here (`drawn_code_char`).
+#[derive(Clone, Default)]
+struct DrawnCode {
+    pass: u64,
+    code: Vec<(egui::Rect, egui::Pos2, std::sync::Arc<egui::Galley>)>,
+}
+
+fn drawn_code_id() -> egui::Id {
+    egui::Id::new("drawn-code")
+}
+
+fn note_drawn_code(ui: &Ui, rect: egui::Rect, galley: std::sync::Arc<egui::Galley>) {
+    let pass = ui.ctx().cumulative_pass_nr();
+    let visible = rect.intersect(ui.clip_rect());
+    ui.data_mut(|d| {
+        let drawn = d.get_temp_mut_or_default::<DrawnCode>(drawn_code_id());
+        if drawn.pass != pass {
+            *drawn = DrawnCode { pass, code: Vec::new() };
+        }
+        drawn.code.push((visible, rect.min, galley));
+    });
+}
+
+/// The character of a finished code block drawn this pass or the last inside `block_rect` that
+/// `pos` is on, by the code as it was drawn: past its header and number column, and scrolled.
+/// A press beside the code (on the numbers, say) goes to the nearest character on that row.
+pub(crate) fn drawn_code_char(ctx: &egui::Context, block_rect: egui::Rect, pos: egui::Pos2) -> Option<usize> {
+    let drawn = ctx.data(|d| d.get_temp::<DrawnCode>(drawn_code_id()))?;
+    if drawn.pass + 1 < ctx.cumulative_pass_nr() {
+        return None;
+    }
+    let (visible, origin, galley) = drawn.code.iter().find(|(visible, _, _)| visible.is_positive() && block_rect.contains(visible.center()))?;
+    let at = pos.clamp(visible.min, visible.max);
+    Some(galley.cursor_from_pos(at - *origin).index.0)
 }
 
 /// Whether long lines in code blocks wrap on this device (#898): kept by the app and handed
@@ -243,15 +287,19 @@ pub fn code_wrap(ctx: &egui::Context) -> bool {
     ctx.data(|d| d.get_temp::<bool>(code_wrap_id())).unwrap_or(false)
 }
 
-/// A primary press landed in `rect` this frame.
+/// A primary press landed in `rect` this frame, where it can be seen and nothing lies over it:
+/// not a popup such as another block's language picker (CodeRabbit on #926).
 fn pressed_on(ui: &Ui, rect: egui::Rect) -> bool {
-    ui.input(|i| i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|at| rect.contains(at)))
+    let Some(at) = ui.input(|i| i.pointer.primary_clicked().then(|| i.pointer.interact_pos()).flatten()) else {
+        return false;
+    };
+    ui.is_enabled() && rect.contains(at) && ui.clip_rect().contains(at) && ui.ctx().layer_id_at(at) == Some(ui.layer_id())
 }
 
 /// A small on/off switch, named and reporting its state to screen readers.
 fn code_switch(ui: &mut Ui, on: bool, label: &str, t: &Tokens) -> bool {
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width().max(180.0), 24.0), egui::Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::CheckBox, true, on, label));
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::CheckBox, ui.is_enabled(), on, label));
     let painter = ui.painter();
     painter.text(rect.left_center(), egui::Align2::LEFT_CENTER, label, FontId::proportional(13.0), t.text);
     let track = egui::Rect::from_center_size(rect.right_center() - egui::vec2(18.0, 0.0), egui::vec2(32.0, 16.0));
@@ -282,6 +330,9 @@ pub fn code_header(
     t: &Tokens,
     zoom: f32,
     rtl: bool,
+    // Whether the page can be changed here; where it is only read, the picker offers only Wrap
+    // long lines, which is the device's (CodeRabbit on #926).
+    editable: bool,
 ) -> (Option<CodeEdit>, bool) {
     let copy_id = egui::Id::new(("code-copy", block));
     let picker_id = egui::Id::new(("code-language-picker", block));
@@ -350,13 +401,17 @@ pub fn code_header(
             }
         });
         if ui.data(|d| d.get_temp::<bool>(picker_id)).unwrap_or(false) {
-            edit = language_picker(ui, picker_id, &chip, language, numbered, t, rtl, chip_pressed);
+            edit = language_picker(ui, picker_id, &chip, language, numbered, t, rtl, chip_pressed, editable);
         }
     });
     // The row's divider, a hairline as faint as the card's edge.
     let width = ui.available_width();
     let (line, _) = ui.allocate_exact_size(egui::vec2(width, 5.0 * zoom), egui::Sense::hover());
     ui.painter().hline(line.x_range(), line.center().y, egui::Stroke::new(1.0, crate::theme::mix(t.code_bg, t.text, 0.10)));
+    // Where the page is only read, nothing but Wrap leaves here, whatever the picker did.
+    if !editable && !matches!(edit, Some(CodeEdit::Wrap(_))) {
+        edit = None;
+    }
     (edit, hit)
 }
 
@@ -372,6 +427,7 @@ fn language_picker(
     t: &Tokens,
     rtl: bool,
     just_toggled: bool,
+    editable: bool,
 ) -> Option<CodeEdit> {
     let mut edit = None;
     let mut close = false;
@@ -383,44 +439,49 @@ fn language_picker(
     let area = egui::Area::new(id.with("area")).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.set_width(width);
-            let find = crate::tl_id!("ui.find_a_language");
-            let box_resp = ui.add(egui::TextEdit::singleline(&mut filter).hint_text(find).desired_width(width));
-            box_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::TextInput, true, find));
-            if fresh {
-                box_resp.request_focus();
-                ui.data_mut(|d| d.insert_temp(id.with("fresh"), false));
-            }
-            let choices = code_language_choices(&filter, plain_text);
-            let entered = box_resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if entered && let Some((first, _)) = choices.first() {
-                edit = Some(CodeEdit::Language(first.clone()));
-            }
-            ui.add_space(4.0);
-            egui::ScrollArea::vertical().id_salt(id.with("list")).max_height(220.0).show(ui, |ui| {
-                ui.set_width(width);
-                for (choice, typed) in &choices {
-                    let shown = if choice.is_empty() {
-                        plain_text.to_string()
-                    } else if *typed {
-                        crate::i18n::format_message_id("ui.other_language", &[("name", choice)])
-                    } else {
-                        code_language_name(choice).map_or_else(|| choice.clone(), str::to_string)
-                    };
-                    let current = choice.eq_ignore_ascii_case(language);
-                    let resp = ui.selectable_label(current, &shown);
-                    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::ListBoxOption, true, current, &shown));
-                    if current && fresh {
-                        resp.scroll_to_me(Some(egui::Align::Center));
+            // Under its rows, so a press on a greyed-out one stops here and does not fall through
+            // to the page beneath.
+            let _ = ui.interact(ui.max_rect().expand(8.0), id.with("under"), egui::Sense::click());
+            ui.add_enabled_ui(editable, |ui| {
+                let find = crate::tl_id!("ui.find_a_language");
+                let box_resp = ui.add(egui::TextEdit::singleline(&mut filter).hint_text(find).desired_width(width));
+                box_resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::TextInput, editable, find));
+                if fresh && editable {
+                    box_resp.request_focus();
+                    ui.data_mut(|d| d.insert_temp(id.with("fresh"), false));
+                }
+                let choices = code_language_choices(&filter, plain_text);
+                let entered = box_resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if entered && let Some((first, _)) = choices.first() {
+                    edit = Some(CodeEdit::Language(first.clone()));
+                }
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical().id_salt(id.with("list")).max_height(220.0).show(ui, |ui| {
+                    ui.set_width(width);
+                    for (choice, typed) in &choices {
+                        let shown = if choice.is_empty() {
+                            plain_text.to_string()
+                        } else if *typed {
+                            crate::i18n::format_message_id("ui.other_language", &[("name", choice)])
+                        } else {
+                            code_language_name(choice).map_or_else(|| choice.clone(), str::to_string)
+                        };
+                        let current = choice.eq_ignore_ascii_case(language);
+                        let resp = ui.selectable_label(current, &shown);
+                        resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::ListBoxOption, editable, current, &shown));
+                        if current && fresh {
+                            resp.scroll_to_me(Some(egui::Align::Center));
+                        }
+                        if resp.clicked() {
+                            edit = Some(CodeEdit::Language(choice.clone()));
+                        }
                     }
-                    if resp.clicked() {
-                        edit = Some(CodeEdit::Language(choice.clone()));
-                    }
+                });
+                ui.separator();
+                if code_switch(ui, numbered, crate::tl_id!("ui.line_numbers"), t) {
+                    edit = Some(CodeEdit::Numbered(!numbered));
                 }
             });
-            ui.separator();
-            if code_switch(ui, numbered, crate::tl_id!("ui.line_numbers"), t) {
-                edit = Some(CodeEdit::Numbered(!numbered));
-            }
             let wrap = code_wrap(ui.ctx());
             if code_switch(ui, wrap, crate::tl_id!("ui.wrap_long_lines"), t) {
                 edit = Some(CodeEdit::Wrap(!wrap));
@@ -1404,6 +1465,11 @@ pub fn show_zoomed(
         let display_stamp = crate::pageedit::is_page_stamp(blocks, i).then(|| crate::date_formats::display_block(ui.ctx(), block)).flatten();
         let shown = display_stamp.as_ref().unwrap_or(block);
         let out = show_block_zoomed(ui, shown, i, page_dir, tokens, false, page, justified.mark_of(i), None, ui.id().with(("block", i)), zoom);
+        // Wrap long lines is the device's, so it is kept even where the page is only read.
+        if let Some(CodeEdit::Wrap(on)) = out.code_edit {
+            ui.data_mut(|d| d.insert_temp(code_wrap_id(), on));
+            ui.ctx().request_repaint();
+        }
         let resp = out.response;
         if resp.clicked()
             && let Some(p) = resp.interact_pointer_pos()
@@ -1603,7 +1669,7 @@ fn draw_block(
                 egui::Frame::new().fill(tokens.editor).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     // The code block's header row, above the diagram: Copy gives its source (#898).
-                    (code_edit, header_hit) = code_header(ui, i, "mermaid", false, text, tokens, zoom, page.is_some_and(Dir::is_rtl));
+                    (code_edit, header_hit) = code_header(ui, i, "mermaid", false, text, tokens, zoom, page.is_some_and(Dir::is_rtl), live);
                     if let crate::diagramview::Shown::Failed(_) = crate::diagramview::show_zoomed(ui, text, tokens, zoom) {
                         ui.label(RichText::new(text).monospace().size(14.5 * zoom));
                     }
@@ -1618,7 +1684,7 @@ fn draw_block(
                 crate::codeview::code_card(tokens).show(ui, |ui| {
                     ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                         ui.set_width(ui.available_width());
-                        (code_edit, header_hit) = code_header(ui, i, language, numbered, text, tokens, zoom, page.is_some_and(Dir::is_rtl));
+                        (code_edit, header_hit) = code_header(ui, i, language, numbered, text, tokens, zoom, page.is_some_and(Dir::is_rtl), live);
                         let size = 14.5 * zoom;
                         let wrap = code_wrap(ui.ctx());
                         let shown = if numbered { text.trim_end_matches('\n') } else { text.as_str() };
@@ -1629,7 +1695,10 @@ fn draw_block(
                             if numbered {
                                 code_numbers(ui, &galley, tokens, size);
                             }
-                            code_body(ui, i, wrap, tokens, |ui| ui.label(galley.clone()));
+                            code_body(ui, i, wrap, tokens, |ui| {
+                                let shown = ui.label(galley.clone());
+                                note_drawn_code(ui, shown.rect, galley.clone());
+                            });
                         });
                     })
                 });
@@ -2649,6 +2718,11 @@ mod code_picker_tests {
         // The names shown match too, and pick the fence's name.
         assert_eq!(code_language_choices("c++", "Plain text"), [("cpp".to_string(), false)]);
         assert_eq!(code_language_choices("shell", "Plain text"), [("bash".to_string(), false)]);
+        // A name the fence cannot hold is not offered (CodeRabbit on #926).
+        assert!(code_language_choices("`x", "Plain text").is_empty());
+        assert!(code_language_choices("x`", "Plain text").is_empty());
+        assert!(super::fence_language_ok("c++") && super::fence_language_ok("objective-c"));
+        assert!(!super::fence_language_ok("a`b") && !super::fence_language_ok("a b"));
     }
 }
 

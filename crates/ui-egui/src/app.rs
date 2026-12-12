@@ -16134,9 +16134,11 @@ impl NoteCraftApp {
         // there, and it is kept from here (#898).
         let code_wrap = crate::preview::code_wrap(ui.ctx());
         if ui.data(|d| d.get_temp::<bool>(crate::preview::code_wrap_id())).is_some() && code_wrap != self.code_wrap {
-            self.code_wrap = code_wrap;
-            if let Err(error) = self.session.settings.set(CODE_WRAP_KEY, if code_wrap { "true" } else { "false" }) {
-                log::warn!("could not keep the code wrap setting: {error}");
+            // Kept only once it is saved, as the other preferences are; if it cannot be, the
+            // window says so and the switch goes back, so it never shows what a restart loses.
+            match self.session.settings.set(CODE_WRAP_KEY, if code_wrap { "true" } else { "false" }) {
+                Ok(()) => self.code_wrap = code_wrap,
+                Err(error) => self.complain(&error.to_string()),
             }
         }
         ui.data_mut(|d| d.insert_temp(crate::preview::code_wrap_id(), self.code_wrap));
@@ -17549,6 +17551,10 @@ impl NoteCraftApp {
                             self.ui_scale = 100;
                             self.ui_scale_pending = true;
                             self.page_prefs = backstage::PagePrefs::default();
+                            // The code blocks read it from the frame's data, which would otherwise
+                            // hand the old value back as a change next frame.
+                            self.code_wrap = false;
+                            ctx.data_mut(|d| d.insert_temp(crate::preview::code_wrap_id(), false));
                             self.date_formats = Default::default();
                             crate::date_formats::set_display(ctx, &self.date_formats);
                             crate::date_formats::discard_draft(ctx);
@@ -23762,6 +23768,26 @@ mod structural_undo_tests {
         assert_eq!(h.state().date_formats, Default::default());
         assert_eq!(crate::date_formats::current(&h.ctx), Default::default());
         assert!(h.ctx.data(|data| data.get_temp::<notecraft_model::time::StampFormats>(draft)).is_none());
+    }
+
+    /// CodeRabbit on #926: Reset Preferences stops long lines in code blocks wrapping too, at
+    /// once and for good.
+    #[test]
+    fn resetting_preferences_stops_code_wrapping_at_once() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, mut h) = page_with_table(false, "reset-code-wrap");
+        // As a block's picker turns Wrap long lines on.
+        h.ctx.data_mut(|data| data.insert_temp(crate::preview::code_wrap_id(), true));
+        settle(&mut h);
+        assert!(h.state().code_wrap, "the switch is kept");
+        assert_eq!(h.state().session.settings.get(CODE_WRAP_KEY).as_deref(), Some("true"));
+        h.state_mut().dialog = Some(Dialog::ResetPreferences);
+        settle(&mut h);
+        h.get_by_label("Reset preferences").click();
+        settle(&mut h);
+        assert!(!h.state().code_wrap, "the window's own setting is reset");
+        assert!(!crate::preview::code_wrap(&h.ctx), "and the code blocks stop wrapping now");
+        assert_ne!(h.state().session.settings.get(CODE_WRAP_KEY).as_deref(), Some("true"));
     }
 
     #[test]

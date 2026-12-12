@@ -2121,6 +2121,59 @@ pub fn code_indent_unit(lang: &str) -> usize {
     }
 }
 
+/// The keys a code block keeps for itself (#898), taken from this frame's events in the order
+/// they came, with the words typed between them, so "b", Enter, Enter, "c" in one frame makes
+/// two lines in that order (CodeRabbit on #926). Tab and Shift+Tab indent (`code_tab_by`), Enter
+/// keeps the indent (`code_newline`), and Ctrl+Enter asks to leave the block. From the first
+/// other key, paste or composition on, the events are left to the text field as they are.
+/// Returns the text, the selection as (other end, caret), and whether to leave.
+fn code_keys(input: &mut egui::InputState, text: &str, sel: (usize, usize), lang: &str) -> (String, (usize, usize), bool) {
+    use egui::{Event, Key};
+    let ours = |e: &Event| matches!(e, Event::Key { key: Key::Tab | Key::Enter, pressed: true, .. });
+    if !input.events.iter().any(ours) {
+        return (text.to_string(), sel, false);
+    }
+    let (mut text, mut sel, mut leave, mut ours_still) = (text.to_string(), sel, false, true);
+    let mut rest = Vec::new();
+    for event in std::mem::take(&mut input.events) {
+        if !ours_still {
+            rest.push(event);
+            continue;
+        }
+        match &event {
+            Event::Text(words) => {
+                let chars: Vec<char> = text.chars().collect();
+                let (lo, hi) = (sel.0.min(sel.1).min(chars.len()), sel.0.max(sel.1).min(chars.len()));
+                text = chars[..lo].iter().chain(words.chars().collect::<Vec<_>>().iter()).chain(&chars[hi..]).collect();
+                let at = lo + words.chars().count();
+                sel = (at, at);
+            }
+            Event::Key { key: Key::Tab, pressed: true, modifiers, .. } if !modifiers.command && !modifiers.alt => {
+                let (t, (caret, other)) = code_tab_by(&text, sel.1, sel.0, modifiers.shift, code_indent_unit(lang));
+                (text, sel) = (t, (other, caret));
+            }
+            Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if modifiers.command && !modifiers.alt && !modifiers.shift => {
+                // Leaving: what comes after goes to the line below, not here.
+                leave = true;
+                ours_still = false;
+            }
+            Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if modifiers.is_none() => {
+                let (t, at) = code_newline(&text, sel, lang);
+                (text, sel) = (t, (at, at));
+            }
+            // The letting go of a key kept here.
+            Event::Key { key: Key::Tab | Key::Enter, pressed: false, .. } => {}
+            Event::Key { pressed: true, .. } | Event::Paste(_) | Event::Cut | Event::Copy | Event::Ime(_) => {
+                ours_still = false;
+                rest.push(event);
+            }
+            _ => rest.push(event),
+        }
+    }
+    input.events = rest;
+    (text, sel, leave)
+}
+
 /// Enter in a code block (#898): what is selected goes, and the new line starts with the indent
 /// of the line the caret was on, one step deeper after an opening bracket (or a key that opens
 /// a map in YAML). Returns the text and where the caret goes, in characters.
@@ -3035,7 +3088,7 @@ pub fn show_blocks(
                 egui::Frame::new().fill(t.editor).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     let rtl = page.is_some_and(notecraft_model::Dir::is_rtl);
-                    if let (Some(edit), _) = crate::preview::code_header(ui, i, "mermaid", false, &c.text, t, zoom, rtl) {
+                    if let (Some(edit), _) = crate::preview::code_header(ui, i, "mermaid", false, &c.text, t, zoom, rtl, true) {
                         code_edit = Some(edit);
                     }
                     crate::diagramview::show_zoomed(ui, &c.text, t, zoom);
@@ -3073,32 +3126,17 @@ pub fn show_blocks(
                     if let Block::Code { lang, .. } = &block
                         && ui.memory(|m| m.has_focus(id))
                     {
-                        let (tab, outdent, enter, out_below) = ui.input_mut(|input| {
-                            let outdent = input.consume_key(egui::Modifiers::SHIFT, Key::Tab);
-                            let tab = outdent || input.consume_key(egui::Modifiers::NONE, Key::Tab);
-                            let out_below = input.consume_key(egui::Modifiers::COMMAND, Key::Enter);
-                            let enter = !out_below && input.consume_key(egui::Modifiers::NONE, Key::Enter);
-                            (tab, outdent, enter, out_below)
-                        });
                         let mut state = egui::TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
                         let sel = state.cursor.char_range().map_or(c.selection, |r| (r.secondary.index.0, r.primary.index.0));
-                        let edited = if tab {
-                            let (text, (primary, secondary)) = code_tab_by(&c.text, sel.1, sel.0, outdent, code_indent_unit(lang));
-                            Some((text, egui::text::CCursorRange::two(egui::text::CCursor::new(secondary), egui::text::CCursor::new(primary))))
-                        } else if enter {
-                            let (text, at) = code_newline(&c.text, sel, lang);
-                            Some((text, egui::text::CCursorRange::one(egui::text::CCursor::new(at))))
-                        } else {
-                            None
-                        };
-                        if let Some((text, range)) = edited
-                            && text != c.text
-                        {
+                        let (text, moved, out_below) = ui.input_mut(|input| code_keys(input, &c.text, sel, lang));
+                        if text != c.text || moved != sel {
+                            let sel = moved;
+                            let range = egui::text::CCursorRange::two(egui::text::CCursor::new(sel.0), egui::text::CCursor::new(sel.1));
+                            code_keyed |= text != c.text;
                             c.text = text;
-                            c.selection = (range.secondary.index.0, range.primary.index.0);
+                            c.selection = sel;
                             state.cursor.set_char_range(Some(range));
                             state.store(ui.ctx(), id);
-                            code_keyed = true;
                         }
                         if out_below {
                             action = Some(Action::LineAfter(i));
@@ -3126,7 +3164,7 @@ pub fn show_blocks(
                                 ui.set_width(ui.available_width());
                                 if let Some(language) = language.as_ref().filter(|_| !diagram) {
                                     let rtl = page.is_some_and(notecraft_model::Dir::is_rtl);
-                                    if let (Some(edit), _) = crate::preview::code_header(ui, i, language, numbered, &c.text, t, zoom, rtl) {
+                                    if let (Some(edit), _) = crate::preview::code_header(ui, i, language, numbered, &c.text, t, zoom, rtl, true) {
                                         code_edit = Some(edit);
                                     }
                                 }
@@ -4711,7 +4749,9 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
             if let Some(Block::Code { lang, .. }) = blocks.get_mut(at) {
                 let (numbered, language) = code_lang(lang);
                 let new = match edit {
-                    crate::preview::CodeEdit::Language(new) => Some((numbered, new)),
+                    // A name the fence cannot hold is not stored, whoever asks (see the picker).
+                    crate::preview::CodeEdit::Language(new) if crate::preview::fence_language_ok(&new) => Some((numbered, new)),
+                    crate::preview::CodeEdit::Language(_) => None,
                     crate::preview::CodeEdit::Numbered(on) => Some((on, language.to_string())),
                     // Kept by the window, from the frame's data (see `code_edit_action`).
                     crate::preview::CodeEdit::Wrap(_) => None,
@@ -5008,6 +5048,12 @@ pub(crate) fn char_under(
     zoom: f32,
 ) -> usize {
     if let Some(at) = char_under_drawn(ui, block, resp, pos, t, page, zoom) {
+        return at;
+    }
+    // Code is found in the code as it was drawn, past its header and numbers, and scrolled.
+    if matches!(block, Block::Code { .. })
+        && let Some(at) = crate::preview::drawn_code_char(ui.ctx(), resp.rect, pos)
+    {
         return at;
     }
     let z = zoom.max(0.01);

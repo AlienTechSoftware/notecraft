@@ -14310,6 +14310,28 @@ fn long_code_line() -> String {
     format!("{{{}}}", fields.join(", "))
 }
 
+/// Whether `after` is `before` exactly, but for the caret, within a few points of pixel column
+/// `caret_x`, and the outline of the block being written in (docs/testing.md: a one-pixel
+/// difference fails). The outline (`frame_block`) is a column changed from top to bottom of the
+/// strip, outside the card. Any other pixel changed, by however little, is an error.
+fn only_the_caret_changed(before: &image::RgbaImage, after: &image::RgbaImage, caret_x: f32, scale: f32) -> Result<(), String> {
+    if before.dimensions() != after.dimensions() {
+        return Err(format!("the strip changed size: {:?} then {:?}", before.dimensions(), after.dimensions()));
+    }
+    let mut per_column = std::collections::BTreeMap::<u32, u32>::new();
+    for (x, y, p) in before.enumerate_pixels() {
+        if p != after.get_pixel(x, y) {
+            *per_column.entry(x).or_default() += 1;
+        }
+    }
+    let off_caret: Vec<u32> =
+        per_column.into_iter().filter(|(x, n)| *n + 2 < before.height() && (*x as f32 - caret_x).abs() > 3.0 * scale).map(|(x, _)| x).collect();
+    match (off_caret.first(), off_caret.last()) {
+        (Some(lo), Some(hi)) => Err(format!("only the caret at x {caret_x} changes, but {} columns across x {lo}..{hi} did", off_caret.len())),
+        _ => Ok(()),
+    }
+}
+
 /// Draws the code block ```{lang} with `code`, then the same with the caret at its start, and
 /// checks that only the caret changed. With `wrap`, long lines are first set to wrap from the
 /// block's picker.
@@ -14382,25 +14404,19 @@ fn code_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, lang: 
         theme.label()
     );
     let after = crop(&mut h);
-    assert_eq!(before.dimensions(), after.dimensions());
-    let mut per_column = std::collections::BTreeMap::<u32, u32>::new();
-    for (x, y, p) in before.enumerate_pixels() {
-        let q = after.get_pixel(x, y);
-        if (0..3).any(|i| (i32::from(p[i]) - i32::from(q[i])).abs() > 24) {
-            *per_column.entry(x).or_default() += 1;
-        }
-    }
-    // The thin outline every block being written in gets (`frame_block`) is a column changed from
-    // top to bottom of the strip, outside the card. The caret is shorter: it is one line high.
-    let changed: Vec<u32> = per_column.into_iter().filter(|(_, n)| *n + 2 < before.height()).map(|(x, _)| x).collect();
-    let (lo, hi) = (changed.iter().min().copied().unwrap_or(0), changed.iter().max().copied().unwrap_or(0));
     let scale = h.ctx.pixels_per_point();
-    assert!(
-        changed.is_empty() || (hi - lo) as f32 <= 4.0 * scale,
-        "{} {dir:?}: only the caret changes, but {} columns across x {lo}..{hi} did",
-        theme.label(),
-        changed.len()
-    );
+    // The caret is at the code's first character: where its words start.
+    let caret_x = (words.left() - strip.left()) * scale;
+    if let Err(why) = only_the_caret_changed(&before, &after, caret_x, scale) {
+        panic!("{} {dir:?}: {why}", theme.label());
+    }
+    // The negative control: one pixel changed well away from the caret, at the code's start, is
+    // caught.
+    let mut wrong = after.clone();
+    let (x, y) = (wrong.width() * 3 / 4, wrong.height() / 2);
+    let p = *wrong.get_pixel(x, y);
+    wrong.put_pixel(x, y, image::Rgba([p[0] ^ 1, p[1], p[2], p[3]]));
+    assert!(only_the_caret_changed(&before, &wrong, caret_x, scale).is_err(), "{}: one pixel off the caret fails", theme.label());
     // Along the middle of the code line: the first pixel of the card, then the first of the code.
     let t = theme.tokens();
     let y = ((words.center().y - strip.top()) * scale).round() as u32;
@@ -14457,6 +14473,19 @@ fn undo_takes_back_an_indent_in_one_step() {
     ask(&mut h, "ui.key", json!({"key": "Z", "ctrl": true})).expect("undo");
     settle(&mut h);
     assert!(body(&h).contains("```rust\nfn main() {\nlet x = 1;\n}\n```"), "one undo takes the whole indent back: {}", body(&h));
+}
+
+/// CodeRabbit on #926: words and Enter that arrive in one frame go in in the order typed, and
+/// each Enter is a line of its own, as a fast typist or a paste of keys would have them.
+#[test]
+fn words_and_enters_in_one_frame_go_in_in_order() {
+    let (_t, mut h, code) = caret_in_code("ui-code-enter-order", "rust", "    a", 5);
+    let key =
+        |pressed: bool| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+    let events = &mut h.input_mut().events;
+    events.extend([egui::Event::Text("b".into()), key(true), key(false), key(true), key(false), egui::Event::Text("c".into())]);
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64), "    ab\n    \n    c".to_string()));
 }
 
 /// Issue #898: Enter in code keeps the line's indent, one step deeper after an opening bracket.
@@ -14569,18 +14598,78 @@ fn page_with_code(label: &str, fence: &str, code: &str, dir: Option<notecraft_mo
     (t, h, file)
 }
 
+/// Clicks a quarter into character `col` of line `line` of the finished code block whose code
+/// reads `code`, and returns where the caret went in it.
+fn click_code_char(h: &mut Harness<'_, NoteCraftApp>, code: &str, line: usize, col: usize) -> (Option<u64>, Option<u64>) {
+    let rect = h.get_by_label(code).rect();
+    let lines: Vec<&str> = code.split('\n').collect();
+    let widest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(1) as f32;
+    let (w, lh) = (rect.width() / widest, rect.height() / lines.len() as f32);
+    let at = egui::pos2(rect.left() + (col as f32 + 0.25) * w, rect.top() + (line as f32 + 0.5) * lh);
+    ask(h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click a character");
+    settle(h);
+    let v = ask(h, "ui.inspect", json!({})).expect("inspect");
+    (v.pointer("/page/caret/block").and_then(Value::as_u64), v.pointer("/page/caret/at").and_then(Value::as_u64))
+}
+
+/// CodeRabbit on #926: a click on a finished code block put the caret by the block's outer
+/// rectangle, missing the header row and the number column. It lands on the character clicked.
+#[test]
+fn a_click_in_numbered_code_puts_the_caret_on_the_character_clicked() {
+    let code = "aaaa\nbbbbbbbb\ncccc";
+    let (_t, mut h, _file) = page_with_code("ui-code-click", "123|rust", code, None);
+    // The block is last on the sample page, under the status bar; bring it up.
+    h.input_mut().events.push(egui::Event::PointerMoved(egui::pos2(800.0, 700.0)));
+    h.input_mut().events.push(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -600.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    });
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+    assert_eq!(click_code_char(&mut h, code, 1, 5), (Some(blocks - 1), Some("aaaa\nbbbbb".chars().count() as u64)));
+}
+
+/// The same in a long line scrolled sideways: the caret goes to the character under the pointer,
+/// not the one that was there before the scroll.
+#[test]
+fn a_click_in_scrolled_code_puts_the_caret_on_the_character_clicked() {
+    let code: String = (0..300).map(|n| char::from(b'a' + (n % 26) as u8)).collect();
+    let (_t, mut h, _file) = page_with_code("ui-code-click-scrolled", "rust", &code, None);
+    let before = h.get_by_label(code.as_str()).rect();
+    let over = egui::pos2(before.left() + 300.0, before.center().y);
+    h.input_mut().events.push(egui::Event::PointerMoved(over));
+    h.input_mut().events.push(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(-400.0, 0.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    });
+    settle(&mut h);
+    let after = h.get_by_label(code.as_str()).rect();
+    assert!(after.left() < before.left() - 100.0, "the line scrolled: {before:?} then {after:?}");
+    let col = ((over.x - after.left()) / (after.width() / 300.0)) as usize;
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+    assert_eq!(click_code_char(&mut h, &code, 0, col), (Some(blocks - 1), Some(col as u64)));
+}
+
 /// Waits for the page file to say `needle`, and fails with what it says if it never does.
+/// Waits by the clock, as `settle_saved` does, not by counting sleeps.
 fn saved_with(h: &mut Harness<'_, NoteCraftApp>, file: &std::path::Path, needle: &str) {
-    let mut now = String::new();
-    for _ in 0..80 {
+    const LIMIT: Duration = Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + LIMIT;
+    loop {
         pump(h);
-        now = std::fs::read_to_string(file).unwrap_or_default();
+        let now = std::fs::read_to_string(file).unwrap_or_default();
         if now.contains(needle) {
             return;
         }
-        std::thread::sleep(std::time::Duration::from_millis(100));
+        assert!(std::time::Instant::now() < deadline, "the page never said {needle:?} in {LIMIT:?}:\n{now}");
+        std::thread::sleep(Duration::from_millis(50));
     }
-    panic!("the page never said {needle:?}:\n{now}");
 }
 
 /// Issue #898: the language chip opens a picker; choosing a language rewrites the fence's
@@ -14609,7 +14698,7 @@ fn the_language_filter_takes_the_first_match_or_any_name() {
     settle(&mut h);
     ask(&mut h, "ui.text", json!({"text": "ya"})).expect("type");
     settle(&mut h);
-    assert_eq!(h.query_all_by_label("toml").count(), 0, "what doesn't match is hidden");
+    assert_eq!(h.query_all_by_label("TOML").count(), 0, "what doesn't match is hidden");
     ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
     settle(&mut h);
     saved_with(&mut h, &file, "```yaml\n{}\n```");
@@ -14621,6 +14710,90 @@ fn the_language_filter_takes_the_first_match_or_any_name() {
     ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
     settle(&mut h);
     saved_with(&mut h, &file, "```zig\n{}\n```");
+}
+
+/// CodeRabbit on #926: a click in one block's open picker, over the next block's chip, chose in
+/// the picker and opened the chip's picker too. Only the picker on top takes it.
+#[test]
+fn a_click_in_an_open_picker_does_not_reach_the_chip_under_it() {
+    // Two blocks, one under the other.
+    let (_t, mut h, file) = page_with_code("ui-code-picker-over", "json", "{}\n```\n\n```toml\na = 1", None);
+    h.input_mut().events.push(egui::Event::PointerMoved(egui::pos2(800.0, 700.0)));
+    h.input_mut().events.push(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -600.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: egui::Modifiers::NONE,
+    });
+    settle(&mut h);
+    let under = h.get_by_label("Language: toml, change language").rect();
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    let row = notecraft_ui_egui::preview::CODE_LANGUAGES
+        .iter()
+        .filter_map(|(_, shown)| h.query_by_label(shown).map(|n| (n.rect(), shown.to_string())))
+        .find(|(rect, _)| rect.intersects(under));
+    let (rect, name) = row.expect("a row of the picker lies over the next block's chip");
+    let at = rect.intersect(under).center();
+    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click the row");
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Find a language").count(), 0, "no picker is open after choosing {name}");
+    let fence = notecraft_ui_egui::preview::CODE_LANGUAGES.iter().find(|(_, shown)| *shown == name).map_or("", |(fence, _)| fence);
+    saved_with(&mut h, &file, &format!("```{fence}\n{{}}\n```\n\n```toml\na = 1"));
+}
+
+/// CodeRabbit on #926: on a page that is only read (a locked page, say), the picker offered the
+/// language and line numbers, and what was chosen went nowhere. They are greyed out there, and
+/// Wrap long lines, which is the device's and not the page's, still works.
+#[test]
+fn a_locked_page_s_code_picker_only_wraps() {
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, app, s) = sample_app("ui-code-locked");
+    let file = s.md_page.join("index.md");
+    let md = std::fs::read_to_string(&file).expect("page");
+    std::fs::write(&file, format!("{md}\n```json\n{{}}\n```\n")).expect("write");
+    notecraft_store::page::set_read_only(&s.md_page, true).expect("lock page");
+    let mut app = app;
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    // The list opens at the block's language; its neighbour is in view.
+    assert!(h.get_by_label("Java").accesskit_node().is_disabled(), "the language cannot be changed here");
+    assert!(h.get_by_label("Line numbers").accesskit_node().is_disabled(), "nor the numbers");
+    assert!(!h.get_by_label("Wrap long lines").accesskit_node().is_disabled(), "wrapping is the device's");
+    h.get_by_label("Java").click();
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Find a language").count(), 1, "a press on a greyed-out row stays in the picker");
+    h.get_by_label("Line numbers").click();
+    settle(&mut h);
+    h.get_by_label("Wrap long lines").click();
+    settle(&mut h);
+    let wrap = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/codeWrap").and_then(Value::as_bool);
+    assert_eq!(wrap, Some(true), "Wrap long lines took");
+    let now = std::fs::read_to_string(&file).unwrap_or_default();
+    assert!(now.contains("```json\n{}\n```"), "the page is as it was:\n{now}");
+}
+
+/// CodeRabbit on #926: a name with a backtick in it would break the fence, so the block would
+/// run on over the rest of the page when it is read again. The picker does not offer one, and
+/// Enter on it changes nothing.
+#[test]
+fn the_language_filter_does_not_take_a_name_that_breaks_the_fence() {
+    let (_t, mut h, file) = page_with_code("ui-code-filter-tick", "json", "{}", None);
+    h.get_by_label("Language: json, change language").click();
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "`x"})).expect("type");
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label_contains("Use \u{201c}").count(), 0, "a name with a backtick is not offered");
+    ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("close");
+    settle_saved(&mut h);
+    let now = std::fs::read_to_string(&file).unwrap_or_default();
+    assert!(now.contains("```json\n{}\n```"), "the language stays json:\n{now}");
 }
 
 /// Issue #898: a block with no language shows a Plain text chip, so there is always one to
