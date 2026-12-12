@@ -80,6 +80,8 @@
 @id	ui.backups	სარეზერვო ასლები
 @id	ui.backups_back_to_info	ინფორმაციაზე დაბრუნება
 @id	ui.backups_explainer	სარეზერვო ასლი მთელი ბლოკნოტის ასლია: მისი გვერდები ორივე ფორმატში, მათი ფაილები, მელანი და შენახული ვერსიები. სარეზერვო ასლები თქვენ მიერ არჩეულ საქაღალდეში ინახება, და როცა მათი რაოდენობა დასაშვებს გადააჭარბებს, უძველესები იშლება. აღდგენა ასლს თქვენი შენიშვნების გვერდით ქმნის. ის მათ არასოდეს გადააწერს.
+@id	ui.backup_settings	სარეზერვო ასლის პარამეტრები
+@id	ui.backups_in_this_folder	სარეზერვო ასლები ამ საქაღალდეში
 @id	ui.backups_info_explainer	შეინახეთ ბლოკნოტების თარიღიანი ასლები თქვენ მიერ არჩეულ საქაღალდეში და აღადგინეთ მათგან გვერდები ან სექციები.
 @id	ui.backups_not_in_the_browser	სარეზერვო ასლებს დესკტოპის აპლიკაცია ქმნის. ბრაუზერში შენიშვნები ექსპორტირებით შეინახეთ.
 @id	ui.block_emoji_clear_search	გასუფთავება
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	დაათვალიერეთ ბლოკნოტები აქ: {folder}, ან აირჩიეთ სხვა საქაღალდე.
 @id	ui.brush_pen	ფუნჯ-კალამი
 @id	ui.built_with	გამოყენებული ტექნოლოგიები
+@id	ui.code_and_licence	კოდი და ლიცენზია
 @id	ui.bullets	ბურთულები
 @id	ui.cancel	გაუქმება
 @id	ui.cancel_import	იმპორტის გაუქმება
@@ -439,6 +442,9 @@
 @id	ui.import_file	ფაილის იმპორტირება
 @id	ui.import_from_the_cloud	ღრუბლიდან იმპორტირება
 @id	ui.import_notebook_folder	ბლოკნოტის საქაღალდის იმპორტირება
+@id	ui.import_title	იმპორტი
+@id	ui.import_notebook_folder_ellipsis	ბლოკნოტის საქაღალდის იმპორტირება…
+@id	ui.import_file_ellipsis	ფაილის იმპორტირება…
 @id	ui.important	მნიშვნელოვანი
 @id	ui.importing	იმპორტირება…
 @id	ui.importing_onenote	OneNote-იდან იმპორტირება
@@ -487,6 +493,11 @@
 @id	ui.leave_it	დატოვება ისე
 @id	ui.left_to_right	მარცხნიდან მარჯვნივ
 @id	ui.level	დონე:
+@id	ui.diagnostics_level_none	არცერთი
+@id	ui.diagnostics_level_usage	გამოყენება
+@id	ui.diagnostics_level_warning	გაფრთხილება
+@id	ui.diagnostics_level_error	შეცდომა
+@id	ui.diagnostics_level_debug	გამართვა
 @id	ui.licence	ლიცენზია
 @id	ui.light	ღია
 @id	ui.light_or_dark_and_the_accent_colour	ღია ან ბნელი რეჟიმი და აქცენტის ფერი
@@ -865,6 +876,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	მთელი გვერდი იკითხება მარჯვნიდან მარცხნივ (არაბული, ივრითი)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	ფანჯარა, დახატული GPU-ზე. ხატულები კოდით იხატება. ლოგო ერთადერთი სურათია.
 @id	ui.theme	თემა
+@id	ui.theme_same_as_the_system	სისტემის მსგავსად
+@id	ui.accent_colour	აქცენტის ფერი
 @id	ui.theme_theme	თემა {theme}
 @id	ui.theme_theme_2	თემა: {theme}
 @id	ui.theme_theme_click_to_change_it	თემა: {theme}. შესაცვლელად დაწკაპეთ.
@@ -1034,6 +1047,7 @@
 @id	ui.check_for_updates	განახლებების შემოწმება
 @id	ui.check_for_updates_hint	NoteCraft ყოველი გაშვებისას და „განახლებების შემოწმების“ დაჭერისას GitHub-ზე ახალ გამოშვებას ეძებს. ჩამოტვირთვა და ინსტალაცია მხოლოდ „განახლებისა და გადატვირთვის“ დაჭერისას ხდება.
 @id	ui.update_check_off_at_start	გაშვებისას განახლებები არ შემოწმდეს
+@id	ui.check_for_updates_when_notecraft_starts	განახლებების შემოწმება NoteCraft-ის გაშვებისას
 @id	ui.update_check_not_saved	განახლების პარამეტრის შენახვა ვერ მოხერხდა: {error}
 @id	ui.open_the_releases_page	გამოშვებების გვერდის გახსნა
 @id	ui.update_checking	ახალი ვერსიის ძიება…
@@ -1192,6 +1206,7 @@
 @id	ui.portable_export_title	გადატანადი ექსპორტირება და გაზიარება
 @id	ui.portable_export_explanation	გადახედეთ გადატანად ბლოკნოტის საქაღალდეს მონიშნული შიგთავსით, მისი რესურსებითა და დაკავშირებული ლოკალური გვერდებით. მომზადებისას მონაცემები არსად იგზავნება და წყარო არ იცვლება.
 @id	ui.portable_share_fallback	სისტემის გაზიარება ჯერ ინტეგრირებული არ არის. შეინახეთ ექსპორტირებული ფაილები და მთელი საქაღალდე გააზიარეთ თქვენთვის სასურველი აპლიკაციით. ლოკალური გზა დისტანციურ წვდომას არ იძლევა. ანგარიში საჭირო არ არის.
+@id	ui.export_check_before_writing	შემოწმება ჩაწერამდე
 @id	ui.portable_open_page	გახსენით გვერდი, რომ აირჩიოთ მისი გვერდი, სექცია ან ბლოკნოტი.
 @id	ui.portable_original_formats	ფორმატი: ორიგინალური HTML / CMGFM ფაილები, გარდაქმნის გარეშე. ეს ექსპორტირების ანაბეჭდია და არა „ასლის შენახვა“ ან „ბეჭდვა“. OneNote-სა და PDF-ში ექსპორტირება აქ არ არის.
 @id	ui.portable_download_destination	დანიშნულება: თქვენი ბრაუზერის ჩამოტვირთვების საქაღალდე. გადახედილი ფაილები ZIP-ად შეიფუთება. NoteCraft-ში გახსნამდე ამოაარქივეთ მთელი საქაღალდე.
@@ -1210,6 +1225,9 @@
 @id	ui.portable_saved	ექსპორტი შენახულია აქ: {path}
 @id	ui.portable_no_snapshot	ჩაწერამდე გადახედეთ ექსპორტს.
 @id	ui.portable_send_hint	გაზიარებამდე ამ გვერდის გადატანადი ასლის გადახედვა
+@id	ui.export_step_what	რა გავიტანოთ
+@id	ui.export_step_where	სად შევინახოთ
+@id	ui.export_step_review	გადახედვა და ჩაწერა
 @id	ui.ink_help_2	მელნის\nდახმარება
 @id	ui.ink_help_tip	მისასალმებელი ბლოკნოტის გვერდის გახსნა ხელით წერისა და ხატვის შესახებ
 @id	ui.ink_help_missing	ხატვის დახმარება მისასალმებელ ბლოკნოტშია, რომელიც გახსნილი არ არის. ხელახლა დაამატეთ ის პირველი გაშვების შეკითხვიდან, ან გახსენით მისი საქაღალდე: ფაილი > გახსნა.
@@ -1837,6 +1855,13 @@
 @id	ui.centre_the_page_tip	ფართო ფანჯარაში გვერდი შუაშია. გამორთეთ, რომ გვერდი მარცხენა კიდესთან დაიწყოს. ქაღალდის ზომის მქონე გვერდი ცენტრში რჩება.
 @id	ui.fit_the_date_box	თარიღის ბლოკის მორგება
 @id	ui.fit_the_date_box_tip	ახალი გვერდის თარიღის ბლოკი თავისი თარიღის სიმაღლისაა, როგორც ნებისმიერი სხვა ბლოკი, ოცი ცარიელი სტრიქონის ნაცვლად. სხვა ბლოკის დასაწყებად დაწკაპეთ მის ქვემოთ.
+@id	ui.centre_the_page_desc	ფართო ფანჯარაში გვერდი შუაში დარჩეს.
+@id	ui.show_note_containers_desc	ყუთის კიდეების ჩვენება, სანამ მასში მუშაობთ.
+@id	ui.outline_new_boxes_desc	ახალი ყუთის კიდეების ჩვენება ქაღალდზე დაწკაპუნებისთანავე.
+@id	ui.fit_the_date_box_desc	ახალი გვერდის თარიღის ყუთი მხოლოდ თარიღის სიმაღლისაა.
+@id	ui.new_page_size_desc	არსებული გვერდები საკუთარ ზომას ინარჩუნებენ.
+@id	ui.auto_switch_desc	კალმით გვერდზე შეხება მას აიღებს; აკრეფა დადებს.
+@id	ui.scratch_out_desc	მელნის წასაშლელად მასზე აქეთ-იქით მოხაზეთ.
 @id	ui.outline_new_boxes	ახალი ბლოკების საზღვრების ჩვენება
 @id	ui.outline_new_boxes_tip	ქაღალდზე დაწკაპება ახალი ბლოკის კიდეებსა და სახელურს მაშინვე აჩვენებს. გამორთეთ, რომ რამის დაწერამდე მხოლოდ კურსორი ჩანდეს.
 @id	ui.show_note_containers	შენიშვნის ბლოკების ჩვენება გვერდებზე
@@ -2393,4 +2418,5 @@
 @id	ui.file_info	ინფორმაცია
 @id	ui.file_share	გაზიარება
 @id	ui.file_export	ექსპორტი
+@id	ui.file_share_and_export	გაზიარება და ექსპორტი
 @id	ui.file_about	შესახებ

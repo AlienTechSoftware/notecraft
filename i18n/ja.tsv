@@ -80,6 +80,8 @@
 @id	ui.backups	バックアップ
 @id	ui.backups_back_to_info	情報に戻る
 @id	ui.backups_explainer	バックアップは、ノートブック全体のコピーです。いずれかの形式のページ、そのファイル、インク、保存されたバージョンが含まれます。バックアップは選択したフォルダに保存され、保持する数を超えると古いものから削除されます。復元すると、ノートの隣にコピーが作成されます。既存のノートが上書きされることはありません。
+@id	ui.backup_settings	バックアップの設定
+@id	ui.backups_in_this_folder	このフォルダー内のバックアップ
 @id	ui.backups_info_explainer	選択したフォルダにノートブックの日付付きコピーを保存し、そこからページやセクションを復元できます。
 @id	ui.backups_not_in_the_browser	バックアップはデスクトップ アプリで作成されます。ブラウザーでは、代わりに「エクスポート」でノートを保存してください。
 @id	ui.block_emoji_clear_search	クリア
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	{folder}内のノートブックを参照するか、別のフォルダを選択します。
 @id	ui.brush_pen	ブラシペン
 @id	ui.built_with	構築技術
+@id	ui.code_and_licence	コードとライセンス
 @id	ui.bullets	箇条書き
 @id	ui.cancel	キャンセル
 @id	ui.cancel_import	インポートをキャンセル
@@ -345,6 +348,7 @@
 @id	ui.portable_export_title	ポータブル エクスポートと共有
 @id	ui.portable_export_explanation	選択した内容、そのアセット、リンクされたローカル ページを含むポータブルなノートブック フォルダを確認します。準備の段階でデータが送信されたり、元のノートが変更されたりすることはありません。
 @id	ui.portable_share_fallback	システムの共有機能はまだ統合されていません。エクスポートを保存してから、選択したアプリでフォルダ全体を共有してください。ローカル パスを共有しても、リモートからアクセスできるようにはなりません。アカウントは不要です。
+@id	ui.export_check_before_writing	書き出す前に確認
 @id	ui.portable_open_page	ページを開いて、そのページ、セクション、またはノートブックを選択してください。
 @id	ui.portable_original_formats	形式: 元の HTML / CMGFM ファイル（変換なし）。これはエクスポートのスナップショットであり、「コピーを保存」や印刷とは異なります。OneNote および PDF へのエクスポートはここでは提供されません。
 @id	ui.portable_download_destination	保存先: ブラウザーのダウンロード フォルダ。確認したファイルは ZIP にまとめられます。NoteCraft で開く前に、フォルダ全体を展開してください。
@@ -363,6 +367,9 @@
 @id	ui.portable_saved	エクスポートを {path} に保存しました
 @id	ui.portable_no_snapshot	書き出す前にエクスポートを確認してください。
 @id	ui.portable_send_hint	共有する前に、このページのポータブル コピーを確認します
+@id	ui.export_step_what	エクスポートする内容
+@id	ui.export_step_where	保存先
+@id	ui.export_step_review	確認して書き出す
 @id	ui.ink_help_2	インクの\nヘルプ
 @id	ui.ink_help_tip	ようこそノートブックの手書きと描画に関するページを開きます
 @id	ui.ink_help_missing	描画のヘルプはようこそノートブックにありますが、開かれていません。初回起動時の確認画面から再度追加するか、[ファイル] > [開く] からそのフォルダを開いてください。
@@ -591,6 +598,9 @@
 @id	ui.import_file	ファイルのインポート
 @id	ui.import_from_the_cloud	クラウドからインポート
 @id	ui.import_notebook_folder	ノートブックフォルダーをインポート
+@id	ui.import_title	インポート
+@id	ui.import_notebook_folder_ellipsis	ノートブックフォルダーをインポート…
+@id	ui.import_file_ellipsis	ファイルのインポート…
 @id	ui.important	重要
 @id	ui.importing	インポート中…
 @id	ui.importing_onenote	OneNote をインポート中
@@ -639,6 +649,11 @@
 @id	ui.leave_it	そのままにする
 @id	ui.left_to_right	左から右へ
 @id	ui.level	レベル:
+@id	ui.diagnostics_level_none	なし
+@id	ui.diagnostics_level_usage	使用状況
+@id	ui.diagnostics_level_warning	警告
+@id	ui.diagnostics_level_error	エラー
+@id	ui.diagnostics_level_debug	デバッグ
 @id	ui.licence	ライセンス
 @id	ui.light	ライト
 @id	ui.light_or_dark_and_the_accent_colour	ライトまたはダーク、およびアクセントカラー
@@ -1017,6 +1032,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	ページ全体は右から左へ読みます（アラビア語、ヘブライ語）
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	ウィンドウはGPUで描画されます。アイコンはコードで描画され、ロゴのみが画像です。
 @id	ui.theme	テーマ
+@id	ui.theme_same_as_the_system	システムと同じ
+@id	ui.accent_colour	アクセントカラー
 @id	ui.theme_theme	テーマ {theme}
 @id	ui.theme_theme_2	テーマ: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} テーマ。クリックして変更します。
@@ -1165,6 +1182,7 @@
 @id	ui.update_prompt.available	{app} {version} が利用可能です。最新の機能とバグ修正が含まれています。
 @id	ui.check_for_updates_hint	NoteCraft の起動時と「アップデートを確認」を押したときに、GitHub で新しいリリースを確認します。「アップデートして再起動」を押すまでダウンロードもインストールもしません。
 @id	ui.update_check_off_at_start	起動時にアップデートを確認しない
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft の起動時にアップデートを確認
 @id	ui.update_check_not_saved	アップデートの設定を保存できませんでした: {error}
 @id	ui.open_the_releases_page	リリース ページを開く
 @id	ui.update_checking	新しいバージョンを確認しています…
@@ -1584,6 +1602,13 @@
 @id	ui.centre_the_page_tip	幅の広いウィンドウでは、ページが中央に配置されます。オフにすると、左端の近くから表示されます。用紙サイズが設定されたページは中央に配置されたままです。
 @id	ui.fit_the_date_box	日付ボックスを内容に合わせる
 @id	ui.fit_the_date_box_tip	新しいページの日付ボックスを、20 行分の空白を確保する代わりに、他のボックスと同様に日付の高さに合わせます。その下をクリックすると別のボックスを開始できます。
+@id	ui.centre_the_page_desc	幅の広いウィンドウでページを中央に置きます。
+@id	ui.show_note_containers_desc	作業中のボックスの枠を表示します。
+@id	ui.outline_new_boxes_desc	用紙をクリックするとすぐに新しいボックスの枠を表示します。
+@id	ui.fit_the_date_box_desc	新しいページの日付ボックスを日付の高さに合わせます。
+@id	ui.new_page_size_desc	既存のページは元のサイズのままです。
+@id	ui.auto_switch_desc	ペンでページに触れるとペンを持ち、入力するとペンを置きます。
+@id	ui.scratch_out_desc	インクの上で前後に走り書きすると消えます。
 @id	ui.outline_new_boxes	新しいボックスの枠線を表示
 @id	ui.outline_new_boxes_tip	用紙をクリックすると、新しいボックスの枠とハンドルがすぐに表示されます。オフにすると、何か書き込むまでカーソルだけが表示されます。
 @id	ui.show_note_containers	ページにノート コンテナーを表示
@@ -2393,4 +2418,5 @@
 @id	ui.file_info	情報
 @id	ui.file_share	共有
 @id	ui.file_export	エクスポート
+@id	ui.file_share_and_export	共有とエクスポート
 @id	ui.file_about	バージョン情報

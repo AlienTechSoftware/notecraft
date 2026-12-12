@@ -80,6 +80,8 @@
 @id	ui.backups	बैकअप
 @id	ui.backups_back_to_info	जानकारी पर वापस
 @id	ui.backups_explainer	बैकअप पूरी नोटबुक की एक प्रतिलिपि है: उसके पृष्ठ (किसी भी प्रारूप में), उनकी फ़ाइलें, इंक और सहेजे गए संस्करण। बैकअप आपके चुने हुए फ़ोल्डर में जाते हैं, और जब वे आपकी तय संख्या से अधिक हो जाते हैं तो सबसे पुराने हटा दिए जाते हैं। पुनर्स्थापित करने पर आपके नोट्स के बगल में एक प्रतिलिपि बनती है। यह उन्हें कभी अधिलेखित नहीं करता।
+@id	ui.backup_settings	बैकअप सेटिंग्स
+@id	ui.backups_in_this_folder	इस फ़ोल्डर में बैकअप
 @id	ui.backups_info_explainer	अपनी नोटबुक की दिनांकित प्रतियाँ अपने चुने हुए फ़ोल्डर में रखें, और उनसे पृष्ठ या खंड वापस कॉपी करें।
 @id	ui.backups_not_in_the_browser	बैकअप डेस्कटॉप ऐप बनाता है। ब्राउज़र में, इसके बजाय निर्यात से अपने नोट्स सुरक्षित रखें।
 @id	ui.block_emoji_clear_search	साफ़ करें
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	{folder} में नोटबुक्स ब्राउज़ करें या कोई अन्य फ़ोल्डर चुनें।
 @id	ui.brush_pen	ब्रश पेन
 @id	ui.built_with	निर्मित
+@id	ui.code_and_licence	कोड और लाइसेंस
 @id	ui.bullets	बुलेट्स
 @id	ui.cancel	रद्द करें
 @id	ui.cancel_import	आयात रद्द करें
@@ -345,6 +348,7 @@
 @id	ui.portable_export_title	पोर्टेबल निर्यात और साझाकरण
 @id	ui.portable_export_explanation	चयनित सामग्री, उसकी एसेट्स और लिंक किए गए स्थानीय पृष्ठों वाले पोर्टेबल नोटबुक फ़ोल्डर की समीक्षा करें। तैयारी के दौरान न तो कोई डेटा भेजा जाता है और न ही स्रोत बदलता है।
 @id	ui.portable_share_fallback	सिस्टम साझाकरण अभी एकीकृत नहीं है। निर्यात सहेजें, फिर पूरा फ़ोल्डर अपने चुने हुए ऐप से साझा करें। स्थानीय पथ दूरस्थ पहुँच नहीं देता। किसी अकाउंट की ज़रूरत नहीं है।
+@id	ui.export_check_before_writing	लिखने से पहले जांचें
 @id	ui.portable_open_page	उसका पृष्ठ, खंड या नोटबुक चुनने के लिए एक पृष्ठ खोलें।
 @id	ui.portable_original_formats	प्रारूप: मूल HTML / CMGFM फ़ाइलें, बिना किसी रूपांतरण के। यह एक निर्यात स्नैपशॉट है, "प्रतिलिपि सहेजें" या प्रिंट नहीं। OneNote और PDF निर्यात यहाँ उपलब्ध नहीं हैं।
 @id	ui.portable_download_destination	गंतव्य: आपके ब्राउज़र का डाउनलोड फ़ोल्डर। समीक्षा की गई फ़ाइलें ZIP के रूप में पैक की जाएंगी। NoteCraft में खोलने से पहले पूरा फ़ोल्डर अनज़िप करें।
@@ -363,6 +367,9 @@
 @id	ui.portable_saved	निर्यात {path} में सहेजा गया
 @id	ui.portable_no_snapshot	लिखने से पहले निर्यात की समीक्षा करें।
 @id	ui.portable_send_hint	साझा करने से पहले इस पृष्ठ की पोर्टेबल प्रतिलिपि की समीक्षा करें
+@id	ui.export_step_what	क्या निर्यात करें
+@id	ui.export_step_where	इसे कहाँ रखें
+@id	ui.export_step_review	समीक्षा करें और लिखें
 @id	ui.ink_help_2	इंक\nसहायता
 @id	ui.ink_help_tip	हस्तलेखन और ड्रॉइंग के बारे में स्वागत नोटबुक का पृष्ठ खोलें
 @id	ui.ink_help_missing	ड्रॉइंग सहायता स्वागत नोटबुक में है, जो खुली नहीं है। इसे पहली बार उपयोग वाले संकेत से फिर से जोड़ें, या फ़ाइल > खोलें से इसका फ़ोल्डर खोलें।
@@ -591,6 +598,9 @@
 @id	ui.import_file	फ़ाइल आयात करें
 @id	ui.import_from_the_cloud	क्लाउड से आयात करें
 @id	ui.import_notebook_folder	नोटबुक फ़ोल्डर आयात करें
+@id	ui.import_title	आयात
+@id	ui.import_notebook_folder_ellipsis	नोटबुक फ़ोल्डर आयात करें…
+@id	ui.import_file_ellipsis	फ़ाइल आयात करें…
 @id	ui.important	महत्वपूर्ण
 @id	ui.importing	आयात हो रहा है…
 @id	ui.importing_onenote	OneNote आयात हो रहा है
@@ -639,6 +649,11 @@
 @id	ui.leave_it	वैसे ही छोड़ें
 @id	ui.left_to_right	बाएँ से दाएँ
 @id	ui.level	स्तर:
+@id	ui.diagnostics_level_none	कोई नहीं
+@id	ui.diagnostics_level_usage	उपयोग
+@id	ui.diagnostics_level_warning	चेतावनी
+@id	ui.diagnostics_level_error	त्रुटि
+@id	ui.diagnostics_level_debug	डीबग
 @id	ui.licence	लाइसेंस
 @id	ui.light	हल्का
 @id	ui.light_or_dark_and_the_accent_colour	हल्का या गहरा, और एक्सेंट रंग
@@ -1017,6 +1032,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	संपूर्ण पृष्ठ दाएं से बाएं पढ़ा जाता है (अरबी, हिब्रू)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	विंडो GPU पर खींची गई है। आइकन कोड में खींचे गए हैं। लोगो एकमात्र छवि है।
 @id	ui.theme	थीम
+@id	ui.theme_same_as_the_system	सिस्टम के अनुसार
+@id	ui.accent_colour	एक्सेंट रंग
 @id	ui.theme_theme	थीम {theme}
 @id	ui.theme_theme_2	थीम: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} थीम। इसे बदलने के लिए क्लिक करें।
@@ -1165,6 +1182,7 @@
 @id	ui.update_prompt.available	{app} {version} नए फ़ीचर और बग सुधारों के साथ उपलब्ध है।
 @id	ui.check_for_updates_hint	NoteCraft शुरू होने पर और जब आप अपडेट जांचें दबाते हैं, GitHub पर नई रिलीज़ की जांच होती है। डाउनलोड और इंस्टॉल तभी होता है जब आप अपडेट करें और पुनः आरंभ करें दबाते हैं।
 @id	ui.update_check_off_at_start	शुरू होने पर अपडेट न जांचें
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft शुरू होने पर अपडेट जांचें
 @id	ui.update_check_not_saved	अपडेट सेटिंग सहेजी नहीं जा सकी: {error}
 @id	ui.open_the_releases_page	रिलीज़ पेज खोलें
 @id	ui.update_checking	नया संस्करण खोजा जा रहा है…
@@ -1584,6 +1602,13 @@
 @id	ui.centre_the_page_tip	चौड़ी विंडो में पृष्ठ बीच में रहता है। इसे बाएँ किनारे के पास से शुरू करने के लिए यह बंद करें। कागज़ के आकार वाला पृष्ठ केंद्र में ही रहता है।
 @id	ui.fit_the_date_box	तारीख बॉक्स को फिट करें
 @id	ui.fit_the_date_box_tip	नए पृष्ठ का तारीख बॉक्स, किसी अन्य बॉक्स की तरह, अपनी तारीख जितना ही ऊँचा होता है, बीस खाली पंक्तियों वाला नहीं। दूसरा बॉक्स शुरू करने के लिए इसके नीचे क्लिक करें।
+@id	ui.centre_the_page_desc	चौड़ी विंडो में पृष्ठ को बीच में रखें।
+@id	ui.show_note_containers_desc	किसी बॉक्स में काम करते समय उसके किनारे दिखाएँ।
+@id	ui.outline_new_boxes_desc	कागज़ पर क्लिक करते ही नए बॉक्स के किनारे दिखाएँ।
+@id	ui.fit_the_date_box_desc	नए पृष्ठ का दिनांक बॉक्स केवल उसकी दिनांक जितना ऊँचा होता है।
+@id	ui.new_page_size_desc	मौजूदा पृष्ठ अपना आकार बनाए रखते हैं।
+@id	ui.auto_switch_desc	पेन से पृष्ठ छूने पर पेन उठ जाता है; टाइप करने पर रख दिया जाता है।
+@id	ui.scratch_out_desc	स्याही मिटाने के लिए उस पर आगे-पीछे घसीटें।
 @id	ui.outline_new_boxes	नए बॉक्स की रूपरेखा दिखाएं
 @id	ui.outline_new_boxes_tip	कागज़ पर क्लिक करते ही नए बॉक्स के किनारे और हैंडल दिख जाते हैं। कुछ लिखने तक केवल केरेट देखने के लिए यह बंद करें।
 @id	ui.show_note_containers	पृष्ठों पर नोट कंटेनर दिखाएं
@@ -2393,4 +2418,5 @@
 @id	ui.file_info	जानकारी
 @id	ui.file_share	साझा करें
 @id	ui.file_export	निर्यात करें
+@id	ui.file_share_and_export	साझा करें और निर्यात करें
 @id	ui.file_about	परिचय

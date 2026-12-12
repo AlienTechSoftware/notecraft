@@ -80,6 +80,8 @@
 @id	ui.backups	Резервні копії
 @id	ui.backups_back_to_info	Назад до відомостей
 @id	ui.backups_explainer	Резервна копія — це копія всього блокнота: його сторінок в обох форматах, файлів, рукопису та збережених версій. Копії зберігаються в обраній вами папці, а найстаріші видаляються, коли їх стає більше, ніж ви дозволили. Відновлення створює копію поряд із вашими нотатками. Воно ніколи не перезаписує їх.
+@id	ui.backup_settings	Параметри резервного копіювання
+@id	ui.backups_in_this_folder	Резервні копії в цій теці
 @id	ui.backups_info_explainer	Зберігайте датовані копії своїх блокнотів в обраній папці та відновлюйте з них сторінки чи розділи.
 @id	ui.backups_not_in_the_browser	Резервні копії створює настільна програма. У браузері зберігайте нотатки за допомогою експорту.
 @id	ui.block_emoji_clear_search	Очистити
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Перегляньте блокноти в {folder} або виберіть іншу папку.
 @id	ui.brush_pen	Пензель
 @id	ui.built_with	Створено за допомогою
+@id	ui.code_and_licence	Код і ліцензія
 @id	ui.bullets	Маркери
 @id	ui.cancel	Скасувати
 @id	ui.cancel_import	Скасувати імпорт
@@ -439,6 +442,9 @@
 @id	ui.import_file	Імпортувати файл
 @id	ui.import_from_the_cloud	Імпортувати з хмари
 @id	ui.import_notebook_folder	Імпортувати папку блокнота
+@id	ui.import_title	Імпорт
+@id	ui.import_notebook_folder_ellipsis	Імпортувати папку блокнота…
+@id	ui.import_file_ellipsis	Імпортувати файл…
 @id	ui.important	Важливо
 @id	ui.importing	Імпортування…
 @id	ui.importing_onenote	Імпортування OneNote
@@ -487,6 +493,11 @@
 @id	ui.leave_it	Залишити
 @id	ui.left_to_right	Зліва направо
 @id	ui.level	Рівень:
+@id	ui.diagnostics_level_none	Немає
+@id	ui.diagnostics_level_usage	Використання
+@id	ui.diagnostics_level_warning	Попередження
+@id	ui.diagnostics_level_error	Помилка
+@id	ui.diagnostics_level_debug	Налагодження
 @id	ui.licence	Ліцензія
 @id	ui.light	Світла
 @id	ui.light_or_dark_and_the_accent_colour	Світла чи темна тема й акцентний колір
@@ -865,6 +876,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Уся сторінка читається справа наліво (арабська, іврит)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Вікно, намальоване на GPU. Значки створені кодом. Логотип — єдине зображення.
 @id	ui.theme	Тема
+@id	ui.theme_same_as_the_system	Як у системі
+@id	ui.accent_colour	Колір акценту
 @id	ui.theme_theme	Тема {theme}
 @id	ui.theme_theme_2	Тема: {theme}
 @id	ui.theme_theme_click_to_change_it	Тема «{theme}». Натисніть, щоб змінити.
@@ -1034,6 +1047,7 @@
 @id	ui.check_for_updates	Перевірити оновлення
 @id	ui.check_for_updates_hint	Перевіряє GitHub на наявність новішого випуску щоразу під час запуску NoteCraft і коли ви натискаєте «Перевірити оновлення». Завантажує й установлює, лише коли ви натискаєте «Оновити й перезапустити».
 @id	ui.update_check_off_at_start	Не перевіряти оновлення під час запуску
+@id	ui.check_for_updates_when_notecraft_starts	Перевіряти оновлення під час запуску NoteCraft
 @id	ui.update_check_not_saved	Не вдалося зберегти налаштування оновлень: {error}
 @id	ui.open_the_releases_page	Відкрити сторінку випусків
 @id	ui.update_checking	Пошук новішої версії…
@@ -1192,6 +1206,7 @@
 @id	ui.portable_export_title	Переносний експорт і поширення
 @id	ui.portable_export_explanation	Перегляньте переносну папку блокнота з вибраним вмістом, його ресурсами та пов'язаними локальними сторінками. Підготовка ніколи не надсилає дані й не змінює джерело.
 @id	ui.portable_share_fallback	Системне поширення ще не інтегровано. Збережіть експорт, а потім поділіться всією папкою в обраній програмі. Локальний шлях не надає віддаленого доступу. Обліковий запис не потрібен.
+@id	ui.export_check_before_writing	Перевірка перед записом
 @id	ui.portable_open_page	Відкрийте сторінку, щоб вибрати її сторінку, розділ або блокнот.
 @id	ui.portable_original_formats	Формат: оригінальні файли HTML / CMGFM без перетворення. Це знімок експорту, а не «Зберегти копію» чи «Друк». Експорт у OneNote і PDF тут не пропонується.
 @id	ui.portable_download_destination	Призначення: папка завантажень вашого браузера. Переглянуті файли буде запаковано в ZIP. Розпакуйте всю папку, перш ніж відкривати її в NoteCraft.
@@ -1210,6 +1225,9 @@
 @id	ui.portable_saved	Експорт збережено в {path}
 @id	ui.portable_no_snapshot	Перегляньте експорт, перш ніж записувати його.
 @id	ui.portable_send_hint	Перегляньте переносну копію цієї сторінки, перш ніж нею поділитися
+@id	ui.export_step_what	Що експортувати
+@id	ui.export_step_where	Куди зберегти
+@id	ui.export_step_review	Перегляд і запис
 @id	ui.ink_help_2	Довідка\nз рукопису
 @id	ui.ink_help_tip	Відкрити сторінку вітального блокнота про рукопис і малювання
 @id	ui.ink_help_missing	Довідка з малювання є у вітальному блокноті, який не відкрито. Додайте його знову з підказки першого запуску або відкрийте його папку через «Файл > Відкрити».
@@ -1837,6 +1855,13 @@
 @id	ui.centre_the_page_tip	У широкому вікні сторінка розташована посередині. Вимкніть це, щоб починати її біля лівого краю. Сторінка з розміром паперу залишається по центру.
 @id	ui.fit_the_date_box	Підганяти блок дати
 @id	ui.fit_the_date_box_tip	Блок дати нової сторінки має висоту своєї дати, як будь-який інший блок, а не містить двадцять порожніх рядків. Натисніть під ним, щоб почати інший блок.
+@id	ui.centre_the_page_desc	Тримати сторінку посередині широкого вікна.
+@id	ui.show_note_containers_desc	Показувати краї блоку, поки ви в ньому працюєте.
+@id	ui.outline_new_boxes_desc	Показувати краї нового блоку, щойно ви клацнете на папері.
+@id	ui.fit_the_date_box_desc	Поле дати нової сторінки заввишки лише з саму дату.
+@id	ui.new_page_size_desc	Наявні сторінки зберігають свій розмір.
+@id	ui.auto_switch_desc	Дотик пера до сторінки бере його; введення тексту відкладає.
+@id	ui.scratch_out_desc	Закресліть рукописні штрихи зиґзаґом, щоб стерти їх.
 @id	ui.outline_new_boxes	Обводити нові блоки
 @id	ui.outline_new_boxes_tip	Натискання на папері одразу показує краї й ручку нового блоку. Вимкніть це, щоб бачити лише курсор, доки щось не напишете.
 @id	ui.show_note_containers	Показувати контейнери нотаток на сторінках
@@ -2393,4 +2418,5 @@
 @id	ui.file_info	Відомості
 @id	ui.file_share	Поділитися
 @id	ui.file_export	Експорт
+@id	ui.file_share_and_export	Поділитися та експорт
 @id	ui.file_about	Про програму
