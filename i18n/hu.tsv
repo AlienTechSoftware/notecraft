@@ -80,6 +80,8 @@
 @id	ui.backups	Biztonsági mentések
 @id	ui.backups_back_to_info	Vissza az Információhoz
 @id	ui.backups_explainer	A biztonsági mentés egy teljes jegyzetfüzet másolata: oldalai bármelyik formátumban, fájljai, tintája és mentett verziói. A mentések egy általad választott mappába kerülnek, és a legrégebbiek törlődnek, ha több van, mint amennyit megtartasz. A visszaállítás másolatot készít a jegyzeteid mellé. Soha nem írja felül őket.
+@id	ui.backup_settings	Biztonsági mentés beállításai
+@id	ui.backups_in_this_folder	Biztonsági mentések ebben a mappában
 @id	ui.backups_info_explainer	Tarts dátummal ellátott másolatokat a jegyzetfüzeteidről egy általad választott mappában, és másolj vissza belőlük oldalakat vagy szakaszokat.
 @id	ui.backups_not_in_the_browser	A biztonsági mentéseket az asztali alkalmazás készíti. A böngészőben inkább az Exportálással őrizd meg a jegyzeteidet.
 @id	ui.block_emoji_clear_search	Törlés
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Böngészd a jegyzetfüzeteket itt: {folder}, vagy válassz másik mappát.
 @id	ui.brush_pen	Ecsettoll
 @id	ui.built_with	Felhasznált összetevők
+@id	ui.code_and_licence	Kód és licenc
 @id	ui.bullets	Felsorolásjelek
 @id	ui.cancel	Mégse
 @id	ui.cancel_import	Importálás megszakítása
@@ -275,6 +278,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Átmásolja a fájlt, és minden nyomtatott oldalhoz beszúr egy képet.
 @id	ui.copy	Másolás
 @id	ui.copy_the_code	Kód másolása
+@id	ui.change_language	Nyelv: {language}, nyelv módosítása
+@id	ui.find_a_language	Nyelv keresése
+@id	ui.other_language	„{name}” használata
+@id	ui.line_numbers	Sorszámok
+@id	ui.wrap_long_lines	Hosszú sorok tördelése
 @id	ui.change_the_code_language	A kód nyelvének módosítása
 @id	ui.copy_full_path	Teljes elérési út másolása
 @id	ui.copy_link_to_page	Az oldal hivatkozásának másolása
@@ -434,6 +442,9 @@
 @id	ui.import_file	Fájl importálása
 @id	ui.import_from_the_cloud	Importálás a felhőből
 @id	ui.import_notebook_folder	Jegyzetfüzet-mappa importálása
+@id	ui.import_title	Importálás
+@id	ui.import_notebook_folder_ellipsis	Jegyzetfüzet-mappa importálása…
+@id	ui.import_file_ellipsis	Fájl importálása…
 @id	ui.important	Fontos
 @id	ui.importing	Importálás…
 @id	ui.importing_onenote	OneNote importálása
@@ -482,6 +493,11 @@
 @id	ui.leave_it	Hagyd így
 @id	ui.left_to_right	Balról jobbra
 @id	ui.level	Szint:
+@id	ui.diagnostics_level_none	Nincs
+@id	ui.diagnostics_level_usage	Használat
+@id	ui.diagnostics_level_warning	Figyelmeztetés
+@id	ui.diagnostics_level_error	Hiba
+@id	ui.diagnostics_level_debug	Hibakeresés
 @id	ui.licence	Licenc
 @id	ui.light	Világos
 @id	ui.light_or_dark_and_the_accent_colour	Világos vagy sötét, és a kiemelőszín
@@ -860,6 +876,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Az egész oldal jobbról balra olvasható (arab, héber)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Az ablakot a GPU rajzolja. Az ikonok kódból készülnek. A logó az egyetlen kép.
 @id	ui.theme	Téma
+@id	ui.theme_same_as_the_system	Ugyanaz, mint a rendszer
+@id	ui.accent_colour	Kiemelőszín
 @id	ui.theme_theme	{theme} téma
 @id	ui.theme_theme_2	Téma: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} téma. Kattints a módosításhoz.
@@ -1029,6 +1047,7 @@
 @id	ui.check_for_updates	Frissítések keresése
 @id	ui.check_for_updates_hint	A NoteCraft minden indításkor és a Frissítések keresése gomb megnyomásakor újabb kiadást keres a GitHubon. Csak akkor tölt le és telepít, ha a Frissítés és újraindítás gombot megnyomod.
 @id	ui.update_check_off_at_start	Ne keressen frissítést indításkor
+@id	ui.check_for_updates_when_notecraft_starts	Frissítések keresése a NoteCraft indításakor
 @id	ui.update_check_not_saved	A frissítési beállítást nem sikerült menteni: {error}
 @id	ui.open_the_releases_page	A kiadások oldalának megnyitása
 @id	ui.update_checking	Újabb verzió keresése…
@@ -1187,6 +1206,7 @@
 @id	ui.portable_export_title	Hordozható exportálás és megosztás
 @id	ui.portable_export_explanation	Hordozható jegyzetfüzet-mappa áttekintése a kijelölt tartalommal, annak elemeivel és a csatolt helyi oldalakkal. Az előkészítés soha nem küld adatot, és nem módosítja a forrást.
 @id	ui.portable_share_fallback	A rendszer megosztási funkciója még nincs beépítve. Mentsd az exportot, majd oszd meg a teljes mappát a választott alkalmazással. Egy helyi elérési út nem ad távoli hozzáférést. Fiók nem szükséges.
+@id	ui.export_check_before_writing	Ellenőrzés írás előtt
 @id	ui.portable_open_page	Nyiss meg egy oldalt, hogy kiválaszthasd az oldalát, szakaszát vagy jegyzetfüzetét.
 @id	ui.portable_original_formats	Formátum: eredeti HTML / CMGFM fájlok, átalakítás nélkül. Ez exportált pillanatkép, nem Másolat mentése és nem Nyomtatás. OneNote- és PDF-exportálás itt nem érhető el.
 @id	ui.portable_download_destination	Cél: a böngésző letöltési mappája. Az áttekintett fájlok ZIP-be kerülnek. Csomagold ki a teljes mappát, mielőtt megnyitod a NoteCraftban.
@@ -1205,6 +1225,9 @@
 @id	ui.portable_saved	Export mentve ide: {path}
 @id	ui.portable_no_snapshot	Írás előtt tekintsd át az exportot.
 @id	ui.portable_send_hint	Az oldal hordozható másolatának áttekintése megosztás előtt
+@id	ui.export_step_what	Mit exportál
+@id	ui.export_step_where	Hová kerüljön
+@id	ui.export_step_review	Ellenőrzés és írás
 @id	ui.ink_help_2	Tinta\nsúgó
 @id	ui.ink_help_tip	Az üdvözlő jegyzetfüzet kézírásról és rajzolásról szóló oldalának megnyitása
 @id	ui.ink_help_missing	A rajzolási súgó az üdvözlő jegyzetfüzetben van, amely nincs megnyitva. Add hozzá újra az első használatkor megjelenő kérdésből, vagy nyisd meg a mappáját a Fájl > Megnyitás menüből.
@@ -1832,6 +1855,13 @@
 @id	ui.centre_the_page_tip	Széles ablakban az oldal középen áll. Kapcsold ki, hogy a bal szél közelében kezdődjön. A papírmérettel rendelkező oldal középen marad.
 @id	ui.fit_the_date_box	A dátummező méretre igazítása
 @id	ui.fit_the_date_box_tip	Az új oldal dátummezője csak olyan magas, mint a dátum, mint bármely más doboz, ahelyett hogy húsz üres sort tartana. Kattints alá egy újabb doboz kezdéséhez.
+@id	ui.centre_the_page_desc	A lap széles ablakban középen marad.
+@id	ui.show_note_containers_desc	A doboz széle látszik, amíg benne dolgozik.
+@id	ui.outline_new_boxes_desc	Az új doboz széle rögtön látszik, amint a papírra kattint.
+@id	ui.fit_the_date_box_desc	Az új lap dátumdoboza csak a dátumnyi magas.
+@id	ui.new_page_size_desc	A meglévő lapok megtartják a saját méretüket.
+@id	ui.auto_switch_desc	A tollal a lapot megérintve felveszi; gépeléskor leteszi.
+@id	ui.scratch_out_desc	Firkáljon oda-vissza a tinta fölött a törléshez.
 @id	ui.outline_new_boxes	Új dobozok körvonala
 @id	ui.outline_new_boxes_tip	A papírra kattintva azonnal látszanak az új doboz szélei és fogantyúja. Kapcsold ki, hogy írásig csak a kurzort lásd.
 @id	ui.show_note_containers	Jegyzettárolók megjelenítése az oldalakon
@@ -2388,4 +2418,5 @@
 @id	ui.file_info	Információ
 @id	ui.file_share	Megosztás
 @id	ui.file_export	Exportálás
+@id	ui.file_share_and_export	Megosztás és exportálás
 @id	ui.file_about	Névjegy

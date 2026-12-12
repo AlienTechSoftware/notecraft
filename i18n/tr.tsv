@@ -80,6 +80,8 @@
 @id	ui.backups	Yedekler
 @id	ui.backups_back_to_info	Bilgi'ye dön
 @id	ui.backups_explainer	Yedek, bir not defterinin tamamının kopyasıdır: her iki biçimdeki sayfaları, dosyaları, mürekkebi ve kayıtlı sürümleri. Yedekler seçtiğiniz bir klasöre kaydedilir ve sakladığınız sayıyı aştığında en eskileri kaldırılır. Geri yükleme, notlarınızın yanında bir kopya oluşturur; notlarınızın üzerine asla yazmaz.
+@id	ui.backup_settings	Yedekleme ayarları
+@id	ui.backups_in_this_folder	Bu klasördeki yedekler
 @id	ui.backups_info_explainer	Not defterlerinizin tarihli kopyalarını seçtiğiniz bir klasörde saklayın ve bunlardan sayfaları veya bölümleri geri kopyalayın.
 @id	ui.backups_not_in_the_browser	Yedekler masaüstü uygulaması tarafından alınır. Tarayıcıda notlarınızı bunun yerine Dışa Aktar ile saklayın.
 @id	ui.block_emoji_clear_search	Temizle
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	{folder} içindeki not defterlerine göz atın veya başka bir klasör seçin.
 @id	ui.brush_pen	Fırça Kalem
 @id	ui.built_with	Şununla geliştirildi
+@id	ui.code_and_licence	Kod ve lisans
 @id	ui.bullets	Madde İşaretleri
 @id	ui.cancel	İptal
 @id	ui.cancel_import	İçe aktarmayı iptal et
@@ -275,6 +278,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Dosyayı kopyalar ve yazdırılan her sayfa için bir resim ekler.
 @id	ui.copy	Kopyala
 @id	ui.copy_the_code	Kodu kopyala
+@id	ui.change_language	Dil: {language}, dili değiştir
+@id	ui.find_a_language	Dil bul
+@id	ui.other_language	“{name}” kullan
+@id	ui.line_numbers	Satır numaraları
+@id	ui.wrap_long_lines	Uzun satırları kaydır
 @id	ui.change_the_code_language	Kodun dilini değiştir
 @id	ui.copy_full_path	Tam yolu kopyala
 @id	ui.copy_link_to_page	Sayfa bağlantısını kopyala
@@ -434,6 +442,9 @@
 @id	ui.import_file	Dosya içe aktar
 @id	ui.import_from_the_cloud	Buluttan içe aktar
 @id	ui.import_notebook_folder	Not defteri klasörünü içe aktar
+@id	ui.import_title	İçe aktar
+@id	ui.import_notebook_folder_ellipsis	Not defteri klasörünü içe aktar…
+@id	ui.import_file_ellipsis	Dosya içe aktar…
 @id	ui.important	Önemli
 @id	ui.importing	İçe aktarılıyor…
 @id	ui.importing_onenote	OneNote içe aktarılıyor
@@ -482,6 +493,11 @@
 @id	ui.leave_it	Olduğu gibi bırak
 @id	ui.left_to_right	Soldan Sağa
 @id	ui.level	Düzey:
+@id	ui.diagnostics_level_none	Yok
+@id	ui.diagnostics_level_usage	Kullanım
+@id	ui.diagnostics_level_warning	Uyarı
+@id	ui.diagnostics_level_error	Hata
+@id	ui.diagnostics_level_debug	Hata ayıklama
 @id	ui.licence	Lisans
 @id	ui.light	Açık
 @id	ui.light_or_dark_and_the_accent_colour	Açık veya koyu tema ve vurgu rengi
@@ -860,6 +876,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Tüm sayfa sağdan sola okunur (Arapça, İbranice)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Pencere GPU üzerinde çizilir. Simgeler kodla çizilir. Tek resim logodur.
 @id	ui.theme	Tema
+@id	ui.theme_same_as_the_system	Sistemle aynı
+@id	ui.accent_colour	Vurgu rengi
 @id	ui.theme_theme	Tema {theme}
 @id	ui.theme_theme_2	Tema: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} teması. Değiştirmek için tıklayın.
@@ -1029,6 +1047,7 @@
 @id	ui.check_for_updates	Güncellemeleri denetle
 @id	ui.check_for_updates_hint	NoteCraft her başladığında ve Güncellemeleri denetle düğmesine bastığınızda GitHub'da daha yeni bir sürümü denetler. Yalnızca Güncelle ve yeniden başlat düğmesine basınca indirir ve kurar.
 @id	ui.update_check_off_at_start	Başlangıçta güncellemeleri denetleme
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft başladığında güncellemeleri denetle
 @id	ui.update_check_not_saved	Güncelleme ayarı kaydedilemedi: {error}
 @id	ui.update_prompt.newest_available	{app} {version} mevcut en yeni sürüm.
 @id	ui.update_prompt.by_developer	Geliştirici: {developer}
@@ -1329,6 +1348,13 @@
 @id	ui.centre_the_page_tip	Geniş bir pencerede sayfa ortada durur. Sayfayı sol kenara yakın başlatmak için bunu kapatın. Kâğıt boyutu olan bir sayfa ortada kalır.
 @id	ui.fit_the_date_box	Tarih kutusunu sığdır
 @id	ui.fit_the_date_box_tip	Yeni bir sayfanın tarih kutusu, yirmi boş satır tutmak yerine diğer kutular gibi yalnızca tarihi kadar yüksek olur. Başka bir kutu başlatmak için altına tıklayın.
+@id	ui.centre_the_page_desc	Sayfayı geniş bir pencerenin ortasında tut.
+@id	ui.show_note_containers_desc	Bir kutuda çalışırken kenarlarını göster.
+@id	ui.outline_new_boxes_desc	Kâğıda tıkladığınız anda yeni kutunun kenarlarını göster.
+@id	ui.fit_the_date_box_desc	Yeni sayfanın tarih kutusu yalnızca tarihi kadar yüksek olur.
+@id	ui.new_page_size_desc	Var olan sayfalar kendi boyutlarını korur.
+@id	ui.auto_switch_desc	Kalemle sayfaya dokunmak kalemi alır; yazmak bırakır.
+@id	ui.scratch_out_desc	Mürekkebi silmek için üzerine ileri geri karalayın.
 @id	ui.outline_new_boxes	Yeni kutuların çerçevesini göster
 @id	ui.outline_new_boxes_tip	Kâğıda tıklamak yeni kutunun kenarlarını ve tutamacını hemen gösterir. Bir şey yazana kadar yalnızca imleci görmek için bunu kapatın.
 @id	ui.show_note_containers	Sayfalarda not kapsayıcılarını göster
@@ -1557,6 +1583,7 @@
 @id	ui.portable_export_title	Taşınabilir dışa aktarma ve paylaşım
 @id	ui.portable_export_explanation	Seçilen içeriği, varlıklarını ve bağlantılı yerel sayfaları içeren taşınabilir not defteri klasörünü gözden geçirin. Hazırlama işlemi veri göndermez ve kaynağı değiştirmez.
 @id	ui.portable_share_fallback	Sistem paylaşımı henüz tümleştirilmedi. Dışa aktarımı kaydedin, ardından tüm klasörü seçtiğiniz uygulamayla paylaşın. Yerel bir yol uzaktan erişim izni vermez. Hesap gerekmez.
+@id	ui.export_check_before_writing	Yazmadan önce denetle
 @id	ui.portable_open_page	Sayfasını, bölümünü veya not defterini seçmek için bir sayfa açın.
 @id	ui.portable_original_formats	Biçim: Dönüştürme olmadan özgün HTML / CMGFM dosyaları. Bu bir dışa aktarma anlık görüntüsüdür; Kopyasını Kaydet veya Yazdır değildir. Burada OneNote ve PDF dışa aktarma sunulmaz.
 @id	ui.portable_download_destination	Hedef: Tarayıcınızın indirme klasörü. Gözden geçirilen dosyalar ZIP olarak paketlenecektir. NoteCraft'ta açmadan önce tüm klasörü arşivden çıkarın.
@@ -1575,6 +1602,9 @@
 @id	ui.portable_saved	Dışa aktarım {path} konumuna kaydedildi
 @id	ui.portable_no_snapshot	Yazmadan önce dışa aktarımı gözden geçirin.
 @id	ui.portable_send_hint	Paylaşmadan önce bu sayfanın taşınabilir bir kopyasını gözden geçirin
+@id	ui.export_step_what	Neyi dışa aktarmalı
+@id	ui.export_step_where	Nereye konacak
+@id	ui.export_step_review	Gözden geçir ve yaz
 @id	ui.ink_help_2	Mürekkep\nYardım
 @id	ui.ink_help_tip	Hoş Geldiniz not defterindeki el yazısı ve çizim sayfasını aç
 @id	ui.ink_help_missing	Çizim yardımı, şu anda açık olmayan Hoş Geldiniz not defterinde bulunur. İlk kullanım isteminden yeniden ekleyin veya klasörünü Dosya > Aç menüsünden açın.
@@ -2388,4 +2418,5 @@
 @id	ui.file_info	Bilgi
 @id	ui.file_share	Paylaş
 @id	ui.file_export	Dışa aktar
+@id	ui.file_share_and_export	Paylaş ve dışa aktar
 @id	ui.file_about	Hakkında

@@ -80,6 +80,8 @@
 @id	ui.backups	Kopie zapasowe
 @id	ui.backups_back_to_info	Powrót do Informacji
 @id	ui.backups_explainer	Kopia zapasowa to kopia całego notatnika: jego stron w dowolnym formacie, powiązanych plików, pisma odręcznego i zapisanych wersji. Kopie trafiają do wybranego folderu, a najstarsze są usuwane po przekroczeniu ustalonej liczby. Przywracanie tworzy kopię obok Twoich notatek — nigdy ich nie nadpisuje.
+@id	ui.backup_settings	Ustawienia kopii zapasowych
+@id	ui.backups_in_this_folder	Kopie zapasowe w tym folderze
 @id	ui.backups_info_explainer	Przechowuj datowane kopie swoich notatników w wybranym folderze i kopiuj z nich z powrotem strony lub sekcje.
 @id	ui.backups_not_in_the_browser	Kopie zapasowe tworzy aplikacja na komputer. W przeglądarce zapisuj notatki za pomocą funkcji Eksportuj.
 @id	ui.block_emoji_clear_search	Wyczyść
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Przeglądaj notatniki w {folder} lub wybierz inny folder.
 @id	ui.brush_pen	Pióro pędzelkowe
 @id	ui.built_with	Zbudowano przy użyciu
+@id	ui.code_and_licence	Kod i licencja
 @id	ui.bullets	Punktory
 @id	ui.cancel	Anuluj
 @id	ui.cancel_import	Anuluj import
@@ -275,6 +278,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopiuje plik i wstawia po jednym obrazie dla każdej wydrukowanej strony.
 @id	ui.copy	Kopiuj
 @id	ui.copy_the_code	Kopiuj kod
+@id	ui.change_language	Język: {language}, zmień język
+@id	ui.find_a_language	Znajdź język
+@id	ui.other_language	Użyj „{name}”
+@id	ui.line_numbers	Numery wierszy
+@id	ui.wrap_long_lines	Zawijaj długie wiersze
 @id	ui.change_the_code_language	Zmień język kodu
 @id	ui.copy_full_path	Kopiuj pełną ścieżkę
 @id	ui.copy_link_to_page	Kopiuj łącze do strony
@@ -434,6 +442,9 @@
 @id	ui.import_file	Importuj plik
 @id	ui.import_from_the_cloud	Importuj z chmury
 @id	ui.import_notebook_folder	Importuj folder notatnika
+@id	ui.import_title	Importuj
+@id	ui.import_notebook_folder_ellipsis	Importuj folder notatnika…
+@id	ui.import_file_ellipsis	Importuj plik…
 @id	ui.important	Ważne
 @id	ui.importing	Importowanie…
 @id	ui.importing_onenote	Importowanie z OneNote
@@ -482,6 +493,11 @@
 @id	ui.leave_it	Pozostaw
 @id	ui.left_to_right	Od lewej do prawej
 @id	ui.level	Poziom:
+@id	ui.diagnostics_level_none	Brak
+@id	ui.diagnostics_level_usage	Użycie
+@id	ui.diagnostics_level_warning	Ostrzeżenie
+@id	ui.diagnostics_level_error	Błąd
+@id	ui.diagnostics_level_debug	Debugowanie
 @id	ui.licence	Licencja
 @id	ui.light	Jasny
 @id	ui.light_or_dark_and_the_accent_colour	Tryb jasny lub ciemny oraz kolor wiodący
@@ -860,6 +876,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Cała strona jest czytana od prawej do lewej (arabski, hebrajski)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Okno rysowane na GPU. Ikony rysowane w kodzie. Logo to jedyny obraz.
 @id	ui.theme	Motyw
+@id	ui.theme_same_as_the_system	Tak jak w systemie
+@id	ui.accent_colour	Kolor wiodący
 @id	ui.theme_theme	Motyw {theme}
 @id	ui.theme_theme_2	Motyw: {theme}
 @id	ui.theme_theme_click_to_change_it	Motyw: {theme}. Kliknij, aby go zmienić.
@@ -1029,6 +1047,7 @@
 @id	ui.check_for_updates	Sprawdź aktualizacje
 @id	ui.check_for_updates_hint	Sprawdza w serwisie GitHub nowsze wydanie przy każdym uruchomieniu NoteCraft oraz po kliknięciu Sprawdź aktualizacje. Pobiera i instaluje dopiero po kliknięciu Zaktualizuj i uruchom ponownie.
 @id	ui.update_check_off_at_start	Nie sprawdzaj aktualizacji przy uruchamianiu
+@id	ui.check_for_updates_when_notecraft_starts	Sprawdzaj aktualizacje przy uruchamianiu NoteCraft
 @id	ui.update_check_not_saved	Nie udało się zapisać ustawienia aktualizacji: {error}
 @id	ui.open_the_releases_page	Otwórz stronę wydań
 @id	ui.update_checking	Wyszukiwanie nowszej wersji…
@@ -1187,6 +1206,7 @@
 @id	ui.portable_export_title	Przenośny eksport i udostępnianie
 @id	ui.portable_export_explanation	Przejrzyj przenośny folder notatnika z wybraną zawartością, jej zasobami i powiązanymi lokalnymi stronami. Przygotowanie nigdy nie wysyła danych ani nie zmienia źródła.
 @id	ui.portable_share_fallback	Systemowe udostępnianie nie jest jeszcze zintegrowane. Zapisz eksport, a następnie udostępnij cały folder w wybranej aplikacji. Lokalna ścieżka nie zapewnia dostępu zdalnego. Konto nie jest wymagane.
+@id	ui.export_check_before_writing	Sprawdź przed zapisaniem
 @id	ui.portable_open_page	Otwórz stronę, aby wybrać ją, jej sekcję lub notatnik.
 @id	ui.portable_original_formats	Format: oryginalne pliki HTML / CMGFM bez konwersji. To jest migawka eksportu, a nie „Zapisz kopię” ani „Drukuj”. Eksport do formatów OneNote i PDF nie jest tu dostępny.
 @id	ui.portable_download_destination	Miejsce docelowe: folder pobierania przeglądarki. Przejrzane pliki zostaną spakowane jako archiwum ZIP. Rozpakuj cały folder przed otwarciem go w NoteCraft.
@@ -1205,6 +1225,9 @@
 @id	ui.portable_saved	Eksport zapisano w {path}
 @id	ui.portable_no_snapshot	Przejrzyj eksport przed jego zapisaniem.
 @id	ui.portable_send_hint	Przejrzyj przenośną kopię tej strony przed jej udostępnieniem
+@id	ui.export_step_what	Co wyeksportować
+@id	ui.export_step_where	Gdzie zapisać
+@id	ui.export_step_review	Przejrzyj i zapisz
 @id	ui.ink_help_2	Pomoc\npisma odręcznego
 @id	ui.ink_help_tip	Otwórz stronę o piśmie odręcznym i rysowaniu w notatniku Powitanie
 @id	ui.ink_help_missing	Pomoc dotycząca rysowania znajduje się w notatniku Powitanie, który nie jest otwarty. Dodaj go ponownie z okna pierwszego uruchomienia lub otwórz jego folder przez Plik > Otwórz.
@@ -1832,6 +1855,13 @@
 @id	ui.centre_the_page_tip	W szerokim oknie strona jest wyświetlana na środku. Wyłącz tę opcję, aby zaczynać ją przy lewej krawędzi. Strona o określonym formacie papieru pozostaje wyśrodkowana.
 @id	ui.fit_the_date_box	Dopasuj ramkę daty
 @id	ui.fit_the_date_box_tip	Ramka daty na nowej stronie ma wysokość samej daty, tak jak każda inna ramka, zamiast zajmować dwadzieścia pustych wierszy. Kliknij poniżej, aby rozpocząć kolejną ramkę.
+@id	ui.centre_the_page_desc	Utrzymuj stronę na środku szerokiego okna.
+@id	ui.show_note_containers_desc	Pokazuj krawędzie pola, gdy w nim pracujesz.
+@id	ui.outline_new_boxes_desc	Pokazuj krawędzie nowego pola, gdy tylko klikniesz papier.
+@id	ui.fit_the_date_box_desc	Pole daty nowej strony jest tylko tak wysokie jak data.
+@id	ui.new_page_size_desc	Istniejące strony zachowują własny rozmiar.
+@id	ui.auto_switch_desc	Dotknięcie strony piórem je podnosi; pisanie na klawiaturze je odkłada.
+@id	ui.scratch_out_desc	Zamaż atrament ruchem tam i z powrotem, aby go zetrzeć.
 @id	ui.outline_new_boxes	Pokazuj obrys nowych ramek
 @id	ui.outline_new_boxes_tip	Kliknięcie strony od razu pokazuje krawędzie i uchwyt nowej ramki. Wyłącz tę opcję, aby widzieć tylko kursor, dopóki czegoś nie napiszesz.
 @id	ui.show_note_containers	Pokazuj kontenery notatek na stronach
@@ -2388,4 +2418,5 @@
 @id	ui.file_info	Informacje
 @id	ui.file_share	Udostępnij
 @id	ui.file_export	Eksportuj
+@id	ui.file_share_and_export	Udostępnij i eksportuj
 @id	ui.file_about	O programie

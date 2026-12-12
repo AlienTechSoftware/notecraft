@@ -85,6 +85,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	在 {folder} 中浏览笔记本或选择其他文件夹。
 @id	ui.brush_pen	画笔
 @id	ui.built_with	使用
+@id	ui.code_and_licence	代码和许可证
 @id	ui.bullets	项目符号
 @id	ui.cancel	取消
 @id	ui.cancel_import	取消导入
@@ -147,6 +148,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	复制文件并为每个打印页面插入一张图片。
 @id	ui.copy	复制
 @id	ui.copy_the_code	复制代码
+@id	ui.change_language	语言：{language}，更改语言
+@id	ui.find_a_language	查找语言
+@id	ui.other_language	使用“{name}”
+@id	ui.line_numbers	行号
+@id	ui.wrap_long_lines	长行自动换行
 @id	ui.change_the_code_language	更改代码语言
 @id	ui.copy_full_path	复制完整路径
 @id	ui.copy_link_to_page	复制页面链接
@@ -293,6 +299,9 @@
 @id	ui.import_file	导入文件
 @id	ui.import_from_the_cloud	从云端导入
 @id	ui.import_notebook_folder	导入笔记本文件夹
+@id	ui.import_title	导入
+@id	ui.import_notebook_folder_ellipsis	导入笔记本文件夹…
+@id	ui.import_file_ellipsis	导入文件…
 @id	ui.important	重要
 @id	ui.importing	正在导入…
 @id	ui.importing_onenote	正在导入 OneNote
@@ -341,6 +350,11 @@
 @id	ui.leave_it	保留
 @id	ui.left_to_right	从左到右
 @id	ui.level	级别：
+@id	ui.diagnostics_level_none	无
+@id	ui.diagnostics_level_usage	使用情况
+@id	ui.diagnostics_level_warning	警告
+@id	ui.diagnostics_level_error	错误
+@id	ui.diagnostics_level_debug	调试
 @id	ui.licence	许可证
 @id	ui.light	浅色
 @id	ui.light_or_dark_and_the_accent_colour	浅色或深色，以及强调色
@@ -701,6 +715,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	整页从右到左阅读（阿拉伯语、希伯来语）
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	窗口由 GPU 绘制。图标由代码绘制。Logo 是唯一的图片。
 @id	ui.theme	主题
+@id	ui.theme_same_as_the_system	与系统相同
+@id	ui.accent_colour	强调色
 @id	ui.theme_theme	主题 {theme}
 @id	ui.theme_theme_2	主题：{theme}
 @id	ui.theme_theme_click_to_change_it	{theme} 主题。点击以更改。
@@ -803,6 +819,7 @@
 @id	ui.update_prompt.available	{app} {version} 已推出，包含最新功能和错误修复。
 @id	ui.check_for_updates_hint	每次启动 NoteCraft 时，以及按下“检查更新”时，都会检查 GitHub 上是否有更新的版本。只有按下“更新并重启”后，才会下载并安装。
 @id	ui.update_check_off_at_start	启动时不检查更新
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft 启动时检查更新
 @id	ui.update_check_not_saved	无法保存更新设置：{error}
 @id	ui.update_prompt.newest_available	{app} {version} 是目前可用的最新版本。
 @id	ui.update_prompt.by_developer	由 {developer} 提供
@@ -894,6 +911,8 @@
 @id	ui.backups	备份
 @id	ui.backups_back_to_info	返回信息
 @id	ui.backups_explainer	备份是整个笔记本的副本：包括任一格式的页面、其文件、墨迹和已保存的版本。备份存放在你选择的文件夹中，超过保留数量时会删除最旧的备份。恢复时会在你的笔记旁边创建副本，绝不会覆盖它们。
+@id	ui.backup_settings	备份设置
+@id	ui.backups_in_this_folder	此文件夹中的备份
 @id	ui.backups_info_explainer	在你选择的文件夹中保留笔记本的带日期副本，并可从中复制回页面或章节。
 @id	ui.backups_not_in_the_browser	备份由桌面应用创建。在浏览器中，请改用“导出”保存你的笔记。
 @id	ui.block_emoji_clear_search	清除
@@ -1236,6 +1255,7 @@
 @id	ui.portable_export_title	便携导出和共享
 @id	ui.portable_export_explanation	检查一个便携笔记本文件夹，其中包含所选内容、其资源和链接的本地页面。准备过程绝不会发送数据或更改源文件。
 @id	ui.portable_share_fallback	尚未集成系统共享。请保存导出内容，然后使用你选择的应用共享整个文件夹。本地路径不会授予远程访问权限。无需帐户。
+@id	ui.export_check_before_writing	写入前检查
 @id	ui.portable_open_page	打开一个页面以选择其页面、章节或笔记本。
 @id	ui.portable_original_formats	格式：原始 HTML / CMGFM 文件，不进行转换。这是导出快照，而不是“保存副本”或“打印”。此处不提供 OneNote 和 PDF 导出。
 @id	ui.portable_download_destination	目标位置：浏览器的下载文件夹。检查过的文件将打包为 ZIP。在 NoteCraft 中打开之前，请解压整个文件夹。
@@ -1254,6 +1274,9 @@
 @id	ui.portable_saved	导出已保存到 {path}
 @id	ui.portable_no_snapshot	请在写入之前检查导出。
 @id	ui.portable_send_hint	共享之前检查此页面的便携副本
+@id	ui.export_step_what	导出内容
+@id	ui.export_step_where	保存位置
+@id	ui.export_step_review	检查并写入
 @id	ui.ink_help_2	墨迹\n帮助
 @id	ui.ink_help_tip	打开欢迎笔记本中关于手写和绘图的页面
 @id	ui.ink_help_missing	绘图帮助位于欢迎笔记本中，但该笔记本未打开。请从首次使用提示中重新添加，或通过“文件 > 打开”打开其文件夹。
@@ -1858,6 +1881,13 @@
 @id	ui.centre_the_page_tip	在宽窗口中页面位于中间。关闭此选项可使页面从靠近左边缘处开始。设置了纸张大小的页面仍保持居中。
 @id	ui.fit_the_date_box	日期框适应内容
 @id	ui.fit_the_date_box_tip	新页面的日期框与其日期等高，与其他框一样，而不是容纳二十个空行。点击其下方可开始新的框。
+@id	ui.centre_the_page_desc	在宽窗口中让页面居中。
+@id	ui.show_note_containers_desc	在框中工作时显示其边框。
+@id	ui.outline_new_boxes_desc	单击纸面后立即显示新框的边框。
+@id	ui.fit_the_date_box_desc	新页面的日期框只与日期一样高。
+@id	ui.new_page_size_desc	现有页面保留其原有大小。
+@id	ui.auto_switch_desc	用笔触碰页面即拿起笔；打字即放下笔。
+@id	ui.scratch_out_desc	在墨迹上来回涂画即可擦除。
 @id	ui.outline_new_boxes	显示新框的轮廓
 @id	ui.outline_new_boxes_tip	点击纸张时立即显示新框的边缘和手柄。关闭此选项后，在你书写之前只显示光标。
 @id	ui.show_note_containers	在页面上显示笔记容器
@@ -2388,4 +2418,5 @@
 @id	ui.file_info	信息
 @id	ui.file_share	共享
 @id	ui.file_export	导出
+@id	ui.file_share_and_export	共享和导出
 @id	ui.file_about	关于

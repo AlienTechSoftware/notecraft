@@ -80,6 +80,8 @@
 @id	ui.backups	Backups
 @id	ui.backups_back_to_info	Voltar para Informações
 @id	ui.backups_explainer	Um backup é uma cópia de um caderno inteiro: suas páginas em qualquer um dos formatos, seus arquivos, tinta e versões salvas. Os backups vão para uma pasta que você escolhe, e os mais antigos são removidos quando há mais do que você mantém. Restaurar cria uma cópia ao lado das suas notas. Nunca sobrescreve as suas notas.
+@id	ui.backup_settings	Configurações de backup
+@id	ui.backups_in_this_folder	Backups nesta pasta
 @id	ui.backups_info_explainer	Mantenha cópias datadas dos seus cadernos em uma pasta que você escolher, e copie de volta páginas ou seções a partir delas.
 @id	ui.backups_not_in_the_browser	Os backups são feitos pelo aplicativo para desktop. No navegador, mantenha suas notas com Exportar.
 @id	ui.block_emoji_clear_search	Limpar
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Procure cadernos em {folder} ou escolha outra pasta.
 @id	ui.brush_pen	Caneta pincel
 @id	ui.built_with	Criado com
+@id	ui.code_and_licence	Código e licença
 @id	ui.bullets	Marcadores
 @id	ui.cancel	Cancelar
 @id	ui.cancel_import	Cancelar importação
@@ -275,6 +278,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Copia o arquivo e insere uma imagem para cada página impressa.
 @id	ui.copy	Copiar
 @id	ui.copy_the_code	Copiar o código
+@id	ui.change_language	Linguagem: {language}, alterar linguagem
+@id	ui.find_a_language	Encontrar uma linguagem
+@id	ui.other_language	Usar “{name}”
+@id	ui.line_numbers	Números de linha
+@id	ui.wrap_long_lines	Quebrar linhas longas
 @id	ui.change_the_code_language	Alterar a linguagem do código
 @id	ui.copy_full_path	Copiar caminho completo
 @id	ui.copy_link_to_page	Copiar link para a página
@@ -434,6 +442,9 @@
 @id	ui.import_file	Importar arquivo
 @id	ui.import_from_the_cloud	Importar da nuvem
 @id	ui.import_notebook_folder	Importar pasta de cadernos
+@id	ui.import_title	Importar
+@id	ui.import_notebook_folder_ellipsis	Importar pasta de cadernos…
+@id	ui.import_file_ellipsis	Importar arquivo…
 @id	ui.important	Importante
 @id	ui.importing	Importando…
 @id	ui.importing_onenote	Importando OneNote
@@ -482,6 +493,11 @@
 @id	ui.leave_it	Deixar como está
 @id	ui.left_to_right	Da esquerda para a direita
 @id	ui.level	Nível:
+@id	ui.diagnostics_level_none	Nenhum
+@id	ui.diagnostics_level_usage	Uso
+@id	ui.diagnostics_level_warning	Aviso
+@id	ui.diagnostics_level_error	Erro
+@id	ui.diagnostics_level_debug	Depuração
 @id	ui.licence	Licença
 @id	ui.light	Claro
 @id	ui.light_or_dark_and_the_accent_colour	Claro ou escuro, e a cor de destaque
@@ -860,6 +876,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	A página inteira é lida da direita para a esquerda (árabe, hebraico)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	A janela, desenhada na GPU. Os ícones são desenhados em código. O logotipo é a única imagem.
 @id	ui.theme	Tema
+@id	ui.theme_same_as_the_system	Igual ao sistema
+@id	ui.accent_colour	Cor de destaque
 @id	ui.theme_theme	Tema {theme}
 @id	ui.theme_theme_2	Tema: {theme}
 @id	ui.theme_theme_click_to_change_it	Tema {theme}. Clique para alterar.
@@ -1029,6 +1047,7 @@
 @id	ui.check_for_updates	Verificar atualizações
 @id	ui.check_for_updates_hint	Verifica no GitHub uma versão mais recente sempre que o NoteCraft inicia e quando você pressiona Verificar atualizações. Baixa e instala somente quando você pressiona Atualizar e Reiniciar.
 @id	ui.update_check_off_at_start	Não verificar atualizações na inicialização
+@id	ui.check_for_updates_when_notecraft_starts	Verificar atualizações ao iniciar o NoteCraft
 @id	ui.update_check_not_saved	A configuração de atualização não pôde ser salva: {error}
 @id	ui.open_the_releases_page	Abrir a página de versões
 @id	ui.update_checking	Procurando uma versão mais recente…
@@ -1187,6 +1206,7 @@
 @id	ui.portable_export_title	Exportação portátil e compartilhamento
 @id	ui.portable_export_explanation	Revise uma pasta de caderno portátil com o conteúdo selecionado, seus ativos e páginas locais vinculadas. A preparação nunca envia dados nem altera a origem.
 @id	ui.portable_share_fallback	O compartilhamento do sistema ainda não está integrado. Salve a exportação e depois compartilhe a pasta inteira com o aplicativo escolhido. Um caminho local não concede acesso remoto. Nenhuma conta é necessária.
+@id	ui.export_check_before_writing	Verificar antes de gravar
 @id	ui.portable_open_page	Abra uma página para escolher sua página, seção ou caderno.
 @id	ui.portable_original_formats	Formato: arquivos HTML / CMGFM originais, sem conversão. Isto é um instantâneo de exportação, não Salvar uma cópia nem Imprimir. Exportação para OneNote e PDF não é oferecida aqui.
 @id	ui.portable_download_destination	Destino: sua pasta de downloads do navegador. Os arquivos revisados serão empacotados como ZIP. Descompacte a pasta inteira antes de abri-la no NoteCraft.
@@ -1205,6 +1225,9 @@
 @id	ui.portable_saved	Exportação salva em {path}
 @id	ui.portable_no_snapshot	Revise a exportação antes de gravá-la.
 @id	ui.portable_send_hint	Revise uma cópia portátil desta página antes de compartilhá-la
+@id	ui.export_step_what	O que exportar
+@id	ui.export_step_where	Onde colocar
+@id	ui.export_step_review	Revisar e gravar
 @id	ui.ink_help_2	Ajuda de\ntinta
 @id	ui.ink_help_tip	Abrir a página do caderno de boas-vindas sobre caligrafia e desenho
 @id	ui.ink_help_missing	A ajuda de desenho está no caderno de boas-vindas, que não está aberto. Adicione-o novamente pelo aviso de primeiro uso ou abra sua pasta em Arquivo > Abrir.
@@ -1832,6 +1855,13 @@
 @id	ui.centre_the_page_tip	Em uma janela larga, a página fica no meio. Desative isto para começar perto da borda esquerda. Uma página com tamanho de papel permanece centralizada.
 @id	ui.fit_the_date_box	Ajustar a caixa de data
 @id	ui.fit_the_date_box_tip	A caixa de data de uma nova página tem a altura da sua data, como qualquer outra caixa, em vez de conter vinte linhas vazias. Clique abaixo dela para começar outra caixa.
+@id	ui.centre_the_page_desc	Manter a página no meio de uma janela larga.
+@id	ui.show_note_containers_desc	Mostrar as bordas de uma caixa enquanto você trabalha nela.
+@id	ui.outline_new_boxes_desc	Mostrar as bordas de uma nova caixa assim que você clicar no papel.
+@id	ui.fit_the_date_box_desc	A caixa de data de uma nova página tem só a altura da data.
+@id	ui.new_page_size_desc	Páginas existentes mantêm o próprio tamanho.
+@id	ui.auto_switch_desc	Tocar a página com a caneta a pega; digitar a guarda.
+@id	ui.scratch_out_desc	Rabisque de um lado para o outro sobre a tinta para apagá-la.
 @id	ui.outline_new_boxes	Contornar novas caixas
 @id	ui.outline_new_boxes_tip	Um clique no papel mostra as bordas e a alça da nova caixa de imediato. Desative isto para ver somente o cursor até escrever algo.
 @id	ui.show_note_containers	Mostrar contêineres de anotações nas páginas
@@ -2388,4 +2418,5 @@
 @id	ui.file_info	Informações
 @id	ui.file_share	Compartilhar
 @id	ui.file_export	Exportar
+@id	ui.file_share_and_export	Compartilhar e exportar
 @id	ui.file_about	Sobre

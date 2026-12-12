@@ -80,6 +80,8 @@
 @id	ui.backups	Sicherungen
 @id	ui.backups_back_to_info	Zurück zu Informationen
 @id	ui.backups_explainer	Eine Sicherung ist eine Kopie eines ganzen Notizbuchs: seine Seiten in beiden Formaten, ihre Dateien, Tinte und gespeicherten Versionen. Sicherungen landen in einem Ordner Ihrer Wahl, und die ältesten werden entfernt, sobald mehr vorhanden sind, als Sie aufbewahren. Beim Wiederherstellen entsteht eine Kopie neben Ihren Notizen. Diese werden nie überschrieben.
+@id	ui.backup_settings	Sicherungseinstellungen
+@id	ui.backups_in_this_folder	Sicherungen in diesem Ordner
 @id	ui.backups_info_explainer	Bewahren Sie datierte Kopien Ihrer Notizbücher in einem Ordner Ihrer Wahl auf und kopieren Sie Seiten oder Abschnitte daraus zurück.
 @id	ui.backups_not_in_the_browser	Sicherungen erstellt die Desktop-App. Im Browser sichern Sie Ihre Notizen stattdessen mit „Exportieren“.
 @id	ui.block_emoji_clear_search	Leeren
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	Notizbücher in {folder} durchsuchen oder einen anderen Ordner wählen.
 @id	ui.brush_pen	Pinselstift
 @id	ui.built_with	Erstellt mit
+@id	ui.code_and_licence	Code und Lizenz
 @id	ui.bullets	Aufzählungszeichen
 @id	ui.cancel	Abbrechen
 @id	ui.cancel_import	Import abbrechen
@@ -275,6 +278,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	Kopiert die Datei und fügt für jede gedruckte Seite ein Bild ein.
 @id	ui.copy	Kopieren
 @id	ui.copy_the_code	Code kopieren
+@id	ui.change_language	Sprache: {language}, Sprache ändern
+@id	ui.find_a_language	Sprache suchen
+@id	ui.other_language	„{name}“ verwenden
+@id	ui.line_numbers	Zeilennummern
+@id	ui.wrap_long_lines	Lange Zeilen umbrechen
 @id	ui.change_the_code_language	Sprache des Codes ändern
 @id	ui.copy_full_path	Vollständigen Pfad kopieren
 @id	ui.copy_link_to_page	Link zur Seite kopieren
@@ -340,6 +348,7 @@
 @id	ui.portable_export_title	Portabler Export und Teilen
 @id	ui.portable_export_explanation	Prüfen Sie einen portablen Notizbuchordner mit dem ausgewählten Inhalt, seinen Ressourcen und verlinkten lokalen Seiten. Bei der Vorbereitung werden keine Daten gesendet und die Quelle wird nicht geändert.
 @id	ui.portable_share_fallback	Das Teilen über das System ist noch nicht integriert. Speichern Sie den Export und teilen Sie dann den ganzen Ordner mit der App Ihrer Wahl. Ein lokaler Pfad gewährt keinen Fernzugriff. Es ist kein Konto erforderlich.
+@id	ui.export_check_before_writing	Vor dem Schreiben prüfen
 @id	ui.portable_open_page	Öffnen Sie eine Seite, um deren Seite, Abschnitt oder Notizbuch zu wählen.
 @id	ui.portable_original_formats	Format: ursprüngliche HTML-/CMGFM-Dateien, ohne Konvertierung. Dies ist eine Export-Momentaufnahme, nicht „Kopie speichern“ oder „Drucken“. OneNote- und PDF-Export werden hier nicht angeboten.
 @id	ui.portable_download_destination	Ziel: der Download-Ordner Ihres Browsers. Die geprüften Dateien werden als ZIP verpackt. Entpacken Sie den ganzen Ordner, bevor Sie ihn in NoteCraft öffnen.
@@ -358,6 +367,9 @@
 @id	ui.portable_saved	Export gespeichert in {path}
 @id	ui.portable_no_snapshot	Prüfen Sie den Export, bevor Sie ihn schreiben.
 @id	ui.portable_send_hint	Eine portable Kopie dieser Seite vor dem Teilen prüfen
+@id	ui.export_step_what	Was exportiert wird
+@id	ui.export_step_where	Wohin damit
+@id	ui.export_step_review	Prüfen und schreiben
 @id	ui.ink_help_2	Tinten-\nhilfe
 @id	ui.ink_help_tip	Die Seite zu Handschrift und Zeichnen im Willkommens-Notizbuch öffnen
 @id	ui.ink_help_missing	Die Zeichenhilfe befindet sich im Willkommens-Notizbuch, das nicht geöffnet ist. Fügen Sie es über die Abfrage beim ersten Start erneut hinzu oder öffnen Sie seinen Ordner über Datei > Öffnen.
@@ -586,6 +598,9 @@
 @id	ui.import_file	Datei importieren
 @id	ui.import_from_the_cloud	Aus der Cloud importieren
 @id	ui.import_notebook_folder	Notizbuchordner importieren
+@id	ui.import_title	Importieren
+@id	ui.import_notebook_folder_ellipsis	Notizbuchordner importieren…
+@id	ui.import_file_ellipsis	Datei importieren…
 @id	ui.important	Wichtig
 @id	ui.importing	Importiere…
 @id	ui.importing_onenote	OneNote wird importiert
@@ -634,6 +649,11 @@
 @id	ui.leave_it	Unverändert lassen
 @id	ui.left_to_right	Links-nach-rechts
 @id	ui.level	Ebene:
+@id	ui.diagnostics_level_none	Keine
+@id	ui.diagnostics_level_usage	Nutzung
+@id	ui.diagnostics_level_warning	Warnung
+@id	ui.diagnostics_level_error	Fehler
+@id	ui.diagnostics_level_debug	Debug
 @id	ui.licence	Lizenz
 @id	ui.light	Hell
 @id	ui.light_or_dark_and_the_accent_colour	Helles oder dunkles Design sowie die Akzentfarbe
@@ -1012,6 +1032,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Die gesamte Seite wird von rechts nach links gelesen (Arabisch, Hebräisch)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Das Fenster wird auf der GPU gezeichnet. Die Symbole werden im Code gezeichnet. Das Logo ist das einzige Bild.
 @id	ui.theme	Thema
+@id	ui.theme_same_as_the_system	Wie das System
+@id	ui.accent_colour	Akzentfarbe
 @id	ui.theme_theme	Thema {theme}
 @id	ui.theme_theme_2	Thema: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme}-Thema. Klicken zum Ändern.
@@ -1160,6 +1182,7 @@
 @id	ui.update_prompt.available	{app} {version} ist verfügbar mit den neuesten Funktionen und Fehlerbehebungen.
 @id	ui.check_for_updates_hint	Prüft bei jedem Start von NoteCraft und beim Drücken von Nach Updates suchen auf GitHub nach einer neueren Version. Herunterladen und Installieren erfolgen erst, wenn Sie Aktualisieren und neu starten drücken.
 @id	ui.update_check_off_at_start	Beim Start nicht nach Updates suchen
+@id	ui.check_for_updates_when_notecraft_starts	Beim Start von NoteCraft nach Updates suchen
 @id	ui.update_check_not_saved	Die Update-Einstellung konnte nicht gespeichert werden: {error}
 @id	ui.open_the_releases_page	Release-Seite öffnen
 @id	ui.update_checking	Suche nach einer neueren Version…
@@ -1579,6 +1602,13 @@
 @id	ui.centre_the_page_tip	In einem breiten Fenster steht die Seite in der Mitte. Deaktivieren Sie dies, damit sie nahe am linken Rand beginnt. Eine Seite mit Papierformat bleibt zentriert.
 @id	ui.fit_the_date_box	Datumsfeld anpassen
 @id	ui.fit_the_date_box_tip	Das Datumsfeld einer neuen Seite ist so hoch wie sein Datum, wie jedes andere Feld, statt zwanzig leere Zeilen zu enthalten. Klicken Sie darunter, um ein weiteres Feld zu beginnen.
+@id	ui.centre_the_page_desc	Die Seite in einem breiten Fenster mittig halten.
+@id	ui.show_note_containers_desc	Die Ränder eines Felds zeigen, während Sie darin arbeiten.
+@id	ui.outline_new_boxes_desc	Die Ränder eines neuen Felds zeigen, sobald Sie auf das Papier klicken.
+@id	ui.fit_the_date_box_desc	Das Datumsfeld einer neuen Seite ist nur so hoch wie sein Datum.
+@id	ui.new_page_size_desc	Vorhandene Seiten behalten ihre eigene Größe.
+@id	ui.auto_switch_desc	Wenn der Stift die Seite berührt, wird er aufgenommen; Tippen legt ihn ab.
+@id	ui.scratch_out_desc	Kritzeln Sie hin und her über Freihand, um sie wegzuradieren.
 @id	ui.outline_new_boxes	Neue Felder umranden
 @id	ui.outline_new_boxes_tip	Ein Klick auf das Papier zeigt sofort die Ränder und den Griff des neuen Felds. Deaktivieren Sie dies, um nur die Einfügemarke zu sehen, bis Sie etwas schreiben.
 @id	ui.show_note_containers	Notizcontainer auf Seiten anzeigen
@@ -2388,4 +2418,5 @@
 @id	ui.file_info	Informationen
 @id	ui.file_share	Freigeben
 @id	ui.file_export	Exportieren
+@id	ui.file_share_and_export	Freigeben und Exportieren
 @id	ui.file_about	Info

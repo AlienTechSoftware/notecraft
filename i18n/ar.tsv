@@ -80,6 +80,8 @@
 @id	ui.backups	النسخ الاحتياطية
 @id	ui.backups_back_to_info	العودة إلى المعلومات
 @id	ui.backups_explainer	النسخة الاحتياطية نسخة من دفتر كامل: صفحاته بأي من التنسيقين، وملفاتها، والحبر، والنسخ المحفوظة. تُحفظ النسخ الاحتياطية في مجلد تختاره، وتُزال الأقدم منها عندما يتجاوز عددها ما تحتفظ به. تُنشئ الاستعادة نسخة بجانب ملاحظاتك، ولا تكتب فوقها أبدًا.
+@id	ui.backup_settings	إعدادات النسخ الاحتياطي
+@id	ui.backups_in_this_folder	النسخ الاحتياطية في هذا المجلد
 @id	ui.backups_info_explainer	احتفظ بنسخ مؤرخة من دفاترك في مجلد تختاره، وانسخ منها الصفحات أو الأقسام مرة أخرى.
 @id	ui.backups_not_in_the_browser	يُنشئ تطبيق سطح المكتب النسخ الاحتياطية. في المتصفح، احتفظ بملاحظاتك باستخدام التصدير بدلاً من ذلك.
 @id	ui.alignment	المحاذاة
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	استعراض الدفاتر في {folder} أو اختر مجلداً آخر.
 @id	ui.brush_pen	قلم فرشاة
 @id	ui.built_with	مبني باستخدام
+@id	ui.code_and_licence	الشيفرة والترخيص
 @id	ui.bullets	نقاط
 @id	ui.cancel	إلغاء
 @id	ui.cancel_import	إلغاء الاستيراد
@@ -275,6 +278,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	ينسخ الملف ويضع صورة واحدة لكل صفحة مطبوعة.
 @id	ui.copy	نسخ
 @id	ui.copy_the_code	نسخ الشيفرة
+@id	ui.change_language	اللغة: {language}، تغيير اللغة
+@id	ui.find_a_language	البحث عن لغة
+@id	ui.other_language	استخدام «{name}»
+@id	ui.line_numbers	أرقام الأسطر
+@id	ui.wrap_long_lines	التفاف الأسطر الطويلة
 @id	ui.change_the_code_language	تغيير لغة الشيفرة
 @id	ui.copy_full_path	نسخ المسار الكامل
 @id	ui.copy_link_to_page	نسخ الرابط إلى الصفحة
@@ -340,6 +348,7 @@
 @id	ui.portable_export_title	التصدير المحمول والمشاركة
 @id	ui.portable_export_explanation	راجع مجلد دفتر محمولاً يحتوي على المحتوى المحدد وملحقاته والصفحات المحلية المرتبطة. لا يرسل التحضير أي بيانات ولا يغيّر المصدر.
 @id	ui.portable_share_fallback	مشاركة النظام غير مدمجة بعد. احفظ التصدير، ثم شارك المجلد بأكمله باستخدام التطبيق الذي تختاره. المسار المحلي لا يمنح وصولاً عن بُعد. لا يلزم أي حساب.
+@id	ui.export_check_before_writing	التحقق قبل الكتابة
 @id	ui.portable_open_page	افتح صفحة لاختيار الصفحة أو القسم أو الدفتر.
 @id	ui.portable_original_formats	التنسيق: ملفات HTML / CMGFM الأصلية، دون تحويل. هذه لقطة تصدير، وليست "حفظ نسخة" أو طباعة. تصدير OneNote وPDF غير متاح هنا.
 @id	ui.portable_download_destination	الوجهة: مجلد التنزيلات في متصفحك. ستُحزم الملفات التي تمت مراجعتها كملف ZIP. فك ضغط المجلد بأكمله قبل فتحه في NoteCraft.
@@ -358,6 +367,9 @@
 @id	ui.portable_saved	تم حفظ التصدير في {path}
 @id	ui.portable_no_snapshot	راجع التصدير قبل كتابته.
 @id	ui.portable_send_hint	راجع نسخة محمولة من هذه الصفحة قبل مشاركتها
+@id	ui.export_step_what	ما الذي سيُصدَّر
+@id	ui.export_step_where	أين يوضع
+@id	ui.export_step_review	المراجعة والكتابة
 @id	ui.ink_help_2	تعليمات\nالحبر
 @id	ui.ink_help_tip	فتح صفحة الكتابة اليدوية والرسم في دفتر الترحيب
 @id	ui.ink_help_missing	تعليمات الرسم موجودة في دفتر الترحيب، وهو غير مفتوح. أضفه مرة أخرى من مطالبة الاستخدام الأول، أو افتح مجلده من ملف > فتح.
@@ -586,6 +598,9 @@
 @id	ui.import_file	استيراد ملف
 @id	ui.import_from_the_cloud	استيراد من السحابة
 @id	ui.import_notebook_folder	استيراد مجلد الدفتر
+@id	ui.import_title	استيراد
+@id	ui.import_notebook_folder_ellipsis	استيراد مجلد الدفتر…
+@id	ui.import_file_ellipsis	استيراد ملف…
 @id	ui.important	مهم
 @id	ui.importing	جارٍ الاستيراد…
 @id	ui.importing_onenote	جارٍ استيراد OneNote
@@ -634,6 +649,11 @@
 @id	ui.leave_it	اتركه كما هو
 @id	ui.left_to_right	من اليسار إلى اليمين
 @id	ui.level	المستوى:
+@id	ui.diagnostics_level_none	لا شيء
+@id	ui.diagnostics_level_usage	الاستخدام
+@id	ui.diagnostics_level_warning	تحذير
+@id	ui.diagnostics_level_error	خطأ
+@id	ui.diagnostics_level_debug	تصحيح الأخطاء
 @id	ui.licence	الترخيص
 @id	ui.light	فاتح
 @id	ui.light_or_dark_and_the_accent_colour	فاتح أو داكن، ولون التمييز
@@ -1012,6 +1032,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	تقرأ الصفحة بأكملها من اليمين إلى اليسار (العربية، العبرية)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	النافذة مرسومة على وحدة معالجة الرسومات. الأيقونات مرسومة بالكود. الشعار هو الصورة الوحيدة.
 @id	ui.theme	السمة
+@id	ui.theme_same_as_the_system	مثل النظام
+@id	ui.accent_colour	اللون المميز
 @id	ui.theme_theme	سمة {{theme}}
 @id	ui.theme_theme_2	السمة: {{theme}}
 @id	ui.theme_theme_click_to_change_it	سمة {{theme}}. انقر لتغييرها.
@@ -1160,6 +1182,7 @@
 @id	ui.update_prompt.available	{app} {version} متاح مع أحدث الميزات وإصلاحات الأخطاء.
 @id	ui.check_for_updates_hint	يتحقق من GitHub بحثًا عن إصدار أحدث في كل مرة يبدأ فيها NoteCraft، وعند الضغط على التحقق من التحديثات. لا يُنزَّل التحديث ولا يُثبَّت إلا عند الضغط على تحديث وإعادة التشغيل.
 @id	ui.update_check_off_at_start	عدم التحقق من التحديثات عند بدء التشغيل
+@id	ui.check_for_updates_when_notecraft_starts	التحقق من وجود تحديثات عند بدء NoteCraft
 @id	ui.update_check_not_saved	تعذّر حفظ إعداد التحديثات: {error}
 @id	ui.open_the_releases_page	فتح صفحة الإصدارات
 @id	ui.update_checking	جارٍ البحث عن إصدار أحدث…
@@ -1547,6 +1570,13 @@
 @id	ui.centre_the_page_tip	في النافذة العريضة تكون الصفحة في المنتصف. أوقف هذا الخيار لتبدأ الصفحة قرب الحافة اليسرى. تبقى الصفحة ذات حجم الورق في المنتصف.
 @id	ui.fit_the_date_box	ملاءمة مربع التاريخ
 @id	ui.fit_the_date_box_tip	يكون مربع تاريخ الصفحة الجديدة بارتفاع التاريخ فقط، كأي مربع آخر، بدلاً من احتواء عشرين سطرًا فارغًا. انقر أسفله لبدء مربع آخر.
+@id	ui.centre_the_page_desc	إبقاء الصفحة في منتصف النافذة العريضة.
+@id	ui.show_note_containers_desc	إظهار حواف المربع أثناء العمل فيه.
+@id	ui.outline_new_boxes_desc	إظهار حواف المربع الجديد بمجرد النقر على الورقة.
+@id	ui.fit_the_date_box_desc	مربع التاريخ في الصفحة الجديدة بارتفاع تاريخه فقط.
+@id	ui.new_page_size_desc	تحتفظ الصفحات الموجودة بحجمها.
+@id	ui.auto_switch_desc	لمس الصفحة بالقلم يلتقطه، والكتابة بلوحة المفاتيح تضعه جانبًا.
+@id	ui.scratch_out_desc	اخربش ذهابًا وإيابًا فوق الحبر لمسحه.
 @id	ui.outline_new_boxes	إظهار حدود المربعات الجديدة
 @id	ui.outline_new_boxes_tip	يُظهر النقر على الورقة حواف المربع الجديد ومقبضه فورًا. أوقف هذا الخيار لرؤية المؤشر فقط حتى تكتب شيئًا.
 @id	ui.show_note_containers	إظهار حاويات الملاحظات على الصفحات
@@ -2388,4 +2418,5 @@
 @id	ui.file_info	معلومات
 @id	ui.file_share	مشاركة
 @id	ui.file_export	تصدير
+@id	ui.file_share_and_export	مشاركة وتصدير
 @id	ui.file_about	حول

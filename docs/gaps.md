@@ -84,7 +84,7 @@ browser build has not been tried on a physical phone.
   Conversation, hosted providers, synthesis and browser capture are later work.
   See [dictation](how-to/dictate.md).
 
-- **Portable sharing uses a save-and-share fallback.** File > Export, File > Share and
+- **Portable sharing uses a save-and-share fallback.** File > Share and Export and
   Home > Send Page share a reviewed, original-format folder export. Download-enabled
   browser hosts receive a ZIP. Native share sheets and automatic mail attachments are
   not integrated yet on any native platform. No OneNote or PDF writer is advertised.
@@ -146,11 +146,15 @@ browser build has not been tried on a physical phone.
   no visual formula editor. The engine (RaTeX) is young and has one main author; it is pinned to
   one version, and a smaller engine of our own is the fallback. Arabic, Hebrew and Chinese inside
   `\text{}` are drawn in the page's font; how they line up with the maths is judged by eye only.
-- **Code blocks** (issue #898) are coloured by language, with a Copy button in their header.
-  With the caret in one, the language in the header is a menu to change it, Tab indents to the
-  next stop of four spaces or indents every line selected, and Shift+Tab outdents. **Not built:**
-  a switch between wrapping and scrolling long lines, and turning line numbers on or off from
-  the block itself (the numbered kind is chosen when the block is inserted).
+- **Code blocks** (issue #898) are coloured by language, in colours that keep 4.5:1 contrast in
+  every theme, under a header row: the language, a menu that filters as you type and takes any
+  other name, with switches for line numbers and for wrapping long lines (kept for the device;
+  otherwise they scroll sideways, the cut-off edge fading), and Copy, which says it copied. The
+  row follows the page's direction. Numbers, colours and the scroll stay put when the caret
+  arrives. Tab indents to the next stop (two spaces in YAML, JSON and Markdown, four elsewhere)
+  or indents every line selected, Shift+Tab outdents, Enter keeps the indent and Ctrl+Enter, or
+  Down at the end, leaves the block for a line below. Mermaid diagrams have the same header.
+  **Not built:** wrapping chosen per block, and a different indent step per notebook.
 - **Mermaid diagrams are drawn in the page.** The code view shows their source as text, and a diagram kept as a file of its own (`.mmd`) is listed there and is not drawn by the page. Saving the drawn picture beside the page
   is not built, nor are zoom and pan, nor a double click: a single click opens the source. The renderer (`mermaid-rs-renderer`) is young, with one
   main author, and pinned to one version. Large graphs are refused (150 lines), its pie, Gantt and

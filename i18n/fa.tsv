@@ -80,6 +80,8 @@
 @id	ui.backups	پشتیبان‌ها
 @id	ui.backups_back_to_info	بازگشت به اطلاعات
 @id	ui.backups_explainer	پشتیبان یک کپی از کل دفترچه است: صفحه‌های آن در هر دو قالب، فایل‌ها، جوهر و نسخه‌های ذخیره‌شده آن‌ها. پشتیبان‌ها در پوشه‌ای که انتخاب می‌کنید ذخیره می‌شوند و وقتی تعدادشان از حدی که نگه می‌دارید بیشتر شود، قدیمی‌ترین‌ها حذف می‌شوند. بازیابی یک کپی در کنار یادداشت‌های شما می‌سازد و هرگز روی آن‌ها نمی‌نویسد.
+@id	ui.backup_settings	تنظیمات پشتیبان‌گیری
+@id	ui.backups_in_this_folder	پشتیبان‌های این پوشه
 @id	ui.backups_info_explainer	کپی‌های تاریخ‌دار از دفترچه‌هایتان را در پوشه‌ای که انتخاب می‌کنید نگه دارید و صفحه‌ها یا بخش‌ها را از آن‌ها بازگردانید.
 @id	ui.backups_not_in_the_browser	پشتیبان‌ها را برنامه دسکتاپ می‌سازد. در مرورگر، یادداشت‌هایتان را با «خروجی» نگه دارید.
 @id	ui.block_emoji_clear_search	پاک کردن
@@ -212,6 +214,7 @@
 @id	ui.browse_notebooks_in_folder_or_choose_another_folder	دفترچه‌های یادداشت را در {folder} مرور کنید یا پوشه دیگری را انتخاب کنید.
 @id	ui.brush_pen	قلم براش
 @id	ui.built_with	ساخته شده با
+@id	ui.code_and_licence	کد و مجوز
 @id	ui.bullets	لیست‌های نشانه‌دار
 @id	ui.cancel	لغو
 @id	ui.cancel_import	لغو وارد کردن
@@ -275,6 +278,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	فایل را کپی کرده و برای هر صفحه چاپ‌شده یک تصویر درج می‌کند.
 @id	ui.copy	کپی
 @id	ui.copy_the_code	کپی کد
+@id	ui.change_language	زبان: {language}، تغییر زبان
+@id	ui.find_a_language	یافتن زبان
+@id	ui.other_language	استفاده از «{name}»
+@id	ui.line_numbers	شماره خطوط
+@id	ui.wrap_long_lines	شکستن خطوط بلند
 @id	ui.change_the_code_language	تغییر زبان کد
 @id	ui.copy_full_path	کپی مسیر کامل
 @id	ui.copy_link_to_page	کپی لینک به صفحه
@@ -340,6 +348,7 @@
 @id	ui.portable_export_title	خروجی قابل‌حمل و اشتراک‌گذاری
 @id	ui.portable_export_explanation	یک پوشه دفترچه قابل‌حمل را با محتوای انتخاب‌شده، دارایی‌های آن و صفحه‌های محلی پیوندشده بررسی کنید. آماده‌سازی هرگز داده‌ای ارسال نمی‌کند و منبع را تغییر نمی‌دهد.
 @id	ui.portable_share_fallback	اشتراک‌گذاری سیستمی هنوز یکپارچه نشده است. خروجی را ذخیره کنید، سپس کل پوشه را با برنامه دلخواهتان به اشتراک بگذارید. یک مسیر محلی دسترسی از راه دور نمی‌دهد. به حساب کاربری نیازی نیست.
+@id	ui.export_check_before_writing	بررسی پیش از نوشتن
 @id	ui.portable_open_page	یک صفحه را باز کنید تا صفحه، بخش یا دفترچه آن را انتخاب کنید.
 @id	ui.portable_original_formats	قالب: فایل‌های اصلی HTML / CMGFM، بدون تبدیل. این یک نمای لحظه‌ای خروجی است، نه «ذخیره یک کپی» یا «چاپ». خروجی OneNote و PDF اینجا ارائه نمی‌شود.
 @id	ui.portable_download_destination	مقصد: پوشه بارگیری مرورگر شما. فایل‌های بررسی‌شده به‌صورت ZIP بسته‌بندی می‌شوند. پیش از باز کردن در NoteCraft، کل پوشه را از حالت فشرده خارج کنید.
@@ -358,6 +367,9 @@
 @id	ui.portable_saved	خروجی در {path} ذخیره شد
 @id	ui.portable_no_snapshot	پیش از نوشتن خروجی، آن را بررسی کنید.
 @id	ui.portable_send_hint	پیش از اشتراک‌گذاری، یک کپی قابل‌حمل از این صفحه را بررسی کنید
+@id	ui.export_step_what	چه چیزی صادر شود
+@id	ui.export_step_where	کجا گذاشته شود
+@id	ui.export_step_review	بازبینی و نوشتن
 @id	ui.ink_help_2	راهنمای\nجوهر
 @id	ui.ink_help_tip	باز کردن صفحه دست‌نویسی و نقاشی در دفترچه خوش‌آمدگویی
 @id	ui.ink_help_missing	راهنمای نقاشی در دفترچه خوش‌آمدگویی است که باز نیست. آن را دوباره از پیام اولین استفاده اضافه کنید، یا پوشه‌اش را از فایل > باز کردن باز کنید.
@@ -586,6 +598,9 @@
 @id	ui.import_file	وارد کردن فایل
 @id	ui.import_from_the_cloud	وارد کردن از فضای ابری
 @id	ui.import_notebook_folder	وارد کردن پوشه دفترچه یادداشت
+@id	ui.import_title	وارد کردن
+@id	ui.import_notebook_folder_ellipsis	وارد کردن پوشه دفترچه یادداشت…
+@id	ui.import_file_ellipsis	وارد کردن فایل…
 @id	ui.important	مهم
 @id	ui.importing	در حال وارد کردن…
 @id	ui.importing_onenote	وارد کردن OneNote
@@ -634,6 +649,11 @@
 @id	ui.leave_it	رها کنید
 @id	ui.left_to_right	چپ‌به‌راست
 @id	ui.level	سطح:
+@id	ui.diagnostics_level_none	هیچ
+@id	ui.diagnostics_level_usage	استفاده
+@id	ui.diagnostics_level_warning	هشدار
+@id	ui.diagnostics_level_error	خطا
+@id	ui.diagnostics_level_debug	اشکال‌زدایی
 @id	ui.licence	مجوز
 @id	ui.light	روشن
 @id	ui.light_or_dark_and_the_accent_colour	روشن یا تاریک، و رنگ تأکیدی
@@ -1012,6 +1032,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	کل صفحه از راست به چپ خوانده می‌شود (عربی، عبری)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	پنجره، با استفاده از GPU ترسیم شده است. آیکون‌ها با کد ترسیم می‌شوند. لوگو تنها تصویر است.
 @id	ui.theme	تم
+@id	ui.theme_same_as_the_system	مانند سیستم
+@id	ui.accent_colour	رنگ تأکید
 @id	ui.theme_theme	تم {theme}
 @id	ui.theme_theme_2	تم: {theme}
 @id	ui.theme_theme_click_to_change_it	تم {theme}. برای تغییر کلیک کنید.
@@ -1160,6 +1182,7 @@
 @id	ui.update_prompt.available	{app} {version} با آخرین امکانات و رفع اشکال در دسترس است.
 @id	ui.check_for_updates_hint	هر بار که NoteCraft شروع می‌شود و هنگام فشردن بررسی به‌روزرسانی، GitHub را برای نسخه‌ی جدیدتر بررسی می‌کند. تنها پس از فشردن به‌روزرسانی و راه‌اندازی مجدد دانلود و نصب می‌شود.
 @id	ui.update_check_off_at_start	هنگام راه‌اندازی به‌روزرسانی را بررسی نکن
+@id	ui.check_for_updates_when_notecraft_starts	بررسی به‌روزرسانی‌ها هنگام شروع NoteCraft
 @id	ui.update_check_not_saved	تنظیم به‌روزرسانی ذخیره نشد: {error}
 @id	ui.open_the_releases_page	باز کردن صفحه انتشارها
 @id	ui.update_checking	در جستجوی نسخه جدیدتر…
@@ -1579,6 +1602,13 @@
 @id	ui.centre_the_page_tip	در پنجره پهن، صفحه در وسط قرار می‌گیرد. برای شروع آن نزدیک لبه چپ، این گزینه را خاموش کنید. صفحه‌ای که اندازه کاغذ دارد در وسط می‌ماند.
 @id	ui.fit_the_date_box	هم‌اندازه کردن کادر تاریخ
 @id	ui.fit_the_date_box_tip	کادر تاریخ صفحه جدید، مانند هر کادر دیگری، به اندازه تاریخ آن بلند است، نه اینکه بیست خط خالی داشته باشد. برای شروع کادر دیگری، زیر آن کلیک کنید.
+@id	ui.centre_the_page_desc	صفحه را در وسط پنجرهٔ پهن نگه دار.
+@id	ui.show_note_containers_desc	لبه‌های کادر را هنگام کار در آن نشان بده.
+@id	ui.outline_new_boxes_desc	لبه‌های کادر تازه را به‌محض کلیک روی کاغذ نشان بده.
+@id	ui.fit_the_date_box_desc	کادر تاریخ صفحهٔ تازه فقط به بلندی تاریخش است.
+@id	ui.new_page_size_desc	صفحه‌های موجود اندازهٔ خود را نگه می‌دارند.
+@id	ui.auto_switch_desc	لمس صفحه با قلم آن را برمی‌دارد و تایپ کردن آن را کنار می‌گذارد.
+@id	ui.scratch_out_desc	برای پاک کردن جوهر، روی آن رفت‌وبرگشتی خط بکش.
 @id	ui.outline_new_boxes	نمایش لبه کادرهای جدید
 @id	ui.outline_new_boxes_tip	کلیک روی کاغذ بلافاصله لبه‌ها و دستگیره کادر جدید را نشان می‌دهد. برای دیدن فقط نشانگر تا زمانی که چیزی بنویسید، این گزینه را خاموش کنید.
 @id	ui.show_note_containers	نمایش ظرف‌های یادداشت در صفحه‌ها
@@ -2388,4 +2418,5 @@
 @id	ui.file_info	اطلاعات
 @id	ui.file_share	اشتراک‌گذاری
 @id	ui.file_export	صدور
+@id	ui.file_share_and_export	اشتراک‌گذاری و صدور
 @id	ui.file_about	درباره
