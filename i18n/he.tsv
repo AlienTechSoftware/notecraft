@@ -1012,10 +1012,10 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	קטן
 @id	ui.small_squares	ריבועים קטנים
-@id	ui.small_dots	נקודות קטנות
-@id	ui.medium_dots	נקודות בינוניות
-@id	ui.large_dots	נקודות גדולות
-@id	ui.triangle_dots	נקודות משולשות
+@id	ui.small_dots	נקודות צפופות
+@id	ui.medium_dots	רווח נקודות בינוני
+@id	ui.large_dots	נקודות מרווחות
+@id	ui.triangle_dots	רשת משולשת
 @id	ui.dot_grids	רשתות נקודות
 @id	ui.source	מקור
 @id	ui.split	פצל
