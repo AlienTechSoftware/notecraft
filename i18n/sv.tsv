@@ -791,6 +791,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Liten
 @id	ui.small_squares	Små rutor
+@id	ui.small_dots	Små punkter
+@id	ui.medium_dots	Medelstora punkter
+@id	ui.large_dots	Stora punkter
+@id	ui.triangle_dots	Triangelpunkter
+@id	ui.dot_grids	Punktrutnät
 @id	ui.source	Källa
 @id	ui.split	Dela
 @id	ui.spreadsheet	Kalkylblad

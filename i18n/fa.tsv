@@ -943,6 +943,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	کوچک
 @id	ui.small_squares	مربع‌های کوچک
+@id	ui.small_dots	نقطه‌های کوچک
+@id	ui.medium_dots	نقطه‌های متوسط
+@id	ui.large_dots	نقطه‌های بزرگ
+@id	ui.triangle_dots	نقطه‌های مثلثی
+@id	ui.dot_grids	شبکه‌های نقطه‌ای
 @id	ui.source	منبع
 @id	ui.split	تقسیم
 @id	ui.spreadsheet	صفحه‌گسترده
