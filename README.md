@@ -1,4 +1,8 @@
 <p align="center">
+  <b>English</b> · <a href="README.es.md">Español</a> · <a href="README.zh.md">中文</a> · <a href="README.ru.md">Русский</a> · <a href="README.ja.md">日本語</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.ko.md">한국어</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.fa.md">فارسی</a> · <a href="README.he.md">עברית</a> · <a href="README.ur.md">اردو</a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
     <img alt="NoteCraft. A clean-room OneNote recreation for local files and sync on your terms." src="assets/brand/notecraft-social-light.png" width="100%">
@@ -170,9 +174,9 @@ cargo run -p notecraft -- --notebooks ./my-notebooks --expand-all
 ```
 
 Use `cargo xtask demo-copy cmgfm` for the CMGFM version. `cargo xtask demo` rebuilds the official
-demo and checks the HTML scratch copy, but never overwrites a changed scratch notebook. If it
-reports drift, review the changes and explicitly approve replacement with
-`cargo xtask demo-copy html --replace`; this replaces edits made to that copy.
+demo and then replaces the HTML scratch copy with it, so any edits made to that copy are lost. To
+replace the copy on purpose without rebuilding, use `cargo xtask demo-copy html --replace`; this
+also discards edits made to that copy.
 
 ## How your notes are stored
 
@@ -326,8 +330,8 @@ opens notebook folders. In the portable zip, run `notecraft-setup.exe` for the s
 run `notecraft.exe` to start without setup. User notebooks remain plain folders, and uninstall
 leaves them in place.
 
-For the Linux tar archive, extract it and run `./notecraft-setup` from the extracted package's
-`bin` directory. Debian packages and the AppImage start the helper from their application entry.
+For the Linux tar archive, extract it and run `usr/bin/notecraft` (the app) or `usr/bin/notecraft-cli`
+(the command line) from the extracted package. The archive does not include a setup helper.
 
 On FreeBSD 15.1 or later, extract the archive into `/usr/local` from a root shell. Use the
 filename you downloaded; for example:

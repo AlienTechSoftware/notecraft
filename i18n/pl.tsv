@@ -796,6 +796,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Małe
 @id	ui.small_squares	Mała kratka
+@id	ui.small_dots	Małe kropki
+@id	ui.medium_dots	Średnie kropki
+@id	ui.large_dots	Duże kropki
+@id	ui.triangle_dots	Kropki trójkątne
+@id	ui.dot_grids	Siatki kropek
 @id	ui.source	Źródło
 @id	ui.split	Podziel
 @id	ui.spreadsheet	Arkusz kalkulacyjny

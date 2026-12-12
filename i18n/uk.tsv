@@ -796,6 +796,11 @@
 @id	ui.size_pt	{size} пт
 @id	ui.small	Малий
 @id	ui.small_squares	Малі клітинки
+@id	ui.small_dots	Дрібні крапки
+@id	ui.medium_dots	Середні крапки
+@id	ui.large_dots	Великі крапки
+@id	ui.triangle_dots	Трикутні крапки
+@id	ui.dot_grids	Сітки з крапок
 @id	ui.source	Джерело
 @id	ui.split	Розділити
 @id	ui.spreadsheet	Електронна таблиця

@@ -948,6 +948,11 @@
 @id	ui.size_pt	{{size}} نقطة
 @id	ui.small	صغير
 @id	ui.small_squares	مربعات صغيرة
+@id	ui.small_dots	نقاط صغيرة
+@id	ui.medium_dots	نقاط متوسطة
+@id	ui.large_dots	نقاط كبيرة
+@id	ui.triangle_dots	نقاط مثلثة
+@id	ui.dot_grids	شبكات نقطية
 @id	ui.source	المصدر
 @id	ui.split	تقسيم
 @id	ui.spreadsheet	جدول بيانات

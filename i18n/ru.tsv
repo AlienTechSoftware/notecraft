@@ -948,6 +948,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Малый
 @id	ui.small_squares	Малые квадраты
+@id	ui.small_dots	Мелкие точки
+@id	ui.medium_dots	Средние точки
+@id	ui.large_dots	Крупные точки
+@id	ui.triangle_dots	Треугольные точки
+@id	ui.dot_grids	Сетки из точек
 @id	ui.source	Источник
 @id	ui.split	Разделить
 @id	ui.spreadsheet	Таблица

@@ -948,6 +948,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Klein
 @id	ui.small_squares	Kleine Quadrate
+@id	ui.small_dots	Kleine Punkte
+@id	ui.medium_dots	Mittlere Punkte
+@id	ui.large_dots	Große Punkte
+@id	ui.triangle_dots	Dreieckspunkte
+@id	ui.dot_grids	Punktraster
 @id	ui.source	Quelle
 @id	ui.split	Aufteilen
 @id	ui.spreadsheet	Tabelle
