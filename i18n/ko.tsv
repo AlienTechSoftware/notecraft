@@ -343,6 +343,7 @@
 @id	ui.portable_export_title	휴대용 내보내기 및 공유
 @id	ui.portable_export_explanation	선택한 콘텐츠와 해당 자산, 연결된 로컬 페이지가 포함된 휴대용 노트북 폴더를 검토합니다. 준비 과정에서는 데이터를 보내거나 원본을 변경하지 않습니다.
 @id	ui.portable_share_fallback	시스템 공유 기능은 아직 통합되지 않았습니다. 내보내기를 저장한 후 원하는 앱으로 폴더 전체를 공유하세요. 로컬 경로를 공유한다고 원격 접근 권한이 부여되지는 않습니다. 계정은 필요하지 않습니다.
+@id	ui.export_check_before_writing	쓰기 전에 확인
 @id	ui.portable_open_page	페이지, 섹션 또는 노트북을 선택하려면 페이지를 여세요.
 @id	ui.portable_original_formats	형식: 변환하지 않은 원본 HTML / CMGFM 파일. 이것은 내보내기 스냅샷이며 사본 저장이나 인쇄가 아닙니다. OneNote 및 PDF 내보내기는 여기서 제공되지 않습니다.
 @id	ui.portable_download_destination	대상: 브라우저 다운로드 폴더. 검토한 파일은 ZIP으로 묶입니다. NoteCraft에서 열기 전에 폴더 전체의 압축을 푸세요.
@@ -1021,6 +1022,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	전체 페이지가 오른쪽에서 왼쪽으로 읽힙니다 (아랍어, 히브리어)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	GPU로 렌더링된 창. 아이콘은 코드로 그려집니다. 로고만 이미지입니다.
 @id	ui.theme	테마
+@id	ui.theme_same_as_the_system	시스템과 동일
+@id	ui.accent_colour	강조 색상
 @id	ui.theme_theme	테마 {theme}
 @id	ui.theme_theme_2	테마: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} 테마. 클릭하여 변경하세요.
@@ -1169,6 +1172,7 @@
 @id	ui.update_prompt.available	{app} {version}을(를) 사용할 수 있습니다. 최신 기능과 버그 수정이 포함되어 있습니다.
 @id	ui.check_for_updates_hint	NoteCraft를 시작할 때마다, 그리고 업데이트 확인을 누를 때 GitHub에서 새 릴리스를 확인합니다. 업데이트 및 다시 시작을 누를 때만 다운로드하고 설치합니다.
 @id	ui.update_check_off_at_start	시작할 때 업데이트를 확인하지 않음
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft를 시작할 때 업데이트 확인
 @id	ui.update_check_not_saved	업데이트 설정을 저장할 수 없습니다: {error}
 @id	ui.open_the_releases_page	릴리스 페이지 열기
 @id	ui.update_checking	새 버전을 찾는 중…
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	정보
 @id	ui.file_share	공유
 @id	ui.file_export	내보내기
+@id	ui.file_share_and_export	공유 및 내보내기
 @id	ui.file_about	프로그램 정보

@@ -866,6 +866,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Cała strona jest czytana od prawej do lewej (arabski, hebrajski)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Okno rysowane na GPU. Ikony rysowane w kodzie. Logo to jedyny obraz.
 @id	ui.theme	Motyw
+@id	ui.theme_same_as_the_system	Tak jak w systemie
+@id	ui.accent_colour	Kolor wiodący
 @id	ui.theme_theme	Motyw {theme}
 @id	ui.theme_theme_2	Motyw: {theme}
 @id	ui.theme_theme_click_to_change_it	Motyw: {theme}. Kliknij, aby go zmienić.
@@ -1035,6 +1037,7 @@
 @id	ui.check_for_updates	Sprawdź aktualizacje
 @id	ui.check_for_updates_hint	Sprawdza w serwisie GitHub nowsze wydanie przy każdym uruchomieniu NoteCraft oraz po kliknięciu Sprawdź aktualizacje. Pobiera i instaluje dopiero po kliknięciu Zaktualizuj i uruchom ponownie.
 @id	ui.update_check_off_at_start	Nie sprawdzaj aktualizacji przy uruchamianiu
+@id	ui.check_for_updates_when_notecraft_starts	Sprawdzaj aktualizacje przy uruchamianiu NoteCraft
 @id	ui.update_check_not_saved	Nie udało się zapisać ustawienia aktualizacji: {error}
 @id	ui.open_the_releases_page	Otwórz stronę wydań
 @id	ui.update_checking	Wyszukiwanie nowszej wersji…
@@ -1193,6 +1196,7 @@
 @id	ui.portable_export_title	Przenośny eksport i udostępnianie
 @id	ui.portable_export_explanation	Przejrzyj przenośny folder notatnika z wybraną zawartością, jej zasobami i powiązanymi lokalnymi stronami. Przygotowanie nigdy nie wysyła danych ani nie zmienia źródła.
 @id	ui.portable_share_fallback	Systemowe udostępnianie nie jest jeszcze zintegrowane. Zapisz eksport, a następnie udostępnij cały folder w wybranej aplikacji. Lokalna ścieżka nie zapewnia dostępu zdalnego. Konto nie jest wymagane.
+@id	ui.export_check_before_writing	Sprawdź przed zapisaniem
 @id	ui.portable_open_page	Otwórz stronę, aby wybrać ją, jej sekcję lub notatnik.
 @id	ui.portable_original_formats	Format: oryginalne pliki HTML / CMGFM bez konwersji. To jest migawka eksportu, a nie „Zapisz kopię” ani „Drukuj”. Eksport do formatów OneNote i PDF nie jest tu dostępny.
 @id	ui.portable_download_destination	Miejsce docelowe: folder pobierania przeglądarki. Przejrzane pliki zostaną spakowane jako archiwum ZIP. Rozpakuj cały folder przed otwarciem go w NoteCraft.
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Informacje
 @id	ui.file_share	Udostępnij
 @id	ui.file_export	Eksportuj
+@id	ui.file_share_and_export	Udostępnij i eksportuj
 @id	ui.file_about	O programie

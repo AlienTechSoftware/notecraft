@@ -30,7 +30,7 @@ pub fn show(ui: &mut egui::Ui, choice: &mut Choice, review: Option<&Prepared>, t
 
 fn contents(ui: &mut egui::Ui, choice: &mut Choice, mut review: Option<&Prepared>, t: &Tokens) -> Vec<Act> {
     let mut acts = Vec::new();
-    ui.label(egui::RichText::new(crate::tl_id!("ui.portable_export_title")).size(22.0).color(t.strong));
+    ui.label(egui::RichText::new(crate::tl_id!("ui.file_share_and_export")).size(22.0).color(t.strong));
     ui.add_space(8.0);
     ui.add(egui::Label::new(egui::RichText::new(crate::tl_id!("ui.portable_export_explanation")).size(13.5).color(t.text)).wrap());
     ui.add_space(12.0);
@@ -89,7 +89,7 @@ fn contents(ui: &mut egui::Ui, choice: &mut Choice, mut review: Option<&Prepared
         });
     });
     settings_ui::step_card(ui, 3, crate::tl_id!("ui.export_step_review"), t, |rows| {
-        rows.row(None, Some(crate::tl_id!("ui.portable_share_fallback")), |ui| {
+        rows.row(Some(crate::tl_id!("ui.export_check_before_writing")), Some(crate::tl_id!("ui.portable_share_fallback")), |ui| {
             // Laid out from the trailing edge, so the last one added is the first read.
             if settings_ui::secondary_button(ui, crate::tl_id!("ui.portable_review"), t).clicked()
                 && let Some(node) = choice.selection.node(choice.selection.scope)

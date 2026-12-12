@@ -866,6 +866,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Tüm sayfa sağdan sola okunur (Arapça, İbranice)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Pencere GPU üzerinde çizilir. Simgeler kodla çizilir. Tek resim logodur.
 @id	ui.theme	Tema
+@id	ui.theme_same_as_the_system	Sistemle aynı
+@id	ui.accent_colour	Vurgu rengi
 @id	ui.theme_theme	Tema {theme}
 @id	ui.theme_theme_2	Tema: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} teması. Değiştirmek için tıklayın.
@@ -1035,6 +1037,7 @@
 @id	ui.check_for_updates	Güncellemeleri denetle
 @id	ui.check_for_updates_hint	NoteCraft her başladığında ve Güncellemeleri denetle düğmesine bastığınızda GitHub'da daha yeni bir sürümü denetler. Yalnızca Güncelle ve yeniden başlat düğmesine basınca indirir ve kurar.
 @id	ui.update_check_off_at_start	Başlangıçta güncellemeleri denetleme
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft başladığında güncellemeleri denetle
 @id	ui.update_check_not_saved	Güncelleme ayarı kaydedilemedi: {error}
 @id	ui.update_prompt.newest_available	{app} {version} mevcut en yeni sürüm.
 @id	ui.update_prompt.by_developer	Geliştirici: {developer}
@@ -1570,6 +1573,7 @@
 @id	ui.portable_export_title	Taşınabilir dışa aktarma ve paylaşım
 @id	ui.portable_export_explanation	Seçilen içeriği, varlıklarını ve bağlantılı yerel sayfaları içeren taşınabilir not defteri klasörünü gözden geçirin. Hazırlama işlemi veri göndermez ve kaynağı değiştirmez.
 @id	ui.portable_share_fallback	Sistem paylaşımı henüz tümleştirilmedi. Dışa aktarımı kaydedin, ardından tüm klasörü seçtiğiniz uygulamayla paylaşın. Yerel bir yol uzaktan erişim izni vermez. Hesap gerekmez.
+@id	ui.export_check_before_writing	Yazmadan önce denetle
 @id	ui.portable_open_page	Sayfasını, bölümünü veya not defterini seçmek için bir sayfa açın.
 @id	ui.portable_original_formats	Biçim: Dönüştürme olmadan özgün HTML / CMGFM dosyaları. Bu bir dışa aktarma anlık görüntüsüdür; Kopyasını Kaydet veya Yazdır değildir. Burada OneNote ve PDF dışa aktarma sunulmaz.
 @id	ui.portable_download_destination	Hedef: Tarayıcınızın indirme klasörü. Gözden geçirilen dosyalar ZIP olarak paketlenecektir. NoteCraft'ta açmadan önce tüm klasörü arşivden çıkarın.
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Bilgi
 @id	ui.file_share	Paylaş
 @id	ui.file_export	Dışa aktar
+@id	ui.file_share_and_export	Paylaş ve dışa aktar
 @id	ui.file_about	Hakkında

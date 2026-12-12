@@ -42,11 +42,11 @@ fn press_copy(h: &mut Harness<'_, NoteCraftApp>, board: &MemoryBoard, key: &str)
 const LIGHT: Theme = Theme { mode: Mode::Light, accent: Accent::Default };
 const DARK: Theme = Theme { mode: Mode::Dark, accent: Accent::Default };
 
-/// The three entry points share a review surface and never export just by opening it.
+/// The two entry points share a review surface and never export just by opening it.
 #[test]
 fn portable_export_share_and_send_page_require_review() {
     let _pixels = support::gui::pixel_test();
-    for entry in ["Export", "Share", "Send Page"] {
+    for entry in ["Share and Export", "Send Page"] {
         let (t, mut app, sample) = sample_app("portable-entry");
         app.open_path(&sample.html_page.to_string_lossy());
         let before = std::fs::read(sample.html_page.join("index.html")).expect("source");
@@ -87,7 +87,7 @@ fn portable_export_writes_the_reviewed_section_and_download_hosts_get_the_same_f
         settle(&mut h);
         h.get_by_label("File").click();
         settle(&mut h);
-        h.get_by_label("Export").click();
+        h.get_by_label("Share and Export").click();
         settle(&mut h);
         h.get_by_label(&format!("This section: {section_title}")).click();
         settle(&mut h);
@@ -136,7 +136,7 @@ fn portable_export_back_discards_the_reviewed_snapshot() {
     settle(&mut h);
     h.get_by_label("File").click();
     settle(&mut h);
-    h.get_by_label("Export").click();
+    h.get_by_label("Share and Export").click();
     settle(&mut h);
     h.get_by_label("Review export").click();
     settle(&mut h);
@@ -152,7 +152,7 @@ fn portable_export_back_discards_the_reviewed_snapshot() {
     assert!(h.state().session().reviewed_export().is_none(), "Back must discard retained outgoing content");
     h.get_by_label("File").click();
     settle(&mut h);
-    h.get_by_label("Export").click();
+    h.get_by_label("Share and Export").click();
     settle(&mut h);
     h.get_by_label("Review export").click();
     settle(&mut h);
@@ -621,6 +621,151 @@ fn options_settings_have_a_short_description_and_the_long_one_as_a_tooltip() {
         pump(&mut h);
     }
     assert_eq!(long(&h, "Used for the text you type on a new page."), 1, "New page text size: its tooltip");
+}
+
+/// The File tab redesign's open questions, as decided: Options > General chooses the theme
+/// (light, dark or the system's, and the accent colour) and holds Reset, which is no longer a
+/// category of its own.
+#[test]
+fn options_general_chooses_the_theme_and_its_accent_and_holds_reset() {
+    use egui::accesskit::Role;
+    let (_t, app, _s) = sample_app("ui-options-theme");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1440.0, 900.0));
+    settle(&mut h);
+    open_options(&mut h, "General");
+    settle(&mut h);
+    assert!(h.query_by_role_and_label(Role::Button, "Reset").is_none(), "Reset is not a category");
+    let appearance = h.get_by_role_and_label(Role::Label, "Appearance").rect();
+    let theme = h.get_by_role_and_label(Role::ComboBox, "Theme").rect();
+    let accent = h.get_by_role_and_label(Role::ComboBox, "Accent colour").rect();
+    assert!(appearance.bottom() < theme.top() && theme.bottom() < accent.top(), "Theme, then Accent colour, in the Appearance card");
+    h.get_by_role_and_label(Role::ComboBox, "Theme").click();
+    settle(&mut h);
+    for choice in ["Light", "Dark", "Same as the system"] {
+        assert!(h.query_by_label(choice).is_some(), "Theme offers {choice}");
+    }
+    h.get_by_label("Dark").click();
+    settle(&mut h);
+    assert!(h.state().theme().mode.is_dark(), "Dark is used at once");
+    assert_eq!(h.state().session().settings.get("theme_mode").as_deref(), Some("dark"), "and saved as the title bar saves it");
+    h.get_by_role_and_label(Role::ComboBox, "Accent colour").click();
+    settle(&mut h);
+    h.get_by_label("Blue").click();
+    settle(&mut h);
+    assert_eq!(h.state().theme().accent, Accent::Blue);
+    assert_eq!(h.state().session().settings.get("theme_accent").as_deref(), Some("blue"));
+    h.get_by_role_and_label(Role::ComboBox, "Theme").click();
+    settle(&mut h);
+    h.get_by_label("Same as the system").click();
+    settle(&mut h);
+    assert_eq!(h.state().session().settings.get("theme_mode").as_deref(), Some("system"), "following the system keeps the accent");
+    assert_eq!(h.state().theme().accent, Accent::Blue);
+    let reset = h.get_by_role_and_label(Role::Button, "Reset app preferences\u{2026}").rect();
+    assert!(reset.top() > accent.bottom(), "Reset app preferences is at the end of General");
+    assert!(h.query_by_label("This does not delete notebooks or pages. It cannot be undone.").is_some(), "with its warning");
+    review(&mut h, "file_options_general_theme_and_reset");
+}
+
+/// The File tab redesign: the start-up update check is asked the positive way round. The saved
+/// setting is the same one, so a choice made before is kept.
+#[test]
+fn options_updates_asks_whether_to_check_for_updates_when_notecraft_starts() {
+    use egui::accesskit::{Role, Toggled};
+    use egui_kittest::kittest::NodeT as _;
+    for (saved, on) in [(None, true), (Some("true"), false), (Some("false"), true)] {
+        let t = TempDir::new("ui-update-check-at-start");
+        let s = session(&t);
+        if let Some(saved) = saved {
+            s.settings.set("update_check_off_at_start", saved).expect("saved before");
+        }
+        let mut h = sized_harness(NoteCraftApp::new(s), LIGHT, egui::vec2(1440.0, 900.0));
+        settle(&mut h);
+        open_options(&mut h, "Updates");
+        settle(&mut h);
+        let name = "Check for updates when NoteCraft starts";
+        let toggled = |h: &Harness<'_, NoteCraftApp>| h.get_by_role_and_label(Role::CheckBox, name).accesskit_node().toggled();
+        assert_eq!(toggled(&h), Some(if on { Toggled::True } else { Toggled::False }), "{saved:?}: shown {on}");
+        assert!(h.query_by_label("Don't check for updates at start up").is_none(), "the negative wording is gone");
+        h.get_by_role_and_label(Role::CheckBox, name).click();
+        settle(&mut h);
+        let now = h.state().session().settings.get("update_check_off_at_start");
+        assert_eq!(
+            now.as_deref(),
+            Some(if on { "true" } else { "false" }),
+            "{saved:?}: turning it {} saves the same setting",
+            if on { "off" } else { "on" }
+        );
+    }
+}
+
+/// The File tab redesign: Share and Export were two entries for one page. They are one entry,
+/// Share and Export, which Home > Send Page opens too, and the page has that name. Its third
+/// step names its row, Check before writing, beside the Review export button.
+#[test]
+fn file_share_and_export_is_one_entry_and_its_review_row_has_a_name() {
+    use egui::accesskit::{Role, Toggled};
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, mut app, sample) = sample_app("ui-share-and-export");
+    app.open_path(&sample.html_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 1000.0));
+    settle(&mut h);
+    h.get_by_label("File").click();
+    settle(&mut h);
+    assert!(h.query_by_role_and_label(Role::Button, "Share").is_none(), "no Share entry of its own");
+    assert!(h.query_by_role_and_label(Role::Button, "Export").is_none(), "no Export entry of its own");
+    h.get_by_role_and_label(Role::Button, "Share and Export").click();
+    settle(&mut h);
+    assert_eq!(h.get_by_role_and_label(Role::Button, "Share and Export").accesskit_node().toggled(), Some(Toggled::True));
+    assert!(h.query_by_role_and_label(Role::Label, "Share and Export").is_some(), "the page is called Share and Export");
+    let row = h.get_by_label("Check before writing").rect();
+    let button = h.get_by_role_and_label(Role::Button, "Review export").rect();
+    // The name over the row's description on the leading side, the button beside the two.
+    let words = row.union(h.get_by_label_contains("share the whole folder with your chosen app").rect());
+    assert!(
+        words.right() < button.left() && words.top() < button.center().y && button.center().y < words.bottom(),
+        "the row's name beside its button: {words:?} {button:?}"
+    );
+    assert_eq!(h.query_all_by_label("Review export").count(), 1, "the button's words are said once");
+    review(&mut h, "file_share_and_export");
+    h.state_mut().close_backstage();
+    settle(&mut h);
+    h.get_by_label("Send Page").click();
+    settle(&mut h);
+    assert_eq!(
+        h.get_by_role_and_label(Role::Button, "Share and Export").accesskit_node().toggled(),
+        Some(Toggled::True),
+        "Send Page opens Share and Export"
+    );
+}
+
+/// The File tab redesign: with one notebook, its Open is the page's one main action and filled;
+/// with more, each card's Open is outlined, as a page has at most one filled button.
+#[test]
+fn file_info_fills_open_when_there_is_one_notebook() {
+    let t = TempDir::new("ui-info-one-notebook");
+    let mut s = session(&t);
+    let notecraft_engine::Output::Path(_book) = s.run("notebook.create", &params(&[("name", "Only")])).expect("notebook") else {
+        panic!("notebook.create returns its folder");
+    };
+    let mut app = NoteCraftApp::new(s);
+    app.open_backstage_page("Info");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1440.0, 900.0));
+    settle(&mut h);
+    let band = rendered_swatch(LIGHT.tokens().band);
+    let fill = |h: &mut Harness<'_, NoteCraftApp>, name: &str| {
+        let rect = h.get_by_label(name).rect();
+        let ppp = h.ctx.pixels_per_point();
+        let image = support::gui::render(h).expect("render");
+        *image.get_pixel(((rect.left() + 4.0) * ppp) as u32, (rect.center().y * ppp) as u32)
+    };
+    let near = |a: image::Rgba<u8>, b: image::Rgba<u8>| a.0.iter().zip(b.0).all(|(x, y)| x.abs_diff(y) <= 6);
+    assert!(near(fill(&mut h, "Open Only"), band), "one notebook: Open is filled");
+    review(&mut h, "file_info_one_notebook");
+    let (_t2, mut two, _sample) = sample_app("ui-info-two-notebooks");
+    two.open_backstage_page("Info");
+    let mut h = sized_harness(two, LIGHT, egui::vec2(1440.0, 900.0));
+    settle(&mut h);
+    assert!(!near(fill(&mut h, "Open Archive"), band), "two notebooks: each Open is outlined");
 }
 
 /// Issue #63: on a high-resolution screen the ribbon and the menus can come out too small to
@@ -18142,7 +18287,8 @@ fn file_info_opens_a_notebook_by_its_named_action_and_options_group_settings() {
         h.state_mut().open_backstage_page("Options");
         settle(&mut h);
         let category = |h: &Harness<'_, NoteCraftApp>, name: &str| h.get_by_role_and_label(egui::accesskit::Role::Button, name).rect();
-        let (general, pages, notebooks, reset) = (category(&h, "General"), category(&h, "Pages"), category(&h, "Notebooks"), category(&h, "Reset"));
+        let (general, pages, notebooks, reset) =
+            (category(&h, "General"), category(&h, "Pages"), category(&h, "Notebooks"), category(&h, "Privacy and diagnostics"));
         // In reading order: in a list beside the settings, or in a row above them in a narrow window.
         let before = |a: egui::Rect, b: egui::Rect| a.bottom() <= b.top() || (a.top() < b.bottom() && a.right() <= b.left());
         assert!(before(general, pages) && before(pages, notebooks) && before(notebooks, reset), "the categories in order");
@@ -24097,7 +24243,6 @@ fn each_options_category_shows_its_own_settings() {
         ("Send to NoteCraft", "Print to NoteCraft"),
         ("Updates", "Check for updates"),
         ("Privacy and diagnostics", "Open telemetry folder"),
-        ("Reset", "Reset app preferences\u{2026}"),
     ];
     for (category, setting) in own {
         open_options(&mut h, category);

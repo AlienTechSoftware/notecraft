@@ -343,6 +343,7 @@
 @id	ui.portable_export_title	Переносимый экспорт и общий доступ
 @id	ui.portable_export_explanation	Проверьте переносимую папку блокнота с выбранным содержимым, его ресурсами и связанными локальными страницами. Подготовка никогда не отправляет данные и не изменяет источник.
 @id	ui.portable_share_fallback	Системная функция «Поделиться» пока не интегрирована. Сохраните экспорт, затем поделитесь всей папкой через выбранное приложение. Локальный путь не даёт удалённого доступа. Учётная запись не требуется.
+@id	ui.export_check_before_writing	Проверка перед записью
 @id	ui.portable_open_page	Откройте страницу, чтобы выбрать её, её раздел или блокнот.
 @id	ui.portable_original_formats	Формат: исходные файлы HTML / CMGFM без преобразования. Это снимок для экспорта, а не «Сохранить копию» или печать. Экспорт в OneNote и PDF здесь недоступен.
 @id	ui.portable_download_destination	Место назначения: папка загрузок вашего браузера. Проверенные файлы будут упакованы в ZIP. Распакуйте всю папку, прежде чем открывать её в NoteCraft.
@@ -1021,6 +1022,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Вся страница читается справа налево (арабский, иврит)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Окно отрисовывается на GPU. Иконки рисуются кодом. Логотип — единственная картинка.
 @id	ui.theme	Тема
+@id	ui.theme_same_as_the_system	Как в системе
+@id	ui.accent_colour	Цвет акцента
 @id	ui.theme_theme	Тема {theme}
 @id	ui.theme_theme_2	Тема: {theme}
 @id	ui.theme_theme_click_to_change_it	Тема {theme}. Нажмите, чтобы изменить.
@@ -1169,6 +1172,7 @@
 @id	ui.update_prompt.available	Доступна {app} {version} с новыми функциями и исправлениями.
 @id	ui.check_for_updates_hint	Проверяет GitHub на более новую версию при каждом запуске NoteCraft и при нажатии «Проверить обновления». Загрузка и установка начинаются только после нажатия «Обновить и перезапустить».
 @id	ui.update_check_off_at_start	Не проверять обновления при запуске
+@id	ui.check_for_updates_when_notecraft_starts	Проверять обновления при запуске NoteCraft
 @id	ui.update_check_not_saved	Не удалось сохранить настройку обновлений: {error}
 @id	ui.open_the_releases_page	Открыть страницу выпусков
 @id	ui.update_checking	Поиск новой версии…
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Сведения
 @id	ui.file_share	Поделиться
 @id	ui.file_export	Экспорт
+@id	ui.file_share_and_export	Поделиться и экспорт
 @id	ui.file_about	О программе

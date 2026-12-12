@@ -343,6 +343,7 @@
 @id	ui.portable_export_title	पोर्टेबल निर्यात और साझाकरण
 @id	ui.portable_export_explanation	चयनित सामग्री, उसकी एसेट्स और लिंक किए गए स्थानीय पृष्ठों वाले पोर्टेबल नोटबुक फ़ोल्डर की समीक्षा करें। तैयारी के दौरान न तो कोई डेटा भेजा जाता है और न ही स्रोत बदलता है।
 @id	ui.portable_share_fallback	सिस्टम साझाकरण अभी एकीकृत नहीं है। निर्यात सहेजें, फिर पूरा फ़ोल्डर अपने चुने हुए ऐप से साझा करें। स्थानीय पथ दूरस्थ पहुँच नहीं देता। किसी अकाउंट की ज़रूरत नहीं है।
+@id	ui.export_check_before_writing	लिखने से पहले जांचें
 @id	ui.portable_open_page	उसका पृष्ठ, खंड या नोटबुक चुनने के लिए एक पृष्ठ खोलें।
 @id	ui.portable_original_formats	प्रारूप: मूल HTML / CMGFM फ़ाइलें, बिना किसी रूपांतरण के। यह एक निर्यात स्नैपशॉट है, "प्रतिलिपि सहेजें" या प्रिंट नहीं। OneNote और PDF निर्यात यहाँ उपलब्ध नहीं हैं।
 @id	ui.portable_download_destination	गंतव्य: आपके ब्राउज़र का डाउनलोड फ़ोल्डर। समीक्षा की गई फ़ाइलें ZIP के रूप में पैक की जाएंगी। NoteCraft में खोलने से पहले पूरा फ़ोल्डर अनज़िप करें।
@@ -1021,6 +1022,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	संपूर्ण पृष्ठ दाएं से बाएं पढ़ा जाता है (अरबी, हिब्रू)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	विंडो GPU पर खींची गई है। आइकन कोड में खींचे गए हैं। लोगो एकमात्र छवि है।
 @id	ui.theme	थीम
+@id	ui.theme_same_as_the_system	सिस्टम के अनुसार
+@id	ui.accent_colour	एक्सेंट रंग
 @id	ui.theme_theme	थीम {theme}
 @id	ui.theme_theme_2	थीम: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} थीम। इसे बदलने के लिए क्लिक करें।
@@ -1169,6 +1172,7 @@
 @id	ui.update_prompt.available	{app} {version} नए फ़ीचर और बग सुधारों के साथ उपलब्ध है।
 @id	ui.check_for_updates_hint	NoteCraft शुरू होने पर और जब आप अपडेट जांचें दबाते हैं, GitHub पर नई रिलीज़ की जांच होती है। डाउनलोड और इंस्टॉल तभी होता है जब आप अपडेट करें और पुनः आरंभ करें दबाते हैं।
 @id	ui.update_check_off_at_start	शुरू होने पर अपडेट न जांचें
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft शुरू होने पर अपडेट जांचें
 @id	ui.update_check_not_saved	अपडेट सेटिंग सहेजी नहीं जा सकी: {error}
 @id	ui.open_the_releases_page	रिलीज़ पेज खोलें
 @id	ui.update_checking	नया संस्करण खोजा जा रहा है…
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	जानकारी
 @id	ui.file_share	साझा करें
 @id	ui.file_export	निर्यात करें
+@id	ui.file_share_and_export	साझा करें और निर्यात करें
 @id	ui.file_about	परिचय

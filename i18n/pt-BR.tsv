@@ -866,6 +866,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	A página inteira é lida da direita para a esquerda (árabe, hebraico)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	A janela, desenhada na GPU. Os ícones são desenhados em código. O logotipo é a única imagem.
 @id	ui.theme	Tema
+@id	ui.theme_same_as_the_system	Igual ao sistema
+@id	ui.accent_colour	Cor de destaque
 @id	ui.theme_theme	Tema {theme}
 @id	ui.theme_theme_2	Tema: {theme}
 @id	ui.theme_theme_click_to_change_it	Tema {theme}. Clique para alterar.
@@ -1035,6 +1037,7 @@
 @id	ui.check_for_updates	Verificar atualizações
 @id	ui.check_for_updates_hint	Verifica no GitHub uma versão mais recente sempre que o NoteCraft inicia e quando você pressiona Verificar atualizações. Baixa e instala somente quando você pressiona Atualizar e Reiniciar.
 @id	ui.update_check_off_at_start	Não verificar atualizações na inicialização
+@id	ui.check_for_updates_when_notecraft_starts	Verificar atualizações ao iniciar o NoteCraft
 @id	ui.update_check_not_saved	A configuração de atualização não pôde ser salva: {error}
 @id	ui.open_the_releases_page	Abrir a página de versões
 @id	ui.update_checking	Procurando uma versão mais recente…
@@ -1193,6 +1196,7 @@
 @id	ui.portable_export_title	Exportação portátil e compartilhamento
 @id	ui.portable_export_explanation	Revise uma pasta de caderno portátil com o conteúdo selecionado, seus ativos e páginas locais vinculadas. A preparação nunca envia dados nem altera a origem.
 @id	ui.portable_share_fallback	O compartilhamento do sistema ainda não está integrado. Salve a exportação e depois compartilhe a pasta inteira com o aplicativo escolhido. Um caminho local não concede acesso remoto. Nenhuma conta é necessária.
+@id	ui.export_check_before_writing	Verificar antes de gravar
 @id	ui.portable_open_page	Abra uma página para escolher sua página, seção ou caderno.
 @id	ui.portable_original_formats	Formato: arquivos HTML / CMGFM originais, sem conversão. Isto é um instantâneo de exportação, não Salvar uma cópia nem Imprimir. Exportação para OneNote e PDF não é oferecida aqui.
 @id	ui.portable_download_destination	Destino: sua pasta de downloads do navegador. Os arquivos revisados serão empacotados como ZIP. Descompacte a pasta inteira antes de abri-la no NoteCraft.
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Informações
 @id	ui.file_share	Compartilhar
 @id	ui.file_export	Exportar
+@id	ui.file_share_and_export	Compartilhar e exportar
 @id	ui.file_about	Sobre

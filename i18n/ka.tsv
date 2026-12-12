@@ -866,6 +866,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	მთელი გვერდი იკითხება მარჯვნიდან მარცხნივ (არაბული, ივრითი)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	ფანჯარა, დახატული GPU-ზე. ხატულები კოდით იხატება. ლოგო ერთადერთი სურათია.
 @id	ui.theme	თემა
+@id	ui.theme_same_as_the_system	სისტემის მსგავსად
+@id	ui.accent_colour	აქცენტის ფერი
 @id	ui.theme_theme	თემა {theme}
 @id	ui.theme_theme_2	თემა: {theme}
 @id	ui.theme_theme_click_to_change_it	თემა: {theme}. შესაცვლელად დაწკაპეთ.
@@ -1035,6 +1037,7 @@
 @id	ui.check_for_updates	განახლებების შემოწმება
 @id	ui.check_for_updates_hint	NoteCraft ყოველი გაშვებისას და „განახლებების შემოწმების“ დაჭერისას GitHub-ზე ახალ გამოშვებას ეძებს. ჩამოტვირთვა და ინსტალაცია მხოლოდ „განახლებისა და გადატვირთვის“ დაჭერისას ხდება.
 @id	ui.update_check_off_at_start	გაშვებისას განახლებები არ შემოწმდეს
+@id	ui.check_for_updates_when_notecraft_starts	განახლებების შემოწმება NoteCraft-ის გაშვებისას
 @id	ui.update_check_not_saved	განახლების პარამეტრის შენახვა ვერ მოხერხდა: {error}
 @id	ui.open_the_releases_page	გამოშვებების გვერდის გახსნა
 @id	ui.update_checking	ახალი ვერსიის ძიება…
@@ -1193,6 +1196,7 @@
 @id	ui.portable_export_title	გადატანადი ექსპორტირება და გაზიარება
 @id	ui.portable_export_explanation	გადახედეთ გადატანად ბლოკნოტის საქაღალდეს მონიშნული შიგთავსით, მისი რესურსებითა და დაკავშირებული ლოკალური გვერდებით. მომზადებისას მონაცემები არსად იგზავნება და წყარო არ იცვლება.
 @id	ui.portable_share_fallback	სისტემის გაზიარება ჯერ ინტეგრირებული არ არის. შეინახეთ ექსპორტირებული ფაილები და მთელი საქაღალდე გააზიარეთ თქვენთვის სასურველი აპლიკაციით. ლოკალური გზა დისტანციურ წვდომას არ იძლევა. ანგარიში საჭირო არ არის.
+@id	ui.export_check_before_writing	შემოწმება ჩაწერამდე
 @id	ui.portable_open_page	გახსენით გვერდი, რომ აირჩიოთ მისი გვერდი, სექცია ან ბლოკნოტი.
 @id	ui.portable_original_formats	ფორმატი: ორიგინალური HTML / CMGFM ფაილები, გარდაქმნის გარეშე. ეს ექსპორტირების ანაბეჭდია და არა „ასლის შენახვა“ ან „ბეჭდვა“. OneNote-სა და PDF-ში ექსპორტირება აქ არ არის.
 @id	ui.portable_download_destination	დანიშნულება: თქვენი ბრაუზერის ჩამოტვირთვების საქაღალდე. გადახედილი ფაილები ZIP-ად შეიფუთება. NoteCraft-ში გახსნამდე ამოაარქივეთ მთელი საქაღალდე.
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	ინფორმაცია
 @id	ui.file_share	გაზიარება
 @id	ui.file_export	ექსპორტი
+@id	ui.file_share_and_export	გაზიარება და ექსპორტი
 @id	ui.file_about	შესახებ

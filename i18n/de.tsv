@@ -343,6 +343,7 @@
 @id	ui.portable_export_title	Portabler Export und Teilen
 @id	ui.portable_export_explanation	Prüfen Sie einen portablen Notizbuchordner mit dem ausgewählten Inhalt, seinen Ressourcen und verlinkten lokalen Seiten. Bei der Vorbereitung werden keine Daten gesendet und die Quelle wird nicht geändert.
 @id	ui.portable_share_fallback	Das Teilen über das System ist noch nicht integriert. Speichern Sie den Export und teilen Sie dann den ganzen Ordner mit der App Ihrer Wahl. Ein lokaler Pfad gewährt keinen Fernzugriff. Es ist kein Konto erforderlich.
+@id	ui.export_check_before_writing	Vor dem Schreiben prüfen
 @id	ui.portable_open_page	Öffnen Sie eine Seite, um deren Seite, Abschnitt oder Notizbuch zu wählen.
 @id	ui.portable_original_formats	Format: ursprüngliche HTML-/CMGFM-Dateien, ohne Konvertierung. Dies ist eine Export-Momentaufnahme, nicht „Kopie speichern“ oder „Drucken“. OneNote- und PDF-Export werden hier nicht angeboten.
 @id	ui.portable_download_destination	Ziel: der Download-Ordner Ihres Browsers. Die geprüften Dateien werden als ZIP verpackt. Entpacken Sie den ganzen Ordner, bevor Sie ihn in NoteCraft öffnen.
@@ -1021,6 +1022,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Die gesamte Seite wird von rechts nach links gelesen (Arabisch, Hebräisch)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Das Fenster wird auf der GPU gezeichnet. Die Symbole werden im Code gezeichnet. Das Logo ist das einzige Bild.
 @id	ui.theme	Thema
+@id	ui.theme_same_as_the_system	Wie das System
+@id	ui.accent_colour	Akzentfarbe
 @id	ui.theme_theme	Thema {theme}
 @id	ui.theme_theme_2	Thema: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme}-Thema. Klicken zum Ändern.
@@ -1169,6 +1172,7 @@
 @id	ui.update_prompt.available	{app} {version} ist verfügbar mit den neuesten Funktionen und Fehlerbehebungen.
 @id	ui.check_for_updates_hint	Prüft bei jedem Start von NoteCraft und beim Drücken von Nach Updates suchen auf GitHub nach einer neueren Version. Herunterladen und Installieren erfolgen erst, wenn Sie Aktualisieren und neu starten drücken.
 @id	ui.update_check_off_at_start	Beim Start nicht nach Updates suchen
+@id	ui.check_for_updates_when_notecraft_starts	Beim Start von NoteCraft nach Updates suchen
 @id	ui.update_check_not_saved	Die Update-Einstellung konnte nicht gespeichert werden: {error}
 @id	ui.open_the_releases_page	Release-Seite öffnen
 @id	ui.update_checking	Suche nach einer neueren Version…
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Informationen
 @id	ui.file_share	Freigeben
 @id	ui.file_export	Exportieren
+@id	ui.file_share_and_export	Freigeben und Exportieren
 @id	ui.file_about	Info

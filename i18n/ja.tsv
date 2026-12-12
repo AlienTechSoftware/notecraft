@@ -343,6 +343,7 @@
 @id	ui.portable_export_title	ポータブル エクスポートと共有
 @id	ui.portable_export_explanation	選択した内容、そのアセット、リンクされたローカル ページを含むポータブルなノートブック フォルダを確認します。準備の段階でデータが送信されたり、元のノートが変更されたりすることはありません。
 @id	ui.portable_share_fallback	システムの共有機能はまだ統合されていません。エクスポートを保存してから、選択したアプリでフォルダ全体を共有してください。ローカル パスを共有しても、リモートからアクセスできるようにはなりません。アカウントは不要です。
+@id	ui.export_check_before_writing	書き出す前に確認
 @id	ui.portable_open_page	ページを開いて、そのページ、セクション、またはノートブックを選択してください。
 @id	ui.portable_original_formats	形式: 元の HTML / CMGFM ファイル（変換なし）。これはエクスポートのスナップショットであり、「コピーを保存」や印刷とは異なります。OneNote および PDF へのエクスポートはここでは提供されません。
 @id	ui.portable_download_destination	保存先: ブラウザーのダウンロード フォルダ。確認したファイルは ZIP にまとめられます。NoteCraft で開く前に、フォルダ全体を展開してください。
@@ -1021,6 +1022,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	ページ全体は右から左へ読みます（アラビア語、ヘブライ語）
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	ウィンドウはGPUで描画されます。アイコンはコードで描画され、ロゴのみが画像です。
 @id	ui.theme	テーマ
+@id	ui.theme_same_as_the_system	システムと同じ
+@id	ui.accent_colour	アクセントカラー
 @id	ui.theme_theme	テーマ {theme}
 @id	ui.theme_theme_2	テーマ: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} テーマ。クリックして変更します。
@@ -1169,6 +1172,7 @@
 @id	ui.update_prompt.available	{app} {version} が利用可能です。最新の機能とバグ修正が含まれています。
 @id	ui.check_for_updates_hint	NoteCraft の起動時と「アップデートを確認」を押したときに、GitHub で新しいリリースを確認します。「アップデートして再起動」を押すまでダウンロードもインストールもしません。
 @id	ui.update_check_off_at_start	起動時にアップデートを確認しない
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft の起動時にアップデートを確認
 @id	ui.update_check_not_saved	アップデートの設定を保存できませんでした: {error}
 @id	ui.open_the_releases_page	リリース ページを開く
 @id	ui.update_checking	新しいバージョンを確認しています…
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	情報
 @id	ui.file_share	共有
 @id	ui.file_export	エクスポート
+@id	ui.file_share_and_export	共有とエクスポート
 @id	ui.file_about	バージョン情報

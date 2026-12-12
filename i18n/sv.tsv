@@ -866,6 +866,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Hela sidan läses från höger till vänster (arabiska, hebreiska)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Fönstret ritas på grafikprocessorn. Ikonerna ritas i kod. Logotypen är den enda bilden.
 @id	ui.theme	Tema
+@id	ui.theme_same_as_the_system	Samma som systemet
+@id	ui.accent_colour	Accentfärg
 @id	ui.theme_theme	Tema {theme}
 @id	ui.theme_theme_2	Tema: {theme}
 @id	ui.theme_theme_click_to_change_it	Temat {theme}. Klicka för att ändra.
@@ -1035,6 +1037,7 @@
 @id	ui.check_for_updates	Sök efter uppdateringar
 @id	ui.check_for_updates_hint	Söker efter en nyare version på GitHub varje gång NoteCraft startar och när du trycker på Sök efter uppdateringar. Den hämtas och installeras bara när du trycker på Uppdatera och starta om.
 @id	ui.update_check_off_at_start	Sök inte efter uppdateringar vid start
+@id	ui.check_for_updates_when_notecraft_starts	Sök efter uppdateringar när NoteCraft startar
 @id	ui.update_check_not_saved	Det gick inte att spara uppdateringsinställningen: {error}
 @id	ui.open_the_releases_page	Öppna sidan med versioner
 @id	ui.update_checking	Söker efter en nyare version…
@@ -1193,6 +1196,7 @@
 @id	ui.portable_export_title	Portabel export och delning
 @id	ui.portable_export_explanation	Granska en portabel anteckningsboksmapp med det valda innehållet, dess resurser och länkade lokala sidor. Förberedelsen skickar aldrig data och ändrar aldrig källan.
 @id	ui.portable_share_fallback	Systemdelning är inte integrerad ännu. Spara exporten och dela sedan hela mappen med valfri app. En lokal sökväg ger inte fjärråtkomst. Inget konto krävs.
+@id	ui.export_check_before_writing	Kontrollera innan det skrivs
 @id	ui.portable_open_page	Öppna en sida för att välja dess sida, avsnitt eller anteckningsbok.
 @id	ui.portable_original_formats	Format: ursprungliga HTML-/CMGFM-filer, utan konvertering. Detta är en ögonblicksbild för export, inte Spara en kopia eller Skriv ut. Export till OneNote och PDF erbjuds inte här.
 @id	ui.portable_download_destination	Mål: webbläsarens mapp för hämtade filer. De granskade filerna paketeras som ZIP. Packa upp hela mappen innan du öppnar den i NoteCraft.
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Information
 @id	ui.file_share	Dela
 @id	ui.file_export	Exportera
+@id	ui.file_share_and_export	Dela och exportera
 @id	ui.file_about	Om

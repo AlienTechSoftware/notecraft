@@ -866,6 +866,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Az egész oldal jobbról balra olvasható (arab, héber)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Az ablakot a GPU rajzolja. Az ikonok kódból készülnek. A logó az egyetlen kép.
 @id	ui.theme	Téma
+@id	ui.theme_same_as_the_system	Ugyanaz, mint a rendszer
+@id	ui.accent_colour	Kiemelőszín
 @id	ui.theme_theme	{theme} téma
 @id	ui.theme_theme_2	Téma: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} téma. Kattints a módosításhoz.
@@ -1035,6 +1037,7 @@
 @id	ui.check_for_updates	Frissítések keresése
 @id	ui.check_for_updates_hint	A NoteCraft minden indításkor és a Frissítések keresése gomb megnyomásakor újabb kiadást keres a GitHubon. Csak akkor tölt le és telepít, ha a Frissítés és újraindítás gombot megnyomod.
 @id	ui.update_check_off_at_start	Ne keressen frissítést indításkor
+@id	ui.check_for_updates_when_notecraft_starts	Frissítések keresése a NoteCraft indításakor
 @id	ui.update_check_not_saved	A frissítési beállítást nem sikerült menteni: {error}
 @id	ui.open_the_releases_page	A kiadások oldalának megnyitása
 @id	ui.update_checking	Újabb verzió keresése…
@@ -1193,6 +1196,7 @@
 @id	ui.portable_export_title	Hordozható exportálás és megosztás
 @id	ui.portable_export_explanation	Hordozható jegyzetfüzet-mappa áttekintése a kijelölt tartalommal, annak elemeivel és a csatolt helyi oldalakkal. Az előkészítés soha nem küld adatot, és nem módosítja a forrást.
 @id	ui.portable_share_fallback	A rendszer megosztási funkciója még nincs beépítve. Mentsd az exportot, majd oszd meg a teljes mappát a választott alkalmazással. Egy helyi elérési út nem ad távoli hozzáférést. Fiók nem szükséges.
+@id	ui.export_check_before_writing	Ellenőrzés írás előtt
 @id	ui.portable_open_page	Nyiss meg egy oldalt, hogy kiválaszthasd az oldalát, szakaszát vagy jegyzetfüzetét.
 @id	ui.portable_original_formats	Formátum: eredeti HTML / CMGFM fájlok, átalakítás nélkül. Ez exportált pillanatkép, nem Másolat mentése és nem Nyomtatás. OneNote- és PDF-exportálás itt nem érhető el.
 @id	ui.portable_download_destination	Cél: a böngésző letöltési mappája. Az áttekintett fájlok ZIP-be kerülnek. Csomagold ki a teljes mappát, mielőtt megnyitod a NoteCraftban.
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Információ
 @id	ui.file_share	Megosztás
 @id	ui.file_export	Exportálás
+@id	ui.file_share_and_export	Megosztás és exportálás
 @id	ui.file_about	Névjegy

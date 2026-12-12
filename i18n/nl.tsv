@@ -866,6 +866,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	De hele pagina loopt van rechts naar links (Arabisch, Hebreeuws)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Het venster wordt door de GPU getekend. De pictogrammen worden in code getekend. Alleen het logo is een afbeelding.
 @id	ui.theme	Thema
+@id	ui.theme_same_as_the_system	Zelfde als het systeem
+@id	ui.accent_colour	Accentkleur
 @id	ui.theme_theme	Thema {theme}
 @id	ui.theme_theme_2	Thema: {theme}
 @id	ui.theme_theme_click_to_change_it	Thema {theme}. Klik om het te wijzigen.
@@ -1035,6 +1037,7 @@
 @id	ui.check_for_updates	Controleren op updates
 @id	ui.check_for_updates_hint	Controleert bij het starten van NoteCraft en wanneer je op Controleren op updates drukt of er op GitHub een nieuwere versie is. De update wordt alleen gedownload en geïnstalleerd wanneer je op Bijwerken en opnieuw starten drukt.
 @id	ui.update_check_off_at_start	Bij het opstarten niet op updates controleren
+@id	ui.check_for_updates_when_notecraft_starts	Controleren op updates als NoteCraft start
 @id	ui.update_check_not_saved	De update-instelling kon niet worden opgeslagen: {error}
 @id	ui.open_the_releases_page	Releasepagina openen
 @id	ui.update_checking	Zoeken naar een nieuwere versie…
@@ -1193,6 +1196,7 @@
 @id	ui.portable_export_title	Draagbare export en delen
 @id	ui.portable_export_explanation	Bekijk een draagbare map met het geselecteerde notitieblok, bijbehorende bestanden en gekoppelde lokale pagina’s. Voorbereiden verstuurt geen gegevens en wijzigt de bron niet.
 @id	ui.portable_share_fallback	Delen via het systeem is nog niet geïntegreerd. Sla de export op en deel daarna de hele map via de app van je keuze. Een lokaal pad geeft geen toegang op afstand. Je hebt geen account nodig.
+@id	ui.export_check_before_writing	Controleren voor het schrijven
 @id	ui.portable_open_page	Open een pagina om te kiezen of je de pagina, sectie of het notitieblok wilt exporteren.
 @id	ui.portable_original_formats	Indeling: oorspronkelijke HTML- en CMGFM-bestanden, zonder conversie. Dit is een momentopname voor export, geen kopie opslaan of afdruk. Exporteren naar OneNote of PDF is hier niet mogelijk.
 @id	ui.portable_download_destination	Bestemming: de downloadmap van je browser. De gecontroleerde bestanden worden verpakt als ZIP. Pak de hele map uit voordat je deze opent in NoteCraft.
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Info
 @id	ui.file_share	Delen
 @id	ui.file_export	Exporteren
+@id	ui.file_share_and_export	Delen en exporteren
 @id	ui.file_about	Over

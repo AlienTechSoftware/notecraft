@@ -343,6 +343,7 @@
 @id	ui.portable_export_title	التصدير المحمول والمشاركة
 @id	ui.portable_export_explanation	راجع مجلد دفتر محمولاً يحتوي على المحتوى المحدد وملحقاته والصفحات المحلية المرتبطة. لا يرسل التحضير أي بيانات ولا يغيّر المصدر.
 @id	ui.portable_share_fallback	مشاركة النظام غير مدمجة بعد. احفظ التصدير، ثم شارك المجلد بأكمله باستخدام التطبيق الذي تختاره. المسار المحلي لا يمنح وصولاً عن بُعد. لا يلزم أي حساب.
+@id	ui.export_check_before_writing	التحقق قبل الكتابة
 @id	ui.portable_open_page	افتح صفحة لاختيار الصفحة أو القسم أو الدفتر.
 @id	ui.portable_original_formats	التنسيق: ملفات HTML / CMGFM الأصلية، دون تحويل. هذه لقطة تصدير، وليست "حفظ نسخة" أو طباعة. تصدير OneNote وPDF غير متاح هنا.
 @id	ui.portable_download_destination	الوجهة: مجلد التنزيلات في متصفحك. ستُحزم الملفات التي تمت مراجعتها كملف ZIP. فك ضغط المجلد بأكمله قبل فتحه في NoteCraft.
@@ -1021,6 +1022,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	تقرأ الصفحة بأكملها من اليمين إلى اليسار (العربية، العبرية)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	النافذة مرسومة على وحدة معالجة الرسومات. الأيقونات مرسومة بالكود. الشعار هو الصورة الوحيدة.
 @id	ui.theme	السمة
+@id	ui.theme_same_as_the_system	مثل النظام
+@id	ui.accent_colour	اللون المميز
 @id	ui.theme_theme	سمة {{theme}}
 @id	ui.theme_theme_2	السمة: {{theme}}
 @id	ui.theme_theme_click_to_change_it	سمة {{theme}}. انقر لتغييرها.
@@ -1169,6 +1172,7 @@
 @id	ui.update_prompt.available	{app} {version} متاح مع أحدث الميزات وإصلاحات الأخطاء.
 @id	ui.check_for_updates_hint	يتحقق من GitHub بحثًا عن إصدار أحدث في كل مرة يبدأ فيها NoteCraft، وعند الضغط على التحقق من التحديثات. لا يُنزَّل التحديث ولا يُثبَّت إلا عند الضغط على تحديث وإعادة التشغيل.
 @id	ui.update_check_off_at_start	عدم التحقق من التحديثات عند بدء التشغيل
+@id	ui.check_for_updates_when_notecraft_starts	التحقق من وجود تحديثات عند بدء NoteCraft
 @id	ui.update_check_not_saved	تعذّر حفظ إعداد التحديثات: {error}
 @id	ui.open_the_releases_page	فتح صفحة الإصدارات
 @id	ui.update_checking	جارٍ البحث عن إصدار أحدث…
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	معلومات
 @id	ui.file_share	مشاركة
 @id	ui.file_export	تصدير
+@id	ui.file_share_and_export	مشاركة وتصدير
 @id	ui.file_about	حول

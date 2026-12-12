@@ -8026,6 +8026,7 @@ impl NoteCraftApp {
                 &send_to,
                 self.update_check_off,
                 &update,
+                (self.mode_pref, self.accent),
                 &mut copy,
                 &mut account,
                 &mut portable,
@@ -8145,6 +8146,18 @@ impl NoteCraftApp {
                     match self.session.settings.set("update_check_off_at_start", if off { "true" } else { "false" }) {
                         Ok(()) => self.update_check_off = off,
                         Err(e) => self.complain(&crate::i18n::format_message_id("ui.update_check_not_saved", &[("error", &e.to_string())])),
+                    }
+                }
+                backstage::Act::SetThemeMode(mode) => match mode {
+                    ModePref::System => self.follow_system_theme(self.accent),
+                    ModePref::Light => self.set_theme(Theme { mode: Mode::Light, accent: self.accent }),
+                    ModePref::Dark => self.set_theme(Theme { mode: Mode::Dark, accent: self.accent }),
+                },
+                backstage::Act::SetAccent(accent) => {
+                    if self.mode_pref == ModePref::System {
+                        self.follow_system_theme(accent);
+                    } else {
+                        self.set_theme(Theme { mode: self.effective_mode, accent });
                     }
                 }
                 backstage::Act::ChooseNotebooksFolder => self.choose_default_notebooks_folder(),
@@ -9382,7 +9395,7 @@ impl NoteCraftApp {
                 self.portable.selection.scope = backstage::CopyScope::Page;
                 self.portable.selection.result = None;
                 self.portable.downloaded = false;
-                self.backstage = Some("Share");
+                self.backstage = Some("Export");
             }
             ribbon::Act::NextUnread => self.next_unread(),
             ribbon::Act::ToggleRead => self.toggle_read(),

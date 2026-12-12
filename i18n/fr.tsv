@@ -343,6 +343,7 @@
 @id	ui.portable_export_title	Exportation portable et partage
 @id	ui.portable_export_explanation	Vérifiez un dossier de carnet portable contenant le contenu sélectionné, ses ressources et les pages locales liées. La préparation n'envoie jamais de données et ne modifie jamais la source.
 @id	ui.portable_share_fallback	Le partage du système n'est pas encore intégré. Enregistrez l'exportation, puis partagez le dossier entier avec l'application de votre choix. Un chemin local ne donne pas d'accès à distance. Aucun compte n'est nécessaire.
+@id	ui.export_check_before_writing	Vérifier avant d'écrire
 @id	ui.portable_open_page	Ouvrez une page pour choisir sa page, sa section ou son carnet.
 @id	ui.portable_original_formats	Format : fichiers HTML / CMGFM d'origine, sans conversion. Il s'agit d'un instantané d'exportation, et non d'Enregistrer une copie ou d'Imprimer. L'exportation OneNote et PDF n'est pas proposée ici.
 @id	ui.portable_download_destination	Destination : le dossier de téléchargement de votre navigateur. Les fichiers vérifiés seront regroupés dans un ZIP. Décompressez le dossier entier avant de l'ouvrir dans NoteCraft.
@@ -1021,6 +1022,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	La page entière se lit de droite à gauche (arabe, hébreu)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	La fenêtre est dessinée par le GPU. Les icônes sont dessinées par le code. Le logo est la seule image.
 @id	ui.theme	Thème
+@id	ui.theme_same_as_the_system	Comme le système
+@id	ui.accent_colour	Couleur d'accentuation
 @id	ui.theme_theme	Thème {theme}
 @id	ui.theme_theme_2	Thème : {theme}
 @id	ui.theme_theme_click_to_change_it	Thème {theme}. Cliquez pour le modifier.
@@ -1169,6 +1172,7 @@
 @id	ui.update_prompt.available	{app} {version} est disponible avec les dernières nouveautés et corrections.
 @id	ui.check_for_updates_hint	Vérifie GitHub pour une version plus récente à chaque démarrage de NoteCraft, et lorsque vous appuyez sur Rechercher des mises à jour. Elle ne se télécharge et ne s'installe qu'après que vous appuyez sur Mettre à jour et redémarrer.
 @id	ui.update_check_off_at_start	Ne pas rechercher les mises à jour au démarrage
+@id	ui.check_for_updates_when_notecraft_starts	Rechercher des mises à jour au démarrage de NoteCraft
 @id	ui.update_check_not_saved	Le réglage de mise à jour n'a pas pu être enregistré : {error}
 @id	ui.open_the_releases_page	Ouvrir la page des versions
 @id	ui.update_checking	Recherche d'une version plus récente…
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Informations
 @id	ui.file_share	Partager
 @id	ui.file_export	Exporter
+@id	ui.file_share_and_export	Partager et exporter
 @id	ui.file_about	À propos

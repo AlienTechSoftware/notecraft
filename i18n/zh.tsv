@@ -705,6 +705,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	整页从右到左阅读（阿拉伯语、希伯来语）
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	窗口由 GPU 绘制。图标由代码绘制。Logo 是唯一的图片。
 @id	ui.theme	主题
+@id	ui.theme_same_as_the_system	与系统相同
+@id	ui.accent_colour	强调色
 @id	ui.theme_theme	主题 {theme}
 @id	ui.theme_theme_2	主题：{theme}
 @id	ui.theme_theme_click_to_change_it	{theme} 主题。点击以更改。
@@ -807,6 +809,7 @@
 @id	ui.update_prompt.available	{app} {version} 已推出，包含最新功能和错误修复。
 @id	ui.check_for_updates_hint	每次启动 NoteCraft 时，以及按下“检查更新”时，都会检查 GitHub 上是否有更新的版本。只有按下“更新并重启”后，才会下载并安装。
 @id	ui.update_check_off_at_start	启动时不检查更新
+@id	ui.check_for_updates_when_notecraft_starts	NoteCraft 启动时检查更新
 @id	ui.update_check_not_saved	无法保存更新设置：{error}
 @id	ui.update_prompt.newest_available	{app} {version} 是目前可用的最新版本。
 @id	ui.update_prompt.by_developer	由 {developer} 提供
@@ -1242,6 +1245,7 @@
 @id	ui.portable_export_title	便携导出和共享
 @id	ui.portable_export_explanation	检查一个便携笔记本文件夹，其中包含所选内容、其资源和链接的本地页面。准备过程绝不会发送数据或更改源文件。
 @id	ui.portable_share_fallback	尚未集成系统共享。请保存导出内容，然后使用你选择的应用共享整个文件夹。本地路径不会授予远程访问权限。无需帐户。
+@id	ui.export_check_before_writing	写入前检查
 @id	ui.portable_open_page	打开一个页面以选择其页面、章节或笔记本。
 @id	ui.portable_original_formats	格式：原始 HTML / CMGFM 文件，不进行转换。这是导出快照，而不是“保存副本”或“打印”。此处不提供 OneNote 和 PDF 导出。
 @id	ui.portable_download_destination	目标位置：浏览器的下载文件夹。检查过的文件将打包为 ZIP。在 NoteCraft 中打开之前，请解压整个文件夹。
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	信息
 @id	ui.file_share	共享
 @id	ui.file_export	导出
+@id	ui.file_share_and_export	共享和导出
 @id	ui.file_about	关于

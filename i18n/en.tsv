@@ -866,6 +866,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	The whole page reads right to left (Arabic, Hebrew)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	The window, drawn on the GPU. The icons are drawn in code. The logo is the only picture.
 @id	ui.theme	Theme
+@id	ui.theme_same_as_the_system	Same as the system
+@id	ui.accent_colour	Accent colour
 @id	ui.theme_theme	Theme {theme}
 @id	ui.theme_theme_2	Theme: {theme}
 @id	ui.theme_theme_click_to_change_it	{theme} theme. Click to change it.
@@ -1035,6 +1037,7 @@
 @id	ui.check_for_updates	Check for updates
 @id	ui.check_for_updates_hint	Checks GitHub for a newer release each time NoteCraft starts, and when you press Check for Updates. It downloads and installs only when you press Update and Restart.
 @id	ui.update_check_off_at_start	Don't check for updates at start up
+@id	ui.check_for_updates_when_notecraft_starts	Check for updates when NoteCraft starts
 @id	ui.update_check_not_saved	The update setting could not be saved: {error}
 @id	ui.open_the_releases_page	Open the releases page
 @id	ui.update_checking	Looking for a newer version…
@@ -1193,6 +1196,7 @@
 @id	ui.portable_export_title	Portable export and sharing
 @id	ui.portable_export_explanation	Review a portable notebook folder with the selected content, its assets and linked local pages. Preparation never sends data or changes the source.
 @id	ui.portable_share_fallback	System sharing is not integrated yet. Save the export, then share the whole folder with your chosen app. A local path does not grant remote access. No account is required.
+@id	ui.export_check_before_writing	Check before writing
 @id	ui.portable_open_page	Open a page to choose its page, section or notebook.
 @id	ui.portable_original_formats	Format: original HTML / CMGFM files, with no conversion. This is an export snapshot, not Save a Copy or Print. OneNote and PDF export are not offered here.
 @id	ui.portable_download_destination	Destination: your browser download folder. The reviewed files will be packaged as ZIP. Unzip the whole folder before opening it in NoteCraft.
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Info
 @id	ui.file_share	Share
 @id	ui.file_export	Export
+@id	ui.file_share_and_export	Share and Export
 @id	ui.file_about	About

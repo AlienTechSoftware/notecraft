@@ -343,6 +343,7 @@
 @id	ui.portable_export_title	Exportación portátil y uso compartido
 @id	ui.portable_export_explanation	Revisa una carpeta de cuaderno portátil con el contenido seleccionado, sus recursos y las páginas locales enlazadas. La preparación nunca envía datos ni modifica el origen.
 @id	ui.portable_share_fallback	El uso compartido del sistema aún no está integrado. Guarda la exportación y luego comparte la carpeta completa con la aplicación que elijas. Una ruta local no concede acceso remoto. No se necesita ninguna cuenta.
+@id	ui.export_check_before_writing	Comprobar antes de escribir
 @id	ui.portable_open_page	Abre una página para elegir su página, sección o cuaderno.
 @id	ui.portable_original_formats	Formato: archivos HTML / CMGFM originales, sin conversión. Es una instantánea de exportación, no Guardar una copia ni Imprimir. La exportación a OneNote y PDF no se ofrece aquí.
 @id	ui.portable_download_destination	Destino: la carpeta de descargas de tu navegador. Los archivos revisados se empaquetarán en un ZIP. Descomprime la carpeta completa antes de abrirla en NoteCraft.
@@ -1021,6 +1022,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Toda la página se lee de derecha a izquierda (árabe, hebreo)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	La ventana, dibujada en la GPU. Los iconos se dibujan con código. El logotipo es la única imagen.
 @id	ui.theme	Tema
+@id	ui.theme_same_as_the_system	Igual que el sistema
+@id	ui.accent_colour	Color de acento
 @id	ui.theme_theme	Tema {theme}
 @id	ui.theme_theme_2	Tema: {theme}
 @id	ui.theme_theme_click_to_change_it	tema {theme}. Haz clic para cambiarlo.
@@ -1169,6 +1172,7 @@
 @id	ui.update_prompt.available	{app} {version} está disponible con las últimas novedades y correcciones.
 @id	ui.check_for_updates_hint	Consulta GitHub por una versión más reciente cada vez que se inicia NoteCraft y cuando pulsas Buscar actualizaciones. Solo se descarga e instala cuando pulsas Actualizar y reiniciar.
 @id	ui.update_check_off_at_start	No buscar actualizaciones al iniciar
+@id	ui.check_for_updates_when_notecraft_starts	Buscar actualizaciones al iniciar NoteCraft
 @id	ui.update_check_not_saved	No se pudo guardar el ajuste de actualizaciones: {error}
 @id	ui.open_the_releases_page	Abrir la página de versiones
 @id	ui.update_checking	Buscando una versión más reciente…
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Información
 @id	ui.file_share	Compartir
 @id	ui.file_export	Exportar
+@id	ui.file_share_and_export	Compartir y exportar
 @id	ui.file_about	Acerca de

@@ -343,6 +343,7 @@
 @id	ui.portable_export_title	خروجی قابل‌حمل و اشتراک‌گذاری
 @id	ui.portable_export_explanation	یک پوشه دفترچه قابل‌حمل را با محتوای انتخاب‌شده، دارایی‌های آن و صفحه‌های محلی پیوندشده بررسی کنید. آماده‌سازی هرگز داده‌ای ارسال نمی‌کند و منبع را تغییر نمی‌دهد.
 @id	ui.portable_share_fallback	اشتراک‌گذاری سیستمی هنوز یکپارچه نشده است. خروجی را ذخیره کنید، سپس کل پوشه را با برنامه دلخواهتان به اشتراک بگذارید. یک مسیر محلی دسترسی از راه دور نمی‌دهد. به حساب کاربری نیازی نیست.
+@id	ui.export_check_before_writing	بررسی پیش از نوشتن
 @id	ui.portable_open_page	یک صفحه را باز کنید تا صفحه، بخش یا دفترچه آن را انتخاب کنید.
 @id	ui.portable_original_formats	قالب: فایل‌های اصلی HTML / CMGFM، بدون تبدیل. این یک نمای لحظه‌ای خروجی است، نه «ذخیره یک کپی» یا «چاپ». خروجی OneNote و PDF اینجا ارائه نمی‌شود.
 @id	ui.portable_download_destination	مقصد: پوشه بارگیری مرورگر شما. فایل‌های بررسی‌شده به‌صورت ZIP بسته‌بندی می‌شوند. پیش از باز کردن در NoteCraft، کل پوشه را از حالت فشرده خارج کنید.
@@ -1021,6 +1022,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	کل صفحه از راست به چپ خوانده می‌شود (عربی، عبری)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	پنجره، با استفاده از GPU ترسیم شده است. آیکون‌ها با کد ترسیم می‌شوند. لوگو تنها تصویر است.
 @id	ui.theme	تم
+@id	ui.theme_same_as_the_system	مانند سیستم
+@id	ui.accent_colour	رنگ تأکید
 @id	ui.theme_theme	تم {theme}
 @id	ui.theme_theme_2	تم: {theme}
 @id	ui.theme_theme_click_to_change_it	تم {theme}. برای تغییر کلیک کنید.
@@ -1169,6 +1172,7 @@
 @id	ui.update_prompt.available	{app} {version} با آخرین امکانات و رفع اشکال در دسترس است.
 @id	ui.check_for_updates_hint	هر بار که NoteCraft شروع می‌شود و هنگام فشردن بررسی به‌روزرسانی، GitHub را برای نسخه‌ی جدیدتر بررسی می‌کند. تنها پس از فشردن به‌روزرسانی و راه‌اندازی مجدد دانلود و نصب می‌شود.
 @id	ui.update_check_off_at_start	هنگام راه‌اندازی به‌روزرسانی را بررسی نکن
+@id	ui.check_for_updates_when_notecraft_starts	بررسی به‌روزرسانی‌ها هنگام شروع NoteCraft
 @id	ui.update_check_not_saved	تنظیم به‌روزرسانی ذخیره نشد: {error}
 @id	ui.open_the_releases_page	باز کردن صفحه انتشارها
 @id	ui.update_checking	در جستجوی نسخه جدیدتر…
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	اطلاعات
 @id	ui.file_share	اشتراک‌گذاری
 @id	ui.file_export	صدور
+@id	ui.file_share_and_export	اشتراک‌گذاری و صدور
 @id	ui.file_about	درباره

@@ -1,7 +1,7 @@
 # Portable export and sharing
 
-File > Export and File > Share use the same review screen. Home > Send Page opens it
-with the current page selected. No account is required.
+File > Share and Export is the review screen. Home > Send Page opens it with the
+current page selected. No account is required.
 
 1. Choose the current page, its section or its notebook. A page includes its subpages.
 2. Choose an existing destination folder outside the source notebook. Download-enabled

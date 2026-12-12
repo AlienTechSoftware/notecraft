@@ -53,6 +53,7 @@ fn file_screen(page: &'static str, notebooks: Vec<notecraft_store::Node>, cloud:
                 &notecraft_ui_egui::backstage::SendTo::default(),
                 false,
                 &notecraft_ui_egui::update::Status::Idle,
+                (notecraft_ui_egui::theme::ModePref::Light, notecraft_ui_egui::theme::Accent::Default),
                 &mut CopyChoice::default(),
                 &mut AccountChoice::default(),
                 &mut notecraft_ui_egui::portable::Choice::default(),

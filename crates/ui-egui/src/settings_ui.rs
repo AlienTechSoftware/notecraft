@@ -337,8 +337,12 @@ pub fn nav_item(ui: &mut Ui, text: &str, selected: bool, dim: bool, note: Option
 /// The one main action of a page: filled with the title band's colour, which keeps its words
 /// readable (7:1 and more) in light and dark themes alike.
 pub fn primary_button(ui: &mut Ui, label: &str, t: &Tokens) -> Response {
-    ui.add(egui::Button::new(RichText::new(label).size(13.5).color(t.band_text)).min_size(vec2(0.0, 30.0)).fill(t.band))
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
+    ui.add(primary(label, t)).on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// The filled button, for a page's one main action when it needs more than `primary_button`.
+pub fn primary<'a>(label: &str, t: &Tokens) -> egui::Button<'a> {
+    egui::Button::new(RichText::new(label).size(13.5).color(t.band_text)).min_size(vec2(0.0, 30.0)).fill(t.band)
 }
 
 /// Any other action: outlined.

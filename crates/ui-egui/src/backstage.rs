@@ -122,7 +122,12 @@ pub enum Act {
     /// Add the Send to NoteCraft printer, or with `false` take it away.
     SetPrinter(bool),
     /// Don't check for updates at start up: the setting is saved, and on by default is off.
+    /// Options shows it the positive way round, as Check for updates when NoteCraft starts.
     SetUpdateCheckOff(bool),
+    /// Options > General > Theme: light, dark, or the system's, keeping the accent.
+    SetThemeMode(crate::theme::ModePref),
+    /// Options > General > Accent colour, keeping light, dark or the system's.
+    SetAccent(crate::theme::Accent),
     /// Pick the folder NoteCraft keeps new notebooks in, from the next start.
     ChooseNotebooksFolder,
     /// Go back to the default notebooks folder, from the next start.
@@ -200,13 +205,13 @@ impl CopyChoice {
 
 /// The entries down the left side, in the order the Office apps use. The flag says whether
 /// it works.
-pub const SIDE: [(&str, bool); 10] = [
+pub const SIDE: [(&str, bool); 9] = [
     ("Info", true),
     ("New", true),
     ("Open", true),
     ("Save a Copy", true),
     ("Print", true),
-    ("Share", true),
+    // Share and Export were one page under two names; they are one entry (the File tab redesign).
     ("Export", true),
     ("Account", true),
     ("Options", true),
@@ -324,6 +329,7 @@ pub fn show(
     send_to: &SendTo,
     update_check_off: bool,
     update: &crate::update::Status,
+    theme: (crate::theme::ModePref, crate::theme::Accent),
     copy: &mut CopyChoice,
     account: &mut AccountChoice,
     export: &mut crate::portable::Choice,
@@ -379,6 +385,7 @@ pub fn show(
                         send_to,
                         update_check_off,
                         update,
+                        theme,
                         t,
                         &mut acts,
                     ),
@@ -410,8 +417,7 @@ pub fn show(
 fn side_name(name: &str) -> &str {
     match name {
         "Info" => crate::tl_id!("ui.file_info"),
-        "Share" => crate::tl_id!("ui.file_share"),
-        "Export" => crate::tl_id!("ui.file_export"),
+        "Share" | "Export" => crate::tl_id!("ui.file_share_and_export"),
         "About" => crate::tl_id!("ui.file_about"),
         _ => crate::tl!(name),
     }
@@ -434,7 +440,7 @@ fn side_bar(ui: &mut Ui, page: &str, t: &Tokens, acts: &mut Vec<Act>) {
                 ui.add_space(6.0);
             }
             // File > Info > Open Backups is a page of Info, as it is in OneNote.
-            let selected = name == page || (name == "Info" && page == "Backups");
+            let selected = name == page || (name == "Info" && page == "Backups") || (name == "Export" && page == "Share");
             let note = (!built).then(|| crate::tl_id!("ui.not_built_2"));
             let resp = settings_ui::nav_item(ui, side_name(name), selected, !built, note, t);
             if resp.clicked() {
@@ -584,7 +590,8 @@ fn info_page(
     }
     for n in notebooks {
         // The File tab redesign: each notebook is a card, with its cover, its name and where it
-        // is kept. Open is the card's action, outlined; Open folder is a link beside it.
+        // is kept. Open is the card's action: filled when it is the page's only one, outlined
+        // when each of several notebooks has its own. Open folder is a link beside it.
         ui.push_id(&n.path, |ui| {
             settings_ui::plain_card(ui, t, |ui| {
                 ui.horizontal_top(|ui| {
@@ -611,7 +618,8 @@ fn info_page(
                         ui.add_space(8.0);
                         ui.horizontal_wrapped(|ui| {
                             let action = crate::i18n::format_message_id("ui.open_name", &[("name", &n.info.title)]);
-                            let open = ui.add(settings_ui::secondary(&action, t).wrap()).on_hover_text(&path);
+                            let button = if notebooks.len() == 1 { settings_ui::primary(&action, t) } else { settings_ui::secondary(&action, t) };
+                            let open = ui.add(button.wrap()).on_hover_text(&path);
                             if notebooks.iter().any(|other| other.path != n.path && other.info.title == n.info.title) {
                                 open.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, format!("{action}, {path}")));
                             }
@@ -970,12 +978,10 @@ pub enum OptionsCategory {
     SendToNoteCraft,
     Updates,
     Privacy,
-    Reset,
 }
 
 impl OptionsCategory {
-    pub const ALL: [Self; 8] =
-        [Self::General, Self::Pages, Self::PenAndInput, Self::Notebooks, Self::SendToNoteCraft, Self::Updates, Self::Privacy, Self::Reset];
+    pub const ALL: [Self; 7] = [Self::General, Self::Pages, Self::PenAndInput, Self::Notebooks, Self::SendToNoteCraft, Self::Updates, Self::Privacy];
 
     /// The category's name, in the interface's language.
     pub fn name(self) -> &'static str {
@@ -987,7 +993,6 @@ impl OptionsCategory {
             Self::SendToNoteCraft => crate::tl_id!("ui.send_to_notecraft"),
             Self::Updates => crate::tl_id!("ui.options_updates"),
             Self::Privacy => crate::tl_id!("ui.options_privacy"),
-            Self::Reset => crate::tl_id!("ui.options_reset"),
         }
     }
 }
@@ -1116,10 +1121,11 @@ fn updates_options(ui: &mut Ui, update: &crate::update::Status, update_check_off
             let (line, error) = update_line(update);
             ui.label(egui::RichText::new(line).size(12.0).color(if error { t.warn } else { t.muted }));
         });
-        // Off by default: a start checks GitHub. Turning this on stops that; Options still checks.
-        let mut off = update_check_off;
-        if rows.switch(&mut off, crate::tl_id!("ui.update_check_off_at_start"), None, false).changed() {
-            acts.push(Act::SetUpdateCheckOff(off));
+        // On by default: a start checks GitHub. Turning this off stops that; Check for updates
+        // still works. The saved setting is the negative one it always was.
+        let mut on = !update_check_off;
+        if rows.switch(&mut on, crate::tl_id!("ui.check_for_updates_when_notecraft_starts"), None, false).changed() {
+            acts.push(Act::SetUpdateCheckOff(!on));
         }
     });
 }
@@ -1238,6 +1244,7 @@ fn options_page(
     send_to: &SendTo,
     update_check_off: bool,
     update: &crate::update::Status,
+    theme: (crate::theme::ModePref, crate::theme::Accent),
     t: &Tokens,
     acts: &mut Vec<Act>,
 ) {
@@ -1248,7 +1255,7 @@ fn options_page(
         ui.add_space(12.0);
         match category {
             OptionsCategory::General => {
-                general_options(ui, ui_language, languages, ui_scale, t, acts);
+                general_options(ui, ui_language, languages, ui_scale, theme, t, acts);
             }
             OptionsCategory::Pages => page_prefs_options(ui, page_prefs, t, acts),
             OptionsCategory::PenAndInput => pen_options(ui, auto_switch, scratch_out, t, acts),
@@ -1279,16 +1286,6 @@ fn options_page(
             OptionsCategory::SendToNoteCraft => send_to_options(ui, send_to, show_path, t, acts),
             OptionsCategory::Updates => updates_options(ui, update, update_check_off, t, acts),
             OptionsCategory::Privacy => privacy_options(ui, root, show_path, level, session_id, t, acts),
-            OptionsCategory::Reset => {
-                settings_ui::card(ui, crate::tl_id!("ui.reset_app_preferences"), t, |rows| {
-                    rows.row(None, Some(crate::tl_id!("ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb")), |ui| {
-                        if settings_ui::danger_button(ui, crate::tl_id!("ui.reset_app_preferences_2"), t).clicked() {
-                            acts.push(Act::ResetPreferences);
-                        }
-                    });
-                    rows.full(|ui| ui.colored_label(t.warn, crate::tl_id!("ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone")));
-                });
-            }
         }
     };
     // Less the scroll bar's room, so the cards' right edge is not drawn under it.
@@ -1309,11 +1306,6 @@ fn options_page(
             ui.vertical(|ui| {
                 ui.set_width(OPTIONS_LIST);
                 for c in OptionsCategory::ALL {
-                    if c == OptionsCategory::Reset {
-                        ui.add_space(4.0);
-                        ui.separator();
-                        ui.add_space(4.0);
-                    }
                     if settings_ui::nav_item(ui, c.name(), c == category, false, None, t).clicked() {
                         category = c;
                     }
@@ -1332,7 +1324,15 @@ fn options_page(
 }
 
 /// Options > General: the interface's language, its date formats, its size, and the ribbon.
-fn general_options(ui: &mut Ui, ui_language: &str, languages: &[crate::i18n::LanguageChoice], ui_scale: u16, t: &Tokens, acts: &mut Vec<Act>) {
+fn general_options(
+    ui: &mut Ui,
+    ui_language: &str,
+    languages: &[crate::i18n::LanguageChoice],
+    ui_scale: u16,
+    theme: (crate::theme::ModePref, crate::theme::Accent),
+    t: &Tokens,
+    acts: &mut Vec<Act>,
+) {
     settings_ui::card(ui, crate::tl_id!("ui.language_and_region"), t, |rows| {
         let label = crate::tl_id!("ui.interface_language");
         rows.named_row(label, None, |ui| {
@@ -1396,6 +1396,47 @@ fn general_options(ui: &mut Ui, ui_language: &str, languages: &[crate::i18n::Lan
             settings_ui::name(&combo.response, label);
         });
     });
+    // The File tab redesign: the theme in Options too, the same choice as the title bar's.
+    settings_ui::card(ui, crate::tl_id!("ui.appearance"), t, |rows| {
+        let (mode, accent) = theme;
+        let label = crate::tl_id!("ui.theme");
+        let mode_name = |m: crate::theme::ModePref| match m {
+            crate::theme::ModePref::Light => crate::tl_id!("ui.light"),
+            crate::theme::ModePref::Dark => crate::tl_id!("ui.dark"),
+            crate::theme::ModePref::System => crate::tl_id!("ui.theme_same_as_the_system"),
+        };
+        rows.named_row(label, None, |ui| {
+            let combo = egui::ComboBox::from_id_salt("theme-mode")
+                .width(select_width(ui))
+                .selected_text(mode_name(mode))
+                .popup_style(crate::theme::picker_popup_style(*t))
+                .show_ui(ui, |ui| {
+                    for choice in [crate::theme::ModePref::Light, crate::theme::ModePref::Dark, crate::theme::ModePref::System] {
+                        if ui.selectable_label(mode == choice, mode_name(choice)).clicked() {
+                            acts.push(Act::SetThemeMode(choice));
+                            ui.close();
+                        }
+                    }
+                });
+            settings_ui::name(&combo.response, label);
+        });
+        let label = crate::tl_id!("ui.accent_colour");
+        rows.named_row(label, None, |ui| {
+            let combo = egui::ComboBox::from_id_salt("theme-accent")
+                .width(select_width(ui))
+                .selected_text(crate::tl!(accent.label()))
+                .popup_style(crate::theme::picker_popup_style(*t))
+                .show_ui(ui, |ui| {
+                    for choice in crate::theme::Accent::ALL {
+                        if ui.selectable_label(accent == choice, crate::tl!(choice.label())).clicked() {
+                            acts.push(Act::SetAccent(choice));
+                            ui.close();
+                        }
+                    }
+                });
+            settings_ui::name(&combo.response, label);
+        });
+    });
     // Issue #568: groups of the commands the person uses most, on the tabs they choose.
     settings_ui::card(ui, crate::tl_id!("ui.ribbon"), t, |rows| {
         rows.row(None, Some(crate::tl_id!("ui.customize_the_ribbon_hint")), |ui| {
@@ -1403,6 +1444,15 @@ fn general_options(ui: &mut Ui, ui_language: &str, languages: &[crate::i18n::Lan
                 acts.push(Act::CustomizeRibbon);
             }
         });
+    });
+    // Reset is the last thing in General (the File tab redesign), not a category of its own.
+    settings_ui::card(ui, crate::tl_id!("ui.reset_app_preferences"), t, |rows| {
+        rows.row(None, Some(crate::tl_id!("ui.reset_themes_layout_ribbon_choices_and_other_saved_n_61cc3d1cfb")), |ui| {
+            if settings_ui::danger_button(ui, crate::tl_id!("ui.reset_app_preferences_2"), t).clicked() {
+                acts.push(Act::ResetPreferences);
+            }
+        });
+        rows.full(|ui| ui.colored_label(t.warn, crate::tl_id!("ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone")));
     });
 }
 
@@ -1543,8 +1593,8 @@ mod tests {
     #[test]
     fn the_side_entries_say_what_works() {
         let built: Vec<&str> = SIDE.iter().filter(|(_, b)| *b).map(|(n, _)| *n).collect();
-        assert_eq!(built, vec!["Info", "New", "Open", "Save a Copy", "Print", "Share", "Export", "Account", "Options", "About"]);
-        assert_eq!(SIDE.len(), 10, "every entry is listed");
+        assert_eq!(built, vec!["Info", "New", "Open", "Save a Copy", "Print", "Export", "Account", "Options", "About"]);
+        assert_eq!(SIDE.len(), 9, "every entry is listed");
     }
 
     #[test]
@@ -1574,6 +1624,7 @@ mod tests {
                 &SendTo::default(),
                 false,
                 &crate::update::Status::Idle,
+                (crate::theme::ModePref::Light, crate::theme::Accent::Default),
                 &mut CopyChoice::default(),
                 &mut AccountChoice::default(),
                 &mut crate::portable::Choice::default(),

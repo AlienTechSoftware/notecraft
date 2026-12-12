@@ -866,6 +866,8 @@
 @id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	Уся сторінка читається справа наліво (арабська, іврит)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	Вікно, намальоване на GPU. Значки створені кодом. Логотип — єдине зображення.
 @id	ui.theme	Тема
+@id	ui.theme_same_as_the_system	Як у системі
+@id	ui.accent_colour	Колір акценту
 @id	ui.theme_theme	Тема {theme}
 @id	ui.theme_theme_2	Тема: {theme}
 @id	ui.theme_theme_click_to_change_it	Тема «{theme}». Натисніть, щоб змінити.
@@ -1035,6 +1037,7 @@
 @id	ui.check_for_updates	Перевірити оновлення
 @id	ui.check_for_updates_hint	Перевіряє GitHub на наявність новішого випуску щоразу під час запуску NoteCraft і коли ви натискаєте «Перевірити оновлення». Завантажує й установлює, лише коли ви натискаєте «Оновити й перезапустити».
 @id	ui.update_check_off_at_start	Не перевіряти оновлення під час запуску
+@id	ui.check_for_updates_when_notecraft_starts	Перевіряти оновлення під час запуску NoteCraft
 @id	ui.update_check_not_saved	Не вдалося зберегти налаштування оновлень: {error}
 @id	ui.open_the_releases_page	Відкрити сторінку випусків
 @id	ui.update_checking	Пошук новішої версії…
@@ -1193,6 +1196,7 @@
 @id	ui.portable_export_title	Переносний експорт і поширення
 @id	ui.portable_export_explanation	Перегляньте переносну папку блокнота з вибраним вмістом, його ресурсами та пов'язаними локальними сторінками. Підготовка ніколи не надсилає дані й не змінює джерело.
 @id	ui.portable_share_fallback	Системне поширення ще не інтегровано. Збережіть експорт, а потім поділіться всією папкою в обраній програмі. Локальний шлях не надає віддаленого доступу. Обліковий запис не потрібен.
+@id	ui.export_check_before_writing	Перевірка перед записом
 @id	ui.portable_open_page	Відкрийте сторінку, щоб вибрати її сторінку, розділ або блокнот.
 @id	ui.portable_original_formats	Формат: оригінальні файли HTML / CMGFM без перетворення. Це знімок експорту, а не «Зберегти копію» чи «Друк». Експорт у OneNote і PDF тут не пропонується.
 @id	ui.portable_download_destination	Призначення: папка завантажень вашого браузера. Переглянуті файли буде запаковано в ZIP. Розпакуйте всю папку, перш ніж відкривати її в NoteCraft.
@@ -2404,4 +2408,5 @@
 @id	ui.file_info	Відомості
 @id	ui.file_share	Поділитися
 @id	ui.file_export	Експорт
+@id	ui.file_share_and_export	Поділитися та експорт
 @id	ui.file_about	Про програму
