@@ -1007,6 +1007,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	קטן
 @id	ui.small_squares	ריבועים קטנים
+@id	ui.small_dots	נקודות קטנות
+@id	ui.medium_dots	נקודות בינוניות
+@id	ui.large_dots	נקודות גדולות
+@id	ui.triangle_dots	נקודות משולשות
+@id	ui.dot_grids	רשתות נקודות
 @id	ui.source	מקור
 @id	ui.split	פצל
 @id	ui.spreadsheet	גיליון נתונים
@@ -1645,7 +1650,7 @@
 @id	ui.section_lock_save_first	לא ניתן היה לשמור את הדף הפתוח במקטע זה, ולכן המקטע לא ננעל.
 @id	ui.section_lock_failed	לא ניתן היה לנעול את המקטע.
 @id	ui.section_protected	המקטע מוגן בסיסמה וננעל.
-@id	ui.section_wrong_password	הסיסמה שגויה. יש הבדל בין אותיות גדולות לקטנות בסיסמאות.
+@id	ui.section_wrong_password	הסיסמה שגויה. יש משמעות להבדל בין אותיות גדולות לקטנות בסיסמה.
 @id	ui.section_unlocked	נעילת המקטע בוטלה.
 @id	ui.section_password_changed	הסיסמה של המקטע שונתה.
 @id	ui.section_password_removed	הסיסמה של המקטע הוסרה.
@@ -1654,13 +1659,13 @@
 @id	ui.password_protect_section	הגן על מקטע זה בסיסמה
 @id	ui.password_protect_about	כל התוכן במקטע מוצפן בסיסמה זו. כל עוד הוא נעול, הדפים, התמונות והגרסאות הקודמות שלו אינם קריאים בשום מקום במחשב זה, בגיבויים או בחיפוש.
 @id	ui.change_section_password	שנה סיסמה
-@id	ui.change_section_password_about	הזינו את הסיסמה הנוכחית, ואז את החדשה פעמיים.
+@id	ui.change_section_password_about	הזינו את הסיסמה הנוכחית ולאחר מכן את הסיסמה החדשה פעמיים.
 @id	ui.remove_section_password	הסר סיסמה
 @id	ui.remove_section_password_about	נעילת המקטע תבוטל והוא יישמר כמקטע רגיל, שניתן לקרוא אותו ללא סיסמה.
 @id	ui.lock_section_left_open	נעל מקטע מוגן
-@id	ui.lock_section_left_open_about	מקטע זה נשאר לא נעול כאשר NoteCraft נסגר בפעם האחרונה. הזינו את הסיסמה שלו כדי לנעול אותו שוב.
+@id	ui.lock_section_left_open_about	המקטע נשאר ללא נעילה בעת הסגירה האחרונה של NoteCraft. הזינו את הסיסמה כדי לנעול אותו מחדש.
 @id	ui.section_password	סיסמה
-@id	ui.confirm_section_password	אשר סיסמה
+@id	ui.confirm_section_password	אימות סיסמה
 @id	ui.old_section_password	סיסמה נוכחית
 @id	ui.new_section_password	סיסמה חדשה
 @id	ui.section_password_cannot_be_recovered	לא ניתן לשחזר סיסמה שנשכחה, ולא ניתן לפתוח את המקטע בלעדיה.
@@ -1672,7 +1677,7 @@
 @id	ui.lock_section	נעל מקטע
 @id	ui.change_password_ellipsis	שנה סיסמה…
 @id	ui.remove_password_ellipsis	הסר סיסמה…
-@id	ui.deleted_for_good_in_a_protected_section	למקטע זה יש סיסמה, ולכן מה שנמחק ממנו נמחק לצמיתות ואינו נשמר בסל המיחזור.
+@id	ui.deleted_for_good_in_a_protected_section	המקטע מוגן בסיסמה. פריטים שתמחקו ממנו יימחקו לצמיתות, ולא יועברו לסל המיחזור.
 @id	ui.section_password_button	סיסמה
 @id	ui.section_password_tip	הגן על המקטע הפתוח בסיסמה, או שנה את הסיסמה שלו.
 @id	ui.lock_all_sections	נעל הכל

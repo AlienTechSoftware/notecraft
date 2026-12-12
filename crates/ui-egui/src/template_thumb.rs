@@ -5,6 +5,8 @@
 
 use egui::{Color32, Pos2, Rect, Stroke, pos2, vec2};
 
+use crate::ribbon::{RuleLines, paper_dots};
+
 /// One thing on the thumbnail, from one line of the template's words.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mark {
@@ -62,12 +64,17 @@ pub enum Paper {
     Plain,
     Ruled,
     Grid,
+    Dots(RuleLines),
 }
 
 /// The paper for a template's paper name, as `page.paper` writes it.
 pub fn paper_for(name: Option<&str>) -> Paper {
     match name {
         Some("grid-medium") | Some("grid") => Paper::Grid,
+        Some("dots-small") => Paper::Dots(RuleLines::DotsSmall),
+        Some("dots-medium") => Paper::Dots(RuleLines::DotsMedium),
+        Some("dots-large") => Paper::Dots(RuleLines::DotsLarge),
+        Some("dots-triangle") => Paper::Dots(RuleLines::DotsTriangle),
         Some(_) => Paper::Ruled,
         None => Paper::Plain,
     }
@@ -104,6 +111,11 @@ pub fn paint(ui: &mut egui::Ui, rect: Rect, body: &str, paper: Paper, colours: C
             while y < inner.bottom() {
                 painter.line_segment([pos2(inner.left(), y), pos2(inner.right(), y)], Stroke::new(0.5, colours.rule));
                 y += step;
+            }
+        }
+        Paper::Dots(rules) => {
+            for at in paper_dots(inner.shrink(1.0), rules, 0.5, inner.min) {
+                painter.circle_filled(at, 0.6, colours.rule);
             }
         }
         Paper::Grid => {
@@ -252,9 +264,12 @@ mod tests {
     }
 
     #[test]
-    fn paper_names_map_to_the_three_papers() {
+    fn paper_names_preserve_the_saved_paper() {
         assert_eq!(paper_for(None), Paper::Plain);
         assert_eq!(paper_for(Some("college")), Paper::Ruled);
+        for rules in RuleLines::DOTS {
+            assert_eq!(paper_for(Some(rules.id())), Paper::Dots(rules));
+        }
         assert_eq!(paper_for(Some("grid-medium")), Paper::Grid);
     }
 }

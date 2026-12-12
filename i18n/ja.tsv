@@ -958,6 +958,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	小
 @id	ui.small_squares	小さな四角
+@id	ui.small_dots	小さなドット
+@id	ui.medium_dots	中くらいのドット
+@id	ui.large_dots	大きなドット
+@id	ui.triangle_dots	三角形のドット
+@id	ui.dot_grids	ドットグリッド
 @id	ui.source	ソース
 @id	ui.split	分割
 @id	ui.spreadsheet	スプレッドシート

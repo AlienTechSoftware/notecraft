@@ -802,6 +802,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Small
 @id	ui.small_squares	Small squares
+@id	ui.small_dots	Small dots
+@id	ui.medium_dots	Medium dots
+@id	ui.large_dots	Large dots
+@id	ui.triangle_dots	Triangle dots
+@id	ui.dot_grids	Dot grids
 @id	ui.source	Source
 @id	ui.split	Split
 @id	ui.spreadsheet	Spreadsheet
