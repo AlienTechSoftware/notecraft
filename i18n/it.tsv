@@ -791,6 +791,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Piccolo
 @id	ui.small_squares	Piccolo quadrati
+@id	ui.small_dots	Punti piccoli
+@id	ui.medium_dots	Punti medi
+@id	ui.large_dots	Punti grandi
+@id	ui.triangle_dots	Punti triangolari
+@id	ui.dot_grids	Griglie di punti
 @id	ui.source	Origine
 @id	ui.split	Dividi
 @id	ui.spreadsheet	Foglio di calcolo

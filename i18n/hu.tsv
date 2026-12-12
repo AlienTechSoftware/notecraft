@@ -791,6 +791,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Kicsi
 @id	ui.small_squares	Kis négyzetek
+@id	ui.small_dots	Kis pontok
+@id	ui.medium_dots	Közepes pontok
+@id	ui.large_dots	Nagy pontok
+@id	ui.triangle_dots	Háromszög pontok
+@id	ui.dot_grids	Pontrácsok
 @id	ui.source	Forrás
 @id	ui.split	Felosztás
 @id	ui.spreadsheet	Táblázat

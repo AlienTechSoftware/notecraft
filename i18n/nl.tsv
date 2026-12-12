@@ -791,6 +791,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Klein
 @id	ui.small_squares	Kleine vierkanten
+@id	ui.small_dots	Kleine stippen
+@id	ui.medium_dots	Middelgrote stippen
+@id	ui.large_dots	Grote stippen
+@id	ui.triangle_dots	Driehoeksstippen
+@id	ui.dot_grids	Stippenroosters
 @id	ui.source	Bron
 @id	ui.split	Splitsen
 @id	ui.spreadsheet	Spreadsheet

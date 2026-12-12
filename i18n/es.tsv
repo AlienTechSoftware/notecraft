@@ -943,6 +943,11 @@
 @id	ui.size_pt	{size} pt
 @id	ui.small	Pequeño
 @id	ui.small_squares	Cuadrícula pequeña
+@id	ui.small_dots	Puntos pequeños
+@id	ui.medium_dots	Puntos medianos
+@id	ui.large_dots	Puntos grandes
+@id	ui.triangle_dots	Puntos triangulares
+@id	ui.dot_grids	Cuadrículas de puntos
 @id	ui.source	Fuente
 @id	ui.split	Split
 @id	ui.spreadsheet	Hoja de cálculo
