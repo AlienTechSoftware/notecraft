@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The quick-capture widget: four new-note buttons in a row on a rounded card. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/quick_widget_card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="6dp">
+
+    <LinearLayout
+        android:id="@+id/quick_note"
+        style="@style/QuickWidgetButton"
+        android:contentDescription="@string/quick_note_long">
+        <ImageView style="@style/QuickWidgetIcon" android:src="@drawable/quick_note" />
+        <TextView style="@style/QuickWidgetLabel" android:text="@string/quick_note" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/quick_list"
+        style="@style/QuickWidgetButton"
+        android:contentDescription="@string/quick_list_long">
+        <ImageView style="@style/QuickWidgetIcon" android:src="@drawable/quick_list" />
+        <TextView style="@style/QuickWidgetLabel" android:text="@string/quick_list" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/quick_photo"
+        style="@style/QuickWidgetButton"
+        android:contentDescription="@string/quick_photo_long">
+        <ImageView style="@style/QuickWidgetIcon" android:src="@drawable/quick_photo" />
+        <TextView style="@style/QuickWidgetLabel" android:text="@string/quick_photo" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/quick_audio"
+        style="@style/QuickWidgetButton"
+        android:contentDescription="@string/quick_audio_long">
+        <ImageView style="@style/QuickWidgetIcon" android:src="@drawable/quick_audio" />
+        <TextView style="@style/QuickWidgetLabel" android:text="@string/quick_audio" />
+    </LinearLayout>
+</LinearLayout>

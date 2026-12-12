@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets' words, colours and the quick-capture buttons' styles. -->
+<resources>
+    <string name="quick_widget_name">Quick notes</string>
+    <string name="quick_widget_description">New page, to-do list, photo or recording</string>
+    <string name="quick_note">Note</string>
+    <string name="quick_list">List</string>
+    <string name="quick_photo">Photo</string>
+    <string name="quick_audio">Audio</string>
+    <string name="quick_note_long">New page</string>
+    <string name="quick_list_long">New to-do list</string>
+    <string name="quick_photo_long">New page with a photo</string>
+    <string name="quick_audio_long">New page with a recording</string>
+    <string name="recent_widget_name">Recent pages</string>
+    <string name="recent_widget_description">The pages you opened lately</string>
+    <string name="recent_widget_empty">Pages you open show up here.</string>
+
+    <color name="quick_widget_card">#FFFFFF</color>
+    <color name="quick_widget_label">#333333</color>
+    <color name="quick_widget_muted">#6B6B6B</color>
+
+    <style name="QuickWidgetButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingVertical">4dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="QuickWidgetIcon">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="QuickWidgetLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textColor">@color/quick_widget_label</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+</resources>

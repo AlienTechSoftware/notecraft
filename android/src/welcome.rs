@@ -116,6 +116,16 @@ mod tests {
     use notecraft_store::testing::TempDir;
     use std::io::{Cursor, Write};
 
+    /// The generated Welcome notebook, found from whichever crate compiles this file: the egui
+    /// shell (`android`) and the Kotlin app's bridge (`mobile-ui/kotlin-android/bridge`) both do.
+    fn demo_notebook() -> PathBuf {
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        here.ancestors()
+            .map(|dir| dir.join("docs/demo/DemoNotebook"))
+            .find(|demo| demo.is_dir())
+            .unwrap_or_else(|| here.join("../docs/demo/DemoNotebook"))
+    }
+
     /// The real payload, packed the way `android/build.sh` packs it. Packed once per test run:
     /// both editions in every language take seconds to compress, and the tests only read it.
     fn demo_archive() -> &'static [u8] {
@@ -124,7 +134,7 @@ mod tests {
     }
 
     fn pack_demo_archive() -> Vec<u8> {
-        let demo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/demo/DemoNotebook");
+        let demo = demo_notebook();
         let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
         let options = zip::write::SimpleFileOptions::default();
         let mut stack: Vec<PathBuf> = FORMATS.iter().map(|f| demo.join(f)).collect();
@@ -162,7 +172,7 @@ mod tests {
 
         assert!(refresh(Cursor::new(archive), &payload, "0.0.10").expect("unpack"));
         assert!(is_current(&payload, "0.0.10"));
-        let demo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/demo/DemoNotebook");
+        let demo = demo_notebook();
         for format in FORMATS {
             assert_eq!(files_under(&payload.join(format)), files_under(&demo.join(format)), "every {format} file is unpacked");
         }
