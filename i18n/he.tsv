@@ -392,7 +392,7 @@
 @id	ui.portable_export_title	ייצוא ושיתוף של עותק נייד
 @id	ui.portable_export_explanation	בדקו את תיקיית המחברת הניידת, הכוללת את התוכן שנבחר, את הקבצים המשויכים אליו ואת הדפים המקומיים המקושרים. הכנת הייצוא לעולם אינה שולחת נתונים ואינה משנה את המקור.
 @id	ui.portable_share_fallback	שיתוף דרך המערכת עדיין אינו משולב. שמרו את הייצוא, ואז שתפו את התיקייה כולה באפליקציה שתבחרו. נתיב מקומי אינו מעניק גישה מרחוק. לא נדרש חשבון.
-@id	ui.export_check_before_writing	בדיקה לפני הכתיבה
+@id	ui.export_check_before_writing	בדיקה לפני השמירה
 @id	ui.portable_open_page	פתחו דף כדי לבחור את הדף, המקטע או המחברת שלו.
 @id	ui.portable_original_formats	פורמט: קובצי HTML / CMGFM המקוריים, ללא המרה. זוהי תמונת מצב של ייצוא, לא "שמור עותק" או הדפסה. ייצוא ל-OneNote ול-PDF אינו זמין כאן.
 @id	ui.portable_download_destination	יעד: תיקיית ההורדות של הדפדפן. הקבצים שנבדקו ייארזו בקובץ ZIP. חלצו את התיקייה כולה לפני פתיחתה ב-NoteCraft.
@@ -413,7 +413,7 @@
 @id	ui.portable_send_hint	בדקו עותק נייד של דף זה לפני שיתופו
 @id	ui.export_step_what	מה לייצא
 @id	ui.export_step_where	היכן לשמור
-@id	ui.export_step_review	סקירה וכתיבה
+@id	ui.export_step_review	סקירה ושמירה
 @id	ui.ink_help_2	עזרה\nבדיו
 @id	ui.ink_help_tip	פתח את הדף על כתב יד וציור במחברת הברוכים הבאים
 @id	ui.ink_help_missing	העזרה לציור נמצאת במחברת הברוכים הבאים, שאינה פתוחה. הוסיפו אותה שוב מההודעה שבהפעלה הראשונה, או פתחו את התיקייה שלה דרך קובץ > פתח.
@@ -2245,7 +2245,7 @@
 @id	ui.outline_new_boxes_desc	הצגת גבולות של תיבה חדשה מיד עם הלחיצה על הנייר.
 @id	ui.fit_the_date_box_desc	תיבת התאריך בדף חדש גבוהה רק כמו התאריך.
 @id	ui.new_page_size_desc	דפים קיימים שומרים על הגודל שלהם.
-@id	ui.auto_switch_desc	נגיעה בדף עם העט מרימה אותו; הקלדה מניחה אותו.
+@id	ui.auto_switch_desc	נגיעה בדף בעט מפעילה את כלי העט; הקלדה מבטלת את בחירתו.
 @id	ui.scratch_out_desc	שרבטו הלוך ושוב על הדיו כדי למחוק אותו.
 @id	ui.outline_new_boxes	הצג מסגרת לתיבות חדשות
 @id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את סמן הכתיבה עד שתכתבו משהו.
