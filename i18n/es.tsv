@@ -41,7 +41,7 @@
 @id	ui.add_a_page_here	Añadir una página aquí
 @id	ui.add_a_sub_page	Añadir una subpágina
 @id	ui.add_another_tool	Añadir otro {tool}
-@id	ui.add_file	A?adir archivo
+@id	ui.add_file	Añadir archivo
 @id	ui.add_file_to_this_page	Añadir archivo a esta página
 @id	ui.add_inside_this_kind	Insertar dentro de este {kind}
 @id	ui.add_name	Añadir {name}
@@ -121,7 +121,7 @@
 @id	ui.that_address_cannot_be_used_for_a_link	Esa dirección no se puede usar para un enlace
 @id	ui.remove_link	Quitar enlace
 @id	ui.text_to_display	Texto que se mostrará
-@id	ui.alignment	Alineaci?n
+@id	ui.alignment	Alineación
 @id	ui.alignment_and_direction	Alineación y dirección
 @id	ui.alignment_and_which_way_this_paragraph_reads	Alineación y sentido de lectura del párrafo
 @id	ui.all_of_them_live_in_folder	Todos están en {folder}
@@ -285,7 +285,7 @@
 @id	ui.wrap_long_lines	Ajustar líneas largas
 @id	ui.change_the_code_language	Cambiar el lenguaje del código
 @id	ui.copy_full_path	Copiar la ruta completa
-@id	ui.copy_link_to_page	Copiar enlace a la p?gina
+@id	ui.copy_link_to_page	Copiar enlace a la página
 @id	ui.copy_the_selection	Copiar la selección
 @id	ui.could_not_attach_name_before_rendering_its_pages	No se ha podido adjuntar {name} antes de renderizar sus páginas
 @id	ui.could_not_attach_name_to_this_page	No se ha podido adjuntar {name} a esta página.
@@ -304,7 +304,7 @@
 @id	ui.create	Crear
 @id	ui.created	Creado
 @id	ui.critical	Crítico
-@id	ui.ctrl_v_pastes_into_the_page	Ctrl+V pega en la p?gina
+@id	ui.ctrl_v_pastes_into_the_page	Ctrl+V pega en la página
 @id	ui.ctrl_y_puts_it_back	Ctrl+Y puts it back
 @id	ui.ctrl_z_takes_back_the_last_change	Ctrl+Z takes back the last change
 @id	ui.current_session_id	Sesión actual: {id}
@@ -534,7 +534,7 @@
 @id	ui.export_current_session_zip	Exportar ZIP de la sesión actual
 @id	ui.export_telemetry_zip	Exportar ZIP de telemetría
 @id	ui.eyedropper	Cuentagotas
-@id	ui.eyedropper_not_built	El cuentagotas a?n no est? disponible
+@id	ui.eyedropper_not_built	El cuentagotas aún no está disponible
 @id	ui.file	Archivo
 @id	ui.file_attachment_2	Adjunto \nde archivo
 @id	ui.file_options	Opciones del archivo
@@ -593,7 +593,7 @@
 @id	ui.html_3	HTML
 @id	ui.html_4	html
 @id	ui.idea_3	Idea
-@id	ui.images	Im?genes
+@id	ui.images	Imágenes
 @id	ui.immersive_reader	Lector inmersivo
 @id	ui.import_file	Importar archivo
 @id	ui.import_from_the_cloud	Importar desde la nube
@@ -643,9 +643,9 @@
 @id	ui.language_click_to_change_it	{language}. Haz clic para cambiarlo.
 @id	ui.large	Grande
 @id	ui.large_squares	Cuadrícula grande
-@id	ui.laser_pointer	Puntero l?ser
+@id	ui.laser_pointer	Puntero láser
 @id	ui.lasso_select	Selección \ncon lazo
-@id	ui.layout	Dise?o
+@id	ui.layout	Diseño
 @id	ui.leave_it	Dejarlo así
 @id	ui.left_to_right	Left-to-Right
 @id	ui.level	Nivel:
@@ -664,7 +664,7 @@
 @id	ui.link_to_title_copied	Enlace a "{title}" copiado
 @id	ui.linked_name_where_it_is_the_file_was_not_copied	Vinculado {name} en su ubicación original; el archivo no se ha copiado
 @id	ui.links	Enlaces
-@id	ui.live_captions	Subt?tulos en directo
+@id	ui.live_captions	Subtítulos en directo
 @id	ui.local_collection_level	Nivel de colección local
 @id	ui.local_diagnostics	Diagnósticos locales
 @id	ui.local_diagnostics_and_usage	Diagnósticos y uso local
@@ -678,7 +678,7 @@
 @id	ui.making_a_printout_of_name_page_done_of_total	Creando una impresión de {name}: página {done} de {total}
 @id	ui.markdown	Markdown
 @id	ui.match_case	Coincidir mayúsculas y minúsculas
-@id	ui.math	Matem?ticas
+@id	ui.math	Matemáticas
 @id	ui.maximize	Maximizar
 @id	ui.md_2	md
 @id	ui.media	Medios
@@ -694,8 +694,8 @@
 @id	ui.mode	Modo
 @id	ui.modify_tool	Herramienta de modificación
 @id	ui.more	More...
-@id	ui.more_2	M?s?
-@id	ui.more_colours	M?s colores
+@id	ui.more_2	Más
+@id	ui.more_colours	Más colores
 @id	ui.more_styles	Más estilos
 @id	ui.more_tags	Más etiquetas
 @id	ui.move_down	Mover abajo
@@ -719,7 +719,7 @@
 @id	ui.name_not_used_by_the_page	{name}: no utilizado por la página
 @id	ui.narrow	Estrecho
 @id	ui.narrow_ruled	Cuadriculado estrecho
-@id	ui.new_gridcraft_spreadsheet	Nueva hoja de c?lculo de GridCraft
+@id	ui.new_gridcraft_spreadsheet	Nueva hoja de cálculo de GridCraft
 @id	ui.new_gridcraft_spreadsheet_not_installed	Nueva hoja de cálculo GridCraft (no instalada)
 @id	ui.new_notebook	Nuevo cuaderno
 @id	ui.new_notebook_2	Nuevo cuaderno...
@@ -731,7 +731,7 @@
 @id	ui.new_page_ctrl_n	Página nueva (Ctrl+N)
 @id	ui.new_pages	Nuevas páginas:
 @id	ui.new_pages_use_format_unless_the_notebook_or_section_2678c9f7e6	Las nuevas páginas usan {format} a menos que el cuaderno o la sección indiquen lo contrario
-@id	ui.new_quick_note	Nueva nota r?pida
+@id	ui.new_quick_note	Nueva nota rápida
 @id	ui.new_window	Nueva ventana
 @id	ui.next	Siguiente
 @id	ui.next_match_enter_f3	Siguiente coincidencia (Enter, F3)
@@ -828,9 +828,9 @@
 @id	ui.page_versions_2	Versiones de página
 @id	ui.page_versions_4	Versiones \nde la página
 @id	ui.page_width	Ancho de página
-@id	ui.pages	P?ginas
+@id	ui.pages	Páginas
 @id	ui.paper_behind_the_page	{paper} detrás de la página
-@id	ui.paper_size	Tama?o del papel
+@id	ui.paper_size	Tamaño del papel
 @id	ui.para	Párrafo
 @id	ui.paragraph_direction_from_the_words	Dirección del párrafo según las palabras
 @id	ui.paragraph_left_to_right	Párrafo de izquierda a derecha
@@ -883,7 +883,7 @@
 @id	ui.read_only	solo lectura
 @id	ui.ready_2	Listo
 @id	ui.recently_opened	Abiertos recientemente
-@id	ui.recording	Grabaci?n
+@id	ui.recording	Grabación
 @id	ui.rectangle	Rectangle
 @id	ui.red	red
 @id	ui.red_2	Rojo
@@ -983,10 +983,10 @@
 @id	ui.styles_2	estilos
 @id	ui.svg_source	Código fuente SVG
 @id	ui.symbol	Símbolo
-@id	ui.symbols	S?mbolos
+@id	ui.symbols	Símbolos
 @id	ui.table_3	Tabla
 @id	ui.tables	Tablas
-@id	ui.tabs_layout	Dise?o con pesta?as
+@id	ui.tabs_layout	Diseño con pestañas
 @id	ui.tag_tag	etiqueta {tag}
 @id	ui.tags	Etiquetas
 @id	ui.take_the_caret_s_column_out	Extraer la columna del cursor
@@ -1052,7 +1052,7 @@
 @id	ui.this_is_the_first_page	Esta es la primera página
 @id	ui.this_is_the_last_page	Esta es la última página
 @id	ui.this_notebook_s_recycle_bin_is_empty	La papelera de este cuaderno está vacía.
-@id	ui.this_page	Esta p?gina
+@id	ui.this_page	Esta página
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	Esta página contiene anotaciones que NoteCraft aún no edita, por lo que se muestra tal como las lee.
 @id	ui.this_page_reads_left_to_right	Esta página se lee de izquierda a derecha
 @id	ui.this_page_reads_right_to_left	Esta página se lee de derecha a izquierda
@@ -1091,7 +1091,7 @@
 @id	ui.undo	Deshacer
 @id	ui.undo_ctrl_z	Undo (Ctrl+Z)
 @id	ui.undo_stroke	Deshacer \ntrazo
-@id	ui.unread	No le?dos
+@id	ui.unread	No leídos
 @id	ui.updated_the_welcome_notebook	Se ha actualizado el cuaderno de bienvenida
 @id	ui.use_notecraft_s_own_title_bar	Usar la barra de título propia de NoteCraft
 @id	ui.use_the_system_title_bar	Usar la barra de título del sistema
