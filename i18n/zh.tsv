@@ -148,6 +148,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	复制文件并为每个打印页面插入一张图片。
 @id	ui.copy	复制
 @id	ui.copy_the_code	复制代码
+@id	ui.change_language	语言：{language}，更改语言
+@id	ui.find_a_language	查找语言
+@id	ui.other_language	使用“{name}”
+@id	ui.line_numbers	行号
+@id	ui.wrap_long_lines	长行自动换行
 @id	ui.change_the_code_language	更改代码语言
 @id	ui.copy_full_path	复制完整路径
 @id	ui.copy_link_to_page	复制页面链接

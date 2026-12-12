@@ -188,6 +188,8 @@ const CENTRE_PAGE_KEY: &str = "centre_page";
 /// Preferred clearance between the page and the viewport edge, in points.
 const PAGE_EDGE_PADDING: f32 = 8.0;
 const FIT_DATE_BOX_KEY: &str = "fit_date_box";
+/// Whether long lines in code blocks wrap ("true") or scroll, on this device (#898).
+const CODE_WRAP_KEY: &str = "code_wrap";
 const OUTLINE_NEW_BOXES_KEY: &str = "outline_new_boxes";
 const SHOW_CONTAINERS_KEY: &str = "show_containers";
 const BODY_FONT_KEY: &str = "new_page_body_font";
@@ -2413,6 +2415,8 @@ pub struct NoteCraftApp {
     /// How a page is laid out (File > Options): centred or at the left, the date box fitted or
     /// tall, new boxes outlined or not. Kept in the settings.
     page_prefs: backstage::PagePrefs,
+    /// Long lines in code blocks wrap rather than scroll (#898), kept under `CODE_WRAP_KEY`.
+    code_wrap: bool,
     date_formats: notecraft_model::time::StampFormats,
     /// Draw > Auto-switch (issue #9): the pen picks up a pen, and typing or the trackpad puts it
     /// down. On unless turned off.
@@ -2603,6 +2607,7 @@ impl NoteCraftApp {
         let captions = live_captions::Captions::new(&session.settings);
         let session_settings_groups = session.settings.get(crate::ribbon_custom::KEY).unwrap_or_default();
         let session_page_prefs = page_prefs_in(&session.settings);
+        let session_code_wrap = session.settings.get(CODE_WRAP_KEY).is_some_and(|v| v.trim() == "true");
         let date_formats = session.settings.date_time_formats();
         let session_auto_switch = session.settings.get("switch_by_device").is_none_or(|v| v.trim() != "false");
         let session_update_check_off = session.settings.get("update_check_off_at_start").is_some_and(|v| v.trim() == "true");
@@ -2781,6 +2786,7 @@ impl NoteCraftApp {
             scratch_out: session_scratch_out,
             boxes_picked: Vec::new(),
             page_prefs: session_page_prefs,
+            code_wrap: session_code_wrap,
             date_formats,
             auto_switch: session_auto_switch,
             update_check_off: session_update_check_off,
@@ -16137,6 +16143,18 @@ impl NoteCraftApp {
         // How the page is laid out (File > Options). The boxes read theirs from the frame's data.
         let page_prefs = self.page_prefs;
         ui.data_mut(|d| d.insert_temp(crate::containers::page_prefs_id(), page_prefs));
+        // Code blocks read whether long lines wrap from the frame's data; their picker changes it
+        // there, and it is kept from here (#898).
+        let code_wrap = crate::preview::code_wrap(ui.ctx());
+        if ui.data(|d| d.get_temp::<bool>(crate::preview::code_wrap_id())).is_some() && code_wrap != self.code_wrap {
+            // Kept only once it is saved, as the other preferences are; if it cannot be, the
+            // window says so and the switch goes back, so it never shows what a restart loses.
+            match self.session.settings.set(CODE_WRAP_KEY, if code_wrap { "true" } else { "false" }) {
+                Ok(()) => self.code_wrap = code_wrap,
+                Err(error) => self.complain(&error.to_string()),
+            }
+        }
+        ui.data_mut(|d| d.insert_temp(crate::preview::code_wrap_id(), self.code_wrap));
         // The wash behind this page, if it carries a colour: a pale tint of it over the
         // page's own background, so the words keep their contrast whatever is chosen.
         // A colour from More Colors is drawn exactly; a named colour is washed as before.
@@ -17546,6 +17564,10 @@ impl NoteCraftApp {
                             self.ui_scale = 100;
                             self.ui_scale_pending = true;
                             self.page_prefs = backstage::PagePrefs::default();
+                            // The code blocks read it from the frame's data, which would otherwise
+                            // hand the old value back as a change next frame.
+                            self.code_wrap = false;
+                            ctx.data_mut(|d| d.insert_temp(crate::preview::code_wrap_id(), false));
                             self.date_formats = Default::default();
                             crate::date_formats::set_display(ctx, &self.date_formats);
                             crate::date_formats::discard_draft(ctx);
@@ -20230,6 +20252,7 @@ impl NoteCraftApp {
                 "outlineNewBoxes": self.page_prefs.outline_new_boxes,
                 "showContainers": self.page_prefs.show_containers,
             },
+            "codeWrap": self.code_wrap,
             // The paper behind the pages, as the View tab's gallery sets it.
             "paper": self.paper_now().id(),
             "paperSize": self.editor.as_ref().and_then(|e| e.paper_size).map_or_else(|| "auto".to_string(), notecraft_model::paper::Paper::write),
@@ -23758,6 +23781,26 @@ mod structural_undo_tests {
         assert_eq!(h.state().date_formats, Default::default());
         assert_eq!(crate::date_formats::current(&h.ctx), Default::default());
         assert!(h.ctx.data(|data| data.get_temp::<notecraft_model::time::StampFormats>(draft)).is_none());
+    }
+
+    /// CodeRabbit on #926: Reset Preferences stops long lines in code blocks wrapping too, at
+    /// once and for good.
+    #[test]
+    fn resetting_preferences_stops_code_wrapping_at_once() {
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, mut h) = page_with_table(false, "reset-code-wrap");
+        // As a block's picker turns Wrap long lines on.
+        h.ctx.data_mut(|data| data.insert_temp(crate::preview::code_wrap_id(), true));
+        settle(&mut h);
+        assert!(h.state().code_wrap, "the switch is kept");
+        assert_eq!(h.state().session.settings.get(CODE_WRAP_KEY).as_deref(), Some("true"));
+        h.state_mut().dialog = Some(Dialog::ResetPreferences);
+        settle(&mut h);
+        h.get_by_label("Reset preferences").click();
+        settle(&mut h);
+        assert!(!h.state().code_wrap, "the window's own setting is reset");
+        assert!(!crate::preview::code_wrap(&h.ctx), "and the code blocks stop wrapping now");
+        assert_ne!(h.state().session.settings.get(CODE_WRAP_KEY).as_deref(), Some("true"));
     }
 
     #[test]

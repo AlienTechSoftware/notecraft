@@ -278,6 +278,11 @@
 @id	ui.copies_the_file_and_inserts_one_picture_for_each_printed_page	$$$Copies the file and inserts one picture for each printed page.@@@
 @id	ui.copy	$$$Copy@@@
 @id	ui.copy_the_code	$$$Copy the code@@@
+@id	ui.change_language	$$$Language: {language}, change language@@@
+@id	ui.find_a_language	$$$Find a language@@@
+@id	ui.other_language	$$$Use “{name}”@@@
+@id	ui.line_numbers	$$$Line numbers@@@
+@id	ui.wrap_long_lines	$$$Wrap long lines@@@
 @id	ui.change_the_code_language	$$$Change the code's language@@@
 @id	ui.copy_full_path	$$$Copy full path@@@
 @id	ui.copy_link_to_page	$$$Copy link to page@@@
