@@ -234,14 +234,20 @@ fn listing(rows: &mut settings_ui::Rows<'_>, choice: &Choice, show_path: &dyn Fn
             "ui.backup_detail",
             &[("when", &when(&snapshot.created)), ("pages", &pages), ("size", &size(snapshot.bytes))],
         );
-        rows.row(Some(&snapshot.title), Some(&detail), |ui| {
+        // "Look inside" holds the notebook's title, which can be long: the two actions go under
+        // the title and details, wrapped, when they do not fit beside them.
+        let restore = crate::tl_id!("ui.restore_as_a_new_notebook");
+        let look = crate::i18n::format_message_id("ui.look_inside_title", &[("title", &snapshot.title)]);
+        let need = settings_ui::button_width(rows.ui, restore) + rows.ui.spacing().item_spacing.x + settings_ui::button_width(rows.ui, &look);
+        rows.row_fitting(Some(&snapshot.title), Some(&detail), need, |ui| {
             ui.push_id(&snapshot.path, |ui| {
-                // Laid out from the trailing edge, so the last one added is the first read.
-                if settings_ui::secondary_button(ui, crate::tl_id!("ui.restore_as_a_new_notebook"), t).clicked() {
+                // Beside the title they are laid out from the trailing edge, so the last one
+                // added is the first read.
+                if settings_ui::secondary_button(ui, restore, t).clicked() {
                     acts.push(Act::Restore { backup: snapshot.path.clone(), node: None });
                 }
-                let look = crate::i18n::format_message_id("ui.look_inside_title", &[("title", &snapshot.title)]);
-                if settings_ui::secondary_button(ui, &look, t).clicked() {
+                let button = settings_ui::secondary(&look, t).wrap();
+                if ui.add(button).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     acts.push(Act::Inspect(snapshot.path.clone()));
                 }
             });

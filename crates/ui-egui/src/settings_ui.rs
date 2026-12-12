@@ -94,7 +94,15 @@ impl Rows<'_> {
     /// button keeps its own name.
     pub fn row<R>(&mut self, label: Option<&str>, description: Option<&str>, control: impl FnOnce(&mut Ui) -> R) -> R {
         let t = self.t;
-        self.laid_out(move |ui| lead(ui, label, description, None, &t), control)
+        self.laid_out(0.0, move |ui| lead(ui, label, description, None, &t), control)
+    }
+
+    /// A row whose actions are as wide as `need` (see `button_width`), such as a button whose
+    /// words hold a name: beside the label and description when they fit in the control column,
+    /// else under them, one to a line.
+    pub fn row_fitting<R>(&mut self, label: Option<&str>, description: Option<&str>, need: f32, control: impl FnOnce(&mut Ui) -> R) -> R {
+        let t = self.t;
+        self.laid_out(need, move |ui| lead(ui, label, description, None, &t), control)
     }
 
     /// A setting whose control is named by the row's label (a select): the label is drawn, and
@@ -102,7 +110,7 @@ impl Rows<'_> {
     /// the select and not the label as a thing of its own.
     pub fn named_row<R>(&mut self, label: &str, description: Option<&str>, control: impl FnOnce(&mut Ui) -> R) -> R {
         let t = self.t;
-        self.laid_out(move |ui| lead(ui, None, description, Some(label), &t), control)
+        self.laid_out(0.0, move |ui| lead(ui, None, description, Some(label), &t), control)
     }
 
     /// Something that takes the card's whole width: a status line, or a block of fields.
@@ -150,7 +158,7 @@ impl Rows<'_> {
         out
     }
 
-    fn laid_out<R>(&mut self, lead: impl FnOnce(&mut Ui), control: impl FnOnce(&mut Ui) -> R) -> R {
+    fn laid_out<R>(&mut self, need: f32, lead: impl FnOnce(&mut Ui), control: impl FnOnce(&mut Ui) -> R) -> R {
         self.divider();
         let ui = &mut *self.ui;
         ui.add_space(PAD_Y);
@@ -160,7 +168,7 @@ impl Rows<'_> {
                 ui.add_space(PAD_X);
                 ui.vertical(|ui| {
                     ui.set_width(width);
-                    beside(ui, lead, control)
+                    beside_fitting(ui, need, lead, control)
                 })
                 .inner
             })
@@ -174,13 +182,25 @@ impl Rows<'_> {
 /// two sides, or a page's one main action beside what it does (File > New). When the words would
 /// be squeezed, the control goes under them instead.
 pub fn beside<R>(ui: &mut Ui, words: impl FnOnce(&mut Ui), control: impl FnOnce(&mut Ui) -> R) -> R {
+    beside_fitting(ui, 0.0, words, control)
+}
+
+/// `beside`, for a control as wide as `need`: when that is wider than the control column, the
+/// control goes under the words, one widget to a line with the whole width to wrap in, so it is
+/// never drawn over the words or past the edge.
+pub fn beside_fitting<R>(ui: &mut Ui, need: f32, words: impl FnOnce(&mut Ui), control: impl FnOnce(&mut Ui) -> R) -> R {
     let width = ui.available_width();
     if stacked(width + 2.0 * PAD_X) {
         words(ui);
         ui.add_space(6.0);
-        return ui.horizontal_wrapped(control).inner;
+        return if need > width { ui.vertical(control).inner } else { ui.horizontal_wrapped(control).inner };
     }
     let control_w = control_width(width);
+    if need > control_w {
+        words(ui);
+        ui.add_space(6.0);
+        return ui.vertical(control).inner;
+    }
     let lead_w = width - control_w - GAP;
     let spacing = ui.spacing().item_spacing.x;
     ui.horizontal(|ui| {
@@ -343,6 +363,18 @@ pub fn primary_button(ui: &mut Ui, label: &str, t: &Tokens) -> Response {
 /// The filled button, for a page's one main action when it needs more than `primary_button`.
 pub fn primary<'a>(label: &str, t: &Tokens) -> egui::Button<'a> {
     egui::Button::new(RichText::new(label).size(13.5).color(t.band_text)).min_size(vec2(0.0, 30.0)).fill(t.band)
+}
+
+/// How wide a button with these words is when they are on one line, as `primary` and
+/// `secondary` draw them: what `Rows::row_fitting` needs to know.
+pub fn button_width(ui: &Ui, label: &str) -> f32 {
+    let galley = egui::WidgetText::from(RichText::new(label).size(13.5)).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Extend),
+        f32::INFINITY,
+        egui::TextStyle::Button,
+    );
+    galley.size().x + 2.0 * ui.spacing().button_padding.x
 }
 
 /// Any other action: outlined.

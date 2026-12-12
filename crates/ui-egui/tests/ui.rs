@@ -24622,6 +24622,51 @@ fn file_info_backs_up_notebooks_and_restores_a_copy_from_a_backup() {
     assert_ne!(copy.id, first.id, "with an id of its own");
 }
 
+/// A backup's actions sit beside its name only when they fit in the row's control column. A long
+/// notebook title makes "Look inside {title}" wider than that column, so the actions go under the
+/// name and details and wrap there: never over the name, never past the window's edge.
+#[test]
+fn file_backups_keep_a_long_titles_actions_off_its_name_and_inside_the_window() {
+    use egui::accesskit::Role;
+    use notecraft_ui_egui::backups::{self, Choice};
+    let t = TempDir::new("ui-backup-long-title");
+    let settings = Settings::at(t.path().join("settings.toml"));
+    let title = "W".repeat(80);
+    let notebook = notecraft_store::ops::create_notebook(t.path(), &title, None, &settings).expect("notebook");
+    let folder = t.path().join("backups");
+    std::fs::create_dir_all(&folder).expect("backup folder");
+    let snapshot = notecraft_store::backup::back_up(&notebook, &folder).expect("backup");
+    let choice = Choice {
+        folder: folder.to_string_lossy().into_owned(),
+        loaded: true,
+        list: vec![snapshot],
+        listed: Some(folder.clone()),
+        ..Choice::default()
+    };
+    let mut h = Harness::builder().with_size(egui::vec2(1100.0, 900.0)).build_ui_state(
+        |ui, choice: &mut Choice| {
+            let t = Theme::DEFAULT.tokens();
+            egui::ScrollArea::vertical().show(ui, |ui| backups::show(ui, choice, &|p: &std::path::Path| p.to_string_lossy().into_owned(), &t));
+        },
+        choice,
+    );
+    let look = format!("Look inside {title}");
+    for width in [1100.0, 1600.0] {
+        h.set_size(egui::vec2(width, 900.0));
+        h.run();
+        let name = h.get_by_role_and_label(Role::Label, &title).rect();
+        for action in [look.as_str(), "Restore as a new notebook"] {
+            let at = h.get_by_role_and_label(Role::Button, action).rect();
+            assert!(at.left() >= 0.0 && at.right() <= width + 0.5, "{action} stays inside a {width} window: {at:?}");
+            assert!(!at.intersects(name), "{action} is not drawn over the title at {width}: {at:?} {name:?}");
+        }
+        if let (Some(dir), Ok(img)) = (std::env::var_os("NOTECRAFT_UI_VISUAL_DIR"), support::gui::render(&mut h)) {
+            let _ = std::fs::create_dir_all(&dir);
+            let _ = img.save(PathBuf::from(dir).join(format!("file_backups_long_title_{width}.png")));
+        }
+    }
+}
+
 /// The File tab redesign: About is three cards (Version and updates; Code and licence; Local
 /// diagnostics), each link or button on its row's trailing side. Backups is two cards, Backup
 /// settings and Backups in this folder, with Back Up Now, the page's one main action, between

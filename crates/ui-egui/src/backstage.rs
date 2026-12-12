@@ -565,9 +565,13 @@ fn cloud_card(
         }
         for folder in cloud {
             let (name, path) = (cloud_name(folder), show_path(&folder.path));
-            rows.row(Some(&name), Some(&path), |ui| {
-                let label = crate::i18n::format_message_id(button_id, &[("name", &name)]);
-                if settings_ui::secondary_button(ui, &label, t).on_hover_text(&path).clicked() {
+            // The button's words hold the folder's name, which can be long: under the name and
+            // path, wrapped, when it does not fit beside them.
+            let label = crate::i18n::format_message_id(button_id, &[("name", &name)]);
+            let need = settings_ui::button_width(rows.ui, &label);
+            rows.row_fitting(Some(&name), Some(&path), need, |ui| {
+                let button = ui.add(settings_ui::secondary(&label, t).wrap()).on_hover_cursor(egui::CursorIcon::PointingHand);
+                if button.on_hover_text(&path).clicked() {
                     acts.push(act(folder.path.clone()));
                 }
             });

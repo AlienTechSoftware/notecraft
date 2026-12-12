@@ -156,3 +156,30 @@ fn file_info_keeps_a_long_cloud_account_name_inside_a_narrow_window() {
     let path = h.get_all_by_label_contains("plans").next().expect("the path").rect();
     assert!((at.center().y - path.center().y).abs() < 4.0 && path.right() < at.left(), "one line when both fit: {path:?} {at:?}");
 }
+
+/// A cloud folder's button sits beside its name only when it fits in the row's control column.
+/// A long account folder name makes "New notebook in {name}" wider than that column, so the button
+/// goes under the name and path and wraps there: never over the name, never past the window's edge.
+#[test]
+fn file_new_keeps_a_long_cloud_buttons_label_off_its_name_and_inside_the_window() {
+    use egui::accesskit::Role;
+    let t = TempDir::new("ui-cloud-long-button");
+    let folder = t.path().join("OneDrive");
+    std::fs::create_dir_all(&folder).expect("cloud folder");
+    let label = "OneDrive - Contoso Research and Development Laboratories International".to_string();
+    let cloud = vec![CloudFolder { provider: Provider::OneDrive, label: label.clone(), path: folder.clone(), real: None }];
+    let name = format!("OneDrive ({label})");
+    let button = format!("New notebook in {name}");
+    let mut h = file_screen("New", Vec::new(), cloud);
+    for width in [460.0, 1100.0, 1600.0] {
+        h.set_size(vec2(width, 900.0));
+        h.run();
+        let named = h.get_by_role_and_label(Role::Label, &name).rect();
+        let at = h.get_by_role_and_label(Role::Button, &button).rect();
+        assert!(at.right() <= width + 0.5, "the button stays inside a {width} window: {at:?}");
+        assert!(!at.intersects(named), "and is not drawn over the folder's name at {width}: {at:?} {named:?}");
+    }
+    h.get_by_role_and_label(Role::Button, &button).click();
+    h.run();
+    assert_eq!(h.state().as_slice(), [Act::NewNotebookIn(folder)], "a wrapped button still does its work");
+}
