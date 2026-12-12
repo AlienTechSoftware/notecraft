@@ -1615,7 +1615,7 @@
 @id	ui.thesaurus_unreadable	לא ניתן היה לקרוא את מילון הנרדפים: {why}
 @id	ui.thesaurus_word	מילה
 @id	transcribe.title	תמלול
-@id	transcribe.tip	סקרו תמליל משמע מקומי והוסיפו אותו לדף
+@id	transcribe.tip	בדקו את התמליל של קובץ שמע מקומי והוסיפו אותו לדף
 @id	transcribe.local_requirements	NoteCraft כולל את Whisper ואת מודל הדיבור שלו. קובצי WAV, FLAC, MP3 ו-Ogg בגודל של עד 64 MiB נשארים במכשיר זה.
 @id	transcribe.bundle_missing	בעותק זה של NoteCraft חסרים קובצי התמלול הלא-מקוון. השתמשו בחבילת שולחן העבודה המלאה.
 @id	transcribe.page_audio	שמע שמצורף לדף זה
@@ -1625,9 +1625,9 @@
 @id	transcribe.language	שפה (auto או קוד שפה)
 @id	transcribe.start	התחל תמלול
 @id	transcribe.choose_audio	בחרו הקלטה תחילה.
-@id	transcribe.preparing	מכין את מזהה הדיבור המקומי ואת השמע...
+@id	transcribe.preparing	מכין את תוכנת זיהוי הדיבור המקומית ואת השמע...
 @id	transcribe.recognizing	מתמלל את השמע באופן מקומי...
-@id	transcribe.review	סקרו את המקטעים לפני ההוספה. ניתן לתקן כאן את המילים.
+@id	transcribe.review	בדקו את מקטעי התמליל לפני ההוספה. ניתן לתקן כאן את המילים.
 @id	transcribe.time_unavailable	חותמת זמן אינה זמינה
 @id	transcribe.editable_page	פתחו דף הניתן לעריכה כדי להוסיף תמליל.
 @id	transcribe.desktop_required	תמלול שמע מוקלט זמין באפליקציית שולחן העבודה הארוזה.
@@ -1747,17 +1747,17 @@
 @id	ribbon_custom.page_templates	תבניות דף
 @id	ribbon_custom.send_page	שלח דף
 @id	ui.save_custom_groups	שמור
-@id	ui.live_captions_tip	הצג כתוביות של מה שהמיקרופון שומע, שמזוהות במחשב זה. דבר אינו נשמר אלא אם תוסיפו אותו.
+@id	ui.live_captions_tip	הצג כתוביות לדיבור שנקלט במיקרופון ומזוהה במחשב זה. דבר אינו נשמר אלא אם תוסיפו אותו.
 @id	ui.captions_desktop_required	כתוביות חיות דורשות את אפליקציית שולחן העבודה: גרסאות הדפדפן ו-Android אינן יכולות לפתוח את המיקרופון.
-@id	ui.captions_no_recogniser	לא הוגדר מזהה דיבור. הכתוביות משתמשות בתוכנת Whisper שמגיעה עם NoteCraft, או בזו שנבחרה בהגדרות ההכתבה.
+@id	ui.captions_no_recogniser	לא הוגדרה תוכנת זיהוי דיבור. הכתוביות משתמשות בתוכנת Whisper שמגיעה עם NoteCraft, או בזו שנבחרה בהגדרות ההכתבה.
 @id	ui.captions_nothing_to_insert	אין עדיין כתוביות להוספה.
-@id	ui.captions_finishing	המיקרופון נסגר. מסיים את המילים האחרונות…
+@id	ui.captions_finishing	המיקרופון נסגר. מסיים לתמלל את המילים האחרונות…
 @id	ui.captions_microphone_closed	המיקרופון נסגר
 @id	ui.captions_opening_microphone	פותח את המיקרופון…
 @id	ui.captions_closing_microphone	סוגר את המיקרופון…
 @id	ui.captions_listening	מאזין למיקרופון
 @id	ui.captions_start	התחל
-@id	ui.captions_start_tip	פתח את המיקרופון שנבחר והצג כתוביות למה שהוא שומע
+@id	ui.captions_start_tip	פתח את המיקרופון שנבחר והצג כתוביות לדיבור שנקלט בו
 @id	ui.captions_stop	עצור
 @id	ui.captions_stop_tip	סגור את המיקרופון עכשיו
 @id	ui.captions_default_microphone	מיקרופון ברירת המחדל
@@ -1766,11 +1766,11 @@
 @id	ui.captions_copy	העתק
 @id	ui.captions_insert	הוסף לדף
 @id	ui.captions_insert_tip	הוסף את הכתוביות לדף במיקום סמן הכתיבה, כטקסט רגיל
-@id	ui.captions_scope	הכתוביות מגיעות מהמיקרופון בלבד: צלילים ש-NoteCraft או אפליקציות אחרות מנגנים אינם מתומללים. המילים מזוהות במחשב זה, לא על ידי שירות, ואינן נשמרות אלא אם תוסיפו אותן.
+@id	ui.captions_scope	הכתוביות מבוססות על המיקרופון בלבד: שמע המושמע ב-NoteCraft או באפליקציות אחרות אינו מתומלל. המילים מזוהות במחשב זה, לא על ידי שירות, ואינן נשמרות אלא אם תוסיפו אותן.
 @id	ui.captions_problem	הכתוביות נעצרו: {problem}
 @id	ui.captions_set_up_recognition	הגדר זיהוי דיבור…
 @id	ui.captions_microphone_privacy	הגדרות פרטיות של המיקרופון…
-@id	ui.captions_press_start	לחצו על "התחל" כדי להציג כתוביות למה שהמיקרופון שומע.
+@id	ui.captions_press_start	לחצו על "התחל" כדי להציג כתוביות לדיבור שנקלט במיקרופון.
 @id	ui.captions_words_appear	המילים מופיעות כמה שניות אחרי שנאמרו.
 @id	ui.captions_copied	הכתוביות הועתקו.
 @id	ui.preview_supported_types	דפים מוצגים עבור קובצי PDF, ועבור קובצי DOCX, XLSX ו-PPTX כאשר LibreOffice מותקן.
