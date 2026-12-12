@@ -1,4 +1,4 @@
-//! The Welcome notebook ships one folder per interface language (`10-en` to `25-pt`) in both
+//! The Welcome notebook ships one folder per interface language (`10-en` to `26-uk`) in both
 //! editions. The release packaging checks that count in scripts that run without the repository
 //! (on a build machine, inside an APK check, in the installer), so each one states the number
 //! itself. This gate keeps every stated number equal to the folders in `docs/demo/DemoNotebook`,
