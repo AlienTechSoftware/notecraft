@@ -14312,22 +14312,43 @@ fn long_code_line() -> String {
 
 /// Whether `after` is `before` exactly, but for the caret, within a few points of pixel column
 /// `caret_x`, and the outline of the block being written in (docs/testing.md: a one-pixel
-/// difference fails). The outline (`frame_block`) is a column changed from top to bottom of the
-/// strip, outside the card. Any other pixel changed, by however little, is an error.
+/// difference fails). The outline (`frame_block`) lies outside the card: its top is a changed
+/// row whose two ends run on down the strip as changed columns, and its sides are those columns.
+/// Any other pixel changed, by however little, is an error.
 fn only_the_caret_changed(before: &image::RgbaImage, after: &image::RgbaImage, caret_x: f32, scale: f32) -> Result<(), String> {
     if before.dimensions() != after.dimensions() {
         return Err(format!("the strip changed size: {:?} then {:?}", before.dimensions(), after.dimensions()));
     }
-    let mut per_column = std::collections::BTreeMap::<u32, u32>::new();
-    for (x, y, p) in before.enumerate_pixels() {
-        if p != after.get_pixel(x, y) {
-            *per_column.entry(x).or_default() += 1;
+    let (w, h) = before.dimensions();
+    let changed = |x: u32, y: u32| before.get_pixel(x, y) != after.get_pixel(x, y);
+    // A side runs down from `top` to the bottom, changed nearly all the way.
+    let side = |x: u32, top: u32| (top..h).filter(|y| changed(x, *y)).count() + 2 >= (h - top) as usize;
+    let near_side = |x: u32, top: u32| (x.saturating_sub(2)..=(x + 2).min(w - 1)).any(|x| side(x, top));
+    let outline = (0..h).find_map(|y| {
+        let xs: Vec<u32> = (0..w).filter(|x| changed(*x, y)).collect();
+        let (&lo, &hi) = (xs.first()?, xs.last()?);
+        (xs.len() as u32 * 2 > w && near_side(lo, y + 1) && near_side(hi, y + 1)).then_some((y, lo, hi))
+    });
+    // With no top in the strip, the sides run its whole height.
+    let full_columns: Vec<u32> = (0..w).filter(|x| outline.is_none() && side(*x, 0)).collect();
+    let in_outline = |x: u32, y: u32| match outline {
+        Some((top, lo, hi)) => {
+            (y + 1 >= top && y <= top + 1 && x + 2 >= lo && x <= hi + 2) || (y + 3 >= top && (x.abs_diff(lo) <= 2 || x.abs_diff(hi) <= 2))
+        }
+        None => full_columns.contains(&x),
+    };
+    let mut off: Vec<(u32, u32)> = Vec::new();
+    for y in 0..h {
+        for x in 0..w {
+            if changed(x, y) && !in_outline(x, y) && (x as f32 - caret_x).abs() > 3.0 * scale {
+                off.push((x, y));
+            }
         }
     }
-    let off_caret: Vec<u32> =
-        per_column.into_iter().filter(|(x, n)| *n + 2 < before.height() && (*x as f32 - caret_x).abs() > 3.0 * scale).map(|(x, _)| x).collect();
-    match (off_caret.first(), off_caret.last()) {
-        (Some(lo), Some(hi)) => Err(format!("only the caret at x {caret_x} changes, but {} columns across x {lo}..{hi} did", off_caret.len())),
+    match (off.first(), off.last()) {
+        (Some(first), Some(last)) => {
+            Err(format!("only the caret at x {caret_x} and the outline {outline:?} change, but {} pixels did, from {first:?} to {last:?}", off.len()))
+        }
         _ => Ok(()),
     }
 }
@@ -14378,8 +14399,10 @@ fn code_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, lang: 
             assert!(words.height() < row, "the long line stays one line, and scrolls: {words:?}");
         }
     }
-    // The strip of the page the card is in, its edge and corners included.
-    let strip = egui::Rect::from_x_y_ranges(page.x_range(), words.top() - 12.0..=words.bottom() + 12.0);
+    // The strip of the page the card is in, from above its header row, so the card's top edge
+    // and corners are compared too (CodeRabbit on #926), to below its last line.
+    let header = h.query_all_by_label_contains(", change language").last().map_or(words.top(), |n| n.rect().top());
+    let strip = egui::Rect::from_x_y_ranges(page.x_range(), header.min(words.top()) - 16.0..=words.bottom() + 12.0);
     let crop = |h: &mut Harness<'_, NoteCraftApp>| {
         let scale = h.ctx.pixels_per_point();
         let image = support::gui::render(h).expect("render");
@@ -14417,6 +14440,12 @@ fn code_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, lang: 
     let p = *wrong.get_pixel(x, y);
     wrong.put_pixel(x, y, image::Rgba([p[0] ^ 1, p[1], p[2], p[3]]));
     assert!(only_the_caret_changed(&before, &wrong, caret_x, scale).is_err(), "{}: one pixel off the caret fails", theme.label());
+    // And one in the header row, which the strip now takes in.
+    let mut wrong = after.clone();
+    let (x, y) = (wrong.width() / 2, ((header - strip.top() + 6.0) * scale) as u32);
+    let p = *wrong.get_pixel(x, y);
+    wrong.put_pixel(x, y, image::Rgba([p[0], p[1] ^ 1, p[2], p[3]]));
+    assert!(only_the_caret_changed(&before, &wrong, caret_x, scale).is_err(), "{}: one pixel in the header fails", theme.label());
     // Along the middle of the code line: the first pixel of the card, then the first of the code.
     let t = theme.tokens();
     let y = ((words.center().y - strip.top()) * scale).round() as u32;
@@ -14488,6 +14517,62 @@ fn words_and_enters_in_one_frame_go_in_in_order() {
     assert_eq!(caret_now(&mut h), (Some(code as u64), "    ab\n    \n    c".to_string()));
 }
 
+fn press(key: egui::Key, pressed: bool, modifiers: egui::Modifiers) -> egui::Event {
+    egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers }
+}
+
+/// CodeRabbit on #926: a desktop sends a key's press before the letter it types, so "b" then
+/// Enter in one frame is Key::B, Text("b"), Enter. The Enter still keeps the indent.
+#[test]
+fn enter_after_a_typed_letter_in_one_frame_keeps_the_indent() {
+    let (_t, mut h, code) = caret_in_code("ui-code-enter-letter", "rust", "    a", 5);
+    let none = egui::Modifiers::NONE;
+    h.input_mut().events.extend([
+        press(egui::Key::B, true, none),
+        egui::Event::Text("b".into()),
+        press(egui::Key::B, false, none),
+        press(egui::Key::Enter, true, none),
+        press(egui::Key::Enter, false, none),
+    ]);
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64), "    ab\n    ".to_string()));
+}
+
+/// An arrow, then Tab, in one frame: the caret moves first, then Tab pads from where it is.
+#[test]
+fn tab_after_an_arrow_in_one_frame_pads_from_the_moved_caret() {
+    let (_t, mut h, code) = caret_in_code("ui-code-arrow-tab", "rust", "ab", 2);
+    let none = egui::Modifiers::NONE;
+    h.input_mut().events.extend([
+        press(egui::Key::ArrowLeft, true, none),
+        press(egui::Key::ArrowLeft, false, none),
+        press(egui::Key::Tab, true, none),
+    ]);
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64), "a   b".to_string()));
+}
+
+/// Ctrl+Enter, then a letter, in one frame: the letter goes on the new line below the code.
+#[test]
+fn a_letter_after_ctrl_enter_in_one_frame_goes_on_the_new_line() {
+    let (_t, mut h, code) = caret_in_code("ui-code-ctrl-enter-letter", "rust", "let x = 1;", 10);
+    h.input_mut().events.extend([press(egui::Key::Enter, true, egui::Modifiers::COMMAND), egui::Event::Text("x".into())]);
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64 + 1), "x".to_string()));
+    assert!(h.state().body().unwrap_or_default().contains("```rust\nlet x = 1;\n```"), "the code is as it was");
+}
+
+/// Tab, then Backspace, at the start of a block of code with a line above it: Backspace takes
+/// back a space of the indent; it does not join the block to the line above.
+#[test]
+fn backspace_after_tab_in_one_frame_does_not_join_the_line_above() {
+    let (_t, mut h, code) = caret_in_code("ui-code-tab-backspace", "rust", "a", 0);
+    let none = egui::Modifiers::NONE;
+    h.input_mut().events.extend([press(egui::Key::Tab, true, none), press(egui::Key::Backspace, true, none)]);
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64), "   a".to_string()));
+}
+
 /// Issue #898: Enter in code keeps the line's indent, one step deeper after an opening bracket.
 #[test]
 fn enter_in_code_keeps_the_indent() {
@@ -14534,6 +14619,23 @@ fn a_long_line_of_code_scrolls_and_looks_the_same_when_the_caret_arrives() {
     code_before_and_after(LIGHT, None, "123|json", &long_code_line(), false);
 }
 
+/// CodeRabbit on #926: numbered code whose last line is blank showed one row fewer finished
+/// than written in, so the page moved when the caret came or went. Enter at the end of the
+/// code, then away: the blank line keeps its number, and the block its height.
+#[test]
+fn numbered_code_keeps_a_blank_last_line_when_the_caret_goes() {
+    let (_t, mut h, code) = caret_in_code("ui-code-blank-last", "123|rust", "let x = 1;", 10);
+    ask(&mut h, "ui.key", json!({"key": "Enter"})).expect("enter");
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(code as u64), "let x = 1;\n".to_string()));
+    let height = |h: &Harness<'_, NoteCraftApp>| h.query_all_by_label_contains("2 |").last().map(|n| n.rect().height());
+    let writing = height(&h).expect("the blank line is numbered while written in");
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("leave the block");
+    settle(&mut h);
+    let finished = height(&h).expect("and once finished");
+    assert!((writing - finished).abs() < 0.5, "the numbers keep their height: {writing} then {finished}");
+}
+
 /// Issue #898: with Wrap long lines on, the rest of a long line goes on under it, marked
 /// \u{21aa} in the number column, the same when the caret arrives. Numbered, light theme.
 #[test]
@@ -14568,6 +14670,43 @@ fn a_mermaid_block_has_its_header_above_the_diagram() {
     assert_eq!(h.query_all_by_label("Language: mermaid, change language").count(), 2, "one header for each diagram while it is written in");
     let after = h.query_all_by_label("Language: mermaid, change language").last().expect("the chip").rect();
     assert!((after.min - chip.min).length() < 0.5, "the header stays above the diagram: {chip:?} then {after:?}");
+}
+
+/// CodeRabbit on #926: Line numbers turned on in a diagram's header made it `123|mermaid`, and
+/// the page showed its source instead of the diagram. It stays a diagram, and its switch shows
+/// the numbers on, so they can be turned off again.
+#[test]
+fn a_numbered_mermaid_block_is_still_a_diagram() {
+    let source = "flowchart TD\n  A[Start] --> B[Keep it]";
+    let (_t, mut h, file) = page_with_code("ui-code-mermaid-numbered", "123|mermaid", source, None);
+    assert_eq!(h.query_all_by_label(source).count(), 0, "drawn as a diagram, not as its source");
+    h.query_all_by_label("Language: mermaid, change language").last().expect("the chip").click();
+    settle(&mut h);
+    h.get_by_label("Line numbers").click();
+    settle(&mut h);
+    saved_with(&mut h, &file, &format!("```mermaid\n{source}\n```"));
+}
+
+/// CodeRabbit on #926: with long lines wrapped, Down on the first row of a long line goes to its
+/// next row, not out of the block; only the last row leaves it.
+#[test]
+fn down_in_a_wrapped_line_of_code_goes_to_its_next_row() {
+    let code = long_code_line();
+    let (_t, mut h, _file) = page_with_code("ui-code-wrapped-down", "rust", &code, None);
+    h.get_by_label("Language: rust, change language").click();
+    settle(&mut h);
+    h.get_by_label("Wrap long lines").click();
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("close the picker");
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+    ask(&mut h, "ui.caret", json!({"block": blocks - 1, "at": 0})).expect("caret");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "ArrowDown"})).expect("down");
+    settle(&mut h);
+    let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(v.pointer("/page/blocks").and_then(Value::as_u64), Some(blocks), "no line was made below");
+    assert_eq!(v.pointer("/page/caret/block").and_then(Value::as_u64), Some(blocks - 1), "the caret is still in the code");
 }
 
 /// Issue #898: Down on the last line of a code block at the end of the page goes on to a new

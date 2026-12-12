@@ -229,9 +229,15 @@ pub fn code_language_choices(typed: &str, plain_text: &str) -> Vec<(String, bool
 }
 
 /// Whether a code fence can hold `name` as its language and read it back the same: no spaces,
-/// which end it, and no backticks, which would change the fence itself (CodeRabbit on #926).
+/// which end it, no backticks, which would change the fence itself, and not the mark for
+/// numbered lines at its start, which would number the block (CodeRabbit on #926).
 pub fn fence_language_ok(name: &str) -> bool {
-    !name.contains(|c: char| c == '`' || c.is_whitespace())
+    !name.contains(|c: char| c == '`' || c.is_whitespace()) && !name.starts_with(notecraft_formats::markdown::NUMBERED)
+}
+
+/// Whether a code block's fence language, numbered or not, makes it a Mermaid diagram.
+pub(crate) fn is_diagram(lang: &str) -> bool {
+    notecraft_formats::markdown::code_lang(lang).1 == "mermaid"
 }
 
 /// The name the picker shows for a fence language it lists, as "C++" for `cpp`.
@@ -245,14 +251,14 @@ pub fn code_language_name(fence: &str) -> Option<&'static str> {
 #[derive(Clone, Default)]
 struct DrawnCode {
     pass: u64,
-    code: Vec<(egui::Rect, egui::Pos2, std::sync::Arc<egui::Galley>)>,
+    code: Vec<(egui::Id, egui::Rect, egui::Pos2, std::sync::Arc<egui::Galley>)>,
 }
 
 fn drawn_code_id() -> egui::Id {
     egui::Id::new("drawn-code")
 }
 
-fn note_drawn_code(ui: &Ui, rect: egui::Rect, galley: std::sync::Arc<egui::Galley>) {
+fn note_drawn_code(ui: &Ui, block: egui::Id, rect: egui::Rect, galley: std::sync::Arc<egui::Galley>) {
     let pass = ui.ctx().cumulative_pass_nr();
     let visible = rect.intersect(ui.clip_rect());
     ui.data_mut(|d| {
@@ -260,19 +266,22 @@ fn note_drawn_code(ui: &Ui, rect: egui::Rect, galley: std::sync::Arc<egui::Galle
         if drawn.pass != pass {
             *drawn = DrawnCode { pass, code: Vec::new() };
         }
-        drawn.code.push((visible, rect.min, galley));
+        drawn.code.push((block, visible, rect.min, galley));
     });
 }
 
-/// The character of a finished code block drawn this pass or the last inside `block_rect` that
-/// `pos` is on, by the code as it was drawn: past its header and number column, and scrolled.
-/// A press beside the code (on the numbers, say) goes to the nearest character on that row.
-pub(crate) fn drawn_code_char(ctx: &egui::Context, block_rect: egui::Rect, pos: egui::Pos2) -> Option<usize> {
+/// The character that `pos` is on in the finished code block `block` (its response's id) drawn
+/// this pass or the last, by the code as it was drawn: past its header and number column, and
+/// scrolled. A press beside the code (on the numbers, say) goes to the nearest character on that
+/// row. `block_rect` is only checked as a guard: blocks are told apart by id, since boxes can
+/// overlap (CodeRabbit on #926).
+pub(crate) fn drawn_code_char(ctx: &egui::Context, block: egui::Id, block_rect: egui::Rect, pos: egui::Pos2) -> Option<usize> {
     let drawn = ctx.data(|d| d.get_temp::<DrawnCode>(drawn_code_id()))?;
     if drawn.pass + 1 < ctx.cumulative_pass_nr() {
         return None;
     }
-    let (visible, origin, galley) = drawn.code.iter().find(|(visible, _, _)| visible.is_positive() && block_rect.contains(visible.center()))?;
+    let (_, visible, origin, galley) =
+        drawn.code.iter().rev().find(|(id, visible, _, _)| *id == block && visible.is_positive() && block_rect.intersects(*visible))?;
     let at = pos.clamp(visible.min, visible.max);
     Some(galley.cursor_from_pos(at - *origin).index.0)
 }
@@ -1665,11 +1674,12 @@ fn draw_block(
             // A Mermaid diagram is shown as the drawing, in the page, and a click puts the caret in
             // it, which shows its source to edit. One that cannot be drawn says why and shows its
             // source instead, so nothing the page holds is ever hidden.
-            Block::Code { lang, text, .. } if lang == "mermaid" => {
+            Block::Code { lang, text, .. } if is_diagram(lang) => {
                 egui::Frame::new().fill(tokens.editor).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     // The code block's header row, above the diagram: Copy gives its source (#898).
-                    (code_edit, header_hit) = code_header(ui, i, "mermaid", false, text, tokens, zoom, page.is_some_and(Dir::is_rtl), live);
+                    let numbered = notecraft_formats::markdown::code_lang(lang).0;
+                    (code_edit, header_hit) = code_header(ui, i, "mermaid", numbered, text, tokens, zoom, page.is_some_and(Dir::is_rtl), live);
                     if let crate::diagramview::Shown::Failed(_) = crate::diagramview::show_zoomed(ui, text, tokens, zoom) {
                         ui.label(RichText::new(text).monospace().size(14.5 * zoom));
                     }
@@ -1687,7 +1697,9 @@ fn draw_block(
                         (code_edit, header_hit) = code_header(ui, i, language, numbered, text, tokens, zoom, page.is_some_and(Dir::is_rtl), live);
                         let size = 14.5 * zoom;
                         let wrap = code_wrap(ui.ctx());
-                        let shown = if numbered { text.trim_end_matches('\n') } else { text.as_str() };
+                        // All of it, a blank last line too: the block being written in lays out the
+                        // same rows, so it keeps its height when the caret comes or goes (#926).
+                        let shown = text.as_str();
                         let wrap_width = code_wrap_width(ui, shown, numbered, wrap, size, ui.available_width());
                         let job = code_job(ui, language, shown, tokens, size, wrap_width);
                         let galley = ui.fonts_mut(|f| f.layout_job(job));
@@ -1697,7 +1709,7 @@ fn draw_block(
                             }
                             code_body(ui, i, wrap, tokens, |ui| {
                                 let shown = ui.label(galley.clone());
-                                note_drawn_code(ui, shown.rect, galley.clone());
+                                note_drawn_code(ui, id, shown.rect, galley.clone());
                             });
                         });
                     })
@@ -1854,7 +1866,7 @@ pub(crate) fn object_kind(block: &Block) -> Option<&'static str> {
     match block {
         Block::Image { .. } => Some("image"),
         Block::Drawing { .. } => Some("drawing"),
-        Block::Code { lang, .. } if lang == "mermaid" => Some("diagram"),
+        Block::Code { lang, .. } if is_diagram(lang) => Some("diagram"),
         // Code is page text like a paragraph: a click places the caret in it (owner, 2026-11-11).
         Block::Code { .. } => None,
         Block::MathBlock(_, _) => Some("math"),
@@ -2723,6 +2735,32 @@ mod code_picker_tests {
         assert!(code_language_choices("x`", "Plain text").is_empty());
         assert!(super::fence_language_ok("c++") && super::fence_language_ok("objective-c"));
         assert!(!super::fence_language_ok("a`b") && !super::fence_language_ok("a b"));
+        // Nor one that starts with the mark for numbered lines, which would number the block.
+        assert!(!super::fence_language_ok("123|rust") && super::fence_language_ok("a|b"));
+        assert!(code_language_choices("123|rust", "Plain text").is_empty());
+    }
+}
+
+#[cfg(test)]
+mod drawn_code_tests {
+    /// CodeRabbit on #926: boxes on a page can overlap, so a click is matched to the code block
+    /// it was on by that block's own id, not by whose rectangle it falls in first.
+    #[test]
+    fn a_click_finds_the_character_in_its_own_block_where_two_overlap() {
+        let ctx = egui::Context::default();
+        let (first, second) = (egui::Id::new("first"), egui::Id::new("second"));
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let font = egui::FontId::monospace(14.0);
+            let galley = |text: &str| ui.fonts_mut(|f| f.layout_no_wrap(text.to_string(), font.clone(), egui::Color32::WHITE));
+            let rect = egui::Rect::from_min_size(egui::pos2(10.0, 10.0), egui::vec2(300.0, 20.0));
+            super::note_drawn_code(ui, first, rect, galley("a"));
+            super::note_drawn_code(ui, second, rect, galley("bbbbbbbbbb"));
+        });
+        out.textures_delta.clear();
+        let block = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(400.0, 40.0));
+        let far = egui::pos2(200.0, 15.0);
+        assert_eq!(super::drawn_code_char(&ctx, second, block, far), Some(10), "the second block's own text");
+        assert_eq!(super::drawn_code_char(&ctx, first, block, far), Some(1), "and the first's");
     }
 }
 

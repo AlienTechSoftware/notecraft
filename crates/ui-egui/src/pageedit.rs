@@ -1120,6 +1120,21 @@ pub(crate) fn caret_on_last_line(text: &str, at: usize) -> bool {
     !text.chars().skip(at).any(|c| c == '\n')
 }
 
+/// Whether the caret at char `at` is on the last row of `text` (`last`) or its first, as `drawn`
+/// laid it out when the field drew it: a long line that wraps has rows of its own, and Up or Down
+/// moves between them before it leaves the block (CodeRabbit on #926). Without a layout, by
+/// the lines.
+fn caret_on_edge_row(text: &str, at: usize, drawn: Option<&(std::sync::Arc<egui::Galley>, egui::Pos2)>, last: bool) -> bool {
+    match drawn {
+        Some((galley, _)) if !galley.rows.is_empty() => {
+            let row = galley.layout_from_cursor(egui::text::CCursor::new(at)).row;
+            if last { row + 1 >= galley.rows.len() } else { row == 0 }
+        }
+        _ if last => caret_on_last_line(text, at),
+        _ => caret_on_first_line(text, at),
+    }
+}
+
 /// The character the caret is at in the text box `id`, or 0 when it has no caret yet.
 fn caret_char(ctx: &egui::Context, id: egui::Id) -> usize {
     ctx.data(|d| d.get_temp::<(egui::Id, usize)>(pre_key_caret_id())).and_then(|(field, at)| (field == id).then_some(at)).unwrap_or(0)
@@ -2124,19 +2139,64 @@ pub fn code_indent_unit(lang: &str) -> usize {
 /// The keys a code block keeps for itself (#898), taken from this frame's events in the order
 /// they came, with the words typed between them, so "b", Enter, Enter, "c" in one frame makes
 /// two lines in that order (CodeRabbit on #926). Tab and Shift+Tab indent (`code_tab_by`), Enter
-/// keeps the indent (`code_newline`), and Ctrl+Enter asks to leave the block. From the first
-/// other key, paste or composition on, the events are left to the text field as they are.
-/// Returns the text, the selection as (other end, caret), and whether to leave.
-fn code_keys(input: &mut egui::InputState, text: &str, sel: (usize, usize), lang: &str) -> (String, (usize, usize), bool) {
+/// keeps the indent (`code_newline`), and Ctrl+Enter asks to leave the block.
+///
+/// A key the text field must apply itself (an arrow, Backspace, a shortcut, a paste) is left to
+/// it, with what follows up to the next key kept here; from that key on, the keyboard's events
+/// wait for the next frame (`code_keys_later`), when they are taken in order again. After
+/// Ctrl+Enter they wait too, for the line the caret goes to. A letter's own key press, which a
+/// desktop sends before its text, changes nothing. Returns the text, the selection as (other
+/// end, caret), whether to leave, and the events that wait.
+fn code_keys(input: &mut egui::InputState, text: &str, sel: (usize, usize), lang: &str) -> (String, (usize, usize), bool, Vec<egui::Event>) {
     use egui::{Event, Key};
-    let ours = |e: &Event| matches!(e, Event::Key { key: Key::Tab | Key::Enter, pressed: true, .. });
-    if !input.events.iter().any(ours) {
-        return (text.to_string(), sel, false);
+    #[derive(PartialEq)]
+    enum Now {
+        Here,
+        Field,
+        Later,
     }
-    let (mut text, mut sel, mut leave, mut ours_still) = (text.to_string(), sel, false, true);
-    let mut rest = Vec::new();
+    let kept = |e: &Event| matches!(e, Event::Key { key: Key::Tab | Key::Enter, pressed: true, .. });
+    if !input.events.iter().any(kept) {
+        return (text.to_string(), sel, false, Vec::new());
+    }
+    let keyboard = |e: &Event| matches!(e, Event::Text(_) | Event::Key { .. } | Event::Paste(_) | Event::Cut | Event::Copy | Event::Ime(_));
+    let for_the_field = |e: &Event| match e {
+        Event::Key { key, pressed: true, modifiers, .. } => {
+            modifiers.command
+                || modifiers.ctrl
+                || modifiers.alt
+                || matches!(
+                    key,
+                    Key::ArrowLeft
+                        | Key::ArrowRight
+                        | Key::ArrowUp
+                        | Key::ArrowDown
+                        | Key::Backspace
+                        | Key::Delete
+                        | Key::Home
+                        | Key::End
+                        | Key::PageUp
+                        | Key::PageDown
+                )
+        }
+        Event::Paste(_) | Event::Cut | Event::Copy | Event::Ime(_) => true,
+        _ => false,
+    };
+    let (mut text, mut sel, mut leave, mut now) = (text.to_string(), sel, false, Now::Here);
+    let (mut rest, mut later) = (Vec::new(), Vec::new());
     for event in std::mem::take(&mut input.events) {
-        if !ours_still {
+        if now == Now::Field && kept(&event) {
+            now = Now::Later;
+        }
+        if now == Now::Later {
+            if keyboard(&event) {
+                later.push(event)
+            } else {
+                rest.push(event)
+            }
+            continue;
+        }
+        if now == Now::Field {
             rest.push(event);
             continue;
         }
@@ -2148,14 +2208,14 @@ fn code_keys(input: &mut egui::InputState, text: &str, sel: (usize, usize), lang
                 let at = lo + words.chars().count();
                 sel = (at, at);
             }
-            Event::Key { key: Key::Tab, pressed: true, modifiers, .. } if !modifiers.command && !modifiers.alt => {
+            Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if modifiers.command && !modifiers.alt && !modifiers.shift => {
+                // What comes after goes to the line below, once the caret is there.
+                leave = true;
+                now = Now::Later;
+            }
+            Event::Key { key: Key::Tab, pressed: true, modifiers, .. } if !modifiers.command && !modifiers.ctrl && !modifiers.alt => {
                 let (t, (caret, other)) = code_tab_by(&text, sel.1, sel.0, modifiers.shift, code_indent_unit(lang));
                 (text, sel) = (t, (other, caret));
-            }
-            Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if modifiers.command && !modifiers.alt && !modifiers.shift => {
-                // Leaving: what comes after goes to the line below, not here.
-                leave = true;
-                ours_still = false;
             }
             Event::Key { key: Key::Enter, pressed: true, modifiers, .. } if modifiers.is_none() => {
                 let (t, at) = code_newline(&text, sel, lang);
@@ -2163,15 +2223,53 @@ fn code_keys(input: &mut egui::InputState, text: &str, sel: (usize, usize), lang
             }
             // The letting go of a key kept here.
             Event::Key { key: Key::Tab | Key::Enter, pressed: false, .. } => {}
-            Event::Key { pressed: true, .. } | Event::Paste(_) | Event::Cut | Event::Copy | Event::Ime(_) => {
-                ours_still = false;
+            e if for_the_field(e) => {
+                now = Now::Field;
                 rest.push(event);
             }
             _ => rest.push(event),
         }
     }
     input.events = rest;
-    (text, sel, leave)
+    (text, sel, leave, later)
+}
+
+/// The keyboard events `code_keys` held back, and, after Ctrl+Enter, the code field they must
+/// not go back to: they wait until the keyboard has gone from it to the line below.
+#[derive(Clone, Default)]
+struct CodeKeysLater {
+    events: Vec<egui::Event>,
+    away_from: Option<egui::Id>,
+    frames: u8,
+}
+
+fn code_keys_later_id() -> egui::Id {
+    egui::Id::new("code-keys-later")
+}
+
+fn hold_code_keys(ctx: &egui::Context, events: Vec<egui::Event>, away_from: Option<egui::Id>) {
+    ctx.data_mut(|d| d.insert_temp(code_keys_later_id(), CodeKeysLater { events, away_from, frames: 0 }));
+    ctx.request_repaint();
+}
+
+/// Puts the keyboard events held back (`code_keys`) in front of this frame's, once the keyboard
+/// is where they go; after a few frames they go wherever it is.
+fn code_keys_later(ctx: &egui::Context) {
+    let Some(mut later) = ctx.data_mut(|d| d.remove_temp::<CodeKeysLater>(code_keys_later_id())) else {
+        return;
+    };
+    let focused = ctx.memory(|m| m.focused());
+    let waiting = later.away_from.is_some_and(|field| focused.is_none() || focused == Some(field));
+    if waiting && later.frames < 6 {
+        later.frames += 1;
+        ctx.data_mut(|d| d.insert_temp(code_keys_later_id(), later));
+        ctx.request_repaint();
+        return;
+    }
+    ctx.input_mut(|input| {
+        let now = std::mem::take(&mut input.events);
+        input.events = later.events.into_iter().chain(now).collect();
+    });
 }
 
 /// Enter in a code block (#898): what is selected goes, and the new line starts with the indent
@@ -2848,6 +2946,8 @@ pub fn show_blocks(
     zoom: f32,
     allow_text_drag: bool,
 ) -> Changed {
+    // Keys a code block held back last frame come first, in the order they were typed.
+    code_keys_later(ui.ctx());
     let mut changed = Changed::default();
     let mut action: Option<Action> = None;
     let count = blocks.len();
@@ -3083,12 +3183,13 @@ pub fn show_blocks(
             }
             // A diagram being edited stays drawn above its source, and follows what is typed. Its
             // header row stays above it, where the finished block has it (#898).
-            let diagram = matches!(&block, Block::Code { lang, .. } if lang == "mermaid");
+            let diagram = matches!(&block, Block::Code { lang, .. } if crate::preview::is_diagram(lang));
+            let diagram_numbered = matches!(&block, Block::Code { lang, .. } if notecraft_formats::markdown::code_lang(lang).0);
             if diagram {
                 egui::Frame::new().fill(t.editor).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     let rtl = page.is_some_and(notecraft_model::Dir::is_rtl);
-                    if let (Some(edit), _) = crate::preview::code_header(ui, i, "mermaid", false, &c.text, t, zoom, rtl, true) {
+                    if let (Some(edit), _) = crate::preview::code_header(ui, i, "mermaid", diagram_numbered, &c.text, t, zoom, rtl, true) {
                         code_edit = Some(edit);
                     }
                     crate::diagramview::show_zoomed(ui, &c.text, t, zoom);
@@ -3117,10 +3218,8 @@ pub fn show_blocks(
                         }
                         c.selection = (at, at);
                     }
-                    let pre_key = egui::TextEdit::load_state(ui.ctx(), id).and_then(|st| st.cursor.char_range());
-                    // A deletion that moves the caret to zero is not a block join.
-                    at_start = pre_key.is_some_and(|r| r.primary.index.0 == 0 && r.secondary.index.0 == 0);
-                    ui.data_mut(|d| d.insert_temp(pre_key_caret_id(), (id, pre_key.map_or(0, |r| r.primary.index.0))));
+                    // Before the caret is read for the keys the text field applies, so Backspace
+                    // after a Tab sees where the Tab left the caret (CodeRabbit on #926).
                     // Keys a code block keeps for itself (#898): Tab and Shift+Tab indent its lines,
                     // Enter starts a line at the same indent, and Ctrl+Enter leaves it for the line after.
                     if let Block::Code { lang, .. } = &block
@@ -3128,7 +3227,10 @@ pub fn show_blocks(
                     {
                         let mut state = egui::TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
                         let sel = state.cursor.char_range().map_or(c.selection, |r| (r.secondary.index.0, r.primary.index.0));
-                        let (text, moved, out_below) = ui.input_mut(|input| code_keys(input, &c.text, sel, lang));
+                        let (text, moved, out_below, later) = ui.input_mut(|input| code_keys(input, &c.text, sel, lang));
+                        if !later.is_empty() {
+                            hold_code_keys(ui.ctx(), later, out_below.then_some(id));
+                        }
                         if text != c.text || moved != sel {
                             let sel = moved;
                             let range = egui::text::CCursorRange::two(egui::text::CCursor::new(sel.0), egui::text::CCursor::new(sel.1));
@@ -3142,6 +3244,10 @@ pub fn show_blocks(
                             action = Some(Action::LineAfter(i));
                         }
                     }
+                    let pre_key = egui::TextEdit::load_state(ui.ctx(), id).and_then(|st| st.cursor.char_range());
+                    // A deletion that moves the caret to zero is not a block join.
+                    at_start = pre_key.is_some_and(|r| r.primary.index.0 == 0 && r.secondary.index.0 == 0);
+                    ui.data_mut(|d| d.insert_temp(pre_key_caret_id(), (id, pre_key.map_or(0, |r| r.primary.index.0))));
                     let out = if multiline {
                         // The same box the finished block is drawn in (preview.rs), so the block does not
                         // change its look when the caret arrives in it.
@@ -3509,13 +3615,13 @@ pub fn show_blocks(
                     action = Some(Action::Indent(i, !shift));
                 } else if escape {
                     action = Some(Action::Leave);
-                } else if up && caret_on_first_line(&c.text, caret_char(ui.ctx(), id)) {
+                } else if up && caret_on_edge_row(&c.text, caret_char(ui.ctx(), id), drawn_words.as_ref().filter(|_| multiline), false) {
                     if let Some(image) = previous_whole_block_image(blocks, i, shown_title) {
                         changed.select_object = Some((image, "image".to_string()));
                     } else {
                         action = adjacent_writable(blocks, i, false, shown_title).map(Action::Move);
                     }
-                } else if down && (!multiline || caret_on_last_line(&c.text, caret_char(ui.ctx(), id))) {
+                } else if down && (!multiline || caret_on_edge_row(&c.text, caret_char(ui.ctx(), id), drawn_words.as_ref(), true)) {
                     if let Some(image) = next_whole_block_image(blocks, i, shown_title) {
                         changed.select_object = Some((image, "image".to_string()));
                     } else {
@@ -5052,7 +5158,7 @@ pub(crate) fn char_under(
     }
     // Code is found in the code as it was drawn, past its header and numbers, and scrolled.
     if matches!(block, Block::Code { .. })
-        && let Some(at) = crate::preview::drawn_code_char(ui.ctx(), resp.rect, pos)
+        && let Some(at) = crate::preview::drawn_code_char(ui.ctx(), resp.id, resp.rect, pos)
     {
         return at;
     }
