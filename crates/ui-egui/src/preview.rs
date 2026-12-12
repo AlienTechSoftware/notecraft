@@ -229,10 +229,13 @@ pub fn code_language_choices(typed: &str, plain_text: &str) -> Vec<(String, bool
 }
 
 /// Whether a code fence can hold `name` as its language and read it back the same: no spaces,
-/// which end it, no backticks, which would change the fence itself, and not the mark for
-/// numbered lines at its start, which would number the block (CodeRabbit on #926).
+/// which end it, no backticks, which would change the fence itself, not the mark for numbered
+/// lines at its start, which would number the block, and not `diagram`, which an HTML page
+/// writes for Mermaid and so reads back as a diagram (CodeRabbit on #926).
 pub fn fence_language_ok(name: &str) -> bool {
-    !name.contains(|c: char| c == '`' || c.is_whitespace()) && !name.starts_with(notecraft_formats::markdown::NUMBERED)
+    !name.contains(|c: char| c == '`' || c.is_whitespace())
+        && !name.starts_with(notecraft_formats::markdown::NUMBERED)
+        && !name.eq_ignore_ascii_case("diagram")
 }
 
 /// Whether a code block's fence language, numbered or not, makes it a Mermaid diagram.
@@ -1815,7 +1818,7 @@ fn draw_block(
     // this response preserves double-clicks on the attachment itself.
     if interactive && let Some(object_rect) = rendered_object_rect {
         let object_response = ui.interact(object_rect, id.with("object-hit"), egui::Sense::click());
-        if object_response.double_clicked() {
+        if object_response.double_clicked() && !header_hit {
             ui.data_mut(|data| data.insert_temp(object_double_clicked_id(), (i, object_kind(block).unwrap_or("image").to_string())));
         }
     }
@@ -1848,10 +1851,12 @@ fn draw_block(
                 rendered_object_rect.unwrap_or(response.rect),
                 kind.to_string(),
             ));
-            if clicked {
+            // A press on a code block's header row (a diagram's Copy, say) is the header's, not a
+            // pick of the diagram (CodeRabbit on #926).
+            if clicked && !header_hit {
                 data.insert_temp(object_clicked_id(), (i, kind.to_string()));
             }
-            if double_clicked {
+            if double_clicked && !header_hit {
                 data.insert_temp(object_double_clicked_id(), (i, kind.to_string()));
             }
         });
@@ -2738,6 +2743,9 @@ mod code_picker_tests {
         // Nor one that starts with the mark for numbered lines, which would number the block.
         assert!(!super::fence_language_ok("123|rust") && super::fence_language_ok("a|b"));
         assert!(code_language_choices("123|rust", "Plain text").is_empty());
+        // Nor `diagram`, which an HTML page reads back as a Mermaid diagram.
+        assert!(!super::fence_language_ok("diagram") && !super::fence_language_ok("Diagram"));
+        assert!(code_language_choices("diagram", "Plain text").is_empty());
     }
 }
 

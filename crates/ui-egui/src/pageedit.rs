@@ -1124,15 +1124,28 @@ pub(crate) fn caret_on_last_line(text: &str, at: usize) -> bool {
 /// laid it out when the field drew it: a long line that wraps has rows of its own, and Up or Down
 /// moves between them before it leaves the block (CodeRabbit on #926). Without a layout, by
 /// the lines.
-fn caret_on_edge_row(text: &str, at: usize, drawn: Option<&(std::sync::Arc<egui::Galley>, egui::Pos2)>, last: bool) -> bool {
+fn caret_on_edge_row(text: &str, caret: egui::text::CCursor, drawn: Option<&(std::sync::Arc<egui::Galley>, egui::Pos2)>, last: bool) -> bool {
     match drawn {
+        // The whole caret, with the side of a soft wrap it is on (CodeRabbit on #926).
         Some((galley, _)) if !galley.rows.is_empty() => {
-            let row = galley.layout_from_cursor(egui::text::CCursor::new(at)).row;
+            let row = galley.layout_from_cursor(caret).row;
             if last { row + 1 >= galley.rows.len() } else { row == 0 }
         }
-        _ if last => caret_on_last_line(text, at),
-        _ => caret_on_first_line(text, at),
+        _ if last => caret_on_last_line(text, caret.index.0),
+        _ => caret_on_first_line(text, caret.index.0),
     }
+}
+
+/// The caret in the text box `id` before this frame's key presses, with the side of a soft
+/// wrap it was on; at the start when it has none.
+fn caret_cursor(ctx: &egui::Context, id: egui::Id) -> egui::text::CCursor {
+    ctx.data(|d| d.get_temp::<(egui::Id, egui::text::CCursor)>(pre_key_cursor_id()))
+        .and_then(|(field, at)| (field == id).then_some(at))
+        .unwrap_or_else(|| egui::text::CCursor::new(caret_char(ctx, id)))
+}
+
+fn pre_key_cursor_id() -> egui::Id {
+    egui::Id::new("pre-key-cursor")
 }
 
 /// The character the caret is at in the text box `id`, or 0 when it has no caret yet.
@@ -2241,6 +2254,9 @@ struct CodeKeysLater {
     events: Vec<egui::Event>,
     away_from: Option<egui::Id>,
     frames: u8,
+    // The pass that held them back: another box drawn later in it must not let them go, after
+    // the field they are for has drawn (CodeRabbit on #926).
+    pass: u64,
 }
 
 fn code_keys_later_id() -> egui::Id {
@@ -2248,7 +2264,8 @@ fn code_keys_later_id() -> egui::Id {
 }
 
 fn hold_code_keys(ctx: &egui::Context, events: Vec<egui::Event>, away_from: Option<egui::Id>) {
-    ctx.data_mut(|d| d.insert_temp(code_keys_later_id(), CodeKeysLater { events, away_from, frames: 0 }));
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(code_keys_later_id(), CodeKeysLater { events, away_from, frames: 0, pass }));
     ctx.request_repaint();
 }
 
@@ -2258,10 +2275,16 @@ fn code_keys_later(ctx: &egui::Context) {
     let Some(mut later) = ctx.data_mut(|d| d.remove_temp::<CodeKeysLater>(code_keys_later_id())) else {
         return;
     };
+    let pass = ctx.cumulative_pass_nr();
+    if later.pass == pass {
+        ctx.data_mut(|d| d.insert_temp(code_keys_later_id(), later));
+        return;
+    }
     let focused = ctx.memory(|m| m.focused());
     let waiting = later.away_from.is_some_and(|field| focused.is_none() || focused == Some(field));
     if waiting && later.frames < 6 {
         later.frames += 1;
+        later.pass = pass;
         ctx.data_mut(|d| d.insert_temp(code_keys_later_id(), later));
         ctx.request_repaint();
         return;
@@ -3248,6 +3271,9 @@ pub fn show_blocks(
                     // A deletion that moves the caret to zero is not a block join.
                     at_start = pre_key.is_some_and(|r| r.primary.index.0 == 0 && r.secondary.index.0 == 0);
                     ui.data_mut(|d| d.insert_temp(pre_key_caret_id(), (id, pre_key.map_or(0, |r| r.primary.index.0))));
+                    if let Some(range) = pre_key {
+                        ui.data_mut(|d| d.insert_temp(pre_key_cursor_id(), (id, range.primary)));
+                    }
                     let out = if multiline {
                         // The same box the finished block is drawn in (preview.rs), so the block does not
                         // change its look when the caret arrives in it.
@@ -3615,13 +3641,13 @@ pub fn show_blocks(
                     action = Some(Action::Indent(i, !shift));
                 } else if escape {
                     action = Some(Action::Leave);
-                } else if up && caret_on_edge_row(&c.text, caret_char(ui.ctx(), id), drawn_words.as_ref().filter(|_| multiline), false) {
+                } else if up && caret_on_edge_row(&c.text, caret_cursor(ui.ctx(), id), drawn_words.as_ref().filter(|_| multiline), false) {
                     if let Some(image) = previous_whole_block_image(blocks, i, shown_title) {
                         changed.select_object = Some((image, "image".to_string()));
                     } else {
                         action = adjacent_writable(blocks, i, false, shown_title).map(Action::Move);
                     }
-                } else if down && (!multiline || caret_on_edge_row(&c.text, caret_char(ui.ctx(), id), drawn_words.as_ref(), true)) {
+                } else if down && (!multiline || caret_on_edge_row(&c.text, caret_cursor(ui.ctx(), id), drawn_words.as_ref(), true)) {
                     if let Some(image) = next_whole_block_image(blocks, i, shown_title) {
                         changed.select_object = Some((image, "image".to_string()));
                     } else {
@@ -5443,6 +5469,34 @@ mod code_keys_tests {
         for lang in ["", "rust", "python", "123|rust", "toml"] {
             assert_eq!(code_indent_unit(lang), 4, "{lang}");
         }
+    }
+
+    /// CodeRabbit on #926: at a soft wrap one character place is both the end of a row and the
+    /// start of the next; which one the caret is on is kept, so Up from the second row's start
+    /// does not count as being on the first row.
+    #[test]
+    fn the_row_at_a_soft_wrap_follows_the_caret_s_side() {
+        let ctx = egui::Context::default();
+        let mut galley = None;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let job = egui::text::LayoutJob::simple(
+                "alpha beta gamma delta epsilon zeta eta theta".into(),
+                egui::FontId::monospace(14.0),
+                egui::Color32::WHITE,
+                120.0,
+            );
+            galley = Some(ui.fonts_mut(|f| f.layout_job(job)));
+        });
+        out.textures_delta.clear();
+        let galley = galley.expect("laid out");
+        assert!(galley.rows.len() > 2, "it wraps");
+        let start = galley.rows[0].char_count_including_newline().0;
+        let drawn = (galley.clone(), egui::Pos2::ZERO);
+        let next_row = egui::text::CCursor { index: egui::text::CharIndex(start), prefer_next_row: true };
+        let this_row = egui::text::CCursor { index: egui::text::CharIndex(start), prefer_next_row: false };
+        let text: String = galley.text().to_string();
+        assert!(!super::caret_on_edge_row(&text, next_row, Some(&drawn), false), "the start of the second row is not the first row");
+        assert!(super::caret_on_edge_row(&text, this_row, Some(&drawn), false), "the end of the first row is");
     }
 
     /// The step follows the language: two spaces at a time in YAML, over a caret or the lines

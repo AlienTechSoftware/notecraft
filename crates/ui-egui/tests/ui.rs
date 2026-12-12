@@ -14310,12 +14310,13 @@ fn long_code_line() -> String {
     format!("{{{}}}", fields.join(", "))
 }
 
-/// Whether `after` is `before` exactly, but for the caret, within a few points of pixel column
-/// `caret_x`, and the outline of the block being written in (docs/testing.md: a one-pixel
+/// Whether `after` is `before` exactly, but for the caret, in the box `caret` (pixels: a few
+/// points either side of where it is drawn, one line high), and the outline of the block being
+/// written in (docs/testing.md: a one-pixel
 /// difference fails). The outline (`frame_block`) lies outside the card: its top is a changed
 /// row whose two ends run on down the strip as changed columns, and its sides are those columns.
 /// Any other pixel changed, by however little, is an error.
-fn only_the_caret_changed(before: &image::RgbaImage, after: &image::RgbaImage, caret_x: f32, scale: f32) -> Result<(), String> {
+fn only_the_caret_changed(before: &image::RgbaImage, after: &image::RgbaImage, caret: egui::Rect) -> Result<(), String> {
     if before.dimensions() != after.dimensions() {
         return Err(format!("the strip changed size: {:?} then {:?}", before.dimensions(), after.dimensions()));
     }
@@ -14340,14 +14341,14 @@ fn only_the_caret_changed(before: &image::RgbaImage, after: &image::RgbaImage, c
     let mut off: Vec<(u32, u32)> = Vec::new();
     for y in 0..h {
         for x in 0..w {
-            if changed(x, y) && !in_outline(x, y) && (x as f32 - caret_x).abs() > 3.0 * scale {
+            if changed(x, y) && !in_outline(x, y) && !caret.contains(egui::pos2(x as f32, y as f32)) {
                 off.push((x, y));
             }
         }
     }
     match (off.first(), off.last()) {
         (Some(first), Some(last)) => {
-            Err(format!("only the caret at x {caret_x} and the outline {outline:?} change, but {} pixels did, from {first:?} to {last:?}", off.len()))
+            Err(format!("only the caret in {caret:?} and the outline {outline:?} change, but {} pixels did, from {first:?} to {last:?}", off.len()))
         }
         _ => Ok(()),
     }
@@ -14428,9 +14429,14 @@ fn code_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, lang: 
     );
     let after = crop(&mut h);
     let scale = h.ctx.pixels_per_point();
-    // The caret is at the code's first character: where its words start.
-    let caret_x = (words.left() - strip.left()) * scale;
-    if let Err(why) = only_the_caret_changed(&before, &after, caret_x, scale) {
+    // The caret is at the code's first character: where its words start, on their first line.
+    let first_line = h.ctx.fonts_mut(|f| f.row_height(&egui::FontId::monospace(14.5)));
+    let at = (words.left_top() - strip.left_top()) * scale;
+    let caret = egui::Rect::from_min_max(
+        egui::pos2(at.x - 3.0 * scale, at.y - 3.0 * scale),
+        egui::pos2(at.x + 3.0 * scale, at.y + (first_line + 3.0) * scale),
+    );
+    if let Err(why) = only_the_caret_changed(&before, &after, caret) {
         panic!("{} {dir:?}: {why}", theme.label());
     }
     // The negative control: one pixel changed well away from the caret, at the code's start, is
@@ -14439,13 +14445,18 @@ fn code_before_and_after(theme: Theme, dir: Option<notecraft_model::Dir>, lang: 
     let (x, y) = (wrong.width() * 3 / 4, wrong.height() / 2);
     let p = *wrong.get_pixel(x, y);
     wrong.put_pixel(x, y, image::Rgba([p[0] ^ 1, p[1], p[2], p[3]]));
-    assert!(only_the_caret_changed(&before, &wrong, caret_x, scale).is_err(), "{}: one pixel off the caret fails", theme.label());
+    assert!(only_the_caret_changed(&before, &wrong, caret).is_err(), "{}: one pixel off the caret fails", theme.label());
     // And one in the header row, which the strip now takes in.
     let mut wrong = after.clone();
     let (x, y) = (wrong.width() / 2, ((header - strip.top() + 6.0) * scale) as u32);
     let p = *wrong.get_pixel(x, y);
     wrong.put_pixel(x, y, image::Rgba([p[0], p[1] ^ 1, p[2], p[3]]));
-    assert!(only_the_caret_changed(&before, &wrong, caret_x, scale).is_err(), "{}: one pixel in the header fails", theme.label());
+    assert!(only_the_caret_changed(&before, &wrong, caret).is_err(), "{}: one pixel in the header fails", theme.label());
+    // And one straight above the caret, in the header: the caret's room is its own line only.
+    let mut wrong = after.clone();
+    let p = *wrong.get_pixel(caret.center().x as u32, y);
+    wrong.put_pixel(caret.center().x as u32, y, image::Rgba([p[0], p[1], p[2] ^ 1, p[3]]));
+    assert!(only_the_caret_changed(&before, &wrong, caret).is_err(), "{}: one pixel above the caret fails", theme.label());
     // Along the middle of the code line: the first pixel of the card, then the first of the code.
     let t = theme.tokens();
     let y = ((words.center().y - strip.top()) * scale).round() as u32;
@@ -14550,6 +14561,34 @@ fn tab_after_an_arrow_in_one_frame_pads_from_the_moved_caret() {
     ]);
     settle(&mut h);
     assert_eq!(caret_now(&mut h), (Some(code as u64), "a   b".to_string()));
+}
+
+/// CodeRabbit on #926: the same with a second box drawn after the code's. The keys held back
+/// for the next frame are not let go by the second box in this one, after the code has drawn.
+#[test]
+fn tab_after_an_arrow_in_one_frame_pads_with_a_second_box_on_the_page() {
+    let (_t, mut app, s) = sample_app("ui-code-arrow-tab-boxes");
+    let page = s.md_page.to_string_lossy().to_string();
+    std::fs::write(s.md_page.join("index.md"), "# Two boxes\n\n```rust\nab\n```\n\nIn the second box.\n").expect("write");
+    app.open_path(&page);
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 1400.0));
+    settle(&mut h);
+    ask(&mut h, "engine.execute", json!({"command": "page.containers", "params": {"path": page.clone(), "boxes": "0,0,500,2; 0,400,500,1"}}))
+        .expect("arrange");
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open");
+    settle(&mut h);
+    let boxes = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/containers").and_then(Value::as_array).map_or(0, Vec::len);
+    assert_eq!(boxes, 2, "two boxes");
+    ask(&mut h, "ui.caret", json!({"block": 1, "at": 2})).expect("caret in the code");
+    settle(&mut h);
+    let none = egui::Modifiers::NONE;
+    h.input_mut().events.extend([
+        press(egui::Key::ArrowLeft, true, none),
+        press(egui::Key::ArrowLeft, false, none),
+        press(egui::Key::Tab, true, none),
+    ]);
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), (Some(1), "a   b".to_string()));
 }
 
 /// Ctrl+Enter, then a letter, in one frame: the letter goes on the new line below the code.
@@ -14672,6 +14711,23 @@ fn a_mermaid_block_has_its_header_above_the_diagram() {
     assert!((after.min - chip.min).length() < 0.5, "the header stays above the diagram: {chip:?} then {after:?}");
 }
 
+/// CodeRabbit on #926: Copy on a finished diagram's header, while another block was being
+/// written in, also counted as picking the diagram, and the caret went. It stays.
+#[test]
+fn copy_on_a_diagram_keeps_the_caret_where_it_was() {
+    let source = "flowchart TD\n  A[Start] --> B[Keep it]";
+    let (_t, mut h, _file) = page_with_code("ui-code-mermaid-copy-caret", "mermaid", source, None);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+    // The line just before the diagram is being written in.
+    ask(&mut h, "ui.caret", json!({"block": blocks - 2, "at": 0})).expect("caret");
+    settle(&mut h);
+    let before = caret_now(&mut h);
+    assert_eq!(before.0, Some(blocks - 2), "the caret is in the line before");
+    h.query_all_by_label("Copy the code").last().expect("Copy").click();
+    settle(&mut h);
+    assert_eq!(caret_now(&mut h), before, "Copy leaves the caret where it was");
+}
+
 /// CodeRabbit on #926: Line numbers turned on in a diagram's header made it `123|mermaid`, and
 /// the page showed its source instead of the diagram. It stays a diagram, and its switch shows
 /// the numbers on, so they can be turned off again.
@@ -14706,6 +14762,32 @@ fn down_in_a_wrapped_line_of_code_goes_to_its_next_row() {
     settle(&mut h);
     let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     assert_eq!(v.pointer("/page/blocks").and_then(Value::as_u64), Some(blocks), "no line was made below");
+    assert_eq!(v.pointer("/page/caret/block").and_then(Value::as_u64), Some(blocks - 1), "the caret is still in the code");
+}
+
+/// CodeRabbit on #926: at the start of a wrapped line's second row, the caret's place is also
+/// the end of the first row. Up from there goes to the first row, not out of the block.
+#[test]
+fn up_from_the_start_of_a_wrapped_row_goes_to_the_row_above() {
+    let code = long_code_line();
+    let (_t, mut h, _file) = page_with_code("ui-code-wrapped-up", "rust", &code, None);
+    h.get_by_label("Language: rust, change language").click();
+    settle(&mut h);
+    h.get_by_label("Wrap long lines").click();
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Escape"})).expect("close the picker");
+    settle(&mut h);
+    let blocks = ask(&mut h, "ui.inspect", json!({})).expect("inspect").pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0);
+    ask(&mut h, "ui.caret", json!({"block": blocks - 1, "at": 0})).expect("caret");
+    settle(&mut h);
+    let field = h.query_all_by_value(code.as_str()).next().expect("the code being written in").rect();
+    let row = h.ctx.fonts_mut(|f| f.row_height(&egui::FontId::monospace(14.5)));
+    assert!(field.height() > 1.5 * row, "the line wraps: {field:?}");
+    ask(&mut h, "ui.click", json!({"x": field.left() + 1.0, "y": field.top() + 1.5 * row})).expect("the second row's start");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "ArrowUp"})).expect("up");
+    settle(&mut h);
+    let v = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     assert_eq!(v.pointer("/page/caret/block").and_then(Value::as_u64), Some(blocks - 1), "the caret is still in the code");
 }
 
