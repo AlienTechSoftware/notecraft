@@ -3,8 +3,8 @@
 @plural	{n} notebook opened|{n} notebooks opened	נפתחה {n} מחברת|נפתחו {n} מחברות|נפתחו {n} מחברות
 @plural	{n} notebook|{n} notebooks	{n} מחברת|{n} מחברות|{n} מחברות
 @plural	{n} stroke|{n} strokes	{n} קו|{n} קווים|{n} קווים
-@plural	Locked {n} section.|Locked {n} sections.	ננעל מקטע {n}.|ננעלו {n} מקטעים.|ננעלו {n} מקטעים.
-@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	להקלטה {n} אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלה.|ל-{n} הקלטות אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלהן.|ל-{n} הקלטות אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלהן.
+@plural	Locked {n} section.|Locked {n} sections.	ננעל {n} מקטע.|ננעלו {n} מקטעים.|ננעלו {n} מקטעים.
+@plural	{n} recording has no timed transcript, so its words are not searched.|{n} recordings have no timed transcript, so their words are not searched.	יש {n} הקלטה ללא תמליל מתוזמן, ולכן המילים שלה אינן נכללות בחיפוש.|יש {n} הקלטות ללא תמליל מתוזמן, ולכן המילים שלהן אינן נכללות בחיפוש.|יש {n} הקלטות ללא תמליל מתוזמן, ולכן המילים שלהן אינן נכללות בחיפוש.
 @id	language.name	עברית
 @id	product.about	NoteCraft הוא פרויקט Rust טהור, שמפותח בגלוי על בסיס קוד שנכתב באופן עצמאי ותיעוד ציבורי. מטרתו לשלב את הארגון המוכר של OneNote עם קבצים מקומיים וניידים שאפשר לעיין בהם, לגבות ולסנכרן באמצעות השירותים והכלים שתבחרו.
 @id	product.long_description	NoteCraft הוא מימוש מחדש בקוד פתוח ועצמאי של חוויית המחברות של OneNote, שנעשה בשיטת clean-room. מחברות, מקטעים, עמודים, תמונות וקבצים מצורפים נשמרים כתיקיות וקבצים רגילים במכשיר שלכם. בחרו בעצמכם איך לסנכרן ולגבות אותם בעזרת כלים שאתם כבר סומכים עליהם, בלי שרת או חשבון של NoteCraft.
@@ -757,9 +757,9 @@
 @id	ui.moved_moved_strokes_from_this_page_s_old_drawing_ont_11ecd930d5	הועברו {moved} קווים מהציור הישן של הדף אל הדף עצמו
 @id	ui.moved_moved_strokes_onto_the_page_left_old_drawing_f_89f765dcef	הועברו {moved} קווים לדף; לא ניתן היה להסיר {left} קובצי ציור ישנים
 @id	ui.moved_to_the_notebook_recycle_bin	הועבר לסל המיחזור של המחברת
-@id	ui.n_item_n_items	פריט {n}|פריטים {n}
-@id	ui.n_notebook_n_notebooks	מחברת {n}|מחברות {n}
-@id	ui.n_notebook_opened_n_notebooks_opened	מחברת {n} נפתחה|מחברות {n} נפתחו
+@id	ui.n_item_n_items	{n} פריט|{n} פריטים
+@id	ui.n_notebook_n_notebooks	{n} מחברת|{n} מחברות
+@id	ui.n_notebook_opened_n_notebooks_opened	נפתחה {n} מחברת|נפתחו {n} מחברות
 @id	ui.n_stroke_n_strokes	{n} קו|{n} קווים
 @id	ui.name_2	שם
 @id	ui.name_is_not_built_yet_see_the_roadmap_for_what_is_coming	{name} טרם נבנה. ראה את מסלול המוצר לפרטים על מה שעתיד לבוא.
@@ -1687,14 +1687,14 @@
 @id	ui.section_password_tip	הגן על המקטע הפתוח בסיסמה, או שנה את הסיסמה שלו.
 @id	ui.lock_all_sections	נעל הכל
 @id	ui.lock_all_sections_tip	נעל כל מקטע מוגן בסיסמה שאינו נעול.
-@id	ui.sections_locked_n	ננעל מקטע {n}.|ננעלו {n} מקטעים.
+@id	ui.sections_locked_n	ננעל {n} מקטע.|ננעלו {n} מקטעים.
 @id	ui.review_section_group	מקטע
 @id	ui.search_spoken_words	מילים שנאמרו
 @id	ui.search_spoken_words_tip	חפש גם מילים שנאמרו בהקלטות ובסרטונים, בתמלילים שאושרו דרך הוספה > תמלול. אפשרות זו כבויה כברירת מחדל.
 @id	ui.spoken_words_heading	נאמר בהקלטות
 @id	ui.spoken_result_tip	פתח את הדף בשורה המתאימה ל-{time} בהקלטה {recording}
 @id	ui.spoken_result_opened	נאמר בזמן {time} בהקלטה {recording}. הקישור להקלטה נמצא מעל התמליל.
-@id	ui.recordings_not_searchable_n	להקלטה {n} אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלה.|ל-{n} הקלטות אין תמליל עם תזמונים, ולכן לא מתבצע חיפוש במילים שלהן.
+@id	ui.recordings_not_searchable_n	יש {n} הקלטה ללא תמליל מתוזמן, ולכן המילים שלה אינן נכללות בחיפוש.|יש {n} הקלטות ללא תמליל מתוזמן, ולכן המילים שלהן אינן נכללות בחיפוש.
 @id	ui.customize_the_ribbon_ellipsis	התאמה אישית של הרצועה…
 @id	ui.customize_the_ribbon_hint	צרו קבוצות של הפקודות שאתם משתמשים בהן הכי הרבה, והציבו אותן בלשוניות שתבחרו.
 @id	ui.customize_the_ribbon	התאמה אישית של הרצועה
