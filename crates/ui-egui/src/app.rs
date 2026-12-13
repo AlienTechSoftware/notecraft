@@ -494,7 +494,7 @@ pub(crate) fn modal_button(ui: &mut Ui, tokens: &Tokens, label: &str, primary: b
 pub(crate) fn modal_button_enabled(ui: &mut Ui, tokens: &Tokens, label: &str, primary: bool, enabled: bool) -> egui::Response {
     let label = crate::tl!(label);
     let width = (label.chars().count() as f32 * 8.0 + 32.0).max(92.0);
-    let fill = if primary { tokens.accent } else { tokens.panel };
+    let fill = if primary { tokens.band } else { tokens.panel };
     let text = if primary { tokens.band_text } else { tokens.text };
     ui.add_enabled(
         enabled,
@@ -1588,29 +1588,51 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
         if ed.title_buf.contains(['\n', '\r']) {
             ed.title_buf = one_line(&ed.title_buf);
         }
-        if finish {
+        if finish || leave {
             out.response.surrender_focus();
         }
         let has_it = out.response.has_focus();
         ui.data_mut(|d| d.insert_temp(title_id.with("had-focus"), has_it));
-        if leave {
-            out.response.surrender_focus();
+        if (finish || leave) && ed.writable {
+            // A selection across blocks suppresses the text box that needs to take focus.
+            ed.across = None;
+            if ed
+                .caret
+                .as_ref()
+                .is_some_and(|c| pageedit::is_page_stamp(&ed.blocks, c.block) || pageedit::is_title_echo(&ed.blocks, c.block, &ed.title))
+            {
+                ed.caret = None;
+            }
             match ed.caret.as_mut() {
                 Some(caret) => caret.focus = true,
                 None => {
-                    if let Some(index) = ed.blocks.iter().position(crate::pageedit::is_writable) {
-                        let text = crate::pageedit::caret_text(&ed.blocks[index]);
-                        ed.caret = Some(crate::pageedit::Caret {
-                            block: index,
-                            text,
-                            focus: true,
-                            selection: (0, 0),
-                            place: Some(0),
-                            cell: None,
-                            span: None,
-                            inline: None,
+                    let index = ed
+                        .blocks
+                        .iter()
+                        .enumerate()
+                        .position(|(i, b)| {
+                            pageedit::is_one_line_of_words(b)
+                                && !pageedit::is_page_stamp(&ed.blocks, i)
+                                && !pageedit::is_title_echo(&ed.blocks, i, &ed.title)
+                        })
+                        .unwrap_or_else(|| {
+                            // Start a typing line without rewriting the generated date or moving the boxes.
+                            let index = ed.blocks.len();
+                            ed.blocks.push(notecraft_formats::Block::Paragraph(Vec::new(), Vec::new()));
+                            ed.count_inserted_in_boxes(index, 1);
+                            index
                         });
-                    }
+                    let text = crate::pageedit::caret_text(&ed.blocks[index]);
+                    ed.caret = Some(crate::pageedit::Caret {
+                        block: index,
+                        text,
+                        focus: true,
+                        selection: (0, 0),
+                        place: Some(0),
+                        cell: None,
+                        span: None,
+                        inline: None,
+                    });
                 }
             }
         }
@@ -1750,6 +1772,13 @@ enum Picked {
     Look,
 }
 
+/// The next Welcome operation on Finish. Never reuse a pre-install manifest after the swap.
+enum WelcomeTask {
+    None,
+    Install { expected: String },
+    Open(PathBuf),
+}
+
 enum Dialog {
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     Transcribe(Box<transcribe::Review>),
@@ -1775,6 +1804,7 @@ enum Dialog {
         folder: Option<PathBuf>,
     },
     Add {
+        first: bool,
         parent: PathBuf,
         parent_kind: NodeKind,
         title: String,
@@ -1896,6 +1926,7 @@ enum Dialog {
     },
     ClearTelemetry {
         path: PathBuf,
+        error: Option<String>,
     },
     ResetPreferences,
     /// History > Recent Edits (issue #279).
@@ -1943,14 +1974,15 @@ enum Dialog {
     Symbols,
     /// Ctrl+G: the open notebooks, to switch to one from the keyboard (issue #559).
     Notebooks,
-    /// The first-use wizard: one window with three steps. Step 0 is the local logging level,
-    /// step 1 the page format saved as the default, and step 2 whether to add the Welcome notebook
-    /// in that format.
+    /// First use walks through the welcome screen, local logging, page format,
+    /// the Welcome notebook choice and a final review.
     FirstUseWizard {
         step: u8,
         level: String,
         format: PageFormat,
         add_demo: bool,
+        existing: bool,
+        welcome: WelcomeTask,
         error: Option<String>,
     },
     /// The bundled Welcome notebook is newer than the installed copy, and the installed
@@ -2312,6 +2344,7 @@ pub struct NoteCraftApp {
     last_find: String,
     /// Review > Check Accessibility's findings are shown beside the page (issue #520).
     accessibility_open: bool,
+    linked_notes_last: bool,
     /// Review > Linked Notes: the pane and the session (issue #522).
     linked_notes: linked_notes::LinkedNotes,
     /// View > Live Captions: the bar and the microphone it listens to (issue #300).
@@ -2663,14 +2696,13 @@ impl NoteCraftApp {
         let privacy_welcome = session.settings.first_use_pending();
         let telemetry_level = session.settings.get("telemetry_level").unwrap_or_else(|| default_telemetry_level(cfg!(debug_assertions)).to_string());
         log::info!("privacy welcome modal state: show={} telemetry_level={:?}", privacy_welcome, telemetry_level);
-        let wizard_format = session.settings.global_format().0;
+        let wizard = privacy_welcome.then(|| Self::wizard_for(&session, telemetry_level));
         let ui_scale = session
             .settings
             .get(UI_SCALE_KEY)
             .and_then(|v| v.trim().parse::<u16>().ok())
             .filter(|percent| backstage::UI_SCALES.contains(percent))
             .unwrap_or(100);
-        let wizard_level = session.settings.get("telemetry_level").unwrap_or_else(|| "debug".to_string());
         let author_name = session.settings.get(AUTHOR_KEY).and_then(|n| notecraft_store::authors::clean(&n));
         let hide_authors = session.settings.get(HIDE_AUTHORS_KEY).is_some_and(|v| v.trim() == "true");
         let saver = crate::saver::Saver::default();
@@ -2711,11 +2743,7 @@ impl NoteCraftApp {
             frameless: false,
             close_allowed: true,
             editor: None,
-            dialog: if privacy_welcome {
-                Some(Dialog::FirstUseWizard { step: 0, level: wizard_level, format: wizard_format, add_demo: true, error: None })
-            } else {
-                None
-            },
+            dialog: wizard,
             import_job: None,
             status: crate::tl_id!("ui.ready_2").into(),
             status_is_error: false,
@@ -2750,6 +2778,7 @@ impl NoteCraftApp {
             page_find: None,
             last_find: String::new(),
             accessibility_open: false,
+            linked_notes_last: false,
             linked_notes: linked_notes::LinkedNotes::default(),
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             captions,
@@ -2905,11 +2934,19 @@ impl NoteCraftApp {
 
     /// The first-use wizard, starting at the logging step with the current settings.
     fn first_use_wizard(&self) -> Dialog {
+        let level = self.session.settings.get("telemetry_level").unwrap_or_else(|| default_telemetry_level(cfg!(debug_assertions)).to_owned());
+        Self::wizard_for(&self.session, level)
+    }
+
+    fn wizard_for(session: &Session, level: String) -> Dialog {
+        let existing = session.root().join(WELCOME_NOTEBOOK_DIR).try_exists().unwrap_or(true);
         Dialog::FirstUseWizard {
             step: 0,
-            level: self.session.settings.get("telemetry_level").unwrap_or_else(|| "debug".to_string()),
-            format: self.session.settings.global_format().0,
-            add_demo: true,
+            level,
+            format: session.settings.global_format().0,
+            add_demo: !existing,
+            existing,
+            welcome: WelcomeTask::None,
             error: None,
         }
     }
@@ -2917,16 +2954,21 @@ impl NoteCraftApp {
     /// Applies the wizard's answers: the logging level, the default page format, and, when chosen,
     /// the Welcome notebook in that format. The wizard is marked seen only after every answer is saved,
     /// so a failed install shows the wizard again on the next launch.
-    fn finish_first_use_wizard(&mut self, level: &str, format: PageFormat, add_demo: bool) -> Result<(), String> {
+    fn finish_first_use_wizard(&mut self, level: &str, format: PageFormat, welcome: &mut WelcomeTask) -> Result<(), String> {
         self.session.settings.set("telemetry_level", level).map_err(|error| error.to_string())?;
         self.session.settings.set_default_format(format).map_err(|error| error.to_string())?;
-        if add_demo {
-            let installed = self.install_welcome_notebook(format)?;
+        if let WelcomeTask::Install { expected } = welcome {
+            let installed =
+                self.update_welcome_notebook(format, expected)?.ok_or_else(|| crate::tl_id!("ui.welcome_notebook_replace_warning").to_owned())?;
+            *welcome = WelcomeTask::Open(installed.join("00-start/welcome"));
+        }
+        if let WelcomeTask::Open(page) = welcome {
             self.status_is_error = false;
-            self.open_path(&installed.join("00-start/welcome").to_string_lossy());
+            self.open_path(&page.to_string_lossy());
             if self.status_is_error {
                 return Err(self.status.clone());
             }
+            *welcome = WelcomeTask::None;
         }
         self.session.settings.set("privacy_welcome_seen", "true").map_err(|error| error.to_string())?;
         Ok(())
@@ -4374,7 +4416,7 @@ impl NoteCraftApp {
             redo: self.can_redo(),
             print: self.editor.is_some(),
         };
-        let (pressed, changed) = quickaccess::show(ui, &mut self.qat, enabled, &tokens);
+        let (pressed, changed) = quickaccess::show(ui, &mut self.qat, enabled, &tokens, &self.tokens);
         if changed {
             self.qat.save(|k, v| {
                 let _ = self.session.settings.set(k, v);
@@ -5596,7 +5638,7 @@ impl NoteCraftApp {
             self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: None });
             return;
         };
-        self.dialog = Some(Dialog::Add { parent, parent_kind, title: String::new(), kind: NodeKind::Section, format: None });
+        self.dialog = Some(Dialog::Add { first: true, parent, parent_kind, title: String::new(), kind: NodeKind::Section, format: None });
     }
 
     /// Ctrl+Shift+T: the keyboard to the open page's title, scrolled into view, its words left as
@@ -6912,7 +6954,7 @@ impl NoteCraftApp {
             Act::Add(parent, parent_kind) => {
                 let kind = parent_kind.may_contain().first().copied().unwrap_or(NodeKind::Page);
                 let kind = if parent_kind == NodeKind::Notebook || parent_kind == NodeKind::SectionGroup { NodeKind::Section } else { kind };
-                self.dialog = Some(Dialog::Add { parent, parent_kind, title: String::new(), kind, format: None });
+                self.dialog = Some(Dialog::Add { first: true, parent, parent_kind, title: String::new(), kind, format: None });
             }
             Act::NewNotebook => self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: None }),
             Act::CloseNotebook(path) => {
@@ -6938,7 +6980,7 @@ impl NoteCraftApp {
             }
             Act::ChooseRoot => self.choose_notebooks_folder(),
             Act::AddKind(parent, parent_kind, kind) => {
-                self.dialog = Some(Dialog::Add { parent, parent_kind, title: String::new(), kind, format: None });
+                self.dialog = Some(Dialog::Add { first: true, parent, parent_kind, title: String::new(), kind, format: None });
             }
             Act::AddPageAt(section, order) => {
                 let path = path_str(&section);
@@ -7765,7 +7807,10 @@ impl NoteCraftApp {
         left.add_space(8.0 + native_buttons.x);
         left.add(egui::Image::from_bytes("bytes://notecraft-logo", crate::LOGO_PNG).fit_to_exact_size(vec2(18.0, 18.0)));
         left.add_space(6.0);
-        if self.qat.hidden || !self.qat.below {
+        let show_quick_access = self.qat.hidden || !self.qat.below;
+        // Include all six configurable commands and the native caption strip.
+        let wrap_commands = show_quick_access && row.width() < if self.frameless && !integrated { 490.0 } else { 340.0 + native_buttons.x };
+        if show_quick_access && !wrap_commands {
             self.quick_access(&mut left, on);
         }
         let mut right = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::right_to_left(egui::Align::Center)));
@@ -7783,8 +7828,24 @@ impl NoteCraftApp {
         }
         // The search box takes what the controls on both sides leave, up to its usual width, so
         // on a phone it does not run over the Quick Access Toolbar.
-        let left_used = left.min_rect().right() - row.left();
-        let search_width = (right.available_width() - left_used - 8.0).clamp(60.0, 200.0);
+        let space = right.available_width() - (left.min_rect().right() - row.left()) - 8.0;
+        let stacked = wrap_commands || space < 90.0;
+        let mut search_row = row;
+        let search_width = if stacked {
+            search_row = row.translate(vec2(0.0, row.height())).shrink2(vec2(6.0, 0.0));
+            right = ui.new_child(egui::UiBuilder::new().max_rect(search_row).layout(egui::Layout::left_to_right(egui::Align::Center)));
+            if wrap_commands {
+                self.quick_access(&mut right, on);
+                right.add_space(4.0);
+                if right.available_width() < 168.0 {
+                    search_row = search_row.translate(vec2(0.0, row.height()));
+                    right = ui.new_child(egui::UiBuilder::new().max_rect(search_row).layout(egui::Layout::left_to_right(egui::Align::Center)));
+                }
+            }
+            (right.available_width() - 8.0).max(1.0)
+        } else {
+            space.min(200.0)
+        };
         let hint = crate::tl_id!("ui.search_all_pages");
         let rtl_hint = crate::bidi::paints(hint, None);
         let mut hint_atom = crate::bidi::ui_label_atom(&right, hint, egui::TextStyle::Body, Some(right.visuals().weak_text_color()));
@@ -7799,6 +7860,7 @@ impl NoteCraftApp {
                 .hint_text(hint_atom)
                 .desired_width(search_width),
         );
+        ui.ctx().accesskit_node_builder(resp.id, |node| node.set_label(hint));
         // The paint atom has no built-in accessible text; keep the hint in logical order.
         if rtl_hint {
             resp.widget_info(|| egui::WidgetInfo::text_edit(right.is_enabled(), &before, &self.search, hint));
@@ -7837,7 +7899,7 @@ impl NoteCraftApp {
         // A phone-width window has no room for the title between the controls: the page's own
         // title is the first thing on it anyway.
         let mut title_shown = false;
-        if !self.compact {
+        if !self.compact && !stacked {
             let start = left.min_rect().right() + 12.0;
             let end = right.min_rect().left() - 12.0;
             if end - start > 24.0 {
@@ -7868,7 +7930,7 @@ impl NoteCraftApp {
         if !title_shown {
             handle.clone().on_hover_text(text.as_str());
         }
-        ui.advance_cursor_after_rect(row);
+        ui.advance_cursor_after_rect(row.union(search_row));
     }
 
     /// The header's link to the ArtCraft Discord. It opens in the browser, as the other ArtCraft
@@ -8040,7 +8102,7 @@ impl NoteCraftApp {
                 page,
                 &show_path,
                 &telemetry_root,
-                telemetry_level.as_deref().unwrap_or("none"),
+                telemetry_level.as_deref().unwrap_or_else(|| default_telemetry_level(cfg!(debug_assertions))),
                 session_id.as_deref(),
                 &ui_language,
                 &languages,
@@ -8201,7 +8263,7 @@ impl NoteCraftApp {
                         }
                     }
                 }
-                backstage::Act::ClearTelemetry(path) => self.dialog = Some(Dialog::ClearTelemetry { path }),
+                backstage::Act::ClearTelemetry(path) => self.dialog = Some(Dialog::ClearTelemetry { path, error: None }),
                 backstage::Act::CheckForUpdates => crate::update::start(ui.ctx().clone(), self.update.clone()),
                 backstage::Act::OpenReleases => ui.ctx().open_url(egui::OpenUrl::new_tab(backstage::LATEST_RELEASE)),
                 backstage::Act::ResetPreferences => self.dialog = Some(Dialog::ResetPreferences),
@@ -8480,6 +8542,9 @@ impl NoteCraftApp {
 
     fn open_notebook_from_path(&mut self, path: &Path) {
         self.save_now();
+        if self.is_dirty() || self.page_conflict {
+            return;
+        }
         let path_text = path_str(path);
         if let Some(Output::Path(opened)) = self.run("notebook.open", &params(&[("path", &path_text)])) {
             self.dismiss_search();
@@ -9862,6 +9927,7 @@ impl NoteCraftApp {
             ribbon::Act::SpellingAdd(word) => self.spelling_add(&word),
             ribbon::Act::CheckAccessibility => {
                 self.accessibility_open = !self.accessibility_open;
+                self.linked_notes_last = false;
                 if self.accessibility_open {
                     let count = self.editor.as_ref().map_or(0, |ed| crate::accessibility::check(&ed.blocks).len());
                     self.say(if count == 0 {
@@ -13976,21 +14042,27 @@ impl NoteCraftApp {
         egui::Popup::menu(&resp).style(crate::theme::picker_popup_style(tokens)).show(|ui| {
             // Every entry reads in the same light text, so none looks disabled (review of the menu, issue #603 follow-up).
             ui.visuals_mut().override_text_color = Some(tokens.band_text);
-            let automatic = crate::tl_id!("ui.automatic_system_language");
-            if ui.selectable_label(self.ui_language == crate::i18n::AUTO, automatic).clicked() {
-                picked = Some(crate::i18n::AUTO.to_string());
-            }
-            ui.separator();
-            for language in &languages {
-                let mut clicked = false;
-                ui.horizontal(|ui| {
-                    crate::language_flag::paint(ui, &language.code);
-                    clicked = ui.selectable_label(self.ui_language == language.code, &language.name).clicked();
-                });
-                if clicked {
-                    picked = Some(language.code.clone());
+            let room = (ui.ctx().content_rect().bottom() - rect.bottom() - 32.0).max(60.0);
+            // The menu area otherwise caps the scroll viewport at its default
+            // height even when every language would fit on screen.
+            ui.set_max_height(room);
+            egui::ScrollArea::vertical().max_height(room).show(ui, |ui| {
+                let automatic = crate::tl_id!("ui.automatic_system_language");
+                if ui.selectable_label(self.ui_language == crate::i18n::AUTO, automatic).clicked() {
+                    picked = Some(crate::i18n::AUTO.to_string());
                 }
-            }
+                ui.separator();
+                for language in &languages {
+                    let mut clicked = false;
+                    ui.horizontal(|ui| {
+                        crate::language_flag::paint(ui, &language.code);
+                        clicked = ui.selectable_label(self.ui_language == language.code, &language.name).clicked();
+                    });
+                    if clicked {
+                        picked = Some(language.code.clone());
+                    }
+                }
+            });
         });
         if let Some(language) = picked {
             self.set_ui_language(language);
@@ -15956,6 +16028,7 @@ impl NoteCraftApp {
                 });
                 if add {
                     self.dialog = Some(Dialog::Add {
+                        first: true,
                         parent: group,
                         parent_kind: NodeKind::SectionGroup,
                         title: String::new(),
@@ -16310,6 +16383,11 @@ impl NoteCraftApp {
         let mut space_over = false;
         {
             let Some(ed) = self.editor.as_mut() else { return };
+            let scripts = crate::fonts::missing_scripts(ui.ctx(), &ed.title_buf, &ed.blocks);
+            if !scripts.is_empty() {
+                let message = crate::i18n::format_message_id("ui.missing_script_glyphs", &[("scripts", &scripts.join(", "))]);
+                ui.colored_label(tokens.warn, message);
+            }
             let missing_fonts = crate::fonts::ensure_page_fonts(ui.ctx(), &crate::fonts::page_families(&ed.blocks));
             if !missing_fonts.is_empty() {
                 let message = crate::i18n::format_message_id("ui.fonts_unavailable", &[("fonts", &missing_fonts.join(", "))]);
@@ -16481,6 +16559,12 @@ impl NoteCraftApp {
                                     .filter(|bar| bar.min.x > ink_area.min.x)
                                     .map_or(ink_area, |bar| ink_area.with_max_x(ink_area.max.x.min(bar.min.x)));
                                 let mut ink_ui = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(ink_area));
+                                // Search outlines on the ink layer sit on the actual paper.
+                                if let Some(paper) = page_colour {
+                                    let colour = ink_ui.visuals().selection.stroke.color;
+                                    ink_ui.visuals_mut().selection.stroke.color =
+                                        crate::theme::readable_on(colour, paper, 3.0, crate::theme::luminance(paper) < 0.18);
+                                }
                                 crate::inkpad::set_ruler(ink_ui.ctx(), self.ruler);
                                 if crate::inkpad::take_replay_closed(ink_ui.ctx()) {
                                     self.replaying = false;
@@ -17305,43 +17389,61 @@ impl NoteCraftApp {
                 self.give_modal_paste(ctx);
                 keep = self.translate_dialog(ctx, dialog);
             }
-            Dialog::ClearTelemetry { path } => {
+            Dialog::ClearTelemetry { path, error } => {
                 let mut clear = false;
-                let mut cancel = false;
+                let mut cancel = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+                let backdrop = modal_backdrop(ctx, "clear-telemetry-backdrop");
                 egui::Window::new(crate::tl_id!("ui.clear_telemetry"))
                     .title_bar(false)
                     .collapsible(false)
                     .resizable(false)
+                    .order(egui::Order::Foreground)
                     .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
                     .frame(modal_frame(&self.tokens))
                     .show(ctx, |ui| {
-                        ui.set_min_width(440.0);
+                        stay_above(ui, backdrop);
+                        ui.set_width((ctx.content_rect().width() - 40.0).clamp(80.0, 440.0));
                         modal_title(ui, &self.tokens, crate::tl_id!("ui.clear_telemetry"));
-                        ui.label(crate::tl_id!("ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d"));
+                        ui.label(crate::tl_id!("ui.clear_telemetry_scope"));
+                        ui.label(crate::i18n::format_message_id("ui.folder_folder", &[("folder", &self.shown(path))]));
                         ui.add_space(5.0);
                         ui.colored_label(self.tokens.warn, crate::tl_id!("ui.this_cannot_be_undone"));
+                        if let Some(message) = error.as_deref() {
+                            ui.colored_label(self.tokens.warn, message);
+                            ui.label(crate::tl_id!("ui.check_folder_access"));
+                        }
                         ui.add_space(14.0);
-                        ui.horizontal(|ui| {
-                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false).clicked() {
-                                cancel = true;
-                            }
-                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.clear_telemetry"), true).clicked() {
-                                clear = true;
-                            }
+                        ui.horizontal_wrapped(|ui| {
+                            let no = modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false);
+                            let yes = modal_button_destructive(ui, &self.tokens, crate::tl_id!("ui.clear_telemetry"));
+                            hold_modal_focus(&no, &[&no, &yes]);
+                            cancel |= no.clicked();
+                            clear = yes.clicked();
                         });
                     });
-                if clear {
-                    let _ = std::fs::remove_dir_all(path);
+                if cancel {
                     keep = false;
-                } else if cancel {
-                    keep = false;
+                } else if clear {
+                    match std::fs::remove_dir_all(&*path) {
+                        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                            let message = crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &e.to_string())]);
+                            self.status.clone_from(&message);
+                            self.status_is_error = true;
+                            *error = Some(message);
+                        }
+                        _ => {
+                            self.say(crate::tl_id!("ui.permanently_deleted"));
+                            keep = false;
+                        }
+                    }
                 }
             }
-            Dialog::FirstUseWizard { step, level, format, add_demo, error } => {
+            Dialog::FirstUseWizard { step, level, format, add_demo, existing, welcome, error } => {
                 let mut back = false;
                 let mut next = false;
                 let mut finish = false;
                 let mut close = false;
+                let previous_step = *step;
                 let last_step: u8 = 4;
                 let escape = ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
                 let backdrop = modal_backdrop(ctx, "first-use-wizard-modal-backdrop");
@@ -17414,16 +17516,36 @@ impl NoteCraftApp {
                                         }
                                     }
                                     3 => {
-                                        ui.label(crate::tl_id!("ui.welcome_notebook_prompt_body"));
+                                        if *existing {
+                                            ui.label(crate::tl_id!("ui.welcome_notebook_prompt_body"));
+                                        }
                                         ui.label(crate::i18n::format_message_id("ui.welcome_notebook_prompt_format", &[("format", format.label())]));
                                         ui.add_space(6.0);
-                                        ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
-                                        ui.add_space(8.0);
+                                        if *existing {
+                                            ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
+                                            ui.add_space(8.0);
+                                        }
                                         ui.radio_value(&mut *add_demo, true, crate::tl_id!("ui.welcome_notebook_add_yes"));
                                         ui.radio_value(&mut *add_demo, false, crate::tl_id!("ui.welcome_notebook_add_no"));
                                     }
                                     _ => {
-                                        ui.label(crate::tl_id!("ui.welcome_wizard_done_body"));
+                                        ui.label(backstage::diagnostics_level_name(level));
+                                        ui.label(crate::i18n::format_message_id("ui.welcome_notebook_prompt_format", &[("format", format.label())]));
+                                        ui.label(crate::tl_id!("ui.the_welcome_notebook"));
+                                        ui.strong(if *add_demo {
+                                            if *existing {
+                                                crate::tl_id!("ui.welcome_notebook_update")
+                                            } else {
+                                                crate::tl_id!("ui.welcome_notebook_add_yes")
+                                            }
+                                        } else if *existing {
+                                            crate::tl_id!("ui.welcome_notebook_keep_mine")
+                                        } else {
+                                            crate::tl_id!("ui.welcome_notebook_add_no")
+                                        });
+                                        if *existing && matches!(welcome, WelcomeTask::Install { .. }) {
+                                            ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
+                                        }
                                     }
                                 }
                                 if let Some(message) = error {
@@ -17455,14 +17577,45 @@ impl NoteCraftApp {
                     *step = step.saturating_sub(1);
                 }
                 if next {
-                    *step = (*step + 1).min(last_step);
+                    *error = None;
+                    if *step == 3 {
+                        // An empty value cannot match a SHA-256 digest. For a fresh install
+                        // the setup must refuse any copy that arrives before the swap.
+                        *welcome = if !*add_demo {
+                            WelcomeTask::None
+                        } else if *existing {
+                            match Self::welcome_notebook_manifest(&self.session.root().join(WELCOME_NOTEBOOK_DIR)) {
+                                Ok(digest) => WelcomeTask::Install { expected: digest },
+                                Err(e) => {
+                                    *error = Some(e);
+                                    WelcomeTask::None
+                                }
+                            }
+                        } else {
+                            WelcomeTask::Install { expected: String::new() }
+                        };
+                    }
+                    if error.is_none() {
+                        *step = (*step + 1).min(last_step);
+                    }
                 }
                 if escape && !finish && *step > 0 {
                     *step -= 1;
                 }
+                if *step == 3 && previous_step != 3 {
+                    // A synced copy may arrive during setup. Review the destination again
+                    // on entering this step, including Back or Escape after a failed Finish.
+                    let present = self.session.root().join(WELCOME_NOTEBOOK_DIR).try_exists().unwrap_or(true);
+                    if present && (!*existing || error.is_some()) {
+                        *add_demo = false;
+                    }
+                    *existing = present;
+                    *welcome = WelcomeTask::None;
+                    *error = None;
+                }
                 if finish {
                     let level = level.clone();
-                    match self.finish_first_use_wizard(&level, *format, *add_demo) {
+                    match self.finish_first_use_wizard(&level, *format, welcome) {
                         Ok(()) => keep = false,
                         Err(message) => *error = Some(message),
                     }
@@ -17987,17 +18140,15 @@ impl NoteCraftApp {
                         p.insert("folder".into(), path_str(folder));
                     }
                     if let Some(Output::Path(dir)) = self.run("notebook.create", &p) {
-                        if folder.is_some() {
-                            self.remember_recent_notebook(&dir);
-                            self.open_notebook_from_path(&dir);
+                        self.open_notebook_from_path(&dir);
+                        if !self.status_is_error {
+                            self.say(crate::tl_id!("ui.notebook_created"));
                         }
-                        self.open.insert(dir);
-                        self.say(crate::tl_id!("ui.notebook_created"));
                     }
                     keep = false;
                 }
             }
-            Dialog::Add { parent, parent_kind, title, kind, format } => {
+            Dialog::Add { first, parent, parent_kind, title, kind, format } => {
                 let mut go = false;
                 let heading = if *parent_kind == NodeKind::Page {
                     crate::tl_id!("ui.add_a_sub_page").to_string()
@@ -18030,9 +18181,14 @@ impl NoteCraftApp {
                         }
                         ui.label(crate::tl_id!("ui.title_2"));
                         let r = ui.text_edit_singleline(title);
-                        // Read Enter before asking for focus again: a new focus request hides the lost focus.
                         let enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-                        r.request_focus();
+                        if *first {
+                            r.request_focus();
+                            *first = false;
+                        }
+                        if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+                            keep = false;
+                        }
                         ui.label(if *kind == NodeKind::Page {
                             crate::tl_id!("ui.format_for_this_page")
                         } else {
@@ -18795,29 +18951,24 @@ impl NoteCraftApp {
                     .show(ctx, |ui| {
                         stay_above(ui, backdrop);
                         modal_title(ui, &self.tokens, crate::tl_id!("ui.delete_file"));
-                        ui.set_min_width(420.0);
+                        ui.set_width((ctx.content_rect().width() - 40.0).clamp(80.0, 420.0));
                         ui.label(crate::i18n::format_message_id("ui.delete_assets_name_from_this_page_s_folder", &[("name", name)]));
                         ui.add_space(6.0);
                         ui.colored_label(self.tokens.warn, crate::tl_id!("ui.the_file_is_removed_from_disk_undo_does_not_bring_a_file_back"));
                         ui.add_space(12.0);
-                        ui.horizontal(|ui| {
-                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false).clicked() {
-                                keep = false;
-                            }
-                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.delete"), true).clicked() {
-                                go = true;
-                            }
+                        ui.horizontal_wrapped(|ui| {
+                            let no = modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false);
+                            let yes = modal_button_destructive(ui, &self.tokens, crate::tl_id!("ui.delete"));
+                            hold_modal_focus(&no, &[&no, &yes]);
+                            cancel = no.clicked();
+                            go = yes.clicked();
                         });
                     });
-                if ctx.input(|input| input.key_pressed(Key::Escape)) {
-                    cancel = true;
-                } else if ctx.input(|input| input.key_pressed(Key::Enter)) {
-                    go = true;
-                }
+                cancel |= ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
                 if cancel {
                     keep = false;
                 }
-                if go {
+                if go && !cancel {
                     let page = page.clone();
                     if self.run("page.detach", &params(&[("path", &path_str(&page)), ("name", name)])).is_some() {
                         if let Some(ed) = self.editor.as_mut() {
@@ -19650,7 +19801,13 @@ impl NoteCraftApp {
                             let shown = if twin { format!("{title} ({})", self.shown(path)) } else { title.clone() };
                             let row = ui.add_sized([ui.available_width(), 26.0], egui::Button::selectable(on, shown));
                             if on {
+                                // The open notebook keeps a marker as keyboard focus moves.
+                                let mark = row.rect.shrink(4.0);
+                                ui.painter().vline(mark.left(), mark.y_range(), egui::Stroke::new(3.0, self.tokens.text));
                                 current = Some(rows.len());
+                            }
+                            if row.has_focus() {
+                                ui.painter().rect_stroke(row.rect, 3.0, egui::Stroke::new(1.5, self.tokens.text), egui::StrokeKind::Inside);
                             }
                             if row.clicked() {
                                 chosen = Some(path.clone());
@@ -20724,6 +20881,15 @@ impl NoteCraftApp {
         self.tags_panel(ui);
         self.templates_panel(ui);
         self.pinned_search_panel(ui);
+        // Only one 300-point review pane fits alongside a useful writing column here.
+        // Keep a linked session alive when its pane is folded away.
+        if self.accessibility_open && self.linked_notes.open && ui.available_width() < 920.0 {
+            if self.linked_notes_last {
+                self.accessibility_open = false;
+            } else {
+                self.linked_notes.open = false;
+            }
+        }
         self.accessibility_panel(ui);
         self.linked_notes_panel(ui);
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -21537,7 +21703,7 @@ mod alert_tests {
         let session = Session::new(&t.path().join("fresh-notebooks"), fresh.clone()).expect("fresh session");
         let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|root, _format, _expected| Ok(Some(root.join("welcome-to-notecraft"))));
         assert!(matches!(app.dialog, Some(Dialog::FirstUseWizard { step: 0, .. })), "a fresh install starts at the welcome page");
-        assert!(app.finish_first_use_wizard("none", PageFormat::Html, false).is_ok());
+        assert!(app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::None).is_ok());
         assert_eq!(fresh.get("privacy_welcome_seen").as_deref(), Some("true"));
 
         let again = Session::new(&t.path().join("fresh-notebooks"), fresh).expect("reopened session");
@@ -21562,7 +21728,10 @@ mod alert_tests {
         let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
         let session = Session::new(&t.path().join("notebooks"), settings.clone()).expect("session");
         let mut app = NoteCraftApp::new(session);
-        assert!(app.finish_first_use_wizard("none", PageFormat::Cmgfm, true).is_err(), "missing bundled content is reported");
+        assert!(
+            app.finish_first_use_wizard("none", PageFormat::Cmgfm, &mut WelcomeTask::Install { expected: String::new() }).is_err(),
+            "missing bundled content is reported"
+        );
         assert_eq!(settings.get("privacy_welcome_seen"), None, "a failed Finish must not acknowledge incomplete setup");
         let restarted = Session::new(&t.path().join("notebooks"), settings).expect("restart");
         assert!(matches!(NoteCraftApp::new(restarted).dialog, Some(Dialog::FirstUseWizard { .. })), "setup remains available on restart");
@@ -21576,7 +21745,7 @@ mod alert_tests {
         let session = Session::new(&t.path().join("notebooks"), settings.clone()).expect("session");
         let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|_, _, _| Err("copy failed".to_string()));
 
-        assert!(app.finish_first_use_wizard("none", PageFormat::Cmgfm, true).is_err());
+        assert!(app.finish_first_use_wizard("none", PageFormat::Cmgfm, &mut WelcomeTask::Install { expected: String::new() }).is_err());
 
         assert_eq!(settings.get("welcome_notebook_choice_version"), None, "a failed generation leaves the choice unanswered");
     }
@@ -21597,7 +21766,7 @@ mod alert_tests {
         });
 
         // Opening the fake folder's page can fail; the full install and open path is covered by the UI test.
-        let _ = app.finish_first_use_wizard("none", PageFormat::Cmgfm, true);
+        let _ = app.finish_first_use_wizard("none", PageFormat::Cmgfm, &mut WelcomeTask::Install { expected: String::new() });
 
         assert_eq!(installed_format.borrow().as_str(), "cmgfm", "the chosen format reaches the install");
     }
@@ -21633,7 +21802,7 @@ mod alert_tests {
             Ok(Some(installed))
         });
         // Opening the fake folder's page can fail; the install and its record happen first.
-        let _ = app.finish_first_use_wizard("none", PageFormat::Html, true);
+        let _ = app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Install { expected: String::new() });
         assert_eq!(settings.get("welcome_notebook_version").as_deref(), Some(crate::backstage::VERSION), "the installed version is recorded");
         let installed = t.path().join("notebooks/welcome-to-notecraft");
         assert_eq!(
@@ -24614,6 +24783,34 @@ mod page_open_tests {
 
     fn shown(h: &H) -> Option<PathBuf> {
         h.state().editor.as_ref().map(|e| e.dir.clone())
+    }
+
+    #[test]
+    fn clearing_telemetry_reports_a_failed_removal_and_keeps_external_exports() {
+        use egui_kittest::kittest::Queryable as _;
+        let (t, _, mut h) = window("telemetry-clear-failure");
+        let path = t.path().join("telemetry");
+        let export = t.path().join("outside.zip");
+        std::fs::write(&export, "outside").expect("external file");
+        std::fs::write(&path, "not a directory").expect("blocked path");
+        h.state_mut().dialog = Some(Dialog::ClearTelemetry { path: path.clone(), error: None });
+        for _ in 0..5 {
+            h.step();
+        }
+        h.query_all_by_label("Clear telemetry").last().expect("clear").click();
+        for _ in 0..5 {
+            h.step();
+        }
+        assert!(h.state().status_is_error && path.exists());
+        assert!(h.query_all_by_label("Clear telemetry").count() >= 1, "the dialog offers a retry");
+        std::fs::remove_file(&path).expect("resolve the failure");
+        std::fs::create_dir(&path).expect("sessions");
+        std::fs::write(path.join("session"), "test session").expect("session");
+        h.query_all_by_label("Clear telemetry").last().expect("retry").click();
+        for _ in 0..5 {
+            h.step();
+        }
+        assert!(!path.exists() && export.exists() && !h.state().status_is_error);
     }
 
     /// Writes into a named pipe once a reader has it open, without waiting for one.

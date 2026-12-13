@@ -38,6 +38,7 @@ impl NoteCraftApp {
     /// Review > Linked Notes: shows or hides the pane.
     pub fn toggle_linked_notes(&mut self) {
         self.linked_notes.open = !self.linked_notes.open;
+        self.linked_notes_last = true;
     }
 
     /// Whether a Linked Notes session is running.

@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Wählen Sie, was NoteCraft lokal aufzeichnet. Es wird nichts automatisch hochgeladen.
 @id	ui.chosen_for_this_page	für diese Seite gewählt
 @id	ui.circle	Kreis
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Alle lokalen Telemetrie-Sitzungen und exportierten Telemetrie-ZIP-Dateien löschen?
+@id	ui.missing_script_glyphs	Einige Zeichen werden eventuell nicht angezeigt. Prüfen Sie die Schriftunterstützung für {scripts}.
+@id	ui.clear_telemetry_scope	Nur Dateien in diesem Ordner werden gelöscht. Anderswo gespeicherte ZIP-Dateien bleiben erhalten.
+@id	ui.check_folder_access	Prüfen Sie den Zugriff auf diesen Ordner und versuchen Sie es erneut.
 @id	ui.clear_formatting	Formatierung löschen
 @id	ui.clear_formatting_2	Formatierung löschen
 @id	ui.clear_telemetry	Telemetrie löschen

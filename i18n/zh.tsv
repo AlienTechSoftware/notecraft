@@ -111,7 +111,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	选择 NoteCraft 在本地记录的内容。不会自动上传任何数据。
 @id	ui.chosen_for_this_page	为此页面选择
 @id	ui.circle	圆形
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	清除所有本地遥测会话和导出的遥测 ZIP 文件？
+@id	ui.missing_script_glyphs	部分字符可能无法显示。请检查字体是否支持 {scripts}。
+@id	ui.clear_telemetry_scope	只会删除此文件夹中的文件。保存在其他位置的 ZIP 文件将保留。
+@id	ui.check_folder_access	请检查此文件夹的访问权限，然后重试。
 @id	ui.clear_formatting	清除格式
 @id	ui.clear_formatting_2	清除格式
 @id	ui.clear_telemetry	清除遥测数据

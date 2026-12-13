@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	NoteCraft가 로컬로 기록할 내용을 선택하세요. 자동으로 업로드되는 데이터는 없습니다.
 @id	ui.chosen_for_this_page	이 페이지에 선택됨
 @id	ui.circle	원
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	모든 로컬 원격 측정 세션과 내보낸 원격 측정 ZIP 파일을 지우시겠습니까?
+@id	ui.missing_script_glyphs	일부 문자가 표시되지 않을 수 있습니다. {scripts} 글꼴 지원을 확인하세요.
+@id	ui.clear_telemetry_scope	이 폴더의 파일만 삭제됩니다. 다른 위치에 저장된 ZIP 파일은 유지됩니다.
+@id	ui.check_folder_access	이 폴더에 대한 액세스를 확인하고 다시 시도하세요.
 @id	ui.clear_formatting	서식 지우기
 @id	ui.clear_formatting_2	서식 지우기
 @id	ui.clear_telemetry	원격 측정 데이터 지우기

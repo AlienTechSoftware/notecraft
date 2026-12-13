@@ -186,14 +186,15 @@ pub fn class_colour(class: Class, t: &Tokens) -> Color32 {
     // Four hues that differ from each other in every theme: the accent for what structures a file
     // (tags, keywords, headings), teal for names (attributes, keys, code), green for strings and
     // amber for numbers and emphasis; the rest is the quiet colour.
-    match class {
+    let colour = match class {
         Class::Tag | Class::Keyword | Class::Heading => t.accent,
         Class::Attr | Class::Code => t.section,
         Class::Str => t.ok,
         Class::Number | Class::Emphasis => t.group,
         Class::Link => t.link,
         Class::Comment | Class::Punct | Class::Meta => t.muted,
-    }
+    };
+    readable_on(colour, t.editor)
 }
 
 /// The colour `class` is drawn in inside a page's code block (#898). It starts from the code
@@ -1512,7 +1513,7 @@ mod tests {
             let t = theme.tokens();
             for c in classes {
                 let got = contrast(class_colour(c, &t), t.editor);
-                assert!(got >= 3.0, "{}: {c:?} on the editor is {got:.2}", theme.label());
+                assert!(got >= 4.5, "{}: {c:?} on the editor is {got:.2}", theme.label());
             }
             let (all, here) = match_colours(&t);
             for (name, bg) in [("a match", all), ("the current match", here)] {

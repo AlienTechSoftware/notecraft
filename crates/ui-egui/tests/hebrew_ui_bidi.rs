@@ -273,24 +273,29 @@ fn assert_reading_order(frame: &egui::FullOutput, label: &str, first: char, last
 
 #[test]
 fn narrow_hebrew_search_hint_does_not_enlarge_the_field() {
+    use egui_kittest::kittest::Queryable as _;
     use serde_json::json;
     let mut smallest = f32::INFINITY;
-    for width in [480.0, 600.0, 800.0] {
+    // Search now wraps before it can collide with Quick Access. Cover both
+    // sides of that transition, including a narrow field on a shared row.
+    for width in [320.0, 480.0, 505.0, 506.0, 510.0, 520.0, 530.0, 540.0, 550.0, 560.0, 599.0, 600.0, 640.0, 650.0, 800.0] {
         let (_dir, mut h, _) = controlled_app("narrow-search-bidi", vec2(width, 760.0));
         let field = |h: &egui_kittest::Harness<'_, NoteCraftApp>| {
             h.ctx.read_response(egui::Id::unique(("page-search", egui::ViewportId::ROOT))).expect("search field").rect
         };
         let empty = field(&h);
+        let arrow = h.get_by_label(&notecraft_ui_egui::i18n::format_message_id("ui.customize_quick_access_toolbar", &[])).rect();
+        assert!(!arrow.intersects(empty) && empty.width() >= 90.0 && empty.right() <= width, "width {width}: {arrow:?} {empty:?}");
         click_control(&mut h, empty);
         control(&mut h, "ui.text", json!({"text":"x"}));
         let typed = field(&h);
         smallest = smallest.min(typed.width());
         assert!(
-            (empty.width() - typed.width()).abs() <= 0.5 && (empty.min.x - typed.min.x).abs() <= 0.5,
+            (empty.width() - typed.width()).abs() <= 0.5 && empty.min.distance(typed.min) <= 0.5,
             "width {width}: empty {empty:?}, typed {typed:?}"
         );
     }
-    assert!(smallest <= 60.5, "exercise the 60-point reservation, got {smallest}");
+    assert!(smallest <= 120.0, "exercise a narrow inline hint, got {smallest}");
 }
 
 #[test]

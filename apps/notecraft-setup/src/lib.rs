@@ -1,4 +1,4 @@
-use notecraft_store::{TreeSnapshot, file_hash, snapshot_tree, tree_manifest};
+use notecraft_store::tree_manifest;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -61,27 +61,7 @@ fn install_guarded(payload: &Path, notebooks_root: &Path, format: &str, expected
         }
     }
     if had_previous && let Err(error) = rename_with_retry(&destination, &backup) {
-        // On Windows a folder cannot be moved while a file under it is open, by NoteCraft
-        // itself, a virus scanner, a search indexer or a sync client: "Access is denied"
-        // (issue #486). The files themselves can still be written, so the edition is put in
-        // place file by file instead.
-        if error.kind() != io::ErrorKind::PermissionDenied {
-            remove_tree_if_present(&staging);
-            return Err(error);
-        }
-        let snapshot = match expected_manifest {
-            Some(_) => match snapshot_tree(&destination) {
-                Ok(snapshot) => Some(snapshot),
-                Err(_) => {
-                    remove_tree_if_present(&staging);
-                    return Ok(None);
-                }
-            },
-            None => None,
-        };
-        let replaced = replace_in_place(&staging, &destination, snapshot.as_ref())?;
-        remove_tree_if_present(&staging);
-        return Ok(replaced.then_some(destination));
+        return finish_when_displace_fails(&staging, &destination, expected_manifest.is_some(), error);
     }
     if let Err(error) = rename_with_retry(&staging, &destination) {
         if had_previous {
@@ -142,50 +122,43 @@ fn rename_with_retry(from: &Path, to: &Path) -> io::Result<()> {
     }
 }
 
-/// Makes `destination` hold exactly what `staging` holds, without moving `destination` itself:
-/// every staged file is written over its counterpart, and what the new edition no longer has is
-/// removed. A file that cannot be removed is left; a file that cannot be written fails the install.
-///
-/// With a snapshot, the destination is checked before each file is written over, before a
-/// directory or file is removed to make way for the other kind, and before the new edition's
-/// leftovers are removed: a note that landed while the new edition was staged stops the
-/// replacement at once instead of being overwritten or removed. The tree is then left partly
-/// replaced, so the caller can ask the person instead of silently finishing. Returns false
-/// in that case.
-fn replace_in_place(staging: &Path, destination: &Path, snapshot: Option<&TreeSnapshot>) -> io::Result<bool> {
-    replace_dir(staging, destination, Path::new(""), snapshot)
+/// The legacy Windows fallback can write through open handles, but it cannot
+/// replace a reviewed tree as a unit. Leave guarded installs untouched on failure.
+fn finish_when_displace_fails(staging: &Path, destination: &Path, guarded: bool, error: io::Error) -> io::Result<Option<PathBuf>> {
+    let result = if error.kind() != io::ErrorKind::PermissionDenied {
+        Err(error)
+    } else if guarded {
+        Err(io::Error::new(
+            error.kind(),
+            format!("could not move the Welcome notebook; close files using it and try again. No files were replaced: {error}"),
+        ))
+    } else {
+        replace_in_place(staging, destination).map(|()| Some(destination.to_owned()))
+    };
+    remove_tree_if_present(staging);
+    result
 }
 
-fn replace_dir(staging: &Path, destination: &Path, relative: &Path, snapshot: Option<&TreeSnapshot>) -> io::Result<bool> {
+/// Makes `destination` hold what `staging` holds without moving the directory.
+/// Used only by unguarded installs when Windows refuses to move an open tree.
+fn replace_in_place(staging: &Path, destination: &Path) -> io::Result<()> {
     let mut wanted = std::collections::HashSet::new();
     for entry in std::fs::read_dir(staging)? {
         let entry = entry?;
         let name = entry.file_name();
         let target = destination.join(&name);
-        let entry_relative = relative.join(&name);
         wanted.insert(name);
         if entry.file_type()?.is_dir() {
             if target.is_file() {
-                if snapshot.is_some_and(|guard| !target_still_matches(guard, &target, &entry_relative)) {
-                    return Ok(false);
-                }
                 std::fs::remove_file(&target)?;
             }
             if !target.is_dir() {
                 std::fs::create_dir(&target)?;
             }
-            if !replace_dir(&entry.path(), &target, &entry_relative, snapshot)? {
-                return Ok(false);
-            }
+            replace_in_place(&entry.path(), &target)?;
         } else {
             if target.is_dir() {
-                if snapshot.is_some_and(|guard| !subtree_still_matches(guard, &target, &entry_relative)) {
-                    return Ok(false);
-                }
                 std::fs::remove_dir_all(&target)?;
-            }
-            if target.exists() && snapshot.is_some_and(|guard| !target_still_matches(guard, &target, &entry_relative)) {
-                return Ok(false);
             }
             make_writable(&target);
             write_over(&entry.path(), &target)?;
@@ -196,64 +169,10 @@ fn replace_dir(staging: &Path, destination: &Path, relative: &Path, snapshot: Op
         if wanted.contains(&entry.file_name()) {
             continue;
         }
-        let entry_relative = relative.join(entry.file_name());
-        if let Some(snapshot) = snapshot {
-            if !snapshot.contains(&entry_relative) {
-                continue;
-            }
-            let path = entry.path();
-            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                if !subtree_still_matches(snapshot, &path, &entry_relative) {
-                    return Ok(false);
-                }
-            } else if entry.file_type().is_ok_and(|kind| kind.is_file()) && !target_still_matches(snapshot, &path, &entry_relative) {
-                return Ok(false);
-            }
-        }
         let path = entry.path();
         let _ = if entry.file_type().is_ok_and(|kind| kind.is_dir()) { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) };
     }
-    Ok(true)
-}
-
-/// Whether the file at `target` still holds what the snapshot recorded for
-/// `relative`: it must be there, be a regular file, and hash the same.
-/// Anything else, a new file, a changed file, a file that cannot be read,
-/// counts as changed, never as untouched.
-fn target_still_matches(snapshot: &TreeSnapshot, target: &Path, relative: &Path) -> bool {
-    let Some(expected) = snapshot.file_hash(relative) else {
-        return false;
-    };
-    file_hash(target).is_ok_and(|current| current == expected)
-}
-
-/// Whether everything under `dir` still holds what the snapshot recorded for
-/// `relative`: every file hashes the same and nothing was added. A directory
-/// that cannot be listed counts as changed.
-fn subtree_still_matches(snapshot: &TreeSnapshot, dir: &Path, relative: &Path) -> bool {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return false;
-    };
-    for entry in entries {
-        let Ok(entry) = entry else {
-            return false;
-        };
-        let entry_relative = relative.join(entry.file_name());
-        if !snapshot.contains(&entry_relative) {
-            return false;
-        }
-        let Ok(kind) = entry.file_type() else {
-            return false;
-        };
-        if kind.is_dir() {
-            if !subtree_still_matches(snapshot, &entry.path(), &entry_relative) {
-                return false;
-            }
-        } else if kind.is_file() && !target_still_matches(snapshot, &entry.path(), &entry_relative) {
-            return false;
-        }
-    }
-    true
+    Ok(())
 }
 
 /// Writes `source` over `target` through the file's own contents, never by deleting or replacing
@@ -475,7 +394,7 @@ mod tests {
         copy_tree(&source.join("html"), &staging).expect("stage the new edition");
         fs::write(staging.join("00-start/welcome/index.html"), "new welcome").expect("the new welcome page");
 
-        assert!(replace_in_place(&staging, &destination, None).expect("replace in place"), "an unguarded replacement replaces the tree");
+        replace_in_place(&staging, &destination).expect("an unguarded replacement replaces the tree");
 
         assert_eq!(fs::read(destination.join("00-start/welcome/index.html")).expect("welcome page"), b"new welcome");
         assert!(destination.join("_node.toml").is_file());
@@ -497,7 +416,7 @@ mod tests {
         copy_tree(&source.join("html"), &staging).expect("stage the new edition");
         fs::write(staging.join("00-start/welcome/index.html"), "new welcome").expect("the new welcome page");
 
-        assert!(replace_in_place(&staging, &destination, None).expect("replace in place"), "an unguarded replacement replaces the tree");
+        replace_in_place(&staging, &destination).expect("an unguarded replacement replaces the tree");
 
         assert_eq!(fs::read(&page).expect("welcome page"), b"new welcome");
     }
@@ -628,31 +547,35 @@ mod tests {
     }
 
     #[test]
-    fn guarded_in_place_replacement_stops_when_a_file_changes() {
+    fn denied_guarded_displace_preserves_the_entire_notebook() {
         let (_temp, source, notebooks) = fixture();
         let destination = install_edition(&source, &notebooks, "html").expect("initial install");
+        fs::write(destination.join("my-note.txt"), "my notes").expect("local note");
+        let before = tree_manifest(&destination).expect("reviewed tree");
         let staging = notebooks.join("staged");
         fs::create_dir_all(&staging).expect("staging folder");
         copy_tree(&source.join("html"), &staging).expect("stage the new edition");
-        fs::write(staging.join("00-start/welcome/index.html"), "new welcome").expect("the new welcome page");
-        let snapshot = notecraft_store::snapshot_tree(&destination).expect("snapshot");
-        fs::write(destination.join("00-start/welcome/index.html"), "my notes").expect("a note that lands during staging");
+        fs::write(staging.join("00-start/welcome/index.html"), "new welcome").expect("new page");
 
-        assert!(!replace_in_place(&staging, &destination, Some(&snapshot)).expect("guarded replacement"), "a changed file stops the replacement");
-        assert_eq!(fs::read(destination.join("00-start/welcome/index.html")).expect("kept page"), b"my notes");
+        let denied = io::Error::new(io::ErrorKind::PermissionDenied, "simulated open file");
+        let err = finish_when_displace_fails(&staging, &destination, true, denied).expect_err("guarded install must be retryable");
+        assert_eq!(err.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(tree_manifest(&destination).expect("notebook is unchanged"), before);
+        assert!(!staging.exists(), "staging was cleaned up");
     }
 
     #[test]
-    fn guarded_in_place_replacement_replaces_an_unchanged_tree() {
+    fn denied_unguarded_displace_still_allows_the_legacy_update() {
         let (_temp, source, notebooks) = fixture();
         let destination = install_edition(&source, &notebooks, "html").expect("initial install");
         let staging = notebooks.join("staged");
         fs::create_dir_all(&staging).expect("staging folder");
         copy_tree(&source.join("html"), &staging).expect("stage the new edition");
-        fs::write(staging.join("00-start/welcome/index.html"), "new welcome").expect("the new welcome page");
-        let snapshot = notecraft_store::snapshot_tree(&destination).expect("snapshot");
+        fs::write(staging.join("00-start/welcome/index.html"), "new welcome").expect("new page");
 
-        assert!(replace_in_place(&staging, &destination, Some(&snapshot)).expect("guarded replacement"), "an unchanged tree is replaced");
+        let denied = io::Error::new(io::ErrorKind::PermissionDenied, "simulated open file");
+        assert_eq!(finish_when_displace_fails(&staging, &destination, false, denied).expect("legacy replacement"), Some(destination.clone()));
         assert_eq!(fs::read(destination.join("00-start/welcome/index.html")).expect("new page"), b"new welcome");
+        assert!(!staging.exists(), "staging was cleaned up");
     }
 }

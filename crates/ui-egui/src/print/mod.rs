@@ -467,7 +467,7 @@ impl Dialog {
                     });
                 };
                 if narrow {
-                    egui::ScrollArea::vertical().max_height((screen.height() - 160.0).max(120.0)).show(ui, |ui| {
+                    egui::ScrollArea::vertical().max_height((screen.height() - 208.0).max(80.0)).show(ui, |ui| {
                         ui.vertical(&mut body);
                     });
                 } else {
@@ -478,11 +478,12 @@ impl Dialog {
                     ui.label(status);
                 }
                 ui.add_space(12.0);
-                ui.horizontal(|ui| {
+                let layout = if narrow { egui::Layout::top_down(egui::Align::Min) } else { egui::Layout::left_to_right(egui::Align::Center) };
+                ui.with_layout(layout, |ui| {
                     if crate::app::modal_button(ui, t, crate::tl_id!("ui.close"), false).clicked() {
                         out.closed = true;
                     }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center).with_main_wrap(true), |ui| {
                         let ready = !self.drawing() && self.failed.is_none() && !self.sheets.is_empty();
                         #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
                         if ui

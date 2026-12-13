@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	NoteCraft'ın yerel olarak neleri kaydedeceğini seçin. Hiçbir veri otomatik olarak karşıya yüklenmez.
 @id	ui.chosen_for_this_page	bu sayfa için seçildi
 @id	ui.circle	Daire
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Tüm yerel telemetri oturumları ve dışa aktarılan telemetri ZIP dosyaları temizlensin mi?
+@id	ui.missing_script_glyphs	Bazı karakterler görünmeyebilir. {scripts} için yazı tipi desteğini kontrol edin.
+@id	ui.clear_telemetry_scope	Yalnızca bu klasördeki dosyalar silinecek. Başka yerde kayıtlı ZIP dosyaları korunacak.
+@id	ui.check_folder_access	Bu klasöre erişimi kontrol edin ve yeniden deneyin.
 @id	ui.clear_formatting	Biçimlendirmeyi temizle
 @id	ui.clear_formatting_2	Biçimlendirmeyi temizle
 @id	ui.clear_telemetry	Telemetriyi temizle

@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Escolha o que o NoteCraft registra localmente. Nada é enviado automaticamente.
 @id	ui.chosen_for_this_page	escolhido para esta página
 @id	ui.circle	Círculo
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Limpar toda a telemetria local, sessões e arquivos ZIP de telemetria exportados?
+@id	ui.missing_script_glyphs	Alguns caracteres podem não aparecer. Verifique o suporte das fontes para {scripts}.
+@id	ui.clear_telemetry_scope	Somente os arquivos desta pasta serão excluídos. Os arquivos ZIP salvos em outros locais serão mantidos.
+@id	ui.check_folder_access	Verifique o acesso a esta pasta e tente novamente.
 @id	ui.clear_formatting	Limpar formatação
 @id	ui.clear_formatting_2	Limpar formatação
 @id	ui.clear_telemetry	Limpar telemetria

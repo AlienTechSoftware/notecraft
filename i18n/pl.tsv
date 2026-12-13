@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Wybierz, co NoteCraft rejestruje lokalnie. Nic nie jest wysyłane automatycznie.
 @id	ui.chosen_for_this_page	wybrano dla tej strony
 @id	ui.circle	Okrąg
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Wyczyścić wszystkie lokalne sesje telemetrii i wyeksportowane pliki ZIP z telemetrią?
+@id	ui.missing_script_glyphs	Niektóre znaki mogą się nie wyświetlać. Sprawdź obsługę pisma {scripts} przez czcionki.
+@id	ui.clear_telemetry_scope	Usunięte zostaną tylko pliki w tym folderze. Pliki ZIP zapisane gdzie indziej pozostaną.
+@id	ui.check_folder_access	Sprawdź dostęp do tego folderu i spróbuj ponownie.
 @id	ui.clear_formatting	Wyczyść formatowanie
 @id	ui.clear_formatting_2	Wyczyść formatowanie
 @id	ui.clear_telemetry	Wyczyść telemetrię

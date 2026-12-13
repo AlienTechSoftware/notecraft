@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	منتخب کریں کہ NoteCraft مقامی طور پر کیا ریکارڈ کرتا ہے۔ کچھ بھی خودکار طور پر اپ لوڈ نہیں ہوتا۔
 @id	ui.chosen_for_this_page	اس صفحے کے لیے منتخب کیا گیا
 @id	ui.circle	دائرہ
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	کیا تمام مقامی ٹیلی میٹری سیشنز اور ایکسپورٹ شدہ ٹیلی میٹری ZIP فائلیں صاف کی جائیں؟
+@id	ui.missing_script_glyphs	ہو سکتا ہے کچھ حروف نظر نہ آئیں۔ {scripts} کے لیے فونٹ کی معاونت دیکھیں۔
+@id	ui.clear_telemetry_scope	صرف اس فولڈر کی فائلیں حذف ہوں گی۔ دوسری جگہ محفوظ ZIP فائلیں برقرار رہیں گی۔
+@id	ui.check_folder_access	اس فولڈر تک رسائی چیک کریں اور دوبارہ کوشش کریں۔
 @id	ui.clear_formatting	فارمیٹنگ صاف کریں
 @id	ui.clear_formatting_2	فارمیٹنگ صاف کریں
 @id	ui.clear_telemetry	ٹیلی میٹری صاف کریں

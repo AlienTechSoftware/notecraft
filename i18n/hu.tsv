@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Válaszd ki, mit rögzítsen a NoteCraft helyben. Semmi sem töltődik fel automatikusan.
 @id	ui.chosen_for_this_page	ehhez az oldalhoz választva
 @id	ui.circle	Kör
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Törlöd az összes helyi telemetriai munkamenetet és az exportált telemetriai ZIP-fájlokat?
+@id	ui.missing_script_glyphs	Előfordulhat, hogy egyes karakterek nem jelennek meg. Ellenőrizze a betűkészletek támogatását ehhez: {scripts}.
+@id	ui.clear_telemetry_scope	Csak az ebben a mappában lévő fájlok törlődnek. A máshová mentett ZIP-fájlok megmaradnak.
+@id	ui.check_folder_access	Ellenőrizze a mappa elérhetőségét, és próbálja újra.
 @id	ui.clear_formatting	Formázás törlése
 @id	ui.clear_formatting_2	Formázás törlése
 @id	ui.clear_telemetry	Telemetria törlése

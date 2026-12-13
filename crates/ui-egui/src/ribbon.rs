@@ -1446,7 +1446,8 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             } else if resp.hovered() {
                 painter.rect_filled(rect.shrink2(vec2(1.0, 3.0)), 3.0, t.band_hover);
             }
-            let colour = if selected { t.accent } else { t.band_text };
+            let colour =
+                if selected { crate::theme::readable_on(t.accent, t.panel, 4.5, crate::theme::luminance(t.panel) < 0.18) } else { t.band_text };
             painter.text(rect.center() + vec2(0.0, 1.0), Align2::CENTER_CENTER, display_name, font.clone(), colour);
             // Alt held, or the KeyTips up: the tab's key letter is shown on it (issue #515).
             if let Some(letter) = crate::keytips::tab_letters_shown(ui.ctx()).then(|| tab_key(name)).flatten() {
