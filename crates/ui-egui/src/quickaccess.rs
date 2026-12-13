@@ -171,7 +171,7 @@ const BTN: f32 = 26.0;
 /// Draws the strip in the layout it is given: the buttons that are shown, then the small arrow
 /// that opens the menu. Returns the command that was pressed, if one was, and whether the menu
 /// changed the [`Config`] (so the caller can keep it).
-pub fn show(ui: &mut Ui, config: &mut Config, enabled: Enabled, t: &Tokens) -> (Option<Command>, bool) {
+pub fn show(ui: &mut Ui, config: &mut Config, enabled: Enabled, t: &Tokens, panel: &Tokens) -> (Option<Command>, bool) {
     let mut pressed = None;
     let mut changed = false;
     ui.spacing_mut().item_spacing.x = 1.0;
@@ -185,6 +185,7 @@ pub fn show(ui: &mut Ui, config: &mut Config, enabled: Enabled, t: &Tokens) -> (
     // The arrow stays even when the strip is hidden, so it can be brought back.
     let arrow = customize_button(ui, t);
     egui::Popup::menu(&arrow).show(|ui| {
+        let t = panel;
         ui.set_width(floating::MENU_W + 20.0);
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
         ui.label(egui::RichText::new(crate::tl_id!("ui.customize_quick_access_toolbar")).strong());

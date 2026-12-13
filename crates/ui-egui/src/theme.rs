@@ -168,8 +168,8 @@ impl Theme {
         v.faint_bg_color = t.faint;
         v.code_bg_color = t.code_bg;
         v.hyperlink_color = t.link;
-        v.selection.bg_fill = mix(t.panel, t.accent, 0.40);
-        v.selection.stroke = egui::Stroke::new(1.0, t.accent);
+        v.selection.bg_fill = t.selection;
+        v.selection.stroke = egui::Stroke::new(1.0, t.text);
         v.widgets.hovered.weak_bg_fill = t.row_hover;
         v.widgets.hovered.bg_fill = t.row_hover;
         v.widgets.active.weak_bg_fill = t.row_selected;
@@ -416,7 +416,7 @@ pub fn picker_popup_style(tokens: Tokens) -> egui::style::StyleModifier {
         style.visuals.window_stroke = egui::Stroke::new(1.0, tokens.container_border);
         style.visuals.menu_corner_radius = egui::CornerRadius::same(8);
         style.visuals.selection.bg_fill = tokens.row_selected;
-        style.visuals.selection.stroke = egui::Stroke::new(1.0, tokens.accent);
+        style.visuals.selection.stroke = egui::Stroke::new(1.0, tokens.text);
         style.visuals.widgets.hovered.bg_fill = tokens.row_hover;
         style.visuals.widgets.hovered.weak_bg_fill = tokens.row_hover;
         style.visuals.widgets.active.bg_fill = tokens.row_selected;

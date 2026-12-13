@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Выберите, что NoteCraft записывает локально. Ничего не загружается автоматически.
 @id	ui.chosen_for_this_page	выбрано для этой страницы
 @id	ui.circle	Круг
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Очистить все локальные сессии телеметрии и экспортированные ZIP-файлы телеметрии?
+@id	ui.missing_script_glyphs	Некоторые символы могут не отображаться. Проверьте поддержку шрифтами письменности {scripts}.
+@id	ui.clear_telemetry_scope	Будут удалены только файлы в этой папке. ZIP-файлы в других местах сохранятся.
+@id	ui.check_folder_access	Проверьте доступ к этой папке и повторите попытку.
 @id	ui.clear_formatting	Очистить форматирование
 @id	ui.clear_formatting_2	Очистить форматирование
 @id	ui.clear_telemetry	Очистить телеметрию

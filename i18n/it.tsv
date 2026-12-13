@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Scegli cosa NoteCraft registra localmente. Non viene caricato nulla automaticamente.
 @id	ui.chosen_for_this_page	scelto per questa pagina
 @id	ui.circle	Cerchia
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Cancellare tutte le sessioni di telemetria locale e i file ZIP di telemetria esportati?
+@id	ui.missing_script_glyphs	Alcuni caratteri potrebbero non essere visualizzati. Verifica i caratteri tipografici per {scripts}.
+@id	ui.clear_telemetry_scope	Verranno eliminati solo i file in questa cartella. I file ZIP salvati altrove rimarranno disponibili.
+@id	ui.check_folder_access	Verifica l’accesso alla cartella e riprova.
 @id	ui.clear_formatting	Cancellare la formattazione
 @id	ui.clear_formatting_2	Cancellare la formattazione
 @id	ui.clear_telemetry	Cancellare la telemetria

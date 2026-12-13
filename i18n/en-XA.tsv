@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	$$$Choose what NoteCraft records locally. Nothing is uploaded automatically.@@@
 @id	ui.chosen_for_this_page	$$$chosen for this page@@@
 @id	ui.circle	$$$Circle@@@
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	$$$Clear all local telemetry sessions and exported telemetry ZIP files?@@@
+@id	ui.missing_script_glyphs	$$$Some characters may not display. Check font support for {scripts}.@@@
+@id	ui.clear_telemetry_scope	$$$Only files in this folder will be deleted. ZIPs saved elsewhere will remain.@@@
+@id	ui.check_folder_access	$$$Check access to this folder and try again.@@@
 @id	ui.clear_formatting	$$$Clear formatting@@@
 @id	ui.clear_formatting_2	$$$Clear formatting@@@
 @id	ui.clear_telemetry	$$$Clear telemetry@@@

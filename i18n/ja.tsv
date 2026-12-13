@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	NoteCraftがローカルで記録する内容を選択します。データは自動的にアップロードされません。
 @id	ui.chosen_for_this_page	このページ用に選択されました
 @id	ui.circle	円
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	すべてのローカルテレメトリセッションとエクスポートされたテレメトリZIPファイルをクリアしますか？
+@id	ui.missing_script_glyphs	一部の文字が表示されないことがあります。{scripts} のフォント対応を確認してください。
+@id	ui.clear_telemetry_scope	このフォルダー内のファイルのみ削除されます。他の場所に保存された ZIP ファイルは残ります。
+@id	ui.check_folder_access	このフォルダーへのアクセスを確認し、もう一度お試しください。
 @id	ui.clear_formatting	書式をクリア
 @id	ui.clear_formatting_2	書式をクリア
 @id	ui.clear_telemetry	テレメトリデータをクリア

@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	चुनें कि NoteCraft स्थानीय रूप से क्या रिकॉर्ड करता है। कुछ भी स्वचालित रूप से अपलोड नहीं किया जाता है।
 @id	ui.chosen_for_this_page	इस पृष्ठ के लिए चुना गया
 @id	ui.circle	वृत्त
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	सभी स्थानीय टेलीमेट्री सत्र और निर्यात किए गए टेलीमेट्री ZIP फ़ाइलें साफ़ करें?
+@id	ui.missing_script_glyphs	कुछ अक्षर दिखाई नहीं दे सकते हैं। {scripts} के लिए फ़ॉन्ट समर्थन जाँचें।
+@id	ui.clear_telemetry_scope	केवल इस फ़ोल्डर की फ़ाइलें हटेंगी। कहीं और सहेजी गई ZIP फ़ाइलें बनी रहेंगी।
+@id	ui.check_folder_access	इस फ़ोल्डर की पहुँच जाँचें और फिर कोशिश करें।
 @id	ui.clear_formatting	प्रारूपण साफ़ करें
 @id	ui.clear_formatting_2	प्रारूपण साफ़ करें
 @id	ui.clear_telemetry	टेलीमेट्री साफ़ करें

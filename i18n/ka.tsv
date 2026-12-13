@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	აირჩიეთ, რას ჩაიწერს NoteCraft ლოკალურად. ავტომატურად არაფერი იტვირთება.
 @id	ui.chosen_for_this_page	არჩეულია ამ გვერდისთვის
 @id	ui.circle	წრე
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	წაიშალოს ტელემეტრიის ყველა ლოკალური სესია და ტელემეტრიის ექსპორტირებული ZIP ფაილები?
+@id	ui.missing_script_glyphs	ზოგი სიმბოლო შეიძლება არ გამოჩნდეს. შეამოწმეთ შრიფტის მხარდაჭერა შემდეგისთვის: {scripts}.
+@id	ui.clear_telemetry_scope	წაიშლება მხოლოდ ამ საქაღალდის ფაილები. სხვაგან შენახული ZIP ფაილები დარჩება.
+@id	ui.check_folder_access	შეამოწმეთ ამ საქაღალდეზე წვდომა და სცადეთ ხელახლა.
 @id	ui.clear_formatting	ფორმატირების გასუფთავება
 @id	ui.clear_formatting_2	ფორმატირების გასუფთავება
 @id	ui.clear_telemetry	ტელემეტრიის გასუფთავება

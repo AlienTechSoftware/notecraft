@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	انتخاب کنید NoteCraft چه چیزی را به‌صورت محلی ثبت کند. هیچ داده‌ای به‌طور خودکار آپلود نمی‌شود.
 @id	ui.chosen_for_this_page	برای این صفحه انتخاب شده است
 @id	ui.circle	دایره
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	تمام جلسات تله‌متری محلی و فایل‌های ZIP تله‌متری صادرشده پاک شوند؟
+@id	ui.missing_script_glyphs	ممکن است برخی نویسه‌ها نمایش داده نشوند. پشتیبانی قلم از {scripts} را بررسی کنید.
+@id	ui.clear_telemetry_scope	فقط فایل‌های این پوشه حذف می‌شوند. فایل‌های ZIP ذخیره‌شده در جای دیگر باقی می‌مانند.
+@id	ui.check_folder_access	دسترسی به این پوشه را بررسی و دوباره تلاش کنید.
 @id	ui.clear_formatting	پاک کردن قالب‌بندی
 @id	ui.clear_formatting_2	پاک کردن قالب‌بندی
 @id	ui.clear_telemetry	پاک کردن تله‌متری

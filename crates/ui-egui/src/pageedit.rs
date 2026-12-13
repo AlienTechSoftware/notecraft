@@ -1466,23 +1466,7 @@ pub fn stamp_place(ctx: &egui::Context) -> Option<(usize, egui::Rect)> {
     ctx.data(|d| d.get_temp::<(usize, egui::Rect, u64)>(id)).filter(|(_, _, drawn)| pass.saturating_sub(*drawn) <= 1).map(|(i, rect, _)| (i, rect))
 }
 
-pub fn is_page_stamp(blocks: &[Block], i: usize) -> bool {
-    // The first block of a page, or the second when the page opens with its own heading.
-    let after_heading = i == 1 && matches!(blocks.first(), Some(Block::Heading { level: 1, .. }));
-    if !(i == 0 || after_heading) {
-        return false;
-    }
-    // The words themselves, not the marks round them: a page written before the stamp was
-    // plain has its date in italics, and it is still the date.
-    match blocks.get(i) {
-        Some(Block::Paragraph(spans, _)) => {
-            let words: String = spans.iter().map(|s| s.text.as_str()).collect();
-            // With its time left off, or its date, it is still the stamp (issue #541).
-            notecraft_model::time::is_long_date(&words) || notecraft_model::time::parse_stamp(&words).is_some()
-        }
-        _ => false,
-    }
-}
+pub use notecraft_formats::render::is_page_stamp;
 
 /// The text the caret writes in a block, with the stamp's old italics taken off.
 ///
@@ -5410,14 +5394,7 @@ fn lead(ui: &mut Ui, block: &Block, t: &Tokens) -> Option<bool> {
             ui.add_space(8.0 + *depth as f32 * 18.0);
             match task {
                 Some(done) => {
-                    let mut v = *done;
-                    let response = ui.checkbox(&mut v, "");
-                    let enabled = ui.is_enabled();
-                    let name = crate::tl_id!("ui.to_do_2").to_string();
-                    response.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::CheckBox, enabled, v, name.clone()));
-                    if response.changed() {
-                        ticked = Some(v);
-                    }
+                    ticked = preview::task_box(ui, block, *done, true, t);
                 }
                 None => {
                     let mark = notecraft_formats::list_style::marker(*ordered, *number, style.as_deref());

@@ -42,6 +42,300 @@ fn press_copy(h: &mut Harness<'_, NoteCraftApp>, board: &MemoryBoard, key: &str)
 const LIGHT: Theme = Theme { mode: Mode::Light, accent: Accent::Default };
 const DARK: Theme = Theme { mode: Mode::Dark, accent: Accent::Default };
 
+#[test]
+fn section_creation_respects_tab_and_escape() {
+    let (_t, app, s) = sample_app("section-keyboard");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let before = notecraft_store::tree::child_dirs(&s.notebook);
+    h.get_by_label("+ New section").click();
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "Unfinished"})).expect("type");
+    settle(&mut h);
+    let field = h.ctx.memory(|m| m.focused());
+    assert!(field.is_some());
+    h.key_press(egui::Key::Tab);
+    settle(&mut h);
+    assert_ne!(field, h.ctx.memory(|m| m.focused()));
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    assert_eq!(h.query_all_by_label("Create").count(), 0);
+    assert_eq!(notecraft_store::tree::child_dirs(&s.notebook), before);
+}
+
+#[test]
+fn selected_controls_have_readable_text_in_all_themes() {
+    for theme in Theme::all() {
+        let v = theme.visuals();
+        assert!(contrast(v.selection.stroke.color, v.selection.bg_fill) >= 4.5, "{}", theme.label());
+    }
+}
+
+#[test]
+fn a_checklist_reports_each_task_by_name() {
+    let (_t, app, s) = sample_app("task-names");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    for task in ["Create a notebook", "Decide the default format"] {
+        h.get_by_role_and_label(egui::accesskit::Role::CheckBox, task);
+    }
+}
+
+#[test]
+fn title_exit_types_into_the_body_after_the_stamp() {
+    for exit in [egui::Key::Enter, egui::Key::Escape] {
+        for html in [true, false] {
+            let (t, app, s) = sample_app("title-body");
+            let mut h = harness(app, LIGHT);
+            let page = if html { &s.html_page } else { &s.md_page };
+            h.state_mut().open_path(&page.to_string_lossy());
+            settle(&mut h);
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::N);
+            settle(&mut h);
+            ask(&mut h, "ui.text", json!({"text": "New title"})).expect("title");
+            settle(&mut h);
+            let before = h.state().body().expect("stamp").to_owned();
+            h.key_press(exit);
+            settle(&mut h);
+            for text in ["a", "b", "c"] {
+                ask(&mut h, "ui.text", json!({"text": text})).expect("words");
+                settle(&mut h);
+            }
+            let after = h.state().body().expect("body");
+            assert!(after.contains("abc") && after.contains(before.trim()), "{html} {exit:?}: {before:?} -> {after:?}");
+            let created = h.state().current_page().expect("page").to_path_buf();
+            assert_eq!(h.state().title(), Some("New title"));
+            h.state_mut().save_page_now();
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+            settle(&mut h);
+            assert!(h.state().body().is_some_and(|body| body.contains(before.trim()) && !body.contains("abc")));
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Y);
+            settle(&mut h);
+            h.state_mut().before_close();
+            drop(h);
+            let mut h = harness(NoteCraftApp::new(session(&t)), LIGHT);
+            h.state_mut().open_path(&created.to_string_lossy());
+            settle(&mut h);
+            assert_eq!(h.state().title(), Some("New title"));
+            assert!(h.state().body().is_some_and(|b| b.contains("abc") && b.contains(before.trim())));
+        }
+    }
+}
+
+#[test]
+fn compact_search_has_its_own_space() {
+    let (_t, mut app, s) = sample_app("compact-search-print");
+    app.set_frameless(true);
+    let mut h = sized_harness(app, LIGHT, egui::vec2(320.0, 640.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let arrow = h.get_by_label("Customize Quick Access Toolbar").rect();
+    let search = h.get_by_label("Search all pages").rect();
+    assert!(!arrow.intersects(search) && search.width() >= 160.0, "{arrow:?} {search:?}");
+    let language = h.get_by_label("Interface language: English").rect();
+    let undo = h.get_by_label("Undo").rect();
+    assert!(!language.intersects(undo), "{language:?} {undo:?}");
+}
+
+#[test]
+fn wizard_protects_an_existing_welcome_by_default() {
+    let t = TempDir::new("wizard-preserve");
+    let session = session(&t);
+    session.settings.set("privacy_welcome_seen", "").expect("first use");
+    let folder = session.root().join("welcome-to-notecraft");
+    std::fs::create_dir_all(&folder).expect("existing folder");
+    std::fs::write(folder.join("edit.txt"), "keep me").expect("edit");
+    let mut h = harness(NoteCraftApp::new(session), LIGHT);
+    for _ in 0..4 {
+        h.get_by_label("Next").click();
+        settle(&mut h);
+    }
+    assert!(h.query_by_label("Keep mine").is_some());
+    h.get_by_label("Finish").click();
+    settle(&mut h);
+    assert!(h.query_by_label("Finish").is_none());
+    assert_eq!(std::fs::read_to_string(folder.join("edit.txt")).expect("retained"), "keep me");
+}
+
+#[test]
+fn new_notebook_receives_the_next_section() {
+    let (_t, app, s) = sample_app("notebook-target");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("New notebook").click();
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text":"Local lectures"})).expect("name");
+    settle(&mut h);
+    h.get_by_label("Create").click();
+    settle(&mut h);
+    let made = h.state().session().tree().iter().find(|n| n.info.title == "Local lectures").expect("notebook").path.clone();
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::T);
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text":"Biology"})).expect("section");
+    settle(&mut h);
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    assert!(h.state().current_page().is_some_and(|page| page.starts_with(&made)));
+    assert!(notecraft_store::tree::child_dirs(&made).iter().any(|p| notecraft_store::tree::read_node(p).is_some_and(|n| n.title == "Biology")));
+}
+
+#[test]
+fn review_tools_share_a_constrained_window() {
+    let (_t, app, s) = sample_app("review-width");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1024.0, 640.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Review").click();
+    settle(&mut h);
+    h.get_by_label("Check Accessibility").click();
+    settle(&mut h);
+    h.state_mut().toggle_linked_notes();
+    settle(&mut h);
+    assert!(h.get_by_label("Title").rect().width() >= 240.0);
+}
+
+#[test]
+fn quick_access_rows_have_ink_on_the_popup_surface() {
+    let _pixels = support::gui::pixel_test();
+    for theme in Theme::all() {
+        let (_t, app, _) = sample_app("quick-access-contrast");
+        let mut h = harness(app, theme);
+        settle(&mut h);
+        h.get_by_label("Customize Quick Access Toolbar").click();
+        settle(&mut h);
+        let rect = h.get_by_label("Hide Quick Access Toolbar").rect().shrink(2.0);
+        let image = support::gui::render(&mut h).expect("menu");
+        let mut ink = 0;
+        for y in rect.top() as u32..rect.bottom() as u32 {
+            for x in rect.left() as u32..rect.right() as u32 {
+                let p = image.get_pixel(x, y);
+                if contrast(egui::Color32::from_rgb(p[0], p[1], p[2]), theme.tokens().panel) >= 4.5 {
+                    ink += 1;
+                }
+            }
+        }
+        assert!(ink > 25, "{}: {ink}", theme.label());
+        review(&mut h, &format!("quick-access-{}", theme.id()));
+    }
+}
+
+#[test]
+fn print_footer_keeps_all_actions_separate_at_phone_width() {
+    let (_t, mut app, s) = sample_app("print-phone");
+    app.enable_file_downloads();
+    let mut h = sized_harness(app, LIGHT, egui::vec2(320.0, 640.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::P);
+    wait_for_sheets(&mut h);
+    settle(&mut h);
+    let close = h.query_all_by_label("Close").last().expect("close").rect();
+    let pdf = h.get_by_label("Save as PDF").rect();
+    assert!(!close.intersects(pdf) && pdf.right() <= 320.0 && close.left() >= 0.0, "{close:?} {pdf:?}");
+}
+
+#[test]
+fn a_short_language_menu_scrolls_to_the_last_locale() {
+    let (_t, app, _) = sample_app("short-languages");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(844.0, 390.0));
+    settle(&mut h);
+    h.get_by_label("Interface language: English").click();
+    settle(&mut h);
+    let last = notecraft_ui_egui::i18n::available_languages().last().expect("locale").name.clone();
+    h.get_by_label("English").hover();
+    for _ in 0..4 {
+        h.input_mut().events.push(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -220.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        });
+        settle(&mut h);
+    }
+    let r = h.get_by_label(&last).rect();
+    assert!(r.top() >= 0.0 && r.bottom() <= 390.0, "{r:?}");
+}
+
+#[test]
+fn wizard_does_not_replace_a_copy_changed_after_review() {
+    let t = TempDir::new("wizard-race");
+    let s = session(&t);
+    s.settings.set("privacy_welcome_seen", "").expect("first use");
+    let payload = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook");
+    let dest = s.root().join("welcome-to-notecraft");
+    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(move |root, format, expected| {
+        match expected {
+            Some(value) => notecraft_setup::install_edition_if_unchanged(&payload, root, format, value),
+            None => notecraft_setup::install_edition(&payload, root, format).map(Some),
+        }
+        .map_err(|error| error.to_string())
+    });
+    let mut h = harness(app, LIGHT);
+    for _ in 0..4 {
+        h.get_by_label("Next").click();
+        settle(&mut h);
+    }
+    std::fs::create_dir_all(&dest).expect("newly synced");
+    std::fs::write(dest.join("edit.txt"), "keep me").expect("edit");
+    h.get_by_label("Finish").click();
+    settle(&mut h);
+    assert_eq!(std::fs::read_to_string(dest.join("edit.txt")).expect("retained"), "keep me");
+}
+
+#[test]
+fn delete_dialog_primary_text_reads_on_its_actual_fill() {
+    let _pixels = support::gui::pixel_test();
+    for theme in Theme::all() {
+        let (_t, app, s) = sample_app("primary-colour");
+        let mut h = harness(app, theme);
+        h.state_mut().open_path(&s.md_page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("Format ideas").click_secondary();
+        settle(&mut h);
+        h.get_by_label("Delete...").click();
+        settle(&mut h);
+        let r = h.query_all_by_label("Move to recycle bin").last().expect("action").rect().shrink(5.0);
+        let img = support::gui::render(&mut h).expect("confirmation");
+        let sample = |x: u32, y: u32| {
+            let p = img.get_pixel(x, y);
+            egui::Color32::from_rgb(p[0], p[1], p[2])
+        };
+        let fill = sample(r.left() as u32, r.center().y as u32);
+        let mut ink = 0;
+        for y in r.top() as u32..r.bottom() as u32 {
+            for x in r.left() as u32..r.right() as u32 {
+                if contrast(sample(x, y), fill) >= 4.5 {
+                    ink += 1;
+                }
+            }
+        }
+        assert!(ink > 8, "{}: {ink}", theme.label());
+    }
+}
+
+#[test]
+fn missing_indic_letters_get_a_warning_without_changing_the_text() {
+    let (_t, app, s) = sample_app("script-warning");
+    // Use the native missing-glyph behavior specifically to exercise the warning.
+    let mut h =
+        Harness::builder().with_size(egui::vec2(1200.0, 800.0)).allow_missing_glyphs().build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let line = "Check \u{0c95}\u{0ca8}\u{0ccd}\u{0ca8}\u{0ca1}";
+    h.state_mut().set_body(line);
+    settle(&mut h);
+    if !h.ctx.fonts_mut(|f| f.has_glyphs(&egui::FontId::proportional(14.0), line)) {
+        assert!(h.query_all_by_label_contains("Kannada").count() > 0);
+    }
+    h.state_mut().save_page_now();
+    let stored = std::fs::read_to_string(s.md_page.join("index.md")).expect("saved text");
+    assert!(stored.contains(line));
+}
+
 /// The two entry points share a review surface and never export just by opening it.
 #[test]
 fn portable_export_share_and_send_page_require_review() {
@@ -7010,6 +7304,14 @@ fn a_file_in_the_pages_folder_can_be_deleted_from_the_page() {
 
     // It asks first, and says plainly that undo will not bring a file back.
     assert!(h.query_all_by_label_contains("Undo does not bring a file back").count() >= 1, "the warning is there");
+    let file = s.md_page.join("assets/picture.png");
+    let original = std::fs::read(s.md_page.join("index.md")).expect("source");
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    assert_eq!(std::fs::read(&file).expect("Cancel keeps the file"), LOGO_PNG);
+    assert_eq!(std::fs::read(s.md_page.join("index.md")).expect("source"), original);
+    h.get_by_label("Delete file").click();
+    settle(&mut h);
     h.get_by_label("Delete").click();
     settle(&mut h);
 
@@ -24602,7 +24904,12 @@ fn the_date_and_time_below_the_title_can_be_changed_or_hidden() {
         settle(&mut h);
         h.state_mut().save_page_now();
         let first = saved().lines().next().unwrap_or_default().to_string();
-        let words = first.trim_start_matches("<p>").split('<').next().unwrap_or_default().to_string();
+        let words = if page == &s.html_page {
+            first.strip_prefix(r#"<p class="page-date">"#).and_then(|line| line.strip_suffix("</p>")).expect("HTML keeps the stamp class")
+        } else {
+            first.as_str()
+        }
+        .to_owned();
         let stamp = notecraft_model::time::parse_stamp(&words).unwrap_or_else(|| panic!("a time alone: {first}"));
         assert!(stamp.date.is_none() && stamp.time.is_some(), "{first}");
         // Neither: the line is taken off; Undo puts it back.

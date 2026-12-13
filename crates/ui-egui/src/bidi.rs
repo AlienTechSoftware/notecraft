@@ -441,6 +441,10 @@ pub(crate) fn ui_button(ui: &mut Ui, text: &str, selected: Option<bool>, enabled
         None => egui::Button::new(atom),
     };
     let response = ui.add_enabled(enabled, if rtl { button.wrap() } else { button });
+    if selected == Some(true) {
+        let line = response.rect.shrink2(egui::vec2(4.0, 1.0));
+        ui.painter().hline(line.x_range(), line.bottom(), egui::Stroke::new(1.5, ui.visuals().selection.stroke.color));
+    }
     if rtl {
         response.widget_info(|| match selected {
             Some(on) => egui::WidgetInfo::selected(egui::WidgetType::Button, response.enabled(), on, text),

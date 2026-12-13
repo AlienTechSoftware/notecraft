@@ -87,12 +87,14 @@ pub fn write(format: PageFormat, blocks: &[Block], boxes: Option<&[Container]>) 
         return render_plain(format, blocks);
     };
     let mut at = 0;
+    let stamp = (0..2).find(|&i| render::is_page_stamp(blocks, i));
     let mut out: Vec<String> = Vec::with_capacity(boxes.len());
     for c in boxes {
         let inside = blocks.get(at..at + c.blocks).unwrap_or_default();
+        let local_stamp = stamp.and_then(|i| i.checked_sub(at));
         at += c.blocks;
         out.push(match format {
-            PageFormat::Html => html_box(c, &render::blocks_to_html(inside)),
+            PageFormat::Html => html_box(c, &render::html_with_stamp(inside, local_stamp)),
             PageFormat::Cmgfm => markdown_box(c, &render::blocks_to_markdown(inside)),
         });
     }
@@ -117,7 +119,7 @@ fn plain(format: PageFormat, text: &str) -> Vec<Block> {
 
 fn render_plain(format: PageFormat, blocks: &[Block]) -> String {
     match format {
-        PageFormat::Html => render::blocks_to_html(blocks),
+        PageFormat::Html => render::html_with_stamp(blocks, (0..2).find(|&i| render::is_page_stamp(blocks, i))),
         PageFormat::Cmgfm => render::blocks_to_markdown(blocks),
     }
 }

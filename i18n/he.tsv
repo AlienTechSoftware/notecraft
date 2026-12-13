@@ -289,7 +289,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	בחר מה NoteCraft מתעד במכשיר. שום מידע אינו מועלה באופן אוטומטי.
 @id	ui.chosen_for_this_page	נבחר עבור דף זה
 @id	ui.circle	עיגול
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	לנקות את כל נתוני הטלמטריה של ההפעלות המקומיות ואת קובצי ה-ZIP של הטלמטריה שיוצאו?
+@id	ui.missing_script_glyphs	ייתכן שחלק מהתווים לא יוצגו. יש לבדוק את תמיכת הגופן ב־{scripts}.
+@id	ui.clear_telemetry_scope	רק קבצים בתיקייה זו יימחקו. קובצי ZIP שנשמרו במקום אחר יישארו.
+@id	ui.check_folder_access	יש לבדוק את הגישה לתיקייה זו ולנסות שוב.
 @id	ui.clear_formatting	ניקוי עיצוב
 @id	ui.clear_formatting_2	ניקוי עיצוב
 @id	ui.clear_telemetry	ניקוי טלמטריה

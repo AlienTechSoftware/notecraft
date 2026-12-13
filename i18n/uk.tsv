@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Виберіть, що NoteCraft збирає локально. Нічого не надсилається автоматично.
 @id	ui.chosen_for_this_page	вибрано для цієї сторінки
 @id	ui.circle	Коло
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Очистити всі локальні сеанси телеметрії та експортовані ZIP-файли телеметрії?
+@id	ui.missing_script_glyphs	Деякі символи можуть не відображатися. Перевірте підтримку шрифтами писемності {scripts}.
+@id	ui.clear_telemetry_scope	Буде видалено лише файли в цій папці. ZIP-файли, збережені в інших місцях, залишаться.
+@id	ui.check_folder_access	Перевірте доступ до цієї папки й повторіть спробу.
 @id	ui.clear_formatting	Очистити форматування
 @id	ui.clear_formatting_2	Очистити форматування
 @id	ui.clear_telemetry	Очистити телеметрію

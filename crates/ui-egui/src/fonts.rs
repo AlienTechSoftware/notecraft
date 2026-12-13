@@ -31,6 +31,27 @@ pub fn named_family(name: &str) -> egui::FontFamily {
     egui::FontFamily::Name(format!("notecraft-system-font:{name}").into())
 }
 
+/// Report missing Indic code points in the default editor font without
+/// substituting anything in the document. Unicode script names identify the
+/// affected ranges even when the font cannot display a native sample.
+pub(crate) fn missing_scripts(ctx: &egui::Context, title: &str, body: &str) -> Vec<&'static str> {
+    const SCRIPTS: [&str; 10] = ["Devanagari", "Bengali", "Gurmukhi", "Gujarati", "Oriya", "Tamil", "Telugu", "Kannada", "Malayalam", "Sinhala"];
+    if title.is_ascii() && body.is_ascii() {
+        return Vec::new();
+    }
+    let mut missing = BTreeSet::new();
+    let font = egui::FontId::proportional(14.0);
+    ctx.fonts_mut(|fonts| {
+        for c in title.chars().chain(body.chars()).filter(|c| ('\u{0900}'..='\u{0DFF}').contains(c)) {
+            let script = SCRIPTS[(c as usize - 0x0900) / 128];
+            if !missing.contains(script) && !fonts.has_glyph(&font, c) {
+                missing.insert(script);
+            }
+        }
+    });
+    missing.into_iter().collect()
+}
+
 pub fn page_families(blocks: &[notecraft_formats::Block]) -> BTreeSet<String> {
     use notecraft_formats::Block;
     let mut families = BTreeSet::new();
