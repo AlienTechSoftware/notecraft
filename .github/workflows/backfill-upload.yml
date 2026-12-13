@@ -1,6 +1,8 @@
 name: Backfill upload v0.0.34
 on:
-  workflow_dispatch:
+  push:
+    branches: [ci/backfill-v0.0.34-appstream]
+    paths: [.github/workflows/backfill-upload.yml]
 permissions:
   contents: write
   actions: read
