@@ -355,7 +355,13 @@ fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
                 fonts.families.entry(family).or_default().push(CHINESE_UI_NAME.to_owned());
             }
         }
-        fonts.font_data.insert(name.to_owned(), Arc::new(egui::FontData::from_static(bytes)));
+        let mut face = egui::FontData::from_static(bytes);
+        // Noto Sans Hebrew defaults to Thin (wght=100). Select Regular, as for Latin,
+        // without changing the bundled font bytes, fallback order or the document font pipeline.
+        if name == "noto-sans-hebrew" {
+            face.tweak.coords = egui::epaint::text::VariationCoords::new([(b"wght", 400.0)]);
+        }
+        fonts.font_data.insert(name.to_owned(), Arc::new(face));
         // Last in each list: a fallback, used only for characters the faces before it lack.
         for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
             fonts.families.entry(family).or_default().push(name.to_owned());
@@ -548,6 +554,21 @@ mod tests {
             height
         };
         assert_eq!(row_height(definitions_with(None)), row_height(egui::FontDefinitions::default()), "the line height is unchanged");
+    }
+
+    #[test]
+    fn the_hebrew_fallback_uses_regular_weight_without_changing_other_faces() {
+        let fonts = definitions_with(None);
+        let expected = egui::epaint::text::VariationCoords::new([(b"wght", 400.0)]);
+        for (name, bytes) in BUNDLED {
+            let face = fonts.font_data.get(name).expect("bundled face");
+            assert_eq!(face.bytes(), bytes, "font bytes are unchanged");
+            if name == "noto-sans-hebrew" {
+                assert_eq!(face.tweak.coords, expected, "Hebrew should not render at the variable face's Thin default");
+            } else {
+                assert_eq!(face.tweak, egui::epaint::text::FontTweak::default(), "other scripts are unchanged");
+            }
+        }
     }
 
     #[test]
