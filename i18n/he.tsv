@@ -392,7 +392,7 @@
 @id	ui.spacing_limits	כל ערך הוא מספר שלם של נקודות בין 0 ל-{max}. השאירו שדה ריק כדי לשמור על הערך הקיים בכל פסקה.
 @id	ui.spacing_goes_on_text	ריווח חל על פסקה, כותרת, פריט רשימה או ציטוט
 @id	ui.paragraph_spacing_set	ריווח הפסקאות הוגדר
-@id	ui.reading_the_onenote_files	קורא את קובצי OneNote…
+@id	ui.reading_the_onenote_files	קריאת קובצי OneNote…
 @id	ui.the_import_stopped_unexpectedly	הייבוא נעצר באופן בלתי צפוי
 @id	ui.portable_export_title	ייצוא ושיתוף של עותק נייד
 @id	ui.portable_export_explanation	בדקו את תיקיית המחברת הניידת, הכוללת את התוכן שנבחר, את הקבצים המשויכים אליו ואת הדפים המקומיים המקושרים. הכנת הייצוא לעולם אינה שולחת נתונים ואינה משנה את המקור.
@@ -549,7 +549,7 @@
 @id	ui.diagram	דיאגרמה
 @id	ui.diamond	יהלום
 @id	ui.direction_from_the_words	כיוון לפי הטקסט
-@id	ui.discovering_sections	מגלה מקטעים…
+@id	ui.discovering_sections	איתור מקטעים…
 @id	ui.do_not_warn_about_similar_attachment_issues_again_this_session	אין להציג עוד אזהרות על בעיות דומות בקבצים מצורפים בהפעלה זו
 @id	ui.do_not_warn_about_similar_missing_icons_again_this_session	אין להציג עוד אזהרות על סמלים חסרים דומים בהפעלה זו
 @id	ui.do_not_warn_again_for_this_file_type_this_session	אל תתריע שוב עבור סוג קובץ זה בהפעלה זו
@@ -653,12 +653,12 @@
 @id	ui.import_obsidian_vault	ייבוא כספת Obsidian
 @id	ui.import_obsidian_vault_ellipsis	ייבוא כספת Obsidian…
 @id	ui.choose_an_obsidian_vault_folder	בחירת תיקיית כספת של Obsidian
-@id	ui.importing_obsidian_vault	מייבא כספת Obsidian
-@id	ui.reading_the_vault	קורא את הכספת…
+@id	ui.importing_obsidian_vault	ייבוא כספת Obsidian
+@id	ui.reading_the_vault	קריאת הכספת…
 @id	ui.index_of_total_notes	{index} מתוך {total} פתקים
-@id	ui.finding_notes	מחפש פתקים…
+@id	ui.finding_notes	איתור פתקים…
 @id	ui.important	חשוב
-@id	ui.importing	מייבא…
+@id	ui.importing	מתבצע ייבוא…
 @id	ui.importing_onenote	ייבוא OneNote
 @id	ui.increase_indentation	הגדל הזחה
 @id	ui.increase_indentation_tab	הגדל הזחה (Tab)
@@ -1171,7 +1171,7 @@
 @id	ui.yaml	YAML
 @id	ui.yellow	צהוב
 @id	ui.yellow_2	צהוב
-@id	ui.you_can_continue_working_while_the_import_runs	ניתן להמשיך לעבוד בזמן שהייבוא פועל.
+@id	ui.you_can_continue_working_while_the_import_runs	אפשר להמשיך לעבוד בזמן שמתבצע הייבוא.
 @id	ui.you_can_restore_it_from_history	ניתן לשחזר אותו מההיסטוריה.
 @id	ui.zoom	תקריב
 @id	ui.zoom_in	הגדל תקריב
