@@ -69,8 +69,10 @@ One run:
   job's `permissions` block can still ask for more. Do not broaden the default for all
   workflows to fix one job.
 - No tag ruleset may block `github-actions[bot]` from creating `v*` tags.
-- Nothing is signed. When signing secrets are added (see Signing below), the nightly needs a change
-  to use them.
+- For macOS Developer ID signing, configure the protected environment described in the
+  [macOS packaging guide](../packaging/OSX/README.md#signing-and-secret-handling).
+  If Apple is still processing the DMG, [resume the same submission](../packaging/OSX/README.md#resume-a-pending-notarization)
+  by re-running the failed job in the original run.
 
 ## Versions
 

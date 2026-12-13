@@ -198,7 +198,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
           cache-on-failure: true
       - name: Install pinned coverage tool
-        env: &coverage_tool
+        env:
           COV_ARCHIVE: ${{ matrix.archive }}
           COV_BINARY: ${{ matrix.binary }}
           COV_SHA256: ${{ matrix.sha256 }}
@@ -380,6 +380,8 @@ jobs:
         run: cargo xtask language-count
       - name: Test nightly version selection
         run: bash .github/scripts/test-nightly-version.sh
+      - name: Test macOS notarization receipts and status handling
+        run: bash packaging/OSX/test-notarization.sh
       - name: Test the moderation pattern check
         run: bash .github/scripts/test-moderation-check.sh
 
