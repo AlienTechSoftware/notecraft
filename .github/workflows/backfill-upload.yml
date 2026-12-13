@@ -1,0 +1,34 @@
+name: Backfill upload v0.0.34
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: notecraft-linux-x86_64-extra
+          run-id: 49061967980
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: notecraft-linux-aarch64-extra
+          run-id: 49061967980
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: dist
+      - name: Verify files
+        run: ls -la dist
+      - name: Upload to v0.0.34 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload v0.0.34 \
+            dist/notecraft-0.0.34-linux-x86_64.flatpak \
+            dist/notecraft-0.0.34-linux-aarch64.flatpak \
+            dist/notecraft-0.0.34-linux-x86_64.pkg.tar.zst \
+            dist/notecraft-0.0.34-linux-aarch64.pkg.tar.zst \
+            --repo AlienTechSoftware/notecraft
