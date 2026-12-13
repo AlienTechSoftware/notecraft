@@ -236,15 +236,10 @@ pub fn import_vault(options: &ObsidianOptions, progress: &mut dyn FnMut(&Obsidia
         return Err(format!("no matching notes were found in {}", options.source.display()));
     }
 
-    let resolved = if options.dry_run {
-        None
-    } else {
-        Some(resolved_destination(&options.dest).map_err(|e| format!("cannot resolve the notebook destination: {e}"))?)
-    };
-    // Use the resolved path for parent traversal so checking and writing have the same
-    // semantics. Preserve the caller's spelling for ordinary paths.
-    let dest =
-        if options.dest.components().any(|part| part == Component::ParentDir) { resolved.as_deref().unwrap_or(&options.dest) } else { &options.dest };
+    let resolved = resolved_destination(&options.dest).map_err(|e| format!("cannot resolve the notebook destination: {e}"))?;
+    // Use the same parent traversal for preview and import. Preserve the caller's spelling
+    // for ordinary paths.
+    let dest = if options.dest.components().any(|part| part == Component::ParentDir) { &resolved } else { &options.dest };
     let existing = child_by_title(dest, &title, NodeKind::Notebook);
     if existing.is_some() && options.existing == Existing::Skip {
         report.skipped.push(Skipped { label: title, reason: "already in the destination".to_string(), file: None });
@@ -263,7 +258,7 @@ pub fn import_vault(options: &ObsidianOptions, progress: &mut dyn FnMut(&Obsidia
     }
 
     let source = options.source.canonicalize().map_err(|e| format!("cannot resolve the source vault: {e}"))?;
-    if resolved.as_deref().is_some_and(|path| path.starts_with(&source)) {
+    if resolved.starts_with(&source) {
         return Err("the notebook destination must be outside the source vault".to_string());
     }
     if let Some(orig) = existing.as_deref()
@@ -1309,6 +1304,28 @@ mod replacement_tests {
 
         let dest = resolved_destination(&root.path().join("link/missing/../../notebooks")).expect("resolve through link");
         assert_eq!(dest, nested.parent().unwrap().canonicalize().unwrap().join("notebooks"));
+    }
+
+    #[test]
+    fn dry_run_skips_existing_notebook_through_a_missing_parent_segment() {
+        let root = TempDir::new("obsidian-dry-run-parent");
+        let source = root.path().join("Vault");
+        fs::create_dir(&source).expect("create vault");
+        fs::write(source.join("Note.md"), "hello").expect("write note");
+        let dest = root.path().join("notebooks");
+        let notebook = import_vault(&ObsidianOptions::new(&source, &dest), &mut |_| {}).expect("first import").notebook.expect("imported notebook");
+        let mut options = ObsidianOptions::new(&source, root.path().join("missing/../notebooks"));
+        options.existing = Existing::Skip;
+        options.dry_run = true;
+
+        let report = import_vault(&options, &mut |_| {}).expect("dry run");
+
+        assert!(report.dry_run);
+        assert_eq!(report.notebooks_made, 0);
+        assert_eq!(report.skipped.len(), 1);
+        assert_eq!(report.skipped[0].reason, "already in the destination");
+        assert!(notebook.is_dir());
+        assert!(!root.path().join("missing").exists());
     }
 
     #[test]
