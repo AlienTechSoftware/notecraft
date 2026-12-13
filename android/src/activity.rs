@@ -207,12 +207,6 @@ impl eframe::App for Shell {
         // writes the page now rather than when the autosave would.
         let focused = ctx.input(|i| i.focused);
         let leaving = self.focused && !focused;
-        if leaving {
-            // The page title is kept when it loses the caret. Taking the caret away before the
-            // window is drawn keeps a title typed just before leaving, which was lost when
-            // Android stopped the app in the background.
-            ctx.memory_mut(|m| m.stop_text_input());
-        }
         self.focused = focused;
         let keyboard_navigation = ctx.input(|input| {
             input.events.iter().any(|event| {
@@ -237,10 +231,7 @@ impl eframe::App for Shell {
                 )
             })
         });
-        self.app.show(ui);
-        if leaving {
-            self.app.save_page_now();
-        }
+        self.app.show_with_suspend(ui, leaving);
         // The page editor reads keys itself rather than through a TextEdit, so it asks for the
         // soft keyboard here while a block has the caret. A TextEdit asks on its own.
         if let Some(cursor) = self.app.keyboard_caret_rect() {
@@ -257,7 +248,7 @@ impl eframe::App for Shell {
         }
         // The soft keyboard follows what egui asked for, through the Java input view; a new text
         // box or block starts it afresh, once for each tap.
-        let wanted = ctx.output(|o| o.ime.is_some());
+        let wanted = focused && ctx.output(|o| o.ime.is_some());
         let focus = ctx.memory(|m| m.focused());
         let request = self.keyboard.tracker.frame(wanted, focus, keyboard_navigation);
         self.keyboard.ask(request);
