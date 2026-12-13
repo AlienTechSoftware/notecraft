@@ -1,4 +1,4 @@
-name: Packaging
+﻿name: Packaging
 
 # Packaging produces reviewable artifacts; it does not create or publish a GitHub Release.
 # Run it by hand, or let the Nightly release workflow call it on the commit it tagged.
@@ -168,7 +168,7 @@ jobs:
           root=$(find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 -type d -name 'notecraft-*-linux-${{ matrix.arch }}')
           test -n "$root"
           mkdir -p target/release
-          install -m755 "$root/usr/bin/notecraft" "$root/usr/bin/notecraft-cli" target/release/
+          install -m755 "$root/bin/notecraft" "$root/bin/notecraft-cli" target/release/
       - name: Build the ${{ matrix.format }} package
         run: packaging/linux/package.sh --skip-build --formats "${{ matrix.format }}"
       - name: Test the Arch package
