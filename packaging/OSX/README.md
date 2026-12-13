@@ -17,6 +17,7 @@ packaging/OSX/package.sh --arch aarch64
 packaging/OSX/verify.sh aarch64
 packaging/OSX/test-stale.sh aarch64
 bash packaging/OSX/test-provenance.sh
+bash packaging/OSX/test-notarization.sh
 ```
 
 The DMG contains `NoteCraft.app`, an Applications link and a read-me file at its root. Drag the
@@ -133,15 +134,29 @@ The release workflow must keep signing material out of the repository and logs. 
 ArtCraft pattern of importing a certificate into a temporary keychain, signing with the hardened
 runtime, verifying with `codesign --verify --strict`, and deleting the temporary keychain on exit.
 
-The release agent should define the exact CI secret names and credential format before adding the
-workflow. At minimum, distinguish:
-
-- Developer ID Application certificate and password;
-- Apple team identifier;
-- notarization account or App Store Connect API credentials;
-- app-specific password or equivalent notary credential, if that workflow is chosen.
+The protected `macos-signing` environment uses `APPLE_DEVELOPER_ID_P12` (base64),
+`APPLE_DEVELOPER_ID_P12_PASSWORD` and `APPLE_SIGNING_IDENTITY` for signing. Apple submission
+and status checks use `APPLE_ID`, `APPLE_TEAM_ID` and `APPLE_APP_PASSWORD`. A signed CI build
+fails if these notarization credentials are missing. The `macos-unsigned` environment has
+no signing credentials.
 
 Never print certificate material, passwords, keychain passwords, or notarization credentials.
+
+## Resume a pending notarization
+
+Each macOS job has 180 minutes. CI uses `package.sh --defer-notarization` to sign first.
+After submitting the DMG it saves the signed DMG, CLI zip and a receipt containing the
+Apple submission ID and SHA-256 hashes as `macos-pending-<arch>-<commit>`. Both release
+workflows exclude these files. The job waits up to 120 minutes for Apple.
+
+If the submission is still in progress, choose **Re-run failed jobs** on the same Actions
+run. While the artifact is available, the retry checks both hashes and waits on the same ID.
+It skips the build, signing and submission. A new workflow run or a retry without a saved
+artifact starts a fresh build. On rejection, inspect the Apple log in the failed step and
+correct the package before starting a new run.
+
+Only an accepted submission proceeds to stapling and ticket validation. The job then runs
+the normal package verification and attestation before uploading `notecraft-macos-<arch>`.
 
 ## Required validation before signoff
 
