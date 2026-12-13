@@ -299,7 +299,10 @@ jobs:
           security create-keychain -p "$keychain_password" "$keychain"
           security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$keychain_password" "$keychain"
-          security import "$p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          # Log the bundle shape without any secret value (sizes, cipher, MAC only).
+          echo "p12 bytes: $(wc -c < "$p12")  sha256: $(shasum -a 256 "$p12" | cut -d' ' -f1)"
+          openssl pkcs12 -in "$p12" -passin env:P12_PASSWORD -info -nokeys -noout 2>&1 | sed -E 's/[A-Za-z0-9+\/=]{40,}/<redacted>/g' || true
+          security import "$p12" -k "$keychain" -P "$P12_PASSWORD" -t cert -f pkcs12 -T /usr/bin/codesign -T /usr/bin/security
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" >/dev/null
           keychains=("$keychain")
           while IFS= read -r entry; do
