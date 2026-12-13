@@ -27632,3 +27632,117 @@ fn the_language_of_a_code_block_is_picked_from_its_header() {
     let file = std::fs::read_to_string(s.md_page.join("index.md")).unwrap_or_default();
     assert!(file.contains("```123|rust\nprint(1)\n```"), "Rust was picked and the lines stay numbered:\n{file}");
 }
+
+#[test]
+fn protected_batch_requires_explicit_permanent_confirmation() {
+    use egui_kittest::kittest::NodeT as _;
+    let _pixels = std::env::var_os("NOTECRAFT_UI_VISUAL_DIR").map(|_| support::gui::pixel_test());
+    let (_t, app, s) = sample_app("ui-protected-batch");
+    let section = s.md_page.parent().expect("section");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+    let other = page_of(&mut h, &s, "Private page", "private text");
+    h.state_mut().protect_section(section, "passphrase").expect("protect");
+    h.state_mut().unlock_section(section, "passphrase").expect("unlock");
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Private page").click_modifiers(egui::Modifiers::COMMAND);
+    settle(&mut h);
+    h.key_press(egui::Key::Delete);
+    settle(&mut h);
+    review(&mut h, "protected-batch");
+    assert!(h.get_by_label("Cancel").accesskit_node().is_focused());
+    assert_eq!(h.query_all_by_label("Move to recycle bin").count(), 0);
+    assert!(h.query_all_by_label_contains("deleted for good").count() > 0);
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    assert!(std::path::Path::new(&other).exists() && s.md_page.exists());
+    h.get_by_label("Private page").click_secondary();
+    settle(&mut h);
+    h.get_by_label("Delete...").click();
+    settle(&mut h);
+    h.get_by_label("Delete permanently").click();
+    settle(&mut h);
+    assert!(!std::path::Path::new(&other).exists() && !s.md_page.exists());
+    assert!(notecraft_store::recycle::list(section.parent().expect("notebook")).expect("bin").is_empty());
+    assert!(look_at(&mut h)["status"]["text"].as_str().is_some_and(|s| s.contains("Permanently deleted") && s.contains('2')));
+}
+
+#[test]
+fn protected_batch_rechecks_the_reviewed_disposition() {
+    let (_t, app, s) = sample_app("ui-batch-changed");
+    let section = s.md_page.parent().expect("section");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+    let other = page_of(&mut h, &s, "Second page", "test");
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Second page").click_modifiers(egui::Modifiers::COMMAND);
+    settle(&mut h);
+    h.key_press(egui::Key::Delete);
+    settle(&mut h);
+    notecraft_store::protect::protect(section, "passphrase").expect("protect");
+    let _key = notecraft_store::protect::unlock(section, "passphrase").expect("unlock");
+    h.query_all_by_label("Move to recycle bin").last().expect("button").click();
+    settle(&mut h);
+    assert!(std::path::Path::new(&other).exists() && s.md_page.exists());
+    assert!(notecraft_store::recycle::list(&s.notebook).expect("bin").is_empty());
+    let stale = ask(&mut h, "engine.execute", json!({"command": "node.delete", "params": {"path": other, "disposition": "recycle"}}));
+    assert!(stale.is_err() && std::path::Path::new(&other).exists());
+}
+
+#[test]
+fn protected_single_delete_is_explicit_and_cancel_fits() {
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, app, s) = sample_app("protected-single");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+    let section = s.md_page.parent().expect("section");
+    h.state_mut().protect_section(section, "passphrase").expect("protect");
+    h.state_mut().unlock_section(section, "passphrase").expect("unlock");
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Format ideas").click_secondary();
+    settle(&mut h);
+    h.get_by_label("Delete...").click();
+    settle(&mut h);
+    assert!(h.get_by_label("Cancel").accesskit_node().is_focused());
+    assert_eq!(h.query_all_by_label("Move to recycle bin").count(), 0);
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    assert!(s.md_page.exists());
+    h.get_by_label("Format ideas").click_secondary();
+    settle(&mut h);
+    h.get_by_label("Delete...").click();
+    settle(&mut h);
+    h.set_size(egui::vec2(320.0, 640.0));
+    settle(&mut h);
+    for label in ["Cancel", "Delete permanently"] {
+        let r = h.get_by_label(label).rect();
+        assert!(r.left() >= 0.0 && r.right() <= 320.0, "{label} {r:?}");
+    }
+    h.get_by_label("Delete permanently").click();
+    settle(&mut h);
+    assert!(!s.md_page.exists());
+    assert_eq!(h.state().status(), "Permanently deleted");
+}
+
+#[test]
+fn protected_batch_reports_each_partial_result() {
+    let (_t, app, s) = sample_app("picked-partial");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1500.0, 900.0));
+    let other = page_of(&mut h, &s, "Second page", "test");
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Second page").click_modifiers(egui::Modifiers::COMMAND);
+    settle(&mut h);
+    h.key_press(egui::Key::Delete);
+    settle(&mut h);
+    let index = std::path::Path::new(&other).join("index.md");
+    let text = std::fs::read_to_string(&index).expect("read");
+    std::fs::write(index, text.replace("Second page", "Changed elsewhere")).expect("external rename");
+    h.query_all_by_label("Move to recycle bin").last().expect("button").click();
+    settle(&mut h);
+    let result = h.state().status();
+    assert!(result.contains("Second page") && result.contains("Format ideas") && !result.contains("Nothing was deleted"), "{result}");
+    assert!(!s.md_page.exists());
+    assert_eq!(notecraft_store::recycle::list(&s.notebook).expect("bin").len(), 1);
+    assert_eq!(look_at(&mut h)["pickedPages"].as_array().map(Vec::len), Some(1));
+}

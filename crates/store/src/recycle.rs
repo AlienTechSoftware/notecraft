@@ -53,9 +53,30 @@ fn checked_bin(notebook: &Path, create: bool) -> Result<PathBuf> {
     Ok(real)
 }
 
-/// Move a node below a notebook into its recycle bin. Deleting the notebook itself is not
-/// supported yet because its bin would otherwise move with it.
+/// Descendants of an unlocked protected section must never leave plaintext in the bin.
+/// A sealed section itself can still be recycled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Disposition {
+    Recycle,
+    Permanent,
+}
+
+fn disposition_of(path: &Path) -> Disposition {
+    if crate::protect::section_of(path).is_some_and(|section| section != path) { Disposition::Permanent } else { Disposition::Recycle }
+}
+
+/// Classify the same resolved path that deletion will use.
+pub fn disposition(path: &Path) -> Result<Disposition> {
+    Ok(disposition_of(&canonical(path)?))
+}
+
+/// Delete a node below a notebook under the current protection policy.
 pub fn delete(notebook: &Path, path: &Path) -> Result<usize> {
+    delete_reviewed(notebook, path, None)
+}
+
+/// When a caller reviewed a specific outcome, reject a change in either direction.
+pub fn delete_reviewed(notebook: &Path, path: &Path, reviewed: Option<Disposition>) -> Result<usize> {
     let notebook = canonical(notebook)?;
     let path = canonical(path)?;
     let info = tree::read_node(&notebook).ok_or_else(|| StoreError::invalid("that is not a notebook"))?;
@@ -70,7 +91,11 @@ pub fn delete(notebook: &Path, path: &Path) -> Result<usize> {
     // A password-protected section keeps no plain copy of what is in it outside its own folder
     // (issue #523): a page deleted from it while it is unlocked is deleted, not kept in the bin,
     // and the section itself goes to the bin only sealed.
-    if crate::protect::section_of(&path).is_some_and(|section| section != path) {
+    let actual = disposition_of(&path);
+    if reviewed.is_some_and(|expected| expected != actual) {
+        return Err(StoreError::invalid("section protection changed, review the deletion again"));
+    }
+    if actual == Disposition::Permanent {
         crate::protect::refuse_if_locked(&path)?;
         crate::ops::remove_tree(&path).map_err(|e| StoreError::io("delete", &path, e))?;
         return Ok(count);

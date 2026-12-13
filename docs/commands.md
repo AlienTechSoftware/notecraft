@@ -187,11 +187,12 @@ Parameters:
 
 ## `node.delete`
 
-Move a page, section or group into its notebook's recycle bin (changes the tree).
+Recycle a page, section or group, or permanently delete inside a protected section (changes the tree).
 
 Parameters:
 
-- path (required): the page, section or group to recycle
+- path (required): the page, section or group to delete
+- disposition (optional): require recycle or permanent, refusing a different outcome
 
 ## `recycle.list`
 
