@@ -118,7 +118,7 @@
 @id	ui.save_as_template	שמור כתבנית
 @id	ui.page_from_template	דף חדש מהתבנית {name}
 @id	ui.saved_as_template	דף זה נשמר כתבנית {name}
-@id	ui.open_a_section_first_for_a_template	פתחו מקטע תחילה: הדף החדש ייכנס אליו
+@id	ui.open_a_section_first_for_a_template	פתחו מקטע תחילה: הדף החדש ייווצר בו.
 @id	ui.restore_a_copy	שחזר עותק
 @id	ui.restore_a_copy_explainer	שחזור עותק מחזיר את הדף, המקטע או הקבוצה למחברת המקורית ומוסיף את העותק בסוף הרשימה במיקומו המקורי. התוכן הקיים אינו משתנה. לשם המקטע או הקבוצה מתווסף תאריך הגיבוי.
 @id	ui.restore_a_copy_of_title	העתק את {title} בחזרה למחברת
@@ -190,7 +190,7 @@
 @id	ui.an_older_version_read_only_the_page_is_not_changed_unless_you_restore_it	גרסה ישנה יותר, לקריאה בלבד. הדף אינו משתנה אלא אם תשחזרו אותה.
 @id	ui.this_version	גרסה זו
 @id	ui.compare_with_the_page	השווה לדף
-@id	ui.page_version_comparison_truncated	רק 4,000 השורות הראשונות שאינן ריקות בכל גרסה מושוות. ייתכנו שינויים בהמשך.
+@id	ui.page_version_comparison_truncated	מושוות רק 4,000 השורות הלא ריקות הראשונות בכל גרסה. ייתכנו שינויים בשורות הבאות.
 @id	ui.this_version_has_the_same_words_as_the_page	בגרסה זו אותן מילים כמו בדף.
 @id	ui.lines_marked_are_only_in_this_version_lines_marked_are_only_in_the_page	שורות שמסומנות ב־− נמצאות רק בגרסה זו; שורות שמסומנות ב־+ נמצאות כעת רק בדף.
 @id	ui.restore_this_version	שחזר גרסה זו
@@ -882,7 +882,7 @@
 @id	ui.page_setup	הגדרות דף
 @id	ui.page_source	מקור הדף
 @id	ui.page_versions_2	גרסאות הדף
-@id	ui.page_versions_4	גרסאות \n של הדף
+@id	ui.page_versions_4	גרסאות\nהדף
 @id	ui.page_width	רוחב דף
 @id	ui.pages	דפים
 @id	ui.paper_behind_the_page	{paper} מאחורי הדף
@@ -2176,11 +2176,11 @@
 @id	ui.no_default_template	ללא תבנית: דפים ריקים
 @id	ui.section_template_missing_short	תבנית שכבר אינה קיימת
 @id	ui.template_for_new_pages	תבנית לדפים חדשים במקטע זה
-@id	ui.always_use_a_template_hint	"הוסף דף" ו-Ctrl+N יתחילו ממנה כאן. הדפים שכבר נמצאים במקטע אינם משתנים.
-@id	ui.section_template_is_gone	דף חדש: התבנית שממנה המקטע הזה מתחיל דפים כבר אינה קיימת, ולכן הדף ריק.
+@id	ui.always_use_a_template_hint	הפעולה "הוסף דף" וקיצור המקשים Ctrl+N יוצרים כאן דפים מהתבנית שנבחרה. הדפים שכבר נמצאים במקטע אינם משתנים.
+@id	ui.section_template_is_gone	דף חדש: התבנית ליצירת דפים במקטע זה כבר אינה קיימת, ולכן נוצר דף ריק.
 @id	ui.new_pages_here_start_from	דפים חדשים במקטע זה מתחילים מ-{name}.
 @id	ui.new_pages_here_start_blank	דפים חדשים במקטע זה מתחילים ריקים.
-@id	ui.pages_picked	דפים שנבחרו: {count}. "העבר או העתק" לוקח את כולם יחד; לחיצה רגילה מבטלת את הבחירה.
+@id	ui.pages_picked	דפים שנבחרו: {count}. הפעולה "העבר או העתק" תחול על כל הדפים שנבחרו; לחיצה רגילה מבטלת את הבחירה.
 @id	ui.no_pages_picked	לא נבחרו דפים.
 @id	ui.move_or_copy_pages_to	העבר או העתק את {count} הדפים שנבחרו אל:
 @id	ui.pages_moved	דפים שהועברו: {count}.
@@ -2274,7 +2274,7 @@
 @id	ui.page_date_year	שנה
 @id	ui.page_date_hour	שעה
 @id	ui.page_date_minute	דקה
-@id	ui.page_date_none	אף אחד מהם: השורה שמתחת לכותרת תוסר.
+@id	ui.page_date_none	ללא תאריך וללא שעה: השורה שמתחת לכותרת תוסר.
 @id	ui.page_date_removed	התאריך והשעה שמתחת לכותרת הוסרו.
 @id	ui.page_date_changed	התאריך והשעה שמתחת לכותרת שונו.
 @id	ui.the_page_changed_try_again	הדף השתנה; נסו שוב.
