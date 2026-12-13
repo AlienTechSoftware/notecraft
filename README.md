@@ -143,7 +143,7 @@ Every picture below is NoteCraft itself, drawn off screen by its own test harnes
 | **Languages** | The interface in 22 languages, including Arabic, Hebrew, Persian and Urdu written right to left; the Welcome notebook in 16 |
 | **Safety** | Autosave through a temporary file and a rename; a checker for the folder rules; every command tested against junk parameters |
 | **Agents** | An MCP server on stdin and stdout: the tree, search, reading and writing pages, making notebooks, running any command; with the window open it can also see what you see, take a screenshot and close a dialog such as the first-start Welcome wizard |
-| **Import** | Import notebook folder and Import file in the window, or `notecraft-cli import onenote`, turns `.one` section files and `.onepkg` packages, the ones the Office note taking app writes, into notebooks, sections, pages and sub-pages in either page format, with pictures, attachments, handwriting, drawings and tags. Password protected sections are not read yet |
+| **Import** | Import notebook folder and Import file in the window, or `notecraft-cli import onenote`, turns `.one` section files and `.onepkg` packages, the ones the Office note taking app writes, into notebooks, sections, pages and sub-pages in either page format, with pictures, attachments, handwriting, drawings and tags. Password protected sections are not read yet. Import Obsidian vault in the window, or `notecraft-cli import obsidian`, brings in an Obsidian vault, with links between pages, pictures and attached files |
 
 The honest picture is in [docs/feature-parity.md](docs/feature-parity.md) (feature by feature
 against the app most people are moving from) and [docs/gaps.md](docs/gaps.md) (what is missing

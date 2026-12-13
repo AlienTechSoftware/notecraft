@@ -11,12 +11,14 @@
 //! notecraft-cli open PATH [--connect PORT]    show a notebook, section or page in the window
 //! notecraft-cli import onenote [SOURCE]       import OneNote section files (see `import onenote --help`)
 //! notecraft-cli import joplin SOURCE.jex      import a Joplin .jex archive (see `import joplin --help`)
+//! notecraft-cli import obsidian VAULT         import an Obsidian vault (see `import obsidian --help`)
 //! ```
 //! Add `--notebooks FOLDER` to use another notebooks folder (default: `NOTECRAFT_NOTEBOOKS`,
 //! then `Documents/NoteCraft`). Exit status: 0 on success, 1 on an error or a failed check.
 
 use notecraft_engine::{Output, Params, Session, registry};
 use notecraft_import::joplin::{JoplinEvent, JoplinOptions, import_jex};
+use notecraft_import::obsidian::{ObsidianEvent, ObsidianOptions, import_vault};
 use notecraft_import::{Event, Existing, Options};
 use notecraft_mcp::{Backend, Headless, Remote, key_dir, serve};
 use notecraft_store::settings::default_notebooks_dir;
@@ -230,6 +232,67 @@ fn import_joplin(root: &Path, mut args: Vec<String>) -> Result<(String, bool), S
     Ok((report.to_string(), ok))
 }
 
+const OBSIDIAN_IMPORT_HELP: &str = r"notecraft-cli import obsidian VAULT [options]
+
+VAULT is an Obsidian vault: a folder of .md notes. It becomes one notebook, named after the folder.
+A folder of notes becomes a section, a folder of folders a section group, and each note a page.
+Notes directly in a folder that also has folders go in a section named Notes.
+[[Wikilinks]] become links to the other page, and embedded or linked pictures and files are
+copied into the page's assets folder. Front matter and %%comments%% are left out. Hidden folders,
+such as .obsidian and .trash, are skipped. VAULT is only read.
+
+  --to FOLDER                  write into this notebooks folder (default: --notebooks, then the usual one)
+  --format html|cmgfm          page format to write (default: html)
+  --existing skip|keep|replace when the notebook is already there (default: skip)
+  --notebook NAME              name the notebook NAME instead of the vault folder's name
+  --only WORD                  only notes whose name or folder contains WORD (repeatable)
+  --dry-run                    show what would be imported and write nothing";
+
+/// `import obsidian`: the command line over `notecraft_import::obsidian`.
+fn import_obsidian(root: &Path, mut args: Vec<String>) -> Result<(String, bool), String> {
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        return Ok((OBSIDIAN_IMPORT_HELP.to_string(), true));
+    }
+    let to = take_flag_value(&mut args, "--to").map(PathBuf::from).unwrap_or_else(|| root.to_path_buf());
+    let format = match take_flag_value(&mut args, "--format") {
+        Some(f) => PageFormat::parse(&f).map_err(|e| e.to_string())?,
+        None => PageFormat::Html,
+    };
+    let existing = match take_flag_value(&mut args, "--existing").as_deref() {
+        None | Some("skip") => Existing::Skip,
+        Some("keep") => Existing::Keep,
+        Some("replace") => Existing::Replace,
+        Some(other) => return Err(format!("--existing takes skip, keep or replace, not '{other}'")),
+    };
+    let notebook = take_flag_value(&mut args, "--notebook");
+    let mut only = Vec::new();
+    while let Some(w) = take_flag_value(&mut args, "--only") {
+        only.push(w);
+    }
+    let dry_run = args.iter().position(|a| a == "--dry-run").map(|i| args.remove(i)).is_some();
+    if let Some(flag) = args.iter().find(|a| a.starts_with("--")) {
+        return Err(format!("unknown option {flag}. Try: notecraft-cli import obsidian --help"));
+    }
+    let source = args.first().map(PathBuf::from).ok_or("usage: import obsidian VAULT. Try --help")?;
+    if args.len() > 1 {
+        return Err("only one vault can be given".to_string());
+    }
+    let mut options = ObsidianOptions::new(source, to);
+    options.format = format;
+    options.existing = existing;
+    options.notebook = notebook;
+    options.only = only;
+    options.dry_run = dry_run;
+    let mut progress = |e: &ObsidianEvent| match e {
+        ObsidianEvent::Found { notes, files } => eprintln!("found {notes} note(s) and {files} other file(s)"),
+        ObsidianEvent::Note { index, total, title } => eprintln!("[{index}/{total}] {title}"),
+        ObsidianEvent::Done => {}
+    };
+    let report = import_vault(&options, &mut progress)?;
+    let ok = report.skipped.iter().all(|s| s.reason == "already in the destination");
+    Ok((report.to_string(), ok))
+}
+
 fn describe(o: &Output) -> String {
     match o {
         Output::Voice(_) => notecraft_engine::output_json(o).to_string(),
@@ -308,7 +371,8 @@ fn run(mut args: Vec<String>) -> Result<(String, bool), String> {
         return match rest.first().map(String::as_str) {
             Some("onenote") => import_onenote(&root, rest[1..].to_vec()),
             Some("joplin") => import_joplin(&root, rest[1..].to_vec()),
-            _ => Err("usage: import onenote [SOURCE] | import joplin SOURCE.jex. Try --help".to_string()),
+            Some("obsidian") => import_obsidian(&root, rest[1..].to_vec()),
+            _ => Err("usage: import onenote [SOURCE] | import joplin SOURCE.jex | import obsidian VAULT. Try --help".to_string()),
         };
     }
     if cmd == "mcp" {
@@ -346,7 +410,7 @@ fn run(mut args: Vec<String>) -> Result<(String, bool), String> {
     }
 }
 
-const HELP: &str = "notecraft-cli commands | run ID key=value ... | tree | check NOTEBOOK | search TEXT | sample | open PATH [--connect PORT] | import onenote [SOURCE] | import joplin SOURCE.jex | mcp [--connect PORT]   (add --notebooks FOLDER)";
+const HELP: &str = "notecraft-cli commands | run ID key=value ... | tree | check NOTEBOOK | search TEXT | sample | open PATH [--connect PORT] | import onenote [SOURCE] | import joplin SOURCE.jex | import obsidian VAULT | mcp [--connect PORT]   (add --notebooks FOLDER)";
 
 fn main() -> ExitCode {
     if std::env::args().nth(1).as_deref() == Some("--version") {
@@ -464,5 +528,29 @@ mod tests {
         assert!(ok && help.contains("SOURCE.jex"), "{help}");
         assert!(run(args(&t, &["import", "joplin"])).is_err());
         assert!(run(args(&t, &["import", "joplin", "missing.jex"])).is_err());
+    }
+
+    #[test]
+    fn import_obsidian_help_options_and_a_real_vault() {
+        let t = TempDir::new("cli-obsidian");
+        let (help, ok) = run(args(&t, &["import", "obsidian", "--help"])).expect("help");
+        assert!(ok && help.contains("VAULT"), "{help}");
+        assert!(run(args(&t, &["import", "obsidian"])).is_err(), "a vault is needed");
+        let missing = t.path().join("missing").to_string_lossy().into_owned();
+        assert!(run(args(&t, &["import", "obsidian", &missing])).is_err());
+        let err = run(args(&t, &["import", "obsidian", &missing, "--bogus"])).expect_err("unknown option");
+        assert!(err.contains("--bogus"), "{err}");
+
+        let vault = t.path().join("Vault");
+        std::fs::create_dir_all(vault.join("Work")).expect("vault");
+        std::fs::write(vault.join("Home.md"), "See [[Plan]].\n").expect("note");
+        std::fs::write(vault.join("Work").join("Plan.md"), "Plan\n").expect("note");
+        let vault = vault.to_string_lossy().into_owned();
+        let (dry, ok) = run(args(&t, &["import", "obsidian", &vault, "--dry-run"])).expect("dry run");
+        assert!(ok && dry.contains("dry run") && dry.contains("pages: 2"), "{dry}");
+        let (text, ok) = run(args(&t, &["import", "obsidian", &vault, "--format", "cmgfm"])).expect("import");
+        assert!(ok && text.contains("pages: 2") && text.contains("links between pages: 1"), "{text}");
+        let (tree, _) = run(args(&t, &["tree"])).expect("tree");
+        assert!(tree.contains("Vault") && tree.contains("Plan"), "{tree}");
     }
 }
