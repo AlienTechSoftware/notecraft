@@ -300,7 +300,13 @@ fn node_delete(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
         }
         ancestor = ancestor.parent().ok_or_else(|| EngineError::BadParam("that node is not inside a notebook".into()))?;
     };
-    Ok(Output::Count(recycle::delete(&notebook, &path)?))
+    let reviewed = match p.get("disposition").map(String::as_str) {
+        None => None,
+        Some("recycle") => Some(recycle::Disposition::Recycle),
+        Some("permanent") => Some(recycle::Disposition::Permanent),
+        Some(_) => return Err(EngineError::BadParam("disposition must be recycle or permanent".into())),
+    };
+    Ok(Output::Count(recycle::delete_reviewed(&notebook, &path, reviewed)?))
 }
 
 fn recycle_list(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
@@ -1285,8 +1291,8 @@ name (required): the template's name",
     },
     CommandSpec {
         id: "node.delete",
-        label: "Move a page, section or group into its notebook's recycle bin",
-        params: "path (required): the page, section or group to recycle",
+        label: "Recycle a page, section or group, or permanently delete inside a protected section",
+        params: "path (required): the page, section or group to delete\ndisposition (optional): require recycle or permanent, refusing a different outcome",
         changes_tree: true,
         run: node_delete,
     },
