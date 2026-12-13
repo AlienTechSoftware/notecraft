@@ -1772,6 +1772,13 @@ enum Picked {
     Look,
 }
 
+/// The next Welcome operation on Finish. Never reuse a pre-install manifest after the swap.
+enum WelcomeTask {
+    None,
+    Install { expected: String },
+    Open(PathBuf),
+}
+
 enum Dialog {
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     Transcribe(Box<transcribe::Review>),
@@ -1967,16 +1974,15 @@ enum Dialog {
     Symbols,
     /// Ctrl+G: the open notebooks, to switch to one from the keyboard (issue #559).
     Notebooks,
-    /// The first-use wizard: one window with three steps. Step 0 is the local logging level,
-    /// step 1 the page format saved as the default, and step 2 whether to add the Welcome notebook
-    /// in that format.
+    /// First use walks through the welcome screen, local logging, page format,
+    /// the Welcome notebook choice and a final review.
     FirstUseWizard {
         step: u8,
         level: String,
         format: PageFormat,
         add_demo: bool,
         existing: bool,
-        reviewed: Option<String>,
+        welcome: WelcomeTask,
         error: Option<String>,
     },
     /// The bundled Welcome notebook is newer than the installed copy, and the installed
@@ -2940,7 +2946,7 @@ impl NoteCraftApp {
             format: session.settings.global_format().0,
             add_demo: !existing,
             existing,
-            reviewed: None,
+            welcome: WelcomeTask::None,
             error: None,
         }
     }
@@ -2948,17 +2954,21 @@ impl NoteCraftApp {
     /// Applies the wizard's answers: the logging level, the default page format, and, when chosen,
     /// the Welcome notebook in that format. The wizard is marked seen only after every answer is saved,
     /// so a failed install shows the wizard again on the next launch.
-    fn finish_first_use_wizard(&mut self, level: &str, format: PageFormat, reviewed: Option<&str>) -> Result<(), String> {
+    fn finish_first_use_wizard(&mut self, level: &str, format: PageFormat, welcome: &mut WelcomeTask) -> Result<(), String> {
         self.session.settings.set("telemetry_level", level).map_err(|error| error.to_string())?;
         self.session.settings.set_default_format(format).map_err(|error| error.to_string())?;
-        if let Some(expected) = reviewed {
+        if let WelcomeTask::Install { expected } = welcome {
             let installed =
                 self.update_welcome_notebook(format, expected)?.ok_or_else(|| crate::tl_id!("ui.welcome_notebook_replace_warning").to_owned())?;
+            *welcome = WelcomeTask::Open(installed.join("00-start/welcome"));
+        }
+        if let WelcomeTask::Open(page) = welcome {
             self.status_is_error = false;
-            self.open_path(&installed.join("00-start/welcome").to_string_lossy());
+            self.open_path(&page.to_string_lossy());
             if self.status_is_error {
                 return Err(self.status.clone());
             }
+            *welcome = WelcomeTask::None;
         }
         self.session.settings.set("privacy_welcome_seen", "true").map_err(|error| error.to_string())?;
         Ok(())
@@ -17428,7 +17438,7 @@ impl NoteCraftApp {
                     }
                 }
             }
-            Dialog::FirstUseWizard { step, level, format, add_demo, existing, reviewed, error } => {
+            Dialog::FirstUseWizard { step, level, format, add_demo, existing, welcome, error } => {
                 let mut back = false;
                 let mut next = false;
                 let mut finish = false;
@@ -17533,7 +17543,7 @@ impl NoteCraftApp {
                                         } else {
                                             crate::tl_id!("ui.welcome_notebook_add_no")
                                         });
-                                        if *existing && *add_demo {
+                                        if *existing && matches!(welcome, WelcomeTask::Install { .. }) {
                                             ui.colored_label(self.tokens.warn, crate::tl_id!("ui.welcome_notebook_replace_warning"));
                                         }
                                     }
@@ -17571,18 +17581,18 @@ impl NoteCraftApp {
                     if *step == 3 {
                         // An empty value cannot match a SHA-256 digest. For a fresh install
                         // the setup must refuse any copy that arrives before the swap.
-                        *reviewed = if !*add_demo {
-                            None
+                        *welcome = if !*add_demo {
+                            WelcomeTask::None
                         } else if *existing {
                             match Self::welcome_notebook_manifest(&self.session.root().join(WELCOME_NOTEBOOK_DIR)) {
-                                Ok(digest) => Some(digest),
+                                Ok(digest) => WelcomeTask::Install { expected: digest },
                                 Err(e) => {
                                     *error = Some(e);
-                                    None
+                                    WelcomeTask::None
                                 }
                             }
                         } else {
-                            Some(String::new())
+                            WelcomeTask::Install { expected: String::new() }
                         };
                     }
                     if error.is_none() {
@@ -17600,12 +17610,12 @@ impl NoteCraftApp {
                         *add_demo = false;
                     }
                     *existing = present;
-                    *reviewed = None;
+                    *welcome = WelcomeTask::None;
                     *error = None;
                 }
                 if finish {
                     let level = level.clone();
-                    match self.finish_first_use_wizard(&level, *format, reviewed.as_deref()) {
+                    match self.finish_first_use_wizard(&level, *format, welcome) {
                         Ok(()) => keep = false,
                         Err(message) => *error = Some(message),
                     }
@@ -21693,7 +21703,7 @@ mod alert_tests {
         let session = Session::new(&t.path().join("fresh-notebooks"), fresh.clone()).expect("fresh session");
         let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|root, _format, _expected| Ok(Some(root.join("welcome-to-notecraft"))));
         assert!(matches!(app.dialog, Some(Dialog::FirstUseWizard { step: 0, .. })), "a fresh install starts at the welcome page");
-        assert!(app.finish_first_use_wizard("none", PageFormat::Html, None).is_ok());
+        assert!(app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::None).is_ok());
         assert_eq!(fresh.get("privacy_welcome_seen").as_deref(), Some("true"));
 
         let again = Session::new(&t.path().join("fresh-notebooks"), fresh).expect("reopened session");
@@ -21718,7 +21728,10 @@ mod alert_tests {
         let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
         let session = Session::new(&t.path().join("notebooks"), settings.clone()).expect("session");
         let mut app = NoteCraftApp::new(session);
-        assert!(app.finish_first_use_wizard("none", PageFormat::Cmgfm, Some("")).is_err(), "missing bundled content is reported");
+        assert!(
+            app.finish_first_use_wizard("none", PageFormat::Cmgfm, &mut WelcomeTask::Install { expected: String::new() }).is_err(),
+            "missing bundled content is reported"
+        );
         assert_eq!(settings.get("privacy_welcome_seen"), None, "a failed Finish must not acknowledge incomplete setup");
         let restarted = Session::new(&t.path().join("notebooks"), settings).expect("restart");
         assert!(matches!(NoteCraftApp::new(restarted).dialog, Some(Dialog::FirstUseWizard { .. })), "setup remains available on restart");
@@ -21732,7 +21745,7 @@ mod alert_tests {
         let session = Session::new(&t.path().join("notebooks"), settings.clone()).expect("session");
         let mut app = NoteCraftApp::new(session).with_welcome_notebook_setup(|_, _, _| Err("copy failed".to_string()));
 
-        assert!(app.finish_first_use_wizard("none", PageFormat::Cmgfm, Some("")).is_err());
+        assert!(app.finish_first_use_wizard("none", PageFormat::Cmgfm, &mut WelcomeTask::Install { expected: String::new() }).is_err());
 
         assert_eq!(settings.get("welcome_notebook_choice_version"), None, "a failed generation leaves the choice unanswered");
     }
@@ -21753,7 +21766,7 @@ mod alert_tests {
         });
 
         // Opening the fake folder's page can fail; the full install and open path is covered by the UI test.
-        let _ = app.finish_first_use_wizard("none", PageFormat::Cmgfm, Some(""));
+        let _ = app.finish_first_use_wizard("none", PageFormat::Cmgfm, &mut WelcomeTask::Install { expected: String::new() });
 
         assert_eq!(installed_format.borrow().as_str(), "cmgfm", "the chosen format reaches the install");
     }
@@ -21789,7 +21802,7 @@ mod alert_tests {
             Ok(Some(installed))
         });
         // Opening the fake folder's page can fail; the install and its record happen first.
-        let _ = app.finish_first_use_wizard("none", PageFormat::Html, Some(""));
+        let _ = app.finish_first_use_wizard("none", PageFormat::Html, &mut WelcomeTask::Install { expected: String::new() });
         assert_eq!(settings.get("welcome_notebook_version").as_deref(), Some(crate::backstage::VERSION), "the installed version is recorded");
         let installed = t.path().join("notebooks/welcome-to-notecraft");
         assert_eq!(

@@ -337,6 +337,65 @@ fn a_short_language_menu_scrolls_to_the_last_locale() {
 }
 
 #[test]
+fn finish_retries_opening_the_installed_welcome_page() {
+    retry_welcome_after_install(true);
+}
+
+#[test]
+fn finish_retries_saving_the_wizard_choice_after_install() {
+    retry_welcome_after_install(false);
+}
+
+fn retry_welcome_after_install(block_open: bool) {
+    let t = TempDir::new("welcome-resume");
+    let s = session(&t);
+    s.settings.set("privacy_welcome_seen", "").expect("first use");
+    let payload = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/demo/DemoNotebook");
+    let dest = s.root().join("welcome-to-notecraft");
+    let page = dest.join("00-start/welcome");
+    let settings = t.path().join("settings.toml");
+    let blocked = if block_open { page.clone() } else { settings };
+    let saved = t.path().join("temporarily-unavailable");
+    let (source, away) = (blocked.clone(), saved.clone());
+    let app = NoteCraftApp::new(s).with_welcome_notebook_setup(move |root, format, expected| {
+        let installed =
+            notecraft_setup::install_edition_if_unchanged(&payload, root, format, expected.expect("reviewed")).map_err(|e| e.to_string())?;
+        if installed.is_some() {
+            // Make the next real operation fail after the install has committed.
+            std::fs::rename(&source, &away).expect("move aside");
+            if !block_open {
+                std::fs::create_dir(&source).expect("prevent settings writes");
+            }
+        }
+        Ok(installed)
+    });
+    let mut h = harness(app, LIGHT);
+    for _ in 0..4 {
+        h.get_by_label("Next").click();
+        settle(&mut h);
+    }
+    h.get_by_label("Finish").click();
+    pump(&mut h);
+    settle(&mut h);
+    assert!(h.query_by_label("Finish").is_some() && h.state().session().settings.first_use_pending());
+    assert!(dest.join("_node.toml").is_file());
+    if !block_open {
+        assert_eq!(h.state().current_page(), Some(page.as_path()));
+        std::fs::remove_dir(&blocked).expect("allow settings writes");
+    }
+    std::fs::rename(saved, blocked).expect("restore access");
+    let edit = dest.join("user-edit.txt");
+    std::fs::write(&edit, "keep").expect("local change before retry");
+    h.get_by_label("Finish").click();
+    pump(&mut h);
+    settle(&mut h);
+    assert!(h.query_by_label("Finish").is_none(), "Finish must resume after installation, block_open={block_open}");
+    assert_eq!(h.state().current_page(), Some(page.as_path()));
+    assert!(!h.state().session().settings.first_use_pending());
+    assert_eq!(std::fs::read_to_string(edit).expect("retained"), "keep");
+}
+
+#[test]
 fn wizard_does_not_replace_a_copy_changed_after_review() {
     let t = TempDir::new("wizard-race");
     let s = session(&t);
