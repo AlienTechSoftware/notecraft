@@ -21,14 +21,18 @@ Page order is preserved when either action changes the hierarchy.
 
 ## Notebooks, sections and pages
 
+macOS reserves Command+Tab for switching applications. Move focus to the section list
+and choose the destination there. With a custom title bar, secondary-click the title
+area for window commands. Choose the system title bar for the full native window menu.
+
 These work from the page's words and title, and from the notebooks; another text box with the
 keyboard (the search box, a rename) and an open dialog keep the keys. Pages picked together are
 moved or copied together by Move or Copy, in their order; a plain click puts them down.
 
 | Action | Windows and Linux | macOS |
 |---|---|---|
-| Next section, round from the last | `Ctrl+Tab` | `Cmd+Tab` |
-| Previous section | `Ctrl+Shift+Tab` | `Cmd+Shift+Tab` |
+| Next section, round from the last | `Ctrl+Tab` | `Cmd+Shift+G`, then choose the section in the list |
+| Previous section | `Ctrl+Shift+Tab` | `Cmd+Shift+G`, then choose the section in the list |
 | First page in the section's list | `Alt+Home` | `Option+Home` |
 | Last page in the section's list | `Alt+End` | `Option+End` |
 | New section, where the open section is | `Ctrl+T` | `Cmd+T` |
@@ -46,6 +50,9 @@ the canvas, with a button for its first page. A new section starts with a page, 
 
 | Action | Windows and Linux | macOS |
 |---|---|---|
+| Insert or edit a link at the page caret. Escape cancels and returns to the text. | `Ctrl+K` | `Cmd+K` |
+| Paragraph direction, left to right | `Ctrl+Shift+L` | Home > Paragraph direction |
+| Paragraph direction, right to left | `Ctrl+Shift+R` | Home > Paragraph direction |
 | Insert the date | `Alt+Shift+D` | `Option+Shift+D` |
 | Insert the time | `Alt+Shift+T` | `Option+Shift+T` |
 | Insert the date and time | `Alt+Shift+F` | `Option+Shift+F` |

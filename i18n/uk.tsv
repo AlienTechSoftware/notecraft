@@ -990,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	Залишити мою копію
 @id	ui.welcome_wizard_back	Назад
 @id	ui.welcome_wizard_finish	Готово
-@id	ui.welcome_wizard_done_title	Дякуємо
-@id	ui.welcome_wizard_done_body	NoteCraft готовий до використання. Ваші вибори збережено. Це налаштування з'явиться знову лише після скидання параметрів.
+@id	ui.minimize	Згорнути
+@id	ui.welcome_wizard_done_title	Перевірте свій вибір
+@id	ui.skip_setup	Закрити й пропустити налаштування
+@id	ui.heading_level	Заголовок {level}
+@id	ui.active_session	Поточний сеанс
+@id	ui.notes_as_files	Нотатки у звичайних файлах і папках.
+@id	ui.printed_images	Сторінки друкуються як зображення. Для пошуку в тексті скористайтеся спільним доступом та експортом файлів HTML або Markdown.
+@id	ui.next_launch	Наступний запуск
 @id	ui.kept_in_this_tab	Зберігається в цій вкладці
 @id	ui.session_only_storage_notice	Нотатки лише для цього сеансу: зміни зникають після перезавантаження або закриття вкладки.
 @id	ui.session_storage_guard_failed	Не вдалося ввімкнути попередження про закриття вкладки. Скопіюйте нотатки, перш ніж перезавантажувати або закривати цю вкладку.

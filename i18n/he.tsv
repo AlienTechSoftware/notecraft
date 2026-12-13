@@ -1195,8 +1195,14 @@
 @id	ui.welcome_notebook_keep_mine	שמור את שלי
 @id	ui.welcome_wizard_back	הקודם
 @id	ui.welcome_wizard_finish	סיום
-@id	ui.welcome_wizard_done_title	תודה
-@id	ui.welcome_wizard_done_body	NoteCraft מוכן לשימוש. הבחירות שלכם נשמרו. ההגדרה הזו תופיע שוב רק אחרי איפוס ההעדפות.
+@id	ui.minimize	מזעור
+@id	ui.welcome_wizard_done_title	בדיקת הבחירות
+@id	ui.skip_setup	סגירה ודילוג על ההגדרה
+@id	ui.heading_level	כותרת {level}
+@id	ui.active_session	הפעלה זו
+@id	ui.notes_as_files	הערות כקבצים רגילים בתיקיות רגילות.
+@id	ui.printed_images	העמודים המודפסים הם תמונות. לחיפוש בטקסט יש להשתמש בשיתוף וייצוא לקובצי HTML או Markdown.
+@id	ui.next_launch	ההפעלה הבאה
 @id	ui.kept_in_this_tab	נשמר בלשונית זו
 @id	ui.session_only_storage_notice	הערות לסשן בלבד: השינויים ייעלמו כשתטענו מחדש או תסגרו את הלשונית הזו.
 @id	ui.session_storage_guard_failed	לא ניתן היה להפעיל אזהרה בעת סגירת הלשונית. העתיקו את ההערות שלכם לפני טעינה מחדש או סגירה של הלשונית.

@@ -1146,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	Garder le mien
 @id	ui.welcome_wizard_back	Retour
 @id	ui.welcome_wizard_finish	Terminer
-@id	ui.welcome_wizard_done_title	Merci
-@id	ui.welcome_wizard_done_body	NoteCraft est prêt à l'emploi. Vos choix sont enregistrés. Cette configuration ne réapparaîtra qu'après une réinitialisation des préférences.
+@id	ui.minimize	Réduire
+@id	ui.welcome_wizard_done_title	Vérifiez vos choix
+@id	ui.skip_setup	Fermer pour ignorer la configuration
+@id	ui.heading_level	Titre {level}
+@id	ui.active_session	Cette session
+@id	ui.notes_as_files	Des notes dans des fichiers et dossiers ordinaires.
+@id	ui.printed_images	Les pages imprimées sont des images. Utilisez Partager et exporter pour rechercher du texte dans les fichiers HTML ou Markdown.
+@id	ui.next_launch	Prochain démarrage
 @id	ui.kept_in_this_tab	Conservé dans cet onglet
 @id	ui.session_only_storage_notice	Notes de session uniquement : les modifications disparaissent lorsque vous rechargez ou fermez cet onglet.
 @id	ui.session_storage_guard_failed	Impossible d'activer l'avertissement à la fermeture de l'onglet. Copiez vos notes avant de recharger ou de fermer cet onglet.

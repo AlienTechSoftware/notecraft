@@ -990,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	ჩემის დატოვება
 @id	ui.welcome_wizard_back	უკან
 @id	ui.welcome_wizard_finish	დასრულება
-@id	ui.welcome_wizard_done_title	გმადლობთ
-@id	ui.welcome_wizard_done_body	NoteCraft მზადაა გამოსაყენებლად. თქვენი არჩევანი შენახულია. ეს გამართვა ხელახლა მხოლოდ პარამეტრების ჩამოყრის შემდეგ გამოჩნდება.
+@id	ui.minimize	ჩაკეცვა
+@id	ui.welcome_wizard_done_title	გადაამოწმეთ არჩევანი
+@id	ui.skip_setup	დახურვა დაყენების გამოსატოვებლად
+@id	ui.heading_level	სათაური {level}
+@id	ui.active_session	ეს სესია
+@id	ui.notes_as_files	ჩანაწერები ჩვეულებრივ ფაილებად, ჩვეულებრივ საქაღალდეებში.
+@id	ui.printed_images	დაბეჭდილი გვერდები სურათებია. ძიებისთვის გამოიყენეთ გაზიარება და ექსპორტი HTML ან Markdown ფაილების მისაღებად.
+@id	ui.next_launch	შემდეგი გაშვება
 @id	ui.kept_in_this_tab	ინახება ამ ჩანართში
 @id	ui.session_only_storage_notice	მხოლოდ სესიის შენიშვნები: ცვლილებები გაქრება ჩანართის ხელახლა ჩატვირთვისას ან დახურვისას.
 @id	ui.session_storage_guard_failed	ჩანართის დახურვის გაფრთხილების ჩართვა ვერ მოხერხდა. ჩანართის ხელახლა ჩატვირთვამდე ან დახურვამდე დააკოპირეთ თქვენი შენიშვნები.

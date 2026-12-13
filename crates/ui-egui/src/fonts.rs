@@ -335,7 +335,9 @@ fn system_emoji_face() -> Option<Vec<u8>> {
 
 /// Whether the interface is drawn in Chinese on this thread.
 fn chinese_interface() -> bool {
-    crate::i18n::current_code().starts_with("zh")
+    // The browser adds its CJK font after first paint. A language change has no
+    // system face to swap there, and replacing the atlas would discard the download.
+    !cfg!(target_arch = "wasm32") && crate::i18n::current_code().starts_with("zh")
 }
 
 /// The name Ubuntu Regular, the interface's Latin, Greek and Cyrillic face, goes by inside egui.
@@ -643,7 +645,7 @@ mod tests {
         assert_eq!(installed_for_chinese(&ctx), Some(false));
         crate::i18n::set_current("zh");
         install_once(&ctx);
-        assert_eq!(installed_for_chinese(&ctx), Some(true), "the Chinese face follows the interface language");
+        assert_eq!(installed_for_chinese(&ctx), Some(!cfg!(target_arch = "wasm32")), "only native installations follow the interface language");
         crate::i18n::set_current("en");
         install_once(&ctx);
         assert_eq!(installed_for_chinese(&ctx), Some(false));

@@ -36,6 +36,65 @@ fn return_id() -> egui::Id {
     id().with("return-focus")
 }
 
+/// Take Escape before the ink and table editors release their selection.
+pub(crate) fn handle_escape(ctx: &egui::Context) {
+    if is_open(ctx) && !egui::Popup::is_any_open(ctx) && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+        close(ctx, false);
+    }
+}
+
+fn close(ctx: &egui::Context, out: bool) {
+    let back = ctx.data_mut(|d| {
+        d.remove::<Target>(id().with("target"));
+        d.remove::<egui::Rect>(id());
+        let back = d.get_temp::<egui::Id>(return_id());
+        d.remove::<egui::Id>(return_id());
+        back
+    });
+    if let Some(back) = back {
+        ctx.memory_mut(|m| {
+            if !out || m.focused().is_none() {
+                m.request_focus(back);
+            }
+        });
+    }
+}
+
+type Cells = ((usize, usize), (usize, usize));
+
+#[derive(Clone, Copy, Default)]
+enum Target {
+    #[default]
+    Page,
+    Ink,
+    Cells(Cells),
+}
+
+pub(crate) fn offer_cells(ui: &Ui, cells: Cells) {
+    ui.data_mut(|d| d.insert_temp(id().with("cells"), cells));
+}
+
+/// Give a selected stroke first refusal, before a picture or a table underneath.
+pub(crate) fn claim_ink(ui: &Ui, held: Option<egui::Rect>) -> bool {
+    let Some(rect) = held else {
+        return false;
+    };
+    let pointer = ui.input(|i| i.pointer.secondary_clicked());
+    let keys = !pointer && !is_open(ui.ctx()) && !ui.ctx().egui_wants_keyboard_input() && floating::menu_keys_pressed(ui.ctx());
+    if !pointer && !keys {
+        return false;
+    }
+    let at = if pointer { egui::Rect::from_pos(ui.ctx().pointer_latest_pos().unwrap_or(rect.center())) } else { rect };
+    ui.data_mut(|d| {
+        d.insert_temp(id(), at);
+        d.insert_temp(id().with("ink"), true);
+    });
+    if keys {
+        floating::focus_first_row(ui.ctx(), id());
+    }
+    true
+}
+
 /// Draws the page's menu when the page has been right-clicked, or asked for its menu from the
 /// keyboard (Shift+F10 or the Menu key while the caret is in the page, issue #380), and puts
 /// what was picked into `acts`.
@@ -50,13 +109,18 @@ pub fn show(
 ) {
     // A right click on a container belongs to the container's own menu. Close this one if it
     // was open, and leave the click alone.
-    if crate::containers::took_right_click(ui.ctx()) {
-        ui.data_mut(|d| d.remove::<egui::Rect>(id()));
+    let ink = ui.data_mut(|d| d.remove_temp::<bool>(id().with("ink"))).unwrap_or(false);
+    let cells = ui.data_mut(|d| d.remove_temp::<Cells>(id().with("cells")));
+    if !ink && crate::containers::took_right_click(ui.ctx()) {
+        close(ui.ctx(), true);
         return;
     }
     let pointer = ui.ctx().pointer_latest_pos();
     let opened_now = ui.input(|i| i.pointer.secondary_clicked());
-    if opened_now && let Some(at) = pointer.filter(|p| body.contains(*p)) {
+    if !ink
+        && opened_now
+        && let Some(at) = pointer.filter(|p| body.contains(*p))
+    {
         log::debug!("context menu: right-clicked at {:?}", at);
         ui.data_mut(|d| d.insert_temp(id(), egui::Rect::from_pos(at)));
     }
@@ -78,9 +142,52 @@ pub fn show(
         floating::focus_first_row(ui.ctx(), id());
     }
     let Some(at) = state(ui) else { return };
+    let target_id = id().with("target");
+    if ink || opened_now || cells.is_some() || ui.data(|d| d.get_temp::<Target>(target_id)).is_none() {
+        let target = if ink { Target::Ink } else { cells.map_or(Target::Page, Target::Cells) };
+        ui.data_mut(|d| d.insert_temp(target_id, target));
+    }
+    let target = ui.data(|d| d.get_temp::<Target>(target_id)).unwrap_or_default();
 
     let mut picked = false;
     let Some(menu) = floating::point_menu(ui.ctx(), id(), at, |ui| {
+        if matches!(target, Target::Ink) {
+            use notecraft_ink::pick::Turn;
+            let heading = format!("{} - {}", crate::tl_id!("ui.draw"), crate::tl_id!("ui.selection"));
+            floating::menu_heading(ui, &heading, t);
+            for (label, turn) in [
+                (crate::tl_id!("ui.rotate_right_90"), Turn::Right),
+                (crate::tl_id!("ui.rotate_left_90"), Turn::Left),
+                (crate::tl_id!("ui.flip_horizontal"), Turn::FlipHorizontal),
+                (crate::tl_id!("ui.flip_vertical"), Turn::FlipVertical),
+            ] {
+                if floating::menu_row_if(ui, !locked, None, label, t).clicked() {
+                    acts.push(Act::TurnInk(turn));
+                    picked = true;
+                }
+            }
+            floating::menu_separator(ui, t);
+            if floating::menu_row_if(ui, !locked, None, crate::tl_id!("ui.ink_to_text"), t).clicked() {
+                acts.push(Act::InkToText);
+                picked = true;
+            }
+            return;
+        }
+        if let Target::Cells(((r, c), (end_row, end_col))) = target {
+            use crate::pageedit::TableEdit;
+            let name = format!("{}  {},{} - {},{}", crate::tl_id!("ui.table_3"), r + 1, c + 1, end_row + 1, end_col + 1);
+            floating::menu_heading(ui, &name, t);
+            for (label, command) in [
+                (crate::tl_id!("ui.insert_row_below_2"), TableEdit::InsertRow(false)),
+                (crate::tl_id!("ui.insert_column_right_2"), TableEdit::InsertColumn(false)),
+            ] {
+                if floating::menu_row_if(ui, !locked, None, &label.replace('\n', " "), t).clicked() {
+                    acts.push(Act::Table(command));
+                    picked = true;
+                }
+            }
+            floating::menu_separator(ui, t);
+        }
         floating::menu_heading(ui, crate::tl_id!("ui.this_page"), t);
         // Opened over the date and time below the title: changing or hiding them comes first, as
         // OneNote's calendar and clock beside them do (issue #541).
@@ -152,7 +259,7 @@ pub fn show(
     // The mini toolbar floats over the menu, as it does in OneNote.
     let fonts = ui.ctx().data(|d| d.get_temp::<floating::FontBoxes>(egui::Id::new(floating::FONT_BOXES_KEY))).unwrap_or_default();
     // A locked page has no formatting bar: its buttons are edits (issue #441).
-    let (bar_picked, bar_rect) = if locked {
+    let (bar_picked, bar_rect) = if locked || matches!(target, Target::Ink) {
         (false, egui::Rect::NOTHING)
     } else {
         let bar = floating::show_bar(ui.ctx(), id().with("bar"), area.rect, &floating::text_bar_with_fonts(fonts), t, acts);
@@ -164,18 +271,7 @@ pub fn show(
     let out = ui.input(|i| i.pointer.any_click()) && !opened_now && away(pointer.unwrap_or_default());
     let escaped = ui.input(|i| i.key_pressed(egui::Key::Escape));
     if picked || out || escaped {
-        ui.data_mut(|d| d.remove::<egui::Rect>(id()));
-        // Opened from the keyboard: the keyboard goes back to the words it came from. A click
-        // outside that gave the keyboard to something else leaves it there.
-        if let Some(back) = ui.data(|d| d.get_temp::<egui::Id>(return_id())) {
-            ui.data_mut(|d| d.remove::<egui::Id>(return_id()));
-            // (The menu's own rows let go of the keyboard on a click outside them, earlier in this
-            // pass, so a widget that has it now is the one the click landed on.)
-            let taken_elsewhere = out && ui.ctx().memory(|m| m.focused()).is_some_and(|f| f != back);
-            if !taken_elsewhere {
-                ui.memory_mut(|m| m.request_focus(back));
-            }
-        }
+        close(ui.ctx(), out);
     }
 }
 

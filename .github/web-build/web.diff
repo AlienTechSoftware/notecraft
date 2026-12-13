@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..d9828a4
 --- /dev/null
 +++ b/apps/notecraft-web/Cargo.toml
-@@ -0,0 +1,28 @@
+@@ -0,0 +1,29 @@
 +# NoteCraft in the browser, for Playground (patches/onenote.yaml in github.com/daijro/openplayground).
 +# The window is crates/ui-egui; crates/model/src/playground.rs gives the library its files and clock on wasm.
 +# Build with: trunk build --release   (from apps/notecraft-web)
@@ -48,7 +48,7 @@ new file mode 100644
 index 0000000..a88777c
 --- /dev/null
 +++ b/apps/notecraft-web/index.html
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,40 @@
 +<!DOCTYPE html>
 +<html lang="en">
 +<head>
@@ -64,7 +64,8 @@ index 0000000..a88777c
 +    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #f3f1f8; }
 +    #notecraft_canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 +    #notecraft_loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-+      color: #555; font: 14px system-ui, sans-serif; pointer-events: none; }
++      color: #555; font: 16px system-ui, sans-serif; flex-direction: column; text-align: center; gap: 12px; padding: 16px; }
++    #notecraft_retry { font: inherit; padding: 10px 18px; }
 +    .notecraft_sr_only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 +    @media (prefers-color-scheme: dark) { html, body { background: #1d1b22; } #notecraft_loading { color: #bbb; } }
 +  </style>
@@ -72,7 +73,20 @@ index 0000000..a88777c
 +<body>
 +  <canvas id="notecraft_canvas" aria-describedby="notecraft_storage_notice"></canvas>
 +  <p id="notecraft_storage_notice" class="notecraft_sr_only" role="status" aria-live="polite"></p>
-+  <div id="notecraft_loading">Loading NoteCraft&hellip;</div>
++  <div id="notecraft_loading">
++    <div id="notecraft_stage" role="status">Downloading NoteCraft&hellip;</div>
++    <div id="notecraft_wait" role="status" aria-atomic="true"></div>
++    <button id="notecraft_retry" type="button" hidden>Retry</button>
++  </div>
++  <script>
++    const retry = document.getElementById("notecraft_retry");
++    retry.addEventListener("click", () => location.reload());
++    setTimeout(() => {
++      if (!retry.isConnected || !retry.hidden) return;
++      document.getElementById("notecraft_wait").textContent = "Taking longer than expected. Check your connection and choose Retry, or keep waiting.";
++      retry.hidden = false;
++    }, 12000);
++  </script>
 +</body>
 +</html>
 diff --git a/apps/notecraft-web/src/main.rs b/apps/notecraft-web/src/main.rs
@@ -80,7 +94,7 @@ new file mode 100644
 index 0000000..f4394fb
 --- /dev/null
 +++ b/apps/notecraft-web/src/main.rs
-@@ -0,0 +1,523 @@
+@@ -0,0 +1,553 @@
 +// SPDX-License-Identifier: MIT OR Apache-2.0
 +//! NoteCraft in the browser, for Playground (patches/onenote.yaml in github.com/daijro/openplayground): the desktop
 +//! window (crates/ui-egui) on the page's canvas.
@@ -135,6 +149,7 @@ index 0000000..f4394fb
 +
 +    enum Face {
 +        Wanted,
++        RetryAfter(f64),
 +        Loading,
 +        Arrived(Vec<u8>),
 +        Added,
@@ -416,15 +431,26 @@ index 0000000..f4394fb
 +        /// window's faces (after the window has put its own in, which would replace it).
 +        fn faces(&mut self) {
 +            let ready = CJK.with_borrow_mut(|face| match face {
-+                Face::Wanted => {
++                Face::RetryAfter(deadline) if js_sys::Date::now() < *deadline => None,
++                Face::Wanted | Face::RetryAfter(_) => {
 +                    fn titles(n: &notecraft_store::tree::Node) -> bool {
 +                        cjk(&n.info.title) || n.children.iter().any(titles)
 +                    }
-+                    if self.app.body().is_some_and(cjk) || self.app.session().tree().iter().any(titles) {
++                    if notecraft_ui_egui::language_flag::needs_cjk() || self.app.body().is_some_and(cjk) || self.app.session().tree().iter().any(titles) {
 +                        *face = Face::Loading;
 +                        wasm_bindgen_futures::spawn_local(async {
 +                            let bytes = fetch(CJK_FILE).await;
-+                            CJK.set(bytes.map_or(Face::Added, Face::Arrived));
++                            if let Some(bytes) = bytes.filter(|data| !data.is_empty()) {
++                                CJK.set(Face::Arrived(bytes));
++                            } else {
++                                // Never retry on each frame when offline. Recheck demand after the cooldown.
++                                CJK.set(Face::RetryAfter(js_sys::Date::now() + 30_000.0));
++                                CTX.with(|c| {
++                                    if let Some(ctx) = c.get() {
++                                        ctx.request_repaint_after(std::time::Duration::from_secs(30));
++                                    }
++                                });
++                            }
 +                            repaint();
 +                        });
 +                    }
@@ -543,6 +569,13 @@ index 0000000..f4394fb
 +        });
 +        call("onOpen", &[open.into_js_value()]);
 +        wasm_bindgen_futures::spawn_local(async {
++            let document = web_sys::window().and_then(|w| w.document()).expect("no document");
++            let stage = |message: &str| {
++                if let Some(label) = document.get_element_by_id("notecraft_stage") {
++                    label.set_text_content(Some(message));
++                }
++            };
++            stage("Opening notebooks...");
 +            let persist = !invited() && ["files", "write", "remove"].iter().all(|m| api().is_some_and(|a| get(&a, m).is_function()));
 +            let local_settings = !persist && !invited();
 +            if persist {
@@ -551,8 +584,10 @@ index 0000000..f4394fb
 +            if !persist && !invited() {
 +                load_browser_settings();
 +            }
++            if !invited() {
++                stage("Loading the Welcome notebook...");
++            }
 +            let welcome_page = if !invited() { Some(ensure_welcome_notebook().await) } else { None };
-+            let document = web_sys::window().and_then(|w| w.document()).expect("no document");
 +            if !persist && let Some(notice) = document.get_element_by_id("notecraft_storage_notice") {
 +                notice.set_text_content(Some(notecraft_ui_egui::i18n::t_id("ui.session_only_storage_notice")));
 +            }
@@ -560,6 +595,7 @@ index 0000000..f4394fb
 +                .get_element_by_id("notecraft_canvas")
 +                .and_then(|c| c.dyn_into::<web_sys::HtmlCanvasElement>().ok())
 +                .expect("no #notecraft_canvas");
++            stage("Starting the editor...");
 +            let started = eframe::WebRunner::new()
 +                .start(
 +                    canvas,
@@ -593,7 +629,15 @@ index 0000000..f4394fb
 +            if let Some(loading) = document.get_element_by_id("notecraft_loading") {
 +                match started {
 +                    Ok(()) => loading.remove(),
-+                    Err(e) => loading.set_text_content(Some(&format!("NoteCraft could not start: {e:?}"))),
++                    Err(e) => {
++                        stage(&format!("NoteCraft could not start: {e:?}"));
++                        if let Some(retry) = document.get_element_by_id("notecraft_retry") {
++                            let _ = retry.remove_attribute("hidden");
++                        }
++                        if let Some(wait) = document.get_element_by_id("notecraft_wait") {
++                            wait.remove();
++                        }
++                    }
 +                }
 +            }
 +        });

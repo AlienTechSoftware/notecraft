@@ -990,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	Zachowaj mój
 @id	ui.welcome_wizard_back	Wstecz
 @id	ui.welcome_wizard_finish	Zakończ
-@id	ui.welcome_wizard_done_title	Dziękujemy
-@id	ui.welcome_wizard_done_body	NoteCraft jest gotowy do pracy. Twoje ustawienia zostały zapisane. Ten kreator pojawi się ponownie dopiero po zresetowaniu preferencji.
+@id	ui.minimize	Minimalizuj
+@id	ui.welcome_wizard_done_title	Sprawdź swój wybór
+@id	ui.skip_setup	Zamknij, aby pominąć konfigurację
+@id	ui.heading_level	Nagłówek {level}
+@id	ui.active_session	Ta sesja
+@id	ui.notes_as_files	Notatki jako zwykłe pliki w zwykłych folderach.
+@id	ui.printed_images	Drukowane strony są obrazami. Użyj udostępniania i eksportu, aby przeszukiwać pliki HTML lub Markdown.
+@id	ui.next_launch	Następne uruchomienie
 @id	ui.kept_in_this_tab	Przechowywane w tej karcie
 @id	ui.session_only_storage_notice	Notatki tylko na czas sesji: zmiany znikną po odświeżeniu lub zamknięciu tej karty.
 @id	ui.session_storage_guard_failed	Nie udało się włączyć ostrzeżenia przed zamknięciem karty. Skopiuj swoje notatki przed odświeżeniem lub zamknięciem karty.

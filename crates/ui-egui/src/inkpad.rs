@@ -441,6 +441,22 @@ impl Pad {
     pub fn holding(&self) -> usize {
         self.held.len()
     }
+    /// A gap between strokes still belongs to the page underneath.
+    pub(crate) fn context_target(&self, ui: &Ui, visible: egui::Rect, origin: egui::Pos2, zoom: f32) -> Option<egui::Rect> {
+        let bounds = held_box(self, origin, zoom)?;
+        if ui.input(|i| i.pointer.secondary_clicked()) {
+            let at = ui.ctx().pointer_latest_pos()?;
+            if !visible.contains(at) || !ui.clip_rect().contains(at) || ui.ctx().layer_id_at(at) != Some(ui.layer_id()) {
+                return None;
+            }
+            let p = (at - origin) / zoom;
+            let stroke = pick::at(&self.drawing, p.x, p.y, 4.0 / zoom)?;
+            if !self.held.contains(&stroke) {
+                return None;
+            }
+        }
+        Some(bounds)
+    }
 
     /// Whether held ink is being moved or stretched by hand right now.
     pub fn grabbing(&self) -> bool {
@@ -836,6 +852,9 @@ fn on_page_layer(ctx: &egui::Context, p: egui::Pos2) -> bool {
 /// box reaches the bottom of the view, on a layer over the page so a press on it reaches it and
 /// not the words, the ink or the lasso underneath. Gives whether it was clicked and where it is.
 fn held_delete_button(ui: &Ui, held_box: egui::Rect, body: egui::Rect, t: &Tokens) -> (bool, egui::Rect) {
+    if crate::pagemenu::is_open(ui.ctx()) {
+        return (false, egui::Rect::NOTHING);
+    }
     const GAP: f32 = 6.0;
     const HEIGHT: f32 = 30.0;
     let view = body.intersect(ui.clip_rect());

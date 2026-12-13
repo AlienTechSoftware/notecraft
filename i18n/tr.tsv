@@ -990,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	Benimkini koru
 @id	ui.welcome_wizard_back	Geri
 @id	ui.welcome_wizard_finish	Bitir
-@id	ui.welcome_wizard_done_title	Teşekkürler
-@id	ui.welcome_wizard_done_body	NoteCraft kullanıma hazır. Seçimleriniz kaydedildi. Bu kurulum yalnızca tercihleri sıfırladıktan sonra yeniden görünür.
+@id	ui.minimize	Simge durumuna küçült
+@id	ui.welcome_wizard_done_title	Seçimlerinizi gözden geçirin
+@id	ui.skip_setup	Kurulumu atlamak için kapatın
+@id	ui.heading_level	Başlık {level}
+@id	ui.active_session	Bu oturum
+@id	ui.notes_as_files	Normal klasörlerde normal dosyalar olarak notlar.
+@id	ui.printed_images	Yazdırılan sayfalar resimdir. Aranabilir HTML veya Markdown dosyaları için Paylaş ve Dışa Aktar seçeneğini kullanın.
+@id	ui.next_launch	Sonraki başlatma
 @id	ui.kept_in_this_tab	Bu sekmede tutuluyor
 @id	ui.session_only_storage_notice	Yalnızca oturumluk notlar: Bu sekmeyi yenilediğinizde veya kapattığınızda değişiklikler kaybolur.
 @id	ui.session_storage_guard_failed	Sekme kapatma uyarısı etkinleştirilemedi. Bu sekmeyi yenilemeden veya kapatmadan önce notlarınızı kopyalayın.

@@ -496,7 +496,9 @@ impl Dialog {
                             self.send(ctx);
                         }
                         if ui
-                            .add_enabled_ui(ready, |ui| crate::app::modal_button(ui, t, crate::tl_id!("ui.print_save_as_pdf"), false))
+                            .add_enabled_ui(ready && !cfg!(target_os = "android"), |ui| {
+                                crate::app::modal_button(ui, t, crate::tl_id!("ui.print_save_as_pdf"), false)
+                            })
                             .inner
                             .clicked()
                         {
@@ -512,6 +514,10 @@ impl Dialog {
     }
 
     fn choices(&mut self, ui: &mut egui::Ui) {
+        ui.label(crate::tl_id!("ui.printed_images"));
+        if cfg!(target_os = "android") {
+            ui.label(crate::tl_id!("ui.android_no_file_picker"));
+        }
         ui.label(egui::RichText::new(crate::tl_id!("ui.print_what")).strong());
         ui.radio_value(&mut self.scope, Scope::Page, crate::tl_id!("ui.print_this_page"));
         ui.radio_value(&mut self.scope, Scope::Section, crate::tl_id!("ui.print_this_section"));

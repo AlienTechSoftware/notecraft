@@ -1146,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	نسخه خودم را نگه دار
 @id	ui.welcome_wizard_back	قبلی
 @id	ui.welcome_wizard_finish	پایان
-@id	ui.welcome_wizard_done_title	متشکریم
-@id	ui.welcome_wizard_done_body	NoteCraft آماده استفاده است. انتخاب‌های شما ذخیره شد. این راه‌اندازی تنها پس از بازنشانی تنظیمات دوباره نمایش داده می‌شود.
+@id	ui.minimize	کوچک کردن
+@id	ui.welcome_wizard_done_title	انتخاب‌ها را مرور کنید
+@id	ui.skip_setup	برای رد کردن راه‌اندازی ببندید
+@id	ui.heading_level	عنوان {level}
+@id	ui.active_session	این نشست
+@id	ui.notes_as_files	یادداشت‌ها در فایل‌ها و پوشه‌های معمولی.
+@id	ui.printed_images	صفحات چاپی تصویر هستند. برای فایل‌های HTML یا Markdown قابل جستجو از اشتراک‌گذاری و صادرات استفاده کنید.
+@id	ui.next_launch	اجرای بعدی
 @id	ui.kept_in_this_tab	نگه‌داشته‌شده در این زبانه
 @id	ui.session_only_storage_notice	یادداشت‌های موقت: تغییرات با بارگذاری دوباره یا بستن این زبانه از بین می‌روند.
 @id	ui.session_storage_guard_failed	هشدار بستن زبانه فعال نشد. پیش از بارگذاری دوباره یا بستن این زبانه، از یادداشت‌هایتان کپی بگیرید.

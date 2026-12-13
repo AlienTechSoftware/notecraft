@@ -17,6 +17,17 @@ pub enum Level {
 /// Receives each event: its level, its name, and its fields as (name, value) pairs.
 pub type Sink = Box<dyn Fn(Level, &str, &[(&str, &str)]) + Send + Sync>;
 
+// The process owns the collector. Persisted preferences only apply at the next launch.
+static SESSION: OnceLock<(&'static str, String)> = OnceLock::new();
+
+pub fn register_session(level: &'static str, id: &str) {
+    let _ = SESSION.set((level, id.to_owned()));
+}
+
+pub fn active_session() -> Option<(&'static str, &'static str)> {
+    SESSION.get().map(|(level, id)| (*level, id.as_str()))
+}
+
 static SINK: OnceLock<Sink> = OnceLock::new();
 
 /// Installs the sink. Only the first call takes effect.

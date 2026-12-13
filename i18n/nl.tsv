@@ -990,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	Mijn versie behouden
 @id	ui.welcome_wizard_back	Terug
 @id	ui.welcome_wizard_finish	Voltooien
-@id	ui.welcome_wizard_done_title	Bedankt
-@id	ui.welcome_wizard_done_body	NoteCraft is klaar voor gebruik. Je keuzes zijn opgeslagen. Deze instelling verschijnt pas opnieuw nadat je de voorkeuren terugzet.
+@id	ui.minimize	Minimaliseren
+@id	ui.welcome_wizard_done_title	Controleer je keuzes
+@id	ui.skip_setup	Sluiten om de configuratie over te slaan
+@id	ui.heading_level	Kop {level}
+@id	ui.active_session	Deze sessie
+@id	ui.notes_as_files	Notities als gewone bestanden in gewone mappen.
+@id	ui.printed_images	Afgedrukte pagina’s zijn afbeeldingen. Gebruik Delen en exporteren voor doorzoekbare HTML- of Markdown-bestanden.
+@id	ui.next_launch	Volgende start
 @id	ui.kept_in_this_tab	Bewaard in dit tabblad
 @id	ui.session_only_storage_notice	Notities zijn alleen tijdens deze sessie beschikbaar. Wijzigingen verdwijnen wanneer je dit tabblad vernieuwt of sluit.
 @id	ui.session_storage_guard_failed	Waarschuwing bij sluiten van het tabblad kon niet worden ingeschakeld. Kopieer je notities voordat je het tabblad vernieuwt of sluit.

@@ -1146,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	Meines behalten
 @id	ui.welcome_wizard_back	Zurück
 @id	ui.welcome_wizard_finish	Fertig
-@id	ui.welcome_wizard_done_title	Vielen Dank
-@id	ui.welcome_wizard_done_body	NoteCraft ist einsatzbereit. Deine Auswahl ist gespeichert. Diese Einrichtung erscheint erst wieder, wenn du die Einstellungen zurücksetzt.
+@id	ui.minimize	Minimieren
+@id	ui.welcome_wizard_done_title	Auswahl überprüfen
+@id	ui.skip_setup	Schließen und Einrichtung überspringen
+@id	ui.heading_level	Überschrift {level}
+@id	ui.active_session	Diese Sitzung
+@id	ui.notes_as_files	Notizen als normale Dateien in normalen Ordnern.
+@id	ui.printed_images	Druckseiten sind Bilder. Über Teilen und Exportieren erhalten Sie durchsuchbare HTML- oder Markdown-Dateien.
+@id	ui.next_launch	Nächster Start
 @id	ui.kept_in_this_tab	In diesem Tab gespeichert
 @id	ui.session_only_storage_notice	Notizen nur für diese Sitzung: Änderungen gehen verloren, wenn Sie diesen Tab neu laden oder schließen.
 @id	ui.session_storage_guard_failed	Die Warnung beim Schließen des Tabs konnte nicht aktiviert werden. Kopieren Sie Ihre Notizen, bevor Sie diesen Tab neu laden oder schließen.

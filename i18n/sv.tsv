@@ -990,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	Behåll min
 @id	ui.welcome_wizard_back	Tillbaka
 @id	ui.welcome_wizard_finish	Slutför
-@id	ui.welcome_wizard_done_title	Tack
-@id	ui.welcome_wizard_done_body	NoteCraft är klart att använda. Dina val har sparats. Den här konfigurationen visas igen först när du återställer inställningarna.
+@id	ui.minimize	Minimera
+@id	ui.welcome_wizard_done_title	Granska dina val
+@id	ui.skip_setup	Stäng för att hoppa över inställningarna
+@id	ui.heading_level	Rubrik {level}
+@id	ui.active_session	Den här sessionen
+@id	ui.notes_as_files	Anteckningar som vanliga filer i vanliga mappar.
+@id	ui.printed_images	Utskrivna sidor är bilder. Använd Dela och exportera för sökbara HTML- eller Markdown-filer.
+@id	ui.next_launch	Nästa start
 @id	ui.kept_in_this_tab	Sparas i den här fliken
 @id	ui.session_only_storage_notice	Anteckningar endast för sessionen: ändringar försvinner när du läser in fliken igen eller stänger den.
 @id	ui.session_storage_guard_failed	Det gick inte att aktivera en varning när fliken stängs. Kopiera dina anteckningar innan du läser in fliken igen eller stänger den.

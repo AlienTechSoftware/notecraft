@@ -65,11 +65,11 @@
       Docs
     </a>
     <div class="theme-picker">
-      <button type="button" class="theme-toggle" aria-haspopup="true">
+      <button type="button" class="theme-toggle" aria-expanded="false" aria-controls="themes">
         <span class="swatch" aria-hidden="true"></span>
         Theme
       </button>
-      <div class="theme-popover" role="menu" aria-label="Choose a theme"></div>
+      <div class="theme-popover" id="themes" role="group" aria-label="Choose a theme"></div>
     </div>
     <a href="demo/" class="cta-small">Open demo</a>
   </div>
@@ -102,7 +102,8 @@
       </a>
       <a class="btn btn-secondary" href="https://github.com/AlienTechSoftware/notecraft/issues/new/choose">Report an issue</a>
     </div>
-    <p class="demo-note">Runs fully in your browser — a ~9&nbsp;MB WebAssembly download, nothing installed, nothing sent anywhere.</p>
+    <p class="demo-note">This demo keeps notes in this tab only. Export your work before reloading or closing it.
+      On Playground, check for a session-only notice. With Files connected, look in Files under NoteCraft.</p>
   </section>
 
   <section class="celebration" aria-labelledby="celebration-title">

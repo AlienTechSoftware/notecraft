@@ -1146,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	Оставить мой
 @id	ui.welcome_wizard_back	Назад
 @id	ui.welcome_wizard_finish	Готово
-@id	ui.welcome_wizard_done_title	Спасибо
-@id	ui.welcome_wizard_done_body	NoteCraft готов к работе. Ваш выбор сохранён. Эта настройка появится снова только после сброса параметров.
+@id	ui.minimize	Свернуть
+@id	ui.welcome_wizard_done_title	Проверьте свой выбор
+@id	ui.skip_setup	Закрыть и пропустить настройку
+@id	ui.heading_level	Заголовок {level}
+@id	ui.active_session	Текущий сеанс
+@id	ui.notes_as_files	Заметки в обычных файлах и папках.
+@id	ui.printed_images	Страницы печатаются как изображения. Для поиска по тексту используйте общий доступ и экспорт файлов HTML или Markdown.
+@id	ui.next_launch	Следующий запуск
 @id	ui.kept_in_this_tab	Хранится в этой вкладке
 @id	ui.session_only_storage_notice	Заметки только на время сеанса: изменения пропадут при перезагрузке или закрытии этой вкладки.
 @id	ui.session_storage_guard_failed	Не удалось включить предупреждение о закрытии вкладки. Скопируйте заметки, прежде чем перезагружать или закрывать эту вкладку.

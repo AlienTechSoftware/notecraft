@@ -49,7 +49,7 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   (`crates/ui-egui/src/browse.rs`, issues #636, #657). Folders outside the app's storage (a
   Syncthing or cloud folder) need "All files access" (Android 11 and later) or the storage
   permission (8 to 10), which the browser asks for. Saving to a chosen place (a picture, a PDF,
-  diagnostics, a backup or copy folder) still shows "Android cannot show this file dialog yet".
+  diagnostics, a backup or copy folder) disables the unavailable picker and shows "Android cannot show this file dialog yet".
   Android's own pickers return `content://` addresses, which NoteCraft cannot read as folders.
   Change notebooks folder can create a subfolder before choosing it. Use the default notebooks
   folder returns to the app-specific location used at startup (issue #725).
@@ -540,9 +540,9 @@ browser build has not been tried on a physical phone.
   `page.save` with a plain body drops them. An agent that wants to keep an arrangement writes the box
   elements, or calls `page.containers` afterwards.
 - **The Quick Access Toolbar is part of OneNote's.** It has Back, Forward, Undo and Redo, a menu to
-  choose which show, to put it under the ribbon or to hide it, and the choices are kept. Print and
-  Print Preview can be added to it from that menu (issue #538); both open File > Print, whose dialog
-  shows the sheets. OneNote's menu also lists Touch/Mouse Mode and More Commands, which are not
+  choose which show, to put it under the ribbon or to hide it, and the choices are kept. Print
+  preview opens File > Print to show the sheets. Either legacy print setting enables
+  this one command (issue #538). OneNote's menu also lists Touch/Mouse Mode and More Commands, which are not
   built. Back and Forward are also Alt+Left and Alt+Right and the mouse's side buttons.
   Ctrl+Page Up and Ctrl+Page Down open the page above or below in the page list, subpages included
   when their page is expanded, and stop at the first and last page; Alt+Home and Alt+End go to the
