@@ -117,40 +117,85 @@ jobs:
             dist/linux/*.deb
             dist/linux/*.rpm
           if-no-files-found: error
-      # The Arch package and the Flatpak bundle are new formats. They build after the formats above are uploaded,
-      # and a failure here is reported without holding back the nightly website and release.
-      - name: Build the Arch package and Flatpak bundle
-        id: extra
-        continue-on-error: true
+
+  # The Arch package and the Flatpak bundle build on Ubuntu 24.04, not 22.04. On 22.04, Flatpak's
+  # bundler (flatpak-builder 1.2) runs appstream-compose inside its sandbox, and no package there
+  # provides it (issue #913 and the v0.0.34 backfill). Neither format needs the 22.04 glibc baseline:
+  # Flatpak builds against its own runtime, and Arch is rolling.
+  # Each job unpacks the binaries from the tarball the linux job built, so nothing is compiled twice.
+  # One format per job: a failing Arch build never discards the Flatpak bundle, or the reverse.
+  # A failure is not hidden: the Publish step requires both files for both arches.
+  linux-extra:
+    if: ${{ inputs.android_only != true }}
+    name: Linux ${{ matrix.arch }} ${{ matrix.format }} package
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04, nfpm: Linux_x86_64, format: arch }
+          - { arch: x86_64, runner: ubuntu-24.04, nfpm: Linux_x86_64, format: flatpak }
+          - { arch: aarch64, runner: ubuntu-24.04-arm, nfpm: Linux_arm64, format: arch }
+          - { arch: aarch64, runner: ubuntu-24.04-arm, nfpm: Linux_arm64, format: flatpak }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Install Linux build dependencies
+        run: bash .github/scripts/linux-deps.sh packaging
+      - name: Install nfpm
+        if: matrix.format == 'arch'
+        run: |
+          set -eu
+          curl -sSfL "https://github.com/goreleaser/nfpm/releases/download/v2.47.0/nfpm_2.47.0_${{ matrix.nfpm }}.tar.gz" | sudo tar -xz -C /usr/local/bin nfpm
+          nfpm --version
+      - name: Install Rust
+        run: rustup install
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: notecraft-linux-${{ matrix.arch }}
+          path: dist/linux
+      - name: Restore the release binaries from the tarball
+        # The tarball holds the same notecraft and notecraft-cli the linux job built.
         run: |
           set -euo pipefail
-          packaging/linux/package.sh --skip-build --formats "arch flatpak"
-          NOTECRAFT_TEST_ARCH=1 packaging/linux/test.sh
+          tarballs=(dist/linux/*-linux-${{ matrix.arch }}.tar.gz)
+          test "${#tarballs[@]}" -eq 1
+          tar -xzf "${tarballs[0]}" -C "$RUNNER_TEMP"
+          root=$(find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 -type d -name 'notecraft-*-linux-${{ matrix.arch }}')
+          test -n "$root"
+          mkdir -p target/release
+          install -m755 "$root/usr/bin/notecraft" "$root/usr/bin/notecraft-cli" target/release/
+      - name: Build the ${{ matrix.format }} package
+        run: packaging/linux/package.sh --skip-build --formats "${{ matrix.format }}"
+      - name: Test the Arch package
+        if: matrix.format == 'arch'
+        run: NOTECRAFT_TEST_ARCH=1 packaging/linux/test.sh
+      - name: Test the Flatpak bundle
+        if: matrix.format == 'flatpak'
+        run: |
+          set -euo pipefail
           flatpak install --user -y --noninteractive --reinstall dist/linux/*.flatpak
           flatpak run --command=notecraft com.alientechsoftware.notecraft --version
           flatpak run --command=sh com.alientechsoftware.notecraft -c '
             test -f /app/share/notecraft/demo/welcome-to-notecraft/html/00-start/welcome/index.html &&
             test -f /app/share/notecraft/demo/welcome-to-notecraft/cmgfm/00-start/welcome/index.md
           '
-      - name: Attest the Arch package and Flatpak bundle
-        if: steps.extra.outcome == 'success'
+      - name: Attest the package
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: |
-            dist/linux/*.pkg.tar.zst
-            dist/linux/*.flatpak
-      - if: steps.extra.outcome == 'success'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+          subject-path: dist/linux/*.${{ matrix.format == 'arch' && 'pkg.tar.zst' || 'flatpak' }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: notecraft-linux-${{ matrix.arch }}-extra
+          name: notecraft-linux-${{ matrix.arch }}-${{ matrix.format }}
           compression-level: 0
           path: |
             dist/linux/*.pkg.tar.zst
             dist/linux/*.flatpak
           if-no-files-found: error
-      - name: Report a failed Arch or Flatpak build
-        if: steps.extra.outcome == 'failure'
-        run: echo "::warning::the Arch package or Flatpak bundle failed for ${{ matrix.arch }}; the release goes out without them"
 
   windows:
     if: ${{ inputs.android_only != true }}
@@ -240,7 +285,9 @@ jobs:
             exit 0
           fi
           if [[ -z "$P12_BASE64" || -z "$SIGNING_IDENTITY" ]]; then
-            echo "::error::Set both the Developer ID certificate and signing identity."
+            # Name the empty secret, never its value. Both must be set, or none.
+            [[ -z "$P12_BASE64" ]] && echo "::error::Secret APPLE_DEVELOPER_ID_P12 is empty; set it, or clear all three Apple secrets."
+            [[ -z "$SIGNING_IDENTITY" ]] && echo "::error::Secret APPLE_SIGNING_IDENTITY is empty; set it, or clear all three Apple secrets."
             exit 1
           fi
           umask 077
