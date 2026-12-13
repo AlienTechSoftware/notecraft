@@ -81,6 +81,27 @@ fn a_checklist_reports_each_task_by_name() {
     for task in ["Create a notebook", "Decide the default format"] {
         h.get_by_role_and_label(egui::accesskit::Role::CheckBox, task);
     }
+    h.state_mut().set_body("- [ ] ![Diagram](assets/koala.png)\n");
+    settle(&mut h);
+    h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Diagram");
+}
+
+#[test]
+fn title_exit_skips_a_leading_table_without_a_cell_caret() {
+    let (_t, app, s) = sample_app("table-first-title");
+    notecraft_store::page::save_body(&s.md_page, "| Column |\n| --- |\n| Cell |\n\nBody\n").expect("table first");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::T);
+    settle(&mut h);
+    assert_eq!(focused_label(&h).as_deref(), Some("Title"));
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    ask(&mut h, "ui.text", json!({"text": "New "})).expect("type in body");
+    settle(&mut h);
+    let body = h.state().body().expect("body");
+    assert!(body.contains("New Body") && body.contains("Cell"), "{body}");
 }
 
 #[test]
@@ -284,6 +305,22 @@ fn wizard_does_not_replace_a_copy_changed_after_review() {
     h.get_by_label("Finish").click();
     settle(&mut h);
     assert_eq!(std::fs::read_to_string(dest.join("edit.txt")).expect("retained"), "keep me");
+    h.query_all_by_label("Back").last().expect("return to choice").click();
+    settle(&mut h);
+    h.get_by_label("Next").click();
+    settle(&mut h);
+    assert!(h.query_by_label("Keep mine").is_some(), "a newly arrived copy must be kept by default");
+    h.query_all_by_label("Back").last().expect("return to choice").click();
+    settle(&mut h);
+    h.get_by_label("Yes, add it").click();
+    settle(&mut h);
+    h.get_by_label("Next").click();
+    settle(&mut h);
+    assert!(h.query_by_label("Update").is_some(), "a reviewed replacement is available");
+    h.get_by_label("Finish").click();
+    settle(&mut h);
+    assert!(h.query_by_label("Finish").is_none());
+    assert!(!dest.join("edit.txt").exists() && dest.join("00-start/welcome").is_dir());
 }
 
 #[test]
@@ -334,6 +371,12 @@ fn missing_indic_letters_get_a_warning_without_changing_the_text() {
     h.state_mut().save_page_now();
     let stored = std::fs::read_to_string(s.md_page.join("index.md")).expect("saved text");
     assert!(stored.contains(line));
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    h.state_mut().set_body("<p>&#3221;</p>");
+    settle(&mut h);
+    if !h.ctx.fonts_mut(|f| f.has_glyph(&egui::FontId::proportional(14.0), '\u{0c95}')) {
+        assert!(h.query_all_by_label_contains("Kannada").count() > 0, "HTML entities are decoded for display");
+    }
 }
 
 /// The two entry points share a review surface and never export just by opening it.
@@ -5717,6 +5760,7 @@ fn open_ink_review(h: &mut Harness<'_, NoteCraftApp>, button: &str) {
 fn search_finds_handwriting_and_outlines_it_on_the_page() {
     let (_t, mut app, s) = sample_app("ui-search-handwriting");
     let page = &s.md_page;
+    notecraft_store::page::set_appearance(page, None, Some("#1e1a2b")).expect("custom paper");
     let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
     let mut stroke = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 3.0);
     stroke.dabs = vec![notecraft_ink::Dab::new(120.0, 420.0, 1.0), notecraft_ink::Dab::new(260.0, 430.0, 1.0)];
@@ -5752,6 +5796,20 @@ fn search_finds_handwriting_and_outlines_it_on_the_page() {
     let found = &v["ink"]["found"];
     assert_eq!(found["boxes"], json!([[[118.0, 410.0], [262.0, 410.0], [262.0, 440.0], [118.0, 440.0]]]), "the line is outlined: {found}");
     assert_eq!(found["scrolled"], true, "and brought into view");
+    // The 144 by 30 search box has four points of padding on every side.
+    let colour = h
+        .output()
+        .shapes
+        .iter()
+        .find_map(|s| match &s.shape {
+            egui::Shape::Rect(r) if r.stroke.width == 2.0 && (r.rect.width() - 152.0).abs() < 0.5 && (r.rect.height() - 38.0).abs() < 0.5 => {
+                Some(r.stroke.color)
+            }
+            _ => None,
+        })
+        .expect("painted handwriting outline");
+    let paper = egui::Color32::from_rgb(0x1e, 0x1a, 0x2b);
+    assert!(notecraft_ui_egui::theme::contrast(colour, paper) >= 3.0, "outline {colour:?} on custom paper");
     review(&mut h, "search-handwriting-outlined");
 
     h.state_mut().open_path(&s.html_page.to_string_lossy());

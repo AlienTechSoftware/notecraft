@@ -313,7 +313,11 @@ fn pressed_on(ui: &Ui, rect: egui::Rect) -> bool {
 pub(crate) fn task_box(ui: &mut Ui, block: &Block, done: bool, live: bool, tokens: &Tokens) -> Option<bool> {
     let mut checked = done;
     let response = ui.add_enabled(live, egui::Checkbox::without_text(&mut checked));
-    let text = crate::pageedit::caret_text(block);
+    // The caret projection replaces an image with U+FFFC. The span keeps its alt text.
+    let text: String = match block {
+        Block::Item { spans, .. } => spans.iter().map(|span| span.text.as_str()).collect(),
+        _ => String::new(),
+    };
     let name = if text.trim().is_empty() { crate::tl_id!("ui.to_do_2") } else { text.trim() };
     ui.ctx().accesskit_node_builder(response.id, |node| node.set_label(name));
     let ink = crate::theme::readable_on(tokens.muted, tokens.editor, 3.0, crate::theme::luminance(tokens.editor) < 0.18);

@@ -1607,7 +1607,9 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
                         .iter()
                         .enumerate()
                         .position(|(i, b)| {
-                            pageedit::is_writable(b) && !pageedit::is_page_stamp(&ed.blocks, i) && !pageedit::is_title_echo(&ed.blocks, i, &ed.title)
+                            pageedit::is_one_line_of_words(b)
+                                && !pageedit::is_page_stamp(&ed.blocks, i)
+                                && !pageedit::is_title_echo(&ed.blocks, i, &ed.title)
                         })
                         .unwrap_or_else(|| {
                             // Start a typing line without rewriting the generated date or moving the boxes.
@@ -16376,7 +16378,7 @@ impl NoteCraftApp {
         let mut space_over = false;
         {
             let Some(ed) = self.editor.as_mut() else { return };
-            let scripts = crate::fonts::missing_scripts(ui.ctx(), &ed.title_buf, &ed.body);
+            let scripts = crate::fonts::missing_scripts(ui.ctx(), &ed.title_buf, &ed.blocks);
             if !scripts.is_empty() {
                 let message = crate::i18n::format_message_id("ui.missing_script_glyphs", &[("scripts", &scripts.join(", "))]);
                 ui.colored_label(tokens.warn, message);
@@ -16552,6 +16554,12 @@ impl NoteCraftApp {
                                     .filter(|bar| bar.min.x > ink_area.min.x)
                                     .map_or(ink_area, |bar| ink_area.with_max_x(ink_area.max.x.min(bar.min.x)));
                                 let mut ink_ui = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(ink_area));
+                                // Search outlines on the ink layer sit on the actual paper.
+                                if let Some(paper) = page_colour {
+                                    let colour = ink_ui.visuals().selection.stroke.color;
+                                    ink_ui.visuals_mut().selection.stroke.color =
+                                        crate::theme::readable_on(colour, paper, 3.0, crate::theme::luminance(paper) < 0.18);
+                                }
                                 crate::inkpad::set_ruler(ink_ui.ctx(), self.ruler);
                                 if crate::inkpad::take_replay_closed(ink_ui.ctx()) {
                                     self.replaying = false;
@@ -17430,6 +17438,7 @@ impl NoteCraftApp {
                 let mut next = false;
                 let mut finish = false;
                 let mut close = false;
+                let previous_step = *step;
                 let last_step: u8 = 4;
                 let escape = ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape));
                 let backdrop = modal_backdrop(ctx, "first-use-wizard-modal-backdrop");
@@ -17587,6 +17596,17 @@ impl NoteCraftApp {
                 }
                 if escape && !finish && *step > 0 {
                     *step -= 1;
+                }
+                if *step == 3 && previous_step != 3 {
+                    // A synced copy may arrive during setup. Review the destination again
+                    // on entering this step, including Back or Escape after a failed Finish.
+                    let present = self.session.root().join(WELCOME_NOTEBOOK_DIR).try_exists().unwrap_or(true);
+                    if present && (!*existing || error.is_some()) {
+                        *add_demo = false;
+                    }
+                    *existing = present;
+                    *reviewed = None;
+                    *error = None;
                 }
                 if finish {
                     let level = level.clone();
