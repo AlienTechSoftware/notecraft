@@ -250,7 +250,7 @@ jobs:
           - arch: x86_64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 180
     # Store Apple credentials only in macos-signing, with deployment branches restricted
     # to main (no tag rules). macos-unsigned must not contain signing credentials.
     environment: ${{ github.ref == 'refs/heads/main' && github.ref_protected && (github.workflow_ref == format('{0}/.github/workflows/nightly-release.yml@refs/heads/main', github.repository) || github.workflow_ref == format('{0}/.github/workflows/packaging.yml@refs/heads/main', github.repository)) && 'macos-signing' || 'macos-unsigned' }}
@@ -271,8 +271,32 @@ jobs:
         run: |
           set -euo pipefail
           git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          echo "artifact=macos-pending-${{ matrix.arch }}-$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # An exact pattern allows zero matches if a previous attempt failed before submission.
+      # No token or run ID: only this run's artifacts, including earlier attempts.
+      - name: Restore the pending notarization on retry
+        if: ${{ github.run_attempt > 1 && steps.signing-source.outcome == 'success' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ${{ steps.signing-source.outputs.artifact }}
+          merge-multiple: true
+          path: dist/macos
+      - name: Check the restored submission
+        if: ${{ github.run_attempt > 1 && steps.signing-source.outcome == 'success' }}
+        id: resume
+        run: |
+          set -euo pipefail
+          if [[ -d dist/macos ]]; then
+            source packaging/OSX/notarization.sh
+            cd dist/macos
+            id="$(read_submission ./*.dmg ./*.zip submission.json)" || {
+              echo "::error::The saved notarization receipt or package hashes do not match."
+              exit 1
+            }
+            echo "id=$id" >> "$GITHUB_OUTPUT"
+          fi
       - name: Import Developer ID certificate
-        if: ${{ steps.signing-source.outcome == 'success' }}
+        if: ${{ steps.signing-source.outcome == 'success' && !steps.resume.outputs.id }}
         id: signing-cert
         env:
           P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12 }}
@@ -314,12 +338,10 @@ jobs:
           echo "imported=true" >> "$GITHUB_OUTPUT"
 
       - name: Build app, DMG and CLI archive
+        if: ${{ !steps.resume.outputs.id }}
         env:
           APPLE_SIGNING_IDENTITY: ${{ steps.signing-cert.outputs.imported == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
-          APPLE_TEAM_ID: ${{ steps.signing-cert.outputs.imported == 'true' && secrets.APPLE_TEAM_ID || '' }}
-          APPLE_ID: ${{ steps.signing-cert.outputs.imported == 'true' && secrets.APPLE_ID || '' }}
-          APPLE_APP_PASSWORD: ${{ steps.signing-cert.outputs.imported == 'true' && secrets.APPLE_APP_PASSWORD || '' }}
-        run: packaging/OSX/package.sh --arch "${{ matrix.arch }}"
+        run: packaging/OSX/package.sh --arch "${{ matrix.arch }}" --defer-notarization
       - name: Remove temporary signing keychain
         if: ${{ always() && steps.signing-source.outcome == 'success' }}
         run: |
@@ -327,9 +349,43 @@ jobs:
           keychain="$RUNNER_TEMP/notecraft-signing.keychain-db"
           if [[ -e "$keychain" ]]; then security delete-keychain "$keychain"; fi
       - name: Reject stale or changed binaries
+        if: ${{ !steps.resume.outputs.id }}
         run: packaging/OSX/test-stale.sh "${{ matrix.arch }}"
       - name: Reject mismatched source provenance
         run: bash packaging/OSX/test-provenance.sh
+      - name: Submit the signed disk image once
+        if: steps.signing-cert.outputs.imported == 'true'
+        env: &notary_credentials
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          source packaging/OSX/notarization.sh
+          cd dist/macos
+          apple_notary submit ./*.dmg --output-format json | save_submission ./*.dmg ./*.zip > submission.json
+          jq -r '"Submitted " + .id' submission.json
+      # Neither release workflow collects this intermediate artifact (both select notecraft-*).
+      - name: Save the signed files before waiting for Apple
+        if: steps.signing-cert.outputs.imported == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.signing-source.outputs.artifact }}
+          compression-level: 0
+          path: |
+            dist/macos/*.dmg
+            dist/macos/*.zip
+            dist/macos/submission.json
+          if-no-files-found: error
+      - name: Wait for acceptance, staple and validate the ticket
+        if: steps.signing-cert.outputs.imported == 'true' || steps.resume.outputs.id
+        env: *notary_credentials
+        run: |
+          set -euo pipefail
+          source packaging/OSX/notarization.sh
+          cd dist/macos
+          id="$(read_submission ./*.dmg ./*.zip submission.json)"
+          finish_notarization ./*.dmg "$id"
       - name: Verify package contents and mounted DMG
         run: packaging/OSX/verify.sh "${{ matrix.arch }}"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

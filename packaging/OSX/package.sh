@@ -2,6 +2,7 @@
 # Build a NoteCraft.app, a separate notebook setup app, DMG and CLI archive on macOS.
 # Default: universal. Options: --arch aarch64|x86_64|universal, --out DIR, --no-build, --no-voice.
 # CARGO_TARGET_DIR and DIST may override the build and distribution directories.
+# --defer-notarization leaves submission and stapling to the packaging workflow.
 #
 # The app is built with the voice feature, so Insert > Record Audio and Dictate can open the
 # microphone. --no-voice builds without it, as a plain cargo build does. --voice is accepted
@@ -12,15 +13,17 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ARCH=universal
 OUT="${DIST:-$ROOT/dist/macos}"
 BUILD=1
+DEFER_NOTARIZATION=0
 VOICE_FEATURE=(--features notecraft/voice)
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --arch) [[ $# -ge 2 ]] || { echo "--arch needs a value" >&2; exit 2; }; ARCH="$2"; shift 2 ;;
     --out) [[ $# -ge 2 ]] || { echo "--out needs a value" >&2; exit 2; }; OUT="$2"; shift 2 ;;
     --no-build) BUILD=0; shift ;;
+    --defer-notarization) DEFER_NOTARIZATION=1; shift ;;
     --voice) VOICE_FEATURE=(--features notecraft/voice); shift ;;
     --no-voice) VOICE_FEATURE=(); shift ;;
-    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -245,9 +248,12 @@ ditto -c -k --keepParent "$CLI_DIR" "$CLI_ZIP"
 check_source_provenance "$build_source" "$(source_provenance "$ROOT")" 0
 
 if [[ -n "$identity" ]]; then
-  if [[ -n "${APPLE_ID:-}" && -n "${APPLE_TEAM_ID:-}" && -n "${APPLE_APP_PASSWORD:-}" ]]; then
-    xcrun notarytool submit "$DMG" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
-    xcrun stapler staple "$DMG"
+  if [[ "$DEFER_NOTARIZATION" = 1 ]]; then
+    echo "Signed DMG awaiting the workflow's notarization step."
+  elif [[ -n "${APPLE_ID:-}" && -n "${APPLE_TEAM_ID:-}" && -n "${APPLE_APP_PASSWORD:-}" ]]; then
+    source "$ROOT/packaging/OSX/notarization.sh"
+    id="$(apple_notary submit "$DMG" --output-format json | jq -er '.id')"
+    finish_notarization "$DMG" "$id"
   else
     echo "warning: signed but not notarized; Apple credentials are unset" >&2
   fi
