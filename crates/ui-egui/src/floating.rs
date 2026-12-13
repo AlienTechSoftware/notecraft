@@ -40,7 +40,9 @@ impl Glyph {
 
 /// How wide a context menu is.
 pub const MENU_W: f32 = 232.0;
-const ROW_H: f32 = 26.0;
+fn row_height(ui: &Ui) -> f32 {
+    if cfg!(target_os = "android") || crate::ribbon::finger_in_hand(ui.ctx()) { 40.0 } else { 26.0 }
+}
 /// The column the pictures sit in, to the left of the words.
 const ICON_COL: f32 = 30.0;
 const GLYPH: f32 = 16.0;
@@ -210,7 +212,7 @@ pub fn menu_row(ui: &mut Ui, glyph: Option<Glyph>, label: &str, t: &Tokens) -> R
     // Context-menu parents can report the full remaining window width. Cap the row so a
     // four-item menu does not become a large empty ribbon across the page.
     let width = ui.available_width().min(MENU_W);
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, ROW_H), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, row_height(ui)), Sense::click());
     take_first_row(ui, &resp);
     let painter = ui.painter_at(rect);
     if resp.hovered() || resp.has_focus() {
@@ -262,7 +264,7 @@ pub fn menu_row_shortcut(ui: &mut Ui, glyph: Option<Glyph>, label: &str, shortcu
 pub fn menu_row_danger(ui: &mut Ui, glyph: Option<Glyph>, label: &str, t: &Tokens) -> Response {
     let label = crate::tl!(label);
     let width = ui.available_width().min(MENU_W);
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, ROW_H), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, row_height(ui)), Sense::click());
     take_first_row(ui, &resp);
     let painter = ui.painter_at(rect);
     if resp.hovered() || resp.has_focus() {
@@ -293,7 +295,7 @@ pub fn menu_row_danger(ui: &mut Ui, glyph: Option<Glyph>, label: &str, t: &Token
 pub fn menu_check_row(ui: &mut Ui, checked: bool, label: &str, t: &Tokens) -> Response {
     let label = crate::tl!(label);
     let width = ui.available_width().min(MENU_W);
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, ROW_H), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, row_height(ui)), Sense::click());
     take_first_row(ui, &resp);
     let painter = ui.painter_at(rect);
     if resp.hovered() || resp.has_focus() {

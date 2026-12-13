@@ -1894,6 +1894,20 @@ fn table(
         ui.ctx().pointer_latest_pos().is_some_and(|p| edge_x.iter().skip(1).any(|x| (p.x - x).abs() <= GRAB) && p.y >= edge_y[0] && p.y <= bottom);
     let (pressed, down, at) = ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.interact_pos()));
     let over = at.and_then(|p| where_.iter().find(|(_, r)| r.contains(p)).map(|(c, _)| *c));
+    if ui.input(|input| input.pointer.secondary_clicked())
+        && let Some(cell) = over
+    {
+        let selected = picked.filter(|(lo, hi)| (lo.0..=hi.0).contains(&cell.0) && (lo.1..=hi.1).contains(&cell.1));
+        if selected.is_none() && !caret.as_ref().is_some_and(|c| c.block == i && c.cell == Some(cell)) {
+            action = Some(Action::EnterCell(i, cell));
+        }
+        crate::pagemenu::offer_cells(ui, selected.unwrap_or((cell, cell)));
+    } else if crate::floating::menu_keys_down(ui.ctx())
+        && let Some(c) = caret.as_ref().filter(|c| c.block == i)
+        && let Some(cell) = c.cell
+    {
+        crate::pagemenu::offer_cells(ui, picked.unwrap_or((cell, cell)));
+    }
     if pressed && !on_border {
         ui.memory_mut(|m| match over {
             Some(cell) => {

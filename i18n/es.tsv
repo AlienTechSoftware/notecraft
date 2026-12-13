@@ -1146,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	Conservar el mío
 @id	ui.welcome_wizard_back	Atrás
 @id	ui.welcome_wizard_finish	Terminar
-@id	ui.welcome_wizard_done_title	Gracias
-@id	ui.welcome_wizard_done_body	NoteCraft está listo para usar. Tus opciones están guardadas. Esta configuración solo volverá a aparecer si restableces las preferencias.
+@id	ui.minimize	Minimizar
+@id	ui.welcome_wizard_done_title	Revisa tus opciones
+@id	ui.skip_setup	Cerrar para omitir la configuración
+@id	ui.heading_level	Título {level}
+@id	ui.active_session	Esta sesión
+@id	ui.notes_as_files	Notas como archivos normales en carpetas normales.
+@id	ui.printed_images	Las páginas impresas son imágenes. Usa Compartir y exportar para obtener archivos HTML o Markdown con texto que puedes buscar.
+@id	ui.next_launch	Próximo inicio
 @id	ui.kept_in_this_tab	Guardado en esta pestaña
 @id	ui.session_only_storage_notice	Notas solo de esta sesión: los cambios desaparecen al recargar o cerrar esta pestaña.
 @id	ui.session_storage_guard_failed	No se pudo activar el aviso al cerrar la pestaña. Copia tus notas antes de recargar o cerrar esta pestaña.

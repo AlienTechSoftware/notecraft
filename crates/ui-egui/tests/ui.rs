@@ -160,6 +160,158 @@ fn title_exit_skips_a_leading_table_without_a_cell_caret() {
 }
 
 #[test]
+fn cancel_link_resumes_the_edit() {
+    cancellation_resumes_the_edit(true);
+}
+
+#[test]
+fn dismiss_search_resumes_the_edit() {
+    cancellation_resumes_the_edit(false);
+}
+
+fn cancellation_resumes_the_edit(link: bool) {
+    for html in [true, false] {
+        let (_t, app, s) = sample_app("resume-edit");
+        let page = if html { &s.html_page } else { &s.md_page };
+        notecraft_store::page::save_body(page, if html { "<p>Desk</p>" } else { "Desk" }).expect("body");
+        let mut h = harness(app, LIGHT);
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+        settle(&mut h);
+        h.key_press(egui::Key::Home);
+        settle(&mut h);
+        if link {
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+            settle(&mut h);
+            h.get_by_label("Address");
+        } else {
+            h.get_by_label("Search all pages").click();
+            settle(&mut h);
+        }
+        h.key_press(egui::Key::Escape);
+        settle(&mut h);
+        ask(&mut h, "ui.text", json!({"text":"ABC"})).expect("resume typing");
+        settle(&mut h);
+        assert!(h.state().body().expect("edit").contains("ABCDesk"), "html={html} {:?}", h.state().body());
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        settle(&mut h);
+        assert!(!h.state().body().expect("undo").contains("ABC"));
+    }
+}
+
+#[test]
+fn narrow_link_labels_and_actions_fit_the_window() {
+    let _pixels = support::gui::pixel_test();
+    let (_t, app, s) = sample_app("link-labels");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(320.0, 640.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.state_mut().open_link_dialog();
+    settle(&mut h);
+    review(&mut h, "narrow_link");
+    for name in ["Text to display", "Address", "Cancel"] {
+        let r = h.get_by_label(name).rect();
+        assert!(r.left() >= 0.0 && r.right() <= 320.0 && r.bottom() <= 640.0, "{name}: {r:?}");
+    }
+}
+
+#[test]
+fn unsaved_title_is_visible_in_the_footer() {
+    let (_t, app, s) = sample_app("pending-title");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").click();
+    settle(&mut h);
+    h.input_mut().events.push(egui::Event::Text(" change".into()));
+    settle(&mut h);
+    assert!(h.state().is_dirty());
+    h.get_by_label("HTML - Editing...");
+    h.state_mut().save_page_now();
+    settle(&mut h);
+    assert!(!h.state().is_dirty());
+    assert!(h.query_all_by_label_contains("HTML - Saved").count() > 0);
+}
+
+#[test]
+fn search_checklist_snippets_can_be_read_without_symbol_fonts() {
+    let _pixels = support::gui::pixel_test();
+    let (_t, app, s) = sample_app("checklist-search");
+    notecraft_store::page::save_body(&s.md_page, "- [ ] Searchtask open\n- [x] Searchtask complete\n").expect("fixture");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    search_for(&mut h, "Searchtask");
+    review(&mut h, "searchtasks");
+    assert!(h.query_all_by_label_contains("[ ] searchtask").count() > 0);
+    assert!(h.query_all_by_label_contains("[x] searchtask").count() > 0);
+}
+
+#[test]
+fn navigation_exposes_row_depth_expansion_and_a_separate_add_target() {
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, app, s) = sample_app("row-semantics");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let notebook = h.get_by_label("My Notebook");
+    assert_eq!(notebook.accesskit_node().level(), Some(1));
+    assert_eq!(notebook.accesskit_node().data().is_expanded(), Some(true));
+    let add = h.get_by_role_and_label(egui::accesskit::Role::Button, "Add inside this notebook: My Notebook");
+    assert!(add.rect().width() >= 24.0);
+    add.click();
+    settle(&mut h);
+    h.get_by_label("Create");
+}
+
+#[test]
+fn current_format_and_new_page_default_are_both_named_on_phones() {
+    let _pixels = support::gui::pixel_test();
+    let (_t, app, s) = sample_app("format-on-phone");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(320.0, 640.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    review(&mut h, "phone_status");
+    let current = h.get_by_label("CommonMark + GFM - Saved").rect();
+    let default_label = h.get_by_label("New pages:").rect();
+    assert!(current.left() >= 0.0 && current.right() <= 320.0);
+    assert!(default_label.right() <= 320.0 && !default_label.intersects(current));
+}
+
+#[test]
+fn setup_reviews_choices_before_finish() {
+    let t = TempDir::new("setup-reviews");
+    let s = session(&t);
+    s.settings.set("privacy_welcome_seen", "").expect("first launch");
+    let mut h = phone_harness(NoteCraftApp::new(s));
+    settle(&mut h);
+    h.get_by_label("Close to skip setup");
+    h.get_by_label("Notes as plain files, in plain folders.");
+    for _ in 0..4 {
+        h.get_by_label("Next").click();
+        settle(&mut h);
+    }
+    assert!(h.query_all_by_label("Review your choices").count() > 0);
+    assert_ne!(h.state().session().settings.get("privacy_welcome_seen").as_deref(), Some("true"));
+}
+
+#[test]
+fn translated_chrome_and_styles_follow_the_interface() {
+    let (t, app, s) = sample_app("translated-chrome");
+    app.session().settings.set("ui_language", "de").expect("German");
+    drop(app);
+    let mut app = NoteCraftApp::new(session(&t));
+    app.set_frameless(true);
+    app.open_path(&s.html_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 900.0));
+    settle(&mut h);
+    for name in ["Minimieren", "Maximieren", "Schließen", "Überschrift 1"] {
+        assert!(h.query_all_by_label(name).count() > 0, "{name}");
+    }
+}
+
+#[test]
 fn title_exit_types_into_the_body_after_the_stamp() {
     for exit in [egui::Key::Enter, egui::Key::Escape] {
         for html in [true, false] {
@@ -1018,12 +1170,17 @@ fn the_diagnostics_levels_have_names_and_keep_their_saved_values() {
         let s = session(&t);
         s.settings.set("ui_language", language).expect("set the language");
         s.settings.set("telemetry_level", "none").expect("start at none");
+        s.settings.set("telemetry_session_id", "stale-session").expect("old identifier");
         let mut h = harness(NoteCraftApp::new(s), LIGHT);
         pump(&mut h);
         let privacy = if language == "de" { "Datenschutz und Diagnose" } else { "Privacy and diagnostics" };
         open_options(&mut h, privacy);
         settle(&mut h);
-        let level = if language == "de" { "Ebene" } else { "Level" };
+        assert!(h.query_by_label_contains("stale-session").is_none());
+        if language == "en" {
+            h.get_by_label("This session: None");
+        }
+        let level = if language == "de" { "Nächster Start" } else { "Next launch" };
         h.get_by_role_and_label(Role::ComboBox, level).click();
         settle(&mut h);
         for name in names {
@@ -1031,6 +1188,9 @@ fn the_diagnostics_levels_have_names_and_keep_their_saved_values() {
         }
         h.get_by_label(names[4]).click();
         settle(&mut h);
+        if language == "en" {
+            h.get_by_label("This session: None");
+        }
         assert_eq!(h.state().session().settings.get("telemetry_level").as_deref(), Some("debug"), "{language}: the saved value is the same word");
     }
 }
@@ -1688,7 +1848,7 @@ fn pen_palette_owns_pointer_input_over_the_page_canvas() {
 
     // A stroke already in progress may cross the popup's rectangle. It must remain
     // visible on the page but paint beneath the palette instead of over its controls.
-    let more_colours = h.get_by_label("More Colors...").rect();
+    let more_colours = h.get_by_label("More Colours...").rect();
     ask(&mut h, "ui.move", json!({"x": more_colours.center().x, "y": more_colours.center().y})).expect("hover the popup button");
     settle(&mut h);
     let before = support::gui::render(&mut h).expect("render the open palette before drawing");
@@ -3653,7 +3813,7 @@ fn first_use_wizard_close_button_skips_setup_without_installing_the_demo() {
         notecraft_setup::install_edition(&payload, root, format).map(Some).map_err(|error| error.to_string())
     });
     let mut h = harness(app, LIGHT);
-    h.get_by_label("×").click();
+    h.get_by_label("Close to skip setup").click();
     settle(&mut h);
     assert_eq!(h.query_all_by_label("Finish").count(), 0, "closing dismisses the wizard");
     assert_eq!(h.state().session().settings.get("privacy_welcome_seen").as_deref(), Some("true"), "closing marks setup seen");
@@ -4433,7 +4593,7 @@ fn page_toolbar_is_docked_below_the_notes_even_at_phone_width() {
     settle(&mut h);
 
     let page = h.state().page_rect().expect("notes viewport");
-    for label in ["Page source", "Find in current note", "Full page"] {
+    for label in ["Page source", "Find in current note", "NOTEBOOKS"] {
         let control = h.get_by_label(label).rect();
         assert!(control.top() >= page.bottom(), "{label} is below the notes: {control:?}, {page:?}");
         assert!(control.left() >= 0.0 && control.right() <= 400.0, "{label} fits at phone width: {control:?}");
@@ -5293,7 +5453,8 @@ fn customize_tags_makes_a_tag_that_goes_on_a_line() {
     h.run_steps(2);
     h.get_by_label("♣").click();
     h.run_steps(2);
-    h.get_by_label("Font Color").click();
+    // The ribbon also has a Font Colour button. Choose the tag editor's picker.
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Font Colour").click();
     h.run_steps(2);
     h.get_by_label("Red").click();
     h.run_steps(2);
@@ -6790,6 +6951,13 @@ fn cells_dragged_across_are_picked_and_can_be_emptied() {
     ask(&mut h, "ui.release", json!({"x": to.x, "y": to.y})).expect("let go");
     settle(&mut h);
     review(&mut h, "cell-range");
+    ask(&mut h, "ui.click", json!({"x":from.x,"y":from.y,"button":"right"})).expect("range menu");
+    settle(&mut h);
+    h.get_by_label("Insert Row Below");
+    h.get_by_label("Insert Column Right");
+    review(&mut h, "range-context");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
 
     // Delete empties what was picked and leaves the heading alone.
     ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete");
@@ -18154,10 +18322,10 @@ fn a_phone_width_window_shows_the_notebooks_or_the_page_one_at_a_time() {
     h.get_by_label("Project X").click();
     settle(&mut h);
     assert_eq!(panes(&mut h)["list"], json!(false));
-    // The page's own Full page button is the way back without Android's Back button.
-    h.get_by_label("Full page").click();
+    // The return action names its destination and matches Android Back.
+    h.get_by_label("NOTEBOOKS").click();
     settle(&mut h);
-    assert_eq!(panes(&mut h)["list"], json!(true), "the Full page button shows the notebooks");
+    assert_eq!(panes(&mut h)["list"], json!(true), "the return button shows the notebooks");
 }
 
 /// Expanding a notebook or a section on a phone keeps the list up, so the next level can be
@@ -19033,7 +19201,7 @@ fn a_name_kept_in_account_marks_saves_and_find_by_author_lists_them() {
 
         h.state_mut().open_backstage_page("Account");
         settle(&mut h);
-        assert!(h.query_by_label("You are not signed in, and you do not need to be.").is_some(), "html={html}: an honest signed-out state");
+        assert!(h.query_by_label_contains("NoteCraft needs no account.").is_some(), "html={html}: local author identity");
         h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Name").click();
         h.run();
         h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Name").type_text("Ada, Lovelace");
@@ -21915,7 +22083,7 @@ fn file_copy_and_account_controls_are_reachable_at_large_interface_sizes() {
         settle(&mut h);
         for label in labels {
             let at = h.get_by_label(label).rect().center();
-            assert!((116.0..size.x).contains(&at.x) && (30.0..size.y).contains(&at.y), "{page}: {label} at {at:?} is within the File body");
+            assert!((0.0..size.x).contains(&at.x) && (30.0..size.y).contains(&at.y), "{page}: {label} at {at:?} is within the File body");
         }
     }
 }
@@ -23519,12 +23687,13 @@ fn alt_down_and_up_go_between_note_containers() {
 /// Issue #538: Print and Print Preview can be put on the Quick Access Toolbar, are kept across a
 /// restart, and open File > Print for the open page.
 #[test]
-fn the_quick_access_toolbar_can_hold_print_and_print_preview() {
+fn the_quick_access_toolbar_has_one_print_preview() {
     let (t, mut h, _) = three_pages("ui-qat-print");
     let settings = |t: &TempDir| std::fs::read_to_string(t.path().join("settings.toml")).unwrap_or_default();
     let on_strip = |h: &mut Harness<'_, NoteCraftApp>, i: usize| look_at(h).pointer(&format!("/quickAccess/shown/{i}")).and_then(Value::as_bool);
-    assert_eq!((on_strip(&mut h, 4), on_strip(&mut h, 5)), (Some(false), Some(false)), "not shown until chosen");
-    for name in ["Print", "Print preview"] {
+    assert_eq!((on_strip(&mut h, 4), on_strip(&mut h, 5)), (Some(false), None), "not shown until chosen");
+    {
+        let name = "Print preview";
         h.get_by_label("Customize Quick Access Toolbar").click();
         for _ in 0..4 {
             pump(&mut h);
@@ -23532,7 +23701,7 @@ fn the_quick_access_toolbar_can_hold_print_and_print_preview() {
         h.query_all_by_label(name).last().expect("the menu's row").click();
         settle(&mut h);
     }
-    assert_eq!((on_strip(&mut h, 4), on_strip(&mut h, 5)), (Some(true), Some(true)));
+    assert_eq!((on_strip(&mut h, 4), on_strip(&mut h, 5)), (Some(true), None));
     assert!(settings(&t).contains("qat_print = \"true\"") && settings(&t).contains("qat_print_preview = \"true\""), "{}", settings(&t));
     assert!(!h.state().printing());
     h.get_all_by_label("Print preview").next().expect("the strip's button").click();
@@ -25394,7 +25563,7 @@ fn every_tab_can_be_reached_in_a_narrow_window() {
     assert!(h.query_all_by_label(last).next().is_some(), "and now on the strip");
 }
 
-/// Issue #603 follow-up: the Font Colour popup shows OneNote's Theme Colors grid and Standard row.
+/// Issue #603 follow-up: the Font Colour popup shows OneNote's Theme Colours grid and Standard row.
 /// Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
 #[test]
 fn the_font_colour_popup_shows_the_theme_grid_and_standard_row() {
@@ -25405,8 +25574,8 @@ fn the_font_colour_popup_shows_the_theme_grid_and_standard_row() {
     h.query_all_by_label("Font Colour").next().expect("the Font Colour control").click();
     h.run_steps(3);
     review(&mut h, "font-colour-popup");
-    assert!(h.query_all_by_label("Theme Colors").next().is_some(), "the Theme Colors grid is shown");
-    assert!(h.query_all_by_label("Standard Colors").next().is_some(), "the Standard Colors row is shown");
+    assert!(h.query_all_by_label("Theme Colours").next().is_some(), "the Theme Colours grid is shown");
+    assert!(h.query_all_by_label("Standard Colours").next().is_some(), "the Standard Colours row is shown");
 }
 
 /// #543: the bullet library styles the list items in the selection, saves the style with the page,
@@ -25602,7 +25771,7 @@ fn a_printout_can_be_pinned_and_made_editable_from_the_page_menu() {
     }
 }
 
-/// Issue #603 follow-up: More Colors... opens a colour picker, and its OK applies the chosen colour.
+/// Issue #603 follow-up: More Colours... opens a colour picker, and its OK applies the chosen colour.
 /// Set NOTECRAFT_UI_VISUAL_DIR to save the picture.
 #[test]
 fn more_colors_opens_a_colour_picker_that_applies_its_colour() {
@@ -25612,13 +25781,13 @@ fn more_colors_opens_a_colour_picker_that_applies_its_colour() {
     settle(&mut h);
     h.query_all_by_label("Font Colour").next().expect("the Font Colour control").click();
     h.run_steps(3);
-    h.query_all_by_label("More Colors...").next().expect("More Colors...").click();
+    h.query_all_by_label("More Colours...").next().expect("More Colours...").click();
     h.run_steps(3);
     review(&mut h, "more-colors-picker");
     h.query_all_by_label("Custom").next().expect("the Custom tab").click();
     h.run_steps(3);
     review(&mut h, "more-colors-custom");
-    assert!(h.query_all_by_label("OK").next().is_some(), "More Colors... opens the picker, with OK");
+    assert!(h.query_all_by_label("OK").next().is_some(), "More Colours... opens the picker, with OK");
 }
 
 /// Opens File > Options at one of its categories, with a click on the category's name.
@@ -27591,6 +27760,20 @@ fn held_ink_offers_a_visible_delete_that_undo_reverses() {
     ask(&mut h, "ui.release", json!({"x": lx, "y": ly + 2.0})).expect("up");
     settle(&mut h);
     assert_eq!(ink(&mut h)["holding"].as_u64(), Some(1), "the lasso took the lower stroke");
+    for keyboard in [false, true] {
+        if keyboard {
+            h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::F10);
+        } else {
+            ask(&mut h, "ui.click", json!({"x":body.min.x+70.0,"y":body.min.y+260.0,"button":"right"})).expect("stroke menu");
+        }
+        settle(&mut h);
+        h.get_by_label("Rotate Right 90\u{b0}");
+        assert!(h.query_by_label("This page").is_none());
+        review(&mut h, if keyboard { "ink-context-key" } else { "ink-context-click" });
+        h.key_press(egui::Key::Escape);
+        settle(&mut h);
+        assert_eq!(ink(&mut h)["holding"].as_u64(), Some(1));
+    }
 
     let at = h.get_by_label("Delete ink").rect().center();
     ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y})).expect("click Delete");

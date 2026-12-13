@@ -990,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	A sajátom megtartása
 @id	ui.welcome_wizard_back	Vissza
 @id	ui.welcome_wizard_finish	Befejezés
-@id	ui.welcome_wizard_done_title	Köszönjük
-@id	ui.welcome_wizard_done_body	A NoteCraft használatra kész. A választásaid mentve vannak. Ez a beállítás csak a beállítások visszaállítása után jelenik meg újra.
+@id	ui.minimize	Kis méret
+@id	ui.welcome_wizard_done_title	Beállítások áttekintése
+@id	ui.skip_setup	Bezárás a beállítás kihagyásához
+@id	ui.heading_level	Címsor {level}
+@id	ui.active_session	Aktuális munkamenet
+@id	ui.notes_as_files	Jegyzetek egyszerű fájlokban és mappákban.
+@id	ui.printed_images	A nyomtatott oldalak képek. Kereshető HTML- vagy Markdown-fájlokhoz válassza a Megosztás és exportálás funkciót.
+@id	ui.next_launch	Következő indítás
 @id	ui.kept_in_this_tab	Ebben a lapon tárolva
 @id	ui.session_only_storage_notice	Csak munkamenetre szóló jegyzetek: a módosítások eltűnnek, ha újratöltöd vagy bezárod ezt a lapot.
 @id	ui.session_storage_guard_failed	Nem sikerült bekapcsolni a lap bezárása előtti figyelmeztetést. Másold ki a jegyzeteidet, mielőtt újratöltöd vagy bezárod ezt a lapot.

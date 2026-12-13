@@ -1146,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	الاحتفاظ بنسختي
 @id	ui.welcome_wizard_back	رجوع
 @id	ui.welcome_wizard_finish	إنهاء
-@id	ui.welcome_wizard_done_title	شكرا لك
-@id	ui.welcome_wizard_done_body	أصبح NoteCraft جاهزا للاستخدام. تم حفظ اختياراتك. لن يظهر هذا الإعداد مرة أخرى إلا بعد إعادة ضبط التفضيلات.
+@id	ui.minimize	تصغير
+@id	ui.welcome_wizard_done_title	راجع اختياراتك
+@id	ui.skip_setup	أغلق لتخطي الإعداد
+@id	ui.heading_level	عنوان {level}
+@id	ui.active_session	هذه الجلسة
+@id	ui.notes_as_files	ملاحظات كملفات عادية في مجلدات عادية.
+@id	ui.printed_images	الصفحات المطبوعة صور. استخدم المشاركة والتصدير للحصول على ملفات HTML أو Markdown قابلة للبحث.
+@id	ui.next_launch	التشغيل التالي
 @id	ui.kept_in_this_tab	محفوظ في علامة التبويب هذه
 @id	ui.session_only_storage_notice	ملاحظات لهذه الجلسة فقط: تختفي التغييرات عند إعادة تحميل علامة التبويب هذه أو إغلاقها.
 @id	ui.session_storage_guard_failed	تعذّر تمكين التحذير عند إغلاق علامة التبويب. انسخ ملاحظاتك قبل إعادة تحميل علامة التبويب هذه أو إغلاقها.

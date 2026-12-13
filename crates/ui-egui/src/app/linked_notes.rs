@@ -232,7 +232,10 @@ impl NoteCraftApp {
         let panel = if self.compact {
             egui::Panel::right("linked-notes-compact").resizable(false).exact_size(ui.available_width())
         } else {
-            egui::Panel::right("linked-notes").resizable(true).default_size(300.0).size_range(220.0..=600.0)
+            egui::Panel::right("linked-notes")
+                .resizable(true)
+                .default_size(300.0)
+                .size_range(220.0..=(ui.available_width() - 324.0).clamp(220.0, 600.0))
         };
         panel.show(ui, |ui| {
             ui.add_space(4.0);

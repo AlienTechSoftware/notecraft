@@ -1086,6 +1086,8 @@ fn command_strip(ui: &mut Ui, key: egui::Id, corner: bool, t: &Tokens, add: impl
     // Where an overflow arrow or the wheel asked the ribbon to go, last frame (issue #277).
     let jump_id = key.with("jump");
     let jump = ui.data_mut(|d| d.remove_temp::<f32>(jump_id));
+    let gutters = key.with("overflow-gutters");
+    let (before, after) = ui.data(|d| d.get_temp::<(bool, bool)>(gutters)).unwrap_or_default();
     let mut area = egui::ScrollArea::horizontal();
     if let Some(x) = jump {
         area = area.horizontal_scroll_offset(x);
@@ -1099,11 +1101,21 @@ fn command_strip(ui: &mut Ui, key: egui::Id, corner: bool, t: &Tokens, add: impl
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
         .scroll_source(egui::scroll_area::ScrollSource { drag: finger_drag(ui.ctx()), ..egui::scroll_area::ScrollSource::default() })
         .show(ui, |ui| {
+            let view = ui.clip_rect();
+            ui.set_clip_rect(egui::Rect::from_min_max(
+                view.min + vec2(if before { 22.0 } else { 0.0 }, 0.0),
+                view.max - vec2(if after { 22.0 } else { 0.0 }, 0.0),
+            ));
             ui.horizontal_top(|ui| {
                 ui.add_space(4.0);
                 add(ui);
             });
         });
+    let edges = (out.state.offset().x > 0.5, out.content_size.x - out.inner_rect.width() - out.state.offset().x > 0.5);
+    if (before, after) != edges {
+        ui.data_mut(|d| d.insert_temp(gutters, edges));
+        ui.ctx().request_repaint();
+    }
     let last_id = key.with("arrows-last");
     if let Some(x) = overflow_arrows(ui, &out, finger_in_hand(ui.ctx()), corner, t) {
         // Ask for another frame only when the arrows move: asking every frame keeps the window redrawing.
@@ -1293,18 +1305,7 @@ fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>,
             egui::Rect::from_min_size(egui::pos2(view.max.x - side, view.min.y), vec2(side, height))
         };
         let painter = ui.painter().clone();
-        // A fade from the ribbon's colour, so the words under the arrow do not show through.
-        let fade = rect.expand2(vec2(10.0, 0.0)).translate(vec2(if left { 10.0 } else { -10.0 }, 0.0));
-        let mut mesh = egui::Mesh::default();
-        let (solid, clear) = (t.panel, t.panel.gamma_multiply(0.0));
-        let (l, r) = if left { (solid, clear) } else { (clear, solid) };
-        mesh.colored_vertex(fade.left_top(), l);
-        mesh.colored_vertex(fade.right_top(), r);
-        mesh.colored_vertex(fade.right_bottom(), r);
-        mesh.colored_vertex(fade.left_bottom(), l);
-        mesh.add_triangle(0, 1, 2);
-        mesh.add_triangle(0, 2, 3);
-        painter.add(egui::Shape::mesh(mesh));
+        painter.rect_filled(rect, 0.0, t.panel);
         // A rule on the arrow's inner edge, so the arrow reads as the ribbon's edge and not as one
         // more command of its last group (issue #372).
         let edge = if left { rect.max.x } else { rect.min.x }.round() + 0.5;
@@ -1448,10 +1449,18 @@ pub fn tab_strip(ui: &mut Ui, tab: &str, source: bool, in_table: bool, display: 
             }
             let colour =
                 if selected { crate::theme::readable_on(t.accent, t.panel, 4.5, crate::theme::luminance(t.panel) < 0.18) } else { t.band_text };
+            if resp.has_focus() {
+                painter.rect_stroke(
+                    rect.shrink(2.0),
+                    3.0,
+                    egui::Stroke::new(2.0, if selected { t.text } else { t.band_text }),
+                    egui::StrokeKind::Inside,
+                );
+            }
             painter.text(rect.center() + vec2(0.0, 1.0), Align2::CENTER_CENTER, display_name, font.clone(), colour);
             // Alt held, or the KeyTips up: the tab's key letter is shown on it (issue #515).
             if let Some(letter) = crate::keytips::tab_letters_shown(ui.ctx()).then(|| tab_key(name)).flatten() {
-                let at = egui::pos2(rect.center().x, rect.bottom() - 5.0);
+                let at = egui::pos2(rect.center().x, rect.bottom() + 5.0);
                 let over = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::new("keytips-layer")));
                 crate::keytips::badge(&over, at, &letter.to_string(), &egui::FontId::monospace(11.0), t);
             }
@@ -1720,12 +1729,14 @@ fn big_split(ui: &mut Ui, icon: impl Into<SplitIconArg>, label: &str, tip: &str,
         // The whole button is faintly lit, the part that will answer more strongly, and the line
         // between them says there are two.
         painter.rect_filled(rect, 4.0, t.row_hover.gamma_multiply(0.5));
-        painter.rect_filled(if lit(&main) { top } else { bottom }, 4.0, t.row_hover);
+        let part = if lit(&main) { &main } else { &open };
+        let fill = if part.is_pointer_button_down_on() { t.row_selected } else { t.row_hover };
+        painter.rect_filled(part.rect, 4.0, fill);
         painter.hline(rect.min.x + 4.0..=rect.max.x - 4.0, split_y.round() + 0.5, egui::Stroke::new(1.0, crate::theme::mix(t.panel, t.text, 0.18)));
     }
     for part in [&main, &open] {
         if part.has_focus() {
-            painter.rect_stroke(part.rect.shrink(0.5), 4.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+            painter.rect_stroke(part.rect.shrink(1.0), 4.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
         }
     }
     let at = egui::pos2(rect.center().x, rect.min.y + ICON_Y);
@@ -1957,7 +1968,7 @@ fn big_inner(ui: &mut Ui, icon: Icon, label: &str, tip: &str, menu: bool, on: bo
     }
     // The button the keyboard is on is ringed, as every other control in the ribbon is (#373).
     if resp.has_focus() {
-        painter.rect_stroke(rect.shrink(0.5), 4.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+        painter.rect_stroke(rect.shrink(2.5), 3.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
     }
     let colour = if !ui.is_enabled() {
         t.muted
@@ -1971,7 +1982,14 @@ fn big_inner(ui: &mut Ui, icon: Icon, label: &str, tip: &str, menu: bool, on: bo
             _ => t.accent,
         }
     };
-    if icon == Icon::Todo {
+    if icon == Icon::Lock && label == crate::tl_id!("ui.lock_all_sections") {
+        let c = egui::pos2(rect.center().x, rect.min.y + ICON_Y);
+        for dx in [-4.0, 0.0] {
+            let sheet = Rect::from_center_size(c + vec2(dx - 2.0, dx), vec2(18.0, 22.0));
+            painter.rect(sheet, 2.0, t.panel, egui::Stroke::new(1.5, t.text), egui::StrokeKind::Inside);
+        }
+        icons::paint_ribbon(ui, Rect::from_center_size(c + vec2(6.0, 4.0), vec2(19.0, 19.0)), icon, colour);
+    } else if icon == Icon::Todo {
         painter.text(egui::pos2(rect.center().x, rect.min.y + ICON_Y), Align2::CENTER_CENTER, "✅", egui::FontId::proportional(24.0), t.text);
     } else {
         icons::paint_ribbon(ui, Rect::from_center_size(egui::pos2(rect.center().x, rect.min.y + ICON_Y), vec2(28.0, 28.0)), icon, colour);
@@ -1999,19 +2017,22 @@ fn big_inner(ui: &mut Ui, icon: Icon, label: &str, tip: &str, menu: bool, on: bo
 /// that is on is filled and edged in the accent, so a pressed Bold reads at a glance and not only
 /// by a faint tint; the one under the pointer is shaded; the one the keyboard is on is ringed.
 fn small_back(painter: &egui::Painter, rect: Rect, resp: &egui::Response, on: bool, t: &Tokens) {
+    let down = resp.is_pointer_button_down_on();
+    if on || down || resp.hovered() {
+        let fill = if down {
+            crate::theme::mix(t.row_selected, t.text, 0.18)
+        } else if on {
+            t.row_selected
+        } else {
+            t.row_hover
+        };
+        painter.rect_filled(rect, 4.0, fill);
+    }
     if on {
-        painter.rect_filled(rect, 4.0, t.row_selected);
-        painter.rect_stroke(
-            rect.shrink(0.5),
-            4.0,
-            egui::Stroke::new(1.0, crate::theme::mix(t.row_selected, t.accent, 0.7)),
-            egui::StrokeKind::Inside,
-        );
-    } else if resp.hovered() {
-        painter.rect_filled(rect, 4.0, t.row_hover);
+        painter.rect_stroke(rect.shrink(0.5), 4.0, egui::Stroke::new(1.0, t.text), egui::StrokeKind::Inside);
     }
     if resp.has_focus() {
-        painter.rect_stroke(rect.shrink(0.5), 4.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+        painter.rect_stroke(rect.shrink(2.5), 3.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
     }
 }
 
@@ -2087,7 +2108,7 @@ fn small_check(ui: &mut Ui, label: &str, tip: &str, on: bool, t: &Tokens) -> egu
         painter.rect_filled(rect, 4.0, t.row_hover);
     }
     if resp.has_focus() {
-        painter.rect_stroke(rect.shrink(0.5), 4.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+        painter.rect_stroke(rect.shrink(2.5), 3.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
     }
     let boxed = Rect::from_center_size(egui::pos2(rect.min.x + 11.0, rect.center().y), vec2(12.0, 12.0));
     if on {
@@ -3157,7 +3178,13 @@ fn style_look(kind: &str, t: &Tokens) -> (f32, Color32, bool) {
 /// One line of the Styles gallery, drawn the way the style looks.
 // i18n-ui-text: label
 fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, t: &Tokens) -> egui::Response {
-    let label = crate::tl!(label);
+    let heading;
+    let label = if let Some(level) = kind.strip_prefix('h').filter(|n| matches!(*n, "1" | "2" | "3" | "4" | "5" | "6")) {
+        heading = crate::i18n::format_message_id("ui.heading_level", &[("level", level)]);
+        heading.as_str()
+    } else {
+        crate::tl!(label)
+    };
     let (size, color, italics) = style_look(kind, t);
     let mut text = egui::RichText::new(label).size(size).color(color);
     if italics {
@@ -3319,32 +3346,21 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
 /// small button with the letter or the marker and the colour now in use, which opens the
 /// A reusable button with a popup: the glyph on the left and a dropdown arrow on the right. Both
 /// open the popup, so the whole control reads as one button with a menu (issue #603 follow-up).
-/// Returns the response of the arrow, which the popup is anchored to.
+/// The popup is anchored to the same single target used by pointer and keyboard.
 fn popup_button(ui: &mut Ui, glyph: impl FnOnce(&mut Ui, egui::Rect), tip: &str, t: &Tokens) -> egui::Response {
     let (rect, _) = ui.allocate_exact_size(vec2(SMALL_W + 14.0, SMALL_H), Sense::hover());
     let glyph_rect = egui::Rect::from_min_max(rect.min, egui::pos2(rect.max.x - 14.0, rect.max.y));
     let arrow_rect = egui::Rect::from_min_max(egui::pos2(rect.max.x - 14.0, rect.min.y), rect.max);
-    let glyph_resp = ui.interact(glyph_rect, ui.id().with(("popup-glyph", tip)), Sense::click());
-    let arrow_resp = ui.interact(arrow_rect, ui.id().with(("popup-arrow", tip)), Sense::click());
+    let whole = ui.interact(rect, ui.id().with(("popup-whole", tip)), Sense::click());
     let painter = ui.painter_at(rect);
-    // As Word's split buttons: each part takes its own hover fill, and there is no divider line at rest.
-    if glyph_resp.hovered() {
-        painter.rect_filled(glyph_rect.shrink(1.0), 3.0, t.band_hover);
-    }
-    if arrow_resp.hovered() {
-        painter.rect_filled(arrow_rect.shrink(1.0), 3.0, t.band_hover);
-    }
+    small_back(&painter, rect, &whole, egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&whole)), t);
     glyph(ui, glyph_rect);
     // The arrow, drawn as a small chevron.
     let c = arrow_rect.center();
     painter.add(egui::Shape::line(vec![c + vec2(-3.5, -1.5), c + vec2(0.0, 2.0), c + vec2(3.5, -1.5)], egui::Stroke::new(1.4, t.text)));
-    // One response covers the whole control, so a click on the glyph or the arrow both open the popup.
-    // It alone carries the name, so the control is one node for the screen reader and for the tests.
-    let whole = ui.interact(rect, ui.id().with(("popup-whole", tip)), Sense::click());
     let tip_text = tip.to_owned();
     crate::keytips::offer(ui, &whole, tip);
     whole.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, true, tip_text.clone()));
-    let _ = (arrow_resp, glyph_resp);
     whole.on_hover_text(tip)
 }
 /// The bullets or the numbering icon, drawn with lines and text so that it stays sharp at any scale.
@@ -3471,6 +3487,11 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
     let name_text = label.to_string();
     let resp = popup_button(ui, |ui, rect| draw_glyph(ui.painter(), rect), &name_text, t).on_hover_text(tip);
     egui::Popup::menu(&resp).id(ui.id().with(("colour-palette", highlight))).show(|ui| {
+        let side = if cfg!(target_os = "android") || finger_in_hand(ui.ctx()) {
+            ((ui.ctx().content_rect().width() - 68.0) / 10.0).clamp(24.0, 36.0)
+        } else {
+            SWATCH
+        };
         // Sized to Word's Font Colour menu: a wide popup with 18-point swatches and 3-point gaps.
         // The Font Colour menu is wide; the highlight menu takes the width of its grid, so it sits tight.
         if !highlight {
@@ -3484,7 +3505,7 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
                 // Both menus lead their first row with a square: black for Automatic, a white square with
                 // a grey edge for No Color.
                 // The square is a swatch like the grid's, so it stands in the grid's first column (#799).
-                let (sw, _) = ui.allocate_exact_size(vec2(SWATCH, SWATCH), Sense::hover());
+                let (sw, _) = ui.allocate_exact_size(vec2(side, side), Sense::hover());
                 paint_swatch(ui, sw, if highlight { egui::Color32::WHITE } else { egui::Color32::BLACK }, false, false, t);
                 if ui.selectable_label(current == Some(None), none).clicked() {
                     acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
@@ -3500,13 +3521,16 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
             if highlight { crate::textcolour::highlights().to_vec() } else { crate::textcolour::font_colours().iter().skip(1).copied().collect() };
         if !highlight {
             ui.label(egui::RichText::new(crate::tl_id!("ui.theme_colors")).strong());
-            egui::Grid::new("theme-colour-grid").spacing(vec2(3.0, 3.0)).min_col_width(SWATCH).show(ui, |ui| {
+            egui::Grid::new("theme-colour-grid").spacing(vec2(3.0, 3.0)).min_col_width(side).show(ui, |ui| {
                 for row in crate::textcolour::theme_colour_grid() {
                     for hex in row {
-                        let (r, swatch) = ui.allocate_exact_size(vec2(SWATCH, SWATCH), Sense::click());
+                        let (r, swatch) = ui.allocate_exact_size(vec2(side, side), Sense::click());
                         let fill = crate::textcolour::parse(&hex).unwrap_or(t.text);
                         let chosen = current.flatten().is_some_and(|c| c.eq_ignore_ascii_case(&hex));
                         paint_swatch(ui, r, fill, swatch.hovered() || swatch.has_focus(), chosen, t);
+                        if swatch.has_focus() {
+                            ui.painter().rect_stroke(r.expand(1.0), 2.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
+                        }
                         swatch.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), chosen, &hex));
                         if swatch.on_hover_text(&hex).clicked() {
                             acts.push(Act::TextColour(Some(hex.clone())));
@@ -3522,13 +3546,16 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
         ui.label(egui::RichText::new(heading).strong());
         // Highlights run eight to a row, in two even rows; font colours run ten.
         let per_row = if highlight { 8 } else { 10 };
-        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(SWATCH).show(ui, |ui| {
+        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(side).show(ui, |ui| {
             for (i, (name, hex)) in list.iter().enumerate() {
                 let chosen = current.flatten() == Some(*hex);
-                let (r, swatch) = ui.allocate_exact_size(vec2(SWATCH, SWATCH), Sense::click());
+                let (r, swatch) = ui.allocate_exact_size(vec2(side, side), Sense::click());
                 let fill = crate::textcolour::parse(hex).unwrap_or(t.text);
                 paint_swatch(ui, r, fill, swatch.hovered() || swatch.has_focus(), chosen, t);
                 let n = (*name).to_string();
+                if swatch.has_focus() {
+                    ui.painter().rect_stroke(r.expand(1.0), 2.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
+                }
                 swatch.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, true, chosen, n.clone()));
                 if swatch.on_hover_text(*name).clicked() {
                     let value = Some((*hex).to_string());
@@ -4092,7 +4119,7 @@ fn value_row(ui: &mut Ui, label: &str, value: &str, tip: &str, open: bool, t: &T
         painter.rect_filled(rect, 4.0, t.row_hover);
     }
     if resp.has_focus() {
-        painter.rect_stroke(rect.shrink(0.5), 4.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+        painter.rect_stroke(rect.shrink(2.5), 3.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
     }
     preview(&painter, Rect::from_center_size(egui::pos2(rect.min.x + 11.0, rect.center().y), vec2(16.0, 14.0)));
     let (text, quiet_colour) = if ui.is_enabled() { (t.text, t.muted) } else { (t.muted, t.faint) };
@@ -4333,7 +4360,7 @@ fn sensitivity(ui: &mut Ui, now: u8, pressure_available: bool, t: &Tokens, acts:
         let edge_center = (edge_top + track.bottom()) / 2.0;
         painter.circle(egui::pos2(x, edge_center), 5.0, t.panel, egui::Stroke::new(1.4, accent));
         if resp.has_focus() {
-            painter.rect_stroke(rect.shrink(0.5), 4.0, egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+            painter.rect_stroke(rect.shrink(2.5), 3.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
         }
 
         if pressure_available
@@ -5774,7 +5801,7 @@ fn view_tab(ui: &mut Ui, source: bool, view: &View<'_>, t: &Tokens, acts: &mut V
         if big(
             ui,
             Icon::Code,
-            if source { crate::tl_id!("ui.hide") } else { crate::tl_id!("ui.show") },
+            if source { crate::tl_id!("ui.hide_the_page_source") } else { crate::tl_id!("ui.show_the_page_source") },
             crate::tl_id!("ui.the_page_source_beside_the_page"),
             t,
         )

@@ -1146,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	自分のものを残す
 @id	ui.welcome_wizard_back	戻る
 @id	ui.welcome_wizard_finish	完了
-@id	ui.welcome_wizard_done_title	ありがとうございます
-@id	ui.welcome_wizard_done_body	NoteCraft の準備ができました。選択内容は保存されています。この設定は環境設定をリセットしたときにだけ再表示されます。
+@id	ui.minimize	最小化
+@id	ui.welcome_wizard_done_title	選択内容を確認
+@id	ui.skip_setup	閉じて設定をスキップ
+@id	ui.heading_level	見出し {level}
+@id	ui.active_session	このセッション
+@id	ui.notes_as_files	メモは通常のフォルダーに通常のファイルとして保存されます。
+@id	ui.printed_images	印刷ページは画像です。テキスト検索には「共有とエクスポート」で HTML または Markdown ファイルを保存してください。
+@id	ui.next_launch	次回の起動
 @id	ui.kept_in_this_tab	このタブに保持
 @id	ui.session_only_storage_notice	セッション限定のノート: このタブを再読み込みするか閉じると、変更内容は失われます。
 @id	ui.session_storage_guard_failed	タブを閉じるときの警告を有効にできませんでした。このタブを再読み込みするか閉じる前に、ノートをコピーしてください。

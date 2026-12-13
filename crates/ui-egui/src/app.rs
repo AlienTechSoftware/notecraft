@@ -287,7 +287,8 @@ fn fit_with(width: &dyn Fn(&str) -> f32, text: &str, room: f32) -> String {
     if width(text) <= room {
         return text.to_owned();
     }
-    let ends: Vec<usize> = text.char_indices().map(|(i, _)| i).skip(1).chain(std::iter::once(text.len())).collect();
+    let ends: Vec<usize> =
+        unicode_segmentation::UnicodeSegmentation::grapheme_indices(text, true).map(|(i, _)| i).skip(1).chain(std::iter::once(text.len())).collect();
     // The longest start of the name that still fits with the ellipsis after it.
     let (mut lo, mut hi) = (0usize, ends.len());
     while lo < hi {
@@ -297,6 +298,25 @@ fn fit_with(width: &dyn Fn(&str) -> f32, text: &str, room: f32) -> String {
     }
     if lo == 0 { "…".to_owned() } else { format!("{}…", text[..ends[lo - 1]].trim_end()) }
 }
+/// Preserve a short distinguishing suffix, without splitting a combining sequence.
+fn fit_row_name(width: &dyn Fn(&str) -> f32, text: &str, room: f32) -> String {
+    use unicode_segmentation::UnicodeSegmentation as _;
+    if width(text) <= room {
+        return text.to_owned();
+    }
+    for (at, _) in text.grapheme_indices(true).rev().take(4).collect::<Vec<_>>().into_iter().rev() {
+        let tail = &text[at..];
+        let start = fit_with(width, &text[..at], room - width(tail));
+        if start.ends_with('…') && start.len() > "…".len() {
+            let name = format!("{start}{tail}");
+            if width(&name) <= room {
+                return name;
+            }
+        }
+    }
+    fit_with(width, text, room)
+}
+
 const INDENT: f32 = 14.0;
 
 /// Shared title treatment for modal dialogs. Keeping this here makes dialogs use the
@@ -424,7 +444,10 @@ pub(crate) fn modal_title_bar(ui: &mut Ui, tokens: &Tokens, title: &str) -> bool
             ui.label(egui::RichText::new(crate::tl!(title)).strong().size(17.0).color(tokens.band_text));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let x = egui::RichText::new("×").size(20.0).strong().color(tokens.band_text);
-                if ui.add(egui::Button::new(x).frame(false).min_size(vec2(28.0, 28.0))).clicked() {
+                let dismiss = ui.add(egui::Button::new(x).frame(false).min_size(vec2(28.0, 28.0)));
+                let label = crate::tl_id!("ui.skip_setup");
+                ui.ctx().accesskit_node_builder(dismiss.id, |node| node.set_label(label));
+                if dismiss.on_hover_text(label).clicked() {
                     close = true;
                 }
             });
@@ -1050,6 +1073,7 @@ fn search_row(ui: &mut Ui, h: &notecraft_store::search::Ranked, trail: &str, cur
     } else {
         h.snippet.clone()
     };
+    let found = found.replace('\u{2610}', "[ ]").replace(['\u{2611}', '\u{2612}'], "[x]");
     let name = if trail.is_empty() { format!("{} {found}", h.title) } else { format!("{} ({trail}) {found}", h.title) };
     row.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, true, current, name.clone()));
     let painter = ui.painter_at(rect);
@@ -1920,10 +1944,6 @@ enum Dialog {
         targets: Vec<deletion::Target>,
         count: usize,
     },
-    DeleteNotebook {
-        path: PathBuf,
-        title: String,
-    },
     ClearTelemetry {
         path: PathBuf,
         error: Option<String>,
@@ -2057,7 +2077,6 @@ impl Dialog {
             Self::ParagraphSpacing { .. } => "paragraph-spacing",
             Self::DeleteFile { .. } => "delete-file",
             Self::Delete { .. } => "delete",
-            Self::DeleteNotebook { .. } => "delete-notebook",
             Self::ClearTelemetry { .. } => "clear-telemetry",
             Self::ResetPreferences { .. } => "reset-preferences",
             Self::MeetingDetails { .. } => "meeting-details",
@@ -4429,7 +4448,7 @@ impl NoteCraftApp {
             Some(quickaccess::Command::Redo) => self.redo(),
             // The Print dialog is NoteCraft's print preview too: it shows each sheet as it
             // will come out, beside the printer's settings (issue #538).
-            Some(quickaccess::Command::Print | quickaccess::Command::PrintPreview) => self.open_print(),
+            Some(quickaccess::Command::PrintPreview) => self.open_print(),
             None => {}
         }
     }
@@ -7497,7 +7516,9 @@ impl NoteCraftApp {
         // A row can be taken hold of and dragged elsewhere in the pane (see `navdrag`); a press
         // that hardly moves is still a click.
         let (_, rect) = ui.allocate_space(vec2(width, ROW_HEIGHT));
-        let resp = ui.interact(rect, ui.make_persistent_id(("navigation-row", &node.path)), Sense::click_and_drag());
+        let plus_rect = egui::Rect::from_min_max(egui::pos2(rect.right() - 24.0, rect.top()), rect.max);
+        let row = egui::Rect::from_min_max(rect.min, egui::pos2(plus_rect.left(), rect.bottom()));
+        let resp = ui.interact(row, ui.make_persistent_id(("navigation-row", &node.path)), Sense::click_and_drag());
         // Asked for from the keyboard (Ctrl+Alt+G, Ctrl+Shift+G, issue #514).
         if self.nav_focus.as_deref() == Some(node.path.as_path()) {
             resp.request_focus();
@@ -7586,7 +7607,7 @@ impl NoteCraftApp {
         let label_width = label.map(|l| text_width(ui, l, 10.5) + ROW_LABEL_GAP);
         let width_of_title = |text: &str| crate::bidi::line_width(ui, text, font_size, None);
         let (show_label, name_room) = row_name_room(width_of_title(&node.info.title), label_width, room);
-        let name = fit_with(&width_of_title, &node.info.title, name_room);
+        let name = fit_row_name(&width_of_title, &node.info.title, name_room);
         let text_clip = egui::Rect::from_min_max(rect.min, egui::pos2(text_pos.x + name_room + 1.0, rect.max.y));
         // The tree is on screen all the time, so this is the most visible place the words
         // of an Arabic name would come out backwards. Each row's name decides its own
@@ -7603,16 +7624,37 @@ impl NoteCraftApp {
             lock.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, tip));
             lock.on_hover_text(tip);
         }
-        let plus_rect = egui::Rect::from_min_size(egui::pos2(rect.max.x - 24.0, rect.min.y + 2.0), vec2(20.0, ROW_HEIGHT - 4.0));
         if show_label && let Some(l) = label {
             painter.text(egui::pos2(rect.max.x - trailing, cy), Align2::RIGHT_CENTER, l, egui::FontId::proportional(10.5), t.muted);
         }
-        if resp.hovered() {
-            painter.text(plus_rect.center(), Align2::CENTER_CENTER, "+", egui::FontId::proportional(16.0), t.strong);
-        }
+        let add = ui.interact(plus_rect, resp.id.with("add"), Sense::click());
+        let label = if page {
+            crate::tl_id!("ui.add_a_sub_page").to_owned()
+        } else {
+            crate::i18n::format_message_id("ui.add_inside_this_kind", &[("kind", &crate::tl!(node.info.kind.label()).to_lowercase())])
+        };
+        let label = format!("{label}: {}", node.info.title);
         let enabled = ui.is_enabled();
+        add.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &label));
+        if add.hovered() {
+            painter.rect_filled(plus_rect, 3.0, t.row_hover);
+        }
+        if add.has_focus() {
+            painter.rect_stroke(plus_rect.shrink(1.0), 3.0, egui::Stroke::new(2.0, t.strong), egui::StrokeKind::Inside);
+        }
+        painter.text(plus_rect.center(), Align2::CENTER_CENTER, "+", egui::FontId::proportional(16.0), t.strong);
+        if add.on_hover_text(label).clicked() {
+            acts.push(Act::Add(node.path.clone(), node.info.kind));
+        }
         let spoken = if unread { crate::i18n::format_message_id("ui.title_unread", &[("title", &node.info.title)]) } else { node.info.title.clone() };
         resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, active, &spoken));
+        ui.ctx().accesskit_node_builder(resp.id, |n| {
+            n.set_level(depth + 1);
+            if has_kids {
+                n.set_expanded(open);
+            }
+            n.set_description(format!("{}: {}", crate::tl!(node.info.kind.label()), self.shown(&node.path)));
+        });
         if selected || (!pages && active_section) {
             let last = ui.id().with("revealed-navigation-row");
             if ui.data(|data| data.get_temp::<PathBuf>(last)).as_ref() != Some(&node.path) {
@@ -7637,9 +7679,7 @@ impl NoteCraftApp {
             // With Ctrl (Cmd) or Shift, a page row is picked with others rather than opened
             // (issue #533); a click and Space or Enter from the keyboard alike.
             let held = ui.input(|i| i.modifiers);
-            if resp.interact_pointer_pos().is_some_and(|pos| plus_rect.contains(pos)) {
-                acts.push(Act::Add(node.path.clone(), node.info.kind));
-            } else if page && (held.command || held.shift) {
+            if page && (held.command || held.shift) {
                 acts.push(Act::PickPage(node.path.clone(), held.shift && !held.command));
                 // The row keeps the keyboard, so Delete then takes the picked pages (issue #889).
                 resp.request_focus();
@@ -7794,6 +7834,22 @@ impl NoteCraftApp {
         }
         // The choice between the system's title bar and this one, kept in the settings.
         handle.context_menu(|ui| {
+            if self.frameless && !integrated && !cfg!(any(target_os = "android", target_arch = "wasm32")) {
+                let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+                if ui.button(crate::tl_id!("ui.minimize")).clicked() {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                    ui.close();
+                }
+                if ui.button(if maximized { crate::tl_id!("ui.restore") } else { crate::tl_id!("ui.maximize") }).clicked() {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized));
+                    ui.close();
+                }
+                if ui.add_enabled(self.close_allowed, egui::Button::new(crate::tl_id!("ui.close"))).clicked() {
+                    self.request_window_close(&ctx);
+                    ui.close();
+                }
+                ui.separator();
+            }
             let label = if self.frameless { crate::tl_id!("ui.use_the_system_title_bar") } else { crate::tl_id!("ui.use_notecraft_s_own_title_bar") };
             if ui.button(label).clicked() {
                 self.frameless = !self.frameless;
@@ -7808,7 +7864,7 @@ impl NoteCraftApp {
         left.add(egui::Image::from_bytes("bytes://notecraft-logo", crate::LOGO_PNG).fit_to_exact_size(vec2(18.0, 18.0)));
         left.add_space(6.0);
         let show_quick_access = self.qat.hidden || !self.qat.below;
-        // Include all six configurable commands and the native caption strip.
+        // Include all configurable commands and the native caption strip.
         let wrap_commands = show_quick_access && row.width() < if self.frameless && !integrated { 490.0 } else { 340.0 + native_buttons.x };
         if show_quick_access && !wrap_commands {
             self.quick_access(&mut left, on);
@@ -7991,7 +8047,15 @@ impl NoteCraftApp {
                     painter.line_segment([c + vec2(-5.0, 4.0), c + vec2(5.0, 4.0)], stroke);
                 }
             }
-            let label = if kind == crate::tl_id!("ui.maximize") && maximized { crate::tl_id!("ui.restore") } else { kind };
+            if resp.has_focus() {
+                painter.rect_stroke(rect.shrink(2.0), 2.0, egui::Stroke::new(2.0, on.text), egui::StrokeKind::Inside);
+            }
+            let label = match kind {
+                "Close" => crate::tl_id!("ui.close"),
+                "Maximize" if maximized => crate::tl_id!("ui.restore"),
+                "Maximize" => crate::tl_id!("ui.maximize"),
+                _ => crate::tl_id!("ui.minimize"),
+            };
             let enabled = ui.is_enabled();
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, label));
             if resp.on_hover_text(label).clicked() {
@@ -8091,7 +8155,7 @@ impl NoteCraftApp {
         egui::CentralPanel::default().show(ui, |ui| {
             let telemetry_root = self.session.settings.path().parent().unwrap_or(std::path::Path::new(".")).join("telemetry");
             let telemetry_level = if options { self.session.settings.get("telemetry_level") } else { None };
-            let session_id = if about_or_options { self.session.settings.get("telemetry_session_id") } else { None };
+            let session_id = crate::usage::active_session().map(|(_, id)| id).filter(|id| about_or_options && telemetry_root.join(id).is_dir());
             let update = if about_or_options { self.update.lock().map(|s| s.clone()).unwrap_or_default() } else { crate::update::Status::default() };
             acts = backstage::show(
                 ui,
@@ -8103,7 +8167,7 @@ impl NoteCraftApp {
                 &show_path,
                 &telemetry_root,
                 telemetry_level.as_deref().unwrap_or_else(|| default_telemetry_level(cfg!(debug_assertions))),
-                session_id.as_deref(),
+                session_id,
                 &ui_language,
                 &languages,
                 self.ui_scale,
@@ -8173,9 +8237,11 @@ impl NoteCraftApp {
                     self.open_notebook_from_path(&p);
                 }
                 backstage::Act::RemoveRecent(p) => self.remove_recent_notebook(&p),
-                backstage::Act::DeleteRecent(p, title) => self.dialog = Some(Dialog::DeleteNotebook { path: p, title }),
+                backstage::Act::DeleteRecent(p, title) => self.review_recent(&p, &title),
                 backstage::Act::SetTelemetryLevel(level) => {
-                    let _ = self.session.settings.set("telemetry_level", &level);
+                    if let Err(error) = self.session.settings.set("telemetry_level", &level) {
+                        self.complain(&error.to_string());
+                    }
                 }
                 backstage::Act::SetUiLanguage(language) => {
                     self.set_ui_language(language);
@@ -8276,16 +8342,18 @@ impl NoteCraftApp {
                     self.backstage = None;
                     self.open_dictation_setup();
                 }
-                backstage::Act::ExportTelemetry(root) => {
-                    if let Some(session) = std::fs::read_dir(&root)
-                        .ok()
-                        .and_then(|r| r.filter_map(Result::ok).find(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false)))
+                backstage::Act::ExportTelemetry(session) => {
+                    if let Some(id) = session.file_name()
                         && let Some(destination) = rfd::FileDialog::new()
                             .set_title(crate::tl_id!("ui.export_telemetry_zip"))
-                            .set_file_name(format!("notecraft-{}-telemetry.zip", session.file_name().to_string_lossy()))
+                            .set_file_name(format!("notecraft-{}-telemetry.zip", id.to_string_lossy()))
                             .save_file()
                     {
-                        let _ = crate::telemetry_export::export(&session.path(), &destination);
+                        if let Err(error) = crate::telemetry_export::export(&session, &destination) {
+                            self.complain(&error.to_string());
+                        } else {
+                            self.say(crate::i18n::format_message_id("ui.saved_a_copy_in_path", &[("path", &self.shown(&destination))]));
+                        }
                     }
                 }
                 backstage::Act::BackUpNow => {
@@ -13976,11 +14044,13 @@ impl NoteCraftApp {
         } else {
             icons::paint(&painter, icon_rect, Icon::Sun, tokens.accent);
         }
-        let theme_label = current.label();
+        let theme_label = format!("{} {}", crate::tl!(current.mode.label()), crate::tl!(current.accent.label()));
         let label = crate::i18n::format_message_id("ui.theme_theme_2", &[("theme", &theme_label)]);
         let enabled = ui.is_enabled();
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &label));
-        let theme_label = current.label();
+        if resp.has_focus() {
+            ui.painter().rect_stroke(resp.rect.shrink(1.0), 3.0, egui::Stroke::new(2.0, tokens.band_text), egui::StrokeKind::Inside);
+        }
         let tip = crate::i18n::format_message_id("ui.theme_theme_click_to_change_it", &[("theme", &theme_label)]);
         let resp = resp.on_hover_text(tip);
         egui::Popup::menu(&resp).show(|ui| {
@@ -14019,8 +14089,10 @@ impl NoteCraftApp {
     fn language_menu(&mut self, ui: &mut Ui, tokens: Tokens) {
         let languages = crate::i18n::available_languages();
         let active_code = if self.ui_language == crate::i18n::AUTO { crate::i18n::current_code() } else { self.ui_language.clone() };
-        let active_name =
-            languages.iter().find(|language| language.code == active_code).map_or_else(|| active_code.clone(), |language| language.name.clone());
+        let active_name = languages
+            .iter()
+            .find(|language| language.code == active_code)
+            .map_or_else(|| active_code.clone(), |language| crate::language_flag::readable_name(ui, &language.code, &language.name).to_owned());
         let label = crate::i18n::format_message_id("ui.interface_language_language", &[("language", &active_name)]);
         let (rect, resp) = ui.allocate_exact_size(vec2(58.0, 24.0), Sense::click());
         if resp.hovered() {
@@ -14036,6 +14108,9 @@ impl NoteCraftApp {
         ui.painter().text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, short, egui::FontId::proportional(12.5), tokens.band_text);
         let enabled = ui.is_enabled();
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &label));
+        if resp.has_focus() {
+            ui.painter().rect_stroke(resp.rect.shrink(1.0), 3.0, egui::Stroke::new(2.0, tokens.band_text), egui::StrokeKind::Inside);
+        }
         let tip = crate::i18n::format_message_id("ui.language_click_to_change_it", &[("language", &active_name)]);
         let resp = resp.on_hover_text(tip);
         let mut picked = None;
@@ -14056,7 +14131,12 @@ impl NoteCraftApp {
                     let mut clicked = false;
                     ui.horizontal(|ui| {
                         crate::language_flag::paint(ui, &language.code);
-                        clicked = ui.selectable_label(self.ui_language == language.code, &language.name).clicked();
+                        clicked = ui
+                            .selectable_label(
+                                self.ui_language == language.code,
+                                crate::language_flag::readable_name(ui, &language.code, &language.name),
+                            )
+                            .clicked();
                     });
                     if clicked {
                         picked = Some(language.code.clone());
@@ -14314,7 +14394,10 @@ impl NoteCraftApp {
         let panel = if self.compact {
             egui::Panel::right("accessibility-compact").resizable(false).exact_size(ui.available_width())
         } else {
-            egui::Panel::right("accessibility").resizable(true).default_size(300.0).size_range(220.0..=600.0)
+            egui::Panel::right("accessibility")
+                .resizable(true)
+                .default_size(300.0)
+                .size_range(220.0..=(ui.available_width() - 324.0).clamp(220.0, 600.0))
         };
         panel.show(ui, |ui| {
             ui.add_space(4.0);
@@ -14398,7 +14481,10 @@ impl NoteCraftApp {
         let panel = if self.compact {
             egui::Panel::right("pinned-search-compact").resizable(false).exact_size(ui.available_width())
         } else {
-            egui::Panel::right("pinned-search").resizable(true).default_size(300.0).size_range(220.0..=600.0)
+            egui::Panel::right("pinned-search")
+                .resizable(true)
+                .default_size(300.0)
+                .size_range(220.0..=(ui.available_width() - 324.0).clamp(220.0, 600.0))
         };
         panel.show(ui, |ui| {
             ui.add_space(4.0);
@@ -14862,6 +14948,14 @@ impl NoteCraftApp {
                 }
                 if self.hits.is_empty() {
                     crate::bidi::ui_weak(ui, crate::tl_id!("ui.no_pages_match"));
+                    if scope != SearchScope::All {
+                        if ui.button(crate::tl_id!("ui.search_all_pages")).clicked() {
+                            scope = SearchScope::All;
+                        }
+                    } else if ui.button(crate::tl_id!("ui.block_emoji_clear_search")).clicked() {
+                        self.dismiss_search();
+                        self.focus_search = true;
+                    }
                     return;
                 }
                 egui::ScrollArea::vertical().id_salt("search-results-list").max_height(max_height).auto_shrink([false, true]).show(ui, |ui| {
@@ -15011,7 +15105,10 @@ impl NoteCraftApp {
         let panel = if self.compact {
             egui::Panel::right("page-templates-compact").resizable(false).exact_size(ui.available_width())
         } else {
-            egui::Panel::right("page-templates").resizable(true).default_size(280.0).size_range(220.0..=520.0)
+            egui::Panel::right("page-templates")
+                .resizable(true)
+                .default_size(280.0)
+                .size_range(220.0..=(ui.available_width() - 324.0).clamp(220.0, 520.0))
         };
         panel.show(ui, |ui| {
             ui.add_space(4.0);
@@ -15191,7 +15288,10 @@ impl NoteCraftApp {
         let panel = if self.compact {
             egui::Panel::right("tags-summary-compact").resizable(false).exact_size(ui.available_width())
         } else {
-            egui::Panel::right("tags-summary").resizable(true).default_size(300.0).size_range(220.0..=600.0)
+            egui::Panel::right("tags-summary")
+                .resizable(true)
+                .default_size(300.0)
+                .size_range(220.0..=(ui.available_width() - 324.0).clamp(220.0, 600.0))
         };
         panel.show(ui, |ui| {
             ui.add_space(4.0);
@@ -15447,7 +15547,7 @@ impl NoteCraftApp {
         // Use different panel IDs so a constrained frame never overwrites the
         // user's desktop splitter widths in egui's persisted memory.
         let narrow = (!compact && width < 960.0).then_some(width);
-        if self.split_panes && !compact {
+        if self.split_panes && !compact && width >= 740.0 {
             self.organiser_panes(ui, &mut acts, narrow);
             for a in acts {
                 self.apply(a);
@@ -15460,7 +15560,11 @@ impl NoteCraftApp {
         let panel = if compact {
             egui::Panel::left("tree-compact").resizable(false).exact_size(width)
         } else if let Some(width) = narrow {
-            egui::Panel::left("tree-narrow").resizable(false).show_separator_line(true).exact_size((width * 0.34).min(280.0))
+            egui::Panel::left("tree-narrow")
+                .resizable(true)
+                .show_separator_line(true)
+                .default_size((width * 0.4).min(280.0))
+                .size_range(180.0..=(width - 328.0).max(180.0))
         } else {
             egui::Panel::left("tree").resizable(true).show_separator_line(true).default_size(300.0).size_range(200.0..=700.0)
         };
@@ -15470,7 +15574,7 @@ impl NoteCraftApp {
                 // In the one-tree layout the same button splits the panel and hides the
                 // notebooks, which is what pressing it in OneNote does. A phone-width window
                 // has no room for the split, so it has no button for it.
-                if !compact {
+                if !compact && width >= 740.0 {
                     split_now = Self::bars_button_at(ui).clicked();
                 }
                 ui.label(egui::RichText::new(crate::tl_id!("ui.notebooks_2")).strong().color(self.tokens.strong));
@@ -15478,6 +15582,9 @@ impl NoteCraftApp {
             ui.horizontal_wrapped(|ui| {
                 if ui.small_button(crate::tl_id!("ui.new_notebook")).clicked() {
                     self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: None });
+                }
+                if self.session.tree().is_empty() && ui.button(crate::tl_id!("ui.open_a_notebook")).clicked() {
+                    self.open_backstage_page("Open");
                 }
                 if ui.small_button(crate::tl_id!("ui.expand_all")).on_hover_text(crate::tl_id!("ui.open_every_level")).clicked() {
                     self.open = self.collect_branches().into_iter().collect();
@@ -15785,7 +15892,16 @@ impl NoteCraftApp {
                     ui.label(egui::RichText::new(crate::tl_id!("ui.notebooks_2")).size(13.0).strong().color(self.tokens.text));
                 });
                 ui.horizontal_wrapped(|ui| {
-                    self.new_section_button(ui, acts);
+                    if self.session.tree().is_empty() {
+                        if ui.button(crate::tl_id!("ui.new_notebook")).clicked() {
+                            self.dialog = Some(Dialog::NewNotebook { name: String::new(), format: None, first: true, folder: None });
+                        }
+                        if ui.button(crate::tl_id!("ui.open_a_notebook")).clicked() {
+                            self.open_backstage_page("Open");
+                        }
+                    } else {
+                        self.new_section_button(ui, acts);
+                    }
                     ui.menu_button(crate::tl_id!("ui.more_2"), |ui| {
                         if ui.button(crate::tl_id!("ui.expand_all")).clicked() {
                             self.open = self.collect_branches().into_iter().collect();
@@ -15844,7 +15960,6 @@ impl NoteCraftApp {
                             name.on_hover_text(title.as_str());
                         }
                     });
-                    ui.add_space(2.0);
                     // A section with no colour of its own wears the theme's section colour, as
                     // its mark in the notebook tree does.
                     let accent = colour.map_or(self.tokens.section, |c| {
@@ -16476,7 +16591,10 @@ impl NoteCraftApp {
                         edge
                     };
                     let margin = offset + fitted_sheet.map_or(0.0, |s| s.margins[3]);
-                    let top_pad = sheet.map_or(8.0 * zoom_scale, |s| s.margins[0].max(4.0));
+                    // Preserve the origin of authored objects and dated templates.
+                    let blank = ed.boxes.is_empty() && ed.blocks.iter().all(crate::preview::is_blank)
+                        && pad.as_ref().is_none_or(crate::inkpad::Pad::is_empty);
+                    let top_pad = sheet.map_or(if blank && viewport.height() < 480.0 { 0.0 } else { 8.0 * zoom_scale }, |s| s.margins[0].max(4.0));
                     let content = ui.max_rect();
                     // Use a float layout rect so the sheet and its text share the same origin.
                     let body_min = content.min + vec2(margin, top_pad);
@@ -16802,7 +16920,7 @@ impl NoteCraftApp {
                                 let used = ui.cursor().min.y - top.y;
                                 let want = crate::inkpad::SHEET_H.max(used + 240.0);
                                 if want > used {
-                                    ui.allocate_space(vec2(ui.available_width(), want - used));
+                                    ui.allocate_space(vec2(ui.available_width(), want - used + ui.spacing().scroll.bar_width));
                                 }
                                 let body = viewport;
                                 page_rect = Some(body);
@@ -16812,7 +16930,11 @@ impl NoteCraftApp {
                                 // the caret, and one that does not sense clicks cannot
                                 // carry a context menu at all. So the secondary click is
                                 // watched for directly and the menu drawn where it fell.
-                                crate::imagemenu::show(ui, visible_paper, &ed.dir, &mut page_acts, &tokens);
+                                let held = pad.as_ref().and_then(|p| p.context_target(ui, top, zoom_scale))
+                                    .filter(|rect| rect.intersects(visible_paper));
+                                if !crate::pagemenu::claim_ink(ui, held) {
+                                    crate::imagemenu::show(ui, visible_paper, &ed.dir, &mut page_acts, &tokens);
+                                }
                                 let backgrounds = crate::containers::background_menu_items(&ed.blocks, &ed.boxes);
                                 crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, &backgrounds, spell_menu.as_ref());
                             }
@@ -17148,9 +17270,11 @@ impl NoteCraftApp {
 
     fn page_save_state(&self, ed: &Editor) -> String {
         // Issue #371: a save in flight says so, apart from edits not yet written.
-        if ed.saving.is_some() {
+        if self.page_conflict {
+            crate::tl_id!("ui.window_conflict_title").into()
+        } else if ed.saving.is_some() || self.ink_saving.is_some() {
             crate::tl_id!("ui.saving").into()
-        } else if ed.dirty_since.is_some() {
+        } else if self.is_dirty() {
             crate::tl_id!("ui.editing").into()
         } else {
             self.saved_caption(ed.last_saved.as_deref())
@@ -17166,14 +17290,15 @@ impl NoteCraftApp {
     }
 
     fn page_status_tools(&mut self, ui: &mut Ui) {
-        let source = icon_toggle(
-            ui,
-            Icon::Code,
-            self.show_source,
-            &self.tokens,
-            crate::tl_id!("ui.page_source"),
-            if self.show_source { crate::tl_id!("ui.hide_the_page_source") } else { crate::tl_id!("ui.show_the_page_source") },
-        );
+        if self.canvas_pan.x.abs() > 0.5 && ui.button(crate::tl_id!("ui.home")).on_hover_text(crate::tl_id!("ui.scroll_the_page_sideways")).clicked()
+        {
+            self.canvas_pan.x = 0.0;
+        }
+        let source = ui.add(egui::Button::selectable(self.show_source, crate::tl_id!("ui.page_source"))).on_hover_text(if self.show_source {
+            crate::tl_id!("ui.hide_the_page_source")
+        } else {
+            crate::tl_id!("ui.show_the_page_source")
+        });
         if source.clicked() {
             self.set_show_source(!self.show_source);
         }
@@ -17189,7 +17314,12 @@ impl NoteCraftApp {
             ui.ctx().request_repaint();
         }
 
-        if icon_toggle(
+        if self.compact && self.full_page {
+            if ui.button(crate::tl_id!("ui.notebooks_2")).on_hover_text(crate::tl_id!("ui.show_the_notebooks_again")).clicked() {
+                self.full_page = false;
+                self.compact_full_page = false;
+            }
+        } else if icon_toggle(
             ui,
             if self.full_page { Icon::ExitFullPage } else { Icon::FullPage },
             self.full_page,
@@ -17203,10 +17333,23 @@ impl NoteCraftApp {
         }
     }
 
+    fn resume_edit(&mut self) {
+        if let Some(caret) = self.editor.as_mut().and_then(|ed| ed.caret.as_mut()) {
+            caret.focus = true;
+            if caret.selection.0 == caret.selection.1 {
+                caret.place = Some(caret.selection.1);
+            }
+        }
+    }
+
     fn status_bar(&mut self, ui: &mut Ui) {
         egui::Panel::bottom("status").show(ui, |ui| {
-            ui.horizontal(|ui| {
-                if self.editor.is_some() && !self.compact_list_fills() {
+            let compact = ui.available_width() < 740.0;
+            if compact && self.editor.is_some() && !self.compact_list_fills() {
+                ui.horizontal_wrapped(|ui| self.page_status_tools(ui));
+            }
+            ui.horizontal_wrapped(|ui| {
+                if !compact && self.editor.is_some() && !self.compact_list_fills() {
                     self.page_status_tools(ui);
                     ui.separator();
                 }
@@ -17220,7 +17363,9 @@ impl NoteCraftApp {
                 // Cut to the room the footer's controls leave, with the whole line on hover, so a
                 // long error never pushes the default-format control out of view.
                 let whole = self.status.clone();
-                let status_room = if self.compact { (ui.available_width() - 160.0).max(24.0) } else { (ui.available_width() - 480.0).max(160.0) };
+                let current = self.editor.as_ref().map(|ed| format!("{} - {}", ed.format.label(), self.page_save_state(ed)));
+                let reserve = current.as_deref().map_or(0.0, |label| text_width(ui, label, 13.0) + 24.0);
+                let status_room = (ui.available_width() - reserve - if compact { 0.0 } else { 405.0 }).max(24.0);
                 // A line cut short opens whole when it is clicked or tapped: a touch screen has
                 // no hover to show it (issue #636).
                 let font = egui::TextStyle::Body.resolve(ui.style());
@@ -17241,21 +17386,22 @@ impl NoteCraftApp {
                             whole.clone()
                         };
                         let resp = ui.add(label).on_hover_text(tip);
+                        ui.ctx().accesskit_node_builder(resp.id, |n| {
+                            n.set_live(if self.status_is_error { egui::accesskit::Live::Assertive } else { egui::accesskit::Live::Polite });
+                        });
                         cut && resp.clicked()
                     })
                     .inner;
                 if open_whole && self.dialog.is_none() {
                     self.dialog = Some(Dialog::Message { title: "NoteCraft".to_string(), message: whole });
                 }
-                if let Some(ed) = self.editor.as_ref() {
-                    let state = self.page_save_state(ed);
+                if let (Some(ed), Some(current)) = (self.editor.as_ref(), current) {
                     ui.separator();
-                    ui.label(egui::RichText::new(format!("{} - {state}", ed.format.label())).small().color(self.tokens.muted))
-                        .on_hover_text(self.shown(&ed.dir));
+                    ui.label(egui::RichText::new(current).small().color(self.tokens.muted)).on_hover_text(self.shown(&ed.dir));
                 }
-                // A phone-width window keeps only the default format's box here, without its
-                // labels or the folder summary, so the status beside it stays readable.
-                let compact = self.compact;
+                if compact {
+                    ui.end_row();
+                }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let (current, source) = self.session.settings.global_format();
                     // Issue #371: counts, the folder and where the default comes from sit behind
@@ -17289,10 +17435,10 @@ impl NoteCraftApp {
                         }
                     });
                     if compact {
+                        ui.ctx().accesskit_node_builder(combo.response.id, |n| n.set_label(crate::tl_id!("ui.default_format")));
                         combo.response.on_hover_text(crate::tl_id!("ui.default_format"));
-                    } else {
-                        ui.label(egui::RichText::new(crate::tl_id!("ui.new_pages")).small().color(self.tokens.muted));
                     }
+                    ui.label(egui::RichText::new(crate::tl_id!("ui.new_pages")).small().color(self.tokens.muted));
                     if chosen != current && self.run("settings.default_format.set", &params(&[("format", chosen.id())])).is_some() {
                         self.say(crate::i18n::format_message_id(
                             "ui.new_pages_use_format_unless_the_notebook_or_section_2678c9f7e6",
@@ -17495,7 +17641,9 @@ impl NoteCraftApp {
                                     ui.add_space(8.0);
                                 }
                                 match *step {
-                                    0 => {}
+                                    0 => {
+                                        ui.label(crate::tl_id!("ui.notes_as_files"));
+                                    }
                                     1 => {
                                         ui.label(crate::tl_id!("ui.privacy_is_our_top_priority_all_logs_and_telemetry_s_d87cae4eac"));
                                         ui.add_space(6.0);
@@ -17550,6 +17698,9 @@ impl NoteCraftApp {
                                 }
                                 if let Some(message) = error {
                                     ui.add_space(8.0);
+                                    let actual = self.session.settings.get("telemetry_level").unwrap_or_default();
+                                    ui.label(format!("{}: {}", crate::tl_id!("ui.next_launch"), backstage::diagnostics_level_name(&actual)));
+                                    ui.label(format!("{} {}", crate::tl_id!("ui.new_pages"), self.session.settings.global_format().0.label()));
                                     ui.colored_label(
                                         self.tokens.warn,
                                         crate::i18n::format_message_id("ui.welcome_notebook_action_failed", &[("error", message)]),
@@ -17785,7 +17936,8 @@ impl NoteCraftApp {
             }
             Dialog::ResetPreferences => {
                 let mut reset = false;
-                let mut cancel = false;
+                let mut cancel = ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+                let backdrop = modal_backdrop(ctx, "reset-backdrop");
                 egui::Window::new(crate::tl_id!("ui.reset_app_preferences"))
                     .title_bar(false)
                     .collapsible(false)
@@ -17794,22 +17946,22 @@ impl NoteCraftApp {
                     .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
                     .frame(modal_frame(&self.tokens))
                     .show(ctx, |ui| {
+                        stay_above(ui, backdrop);
+                        ui.set_width((ctx.content_rect().width() - WIZARD_SCREEN_MARGIN).clamp(120.0, 460.0));
                         modal_title(ui, &self.tokens, crate::tl_id!("ui.reset_app_preferences"));
-                        ui.set_min_width(460.0);
                         ui.label(crate::tl_id!("ui.reset_notecraft_s_saved_preferences_to_their_built_in_defaults"));
                         ui.add_space(6.0);
                         ui.colored_label(self.tokens.warn, crate::tl_id!("ui.this_does_not_delete_notebooks_or_pages_it_cannot_be_undone"));
                         ui.add_space(14.0);
-                        ui.horizontal(|ui| {
-                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.reset_preferences"), true).clicked() {
-                                reset = true;
-                            }
-                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false).clicked() {
-                                cancel = true;
-                            }
+                        ui.horizontal_wrapped(|ui| {
+                            let no = modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false);
+                            let yes = modal_button_destructive(ui, &self.tokens, crate::tl_id!("ui.reset_preferences"));
+                            hold_modal_focus(&no, &[&no, &yes]);
+                            cancel |= no.clicked();
+                            reset = yes.clicked();
                         });
                     });
-                if reset {
+                if reset && !cancel {
                     match self.session.settings.reset() {
                         Ok(()) => {
                             crate::ribbon::clear_recent_fonts(ctx);
@@ -18464,7 +18616,10 @@ impl NoteCraftApp {
                 let places = link_places(self.session.tree());
                 let mut picked: Option<(String, String)> = None;
                 let usable = pageedit::linkable_address(address);
+                let backdrop = modal_backdrop(ctx, "insert-link-backdrop");
+                let width = (ctx.content_rect().width() - WIZARD_SCREEN_MARGIN).clamp(120.0, 480.0);
                 egui::Window::new(crate::tl_id!("ui.link"))
+                    .order(egui::Order::Foreground)
                     .collapsible(false)
                     .resizable(false)
                     .title_bar(false)
@@ -18472,13 +18627,13 @@ impl NoteCraftApp {
                     .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
                     .show(ctx, |ui| {
                         modal_title(ui, &self.tokens, crate::tl_id!("ui.link"));
-                        egui::Grid::new("link-dialog").num_columns(2).spacing(vec2(8.0, 6.0)).show(ui, |ui| {
+                        stay_above(ui, backdrop);
+                        ui.set_width(width);
+                        ui.vertical(|ui| {
                             ui.label(crate::tl_id!("ui.text_to_display"));
-                            let words = ui.add(egui::TextEdit::singleline(text).desired_width(320.0));
-                            ui.end_row();
+                            let words = ui.add(egui::TextEdit::singleline(text).desired_width(f32::INFINITY));
                             ui.label(crate::tl_id!("ui.address"));
-                            let to = ui.add(egui::TextEdit::singleline(address).desired_width(320.0).hint_text("https://"));
-                            ui.end_row();
+                            let to = ui.add(egui::TextEdit::singleline(address).desired_width(f32::INFINITY).hint_text("https://"));
                             // The address is what is missing first, unless the words are.
                             if *first {
                                 if text.is_empty() && !*editing {
@@ -18499,44 +18654,52 @@ impl NoteCraftApp {
                         ui.add_space(6.0);
                         ui.label(crate::tl_id!("ui.or_link_to_a_place_in_your_notebooks"));
                         let finding = ui.add(
-                            egui::TextEdit::singleline(find).desired_width(400.0).hint_text(crate::tl_id!("ui.find_a_notebook_section_or_page")),
+                            egui::TextEdit::singleline(find)
+                                .desired_width(f32::INFINITY)
+                                .hint_text(crate::tl_id!("ui.find_a_notebook_section_or_page")),
                         );
                         finding.widget_info(|| {
                             egui::WidgetInfo::labeled(egui::WidgetType::TextInput, true, crate::tl_id!("ui.find_a_notebook_section_or_page"))
                         });
                         let words = find.trim().to_lowercase();
-                        egui::ScrollArea::vertical().id_salt("link-places").max_height(180.0).show(ui, |ui| {
-                            ui.set_min_width(400.0);
-                            let mut shown = 0;
-                            for (path, title, trail, kind) in places.iter().filter(|(_, title, trail, _)| {
-                                words.is_empty() || title.to_lowercase().contains(&words) || trail.to_lowercase().contains(&words)
-                            }) {
-                                shown += 1;
-                                if shown > 60 {
-                                    ui.weak(crate::tl_id!("ui.more_places_type_to_narrow"));
-                                    break;
+                        egui::ScrollArea::vertical()
+                            .id_salt("link-places")
+                            .max_height((ctx.content_rect().height() - 320.0).clamp(42.0, 180.0))
+                            .auto_shrink([false, true])
+                            .show(ui, |ui| {
+                                let mut shown = 0;
+                                for (path, title, trail, kind) in places.iter().filter(|(_, title, trail, _)| {
+                                    words.is_empty() || title.to_lowercase().contains(&words) || trail.to_lowercase().contains(&words)
+                                }) {
+                                    shown += 1;
+                                    if shown > 60 {
+                                        ui.weak(crate::tl_id!("ui.more_places_type_to_narrow"));
+                                        break;
+                                    }
+                                    let what = match kind {
+                                        NodeKind::Notebook => crate::tl_id!("ui.notebook"),
+                                        NodeKind::SectionGroup => crate::tl_id!("ui.section_group"),
+                                        NodeKind::Section => crate::tl_id!("ui.section"),
+                                        NodeKind::Page => crate::tl_id!("ui.page"),
+                                    };
+                                    let line = if trail.is_empty() {
+                                        format!("{title} \u{b7} {what}")
+                                    } else {
+                                        format!("{title} \u{b7} {what} \u{b7} {trail}")
+                                    };
+                                    let link = notecraft_store::links::page_uri(&roots, path);
+                                    let chosen_now = link.as_deref().is_some_and(|l| l == address.trim());
+                                    if ui.add_enabled(link.is_some(), egui::Button::selectable(chosen_now, line).truncate()).clicked()
+                                        && let Some(link) = link
+                                    {
+                                        picked = Some((link, title.clone()));
+                                    }
                                 }
-                                let what = match kind {
-                                    NodeKind::Notebook => crate::tl_id!("ui.notebook"),
-                                    NodeKind::SectionGroup => crate::tl_id!("ui.section_group"),
-                                    NodeKind::Section => crate::tl_id!("ui.section"),
-                                    NodeKind::Page => crate::tl_id!("ui.page"),
-                                };
-                                let line =
-                                    if trail.is_empty() { format!("{title} \u{b7} {what}") } else { format!("{title} \u{b7} {what} \u{b7} {trail}") };
-                                let link = notecraft_store::links::page_uri(&roots, path);
-                                let chosen_now = link.as_deref().is_some_and(|l| l == address.trim());
-                                if ui.add_enabled(link.is_some(), egui::Button::selectable(chosen_now, line).truncate()).clicked()
-                                    && let Some(link) = link
-                                {
-                                    picked = Some((link, title.clone()));
+                                if shown == 0 {
+                                    ui.weak(crate::tl_id!("ui.no_place_has_those_words"));
                                 }
-                            }
-                            if shown == 0 {
-                                ui.weak(crate::tl_id!("ui.no_place_has_those_words"));
-                            }
-                        });
-                        ui.horizontal(|ui| {
+                            });
+                        ui.horizontal_wrapped(|ui| {
                             if *editing && modal_button(ui, &self.tokens, crate::tl_id!("ui.remove_link"), false).clicked() {
                                 remove = true;
                             }
@@ -18549,6 +18712,9 @@ impl NoteCraftApp {
                             }
                         });
                     });
+                if !keep && self.editor.as_ref().is_some_and(|ed| ed.dir == *page) {
+                    self.resume_edit();
+                }
                 // A place picked: its link is the address, and its name the words when there are none.
                 if let Some((link, title)) = picked {
                     *address = link;
@@ -18799,17 +18965,19 @@ impl NoteCraftApp {
                         let r = ui.text_edit_singleline(title);
                         // Read Enter before asking for focus again: a new focus request hides the lost focus.
                         let enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-                        r.request_focus();
-                        ui.horizontal(|ui| {
-                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false).clicked() {
-                                keep = false;
-                            }
-                            if (modal_button(ui, &self.tokens, crate::tl_id!("ui.rename"), true).clicked() || enter) && !title.trim().is_empty() {
-                                go = true;
-                            }
+                        ui.horizontal_wrapped(|ui| {
+                            let no = modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false);
+                            let yes = modal_button_enabled(ui, &self.tokens, crate::tl_id!("ui.rename"), true, !title.trim().is_empty());
+                            hold_modal_focus(&r, &[&r, &no, &yes]);
+                            keep = !no.clicked();
+                            go = (yes.clicked() || enter) && !title.trim().is_empty();
                         });
                     });
-                if shown.is_some_and(|r| pressed_away(ctx, r.response.rect)) {
+                if ctx.input(|i| i.key_pressed(Key::Escape)) || !keep {
+                    keep = false;
+                    go = false;
+                    self.focus_nav_row(path);
+                } else if shown.is_some_and(|r| pressed_away(ctx, r.response.rect)) {
                     keep = false;
                 }
                 if go {
@@ -18977,59 +19145,6 @@ impl NoteCraftApp {
                         self.say(crate::tl_id!("ui.the_file_is_gone"));
                         // The page may have named the drawing it no longer has.
                         self.sync_ink_reference();
-                    }
-                    keep = false;
-                }
-            }
-            Dialog::DeleteNotebook { path, title } => {
-                let mut go = false;
-                egui::Window::new(crate::tl_id!("ui.delete_notebook"))
-                    .collapsible(false)
-                    .resizable(false)
-                    .title_bar(false)
-                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-                    .frame(modal_frame(&self.tokens))
-                    .show(ctx, |ui| {
-                        ui.set_min_width(440.0);
-                        modal_title(ui, &self.tokens, crate::tl_id!("ui.delete_notebook"));
-                        ui.label(crate::i18n::format_message_id("ui.delete_notebook_title_and_everything_inside_it", &[("title", title)]));
-                        ui.add_space(4.0);
-                        ui.colored_label(self.tokens.warn, crate::tl_id!("ui.this_removes_the_notebook_folder_from_disk_and_cannot_be_undone"));
-                        ui.add_space(14.0);
-                        ui.separator();
-                        ui.add_space(8.0);
-                        ui.horizontal(|ui| {
-                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false).clicked() {
-                                keep = false;
-                            }
-                            if modal_button(ui, &self.tokens, crate::tl_id!("ui.delete_notebook"), true).clicked() {
-                                go = true;
-                            }
-                        });
-                    });
-                if go {
-                    let path = path.clone();
-                    let was_open = self.editor.as_ref().and_then(|editor| notebook_for(&editor.dir)).is_some_and(|notebook| notebook == path);
-                    log::info!("DeleteNotebook dialog: deleting {:?}", path);
-                    match notecraft_store::ops::remove_tree(&path) {
-                        Ok(()) => {
-                            log::info!("notebook deleted successfully: {:?}", path);
-                            self.remove_recent_notebook(&path);
-                            if was_open {
-                                self.editor = None;
-                                self.pad = None;
-                                self.selected = None;
-                                self.backstage = Some("Open");
-                            }
-                            let _ = self.run("tree.refresh", &Params::new());
-                            self.say(crate::i18n::format_message_id("ui.deleted_notebook_path", &[("path", &self.shown(&path))]));
-                        }
-                        Err(error) => {
-                            log::error!("notebook delete failed: {:?}: {}", path, error);
-                            let message =
-                                crate::i18n::format_message_id("ui.the_notebook_could_not_be_deleted_error", &[("error", &error.to_string())]);
-                            self.alert("delete-failed", crate::tl_id!("ui.delete_notebook"), &message);
-                        }
                     }
                     keep = false;
                 }
@@ -20630,16 +20745,18 @@ impl NoteCraftApp {
         let emoji_picker_open = self.editor.as_ref().is_some_and(|ed| crate::block_emoji::is_open_for_page(ctx, &ed.dir));
         if self.dialog.is_none() {
             crate::block_emoji::handle_escape(ctx);
+            crate::pagemenu::handle_escape(ctx);
         }
         self.ribbon_keys(ctx, emoji_picker_open);
         // Search owns Escape before text widgets and the page can consume it, unless KeyTips used it.
         let search_id = Id::new(("page-search", ctx.viewport_id()));
         if self.dialog.is_none()
-            && (!self.search.is_empty() || ctx.memory(|memory| memory.has_focus(search_id)))
+            && (!self.search.is_empty() || ctx.memory(|memory| memory.has_focus(search_id) || memory.had_focus_last_frame(search_id)))
             && ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
         {
             self.dismiss_search();
             ctx.memory_mut(|memory| memory.surrender_focus(search_id));
+            self.resume_edit();
         }
         if !self.loaders_installed {
             crate::pictures::install(ctx);
@@ -20870,7 +20987,25 @@ impl NoteCraftApp {
         self.top_bar(ui);
         self.storage_notice(ui);
         self.status_bar(ui);
-        self.side_panel(ui);
+        // On a narrow desktop give the active tool room without changing saved navigation widths.
+        let tools = [
+            self.tags_pane.is_some(),
+            self.templates_pane.is_some(),
+            self.pinned_search.is_some(),
+            self.accessibility_open,
+            self.linked_notes.open,
+            self.spelling.is_some(),
+            self.thesaurus.is_some(),
+        ]
+        .into_iter()
+        .filter(|open| *open)
+        .count();
+        let needed = 320.0 + 300.0 * f32::from(u16::try_from(tools).unwrap_or_default());
+        if self.compact || tools == 0 || ui.available_width() >= needed + if self.split_panes { 470.0 } else { 300.0 } {
+            self.side_panel(ui);
+        } else {
+            self.list_rects.clear();
+        }
         // The row asked for has the keyboard now, or was not drawn in time (issue #514): ask
         // no more, so it is not taken from wherever the user went since.
         if ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::new("nav-focus-done"))).unwrap_or(false) || self.nav_focus_tries == 0 {
@@ -20964,11 +21099,15 @@ fn theme_swatch(ui: &mut Ui, theme: Theme, selected: bool) -> egui::Response {
     let c = rect.center();
     painter.circle_filled(c, 10.5, t.panel);
     painter.circle_stroke(c, 10.5, egui::Stroke::new(if selected { 3.0 } else { 1.5 }, t.accent));
-    painter.circle_filled(c, 4.5, t.accent);
+    if selected {
+        painter.add(egui::Shape::line(vec![c + vec2(-5.0, 0.0), c + vec2(-1.5, 3.5), c + vec2(5.5, -4.0)], egui::Stroke::new(2.0, t.text)));
+    } else {
+        painter.circle_filled(c, 4.5, t.accent);
+    }
     if resp.hovered() {
         painter.circle_stroke(c, 12.0, egui::Stroke::new(1.0, ui.style().visuals.text_color()));
     }
-    let theme_label = theme.label();
+    let theme_label = format!("{} {}", crate::tl!(theme.mode.label()), crate::tl!(theme.accent.label()));
     let label = crate::i18n::format_message_id("ui.theme_theme", &[("theme", &theme_label)]);
     let enabled = ui.is_enabled();
     resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, enabled, selected, &label));
@@ -21008,7 +21147,10 @@ fn icon_toggle(ui: &mut Ui, icon: Icon, on: bool, t: &Tokens, label: &str, tip: 
 
 /// One colour of the node colour picker: a filled circle, ringed when it is the current one.
 fn color_swatch(ui: &mut Ui, color: NodeColor, dark: bool, selected: bool) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(
+        egui::Vec2::splat(if cfg!(target_os = "android") || crate::ribbon::finger_in_hand(ui.ctx()) { 34.0 } else { 24.0 }),
+        Sense::click(),
+    );
     let (r, g, b) = color.rgb(dark);
     let fill = Color32::from_rgb(r, g, b);
     let painter = ui.painter_at(rect);
@@ -21215,6 +21357,7 @@ pub fn theme_grid(ui: &mut Ui, current: Theme, pick: &mut Option<(Mode, Accent)>
     });
     ui.add_space(4.0);
     let accent = crate::tl!(current.accent.label());
+    ui.strong(format!("{} {accent}", crate::tl!(current.mode.label())));
     let label = crate::i18n::format_message_id("ui.accent_accent", &[("accent", accent)]);
     ui.label(egui::RichText::new(label).small());
     ui.checkbox(follow, crate::tl_id!("ui.follow_the_system_light_or_dark_setting"));
@@ -24302,7 +24445,7 @@ mod table_sort_tests {
 
 #[cfg(test)]
 mod page_row_name_tests {
-    use super::{fit_to_width, row_name_room, text_width};
+    use super::{fit_row_name, fit_to_width, row_name_room, text_width};
 
     /// A page row shows its format label only when the whole name fits beside it. A long
     /// name takes the whole row instead, so it is never cut short to make room for "html"
@@ -24312,6 +24455,16 @@ mod page_row_name_tests {
         assert_eq!(row_name_room(60.0, Some(30.0), 120.0), (true, 90.0));
         assert_eq!(row_name_room(100.0, Some(30.0), 120.0), (false, 120.0));
         assert_eq!(row_name_room(100.0, None, 120.0), (false, 120.0));
+    }
+
+    #[test]
+    fn long_row_names_keep_their_distinguishing_number() {
+        let width = |s: &str| f32::from(u16::try_from(s.chars().count()).expect("short fixture"));
+        for n in 101..104 {
+            let title = format!("Research notebook week {n}");
+            let shown = fit_row_name(&width, &title, 12.0);
+            assert!(shown.starts_with("Res") && shown.ends_with(&n.to_string()) && width(&shown) <= 12.0);
+        }
     }
 
     /// A name that does not fit ends in "…" and stays inside its room; one that fits is
@@ -24783,6 +24936,94 @@ mod page_open_tests {
 
     fn shown(h: &H) -> Option<PathBuf> {
         h.state().editor.as_ref().map(|e| e.dir.clone())
+    }
+
+    #[test]
+    fn a_stale_recent_link_to_a_page_never_authorizes_deleting_it() {
+        let (_t, sample, mut h) = window("stale-recent");
+        h.state_mut().review_recent(&sample.md_page, "My Notebook");
+        assert!(!matches!(h.state().dialog, Some(Dialog::Delete { .. })));
+        assert!(sample.md_page.exists());
+    }
+
+    #[test]
+    fn destructive_confirmations_default_to_cancel() {
+        use egui_kittest::kittest::NodeT as _;
+        use egui_kittest::kittest::Queryable as _;
+        for reset in [false, true] {
+            for key in [egui::Key::Escape, egui::Key::Enter] {
+                let (_t, sample, mut h) = window("confirm-cancel");
+                h.state().session.settings.set("ui_scale", "125").expect("setting");
+                if reset {
+                    h.state_mut().dialog = Some(Dialog::ResetPreferences);
+                } else {
+                    h.state_mut().review_recent(&sample.notebook, "My Notebook");
+                }
+                for _ in 0..5 {
+                    h.step();
+                }
+                assert!(h.get_by_label("Cancel").accesskit_node().is_focused(), "reset={reset}");
+                h.key_press(key);
+                for _ in 0..5 {
+                    h.step();
+                }
+                assert!(h.state().dialog.is_none());
+                assert!(sample.md_page.exists() && sample.html_page.exists());
+                assert_eq!(h.state().session.settings.get("ui_scale").as_deref(), Some("125"));
+            }
+        }
+    }
+
+    #[test]
+    fn rename_allows_tab_and_escape() {
+        use egui_kittest::kittest::NodeT as _;
+        use egui_kittest::kittest::Queryable as _;
+        let (_t, sample, mut h) = window("rename-cancel");
+        let before = notecraft_store::tree::read_node(&sample.md_page).expect("page").title;
+        h.state_mut().dialog = Some(Dialog::Rename { path: sample.md_page.clone(), title: "Changed".into() });
+        for _ in 0..5 {
+            h.step();
+        }
+        h.key_press(egui::Key::Tab);
+        for _ in 0..4 {
+            h.step();
+        }
+        assert!(h.get_by_label("Cancel").accesskit_node().is_focused());
+        h.key_press(egui::Key::Escape);
+        for _ in 0..4 {
+            h.step();
+        }
+        assert!(h.state().dialog.is_none());
+        assert_eq!(notecraft_store::tree::read_node(&sample.md_page).expect("page").title, before);
+    }
+
+    #[test]
+    fn telemetry_confirmation_blocks_clicks_and_escape_only_closes_the_dialog() {
+        use egui_kittest::kittest::Queryable as _;
+        let (t, _, mut h) = window("telemetry-cancel");
+        h.state_mut().backstage = Some("Options");
+        for _ in 0..5 {
+            h.step();
+        }
+        let path = t.path().join("telemetry");
+        std::fs::create_dir_all(&path).expect("sessions");
+        h.state_mut().dialog = Some(Dialog::ClearTelemetry { path: path.clone(), error: None });
+        for _ in 0..5 {
+            h.step();
+        }
+        h.get_by_label("Open").click();
+        for _ in 0..4 {
+            h.step();
+        }
+        assert_eq!(h.state().backstage, Some("Options"));
+        assert!(matches!(h.state().dialog, Some(Dialog::ClearTelemetry { .. })));
+        h.key_press(egui::Key::Escape);
+        for _ in 0..4 {
+            h.step();
+        }
+        assert!(h.state().dialog.is_none());
+        assert_eq!(h.state().backstage, Some("Options"));
+        assert!(path.is_dir());
     }
 
     #[test]

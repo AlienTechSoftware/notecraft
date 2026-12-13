@@ -90,7 +90,11 @@ pub fn show(ui: &mut Ui, body: egui::Rect, page: &Path, acts: &mut Vec<Act>, t: 
     let backgrounds = ui.data(|d| d.get_temp::<Vec<usize>>(crate::containers::background_blocks_id())).unwrap_or_default();
     let Some(menu) = floating::point_menu(ui.ctx(), id(), egui::Rect::from_pos(at), |ui| {
         floating::menu_heading(ui, crate::tl_id!("ui.this_picture"), t);
-        if floating::menu_row(ui, Some(Glyph::Icon(Icon::Picture)), crate::tl_id!("ui.save_picture_as"), t).clicked() {
+        if cfg!(target_os = "android") {
+            ui.label(crate::tl_id!("ui.android_no_file_picker"));
+        }
+        if floating::menu_row_if(ui, !cfg!(target_os = "android"), Some(Glyph::Icon(Icon::Picture)), crate::tl_id!("ui.save_picture_as"), t).clicked()
+        {
             acts.push(Act::SavePictureAs(src.clone()));
             picked = true;
         }
@@ -110,6 +114,11 @@ pub fn show(ui: &mut Ui, body: egui::Rect, page: &Path, acts: &mut Vec<Act>, t: 
                 acts.push(Act::SetPictureBackground(picture));
                 picked = true;
             }
+        }
+        if let Some(block) = picture_block
+            && let Some(picture) = crate::preview::page_asset_path(page, &src)
+        {
+            picked |= crate::image_text::detect_row(ui, page, block, &picture, acts, t);
         }
         // The printed text of the picture, or of a printout's page or every page (issue #274).
         if crate::picture_text::printout_source(&src).is_some() {

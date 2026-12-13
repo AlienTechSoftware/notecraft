@@ -548,7 +548,7 @@
 @id	ui.modify_tool	$$$Modify Tool@@@
 @id	ui.more	$$$More...@@@
 @id	ui.more_2	$$$More@@@
-@id	ui.more_colours	$$$More Colors...@@@
+@id	ui.more_colours	$$$More Colours...@@@
 @id	ui.more_styles	$$$More styles@@@
 @id	ui.more_tags	$$$More tags@@@
 @id	ui.move_down	$$$Move Down@@@
@@ -990,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	$$$Keep mine@@@
 @id	ui.welcome_wizard_back	$$$Back@@@
 @id	ui.welcome_wizard_finish	$$$Finish@@@
-@id	ui.welcome_wizard_done_title	$$$Thank you@@@
-@id	ui.welcome_wizard_done_body	$$$NoteCraft is ready to use. Your choices are saved. This setup appears again only after you reset the preferences.@@@
+@id	ui.minimize	$$$Minimize@@@
+@id	ui.welcome_wizard_done_title	$$$Review your choices@@@
+@id	ui.skip_setup	$$$Close to skip setup@@@
+@id	ui.heading_level	$$$Heading {level}@@@
+@id	ui.active_session	$$$This session@@@
+@id	ui.notes_as_files	$$$Notes as plain files, in plain folders.@@@
+@id	ui.printed_images	$$$Printed pages are images. Use Share and Export for searchable HTML or Markdown files.@@@
+@id	ui.next_launch	$$$Next launch@@@
 @id	ui.kept_in_this_tab	$$$Kept in this tab@@@
 @id	ui.session_only_storage_notice	$$$Session-only notes: changes disappear when you reload or close this tab.@@@
 @id	ui.session_storage_guard_failed	$$$Could not enable a tab-close warning. Copy your notes before reloading or closing this tab.@@@
@@ -1916,11 +1922,11 @@
 @id	ui.insert_printout_on_new_pages_tip	$$$Copies the file in, and puts each printed page on a new page of its own after this one, in order.@@@
 @id	ui.more_tabs	$$$More tabs@@@
 @id	ui.colour_black	$$$Black@@@
-@id	ui.theme_colors	$$$Theme Colors@@@
-@id	ui.standard_colors	$$$Standard Colors@@@
+@id	ui.theme_colors	$$$Theme Colours@@@
+@id	ui.standard_colors	$$$Standard Colours@@@
 @id	ui.colour_standard_tab	$$$Standard@@@
 @id	ui.colour_custom_tab	$$$Custom@@@
-@id	ui.highlight_colors	$$$Highlight Colors@@@
+@id	ui.highlight_colors	$$$Highlight Colours@@@
 @id	ui.colour_teal	$$$Teal@@@
 @id	ui.colour_violet	$$$Violet@@@
 @id	ui.colour_dark_yellow	$$$Dark Yellow@@@
@@ -1929,9 +1935,9 @@
 @id	ui.colour_white	$$$White@@@
 @id	ui.colour_new	$$$New@@@
 @id	ui.colour_current	$$$Current@@@
-@id	ui.colours_title	$$$Colors@@@
-@id	ui.colours_label	$$$Colors:@@@
-@id	ui.colour_model	$$$Color model:@@@
+@id	ui.colours_title	$$$Colours@@@
+@id	ui.colours_label	$$$Colours:@@@
+@id	ui.colour_model	$$$Colour model:@@@
 @id	ui.colour_rgb	$$$RGB@@@
 @id	ui.colour_red_field	$$$Red:@@@
 @id	ui.colour_green_field	$$$Green:@@@

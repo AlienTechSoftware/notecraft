@@ -22,12 +22,15 @@ function setTheme(id) {
   document.querySelectorAll(".theme-swatch").forEach((btn) => {
     btn.setAttribute("aria-pressed", String(btn.dataset.theme === id));
   });
+  const current = document.querySelector('.theme-swatch[aria-pressed="true"]');
+  const label = document.querySelector(".theme-current");
+  if (label && current) label.textContent = "Current theme: " + current.title;
   const dot = document.querySelector(".theme-toggle .swatch");
   if (dot) dot.style.background = THEME_ACCENTS[id];
 }
 
 function buildPicker(popover) {
-  for (const mode of ["dark", "light"]) {
+  for (const mode of ["light", "dark"]) {
     const label = document.createElement("div");
     label.className = "row-label";
     label.textContent = mode === "dark" ? "Dark" : "Light";
@@ -57,16 +60,38 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!toggle || !popover) return;
 
   buildPicker(popover);
+  const selection = document.createElement("div");
+  selection.className = "theme-current";
+  selection.setAttribute("role", "status");
+  popover.appendChild(selection);
   setTheme(currentTheme());
 
-  toggle.addEventListener("click", (e) => {
-    e.stopPropagation();
-    popover.classList.toggle("open");
+  const picker = toggle.closest(".theme-picker");
+  function positionPicker() {
+    const nav = popover.offsetParent;
+    if (!nav) return;
+    const trigger = toggle.getBoundingClientRect();
+    const left = trigger.right - nav.getBoundingClientRect().left - popover.offsetWidth;
+    popover.style.left = Math.max(12, Math.min(left, nav.clientWidth - popover.offsetWidth - 12)) + "px";
+    popover.style.top = (trigger.bottom - nav.getBoundingClientRect().top + 8) + "px";
+  }
+  window.addEventListener("resize", positionPicker);
+  function show(open) {
+    popover.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) positionPicker();
+  }
+  toggle.addEventListener("click", () => show(!popover.classList.contains("open")));
+  document.addEventListener("click", (event) => {
+    if (!picker.contains(event.target)) show(false);
   });
-  document.addEventListener("click", (e) => {
-    if (!popover.contains(e.target) && e.target !== toggle) popover.classList.remove("open");
+  picker.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !picker.contains(event.relatedTarget)) show(false);
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") popover.classList.remove("open");
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && popover.classList.contains("open")) {
+      show(false);
+      toggle.focus();
+    }
   });
 });

@@ -50,8 +50,10 @@ We would rather name these than pretend they do not exist.
 * **Screen reader coverage is partial on the desktop.** Standard controls are
   exposed, but some content NoteCraft draws itself, such as right-to-left
   paragraphs, may not be fully announced. This is the area we are working on.
-* **Direction controls have no keyboard shortcut yet.** Switching a paragraph
-  between left-to-right and right-to-left needs the pointer for now.
+* **Paragraph direction.** In the page editor on Windows and Linux,
+  Ctrl+Shift+L sets left-to-right and Ctrl+Shift+R sets right-to-left.
+  On other platforms use the direction controls on Home. See the
+  [keyboard guide](docs/keyboard-shortcuts.md#writing).
 * **A right-to-left page title must be clicked before you can type into it.**
   It is drawn, not typed into, until it is clicked.
 * **Shortcuts pause while a text field has focus.** While you are typing in a

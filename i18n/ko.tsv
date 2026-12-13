@@ -1146,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	내 것 유지
 @id	ui.welcome_wizard_back	이전
 @id	ui.welcome_wizard_finish	완료
-@id	ui.welcome_wizard_done_title	감사합니다
-@id	ui.welcome_wizard_done_body	NoteCraft를 사용할 준비가 되었습니다. 선택한 내용은 저장되었습니다. 이 설정은 환경설정을 초기화한 뒤에만 다시 나타납니다.
+@id	ui.minimize	최소화
+@id	ui.welcome_wizard_done_title	선택 사항 검토
+@id	ui.skip_setup	닫고 설정 건너뛰기
+@id	ui.heading_level	제목 {level}
+@id	ui.active_session	현재 세션
+@id	ui.notes_as_files	일반 폴더에 일반 파일로 저장하는 노트.
+@id	ui.printed_images	인쇄된 페이지는 이미지입니다. 공유 및 내보내기를 사용해 검색 가능한 HTML 또는 Markdown 파일을 받으세요.
+@id	ui.next_launch	다음 시작
 @id	ui.kept_in_this_tab	이 탭에 보관됨
 @id	ui.session_only_storage_notice	세션 전용 노트: 이 탭을 새로 고치거나 닫으면 변경 내용이 사라집니다.
 @id	ui.session_storage_guard_failed	탭 닫기 경고를 켤 수 없습니다. 이 탭을 새로 고치거나 닫기 전에 노트를 복사해 두세요.

@@ -1146,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	मेरी वाली रखें
 @id	ui.welcome_wizard_back	पीछे
 @id	ui.welcome_wizard_finish	समाप्त
-@id	ui.welcome_wizard_done_title	धन्यवाद
-@id	ui.welcome_wizard_done_body	NoteCraft उपयोग के लिए तैयार है। आपकी पसंद सहेज ली गई है। यह सेटअप केवल प्राथमिकताएँ रीसेट करने के बाद फिर दिखेगा।
+@id	ui.minimize	छोटा करें
+@id	ui.welcome_wizard_done_title	अपने विकल्प जाँचें
+@id	ui.skip_setup	सेटअप छोड़ने के लिए बंद करें
+@id	ui.heading_level	शीर्षक {level}
+@id	ui.active_session	यह सत्र
+@id	ui.notes_as_files	आपके नोट सामान्य फ़ोल्डरों में सामान्य फ़ाइलों के रूप में।
+@id	ui.printed_images	मुद्रित पृष्ठ चित्र हैं। खोजने योग्य HTML या Markdown फ़ाइलों के लिए साझा और निर्यात करें चुनें।
+@id	ui.next_launch	अगली बार शुरू होने पर
 @id	ui.kept_in_this_tab	इस टैब में रखे गए
 @id	ui.session_only_storage_notice	केवल इस सत्र के नोट्स: इस टैब को रीलोड या बंद करने पर बदलाव गायब हो जाते हैं।
 @id	ui.session_storage_guard_failed	टैब बंद करने की चेतावनी सक्षम नहीं की जा सकी। इस टैब को रीलोड या बंद करने से पहले अपने नोट्स कॉपी कर लें।

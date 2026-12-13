@@ -344,15 +344,42 @@ pub fn show(
     let mut acts = Vec::new();
     let mut scroll_regions = [egui::Rect::NOTHING; 2];
     egui::Frame::NONE.fill(t.panel).show(ui, |ui| {
+        let narrow = ui.available_width() < 540.0;
+        if narrow {
+            ui.horizontal_wrapped(|ui| {
+                if ui.button(crate::tl_id!("ui.back_to_the_notebook")).clicked() {
+                    acts.push(Act::Close);
+                }
+                if page != "Options" && ui.button(crate::tl_id!("ui.options")).clicked() {
+                    acts.push(Act::Page("Options"));
+                }
+                let pages = egui::ComboBox::from_id_salt("file-sections-narrow").selected_text(side_name(page)).show_ui(ui, |ui| {
+                    for (name, built) in SIDE {
+                        if ui.selectable_label(name == page, side_name(name)).clicked() {
+                            acts.push(if name == "Print" {
+                                Act::Print
+                            } else if built {
+                                Act::Page(name)
+                            } else {
+                                Act::NotBuilt(name)
+                            });
+                        }
+                    }
+                });
+                settings_ui::name(&pages.response, crate::tl_id!("ui.file"));
+            });
+        }
         ui.horizontal_top(|ui| {
-            scroll_regions[0] = egui::ScrollArea::vertical()
-                .id_salt("file-sections")
-                .auto_shrink([true, false])
-                .show(ui, |ui| {
-                    side_bar(ui, page, t, &mut acts);
-                })
-                .inner_rect;
-            ui.add_space(14.0);
+            if !narrow {
+                scroll_regions[0] = egui::ScrollArea::vertical()
+                    .id_salt("file-sections")
+                    .auto_shrink([true, false])
+                    .show(ui, |ui| {
+                        side_bar(ui, page, t, &mut acts);
+                    })
+                    .inner_rect;
+                ui.add_space(14.0);
+            }
             let render_page = |ui: &mut Ui| {
                 // Options has its list of categories beside its 720 point column.
                 let widest = if page == "Options" { 720.0 + OPTIONS_LIST_ROOM } else { 760.0 };
@@ -425,6 +452,16 @@ fn side_name(name: &str) -> &str {
     }
 }
 
+/// All of these destinations still use a native save dialog. Keep typed paths available.
+pub(crate) fn destination_button(ui: &mut Ui, label: &str, t: &Tokens) -> egui::Response {
+    if cfg!(target_os = "android") {
+        ui.label(crate::tl_id!("ui.android_no_file_picker"));
+        ui.add_enabled(false, settings_ui::secondary(label, t))
+    } else {
+        settings_ui::secondary_button(ui, label, t)
+    }
+}
+
 fn side_bar(ui: &mut Ui, page: &str, t: &Tokens, acts: &mut Vec<Act>) {
     let width = (ui.available_width() * 0.22).clamp(94.0, 170.0);
     ui.vertical(|ui| {
@@ -494,7 +531,7 @@ fn save_copy_page(ui: &mut Ui, copy: &mut CopyChoice, show_path: &dyn Fn(&std::p
                 let field =
                     egui::TextEdit::singleline(&mut copy.folder).desired_width(width).min_size(vec2(width, 30.0)).vertical_align(Align::Center);
                 ui.add(field).labelled_by(name.id);
-                if settings_ui::secondary_button(ui, crate::tl_id!("ui.choose"), t).clicked() {
+                if destination_button(ui, crate::tl_id!("ui.choose"), t).clicked() {
                     acts.push(Act::ChooseCopyFolder);
                 }
             });
@@ -755,12 +792,15 @@ fn open_page(
         cloud_card(ui, cloud, "ui.open_from_name", Act::OpenFromCloud, show_path, t, acts);
     }
     settings_ui::card(ui, crate::tl_id!("ui.import_title"), t, |rows| {
-        rows.row(Some(crate::tl_id!("ui.import_notebook_folder")), None, |ui| {
+        rows.full(|ui| {
+            ui.label(crate::i18n::format_message_id("ui.new_notebook_goes_in_folder", &[("folder", folder)]));
+        });
+        rows.row(Some(crate::tl_id!("ui.import_notebook_folder")), Some(crate::tl_id!("ui.choose_a_onenote_notebook_folder")), |ui| {
             if settings_ui::secondary_button(ui, crate::tl_id!("ui.import_notebook_folder_ellipsis"), t).clicked() {
                 acts.push(Act::ImportNotebookFolder);
             }
         });
-        rows.row(Some(crate::tl_id!("ui.import_file")), None, |ui| {
+        rows.row(Some(crate::tl_id!("ui.import_file")), Some("OneNote (.one, .onetoc2, .onepkg)"), |ui| {
             if settings_ui::secondary_button(ui, crate::tl_id!("ui.import_file_ellipsis"), t).clicked() {
                 acts.push(Act::ImportFile);
             }
@@ -835,10 +875,10 @@ fn recent_card(ui: &mut Ui, notebook: &Node, show_path: &dyn Fn(&std::path::Path
 /// History > Find by Author (issue #292).
 fn account_page(ui: &mut Ui, account: &mut AccountChoice, t: &Tokens, acts: &mut Vec<Act>) {
     heading(ui, crate::tl_id!("ui.account"), t);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.account_signed_out")).size(14.0).color(t.strong));
+
     ui.label(egui::RichText::new(crate::tl_id!("ui.account_no_account_needed")).size(12.5).color(t.text));
     ui.add_space(4.0);
-    ui.label(egui::RichText::new(crate::tl_id!("ui.account_no_online_services")).size(11.5).color(t.muted));
+
     ui.add_space(16.0);
     settings_ui::card(ui, crate::tl_id!("ui.your_name_on_your_changes"), t, |rows| {
         rows.full(|ui| {
@@ -1351,10 +1391,10 @@ fn general_options(
             let selected = if ui_language == crate::i18n::AUTO {
                 automatic.to_string()
             } else {
-                languages
-                    .iter()
-                    .find(|language| language.code == ui_language)
-                    .map_or_else(|| crate::tl_id!("ui.english").to_string(), |language| language.name.clone())
+                languages.iter().find(|language| language.code == ui_language).map_or_else(
+                    || crate::tl_id!("ui.english").to_string(),
+                    |language| crate::language_flag::readable_name(ui, &language.code, &language.name).to_owned(),
+                )
             };
             let combo = egui::ComboBox::from_id_salt("interface-language")
                 .width(select_width(ui))
@@ -1370,7 +1410,12 @@ fn general_options(
                         let mut clicked = false;
                         ui.horizontal(|ui| {
                             crate::language_flag::paint(ui, &language.code);
-                            clicked = ui.selectable_label(ui_language == language.code, &language.name).clicked();
+                            clicked = ui
+                                .selectable_label(
+                                    ui_language == language.code,
+                                    crate::language_flag::readable_name(ui, &language.code, &language.name),
+                                )
+                                .clicked();
                         });
                         if clicked {
                             acts.push(Act::SetUiLanguage(language.code.clone()));
@@ -1529,8 +1574,11 @@ fn privacy_options(
     ui.label(egui::RichText::new(crate::tl_id!("ui.privacy_is_our_top_priority_logs_and_telemetry_stay_17a34813d0")).size(13.5).color(t.text));
     ui.add_space(12.0);
     settings_ui::card(ui, crate::tl_id!("ui.local_diagnostics_and_usage"), t, |rows| {
-        // The catalog's word carries a colon for the old layout; a row's label has none.
-        let label = crate::tl_id!("ui.level").trim_end_matches([':', '\u{ff1a}', ' ']);
+        let active = session_id.and_then(|_| crate::usage::active_session()).map_or("none", |(level, _)| level);
+        rows.full(|ui| {
+            ui.label(format!("{}: {}", crate::tl_id!("ui.active_session"), diagnostics_level_name(active)));
+        });
+        let label = crate::tl_id!("ui.next_launch");
         rows.named_row(label, Some(crate::tl_id!("ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8")), |ui| {
             let combo = egui::ComboBox::from_id_salt("telemetry-level").width(select_width(ui)).selected_text(diagnostics_level_name(level)).show_ui(
                 ui,
@@ -1558,8 +1606,12 @@ fn privacy_options(
                 if settings_ui::secondary_button(ui, crate::tl_id!("ui.open_telemetry_folder"), t).clicked() {
                     acts.push(Act::OpenTelemetryFolder(root.to_path_buf()));
                 }
-                if settings_ui::secondary_button(ui, crate::tl_id!("ui.export_current_session_zip"), t).clicked() {
-                    acts.push(Act::ExportTelemetry(root.to_path_buf()));
+                let export =
+                    ui.add_enabled_ui(session_id.is_some(), |ui| destination_button(ui, crate::tl_id!("ui.export_current_session_zip"), t)).inner;
+                if export.clicked()
+                    && let Some(id) = session_id
+                {
+                    acts.push(Act::ExportTelemetry(root.join(id)));
                 }
                 if settings_ui::danger_button(ui, crate::tl_id!("ui.clear_telemetry"), t).clicked() {
                     acts.push(Act::ClearTelemetry(root.to_path_buf()));

@@ -24,6 +24,19 @@ impl Target {
 }
 
 impl NoteCraftApp {
+    /// A Recent path may be stale or now point to a different kind of node.
+    pub(super) fn review_recent(&mut self, path: &Path, title: &str) {
+        if let Some(target) = Target::read(path).filter(|target| target.kind == NodeKind::Notebook) {
+            self.dialog = Some(Dialog::Delete { targets: vec![target], count: 0 });
+        } else {
+            self.alert(
+                "delete-failed",
+                crate::tl_id!("ui.delete_notebook"),
+                &crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", title)]),
+            );
+        }
+    }
+
     pub(super) fn review_delete(&mut self, path: PathBuf, title: String, count: usize) {
         let paths = if self.picked_pages.contains(&path) { self.picked_in_order() } else { vec![path.clone()] };
         let targets = paths.iter().map(|p| Target::read(p)).collect::<Option<Vec<_>>>();
@@ -158,9 +171,16 @@ impl NoteCraftApp {
                 Ok(()) => {
                     self.forget_removed_picks(path);
                     self.remove_recent_notebook(path);
-                    self.editor = None;
-                    self.pad = None;
-                    self.selected = None;
+                    if self.editor.as_ref().is_some_and(|editor| editor.dir.starts_with(path)) {
+                        self.editor = None;
+                        self.pad = None;
+                        if self.backstage.is_some() {
+                            self.backstage = Some("Open");
+                        }
+                    }
+                    if self.selected.as_ref().is_some_and(|row| row.starts_with(path)) {
+                        self.selected = None;
+                    }
                     self.open.remove(path);
                     let _ = self.run("tree.refresh", &Params::new());
                     self.say(crate::tl_id!("ui.deleted_notebook"));

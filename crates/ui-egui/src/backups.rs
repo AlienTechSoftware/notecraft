@@ -180,7 +180,7 @@ fn settings(ui: &mut Ui, choice: &mut Choice, t: &Tokens, acts: &mut Vec<Act>) {
                 if ui.add(field).labelled_by(name.id).lost_focus() {
                     acts.push(Act::Save);
                 }
-                if settings_ui::secondary_button(ui, crate::tl_id!("ui.choose"), t).clicked() {
+                if crate::backstage::destination_button(ui, crate::tl_id!("ui.choose"), t).clicked() {
                     acts.push(Act::ChooseFolder);
                 }
             });
