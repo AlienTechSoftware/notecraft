@@ -1,4 +1,4 @@
-﻿name: Packaging
+name: Packaging
 
 # Packaging produces reviewable artifacts; it does not create or publish a GitHub Release.
 # Run it by hand, or let the Nightly release workflow call it on the commit it tagged.
