@@ -52,10 +52,10 @@ jobs:
         # Raspberry Pi OS Bookworm (glibc 2.36), issue #913. 22.04 has glibc 2.35.
         include:
           - arch: x86_64
-            runner: ubuntu-22.04
+            runner: ubuntu-24.04
             nfpm: Linux_x86_64
           - arch: aarch64
-            runner: ubuntu-22.04-arm
+            runner: ubuntu-24.04-arm
             nfpm: Linux_arm64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
