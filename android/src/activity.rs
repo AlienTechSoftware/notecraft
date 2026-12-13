@@ -133,7 +133,10 @@ impl Keyboard {
         use notecraft_ui_egui::softkeyboard::Request;
         match request {
             Some(Request::Show) => notecraft_ui_egui::java::set_keyboard(true),
-            Some(Request::Hide) => notecraft_ui_egui::java::set_keyboard(false),
+            Some(Request::Hide) => {
+                self.decoder.reset();
+                notecraft_ui_egui::java::set_keyboard(false);
+            }
             Some(Request::Restart) => {
                 self.decoder.reset();
                 notecraft_ui_egui::java::reset_keyboard();
@@ -172,7 +175,9 @@ impl eframe::App for Shell {
         // What the soft keyboard sent: committed text, composing text and keys, in order. A tap
         // moves the caret, so the keyboard starts afresh and what it was composing stays typed.
         // The keyboard's events go first: they were sent before this frame's touches.
-        if self.keyboard.tracker.shown()
+        // Java retires the connection before notifying NativeActivity. Drain it even
+        // when the preceding frame already asked to hide the keyboard.
+        if (self.keyboard.tracker.shown() || (self.focused && !raw_input.focused))
             && let Some(input) = notecraft_ui_egui::java::take_keyboard_input()
         {
             let typed = self.keyboard.decoder.events(&input);

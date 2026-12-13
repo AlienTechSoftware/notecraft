@@ -333,6 +333,19 @@ alive "relaunch"
 wait_for_title "$WORDS" true || fail "reopen: the active title does not show the typed words"
 pass "reopen: the typed words were saved"
 
+# Suspend a second edit without Enter or a wait for autosave. The suffix must
+# survive both the activity transition and a new process.
+tap "Title"
+adb shell input keyevent KEYCODE_MOVE_END
+WORDS="${WORDS}7"
+adb shell 'input text 7 && input keyevent KEYCODE_HOME'
+sleep 4
+adb shell am force-stop "$PACKAGE"
+check_saved_title "suspended edit"
+open_window "relaunch after suspended edit"
+wait_for_title "$WORDS" true || fail "the last character before Home was lost"
+pass "suspend: title edit saved without Enter"
+
 # Draw and Type.
 tap "Draw"
 alive "Draw tab"
