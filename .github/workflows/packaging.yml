@@ -285,7 +285,9 @@ jobs:
             exit 0
           fi
           if [[ -z "$P12_BASE64" || -z "$SIGNING_IDENTITY" ]]; then
-            echo "::error::Set both the Developer ID certificate and signing identity."
+            # Name the empty secret, never its value. Both must be set, or none.
+            [[ -z "$P12_BASE64" ]] && echo "::error::Secret APPLE_DEVELOPER_ID_P12 is empty; set it, or clear all three Apple secrets."
+            [[ -z "$SIGNING_IDENTITY" ]] && echo "::error::Secret APPLE_SIGNING_IDENTITY is empty; set it, or clear all three Apple secrets."
             exit 1
           fi
           umask 077
