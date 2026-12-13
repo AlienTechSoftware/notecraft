@@ -475,6 +475,69 @@ fn delete_dialog_primary_text_reads_on_its_actual_fill() {
 }
 
 #[test]
+fn android_title_commit_on_the_last_frame_survives_restart() {
+    for html in [false, true] {
+        for composed in [false, true] {
+            let (t, app, s) = sample_app("android-last-frame");
+            let page = if html { &s.html_page } else { &s.md_page };
+            let mut h = Harness::builder().with_size(egui::vec2(390.0, 800.0)).with_accessibility_check(false).build_ui_state(
+                |ui, app: &mut NoteCraftApp| {
+                    let leaving = ui.input(|i| !i.focused);
+                    app.show_with_suspend(ui, leaving);
+                },
+                app,
+            );
+            h.state_mut().open_path(&page.to_string_lossy());
+            settle(&mut h);
+            h.get_by_role_and_label(egui::accesskit::Role::MultilineTextInput, "Title").click();
+            settle(&mut h);
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+            settle(&mut h);
+            let mut ime = notecraft_ui_egui::softkeyboard::Decoder::default();
+            if composed {
+                h.input_mut().events.extend(ime.events("pna"));
+                h.step();
+            }
+            let title = if composed { "\u{928}\u{92e}\u{938}\u{94d}\u{924}\u{947}" } else { "Last frame" };
+            h.input_mut().events.extend(ime.events(&format!("c{title}")));
+            h.input_mut().focused = false;
+            h.step();
+            assert_eq!(notecraft_store::tree::read_node(page).expect("saved page").title, title, "html={html} composed={composed}");
+            drop(h);
+            let mut fresh = phone_harness(NoteCraftApp::new(session(&t)));
+            settle(&mut fresh);
+            assert_eq!(fresh.state().current_page(), Some(page.as_path()));
+            assert_eq!(fresh.state().title(), Some(title));
+        }
+    }
+}
+
+#[test]
+fn indic_words_render_and_reopen_in_both_formats() {
+    let _pixels = support::gui::pixel_test();
+    let (t, app, s) = sample_app("indic-samples");
+    let line = "Notes: \u{09ac}\u{09be}\u{0982}\u{09b2}\u{09be} \u{a2a}\u{a70}\u{a1c}\u{a3e}\u{a2c}\u{a40} \u{a97}\u{ac1}\u{a9c}\u{ab0}\u{abe}\u{aa4}\u{ac0} \u{b13}\u{b21}\u{b3c}\u{b3f}\u{b06} \u{ba4}\u{bae}\u{bbf}\u{bb4}\u{bcd} \u{c24}\u{c46}\u{c32}\u{c41}\u{c17}\u{c41} \u{c95}\u{ca8}\u{ccd}\u{ca8}\u{ca1} \u{d2e}\u{d32}\u{d2f}\u{d3e}\u{d33}\u{d02}";
+    let mut h = harness(app, LIGHT);
+    for (page, html) in [(&s.html_page, true), (&s.md_page, false)] {
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        for font in [egui::FontId::proportional(14.0), egui::FontId::monospace(14.0)] {
+            assert!(h.ctx.fonts_mut(|f| f.has_glyphs(&font, line)), "{font:?}");
+        }
+        h.state_mut().set_body(&if html { format!("<p>{line}</p>") } else { line.to_string() });
+        settle(&mut h);
+        assert!(h.state_mut().before_close());
+        drop(h);
+        h = harness(NoteCraftApp::new(session(&t)), LIGHT);
+        settle(&mut h);
+        assert_eq!(h.state().current_page(), Some(page.as_path()));
+        assert!(h.state().body().is_some_and(|b| b.contains(line)));
+        h.get_by_label(line);
+        review(&mut h, if html { "indic_html" } else { "indic_cmgfm" });
+    }
+}
+
+#[test]
 fn missing_indic_letters_get_a_warning_without_changing_the_text() {
     let (_t, app, s) = sample_app("script-warning");
     // Use the native missing-glyph behavior specifically to exercise the warning.
@@ -482,20 +545,20 @@ fn missing_indic_letters_get_a_warning_without_changing_the_text() {
         Harness::builder().with_size(egui::vec2(1200.0, 800.0)).allow_missing_glyphs().build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
     h.state_mut().open_path(&s.md_page.to_string_lossy());
     settle(&mut h);
-    let line = "Check \u{0c95}\u{0ca8}\u{0ccd}\u{0ca8}\u{0ca1}";
+    let line = "Check \u{0d9a}";
     h.state_mut().set_body(line);
     settle(&mut h);
     if !h.ctx.fonts_mut(|f| f.has_glyphs(&egui::FontId::proportional(14.0), line)) {
-        assert!(h.query_all_by_label_contains("Kannada").count() > 0);
+        assert!(h.query_all_by_label_contains("Sinhala").count() > 0);
     }
     h.state_mut().save_page_now();
     let stored = std::fs::read_to_string(s.md_page.join("index.md")).expect("saved text");
     assert!(stored.contains(line));
     h.state_mut().open_path(&s.html_page.to_string_lossy());
-    h.state_mut().set_body("<p>&#3221;</p>");
+    h.state_mut().set_body("<p>&#3482;</p>");
     settle(&mut h);
-    if !h.ctx.fonts_mut(|f| f.has_glyph(&egui::FontId::proportional(14.0), '\u{0c95}')) {
-        assert!(h.query_all_by_label_contains("Kannada").count() > 0, "HTML entities are decoded for display");
+    if !h.ctx.fonts_mut(|f| f.has_glyph(&egui::FontId::proportional(14.0), '\u{0d9a}')) {
+        assert!(h.query_all_by_label_contains("Sinhala").count() > 0, "HTML entities are decoded for display");
     }
 }
 

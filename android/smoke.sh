@@ -294,6 +294,24 @@ alive "wizard"
 pass "wizard: finished"
 pass "the Welcome notebook opened"
 
+# The fresh wizard installs Welcome under the app's external files directory.
+# Inspect only that fixture. On devices where adb cannot read app storage the UI
+# assertion still runs and the report explicitly distinguishes unavailable evidence.
+check_saved_title() {
+    local stage="$1" page="/sdcard/Android/data/$PACKAGE/files/NoteCraft/welcome-to-notecraft/00-start/welcome" ext
+    for ext in html md; do
+        if adb exec-out cat "$page/index.$ext" > "$WORK/page" 2>/dev/null && [[ -s "$WORK/page" ]]; then
+            if grep -qE '^(<title>|title: )' "$WORK/page"; then
+                grep -E '^(<title>|title: )' "$WORK/page" | grep -F "$WORDS" >/dev/null ||
+                    fail "$stage: the typed words are missing from the saved title in index.$ext"
+                pass "$stage: Welcome title on disk in index.$ext"
+                return
+            fi
+        fi
+    done
+    echo "WARN $stage: no readable Welcome title metadata. Only the UI check is available." | tee -a "$REPORT"
+}
+
 # Type into the page title and check it is saved: reopen NoteCraft and look for the words.
 WORDS="smoke check"
 tap "Title"
@@ -304,14 +322,29 @@ pass "typing: the title shows the typed words"
 # Enter finishes editing the title and saves it before Android stops the app.
 adb shell input keyevent KEYCODE_ENTER
 wait_for_title "$WORDS" true || fail "saving: Enter did not finish editing the title"
+check_saved_title "before Home"
 adb shell input keyevent KEYCODE_HOME
 sleep 4
 adb shell am force-stop "$PACKAGE"
+check_saved_title "after force-stop"
 open_window "relaunch"
 sleep 4
 alive "relaunch"
-wait_for_title "$WORDS" true || fail "reopen: the typed words were not saved"
+wait_for_title "$WORDS" true || fail "reopen: the active title does not show the typed words"
 pass "reopen: the typed words were saved"
+
+# Suspend a second edit without Enter or a wait for autosave. The suffix must
+# survive both the activity transition and a new process.
+tap "Title"
+adb shell input keyevent KEYCODE_MOVE_END
+WORDS="${WORDS}7"
+adb shell 'input text 7 && input keyevent KEYCODE_HOME'
+sleep 4
+adb shell am force-stop "$PACKAGE"
+check_saved_title "suspended edit"
+open_window "relaunch after suspended edit"
+wait_for_title "$WORDS" true || fail "the last character before Home was lost"
+pass "suspend: title edit saved without Enter"
 
 # Draw and Type.
 tap "Draw"

@@ -28,7 +28,10 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
 - **Checked on an emulator, not yet on a phone.** On 2026-12-03 the x86_64 APK ran on an
   Android 15 emulator (`android/smoke.sh`): install, launch, the first-use wizard, the Welcome
   notebook and typing into a title passed. The check that a typed title is still there after
-  NoteCraft is stopped and reopened failed and is not yet explained. The arm64 APK starts there
+  NoteCraft is stopped and reopened failed then. The [2026-12-13 emulator run](https://github.com/AlienTechSoftware/notecraft/actions/runs/49129646581/job/151132318798)
+  passed that check with Enter before Home. A separate regression test sends a final keyboard
+  commit in the focus-loss frame and reopens both page formats in a fresh session. Repeat this
+  with a composing keyboard on a device. The arm64 APK starts there
   through ARM translation. The maintainers have not tried a physical phone or pen, but people
   run the nightly APK on phones and tablets (a Samsung Galaxy S24 in issue #795, an S Pen in
   #845) and report keyboard and pen problems there (#727, #672, #845). On a phone, a new page
@@ -219,11 +222,12 @@ browser build has not been tried on a physical phone.
   still has limits on clicking links inside table cells and mixed-direction lines. Typed
   web addresses become links when a space or newline ends them in a paragraph, heading,
   list item or quote. This automatic linking is unavailable for table cells and pasted text.
-- **One weight per bundled script.** Arabic, Hebrew, Devanagari, Georgian, Chinese, Japanese
-  and Korean draw from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
+- **One weight per bundled script.** Arabic, Hebrew, Devanagari, Bengali, Gujarati, Gurmukhi,
+  Kannada, Malayalam, Oriya, Tamil, Telugu, Georgian, Chinese, Japanese and Korean draw
+  from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
   one weight each and with Simplified Chinese forms for characters the CJK scripts share; a
-  Japanese or Korean reader may see a few unfamiliar shapes. Scripts outside these seven still
-  draw as boxes.
+  Japanese or Korean reader may see a few unfamiliar shapes. Characters outside the bundled
+  coverage can still draw as boxes. The editor names missing Indic scripts when detected.
 - **The Welcome notebook is in seventeen languages, and sixteen are machine translated.**
   `docs/demo/DemoNotebook`, built by `cargo xtask demo` and carried inside the app, appears in an
   empty notebooks folder on the first start and comes back from the File screen. English is the

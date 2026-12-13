@@ -20515,6 +20515,21 @@ impl NoteCraftApp {
         strips.into_iter().filter(|r| r.is_positive()).map(|r| (r, self.tokens.band)).collect()
     }
 
+    /// Android can deliver a final IME commit in the frame that backgrounds the activity.
+    /// Dispatch it to the current field before releasing input and flushing the page.
+    pub fn show_with_suspend(&mut self, ui: &mut Ui, leaving: bool) {
+        self.show(ui);
+        if leaving {
+            ui.memory_mut(|m| m.stop_text_input());
+            self.save_now();
+            // A clean suspend just after opening is not a startup crash. Keep the
+            // recovery marker if loading or saving has not finished.
+            if self.editor.is_some() && self.page_marker_deadline.is_some() && !self.is_dirty() && !self.page_conflict {
+                self.clear_open_page_marker();
+            }
+        }
+    }
+
     pub fn show(&mut self, ui: &mut Ui) {
         crate::date_formats::set_display(ui.ctx(), &self.date_formats);
         if self.backstage != Some("Options") {
