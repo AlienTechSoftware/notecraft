@@ -80,6 +80,8 @@ pub struct ObsidianReport {
     pub notebooks_made: usize,
     /// The notebook folder that was written. `None` for a dry run, a skip or a cancel.
     pub notebook: Option<PathBuf>,
+    /// Previous notebook data still present after a replacement could not finish cleanup.
+    pub replacement_backup: Option<PathBuf>,
     pub sections_imported: usize,
     pub pages: usize,
     /// Pictures copied into pages.
@@ -121,6 +123,9 @@ impl fmt::Display for ObsidianReport {
         }
         if self.canvases_skipped > 0 {
             writeln!(f, "  canvases left out: {}", self.canvases_skipped)?;
+        }
+        if let Some(backup) = &self.replacement_backup {
+            writeln!(f, "  some previous notebook data remains at {}", backup.display())?;
         }
         if self.cancelled {
             writeln!(f, "  cancelled: nothing of the unfinished notebook was kept")?;
@@ -231,7 +236,16 @@ pub fn import_vault(options: &ObsidianOptions, progress: &mut dyn FnMut(&Obsidia
         return Err(format!("no matching notes were found in {}", options.source.display()));
     }
 
-    let existing = child_by_title(&options.dest, &title, NodeKind::Notebook);
+    let resolved = if options.dry_run {
+        None
+    } else {
+        Some(resolved_destination(&options.dest).map_err(|e| format!("cannot resolve the notebook destination: {e}"))?)
+    };
+    // Use the resolved path for parent traversal so checking and writing have the same
+    // semantics. Preserve the caller's spelling for ordinary paths.
+    let dest =
+        if options.dest.components().any(|part| part == Component::ParentDir) { resolved.as_deref().unwrap_or(&options.dest) } else { &options.dest };
+    let existing = child_by_title(dest, &title, NodeKind::Notebook);
     if existing.is_some() && options.existing == Existing::Skip {
         report.skipped.push(Skipped { label: title, reason: "already in the destination".to_string(), file: None });
         report.elapsed = started.elapsed();
@@ -248,40 +262,62 @@ pub fn import_vault(options: &ObsidianOptions, progress: &mut dyn FnMut(&Obsidia
         return Ok(report);
     }
 
+    let source = options.source.canonicalize().map_err(|e| format!("cannot resolve the source vault: {e}"))?;
+    if resolved.as_deref().is_some_and(|path| path.starts_with(&source)) {
+        return Err("the notebook destination must be outside the source vault".to_string());
+    }
+    if let Some(orig) = existing.as_deref()
+        && options.existing == Existing::Replace
+    {
+        let original = orig.canonicalize().map_err(|e| format!("cannot resolve the replacement target: {e}"))?;
+        if source.starts_with(&original) || original.starts_with(&source) {
+            return Err("the replacement target overlaps the source vault".to_string());
+        }
+    }
+
     let settings = Settings::default_location();
     // The new notebook is written first; create_notebook picks a unique folder while an older
     // one is still there. For Replace, the older one is removed only once every write worked.
     // Keep imports beside a notebook of the same name as `Name (2)`, so the two can be told apart.
-    let title = if existing.is_some() && options.existing == Existing::Keep { free_title(&options.dest, &title) } else { title };
-    let nb_dir = ops::create_notebook(&options.dest, &title, Some(options.format), &settings).map_err(|e| e.to_string())?;
+    let title = if existing.is_some() && options.existing == Existing::Keep { free_title(dest, &title) } else { title };
+    let nb_dir = ops::create_notebook(dest, &title, Some(options.format), &settings).map_err(|e| e.to_string())?;
     let mut nb_report = ObsidianReport::default();
     let written = write_notebook(options, &settings, &vault, &nb_dir, &nodes, total, &mut nb_report, progress);
     if let Err(err) = written {
-        let _ = ops::delete_node(&options.dest, &nb_dir);
+        let _ = ops::delete_node(dest, &nb_dir);
         return Err(err);
     }
-    if nb_report.cancelled {
-        let _ = ops::delete_node(&options.dest, &nb_dir);
+    if !nb_report.cancelled && !cancelled(options) && !nb_report.missing.is_empty() {
+        let list = missing_list(&nb_report.missing);
+        if let Err(e) = fs::write(nb_dir.join(MISSING_LIST), list) {
+            let _ = ops::delete_node(dest, &nb_dir);
+            return Err(format!("cannot write {MISSING_LIST}: {e}"));
+        }
+    }
+    if nb_report.cancelled || cancelled(options) {
+        ops::delete_node(dest, &nb_dir).map_err(|e| format!("could not remove the cancelled import at {}: {e}", nb_dir.display()))?;
         report.cancelled = true;
         report.elapsed = started.elapsed();
         progress(&ObsidianEvent::Done);
         return Ok(report);
     }
-    if !nb_report.missing.is_empty() {
-        let list = missing_list(&nb_report.missing);
-        if let Err(e) = fs::write(nb_dir.join(MISSING_LIST), list) {
-            let _ = ops::delete_node(&options.dest, &nb_dir);
-            return Err(format!("cannot write {MISSING_LIST}: {e}"));
-        }
-    }
     let mut written_to = nb_dir.clone();
     if let Some(orig) = existing.as_deref()
         && options.existing == Existing::Replace
     {
-        ops::delete_node(&options.dest, orig).map_err(|e| e.to_string())?;
-        if nb_dir != orig && !orig.exists() && fs::rename(&nb_dir, orig).is_ok() {
-            written_to = orig.to_path_buf();
+        if !report.skipped.is_empty() || !nb_report.skipped.is_empty() {
+            let skipped = report.skipped.iter().chain(&nb_report.skipped);
+            let reasons = skipped.clone().take(5).map(|note| format!("{:?}: {}", note.label, note.reason)).collect::<Vec<_>>().join("; ");
+            let more = skipped.count().saturating_sub(5);
+            let extra = if more > 0 { format!(" (and {more} more)") } else { String::new() };
+            let mut error = format!("the existing notebook was kept because the source could not be imported completely: {reasons}{extra}");
+            if let Err(e) = ops::delete_node(dest, &nb_dir) {
+                error.push_str(&format!("; could not remove the incomplete replacement at {}: {e}", nb_dir.display()));
+            }
+            return Err(error);
         }
+        report.replacement_backup = publish_replacement(dest, orig, &nb_dir)?;
+        written_to = orig.to_path_buf();
     }
     report.notebook = Some(written_to);
 
@@ -299,6 +335,92 @@ pub fn import_vault(options: &ObsidianOptions, progress: &mut dyn FnMut(&Obsidia
     report.elapsed = started.elapsed();
     progress(&ObsidianEvent::Done);
     Ok(report)
+}
+
+/// Move the previous notebook aside before publishing; do not delete it until the new
+/// notebook is in place. A failed publish restores the original name when possible.
+fn publish_replacement(root: &Path, original: &Path, staged: &Path) -> Result<Option<PathBuf>, String> {
+    let fail = |reason: String| match ops::delete_node(root, staged) {
+        Ok(_) => reason,
+        Err(e) => format!("{reason}; unfinished replacement remains at {}: {e}", staged.display()),
+    };
+    if !fs::symlink_metadata(original).is_ok_and(|m| m.is_dir()) {
+        return Err(fail("the notebook to replace is not a regular directory".to_string()));
+    }
+    let mut backup_dir = None;
+    for index in 1..=1000 {
+        let path = root.join(format!(".obsidian-replace-{index}"));
+        match fs::create_dir(&path) {
+            Ok(()) => {
+                backup_dir = Some(path);
+                break;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(fail(format!("could not create a replacement recovery folder: {e}"))),
+        }
+    }
+    let backup_dir = backup_dir.ok_or_else(|| fail("could not allocate a replacement recovery folder".to_string()))?;
+    let original_copy = backup_dir.join("previous");
+    if let Err(e) = fs::rename(original, &original_copy) {
+        let _ = fs::remove_dir(&backup_dir);
+        return Err(fail(format!("could not set aside the previous notebook: {e}")));
+    }
+    if let Err(publish_err) = fs::rename(staged, original) {
+        if let Err(restore_err) = fs::rename(&original_copy, original) {
+            return Err(format!(
+                "could not publish the replacement: {publish_err}; could not restore the original: {restore_err}; previous notebook is at {}; replacement is at {}",
+                original_copy.display(),
+                staged.display(),
+            ));
+        }
+        let _ = fs::remove_dir(&backup_dir);
+        return Err(fail(format!("could not publish the replacement; the previous notebook was restored: {publish_err}")));
+    }
+    if ops::delete_node(root, &original_copy).is_err() {
+        return Ok(Some(original_copy));
+    }
+    let _ = fs::remove_dir(&backup_dir);
+    Ok(None)
+}
+
+// Follow existing directory links before interpreting ".."; lexical normalization alone
+// would give the wrong destination when a link points into another directory tree.
+fn resolved_destination(path: &Path) -> std::io::Result<PathBuf> {
+    let path = if path.is_absolute() {
+        path.to_path_buf()
+    } else if path.has_root() || matches!(path.components().next(), Some(Component::Prefix(_))) {
+        std::path::absolute(path)?
+    } else {
+        std::env::current_dir()?.join(path)
+    };
+    let mut resolved = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::Prefix(_) => resolved.push(part.as_os_str()),
+            Component::RootDir => {
+                resolved.push(part.as_os_str());
+                resolved = resolved.canonicalize()?;
+            }
+            Component::CurDir => {}
+            Component::ParentDir => {
+                resolved.pop();
+            }
+            Component::Normal(name) => {
+                resolved.push(name);
+                match fs::symlink_metadata(&resolved) {
+                    Ok(_) => {
+                        resolved = resolved.canonicalize()?;
+                        if !fs::metadata(&resolved)?.is_dir() {
+                            return Err(std::io::Error::new(std::io::ErrorKind::NotADirectory, "not a notebook directory"));
+                        }
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                    Err(e) => return Err(e),
+                }
+            }
+        }
+    }
+    Ok(resolved)
 }
 
 /// `title`, or `title (2)`, `title (3)` and so on: the first no notebook in `dest` has.
@@ -1151,4 +1273,76 @@ fn relative_link(from: &Path, to: &Path) -> String {
         out.push('/');
     }
     if out.is_empty() { "./".to_string() } else { out }
+}
+
+#[cfg(test)]
+mod replacement_tests {
+    use super::*;
+    use notecraft_store::testing::TempDir;
+
+    #[test]
+    fn imports_through_a_missing_parent_segment() {
+        let root = TempDir::new("obsidian-destination-parent");
+        let source = root.path().join("Vault");
+        fs::create_dir(&source).expect("create vault");
+        fs::write(source.join("Note.md"), "hello").expect("write note");
+        let destination = root.path().join("missing/../notebooks");
+
+        let report = import_vault(&ObsidianOptions::new(&source, &destination), &mut |_| {}).expect("import through parent");
+
+        assert!(report.notebook.expect("imported notebook").starts_with(root.path().join("notebooks").canonicalize().expect("destination")));
+        assert!(!root.path().join("missing").exists());
+
+        let inside_source = source.join("missing/../notebooks");
+        let error = import_vault(&ObsidianOptions::new(&source, &inside_source), &mut |_| {}).expect_err("reject destination inside source");
+        assert!(error.contains("must be outside the source vault"));
+        assert!(!source.join("notebooks").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn follows_links_before_parent_traversal() {
+        let root = TempDir::new("obsidian-destination-link");
+        let nested = root.path().join("other/child");
+        fs::create_dir_all(&nested).expect("create linked directory");
+        std::os::unix::fs::symlink(&nested, root.path().join("link")).expect("create directory link");
+
+        let dest = resolved_destination(&root.path().join("link/missing/../../notebooks")).expect("resolve through link");
+        assert_eq!(dest, nested.parent().unwrap().canonicalize().unwrap().join("notebooks"));
+    }
+
+    #[test]
+    fn incomplete_replacement_names_skipped_notes_and_keeps_previous_notebook() {
+        let root = TempDir::new("obsidian-incomplete-replacement");
+        let source = root.path().join("Vault");
+        let dest = root.path().join("notebooks");
+        fs::create_dir(&source).expect("create vault");
+        fs::write(source.join("Note.md"), "original").expect("write note");
+        let mut options = ObsidianOptions::new(&source, &dest);
+        let notebook = import_vault(&options, &mut |_| {}).expect("first import").notebook.expect("imported notebook");
+        fs::write(notebook.join("original-data"), b"keep this").expect("previous data");
+        fs::File::create(source.join("Oversized.md")).expect("create note").set_len(MAX_NOTE_BYTES + 1).expect("size note");
+        options.existing = Existing::Replace;
+
+        let error = import_vault(&options, &mut |_| {}).expect_err("incomplete replacement");
+
+        assert!(error.contains("Oversized.md") && error.contains("too large to read"), "{error}");
+        assert_eq!(fs::read(notebook.join("original-data")).expect("previous data"), b"keep this");
+        assert_eq!(fs::read_dir(&dest).expect("destination").filter_map(Result::ok).filter(|entry| entry.path().is_dir()).count(), 1);
+    }
+
+    #[test]
+    fn failed_publish_restores_the_previous_notebook() {
+        let root = TempDir::new("obsidian-replace-rollback");
+        let original = root.path().join("original");
+        fs::create_dir(&original).expect("create original");
+        fs::write(original.join("original-data"), b"keep this").expect("original data");
+        let absent = root.path().join("not-written");
+
+        let error = publish_replacement(root.path(), &original, &absent).expect_err("missing staged import");
+
+        assert!(error.contains("previous notebook was restored"));
+        assert_eq!(fs::read(original.join("original-data")).expect("previous data"), b"keep this");
+        assert_eq!(fs::read_dir(root.path()).expect("destination").count(), 1);
+    }
 }
