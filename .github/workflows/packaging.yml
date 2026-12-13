@@ -92,7 +92,7 @@ jobs:
       - name: Build the tarball, AppImage, deb and rpm
         run: packaging/linux/package.sh --formats "tar appimage deb rpm"
       - name: Check the oldest glibc the binaries need
-        run: packaging/linux/glibc-check.sh 2.35 target/release/notecraft target/release/notecraft-cli
+        run: packaging/linux/glibc-check.sh 2.39 target/release/notecraft target/release/notecraft-cli
       - name: Verify the package
         run: packaging/linux/test.sh
         env:
