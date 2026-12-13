@@ -89,10 +89,11 @@ final class InputView extends View {
 
     void setKeyboard(boolean shown) {
         InputMethodManager keyboard = keyboard();
-        if (keyboard == null) {
-            return;
-        }
         if (shown) {
+            // A Show posted by the previous frame can arrive after focus loss.
+            if (keyboard == null || !hasWindowFocus()) {
+                return;
+            }
             if (!wanted || !hasFocus()) {
                 wanted = true;
                 requestFocus();
@@ -104,8 +105,10 @@ final class InputView extends View {
             wanted = false;
             generation++;
             removeCallbacks(showAgain);
-            keyboard.hideSoftInputFromWindow(getWindowToken(), 0);
-            keyboard.restartInput(this);
+            if (keyboard != null) {
+                keyboard.hideSoftInputFromWindow(getWindowToken(), 0);
+                keyboard.restartInput(this);
+            }
         }
     }
 

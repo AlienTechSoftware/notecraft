@@ -81,6 +81,7 @@ LIB="$ROOT/target/$TARGET/release/libnotecraft_android.so"
 
 # 2. The Welcome notebook payload: both generated editions in one asset (android/src/welcome.rs).
 mkdir -p "$WORK/assets"
+bash "$ROOT/packaging/stage-licences.sh" "$ROOT" "$WORK/assets/licenses"
 python3 - "$ROOT/docs/demo/DemoNotebook" "$WORK/assets/welcome-to-notecraft.zip" <<'PY'
 import os, sys, zipfile
 demo, out = sys.argv[1], sys.argv[2]

@@ -4,7 +4,7 @@
 //! Hebrew, Devanagari, Georgian, Chinese, Japanese and Korean letters come out as empty boxes. Its
 //! proportional face is Ubuntu Light, which looks faint at interface sizes, so NoteCraft puts
 //! Ubuntu Regular, the same family one weight up, in front of it (issue #841).
-//! NoteCraft adds five Noto faces (SIL Open Font License 1.1, texts in
+//! NoteCraft adds Noto faces (SIL Open Font License 1.1, texts in
 //! `assets/fonts/OFL-*.txt`) as fallbacks behind the bundled ones: Latin text keeps its
 //! family and line heights, and anything the first face has no glyph for falls through to the first of ours that has
 //! it. The CJK face is 16 MB, most of the app's size; the owner chose to bundle it so a
@@ -25,7 +25,7 @@ pub const ARABIC_NAME: &str = "noto-naskh-arabic";
 
 /// The faces NoteCraft bundles, in fallback order, with their bytes. The bytes live in the
 /// text crate so the window and the text layer share one copy.
-pub const BUNDLED: [(&str, &[u8]); 5] = notecraft_text::fonts::ALL;
+pub const BUNDLED: [(&str, &[u8]); notecraft_text::fonts::ALL.len()] = notecraft_text::fonts::ALL;
 
 pub fn named_family(name: &str) -> egui::FontFamily {
     egui::FontFamily::Name(format!("notecraft-system-font:{name}").into())

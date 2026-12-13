@@ -133,7 +133,10 @@ impl Keyboard {
         use notecraft_ui_egui::softkeyboard::Request;
         match request {
             Some(Request::Show) => notecraft_ui_egui::java::set_keyboard(true),
-            Some(Request::Hide) => notecraft_ui_egui::java::set_keyboard(false),
+            Some(Request::Hide) => {
+                self.decoder.reset();
+                notecraft_ui_egui::java::set_keyboard(false);
+            }
             Some(Request::Restart) => {
                 self.decoder.reset();
                 notecraft_ui_egui::java::reset_keyboard();
@@ -172,7 +175,9 @@ impl eframe::App for Shell {
         // What the soft keyboard sent: committed text, composing text and keys, in order. A tap
         // moves the caret, so the keyboard starts afresh and what it was composing stays typed.
         // The keyboard's events go first: they were sent before this frame's touches.
-        if self.keyboard.tracker.shown()
+        // Java retires the connection before notifying NativeActivity. Drain it even
+        // when the preceding frame already asked to hide the keyboard.
+        if (self.keyboard.tracker.shown() || (self.focused && !raw_input.focused))
             && let Some(input) = notecraft_ui_egui::java::take_keyboard_input()
         {
             let typed = self.keyboard.decoder.events(&input);
@@ -207,12 +212,6 @@ impl eframe::App for Shell {
         // writes the page now rather than when the autosave would.
         let focused = ctx.input(|i| i.focused);
         let leaving = self.focused && !focused;
-        if leaving {
-            // The page title is kept when it loses the caret. Taking the caret away before the
-            // window is drawn keeps a title typed just before leaving, which was lost when
-            // Android stopped the app in the background.
-            ctx.memory_mut(|m| m.stop_text_input());
-        }
         self.focused = focused;
         let keyboard_navigation = ctx.input(|input| {
             input.events.iter().any(|event| {
@@ -237,10 +236,7 @@ impl eframe::App for Shell {
                 )
             })
         });
-        self.app.show(ui);
-        if leaving {
-            self.app.save_page_now();
-        }
+        self.app.show_with_suspend(ui, leaving);
         // The page editor reads keys itself rather than through a TextEdit, so it asks for the
         // soft keyboard here while a block has the caret. A TextEdit asks on its own.
         if let Some(cursor) = self.app.keyboard_caret_rect() {
@@ -257,7 +253,7 @@ impl eframe::App for Shell {
         }
         // The soft keyboard follows what egui asked for, through the Java input view; a new text
         // box or block starts it afresh, once for each tap.
-        let wanted = ctx.output(|o| o.ime.is_some());
+        let wanted = focused && ctx.output(|o| o.ime.is_some());
         let focus = ctx.memory(|m| m.focused());
         let request = self.keyboard.tracker.frame(wanted, focus, keyboard_navigation);
         self.keyboard.ask(request);
