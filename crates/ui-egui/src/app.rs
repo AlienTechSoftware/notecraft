@@ -1594,6 +1594,8 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
         let has_it = out.response.has_focus();
         ui.data_mut(|d| d.insert_temp(title_id.with("had-focus"), has_it));
         if (finish || leave) && ed.writable {
+            // A selection across blocks suppresses the text box that needs to take focus.
+            ed.across = None;
             if ed
                 .caret
                 .as_ref()

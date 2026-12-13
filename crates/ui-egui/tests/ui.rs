@@ -87,6 +87,61 @@ fn a_checklist_reports_each_task_by_name() {
 }
 
 #[test]
+fn title_exit_clears_a_selection_across_paragraphs_before_typing() {
+    for html in [false, true] {
+        for exit in [egui::Key::Enter, egui::Key::Escape] {
+            for keyboard in [false, true] {
+                let (_t, app, s) = sample_app("title-across");
+                let (page, body) = if html {
+                    (&s.html_page, "<p>First paragraph</p>\n<p>Second paragraph</p>\n")
+                } else {
+                    (&s.md_page, "First paragraph\n\nSecond paragraph\n")
+                };
+                notecraft_store::page::save_body(page, body).expect("two paragraphs");
+                let mut h = harness(app, LIGHT);
+                h.state_mut().open_path(&page.to_string_lossy());
+                settle(&mut h);
+                if keyboard {
+                    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+                    settle(&mut h);
+                    for _ in 0..2 {
+                        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+                        settle(&mut h);
+                    }
+                } else {
+                    let first = h.get_by_label("First paragraph").rect().center();
+                    let second = h.get_by_label("Second paragraph").rect().center();
+                    drag_by(&mut h, first, second - first);
+                }
+                let case = format!("html={html} exit={exit:?} keyboard={keyboard}");
+                let range = look_at(&mut h)["page"]["across"].clone();
+                assert_eq!(range["from"][0], 0, "{case}: {range}");
+                assert_eq!(range["to"][0], 1, "{case}: {range}");
+                h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::T);
+                settle(&mut h);
+                assert_eq!(focused_label(&h).as_deref(), Some("Title"), "{case}");
+                h.key_press(exit);
+                settle(&mut h);
+                assert!(look_at(&mut h)["page"]["across"].is_null(), "stale selection: {case}");
+                ask(&mut h, "ui.text", json!({"text": "XYZ"})).expect("type after leaving title");
+                settle(&mut h);
+                let after = h.state().body().expect("edited page");
+                assert_eq!(after.matches("XYZ").count(), 1, "{case}: {after}");
+                let plain = after.replace("XYZ", "");
+                assert!(plain.contains("First paragraph") && plain.contains("Second paragraph"), "{case}: {after}");
+                h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+                settle(&mut h);
+                let restored = h.state().body().expect("undo");
+                assert!(
+                    !restored.contains("XYZ") && restored.contains("First paragraph") && restored.contains("Second paragraph"),
+                    "{case}: {restored}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn title_exit_skips_a_leading_table_without_a_cell_caret() {
     let (_t, app, s) = sample_app("table-first-title");
     notecraft_store::page::save_body(&s.md_page, "| Column |\n| --- |\n| Cell |\n\nBody\n").expect("table first");
@@ -296,14 +351,21 @@ fn wizard_does_not_replace_a_copy_changed_after_review() {
         .map_err(|error| error.to_string())
     });
     let mut h = harness(app, LIGHT);
+    let finish = |h: &mut Harness<'_, NoteCraftApp>| {
+        h.get_by_label("Finish").click();
+        // Installing the real bundle can consume the entire settle deadline.
+        // Process the click first so the error and the recentered buttons get their own frames.
+        pump(h);
+        settle(h);
+    };
     for _ in 0..4 {
         h.get_by_label("Next").click();
         settle(&mut h);
     }
     std::fs::create_dir_all(&dest).expect("newly synced");
     std::fs::write(dest.join("edit.txt"), "keep me").expect("edit");
-    h.get_by_label("Finish").click();
-    settle(&mut h);
+    finish(&mut h);
+    assert!(h.query_all_by_label_contains("Could not update the Welcome notebook").count() > 0);
     assert_eq!(std::fs::read_to_string(dest.join("edit.txt")).expect("retained"), "keep me");
     h.query_all_by_label("Back").last().expect("return to choice").click();
     settle(&mut h);
@@ -317,8 +379,7 @@ fn wizard_does_not_replace_a_copy_changed_after_review() {
     h.get_by_label("Next").click();
     settle(&mut h);
     assert!(h.query_by_label("Update").is_some(), "a reviewed replacement is available");
-    h.get_by_label("Finish").click();
-    settle(&mut h);
+    finish(&mut h);
     assert!(h.query_by_label("Finish").is_none());
     assert!(!dest.join("edit.txt").exists() && dest.join("00-start/welcome").is_dir());
 }
