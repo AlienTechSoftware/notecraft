@@ -17361,7 +17361,8 @@ impl NoteCraftApp {
             caret.focus = true;
             if caret.selection.0 == caret.selection.1 {
                 caret.place = Some(caret.selection.1);
-            } else {
+            } else if caret.cell.is_none() {
+                // A cell restores its own TextEdit. Only paragraphs use the block-indexed slot.
                 ed.restore_format_selection = Some((caret.block, caret.selection.0, caret.selection.1));
             }
         }
@@ -21054,8 +21055,9 @@ impl NoteCraftApp {
                 }
             }
             self.accessibility_panel(ui);
-            self.linked_notes_panel(ui);
         }
+        // Folding the panes must not suspend page tracking or proofing.
+        self.linked_notes_panel(ui);
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         {
             self.poll_picture_job(&ui.ctx().clone());
@@ -21067,10 +21069,8 @@ impl NoteCraftApp {
         self.live_captions_bar(ui);
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         self.recording_bars(ui);
-        if !self.prefer_navigation {
-            self.spelling_panel(ui);
-            self.thesaurus_panel(ui);
-        }
+        self.spelling_panel(ui);
+        self.thesaurus_panel(ui);
         self.page_find_bar(ui);
         // In a phone-width window a pane that fills it leaves no room for the page.
         if !self.compact_list_fills() && !(self.compact && (self.tags_pane.is_some() || self.templates_pane.is_some())) {

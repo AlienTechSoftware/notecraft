@@ -1664,7 +1664,8 @@ fn table(
     // Tab can move egui focus before the table draws. It still belongs to search
     // if that widget held the keyboard when the frame began.
     let search_owns_keys = ui.ctx().memory(|memory| memory.has_focus(search_id) || memory.had_focus_last_frame(search_id));
-    let (tab, shift, escape, rub) = if live && !search_owns_keys {
+    // A dialog owns Tab, Escape and deletion while the cell waits for focus to return.
+    let (tab, shift, escape, rub) = if live && !search_owns_keys && !crate::app::modal_open(ui.ctx()) {
         ui.input(|i| {
             (i.key_pressed(Key::Tab), i.modifiers.shift, i.key_pressed(Key::Escape), i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace))
         })
@@ -1792,17 +1793,29 @@ fn table(
                                         .layouter(&mut layouter)
                                         .show(ui)
                                 });
+                                let restore_range = caret.focus && caret.selection.0 != caret.selection.1;
                                 if caret.focus {
                                     out.response.request_focus();
                                     caret.focus = false;
+                                }
+                                if restore_range {
+                                    let len = caret.text.chars().count();
+                                    let mut state = out.state;
+                                    let (at, anchor) = (caret.selection.0.min(len), caret.selection.1.min(len));
+                                    state.cursor.set_char_range(Some(egui::text::CCursorRange {
+                                        primary: egui::text::CCursor::new(at),
+                                        secondary: egui::text::CCursor::new(anchor),
+                                        h_pos: None,
+                                    }));
+                                    state.store(ui.ctx(), id);
+                                    caret.selection = (at, anchor);
+                                } else if let Some(range) = out.cursor_range {
+                                    caret.selection = (range.primary.index.0, range.secondary.index.0);
                                 }
                                 // A cell the keyboard has just gone to, from a container above.
                                 let reveal = reveal_caret_id(ui.ctx());
                                 if ui.data_mut(|d| d.remove_temp::<bool>(reveal)).unwrap_or(false) {
                                     out.response.scroll_to_me(Some(egui::Align::Center));
-                                }
-                                if let Some(range) = out.cursor_range {
-                                    caret.selection = (range.primary.index.0, range.secondary.index.0);
                                 }
                                 if out.response.changed() {
                                     action = Some(Action::SetCell(i, cell, caret.text.clone()));

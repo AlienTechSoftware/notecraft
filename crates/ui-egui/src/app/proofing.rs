@@ -57,6 +57,10 @@ pub(super) enum Lookup {
 impl NoteCraftApp {
     /// Review > Spelling (F7): opens the pane, checking the page, or closes it.
     pub(super) fn toggle_spelling(&mut self) {
+        if self.prefer_navigation && self.spelling.is_some() {
+            self.prefer_navigation = false;
+            return;
+        }
         if self.spelling.take().is_some() {
             return;
         }
@@ -310,7 +314,7 @@ impl NoteCraftApp {
         let ctx = ui.ctx().clone();
         self.refresh_spelling();
         self.publish_spell_marks(&ctx);
-        if self.spelling.is_none() {
+        if self.prefer_navigation || self.spelling.is_none() {
             return;
         }
         let summary = self.spelling_summary();
@@ -455,6 +459,10 @@ impl NoteCraftApp {
 
     /// Review > Thesaurus (Shift+F7): opens the thesaurus on the word at the caret, or closes it.
     pub(super) fn toggle_thesaurus(&mut self) {
+        if self.prefer_navigation && self.thesaurus.is_some() {
+            self.prefer_navigation = false;
+            return;
+        }
         if self.thesaurus.take().is_some() {
             return;
         }
@@ -505,6 +513,9 @@ impl NoteCraftApp {
     pub(super) fn thesaurus_panel(&mut self, ui: &mut Ui) {
         if self.thesaurus.as_ref().is_some_and(|p| self.editor.as_ref().is_none_or(|ed| ed.dir != p.page)) {
             self.thesaurus = None;
+        }
+        if self.prefer_navigation {
+            return;
         }
         let Some(pane) = self.thesaurus.as_mut() else { return };
         let tokens = self.tokens;

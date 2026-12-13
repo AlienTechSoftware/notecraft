@@ -28463,3 +28463,99 @@ fn protected_batch_reports_each_partial_result() {
     assert_eq!(notecraft_store::recycle::list(&s.notebook).expect("bin").len(), 1);
     assert_eq!(look_at(&mut h)["pickedPages"].as_array().map(Vec::len), Some(1));
 }
+#[test]
+fn folded_linked_notes_still_follow_the_active_page() {
+    let (_t, app, s) = split_sample_app("linked-notes-folded");
+    notecraft_store::page::save_body(&s.md_page, "Before\n").expect("page");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1000.0, 720.0));
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    let ctx = h.ctx.clone();
+    h.state_mut().start_linked_notes(&ctx, "https://example.org/paper").expect("session");
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::ALT, egui::Key::G);
+    settle(&mut h);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block":0})).expect("caret");
+    pump(&mut h);
+    ask(&mut h, "ui.key", json!({"key":"Enter"})).expect("paragraph");
+    pump(&mut h);
+    ask(&mut h, "ui.text", json!({"text":"From this source"})).expect("words");
+    pump(&mut h);
+    h.state_mut().save_page_now();
+    settle(&mut h);
+    assert_eq!(look_at(&mut h)["linkedNotes"]["paragraphs"][0]["source"], "https://example.org/paper");
+}
+
+#[test]
+fn folded_proofing_tracks_the_page_and_reopens_on_the_first_shortcut() {
+    for thesaurus in [false, true] {
+        let (_t, app, s) = proofing_app("proofing-folded");
+        notecraft_store::page::save_body(&s.md_page, "happy jumpped\n").expect("first");
+        notecraft_store::page::save_body(&s.html_page, "<p>happy</p>").expect("second");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(870.0, 720.0));
+        h.state_mut().open_path(&s.md_page.to_string_lossy());
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block":0, "at":2})).expect("caret");
+        settle(&mut h);
+        let shortcut = json!({"key":"F7","shift":thesaurus});
+        ask(&mut h, "ui.key", shortcut.clone()).expect("open pane");
+        settle(&mut h);
+        let field = if thesaurus { "thesaurus" } else { "spelling" };
+        assert!(look_at(&mut h)["proofing"][field].is_object());
+        // The thesaurus query field owns editing shortcuts while it has focus.
+        h.get_by_label("Home").focus();
+        settle(&mut h);
+        h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::ALT, egui::Key::G);
+        settle(&mut h);
+        assert_eq!(focused_label(&h).as_deref(), Some("Format ideas"));
+        if !thesaurus {
+            h.state_mut().open_path(&s.html_page.to_string_lossy());
+            settle(&mut h);
+            assert!(misspelt(&mut h).is_empty());
+            let id = notecraft_ui_egui::pageedit::spell_marks_id(&h.ctx);
+            let marks = h.ctx.data(|d| d.get_temp::<notecraft_ui_egui::pageedit::SpellMarks>(id));
+            assert!(marks.is_some_and(|marks| marks.words.is_empty()));
+        }
+        ask(&mut h, "ui.key", shortcut.clone()).expect("show pane");
+        settle(&mut h);
+        let pane = look_at(&mut h)["proofing"][field].clone();
+        assert!(pane.is_object(), "the first shortcut must show {field}");
+        if thesaurus {
+            assert_eq!(pane["query"], "happy");
+        }
+        ask(&mut h, "ui.key", shortcut).expect("close pane");
+        settle(&mut h);
+        assert!(look_at(&mut h)["proofing"][field].is_null());
+    }
+}
+
+#[test]
+fn a_cell_selection_cannot_leak_to_a_later_paragraph() {
+    let (_t, app, s) = sample_app("cell-selection");
+    notecraft_store::page::save_body(&s.md_page, "| Item |\n| --- |\n| One |\n\nAfter\n").expect("table");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let at = h.get_by_label("One").rect().center();
+    ask(&mut h, "ui.click", json!({"x":at.x,"y":at.y})).expect("cell");
+    settle(&mut h);
+    h.key_press(egui::Key::Home);
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::End);
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    settle(&mut h);
+    h.get_by_label("Address");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    let page = look_at(&mut h)["page"]["caret"].clone();
+    assert_eq!(page["text"], "One", "{page}");
+    let id = notecraft_ui_egui::pageedit::restore_selection_id(&h.ctx);
+    assert!(h.ctx.data(|d| d.get_temp::<(usize, usize, usize)>(id)).is_none());
+    ask(&mut h, "ui.text", json!({"text":"Two"})).expect("replace");
+    settle(&mut h);
+    let body = h.state().body().expect("body");
+    assert!(body.contains("Two") && !body.contains("One") && body.contains("After"), "{body}");
+}

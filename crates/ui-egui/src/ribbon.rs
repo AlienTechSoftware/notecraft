@@ -3517,7 +3517,11 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
                     // The square is a swatch like the grid's, so it stands in the grid's first column (#799).
                     let (sw, _) = ui.allocate_exact_size(vec2(side, side), Sense::hover());
                     paint_swatch(ui, sw, if highlight { egui::Color32::WHITE } else { egui::Color32::BLACK }, false, false, t);
-                    if ui.selectable_label(current == Some(None), none).clicked() {
+                    let row = ui.selectable_label(current == Some(None), none);
+                    if row.gained_focus() {
+                        row.scroll_to_me(None);
+                    }
+                    if row.clicked() {
                         acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
                         ui.close();
                     }
@@ -3540,6 +3544,9 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
                         let fill = crate::textcolour::parse(&hex).unwrap_or(t.text);
                         let chosen = current.flatten().is_some_and(|c| c.eq_ignore_ascii_case(&hex));
                         paint_swatch(ui, r, fill, swatch.hovered() || swatch.has_focus(), chosen, t);
+                        if swatch.gained_focus() {
+                            swatch.scroll_to_me(None);
+                        }
                         if swatch.has_focus() {
                             ui.painter().rect_stroke(r.expand(1.0), 2.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
                         }
@@ -3566,6 +3573,9 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
                     let fill = crate::textcolour::parse(hex).unwrap_or(t.text);
                     paint_swatch(ui, r, fill, swatch.hovered() || swatch.has_focus(), chosen, t);
                     let n = (*name).to_string();
+                    if swatch.gained_focus() {
+                        swatch.scroll_to_me(None);
+                    }
                     if swatch.has_focus() {
                         ui.painter().rect_stroke(r.expand(1.0), 2.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
                     }
@@ -3591,7 +3601,11 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
             if !highlight {
                 ui.add_space(4.0);
             }
-            if ui.button(crate::tl_id!("ui.more_colours")).clicked() {
+            let more = ui.button(crate::tl_id!("ui.more_colours"));
+            if more.gained_focus() {
+                more.scroll_to_me(None);
+            }
+            if more.clicked() {
                 acts.push(Act::OpenMoreColours { highlight, current: current.flatten().map(str::to_owned) });
                 ui.close();
             }
@@ -5890,6 +5904,23 @@ mod tests {
         assert_eq!(overflow_edges(0.75, 0.0), (false, false));
         assert_eq!(overflow_edges(1.0, 0.0), (false, true));
         assert_eq!(overflow_edges(1.0, 1.0), (true, false));
+    }
+
+    #[test]
+    fn touch_palette_scrolls_to_the_last_keyboard_action() {
+        use egui_kittest::kittest::Queryable;
+        let mut h = egui_kittest::Harness::builder().with_size(vec2(640.0, 300.0)).build_ui(|ui| {
+            ui.data_mut(|data| data.insert_temp(finger_id(), true));
+            colour_palette(ui, false, None, false, &Theme::DEFAULT.tokens(), &mut Vec::new());
+        });
+        h.get_by_label("Font Colour").click();
+        h.run();
+        let last = h.get_by_label("More Colours...");
+        assert!(last.rect().bottom() > 300.0);
+        last.focus();
+        h.run_steps(25);
+        let action = h.get_by_label("More Colours...");
+        assert!(action.rect().bottom() <= 300.0, "{:?}", action.rect());
     }
 
     #[test]

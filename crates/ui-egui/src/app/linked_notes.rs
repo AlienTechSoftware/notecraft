@@ -219,7 +219,7 @@ impl NoteCraftApp {
     /// The Linked Notes pane, beside the page.
     pub(super) fn linked_notes_panel(&mut self, ui: &mut Ui) {
         self.tie_linked_notes();
-        if !self.linked_notes.open {
+        if self.prefer_navigation || !self.linked_notes.open {
             return;
         }
         let ctx = ui.ctx().clone();

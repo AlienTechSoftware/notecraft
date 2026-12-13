@@ -214,6 +214,9 @@ pub fn menu_row(ui: &mut Ui, glyph: Option<Glyph>, label: &str, t: &Tokens) -> R
     let width = ui.available_width().min(MENU_W);
     let (rect, resp) = ui.allocate_exact_size(vec2(width, row_height(ui)), Sense::click());
     take_first_row(ui, &resp);
+    if resp.gained_focus() {
+        resp.scroll_to_me(None);
+    }
     let painter = ui.painter_at(rect);
     if resp.hovered() || resp.has_focus() {
         painter.rect_filled(rect, 3.0, t.row_hover);
@@ -266,6 +269,9 @@ pub fn menu_row_danger(ui: &mut Ui, glyph: Option<Glyph>, label: &str, t: &Token
     let width = ui.available_width().min(MENU_W);
     let (rect, resp) = ui.allocate_exact_size(vec2(width, row_height(ui)), Sense::click());
     take_first_row(ui, &resp);
+    if resp.gained_focus() {
+        resp.scroll_to_me(None);
+    }
     let painter = ui.painter_at(rect);
     if resp.hovered() || resp.has_focus() {
         painter.rect_filled(rect, 3.0, t.row_hover);
@@ -297,6 +303,9 @@ pub fn menu_check_row(ui: &mut Ui, checked: bool, label: &str, t: &Tokens) -> Re
     let width = ui.available_width().min(MENU_W);
     let (rect, resp) = ui.allocate_exact_size(vec2(width, row_height(ui)), Sense::click());
     take_first_row(ui, &resp);
+    if resp.gained_focus() {
+        resp.scroll_to_me(None);
+    }
     let painter = ui.painter_at(rect);
     if resp.hovered() || resp.has_focus() {
         painter.rect_filled(rect, 3.0, t.row_hover);
@@ -532,6 +541,27 @@ fn bar_button(ui: &mut Ui, b: &BarButton, t: &Tokens) -> Response {
 mod tests {
     use super::*;
     use crate::theme::Theme;
+
+    #[test]
+    fn small_menu_scrolls_to_the_last_keyboard_action() {
+        use egui_kittest::kittest::Queryable;
+        let mut h = egui_kittest::Harness::builder().with_size(vec2(640.0, 220.0)).build_ui(|ui| {
+            let tokens = Theme::DEFAULT.tokens();
+            point_menu(ui.ctx(), Id::new("focus-menu"), Rect::from_pos(egui::pos2(80.0, 50.0)), |ui| {
+                for _ in 0..12 {
+                    menu_row(ui, None, "Copy", &tokens);
+                }
+                menu_row_danger(ui, None, "Delete", &tokens);
+            });
+        });
+        h.run();
+        let last = h.get_by_label("Delete");
+        assert!(last.rect().bottom() > 220.0);
+        last.focus();
+        h.run_steps(25);
+        let action = h.get_by_label("Delete");
+        assert!(action.rect().bottom() <= 220.0, "{:?}", action.rect());
+    }
 
     #[test]
     fn the_text_bar_has_distinct_buttons_that_each_ask_for_something() {
