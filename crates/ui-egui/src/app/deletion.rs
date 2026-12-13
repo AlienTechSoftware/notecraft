@@ -129,6 +129,16 @@ impl NoteCraftApp {
         !go && !cancel
     }
 
+    // A retry of the last failed pick is a single deletion. A different row
+    // (or a different notebook) may still have a selection of its own.
+    fn forget_removed_picks(&mut self, path: &Path) {
+        self.picked_pages.retain(|p| !p.starts_with(path));
+        self.put_down.retain(|p| !p.starts_with(path));
+        if self.pick_anchor.as_ref().is_some_and(|p| p.starts_with(path)) {
+            self.pick_anchor = self.picked_pages.first().cloned();
+        }
+    }
+
     fn delete_reviewed(&mut self, targets: &[Target], notebook: bool) {
         let Some(first) = targets.first() else { return };
         let path = &first.path;
@@ -146,6 +156,7 @@ impl NoteCraftApp {
         if notebook {
             match notecraft_store::ops::remove_tree(path) {
                 Ok(()) => {
+                    self.forget_removed_picks(path);
                     self.remove_recent_notebook(path);
                     self.editor = None;
                     self.pad = None;
@@ -187,6 +198,8 @@ impl NoteCraftApp {
             self.picked_pages = failed.iter().map(|p| p.path.clone()).collect();
             self.pick_anchor = self.picked_pages.first().cloned();
             self.put_down.clear();
+        } else if failed.is_empty() {
+            self.forget_removed_picks(path);
         }
         let mut messages = Vec::new();
         for (permanent, label) in [(true, crate::tl_id!("ui.permanently_deleted")), (false, crate::tl_id!("ui.moved_to_the_notebook_recycle_bin"))] {
@@ -208,5 +221,42 @@ impl NoteCraftApp {
             messages.push(crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &names)]));
             self.alert("delete-failed", crate::tl_id!("ui.delete"), &messages.join("\n"));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn protected_batch_retry_drops_the_last_pick_but_not_an_unrelated_selection() {
+        let t = notecraft_store::testing::TempDir::new("delete-retry");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let sample = notecraft_engine::sample::create_sample(&mut session, None).expect("sample");
+        let mut app = NoteCraftApp::new(session);
+        let retry = &sample.md_page;
+        let section = retry.parent().expect("section");
+        app.protect_section(section, "passphrase").expect("protect");
+        app.unlock_section(section, "passphrase").expect("unlock");
+        app.picked_pages = vec![sample.deep_page.clone(), retry.clone()];
+        let reviewed = [Target::read(&sample.deep_page).expect("ordinary"), Target::read(retry).expect("protected")];
+        let away = t.path().join("away");
+        std::fs::rename(retry, &away).expect("temporarily unavailable");
+        app.delete_reviewed(&reviewed, false);
+        assert_eq!(app.picked_pages.as_slice(), std::slice::from_ref(retry));
+        assert_eq!(app.pick_anchor.as_ref(), Some(retry));
+        std::fs::rename(&away, retry).expect("available again");
+
+        // Deleting a different row must preserve the remaining pick.
+        app.delete_reviewed(&[Target::read(&sample.html_page).expect("another page")], false);
+        assert!(!sample.html_page.exists());
+        assert_eq!(app.picked_pages.as_slice(), std::slice::from_ref(retry));
+        assert_eq!(app.pick_anchor.as_ref(), Some(retry));
+
+        app.delete_reviewed(&[Target::read(retry).expect("review again")], false);
+        assert!(!retry.exists());
+        assert!(app.picked_pages.is_empty(), "the successful retry must leave no stale selection");
+        assert!(app.pick_anchor.is_none());
     }
 }
