@@ -85,6 +85,7 @@ fn contents(ui: &mut egui::Ui, choice: &mut Choice, mut review: Option<&Prepared
                     acts.push(Act::ChooseFolder);
                 }
             });
+            crate::backstage::destination_notice(ui);
             ui.label(egui::RichText::new(crate::tl_id!("ui.portable_no_overwrite")).size(12.0).color(t.muted));
         });
     });

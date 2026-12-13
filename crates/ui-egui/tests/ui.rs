@@ -170,33 +170,43 @@ fn dismiss_search_resumes_the_edit() {
 }
 
 fn cancellation_resumes_the_edit(link: bool) {
-    for html in [true, false] {
-        let (_t, app, s) = sample_app("resume-edit");
-        let page = if html { &s.html_page } else { &s.md_page };
-        notecraft_store::page::save_body(page, if html { "<p>Desk</p>" } else { "Desk" }).expect("body");
-        let mut h = harness(app, LIGHT);
-        h.state_mut().open_path(&page.to_string_lossy());
-        settle(&mut h);
-        ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
-        settle(&mut h);
-        h.key_press(egui::Key::Home);
-        settle(&mut h);
-        if link {
-            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    for selected in [false, true] {
+        for html in [true, false] {
+            let (_t, app, s) = sample_app("resume-edit");
+            let page = if html { &s.html_page } else { &s.md_page };
+            notecraft_store::page::save_body(page, if html { "<p>Desk</p>" } else { "Desk" }).expect("body");
+            let mut h = harness(app, LIGHT);
+            h.state_mut().open_path(&page.to_string_lossy());
             settle(&mut h);
-            h.get_by_label("Address");
-        } else {
-            h.get_by_label("Search all pages").click();
+            ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
             settle(&mut h);
+            h.key_press(egui::Key::Home);
+            settle(&mut h);
+            if selected {
+                h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::ArrowRight);
+                settle(&mut h);
+            }
+            if link {
+                h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+                settle(&mut h);
+                h.get_by_label("Address");
+            } else {
+                h.get_by_label("Search all pages").click();
+                settle(&mut h);
+            }
+            h.key_press(egui::Key::Escape);
+            settle(&mut h);
+            ask(&mut h, "ui.text", json!({"text":"ABC"})).expect("resume typing");
+            settle(&mut h);
+            assert!(
+                h.state().body().expect("edit").contains(if selected { "ABCesk" } else { "ABCDesk" }),
+                "selected={selected} html={html} {:?}",
+                h.state().body()
+            );
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+            settle(&mut h);
+            assert!(!h.state().body().expect("undo").contains("ABC"));
         }
-        h.key_press(egui::Key::Escape);
-        settle(&mut h);
-        ask(&mut h, "ui.text", json!({"text":"ABC"})).expect("resume typing");
-        settle(&mut h);
-        assert!(h.state().body().expect("edit").contains("ABCDesk"), "html={html} {:?}", h.state().body());
-        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
-        settle(&mut h);
-        assert!(!h.state().body().expect("undo").contains("ABC"));
     }
 }
 
@@ -1695,6 +1705,31 @@ fn middle_drag_pans_the_canvas_for_html_and_cmgfm_pages() {
         assert_eq!(selected_pen.pointer("/canvas/viewOffset"), Some(&json!([scroll_offset[0], scroll_offset[1]])));
         review(&mut h, if markdown { "canvas_scrolled_cmgfm" } else { "canvas_scrolled_html" });
     }
+}
+
+#[test]
+fn first_ink_on_a_short_page_keeps_the_origin() {
+    let (_t, mut app, s) = sample_app("ui-first-stroke");
+    notecraft_store::page::save_body(&s.md_page, "").expect("empty page");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1050.0, 560.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Pen red").click();
+    settle(&mut h);
+    let origin = look_at(&mut h)["page"]["origin"].clone();
+    let pos = h.state().page_rect().expect("page").center();
+    ask(&mut h, "ui.press", json!({"x":pos.x,"y":pos.y})).expect("begin");
+    h.run_steps(3);
+    assert_eq!(look_at(&mut h)["page"]["origin"], origin);
+    ask(&mut h, "ui.move", json!({"x":pos.x+42.0,"y":pos.y})).expect("draw");
+    pump(&mut h);
+    ask(&mut h, "ui.release", json!({"x":pos.x+42.0,"y":pos.y})).expect("finish");
+    settle(&mut h);
+    let after = look_at(&mut h);
+    assert_eq!(after["ink"]["strokes"], 1);
+    assert_eq!(after["page"]["origin"], origin);
 }
 
 #[test]
@@ -22807,6 +22842,20 @@ fn stamp_and_heading_keys_act_as_the_ribbon_does() {
     settle(&mut h);
     assert_eq!(on_disk(&s.md_page), locked_body, "the locked page is unchanged");
     assert!(h.state().status().contains("locked"), "and the status says it is locked: {}", h.state().status());
+}
+
+#[test]
+fn explicit_navigation_takes_priority_over_pinned_results() {
+    let (_t, app, s) = split_sample_app("ui-nav-focus-pinned");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1000.0, 740.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    search_for(&mut h, "Format ideas");
+    h.get_by_label("Pin results").click();
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::ALT, egui::Key::G);
+    h.run_steps(8);
+    assert_eq!(focused_label(&h).as_deref(), Some("Format ideas"));
 }
 
 /// Issue #514: Ctrl+Shift+G and Ctrl+Alt+G give the keyboard to the open section's and page's

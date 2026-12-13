@@ -162,7 +162,7 @@ impl Enabled {
     }
 }
 
-fn button_size(ui: &Ui, arrow: bool) -> egui::Vec2 {
+pub(crate) fn button_size(ui: &Ui, arrow: bool) -> egui::Vec2 {
     if cfg!(target_os = "android") || crate::ribbon::finger_in_hand(ui.ctx()) {
         vec2(36.0, 36.0)
     } else {

@@ -1304,6 +1304,8 @@ struct PendingFormat {
 }
 
 struct Editor {
+    /// Keep the blank-page inset stable as the first text box or ink stroke appears.
+    opened_blank: Option<bool>,
     generation: u64,
     dir: PathBuf,
     page_id: Option<String>,
@@ -2278,6 +2280,8 @@ pub struct NoteCraftApp {
     held_page: Option<(PathBuf, bool)>,
     /// Frames left to draw that row in, after which it is no longer asked for.
     nav_focus_tries: u8,
+    /// In a constrained window, an explicit navigation request folds the review panes.
+    prefer_navigation: bool,
     /// The pages visited, for Back and Forward.
     nav: NavHistory,
     /// Which Quick Access buttons are shown, and where.
@@ -2750,6 +2754,7 @@ impl NoteCraftApp {
             nav_focus: None,
             held_page: None,
             nav_focus_tries: 0,
+            prefer_navigation: false,
             split_panes: session_split,
             organisers: true,
             always_on_top: false,
@@ -3889,6 +3894,7 @@ impl NoteCraftApp {
         }
         self.nav_focus = Some(row.to_path_buf());
         self.nav_focus_tries = 5;
+        self.prefer_navigation = true;
     }
 
     /// Opens every level above `dir`, so the page is visible in the tree.
@@ -5917,6 +5923,7 @@ impl NoteCraftApp {
             self.ink_text_targets.clear();
             self.touch.cancel_text_taps();
             self.editor = Some(Editor {
+                opened_blank: None,
                 generation: 0,
                 authors: notecraft_store::authors::of(dir),
                 dir: dir.to_path_buf(),
@@ -7819,7 +7826,10 @@ impl NoteCraftApp {
         let integrated = self.integrated_title_bar();
         // AppKit places the buttons in native points. The ribbon can have its own UI scale.
         let native_buttons = if integrated { vec2(84.0, 32.0) / ctx.zoom_factor() } else { egui::Vec2::ZERO };
-        let row = egui::Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 30.0_f32.max(native_buttons.y)));
+        let row = egui::Rect::from_min_size(
+            ui.cursor().min,
+            vec2(ui.available_width(), 30.0_f32.max(native_buttons.y).max(crate::quickaccess::button_size(ui, false).y)),
+        );
         let drag_band = egui::Rect::from_min_max(row.min + vec2(native_buttons.x, 0.0), row.max);
         // Added first, so the controls drawn over it win the pointer: only bare band is a handle.
         let handle = ui.interact(drag_band, ui.id().with("title-handle"), Sense::click_and_drag());
@@ -9832,7 +9842,7 @@ impl NoteCraftApp {
                 }
             }
             ribbon::Act::ToggleSource => self.set_show_source(!self.show_source),
-            ribbon::Act::ToggleFullPage => self.full_page = !self.full_page,
+            ribbon::Act::ToggleFullPage => self.toggle_full_page(),
             ribbon::Act::OpenThemes => self.theme_window = !self.theme_window,
             ribbon::Act::RuleLines(r) => {
                 // The paper is the page's own, as OneNote's rule lines are. The window's
@@ -9893,6 +9903,7 @@ impl NoteCraftApp {
             ribbon::Act::FormatPainter(sticky) => self.pick_up_formatting(sticky),
             ribbon::Act::PageTemplates => {
                 let name = self.templates_pane.as_ref().map(|p| p.name.clone()).unwrap_or_default();
+                self.prefer_navigation = false;
                 self.templates_pane = Some(TemplatesPane { templates: Vec::new(), name });
                 self.refresh_templates();
             }
@@ -9916,6 +9927,7 @@ impl NoteCraftApp {
                     .tags_pane
                     .as_ref()
                     .map_or_else(|| self.session.settings.get(TAGS_GROUP_KEY).map(|g| TagGroup::parse(&g)).unwrap_or_default(), |p| p.group);
+                self.prefer_navigation = false;
                 self.tags_pane = Some(TagsPane { scope, unchecked, group, found: Vec::new() });
                 self.refresh_tags();
             }
@@ -9994,7 +10006,8 @@ impl NoteCraftApp {
             ribbon::Act::SpellingIgnore(word) => self.spelling_ignore(&word),
             ribbon::Act::SpellingAdd(word) => self.spelling_add(&word),
             ribbon::Act::CheckAccessibility => {
-                self.accessibility_open = !self.accessibility_open;
+                self.accessibility_open = self.prefer_navigation || !self.accessibility_open;
+                self.prefer_navigation = false;
                 self.linked_notes_last = false;
                 if self.accessibility_open {
                     let count = self.editor.as_ref().map_or(0, |ed| crate::accessibility::check(&ed.blocks).len());
@@ -14375,6 +14388,7 @@ impl NoteCraftApp {
             SearchScope::Section => crate::tl_id!("ui.this_section").to_string(),
             SearchScope::Page => crate::tl_id!("ui.find_on_this_page").to_string(),
         };
+        self.prefer_navigation = false;
         self.pinned_search =
             Some(PinnedSearch { query: self.searched.clone(), scope, hits: self.hits.clone(), trails: self.hit_trails.clone(), chosen: None });
         self.dismiss_search();
@@ -16592,8 +16606,10 @@ impl NoteCraftApp {
                     };
                     let margin = offset + fitted_sheet.map_or(0.0, |s| s.margins[3]);
                     // Preserve the origin of authored objects and dated templates.
-                    let blank = ed.boxes.is_empty() && ed.blocks.iter().all(crate::preview::is_blank)
-                        && pad.as_ref().is_none_or(crate::inkpad::Pad::is_empty);
+                    let blank = *ed.opened_blank.get_or_insert_with(|| {
+                        ed.boxes.is_empty() && ed.blocks.iter().all(crate::preview::is_blank)
+                            && pad.as_ref().is_none_or(crate::inkpad::Pad::is_empty)
+                    });
                     let top_pad = sheet.map_or(if blank && viewport.height() < 480.0 { 0.0 } else { 8.0 * zoom_scale }, |s| s.margins[0].max(4.0));
                     let content = ui.max_rect();
                     // Use a float layout rect so the sheet and its text share the same origin.
@@ -16930,10 +16946,10 @@ impl NoteCraftApp {
                                 // the caret, and one that does not sense clicks cannot
                                 // carry a context menu at all. So the secondary click is
                                 // watched for directly and the menu drawn where it fell.
-                                let held = pad.as_ref().and_then(|p| p.context_target(ui, top, zoom_scale))
+                                let held = pad.as_ref().and_then(|p| p.context_target(ui, visible_paper, top, zoom_scale))
                                     .filter(|rect| rect.intersects(visible_paper));
                                 if !crate::pagemenu::claim_ink(ui, held) {
-                                    crate::imagemenu::show(ui, visible_paper, &ed.dir, &mut page_acts, &tokens);
+                                    crate::imagemenu::show(ui, visible_paper, &ed.dir, &ed.blocks, &mut page_acts, &tokens);
                                 }
                                 let backgrounds = crate::containers::background_menu_items(&ed.blocks, &ed.boxes);
                                 crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, &backgrounds, spell_menu.as_ref());
@@ -17329,15 +17345,24 @@ impl NoteCraftApp {
         )
         .clicked()
         {
-            self.full_page = !self.full_page;
+            self.toggle_full_page();
         }
     }
 
+    fn toggle_full_page(&mut self) {
+        self.full_page = !self.full_page;
+        self.prefer_navigation = !self.full_page;
+    }
+
     fn resume_edit(&mut self) {
-        if let Some(caret) = self.editor.as_mut().and_then(|ed| ed.caret.as_mut()) {
+        if let Some(ed) = self.editor.as_mut()
+            && let Some(caret) = ed.caret.as_mut()
+        {
             caret.focus = true;
             if caret.selection.0 == caret.selection.1 {
                 caret.place = Some(caret.selection.1);
+            } else {
+                ed.restore_format_selection = Some((caret.block, caret.selection.0, caret.selection.1));
             }
         }
     }
@@ -20900,7 +20925,7 @@ impl NoteCraftApp {
         // F11 gives the page the whole window and brings the notebooks back, as in OneNote, so Full
         // Page View can be left from the keyboard as well as from its button (issue #376).
         if page_keys_free && self.editor.is_some() && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F11)) {
-            self.full_page = !self.full_page;
+            self.toggle_full_page();
             self.compact_full_page = false;
         }
         if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::S)) {
@@ -21001,7 +21026,9 @@ impl NoteCraftApp {
         .filter(|open| *open)
         .count();
         let needed = 320.0 + 300.0 * f32::from(u16::try_from(tools).unwrap_or_default());
-        if self.compact || tools == 0 || ui.available_width() >= needed + if self.split_panes { 470.0 } else { 300.0 } {
+        let crowded = !self.compact && tools > 0 && ui.available_width() < needed + if self.split_panes { 470.0 } else { 300.0 };
+        self.prefer_navigation &= crowded && !self.full_page;
+        if !crowded || self.prefer_navigation {
             self.side_panel(ui);
         } else {
             self.list_rects.clear();
@@ -21013,20 +21040,22 @@ impl NoteCraftApp {
         } else {
             self.nav_focus_tries -= 1;
         }
-        self.tags_panel(ui);
-        self.templates_panel(ui);
-        self.pinned_search_panel(ui);
-        // Only one 300-point review pane fits alongside a useful writing column here.
-        // Keep a linked session alive when its pane is folded away.
-        if self.accessibility_open && self.linked_notes.open && ui.available_width() < 920.0 {
-            if self.linked_notes_last {
-                self.accessibility_open = false;
-            } else {
-                self.linked_notes.open = false;
+        if !self.prefer_navigation {
+            self.tags_panel(ui);
+            self.templates_panel(ui);
+            self.pinned_search_panel(ui);
+            // Only one 300-point review pane fits alongside a useful writing column here.
+            // Keep a linked session alive when its pane is folded away.
+            if self.accessibility_open && self.linked_notes.open && ui.available_width() < 920.0 {
+                if self.linked_notes_last {
+                    self.accessibility_open = false;
+                } else {
+                    self.linked_notes.open = false;
+                }
             }
+            self.accessibility_panel(ui);
+            self.linked_notes_panel(ui);
         }
-        self.accessibility_panel(ui);
-        self.linked_notes_panel(ui);
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         {
             self.poll_picture_job(&ui.ctx().clone());
@@ -21038,8 +21067,10 @@ impl NoteCraftApp {
         self.live_captions_bar(ui);
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         self.recording_bars(ui);
-        self.spelling_panel(ui);
-        self.thesaurus_panel(ui);
+        if !self.prefer_navigation {
+            self.spelling_panel(ui);
+            self.thesaurus_panel(ui);
+        }
         self.page_find_bar(ui);
         // In a phone-width window a pane that fills it leaves no room for the page.
         if !self.compact_list_fills() && !(self.compact && (self.tags_pane.is_some() || self.templates_pane.is_some())) {

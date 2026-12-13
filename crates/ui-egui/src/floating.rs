@@ -131,7 +131,7 @@ pub fn point_menu<R>(ctx: &Context, id: Id, anchor: Rect, add: impl FnOnce(&mut 
         .show(|ui| {
             ui.set_width(MENU_W);
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-            add(ui)
+            egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 16.0).max(1.0)).show(ui, add).inner
         })
 }
 

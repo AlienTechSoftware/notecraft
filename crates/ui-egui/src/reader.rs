@@ -189,7 +189,9 @@ pub fn lines(title: &str, blocks: &[Block], has_ink: bool) -> Vec<Line> {
     };
     push(Kind::Title, title.trim().to_string());
     for (index, block) in blocks.iter().enumerate() {
-        if crate::pageedit::is_title_echo(blocks, index, title) {
+        if crate::pageedit::is_title_echo(blocks, index, title)
+            && !matches!(block, Block::Heading { spans, .. } if spans.iter().any(|span| span.image.is_some()))
+        {
             continue;
         }
         match block {
@@ -433,6 +435,9 @@ mod tests {
         let read = lines("Plan", &blocks, false);
         assert_eq!(read.iter().map(|l| l.text.as_str()).collect::<Vec<_>>(), ["Plan", "Body", "Plan"]);
         assert_eq!(lines("Plan", &[heading(2)], false).len(), 2);
+        let picture = Block::Heading { level: 1, spans: parse_inline("Plan ![](map.png)"), emoji: Vec::new() };
+        let read = lines("Plan", &[picture], false);
+        assert!(read.iter().any(|line| line.text.contains(crate::tl_id!("ui.reader_picture_without_description"))));
     }
 
     #[test]

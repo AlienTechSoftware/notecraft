@@ -442,10 +442,14 @@ impl Pad {
         self.held.len()
     }
     /// A gap between strokes still belongs to the page underneath.
-    pub(crate) fn context_target(&self, ui: &Ui, origin: egui::Pos2, zoom: f32) -> Option<egui::Rect> {
+    pub(crate) fn context_target(&self, ui: &Ui, visible: egui::Rect, origin: egui::Pos2, zoom: f32) -> Option<egui::Rect> {
         let bounds = held_box(self, origin, zoom)?;
         if ui.input(|i| i.pointer.secondary_clicked()) {
-            let p = (ui.ctx().pointer_latest_pos()? - origin) / zoom;
+            let at = ui.ctx().pointer_latest_pos()?;
+            if !visible.contains(at) || !ui.clip_rect().contains(at) || ui.ctx().layer_id_at(at) != Some(ui.layer_id()) {
+                return None;
+            }
+            let p = (at - origin) / zoom;
             let stroke = pick::at(&self.drawing, p.x, p.y, 4.0 / zoom)?;
             if !self.held.contains(&stroke) {
                 return None;

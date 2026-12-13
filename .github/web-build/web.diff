@@ -75,7 +75,7 @@ index 0000000..a88777c
 +  <p id="notecraft_storage_notice" class="notecraft_sr_only" role="status" aria-live="polite"></p>
 +  <div id="notecraft_loading">
 +    <div id="notecraft_stage" role="status">Downloading NoteCraft&hellip;</div>
-+    <div id="notecraft_wait" hidden>Taking longer than expected. Check your connection or keep waiting.</div>
++    <div id="notecraft_wait" role="status" aria-atomic="true"></div>
 +    <button id="notecraft_retry" type="button" hidden>Retry</button>
 +  </div>
 +  <script>
@@ -83,7 +83,7 @@ index 0000000..a88777c
 +    retry.addEventListener("click", () => location.reload());
 +    setTimeout(() => {
 +      if (!retry.isConnected || !retry.hidden) return;
-+      document.getElementById("notecraft_wait").hidden = false;
++      document.getElementById("notecraft_wait").textContent = "Taking longer than expected. Check your connection and choose Retry, or keep waiting.";
 +      retry.hidden = false;
 +    }, 12000);
 +  </script>
@@ -94,7 +94,7 @@ new file mode 100644
 index 0000000..f4394fb
 --- /dev/null
 +++ b/apps/notecraft-web/src/main.rs
-@@ -0,0 +1,541 @@
+@@ -0,0 +1,553 @@
 +// SPDX-License-Identifier: MIT OR Apache-2.0
 +//! NoteCraft in the browser, for Playground (patches/onenote.yaml in github.com/daijro/openplayground): the desktop
 +//! window (crates/ui-egui) on the page's canvas.
@@ -149,6 +149,7 @@ index 0000000..f4394fb
 +
 +    enum Face {
 +        Wanted,
++        RetryAfter(f64),
 +        Loading,
 +        Arrived(Vec<u8>),
 +        Added,
@@ -430,7 +431,8 @@ index 0000000..f4394fb
 +        /// window's faces (after the window has put its own in, which would replace it).
 +        fn faces(&mut self) {
 +            let ready = CJK.with_borrow_mut(|face| match face {
-+                Face::Wanted => {
++                Face::RetryAfter(deadline) if js_sys::Date::now() < *deadline => None,
++                Face::Wanted | Face::RetryAfter(_) => {
 +                    fn titles(n: &notecraft_store::tree::Node) -> bool {
 +                        cjk(&n.info.title) || n.children.iter().any(titles)
 +                    }
@@ -438,7 +440,17 @@ index 0000000..f4394fb
 +                        *face = Face::Loading;
 +                        wasm_bindgen_futures::spawn_local(async {
 +                            let bytes = fetch(CJK_FILE).await;
-+                            CJK.set(bytes.map_or(Face::Added, Face::Arrived));
++                            if let Some(bytes) = bytes.filter(|data| !data.is_empty()) {
++                                CJK.set(Face::Arrived(bytes));
++                            } else {
++                                // Never retry on each frame when offline. Recheck demand after the cooldown.
++                                CJK.set(Face::RetryAfter(js_sys::Date::now() + 30_000.0));
++                                CTX.with(|c| {
++                                    if let Some(ctx) = c.get() {
++                                        ctx.request_repaint_after(std::time::Duration::from_secs(30));
++                                    }
++                                });
++                            }
 +                            repaint();
 +                        });
 +                    }

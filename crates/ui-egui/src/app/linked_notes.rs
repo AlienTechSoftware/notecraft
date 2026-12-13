@@ -37,7 +37,8 @@ pub(super) struct LinkedNotes {
 impl NoteCraftApp {
     /// Review > Linked Notes: shows or hides the pane.
     pub fn toggle_linked_notes(&mut self) {
-        self.linked_notes.open = !self.linked_notes.open;
+        self.linked_notes.open = self.prefer_navigation || !self.linked_notes.open;
+        self.prefer_navigation = false;
         self.linked_notes_last = true;
     }
 
@@ -73,6 +74,7 @@ impl NoteCraftApp {
         self.linked_notes.typed = source.target.clone();
         self.say(crate::i18n::format_message_id("ui.linked_notes_started", &[("source", &source.title)]));
         self.linked_notes.session = Some(source);
+        self.prefer_navigation = false;
         self.linked_notes.open = true;
         if !self.is_docked() {
             self.toggle_dock(ctx);

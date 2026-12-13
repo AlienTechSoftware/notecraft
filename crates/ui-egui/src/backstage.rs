@@ -452,14 +452,15 @@ fn side_name(name: &str) -> &str {
     }
 }
 
-/// All of these destinations still use a native save dialog. Keep typed paths available.
-pub(crate) fn destination_button(ui: &mut Ui, label: &str, t: &Tokens) -> egui::Response {
+/// Keep the complete explanation outside the non-wrapping folder and button row.
+pub(crate) fn destination_notice(ui: &mut Ui) {
     if cfg!(target_os = "android") {
-        ui.label(crate::tl_id!("ui.android_no_file_picker"));
-        ui.add_enabled(false, settings_ui::secondary(label, t))
-    } else {
-        settings_ui::secondary_button(ui, label, t)
+        ui.add(egui::Label::new(crate::tl_id!("ui.android_no_file_picker")).wrap());
     }
+}
+
+pub(crate) fn destination_button(ui: &mut Ui, label: &str, t: &Tokens) -> egui::Response {
+    if cfg!(target_os = "android") { ui.add_enabled(false, settings_ui::secondary(label, t)) } else { settings_ui::secondary_button(ui, label, t) }
 }
 
 fn side_bar(ui: &mut Ui, page: &str, t: &Tokens, acts: &mut Vec<Act>) {
@@ -535,6 +536,7 @@ fn save_copy_page(ui: &mut Ui, copy: &mut CopyChoice, show_path: &dyn Fn(&std::p
                     acts.push(Act::ChooseCopyFolder);
                 }
             });
+            destination_notice(ui);
             ui.label(
                 egui::RichText::new(crate::tl_id!(
                     "ui.the_copy_is_a_folder_of_its_own_with_the_files_and_ink_but_not_the_saved_versions_the_original_stays_open"
@@ -1617,6 +1619,7 @@ fn privacy_options(
                     acts.push(Act::ClearTelemetry(root.to_path_buf()));
                 }
             });
+            destination_notice(ui);
             ui.label(egui::RichText::new(crate::tl_id!("ui.export_saves_a_zip_and_keeps_the_session_folder")).size(12.0).color(t.muted));
         });
     });

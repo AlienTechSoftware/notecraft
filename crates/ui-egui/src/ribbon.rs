@@ -1111,7 +1111,7 @@ fn command_strip(ui: &mut Ui, key: egui::Id, corner: bool, t: &Tokens, add: impl
                 add(ui);
             });
         });
-    let edges = (out.state.offset().x > 0.5, out.content_size.x - out.inner_rect.width() - out.state.offset().x > 0.5);
+    let edges = overflow_edges(out.content_size.x - out.inner_rect.width(), out.state.offset().x);
     if (before, after) != edges {
         ui.data_mut(|d| d.insert_temp(gutters, edges));
         ui.ctx().request_repaint();
@@ -1271,6 +1271,10 @@ fn strip_button(ui: &mut Ui, icon: SplitIcon, label: &str, tip: &str, menu: bool
 /// the edge comes whole into sight and nothing is skipped.
 const OVERFLOW_STEP: f32 = 0.7;
 
+fn overflow_edges(spare: f32, offset: f32) -> (bool, bool) {
+    (spare >= 1.0 && offset > 0.5, spare >= 1.0 && offset < spare - 0.5)
+}
+
 /// The arrows at the ends of a ribbon too wide for the window (issue #277). The ribbon
 /// scrolls sideways but shows no scroll bar, so nothing said that groups lay past the edge:
 /// an arrow appears at each end that has more beyond it, over a fade into the ribbon, and a
@@ -1334,10 +1338,10 @@ fn overflow_arrows<R>(ui: &mut Ui, out: &egui::scroll_area::ScrollAreaOutput<R>,
         resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name));
         resp.on_hover_text(name).clicked()
     };
-    if offset > 0.5 && arrow(ui, true) {
+    if overflow_edges(spare, offset).0 && arrow(ui, true) {
         offset -= view.width() * OVERFLOW_STEP;
     }
-    if offset < spare - 0.5 && arrow(ui, false) {
+    if overflow_edges(spare, offset).1 && arrow(ui, false) {
         offset += view.width() * OVERFLOW_STEP;
     }
     let offset = offset.clamp(0.0, spare);
@@ -3397,7 +3401,7 @@ fn list_button(ui: &mut Ui, numbered: bool, t: &Tokens, acts: &mut Vec<Act>) {
         .chain(if numbered { NUMBERINGS.iter().map(|s| Some(*s)).collect::<Vec<_>>() } else { BULLETS.iter().map(|(s, _)| Some(*s)).collect() })
         .collect();
     let heading = if numbered { crate::tl_id!("ui.numbering_library") } else { crate::tl_id!("ui.bullet_library") };
-    egui::Popup::menu(&resp).id(ui.id().with(("list-library", numbered))).show(|ui| {
+    egui::Popup::menu(&resp).show(|ui| {
         ui.label(egui::RichText::new(heading).strong());
         // Bordered tiles in five columns, as the library in Office and OneNote lays them out.
         egui::Grid::new(("list-library-grid", numbered)).spacing(vec2(4.0, 4.0)).show(ui, |ui| {
@@ -3486,44 +3490,52 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
     };
     let name_text = label.to_string();
     let resp = popup_button(ui, |ui, rect| draw_glyph(ui.painter(), rect), &name_text, t).on_hover_text(tip);
-    egui::Popup::menu(&resp).id(ui.id().with(("colour-palette", highlight))).show(|ui| {
+    egui::Popup::menu(&resp).show(|ui| {
         let side = if cfg!(target_os = "android") || finger_in_hand(ui.ctx()) {
             ((ui.ctx().content_rect().width() - 68.0) / 10.0).clamp(24.0, 36.0)
         } else {
             SWATCH
         };
-        // Sized to Word's Font Colour menu: a wide popup with 18-point swatches and 3-point gaps.
-        // The Font Colour menu is wide; the highlight menu takes the width of its grid, so it sits tight.
-        if !highlight {
-            ui.set_min_width(236.0);
-        }
-        ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
-        let none = if highlight { crate::tl_id!("ui.no_colour") } else { crate::tl_id!("ui.automatic_colour") };
-        // The first row of the Font Colour menu (Automatic). Highlight puts No Color at the bottom, as Word does.
-        let none_row = |ui: &mut Ui, acts: &mut Vec<Act>| {
-            ui.horizontal(|ui| {
-                // Both menus lead their first row with a square: black for Automatic, a white square with
-                // a grey edge for No Color.
-                // The square is a swatch like the grid's, so it stands in the grid's first column (#799).
-                let (sw, _) = ui.allocate_exact_size(vec2(side, side), Sense::hover());
-                paint_swatch(ui, sw, if highlight { egui::Color32::WHITE } else { egui::Color32::BLACK }, false, false, t);
-                if ui.selectable_label(current == Some(None), none).clicked() {
-                    acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
-                    ui.close();
-                }
-            });
-        };
-        if !highlight {
-            none_row(ui, acts);
-        }
-        // Font: the Theme Colors grid, then the Standard row (which has no Black; Black is in the theme row).
-        let list =
-            if highlight { crate::textcolour::highlights().to_vec() } else { crate::textcolour::font_colours().iter().skip(1).copied().collect() };
-        if !highlight {
-            ui.label(egui::RichText::new(crate::tl_id!("ui.theme_colors")).strong());
-            egui::Grid::new("theme-colour-grid").spacing(vec2(3.0, 3.0)).min_col_width(side).show(ui, |ui| {
-                for row in crate::textcolour::theme_colour_grid() {
-                    for hex in row {
+        // Reserve the frame, edge inset and scrollbar before deciding how many
+        // whole targets fit. Keep the extra rows reachable on short screens.
+        let available = (ui.ctx().content_rect().width() - 36.0).max(side);
+        let columns = (1..=10_usize).rev().find(|&n| (side + 3.0) * n as f32 - 3.0 <= available).unwrap_or(1);
+        let height = (ui.ctx().content_rect().height() - 24.0).max(side);
+        egui::ScrollArea::vertical().max_height(height).show(ui, |ui| {
+            // Sized to Word's Font Colour menu: a wide popup with 18-point swatches and 3-point gaps.
+            // The Font Colour menu is wide; the highlight menu takes the width of its grid, so it sits tight.
+            if !highlight {
+                ui.set_min_width(236.0_f32.min(available));
+            }
+            ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
+            let none = if highlight { crate::tl_id!("ui.no_colour") } else { crate::tl_id!("ui.automatic_colour") };
+            // The first row of the Font Colour menu (Automatic). Highlight puts No Color at the bottom, as Word does.
+            let none_row = |ui: &mut Ui, acts: &mut Vec<Act>| {
+                ui.horizontal(|ui| {
+                    // Both menus lead their first row with a square: black for Automatic, a white square with
+                    // a grey edge for No Color.
+                    // The square is a swatch like the grid's, so it stands in the grid's first column (#799).
+                    let (sw, _) = ui.allocate_exact_size(vec2(side, side), Sense::hover());
+                    paint_swatch(ui, sw, if highlight { egui::Color32::WHITE } else { egui::Color32::BLACK }, false, false, t);
+                    if ui.selectable_label(current == Some(None), none).clicked() {
+                        acts.push(if highlight { Act::TextHighlight(None) } else { Act::TextColour(None) });
+                        ui.close();
+                    }
+                });
+            };
+            if !highlight {
+                none_row(ui, acts);
+            }
+            // Font: the Theme Colors grid, then the Standard row (which has no Black; Black is in the theme row).
+            let list = if highlight {
+                crate::textcolour::highlights().to_vec()
+            } else {
+                crate::textcolour::font_colours().iter().skip(1).copied().collect()
+            };
+            if !highlight {
+                ui.label(egui::RichText::new(crate::tl_id!("ui.theme_colors")).strong());
+                egui::Grid::new("theme-colour-grid").spacing(vec2(3.0, 3.0)).min_col_width(side).show(ui, |ui| {
+                    for (index, hex) in crate::textcolour::theme_colour_grid().into_iter().flatten().enumerate() {
                         let (r, swatch) = ui.allocate_exact_size(vec2(side, side), Sense::click());
                         let fill = crate::textcolour::parse(&hex).unwrap_or(t.text);
                         let chosen = current.flatten().is_some_and(|c| c.eq_ignore_ascii_case(&hex));
@@ -3536,53 +3548,55 @@ fn colour_palette(ui: &mut Ui, highlight: bool, current: Option<Option<&str>>, m
                             acts.push(Act::TextColour(Some(hex.clone())));
                             ui.close();
                         }
+                        if (index + 1) % columns == 0 {
+                            ui.end_row();
+                        }
                     }
-                    ui.end_row();
+                });
+            }
+            // Word's heading for the grid: "Highlight Colors" for highlights, "Standard Colors" for font colours.
+            let heading = if highlight { crate::tl_id!("ui.highlight_colors") } else { crate::tl_id!("ui.standard_colors") };
+            ui.label(egui::RichText::new(heading).strong());
+            // Highlights run eight to a row, in two even rows; font colours run ten.
+            let per_row = if highlight { columns.min(8) } else { columns };
+            egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(side).show(ui, |ui| {
+                for (i, (name, hex)) in list.iter().enumerate() {
+                    let chosen = current.flatten() == Some(*hex);
+                    let (r, swatch) = ui.allocate_exact_size(vec2(side, side), Sense::click());
+                    let fill = crate::textcolour::parse(hex).unwrap_or(t.text);
+                    paint_swatch(ui, r, fill, swatch.hovered() || swatch.has_focus(), chosen, t);
+                    let n = (*name).to_string();
+                    if swatch.has_focus() {
+                        ui.painter().rect_stroke(r.expand(1.0), 2.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
+                    }
+                    swatch.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, true, chosen, n.clone()));
+                    if swatch.on_hover_text(*name).clicked() {
+                        let value = Some((*hex).to_string());
+                        acts.push(if highlight { Act::TextHighlight(value) } else { Act::TextColour(value) });
+                        ui.close();
+                    }
+                    if i % per_row == per_row - 1 {
+                        ui.end_row();
+                    }
                 }
             });
-        }
-        // Word's heading for the grid: "Highlight Colors" for highlights, "Standard Colors" for font colours.
-        let heading = if highlight { crate::tl_id!("ui.highlight_colors") } else { crate::tl_id!("ui.standard_colors") };
-        ui.label(egui::RichText::new(heading).strong());
-        // Highlights run eight to a row, in two even rows; font colours run ten.
-        let per_row = if highlight { 8 } else { 10 };
-        egui::Grid::new(("colour-grid", highlight)).spacing(vec2(3.0, 3.0)).min_col_width(side).show(ui, |ui| {
-            for (i, (name, hex)) in list.iter().enumerate() {
-                let chosen = current.flatten() == Some(*hex);
-                let (r, swatch) = ui.allocate_exact_size(vec2(side, side), Sense::click());
-                let fill = crate::textcolour::parse(hex).unwrap_or(t.text);
-                paint_swatch(ui, r, fill, swatch.hovered() || swatch.has_focus(), chosen, t);
-                let n = (*name).to_string();
-                if swatch.has_focus() {
-                    ui.painter().rect_stroke(r.expand(1.0), 2.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
-                }
-                swatch.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::Button, true, chosen, n.clone()));
-                if swatch.on_hover_text(*name).clicked() {
-                    let value = Some((*hex).to_string());
-                    acts.push(if highlight { Act::TextHighlight(value) } else { Act::TextColour(value) });
-                    ui.close();
-                }
-                if i % per_row == per_row - 1 {
-                    ui.end_row();
-                }
+            // The selection uses more than one colour: say so, rather than showing one of them.
+            if mixed {
+                ui.label(egui::RichText::new(crate::tl_id!("ui.mixed")).color(t.muted));
             }
+            if highlight {
+                none_row(ui, acts);
+            }
+            // The highlight menu has no gap above More Colors...: it sits tight under No colour.
+            if !highlight {
+                ui.add_space(4.0);
+            }
+            if ui.button(crate::tl_id!("ui.more_colours")).clicked() {
+                acts.push(Act::OpenMoreColours { highlight, current: current.flatten().map(str::to_owned) });
+                ui.close();
+            }
+            ui.add_space(2.0);
         });
-        // The selection uses more than one colour: say so, rather than showing one of them.
-        if mixed {
-            ui.label(egui::RichText::new(crate::tl_id!("ui.mixed")).color(t.muted));
-        }
-        if highlight {
-            none_row(ui, acts);
-        }
-        // The highlight menu has no gap above More Colors...: it sits tight under No colour.
-        if !highlight {
-            ui.add_space(4.0);
-        }
-        if ui.button(crate::tl_id!("ui.more_colours")).clicked() {
-            acts.push(Act::OpenMoreColours { highlight, current: current.flatten().map(str::to_owned) });
-            ui.close();
-        }
-        ui.add_space(2.0);
     });
 }
 
@@ -5870,6 +5884,28 @@ mod grid_line_tests {
 mod tests {
     use super::*;
     use crate::theme::Theme;
+
+    #[test]
+    fn gutter_threshold_matches_the_arrow_threshold() {
+        assert_eq!(overflow_edges(0.75, 0.0), (false, false));
+        assert_eq!(overflow_edges(1.0, 0.0), (false, true));
+        assert_eq!(overflow_edges(1.0, 1.0), (true, false));
+    }
+
+    #[test]
+    fn touch_palette_keeps_theme_swatches_in_a_narrow_window() {
+        use egui_kittest::kittest::Queryable;
+        let mut h = egui_kittest::Harness::builder().with_size(vec2(260.0, 640.0)).build_ui(|ui| {
+            ui.data_mut(|data| data.insert_temp(finger_id(), true));
+            colour_palette(ui, false, None, false, &Theme::DEFAULT.tokens(), &mut Vec::new());
+        });
+        h.get_by_label("Font Colour").click();
+        h.run();
+        for name in crate::textcolour::THEME_BASES {
+            let rect = h.get_all_by_label(name).next().expect("swatch").rect();
+            assert!(rect.width() >= 24.0 && rect.left() >= 0.0 && rect.right() <= 260.0, "{name}: {rect:?}");
+        }
+    }
 
     #[test]
     fn editor_review_fixes_theme_swatch_announces_active_colour() {

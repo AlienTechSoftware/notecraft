@@ -1895,7 +1895,9 @@ fn table(
     let (pressed, down, at) = ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.interact_pos()));
     let over = at.and_then(|p| where_.iter().find(|(_, r)| r.contains(p)).map(|(c, _)| *c));
     if ui.input(|input| input.pointer.secondary_clicked())
-        && let Some(cell) = over
+        && let (Some(p), Some(cell)) = (at, over)
+        && ui.clip_rect().contains(p)
+        && ui.ctx().layer_id_at(p) == Some(ui.layer_id())
     {
         let selected = picked.filter(|(lo, hi)| (lo.0..=hi.0).contains(&cell.0) && (lo.1..=hi.1).contains(&cell.1));
         if selected.is_none() && !caret.as_ref().is_some_and(|c| c.block == i && c.cell == Some(cell)) {

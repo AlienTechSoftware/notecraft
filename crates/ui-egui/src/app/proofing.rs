@@ -64,6 +64,7 @@ impl NoteCraftApp {
             self.say(crate::tl_id!("ui.open_a_page_first"));
             return;
         };
+        self.prefer_navigation = false;
         self.spelling = Some(SpellingPane { page, seen: Default::default(), found: Found::default(), current: 0 });
         self.refresh_spelling();
         let message = self.spelling_summary();
@@ -465,6 +466,7 @@ impl NoteCraftApp {
             Some((place, word)) => (Some(place), word),
             None => (None, String::new()),
         };
+        self.prefer_navigation = false;
         self.thesaurus = Some(ThesaurusPane { page, place, query, looked: None, focus: true });
         self.look_up_thesaurus();
     }
