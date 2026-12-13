@@ -92,6 +92,8 @@ const PEN_CLICK_DIST: f32 = 12.0;
 const AUTOSAVE_AFTER: Duration = Duration::from_millis(900);
 #[path = "app/customize_ribbon.rs"]
 mod customize_ribbon;
+#[path = "app/deletion.rs"]
+mod deletion;
 #[path = "app/linked_notes.rs"]
 mod linked_notes;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
@@ -1906,11 +1908,8 @@ enum Dialog {
         name: String,
     },
     Delete {
-        path: PathBuf,
-        title: String,
+        targets: Vec<deletion::Target>,
         count: usize,
-        /// The other pages picked with it, which go to the recycle bin too (issue #889).
-        with: Vec<PathBuf>,
     },
     DeleteNotebook {
         path: PathBuf,
@@ -7035,13 +7034,7 @@ impl NoteCraftApp {
             }
             Act::PastePage(target) => self.paste_page(&target),
             Act::PageVersions(path) => self.show_page_versions(&path),
-            Act::Delete(path, title, count) => {
-                // A page among several picked takes the others with it (issue #889), as Move or
-                // Copy does (#533).
-                let with =
-                    if self.picked_pages.contains(&path) { self.picked_in_order().into_iter().filter(|p| *p != path).collect() } else { Vec::new() };
-                self.dialog = Some(Dialog::Delete { path, title, count, with });
-            }
+            Act::Delete(path, title, count) => self.review_delete(path, title, count),
             Act::Color(path, color) => {
                 let value = color.map_or("none", NodeColor::id);
                 if self.run("node.color", &params(&[("path", &path_str(&path)), ("color", value)])).is_some() {
@@ -19029,171 +19022,7 @@ impl NoteCraftApp {
                     keep = false;
                 }
             }
-            Dialog::Delete { path, title, count, with } => {
-                let mut go = false;
-                let is_notebook = notecraft_store::tree::read_node(path).is_some_and(|node| node.kind == NodeKind::Notebook);
-                // Issue #381: the same modal as the other confirmations. The page behind is
-                // dimmed and takes no clicks, Escape cancels, and the title says what will
-                // happen to this item: a section is moved to the recycle bin, not "deleted".
-                if ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape)) {
-                    keep = false;
-                }
-                let backdrop = modal_backdrop(ctx, "delete-node-backdrop");
-                egui::Window::new(crate::tl_id!("ui.delete"))
-                    .collapsible(false)
-                    .resizable(false)
-                    .title_bar(false)
-                    .order(egui::Order::Foreground)
-                    .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-                    .frame(modal_frame(&self.tokens))
-                    .show(ctx, |ui| {
-                        stay_above(ui, backdrop);
-                        ui.set_min_width(420.0);
-                        ui.set_max_width(520.0);
-                        modal_title(
-                            ui,
-                            &self.tokens,
-                            if is_notebook { crate::tl_id!("ui.delete_notebook") } else { crate::tl_id!("ui.move_to_recycle_bin") },
-                        );
-                        if is_notebook {
-                            ui.label(crate::i18n::format_message_id("ui.delete_notebook_title_and_everything_inside_it", &[("title", title)]));
-                            ui.colored_label(self.tokens.warn, crate::tl_id!("ui.this_removes_the_notebook_folder_from_disk_and_cannot_be_undone"));
-                        } else if !with.is_empty() {
-                            // Several picked pages (issue #889): how many, and which.
-                            let n = (with.len() + 1).to_string();
-                            ui.label(crate::i18n::format_message_id("ui.move_the_picked_pages_to_this_notebooks_recycle_bin_pages_n", &[("n", &n)]));
-                            let titles: Vec<String> = std::iter::once(title.clone())
-                                .chain(with.iter().filter_map(|p| notecraft_store::tree::read_node(p).map(|node| node.title)))
-                                .collect();
-                            const SHOWN: usize = 8;
-                            let mut list = titles.iter().take(SHOWN).map(|t| format!("• {t}")).collect::<Vec<_>>().join("\n");
-                            if titles.len() > SHOWN {
-                                list.push_str("\n…");
-                            }
-                            ui.label(egui::RichText::new(list).color(self.tokens.muted));
-                            ui.label(egui::RichText::new(crate::tl_id!("ui.you_can_restore_it_from_history")).color(self.tokens.muted));
-                        } else {
-                            ui.label(crate::i18n::format_count_message_id(
-                                "ui.move_title_and_everything_inside_it_n_item_to_this_n_20c3146ea1",
-                                *count as u64,
-                                &[("title", title)],
-                            ));
-                            if notecraft_store::protect::section_of(path).is_some_and(|s| s != *path) {
-                                ui.colored_label(self.tokens.warn, crate::tl_id!("ui.deleted_for_good_in_a_protected_section"));
-                            } else {
-                                ui.label(egui::RichText::new(crate::tl_id!("ui.you_can_restore_it_from_history")).color(self.tokens.muted));
-                            }
-                        }
-                        ui.add_space(12.0);
-                        ui.horizontal(|ui| {
-                            let cancel = modal_button(ui, &self.tokens, crate::tl_id!("ui.cancel"), false);
-                            let confirm = if is_notebook {
-                                modal_button_destructive(ui, &self.tokens, crate::tl_id!("ui.delete_notebook"))
-                            } else {
-                                modal_button(ui, &self.tokens, crate::tl_id!("ui.move_to_recycle_bin"), true)
-                            };
-                            // Removing a notebook from disk cannot be undone: the keyboard
-                            // starts on Cancel. A move to the recycle bin can be, so it starts
-                            // on the action, as a routine confirmation does.
-                            if is_notebook {
-                                hold_modal_focus(&cancel, &[&cancel, &confirm]);
-                            } else {
-                                hold_modal_focus(&confirm, &[&cancel, &confirm]);
-                            }
-                            if cancel.clicked() {
-                                keep = false;
-                            }
-                            if confirm.clicked() {
-                                go = true;
-                            }
-                        });
-                    });
-                if go {
-                    if is_notebook {
-                        let path = path.clone();
-                        log::info!("deleting notebook: {:?}", path);
-                        match notecraft_store::ops::remove_tree(&path) {
-                            Ok(()) => {
-                                log::info!("notebook deleted successfully: {:?}", path);
-                                self.remove_recent_notebook(&path);
-                                self.editor = None;
-                                self.pad = None;
-                                self.selected = None;
-                                self.open.remove(&path);
-                                let _ = self.run("tree.refresh", &Params::new());
-                                self.say(crate::tl_id!("ui.deleted_notebook"));
-                            }
-                            Err(error) => {
-                                log::error!("notebook delete failed: {:?}: {}", path, error);
-                                let message =
-                                    crate::i18n::format_message_id("ui.the_notebook_could_not_be_deleted_error", &[("error", &error.to_string())]);
-                                self.alert("delete-failed", crate::tl_id!("ui.delete_notebook"), &message);
-                            }
-                        }
-                    } else if !with.is_empty() {
-                        // The picked pages go together (issue #889). One that cannot be moved is
-                        // said; the others still go.
-                        let pages: Vec<PathBuf> = std::iter::once(path.clone()).chain(with.iter().cloned()).collect();
-                        let was_open = self.editor.as_ref().is_some_and(|e| pages.iter().any(|p| e.dir.starts_with(p)));
-                        let mut failed = 0usize;
-                        for page in &pages {
-                            if self.run("node.delete", &params(&[("path", &path_str(page))])).is_none() {
-                                log::error!("node.delete command failed: {:?}", page);
-                                failed += 1;
-                            }
-                        }
-                        let _ = self.run("tree.refresh", &Params::new());
-                        if was_open {
-                            self.editor = None;
-                            self.pad = None;
-                            self.page_revision = None;
-                        }
-                        if was_open || self.selected.as_ref().is_some_and(|s| pages.iter().any(|p| s.starts_with(p))) {
-                            self.selected = path.parent().map(Path::to_path_buf);
-                        }
-                        self.picked_pages.clear();
-                        self.pick_anchor = None;
-                        self.put_down.clear();
-                        if failed == 0 {
-                            self.say(crate::tl_id!("ui.moved_to_the_notebook_recycle_bin"));
-                        } else {
-                            self.alert(
-                                "delete-failed",
-                                crate::tl_id!("ui.delete"),
-                                crate::tl_id!("ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted"),
-                            );
-                        }
-                    } else {
-                        let was_open = self.editor.as_ref().map(|e| e.dir.starts_with(&*path)).unwrap_or(false);
-                        log::info!("deleting node: {:?}", path);
-                        match self.run("node.delete", &params(&[("path", &path_str(path))])) {
-                            Some(_) => {
-                                log::info!("node deleted successfully: {:?}", path);
-                                if was_open {
-                                    self.editor = None;
-                                    self.pad = None;
-                                    self.page_revision = None;
-                                }
-                                // Retain the notebook and the nearest surviving organiser,
-                                // so History can recover even its last page or section.
-                                if was_open || self.selected.as_ref().is_some_and(|p| p.starts_with(&*path)) {
-                                    self.selected = path.parent().map(Path::to_path_buf);
-                                }
-                                self.say(crate::tl_id!("ui.moved_to_the_notebook_recycle_bin"));
-                            }
-                            None => {
-                                log::error!("node.delete command failed: {:?}", path);
-                                self.alert(
-                                    "delete-failed",
-                                    crate::tl_id!("ui.delete"),
-                                    crate::tl_id!("ui.this_could_not_be_moved_to_the_recycle_bin_nothing_was_deleted"),
-                                );
-                            }
-                        }
-                    }
-                    keep = false;
-                }
-            }
+            Dialog::Delete { targets, count } => keep = self.confirm_delete(ctx, targets, *count),
             Dialog::MeetingDetails(choice) => {
                 let t = self.tokens;
                 let offset = notecraft_model::time::local_offset();
@@ -22128,13 +21957,10 @@ mod alert_tests {
 
         let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
         let session = Session::new(t.path(), settings).expect("session");
-        let _app = NoteCraftApp::new(session);
-
-        // Simulate triggering delete notebook dialog
-        let dialog = Dialog::Delete { path: nb_path.clone(), title: "Test Notebook".to_string(), count: 0, with: Vec::new() };
-
-        // Verify the dialog is properly structured for a notebook delete
-        assert!(matches!(dialog, Dialog::Delete { .. }));
+        let mut app = NoteCraftApp::new(session);
+        let sample = notecraft_engine::sample::create_sample(&mut app.session, None).expect("sample");
+        app.apply(Act::Delete(sample.notebook, "My Notebook".into(), 1));
+        assert!(matches!(app.dialog, Some(Dialog::Delete { .. })));
     }
 
     #[test]
@@ -24908,6 +24734,36 @@ mod page_open_tests {
             h.step();
         }
         (t, sample, h)
+    }
+
+    #[test]
+    fn protected_batch_keeps_recovery_separate_and_handles_nested_picks_once() {
+        use egui_kittest::kittest::{NodeT as _, Queryable as _};
+        let (_t, sample, mut h) = window("mixed-batch");
+        let section = sample.md_page.parent().expect("section");
+        let app = h.state_mut();
+        app.protect_section(section, "passphrase").expect("protect");
+        app.unlock_section(section, "passphrase").expect("unlock");
+        let child = notecraft_store::tree::child_dirs(&sample.deep_page).into_iter().next().expect("subpage");
+        app.picked_pages = vec![sample.md_page.clone(), sample.deep_page.clone(), child];
+        app.apply(Act::Delete(sample.deep_page.clone(), "Deep page".into(), 7));
+        for _ in 0..5 {
+            h.step();
+        }
+        assert!(h.get_by_label("Cancel").accesskit_node().is_focused());
+        assert!(h.query_all_by_label_contains("Format ideas").count() > 0);
+        assert!(h.query_all_by_label_contains("Deep page").count() > 0);
+        h.get_by_label("Delete permanently").click();
+        for _ in 0..5 {
+            h.step();
+        }
+        assert!(!sample.md_page.exists() && !sample.deep_page.exists());
+        let bin = notecraft_store::recycle::list(&sample.notebook).expect("bin");
+        assert_eq!(bin.len(), 1);
+        assert_eq!(bin[0].title, "Deep page");
+        assert!(h.state().status.contains("Permanently deleted") && h.state().status.contains("Moved to the notebook recycle bin"));
+        notecraft_store::recycle::restore(&sample.notebook, &bin[0].id).expect("restore");
+        assert!(sample.deep_page.exists() && !sample.md_page.exists());
     }
 
     fn shown(h: &H) -> Option<PathBuf> {
