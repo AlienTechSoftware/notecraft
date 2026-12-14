@@ -28,7 +28,13 @@ fn run(app: AndroidApp) -> Result<(), String> {
     }
     let layout = storage::layout(app.internal_data_path().as_deref(), app.external_data_path().as_deref())
         .ok_or("Android reported no internal storage for the app")?;
-    log::info!("start: NoteCraft {} notebooks={} settings={}", env!("CARGO_PKG_VERSION"), layout.notebooks.display(), layout.settings.display());
+    log::info!(
+        "start: NoteCraft {} notebooks={} settings={} temp={}",
+        env!("CARGO_PKG_VERSION"),
+        layout.notebooks.display(),
+        layout.settings.display(),
+        std::env::temp_dir().display()
+    );
     let mut alerts: Vec<(&str, String)> = Vec::new();
 
     // The bundled Welcome notebook: unpacked into app storage once per version. A failure is
