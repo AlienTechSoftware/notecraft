@@ -320,6 +320,78 @@ fn rtl_title_preserves_typing_order_around_arrows() {
 }
 
 #[test]
+fn rtl_title_select_all_precedes_typing_and_an_arrow() {
+    use egui_kittest::kittest::NodeT as _;
+    with_rtl_title("אבג", |h| {
+        h.input_mut().events.extend([
+            press(egui::Key::A, true, egui::Modifiers::COMMAND),
+            press(egui::Key::A, false, egui::Modifiers::COMMAND),
+            egui::Event::Text("x".into()),
+            press(egui::Key::ArrowLeft, true, egui::Modifiers::NONE),
+            press(egui::Key::ArrowLeft, false, egui::Modifiers::NONE),
+        ]);
+        settle(h);
+        assert_eq!(h.get_by_label("Title").accesskit_node().value().as_deref(), Some("x"));
+        assert_eq!(title_range(h).primary.index.0, 0);
+        assert!(title_range(h).is_empty());
+    });
+}
+
+#[test]
+fn rtl_title_delete_precedes_typing_and_an_arrow() {
+    use egui_kittest::kittest::NodeT as _;
+    with_rtl_title("אבג", |h| {
+        let key = |k, down| press(k, down, egui::Modifiers::NONE);
+        h.input_mut().events.extend([
+            key(egui::Key::Backspace, true),
+            key(egui::Key::Backspace, false),
+            egui::Event::Text("ז".into()),
+            key(egui::Key::ArrowLeft, true),
+            key(egui::Key::ArrowLeft, false),
+        ]);
+        settle(h);
+        assert_eq!(h.get_by_label("Title").accesskit_node().value().as_deref(), Some("אבז"));
+    });
+}
+
+#[test]
+fn hidden_title_history_expires_on_a_round_trip_between_pages() {
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, app, sample) = sample_app("title-history-hidden");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1700.0, 760.0));
+    h.state_mut().open_path(&sample.md_page.to_string_lossy());
+    settle(&mut h);
+    let focus = egui::Modifiers::COMMAND | egui::Modifiers::SHIFT;
+    h.key_press_modifiers(focus, egui::Key::T);
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    settle(&mut h);
+    h.input_mut().events.push(egui::Event::Text("Revised title".into()));
+    settle(&mut h);
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    assert_eq!(h.state().title(), Some("Revised title"));
+    h.get_by_label("View").click();
+    settle(&mut h);
+    h.get_by_label("Hide page title").click();
+    settle(&mut h);
+    assert!(h.query_by_label("Title").is_none());
+    for page in [&sample.html_page, &sample.md_page] {
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        assert_eq!(h.state().current_page(), Some(page.as_path()));
+    }
+    h.get_by_label("Hide page title").click();
+    settle(&mut h);
+    h.key_press_modifiers(focus, egui::Key::T);
+    settle(&mut h);
+    assert!(h.get_by_label("Title").is_focused());
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+    assert_eq!(h.get_by_label("Title").accesskit_node().value().as_deref(), Some("Revised title"));
+}
+
+#[test]
 fn rtl_title_arrows_collapse_to_the_visual_edge() {
     for (key, edge) in [(egui::Key::ArrowRight, 0), (egui::Key::ArrowLeft, 3)] {
         with_rtl_title("אבג", |h| {

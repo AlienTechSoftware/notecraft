@@ -862,13 +862,34 @@ pub(crate) fn title_arrows(ui: &Ui, id: egui::Id, text: &mut String, size: f32, 
         }
         _ => None,
     };
-    let Some(last) = ui.input(|i| i.events.iter().rposition(|e| arrow(e).is_some())) else { return };
+    let select_all = |event: &Event| matches!(event, Event::Key { key: Key::A, pressed: true, modifiers, .. } if modifiers.command);
+    // Never move typing ahead of an edit that only TextEdit knows how to
+    // perform. Give it the entire batch in that case, in original order.
+    let needs_editor = |event: &Event| match event {
+        Event::Key { pressed: true, key, modifiers, .. } if !select_all(event) => {
+            modifiers.command
+                || modifiers.ctrl
+                || modifiers.alt
+                || matches!(key, Key::Backspace | Key::Delete | Key::Home | Key::End | Key::ArrowUp | Key::ArrowDown | Key::Tab | Key::Enter)
+        }
+        Event::Cut | Event::Copy | Event::Ime(_) | Event::AccessKitActionRequest(_) | Event::PointerButton { .. } => true,
+        _ => false,
+    };
+    let Some(last) = ui.input(|i| {
+        let last = i.events.iter().rposition(|e| arrow(e).is_some())?;
+        (!i.events[..last].iter().any(needs_editor)).then_some(last)
+    }) else {
+        return;
+    };
     let Some(mut state) = TextEdit::load_state(ui.ctx(), id) else { return };
     let Some(mut range) = state.cursor.char_range() else { return };
     ui.input_mut(|input| {
         let trailing = input.events.split_off(last + 1);
         input.events.retain(|event| {
-            if let Some((right, extend)) = arrow(event) {
+            if select_all(event) {
+                range = CCursorRange::select_all_str(text);
+                false
+            } else if let Some((right, extend)) = arrow(event) {
                 let at = crate::pageedit::byte_of(text, range.primary.index.0);
                 let anchor = (!extend && !range.is_empty()).then(|| crate::pageedit::byte_of(text, range.secondary.index.0));
                 let target = horizontal_target(text, at, anchor, right, size, width, page);

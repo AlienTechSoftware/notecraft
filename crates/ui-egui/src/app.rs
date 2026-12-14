@@ -1344,6 +1344,8 @@ struct Editor {
     format: PageFormat,
     title: String,
     title_buf: String,
+    /// A page change invalidates the window's title undo stack even while titles are hidden.
+    reset_title_history: bool,
     /// The page has a title of its own; `title` is only the fallback name when it has not.
     titled: bool,
     body: String,
@@ -1608,13 +1610,10 @@ fn page_title_id(ctx: &Context) -> egui::Id {
 }
 
 fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id, rename: &mut Option<String>, zoom: f32) {
-    // A single focus id follows the window. Its text history must never
-    // carry the previous page's title into a different page.
-    let owner = title_id.with("owner");
-    let page = egui::Id::new(&ed.dir);
-    if ui.data(|d| d.get_temp::<egui::Id>(owner)) != Some(page) {
+    // The title id follows the window. Clear its state before the first
+    // edit on a newly opened page, even after a round trip with titles hidden.
+    if std::mem::take(&mut ed.reset_title_history) {
         egui::TextEdit::store_state(ui.ctx(), title_id, egui::text_edit::TextEditState::default());
-        ui.data_mut(|d| d.insert_temp(owner, page));
     }
     let align = crate::pagetext::halign(&ed.title_buf, ed.page_dir);
     let width = ui.available_width();
@@ -5978,6 +5977,7 @@ impl NoteCraftApp {
                 page_id: notecraft_store::tree::read_node(dir).map(|n| n.id).filter(|id| !id.is_empty()),
                 format: page.format,
                 title_buf,
+                reset_title_history: another_page || self.editor.as_ref().is_some_and(|ed| ed.reset_title_history),
                 titled: page.has_title,
                 title: page.title,
                 saved_body: page.body.clone(),
