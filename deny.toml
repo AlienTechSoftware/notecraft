@@ -19,6 +19,7 @@ ignore = [
     { id = "RUSTSEC-2026-0206", reason = "rustybuzz is unmaintained. It is the text shaper egui's text stack uses. Remove when egui moves to a maintained shaper." },
     { id = "RUSTSEC-2026-0192", reason = "ttf-parser is unmaintained. It is a font parser pulled in by the diagram and text stack. Remove when those crates move to skrifa." },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names is unmaintained, merged into zbus 6. It arrives through ashpd and rfd for file dialogs. Remove when rfd and ashpd move to zbus 6." },
+    { id = "RUSTSEC-2026-0374", reason = "basic-toml is unmaintained (informational, no patched version). It comes from Askama in the UniFFI Kotlin binding generator. Remove when that generator no longer resolves basic-toml." },
     { id = "RUSTSEC-2026-0370", reason = "zvariant is unmaintained, merged into zbus 6. It arrives through ashpd and rfd for file dialogs. Remove when rfd and ashpd move to zbus 6." },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive is unmaintained, merged into zbus 6. It arrives through ashpd and rfd for file dialogs. Remove when rfd and ashpd move to zbus 6." },
 ]
@@ -78,6 +79,42 @@ allow = ["MPL-2.0"]
 
 [[licenses.exceptions]]
 crate = "spellbook"
+allow = ["MPL-2.0"]
+
+# Owner approved these version-specific exceptions on 2026-12-14.
+# Mozilla UniFFI is used unmodified for the Android Kotlin bridge and its binding generator.
+# Only these verified MPL-2.0 crate versions are allowed; upgrades require another review.
+# Remove these entries when the bridge no longer uses this UniFFI release.
+[[licenses.exceptions]]
+crate = "uniffi@0.32.2"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "uniffi_bindgen@0.32.2"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "uniffi_core@0.32.2"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "uniffi_internal_macros@0.32.2"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "uniffi_macros@0.32.2"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "uniffi_meta@0.32.2"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "uniffi_pipeline@0.32.2"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "uniffi_udl@0.32.2"
 allow = ["MPL-2.0"]
 
 [licenses.private]
