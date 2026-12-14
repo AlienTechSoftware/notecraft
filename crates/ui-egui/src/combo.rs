@@ -393,7 +393,11 @@ pub fn show(ui: &mut Ui, text: Color32, spec: Spec<'_>) -> Outcome {
             crate::fonts::ensure_page_fonts(ui.ctx(), &names);
         }
         list_rect = Some(list.response.rect);
-        if !typing && ui.input(|i| i.pointer.any_click()) && !list.response.hovered() && !arrow.hovered() {
+        if !typing
+            && let Some(pos) = ui.input(|i| i.pointer.any_click().then(|| i.pointer.interact_pos()).flatten())
+            && !list.response.rect.contains(pos)
+            && !arrow.rect.contains(pos)
+        {
             open = false;
         }
     }
@@ -417,6 +421,11 @@ pub fn show(ui: &mut Ui, text: Color32, spec: Spec<'_>) -> Outcome {
         );
     }
     outcome
+}
+
+/// Bounds of a combo's open list, which can extend beyond its parent toolbar.
+pub(crate) fn list_rect(ctx: &egui::Context, id: Id) -> Option<Rect> {
+    ctx.data(|d| d.get_temp(id.with("list-rect")))
 }
 
 #[cfg(test)]

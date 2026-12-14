@@ -395,12 +395,12 @@ impl Router {
                 match state {
                     Some(Finger::Held { start, since, press, drag, type_tap }) => {
                         out.push(event);
-                        // Where a finger only pans it never became a mouse: held still long enough
-                        // and lifted in place, it opens the menu, and nothing is clicked (issue #714).
-                        // A list's row held so opens its menu the same way, unclicked (issue #792).
+                        // Release can arrive before the frame scheduled at the hold threshold.
+                        // Classify the hold here too, including where a finger only pans.
                         let long = time - since >= LONG_PRESS && start.distance(pos) <= SLOP;
-                        if lifted && drag.holds() && long {
+                        if lifted && drag != Drag::Ink && long {
                             self.menu_at = Some(start);
+                            return Follow::MovesOnly;
                         }
                         let Some(modifiers) = press.filter(|_| lifted) else { return Follow::MovesOnly };
                         let short = time - since < LONG_PRESS && start.distance(pos) <= SLOP;
@@ -408,7 +408,7 @@ impl Router {
                             *tap_to_type = Some(start);
                             return Follow::MovesOnly;
                         }
-                        if drag == Drag::Pan || (drag == Drag::List && long) {
+                        if drag == Drag::Pan {
                             return Follow::MovesOnly;
                         }
                         // Without a Type gesture, return the held press to the original tool.

@@ -36,6 +36,40 @@ fn return_id() -> egui::Id {
     id().with("return-focus")
 }
 
+fn touch_menu_id() -> egui::Id {
+    id().with("touch")
+}
+
+fn touch_released(ui: &Ui) -> bool {
+    ui.input(|i| i.events.iter().any(|event| matches!(event, egui::Event::Touch { phase: egui::TouchPhase::End, .. })))
+}
+
+fn text_bar(ui: &Ui, id: egui::Id, anchor: egui::Rect, t: &Tokens, acts: &mut Vec<Act>) -> floating::BarOut {
+    let fonts = ui.data(|d| d.get_temp::<floating::FontBoxes>(egui::Id::new(floating::FONT_BOXES_KEY))).unwrap_or_default();
+    floating::show_bar(ui.ctx(), id, anchor, &floating::text_bar_with_fonts(fonts), t, acts)
+}
+
+/// Touch selection has its own formatting toolbar. A hold that opens the context menu takes
+/// precedence, and a tap outside the toolbar dismisses it without changing how the editor selects.
+pub(crate) fn show_touch_selection(ui: &Ui, body: egui::Rect, selected: bool, t: &Tokens, acts: &mut Vec<Act>) {
+    let bar_id = id().with("touch-selection");
+    if !selected || is_open(ui.ctx()) || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        ui.data_mut(|d| d.remove::<egui::Pos2>(bar_id));
+        return;
+    }
+    let pointer = ui.input(|i| i.pointer.interact_pos());
+    let opened = pointer
+        .filter(|at| touch_released(ui) && body.contains(*at) && ui.ctx().layer_id_at(*at).is_none_or(|layer| layer.order < egui::Order::Foreground));
+    if let Some(at) = opened {
+        ui.data_mut(|d| d.insert_temp(bar_id, at));
+    }
+    let Some(at) = ui.data(|d| d.get_temp::<egui::Pos2>(bar_id)) else { return };
+    let bar = text_bar(ui, bar_id, egui::Rect::from_pos(at), t, acts);
+    if bar.picked || (opened.is_none() && ui.input(|i| i.pointer.any_click()) && pointer.is_some_and(|p| !bar.contains(p))) {
+        ui.data_mut(|d| d.remove::<egui::Pos2>(bar_id));
+    }
+}
+
 /// Take Escape before the ink and table editors release their selection.
 pub(crate) fn handle_escape(ctx: &egui::Context) {
     if is_open(ctx) && !egui::Popup::is_any_open(ctx) && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
@@ -47,6 +81,7 @@ fn close(ctx: &egui::Context, out: bool) {
     let back = ctx.data_mut(|d| {
         d.remove::<Target>(id().with("target"));
         d.remove::<egui::Rect>(id());
+        d.remove::<bool>(touch_menu_id());
         let back = d.get_temp::<egui::Id>(return_id());
         d.remove::<egui::Id>(return_id());
         back
@@ -115,14 +150,19 @@ pub fn show(
         close(ui.ctx(), true);
         return;
     }
-    let pointer = ui.ctx().pointer_latest_pos();
+    // A touch release supplies a click position even when PointerGone ended its hover.
+    let pointer = ui.input(|i| i.pointer.interact_pos());
     let opened_now = ui.input(|i| i.pointer.secondary_clicked());
     if !ink
         && opened_now
         && let Some(at) = pointer.filter(|p| body.contains(*p))
     {
         log::debug!("context menu: right-clicked at {:?}", at);
-        ui.data_mut(|d| d.insert_temp(id(), egui::Rect::from_pos(at)));
+        let touch = touch_released(ui);
+        ui.data_mut(|d| {
+            d.insert_temp(id(), egui::Rect::from_pos(at));
+            d.insert_temp(touch_menu_id(), touch);
+        });
     }
     // From the keyboard: the words with the caret have it. The menu opens under the line the
     // caret is on, where the words are, not wherever the pointer was left.
@@ -256,19 +296,14 @@ pub fn show(
         return;
     };
     let area = menu.response;
-    // The mini toolbar floats over the menu, as it does in OneNote.
-    let fonts = ui.ctx().data(|d| d.get_temp::<floating::FontBoxes>(egui::Id::new(floating::FONT_BOXES_KEY))).unwrap_or_default();
-    // A locked page has no formatting bar: its buttons are edits (issue #441).
-    let (bar_picked, bar_rect) = if locked || matches!(target, Target::Ink) {
-        (false, egui::Rect::NOTHING)
-    } else {
-        let bar = floating::show_bar(ui.ctx(), id().with("bar"), area.rect, &floating::text_bar_with_fonts(fonts), t, acts);
-        (bar.picked, bar.rect)
-    };
-    picked |= bar_picked;
+    // Touch users get formatting when they select text. Mouse and keyboard users also have
+    // the existing mini toolbar on the context menu.
+    let touch = ui.data(|d| d.get_temp::<bool>(touch_menu_id())).unwrap_or(false);
+    let bar = (!touch && !locked && !matches!(target, Target::Ink)).then(|| text_bar(ui, id().with("bar"), area.rect, t, acts));
+    picked |= bar.as_ref().is_some_and(|bar| bar.picked);
 
-    let away = |p: egui::Pos2| !area.rect.contains(p) && !bar_rect.contains(p);
-    let out = ui.input(|i| i.pointer.any_click()) && !opened_now && away(pointer.unwrap_or_default());
+    let away = |p: egui::Pos2| !area.rect.contains(p) && !bar.as_ref().is_some_and(|bar| bar.contains(p));
+    let out = ui.input(|i| i.pointer.any_click()) && !opened_now && pointer.is_some_and(away);
     let escaped = ui.input(|i| i.key_pressed(egui::Key::Escape));
     if picked || out || escaped {
         close(ui.ctx(), out);
