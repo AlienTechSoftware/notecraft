@@ -3,6 +3,7 @@ name: Forge trial
 on:
   pull_request:
     paths:
+      - .github/scripts/benchmark-clippy.sh
       - .github/scripts/install-forge.sh
       - .github/workflows/forge-trial.yml
 
@@ -55,12 +56,11 @@ jobs:
         run: bash .github/scripts/install-forge.sh
       - name: Fetch dependencies
         run: cargo fetch --locked
-      - name: Lint the workspace
-        if: matrix.linux-deps == 'build'
-        run: forge clippy --workspace --all-targets --locked -- -D warnings
-      - name: Lint voice feature
-        if: matrix.linux-deps != 'build'
-        run: &voice_clippy forge clippy -p craft-voice-core -p craft-voice-runtime -p notecraft-ui-egui -p notecraft --all-targets --locked --features craft-voice-runtime/microphone,notecraft/voice -- -D warnings
+      - name: Benchmark Clippy with cold and warm caches
+        env:
+          LINT_SCOPE: ${{ matrix.linux-deps == 'build' && 'workspace' || 'voice' }}
+          FIRST_TOOL: ${{ matrix.linux-deps == 'voice' && 'forge' || 'cargo' }}
+        run: bash .github/scripts/benchmark-clippy.sh "$LINT_SCOPE" "$FIRST_TOOL"
 
   build-test:
     name: Forge build/test (${{ matrix.platform }})
@@ -105,7 +105,7 @@ jobs:
         run: forge test --workspace --locked --features notecraft/voice
       - name: Lint voice feature
         if: runner.os == 'macOS'
-        run: *voice_clippy
+        run: forge clippy -p craft-voice-core -p craft-voice-runtime -p notecraft-ui-egui -p notecraft --all-targets --locked --features craft-voice-runtime/microphone,notecraft/voice -- -D warnings
       - name: Upload Cargo compilation timings
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -113,4 +113,4 @@ jobs:
           name: forge-timings-${{ matrix.platform }}-${{ github.run_attempt }}
           path: target/cargo-timings/cargo-timing-*.html
           if-no-files-found: ignore
-          retention-days: 14\n
+          retention-days: 14

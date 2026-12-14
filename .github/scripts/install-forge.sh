@@ -53,4 +53,4 @@ if command -v cygpath >/dev/null 2>&1; then
   forge_bin=$(cygpath -w "$forge_bin")
 fi
 printf '%s\n' "$forge_bin" >> "$GITHUB_PATH"
-printf 'FORGE_HOME=%s\n' "$forge_home" >> "$GITHUB_ENV"\n
+printf 'FORGE_HOME=%s\n' "$forge_home" >> "$GITHUB_ENV"
