@@ -84,6 +84,7 @@ browser build has not been tried on a physical phone.
 
 ## Product
 
+- **Sorting selected lines.** Right-click two or more paragraphs or sibling list items in one note container and choose **Sort Ascending** or **Sort Descending**. Sorting ignores case, keeps equal entries in order and moves whole lines with their formatting. Ending the selection at the start of the next line leaves that line out. Mixed paragraph and list selections, changes of list type or depth, and selections that would separate a parent from its children are unsupported.
 - **Crop a picture.** Right-click a standalone pasted or inserted picture and choose **Crop**. Drag an edge, corner or the selection. Tab cycles through handles, arrow keys move one pixel and Shift moves ten. Press Enter or click outside the picture to apply, or press Escape to cancel. The page links only that placement to a new PNG. The original attachment stays in the page folder, so cropping does not remove sensitive content from a shared notebook. **Reset Crop** uses the editing profile's saved reference and requires the original file in the same page folder. Animated images produce a still frame.
 - **Dictation needs real speech and device acceptance.** The desktop packages and the
   `voice` source build support reviewed text insertion through a local whisper-cli/model.
@@ -701,6 +702,17 @@ browser build has not been tried on a physical phone.
   it away. A stroke begun just outside one of its long edges is laid along that edge, so it
   comes out straight. The ruler is not page content and is not saved; it lies where it was put
   until it is put away. Only mouse and pen are handled: there is no two-finger turn yet.
+  Draw > Pencil Case puts out a case of the person's own over the page. A pen or the eraser
+  goes in from its right-click menu, and a command from the right-click menu of its button
+  or from Customize Pencil Case. The commands offered are Customize the Ribbon's list plus
+  Lasso Select, Panning Hand, Undo and Redo Stroke, Ruler, and Ink to Text and Ink to Math;
+  other ribbon buttons cannot go in yet. A pen in the case is a copy, so changing its colour
+  or thickness leaves the rack alone. The case is dragged by its grip, stands up along the
+  left or right edge and lies down along the top or bottom, folds to one button showing the
+  tool in hand, and stays out in Full Page View. Tools are reordered by dragging. It is kept
+  in the settings through `ink.pencil_case`, the same in every notebook. Verified with mouse
+  input in headless UI tests only: a long press on Android and a pen on a Windows tablet have
+  not been tried on a device. It is one case; there are no named cases yet.
   When a pen is lifted, the hand's tremor is taken out of the stroke (at most a third of a
   point, or an eighth of a wide nib), and a wide nib's edges follow the line over a quarter of
   its width, so a highlighter's edges no longer zigzag (issue #44). Draw > Ink Help opens the

@@ -92,6 +92,7 @@ pub mod pageedit;
 pub mod pagemenu;
 pub mod pagetext;
 pub mod paper;
+pub mod pencil_case;
 pub mod picture_text;
 pub mod pictures;
 pub mod portable;
