@@ -181,7 +181,7 @@
 @id	ui.underline	קו תחתון
 @id	ui.subscript	כתב תחתי
 @id	ui.superscript	כתב עילי
-@id	ui.inline_mark_whole_line	עיצוב זה עדיין אינו זמין עבור הבחירה או מיקום סמן הכתיבה הנוכחיים. בחרו שורה שלמה במקום זאת.
+@id	ui.inline_mark_whole_line	עיצוב זה עדיין אינו זמין עבור הטקסט שנבחר או במיקום הנוכחי של סמן הכתיבה. בחרו שורה שלמה במקום זאת.
 @id	ui.fonts_unavailable	לא ניתן היה לטעון את הגופנים האלה; מוצגים גופנים חלופיים: {fonts}
 @id	ui.untitled_page	דף ללא כותרת
 @id	ui.place_separator	›
@@ -337,7 +337,7 @@
 @id	ui.change_the_code_language	שינוי שפת הקוד
 @id	ui.copy_full_path	העתק נתיב מלא
 @id	ui.copy_link_to_page	העתק קישור לדף
-@id	ui.copy_the_selection	העתק את הבחירה
+@id	ui.copy_the_selection	העתק את התוכן שנבחר
 @id	ui.could_not_attach_name_before_rendering_its_pages	לא ניתן לצרף את {name} לפני עיבוד העמודים שלו
 @id	ui.could_not_attach_name_to_this_page	לא ניתן לצרף את {name} לדף זה.
 @id	ui.could_not_complete_the_action_error	לא ניתן להשלים את הפעולה: {error}
@@ -519,7 +519,7 @@
 @id	ui.automatic_colour	אוטומטי
 @id	ui.cut	גזור
 @id	ui.cut_2	גזור
-@id	ui.cut_the_selection	גזור את הבחירה
+@id	ui.cut_the_selection	גזור את התוכן שנבחר
 @id	ui.dark	כהה
 @id	ui.data	נתונים
 @id	ui.date	תאריך
@@ -603,11 +603,11 @@
 @id	ui.format_background_2	עיצוב\nהרקע
 @id	ui.format_for_this_page	פורמט לדף זה
 @id	ui.format_painter	מברשת עיצוב
-@id	ui.click_in_the_words_whose_formatting_to_copy	לחצו בתוך המילים שאת העיצוב שלהן תרצו להעתיק
-@id	ui.pick_the_words_to_give_that_formatting	בחרו את המילים שיקבלו את העיצוב הזה
-@id	ui.format_painter_keeps_painting_until_escape	מברשת העיצוב ממשיכה לפעול עד הקשה על Escape
+@id	ui.click_in_the_words_whose_formatting_to_copy	מקמו את סמן הכתיבה בטקסט שממנו תרצו להעתיק את העיצוב
+@id	ui.pick_the_words_to_give_that_formatting	בחרו את הטקסט שעליו תרצו להחיל את העיצוב
+@id	ui.format_painter_keeps_painting_until_escape	מברשת העיצוב תישאר פעילה עד לחיצה על Escape
 @id	ui.format_painter_put_down	מברשת העיצוב כובתה
-@id	ui.format_painter_tip	העתק את העיצוב שבמיקום סמן הכתיבה אל המילים הבאות שתבחרו. לחצו פעמיים כדי להמשיך להחיל עיצוב עד הקשה על Escape.
+@id	ui.format_painter_tip	העתיקו את העיצוב שבמיקום סמן הכתיבה אל הטקסט הבא שתבחרו. לחצו פעמיים כדי להמשיך להחיל את העיצוב עד לחיצה על Escape.
 @id	ui.forward	קדימה
 @id	ui.forward_to_the_page_after_alt_right	מעבר לדף הבא (Alt+Right)
 @id	ui.fountain_pen	עט נובע
@@ -1050,7 +1050,7 @@
 @id	ui.take_the_caret_s_column_out	מחיקת העמודה שבה נמצא סמן הכתיבה
 @id	ui.take_the_caret_s_row_out	מחיקת השורה שבה נמצא סמן הכתיבה
 @id	ui.take_the_last_stroke_back	בטל את הקו האחרון
-@id	ui.take_the_marks_off	הסר את הסימנים
+@id	ui.take_the_marks_off	ניקוי עיצוב
 @id	ui.teal_2	טורקיז
 @id	ui.text	טקסט
 @id	ui.text_122	█

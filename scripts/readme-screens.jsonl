@@ -1,4 +1,4 @@
-{"width": 1440, "height": 900, "scale": 1.0, "theme": "light-default"}
+{"width": 1440, "height": 900, "scale": 1.0, "theme": "light-default", "language": "en"}
 {"method": "engine.execute", "params": {"command": "node.color", "params": {"path": "my-notebook", "color": "blue"}}}
 {"method": "engine.execute", "params": {"command": "node.color", "params": {"path": "my-notebook/work", "color": "orange"}}}
 {"method": "engine.execute", "params": {"command": "node.color", "params": {"path": "my-notebook/ideas", "color": "teal"}}}
