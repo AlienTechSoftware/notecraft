@@ -3891,14 +3891,14 @@ dependencies = [
 
 [[package]]
 name = "notecraft-android-bindgen"
-version = "0.0.32"
+version = "0.0.35"
 dependencies = [
  "uniffi",
 ]
 
 [[package]]
 name = "notecraft-android-bridge"
-version = "0.0.32"
+version = "0.0.35"
 dependencies = [
  "android_logger",
  "log",
@@ -3913,7 +3913,7 @@ dependencies = [
  "resvg",
  "serde_json",
  "uniffi",
- "zip 4.6.1",
+ "zip",
 ]
 
 [[package]]
