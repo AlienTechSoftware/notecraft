@@ -5560,9 +5560,7 @@ impl NoteCraftApp {
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
         Self::remember_layout(ed);
-        if cols || justified {
-            self.save_page_here((cols, justified));
-        }
+        self.save_block_marks((cols, justified));
     }
 
     /// Moves the paragraph with the caret, or every block of a selection across paragraphs, one
@@ -10738,6 +10736,12 @@ impl NoteCraftApp {
     /// [`Editor::blocks_inserted`] reported them, into the page's own file.
     fn save_block_marks(&mut self, (cols, justified): (bool, bool)) {
         let Some(ed) = self.editor.as_ref() else { return };
+        // A pending edit and its positional marks must reach disk together.
+        // Pure layout changes can still use the metadata-only commands.
+        if (cols || justified) && ed.dirty_since.is_some() {
+            self.save_page_here((cols, justified));
+            return;
+        }
         let path = path_str(&ed.dir);
         let cols = cols.then(|| notecraft_model::tablecols::write(&ed.columns));
         let justified = justified.then(|| notecraft_model::justify::write(&ed.justified));
@@ -11706,7 +11710,7 @@ impl NoteCraftApp {
             }
         }
         if cols_moved || layout_moved {
-            self.save_page_here((cols_moved, layout_moved));
+            self.save_block_marks((cols_moved, layout_moved));
         }
         if nothing {
             self.say(if back { crate::tl_id!("ui.nothing_to_undo") } else { crate::tl_id!("ui.nothing_to_redo") });
@@ -24658,14 +24662,29 @@ mod table_sort_tests {
 
     #[test]
     fn sort_selected_lines_retries_body_and_layout_together() {
-        for background in [true, false] {
+        for (background, move_paragraph) in [(true, false), (false, false), (true, true)] {
             let (_temp, mut app) = line_sort_fixture();
             let ed = app.editor.as_mut().expect("editor");
             let page = ed.dir.clone();
             let original = ed.justified.clone();
             // Force the checked save to reject a stale expected body.
             let saved = std::mem::take(&mut ed.saved_body);
-            app.sort_selected_lines(false);
+            if move_paragraph {
+                ed.across = None;
+                ed.caret = Some(pageedit::Caret {
+                    block: 0,
+                    text: "pear".into(),
+                    focus: true,
+                    selection: (0, 0),
+                    place: None,
+                    cell: None,
+                    span: None,
+                    inline: None,
+                });
+                app.move_paragraphs(false);
+            } else {
+                app.sort_selected_lines(false);
+            }
             assert_eq!(notecraft_store::page::justified(&page).expect("unchanged layout"), original);
             assert_eq!(notecraft_store::page::load_page(&page).expect("unchanged page").body, saved);
             let ed = app.editor.as_mut().expect("editor");
