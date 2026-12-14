@@ -815,6 +815,91 @@ fn run_of(drawn: &[Drawn], at: usize) -> Option<&Drawn> {
     drawn.iter().find(|d| d.text.contains(&at)).or_else(|| drawn.iter().find(|d| d.text.end == at)).or_else(|| drawn.last())
 }
 
+/// TextEdit owns typing, IME, undo and accessibility. Its cursors count characters,
+/// while our page layout works in bytes. Move in visual order before TextEdit reads
+/// any typing that came in alongside the arrows.
+pub(crate) fn title_arrows(ui: &Ui, id: egui::Id, text: &str, size: f32, width: f32, page: Option<notecraft_model::Dir>) {
+    use egui::{Key, TextEdit};
+    let Some(mut state) = TextEdit::load_state(ui.ctx(), id) else { return };
+    let Some(mut range) = state.cursor.char_range() else { return };
+    let mut moved = false;
+    ui.input_mut(|input| {
+        input.events.retain(|event| {
+            let egui::Event::Key { key: key @ (Key::ArrowLeft | Key::ArrowRight), pressed: true, modifiers, .. } = event else { return true };
+            if !modifiers.is_none() && !modifiers.shift_only() {
+                return true;
+            }
+            let at = crate::pageedit::byte_of(text, range.primary.index.0);
+            let target = step(text, at, *key == Key::ArrowRight, size, width, page);
+            range.primary = egui::text::CCursor::new(crate::pageedit::chars_of(text, target));
+            if !modifiers.shift {
+                range.secondary = range.primary;
+            }
+            moved = true;
+            false
+        });
+    });
+    if moved {
+        state.cursor.set_char_range(Some(range));
+        state.store(ui.ctx(), id);
+    }
+}
+
+/// Put the title's selection, caret and glyphs on the same runs, focused or not.
+/// Keep the pointer's logical selection in TextEdit for the next edit.
+pub(crate) fn title(ui: &Ui, text: &str, size: f32, page: Option<notecraft_model::Dir>, t: &Tokens, out: &mut egui::text_edit::TextEditOutput) {
+    use egui::text::{CCursor, CCursorRange};
+    let r = &out.response;
+    let origin = r.rect.min;
+    let width = r.rect.width();
+    let pieces = plain(text, size, t);
+    let (drawn, _) = runs(ui, text, &pieces, size, width, page);
+    let mut bar = None;
+    if r.has_focus()
+        && let Some(mut range) = out.cursor_range
+    {
+        if let Some(p) = r.interact_pointer_pos()
+            && (r.clicked() || r.dragged() || r.is_pointer_button_down_on())
+        {
+            let cursor = |byte| CCursor::new(crate::pageedit::chars_of(text, byte));
+            let point = p - origin;
+            if r.triple_clicked() {
+                range = CCursorRange::select_all_str(text);
+            } else if r.double_clicked() {
+                let word = word_at(text, point, size, width, page);
+                range = CCursorRange::two(cursor(word.start), cursor(word.end));
+            } else {
+                let at = cursor(hit(text, point, size, width, page));
+                let anchor = if ui.input(|i| i.modifiers.shift) {
+                    range.secondary
+                } else if r.dragged() {
+                    ui.input(|i| i.pointer.press_origin()).map_or(range.secondary, |start| cursor(hit(text, start - origin, size, width, page)))
+                } else {
+                    at
+                };
+                range = CCursorRange::two(anchor, at);
+            }
+            out.state.cursor.set_char_range(Some(range));
+            out.state.clone().store(ui.ctx(), r.id);
+            out.cursor_range = Some(range);
+        }
+        let at = crate::pageedit::byte_of(text, range.primary.index.0);
+        let anchor = crate::pageedit::byte_of(text, range.secondary.index.0);
+        for band in selection_in(text, &drawn, anchor, at, size, space_width(ui, size)) {
+            ui.painter().rect_filled(band.translate(origin.to_vec2()), 1.0, t.selection);
+        }
+        bar = caret_in(text, &drawn, at, size);
+    }
+    paint(ui, origin, &drawn);
+    if let Some(bar) = bar {
+        let bar = bar.translate(origin.to_vec2());
+        ui.painter().rect_filled(bar, 0.0, t.accent);
+        if crate::input_language::is_rtl() {
+            crate::pageedit::paint_rtl_input_marker(ui, bar);
+        }
+    }
+}
+
 /// Where the caret belongs on a line, in the drawn runs' own space.
 pub fn caret(ui: &Ui, text: &str, pieces: &[Piece], at: usize, size: f32, max_width: f32, page: Option<notecraft_model::Dir>) -> Option<Rect> {
     let (drawn, _) = runs(ui, text, pieces, size, max_width, page);

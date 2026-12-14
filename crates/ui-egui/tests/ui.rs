@@ -43,6 +43,276 @@ const LIGHT: Theme = Theme { mode: Mode::Light, accent: Accent::Default };
 const DARK: Theme = Theme { mode: Mode::Dark, accent: Accent::Default };
 
 #[test]
+fn modal_link_owns_tab_in_both_directions() {
+    let (_t, app, s) = sample_app("link-tab-cycle");
+    let mut h = harness(app, LIGHT);
+    for page in [&s.html_page, &s.md_page] {
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+    }
+    h.state_mut().open_link_dialog();
+    settle(&mut h);
+    check_tab_boundary(&mut h, 32);
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    assert_eq!(h.state().current_page(), Some(s.md_page.as_path()));
+}
+
+fn check_tab_boundary(h: &mut Harness<'_, NoteCraftApp>, count: usize) {
+    use egui_kittest::kittest::NodeT as _;
+    for modifiers in [egui::Modifiers::NONE, egui::Modifiers::SHIFT] {
+        let mut stops = std::collections::HashSet::new();
+        for _ in 0..count {
+            h.key_press_modifiers(modifiers, egui::Key::Tab);
+            for _ in 0..4 {
+                pump(h);
+            }
+            let window = h.query_all_by_role(egui::accesskit::Role::Window).last().expect("dialog");
+            let focused = window.query_by(|n| n.is_focused()).unwrap_or_else(|| panic!("focus outside dialog: {:?}", focused_label(h)));
+            stops.insert(focused.accesskit_node().id());
+        }
+        assert!(stops.len() >= 2, "Tab must reach more than the initial control");
+    }
+}
+
+#[test]
+fn modal_setup_keeps_focus_on_each_step() {
+    let t = TempDir::new("setup-tab-cycle");
+    let s = session(&t);
+    s.settings.set("privacy_welcome_seen", "").expect("first launch");
+    let mut h = harness(NoteCraftApp::new(s), LIGHT);
+    settle(&mut h);
+    for step in 0..5 {
+        h.get_by_label("Close to skip setup");
+        check_tab_boundary(&mut h, 7);
+        if step < 4 {
+            h.get_by_label("Next").click();
+            settle(&mut h);
+        }
+    }
+}
+
+#[test]
+fn modal_link_names_the_editable_fields() {
+    let (_t, app, s) = sample_app("link-names");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.state_mut().open_link_dialog();
+    settle(&mut h);
+    for name in ["Text to display", "Address"] {
+        h.get_by_role_and_label(egui::accesskit::Role::TextInput, name).click();
+        h.input_mut().events.push(egui::Event::Text("Example".into()));
+        settle(&mut h);
+        h.get_by_role_and_label(egui::accesskit::Role::TextInput, name);
+    }
+}
+
+#[test]
+fn modal_password_names_survive_validation_and_lock() {
+    use egui::accesskit::Role::PasswordInput;
+    let (_t, app, s) = sample_app("password-names");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Review").click();
+    settle(&mut h);
+    h.get_by_label("Password").click();
+    settle(&mut h);
+    h.get_by_role_and_label(PasswordInput, "Password");
+    h.input_mut().events.push(egui::Event::Text("mismatch".into()));
+    settle(&mut h);
+    h.get_by_label("OK").click();
+    settle(&mut h);
+    h.get_by_role_and_label(PasswordInput, "Password");
+    h.get_by_role_and_label(PasswordInput, "Confirm password");
+    h.get_by_label("Cancel").click();
+    settle(&mut h);
+    h.state_mut().protect_section(s.md_page.parent().expect("section"), "fixture phrase").expect("protect");
+    settle(&mut h);
+    h.get_by_role_and_label(PasswordInput, "Unlock: Password").click();
+    settle(&mut h);
+    h.input_mut().events.push(egui::Event::Text("incorrect".into()));
+    settle(&mut h);
+    h.get_by_role_and_label(PasswordInput, "Unlock: Password");
+}
+
+#[test]
+fn constrained_footer_separates_save_state_and_new_page_format() {
+    let (_t, app, s) = sample_app("footer-width");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(820.0, 520.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Review").click();
+    settle(&mut h);
+    h.get_by_label("Check Accessibility").click();
+    for width in [820., 844., 960., 741., 740., 739., 612., 390., 320.] {
+        h.set_size(egui::vec2(width, 520.));
+        settle(&mut h);
+        let saved = h.get_by_label("CommonMark + GFM - Saved").rect();
+        let next = h.get_by_label("New pages:").rect();
+        let format = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Default format").rect();
+        assert!(!saved.intersects(next) && !saved.intersects(format) && !next.intersects(format), "{width}: {saved:?} {next:?} {format:?}");
+        for r in [saved, next, format] {
+            assert!(r.left() >= 0. && r.right() <= width && r.bottom() <= 520., "{width}: {r:?}");
+        }
+    }
+}
+
+#[test]
+fn constrained_print_keeps_actions_inside_landscape() {
+    let (_t, mut app, s) = sample_app("print-landscape");
+    app.enable_file_downloads();
+    let mut h = sized_harness(app, LIGHT, egui::vec2(844., 390.));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.state_mut().open_print();
+    wait_for_sheets(&mut h);
+    for width in [844., 613., 612., 611.] {
+        h.set_size(egui::vec2(width, 390.));
+        settle(&mut h);
+        dialog_fits(&h, width, 390., &["Save as PDF", "Close"]);
+    }
+}
+
+fn dialog_fits(h: &Harness<'_, NoteCraftApp>, width: f32, height: f32, actions: &[&str]) {
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, height));
+    let window = h.query_all_by_role(egui::accesskit::Role::Window).last().expect("window");
+    assert!(screen.contains_rect(window.rect()), "{actions:?}: {:?} outside {screen:?}", window.rect());
+    for name in actions {
+        let r = window.get_by_label(name).rect();
+        assert!(screen.contains_rect(r), "{name}: {r:?}");
+    }
+}
+
+#[test]
+fn constrained_author_list_keeps_its_close_action() {
+    check_history_dialog("Find by Author");
+}
+
+#[test]
+fn constrained_recent_edits_keeps_filter_and_close() {
+    check_history_dialog("Recent Edits");
+}
+
+fn check_history_dialog(action: &str) {
+    let (_t, app, s) = sample_app("history-width");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("History").click();
+    settle(&mut h);
+    h.get_by_label(action).click();
+    settle(&mut h);
+    for width in [600., 599., 412., 390., 360., 320.] {
+        h.set_size(egui::vec2(width, 800.));
+        settle(&mut h);
+        dialog_fits(&h, width, 800., &["Close"]);
+        if action == "Recent Edits" {
+            let field = h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Filter").rect();
+            assert!(field.left() >= 0. && field.right() <= width, "{field:?}");
+        }
+    }
+}
+
+#[test]
+fn constrained_notebook_creation_keeps_name_and_actions() {
+    let (_t, mut app, _s) = sample_app("new-notebook-width");
+    app.open_backstage_page("New");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(320., 640.));
+    settle(&mut h);
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "New notebook").click();
+    settle(&mut h);
+    h.input_mut().events.push(egui::Event::Text("Local studies".into()));
+    settle(&mut h);
+    dialog_fits(&h, 320., 640., &["Cancel", "Create"]);
+    let picker = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Page format").rect();
+    assert!(picker.height() < 48.0, "format label wraps into a column: {picker:?}");
+    h.get_by_label("Create").click();
+    settle(&mut h);
+    assert!(h.state().session().tree().iter().any(|n| n.info.title == "Local studies"));
+}
+
+#[test]
+fn rtl_title_click_in_first_word_edits_that_word() {
+    for (title, first, rest, marker) in
+        [("ملاحظات الطالب في المدرسة", "ملاحظات", " الطالب في المدرسة", "ز"), ("תיק עבודות בית הספר", "תיק", " עבודות בית הספר", "ז")]
+    {
+        for html in [false, true] {
+            let (_t, app, s) = sample_app("rtl-title-click");
+            let page = if html { &s.html_page } else { &s.md_page };
+            let mut h = harness(app, LIGHT);
+            h.state_mut().open_path(&page.to_string_lossy());
+            settle(&mut h);
+            h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::T);
+            settle(&mut h);
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+            settle(&mut h);
+            h.input_mut().events.push(egui::Event::Text(title.into()));
+            settle(&mut h);
+            h.key_press(egui::Key::Escape);
+            settle(&mut h);
+            assert_eq!(h.state().title(), Some(title));
+            h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::T);
+            settle(&mut h);
+            let r = h.get_by_label("Title").rect();
+            let at = egui::pos2(r.right() - 16., r.center().y);
+            ask(&mut h, "ui.click", json!({"x":at.x,"y":at.y})).expect("click in first word");
+            settle(&mut h);
+            h.input_mut().events.push(egui::Event::Text(marker.into()));
+            settle(&mut h);
+            h.key_press(egui::Key::Enter);
+            settle(&mut h);
+            h.state_mut().save_page_now();
+            h.state_mut().before_close();
+            let reopened = notecraft_store::page::load_page(page).expect("reopen");
+            let saved = reopened.title;
+            assert!(reopened.body.contains(&saved), "title and body disagree: {saved}");
+            let changed = saved.strip_suffix(rest).unwrap_or_else(|| panic!("wrong word: {saved}"));
+            assert!(changed.contains(marker) && changed.replace(marker, "") == first, "{saved}");
+        }
+    }
+}
+
+#[test]
+fn rtl_title_visual_selection_and_undo() {
+    use egui_kittest::kittest::NodeT as _;
+    let (_t, app, sample) = sample_app("rtl-title-keys");
+    let title = "תיק עבודות";
+    notecraft_store::ops::set_title(&sample.md_page, title).expect("title");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&sample.md_page.to_string_lossy());
+    settle(&mut h);
+    let r = h.get_by_label("Title").rect();
+    ask(&mut h, "ui.click", json!({"x":r.right()-1., "y":r.center().y})).expect("first position");
+    settle(&mut h);
+    h.key_press(egui::Key::ArrowLeft);
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::ArrowLeft);
+    settle(&mut h);
+    h.input_mut().events.push(egui::Event::Text("ז".into()));
+    settle(&mut h);
+    let value = |h: &Harness<'_, NoteCraftApp>| h.get_by_label("Title").accesskit_node().value();
+    assert_eq!(value(&h).as_deref(), Some("תזק עבודות"));
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+    assert_eq!(value(&h).as_deref(), Some(title));
+    h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::Z);
+    settle(&mut h);
+    assert_eq!(value(&h).as_deref(), Some("תזק עבודות"));
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    h.state_mut().open_path(&sample.html_page.to_string_lossy());
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::T);
+    settle(&mut h);
+    let other_page = value(&h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    settle(&mut h);
+    assert_eq!(value(&h), other_page, "a different page cannot inherit title undo");
+}
+
+#[test]
 fn section_creation_respects_tab_and_escape() {
     let (_t, app, s) = sample_app("section-keyboard");
     let mut h = harness(app, LIGHT);
@@ -26052,8 +26322,9 @@ fn a_new_page_uses_its_directional_edge_at_wide_and_narrow_sizes() {
             let mut h = sized_harness(app, LIGHT, egui::vec2(width, 900.0));
             settle(&mut h);
             let page = h.state().page_rect().expect("notes viewport");
-            let label = if dir.is_rtl() { "Project X" } else { "Title" };
-            let title = h.query_all_by_label(label).map(|node| node.rect()).find(|rect| page.contains(rect.center())).expect("title on the page");
+            // Both directions expose the same field name. The title is its value.
+            let title = h.get_by_label("Title").rect();
+            assert!(page.contains(title.center()), "title on the page");
             let left = title.left() - page.left();
             let right = page.right() - title.right();
             assert!(left >= 0.0 && right >= 0.0, "{dir:?}, {width}: title stays inside the page");

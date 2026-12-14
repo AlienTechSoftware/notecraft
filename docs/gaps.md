@@ -379,12 +379,10 @@ browser build has not been tried on a physical phone.
   the lines-with-an-arrow pair stays for the whole page. Not built: a keyboard shortcut for
   either. Word's are Ctrl with the left or the right Shift, which tells the two Shift keys
   apart, and egui reports one modifier for both.
-- **A right-to-left page title is drawn, not typed into, until it is clicked.** The title
-  is an egui text box, which lays the letters of an Arabic word out the right way and then
-  puts the next word to the right of it, so every Arabic page showed its own name with the
-  words backwards. A right-to-left title is drawn by the bidi painter now and becomes a
-  text box when it is clicked. **Not built:** the words are still backwards while the title
-  is being typed in, which needs the page's own caret in the title box.
+- **Right-to-left page titles use the page layout while editing.** The same runs
+  draw the title, selection and caret. Clicks and horizontal arrow keys use the
+  page's bidirectional layout. The text box keeps typing, undo and accessibility.
+  Native input method composition and candidate placement still need device checks.
 - **The demo has a page with right-to-left in every element** - كل عنصر في العربية, under
   the Arabic How to - which is the corpus to look at after any change to text drawing.
   **Known from it, and not fixed:** a numbered item is written `1.` with the full stop on
