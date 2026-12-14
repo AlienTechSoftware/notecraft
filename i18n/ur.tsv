@@ -2435,3 +2435,25 @@
 @id	ui.file_export	ایکسپورٹ کریں
 @id	ui.file_share_and_export	شیئر اور ایکسپورٹ کریں
 @id	ui.file_about	تعارف
+@id	ui.pencil_case	پنسل باکس
+@id	ui.pencil_case_tip	قلم، ربڑ اور کمانڈز والا اپنا پنسل باکس نکالیں۔ یہ صفحے کے اوپر تیرتا ہے اور مکمل صفحہ منظر میں بھی دکھائی دیتا ہے۔
+@id	ui.add_to_pencil_case	پنسل باکس میں شامل کریں
+@id	ui.remove_from_pencil_case	پنسل باکس سے ہٹائیں
+@id	ui.pencil_case_item	{item} (پنسل باکس)
+@id	ui.pencil_case_added	پنسل باکس میں شامل کر دیا گیا۔
+@id	ui.pencil_case_has_it	یہ پہلے سے پنسل باکس میں ہے۔
+@id	ui.pencil_case_full	پنسل باکس بھرا ہوا ہے۔ پہلے کچھ ہٹائیں۔
+@id	ui.open_pencil_case	پنسل باکس کھولیں
+@id	ui.fold_pencil_case	پنسل باکس سمیٹیں
+@id	ui.move_pencil_case	پنسل باکس منتقل کریں
+@id	ui.hide_pencil_case	پنسل باکس چھپائیں
+@id	ui.pencil_case_empty	کسی قلم یا کمانڈ پر دائیں کلک کریں اور پنسل باکس میں شامل کریں منتخب کریں۔
+@id	ui.pencil_case_options	پنسل باکس کے اختیارات
+@id	ui.pencil_case_fold_after_use	ٹول منتخب کرنے کے بعد سمیٹیں
+@id	ui.customize_pencil_case	پنسل باکس حسب ضرورت بنائیں...
+@id	ui.customize_pencil_case_title	پنسل باکس حسب ضرورت بنائیں
+@id	ui.customize_pencil_case_about	وہ کمانڈز منتخب کریں جو پنسل باکس میں رکھنی ہیں۔ قلم اور ربڑ ڈرا ٹیب پر اپنے مینو سے شامل ہوتے ہیں۔
+@id	ribbon_custom.lasso	لاسو انتخاب
+@id	ribbon_custom.panning_hand	پیننگ ہینڈ
+@id	ribbon_custom.undo_stroke	اسٹروک کالعدم کریں
+@id	ribbon_custom.redo_stroke	اسٹروک دوبارہ کریں

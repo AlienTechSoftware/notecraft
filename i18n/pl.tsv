@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Eksportuj
 @id	ui.file_share_and_export	Udostępnij i eksportuj
 @id	ui.file_about	O programie
+@id	ui.pencil_case	Piórnik
+@id	ui.pencil_case_tip	Wyjmij własny piórnik z piórami, gumkami i poleceniami. Unosi się nad stroną i pozostaje widoczny w widoku pełnej strony.
+@id	ui.add_to_pencil_case	Dodaj do piórnika
+@id	ui.remove_from_pencil_case	Usuń z piórnika
+@id	ui.pencil_case_item	{item} (piórnik)
+@id	ui.pencil_case_added	Dodano do piórnika.
+@id	ui.pencil_case_has_it	To już jest w piórniku.
+@id	ui.pencil_case_full	Piórnik jest pełny. Najpierw coś usuń.
+@id	ui.open_pencil_case	Otwórz piórnik
+@id	ui.fold_pencil_case	Zwiń piórnik
+@id	ui.move_pencil_case	Przenieś piórnik
+@id	ui.hide_pencil_case	Schowaj piórnik
+@id	ui.pencil_case_empty	Kliknij prawym przyciskiem pióro lub polecenie i wybierz Dodaj do piórnika.
+@id	ui.pencil_case_options	Opcje piórnika
+@id	ui.pencil_case_fold_after_use	Zwiń po wybraniu narzędzia
+@id	ui.customize_pencil_case	Dostosuj piórnik...
+@id	ui.customize_pencil_case_title	Dostosuj piórnik
+@id	ui.customize_pencil_case_about	Zaznacz polecenia, które mają być w piórniku. Pióra i gumki dodaje się z ich własnych menu na karcie Rysowanie.
+@id	ribbon_custom.lasso	Zaznaczanie lassem
+@id	ribbon_custom.panning_hand	Rączka do przesuwania
+@id	ribbon_custom.undo_stroke	Cofnij pociągnięcie
+@id	ribbon_custom.redo_stroke	Ponów pociągnięcie

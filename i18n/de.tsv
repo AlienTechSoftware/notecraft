@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Exportieren
 @id	ui.file_share_and_export	Freigeben und Exportieren
 @id	ui.file_about	Info
+@id	ui.pencil_case	Federmäppchen
+@id	ui.pencil_case_tip	Legen Sie Ihr eigenes Federmäppchen mit Stiften, Radierern und Befehlen bereit. Es schwebt über der Seite und bleibt in der Ganzseitenansicht sichtbar.
+@id	ui.add_to_pencil_case	Zum Federmäppchen hinzufügen
+@id	ui.remove_from_pencil_case	Aus dem Federmäppchen entfernen
+@id	ui.pencil_case_item	{item} (Federmäppchen)
+@id	ui.pencil_case_added	Zum Federmäppchen hinzugefügt.
+@id	ui.pencil_case_has_it	Das ist bereits im Federmäppchen.
+@id	ui.pencil_case_full	Das Federmäppchen ist voll. Entfernen Sie zuerst etwas.
+@id	ui.open_pencil_case	Federmäppchen öffnen
+@id	ui.fold_pencil_case	Federmäppchen einklappen
+@id	ui.move_pencil_case	Federmäppchen verschieben
+@id	ui.hide_pencil_case	Federmäppchen wegräumen
+@id	ui.pencil_case_empty	Klicken Sie mit der rechten Maustaste auf einen Stift oder Befehl und wählen Sie Zum Federmäppchen hinzufügen.
+@id	ui.pencil_case_options	Federmäppchen-Optionen
+@id	ui.pencil_case_fold_after_use	Nach Auswahl eines Werkzeugs einklappen
+@id	ui.customize_pencil_case	Federmäppchen anpassen...
+@id	ui.customize_pencil_case_title	Federmäppchen anpassen
+@id	ui.customize_pencil_case_about	Markieren Sie die Befehle, die im Federmäppchen bleiben sollen. Stifte und Radierer kommen über ihre eigenen Menüs auf der Registerkarte Zeichnen hinein.
+@id	ribbon_custom.lasso	Lasso-Auswahl
+@id	ribbon_custom.panning_hand	Hand zum Verschieben
+@id	ribbon_custom.undo_stroke	Strich rückgängig
+@id	ribbon_custom.redo_stroke	Strich wiederherstellen

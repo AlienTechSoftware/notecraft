@@ -2435,3 +2435,25 @@
 @id	ui.file_export	ייצוא
 @id	ui.file_share_and_export	שיתוף וייצוא
 @id	ui.file_about	אודות
+@id	ui.pencil_case	קלמר
+@id	ui.pencil_case_tip	הוציאו קלמר משלכם עם עטים, מחקים ופקודות. הוא צף מעל הדף ונשאר גלוי בתצוגת דף מלא.
+@id	ui.add_to_pencil_case	הוספה לקלמר
+@id	ui.remove_from_pencil_case	הסרה מהקלמר
+@id	ui.pencil_case_item	{item} (קלמר)
+@id	ui.pencil_case_added	נוסף לקלמר.
+@id	ui.pencil_case_has_it	זה כבר בקלמר.
+@id	ui.pencil_case_full	הקלמר מלא. הוציאו משהו קודם.
+@id	ui.open_pencil_case	פתיחת הקלמר
+@id	ui.fold_pencil_case	קיפול הקלמר
+@id	ui.move_pencil_case	הזזת הקלמר
+@id	ui.hide_pencil_case	הסתרת הקלמר
+@id	ui.pencil_case_empty	לחצו לחיצה ימנית על עט או פקודה ובחרו הוספה לקלמר.
+@id	ui.pencil_case_options	אפשרויות הקלמר
+@id	ui.pencil_case_fold_after_use	קיפול לאחר בחירת כלי
+@id	ui.customize_pencil_case	התאמה אישית של הקלמר...
+@id	ui.customize_pencil_case_title	התאמה אישית של הקלמר
+@id	ui.customize_pencil_case_about	סמנו את הפקודות שיישמרו בקלמר. עטים ומחקים מתווספים מהתפריטים שלהם בכרטיסייה ציור.
+@id	ribbon_custom.lasso	בחירת לאסו
+@id	ribbon_custom.panning_hand	יד הזזה
+@id	ribbon_custom.undo_stroke	ביטול משיכה
+@id	ribbon_custom.redo_stroke	ביצוע חוזר של משיכה

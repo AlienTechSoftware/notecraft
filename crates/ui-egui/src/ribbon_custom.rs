@@ -47,10 +47,18 @@ pub enum Command {
     ImmersiveReader,
     PageTemplates,
     SendPage,
+    /// The Draw tab's tools (for the pencil case, and a group of the person's own).
+    Lasso,
+    PanningHand,
+    UndoStroke,
+    RedoStroke,
+    Ruler,
+    InkToText,
+    InkToMath,
 }
 
 impl Command {
-    pub const ALL: [Command; 27] = [
+    pub const ALL: [Command; 34] = [
         Command::Paste,
         Command::PasteTextOnly,
         Command::ClearFormatting,
@@ -78,6 +86,13 @@ impl Command {
         Command::ImmersiveReader,
         Command::PageTemplates,
         Command::SendPage,
+        Command::Lasso,
+        Command::PanningHand,
+        Command::UndoStroke,
+        Command::RedoStroke,
+        Command::Ruler,
+        Command::InkToText,
+        Command::InkToMath,
     ];
 
     /// The name the setting keeps it by.
@@ -110,6 +125,13 @@ impl Command {
             Command::ImmersiveReader => "immersive_reader",
             Command::PageTemplates => "page_templates",
             Command::SendPage => "send_page",
+            Command::Lasso => "lasso",
+            Command::PanningHand => "panning_hand",
+            Command::UndoStroke => "undo_stroke",
+            Command::RedoStroke => "redo_stroke",
+            Command::Ruler => "ruler",
+            Command::InkToText => "ink_to_text",
+            Command::InkToMath => "ink_to_math",
         }
     }
 
@@ -147,6 +169,13 @@ impl Command {
             Command::ImmersiveReader => crate::tl_id!("ribbon_custom.immersive_reader"),
             Command::PageTemplates => crate::tl_id!("ribbon_custom.page_templates"),
             Command::SendPage => crate::tl_id!("ribbon_custom.send_page"),
+            Command::Lasso => crate::tl_id!("ribbon_custom.lasso"),
+            Command::PanningHand => crate::tl_id!("ribbon_custom.panning_hand"),
+            Command::UndoStroke => crate::tl_id!("ribbon_custom.undo_stroke"),
+            Command::RedoStroke => crate::tl_id!("ribbon_custom.redo_stroke"),
+            Command::Ruler => crate::tl_id!("ui.ruler_2"),
+            Command::InkToText => crate::tl_id!("ui.ink_to_text"),
+            Command::InkToMath => crate::tl_id!("ui.ink_to_math"),
         }
     }
 
@@ -178,6 +207,13 @@ impl Command {
             Command::ImmersiveReader => Icon::Bars,
             Command::PageTemplates => Icon::PageStack,
             Command::SendPage => Icon::Link,
+            Command::Lasso => Icon::Lasso,
+            Command::PanningHand => Icon::Hand,
+            Command::UndoStroke => Icon::Undo,
+            Command::RedoStroke => Icon::Redo,
+            Command::Ruler => Icon::Ruler,
+            Command::InkToText => Icon::InkToText,
+            Command::InkToMath => Icon::Equation,
         }
     }
 
@@ -211,6 +247,13 @@ impl Command {
             Command::ImmersiveReader => Act::ImmersiveReader,
             Command::PageTemplates => Act::PageTemplates,
             Command::SendPage => Act::SendPage,
+            Command::Lasso => Act::InkPointer(crate::ribbon::Pointer::Lasso),
+            Command::PanningHand => Act::InkPointer(crate::ribbon::Pointer::Pan),
+            Command::UndoStroke => Act::InkUndo,
+            Command::RedoStroke => Act::InkRedo,
+            Command::Ruler => Act::ToggleRuler,
+            Command::InkToText => Act::InkToText,
+            Command::InkToMath => Act::InkToMath,
         }
     }
 }

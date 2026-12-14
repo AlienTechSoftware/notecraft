@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Експорт
 @id	ui.file_share_and_export	Поділитися та експорт
 @id	ui.file_about	Про програму
+@id	ui.pencil_case	Пенал
+@id	ui.pencil_case_tip	Дістаньте свій пенал із ручками, гумками та командами. Він плаває над сторінкою і лишається видимим у режимі перегляду на всю сторінку.
+@id	ui.add_to_pencil_case	Додати до пенала
+@id	ui.remove_from_pencil_case	Вилучити з пенала
+@id	ui.pencil_case_item	{item} (пенал)
+@id	ui.pencil_case_added	Додано до пенала.
+@id	ui.pencil_case_has_it	Це вже є в пеналі.
+@id	ui.pencil_case_full	Пенал заповнено. Спершу вилучіть щось.
+@id	ui.open_pencil_case	Відкрити пенал
+@id	ui.fold_pencil_case	Згорнути пенал
+@id	ui.move_pencil_case	Перемістити пенал
+@id	ui.hide_pencil_case	Сховати пенал
+@id	ui.pencil_case_empty	Клацніть правою кнопкою ручку або команду й виберіть «Додати до пенала».
+@id	ui.pencil_case_options	Параметри пенала
+@id	ui.pencil_case_fold_after_use	Згортати після вибору інструмента
+@id	ui.customize_pencil_case	Налаштувати пенал...
+@id	ui.customize_pencil_case_title	Налаштування пенала
+@id	ui.customize_pencil_case_about	Позначте команди, які треба тримати в пеналі. Ручки й гумки додаються з їхніх власних меню на вкладці «Малювання».
+@id	ribbon_custom.lasso	Виділення ласо
+@id	ribbon_custom.panning_hand	Рука для переміщення
+@id	ribbon_custom.undo_stroke	Скасувати штрих
+@id	ribbon_custom.redo_stroke	Повторити штрих

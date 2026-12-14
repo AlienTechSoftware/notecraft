@@ -184,9 +184,12 @@ pub fn show(
     // A touch release supplies a click position even when PointerGone ended its hover.
     let pointer = ui.input(|i| i.pointer.interact_pos());
     let opened_now = ui.input(|i| i.pointer.secondary_clicked());
+    // A click on something in front of the page, such as the pencil case, is that thing's, as the
+    // ink layer judges it: the page answers only where nothing is laid over it.
+    let in_front = |p: egui::Pos2| ui.ctx().layer_id_at(p).is_some_and(|l| l.order >= egui::Order::Foreground);
     if !ink
         && opened_now
-        && let Some(at) = pointer.filter(|p| body.contains(*p))
+        && let Some(at) = pointer.filter(|p| body.contains(*p) && !in_front(*p))
     {
         log::debug!("context menu: right-clicked at {:?}", at);
         let touch = touch_released(ui);

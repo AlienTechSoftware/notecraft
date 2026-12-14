@@ -105,6 +105,8 @@ mod microphone_privacy;
 #[cfg(target_os = "macos")]
 #[path = "app/voice.mac.rs"]
 mod microphone_privacy;
+#[path = "app/pencil_case.rs"]
+mod pencil_case;
 #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 #[path = "app/picture_source.rs"]
 mod picture_source;
@@ -2578,6 +2580,10 @@ pub struct NoteCraftApp {
     /// are remembered between runs.
     rack: Vec<notecraft_ink::rack::Nib>,
     nib: usize,
+    /// Draw > Pencil Case: the person's own case of tools over the page, kept in the settings.
+    pencil: crate::pencil_case::Case,
+    /// Customize Pencil Case is open.
+    pencil_customizing: bool,
     /// How readily the pen answers pressure, 0 to 100. 50 leaves the readings as the pen
     /// gave them; above that a light hand lays down more ink.
     sensitivity: u8,
@@ -2761,6 +2767,7 @@ impl NoteCraftApp {
         // The pen rack as the owner last arranged it, and which tool was in hand.
         let rack = notecraft_ink::rack::parse(&session.settings.get(RACK_KEY).unwrap_or_default());
         let nib = session.settings.get(NIB_KEY).and_then(|v| v.trim().parse::<usize>().ok()).unwrap_or(0).min(rack.len() - 1);
+        let pencil = crate::pencil_case::Case::load(|k| session.settings.get(k));
         let sensitivity = session.settings.get(SENSITIVITY_KEY).and_then(|v| v.trim().parse::<u8>().ok()).unwrap_or(DEFAULT_SENSITIVITY).min(100);
         let draw_with_touch = match session.settings.get(notecraft_engine::DRAW_WITH_TOUCH_KEY).as_deref().map(str::trim) {
             Some("true") => Some(true),
@@ -2933,6 +2940,8 @@ impl NoteCraftApp {
             pointer: ribbon::Pointer::Write,
             rack,
             nib,
+            pencil,
+            pencil_customizing: false,
             sensitivity,
             draw_with_touch,
             touch: crate::touch::Router::default(),
@@ -9299,6 +9308,7 @@ impl NoteCraftApp {
             in_table: self.caret_in_table(),
             space_tool: self.space_tool,
             ruler: self.ruler,
+            pencil_case: self.pencil.shown,
             auto_shapes: self.auto_shapes,
             replaying: self.replaying,
             tabs_layout: self.tabs_layout,
@@ -9412,6 +9422,9 @@ impl NoteCraftApp {
             }
         }
         crate::keytips::paint(ui.ctx(), &tokens);
+        // The pencil case floats over the page, ribbon or no ribbon; its tools ask for what the
+        // ribbon's do.
+        acts.extend(self.pencil_case_float(ui.ctx()));
         let picked = self.editor.as_ref().and_then(|e| crate::containers::selected(ui.ctx(), &e.dir));
         for a in acts {
             if let Some(i) = picked
@@ -10171,6 +10184,8 @@ impl NoteCraftApp {
             ribbon::Act::InkPointer(p) => self.pointer = p,
             ribbon::Act::InkPen(i) => {
                 self.nib = i.min(self.rack.len().saturating_sub(1));
+                // A pen from the rack puts the pencil case's pen down.
+                self.pencil.in_hand = None;
                 self.remember_rack();
                 // With ink picked up, the pen chosen restyles it, as in OneNote (issue #664): the
                 // ink stays picked up and the pointer stays as it was, to go on editing it.
@@ -10181,6 +10196,7 @@ impl NoteCraftApp {
                 }
             }
             ribbon::Act::InkRack(edit) => self.edit_rack(edit),
+            ribbon::Act::PencilCase(edit) => self.pencil_case_edit(edit),
             ribbon::Act::Table(what) => self.edit_table(what),
             ribbon::Act::DeleteTable => self.delete_table(),
             ribbon::Act::Sticker(id) => self.insert_sticker(id),
@@ -11047,8 +11063,7 @@ impl NoteCraftApp {
 
     /// The pen as the page's ink layer wants it: what it is, and what the pointer is for.
     fn pen(&self) -> crate::inkpad::Pen {
-        let nib =
-            self.rack.get(self.nib).or_else(|| self.rack.first()).copied().unwrap_or_else(|| notecraft_ink::rack::new_nib(notecraft_ink::Tool::Pen));
+        let nib = self.nib_in_hand();
         crate::inkpad::Pen {
             pointer: self.pointer,
             tool: nib.tool,
@@ -11167,7 +11182,7 @@ impl NoteCraftApp {
             return;
         }
         self.take_ink_save(true);
-        let Some(nib) = self.rack.get(self.nib).copied() else { return };
+        let nib = self.nib_in_hand();
         let Some(pad) = self.pad.as_mut().filter(|pad| pad.holding() > 0) else { return };
         if !pad.restyle_held(nib.tool, nib.colour, nib.width()) {
             return;
@@ -20577,6 +20592,8 @@ impl NoteCraftApp {
             },
             "windowFrame": if self.frameless { "own" } else { "system" },
             "quickAccess": {"shown": self.qat.show, "below": self.qat.below, "hidden": self.qat.hidden},
+            // Draw > Pencil Case: what is in it, where it stands, and whether its pen is in hand.
+            "pencilCase": self.pencil_case_state(ctx),
             // Folded to its tab names (Ctrl+F1), and whether a clicked tab shows it over the page.
             "window": {"secondary": self.secondary_window, "conflict": self.page_conflict},
             "ribbon": {"collapsed": self.ribbon_collapsed, "shown": !self.ribbon_folded() || self.ribbon_peek, "tab": self.ribbon_tab},
@@ -21102,6 +21119,7 @@ impl NoteCraftApp {
         self.hierarchy_keys(ctx);
         self.restore_last_page();
         self.customize_ribbon_window(ctx);
+        self.customize_pencil_case_window(ctx);
         self.section_locks_tick(ctx);
         self.attach_dropped(ctx);
         if matches!(self.backstage, Some("Export" | "Share"))

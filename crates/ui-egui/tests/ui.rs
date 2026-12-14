@@ -6451,6 +6451,292 @@ fn the_rack_can_be_arranged_and_is_remembered() {
     assert_eq!(reopened, after, "the rack came back as it was left");
 }
 
+/// What `ui.inspect` says about the pencil case.
+fn pencil_case(h: &mut Harness<'_, NoteCraftApp>) -> Value {
+    ask(h, "ui.inspect", json!({})).expect("inspect")["pencilCase"].clone()
+}
+
+/// Presses at `from`, moves to `to` in steps and lets go, as a mouse or a pen drags.
+fn drag(h: &mut Harness<'_, NoteCraftApp>, from: egui::Pos2, to: egui::Pos2) {
+    ask(h, "ui.press", json!({"x": from.x, "y": from.y})).expect("down");
+    pump(h);
+    for step in 1..=6 {
+        let at = from + (to - from) * (step as f32 / 6.0);
+        ask(h, "ui.move", json!({"x": at.x, "y": at.y})).expect("move");
+        pump(h);
+    }
+    ask(h, "ui.release", json!({"x": to.x, "y": to.y})).expect("up");
+    settle(h);
+}
+
+/// Where a control is. A control the pointer rests on also has its name in its tooltip, so the
+/// first node by that name, the control itself, is taken.
+fn control(h: &Harness<'_, NoteCraftApp>, name: &str) -> egui::Rect {
+    h.get_all_by_label(name).next().expect(name).rect()
+}
+
+/// Clicks the tick box of that name, not the words beside it or a button of the same name.
+fn tick(h: &Harness<'_, NoteCraftApp>, name: &str) {
+    h.get_by_role_and_label(egui::accesskit::Role::CheckBox, name).click();
+}
+
+/// Right-clicks a ribbon control and chooses Add to Pencil Case from its menu.
+fn add_to_pencil_case(h: &mut Harness<'_, NoteCraftApp>, control: &str) {
+    h.get_by_label(control).click_secondary();
+    h.run_steps(2);
+    h.get_by_label("Add to Pencil Case").click();
+    settle(h);
+}
+
+/// The pencil case: a pen, an eraser and a command from the Draw tab go into a case of the
+/// person's own, each does what it does on the ribbon, and the case comes back as it was left
+/// the next time the window opens.
+#[test]
+fn pens_erasers_and_commands_go_in_the_pencil_case_and_are_remembered() {
+    let t = TempDir::new("ui-pencil-case");
+    let mut sess = session(&t);
+    let s = create_sample(&mut sess, Some(LOGO_PNG)).expect("sample");
+    let mut app = NoteCraftApp::new(sess);
+    app.set_redact_paths(true);
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    assert_eq!(pencil_case(&mut h)["shown"], json!(false), "it stays put away until asked for");
+    h.get_by_label("Pencil Case").click();
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["shown"], json!(true), "Draw > Pencil Case puts it out");
+
+    add_to_pencil_case(&mut h, "Pen red");
+    add_to_pencil_case(&mut h, "Eraser");
+    add_to_pencil_case(&mut h, "Lasso Select");
+    let items = pencil_case(&mut h)["items"].as_str().unwrap_or_default().to_string();
+    assert_eq!(items, "pen=pen:#d02121:30|eraser=stroke|command=lasso", "in the order they went in");
+    add_to_pencil_case(&mut h, "Pen red");
+    assert_eq!(pencil_case(&mut h)["items"].as_str(), Some(items.as_str()), "the same tool twice is one tool");
+
+    // Each does in the case what it does on the ribbon.
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    h.get_by_label("Type").click();
+    settle(&mut h);
+    h.get_by_label("Pen red (Pencil Case)").click();
+    settle(&mut h);
+    let now = ink(&mut h);
+    assert_eq!((now["pointer"].as_str(), now["colour"].as_str()), (Some("draw"), Some("#d02121")), "the case's pen is in hand: {now}");
+    h.get_by_label("Stroke Eraser (Pencil Case)").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["pointer"].as_str(), Some("erase"));
+    h.get_by_label("Lasso Select (Pencil Case)").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["pointer"].as_str(), Some("lasso"));
+
+    let again = NoteCraftApp::new(session(&t));
+    let mut h2 = Harness::builder()
+        .with_size(egui::vec2(1200.0, 760.0))
+        .with_accessibility_check(false)
+        .build_ui_state(|ui, a: &mut NoteCraftApp| a.show(ui), again);
+    h2.run();
+    let reopened = pencil_case(&mut h2);
+    assert_eq!(reopened["items"].as_str(), Some(items.as_str()), "the case came back with what was in it: {reopened}");
+    assert_eq!(reopened["shown"], json!(true), "and out, as it was left");
+}
+
+/// A pen in the pencil case is a copy: changing its colour leaves the rack alone, and a pen
+/// picked up from the rack puts the case's pen down.
+#[test]
+fn a_pen_in_the_pencil_case_is_its_own_copy() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-copy");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pencil Case").click();
+    settle(&mut h);
+    add_to_pencil_case(&mut h, "Pen red");
+    let rack = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["rack"].clone();
+
+    // A tap picks it up; a second tap on the pen in hand opens its colours and thicknesses.
+    h.get_by_label("Pen red (Pencil Case)").click();
+    settle(&mut h);
+    h.get_by_label("Pen red (Pencil Case)").click();
+    settle(&mut h);
+    h.get_by_label("violet #8b63d6").click();
+    settle(&mut h);
+    let now = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(now["pencilCase"]["items"].as_str(), Some("pen=pen:#8b63d6:30"), "the case's pen changed: {}", now["pencilCase"]);
+    assert_eq!(now["ink"]["colour"].as_str(), Some("#8b63d6"), "and writes in its new colour");
+    assert_eq!(now["ink"]["rack"], rack, "the rack's red pen is as it was");
+    review(&mut h, "pencil_case_pen_colours");
+
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+    h.get_by_label("Pen black").click();
+    settle(&mut h);
+    let now = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(now["ink"]["colour"].as_str(), Some("#202020"), "the rack's pen is in hand again");
+    assert_eq!(now["pencilCase"]["inHand"], Value::Null, "and the case's is put down");
+}
+
+/// The pencil case floats over the page: it is dragged by its grip without drawing on the
+/// page, it stands up along the left or right edge and lies down along the top or bottom, it
+/// folds to one small button showing the tool in hand, and it stays out in Full Page View, where
+/// the ribbon folds away again after a tab is used.
+#[test]
+fn the_pencil_case_floats_folds_and_stays_out_in_full_page_view() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-float");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pencil Case").click();
+    settle(&mut h);
+    add_to_pencil_case(&mut h, "Pen red");
+    h.get_by_label("Pen red (Pencil Case)").click();
+    settle(&mut h);
+    let screen = h.ctx.content_rect();
+
+    // Dragged by its grip to the middle: it moves with the pointer, and no ink is laid down.
+    let at = |c: &Value| egui::pos2(c["at"][0].as_f64().unwrap_or(-1.0) as f32, c["at"][1].as_f64().unwrap_or(-1.0) as f32);
+    let size = |c: &Value| egui::vec2(c["size"][0].as_f64().unwrap_or(0.0) as f32, c["size"][1].as_f64().unwrap_or(0.0) as f32);
+    let grip = control(&h, "Move Pencil Case").center();
+    let before = pencil_case(&mut h);
+    let middle = screen.center();
+    drag(&mut h, grip, middle);
+    let moved = pencil_case(&mut h);
+    let shift = at(&moved) - at(&before);
+    assert!((shift - (middle - grip)).length() < 2.0, "the case followed the pointer: {before} -> {moved}");
+    let strokes = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["strokes"].clone();
+    assert_eq!(strokes, json!(0), "dragging the case drew nothing on the page");
+    let vertical = moved["vertical"].clone();
+
+    // To the left edge: it stands up there, against the edge.
+    let grip = control(&h, "Move Pencil Case").center();
+    drag(&mut h, grip, egui::pos2(screen.min.x + 6.0, middle.y));
+    let left = pencil_case(&mut h);
+    assert_eq!(left["vertical"], json!(true), "the left edge stands it up: {left}");
+    assert!((at(&left).x - screen.min.x).abs() < 1.0, "against the edge: {left}");
+    assert!(size(&left).y > size(&left).x, "taller than it is wide: {left}");
+    review(&mut h, "pencil_case_upright_left");
+
+    // To the bottom edge: it lies down along it, and stays inside the window.
+    let grip = control(&h, "Move Pencil Case").center();
+    drag(&mut h, grip, egui::pos2(middle.x, screen.max.y - 4.0));
+    let bottom = pencil_case(&mut h);
+    assert_eq!(bottom["vertical"], json!(false), "the bottom edge lays it down: {bottom}");
+    assert!((at(&bottom).y + size(&bottom).y - screen.max.y).abs() < 1.0, "against the bottom edge: {bottom}");
+    assert!(size(&bottom).x > size(&bottom).y, "wider than it is tall: {bottom}");
+    review(&mut h, "pencil_case_lying_bottom");
+
+    // Let go in the middle again, it keeps the way it lay last.
+    let grip = control(&h, "Move Pencil Case").center();
+    drag(&mut h, grip, middle);
+    assert_eq!(pencil_case(&mut h)["vertical"], json!(false), "away from the edges it keeps its last way: {vertical}");
+    assert_eq!(ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["strokes"], json!(0));
+
+    // Folded, it is one small button showing the tool in hand, and it can still be moved.
+    h.get_by_label("Fold Pencil Case").click();
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["open"], json!(false));
+    assert!(h.query_by_label("Pen red (Pencil Case)").is_none(), "folded, its tools are put away");
+    let button = control(&h, "Open Pencil Case");
+    assert!(button.width() <= 56.0 && button.height() <= 56.0, "folded, it is small: {button:?}");
+    review(&mut h, "pencil_case_folded");
+    let from = pencil_case(&mut h);
+    drag(&mut h, button.center(), button.center() + egui::vec2(-120.0, -80.0));
+    assert!((at(&pencil_case(&mut h)) - at(&from) - egui::vec2(-120.0, -80.0)).length() < 2.0, "the folded case is dragged too");
+    h.get_all_by_label("Open Pencil Case").next().expect("the folded case").click();
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["open"], json!(true));
+
+    // Full Page View folds the ribbon away; the pencil case stays out and works.
+    h.get_by_label("Type").click();
+    settle(&mut h);
+    h.key_press(egui::Key::F11);
+    settle(&mut h);
+    let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(state["ribbon"]["shown"], json!(false), "Full Page View folds the ribbon: {}", state["ribbon"]);
+    h.get_by_label("Pen red (Pencil Case)").click();
+    settle(&mut h);
+    assert_eq!(ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["pointer"].as_str(), Some("draw"));
+    // A tab opened over the page folds away once one of its tools is used; the case stays.
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Pen black").click();
+    settle(&mut h);
+    let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(state["ribbon"]["shown"], json!(false), "the tab folded away after use");
+    assert_eq!(state["pencilCase"]["shown"], json!(true), "the pencil case is still out");
+    assert!(h.query_by_label("Pen red (Pencil Case)").is_some(), "and its tools are there");
+    review(&mut h, "pencil_case_full_page_view");
+}
+
+/// The case is arranged in place: dragged into another order, a tool taken out from its own
+/// menu, commands chosen in Customize Pencil Case, and, when asked, it folds itself away after
+/// a tool is chosen.
+#[test]
+fn the_pencil_case_can_be_arranged_customized_and_fold_after_use() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-arrange");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pencil Case").click();
+    settle(&mut h);
+    add_to_pencil_case(&mut h, "Pen red");
+    add_to_pencil_case(&mut h, "Pen blue");
+    add_to_pencil_case(&mut h, "Ruler");
+    assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#d02121:30|pen=pen:#1855c4:30|command=ruler"));
+
+    // The red pen dragged past the blue one.
+    let red = h.get_by_label("Pen red (Pencil Case)").rect().center();
+    let blue = h.get_by_label("Pen blue (Pencil Case)").rect();
+    drag(&mut h, red, blue.center() + (blue.center() - red) * 0.3);
+    assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#1855c4:30|pen=pen:#d02121:30|command=ruler"), "the pens swapped places");
+    assert_eq!(ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["strokes"], json!(0), "rearranging drew nothing");
+
+    // Taken out from its own menu.
+    h.get_by_label("Pen blue (Pencil Case)").click_secondary();
+    h.run_steps(2);
+    h.get_by_label("Remove from Pencil Case").click();
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#d02121:30|command=ruler"));
+
+    // Customize Pencil Case lists every command a case can hold; a tick puts one in, and
+    // taking the tick off takes it out again.
+    h.get_by_label("Pencil Case options").click();
+    h.run_steps(2);
+    h.get_by_label("Customize Pencil Case...").click();
+    settle(&mut h);
+    tick(&h, "Spelling");
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#d02121:30|command=ruler|command=spelling"));
+    review(&mut h, "pencil_case_customize");
+    tick(&h, "Ruler");
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#d02121:30|command=spelling"));
+    h.get_by_label("Close").click();
+    settle(&mut h);
+
+    // Folding after use is the person's choice, kept with the case.
+    h.get_by_label("Pencil Case options").click();
+    h.run_steps(2);
+    h.get_by_label("Fold after choosing a tool").click();
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["autoFold"], json!(true));
+    h.get_by_label("Pen red (Pencil Case)").click();
+    settle(&mut h);
+    let case = pencil_case(&mut h);
+    assert_eq!(case["open"], json!(false), "choosing a tool folded it: {case}");
+    assert_eq!(ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"]["colour"].as_str(), Some("#d02121"), "with the tool in hand");
+}
+
 /// Ink can be picked up, moved and thrown away, and a lasso takes what is wholly inside
 /// it. The strokes are their own objects on the page: nothing about the words moves them.
 #[test]

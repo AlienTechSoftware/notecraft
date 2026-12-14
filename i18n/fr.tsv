@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Exporter
 @id	ui.file_share_and_export	Partager et exporter
 @id	ui.file_about	À propos
+@id	ui.pencil_case	Trousse
+@id	ui.pencil_case_tip	Sortez votre propre trousse de stylos, gommes et commandes. Elle flotte au-dessus de la page et reste visible en Vue Page entière.
+@id	ui.add_to_pencil_case	Ajouter à la trousse
+@id	ui.remove_from_pencil_case	Retirer de la trousse
+@id	ui.pencil_case_item	{item} (trousse)
+@id	ui.pencil_case_added	Ajouté à la trousse.
+@id	ui.pencil_case_has_it	Cet élément est déjà dans la trousse.
+@id	ui.pencil_case_full	La trousse est pleine. Retirez d'abord un élément.
+@id	ui.open_pencil_case	Ouvrir la trousse
+@id	ui.fold_pencil_case	Replier la trousse
+@id	ui.move_pencil_case	Déplacer la trousse
+@id	ui.hide_pencil_case	Ranger la trousse
+@id	ui.pencil_case_empty	Cliquez avec le bouton droit sur un stylo ou une commande et choisissez Ajouter à la trousse.
+@id	ui.pencil_case_options	Options de la trousse
+@id	ui.pencil_case_fold_after_use	Replier après le choix d'un outil
+@id	ui.customize_pencil_case	Personnaliser la trousse...
+@id	ui.customize_pencil_case_title	Personnaliser la trousse
+@id	ui.customize_pencil_case_about	Cochez les commandes à garder dans la trousse. Les stylos et les gommes s'y ajoutent depuis leurs propres menus de l'onglet Dessin.
+@id	ribbon_custom.lasso	Sélection lasso
+@id	ribbon_custom.panning_hand	Main de déplacement
+@id	ribbon_custom.undo_stroke	Annuler le trait
+@id	ribbon_custom.redo_stroke	Rétablir le trait

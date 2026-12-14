@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Exportar
 @id	ui.file_share_and_export	Compartilhar e exportar
 @id	ui.file_about	Sobre
+@id	ui.pencil_case	Estojo
+@id	ui.pencil_case_tip	Abra seu próprio estojo de canetas, borrachas e comandos. Ele flutua sobre a página e continua visível na Exibição de página inteira.
+@id	ui.add_to_pencil_case	Adicionar ao estojo
+@id	ui.remove_from_pencil_case	Remover do estojo
+@id	ui.pencil_case_item	{item} (estojo)
+@id	ui.pencil_case_added	Adicionado ao estojo.
+@id	ui.pencil_case_has_it	Isso já está no estojo.
+@id	ui.pencil_case_full	O estojo está cheio. Remova algo primeiro.
+@id	ui.open_pencil_case	Abrir estojo
+@id	ui.fold_pencil_case	Recolher estojo
+@id	ui.move_pencil_case	Mover estojo
+@id	ui.hide_pencil_case	Guardar estojo
+@id	ui.pencil_case_empty	Clique com o botão direito em uma caneta ou comando e escolha Adicionar ao estojo.
+@id	ui.pencil_case_options	Opções do estojo
+@id	ui.pencil_case_fold_after_use	Recolher após escolher uma ferramenta
+@id	ui.customize_pencil_case	Personalizar estojo...
+@id	ui.customize_pencil_case_title	Personalizar estojo
+@id	ui.customize_pencil_case_about	Marque os comandos que devem ficar no estojo. Canetas e borrachas entram pelos próprios menus na guia Desenhar.
+@id	ribbon_custom.lasso	Seleção com laço
+@id	ribbon_custom.panning_hand	Mão de movimento
+@id	ribbon_custom.undo_stroke	Desfazer traço
+@id	ribbon_custom.redo_stroke	Refazer traço
