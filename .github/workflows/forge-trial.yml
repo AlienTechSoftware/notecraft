@@ -1,0 +1,116 @@
+name: Forge trial
+
+on:
+  pull_request:
+    paths:
+      - .github/scripts/install-forge.sh
+      - .github/workflows/forge-trial.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forge-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_BUILD_JOBS: "2"
+  CARGO_PROFILE_DEV_DEBUG: "1"
+  CARGO_PROFILE_TEST_DEBUG: "1"
+  RUST_BACKTRACE: "1"
+  # Forge still requires this opt-in on Windows hosts.
+  FORGE_EXPERIMENTAL_WINDOWS: "1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: Forge clippy (${{ matrix.scope }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: workspace, linux
+            runner: ubuntu-24.04
+            linux-deps: build
+          - scope: voice, linux
+            runner: ubuntu-24.04
+            linux-deps: voice
+          - scope: voice, windows
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: bash .github/scripts/linux-deps.sh ${{ matrix.linux-deps }}
+      - name: Install Rust
+        run: rustup install
+      - name: Install Forge
+        run: bash .github/scripts/install-forge.sh
+      - name: Fetch dependencies
+        run: cargo fetch --locked
+      - name: Lint the workspace
+        if: matrix.linux-deps == 'build'
+        run: forge clippy --workspace --all-targets --locked -- -D warnings
+      - name: Lint voice feature
+        if: matrix.linux-deps != 'build'
+        run: &voice_clippy forge clippy -p craft-voice-core -p craft-voice-runtime -p notecraft-ui-egui -p notecraft --all-targets --locked --features craft-voice-runtime/microphone,notecraft/voice -- -D warnings
+
+  build-test:
+    name: Forge build/test (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runner: ubuntu-24.04
+            build-jobs: "2"
+          - platform: windows
+            runner: windows-2025
+            build-jobs: "4"
+          - platform: macos
+            runner: macos-26
+            retry-runner: macos-15
+            build-jobs: "3"
+            timeout-minutes: 150
+    runs-on: ${{ github.run_attempt > 1 && matrix.retry-runner || matrix.runner }}
+    timeout-minutes: ${{ matrix.timeout-minutes || 90 }}
+    env:
+      CARGO_BUILD_JOBS: ${{ matrix.build-jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: bash .github/scripts/linux-deps.sh voice
+      - name: Install Rust
+        run: rustup install
+      - name: Install Forge
+        run: bash .github/scripts/install-forge.sh
+      - name: Fetch dependencies
+        run: cargo fetch --locked
+      # GitHub records the step times. Running cargo xtask here would make plain Cargo and
+      # Forge rebuild one another's dependencies in the shared target directory.
+      - name: Check default-feature workspace
+        if: runner.os != 'Linux'
+        run: forge check --workspace --locked --timings
+      - name: Build workspace and voice tests
+        run: forge test --workspace --locked --features notecraft/voice --no-run --timings
+      - name: Run workspace and voice tests, including doc tests
+        run: forge test --workspace --locked --features notecraft/voice
+      - name: Lint voice feature
+        if: runner.os == 'macOS'
+        run: *voice_clippy
+      - name: Upload Cargo compilation timings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: forge-timings-${{ matrix.platform }}-${{ github.run_attempt }}
+          path: target/cargo-timings/cargo-timing-*.html
+          if-no-files-found: ignore
+          retention-days: 14\n
