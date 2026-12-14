@@ -3956,6 +3956,63 @@ impl Across {
     }
 }
 
+/// Accept one run of paragraphs or sibling list items. A selection ending at
+/// byte zero of the following line does not include that line.
+pub(crate) fn sortable_lines(blocks: &[Block], selection: Across) -> Option<std::ops::Range<usize>> {
+    let ((start, _), (last, offset)) = selection.ends();
+    let end = last.checked_add(usize::from(offset != 0))?;
+    let lines = blocks.get(start..end)?;
+    if lines.len() < 2 {
+        return None;
+    }
+    let kind = |b: &Block| match b {
+        Block::Paragraph(..) => Some(None),
+        Block::Item { ordered, depth, .. } => Some(Some((*ordered, *depth))),
+        _ => None,
+    };
+    let first = kind(lines.first()?)?;
+    if lines.iter().any(|b| kind(b) != Some(first)) {
+        return None;
+    }
+    // Never detach an unselected child from its parent.
+    if let (Some((_, depth)), Some(Block::Item { depth: next, .. })) = (first, blocks.get(end))
+        && *next > depth
+    {
+        return None;
+    }
+    Some(start..end)
+}
+
+/// Sort by visible words, keeping equal keys stable and list numbers in their
+/// original slots. Return the destination of each old index for layout marks.
+pub(crate) fn sort_lines(lines: &mut [Block], descending: bool) -> Vec<usize> {
+    let mut keys: Vec<_> = lines
+        .iter()
+        .enumerate()
+        .map(|(i, b)| {
+            let words: String = spans_of(b).unwrap_or_default().iter().map(|s| s.text.as_str()).collect();
+            (i, SortKey::Words(words.trim().to_lowercase()))
+        })
+        .collect();
+    keys.sort_by(|a, b| a.1.compare(&b.1, descending));
+    let mut moved = vec![0; lines.len()];
+    for (new, (old, _)) in keys.into_iter().enumerate() {
+        moved[old] = new;
+    }
+    let mut destinations = moved.clone();
+    for i in 0..lines.len() {
+        while destinations[i] != i {
+            let j = destinations[i];
+            lines.swap(i, j);
+            if let Ok([Block::Item { number: a, .. }, Block::Item { number: b, .. }]) = lines.get_disjoint_mut([i, j]) {
+                std::mem::swap(a, b);
+            }
+            destinations.swap(i, j);
+        }
+    }
+    moved
+}
+
 /// The words a selection across blocks covers, a paragraph to a line.
 ///
 /// A blank line between them, which is what the page itself puts between paragraphs, so
@@ -6447,6 +6504,44 @@ A note to self.
             Block::Item { task, .. } => assert_eq!(task, Some(false), "a new to-do starts unticked"),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn sort_selected_lines_keeps_outside_lines_and_equal_keys() {
+        let mut b = blocks("1. Zulu\n2. pear\n3. **Apple**\n4. apple\n5. Aardvark\n");
+        let selection = Across { from: (4, 0), to: (1, 2) };
+        let range = sortable_lines(&b, selection).expect("three list items");
+        assert_eq!(range, 1..4);
+        let original = b.clone();
+        let moved = sort_lines(&mut b[range.clone()], false);
+        assert_eq!(moved, [2, 0, 1]);
+        assert_eq!(b, blocks("1. Zulu\n2. **Apple**\n3. apple\n4. pear\n5. Aardvark\n"));
+        sort_lines(&mut b[range], true);
+        assert_eq!(b, original);
+    }
+
+    #[test]
+    fn sort_selected_lines_only_sorts_items_seven_to_twenty() {
+        let list = (1..=30).rev().map(|i| format!("- fruit {i:02}\n")).collect::<String>();
+        let mut b = blocks(&list);
+        let mut expected = b.clone();
+        expected[6..20].reverse();
+        let range = sortable_lines(&b, Across { from: (6, 0), to: (19, 2) }).expect("selected bullets");
+        sort_lines(&mut b[range], false);
+        assert_eq!(b, expected);
+    }
+
+    #[test]
+    fn sort_selected_lines_rejects_one_line_and_nested_children() {
+        let mut b = blocks("- pear\n- apple\n- child\n");
+        assert!(sortable_lines(&b, Across { from: (0, 0), to: (1, 0) }).is_none());
+        let selected = Across { from: (0, 1), to: (1, 1) };
+        assert_eq!(sortable_lines(&b, selected), Some(0..2));
+        if let Block::Item { depth, .. } = &mut b[2] {
+            *depth = 1;
+        }
+        assert!(sortable_lines(&b, selected).is_none());
+        assert!(sortable_lines(&b, Across { from: (0, 0), to: (2, 1) }).is_none());
     }
 
     #[test]

@@ -1422,6 +1422,20 @@ struct Editor {
 }
 
 impl Editor {
+    fn sortable_lines(&self) -> Option<std::ops::Range<usize>> {
+        if self.locked || !self.writable {
+            return None;
+        }
+        let range = pageedit::sortable_lines(&self.blocks, self.across?)?;
+        if !self.boxes.is_empty() {
+            let (i, _) = notecraft_model::container::place(&self.boxes, range.start)?;
+            if range.end > notecraft_model::container::blocks_of(&self.boxes, i).end {
+                return None;
+            }
+        }
+        Some(range)
+    }
+
     /// True while the page holds a selection across more than one block. A drag that begins in a
     /// block the caret is not in opens an `across` there in case it leaves the block; while it
     /// stays inside, the caret's text box holds the selection, and formatting must act on that
@@ -5518,6 +5532,32 @@ impl NoteCraftApp {
                 Self::remember_edit(ed);
             }
         }
+    }
+
+    fn sort_selected_lines(&mut self, descending: bool) {
+        let Some(ed) = self.editor.as_mut() else { return };
+        let Some(range) = ed.sortable_lines() else { return };
+        let moved = pageedit::sort_lines(&mut ed.blocks[range.clone()], descending);
+        if moved.iter().copied().eq(0..range.len()) {
+            return;
+        }
+        let map = |i: usize| if range.contains(&i) { range.start + moved[i - range.start] } else { i };
+        let cols = ed.columns.renumber(map);
+        let justified = ed.justified.renumber(map);
+        let last = range.end - 1;
+        let start = (range.start, 0);
+        let end = (last, pageedit::block_text(&ed.blocks[last]).len());
+        ed.across = Some(if ed.across.is_some_and(|a| a.from > a.to) {
+            pageedit::Across { from: end, to: start }
+        } else {
+            pageedit::Across { from: start, to: end }
+        });
+        ed.caret = None;
+        ed.restore_format_selection = None;
+        ed.rebuild_body();
+        Self::mark_dirty_from_blocks(ed);
+        Self::remember_layout(ed);
+        self.save_block_marks((cols, justified));
     }
 
     /// Moves the paragraph with the caret, or every block of a selection across paragraphs, one
@@ -10188,6 +10228,7 @@ impl NoteCraftApp {
             ribbon::Act::MergeCells => self.merge_table_cells(),
             ribbon::Act::SplitCells => self.split_table_cell(),
             ribbon::Act::TableSort(descending) => self.sort_table(descending),
+            ribbon::Act::SortLines(descending) => self.sort_selected_lines(descending),
             ribbon::Act::TableSelect(what) => self.select_in_table(what),
             ribbon::Act::TableBorders(on) => self.set_table_borders(on),
             ribbon::Act::TableAlign(align) => self.align_table_cells(align),
@@ -17009,7 +17050,7 @@ impl NoteCraftApp {
                                     crate::imagemenu::show(ui, visible_paper, &ed.dir, &ed.blocks, &mut page_acts, &tokens);
                                 }
                                 let backgrounds = crate::containers::background_menu_items(&ed.blocks, &ed.boxes);
-                                crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, &backgrounds, spell_menu.as_ref());
+                                crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, ed.sortable_lines().is_some(), &backgrounds, spell_menu.as_ref());
                                 let selection = if ed.writable && !ed.locked && !ink_owns_canvas {
                                     crate::pagemenu::touch_selection(&ed.blocks, ed.caret.as_ref(), ed.across)
                                 } else {
@@ -17047,7 +17088,7 @@ impl NoteCraftApp {
                                 *follow = Some(href);
                             }
                             // A locked page is read here, and its menu still offers the lock (issue #441).
-                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, &[], None);
+                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, false, &[], None);
                             ui.add_space(14.0);
                             ui.label(
                                 egui::RichText::new(if ed.locked {
@@ -17062,7 +17103,7 @@ impl NoteCraftApp {
                             if let Some(href) = preview::show_zoomed(ui, &ed.blocks, &ed.dir, &tokens, page_dir, &ed.justified, zoom_scale) {
                                 *follow = Some(href);
                             }
-                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, &[], None);
+                            crate::pagemenu::show(ui, ui.clip_rect(), &mut page_acts, &tokens, ed.locked, false, &[], None);
                         }
                     });
                 });
@@ -24548,6 +24589,57 @@ mod table_sort_tests {
             panic!("a table");
         };
         rows.iter().map(|r| r[0].iter().map(|s| s.text.as_str()).collect()).collect()
+    }
+
+    #[test]
+    fn sort_selected_lines_saves_and_undoes() {
+        for html in [false, true] {
+            let t = notecraft_store::testing::TempDir::new("line-sort");
+            let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+            settings.set("privacy_welcome_seen", "true").expect("settings");
+            let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+            let sample = notecraft_engine::sample::create_sample(&mut session, None).expect("sample");
+            let page = if html { sample.html_page.clone() } else { sample.md_page.clone() };
+            let body = if html { "<p>Top</p><p>pear</p><p><b>apple</b></p><p>End</p>" } else { "Top\n\npear\n\n**apple**\n\nEnd\n" };
+            notecraft_store::page::save_body(&page, body).expect("fixture");
+            let mut app = NoteCraftApp::new(session);
+            app.open_path(&page.to_string_lossy());
+            let mut h = egui_kittest::Harness::builder()
+                .with_size(vec2(1400.0, 800.0))
+                .with_accessibility_check(false)
+                .build_ui_state(|ui, app: &mut NoteCraftApp| app.show(ui), app);
+            settle(&mut h);
+            let ed = h.state_mut().editor.as_mut().expect("editor");
+            let at = ed.blocks.iter().position(|b| pageedit::block_text(b) == "pear").expect("pear");
+            ed.across = Some(pageedit::Across { from: (at, 1), to: (at + 2, 0) });
+            let before = ed.blocks.clone();
+            use egui_kittest::kittest::Queryable as _;
+            let pos = egui::pos2(800.0, 400.0);
+            h.event(egui::Event::PointerMoved(pos));
+            for pressed in [true, false] {
+                h.event(egui::Event::PointerButton { pos, button: egui::PointerButton::Secondary, pressed, modifiers: egui::Modifiers::NONE });
+                h.step();
+            }
+            settle(&mut h);
+            assert!(h.query_by_label("Sort Descending").is_some());
+            h.get_by_label("Sort Ascending").click();
+            settle(&mut h);
+            let ed = h.state().editor.as_ref().expect("editor");
+            let mut sorted = before.clone();
+            sorted.swap(at, at + 1);
+            assert_eq!(ed.blocks, sorted);
+            assert_eq!(ed.across.expect("still selected").ends(), ((at, 0), (at + 1, 4)));
+            h.state_mut().save();
+            let saved = notecraft_store::page::load_page(&page).expect("load").body;
+            assert!(saved.find("apple").expect("apple") < saved.find("pear").expect("pear"));
+            assert!(saved.contains(if html { "<b>apple</b>" } else { "**apple**" }));
+            h.state_mut().undo();
+            settle(&mut h);
+            assert_eq!(h.state().editor.as_ref().expect("editor").blocks, before);
+            h.state_mut().redo();
+            settle(&mut h);
+            assert_eq!(h.state().editor.as_ref().expect("editor").blocks, sorted);
+        }
     }
 
     #[test]
