@@ -54,4 +54,17 @@ check_result 1 "$other" Accepted
 check_result 1 "$id" Unknown
 reject check_notarization "$id" <<< '{}'
 reject check_notarization "$id" <<< 'not JSON'
+
+check_query_failure() {
+  local expected=$1 response=$2 actual=0
+  check_notarization "$id" 1 <<< "$response" || actual=$?
+  [[ "$actual" == "$expected" ]] || {
+    echo "expected query failure $expected, got $actual for $response" >&2
+    exit 1
+  }
+}
+check_query_failure 75 'Error Domain=NSURLErrorDomain Code=-1001 "The request timed out."'
+check_query_failure 75 'Error Domain=NSURLErrorDomain Code=-1009 "The Internet connection appears to be offline."'
+check_query_failure 1 'Error: HTTP status code: 401. Invalid credentials.'
+check_query_failure 1 "{\"id\":\"$id\",\"status\":\"Accepted\"}"
 echo 'macOS notarization receipt and response checks passed'
