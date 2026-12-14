@@ -492,8 +492,33 @@ pub fn emoji_attr(emoji: &[String]) -> String {
     format!(" data-nc-emoji=\"{}\"", escape(&emoji.join(" ")))
 }
 
+/// Shared by the editor and writer so editing the body leaves the date in its original role.
+pub fn is_page_stamp(blocks: &[Block], i: usize) -> bool {
+    // The first block of a page, or the second when the page opens with its own heading.
+    let after_heading = i == 1 && matches!(blocks.first(), Some(Block::Heading { level: 1, .. }));
+    if !(i == 0 || after_heading) {
+        return false;
+    }
+    // The words themselves, not the marks round them: a page written before the stamp was
+    // plain has its date in italics, and it is still the date.
+    match blocks.get(i) {
+        Some(Block::Paragraph(spans, _)) => {
+            let words: String = spans.iter().map(|s| s.text.as_str()).collect();
+            // With its time left off, or its date, it is still the stamp (issue #541).
+            notecraft_model::time::is_long_date(&words) || notecraft_model::time::parse_stamp(&words).is_some()
+        }
+        _ => false,
+    }
+}
+
 /// Blocks as the HTML body of a page: the inside of `<body>`, one block per line.
 pub fn blocks_to_html(blocks: &[Block]) -> String {
+    html_with_stamp(blocks, None)
+}
+
+/// A page may begin with a generated stamp. Fragments, including later boxes, must
+/// not infer a stamp just because their first paragraph looks like a date.
+pub(crate) fn html_with_stamp(blocks: &[Block], stamp: Option<usize>) -> String {
     let mut out = String::new();
     let mut at = 0;
     while let Some(block) = blocks.get(at) {
@@ -507,7 +532,10 @@ pub fn blocks_to_html(blocks: &[Block]) -> String {
                 let l = (*level).clamp(1, 6);
                 out.push_str(&format!("<h{l}{attr}>{}</h{l}>\n", spans_to_html(spans)));
             }
-            Block::Paragraph(spans, _) => out.push_str(&format!("<p{attr}>{}</p>\n", spans_to_html(spans))),
+            Block::Paragraph(spans, _) => {
+                let class = if stamp == Some(at) { " class=\"page-date\"" } else { "" };
+                out.push_str(&format!("<p{class}{attr}>{}</p>\n", spans_to_html(spans)));
+            }
             Block::Item { .. } => {}
             Block::Quote(spans, _) => out.push_str(&format!("<blockquote{attr}>{}</blockquote>\n", spans_to_html(spans))),
             Block::Code { lang, text, .. } => {

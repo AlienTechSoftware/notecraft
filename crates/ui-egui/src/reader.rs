@@ -188,7 +188,12 @@ pub fn lines(title: &str, blocks: &[Block], has_ink: bool) -> Vec<Line> {
         }
     };
     push(Kind::Title, title.trim().to_string());
-    for block in blocks {
+    for (index, block) in blocks.iter().enumerate() {
+        if crate::pageedit::is_title_echo(blocks, index, title)
+            && !matches!(block, Block::Heading { spans, .. } if spans.iter().any(|span| span.image.is_some()))
+        {
+            continue;
+        }
         match block {
             Block::Heading { spans, .. } => push(Kind::Heading, words(spans)),
             Block::Paragraph(spans, _) => push(Kind::Text, words(spans)),
@@ -422,6 +427,18 @@ fn reading(ui: &mut Ui, reader: &mut Reader, t: &Tokens) {
 mod tests {
     use super::*;
     use notecraft_formats::markdown::parse_inline;
+
+    #[test]
+    fn reader_skips_only_a_leading_title_echo() {
+        let heading = |level| Block::Heading { level, spans: parse_inline("Plan"), emoji: Vec::new() };
+        let blocks = [heading(1), Block::Paragraph(parse_inline("Body"), Vec::new()), heading(1)];
+        let read = lines("Plan", &blocks, false);
+        assert_eq!(read.iter().map(|l| l.text.as_str()).collect::<Vec<_>>(), ["Plan", "Body", "Plan"]);
+        assert_eq!(lines("Plan", &[heading(2)], false).len(), 2);
+        let picture = Block::Heading { level: 1, spans: parse_inline("Plan ![](map.png)"), emoji: Vec::new() };
+        let read = lines("Plan", &[picture], false);
+        assert!(read.iter().any(|line| line.text.contains(crate::tl_id!("ui.reader_picture_without_description"))));
+    }
 
     #[test]
     fn a_page_reads_in_order_and_names_what_has_no_words() {

@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	منتخب کریں کہ NoteCraft مقامی طور پر کیا ریکارڈ کرتا ہے۔ کچھ بھی خودکار طور پر اپ لوڈ نہیں ہوتا۔
 @id	ui.chosen_for_this_page	اس صفحے کے لیے منتخب کیا گیا
 @id	ui.circle	دائرہ
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	کیا تمام مقامی ٹیلی میٹری سیشنز اور ایکسپورٹ شدہ ٹیلی میٹری ZIP فائلیں صاف کی جائیں؟
+@id	ui.missing_script_glyphs	ہو سکتا ہے کچھ حروف نظر نہ آئیں۔ {scripts} کے لیے فونٹ کی معاونت دیکھیں۔
+@id	ui.clear_telemetry_scope	صرف اس فولڈر کی فائلیں حذف ہوں گی۔ دوسری جگہ محفوظ ZIP فائلیں برقرار رہیں گی۔
+@id	ui.check_folder_access	اس فولڈر تک رسائی چیک کریں اور دوبارہ کوشش کریں۔
 @id	ui.clear_formatting	فارمیٹنگ صاف کریں
 @id	ui.clear_formatting_2	فارمیٹنگ صاف کریں
 @id	ui.clear_telemetry	ٹیلی میٹری صاف کریں
@@ -1144,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	میری والی رکھیں
 @id	ui.welcome_wizard_back	پیچھے
 @id	ui.welcome_wizard_finish	ختم
-@id	ui.welcome_wizard_done_title	شکریہ
-@id	ui.welcome_wizard_done_body	NoteCraft استعمال کے لیے تیار ہے۔ آپ کا انتخاب محفوظ ہو گیا ہے۔ یہ ترتیب صرف ترجیحات دوبارہ ترتیب دینے کے بعد ظاہر ہوگی۔
+@id	ui.minimize	چھوٹا کریں
+@id	ui.welcome_wizard_done_title	اپنے انتخاب کا جائزہ لیں
+@id	ui.skip_setup	سیٹ اپ چھوڑنے کے لیے بند کریں
+@id	ui.heading_level	سرخی {level}
+@id	ui.active_session	یہ سیشن
+@id	ui.notes_as_files	عام فولڈروں میں عام فائلوں کی شکل میں نوٹس۔
+@id	ui.printed_images	پرنٹ شدہ صفحات تصاویر ہیں۔ قابل تلاش HTML یا Markdown فائلوں کے لیے اشتراک اور برآمد منتخب کریں۔
+@id	ui.next_launch	اگلی شروعات
 @id	ui.kept_in_this_tab	اس ٹیب میں رکھا گیا
 @id	ui.session_only_storage_notice	صرف اس سیشن کے نوٹس: ٹیب دوبارہ لوڈ یا بند کرنے پر تبدیلیاں ختم ہو جائیں گی۔
 @id	ui.session_storage_guard_failed	ٹیب بند کرنے کی وارننگ فعال نہیں کی جا سکی۔ اس ٹیب کو دوبارہ لوڈ یا بند کرنے سے پہلے اپنے نوٹس کاپی کر لیں۔
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	ایکسپورٹ کریں
 @id	ui.file_share_and_export	شیئر اور ایکسپورٹ کریں
 @id	ui.file_about	تعارف
+@id	ui.pencil_case	پنسل باکس
+@id	ui.pencil_case_tip	قلم، ربڑ اور کمانڈز والا اپنا پنسل باکس نکالیں۔ یہ صفحے کے اوپر تیرتا ہے اور مکمل صفحہ منظر میں بھی دکھائی دیتا ہے۔
+@id	ui.add_to_pencil_case	پنسل باکس میں شامل کریں
+@id	ui.remove_from_pencil_case	پنسل باکس سے ہٹائیں
+@id	ui.pencil_case_item	{item} (پنسل باکس)
+@id	ui.pencil_case_added	پنسل باکس میں شامل کر دیا گیا۔
+@id	ui.pencil_case_has_it	یہ پہلے سے پنسل باکس میں ہے۔
+@id	ui.pencil_case_full	پنسل باکس بھرا ہوا ہے۔ پہلے کچھ ہٹائیں۔
+@id	ui.open_pencil_case	پنسل باکس کھولیں
+@id	ui.fold_pencil_case	پنسل باکس سمیٹیں
+@id	ui.move_pencil_case	پنسل باکس منتقل کریں
+@id	ui.hide_pencil_case	پنسل باکس چھپائیں
+@id	ui.pencil_case_empty	کسی قلم یا کمانڈ پر دائیں کلک کریں اور پنسل باکس میں شامل کریں منتخب کریں۔
+@id	ui.pencil_case_options	پنسل باکس کے اختیارات
+@id	ui.pencil_case_fold_after_use	ٹول منتخب کرنے کے بعد سمیٹیں
+@id	ui.customize_pencil_case	پنسل باکس حسب ضرورت بنائیں...
+@id	ui.customize_pencil_case_title	پنسل باکس حسب ضرورت بنائیں
+@id	ui.customize_pencil_case_about	وہ کمانڈز منتخب کریں جو پنسل باکس میں رکھنی ہیں۔ قلم اور ربڑ ڈرا ٹیب پر اپنے مینو سے شامل ہوتے ہیں۔
+@id	ribbon_custom.lasso	لاسو انتخاب
+@id	ribbon_custom.panning_hand	پیننگ ہینڈ
+@id	ribbon_custom.undo_stroke	اسٹروک کالعدم کریں
+@id	ribbon_custom.redo_stroke	اسٹروک دوبارہ کریں

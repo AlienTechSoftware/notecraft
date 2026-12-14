@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Scegli cosa NoteCraft registra localmente. Non viene caricato nulla automaticamente.
 @id	ui.chosen_for_this_page	scelto per questa pagina
 @id	ui.circle	Cerchia
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Cancellare tutte le sessioni di telemetria locale e i file ZIP di telemetria esportati?
+@id	ui.missing_script_glyphs	Alcuni caratteri potrebbero non essere visualizzati. Verifica i caratteri tipografici per {scripts}.
+@id	ui.clear_telemetry_scope	Verranno eliminati solo i file in questa cartella. I file ZIP salvati altrove rimarranno disponibili.
+@id	ui.check_folder_access	Verifica l’accesso alla cartella e riprova.
 @id	ui.clear_formatting	Cancellare la formattazione
 @id	ui.clear_formatting_2	Cancellare la formattazione
 @id	ui.clear_telemetry	Cancellare la telemetria
@@ -988,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	Mantieni il mio
 @id	ui.welcome_wizard_back	Indietro
 @id	ui.welcome_wizard_finish	Fine
-@id	ui.welcome_wizard_done_title	Grazie
-@id	ui.welcome_wizard_done_body	NoteCraft è pronto per l'uso. Le tue scelte vengono salvate. Questa configurazione viene visualizzata di nuovo solo dopo aver reimpostato le preferenze.
+@id	ui.minimize	Riduci a icona
+@id	ui.welcome_wizard_done_title	Verifica le tue scelte
+@id	ui.skip_setup	Chiudi per saltare la configurazione
+@id	ui.heading_level	Titolo {level}
+@id	ui.active_session	Questa sessione
+@id	ui.notes_as_files	Note in normali file e cartelle.
+@id	ui.printed_images	Le pagine stampate sono immagini. Usa Condividi ed esporta per cercare testo nei file HTML o Markdown.
+@id	ui.next_launch	Prossimo avvio
 @id	ui.kept_in_this_tab	Mantenuti in questa scheda
 @id	ui.session_only_storage_notice	Note solo per la sessione: le modifiche scompaiono quando ricarichi o chiudi questa scheda.
 @id	ui.session_storage_guard_failed	Impossibile abilitare un avviso di chiusura della scheda. Copia le tue note prima di ricaricare o chiudere questa scheda.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	Esporta
 @id	ui.file_share_and_export	Condividi ed esporta
 @id	ui.file_about	Informazioni
+@id	ui.pencil_case	Astuccio
+@id	ui.pencil_case_tip	Tira fuori il tuo astuccio di penne, gomme e comandi. Resta sopra la pagina e rimane visibile nella visualizzazione pagina intera.
+@id	ui.add_to_pencil_case	Aggiungi all'astuccio
+@id	ui.remove_from_pencil_case	Rimuovi dall'astuccio
+@id	ui.pencil_case_item	{item} (astuccio)
+@id	ui.pencil_case_added	Aggiunto all'astuccio.
+@id	ui.pencil_case_has_it	È già nell'astuccio.
+@id	ui.pencil_case_full	L'astuccio è pieno. Togli prima qualcosa.
+@id	ui.open_pencil_case	Apri astuccio
+@id	ui.fold_pencil_case	Comprimi astuccio
+@id	ui.move_pencil_case	Sposta astuccio
+@id	ui.hide_pencil_case	Metti via l'astuccio
+@id	ui.pencil_case_empty	Fai clic con il pulsante destro su una penna o un comando e scegli Aggiungi all'astuccio.
+@id	ui.pencil_case_options	Opzioni astuccio
+@id	ui.pencil_case_fold_after_use	Comprimi dopo aver scelto uno strumento
+@id	ui.customize_pencil_case	Personalizza astuccio...
+@id	ui.customize_pencil_case_title	Personalizza astuccio
+@id	ui.customize_pencil_case_about	Seleziona i comandi da tenere nell'astuccio. Penne e gomme si aggiungono dai rispettivi menu nella scheda Disegno.
+@id	ribbon_custom.lasso	Selezione lazo
+@id	ribbon_custom.panning_hand	Mano per spostare
+@id	ribbon_custom.undo_stroke	Annulla tratto
+@id	ribbon_custom.redo_stroke	Ripeti tratto

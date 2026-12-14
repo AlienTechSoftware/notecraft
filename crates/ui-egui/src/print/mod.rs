@@ -457,32 +457,35 @@ impl Dialog {
                 ui.set_width(width);
                 crate::app::modal_title(ui, t, title);
                 let narrow = width < 560.0;
-                let mut body = |ui: &mut egui::Ui| {
-                    ui.vertical(|ui| {
-                        ui.set_width(if narrow { width } else { 240.0 });
-                        self.choices(ui);
-                    });
-                    ui.vertical(|ui| {
-                        self.preview(ui, t, if narrow { width } else { width - 256.0 }, (screen.height() * 0.55).clamp(160.0, 520.0));
-                    });
-                };
-                if narrow {
-                    egui::ScrollArea::vertical().max_height((screen.height() - 160.0).max(120.0)).show(ui, |ui| {
+                // Keep the heading and actions pinned even in short landscape windows.
+                let reserved = if narrow { 208.0 } else { 156.0 };
+                egui::ScrollArea::vertical().max_height((screen.height() - reserved).max(80.0)).show(ui, |ui| {
+                    let mut body = |ui: &mut egui::Ui| {
+                        ui.vertical(|ui| {
+                            ui.set_width(if narrow { width } else { 240.0 });
+                            self.choices(ui);
+                        });
+                        ui.vertical(|ui| {
+                            self.preview(ui, t, if narrow { width } else { width - 256.0 }, (screen.height() * 0.55).clamp(160.0, 520.0));
+                        });
+                    };
+                    if narrow {
                         ui.vertical(&mut body);
-                    });
-                } else {
-                    ui.horizontal_top(&mut body);
-                }
-                if let Some(status) = &self.status {
-                    ui.add_space(6.0);
-                    ui.label(status);
-                }
+                    } else {
+                        ui.horizontal_top(&mut body);
+                    }
+                    if let Some(status) = &self.status {
+                        ui.add_space(6.0);
+                        ui.label(status);
+                    }
+                });
                 ui.add_space(12.0);
-                ui.horizontal(|ui| {
+                let layout = if narrow { egui::Layout::top_down(egui::Align::Min) } else { egui::Layout::left_to_right(egui::Align::Center) };
+                ui.with_layout(layout, |ui| {
                     if crate::app::modal_button(ui, t, crate::tl_id!("ui.close"), false).clicked() {
                         out.closed = true;
                     }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center).with_main_wrap(true), |ui| {
                         let ready = !self.drawing() && self.failed.is_none() && !self.sheets.is_empty();
                         #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
                         if ui
@@ -495,7 +498,9 @@ impl Dialog {
                             self.send(ctx);
                         }
                         if ui
-                            .add_enabled_ui(ready, |ui| crate::app::modal_button(ui, t, crate::tl_id!("ui.print_save_as_pdf"), false))
+                            .add_enabled_ui(ready && !cfg!(target_os = "android"), |ui| {
+                                crate::app::modal_button(ui, t, crate::tl_id!("ui.print_save_as_pdf"), false)
+                            })
                             .inner
                             .clicked()
                         {
@@ -511,6 +516,10 @@ impl Dialog {
     }
 
     fn choices(&mut self, ui: &mut egui::Ui) {
+        ui.label(crate::tl_id!("ui.printed_images"));
+        if cfg!(target_os = "android") {
+            ui.label(crate::tl_id!("ui.android_no_file_picker"));
+        }
         ui.label(egui::RichText::new(crate::tl_id!("ui.print_what")).strong());
         ui.radio_value(&mut self.scope, Scope::Page, crate::tl_id!("ui.print_this_page"));
         ui.radio_value(&mut self.scope, Scope::Section, crate::tl_id!("ui.print_this_section"));

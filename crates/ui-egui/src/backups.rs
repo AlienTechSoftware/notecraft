@@ -180,10 +180,11 @@ fn settings(ui: &mut Ui, choice: &mut Choice, t: &Tokens, acts: &mut Vec<Act>) {
                 if ui.add(field).labelled_by(name.id).lost_focus() {
                     acts.push(Act::Save);
                 }
-                if settings_ui::secondary_button(ui, crate::tl_id!("ui.choose"), t).clicked() {
+                if crate::backstage::destination_button(ui, crate::tl_id!("ui.choose"), t).clicked() {
                     acts.push(Act::ChooseFolder);
                 }
             });
+            crate::backstage::destination_notice(ui);
             if choice.folder.trim().is_empty() {
                 ui.label(egui::RichText::new(crate::tl_id!("ui.backup_choose_a_folder_first")).size(12.0).color(t.muted));
             }

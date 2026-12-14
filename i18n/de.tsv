@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Wählen Sie, was NoteCraft lokal aufzeichnet. Es wird nichts automatisch hochgeladen.
 @id	ui.chosen_for_this_page	für diese Seite gewählt
 @id	ui.circle	Kreis
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Alle lokalen Telemetrie-Sitzungen und exportierten Telemetrie-ZIP-Dateien löschen?
+@id	ui.missing_script_glyphs	Einige Zeichen werden eventuell nicht angezeigt. Prüfen Sie die Schriftunterstützung für {scripts}.
+@id	ui.clear_telemetry_scope	Nur Dateien in diesem Ordner werden gelöscht. Anderswo gespeicherte ZIP-Dateien bleiben erhalten.
+@id	ui.check_folder_access	Prüfen Sie den Zugriff auf diesen Ordner und versuchen Sie es erneut.
 @id	ui.clear_formatting	Formatierung löschen
 @id	ui.clear_formatting_2	Formatierung löschen
 @id	ui.clear_telemetry	Telemetrie löschen
@@ -1144,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	Meines behalten
 @id	ui.welcome_wizard_back	Zurück
 @id	ui.welcome_wizard_finish	Fertig
-@id	ui.welcome_wizard_done_title	Vielen Dank
-@id	ui.welcome_wizard_done_body	NoteCraft ist einsatzbereit. Deine Auswahl ist gespeichert. Diese Einrichtung erscheint erst wieder, wenn du die Einstellungen zurücksetzt.
+@id	ui.minimize	Minimieren
+@id	ui.welcome_wizard_done_title	Auswahl überprüfen
+@id	ui.skip_setup	Schließen und Einrichtung überspringen
+@id	ui.heading_level	Überschrift {level}
+@id	ui.active_session	Diese Sitzung
+@id	ui.notes_as_files	Notizen als normale Dateien in normalen Ordnern.
+@id	ui.printed_images	Druckseiten sind Bilder. Über Teilen und Exportieren erhalten Sie durchsuchbare HTML- oder Markdown-Dateien.
+@id	ui.next_launch	Nächster Start
 @id	ui.kept_in_this_tab	In diesem Tab gespeichert
 @id	ui.session_only_storage_notice	Notizen nur für diese Sitzung: Änderungen gehen verloren, wenn Sie diesen Tab neu laden oder schließen.
 @id	ui.session_storage_guard_failed	Die Warnung beim Schließen des Tabs konnte nicht aktiviert werden. Kopieren Sie Ihre Notizen, bevor Sie diesen Tab neu laden oder schließen.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	Exportieren
 @id	ui.file_share_and_export	Freigeben und Exportieren
 @id	ui.file_about	Info
+@id	ui.pencil_case	Federmäppchen
+@id	ui.pencil_case_tip	Legen Sie Ihr eigenes Federmäppchen mit Stiften, Radierern und Befehlen bereit. Es schwebt über der Seite und bleibt in der Ganzseitenansicht sichtbar.
+@id	ui.add_to_pencil_case	Zum Federmäppchen hinzufügen
+@id	ui.remove_from_pencil_case	Aus dem Federmäppchen entfernen
+@id	ui.pencil_case_item	{item} (Federmäppchen)
+@id	ui.pencil_case_added	Zum Federmäppchen hinzugefügt.
+@id	ui.pencil_case_has_it	Das ist bereits im Federmäppchen.
+@id	ui.pencil_case_full	Das Federmäppchen ist voll. Entfernen Sie zuerst etwas.
+@id	ui.open_pencil_case	Federmäppchen öffnen
+@id	ui.fold_pencil_case	Federmäppchen einklappen
+@id	ui.move_pencil_case	Federmäppchen verschieben
+@id	ui.hide_pencil_case	Federmäppchen wegräumen
+@id	ui.pencil_case_empty	Klicken Sie mit der rechten Maustaste auf einen Stift oder Befehl und wählen Sie Zum Federmäppchen hinzufügen.
+@id	ui.pencil_case_options	Federmäppchen-Optionen
+@id	ui.pencil_case_fold_after_use	Nach Auswahl eines Werkzeugs einklappen
+@id	ui.customize_pencil_case	Federmäppchen anpassen...
+@id	ui.customize_pencil_case_title	Federmäppchen anpassen
+@id	ui.customize_pencil_case_about	Markieren Sie die Befehle, die im Federmäppchen bleiben sollen. Stifte und Radierer kommen über ihre eigenen Menüs auf der Registerkarte Zeichnen hinein.
+@id	ribbon_custom.lasso	Lasso-Auswahl
+@id	ribbon_custom.panning_hand	Hand zum Verschieben
+@id	ribbon_custom.undo_stroke	Strich rückgängig
+@id	ribbon_custom.redo_stroke	Strich wiederherstellen

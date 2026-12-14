@@ -294,6 +294,120 @@ alive "wizard"
 pass "wizard: finished"
 pass "the Welcome notebook opened"
 
+# Insert > File Printout of a two-page PDF onto the Welcome page (issue #988). Rendering the
+# pages needs a temporary folder the app can write; Android's default for Rust,
+# /data/local/tmp, is not one, and the printout then fails with "permission denied".
+# A ribbon button's label is two lines ("File" and "Printout"); compare it with its line
+# breaks as spaces. Prints "x y" for the first such node on screen, or nothing.
+find_ribbon() {
+    python3 - "$WORK/ui.xml" "$1" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    sys.exit(0)
+for node in root.iter("node"):
+    labels = (node.get("content-desc", ""), node.get("text", ""))
+    if not any(" ".join(label.split()) == sys.argv[2] for label in labels):
+        continue
+    bounds = list(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+    if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
+        print((bounds[0] + bounds[2]) // 2, (bounds[1] + bounds[3]) // 2)
+        sys.exit(0)
+PY
+}
+# The ribbon opens a moment after its tab is tapped, and may be wider than the screen: wait
+# for its first button, then swipe the row left until the wanted button shows.
+tap_ribbon() {
+    local label="$1" row="$2" i at y width
+    width="$(adb shell wm size | tr -d '\r' | sed -n 's/^Physical size: \([0-9]*\)x.*/\1/p' | tail -n 1)"
+    [[ "$width" =~ ^[0-9]+$ ]] || fail "printout: cannot read the screen width"
+    for ((i = 0; i < 10; i++)); do
+        dump
+        at="$(find_ribbon "$label")"
+        if [[ -n "$at" ]]; then
+            # shellcheck disable=SC2086
+            adb shell input tap $at
+            sleep 1
+            return 0
+        fi
+        at="$(find_ribbon "$row")"
+        if [[ -n "$at" ]]; then
+            y="${at#* }"
+            adb shell input swipe $((width * 85 / 100)) "$y" $((width * 15 / 100)) "$y" 300
+        fi
+        sleep 2
+    done
+    fail "printout: no \"$label\" in the ribbon"
+}
+PDF="notecraft-smoke.pdf"
+NOTEBOOKS="/sdcard/Android/data/$PACKAGE/files/NoteCraft"
+python3 - "$WORK/$PDF" <<'PY'
+import sys
+pages = [(0.9, 0.2, 0.2), (0.2, 0.4, 0.9)]
+objects = ["<< /Type /Catalog /Pages 2 0 R >>",
+           "<< /Type /Pages /Kids [%s] /Count %d >>" % (" ".join("%d 0 R" % (3 + 2 * i) for i in range(len(pages))), len(pages))]
+for i, (r, g, b) in enumerate(pages):
+    content = "%s %s %s rg 0 0 200 200 re f" % (r, g, b)
+    objects.append("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents %d 0 R >>" % (4 + 2 * i))
+    objects.append("<< /Length %d >>\nstream\n%s\nendstream" % (len(content), content))
+pdf, offsets = b"%PDF-1.4\n", []
+for n, body in enumerate(objects, 1):
+    offsets.append(len(pdf))
+    pdf += b"%d 0 obj\n%s\nendobj\n" % (n, body.encode())
+xref = len(pdf)
+pdf += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+pdf += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+pdf += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref)
+open(sys.argv[1], "wb").write(pdf)
+PY
+adb push "$WORK/$PDF" "$NOTEBOOKS/$PDF" >/dev/null || fail "printout: could not copy the PDF into NoteCraft's folder"
+tap "Insert"
+tap_ribbon "File Printout" "Insert Space"
+# Without All files access the browser opens on the notebooks folder, where the PDF is.
+tap "$PDF"
+assets="$NOTEBOOKS/welcome-to-notecraft/00-start/welcome/assets"
+printed=""
+for ((i = 0; i < 30; i++)); do
+    if adb shell ls "$assets" 2>/dev/null | tr -d '\r' | grep -Fqx "$PDF.printout-002.png"; then
+        printed=yes
+        break
+    fi
+    dump
+    if grep -Fq "printout workspace" "$WORK/ui.xml"; then
+        status="$(python3 -c 'import sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).getroot().iter("node"):
+    for label in (n.get("text", ""), n.get("content-desc", "")):
+        if "printout workspace" in label:
+            print(label); sys.exit()' "$WORK/ui.xml")"
+        fail "printout: NoteCraft reported \"$status\""
+    fi
+    sleep 2
+done
+[[ -n "$printed" ]] || fail "printout: no printout pages of $PDF in the page's assets after 60 seconds"
+adb shell ls "$assets" | tr -d '\r' | grep -Fqx "$PDF" || fail "printout: $PDF is not attached to the page"
+alive "printout"
+pass "printout: both pages of a PDF were inserted on the page, with the PDF attached"
+
+# The fresh wizard installs Welcome under the app's external files directory.
+# Inspect only that fixture. On devices where adb cannot read app storage the UI
+# assertion still runs and the report explicitly distinguishes unavailable evidence.
+check_saved_title() {
+    local stage="$1" page="/sdcard/Android/data/$PACKAGE/files/NoteCraft/welcome-to-notecraft/00-start/welcome" ext
+    for ext in html md; do
+        if adb exec-out cat "$page/index.$ext" > "$WORK/page" 2>/dev/null && [[ -s "$WORK/page" ]]; then
+            if grep -qE '^(<title>|title: )' "$WORK/page"; then
+                grep -E '^(<title>|title: )' "$WORK/page" | grep -F "$WORDS" >/dev/null ||
+                    fail "$stage: the typed words are missing from the saved title in index.$ext"
+                pass "$stage: Welcome title on disk in index.$ext"
+                return
+            fi
+        fi
+    done
+    echo "WARN $stage: no readable Welcome title metadata. Only the UI check is available." | tee -a "$REPORT"
+}
+
 # Type into the page title and check it is saved: reopen NoteCraft and look for the words.
 WORDS="smoke check"
 tap "Title"
@@ -304,14 +418,29 @@ pass "typing: the title shows the typed words"
 # Enter finishes editing the title and saves it before Android stops the app.
 adb shell input keyevent KEYCODE_ENTER
 wait_for_title "$WORDS" true || fail "saving: Enter did not finish editing the title"
+check_saved_title "before Home"
 adb shell input keyevent KEYCODE_HOME
 sleep 4
 adb shell am force-stop "$PACKAGE"
+check_saved_title "after force-stop"
 open_window "relaunch"
 sleep 4
 alive "relaunch"
-wait_for_title "$WORDS" true || fail "reopen: the typed words were not saved"
+wait_for_title "$WORDS" true || fail "reopen: the active title does not show the typed words"
 pass "reopen: the typed words were saved"
+
+# Suspend a second edit without Enter or a wait for autosave. The suffix must
+# survive both the activity transition and a new process.
+tap "Title"
+adb shell input keyevent KEYCODE_MOVE_END
+WORDS="${WORDS}7"
+adb shell 'input text 7 && input keyevent KEYCODE_HOME'
+sleep 4
+adb shell am force-stop "$PACKAGE"
+check_saved_title "suspended edit"
+open_window "relaunch after suspended edit"
+wait_for_title "$WORDS" true || fail "the last character before Home was lost"
+pass "suspend: title edit saved without Enter"
 
 # Draw and Type.
 tap "Draw"

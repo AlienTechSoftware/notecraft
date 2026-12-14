@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Kies wat NoteCraft lokaal registreert. Er wordt niets automatisch geüpload.
 @id	ui.chosen_for_this_page	gekozen voor deze pagina
 @id	ui.circle	Cirkel
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Alle lokale telemetriesessies en geëxporteerde telemetrie-zipbestanden wissen?
+@id	ui.missing_script_glyphs	Sommige tekens zijn mogelijk niet zichtbaar. Controleer de lettertypeondersteuning voor {scripts}.
+@id	ui.clear_telemetry_scope	Alleen bestanden in deze map worden verwijderd. ZIP-bestanden die elders zijn opgeslagen blijven behouden.
+@id	ui.check_folder_access	Controleer de toegang tot deze map en probeer het opnieuw.
 @id	ui.clear_formatting	Opmaak wissen
 @id	ui.clear_formatting_2	Opmaak wissen
 @id	ui.clear_telemetry	Telemetrie wissen
@@ -988,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	Mijn versie behouden
 @id	ui.welcome_wizard_back	Terug
 @id	ui.welcome_wizard_finish	Voltooien
-@id	ui.welcome_wizard_done_title	Bedankt
-@id	ui.welcome_wizard_done_body	NoteCraft is klaar voor gebruik. Je keuzes zijn opgeslagen. Deze instelling verschijnt pas opnieuw nadat je de voorkeuren terugzet.
+@id	ui.minimize	Minimaliseren
+@id	ui.welcome_wizard_done_title	Controleer je keuzes
+@id	ui.skip_setup	Sluiten om de configuratie over te slaan
+@id	ui.heading_level	Kop {level}
+@id	ui.active_session	Deze sessie
+@id	ui.notes_as_files	Notities als gewone bestanden in gewone mappen.
+@id	ui.printed_images	Afgedrukte pagina’s zijn afbeeldingen. Gebruik Delen en exporteren voor doorzoekbare HTML- of Markdown-bestanden.
+@id	ui.next_launch	Volgende start
 @id	ui.kept_in_this_tab	Bewaard in dit tabblad
 @id	ui.session_only_storage_notice	Notities zijn alleen tijdens deze sessie beschikbaar. Wijzigingen verdwijnen wanneer je dit tabblad vernieuwt of sluit.
 @id	ui.session_storage_guard_failed	Waarschuwing bij sluiten van het tabblad kon niet worden ingeschakeld. Kopieer je notities voordat je het tabblad vernieuwt of sluit.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	Exporteren
 @id	ui.file_share_and_export	Delen en exporteren
 @id	ui.file_about	Over
+@id	ui.pencil_case	Etui
+@id	ui.pencil_case_tip	Zet je eigen etui met pennen, gummen en opdrachten klaar. Het zweeft boven de pagina en blijft zichtbaar in Volledige paginaweergave.
+@id	ui.add_to_pencil_case	Toevoegen aan etui
+@id	ui.remove_from_pencil_case	Verwijderen uit etui
+@id	ui.pencil_case_item	{item} (etui)
+@id	ui.pencil_case_added	Toegevoegd aan het etui.
+@id	ui.pencil_case_has_it	Dat zit al in het etui.
+@id	ui.pencil_case_full	Het etui is vol. Haal er eerst iets uit.
+@id	ui.open_pencil_case	Etui openen
+@id	ui.fold_pencil_case	Etui inklappen
+@id	ui.move_pencil_case	Etui verplaatsen
+@id	ui.hide_pencil_case	Etui opbergen
+@id	ui.pencil_case_empty	Klik met de rechtermuisknop op een pen of opdracht en kies Toevoegen aan etui.
+@id	ui.pencil_case_options	Opties voor etui
+@id	ui.pencil_case_fold_after_use	Inklappen na het kiezen van een hulpmiddel
+@id	ui.customize_pencil_case	Etui aanpassen...
+@id	ui.customize_pencil_case_title	Etui aanpassen
+@id	ui.customize_pencil_case_about	Vink de opdrachten aan die in het etui moeten. Pennen en gummen voeg je toe via hun eigen menu's op het tabblad Tekenen.
+@id	ribbon_custom.lasso	Lassoselectie
+@id	ribbon_custom.panning_hand	Pannen met hand
+@id	ribbon_custom.undo_stroke	Streek ongedaan maken
+@id	ribbon_custom.redo_stroke	Streek opnieuw

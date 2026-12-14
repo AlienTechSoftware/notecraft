@@ -12,6 +12,28 @@ pub fn code_label(code: &str) -> String {
     }
 }
 
+/// A failed optional font download must leave an identifiable language.
+#[cfg(target_arch = "wasm32")]
+static NEEDS_CJK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(target_arch = "wasm32")]
+pub fn needs_cjk() -> bool {
+    NEEDS_CJK.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Use the native name as soon as the face is ready.
+pub fn readable_name<'a>(ui: &Ui, code: &'a str, name: &'a str) -> &'a str {
+    if ui.ctx().fonts_mut(|fonts| fonts.has_glyphs(&FontId::proportional(14.0), name)) {
+        name
+    } else {
+        #[cfg(target_arch = "wasm32")]
+        if matches!(code, "zh" | "ja" | "ko") {
+            NEEDS_CJK.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        code
+    }
+}
+
 /// Draws the locale's code badge in a 20 by 14 point slot.
 pub fn paint(ui: &mut Ui, code: &str) {
     let (rect, _) = ui.allocate_exact_size(vec2(20.0, 14.0), Sense::hover());

@@ -4,7 +4,7 @@
 //! Hebrew, Devanagari, Georgian, Chinese, Japanese and Korean letters come out as empty boxes. Its
 //! proportional face is Ubuntu Light, which looks faint at interface sizes, so NoteCraft puts
 //! Ubuntu Regular, the same family one weight up, in front of it (issue #841).
-//! NoteCraft adds five Noto faces (SIL Open Font License 1.1, texts in
+//! NoteCraft adds Noto faces (SIL Open Font License 1.1, texts in
 //! `assets/fonts/OFL-*.txt`) as fallbacks behind the bundled ones: Latin text keeps its
 //! family and line heights, and anything the first face has no glyph for falls through to the first of ours that has
 //! it. The CJK face is 16 MB, most of the app's size; the owner chose to bundle it so a
@@ -25,10 +25,58 @@ pub const ARABIC_NAME: &str = "noto-naskh-arabic";
 
 /// The faces NoteCraft bundles, in fallback order, with their bytes. The bytes live in the
 /// text crate so the window and the text layer share one copy.
-pub const BUNDLED: [(&str, &[u8]); 5] = notecraft_text::fonts::ALL;
+pub const BUNDLED: [(&str, &[u8]); notecraft_text::fonts::ALL.len()] = notecraft_text::fonts::ALL;
 
 pub fn named_family(name: &str) -> egui::FontFamily {
     egui::FontFamily::Name(format!("notecraft-system-font:{name}").into())
+}
+
+/// Report missing Indic code points in the default editor font without
+/// substituting anything in the document. Unicode script names identify the
+/// affected ranges even when the font cannot display a native sample.
+pub(crate) fn missing_scripts(ctx: &egui::Context, title: &str, blocks: &[notecraft_formats::Block]) -> Vec<&'static str> {
+    use notecraft_formats::Block;
+    const SCRIPTS: [&str; 10] = ["Devanagari", "Bengali", "Gurmukhi", "Gujarati", "Oriya", "Tamil", "Telugu", "Kannada", "Malayalam", "Sinhala"];
+    // Inspect parsed runs so encoded text counts and markup and link destinations do not.
+    // Deduplicate before asking the font system, and skip it entirely for unrelated scripts.
+    let mut letters = BTreeSet::new();
+    let mut scan = |text: &str| {
+        if !text.is_ascii() {
+            letters.extend(text.chars().filter(|c| ('\u{0900}'..='\u{0DFF}').contains(c)));
+        }
+    };
+    scan(title);
+    for block in blocks {
+        match block {
+            Block::Paragraph(spans, _) | Block::Heading { spans, .. } | Block::Item { spans, .. } | Block::Quote(spans, _) => {
+                for span in spans {
+                    scan(&span.text);
+                }
+            }
+            Block::Table { head, rows, .. } => {
+                for span in head.iter().chain(rows.iter().flatten()).flatten() {
+                    scan(&span.text);
+                }
+            }
+            Block::Code { text, .. } | Block::MathBlock(text, _) => scan(text),
+            Block::Image { alt, .. } | Block::Drawing { alt, .. } => scan(alt),
+            Block::Rule(_) => {}
+        }
+    }
+    if letters.is_empty() {
+        return Vec::new();
+    }
+    let mut missing = BTreeSet::new();
+    let font = egui::FontId::proportional(14.0);
+    ctx.fonts_mut(|fonts| {
+        for c in letters {
+            let script = SCRIPTS[(c as usize - 0x0900) / 128];
+            if !missing.contains(script) && !fonts.has_glyph(&font, c) {
+                missing.insert(script);
+            }
+        }
+    });
+    missing.into_iter().collect()
 }
 
 pub fn page_families(blocks: &[notecraft_formats::Block]) -> BTreeSet<String> {
@@ -287,7 +335,9 @@ fn system_emoji_face() -> Option<Vec<u8>> {
 
 /// Whether the interface is drawn in Chinese on this thread.
 fn chinese_interface() -> bool {
-    crate::i18n::current_code().starts_with("zh")
+    // The browser adds its CJK font after first paint. A language change has no
+    // system face to swap there, and replacing the atlas would discard the download.
+    !cfg!(target_arch = "wasm32") && crate::i18n::current_code().starts_with("zh")
 }
 
 /// The name Ubuntu Regular, the interface's Latin, Greek and Cyrillic face, goes by inside egui.
@@ -595,7 +645,7 @@ mod tests {
         assert_eq!(installed_for_chinese(&ctx), Some(false));
         crate::i18n::set_current("zh");
         install_once(&ctx);
-        assert_eq!(installed_for_chinese(&ctx), Some(true), "the Chinese face follows the interface language");
+        assert_eq!(installed_for_chinese(&ctx), Some(!cfg!(target_arch = "wasm32")), "only native installations follow the interface language");
         crate::i18n::set_current("en");
         install_once(&ctx);
         assert_eq!(installed_for_chinese(&ctx), Some(false));

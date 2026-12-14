@@ -1341,7 +1341,9 @@ impl NoteCraftApp {
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
-            .default_width(480.0)
+            .default_width((ctx.content_rect().width() - 60.0).clamp(160.0, 480.0))
+            .max_size(ctx.content_rect().size() - egui::vec2(48.0, 76.0))
+            .vscroll(true)
             .frame(modal_frame(&t))
             .show(ctx, |ui| {
                 if let Some(reason) = self.voice.setup_reason {
@@ -1360,8 +1362,11 @@ impl NoteCraftApp {
                         }
                     };
                     let program = ui.label(egui::RichText::new(crate::tl_id!("voice.recognizer_program_whisper_cli_eb53d9da")).strong()).id;
-                    ui.horizontal(|ui| {
-                        changed |= ui.add(egui::TextEdit::singleline(&mut self.voice.executable).desired_width(300.0)).labelled_by(program).changed();
+                    ui.horizontal_wrapped(|ui| {
+                        changed |= ui
+                            .add(egui::TextEdit::singleline(&mut self.voice.executable).desired_width(ui.available_width().min(300.0)))
+                            .labelled_by(program)
+                            .changed();
                         if ui.button(crate::tl_id!("voice.browse_c1b20f52")).clicked()
                             && let Some(path) = rfd::FileDialog::new().set_title(crate::tl_id!("voice.choose_whisper_cli_db09c1c2")).pick_file()
                         {
@@ -1371,8 +1376,11 @@ impl NoteCraftApp {
                         ui.label(found(Path::new(&self.voice.executable).is_file()));
                     });
                     let model = ui.label(egui::RichText::new(crate::tl_id!("voice.speech_model_3c5f0bfe")).strong()).id;
-                    ui.horizontal(|ui| {
-                        changed |= ui.add(egui::TextEdit::singleline(&mut self.voice.model).desired_width(300.0)).labelled_by(model).changed();
+                    ui.horizontal_wrapped(|ui| {
+                        changed |= ui
+                            .add(egui::TextEdit::singleline(&mut self.voice.model).desired_width(ui.available_width().min(300.0)))
+                            .labelled_by(model)
+                            .changed();
                         if ui.button(crate::tl_id!("voice.browse_c1b20f52")).clicked()
                             && let Some(path) = rfd::FileDialog::new().set_title(crate::tl_id!("voice.choose_a_speech_model_f18c2ce5")).pick_file()
                         {
@@ -1387,7 +1395,7 @@ impl NoteCraftApp {
                             .color(t.muted),
                     );
                     ui.add_space(6.0);
-                    egui::Grid::new("dictation-setup-choices").num_columns(2).spacing(vec2(12.0, 8.0)).show(ui, |ui| {
+                    ui.vertical(|ui| {
                         ui.label(egui::RichText::new(crate::tl_id!("voice.language_89b86ab0")).strong());
                         let current = LANGUAGES
                             .iter()
@@ -1398,9 +1406,8 @@ impl NoteCraftApp {
                                 changed |= ui.selectable_value(&mut self.voice.language, code.to_string(), crate::i18n::t_id(name)).changed();
                             }
                         });
-                        ui.end_row();
                         ui.label(egui::RichText::new(crate::tl_id!("voice.microphone_24280537")).strong());
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             egui::ComboBox::from_id_salt("dictation-device")
                                 .selected_text(self.voice.device.as_deref().unwrap_or(crate::tl_id!("voice.system_default_9d8d3808")))
                                 .width(220.0)
@@ -1418,14 +1425,12 @@ impl NoteCraftApp {
                                 }
                             }
                         });
-                        ui.end_row();
                         ui.label(egui::RichText::new(crate::tl_id!("voice.shortcut_e2012dea")).strong());
                         egui::ComboBox::from_id_salt("dictation-shortcut").selected_text(self.voice.shortcut.clone()).show_ui(ui, |ui| {
                             for key in ["F8", "F9", "F10"] {
                                 changed |= ui.selectable_value(&mut self.voice.shortcut, key.into(), key).changed();
                             }
                         });
-                        ui.end_row();
                     });
                     ui.label(
                         egui::RichText::new(crate::i18n::format_message_id(
@@ -1442,7 +1447,7 @@ impl NoteCraftApp {
                 ui.add_space(6.0);
                 ui.separator();
                 ui.label(egui::RichText::new(crate::tl_id!("voice.check_your_setup_b61b421a")).strong());
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     let testing = self.voice.mic_test.is_some();
                     if ui.add_enabled(!busy && !testing, egui::Button::new(crate::tl_id!("voice.test_microphone_49e76fed"))).clicked() {
                         action = Some("mic");
@@ -1457,7 +1462,7 @@ impl NoteCraftApp {
                         };
                     }
                 });
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     let testing = self.voice.recognizer_test.is_some();
                     if ui
                         .add_enabled(!busy && !testing && self.dictation_ready(), egui::Button::new(crate::tl_id!("voice.test_recognizer_f042c45f")))
@@ -1483,7 +1488,7 @@ impl NoteCraftApp {
                     action = Some("settings");
                 }
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if ui.add_enabled(self.dictation_ready(), primary(crate::tl_id!("voice.done_e9b450d1"), &t)).clicked() {
                         action = Some("close");
                     }

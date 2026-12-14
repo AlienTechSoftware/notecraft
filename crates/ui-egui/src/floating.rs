@@ -40,7 +40,9 @@ impl Glyph {
 
 /// How wide a context menu is.
 pub const MENU_W: f32 = 232.0;
-const ROW_H: f32 = 26.0;
+fn row_height(ui: &Ui) -> f32 {
+    if cfg!(target_os = "android") || crate::ribbon::finger_in_hand(ui.ctx()) { 40.0 } else { 26.0 }
+}
 /// The column the pictures sit in, to the left of the words.
 const ICON_COL: f32 = 30.0;
 const GLYPH: f32 = 16.0;
@@ -129,7 +131,7 @@ pub fn point_menu<R>(ctx: &Context, id: Id, anchor: Rect, add: impl FnOnce(&mut 
         .show(|ui| {
             ui.set_width(MENU_W);
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-            add(ui)
+            egui::ScrollArea::vertical().max_height((ctx.content_rect().height() - 16.0).max(1.0)).show(ui, add).inner
         })
 }
 
@@ -210,8 +212,11 @@ pub fn menu_row(ui: &mut Ui, glyph: Option<Glyph>, label: &str, t: &Tokens) -> R
     // Context-menu parents can report the full remaining window width. Cap the row so a
     // four-item menu does not become a large empty ribbon across the page.
     let width = ui.available_width().min(MENU_W);
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, ROW_H), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, row_height(ui)), Sense::click());
     take_first_row(ui, &resp);
+    if resp.gained_focus() {
+        resp.scroll_to_me(None);
+    }
     let painter = ui.painter_at(rect);
     if resp.hovered() || resp.has_focus() {
         painter.rect_filled(rect, 3.0, t.row_hover);
@@ -262,8 +267,11 @@ pub fn menu_row_shortcut(ui: &mut Ui, glyph: Option<Glyph>, label: &str, shortcu
 pub fn menu_row_danger(ui: &mut Ui, glyph: Option<Glyph>, label: &str, t: &Tokens) -> Response {
     let label = crate::tl!(label);
     let width = ui.available_width().min(MENU_W);
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, ROW_H), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, row_height(ui)), Sense::click());
     take_first_row(ui, &resp);
+    if resp.gained_focus() {
+        resp.scroll_to_me(None);
+    }
     let painter = ui.painter_at(rect);
     if resp.hovered() || resp.has_focus() {
         painter.rect_filled(rect, 3.0, t.row_hover);
@@ -293,8 +301,11 @@ pub fn menu_row_danger(ui: &mut Ui, glyph: Option<Glyph>, label: &str, t: &Token
 pub fn menu_check_row(ui: &mut Ui, checked: bool, label: &str, t: &Tokens) -> Response {
     let label = crate::tl!(label);
     let width = ui.available_width().min(MENU_W);
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, ROW_H), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, row_height(ui)), Sense::click());
     take_first_row(ui, &resp);
+    if resp.gained_focus() {
+        resp.scroll_to_me(None);
+    }
     let painter = ui.painter_at(rect);
     if resp.hovered() || resp.has_focus() {
         painter.rect_filled(rect, 3.0, t.row_hover);
@@ -410,6 +421,14 @@ pub struct BarOut {
     pub rect: Rect,
     /// True when a button was pressed. Its act is in the `acts` the caller passed.
     pub picked: bool,
+    lists: [Option<Rect>; 2],
+}
+
+impl BarOut {
+    /// The bar and its dropdown lists all own clicks inside their bounds.
+    pub fn contains(&self, at: egui::Pos2) -> bool {
+        self.rect.contains(at) || self.lists.iter().flatten().any(|rect| rect.contains(at))
+    }
 }
 
 /// Draws `bar` over `anchor` (a menu, a box, a selection), or under it when there is no room
@@ -505,7 +524,12 @@ pub fn show_bar(ctx: &Context, id: Id, anchor: Rect, bar: &Bar, t: &Tokens, acts
             }
         });
     });
-    BarOut { rect: area.response.rect, picked }
+    let lists = if bar.fonts.is_some() {
+        [crate::combo::list_rect(ctx, id.with("font-family")), crate::combo::list_rect(ctx, id.with("font-size"))]
+    } else {
+        [None, None]
+    };
+    BarOut { rect: area.response.rect, picked, lists }
 }
 
 fn bar_button(ui: &mut Ui, b: &BarButton, t: &Tokens) -> Response {
@@ -530,6 +554,27 @@ fn bar_button(ui: &mut Ui, b: &BarButton, t: &Tokens) -> Response {
 mod tests {
     use super::*;
     use crate::theme::Theme;
+
+    #[test]
+    fn small_menu_scrolls_to_the_last_keyboard_action() {
+        use egui_kittest::kittest::Queryable;
+        let mut h = egui_kittest::Harness::builder().with_size(vec2(640.0, 220.0)).build_ui(|ui| {
+            let tokens = Theme::DEFAULT.tokens();
+            point_menu(ui.ctx(), Id::new("focus-menu"), Rect::from_pos(egui::pos2(80.0, 50.0)), |ui| {
+                for _ in 0..12 {
+                    menu_row(ui, None, "Copy", &tokens);
+                }
+                menu_row_danger(ui, None, "Delete", &tokens);
+            });
+        });
+        h.run();
+        let last = h.get_by_label("Delete");
+        assert!(last.rect().bottom() > 220.0);
+        last.focus();
+        h.run_steps(25);
+        let action = h.get_by_label("Delete");
+        assert!(action.rect().bottom() <= 220.0, "{:?}", action.rect());
+    }
 
     #[test]
     fn the_text_bar_has_distinct_buttons_that_each_ask_for_something() {

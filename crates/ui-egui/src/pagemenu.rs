@@ -11,10 +11,12 @@
 
 use crate::floating::{self, Glyph};
 use crate::icons::Icon;
+use crate::pageedit::{Across, Caret};
 use crate::ribbon::Act;
 use crate::ribbon_icons::Mark;
 use crate::theme::Tokens;
 use egui::Ui;
+use notecraft_formats::Block;
 
 /// Where the menu is open, if it is: the point or the block it was opened over. Kept in the
 /// ui's own store so it survives frames without the window having to hold it.
@@ -36,29 +38,167 @@ fn return_id() -> egui::Id {
     id().with("return-focus")
 }
 
+fn touch_menu_id() -> egui::Id {
+    id().with("touch")
+}
+
+fn touch_released(ui: &Ui) -> bool {
+    ui.input(|i| i.events.iter().any(|event| matches!(event, egui::Event::Touch { phase: egui::TouchPhase::End, .. })))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TouchSelection {
+    SingleBlock,
+    Spanning,
+}
+
+/// The touch toolbar only offers formatting for real selections the inline editor can change.
+pub(crate) fn touch_selection(blocks: &[Block], caret: Option<&Caret>, across: Option<Across>) -> Option<TouchSelection> {
+    let supports_inline = |block: &Block| matches!(block, Block::Heading { .. } | Block::Paragraph(..) | Block::Quote(..) | Block::Item { .. });
+    if let Some(span) = across.filter(|span| !span.inside_one_block()) {
+        return span.blocks().all(|index| blocks.get(index).is_some_and(supports_inline)).then_some(TouchSelection::Spanning);
+    }
+    let caret = caret?;
+    (caret.cell.is_none() && caret.selection.0 != caret.selection.1 && blocks.get(caret.block).is_some_and(supports_inline))
+        .then_some(TouchSelection::SingleBlock)
+}
+
+fn text_bar_model(fonts: floating::FontBoxes, selection: Option<TouchSelection>) -> floating::Bar {
+    let mut bar = floating::text_bar_with_fonts(fonts);
+    if selection == Some(TouchSelection::Spanning) {
+        // Block conversion and tags only change the caret's block. Don't present them as
+        // range formatting; inline formatting and list indentation already handle spans.
+        for row in &mut bar.rows {
+            row.retain(|button| !matches!(button.act, Act::Block(_) | Act::Tag(_)));
+        }
+    }
+    bar
+}
+
+fn text_bar(ui: &Ui, id: egui::Id, anchor: egui::Rect, selection: Option<TouchSelection>, t: &Tokens, acts: &mut Vec<Act>) -> floating::BarOut {
+    let fonts = ui.data(|d| d.get_temp::<floating::FontBoxes>(egui::Id::new(floating::FONT_BOXES_KEY))).unwrap_or_default();
+    floating::show_bar(ui.ctx(), id, anchor, &text_bar_model(fonts, selection), t, acts)
+}
+
+/// Touch selection has its own formatting toolbar. A hold that opens the context menu takes
+/// precedence, and a tap outside the toolbar dismisses it without changing how the editor selects.
+pub(crate) fn show_touch_selection(ui: &Ui, body: egui::Rect, selection: Option<TouchSelection>, t: &Tokens, acts: &mut Vec<Act>) {
+    let bar_id = id().with("touch-selection");
+    if selection.is_none() || is_open(ui.ctx()) || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        ui.data_mut(|d| d.remove::<egui::Pos2>(bar_id));
+        return;
+    }
+    let pointer = ui.input(|i| i.pointer.interact_pos());
+    let opened = pointer
+        .filter(|at| touch_released(ui) && body.contains(*at) && ui.ctx().layer_id_at(*at).is_none_or(|layer| layer.order < egui::Order::Foreground));
+    if let Some(at) = opened {
+        ui.data_mut(|d| d.insert_temp(bar_id, at));
+    }
+    let Some(at) = ui.data(|d| d.get_temp::<egui::Pos2>(bar_id)) else { return };
+    let bar = text_bar(ui, bar_id, egui::Rect::from_pos(at), selection, t, acts);
+    if bar.picked || (opened.is_none() && ui.input(|i| i.pointer.any_click()) && pointer.is_some_and(|p| !bar.contains(p))) {
+        ui.data_mut(|d| d.remove::<egui::Pos2>(bar_id));
+    }
+}
+
+/// Take Escape before the ink and table editors release their selection.
+pub(crate) fn handle_escape(ctx: &egui::Context) {
+    if is_open(ctx) && !egui::Popup::is_any_open(ctx) && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+        close(ctx, false);
+    }
+}
+
+fn close(ctx: &egui::Context, out: bool) {
+    let back = ctx.data_mut(|d| {
+        d.remove::<Target>(id().with("target"));
+        d.remove::<egui::Rect>(id());
+        d.remove::<bool>(touch_menu_id());
+        let back = d.get_temp::<egui::Id>(return_id());
+        d.remove::<egui::Id>(return_id());
+        back
+    });
+    if let Some(back) = back {
+        ctx.memory_mut(|m| {
+            if !out || m.focused().is_none() {
+                m.request_focus(back);
+            }
+        });
+    }
+}
+
+type Cells = ((usize, usize), (usize, usize));
+
+#[derive(Clone, Copy, Default)]
+enum Target {
+    #[default]
+    Page,
+    Ink,
+    Cells(Cells),
+}
+
+pub(crate) fn offer_cells(ui: &Ui, cells: Cells) {
+    ui.data_mut(|d| d.insert_temp(id().with("cells"), cells));
+}
+
+/// Give a selected stroke first refusal, before a picture or a table underneath.
+pub(crate) fn claim_ink(ui: &Ui, held: Option<egui::Rect>) -> bool {
+    let Some(rect) = held else {
+        return false;
+    };
+    let pointer = ui.input(|i| i.pointer.secondary_clicked());
+    let keys = !pointer && !is_open(ui.ctx()) && !ui.ctx().egui_wants_keyboard_input() && floating::menu_keys_pressed(ui.ctx());
+    if !pointer && !keys {
+        return false;
+    }
+    let at = if pointer { egui::Rect::from_pos(ui.ctx().pointer_latest_pos().unwrap_or(rect.center())) } else { rect };
+    ui.data_mut(|d| {
+        d.insert_temp(id(), at);
+        d.insert_temp(id().with("ink"), true);
+    });
+    if keys {
+        floating::focus_first_row(ui.ctx(), id());
+    }
+    true
+}
+
 /// Draws the page's menu when the page has been right-clicked, or asked for its menu from the
 /// keyboard (Shift+F10 or the Menu key while the caret is in the page, issue #380), and puts
 /// what was picked into `acts`.
+#[allow(clippy::too_many_arguments)]
 pub fn show(
     ui: &mut Ui,
     body: egui::Rect,
     acts: &mut Vec<Act>,
     t: &Tokens,
     locked: bool,
+    sortable: bool,
     backgrounds: &[(usize, &str)],
     spelling: Option<&crate::spelling::SpellMenu>,
 ) {
     // A right click on a container belongs to the container's own menu. Close this one if it
     // was open, and leave the click alone.
-    if crate::containers::took_right_click(ui.ctx()) {
-        ui.data_mut(|d| d.remove::<egui::Rect>(id()));
+    let ink = ui.data_mut(|d| d.remove_temp::<bool>(id().with("ink"))).unwrap_or(false);
+    let cells = ui.data_mut(|d| d.remove_temp::<Cells>(id().with("cells")));
+    if !ink && crate::containers::took_right_click(ui.ctx()) {
+        close(ui.ctx(), true);
         return;
     }
-    let pointer = ui.ctx().pointer_latest_pos();
+    // A touch release supplies a click position even when PointerGone ended its hover.
+    let pointer = ui.input(|i| i.pointer.interact_pos());
     let opened_now = ui.input(|i| i.pointer.secondary_clicked());
-    if opened_now && let Some(at) = pointer.filter(|p| body.contains(*p)) {
+    // A click on something in front of the page, such as the pencil case, is that thing's, as the
+    // ink layer judges it: the page answers only where nothing is laid over it.
+    let in_front = |p: egui::Pos2| ui.ctx().layer_id_at(p).is_some_and(|l| l.order >= egui::Order::Foreground);
+    if !ink
+        && opened_now
+        && let Some(at) = pointer.filter(|p| body.contains(*p) && !in_front(*p))
+    {
         log::debug!("context menu: right-clicked at {:?}", at);
-        ui.data_mut(|d| d.insert_temp(id(), egui::Rect::from_pos(at)));
+        let touch = touch_released(ui);
+        ui.data_mut(|d| {
+            d.insert_temp(id(), egui::Rect::from_pos(at));
+            d.insert_temp(touch_menu_id(), touch);
+        });
     }
     // From the keyboard: the words with the caret have it. The menu opens under the line the
     // caret is on, where the words are, not wherever the pointer was left.
@@ -78,9 +218,52 @@ pub fn show(
         floating::focus_first_row(ui.ctx(), id());
     }
     let Some(at) = state(ui) else { return };
+    let target_id = id().with("target");
+    if ink || opened_now || cells.is_some() || ui.data(|d| d.get_temp::<Target>(target_id)).is_none() {
+        let target = if ink { Target::Ink } else { cells.map_or(Target::Page, Target::Cells) };
+        ui.data_mut(|d| d.insert_temp(target_id, target));
+    }
+    let target = ui.data(|d| d.get_temp::<Target>(target_id)).unwrap_or_default();
 
     let mut picked = false;
     let Some(menu) = floating::point_menu(ui.ctx(), id(), at, |ui| {
+        if matches!(target, Target::Ink) {
+            use notecraft_ink::pick::Turn;
+            let heading = format!("{} - {}", crate::tl_id!("ui.draw"), crate::tl_id!("ui.selection"));
+            floating::menu_heading(ui, &heading, t);
+            for (label, turn) in [
+                (crate::tl_id!("ui.rotate_right_90"), Turn::Right),
+                (crate::tl_id!("ui.rotate_left_90"), Turn::Left),
+                (crate::tl_id!("ui.flip_horizontal"), Turn::FlipHorizontal),
+                (crate::tl_id!("ui.flip_vertical"), Turn::FlipVertical),
+            ] {
+                if floating::menu_row_if(ui, !locked, None, label, t).clicked() {
+                    acts.push(Act::TurnInk(turn));
+                    picked = true;
+                }
+            }
+            floating::menu_separator(ui, t);
+            if floating::menu_row_if(ui, !locked, None, crate::tl_id!("ui.ink_to_text"), t).clicked() {
+                acts.push(Act::InkToText);
+                picked = true;
+            }
+            return;
+        }
+        if let Target::Cells(((r, c), (end_row, end_col))) = target {
+            use crate::pageedit::TableEdit;
+            let name = format!("{}  {},{} - {},{}", crate::tl_id!("ui.table_3"), r + 1, c + 1, end_row + 1, end_col + 1);
+            floating::menu_heading(ui, &name, t);
+            for (label, command) in [
+                (crate::tl_id!("ui.insert_row_below_2"), TableEdit::InsertRow(false)),
+                (crate::tl_id!("ui.insert_column_right_2"), TableEdit::InsertColumn(false)),
+            ] {
+                if floating::menu_row_if(ui, !locked, None, &label.replace('\n', " "), t).clicked() {
+                    acts.push(Act::Table(command));
+                    picked = true;
+                }
+            }
+            floating::menu_separator(ui, t);
+        }
         floating::menu_heading(ui, crate::tl_id!("ui.this_page"), t);
         // Opened over the date and time below the title: changing or hiding them comes first, as
         // OneNote's calendar and clock beside them do (issue #541).
@@ -116,6 +299,15 @@ pub fn show(
         }
         // A locked page's menu offers only Unlock for now (issue #441).
         if !locked {
+            if sortable && matches!(target, Target::Page) {
+                for (descending, label) in [(false, crate::tl_id!("ui.sort_ascending_2")), (true, crate::tl_id!("ui.sort_descending_2"))] {
+                    if floating::menu_row(ui, Some(Glyph::Icon(Icon::ListNumber)), &label.replace('\n', " "), t).clicked() {
+                        acts.push(Act::SortLines(descending));
+                        picked = true;
+                    }
+                }
+                floating::menu_separator(ui, t);
+            }
             picked |= items_with(ui, acts, true, t, true);
             if !backgrounds.is_empty() {
                 floating::menu_separator(ui, t);
@@ -149,33 +341,17 @@ pub fn show(
         return;
     };
     let area = menu.response;
-    // The mini toolbar floats over the menu, as it does in OneNote.
-    let fonts = ui.ctx().data(|d| d.get_temp::<floating::FontBoxes>(egui::Id::new(floating::FONT_BOXES_KEY))).unwrap_or_default();
-    // A locked page has no formatting bar: its buttons are edits (issue #441).
-    let (bar_picked, bar_rect) = if locked {
-        (false, egui::Rect::NOTHING)
-    } else {
-        let bar = floating::show_bar(ui.ctx(), id().with("bar"), area.rect, &floating::text_bar_with_fonts(fonts), t, acts);
-        (bar.picked, bar.rect)
-    };
-    picked |= bar_picked;
+    // Touch users get formatting when they select text. Mouse and keyboard users also have
+    // the existing mini toolbar on the context menu.
+    let touch = ui.data(|d| d.get_temp::<bool>(touch_menu_id())).unwrap_or(false);
+    let bar = (!touch && !locked && !matches!(target, Target::Ink)).then(|| text_bar(ui, id().with("bar"), area.rect, None, t, acts));
+    picked |= bar.as_ref().is_some_and(|bar| bar.picked);
 
-    let away = |p: egui::Pos2| !area.rect.contains(p) && !bar_rect.contains(p);
-    let out = ui.input(|i| i.pointer.any_click()) && !opened_now && away(pointer.unwrap_or_default());
+    let away = |p: egui::Pos2| !area.rect.contains(p) && !bar.as_ref().is_some_and(|bar| bar.contains(p));
+    let out = ui.input(|i| i.pointer.any_click()) && !opened_now && pointer.is_some_and(away);
     let escaped = ui.input(|i| i.key_pressed(egui::Key::Escape));
     if picked || out || escaped {
-        ui.data_mut(|d| d.remove::<egui::Rect>(id()));
-        // Opened from the keyboard: the keyboard goes back to the words it came from. A click
-        // outside that gave the keyboard to something else leaves it there.
-        if let Some(back) = ui.data(|d| d.get_temp::<egui::Id>(return_id())) {
-            ui.data_mut(|d| d.remove::<egui::Id>(return_id()));
-            // (The menu's own rows let go of the keyboard on a click outside them, earlier in this
-            // pass, so a widget that has it now is the one the click landed on.)
-            let taken_elsewhere = out && ui.ctx().memory(|m| m.focused()).is_some_and(|f| f != back);
-            if !taken_elsewhere {
-                ui.memory_mut(|m| m.request_focus(back));
-            }
-        }
+        close(ui.ctx(), out);
     }
 }
 
@@ -217,6 +393,32 @@ pub fn items_with(ui: &mut Ui, acts: &mut Vec<Act>, clipboard: bool, t: &Tokens,
 mod tests {
     use super::*;
     use egui_kittest::kittest::Queryable as _;
+
+    #[test]
+    fn touch_selection_only_accepts_supported_text() {
+        let prose = Block::Paragraph(Vec::new(), Vec::new());
+        let code = Block::Code { lang: "rust".into(), text: "abc".into(), emoji: Vec::new() };
+        let caret = Caret { block: 0, text: "abc".into(), focus: true, selection: (0, 2), place: None, cell: None, span: None, inline: None };
+        let collapsed = Across { from: (0, 1), to: (0, 1) };
+        let across = Across { from: (0, 1), to: (1, 2) };
+        assert_eq!(touch_selection(std::slice::from_ref(&prose), Some(&caret), Some(collapsed)), Some(TouchSelection::SingleBlock));
+        assert_eq!(touch_selection(std::slice::from_ref(&prose), None, Some(collapsed)), None);
+        assert_eq!(touch_selection(std::slice::from_ref(&code), Some(&caret), None), None);
+        assert_eq!(touch_selection(&[prose.clone(), code], Some(&caret), Some(across)), None);
+        assert_eq!(touch_selection(&[prose.clone(), prose], Some(&caret), Some(across)), Some(TouchSelection::Spanning));
+    }
+
+    #[test]
+    fn touch_toolbar_hides_single_block_actions_across_paragraphs() {
+        for (selection, has_block) in [(None, true), (Some(TouchSelection::SingleBlock), true), (Some(TouchSelection::Spanning), false)] {
+            let bar = text_bar_model(floating::FontBoxes::default(), selection);
+            assert!(bar.fonts.is_some());
+            let buttons: Vec<_> = bar.rows.iter().flatten().collect();
+            assert_eq!(buttons.iter().any(|button| matches!(button.act, Act::Block("bullet"))), has_block);
+            assert_eq!(buttons.iter().any(|button| matches!(button.act, Act::Tag(_))), has_block);
+            assert!(buttons.iter().any(|button| matches!(button.act, Act::Mark("bold"))));
+        }
+    }
 
     #[test]
     fn page_menu_localizes_date_and_attachment_actions() {

@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	اختر ما تسجله NoteCraft محلياً. لا يتم رفع أي شيء تلقائياً.
 @id	ui.chosen_for_this_page	مختار لهذه الصفحة
 @id	ui.circle	دائرة
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	مسح جميع جلسات التليمتري المحلية وملفات ZIP للتليمتري المصدرة؟
+@id	ui.missing_script_glyphs	قد لا تظهر بعض الأحرف. تحقق من دعم الخط لـ {scripts}.
+@id	ui.clear_telemetry_scope	سيتم حذف الملفات في هذا المجلد فقط. ستبقى ملفات ZIP المحفوظة في مكان آخر.
+@id	ui.check_folder_access	تحقق من إمكانية الوصول إلى هذا المجلد وحاول مجددًا.
 @id	ui.clear_formatting	مسح التنسيق
 @id	ui.clear_formatting_2	مسح التنسيق
 @id	ui.clear_telemetry	مسح التليمتري
@@ -1144,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	الاحتفاظ بنسختي
 @id	ui.welcome_wizard_back	رجوع
 @id	ui.welcome_wizard_finish	إنهاء
-@id	ui.welcome_wizard_done_title	شكرا لك
-@id	ui.welcome_wizard_done_body	أصبح NoteCraft جاهزا للاستخدام. تم حفظ اختياراتك. لن يظهر هذا الإعداد مرة أخرى إلا بعد إعادة ضبط التفضيلات.
+@id	ui.minimize	تصغير
+@id	ui.welcome_wizard_done_title	راجع اختياراتك
+@id	ui.skip_setup	أغلق لتخطي الإعداد
+@id	ui.heading_level	عنوان {level}
+@id	ui.active_session	هذه الجلسة
+@id	ui.notes_as_files	ملاحظات كملفات عادية في مجلدات عادية.
+@id	ui.printed_images	الصفحات المطبوعة صور. استخدم المشاركة والتصدير للحصول على ملفات HTML أو Markdown قابلة للبحث.
+@id	ui.next_launch	التشغيل التالي
 @id	ui.kept_in_this_tab	محفوظ في علامة التبويب هذه
 @id	ui.session_only_storage_notice	ملاحظات لهذه الجلسة فقط: تختفي التغييرات عند إعادة تحميل علامة التبويب هذه أو إغلاقها.
 @id	ui.session_storage_guard_failed	تعذّر تمكين التحذير عند إغلاق علامة التبويب. انسخ ملاحظاتك قبل إعادة تحميل علامة التبويب هذه أو إغلاقها.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	تصدير
 @id	ui.file_share_and_export	مشاركة وتصدير
 @id	ui.file_about	حول
+@id	ui.pencil_case	مقلمة
+@id	ui.pencil_case_tip	أخرج مقلمتك الخاصة بالأقلام والممحاة والأوامر. تطفو فوق الصفحة وتبقى ظاهرة في عرض الصفحة الكاملة.
+@id	ui.add_to_pencil_case	إضافة إلى المقلمة
+@id	ui.remove_from_pencil_case	إزالة من المقلمة
+@id	ui.pencil_case_item	{item} (المقلمة)
+@id	ui.pencil_case_added	تمت الإضافة إلى المقلمة.
+@id	ui.pencil_case_has_it	هذا موجود في المقلمة بالفعل.
+@id	ui.pencil_case_full	المقلمة ممتلئة. أزل شيئًا أولًا.
+@id	ui.open_pencil_case	فتح المقلمة
+@id	ui.fold_pencil_case	طي المقلمة
+@id	ui.move_pencil_case	نقل المقلمة
+@id	ui.hide_pencil_case	إخفاء المقلمة
+@id	ui.pencil_case_empty	انقر بزر الماوس الأيمن على قلم أو أمر واختر إضافة إلى المقلمة.
+@id	ui.pencil_case_options	خيارات المقلمة
+@id	ui.pencil_case_fold_after_use	الطي بعد اختيار أداة
+@id	ui.customize_pencil_case	تخصيص المقلمة...
+@id	ui.customize_pencil_case_title	تخصيص المقلمة
+@id	ui.customize_pencil_case_about	حدد الأوامر التي تريد إبقاءها في المقلمة. تُضاف الأقلام والممحاة من قوائمها الخاصة في علامة التبويب رسم.
+@id	ribbon_custom.lasso	تحديد بالحبل
+@id	ribbon_custom.panning_hand	يد التحريك
+@id	ribbon_custom.undo_stroke	تراجع عن الخط
+@id	ribbon_custom.redo_stroke	إعادة الخط

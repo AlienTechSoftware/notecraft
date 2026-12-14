@@ -22,9 +22,17 @@ read_submission() {
     select(test($uuid; "i"))' "$3"
 }
 
-# Distinguish a pending submission (temporary failure) from Apple's rejection.
+# Read the status response or classify a failed status query.
 check_notarization() {
-  local status
+  local status query_exit="${2:-0}"
+  if (( query_exit != 0 )); then
+    local error transport='NSURLErrorDomain Code=-(1001|1005|1009)([[:space:]]|$)'
+    error="$(cat)" || return 1
+    if [[ "$error" =~ $transport ]]; then
+      return 75
+    fi
+    return 1
+  fi
   status="$(jq -ers --arg id "$1" 'select(length == 1) | .[0] | select(.id == $id) | .status')" || return 1
   case "$status" in
     Accepted) return 0 ;;
@@ -40,31 +48,38 @@ apple_notary() {
 }
 
 finish_notarization() {
-  local dmg="$1" id="$2" result code=0
+  local dmg="$1" id="$2" result query_exit code remaining
+  local deadline=$((SECONDS + 180 * 60))
   echo "Waiting for Apple submission $id"
-  # wait may exit nonzero on timeout or rejection. Ask for the current status
-  # before deciding whether this is retryable. Never submit a second copy here.
-  if ! result="$(apple_notary wait "$id" --timeout 120m --output-format json)"; then
-    result="$(apple_notary info "$id" --output-format json)" || return 1
-  fi
-  check_notarization "$id" <<< "$result" || code=$?
-  case "$code" in
-    0)
-      xcrun stapler staple "$dmg" || return 1
-      xcrun stapler validate "$dmg"
-      ;;
-    75)
-      echo "Apple submission $id is still pending. Re-run the failed job to resume." >&2
-      return 75
-      ;;
-    65)
-      echo "Apple rejected submission $id. Fetching the notary log." >&2
-      apple_notary log "$id" >&2
-      return 65
-      ;;
-    *)
-      echo "Cannot confirm Apple's response for submission $id." >&2
-      return 1
-      ;;
-  esac
+  while :; do
+    query_exit=0
+    result="$(apple_notary info "$id" --output-format json 2>&1)" || query_exit=$?
+    if (( query_exit != 0 )); then
+      printf '%s\n' "$result" >&2
+    fi
+    code=0
+    check_notarization "$id" "$query_exit" <<< "$result" || code=$?
+    case "$code" in
+      0) break ;;
+      75)
+        remaining=$((deadline - SECONDS))
+        if (( remaining <= 0 )); then
+          echo "Apple submission $id is still unconfirmed. Re-run the failed job to resume." >&2
+          return 75
+        fi
+        sleep "$((remaining < 60 ? remaining : 60))"
+        ;;
+      65)
+        echo "Apple rejected submission $id. Fetching the notary log." >&2
+        apple_notary log "$id" >&2 || true
+        return 65
+        ;;
+      *)
+        echo "Cannot confirm Apple's response for submission $id." >&2
+        return 1
+        ;;
+    esac
+  done
+  xcrun stapler staple "$dmg" || return 1
+  xcrun stapler validate "$dmg"
 }

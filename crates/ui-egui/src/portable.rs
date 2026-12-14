@@ -81,10 +81,11 @@ fn contents(ui: &mut egui::Ui, choice: &mut Choice, mut review: Option<&Prepared
                     .min_size(egui::vec2(width, 30.0))
                     .vertical_align(egui::Align::Center);
                 ui.add(field).labelled_by(label.id);
-                if settings_ui::secondary_button(ui, crate::tl_id!("ui.choose"), t).clicked() {
+                if crate::backstage::destination_button(ui, crate::tl_id!("ui.choose"), t).clicked() {
                     acts.push(Act::ChooseFolder);
                 }
             });
+            crate::backstage::destination_notice(ui);
             ui.label(egui::RichText::new(crate::tl_id!("ui.portable_no_overwrite")).size(12.0).color(t.muted));
         });
     });

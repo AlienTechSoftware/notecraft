@@ -308,6 +308,26 @@ fn pressed_on(ui: &Ui, rect: egui::Rect) -> bool {
     ui.is_enabled() && rect.contains(at) && ui.clip_rect().contains(at) && ui.ctx().layer_id_at(at) == Some(ui.layer_id())
 }
 
+/// Keep a single named checkbox in both the read and edit paths. The task text
+/// is already painted independently so drawing a second copy would move the caret.
+pub(crate) fn task_box(ui: &mut Ui, block: &Block, done: bool, live: bool, tokens: &Tokens) -> Option<bool> {
+    let mut checked = done;
+    let response = ui.add_enabled(live, egui::Checkbox::without_text(&mut checked));
+    // The caret projection replaces an image with U+FFFC. The span keeps its alt text.
+    let text: String = match block {
+        Block::Item { spans, .. } => spans.iter().map(|span| span.text.as_str()).collect(),
+        _ => String::new(),
+    };
+    let name = if text.trim().is_empty() { crate::tl_id!("ui.to_do_2") } else { text.trim() };
+    ui.ctx().accesskit_node_builder(response.id, |node| node.set_label(name));
+    let ink = crate::theme::readable_on(tokens.muted, tokens.editor, 3.0, crate::theme::luminance(tokens.editor) < 0.18);
+    let stroke = if response.has_focus() || response.hovered() { Stroke::new(2.0, tokens.text) } else { Stroke::new(1.0, ink) };
+    let size = response.rect.size().min_elem();
+    let rect = egui::Rect::from_center_size(response.rect.center(), vec2(size, size));
+    ui.painter().rect_stroke(rect, 3.0, stroke, egui::StrokeKind::Inside);
+    response.changed().then_some(checked)
+}
+
 /// A small on/off switch, named and reporting its state to screen readers.
 fn code_switch(ui: &mut Ui, on: bool, label: &str, t: &Tokens) -> bool {
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width().max(180.0), 24.0), egui::Sense::click());
@@ -1642,11 +1662,7 @@ fn draw_block(
                     ui.add_space((8.0 + *depth as f32 * 18.0) * zoom);
                     match task {
                         Some(done) => {
-                            let mut v = *done;
-                            // On a page the user is writing, the box is theirs to tick.
-                            if ui.add_enabled(live, egui::Checkbox::without_text(&mut v)).changed() {
-                                task_set = Some(v);
-                            }
+                            task_set = task_box(ui, block, *done, live, tokens);
                         }
                         None => {
                             let marker_size = item_marker_size(spans, zoom);

@@ -181,7 +181,7 @@
 @id	ui.underline	קו תחתון
 @id	ui.subscript	כתב תחתי
 @id	ui.superscript	כתב עילי
-@id	ui.inline_mark_whole_line	עיצוב זה עדיין אינו זמין עבור הבחירה או מיקום סמן הכתיבה הנוכחיים. בחרו שורה שלמה במקום זאת.
+@id	ui.inline_mark_whole_line	עיצוב זה עדיין אינו זמין עבור הטקסט שנבחר או במיקום הנוכחי של סמן הכתיבה. בחרו שורה שלמה במקום זאת.
 @id	ui.fonts_unavailable	לא ניתן היה לטעון את הגופנים האלה; מוצגים גופנים חלופיים: {fonts}
 @id	ui.untitled_page	דף ללא כותרת
 @id	ui.place_separator	›
@@ -289,7 +289,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	בחר מה NoteCraft מתעד במכשיר. שום מידע אינו מועלה באופן אוטומטי.
 @id	ui.chosen_for_this_page	נבחר עבור דף זה
 @id	ui.circle	עיגול
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	לנקות את כל נתוני הטלמטריה של ההפעלות המקומיות ואת קובצי ה-ZIP של הטלמטריה שיוצאו?
+@id	ui.missing_script_glyphs	ייתכן שחלק מהתווים לא יוצגו. יש לבדוק את תמיכת הגופן ב־{scripts}.
+@id	ui.clear_telemetry_scope	רק קבצים בתיקייה זו יימחקו. קובצי ZIP שנשמרו במקום אחר יישארו.
+@id	ui.check_folder_access	יש לבדוק את הגישה לתיקייה זו ולנסות שוב.
 @id	ui.clear_formatting	ניקוי עיצוב
 @id	ui.clear_formatting_2	ניקוי עיצוב
 @id	ui.clear_telemetry	ניקוי טלמטריה
@@ -335,7 +337,7 @@
 @id	ui.change_the_code_language	שינוי שפת הקוד
 @id	ui.copy_full_path	העתק נתיב מלא
 @id	ui.copy_link_to_page	העתק קישור לדף
-@id	ui.copy_the_selection	העתק את הבחירה
+@id	ui.copy_the_selection	העתק את התוכן שנבחר
 @id	ui.could_not_attach_name_before_rendering_its_pages	לא ניתן לצרף את {name} לפני עיבוד העמודים שלו
 @id	ui.could_not_attach_name_to_this_page	לא ניתן לצרף את {name} לדף זה.
 @id	ui.could_not_complete_the_action_error	לא ניתן להשלים את הפעולה: {error}
@@ -517,7 +519,7 @@
 @id	ui.automatic_colour	אוטומטי
 @id	ui.cut	גזור
 @id	ui.cut_2	גזור
-@id	ui.cut_the_selection	גזור את הבחירה
+@id	ui.cut_the_selection	גזור את התוכן שנבחר
 @id	ui.dark	כהה
 @id	ui.data	נתונים
 @id	ui.date	תאריך
@@ -601,11 +603,11 @@
 @id	ui.format_background_2	עיצוב\nהרקע
 @id	ui.format_for_this_page	פורמט לדף זה
 @id	ui.format_painter	מברשת עיצוב
-@id	ui.click_in_the_words_whose_formatting_to_copy	לחצו בתוך המילים שאת העיצוב שלהן תרצו להעתיק
-@id	ui.pick_the_words_to_give_that_formatting	בחרו את המילים שיקבלו את העיצוב הזה
-@id	ui.format_painter_keeps_painting_until_escape	מברשת העיצוב ממשיכה לפעול עד הקשה על Escape
+@id	ui.click_in_the_words_whose_formatting_to_copy	מקמו את סמן הכתיבה בטקסט שממנו תרצו להעתיק את העיצוב
+@id	ui.pick_the_words_to_give_that_formatting	בחרו את הטקסט שעליו תרצו להחיל את העיצוב
+@id	ui.format_painter_keeps_painting_until_escape	מברשת העיצוב תישאר פעילה עד לחיצה על Escape
 @id	ui.format_painter_put_down	מברשת העיצוב כובתה
-@id	ui.format_painter_tip	העתק את העיצוב שבמיקום סמן הכתיבה אל המילים הבאות שתבחרו. לחצו פעמיים כדי להמשיך להחיל עיצוב עד הקשה על Escape.
+@id	ui.format_painter_tip	העתיקו את העיצוב שבמיקום סמן הכתיבה אל הטקסט הבא שתבחרו. לחצו פעמיים כדי להמשיך להחיל את העיצוב עד לחיצה על Escape.
 @id	ui.forward	קדימה
 @id	ui.forward_to_the_page_after_alt_right	מעבר לדף הבא (Alt+Right)
 @id	ui.fountain_pen	עט נובע
@@ -995,13 +997,13 @@
 @id	ui.select_rows_2	בחר\nשורות
 @id	ui.select_some_words_first	בחר קודם מילים כלשהן
 @id	ui.select_table_2	בחר\nטבלה
-@id	ui.selected_text_next_typing	טקסט נבחר / הקלדה הבאה
+@id	ui.selected_text_next_typing	הטקסט שנבחר או שיוקלד
 @id	ui.selection	בחירה
 @id	ui.send_page	שלח דף
 @id	ui.send_page_3	שלח \n דף
 @id	ui.separate_pages	דפים נפרדים
 @id	ui.session_id_id	מזהה הפעלה: {id}
-@id	ui.set_the_direction_of_selected_text_or_the_text_typed_next	קבע את כיוון הטקסט הנבחר, או הטקסט שיכתב בהמשך
+@id	ui.set_the_direction_of_selected_text_or_the_text_typed_next	הגדרת כיוון הקריאה של הטקסט שנבחר או שיוקלד בהמשך
 @id	ui.shape	צורה
 @id	ui.shape_drag_on_the_page_to_draw_one	{shape}: גרור על הדף כדי לצייר אחת
 @id	ui.shapes	צורות
@@ -1048,12 +1050,12 @@
 @id	ui.take_the_caret_s_column_out	מחיקת העמודה שבה נמצא סמן הכתיבה
 @id	ui.take_the_caret_s_row_out	מחיקת השורה שבה נמצא סמן הכתיבה
 @id	ui.take_the_last_stroke_back	בטל את הקו האחרון
-@id	ui.take_the_marks_off	הסר את הסימנים
+@id	ui.take_the_marks_off	ניקוי עיצוב
 @id	ui.teal_2	טורקיז
 @id	ui.text	טקסט
 @id	ui.text_122	█
 @id	ui.text_74	{} {}
-@id	ui.text_run_direction	כיוון ריצת טקסט
+@id	ui.text_run_direction	כיוון מקטע טקסט
 @id	ui.thank_you_for_trying_notecraft	תודה שניסית את NoteCraft!
 @id	ui.that_file_has_nothing_in_it_to_put_back	לקובץ זה אין תוכן לשחזור
 @id	ui.that_file_is_not_in_this_page_s_folder	הקובץ אינו נמצא בתיקייה של הדף הזה
@@ -1084,8 +1086,8 @@
 @id	ui.the_theme_could_not_be_saved_error	לא ניתן לשמור את ערכת הנושא: {error}
 @id	ui.the_time_now	השעה הנוכחית
 @id	ui.the_welcome_notebook	מחברת הברכה
-@id	ui.the_whole_page_reads_left_to_right	קריאת הדף כולה משמאל לימין
-@id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	קריאת הדף כולה מימין לשמאל (ערבית, עברית)
+@id	ui.the_whole_page_reads_left_to_right	כיוון הקריאה של כל הדף הוא משמאל לימין
+@id	ui.the_whole_page_reads_right_to_left_arabic_hebrew	כיוון הקריאה של כל הדף הוא מימין לשמאל (ערבית, עברית)
 @id	ui.the_window_drawn_on_the_gpu_the_icons_are_drawn_in_c_27f197a70f	החלון מצויר על ידי GPU. האייקים מצוירים בקוד. הלוגו הוא התמונה היחידה.
 @id	ui.theme	ערכת נושא
 @id	ui.theme_same_as_the_system	כמו המערכת
@@ -1110,17 +1112,17 @@
 @id	ui.this_notebook_s_recycle_bin_is_empty	סל המיחזור של המחברת הזו ריק.
 @id	ui.this_page	דף זה
 @id	ui.this_page_holds_markup_notecraft_does_not_edit_yet_s_bc3b3b6a92	דף זה מכיל סימון ש-NoteCraft עדיין לא עורך, ולכן הוא מוצג כפי שהוא נקרא.
-@id	ui.this_page_reads_left_to_right	קריאת הדף משמאל לימין
-@id	ui.this_page_reads_right_to_left	קריאת הדף מימין לשמאל
+@id	ui.this_page_reads_left_to_right	כיוון הקריאה של הדף: משמאל לימין
+@id	ui.this_page_reads_right_to_left	כיוון הקריאה של הדף: מימין לשמאל
 @id	ui.this_paragraph_decides_from_its_own_first_letter	כיוון הפסקה נקבע לפי האות הראשונה שלה
 @id	ui.this_paragraph_fills_the_column	הפסקה מיושרת לשני הצדדים
 @id	ui.this_paragraph_fills_the_column_stretched_hard	הפסקה מיושרת לשני הצדדים במתיחה חזקה
 @id	ui.this_paragraph_fills_the_column_stretched_lightly	הפסקה מיושרת לשני הצדדים במתיחה קלה
 @id	ui.this_paragraph_is_ragged_again	היישור לשני הצדדים של הפסקה בוטל
-@id	ui.this_paragraph_reads_left_to_right	קריאת הפסקה משמאל לימין
-@id	ui.this_paragraph_reads_right_to_left	קריאת הפסקה מימין לשמאל
-@id	ui.this_paragraph_reads_right_to_left_arabic_hebrew	קריאת הפסקה מימין לשמאל (ערבית, עברית)
-@id	ui.this_paragraph_reads_whichever_way_its_words_do	קריאת הפסקה לפי כיוון המילים בה
+@id	ui.this_paragraph_reads_left_to_right	כיוון הקריאה של הפסקה: משמאל לימין
+@id	ui.this_paragraph_reads_right_to_left	כיוון הקריאה של הפסקה: מימין לשמאל
+@id	ui.this_paragraph_reads_right_to_left_arabic_hebrew	כיוון הקריאה של הפסקה: מימין לשמאל (ערבית, עברית)
+@id	ui.this_paragraph_reads_whichever_way_its_words_do	כיוון הקריאה של הפסקה נקבע לפי הטקסט שלה
 @id	ui.this_picture_cannot_be_shown_here	תמונה זו לא יכולה להיות מוצגת כאן.
 @id	ui.this_removes_the_notebook_folder_from_disk_and_cannot_be_undone	פעולה זו מסירה את תיקיית המחברת מהדיסק ואינה ניתנת לביטול.
 @id	ui.this_run_reads_left_to_right_a_mixed_line_is_still_d_af62d34d2f	ריצת טקסט זו קוראת משמאל לימין. שורה מעורבת עדיין מצויה בסדר אחד; ראה את מסלול העבודה
@@ -1193,8 +1195,14 @@
 @id	ui.welcome_notebook_keep_mine	שמור את שלי
 @id	ui.welcome_wizard_back	הקודם
 @id	ui.welcome_wizard_finish	סיום
-@id	ui.welcome_wizard_done_title	תודה
-@id	ui.welcome_wizard_done_body	NoteCraft מוכן לשימוש. הבחירות שלכם נשמרו. ההגדרה הזו תופיע שוב רק אחרי איפוס ההעדפות.
+@id	ui.minimize	מזעור
+@id	ui.welcome_wizard_done_title	בדיקת הבחירות
+@id	ui.skip_setup	סגירה ודילוג על ההגדרה
+@id	ui.heading_level	כותרת {level}
+@id	ui.active_session	הפעלה זו
+@id	ui.notes_as_files	הערות כקבצים רגילים בתיקיות רגילות.
+@id	ui.printed_images	העמודים המודפסים הם תמונות. לחיפוש בטקסט יש להשתמש בשיתוף וייצוא לקובצי HTML או Markdown.
+@id	ui.next_launch	ההפעלה הבאה
 @id	ui.kept_in_this_tab	נשמר בלשונית זו
 @id	ui.session_only_storage_notice	הערות לסשן בלבד: השינויים ייעלמו כשתטענו מחדש או תסגרו את הלשונית הזו.
 @id	ui.session_storage_guard_failed	לא ניתן היה להפעיל אזהרה בעת סגירת הלשונית. העתיקו את ההערות שלכם לפני טעינה מחדש או סגירה של הלשונית.
@@ -2100,7 +2108,7 @@
 @id	ui.stamp_tip_example	{what}. מוסיף: {example}
 @id	ui.date_and_time	תאריך ושעה
 @id	ui.this_picture	תמונה זו
-@id	ui.select_note_container	בחר מכל הערות
+@id	ui.select_note_container	בחירת תיבת הערות
 @id	ui.this_box	תיבה זו
 @id	ui.lock_page_named	נעל את “{title}” לקריאה בלבד
 @id	ui.unlock_page_named	בטל נעילה של “{title}”
@@ -2135,12 +2143,12 @@
 @id	ui.sort_best_match	ההתאמה הטובה ביותר
 @id	ui.sort_page_title	כותרת הדף
 @id	ui.sort_recently_changed	שונו לאחרונה
-@id	ui.the_note_container_is_selected	מכל ההערות נבחר. Ctrl+A שוב בוחר את הדף כולו.
+@id	ui.the_note_container_is_selected	תיבת ההערות נבחרה. לחיצה נוספת על Ctrl+A תבחר את הדף כולו.
 @id	ui.the_whole_page_is_selected	הדף כולו נבחר.
-@id	ui.this_page_has_one_note_container	בדף זה יש מכל הערות אחד.
-@id	ui.this_is_the_last_note_container	זהו מכל ההערות האחרון בדף.
-@id	ui.this_is_the_first_note_container	זהו מכל ההערות הראשון בדף.
-@id	ui.that_note_container_has_nothing_to_write_in	במכל הערות זה אין מקום לכתוב בו.
+@id	ui.this_page_has_one_note_container	בדף זה יש תיבת הערות אחת.
+@id	ui.this_is_the_last_note_container	זוהי תיבת ההערות האחרונה בדף.
+@id	ui.this_is_the_first_note_container	זוהי תיבת ההערות הראשונה בדף.
+@id	ui.that_note_container_has_nothing_to_write_in	בתיבת הערות זו אין מקום שאפשר לכתוב בו.
 @id	ui.print_the_page_ctrl_p	הדפס את הדף (Ctrl+P)
 @id	ui.see_the_page_as_it_will_print	הצג את הדף כפי שיודפס
 @id	ui.tags_group_by	קבץ לפי
@@ -2261,8 +2269,8 @@
 @id	ui.scratch_out_desc	שרבטו הלוך ושוב על הדיו כדי למחוק אותו.
 @id	ui.outline_new_boxes	הצג מסגרת לתיבות חדשות
 @id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את סמן הכתיבה עד שתכתבו משהו.
-@id	ui.show_note_containers	הצג מכלי הערות בדפים
-@id	ui.show_note_containers_tip	תיבה מציגה את גבולותיה ואת הפס להזזתה כל עוד המצביע או הסמן נמצאים בה. כבה אפשרות זו כדי לראות רק את המילים, כמו על נייר.
+@id	ui.show_note_containers	הצגת תיבות הערות בדפים
+@id	ui.show_note_containers_tip	כל עוד המצביע או סמן הכתיבה נמצאים בתיבה, מוצגים גבולותיה ופס הגרירה שלה. כבו אפשרות זו כדי לראות רק את הטקסט, כמו על נייר.
 @id	ui.scratch_out_on	קשקוש מחיקה על דיו מוחק אותו כעת.
 @id	ui.scratch_out_off	קשקוש מחיקה הוא כעת דיו כמו כל דיו אחר.
 @id	ui.change_page_date	שנה תאריך ושעה…
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	ייצוא
 @id	ui.file_share_and_export	שיתוף וייצוא
 @id	ui.file_about	אודות
+@id	ui.pencil_case	קלמר
+@id	ui.pencil_case_tip	הוציאו קלמר משלכם עם עטים, מחקים ופקודות. הוא צף מעל הדף ונשאר גלוי בתצוגת דף מלא.
+@id	ui.add_to_pencil_case	הוספה לקלמר
+@id	ui.remove_from_pencil_case	הסרה מהקלמר
+@id	ui.pencil_case_item	{item} (קלמר)
+@id	ui.pencil_case_added	נוסף לקלמר.
+@id	ui.pencil_case_has_it	זה כבר בקלמר.
+@id	ui.pencil_case_full	הקלמר מלא. הוציאו משהו קודם.
+@id	ui.open_pencil_case	פתיחת הקלמר
+@id	ui.fold_pencil_case	קיפול הקלמר
+@id	ui.move_pencil_case	הזזת הקלמר
+@id	ui.hide_pencil_case	הסתרת הקלמר
+@id	ui.pencil_case_empty	לחצו לחיצה ימנית על עט או פקודה ובחרו הוספה לקלמר.
+@id	ui.pencil_case_options	אפשרויות הקלמר
+@id	ui.pencil_case_fold_after_use	קיפול לאחר בחירת כלי
+@id	ui.customize_pencil_case	התאמה אישית של הקלמר...
+@id	ui.customize_pencil_case_title	התאמה אישית של הקלמר
+@id	ui.customize_pencil_case_about	סמנו את הפקודות שיישמרו בקלמר. עטים ומחקים מתווספים מהתפריטים שלהם בכרטיסייה ציור.
+@id	ribbon_custom.lasso	בחירת לאסו
+@id	ribbon_custom.panning_hand	יד הזזה
+@id	ribbon_custom.undo_stroke	ביטול משיכה
+@id	ribbon_custom.redo_stroke	ביצוע חוזר של משיכה

@@ -1,7 +1,7 @@
 //! The Quick Access Toolbar: Back, Forward, Undo and Redo in a strip of their own, the way
 //! OneNote keeps them beside its title, and a small menu to choose which are shown, to put the
-//! strip under the ribbon, or to hide it. Print and Print Preview can be added from the menu
-//! (issue #538); like OneNote's, they are not shown until chosen.
+//! strip under the ribbon, or to hide it. Print preview can be added from the menu
+//! (issue #538); like OneNote's, it is not shown until chosen.
 //!
 //! Only what NoteCraft can do is offered. OneNote's menu also lists Touch/Mouse Mode and More
 //! Commands; neither exists here, so they are not listed.
@@ -22,17 +22,15 @@ pub enum Command {
     Forward,
     Undo,
     Redo,
-    /// File > Print, for the open page.
-    Print,
     /// The Print dialog, which shows the open page as it will print.
     PrintPreview,
 }
 
 /// How many commands the strip can hold.
-const COUNT: usize = 6;
+const COUNT: usize = 5;
 
 impl Command {
-    pub const ALL: [Command; COUNT] = [Command::Back, Command::Forward, Command::Undo, Command::Redo, Command::Print, Command::PrintPreview];
+    pub const ALL: [Command; COUNT] = [Command::Back, Command::Forward, Command::Undo, Command::Redo, Command::PrintPreview];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -40,7 +38,6 @@ impl Command {
             Command::Forward => "Forward",
             Command::Undo => "Undo",
             Command::Redo => "Redo",
-            Command::Print => "Print",
             Command::PrintPreview => "Print preview",
         }
     }
@@ -51,7 +48,6 @@ impl Command {
             Command::Forward => "Forward to the page after (Alt+Right)",
             Command::Undo => "Undo (Ctrl+Z)",
             Command::Redo => "Redo (Ctrl+Y)",
-            Command::Print => "Print the page (Ctrl+P)",
             Command::PrintPreview => "See the page as it will print",
         }
     }
@@ -62,7 +58,6 @@ impl Command {
             Command::Forward => Glyph::Mark(Mark::Forward),
             Command::Undo => Glyph::Icon(Icon::Undo),
             Command::Redo => Glyph::Icon(Icon::Redo),
-            Command::Print => Glyph::Icon(Icon::Print),
             Command::PrintPreview => Glyph::Icon(Icon::PrintPreview),
         }
     }
@@ -77,15 +72,14 @@ impl Command {
             Command::Forward => "qat_forward",
             Command::Undo => "qat_undo",
             Command::Redo => "qat_redo",
-            Command::Print => "qat_print",
             Command::PrintPreview => "qat_print_preview",
         }
     }
 
-    /// Shown before anyone chooses: the four OneNote shows, and not the two it leaves in the
+    /// Shown before anyone chooses: the four OneNote shows, and not the one it leaves in the
     /// menu.
     fn shown_at_first(self) -> bool {
-        !matches!(self, Command::Print | Command::PrintPreview)
+        !matches!(self, Command::PrintPreview)
     }
 }
 
@@ -123,6 +117,7 @@ impl Config {
         for cmd in Command::ALL {
             c.show[cmd.index()] = flag(get(cmd.key()), cmd.shown_at_first());
         }
+        c.show[Command::PrintPreview.index()] |= flag(get("qat_print"), false);
         c.below = flag(get(BELOW_KEY), false);
         c.hidden = flag(get(HIDDEN_KEY), false);
         c
@@ -134,6 +129,7 @@ impl Config {
         for cmd in Command::ALL {
             set(cmd.key(), text(self.show[cmd.index()]));
         }
+        set("qat_print", text(self.shows(Command::PrintPreview)));
         set(BELOW_KEY, text(self.below));
         set(HIDDEN_KEY, text(self.hidden));
     }
@@ -161,17 +157,23 @@ impl Enabled {
             Command::Forward => self.forward,
             Command::Undo => self.undo,
             Command::Redo => self.redo,
-            Command::Print | Command::PrintPreview => self.print,
+            Command::PrintPreview => self.print,
         }
     }
 }
 
-const BTN: f32 = 26.0;
+pub(crate) fn button_size(ui: &Ui, arrow: bool) -> egui::Vec2 {
+    if cfg!(target_os = "android") || crate::ribbon::finger_in_hand(ui.ctx()) {
+        vec2(36.0, 36.0)
+    } else {
+        vec2(if arrow { 18.0 } else { 26.0 }, 26.0)
+    }
+}
 
 /// Draws the strip in the layout it is given: the buttons that are shown, then the small arrow
 /// that opens the menu. Returns the command that was pressed, if one was, and whether the menu
 /// changed the [`Config`] (so the caller can keep it).
-pub fn show(ui: &mut Ui, config: &mut Config, enabled: Enabled, t: &Tokens) -> (Option<Command>, bool) {
+pub fn show(ui: &mut Ui, config: &mut Config, enabled: Enabled, t: &Tokens, panel: &Tokens) -> (Option<Command>, bool) {
     let mut pressed = None;
     let mut changed = false;
     ui.spacing_mut().item_spacing.x = 1.0;
@@ -185,6 +187,7 @@ pub fn show(ui: &mut Ui, config: &mut Config, enabled: Enabled, t: &Tokens) -> (
     // The arrow stays even when the strip is hidden, so it can be brought back.
     let arrow = customize_button(ui, t);
     egui::Popup::menu(&arrow).show(|ui| {
+        let t = panel;
         ui.set_width(floating::MENU_W + 20.0);
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
         ui.label(egui::RichText::new(crate::tl_id!("ui.customize_quick_access_toolbar")).strong());
@@ -211,7 +214,7 @@ pub fn show(ui: &mut Ui, config: &mut Config, enabled: Enabled, t: &Tokens) -> (
 }
 
 fn button(ui: &mut Ui, cmd: Command, enabled: bool, t: &Tokens) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(BTN, BTN), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(button_size(ui, false), Sense::click());
     let painter = ui.painter_at(rect);
     if enabled && resp.hovered() {
         painter.rect_filled(rect, 3.0, t.row_hover);
@@ -222,15 +225,28 @@ fn button(ui: &mut Ui, cmd: Command, enabled: bool, t: &Tokens) -> egui::Respons
     cmd.glyph().paint(&painter, egui::Rect::from_center_size(rect.center(), vec2(16.0, 16.0)), if enabled { t } else { &faint });
     let name = crate::tl!(cmd.label()).to_string();
     resp.widget_info(move || egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, name.clone()));
-    resp.on_hover_text(crate::tl!(cmd.tip()))
+    if resp.has_focus() {
+        painter.rect_stroke(rect.shrink(1.0), 3.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
+    }
+    let tip = crate::tl!(cmd.tip());
+    // Only the platform's modifier key names change in the localized tip.
+    if cfg!(target_os = "macos") {
+        let native = tip.replace("Ctrl+", "Cmd+").replace("Alt+", "Option+");
+        resp.on_hover_text(native)
+    } else {
+        resp.on_hover_text(tip)
+    }
 }
 
 /// The small arrow at the end of the strip, drawn as a triangle pointing down.
 fn customize_button(ui: &mut Ui, t: &Tokens) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(18.0, BTN), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(button_size(ui, true), Sense::click());
     let painter = ui.painter_at(rect);
     if resp.hovered() {
         painter.rect_filled(rect, 3.0, t.row_hover);
+    }
+    if resp.has_focus() {
+        painter.rect_stroke(rect.shrink(1.0), 3.0, egui::Stroke::new(2.0, t.text), egui::StrokeKind::Inside);
     }
     let c = rect.center();
     painter.add(egui::Shape::convex_polygon(
@@ -251,17 +267,28 @@ mod tests {
     use std::collections::HashMap;
 
     #[test]
+    fn one_preview_for_both_legacy_print_choices() {
+        for selected in ["qat_print", "qat_print_preview"] {
+            let c = Config::load(|key| Some((key == selected).to_string()));
+            assert!(c.shows(Command::PrintPreview));
+            assert_eq!(Command::ALL.into_iter().filter(|cmd| c.shows(*cmd)).count(), 1);
+        }
+        let c = Config::load(|_| Some("true".to_string()));
+        assert_eq!(Command::ALL.into_iter().filter(|cmd| c.shows(*cmd)).count(), 5);
+    }
+
+    #[test]
     fn nothing_saved_means_every_button_in_its_usual_place() {
         let c = Config::load(|_| None);
         assert_eq!(c, Config::default());
         assert!(c.show[..4].iter().all(|s| *s) && !c.below && !c.hidden);
-        assert!(!c.shows(Command::Print) && !c.shows(Command::PrintPreview), "Print waits to be chosen, as in OneNote");
+        assert!(!c.shows(Command::PrintPreview), "Print waits to be chosen, as in OneNote");
     }
 
     #[test]
     fn the_choices_are_kept_and_read_back() {
         let store = RefCell::new(HashMap::new());
-        let chosen = Config { show: [true, true, false, true, true, false], below: true, hidden: false };
+        let chosen = Config { show: [true, true, false, true, true], below: true, hidden: false };
         chosen.save(|k, v| {
             store.borrow_mut().insert(k.to_string(), v.to_string());
         });
@@ -285,6 +312,6 @@ mod tests {
         assert!(Command::ALL.iter().all(|c| !c.tip().is_empty()));
         let on = Enabled { back: true, forward: false, undo: true, redo: false, print: true };
         assert!(on.of(Command::Back) && !on.of(Command::Forward) && on.of(Command::Undo) && !on.of(Command::Redo));
-        assert!(on.of(Command::Print) && on.of(Command::PrintPreview));
+        assert!(on.of(Command::PrintPreview));
     }
 }

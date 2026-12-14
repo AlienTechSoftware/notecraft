@@ -111,7 +111,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	选择 NoteCraft 在本地记录的内容。不会自动上传任何数据。
 @id	ui.chosen_for_this_page	为此页面选择
 @id	ui.circle	圆形
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	清除所有本地遥测会话和导出的遥测 ZIP 文件？
+@id	ui.missing_script_glyphs	部分字符可能无法显示。请检查字体是否支持 {scripts}。
+@id	ui.clear_telemetry_scope	只会删除此文件夹中的文件。保存在其他位置的 ZIP 文件将保留。
+@id	ui.check_folder_access	请检查此文件夹的访问权限，然后重试。
 @id	ui.clear_formatting	清除格式
 @id	ui.clear_formatting_2	清除格式
 @id	ui.clear_telemetry	清除遥测数据
@@ -821,8 +823,14 @@
 @id	ui.welcome_notebook_action_failed	无法更新欢迎笔记本：{error}
 @id	ui.welcome_wizard_back	上一步
 @id	ui.welcome_wizard_finish	完成
-@id	ui.welcome_wizard_done_title	谢谢
-@id	ui.welcome_wizard_done_body	NoteCraft 已准备就绪。您的选择已保存。只有在重置偏好设置后，此设置才会再次出现。
+@id	ui.minimize	最小化
+@id	ui.welcome_wizard_done_title	检查你的选择
+@id	ui.skip_setup	关闭并跳过设置
+@id	ui.heading_level	标题 {level}
+@id	ui.active_session	本次会话
+@id	ui.notes_as_files	笔记保存在普通文件夹中的普通文件里。
+@id	ui.printed_images	打印的页面是图片。要搜索文本，请使用“共享和导出”获取 HTML 或 Markdown 文件。
+@id	ui.next_launch	下次启动
 @id	ui.update_prompt.available	{app} {version} 已推出，包含最新功能和错误修复。
 @id	ui.check_for_updates_hint	每次启动 NoteCraft 时，以及按下“检查更新”时，都会检查 GitHub 上是否有更新的版本。只有按下“更新并重启”后，才会下载并安装。
 @id	ui.update_check_off_at_start	启动时不检查更新
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	导出
 @id	ui.file_share_and_export	共享和导出
 @id	ui.file_about	关于
+@id	ui.pencil_case	笔袋
+@id	ui.pencil_case_tip	拿出你自己的笔袋，放入笔、橡皮擦和命令。它浮在页面上方，在整页视图中也保持显示。
+@id	ui.add_to_pencil_case	添加到笔袋
+@id	ui.remove_from_pencil_case	从笔袋中移除
+@id	ui.pencil_case_item	{item}（笔袋）
+@id	ui.pencil_case_added	已添加到笔袋。
+@id	ui.pencil_case_has_it	笔袋中已有此项。
+@id	ui.pencil_case_full	笔袋已满。请先移除一项。
+@id	ui.open_pencil_case	打开笔袋
+@id	ui.fold_pencil_case	折叠笔袋
+@id	ui.move_pencil_case	移动笔袋
+@id	ui.hide_pencil_case	收起笔袋
+@id	ui.pencil_case_empty	右键单击笔或命令，然后选择“添加到笔袋”。
+@id	ui.pencil_case_options	笔袋选项
+@id	ui.pencil_case_fold_after_use	选择工具后折叠
+@id	ui.customize_pencil_case	自定义笔袋...
+@id	ui.customize_pencil_case_title	自定义笔袋
+@id	ui.customize_pencil_case_about	勾选要放在笔袋中的命令。笔和橡皮擦从“绘图”选项卡上各自的菜单中添加。
+@id	ribbon_custom.lasso	套索选择
+@id	ribbon_custom.panning_hand	平移手形
+@id	ribbon_custom.undo_stroke	撤销笔画
+@id	ribbon_custom.redo_stroke	恢复笔画

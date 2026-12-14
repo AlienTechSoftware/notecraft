@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	انتخاب کنید NoteCraft چه چیزی را به‌صورت محلی ثبت کند. هیچ داده‌ای به‌طور خودکار آپلود نمی‌شود.
 @id	ui.chosen_for_this_page	برای این صفحه انتخاب شده است
 @id	ui.circle	دایره
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	تمام جلسات تله‌متری محلی و فایل‌های ZIP تله‌متری صادرشده پاک شوند؟
+@id	ui.missing_script_glyphs	ممکن است برخی نویسه‌ها نمایش داده نشوند. پشتیبانی قلم از {scripts} را بررسی کنید.
+@id	ui.clear_telemetry_scope	فقط فایل‌های این پوشه حذف می‌شوند. فایل‌های ZIP ذخیره‌شده در جای دیگر باقی می‌مانند.
+@id	ui.check_folder_access	دسترسی به این پوشه را بررسی و دوباره تلاش کنید.
 @id	ui.clear_formatting	پاک کردن قالب‌بندی
 @id	ui.clear_formatting_2	پاک کردن قالب‌بندی
 @id	ui.clear_telemetry	پاک کردن تله‌متری
@@ -1144,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	نسخه خودم را نگه دار
 @id	ui.welcome_wizard_back	قبلی
 @id	ui.welcome_wizard_finish	پایان
-@id	ui.welcome_wizard_done_title	متشکریم
-@id	ui.welcome_wizard_done_body	NoteCraft آماده استفاده است. انتخاب‌های شما ذخیره شد. این راه‌اندازی تنها پس از بازنشانی تنظیمات دوباره نمایش داده می‌شود.
+@id	ui.minimize	کوچک کردن
+@id	ui.welcome_wizard_done_title	انتخاب‌ها را مرور کنید
+@id	ui.skip_setup	برای رد کردن راه‌اندازی ببندید
+@id	ui.heading_level	عنوان {level}
+@id	ui.active_session	این نشست
+@id	ui.notes_as_files	یادداشت‌ها در فایل‌ها و پوشه‌های معمولی.
+@id	ui.printed_images	صفحات چاپی تصویر هستند. برای فایل‌های HTML یا Markdown قابل جستجو از اشتراک‌گذاری و صادرات استفاده کنید.
+@id	ui.next_launch	اجرای بعدی
 @id	ui.kept_in_this_tab	نگه‌داشته‌شده در این زبانه
 @id	ui.session_only_storage_notice	یادداشت‌های موقت: تغییرات با بارگذاری دوباره یا بستن این زبانه از بین می‌روند.
 @id	ui.session_storage_guard_failed	هشدار بستن زبانه فعال نشد. پیش از بارگذاری دوباره یا بستن این زبانه، از یادداشت‌هایتان کپی بگیرید.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	صدور
 @id	ui.file_share_and_export	اشتراک‌گذاری و صدور
 @id	ui.file_about	درباره
+@id	ui.pencil_case	جامدادی
+@id	ui.pencil_case_tip	جامدادی خودتان را با قلم‌ها، پاک‌کن‌ها و فرمان‌ها بیرون بیاورید. روی صفحه شناور است و در نمای تمام صفحه هم دیده می‌شود.
+@id	ui.add_to_pencil_case	افزودن به جامدادی
+@id	ui.remove_from_pencil_case	حذف از جامدادی
+@id	ui.pencil_case_item	{item} (جامدادی)
+@id	ui.pencil_case_added	به جامدادی افزوده شد.
+@id	ui.pencil_case_has_it	این از قبل در جامدادی است.
+@id	ui.pencil_case_full	جامدادی پر است. اول چیزی را بیرون بیاورید.
+@id	ui.open_pencil_case	باز کردن جامدادی
+@id	ui.fold_pencil_case	جمع کردن جامدادی
+@id	ui.move_pencil_case	جابه‌جا کردن جامدادی
+@id	ui.hide_pencil_case	کنار گذاشتن جامدادی
+@id	ui.pencil_case_empty	روی یک قلم یا فرمان راست‌کلیک کنید و افزودن به جامدادی را انتخاب کنید.
+@id	ui.pencil_case_options	گزینه‌های جامدادی
+@id	ui.pencil_case_fold_after_use	جمع شدن پس از انتخاب ابزار
+@id	ui.customize_pencil_case	سفارشی‌سازی جامدادی...
+@id	ui.customize_pencil_case_title	سفارشی‌سازی جامدادی
+@id	ui.customize_pencil_case_about	فرمان‌هایی را که باید در جامدادی بمانند علامت بزنید. قلم‌ها و پاک‌کن‌ها از منوهای خودشان در زبانه طراحی افزوده می‌شوند.
+@id	ribbon_custom.lasso	انتخاب کمندی
+@id	ribbon_custom.panning_hand	دست جابه‌جایی
+@id	ribbon_custom.undo_stroke	لغو خط
+@id	ribbon_custom.redo_stroke	انجام دوباره خط

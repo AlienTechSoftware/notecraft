@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Välj vad NoteCraft registrerar lokalt. Ingenting laddas upp automatiskt.
 @id	ui.chosen_for_this_page	vald för den här sidan
 @id	ui.circle	Cirkel
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Vill du rensa alla lokala telemetrisessioner och exporterade telemetri-ZIP-filer?
+@id	ui.missing_script_glyphs	Vissa tecken kanske inte visas. Kontrollera teckensnittsstödet för {scripts}.
+@id	ui.clear_telemetry_scope	Bara filer i den här mappen tas bort. ZIP-filer som sparats på andra platser finns kvar.
+@id	ui.check_folder_access	Kontrollera åtkomsten till mappen och försök igen.
 @id	ui.clear_formatting	Rensa formatering
 @id	ui.clear_formatting_2	Rensa formatering
 @id	ui.clear_telemetry	Rensa telemetri
@@ -988,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	Behåll min
 @id	ui.welcome_wizard_back	Tillbaka
 @id	ui.welcome_wizard_finish	Slutför
-@id	ui.welcome_wizard_done_title	Tack
-@id	ui.welcome_wizard_done_body	NoteCraft är klart att använda. Dina val har sparats. Den här konfigurationen visas igen först när du återställer inställningarna.
+@id	ui.minimize	Minimera
+@id	ui.welcome_wizard_done_title	Granska dina val
+@id	ui.skip_setup	Stäng för att hoppa över inställningarna
+@id	ui.heading_level	Rubrik {level}
+@id	ui.active_session	Den här sessionen
+@id	ui.notes_as_files	Anteckningar som vanliga filer i vanliga mappar.
+@id	ui.printed_images	Utskrivna sidor är bilder. Använd Dela och exportera för sökbara HTML- eller Markdown-filer.
+@id	ui.next_launch	Nästa start
 @id	ui.kept_in_this_tab	Sparas i den här fliken
 @id	ui.session_only_storage_notice	Anteckningar endast för sessionen: ändringar försvinner när du läser in fliken igen eller stänger den.
 @id	ui.session_storage_guard_failed	Det gick inte att aktivera en varning när fliken stängs. Kopiera dina anteckningar innan du läser in fliken igen eller stänger den.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	Exportera
 @id	ui.file_share_and_export	Dela och exportera
 @id	ui.file_about	Om
+@id	ui.pencil_case	Pennskrin
+@id	ui.pencil_case_tip	Ta fram ditt eget pennskrin med pennor, suddgummin och kommandon. Det svävar över sidan och syns även i helsidesvyn.
+@id	ui.add_to_pencil_case	Lägg till i pennskrinet
+@id	ui.remove_from_pencil_case	Ta bort från pennskrinet
+@id	ui.pencil_case_item	{item} (pennskrin)
+@id	ui.pencil_case_added	Tillagt i pennskrinet.
+@id	ui.pencil_case_has_it	Det finns redan i pennskrinet.
+@id	ui.pencil_case_full	Pennskrinet är fullt. Ta bort något först.
+@id	ui.open_pencil_case	Öppna pennskrinet
+@id	ui.fold_pencil_case	Fäll ihop pennskrinet
+@id	ui.move_pencil_case	Flytta pennskrinet
+@id	ui.hide_pencil_case	Lägg undan pennskrinet
+@id	ui.pencil_case_empty	Högerklicka på en penna eller ett kommando och välj Lägg till i pennskrinet.
+@id	ui.pencil_case_options	Alternativ för pennskrin
+@id	ui.pencil_case_fold_after_use	Fäll ihop efter att ett verktyg valts
+@id	ui.customize_pencil_case	Anpassa pennskrinet...
+@id	ui.customize_pencil_case_title	Anpassa pennskrinet
+@id	ui.customize_pencil_case_about	Markera de kommandon som ska finnas i pennskrinet. Pennor och suddgummin läggs till från sina egna menyer på fliken Rita.
+@id	ribbon_custom.lasso	Lassomarkering
+@id	ribbon_custom.panning_hand	Panoreringshand
+@id	ribbon_custom.undo_stroke	Ångra drag
+@id	ribbon_custom.redo_stroke	Gör om drag

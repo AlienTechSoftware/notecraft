@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	აირჩიეთ, რას ჩაიწერს NoteCraft ლოკალურად. ავტომატურად არაფერი იტვირთება.
 @id	ui.chosen_for_this_page	არჩეულია ამ გვერდისთვის
 @id	ui.circle	წრე
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	წაიშალოს ტელემეტრიის ყველა ლოკალური სესია და ტელემეტრიის ექსპორტირებული ZIP ფაილები?
+@id	ui.missing_script_glyphs	ზოგი სიმბოლო შეიძლება არ გამოჩნდეს. შეამოწმეთ შრიფტის მხარდაჭერა შემდეგისთვის: {scripts}.
+@id	ui.clear_telemetry_scope	წაიშლება მხოლოდ ამ საქაღალდის ფაილები. სხვაგან შენახული ZIP ფაილები დარჩება.
+@id	ui.check_folder_access	შეამოწმეთ ამ საქაღალდეზე წვდომა და სცადეთ ხელახლა.
 @id	ui.clear_formatting	ფორმატირების გასუფთავება
 @id	ui.clear_formatting_2	ფორმატირების გასუფთავება
 @id	ui.clear_telemetry	ტელემეტრიის გასუფთავება
@@ -988,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	ჩემის დატოვება
 @id	ui.welcome_wizard_back	უკან
 @id	ui.welcome_wizard_finish	დასრულება
-@id	ui.welcome_wizard_done_title	გმადლობთ
-@id	ui.welcome_wizard_done_body	NoteCraft მზადაა გამოსაყენებლად. თქვენი არჩევანი შენახულია. ეს გამართვა ხელახლა მხოლოდ პარამეტრების ჩამოყრის შემდეგ გამოჩნდება.
+@id	ui.minimize	ჩაკეცვა
+@id	ui.welcome_wizard_done_title	გადაამოწმეთ არჩევანი
+@id	ui.skip_setup	დახურვა დაყენების გამოსატოვებლად
+@id	ui.heading_level	სათაური {level}
+@id	ui.active_session	ეს სესია
+@id	ui.notes_as_files	ჩანაწერები ჩვეულებრივ ფაილებად, ჩვეულებრივ საქაღალდეებში.
+@id	ui.printed_images	დაბეჭდილი გვერდები სურათებია. ძიებისთვის გამოიყენეთ გაზიარება და ექსპორტი HTML ან Markdown ფაილების მისაღებად.
+@id	ui.next_launch	შემდეგი გაშვება
 @id	ui.kept_in_this_tab	ინახება ამ ჩანართში
 @id	ui.session_only_storage_notice	მხოლოდ სესიის შენიშვნები: ცვლილებები გაქრება ჩანართის ხელახლა ჩატვირთვისას ან დახურვისას.
 @id	ui.session_storage_guard_failed	ჩანართის დახურვის გაფრთხილების ჩართვა ვერ მოხერხდა. ჩანართის ხელახლა ჩატვირთვამდე ან დახურვამდე დააკოპირეთ თქვენი შენიშვნები.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	ექსპორტი
 @id	ui.file_share_and_export	გაზიარება და ექსპორტი
 @id	ui.file_about	შესახებ
+@id	ui.pencil_case	პენალი
+@id	ui.pencil_case_tip	გამოიღეთ საკუთარი პენალი კალმებით, საშლელებითა და ბრძანებებით. ის გვერდის ზემოთ ცურავს და სრული გვერდის ხედშიც ჩანს.
+@id	ui.add_to_pencil_case	პენალში დამატება
+@id	ui.remove_from_pencil_case	პენალიდან ამოღება
+@id	ui.pencil_case_item	{item} (პენალი)
+@id	ui.pencil_case_added	დაემატა პენალს.
+@id	ui.pencil_case_has_it	ეს უკვე პენალშია.
+@id	ui.pencil_case_full	პენალი სავსეა. ჯერ რამე ამოიღეთ.
+@id	ui.open_pencil_case	პენალის გახსნა
+@id	ui.fold_pencil_case	პენალის ჩაკეცვა
+@id	ui.move_pencil_case	პენალის გადატანა
+@id	ui.hide_pencil_case	პენალის დამალვა
+@id	ui.pencil_case_empty	დააწკაპუნეთ მარჯვენა ღილაკით კალამზე ან ბრძანებაზე და აირჩიეთ პენალში დამატება.
+@id	ui.pencil_case_options	პენალის პარამეტრები
+@id	ui.pencil_case_fold_after_use	ჩაკეცვა ხელსაწყოს არჩევის შემდეგ
+@id	ui.customize_pencil_case	პენალის მორგება...
+@id	ui.customize_pencil_case_title	პენალის მორგება
+@id	ui.customize_pencil_case_about	მონიშნეთ ბრძანებები, რომლებიც პენალში უნდა იყოს. კალმები და საშლელები ემატება მათივე მენიუებიდან ხატვის ჩანართზე.
+@id	ribbon_custom.lasso	ლასოთი მონიშვნა
+@id	ribbon_custom.panning_hand	გადასაადგილებელი ხელი
+@id	ribbon_custom.undo_stroke	შტრიხის გაუქმება
+@id	ribbon_custom.redo_stroke	შტრიხის დაბრუნება

@@ -682,6 +682,97 @@ fn draw_with_touch_set(s: &mut Session, p: &Params) -> Result<Output, EngineErro
     Ok(Output::None)
 }
 
+/// Draw > Pencil Case: what is in the case, `pen=<nib>|eraser=<id>|command=<id>` in order.
+pub const PENCIL_CASE_KEY: &str = "pencil_case";
+/// Whether the pencil case is out: "true" or "false".
+pub const PENCIL_CASE_SHOWN_KEY: &str = "pencil_case_shown";
+/// Where the pencil case stands: `x,y,way,edge,open`, or empty until it is first put out.
+pub const PENCIL_CASE_PLACE_KEY: &str = "pencil_case_place";
+/// Whether choosing a tool folds the pencil case: "true" or "false".
+pub const PENCIL_CASE_AUTO_FOLD_KEY: &str = "pencil_case_auto_fold";
+/// No pencil case holds more than this.
+pub const PENCIL_CASE_MOST_ITEMS: usize = 24;
+
+fn true_or_false(value: &str, name: &str) -> Result<&'static str, EngineError> {
+    match value.trim() {
+        "true" => Ok("true"),
+        "false" => Ok("false"),
+        _ => Err(EngineError::BadParam(format!("{name} must be true or false"))),
+    }
+}
+
+/// The case's items, checked: each a known kind, a pen a readable nib, an eraser or a command a
+/// plain name, none twice and no more than [`PENCIL_CASE_MOST_ITEMS`].
+fn pencil_case_items(text: &str) -> Result<String, EngineError> {
+    let bad = |why: String| EngineError::BadParam(format!("items: {why}"));
+    let mut items: Vec<String> = Vec::new();
+    for item in text.split('|').map(str::trim).filter(|i| !i.is_empty()) {
+        let (kind, value) = item.split_once('=').ok_or_else(|| bad(format!("{item} is not kind=value")))?;
+        let plain = |v: &str| !v.is_empty() && v.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-');
+        let item = match kind.trim() {
+            "pen" => format!("pen={}", notecraft_ink::rack::Nib::parse(value).ok_or_else(|| bad(format!("{value} is not a pen")))?.write()),
+            "eraser" | "command" if plain(value.trim()) => format!("{}={}", kind.trim(), value.trim()),
+            _ => return Err(bad(format!("{item} is not a pen, eraser or command"))),
+        };
+        if items.contains(&item) {
+            return Err(bad(format!("{item} is in twice")));
+        }
+        items.push(item);
+    }
+    if items.len() > PENCIL_CASE_MOST_ITEMS {
+        return Err(bad(format!("at most {PENCIL_CASE_MOST_ITEMS} things fit in the case")));
+    }
+    Ok(items.join("|"))
+}
+
+/// Where the case stands, checked: empty, or `x,y,way,edge,open`.
+fn pencil_case_place(text: &str) -> Result<String, EngineError> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(String::new());
+    }
+    let fields: Vec<&str> = text.split(',').map(str::trim).collect();
+    let ok = match fields.as_slice() {
+        [x, y, way, edge, open] => {
+            x.parse::<f32>().is_ok_and(f32::is_finite)
+                && y.parse::<f32>().is_ok_and(f32::is_finite)
+                && matches!(*way, "vertical" | "horizontal")
+                && matches!(*edge, "left" | "right" | "top" | "bottom" | "none")
+                && matches!(*open, "open" | "folded")
+        }
+        _ => false,
+    };
+    if !ok {
+        return Err(EngineError::BadParam("place must be x,y,vertical|horizontal,left|right|top|bottom|none,open|folded".into()));
+    }
+    Ok(fields.join(","))
+}
+
+/// Draw > Pencil Case: keeps what is in the case, whether it is out, where it stands and whether
+/// it folds after use. Only the parameters given change; all are checked before any is kept.
+fn pencil_case_set(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
+    let mut writes: Vec<(&str, String)> = Vec::new();
+    if let Some(v) = p.get("items") {
+        writes.push((PENCIL_CASE_KEY, pencil_case_items(v)?));
+    }
+    if let Some(v) = p.get("shown") {
+        writes.push((PENCIL_CASE_SHOWN_KEY, true_or_false(v, "shown")?.into()));
+    }
+    if let Some(v) = p.get("place") {
+        writes.push((PENCIL_CASE_PLACE_KEY, pencil_case_place(v)?));
+    }
+    if let Some(v) = p.get("auto_fold") {
+        writes.push((PENCIL_CASE_AUTO_FOLD_KEY, true_or_false(v, "auto_fold")?.into()));
+    }
+    if writes.is_empty() {
+        return Err(EngineError::BadParam("give at least one of items, shown, place or auto_fold".into()));
+    }
+    for (key, value) in writes {
+        s.settings.set(key, &value)?;
+    }
+    Ok(Output::None)
+}
+
 /// The picture file names a page holds (png, jpg and jpeg), in name order.
 fn picture_names(page: &std::path::Path) -> Vec<String> {
     let mut names: Vec<String> = notecraft_store::assets::list(page)
@@ -1512,6 +1603,13 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
         run: draw_with_touch_set,
     },
     CommandSpec {
+        id: "ink.pencil_case",
+        label: "Keep the pencil case: what is in it, whether it is out, where it stands",
+        params: "items (optional): the case's contents in order, pen=<kind:#rrggbb:tenths>|eraser=<id>|command=<id>; empty for none\nshown (optional): true to put the case out, false to put it away\nplace (optional): x,y,vertical|horizontal,left|right|top|bottom|none,open|folded; empty to place it afresh\nauto_fold (optional): true to fold the case after a tool is chosen in it",
+        changes_tree: false,
+        run: pencil_case_set,
+    },
+    CommandSpec {
         id: "ocr.refresh",
         label: "Read the text and boxes of the pictures and handwriting in a page",
         params: "path (required): the page, relative to the notebooks folder
@@ -1826,6 +1924,40 @@ mod tests {
         assert_eq!(session(&t).settings.get(DRAW_WITH_TOUCH_KEY).as_deref(), Some("false"), "a bad value changes nothing");
         s.run("ink.draw_with_touch", &on("true")).expect("fingers draw");
         assert_eq!(session(&t).settings.get(DRAW_WITH_TOUCH_KEY).as_deref(), Some("true"));
+    }
+
+    /// Draw > Pencil Case is kept through its command, which refuses a damaged case whole.
+    #[test]
+    fn pencil_case_command_keeps_the_case_and_refuses_bad_input() {
+        let t = TempDir::new("pencil-case-command");
+        let mut s = session(&t);
+        let items = "pen=pen:#d02121:30|eraser=stroke|command=lasso";
+        s.run("ink.pencil_case", &p(&[("items", items), ("shown", "true"), ("place", "0,175,vertical,left,folded")])).expect("kept");
+        let kept = session(&t);
+        assert_eq!(kept.settings.get(PENCIL_CASE_KEY).as_deref(), Some(items));
+        assert_eq!(kept.settings.get(PENCIL_CASE_SHOWN_KEY).as_deref(), Some("true"));
+        assert_eq!(kept.settings.get(PENCIL_CASE_PLACE_KEY).as_deref(), Some("0,175,vertical,left,folded"));
+        assert_eq!(kept.settings.get(PENCIL_CASE_AUTO_FOLD_KEY), None, "what is not given is left alone");
+        // A pen too thin is kept as the thinnest a pen may be, as the rack keeps it.
+        s.run("ink.pencil_case", &p(&[("items", "pen=pen:#d02121:1")])).expect("clamped");
+        assert_eq!(session(&t).settings.get(PENCIL_CASE_KEY).as_deref(), Some("pen=pen:#d02121:4"));
+        for bad in [
+            p(&[("items", "pen=pen:#d02121:30|pen=pen:#d02121:30")]),
+            p(&[("items", "pen=nonsense")]),
+            p(&[("items", "brush=pen:#d02121:30")]),
+            p(&[("items", "command=Lasso Select")]),
+            p(&[("shown", "yes")]),
+            p(&[("place", "1,2,sideways,left,open")]),
+            p(&[("items", "eraser=small"), ("auto_fold", "maybe")]),
+            p(&[]),
+        ] {
+            assert!(s.run("ink.pencil_case", &bad).is_err(), "refused: {bad:?}");
+        }
+        let full: Vec<String> = (0..=PENCIL_CASE_MOST_ITEMS).map(|n| format!("pen=pen:#{n:06x}:30")).collect();
+        assert!(s.run("ink.pencil_case", &p(&[("items", &full.join("|"))])).is_err(), "one more than fits is refused");
+        let kept = session(&t);
+        assert_eq!(kept.settings.get(PENCIL_CASE_KEY).as_deref(), Some("pen=pen:#d02121:4"), "nothing refused was kept");
+        assert_eq!(kept.settings.get(PENCIL_CASE_AUTO_FOLD_KEY), None, "a refused call keeps none of its parts");
     }
 
     #[test]

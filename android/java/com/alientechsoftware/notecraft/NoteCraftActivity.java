@@ -13,6 +13,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,6 +36,7 @@ import java.util.ArrayList;
  *   <li>The same view hosts the screen reader's tree (issue #673): the vendored accesskit_winit
  *       asks for it through {@link #getAccessibilityHost()}.
  *   <li>Access to folders outside the app's own storage (issues #636, #657).
+ *   <li>A temporary folder the native code can write, through TMPDIR (issue #988).
  * </ul>
  */
 public class NoteCraftActivity extends NativeActivity {
@@ -49,6 +52,16 @@ public class NoteCraftActivity extends NativeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Rust's std::env::temp_dir() reads TMPDIR and otherwise gives /data/local/tmp, which
+        // an app cannot write. Android 13 and later set TMPDIR to the cache folder for every
+        // app; Android 8 to 12, and HarmonyOS built on them, do not, and printouts, Ink to
+        // Text and .onepkg imports failed with "permission denied" (issue #988). Set it here,
+        // as Android 13 does, before NativeActivity starts the native code.
+        try {
+            Os.setenv("TMPDIR", getCacheDir().getAbsolutePath(), true);
+        } catch (ErrnoException e) {
+            Log.w("NoteCraft", "cannot set TMPDIR: temporary files will fail", e);
+        }
         super.onCreate(savedInstanceState);
         input = new InputView(this);
         // On the window itself, not in the content area under the status bar: the native window
@@ -58,6 +71,17 @@ public class NoteCraftActivity extends NativeActivity {
         ViewGroup window = (ViewGroup) getWindow().getDecorView();
         window.addView(input, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         current = this;
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        // InputConnection callbacks and this callback run on the UI thread. Retire the
+        // connection before NativeActivity reports focus loss to the render thread.
+        // Accepted records stay queued for the final frame, including the last commit.
+        if (!hasFocus && input != null) {
+            input.setKeyboard(false);
+        }
+        super.onWindowFocusChanged(hasFocus);
     }
 
     @Override

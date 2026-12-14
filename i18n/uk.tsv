@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Виберіть, що NoteCraft збирає локально. Нічого не надсилається автоматично.
 @id	ui.chosen_for_this_page	вибрано для цієї сторінки
 @id	ui.circle	Коло
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Очистити всі локальні сеанси телеметрії та експортовані ZIP-файли телеметрії?
+@id	ui.missing_script_glyphs	Деякі символи можуть не відображатися. Перевірте підтримку шрифтами писемності {scripts}.
+@id	ui.clear_telemetry_scope	Буде видалено лише файли в цій папці. ZIP-файли, збережені в інших місцях, залишаться.
+@id	ui.check_folder_access	Перевірте доступ до цієї папки й повторіть спробу.
 @id	ui.clear_formatting	Очистити форматування
 @id	ui.clear_formatting_2	Очистити форматування
 @id	ui.clear_telemetry	Очистити телеметрію
@@ -988,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	Залишити мою копію
 @id	ui.welcome_wizard_back	Назад
 @id	ui.welcome_wizard_finish	Готово
-@id	ui.welcome_wizard_done_title	Дякуємо
-@id	ui.welcome_wizard_done_body	NoteCraft готовий до використання. Ваші вибори збережено. Це налаштування з'явиться знову лише після скидання параметрів.
+@id	ui.minimize	Згорнути
+@id	ui.welcome_wizard_done_title	Перевірте свій вибір
+@id	ui.skip_setup	Закрити й пропустити налаштування
+@id	ui.heading_level	Заголовок {level}
+@id	ui.active_session	Поточний сеанс
+@id	ui.notes_as_files	Нотатки у звичайних файлах і папках.
+@id	ui.printed_images	Сторінки друкуються як зображення. Для пошуку в тексті скористайтеся спільним доступом та експортом файлів HTML або Markdown.
+@id	ui.next_launch	Наступний запуск
 @id	ui.kept_in_this_tab	Зберігається в цій вкладці
 @id	ui.session_only_storage_notice	Нотатки лише для цього сеансу: зміни зникають після перезавантаження або закриття вкладки.
 @id	ui.session_storage_guard_failed	Не вдалося ввімкнути попередження про закриття вкладки. Скопіюйте нотатки, перш ніж перезавантажувати або закривати цю вкладку.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	Експорт
 @id	ui.file_share_and_export	Поділитися та експорт
 @id	ui.file_about	Про програму
+@id	ui.pencil_case	Пенал
+@id	ui.pencil_case_tip	Дістаньте свій пенал із ручками, гумками та командами. Він плаває над сторінкою і лишається видимим у режимі перегляду на всю сторінку.
+@id	ui.add_to_pencil_case	Додати до пенала
+@id	ui.remove_from_pencil_case	Вилучити з пенала
+@id	ui.pencil_case_item	{item} (пенал)
+@id	ui.pencil_case_added	Додано до пенала.
+@id	ui.pencil_case_has_it	Це вже є в пеналі.
+@id	ui.pencil_case_full	Пенал заповнено. Спершу вилучіть щось.
+@id	ui.open_pencil_case	Відкрити пенал
+@id	ui.fold_pencil_case	Згорнути пенал
+@id	ui.move_pencil_case	Перемістити пенал
+@id	ui.hide_pencil_case	Сховати пенал
+@id	ui.pencil_case_empty	Клацніть правою кнопкою ручку або команду й виберіть «Додати до пенала».
+@id	ui.pencil_case_options	Параметри пенала
+@id	ui.pencil_case_fold_after_use	Згортати після вибору інструмента
+@id	ui.customize_pencil_case	Налаштувати пенал...
+@id	ui.customize_pencil_case_title	Налаштування пенала
+@id	ui.customize_pencil_case_about	Позначте команди, які треба тримати в пеналі. Ручки й гумки додаються з їхніх власних меню на вкладці «Малювання».
+@id	ribbon_custom.lasso	Виділення ласо
+@id	ribbon_custom.panning_hand	Рука для переміщення
+@id	ribbon_custom.undo_stroke	Скасувати штрих
+@id	ribbon_custom.redo_stroke	Повторити штрих

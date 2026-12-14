@@ -144,10 +144,12 @@ Never print certificate material, passwords, keychain passwords, or notarization
 
 ## Resume a pending notarization
 
-Each macOS job has 180 minutes. CI uses `package.sh --defer-notarization` to sign first.
+Each macOS job has 240 minutes. CI uses `package.sh --defer-notarization` to sign first.
 After submitting the DMG it saves the signed DMG, CLI zip and a receipt containing the
 Apple submission ID and SHA-256 hashes as `macos-pending-<arch>-<commit>`. Both release
-workflows exclude these files. The job waits up to 120 minutes for Apple.
+workflows exclude these files. The job checks the same submission about once a minute
+for up to 180 minutes. A network interruption or timeout during a status check is
+retryable. Authentication errors and malformed status responses fail the job.
 
 If the submission is still in progress, choose **Re-run failed jobs** on the same Actions
 run. While the artifact is available, the retry checks both hashes and waits on the same ID.

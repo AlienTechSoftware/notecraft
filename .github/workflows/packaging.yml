@@ -250,7 +250,7 @@ jobs:
           - arch: x86_64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 180
+    timeout-minutes: 240
     # Store Apple credentials only in macos-signing, with deployment branches restricted
     # to main (no tag rules). macos-unsigned must not contain signing credentials.
     environment: ${{ github.ref == 'refs/heads/main' && github.ref_protected && (github.workflow_ref == format('{0}/.github/workflows/nightly-release.yml@refs/heads/main', github.repository) || github.workflow_ref == format('{0}/.github/workflows/packaging.yml@refs/heads/main', github.repository)) && 'macos-signing' || 'macos-unsigned' }}

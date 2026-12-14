@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Elige qué registra NoteCraft localmente. Nada se sube automáticamente.
 @id	ui.chosen_for_this_page	chosen for this page
 @id	ui.circle	Circle
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	¿Borrar todas las sesiones de telemetría local y los archivos ZIP de telemetría exportada?
+@id	ui.missing_script_glyphs	Es posible que no se muestren algunos caracteres. Compruebe las fuentes para {scripts}.
+@id	ui.clear_telemetry_scope	Solo se eliminarán los archivos de esta carpeta. Los ZIP guardados en otro lugar se conservarán.
+@id	ui.check_folder_access	Compruebe el acceso a esta carpeta y vuelva a intentarlo.
 @id	ui.clear_formatting	Borrar formato
 @id	ui.clear_formatting_2	Limpiar formato
 @id	ui.clear_telemetry	Limpiar telemetría
@@ -1144,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	Conservar el mío
 @id	ui.welcome_wizard_back	Atrás
 @id	ui.welcome_wizard_finish	Terminar
-@id	ui.welcome_wizard_done_title	Gracias
-@id	ui.welcome_wizard_done_body	NoteCraft está listo para usar. Tus opciones están guardadas. Esta configuración solo volverá a aparecer si restableces las preferencias.
+@id	ui.minimize	Minimizar
+@id	ui.welcome_wizard_done_title	Revisa tus opciones
+@id	ui.skip_setup	Cerrar para omitir la configuración
+@id	ui.heading_level	Título {level}
+@id	ui.active_session	Esta sesión
+@id	ui.notes_as_files	Notas como archivos normales en carpetas normales.
+@id	ui.printed_images	Las páginas impresas son imágenes. Usa Compartir y exportar para obtener archivos HTML o Markdown con texto que puedes buscar.
+@id	ui.next_launch	Próximo inicio
 @id	ui.kept_in_this_tab	Guardado en esta pestaña
 @id	ui.session_only_storage_notice	Notas solo de esta sesión: los cambios desaparecen al recargar o cerrar esta pestaña.
 @id	ui.session_storage_guard_failed	No se pudo activar el aviso al cerrar la pestaña. Copia tus notas antes de recargar o cerrar esta pestaña.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	Exportar
 @id	ui.file_share_and_export	Compartir y exportar
 @id	ui.file_about	Acerca de
+@id	ui.pencil_case	Estuche
+@id	ui.pencil_case_tip	Saque su propio estuche de plumas, borradores y comandos. Flota sobre la página y sigue visible en la Vista de página completa.
+@id	ui.add_to_pencil_case	Agregar al estuche
+@id	ui.remove_from_pencil_case	Quitar del estuche
+@id	ui.pencil_case_item	{item} (estuche)
+@id	ui.pencil_case_added	Agregado al estuche.
+@id	ui.pencil_case_has_it	Eso ya está en el estuche.
+@id	ui.pencil_case_full	El estuche está lleno. Quite algo primero.
+@id	ui.open_pencil_case	Abrir estuche
+@id	ui.fold_pencil_case	Plegar estuche
+@id	ui.move_pencil_case	Mover estuche
+@id	ui.hide_pencil_case	Guardar estuche
+@id	ui.pencil_case_empty	Haga clic con el botón derecho en una pluma o un comando y elija Agregar al estuche.
+@id	ui.pencil_case_options	Opciones del estuche
+@id	ui.pencil_case_fold_after_use	Plegar después de elegir una herramienta
+@id	ui.customize_pencil_case	Personalizar estuche...
+@id	ui.customize_pencil_case_title	Personalizar estuche
+@id	ui.customize_pencil_case_about	Marque los comandos que desea tener en el estuche. Las plumas y los borradores se agregan desde sus propios menús en la pestaña Dibujar.
+@id	ribbon_custom.lasso	Selección con lazo
+@id	ribbon_custom.panning_hand	Mano para desplazar
+@id	ribbon_custom.undo_stroke	Deshacer trazo
+@id	ribbon_custom.redo_stroke	Rehacer trazo

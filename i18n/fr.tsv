@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Choisissez ce que NoteCraft enregistre localement. Aucune donnée n’est envoyée automatiquement.
 @id	ui.chosen_for_this_page	chosen for this page
 @id	ui.circle	Circle
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Effacer toutes les sessions de télémétrie locale et les fichiers ZIP de télémétrie exportés ?
+@id	ui.missing_script_glyphs	Certains caractères risquent de ne pas s’afficher. Vérifiez les polices pour {scripts}.
+@id	ui.clear_telemetry_scope	Seuls les fichiers de ce dossier seront supprimés. Les ZIP enregistrés ailleurs seront conservés.
+@id	ui.check_folder_access	Vérifiez l’accès à ce dossier et réessayez.
 @id	ui.clear_formatting	Effacer la mise en forme
 @id	ui.clear_formatting_2	Effacer la mise en forme
 @id	ui.clear_telemetry	Effacer les données de télémétrie
@@ -1144,8 +1146,14 @@
 @id	ui.welcome_notebook_keep_mine	Garder le mien
 @id	ui.welcome_wizard_back	Retour
 @id	ui.welcome_wizard_finish	Terminer
-@id	ui.welcome_wizard_done_title	Merci
-@id	ui.welcome_wizard_done_body	NoteCraft est prêt à l'emploi. Vos choix sont enregistrés. Cette configuration ne réapparaîtra qu'après une réinitialisation des préférences.
+@id	ui.minimize	Réduire
+@id	ui.welcome_wizard_done_title	Vérifiez vos choix
+@id	ui.skip_setup	Fermer pour ignorer la configuration
+@id	ui.heading_level	Titre {level}
+@id	ui.active_session	Cette session
+@id	ui.notes_as_files	Des notes dans des fichiers et dossiers ordinaires.
+@id	ui.printed_images	Les pages imprimées sont des images. Utilisez Partager et exporter pour rechercher du texte dans les fichiers HTML ou Markdown.
+@id	ui.next_launch	Prochain démarrage
 @id	ui.kept_in_this_tab	Conservé dans cet onglet
 @id	ui.session_only_storage_notice	Notes de session uniquement : les modifications disparaissent lorsque vous rechargez ou fermez cet onglet.
 @id	ui.session_storage_guard_failed	Impossible d'activer l'avertissement à la fermeture de l'onglet. Copiez vos notes avant de recharger ou de fermer cet onglet.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	Exporter
 @id	ui.file_share_and_export	Partager et exporter
 @id	ui.file_about	À propos
+@id	ui.pencil_case	Trousse
+@id	ui.pencil_case_tip	Sortez votre propre trousse de stylos, gommes et commandes. Elle flotte au-dessus de la page et reste visible en Vue Page entière.
+@id	ui.add_to_pencil_case	Ajouter à la trousse
+@id	ui.remove_from_pencil_case	Retirer de la trousse
+@id	ui.pencil_case_item	{item} (trousse)
+@id	ui.pencil_case_added	Ajouté à la trousse.
+@id	ui.pencil_case_has_it	Cet élément est déjà dans la trousse.
+@id	ui.pencil_case_full	La trousse est pleine. Retirez d'abord un élément.
+@id	ui.open_pencil_case	Ouvrir la trousse
+@id	ui.fold_pencil_case	Replier la trousse
+@id	ui.move_pencil_case	Déplacer la trousse
+@id	ui.hide_pencil_case	Ranger la trousse
+@id	ui.pencil_case_empty	Cliquez avec le bouton droit sur un stylo ou une commande et choisissez Ajouter à la trousse.
+@id	ui.pencil_case_options	Options de la trousse
+@id	ui.pencil_case_fold_after_use	Replier après le choix d'un outil
+@id	ui.customize_pencil_case	Personnaliser la trousse...
+@id	ui.customize_pencil_case_title	Personnaliser la trousse
+@id	ui.customize_pencil_case_about	Cochez les commandes à garder dans la trousse. Les stylos et les gommes s'y ajoutent depuis leurs propres menus de l'onglet Dessin.
+@id	ribbon_custom.lasso	Sélection lasso
+@id	ribbon_custom.panning_hand	Main de déplacement
+@id	ribbon_custom.undo_stroke	Annuler le trait
+@id	ribbon_custom.redo_stroke	Rétablir le trait

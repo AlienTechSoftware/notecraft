@@ -37,7 +37,9 @@ pub(super) struct LinkedNotes {
 impl NoteCraftApp {
     /// Review > Linked Notes: shows or hides the pane.
     pub fn toggle_linked_notes(&mut self) {
-        self.linked_notes.open = !self.linked_notes.open;
+        self.linked_notes.open = self.prefer_navigation || !self.linked_notes.open;
+        self.prefer_navigation = false;
+        self.linked_notes_last = true;
     }
 
     /// Whether a Linked Notes session is running.
@@ -72,6 +74,7 @@ impl NoteCraftApp {
         self.linked_notes.typed = source.target.clone();
         self.say(crate::i18n::format_message_id("ui.linked_notes_started", &[("source", &source.title)]));
         self.linked_notes.session = Some(source);
+        self.prefer_navigation = false;
         self.linked_notes.open = true;
         if !self.is_docked() {
             self.toggle_dock(ctx);
@@ -168,12 +171,12 @@ impl NoteCraftApp {
                 let file = PathBuf::from(&source.target);
                 if !file.is_file() {
                     self.complain(crate::tl_id!("ui.linked_notes_no_such_file"));
-                } else if self.open_attachment_warning_suppressed {
+                } else if self.attachment_consent.allows(&file) {
                     if let Err(e) = super::open_file_for_viewer(&file) {
                         self.complain(&crate::i18n::format_message_id("ui.the_file_could_not_be_opened_error", &[("error", &e.to_string())]));
                     }
                 } else {
-                    self.dialog = Some(super::Dialog::OpenAttachmentWarning { path: file });
+                    self.dialog = Some(super::Dialog::OpenAttachmentWarning { path: file, suppress: false });
                 }
             }
         }
@@ -216,7 +219,7 @@ impl NoteCraftApp {
     /// The Linked Notes pane, beside the page.
     pub(super) fn linked_notes_panel(&mut self, ui: &mut Ui) {
         self.tie_linked_notes();
-        if !self.linked_notes.open {
+        if self.prefer_navigation || !self.linked_notes.open {
             return;
         }
         let ctx = ui.ctx().clone();
@@ -231,7 +234,10 @@ impl NoteCraftApp {
         let panel = if self.compact {
             egui::Panel::right("linked-notes-compact").resizable(false).exact_size(ui.available_width())
         } else {
-            egui::Panel::right("linked-notes").resizable(true).default_size(300.0).size_range(220.0..=600.0)
+            egui::Panel::right("linked-notes")
+                .resizable(true)
+                .default_size(300.0)
+                .size_range(220.0..=(ui.available_width() - 324.0).clamp(220.0, 600.0))
         };
         panel.show(ui, |ui| {
             ui.add_space(4.0);

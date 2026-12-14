@@ -1466,23 +1466,7 @@ pub fn stamp_place(ctx: &egui::Context) -> Option<(usize, egui::Rect)> {
     ctx.data(|d| d.get_temp::<(usize, egui::Rect, u64)>(id)).filter(|(_, _, drawn)| pass.saturating_sub(*drawn) <= 1).map(|(i, rect, _)| (i, rect))
 }
 
-pub fn is_page_stamp(blocks: &[Block], i: usize) -> bool {
-    // The first block of a page, or the second when the page opens with its own heading.
-    let after_heading = i == 1 && matches!(blocks.first(), Some(Block::Heading { level: 1, .. }));
-    if !(i == 0 || after_heading) {
-        return false;
-    }
-    // The words themselves, not the marks round them: a page written before the stamp was
-    // plain has its date in italics, and it is still the date.
-    match blocks.get(i) {
-        Some(Block::Paragraph(spans, _)) => {
-            let words: String = spans.iter().map(|s| s.text.as_str()).collect();
-            // With its time left off, or its date, it is still the stamp (issue #541).
-            notecraft_model::time::is_long_date(&words) || notecraft_model::time::parse_stamp(&words).is_some()
-        }
-        _ => false,
-    }
-}
+pub use notecraft_formats::render::is_page_stamp;
 
 /// The text the caret writes in a block, with the stamp's old italics taken off.
 ///
@@ -1680,7 +1664,8 @@ fn table(
     // Tab can move egui focus before the table draws. It still belongs to search
     // if that widget held the keyboard when the frame began.
     let search_owns_keys = ui.ctx().memory(|memory| memory.has_focus(search_id) || memory.had_focus_last_frame(search_id));
-    let (tab, shift, escape, rub) = if live && !search_owns_keys {
+    // A dialog owns Tab, Escape and deletion while the cell waits for focus to return.
+    let (tab, shift, escape, rub) = if live && !search_owns_keys && !crate::app::modal_open(ui.ctx()) {
         ui.input(|i| {
             (i.key_pressed(Key::Tab), i.modifiers.shift, i.key_pressed(Key::Escape), i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace))
         })
@@ -1808,17 +1793,29 @@ fn table(
                                         .layouter(&mut layouter)
                                         .show(ui)
                                 });
+                                let restore_range = caret.focus && caret.selection.0 != caret.selection.1;
                                 if caret.focus {
                                     out.response.request_focus();
                                     caret.focus = false;
+                                }
+                                if restore_range {
+                                    let len = caret.text.chars().count();
+                                    let mut state = out.state;
+                                    let (at, anchor) = (caret.selection.0.min(len), caret.selection.1.min(len));
+                                    state.cursor.set_char_range(Some(egui::text::CCursorRange {
+                                        primary: egui::text::CCursor::new(at),
+                                        secondary: egui::text::CCursor::new(anchor),
+                                        h_pos: None,
+                                    }));
+                                    state.store(ui.ctx(), id);
+                                    caret.selection = (at, anchor);
+                                } else if let Some(range) = out.cursor_range {
+                                    caret.selection = (range.primary.index.0, range.secondary.index.0);
                                 }
                                 // A cell the keyboard has just gone to, from a container above.
                                 let reveal = reveal_caret_id(ui.ctx());
                                 if ui.data_mut(|d| d.remove_temp::<bool>(reveal)).unwrap_or(false) {
                                     out.response.scroll_to_me(Some(egui::Align::Center));
-                                }
-                                if let Some(range) = out.cursor_range {
-                                    caret.selection = (range.primary.index.0, range.secondary.index.0);
                                 }
                                 if out.response.changed() {
                                     action = Some(Action::SetCell(i, cell, caret.text.clone()));
@@ -1910,6 +1907,22 @@ fn table(
         ui.ctx().pointer_latest_pos().is_some_and(|p| edge_x.iter().skip(1).any(|x| (p.x - x).abs() <= GRAB) && p.y >= edge_y[0] && p.y <= bottom);
     let (pressed, down, at) = ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_down(), i.pointer.interact_pos()));
     let over = at.and_then(|p| where_.iter().find(|(_, r)| r.contains(p)).map(|(c, _)| *c));
+    if ui.input(|input| input.pointer.secondary_clicked())
+        && let (Some(p), Some(cell)) = (at, over)
+        && ui.clip_rect().contains(p)
+        && ui.ctx().layer_id_at(p) == Some(ui.layer_id())
+    {
+        let selected = picked.filter(|(lo, hi)| (lo.0..=hi.0).contains(&cell.0) && (lo.1..=hi.1).contains(&cell.1));
+        if selected.is_none() && !caret.as_ref().is_some_and(|c| c.block == i && c.cell == Some(cell)) {
+            action = Some(Action::EnterCell(i, cell));
+        }
+        crate::pagemenu::offer_cells(ui, selected.unwrap_or((cell, cell)));
+    } else if crate::floating::menu_keys_down(ui.ctx())
+        && let Some(c) = caret.as_ref().filter(|c| c.block == i)
+        && let Some(cell) = c.cell
+    {
+        crate::pagemenu::offer_cells(ui, picked.unwrap_or((cell, cell)));
+    }
     if pressed && !on_border {
         ui.memory_mut(|m| match over {
             Some(cell) => {
@@ -3943,6 +3956,66 @@ impl Across {
     }
 }
 
+/// Accept one run of paragraphs or sibling list items. A selection ending at
+/// byte zero of the following line does not include that line.
+pub(crate) fn sortable_lines(blocks: &[Block], selection: Across) -> Option<std::ops::Range<usize>> {
+    let ((start, _), (last, offset)) = selection.ends();
+    // A caret before the first visible character can already be past a
+    // tag or the opening formatting marks in the serialized text.
+    let visible_start = byte_of_caret(blocks.get(last)?, 0);
+    let end = last.checked_add(usize::from(offset > visible_start))?;
+    let lines = blocks.get(start..end)?;
+    if lines.len() < 2 {
+        return None;
+    }
+    let kind = |b: &Block| match b {
+        Block::Paragraph(..) => Some(None),
+        Block::Item { ordered, depth, task, .. } => Some(Some((*ordered, task.is_some(), *depth))),
+        _ => None,
+    };
+    let first = kind(lines.first()?)?;
+    if lines.iter().any(|b| kind(b) != Some(first)) {
+        return None;
+    }
+    // Never detach an unselected child from its parent.
+    if let (Some((_, _, depth)), Some(Block::Item { depth: next, .. })) = (first, blocks.get(end))
+        && *next > depth
+    {
+        return None;
+    }
+    Some(start..end)
+}
+
+/// Include the line break when the last item has no visible words. Across
+/// clamps to the actual byte length for text operations, while a zero offset
+/// would mean the selection stopped before the item.
+pub(crate) fn selected_line_end(block: &Block) -> usize {
+    block_text(block).len().max(byte_of_caret(block, 0) + 1)
+}
+
+/// Sort by visible words, keeping equal keys stable and list numbers in their
+/// original slots. Return the destination of each old index for layout marks.
+pub(crate) fn sort_lines(lines: &mut [Block], descending: bool) -> Vec<usize> {
+    let mut keys: Vec<_> = lines.iter().enumerate().map(|(i, b)| (i, SortKey::Words(caret_text(b).trim().to_lowercase()))).collect();
+    keys.sort_by(|a, b| a.1.compare(&b.1, descending));
+    let mut moved = vec![0; lines.len()];
+    for (new, (old, _)) in keys.into_iter().enumerate() {
+        moved[old] = new;
+    }
+    let mut destinations = moved.clone();
+    for i in 0..lines.len() {
+        while destinations[i] != i {
+            let j = destinations[i];
+            lines.swap(i, j);
+            if let Ok([Block::Item { number: a, .. }, Block::Item { number: b, .. }]) = lines.get_disjoint_mut([i, j]) {
+                std::mem::swap(a, b);
+            }
+            destinations.swap(i, j);
+        }
+    }
+    moved
+}
+
 /// The words a selection across blocks covers, a paragraph to a line.
 ///
 /// A blank line between them, which is what the page itself puts between paragraphs, so
@@ -4378,11 +4451,11 @@ pub fn needs_our_caret(text: &str) -> bool {
 }
 
 /// A character offset turned into a byte offset in `text`, and back.
-fn byte_of(text: &str, chars: usize) -> usize {
+pub(crate) fn byte_of(text: &str, chars: usize) -> usize {
     text.char_indices().nth(chars).map(|(b, _)| b).unwrap_or(text.len())
 }
 
-fn chars_of(text: &str, byte: usize) -> usize {
+pub(crate) fn chars_of(text: &str, byte: usize) -> usize {
     text.get(..byte.min(text.len())).map(|s| s.chars().count()).unwrap_or(0)
 }
 
@@ -5410,14 +5483,7 @@ fn lead(ui: &mut Ui, block: &Block, t: &Tokens) -> Option<bool> {
             ui.add_space(8.0 + *depth as f32 * 18.0);
             match task {
                 Some(done) => {
-                    let mut v = *done;
-                    let response = ui.checkbox(&mut v, "");
-                    let enabled = ui.is_enabled();
-                    let name = crate::tl_id!("ui.to_do_2").to_string();
-                    response.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::CheckBox, enabled, v, name.clone()));
-                    if response.changed() {
-                        ticked = Some(v);
-                    }
+                    ticked = preview::task_box(ui, block, *done, true, t);
                 }
                 None => {
                     let mark = notecraft_formats::list_style::marker(*ordered, *number, style.as_deref());
@@ -6441,6 +6507,69 @@ A note to self.
             Block::Item { task, .. } => assert_eq!(task, Some(false), "a new to-do starts unticked"),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn sort_selected_lines_uses_visible_boundaries_and_words() {
+        for tail in ["**Apple**", "#idea Apple"] {
+            let mut b = blocks(&format!("#idea Zulu\n\norange\n\n{tail}\n"));
+            let start = byte_of_caret(&b[2], 0);
+            assert!(start > 0);
+            let range = sortable_lines(&b, Across { from: (2, start), to: (0, 0) }).expect("two visible paragraphs");
+            assert_eq!(range, 0..2);
+            assert_eq!(sortable_lines(&b, Across { from: (0, 0), to: (2, byte_of_caret(&b[2], 1)) }), Some(0..3));
+            let mut expected = b.clone();
+            expected.swap(0, 1);
+            sort_lines(&mut b[range], false);
+            assert_eq!(b, expected, "the tag moves with Zulu but does not affect its position");
+        }
+    }
+
+    #[test]
+    fn sort_selected_lines_keeps_outside_lines_and_equal_keys() {
+        let mut b = blocks("1. Zulu\n2. pear\n3. **Apple**\n4. apple\n5. Aardvark\n");
+        let selection = Across { from: (4, 0), to: (1, 2) };
+        let range = sortable_lines(&b, selection).expect("three list items");
+        assert_eq!(range, 1..4);
+        let original = b.clone();
+        let moved = sort_lines(&mut b[range.clone()], false);
+        assert_eq!(moved, [2, 0, 1]);
+        assert_eq!(b, blocks("1. Zulu\n2. **Apple**\n3. apple\n4. pear\n5. Aardvark\n"));
+        sort_lines(&mut b[range], true);
+        assert_eq!(b, original);
+    }
+
+    #[test]
+    fn sort_selected_lines_only_sorts_items_seven_to_twenty() {
+        let list = (1..=30).rev().map(|i| format!("- fruit {i:02}\n")).collect::<String>();
+        let mut b = blocks(&list);
+        let mut expected = b.clone();
+        expected[6..20].reverse();
+        let range = sortable_lines(&b, Across { from: (6, 0), to: (19, 2) }).expect("selected bullets");
+        sort_lines(&mut b[range], false);
+        assert_eq!(b, expected);
+    }
+
+    #[test]
+    fn sort_selected_lines_distinguishes_tasks_from_bullets() {
+        let selection = Across { from: (0, 0), to: (1, 2) };
+        let mixed = blocks("- pear\n- [ ] apple\n");
+        assert_eq!(sortable_lines(&mixed, selection), None);
+        let tasks = blocks("- [x] pear\n- [ ] apple\n");
+        assert_eq!(sortable_lines(&tasks, selection), Some(0..2));
+    }
+
+    #[test]
+    fn sort_selected_lines_rejects_one_line_and_nested_children() {
+        let mut b = blocks("- pear\n- apple\n- child\n");
+        assert!(sortable_lines(&b, Across { from: (0, 0), to: (1, 0) }).is_none());
+        let selected = Across { from: (0, 1), to: (1, 1) };
+        assert_eq!(sortable_lines(&b, selected), Some(0..2));
+        if let Block::Item { depth, .. } = &mut b[2] {
+            *depth = 1;
+        }
+        assert!(sortable_lines(&b, selected).is_none());
+        assert!(sortable_lines(&b, Across { from: (0, 0), to: (2, 1) }).is_none());
     }
 
     #[test]

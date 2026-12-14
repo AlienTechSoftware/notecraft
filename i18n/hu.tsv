@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Válaszd ki, mit rögzítsen a NoteCraft helyben. Semmi sem töltődik fel automatikusan.
 @id	ui.chosen_for_this_page	ehhez az oldalhoz választva
 @id	ui.circle	Kör
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Törlöd az összes helyi telemetriai munkamenetet és az exportált telemetriai ZIP-fájlokat?
+@id	ui.missing_script_glyphs	Előfordulhat, hogy egyes karakterek nem jelennek meg. Ellenőrizze a betűkészletek támogatását ehhez: {scripts}.
+@id	ui.clear_telemetry_scope	Csak az ebben a mappában lévő fájlok törlődnek. A máshová mentett ZIP-fájlok megmaradnak.
+@id	ui.check_folder_access	Ellenőrizze a mappa elérhetőségét, és próbálja újra.
 @id	ui.clear_formatting	Formázás törlése
 @id	ui.clear_formatting_2	Formázás törlése
 @id	ui.clear_telemetry	Telemetria törlése
@@ -988,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	A sajátom megtartása
 @id	ui.welcome_wizard_back	Vissza
 @id	ui.welcome_wizard_finish	Befejezés
-@id	ui.welcome_wizard_done_title	Köszönjük
-@id	ui.welcome_wizard_done_body	A NoteCraft használatra kész. A választásaid mentve vannak. Ez a beállítás csak a beállítások visszaállítása után jelenik meg újra.
+@id	ui.minimize	Kis méret
+@id	ui.welcome_wizard_done_title	Beállítások áttekintése
+@id	ui.skip_setup	Bezárás a beállítás kihagyásához
+@id	ui.heading_level	Címsor {level}
+@id	ui.active_session	Aktuális munkamenet
+@id	ui.notes_as_files	Jegyzetek egyszerű fájlokban és mappákban.
+@id	ui.printed_images	A nyomtatott oldalak képek. Kereshető HTML- vagy Markdown-fájlokhoz válassza a Megosztás és exportálás funkciót.
+@id	ui.next_launch	Következő indítás
 @id	ui.kept_in_this_tab	Ebben a lapon tárolva
 @id	ui.session_only_storage_notice	Csak munkamenetre szóló jegyzetek: a módosítások eltűnnek, ha újratöltöd vagy bezárod ezt a lapot.
 @id	ui.session_storage_guard_failed	Nem sikerült bekapcsolni a lap bezárása előtti figyelmeztetést. Másold ki a jegyzeteidet, mielőtt újratöltöd vagy bezárod ezt a lapot.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	Exportálás
 @id	ui.file_share_and_export	Megosztás és exportálás
 @id	ui.file_about	Névjegy
+@id	ui.pencil_case	Tolltartó
+@id	ui.pencil_case_tip	Vegye elő saját tolltartóját tollakkal, radírokkal és parancsokkal. Az oldal fölött lebeg, és teljes oldalas nézetben is látható marad.
+@id	ui.add_to_pencil_case	Hozzáadás a tolltartóhoz
+@id	ui.remove_from_pencil_case	Eltávolítás a tolltartóból
+@id	ui.pencil_case_item	{item} (tolltartó)
+@id	ui.pencil_case_added	Hozzáadva a tolltartóhoz.
+@id	ui.pencil_case_has_it	Ez már a tolltartóban van.
+@id	ui.pencil_case_full	A tolltartó megtelt. Előbb vegyen ki valamit.
+@id	ui.open_pencil_case	Tolltartó megnyitása
+@id	ui.fold_pencil_case	Tolltartó összecsukása
+@id	ui.move_pencil_case	Tolltartó áthelyezése
+@id	ui.hide_pencil_case	Tolltartó elrakása
+@id	ui.pencil_case_empty	Kattintson a jobb gombbal egy tollra vagy parancsra, és válassza a Hozzáadás a tolltartóhoz lehetőséget.
+@id	ui.pencil_case_options	Tolltartó beállításai
+@id	ui.pencil_case_fold_after_use	Összecsukás eszköz kiválasztása után
+@id	ui.customize_pencil_case	Tolltartó testreszabása...
+@id	ui.customize_pencil_case_title	Tolltartó testreszabása
+@id	ui.customize_pencil_case_about	Jelölje be a tolltartóban tartandó parancsokat. A tollak és radírok a Rajzolás lap saját menüiből kerülnek bele.
+@id	ribbon_custom.lasso	Lasszós kijelölés
+@id	ribbon_custom.panning_hand	Mozgatókéz
+@id	ribbon_custom.undo_stroke	Vonás visszavonása
+@id	ribbon_custom.redo_stroke	Vonás ismétlése

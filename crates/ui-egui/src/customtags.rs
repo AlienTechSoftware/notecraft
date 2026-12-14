@@ -141,18 +141,26 @@ impl Dialog {
                         let can_remove = sel.is_some();
 
                         // i18n-exempt: directional glyph for the reorder control.
-                        if ui.add_enabled(can_up, egui::Button::new("↑")).clicked()
+                        let step = ui.add_enabled(can_up, egui::Button::new("↑").min_size(egui::vec2(28.0, 28.0)));
+                        let label = crate::tl_id!("ui.move_up");
+                        ui.ctx().accesskit_node_builder(step.id, |node| node.set_label(label));
+                        if step.on_hover_text(label).clicked()
                             && let Some(i) = sel
                         {
                             self.list.swap(i, i - 1);
                             self.selected = Some(Selected::Custom(i - 1));
+                            out.said = Some(format!("{}: {} / {}", self.list[i - 1].name, (i - 1) + 1, self.list.len()));
                         }
                         // i18n-exempt: directional glyph for the reorder control.
-                        if ui.add_enabled(can_down, egui::Button::new("↓")).clicked()
+                        let step = ui.add_enabled(can_down, egui::Button::new("↓").min_size(egui::vec2(28.0, 28.0)));
+                        let label = crate::tl_id!("ui.move_down");
+                        ui.ctx().accesskit_node_builder(step.id, |node| node.set_label(label));
+                        if step.on_hover_text(label).clicked()
                             && let Some(i) = sel
                         {
                             self.list.swap(i, i + 1);
                             self.selected = Some(Selected::Custom(i + 1));
+                            out.said = Some(format!("{}: {} / {}", self.list[i + 1].name, (i + 1) + 1, self.list.len()));
                         }
                         let remove_label =
                             sel.and_then(|i| self.list.get(i)).map(|tag| format!("Remove {}", tag.name)).unwrap_or_else(|| "Remove tag".to_string());
@@ -275,10 +283,9 @@ impl Dialog {
 
                         // Font Color popup button
                         ui.vertical(|ui| {
-                            // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
-                            ui.label("Font Color:");
+                            ui.label(format!("{}:", crate::tl_id!("ui.font_colour")));
                             let colour_name = crate::tl!(editor.color.label()).to_string();
-                            let resp = picker(ui, 108.0, "Font Color", t, |painter, rect| {
+                            let resp = picker(ui, 108.0, crate::tl_id!("ui.font_colour"), t, |painter, rect| {
                                 let swatch = egui::Rect::from_min_size(rect.left_center() + vec2(6.0, -6.0), vec2(12.0, 12.0));
                                 painter.rect_filled(swatch, 2.0, colour_of(painter.ctx(), editor.color));
                                 painter.text(
@@ -302,10 +309,9 @@ impl Dialog {
 
                         // Highlight Color popup button
                         ui.vertical(|ui| {
-                            // i18n-exempt: temporary English labels pending catalog entries for this new dialog.
-                            ui.label("Highlight Color:");
+                            ui.label(format!("{}:", crate::tl_id!("ui.text_highlight_colour")));
                             let hl_name = editor.highlight.map_or_else(|| "None".to_string(), |c| crate::tl!(c.label()).to_string());
-                            let resp = picker(ui, 108.0, "Highlight Color", t, |painter, rect| {
+                            let resp = picker(ui, 108.0, crate::tl_id!("ui.text_highlight_colour"), t, |painter, rect| {
                                 let swatch = egui::Rect::from_min_size(rect.left_center() + vec2(6.0, -6.0), vec2(12.0, 12.0));
                                 if let Some(hl) = editor.highlight {
                                     painter.rect_filled(swatch, 2.0, colour_of(painter.ctx(), hl));

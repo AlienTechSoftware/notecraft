@@ -240,7 +240,9 @@
 @id	ui.choose_what_notecraft_records_locally_nothing_is_upl_fc372d68e8	Escolha o que o NoteCraft registra localmente. Nada é enviado automaticamente.
 @id	ui.chosen_for_this_page	escolhido para esta página
 @id	ui.circle	Círculo
-@id	ui.clear_all_local_telemetry_sessions_and_exported_tele_e4f5e2340d	Limpar toda a telemetria local, sessões e arquivos ZIP de telemetria exportados?
+@id	ui.missing_script_glyphs	Alguns caracteres podem não aparecer. Verifique o suporte das fontes para {scripts}.
+@id	ui.clear_telemetry_scope	Somente os arquivos desta pasta serão excluídos. Os arquivos ZIP salvos em outros locais serão mantidos.
+@id	ui.check_folder_access	Verifique o acesso a esta pasta e tente novamente.
 @id	ui.clear_formatting	Limpar formatação
 @id	ui.clear_formatting_2	Limpar formatação
 @id	ui.clear_telemetry	Limpar telemetria
@@ -988,8 +990,14 @@
 @id	ui.welcome_notebook_keep_mine	Manter a minha
 @id	ui.welcome_wizard_back	Voltar
 @id	ui.welcome_wizard_finish	Concluir
-@id	ui.welcome_wizard_done_title	Obrigado
-@id	ui.welcome_wizard_done_body	O NoteCraft está pronto para uso. Suas escolhas foram salvas. Esta configuração aparece novamente apenas se você redefinir as preferências.
+@id	ui.minimize	Minimizar
+@id	ui.welcome_wizard_done_title	Revise suas escolhas
+@id	ui.skip_setup	Fechar e pular a configuração
+@id	ui.heading_level	Título {level}
+@id	ui.active_session	Esta sessão
+@id	ui.notes_as_files	Notas em arquivos comuns, em pastas comuns.
+@id	ui.printed_images	As páginas impressas são imagens. Use Compartilhar e exportar para obter arquivos HTML ou Markdown pesquisáveis.
+@id	ui.next_launch	Próxima inicialização
 @id	ui.kept_in_this_tab	Mantido nesta aba
 @id	ui.session_only_storage_notice	Notas somente da sessão: as alterações desaparecem quando você recarrega ou fecha esta aba.
 @id	ui.session_storage_guard_failed	Não foi possível ativar um aviso ao fechar a aba. Copie suas notas antes de recarregar ou fechar esta aba.
@@ -2427,3 +2435,25 @@
 @id	ui.file_export	Exportar
 @id	ui.file_share_and_export	Compartilhar e exportar
 @id	ui.file_about	Sobre
+@id	ui.pencil_case	Estojo
+@id	ui.pencil_case_tip	Abra seu próprio estojo de canetas, borrachas e comandos. Ele flutua sobre a página e continua visível na Exibição de página inteira.
+@id	ui.add_to_pencil_case	Adicionar ao estojo
+@id	ui.remove_from_pencil_case	Remover do estojo
+@id	ui.pencil_case_item	{item} (estojo)
+@id	ui.pencil_case_added	Adicionado ao estojo.
+@id	ui.pencil_case_has_it	Isso já está no estojo.
+@id	ui.pencil_case_full	O estojo está cheio. Remova algo primeiro.
+@id	ui.open_pencil_case	Abrir estojo
+@id	ui.fold_pencil_case	Recolher estojo
+@id	ui.move_pencil_case	Mover estojo
+@id	ui.hide_pencil_case	Guardar estojo
+@id	ui.pencil_case_empty	Clique com o botão direito em uma caneta ou comando e escolha Adicionar ao estojo.
+@id	ui.pencil_case_options	Opções do estojo
+@id	ui.pencil_case_fold_after_use	Recolher após escolher uma ferramenta
+@id	ui.customize_pencil_case	Personalizar estojo...
+@id	ui.customize_pencil_case_title	Personalizar estojo
+@id	ui.customize_pencil_case_about	Marque os comandos que devem ficar no estojo. Canetas e borrachas entram pelos próprios menus na guia Desenhar.
+@id	ribbon_custom.lasso	Seleção com laço
+@id	ribbon_custom.panning_hand	Mão de movimento
+@id	ribbon_custom.undo_stroke	Desfazer traço
+@id	ribbon_custom.redo_stroke	Refazer traço

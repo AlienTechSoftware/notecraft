@@ -477,6 +477,17 @@ Parameters:
 
 - on (required): true, a finger draws with the tool in hand; false, a finger moves the page and only a pen draws
 
+## `ink.pencil_case`
+
+Keep the pencil case: what is in it, whether it is out, where it stands.
+
+Parameters:
+
+- items (optional): the case's contents in order, pen=<kind:#rrggbb:tenths>|eraser=<id>|command=<id>; empty for none
+- shown (optional): true to put the case out, false to put it away
+- place (optional): x,y,vertical|horizontal,left|right|top|bottom|none,open|folded; empty to place it afresh
+- auto_fold (optional): true to fold the case after a tool is chosen in it
+
 ## `ocr.refresh`
 
 Read the text and boxes of the pictures and handwriting in a page.

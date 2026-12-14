@@ -28,14 +28,26 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
 - **Checked on an emulator, not yet on a phone.** On 2026-12-03 the x86_64 APK ran on an
   Android 15 emulator (`android/smoke.sh`): install, launch, the first-use wizard, the Welcome
   notebook and typing into a title passed. The check that a typed title is still there after
-  NoteCraft is stopped and reopened failed and is not yet explained. The arm64 APK starts there
+  NoteCraft is stopped and reopened failed then. The [2026-12-13 emulator run](https://github.com/AlienTechSoftware/notecraft/actions/runs/49129646581/job/151132318798)
+  passed that check with Enter before Home. A separate regression test sends a final keyboard
+  commit in the focus-loss frame and reopens both page formats in a fresh session. Repeat this
+  with a composing keyboard on a device. The arm64 APK starts there
   through ARM translation. The maintainers have not tried a physical phone or pen, but people
   run the nightly APK on phones and tablets (a Samsung Galaxy S24 in issue #795, an S Pen in
   #845) and report keyboard and pen problems there (#727, #672, #845). On a phone, a new page
   opens with the keyboard in its title, and the box asking for a section's or a renamed page's
   name sits at the top of the screen above the keyboard and goes when the window behind it is
   used (#795); none of that has been tried on a phone yet. The Packaging workflow's
-  `android-smoke` job runs the same check, and does not yet hold back a release.
+  `android-smoke` job runs the same check, and does not yet hold back a release. On 2026-12-14
+  the check that a title typed just before Home survives a restart ("suspended edit", from
+  #980) failed on Android 12 and 15 emulators; it is not explained yet.
+- **Temporary files on Android 8 to 12 (issue #988).** Rust's temporary folder is `TMPDIR`,
+  and only Android 13 and later set it for an app; before that it fell back to
+  `/data/local/tmp`, which an app cannot write, so Insert printout failed with "permission
+  denied". The activity now sets `TMPDIR` to the app's cache folder before the native code
+  starts. `android/smoke.sh` inserts a printout of a two-page PDF: on an Android 12 emulator it
+  failed without the change and passed with it. Not yet tried on the HarmonyOS tablet the
+  issue came from. Ink to Text and `.onepkg` import use the same folder and were not tried.
 - **Android start can hang on the CI emulator.** In 2 of the 5 nightlies from 2026-12-05 to
   2026-12-08, NoteCraft logged that it picked Vulkan and then never opened its window, on the
   emulator's software Vulkan device (`-gpu lavapipe`). Not explained yet, and not seen on a phone
@@ -46,7 +58,7 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   (`crates/ui-egui/src/browse.rs`, issues #636, #657). Folders outside the app's storage (a
   Syncthing or cloud folder) need "All files access" (Android 11 and later) or the storage
   permission (8 to 10), which the browser asks for. Saving to a chosen place (a picture, a PDF,
-  diagnostics, a backup or copy folder) still shows "Android cannot show this file dialog yet".
+  diagnostics, a backup or copy folder) disables the unavailable picker and shows "Android cannot show this file dialog yet".
   Android's own pickers return `content://` addresses, which NoteCraft cannot read as folders.
   Change notebooks folder can create a subfolder before choosing it. Use the default notebooks
   folder returns to the app-specific location used at startup (issue #725).
@@ -72,6 +84,7 @@ browser build has not been tried on a physical phone.
 
 ## Product
 
+- **Sorting selected lines.** Right-click two or more paragraphs or sibling list items in one note container and choose **Sort Ascending** or **Sort Descending**. Sorting ignores case, keeps equal entries in order and moves whole lines with their formatting. Ending the selection at the start of the next line leaves that line out. Mixed paragraph and list selections, changes of list type or depth, and selections that would separate a parent from its children are unsupported.
 - **Dictation needs real speech and device acceptance.** The desktop packages and the
   `voice` source build support reviewed text insertion through a local whisper-cli/model.
   Real recognition, device permissions/disconnects, and Windows/macOS voice paths
@@ -219,11 +232,12 @@ browser build has not been tried on a physical phone.
   still has limits on clicking links inside table cells and mixed-direction lines. Typed
   web addresses become links when a space or newline ends them in a paragraph, heading,
   list item or quote. This automatic linking is unavailable for table cells and pasted text.
-- **One weight per bundled script.** Arabic, Hebrew, Devanagari, Georgian, Chinese, Japanese
-  and Korean draw from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
+- **One weight per bundled script.** Arabic, Hebrew, Devanagari, Bengali, Gujarati, Gurmukhi,
+  Kannada, Malayalam, Oriya, Tamil, Telugu, Georgian, Chinese, Japanese and Korean draw
+  from bundled Noto faces (the CJK one is 16 MB, most of the app's size), but in
   one weight each and with Simplified Chinese forms for characters the CJK scripts share; a
-  Japanese or Korean reader may see a few unfamiliar shapes. Scripts outside these seven still
-  draw as boxes.
+  Japanese or Korean reader may see a few unfamiliar shapes. Characters outside the bundled
+  coverage can still draw as boxes. The editor names missing Indic scripts when detected.
 - **The Welcome notebook is in seventeen languages, and sixteen are machine translated.**
   `docs/demo/DemoNotebook`, built by `cargo xtask demo` and carried inside the app, appears in an
   empty notebooks folder on the first start and comes back from the File screen. English is the
@@ -375,12 +389,10 @@ browser build has not been tried on a physical phone.
   the lines-with-an-arrow pair stays for the whole page. Not built: a keyboard shortcut for
   either. Word's are Ctrl with the left or the right Shift, which tells the two Shift keys
   apart, and egui reports one modifier for both.
-- **A right-to-left page title is drawn, not typed into, until it is clicked.** The title
-  is an egui text box, which lays the letters of an Arabic word out the right way and then
-  puts the next word to the right of it, so every Arabic page showed its own name with the
-  words backwards. A right-to-left title is drawn by the bidi painter now and becomes a
-  text box when it is clicked. **Not built:** the words are still backwards while the title
-  is being typed in, which needs the page's own caret in the title box.
+- **Right-to-left page titles use the page layout while editing.** The same runs
+  draw the title, selection and caret. Clicks and horizontal arrow keys use the
+  page's bidirectional layout. The text box keeps typing, undo and accessibility.
+  Native input method composition and candidate placement still need device checks.
 - **The demo has a page with right-to-left in every element** - كل عنصر في العربية, under
   the Arabic How to - which is the corpus to look at after any change to text drawing.
   **Known from it, and not fixed:** a numbered item is written `1.` with the full stop on
@@ -536,9 +548,9 @@ browser build has not been tried on a physical phone.
   `page.save` with a plain body drops them. An agent that wants to keep an arrangement writes the box
   elements, or calls `page.containers` afterwards.
 - **The Quick Access Toolbar is part of OneNote's.** It has Back, Forward, Undo and Redo, a menu to
-  choose which show, to put it under the ribbon or to hide it, and the choices are kept. Print and
-  Print Preview can be added to it from that menu (issue #538); both open File > Print, whose dialog
-  shows the sheets. OneNote's menu also lists Touch/Mouse Mode and More Commands, which are not
+  choose which show, to put it under the ribbon or to hide it, and the choices are kept. Print
+  preview opens File > Print to show the sheets. Either legacy print setting enables
+  this one command (issue #538). OneNote's menu also lists Touch/Mouse Mode and More Commands, which are not
   built. Back and Forward are also Alt+Left and Alt+Right and the mouse's side buttons.
   Ctrl+Page Up and Ctrl+Page Down open the page above or below in the page list, subpages included
   when their page is expanded, and stop at the first and last page; Alt+Home and Alt+End go to the
@@ -689,6 +701,17 @@ browser build has not been tried on a physical phone.
   it away. A stroke begun just outside one of its long edges is laid along that edge, so it
   comes out straight. The ruler is not page content and is not saved; it lies where it was put
   until it is put away. Only mouse and pen are handled: there is no two-finger turn yet.
+  Draw > Pencil Case puts out a case of the person's own over the page. A pen or the eraser
+  goes in from its right-click menu, and a command from the right-click menu of its button
+  or from Customize Pencil Case. The commands offered are Customize the Ribbon's list plus
+  Lasso Select, Panning Hand, Undo and Redo Stroke, Ruler, and Ink to Text and Ink to Math;
+  other ribbon buttons cannot go in yet. A pen in the case is a copy, so changing its colour
+  or thickness leaves the rack alone. The case is dragged by its grip, stands up along the
+  left or right edge and lies down along the top or bottom, folds to one button showing the
+  tool in hand, and stays out in Full Page View. Tools are reordered by dragging. It is kept
+  in the settings through `ink.pencil_case`, the same in every notebook. Verified with mouse
+  input in headless UI tests only: a long press on Android and a pen on a Windows tablet have
+  not been tried on a device. It is one case; there are no named cases yet.
   When a pen is lifted, the hand's tremor is taken out of the stroke (at most a third of a
   point, or an eighth of a wide nib), and a wide nib's edges follow the line over a quarter of
   its width, so a highlighter's edges no longer zigzag (issue #44). Draw > Ink Help opens the

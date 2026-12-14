@@ -72,8 +72,26 @@ fn set_showing(ctx: &egui::Context, page: &Path, block: usize, on: bool) {
     ctx.data_mut(|d| d.insert_temp(overlay_id(page, block), on));
 }
 
-/// The (>) button above a picture's top left corner, and its menu. The menu only changes the overlay
-/// state. "Detect text" is offered once the picture has a `.lines` file to show.
+/// Both picture menus can start recognition or show and hide existing text boxes.
+pub(crate) fn detect_row(ui: &mut egui::Ui, page: &Path, block: usize, picture: &Path, acts: &mut Vec<Act>, t: &Tokens) -> bool {
+    let shown = showing(ui.ctx(), page, block);
+    let empty = read_boxes(picture).is_empty();
+    if empty {
+        ui.small(crate::tl_id!("ui.image_text_none_yet"));
+    }
+    let label = if shown { crate::tl_id!("ui.image_text_hide") } else { crate::tl_id!("ui.image_text_detect") };
+    if !floating::menu_row(ui, None, label, t).clicked() {
+        return false;
+    }
+    if !shown && empty {
+        ui.ctx().data_mut(|d| d.insert_temp(pending_id(page, block), true));
+        acts.push(Act::ReadPageText);
+    } else {
+        set_showing(ui.ctx(), page, block, !shown);
+    }
+    true
+}
+
 pub fn menu(ui: &mut egui::Ui, picture_rect: Rect, page: &Path, block: usize, picture: &Path, src: &str, acts: &mut Vec<Act>, t: &Tokens) {
     // A modal dialog is open over the page: its dimmed page shows no picture menu above the dialog.
     if crate::app::modal_open(ui.ctx()) {
@@ -93,22 +111,20 @@ pub fn menu(ui: &mut egui::Ui, picture_rect: Rect, page: &Path, block: usize, pi
         return;
     }
     egui::Area::new(Id::new(("image-text-menu", page.to_path_buf(), block))).fixed_pos(at).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
-        let opener = floating::round_button(ui, "👁️", 20.0, true);
+        let opener = floating::round_button(ui, "👁️", 24.0, true);
+        let label = format!("{} - {}", crate::tl_id!("ui.this_picture"), crate::tl_id!("ui.text"));
+        ui.ctx().accesskit_node_builder(opener.id, |node| {
+            node.set_label(label.clone());
+            node.set_has_popup(egui::accesskit::HasPopup::Menu);
+        });
+        let opener = opener.on_hover_text(label);
         floating::button_menu(&opener, |ui| {
             let boxes = read_boxes(picture);
-            if showing(ui.ctx(), page, block) {
-                if floating::menu_row(ui, None, crate::tl_id!("ui.image_text_hide"), t).clicked() {
-                    set_showing(ui.ctx(), page, block, false);
-                    ui.close();
-                }
-            } else if floating::menu_row(ui, None, crate::tl_id!("ui.image_text_detect"), t).clicked() {
-                if boxes.is_empty() {
-                    // No text read yet: the app reads the page's pictures; the overlay comes once they are read.
-                    ui.ctx().data_mut(|d| d.insert_temp(pending_id(page, block), true));
-                    acts.push(Act::ReadPageText);
-                } else {
-                    set_showing(ui.ctx(), page, block, true);
-                }
+            if detect_row(ui, page, block, picture, acts, t) {
+                ui.close();
+            }
+            if floating::menu_row(ui, None, crate::tl_id!("ui.copy_text_from_picture"), t).clicked() {
+                acts.push(Act::CopyTextFromPicture { src: src.to_owned(), whole_printout: false });
                 ui.close();
             }
             // The conversions are listed now and switched on as their parts are built; each says why it is off.
@@ -122,9 +138,6 @@ pub fn menu(ui: &mut egui::Ui, picture_rect: Rect, page: &Path, block: usize, pi
                 ui.close();
             }
             permanent.on_disabled_hover_text(crate::tl_id!("ui.image_text_detect_first"));
-            if boxes.is_empty() {
-                ui.small(crate::tl_id!("ui.image_text_none_yet"));
-            }
         });
     });
 }

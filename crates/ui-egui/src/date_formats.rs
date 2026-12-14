@@ -95,6 +95,14 @@ fn field_needs_reveal(focused: bool, previous_bottom: Option<f32>, viewport: egu
 pub fn options(ui: &mut egui::Ui, saved: &StampFormats, t: &crate::theme::Tokens) -> Option<StampFormats> {
     let id = draft_id(ui.ctx());
     let mut draft = ui.data(|data| data.get_temp::<StampFormats>(id)).unwrap_or_else(|| saved.clone());
+    ui.horizontal_wrapped(|ui| {
+        for (date, time) in [("%Y-%m-%d", "%H:%M"), ("%d/%m/%Y", "%H:%M"), ("%m/%d/%Y", "%I:%M %p")] {
+            let preset = StampFormats { date: date.into(), time: time.into() };
+            if ui.selectable_label(draft == preset, preset.display(FORMAT_EXAMPLE)).clicked() {
+                draft = preset;
+            }
+        }
+    });
     let mut field = |text: &mut String, label: &str, hint: &str| {
         let caption = ui.add(egui::Label::new(label).sense(egui::Sense::click()));
         let response = ui.add(egui::TextEdit::singleline(text).char_limit(96).hint_text(hint));

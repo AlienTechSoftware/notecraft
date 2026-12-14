@@ -42,12 +42,16 @@ html, body {
   color: var(--text);
   font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 a { color: var(--link); }
 
 .nav {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 10px;
   align-items: center;
   justify-content: space-between;
   padding: 12px 24px;
@@ -67,6 +71,9 @@ a { color: var(--link); }
 
 .nav-right {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 20px;
 }
@@ -96,7 +103,7 @@ a { color: var(--link); }
 .cta-small:hover { background: var(--band-hover); }
 
 /* Theme picker */
-.theme-picker { position: relative; }
+.theme-picker { flex-shrink: 0; }
 
 .theme-toggle {
   display: flex;
@@ -125,8 +132,10 @@ a { color: var(--link); }
 
 .theme-popover {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  top: 100%;
+  left: 12px;
+  max-height: 70vh;
+  overflow: auto;
   background: var(--editor);
   color: var(--text);
   border: 1px solid var(--faint);
@@ -135,7 +144,7 @@ a { color: var(--link); }
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
   display: none;
   z-index: 20;
-  min-width: 260px;
+  width: min(284px, 100% - 24px);
 }
 
 .theme-popover.open { display: block; }
@@ -153,18 +162,27 @@ a { color: var(--link); }
 
 .theme-row {
   display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .theme-swatch {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
   padding: 0;
   position: relative;
 }
+
+.theme-swatch:focus-visible, .theme-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.theme-swatch { color: var(--text); }
+.theme-current { margin-top: 10px; font-size: 0.9rem; }
 
 .theme-swatch[aria-pressed="true"] {
   border-color: var(--text);
@@ -380,12 +398,6 @@ footer p { margin: 6px 0; }
 @media (max-width: 640px) {
   .hero h1 { font-size: 2.2rem; }
   .features { grid-template-columns: 1fr; }
-  .theme-popover { right: -12px; }
-
-  .nav {
-    flex-wrap: wrap;
-    row-gap: 10px;
-  }
 
   .nav-right {
     gap: 10px;
