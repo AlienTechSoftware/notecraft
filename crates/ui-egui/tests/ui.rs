@@ -771,6 +771,22 @@ fn translated_chrome_and_styles_follow_the_interface() {
 }
 
 #[test]
+fn portuguese_chrome_and_styles_follow_the_interface() {
+    let (t, app, s) = sample_app("translated-portuguese-chrome");
+    app.session().settings.set("ui_language", "pt-BR").expect("Brazilian Portuguese");
+    drop(app);
+    let mut app = NoteCraftApp::new(session(&t));
+    app.set_frameless(true);
+    app.open_path(&s.html_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1800.0, 900.0));
+    settle(&mut h);
+    for name in ["Minimizar", "Maximizar", "Fechar", "Título 1"] {
+        assert!(h.query_all_by_label(name).count() > 0, "{name}");
+    }
+    review(&mut h, "ribbon-home-pt-BR");
+}
+
+#[test]
 fn title_exit_types_into_the_body_after_the_stamp() {
     for exit in [egui::Key::Enter, egui::Key::Escape] {
         for html in [true, false] {
