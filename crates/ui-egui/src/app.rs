@@ -16956,12 +16956,12 @@ impl NoteCraftApp {
                                 }
                                 let backgrounds = crate::containers::background_menu_items(&ed.blocks, &ed.boxes);
                                 crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, &backgrounds, spell_menu.as_ref());
-                                let text_selected = !ed.locked
-                                    && !ink_owns_canvas
-                                    && (ed.spanning() || ed.caret.as_ref().is_some_and(|caret| {
-                                        caret.cell.is_none() && caret.selection.0 != caret.selection.1
-                                    }));
-                                crate::pagemenu::show_touch_selection(ui, visible_paper, text_selected, &tokens, &mut page_acts);
+                                let selection = if ed.writable && !ed.locked && !ink_owns_canvas {
+                                    crate::pagemenu::touch_selection(&ed.blocks, ed.caret.as_ref(), ed.across)
+                                } else {
+                                    None
+                                };
+                                crate::pagemenu::show_touch_selection(ui, visible_paper, selection, &tokens, &mut page_acts);
                             }
                             if moved.changed.blocks {
                                 ed.rebuild_body();
