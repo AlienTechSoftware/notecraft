@@ -52,6 +52,8 @@ final class InputView extends View {
 
     private boolean wanted;
     private int generation;
+    /** The connection the keyboard holds now, so its last composing text can be committed. */
+    private Connection connection;
     private int showTries;
     /** Shows the keyboard again when a show came before the keyboard was ready for it. */
     private final Runnable showAgain = this::showKeyboard;
@@ -80,7 +82,8 @@ final class InputView extends View {
         out.initialSelStart = 0;
         out.initialSelEnd = 0;
         generation++;
-        return new Connection(this, generation);
+        connection = new Connection(this, generation);
+        return connection;
     }
 
     private InputMethodManager keyboard() {
@@ -102,6 +105,11 @@ final class InputView extends View {
             showTries = SHOW_TRIES;
             showKeyboard();
         } else if (wanted) {
+            // Commit what the keyboard is still composing while the connection is live. Once
+            // wanted is false, Connection drops every callback, so this must come first.
+            if (connection != null) {
+                connection.finishComposingText();
+            }
             wanted = false;
             generation++;
             removeCallbacks(showAgain);

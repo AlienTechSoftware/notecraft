@@ -276,6 +276,13 @@ impl eframe::App for Shell {
         });
     }
 
+    /// Android stops the app once it leaves the screen, and eframe calls this on the way out,
+    /// even when no frame draws after the focus is lost. Writes the page then, idempotently.
+    fn save(&mut self, _storage: &mut dyn eframe::Storage) {
+        self.app.save_page_now();
+        log::info!("suspend: page saved");
+    }
+
     fn on_exit(&mut self) {
         self.app.save_page_now();
     }
