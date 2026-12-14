@@ -96,6 +96,13 @@ NoteCraft is an open-source, clean-room recreation of the OneNote notebook exper
   fallback is only for a platform with no specialized branch yet. Any missing
   feature says so in the UI; it is never silently dropped. The full rules are in
   [`SKILLS/nc-arch-x-plat/SKILL.md`](SKILLS/nc-arch-x-plat/SKILL.md).
+- **One core, many product shells.** Desktop pointer, desktop touch, web demo, Android and iOS
+  share one core and one notebook format. Each product is a thin UI shell plus its own final build.
+  Core has no UI code. Android (Kotlin) and iOS (Swift / Objective-C) are shells in
+  `mobile-ui/` and `ios/`, reached through a bridge contract, not `<feature>.<platform>` files in
+  `crates/`. Mobile CI is not a required check and cannot block a desktop release. The full rules
+  are in [`SKILLS/nc-arch-x-products/SKILL.md`](SKILLS/nc-arch-x-products/SKILL.md). The proposal is
+  RFC 0001 (PR #878, not yet adopted).
 
 ## Bundled notebook and browser playground
 
@@ -164,6 +171,7 @@ purpose summary.
 |---|---|---|---|
 | `nc-arch` | Level 1: architecture authority | System architecture, MVC boundaries, crate layering, ownership, data flow, and cross-platform constraints. | Does not define feature details or UI polish. Routes feature design to `nc-hl-design`. |
 | `nc-arch-x-plat` | Architecture rule: platforms | Union, not intersection: each platform branch uses what that platform does best, `<feature>.<platform>.<ext>` files, `cfg`-gated wiring, and a visible note for anything missing. | Does not own a feature's design. Applies inside `nc-arch` and every feature that touches a platform service. |
+| `nc-arch-x-products` | Architecture rule: products | One core, many product shells: core has no UI, one notebook format, the bridge contract for native UIs, divergence only in UI and final build, mobile cannot block desktop releases, offline-first packaging. | Does not own a platform's native branch (`nc-arch-x-plat`) or a feature's design. Proposal in RFC 0001, not yet adopted. |
 | `nc-hl-design` | Level 2: design router | Feature scope, architecture handoff, state and data-flow design, decisions, risks, and acceptance criteria. | Does not replace `nc-arch` or implement MVC details. Routes the detailed design to the relevant specialist below. |
 | `nc-design-artcraft-integration` | Design specialist: ArtCraft integration | Reuse and adapt established ArtCraft suite patterns, shared tools, and Android integration guidance while preserving NoteCraft product and architecture boundaries. | Does not override NoteCraft requirements, repository boundaries, licenses, or platform rules. |
 | `nc-design-egui-integration` | Design specialist: egui integration | egui and winit input boundaries, semantic events, raw input adapters, clipboard behavior, and ArtCraft egui interaction patterns. | Does not own commands, product behavior, or platform service implementation. Consult `nc-design-controller` and `nc-arch-x-plat`. |
