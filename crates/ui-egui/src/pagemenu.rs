@@ -164,12 +164,14 @@ pub(crate) fn claim_ink(ui: &Ui, held: Option<egui::Rect>) -> bool {
 /// Draws the page's menu when the page has been right-clicked, or asked for its menu from the
 /// keyboard (Shift+F10 or the Menu key while the caret is in the page, issue #380), and puts
 /// what was picked into `acts`.
+#[allow(clippy::too_many_arguments)]
 pub fn show(
     ui: &mut Ui,
     body: egui::Rect,
     acts: &mut Vec<Act>,
     t: &Tokens,
     locked: bool,
+    sortable: bool,
     backgrounds: &[(usize, &str)],
     spelling: Option<&crate::spelling::SpellMenu>,
 ) {
@@ -294,6 +296,15 @@ pub fn show(
         }
         // A locked page's menu offers only Unlock for now (issue #441).
         if !locked {
+            if sortable && matches!(target, Target::Page) {
+                for (descending, label) in [(false, crate::tl_id!("ui.sort_ascending_2")), (true, crate::tl_id!("ui.sort_descending_2"))] {
+                    if floating::menu_row(ui, Some(Glyph::Icon(Icon::ListNumber)), &label.replace('\n', " "), t).clicked() {
+                        acts.push(Act::SortLines(descending));
+                        picked = true;
+                    }
+                }
+                floating::menu_separator(ui, t);
+            }
             picked |= items_with(ui, acts, true, t, true);
             if !backgrounds.is_empty() {
                 floating::menu_separator(ui, t);
