@@ -297,27 +297,49 @@ pass "the Welcome notebook opened"
 # Insert > File Printout of a two-page PDF onto the Welcome page (issue #988). Rendering the
 # pages needs a temporary folder the app can write; Android's default for Rust,
 # /data/local/tmp, is not one, and the printout then fails with "permission denied".
-# The ribbon may be wider than the screen: swipe it left until the button shows.
+# A ribbon button's label is two lines ("File" and "Printout"); compare it with its line
+# breaks as spaces. Prints "x y" for the first such node on screen, or nothing.
+find_ribbon() {
+    python3 - "$WORK/ui.xml" "$1" <<'PY'
+import re, sys
+import xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    sys.exit(0)
+for node in root.iter("node"):
+    labels = (node.get("content-desc", ""), node.get("text", ""))
+    if not any(" ".join(label.split()) == sys.argv[2] for label in labels):
+        continue
+    bounds = list(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+    if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
+        print((bounds[0] + bounds[2]) // 2, (bounds[1] + bounds[3]) // 2)
+        sys.exit(0)
+PY
+}
+# The ribbon opens a moment after its tab is tapped, and may be wider than the screen: wait
+# for its first button, then swipe the row left until the wanted button shows.
 tap_ribbon() {
     local label="$1" row="$2" i at y width
     width="$(adb shell wm size | tr -d '\r' | sed -n 's/^Physical size: \([0-9]*\)x.*/\1/p' | tail -n 1)"
     [[ "$width" =~ ^[0-9]+$ ]] || fail "printout: cannot read the screen width"
-    for ((i = 0; i < 5; i++)); do
+    for ((i = 0; i < 10; i++)); do
         dump
-        at="$(find_node "$label")"
+        at="$(find_ribbon "$label")"
         if [[ -n "$at" ]]; then
             # shellcheck disable=SC2086
             adb shell input tap $at
             sleep 1
             return 0
         fi
-        at="$(find_node "$row")"
-        [[ -n "$at" ]] || fail "printout: no \"${row//$'\n'/ }\" in the ribbon"
-        y="${at#* }"
-        adb shell input swipe $((width * 85 / 100)) "$y" $((width * 15 / 100)) "$y" 300
-        sleep 1
+        at="$(find_ribbon "$row")"
+        if [[ -n "$at" ]]; then
+            y="${at#* }"
+            adb shell input swipe $((width * 85 / 100)) "$y" $((width * 15 / 100)) "$y" 300
+        fi
+        sleep 2
     done
-    fail "printout: no \"${label//$'\n'/ }\" in the ribbon"
+    fail "printout: no \"$label\" in the ribbon"
 }
 PDF="notecraft-smoke.pdf"
 NOTEBOOKS="/sdcard/Android/data/$PACKAGE/files/NoteCraft"
@@ -342,7 +364,7 @@ open(sys.argv[1], "wb").write(pdf)
 PY
 adb push "$WORK/$PDF" "$NOTEBOOKS/$PDF" >/dev/null || fail "printout: could not copy the PDF into NoteCraft's folder"
 tap "Insert"
-tap_ribbon $'File\nPrintout' $'Insert\nSpace'
+tap_ribbon "File Printout" "Insert Space"
 # Without All files access the browser opens on the notebooks folder, where the PDF is.
 tap "$PDF"
 assets="$NOTEBOOKS/welcome-to-notecraft/00-start/welcome/assets"
