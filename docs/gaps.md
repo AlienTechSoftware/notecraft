@@ -38,7 +38,16 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   opens with the keyboard in its title, and the box asking for a section's or a renamed page's
   name sits at the top of the screen above the keyboard and goes when the window behind it is
   used (#795); none of that has been tried on a phone yet. The Packaging workflow's
-  `android-smoke` job runs the same check, and does not yet hold back a release.
+  `android-smoke` job runs the same check, and does not yet hold back a release. On 2026-12-14
+  the check that a title typed just before Home survives a restart ("suspended edit", from
+  #980) failed on Android 12 and 15 emulators; it is not explained yet.
+- **Temporary files on Android 8 to 12 (issue #988).** Rust's temporary folder is `TMPDIR`,
+  and only Android 13 and later set it for an app; before that it fell back to
+  `/data/local/tmp`, which an app cannot write, so Insert printout failed with "permission
+  denied". The activity now sets `TMPDIR` to the app's cache folder before the native code
+  starts. `android/smoke.sh` inserts a printout of a two-page PDF: on an Android 12 emulator it
+  failed without the change and passed with it. Not yet tried on the HarmonyOS tablet the
+  issue came from. Ink to Text and `.onepkg` import use the same folder and were not tried.
 - **Android start can hang on the CI emulator.** In 2 of the 5 nightlies from 2026-12-05 to
   2026-12-08, NoteCraft logged that it picked Vulkan and then never opened its window, on the
   emulator's software Vulkan device (`-gpu lavapipe`). Not explained yet, and not seen on a phone
