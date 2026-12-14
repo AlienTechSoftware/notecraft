@@ -2108,7 +2108,7 @@
 @id	ui.stamp_tip_example	{what}. מוסיף: {example}
 @id	ui.date_and_time	תאריך ושעה
 @id	ui.this_picture	תמונה זו
-@id	ui.select_note_container	בחר מכל הערות
+@id	ui.select_note_container	בחירת תיבת הערות
 @id	ui.this_box	תיבה זו
 @id	ui.lock_page_named	נעל את “{title}” לקריאה בלבד
 @id	ui.unlock_page_named	בטל נעילה של “{title}”
@@ -2143,12 +2143,12 @@
 @id	ui.sort_best_match	ההתאמה הטובה ביותר
 @id	ui.sort_page_title	כותרת הדף
 @id	ui.sort_recently_changed	שונו לאחרונה
-@id	ui.the_note_container_is_selected	מכל ההערות נבחר. Ctrl+A שוב בוחר את הדף כולו.
+@id	ui.the_note_container_is_selected	תיבת ההערות נבחרה. לחיצה נוספת על Ctrl+A תבחר את הדף כולו.
 @id	ui.the_whole_page_is_selected	הדף כולו נבחר.
-@id	ui.this_page_has_one_note_container	בדף זה יש מכל הערות אחד.
-@id	ui.this_is_the_last_note_container	זהו מכל ההערות האחרון בדף.
-@id	ui.this_is_the_first_note_container	זהו מכל ההערות הראשון בדף.
-@id	ui.that_note_container_has_nothing_to_write_in	במכל הערות זה אין מקום לכתוב בו.
+@id	ui.this_page_has_one_note_container	בדף זה יש תיבת הערות אחת.
+@id	ui.this_is_the_last_note_container	זוהי תיבת ההערות האחרונה בדף.
+@id	ui.this_is_the_first_note_container	זוהי תיבת ההערות הראשונה בדף.
+@id	ui.that_note_container_has_nothing_to_write_in	בתיבת הערות זו אין מקום שאפשר לכתוב בו.
 @id	ui.print_the_page_ctrl_p	הדפס את הדף (Ctrl+P)
 @id	ui.see_the_page_as_it_will_print	הצג את הדף כפי שיודפס
 @id	ui.tags_group_by	קבץ לפי
@@ -2269,8 +2269,8 @@
 @id	ui.scratch_out_desc	שרבטו הלוך ושוב על הדיו כדי למחוק אותו.
 @id	ui.outline_new_boxes	הצג מסגרת לתיבות חדשות
 @id	ui.outline_new_boxes_tip	לחיצה על הנייר מציגה מיד את גבולות התיבה החדשה ואת הידית שלה. כבו אפשרות זו כדי לראות רק את סמן הכתיבה עד שתכתבו משהו.
-@id	ui.show_note_containers	הצג מכלי הערות בדפים
-@id	ui.show_note_containers_tip	תיבה מציגה את גבולותיה ואת הפס להזזתה כל עוד המצביע או הסמן נמצאים בה. כבה אפשרות זו כדי לראות רק את המילים, כמו על נייר.
+@id	ui.show_note_containers	הצגת תיבות הערות בדפים
+@id	ui.show_note_containers_tip	כל עוד המצביע או סמן הכתיבה נמצאים בתיבה, מוצגים גבולותיה ופס הגרירה שלה. כבו אפשרות זו כדי לראות רק את הטקסט, כמו על נייר.
 @id	ui.scratch_out_on	קשקוש מחיקה על דיו מוחק אותו כעת.
 @id	ui.scratch_out_off	קשקוש מחיקה הוא כעת דיו כמו כל דיו אחר.
 @id	ui.change_page_date	שנה תאריך ושעה…
