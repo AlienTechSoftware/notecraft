@@ -54,4 +54,46 @@ check_result 1 "$other" Accepted
 check_result 1 "$id" Unknown
 reject check_notarization "$id" <<< '{}'
 reject check_notarization "$id" <<< 'not JSON'
+
+# A transient Apple lookup failure must not fail the job; the lookup is retried.
+# Command substitution runs in a subshell, so the attempt count lives in a file.
+sleep() { :; }
+xcrun() { :; }
+attempts_file="$work/attempts"
+set_attempts() { printf '%s\n' "$1" > "$attempts_file"; }
+bump_attempts() { local n; n=$(( $(cat "$attempts_file") + 1 )); set_attempts "$n"; echo "$n"; }
+apple_notary() {
+  case "$1" in
+    wait) return 1 ;;
+    info)
+      local n; n=$(bump_attempts)
+      if (( n <= 2 )); then return 1; fi
+      printf '{"id":"%s","status":"Accepted"}\n' "$id"
+      ;;
+    *) return 1 ;;
+  esac
+}
+printf 'stapled\n' > "$dmg"
+set_attempts 0
+finish_notarization "$dmg" "$id" > output 2>&1 ||
+  { echo "transient lookup failure ended the job" >&2; cat output >&2; exit 1; }
+[[ "$(cat "$attempts_file")" == 3 ]] || { echo "expected 3 lookups" >&2; exit 1; }
+
+# A lookup that never recovers must still fail, after the bounded attempts.
+apple_notary() {
+  case "$1" in
+    wait) return 1 ;;
+    info) bump_attempts > /dev/null; return 1 ;;
+    *) return 1 ;;
+  esac
+}
+set_attempts 0
+if finish_notarization "$dmg" "$id" > output 2>&1; then
+  echo "persistent lookup failure reported success" >&2
+  exit 1
+fi
+[[ "$(cat "$attempts_file")" == "${NOTARY_ATTEMPTS:-6}" ]] || {
+  echo "expected ${NOTARY_ATTEMPTS:-6} lookups, got $(cat "$attempts_file")" >&2
+  exit 1
+}
 echo 'macOS notarization receipt and response checks passed'
