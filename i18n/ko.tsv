@@ -2435,3 +2435,25 @@
 @id	ui.file_export	내보내기
 @id	ui.file_share_and_export	공유 및 내보내기
 @id	ui.file_about	프로그램 정보
+@id	ui.pencil_case	필통
+@id	ui.pencil_case_tip	펜, 지우개, 명령을 담은 나만의 필통을 꺼냅니다. 페이지 위에 떠 있으며 전체 페이지 보기에서도 계속 표시됩니다.
+@id	ui.add_to_pencil_case	필통에 추가
+@id	ui.remove_from_pencil_case	필통에서 제거
+@id	ui.pencil_case_item	{item} (필통)
+@id	ui.pencil_case_added	필통에 추가했습니다.
+@id	ui.pencil_case_has_it	이미 필통에 있습니다.
+@id	ui.pencil_case_full	필통이 가득 찼습니다. 먼저 무언가를 빼세요.
+@id	ui.open_pencil_case	필통 열기
+@id	ui.fold_pencil_case	필통 접기
+@id	ui.move_pencil_case	필통 이동
+@id	ui.hide_pencil_case	필통 넣어 두기
+@id	ui.pencil_case_empty	펜이나 명령을 마우스 오른쪽 단추로 클릭하고 필통에 추가를 선택하세요.
+@id	ui.pencil_case_options	필통 옵션
+@id	ui.pencil_case_fold_after_use	도구를 고른 후 접기
+@id	ui.customize_pencil_case	필통 사용자 지정...
+@id	ui.customize_pencil_case_title	필통 사용자 지정
+@id	ui.customize_pencil_case_about	필통에 둘 명령을 선택하세요. 펜과 지우개는 그리기 탭의 각 메뉴에서 추가합니다.
+@id	ribbon_custom.lasso	올가미 선택
+@id	ribbon_custom.panning_hand	이동 손
+@id	ribbon_custom.undo_stroke	스트로크 실행 취소
+@id	ribbon_custom.redo_stroke	스트로크 다시 실행

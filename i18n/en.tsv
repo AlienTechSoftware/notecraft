@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Export
 @id	ui.file_share_and_export	Share and Export
 @id	ui.file_about	About
+@id	ui.pencil_case	Pencil Case
+@id	ui.pencil_case_tip	Put out your own case of pens, erasers and commands. It floats over the page and stays out in Full Page View.
+@id	ui.add_to_pencil_case	Add to Pencil Case
+@id	ui.remove_from_pencil_case	Remove from Pencil Case
+@id	ui.pencil_case_item	{item} (Pencil Case)
+@id	ui.pencil_case_added	Added to the pencil case.
+@id	ui.pencil_case_has_it	That is in the pencil case already.
+@id	ui.pencil_case_full	The pencil case is full. Take something out first.
+@id	ui.open_pencil_case	Open Pencil Case
+@id	ui.fold_pencil_case	Fold Pencil Case
+@id	ui.move_pencil_case	Move Pencil Case
+@id	ui.hide_pencil_case	Put Pencil Case Away
+@id	ui.pencil_case_empty	Right-click a pen or a command and choose Add to Pencil Case.
+@id	ui.pencil_case_options	Pencil Case options
+@id	ui.pencil_case_fold_after_use	Fold after choosing a tool
+@id	ui.customize_pencil_case	Customize Pencil Case...
+@id	ui.customize_pencil_case_title	Customize Pencil Case
+@id	ui.customize_pencil_case_about	Tick the commands to keep in the pencil case. Pens and erasers go in from their own menus on the Draw tab.
+@id	ribbon_custom.lasso	Lasso Select
+@id	ribbon_custom.panning_hand	Panning Hand
+@id	ribbon_custom.undo_stroke	Undo Stroke
+@id	ribbon_custom.redo_stroke	Redo Stroke

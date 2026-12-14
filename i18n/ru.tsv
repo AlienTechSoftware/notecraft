@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Экспорт
 @id	ui.file_share_and_export	Поделиться и экспорт
 @id	ui.file_about	О программе
+@id	ui.pencil_case	Пенал
+@id	ui.pencil_case_tip	Достаньте свой пенал с ручками, ластиками и командами. Он парит над страницей и остаётся на экране в полностраничном режиме.
+@id	ui.add_to_pencil_case	Добавить в пенал
+@id	ui.remove_from_pencil_case	Убрать из пенала
+@id	ui.pencil_case_item	{item} (пенал)
+@id	ui.pencil_case_added	Добавлено в пенал.
+@id	ui.pencil_case_has_it	Это уже есть в пенале.
+@id	ui.pencil_case_full	Пенал заполнен. Сначала уберите что-нибудь.
+@id	ui.open_pencil_case	Открыть пенал
+@id	ui.fold_pencil_case	Свернуть пенал
+@id	ui.move_pencil_case	Переместить пенал
+@id	ui.hide_pencil_case	Спрятать пенал
+@id	ui.pencil_case_empty	Щёлкните правой кнопкой ручку или команду и выберите «Добавить в пенал».
+@id	ui.pencil_case_options	Параметры пенала
+@id	ui.pencil_case_fold_after_use	Сворачивать после выбора инструмента
+@id	ui.customize_pencil_case	Настроить пенал...
+@id	ui.customize_pencil_case_title	Настройка пенала
+@id	ui.customize_pencil_case_about	Отметьте команды, которые нужно держать в пенале. Ручки и ластики добавляются из их собственных меню на вкладке «Рисование».
+@id	ribbon_custom.lasso	Выделение лассо
+@id	ribbon_custom.panning_hand	Рука для перемещения
+@id	ribbon_custom.undo_stroke	Отменить штрих
+@id	ribbon_custom.redo_stroke	Вернуть штрих

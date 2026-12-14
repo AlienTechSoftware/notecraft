@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Exportálás
 @id	ui.file_share_and_export	Megosztás és exportálás
 @id	ui.file_about	Névjegy
+@id	ui.pencil_case	Tolltartó
+@id	ui.pencil_case_tip	Vegye elő saját tolltartóját tollakkal, radírokkal és parancsokkal. Az oldal fölött lebeg, és teljes oldalas nézetben is látható marad.
+@id	ui.add_to_pencil_case	Hozzáadás a tolltartóhoz
+@id	ui.remove_from_pencil_case	Eltávolítás a tolltartóból
+@id	ui.pencil_case_item	{item} (tolltartó)
+@id	ui.pencil_case_added	Hozzáadva a tolltartóhoz.
+@id	ui.pencil_case_has_it	Ez már a tolltartóban van.
+@id	ui.pencil_case_full	A tolltartó megtelt. Előbb vegyen ki valamit.
+@id	ui.open_pencil_case	Tolltartó megnyitása
+@id	ui.fold_pencil_case	Tolltartó összecsukása
+@id	ui.move_pencil_case	Tolltartó áthelyezése
+@id	ui.hide_pencil_case	Tolltartó elrakása
+@id	ui.pencil_case_empty	Kattintson a jobb gombbal egy tollra vagy parancsra, és válassza a Hozzáadás a tolltartóhoz lehetőséget.
+@id	ui.pencil_case_options	Tolltartó beállításai
+@id	ui.pencil_case_fold_after_use	Összecsukás eszköz kiválasztása után
+@id	ui.customize_pencil_case	Tolltartó testreszabása...
+@id	ui.customize_pencil_case_title	Tolltartó testreszabása
+@id	ui.customize_pencil_case_about	Jelölje be a tolltartóban tartandó parancsokat. A tollak és radírok a Rajzolás lap saját menüiből kerülnek bele.
+@id	ribbon_custom.lasso	Lasszós kijelölés
+@id	ribbon_custom.panning_hand	Mozgatókéz
+@id	ribbon_custom.undo_stroke	Vonás visszavonása
+@id	ribbon_custom.redo_stroke	Vonás ismétlése

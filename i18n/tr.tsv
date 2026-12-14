@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Dışa aktar
 @id	ui.file_share_and_export	Paylaş ve dışa aktar
 @id	ui.file_about	Hakkında
+@id	ui.pencil_case	Kalem Kutusu
+@id	ui.pencil_case_tip	Kalem, silgi ve komutlardan oluşan kendi kalem kutunuzu çıkarın. Sayfanın üzerinde yüzer ve Tam Sayfa Görünümünde de görünür kalır.
+@id	ui.add_to_pencil_case	Kalem Kutusuna Ekle
+@id	ui.remove_from_pencil_case	Kalem Kutusundan Kaldır
+@id	ui.pencil_case_item	{item} (Kalem Kutusu)
+@id	ui.pencil_case_added	Kalem kutusuna eklendi.
+@id	ui.pencil_case_has_it	Bu zaten kalem kutusunda.
+@id	ui.pencil_case_full	Kalem kutusu dolu. Önce bir şey çıkarın.
+@id	ui.open_pencil_case	Kalem Kutusunu Aç
+@id	ui.fold_pencil_case	Kalem Kutusunu Daralt
+@id	ui.move_pencil_case	Kalem Kutusunu Taşı
+@id	ui.hide_pencil_case	Kalem Kutusunu Gizle
+@id	ui.pencil_case_empty	Bir kaleme veya komuta sağ tıklayın ve Kalem Kutusuna Ekle'yi seçin.
+@id	ui.pencil_case_options	Kalem Kutusu seçenekleri
+@id	ui.pencil_case_fold_after_use	Araç seçtikten sonra daralt
+@id	ui.customize_pencil_case	Kalem Kutusunu Özelleştir...
+@id	ui.customize_pencil_case_title	Kalem Kutusunu Özelleştir
+@id	ui.customize_pencil_case_about	Kalem kutusunda tutulacak komutları işaretleyin. Kalemler ve silgiler Çiz sekmesindeki kendi menülerinden eklenir.
+@id	ribbon_custom.lasso	Kement Seçimi
+@id	ribbon_custom.panning_hand	Kaydırma Eli
+@id	ribbon_custom.undo_stroke	Darbeyi Geri Al
+@id	ribbon_custom.redo_stroke	Darbeyi Yinele

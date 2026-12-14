@@ -2435,3 +2435,25 @@
 @id	ui.file_export	صدور
 @id	ui.file_share_and_export	اشتراک‌گذاری و صدور
 @id	ui.file_about	درباره
+@id	ui.pencil_case	جامدادی
+@id	ui.pencil_case_tip	جامدادی خودتان را با قلم‌ها، پاک‌کن‌ها و فرمان‌ها بیرون بیاورید. روی صفحه شناور است و در نمای تمام صفحه هم دیده می‌شود.
+@id	ui.add_to_pencil_case	افزودن به جامدادی
+@id	ui.remove_from_pencil_case	حذف از جامدادی
+@id	ui.pencil_case_item	{item} (جامدادی)
+@id	ui.pencil_case_added	به جامدادی افزوده شد.
+@id	ui.pencil_case_has_it	این از قبل در جامدادی است.
+@id	ui.pencil_case_full	جامدادی پر است. اول چیزی را بیرون بیاورید.
+@id	ui.open_pencil_case	باز کردن جامدادی
+@id	ui.fold_pencil_case	جمع کردن جامدادی
+@id	ui.move_pencil_case	جابه‌جا کردن جامدادی
+@id	ui.hide_pencil_case	کنار گذاشتن جامدادی
+@id	ui.pencil_case_empty	روی یک قلم یا فرمان راست‌کلیک کنید و افزودن به جامدادی را انتخاب کنید.
+@id	ui.pencil_case_options	گزینه‌های جامدادی
+@id	ui.pencil_case_fold_after_use	جمع شدن پس از انتخاب ابزار
+@id	ui.customize_pencil_case	سفارشی‌سازی جامدادی...
+@id	ui.customize_pencil_case_title	سفارشی‌سازی جامدادی
+@id	ui.customize_pencil_case_about	فرمان‌هایی را که باید در جامدادی بمانند علامت بزنید. قلم‌ها و پاک‌کن‌ها از منوهای خودشان در زبانه طراحی افزوده می‌شوند.
+@id	ribbon_custom.lasso	انتخاب کمندی
+@id	ribbon_custom.panning_hand	دست جابه‌جایی
+@id	ribbon_custom.undo_stroke	لغو خط
+@id	ribbon_custom.redo_stroke	انجام دوباره خط

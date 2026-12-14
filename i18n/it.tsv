@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Esporta
 @id	ui.file_share_and_export	Condividi ed esporta
 @id	ui.file_about	Informazioni
+@id	ui.pencil_case	Astuccio
+@id	ui.pencil_case_tip	Tira fuori il tuo astuccio di penne, gomme e comandi. Resta sopra la pagina e rimane visibile nella visualizzazione pagina intera.
+@id	ui.add_to_pencil_case	Aggiungi all'astuccio
+@id	ui.remove_from_pencil_case	Rimuovi dall'astuccio
+@id	ui.pencil_case_item	{item} (astuccio)
+@id	ui.pencil_case_added	Aggiunto all'astuccio.
+@id	ui.pencil_case_has_it	È già nell'astuccio.
+@id	ui.pencil_case_full	L'astuccio è pieno. Togli prima qualcosa.
+@id	ui.open_pencil_case	Apri astuccio
+@id	ui.fold_pencil_case	Comprimi astuccio
+@id	ui.move_pencil_case	Sposta astuccio
+@id	ui.hide_pencil_case	Metti via l'astuccio
+@id	ui.pencil_case_empty	Fai clic con il pulsante destro su una penna o un comando e scegli Aggiungi all'astuccio.
+@id	ui.pencil_case_options	Opzioni astuccio
+@id	ui.pencil_case_fold_after_use	Comprimi dopo aver scelto uno strumento
+@id	ui.customize_pencil_case	Personalizza astuccio...
+@id	ui.customize_pencil_case_title	Personalizza astuccio
+@id	ui.customize_pencil_case_about	Seleziona i comandi da tenere nell'astuccio. Penne e gomme si aggiungono dai rispettivi menu nella scheda Disegno.
+@id	ribbon_custom.lasso	Selezione lazo
+@id	ribbon_custom.panning_hand	Mano per spostare
+@id	ribbon_custom.undo_stroke	Annulla tratto
+@id	ribbon_custom.redo_stroke	Ripeti tratto

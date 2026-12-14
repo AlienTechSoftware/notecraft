@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Exportar
 @id	ui.file_share_and_export	Compartir y exportar
 @id	ui.file_about	Acerca de
+@id	ui.pencil_case	Estuche
+@id	ui.pencil_case_tip	Saque su propio estuche de plumas, borradores y comandos. Flota sobre la página y sigue visible en la Vista de página completa.
+@id	ui.add_to_pencil_case	Agregar al estuche
+@id	ui.remove_from_pencil_case	Quitar del estuche
+@id	ui.pencil_case_item	{item} (estuche)
+@id	ui.pencil_case_added	Agregado al estuche.
+@id	ui.pencil_case_has_it	Eso ya está en el estuche.
+@id	ui.pencil_case_full	El estuche está lleno. Quite algo primero.
+@id	ui.open_pencil_case	Abrir estuche
+@id	ui.fold_pencil_case	Plegar estuche
+@id	ui.move_pencil_case	Mover estuche
+@id	ui.hide_pencil_case	Guardar estuche
+@id	ui.pencil_case_empty	Haga clic con el botón derecho en una pluma o un comando y elija Agregar al estuche.
+@id	ui.pencil_case_options	Opciones del estuche
+@id	ui.pencil_case_fold_after_use	Plegar después de elegir una herramienta
+@id	ui.customize_pencil_case	Personalizar estuche...
+@id	ui.customize_pencil_case_title	Personalizar estuche
+@id	ui.customize_pencil_case_about	Marque los comandos que desea tener en el estuche. Las plumas y los borradores se agregan desde sus propios menús en la pestaña Dibujar.
+@id	ribbon_custom.lasso	Selección con lazo
+@id	ribbon_custom.panning_hand	Mano para desplazar
+@id	ribbon_custom.undo_stroke	Deshacer trazo
+@id	ribbon_custom.redo_stroke	Rehacer trazo

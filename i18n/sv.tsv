@@ -2435,3 +2435,25 @@
 @id	ui.file_export	Exportera
 @id	ui.file_share_and_export	Dela och exportera
 @id	ui.file_about	Om
+@id	ui.pencil_case	Pennskrin
+@id	ui.pencil_case_tip	Ta fram ditt eget pennskrin med pennor, suddgummin och kommandon. Det svävar över sidan och syns även i helsidesvyn.
+@id	ui.add_to_pencil_case	Lägg till i pennskrinet
+@id	ui.remove_from_pencil_case	Ta bort från pennskrinet
+@id	ui.pencil_case_item	{item} (pennskrin)
+@id	ui.pencil_case_added	Tillagt i pennskrinet.
+@id	ui.pencil_case_has_it	Det finns redan i pennskrinet.
+@id	ui.pencil_case_full	Pennskrinet är fullt. Ta bort något först.
+@id	ui.open_pencil_case	Öppna pennskrinet
+@id	ui.fold_pencil_case	Fäll ihop pennskrinet
+@id	ui.move_pencil_case	Flytta pennskrinet
+@id	ui.hide_pencil_case	Lägg undan pennskrinet
+@id	ui.pencil_case_empty	Högerklicka på en penna eller ett kommando och välj Lägg till i pennskrinet.
+@id	ui.pencil_case_options	Alternativ för pennskrin
+@id	ui.pencil_case_fold_after_use	Fäll ihop efter att ett verktyg valts
+@id	ui.customize_pencil_case	Anpassa pennskrinet...
+@id	ui.customize_pencil_case_title	Anpassa pennskrinet
+@id	ui.customize_pencil_case_about	Markera de kommandon som ska finnas i pennskrinet. Pennor och suddgummin läggs till från sina egna menyer på fliken Rita.
+@id	ribbon_custom.lasso	Lassomarkering
+@id	ribbon_custom.panning_hand	Panoreringshand
+@id	ribbon_custom.undo_stroke	Ångra drag
+@id	ribbon_custom.redo_stroke	Gör om drag

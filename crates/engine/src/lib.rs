@@ -19,7 +19,10 @@ mod session;
 mod voice;
 pub mod watch;
 
-pub use commands::{CommandSpec, DRAW_WITH_TOUCH_KEY, Output, Params, PictureTextError, RIBBON_LAYOUT_KEY, RibbonLayout, picture_text, registry};
+pub use commands::{
+    CommandSpec, DRAW_WITH_TOUCH_KEY, Output, PENCIL_CASE_AUTO_FOLD_KEY, PENCIL_CASE_KEY, PENCIL_CASE_MOST_ITEMS, PENCIL_CASE_PLACE_KEY,
+    PENCIL_CASE_SHOWN_KEY, Params, PictureTextError, RIBBON_LAYOUT_KEY, RibbonLayout, picture_text, registry,
+};
 pub use error::EngineError;
 pub use json::{commands_json, output_json, params_from_json};
 pub use session::Session;

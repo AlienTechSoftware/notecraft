@@ -652,6 +652,7 @@ impl Lab {
             nib: self.pen.selected,
             space_tool: false,
             ruler: false,
+            pencil_case: false,
             auto_shapes: false,
             replaying: false,
             tabs_layout: false,

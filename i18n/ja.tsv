@@ -2435,3 +2435,25 @@
 @id	ui.file_export	エクスポート
 @id	ui.file_share_and_export	共有とエクスポート
 @id	ui.file_about	バージョン情報
+@id	ui.pencil_case	ペンケース
+@id	ui.pencil_case_tip	ペン、消しゴム、コマンドを入れた自分用のペンケースを表示します。ページの上に浮かび、全画面表示でも表示されたままです。
+@id	ui.add_to_pencil_case	ペンケースに追加
+@id	ui.remove_from_pencil_case	ペンケースから削除
+@id	ui.pencil_case_item	{item} (ペンケース)
+@id	ui.pencil_case_added	ペンケースに追加しました。
+@id	ui.pencil_case_has_it	既にペンケースに入っています。
+@id	ui.pencil_case_full	ペンケースがいっぱいです。先に何かを取り出してください。
+@id	ui.open_pencil_case	ペンケースを開く
+@id	ui.fold_pencil_case	ペンケースを折りたたむ
+@id	ui.move_pencil_case	ペンケースを移動
+@id	ui.hide_pencil_case	ペンケースをしまう
+@id	ui.pencil_case_empty	ペンまたはコマンドを右クリックし、[ペンケースに追加] を選びます。
+@id	ui.pencil_case_options	ペンケースのオプション
+@id	ui.pencil_case_fold_after_use	ツールを選んだ後に折りたたむ
+@id	ui.customize_pencil_case	ペンケースのカスタマイズ...
+@id	ui.customize_pencil_case_title	ペンケースのカスタマイズ
+@id	ui.customize_pencil_case_about	ペンケースに入れるコマンドにチェックを付けます。ペンと消しゴムは [描画] タブのそれぞれのメニューから追加します。
+@id	ribbon_custom.lasso	なげなわ選択
+@id	ribbon_custom.panning_hand	パン ツール
+@id	ribbon_custom.undo_stroke	ストロークを元に戻す
+@id	ribbon_custom.redo_stroke	ストロークをやり直す

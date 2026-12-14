@@ -2435,3 +2435,25 @@
 @id	ui.file_export	निर्यात करें
 @id	ui.file_share_and_export	साझा करें और निर्यात करें
 @id	ui.file_about	परिचय
+@id	ui.pencil_case	पेंसिल बॉक्स
+@id	ui.pencil_case_tip	पेन, इरेज़र और कमांड वाला अपना पेंसिल बॉक्स निकालें। यह पेज के ऊपर तैरता है और पूर्ण पृष्ठ दृश्य में भी दिखता रहता है।
+@id	ui.add_to_pencil_case	पेंसिल बॉक्स में जोड़ें
+@id	ui.remove_from_pencil_case	पेंसिल बॉक्स से हटाएँ
+@id	ui.pencil_case_item	{item} (पेंसिल बॉक्स)
+@id	ui.pencil_case_added	पेंसिल बॉक्स में जोड़ा गया।
+@id	ui.pencil_case_has_it	यह पहले से पेंसिल बॉक्स में है।
+@id	ui.pencil_case_full	पेंसिल बॉक्स भरा हुआ है। पहले कुछ हटाएँ।
+@id	ui.open_pencil_case	पेंसिल बॉक्स खोलें
+@id	ui.fold_pencil_case	पेंसिल बॉक्स समेटें
+@id	ui.move_pencil_case	पेंसिल बॉक्स खिसकाएँ
+@id	ui.hide_pencil_case	पेंसिल बॉक्स छिपाएँ
+@id	ui.pencil_case_empty	किसी पेन या कमांड पर राइट-क्लिक करें और पेंसिल बॉक्स में जोड़ें चुनें।
+@id	ui.pencil_case_options	पेंसिल बॉक्स विकल्प
+@id	ui.pencil_case_fold_after_use	टूल चुनने के बाद समेटें
+@id	ui.customize_pencil_case	पेंसिल बॉक्स अनुकूलित करें...
+@id	ui.customize_pencil_case_title	पेंसिल बॉक्स अनुकूलित करें
+@id	ui.customize_pencil_case_about	पेंसिल बॉक्स में रखने वाले कमांड चुनें। पेन और इरेज़र ड्रॉ टैब पर उनके अपने मेनू से जोड़े जाते हैं।
+@id	ribbon_custom.lasso	लैसो चयन
+@id	ribbon_custom.panning_hand	पैनिंग हैंड
+@id	ribbon_custom.undo_stroke	स्ट्रोक पूर्ववत करें
+@id	ribbon_custom.redo_stroke	स्ट्रोक फिर से करें

@@ -2435,3 +2435,25 @@
 @id	ui.file_export	ექსპორტი
 @id	ui.file_share_and_export	გაზიარება და ექსპორტი
 @id	ui.file_about	შესახებ
+@id	ui.pencil_case	პენალი
+@id	ui.pencil_case_tip	გამოიღეთ საკუთარი პენალი კალმებით, საშლელებითა და ბრძანებებით. ის გვერდის ზემოთ ცურავს და სრული გვერდის ხედშიც ჩანს.
+@id	ui.add_to_pencil_case	პენალში დამატება
+@id	ui.remove_from_pencil_case	პენალიდან ამოღება
+@id	ui.pencil_case_item	{item} (პენალი)
+@id	ui.pencil_case_added	დაემატა პენალს.
+@id	ui.pencil_case_has_it	ეს უკვე პენალშია.
+@id	ui.pencil_case_full	პენალი სავსეა. ჯერ რამე ამოიღეთ.
+@id	ui.open_pencil_case	პენალის გახსნა
+@id	ui.fold_pencil_case	პენალის ჩაკეცვა
+@id	ui.move_pencil_case	პენალის გადატანა
+@id	ui.hide_pencil_case	პენალის დამალვა
+@id	ui.pencil_case_empty	დააწკაპუნეთ მარჯვენა ღილაკით კალამზე ან ბრძანებაზე და აირჩიეთ პენალში დამატება.
+@id	ui.pencil_case_options	პენალის პარამეტრები
+@id	ui.pencil_case_fold_after_use	ჩაკეცვა ხელსაწყოს არჩევის შემდეგ
+@id	ui.customize_pencil_case	პენალის მორგება...
+@id	ui.customize_pencil_case_title	პენალის მორგება
+@id	ui.customize_pencil_case_about	მონიშნეთ ბრძანებები, რომლებიც პენალში უნდა იყოს. კალმები და საშლელები ემატება მათივე მენიუებიდან ხატვის ჩანართზე.
+@id	ribbon_custom.lasso	ლასოთი მონიშვნა
+@id	ribbon_custom.panning_hand	გადასაადგილებელი ხელი
+@id	ribbon_custom.undo_stroke	შტრიხის გაუქმება
+@id	ribbon_custom.redo_stroke	შტრიხის დაბრუნება
