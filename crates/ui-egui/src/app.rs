@@ -20975,6 +20975,10 @@ impl NoteCraftApp {
         let ctx = ui.ctx().clone();
         let ctx = &ctx;
         if self.crop.is_some() {
+            self.poll_control(ctx);
+            self.keyboard_paste_requested = false;
+            self.keyboard_paste_plain = false;
+            self.section_locks_tick(ctx);
             self.crop_view(ui);
             self.finish_editor_frame(ctx);
             return;

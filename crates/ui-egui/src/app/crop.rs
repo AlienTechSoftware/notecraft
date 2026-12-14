@@ -33,7 +33,7 @@ impl Bounds {
 
 type Original = (String, Option<f32>, Option<f32>);
 pub(super) struct Crop {
-    dir: PathBuf,
+    pub(super) dir: PathBuf,
     block: usize,
     src: String,
     image: image::DynamicImage,
@@ -104,7 +104,7 @@ impl NoteCraftApp {
                 let _ = notecraft_store::assets::remove(&c.dir, link.trim_start_matches("assets/"));
                 return Err(e.to_string());
             }
-            (link, width.map(|v| v * cw as f32 / iw as f32), height.map(|v| v * ch as f32 / ih as f32))
+            (link, width.map(|v| (v * cw as f32 / iw as f32).max(1.)), height.map(|v| (v * ch as f32 / ih as f32).max(1.)))
         };
         Self::remember_step(ed);
         if let Block::Image { src, width, height, .. } = &mut ed.blocks[c.block] {
@@ -314,6 +314,15 @@ mod tests {
             h.step();
         }
         assert!(h.state().crop.is_some());
+        let (tx, rx) = std::sync::mpsc::channel();
+        h.state_mut().control = Some(rx);
+        let (request, reply) = crate::control::ControlRequest::new("engine.commands", serde_json::Value::Null);
+        tx.send(request).expect("queue");
+        h.state_mut().keyboard_paste_requested = true;
+        h.state_mut().keyboard_paste_plain = true;
+        h.step();
+        assert!(reply.try_recv().expect("control reply during crop").is_ok());
+        assert!(!h.state().keyboard_paste_requested && !h.state().keyboard_paste_plain);
         h.key_press_modifiers(egui::Modifiers::NONE, Key::ArrowLeft);
         h.step();
         assert_eq!(h.state().crop.as_ref().expect("crop").bounds, Bounds([0, 0, 119, 90]));
@@ -335,6 +344,12 @@ mod tests {
         let ed = h.state().editor.as_ref().expect("ed");
         let Block::Image { src, .. } = &ed.blocks[hit.last().expect("picture").block] else { panic!("no picture") };
         assert_eq!(image::image_dimensions(dir.join(src)).expect("dimensions"), (119, 90));
+        let src = src.clone();
+        let section = h.state().section_of_open_page().expect("section");
+        h.state_mut().ribbon_act(Act::CropPicture(picture.block, src));
+        assert!(h.state().crop.is_some());
+        h.state_mut().protect_section(&section, "test-password").expect("protect");
+        assert!(h.state().crop.is_none());
     }
 
     #[test]
@@ -376,11 +391,16 @@ mod tests {
             page::save_body(&dir, &body).expect("fixture");
             let mut app = NoteCraftApp::new(session);
             app.open_path(&dir.to_string_lossy());
-            let before = app.editor.as_ref().expect("ed").blocks.clone();
-            let i = before.iter().position(|b| matches!(b, Block::Image { .. })).expect("image");
+            let ed = app.editor.as_mut().expect("ed");
+            let i = ed.blocks.iter().position(|b| matches!(b, Block::Image { .. })).expect("image");
+            if let Block::Image { width, height, .. } = &mut ed.blocks[i] {
+                *width = Some(2.);
+                *height = Some(2.);
+            }
+            let before = ed.blocks.clone();
             app.ribbon_act(Act::CropPicture(i, src.clone()));
             let mut crop = app.crop.take().expect("crop mode");
-            crop.bounds = Bounds([3, 2, 17, 10]);
+            crop.bounds = Bounds([3, 2, 4, 3]);
             app.apply_crop(crop, false).expect("apply");
             let after = app.editor.as_ref().expect("ed").blocks.clone();
             let Block::Image { src: link, .. } = &after[i] else { panic!("picture") };
@@ -388,7 +408,8 @@ mod tests {
             assert_eq!(after[i + 1..], before[i + 1..]);
             assert_eq!(std::fs::read(dir.join(&src)).expect("original"), *buf.get_ref());
             let img = image::open(dir.join(link)).expect("crop").into_rgba8();
-            assert_eq!(img.dimensions(), (14, 8));
+            assert_eq!(img.dimensions(), (1, 1));
+            assert!(matches!(after[i], Block::Image { width: Some(1.), height: Some(1.), .. }));
             assert_eq!(img.get_pixel(0, 0), pixels.get_pixel(3, 2));
             app.undo();
             assert_eq!(app.editor.as_ref().expect("ed").blocks, before);
@@ -398,6 +419,7 @@ mod tests {
             let mut reopened =
                 NoteCraftApp::new(Session::new(&t.path().join("notebooks"), Settings::at(t.path().join("settings.toml"))).expect("session"));
             reopened.open_path(&dir.to_string_lossy());
+            assert!(matches!(reopened.editor.as_ref().expect("page").blocks[i], Block::Image { width: Some(1.), height: Some(1.), .. }));
             reopened.ribbon_act(Act::CropPicture(i, link.clone()));
             let crop = reopened.crop.take().expect("reopen");
             reopened.apply_crop(crop, true).expect("reset");
