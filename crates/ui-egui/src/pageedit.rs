@@ -3960,7 +3960,10 @@ impl Across {
 /// byte zero of the following line does not include that line.
 pub(crate) fn sortable_lines(blocks: &[Block], selection: Across) -> Option<std::ops::Range<usize>> {
     let ((start, _), (last, offset)) = selection.ends();
-    let end = last.checked_add(usize::from(offset != 0))?;
+    // A caret before the first visible character can already be past a
+    // tag or the opening formatting marks in the serialized text.
+    let visible_start = byte_of_caret(blocks.get(last)?, 0);
+    let end = last.checked_add(usize::from(offset > visible_start))?;
     let lines = blocks.get(start..end)?;
     if lines.len() < 2 {
         return None;
@@ -3983,17 +3986,17 @@ pub(crate) fn sortable_lines(blocks: &[Block], selection: Across) -> Option<std:
     Some(start..end)
 }
 
+/// Include the line break when the last item has no visible words. Across
+/// clamps to the actual byte length for text operations, while a zero offset
+/// would mean the selection stopped before the item.
+pub(crate) fn selected_line_end(block: &Block) -> usize {
+    block_text(block).len().max(byte_of_caret(block, 0) + 1)
+}
+
 /// Sort by visible words, keeping equal keys stable and list numbers in their
 /// original slots. Return the destination of each old index for layout marks.
 pub(crate) fn sort_lines(lines: &mut [Block], descending: bool) -> Vec<usize> {
-    let mut keys: Vec<_> = lines
-        .iter()
-        .enumerate()
-        .map(|(i, b)| {
-            let words: String = spans_of(b).unwrap_or_default().iter().map(|s| s.text.as_str()).collect();
-            (i, SortKey::Words(words.trim().to_lowercase()))
-        })
-        .collect();
+    let mut keys: Vec<_> = lines.iter().enumerate().map(|(i, b)| (i, SortKey::Words(caret_text(b).trim().to_lowercase()))).collect();
     keys.sort_by(|a, b| a.1.compare(&b.1, descending));
     let mut moved = vec![0; lines.len()];
     for (new, (old, _)) in keys.into_iter().enumerate() {
@@ -6503,6 +6506,22 @@ A note to self.
         match next_block(&task) {
             Block::Item { task, .. } => assert_eq!(task, Some(false), "a new to-do starts unticked"),
             other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn sort_selected_lines_uses_visible_boundaries_and_words() {
+        for tail in ["**Apple**", "#idea Apple"] {
+            let mut b = blocks(&format!("#idea Zulu\n\norange\n\n{tail}\n"));
+            let start = byte_of_caret(&b[2], 0);
+            assert!(start > 0);
+            let range = sortable_lines(&b, Across { from: (2, start), to: (0, 0) }).expect("two visible paragraphs");
+            assert_eq!(range, 0..2);
+            assert_eq!(sortable_lines(&b, Across { from: (0, 0), to: (2, byte_of_caret(&b[2], 1)) }), Some(0..3));
+            let mut expected = b.clone();
+            expected.swap(0, 1);
+            sort_lines(&mut b[range], false);
+            assert_eq!(b, expected, "the tag moves with Zulu but does not affect its position");
         }
     }
 

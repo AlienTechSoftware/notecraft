@@ -1355,6 +1355,8 @@ struct Editor {
     /// The text an autosave is writing in the background, until it is written.
     saving: Option<String>,
     dirty_since: Option<Instant>,
+    /// Layout that must be committed with the body, including after a failed write.
+    pending_layout: (bool, bool),
     blocks: Vec<notecraft_formats::Block>,
     last_saved: Option<String>,
     /// Who the page says changed it, as its file keeps it (issue #292).
@@ -5537,6 +5539,7 @@ impl NoteCraftApp {
     fn sort_selected_lines(&mut self, descending: bool) {
         let Some(ed) = self.editor.as_mut() else { return };
         let Some(range) = ed.sortable_lines() else { return };
+        Self::remember_step(ed);
         let moved = pageedit::sort_lines(&mut ed.blocks[range.clone()], descending);
         if moved.iter().copied().eq(0..range.len()) {
             return;
@@ -5546,7 +5549,7 @@ impl NoteCraftApp {
         let justified = ed.justified.renumber(map);
         let last = range.end - 1;
         let start = (range.start, 0);
-        let end = (last, pageedit::block_text(&ed.blocks[last]).len());
+        let end = (last, pageedit::selected_line_end(&ed.blocks[last]));
         ed.across = Some(if ed.across.is_some_and(|a| a.from > a.to) {
             pageedit::Across { from: end, to: start }
         } else {
@@ -5557,7 +5560,9 @@ impl NoteCraftApp {
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
         Self::remember_layout(ed);
-        self.save_block_marks((cols, justified));
+        if cols || justified {
+            self.save_page_here((cols, justified));
+        }
     }
 
     /// Moves the paragraph with the caret, or every block of a selection across paragraphs, one
@@ -6030,6 +6035,7 @@ impl NoteCraftApp {
                 saving: None,
                 body: page.body,
                 dirty_since: None,
+                pending_layout: (false, false),
                 blocks,
                 last_saved: None,
                 attachments: attachments.clone(),
@@ -6174,6 +6180,13 @@ impl NoteCraftApp {
 
     /// Writes the page body and any changed layout now, without writing new ink or a pending title.
     fn save_page_here(&mut self, (cols, justified): (bool, bool)) -> bool {
+        if (cols || justified)
+            && let Some(ed) = &mut self.editor
+        {
+            ed.pending_layout.0 |= cols;
+            ed.pending_layout.1 |= justified;
+            ed.dirty_since.get_or_insert_with(Instant::now);
+        }
         self.take_saves(true);
         // Ink written off the window's thread is finished first, so the change check below sees
         // the file as this window left it.
@@ -6182,7 +6195,8 @@ impl NoteCraftApp {
         if self.page_conflict {
             return false;
         }
-        if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dirty_since.is_some() || cols || justified) {
+        if let Some(ed) = self.editor.as_mut().filter(|ed| ed.dirty_since.is_some()) {
+            let (cols, justified) = ed.pending_layout;
             let (dir, body, expected) = (ed.dir.clone(), ed.body_to_save(), ed.saved_body.clone());
             if body == ed.saved_body && !cols && !justified {
                 ed.dirty_since = None;
@@ -6200,6 +6214,7 @@ impl NoteCraftApp {
                         self.note_read(&dir, false);
                         if let Some(ed) = self.editor.as_mut() {
                             ed.dirty_since = None;
+                            ed.pending_layout = (false, false);
                             ed.last_saved = Some(ts);
                             ed.authors = notecraft_store::authors::of(&ed.dir);
                             ed.saved_body = snapshot.as_ref().map(|s| s.body.clone()).unwrap_or(body);
@@ -6228,6 +6243,13 @@ impl NoteCraftApp {
         }
         let Some(ed) = self.editor.as_mut() else { return };
         if ed.dirty_since.is_none() {
+            return;
+        }
+        // The background writer only saves words. Retry a failed combined
+        // write through the checked path so the layout cannot fall behind.
+        if ed.pending_layout != (false, false) {
+            ed.dirty_since = Some(Instant::now());
+            self.save_page_here((false, false));
             return;
         }
         let body = ed.body_to_save();
@@ -6357,7 +6379,7 @@ impl NoteCraftApp {
         // A change that leaves the file as it is, or as it is being written (a click on open
         // paper, which only places the cursor), is not a change to save.
         let file_will_hold = ed.saving.as_ref().unwrap_or(&ed.saved_body);
-        ed.dirty_since = (ed.body_to_save() != *file_will_hold).then(Instant::now);
+        ed.dirty_since = (ed.pending_layout != (false, false) || ed.body_to_save() != *file_will_hold).then(Instant::now);
     }
 
     /// Puts a printout's blocks where the writer is: into the box that holds the caret, after
@@ -11684,7 +11706,7 @@ impl NoteCraftApp {
             }
         }
         if cols_moved || layout_moved {
-            self.save_block_marks((cols_moved, layout_moved));
+            self.save_page_here((cols_moved, layout_moved));
         }
         if nothing {
             self.say(if back { crate::tl_id!("ui.nothing_to_undo") } else { crate::tl_id!("ui.nothing_to_redo") });
@@ -24589,6 +24611,80 @@ mod table_sort_tests {
             panic!("a table");
         };
         rows.iter().map(|r| r[0].iter().map(|s| s.text.as_str()).collect()).collect()
+    }
+
+    #[test]
+    fn sort_selected_lines_retains_empty_last_item() {
+        let (_temp, mut app) = line_sort_fixture();
+        let ed = app.editor.as_mut().expect("editor");
+        for i in 0..2 {
+            pageedit::set_kind(&mut ed.blocks, i, "todo");
+        }
+        pageedit::set_block_text(&mut ed.blocks[0], "");
+        ed.across = Some(pageedit::Across { from: (1, 2), to: (0, 0) });
+        let before = ed.blocks.clone();
+        app.sort_selected_lines(true);
+        let ed = app.editor.as_ref().expect("editor");
+        assert_eq!(ed.blocks[1], before[0]);
+        assert_eq!(ed.sortable_lines(), Some(0..2));
+        app.sort_selected_lines(false);
+        assert_eq!(app.editor.as_ref().expect("editor").blocks, before);
+    }
+
+    fn line_sort_fixture() -> (notecraft_store::testing::TempDir, NoteCraftApp) {
+        let t = notecraft_store::testing::TempDir::new("line-sort-layout");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let page = notecraft_engine::sample::create_sample(&mut session, None).expect("sample").md_page;
+        notecraft_store::page::save_body(&page, "pear\n\napple\n").expect("fixture");
+        let mut marked = notecraft_model::justify::Justified::default();
+        marked.set_align(0, Some(notecraft_model::justify::Align::Center));
+        notecraft_store::page::set_justified(&page, &marked).expect("alignment");
+        let mut app = NoteCraftApp::new(session);
+        app.open_path(&page.to_string_lossy());
+        app.editor.as_mut().expect("editor").across = Some(pageedit::Across { from: (0, 0), to: (1, 3) });
+        (t, app)
+    }
+
+    #[test]
+    fn sort_selected_lines_first_edit_restores_alignment_on_undo() {
+        let (_temp, mut app) = line_sort_fixture();
+        let original = app.editor.as_ref().expect("editor").justified.clone();
+        app.sort_selected_lines(false);
+        assert_ne!(app.editor.as_ref().expect("editor").justified, original);
+        app.undo();
+        assert_eq!(app.editor.as_ref().expect("editor").justified, original);
+    }
+
+    #[test]
+    fn sort_selected_lines_retries_body_and_layout_together() {
+        for background in [true, false] {
+            let (_temp, mut app) = line_sort_fixture();
+            let ed = app.editor.as_mut().expect("editor");
+            let page = ed.dir.clone();
+            let original = ed.justified.clone();
+            // Force the checked save to reject a stale expected body.
+            let saved = std::mem::take(&mut ed.saved_body);
+            app.sort_selected_lines(false);
+            assert_eq!(notecraft_store::page::justified(&page).expect("unchanged layout"), original);
+            assert_eq!(notecraft_store::page::load_page(&page).expect("unchanged page").body, saved);
+            let ed = app.editor.as_mut().expect("editor");
+            assert!(ed.dirty_since.is_some());
+            ed.saved_body = saved;
+            app.page_conflict = false;
+            if background {
+                app.save_in_background();
+                app.take_saves(true);
+            } else {
+                app.save();
+            }
+            let ed = app.editor.as_ref().expect("editor");
+            assert_ne!(ed.justified, original);
+            assert_eq!(notecraft_store::page::justified(&page).expect("saved layout"), ed.justified);
+            let body = notecraft_store::page::load_page(&page).expect("saved page").body;
+            assert!(body.find("apple").expect("apple") < body.find("pear").expect("pear"));
+            assert!(ed.dirty_since.is_none());
+        }
     }
 
     #[test]
