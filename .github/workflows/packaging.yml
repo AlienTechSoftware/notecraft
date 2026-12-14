@@ -250,7 +250,7 @@ jobs:
           - arch: x86_64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 240
+    timeout-minutes: 150
     # Store Apple credentials only in macos-signing, with deployment branches restricted
     # to main (no tag rules). macos-unsigned must not contain signing credentials.
     environment: ${{ github.ref == 'refs/heads/main' && github.ref_protected && (github.workflow_ref == format('{0}/.github/workflows/nightly-release.yml@refs/heads/main', github.repository) || github.workflow_ref == format('{0}/.github/workflows/packaging.yml@refs/heads/main', github.repository)) && 'macos-signing' || 'macos-unsigned' }}
@@ -378,7 +378,9 @@ jobs:
             dist/macos/submission.json
           if-no-files-found: error
       # Waits on every saved submission and sends the same signed DMG again when the newest
-      # one has had no verdict for an hour, so a stuck submission cannot block the job.
+      # one has had no verdict for an hour. If Apple still has not answered after 75 minutes,
+      # the signed DMG ships without a stapled ticket, so Apple's queue cannot block the
+      # nightly (issue #983). A rejection or any other error still fails the job.
       - name: Wait for acceptance, staple and validate the ticket
         if: steps.signing-cert.outputs.imported == 'true' || steps.resume.outputs.id
         env: *notary_credentials
@@ -386,7 +388,17 @@ jobs:
           set -euo pipefail
           source packaging/OSX/notarization.sh
           cd dist/macos
-          finish_notarization ./*.dmg ./*.zip submission.json
+          code=0
+          NOTARY_WAIT_MINUTES=75 finish_notarization ./*.dmg ./*.zip submission.json || code=$?
+          case "$code" in
+            0) ;;
+            75)
+              ids="$(jq -r '[.submissions[]?.id // .id] | join(" ")' submission.json)" || ids=unknown
+              echo "::warning::Apple has not finished notarizing submissions $ids. Shipping the signed DMG without a stapled ticket."
+              echo "macOS ${{ matrix.arch }}: notarization pending at Apple (submissions $ids); the DMG is signed but not stapled." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *) exit "$code" ;;
+          esac
       - name: Verify package contents and mounted DMG
         run: packaging/OSX/verify.sh "${{ matrix.arch }}"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

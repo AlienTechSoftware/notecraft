@@ -84,6 +84,32 @@ apple_notary() {
     --team-id "${APPLE_TEAM_ID:?missing Apple team}" --password "${APPLE_APP_PASSWORD:?missing app password}"
 }
 
+# Usage: query_notarization <id>
+# Print Apple's status response. A call that does not answer within NOTARY_QUERY_TIMEOUT
+# seconds (default 120) is stopped and returns 124, so a hung connection cannot hold the job.
+query_notarization() {
+  local limit="${NOTARY_QUERY_TIMEOUT:-120}" out pid waited=0 status=0
+  out="$(mktemp)" || return 1
+  apple_notary info "$1" --output-format json > "$out" 2>&1 < /dev/null &
+  pid=$!
+  while kill -0 "$pid" 2> /dev/null; do
+    if (( waited >= limit )); then
+      pkill -P "$pid" 2> /dev/null || true
+      kill "$pid" 2> /dev/null || true
+      wait "$pid" 2> /dev/null || true
+      rm -f "$out"
+      echo "notarytool info did not answer within ${limit}s"
+      return 124
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+  wait "$pid" || status=$?
+  cat "$out"
+  rm -f "$out"
+  return "$status"
+}
+
 # Usage: next_notary_step <receipt> <now> <resubmit seconds> < "<id> <check_notarization code>" lines
 # Decide what follows one round of status checks, one line per submission in the receipt.
 # Apple binds its ticket to the signed file, so an Accepted verdict for any submission of the
@@ -127,12 +153,20 @@ finish_notarization() {
     results=''
     while IFS= read -r id; do
       query_exit=0
-      result="$(apple_notary info "$id" --output-format json 2>&1 < /dev/null)" || query_exit=$?
-      if (( query_exit != 0 )); then
-        printf '%s\n' "$result" >&2
-      fi
+      result="$(query_notarization "$id")" || query_exit=$?
       code=0
-      check_notarization "$id" "$query_exit" <<< "$result" || code=$?
+      if (( query_exit == 124 )); then
+        echo "[$(date -u +%T) UTC] $result for $id; checking again" >&2
+        code=75
+      elif (( query_exit != 0 )); then
+        echo "[$(date -u +%T) UTC] Status query for $id failed with exit $query_exit:" >&2
+        printf '%s\n' "$result" >&2
+        check_notarization "$id" "$query_exit" <<< "$result" || code=$?
+      else
+        echo "[$(date -u +%T) UTC] Apple status for $id:" \
+          "$(jq -r '.status // "unknown"' <<< "$result" 2> /dev/null || echo unreadable)"
+        check_notarization "$id" "$query_exit" <<< "$result" || code=$?
+      fi
       results+="$id $code"$'\n'
     done <<< "$ids"
     step="$(next_notary_step "$receipt" "$(date +%s)" "$resubmit_seconds" <<< "$results")" || step=error
@@ -192,7 +226,7 @@ finish_notarization() {
       echo "Recent submissions for this team, as Apple reports them:" >&2
       apple_notary history --output-format json 2>&1 |
         jq -r '.history[:10][] | "\(.createdDate) \(.id) \(.status) \(.name)"' >&2 || true
-      echo "Re-run the failed job: it checks these submissions again and sends the same signed DMG once more." >&2
+      echo "Notarization is still unconfirmed when the wait ends." >&2
       return 75
     fi
     rounds=$((rounds + 1))

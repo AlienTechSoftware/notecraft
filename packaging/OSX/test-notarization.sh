@@ -114,4 +114,50 @@ expect_step error 4601 <<< "$id 75"
 expect_step error 4601 < /dev/null
 reject next_notary_step grown.json soon 3600 <<< "$id 75"$'\n'"$other 75"
 reject next_notary_step missing.json 4601 3600 <<< "$id 75"
+
+# The wait logs Apple's status at each check, stops a status call that hangs, and returns 75
+# without stapling when the wait ends with no verdict. Apple and the stapler are mocked.
+fake_status='In Progress'
+fake_delay=0
+apple_notary() {
+  case "$1" in
+    info)
+      sleep "$fake_delay"
+      printf '{"id":"%s","status":"%s"}\n' "$2" "$fake_status"
+      ;;
+    log) echo 'notary log' ;;
+    history) echo '{"history":[]}' ;;
+    *) return 1 ;;
+  esac
+}
+xcrun() { echo "xcrun $*" >> stapled; }
+printf '{"id":"%s"}\n' "$id" | save_submission "$dmg" "$zip" > waiting.json
+finish() {
+  local expected=$1 actual=0
+  rm -f stapled
+  NOTARY_WAIT_MINUTES=0 NOTARY_QUERY_TIMEOUT=1 \
+    finish_notarization "$dmg" "$zip" waiting.json > finish.log 2>&1 || actual=$?
+  [[ "$actual" == "$expected" ]] || {
+    cat finish.log >&2
+    echo "expected finish_notarization to return $expected, got $actual" >&2
+    exit 1
+  }
+}
+finish 75
+grep -q "Apple status for $id: In Progress" finish.log
+grep -q 'still unconfirmed' finish.log
+[[ ! -e stapled ]]
+fake_delay=3
+finish 75
+grep -q 'did not answer within 1s' finish.log
+[[ ! -e stapled ]]
+fake_delay=0
+fake_status=Invalid
+finish 65
+grep -q 'notary log' finish.log
+[[ ! -e stapled ]]
+fake_status=Accepted
+finish 0
+grep -q "Apple status for $id: Accepted" finish.log
+grep -q 'stapler staple' stapled
 echo 'macOS notarization receipt and response checks passed'
