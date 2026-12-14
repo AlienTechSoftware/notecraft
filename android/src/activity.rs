@@ -67,7 +67,13 @@ fn run(app: AndroidApp) -> Result<(), String> {
     };
 
     let window = app.clone();
-    let options = eframe::NativeOptions { android_app: Some(app), wgpu_options: graphics(), ..Default::default() };
+    // eframe calls App::save only when it has a storage file, so the suspend save needs one.
+    let options = eframe::NativeOptions {
+        android_app: Some(app),
+        wgpu_options: graphics(),
+        persistence_path: Some(layout.app_data.join("eframe-state.ron")),
+        ..Default::default()
+    };
     eframe::run_native(
         "NoteCraft",
         options,

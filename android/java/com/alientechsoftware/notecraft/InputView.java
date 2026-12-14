@@ -105,11 +105,6 @@ final class InputView extends View {
             showTries = SHOW_TRIES;
             showKeyboard();
         } else if (wanted) {
-            // Commit what the keyboard is still composing while the connection is live. Once
-            // wanted is false, Connection drops every callback, so this must come first.
-            if (connection != null) {
-                connection.finishComposingText();
-            }
             wanted = false;
             generation++;
             removeCallbacks(showAgain);
@@ -144,6 +139,19 @@ final class InputView extends View {
         if (!keyboard.showSoftInput(this, 0) && showTries-- > 0) {
             postDelayed(showAgain, SHOW_RETRY_MS);
         }
+    }
+
+    /**
+     * The window is losing focus (the app is leaving the screen). Commits what the keyboard is
+     * still composing, while the connection is live, then hides the keyboard. Only this path
+     * keeps composing text: an ordinary hide, such as a tap outside the field, still drops it, so
+     * it cannot reach a later editor.
+     */
+    void leaving() {
+        if (wanted && connection != null) {
+            connection.finishComposingText();
+        }
+        setKeyboard(false);
     }
 
     /** The caret moved: start the keyboard afresh, and show it again if it was put away. */

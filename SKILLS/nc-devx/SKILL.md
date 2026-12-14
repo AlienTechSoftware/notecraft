@@ -703,7 +703,7 @@ Before submitting a PR:
 1. Verify git hooks are enabled: `git config core.hooksPath` should show `.githooks`
 2. Fix any failures and commit with a clear message
 3. Push; the pre-push hook runs the fast L2 checks (branch freshness, PII, formatting of the changed files). Run `cargo xtask pre-push` first if you want the full gate locally
-4. Open the PR as a regular PR, not a draft; CI runs the applicable checks. A draft gets less review and is not the way to ask for feedback. If the change is not ready to merge, add the `do-not-merge` label: it fails the required CI check until removed, and the PR stays open for review. Remove the label when the change is ready.
+4. Open the PR as a regular PR, not a draft; CI runs the applicable checks. A draft gets less review and is not the way to ask for feedback. If the change is not ready to merge, add the `do-not-merge` label: it fails the required CI check until removed, and the PR stays open for review. Remove the label when the change is ready. Applying labels needs triage access: an author without it asks a maintainer to add `do-not-merge` instead.
 
 See [AGENTS.md](../../AGENTS.md) for submission guidelines.
 

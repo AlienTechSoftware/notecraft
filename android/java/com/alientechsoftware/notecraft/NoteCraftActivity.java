@@ -79,7 +79,7 @@ public class NoteCraftActivity extends NativeActivity {
         // connection before NativeActivity reports focus loss to the render thread.
         // Accepted records stay queued for the final frame, including the last commit.
         if (!hasFocus && input != null) {
-            input.setKeyboard(false);
+            input.leaving();
         }
         super.onWindowFocusChanged(hasFocus);
     }
