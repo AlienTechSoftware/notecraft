@@ -171,12 +171,12 @@ impl NoteCraftApp {
                 let file = PathBuf::from(&source.target);
                 if !file.is_file() {
                     self.complain(crate::tl_id!("ui.linked_notes_no_such_file"));
-                } else if self.open_attachment_warning_suppressed {
+                } else if self.attachment_consent.allows(&file) {
                     if let Err(e) = super::open_file_for_viewer(&file) {
                         self.complain(&crate::i18n::format_message_id("ui.the_file_could_not_be_opened_error", &[("error", &e.to_string())]));
                     }
                 } else {
-                    self.dialog = Some(super::Dialog::OpenAttachmentWarning { path: file });
+                    self.dialog = Some(super::Dialog::OpenAttachmentWarning { path: file, suppress: false });
                 }
             }
         }

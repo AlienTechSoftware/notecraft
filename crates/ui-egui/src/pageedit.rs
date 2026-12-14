@@ -4391,11 +4391,11 @@ pub fn needs_our_caret(text: &str) -> bool {
 }
 
 /// A character offset turned into a byte offset in `text`, and back.
-fn byte_of(text: &str, chars: usize) -> usize {
+pub(crate) fn byte_of(text: &str, chars: usize) -> usize {
     text.char_indices().nth(chars).map(|(b, _)| b).unwrap_or(text.len())
 }
 
-fn chars_of(text: &str, byte: usize) -> usize {
+pub(crate) fn chars_of(text: &str, byte: usize) -> usize {
     text.get(..byte.min(text.len())).map(|s| s.chars().count()).unwrap_or(0)
 }
 

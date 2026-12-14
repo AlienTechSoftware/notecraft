@@ -457,26 +457,28 @@ impl Dialog {
                 ui.set_width(width);
                 crate::app::modal_title(ui, t, title);
                 let narrow = width < 560.0;
-                let mut body = |ui: &mut egui::Ui| {
-                    ui.vertical(|ui| {
-                        ui.set_width(if narrow { width } else { 240.0 });
-                        self.choices(ui);
-                    });
-                    ui.vertical(|ui| {
-                        self.preview(ui, t, if narrow { width } else { width - 256.0 }, (screen.height() * 0.55).clamp(160.0, 520.0));
-                    });
-                };
-                if narrow {
-                    egui::ScrollArea::vertical().max_height((screen.height() - 208.0).max(80.0)).show(ui, |ui| {
+                // Keep the heading and actions pinned even in short landscape windows.
+                let reserved = if narrow { 208.0 } else { 156.0 };
+                egui::ScrollArea::vertical().max_height((screen.height() - reserved).max(80.0)).show(ui, |ui| {
+                    let mut body = |ui: &mut egui::Ui| {
+                        ui.vertical(|ui| {
+                            ui.set_width(if narrow { width } else { 240.0 });
+                            self.choices(ui);
+                        });
+                        ui.vertical(|ui| {
+                            self.preview(ui, t, if narrow { width } else { width - 256.0 }, (screen.height() * 0.55).clamp(160.0, 520.0));
+                        });
+                    };
+                    if narrow {
                         ui.vertical(&mut body);
-                    });
-                } else {
-                    ui.horizontal_top(&mut body);
-                }
-                if let Some(status) = &self.status {
-                    ui.add_space(6.0);
-                    ui.label(status);
-                }
+                    } else {
+                        ui.horizontal_top(&mut body);
+                    }
+                    if let Some(status) = &self.status {
+                        ui.add_space(6.0);
+                        ui.label(status);
+                    }
+                });
                 ui.add_space(12.0);
                 let layout = if narrow { egui::Layout::top_down(egui::Align::Min) } else { egui::Layout::left_to_right(egui::Align::Center) };
                 ui.with_layout(layout, |ui| {

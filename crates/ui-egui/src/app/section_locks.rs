@@ -291,8 +291,8 @@ impl NoteCraftApp {
                 ui.add_space(6.0);
                 let mut enter = false;
                 let mut field = |ui: &mut Ui, label: &str, text: &mut String, focus: bool| {
-                    ui.label(label);
-                    let r = ui.add(egui::TextEdit::singleline(text).password(true).desired_width(400.0));
+                    let name = ui.label(label);
+                    let r = ui.add(egui::TextEdit::singleline(text).password(true).desired_width(400.0)).labelled_by(name.id);
                     if focus {
                         r.request_focus();
                     }
@@ -382,6 +382,9 @@ impl NoteCraftApp {
             ui.add_space(8.0);
             let r =
                 ui.add(egui::TextEdit::singleline(&mut typed).password(true).desired_width(260.0).hint_text(crate::tl_id!("ui.section_password")));
+            ui.ctx().accesskit_node_builder(r.id, |node| {
+                node.set_label(format!("{}: {}", crate::tl_id!("ui.unlock_section"), crate::tl_id!("ui.section_password")))
+            });
             go |= r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if let Some(problem) = &problem {
                 ui.colored_label(tokens.warn, problem);
