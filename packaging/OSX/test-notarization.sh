@@ -96,4 +96,33 @@ fi
   echo "expected ${NOTARY_ATTEMPTS:-6} lookups, got $(cat "$attempts_file")" >&2
   exit 1
 }
+# Stapling and validation fetch the ticket from Apple's CloudKit, which can drop the
+# connection right after notarization (error 68). Retry the pair, then give up.
+stapler_failures="$work/stapler-failures"
+stapler_calls="$work/stapler-calls"
+set_stapler_failures() { printf '%s\n' "$1" > "$stapler_failures"; printf '0\n' > "$stapler_calls"; }
+xcrun() {
+  if [[ "$1" == stapler ]]; then
+    printf '%s\n' "$(( $(cat "$stapler_calls") + 1 ))" > "$stapler_calls"
+    local left; left=$(cat "$stapler_failures")
+    if (( left > 0 )); then printf '%s\n' "$((left - 1))" > "$stapler_failures"; return 1; fi
+  fi
+  return 0
+}
+apple_notary() { printf '{"id":"%s","status":"Accepted"}\n' "$id"; }
+set_stapler_failures 0
+set_attempts 0
+finish_notarization "$dmg" "$id" > output 2>&1 ||
+  { echo "accepted submission failed to staple" >&2; cat output >&2; exit 1; }
+set_stapler_failures 2
+finish_notarization "$dmg" "$id" > output 2>&1 ||
+  { echo "transient staple failure ended the job" >&2; cat output >&2; exit 1; }
+[[ "$(cat "$stapler_calls")" == 4 ]] || { echo "expected 2 failed staples and 1 good pair (4 calls), got $(cat "$stapler_calls")" >&2; exit 1; }
+set_stapler_failures 99
+if finish_notarization "$dmg" "$id" > output 2>&1; then
+  echo "persistent staple failure reported success" >&2
+  exit 1
+fi
+[[ "$(cat "$stapler_calls")" == 5 ]] || { echo "expected 5 staple attempts, got $(cat "$stapler_calls")" >&2; exit 1; }
+
 echo 'macOS notarization receipt and response checks passed'
