@@ -71,8 +71,8 @@ One run:
 - No tag ruleset may block `github-actions[bot]` from creating `v*` tags.
 - For macOS Developer ID signing, configure the protected environment described in the
   [macOS packaging guide](../packaging/OSX/README.md#signing-and-secret-handling).
-  If Apple is still processing the DMG, [resume the same submission](../packaging/OSX/README.md#resume-a-pending-notarization)
-  by re-running the failed job in the original run.
+  If Apple is still processing the DMG when the wait runs out, re-run the failed job in the
+  original run. It [checks the saved submissions and sends the same signed DMG again](../packaging/OSX/README.md#resume-a-pending-notarization).
 
 ## Versions
 

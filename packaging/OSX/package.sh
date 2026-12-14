@@ -252,8 +252,10 @@ if [[ -n "$identity" ]]; then
     echo "Signed DMG awaiting the workflow's notarization step."
   elif [[ -n "${APPLE_ID:-}" && -n "${APPLE_TEAM_ID:-}" && -n "${APPLE_APP_PASSWORD:-}" ]]; then
     source "$ROOT/packaging/OSX/notarization.sh"
-    id="$(apple_notary submit "$DMG" --output-format json | jq -er '.id')"
-    finish_notarization "$DMG" "$id"
+    # The work folder is removed on exit, receipt included.
+    receipt="$WORK/submission.json"
+    apple_notary submit "$DMG" --output-format json | save_submission "$DMG" "$CLI_ZIP" > "$receipt"
+    finish_notarization "$DMG" "$CLI_ZIP" "$receipt"
   else
     echo "warning: signed but not notarized; Apple credentials are unset" >&2
   fi

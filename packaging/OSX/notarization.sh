@@ -1,25 +1,62 @@
 #!/usr/bin/env bash
 # Sourced by package.sh and the macOS packaging workflow with set -euo pipefail.
-# Bind Apple's ID to the exact pre-stapling files retained by Actions.
+# Bind Apple's IDs to the exact pre-stapling files retained by Actions.
 NOTARY_UUID='^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\z'
+# A receipt lists every submission of the same signed files, oldest first, with the time it was
+# sent. A receipt saved before times were recorded holds one ID and counts as sent at time 0.
+NOTARY_SUBMISSIONS='def submissions:
+  if type == "object" and has("submissions") then .submissions
+  else [{id: .id, submitted: 0}] end;'
 
-save_submission() {
-  [[ $# == 2 ]] || return 1
-  local hashes
-  hashes="$(shasum -a 256 "$1" "$2")" || return 1
-  jq -es --arg uuid "$NOTARY_UUID" --arg hashes "$hashes" '
-    select(length == 1) | .[0].id |
-    select(test($uuid; "i")) |
-    {id: ., hashes: $hashes}'
+notary_time() {
+  if [[ -n "${1:-}" ]]; then
+    [[ "$1" =~ ^[0-9]+$ ]] || return 1
+    printf '%s\n' "$1"
+  else
+    date +%s
+  fi
 }
 
+# Usage: save_submission <dmg> <zip> [now] < notarytool submit JSON
+save_submission() {
+  [[ $# == 2 || $# == 3 ]] || return 1
+  local hashes now
+  now="$(notary_time "${3:-}")" || return 1
+  hashes="$(shasum -a 256 "$1" "$2")" || return 1
+  jq -es --arg uuid "$NOTARY_UUID" --arg hashes "$hashes" --argjson now "$now" '
+    select(length == 1) | .[0].id |
+    select(test($uuid; "i")) |
+    {hashes: $hashes, submissions: [{id: ., submitted: $now}]}'
+}
+
+# Print the receipt's submission IDs, oldest first, once both file hashes still match.
 read_submission() {
   [[ $# == 3 ]] || return 1
   local hashes
   hashes="$(shasum -a 256 "$1" "$2")" || return 1
-  jq -ers --arg uuid "$NOTARY_UUID" --arg hashes "$hashes" '
-    select(length == 1) | .[0] | select(.hashes == $hashes) | .id |
-    select(test($uuid; "i"))' "$3"
+  jq -ers --arg uuid "$NOTARY_UUID" --arg hashes "$hashes" "$NOTARY_SUBMISSIONS"'
+    select(length == 1) | .[0] | select(.hashes == $hashes) | submissions |
+    select(length > 0 and all(.[]; (.id | type) == "string" and (.id | test($uuid; "i")))) |
+    .[].id' "$3"
+}
+
+# Usage: add_submission <dmg> <zip> <receipt> [now] < notarytool submit JSON
+# Print the receipt with one more submission of the same files.
+add_submission() {
+  [[ $# == 3 || $# == 4 ]] || return 1
+  local now
+  now="$(notary_time "${4:-}")" || return 1
+  read_submission "$1" "$2" "$3" > /dev/null || return 1
+  jq -es --arg uuid "$NOTARY_UUID" --argjson now "$now" --slurpfile receipt "$3" "$NOTARY_SUBMISSIONS"'
+    select(length == 1) | .[0].id | select(type == "string" and test($uuid; "i")) as $id |
+    $receipt[0] | (submissions | map(.id)) as $ids |
+    select($ids | index($id) | not) |
+    {hashes: .hashes, submissions: (submissions + [{id: $id, submitted: $now}])}'
+}
+
+newest_submission_time() {
+  [[ $# == 1 ]] || return 1
+  jq -er "$NOTARY_SUBMISSIONS"' submissions | map(.submitted) | max' "$1"
 }
 
 # Read the status response or classify a failed status query.
@@ -47,38 +84,101 @@ apple_notary() {
     --team-id "${APPLE_TEAM_ID:?missing Apple team}" --password "${APPLE_APP_PASSWORD:?missing app password}"
 }
 
+# Usage: next_notary_step <receipt> <now> <resubmit seconds> < "<id> <check_notarization code>" lines
+# Decide what follows one round of status checks, one line per submission in the receipt.
+# Apple binds its ticket to the signed file, so an Accepted verdict for any submission of the
+# same file lets the job staple. A verdict of Invalid or Rejected applies to the same file, so
+# it stops the job. Once the newest submission has waited the resubmit time, send the file again:
+# one stuck submission must not hold the job (issue #983).
+next_notary_step() {
+  [[ $# == 3 && -r "$1" && "$2" =~ ^[0-9]+$ && "$3" =~ ^[0-9]+$ ]] || return 1
+  jq -nr --argjson now "$2" --argjson after "$3" --slurpfile receipt "$1" \
+    --rawfile lines /dev/stdin "$NOTARY_SUBMISSIONS"'
+    def first_with($results; $code): [$results[] | select(.code == $code) | .id] | .[0];
+    ($receipt | select(length == 1) | .[0] | submissions) as $subs |
+    ($subs | map(.id)) as $ids |
+    [$lines | split("\n")[] | select(length > 0) | split(" ") | {id: .[0], code: .[1]}] as $results |
+    ($results | map(.id)) as $seen |
+    ([$seen[] | select(. as $s | $ids | index($s) | not)] | .[0]) as $unknown |
+    if $unknown != null then "error " + $unknown
+    elif ($seen | length) != ($ids | length) or ($ids - $seen) != [] then "error"
+    elif first_with($results; "0") != null then "staple " + first_with($results; "0")
+    elif first_with($results; "65") != null then "rejected " + first_with($results; "65")
+    elif any($results[]; .code != "75") then
+      "error " + ([$results[] | select(.code != "75") | .id] | .[0])
+    elif $now - ($subs | map(.submitted) | max) >= $after then "resubmit"
+    else "wait" end'
+}
+
+# Usage: finish_notarization <dmg> <zip> <receipt>
+# Wait for Apple's verdict on every submission in the receipt, resubmitting the same signed DMG
+# when the newest submission stays in progress, then staple and validate the ticket.
 finish_notarization() {
-  local dmg="$1" id="$2" result query_exit code remaining
-  local deadline=$((SECONDS + 180 * 60))
-  echo "Waiting for Apple submission $id"
+  local dmg="$1" zip="$2" receipt="$3" id ids result query_exit code results step remaining
+  local wait_seconds=$(( ${NOTARY_WAIT_MINUTES:-180} * 60 ))
+  local resubmit_seconds=$(( ${NOTARY_RESUBMIT_MINUTES:-60} * 60 ))
+  local deadline=$((SECONDS + wait_seconds)) rounds=0
+  ids="$(read_submission "$dmg" "$zip" "$receipt")" || {
+    echo "The notarization receipt does not match the signed files." >&2
+    return 1
+  }
+  echo "Waiting for Apple submissions: $(paste -sd ' ' - <<< "$ids")"
   while :; do
-    query_exit=0
-    result="$(apple_notary info "$id" --output-format json 2>&1)" || query_exit=$?
-    if (( query_exit != 0 )); then
-      printf '%s\n' "$result" >&2
-    fi
-    code=0
-    check_notarization "$id" "$query_exit" <<< "$result" || code=$?
-    case "$code" in
-      0) break ;;
-      75)
-        remaining=$((deadline - SECONDS))
-        if (( remaining <= 0 )); then
-          echo "Apple submission $id is still unconfirmed. Re-run the failed job to resume." >&2
-          return 75
-        fi
-        sleep "$((remaining < 60 ? remaining : 60))"
+    results=''
+    while IFS= read -r id; do
+      query_exit=0
+      result="$(apple_notary info "$id" --output-format json 2>&1 < /dev/null)" || query_exit=$?
+      if (( query_exit != 0 )); then
+        printf '%s\n' "$result" >&2
+      fi
+      code=0
+      check_notarization "$id" "$query_exit" <<< "$result" || code=$?
+      results+="$id $code"$'\n'
+    done <<< "$ids"
+    step="$(next_notary_step "$receipt" "$(date +%s)" "$resubmit_seconds" <<< "$results")" || step=error
+    case "$step" in
+      staple\ *)
+        echo "Apple accepted submission ${step#staple }."
+        break
         ;;
-      65)
+      rejected\ *)
+        id="${step#rejected }"
         echo "Apple rejected submission $id. Fetching the notary log." >&2
         apple_notary log "$id" >&2 || true
         return 65
         ;;
+      resubmit)
+        echo "No verdict after $((resubmit_seconds / 60)) minutes. Sending the same signed DMG again."
+        if apple_notary submit "$dmg" --output-format json |
+          add_submission "$dmg" "$zip" "$receipt" > "$receipt.new"; then
+          mv -f "$receipt.new" "$receipt"
+          ids="$(read_submission "$dmg" "$zip" "$receipt")" || return 1
+          echo "Submitted $(tail -n 1 <<< "$ids"); waiting on: $(paste -sd ' ' - <<< "$ids")"
+        else
+          rm -f "$receipt.new"
+          echo "The new submission failed; the next check tries again." >&2
+        fi
+        ;;
+      wait) ;;
       *)
-        echo "Cannot confirm Apple's response for submission $id." >&2
+        echo "Cannot confirm Apple's response for submission ${step#error}." >&2
         return 1
         ;;
     esac
+    remaining=$((deadline - SECONDS))
+    if (( remaining <= 0 )); then
+      echo "Apple has not answered submissions $(paste -sd ' ' - <<< "$ids")." >&2
+      echo "Recent submissions for this team, as Apple reports them:" >&2
+      apple_notary history --output-format json 2>&1 |
+        jq -r '.history[:10][] | "\(.createdDate) \(.id) \(.status) \(.name)"' >&2 || true
+      echo "Re-run the failed job: it checks these submissions again and sends the same signed DMG once more." >&2
+      return 75
+    fi
+    rounds=$((rounds + 1))
+    if (( rounds % 15 == 0 )); then
+      echo "Still waiting for Apple, $(( (wait_seconds - remaining) / 60 )) minutes so far."
+    fi
+    sleep "$((remaining < 60 ? remaining : 60))"
   done
   xcrun stapler staple "$dmg" || return 1
   xcrun stapler validate "$dmg"
