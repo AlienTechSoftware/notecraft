@@ -116,6 +116,13 @@ pub fn show(ui: &mut Ui, body: egui::Rect, page: &Path, blocks: &[notecraft_form
             }
         }
         if let Some(block) = picture_block
+            && matches!(blocks.get(block), Some(notecraft_formats::Block::Image { src: link, .. }) if link == &src)
+            && floating::menu_row(ui, None, crate::tl_id!("ui.crop"), t).clicked()
+        {
+            acts.push(Act::CropPicture(block, src.clone()));
+            picked = true;
+        }
+        if let Some(block) = picture_block
             && matches!(blocks.get(block), Some(notecraft_formats::markdown::Block::Image { .. }))
             && let Some(picture) = crate::preview::page_asset_path(page, &src)
         {

@@ -2435,3 +2435,15 @@
 @id	ui.file_export	ייצוא
 @id	ui.file_share_and_export	שיתוף וייצוא
 @id	ui.file_about	אודות
+@id	ui.crop	חיתוך
+@id	ui.crop_title	חיתוך תמונה
+@id	ui.crop_apply	החלה
+@id	ui.crop_start_over	התחלה מחדש
+@id	ui.crop_reset	איפוס החיתוך
+@id	ui.crop_hint	גררו נקודת אחיזה או את הבחירה. Tab עובר בין נקודות האחיזה. החצים מזיזים בפיקסל אחד ועם Shift בעשרה פיקסלים. Enter מחיל את החיתוך ו־Esc מבטל.
+@id	ui.crop_read_error	לא ניתן לקרוא את קובץ התמונה.
+@id	ui.crop_format	ניתן לחתוך תמונות PNG, JPEG, GIF ו־WebP.
+@id	ui.crop_changed	התמונה השתנתה.
+@id	ui.crop_no_original	התמונה המקורית אינה זמינה.
+@id	ui.crop_restored	התמונה המקורית שוחזרה
+@id	ui.crop_done	התמונה נחתכה

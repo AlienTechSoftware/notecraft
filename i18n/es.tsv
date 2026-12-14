@@ -2435,3 +2435,15 @@
 @id	ui.file_export	Exportar
 @id	ui.file_share_and_export	Compartir y exportar
 @id	ui.file_about	Acerca de
+@id	ui.crop	Recortar
+@id	ui.crop_title	Recortar imagen
+@id	ui.crop_apply	Aplicar
+@id	ui.crop_start_over	Volver a empezar
+@id	ui.crop_reset	Restablecer recorte
+@id	ui.crop_hint	Arrastra un controlador o la selección. Tab cambia de controlador. Las flechas desplazan 1 píxel y con Mayús, 10. Intro aplica y Esc cancela.
+@id	ui.crop_read_error	No se pudo leer el archivo de imagen.
+@id	ui.crop_format	Se pueden recortar imágenes PNG, JPEG, GIF y WebP.
+@id	ui.crop_changed	La imagen ha cambiado.
+@id	ui.crop_no_original	La imagen original no está disponible.
+@id	ui.crop_restored	Imagen original restaurada
+@id	ui.crop_done	Imagen recortada

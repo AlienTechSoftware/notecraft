@@ -3,6 +3,7 @@
 //! Every action goes through `Session::run`, so the window, the command line and any
 //! later control channel share one code path.
 
+mod crop;
 #[path = "app/window_capture.rs"]
 mod window_capture;
 
@@ -2441,6 +2442,7 @@ pub struct NoteCraftApp {
     tags_pane: Option<TagsPane>,
     /// Home > More tags > Customize Tags, while it is open (issue #259).
     custom_tags: Option<crate::customtags::Dialog>,
+    crop: Option<crop::Crop>,
     /// Copy Text from Picture while its dialog is open (issue #274), and Ink to Text's review.
     picture_text: Option<crate::picture_text::Dialog>,
     /// While Ink to Text's review is open (issue #271): the folder its picture is in, removed when the
@@ -2866,6 +2868,7 @@ impl NoteCraftApp {
             thesaurus: None,
             tags_pane: None,
             custom_tags: None,
+            crop: None,
             picture_text: None,
             ink_text: None,
             print: None,
@@ -10253,6 +10256,7 @@ impl NoteCraftApp {
             ribbon::Act::InkInsert => self.ink_insert(),
             ribbon::Act::InkExportPlain => self.ink_export_plain(),
             ribbon::Act::SavePictureAs(src) => self.save_picture_as(&src),
+            ribbon::Act::CropPicture(block, src) => self.start_crop(block, src),
             ribbon::Act::TurnPicture(src, how) => self.turn_picture(&src, how),
             ribbon::Act::CopyTextFromPicture { src, whole_printout } => self.copy_text_from_picture(&src, whole_printout),
             ribbon::Act::ConvertPermanently { src, block } => self.convert_permanently(&src, block),
@@ -20886,6 +20890,11 @@ impl NoteCraftApp {
         crate::i18n::set_current(&self.ui_language);
         let ctx = ui.ctx().clone();
         let ctx = &ctx;
+        if self.crop.is_some() {
+            self.crop_view(ui);
+            self.finish_editor_frame(ctx);
+            return;
+        }
         // Snapshot before Escape: another event in that frame still belongs to
         // the closing picker, never to the note underneath it.
         let emoji_picker_open = self.editor.as_ref().is_some_and(|ed| crate::block_emoji::is_open_for_page(ctx, &ed.dir));
@@ -21208,6 +21217,10 @@ impl NoteCraftApp {
         self.search_popup(ctx);
         self.dialogs(ctx);
         self.import_progress(ctx);
+        self.finish_editor_frame(ctx);
+    }
+
+    fn finish_editor_frame(&mut self, ctx: &Context) {
         self.frame_edges(ctx);
         // Closing the window writes the page first, and waits for an autosave still being
         // written: what was typed in the moment before closing is not lost.

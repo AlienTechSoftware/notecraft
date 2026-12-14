@@ -84,6 +84,7 @@ browser build has not been tried on a physical phone.
 
 ## Product
 
+- **Crop a picture.** Right-click a standalone pasted or inserted picture and choose **Crop**. Drag an edge, corner or the selection. Tab cycles through handles, arrow keys move one pixel and Shift moves ten. Press Enter or click outside the picture to apply, or press Escape to cancel. The page links only that placement to a new PNG. The original attachment stays in the page folder, so cropping does not remove sensitive content from a shared notebook. **Reset Crop** uses the editing profile's saved reference and requires the original file in the same page folder. Animated images produce a still frame.
 - **Dictation needs real speech and device acceptance.** The desktop packages and the
   `voice` source build support reviewed text insertion through a local whisper-cli/model.
   Real recognition, device permissions/disconnects, and Windows/macOS voice paths

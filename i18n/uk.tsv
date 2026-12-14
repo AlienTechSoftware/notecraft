@@ -2435,3 +2435,15 @@
 @id	ui.file_export	Експорт
 @id	ui.file_share_and_export	Поділитися та експорт
 @id	ui.file_about	Про програму
+@id	ui.crop	Обрізати
+@id	ui.crop_title	Обрізати зображення
+@id	ui.crop_apply	Застосувати
+@id	ui.crop_start_over	Почати знову
+@id	ui.crop_reset	Скинути обрізання
+@id	ui.crop_hint	Перетягніть маркер або виділену область. Tab перемикає маркери. Стрілки зсувають на 1 піксель, а з Shift — на 10. Enter застосовує зміни, Esc скасовує.
+@id	ui.crop_read_error	Не вдалося прочитати файл зображення.
+@id	ui.crop_format	Можна обрізати зображення PNG, JPEG, GIF і WebP.
+@id	ui.crop_changed	Зображення змінилося.
+@id	ui.crop_no_original	Початкове зображення недоступне.
+@id	ui.crop_restored	Початкове зображення відновлено
+@id	ui.crop_done	Зображення обрізано
