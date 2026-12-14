@@ -815,40 +815,95 @@ fn run_of(drawn: &[Drawn], at: usize) -> Option<&Drawn> {
     drawn.iter().find(|d| d.text.contains(&at)).or_else(|| drawn.iter().find(|d| d.text.end == at)).or_else(|| drawn.last())
 }
 
-/// TextEdit owns typing, IME, undo and accessibility. Its cursors count characters,
-/// while our page layout works in bytes. Move in visual order before TextEdit reads
-/// any typing that came in alongside the arrows.
-pub(crate) fn title_arrows(ui: &Ui, id: egui::Id, text: &str, size: f32, width: f32, page: Option<notecraft_model::Dir>) {
-    use egui::{Key, TextEdit};
+/// The invisible TextEdit counts one cursor stop per glyph. Shaping can
+/// produce extra zero-width glyphs in Hebrew and Arabic, so a double press
+/// can otherwise try to select a word past the end of the string. Keep the
+/// real text in logical order for AccessKit. Only this editor's copy changes:
+/// the visible runs keep all their marks and the font cache stays untouched.
+pub(crate) fn title_galley(ui: &Ui, text: &str, size: f32, width: f32, align: Align, color: Color32) -> std::sync::Arc<egui::Galley> {
+    use std::sync::Arc;
+    let mut job = LayoutJob::simple(text.to_owned(), egui::FontId::proportional(size), color, width);
+    job.halign = align;
+    job.keep_trailing_whitespace = true;
+    let mut galley = ui.fonts_mut(|f| f.layout_job(job));
+    let mut excess = galley.end().index.0.saturating_sub(text.chars().count());
+    let mut chars = text.chars();
+    for row in &mut Arc::make_mut(&mut galley).rows {
+        let glyphs = &mut Arc::make_mut(&mut row.row).glyphs;
+        glyphs.retain_mut(|glyph| {
+            if excess > 0 && glyph.advance_width == 0.0 {
+                excess -= 1;
+                return false;
+            }
+            let Some(ch) = chars.next() else { return false };
+            glyph.chr = ch;
+            true
+        });
+        if row.ends_with_newline {
+            chars.next();
+        }
+    }
+    galley
+}
+
+/// Consume only through the last visual arrow. If a character arrived before
+/// it in this frame, insert it at the then-current selection before stepping.
+/// TextEdit keeps the same buffer and cursor, and handles all trailing typing.
+pub(crate) fn title_arrows(ui: &Ui, id: egui::Id, text: &mut String, size: f32, width: f32, page: Option<notecraft_model::Dir>) {
+    use egui::{
+        Event, Key, TextBuffer, TextEdit,
+        text::{CCursor, CCursorRange},
+    };
+    let arrow = |event: &Event| match event {
+        Event::Key { key: key @ (Key::ArrowLeft | Key::ArrowRight), pressed: true, modifiers, .. }
+            if modifiers.is_none() || modifiers.shift_only() =>
+        {
+            Some((*key == Key::ArrowRight, modifiers.shift))
+        }
+        _ => None,
+    };
+    let Some(last) = ui.input(|i| i.events.iter().rposition(|e| arrow(e).is_some())) else { return };
     let Some(mut state) = TextEdit::load_state(ui.ctx(), id) else { return };
     let Some(mut range) = state.cursor.char_range() else { return };
-    let mut moved = false;
     ui.input_mut(|input| {
+        let trailing = input.events.split_off(last + 1);
         input.events.retain(|event| {
-            let egui::Event::Key { key: key @ (Key::ArrowLeft | Key::ArrowRight), pressed: true, modifiers, .. } = event else { return true };
-            if !modifiers.is_none() && !modifiers.shift_only() {
-                return true;
+            if let Some((right, extend)) = arrow(event) {
+                let at = crate::pageedit::byte_of(text, range.primary.index.0);
+                let anchor = (!extend && !range.is_empty()).then(|| crate::pageedit::byte_of(text, range.secondary.index.0));
+                let target = horizontal_target(text, at, anchor, right, size, width, page);
+                let caret = CCursor::new(crate::pageedit::chars_of(text, target));
+                range = if extend { CCursorRange::two(range.secondary, caret) } else { CCursorRange::one(caret) };
+                false
+            } else if let Event::Text(typed) | Event::Paste(typed) = event
+                && !typed.is_empty()
+                && (matches!(event, Event::Paste(_)) || (typed != "\n" && typed != "\r"))
+            {
+                let mut at = text.delete_selected(&range);
+                text.insert_text_at(&mut at, typed, usize::MAX);
+                range = CCursorRange::one(at);
+                false
+            } else {
+                true
             }
-            let at = crate::pageedit::byte_of(text, range.primary.index.0);
-            let target = step(text, at, *key == Key::ArrowRight, size, width, page);
-            range.primary = egui::text::CCursor::new(crate::pageedit::chars_of(text, target));
-            if !modifiers.shift {
-                range.secondary = range.primary;
-            }
-            moved = true;
-            false
         });
+        input.events.extend(trailing);
     });
-    if moved {
-        state.cursor.set_char_range(Some(range));
-        state.store(ui.ctx(), id);
-    }
+    state.cursor.set_char_range(Some(range));
+    state.store(ui.ctx(), id);
 }
 
 /// Put the title's selection, caret and glyphs on the same runs, focused or not.
 /// Keep the pointer's logical selection in TextEdit for the next edit.
-pub(crate) fn title(ui: &Ui, text: &str, size: f32, page: Option<notecraft_model::Dir>, t: &Tokens, out: &mut egui::text_edit::TextEditOutput) {
-    use egui::text::{CCursor, CCursorRange};
+pub(crate) fn title(
+    ui: &Ui,
+    text: &str,
+    size: f32,
+    page: Option<notecraft_model::Dir>,
+    t: &Tokens,
+    out: &mut egui::text_edit::TextEditOutput,
+    mut cursor: egui::text_selection::TextCursorState,
+) {
     let r = &out.response;
     let origin = r.rect.min;
     let width = r.rect.width();
@@ -858,30 +913,25 @@ pub(crate) fn title(ui: &Ui, text: &str, size: f32, page: Option<notecraft_model
     if r.has_focus()
         && let Some(mut range) = out.cursor_range
     {
-        if let Some(p) = r.interact_pointer_pos()
-            && (r.clicked() || r.dragged() || r.is_pointer_button_down_on())
-        {
-            let cursor = |byte| CCursor::new(crate::pageedit::chars_of(text, byte));
-            let point = p - origin;
-            if r.triple_clicked() {
-                range = CCursorRange::select_all_str(text);
-            } else if r.double_clicked() {
-                let word = word_at(text, point, size, width, page);
-                range = CCursorRange::two(cursor(word.start), cursor(word.end));
-            } else {
-                let at = cursor(hit(text, point, size, width, page));
-                let anchor = if ui.input(|i| i.modifiers.shift) {
-                    range.secondary
-                } else if r.dragged() {
-                    ui.input(|i| i.pointer.press_origin()).map_or(range.secondary, |start| cursor(hit(text, start - origin, size, width, page)))
-                } else {
-                    at
-                };
-                range = CCursorRange::two(anchor, at);
+        // Replay egui's press/drag logic from the cursor before TextEdit
+        // hit-tested its hidden galley. Only the hit position differs. This
+        // keeps the original word or line anchored throughout a drag.
+        if let Some(p) = r.interact_pointer_pos() {
+            let byte = hit(text, p - origin, size, width, page);
+            let at = egui::text::CCursor::new(crate::pageedit::chars_of(text, byte));
+            let handled = cursor.pointer_interaction(ui, r, at, &out.galley, ui.is_being_dragged(r.id));
+            // A click can focus the field on release, without a focused press.
+            if !handled && r.clicked() && !ui.input(|i| i.modifiers.shift) {
+                cursor.set_char_range(Some(egui::text::CCursorRange::one(at)));
             }
-            out.state.cursor.set_char_range(Some(range));
-            out.state.clone().store(ui.ctx(), r.id);
-            out.cursor_range = Some(range);
+            if (handled || r.clicked())
+                && let Some(corrected) = cursor.char_range()
+            {
+                range = corrected;
+                out.state.cursor = cursor;
+                out.state.clone().store(ui.ctx(), r.id);
+                out.cursor_range = Some(range);
+            }
         }
         let at = crate::pageedit::byte_of(text, range.primary.index.0);
         let anchor = crate::pageedit::byte_of(text, range.secondary.index.0);
@@ -1024,6 +1074,20 @@ fn inside_a_letter(text: &str, at: usize) -> bool {
 /// A stop is a boundary between letters: the insides of a letter are left out, so a step
 /// never lands between a letter and the mark that hangs on it.
 pub fn step(text: &str, at: usize, right: bool, size: f32, max_width: f32, page: Option<notecraft_model::Dir>) -> usize {
+    horizontal_target(text, at, None, right, size, max_width, page)
+}
+
+/// A plain arrow collapses a selection to its visual edge without stepping past it.
+/// The anchor may be on either side of the active end in a mixed-direction title.
+fn horizontal_target(
+    text: &str,
+    at: usize,
+    anchor: Option<usize>,
+    right: bool,
+    size: f32,
+    max_width: f32,
+    page: Option<notecraft_model::Dir>,
+) -> usize {
     let (laid, shift) = based(text, page);
     TEXT.with(|t| {
         let Ok(mut engine) = t.try_borrow_mut() else { return at };
@@ -1033,6 +1097,12 @@ pub fn step(text: &str, at: usize, right: bool, size: f32, max_width: f32, page:
             (r.x0, r.y0)
         };
         let (here_x, here_y) = place(at);
+        if let Some(anchor) = anchor {
+            let (x, y) = place(anchor);
+            let anchor_is_right =
+                if (y - here_y).abs() <= 1.0 { x > here_x } else { (y > here_y) != notecraft_model::direction_in(text, page).is_rtl() };
+            return if anchor_is_right == right { anchor } else { at };
+        }
 
         // The nearest stop that is further along the line in the direction asked for. Only
         // stops on the same line are considered: a step off the end of one is a change of

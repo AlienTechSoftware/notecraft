@@ -49,13 +49,13 @@ fn modal_link_owns_tab_in_both_directions() {
     for page in [&s.html_page, &s.md_page] {
         h.state_mut().open_path(&page.to_string_lossy());
         settle(&mut h);
+        h.state_mut().open_link_dialog();
+        settle(&mut h);
+        check_tab_boundary(&mut h, 32);
+        h.key_press(egui::Key::Escape);
+        settle(&mut h);
+        assert_eq!(h.state().current_page(), Some(page.as_path()));
     }
-    h.state_mut().open_link_dialog();
-    settle(&mut h);
-    check_tab_boundary(&mut h, 32);
-    h.key_press(egui::Key::Escape);
-    settle(&mut h);
-    assert_eq!(h.state().current_page(), Some(s.md_page.as_path()));
 }
 
 fn check_tab_boundary(h: &mut Harness<'_, NoteCraftApp>, count: usize) {
@@ -271,6 +271,93 @@ fn rtl_title_click_in_first_word_edits_that_word() {
             let changed = saved.strip_suffix(rest).unwrap_or_else(|| panic!("wrong word: {saved}"));
             assert!(changed.contains(marker) && changed.replace(marker, "") == first, "{saved}");
         }
+    }
+}
+
+fn with_rtl_title(title: &str, run: impl FnOnce(&mut Harness<'_, NoteCraftApp>)) {
+    let (_t, app, sample) = sample_app("rtl-title-input");
+    notecraft_store::ops::set_title(&sample.md_page, title).expect("title");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&sample.md_page.to_string_lossy());
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::T);
+    settle(&mut h);
+    run(&mut h);
+}
+
+fn title_range(h: &Harness<'_, NoteCraftApp>) -> egui::text::CCursorRange {
+    let id = egui::Id::unique(("page-title-box", h.ctx.viewport_id()));
+    egui::TextEdit::load_state(&h.ctx, id).and_then(|s| s.cursor.char_range()).expect("title selection")
+}
+
+#[test]
+fn rtl_title_focus_stops_at_the_end_of_the_text() {
+    for title in ["שלום עולם", "هذا اختبار بسيط لعرض الجمل العربية بشكل صحيح.", "abc שלום 123"] {
+        with_rtl_title(title, |h| {
+            assert_eq!(title_range(h).primary.index.0, title.chars().count(), "{title}");
+        });
+    }
+}
+
+#[test]
+fn rtl_title_preserves_typing_order_around_arrows() {
+    use egui_kittest::kittest::NodeT as _;
+    with_rtl_title("אבג", |h| {
+        assert_eq!(title_range(h).primary.index.0, 3);
+        h.input_mut().events.extend([
+            egui::Event::Text("ז".into()),
+            press(egui::Key::ArrowRight, true, egui::Modifiers::NONE),
+            press(egui::Key::ArrowRight, false, egui::Modifiers::NONE),
+            egui::Event::Text("ח".into()),
+        ]);
+        settle(h);
+        assert_eq!(h.get_by_label("Title").accesskit_node().value().as_deref(), Some("אבגחז"));
+        assert_eq!(title_range(h).primary.index.0, 4);
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+        settle(h);
+        assert_eq!(h.get_by_label("Title").accesskit_node().value().as_deref(), Some("אבג"));
+    });
+}
+
+#[test]
+fn rtl_title_arrows_collapse_to_the_visual_edge() {
+    for (key, edge) in [(egui::Key::ArrowRight, 0), (egui::Key::ArrowLeft, 3)] {
+        with_rtl_title("אבג", |h| {
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+            settle(h);
+            assert!(!title_range(h).is_empty());
+            h.key_press(key);
+            settle(h);
+            let range = title_range(h);
+            assert!(range.is_empty());
+            assert_eq!(range.primary.index.0, edge);
+        });
+    }
+}
+
+#[test]
+fn rtl_title_double_press_drag_keeps_whole_words() {
+    let title = "שלום עולם";
+    for reverse in [false, true] {
+        with_rtl_title(title, |h| {
+            let rect = h.get_by_label("Title").rect();
+            let at = |x| egui::pos2(rect.right() - x, rect.center().y);
+            let (start, end) = if reverse { (at(80.0), at(24.0)) } else { (at(24.0), at(80.0)) };
+            let button =
+                |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            for event in [egui::Event::PointerMoved(start), button(start, true), button(start, false), button(start, true)] {
+                h.input_mut().events.push(event);
+                pump(h);
+            }
+            let selected = |h: &Harness<'_, NoteCraftApp>| title_range(h).slice_str(title);
+            assert_eq!(selected(h), if reverse { "עולם" } else { "שלום" });
+            h.input_mut().events.push(egui::Event::PointerMoved(end));
+            pump(h);
+            assert_eq!(selected(h), title);
+            h.input_mut().events.push(button(end, false));
+            settle(h);
+            assert_eq!(selected(h), title);
+        });
     }
 }
 

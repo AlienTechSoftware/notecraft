@@ -1635,16 +1635,22 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
         let size = 26.0 * zoom;
         let opacity = ui.opacity();
         let mut height = 0.0;
+        let mut title_cursor = egui::text_selection::TextCursorState::default();
         if rtl {
             if ed.writable && ui.memory(|m| m.has_focus(title_id)) {
-                crate::bidi::title_arrows(ui, title_id, &ed.title_buf, size, width, ed.page_dir);
+                crate::bidi::title_arrows(ui, title_id, &mut ed.title_buf, size, width, ed.page_dir);
+            }
+            if let Some(state) = egui::TextEdit::load_state(ui.ctx(), title_id) {
+                title_cursor = state.cursor;
             }
             let pieces = crate::bidi::plain(&ed.title_buf, size, tokens);
             height = crate::bidi::runs(ui, &ed.title_buf, &pieces, size, width, ed.page_dir).1.y.max(34.0);
             // Only replace the visual layer. TextEdit still processes input and exposes the field.
             ui.set_opacity(0.0);
         }
-        let mut out = egui::TextEdit::multiline(&mut ed.title_buf)
+        let mut layout =
+            |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| crate::bidi::title_galley(ui, text.as_str(), size, width, align, tokens.text);
+        let title_edit = egui::TextEdit::multiline(&mut ed.title_buf)
             .min_size(vec2(0.0, height))
             .id(title_id)
             .interactive(ed.writable)
@@ -1655,8 +1661,8 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
             .horizontal_align(align)
             .desired_width(width)
             .desired_rows(1)
-            .return_key(None)
-            .show(ui);
+            .return_key(None);
+        let mut out = if rtl { title_edit.layouter(&mut layout) } else { title_edit }.show(ui);
         ui.set_opacity(opacity);
         // A text value is not an accessible name. Preserve TextEdit's role, value and
         // selection while naming the field for screen readers, including an empty title.
@@ -1713,7 +1719,7 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
             }
         }
         if rtl {
-            crate::bidi::title(ui, &ed.title_buf, size, ed.page_dir, tokens, &mut out);
+            crate::bidi::title(ui, &ed.title_buf, size, ed.page_dir, tokens, &mut out, title_cursor);
         } else if out.response.has_focus()
             && crate::input_language::is_rtl()
             && let Some(range) = out.cursor_range
