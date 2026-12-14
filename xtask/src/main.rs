@@ -368,7 +368,11 @@ fn text(root: &Path, fix: bool) -> Result<(), String> {
 /// runner (`crates/ui-egui/examples/ui_shot.rs`).
 fn screenshots(root: &Path) -> Result<(), String> {
     fs::create_dir_all(root.join("docs").join("images")).map_err(|e| e.to_string())?;
-    cargo(root, &["run", "-q", "-p", "notecraft-ui-egui", "--example", "ui_shot", "--", "scripts/readme-screens.jsonl"])
+    cargo(root, &["run", "-q", "-p", "notecraft-ui-egui", "--example", "ui_shot", "--", "scripts/readme-screens.jsonl"])?;
+    // The README's Home image documents the Brazilian Portuguese UI, while the other
+    // screenshots remain in English. Run it separately because ui_shot applies one language
+    // to the whole process.
+    cargo(root, &["run", "-q", "-p", "notecraft-ui-egui", "--example", "ui_shot", "--", "scripts/readme-ribbon-home-pt-BR.jsonl"])
 }
 
 /// Copies one checked-in demo format to the ignored test notebooks folder.

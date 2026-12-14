@@ -71,7 +71,7 @@ Every picture below is NoteCraft itself, drawn off screen by its own test harnes
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="The Home tab of the ribbon with groups for Clipboard, Basic Text, Styles, Tags, Email and Meetings; the Styles box previews Heading 1 and Heading 2 and the Tags box shows To Do and Important" width="100%"><p align="center"><sub><b>Home.</b> An Office-style ribbon: groups, galleries for styles and tags, and the controls that are not built yet say so.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/ribbon-home.png" alt="The Home tab of the ribbon in Brazilian Portuguese, with groups for Clipboard, Basic Text, Styles, Tags, Email and Meetings; the Styles box previews Título 1 and Título 2" width="100%"><p align="center"><sub><b>Home, in Brazilian Portuguese.</b> The interface follows the selected language, including the style gallery.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/tags.png" alt="A page called Trip with two to-do boxes, one ticked, and five tagged lines: a star for Important, a question mark, a light bulb for Idea, a telephone and a globe" width="100%"><p align="center"><sub><b>Tags.</b> To Do, Important, Question, Idea and the rest, written into the page as plain text and drawn as the marks you already know.</sub></p></td>
 </tr>
 <tr>

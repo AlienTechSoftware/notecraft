@@ -1,0 +1,16 @@
+{"width": 1440, "height": 900, "scale": 1.0, "theme": "light-default", "language": "pt-BR"}
+{"method": "engine.execute", "params": {"command": "node.color", "params": {"path": "my-notebook", "color": "blue"}}}
+{"method": "engine.execute", "params": {"command": "node.color", "params": {"path": "my-notebook/work", "color": "orange"}}}
+{"method": "engine.execute", "params": {"command": "node.color", "params": {"path": "my-notebook/ideas", "color": "teal"}}}
+{"method": "ui.expandAll"}
+{"method": "ui.open", "params": {"path": "my-notebook/ideas/format-ideas"}}
+{"wait": 800}
+{"method": "engine.execute", "params": {"command": "node.create", "params": {"parent": "my-notebook/ideas", "kind": "page", "title": "Tags", "format": "cmgfm"}}}
+{"method": "engine.execute", "params": {"command": "page.save", "params": {"path": "my-notebook/ideas/tags", "body": "# Trip\n\n- [ ] book the train\n- [x] passport\n\n#important leave on Friday\n\n#question which hotel?\n\n#idea take the coast road\n\n#website routes.example\n"}}}
+{"method": "ui.open", "params": {"path": "my-notebook/ideas/tags"}}
+{"wait": 400}
+{"method": "ui.click", "params": {"x": 145, "y": 52}}
+{"steps": 6}
+{"method": "ui.click", "params": {"x": 87, "y": 52}}
+{"steps": 6}
+{"shot": "docs/images/ribbon-home.png"}
