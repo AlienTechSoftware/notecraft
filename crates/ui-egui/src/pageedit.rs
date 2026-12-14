@@ -3970,7 +3970,7 @@ pub(crate) fn sortable_lines(blocks: &[Block], selection: Across) -> Option<std:
     }
     let kind = |b: &Block| match b {
         Block::Paragraph(..) => Some(None),
-        Block::Item { ordered, depth, .. } => Some(Some((*ordered, *depth))),
+        Block::Item { ordered, depth, task, .. } => Some(Some((*ordered, task.is_some(), *depth))),
         _ => None,
     };
     let first = kind(lines.first()?)?;
@@ -3978,7 +3978,7 @@ pub(crate) fn sortable_lines(blocks: &[Block], selection: Across) -> Option<std:
         return None;
     }
     // Never detach an unselected child from its parent.
-    if let (Some((_, depth)), Some(Block::Item { depth: next, .. })) = (first, blocks.get(end))
+    if let (Some((_, _, depth)), Some(Block::Item { depth: next, .. })) = (first, blocks.get(end))
         && *next > depth
     {
         return None;
@@ -6548,6 +6548,15 @@ A note to self.
         let range = sortable_lines(&b, Across { from: (6, 0), to: (19, 2) }).expect("selected bullets");
         sort_lines(&mut b[range], false);
         assert_eq!(b, expected);
+    }
+
+    #[test]
+    fn sort_selected_lines_distinguishes_tasks_from_bullets() {
+        let selection = Across { from: (0, 0), to: (1, 2) };
+        let mixed = blocks("- pear\n- [ ] apple\n");
+        assert_eq!(sortable_lines(&mixed, selection), None);
+        let tasks = blocks("- [x] pear\n- [ ] apple\n");
+        assert_eq!(sortable_lines(&tasks, selection), Some(0..2));
     }
 
     #[test]

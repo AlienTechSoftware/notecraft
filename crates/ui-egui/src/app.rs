@@ -21289,21 +21289,31 @@ impl NoteCraftApp {
         self.take_prints(ctx);
         self.poll_printouts(ctx);
         self.take_saves(false);
-        if self.saver.busy() {
-            ctx.request_repaint_after(std::time::Duration::from_millis(50));
-        }
         #[cfg(feature = "voice")]
         self.show_voice(ctx);
-        if let Some(since) = self.editor.as_ref().and_then(|e| e.dirty_since) {
-            // Read once: read twice, the second could be past the wait, and the subtraction
-            // below panicked (seen on a slow CI runner).
-            let waited = since.elapsed();
-            if waited >= AUTOSAVE_AFTER {
-                self.save_in_background();
-            } else {
-                ctx.request_repaint_after(AUTOSAVE_AFTER.saturating_sub(waited));
-            }
+        if let Some(delay) = self.poll_autosave() {
+            ctx.request_repaint_after(delay);
         }
+    }
+
+    /// Return the next wake-up even when no input arrives after a failed save.
+    fn poll_autosave(&mut self) -> Option<Duration> {
+        let poll = Duration::from_millis(50);
+        if self.saver.busy() {
+            return Some(poll);
+        }
+        if self.page_conflict {
+            return None;
+        }
+        let waited = self.editor.as_ref()?.dirty_since?.elapsed();
+        if waited < AUTOSAVE_AFTER {
+            return Some(AUTOSAVE_AFTER - waited);
+        }
+        self.save_in_background();
+        if self.saver.busy() {
+            return Some(poll);
+        }
+        (!self.page_conflict && self.editor.as_ref()?.dirty_since.is_some()).then_some(AUTOSAVE_AFTER)
     }
 }
 
@@ -24658,6 +24668,22 @@ mod table_sort_tests {
         assert_ne!(app.editor.as_ref().expect("editor").justified, original);
         app.undo();
         assert_eq!(app.editor.as_ref().expect("editor").justified, original);
+    }
+
+    #[test]
+    fn sort_selected_lines_failed_autosave_schedules_an_idle_retry() {
+        let (_temp, mut app) = line_sort_fixture();
+        let ed = app.editor.as_mut().expect("editor");
+        let saved = std::mem::take(&mut ed.saved_body);
+        app.sort_selected_lines(false);
+        let ed = app.editor.as_mut().expect("editor");
+        ed.dirty_since = Some(Instant::now() - AUTOSAVE_AFTER);
+        assert_eq!(app.poll_autosave(), Some(AUTOSAVE_AFTER));
+        let ed = app.editor.as_mut().expect("editor");
+        ed.saved_body = saved;
+        ed.dirty_since = Some(Instant::now() - AUTOSAVE_AFTER);
+        assert_eq!(app.poll_autosave(), None);
+        assert!(!app.is_dirty());
     }
 
     #[test]
