@@ -421,6 +421,14 @@ pub struct BarOut {
     pub rect: Rect,
     /// True when a button was pressed. Its act is in the `acts` the caller passed.
     pub picked: bool,
+    lists: [Option<Rect>; 2],
+}
+
+impl BarOut {
+    /// The bar and its dropdown lists all own clicks inside their bounds.
+    pub fn contains(&self, at: egui::Pos2) -> bool {
+        self.rect.contains(at) || self.lists.iter().flatten().any(|rect| rect.contains(at))
+    }
 }
 
 /// Draws `bar` over `anchor` (a menu, a box, a selection), or under it when there is no room
@@ -516,7 +524,12 @@ pub fn show_bar(ctx: &Context, id: Id, anchor: Rect, bar: &Bar, t: &Tokens, acts
             }
         });
     });
-    BarOut { rect: area.response.rect, picked }
+    let lists = if bar.fonts.is_some() {
+        [crate::combo::list_rect(ctx, id.with("font-family")), crate::combo::list_rect(ctx, id.with("font-size"))]
+    } else {
+        [None, None]
+    };
+    BarOut { rect: area.response.rect, picked, lists }
 }
 
 fn bar_button(ui: &mut Ui, b: &BarButton, t: &Tokens) -> Response {

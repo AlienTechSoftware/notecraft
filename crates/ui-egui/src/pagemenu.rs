@@ -11,10 +11,12 @@
 
 use crate::floating::{self, Glyph};
 use crate::icons::Icon;
+use crate::pageedit::{Across, Caret};
 use crate::ribbon::Act;
 use crate::ribbon_icons::Mark;
 use crate::theme::Tokens;
 use egui::Ui;
+use notecraft_formats::Block;
 
 /// Where the menu is open, if it is: the point or the block it was opened over. Kept in the
 /// ui's own store so it survives frames without the window having to hold it.
@@ -36,6 +38,69 @@ fn return_id() -> egui::Id {
     id().with("return-focus")
 }
 
+fn touch_menu_id() -> egui::Id {
+    id().with("touch")
+}
+
+fn touch_released(ui: &Ui) -> bool {
+    ui.input(|i| i.events.iter().any(|event| matches!(event, egui::Event::Touch { phase: egui::TouchPhase::End, .. })))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TouchSelection {
+    SingleBlock,
+    Spanning,
+}
+
+/// The touch toolbar only offers formatting for real selections the inline editor can change.
+pub(crate) fn touch_selection(blocks: &[Block], caret: Option<&Caret>, across: Option<Across>) -> Option<TouchSelection> {
+    let supports_inline = |block: &Block| matches!(block, Block::Heading { .. } | Block::Paragraph(..) | Block::Quote(..) | Block::Item { .. });
+    if let Some(span) = across.filter(|span| !span.inside_one_block()) {
+        return span.blocks().all(|index| blocks.get(index).is_some_and(supports_inline)).then_some(TouchSelection::Spanning);
+    }
+    let caret = caret?;
+    (caret.cell.is_none() && caret.selection.0 != caret.selection.1 && blocks.get(caret.block).is_some_and(supports_inline))
+        .then_some(TouchSelection::SingleBlock)
+}
+
+fn text_bar_model(fonts: floating::FontBoxes, selection: Option<TouchSelection>) -> floating::Bar {
+    let mut bar = floating::text_bar_with_fonts(fonts);
+    if selection == Some(TouchSelection::Spanning) {
+        // Block conversion and tags only change the caret's block. Don't present them as
+        // range formatting; inline formatting and list indentation already handle spans.
+        for row in &mut bar.rows {
+            row.retain(|button| !matches!(button.act, Act::Block(_) | Act::Tag(_)));
+        }
+    }
+    bar
+}
+
+fn text_bar(ui: &Ui, id: egui::Id, anchor: egui::Rect, selection: Option<TouchSelection>, t: &Tokens, acts: &mut Vec<Act>) -> floating::BarOut {
+    let fonts = ui.data(|d| d.get_temp::<floating::FontBoxes>(egui::Id::new(floating::FONT_BOXES_KEY))).unwrap_or_default();
+    floating::show_bar(ui.ctx(), id, anchor, &text_bar_model(fonts, selection), t, acts)
+}
+
+/// Touch selection has its own formatting toolbar. A hold that opens the context menu takes
+/// precedence, and a tap outside the toolbar dismisses it without changing how the editor selects.
+pub(crate) fn show_touch_selection(ui: &Ui, body: egui::Rect, selection: Option<TouchSelection>, t: &Tokens, acts: &mut Vec<Act>) {
+    let bar_id = id().with("touch-selection");
+    if selection.is_none() || is_open(ui.ctx()) || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        ui.data_mut(|d| d.remove::<egui::Pos2>(bar_id));
+        return;
+    }
+    let pointer = ui.input(|i| i.pointer.interact_pos());
+    let opened = pointer
+        .filter(|at| touch_released(ui) && body.contains(*at) && ui.ctx().layer_id_at(*at).is_none_or(|layer| layer.order < egui::Order::Foreground));
+    if let Some(at) = opened {
+        ui.data_mut(|d| d.insert_temp(bar_id, at));
+    }
+    let Some(at) = ui.data(|d| d.get_temp::<egui::Pos2>(bar_id)) else { return };
+    let bar = text_bar(ui, bar_id, egui::Rect::from_pos(at), selection, t, acts);
+    if bar.picked || (opened.is_none() && ui.input(|i| i.pointer.any_click()) && pointer.is_some_and(|p| !bar.contains(p))) {
+        ui.data_mut(|d| d.remove::<egui::Pos2>(bar_id));
+    }
+}
+
 /// Take Escape before the ink and table editors release their selection.
 pub(crate) fn handle_escape(ctx: &egui::Context) {
     if is_open(ctx) && !egui::Popup::is_any_open(ctx) && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
@@ -47,6 +112,7 @@ fn close(ctx: &egui::Context, out: bool) {
     let back = ctx.data_mut(|d| {
         d.remove::<Target>(id().with("target"));
         d.remove::<egui::Rect>(id());
+        d.remove::<bool>(touch_menu_id());
         let back = d.get_temp::<egui::Id>(return_id());
         d.remove::<egui::Id>(return_id());
         back
@@ -115,14 +181,19 @@ pub fn show(
         close(ui.ctx(), true);
         return;
     }
-    let pointer = ui.ctx().pointer_latest_pos();
+    // A touch release supplies a click position even when PointerGone ended its hover.
+    let pointer = ui.input(|i| i.pointer.interact_pos());
     let opened_now = ui.input(|i| i.pointer.secondary_clicked());
     if !ink
         && opened_now
         && let Some(at) = pointer.filter(|p| body.contains(*p))
     {
         log::debug!("context menu: right-clicked at {:?}", at);
-        ui.data_mut(|d| d.insert_temp(id(), egui::Rect::from_pos(at)));
+        let touch = touch_released(ui);
+        ui.data_mut(|d| {
+            d.insert_temp(id(), egui::Rect::from_pos(at));
+            d.insert_temp(touch_menu_id(), touch);
+        });
     }
     // From the keyboard: the words with the caret have it. The menu opens under the line the
     // caret is on, where the words are, not wherever the pointer was left.
@@ -256,19 +327,14 @@ pub fn show(
         return;
     };
     let area = menu.response;
-    // The mini toolbar floats over the menu, as it does in OneNote.
-    let fonts = ui.ctx().data(|d| d.get_temp::<floating::FontBoxes>(egui::Id::new(floating::FONT_BOXES_KEY))).unwrap_or_default();
-    // A locked page has no formatting bar: its buttons are edits (issue #441).
-    let (bar_picked, bar_rect) = if locked || matches!(target, Target::Ink) {
-        (false, egui::Rect::NOTHING)
-    } else {
-        let bar = floating::show_bar(ui.ctx(), id().with("bar"), area.rect, &floating::text_bar_with_fonts(fonts), t, acts);
-        (bar.picked, bar.rect)
-    };
-    picked |= bar_picked;
+    // Touch users get formatting when they select text. Mouse and keyboard users also have
+    // the existing mini toolbar on the context menu.
+    let touch = ui.data(|d| d.get_temp::<bool>(touch_menu_id())).unwrap_or(false);
+    let bar = (!touch && !locked && !matches!(target, Target::Ink)).then(|| text_bar(ui, id().with("bar"), area.rect, None, t, acts));
+    picked |= bar.as_ref().is_some_and(|bar| bar.picked);
 
-    let away = |p: egui::Pos2| !area.rect.contains(p) && !bar_rect.contains(p);
-    let out = ui.input(|i| i.pointer.any_click()) && !opened_now && away(pointer.unwrap_or_default());
+    let away = |p: egui::Pos2| !area.rect.contains(p) && !bar.as_ref().is_some_and(|bar| bar.contains(p));
+    let out = ui.input(|i| i.pointer.any_click()) && !opened_now && pointer.is_some_and(away);
     let escaped = ui.input(|i| i.key_pressed(egui::Key::Escape));
     if picked || out || escaped {
         close(ui.ctx(), out);
@@ -313,6 +379,32 @@ pub fn items_with(ui: &mut Ui, acts: &mut Vec<Act>, clipboard: bool, t: &Tokens,
 mod tests {
     use super::*;
     use egui_kittest::kittest::Queryable as _;
+
+    #[test]
+    fn touch_selection_only_accepts_supported_text() {
+        let prose = Block::Paragraph(Vec::new(), Vec::new());
+        let code = Block::Code { lang: "rust".into(), text: "abc".into(), emoji: Vec::new() };
+        let caret = Caret { block: 0, text: "abc".into(), focus: true, selection: (0, 2), place: None, cell: None, span: None, inline: None };
+        let collapsed = Across { from: (0, 1), to: (0, 1) };
+        let across = Across { from: (0, 1), to: (1, 2) };
+        assert_eq!(touch_selection(std::slice::from_ref(&prose), Some(&caret), Some(collapsed)), Some(TouchSelection::SingleBlock));
+        assert_eq!(touch_selection(std::slice::from_ref(&prose), None, Some(collapsed)), None);
+        assert_eq!(touch_selection(std::slice::from_ref(&code), Some(&caret), None), None);
+        assert_eq!(touch_selection(&[prose.clone(), code], Some(&caret), Some(across)), None);
+        assert_eq!(touch_selection(&[prose.clone(), prose], Some(&caret), Some(across)), Some(TouchSelection::Spanning));
+    }
+
+    #[test]
+    fn touch_toolbar_hides_single_block_actions_across_paragraphs() {
+        for (selection, has_block) in [(None, true), (Some(TouchSelection::SingleBlock), true), (Some(TouchSelection::Spanning), false)] {
+            let bar = text_bar_model(floating::FontBoxes::default(), selection);
+            assert!(bar.fonts.is_some());
+            let buttons: Vec<_> = bar.rows.iter().flatten().collect();
+            assert_eq!(buttons.iter().any(|button| matches!(button.act, Act::Block("bullet"))), has_block);
+            assert_eq!(buttons.iter().any(|button| matches!(button.act, Act::Tag(_))), has_block);
+            assert!(buttons.iter().any(|button| matches!(button.act, Act::Mark("bold"))));
+        }
+    }
 
     #[test]
     fn page_menu_localizes_date_and_attachment_actions() {

@@ -28068,6 +28068,84 @@ fn a_finger_long_press_on_the_page_opens_its_menu() {
     }
 }
 
+#[test]
+fn touch_page_menu_survives_a_lift_without_an_intermediate_frame() {
+    let (_t, mut app, s) = sample_app("ui-touch-menu-delayed-frame");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    let at = h.state().page_rect().expect("the page").min + egui::vec2(300.0, 320.0);
+    routed_frame(&mut h, contact_events(1, egui::TouchPhase::Start, at, None, true));
+    // Advance the app's clock without processing a raw-input frame in the router.
+    let started = h.ctx.input(|i| i.time);
+    while h.ctx.input(|i| i.time) - started < 0.7 {
+        h.step();
+    }
+    routed_frame(&mut h, contact_events(1, egui::TouchPhase::End, at, None, true));
+    settle(&mut h);
+    assert!(h.query_by_label("This page").is_some(), "a held touch opens the menu when it lifts");
+    assert_eq!(h.query_all_by_label("Font Size").count(), 1, "a touch hold opens only the context menu");
+    finger_tap(&mut h, egui::pos2(10.0, 200.0));
+    settle(&mut h);
+    assert!(h.query_by_label("This page").is_none(), "an outside tap dismisses the menu");
+}
+
+#[test]
+fn touch_can_pick_a_font_size_from_the_floating_toolbar() {
+    let (_t, mut h) = right_click_on_selected_words("ui-touch-floating-font-size");
+    let arrow = h.query_all_by_label("Font Size").last().expect("the floating toolbar's size arrow").rect().center();
+    finger_tap(&mut h, arrow);
+    settle(&mut h);
+    let size = h.query_by_label("18").expect("touch opens the size list").rect().center();
+    finger_tap(&mut h, size);
+    settle(&mut h);
+    assert!(h.state().body().unwrap_or_default().contains("font-size: 18pt"), "the selected text has the chosen size");
+}
+
+#[test]
+fn touch_text_selection_opens_its_own_formatting_toolbar() {
+    let _pixels = std::env::var_os("NOTECRAFT_UI_VISUAL_DIR").map(|_| support::gui::pixel_test());
+    let (_t, mut app, s) = sample_app("ui-touch-selection-toolbar");
+    app.set_ribbon_collapsed(true);
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    long_page(&mut h, &s);
+    let line = h.get_by_label_contains("Filler paragraph number 1 ").rect();
+    let at = egui::pos2(line.left() + 20.0, line.center().y);
+    finger_tap(&mut h, at);
+    settle(&mut h);
+    routed_frame(&mut h, contact_events(1, egui::TouchPhase::Start, at, None, true));
+    let started = h.ctx.input(|i| i.time);
+    while h.ctx.input(|i| i.time) - started < 0.7 {
+        routed_frame(&mut h, Vec::new());
+    }
+    let end = at + egui::vec2(100.0, 0.0);
+    for n in 1..=5 {
+        routed_frame(&mut h, contact_events(1, egui::TouchPhase::Move, at.lerp(end, n as f32 / 5.0), None, true));
+    }
+    routed_frame(&mut h, contact_events(1, egui::TouchPhase::End, end, None, true));
+    settle(&mut h);
+    let selection = look_at(&mut h);
+    let caret = &selection["page"]["caret"];
+    assert_ne!(caret["at"], caret["anchor"], "the touch drag selected text: {caret}");
+    assert!(h.query_by_label("This page").is_none(), "the context menu stays closed");
+    assert_eq!(h.query_all_by_label("Font Size").count(), 1, "only the floating toolbar is available with the ribbon folded");
+    assert_eq!(h.get_by_label("Font Size").value().as_deref(), Some("11"), "the newly opened toolbar shows the current size");
+    review(&mut h, "touch-selection-toolbar");
+    let arrow = h.query_all_by_label("Font Size").last().expect("the floating toolbar's size arrow").rect().center();
+    finger_tap(&mut h, arrow);
+    settle(&mut h);
+    let size = h.query_by_label("18").expect("the floating toolbar's size list").rect().center();
+    review(&mut h, "touch-selection-font-sizes");
+    finger_tap(&mut h, size);
+    settle(&mut h);
+    assert!(h.state().body().unwrap_or_default().contains("font-size: 18pt"), "the touch selection has the chosen size");
+    let size = h.ctx.data(|d| {
+        d.get_temp::<notecraft_ui_egui::floating::FontBoxes>(egui::Id::unique(notecraft_ui_egui::floating::FONT_BOXES_KEY))
+            .expect("the still-folded ribbon shares its font boxes with the toolbar")
+            .size
+    });
+    assert_eq!(size, "18", "the controls follow the updated selection without expanding the ribbon");
+}
 /// Issue #792: off the page a finger held still did nothing, so a page's or a section's menu
 /// could not be reached by touch at all. Held on a row of the notebooks list and lifted in place,
 /// a finger now opens that row's menu, as a right click does, without opening the page first,

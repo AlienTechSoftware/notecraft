@@ -1038,9 +1038,6 @@ pub fn show(ui: &mut Ui, tab: &str, source: bool, view: &View<'_>, format: Optio
     let mut acts = Vec::new();
     ui.add_space(3.0);
     let chosen = resolve_tab(tab, source, view.in_table);
-    if chosen == "Home" || view.layout == Layout::Simplified {
-        update_font_boxes(ui, view);
-    }
     let key = egui::Id::new(("ribbon", view.layout, chosen));
     let classic = view.layout == Layout::Classic;
     command_strip(ui, key, classic, t, |ui| match view.layout {
@@ -2296,7 +2293,7 @@ fn follow_up_task(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
 }
 
 /// Refresh the font controls for the ribbon and the page menu, even with Basic Text closed.
-fn update_font_boxes(ui: &Ui, view: &View<'_>) {
+pub(crate) fn update_font_boxes(ui: &Ui, view: &View<'_>) {
     // The font name: the same combo box as the size, listing the installed fonts.
     // The font list is read in the background. While it is not ready the list says so,
     // and the window asks to be drawn again until it is.
