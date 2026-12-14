@@ -28105,7 +28105,8 @@ fn touch_can_pick_a_font_size_from_the_floating_toolbar() {
 #[test]
 fn touch_text_selection_opens_its_own_formatting_toolbar() {
     let _pixels = std::env::var_os("NOTECRAFT_UI_VISUAL_DIR").map(|_| support::gui::pixel_test());
-    let (_t, app, s) = sample_app("ui-touch-selection-toolbar");
+    let (_t, mut app, s) = sample_app("ui-touch-selection-toolbar");
+    app.set_ribbon_collapsed(true);
     let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
     long_page(&mut h, &s);
     let line = h.get_by_label_contains("Filler paragraph number 1 ").rect();
@@ -28127,7 +28128,8 @@ fn touch_text_selection_opens_its_own_formatting_toolbar() {
     let caret = &selection["page"]["caret"];
     assert_ne!(caret["at"], caret["anchor"], "the touch drag selected text: {caret}");
     assert!(h.query_by_label("This page").is_none(), "the context menu stays closed");
-    assert_eq!(h.query_all_by_label("Font Size").count(), 2, "the formatting toolbar appears on its own");
+    assert_eq!(h.query_all_by_label("Font Size").count(), 1, "only the floating toolbar is available with the ribbon folded");
+    assert_eq!(h.get_by_label("Font Size").value().as_deref(), Some("11"), "the newly opened toolbar shows the current size");
     review(&mut h, "touch-selection-toolbar");
     let arrow = h.query_all_by_label("Font Size").last().expect("the floating toolbar's size arrow").rect().center();
     finger_tap(&mut h, arrow);
@@ -28137,6 +28139,12 @@ fn touch_text_selection_opens_its_own_formatting_toolbar() {
     finger_tap(&mut h, size);
     settle(&mut h);
     assert!(h.state().body().unwrap_or_default().contains("font-size: 18pt"), "the touch selection has the chosen size");
+    let size = h.ctx.data(|d| {
+        d.get_temp::<notecraft_ui_egui::floating::FontBoxes>(egui::Id::unique(notecraft_ui_egui::floating::FONT_BOXES_KEY))
+            .expect("the still-folded ribbon shares its font boxes with the toolbar")
+            .size
+    });
+    assert_eq!(size, "18", "the controls follow the updated selection without expanding the ribbon");
 }
 /// Issue #792: off the page a finger held still did nothing, so a page's or a section's menu
 /// could not be reached by touch at all. Held on a row of the notebooks list and lifted in place,

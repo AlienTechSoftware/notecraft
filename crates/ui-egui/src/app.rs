@@ -9295,6 +9295,9 @@ impl NoteCraftApp {
             // locked page or no page makes them unavailable.
             text_editable: self.editor.as_ref().is_some_and(|e| !e.locked),
         };
+        // Both the ribbon and the floating page toolbars use the current page selection.
+        // Refresh before deciding whether any of the ribbon's command groups will draw.
+        ribbon::update_font_boxes(ui, &view);
         let format = self.editor.as_ref().map(|e| e.format);
         let mut acts = Vec::new();
         let command_height = ribbon::command_height(self.ribbon_layout) + 8.0;
@@ -16955,7 +16958,9 @@ impl NoteCraftApp {
                                 crate::pagemenu::show(ui, visible_paper, &mut page_acts, &tokens, ed.locked, &backgrounds, spell_menu.as_ref());
                                 let text_selected = !ed.locked
                                     && !ink_owns_canvas
-                                    && (ed.across.is_some() || ed.caret.as_ref().is_some_and(|caret| caret.selection.0 != caret.selection.1));
+                                    && (ed.spanning() || ed.caret.as_ref().is_some_and(|caret| {
+                                        caret.cell.is_none() && caret.selection.0 != caret.selection.1
+                                    }));
                                 crate::pagemenu::show_touch_selection(ui, visible_paper, text_selected, &tokens, &mut page_acts);
                             }
                             if moved.changed.blocks {
