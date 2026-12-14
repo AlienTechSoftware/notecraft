@@ -354,6 +354,80 @@ tap "Home"
 alive "Home tab"
 pass "Draw and Home tabs switch"
 
+# Insert > File Printout of a two-page PDF onto the Welcome page (issue #988). Rendering the
+# pages needs a temporary folder the app can write; Android's default for Rust,
+# /data/local/tmp, is not one, and the printout then fails with "permission denied".
+# The ribbon may be wider than the screen: swipe it left until the button shows.
+tap_ribbon() {
+    local label="$1" row="$2" i at y width
+    width="$(adb shell wm size | tr -d '\r' | sed -n 's/^Physical size: \([0-9]*\)x.*/\1/p' | tail -n 1)"
+    [[ "$width" =~ ^[0-9]+$ ]] || fail "printout: cannot read the screen width"
+    for ((i = 0; i < 5; i++)); do
+        dump
+        at="$(find_node "$label")"
+        if [[ -n "$at" ]]; then
+            # shellcheck disable=SC2086
+            adb shell input tap $at
+            sleep 1
+            return 0
+        fi
+        at="$(find_node "$row")"
+        [[ -n "$at" ]] || fail "printout: no \"${row//$'\n'/ }\" in the ribbon"
+        y="${at#* }"
+        adb shell input swipe $((width * 85 / 100)) "$y" $((width * 15 / 100)) "$y" 300
+        sleep 1
+    done
+    fail "printout: no \"${label//$'\n'/ }\" in the ribbon"
+}
+PDF="notecraft-smoke.pdf"
+NOTEBOOKS="/sdcard/Android/data/$PACKAGE/files/NoteCraft"
+python3 - "$WORK/$PDF" <<'PY'
+import sys
+pages = [(0.9, 0.2, 0.2), (0.2, 0.4, 0.9)]
+objects = ["<< /Type /Catalog /Pages 2 0 R >>",
+           "<< /Type /Pages /Kids [%s] /Count %d >>" % (" ".join("%d 0 R" % (3 + 2 * i) for i in range(len(pages))), len(pages))]
+for i, (r, g, b) in enumerate(pages):
+    content = "%s %s %s rg 0 0 200 200 re f" % (r, g, b)
+    objects.append("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents %d 0 R >>" % (4 + 2 * i))
+    objects.append("<< /Length %d >>\nstream\n%s\nendstream" % (len(content), content))
+pdf, offsets = b"%PDF-1.4\n", []
+for n, body in enumerate(objects, 1):
+    offsets.append(len(pdf))
+    pdf += b"%d 0 obj\n%s\nendobj\n" % (n, body.encode())
+xref = len(pdf)
+pdf += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+pdf += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+pdf += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref)
+open(sys.argv[1], "wb").write(pdf)
+PY
+adb push "$WORK/$PDF" "$NOTEBOOKS/$PDF" >/dev/null || fail "printout: could not copy the PDF into NoteCraft's folder"
+tap "Insert"
+tap_ribbon $'File\nPrintout' $'Insert\nSpace'
+# Without All files access the browser opens on the notebooks folder, where the PDF is.
+tap "$PDF"
+assets="$NOTEBOOKS/welcome-to-notecraft/00-start/welcome/assets"
+printed=""
+for ((i = 0; i < 30; i++)); do
+    if adb shell ls "$assets" 2>/dev/null | tr -d '\r' | grep -Fqx "$PDF.printout-002.png"; then
+        printed=yes
+        break
+    fi
+    dump
+    if grep -Fq "printout workspace" "$WORK/ui.xml"; then
+        status="$(python3 -c 'import sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).getroot().iter("node"):
+    for label in (n.get("text", ""), n.get("content-desc", "")):
+        if "printout workspace" in label:
+            print(label); sys.exit()' "$WORK/ui.xml")"
+        fail "printout: NoteCraft reported \"$status\""
+    fi
+    sleep 2
+done
+[[ -n "$printed" ]] || fail "printout: no printout pages of $PDF in the page's assets after 60 seconds"
+adb shell ls "$assets" | tr -d '\r' | grep -Fqx "$PDF" || fail "printout: $PDF is not attached to the page"
+alive "printout"
+pass "printout: both pages of a PDF were inserted on the page, with the PDF attached"
+
 # The emulator can drop even paced synthetic keystrokes. Confirm each prefix in the
 # focused EditText, and retry a key only after two fresh readings of the old value.
 type_format() {
