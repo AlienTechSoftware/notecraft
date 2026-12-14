@@ -338,6 +338,26 @@ fn rtl_title_select_all_precedes_typing_and_an_arrow() {
 }
 
 #[test]
+fn rtl_title_visual_arrows_follow_native_edits_in_the_same_frame() {
+    use egui_kittest::kittest::NodeT as _;
+    for batched in [false, true] {
+        with_rtl_title("אבג", |h| {
+            let key = |k, down| press(k, down, egui::Modifiers::NONE);
+            h.input_mut().events.extend([key(egui::Key::Backspace, true), key(egui::Key::Backspace, false)]);
+            if !batched {
+                settle(h);
+            }
+            h.input_mut().events.extend([key(egui::Key::ArrowRight, true), key(egui::Key::ArrowRight, false)]);
+            settle(h);
+            assert_eq!(title_range(h).primary.index.0, 1, "batched={batched}");
+            h.input_mut().events.push(egui::Event::Text("ז".into()));
+            settle(h);
+            assert_eq!(h.get_by_label("Title").accesskit_node().value().as_deref(), Some("אזב"));
+        });
+    }
+}
+
+#[test]
 fn rtl_title_delete_precedes_typing_and_an_arrow() {
     use egui_kittest::kittest::NodeT as _;
     with_rtl_title("אבג", |h| {

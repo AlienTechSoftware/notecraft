@@ -846,12 +846,20 @@ pub(crate) fn title_galley(ui: &Ui, text: &str, size: f32, width: f32, align: Al
     galley
 }
 
-/// Consume only through the last visual arrow. If a character arrived before
-/// it in this frame, insert it at the then-current selection before stepping.
-/// TextEdit keeps the same buffer and cursor, and handles all trailing typing.
-pub(crate) fn title_arrows(ui: &Ui, id: egui::Id, text: &mut String, size: f32, width: f32, page: Option<notecraft_model::Dir>) {
+/// TextEdit interprets each run of native edits, including selection commands,
+/// paste, IME and undo. Split only at visual arrows so that each step sees
+/// exactly the buffer and cursor produced by the edits before it.
+pub(crate) fn title_arrows(
+    ui: &mut Ui,
+    id: egui::Id,
+    text: &mut String,
+    size: f32,
+    width: f32,
+    page: Option<notecraft_model::Dir>,
+    mut edit: impl FnMut(&mut Ui, &mut String),
+) {
     use egui::{
-        Event, Key, TextBuffer, TextEdit,
+        Event, Key, TextEdit,
         text::{CCursor, CCursorRange},
     };
     let arrow = |event: &Event| match event {
@@ -862,56 +870,53 @@ pub(crate) fn title_arrows(ui: &Ui, id: egui::Id, text: &mut String, size: f32, 
         }
         _ => None,
     };
-    let select_all = |event: &Event| matches!(event, Event::Key { key: Key::A, pressed: true, modifiers, .. } if modifiers.command);
-    // Never move typing ahead of an edit that only TextEdit knows how to
-    // perform. Give it the entire batch in that case, in original order.
-    let needs_editor = |event: &Event| match event {
-        Event::Key { pressed: true, key, modifiers, .. } if !select_all(event) => {
-            modifiers.command
-                || modifiers.ctrl
-                || modifiers.alt
-                || matches!(key, Key::Backspace | Key::Delete | Key::Home | Key::End | Key::ArrowUp | Key::ArrowDown | Key::Tab | Key::Enter)
-        }
-        Event::Cut | Event::Copy | Event::Ime(_) | Event::AccessKitActionRequest(_) | Event::PointerButton { .. } => true,
-        _ => false,
-    };
-    let Some(last) = ui.input(|i| {
-        let last = i.events.iter().rposition(|e| arrow(e).is_some())?;
-        (!i.events[..last].iter().any(needs_editor)).then_some(last)
+    let Some(events) = ui.input_mut(|input| {
+        let last = input.events.iter().rposition(|event| arrow(event).is_some())?;
+        let trailing = input.events.split_off(last + 1);
+        Some(std::mem::replace(&mut input.events, trailing))
     }) else {
         return;
     };
-    let Some(mut state) = TextEdit::load_state(ui.ctx(), id) else { return };
-    let Some(mut range) = state.cursor.char_range() else { return };
-    ui.input_mut(|input| {
-        let trailing = input.events.split_off(last + 1);
-        input.events.retain(|event| {
-            if select_all(event) {
-                range = CCursorRange::select_all_str(text);
-                false
-            } else if let Some((right, extend)) = arrow(event) {
-                let at = crate::pageedit::byte_of(text, range.primary.index.0);
-                let anchor = (!extend && !range.is_empty()).then(|| crate::pageedit::byte_of(text, range.secondary.index.0));
-                let target = horizontal_target(text, at, anchor, right, size, width, page);
-                let caret = CCursor::new(crate::pageedit::chars_of(text, target));
-                range = if extend { CCursorRange::two(range.secondary, caret) } else { CCursorRange::one(caret) };
-                false
-            } else if let Event::Text(typed) | Event::Paste(typed) = event
-                && !typed.is_empty()
-                && (matches!(event, Event::Paste(_)) || (typed != "\n" && typed != "\r"))
-            {
-                let mut at = text.delete_selected(&range);
-                text.insert_text_at(&mut at, typed, usize::MAX);
-                range = CCursorRange::one(at);
-                false
-            } else {
-                true
+
+    let mut edits = Vec::new();
+    let mut other = Vec::new();
+    for event in events {
+        let Some((right, extend)) = arrow(&event) else {
+            match event {
+                Event::Key { pressed: true, .. }
+                | Event::Text(_)
+                | Event::Paste(_)
+                | Event::Cut
+                | Event::Copy
+                | Event::Ime(_)
+                | Event::AccessKitActionRequest(_) => edits.push(event),
+                _ => other.push(event),
             }
-        });
-        input.events.extend(trailing);
+            continue;
+        };
+        if !edits.is_empty() {
+            // Use the same widget and state at the same position. Only the
+            // final pass takes space in the page or sees the trailing input.
+            ui.input_mut(|i| std::mem::swap(&mut i.events, &mut edits));
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(ui.available_rect_before_wrap()));
+            edit(&mut child, text);
+            ui.input_mut(|i| std::mem::swap(&mut i.events, &mut edits));
+            edits.clear();
+        }
+        let mut state = TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
+        let range = state.cursor.char_range().unwrap_or_else(|| CCursorRange::one(CCursor::end_of_str(text)));
+        let at = crate::pageedit::byte_of(text, range.primary.index.0);
+        let anchor = (!extend && !range.is_empty()).then(|| crate::pageedit::byte_of(text, range.secondary.index.0));
+        let target = horizontal_target(text, at, anchor, right, size, width, page);
+        let caret = CCursor::new(crate::pageedit::chars_of(text, target));
+        let moved = if extend { CCursorRange::two(range.secondary, caret) } else { CCursorRange::one(caret) };
+        state.cursor.set_char_range(Some(moved));
+        state.store(ui.ctx(), id);
+    }
+    ui.input_mut(|input| {
+        other.append(&mut input.events);
+        input.events = other;
     });
-    state.cursor.set_char_range(Some(range));
-    state.store(ui.ctx(), id);
 }
 
 /// Put the title's selection, caret and glyphs on the same runs, focused or not.

@@ -1633,35 +1633,41 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
         // A locked page's title cannot be typed in: the box keeps its text (issue #441).
         let size = 26.0 * zoom;
         let opacity = ui.opacity();
-        let mut height = 0.0;
+        let show = |ui: &mut Ui, text: &mut String, height: f32| {
+            let mut layout =
+                |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| crate::bidi::title_galley(ui, text.as_str(), size, width, align, tokens.text);
+            let title_edit = egui::TextEdit::multiline(text)
+                .min_size(vec2(0.0, height))
+                .id(title_id)
+                .interactive(ed.writable)
+                .frame(egui::Frame::NONE)
+                .margin(egui::Margin::ZERO)
+                .font(egui::FontId::proportional(size))
+                .text_color(tokens.text)
+                .horizontal_align(align)
+                .desired_width(width)
+                .desired_rows(1)
+                .return_key(None);
+            if rtl { title_edit.layouter(&mut layout) } else { title_edit }.show(ui)
+        };
         let mut title_cursor = egui::text_selection::TextCursorState::default();
-        if rtl {
+        let mut out = if rtl {
+            // Only replace the visual layer. TextEdit still processes input and exposes the field.
+            ui.set_opacity(0.0);
             if ed.writable && ui.memory(|m| m.has_focus(title_id)) {
-                crate::bidi::title_arrows(ui, title_id, &mut ed.title_buf, size, width, ed.page_dir);
+                crate::bidi::title_arrows(ui, title_id, &mut ed.title_buf, size, width, ed.page_dir, |child, text| {
+                    show(child, text, 0.0);
+                });
             }
             if let Some(state) = egui::TextEdit::load_state(ui.ctx(), title_id) {
                 title_cursor = state.cursor;
             }
             let pieces = crate::bidi::plain(&ed.title_buf, size, tokens);
-            height = crate::bidi::runs(ui, &ed.title_buf, &pieces, size, width, ed.page_dir).1.y.max(34.0);
-            // Only replace the visual layer. TextEdit still processes input and exposes the field.
-            ui.set_opacity(0.0);
-        }
-        let mut layout =
-            |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| crate::bidi::title_galley(ui, text.as_str(), size, width, align, tokens.text);
-        let title_edit = egui::TextEdit::multiline(&mut ed.title_buf)
-            .min_size(vec2(0.0, height))
-            .id(title_id)
-            .interactive(ed.writable)
-            .frame(egui::Frame::NONE)
-            .margin(egui::Margin::ZERO)
-            .font(egui::FontId::proportional(26.0 * zoom))
-            .text_color(tokens.text)
-            .horizontal_align(align)
-            .desired_width(width)
-            .desired_rows(1)
-            .return_key(None);
-        let mut out = if rtl { title_edit.layouter(&mut layout) } else { title_edit }.show(ui);
+            let height = crate::bidi::runs(ui, &ed.title_buf, &pieces, size, width, ed.page_dir).1.y.max(34.0);
+            show(ui, &mut ed.title_buf, height)
+        } else {
+            show(ui, &mut ed.title_buf, 0.0)
+        };
         ui.set_opacity(opacity);
         // A text value is not an accessible name. Preserve TextEdit's role, value and
         // selection while naming the field for screen readers, including an empty title.
