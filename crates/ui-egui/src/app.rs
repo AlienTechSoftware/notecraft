@@ -6557,6 +6557,10 @@ impl NoteCraftApp {
 
     /// Takes in the printouts that are ready, and says how far along the others are.
     fn poll_printouts(&mut self, ctx: &Context) {
+        // Pending deliveries can navigate or change the block list beneath Crop.
+        if self.crop.is_some() {
+            return;
+        }
         let mut i = 0;
         while i < self.printouts.len() {
             // A printer delivery can change pages. Leave it pending until a dialog
@@ -20336,6 +20340,12 @@ impl NoteCraftApp {
     }
 
     fn control_method(&mut self, ctx: &Context, method: &str, p: &Value) -> Result<Value, String> {
+        // Keep inspection and synthetic Crop input working without mutating its underlying page.
+        if self.crop.is_some()
+            && !matches!(method, "engine.commands" | "ui.inspect" | "ui.key" | "ui.click" | "ui.move" | "ui.press" | "ui.release" | "ui.resize")
+        {
+            return Err("Apply or cancel Crop before running this command.".into());
+        }
         let num = |k: &str| p.get(k).and_then(Value::as_f64).map(|v| v as f32);
         let flag = |k: &str| p.get(k).and_then(Value::as_bool).unwrap_or(false);
         let text = |k: &str| p.get(k).and_then(Value::as_str);
