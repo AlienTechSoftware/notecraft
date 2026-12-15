@@ -13,6 +13,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -74,6 +75,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -153,6 +157,23 @@ private const val SP_PER_PT = 16f / 11f
 
 private val TABS = listOf("Home", "Insert", "Draw", "View")
 
+/**
+ * What another app drags onto the page: a screenshot's preview, a picture in a browser or a
+ * gallery. Every drag is taken, so dropping what the page cannot take in yet is said.
+ */
+private fun pictureDrop(context: android.content.Context, vm: AppViewModel) = object : DragAndDropTarget {
+    override fun onDrop(event: DragAndDropEvent): Boolean {
+        val drag = event.toAndroidDragEvent()
+        val clip = drag.clipData ?: return false
+        val described = clip.description?.let { d -> (0 until d.mimeTypeCount).map(d::getMimeType) }.orEmpty()
+        // The right to read the items lasts until it is released, once they are copied.
+        val permissions = (context as? android.app.Activity)?.requestDragAndDropPermissions(drag)
+        vm.dropPictures((0 until clip.itemCount).map { clip.getItemAt(it).uri }, described) { permissions?.release() }
+        return true
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PageScreen(vm: AppViewModel, ed: PageEditor) {
     val c = LocalChrome.current
@@ -280,7 +301,8 @@ fun PageScreen(vm: AppViewModel, ed: PageEditor) {
         "Zoom out" to { zoom = (zoom / 1.25f).coerceAtLeast(0.5f) },
         "Settings" to { vm.open(Screen.Settings) },
     )
-    Column(Modifier.fillMaxSize().background(c.ribbon)) {
+    val drop = remember(vm, context) { pictureDrop(context, vm) }
+    Column(Modifier.fillMaxSize().background(c.ribbon).dragAndDropTarget(shouldStartDragAndDrop = { true }, target = drop)) {
         if (ed.find != null) {
             FindBar(ed) { ed.find = null }
             if (!narrow) RibbonTabs(TABS, tab) { tab = it }
