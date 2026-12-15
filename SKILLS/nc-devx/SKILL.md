@@ -308,9 +308,44 @@ cargo xtask ci
 | Rebuild docs/images | `cargo xtask screenshots` (capture mechanics: [`nc-uiux-testing`](../nc-uiux-testing/SKILL.md)) |
 | Check text style | `cargo xtask text` |
 | Verify layers | `cargo xtask layers` |
-| Check assets/ATTRIBUTION.md | `cargo xtask assets` |
+| Check ATTRIBUTION.md covers `assets/` and `docs/images/` | `cargo xtask assets` |
 
 ---
+
+## Shared assets: where they live now
+
+Fonts, translations, icons, the demo notebook, brand images, dictionaries and test fixtures are
+shared with the Android app. They live in **AlienTechSoftware/notecraft-assets**, pinned by commit in
+`assets.lock` (the first line that is not a comment). This repo compiles them in from a checkout at
+`.notecraft-assets/`, which is git-ignored and made by `cargo xtask assets-fetch`.
+
+| What | Where it is now (in notecraft-assets, under `shared/`) | Old place in this repo |
+|---|---|---|
+| Fonts | `fonts/` | `assets/fonts/` |
+| Translations | `i18n/*.tsv` | `i18n/*.tsv` |
+| Icons | `icons/fluent`, `icons/fluent-color`, `icons/notecraft-color` | `crates/ui-egui/assets/...` |
+| Page backgrounds | `page-backgrounds/` | `crates/ui-egui/assets/page-backgrounds/` |
+| Dictionaries | `dictionaries/` | `assets/dictionaries/` |
+| Brand images | `brand/` | `assets/brand/` (copy still here until removed) |
+| Demo notebook | `demo-notebook/DemoNotebook` and `demo-notebook/scripts/` | `docs/demo/DemoNotebook` and `docs/demo/scripts/` |
+| Demo images | `demo-images/` | `assets/demo/` |
+| Test fixtures | `fixtures/<crate>/` (for example `fixtures/import/`, `fixtures/ui-egui/`) | `crates/<crate>/tests/fixtures/` |
+
+These stay in this repo: `packaging/linux/`, the vendored fixtures under `vendor/`, and `docs/images/`.
+
+Commands and settings:
+
+- `cargo xtask assets-fetch`: clones notecraft-assets if needed and checks out the pinned commit. Run it after a fresh clone and after a pin bump.
+- `NOTECRAFT_ASSETS`: set it to use another checkout. `.cargo/config.toml` sets it to `.notecraft-assets` for every cargo run; an explicit value you set replaces that.
+- `NOTECRAFT_ASSETS_NO_PIN`: set it to use the commit your checkout is on instead of the pin.
+- `cargo xtask i18n-audit` reads the translations from the checkout (`shared/i18n`).
+
+Rules:
+
+- Change shared content in notecraft-assets through a pull request, not in the `.notecraft-assets/` checkout.
+- Bump the pin in `assets.lock` in its own change, after the assets change has merged to notecraft-assets `main`.
+- The demo notebook is built from `scripts/content`, which exists in both repos and is identical today. Until the generator moves, change it in one place only and copy it to the other, or the two drift.
+- The Git LFS sample files below are not yet stored with LFS in notecraft-assets. Do not treat the copies there as real samples.
 
 ## Quality Levels
 
@@ -515,8 +550,8 @@ git config user.email
 
 Two OneNote sample files are stored in Git LFS, and nothing else is:
 
-- `crates/import/tests/fixtures/3p/onenote.rs/samples/Large Desktop.one`
-- `crates/import/tests/fixtures/3p/onenote.rs/samples/Large OneDrive.one`
+- `crates/import/tests/fixtures/3p/onenote.rs/samples/Large Desktop.one` (in notecraft-assets: `fixtures/import/3p/onenote.rs/samples/`)
+- `crates/import/tests/fixtures/3p/onenote.rs/samples/Large OneDrive.one` (in notecraft-assets: `fixtures/import/3p/onenote.rs/samples/`)
 
 The rule is in `.gitattributes` (`Large*.one filter=lfs ...`).
 
