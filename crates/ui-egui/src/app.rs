@@ -6484,17 +6484,21 @@ impl NoteCraftApp {
     /// (the top of the page, in a box of its own) and read every box back from the text
     /// (issue #72).
     fn insert_snippet_blocks(&mut self, text: &str) {
-        let Some(ed) = self.editor.as_ref() else { return };
-        let (added, _) = notecraft_formats::boxes::read(ed.format, text);
-        self.insert_blocks_after_caret(added);
+        self.insert_snippet_blocks_with_offset(text, 0);
     }
 
-    fn insert_blocks_after_caret(&mut self, added: Vec<notecraft_formats::Block>) {
+    fn insert_snippet_blocks_with_offset(&mut self, text: &str, after_caret: usize) {
+        let Some(ed) = self.editor.as_ref() else { return };
+        let (added, _) = notecraft_formats::boxes::read(ed.format, text);
+        self.insert_blocks_after_caret(added, after_caret);
+    }
+
+    fn insert_blocks_after_caret(&mut self, added: Vec<notecraft_formats::Block>, after_caret: usize) {
         let Some(ed) = self.editor.as_mut() else { return };
         if added.is_empty() {
             return;
         }
-        let at = ed.caret.as_ref().map_or(ed.blocks.len(), |c| c.block + 1).min(ed.blocks.len());
+        let at = ed.caret.as_ref().map_or(ed.blocks.len(), |c| c.block.saturating_add(1).saturating_add(after_caret)).min(ed.blocks.len());
         let count = added.len();
         for (offset, block) in added.into_iter().enumerate() {
             ed.blocks.insert(at + offset, block);
@@ -6527,15 +6531,16 @@ impl NoteCraftApp {
     #[cfg(target_os = "android")]
     fn take_android_drop(&mut self, ctx: &Context) {
         let mut first_error = None;
+        let mut after_caret = 0;
         while let Some((identity, files, skipped, failed)) = crate::java::take_drop() {
             if files.is_empty() && skipped == 0 && failed.is_none() {
                 continue;
             }
             if identity.is_none() {
-                self.insert_dropped_pictures(None, files.clone(), skipped, failed.as_deref());
+                self.insert_dropped_pictures(None, files.clone(), skipped, failed.as_deref(), &mut after_caret);
             } else if !modal_open(ctx) && identity == self.android_drop_identity() {
                 let target = self.android_drop_target();
-                self.insert_dropped_pictures(target.as_deref(), files.clone(), skipped, failed.as_deref());
+                self.insert_dropped_pictures(target.as_deref(), files.clone(), skipped, failed.as_deref(), &mut after_caret);
             } else {
                 self.say(crate::tl_id!("ui.attach_page_changed"));
             }
@@ -6594,7 +6599,7 @@ impl NoteCraftApp {
     /// `target` is the page the drop landed on ([`Self::android_drop_target`]); the copies can
     /// finish after another page was opened, and then they do not go in.
     #[cfg(any(target_os = "android", test))]
-    fn insert_dropped_pictures(&mut self, target: Option<&Path>, files: Vec<PathBuf>, skipped: usize, failed: Option<&str>) {
+    fn insert_dropped_pictures(&mut self, target: Option<&Path>, files: Vec<PathBuf>, skipped: usize, failed: Option<&str>, after_caret: &mut usize) {
         if files.is_empty() && skipped == 0 && failed.is_none() {
             return;
         }
@@ -6617,14 +6622,12 @@ impl NoteCraftApp {
                 self.say(crate::tl_id!("ui.page_is_read_only"));
                 return;
             }
-            // With a caret each goes in right after it, so the last is put in first to keep
-            // their order; with none each goes on the end.
-            let mut files = files;
-            if ed.caret.is_some() {
-                files.reverse();
-            }
+            // Advance only for blocks actually inserted, without moving the user's caret.
             for file in &files {
-                self.add_file(dir, file, FileChoice::Copy);
+                let before = self.editor.as_ref().map_or(0, |ed| ed.blocks.len());
+                self.add_file_with_offset(dir, file, FileChoice::Copy, *after_caret);
+                let after = self.editor.as_ref().map_or(before, |ed| ed.blocks.len());
+                *after_caret += after.saturating_sub(before);
                 if self.status_is_error {
                     attach_error.get_or_insert_with(|| self.status.clone());
                 }
@@ -6641,6 +6644,10 @@ impl NoteCraftApp {
 
     /// Carries out one of the choices of the file dialog.
     fn add_file(&mut self, dir: &Path, file: &Path, how: FileChoice) {
+        self.add_file_with_offset(dir, file, how, 0);
+    }
+
+    fn add_file_with_offset(&mut self, dir: &Path, file: &Path, how: FileChoice, after_caret: usize) {
         // The browser and the File options dialog wait for an answer, and another page can be
         // opened meanwhile: the file would be copied into one page and shown on the other.
         if self.editor.as_ref().is_none_or(|e| e.dir != dir) {
@@ -6656,7 +6663,7 @@ impl NoteCraftApp {
                     Some(Output::Text(link)) => {
                         log::debug!("file attach copied: name={name:?} link={link:?}");
                         let text = snippets::attachment(format, &link, &name);
-                        self.insert_snippet_blocks(&text);
+                        self.insert_snippet_blocks_with_offset(&text, after_caret);
                         self.say(crate::i18n::format_message_id("ui.name_is_now_a_file_in_this_page_s_folder", &[("name", &name)]));
                     }
                     Some(_) => self.complain(crate::tl_id!("ui.the_file_was_not_attached_the_attach_command_returne_beaffe0fd0")),
@@ -19085,7 +19092,7 @@ impl NoteCraftApp {
                         self.link_in_caret_line(block, cell, range, &words, address.as_deref());
                     } else {
                         let spans = notecraft_formats::markdown::parse_inline(&replacement);
-                        self.insert_blocks_after_caret(vec![notecraft_formats::Block::Paragraph(spans, Vec::new())]);
+                        self.insert_blocks_after_caret(vec![notecraft_formats::Block::Paragraph(spans, Vec::new())], 0);
                     }
                     keep = false;
                 }
@@ -24019,7 +24026,7 @@ mod keep_boxes_tests {
                 let was = right_box(&h);
                 let target = h.state().android_drop_target();
                 assert_eq!(target.as_deref(), Some(page.as_path()), "{label}: the open page takes the drop");
-                h.state_mut().insert_dropped_pictures(target.as_deref(), files, 0, None);
+                h.state_mut().insert_dropped_pictures(target.as_deref(), files, 0, None, &mut 0);
                 assert_kept(&mut h, &format!("{label} drop"), was, 2);
                 let ed = h.state().editor.as_ref().expect("editor");
                 let srcs: Vec<String> = ed.blocks[at..at + 2]
@@ -24037,13 +24044,46 @@ mod keep_boxes_tests {
         }
     }
 
+    #[test]
+    fn queued_android_drops_keep_landing_and_picture_order_without_moving_the_caret() {
+        for html in [false, true] {
+            for caret in [false, true] {
+                let (t, page, mut h) = two_boxes(html, "android-drop-order");
+                if !caret {
+                    h.state_mut().editor.as_mut().expect("editor").caret = None;
+                }
+                let ed = h.state().editor.as_ref().expect("editor");
+                let caret_at = ed.caret.as_ref().map(|c| c.block);
+                let at = caret_at.map_or(ed.blocks.len(), |c| c + 1);
+                let right = right_box(&h);
+                let mut after_caret = 0;
+
+                let first = dropped(&t, &["first.png"]);
+                h.state_mut().insert_dropped_pictures(Some(&page), first, 0, None, &mut after_caret);
+                let mut second = dropped(&t, &["second.png", "third.png"]);
+                second.insert(1, t.path().join("missing.png"));
+                h.state_mut().insert_dropped_pictures(Some(&page), second, 0, None, &mut after_caret);
+                assert!(h.state().status_is_error);
+                assert!(h.state().status.contains("missing.png"));
+                assert_kept(&mut h, "queued Android drops", right, 3);
+                let ed = h.state().editor.as_ref().expect("editor");
+                assert_eq!(ed.caret.as_ref().map(|c| c.block), caret_at);
+                for (block, name) in ed.blocks[at..at + 3].iter().zip(["first.png", "second.png", "third.png"]) {
+                    let notecraft_formats::Block::Image { src, .. } = block else { panic!("expected picture: {block:?}") };
+                    assert_eq!(src, &format!("assets/{name}"));
+                    assert!(page.join(src).is_file());
+                }
+            }
+        }
+    }
+
     /// Android: a drop that cannot go in says why, and leaves the page as it was.
     #[test]
     fn a_drop_that_cannot_go_in_says_why() {
         let (t, page, mut h) = two_boxes(false, "android-drop-refused");
         let blocks = h.state().editor.as_ref().map(|e| e.blocks.clone()).expect("editor");
         // Only text or another kind of file was dragged in.
-        h.state_mut().insert_dropped_pictures(Some(&page), Vec::new(), 1, None);
+        h.state_mut().insert_dropped_pictures(Some(&page), Vec::new(), 1, None, &mut 0);
         assert_eq!(h.state().editor.as_ref().map(|e| &e.blocks), Some(&blocks), "nothing was added");
         assert!(h.state().status_is_error);
         assert_eq!(h.state().status, crate::tl_id!("ui.only_pictures_can_be_dropped_here_from_other_apps_for_now"));
@@ -24051,7 +24091,7 @@ mod keep_boxes_tests {
         let files = dropped(&t, &["shot.png"]);
         h.state_mut().editor = None;
         assert_eq!(h.state().android_drop_target(), None);
-        h.state_mut().insert_dropped_pictures(None, files, 0, None);
+        h.state_mut().insert_dropped_pictures(None, files, 0, None, &mut 0);
         assert!(h.state().status_is_error);
         assert_eq!(h.state().status, crate::tl_id!("ui.open_a_page_first_then_drop_files_onto_it"));
     }
@@ -24059,7 +24099,7 @@ mod keep_boxes_tests {
     #[test]
     fn a_drop_with_a_provider_failure_preserves_the_success_and_reports_the_failure() {
         let (t, page, mut h) = two_boxes(true, "android-drop-partial");
-        h.state_mut().insert_dropped_pictures(Some(&page), dropped(&t, &["good.png"]), 1, Some("unreadable.png"));
+        h.state_mut().insert_dropped_pictures(Some(&page), dropped(&t, &["good.png"]), 1, Some("unreadable.png"), &mut 0);
         assert!(h.state().status_is_error);
         assert!(h.state().status.contains("unreadable.png"));
         assert!(page.join("assets/good.png").is_file());
@@ -24113,7 +24153,7 @@ mod keep_boxes_tests {
             }
             let (blocks, body) = h.state().editor.as_ref().map(|e| (e.blocks.clone(), e.body.clone())).expect("editor");
             let folder = notecraft_store::assets::list(&page);
-            h.state_mut().insert_dropped_pictures(target.as_deref(), dropped(&t, &["shot.png"]), 0, None);
+            h.state_mut().insert_dropped_pictures(target.as_deref(), dropped(&t, &["shot.png"]), 0, None, &mut 0);
             let ed = h.state().editor.as_ref().expect("editor");
             assert_eq!((&ed.blocks, &ed.body), (&blocks, &body), "{case}: the page's words stay");
             assert!(ed.dirty_since.is_none(), "{case}: nothing to save");
