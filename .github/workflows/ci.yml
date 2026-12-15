@@ -352,11 +352,11 @@ jobs:
           fetch-depth: 0
       - name: Install Rust
         run: rustup install
-      # The Linux build/test job already compiles xtask with the same dev profile.
+      # Linux build/test now restores only the instrumented cache. Keep the plain
+      # xtask and demo dependencies here, populated by trusted main runs.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          shared-key: platform-build-test
-          save-if: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Branch check
         run: cargo xtask check-branch
       - name: PII scanner
@@ -445,6 +445,9 @@ jobs:
         run: |
           status=0
           mkdir -p target
+          # The floor runs after the slowest platform. This fresh runner builds only
+          # a JSON reader, so skip optimizing xtask and its dependencies.
+          floor=(cargo --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.opt-level=0' xtask coverage --check-floor)
           for platform in linux windows macos; do
             echo "== $platform"
             if ! cp "coverage/coverage-$platform/coverage-summary.json" target/coverage-summary.json; then
@@ -452,7 +455,7 @@ jobs:
               status=1
               continue
             fi
-            cargo xtask coverage --check-floor || status=1
+            "${floor[@]}" || status=1
           done
           exit "$status"
 
