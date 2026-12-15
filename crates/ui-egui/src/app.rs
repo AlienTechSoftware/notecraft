@@ -8139,7 +8139,7 @@ impl NoteCraftApp {
             ui.painter().rect_filled(rect, 4.0, on.row_hover);
         }
         let icon = egui::Rect::from_center_size(egui::pos2(rect.min.x + 14.0, rect.center().y), vec2(16.0, 16.0));
-        icons::coloured_svg("chat-multiple", include_bytes!("../assets/fluent/chat-multiple.svg"), on.text)
+        icons::coloured_svg("chat-multiple", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/chat-multiple.svg")), on.text)
             .fit_to_exact_size(vec2(16.0, 16.0))
             .paint_at(ui, icon);
         ui.painter().text(
@@ -14261,7 +14261,7 @@ impl NoteCraftApp {
         // A monochrome Fluent globe in the title bar's text colour, then the language's two-letter
         // code (the part before any dash, so "en-XA" shows "EN").
         let globe = egui::Rect::from_min_size(rect.left_top() + vec2(6.0, 4.0), vec2(16.0, 16.0));
-        crate::icons::coloured_svg("globe", include_bytes!("../assets/fluent/globe.svg"), tokens.band_text)
+        crate::icons::coloured_svg("globe", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/globe.svg")), tokens.band_text)
             .fit_to_exact_size(globe.size())
             .paint_at(ui, globe);
         let short = active_code.split('-').next().unwrap_or(&active_code).to_uppercase();

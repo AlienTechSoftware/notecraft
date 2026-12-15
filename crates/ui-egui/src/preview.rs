@@ -2397,7 +2397,7 @@ mod tests {
         let t = notecraft_store::testing::TempDir::new("preview-owned-image-names");
         let assets = t.path().join("assets");
         std::fs::create_dir(&assets).expect("assets directory");
-        let png = include_bytes!("../../import/tests/fixtures/synthetic-pixel.png");
+        let png = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic-pixel.png"));
         for (file, reference) in [("Sketch-café.png", "Sketch-caf%C3%A9.png"), ("Daily-plan..png", "Daily-plan..png")] {
             std::fs::write(assets.join(file), png).expect("picture");
             let ctx = egui::Context::default();

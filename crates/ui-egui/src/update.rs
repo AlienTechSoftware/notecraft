@@ -645,7 +645,7 @@ mod tests {
     use super::*;
 
     /// GitHub's answer for v0.0.8, cut down to the fields used. Real data, not made up.
-    const RELEASE: &str = include_str!("../tests/fixtures/release-latest.json");
+    const RELEASE: &str = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/ui-egui/release-latest.json"));
     const SUMS: &str = "3db9d6248d84d08a57e76052944215c1c01c66a1bc47f4b5ec327ddbb8c6b825  notecraft-0.0.8-windows-x64.msi\n\
                         a2c7d71e9b452c172ca6db899368118619bfead70f95b502dccc7785272f9a2c  notecraft-0.0.8-windows-x64-portable.zip\n";
 

@@ -16,7 +16,7 @@ pub static NOTECRAFT: App = App {
     repo: "AlienTechSoftware/notecraft",
     former_ids: &[],
     former_names: &[],
-    icon_png: Some(include_bytes!("../../../assets/brand/notecraft-128.png")),
+    icon_png: Some(include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/brand/notecraft-128.png"))),
     accent: Some([0x7a, 0x45, 0xb8]),
     developer: "NoteCraft",
 };

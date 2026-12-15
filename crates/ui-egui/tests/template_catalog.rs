@@ -21,7 +21,7 @@ fn required_keys() -> Vec<String> {
 
 /// The keys a language file defines, read from its `@id<TAB>key<TAB>text` rows.
 fn keys_in(language: &str) -> BTreeSet<String> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("i18n").join(format!("{language}.tsv"));
+    let path = Path::new(env!("NOTECRAFT_ASSETS")).join("shared").join("i18n").join(format!("{language}.tsv"));
     let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
     text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
 }

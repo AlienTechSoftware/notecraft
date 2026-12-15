@@ -32,39 +32,39 @@ pub mod fonts {
     /// the interface's Latin, Greek and Cyrillic. egui bundles only the Light weight, which looks
     /// faint at interface sizes (issue #841); this is the same family one weight up, with the same
     /// line heights. The window registers it apart from [`ALL`], ahead of egui's own faces.
-    pub const INTERFACE: &[u8] = include_bytes!("../../../assets/fonts/Ubuntu-Regular.ttf");
+    pub const INTERFACE: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/Ubuntu-Regular.ttf"));
     /// Noto Naskh Arabic, variable weight, 300 KB: Arabic, Persian and Urdu letters, and Latin.
-    pub const ARABIC: &[u8] = include_bytes!("../../../assets/fonts/NotoNaskhArabic.ttf");
+    pub const ARABIC: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoNaskhArabic.ttf"));
     /// Noto Sans Hebrew, variable width and weight, 110 KB.
-    pub const HEBREW: &[u8] = include_bytes!("../../../assets/fonts/NotoSansHebrew.ttf");
+    pub const HEBREW: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansHebrew.ttf"));
     /// Noto Sans Devanagari, variable width and weight, 630 KB: Hindi, Marathi, Nepali, Sanskrit.
-    pub const DEVANAGARI: &[u8] = include_bytes!("../../../assets/fonts/NotoSansDevanagari.ttf");
+    pub const DEVANAGARI: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansDevanagari.ttf"));
     /// Noto Sans Georgian, variable width and weight, 230 KB: Georgian (Mkhedruli and Mtavruli).
-    pub const GEORGIAN: &[u8] = include_bytes!("../../../assets/fonts/NotoSansGeorgian.ttf");
+    pub const GEORGIAN: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansGeorgian.ttf"));
     /// Noto Sans CJK SC, Regular, 16 MB: Chinese, Japanese and Korean, with Simplified Chinese
     /// forms where the scripts share a character.
-    pub const CJK: &[u8] = include_bytes!("../../../assets/fonts/NotoSansCJKsc-Regular.otf");
+    pub const CJK: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansCJKsc-Regular.otf"));
 
     /// Twemoji Mozilla, 1.4 MB: the emoji in colour. It is the last resort for a machine with no emoji
     /// font of its own; it is registered apart from [`ALL`], ahead of those faces.
-    pub const EMOJI: &[u8] = include_bytes!("../../../assets/fonts/TwemojiMozilla.ttf");
+    pub const EMOJI: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/TwemojiMozilla.ttf"));
     /// Noto Emoji, the monochrome emoji face (SIL Open Font License 1.1), 1.9 MB. It draws the symbols the
     /// colour face does not give in one ink, such as the library's monochrome marks.
-    pub const EMOJI_MONO: &[u8] = include_bytes!("../../../assets/fonts/NotoEmoji.ttf");
+    pub const EMOJI_MONO: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoEmoji.ttf"));
 
     /// All of them, in fallback order, each with the name the window registers it under.
     pub const ALL: [(&str, &[u8]); 13] = [
         ("noto-naskh-arabic", ARABIC),
         ("noto-sans-hebrew", HEBREW),
         ("noto-sans-devanagari", DEVANAGARI),
-        ("noto-sans-bengali", include_bytes!("../../../assets/fonts/NotoSansBengali.ttf")),
-        ("noto-sans-gujarati", include_bytes!("../../../assets/fonts/NotoSansGujarati.ttf")),
-        ("noto-sans-gurmukhi", include_bytes!("../../../assets/fonts/NotoSansGurmukhi.ttf")),
-        ("noto-sans-kannada", include_bytes!("../../../assets/fonts/NotoSansKannada.ttf")),
-        ("noto-sans-malayalam", include_bytes!("../../../assets/fonts/NotoSansMalayalam.ttf")),
-        ("noto-sans-oriya", include_bytes!("../../../assets/fonts/NotoSansOriya.ttf")),
-        ("noto-sans-tamil", include_bytes!("../../../assets/fonts/NotoSansTamil.ttf")),
-        ("noto-sans-telugu", include_bytes!("../../../assets/fonts/NotoSansTelugu.ttf")),
+        ("noto-sans-bengali", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansBengali.ttf"))),
+        ("noto-sans-gujarati", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansGujarati.ttf"))),
+        ("noto-sans-gurmukhi", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansGurmukhi.ttf"))),
+        ("noto-sans-kannada", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansKannada.ttf"))),
+        ("noto-sans-malayalam", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansMalayalam.ttf"))),
+        ("noto-sans-oriya", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansOriya.ttf"))),
+        ("noto-sans-tamil", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansTamil.ttf"))),
+        ("noto-sans-telugu", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSansTelugu.ttf"))),
         ("noto-sans-georgian", GEORGIAN),
         ("noto-sans-cjk-sc", CJK),
     ];
@@ -76,26 +76,26 @@ pub mod fonts {
 /// `Size3-Regular`, so the window can register them under that name and draw a glyph by it.
 pub mod katex {
     pub const FACES: [(&str, &[u8]); 20] = [
-        ("AMS-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_AMS-Regular.ttf")),
-        ("Caligraphic-Bold", include_bytes!("../../../assets/fonts/katex/KaTeX_Caligraphic-Bold.ttf")),
-        ("Caligraphic-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_Caligraphic-Regular.ttf")),
-        ("Fraktur-Bold", include_bytes!("../../../assets/fonts/katex/KaTeX_Fraktur-Bold.ttf")),
-        ("Fraktur-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_Fraktur-Regular.ttf")),
-        ("Main-Bold", include_bytes!("../../../assets/fonts/katex/KaTeX_Main-Bold.ttf")),
-        ("Main-BoldItalic", include_bytes!("../../../assets/fonts/katex/KaTeX_Main-BoldItalic.ttf")),
-        ("Main-Italic", include_bytes!("../../../assets/fonts/katex/KaTeX_Main-Italic.ttf")),
-        ("Main-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_Main-Regular.ttf")),
-        ("Math-BoldItalic", include_bytes!("../../../assets/fonts/katex/KaTeX_Math-BoldItalic.ttf")),
-        ("Math-Italic", include_bytes!("../../../assets/fonts/katex/KaTeX_Math-Italic.ttf")),
-        ("SansSerif-Bold", include_bytes!("../../../assets/fonts/katex/KaTeX_SansSerif-Bold.ttf")),
-        ("SansSerif-Italic", include_bytes!("../../../assets/fonts/katex/KaTeX_SansSerif-Italic.ttf")),
-        ("SansSerif-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_SansSerif-Regular.ttf")),
-        ("Script-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_Script-Regular.ttf")),
-        ("Size1-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_Size1-Regular.ttf")),
-        ("Size2-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_Size2-Regular.ttf")),
-        ("Size3-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_Size3-Regular.ttf")),
-        ("Size4-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_Size4-Regular.ttf")),
-        ("Typewriter-Regular", include_bytes!("../../../assets/fonts/katex/KaTeX_Typewriter-Regular.ttf")),
+        ("AMS-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_AMS-Regular.ttf"))),
+        ("Caligraphic-Bold", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Caligraphic-Bold.ttf"))),
+        ("Caligraphic-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Caligraphic-Regular.ttf"))),
+        ("Fraktur-Bold", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Fraktur-Bold.ttf"))),
+        ("Fraktur-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Fraktur-Regular.ttf"))),
+        ("Main-Bold", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Main-Bold.ttf"))),
+        ("Main-BoldItalic", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Main-BoldItalic.ttf"))),
+        ("Main-Italic", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Main-Italic.ttf"))),
+        ("Main-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Main-Regular.ttf"))),
+        ("Math-BoldItalic", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Math-BoldItalic.ttf"))),
+        ("Math-Italic", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Math-Italic.ttf"))),
+        ("SansSerif-Bold", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_SansSerif-Bold.ttf"))),
+        ("SansSerif-Italic", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_SansSerif-Italic.ttf"))),
+        ("SansSerif-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_SansSerif-Regular.ttf"))),
+        ("Script-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Script-Regular.ttf"))),
+        ("Size1-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Size1-Regular.ttf"))),
+        ("Size2-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Size2-Regular.ttf"))),
+        ("Size3-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Size3-Regular.ttf"))),
+        ("Size4-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Size4-Regular.ttf"))),
+        ("Typewriter-Regular", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/katex/KaTeX_Typewriter-Regular.ttf"))),
     ];
 }
 

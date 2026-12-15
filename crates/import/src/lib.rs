@@ -856,7 +856,7 @@ mod tests {
     // Build real .one section bytes from synthetic payloads in an isolated temporary folder.
     #[test]
     fn synthetic_images_and_attachments_survive_import_in_both_page_formats() {
-        let png = include_bytes!("../tests/fixtures/synthetic-pixel.png");
+        let png = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic-pixel.png"));
         let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><path d="M0 0L2 2" stroke="#000"/></svg>"##;
         let document = b"synthetic attachment bytes";
 

@@ -68,7 +68,7 @@ fn generator_reproduces_every_checked_in_section_byte_for_byte() {
 fn package_import_keeps_current_text_links_and_images_in_both_formats() {
     let temp = TempDir::new("onepkg-current-revision");
     let package = temp.path().join("revision-history.onepkg");
-    let pixel = include_bytes!("fixtures/synthetic-pixel.png");
+    let pixel = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic-pixel.png"));
     let mut source = OneNote::new().with_page_history();
     source.page_with_attachments(
         "Current page",
@@ -118,7 +118,7 @@ fn revision_history_section_has_the_metadata_root_required_by_onenote_parser() {
 }
 
 const SIDECAR_NAME: &str = "9f6cfb04-7ceb-4995-872d-6b7585b4bd3e.onebin";
-const PIXEL: &[u8] = include_bytes!("fixtures/synthetic-pixel.png");
+const PIXEL: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic-pixel.png"));
 
 fn export_section(dir: &Path, section: &[u8], sidecar: bool) -> [PathBuf; 2] {
     let loose = dir.join("Energy.one");

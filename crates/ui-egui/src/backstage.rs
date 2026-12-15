@@ -955,7 +955,7 @@ fn about_page(
             egui::CollapsingHeader::new(ubuntu_licence).id_salt("ubuntu-font-licence").show(ui, |ui| {
                 // i18n-exempt: the font's copyright notice, quoted as its licence gives it.
                 ui.label("Copyright © 2010, 2011 Canonical Ltd.");
-                let licence = include_str!("../../../assets/fonts/UFL-Ubuntu.txt");
+                let licence = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/UFL-Ubuntu.txt"));
                 ui.add(egui::Label::new(egui::RichText::new(licence).size(11.5).color(t.text)).wrap());
             });
         });
