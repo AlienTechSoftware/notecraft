@@ -18319,6 +18319,7 @@ impl NoteCraftApp {
                 if reset && !cancel {
                     match self.session.settings.reset() {
                         Ok(()) => {
+                            backstage::set_low_latency_save_error(ctx, None);
                             crate::ribbon::clear_recent_fonts(ctx);
                             self.ui_scale = 100;
                             self.ui_scale_pending = true;
@@ -24611,6 +24612,47 @@ mod structural_undo_tests {
         settle(&mut h);
         assert_eq!(h.state().session.settings.get(LOW_LATENCY_KEY).as_deref(), Some("true"));
         assert_eq!(h.query_all_by_label_contains(&error).count(), 0);
+    }
+
+    #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
+    #[test]
+    fn only_successful_reset_clears_the_low_latency_save_warning() {
+        use egui_kittest::kittest::Queryable as _;
+        let (t, mut h) = page_with_table(false, "reset-low-latency-save-warning");
+        let path = t.path().join("settings.toml");
+        h.state().session.settings.set(LOW_LATENCY_KEY, "true").expect("initial setting");
+        let settings = std::fs::read(&path).expect("original settings");
+        std::fs::remove_file(&path).expect("remove settings");
+        std::fs::create_dir(&path).expect("force a write failure");
+        h.state_mut().backstage = Some("Options");
+        backstage::set_options_category(&h.ctx, backstage::OptionsCategory::PenAndInput);
+        settle(&mut h);
+        h.get_by_label("Low-latency drawing").click();
+        settle(&mut h);
+        let error = h.state().status.clone();
+        assert!(h.state().status_is_error && !error.is_empty());
+        assert!(h.query_all_by_label_contains(&error).count() > 0);
+
+        h.state_mut().dialog = Some(Dialog::ResetPreferences);
+        settle(&mut h);
+        h.get_by_label("Reset preferences").click();
+        settle(&mut h);
+        assert!(h.state().status.contains("Could not reset app preferences"));
+        assert!(h.query_all_by_label_contains(&error).count() > 0, "failed reset must retain the inline save warning");
+
+        std::fs::remove_dir(&path).expect("unblock settings");
+        std::fs::write(&path, settings).expect("restore settings");
+        h.state_mut().dialog = Some(Dialog::ResetPreferences);
+        settle(&mut h);
+        h.get_by_label("Reset preferences").click();
+        settle(&mut h);
+        assert_eq!(h.state().session.settings.get(LOW_LATENCY_KEY), None);
+        // Reopen Pen and input after the first-use wizard is dismissed.
+        h.state_mut().dialog = None;
+        h.state_mut().backstage = Some("Options");
+        backstage::set_options_category(&h.ctx, backstage::OptionsCategory::PenAndInput);
+        settle(&mut h);
+        assert_eq!(h.query_all_by_label_contains(&error).count(), 0, "successful reset must clear the inline save warning");
     }
 
     #[test]
