@@ -917,9 +917,8 @@ fn held_bar(ui: &Ui, held_box: egui::Rect, body: egui::Rect, held: (Rgb, f32), t
                         {
                             act = Some(HeldAct::Delete);
                         }
-                        let label = format!("{} ▾", crate::tl_id!("ui.pen_properties"));
                         let resp = ui
-                            .add(egui::Button::new(label).selected(open).min_size(vec2(0.0, HEIGHT - 4.0)))
+                            .add(egui::Button::new(crate::tl_id!("ui.pen_properties")).selected(open).min_size(vec2(0.0, HEIGHT - 4.0)))
                             .on_hover_text(crate::tl_id!("ui.pen_properties_tip"));
                         if resp.clicked() {
                             open = !open;
