@@ -6,6 +6,7 @@ use crate::tree::page_file;
 use notecraft_model::names;
 use std::collections::HashSet;
 use std::fs;
+use std::io::{self, Write};
 use std::path::Path;
 
 #[cfg(target_os = "windows")]
@@ -128,11 +129,12 @@ pub fn ensure_icon(page_dir: &Path, file_name: &str) -> Result<()> {
     Ok(())
 }
 
-fn unique_name(dir: &Path, name: &str) -> String {
-    let taken: HashSet<String> = match fs::read_dir(dir) {
-        Ok(rd) => rd.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_lowercase()).collect(),
-        Err(_) => HashSet::new(),
-    };
+fn unique_name(dir: &Path, name: &str) -> Result<String> {
+    let mut taken = HashSet::new();
+    for entry in fs::read_dir(dir).map_err(|e| StoreError::io("list", dir, e))? {
+        let entry = entry.map_err(|e| StoreError::io("list", dir, e))?;
+        taken.insert(entry.file_name().to_string_lossy().to_lowercase());
+    }
     // The suffix goes in before the extension and within the name's length limit, so the name
     // made is one `remove` accepts as a safe name (issue #131).
     let (stem, ext) = names::split_extension(name);
@@ -142,7 +144,26 @@ fn unique_name(dir: &Path, name: &str) -> String {
         candidate = names::fit_file_name(stem, ext, &format!("-{n}"));
         n += 1;
     }
-    candidate
+    Ok(candidate)
+}
+
+/// Claim the destination before writing, so concurrent attaches cannot replace it.
+fn create_attachment(dir: &Path, name: &str, mut write: impl FnMut(&mut fs::File) -> io::Result<()>) -> Result<String> {
+    loop {
+        let candidate = unique_name(dir, name)?;
+        let target = dir.join(&candidate);
+        let mut file = match fs::OpenOptions::new().write(true).create_new(true).open(&target) {
+            Ok(file) => file,
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(StoreError::io("create", &target, e)),
+        };
+        if let Err(e) = write(&mut file) {
+            drop(file);
+            let _ = fs::remove_file(&target);
+            return Err(StoreError::io("write", &target, e));
+        }
+        return Ok(candidate);
+    }
 }
 
 /// A free name beside a page for a file about to be written there, such as a recording made as
@@ -150,7 +171,7 @@ fn unique_name(dir: &Path, name: &str) -> String {
 /// if it is missing; the file is not.
 pub fn reserve(page_dir: &Path, name: &str) -> Result<(String, std::path::PathBuf)> {
     let dir = assets_dir(page_dir)?;
-    let name = unique_name(&dir, &names::safe_file_name(name));
+    let name = unique_name(&dir, &names::safe_file_name(name))?;
     Ok((format!("assets/{name}"), dir.join(name)))
 }
 
@@ -160,9 +181,7 @@ pub fn attach_bytes(page_dir: &Path, name: &str, bytes: &[u8]) -> Result<String>
         return Err(StoreError::invalid("this file is too large to attach"));
     }
     let dir = assets_dir(page_dir)?;
-    let name = unique_name(&dir, &names::safe_file_name(name));
-    let target = dir.join(&name);
-    fs::write(&target, bytes).map_err(|e| StoreError::io("write", &target, e))?;
+    let name = create_attachment(&dir, &names::safe_file_name(name), |file| file.write_all(bytes))?;
     Ok(format!("assets/{name}"))
 }
 
@@ -500,9 +519,11 @@ pub fn attach_file(page_dir: &Path, source: &Path) -> Result<String> {
         return Err(StoreError::invalid("this file is too large to attach"));
     }
     let dir = assets_dir(page_dir)?;
-    let name = unique_name(&dir, &names::safe_file_name(&source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
-    let target = dir.join(&name);
-    fs::copy(source, &target).map_err(|e| StoreError::io("copy", &target, e))?;
+    let mut input = fs::File::open(source).map_err(|e| StoreError::io("read", source, e))?;
+    let name =
+        create_attachment(&dir, &names::safe_file_name(&source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()), |file| {
+            io::copy(&mut input, file).map(|_| ())
+        })?;
     ensure_icon(page_dir, &name)?;
     Ok(format!("assets/{name}"))
 }
@@ -837,6 +858,35 @@ mod tests {
         assert_eq!(attach_bytes(&p, "pic.png", b"2").expect("b"), "assets/pic-2.png");
         assert_eq!(attach_bytes(&p, "PIC.png", b"3").expect("c"), "assets/PIC-3.png", "case-insensitive");
         assert_eq!(list(&p).len(), 3);
+    }
+
+    #[test]
+    fn concurrent_attaches_preserve_both_files() {
+        let t = TempDir::new("assets-concurrent");
+        let p = page(&t);
+        let ready = std::sync::Barrier::new(2);
+        let first = std::thread::scope(|scope| {
+            let worker = scope.spawn(|| {
+                ready.wait();
+                attach_bytes(&p, "crop.png", b"first").expect("first")
+            });
+            ready.wait();
+            let second = attach_bytes(&p, "crop.png", b"second").expect("second");
+            let first = worker.join().expect("worker");
+            assert_ne!(first, second);
+            assert_eq!(fs::read(p.join(second)).expect("second bytes"), b"second");
+            first
+        });
+        assert_eq!(fs::read(p.join(first)).expect("first bytes"), b"first");
+    }
+
+    #[test]
+    fn attachment_name_lookup_reports_listing_errors() {
+        let t = TempDir::new("assets-list-error");
+        let not_dir = t.path().join("not-a-folder");
+        fs::write(&not_dir, b"original").expect("file");
+        assert!(create_attachment(&not_dir, "crop.png", |_| panic!("must not write")).is_err());
+        assert_eq!(fs::read(not_dir).expect("original"), b"original");
     }
 
     #[test]
