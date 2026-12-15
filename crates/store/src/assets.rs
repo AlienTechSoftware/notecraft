@@ -131,11 +131,19 @@ pub fn ensure_icon(page_dir: &Path, file_name: &str) -> Result<()> {
 }
 
 fn unique_name(dir: &Path, name: &str) -> Result<String> {
+    Ok(next_attachment_name(name, &attachment_names(dir)?))
+}
+
+fn attachment_names(dir: &Path) -> Result<HashSet<String>> {
     let mut taken = HashSet::new();
     for entry in fs::read_dir(dir).map_err(|e| StoreError::io("list", dir, e))? {
         let entry = entry.map_err(|e| StoreError::io("list", dir, e))?;
         taken.insert(entry.file_name().to_string_lossy().to_lowercase());
     }
+    Ok(taken)
+}
+
+fn next_attachment_name(name: &str, taken: &HashSet<String>) -> String {
     // The suffix goes in before the extension and within the name's length limit, so the name
     // made is one `remove` accepts as a safe name (issue #131).
     let (stem, ext) = names::split_extension(name);
@@ -145,21 +153,46 @@ fn unique_name(dir: &Path, name: &str) -> Result<String> {
         candidate = names::fit_file_name(stem, ext, &format!("-{n}"));
         n += 1;
     }
-    Ok(candidate)
+    candidate
 }
 
 /// Claim the destination before writing, so concurrent attaches cannot replace it.
 #[cfg(not(target_arch = "wasm32"))]
-fn create_attachment(dir: &Path, name: &str, mut write: impl FnMut(&mut fs::File) -> io::Result<()>) -> Result<String> {
+fn create_attachment(
+    dir: &Path,
+    name: &str,
+    _permissions: Option<fs::Permissions>,
+    mut write: impl FnMut(&mut fs::File, &Path) -> io::Result<()>,
+) -> Result<String> {
+    let mut taken = attachment_names(dir)?;
     loop {
-        let candidate = unique_name(dir, name)?;
+        let candidate = next_attachment_name(name, &taken);
         let target = dir.join(&candidate);
-        let mut file = match fs::OpenOptions::new().write(true).create_new(true).open(&target) {
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        if let Some(permissions) = &_permissions {
+            use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+            options.mode(permissions.mode() & 0o777);
+        }
+        let mut file = match options.open(&target) {
             Ok(file) => file,
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                taken.insert(candidate.to_lowercase());
+                continue;
+            }
             Err(e) => return Err(StoreError::io("create", &target, e)),
         };
-        if let Err(e) = write(&mut file) {
+        let result = write(&mut file, &target);
+        #[cfg(unix)]
+        let result = result.and_then(|()| {
+            use std::os::unix::fs::PermissionsExt;
+            if let Some(permissions) = &_permissions {
+                file.set_permissions(fs::Permissions::from_mode(permissions.mode() & 0o777))?;
+            }
+            Ok(())
+        });
+        if let Err(e) = result {
             drop(file);
             let _ = fs::remove_file(&target);
             return Err(StoreError::io("write", &target, e));
@@ -185,7 +218,7 @@ pub fn attach_bytes(page_dir: &Path, name: &str, bytes: &[u8]) -> Result<String>
     let dir = assets_dir(page_dir)?;
     let safe = names::safe_file_name(name);
     #[cfg(not(target_arch = "wasm32"))]
-    let name = create_attachment(&dir, &safe, |file| file.write_all(bytes))?;
+    let name = create_attachment(&dir, &safe, None, |file, _| file.write_all(bytes))?;
     #[cfg(target_arch = "wasm32")]
     let name = {
         // The browser tree is thread-local and these operations run synchronously.
@@ -535,11 +568,18 @@ pub fn attach_file(page_dir: &Path, source: &Path) -> Result<String> {
     #[cfg(not(target_arch = "wasm32"))]
     let name = {
         let input = fs::File::open(source).map_err(|e| StoreError::io("read", source, e))?;
+        let opened = input.metadata().map_err(|e| StoreError::io("read", source, e))?;
+        if !opened.is_file() || opened.len() > MAX_ASSET_BYTES {
+            return Err(StoreError::invalid("only files within the attachment size limit can be attached"));
+        }
+        let permissions = opened.permissions();
         let mut input = input.take(MAX_ASSET_BYTES + 1);
-        create_attachment(&dir, &safe, |file| {
+        create_attachment(&dir, &safe, Some(permissions), |file, _target| {
             if io::copy(&mut input, file)? > MAX_ASSET_BYTES {
                 return Err(io::Error::new(io::ErrorKind::InvalidData, "this file is too large to attach"));
             }
+            #[cfg(windows)]
+            copy_download_mark(source, _target)?;
             Ok(())
         })?
     };
@@ -552,6 +592,28 @@ pub fn attach_file(page_dir: &Path, source: &Path) -> Result<String> {
     };
     ensure_icon(page_dir, &name)?;
     Ok(format!("assets/{name}"))
+}
+
+/// Preserve the system's downloaded-file warning on copies made on Windows.
+#[cfg(windows)]
+fn copy_download_mark(source: &Path, target: &Path) -> io::Result<()> {
+    fn stream(path: &Path) -> std::path::PathBuf {
+        let mut name = path.as_os_str().to_os_string();
+        name.push(":Zone.Identifier");
+        name.into()
+    }
+    let mark = match fs::File::open(stream(source)) {
+        Ok(mark) => mark,
+        // A source volume without named streams cannot carry a download mark.
+        Err(e) if e.kind() == io::ErrorKind::NotFound || matches!(e.raw_os_error(), Some(1 | 50 | 123)) => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    let mut target = fs::OpenOptions::new().create_new(true).write(true).open(stream(target))?;
+    const MARK_LIMIT: u64 = 64 * 1024;
+    if io::copy(&mut mark.take(MARK_LIMIT + 1), &mut target)? > MARK_LIMIT {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "the download mark is too large to copy"));
+    }
+    Ok(())
 }
 
 /// The attachments of a page: file name and size, sorted by name.
@@ -914,6 +976,51 @@ mod tests {
         fs::write(&not_dir, b"original").expect("file");
         assert!(unique_name(&not_dir, "crop.png").is_err());
         assert_eq!(fs::read(not_dir).expect("original"), b"original");
+    }
+
+    #[test]
+    fn candidate_advances_past_collisions_reported_by_the_filesystem() {
+        let mut taken = HashSet::from(["picture-2.png".to_string()]);
+        assert_eq!(next_attachment_name("picture.png", &taken), "picture.png");
+        taken.insert("picture.png".into());
+        assert_eq!(next_attachment_name("picture.png", &taken), "picture-3.png");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn copied_private_attachment_keeps_private_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = TempDir::new("assets-private-source");
+        let p = page(&t);
+        let source = t.path().join("private.png");
+        fs::write(&source, b"private").expect("source");
+        fs::set_permissions(&source, fs::Permissions::from_mode(0o600)).expect("permissions");
+        let attached = p.join(attach_file(&p, &source).expect("attach"));
+        assert_eq!(fs::metadata(attached).expect("metadata").permissions().mode() & 0o077, 0);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn copied_attachment_keeps_windows_download_mark() {
+        let t = TempDir::new("assets-download-mark");
+        let p = page(&t);
+        let source = t.path().join("download.png");
+        fs::write(&source, b"download").expect("source");
+        let mark = "[ZoneTransfer]\r\nZoneId=3\r\n";
+        fs::write(source.with_file_name("download.png:Zone.Identifier"), mark).expect("mark");
+        let mut readonly = fs::metadata(&source).expect("source metadata").permissions();
+        readonly.set_readonly(true);
+        fs::set_permissions(&source, readonly).expect("readonly source");
+        let result = attach_file(&p, &source);
+        let mut writable = fs::metadata(&source).expect("source metadata").permissions();
+        writable.set_readonly(false);
+        fs::set_permissions(&source, writable).expect("restore source for cleanup");
+        let link = result.expect("attach");
+        let attached = p.join(&link);
+        assert_eq!(fs::read_to_string(attached.with_file_name("download.png:Zone.Identifier")).expect("attachment mark"), mark);
+        assert!(!fs::metadata(&attached).expect("attachment metadata").permissions().readonly());
+        remove(&p, link.strip_prefix("assets/").expect("asset link")).expect("remove attachment");
+        assert!(!attached.exists());
     }
 
     #[test]
