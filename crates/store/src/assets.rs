@@ -6,7 +6,8 @@ use crate::tree::page_file;
 use notecraft_model::names;
 use std::collections::HashSet;
 use std::fs;
-use std::io::{self, Write};
+#[cfg(not(target_arch = "wasm32"))]
+use std::io::{self, Read, Write};
 use std::path::Path;
 
 #[cfg(target_os = "windows")]
@@ -148,6 +149,7 @@ fn unique_name(dir: &Path, name: &str) -> Result<String> {
 }
 
 /// Claim the destination before writing, so concurrent attaches cannot replace it.
+#[cfg(not(target_arch = "wasm32"))]
 fn create_attachment(dir: &Path, name: &str, mut write: impl FnMut(&mut fs::File) -> io::Result<()>) -> Result<String> {
     loop {
         let candidate = unique_name(dir, name)?;
@@ -181,7 +183,17 @@ pub fn attach_bytes(page_dir: &Path, name: &str, bytes: &[u8]) -> Result<String>
         return Err(StoreError::invalid("this file is too large to attach"));
     }
     let dir = assets_dir(page_dir)?;
-    let name = create_attachment(&dir, &names::safe_file_name(name), |file| file.write_all(bytes))?;
+    let safe = names::safe_file_name(name);
+    #[cfg(not(target_arch = "wasm32"))]
+    let name = create_attachment(&dir, &safe, |file| file.write_all(bytes))?;
+    #[cfg(target_arch = "wasm32")]
+    let name = {
+        // The browser tree is thread-local and these operations run synchronously.
+        let name = unique_name(&dir, &safe)?;
+        let target = dir.join(&name);
+        fs::write(&target, bytes).map_err(|e| StoreError::io("write", &target, e))?;
+        name
+    };
     Ok(format!("assets/{name}"))
 }
 
@@ -519,11 +531,25 @@ pub fn attach_file(page_dir: &Path, source: &Path) -> Result<String> {
         return Err(StoreError::invalid("this file is too large to attach"));
     }
     let dir = assets_dir(page_dir)?;
-    let mut input = fs::File::open(source).map_err(|e| StoreError::io("read", source, e))?;
-    let name =
-        create_attachment(&dir, &names::safe_file_name(&source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()), |file| {
-            io::copy(&mut input, file).map(|_| ())
-        })?;
+    let safe = names::safe_file_name(&source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
+    #[cfg(not(target_arch = "wasm32"))]
+    let name = {
+        let input = fs::File::open(source).map_err(|e| StoreError::io("read", source, e))?;
+        let mut input = input.take(MAX_ASSET_BYTES + 1);
+        create_attachment(&dir, &safe, |file| {
+            if io::copy(&mut input, file)? > MAX_ASSET_BYTES {
+                return Err(io::Error::new(io::ErrorKind::InvalidData, "this file is too large to attach"));
+            }
+            Ok(())
+        })?
+    };
+    #[cfg(target_arch = "wasm32")]
+    let name = {
+        let name = unique_name(&dir, &safe)?;
+        let target = dir.join(&name);
+        fs::copy(source, &target).map_err(|e| StoreError::io("copy", &target, e))?;
+        name
+    };
     ensure_icon(page_dir, &name)?;
     Ok(format!("assets/{name}"))
 }
@@ -860,6 +886,7 @@ mod tests {
         assert_eq!(list(&p).len(), 3);
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn concurrent_attaches_preserve_both_files() {
         let t = TempDir::new("assets-concurrent");
@@ -885,7 +912,7 @@ mod tests {
         let t = TempDir::new("assets-list-error");
         let not_dir = t.path().join("not-a-folder");
         fs::write(&not_dir, b"original").expect("file");
-        assert!(create_attachment(&not_dir, "crop.png", |_| panic!("must not write")).is_err());
+        assert!(unique_name(&not_dir, "crop.png").is_err());
         assert_eq!(fs::read(not_dir).expect("original"), b"original");
     }
 
