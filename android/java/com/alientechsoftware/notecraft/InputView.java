@@ -52,6 +52,8 @@ final class InputView extends View {
 
     private boolean wanted;
     private int generation;
+    /** The connection the keyboard holds now, so its last composing text can be committed. */
+    private Connection connection;
     private int showTries;
     /** Shows the keyboard again when a show came before the keyboard was ready for it. */
     private final Runnable showAgain = this::showKeyboard;
@@ -80,7 +82,8 @@ final class InputView extends View {
         out.initialSelStart = 0;
         out.initialSelEnd = 0;
         generation++;
-        return new Connection(this, generation);
+        connection = new Connection(this, generation);
+        return connection;
     }
 
     private InputMethodManager keyboard() {
@@ -136,6 +139,19 @@ final class InputView extends View {
         if (!keyboard.showSoftInput(this, 0) && showTries-- > 0) {
             postDelayed(showAgain, SHOW_RETRY_MS);
         }
+    }
+
+    /**
+     * The window is losing focus (the app is leaving the screen). Commits what the keyboard is
+     * still composing, while the connection is live, then hides the keyboard. Only this path
+     * keeps composing text: an ordinary hide, such as a tap outside the field, still drops it, so
+     * it cannot reach a later editor.
+     */
+    void leaving() {
+        if (wanted && connection != null) {
+            connection.finishComposingText();
+        }
+        setKeyboard(false);
     }
 
     /** The caret moved: start the keyboard afresh, and show it again if it was put away. */
