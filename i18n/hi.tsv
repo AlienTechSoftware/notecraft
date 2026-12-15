@@ -489,6 +489,8 @@
 @id	ui.delete_file	फ़ाइल हटाएं
 @id	ui.delete_ink	इंक हटाएं
 @id	ui.delete_ink_tip	चयनित इंक हटाएं
+@id	ui.pen_properties	पेन गुण
+@id	ui.pen_properties_tip	चयनित स्याही का रंग और मोटाई बदलें
 @id	ui.delete_notebook	नोटबुक हटाएं
 @id	ui.delete_notebook_2	नोटबुक हटाएं...
 @id	ui.delete_notebook_title_and_everything_inside_it	नोटबुक "{title}" और इसके अंदर सब कुछ हटाएं?
@@ -1613,6 +1615,9 @@
 @id	ui.version_with_files	इंक और फ़ाइलें: {count}
 @id	ui.scratch_out	स्क्रैच-आउट इशारे से इंक मिटाएं
 @id	ui.scratch_out_tip	जो इंक आपने बनाई है उसे मिटाने के लिए उस पर तेज़ी से आगे-पीछे घसीटें। बिना इंक वाली जगह पर घसीटा गया निशान, या जो साफ़ तौर पर मिटाने का इशारा न हो, इंक के रूप में ही रहता है।
+@id	ui.low_latency_drawing	कम विलंब वाला चित्रण
+@id	ui.low_latency_drawing_desc	वर्टिकल सिंक बंद करता है, ताकि स्याही पेन के और करीब चले और कुछ डिस्प्ले पर पॉइंटर सहज रहे। चित्र फट सकता है। NoteCraft के अगली बार शुरू होने पर लागू होता है।
+@id	ui.applies_at_the_next_start	NoteCraft के अगली बार शुरू होने पर लागू होता है
 @id	ui.centre_the_page	पृष्ठ को केंद्र में रखें
 @id	ui.centre_the_page_tip	चौड़ी विंडो में पृष्ठ बीच में रहता है। इसे बाएँ किनारे के पास से शुरू करने के लिए यह बंद करें। कागज़ के आकार वाला पृष्ठ केंद्र में ही रहता है।
 @id	ui.fit_the_date_box	तारीख बॉक्स को फिट करें
