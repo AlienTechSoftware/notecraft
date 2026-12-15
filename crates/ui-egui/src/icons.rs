@@ -681,10 +681,13 @@ pub fn paint_ribbon(ui: &Ui, rect: Rect, icon: Icon, color: Color32) {
 /// only when the control is disabled (as `paint_ribbon` does for the other colour icons).
 pub fn paint_paste(ui: &Ui, rect: Rect, enabled: bool) {
     let tint = if enabled { Color32::WHITE } else { Color32::from_white_alpha(90) };
-    egui::Image::from_bytes("bytes://notecraft-fluent-color/clipboard.svg", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/clipboard.svg")))
-        .fit_to_exact_size(rect.size())
-        .tint(tint)
-        .paint_at(ui, rect);
+    egui::Image::from_bytes(
+        "bytes://notecraft-fluent-color/clipboard.svg",
+        include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/clipboard.svg")),
+    )
+    .fit_to_exact_size(rect.size())
+    .tint(tint)
+    .paint_at(ui, rect);
 }
 
 /// A Fluent colour icon in its own colours, for a small control. It is only faded when the control

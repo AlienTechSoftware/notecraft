@@ -3398,9 +3398,19 @@ fn mark_row_on(ui: &mut Ui, mark: Mark, label: &str, tip: &str, on: bool, t: &To
     // Fluent icons where NoteCraft has them: Format Painter in colour, Cut and Copy in monochrome
     // at the 16px size Fluent draws for small controls.
     match mark {
-        Mark::Painter => icons::paint_colour_svg(ui, left, "paint_brush", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/paint_brush.svg")), ui.is_enabled()),
-        Mark::Cut => icons::paint_mono_svg(ui, left, "cut16", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/cut16.svg")), t.text),
-        Mark::Copy => icons::paint_mono_svg(ui, left, "copy16", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/copy16.svg")), t.text),
+        Mark::Painter => icons::paint_colour_svg(
+            ui,
+            left,
+            "paint_brush",
+            include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/paint_brush.svg")),
+            ui.is_enabled(),
+        ),
+        Mark::Cut => {
+            icons::paint_mono_svg(ui, left, "cut16", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/cut16.svg")), t.text)
+        }
+        Mark::Copy => {
+            icons::paint_mono_svg(ui, left, "copy16", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/copy16.svg")), t.text)
+        }
         _ => ribbon_icons::paint(&painter, left, mark, mark.color(t.text, t.accent)),
     }
     crate::bidi::line_at(ui, &painter, egui::pos2(rect.min.x + 23.0, rect.center().y), Align2::LEFT_CENTER, label, font.size, t.text, None);

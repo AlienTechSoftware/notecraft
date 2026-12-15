@@ -57,7 +57,12 @@ fn assert_single_asset_imports(is_picture: bool, name: &str, ext: &str, expected
 
 #[test]
 fn imports_embedded_png() {
-    assert_single_asset_imports(true, "sample.png", ".png", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic-pixel.png")));
+    assert_single_asset_imports(
+        true,
+        "sample.png",
+        ".png",
+        include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic-pixel.png")),
+    );
 }
 
 #[test]
