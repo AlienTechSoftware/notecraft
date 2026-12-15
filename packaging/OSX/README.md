@@ -145,17 +145,27 @@ Never print certificate material, passwords, keychain passwords, or notarization
 ## Resume a pending notarization
 
 Each macOS job has 240 minutes. CI uses `package.sh --defer-notarization` to sign first.
-After submitting the DMG it saves the signed DMG, CLI zip and a receipt containing the
-Apple submission ID and SHA-256 hashes as `macos-pending-<arch>-<commit>`. Both release
-workflows exclude these files. The job checks the same submission about once a minute
-for up to 180 minutes. A network interruption or timeout during a status check is
-retryable. Authentication errors and malformed status responses fail the job.
+After submitting the DMG it saves the signed DMG, CLI zip and a receipt as
+`macos-pending-<arch>-<commit>`. The receipt holds the SHA-256 hashes of both files and every
+Apple submission ID for them, with the time each was sent. Both release workflows exclude
+these files. The job checks every saved submission about once a minute for up to 180
+minutes. A network interruption or timeout during a status check is retryable.
+Authentication errors and malformed status responses fail the job.
 
-If the submission is still in progress, choose **Re-run failed jobs** on the same Actions
-run. While the artifact is available, the retry checks both hashes and waits on the same ID.
-It skips the build, signing and submission. A new workflow run or a retry without a saved
-artifact starts a fresh build. On rejection, inspect the Apple log in the failed step and
-correct the package before starting a new run.
+Apple sometimes leaves a submission in progress for many hours, and it offers no way to cancel
+one. So when the newest submission has had no verdict for 60 minutes, the job sends the same
+signed DMG again and waits on all of them. Apple's ticket belongs to the signed file, not to one
+submission, so the first Accepted verdict for any of them lets the job staple. An Invalid or
+Rejected verdict for any of them fails the job, because they all carry the same file.
+`NOTARY_WAIT_MINUTES` and `NOTARY_RESUBMIT_MINUTES` change the two limits. When the wait runs
+out, the job lists the team's recent submissions from `notarytool history`.
+
+If the wait runs out, choose **Re-run failed jobs** on the same Actions run. While the artifact
+is available, the retry checks both hashes and skips the build and signing. It checks the saved
+submissions again and, because they are already more than 60 minutes old, sends the same signed
+DMG at once. A receipt saved before submission times were recorded counts as old. A new
+workflow run or a retry without a saved artifact starts a fresh build. On rejection, inspect the
+Apple log in the failed step and correct the package before starting a new run.
 
 Only an accepted submission proceeds to stapling and ticket validation. The job then runs
 the normal package verification and attestation before uploading `notecraft-macos-<arch>`.

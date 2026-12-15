@@ -289,11 +289,11 @@ jobs:
           if [[ -d dist/macos ]]; then
             source packaging/OSX/notarization.sh
             cd dist/macos
-            id="$(read_submission ./*.dmg ./*.zip submission.json)" || {
+            ids="$(read_submission ./*.dmg ./*.zip submission.json)" || {
               echo "::error::The saved notarization receipt or package hashes do not match."
               exit 1
             }
-            echo "id=$id" >> "$GITHUB_OUTPUT"
+            echo "id=$(tail -n 1 <<< "$ids")" >> "$GITHUB_OUTPUT"
           fi
       - name: Import Developer ID certificate
         if: ${{ steps.signing-source.outcome == 'success' && !steps.resume.outputs.id }}
@@ -377,6 +377,8 @@ jobs:
             dist/macos/*.zip
             dist/macos/submission.json
           if-no-files-found: error
+      # Waits on every saved submission and sends the same signed DMG again when the newest
+      # one has had no verdict for an hour, so a stuck submission cannot block the job.
       - name: Wait for acceptance, staple and validate the ticket
         if: steps.signing-cert.outputs.imported == 'true' || steps.resume.outputs.id
         env: *notary_credentials
@@ -384,8 +386,7 @@ jobs:
           set -euo pipefail
           source packaging/OSX/notarization.sh
           cd dist/macos
-          id="$(read_submission ./*.dmg ./*.zip submission.json)"
-          finish_notarization ./*.dmg "$id"
+          finish_notarization ./*.dmg ./*.zip submission.json
       - name: Verify package contents and mounted DMG
         run: packaging/OSX/verify.sh "${{ matrix.arch }}"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
