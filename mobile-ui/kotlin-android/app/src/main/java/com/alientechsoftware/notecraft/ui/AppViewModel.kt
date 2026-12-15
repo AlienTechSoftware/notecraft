@@ -670,6 +670,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             message = "Open a page first, then drop pictures onto it."
             return
         }
+        // A page that opens read only does not save its pictures: none is copied into its folder.
+        if (!ed.editable) {
+            release()
+            message = if (ed.doc.readOnly) "This page is locked read only." else "This page opens read only here, so pictures cannot be dropped onto it."
+            return
+        }
         viewModelScope.launch {
             val app = getApplication<Application>()
             val staging = scratchDir(app, "drop")
