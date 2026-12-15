@@ -104,6 +104,37 @@ pub fn clipboard_picture() -> Option<Vec<u8>> {
     .flatten()
 }
 
+// ---- Dragging in from other apps ----
+
+/// Tells the activity the page a drop from another app is for from now on (none while no page
+/// has the window). It keeps it with each drop as the drop lands. False when it was not told.
+pub fn set_drop_page(page: Option<u64>) -> bool {
+    call("setDropPage", |env, class| {
+        let page = env.new_string(page.map(|p| p.to_string()).unwrap_or_default())?;
+        env.call_static_method(class, jni_str!("setDropPage"), jni_sig!("(Ljava/lang/String;)V"), &[JValue::Object(&page)])?;
+        Ok(())
+    })
+    .is_some()
+}
+
+/// The oldest drop whose copies are made: the page it landed on, the pictures as files the
+/// activity copied into the cache, how many dropped items were not pictures, and an optional failed name. The activity
+/// hands it over as lines (editor identity, that count, failed name, then one path a line), as
+/// `storage_roots` hands its paths over.
+pub fn take_drop() -> Option<(Option<u64>, Vec<PathBuf>, usize, Option<String>)> {
+    let text = call("takeDrop", |env, class| {
+        let text = env.call_static_method(class, jni_str!("takeDrop"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
+        string_of(env, text)
+    })
+    .flatten()
+    .filter(|text| !text.is_empty())?;
+    let mut lines = text.lines();
+    let page = lines.next().and_then(|page| page.parse().ok());
+    let skipped = lines.next().and_then(|n| n.parse().ok()).unwrap_or(0);
+    let failed = lines.next().filter(|name| !name.is_empty()).map(str::to_owned);
+    Some((page, lines.filter(|line| !line.is_empty()).map(PathBuf::from).collect(), skipped, failed))
+}
+
 // ---- The soft keyboard ----
 
 /// Shows or hides the soft keyboard.

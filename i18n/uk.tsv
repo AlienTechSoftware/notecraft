@@ -652,6 +652,7 @@
 @id	ui.open_a_notebook	Відкрити блокнот
 @id	ui.open_a_page_first	Спершу відкрийте сторінку
 @id	ui.open_a_page_first_then_drop_files_onto_it	Спершу відкрийте сторінку, потім перетягніть на неї файли.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	Поки що сюди можна перетягувати з інших застосунків лише зображення.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft закрився під час показу останньої сторінки, тому її не відкрито знову. Відкрийте її з відповідного розділу, щоб спробувати ще раз.
 @id	ui.open_attachment	Відкрити вкладення
 @id	ui.open_every_level	Розгорнути всі рівні

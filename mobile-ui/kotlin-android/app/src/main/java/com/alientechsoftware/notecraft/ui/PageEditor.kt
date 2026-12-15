@@ -715,12 +715,20 @@ class PageEditor(val doc: PageDoc) {
     }
 
     /** INSERT > Pictures: the picture goes after the caret's line (at the end when there is none). */
-    fun insertImage(src: String, alt: String) {
+    fun insertImage(src: String, alt: String) = insertImages(listOf(src to alt))
+
+    /**
+     * Pictures, each a (src, alt) pair, after the caret's line in their order, as one step to
+     * undo, and the caret on the line after the last.
+     */
+    fun insertImages(pictures: List<Pair<String, String>>) {
+        if (pictures.isEmpty()) return
         remember(group = false)
-        val at = if (focused in blocks.indices) focused + 1 else blocks.size
-        val box = boxOf((at - 1).coerceAtLeast(0))
-        blocks.add(at, Block("image", src = src, alt = alt))
-        countIn(box, 1)
+        val first = if (focused in blocks.indices) focused + 1 else blocks.size
+        val box = boxOf((first - 1).coerceAtLeast(0))
+        blocks.addAll(first, pictures.map { (src, alt) -> Block("image", src = src, alt = alt) })
+        countIn(box, pictures.size)
+        val at = first + pictures.size - 1
         if (at == blocks.lastIndex) {
             blocks.add(Block.paragraph())
             countIn(box, 1)
