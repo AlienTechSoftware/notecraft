@@ -399,6 +399,9 @@ mod tests {
             }
             let before = ed.blocks.clone();
             app.ribbon_act(Act::CropPicture(i, src.clone()));
+            let ctx = egui::Context::default();
+            assert!(app.control_method(&ctx, "ui.undo", &serde_json::Value::Null).is_err());
+            assert_eq!(app.editor.as_ref().expect("ed").blocks, before);
             let mut crop = app.crop.take().expect("crop mode");
             crop.bounds = Bounds([3, 2, 4, 3]);
             app.apply_crop(crop, false).expect("apply");
