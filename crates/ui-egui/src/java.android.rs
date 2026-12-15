@@ -14,7 +14,7 @@
 use jni::objects::{JByteArray, JClass, JObject, JString, JValue};
 use jni::refs::Global;
 use jni::{Env, JavaVM, jni_sig, jni_str};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Runs `f` with the activity's class, on the calling thread, which must be the app's own.
 fn call<T>(what: &str, f: impl for<'local> FnOnce(&mut Env<'local>, &JClass<'local>) -> jni::errors::Result<T>) -> Option<T> {
@@ -106,25 +106,31 @@ pub fn clipboard_picture() -> Option<Vec<u8>> {
 
 // ---- Dragging in from other apps ----
 
-/// The number of the last drop from another app that landed, counting from 1; its copies may
-/// still be being made.
-pub fn last_drop() -> i32 {
-    call("lastDrop", |env, class| env.call_static_method(class, jni_str!("lastDrop"), jni_sig!("()I"), &[])?.i()).unwrap_or(0)
+/// Tells the activity the page a drop from another app is for from now on (none while no page
+/// has the window). It keeps it with each drop as the drop lands.
+pub fn set_drop_page(page: Option<&Path>) {
+    let _ = call("setDropPage", |env, class| {
+        let page = env.new_string(page.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())?;
+        env.call_static_method(class, jni_str!("setDropPage"), jni_sig!("(Ljava/lang/String;)V"), &[JValue::Object(&page)])?;
+        Ok(())
+    });
 }
 
-/// The oldest drop whose copies are made: its number, the pictures as files the activity copied
-/// into the cache, and how many dropped items were not pictures. The activity hands it over as
-/// lines (number, that count, then one path a line), as `storage_roots` hands its paths over.
-pub fn take_drop() -> Option<(i32, Vec<PathBuf>, usize)> {
+/// The oldest drop whose copies are made: the page it landed on, the pictures as files the
+/// activity copied into the cache, and how many dropped items were not pictures. The activity
+/// hands it over as lines (the page or an empty line, that count, then one path a line), as
+/// `storage_roots` hands its paths over.
+pub fn take_drop() -> Option<(Option<PathBuf>, Vec<PathBuf>, usize)> {
     let text = call("takeDrop", |env, class| {
         let text = env.call_static_method(class, jni_str!("takeDrop"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
         string_of(env, text)
     })
-    .flatten()?;
+    .flatten()
+    .filter(|text| !text.is_empty())?;
     let mut lines = text.lines();
-    let drop = lines.next()?.parse().ok()?;
+    let page = lines.next().filter(|page| !page.is_empty()).map(PathBuf::from);
     let skipped = lines.next().and_then(|n| n.parse().ok()).unwrap_or(0);
-    Some((drop, lines.filter(|line| !line.is_empty()).map(PathBuf::from).collect(), skipped))
+    Some((page, lines.filter(|line| !line.is_empty()).map(PathBuf::from).collect(), skipped))
 }
 
 // ---- The soft keyboard ----

@@ -236,11 +236,14 @@ public class NoteCraftActivity extends NativeActivity {
 
     private static final Object DROP_LOCK = new Object();
     /**
-     * The drops whose copies are made, until Rust takes them, each as lines: its number, how many
-     * of its items were not pictures or could not be read, then one copied picture a line.
+     * The drops whose copies are made, until Rust takes them, each as lines: the page it landed
+     * on (empty for none), how many of its items were not pictures or could not be read, then one
+     * copied picture a line.
      */
     private static final java.util.ArrayDeque<String> DROPPED = new java.util.ArrayDeque<>();
-    /** The number of the last drop that landed; drops are numbered from 1. */
+    /** The page a drop is for now, as the window last said; empty while no page has it. */
+    private static String dropPage = "";
+    /** How many drops have landed, which numbers each one's folder in the cache. */
     private static int drops;
     /** Whether this process has cleared the copies an earlier one left in the cache. */
     private static boolean dropsCleared;
@@ -261,17 +264,17 @@ public class NoteCraftActivity extends NativeActivity {
         // first, off the UI thread, and the window is woken to take the copies.
         DragAndDropPermissions permissions = requestDragAndDropPermissions(event);
         ContentResolver resolver = getContentResolver();
-        // The window is woken at once as well, so the page the drop is for is the one open now,
-        // not one opened while the copies are made.
+        // The drop is for the page on screen as it lands, not one opened while the copies are made.
         int drop;
+        String page;
         synchronized (DROP_LOCK) {
             drop = ++drops;
+            page = dropPage;
         }
-        InputView.wake();
         File folder = new File(new File(getCacheDir(), DROPS), Integer.toString(drop));
         new Thread(() -> {
             try {
-                copyDrop(resolver, clip, folder, drop);
+                copyDrop(resolver, clip, folder, page);
             } finally {
                 if (permissions != null) {
                     permissions.release();
@@ -282,7 +285,7 @@ public class NoteCraftActivity extends NativeActivity {
         return true;
     }
 
-    private static void copyDrop(ContentResolver resolver, ClipData clip, File folder, int drop) {
+    private static void copyDrop(ContentResolver resolver, ClipData clip, File folder, String page) {
         StringBuilder taken = new StringBuilder();
         int others = 0;
         for (int i = 0; i < clip.getItemCount(); i++) {
@@ -297,7 +300,7 @@ public class NoteCraftActivity extends NativeActivity {
             }
         }
         synchronized (DROP_LOCK) {
-            DROPPED.add(drop + "\n" + others + "\n" + taken);
+            DROPPED.add(page + "\n" + others + "\n" + taken);
         }
     }
 
@@ -387,10 +390,10 @@ public class NoteCraftActivity extends NativeActivity {
         file.delete();
     }
 
-    /** The number of the last drop that landed, whether or not its copies are made yet. */
-    public static int lastDrop() {
+    /** The window says which page a drop is for from now on; empty while no page has it. */
+    public static void setDropPage(String page) {
         synchronized (DROP_LOCK) {
-            return drops;
+            dropPage = page == null ? "" : page;
         }
     }
 
