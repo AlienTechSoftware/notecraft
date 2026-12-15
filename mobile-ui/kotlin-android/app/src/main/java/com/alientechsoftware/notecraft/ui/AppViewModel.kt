@@ -701,6 +701,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 if (pictures.isNotEmpty()) {
                     val page = current(ed)
+                    // The page can be opened again read only while the copies are made.
+                    if (!page.editable) {
+                        message = "This page opens read only now, so the dropped pictures were not added."
+                        return@launch
+                    }
                     page.insertImages(pictures)
                     changedLater(page)
                 }
