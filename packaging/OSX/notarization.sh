@@ -114,7 +114,7 @@ next_notary_step() {
 # Wait for Apple's verdict on every submission in the receipt, resubmitting the same signed DMG
 # when the newest submission stays in progress, then staple and validate the ticket.
 finish_notarization() {
-  local dmg="$1" zip="$2" receipt="$3" id ids result query_exit code results step remaining submitted
+  local dmg="$1" zip="$2" receipt="$3" id ids result query_exit code results step remaining submitted submit_exit
   local wait_seconds=$(( ${NOTARY_WAIT_MINUTES:-180} * 60 ))
   local resubmit_seconds=$(( ${NOTARY_RESUBMIT_MINUTES:-60} * 60 ))
   local deadline=$((SECONDS + wait_seconds)) rounds=0
@@ -151,7 +151,11 @@ finish_notarization() {
         # No new upload once the wait is over: it could not be checked before the job ends.
         if (( deadline - SECONDS > 0 )); then
           echo "No verdict after $((resubmit_seconds / 60)) minutes. Sending the same signed DMG again."
-          if submitted="$(apple_notary submit "$dmg" --output-format json < /dev/null)"; then
+          submit_exit=0
+          submitted="$(apple_notary submit "$dmg" --output-format json 2> "$receipt.err" < /dev/null)" ||
+            submit_exit=$?
+          if (( submit_exit == 0 )); then
+            rm -f "$receipt.err"
             # Apple has the upload now, so a receipt that cannot be written must stop the job
             # rather than send the file yet again.
             add_submission "$dmg" "$zip" "$receipt" <<< "$submitted" > "$receipt.new" || {
@@ -163,7 +167,16 @@ finish_notarization() {
             ids="$(read_submission "$dmg" "$zip" "$receipt")" || return 1
             echo "Submitted $(tail -n 1 <<< "$ids"); waiting on: $(paste -sd ' ' - <<< "$ids")"
           else
-            echo "The new submission failed; the next check tries again." >&2
+            cat "$receipt.err" >&2
+            # Retry only the network failures a status check also retries; stop on any other.
+            code=0
+            check_notarization "" "$submit_exit" < "$receipt.err" || code=$?
+            rm -f "$receipt.err"
+            if (( code != 75 )); then
+              echo "Cannot send the DMG to Apple again." >&2
+              return 1
+            fi
+            echo "The new submission lost the network; the next check tries again." >&2
           fi
         fi
         ;;
