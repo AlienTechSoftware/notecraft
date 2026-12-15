@@ -79,7 +79,14 @@ public class NoteCraftActivity extends NativeActivity {
         window.addView(input, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // The view covers the window, so a picture dragged in from another app lands on it.
         input.setOnDragListener(this::onDrag);
-        deleteTree(new File(getCacheDir(), DROPS));
+        // Copies left by an earlier process go, once: an activity made again in this process can
+        // still have copies queued, or being made, for the window to take.
+        synchronized (DROP_LOCK) {
+            if (!dropsCleared) {
+                deleteTree(new File(getCacheDir(), DROPS));
+                dropsCleared = true;
+            }
+        }
         current = this;
     }
 
@@ -228,11 +235,15 @@ public class NoteCraftActivity extends NativeActivity {
     private static final String[] PICTURE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "jxl"};
 
     private static final Object DROP_LOCK = new Object();
-    /** Copied pictures, one path a line, until Rust takes them. */
-    private static final StringBuilder DROPPED = new StringBuilder();
-    /** Dropped items that were not pictures, or could not be read. */
-    private static int droppedOthers;
+    /**
+     * The drops whose copies are made, until Rust takes them, each as lines: its number, how many
+     * of its items were not pictures or could not be read, then one copied picture a line.
+     */
+    private static final java.util.ArrayDeque<String> DROPPED = new java.util.ArrayDeque<>();
+    /** The number of the last drop that landed; drops are numbered from 1. */
     private static int drops;
+    /** Whether this process has cleared the copies an earlier one left in the cache. */
+    private static boolean dropsCleared;
 
     /**
      * A drag from another app: a screenshot's preview, a picture in a browser or a gallery. Every
@@ -250,13 +261,17 @@ public class NoteCraftActivity extends NativeActivity {
         // first, off the UI thread, and the window is woken to take the copies.
         DragAndDropPermissions permissions = requestDragAndDropPermissions(event);
         ContentResolver resolver = getContentResolver();
-        File folder;
+        // The window is woken at once as well, so the page the drop is for is the one open now,
+        // not one opened while the copies are made.
+        int drop;
         synchronized (DROP_LOCK) {
-            folder = new File(new File(getCacheDir(), DROPS), Integer.toString(++drops));
+            drop = ++drops;
         }
+        InputView.wake();
+        File folder = new File(new File(getCacheDir(), DROPS), Integer.toString(drop));
         new Thread(() -> {
             try {
-                copyDrop(resolver, clip, folder);
+                copyDrop(resolver, clip, folder, drop);
             } finally {
                 if (permissions != null) {
                     permissions.release();
@@ -267,7 +282,7 @@ public class NoteCraftActivity extends NativeActivity {
         return true;
     }
 
-    private static void copyDrop(ContentResolver resolver, ClipData clip, File folder) {
+    private static void copyDrop(ContentResolver resolver, ClipData clip, File folder, int drop) {
         StringBuilder taken = new StringBuilder();
         int others = 0;
         for (int i = 0; i < clip.getItemCount(); i++) {
@@ -282,8 +297,7 @@ public class NoteCraftActivity extends NativeActivity {
             }
         }
         synchronized (DROP_LOCK) {
-            DROPPED.append(taken);
-            droppedOthers += others;
+            DROPPED.add(drop + "\n" + others + "\n" + taken);
         }
     }
 
@@ -373,21 +387,18 @@ public class NoteCraftActivity extends NativeActivity {
         file.delete();
     }
 
-    /** The pictures dropped since the last call, as copies in the cache, one path a line. */
-    public static String takeDroppedPictures() {
+    /** The number of the last drop that landed, whether or not its copies are made yet. */
+    public static int lastDrop() {
         synchronized (DROP_LOCK) {
-            String taken = DROPPED.toString();
-            DROPPED.setLength(0);
-            return taken;
+            return drops;
         }
     }
 
-    /** How many dropped items since the last call were not pictures, or could not be read. */
-    public static int takeDroppedOthers() {
+    /** The oldest drop whose copies are made, in the lines {@link #DROPPED} holds; "" for none. */
+    public static String takeDrop() {
         synchronized (DROP_LOCK) {
-            int others = droppedOthers;
-            droppedOthers = 0;
-            return others;
+            String taken = DROPPED.poll();
+            return taken == null ? "" : taken;
         }
     }
 

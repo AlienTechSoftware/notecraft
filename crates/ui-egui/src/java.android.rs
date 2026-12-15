@@ -106,20 +106,25 @@ pub fn clipboard_picture() -> Option<Vec<u8>> {
 
 // ---- Dragging in from other apps ----
 
-/// The pictures dragged in from another app since the last call, as files the activity copied
-/// into the cache (one path a line, as `storage_roots` hands them over), and how many dropped
-/// items were not pictures.
-pub fn take_drop() -> (Vec<PathBuf>, usize) {
-    let files = call("takeDroppedPictures", |env, class| {
-        let files = env.call_static_method(class, jni_str!("takeDroppedPictures"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
-        string_of(env, files)
+/// The number of the last drop from another app that landed, counting from 1; its copies may
+/// still be being made.
+pub fn last_drop() -> i32 {
+    call("lastDrop", |env, class| env.call_static_method(class, jni_str!("lastDrop"), jni_sig!("()I"), &[])?.i()).unwrap_or(0)
+}
+
+/// The oldest drop whose copies are made: its number, the pictures as files the activity copied
+/// into the cache, and how many dropped items were not pictures. The activity hands it over as
+/// lines (number, that count, then one path a line), as `storage_roots` hands its paths over.
+pub fn take_drop() -> Option<(i32, Vec<PathBuf>, usize)> {
+    let text = call("takeDrop", |env, class| {
+        let text = env.call_static_method(class, jni_str!("takeDrop"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
+        string_of(env, text)
     })
-    .flatten()
-    .map(|files| files.lines().filter(|line| !line.is_empty()).map(PathBuf::from).collect())
-    .unwrap_or_default();
-    let skipped =
-        call("takeDroppedOthers", |env, class| env.call_static_method(class, jni_str!("takeDroppedOthers"), jni_sig!("()I"), &[])?.i()).unwrap_or(0);
-    (files, usize::try_from(skipped).unwrap_or(0))
+    .flatten()?;
+    let mut lines = text.lines();
+    let drop = lines.next()?.parse().ok()?;
+    let skipped = lines.next().and_then(|n| n.parse().ok()).unwrap_or(0);
+    Some((drop, lines.filter(|line| !line.is_empty()).map(PathBuf::from).collect(), skipped))
 }
 
 // ---- The soft keyboard ----
