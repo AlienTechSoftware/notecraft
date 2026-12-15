@@ -102,6 +102,8 @@ jobs:
         run: bash .github/scripts/linux-deps.sh build
       - name: Install Rust
         run: rustup install
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -169,6 +171,8 @@ jobs:
           rustup component add llvm-tools
       # Only macOS still runs plain checks in this job. The instrumented cache below
       # already includes the registry. Do not restore a second copy on Linux or Windows.
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         if: matrix.platform == 'macos'
         with:
@@ -305,6 +309,8 @@ jobs:
         run: bash .github/scripts/linux-deps.sh voice
       - name: Install Rust
         run: rustup install
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           key: voice
@@ -354,6 +360,8 @@ jobs:
         run: rustup install
       # Linux build/test now restores only the instrumented cache. Keep the plain
       # xtask and demo dependencies here, populated by trusted main runs.
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -478,6 +486,8 @@ jobs:
           key: cargo-ndk-ubuntu24-${{ runner.arch }}-${{ hashFiles('android/ci-setup.sh', 'rust-toolchain.toml') }}
       - name: Install the Android SDK packages, the Rust target and cargo-ndk
         run: bash android/ci-setup.sh
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - name: Save pinned cargo-ndk from main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-ndk.outputs.cache-hit != 'true'
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5

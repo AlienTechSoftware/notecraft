@@ -78,6 +78,9 @@ jobs:
       - name: Install the wasm32 target
         run: rustup target add wasm32-unknown-unknown
 
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
+
       # The demo's dependencies are the same from one build to the next, so they come from the
       # cache rather than being compiled again. Only main saves it (the nightly release builds the
       # site from main every night); pull requests restore it, as in ci.yml.

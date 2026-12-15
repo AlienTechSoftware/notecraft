@@ -86,6 +86,8 @@ jobs:
           appimagetool --version
       - name: Install Rust
         run: rustup install
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: false
@@ -154,6 +156,8 @@ jobs:
           nfpm --version
       - name: Install Rust
         run: rustup install
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: notecraft-linux-${{ matrix.arch }}
@@ -210,6 +214,8 @@ jobs:
       - name: Install Rust
         shell: bash
         run: rustup install
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: false
@@ -262,6 +268,8 @@ jobs:
           fetch-depth: 0
       - name: Install Rust
         run: rustup install
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: false
@@ -434,6 +442,8 @@ jobs:
           key: cargo-ndk-ubuntu24-${{ runner.arch }}-${{ hashFiles('android/ci-setup.sh', 'rust-toolchain.toml') }}
       - name: Install the Android SDK packages, the Rust target and cargo-ndk
         run: bash android/ci-setup.sh
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           key: android
@@ -493,6 +503,8 @@ jobs:
           key: cargo-ndk-ubuntu24-${{ runner.arch }}-${{ hashFiles('android/ci-setup.sh', 'rust-toolchain.toml') }}
       - name: Install the Android SDK packages, the Rust target and cargo-ndk
         run: bash android/ci-setup.sh
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - name: Add the x86_64 Rust target
         run: rustup target add x86_64-linux-android
       - name: Build the x86_64 APK, which the emulator runs natively
