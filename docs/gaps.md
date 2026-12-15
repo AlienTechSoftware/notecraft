@@ -65,6 +65,18 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
 - **The system clipboard holds text and HTML** (issue #671), through the Java activity. Pictures
   can be pasted from it, not copied to it. Ctrl shortcuts from a hardware keyboard depend on the
   vendored winit's modifier report, which was not tried on a device.
+- **Pictures can be dragged in from other apps**, such as a screenshot's preview or a picture
+  in a browser or gallery, on a tablet's split screen or in a floating window. They go in after
+  the caret's line. The egui app and the Kotlin app both take them. Only pictures the page can
+  show (PNG, JPEG, GIF, WebP, BMP, SVG, JPEG XL) go in; dropped text or any other file says
+  "Only pictures can be dropped here from other apps for now." The placing of the pictures is
+  unit tested. On 2026-12-15 both x86_64 APKs ran on an Android 15 tablet emulator: a picture
+  dragged from an app in a floating window went in after the caret's line and into the page's
+  folder, dragged text showed that message and left the page as it was, and in the Kotlin app
+  Undo took the picture out. The same day the owner installed an arm64 test build of the egui
+  app beside the installed one on a Huawei MatePad 11.5, the tablet the request came from, and
+  a screenshot dragged from its own preview went onto the page. The Kotlin app and other devices
+  are not tried on hardware. HarmonyOS NEXT does not run Android apps, so it gets none of this.
 - **The soft keyboard composes** (issue #672): suggestions, autocorrect and conversion go through
   `InputView`'s input connection. Checked with Gboard on the emulator for Latin text; no CJK input
   method, swipe typing or physical phone has been tried. The keyboard does not capitalize sentence
