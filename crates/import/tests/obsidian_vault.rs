@@ -18,7 +18,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const PIXEL: &[u8] = include_bytes!("fixtures/synthetic-pixel.png");
+const PIXEL: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic-pixel.png"));
 const FORMATS: [PageFormat; 2] = [PageFormat::Html, PageFormat::Cmgfm];
 
 fn write(root: &Path, rel: &str, bytes: &[u8]) {

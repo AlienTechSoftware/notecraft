@@ -15,29 +15,29 @@ pub const AUTO: &str = "auto";
 /// Languages shown by NoteCraft. XA/XB are ordinary catalog-backed locales whose translations
 /// mark the English source; a missing row deliberately falls back to unmarked English.
 static EMBEDDED: &craft_i18n::Embedded = &[
-    ("en-XA", "", include_str!("../../../i18n/en-XA.tsv")),
-    ("ar-XB", "", include_str!("../../../i18n/ar-XB.tsv")),
-    ("ar", "", include_str!("../../../i18n/ar.tsv")),
-    ("de", "", include_str!("../../../i18n/de.tsv")),
-    ("es", "", include_str!("../../../i18n/es.tsv")),
-    ("fa", "", include_str!("../../../i18n/fa.tsv")),
-    ("fr", "", include_str!("../../../i18n/fr.tsv")),
-    ("he", "", include_str!("../../../i18n/he.tsv")),
-    ("hi", "", include_str!("../../../i18n/hi.tsv")),
-    ("hu", "", include_str!("../../../i18n/hu.tsv")),
-    ("it", "", include_str!("../../../i18n/it.tsv")),
-    ("ja", "", include_str!("../../../i18n/ja.tsv")),
-    ("ka", "", include_str!("../../../i18n/ka.tsv")),
-    ("ko", "", include_str!("../../../i18n/ko.tsv")),
-    ("nl", "", include_str!("../../../i18n/nl.tsv")),
-    ("pl", "", include_str!("../../../i18n/pl.tsv")),
-    ("pt-BR", "", include_str!("../../../i18n/pt-BR.tsv")),
-    ("ru", "", include_str!("../../../i18n/ru.tsv")),
-    ("sv", "", include_str!("../../../i18n/sv.tsv")),
-    ("tr", "", include_str!("../../../i18n/tr.tsv")),
-    ("uk", "", include_str!("../../../i18n/uk.tsv")),
-    ("ur", "", include_str!("../../../i18n/ur.tsv")),
-    ("zh", "", include_str!("../../../i18n/zh.tsv")),
+    ("en-XA", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/en-XA.tsv"))),
+    ("ar-XB", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/ar-XB.tsv"))),
+    ("ar", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/ar.tsv"))),
+    ("de", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/de.tsv"))),
+    ("es", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/es.tsv"))),
+    ("fa", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/fa.tsv"))),
+    ("fr", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/fr.tsv"))),
+    ("he", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/he.tsv"))),
+    ("hi", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/hi.tsv"))),
+    ("hu", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/hu.tsv"))),
+    ("it", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/it.tsv"))),
+    ("ja", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/ja.tsv"))),
+    ("ka", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/ka.tsv"))),
+    ("ko", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/ko.tsv"))),
+    ("nl", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/nl.tsv"))),
+    ("pl", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/pl.tsv"))),
+    ("pt-BR", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/pt-BR.tsv"))),
+    ("ru", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/ru.tsv"))),
+    ("sv", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/sv.tsv"))),
+    ("tr", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/tr.tsv"))),
+    ("uk", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/uk.tsv"))),
+    ("ur", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/ur.tsv"))),
+    ("zh", "", include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/zh.tsv"))),
 ];
 static OFFERED: &[&str] = &[
     "en-XA", "ar-XB", "ar", "de", "es", "fa", "fr", "he", "hi", "hu", "it", "ja", "ka", "ko", "nl", "pl", "pt-BR", "ru", "sv", "tr", "uk", "ur", "zh",
@@ -356,8 +356,8 @@ mod tests {
         assert_eq!(I18N.trn(polish, 1, "{n} item", "{n} items"), "1 element");
         assert_eq!(I18N.trn(polish, 3, "{n} item", "{n} items"), "3 elementy");
         assert_eq!(I18N.trn(polish, 5, "{n} item", "{n} items"), "5 elementów");
-        let source = include_str!("../../../i18n/en.tsv");
-        let catalog = include_str!("../../../i18n/pl.tsv");
+        let source = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/en.tsv"));
+        let catalog = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/pl.tsv"));
         let ids = |text: &str| -> std::collections::BTreeSet<String> {
             text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
         };
@@ -384,8 +384,8 @@ mod tests {
         assert_eq!(I18N.trn(ukrainian, 1, "{n} item", "{n} items"), "1 елемент");
         assert_eq!(I18N.trn(ukrainian, 3, "{n} item", "{n} items"), "3 елементи");
         assert_eq!(I18N.trn(ukrainian, 5, "{n} item", "{n} items"), "5 елементів");
-        let source = include_str!("../../../i18n/en.tsv");
-        let catalog = include_str!("../../../i18n/uk.tsv");
+        let source = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/en.tsv"));
+        let catalog = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/uk.tsv"));
         let ids = |text: &str| -> std::collections::BTreeSet<String> {
             text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
         };
@@ -411,8 +411,8 @@ mod tests {
         assert_eq!(I18N.trn(hungarian, 1, "{n} notebook", "{n} notebooks"), "1 jegyzetfüzet");
         assert_eq!(I18N.trn(hungarian, 2, "{n} notebook", "{n} notebooks"), "2 jegyzetfüzet");
         assert_eq!(I18N.trn(hungarian, 5, "{n} item", "{n} items"), "5 elem");
-        let source = include_str!("../../../i18n/en.tsv");
-        let catalog = include_str!("../../../i18n/hu.tsv");
+        let source = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/en.tsv"));
+        let catalog = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/hu.tsv"));
         let ids = |text: &str| -> std::collections::BTreeSet<String> {
             text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
         };
@@ -438,8 +438,8 @@ mod tests {
         assert_eq!(I18N.trn(georgian, 1, "{n} notebook", "{n} notebooks"), "1 ბლოკნოტი");
         assert_eq!(I18N.trn(georgian, 2, "{n} notebook", "{n} notebooks"), "2 ბლოკნოტი");
         assert_eq!(I18N.trn(georgian, 5, "{n} item", "{n} items"), "5 ელემენტი");
-        let source = include_str!("../../../i18n/en.tsv");
-        let catalog = include_str!("../../../i18n/ka.tsv");
+        let source = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/en.tsv"));
+        let catalog = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/ka.tsv"));
         let ids = |text: &str| -> std::collections::BTreeSet<String> {
             text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
         };
@@ -465,8 +465,8 @@ mod tests {
         assert_eq!(I18N.trn(italian, 2, "{n} notebook", "{n} notebooks"), "2 taccuini");
         assert_eq!(I18N.trn(italian, 1, "{n} item", "{n} items"), "1 elemento");
         assert_eq!(I18N.trn(italian, 5, "{n} item", "{n} items"), "5 elementi");
-        let source = include_str!("../../../i18n/en.tsv");
-        let catalog = include_str!("../../../i18n/it.tsv");
+        let source = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/en.tsv"));
+        let catalog = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/it.tsv"));
         let ids = |text: &str| -> std::collections::BTreeSet<String> {
             text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
         };
@@ -492,8 +492,8 @@ mod tests {
         assert_eq!(I18N.trn(portuguese, 2, "{n} notebook", "{n} notebooks"), "2 cadernos");
         assert_eq!(I18N.trn(portuguese, 1, "{n} item", "{n} items"), "1 item");
         assert_eq!(I18N.trn(portuguese, 5, "{n} item", "{n} items"), "5 itens");
-        let source = include_str!("../../../i18n/en.tsv");
-        let catalog = include_str!("../../../i18n/pt-BR.tsv");
+        let source = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/en.tsv"));
+        let catalog = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/pt-BR.tsv"));
         let ids = |text: &str| -> std::collections::BTreeSet<String> {
             text.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
         };
@@ -527,8 +527,8 @@ mod tests {
     #[test]
     fn simplified_chinese_catalog_covers_every_interface_string() {
         // Issue #788: parts of the interface stayed in English.
-        let source = include_str!("../../../i18n/en.tsv");
-        let chinese = include_str!("../../../i18n/zh.tsv");
+        let source = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/en.tsv"));
+        let chinese = include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/i18n/zh.tsv"));
         let ids = |catalog: &str| -> std::collections::BTreeSet<String> {
             catalog.lines().filter_map(|line| line.strip_prefix("@id\t")).filter_map(|rest| rest.split('\t').next()).map(str::to_string).collect()
         };

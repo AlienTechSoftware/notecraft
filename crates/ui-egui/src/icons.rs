@@ -681,7 +681,7 @@ pub fn paint_ribbon(ui: &Ui, rect: Rect, icon: Icon, color: Color32) {
 /// only when the control is disabled (as `paint_ribbon` does for the other colour icons).
 pub fn paint_paste(ui: &Ui, rect: Rect, enabled: bool) {
     let tint = if enabled { Color32::WHITE } else { Color32::from_white_alpha(90) };
-    egui::Image::from_bytes("bytes://notecraft-fluent-color/clipboard.svg", include_bytes!("../assets/fluent-color/clipboard.svg"))
+    egui::Image::from_bytes("bytes://notecraft-fluent-color/clipboard.svg", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/clipboard.svg")))
         .fit_to_exact_size(rect.size())
         .tint(tint)
         .paint_at(ui, rect);
@@ -712,49 +712,49 @@ pub fn coloured_svg(name: &str, bytes: &[u8], colour: Color32) -> egui::Image<'s
 /// The Fluent colour versions, for the icons that have one. The others stay monochrome.
 fn fluent_color_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
     Some(match icon {
-        Icon::Calendar => ("calendar", include_bytes!("../assets/fluent-color/calendar.svg")),
-        Icon::Clock => ("clock", include_bytes!("../assets/fluent-color/clock.svg")),
-        Icon::Link => ("link", include_bytes!("../assets/fluent-color/link.svg")),
-        Icon::Picture => ("image", include_bytes!("../assets/fluent-color/image.svg")),
-        Icon::Table => ("table", include_bytes!("../assets/fluent-color/table.svg")),
-        Icon::Video => ("video", include_bytes!("../assets/fluent-color/video.svg")),
-        Icon::Mic => ("mic", include_bytes!("../assets/fluent-color/mic.svg")),
-        Icon::Page => ("document", include_bytes!("../assets/fluent-color/document.svg")),
-        Icon::Notebook => ("notebook", include_bytes!("../assets/fluent-color/notebook.svg")),
-        Icon::Code => ("code", include_bytes!("../assets/fluent-color/code.svg")),
-        Icon::Lock => ("lock_closed", include_bytes!("../assets/fluent-color/lock_closed.svg")),
-        Icon::Help => ("question_circle", include_bytes!("../assets/fluent-color/question_circle.svg")),
-        Icon::PageStack => ("document_text", include_bytes!("../assets/fluent-color/document_text.svg")),
-        Icon::Equation => ("equation", include_bytes!("../assets/notecraft-color/equation.svg")),
-        Icon::Symbol => ("symbol", include_bytes!("../assets/notecraft-color/symbol.svg")),
-        Icon::Diagram => ("diagram", include_bytes!("../assets/notecraft-color/diagram.svg")),
-        Icon::Sticker => ("sticker", include_bytes!("../assets/notecraft-color/sticker.svg")),
-        Icon::Pen => ("pen", include_bytes!("../assets/notecraft-color/pen.svg")),
-        Icon::ClearFormat => ("clear_format", include_bytes!("../assets/notecraft-color/clear_format.svg")),
-        Icon::Unlock => ("unlock", include_bytes!("../assets/notecraft-color/unlock.svg")),
+        Icon::Calendar => ("calendar", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/calendar.svg"))),
+        Icon::Clock => ("clock", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/clock.svg"))),
+        Icon::Link => ("link", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/link.svg"))),
+        Icon::Picture => ("image", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/image.svg"))),
+        Icon::Table => ("table", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/table.svg"))),
+        Icon::Video => ("video", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/video.svg"))),
+        Icon::Mic => ("mic", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/mic.svg"))),
+        Icon::Page => ("document", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/document.svg"))),
+        Icon::Notebook => ("notebook", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/notebook.svg"))),
+        Icon::Code => ("code", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/code.svg"))),
+        Icon::Lock => ("lock_closed", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/lock_closed.svg"))),
+        Icon::Help => ("question_circle", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/question_circle.svg"))),
+        Icon::PageStack => ("document_text", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent-color/document_text.svg"))),
+        Icon::Equation => ("equation", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/notecraft-color/equation.svg"))),
+        Icon::Symbol => ("symbol", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/notecraft-color/symbol.svg"))),
+        Icon::Diagram => ("diagram", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/notecraft-color/diagram.svg"))),
+        Icon::Sticker => ("sticker", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/notecraft-color/sticker.svg"))),
+        Icon::Pen => ("pen", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/notecraft-color/pen.svg"))),
+        Icon::ClearFormat => ("clear_format", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/notecraft-color/clear_format.svg"))),
+        Icon::Unlock => ("unlock", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/notecraft-color/unlock.svg"))),
         _ => return None,
     })
 }
 
 fn fluent_asset(icon: Icon) -> Option<(&'static str, &'static [u8])> {
     Some(match icon {
-        Icon::Attach => ("attach", include_bytes!("../assets/fluent/attach.svg")),
-        Icon::Calendar => ("calendar", include_bytes!("../assets/fluent/calendar.svg")),
-        Icon::Clock => ("clock", include_bytes!("../assets/fluent/clock.svg")),
-        Icon::Link => ("link", include_bytes!("../assets/fluent/link.svg")),
-        Icon::Picture => ("image", include_bytes!("../assets/fluent/image.svg")),
-        Icon::Table => ("table", include_bytes!("../assets/fluent/table.svg")),
-        Icon::Video => ("video", include_bytes!("../assets/fluent/video.svg")),
-        Icon::Mic => ("mic", include_bytes!("../assets/fluent/mic.svg")),
-        Icon::Page => ("document", include_bytes!("../assets/fluent/document.svg")),
-        Icon::Equation => ("mathformula", include_bytes!("../assets/fluent/mathformula.svg")),
-        Icon::Symbol => ("symbols", include_bytes!("../assets/fluent/symbols.svg")),
-        Icon::Ruler => ("ruler", include_bytes!("../assets/fluent/ruler.svg")),
-        Icon::InsertSpace => ("spacebar", include_bytes!("../assets/fluent/spacebar.svg")),
-        Icon::Lasso => ("lasso", include_bytes!("../assets/fluent/lasso.svg")),
-        Icon::Spelling => ("proofing", include_bytes!("../assets/fluent/proofing.svg")),
-        Icon::Thesaurus => ("booksearch", include_bytes!("../assets/fluent/booksearch.svg")),
-        Icon::Language => ("locallanguage", include_bytes!("../assets/fluent/locallanguage.svg")),
+        Icon::Attach => ("attach", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/attach.svg"))),
+        Icon::Calendar => ("calendar", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/calendar.svg"))),
+        Icon::Clock => ("clock", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/clock.svg"))),
+        Icon::Link => ("link", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/link.svg"))),
+        Icon::Picture => ("image", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/image.svg"))),
+        Icon::Table => ("table", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/table.svg"))),
+        Icon::Video => ("video", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/video.svg"))),
+        Icon::Mic => ("mic", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/mic.svg"))),
+        Icon::Page => ("document", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/document.svg"))),
+        Icon::Equation => ("mathformula", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/mathformula.svg"))),
+        Icon::Symbol => ("symbols", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/symbols.svg"))),
+        Icon::Ruler => ("ruler", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/ruler.svg"))),
+        Icon::InsertSpace => ("spacebar", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/spacebar.svg"))),
+        Icon::Lasso => ("lasso", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/lasso.svg"))),
+        Icon::Spelling => ("proofing", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/proofing.svg"))),
+        Icon::Thesaurus => ("booksearch", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/booksearch.svg"))),
+        Icon::Language => ("locallanguage", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/icons/fluent/locallanguage.svg"))),
         _ => return None,
     })
 }

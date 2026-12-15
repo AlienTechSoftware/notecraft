@@ -18119,7 +18119,7 @@ fn a_box_widened_by_its_table_resizes_from_its_drawn_edge() {
 #[test]
 fn a_jpeg_xl_picture_is_drawn_in_the_page() {
     let _pixel_test = support::gui::pixel_test();
-    const TWO_COLOURS: &[u8] = include_bytes!("fixtures/two-colours.jxl");
+    const TWO_COLOURS: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/ui-egui/two-colours.jxl"));
     let (_t, mut app, s) = sample_app("ui-jpeg-xl");
     let md = s.md_page.to_string_lossy().to_string();
     std::fs::create_dir_all(s.md_page.join("assets")).expect("assets");

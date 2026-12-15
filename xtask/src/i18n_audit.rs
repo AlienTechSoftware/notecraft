@@ -438,8 +438,18 @@ fn catalog_problems(english: &BTreeMap<String, String>, locales: &BTreeMap<Strin
     problems
 }
 
+/// Where the catalogs are: `root/i18n` when a checkout has one (the audit fixtures), else the
+/// shared translations of the notecraft-assets checkout (`NOTECRAFT_ASSETS`, or `.notecraft-assets/`).
+fn catalog_dir(root: &Path) -> PathBuf {
+    if root.join("i18n").is_dir() {
+        return root.join("i18n");
+    }
+    let assets = std::env::var_os("NOTECRAFT_ASSETS").map(PathBuf::from).unwrap_or_else(|| root.join(".notecraft-assets"));
+    assets.join("shared").join("i18n")
+}
+
 fn load_catalogs(root: &Path) -> Result<Catalogs, Vec<String>> {
-    let directory = root.join("i18n");
+    let directory = catalog_dir(root);
     let mut paths = Vec::new();
     let entries = fs::read_dir(&directory).map_err(|error| vec![format!("read {}: {error}", directory.display())])?;
     for entry in entries {
