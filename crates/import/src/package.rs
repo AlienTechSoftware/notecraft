@@ -125,7 +125,7 @@ mod tests {
     use super::*;
     use notecraft_store::testing::TempDir;
 
-    const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/3p/officeimo");
+    const FIXTURES: &str = concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/3p/officeimo");
 
     #[test]
     fn names_inside_a_package_stay_inside_its_folder() {

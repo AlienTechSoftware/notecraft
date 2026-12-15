@@ -25,10 +25,10 @@ use parley::{Alignment, AlignmentOptions, FontContext, Layout, LayoutContext, St
 use std::sync::Arc;
 
 /// The faces NoteCraft bundles, each under the SIL Open Font License 1.1 (texts in
-/// `assets/fonts/OFL-*.txt`, provenance in `ATTRIBUTION.md`). They live here, in the lowest
+/// `shared/fonts/ (notecraft-assets)/OFL-*.txt`, provenance in `ATTRIBUTION.md`). They live here, in the lowest
 /// crate that needs them, so the window and the text layer share one copy of the bytes.
 pub mod fonts {
-    /// Ubuntu Regular, 350 KB (Ubuntu Font Licence 1.0, text in `assets/fonts/UFL-Ubuntu.txt`):
+    /// Ubuntu Regular, 350 KB (Ubuntu Font Licence 1.0, text in `shared/fonts/ (notecraft-assets)/UFL-Ubuntu.txt`):
     /// the interface's Latin, Greek and Cyrillic. egui bundles only the Light weight, which looks
     /// faint at interface sizes (issue #841); this is the same family one weight up, with the same
     /// line heights. The window registers it apart from [`ALL`], ahead of egui's own faces.
@@ -71,7 +71,7 @@ pub mod fonts {
 }
 
 /// The KaTeX maths faces, the glyphs equations are drawn with (SIL Open Font License 1.1, text in
-/// `assets/fonts/katex/OFL-KaTeX.txt`, provenance in `ATTRIBUTION.md`). 514 KB for the 20.
+/// `shared/fonts/ (notecraft-assets)/katex/OFL-KaTeX.txt`, provenance in `ATTRIBUTION.md`). 514 KB for the 20.
 /// Each is named by the id the equation engine puts on a glyph, such as `Main-Regular` or
 /// `Size3-Regular`, so the window can register them under that name and draw a glyph by it.
 pub mod katex {

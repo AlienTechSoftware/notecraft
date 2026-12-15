@@ -116,7 +116,12 @@ pub(crate) fn run() -> ExitCode {
     let content = here.join("content");
     // The pictures a demo page shows live with the repository's other art, attributed
     // there: `docs/demo/scripts` is three levels down from the root.
-    let art = here.parent().and_then(|p| p.parent()).and_then(|p| p.parent()).map(|r| r.join("assets").join("demo")).unwrap_or_default();
+    let art = here
+        .parent()
+        .and_then(|p| p.parent())
+        .and_then(|p| p.parent())
+        .map(|r| r.join(".notecraft-assets").join("shared").join("demo-images"))
+        .unwrap_or_default();
     let out = here.parent().map(|p| p.join("DemoNotebook")).unwrap_or_else(|| PathBuf::from("DemoNotebook"));
     let result = match task.as_str() {
         "build" => workspace_version(&here).and_then(|v| {
@@ -974,7 +979,7 @@ mod tests {
 
     /// The repository's own art, which a page's pictures are copied from.
     fn art_dir() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("..").join("assets").join("demo")
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("..").join(".notecraft-assets").join("shared").join("demo-images")
     }
 
     fn content_dir() -> PathBuf {

@@ -5,9 +5,9 @@
 #[cfg(windows)]
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=../../assets/app-icon/notecraft.ico");
+    println!("cargo:rerun-if-changed=../../.notecraft-assets/shared/app-icon/notecraft.ico");
     let mut res = winresource::WindowsResource::new();
-    res.set_icon("../../assets/app-icon/notecraft.ico");
+    res.set_icon("../../.notecraft-assets/shared/app-icon/notecraft.ico");
     res.set("ProductName", "NoteCraft");
     res.set("FileDescription", "NoteCraft (alpha)");
     res.set("LegalCopyright", "MIT OR Apache-2.0");

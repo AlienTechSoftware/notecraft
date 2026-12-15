@@ -15,7 +15,7 @@ pub struct Sticker {
 
 macro_rules! sticker {
     ($id:literal, $label:literal) => {
-        Sticker { id: $id, label: $label, svg: include_bytes!(concat!("../../../assets/stickers/", $id, ".svg")) }
+        Sticker { id: $id, label: $label, svg: include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/stickers/", $id, ".svg")) }
     };
 }
 

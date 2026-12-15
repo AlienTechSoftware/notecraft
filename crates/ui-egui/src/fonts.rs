@@ -5,7 +5,7 @@
 //! proportional face is Ubuntu Light, which looks faint at interface sizes, so NoteCraft puts
 //! Ubuntu Regular, the same family one weight up, in front of it (issue #841).
 //! NoteCraft adds Noto faces (SIL Open Font License 1.1, texts in
-//! `assets/fonts/OFL-*.txt`) as fallbacks behind the bundled ones: Latin text keeps its
+//! `shared/fonts/ (notecraft-assets)/OFL-*.txt`) as fallbacks behind the bundled ones: Latin text keeps its
 //! family and line heights, and anything the first face has no glyph for falls through to the first of ours that has
 //! it. The CJK face is 16 MB, most of the app's size; the owner chose to bundle it so a
 //! notebook reads the same on every machine.

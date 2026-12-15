@@ -8,7 +8,7 @@ use notecraft_import::{Options, run};
 use notecraft_model::PageFormat;
 use notecraft_store::testing::TempDir;
 
-const SAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/3p/onenote.rs/samples/joplin");
+const SAMPLES: &str = concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/3p/onenote.rs/samples/joplin");
 
 fn quiet(_: &notecraft_import::Event<'_>) {}
 
