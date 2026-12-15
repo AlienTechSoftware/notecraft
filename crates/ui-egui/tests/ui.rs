@@ -29483,7 +29483,7 @@ fn pen_properties_beside_held_ink_change_its_colour_and_thickness() {
     settle(&mut h);
     assert_eq!(ink(&mut h)["holding"], json!(1), "the line is held");
 
-    h.get_by_label("Pen Properties ▾").click();
+    h.get_by_label("Pen Properties").click();
     settle(&mut h);
     review(&mut h, "held_ink_pen_properties");
     h.get_by_label("red #d02121").click();
