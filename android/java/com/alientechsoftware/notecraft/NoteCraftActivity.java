@@ -237,10 +237,13 @@ public class NoteCraftActivity extends NativeActivity {
     private static final Object DROP_LOCK = new Object();
     /**
      * The drops whose copies are made, until Rust takes them, each as lines: the page it landed
-     * on (empty for none), how many of its items were not pictures or could not be read, then one
+     * on (empty for none), how many of its items were not pictures, the name of the first
+     * unreadable picture (or empty), then one
      * copied picture a line.
      */
-    private static final java.util.ArrayDeque<String> DROPPED = new java.util.ArrayDeque<>();
+    private static final java.util.Map<Integer, String> DROPPED = new java.util.HashMap<>();
+    /** Number of the next landing to deliver; workers may finish out of order. */
+    private static int nextDrop = 1;
     /** The page a drop is for now, as the window last said; empty while no page has it. */
     private static String dropPage = "";
     /** How many drops have landed, which numbers each one's folder in the cache. */
@@ -274,7 +277,13 @@ public class NoteCraftActivity extends NativeActivity {
         File folder = new File(new File(getCacheDir(), DROPS), Integer.toString(drop));
         new Thread(() -> {
             try {
-                copyDrop(resolver, clip, folder, page);
+                copyDrop(resolver, clip, folder, page, drop);
+            } catch (RuntimeException e) {
+                // A provider failure must not leave a gap in the landing order.
+                synchronized (DROP_LOCK) {
+                    DROPPED.put(drop, page + "\n0\npicture\n");
+                }
+                deleteTree(folder);
             } finally {
                 if (permissions != null) {
                     permissions.release();
@@ -285,22 +294,27 @@ public class NoteCraftActivity extends NativeActivity {
         return true;
     }
 
-    private static void copyDrop(ContentResolver resolver, ClipData clip, File folder, String page) {
+    private static void copyDrop(ContentResolver resolver, ClipData clip, File folder, String page, int drop) {
         StringBuilder taken = new StringBuilder();
         int others = 0;
+        String failed = "";
         for (int i = 0; i < clip.getItemCount(); i++) {
             Uri uri = clip.getItemAt(i).getUri();
-            String name = uri == null ? null : pictureName(resolver, uri, clip.getDescription());
+            String name = uri == null || !"content".equals(uri.getScheme()) ? null : pictureName(resolver, uri, clip.getDescription());
             // Each in a folder of its own, so two pictures of one name stay two.
             File copy = name == null ? null : copyAtMost(resolver, uri, new File(new File(folder, Integer.toString(i)), name));
-            if (copy == null) {
+            if (name == null) {
                 others++;
+            } else if (copy == null) {
+                if (failed.isEmpty()) {
+                    failed = name;
+                }
             } else {
                 taken.append(copy.getAbsolutePath()).append('\n');
             }
         }
         synchronized (DROP_LOCK) {
-            DROPPED.add(page + "\n" + others + "\n" + taken);
+            DROPPED.put(drop, page + "\n" + others + "\n" + failed + "\n" + taken);
         }
     }
 
@@ -315,7 +329,7 @@ public class NoteCraftActivity extends NativeActivity {
                 name = cursor.getString(0);
             }
         } catch (Exception e) {
-            Log.w("NoteCraft", "drop: no name for " + uri, e);
+            Log.w("NoteCraft", "drop: could not read picture name");
         }
         if (name == null || name.isEmpty()) {
             name = uri.getLastPathSegment();
@@ -328,7 +342,12 @@ public class NoteCraftActivity extends NativeActivity {
                 return name;
             }
         }
-        String type = resolver.getType(uri);
+        String type;
+        try {
+            type = resolver.getType(uri);
+        } catch (RuntimeException e) {
+            type = null;
+        }
         if (type == null && description != null && description.getMimeTypeCount() == 1) {
             type = description.getMimeType(0);
         }
@@ -358,23 +377,25 @@ public class NoteCraftActivity extends NativeActivity {
         if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
             return null;
         }
-        try (InputStream in = resolver.openInputStream(uri); OutputStream out = new FileOutputStream(file)) {
+        try (InputStream in = resolver.openInputStream(uri)) {
             if (in == null) {
                 return null;
             }
-            byte[] buffer = new byte[64 * 1024];
-            long total = 0;
-            int read;
-            while ((read = in.read(buffer)) > 0) {
-                total += read;
-                if (total > MAX_PICTURE_BYTES) {
-                    throw new java.io.IOException("larger than " + MAX_PICTURE_BYTES + " bytes");
+            try (OutputStream out = new FileOutputStream(file)) {
+                byte[] buffer = new byte[64 * 1024];
+                long total = 0;
+                int read;
+                while ((read = in.read(buffer)) > 0) {
+                    total += read;
+                    if (total > MAX_PICTURE_BYTES) {
+                        throw new java.io.IOException("larger than " + MAX_PICTURE_BYTES + " bytes");
+                    }
+                    out.write(buffer, 0, read);
                 }
-                out.write(buffer, 0, read);
             }
             return file;
         } catch (Exception e) {
-            Log.w("NoteCraft", "drop: cannot copy " + uri, e);
+            Log.w("NoteCraft", "drop: could not copy picture");
             file.delete();
             return null;
         }
@@ -400,7 +421,10 @@ public class NoteCraftActivity extends NativeActivity {
     /** The oldest drop whose copies are made, in the lines {@link #DROPPED} holds; "" for none. */
     public static String takeDrop() {
         synchronized (DROP_LOCK) {
-            String taken = DROPPED.poll();
+            String taken = DROPPED.remove(nextDrop);
+            if (taken != null) {
+                nextDrop++;
+            }
             return taken == null ? "" : taken;
         }
     }
