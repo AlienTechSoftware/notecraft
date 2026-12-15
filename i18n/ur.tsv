@@ -489,6 +489,8 @@
 @id	ui.delete_file	فائل حذف کریں
 @id	ui.delete_ink	سیاہی حذف کریں
 @id	ui.delete_ink_tip	منتخب سیاہی حذف کریں
+@id	ui.pen_properties	قلم کی خصوصیات
+@id	ui.pen_properties_tip	منتخب سیاہی کا رنگ اور موٹائی تبدیل کریں
 @id	ui.delete_notebook	نات بک حذف کریں
 @id	ui.delete_notebook_2	نات بک حذف کریں...
 @id	ui.delete_notebook_title_and_everything_inside_it	کیا آپ واقعی "{title}" نات بک اور اس کے اندر موجود تمام مواد کو حذف کرنا چاہتے ہیں؟
@@ -1613,6 +1615,9 @@
 @id	ui.version_with_files	سیاہی اور فائلیں: {count}
 @id	ui.scratch_out	کاٹنے کے اشارے سے سیاہی مٹائیں
 @id	ui.scratch_out_tip	اپنی بنائی ہوئی سیاہی کو مٹانے کے لیے اس پر تیزی سے آگے پیچھے لکیریں کھینچیں۔ جو لکیریں سیاہی پر نہ ہوں، یا واضح طور پر کاٹنے کا اشارہ نہ ہوں، وہ سیاہی ہی رہتی ہیں۔
+@id	ui.low_latency_drawing	کم تاخیر والی ڈرائنگ
+@id	ui.low_latency_drawing_desc	عمودی ہم آہنگی بند کرتا ہے تاکہ سیاہی قلم کے زیادہ قریب چلے اور کچھ ڈسپلے پر پوائنٹر ہموار رہے۔ تصویر پھٹ سکتی ہے۔ NoteCraft کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔
+@id	ui.applies_at_the_next_start	NoteCraft کے اگلی بار شروع ہونے پر لاگو ہوتا ہے
 @id	ui.centre_the_page	صفحہ وسط میں رکھیں
 @id	ui.centre_the_page_tip	چوڑی ونڈو میں صفحہ درمیان میں رہتا ہے۔ اسے بائیں کنارے کے قریب سے شروع کرنے کے لیے یہ بند کریں۔ کاغذ کے سائز والا صفحہ وسط میں ہی رہتا ہے۔
 @id	ui.fit_the_date_box	تاریخ کے باکس کو فٹ کریں

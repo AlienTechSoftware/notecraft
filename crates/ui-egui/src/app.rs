@@ -187,6 +187,8 @@ const RACK_KEY: &str = "pen_rack";
 const ERASER_KEY: &str = "eraser";
 /// Whether a scratch-out gesture rubs out ink (issue #569).
 const SCRATCH_OUT_KEY: &str = "scratch_out";
+/// The setting for File > Options > Low-latency drawing (issue #949), read when the window opens.
+pub const LOW_LATENCY_KEY: &str = "low_latency_drawing";
 /// How a page is laid out (File > Options): each kept as "true" or "false", each defaulting to the
 /// window's own way.
 const CENTRE_PAGE_KEY: &str = "centre_page";
@@ -8313,6 +8315,7 @@ impl NoteCraftApp {
                 self.ui_scale,
                 self.auto_switch,
                 self.scratch_out,
+                self.session.settings.get(LOW_LATENCY_KEY).is_some_and(|v| v.trim() == "true"),
                 self.page_prefs,
                 &quick_notes,
                 &send_to,
@@ -8394,6 +8397,10 @@ impl NoteCraftApp {
                     let inbox = crate::send_to::inbox(self.session.settings.path());
                     self.send_to_printer.set(&inbox, add, move || wake.request_repaint());
                 }
+                backstage::Act::SetLowLatency(on) => match self.session.settings.set(LOW_LATENCY_KEY, if on { "true" } else { "false" }) {
+                    Ok(()) => self.say(crate::tl_id!("ui.applies_at_the_next_start")),
+                    Err(e) => self.complain(&e.to_string()),
+                },
                 backstage::Act::SetScratchOut(on) => match self.session.settings.set(SCRATCH_OUT_KEY, if on { "true" } else { "false" }) {
                     Ok(()) => {
                         self.scratch_out = on;
@@ -20716,6 +20723,8 @@ impl NoteCraftApp {
                 "strokes": self.pad.as_ref().map(crate::inkpad::Pad::strokes),
                 // Each stroke's colour, in order, so a restyle can be seen (issue #664).
                 "strokeColours": self.pad.as_ref().map(|p| p.drawing().strokes.iter().map(|s| s.colour.hex()).collect::<Vec<_>>()),
+                // And each stroke's thickness in points, for Pen Properties on held ink (issue #968).
+                "strokeWidths": self.pad.as_ref().map(|p| p.drawing().strokes.iter().map(|s| s.width).collect::<Vec<_>>()),
                 // Each stroke's group, in order (#738); 0 is none.
                 "strokeGroups": self.pad.as_ref().map(crate::inkpad::Pad::stroke_groups),
                 "inked": self.pad.as_ref().is_some_and(|p| !p.is_empty()),
@@ -20787,6 +20796,9 @@ impl NoteCraftApp {
                 "drawing": in_page_counts.1,
                 "failed": in_page_counts.2,
             },
+            // How many frames the window has drawn: read twice, a script sees whether an idle
+            // window keeps drawing (issue #949).
+            "pass": ctx.cumulative_pass_nr(),
             "notebooksFolder": self.shown(self.session.root()),
             "status": {"text": self.status, "error": self.status_is_error},
             "rows": rows,

@@ -333,6 +333,8 @@
 @id	ui.delete_file	Usuń plik
 @id	ui.delete_ink	Usuń pismo odręczne
 @id	ui.delete_ink_tip	Usuń zaznaczone pismo odręczne
+@id	ui.pen_properties	Właściwości pióra
+@id	ui.pen_properties_tip	Zmień kolor i grubość zaznaczonego atramentu
 @id	ui.delete_notebook	Usuń notatnik
 @id	ui.delete_notebook_2	Usuń notatnik...
 @id	ui.delete_notebook_title_and_everything_inside_it	Usunąć notatnik „{title}” i całą jego zawartość?
@@ -1866,6 +1868,9 @@
 @id	ui.version_with_files	pismo odręczne i pliki: {count}
 @id	ui.scratch_out	Wymazuj pismo odręczne gestem zamazywania
 @id	ui.scratch_out_tip	Szybko zamaż ruchem tam i z powrotem narysowane pismo odręczne, aby je wymazać. Bazgranie w pustym miejscu lub gest niebędący wyraźnym zamazywaniem pozostanie jako pismo odręczne.
+@id	ui.low_latency_drawing	Rysowanie z małym opóźnieniem
+@id	ui.low_latency_drawing_desc	Wyłącza synchronizację pionową, dzięki czemu atrament dokładniej podąża za piórem, a wskaźnik na niektórych ekranach porusza się płynnie. Obraz może się rwać. Działa od następnego uruchomienia NoteCraft.
+@id	ui.applies_at_the_next_start	Działa od następnego uruchomienia NoteCraft
 @id	ui.centre_the_page	Wyśrodkuj stronę
 @id	ui.centre_the_page_tip	W szerokim oknie strona jest wyświetlana na środku. Wyłącz tę opcję, aby zaczynać ją przy lewej krawędzi. Strona o określonym formacie papieru pozostaje wyśrodkowana.
 @id	ui.fit_the_date_box	Dopasuj ramkę daty

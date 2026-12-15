@@ -489,6 +489,8 @@
 @id	ui.delete_file	Eliminar archivo
 @id	ui.delete_ink	Eliminar tinta
 @id	ui.delete_ink_tip	Eliminar la tinta seleccionada
+@id	ui.pen_properties	Propiedades del lápiz
+@id	ui.pen_properties_tip	Cambiar el color y el grosor de la tinta seleccionada
 @id	ui.delete_notebook	Eliminar cuaderno
 @id	ui.delete_notebook_2	Eliminar cuaderno...
 @id	ui.delete_notebook_title_and_everything_inside_it	¿Eliminar el cuaderno "{title}" y todo su contenido?
@@ -1613,6 +1615,9 @@
 @id	ui.version_with_files	tinta y archivos: {count}
 @id	ui.scratch_out	Borrar tinta tachándola
 @id	ui.scratch_out_tip	Garabatea rápidamente de un lado a otro sobre la tinta que dibujaste para borrarla. Un garabato sobre una zona sin tinta, o que no sea claramente un tachón, se queda como tinta.
+@id	ui.low_latency_drawing	Dibujo de baja latencia
+@id	ui.low_latency_drawing_desc	Desactiva la sincronización vertical para que la tinta siga más de cerca al lápiz y el puntero se mueva con fluidez en algunas pantallas. La imagen puede cortarse. Se aplica la próxima vez que se inicie NoteCraft.
+@id	ui.applies_at_the_next_start	Se aplica la próxima vez que se inicie NoteCraft
 @id	ui.centre_the_page	Centrar la página
 @id	ui.centre_the_page_tip	En una ventana ancha, la página queda en el centro. Desactívalo para que empiece cerca del borde izquierdo. Una página con tamaño de papel sigue centrada.
 @id	ui.fit_the_date_box	Ajustar el cuadro de fecha

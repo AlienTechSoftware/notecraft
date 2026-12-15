@@ -333,6 +333,8 @@
 @id	ui.delete_file	$$$Delete file@@@
 @id	ui.delete_ink	$$$Delete ink@@@
 @id	ui.delete_ink_tip	$$$Delete the selected ink@@@
+@id	ui.pen_properties	$$$Pen Properties@@@
+@id	ui.pen_properties_tip	$$$Change the colour and thickness of the selected ink@@@
 @id	ui.delete_notebook	$$$Delete notebook@@@
 @id	ui.delete_notebook_2	$$$Delete notebook...@@@
 @id	ui.delete_notebook_title_and_everything_inside_it	$$$Delete notebook "{title}" and everything inside it?@@@
@@ -1866,6 +1868,9 @@
 @id	ui.version_with_files	$$$ink and files: {count}@@@
 @id	ui.scratch_out	$$$Erase ink with a scratch-out gesture@@@
 @id	ui.scratch_out_tip	$$$Scribble quickly back and forth over ink you drew to rub it out. A scribble over no ink, or one that is not plainly a scratch-out, stays as ink.@@@
+@id	ui.low_latency_drawing	$$$Low-latency drawing@@@
+@id	ui.low_latency_drawing_desc	$$$Turns vertical sync off, so ink follows the pen more closely and the pointer stays smooth on some displays. The picture may tear. Applies the next time NoteCraft starts.@@@
+@id	ui.applies_at_the_next_start	$$$Applies the next time NoteCraft starts@@@
 @id	ui.centre_the_page	$$$Centre the page@@@
 @id	ui.centre_the_page_tip	$$$In a wide window the page sits in the middle. Turn this off to start it near the left edge. A page with a paper size stays centred.@@@
 @id	ui.fit_the_date_box	$$$Fit the date box@@@

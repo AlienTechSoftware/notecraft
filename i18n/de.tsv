@@ -489,6 +489,8 @@
 @id	ui.delete_file	Datei löschen
 @id	ui.delete_ink	Tinte löschen
 @id	ui.delete_ink_tip	Die ausgewählte Tinte löschen
+@id	ui.pen_properties	Stifteigenschaften
+@id	ui.pen_properties_tip	Farbe und Stärke der ausgewählten Freihandeingabe ändern
 @id	ui.delete_notebook	Notizbuch löschen
 @id	ui.delete_notebook_2	Notizbuch löschen...
 @id	ui.delete_notebook_title_and_everything_inside_it	Notizbuch "{title}" und alles darin löschen?
@@ -1613,6 +1615,9 @@
 @id	ui.version_with_files	Tinte und Dateien: {count}
 @id	ui.scratch_out	Tinte mit einer Durchstreichgeste löschen
 @id	ui.scratch_out_tip	Kritzeln Sie schnell hin und her über gezeichnete Tinte, um sie wegzuradieren. Ein Gekritzel über keiner Tinte oder eines, das nicht eindeutig ein Durchstreichen ist, bleibt als Tinte erhalten.
+@id	ui.low_latency_drawing	Zeichnen mit geringer Latenz
+@id	ui.low_latency_drawing_desc	Schaltet die vertikale Synchronisierung aus, damit die Tinte dem Stift enger folgt und der Mauszeiger auf manchen Bildschirmen flüssig bleibt. Das Bild kann reißen. Gilt ab dem nächsten Start von NoteCraft.
+@id	ui.applies_at_the_next_start	Gilt ab dem nächsten Start von NoteCraft
 @id	ui.centre_the_page	Seite zentrieren
 @id	ui.centre_the_page_tip	In einem breiten Fenster steht die Seite in der Mitte. Deaktivieren Sie dies, damit sie nahe am linken Rand beginnt. Eine Seite mit Papierformat bleibt zentriert.
 @id	ui.fit_the_date_box	Datumsfeld anpassen

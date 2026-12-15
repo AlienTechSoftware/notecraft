@@ -333,6 +333,8 @@
 @id	ui.delete_file	Bestand verwijderen
 @id	ui.delete_ink	Inkt verwijderen
 @id	ui.delete_ink_tip	Geselecteerde inkt verwijderen
+@id	ui.pen_properties	Peneigenschappen
+@id	ui.pen_properties_tip	Kleur en dikte van de geselecteerde inkt wijzigen
 @id	ui.delete_notebook	Notitieblok verwijderen
 @id	ui.delete_notebook_2	Notitieblok verwijderen…
 @id	ui.delete_notebook_title_and_everything_inside_it	Notitieblok "{title}" en alles erin verwijderen?
@@ -1866,6 +1868,9 @@
 @id	ui.version_with_files	inkt en bestanden: {count}
 @id	ui.scratch_out	Inkt verwijderen met een doorhaalbeweging
 @id	ui.scratch_out_tip	Krab snel heen en weer over getekende inkt om deze te wissen. Een krabbeweging over lege ruimte, of een beweging die niet duidelijk bedoeld is om te wissen, blijft als inkt staan.
+@id	ui.low_latency_drawing	Tekenen met lage latentie
+@id	ui.low_latency_drawing_desc	Zet verticale synchronisatie uit, zodat inkt de pen nauwer volgt en de aanwijzer op sommige schermen soepel blijft. Het beeld kan scheuren. Geldt vanaf de volgende keer dat NoteCraft start.
+@id	ui.applies_at_the_next_start	Geldt vanaf de volgende keer dat NoteCraft start
 @id	ui.centre_the_page	Pagina centreren
 @id	ui.centre_the_page_tip	In een breed venster staat de pagina in het midden. Schakel dit uit om de pagina dicht bij de linkerrand te plaatsen. Een pagina met papierformaat blijft gecentreerd.
 @id	ui.fit_the_date_box	Datumbox aanpassen

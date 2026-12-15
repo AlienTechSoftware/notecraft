@@ -670,7 +670,10 @@ browser build has not been tried on a physical phone.
   ellipse, circle, diamond, triangle and star - drawn by dragging out the two corners they
   sit between. A drawn shape is ink like any other stroke, so the eraser, Select and Undo
   Stroke all work on it; with a shape still in hand, a click without a drag picks up the ink
-  under it, and a new pen colour or thickness then restyles it (issue #867). Shapes have no
+  under it, and a new pen colour or thickness then restyles it (issue #867). Ink picked up with
+  Select or the lasso has Delete ink and Pen Properties beside it, a thickness and a colour for
+  all of it that keep each stroke's own kind of pen (issue #968); OneNote's Cut, Copy, Paste and
+  Arrange are not on that bar. Shapes have no
   fill, line style or arrowhead options yet; it is not kept as a shape that can be turned back into a perfect
   circle later, and the file does not say which shape it was.
   The window also switches by itself, as OneNote does: a pen that touches the page while the
@@ -916,6 +919,18 @@ browser build has not been tried on a physical phone.
   when that build succeeds. macOS, FreeBSD and Android get far less hands-on use than Windows and Linux.
 - **Coverage is 87.8% of lines** (measured 2026-10-17); window start-up and `app.rs` are the weakest.
 - **Control key file permissions on Windows** rely on the user folder's access rules.
+- **OpenGL on Windows opens with the system's title bar** (issue #805). On an Intel HD Graphics
+  5500 with its 2015 driver, a window drawing its own title bar was drawn about 20 points below
+  where it took clicks, under a black band. When `craft-gpu` plans OpenGL (no usable DirectX 12
+  card, or `WGPU_BACKEND=gl`), the window opens with the system's frame for that run. Checked
+  here on a newer Intel driver with `WGPU_BACKEND=gl`, which does not show the fault itself; not
+  checked on the reporter's machine. Changing the frame after the window is drawn with OpenGL
+  leaves the same black band, so it is decided before the window exists.
+- **Low-latency drawing** (File > Options > Pen and input, issue #949) turns vertical sync off
+  from the next start, for a pointer that stuttered outside a focused NoteCraft on an NVIDIA
+  card with G-SYNC and a 144 Hz screen, as PhotoCraft's same option did. Off by default, since
+  the picture may tear; `NOTECRAFT_PRESENT_MODE` (`vsync` or `novsync`) overrides it. Not checked
+  on such a display, and frames are not capped while it is on.
 - **Large pages and attachments** are capped but not load tested.
 - **Crashes on one Windows PC are unexplained.** A release build was reported to crash several
   times on a Windows machine with AMD graphics. It was not reproduced: about fifteen runs under

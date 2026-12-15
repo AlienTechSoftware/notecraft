@@ -333,6 +333,8 @@
 @id	ui.delete_file	ფაილის წაშლა
 @id	ui.delete_ink	მელნის წაშლა
 @id	ui.delete_ink_tip	მონიშნული მელნის წაშლა
+@id	ui.pen_properties	კალმის თვისებები
+@id	ui.pen_properties_tip	მონიშნული მელნის ფერისა და სისქის შეცვლა
 @id	ui.delete_notebook	ბლოკნოტის წაშლა
 @id	ui.delete_notebook_2	ბლოკნოტის წაშლა...
 @id	ui.delete_notebook_title_and_everything_inside_it	წაიშალოს ბლოკნოტი „{title}“ და მთელი მისი შიგთავსი?
@@ -1866,6 +1868,9 @@
 @id	ui.version_with_files	მელანი და ფაილები: {count}
 @id	ui.scratch_out	მელნის წაშლა გადახაზვის ჟესტით
 @id	ui.scratch_out_tip	მელნის წასაშლელად სწრაფად აჯღაბნეთ მასზე წინ და უკან. აჯღაბნა იქ, სადაც მელანი არ არის, ან ისეთი, რომელიც აშკარად გადახაზვა არ არის, მელნად რჩება.
+@id	ui.low_latency_drawing	დაბალი დაყოვნებით ხატვა
+@id	ui.low_latency_drawing_desc	თიშავს ვერტიკალურ სინქრონიზაციას, რომ მელანი კალამს უფრო ახლოს მიჰყვეს და ზოგ ეკრანზე მაჩვენებელი მდორედ იმოძრაოს. სურათი შეიძლება დაიხიოს. მოქმედებს NoteCraft-ის შემდეგი გაშვებიდან.
+@id	ui.applies_at_the_next_start	მოქმედებს NoteCraft-ის შემდეგი გაშვებიდან
 @id	ui.centre_the_page	გვერდის ცენტრში განთავსება
 @id	ui.centre_the_page_tip	ფართო ფანჯარაში გვერდი შუაშია. გამორთეთ, რომ გვერდი მარცხენა კიდესთან დაიწყოს. ქაღალდის ზომის მქონე გვერდი ცენტრში რჩება.
 @id	ui.fit_the_date_box	თარიღის ბლოკის მორგება

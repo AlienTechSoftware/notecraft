@@ -110,6 +110,8 @@ pub enum Act {
     SetAutoSwitch(bool),
     /// Erase ink with a scratch-out gesture, on or off (issue #569).
     SetScratchOut(bool),
+    /// File > Options > Low-latency drawing (issue #949): vertical sync off from the next start.
+    SetLowLatency(bool),
     /// Open Customize the Ribbon: the person's own groups of commands (issue #568).
     CustomizeRibbon,
     /// The page layout preferences, as they are now.
@@ -326,6 +328,7 @@ pub fn show(
     ui_scale: u16,
     auto_switch: bool,
     scratch_out: bool,
+    low_latency: bool,
     page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
     send_to: &SendTo,
@@ -409,6 +412,7 @@ pub fn show(
                         ui_scale,
                         auto_switch,
                         scratch_out,
+                        low_latency,
                         page_prefs,
                         quick_notes,
                         send_to,
@@ -1292,6 +1296,7 @@ fn options_page(
     ui_scale: u16,
     auto_switch: bool,
     scratch_out: bool,
+    low_latency: bool,
     page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
     send_to: &SendTo,
@@ -1311,7 +1316,7 @@ fn options_page(
                 general_options(ui, ui_language, languages, ui_scale, theme, t, acts);
             }
             OptionsCategory::Pages => page_prefs_options(ui, page_prefs, t, acts),
-            OptionsCategory::PenAndInput => pen_options(ui, auto_switch, scratch_out, t, acts),
+            OptionsCategory::PenAndInput => pen_options(ui, auto_switch, scratch_out, low_latency, t, acts),
             OptionsCategory::Notebooks => {
                 settings_ui::card(ui, crate::tl_id!("ui.notebook_storage"), t, |rows| {
                     rows.full(|ui| {
@@ -1515,7 +1520,7 @@ fn general_options(
 }
 
 /// Options > Pen and input: how the pen, the trackpad and a finger are read.
-fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, t: &Tokens, acts: &mut Vec<Act>) {
+fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, low_latency: bool, t: &Tokens, acts: &mut Vec<Act>) {
     settings_ui::card(ui, crate::tl_id!("ui.pen_and_touch"), t, |rows| {
         // Issue #9: the window follows what the hand holds, pen or trackpad, unless this is off.
         let mut switching = auto_switch;
@@ -1534,6 +1539,14 @@ fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, t: &Tokens, ac
             .changed()
         {
             acts.push(Act::SetScratchOut(scratching));
+        }
+        // Issue #949: vertical sync off, for ink that follows the pen more closely and a pointer
+        // that stays smooth outside the window on some displays. Desktop only.
+        if cfg!(not(any(target_os = "android", target_arch = "wasm32"))) {
+            let mut fast = low_latency;
+            if rows.switch(&mut fast, crate::tl_id!("ui.low_latency_drawing"), Some(crate::tl_id!("ui.low_latency_drawing_desc")), false).changed() {
+                acts.push(Act::SetLowLatency(fast));
+            }
         }
     });
     #[cfg(feature = "voice")]
@@ -1684,6 +1697,7 @@ mod tests {
                 &crate::i18n::available_languages(),
                 100,
                 true,
+                false,
                 false,
                 PagePrefs::default(),
                 &QuickNotes::default(),
