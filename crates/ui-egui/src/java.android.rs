@@ -107,13 +107,14 @@ pub fn clipboard_picture() -> Option<Vec<u8>> {
 // ---- Dragging in from other apps ----
 
 /// Tells the activity the page a drop from another app is for from now on (none while no page
-/// has the window). It keeps it with each drop as the drop lands.
-pub fn set_drop_page(page: Option<&Path>) {
-    let _ = call("setDropPage", |env, class| {
+/// has the window). It keeps it with each drop as the drop lands. False when it was not told.
+pub fn set_drop_page(page: Option<&Path>) -> bool {
+    call("setDropPage", |env, class| {
         let page = env.new_string(page.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())?;
         env.call_static_method(class, jni_str!("setDropPage"), jni_sig!("(Ljava/lang/String;)V"), &[JValue::Object(&page)])?;
         Ok(())
-    });
+    })
+    .is_some()
 }
 
 /// The oldest drop whose copies are made: the page it landed on, the pictures as files the

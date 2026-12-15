@@ -6530,8 +6530,9 @@ impl NoteCraftApp {
     fn tell_android_drop_page(&mut self) {
         let target = self.android_drop_target();
         if self.android_drop_page.as_ref() != Some(&target) {
-            crate::java::set_drop_page(target.as_deref());
-            self.android_drop_page = Some(target);
+            // Remembered only once the activity has it, so a failed call is made again next frame;
+            // until then the activity's page is no longer known here.
+            self.android_drop_page = crate::java::set_drop_page(target.as_deref()).then_some(target);
         }
     }
 
