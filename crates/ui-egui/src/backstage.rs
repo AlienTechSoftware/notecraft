@@ -1519,6 +1519,21 @@ fn general_options(
     });
 }
 
+fn low_latency_save_error_id(ctx: &egui::Context) -> egui::Id {
+    egui::Id::new(("low-latency-save-error", ctx.viewport_id()))
+}
+
+pub(crate) fn set_low_latency_save_error(ctx: &egui::Context, error: Option<String>) {
+    let id = low_latency_save_error_id(ctx);
+    ctx.data_mut(|data| {
+        if let Some(error) = error {
+            data.insert_temp(id, error);
+        } else {
+            data.remove::<String>(id);
+        }
+    });
+}
+
 /// Options > Pen and input: how the pen, the trackpad and a finger are read.
 fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, low_latency: bool, t: &Tokens, acts: &mut Vec<Act>) {
     settings_ui::card(ui, crate::tl_id!("ui.pen_and_touch"), t, |rows| {
@@ -1549,6 +1564,9 @@ fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, low_latency: b
             }
         }
     });
+    if let Some(error) = ui.data(|data| data.get_temp::<String>(low_latency_save_error_id(ui.ctx()))) {
+        ui.label(egui::RichText::new(crate::i18n::pseudo_dynamic(&error)).color(t.warn));
+    }
     #[cfg(feature = "voice")]
     settings_ui::card(ui, crate::tl_id!("voice.dictation_2a7fe421"), t, |rows| {
         rows.row(None, Some(crate::tl_id!("voice.the_speech_recognizer_model_language_microphone_an_3fece2c0")), |ui| {
