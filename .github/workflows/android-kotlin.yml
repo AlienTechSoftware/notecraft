@@ -65,6 +65,8 @@ jobs:
           set -euo pipefail
           bash android/ci-setup.sh
           rustup target add "$RUST_TARGET"
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - name: Install the SDK platform and NDK the Gradle build names
         run: |
           set -euo pipefail

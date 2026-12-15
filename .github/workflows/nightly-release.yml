@@ -169,6 +169,8 @@ jobs:
         if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
         run: rustup install
 
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - name: Set the version and regenerate the Welcome notebook
         if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
         env:
@@ -315,6 +317,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Rust
         run: rustup install
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - name: i18n audit
         run: cargo xtask i18n-audit
   
@@ -334,6 +338,8 @@ jobs:
         run: bash .github/scripts/linux-deps.sh test
       - name: Install Rust
         run: rustup install
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: false
