@@ -574,15 +574,12 @@ pub fn attach_file(page_dir: &Path, source: &Path) -> Result<String> {
         }
         let permissions = opened.permissions();
         let mut input = input.take(MAX_ASSET_BYTES + 1);
-        create_attachment(&dir, &safe, Some(permissions.clone()), |file, _target| {
+        create_attachment(&dir, &safe, Some(permissions), |file, _target| {
             if io::copy(&mut input, file)? > MAX_ASSET_BYTES {
                 return Err(io::Error::new(io::ErrorKind::InvalidData, "this file is too large to attach"));
             }
             #[cfg(windows)]
-            {
-                copy_download_mark(source, _target)?;
-                file.set_permissions(permissions.clone())?;
-            }
+            copy_download_mark(source, _target)?;
             Ok(())
         })?
     };
@@ -1011,8 +1008,19 @@ mod tests {
         fs::write(&source, b"download").expect("source");
         let mark = "[ZoneTransfer]\r\nZoneId=3\r\n";
         fs::write(source.with_file_name("download.png:Zone.Identifier"), mark).expect("mark");
-        let attached = p.join(attach_file(&p, &source).expect("attach"));
+        let mut readonly = fs::metadata(&source).expect("source metadata").permissions();
+        readonly.set_readonly(true);
+        fs::set_permissions(&source, readonly).expect("readonly source");
+        let result = attach_file(&p, &source);
+        let mut writable = fs::metadata(&source).expect("source metadata").permissions();
+        writable.set_readonly(false);
+        fs::set_permissions(&source, writable).expect("restore source for cleanup");
+        let link = result.expect("attach");
+        let attached = p.join(&link);
         assert_eq!(fs::read_to_string(attached.with_file_name("download.png:Zone.Identifier")).expect("attachment mark"), mark);
+        assert!(!fs::metadata(&attached).expect("attachment metadata").permissions().readonly());
+        remove(&p, link.strip_prefix("assets/").expect("asset link")).expect("remove attachment");
+        assert!(!attached.exists());
     }
 
     #[test]
