@@ -2281,7 +2281,13 @@ mod tests {
         let t = TempDir::new("engine-ocr-run");
         let (mut s, page) = one_page(&t);
         s.settings.set("ocr_models", &models).expect("the models setting");
-        let picture = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("assets").join("demo").join("ocr-receipt.png");
+        let picture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join(".notecraft-assets")
+            .join("shared")
+            .join("demo-images")
+            .join("ocr-receipt.png");
         s.attach_bytes(&page, "receipt.png", &std::fs::read(&picture).expect("the demo picture")).expect("picture");
         let first = text_of(s.run("ocr.refresh", &p(&[("path", &page)])).expect("first read"));
         assert_eq!(first, "1 read, 0 unchanged");

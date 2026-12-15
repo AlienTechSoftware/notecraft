@@ -454,12 +454,12 @@ mod tests {
     /// The model files the website serves are the ones ATTRIBUTION.md records: same size, same SHA-256.
     #[test]
     fn the_bundled_models_are_the_recorded_ones() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/models/ocr");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.notecraft-assets/shared/models/ocr");
         for (name, size, sha) in [
             ("text-detection.onnx", 2_499_479u64, "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"),
             ("text-recognition.onnx", 9_713_177u64, "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"),
         ] {
-            let bytes = std::fs::read(dir.join(name)).unwrap_or_else(|e| panic!("{name} is in assets/models/ocr: {e}"));
+            let bytes = std::fs::read(dir.join(name)).unwrap_or_else(|e| panic!("{name} is in shared/models/ocr (notecraft-assets): {e}"));
             assert_eq!(bytes.len() as u64, size, "{name} has the recorded size");
             assert_eq!(sha256_hex(&bytes), sha, "{name} has the recorded SHA-256");
         }

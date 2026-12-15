@@ -2319,9 +2319,11 @@ fn imported_ink_loads_into_the_editable_page_layer() {
     let notebooks = t.path().join("notebooks");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
-        .join("import")
-        .join("tests")
+        .join("..")
+        .join(".notecraft-assets")
+        .join("shared")
         .join("fixtures")
+        .join("import")
         .join("3p")
         .join("onenote.rs")
         .join("samples")
@@ -26197,7 +26199,7 @@ fn proofing_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
 
 fn pt_br_proofing_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
     let (t, app, s) = sample_app(label);
-    let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/dictionaries");
+    let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.notecraft-assets/shared/dictionaries");
     (t, app.with_dictionary_folders(vec![dicts], Some("pt-BR")), s)
 }
 

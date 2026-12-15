@@ -6,7 +6,7 @@ use notecraft_import::{Options, run};
 use notecraft_model::PageFormat;
 use notecraft_store::testing::TempDir;
 
-const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/3p");
+const FIXTURES: &str = concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/3p");
 const LARGE_FIXTURE_NAMES: [&str; 2] = ["Large Desktop.one", "Large OneDrive.one"];
 
 fn quiet(_: &notecraft_import::Event<'_>) {}
@@ -92,7 +92,7 @@ fn run_large_rust_fixture(name: &str) {
     let bytes_read = file.read(&mut prefix).expect("read large fixture prefix");
     assert!(
         !prefix[..bytes_read].starts_with(pointer_prefix),
-        "hydrate this fixture with git lfs pull --include=\"crates/import/tests/fixtures/3p/onenote.rs/samples/Large*.one\" --exclude=\"\""
+        "hydrate this fixture with git lfs pull --include=\"shared/fixtures/import/3p/onenote.rs/samples/Large*.one\" --exclude=\"\""
     );
 
     let temp = TempDir::new("large-third-party-import-corpus");

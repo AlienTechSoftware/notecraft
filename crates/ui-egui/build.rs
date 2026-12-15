@@ -20,7 +20,7 @@ fn unescape(value: &str) -> Option<String> {
 
 fn main() {
     let manifest = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("manifest dir"));
-    let catalog = manifest.join("../../i18n/en.tsv");
+    let catalog = manifest.join("../../.notecraft-assets/shared/i18n/en.tsv");
     println!("cargo:rerun-if-changed={}", catalog.display());
     let text = fs::read_to_string(&catalog).expect("read English UI catalog");
     let mut entries = Vec::new();
