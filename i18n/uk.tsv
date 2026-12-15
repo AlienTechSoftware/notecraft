@@ -333,6 +333,8 @@
 @id	ui.delete_file	Видалити файл
 @id	ui.delete_ink	Видалити рукопис
 @id	ui.delete_ink_tip	Видалити вибраний рукопис
+@id	ui.pen_properties	Властивості пера
+@id	ui.pen_properties_tip	Змінити колір і товщину виділеного рукописного введення
 @id	ui.delete_notebook	Видалити блокнот
 @id	ui.delete_notebook_2	Видалити блокнот...
 @id	ui.delete_notebook_title_and_everything_inside_it	Видалити блокнот «{title}» і все, що в ньому?
@@ -1867,6 +1869,9 @@
 @id	ui.version_with_files	чорнило й файли: {count}
 @id	ui.scratch_out	Стирати чорнило жестом закреслення
 @id	ui.scratch_out_tip	Швидко чіркайте туди й назад по намальованому чорнилу, щоб стерти його. Чіркання поза чорнилом або те, що явно не є закресленням, залишається чорнилом.
+@id	ui.low_latency_drawing	Малювання з низькою затримкою
+@id	ui.low_latency_drawing_desc	Вимикає вертикальну синхронізацію: чорнило точніше йде за пером, а вказівник на деяких екранах рухається плавно. Зображення може розриватися. Діє з наступного запуску NoteCraft.
+@id	ui.applies_at_the_next_start	Діє з наступного запуску NoteCraft
 @id	ui.centre_the_page	Центрувати сторінку
 @id	ui.centre_the_page_tip	У широкому вікні сторінка розташована посередині. Вимкніть це, щоб починати її біля лівого краю. Сторінка з розміром паперу залишається по центру.
 @id	ui.fit_the_date_box	Підганяти блок дати

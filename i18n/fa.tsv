@@ -489,6 +489,8 @@
 @id	ui.delete_file	حذف فایل
 @id	ui.delete_ink	حذف جوهر
 @id	ui.delete_ink_tip	حذف جوهر انتخاب‌شده
+@id	ui.pen_properties	ویژگی‌های قلم
+@id	ui.pen_properties_tip	تغییر رنگ و ضخامت جوهر انتخاب‌شده
 @id	ui.delete_notebook	حذف دفترچه یادداشت
 @id	ui.delete_notebook_2	حذف دفترچه یادداشت...
 @id	ui.delete_notebook_title_and_everything_inside_it	آیا دفترچه یادداشت "{title}" و همه محتویات آن حذف شود؟
@@ -1614,6 +1616,9 @@
 @id	ui.version_with_files	جوهر و فایل‌ها: {count}
 @id	ui.scratch_out	پاک کردن جوهر با حرکت خط‌خطی
 @id	ui.scratch_out_tip	برای پاک کردن جوهری که کشیده‌اید، به‌سرعت روی آن رفت‌وبرگشتی خط‌خطی کنید. خط‌خطی روی جایی بدون جوهر، یا حرکتی که آشکارا خط‌خطی نباشد، به‌صورت جوهر می‌ماند.
+@id	ui.low_latency_drawing	ترسیم با تأخیر کم
+@id	ui.low_latency_drawing_desc	همگام‌سازی عمودی را خاموش می‌کند تا جوهر از نزدیک‌تر قلم را دنبال کند و نشانگر در برخی نمایشگرها روان بماند. ممکن است تصویر پاره شود. از دفعهٔ بعد که NoteCraft شروع شود اعمال می‌شود.
+@id	ui.applies_at_the_next_start	از دفعهٔ بعد که NoteCraft شروع شود اعمال می‌شود
 @id	ui.centre_the_page	وسط‌چین کردن صفحه
 @id	ui.centre_the_page_tip	در پنجره پهن، صفحه در وسط قرار می‌گیرد. برای شروع آن نزدیک لبه چپ، این گزینه را خاموش کنید. صفحه‌ای که اندازه کاغذ دارد در وسط می‌ماند.
 @id	ui.fit_the_date_box	هم‌اندازه کردن کادر تاریخ

@@ -48,6 +48,7 @@ fn file_screen(page: &'static str, notebooks: Vec<notecraft_store::Node>, cloud:
                 100,
                 true,
                 false,
+                false,
                 PagePrefs::default(),
                 &QuickNotes::default(),
                 &notecraft_ui_egui::backstage::SendTo::default(),

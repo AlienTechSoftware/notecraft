@@ -1030,6 +1030,8 @@
 @id	ui.collapse_the_ribbon_ctrl_f1	折叠功能区 (Ctrl+F1)
 @id	ui.delete_ink	删除墨迹
 @id	ui.delete_ink_tip	删除所选墨迹
+@id	ui.pen_properties	笔属性
+@id	ui.pen_properties_tip	更改所选墨迹的颜色和粗细
 @id	ui.click_in_the_words_whose_formatting_to_copy	点击要复制其格式的文字
 @id	ui.pick_the_words_to_give_that_formatting	选择要应用该格式的文字
 @id	ui.format_painter_keeps_painting_until_escape	格式刷将持续使用，直到按 Esc
@@ -1893,6 +1895,9 @@
 @id	ui.version_with_files	墨迹和文件：{count}
 @id	ui.scratch_out	使用划除手势擦除墨迹
 @id	ui.scratch_out_tip	在你绘制的墨迹上快速来回涂画即可将其擦除。在没有墨迹的地方涂画，或不明显是划除手势的涂画，会保留为墨迹。
+@id	ui.low_latency_drawing	低延迟绘图
+@id	ui.low_latency_drawing_desc	关闭垂直同步，使墨迹更紧密地跟随笔，并让指针在某些显示器上保持流畅。画面可能出现撕裂。下次启动 NoteCraft 时生效。
+@id	ui.applies_at_the_next_start	下次启动 NoteCraft 时生效
 @id	ui.centre_the_page	页面居中
 @id	ui.centre_the_page_tip	在宽窗口中页面位于中间。关闭此选项可使页面从靠近左边缘处开始。设置了纸张大小的页面仍保持居中。
 @id	ui.fit_the_date_box	日期框适应内容

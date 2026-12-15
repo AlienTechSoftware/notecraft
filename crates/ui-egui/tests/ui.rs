@@ -29452,3 +29452,67 @@ fn a_cell_selection_cannot_leak_to_a_later_paragraph() {
     let body = h.state().body().expect("body");
     assert!(body.contains("Two") && !body.contains("One") && body.contains("After"), "{body}");
 }
+
+/// Issue #968: ink picked up offered only Delete ink, where OneNote offers Pen Properties, a
+/// thickness and a colour for the ink in hand. The bar beside held ink now has Pen Properties,
+/// and what is picked there changes the held strokes, keeping each one's kind of pen.
+#[test]
+fn pen_properties_beside_held_ink_change_its_colour_and_thickness() {
+    let (_t, app, s) = sample_app("ui-held-pen-properties");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    h.run();
+    ask(&mut h, "ui.open", json!({"path": s.md_page.to_string_lossy()})).expect("open");
+    settle(&mut h);
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    h.get_by_label("Draw").click();
+    settle(&mut h);
+    h.get_by_label("Line").click();
+    settle(&mut h);
+    ask(&mut h, "ui.press", json!({"x": 600, "y": 420})).expect("press");
+    settle(&mut h);
+    ask(&mut h, "ui.move", json!({"x": 800, "y": 420})).expect("drag");
+    settle(&mut h);
+    ask(&mut h, "ui.release", json!({"x": 800, "y": 420})).expect("let go");
+    settle(&mut h);
+    let drawn = ink(&mut h);
+    assert_eq!(drawn["strokeColours"], json!(["#202020"]), "one black line: {drawn}");
+    // Draw > Select, and a click on the line picks it up.
+    h.get_by_label("Select").click();
+    settle(&mut h);
+    ask(&mut h, "ui.click", json!({"x": 700, "y": 420})).expect("pick the line up");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"], json!(1), "the line is held");
+
+    h.get_by_label("Pen Properties").click();
+    settle(&mut h);
+    review(&mut h, "held_ink_pen_properties");
+    h.get_by_label("red #d02121").click();
+    settle(&mut h);
+    h.get_by_label("6.0 pt").click();
+    settle(&mut h);
+    let after = ink(&mut h);
+    assert_eq!(after["strokeColours"], json!(["#d02121"]), "the held line is red now: {after}");
+    assert_eq!(after["strokeWidths"], json!([6.0]), "and 6 pt thick: {after}");
+    assert_eq!(after["holding"], json!(1), "and still held, to change again: {after}");
+    assert_eq!(after["colour"], json!("#202020"), "the pen on the rack is not changed by it: {after}");
+}
+
+/// Issue #949: File > Options > Pen and input has Low-latency drawing, off by default; turned on,
+/// it is kept in the settings for the next start, which opens the window without vertical sync.
+#[test]
+fn low_latency_drawing_is_an_option_kept_for_the_next_start() {
+    let (t, mut app, s) = sample_app("ui-low-latency");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    open_options(&mut h, "Pen and input");
+    let settings = || std::fs::read_to_string(t.path().join("settings.toml")).unwrap_or_default();
+    assert!(!settings().contains("low_latency_drawing = \"true\""), "off by default");
+    h.get_by_label("Low-latency drawing").click();
+    settle(&mut h);
+    assert!(settings().contains("low_latency_drawing = \"true\""), "{}", settings());
+    assert_eq!(look_at(&mut h)["status"]["text"].as_str(), Some("Applies the next time NoteCraft starts"));
+    h.get_by_label("Low-latency drawing").click();
+    settle(&mut h);
+    assert!(settings().contains("low_latency_drawing = \"false\""), "and off again: {}", settings());
+}

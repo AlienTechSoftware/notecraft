@@ -538,6 +538,8 @@
 @id	ui.delete_file	מחק קובץ
 @id	ui.delete_ink	מחק דיו
 @id	ui.delete_ink_tip	מחק את הדיו שנבחר
+@id	ui.pen_properties	מאפייני עט
+@id	ui.pen_properties_tip	שינוי הצבע והעובי של הדיו שנבחר
 @id	ui.delete_notebook	מחק מחברת
 @id	ui.delete_notebook_2	מחק מחברת...
 @id	ui.delete_notebook_title_and_everything_inside_it	למחוק את המחברת "{title}" ואת כל מה שבתוכה?
@@ -2257,6 +2259,9 @@
 @id	ui.version_with_files	דיו וקבצים: {count}
 @id	ui.scratch_out	מחק דיו באמצעות תנועת קשקוש
 @id	ui.scratch_out_tip	קשקשו במהירות הלוך ושוב על דיו שציירתם כדי למחוק אותו. קשקוש שאינו על דיו, או שאינו בבירור תנועת מחיקה, נשאר כדיו.
+@id	ui.low_latency_drawing	ציור בהשהיה נמוכה
+@id	ui.low_latency_drawing_desc	מכבה סנכרון אנכי, כך שהדיו עוקב אחר העט מקרוב יותר והסמן נשאר חלק בחלק מהמסכים. התמונה עלולה להיקרע. חל בפעם הבאה ש-NoteCraft מופעל.
+@id	ui.applies_at_the_next_start	חל בפעם הבאה ש-NoteCraft מופעל
 @id	ui.centre_the_page	מרכז את הדף
 @id	ui.centre_the_page_tip	בחלון רחב הדף ממוקם באמצע. כבו אפשרות זו כדי להתחיל אותו ליד הקצה השמאלי. דף עם גודל נייר נשאר ממורכז.
 @id	ui.fit_the_date_box	התאם את תיבת התאריך

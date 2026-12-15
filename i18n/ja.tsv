@@ -489,6 +489,8 @@
 @id	ui.delete_file	ファイルを削除
 @id	ui.delete_ink	インクを削除
 @id	ui.delete_ink_tip	選択したインクを削除します
+@id	ui.pen_properties	ペンのプロパティ
+@id	ui.pen_properties_tip	選択したインクの色と太さを変更
 @id	ui.delete_notebook	ノートブックを削除
 @id	ui.delete_notebook_2	ノートブックを削除...
 @id	ui.delete_notebook_title_and_everything_inside_it	ノートブック "{title}" とその中のすべての内容を削除しますか？
@@ -1614,6 +1616,9 @@
 @id	ui.version_with_files	インクとファイル: {count}
 @id	ui.scratch_out	塗りつぶすジェスチャでインクを消去
 @id	ui.scratch_out_tip	描いたインクの上ですばやく往復するように書きなぐると、そのインクが消去されます。インクのない場所での書きなぐりや、明らかに消去のジェスチャでないものは、インクとして残ります。
+@id	ui.low_latency_drawing	低遅延描画
+@id	ui.low_latency_drawing_desc	垂直同期をオフにして、インクがペンにより近く追従し、一部のディスプレイでポインターが滑らかに動くようにします。画像にティアリングが出ることがあります。次回 NoteCraft の起動時に適用されます。
+@id	ui.applies_at_the_next_start	次回 NoteCraft の起動時に適用されます
 @id	ui.centre_the_page	ページを中央に配置
 @id	ui.centre_the_page_tip	幅の広いウィンドウでは、ページが中央に配置されます。オフにすると、左端の近くから表示されます。用紙サイズが設定されたページは中央に配置されたままです。
 @id	ui.fit_the_date_box	日付ボックスを内容に合わせる

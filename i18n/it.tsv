@@ -333,6 +333,8 @@
 @id	ui.delete_file	Elimina file
 @id	ui.delete_ink	Elimina inchiostro
 @id	ui.delete_ink_tip	Elimina l'inchiostro selezionato
+@id	ui.pen_properties	Proprietà penna
+@id	ui.pen_properties_tip	Cambia il colore e lo spessore dell'inchiostro selezionato
 @id	ui.delete_notebook	Elimina taccuino
 @id	ui.delete_notebook_2	Eliminare taccuino...
 @id	ui.delete_notebook_title_and_everything_inside_it	Eliminare taccuino "{title}" e tutto ciò che contiene?
@@ -1867,6 +1869,9 @@
 @id	ui.version_with_files	inchiostro e file: {count}
 @id	ui.scratch_out	Cancella l'inchiostro con un gesto di cancellazione
 @id	ui.scratch_out_tip	Scarabocchia velocemente avanti e indietro sull'inchiostro che hai disegnato per cancellarlo. Uno scarabocchio senza inchiostro, o uno che non sia chiaramente un graffio, rimane inchiostro.
+@id	ui.low_latency_drawing	Disegno a bassa latenza
+@id	ui.low_latency_drawing_desc	Disattiva la sincronizzazione verticale, così l'inchiostro segue più da vicino la penna e il puntatore resta fluido su alcuni schermi. L'immagine può strapparsi. Si applica al prossimo avvio di NoteCraft.
+@id	ui.applies_at_the_next_start	Si applica al prossimo avvio di NoteCraft
 @id	ui.centre_the_page	Centrare la pagina
 @id	ui.centre_the_page_tip	In un'ampia finestra la pagina si trova al centro. Disattivalo per avviarlo vicino al bordo sinistro. Una pagina con un formato carta rimane centrata.
 @id	ui.fit_the_date_box	Inserire la casella della data

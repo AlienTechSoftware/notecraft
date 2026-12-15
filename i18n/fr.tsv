@@ -489,6 +489,8 @@
 @id	ui.delete_file	Supprimer le fichier
 @id	ui.delete_ink	Supprimer l'encre
 @id	ui.delete_ink_tip	Supprimer l'encre sélectionnée
+@id	ui.pen_properties	Propriétés du stylet
+@id	ui.pen_properties_tip	Modifier la couleur et l’épaisseur de l’encre sélectionnée
 @id	ui.delete_notebook	Delete notebook
 @id	ui.delete_notebook_2	Supprimer le bloc-notes...
 @id	ui.delete_notebook_title_and_everything_inside_it	Supprimer définitivement le carnet « {title} » et tout ce qu'il contient ?
@@ -1614,6 +1616,9 @@
 @id	ui.version_with_files	encre et fichiers : {count}
 @id	ui.scratch_out	Effacer l'encre en la raturant
 @id	ui.scratch_out_tip	Gribouillez rapidement en va-et-vient sur l'encre que vous avez tracée pour l'effacer. Un gribouillis sur une zone sans encre, ou qui ne ressemble pas clairement à une rature, reste de l'encre.
+@id	ui.low_latency_drawing	Dessin à faible latence
+@id	ui.low_latency_drawing_desc	Désactive la synchronisation verticale : l’encre suit le stylet de plus près et le pointeur reste fluide sur certains écrans. L’image peut se déchirer. S’applique au prochain démarrage de NoteCraft.
+@id	ui.applies_at_the_next_start	S’applique au prochain démarrage de NoteCraft
 @id	ui.centre_the_page	Centrer la page
 @id	ui.centre_the_page_tip	Dans une fenêtre large, la page est placée au milieu. Désactivez cette option pour la faire commencer près du bord gauche. Une page avec une taille de papier reste centrée.
 @id	ui.fit_the_date_box	Ajuster la zone de date

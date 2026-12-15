@@ -59,6 +59,44 @@ fn use_own_window_frame(settings: &Settings) -> bool {
     settings.get("window_frame").as_deref() != Some("system")
 }
 
+/// Whether the window keeps drawing its own title bar, given the graphics backends it will be
+/// drawn with (issue #805). On Windows, with OpenGL on an old driver (Intel HD Graphics 5500 in
+/// the report), a window with no frame of the system's own was drawn about 20 points lower than
+/// where it takes clicks, under a black band: every button had to be clicked above where it was
+/// drawn. The Craft apps that use the system's title bar were not affected. So when OpenGL may be
+/// used, the window opens with the system's frame, for this run only; the setting is not changed.
+/// It has to be decided before the window exists: changing the frame of a window already drawn
+/// with OpenGL leaves the same black band.
+fn keep_own_frame(own_frame: bool, windows: bool, backends: Option<eframe::wgpu::Backends>) -> bool {
+    own_frame && !(windows && backends.is_some_and(|b| b.contains(eframe::wgpu::Backends::GL)))
+}
+
+/// How the window shows each frame (issue #949). Vertical sync stays on unless File > Options >
+/// Low-latency drawing is on, as PhotoCraft does for the same report: on some displays (G-SYNC on
+/// NVIDIA, a 144 Hz screen among several) the pointer stuttered outside a focused NoteCraft and
+/// was smooth inside it. `NOTECRAFT_PRESENT_MODE` (`vsync` or `novsync`) overrides the option, for
+/// testing. Never an exact mode: wgpu stops at start-up on one the driver lacks, so off is
+/// `AutoNoVsync`, which takes Immediate, else Mailbox, else Fifo.
+fn present_mode(low_latency: Option<&str>, env: Option<&str>) -> eframe::wgpu::PresentMode {
+    use eframe::wgpu::PresentMode;
+    match env.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        Some("vsync" | "fifo" | "autovsync") => return PresentMode::AutoVsync,
+        Some("novsync" | "autonovsync" | "immediate" | "mailbox") => return PresentMode::AutoNoVsync,
+        _ => {}
+    }
+    if low_latency.is_some_and(|v| v.trim() == "true") { PresentMode::AutoNoVsync } else { PresentMode::AutoVsync }
+}
+
+/// The graphics backends the window will be created with, as `craft_gpu` chose them for this
+/// computer: DirectX 12 alone when there is a usable graphics card, OpenGL as well or instead
+/// when there is not, or what `WGPU_BACKEND` asks for.
+fn planned_backends(options: &eframe::NativeOptions) -> Option<eframe::wgpu::Backends> {
+    match &options.wgpu_options.wgpu_setup {
+        eframe::egui_wgpu::WgpuSetup::CreateNew(setup) => Some(setup.instance_descriptor.backends),
+        eframe::egui_wgpu::WgpuSetup::Existing(_) => None,
+    }
+}
+
 fn desktop_options(viewport: egui::ViewportBuilder) -> eframe::NativeOptions {
     let defaults = eframe::NativeOptions::default();
     #[cfg(windows)]
@@ -345,7 +383,24 @@ fn main() -> eframe::Result {
     } else {
         applog::info("app icon was not installed on native viewport");
     }
-    let options = desktop_options(viewport);
+    let mut options = desktop_options(viewport);
+    options.wgpu_options.surface.present_mode = present_mode(
+        session.settings.get(notecraft_ui_egui::app::LOW_LATENCY_KEY).as_deref(),
+        std::env::var("NOTECRAFT_PRESENT_MODE").ok().as_deref(),
+    );
+    applog::info(&format!("present mode: {:?}", options.wgpu_options.surface.present_mode));
+    // OpenGL on Windows: the system's frame, chosen before the window exists (issue #805).
+    let own_frame = if keep_own_frame(own_frame, cfg!(windows), planned_backends(&options)) {
+        own_frame
+    } else {
+        if own_frame {
+            applog::info(
+                "OpenGL may draw the window on Windows: it opens with the system's title bar so clicks land where the controls are drawn (issue #805)",
+            );
+            options.viewport = options.viewport.clone().with_decorations(true);
+        }
+        false
+    };
     applog::info(&format!("session open ({} tree nodes); starting the window", session.tree().len()));
     let open = open_arg(&args);
     let expand = args.iter().any(|a| a == "--expand-all");
@@ -466,6 +521,41 @@ fn main() -> eframe::Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue #805: only OpenGL on Windows gives up the window's own title bar, and only when the
+    /// window was going to draw one.
+    #[test]
+    fn opengl_on_windows_takes_the_systems_title_bar() {
+        use eframe::wgpu::Backends;
+        assert!(!keep_own_frame(true, true, Some(Backends::GL)), "OpenGL on Windows: the system's frame");
+        assert!(!keep_own_frame(true, true, Some(Backends::DX12 | Backends::GL)), "WARP and OpenGL: OpenGL is drawn with");
+        assert!(keep_own_frame(true, true, Some(Backends::DX12)), "DirectX 12 alone keeps the window's own");
+        assert!(keep_own_frame(true, true, None), "a graphics instance given from outside: as the setting says");
+        assert!(keep_own_frame(true, false, Some(Backends::GL)), "OpenGL elsewhere keeps it");
+        assert!(!keep_own_frame(false, true, Some(Backends::DX12)), "the system's frame chosen stays chosen");
+    }
+
+    /// Issue #949: vertical sync stays on unless the option or the override turns it off, and the
+    /// override is never an exact mode a driver could lack.
+    #[test]
+    fn vsync_is_on_unless_low_latency_drawing_turns_it_off() {
+        use eframe::wgpu::PresentMode;
+        assert_eq!(present_mode(None, None), PresentMode::AutoVsync);
+        assert_eq!(present_mode(Some("false"), None), PresentMode::AutoVsync);
+        assert_eq!(present_mode(Some("true"), None), PresentMode::AutoNoVsync);
+        assert_eq!(present_mode(Some("true"), Some("vsync")), PresentMode::AutoVsync, "the override wins");
+        assert_eq!(present_mode(None, Some(" Immediate ")), PresentMode::AutoNoVsync, "never an exact mode");
+        assert_eq!(present_mode(Some("true"), Some("nonsense")), PresentMode::AutoNoVsync, "a bad override is ignored");
+    }
+
+    /// The backends read for #805 are the ones the window is created with.
+    #[cfg(windows)]
+    #[test]
+    fn the_planned_backends_are_the_windows_own() {
+        let options = desktop_options(egui::ViewportBuilder::default());
+        let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &options.wgpu_options.wgpu_setup else { panic!("a new instance") };
+        assert_eq!(planned_backends(&options), Some(setup.instance_descriptor.backends));
+    }
 
     #[cfg(windows)]
     #[test]

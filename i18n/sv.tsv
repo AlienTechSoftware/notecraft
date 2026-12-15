@@ -333,6 +333,8 @@
 @id	ui.delete_file	Ta bort fil
 @id	ui.delete_ink	Ta bort pennanteckningar
 @id	ui.delete_ink_tip	Ta bort de markerade pennanteckningarna
+@id	ui.pen_properties	Pennegenskaper
+@id	ui.pen_properties_tip	Ändra färg och tjocklek på den markerade pennanteckningen
 @id	ui.delete_notebook	Ta bort anteckningsbok
 @id	ui.delete_notebook_2	Ta bort anteckningsbok...
 @id	ui.delete_notebook_title_and_everything_inside_it	Vill du ta bort anteckningsboken "{title}" och allt den innehåller?
@@ -1867,6 +1869,9 @@
 @id	ui.version_with_files	pennanteckningar och filer: {count}
 @id	ui.scratch_out	Sudda pennanteckningar med en överstrykningsgest
 @id	ui.scratch_out_tip	Klottra snabbt fram och tillbaka över pennanteckningar du ritat för att sudda ut dem. Ett klotter som inte täcker några pennanteckningar, eller som inte tydligt är en överstrykning, blir kvar som pennanteckning.
+@id	ui.low_latency_drawing	Ritning med låg fördröjning
+@id	ui.low_latency_drawing_desc	Stänger av vertikal synkronisering så att bläcket följer pennan närmare och pekaren förblir jämn på vissa skärmar. Bilden kan slitas. Gäller nästa gång NoteCraft startar.
+@id	ui.applies_at_the_next_start	Gäller nästa gång NoteCraft startar
 @id	ui.centre_the_page	Centrera sidan
 @id	ui.centre_the_page_tip	I ett brett fönster placeras sidan i mitten. Stäng av detta för att börja den nära vänsterkanten. En sida med en pappersstorlek förblir centrerad.
 @id	ui.fit_the_date_box	Anpassa datumrutan

@@ -333,6 +333,8 @@
 @id	ui.delete_file	Fájl törlése
 @id	ui.delete_ink	Tinta törlése
 @id	ui.delete_ink_tip	A kijelölt tinta törlése
+@id	ui.pen_properties	Toll tulajdonságai
+@id	ui.pen_properties_tip	A kijelölt tinta színének és vastagságának módosítása
 @id	ui.delete_notebook	Jegyzetfüzet törlése
 @id	ui.delete_notebook_2	Jegyzetfüzet törlése...
 @id	ui.delete_notebook_title_and_everything_inside_it	Törlöd a(z) „{title}” jegyzetfüzetet és mindent, ami benne van?
@@ -1867,6 +1869,9 @@
 @id	ui.version_with_files	tinta és fájlok: {count}
 @id	ui.scratch_out	Tinta törlése firkáló mozdulattal
 @id	ui.scratch_out_tip	Firkálj gyorsan oda-vissza a rajzolt tintán, hogy kiradírozd. A tinta nélküli helyre húzott, vagy nem egyértelműen törlő firka tintaként marad.
+@id	ui.low_latency_drawing	Alacsony késleltetésű rajzolás
+@id	ui.low_latency_drawing_desc	Kikapcsolja a függőleges szinkronizálást, így a tinta szorosabban követi a tollat, és egyes kijelzőkön a mutató is egyenletesen mozog. A kép szakadozhat. A NoteCraft következő indításától érvényes.
+@id	ui.applies_at_the_next_start	A NoteCraft következő indításától érvényes
 @id	ui.centre_the_page	Az oldal középre helyezése
 @id	ui.centre_the_page_tip	Széles ablakban az oldal középen áll. Kapcsold ki, hogy a bal szél közelében kezdődjön. A papírmérettel rendelkező oldal középen marad.
 @id	ui.fit_the_date_box	A dátummező méretre igazítása
