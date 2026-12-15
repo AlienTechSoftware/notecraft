@@ -6526,7 +6526,11 @@ impl NoteCraftApp {
     /// ([`Self::tell_android_drop_page`]).
     #[cfg(target_os = "android")]
     fn take_android_drop(&mut self, ctx: &Context) {
+        let mut first_error = None;
         while let Some((identity, files, skipped, failed)) = crate::java::take_drop() {
+            if files.is_empty() && skipped == 0 && failed.is_none() {
+                continue;
+            }
             if identity.is_none() {
                 self.insert_dropped_pictures(None, files.clone(), skipped, failed.as_deref());
             } else if !modal_open(ctx) && identity == self.android_drop_identity() {
@@ -6535,10 +6539,16 @@ impl NoteCraftApp {
             } else {
                 self.say(crate::tl_id!("ui.attach_page_changed"));
             }
+            if self.status_is_error {
+                first_error.get_or_insert_with(|| self.status.clone());
+            }
             // The page holds its own copy now, or took none; the cache's goes.
             for file in files {
                 let _ = std::fs::remove_file(file);
             }
+        }
+        if let Some(error) = first_error {
+            self.complain(&error);
         }
     }
 
@@ -6568,6 +6578,8 @@ impl NoteCraftApp {
             && self.backstage.is_none()
             && !self.own_modal_open()
             && self.custom_tags.is_none()
+            && self.reader.is_none()
+            && self.crop.is_none()
             && !self.show_source
             && !self.compact_list_fills()
             && !(self.compact && (self.tags_pane.is_some() || self.templates_pane.is_some()));
@@ -24058,7 +24070,15 @@ mod keep_boxes_tests {
     /// words nor its folder change.
     #[test]
     fn a_drop_onto_a_page_that_cannot_take_it_changes_nothing() {
-        for case in ["locked", "unknown markup", "page changed", "file screen", "file screen after landing", "compact list after landing"] {
+        for case in [
+            "locked",
+            "unknown markup",
+            "page changed",
+            "file screen",
+            "file screen after landing",
+            "compact list after landing",
+            "reader after landing",
+        ] {
             let (t, page, mut h) = two_boxes(true, "android-drop-not-writable");
             let mut target = Some(page.clone());
             match case {
@@ -24081,6 +24101,10 @@ mod keep_boxes_tests {
                     h.state_mut().full_page = false;
                     assert_eq!(h.state().android_drop_target(), None);
                 }
+                "reader after landing" => {
+                    h.state_mut().reader = Some(crate::reader::Reader::new("Reader", &[], false));
+                    assert_eq!(h.state().android_drop_target(), None);
+                }
                 _ => {
                     h.state_mut().backstage = Some("Info");
                     target = h.state().android_drop_target();
@@ -24096,7 +24120,9 @@ mod keep_boxes_tests {
             assert_eq!(notecraft_store::assets::list(&page), folder, "{case}: nothing was copied into the page's folder");
             let said = match case {
                 "locked" | "unknown markup" => crate::tl_id!("ui.page_is_read_only"),
-                "page changed" | "file screen after landing" | "compact list after landing" => crate::tl_id!("ui.attach_page_changed"),
+                "page changed" | "file screen after landing" | "compact list after landing" | "reader after landing" => {
+                    crate::tl_id!("ui.attach_page_changed")
+                }
                 _ => crate::tl_id!("ui.open_a_page_first_then_drop_files_onto_it"),
             };
             assert_eq!(h.state().status, said, "{case}: says why");
