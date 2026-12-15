@@ -2332,10 +2332,11 @@ pub struct NoteCraftApp {
     /// Printouts being made: the job, the page's format, and whether its printed pages go on new
     /// pages of their own (issue #572).
     printouts: Vec<(crate::printout::Job, PageFormat, PrintoutKind)>,
-    /// Android: the number of the last drop from another app seen landing, and the page each
-    /// drop landed on whose copies are still being made (none when no page took input then).
+    /// Android: the number of the last drop from another app seen landing, the page each drop
+    /// landed on whose copies are not taken yet (none when no page had input then), and drops
+    /// whose copies were made before their landing was seen, kept for the next frame.
     #[cfg(target_os = "android")]
-    android_drops: (i32, HashMap<i32, Option<PathBuf>>),
+    android_drops: (i32, HashMap<i32, Option<PathBuf>>, Vec<(i32, Vec<PathBuf>, usize)>),
     /// Print to NoteCraft (issue #818): the watcher of the print folder, started on the first
     /// frame, and the prints taken in that wait to be sent, one at a time.
     print_folder: Option<crate::send_to::Watcher>,
@@ -2818,7 +2819,7 @@ impl NoteCraftApp {
             hide_authors,
             printouts: Vec::new(),
             #[cfg(target_os = "android")]
-            android_drops: (0, HashMap::new()),
+            android_drops: (0, HashMap::new(), Vec::new()),
             print_folder: None,
             print_folder_started: false,
             prints_waiting: VecDeque::new(),
@@ -6511,26 +6512,39 @@ impl NoteCraftApp {
 
     /// Android: what was dragged in from another app since the last frame. The activity copies
     /// each dropped picture into the cache, because the right to read it ends with the drop.
-    /// Each drop is bound to the page it landed on as soon as it lands, before its copies are made.
+    /// Each drop was bound to its page at the start of a frame ([`Self::bind_android_drops`]).
     #[cfg(target_os = "android")]
-    fn take_android_drop(&mut self) {
-        let bind = |app: &mut Self, landed: i32| {
-            while app.android_drops.0 < landed {
-                app.android_drops.0 += 1;
-                let target = app.android_drop_target();
-                app.android_drops.1.insert(app.android_drops.0, target);
+    fn take_android_drop(&mut self, ctx: &Context) {
+        let mut ready = std::mem::take(&mut self.android_drops.2);
+        while let Some(drop) = crate::java::take_drop() {
+            ready.push(drop);
+        }
+        for (drop, files, skipped) in ready {
+            // It landed after this frame began: the page may have changed since, so it waits
+            // for the next frame to bind it first.
+            if drop > self.android_drops.0 {
+                self.android_drops.2.push((drop, files, skipped));
+                ctx.request_repaint();
+                continue;
             }
-        };
-        bind(self, crate::java::last_drop());
-        while let Some((drop, files, skipped)) = crate::java::take_drop() {
-            // A drop can land, and its copies be made, after the count above was read.
-            bind(self, drop);
             let target = self.android_drops.1.remove(&drop).flatten();
             self.insert_dropped_pictures(target.as_deref(), files.clone(), skipped);
             // The page holds its own copy now, or took none; the cache's goes.
             for file in files {
                 let _ = std::fs::remove_file(file);
             }
+        }
+    }
+
+    /// Android: binds each drop that landed since the last frame to the page that has the window
+    /// now, at the start of the frame, before anything in it can open another page.
+    #[cfg(target_os = "android")]
+    fn bind_android_drops(&mut self) {
+        let landed = crate::java::last_drop();
+        while self.android_drops.0 < landed {
+            self.android_drops.0 += 1;
+            let target = self.android_drop_target();
+            self.android_drops.1.insert(self.android_drops.0, target);
         }
     }
 
@@ -20941,6 +20955,8 @@ impl NoteCraftApp {
     }
 
     pub fn show(&mut self, ui: &mut Ui) {
+        #[cfg(target_os = "android")]
+        self.bind_android_drops();
         crate::date_formats::set_display(ui.ctx(), &self.date_formats);
         if self.backstage != Some("Options") {
             crate::date_formats::discard_draft(ui.ctx());
@@ -21270,7 +21286,7 @@ impl NoteCraftApp {
         self.section_locks_tick(ctx);
         self.attach_dropped(ctx);
         #[cfg(target_os = "android")]
-        self.take_android_drop();
+        self.take_android_drop(ctx);
         if matches!(self.backstage, Some("Export" | "Share"))
             && self.dialog.is_none()
             && ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
