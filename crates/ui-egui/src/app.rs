@@ -8398,8 +8398,14 @@ impl NoteCraftApp {
                     self.send_to_printer.set(&inbox, add, move || wake.request_repaint());
                 }
                 backstage::Act::SetLowLatency(on) => match self.session.settings.set(LOW_LATENCY_KEY, if on { "true" } else { "false" }) {
-                    Ok(()) => self.say(crate::tl_id!("ui.applies_at_the_next_start")),
-                    Err(e) => self.complain(&e.to_string()),
+                    Ok(()) => {
+                        backstage::set_low_latency_save_error(ui.ctx(), None);
+                        self.say(crate::tl_id!("ui.applies_at_the_next_start"));
+                    }
+                    Err(e) => {
+                        self.complain(&e.to_string());
+                        backstage::set_low_latency_save_error(ui.ctx(), Some(self.status.clone()));
+                    }
                 },
                 backstage::Act::SetScratchOut(on) => match self.session.settings.set(SCRATCH_OUT_KEY, if on { "true" } else { "false" }) {
                     Ok(()) => {
@@ -24260,6 +24266,32 @@ mod structural_undo_tests {
         assert_eq!(get_draft().expect("untouched draft").date, "%d");
         assert!(h.state_mut().control_method(&ctx, "engine.execute", &command("%Q")).is_err());
         assert_eq!(h.state().date_formats.date, "%m");
+    }
+
+    #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
+    #[test]
+    fn low_latency_save_failure_is_visible_in_options_and_can_be_retried() {
+        use egui_kittest::kittest::Queryable as _;
+        let (t, mut h) = page_with_table(false, "low-latency-save-error");
+        let path = t.path().join("settings.toml");
+        h.state().session.settings.set(LOW_LATENCY_KEY, "false").expect("initial setting");
+        let settings = std::fs::read(&path).expect("original settings");
+        std::fs::remove_file(&path).expect("remove settings");
+        std::fs::create_dir(&path).expect("force a write failure");
+        h.state_mut().backstage = Some("Options");
+        backstage::set_options_category(&h.ctx, backstage::OptionsCategory::PenAndInput);
+        settle(&mut h);
+        h.get_by_label("Low-latency drawing").click();
+        settle(&mut h);
+        let error = h.state().status.clone();
+        assert!(h.state().status_is_error && !error.is_empty());
+        assert!(h.query_all_by_label_contains(&error).count() > 0);
+        std::fs::remove_dir(&path).expect("unblock settings");
+        std::fs::write(&path, settings).expect("restore settings");
+        h.get_by_label("Low-latency drawing").click();
+        settle(&mut h);
+        assert_eq!(h.state().session.settings.get(LOW_LATENCY_KEY).as_deref(), Some("true"));
+        assert_eq!(h.query_all_by_label_contains(&error).count(), 0);
     }
 
     #[test]
