@@ -1524,17 +1524,6 @@ fn pump(h: &mut Harness<'_, NoteCraftApp>) {
     h.step();
 }
 
-/// Steps until pictures loaded in the background have arrived.
-///
-/// It steps frames rather than calling `Harness::run`, which gives up when a window asks
-/// to be repainted more than a few times. A page with unsaved changes asks for exactly
-/// that until its autosave fires, so any test that had typed, drawn or inserted anything
-/// tripped over `run` - four of them did, on four separate days, each looking like a
-/// flake because it passed when run alone. Not calling `run` here is what stops the fifth.
-///
-/// Background work gets up to half a second. When the page is saved and egui has stopped asking
-/// for repaints, two quiet frames plus a short grace period are enough; do not spend the full
-/// timeout after every interaction. The deadline remains a cap for slow image loads and saves.
 /// Steps the window until it asks for no more repaints (the work it waits on finishes on its own).
 fn wait_until_quiet(h: &mut Harness<'_, NoteCraftApp>) {
     // A clock deadline, as settle uses: the window keeps stepping while it asks for repaints, and only a
@@ -1557,36 +1546,41 @@ fn wait_until_quiet(h: &mut Harness<'_, NoteCraftApp>) {
 /// settles to the full half second (issue #397).
 const POLLING: Duration = Duration::from_millis(100);
 
-/// Whether the window is still busy: work it polls for, a repaint it asked for at once, or a
-/// picture still loading. Unsaved changes alone are not work until autosave starts the save,
-/// which then polls.
-fn busy(h: &Harness<'_, NoteCraftApp>) -> bool {
-    let next = h.output().viewport_output.get(&egui::ViewportId::ROOT).map_or(Duration::MAX, |v| v.repaint_delay);
-    next <= POLLING || h.ctx.requested_repaint_last_pass() || h.ctx.has_pending_images()
-}
-
+/// Process input and immediate repaints before sleeping. Waiting between layout passes
+/// is particularly expensive on hosted Macs, where a 20 ms sleep can take 100 ms.
+/// Keep the quiet interval for background images and the deadline for continuous
+/// repaint requests (for example, an unsaved page). Harness::run gives up on those.
 fn settle(h: &mut Harness<'_, NoteCraftApp>) {
     const BACKGROUND: Duration = Duration::from_millis(500);
     const QUIET: Duration = Duration::from_millis(40);
-    let start = std::time::Instant::now();
-    let deadline = start + BACKGROUND;
+    let deadline = std::time::Instant::now() + BACKGROUND;
     let mut quiet_since = None;
-    for _ in 0..25 {
+    let mut immediate_frames = 0;
+    loop {
         pump(h);
         let now = std::time::Instant::now();
-        let background_active = busy(h);
-        if background_active {
-            quiet_since = None;
-        } else if quiet_since.is_some_and(|quiet: std::time::Instant| now.duration_since(quiet) >= QUIET) {
-            break;
-        } else if quiet_since.is_none() {
-            quiet_since = Some(now);
-        }
         let left = deadline.saturating_duration_since(now);
         if left.is_zero() {
             break;
         }
-        std::thread::sleep(left.min(Duration::from_millis(20)));
+        let next = h.output().viewport_output.get(&egui::ViewportId::ROOT).map_or(Duration::MAX, |v| v.repaint_delay);
+        let immediate = next.is_zero() || h.ctx.requested_repaint_last_pass();
+        if immediate || next <= POLLING || h.ctx.has_pending_images() {
+            quiet_since = None;
+            // Bound the burst so a continuously animating window still yields to workers.
+            if immediate && immediate_frames < 4 {
+                immediate_frames += 1;
+                continue;
+            }
+            std::thread::sleep(left.min(Duration::from_millis(20)));
+        } else {
+            let since = *quiet_since.get_or_insert(now);
+            let remaining = QUIET.saturating_sub(now.duration_since(since));
+            if remaining.is_zero() {
+                break;
+            }
+            std::thread::sleep(left.min(remaining));
+        }
     }
     pump(h);
 }

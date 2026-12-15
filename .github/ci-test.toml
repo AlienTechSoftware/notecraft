@@ -1,0 +1,7 @@
+# Only for the instrumented CI build. Keep dependency optimizations from Cargo.toml.
+# These large path crates are compiled from source even on a dependency cache hit.
+[profile.test.package.mermaid-rs-renderer]
+opt-level = 0
+
+[profile.test.package.notecraft-ui-egui]
+opt-level = 0

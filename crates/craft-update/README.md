@@ -22,13 +22,14 @@ do what the user expects.
 - **Visibility.** A few helpers that the card needs are `pub` now (`button`, `record_failure`,
   `offered_release`, `TEST_AGENT`). Nothing else in the logic is changed on purpose. Any other
   change must be listed here.
-- **Tests.** Upstream's tests are not copied, because they need upstream's fixtures and dev
-  dependencies. The card has its own headless test in `update_card/mod.rs`.
+- **Windows detection.** The installer publisher is AlienTech Software. Detection tests check
+  the NoteCraft MSI and exercise the shared catalogue's current and former names with that
+  publisher. The card has its own headless test in `update_card/mod.rs`.
 
 ## Keeping it up to date
 
 Upstream is the source for everything not listed above. To bring in upstream changes, copy the
-new `src/` files and re-apply the list above. Upstream tests are not copied here.
+new `src/` files and re-apply the list above. Keep the NoteCraft installer checks.
 
 ## Where it lives
 
@@ -40,5 +41,3 @@ workspace, not a separate repository.
 - `App::bundle_id()` builds `ai.storyteller.<id>`, ArtCraft's namespace. It is used on macOS and
   Linux only, not on Windows. NoteCraft should set its own bundle identifier there before a
   macOS or Linux release (`com.alientechsoftware.notecraft` is the one `packaging/OSX` names).
-- **Ignored tests.** Three detection tests check ArtCraft's own app catalogue (PdfCraft, PrintCraft)
-  against the ArtCraft publisher. They don't apply to NoteCraft, so they are marked `#[ignore]`.

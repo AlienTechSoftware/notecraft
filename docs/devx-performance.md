@@ -8,8 +8,8 @@ code.
 
 `cargo xtask pre-push` runs PII and the full `cargo xtask ci` gate locally, if you want the
 same gate before pushing. The pre-push hook itself runs only the fast checks: branch freshness,
-PII, and formatting of the changed files. `cargo xtask ci` records the duration of each phase, including the parallel
-non-UI tests and the serial UI tests. `cargo xtask test` records those two test phases. The Linux, Windows, and
+PII, and formatting of the changed files. `cargo xtask ci` records the duration of each phase, including separate
+workspace and UI phases. Only tests that need the shared pixel renderer take its lock. `cargo xtask test` records those two test phases. The Linux, Windows, and
 macOS CI build/test job wraps its instrumented `cargo test --workspace --no-run` (the build) and
 `cargo test --workspace` (the run) and adds their durations to the GitHub Actions summary.
 
@@ -21,6 +21,25 @@ cargo xtask devx-time PHASE -- COMMAND [ARGS...]
 
 For example, `cargo xtask devx-time build -- cargo build --workspace --locked` measures a
 workspace build.
+
+## Measuring desktop CI
+
+Measure the elapsed time from workflow creation through completion. Compare full runs of
+the same event, listing cancellations, reruns, queue delays and prose-only runs separately.
+Use the step times and Cargo timing artifacts to distinguish a cold cache from slower tests.
+Do not add the durations of concurrent jobs to estimate elapsed time.
+
+The Windows default-feature check runs on the existing Windows voice runner while the
+instrumented tests build. Its compilation report is in `cargo-timings-windows-check-<attempt>`.
+The coverage build and test commands share [.github/scripts/ci-test.sh](../.github/scripts/ci-test.sh).
+Only those commands use [the test profile overrides](../.github/ci-test.toml). Local development
+and release builds keep the workspace profiles.
+
+To check a speed change, compare the same suite and feature selection on each platform.
+Count passed and ignored tests by name, including doc tests. Download the three
+`coverage-<platform>` artifacts and compare the source files and covered and total lines in
+`coverage-summary.json`. A higher percentage can hide missing files. The advisory 80 percent
+floor alone cannot establish equivalent coverage.
 
 ## Local history and privacy
 

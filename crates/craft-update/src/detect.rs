@@ -1,7 +1,7 @@
 //! Finding Craft Apps that are already installed, however they got there.
 //!
 //! - macOS: `<App>.app` in `/Applications` or `~/Applications`, read from its `Info.plist`.
-//! - Windows: the Windows Installer's uninstall entries (`Learning Machines LLC`), and portable
+//! - Windows: the Windows Installer's uninstall entries (`AlienTech Software`), and portable
 //!   copies the launcher unpacked.
 //! - Linux: AppImages in `~/Applications` (where the launcher and AppImageLauncher put them),
 //!   `~/AppImages` (Gear Lever) and `~/.local/bin`, Debian/RPM packages, Flatpaks, and tarball
@@ -717,33 +717,33 @@ mod tests {
         );
     }
 
-    const LEARNING_MACHINES: &str = "Learning Machines LLC";
+    const NOTECRAFT: App = App::new("notecraft", "NoteCraft", "Note taking", "AlienTechSoftware/notecraft");
+    const MSI_PUBLISHER: &str = "AlienTech Software";
 
     fn roots() -> Vec<PathBuf> {
         vec![PathBuf::from(r"C:\Program Files"), PathBuf::from(r"C:\Program Files (x86)")]
     }
 
     #[test]
-    #[ignore = "checks ArtCraft's own app catalogue; not applicable to NoteCraft"]
-    fn pdfcraft_matches_its_former_printcraft_installer_name() {
-        let pdf = App::by_id("pdfcraft").unwrap();
-        assert!(is_installer_entry(pdf, "PrintCraft", LEARNING_MACHINES), "a PrintCraft entry from {LEARNING_MACHINES} should be PdfCraft's");
+    fn notecraft_matches_its_windows_installer_only() {
+        let installer = include_str!("../../../packaging/windows/notecraft.wxs");
+        assert!(installer.contains(&format!("Manufacturer=\"{MSI_PUBLISHER}\"")));
+        assert!(is_installer_entry(&NOTECRAFT, "NoteCraft", MSI_PUBLISHER));
+        assert!(!is_installer_entry(&NOTECRAFT, "NoteCraft", "Learning Machines LLC"));
+        assert!(!is_installer_entry(&NOTECRAFT, "PrintCraft", MSI_PUBLISHER));
     }
 
     #[test]
-    #[ignore = "checks ArtCraft's own app catalogue; not applicable to NoteCraft"]
-    fn pdfcraft_still_matches_its_own_installer_name() {
+    fn current_and_former_names_still_require_the_right_publisher() {
+        // PdfCraft supplies a real pair of current and former names from the shared catalogue.
         let pdf = App::by_id("pdfcraft").unwrap();
-        assert!(is_installer_entry(pdf, "PdfCraft", LEARNING_MACHINES));
-    }
-
-    #[test]
-    fn printcraft_entries_match_nothing_else() {
-        let pdf = App::by_id("pdfcraft").unwrap();
-        assert!(!is_installer_entry(pdf, "PrintCraft", "Some Other Publisher"));
-        assert!(!is_installer_entry(pdf, "PhotoCraft", LEARNING_MACHINES));
+        for name in ["PdfCraft", "PrintCraft"] {
+            assert!(is_installer_entry(pdf, name, MSI_PUBLISHER));
+            assert!(!is_installer_entry(pdf, name, "Some Other Publisher"));
+        }
+        assert!(!is_installer_entry(pdf, "PhotoCraft", MSI_PUBLISHER));
         for a in SUITE.iter().filter(|a| a.id != "pdfcraft") {
-            assert!(!is_installer_entry(a, "PrintCraft", LEARNING_MACHINES), "PrintCraft matched {}", a.name);
+            assert!(!is_installer_entry(a, "PrintCraft", MSI_PUBLISHER), "PrintCraft matched {}", a.name);
         }
     }
 
@@ -763,14 +763,13 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "checks ArtCraft's own app catalogue; not applicable to NoteCraft"]
     fn apps_without_former_names_match_and_find_their_exe_as_before() {
         let roots = roots();
         let location = PathBuf::from(r"D:\Apps\Somewhere");
-        for a in SUITE.iter().filter(|a| a.former_ids.is_empty() && a.former_names.is_empty()) {
-            assert!(is_installer_entry(a, a.name, LEARNING_MACHINES), "{}", a.name);
+        for a in SUITE.iter().chain([&NOTECRAFT]).filter(|a| a.former_ids.is_empty() && a.former_names.is_empty()) {
+            assert!(is_installer_entry(a, a.name, MSI_PUBLISHER), "{}", a.name);
             assert!(!is_installer_entry(a, a.name, "Some Other Publisher"), "{}", a.name);
-            assert!(!is_installer_entry(a, &a.name.to_lowercase(), LEARNING_MACHINES), "{}", a.name);
+            assert!(!is_installer_entry(a, &a.name.to_lowercase(), MSI_PUBLISHER), "{}", a.name);
             let exe = format!("{}.exe", a.id);
             let in_program_files: Vec<PathBuf> = roots.iter().map(|r| r.join(a.name).join(&exe)).collect();
             assert_eq!(exe_candidates(a, None, &roots), in_program_files);
