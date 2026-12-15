@@ -635,6 +635,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * there, or null with [message] saying why.
      */
     private suspend fun copyIntoPage(ed: PageEditor, uri: Uri, name: String, picture: Boolean, staging: File): String? {
+        val temp = stageAttachment(uri, name, picture, staging) ?: return null
+        return attachStaged(ed, temp)
+    }
+
+    private suspend fun stageAttachment(uri: Uri, name: String, picture: Boolean, staging: File): File? {
         val app = getApplication<Application>()
         val temp = File(staging, name.replace(Regex("[\\\\/:*?\"<>|]"), "_"))
         // Copied no further than the store takes: a larger file doesn't fill the cache first.
@@ -652,6 +657,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             return null
         }
+        return temp
+    }
+
+    private suspend fun attachStaged(ed: PageEditor, temp: File): String? {
         val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to temp.absolutePath)) }
         return asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() }
     }
@@ -680,11 +689,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val app = getApplication<Application>()
             val staging = scratchDir(app, "drop")
             try {
-                flushSave()
-                val pictures = mutableListOf<Pair<String, String>>()
+                val staged = mutableListOf<Pair<File, String>>()
                 var others = 0
+                var copyFailed = false
                 for ((i, uri) in uris.withIndex()) {
-                    if (uri == null) {
+                    if (uri == null || uri.scheme != "content") {
                         others++
                         continue
                     }
@@ -695,27 +704,61 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         continue
                     }
                     val name = shown?.takeIf { it.substringAfterLast('.', "").lowercase() in PICTURE_EXTENSIONS } ?: "${shown ?: "picture"}.$extension"
-                    // Each in a folder of its own, so two of one name stay two.
-                    val src = copyIntoPage(ed, uri, name, picture = true, File(staging, "$i")) ?: continue
-                    pictures += src to name.substringBeforeLast('.')
+                    val temp = stageAttachment(uri, name, picture = true, File(staging, "$i"))
+                    if (temp == null) {
+                        copyFailed = true
+                    } else {
+                        staged += temp to name.substringBeforeLast('.')
+                    }
                 }
-                if (pictures.isNotEmpty()) {
-                    val page = current(ed)
-                    // The page can be opened again read only while the copies are made.
-                    if (!page.editable) {
-                        message = "This page opens read only now, so the dropped pictures were not added."
+                if (staged.isNotEmpty()) {
+                    if (!isDropTarget(ed)) {
+                        message = "The editable page changed, so the dropped pictures were not added."
                         return@launch
                     }
-                    page.insertImages(pictures)
-                    changedLater(page)
+                    if (!flushSave()) return@launch
+                    val dropJob = coroutineContext[kotlinx.coroutines.Job]
+                    withContext(NonCancellable) {
+                        val attached = mutableListOf<Pair<String, String>>()
+                        var inserted = false
+                        try {
+                            for ((temp, alt) in staged) {
+                                if (dropJob?.isActive != true || !isDropTarget(ed)) break
+                                val src = attachStaged(ed, temp)
+                                if (src == null) {
+                                    copyFailed = true
+                                    continue
+                                }
+                                attached += src to alt
+                            }
+                            if (dropJob?.isActive != true || !isDropTarget(ed)) {
+                                message = "The editable page changed, so the dropped pictures were not added."
+                            } else if (attached.isNotEmpty()) {
+                                ed.insertImages(attached)
+                                inserted = true
+                                changedLater(ed)
+                            }
+                        } finally {
+                            if (!inserted) {
+                                for ((src, _) in attached) {
+                                    io { it.run("page.detach", mapOf("path" to ed.doc.path, "name" to src.removePrefix("assets/"))) }
+                                }
+                            }
+                        }
+                    }
                 }
-                if (others > 0) message = "Only pictures can be dropped here from other apps for now."
+                if (others > 0 && !copyFailed && isDropTarget(ed)) {
+                    message = "Only pictures can be dropped here from other apps for now."
+                }
             } finally {
                 release()
                 withContext(NonCancellable + Dispatchers.IO) { staging.deleteRecursively() }
             }
         }
     }
+
+    private fun isDropTarget(ed: PageEditor): Boolean =
+        (screen as? Screen.Page)?.path == ed.doc.path && editor === ed && ed.editable
 
     /** A PDF just put on the page, whose card's index this is: the page asks how to insert it. */
     var insertAs by mutableStateOf<Int?>(null)
