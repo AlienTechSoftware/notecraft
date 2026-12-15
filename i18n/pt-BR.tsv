@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	Mão de movimento
 @id	ribbon_custom.undo_stroke	Desfazer traço
 @id	ribbon_custom.redo_stroke	Refazer traço
+@id	ui.crop	Cortar
+@id	ui.crop_title	Cortar imagem
+@id	ui.crop_apply	Aplicar
+@id	ui.crop_start_over	Recomeçar
+@id	ui.crop_reset	Redefinir corte
+@id	ui.crop_hint	Arraste uma alça ou a seleção. Tab alterna entre as alças. As setas movem 1 pixel e, com Shift, 10 pixels. Enter aplica e Esc cancela.
+@id	ui.crop_read_error	Não foi possível ler o arquivo de imagem.
+@id	ui.crop_format	É possível cortar imagens PNG, JPEG, GIF e WebP.
+@id	ui.crop_changed	A imagem foi alterada.
+@id	ui.crop_no_original	A imagem original não está disponível.
+@id	ui.crop_restored	Imagem original restaurada
+@id	ui.crop_done	Imagem cortada

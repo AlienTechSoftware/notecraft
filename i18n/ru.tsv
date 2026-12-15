@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	Рука для перемещения
 @id	ribbon_custom.undo_stroke	Отменить штрих
 @id	ribbon_custom.redo_stroke	Вернуть штрих
+@id	ui.crop	Обрезать
+@id	ui.crop_title	Обрезать изображение
+@id	ui.crop_apply	Применить
+@id	ui.crop_start_over	Начать заново
+@id	ui.crop_reset	Сбросить обрезку
+@id	ui.crop_hint	Перетащите маркер или выделенную область. Tab переключает маркеры. Стрелки сдвигают на 1 пиксель, с Shift — на 10. Enter применяет изменения, Esc отменяет.
+@id	ui.crop_read_error	Не удалось прочитать файл изображения.
+@id	ui.crop_format	Можно обрезать изображения PNG, JPEG, GIF и WebP.
+@id	ui.crop_changed	Изображение изменилось.
+@id	ui.crop_no_original	Исходное изображение недоступно.
+@id	ui.crop_restored	Исходное изображение восстановлено
+@id	ui.crop_done	Изображение обрезано

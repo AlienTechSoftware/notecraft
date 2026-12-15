@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	Kaydırma Eli
 @id	ribbon_custom.undo_stroke	Darbeyi Geri Al
 @id	ribbon_custom.redo_stroke	Darbeyi Yinele
+@id	ui.crop	Kırp
+@id	ui.crop_title	Resmi kırp
+@id	ui.crop_apply	Uygula
+@id	ui.crop_start_over	Baştan başla
+@id	ui.crop_reset	Kırpmayı sıfırla
+@id	ui.crop_hint	Bir tutamacı veya seçimi sürükleyin. Tab ile tutamaç değiştirin. Ok tuşları 1 piksel, Shift ile 10 piksel taşır. Enter uygular, Esc iptal eder.
+@id	ui.crop_read_error	Resim dosyası okunamadı.
+@id	ui.crop_format	PNG, JPEG, GIF ve WebP resimleri kırpılabilir.
+@id	ui.crop_changed	Resim değişti.
+@id	ui.crop_no_original	Özgün resme ulaşılamıyor.
+@id	ui.crop_restored	Özgün resim geri yüklendi
+@id	ui.crop_done	Resim kırpıldı

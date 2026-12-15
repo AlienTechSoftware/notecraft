@@ -226,6 +226,7 @@ pub enum Act {
     PictureFromCamera,
     /// Save picture as... exports an image file from the page.
     SavePictureAs(String),
+    CropPicture(usize, String),
     /// Rotate or flip the picture with this source (issue #273).
     TurnPicture(String, crate::turn::Turn),
     /// Read the text of the page's pictures, for a picture's Detect text, without copying anything: the

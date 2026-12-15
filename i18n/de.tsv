@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	Hand zum Verschieben
 @id	ribbon_custom.undo_stroke	Strich rückgängig
 @id	ribbon_custom.redo_stroke	Strich wiederherstellen
+@id	ui.crop	Zuschneiden
+@id	ui.crop_title	Bild zuschneiden
+@id	ui.crop_apply	Anwenden
+@id	ui.crop_start_over	Neu beginnen
+@id	ui.crop_reset	Zuschnitt zurücksetzen
+@id	ui.crop_hint	Ziehe einen Griff oder die Auswahl. Tab wechselt den Griff. Pfeiltasten verschieben um 1 Pixel, mit Umschalt um 10. Eingabe übernimmt, Esc bricht ab.
+@id	ui.crop_read_error	Die Bilddatei konnte nicht gelesen werden.
+@id	ui.crop_format	Zuschneiden unterstützt PNG, JPEG, GIF und WebP.
+@id	ui.crop_changed	Das Bild wurde geändert.
+@id	ui.crop_no_original	Das Originalbild ist nicht verfügbar.
+@id	ui.crop_restored	Originalbild wiederhergestellt
+@id	ui.crop_done	Bild zugeschnitten

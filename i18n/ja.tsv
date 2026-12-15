@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	パン ツール
 @id	ribbon_custom.undo_stroke	ストロークを元に戻す
 @id	ribbon_custom.redo_stroke	ストロークをやり直す
+@id	ui.crop	トリミング
+@id	ui.crop_title	画像をトリミング
+@id	ui.crop_apply	適用
+@id	ui.crop_start_over	やり直す
+@id	ui.crop_reset	トリミングをリセット
+@id	ui.crop_hint	ハンドルまたは選択範囲をドラッグします。Tab でハンドルを切り替え、矢印キーで 1 ピクセル、Shift を押しながらで 10 ピクセル移動します。Enter で適用、Esc でキャンセルします。
+@id	ui.crop_read_error	画像ファイルを読み取れませんでした。
+@id	ui.crop_format	PNG、JPEG、GIF、WebP 画像をトリミングできます。
+@id	ui.crop_changed	画像が変更されました。
+@id	ui.crop_no_original	元の画像を利用できません。
+@id	ui.crop_restored	元の画像を復元しました
+@id	ui.crop_done	画像をトリミングしました

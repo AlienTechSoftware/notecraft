@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	पैनिंग हैंड
 @id	ribbon_custom.undo_stroke	स्ट्रोक पूर्ववत करें
 @id	ribbon_custom.redo_stroke	स्ट्रोक फिर से करें
+@id	ui.crop	क्रॉप करें
+@id	ui.crop_title	चित्र क्रॉप करें
+@id	ui.crop_apply	लागू करें
+@id	ui.crop_start_over	फिर से शुरू करें
+@id	ui.crop_reset	क्रॉप रीसेट करें
+@id	ui.crop_hint	हैंडल या चयन को खींचें। Tab से हैंडल बदलें। तीर कुंजियों से 1 पिक्सेल और Shift के साथ 10 पिक्सेल खिसकाएँ। लागू करने के लिए Enter और रद्द करने के लिए Esc दबाएँ।
+@id	ui.crop_read_error	चित्र फ़ाइल पढ़ी नहीं जा सकी।
+@id	ui.crop_format	PNG, JPEG, GIF और WebP चित्र क्रॉप किए जा सकते हैं।
+@id	ui.crop_changed	चित्र बदल गया है।
+@id	ui.crop_no_original	मूल चित्र उपलब्ध नहीं है।
+@id	ui.crop_restored	मूल चित्र बहाल किया गया
+@id	ui.crop_done	चित्र क्रॉप किया गया

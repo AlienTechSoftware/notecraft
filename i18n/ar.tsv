@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	يد التحريك
 @id	ribbon_custom.undo_stroke	تراجع عن الخط
 @id	ribbon_custom.redo_stroke	إعادة الخط
+@id	ui.crop	اقتصاص
+@id	ui.crop_title	اقتصاص الصورة
+@id	ui.crop_apply	تطبيق
+@id	ui.crop_start_over	البدء من جديد
+@id	ui.crop_reset	إعادة تعيين الاقتصاص
+@id	ui.crop_hint	اسحب مقبضًا أو التحديد. استخدم Tab للتنقل بين المقابض، والأسهم للتحريك بمقدار بكسل واحد، ومع Shift بمقدار 10 بكسلات. اضغط Enter للتطبيق أو Esc للإلغاء.
+@id	ui.crop_read_error	تعذرت قراءة ملف الصورة.
+@id	ui.crop_format	يدعم الاقتصاص صور PNG وJPEG وGIF وWebP.
+@id	ui.crop_changed	تغيّرت الصورة.
+@id	ui.crop_no_original	الصورة الأصلية غير متاحة.
+@id	ui.crop_restored	تمت استعادة الصورة الأصلية
+@id	ui.crop_done	تم اقتصاص الصورة

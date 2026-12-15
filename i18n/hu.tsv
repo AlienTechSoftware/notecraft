@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	Mozgatókéz
 @id	ribbon_custom.undo_stroke	Vonás visszavonása
 @id	ribbon_custom.redo_stroke	Vonás ismétlése
+@id	ui.crop	Körülvágás
+@id	ui.crop_title	Kép körülvágása
+@id	ui.crop_apply	Alkalmazás
+@id	ui.crop_start_over	Újrakezdés
+@id	ui.crop_reset	Körülvágás visszaállítása
+@id	ui.crop_hint	Húzza a fogópontot vagy a kijelölést. A Tab fogópontot vált. A nyilak 1 képponttal, a Shift billentyűvel együtt 10 képponttal mozgatnak. Az Enter alkalmazza, az Esc megszakítja a műveletet.
+@id	ui.crop_read_error	A képfájl nem olvasható.
+@id	ui.crop_format	PNG, JPEG, GIF és WebP formátumú képek vághatók körül.
+@id	ui.crop_changed	A kép megváltozott.
+@id	ui.crop_no_original	Az eredeti kép nem érhető el.
+@id	ui.crop_restored	Az eredeti kép visszaállítva
+@id	ui.crop_done	Kép körülvágva

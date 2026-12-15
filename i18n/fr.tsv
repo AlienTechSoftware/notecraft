@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	Main de déplacement
 @id	ribbon_custom.undo_stroke	Annuler le trait
 @id	ribbon_custom.redo_stroke	Rétablir le trait
+@id	ui.crop	Rogner
+@id	ui.crop_title	Rogner l’image
+@id	ui.crop_apply	Appliquer
+@id	ui.crop_start_over	Recommencer
+@id	ui.crop_reset	Réinitialiser le rognage
+@id	ui.crop_hint	Faites glisser une poignée ou la sélection. Tab change de poignée. Les flèches déplacent de 1 pixel, ou de 10 avec Maj. Entrée valide, Échap annule.
+@id	ui.crop_read_error	Impossible de lire le fichier image.
+@id	ui.crop_format	Le rognage prend en charge les images PNG, JPEG, GIF et WebP.
+@id	ui.crop_changed	L’image a changé.
+@id	ui.crop_no_original	L’image d’origine est indisponible.
+@id	ui.crop_restored	Image d’origine restaurée
+@id	ui.crop_done	Image rognée

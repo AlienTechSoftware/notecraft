@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	پیننگ ہینڈ
 @id	ribbon_custom.undo_stroke	اسٹروک کالعدم کریں
 @id	ribbon_custom.redo_stroke	اسٹروک دوبارہ کریں
+@id	ui.crop	تراشیں
+@id	ui.crop_title	تصویر تراشیں
+@id	ui.crop_apply	لاگو کریں
+@id	ui.crop_start_over	دوبارہ شروع کریں
+@id	ui.crop_reset	تراش کو ری سیٹ کریں
+@id	ui.crop_hint	ہینڈل یا منتخب حصے کو گھسیٹیں۔ Tab سے ہینڈل بدلیں۔ تیر والے بٹنوں سے 1 پکسل اور Shift کے ساتھ 10 پکسل منتقل کریں۔ لاگو کرنے کے لیے Enter اور منسوخ کرنے کے لیے Esc دبائیں۔
+@id	ui.crop_read_error	تصویر کی فائل پڑھی نہیں جا سکی۔
+@id	ui.crop_format	PNG، JPEG، GIF اور WebP تصاویر تراشی جا سکتی ہیں۔
+@id	ui.crop_changed	تصویر بدل گئی ہے۔
+@id	ui.crop_no_original	اصل تصویر دستیاب نہیں ہے۔
+@id	ui.crop_restored	اصل تصویر بحال کر دی گئی
+@id	ui.crop_done	تصویر تراش دی گئی

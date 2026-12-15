@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	이동 손
 @id	ribbon_custom.undo_stroke	스트로크 실행 취소
 @id	ribbon_custom.redo_stroke	스트로크 다시 실행
+@id	ui.crop	자르기
+@id	ui.crop_title	사진 자르기
+@id	ui.crop_apply	적용
+@id	ui.crop_start_over	다시 시작
+@id	ui.crop_reset	자르기 초기화
+@id	ui.crop_hint	핸들이나 선택 영역을 드래그하세요. Tab으로 핸들을 전환하고 방향키로 1픽셀, Shift와 함께 누르면 10픽셀씩 이동합니다. Enter로 적용하고 Esc로 취소합니다.
+@id	ui.crop_read_error	이미지 파일을 읽을 수 없습니다.
+@id	ui.crop_format	PNG, JPEG, GIF, WebP 이미지를 자를 수 있습니다.
+@id	ui.crop_changed	이미지가 변경되었습니다.
+@id	ui.crop_no_original	원본 이미지를 사용할 수 없습니다.
+@id	ui.crop_restored	원본 이미지를 복원했습니다
+@id	ui.crop_done	이미지를 잘랐습니다

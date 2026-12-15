@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	Mano per spostare
 @id	ribbon_custom.undo_stroke	Annulla tratto
 @id	ribbon_custom.redo_stroke	Ripeti tratto
+@id	ui.crop	Ritaglia
+@id	ui.crop_title	Ritaglia immagine
+@id	ui.crop_apply	Applica
+@id	ui.crop_start_over	Ricomincia
+@id	ui.crop_reset	Reimposta ritaglio
+@id	ui.crop_hint	Trascina una maniglia o la selezione. Tab cambia maniglia. Le frecce spostano di 1 pixel, con Maiusc di 10. Invio applica, Esc annulla.
+@id	ui.crop_read_error	Impossibile leggere il file immagine.
+@id	ui.crop_format	È possibile ritagliare immagini PNG, JPEG, GIF e WebP.
+@id	ui.crop_changed	L’immagine è cambiata.
+@id	ui.crop_no_original	L’immagine originale non è disponibile.
+@id	ui.crop_restored	Immagine originale ripristinata
+@id	ui.crop_done	Immagine ritagliata

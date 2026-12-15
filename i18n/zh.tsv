@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	平移手形
 @id	ribbon_custom.undo_stroke	撤销笔画
 @id	ribbon_custom.redo_stroke	恢复笔画
+@id	ui.crop	裁剪
+@id	ui.crop_title	裁剪图片
+@id	ui.crop_apply	应用
+@id	ui.crop_start_over	重新开始
+@id	ui.crop_reset	重置裁剪
+@id	ui.crop_hint	拖动控制点或选区。按 Tab 切换控制点，按方向键移动 1 像素，按住 Shift 时移动 10 像素。按 Enter 应用，按 Esc 取消。
+@id	ui.crop_read_error	无法读取图片文件。
+@id	ui.crop_format	可以裁剪 PNG、JPEG、GIF 和 WebP 图片。
+@id	ui.crop_changed	图片已更改。
+@id	ui.crop_no_original	原始图片不可用。
+@id	ui.crop_restored	已还原原始图片
+@id	ui.crop_done	已裁剪图片

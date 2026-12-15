@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	Pannen met hand
 @id	ribbon_custom.undo_stroke	Streek ongedaan maken
 @id	ribbon_custom.redo_stroke	Streek opnieuw
+@id	ui.crop	Bijsnijden
+@id	ui.crop_title	Afbeelding bijsnijden
+@id	ui.crop_apply	Toepassen
+@id	ui.crop_start_over	Opnieuw beginnen
+@id	ui.crop_reset	Bijsnijden herstellen
+@id	ui.crop_hint	Sleep een greep of de selectie. Met Tab wissel je van greep. De pijltjestoetsen verplaatsen 1 pixel, met Shift 10 pixels. Enter past toe, Esc annuleert.
+@id	ui.crop_read_error	Het afbeeldingsbestand kon niet worden gelezen.
+@id	ui.crop_format	Je kunt PNG-, JPEG-, GIF- en WebP-afbeeldingen bijsnijden.
+@id	ui.crop_changed	De afbeelding is gewijzigd.
+@id	ui.crop_no_original	De oorspronkelijke afbeelding is niet beschikbaar.
+@id	ui.crop_restored	Oorspronkelijke afbeelding hersteld
+@id	ui.crop_done	Afbeelding bijgesneden

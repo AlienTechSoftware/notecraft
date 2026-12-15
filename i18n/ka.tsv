@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	გადასაადგილებელი ხელი
 @id	ribbon_custom.undo_stroke	შტრიხის გაუქმება
 @id	ribbon_custom.redo_stroke	შტრიხის დაბრუნება
+@id	ui.crop	მოჭრა
+@id	ui.crop_title	სურათის მოჭრა
+@id	ui.crop_apply	გამოყენება
+@id	ui.crop_start_over	თავიდან დაწყება
+@id	ui.crop_reset	მოჭრის გაუქმება
+@id	ui.crop_hint	გადაათრიეთ სახელური ან მონიშნული არე. Tab ცვლის სახელურს. ისრებით გადაადგილდებით 1 პიქსელით, Shift-თან ერთად კი 10 პიქსელით. Enter იყენებს ცვლილებას, Esc აუქმებს.
+@id	ui.crop_read_error	სურათის ფაილის წაკითხვა ვერ მოხერხდა.
+@id	ui.crop_format	შესაძლებელია PNG, JPEG, GIF და WebP სურათების მოჭრა.
+@id	ui.crop_changed	სურათი შეიცვალა.
+@id	ui.crop_no_original	საწყისი სურათი მიუწვდომელია.
+@id	ui.crop_restored	საწყისი სურათი აღდგა
+@id	ui.crop_done	სურათი მოიჭრა

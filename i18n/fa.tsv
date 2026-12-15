@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	دست جابه‌جایی
 @id	ribbon_custom.undo_stroke	لغو خط
 @id	ribbon_custom.redo_stroke	انجام دوباره خط
+@id	ui.crop	برش
+@id	ui.crop_title	برش تصویر
+@id	ui.crop_apply	اعمال
+@id	ui.crop_start_over	شروع دوباره
+@id	ui.crop_reset	بازنشانی برش
+@id	ui.crop_hint	دستگیره یا ناحیهٔ انتخابی را بکشید. با Tab دستگیره را عوض کنید. کلیدهای جهت‌نما ۱ پیکسل و همراه با Shift ده پیکسل جابه‌جا می‌کنند. برای اعمال Enter و برای لغو Esc را بزنید.
+@id	ui.crop_read_error	خواندن پروندهٔ تصویر ممکن نبود.
+@id	ui.crop_format	برش از تصاویر PNG، JPEG، GIF و WebP پشتیبانی می‌کند.
+@id	ui.crop_changed	تصویر تغییر کرده است.
+@id	ui.crop_no_original	تصویر اصلی در دسترس نیست.
+@id	ui.crop_restored	تصویر اصلی بازیابی شد
+@id	ui.crop_done	تصویر برش خورد

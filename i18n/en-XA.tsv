@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	$$$Panning Hand@@@
 @id	ribbon_custom.undo_stroke	$$$Undo Stroke@@@
 @id	ribbon_custom.redo_stroke	$$$Redo Stroke@@@
+@id	ui.crop	$$$Crop@@@
+@id	ui.crop_title	$$$Crop picture@@@
+@id	ui.crop_apply	$$$Apply@@@
+@id	ui.crop_start_over	$$$Start over@@@
+@id	ui.crop_reset	$$$Reset Crop@@@
+@id	ui.crop_hint	$$$Drag a handle or the selection. Tab changes handles. Arrows move 1 px, Shift moves 10 px. Enter applies, Esc cancels.@@@
+@id	ui.crop_read_error	$$$The picture file could not be read.@@@
+@id	ui.crop_format	$$$Crop supports PNG, JPEG, GIF and WebP pictures.@@@
+@id	ui.crop_changed	$$$The picture changed.@@@
+@id	ui.crop_no_original	$$$The original picture is unavailable.@@@
+@id	ui.crop_restored	$$$Original picture restored@@@
+@id	ui.crop_done	$$$Picture cropped@@@

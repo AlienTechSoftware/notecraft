@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	Panoreringshand
 @id	ribbon_custom.undo_stroke	Ångra drag
 @id	ribbon_custom.redo_stroke	Gör om drag
+@id	ui.crop	Beskär
+@id	ui.crop_title	Beskär bild
+@id	ui.crop_apply	Använd
+@id	ui.crop_start_over	Börja om
+@id	ui.crop_reset	Återställ beskärning
+@id	ui.crop_hint	Dra ett handtag eller markeringen. Tab växlar handtag. Piltangenterna flyttar 1 pixel, med Skift 10 pixlar. Retur bekräftar och Esc avbryter.
+@id	ui.crop_read_error	Det gick inte att läsa bildfilen.
+@id	ui.crop_format	Du kan beskära bilder i formaten PNG, JPEG, GIF och WebP.
+@id	ui.crop_changed	Bilden har ändrats.
+@id	ui.crop_no_original	Originalbilden är inte tillgänglig.
+@id	ui.crop_restored	Originalbilden har återställts
+@id	ui.crop_done	Bilden har beskurits

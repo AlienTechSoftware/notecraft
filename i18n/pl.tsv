@@ -2457,3 +2457,15 @@
 @id	ribbon_custom.panning_hand	Rączka do przesuwania
 @id	ribbon_custom.undo_stroke	Cofnij pociągnięcie
 @id	ribbon_custom.redo_stroke	Ponów pociągnięcie
+@id	ui.crop	Przytnij
+@id	ui.crop_title	Przytnij obraz
+@id	ui.crop_apply	Zastosuj
+@id	ui.crop_start_over	Zacznij od nowa
+@id	ui.crop_reset	Resetuj przycięcie
+@id	ui.crop_hint	Przeciągnij uchwyt lub zaznaczenie. Tab zmienia uchwyt. Strzałki przesuwają o 1 piksel, a z klawiszem Shift o 10 pikseli. Enter zatwierdza, Esc anuluje.
+@id	ui.crop_read_error	Nie można odczytać pliku obrazu.
+@id	ui.crop_format	Można przycinać obrazy PNG, JPEG, GIF i WebP.
+@id	ui.crop_changed	Obraz uległ zmianie.
+@id	ui.crop_no_original	Oryginalny obraz jest niedostępny.
+@id	ui.crop_restored	Przywrócono oryginalny obraz
+@id	ui.crop_done	Przycięto obraz
