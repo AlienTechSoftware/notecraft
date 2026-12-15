@@ -16,3 +16,13 @@ retry_infrastructure() {
     *) return 1 ;;
   esac
 }
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  set -euo pipefail
+  log=$(mktemp)
+  trap 'rm -f "$log"' EXIT
+  if "$@" 2>&1 | tee "$log"; then exit 0; else status=$?; fi
+  if ! retry_infrastructure "$RUNNER_OS" "$log"; then exit "$status"; fi
+  echo "::warning::Retrying once after a $RUNNER_OS infrastructure failure"
+  "$@"
+fi

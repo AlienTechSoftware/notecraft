@@ -217,7 +217,7 @@ jobs:
           eval "$coverage_env"
           cargo llvm-cov clean --workspace
           # Plain cargo test keeps stable Rust's doc tests alongside unit and integration tests.
-          cargo xtask devx-time build -- bash .github/scripts/ci-test.sh build
+          bash .github/scripts/ci-test.sh build
       # UI tests wait for background work. Let other tests use those waits without
       # increasing the number of concurrent compiler processes or GPU readbacks.
       - name: Run workspace and voice tests with coverage
@@ -227,7 +227,7 @@ jobs:
           coverage_env=$(cargo llvm-cov show-env --sh)
           eval "$coverage_env"
           export RUST_TEST_THREADS=8
-          cargo xtask devx-time tests -- bash .github/scripts/ci-test.sh tests
+          bash .github/scripts/ci-test.sh tests
       - name: Generate coverage report
         id: coverage-report
         env: *instrumented
