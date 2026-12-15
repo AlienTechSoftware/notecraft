@@ -114,7 +114,7 @@ next_notary_step() {
 # Wait for Apple's verdict on every submission in the receipt, resubmitting the same signed DMG
 # when the newest submission stays in progress, then staple and validate the ticket.
 finish_notarization() {
-  local dmg="$1" zip="$2" receipt="$3" id ids result query_exit code results step remaining
+  local dmg="$1" zip="$2" receipt="$3" id ids result query_exit code results step remaining submitted
   local wait_seconds=$(( ${NOTARY_WAIT_MINUTES:-180} * 60 ))
   local resubmit_seconds=$(( ${NOTARY_RESUBMIT_MINUTES:-60} * 60 ))
   local deadline=$((SECONDS + wait_seconds)) rounds=0
@@ -148,15 +148,23 @@ finish_notarization() {
         return 65
         ;;
       resubmit)
-        echo "No verdict after $((resubmit_seconds / 60)) minutes. Sending the same signed DMG again."
-        if apple_notary submit "$dmg" --output-format json |
-          add_submission "$dmg" "$zip" "$receipt" > "$receipt.new"; then
-          mv -f "$receipt.new" "$receipt"
-          ids="$(read_submission "$dmg" "$zip" "$receipt")" || return 1
-          echo "Submitted $(tail -n 1 <<< "$ids"); waiting on: $(paste -sd ' ' - <<< "$ids")"
-        else
-          rm -f "$receipt.new"
-          echo "The new submission failed; the next check tries again." >&2
+        # No new upload once the wait is over: it could not be checked before the job ends.
+        if (( deadline - SECONDS > 0 )); then
+          echo "No verdict after $((resubmit_seconds / 60)) minutes. Sending the same signed DMG again."
+          if submitted="$(apple_notary submit "$dmg" --output-format json < /dev/null)"; then
+            # Apple has the upload now, so a receipt that cannot be written must stop the job
+            # rather than send the file yet again.
+            add_submission "$dmg" "$zip" "$receipt" <<< "$submitted" > "$receipt.new" || {
+              rm -f "$receipt.new"
+              echo "Cannot record the new submission. Apple returned: $submitted" >&2
+              return 1
+            }
+            mv -f "$receipt.new" "$receipt" || return 1
+            ids="$(read_submission "$dmg" "$zip" "$receipt")" || return 1
+            echo "Submitted $(tail -n 1 <<< "$ids"); waiting on: $(paste -sd ' ' - <<< "$ids")"
+          else
+            echo "The new submission failed; the next check tries again." >&2
+          fi
         fi
         ;;
       wait) ;;
