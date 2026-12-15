@@ -104,6 +104,7 @@ browser build has not been tried on a physical phone.
 ## Product
 
 - **Sorting selected lines.** Right-click two or more paragraphs or sibling list items in one note container and choose **Sort Ascending** or **Sort Descending**. Sorting ignores case, keeps equal entries in order and moves whole lines with their formatting. Ending the selection at the start of the next line leaves that line out. Mixed paragraph and list selections, changes of list type or depth, and selections that would separate a parent from its children are unsupported.
+- **Crop a picture.** Right-click a standalone pasted or inserted picture and choose **Crop**. Drag an edge, corner or the selection. Tab cycles through handles, arrow keys move one pixel and Shift moves ten. Press Enter or click the blank area around the picture in the crop canvas to apply, or press Escape to cancel. The page links only that placement to a new PNG. The original attachment stays in the page folder, so cropping does not remove sensitive content from a shared notebook. **Reset Crop** uses the editing profile's saved reference and requires the original file in the same page folder. Animated images produce a still frame. SVG pictures cannot be cropped.
 - **Dictation needs real speech and device acceptance.** The desktop packages and the
   `voice` source build support reviewed text insertion through a local whisper-cli/model.
   Real recognition, device permissions/disconnects, and Windows/macOS voice paths
