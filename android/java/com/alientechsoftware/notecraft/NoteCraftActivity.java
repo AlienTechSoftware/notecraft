@@ -5,23 +5,30 @@ import android.app.NativeActivity;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
+import android.view.DragAndDropPermissions;
+import android.view.DragEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 
 /**
@@ -30,7 +37,7 @@ import java.util.ArrayList;
  * methods here through JNI from the app's own thread; nothing here calls into Rust.
  *
  * <ul>
- *   <li>The system clipboard (issue #671).
+ *   <li>The system clipboard (issue #671), and pictures dragged in from other apps.
  *   <li>A view the soft keyboard can talk to, so composing input works (issue #672): see
  *       {@link InputView}.
  *   <li>The same view hosts the screen reader's tree (issue #673): the vendored accesskit_winit
@@ -70,6 +77,9 @@ public class NoteCraftActivity extends NativeActivity {
         // focus box and touch landed a status bar's height too low.
         ViewGroup window = (ViewGroup) getWindow().getDecorView();
         window.addView(input, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // The view covers the window, so a picture dragged in from another app lands on it.
+        input.setOnDragListener(this::onDrag);
+        deleteTree(new File(getCacheDir(), DROPS));
         current = this;
     }
 
@@ -208,6 +218,177 @@ public class NoteCraftActivity extends NativeActivity {
             return null;
         }
         return clip.getItemAt(0).getUri();
+    }
+
+    // ---- Dragging in from other apps ----
+
+    /** The cache folder dropped pictures are copied into until the page takes them. */
+    private static final String DROPS = "drops";
+    /** The extensions the page shows as a picture (notecraft_store::assets::media_kind). */
+    private static final String[] PICTURE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "jxl"};
+
+    private static final Object DROP_LOCK = new Object();
+    /** Copied pictures, one path a line, until Rust takes them. */
+    private static final StringBuilder DROPPED = new StringBuilder();
+    /** Dropped items that were not pictures, or could not be read. */
+    private static int droppedOthers;
+    private static int drops;
+
+    /**
+     * A drag from another app: a screenshot's preview, a picture in a browser or a gallery. Every
+     * drag is accepted, so dropping something NoteCraft cannot take in yet is said in the window.
+     */
+    private boolean onDrag(View view, DragEvent event) {
+        if (event.getAction() != DragEvent.ACTION_DROP) {
+            return true;
+        }
+        ClipData clip = event.getClipData();
+        if (clip == null || clip.getItemCount() == 0) {
+            return false;
+        }
+        // The right to read the dropped items ends when it is released, so each picture is copied
+        // first, off the UI thread, and the window is woken to take the copies.
+        DragAndDropPermissions permissions = requestDragAndDropPermissions(event);
+        ContentResolver resolver = getContentResolver();
+        File folder;
+        synchronized (DROP_LOCK) {
+            folder = new File(new File(getCacheDir(), DROPS), Integer.toString(++drops));
+        }
+        new Thread(() -> {
+            try {
+                copyDrop(resolver, clip, folder);
+            } finally {
+                if (permissions != null) {
+                    permissions.release();
+                }
+                InputView.wake();
+            }
+        }, "drop").start();
+        return true;
+    }
+
+    private static void copyDrop(ContentResolver resolver, ClipData clip, File folder) {
+        StringBuilder taken = new StringBuilder();
+        int others = 0;
+        for (int i = 0; i < clip.getItemCount(); i++) {
+            Uri uri = clip.getItemAt(i).getUri();
+            String name = uri == null ? null : pictureName(resolver, uri, clip.getDescription());
+            // Each in a folder of its own, so two pictures of one name stay two.
+            File copy = name == null ? null : copyAtMost(resolver, uri, new File(new File(folder, Integer.toString(i)), name));
+            if (copy == null) {
+                others++;
+            } else {
+                taken.append(copy.getAbsolutePath()).append('\n');
+            }
+        }
+        synchronized (DROP_LOCK) {
+            DROPPED.append(taken);
+            droppedOthers += others;
+        }
+    }
+
+    /**
+     * The file name a dropped item is kept under, ending in an extension the page shows as a
+     * picture; null when the item is not such a picture.
+     */
+    private static String pictureName(ContentResolver resolver, Uri uri, ClipDescription description) {
+        String name = null;
+        try (Cursor cursor = resolver.query(uri, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                name = cursor.getString(0);
+            }
+        } catch (Exception e) {
+            Log.w("NoteCraft", "drop: no name for " + uri, e);
+        }
+        if (name == null || name.isEmpty()) {
+            name = uri.getLastPathSegment();
+        }
+        name = name == null || name.isEmpty() ? "picture" : name.replaceAll("[\\\\/:*?\"<>|\\r\\n]", "_");
+        int dot = name.lastIndexOf('.');
+        String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
+        for (String known : PICTURE_EXTENSIONS) {
+            if (known.equals(extension)) {
+                return name;
+            }
+        }
+        String type = resolver.getType(uri);
+        if (type == null && description != null && description.getMimeTypeCount() == 1) {
+            type = description.getMimeType(0);
+        }
+        String byType = extensionOf(type);
+        return byType == null ? null : name + "." + byType;
+    }
+
+    private static String extensionOf(String type) {
+        if (type == null || !type.startsWith("image/")) {
+            return null;
+        }
+        String subtype = type.substring("image/".length()).toLowerCase(java.util.Locale.ROOT);
+        if (subtype.equals("svg+xml")) {
+            return "svg";
+        }
+        for (String known : PICTURE_EXTENSIONS) {
+            if (known.equals(subtype)) {
+                return known;
+            }
+        }
+        return null;
+    }
+
+    /** Copies uri to file, no larger than the clipboard takes; null when it cannot. */
+    private static File copyAtMost(ContentResolver resolver, Uri uri, File file) {
+        File parent = file.getParentFile();
+        if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
+            return null;
+        }
+        try (InputStream in = resolver.openInputStream(uri); OutputStream out = new FileOutputStream(file)) {
+            if (in == null) {
+                return null;
+            }
+            byte[] buffer = new byte[64 * 1024];
+            long total = 0;
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                total += read;
+                if (total > MAX_PICTURE_BYTES) {
+                    throw new java.io.IOException("larger than " + MAX_PICTURE_BYTES + " bytes");
+                }
+                out.write(buffer, 0, read);
+            }
+            return file;
+        } catch (Exception e) {
+            Log.w("NoteCraft", "drop: cannot copy " + uri, e);
+            file.delete();
+            return null;
+        }
+    }
+
+    private static void deleteTree(File file) {
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteTree(child);
+            }
+        }
+        file.delete();
+    }
+
+    /** The pictures dropped since the last call, as copies in the cache, one path a line. */
+    public static String takeDroppedPictures() {
+        synchronized (DROP_LOCK) {
+            String taken = DROPPED.toString();
+            DROPPED.setLength(0);
+            return taken;
+        }
+    }
+
+    /** How many dropped items since the last call were not pictures, or could not be read. */
+    public static int takeDroppedOthers() {
+        synchronized (DROP_LOCK) {
+            int others = droppedOthers;
+            droppedOthers = 0;
+            return others;
+        }
     }
 
     // ---- The soft keyboard ----

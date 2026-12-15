@@ -104,6 +104,24 @@ pub fn clipboard_picture() -> Option<Vec<u8>> {
     .flatten()
 }
 
+// ---- Dragging in from other apps ----
+
+/// The pictures dragged in from another app since the last call, as files the activity copied
+/// into the cache (one path a line, as `storage_roots` hands them over), and how many dropped
+/// items were not pictures.
+pub fn take_drop() -> (Vec<PathBuf>, usize) {
+    let files = call("takeDroppedPictures", |env, class| {
+        let files = env.call_static_method(class, jni_str!("takeDroppedPictures"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
+        string_of(env, files)
+    })
+    .flatten()
+    .map(|files| files.lines().filter(|line| !line.is_empty()).map(PathBuf::from).collect())
+    .unwrap_or_default();
+    let skipped =
+        call("takeDroppedOthers", |env, class| env.call_static_method(class, jni_str!("takeDroppedOthers"), jni_sig!("()I"), &[])?.i()).unwrap_or(0);
+    (files, usize::try_from(skipped).unwrap_or(0))
+}
+
 // ---- The soft keyboard ----
 
 /// Shows or hides the soft keyboard.

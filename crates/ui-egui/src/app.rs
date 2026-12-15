@@ -6503,6 +6503,40 @@ impl NoteCraftApp {
         self.dialog = Some(Dialog::FileOptions { dir, files });
     }
 
+    /// Android: what was dragged in from another app since the last frame. The activity copies
+    /// each dropped picture into the cache, because the right to read it ends with the drop.
+    #[cfg(target_os = "android")]
+    fn take_android_drop(&mut self) {
+        let (files, skipped) = crate::java::take_drop();
+        self.insert_dropped_pictures(files.clone(), skipped);
+        // The page holds its own copy now; the cache's goes.
+        for file in files {
+            let _ = std::fs::remove_file(file);
+        }
+    }
+
+    /// Pictures dragged in from another app go straight in after the caret, as a pasted picture
+    /// does: no dialog, since a link to the activity's cache copy would break. `skipped` counts
+    /// what was dropped that is not a picture (text, another kind of file), which is not taken
+    /// in yet and is said so.
+    #[cfg(any(target_os = "android", test))]
+    fn insert_dropped_pictures(&mut self, files: Vec<PathBuf>, skipped: usize) {
+        if files.is_empty() && skipped == 0 {
+            return;
+        }
+        let Some(dir) = self.editor.as_ref().map(|e| e.dir.clone()) else {
+            self.complain(crate::tl_id!("ui.open_a_page_first_then_drop_files_onto_it"));
+            return;
+        };
+        // Each goes in right after the caret, so the last is put in first to keep their order.
+        for file in files.iter().rev() {
+            self.add_file(&dir, file, FileChoice::Copy);
+        }
+        if skipped > 0 {
+            self.complain(crate::tl_id!("ui.only_pictures_can_be_dropped_here_from_other_apps_for_now"));
+        }
+    }
+
     /// Carries out one of the choices of the file dialog.
     fn add_file(&mut self, dir: &Path, file: &Path, how: FileChoice) {
         // The browser and the File options dialog wait for an answer, and another page can be
@@ -21189,6 +21223,8 @@ impl NoteCraftApp {
         self.customize_pencil_case_window(ctx);
         self.section_locks_tick(ctx);
         self.attach_dropped(ctx);
+        #[cfg(target_os = "android")]
+        self.take_android_drop();
         if matches!(self.backstage, Some("Export" | "Share"))
             && self.dialog.is_none()
             && ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
@@ -23821,6 +23857,56 @@ mod keep_boxes_tests {
             h.state_mut().add_file(&page, &file, FileChoice::Link);
             assert_kept(&mut h, &format!("html={html} link"), was, 1);
         }
+    }
+
+    /// Android: pictures dragged in from another app (a screenshot's preview, a browser) go in
+    /// after the caret, in the order they were dropped, each copied into the page's folder.
+    #[test]
+    fn pictures_dropped_from_another_app_go_after_the_caret_in_their_order() {
+        for html in [false, true] {
+            let (t, page, mut h) = two_boxes(html, "android-drop");
+            let drops = t.path().join("drops");
+            std::fs::create_dir_all(&drops).expect("drops");
+            let files: Vec<PathBuf> = ["first.png", "second.png"].iter().map(|n| drops.join(n)).collect();
+            for file in &files {
+                std::fs::write(file, "not really a picture").expect("file");
+            }
+            let at = h.state().editor.as_ref().and_then(|e| e.caret.as_ref()).map(|c| c.block + 1).expect("caret");
+            let was = right_box(&h);
+            h.state_mut().insert_dropped_pictures(files, 0);
+            assert_kept(&mut h, &format!("html={html} drop"), was, 2);
+            let ed = h.state().editor.as_ref().expect("editor");
+            let srcs: Vec<String> = ed.blocks[at..at + 2]
+                .iter()
+                .map(|b| match b {
+                    notecraft_formats::Block::Image { src, .. } => src.clone(),
+                    other => panic!("html={html}: a picture was expected, not {other:?}"),
+                })
+                .collect();
+            assert!(srcs[0].contains("first") && srcs[1].contains("second"), "html={html}: kept in the order dropped: {srcs:?}");
+            for src in &srcs {
+                assert!(page.join(src).is_file(), "html={html}: {src} is in the page's folder");
+            }
+        }
+    }
+
+    /// Android: a drop that cannot go in says why, and leaves the page as it was.
+    #[test]
+    fn a_drop_that_cannot_go_in_says_why() {
+        let (t, _page, mut h) = two_boxes(false, "android-drop-refused");
+        let blocks = h.state().editor.as_ref().map(|e| e.blocks.clone()).expect("editor");
+        // Only text or another kind of file was dragged in.
+        h.state_mut().insert_dropped_pictures(Vec::new(), 1);
+        assert_eq!(h.state().editor.as_ref().map(|e| &e.blocks), Some(&blocks), "nothing was added");
+        assert!(h.state().status_is_error);
+        assert_eq!(h.state().status, crate::tl_id!("ui.only_pictures_can_be_dropped_here_from_other_apps_for_now"));
+        // A picture with no page open.
+        let file = t.path().join("shot.png");
+        std::fs::write(&file, "not really a picture").expect("file");
+        h.state_mut().editor = None;
+        h.state_mut().insert_dropped_pictures(vec![file], 0);
+        assert!(h.state().status_is_error);
+        assert_eq!(h.state().status, crate::tl_id!("ui.open_a_page_first_then_drop_files_onto_it"));
     }
 
     #[test]

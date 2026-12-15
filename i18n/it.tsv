@@ -650,6 +650,7 @@
 @id	ui.open_a_notebook	Apri un taccuino
 @id	ui.open_a_page_first	Apri prima una pagina
 @id	ui.open_a_page_first_then_drop_files_onto_it	Aprire prima una pagina, quindi rilasciare i file su di essa.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	Per ora qui si possono rilasciare solo immagini da altre app.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft si è chiuso mentre veniva visualizzata l'ultima pagina, quindi non è stato riaperto. Aprilo dalla sua sezione per riprovare.
 @id	ui.open_attachment	Apri allegato
 @id	ui.open_every_level	Apri ogni livello
