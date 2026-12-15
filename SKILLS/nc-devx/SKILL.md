@@ -314,6 +314,10 @@ cargo xtask ci
 
 ## Shared assets: where they live now
 
+The full relationship, with diagrams, is in `docs/assets.md`. In short: a change to an asset merges
+in notecraft-assets first, then a notecraft PR sets `assets.lock` to that commit. Release and
+build read only the pin, never the assets repo's `main`.
+
 Fonts, translations, icons, the demo notebook, brand images, dictionaries and test fixtures are
 shared with the Android app. They live in **AlienTechSoftware/notecraft-assets**, pinned by commit in
 `assets.lock` (the first line that is not a comment). This repo compiles them in from a checkout at
