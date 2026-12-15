@@ -144,13 +144,16 @@ Never print certificate material, passwords, keychain passwords, or notarization
 
 ## Resume a pending notarization
 
-Each macOS job has 240 minutes. CI uses `package.sh --defer-notarization` to sign first.
+Each macOS job has 150 minutes. CI uses `package.sh --defer-notarization` to sign first.
 After submitting the DMG it saves the signed DMG, CLI zip and a receipt as
 `macos-pending-<arch>-<commit>`. The receipt holds the SHA-256 hashes of both files and every
 Apple submission ID for them, with the time each was sent. Both release workflows exclude
-these files. The job checks every saved submission about once a minute for up to 180
-minutes. A network interruption or timeout during a status check is retryable.
-Authentication errors and malformed status responses fail the job.
+these files. The job checks every saved submission about once a minute for up to 75 minutes
+in CI; `finish_notarization` defaults to 180. Each check logs Apple's status for each
+submission with the time in UTC, so a submission held "In Progress" is visible in the log. A
+status call that does not answer within 2 minutes (`NOTARY_QUERY_TIMEOUT`, in seconds) is
+stopped and checked again on the next round. A network interruption or timeout during a status
+check is retryable. Authentication errors and malformed status responses fail the job.
 
 Apple sometimes leaves a submission in progress for many hours, and it offers no way to cancel
 one. So when the newest submission has had no verdict for 60 minutes, the job sends the same
@@ -160,7 +163,13 @@ Rejected verdict for any of them fails the job, because they all carry the same 
 `NOTARY_WAIT_MINUTES` and `NOTARY_RESUBMIT_MINUTES` change the two limits. When the wait runs
 out, the job lists the team's recent submissions from `notarytool history`.
 
-If the wait runs out, choose **Re-run failed jobs** on the same Actions run. While the artifact
+If the wait runs out with no verdict, CI does not fail: it ships the signed DMG without a stapled
+ticket, adds a warning and a line to the job summary, and lets the nightly publish (issue #983).
+Gatekeeper looks the ticket up online once Apple accepts the submission, so the same file passes
+its check later without a new build. Until then macOS may refuse the first launch; the release
+notes explain **Open Anyway**. A rejection or any other error still fails the job.
+
+If the job fails, choose **Re-run failed jobs** on the same Actions run. While the artifact
 is available, the retry checks both hashes and skips the build and signing. It checks the saved
 submissions again and, because they are already more than 60 minutes old, sends the same signed
 DMG at once. A receipt saved before submission times were recorded counts as old. A new
