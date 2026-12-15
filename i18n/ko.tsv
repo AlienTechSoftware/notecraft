@@ -489,6 +489,8 @@
 @id	ui.delete_file	파일 삭제
 @id	ui.delete_ink	잉크 삭제
 @id	ui.delete_ink_tip	선택한 잉크 삭제
+@id	ui.pen_properties	펜 속성
+@id	ui.pen_properties_tip	선택한 잉크의 색과 굵기 변경
 @id	ui.delete_notebook	노트북 삭제
 @id	ui.delete_notebook_2	노트북 삭제...
 @id	ui.delete_notebook_title_and_everything_inside_it	노트북 "{title}"와 그 안의 모든 항목을 삭제하시겠습니까?
@@ -1613,6 +1615,9 @@
 @id	ui.version_with_files	잉크 및 파일: {count}
 @id	ui.scratch_out	지우기 제스처로 잉크 지우기
 @id	ui.scratch_out_tip	그린 잉크 위를 빠르게 앞뒤로 문질러 지웁니다. 잉크가 없는 곳의 낙서나 지우기 동작이 분명하지 않은 낙서는 잉크로 남습니다.
+@id	ui.low_latency_drawing	저지연 그리기
+@id	ui.low_latency_drawing_desc	수직 동기화를 꺼서 잉크가 펜을 더 가깝게 따라가고 일부 디스플레이에서 포인터가 부드럽게 움직이게 합니다. 화면이 찢어져 보일 수 있습니다. 다음에 NoteCraft를 시작할 때 적용됩니다.
+@id	ui.applies_at_the_next_start	다음에 NoteCraft를 시작할 때 적용됩니다
 @id	ui.centre_the_page	페이지 가운데 정렬
 @id	ui.centre_the_page_tip	넓은 창에서는 페이지가 가운데에 놓입니다. 이 옵션을 끄면 왼쪽 가장자리 근처에서 시작합니다. 용지 크기가 지정된 페이지는 계속 가운데에 놓입니다.
 @id	ui.fit_the_date_box	날짜 상자 크기 맞추기

@@ -110,6 +110,8 @@ pub enum Act {
     SetAutoSwitch(bool),
     /// Erase ink with a scratch-out gesture, on or off (issue #569).
     SetScratchOut(bool),
+    /// File > Options > Low-latency drawing (issue #949): vertical sync off from the next start.
+    SetLowLatency(bool),
     /// Open Customize the Ribbon: the person's own groups of commands (issue #568).
     CustomizeRibbon,
     /// The page layout preferences, as they are now.
@@ -326,6 +328,7 @@ pub fn show(
     ui_scale: u16,
     auto_switch: bool,
     scratch_out: bool,
+    low_latency: bool,
     page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
     send_to: &SendTo,
@@ -409,6 +412,7 @@ pub fn show(
                         ui_scale,
                         auto_switch,
                         scratch_out,
+                        low_latency,
                         page_prefs,
                         quick_notes,
                         send_to,
@@ -1292,6 +1296,7 @@ fn options_page(
     ui_scale: u16,
     auto_switch: bool,
     scratch_out: bool,
+    low_latency: bool,
     page_prefs: PagePrefs,
     quick_notes: &QuickNotes,
     send_to: &SendTo,
@@ -1311,7 +1316,7 @@ fn options_page(
                 general_options(ui, ui_language, languages, ui_scale, theme, t, acts);
             }
             OptionsCategory::Pages => page_prefs_options(ui, page_prefs, t, acts),
-            OptionsCategory::PenAndInput => pen_options(ui, auto_switch, scratch_out, t, acts),
+            OptionsCategory::PenAndInput => pen_options(ui, auto_switch, scratch_out, low_latency, t, acts),
             OptionsCategory::Notebooks => {
                 settings_ui::card(ui, crate::tl_id!("ui.notebook_storage"), t, |rows| {
                     rows.full(|ui| {
@@ -1514,8 +1519,23 @@ fn general_options(
     });
 }
 
+fn low_latency_save_error_id(ctx: &egui::Context) -> egui::Id {
+    egui::Id::new(("low-latency-save-error", ctx.viewport_id()))
+}
+
+pub(crate) fn set_low_latency_save_error(ctx: &egui::Context, error: Option<String>) {
+    let id = low_latency_save_error_id(ctx);
+    ctx.data_mut(|data| {
+        if let Some(error) = error {
+            data.insert_temp(id, error);
+        } else {
+            data.remove::<String>(id);
+        }
+    });
+}
+
 /// Options > Pen and input: how the pen, the trackpad and a finger are read.
-fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, t: &Tokens, acts: &mut Vec<Act>) {
+fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, low_latency: bool, t: &Tokens, acts: &mut Vec<Act>) {
     settings_ui::card(ui, crate::tl_id!("ui.pen_and_touch"), t, |rows| {
         // Issue #9: the window follows what the hand holds, pen or trackpad, unless this is off.
         let mut switching = auto_switch;
@@ -1535,7 +1555,18 @@ fn pen_options(ui: &mut Ui, auto_switch: bool, scratch_out: bool, t: &Tokens, ac
         {
             acts.push(Act::SetScratchOut(scratching));
         }
+        // Issue #949: vertical sync off, for ink that follows the pen more closely and a pointer
+        // that stays smooth outside the window on some displays. Desktop only.
+        if cfg!(not(any(target_os = "android", target_arch = "wasm32"))) {
+            let mut fast = low_latency;
+            if rows.switch(&mut fast, crate::tl_id!("ui.low_latency_drawing"), Some(crate::tl_id!("ui.low_latency_drawing_desc")), false).changed() {
+                acts.push(Act::SetLowLatency(fast));
+            }
+        }
     });
+    if let Some(error) = ui.data(|data| data.get_temp::<String>(low_latency_save_error_id(ui.ctx()))) {
+        ui.label(egui::RichText::new(crate::i18n::pseudo_dynamic(&error)).color(t.warn));
+    }
     #[cfg(feature = "voice")]
     settings_ui::card(ui, crate::tl_id!("voice.dictation_2a7fe421"), t, |rows| {
         rows.row(None, Some(crate::tl_id!("voice.the_speech_recognizer_model_language_microphone_an_3fece2c0")), |ui| {
@@ -1684,6 +1715,7 @@ mod tests {
                 &crate::i18n::available_languages(),
                 100,
                 true,
+                false,
                 false,
                 PagePrefs::default(),
                 &QuickNotes::default(),

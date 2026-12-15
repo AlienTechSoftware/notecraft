@@ -333,6 +333,8 @@
 @id	ui.delete_file	Excluir arquivo
 @id	ui.delete_ink	Excluir tinta
 @id	ui.delete_ink_tip	Excluir a tinta selecionada
+@id	ui.pen_properties	Propriedades da caneta
+@id	ui.pen_properties_tip	Alterar a cor e a espessura da tinta selecionada
 @id	ui.delete_notebook	Excluir caderno
 @id	ui.delete_notebook_2	Excluir caderno...
 @id	ui.delete_notebook_title_and_everything_inside_it	Excluir o caderno "{title}" e tudo o que está dentro?
@@ -1866,6 +1868,9 @@
 @id	ui.version_with_files	tinta e arquivos: {count}
 @id	ui.scratch_out	Apagar tinta com um gesto de rabisco
 @id	ui.scratch_out_tip	Rabisque rapidamente de um lado para o outro sobre a tinta que desenhou para apagá-la. Um rabisco sobre nenhuma tinta, ou que não seja claramente um rabisco de apagar, permanece como tinta.
+@id	ui.low_latency_drawing	Desenho de baixa latência
+@id	ui.low_latency_drawing_desc	Desativa a sincronização vertical, para que a tinta acompanhe a caneta mais de perto e o ponteiro fique suave em algumas telas. A imagem pode apresentar cortes. Vale a partir da próxima vez que o NoteCraft iniciar.
+@id	ui.applies_at_the_next_start	Vale a partir da próxima vez que o NoteCraft iniciar
 @id	ui.centre_the_page	Centralizar a página
 @id	ui.centre_the_page_tip	Em uma janela larga, a página fica no meio. Desative isto para começar perto da borda esquerda. Uma página com tamanho de papel permanece centralizada.
 @id	ui.fit_the_date_box	Ajustar a caixa de data

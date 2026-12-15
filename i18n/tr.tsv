@@ -333,6 +333,8 @@
 @id	ui.delete_file	Dosyayı sil
 @id	ui.delete_ink	Mürekkebi sil
 @id	ui.delete_ink_tip	Seçili mürekkebi sil
+@id	ui.pen_properties	Kalem Özellikleri
+@id	ui.pen_properties_tip	Seçili mürekkebin rengini ve kalınlığını değiştir
 @id	ui.delete_notebook	Not defterini sil
 @id	ui.delete_notebook_2	Not defterini sil...
 @id	ui.delete_notebook_title_and_everything_inside_it	"{title}" not defteri ve içindeki her şey silinsin mi?
@@ -1359,6 +1361,9 @@
 @id	ui.version_with_files	mürekkep ve dosyalar: {count}
 @id	ui.scratch_out	Karalama hareketiyle mürekkebi sil
 @id	ui.scratch_out_tip	Çizdiğiniz mürekkebi silmek için üzerinde hızla ileri geri karalayın. Mürekkep olmayan bir yere yapılan ya da açıkça bir karalama olmayan çizgi mürekkep olarak kalır.
+@id	ui.low_latency_drawing	Düşük gecikmeli çizim
+@id	ui.low_latency_drawing_desc	Dikey eşitlemeyi kapatır; böylece mürekkep kalemi daha yakından izler ve bazı ekranlarda işaretçi akıcı kalır. Görüntüde yırtılma olabilir. NoteCraft'ın bir sonraki açılışında uygulanır.
+@id	ui.applies_at_the_next_start	NoteCraft'ın bir sonraki açılışında uygulanır
 @id	ui.centre_the_page	Sayfayı ortala
 @id	ui.centre_the_page_tip	Geniş bir pencerede sayfa ortada durur. Sayfayı sol kenara yakın başlatmak için bunu kapatın. Kâğıt boyutu olan bir sayfa ortada kalır.
 @id	ui.fit_the_date_box	Tarih kutusunu sığdır

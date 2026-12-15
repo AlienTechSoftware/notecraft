@@ -489,6 +489,8 @@
 @id	ui.delete_file	حذف الملف
 @id	ui.delete_ink	حذف الحبر
 @id	ui.delete_ink_tip	حذف الحبر المحدد
+@id	ui.pen_properties	خصائص القلم
+@id	ui.pen_properties_tip	تغيير لون الحبر المحدد وسُمكه
 @id	ui.delete_notebook	حذف الدفتر
 @id	ui.delete_notebook_2	حذف الدفتر...
 @id	ui.delete_notebook_title_and_everything_inside_it	هل تريد حذف الدفتر "{title}" وكل ما بداخله؟
@@ -1581,6 +1583,9 @@
 @id	ui.version_with_files	الحبر والملفات: {count}
 @id	ui.scratch_out	مسح الحبر بإيماءة الشطب
 @id	ui.scratch_out_tip	اشطب بسرعة ذهابًا وإيابًا فوق الحبر الذي رسمته لمسحه. يبقى الشطب فوق مكان بلا حبر، أو الذي لا يكون شطبًا واضحًا، حبرًا.
+@id	ui.low_latency_drawing	رسم منخفض التأخير
+@id	ui.low_latency_drawing_desc	يوقف المزامنة العمودية، فيتبع الحبر القلم عن قرب أكثر ويبقى المؤشر سلساً على بعض الشاشات. قد تتمزق الصورة. يُطبَّق في المرة التالية التي يبدأ فيها NoteCraft.
+@id	ui.applies_at_the_next_start	يُطبَّق في المرة التالية التي يبدأ فيها NoteCraft
 @id	ui.centre_the_page	توسيط الصفحة
 @id	ui.centre_the_page_tip	في النافذة العريضة تكون الصفحة في المنتصف. أوقف هذا الخيار لتبدأ الصفحة قرب الحافة اليسرى. تبقى الصفحة ذات حجم الورق في المنتصف.
 @id	ui.fit_the_date_box	ملاءمة مربع التاريخ
