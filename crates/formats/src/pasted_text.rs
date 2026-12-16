@@ -94,22 +94,28 @@ fn indent_width(line: &str) -> usize {
 }
 
 /// Removes up to `width` columns of indent from the start of `line`.
-fn dedent(line: &str, width: usize) -> &str {
+fn dedent(line: &str, width: usize) -> String {
+    let content = line.trim_start_matches([' ', '\t']);
+    let indent = &line[..line.len() - content.len()];
+    if width == 0 {
+        return line.to_owned();
+    }
+    // Rebase tab stops when the removed prefix is not a multiple of four. A tab
+    // that crossed the removed prefix still contributes its remaining columns.
+    if indent.contains('\t') && !width.is_multiple_of(4) {
+        return format!("{}{}", " ".repeat(indent_width(indent).saturating_sub(width)), content);
+    }
     let mut taken = 0;
     let mut at = 0;
-    for (i, c) in line.char_indices() {
-        let step = match c {
-            ' ' => 1,
-            '\t' => 4 - taken % 4,
-            _ => break,
-        };
+    for (i, c) in indent.char_indices() {
+        let step = if c == '\t' { 4 - taken % 4 } else { 1 };
         if taken + step > width {
             break;
         }
         taken += step;
         at = i + c.len_utf8();
     }
-    line.get(at..).unwrap_or(line)
+    line[at..].to_owned()
 }
 
 /// The lines again, with each list item indented two spaces a level, which is the indent the
@@ -129,7 +135,7 @@ fn nest_lists(lines: &[&str]) -> String {
                 fence = None;
                 out.push(t.to_string());
             } else {
-                out.push(dedent(line, indent).to_string());
+                out.push(dedent(line, indent));
             }
             continue;
         }
@@ -292,6 +298,12 @@ cargo run --release -p notecraft
         let got = blocks("1. Run it:\n   ```sh\n   ls -la\n     indented\n   ```\n2. Done\n");
         assert!(got.iter().any(|b| matches!(b, Block::Code { lang, text, .. } if lang == "sh" && text == "ls -la\n  indented")), "{got:?}");
         assert_eq!(depths(&got), vec![0, 0]);
+    }
+
+    #[test]
+    fn a_fence_inside_a_list_rebases_code_tab_stops() {
+        let got = blocks("1. Run it:\n   ```sh\n\tfirst\n   \t\tsecond\n   ```\n2. Done\n");
+        assert!(got.iter().any(|b| matches!(b, Block::Code { text, .. } if text == " first\n     second")), "{got:?}");
     }
 
     #[test]
