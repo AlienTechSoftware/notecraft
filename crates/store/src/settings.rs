@@ -223,8 +223,17 @@ impl Settings {
 
     /// Saves the global active style preset and style definitions.
     pub fn set_active_styles(&self, preset_id: Option<&str>, styles: &notecraft_model::StyleSet) -> Result<()> {
-        self.set("style_preset", preset_id.unwrap_or(""))?;
-        self.set("style_overrides", &styles.encode())
+        if let Some(dir) = self.path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| StoreError::io("create", dir, e))?;
+        }
+        let mut map = match std::fs::read_to_string(&self.path) {
+            Ok(text) => kv::parse(&text),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Default::default(),
+            Err(e) => return Err(StoreError::io("read", &self.path, e)),
+        };
+        map.insert("style_preset".to_string(), preset_id.unwrap_or("").to_string());
+        map.insert("style_overrides".to_string(), styles.encode());
+        crate::page::write_atomic(&self.path, &kv::render(&map))
     }
 
     /// The format used for new pages when nothing nearer says otherwise.
