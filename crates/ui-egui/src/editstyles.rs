@@ -85,7 +85,9 @@ impl Dialog {
                 .families
                 .keys()
                 .filter_map(|fam| match fam {
-                    egui::FontFamily::Name(name) => Some(name.to_string()),
+                    egui::FontFamily::Name(name) => name
+                        .strip_prefix("notecraft-system-font:")
+                        .map(str::to_string),
                     _ => None,
                 })
                 .collect();
