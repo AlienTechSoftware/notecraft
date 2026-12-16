@@ -120,19 +120,23 @@ struct OcrReading {
 }
 
 /// Reads OCR text and line polygons, when they were read from the file `of` (a picture or a
-/// drawing) as it is now.
-fn read_ocr_json(path: &Path, of: &Path) -> Option<OcrReading> {
+/// drawing) as it is now. An error only when `of` could not be read to tell.
+fn read_ocr_json(path: &Path, of: &Path) -> std::io::Result<Option<OcrReading>> {
+    let Some(reading) = parse_ocr_json(path) else { return Ok(None) };
+    // Do not index a replaced picture or edited handwriting from an older OCR snapshot. This hash
+    // is checked when rebuilding the page's cached search text, not on every keystroke.
+    let current = crate::fingerprint::of_file(of)?;
+    Ok((reading.fingerprint == current).then_some(reading))
+}
+
+/// An OCR file's text and line polygons, whatever the file it was read from is now.
+fn parse_ocr_json(path: &Path) -> Option<OcrReading> {
     let text = std::fs::read_to_string(path).ok()?;
     let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
     if value.get("schema")?.as_str()? != "notecraft.ocr" || value.get("version")?.as_u64()? != 1 {
         return None;
     }
-    // Do not index a replaced picture or edited handwriting from an older OCR snapshot. This hash
-    // is checked when rebuilding the page's cached search text, not on every keystroke.
     let fingerprint = value.get("picture")?.get("sha256")?.as_str()?.to_owned();
-    if fingerprint != crate::fingerprint::of_file(of).ok()? {
-        return None;
-    }
     let mut lines = Vec::new();
     for item in value.get("lines")?.as_array()? {
         // A line without a polygon, four finite corners or text is skipped; the rest of the file still counts.
@@ -156,7 +160,9 @@ fn read_ocr_json(path: &Path, of: &Path) -> Option<OcrReading> {
 
 /// The texts of one page: its own text, then each picture's alt text and OCR text. A picture's
 /// OCR file, `<picture>.ocr.json`, sits in the page's `assets` folder, named after the picture.
-fn pieces_of(dir: &Path) -> Vec<Piece> {
+/// With them, whether all of it could be checked: a picture or drawing that could not be read just
+/// now leaves its text out, and may be readable the next time with no change to show for it.
+fn pieces_of(dir: &Path) -> (Vec<Piece>, bool) {
     let title = read_node(dir).map(|i| i.title).unwrap_or_default();
     let mut out = Vec::new();
     if let Ok(page) = load_page(dir) {
@@ -189,6 +195,7 @@ fn pieces_of(dir: &Path) -> Vec<Piece> {
     let assets = dir.join("assets");
     let mut names: Vec<PathBuf> = std::fs::read_dir(&assets).map(|r| r.filter_map(|e| e.ok().map(|e| e.path())).collect()).unwrap_or_default();
     names.sort();
+    let mut checked = true;
     // The text read from the page's handwriting is kept in assets too, named after its ink file.
     let inks = crate::page::ink_files(dir);
     for file in names {
@@ -203,12 +210,17 @@ fn pieces_of(dir: &Path) -> Vec<Piece> {
         } else {
             continue;
         };
-        if let Some(OcrReading { text, lines, fingerprint }) = read_ocr_json(&file, &of) {
+        let reading = read_ocr_json(&file, &of).unwrap_or_else(|e| {
+            log::debug!("the text of {name} was left out of the search: {e}");
+            checked = false;
+            None
+        });
+        if let Some(OcrReading { text, lines, fingerprint }) = reading {
             let ink_fingerprint = (source == Source::Handwriting).then_some(fingerprint);
             out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source, text, picture: Some(of), lines, ink_fingerprint });
         }
     }
-    out
+    (out, checked)
 }
 
 /// Ranks the pages of the notebooks folder (and the notebooks opened from elsewhere) against
@@ -288,12 +300,14 @@ fn stamp_of(dir: &Path) -> Option<Stamp> {
 struct PageTexts {
     pieces: Vec<Piece>,
     words: std::collections::HashSet<String>,
+    /// Whether every picture's and drawing's text could be checked. If not, this is not kept.
+    checked: bool,
 }
 
 fn texts_of(dir: &Path) -> PageTexts {
-    let pieces = pieces_of(dir);
+    let (pieces, checked) = pieces_of(dir);
     let words = pieces.iter().flat_map(|piece| notecraft_search::tokenize(&piece.text)).collect();
-    PageTexts { pieces, words }
+    PageTexts { pieces, words, checked }
 }
 
 /// An index over a set of pages, and the pages' texts in the order the index numbers them.
@@ -352,10 +366,13 @@ fn built_for(pages: &[PathBuf]) -> std::sync::Arc<Built> {
                 return std::sync::Arc::clone(texts);
             }
             let texts = std::sync::Arc::new(texts_of(dir));
-            cache().pages.insert(dir.clone(), (stamp, std::sync::Arc::clone(&texts)));
+            if texts.checked {
+                cache().pages.insert(dir.clone(), (stamp, std::sync::Arc::clone(&texts)));
+            }
             texts
         })
         .collect();
+    let settled = settled.filter(|_| texts.iter().all(|page| page.checked));
     let mut units = Vec::new();
     let mut texts_in_order = Vec::new();
     for (page, page_texts) in texts.iter().enumerate() {
@@ -941,6 +958,26 @@ mod tests {
         std::fs::write(&picture, PICTURE).expect("add the picture back");
         age(&root, 20);
         assert_eq!(ranked(&root, &[], "sourdough", 10).len(), 1, "an added picture's text counts again");
+    }
+
+    /// A synced picture may be listed, with its size and time, while its bytes cannot be read yet.
+    #[cfg(unix)]
+    #[test]
+    fn a_picture_that_could_not_be_checked_is_tried_again_by_the_next_search() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = TempDir::new("search-unreadable-picture");
+        let (root, page) = picture_fixture(&t);
+        let picture = page.join("assets").join("receipt.png");
+        age(&root, 60);
+        let allow = |mode| std::fs::set_permissions(&picture, std::fs::Permissions::from_mode(mode)).expect("permissions");
+        allow(0o000);
+        if std::fs::read(&picture).is_ok() {
+            return; // Run as root, which reads every file: there is nothing to see here.
+        }
+        assert!(ranked(&root, &[], "sourdough", 10).is_empty(), "text that cannot be checked is not shown");
+        assert_eq!(ranked(&root, &[], "cash", 10).len(), 1, "the rest of the page is still found");
+        allow(0o644);
+        assert_eq!(ranked(&root, &[], "sourdough", 10).len(), 1, "found again, though the size and time never changed");
     }
 
     #[test]

@@ -20,7 +20,7 @@ type Kept = (u64, SystemTime, String);
 pub fn of_file(path: &Path) -> std::io::Result<String> {
     let metadata = std::fs::metadata(path)?;
     let size = metadata.len();
-    let settled = metadata.modified().ok().filter(|modified| SystemTime::now().duration_since(*modified).is_ok_and(|age| age >= SETTLE));
+    let settled = modified(&metadata).filter(|modified| SystemTime::now().duration_since(*modified).is_ok_and(|age| age >= SETTLE));
     let Some(modified) = settled else { return of_file_now(path) };
     if let Some((kept_size, kept_modified, kept)) = cache().get(path)
         && (*kept_size, *kept_modified) == (size, modified)
@@ -34,6 +34,18 @@ pub fn of_file(path: &Path) -> std::io::Result<String> {
     }
     cache.insert(path.to_path_buf(), (size, modified, hash.clone()));
     Ok(hash)
+}
+
+/// A file's last change, where the platform reports one. The browser build's file shim has no
+/// modification time, so there a file is hashed every time, from memory.
+#[cfg(not(target_arch = "wasm32"))]
+fn modified(metadata: &std::fs::Metadata) -> Option<SystemTime> {
+    metadata.modified().ok()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn modified(_: &std::fs::Metadata) -> Option<SystemTime> {
+    None
 }
 
 /// Forgets the hashes of every file under `dir`, with the rest of what a locked section held.

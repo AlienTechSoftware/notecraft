@@ -624,9 +624,11 @@ browser build has not been tried on a physical phone.
   Pages are read when they are opened (or by `ocr.refresh`), so handwriting on a page not opened
   since OCR was set up is not found yet. Text read from a picture follows the same rule: once the
   picture's file is replaced, search, the outlines and Convert permanently ignore the old text
-  until the new picture is read. A picture or drawing that cannot be read does not stop the rest
-  of its page, but the window says only that a read failed; `ocr.refresh` and the log name which
-  ones. Copy Text from Picture still gives no text for a printout when one of its pages cannot be
+  until the new picture is read. Search and the outlines can miss a replacement that has the same
+  size and modification time as the old file; Convert permanently reads the file itself and does
+  not. A picture or drawing that cannot be read does not stop the rest of its page, but the window
+  says only that a read failed; `ocr.refresh` and the log name which ones. Models that do not load
+  stop the whole read, and the error is about the models. Copy Text from Picture still gives no text for a printout when one of its pages cannot be
   read. The recogniser reads printed Latin-alphabet text, so
   handwriting is found less reliably than print, and other scripts not at all.
 - **Document previews** (issue #305) show a PDF attachment's pages in the code view, and a DOCX,
