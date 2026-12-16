@@ -2328,7 +2328,7 @@ mod tests {
     fn a_picture_that_cannot_be_read_does_not_stop_the_rest_of_the_page() {
         let t = TempDir::new("engine-ocr-bad-picture");
         let (mut s, page) = one_page(&t);
-        s.settings.set("ocr_models", &repo_file("assets/models/ocr").to_string_lossy()).expect("the models setting");
+        s.settings.set("ocr_models", &repo_file(".notecraft-assets/shared/models/ocr").to_string_lossy()).expect("the models setting");
         let receipt = std::fs::read(repo_file("crates/ocr/tests/fixtures/mvp-smoke/smoke/p-001.png")).expect("the receipt fixture");
         // Pictures are read in name order: one that cannot be read comes before the good one, one after.
         for (name, bytes) in [("a-broken.png", b"not a picture".as_slice()), ("receipt.png", &receipt), ("z-broken.png", b"nor is this")] {
