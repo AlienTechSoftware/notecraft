@@ -223,17 +223,28 @@ impl Settings {
 
     /// Saves the global active style preset and style definitions.
     pub fn set_active_styles(&self, preset_id: Option<&str>, styles: &notecraft_model::StyleSet) -> Result<()> {
-        if let Some(dir) = self.path.parent() {
+        // Atomic replacement must target the settings file, not replace a configured link.
+        let resolved;
+        let path = match std::fs::symlink_metadata(&self.path) {
+            Ok(metadata) if metadata.file_type().is_symlink() => {
+                resolved = self.path.canonicalize().map_err(|e| StoreError::io("resolve", &self.path, e))?;
+                resolved.as_path()
+            }
+            Ok(_) => &self.path,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => &self.path,
+            Err(e) => return Err(StoreError::io("inspect", &self.path, e)),
+        };
+        if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| StoreError::io("create", dir, e))?;
         }
-        let mut map = match std::fs::read_to_string(&self.path) {
+        let mut map = match std::fs::read_to_string(path) {
             Ok(text) => kv::parse(&text),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Default::default(),
-            Err(e) => return Err(StoreError::io("read", &self.path, e)),
+            Err(e) => return Err(StoreError::io("read", path, e)),
         };
         map.insert("style_preset".to_string(), preset_id.unwrap_or("").to_string());
         map.insert("style_overrides".to_string(), styles.encode());
-        crate::page::write_atomic(&self.path, &kv::render(&map))
+        crate::page::write_atomic(path, &kv::render(&map))
     }
 
     /// The format used for new pages when nothing nearer says otherwise.
@@ -345,6 +356,33 @@ mod tests {
         s.reset().expect("reset");
         assert_eq!(s.get("theme_mode"), None);
         s.reset().expect("reset missing settings");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn active_styles_preserve_settings_symlink() {
+        let t = TempDir::new("settings-styles-symlink");
+        let path = t.path().join("settings.toml");
+        let target = t.path().join("other.toml");
+        std::fs::write(&target, "theme_mode = \"dark\"\n").expect("write target");
+        std::os::unix::fs::symlink("other.toml", &path).expect("make link");
+
+        let styles = notecraft_model::StyleSet::onenote();
+        Settings::at(&path).set_active_styles(Some("custom"), &styles).expect("save through link");
+
+        assert_eq!(std::fs::read_link(&path).expect("settings still a link"), PathBuf::from("other.toml"));
+        let saved = Settings::at(&target);
+        assert_eq!(saved.get("theme_mode").as_deref(), Some("dark"));
+        assert_eq!(saved.active_styles(), Some((Some("custom".into()), styles)));
+    }
+
+    #[test]
+    fn active_styles_create_missing_settings() {
+        let t = TempDir::new("settings-styles-missing");
+        let s = Settings::at(t.path().join("new").join("settings.toml"));
+        let styles = notecraft_model::StyleSet::onenote();
+        s.set_active_styles(None, &styles).expect("create settings");
+        assert_eq!(s.active_styles(), Some((None, styles)));
     }
 
     #[test]
