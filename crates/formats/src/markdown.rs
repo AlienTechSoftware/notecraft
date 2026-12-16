@@ -671,7 +671,7 @@ fn destination_end(chars: &[char], from: usize, quoted: bool) -> Option<usize> {
     None
 }
 
-fn is_table_separator(line: &str) -> bool {
+pub(crate) fn is_table_separator(line: &str) -> bool {
     let t = line.trim();
     t.contains('-') && t.contains('|') && t.chars().all(|c| matches!(c, '|' | '-' | ':' | ' '))
 }
@@ -766,7 +766,7 @@ fn try_parse_img_block(line: &str) -> Option<Block> {
 }
 
 /// How many backticks `text` starts with.
-fn backtick_run(text: &str) -> usize {
+pub(crate) fn backtick_run(text: &str) -> usize {
     text.bytes().take_while(|&b| b == b'`').count()
 }
 
