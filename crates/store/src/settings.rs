@@ -243,7 +243,11 @@ impl Settings {
         }
         let (mut map, permissions) = match std::fs::metadata(path) {
             Ok(metadata) => {
-                if !metadata.is_file() || metadata.permissions().readonly() {
+                if !metadata.is_file() {
+                    return Err(StoreError::invalid("style settings must be a writable regular file"));
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                if metadata.permissions().readonly() {
                     return Err(StoreError::invalid("style settings must be a writable regular file"));
                 }
                 #[cfg(unix)]
@@ -257,7 +261,11 @@ impl Settings {
                 let mut file = std::fs::OpenOptions::new().read(true).write(true).open(path).map_err(|e| StoreError::io("open", path, e))?;
                 let mut text = String::new();
                 std::io::Read::read_to_string(&mut file, &mut text).map_err(|e| StoreError::io("read", path, e))?;
-                (kv::parse(&text), Some(metadata.permissions()))
+                #[cfg(not(target_arch = "wasm32"))]
+                let permissions = Some(metadata.permissions());
+                #[cfg(target_arch = "wasm32")]
+                let permissions: Option<()> = None;
+                (kv::parse(&text), permissions)
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Default::default(), None),
             Err(e) => return Err(StoreError::io("inspect", path, e)),
@@ -274,9 +282,12 @@ impl Settings {
         let mut file = options.open(&staging).map_err(|e| StoreError::io("create", &staging, e))?;
         let written = (|| {
             std::io::Write::write_all(&mut file, kv::render(&map).as_bytes())?;
+            #[cfg(not(target_arch = "wasm32"))]
             if let Some(permissions) = permissions {
                 file.set_permissions(permissions)?;
             }
+            #[cfg(target_arch = "wasm32")]
+            let _ = permissions;
             file.sync_all()
         })();
         drop(file);
