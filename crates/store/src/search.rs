@@ -383,17 +383,16 @@ fn built_for(pages: &[PathBuf]) -> std::sync::Arc<Built> {
     }
     let index = notecraft_search::Index::build(&texts_in_order);
     let built = std::sync::Arc::new(Built { key: settled.clone().unwrap_or_default(), pages: texts, units, index });
+    let mut cache = cache();
     if settled.is_some() {
-        let mut cache = cache();
         cache.built.push_front(std::sync::Arc::clone(&built));
         cache.built.truncate(KEPT_INDEXES);
-        // Pages no kept index uses are forgotten, so deleted and renamed pages do not pile up.
-        let in_use: std::collections::HashSet<&PathBuf> = cache.built.iter().flat_map(|built| built.key.iter().map(|(dir, _)| dir)).collect();
-        let forget: Vec<PathBuf> = cache.pages.keys().filter(|dir| !in_use.contains(dir)).cloned().collect();
-        for dir in forget {
-            cache.pages.remove(&dir);
-        }
     }
+    // Pages that neither this search nor a kept index uses are forgotten, so deleted and renamed
+    // pages do not pile up, whether or not this index could be kept.
+    let Cache { pages: kept, built: indexes } = &mut *cache;
+    let in_use: std::collections::HashSet<&PathBuf> = indexes.iter().flat_map(|built| built.key.iter().map(|(dir, _)| dir)).chain(pages).collect();
+    kept.retain(|dir, _| in_use.contains(dir));
     built
 }
 
@@ -911,6 +910,27 @@ mod tests {
         age(&minutes, 30);
         assert!(ranked(&root, &[], "budget", 10).is_empty(), "the old word is gone");
         assert_eq!(ranked(&root, &[], "bucket", 10).len(), 1, "the new word is found");
+    }
+
+    #[test]
+    fn a_renamed_page_is_let_go_while_another_page_keeps_the_index_from_being_kept() {
+        let t = TempDir::new("ranked-cache-prune");
+        let root = fixture(&t);
+        let s = Settings::at(t.path().join("s.toml"));
+        let old = ops::create_node(&root.join("nb"), "Plans", NodeKind::Page, Some(PageFormat::Cmgfm), &s).expect("another page");
+        save_body(&old, "# Plans\n\nBuy marmalade.\n").expect("save");
+        age(&root, 60);
+        // A page written just now: no index over the notebook is kept while it settles.
+        let minutes = ranked(&root, &[], "budget", 10)[0].path.clone();
+        save_body(&minutes, "# Minutes\n\nThe budget again.\n").expect("edit at once");
+        // The search above kept an index, which may hold the page: start with none.
+        forget_under(&root);
+        assert_eq!(ranked(&root, &[], "marmalade", 10)[0].path, old);
+        let new = old.with_file_name("renamed");
+        std::fs::rename(&old, &new).expect("rename the page's folder");
+        assert_eq!(ranked(&root, &[], "marmalade", 10)[0].path, new);
+        let kept = |page: &Path| cache().pages.contains_key(page);
+        assert!(!kept(&old), "the text is not held under the old name");
     }
 
     #[test]
