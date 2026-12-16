@@ -200,7 +200,7 @@ impl Settings {
 
     /// Saves the user-defined style presets.
     pub fn set_style_presets(&self, list: &[notecraft_model::StylePreset]) -> Result<()> {
-        self.set("style_presets", &notecraft_model::StylePreset::encode_list(list))
+        self.update_style_settings([("style_presets", notecraft_model::StylePreset::encode_list(list))])
     }
 
     /// The global active style configuration `(preset_id, styles)` if configured.
@@ -223,6 +223,10 @@ impl Settings {
 
     /// Saves the global active style preset and style definitions.
     pub fn set_active_styles(&self, preset_id: Option<&str>, styles: &notecraft_model::StyleSet) -> Result<()> {
+        self.update_style_settings([("style_preset", preset_id.unwrap_or("").to_string()), ("style_overrides", styles.encode())])
+    }
+
+    fn update_style_settings<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
         // Atomic replacement must target the settings file, not replace a configured link.
         let resolved;
         let path = match std::fs::symlink_metadata(&self.path) {
@@ -242,8 +246,7 @@ impl Settings {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Default::default(),
             Err(e) => return Err(StoreError::io("read", path, e)),
         };
-        map.insert("style_preset".to_string(), preset_id.unwrap_or("").to_string());
-        map.insert("style_overrides".to_string(), styles.encode());
+        map.extend(entries.map(|(key, value)| (key.to_string(), value)));
         crate::page::write_atomic(path, &kv::render(&map))
     }
 
@@ -383,6 +386,20 @@ mod tests {
         let styles = notecraft_model::StyleSet::onenote();
         s.set_active_styles(None, &styles).expect("create settings");
         assert_eq!(s.active_styles(), Some((None, styles)));
+    }
+
+    #[test]
+    fn saving_or_removing_presets_does_not_overwrite_unreadable_settings() {
+        let t = TempDir::new("settings-presets-invalid-text");
+        let path = t.path().join("settings.toml");
+        let original = b"theme_mode = \"dark\"\n\xff";
+        std::fs::write(&path, original).expect("write invalid UTF-8");
+        let settings = Settings::at(&path);
+        let preset =
+            notecraft_model::StylePreset { id: "custom".into(), name: "Custom".into(), builtin: false, styles: notecraft_model::StyleSet::onenote() };
+        assert!(settings.set_style_presets(&[preset]).is_err());
+        assert!(settings.set_style_presets(&[]).is_err());
+        assert_eq!(std::fs::read(&path).expect("read original bytes"), original);
     }
 
     #[test]
