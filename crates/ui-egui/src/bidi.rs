@@ -541,7 +541,7 @@ pub fn show(
     align: Option<notecraft_model::justify::Align>,
     selected: Option<Selected>,
 ) -> Rect {
-    show_with_hit(ui, text, pieces, size, max_width, page, justify, align, selected, None).0
+    show_with_hit(ui, text, pieces, size, max_width, page, justify, align, selected, [None, None]).0
 }
 
 /// Draw a paragraph and optionally hit-test it with the same stretched text and origin.
@@ -556,8 +556,8 @@ pub(crate) fn show_with_hit(
     justify: Option<Strength>,
     align: Option<notecraft_model::justify::Align>,
     selected: Option<Selected>,
-    tap: Option<egui::Pos2>,
-) -> (Rect, Option<usize>) {
+    taps: [Option<egui::Pos2>; 2],
+) -> (Rect, [Option<usize>; 2]) {
     // A justified paragraph is drawn from its stretched words, but it is still the words
     // the writer typed that a screen reader is told and that the page file holds: a tatweel
     // is the shape of a join, not a letter anybody meant to write.
@@ -597,12 +597,14 @@ pub(crate) fn show_with_hit(
             ui.painter().rect_filled(band.translate(origin.to_vec2()), 1.0, sel.color);
         }
     }
-    let character = tap.filter(|&at| rect.contains(at)).map(|at| {
-        let stretched_byte = hit(&long, at - origin, size, max_width, page);
-        original_chars_before(text, &long, stretched_byte)
+    let characters = taps.map(|tap| {
+        tap.filter(|&at| rect.contains(at)).map(|at| {
+            let stretched_byte = hit(&long, at - origin, size, max_width, page);
+            original_chars_before(text, &long, stretched_byte)
+        })
     });
     paint(ui, origin, &drawn);
-    (rect, character)
+    (rect, characters)
 }
 
 // Count original characters up to this rendered position, ignoring only inserted joins.
@@ -820,12 +822,15 @@ fn run_of(drawn: &[Drawn], at: usize) -> Option<&Drawn> {
 /// can otherwise try to select a word past the end of the string. Keep the
 /// real text in logical order for AccessKit. Only this editor's copy changes:
 /// the visible runs keep all their marks and the font cache stays untouched.
-pub(crate) fn title_galley(ui: &Ui, text: &str, size: f32, width: f32, align: Align, color: Color32) -> std::sync::Arc<egui::Galley> {
+pub(crate) fn title_galley(ui: &Ui, text: &str, format: &TextFormat, width: f32, align: Align, rtl: bool) -> std::sync::Arc<egui::Galley> {
     use std::sync::Arc;
-    let mut job = LayoutJob::simple(text.to_owned(), egui::FontId::proportional(size), color, width);
-    job.halign = align;
-    job.keep_trailing_whitespace = true;
+    let mut job = LayoutJob { halign: align, keep_trailing_whitespace: true, ..LayoutJob::default() };
+    job.wrap.max_width = width;
+    job.append(text, 0.0, format.clone());
     let mut galley = ui.fonts_mut(|f| f.layout_job(job));
+    if !rtl {
+        return galley;
+    }
     let mut excess = galley.end().index.0.saturating_sub(text.chars().count());
     let mut chars = text.chars();
     for row in &mut Arc::make_mut(&mut galley).rows {
@@ -924,7 +929,7 @@ pub(crate) fn title_arrows(
 pub(crate) fn title(
     ui: &Ui,
     text: &str,
-    size: f32,
+    format: &TextFormat,
     page: Option<notecraft_model::Dir>,
     t: &Tokens,
     out: &mut egui::text_edit::TextEditOutput,
@@ -933,7 +938,8 @@ pub(crate) fn title(
     let r = &out.response;
     let origin = r.rect.min;
     let width = r.rect.width();
-    let pieces = plain(text, size, t);
+    let size = format.font_id.size;
+    let pieces = [(0..text.len(), format.clone())];
     let (drawn, _) = runs(ui, text, &pieces, size, width, page);
     let mut bar = None;
     if r.has_focus()
