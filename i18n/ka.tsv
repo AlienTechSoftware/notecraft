@@ -2475,3 +2475,21 @@
 @id	ui.crop_no_original	საწყისი სურათი მიუწვდომელია.
 @id	ui.crop_restored	საწყისი სურათი აღდგა
 @id	ui.crop_done	სურათი მოიჭრა
+@id	ui.edit_styles	სტილების რედაქტირება...
+@id	ui.edit_styles_title	სტილების რედაქტირება
+@id	ui.style_preset_label	წინასწარი პარამეტრი
+@id	ui.style_preset_default	ნაგულისხმევი
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	მორგებული
+@id	ui.save_preset	წინასწარი პარამეტრის შენახვა...
+@id	ui.delete_preset	წინასწარი პარამეტრის წაშლა
+@id	ui.apply_globally	გლობალურად გამოყენება
+@id	ui.apply_to_notebook	ბლოკნოტზე გამოყენება
+@id	ui.use_global_styles	გლობალური სტილების გამოყენება
+@id	ui.reset_style	სტილის აღდგენა
+@id	ui.style_size	ზომა
+@id	ui.theme_default	თემის ნაგულისხმევი
+@id	ui.style_preview	გადახედვა
+@id	ui.save_preset_title	სტილის წინასწარი პარამეტრის შენახვა
+@id	ui.preset_name	წინასწარი პარამეტრის სახელი
+@id	ui.save	შენახვა
