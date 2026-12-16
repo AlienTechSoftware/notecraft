@@ -19,6 +19,7 @@ pub mod ink;
 pub mod list_style;
 pub mod markdown;
 pub mod pasted_html;
+pub mod pasted_text;
 pub mod references;
 pub mod render;
 pub mod templates;
