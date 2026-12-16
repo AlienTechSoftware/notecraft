@@ -4254,7 +4254,8 @@ enum Action {
 /// OneNote, Word and Excel put a table on the clipboard as plain text with a tab between
 /// cells and a newline between rows. Dropping that into one paragraph loses the table, so it
 /// is turned back into one here. Several lines with no tabs become several paragraphs, which
-/// is the other thing a one-line paste gets wrong.
+/// is the other thing a one-line paste gets wrong. Several lines written in Markdown, as chat
+/// assistants copy them, are read as Markdown.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Pasted {
     /// Leave it to the text box: it belongs inside the line.
@@ -4265,6 +4266,8 @@ pub enum Pasted {
     Paragraphs(Vec<String>),
     /// Markup: the richest flavour, with the table structure and the marks inside the cells.
     Markup(String),
+    /// Markdown, ready for the page reader: headings, lists, quotes, code and tables.
+    Markdown(String),
 }
 
 /// True for text that is really HTML. The apps that copy a table put an HTML flavour on the
@@ -4342,6 +4345,11 @@ pub fn pasted(text: &str) -> Pasted {
     if lines.len() < 2 {
         return Pasted::Inline;
     }
+    // Before the tabs: a code block may hold them. Rows with a tab between cells are never
+    // taken for Markdown, so a spreadsheet's rows still come in as a table below.
+    if let Some(markdown) = notecraft_formats::pasted_text::markdown(&text) {
+        return Pasted::Markdown(markdown);
+    }
     if lines.iter().any(|l| l.contains('\t')) {
         let rows: Vec<Vec<String>> = lines.iter().map(|l| l.split('\t').map(|c| c.trim().to_string()).collect()).collect();
         let width = rows.iter().map(Vec::len).max().unwrap_or(0);
@@ -4382,7 +4390,8 @@ pub fn remember_copied(markdown: &str, blocks: &[Block]) {
 }
 
 /// What pasting `text` puts in the page: the blocks that were copied, when `text` is still what they
-/// put on the clipboard; otherwise the text read as paragraphs, a table or a fragment of HTML.
+/// put on the clipboard; otherwise the text read as paragraphs, a table, Markdown or a fragment
+/// of HTML.
 /// Nothing when it is one line of words, which goes into the line the caret is in.
 pub fn blocks_to_paste(text: &str) -> Vec<Block> {
     let want = same_clipboard_text(text);
@@ -4432,6 +4441,7 @@ pub fn pasted_blocks(p: Pasted) -> Vec<Block> {
         Pasted::Markup(html) => {
             notecraft_formats::markdown::parse(&notecraft_formats::html::to_markdown(&notecraft_formats::pasted_html::clean(&html)))
         }
+        Pasted::Markdown(markdown) => notecraft_formats::markdown::parse(&markdown),
         Pasted::Paragraphs(lines) => lines.into_iter().map(|l| Block::Paragraph(parse_inline(&l), Vec::new())).collect(),
         Pasted::Table(mut rows) => {
             if rows.is_empty() {
@@ -6241,6 +6251,33 @@ mod tests {
         // Words in two columns are a table, even with only one filled cell to a row.
         assert!(matches!(pasted("a\t\n\tb\n"), Pasted::Table(_)));
         assert!(matches!(pasted("a\tb\nc\td\n"), Pasted::Table(_)));
+    }
+
+    /// Chat assistants and many editors put Markdown on the clipboard as plain text, with no
+    /// HTML beside it. Its headings, lists and code come in as blocks, not as lines with their
+    /// marks showing.
+    #[test]
+    fn markdown_copied_as_plain_text_pastes_as_blocks() {
+        let clip = "## Steps\r\n\r\n1. Build it\r\n   - on Linux\r\n2. Run it\r\n\r\n```sh\r\ncargo run\r\n```\r\n";
+        let blocks = blocks_to_paste(clip);
+        assert!(matches!(blocks.first(), Some(Block::Heading { level: 2, .. })), "a heading, not `## Steps`: {blocks:?}");
+        let items: Vec<(bool, usize)> = blocks
+            .iter()
+            .filter_map(|b| match b {
+                Block::Item { ordered, depth, .. } => Some((*ordered, *depth)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(items, vec![(true, 0), (false, 1), (true, 0)], "the list keeps its levels: {blocks:?}");
+        assert!(blocks.iter().any(|b| matches!(b, Block::Code { lang, text, .. } if lang == "sh" && text == "cargo run")), "{blocks:?}");
+        // Lines with no block marks are still a paragraph a line, and a spreadsheet's rows a table.
+        assert_eq!(pasted("first\nsecond"), Pasted::Paragraphs(vec!["first".into(), "second".into()]));
+        assert!(matches!(pasted("- a\t1\n- b\t2\n"), Pasted::Table(_)));
+        assert!(matches!(pasted("- a\t\n\t- b\n"), Pasted::Table(_)), "trailing and leading tabs: two sparse columns");
+        // A shell session is not a page of headings.
+        let shell = blocks_to_paste("# apt update\n# apt install -y git\n");
+        assert_eq!(shell.len(), 2);
+        assert!(shell.iter().all(|b| matches!(b, Block::Paragraph(..))), "{shell:?}");
     }
 
     #[test]

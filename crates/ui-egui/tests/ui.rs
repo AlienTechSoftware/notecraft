@@ -3089,6 +3089,44 @@ fn a_table_pasted_from_another_app_lands_as_a_table() {
     assert!(body.contains("test"), "with the cells that were copied:\n{body}");
 }
 
+/// Markdown copied as plain text, as the copy button of a chat assistant leaves it, lands as
+/// a heading, a nested list and a code block in either page format, and the page file says so.
+#[test]
+fn markdown_pasted_as_plain_text_lands_formatted_in_both_page_formats() {
+    use notecraft_formats::Block;
+    let clip = "## Steps\r\n\r\n1. Build it\r\n   - on Linux\r\n2. Run it\r\n\r\n```sh\r\ncargo run\r\n```\r\n";
+    for html in [false, true] {
+        let (_t, mut app, s) = sample_app("ui-paste-markdown");
+        let page = if html { &s.html_page } else { &s.md_page };
+        app.open_path(&page.to_string_lossy());
+        let mut h = harness(app, LIGHT);
+        settle(&mut h);
+        ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+        pump(&mut h);
+        ask(&mut h, "ui.paste", json!({"text": clip})).expect("paste");
+        pump(&mut h);
+        pump(&mut h);
+        let blocks = h.state().editor_blocks().to_vec();
+        assert!(
+            blocks
+                .iter()
+                .any(|b| matches!(b, Block::Heading { level: 2, spans, .. } if spans.iter().map(|s| s.text.as_str()).collect::<String>() == "Steps")),
+            "html {html}: a heading, not `## Steps`: {blocks:?}"
+        );
+        assert!(blocks.iter().any(|b| matches!(b, Block::Item { ordered: false, depth: 1, .. })), "html {html}: the nested item: {blocks:?}");
+        assert!(
+            blocks.iter().any(|b| matches!(b, Block::Code { lang, text, .. } if lang == "sh" && text == "cargo run")),
+            "html {html}: the code block: {blocks:?}"
+        );
+        let body = h.state().body().unwrap_or_default().to_string();
+        if html {
+            assert!(body.contains("<h2>") && !body.contains("## Steps"), "the HTML page holds a heading:\n{body}");
+        } else {
+            assert!(body.lines().any(|l| l == "## Steps") && body.contains("```sh\ncargo run\n```"), "the Markdown page holds them:\n{body}");
+        }
+    }
+}
+
 /// Writing in an Arabic line: the caret is NoteCraft's own there, so a click lands on the
 /// character under the pointer and the arrow keys step the way the eye moves.
 #[test]
