@@ -13917,9 +13917,9 @@ impl NoteCraftApp {
     }
 
     /// Whether one of the dialogs drawn outside `self.dialog` is open: Copy Text from Picture or
-    /// Print. It owns the keyboard as `self.dialog` does, so the page's shortcuts and paste wait.
+    /// Print or Edit Styles. It owns the keyboard as `self.dialog` does, so the page's shortcuts and paste wait.
     fn own_modal_open(&self) -> bool {
-        self.picture_text.is_some() || self.print.is_some()
+        self.picture_text.is_some() || self.print.is_some() || self.edit_styles.is_some()
     }
 
     /// Ctrl+V while such a dialog is open: the clipboard's text goes to the dialog's text box when
@@ -17905,32 +17905,56 @@ impl NoteCraftApp {
             }
         }
         if let Some(mut dialog) = self.edit_styles.take() {
+            self.give_modal_paste(ctx);
             let out = dialog.show(ctx, &self.tokens);
+            let mut failed = false;
             if let Some(presets) = out.updated_presets {
-                self.style_presets = presets.clone();
-                if let Err(e) = self.session.settings.set_style_presets(&presets) {
-                    self.say(format!("{e}"));
+                match self.session.settings.set_style_presets(&presets) {
+                    Ok(()) => {
+                        if dialog.has_save_error() {
+                            self.say("");
+                        }
+                        self.style_presets = presets;
+                        dialog.presets_saved();
+                    }
+                    Err(e) => {
+                        let message = crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &e.to_string())]);
+                        self.complain(&message);
+                        dialog.save_failed(message, true);
+                        failed = true;
+                    }
                 }
             }
-            if let Some((preset_id, styles)) = out.apply_global {
-                self.global_styles = styles.clone();
-                if let Err(e) = self.session.settings.set_active_styles(preset_id.as_deref(), &styles) {
-                    self.say(format!("{e}"));
+            let persist = if failed {
+                None
+            } else if let Some((preset_id, styles)) = out.apply_global {
+                Some(self.session.settings.set_active_styles(preset_id.as_deref(), &styles).map(|()| self.global_styles = styles))
+            } else if let Some((preset_id, styles)) = out.apply_notebook {
+                Some(
+                    self.active_notebook_node()
+                        .ok_or_else(|| notecraft_store::StoreError::invalid("no notebook is open"))
+                        .and_then(|nb| notecraft_store::ops::set_notebook_styles(&nb.path, preset_id.as_deref(), Some(&styles))),
+                )
+            } else if out.clear_notebook {
+                Some(
+                    self.active_notebook_node()
+                        .ok_or_else(|| notecraft_store::StoreError::invalid("no notebook is open"))
+                        .and_then(|nb| notecraft_store::ops::set_notebook_styles(&nb.path, None, None)),
+                )
+            } else {
+                None
+            };
+            match persist {
+                Some(Ok(())) if dialog.has_save_error() => self.say(""),
+                Some(Err(e)) => {
+                    let message = crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &e.to_string())]);
+                    self.complain(&message);
+                    dialog.save_failed(message, false);
+                    failed = true;
                 }
+                _ => {}
             }
-            if let Some((preset_id, styles)) = out.apply_notebook
-                && let Some(nb_path) = self.active_notebook_node().map(|n| n.path.clone())
-                && let Err(e) = notecraft_store::ops::set_notebook_styles(&nb_path, preset_id.as_deref(), Some(&styles))
-            {
-                self.say(format!("{e}"));
-            }
-            if out.clear_notebook
-                && let Some(nb_path) = self.active_notebook_node().map(|n| n.path.clone())
-                && let Err(e) = notecraft_store::ops::set_notebook_styles(&nb_path, None, None)
-            {
-                self.say(format!("{e}"));
-            }
-            if !out.closed {
+            if !out.closed || failed {
                 self.edit_styles = Some(dialog);
             }
         }
