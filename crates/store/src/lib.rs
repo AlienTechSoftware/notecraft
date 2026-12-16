@@ -18,6 +18,7 @@ pub mod check;
 pub mod cloud;
 pub mod error;
 pub mod export;
+pub mod fingerprint;
 pub mod links;
 pub mod ops;
 pub mod page;

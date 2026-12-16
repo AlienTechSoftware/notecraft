@@ -115,35 +115,28 @@ struct Piece {
 struct OcrReading {
     text: String,
     lines: Vec<(String, Quad)>,
-    ink_fingerprint: Option<String>,
+    /// The hash of the file it was read from.
+    fingerprint: String,
 }
 
-fn ink_fingerprint(path: &Path) -> std::io::Result<String> {
-    use sha2::{Digest, Sha256};
-    let mut file = std::fs::File::open(path)?;
-    let mut hash = Sha256::new();
-    std::io::copy(&mut file, &mut hash)?;
-    Ok(format!("{:x}", hash.finalize()))
+/// Reads OCR text and line polygons, when they were read from the file `of` (a picture or a
+/// drawing) as it is now. An error only when `of` could not be read to tell.
+fn read_ocr_json(path: &Path, of: &Path) -> std::io::Result<Option<OcrReading>> {
+    let Some(reading) = parse_ocr_json(path) else { return Ok(None) };
+    // Do not index a replaced picture or edited handwriting from an older OCR snapshot. This hash
+    // is checked when rebuilding the page's cached search text, not on every keystroke.
+    let current = crate::fingerprint::of_file(of)?;
+    Ok((reading.fingerprint == current).then_some(reading))
 }
 
-/// Reads OCR text and line polygons. For handwriting, only accept a reading of the current ink.
-fn read_ocr_json(path: &Path, ink: Option<&Path>) -> Option<OcrReading> {
+/// An OCR file's text and line polygons, whatever the file it was read from is now.
+fn parse_ocr_json(path: &Path) -> Option<OcrReading> {
     let text = std::fs::read_to_string(path).ok()?;
     let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
     if value.get("schema")?.as_str()? != "notecraft.ocr" || value.get("version")?.as_u64()? != 1 {
         return None;
     }
-    // Do not index erased or edited handwriting from an older OCR snapshot. This hash is
-    // checked when rebuilding the page's cached search text, not on every keystroke.
-    let fingerprint = if let Some(ink) = ink {
-        let read = value.get("picture")?.get("sha256")?.as_str()?;
-        if read != ink_fingerprint(ink).ok()? {
-            return None;
-        }
-        Some(read.to_owned())
-    } else {
-        None
-    };
+    let fingerprint = value.get("picture")?.get("sha256")?.as_str()?.to_owned();
     let mut lines = Vec::new();
     for item in value.get("lines")?.as_array()? {
         // A line without a polygon, four finite corners or text is skipped; the rest of the file still counts.
@@ -162,12 +155,14 @@ fn read_ocr_json(path: &Path, ink: Option<&Path>) -> Option<OcrReading> {
         lines.push((line_text.to_string(), quad));
     }
     let text = value.get("text")?.as_str()?.to_string();
-    Some(OcrReading { text, lines, ink_fingerprint: fingerprint })
+    Some(OcrReading { text, lines, fingerprint })
 }
 
 /// The texts of one page: its own text, then each picture's alt text and OCR text. A picture's
 /// OCR file, `<picture>.ocr.json`, sits in the page's `assets` folder, named after the picture.
-fn pieces_of(dir: &Path) -> Vec<Piece> {
+/// With them, whether all of it could be checked: a picture or drawing that could not be read just
+/// now leaves its text out, and may be readable the next time with no change to show for it.
+fn pieces_of(dir: &Path) -> (Vec<Piece>, bool) {
     let title = read_node(dir).map(|i| i.title).unwrap_or_default();
     let mut out = Vec::new();
     if let Ok(page) = load_page(dir) {
@@ -200,6 +195,7 @@ fn pieces_of(dir: &Path) -> Vec<Piece> {
     let assets = dir.join("assets");
     let mut names: Vec<PathBuf> = std::fs::read_dir(&assets).map(|r| r.filter_map(|e| e.ok().map(|e| e.path())).collect()).unwrap_or_default();
     names.sort();
+    let mut checked = true;
     // The text read from the page's handwriting is kept in assets too, named after its ink file.
     let inks = crate::page::ink_files(dir);
     for file in names {
@@ -214,11 +210,17 @@ fn pieces_of(dir: &Path) -> Vec<Piece> {
         } else {
             continue;
         };
-        if let Some(OcrReading { text, lines, ink_fingerprint }) = read_ocr_json(&file, (source == Source::Handwriting).then_some(of.as_path())) {
+        let reading = read_ocr_json(&file, &of).unwrap_or_else(|e| {
+            log::debug!("the text of {name} was left out of the search: {e}");
+            checked = false;
+            None
+        });
+        if let Some(OcrReading { text, lines, fingerprint }) = reading {
+            let ink_fingerprint = (source == Source::Handwriting).then_some(fingerprint);
             out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source, text, picture: Some(of), lines, ink_fingerprint });
         }
     }
-    out
+    (out, checked)
 }
 
 /// Ranks the pages of the notebooks folder (and the notebooks opened from elsewhere) against
@@ -260,7 +262,7 @@ fn ranked_in(roots: impl IntoIterator<Item = PathBuf>, query: &str, limit: usize
 
 /// How long after a file's last change its time and size are trusted to tell a later change.
 /// File times on some file systems are only two seconds apart.
-const SETTLE: std::time::Duration = std::time::Duration::from_secs(3);
+pub(crate) const SETTLE: std::time::Duration = std::time::Duration::from_secs(3);
 /// How many built indexes are kept, one for each set of pages searched (a notebook, a section).
 const KEPT_INDEXES: usize = 4;
 
@@ -298,12 +300,14 @@ fn stamp_of(dir: &Path) -> Option<Stamp> {
 struct PageTexts {
     pieces: Vec<Piece>,
     words: std::collections::HashSet<String>,
+    /// Whether every picture's and drawing's text could be checked. If not, this is not kept.
+    checked: bool,
 }
 
 fn texts_of(dir: &Path) -> PageTexts {
-    let pieces = pieces_of(dir);
+    let (pieces, checked) = pieces_of(dir);
     let words = pieces.iter().flat_map(|piece| notecraft_search::tokenize(&piece.text)).collect();
-    PageTexts { pieces, words }
+    PageTexts { pieces, words, checked }
 }
 
 /// An index over a set of pages, and the pages' texts in the order the index numbers them.
@@ -335,6 +339,7 @@ fn cache() -> std::sync::MutexGuard<'static, Cache> {
 /// Forgets what was read for searching from every page under `dir`, for a section just locked
 /// with a password (issue #523): nothing it held stays in memory for the next search.
 pub fn forget_under(dir: &Path) {
+    crate::fingerprint::forget_under(dir);
     let mut cache = cache();
     cache.pages.retain(|page, _| !page.starts_with(dir));
     cache.built.retain(|built| !built.key.iter().any(|(page, _)| page.starts_with(dir)));
@@ -361,10 +366,13 @@ fn built_for(pages: &[PathBuf]) -> std::sync::Arc<Built> {
                 return std::sync::Arc::clone(texts);
             }
             let texts = std::sync::Arc::new(texts_of(dir));
-            cache().pages.insert(dir.clone(), (stamp, std::sync::Arc::clone(&texts)));
+            if texts.checked {
+                cache().pages.insert(dir.clone(), (stamp, std::sync::Arc::clone(&texts)));
+            }
             texts
         })
         .collect();
+    let settled = settled.filter(|_| texts.iter().all(|page| page.checked));
     let mut units = Vec::new();
     let mut texts_in_order = Vec::new();
     for (page, page_texts) in texts.iter().enumerate() {
@@ -375,17 +383,16 @@ fn built_for(pages: &[PathBuf]) -> std::sync::Arc<Built> {
     }
     let index = notecraft_search::Index::build(&texts_in_order);
     let built = std::sync::Arc::new(Built { key: settled.clone().unwrap_or_default(), pages: texts, units, index });
+    let mut cache = cache();
     if settled.is_some() {
-        let mut cache = cache();
         cache.built.push_front(std::sync::Arc::clone(&built));
         cache.built.truncate(KEPT_INDEXES);
-        // Pages no kept index uses are forgotten, so deleted and renamed pages do not pile up.
-        let in_use: std::collections::HashSet<&PathBuf> = cache.built.iter().flat_map(|built| built.key.iter().map(|(dir, _)| dir)).collect();
-        let forget: Vec<PathBuf> = cache.pages.keys().filter(|dir| !in_use.contains(dir)).cloned().collect();
-        for dir in forget {
-            cache.pages.remove(&dir);
-        }
     }
+    // Pages that neither this search nor a kept index uses are forgotten, so deleted and renamed
+    // pages do not pile up, whether or not this index could be kept.
+    let Cache { pages: kept, built: indexes } = &mut *cache;
+    let in_use: std::collections::HashSet<&PathBuf> = indexes.iter().flat_map(|built| built.key.iter().map(|(dir, _)| dir)).chain(pages).collect();
+    kept.retain(|dir, _| in_use.contains(dir));
     built
 }
 
@@ -455,6 +462,9 @@ fn snippet_around(text: &str, wanted: &[String]) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// The bytes of the fixture's picture. Its OCR file carries their hash, as the OCR job writes it.
+    const PICTURE: &[u8] = b"not really a picture";
+
     /// The OCR file a picture would have: its lines, each with a four-corner polygon `[x0,y0,...,y3]`.
     fn ocr_json_for(lines: &[(&str, serde_json::Value)]) -> String {
         let items: Vec<serde_json::Value> =
@@ -462,11 +472,16 @@ mod tests {
         let joined: Vec<&str> = lines.iter().map(|(text, _)| *text).collect();
         serde_json::json!({
             "schema": "notecraft.ocr", "version": 1,
-            "picture": { "name": "receipt.png", "sha256": "test", "width": 0, "height": 0 },
+            "picture": { "name": "receipt.png", "sha256": sha256_of(PICTURE), "width": 0, "height": 0 },
             "produced": { "at": 0, "by": "test" },
             "text": joined.join("\n"), "lines": items, "bounds": null, "alt": null,
         })
         .to_string()
+    }
+
+    fn sha256_of(bytes: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        format!("{:x}", Sha256::digest(bytes))
     }
 
     fn corners(c: [f32; 8]) -> serde_json::Value {
@@ -582,7 +597,7 @@ mod tests {
         save_body(&a, "<h1>Receipts</h1><p>Paid in cash.</p><img src=\"assets/receipt.png\" alt=\"a bakery receipt\">").expect("save");
         let assets = a.join("assets");
         std::fs::create_dir_all(&assets).expect("assets");
-        std::fs::write(assets.join("receipt.png"), b"not really a picture").expect("picture");
+        std::fs::write(assets.join("receipt.png"), PICTURE).expect("picture");
         std::fs::write(
             assets.join("receipt.png.ocr.json"),
             ocr_json_for(&[
@@ -759,7 +774,7 @@ mod tests {
         ]))
         .expect("reading");
         reading["picture"]["name"] = serde_json::json!("ink.svg");
-        reading["picture"]["sha256"] = serde_json::json!(ink_fingerprint(&a.join("ink.svg")).expect("fingerprint"));
+        reading["picture"]["sha256"] = serde_json::json!(crate::fingerprint::of_file(&a.join("ink.svg")).expect("fingerprint"));
         std::fs::write(assets.join("ink.svg.ocr.json"), reading.to_string()).expect("ocr file");
         (root, a)
     }
@@ -788,7 +803,7 @@ mod tests {
         let hits = ranked(&root, &[], "marmalade", 10);
         assert_eq!(hits[0].source, Source::Handwriting);
         assert_eq!(hits[0].picture.as_deref(), Some(ink.as_path()));
-        assert_eq!(hits[0].ink_fingerprint, Some(ink_fingerprint(&ink).expect("hash")));
+        assert_eq!(hits[0].ink_fingerprint, Some(crate::fingerprint::of_file(&ink).expect("hash")));
         std::fs::remove_file(ink).expect("remove the ink");
         assert!(ranked(&root, &[], "marmalade", 10).is_empty(), "an ink reading cannot become attached-picture text");
     }
@@ -898,6 +913,27 @@ mod tests {
     }
 
     #[test]
+    fn a_renamed_page_is_let_go_while_another_page_keeps_the_index_from_being_kept() {
+        let t = TempDir::new("ranked-cache-prune");
+        let root = fixture(&t);
+        let s = Settings::at(t.path().join("s.toml"));
+        let old = ops::create_node(&root.join("nb"), "Plans", NodeKind::Page, Some(PageFormat::Cmgfm), &s).expect("another page");
+        save_body(&old, "# Plans\n\nBuy marmalade.\n").expect("save");
+        age(&root, 60);
+        // A page written just now: no index over the notebook is kept while it settles.
+        let minutes = ranked(&root, &[], "budget", 10)[0].path.clone();
+        save_body(&minutes, "# Minutes\n\nThe budget again.\n").expect("edit at once");
+        // The search above kept an index, which may hold the page: start with none.
+        forget_under(&root);
+        assert_eq!(ranked(&root, &[], "marmalade", 10)[0].path, old);
+        let new = old.with_file_name("renamed");
+        std::fs::rename(&old, &new).expect("rename the page's folder");
+        assert_eq!(ranked(&root, &[], "marmalade", 10)[0].path, new);
+        let kept = |page: &Path| cache().pages.contains_key(page);
+        assert!(!kept(&old), "the text is not held under the old name");
+    }
+
+    #[test]
     fn a_page_written_a_moment_ago_is_read_again_every_time() {
         let t = TempDir::new("ranked-cache-fresh");
         let root = fixture(&t);
@@ -939,9 +975,57 @@ mod tests {
         let picture = page.join("assets").join("receipt.png");
         std::fs::remove_file(&picture).expect("remove the picture");
         assert!(ranked(&root, &[], "sourdough", 10).is_empty(), "the text of a removed picture no longer counts");
-        std::fs::write(&picture, b"the picture again").expect("add the picture back");
+        std::fs::write(&picture, PICTURE).expect("add the picture back");
         age(&root, 20);
         assert_eq!(ranked(&root, &[], "sourdough", 10).len(), 1, "an added picture's text counts again");
+    }
+
+    /// A synced picture may be listed, with its size and time, while its bytes cannot be read yet.
+    #[cfg(unix)]
+    #[test]
+    fn a_picture_that_could_not_be_checked_is_tried_again_by_the_next_search() {
+        use std::os::unix::fs::PermissionsExt;
+        let t = TempDir::new("search-unreadable-picture");
+        let (root, page) = picture_fixture(&t);
+        let picture = page.join("assets").join("receipt.png");
+        age(&root, 60);
+        let allow = |mode| std::fs::set_permissions(&picture, std::fs::Permissions::from_mode(mode)).expect("permissions");
+        allow(0o000);
+        if std::fs::read(&picture).is_ok() {
+            return; // Run as root, which reads every file: there is nothing to see here.
+        }
+        assert!(ranked(&root, &[], "sourdough", 10).is_empty(), "text that cannot be checked is not shown");
+        assert_eq!(ranked(&root, &[], "cash", 10).len(), 1, "the rest of the page is still found");
+        allow(0o644);
+        assert_eq!(ranked(&root, &[], "sourdough", 10).len(), 1, "found again, though the size and time never changed");
+    }
+
+    #[test]
+    fn text_of_a_replaced_picture_is_not_found_until_the_new_one_is_read() {
+        for kept in [false, true] {
+            let t = TempDir::new("search-stale-picture");
+            let (root, page) = picture_fixture(&t);
+            let assets = page.join("assets");
+            if kept {
+                age(&root, 60);
+            }
+            assert_eq!(ranked(&root, &[], "sourdough", 10).len(), 1, "found while the picture is the one read (kept index: {kept})");
+            // The same name and size: only the bytes and the time tell the two pictures apart.
+            let replacement = b"another picture here";
+            assert_eq!(replacement.len(), PICTURE.len());
+            std::fs::write(assets.join("receipt.png"), replacement).expect("replace the picture");
+            if kept {
+                age(&assets, 30);
+            }
+            assert!(ranked(&root, &[], "sourdough", 10).is_empty(), "the old picture's text is gone (kept index: {kept})");
+            assert_eq!(ranked(&root, &[], "bakery", 10)[0].source, Source::Alt, "the written alt text is still found (kept index: {kept})");
+            let reading = ocr_json_for(&[("Rye loaf 6.00", corners([1.0, 2.0, 3.0, 2.0, 3.0, 4.0, 1.0, 4.0]))]);
+            std::fs::write(assets.join("receipt.png.ocr.json"), reading.replace(&sha256_of(PICTURE), &sha256_of(replacement))).expect("read again");
+            if kept {
+                age(&assets, 20);
+            }
+            assert_eq!(ranked(&root, &[], "rye", 10).len(), 1, "the new picture's text is found once read (kept index: {kept})");
+        }
     }
 
     #[test]

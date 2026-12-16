@@ -24324,6 +24324,37 @@ mod literal_formatting_tests {
     }
 
     #[test]
+    fn convert_permanently_refuses_the_text_of_a_picture_since_replaced() {
+        for format in notecraft_model::PageFormat::ALL {
+            let shown = notecraft_formats::markdown::parse("![a bakery receipt](assets/receipt.png)");
+            let (_temp, mut app, path) = opened_literal_page(&shown, format);
+            let picture = path.join("assets/receipt.png");
+            std::fs::create_dir_all(path.join("assets")).expect("assets");
+            std::fs::write(&picture, b"the receipt").expect("picture");
+            let line = notecraft_ocr::Line::new("Rye loaf 6.00", [notecraft_ocr::Point { x: 1.0, y: 2.0 }; 4], None).expect("line");
+            let hash = notecraft_ocr::fingerprint(b"the receipt");
+            notecraft_ocr::write_companion(&path.join("assets/receipt.png.ocr.json"), "receipt.png", &hash, &[line]).expect("reading");
+            let index = |app: &NoteCraftApp| {
+                let blocks = &app.editor.as_ref().expect("editor").blocks;
+                blocks.iter().position(|b| matches!(b, Block::Image { .. }))
+            };
+            let at = index(&app).expect("the picture is a block of its own");
+
+            std::fs::write(&picture, b"another one").expect("replace the picture");
+            let before = app.editor.as_ref().expect("editor").blocks.clone();
+            app.convert_permanently("assets/receipt.png", at);
+            let ed = app.editor.as_ref().expect("editor");
+            assert_eq!(ed.blocks, before, "the picture stays: its text was read from another picture");
+            assert!(ed.dirty_since.is_none(), "and nothing is left to save");
+
+            std::fs::write(&picture, b"the receipt").expect("the picture that was read");
+            app.convert_permanently("assets/receipt.png", at);
+            assert_eq!(index(&app), None, "the picture gave way to its text");
+            assert_eq!(pageedit::block_text(&app.editor.as_ref().expect("editor").blocks[at]), "Rye loaf 6.00");
+        }
+    }
+
+    #[test]
     fn clearing_cell_formatting_then_leaving_preserves_the_cell_text() {
         for format in notecraft_model::PageFormat::ALL {
             let text = "*literal* $5 or $6";
