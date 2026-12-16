@@ -33,10 +33,11 @@ assistant. When the text has headings, lists, quotes, code fences or tables, Ctr
 as Markdown: `## Steps` becomes a heading, `- milk` a bullet and a fenced block a code block.
 A list keeps its levels whatever indent it uses: two spaces, three, four or a tab.
 
-Text with no such marks still comes in one paragraph a line. A line that starts with `# `
-counts as a heading only when a blank line follows it, so a shell prompt or a code comment
-stays as it is. Rows with tabs between their cells come in as a table. To paste the words
-exactly as they are, use **Paste > Keep text only** or Ctrl+Shift+V (Cmd+Shift+V on a Mac).
+Text with no such marks still comes in one paragraph a line. On its own, a line that starts
+with `# ` is taken for a heading only when a blank line follows it, so a shell prompt or a code
+comment stays as it is. A Python prompt keeps its `>>>`. Rows with tabs between or after their
+cells come in as a table. To paste the words exactly as they are, use **Paste > Keep text
+only** or Ctrl+Shift+V (Cmd+Shift+V on a Mac).
 
 ## Keys
 

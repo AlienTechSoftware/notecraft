@@ -7,10 +7,11 @@
 //! lists, quotes, code blocks and tables arrive as they were meant.
 //!
 //! The test is cautious. Lines with no block marks stay lines. A table copied from a
-//! spreadsheet, with tabs between its cells, is never read as Markdown. A line that only starts
-//! with `# `, such as a shell prompt or a code comment, is not taken for a heading unless a
-//! blank line follows it, as one does in written Markdown. Paste > Keep text only still pastes
-//! the text as it is.
+//! spreadsheet, with tabs between or after its cells, is never read as Markdown. A line that
+//! only starts with `# `, such as a shell prompt or a code comment, is not proof of Markdown
+//! unless a blank line follows it, as one does in written Markdown. Once other marks show the
+//! text is Markdown, it is read as Markdown, so `## Summary` over a list is a heading. A Python
+//! prompt keeps its `>>>`. Paste > Keep text only still pastes the text as it is.
 
 use crate::markdown::{backtick_run, is_table_separator, list_marker};
 
@@ -50,8 +51,9 @@ pub fn markdown(text: &str) -> Option<String> {
             maths = true;
             continue;
         }
-        // A tab between words is a cell boundary: rows copied from a spreadsheet or a table.
-        if t.contains('\t') {
+        // A tab after the first word is a cell boundary, a trailing one included: rows copied
+        // from a spreadsheet or a table. Tabs before the first word only indent.
+        if line.trim_start().contains('\t') {
             return None;
         }
         let next_is_blank = lines.get(i + 1).is_some_and(|n| n.trim().is_empty());
@@ -64,7 +66,7 @@ pub fn markdown(text: &str) -> Option<String> {
             found = true;
         }
     }
-    found.then(|| nest_lists(&lines))
+    found.then(|| prepare(&lines))
 }
 
 /// True for an ATX heading: one to six `#`, a space, then words.
@@ -118,16 +120,18 @@ fn dedent(line: &str, width: usize) -> String {
     line[at..].to_owned()
 }
 
-/// The lines again, with each list item indented two spaces a level, which is the indent the
-/// page reader counts. Pasted Markdown nests by any indent: three spaces under a numbered
-/// item, four spaces, or a tab. A code block opened inside a list item loses the item's indent,
-/// so its code starts at the margin.
-fn nest_lists(lines: &[&str]) -> String {
+/// The lines again, ready for the page reader. Each list item is indented two spaces a level,
+/// which is the indent the reader counts: pasted Markdown nests by any indent, three spaces
+/// under a numbered item, four spaces, or a tab. A code block opened inside a list item loses
+/// the item's indent, so its code starts at the margin. A Python prompt keeps its `>>>` rather
+/// than becoming a quote. Code and maths blocks end where [`markdown`] found them to end.
+fn prepare(lines: &[&str]) -> String {
     let mut out: Vec<String> = Vec::with_capacity(lines.len());
     // The indent of each open list level, outermost first.
     let mut levels: Vec<usize> = Vec::new();
     // The backticks and the indent of the open fence.
     let mut fence: Option<(usize, usize)> = None;
+    let mut maths = false;
     for line in lines {
         let t = line.trim();
         if let Some((open, indent)) = fence {
@@ -139,10 +143,21 @@ fn nest_lists(lines: &[&str]) -> String {
             }
             continue;
         }
+        // Inside a maths block nothing is a fence or a list.
+        if maths {
+            maths = t != "$$";
+            out.push((*line).to_string());
+            continue;
+        }
         let run = backtick_run(t);
         if run >= 3 {
             fence = Some((run, indent_width(line)));
             out.push(t.to_string());
+            continue;
+        }
+        if t == "$$" {
+            maths = true;
+            out.push((*line).to_string());
             continue;
         }
         if list_marker(line).is_some() {
@@ -160,6 +175,11 @@ fn nest_lists(lines: &[&str]) -> String {
         // Words at the margin end the list; the next list starts again at the top.
         if !t.is_empty() && indent_width(line) == 0 {
             levels.clear();
+        }
+        // The reader would take `>>> x` for a quote of `x`. The backslash keeps it text.
+        if t.starts_with(">>>") {
+            out.push(format!("\\{}", line.trim_start()));
+            continue;
         }
         out.push((*line).to_string());
     }
@@ -250,6 +270,14 @@ cargo run --release -p notecraft
         assert!(matches!(got.as_slice(), [Block::Heading { level: 1, .. }, Block::Paragraph(..)]), "{got:?}");
     }
 
+    /// The blank line is only proof that the text is Markdown. Once it is, a heading right over
+    /// a list, as chat assistants often write one, is a heading.
+    #[test]
+    fn once_the_text_is_markdown_a_heading_needs_no_blank_line() {
+        let got = blocks("## Summary\n- one\n- two\n");
+        assert!(matches!(got.as_slice(), [Block::Heading { level: 2, .. }, Block::Item { .. }, Block::Item { .. }]), "{got:?}");
+    }
+
     #[test]
     fn a_list_or_a_quote_alone_is_markdown() {
         let got = blocks("Buy:\n- milk\n- eggs\n");
@@ -265,10 +293,27 @@ cargo run --release -p notecraft
         assert_eq!(markdown(">>> x = 1\n>>> x\n1\n"), None);
     }
 
+    /// Review of #1032: Markdown found elsewhere in the text must not turn a prompt into a quote
+    /// and drop its `>>>`.
+    #[test]
+    fn a_python_prompt_inside_markdown_keeps_its_marks() {
+        let got = blocks("- note\n\n>>> x = 1\n");
+        assert!(!got.iter().any(|b| matches!(b, Block::Quote(..))), "no quote: {got:?}");
+        assert!(
+            got.iter().any(|b| matches!(b, Block::Paragraph(spans, _) if spans.iter().map(|s| s.text.as_str()).collect::<String>() == ">>> x = 1")),
+            "the prompt as it was typed: {got:?}"
+        );
+        assert!(matches!(blocks("> quoted\n> more\n").as_slice(), [Block::Quote(..)]), "a quote is still a quote");
+    }
+
     #[test]
     fn rows_copied_from_a_spreadsheet_are_never_markdown() {
         assert_eq!(markdown("- item\t5\n- other\t6\n"), None);
         assert_eq!(markdown("Name\tQty\n# one\t1\n\n"), None);
+        // Review of #1032: a tab at the end of a row is a cell boundary too. Two sparse columns
+        // stay a table, as they were before Markdown was read.
+        assert_eq!(markdown("- a\t\n\t- b\n"), None);
+        assert_eq!(markdown("- a\t\n- b\t\n"), None);
     }
 
     #[test]
@@ -286,6 +331,15 @@ cargo run --release -p notecraft
         assert_eq!(depths(&blocks("1. a\n   - b\n2. c\n")), vec![0, 1, 0], "three spaces under a number");
         assert_eq!(depths(&blocks("- a\n\t- b\n\t\t- c\n")), vec![0, 1, 2], "a tab a level");
         assert_eq!(depths(&blocks("- a\n  - b\n")), vec![0, 1], "two spaces, as a page writes it");
+    }
+
+    /// Review of #1032: both passes agree on where a maths block ends, so backticks inside one
+    /// do not open a code fence that hides the list after it.
+    #[test]
+    fn backticks_inside_a_maths_block_do_not_open_a_fence() {
+        let got = blocks("$$\n```\n$$\n- a\n    - b\n");
+        assert!(matches!(got.first(), Some(Block::MathBlock(..))), "{got:?}");
+        assert_eq!(depths(&got), vec![0, 1], "the list after it keeps its levels: {got:?}");
     }
 
     #[test]

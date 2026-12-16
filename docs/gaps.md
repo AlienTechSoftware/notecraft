@@ -512,8 +512,10 @@ browser build has not been tried on a physical phone.
   lists and tables; plain-text clients receive readable text without Markdown syntax. NoteCraft
   reads HTML before falling back to plain text, and a picture on the clipboard is pasted as a
   file beside the page. Plain text written in Markdown (headings, lists, quotes, code fences,
-  GFM tables) is read as Markdown (`crates/formats/src/pasted_text.rs`); a line that starts
-  with `# ` counts as a heading only when a blank line follows it. When the source also offers
+  GFM tables) is read as Markdown (`crates/formats/src/pasted_text.rs`). On its own, a line
+  that starts with `# ` is proof of Markdown only when a blank line follows it; once other marks
+  are found, the text is read as Markdown and such a line is a heading, so unfenced code with `#`
+  comments next to a list pastes with headings in it. When the source also offers
   HTML, as code editors that copy with syntax colours do, the HTML is taken and the Markdown in
   it stays as text. The Markdown read is the page reader's subset: no footnotes, reference
   links, nested quotes or `\(...\)` maths. The shared `arboard` writer keeps clipboard ownership alive on X11 and

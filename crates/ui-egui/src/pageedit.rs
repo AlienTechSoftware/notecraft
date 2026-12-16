@@ -6273,6 +6273,7 @@ mod tests {
         // Lines with no block marks are still a paragraph a line, and a spreadsheet's rows a table.
         assert_eq!(pasted("first\nsecond"), Pasted::Paragraphs(vec!["first".into(), "second".into()]));
         assert!(matches!(pasted("- a\t1\n- b\t2\n"), Pasted::Table(_)));
+        assert!(matches!(pasted("- a\t\n\t- b\n"), Pasted::Table(_)), "trailing and leading tabs: two sparse columns");
         // A shell session is not a page of headings.
         let shell = blocks_to_paste("# apt update\n# apt install -y git\n");
         assert_eq!(shell.len(), 2);
