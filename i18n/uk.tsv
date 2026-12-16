@@ -2475,3 +2475,21 @@
 @id	ui.crop_no_original	Початкове зображення недоступне.
 @id	ui.crop_restored	Початкове зображення відновлено
 @id	ui.crop_done	Зображення обрізано
+@id	ui.edit_styles	Редагувати стилі...
+@id	ui.edit_styles_title	Редагування стилів
+@id	ui.style_preset_label	Набір налаштувань
+@id	ui.style_preset_default	Типово
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	Власний
+@id	ui.save_preset	Зберегти набір налаштувань...
+@id	ui.delete_preset	Видалити набір налаштувань
+@id	ui.apply_globally	Застосувати глобально
+@id	ui.apply_to_notebook	Застосувати до блокнота
+@id	ui.use_global_styles	Використовувати глобальні стилі
+@id	ui.reset_style	Скинути стиль
+@id	ui.style_size	Розмір
+@id	ui.theme_default	Типове значення теми
+@id	ui.style_preview	Попередній перегляд
+@id	ui.save_preset_title	Зберегти набір стилів
+@id	ui.preset_name	Назва набору налаштувань
+@id	ui.save	Зберегти
