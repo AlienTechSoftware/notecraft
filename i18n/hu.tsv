@@ -2475,3 +2475,21 @@
 @id	ui.crop_no_original	Az eredeti kép nem érhető el.
 @id	ui.crop_restored	Az eredeti kép visszaállítva
 @id	ui.crop_done	Kép körülvágva
+@id	ui.edit_styles	Stílusok szerkesztése...
+@id	ui.edit_styles_title	Stílusok szerkesztése
+@id	ui.style_preset_label	Előbeállítás
+@id	ui.style_preset_default	Alapértelmezett
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	Egyéni
+@id	ui.save_preset	Előbeállítás mentése...
+@id	ui.delete_preset	Előbeállítás törlése
+@id	ui.apply_globally	Alkalmazás globálisan
+@id	ui.apply_to_notebook	Alkalmazás a jegyzetfüzetre
+@id	ui.use_global_styles	Globális stílusok használata
+@id	ui.reset_style	Stílus visszaállítása
+@id	ui.style_size	Méret
+@id	ui.theme_default	A téma alapértelmezése
+@id	ui.style_preview	Előnézet
+@id	ui.save_preset_title	Stílus-előbeállítás mentése
+@id	ui.preset_name	Előbeállítás neve
+@id	ui.save	Mentés
