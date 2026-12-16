@@ -1658,29 +1658,32 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
         let (base_size, title_color, title_def) = crate::preview::block_style(notecraft_model::StyleKind::PageTitle, &styles, tokens, tokens.text);
         let size = base_size * zoom;
         let opacity = ui.opacity();
+        let mut font_id = egui::FontId::proportional(size);
+        if let Some(fam) = title_def.font_family.as_deref() {
+            let family = crate::fonts::named_family(fam);
+            if ui.ctx().fonts(|f| f.definitions().families.contains_key(&family)) {
+                font_id.family = family;
+            }
+        }
+        // Resolve once for the visible glyphs and the editor's caret/selection.
+        let format = egui::TextFormat { font_id, color: title_color, italics: title_def.italic, ..Default::default() };
         let show = |ui: &mut Ui, text: &mut String, height: f32| {
             let mut layout =
-                |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| crate::bidi::title_galley(ui, text.as_str(), size, width, align, title_color);
-            let mut font_id = egui::FontId::proportional(size);
-            if let Some(fam) = title_def.font_family.as_deref() {
-                let family = crate::fonts::named_family(fam);
-                if ui.ctx().fonts(|f| f.definitions().families.contains_key(&family)) {
-                    font_id.family = family;
-                }
-            }
-            let title_edit = egui::TextEdit::multiline(text)
+                |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| crate::bidi::title_galley(ui, text.as_str(), &format, width, align, rtl);
+            egui::TextEdit::multiline(text)
                 .min_size(vec2(0.0, height))
                 .id(title_id)
                 .interactive(ed.writable)
                 .frame(egui::Frame::NONE)
                 .margin(egui::Margin::ZERO)
-                .font(font_id)
+                .font(format.font_id.clone())
                 .text_color(title_color)
                 .horizontal_align(align)
                 .desired_width(width)
                 .desired_rows(1)
-                .return_key(None);
-            if rtl { title_edit.layouter(&mut layout) } else { title_edit }.show(ui)
+                .return_key(None)
+                .layouter(&mut layout)
+                .show(ui)
         };
         let mut title_cursor = egui::text_selection::TextCursorState::default();
         let mut out = if rtl {
@@ -1694,7 +1697,7 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
             if let Some(state) = egui::TextEdit::load_state(ui.ctx(), title_id) {
                 title_cursor = state.cursor;
             }
-            let pieces = crate::bidi::plain(&ed.title_buf, size, tokens);
+            let pieces = [(0..ed.title_buf.len(), format.clone())];
             let height = crate::bidi::runs(ui, &ed.title_buf, &pieces, size, width, ed.page_dir).1.y.max(34.0);
             show(ui, &mut ed.title_buf, height)
         } else {
@@ -1756,7 +1759,7 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
             }
         }
         if rtl {
-            crate::bidi::title(ui, &ed.title_buf, size, ed.page_dir, tokens, &mut out, title_cursor);
+            crate::bidi::title(ui, &ed.title_buf, &format, ed.page_dir, tokens, &mut out, title_cursor);
         } else if out.response.has_focus()
             && crate::input_language::is_rtl()
             && let Some(range) = out.cursor_range
