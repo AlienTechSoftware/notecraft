@@ -20,8 +20,12 @@ use crate::markdown::{backtick_run, is_table_separator, list_marker};
 pub fn markdown(text: &str) -> Option<String> {
     let text = text.replace("\r\n", "\n").replace('\r', "\n");
     // Trailing blank lines say nothing: a blank line after a heading counts only when more
-    // text follows it.
-    let lines: Vec<&str> = text.trim_end().split('\n').collect();
+    // text follows it. The last row itself is kept whole, since a tab at its end is a cell
+    // boundary.
+    let mut lines: Vec<&str> = text.split('\n').collect();
+    while lines.last().is_some_and(|l| l.trim().is_empty()) {
+        lines.pop();
+    }
     let mut found = false;
     let mut fence: Option<usize> = None;
     let mut maths = false;
@@ -314,6 +318,7 @@ cargo run --release -p notecraft
         // stay a table, as they were before Markdown was read.
         assert_eq!(markdown("- a\t\n\t- b\n"), None);
         assert_eq!(markdown("- a\t\n- b\t\n"), None);
+        assert_eq!(markdown("- a\n\t- b\t\n"), None, "the last row keeps its trailing tab");
     }
 
     #[test]
