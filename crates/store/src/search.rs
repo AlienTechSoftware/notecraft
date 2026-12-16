@@ -115,35 +115,24 @@ struct Piece {
 struct OcrReading {
     text: String,
     lines: Vec<(String, Quad)>,
-    ink_fingerprint: Option<String>,
+    /// The hash of the file it was read from.
+    fingerprint: String,
 }
 
-fn ink_fingerprint(path: &Path) -> std::io::Result<String> {
-    use sha2::{Digest, Sha256};
-    let mut file = std::fs::File::open(path)?;
-    let mut hash = Sha256::new();
-    std::io::copy(&mut file, &mut hash)?;
-    Ok(format!("{:x}", hash.finalize()))
-}
-
-/// Reads OCR text and line polygons. For handwriting, only accept a reading of the current ink.
-fn read_ocr_json(path: &Path, ink: Option<&Path>) -> Option<OcrReading> {
+/// Reads OCR text and line polygons, when they were read from the file `of` (a picture or a
+/// drawing) as it is now.
+fn read_ocr_json(path: &Path, of: &Path) -> Option<OcrReading> {
     let text = std::fs::read_to_string(path).ok()?;
     let value: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
     if value.get("schema")?.as_str()? != "notecraft.ocr" || value.get("version")?.as_u64()? != 1 {
         return None;
     }
-    // Do not index erased or edited handwriting from an older OCR snapshot. This hash is
-    // checked when rebuilding the page's cached search text, not on every keystroke.
-    let fingerprint = if let Some(ink) = ink {
-        let read = value.get("picture")?.get("sha256")?.as_str()?;
-        if read != ink_fingerprint(ink).ok()? {
-            return None;
-        }
-        Some(read.to_owned())
-    } else {
-        None
-    };
+    // Do not index a replaced picture or edited handwriting from an older OCR snapshot. This hash
+    // is checked when rebuilding the page's cached search text, not on every keystroke.
+    let fingerprint = value.get("picture")?.get("sha256")?.as_str()?.to_owned();
+    if fingerprint != crate::fingerprint::of_file(of).ok()? {
+        return None;
+    }
     let mut lines = Vec::new();
     for item in value.get("lines")?.as_array()? {
         // A line without a polygon, four finite corners or text is skipped; the rest of the file still counts.
@@ -162,7 +151,7 @@ fn read_ocr_json(path: &Path, ink: Option<&Path>) -> Option<OcrReading> {
         lines.push((line_text.to_string(), quad));
     }
     let text = value.get("text")?.as_str()?.to_string();
-    Some(OcrReading { text, lines, ink_fingerprint: fingerprint })
+    Some(OcrReading { text, lines, fingerprint })
 }
 
 /// The texts of one page: its own text, then each picture's alt text and OCR text. A picture's
@@ -214,7 +203,8 @@ fn pieces_of(dir: &Path) -> Vec<Piece> {
         } else {
             continue;
         };
-        if let Some(OcrReading { text, lines, ink_fingerprint }) = read_ocr_json(&file, (source == Source::Handwriting).then_some(of.as_path())) {
+        if let Some(OcrReading { text, lines, fingerprint }) = read_ocr_json(&file, &of) {
+            let ink_fingerprint = (source == Source::Handwriting).then_some(fingerprint);
             out.push(Piece { page: dir.to_path_buf(), title: title.clone(), source, text, picture: Some(of), lines, ink_fingerprint });
         }
     }
@@ -260,7 +250,7 @@ fn ranked_in(roots: impl IntoIterator<Item = PathBuf>, query: &str, limit: usize
 
 /// How long after a file's last change its time and size are trusted to tell a later change.
 /// File times on some file systems are only two seconds apart.
-const SETTLE: std::time::Duration = std::time::Duration::from_secs(3);
+pub(crate) const SETTLE: std::time::Duration = std::time::Duration::from_secs(3);
 /// How many built indexes are kept, one for each set of pages searched (a notebook, a section).
 const KEPT_INDEXES: usize = 4;
 
@@ -335,6 +325,7 @@ fn cache() -> std::sync::MutexGuard<'static, Cache> {
 /// Forgets what was read for searching from every page under `dir`, for a section just locked
 /// with a password (issue #523): nothing it held stays in memory for the next search.
 pub fn forget_under(dir: &Path) {
+    crate::fingerprint::forget_under(dir);
     let mut cache = cache();
     cache.pages.retain(|page, _| !page.starts_with(dir));
     cache.built.retain(|built| !built.key.iter().any(|(page, _)| page.starts_with(dir)));
@@ -455,6 +446,9 @@ fn snippet_around(text: &str, wanted: &[String]) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// The bytes of the fixture's picture. Its OCR file carries their hash, as the OCR job writes it.
+    const PICTURE: &[u8] = b"not really a picture";
+
     /// The OCR file a picture would have: its lines, each with a four-corner polygon `[x0,y0,...,y3]`.
     fn ocr_json_for(lines: &[(&str, serde_json::Value)]) -> String {
         let items: Vec<serde_json::Value> =
@@ -462,11 +456,16 @@ mod tests {
         let joined: Vec<&str> = lines.iter().map(|(text, _)| *text).collect();
         serde_json::json!({
             "schema": "notecraft.ocr", "version": 1,
-            "picture": { "name": "receipt.png", "sha256": "test", "width": 0, "height": 0 },
+            "picture": { "name": "receipt.png", "sha256": sha256_of(PICTURE), "width": 0, "height": 0 },
             "produced": { "at": 0, "by": "test" },
             "text": joined.join("\n"), "lines": items, "bounds": null, "alt": null,
         })
         .to_string()
+    }
+
+    fn sha256_of(bytes: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        format!("{:x}", Sha256::digest(bytes))
     }
 
     fn corners(c: [f32; 8]) -> serde_json::Value {
@@ -582,7 +581,7 @@ mod tests {
         save_body(&a, "<h1>Receipts</h1><p>Paid in cash.</p><img src=\"assets/receipt.png\" alt=\"a bakery receipt\">").expect("save");
         let assets = a.join("assets");
         std::fs::create_dir_all(&assets).expect("assets");
-        std::fs::write(assets.join("receipt.png"), b"not really a picture").expect("picture");
+        std::fs::write(assets.join("receipt.png"), PICTURE).expect("picture");
         std::fs::write(
             assets.join("receipt.png.ocr.json"),
             ocr_json_for(&[
@@ -759,7 +758,7 @@ mod tests {
         ]))
         .expect("reading");
         reading["picture"]["name"] = serde_json::json!("ink.svg");
-        reading["picture"]["sha256"] = serde_json::json!(ink_fingerprint(&a.join("ink.svg")).expect("fingerprint"));
+        reading["picture"]["sha256"] = serde_json::json!(crate::fingerprint::of_file(&a.join("ink.svg")).expect("fingerprint"));
         std::fs::write(assets.join("ink.svg.ocr.json"), reading.to_string()).expect("ocr file");
         (root, a)
     }
@@ -788,7 +787,7 @@ mod tests {
         let hits = ranked(&root, &[], "marmalade", 10);
         assert_eq!(hits[0].source, Source::Handwriting);
         assert_eq!(hits[0].picture.as_deref(), Some(ink.as_path()));
-        assert_eq!(hits[0].ink_fingerprint, Some(ink_fingerprint(&ink).expect("hash")));
+        assert_eq!(hits[0].ink_fingerprint, Some(crate::fingerprint::of_file(&ink).expect("hash")));
         std::fs::remove_file(ink).expect("remove the ink");
         assert!(ranked(&root, &[], "marmalade", 10).is_empty(), "an ink reading cannot become attached-picture text");
     }
@@ -939,9 +938,37 @@ mod tests {
         let picture = page.join("assets").join("receipt.png");
         std::fs::remove_file(&picture).expect("remove the picture");
         assert!(ranked(&root, &[], "sourdough", 10).is_empty(), "the text of a removed picture no longer counts");
-        std::fs::write(&picture, b"the picture again").expect("add the picture back");
+        std::fs::write(&picture, PICTURE).expect("add the picture back");
         age(&root, 20);
         assert_eq!(ranked(&root, &[], "sourdough", 10).len(), 1, "an added picture's text counts again");
+    }
+
+    #[test]
+    fn text_of_a_replaced_picture_is_not_found_until_the_new_one_is_read() {
+        for kept in [false, true] {
+            let t = TempDir::new("search-stale-picture");
+            let (root, page) = picture_fixture(&t);
+            let assets = page.join("assets");
+            if kept {
+                age(&root, 60);
+            }
+            assert_eq!(ranked(&root, &[], "sourdough", 10).len(), 1, "found while the picture is the one read (kept index: {kept})");
+            // The same name and size: only the bytes and the time tell the two pictures apart.
+            let replacement = b"another picture here";
+            assert_eq!(replacement.len(), PICTURE.len());
+            std::fs::write(assets.join("receipt.png"), replacement).expect("replace the picture");
+            if kept {
+                age(&assets, 30);
+            }
+            assert!(ranked(&root, &[], "sourdough", 10).is_empty(), "the old picture's text is gone (kept index: {kept})");
+            assert_eq!(ranked(&root, &[], "bakery", 10)[0].source, Source::Alt, "the written alt text is still found (kept index: {kept})");
+            let reading = ocr_json_for(&[("Rye loaf 6.00", corners([1.0, 2.0, 3.0, 2.0, 3.0, 4.0, 1.0, 4.0]))]);
+            std::fs::write(assets.join("receipt.png.ocr.json"), reading.replace(&sha256_of(PICTURE), &sha256_of(replacement))).expect("read again");
+            if kept {
+                age(&assets, 20);
+            }
+            assert_eq!(ranked(&root, &[], "rye", 10).len(), 1, "the new picture's text is found once read (kept index: {kept})");
+        }
     }
 
     #[test]
