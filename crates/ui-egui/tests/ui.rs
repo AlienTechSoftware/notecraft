@@ -29510,3 +29510,40 @@ fn low_latency_drawing_is_an_option_kept_for_the_next_start() {
     settle(&mut h);
     assert!(settings().contains("low_latency_drawing = \"false\""), "and off again: {}", settings());
 }
+
+/// Issue #1027: Home > Styles > More Styles has Edit Styles... right before Clear formatting,
+/// allowing preset switching (Default, OneNote, Custom, user presets) and global/notebook apply.
+#[test]
+fn edit_styles_opens_from_more_styles_and_applies_presets() {
+    let (t, mut app, s) = sample_app("ui-edit-styles");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 760.0));
+    settle(&mut h);
+
+    h.get_by_label("More styles").click();
+    h.run_steps(2);
+    // Edit Styles... appears immediately before Clear formatting.
+    let edit_btn = h.get_by_label("Edit Styles...");
+    let clear_btn = h.get_all_by_label("Clear formatting").last().expect("Clear formatting row");
+    assert!(
+        edit_btn.rect().top() < clear_btn.rect().top(),
+        "Edit Styles... ({:?}) should be above Clear formatting ({:?})",
+        edit_btn.rect(),
+        clear_btn.rect()
+    );
+    edit_btn.click();
+    h.run_steps(2);
+
+    // Switch preset to OneNote and apply globally.
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Preset").click();
+    h.run_steps(2);
+    h.get_by_label("OneNote").click();
+    h.run_steps(2);
+    h.get_by_label("Apply Globally").click();
+    settle(&mut h);
+
+    let saved = notecraft_store::Settings::at(t.path().join("settings.toml"));
+    let (preset_id, styles) = saved.active_styles().expect("global active styles");
+    assert_eq!(preset_id.as_deref(), Some("onenote"));
+    assert_eq!(styles, notecraft_model::StyleSet::onenote());
+}

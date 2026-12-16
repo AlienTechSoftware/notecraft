@@ -2142,6 +2142,7 @@ fn blink_phase(since: f64, on: f32, off: f32) -> (bool, f32) {
 /// strong colour, the muted one of a quote and of the page's date stamp, and egui's text colour
 /// for the rest. The editor writes in the same colour, so a line keeps its colour when the caret
 /// arrives (issue #846).
+#[cfg(test)]
 fn finished_colour(ui: &Ui, blocks: &[Block], i: usize, t: &Tokens) -> egui::Color32 {
     match blocks.get(i) {
         Some(Block::Heading { .. }) => t.strong,
@@ -3081,8 +3082,16 @@ pub fn show_blocks(
             continue;
         }
         if editing && is_writable(&block) {
-            let (size, strong) = size_of(&block);
-            let size = size * zoom;
+            let styles = preview::active_styles(ui.ctx());
+            let style_kind = match &block {
+                Block::Heading { level, .. } => notecraft_model::StyleKind::heading(*level),
+                Block::Quote(..) => notecraft_model::StyleKind::Quote,
+                Block::Code { .. } => notecraft_model::StyleKind::Code,
+                _ => notecraft_model::StyleKind::Normal,
+            };
+            let (base_size, style_colour, style_def) = preview::block_style(style_kind, &styles, t, ui.style().visuals.text_color());
+            let (_, strong) = size_of(&block);
+            let size = if matches!(block, Block::MathBlock(..)) { size_of(&block).0 } else { base_size } * zoom;
             let Some(c) = caret.as_mut() else { continue };
             c.ensure_inline(&block);
             let inline = c.inline.clone().unwrap_or_default();
@@ -3095,11 +3104,12 @@ pub fn show_blocks(
             // source look.
             let rich = spans_of(&block).is_some();
             let mut live = inline.clone();
-            let colour = finished_colour(ui, blocks, i, t);
+            let colour = if is_page_stamp(blocks, i) { t.muted } else { style_colour };
             let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| {
                 let mut job = if rich {
                     live.parse(text.as_str());
-                    preview::edit_job(ui, live.spans(), size, colour, t, page, width)
+                    let styled = preview::apply_style_defaults(live.spans(), &style_def);
+                    preview::edit_job(ui, &styled, size, colour, t, page, width)
                 } else {
                     pagetext::inline_job_with_fonts(ui.ctx(), text.as_str(), size, strong, t, width, page)
                 };

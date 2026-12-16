@@ -193,6 +193,40 @@ impl Settings {
         self.set("custom_tags", &notecraft_model::CustomTag::encode_list(list))
     }
 
+    /// User-defined style presets (issue #1027).
+    pub fn style_presets(&self) -> Vec<notecraft_model::StylePreset> {
+        self.get("style_presets").map(|v| notecraft_model::StylePreset::decode_list(&v)).unwrap_or_default()
+    }
+
+    /// Saves the user-defined style presets.
+    pub fn set_style_presets(&self, list: &[notecraft_model::StylePreset]) -> Result<()> {
+        self.set("style_presets", &notecraft_model::StylePreset::encode_list(list))
+    }
+
+    /// The global active style configuration `(preset_id, styles)` if configured.
+    pub fn active_styles(&self) -> Option<(Option<String>, notecraft_model::StyleSet)> {
+        let preset_id = self.get("style_preset").map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+        let encoded = self.get("style_overrides");
+        if preset_id.is_none() && encoded.as_deref().is_none_or(|s| s.trim().is_empty()) {
+            return None;
+        }
+        let styles = match encoded.as_deref().filter(|s| !s.trim().is_empty()) {
+            Some(raw) => notecraft_model::StyleSet::decode(raw),
+            None => match preset_id.as_deref() {
+                Some(notecraft_model::StylePreset::ONENOTE_ID) => notecraft_model::StyleSet::onenote(),
+                Some(id) => self.style_presets().into_iter().find(|p| p.id == id).map(|p| p.styles).unwrap_or_default(),
+                None => notecraft_model::StyleSet::default(),
+            },
+        };
+        Some((preset_id, styles))
+    }
+
+    /// Saves the global active style preset and style definitions.
+    pub fn set_active_styles(&self, preset_id: Option<&str>, styles: &notecraft_model::StyleSet) -> Result<()> {
+        self.set("style_preset", preset_id.unwrap_or(""))?;
+        self.set("style_overrides", &styles.encode())
+    }
+
     /// The format used for new pages when nothing nearer says otherwise.
     pub fn global_format(&self) -> (PageFormat, FormatSource) {
         match self.default_format() {
@@ -302,5 +336,24 @@ mod tests {
         s.reset().expect("reset");
         assert_eq!(s.get("theme_mode"), None);
         s.reset().expect("reset missing settings");
+    }
+
+    #[test]
+    fn style_presets_and_active_styles_round_trip() {
+        let t = TempDir::new("settings-styles");
+        let s = Settings::at(t.path().join("settings.toml"));
+        assert!(s.style_presets().is_empty());
+        assert!(s.active_styles().is_none());
+
+        let mut custom = notecraft_model::StyleSet::onenote();
+        custom.heading1.size = 24.0;
+        let presets = vec![notecraft_model::StylePreset { id: "user_preset_1".into(), name: "Study".into(), builtin: false, styles: custom.clone() }];
+        s.set_style_presets(&presets).expect("save presets");
+        s.set_active_styles(Some("user_preset_1"), &custom).expect("save active");
+
+        assert_eq!(s.style_presets(), presets);
+        let (preset_id, loaded) = s.active_styles().expect("active styles");
+        assert_eq!(preset_id.as_deref(), Some("user_preset_1"));
+        assert_eq!(loaded, custom);
     }
 }

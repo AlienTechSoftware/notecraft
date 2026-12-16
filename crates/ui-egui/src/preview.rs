@@ -1253,6 +1253,67 @@ fn text_of(spans: &[Span]) -> String {
 /// The size of the ordinary words of a page, at 100%.
 pub const BODY_SIZE: f32 = 14.5;
 
+fn active_styles_id() -> egui::Id {
+    egui::Id::new("notecraft-active-styles")
+}
+
+/// Stores the active [`notecraft_model::StyleSet`] for the current frame on `ctx` (issue #1027).
+pub fn set_active_styles(ctx: &egui::Context, styles: &notecraft_model::StyleSet) {
+    ctx.data_mut(|d| d.insert_temp(active_styles_id(), styles.clone()));
+}
+
+/// Returns the active [`notecraft_model::StyleSet`] on `ctx`, falling back to `StyleSet::default()`.
+pub fn active_styles(ctx: &egui::Context) -> notecraft_model::StyleSet {
+    ctx.data(|d| d.get_temp::<notecraft_model::StyleSet>(active_styles_id())).unwrap_or_default()
+}
+
+/// Resolves `(size, color, def)` for a block's [`notecraft_model::StyleKind`].
+pub fn block_style(
+    kind: notecraft_model::StyleKind,
+    styles: &notecraft_model::StyleSet,
+    tokens: &Tokens,
+    body_color: egui::Color32,
+) -> (f32, egui::Color32, notecraft_model::StyleDef) {
+    let def = styles.get(kind).clone();
+    let default_color = if def.bold {
+        tokens.strong
+    } else {
+        match kind {
+            notecraft_model::StyleKind::Heading1
+            | notecraft_model::StyleKind::Heading2
+            | notecraft_model::StyleKind::Heading3
+            | notecraft_model::StyleKind::Heading4
+            | notecraft_model::StyleKind::Heading5
+            | notecraft_model::StyleKind::Heading6 => tokens.strong,
+            notecraft_model::StyleKind::Citation | notecraft_model::StyleKind::Quote => tokens.muted,
+            _ => body_color,
+        }
+    };
+    let color = def.color.as_deref().and_then(|hex| crate::textcolour::shown_text(hex, tokens.editor, tokens.text)).unwrap_or(default_color);
+    (def.size, color, def)
+}
+
+/// Applies block-level style defaults (`italic`, `font_family`) to spans that don't override them.
+pub fn apply_style_defaults<'a>(spans: &'a [Span], def: &notecraft_model::StyleDef) -> Cow<'a, [Span]> {
+    if !def.italic && def.font_family.is_none() {
+        return Cow::Borrowed(spans);
+    }
+    let out: Vec<Span> = spans
+        .iter()
+        .map(|s| {
+            let mut s = s.clone();
+            if def.italic {
+                s.italic = true;
+            }
+            if s.font_family.is_none() {
+                s.font_family = def.font_family.clone();
+            }
+            s
+        })
+        .collect();
+    Cow::Owned(out)
+}
+
 /// The size a heading of `level` is drawn at on the page, at 100%. The Styles gallery draws its
 /// rows to the same scale (issue #373), so the list shows the levels as the page will.
 pub fn heading_size(level: u8) -> f32 {
@@ -1615,42 +1676,52 @@ fn draw_block(
     // Keep the actual painted bounds for rich-object hit testing.  The block's
     // layout row may be as wide as the page even when an image is narrower.
     let mut rendered_object_rect = None;
+    let styles = active_styles(ui.ctx());
     {
         match block {
             Block::Heading { level, spans, .. } => {
-                let size = heading_size(*level) * zoom;
+                let (base_size, color, def) = block_style(notecraft_model::StyleKind::heading(*level), &styles, tokens, body);
+                let size = base_size * zoom;
                 ui.add_space(6.0 * zoom);
                 match tagged(spans) {
                     // A heading is aligned as a paragraph is, but never justified.
                     Some((tag, spans)) => with_tag(ui, tag, tokens, |ui| {
-                        words = Some(draw_spans(ui, &spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor, word_hit));
+                        let styled = apply_style_defaults(&spans, &def);
+                        words = Some(draw_spans(ui, &styled, size, color, tokens, page, aligned_only(justified), selected, floor, word_hit));
                     }),
                     None => {
-                        words = Some(draw_spans(ui, spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor, word_hit))
+                        let styled = apply_style_defaults(spans, &def);
+                        words = Some(draw_spans(ui, &styled, size, color, tokens, page, aligned_only(justified), selected, floor, word_hit))
                     }
                 }
                 ui.add_space(2.0 * zoom);
             }
             Block::Paragraph(spans, _) => {
+                let (base_size, color, def) = block_style(notecraft_model::StyleKind::Normal, &styles, tokens, body);
+                let size = base_size * zoom;
                 // A line that starts with a tag marker shows the tag's mark, not the word.
                 match tagged(spans) {
                     Some((tag, spans)) => {
                         with_tag(ui, tag, tokens, |ui| {
                             draw_inline_images(ui, &spans, page_dir, zoom, i, &mut rendered_object_rect);
-                            words = Some(draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, justified, selected, floor, word_hit));
+                            let styled = apply_style_defaults(&spans, &def);
+                            words = Some(draw_spans(ui, &styled, size, color, tokens, page, justified, selected, floor, word_hit));
                         });
                         ui.add_space(4.0 * zoom);
                     }
                     None => {
                         draw_inline_images(ui, spans, page_dir, zoom, i, &mut rendered_object_rect);
                         if !text_of(spans).is_empty() || spans.iter().any(|s| s.math) {
-                            words = Some(draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, justified, selected, floor, word_hit));
+                            let styled = apply_style_defaults(spans, &def);
+                            words = Some(draw_spans(ui, &styled, size, color, tokens, page, justified, selected, floor, word_hit));
                         }
                         ui.add_space(4.0 * zoom);
                     }
                 }
             }
             Block::Item { ordered, number, task, depth, spans, style, .. } => {
+                let (base_size, color, def) = block_style(notecraft_model::StyleKind::Normal, &styles, tokens, body);
+                let size = base_size * zoom;
                 // A right-to-left item starts at the right: its bullet or box goes there,
                 // and the indent of a nested item comes off the right edge too.
                 let row = if dir_of(spans, page).is_rtl() {
@@ -1672,21 +1743,26 @@ fn draw_block(
                     }
                     ui.vertical(|ui| match tagged(spans) {
                         Some((tag, spans)) => with_tag(ui, tag, tokens, |ui| {
-                            words = Some(draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, None, selected, floor, word_hit));
+                            let styled = apply_style_defaults(&spans, &def);
+                            words = Some(draw_spans(ui, &styled, size, color, tokens, page, None, selected, floor, word_hit));
                             draw_inline_images(ui, &spans, page_dir, zoom, i, &mut rendered_object_rect);
                         }),
                         None => {
-                            words = Some(draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, None, selected, floor, word_hit));
+                            let styled = apply_style_defaults(spans, &def);
+                            words = Some(draw_spans(ui, &styled, size, color, tokens, page, None, selected, floor, word_hit));
                             draw_inline_images(ui, spans, page_dir, zoom, i, &mut rendered_object_rect);
                         }
                     });
                 });
             }
             Block::Quote(spans, _) => {
+                let (base_size, color, def) = block_style(notecraft_model::StyleKind::Quote, &styles, tokens, body);
+                let size = base_size * zoom;
                 egui::Frame::new().inner_margin(egui::Margin { left: 12, right: 4, top: 2, bottom: 2 }).show(ui, |ui| {
                     let rect = ui.available_rect_before_wrap();
                     ui.painter().rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(3.0, 18.0)), 1.0, tokens.quote_bar);
-                    words = Some(draw_spans(ui, spans, 14.5 * zoom, tokens.muted, tokens, page, None, selected, floor, word_hit));
+                    let styled = apply_style_defaults(spans, &def);
+                    words = Some(draw_spans(ui, &styled, size, color, tokens, page, None, selected, floor, word_hit));
                 });
                 ui.add_space(4.0 * zoom);
             }
@@ -1714,7 +1790,7 @@ fn draw_block(
                     ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                         ui.set_width(ui.available_width());
                         (code_edit, header_hit) = code_header(ui, i, language, numbered, text, tokens, zoom, page.is_some_and(Dir::is_rtl), live);
-                        let size = 14.5 * zoom;
+                        let size = styles.code.size * zoom;
                         let wrap = code_wrap(ui.ctx());
                         // All of it, a blank last line too: the block being written in lays out the
                         // same rows, so it keeps its height when the caret comes or goes (#926).

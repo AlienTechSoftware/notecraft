@@ -387,6 +387,8 @@ pub enum Act {
     FollowUpTask(crate::followup::Due),
     /// Home > More tags > Customize Tags: the dialog where a person defines their own tags.
     CustomizeTags,
+    /// Home > Styles > More Styles > Edit Styles: customize default text styles and presets (issue #1027).
+    EditStyles,
     /// Gather what has drifted apart on the page, boxes and ink, back together (issue #23).
     CollectAll,
     /// Draw > Ink to Text (issue #271): the handwriting picked up, read and reviewed, becomes text.
@@ -959,6 +961,8 @@ pub struct View<'a> {
     pub spelling_open: bool,
     /// Whether the thesaurus is shown beside the page (issue #524).
     pub thesaurus_open: bool,
+    /// Active text styles (global or notebook override) for previewing the Styles gallery.
+    pub styles: Option<&'a notecraft_model::StyleSet>,
     /// The proofing language chosen; empty is Automatic (issue #276).
     pub proofing_language: &'a str,
     /// The language Automatic stands for now, when it is known.
@@ -1188,7 +1192,7 @@ fn simplified_tab(ui: &mut Ui, chosen: &str, source: bool, view: &View<'_>, form
     }
     egui::Popup::menu(&styles).show(|ui| {
         ui.set_min_width(190.0);
-        if style_choices(ui, style_id, view.style, t, acts) {
+        if style_choices(ui, style_id, view.style, view.styles, t, acts) {
             consume_popup_activation(ui);
             ui.close();
         }
@@ -2254,20 +2258,20 @@ fn home_tab(ui: &mut Ui, view: &View<'_>, t: &Tokens, acts: &mut Vec<Act>) {
     });
     group(ui, crate::tl_id!("ui.basic_text"), t, |ui| home_basic_text(ui, view, true, t, acts));
     group(ui, crate::tl_id!("ui.styles"), t, |ui| {
-        gallery(ui, "styles", view.style, t, acts, |ui, acts| {
+        gallery(ui, "styles", view.style, view.styles, t, acts, |ui, acts| {
             // The box shows two rows, as OneNote's does: the first two, or, when the caret is in
             // a later style, that one and the next (the last two for the last), so the current
             // style is in sight. Ordinary text keeps the headings in the box.
             let first = STYLES.iter().position(|(_, k)| *k == view.style && *k != "p").filter(|i| *i >= 2).map_or(0, |i| i.min(STYLES.len() - 2));
             for (label, kind) in STYLES.iter().skip(first).take(2) {
-                if style_row(ui, label, kind, *kind == view.style, t).clicked() {
+                if style_row(ui, label, kind, *kind == view.style, view.styles, t).clicked() {
                     acts.push(Act::Block(leak(kind)));
                 }
             }
         });
     });
     group(ui, crate::tl_id!("ui.tags"), t, |ui| {
-        gallery(ui, "tags", "", t, acts, |ui, acts| {
+        gallery(ui, "tags", "", None, t, acts, |ui, acts| {
             for tag in [Tag::ToDo, Tag::Important, Tag::Question] {
                 if tag_row(ui, tag, 20.0, t).clicked() {
                     acts.push(Act::Tag(tag));
@@ -2792,7 +2796,15 @@ fn leak(kind: &str) -> &'static str {
 
 /// A gallery like OneNote's: a bordered box with the first entries, and an arrow that opens
 /// the whole list beside it.
-fn gallery(ui: &mut Ui, which: &'static str, current: &str, t: &Tokens, acts: &mut Vec<Act>, rows_in_box: impl FnOnce(&mut Ui, &mut Vec<Act>)) {
+fn gallery(
+    ui: &mut Ui,
+    which: &'static str,
+    current: &str,
+    styles: Option<&notecraft_model::StyleSet>,
+    t: &Tokens,
+    acts: &mut Vec<Act>,
+    rows_in_box: impl FnOnce(&mut Ui, &mut Vec<Act>),
+) {
     let height = GROUP_H - 28.0;
     let box_rect = egui::Frame::NONE
         .stroke(egui::Stroke::new(1.0, t.faint))
@@ -2854,7 +2866,7 @@ fn gallery(ui: &mut Ui, which: &'static str, current: &str, t: &Tokens, acts: &m
                     ui.set_min_width(box_rect.width().max(210.0));
                     ui.spacing_mut().item_spacing = vec2(2.0, 1.0);
                     if which == "styles" {
-                        picked = style_choices(ui, open_id, current, t, acts);
+                        picked = style_choices(ui, open_id, current, styles, t, acts);
                     } else {
                         picker_title(ui, crate::tl_id!("ui.tags"), t);
                         for (n, tag) in Tag::all().into_iter().enumerate() {
@@ -2887,12 +2899,12 @@ fn gallery(ui: &mut Ui, which: &'static str, current: &str, t: &Tokens, acts: &m
     ui.data_mut(|d| d.insert_temp(open_id, open));
 }
 
-fn style_choices(ui: &mut Ui, open_id: egui::Id, current: &str, t: &Tokens, acts: &mut Vec<Act>) -> bool {
+fn style_choices(ui: &mut Ui, open_id: egui::Id, current: &str, styles: Option<&notecraft_model::StyleSet>, t: &Tokens, acts: &mut Vec<Act>) -> bool {
     picker_title(ui, crate::tl_id!("ui.styles"), t);
     let before = acts.len();
     let has_current = STYLES.iter().any(|(_, kind)| *kind == current);
     for (n, (label, kind)) in STYLES.into_iter().enumerate() {
-        let row = style_row(ui, label, kind, kind == current, t);
+        let row = style_row(ui, label, kind, kind == current, styles, t);
         if kind == current || (!has_current && n == 0) {
             first_choice(ui, open_id, &row);
         }
@@ -2901,6 +2913,9 @@ fn style_choices(ui: &mut Ui, open_id: egui::Id, current: &str, t: &Tokens, acts
         }
     }
     floating::menu_separator(ui, t);
+    if floating::menu_row(ui, None, crate::tl_id!("ui.edit_styles"), t).clicked() {
+        acts.push(Act::EditStyles);
+    }
     if floating::menu_row(ui, Some(Glyph::Mark(Mark::ClearFormat)), crate::tl_id!("ui.clear_formatting_2"), t).clicked() {
         acts.push(Act::ClearFormatting);
     }
@@ -3189,26 +3204,35 @@ fn run_direction_menu(ui: &mut Ui, t: &Tokens, acts: &mut Vec<Act>) {
 /// and words, brought down to fit a row by one scale, so Heading 1 is the biggest, every level
 /// is smaller than the one before, and Normal is the size of ordinary words. Headings take the
 /// page's heading colour, as they do on the page.
-fn style_look(kind: &str, t: &Tokens) -> (f32, Color32, bool) {
-    let fit = |page: f32| 11.5 + (page - crate::preview::BODY_SIZE) * 0.42;
-    match kind {
-        "title" => (fit(30.0), t.strong, false),
-        "h1" => (fit(crate::preview::heading_size(1)), t.strong, false),
-        "h2" => (fit(crate::preview::heading_size(2)), t.strong, false),
-        "h3" => (fit(crate::preview::heading_size(3)), t.strong, false),
-        // The page draws levels 4 to 6 at one size; the gallery keeps them apart by a step.
-        "h4" => (fit(crate::preview::heading_size(4)), t.strong, false),
-        "h5" => (fit(crate::preview::heading_size(5)) - 0.25, t.strong, false),
-        "h6" => (fit(crate::preview::heading_size(6)) - 0.5, t.strong, false),
-        "quote" | "citation" => (fit(crate::preview::BODY_SIZE), t.muted, true),
-        "codeblock" | "codenumbers" => (fit(crate::preview::BODY_SIZE), t.text, false),
-        _ => (fit(crate::preview::BODY_SIZE), t.text, false),
-    }
+fn style_look(kind: &str, styles: Option<&notecraft_model::StyleSet>, t: &Tokens) -> (f32, Color32, bool, bool, Option<String>) {
+    let defaults = notecraft_model::StyleSet::default();
+    let set = styles.unwrap_or(&defaults);
+    let fit = |page: f32| (11.5 + (page - set.normal.size) * 0.42).clamp(9.5, 22.0);
+    let style_kind = notecraft_model::StyleKind::parse(kind).unwrap_or(notecraft_model::StyleKind::Normal);
+    let def = set.get(style_kind);
+    let default_color = match style_kind {
+        notecraft_model::StyleKind::PageTitle
+        | notecraft_model::StyleKind::Heading1
+        | notecraft_model::StyleKind::Heading2
+        | notecraft_model::StyleKind::Heading3
+        | notecraft_model::StyleKind::Heading4
+        | notecraft_model::StyleKind::Heading5
+        | notecraft_model::StyleKind::Heading6 => t.strong,
+        notecraft_model::StyleKind::Quote | notecraft_model::StyleKind::Citation => t.muted,
+        _ => t.text,
+    };
+    let color = def.color.as_deref().and_then(|hex| crate::textcolour::shown_text(hex, t.editor, t.text)).unwrap_or(default_color);
+    let step = match kind {
+        "h5" => -0.25,
+        "h6" => -0.5,
+        _ => 0.0,
+    };
+    (fit(def.size) + step, color, def.bold, def.italic, def.font_family.clone())
 }
 
 /// One line of the Styles gallery, drawn the way the style looks.
 // i18n-ui-text: label
-fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, t: &Tokens) -> egui::Response {
+fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, styles: Option<&notecraft_model::StyleSet>, t: &Tokens) -> egui::Response {
     let heading;
     let label = if let Some(level) = kind.strip_prefix('h').filter(|n| matches!(*n, "1" | "2" | "3" | "4" | "5" | "6")) {
         heading = crate::i18n::format_message_id("ui.heading_level", &[("level", level)]);
@@ -3216,13 +3240,21 @@ fn style_row(ui: &mut Ui, label: &str, kind: &str, current: bool, t: &Tokens) ->
     } else {
         crate::tl!(label)
     };
-    let (size, color, italics) = style_look(kind, t);
+    let (size, color, bold, italics, family) = style_look(kind, styles, t);
     let mut text = egui::RichText::new(label).size(size).color(color);
+    if bold {
+        text = text.strong();
+    }
     if italics {
         text = text.italics();
     }
     if matches!(kind, "codeblock" | "codenumbers") {
         text = text.monospace();
+    } else if let Some(name) = family.as_deref() {
+        let fam = crate::fonts::named_family(name);
+        if ui.ctx().fonts(|f| f.definitions().families.contains_key(&fam)) {
+            text = text.family(fam);
+        }
     }
     let galley = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
     let width = ui.available_width().max(130.0).min(galley.size().x + 16.0).max(130.0);

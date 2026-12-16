@@ -2475,3 +2475,21 @@
 @id	ui.crop_no_original	$$$The original picture is unavailable.@@@
 @id	ui.crop_restored	$$$Original picture restored@@@
 @id	ui.crop_done	$$$Picture cropped@@@
+@id	ui.edit_styles	$$$Edit Styles...@@@
+@id	ui.edit_styles_title	$$$Edit Styles@@@
+@id	ui.style_preset_label	$$$Preset@@@
+@id	ui.style_preset_default	$$$Default@@@
+@id	ui.style_preset_onenote	$$$OneNote@@@
+@id	ui.style_preset_custom	$$$Custom@@@
+@id	ui.save_preset	$$$Save Preset...@@@
+@id	ui.delete_preset	$$$Delete Preset@@@
+@id	ui.apply_globally	$$$Apply Globally@@@
+@id	ui.apply_to_notebook	$$$Apply to Notebook@@@
+@id	ui.use_global_styles	$$$Use Global@@@
+@id	ui.reset_style	$$$Reset Style@@@
+@id	ui.style_size	$$$Size@@@
+@id	ui.theme_default	$$$Theme Default@@@
+@id	ui.style_preview	$$$Preview@@@
+@id	ui.save_preset_title	$$$Save Style Preset@@@
+@id	ui.preset_name	$$$Preset name@@@
+@id	ui.save	$$$Save@@@
