@@ -599,7 +599,7 @@ pub(crate) fn show_with_hit(
     }
     let characters = taps.map(|tap| {
         tap.filter(|&at| rect.contains(at)).map(|at| {
-            let stretched_byte = hit(&long, at - origin, size, max_width, page);
+            let stretched_byte = drawn_hit(&long, &drawn, at - origin).unwrap_or_else(|| hit(&long, at - origin, size, max_width, page));
             original_chars_before(text, &long, stretched_byte)
         })
     });
@@ -810,6 +810,39 @@ fn x_in_run(galley: &egui::Galley, chars_before: usize, rtl: bool) -> f32 {
 fn chars_before(text: &str, run: &std::ops::Range<usize>, at: usize) -> usize {
     let start = run.start.min(at);
     text.get(start..at.min(run.end)).map(|s| s.chars().count()).unwrap_or(0)
+}
+
+/// Map a tap back through the painted runs, not the unstyled shaping layout.
+fn drawn_hit(text: &str, drawn: &[Drawn], point: Vec2) -> Option<usize> {
+    fn distance(value: f32, start: f32, length: f32) -> f32 {
+        (start - value).max(value - (start + length)).max(0.0)
+    }
+
+    // If differently sized runs overlap, the last painted one is on top.
+    let run = drawn.iter().rev().min_by(|a, b| {
+        let y = |d: &Drawn| distance(point.y, d.at.y, d.galley.rect.height());
+        let x = |d: &Drawn| distance(point.x, d.at.x, d.galley.rect.width());
+        y(a).total_cmp(&y(b)).then_with(|| x(a).total_cmp(&x(b)))
+    })?;
+    let logical = text.get(run.text.clone())?;
+    let row = run.galley.rows.first()?;
+    let advancing: Vec<_> = row.glyphs.iter().filter(|glyph| glyph.advance_width > 0.0).map(|glyph| glyph.pos.x - run.galley.rect.min.x).collect();
+    let left = point.x - run.at.x;
+    logical
+        .char_indices()
+        .map(|(byte, _)| byte)
+        .chain(std::iter::once(logical.len()))
+        .enumerate()
+        .filter(|&(_, byte)| !inside_a_letter(text, run.text.start + byte))
+        .min_by(|&(a, _), &(b, _)| {
+            let x = |count: usize| {
+                let count = count.min(advancing.len());
+                let index = if run.rtl { advancing.len() - count } else { count };
+                advancing.get(index).copied().unwrap_or(run.galley.rect.width())
+            };
+            (x(a) - left).abs().total_cmp(&(x(b) - left).abs())
+        })
+        .map(|(_, byte)| run.text.start + byte)
 }
 
 /// The run a byte belongs to, preferring the one it starts inside.
@@ -1224,6 +1257,29 @@ pub fn plain(text: &str, size: f32, t: &Tokens) -> Vec<Piece> {
 mod tests {
     use super::*;
     use crate::theme::Theme;
+
+    #[test]
+    fn styled_bidi_hit_uses_the_drawn_word_positions() {
+        let ctx = egui::Context::default();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            crate::fonts::install_once(ui.ctx());
+            let text = "שלום 123 עולם";
+            let pieces = [(0..text.len(), TextFormat { font_id: egui::FontId::proportional(38.0), italics: true, ..TextFormat::default() })];
+            let (drawn, _) = runs(ui, text, &pieces, 19.0, 300.0, Some(notecraft_model::Dir::Rtl));
+            let word = drawn.iter().find(|run| run.rtl && text[run.text.clone()].contains("שלום")).expect("drawn Hebrew word");
+            let logical = &text[word.text.clone()];
+            let byte = logical.char_indices().nth(2).expect("middle of word").0;
+            let x = word.at.x + x_in_run(&word.galley, 2, true);
+            let y = word.at.y + word.galley.rect.height() * 0.5;
+            assert_eq!(
+                drawn_hit(text, &drawn, vec2(x, y)),
+                Some(word.text.start + byte),
+                "point {x},{y}; runs {:?}",
+                drawn.iter().map(|run| (run.text.clone(), run.at, run.galley.rect)).collect::<Vec<_>>()
+            );
+        });
+        frame.textures_delta.clear();
+    }
 
     const PRICE: &str = "السعر 123 ريال";
 
