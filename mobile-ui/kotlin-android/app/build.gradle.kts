@@ -234,13 +234,13 @@ androidComponents {
         }
         val res = tasks.register<NoteCraftResources>("noteCraftResources$name") {
             // the app icon, as android/build.sh gives the egui build
-            val map = mapOf("brand/notecraft-256.png" to "mipmap-xxxhdpi/ic_launcher.png")
-            files.from(map.keys.map { File(cargoWorkspaceDir, "assets/$it") })
+            val map = mapOf("shared/brand/notecraft-256.png" to "mipmap-xxxhdpi/ic_launcher.png")
+            files.from(map.keys.map { File(cargoWorkspaceDir, ".notecraft-assets/$it") })
             targets.set(map.mapKeys { (k, _) -> k.substringAfterLast('/') })
         }
         val mathFonts = tasks.register<NoteCraftResources>("mathFonts$name") {
             // the KaTeX faces equations are drawn in (OFL, listed in ATTRIBUTION.md), as the desktop draws them
-            val faces = File(cargoWorkspaceDir, "assets/fonts/katex").listFiles { f -> f.name.endsWith(".ttf") }.orEmpty().sortedBy { it.name }
+            val faces = File(cargoWorkspaceDir, ".notecraft-assets/shared/fonts/katex").listFiles { f -> f.name.endsWith(".ttf") }.orEmpty().sortedBy { it.name }
             files.from(faces)
             targets.set(faces.associate { it.name to "katex/${it.name}" })
         }
