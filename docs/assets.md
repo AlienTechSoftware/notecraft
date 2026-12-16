@@ -1,5 +1,17 @@
 # Shared assets and how they connect to NoteCraft
 
+## The short version
+
+- The shared content (fonts, translations, icons, brand, dictionaries, OCR models, stickers, test files, the demo notebook source) lives in **notecraft-assets**, not here.
+- Each app pins one commit of it. The desktop pin is `assets.lock`. The Android pin is `NOTECRAFT_ASSETS_REF` in notecraft-android.
+- **Changing only code:** you don't need the second repo.
+- **Changing a resource:** merge the change in notecraft-assets first, then open a PR here (and in notecraft-android, if Android uses it) that moves the pin.
+- **Building:** `cargo xtask assets-fetch` downloads the pinned commit into `.notecraft-assets/`. The build reads from there.
+
+The rest of this page gives the details.
+
+## Repositories
+
 NoteCraft is built from two repositories:
 
 - **notecraft** (this repo): the code, the version, and the release.
