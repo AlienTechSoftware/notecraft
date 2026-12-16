@@ -24,11 +24,15 @@ pub struct Dialog {
     pub selected: StyleKind,
     pub presets: Vec<StylePreset>,
     pub active_preset_id: Option<String>,
+    // The user preset selected as the starting point for this draft.
+    preset_origin: Option<String>,
     pub notebook_name: Option<String>,
     pub has_notebook_override: bool,
     pub save_prompt: Option<SavePrompt>,
     pub color_hex_buf: String,
     presets_dirty: bool,
+    preset_save_failed: bool,
+    save_error: Option<String>,
 }
 
 /// Actions emitted by one frame of [`Dialog::show`].
@@ -49,17 +53,42 @@ impl Dialog {
             styles,
             selected: StyleKind::Heading1,
             presets,
+            preset_origin: active_preset_id.clone(),
             active_preset_id,
             notebook_name,
             has_notebook_override,
             save_prompt: None,
             color_hex_buf,
             presets_dirty: false,
+            preset_save_failed: false,
+            save_error: None,
         }
+    }
+
+    pub fn save_failed(&mut self, message: String, presets: bool) {
+        self.save_error = Some(message);
+        self.preset_save_failed |= presets;
+    }
+
+    pub fn has_save_error(&self) -> bool {
+        self.save_error.is_some()
+    }
+
+    pub fn presets_saved(&mut self) {
+        self.preset_save_failed = false;
+        self.save_error = None;
     }
 
     fn sync_preset_match(&mut self) {
         self.active_preset_id = StylePreset::matching_id(&self.styles, &self.presets);
+    }
+
+    fn save_preset_prompt(&self) -> SavePrompt {
+        let existing = self.preset_origin.as_deref().and_then(|id| self.presets.iter().find(|preset| preset.id == id && !preset.builtin));
+        SavePrompt {
+            name: existing.map_or_else(|| format!("user_preset_{}", self.presets.len() + 1), |preset| preset.name.clone()),
+            overwrite_id: existing.map(|preset| preset.id.clone()),
+        }
     }
 
     fn select_kind(&mut self, kind: StyleKind) {
@@ -79,19 +108,28 @@ impl Dialog {
     }
 
     pub fn show(&mut self, ctx: &Context, t: &Tokens) -> Outcome {
-        let families: Vec<String> = ctx.fonts(|f| {
-            let mut names: Vec<String> = f
-                .definitions()
+        let mut families = ctx.fonts(|f| {
+            f.definitions()
                 .families
                 .keys()
                 .filter_map(|fam| match fam {
                     egui::FontFamily::Name(name) => name.strip_prefix("notecraft-system-font:").map(str::to_string),
                     _ => None,
                 })
-                .collect();
-            names.sort();
-            names
+                .collect::<std::collections::BTreeSet<_>>()
         });
+        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+        {
+            crate::fonts::keep_awake(ctx);
+            crate::fonts::start_catalog();
+            if let Some(Ok(catalog)) = crate::fonts::catalog_if_ready() {
+                families.extend(catalog.families().iter().filter(|name| notecraft_formats::markdown::valid_font_family(name)).cloned());
+            }
+        }
+        // The unmodified registry is also the correct list on mobile and WASM.
+        let families = std::mem::take(&mut families).into_iter().collect::<Vec<_>>();
+        let selected_family = self.styles.get(self.selected).font_family.iter().cloned().collect();
+        let _ = crate::fonts::ensure_page_fonts(ctx, &selected_family);
         let mut out = Outcome::default();
         let mut open = true;
         let sub_open = self.save_prompt.is_some();
@@ -112,6 +150,13 @@ impl Dialog {
                 modal_title(ui, t, crate::tl_id!("ui.edit_styles_title"));
                 ui.add_space(6.0);
 
+                if let Some(error) = &self.save_error {
+                    ui.label(egui::RichText::new(error).color(t.warn));
+                }
+                if self.preset_save_failed && modal_button(ui, t, crate::tl_id!("ui.save"), false).clicked() {
+                    self.presets_dirty = true;
+                }
+
                 // Top bar: Preset selector, Save Preset..., Delete Preset
                 ui.horizontal(|ui| {
                     let current_label = self.active_preset_label();
@@ -125,6 +170,7 @@ impl Dialog {
                             let selected = self.active_preset_id.as_deref() == Some(preset.id.as_str());
                             if ui.selectable_label(selected, label).clicked() {
                                 self.styles = preset.styles;
+                                self.preset_origin = Some(preset.id.clone());
                                 self.active_preset_id = Some(preset.id);
                                 self.color_hex_buf = self.styles.get(self.selected).color.clone().unwrap_or_default();
                             }
@@ -135,6 +181,7 @@ impl Dialog {
                                 let selected = self.active_preset_id.as_deref() == Some(preset.id.as_str());
                                 if ui.selectable_label(selected, &preset.name).clicked() {
                                     self.styles = preset.styles;
+                                    self.preset_origin = Some(preset.id.clone());
                                     self.active_preset_id = Some(preset.id);
                                     self.color_hex_buf = self.styles.get(self.selected).color.clone().unwrap_or_default();
                                 }
@@ -147,9 +194,7 @@ impl Dialog {
                     });
 
                     if modal_button(ui, t, crate::tl_id!("ui.save_preset"), false).clicked() {
-                        let existing_user = self.active_preset_id.as_deref().and_then(|id| self.presets.iter().find(|p| p.id == id && !p.builtin));
-                        let default_name = existing_user.map_or_else(|| format!("user_preset_{}", self.presets.len() + 1), |p| p.name.clone());
-                        self.save_prompt = Some(SavePrompt { name: default_name, overwrite_id: existing_user.map(|p| p.id.clone()) });
+                        self.save_prompt = Some(self.save_preset_prompt());
                     }
 
                     let can_delete = self.active_preset_id.as_deref().is_some_and(|id| self.presets.iter().any(|p| p.id == id && !p.builtin));
@@ -157,6 +202,9 @@ impl Dialog {
                         && let Some(id) = self.active_preset_id.take()
                     {
                         self.presets.retain(|p| p.id != id);
+                        if self.preset_origin.as_deref() == Some(id.as_str()) {
+                            self.preset_origin = None;
+                        }
                         self.presets_dirty = true;
                         self.sync_preset_match();
                     }
@@ -230,7 +278,8 @@ impl Dialog {
         if self.save_prompt.is_some() {
             self.show_save_prompt(ctx, t);
         }
-        if self.presets_dirty {
+        let applying = out.apply_global.is_some() || out.apply_notebook.is_some() || out.clear_notebook;
+        if self.presets_dirty || (self.preset_save_failed && applying) {
             self.presets_dirty = false;
             out.updated_presets = Some(self.presets.clone());
         }
@@ -327,6 +376,7 @@ impl Dialog {
                 let swatch = crate::textcolour::parse(hex).unwrap_or(Color32::BLACK);
                 let is_sel = def.color.as_deref().is_some_and(|c| c.eq_ignore_ascii_case(hex));
                 let (rect, resp) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
+                resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), is_sel, hex));
                 ui.painter().rect_filled(rect, 3.0, swatch);
                 let stroke = if is_sel { egui::Stroke::new(2.0, t.accent) } else { egui::Stroke::new(1.0, t.faint) };
                 ui.painter().rect_stroke(rect, 3.0, stroke, egui::StrokeKind::Inside);
@@ -356,7 +406,8 @@ impl Dialog {
             }
             if kind == StyleKind::Code {
                 text = text.monospace();
-            } else if let Some(fam) = def.font_family.as_deref() {
+            }
+            if let Some(fam) = def.font_family.as_deref() {
                 let family = crate::fonts::named_family(fam);
                 if ui.ctx().fonts(|f| f.definitions().families.contains_key(&family)) {
                     text = text.family(family);
@@ -404,6 +455,7 @@ impl Dialog {
                             self.presets.push(StylePreset { id: id.clone(), name, builtin: false, styles: self.styles.clone() });
                             self.active_preset_id = Some(id);
                         }
+                        self.preset_origin.clone_from(&self.active_preset_id);
                         self.presets_dirty = true;
                         keep_open = false;
                     }
@@ -447,7 +499,7 @@ fn style_list_row(ui: &mut Ui, kind: StyleKind, def: &StyleDef, selected: bool, 
     let label = style_kind_label(kind);
     let fit_size = (11.5 + (def.size - 14.5) * 0.42).clamp(9.5, 20.0);
     let color = resolve_preview_color(kind, def, t);
-    let mut text = egui::RichText::new(label).size(fit_size).color(color);
+    let mut text = egui::RichText::new(&label).size(fit_size).color(color);
     if def.bold {
         text = text.strong();
     }
@@ -459,6 +511,7 @@ fn style_list_row(ui: &mut Ui, kind: StyleKind, def: &StyleDef, selected: bool, 
     }
     let galley = egui::WidgetText::from(text).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), selected, &label));
     if selected {
         ui.painter().rect_filled(rect, 3.0, t.row_selected);
         ui.painter().rect_stroke(rect, 3.0, egui::Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
@@ -473,6 +526,20 @@ fn style_list_row(ui: &mut Ui, kind: StyleKind, def: &StyleDef, selected: bool, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_modified_user_preset_defaults_to_updating_the_chosen_preset() {
+        let mut saved = StyleSet::default();
+        saved.normal.size = 24.0;
+        let preset = StylePreset { id: "work".into(), name: "Work".into(), builtin: false, styles: saved.clone() };
+        let mut dialog = Dialog::new(saved, vec![preset], None, false);
+        dialog.styles.normal.size = 25.0;
+        dialog.sync_preset_match();
+        assert_eq!(dialog.active_preset_id, None);
+        let prompt = dialog.save_preset_prompt();
+        assert_eq!(prompt.overwrite_id.as_deref(), Some("work"));
+        assert_eq!(prompt.name, "Work");
+    }
 
     #[test]
     fn dialog_tracks_custom_and_saves_user_preset() {
