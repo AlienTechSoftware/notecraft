@@ -336,6 +336,12 @@ flowchart LR
 Each app has its own pin. A resource change goes to notecraft-assets first, then each app's PR
 moves its own pin. Neither app reads the assets repo's `main` directly.
 
+**Which repos to clone:**
+- `notecraft` (desktop and core): always.
+- `notecraft-assets`: not needed to build. `cargo xtask assets-fetch` downloads the pinned commit.
+  Clone it only to change shared resources.
+- `notecraft-android`: only for Android work.
+
 | What | Where it is now (in notecraft-assets, under `shared/`) | Old place in this repo |
 |---|---|---|
 | Fonts | `fonts/` | `assets/fonts/` |
