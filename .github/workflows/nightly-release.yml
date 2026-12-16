@@ -340,8 +340,16 @@ jobs:
         run: rustup install
       # No build cache in this job: it runs the tagged commit's code, and the release
       # workflow must not restore a cache that unprivileged code could have written.
-      - name: Fetch the pinned shared assets
-        run: cargo xtask assets-fetch
+      # Plain git, not `cargo xtask`: this job runs the tagged commit's code, so it must not run
+      # that code before the pin is read. The pin is the only thing it takes from the checkout.
+      - name: Fetch the pinned shared assets (no repository code runs)
+        run: |
+          set -euo pipefail
+          pin="$(grep -v '^#' assets.lock | head -n 1 | tr -d '[:space:]')"
+          [[ "$pin" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::assets.lock has no commit"; exit 1; }
+          git clone --quiet https://github.com/AlienTechSoftware/notecraft-assets.git .notecraft-assets
+          git -C .notecraft-assets checkout --quiet --detach "$pin"
+          echo "assets at $pin"
       - name: Build workspace
         run: cargo build --workspace --locked --timings
       - name: Run workspace tests
