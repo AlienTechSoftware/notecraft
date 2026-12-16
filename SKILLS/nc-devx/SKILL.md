@@ -375,14 +375,16 @@ commit.
 
 Coverage is not in a hook: it rebuilds the workspace with instrumentation, which takes
 minutes. Run `cargo xtask coverage` on demand before opening a pull request that adds code or
-tests; CI runs it on pull requests and after pushes to `main`, but it is non-blocking because it
-repeats the full instrumented build.
+tests. Desktop CI collects coverage during the required workspace and voice test run.
+Only the coverage report and its floor are advisory. The tests themselves are required.
 
 ### CI resource and duplication policy
 
 The GitHub workflow keeps the expensive checks separate so failures identify the responsible
-phase. Rust jobs set `CARGO_BUILD_JOBS=2` and reduce dev/test debug information to lower linker
-memory and disk pressure. Heavy jobs print CPU count, memory, and disk capacity before building.
+phase. Desktop test builds use two compiler jobs on Linux, three on macOS and four on Windows.
+They reduce dev/test debug information to lower linker memory and disk pressure. Linux prints
+CPU count, memory and disk capacity before building. The Windows voice job also checks the
+default workspace while the instrumented tests build on the other Windows runner.
 The test job may retry only errors that identify runner infrastructure pressure (`No space left
 on device`, linker I/O failure, `Bus error`, or signal 7 on Linux; on macOS, `hdiutil: attach
 failed - Resource temporarily unavailable` when the disk-image install test is the only failure,

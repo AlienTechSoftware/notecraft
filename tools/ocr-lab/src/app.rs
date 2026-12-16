@@ -2287,9 +2287,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).expect("clean up");
     }
 
-    // P0 check, run only when asked: `cargo test -p notecraft-ocr-lab -- --ignored`.
     #[test]
-    #[ignore = "P0 check, run with: cargo test -p notecraft-ocr-lab -- --ignored"]
     fn p0_the_ribbon_sensitivity_reaches_the_lab() {
         let dir = std::env::temp_dir().join(format!("ocr-lab-p0-{}", crate::unique_suffix()));
         std::fs::create_dir_all(&dir).expect("dir");

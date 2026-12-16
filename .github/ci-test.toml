@@ -1,0 +1,18 @@
+# For instrumented CI tests only. Cached dependencies keep the workspace settings.
+[profile.test]
+opt-level = 0
+
+# Cargo treats this vendored crate as an external dependency, but builds it every run.
+[profile.test.package.mermaid-rs-renderer]
+opt-level = 0
+
+# Keep the page size and whole-notebook tests fast. Without these optimizations the
+# instrumented store suite took 51 seconds instead of 11 on a local Linux run.
+[profile.test.package.notecraft-formats]
+opt-level = 1
+
+[profile.test.package.notecraft-store]
+opt-level = 1
+
+[profile.test.package.notecraft-model]
+opt-level = 1

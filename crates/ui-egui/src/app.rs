@@ -25853,14 +25853,20 @@ mod page_open_tests {
         assert!(h.query_all_by_label_contains("Format ideas").count() > 0);
         assert!(h.query_all_by_label_contains("Deep page").count() > 0);
         h.get_by_label("Delete permanently").click();
-        for _ in 0..5 {
+        // Deletion sets the status when the confirmation closes. A later frame can
+        // replace it with a background operation's message.
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while matches!(h.state().dialog, Some(Dialog::Delete { .. })) {
+            assert!(std::time::Instant::now() < deadline, "the delete confirmation did not close");
             h.step();
         }
+        assert!(h.state().dialog.is_none());
         assert!(!sample.md_page.exists() && !sample.deep_page.exists());
         let bin = notecraft_store::recycle::list(&sample.notebook).expect("bin");
         assert_eq!(bin.len(), 1);
         assert_eq!(bin[0].title, "Deep page");
-        assert!(h.state().status.contains("Permanently deleted") && h.state().status.contains("Moved to the notebook recycle bin"));
+        let status = &h.state().status;
+        assert!(status.contains("Permanently deleted") && status.contains("Moved to the notebook recycle bin"), "{status}");
         notecraft_store::recycle::restore(&sample.notebook, &bin[0].id).expect("restore");
         assert!(sample.deep_page.exists() && !sample.md_page.exists());
     }

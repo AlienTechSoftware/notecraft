@@ -138,11 +138,7 @@ mod tests {
         (0..image.height()).filter(|&y| image.get_pixel(x, y).0[0] < 128).count()
     }
 
-    // P0 checks, run only when asked: `cargo test -p notecraft-ocr-lab -- --ignored`. They keep the
-    // ribbon's sensitivity and pressure behaviour from regressing.
-
     #[test]
-    #[ignore = "P0 check, run with: cargo test -p notecraft-ocr-lab -- --ignored"]
     fn p0_sensitivity_thickens_the_line_on_the_picture() {
         let nib = Nib::new(Tool::Pen, Rgb(0, 0, 0), 30);
         let mut neutral = RgbaImage::from_pixel(60, 40, image::Rgba([255, 255, 255, 255]));
@@ -154,7 +150,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "P0 check, run with: cargo test -p notecraft-ocr-lab -- --ignored"]
     fn p0_a_light_press_writes_thinner_than_a_full_press() {
         let nib = Nib::new(Tool::Pen, Rgb(0, 0, 0), 60);
         let s = stroke(nib, 50);
@@ -166,7 +161,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "P0 check, run with: cargo test -p notecraft-ocr-lab -- --ignored"]
     fn p0_the_gain_is_neutral_at_fifty_and_turned_up_at_the_top() {
         assert_eq!(gain(50), 1.0);
         assert!(gain(100) > 1.0, "the top of the control turns the pen up");
