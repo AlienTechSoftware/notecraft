@@ -338,11 +338,10 @@ jobs:
         run: bash .github/scripts/linux-deps.sh test
       - name: Install Rust
         run: rustup install
+      # No build cache in this job: it runs the tagged commit's code, and the release
+      # workflow must not restore a cache that unprivileged code could have written.
       - name: Fetch the pinned shared assets
         run: cargo xtask assets-fetch
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          save-if: false
       - name: Build workspace
         run: cargo build --workspace --locked --timings
       - name: Run workspace tests
