@@ -241,7 +241,11 @@ fn unattributed(attribution: &str, assets: &[String]) -> Vec<String> {
 fn assets(root: &Path) -> Result<(), String> {
     let attribution = fs::read_to_string(root.join("ATTRIBUTION.md")).map_err(|e| format!("ATTRIBUTION.md: {e}"))?;
     let mut files = Vec::new();
-    files_under(root, &root.join("assets"), &mut files)?;
+    // assets/ moved to notecraft-assets; its rows there, and the ones here that point at it, are
+    // checked in that repo. The check only needs this folder while it still exists.
+    if root.join("assets").exists() {
+        files_under(root, &root.join("assets"), &mut files)?;
+    }
     files_under(root, &root.join("docs").join("images"), &mut files)?;
     let rel: Vec<String> = files
         .iter()
