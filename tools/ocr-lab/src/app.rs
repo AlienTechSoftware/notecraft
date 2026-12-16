@@ -690,6 +690,7 @@ impl Lab {
             hide_authors: false,
             painting: false,
             style: "",
+            styles: None,
             font_family: None,
             marks: pageedit::Marks::default(),
             font_size: None,
