@@ -787,9 +787,18 @@ fn picture_names(page: &std::path::Path) -> Vec<String> {
     names
 }
 
+/// Why [`ocr_refresh`] did not read one file of a page.
+enum Unread {
+    /// The models did not load, so no file can be read.
+    Models(EngineError),
+    /// This file could not be read, or its text not kept. The others still can be.
+    File(String),
+}
+
 /// Reads the text and boxes of each picture in a page, when the picture changed (criteria A4 and
 /// A5). The models come from the setting `ocr_models`: a folder with text-detection.onnx and
-/// text-recognition.onnx. Nothing is downloaded.
+/// text-recognition.onnx. Nothing is downloaded. A file that cannot be read does not stop the
+/// others: what was read is kept, and the error names each file that was not.
 fn ocr_refresh(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     let page = s.resolve(req(p, "path")?)?;
     let folder = models_setting(s).ok_or_else(|| {
@@ -798,36 +807,50 @@ fn ocr_refresh(s: &mut Session, p: &Params) -> Result<Output, EngineError> {
     // The models are loaded the first time something has to be read: a page whose pictures and
     // handwriting are as they were when last read reads nothing, and does not wait for them.
     let mut loaded: Option<std::sync::Arc<notecraft_ocr::OcrsReader>> = None;
-    let mut reader = || -> Result<std::sync::Arc<notecraft_ocr::OcrsReader>, EngineError> {
+    let mut reader = || -> Result<std::sync::Arc<notecraft_ocr::OcrsReader>, Unread> {
         if let Some(reader) = &loaded {
             return Ok(std::sync::Arc::clone(reader));
         }
-        let reader = cached_ocr_reader(&folder)?;
+        let reader = cached_ocr_reader(&folder).map_err(Unread::Models)?;
         loaded = Some(std::sync::Arc::clone(&reader));
         Ok(reader)
     };
     let (mut read, mut unchanged) = (0usize, 0usize);
+    let mut failed: Vec<String> = Vec::new();
+    let mut count = |name: &str, outcome: Result<bool, Unread>| {
+        match outcome {
+            Ok(true) => read += 1,
+            Ok(false) => unchanged += 1,
+            Err(Unread::File(why)) => failed.push(format!("{name}: {why}")),
+            Err(Unread::Models(e)) => return Err(e),
+        }
+        Ok(())
+    };
     for name in picture_names(&page) {
-        let picture = page.join("assets").join(&name);
-        if notecraft_ocr::current_text(&picture).map_err(|e| EngineError::BadParam(format!("{name}: {e:?}")))?.is_some() {
-            unchanged += 1;
-            continue;
-        }
-        match notecraft_ocr::refresh_companion(reader()?.as_ref(), &picture) {
-            Ok(notecraft_ocr::Refresh::Rewritten) => read += 1,
-            Ok(notecraft_ocr::Refresh::Unchanged) => unchanged += 1,
-            Err(e) => return Err(EngineError::BadParam(format!("{name}: {e:?}"))),
-        }
+        count(&name, refresh_picture(&page.join("assets").join(&name), &mut reader))?;
     }
     // The page's handwriting (issue #549), for search to find.
     for name in notecraft_store::page::ink_files(&page) {
-        if refresh_ink(&page, &name, &mut reader)? {
-            read += 1;
-        } else {
-            unchanged += 1;
-        }
+        count(&name, refresh_ink(&page, &name, &mut reader))?;
     }
-    Ok(Output::Text(format!("{read} read, {unchanged} unchanged")))
+    if failed.is_empty() {
+        Ok(Output::Text(format!("{read} read, {unchanged} unchanged")))
+    } else {
+        Err(EngineError::BadParam(format!("{read} read, {unchanged} unchanged, {} failed: {}", failed.len(), failed.join("; "))))
+    }
+}
+
+/// Reads a picture's text when the picture changed since it was last read. Returns whether it was.
+fn refresh_picture(
+    picture: &std::path::Path,
+    reader: &mut impl FnMut() -> Result<std::sync::Arc<notecraft_ocr::OcrsReader>, Unread>,
+) -> Result<bool, Unread> {
+    let failed = |e: notecraft_ocr::OcrError| Unread::File(e.to_string());
+    if notecraft_ocr::current_text(picture).map_err(failed)?.is_some() {
+        return Ok(false);
+    }
+    let refreshed = notecraft_ocr::refresh_companion(reader()?.as_ref(), picture).map_err(failed)?;
+    Ok(refreshed == notecraft_ocr::Refresh::Rewritten)
 }
 
 /// Where the text read from a page's ink file `name` is kept: `assets/<name>.ocr.json`, in the
@@ -844,9 +867,9 @@ pub fn ink_companion(page: &std::path::Path, name: &str) -> std::path::PathBuf {
 fn refresh_ink(
     page: &std::path::Path,
     name: &str,
-    reader: &mut impl FnMut() -> Result<std::sync::Arc<notecraft_ocr::OcrsReader>, EngineError>,
-) -> Result<bool, EngineError> {
-    let failed = |e: String| EngineError::BadParam(format!("{name}: {e}"));
+    reader: &mut impl FnMut() -> Result<std::sync::Arc<notecraft_ocr::OcrsReader>, Unread>,
+) -> Result<bool, Unread> {
+    let failed = Unread::File;
     let bytes = std::fs::read(page.join(name)).map_err(|e| failed(e.to_string()))?;
     let hash = notecraft_ocr::fingerprint(&bytes);
     let companion = ink_companion(page, name);
@@ -1613,7 +1636,7 @@ blocks (optional): the justified paragraphs' positions among the page's blocks, 
         id: "ocr.refresh",
         label: "Read the text and boxes of the pictures and handwriting in a page",
         params: "path (required): the page, relative to the notebooks folder
-Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed. The page's ink is read the same way, for search; what is read is kept in assets/<ink file>.ocr.json with its boxes in page points",
+Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed. The page's ink is read the same way, for search; what is read is kept in assets/<ink file>.ocr.json with its boxes in page points. A picture or drawing that cannot be read does not stop the others: the rest are read and kept, and the error names each one that failed",
         changes_tree: false,
         run: ocr_refresh,
     },
@@ -2288,6 +2311,68 @@ mod tests {
         assert!(std::path::Path::new(&page).join("assets").join("receipt.png.ocr.json").is_file(), "the OCR file is written");
         let second = text_of(s.run("ocr.refresh", &p(&[("path", &page)])).expect("second read"));
         assert_eq!(second, "0 read, 1 unchanged");
+    }
+
+    /// A file of this repository, for tests that read the real models and the real fixtures.
+    fn repo_file(path: &str) -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(path)
+    }
+
+    #[test]
+    fn a_picture_that_cannot_be_read_does_not_stop_the_rest_of_the_page() {
+        let t = TempDir::new("engine-ocr-bad-picture");
+        let (mut s, page) = one_page(&t);
+        s.settings.set("ocr_models", &repo_file("assets/models/ocr").to_string_lossy()).expect("the models setting");
+        let receipt = std::fs::read(repo_file("crates/ocr/tests/fixtures/mvp-smoke/smoke/p-001.png")).expect("the receipt fixture");
+        // Pictures are read in name order: one that cannot be read comes before the good one, one after.
+        for (name, bytes) in [("a-broken.png", b"not a picture".as_slice()), ("receipt.png", &receipt), ("z-broken.png", b"nor is this")] {
+            s.attach_bytes(&page, name, bytes).expect("picture");
+        }
+        let ink = write_ink(&page, notecraft_ink::Tool::Highlighter);
+        let assets = std::path::Path::new(&page).join("assets");
+
+        let err = s.run("ocr.refresh", &p(&[("path", &page)])).expect_err("two pictures were not read").to_string();
+        assert!(err.contains("a-broken.png") && err.contains("z-broken.png"), "every picture that failed is named: {err}");
+        assert!(err.starts_with("2 read, 0 unchanged, 2 failed"), "and what was read is counted: {err}");
+        let text = notecraft_ocr::current_text(&assets.join("receipt.png")).expect("the receipt").expect("the good picture was read");
+        assert!(text.contains("Sourdough 6.00"), "{text}");
+        let hash = notecraft_ocr::fingerprint(&std::fs::read(&ink).expect("the ink"));
+        assert!(notecraft_ocr::saved_at(&ink_companion(std::path::Path::new(&page), "ink.svg"), &hash).is_some(), "the ink was read too");
+
+        // A repaired picture is read the next time, and what was read before is kept.
+        std::fs::write(assets.join("a-broken.png"), &receipt).expect("repair one");
+        std::fs::remove_file(assets.join("z-broken.png")).expect("remove the other");
+        assert_eq!(text_of(s.run("ocr.refresh", &p(&[("path", &page)])).expect("nothing fails now")), "1 read, 2 unchanged");
+    }
+
+    #[test]
+    fn a_drawing_whose_text_cannot_be_kept_does_not_stop_the_next_one() {
+        let t = TempDir::new("engine-ocr-bad-ink");
+        let (mut s, page) = one_page(&t);
+        let models = t.path().join("models");
+        std::fs::create_dir_all(&models).expect("the models folder");
+        s.settings.set("ocr_models", &models.to_string_lossy()).expect("the models setting");
+        show_picture(&mut s, &page, "receipt.png");
+        notecraft_ocr::refresh_companion(&Receipt, &std::path::Path::new(&page).join("assets/receipt.png")).expect("read before");
+        let ink = write_ink(&page, notecraft_ink::Tool::Highlighter);
+        std::fs::copy(&ink, ink.with_file_name("a-first.svg")).expect("a drawing before it");
+        std::fs::create_dir_all(ink_companion(std::path::Path::new(&page), "a-first.svg")).expect("a folder in the way of its text");
+        let err = s.run("ocr.refresh", &p(&[("path", &page)])).expect_err("one drawing failed").to_string();
+        assert!(err.starts_with("1 read, 1 unchanged, 1 failed: a-first.svg: "), "{err}");
+        assert!(ink_companion(std::path::Path::new(&page), "ink.svg").is_file(), "the next drawing was read");
+    }
+
+    #[test]
+    fn models_that_do_not_load_are_reported_once_and_not_as_a_bad_picture() {
+        let t = TempDir::new("engine-ocr-no-models");
+        let (mut s, page) = one_page(&t);
+        let models = t.path().join("models");
+        std::fs::create_dir_all(&models).expect("an empty models folder");
+        s.settings.set("ocr_models", &models.to_string_lossy()).expect("the models setting");
+        show_picture(&mut s, &page, "one.png");
+        s.attach_bytes(&page, "two.png", b"not really a picture").expect("picture");
+        let err = s.run("ocr.refresh", &p(&[("path", &page)])).expect_err("no models").to_string();
+        assert!(!err.contains("one.png") && !err.contains("two.png") && !err.contains("failed:"), "the pictures are not blamed: {err}");
     }
 
     /// Gives the same lines for every picture: test data in place of the models, through the
