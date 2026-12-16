@@ -21,6 +21,27 @@ The only link between them is one commit: `assets.lock` in this repo. A notecraf
 
 `Cargo.lock` follows `Cargo.toml`; nobody edits it by hand.
 
+## Who reads the assets repo
+
+Both apps read the same repository, each through its own pin:
+
+```mermaid
+flowchart LR
+    AS[notecraft-assets<br/>main branch] -->|merged commit| PIN1[notecraft assets.lock]
+    AS -->|merged commit| PIN2[notecraft-android android.yml<br/>NOTECRAFT_ASSETS_REF]
+    PIN1 -->|cargo xtask assets-fetch| CK1[.notecraft-assets checkout]
+    PIN2 -->|checkout in CI and build.sh| CK2[.notecraft-assets checkout]
+    CK1 --> DESK[Desktop app, CLI, web build, release]
+    CK2 --> APK[Android APK]
+```
+
+- **Desktop (notecraft):** the pin is `assets.lock` in this repo. A desktop PR changes it.
+- **Android (notecraft-android):** the pin is `NOTECRAFT_ASSETS_REF` in its CI workflow. Its
+  Android PR changes it. Until that happens, Android builds use the older commit, even after
+  the desktop pin moves.
+- Neither app reads the assets repo's `main`, so a merged assets change reaches an app only
+  after that app's PR bumps its pin.
+
 ## How a build gets its assets
 
 ```mermaid

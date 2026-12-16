@@ -323,6 +323,19 @@ shared with the Android app. They live in **AlienTechSoftware/notecraft-assets**
 `assets.lock` (the first line that is not a comment). This repo compiles them in from a checkout at
 `.notecraft-assets/`, which is git-ignored and made by `cargo xtask assets-fetch`.
 
+```mermaid
+flowchart LR
+    AS[notecraft-assets<br/>main branch] -->|merged commit| PIN1[notecraft assets.lock]
+    AS -->|merged commit| PIN2[notecraft-android android.yml<br/>NOTECRAFT_ASSETS_REF]
+    PIN1 -->|cargo xtask assets-fetch| CK1[.notecraft-assets checkout]
+    PIN2 -->|checkout in CI and build.sh| CK2[.notecraft-assets checkout]
+    CK1 --> DESK[Desktop app, CLI, web build, release]
+    CK2 --> APK[Android APK]
+```
+
+Each app has its own pin. A resource change goes to notecraft-assets first, then each app's PR
+moves its own pin. Neither app reads the assets repo's `main` directly.
+
 | What | Where it is now (in notecraft-assets, under `shared/`) | Old place in this repo |
 |---|---|---|
 | Fonts | `fonts/` | `assets/fonts/` |
