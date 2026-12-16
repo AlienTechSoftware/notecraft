@@ -241,13 +241,51 @@ impl Settings {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| StoreError::io("create", dir, e))?;
         }
-        let mut map = match std::fs::read_to_string(path) {
-            Ok(text) => kv::parse(&text),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Default::default(),
-            Err(e) => return Err(StoreError::io("read", path, e)),
+        let (mut map, permissions) = match std::fs::metadata(path) {
+            Ok(metadata) => {
+                if !metadata.is_file() || metadata.permissions().readonly() {
+                    return Err(StoreError::invalid("style settings must be a writable regular file"));
+                }
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::MetadataExt as _;
+                    if metadata.nlink() > 1 {
+                        return Err(StoreError::invalid("cannot replace a settings file with multiple hard links"));
+                    }
+                }
+                // Do not let directory replacement rights bypass the existing file's write permissions.
+                let mut file = std::fs::OpenOptions::new().read(true).write(true).open(path).map_err(|e| StoreError::io("open", path, e))?;
+                let mut text = String::new();
+                std::io::Read::read_to_string(&mut file, &mut text).map_err(|e| StoreError::io("read", path, e))?;
+                (kv::parse(&text), Some(metadata.permissions()))
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Default::default(), None),
+            Err(e) => return Err(StoreError::io("inspect", path, e)),
         };
         map.extend(entries.map(|(key, value)| (key.to_string(), value)));
-        crate::page::write_atomic(path, &kv::render(&map))
+        let staging = path.with_file_name(format!(".notecraft-settings-{}.tmp", notecraft_model::id::new_id()));
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt as _;
+            options.mode(0o600);
+        }
+        let mut file = options.open(&staging).map_err(|e| StoreError::io("create", &staging, e))?;
+        let written = (|| {
+            std::io::Write::write_all(&mut file, kv::render(&map).as_bytes())?;
+            if let Some(permissions) = permissions {
+                file.set_permissions(permissions)?;
+            }
+            file.sync_all()
+        })();
+        drop(file);
+        written
+            .map_err(|e| StoreError::io("write", &staging, e))
+            .and_then(|()| std::fs::rename(&staging, path).map_err(|e| StoreError::io("replace", path, e)))
+            .inspect_err(|_| {
+                let _ = std::fs::remove_file(&staging);
+            })
     }
 
     /// The format used for new pages when nothing nearer says otherwise.
@@ -400,6 +438,24 @@ mod tests {
         assert!(settings.set_style_presets(&[preset]).is_err());
         assert!(settings.set_style_presets(&[]).is_err());
         assert_eq!(std::fs::read(&path).expect("read original bytes"), original);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn saving_style_preferences_respects_existing_file_permissions() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let t = TempDir::new("settings-styles-permissions");
+        let path = t.path().join("settings.toml");
+        let original = b"theme_mode = \"dark\"\n";
+        std::fs::write(&path, original).expect("write settings");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).expect("make read-only");
+        let settings = Settings::at(&path);
+        assert!(settings.set_style_presets(&[]).is_err());
+        assert_eq!(std::fs::read(&path).expect("read unchanged settings"), original);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).expect("set private write permissions");
+        settings.set_style_presets(&[]).expect("save presets");
+        assert_eq!(std::fs::metadata(&path).expect("inspect settings").permissions().mode() & 0o777, 0o640);
+        assert_eq!(settings.get("theme_mode").as_deref(), Some("dark"));
     }
 
     #[test]
