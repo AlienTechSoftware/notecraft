@@ -48,6 +48,8 @@ flowchart LR
     PIN1 -->|cargo xtask assets-fetch| CK1[.notecraft-assets checkout]
     PIN2 -->|checkout in CI and build.sh| CK2[.notecraft-assets checkout]
     CK1 --> DESK[Desktop app, CLI, web build, release]
+    AS -->|merged commit| PIN3[notecraft-website assets.lock]
+    PIN3 -->|build.py| WEB[Browser demo, notecraft.cloud]
     CK2 --> APK[Android APK]
 ```
 
@@ -56,6 +58,9 @@ separately. The Android pin is bumped in the notecraft-android repo.
 
 The full picture, with diagrams for the change and release sequences, is in
 [`docs/assets.md`](docs/assets.md).
+
+The website and browser demo are moving to notecraft-website, which builds them from a pinned
+commit of this repo: see [`docs/website.md`](docs/website.md).
 
 ## First day
 

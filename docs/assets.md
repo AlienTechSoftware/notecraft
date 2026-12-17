@@ -44,6 +44,8 @@ flowchart LR
     PIN1 -->|cargo xtask assets-fetch| CK1[.notecraft-assets checkout]
     PIN2 -->|checkout in CI and build.sh| CK2[.notecraft-assets checkout]
     CK1 --> DESK[Desktop app, CLI, web build, release]
+    AS -->|merged commit| PIN3[notecraft-website assets.lock]
+    PIN3 -->|build.py| WEB[Browser demo, notecraft.cloud]
     CK2 --> APK[Android APK]
 ```
 
