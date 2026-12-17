@@ -1789,7 +1789,7 @@ fn draw_block(
                         }
                         None => {
                             let marker_size = item_marker_size(spans, zoom);
-                            let mark = notecraft_formats::list_style::marker(*ordered, *number, style.as_deref());
+                            let mark = notecraft_formats::list_style::marker_at_depth(*ordered, *number, style.as_deref(), *depth);
                             ui.label(RichText::new(mark).size(marker_size).color(tokens.muted));
                         }
                     }

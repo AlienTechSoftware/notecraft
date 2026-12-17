@@ -29724,3 +29724,38 @@ fn a_lone_alt_digit_still_picks_its_pen() {
     assert!(h.state().status().contains("Pen 2"), "a lone Alt+2 picks pen 2: {}", h.state().status());
 }
 
+/// Issue #998: a chosen numbering style cycles I., a., i. down the outline, in both formats.
+/// The markers are read back from the saved page and checked, and a picture is written for review.
+#[test]
+fn numbering_style_cycles_per_outline_level_in_both_formats() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, sample) = sample_app("ui-numbering-cycle-998");
+        let page = if format == PageFormat::Html { &sample.html_page } else { &sample.md_page };
+        let fixture = "1. One\n   1. Under one\n      1. Deeper\n         1. Deepest\n2. Two\n";
+        let original = notecraft_formats::markdown::parse(fixture);
+        notecraft_store::page::save_body(page, &notecraft_formats::boxes::write(format, &original, None)).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        for block in 0..original.len() {
+            ask(&mut h, "ui.caret", json!({"block": block})).expect("caret");
+            h.get_by_label("Numbering").click_accesskit();
+            settle(&mut h);
+            h.get_by_label("I.\nII.\nIII.").click_accesskit();
+            settle(&mut h);
+        }
+        let blocks = notecraft_formats::boxes::read(format, h.state().body().expect("page")).0;
+        let marks: Vec<String> = blocks
+            .iter()
+            .filter_map(|block| match block {
+                notecraft_formats::Block::Item { ordered, number, depth, style, .. } => {
+                    Some(notecraft_formats::list_style::marker_at_depth(*ordered, *number, style.as_deref(), *depth))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(marks, ["I.", "a.", "i.", "I.", "II."], "the outline cycles in {format:?}: {blocks:?}");
+        review(&mut h, &format!("ui-list-markers-998-{format:?}").to_lowercase());
+    }
+}

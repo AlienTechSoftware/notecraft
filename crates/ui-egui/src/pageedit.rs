@@ -5535,7 +5535,7 @@ fn lead(ui: &mut Ui, block: &Block, t: &Tokens) -> Option<bool> {
                     ticked = preview::task_box(ui, block, *done, true, t);
                 }
                 None => {
-                    let mark = notecraft_formats::list_style::marker(*ordered, *number, style.as_deref());
+                    let mark = notecraft_formats::list_style::marker_at_depth(*ordered, *number, style.as_deref(), *depth);
                     ui.label(egui::RichText::new(mark).color(t.muted));
                 }
             }
