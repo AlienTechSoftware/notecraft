@@ -212,7 +212,7 @@ pub fn code_text(t: &Tokens) -> Color32 {
 
 /// `c`, moved toward black or white, whichever stands out more on `bg`, just far enough to be read
 /// on `bg` at 4.5:1.
-fn readable_on(c: Color32, bg: Color32) -> Color32 {
+pub(crate) fn readable_on(c: Color32, bg: Color32) -> Color32 {
     use crate::theme::contrast;
     let toward = if contrast(Color32::BLACK, bg) >= contrast(Color32::WHITE, bg) { Color32::BLACK } else { Color32::WHITE };
     (0..=50).map(|step| mix(c, toward, step as f32 / 50.0)).find(|m| contrast(*m, bg) >= 4.5).unwrap_or(toward)
@@ -222,7 +222,7 @@ fn readable_on(c: Color32, bg: Color32) -> Color32 {
 /// `123|` prefix included), coloured as `highlight::Lang::of_fence` reads that language, in the
 /// readable code colours; plain text is in the one code colour. `preview::code_job` lays out
 /// both the finished block and the one being written in from this.
-pub fn code_block_job(text: &str, lang: &str, t: &Tokens, font: egui::FontId, wrap: f32) -> LayoutJob {
+pub fn code_block_job(text: &str, lang: &str, t: &Tokens, font: egui::FontId, wrap: f32, base_colour: Color32) -> LayoutJob {
     let language = notecraft_formats::markdown::code_lang(lang).1;
     let spans = highlight::spans(Lang::of_fence(language), text);
     // Each class's readable colour is worked out once for the block, not once per stretch: a big
@@ -236,10 +236,10 @@ pub fn code_block_job(text: &str, lang: &str, t: &Tokens, font: egui::FontId, wr
         palette.borrow_mut().push((class, c));
         c
     };
-    let mut job = colour_job_by(text, &spans, &[], None, t, font.clone(), code_text(t), wrap, &colour);
+    let mut job = colour_job_by(text, &spans, &[], None, t, font.clone(), base_colour, wrap, &colour);
     if job.sections.is_empty() {
         // An empty block still has its one line, in the code font.
-        job.append("", 0.0, TextFormat::simple(font, code_text(t)));
+        job.append("", 0.0, TextFormat::simple(font, base_colour));
     }
     // As the text field lays out what is typed, so the finished block keeps the same lines.
     job.keep_trailing_whitespace = true;
@@ -1239,7 +1239,7 @@ mod tests {
             c
         };
         let text = "{\"name\": \"NoteCraft\", \"pages\": 12, \"open\": true}";
-        let json = code_block_job(text, "json", &t, font.clone(), f32::INFINITY);
+        let json = code_block_job(text, "json", &t, font.clone(), f32::INFINITY, code_text(&t));
         assert_eq!(json.text, text, "the text is the block's own");
         let got = colours(&json);
         for class in [Class::Attr, Class::Str, Class::Number, Class::Keyword, Class::Punct] {
@@ -1247,13 +1247,17 @@ mod tests {
         }
         assert!(json.sections.iter().all(|s| s.format.font_id == font), "all of it in the code font");
         // The `123|` prefix of a numbered block names the same language.
-        assert_eq!(colours(&code_block_job(text, "123|json", &t, font.clone(), f32::INFINITY)), got);
+        assert_eq!(colours(&code_block_job(text, "123|json", &t, font.clone(), f32::INFINITY, code_text(&t))), got);
         for lang in ["", "text"] {
-            assert_eq!(colours(&code_block_job("fn main() {}", lang, &t, font.clone(), f32::INFINITY)), vec![code_text(&t)], "{lang:?} stays plain");
+            assert_eq!(
+                colours(&code_block_job("fn main() {}", lang, &t, font.clone(), f32::INFINITY, code_text(&t))),
+                vec![code_text(&t)],
+                "{lang:?} stays plain"
+            );
         }
-        let rust = colours(&code_block_job("fn main() {}", "rust", &t, font.clone(), f32::INFINITY));
+        let rust = colours(&code_block_job("fn main() {}", "rust", &t, font.clone(), f32::INFINITY, code_text(&t)));
         assert!(rust.contains(&code_colour(Class::Keyword, &t)), "Rust's keywords in the readable keyword colour: {rust:?}");
-        assert_eq!(code_block_job(text, "json", &t, font, 300.0).wrap.max_width, 300.0);
+        assert_eq!(code_block_job(text, "json", &t, font, 300.0, code_text(&t)).wrap.max_width, 300.0);
     }
 
     /// Issue #125: the text of a Word document with a character across the shown limit is

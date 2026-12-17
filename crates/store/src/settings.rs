@@ -193,6 +193,112 @@ impl Settings {
         self.set("custom_tags", &notecraft_model::CustomTag::encode_list(list))
     }
 
+    /// User-defined style presets (issue #1027).
+    pub fn style_presets(&self) -> Vec<notecraft_model::StylePreset> {
+        self.get("style_presets").map(|v| notecraft_model::StylePreset::decode_list(&v)).unwrap_or_default()
+    }
+
+    /// Saves the user-defined style presets.
+    pub fn set_style_presets(&self, list: &[notecraft_model::StylePreset]) -> Result<()> {
+        self.update_style_settings([("style_presets", notecraft_model::StylePreset::encode_list(list))])
+    }
+
+    /// The global active style configuration `(preset_id, styles)` if configured.
+    pub fn active_styles(&self) -> Option<(Option<String>, notecraft_model::StyleSet)> {
+        let preset_id = self.get("style_preset").map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+        let encoded = self.get("style_overrides");
+        if preset_id.is_none() && encoded.as_deref().is_none_or(|s| s.trim().is_empty()) {
+            return None;
+        }
+        let styles = match encoded.as_deref().filter(|s| !s.trim().is_empty()) {
+            Some(raw) => notecraft_model::StyleSet::decode(raw),
+            None => match preset_id.as_deref() {
+                Some(notecraft_model::StylePreset::ONENOTE_ID) => notecraft_model::StyleSet::onenote(),
+                Some(id) => self.style_presets().into_iter().find(|p| p.id == id).map(|p| p.styles).unwrap_or_default(),
+                None => notecraft_model::StyleSet::default(),
+            },
+        };
+        Some((preset_id, styles))
+    }
+
+    /// Saves the global active style preset and style definitions.
+    pub fn set_active_styles(&self, preset_id: Option<&str>, styles: &notecraft_model::StyleSet) -> Result<()> {
+        self.update_style_settings([("style_preset", preset_id.unwrap_or("").to_string()), ("style_overrides", styles.encode())])
+    }
+
+    fn update_style_settings<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
+        // Atomic replacement must target the settings file, not replace a configured link.
+        let resolved;
+        let path = match std::fs::symlink_metadata(&self.path) {
+            Ok(metadata) if metadata.file_type().is_symlink() => {
+                resolved = self.path.canonicalize().map_err(|e| StoreError::io("resolve", &self.path, e))?;
+                resolved.as_path()
+            }
+            Ok(_) => &self.path,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => &self.path,
+            Err(e) => return Err(StoreError::io("inspect", &self.path, e)),
+        };
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| StoreError::io("create", dir, e))?;
+        }
+        let (mut map, permissions) = match std::fs::metadata(path) {
+            Ok(metadata) => {
+                if !metadata.is_file() {
+                    return Err(StoreError::invalid("style settings must be a writable regular file"));
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                if metadata.permissions().readonly() {
+                    return Err(StoreError::invalid("style settings must be a writable regular file"));
+                }
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::MetadataExt as _;
+                    if metadata.nlink() > 1 {
+                        return Err(StoreError::invalid("cannot replace a settings file with multiple hard links"));
+                    }
+                }
+                // Do not let directory replacement rights bypass the existing file's write permissions.
+                let mut file = std::fs::OpenOptions::new().read(true).write(true).open(path).map_err(|e| StoreError::io("open", path, e))?;
+                let mut text = String::new();
+                std::io::Read::read_to_string(&mut file, &mut text).map_err(|e| StoreError::io("read", path, e))?;
+                #[cfg(not(target_arch = "wasm32"))]
+                let permissions = Some(metadata.permissions());
+                #[cfg(target_arch = "wasm32")]
+                let permissions: Option<()> = None;
+                (kv::parse(&text), permissions)
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Default::default(), None),
+            Err(e) => return Err(StoreError::io("inspect", path, e)),
+        };
+        map.extend(entries.map(|(key, value)| (key.to_string(), value)));
+        let staging = path.with_file_name(format!(".notecraft-settings-{}.tmp", notecraft_model::id::new_id()));
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt as _;
+            options.mode(0o600);
+        }
+        let mut file = options.open(&staging).map_err(|e| StoreError::io("create", &staging, e))?;
+        let written = (|| {
+            std::io::Write::write_all(&mut file, kv::render(&map).as_bytes())?;
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(permissions) = permissions {
+                file.set_permissions(permissions)?;
+            }
+            #[cfg(target_arch = "wasm32")]
+            let _ = permissions;
+            file.sync_all()
+        })();
+        drop(file);
+        written
+            .map_err(|e| StoreError::io("write", &staging, e))
+            .and_then(|()| std::fs::rename(&staging, path).map_err(|e| StoreError::io("replace", path, e)))
+            .inspect_err(|_| {
+                let _ = std::fs::remove_file(&staging);
+            })
+    }
+
     /// The format used for new pages when nothing nearer says otherwise.
     pub fn global_format(&self) -> (PageFormat, FormatSource) {
         match self.default_format() {
@@ -302,5 +408,83 @@ mod tests {
         s.reset().expect("reset");
         assert_eq!(s.get("theme_mode"), None);
         s.reset().expect("reset missing settings");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn active_styles_preserve_settings_symlink() {
+        let t = TempDir::new("settings-styles-symlink");
+        let path = t.path().join("settings.toml");
+        let target = t.path().join("other.toml");
+        std::fs::write(&target, "theme_mode = \"dark\"\n").expect("write target");
+        std::os::unix::fs::symlink("other.toml", &path).expect("make link");
+
+        let styles = notecraft_model::StyleSet::onenote();
+        Settings::at(&path).set_active_styles(Some("custom"), &styles).expect("save through link");
+
+        assert_eq!(std::fs::read_link(&path).expect("settings still a link"), PathBuf::from("other.toml"));
+        let saved = Settings::at(&target);
+        assert_eq!(saved.get("theme_mode").as_deref(), Some("dark"));
+        assert_eq!(saved.active_styles(), Some((Some("custom".into()), styles)));
+    }
+
+    #[test]
+    fn active_styles_create_missing_settings() {
+        let t = TempDir::new("settings-styles-missing");
+        let s = Settings::at(t.path().join("new").join("settings.toml"));
+        let styles = notecraft_model::StyleSet::onenote();
+        s.set_active_styles(None, &styles).expect("create settings");
+        assert_eq!(s.active_styles(), Some((None, styles)));
+    }
+
+    #[test]
+    fn saving_or_removing_presets_does_not_overwrite_unreadable_settings() {
+        let t = TempDir::new("settings-presets-invalid-text");
+        let path = t.path().join("settings.toml");
+        let original = b"theme_mode = \"dark\"\n\xff";
+        std::fs::write(&path, original).expect("write invalid UTF-8");
+        let settings = Settings::at(&path);
+        let preset =
+            notecraft_model::StylePreset { id: "custom".into(), name: "Custom".into(), builtin: false, styles: notecraft_model::StyleSet::onenote() };
+        assert!(settings.set_style_presets(&[preset]).is_err());
+        assert!(settings.set_style_presets(&[]).is_err());
+        assert_eq!(std::fs::read(&path).expect("read original bytes"), original);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn saving_style_preferences_respects_existing_file_permissions() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let t = TempDir::new("settings-styles-permissions");
+        let path = t.path().join("settings.toml");
+        let original = b"theme_mode = \"dark\"\n";
+        std::fs::write(&path, original).expect("write settings");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).expect("make read-only");
+        let settings = Settings::at(&path);
+        assert!(settings.set_style_presets(&[]).is_err());
+        assert_eq!(std::fs::read(&path).expect("read unchanged settings"), original);
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).expect("set private write permissions");
+        settings.set_style_presets(&[]).expect("save presets");
+        assert_eq!(std::fs::metadata(&path).expect("inspect settings").permissions().mode() & 0o777, 0o640);
+        assert_eq!(settings.get("theme_mode").as_deref(), Some("dark"));
+    }
+
+    #[test]
+    fn style_presets_and_active_styles_round_trip() {
+        let t = TempDir::new("settings-styles");
+        let s = Settings::at(t.path().join("settings.toml"));
+        assert!(s.style_presets().is_empty());
+        assert!(s.active_styles().is_none());
+
+        let mut custom = notecraft_model::StyleSet::onenote();
+        custom.heading1.size = 24.0;
+        let presets = vec![notecraft_model::StylePreset { id: "user_preset_1".into(), name: "Study".into(), builtin: false, styles: custom.clone() }];
+        s.set_style_presets(&presets).expect("save presets");
+        s.set_active_styles(Some("user_preset_1"), &custom).expect("save active");
+
+        assert_eq!(s.style_presets(), presets);
+        let (preset_id, loaded) = s.active_styles().expect("active styles");
+        assert_eq!(preset_id.as_deref(), Some("user_preset_1"));
+        assert_eq!(loaded, custom);
     }
 }

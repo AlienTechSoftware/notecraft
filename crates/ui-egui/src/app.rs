@@ -1654,24 +1654,29 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
         let had_it = ui.data(|d| d.get_temp::<bool>(title_id.with("had-focus"))).unwrap_or(false);
         let leave = had_it && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
         // A locked page's title cannot be typed in: the box keeps its text (issue #441).
-        let size = 26.0 * zoom;
+        let styles = crate::preview::active_styles(ui.ctx());
+        let (base_size, title_color, title_def) = crate::preview::block_style(notecraft_model::StyleKind::PageTitle, &styles, tokens, tokens.text);
+        let size = base_size * zoom;
         let opacity = ui.opacity();
+        // Resolve one weight and family for the visible glyphs and editor selection.
+        let format = crate::fonts::page_title_format(ui, size, title_color, &title_def);
         let show = |ui: &mut Ui, text: &mut String, height: f32| {
             let mut layout =
-                |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| crate::bidi::title_galley(ui, text.as_str(), size, width, align, tokens.text);
-            let title_edit = egui::TextEdit::multiline(text)
+                |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| crate::bidi::title_galley(ui, text.as_str(), &format, width, align, rtl);
+            egui::TextEdit::multiline(text)
                 .min_size(vec2(0.0, height))
                 .id(title_id)
                 .interactive(ed.writable)
                 .frame(egui::Frame::NONE)
                 .margin(egui::Margin::ZERO)
-                .font(egui::FontId::proportional(size))
-                .text_color(tokens.text)
+                .font(format.font_id.clone())
+                .text_color(title_color)
                 .horizontal_align(align)
                 .desired_width(width)
                 .desired_rows(1)
-                .return_key(None);
-            if rtl { title_edit.layouter(&mut layout) } else { title_edit }.show(ui)
+                .return_key(None)
+                .layouter(&mut layout)
+                .show(ui)
         };
         let mut title_cursor = egui::text_selection::TextCursorState::default();
         let mut out = if rtl {
@@ -1685,7 +1690,7 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
             if let Some(state) = egui::TextEdit::load_state(ui.ctx(), title_id) {
                 title_cursor = state.cursor;
             }
-            let pieces = crate::bidi::plain(&ed.title_buf, size, tokens);
+            let pieces = [(0..ed.title_buf.len(), format.clone())];
             let height = crate::bidi::runs(ui, &ed.title_buf, &pieces, size, width, ed.page_dir).1.y.max(34.0);
             show(ui, &mut ed.title_buf, height)
         } else {
@@ -1747,7 +1752,7 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
             }
         }
         if rtl {
-            crate::bidi::title(ui, &ed.title_buf, size, ed.page_dir, tokens, &mut out, title_cursor);
+            crate::bidi::title(ui, &ed.title_buf, &format, ed.page_dir, tokens, &mut out, title_cursor);
         } else if out.response.has_focus()
             && crate::input_language::is_rtl()
             && let Some(range) = out.cursor_range
@@ -2468,6 +2473,11 @@ pub struct NoteCraftApp {
     tags_pane: Option<TagsPane>,
     /// Home > More tags > Customize Tags, while it is open (issue #259).
     custom_tags: Option<crate::customtags::Dialog>,
+    /// Home > Styles > More Styles > Edit Styles, while it is open (issue #1027).
+    edit_styles: Option<crate::editstyles::Dialog>,
+    /// Global active text styles and user-saved style presets (issue #1027).
+    global_styles: notecraft_model::StyleSet,
+    style_presets: Vec<notecraft_model::StylePreset>,
     crop: Option<crop::Crop>,
     /// Copy Text from Picture while its dialog is open (issue #274), and Ink to Text's review.
     picture_text: Option<crate::picture_text::Dialog>,
@@ -2772,6 +2782,8 @@ impl NoteCraftApp {
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         let captions = live_captions::Captions::new(&session.settings);
         let session_settings_groups = session.settings.get(crate::ribbon_custom::KEY).unwrap_or_default();
+        let session_global_styles = session.settings.active_styles().map(|(_, s)| s).unwrap_or_default();
+        let session_style_presets = session.settings.style_presets();
         let session_page_prefs = page_prefs_in(&session.settings);
         let session_code_wrap = session.settings.get(CODE_WRAP_KEY).is_some_and(|v| v.trim() == "true");
         let date_formats = session.settings.date_time_formats();
@@ -2901,6 +2913,9 @@ impl NoteCraftApp {
             thesaurus: None,
             tags_pane: None,
             custom_tags: None,
+            edit_styles: None,
+            global_styles: session_global_styles,
+            style_presets: session_style_presets,
             crop: None,
             picture_text: None,
             ink_text: None,
@@ -5387,7 +5402,7 @@ impl NoteCraftApp {
     /// box (the search box, a rename) has the keyboard; the page's own words and title do not
     /// stop them, as in OneNote.
     fn onenote_keys(&mut self, ctx: &Context) {
-        if self.dialog.is_some() || self.backstage.is_some() || self.own_modal_open() || self.custom_tags.is_some() {
+        if self.dialog.is_some() || self.backstage.is_some() || self.own_modal_open() || self.custom_tags.is_some() || self.edit_styles.is_some() {
             return;
         }
         let ours = |e: &egui::Event| {
@@ -6585,6 +6600,7 @@ impl NoteCraftApp {
             && self.backstage.is_none()
             && !self.own_modal_open()
             && self.custom_tags.is_none()
+            && self.edit_styles.is_none()
             && self.reader.is_none()
             && self.crop.is_none()
             && !self.show_source
@@ -9508,6 +9524,8 @@ impl NoteCraftApp {
         };
         self.boxes_picked = self.editor.as_ref().map(|e| crate::containers::selected_boxes(ui.ctx(), &e.dir)).unwrap_or_default();
         let (can_group, can_ungroup) = self.group_offers();
+        let active_styles = self.resolved_styles();
+        crate::preview::set_active_styles(ui.ctx(), &active_styles);
         let view = ribbon::View {
             can_group,
             can_ungroup,
@@ -9547,6 +9565,7 @@ impl NoteCraftApp {
             linked_notes_open: self.linked_notes.open || self.linked_notes.session.is_some(),
             spelling_open: self.spelling.is_some(),
             thesaurus_open: self.thesaurus.is_some(),
+            styles: Some(&active_styles),
             proofing_language: self.proofing.chosen(),
             proofing_automatic: self.proofing_list.as_ref().and_then(|(_, auto)| auto.as_deref()),
             proofing_languages: self.proofing_list.as_ref().map(|(list, _)| list.as_slice()),
@@ -10223,6 +10242,11 @@ impl NoteCraftApp {
             }
             ribbon::Act::CustomizeTags => {
                 self.custom_tags = Some(crate::customtags::Dialog::new(notecraft_model::tag::custom()));
+            }
+            ribbon::Act::EditStyles => {
+                let (styles, has_override) = self.resolved_styles_with_source();
+                let notebook_name = self.active_notebook_node().map(|n| n.info.title.clone());
+                self.edit_styles = Some(crate::editstyles::Dialog::new(styles, self.style_presets.clone(), notebook_name, has_override));
             }
             ribbon::Act::InkHelp => self.open_ink_help(),
             ribbon::Act::LiveCaptions => {
@@ -13889,9 +13913,9 @@ impl NoteCraftApp {
     }
 
     /// Whether one of the dialogs drawn outside `self.dialog` is open: Copy Text from Picture or
-    /// Print. It owns the keyboard as `self.dialog` does, so the page's shortcuts and paste wait.
+    /// Print or Edit Styles. It owns the keyboard as `self.dialog` does, so the page's shortcuts and paste wait.
     fn own_modal_open(&self) -> bool {
-        self.picture_text.is_some() || self.print.is_some()
+        self.picture_text.is_some() || self.print.is_some() || self.edit_styles.is_some()
     }
 
     /// Ctrl+V while such a dialog is open: the clipboard's text goes to the dialog's text box when
@@ -16166,6 +16190,24 @@ impl NoteCraftApp {
         resp.on_hover_text(crate::tl_id!("ui.show_or_hide_the_notebooks_column"))
     }
 
+    fn active_notebook_node(&self) -> Option<&notecraft_store::Node> {
+        let path = self.selected.as_ref().or_else(|| self.editor.as_ref().map(|e| &e.dir))?;
+        self.session.tree().iter().find(|n| path.starts_with(&n.path))
+    }
+
+    fn resolved_styles_with_source(&self) -> (notecraft_model::StyleSet, bool) {
+        if let Some(nb) = self.active_notebook_node()
+            && let Some((_, styles)) = notecraft_store::ops::notebook_styles(&nb.path)
+        {
+            return (styles, true);
+        }
+        (self.global_styles.clone(), false)
+    }
+
+    fn resolved_styles(&self) -> notecraft_model::StyleSet {
+        self.resolved_styles_with_source().0
+    }
+
     fn active_notebook_label(&self, ui: &mut Ui) {
         if let Some(owner) = self.selected.as_ref().and_then(|path| self.session.tree().iter().find(|n| path.starts_with(&n.path))) {
             let label = &owner.info.title;
@@ -16810,6 +16852,8 @@ impl NoteCraftApp {
         // Insert Space: in hand this frame, and whether it was used or put down.
         let space_on = self.space_tool && self.pointer == ribbon::Pointer::Write;
         let mut space_over = false;
+        let active_styles = self.resolved_styles();
+        crate::preview::set_active_styles(ui.ctx(), &active_styles);
         {
             let Some(ed) = self.editor.as_mut() else { return };
             let scripts = crate::fonts::missing_scripts(ui.ctx(), &ed.title_buf, &ed.blocks);
@@ -17854,6 +17898,60 @@ impl NoteCraftApp {
             }
             if !out.closed {
                 self.custom_tags = Some(dialog);
+            }
+        }
+        if let Some(mut dialog) = self.edit_styles.take() {
+            self.give_modal_paste(ctx);
+            let out = dialog.show(ctx, &self.tokens);
+            let mut failed = false;
+            if let Some(presets) = out.updated_presets {
+                match self.session.settings.set_style_presets(&presets) {
+                    Ok(()) => {
+                        if dialog.has_save_error() {
+                            self.say("");
+                        }
+                        self.style_presets = presets;
+                        dialog.presets_saved();
+                    }
+                    Err(e) => {
+                        let message = crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &e.to_string())]);
+                        self.complain(&message);
+                        dialog.save_failed(message, true);
+                        failed = true;
+                    }
+                }
+            }
+            let persist = if failed {
+                None
+            } else if let Some((preset_id, styles)) = out.apply_global {
+                Some(self.session.settings.set_active_styles(preset_id.as_deref(), &styles).map(|()| self.global_styles = styles))
+            } else if let Some((preset_id, styles)) = out.apply_notebook {
+                Some(
+                    self.active_notebook_node()
+                        .ok_or_else(|| notecraft_store::StoreError::invalid("no notebook is open"))
+                        .and_then(|nb| notecraft_store::ops::set_notebook_styles(&nb.path, preset_id.as_deref(), Some(&styles))),
+                )
+            } else if out.clear_notebook {
+                Some(
+                    self.active_notebook_node()
+                        .ok_or_else(|| notecraft_store::StoreError::invalid("no notebook is open"))
+                        .and_then(|nb| notecraft_store::ops::set_notebook_styles(&nb.path, None, None)),
+                )
+            } else {
+                None
+            };
+            match persist {
+                Some(Ok(())) if dialog.has_save_error() => self.say(""),
+                Some(Err(e)) => {
+                    let message = crate::i18n::format_message_id("ui.could_not_complete_the_action_error", &[("error", &e.to_string())]);
+                    self.complain(&message);
+                    dialog.save_failed(message, false);
+                    failed = true;
+                }
+                _ => {}
+            }
+            if !out.closed || failed {
+                self.edit_styles = Some(dialog);
             }
         }
         while self.dialog.is_none() {
@@ -21296,7 +21394,7 @@ impl NoteCraftApp {
         // The page's own zoom from the keyboard, as OneNote has it: Ctrl+Alt with plus, minus or 0
         // (issue #376). Ctrl alone with them stays egui's size for the whole window (issue #377
         // keeps the two apart).
-        let page_keys_free = self.dialog.is_none() && !self.own_modal_open() && self.custom_tags.is_none();
+        let page_keys_free = self.dialog.is_none() && !self.own_modal_open() && self.custom_tags.is_none() && self.edit_styles.is_none();
         if page_keys_free {
             let keys = Modifiers::COMMAND | Modifiers::ALT;
             let step = ctx.input_mut(|i| {

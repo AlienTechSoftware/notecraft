@@ -2475,3 +2475,21 @@
 @id	ui.crop_no_original	Oryginalny obraz jest niedostępny.
 @id	ui.crop_restored	Przywrócono oryginalny obraz
 @id	ui.crop_done	Przycięto obraz
+@id	ui.edit_styles	Edytuj style...
+@id	ui.edit_styles_title	Edytuj style
+@id	ui.style_preset_label	Zestaw ustawień
+@id	ui.style_preset_default	Domyślny
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	Niestandardowy
+@id	ui.save_preset	Zapisz zestaw ustawień...
+@id	ui.delete_preset	Usuń zestaw ustawień
+@id	ui.apply_globally	Zastosuj globalnie
+@id	ui.apply_to_notebook	Zastosuj w notatniku
+@id	ui.use_global_styles	Użyj stylów globalnych
+@id	ui.reset_style	Przywróć styl
+@id	ui.style_size	Rozmiar
+@id	ui.theme_default	Domyślne ustawienie motywu
+@id	ui.style_preview	Podgląd
+@id	ui.save_preset_title	Zapisz zestaw stylów
+@id	ui.preset_name	Nazwa zestawu ustawień
+@id	ui.save	Zapisz

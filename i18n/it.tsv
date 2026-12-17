@@ -2475,3 +2475,21 @@
 @id	ui.crop_no_original	L’immagine originale non è disponibile.
 @id	ui.crop_restored	Immagine originale ripristinata
 @id	ui.crop_done	Immagine ritagliata
+@id	ui.edit_styles	Modifica stili...
+@id	ui.edit_styles_title	Modifica stili
+@id	ui.style_preset_label	Preimpostazione
+@id	ui.style_preset_default	Predefinito
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	Personalizzato
+@id	ui.save_preset	Salva preimpostazione...
+@id	ui.delete_preset	Elimina preimpostazione
+@id	ui.apply_globally	Applica globalmente
+@id	ui.apply_to_notebook	Applica al taccuino
+@id	ui.use_global_styles	Usa gli stili globali
+@id	ui.reset_style	Ripristina stile
+@id	ui.style_size	Dimensione
+@id	ui.theme_default	Impostazione predefinita del tema
+@id	ui.style_preview	Anteprima
+@id	ui.save_preset_title	Salva preimpostazione di stile
+@id	ui.preset_name	Nome della preimpostazione
+@id	ui.save	Salva

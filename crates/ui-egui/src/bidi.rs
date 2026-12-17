@@ -541,7 +541,7 @@ pub fn show(
     align: Option<notecraft_model::justify::Align>,
     selected: Option<Selected>,
 ) -> Rect {
-    show_with_hit(ui, text, pieces, size, max_width, page, justify, align, selected, None).0
+    show_with_hit(ui, text, pieces, size, max_width, page, justify, align, selected, [None, None]).0
 }
 
 /// Draw a paragraph and optionally hit-test it with the same stretched text and origin.
@@ -556,8 +556,8 @@ pub(crate) fn show_with_hit(
     justify: Option<Strength>,
     align: Option<notecraft_model::justify::Align>,
     selected: Option<Selected>,
-    tap: Option<egui::Pos2>,
-) -> (Rect, Option<usize>) {
+    taps: [Option<egui::Pos2>; 2],
+) -> (Rect, [Option<usize>; 2]) {
     // A justified paragraph is drawn from its stretched words, but it is still the words
     // the writer typed that a screen reader is told and that the page file holds: a tatweel
     // is the shape of a join, not a letter anybody meant to write.
@@ -597,12 +597,14 @@ pub(crate) fn show_with_hit(
             ui.painter().rect_filled(band.translate(origin.to_vec2()), 1.0, sel.color);
         }
     }
-    let character = tap.filter(|&at| rect.contains(at)).map(|at| {
-        let stretched_byte = hit(&long, at - origin, size, max_width, page);
-        original_chars_before(text, &long, stretched_byte)
+    let characters = taps.map(|tap| {
+        tap.filter(|&at| rect.contains(at)).map(|at| {
+            let stretched_byte = drawn_hit(&long, &drawn, at - origin).unwrap_or_else(|| hit(&long, at - origin, size, max_width, page));
+            original_chars_before(text, &long, stretched_byte)
+        })
     });
     paint(ui, origin, &drawn);
-    (rect, character)
+    (rect, characters)
 }
 
 // Count original characters up to this rendered position, ignoring only inserted joins.
@@ -810,6 +812,39 @@ fn chars_before(text: &str, run: &std::ops::Range<usize>, at: usize) -> usize {
     text.get(start..at.min(run.end)).map(|s| s.chars().count()).unwrap_or(0)
 }
 
+/// Map a tap back through the painted runs, not the unstyled shaping layout.
+fn drawn_hit(text: &str, drawn: &[Drawn], point: Vec2) -> Option<usize> {
+    fn distance(value: f32, start: f32, length: f32) -> f32 {
+        (start - value).max(value - (start + length)).max(0.0)
+    }
+
+    // If differently sized runs overlap, the last painted one is on top.
+    let run = drawn.iter().rev().min_by(|a, b| {
+        let y = |d: &Drawn| distance(point.y, d.at.y, d.galley.rect.height());
+        let x = |d: &Drawn| distance(point.x, d.at.x, d.galley.rect.width());
+        y(a).total_cmp(&y(b)).then_with(|| x(a).total_cmp(&x(b)))
+    })?;
+    let logical = text.get(run.text.clone())?;
+    let row = run.galley.rows.first()?;
+    let advancing: Vec<_> = row.glyphs.iter().filter(|glyph| glyph.advance_width > 0.0).map(|glyph| glyph.pos.x - run.galley.rect.min.x).collect();
+    let left = point.x - run.at.x;
+    logical
+        .char_indices()
+        .map(|(byte, _)| byte)
+        .chain(std::iter::once(logical.len()))
+        .enumerate()
+        .filter(|&(_, byte)| !inside_a_letter(text, run.text.start + byte))
+        .min_by(|&(a, _), &(b, _)| {
+            let x = |count: usize| {
+                let count = count.min(advancing.len());
+                let index = if run.rtl { advancing.len() - count } else { count };
+                advancing.get(index).copied().unwrap_or(run.galley.rect.width())
+            };
+            (x(a) - left).abs().total_cmp(&(x(b) - left).abs())
+        })
+        .map(|(_, byte)| run.text.start + byte)
+}
+
 /// The run a byte belongs to, preferring the one it starts inside.
 fn run_of(drawn: &[Drawn], at: usize) -> Option<&Drawn> {
     drawn.iter().find(|d| d.text.contains(&at)).or_else(|| drawn.iter().find(|d| d.text.end == at)).or_else(|| drawn.last())
@@ -820,12 +855,15 @@ fn run_of(drawn: &[Drawn], at: usize) -> Option<&Drawn> {
 /// can otherwise try to select a word past the end of the string. Keep the
 /// real text in logical order for AccessKit. Only this editor's copy changes:
 /// the visible runs keep all their marks and the font cache stays untouched.
-pub(crate) fn title_galley(ui: &Ui, text: &str, size: f32, width: f32, align: Align, color: Color32) -> std::sync::Arc<egui::Galley> {
+pub(crate) fn title_galley(ui: &Ui, text: &str, format: &TextFormat, width: f32, align: Align, rtl: bool) -> std::sync::Arc<egui::Galley> {
     use std::sync::Arc;
-    let mut job = LayoutJob::simple(text.to_owned(), egui::FontId::proportional(size), color, width);
-    job.halign = align;
-    job.keep_trailing_whitespace = true;
+    let mut job = LayoutJob { halign: align, keep_trailing_whitespace: true, ..LayoutJob::default() };
+    job.wrap.max_width = width;
+    job.append(text, 0.0, format.clone());
     let mut galley = ui.fonts_mut(|f| f.layout_job(job));
+    if !rtl {
+        return galley;
+    }
     let mut excess = galley.end().index.0.saturating_sub(text.chars().count());
     let mut chars = text.chars();
     for row in &mut Arc::make_mut(&mut galley).rows {
@@ -924,7 +962,7 @@ pub(crate) fn title_arrows(
 pub(crate) fn title(
     ui: &Ui,
     text: &str,
-    size: f32,
+    format: &TextFormat,
     page: Option<notecraft_model::Dir>,
     t: &Tokens,
     out: &mut egui::text_edit::TextEditOutput,
@@ -933,7 +971,8 @@ pub(crate) fn title(
     let r = &out.response;
     let origin = r.rect.min;
     let width = r.rect.width();
-    let pieces = plain(text, size, t);
+    let size = format.font_id.size;
+    let pieces = [(0..text.len(), format.clone())];
     let (drawn, _) = runs(ui, text, &pieces, size, width, page);
     let mut bar = None;
     if r.has_focus()
@@ -1218,6 +1257,29 @@ pub fn plain(text: &str, size: f32, t: &Tokens) -> Vec<Piece> {
 mod tests {
     use super::*;
     use crate::theme::Theme;
+
+    #[test]
+    fn styled_bidi_hit_uses_the_drawn_word_positions() {
+        let ctx = egui::Context::default();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            crate::fonts::install_once(ui.ctx());
+            let text = "שלום 123 עולם";
+            let pieces = [(0..text.len(), TextFormat { font_id: egui::FontId::proportional(38.0), italics: true, ..TextFormat::default() })];
+            let (drawn, _) = runs(ui, text, &pieces, 19.0, 300.0, Some(notecraft_model::Dir::Rtl));
+            let word = drawn.iter().find(|run| run.rtl && text[run.text.clone()].contains("שלום")).expect("drawn Hebrew word");
+            let logical = &text[word.text.clone()];
+            let byte = logical.char_indices().nth(2).expect("middle of word").0;
+            let x = word.at.x + x_in_run(&word.galley, 2, true);
+            let y = word.at.y + word.galley.rect.height() * 0.5;
+            assert_eq!(
+                drawn_hit(text, &drawn, vec2(x, y)),
+                Some(word.text.start + byte),
+                "point {x},{y}; runs {:?}",
+                drawn.iter().map(|run| (run.text.clone(), run.at, run.galley.rect)).collect::<Vec<_>>()
+            );
+        });
+        frame.textures_delta.clear();
+    }
 
     const PRICE: &str = "السعر 123 ريال";
 

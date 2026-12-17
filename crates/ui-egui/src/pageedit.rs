@@ -2142,6 +2142,7 @@ fn blink_phase(since: f64, on: f32, off: f32) -> (bool, f32) {
 /// strong colour, the muted one of a quote and of the page's date stamp, and egui's text colour
 /// for the rest. The editor writes in the same colour, so a line keeps its colour when the caret
 /// arrives (issue #846).
+#[cfg(test)]
 fn finished_colour(ui: &Ui, blocks: &[Block], i: usize, t: &Tokens) -> egui::Color32 {
     match blocks.get(i) {
         Some(Block::Heading { .. }) => t.strong,
@@ -3081,8 +3082,16 @@ pub fn show_blocks(
             continue;
         }
         if editing && is_writable(&block) {
-            let (size, strong) = size_of(&block);
-            let size = size * zoom;
+            let styles = preview::active_styles(ui.ctx());
+            let style_kind = match &block {
+                Block::Heading { level, .. } => notecraft_model::StyleKind::heading(*level),
+                Block::Quote(..) => notecraft_model::StyleKind::Quote,
+                Block::Code { .. } => notecraft_model::StyleKind::Code,
+                _ => notecraft_model::StyleKind::Normal,
+            };
+            let (base_size, style_colour, style_def) = preview::block_style(style_kind, &styles, t, ui.style().visuals.text_color());
+            let (_, strong) = size_of(&block);
+            let size = if matches!(block, Block::MathBlock(..)) { size_of(&block).0 } else { base_size } * zoom;
             let Some(c) = caret.as_mut() else { continue };
             c.ensure_inline(&block);
             let inline = c.inline.clone().unwrap_or_default();
@@ -3095,11 +3104,12 @@ pub fn show_blocks(
             // source look.
             let rich = spans_of(&block).is_some();
             let mut live = inline.clone();
-            let colour = finished_colour(ui, blocks, i, t);
+            let colour = if is_page_stamp(blocks, i) { t.muted } else { style_colour };
             let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| {
                 let mut job = if rich {
                     live.parse(text.as_str());
-                    preview::edit_job(ui, live.spans(), size, colour, t, page, width)
+                    let styled = preview::apply_style_defaults(live.spans(), &style_def);
+                    preview::edit_job(ui, &styled, size, colour, t, page, width)
                 } else {
                     pagetext::inline_job_with_fonts(ui.ctx(), text.as_str(), size, strong, t, width, page)
                 };
@@ -3141,7 +3151,7 @@ pub fn show_blocks(
                         if let Some(done) = lead(ui, &block, t) {
                             ticked = Some(done);
                         }
-                        let w = write_rtl(ui, c, size, colour, t, id, page);
+                        let w = write_rtl(ui, c, (size, colour, &style_def), t, id, page);
                         let resp = w.response.clone();
                         wrote = Some(w);
                         resp
@@ -3317,10 +3327,11 @@ pub fn show_blocks(
                                 // Long lines wrap or scroll as in the finished block (#898).
                                 let wrap_lines = crate::preview::code_wrap(ui.ctx());
                                 let code_width = crate::preview::code_wrap_width(ui, &c.text, numbered, wrap_lines, size, ui.available_width());
+                                let code_style = crate::preview::CodeStyle::new(ui, t, size, &style_def);
                                 let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap: f32| {
                                     let job = match &language {
                                         // The finished block's own layout: colours, line height, left to right.
-                                        Some(language) => crate::preview::code_job(ui, language, text.as_str(), t, size, if wrap_lines { wrap } else { code_width }),
+                                        Some(language) => crate::preview::code_job(ui, language, text.as_str(), t, &code_style, if wrap_lines { wrap } else { code_width }),
                                         None => {
                                             let mut job = egui::text::LayoutJob::simple(
                                                 text.as_str().to_string(),
@@ -3337,7 +3348,7 @@ pub fn show_blocks(
                                     ui.fonts_mut(|f| f.layout_job(job))
                                 };
                                 let numbers = numbered.then(|| {
-                                    let job = crate::preview::code_job(ui, language.as_deref().unwrap_or_default(), &c.text, t, size, code_width);
+                                    let job = crate::preview::code_job(ui, language.as_deref().unwrap_or_default(), &c.text, t, &code_style, code_width);
                                     ui.fonts_mut(|f| f.layout_job(job))
                                 });
                                 steady_blink(ui, (at.0, &at.1, at.2), |ui| {
@@ -3359,7 +3370,7 @@ pub fn show_blocks(
                                         // The finished block's number column and code strip, in their places (#898).
                                         ui.horizontal_top(|ui| {
                                             if let Some(numbers) = &numbers {
-                                                crate::preview::code_numbers(ui, numbers, t, size);
+                                                crate::preview::code_numbers(ui, numbers, t, &code_style);
                                             }
                                             let visible = if wrap_lines { code_width } else { ui.available_width() };
                                             crate::preview::code_body(ui, i, wrap_lines, t, |ui| {
@@ -3778,8 +3789,33 @@ pub fn show_blocks(
             // Custom stamps are a display-only summary of editable portable text. Some
             // fields can be omitted or reordered, so enter editing at the original end
             // rather than guessing a character from the unformatted layout.
+            let [pointer, press] = ui.input(|i| [i.pointer.interact_pos(), i.pointer.press_origin()]);
+            // Images occupy a separate editor slot. Keep their existing mapping;
+            // ordinary words have the same indices in the painter and editor.
+            let words_at = |p| {
+                let words = out.words.as_ref().filter(|_| display_stamp.is_none() && !contains_inline_image(&block))?;
+                if Some(p) == pointer {
+                    words.character
+                } else if Some(p) == press {
+                    words.anchor
+                } else {
+                    None
+                }
+            };
             let edit_at = |ui: &mut Ui, p| {
-                if display_stamp.is_some() { text_for_caret(blocks, i).chars().count() } else { char_under(ui, &block, &resp, p, t, page, zoom) }
+                if display_stamp.is_some() {
+                    text_for_caret(blocks, i).chars().count()
+                } else {
+                    words_at(p).unwrap_or_else(|| char_under(ui, &block, &resp, p, t, page, zoom))
+                }
+            };
+            let link_at = |ui: &Ui, p| {
+                if let Some(at) = words_at(p) {
+                    let edit = InlineEdit::new(&block, true);
+                    inline_edit::link_span(edit.spans(), at).map(|(_, _, _, href)| href)
+                } else {
+                    link_under(ui, &block, &resp, p, t, page, zoom)
+                }
             };
             // Dragging across words is how a reader selects them, and until now a drag that
             // began on a paragraph the caret was not already in did nothing at all: the
@@ -3840,7 +3876,7 @@ pub fn show_blocks(
                 && is_writable(&block)
                 && !contains_inline_image(&block)
                 && let Some(p) = resp.hover_pos()
-                && link_under(ui, &block, &resp, p, t, page, zoom).is_some()
+                && link_at(ui, p).is_some()
             {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
             }
@@ -3852,9 +3888,7 @@ pub fn show_blocks(
                 // The chip or Copy took the press; the caret stays where it was.
             } else if (resp.clicked() || resp.double_clicked()) && is_writable(&block) {
                 // A click on a link follows it; anywhere else it puts the caret there.
-                let link = (!contains_inline_image(&block))
-                    .then(|| resp.interact_pointer_pos().and_then(|p| link_under(ui, &block, &resp, p, t, page, zoom)))
-                    .flatten();
+                let link = (!contains_inline_image(&block)).then(|| resp.interact_pointer_pos().and_then(|p| link_at(ui, p))).flatten();
                 match link {
                     Some(href) => changed.link = Some(href),
                     None => {
@@ -3864,7 +3898,7 @@ pub fn show_blocks(
                 }
             }
             if resp.hovered() && is_writable(&block) {
-                let over_link = resp.hover_pos().and_then(|p| link_under(ui, &block, &resp, p, t, page, zoom)).is_some();
+                let over_link = resp.hover_pos().and_then(|p| link_at(ui, p)).is_some();
                 ui.ctx().set_cursor_icon(if over_link { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Text });
             }
             note_stamp(ui, blocks, i, top);
@@ -4597,15 +4631,16 @@ pub struct Wrote {
 pub fn write_rtl(
     ui: &mut Ui,
     c: &mut Caret,
-    size: f32,
-    colour: egui::Color32,
+    style: (f32, egui::Color32, &notecraft_model::StyleDef),
     t: &Tokens,
     id: egui::Id,
     page: Option<notecraft_model::Dir>,
 ) -> Wrote {
+    let (size, colour, defaults) = style;
     let width = ui.available_width().max(32.0);
     let inline = c.inline.clone().unwrap_or_default();
-    let job = preview::edit_job(ui, inline.spans(), size, colour, t, page, width);
+    let styled = preview::apply_style_defaults(inline.spans(), defaults);
+    let job = preview::edit_job(ui, &styled, size, colour, t, page, width);
     let pieces = job.sections.into_iter().map(|section| (section.byte_range.start.0..section.byte_range.end.0, section.format)).collect::<Vec<_>>();
     let (drawn, used) = crate::bidi::runs(ui, &c.text, &pieces, size, width, page);
     // The block's own id, the same one the egui text box uses for a line without
@@ -5691,7 +5726,7 @@ mod tests {
             let input = egui::RawInput { events, ..Default::default() };
             let mut frame = ctx.run_ui(input, |ui| {
                 crate::fonts::install_once(ui.ctx());
-                super::write_rtl(ui, &mut caret, 16.0, tokens.text, &tokens, id, None);
+                super::write_rtl(ui, &mut caret, (16.0, tokens.text, &notecraft_model::StyleSet::default().normal), &tokens, id, None);
             });
             frame.textures_delta.clear();
         }
