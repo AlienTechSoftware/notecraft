@@ -552,6 +552,8 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - name: Build FreeBSD tarball in FreeBSD VM
         uses: step-security/freebsd-vm@a2f5754275f7b0d5cea7f2762c9960727950f128 # v1.5.9
         with:
