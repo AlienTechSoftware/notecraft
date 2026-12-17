@@ -98,9 +98,9 @@ NoteCraft is an open-source, clean-room recreation of the OneNote notebook exper
   [`SKILLS/nc-arch-x-plat/SKILL.md`](SKILLS/nc-arch-x-plat/SKILL.md).
 - **One core, many product shells.** Desktop pointer, desktop touch, web demo, Android and iOS
   share one core and one notebook format. Each product is a thin UI shell plus its own final build.
-  Core has no UI code. Android (Kotlin) and iOS (Swift / Objective-C) are shells in
-  `mobile-ui/` and `ios/`, reached through a bridge contract, not `<feature>.<platform>` files in
-  `crates/`. Mobile CI is not a required check and cannot block a desktop release. The full rules
+  Core has no UI code. Android (Kotlin, in its own repository
+  `AlienTechSoftware/notecraft-android`) and iOS (Swift / Objective-C, in `ios/`) are shells
+  reached through a bridge contract, not `<feature>.<platform>` files in `crates/`. Mobile CI is not a required check and cannot block a desktop release. The full rules
   are in [`SKILLS/nc-arch-x-products/SKILL.md`](SKILLS/nc-arch-x-products/SKILL.md). The proposal is
   RFC 0001 (PR #878, not yet adopted).
 
