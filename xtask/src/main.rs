@@ -260,11 +260,82 @@ fn assets(root: &Path) -> Result<(), String> {
 
 /// Relative link targets in Markdown text: `[text](target)` where the target is not a web
 /// address, an anchor, or a mail link. The `#anchor` part is dropped.
+/// A link target that names a file in this repository, without its #fragment or ?query; None for a
+/// URL, a mail link, a link within the page or an absolute path.
+fn local_target(target: &str) -> Option<String> {
+    let target = target.split_whitespace().next().unwrap_or("");
+    if target.is_empty() || target.starts_with('#') || target.starts_with('/') || target.contains("://") || target.starts_with("mailto:") {
+        return None;
+    }
+    let path = target.split(['#', '?']).next().unwrap_or("");
+    (!path.is_empty()).then(|| path.to_string())
+}
+
+/// A line with its code spans taken out, as Markdown reads them: a run of backticks opens one that the
+/// next run of the same length closes; a run with no partner is plain text.
+fn without_code_spans(line: &str) -> String {
+    let run_at = |s: &str| s.len() - s.trim_start_matches('`').len();
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(start) = rest.find('`') {
+        out.push_str(&rest[..start]);
+        let run = run_at(&rest[start..]);
+        let after = &rest[start + run..];
+        let mut from = 0;
+        let mut close = None;
+        while let Some(i) = after[from..].find('`') {
+            let at = from + i;
+            let n = run_at(&after[at..]);
+            if n == run {
+                close = Some(at);
+                break;
+            }
+            from = at + n;
+        }
+        match close {
+            Some(at) => {
+                out.push(' ');
+                rest = &after[at + run..];
+            }
+            None => {
+                out.push_str(&rest[start..start + run]);
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// The files a line of HTML names in src, srcset and href (quoted either way), in that order.
+fn html_links(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for name in ["src=", "srcset=", "href="] {
+        let mut from = 0;
+        while let Some(i) = line[from..].find(name) {
+            let at = from + i;
+            from = at + name.len();
+            // An attribute of its own, not data-src= or xlink:href=.
+            if at > 0 && !line[..at].ends_with(char::is_whitespace) {
+                continue;
+            }
+            let value = &line[from..];
+            let Some(quote) = value.chars().next().filter(|c| *c == '"' || *c == '\'') else { continue };
+            let Some(end) = value[1..].find(quote) else { continue };
+            // A srcset lists "url size" pairs, separated by commas.
+            out.extend(value[1..1 + end].split(',').filter_map(local_target));
+        }
+    }
+    out
+}
+
 fn relative_links(markdown: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut in_fence = false;
+    let mut in_comment = false;
     for line in markdown.lines() {
-        if line.trim_start().starts_with("```") {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
             in_fence = !in_fence;
             continue;
         }
@@ -275,34 +346,28 @@ fn relative_links(markdown: &str) -> Vec<String> {
         while let Some(i) = rest.find("](") {
             let after = &rest[i + 2..];
             let Some(end) = after.find(')') else { break };
-            let target = after[..end].trim();
+            out.extend(local_target(&after[..end]));
             rest = &after[end..];
-            let target = target.split_whitespace().next().unwrap_or("");
-            if target.is_empty() || target.starts_with('#') || target.contains("://") || target.starts_with("mailto:") {
-                continue;
-            }
-            out.push(target.split('#').next().unwrap_or("").to_string());
         }
-        // HTML in Markdown (the READMEs' banner and badges): src, srcset and href, outside `code`.
-        let html: String = line.split('`').step_by(2).collect::<Vec<_>>().join(" ");
-        for attribute in [" src=\"", " srcset=\"", " href=\""] {
-            let mut rest = html.as_str();
-            while let Some(i) = rest.find(attribute) {
-                let after = &rest[i + attribute.len()..];
-                let Some(end) = after.find('"') else { break };
-                rest = &after[end..];
-                // A srcset lists "url size" pairs, separated by commas.
-                for candidate in after[..end].split(',') {
-                    let target = candidate.split_whitespace().next().unwrap_or("");
-                    if target.is_empty() || target.starts_with('#') || target.contains("://") || target.starts_with("mailto:") {
-                        continue;
-                    }
-                    out.push(target.split('#').next().unwrap_or("").to_string());
-                }
+        // HTML in Markdown (the READMEs' banner and badges), outside code spans and <!-- comments -->.
+        let mut html = String::new();
+        let mut rest = without_code_spans(line);
+        loop {
+            if in_comment {
+                let Some(end) = rest.find("-->") else { break };
+                rest = rest[end + 3..].to_string();
+                in_comment = false;
+            } else if let Some(start) = rest.find("<!--") {
+                html.push_str(&rest[..start]);
+                rest = rest[start + 4..].to_string();
+                in_comment = true;
+            } else {
+                html.push_str(&rest);
+                break;
             }
         }
+        out.extend(html_links(&html));
     }
-    out.retain(|t| !t.is_empty());
     out
 }
 
@@ -958,6 +1023,18 @@ mod tests {
     fn finds_relative_links_in_html_attributes() {
         let md = "<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"brand/dark.png\">\n  <img alt=\"x\" src=\"brand/light.png\">\n</picture>\n<a href=\"docs/b.md#top\"><img src=\"https://x.test/badge.svg\"></a> <a href=\"#here\">here</a>\nAn example: `<img src=\"code/x.png\">`.\n```\n<img src=\"not/a/link.png\">\n```\n";
         assert_eq!(relative_links(md), vec!["brand/dark.png", "brand/light.png", "docs/b.md"]);
+    }
+
+    /// Code spans of any length, comments and ~~~ fences hold no links; a lone backtick, single quotes and
+    /// an attribute that starts a line do not hide one. A query or an absolute path is not a file here.
+    #[test]
+    fn html_links_follow_markdown_code_and_comments() {
+        let md = "Code: ``<img src=\"double.png\">``, a lone ` then <img src='single.png'>.\n\
+                  <img alt=\"x\"\nsrc=\"next-line.png\" data-src=\"data.png\">\n\
+                  <!-- <img src=\"commented.png\"> -->\n<!--\n<img src=\"long-comment.png\">\n-->\n\
+                  ~~~\n<img src=\"tilde.png\">\n~~~\n\
+                  <img src=\"img/raw.png?raw=true\"> <img src=\"/from-root.png\"> [q](docs/c.md?plain=1)\n";
+        assert_eq!(relative_links(md), vec!["single.png", "next-line.png", "docs/c.md", "img/raw.png"]);
     }
 
     #[test]
