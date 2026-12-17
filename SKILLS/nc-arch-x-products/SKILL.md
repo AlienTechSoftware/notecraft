@@ -61,7 +61,7 @@ Do not treat any placeholder path as approved structure.
 | Desktop pointer | egui, `apps/notecraft`, `crates/ui-egui` | Cargo, packaging workflow | Shipping |
 | Desktop touch | egui, `crates/ui-touch` (placeholder on the POC branch) | Cargo | Not started |
 | Web demo | egui compiled to WASM | WASM / trunk | Shipping (desktop UI, not a separate UI) |
-| Android phone | Kotlin, `mobile-ui/kotlin-android` (PR #858) | Gradle | Open PR, not on `main` |
+| Android phone | Kotlin, in `AlienTechSoftware/notecraft-android` | Gradle, its own CI | In development there |
 | Android tablet | Open: egui touch or Kotlin | Undecided | Open decision |
 | iOS | Swift / Objective-C, `ios/` (placeholder) | Xcode | Design not started |
 
@@ -73,8 +73,8 @@ UI: core, the format, and any agreed bridge contract.
 - Shared behaviour: `crates/*`, behind a boundary.
 - Platform branches inside a shared crate: `<feature>.<platform>.rs` with `cfg`-gated wiring
   (see `nc-arch-x-plat`).
-- A product shell: its own folder. Desktop and web use `apps/` and `crates/ui-*`. Android uses
-  `mobile-ui/kotlin-android` (Kotlin) or `android/` (egui build, until its retirement is decided).
+- A product shell: its own folder. Desktop and web use `apps/` and `crates/ui-*`. The Kotlin
+  Android app lives in `AlienTechSoftware/notecraft-android`; `android/` here is the egui build, until its retirement is decided.
   iOS uses `ios/`.
 - Placeholders with no `Cargo.toml` are excluded from the Cargo workspace, so they cannot break a
   build. Add a crate to the workspace only when it has real code and its own check.

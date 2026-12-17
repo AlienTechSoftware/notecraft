@@ -6,8 +6,8 @@ Do not merge to main. See `poc/README.md` and the RFC in
 
 Mobile UIs, split by platform. They share below the UI, not in it.
 
-- `kotlin-android/`: real. The Kotlin Android phone app,
-  PR #858, merged into this POC branch only. Built with Gradle.
+- The Kotlin Android phone app has moved to its own repository,
+  `AlienTechSoftware/notecraft-android` (`apps/notecraft-android`). Built with Gradle there.
 - iOS: separate Swift / Objective-C shell, see `ios/README.md`.
   Kotlin cannot make iOS apps.
 
