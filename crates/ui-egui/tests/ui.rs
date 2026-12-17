@@ -29691,3 +29691,36 @@ fn edit_styles_can_retry_a_global_write_without_losing_the_draft() {
     assert_eq!(preset.as_deref(), Some("onenote"));
     assert_eq!(styles, notecraft_model::StyleSet::onenote());
 }
+// Issue #976: an Alt-code typed on the numpad (Alt+0201 gives É) presses Alt+0, Alt+2, Alt+0,
+// Alt+1. Those digits are not pen picks, and the character must not be swallowed.
+#[test]
+fn alt_digits_of_an_alt_code_do_not_switch_the_pen() {
+    let (_t, app, s) = sample_app("alt-code-pen");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    // Alt stays down across the frames, as it does on a real keyboard.
+    h.input_mut().events.push(egui::Event::ModifiersChanged(egui::Modifiers::ALT));
+    for digit in [egui::Key::Num0, egui::Key::Num2, egui::Key::Num0, egui::Key::Num1] {
+        for pressed in [true, false] {
+            h.input_mut().events.push(egui::Event::Key { key: digit, pressed, modifiers: egui::Modifiers::ALT, repeat: false, physical_key: None });
+        }
+        settle(&mut h);
+    }
+    h.input_mut().events.push(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
+    settle(&mut h);
+    assert!(!h.state().status().contains("Pen"), "an Alt-code is not a pen pick: {}", h.state().status());
+}
+
+// Issue #976 guard: a single Alt+digit still picks its pen.
+#[test]
+fn a_lone_alt_digit_still_picks_its_pen() {
+    let (_t, app, s) = sample_app("lone-alt-digit");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Num2);
+    settle(&mut h);
+    assert!(h.state().status().contains("Pen 2"), "a lone Alt+2 picks pen 2: {}", h.state().status());
+}
+
