@@ -440,7 +440,10 @@ fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
     // The default Ubuntu face is static. Give weighted titles a variable Latin
     // face while retaining all of the normal script and emoji fallbacks.
     let weighted_name = WEIGHTED_TITLE_FAMILY.to_owned();
-    fonts.font_data.insert(weighted_name.clone(), Arc::new(egui::FontData::from_static(include_bytes!("../../../assets/fonts/NotoSans.ttf"))));
+    fonts.font_data.insert(
+        weighted_name.clone(),
+        Arc::new(egui::FontData::from_static(include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSans.ttf")))),
+    );
     let mut title_faces = vec![weighted_name];
     title_faces.extend(fonts.families.get(&egui::FontFamily::Proportional).into_iter().flatten().cloned());
     fonts.families.insert(egui::FontFamily::Name(WEIGHTED_TITLE_FAMILY.into()), title_faces);
