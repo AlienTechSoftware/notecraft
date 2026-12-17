@@ -12140,6 +12140,34 @@ fn rendered_picture_rect(h: &Harness<'_, NoteCraftApp>, block: usize) -> egui::R
 }
 
 #[test]
+fn picture_menu_after_scrolling_past_the_first_screen() {
+    let (_t, mut app, s) = sample_app("ui-scrolled-picture-menu");
+    let md = s.md_page.to_string_lossy().to_string();
+    app.open_path(&md);
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 800.0));
+    settle(&mut h);
+    let body = "First\n\n<img src=\"assets/koala.png\" alt=\"one\" width=\"300\" height=\"100\">\n\nSecond\n\n<img src=\"assets/koala.png\" alt=\"two\" width=\"300\" height=\"100\">\n";
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": md, "body": body}})).expect("save");
+    ask(&mut h, "engine.execute", json!({"command": "page.containers", "params": {"path": md, "boxes": "0,0,320,2; 0,1400,320,2"}})).expect("boxes");
+    ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+    settle(&mut h);
+    let page = h.state().page_rect().expect("page");
+    let first = rendered_picture_rect(&h, 1).center();
+    ask(&mut h, "ui.move", json!({"x": first.x, "y": first.y})).expect("move onto paper");
+    settle(&mut h);
+    for _ in 0..4 {
+        ask(&mut h, "ui.scroll", json!({"y": -300.0})).expect("scroll down");
+        settle(&mut h);
+    }
+    let second = rendered_picture_rect(&h, 3).center();
+    assert!(page.contains(second), "the lower picture must be in view: {second:?} in {page:?}");
+    assert!(first.y - rendered_picture_rect(&h, 1).center().y > page.height());
+    ask(&mut h, "ui.click", json!({"x": second.x, "y": second.y, "button": "right"})).expect("right-click");
+    settle(&mut h);
+    h.get_by_label("Crop");
+}
+
+#[test]
 fn welcome_banner_resizes_through_one_inward_drag_and_stays_selected() {
     use notecraft_model::PageFormat;
 
