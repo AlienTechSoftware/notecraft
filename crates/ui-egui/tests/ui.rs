@@ -2543,6 +2543,41 @@ fn search_results_dismiss_when_clicking_the_ribbon() {
     assert!(h.query_all_by_label("Pictures").count() > 0, "the same click reaches the ribbon tab");
 }
 
+/// Issue #1000: a click on the ribbon must not take the text caret away. The arrow keys have to
+/// keep moving it from the same place, without a second click in the page.
+#[test]
+fn ribbon_click_keeps_the_caret_for_arrow_keys() {
+    let (_t, mut app, s) = sample_app("ui-ribbon-caret");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+    let at = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"]["at"].as_u64();
+
+    // Control: with no ribbon click, the arrow key moves the caret.
+    let start = at(&mut h).expect("a caret to start from");
+    ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow");
+    pump(&mut h);
+    let moved = at(&mut h).expect("caret after the arrow");
+    assert_ne!(moved, start, "control: the arrow key moves the caret when the page has it");
+
+    // Put the caret back, click a ribbon control, then press the arrow again. The Bold button is
+    // the comparison the issue names: it keeps the caret, so the same check must pass for it.
+    for control in ["Bold", "Insert"] {
+        ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret again");
+        ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home again");
+        let before = at(&mut h).expect("caret before the ribbon click");
+        h.get_by_label(control).click();
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow after the ribbon");
+        pump(&mut h);
+        let after = at(&mut h);
+        assert!(after.is_some(), "{control}: the ribbon click hid the caret, so the arrow had nothing to move: {after:?}");
+        assert_ne!(after, Some(before), "{control}: the arrow key moves the caret after a ribbon click");
+    }
+}
+
 #[test]
 fn search_results_dismiss_when_opening_another_page() {
     let (_t, app, s) = sample_app("ui-search-navigation");
@@ -29655,4 +29690,72 @@ fn edit_styles_can_retry_a_global_write_without_losing_the_draft() {
     let (preset, styles) = saved.active_styles().expect("saved styles after retry");
     assert_eq!(preset.as_deref(), Some("onenote"));
     assert_eq!(styles, notecraft_model::StyleSet::onenote());
+}
+// Issue #976: an Alt-code typed on the numpad (Alt+0201 gives É) presses Alt+0, Alt+2, Alt+0,
+// Alt+1. Those digits are not pen picks, and the character must not be swallowed.
+#[test]
+fn alt_digits_of_an_alt_code_do_not_switch_the_pen() {
+    let (_t, app, s) = sample_app("alt-code-pen");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    // Alt stays down across the frames, as it does on a real keyboard.
+    h.input_mut().events.push(egui::Event::ModifiersChanged(egui::Modifiers::ALT));
+    for digit in [egui::Key::Num0, egui::Key::Num2, egui::Key::Num0, egui::Key::Num1] {
+        for pressed in [true, false] {
+            h.input_mut().events.push(egui::Event::Key { key: digit, pressed, modifiers: egui::Modifiers::ALT, repeat: false, physical_key: None });
+        }
+        settle(&mut h);
+    }
+    h.input_mut().events.push(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
+    settle(&mut h);
+    assert!(!h.state().status().contains("Pen"), "an Alt-code is not a pen pick: {}", h.state().status());
+}
+
+// Issue #976 guard: a single Alt+digit still picks its pen.
+#[test]
+fn a_lone_alt_digit_still_picks_its_pen() {
+    let (_t, app, s) = sample_app("lone-alt-digit");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.key_press_modifiers(egui::Modifiers::ALT, egui::Key::Num2);
+    settle(&mut h);
+    assert!(h.state().status().contains("Pen 2"), "a lone Alt+2 picks pen 2: {}", h.state().status());
+}
+
+/// Issue #998: a chosen numbering style cycles I., a., i. down the outline, in both formats.
+/// The markers are read back from the saved page and checked, and a picture is written for review.
+#[test]
+fn numbering_style_cycles_per_outline_level_in_both_formats() {
+    use notecraft_model::PageFormat;
+    for format in [PageFormat::Html, PageFormat::Cmgfm] {
+        let (_t, app, sample) = sample_app("ui-numbering-cycle-998");
+        let page = if format == PageFormat::Html { &sample.html_page } else { &sample.md_page };
+        let fixture = "1. One\n   1. Under one\n      1. Deeper\n         1. Deepest\n2. Two\n";
+        let original = notecraft_formats::markdown::parse(fixture);
+        notecraft_store::page::save_body(page, &notecraft_formats::boxes::write(format, &original, None)).expect("fixture");
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        for block in 0..original.len() {
+            ask(&mut h, "ui.caret", json!({"block": block})).expect("caret");
+            h.get_by_label("Numbering").click_accesskit();
+            settle(&mut h);
+            h.get_by_label("I.\nII.\nIII.").click_accesskit();
+            settle(&mut h);
+        }
+        let blocks = notecraft_formats::boxes::read(format, h.state().body().expect("page")).0;
+        let marks: Vec<String> = blocks
+            .iter()
+            .filter_map(|block| match block {
+                notecraft_formats::Block::Item { ordered, number, depth, style, .. } => {
+                    Some(notecraft_formats::list_style::marker_at_depth(*ordered, *number, style.as_deref(), *depth))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(marks, ["I.", "a.", "i.", "I.", "II."], "the outline cycles in {format:?}: {blocks:?}");
+        review(&mut h, &format!("ui-list-markers-998-{format:?}").to_lowercase());
+    }
 }

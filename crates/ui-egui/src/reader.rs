@@ -201,7 +201,7 @@ pub fn lines(title: &str, blocks: &[Block], has_ink: bool) -> Vec<Line> {
                 let mark = match task {
                     Some(true) => "[x] ".to_string(),
                     Some(false) => "[ ] ".to_string(),
-                    None if *ordered => format!("{} ", notecraft_formats::list_style::marker(true, *number, style.as_deref())),
+                    None if *ordered => format!("{} ", notecraft_formats::list_style::marker_at_depth(true, *number, style.as_deref(), *depth)),
                     None => "- ".to_string(),
                 };
                 push(Kind::Item(*depth), format!("{mark}{}", words(spans)));

@@ -1001,6 +1001,9 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
+    // The test makes its read-only source writable again so the temp folder can be cleaned up.
+    // On Windows `set_readonly(false)` only clears the read-only flag, so the lint does not apply.
+    #[allow(clippy::permissions_set_readonly_false)]
     fn copied_attachment_keeps_windows_download_mark() {
         let t = TempDir::new("assets-download-mark");
         let p = page(&t);

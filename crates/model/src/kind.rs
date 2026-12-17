@@ -41,7 +41,9 @@ impl NodeKind {
     /// pages (sub-pages) to any depth; OneNote stops at three levels.
     pub fn may_contain(self) -> &'static [NodeKind] {
         match self {
-            NodeKind::Notebook | NodeKind::SectionGroup => &[NodeKind::SectionGroup, NodeKind::Section, NodeKind::Page],
+            NodeKind::Notebook => &[NodeKind::SectionGroup, NodeKind::Section, NodeKind::Page],
+            // A section group holds sections and groups only, as in OneNote (issue #951).
+            NodeKind::SectionGroup => &[NodeKind::SectionGroup, NodeKind::Section],
             NodeKind::Section => &[NodeKind::Page],
             NodeKind::Page => &[NodeKind::Page],
         }
@@ -64,5 +66,13 @@ mod tests {
     fn pages_nest_without_a_limit() {
         assert!(NodeKind::Page.may_contain().contains(&NodeKind::Page));
         assert!(!NodeKind::Section.may_contain().contains(&NodeKind::Section));
+    }
+
+    #[test]
+    fn a_section_group_holds_sections_and_groups_not_pages() {
+        // Issue #951: OneNote has no pages directly in a section group.
+        assert!(!NodeKind::SectionGroup.may_contain().contains(&NodeKind::Page));
+        assert!(NodeKind::SectionGroup.may_contain().contains(&NodeKind::Section));
+        assert!(NodeKind::SectionGroup.may_contain().contains(&NodeKind::SectionGroup));
     }
 }
