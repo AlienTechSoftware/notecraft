@@ -226,9 +226,63 @@ The decision is recorded here when the owner makes it.
 - A future move to separate core or UI library repositories remains possible.
   The rules above are exactly the seams such a move would cut along.
 
+## Proposal addendum: shared resources and one nightly
+
+Proposed in version 0.3. Not adopted until the owner accepts it.
+
+The product split above also needs a rule for shared content. The fonts, translations,
+icons, brand images, OCR models, stickers and test fixtures live in a third repository,
+`AlienTechSoftware/notecraft-assets`. The desktop app and the Android app both read it.
+
+Repositories:
+
+- `notecraft`: the core, the desktop and CLI apps, the web build, and the release.
+- `notecraft-assets`: shared content only. It has no code and no release of its own.
+- `notecraft-android`: the Android shell. It has its own pin to `notecraft-assets`.
+
+```mermaid
+flowchart LR
+    AS[notecraft-assets<br/>main] -->|merged commit| PIN1[notecraft assets.lock]
+    AS -->|merged commit| PIN2[notecraft-android pin]
+    AS -->|repository_dispatch| NIGHTLY[notecraft nightly]
+    NIGHTLY -->|test assets main, open pin bump PR| PIN1
+    PIN1 --> REL[desktop release]
+    PIN2 --> APK[Android APK]
+```
+
+Rules:
+
+1. A build reads only a pinned commit of `notecraft-assets`, never its `main`.
+2. A resource change merges in `notecraft-assets` first. Then each consuming repository moves its
+   own pin in a PR. The pin is never moved in the same commit as code that needs it.
+3. There is one nightly workflow, in `notecraft`. It runs on a schedule, on a manual
+   start, and when `notecraft-assets` sends a `repository_dispatch` after a merge to its `main`.
+   It does three things: it tests the desktop gates against the assets `main` tip, it opens
+   or updates a pin-bump PR if they pass, and it builds and releases from the pinned commit.
+   It never releases from the assets `main` tip.
+4. The translation audit is run as a blocking check in the PR gates, not only in the nightly.
+   A code change that adds a string must be paired with its translations in the assets repository
+   first. This closes the gap that appeared when main gained the Edit Styles strings in #1030,
+   and the nightly warned about it.
+5. A dispatch needs a credential with access to `notecraft`. It is a fine-grained token or a GitHub
+   App credential, stored as a secret in `notecraft-assets`. It is never written into a file.
+
+Cost: all three repositories are public. GitHub Actions is free for public repositories on
+standard hosted runners, and the triggers themselves (schedule, `workflow_dispatch`,
+`repository_dispatch`) cost nothing. Scheduled runs can be delayed, and GitHub turns off
+scheduled workflows in public repositories after 60 days without repository activity.
+
+Open questions for the owner, numbered after the list in "Open questions" above:
+
+6. **Who owns the cross-repository credential, and where is it rotated?**
+   Decision needed from: owner.
+7. **Do pin-bump PRs for `notecraft-android` come from the same nightly, or from its own?**
+   Decision needed from: owner, with the Android maintainer.
+
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-10 | First draft, proposed for feedback. |
 | 0.2 | 2026-12-11 | Discord feedback: divergence only in UI and final artifact build; iOS is Swift / Objective-C, not Kotlin; build tools diverge, core does not; upgrade while moving, no big-bang; separate core/libs repos are a later decision; POC branch added. |
+| 0.3 | 2026-12-17 | Proposal addendum: shared resources in notecraft-assets, the single nightly with repository_dispatch, a blocking translation check, the cost of the triggers, and open questions 6 and 7. |
