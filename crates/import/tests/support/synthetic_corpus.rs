@@ -33,7 +33,7 @@ pub fn generate(root: &Path) -> io::Result<()> {
     );
     write_case(root, "formatted-text.one", formatted.finish())?;
 
-    let png = include_bytes!("../fixtures/synthetic-pixel.png");
+    let png = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic-pixel.png"));
     let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><path d="M0 0L2 2" stroke="#000"/></svg>"##;
     let text = b"Synthetic attachment content.\n";
     let mut assets = OneNote::new();
@@ -60,10 +60,10 @@ pub fn generate(root: &Path) -> io::Result<()> {
     // Every picture format OneNote stores, a picture with no extension recorded, an SVG, and a text
     // file. All carry their data, so the section is complete for any reader.
     let mut formats = OneNote::new();
-    let png = include_bytes!("../fixtures/synthetic/attachments/sample.png");
-    let jpg = include_bytes!("../fixtures/synthetic/attachments/sample.jpg");
-    let gif = include_bytes!("../fixtures/synthetic/attachments/sample.gif");
-    let bmp = include_bytes!("../fixtures/synthetic/attachments/sample.bmp");
+    let png = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic/attachments/sample.png"));
+    let jpg = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic/attachments/sample.jpg"));
+    let gif = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic/attachments/sample.gif"));
+    let bmp = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic/attachments/sample.bmp"));
     let vector = br##"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="#c83c28"/></svg>"##;
     formats.page_with_attachments(
         "Picture formats",

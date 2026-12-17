@@ -583,8 +583,8 @@ impl Proofer {
             (Some(_), Some((found, source))) => match match source {
                 Source::Hunspell { aff, dic } => Hunspell::open(aff, dic),
                 Source::BundledPtBr => Hunspell::from_texts(
-                    include_str!("../../../assets/dictionaries/pt_BR.aff"),
-                    include_str!("../../../assets/dictionaries/pt_BR.dic"),
+                    include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/dictionaries/pt_BR.aff")),
+                    include_str!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/dictionaries/pt_BR.dic")),
                 ),
                 Source::Native => unreachable!("native checkers are handled above"),
             } {

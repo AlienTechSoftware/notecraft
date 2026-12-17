@@ -5,7 +5,7 @@
 //! proportional face is Ubuntu Light, which looks faint at interface sizes, so NoteCraft puts
 //! Ubuntu Regular, the same family one weight up, in front of it (issue #841).
 //! NoteCraft adds Noto faces (SIL Open Font License 1.1, texts in
-//! `assets/fonts/OFL-*.txt`) as fallbacks behind the bundled ones: Latin text keeps its
+//! `shared/fonts/ (notecraft-assets)/OFL-*.txt`) as fallbacks behind the bundled ones: Latin text keeps its
 //! family and line heights, and anything the first face has no glyph for falls through to the first of ours that has
 //! it. The CJK face is 16 MB, most of the app's size; the owner chose to bundle it so a
 //! notebook reads the same on every machine.
@@ -440,7 +440,10 @@ fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
     // The default Ubuntu face is static. Give weighted titles a variable Latin
     // face while retaining all of the normal script and emoji fallbacks.
     let weighted_name = WEIGHTED_TITLE_FAMILY.to_owned();
-    fonts.font_data.insert(weighted_name.clone(), Arc::new(egui::FontData::from_static(include_bytes!("../../../assets/fonts/NotoSans.ttf"))));
+    fonts.font_data.insert(
+        weighted_name.clone(),
+        Arc::new(egui::FontData::from_static(include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fonts/NotoSans.ttf")))),
+    );
     let mut title_faces = vec![weighted_name];
     title_faces.extend(fonts.families.get(&egui::FontFamily::Proportional).into_iter().flatten().cloned());
     fonts.families.insert(egui::FontFamily::Name(WEIGHTED_TITLE_FAMILY.into()), title_faces);

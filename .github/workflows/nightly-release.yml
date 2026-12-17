@@ -169,6 +169,9 @@ jobs:
         if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
         run: rustup install
 
+      - name: Fetch the pinned shared assets
+        if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
+        run: cargo xtask assets-fetch
       - name: Set the version and regenerate the Welcome notebook
         if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
         env:
@@ -315,6 +318,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Rust
         run: rustup install
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
       - name: i18n audit
         run: cargo xtask i18n-audit
   
@@ -334,9 +339,18 @@ jobs:
         run: bash .github/scripts/linux-deps.sh test
       - name: Install Rust
         run: rustup install
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          save-if: false
+      # No build cache in this job: it runs the tagged commit's code, and the release
+      # workflow must not restore a cache that unprivileged code could have written.
+      # Plain git, not `cargo xtask`: this job runs the tagged commit's code, so it must not run
+      # that code before the pin is read. The pin is the only thing it takes from the checkout.
+      - name: Fetch the pinned shared assets (no repository code runs)
+        run: |
+          set -euo pipefail
+          pin="$(grep -v '^#' assets.lock | head -n 1 | tr -d '[:space:]')"
+          [[ "$pin" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::assets.lock has no commit"; exit 1; }
+          git clone --quiet https://github.com/AlienTechSoftware/notecraft-assets.git .notecraft-assets
+          git -C .notecraft-assets checkout --quiet --detach "$pin"
+          echo "assets at $pin"
       - name: Build workspace
         run: cargo build --workspace --locked --timings
       - name: Run workspace tests

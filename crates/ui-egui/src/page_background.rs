@@ -16,13 +16,13 @@ pub const MARGIN_W: f32 = 56.0;
 /// name the app does not have, so an unknown picture draws nothing rather than failing.
 fn picture(name: &str) -> Option<(&'static str, &'static [u8])> {
     Some(match name {
-        "leaves" => ("leaves", include_bytes!("../assets/page-backgrounds/leaves.svg")),
-        "butterflies" => ("butterflies", include_bytes!("../assets/page-backgrounds/butterflies.svg")),
-        "cats" => ("cats", include_bytes!("../assets/page-backgrounds/cats.svg")),
-        "dogs" => ("dogs", include_bytes!("../assets/page-backgrounds/dogs.svg")),
-        "bows" => ("bows", include_bytes!("../assets/page-backgrounds/bows.svg")),
-        "arabesque" => ("arabesque", include_bytes!("../assets/page-backgrounds/arabesque.svg")),
-        "arabesque-edge" => ("arabesque-edge", include_bytes!("../assets/page-backgrounds/arabesque-edge.svg")),
+        "leaves" => ("leaves", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/page-backgrounds/leaves.svg"))),
+        "butterflies" => ("butterflies", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/page-backgrounds/butterflies.svg"))),
+        "cats" => ("cats", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/page-backgrounds/cats.svg"))),
+        "dogs" => ("dogs", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/page-backgrounds/dogs.svg"))),
+        "bows" => ("bows", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/page-backgrounds/bows.svg"))),
+        "arabesque" => ("arabesque", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/page-backgrounds/arabesque.svg"))),
+        "arabesque-edge" => ("arabesque-edge", include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/page-backgrounds/arabesque-edge.svg"))),
         _ => return None,
     })
 }

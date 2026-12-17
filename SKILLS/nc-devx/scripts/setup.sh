@@ -134,11 +134,23 @@ if [ "$SKIP_BUILD" = "0" ] && [ "$CHECK_ONLY" != "1" ]; then
     fi
 fi
 
+if [ "$SKIP_BUILD" = "0" ] && [ "$CHECK_ONLY" != "1" ]; then
+    step "shared assets"
+    if ! have cargo; then
+        bad "cargo is not on PATH, so the shared assets were not fetched"
+    elif cargo xtask assets-fetch; then
+        ok "pinned checkout in .notecraft-assets/ (see assets.lock)"
+    else
+        bad "could not fetch the pinned shared assets (needs git and network access)"
+    fi
+fi
+
 echo
 if [ ${#FAILED[@]} -eq 0 ]; then
     echo -e "\033[32mAll green.\033[0m"
     echo "  cargo run -p notecraft      run the app"
     echo "  cargo xtask ci              the full gate"
+    echo "  cargo xtask assets-fetch    the pinned shared assets (after a pin bump)"
     echo "Open a new terminal if a tool was installed, so it is on PATH there too."
     exit 0
 fi

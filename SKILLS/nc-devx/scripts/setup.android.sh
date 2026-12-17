@@ -312,6 +312,7 @@ if [[ "${#FAILED[@]}" -eq 0 ]]; then
     echo "SDK: $SDK_ROOT"
     echo "Build: RUSTUP_TOOLCHAIN=$channel bash <android-builder>/build.sh -notecraft"
     echo "Device: adb devices -l"
+    echo "Shared assets: cargo xtask assets-fetch (in the repo, once; the build needs them)"
     echo "For future shells, export ANDROID_HOME and ANDROID_SDK_ROOT to the SDK path and add platform-tools to PATH."
     exit 0
 fi

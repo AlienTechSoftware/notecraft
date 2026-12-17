@@ -55,11 +55,11 @@ index 0000000..a88777c
 +  <meta charset="utf-8">
 +  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 +  <title>NoteCraft</title>
-+  <link data-trunk rel="icon" href="../../assets/brand/notecraft-64.png" />
++  <link data-trunk rel="icon" href="../../.notecraft-assets/shared/brand/notecraft-64.png" />
 +  <link data-trunk rel="rust" data-bin="notecraft-web" data-wasm-opt="0" data-cargo-profile="playground-web" />
 +  <!-- The CJK face, loaded when a page needs it (src/main.rs), with its licence -->
-+  <link data-trunk rel="copy-file" href="../../assets/fonts/NotoSansCJKsc-Regular.otf" />
-+  <link data-trunk rel="copy-file" href="../../assets/fonts/OFL-NotoSansCJKsc.txt" />
++  <link data-trunk rel="copy-file" href="../../.notecraft-assets/shared/fonts/NotoSansCJKsc-Regular.otf" />
++  <link data-trunk rel="copy-file" href="../../.notecraft-assets/shared/fonts/OFL-NotoSansCJKsc.txt" />
 +  <style>
 +    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #f3f1f8; }
 +    #notecraft_canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

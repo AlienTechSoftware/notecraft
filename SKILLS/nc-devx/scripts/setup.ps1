@@ -186,6 +186,16 @@ if (-not $SkipBuild -and -not $CheckOnly) {
     }
 }
 
+if (-not $SkipBuild -and -not $CheckOnly) {
+    Step "shared assets"
+    if (Have cargo) {
+        & cargo xtask assets-fetch
+        if ($LASTEXITCODE -eq 0) { Ok "pinned checkout in .notecraft-assets\ (see assets.lock)" } else { Bad "could not fetch the pinned shared assets (needs git and network access)" }
+    } else {
+        Bad "cargo is not on PATH, so the shared assets were not fetched"
+    }
+}
+
 # The OCR models are optional: OCR is not needed to build or run the app. The lab
 # (tools/ocr-lab) reads the same folder and reports its state; the sizes and checksums below match
 # tools/ocr-lab/src/models.rs and must change together with it.
@@ -237,6 +247,7 @@ if ($script:Failed.Count -eq 0) {
     Write-Host "All green." -ForegroundColor Green
     Write-Host "  cargo run -p notecraft      run the app"
     Write-Host "  cargo xtask ci              the full gate"
+    Write-Host "  cargo xtask assets-fetch    the pinned shared assets (after a pin bump)"
     Write-Host "Open a new terminal if a tool was installed, so it is on PATH there too."
     exit 0
 }

@@ -5,8 +5,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft。一个面向本地文件、按你的方式同步的干净重写版 OneNote。" src="assets/brand/notecraft-social-light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AlienTechSoftware/notecraft-assets/79f89d2d05db157e769abed00b8fdba1b92828b3/shared/brand/notecraft-social-dark.png">
+    <img alt="NoteCraft。一个面向本地文件、按你的方式同步的干净重写版 OneNote。" src="https://raw.githubusercontent.com/AlienTechSoftware/notecraft-assets/79f89d2d05db157e769abed00b8fdba1b92828b3/shared/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="https://notecraft.cloud/"><img src="assets/brand/try-notecraft-badge.png" alt="试用 NoteCraft！" height="40"></a>
+  <a href="https://notecraft.cloud/"><img src="https://raw.githubusercontent.com/AlienTechSoftware/notecraft-assets/79f89d2d05db157e769abed00b8fdba1b92828b3/shared/brand/try-notecraft-badge.png" alt="试用 NoteCraft！" height="40"></a>
   <br>
 </p>
 
@@ -327,7 +327,7 @@ NoteCraft 遵循 Craft 应用的版本规则：`MAJOR.MINOR.PATCH`，仍处于 0
 
 ## 赞助商
 
-<a href="https://github.com/sponsors/AlienTechSoftware"><img src="assets/brand/sponsor-button.svg" alt="赞助" height="32"></a>
+<a href="https://github.com/sponsors/AlienTechSoftware"><img src="https://raw.githubusercontent.com/AlienTechSoftware/notecraft-assets/79f89d2d05db157e769abed00b8fdba1b92828b3/shared/brand/sponsor-button.svg" alt="赞助" height="32"></a>
 
 [![GitHub Sponsors](https://img.shields.io/github/sponsors/AlienTechSoftware)](https://github.com/sponsors/AlienTechSoftware)
 

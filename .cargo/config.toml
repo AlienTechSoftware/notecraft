@@ -1,2 +1,9 @@
 [alias]
 xtask = "run --package xtask --"
+
+# Shared assets (fonts, translations, icons, demo notebook, fixtures) are compiled in from the
+# notecraft-assets checkout. `cargo xtask assets-fetch` fetches it at the pin in assets.lock into
+# .notecraft-assets/. Set NOTECRAFT_ASSETS to the absolute path of another checkout to use that one;
+# cargo keeps an existing value. A relative path would be read from a different folder by each tool.
+[env]
+NOTECRAFT_ASSETS = { value = ".notecraft-assets", relative = true }

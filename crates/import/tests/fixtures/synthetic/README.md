@@ -34,4 +34,4 @@ metadata and `.onetoc2` color records through the real reader and importer. They
 not establish `.onepkg`, ink, table, or full OneNote parser interoperability
 coverage. Those need separate builders or cleared independent samples and tests.
 
-Third-party samples, when cleared for redistribution, belong in the separate `crates/import/tests/fixtures/3p/<source-name>/` tree with source-specific recognition, provenance, and required license notices. They are not part of this synthetic corpus.
+Third-party samples, when cleared for redistribution, belong in the separate `shared/fixtures/import/3p/<source-name>/` tree in notecraft-assets with source-specific recognition, provenance, and required license notices. They are not part of this synthetic corpus.

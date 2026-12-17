@@ -2304,7 +2304,7 @@ mod tests {
         let t = TempDir::new("engine-ocr-run");
         let (mut s, page) = one_page(&t);
         s.settings.set("ocr_models", &models).expect("the models setting");
-        let picture = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("assets").join("demo").join("ocr-receipt.png");
+        let picture = std::path::Path::new(env!("NOTECRAFT_ASSETS")).join("shared").join("demo-images").join("ocr-receipt.png");
         s.attach_bytes(&page, "receipt.png", &std::fs::read(&picture).expect("the demo picture")).expect("picture");
         let first = text_of(s.run("ocr.refresh", &p(&[("path", &page)])).expect("first read"));
         assert_eq!(first, "1 read, 0 unchanged");
@@ -2322,7 +2322,9 @@ mod tests {
     fn a_picture_that_cannot_be_read_does_not_stop_the_rest_of_the_page() {
         let t = TempDir::new("engine-ocr-bad-picture");
         let (mut s, page) = one_page(&t);
-        s.settings.set("ocr_models", &repo_file("assets/models/ocr").to_string_lossy()).expect("the models setting");
+        s.settings
+            .set("ocr_models", &std::path::Path::new(env!("NOTECRAFT_ASSETS")).join("shared/models/ocr").to_string_lossy())
+            .expect("the models setting");
         let receipt = std::fs::read(repo_file("crates/ocr/tests/fixtures/mvp-smoke/smoke/p-001.png")).expect("the receipt fixture");
         // Pictures are read in name order: one that cannot be read comes before the good one, one after.
         for (name, bytes) in [("a-broken.png", b"not a picture".as_slice()), ("receipt.png", &receipt), ("z-broken.png", b"nor is this")] {

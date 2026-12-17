@@ -22,6 +22,8 @@
 set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# The shared assets checkout (cargo xtask assets-fetch); NOTECRAFT_ASSETS points at another one.
+ASSETS="${NOTECRAFT_ASSETS:-$ROOT/.notecraft-assets}"
 cd "$ROOT"
 
 SKIP_BUILD=0
@@ -101,11 +103,11 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
                     archive.writestr(info, source.read())
 PY
 
-# 3. Resources: the theme and the launcher icon (the app icon, assets/brand/notecraft-256.png).
+# 3. Resources: the theme and the launcher icon (the app icon, shared/brand/notecraft-256.png in notecraft-assets).
 mkdir -p "$WORK/res"
 cp -R "$ROOT/android/res/." "$WORK/res/"
 mkdir -p "$WORK/res/mipmap-xxxhdpi"
-cp "$ROOT/assets/brand/notecraft-256.png" "$WORK/res/mipmap-xxxhdpi/ic_launcher.png"
+cp "$ASSETS/shared/brand/notecraft-256.png" "$WORK/res/mipmap-xxxhdpi/ic_launcher.png"
 "$BUILD_TOOLS/aapt2" compile --dir "$WORK/res" -o "$WORK/resources.zip"
 "$BUILD_TOOLS/aapt2" link \
     -o "$WORK/unaligned.apk" \

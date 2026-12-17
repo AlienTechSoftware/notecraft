@@ -561,7 +561,7 @@ mod tests {
     fn a_scaled_picture_inside_an_outline_keeps_its_size_and_pushes_the_box_below_down() {
         use notecraft_onenote::testing::OneNote;
         use notecraft_onenote::{Ink, InkPoint, InkStroke, Place};
-        let png = include_bytes!("../tests/fixtures/synthetic-pixel.png");
+        let png = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/import/synthetic-pixel.png"));
         let mut one = OneNote::new();
         let shots = [OneNote::picture("a.png", "", "png", png).sized(8.0, 4.5), OneNote::picture("b.png", "", "png", png).sized(8.0, 4.5)];
         one.page_with_attachments("Shots", 1, &[], &shots);

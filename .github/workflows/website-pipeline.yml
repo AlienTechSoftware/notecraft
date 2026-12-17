@@ -78,6 +78,9 @@ jobs:
       - name: Install the wasm32 target
         run: rustup target add wasm32-unknown-unknown
 
+      - name: Fetch the pinned shared assets
+        run: cargo xtask assets-fetch
+
       # The demo's dependencies are the same from one build to the next, so they come from the
       # cache rather than being compiled again. Only main saves it (the nightly release builds the
       # site from main every night); pull requests restore it, as in ci.yml.
@@ -156,7 +159,7 @@ jobs:
             --version "$NOTECRAFT_VERSION"
           # The OCR models the browser reads from models/ocr (CC BY-SA 4.0; see ATTRIBUTION.md).
           mkdir -p website/demo/models/ocr
-          cp assets/models/ocr/*.onnx assets/models/ocr/LICENSE-CC-BY-SA-4.0.txt ATTRIBUTION.md website/demo/models/ocr/
+          cp .notecraft-assets/shared/models/ocr/*.onnx .notecraft-assets/shared/models/ocr/LICENSE-CC-BY-SA-4.0.txt ATTRIBUTION.md website/demo/models/ocr/
 
       - name: Verify built demo embeds the workspace version
         env:

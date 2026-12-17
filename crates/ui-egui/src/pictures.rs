@@ -143,7 +143,7 @@ mod tests {
     use super::*;
 
     /// 24 by 16, left half red, right half blue, lossless.
-    const TWO_COLOURS: &[u8] = include_bytes!("../tests/fixtures/two-colours.jxl");
+    const TWO_COLOURS: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/ui-egui/two-colours.jxl"));
 
     #[test]
     fn a_jpeg_xl_picture_decodes_by_its_signature() {

@@ -5,9 +5,13 @@
 #[cfg(windows)]
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=../../assets/app-icon/notecraft.ico");
+    println!("cargo:rerun-if-env-changed=NOTECRAFT_ASSETS");
+    // The shared assets checkout: .cargo/config.toml sets NOTECRAFT_ASSETS for every cargo run.
+    let assets = std::env::var("NOTECRAFT_ASSETS").unwrap_or_else(|_| "../../.notecraft-assets".into());
+    let icon = std::path::Path::new(&assets).join("shared").join("app-icon").join("notecraft.ico");
+    println!("cargo:rerun-if-changed={}", icon.display());
     let mut res = winresource::WindowsResource::new();
-    res.set_icon("../../assets/app-icon/notecraft.ico");
+    res.set_icon(&icon.to_string_lossy());
     res.set("ProductName", "NoteCraft");
     res.set("FileDescription", "NoteCraft command line (alpha)");
     res.set("LegalCopyright", "MIT OR Apache-2.0");

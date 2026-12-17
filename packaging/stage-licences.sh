@@ -9,17 +9,19 @@
 set -euo pipefail
 
 ROOT="${1:?usage: stage-licences.sh <root> <destination>}"
+# The shared assets checkout (cargo xtask assets-fetch); NOTECRAFT_ASSETS points at another one.
+ASSETS="${NOTECRAFT_ASSETS:-$ROOT/.notecraft-assets}"
 DEST="${2:?usage: stage-licences.sh <root> <destination>}"
 
 mkdir -p "$DEST/fonts"
 cp -R "$ROOT/licenses/." "$DEST/"
 shopt -s nullglob
-font_licences=("$ROOT"/assets/fonts/OFL-*.txt "$ROOT"/assets/fonts/UFL-*.txt "$ROOT"/assets/fonts/LICENSE-*.md "$ROOT"/assets/fonts/katex/OFL-*.txt)
+font_licences=("$ASSETS"/shared/fonts/OFL-*.txt "$ASSETS"/shared/fonts/UFL-*.txt "$ASSETS"/shared/fonts/LICENSE-*.md "$ASSETS"/shared/fonts/katex/OFL-*.txt)
 shopt -u nullglob
 for file in "${font_licences[@]}"; do
     cp "$file" "$DEST/fonts/"
 done
-cp "$ROOT/assets/dictionaries/pt_BR.LICENSE.txt" "$DEST/pt_BR.LICENSE.txt"
+cp "$ASSETS/shared/dictionaries/pt_BR.LICENSE.txt" "$DEST/pt_BR.LICENSE.txt"
 
 for required in PDF-RENDERING-NOTICES.txt pt_BR.LICENSE.txt fonts/OFL-NotoSans.txt fonts/OFL-KaTeX.txt fonts/UFL-Ubuntu.txt; do
     [ -s "$DEST/$required" ] || { echo "licence text missing from the package: $required" >&2; exit 1; }

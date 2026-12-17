@@ -33,6 +33,11 @@ For questions, ask in the
 
 1. Fork the repository and clone your fork. Add the upstream remote and keep
    your fork current with `main`.
+   - Desktop and core (`notecraft`): always clone.
+   - Shared resources (`notecraft-assets`): not needed to build. `cargo xtask assets-fetch`
+     downloads the pinned commit. Clone it only if you change fonts, translations, icons,
+     brand, fixtures or the test corpus.
+   - Android (`notecraft-android`): clone only if you work on Android.
 2. Work on a branch, never on `main`. Name it `<type>/<name>`, where `<type>`
    is one of `feat`, `fix`, `docs`, `test`, `chore`, `refactor`, `perf`, `ci`,
    `build`, or `release`. Example: `fix/window-position`.

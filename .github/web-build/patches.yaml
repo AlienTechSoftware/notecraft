@@ -181,7 +181,7 @@
 # Verify: the wasm.gz is a few MB, a page in Chinese draws its letters a moment after it opens. If upstream renames
 # the const or the font list, follow it (and the file name in apps/notecraft-web/src/main.rs).
 - file: crates/text/src/lib.rs
-  find: 'pub\s+const\s+CJK\s*:\s*&\[u8\]\s*=\s*include_bytes!\(([^)]*)\);'
+  find: 'pub\s+const\s+CJK\s*:\s*&\[u8\]\s*=\s*include_bytes!\((concat!\([^;]*\))\);'
   replace: "#[cfg(not(target_arch = \"wasm32\"))] pub const CJK: &[u8] = include_bytes!($1);\n    #[cfg(target_arch = \"wasm32\")] pub const CJK: &[u8] = &[];"
 - file: crates/ui-egui/src/fonts.rs
   find: 'for\s*\(\s*name\s*,\s*bytes\s*\)\s*in\s+BUNDLED\s*\{'

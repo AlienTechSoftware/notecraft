@@ -114,9 +114,9 @@ pub(crate) fn run() -> ExitCode {
     let selection = std::env::args().nth(2).unwrap_or_else(|| "both".to_string());
     let here = std::env::var("CARGO_MANIFEST_DIR").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("."));
     let content = here.join("content");
-    // The pictures a demo page shows live with the repository's other art, attributed
-    // there: `docs/demo/scripts` is three levels down from the root.
-    let art = here.parent().and_then(|p| p.parent()).and_then(|p| p.parent()).map(|r| r.join("assets").join("demo")).unwrap_or_default();
+    // The pictures a demo page shows live with the other shared art in notecraft-assets, attributed
+    // there; .cargo/config.toml sets NOTECRAFT_ASSETS to that checkout for every cargo run.
+    let art = PathBuf::from(env!("NOTECRAFT_ASSETS")).join("shared").join("demo-images");
     let out = here.parent().map(|p| p.join("DemoNotebook")).unwrap_or_else(|| PathBuf::from("DemoNotebook"));
     let result = match task.as_str() {
         "build" => workspace_version(&here).and_then(|v| {
@@ -974,7 +974,7 @@ mod tests {
 
     /// The repository's own art, which a page's pictures are copied from.
     fn art_dir() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("..").join("assets").join("demo")
+        PathBuf::from(env!("NOTECRAFT_ASSETS")).join("shared").join("demo-images")
     }
 
     fn content_dir() -> PathBuf {

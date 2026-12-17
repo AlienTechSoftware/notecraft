@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use notecraft_ocr::OcrsReader;
 
 fn sample(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("assets").join("demo").join(name)
+    PathBuf::from(env!("NOTECRAFT_ASSETS")).join("shared").join("demo-images").join(name)
 }
 
 fn engine() -> OcrsReader {

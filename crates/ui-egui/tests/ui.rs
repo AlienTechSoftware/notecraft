@@ -2311,11 +2311,10 @@ fn imported_ink_loads_into_the_editable_page_layer() {
     let t = TempDir::new("ui-imported-ink-layer");
     let mut s = session(&t);
     let notebooks = t.path().join("notebooks");
-    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("import")
-        .join("tests")
+    let source = std::path::Path::new(env!("NOTECRAFT_ASSETS"))
+        .join("shared")
         .join("fixtures")
+        .join("import")
         .join("3p")
         .join("onenote.rs")
         .join("samples")
@@ -18119,7 +18118,7 @@ fn a_box_widened_by_its_table_resizes_from_its_drawn_edge() {
 #[test]
 fn a_jpeg_xl_picture_is_drawn_in_the_page() {
     let _pixel_test = support::gui::pixel_test();
-    const TWO_COLOURS: &[u8] = include_bytes!("fixtures/two-colours.jxl");
+    const TWO_COLOURS: &[u8] = include_bytes!(concat!(env!("NOTECRAFT_ASSETS"), "/shared/fixtures/ui-egui/two-colours.jxl"));
     let (_t, mut app, s) = sample_app("ui-jpeg-xl");
     let md = s.md_page.to_string_lossy().to_string();
     std::fs::create_dir_all(s.md_page.join("assets")).expect("assets");
@@ -26264,7 +26263,7 @@ fn proofing_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
 
 fn pt_br_proofing_app(label: &str) -> (TempDir, NoteCraftApp, Sample) {
     let (t, app, s) = sample_app(label);
-    let dicts = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/dictionaries");
+    let dicts = PathBuf::from(env!("NOTECRAFT_ASSETS")).join("shared/dictionaries");
     (t, app.with_dictionary_folders(vec![dicts], Some("pt-BR")), s)
 }
 
