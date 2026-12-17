@@ -312,6 +312,8 @@ the earlier versions and their notes. `<ver>` in a file name is the version numb
 *Tested on FreeBSD, NoteCraft 0.0.25*
 
 The browser demo is `notecraft-web-<ver>.zip`, the same build [notecraft.cloud](https://notecraft.cloud/) runs.
+The site is moving to [notecraft-website](https://github.com/AlienTechSoftware/notecraft-website)
+(see [docs/website.md](docs/website.md)).
 
 **The desktop builds are not code-signed yet.** Windows SmartScreen may show "Windows protected
 your PC": choose More info, then Run anyway. Smart App Control, where it is on, blocks the app

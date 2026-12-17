@@ -314,7 +314,8 @@ cargo xtask ci
 
 ## Shared assets: where they live now
 
-The full relationship, with diagrams, is in `docs/assets.md`. In short: a change to an asset merges
+The full relationship, with diagrams, is in `docs/assets.md`. The website and browser demo are
+moving to notecraft-website; see `docs/website.md`. In short: a change to an asset merges
 in notecraft-assets first, then a notecraft PR sets `assets.lock` to that commit. Release and
 build read only the pin, never the assets repo's `main`.
 
@@ -330,6 +331,8 @@ flowchart LR
     PIN1 -->|cargo xtask assets-fetch| CK1[.notecraft-assets checkout]
     PIN2 -->|checkout in CI and build.sh| CK2[.notecraft-assets checkout]
     CK1 --> DESK[Desktop app, CLI, web build, release]
+    AS -->|merged commit| PIN3[notecraft-website assets.lock]
+    PIN3 -->|build.py| WEB[Browser demo, notecraft.cloud]
     CK2 --> APK[Android APK]
 ```
 
