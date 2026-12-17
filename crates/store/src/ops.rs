@@ -1309,6 +1309,7 @@ mod tests {
         assert!(create_node(&sec, "Bad", NodeKind::Notebook, None, &s).is_err());
         let g = create_node(&nb, "G", NodeKind::SectionGroup, None, &s).expect("group");
         assert!(create_node(&g, "Inner", NodeKind::SectionGroup, None, &s).is_ok(), "groups nest");
+        assert!(create_node(&g, "Loose", NodeKind::Page, None, &s).is_err(), "a section group holds sections, not pages (issue #951)");
         let page = create_node(&sec, "P", NodeKind::Page, None, &s).expect("page");
         assert!(create_node(&page, "Sub", NodeKind::Page, None, &s).is_ok(), "pages nest");
         let plain = t.path().join("plain");

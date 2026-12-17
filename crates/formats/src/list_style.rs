@@ -52,6 +52,35 @@ pub fn marker(ordered: bool, number: usize, style: Option<&str>) -> String {
     mark.to_string()
 }
 
+/// The mark an item draws at its outline `depth` (0 is the top level). A numbered outline cycles
+/// through the chosen style, then lower letters, then lower Roman, keeping the chosen closing
+/// punctuation. Bullets do not change with depth (issue #998).
+pub fn marker_at_depth(ordered: bool, number: usize, style: Option<&str>, depth: usize) -> String {
+    // Only a style the person chose from the library cycles by level; a list without one keeps its
+    // plain numbers at every depth, as it always has.
+    let Some(chosen) = style.filter(|name| NUMBERINGS.contains(name)) else {
+        return marker(ordered, number, style);
+    };
+    if !ordered {
+        return marker(false, number, style);
+    }
+    let paren = chosen.ends_with("-paren");
+    let n = number.max(1);
+    let level = match depth % 3 {
+        0 => chosen.trim_end_matches("-paren"),
+        1 => "lower-alpha",
+        _ => "lower-roman",
+    };
+    let mark = match level {
+        "lower-alpha" => alpha(n, false),
+        "upper-alpha" => alpha(n, true),
+        "lower-roman" => roman(n, false),
+        "upper-roman" => roman(n, true),
+        _ => n.to_string(),
+    };
+    if paren { format!("{mark})") } else { format!("{mark}.") }
+}
+
 /// The letters of a number: 1 is a, 26 is z, 27 is aa.
 fn alpha(mut n: usize, upper: bool) -> String {
     let mut letters = Vec::new();
@@ -108,6 +137,21 @@ mod tests {
         assert_eq!(marker(true, 14, Some("upper-roman")), "XIV.");
         assert_eq!(marker(true, 2, Some("decimal-paren")), "2)");
         assert_eq!(marker(true, 2, Some("upper-alpha-paren")), "B)");
+    }
+
+    #[test]
+    fn each_outline_level_has_its_own_numbering_style() {
+        // Issue #998: a three-level outline numbers I., a., i. under the chosen Roman style.
+        assert_eq!(marker_at_depth(true, 1, Some("upper-roman"), 0), "I.");
+        assert_eq!(marker_at_depth(true, 1, Some("upper-roman"), 1), "a.");
+        assert_eq!(marker_at_depth(true, 1, Some("upper-roman"), 2), "i.");
+        assert_eq!(marker_at_depth(true, 1, Some("upper-roman"), 3), "I.", "the cycle starts again");
+        // No chosen style: the plain number at every depth, as before.
+        assert_eq!(marker_at_depth(true, 2, None, 1), "2.");
+        // The chosen closing punctuation stays on every level.
+        assert_eq!(marker_at_depth(true, 2, Some("decimal-paren"), 1), "b)");
+        // A bullet is the same at every level.
+        assert_eq!(marker_at_depth(false, 1, Some("square"), 2), marker(false, 1, Some("square")));
     }
 
     #[test]

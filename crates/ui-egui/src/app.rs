@@ -4310,7 +4310,21 @@ impl NoteCraftApp {
     /// digit also type a character, the character is dropped so it does not land in the note.
     fn pen_keys(&mut self, ctx: &Context) {
         const DIGITS: [Key; 10] = [Key::Num0, Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9];
-        let Some(n) = ctx.input_mut(|i| DIGITS.iter().position(|key| i.consume_key(Modifiers::ALT, *key))) else { return };
+        // Issue #976: an Alt-code typed on the numpad (Alt+0201 gives É) presses several digits
+        // while Alt is held, and the character comes as text. A pen is picked only when a single
+        // Alt+digit is the whole of the press, and it is decided when Alt is let go, so the digits
+        // of an Alt-code never switch the pen and the typed character is left alone.
+        let run_id = egui::Id::new("pen-alt-digit-run");
+        let mut digits: Vec<usize> = ctx.data(|d| d.get_temp(run_id)).unwrap_or_default();
+        if let Some(n) = ctx.input_mut(|i| DIGITS.iter().position(|key| i.consume_key(Modifiers::ALT, *key))) {
+            digits.push(n);
+        }
+        if ctx.input(|i| i.modifiers.alt) {
+            ctx.data_mut(|d| d.insert_temp(run_id, digits));
+            return;
+        }
+        ctx.data_mut(|d| d.remove_temp::<Vec<usize>>(run_id));
+        let [n] = digits[..] else { return };
         ctx.input_mut(|i| i.events.retain(|e| !matches!(e, egui::Event::Text(_))));
         if n == 0 {
             self.ribbon_act(ribbon::Act::InkPointer(ribbon::Pointer::Write));
@@ -21464,6 +21478,15 @@ impl NoteCraftApp {
         self.nav_keys(ctx);
         self.onenote_keys(ctx);
         self.replay_typing(ctx);
+        if ctx.data_mut(|d| d.remove_temp::<bool>(egui::Id::new("ribbon-tab-mouse-pick"))).unwrap_or(false)
+            && let Some(caret) = self.editor.as_mut().and_then(|ed| ed.caret.as_mut())
+            // Only a collapsed caret is handed back, as Bold does: a selection stays where it is.
+            && caret.selection.0 == caret.selection.1
+        {
+            // Keep the caret where it is: the line puts a caret that arrives at its `place`.
+            caret.place = Some(caret.selection.0);
+            caret.focus = true;
+        }
         self.switch_by_device(ctx);
         self.claim_eraser_press(ctx);
         self.pen_keys(ctx);
