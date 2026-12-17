@@ -50,11 +50,19 @@ pub fn show(ui: &mut Ui, body: egui::Rect, page: &Path, blocks: &[notecraft_form
         ui.data_mut(|d| d.remove::<(egui::Pos2, String)>(id()));
         return;
     }
-    let pointer = ui.ctx().pointer_latest_pos();
+    // Keep the click position when hover ends in the same frame, as the page menu does.
+    let pointer = ui.input(|i| i.pointer.interact_pos());
     let opened_now = ui.input(|i| i.pointer.secondary_clicked());
     let rendered_images = || ui.data(|d| d.get_temp::<Vec<crate::preview::RenderedImage>>(crate::preview::rendered_images_id())).unwrap_or_default();
     if opened_now {
-        let hit_image = pointer.filter(|p| body.contains(*p)).and_then(|p| rendered_images().iter().rev().find(|img| img.rect.contains(p)).cloned());
+        let menu_is_closed = state(ui.ctx()).is_none();
+        let hit_image = pointer
+            .filter(|p| {
+                // egui can still report this popup for one frame after its state is cleared.
+                body.contains(*p)
+                    && ui.ctx().layer_id_at(*p).is_none_or(|layer| layer.order < egui::Order::Foreground || (menu_is_closed && layer.id == id()))
+            })
+            .and_then(|p| rendered_images().iter().rev().find(|img| img.rect.contains(p)).cloned());
 
         if let Some(hit) = hit_image {
             let at = pointer.unwrap_or(hit.rect.min);

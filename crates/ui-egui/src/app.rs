@@ -16901,12 +16901,13 @@ impl NoteCraftApp {
                             follow: &mut Option<String>,
                             rename: &mut Option<String>| {
                 let viewport = ui.available_rect_before_wrap().shrink2(vec2(0.0, 1.0));
-                let visible_paper = viewport.intersect(ui.clip_rect());
                 // The paper reaches down to the bottom of what the window shows. The viewport is one
                 // view tall from the top of the page, and a page scrolled further down than that
                 // showed the window's own colour below a line across the page, which moved as the
                 // page was zoomed.
                 let paper = viewport.with_max_y(viewport.max.y.max(ui.clip_rect().max.y));
+                // Hit-test the painted sheet even when its first screen has scrolled out of view.
+                let visible_paper = paper.intersect(ui.clip_rect());
                 if wide {
                     ui.painter_at(paper).rect_filled(paper, 0.0, page_colour.unwrap_or(tokens.editor));
                     // The picture repeats behind the words, over the colour.
