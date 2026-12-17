@@ -1658,15 +1658,8 @@ fn page_title(ui: &mut Ui, ed: &mut Editor, tokens: &Tokens, title_id: egui::Id,
         let (base_size, title_color, title_def) = crate::preview::block_style(notecraft_model::StyleKind::PageTitle, &styles, tokens, tokens.text);
         let size = base_size * zoom;
         let opacity = ui.opacity();
-        let mut font_id = egui::FontId::proportional(size);
-        if let Some(fam) = title_def.font_family.as_deref() {
-            let family = crate::fonts::named_family(fam);
-            if ui.ctx().fonts(|f| f.definitions().families.contains_key(&family)) {
-                font_id.family = family;
-            }
-        }
-        // Resolve once for the visible glyphs and the editor's caret/selection.
-        let format = egui::TextFormat { font_id, color: title_color, italics: title_def.italic, ..Default::default() };
+        // Resolve one weight and family for the visible glyphs and editor selection.
+        let format = crate::fonts::page_title_format(ui, size, title_color, &title_def);
         let show = |ui: &mut Ui, text: &mut String, height: f32| {
             let mut layout =
                 |ui: &Ui, text: &dyn egui::TextBuffer, width: f32| crate::bidi::title_galley(ui, text.as_str(), &format, width, align, rtl);
