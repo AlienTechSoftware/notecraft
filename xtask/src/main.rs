@@ -283,6 +283,24 @@ fn relative_links(markdown: &str) -> Vec<String> {
             }
             out.push(target.split('#').next().unwrap_or("").to_string());
         }
+        // HTML in Markdown (the READMEs' banner and badges): src, srcset and href, outside `code`.
+        let html: String = line.split('`').step_by(2).collect::<Vec<_>>().join(" ");
+        for attribute in [" src=\"", " srcset=\"", " href=\""] {
+            let mut rest = html.as_str();
+            while let Some(i) = rest.find(attribute) {
+                let after = &rest[i + attribute.len()..];
+                let Some(end) = after.find('"') else { break };
+                rest = &after[end..];
+                // A srcset lists "url size" pairs, separated by commas.
+                for candidate in after[..end].split(',') {
+                    let target = candidate.split_whitespace().next().unwrap_or("");
+                    if target.is_empty() || target.starts_with('#') || target.contains("://") || target.starts_with("mailto:") {
+                        continue;
+                    }
+                    out.push(target.split('#').next().unwrap_or("").to_string());
+                }
+            }
+        }
     }
     out.retain(|t| !t.is_empty());
     out
@@ -299,6 +317,14 @@ fn docs(root: &Path) -> Result<(), String> {
     for name in ["README.md", "AGENTS.md", "CLAUDE.md", "ROADMAP.md", "ATTRIBUTION.md"] {
         files.push(root.join(name));
     }
+    // The translated READMEs (README.de.md and so on) carry the same banner and badges.
+    let mut translated: Vec<PathBuf> = fs::read_dir(root)
+        .map_err(|e| format!("{}: {e}", root.display()))?
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("README.") && n.ends_with(".md") && n != "README.md"))
+        .collect();
+    translated.sort();
+    files.extend(translated);
     let mut problems = BTreeMap::new();
     let mut checked = 0;
     for f in files.iter().filter(|f| f.extension().is_some_and(|e| e == "md") && f.is_file()) {
@@ -925,6 +951,13 @@ mod tests {
     fn finds_relative_links_only() {
         let md = "See [a](docs/a.md), [b](https://x.test), [c](#top), [d](../e.md#sec \"title\") and ![i](img/x.png).\n```\n[no](not/a/link.md)\n```\n[mail](mailto:a@b.c)\n";
         assert_eq!(relative_links(md), vec!["docs/a.md", "../e.md", "img/x.png"]);
+    }
+
+    /// The READMEs draw their banner and badges with HTML, so its src, srcset and href are links too.
+    #[test]
+    fn finds_relative_links_in_html_attributes() {
+        let md = "<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"brand/dark.png\">\n  <img alt=\"x\" src=\"brand/light.png\">\n</picture>\n<a href=\"docs/b.md#top\"><img src=\"https://x.test/badge.svg\"></a> <a href=\"#here\">here</a>\nAn example: `<img src=\"code/x.png\">`.\n```\n<img src=\"not/a/link.png\">\n```\n";
+        assert_eq!(relative_links(md), vec!["brand/dark.png", "brand/light.png", "docs/b.md"]);
     }
 
     #[test]

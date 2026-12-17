@@ -5,8 +5,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/notecraft-social-dark.png">
-    <img alt="NoteCraft। स्थानीय फ़ाइलों और आपकी शर्तों पर सिंक के लिए OneNote का साफ़ पुनर्निर्माण।" src="assets/brand/notecraft-social-light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AlienTechSoftware/notecraft-assets/79f89d2d05db157e769abed00b8fdba1b92828b3/shared/brand/notecraft-social-dark.png">
+    <img alt="NoteCraft। स्थानीय फ़ाइलों और आपकी शर्तों पर सिंक के लिए OneNote का साफ़ पुनर्निर्माण।" src="https://raw.githubusercontent.com/AlienTechSoftware/notecraft-assets/79f89d2d05db157e769abed00b8fdba1b92828b3/shared/brand/notecraft-social-light.png" width="100%">
   </picture>
 </p>
 
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="https://notecraft.cloud/"><img src="assets/brand/try-notecraft-badge.png" alt="NoteCraft आज़माएँ!" height="40"></a>
+  <a href="https://notecraft.cloud/"><img src="https://raw.githubusercontent.com/AlienTechSoftware/notecraft-assets/79f89d2d05db157e769abed00b8fdba1b92828b3/shared/brand/try-notecraft-badge.png" alt="NoteCraft आज़माएँ!" height="40"></a>
   <br>
 </p>
 
@@ -327,7 +327,7 @@ Nightly रिलीज़ सामान्य GitHub रिलीज़ ह�
 
 ## प्रायोजक
 
-<a href="https://github.com/sponsors/AlienTechSoftware"><img src="assets/brand/sponsor-button.svg" alt="प्रायोजित करें" height="32"></a>
+<a href="https://github.com/sponsors/AlienTechSoftware"><img src="https://raw.githubusercontent.com/AlienTechSoftware/notecraft-assets/79f89d2d05db157e769abed00b8fdba1b92828b3/shared/brand/sponsor-button.svg" alt="प्रायोजित करें" height="32"></a>
 
 [![GitHub Sponsors](https://img.shields.io/github/sponsors/AlienTechSoftware)](https://github.com/sponsors/AlienTechSoftware)
 
