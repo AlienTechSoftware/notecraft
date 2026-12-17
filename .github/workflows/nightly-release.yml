@@ -170,6 +170,7 @@ jobs:
         run: rustup install
 
       - name: Fetch the pinned shared assets
+        if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'
         run: cargo xtask assets-fetch
       - name: Set the version and regenerate the Welcome notebook
         if: steps.decide.outputs.release == 'true' && steps.decide.outputs.needs_bump == 'true'

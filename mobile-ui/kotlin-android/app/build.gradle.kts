@@ -12,6 +12,8 @@ plugins {
 // The Rust half of the app is the `notecraft-android-bridge` crate (bridge/), a member of
 // the NoteCraft cargo workspace two folders above this Gradle project (mobile-ui/kotlin-android).
 val cargoWorkspaceDir: File = rootDir.parentFile.parentFile
+// The shared assets checkout (cargo xtask assets-fetch); NOTECRAFT_ASSETS points at another one.
+val sharedAssetsDir: File = System.getenv("NOTECRAFT_ASSETS")?.takeIf { it.isNotEmpty() }?.let(::File) ?: File(cargoWorkspaceDir, ".notecraft-assets")
 val rustAbis: List<String> =
     providers.gradleProperty("notecraft.abis").getOrElse("arm64-v8a,x86_64").split(',').map { it.trim() }.filter { it.isNotEmpty() }
 val minApi = 26
@@ -235,12 +237,12 @@ androidComponents {
         val res = tasks.register<NoteCraftResources>("noteCraftResources$name") {
             // the app icon, as android/build.sh gives the egui build
             val map = mapOf("shared/brand/notecraft-256.png" to "mipmap-xxxhdpi/ic_launcher.png")
-            files.from(map.keys.map { File(cargoWorkspaceDir, ".notecraft-assets/$it") })
+            files.from(map.keys.map { File(sharedAssetsDir, it) })
             targets.set(map.mapKeys { (k, _) -> k.substringAfterLast('/') })
         }
         val mathFonts = tasks.register<NoteCraftResources>("mathFonts$name") {
             // the KaTeX faces equations are drawn in (OFL, listed in ATTRIBUTION.md), as the desktop draws them
-            val faces = File(cargoWorkspaceDir, ".notecraft-assets/shared/fonts/katex").listFiles { f -> f.name.endsWith(".ttf") }.orEmpty().sortedBy { it.name }
+            val faces = File(sharedAssetsDir, "shared/fonts/katex").listFiles { f -> f.name.endsWith(".ttf") }.orEmpty().sortedBy { it.name }
             files.from(faces)
             targets.set(faces.associate { it.name to "katex/${it.name}" })
         }

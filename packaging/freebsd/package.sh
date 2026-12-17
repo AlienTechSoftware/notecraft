@@ -15,6 +15,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# The shared assets checkout (cargo xtask assets-fetch); NOTECRAFT_ASSETS points at another one.
+ASSETS="${NOTECRAFT_ASSETS:-$ROOT/.notecraft-assets}"
 LINUX="$ROOT/packaging/linux"
 APP_ID="com.alientechsoftware.notecraft"
 VERSION="$(tr -d '\r' < "$ROOT/Cargo.toml" | sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\([^"]*\)"$/\1/p' | head -n 1)"
@@ -69,7 +71,7 @@ install -m 644 "$LINUX/$APP_ID.metainfo.xml" "$STAGE/share/metainfo/$APP_ID.meta
 
 for size in 32 64 128 256 512; do
     mkdir -p "$STAGE/share/icons/hicolor/${size}x${size}/apps"
-    install -m 644 "$ROOT/.notecraft-assets/shared/brand/notecraft-$size.png" \
+    install -m 644 "$ASSETS/shared/brand/notecraft-$size.png" \
         "$STAGE/share/icons/hicolor/${size}x${size}/apps/$APP_ID.png"
 done
 
