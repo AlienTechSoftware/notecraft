@@ -232,3 +232,33 @@ The decision is recorded here when the owner makes it.
 |---|---|---|
 | 0.1 | 2026-12-10 | First draft, proposed for feedback. |
 | 0.2 | 2026-12-11 | Discord feedback: divergence only in UI and final artifact build; iOS is Swift / Objective-C, not Kotlin; build tools diverge, core does not; upgrade while moving, no big-bang; separate core/libs repos are a later decision; POC branch added. |
+
+## Update 2026-12-17: separable parts are splitting into product repositories
+
+The owner trend since this RFC was proposed: parts that can be developed
+separately get their own repository, maintainers, and CI, and must not block
+desktop releases. Current product repositories:
+
+| Repository | Owns | Talks to the others through |
+|---|---|---|
+| `notecraft` | Desktop app and shared core | Pins `notecraft-assets` in `assets.lock` (PR #1016) |
+| `notecraft-android` | Kotlin touch app | Its own assets pin; core bridge contract still open |
+| `notecraft-ios` | iOS shell | Core bridge contract and ownership still open |
+| `notecraft-assets` | Fonts, translations, icons, demo/Welcome notebooks, fixtures | One pinned commit per consuming app, never `main` |
+| `notecraft-website` | notecraft.cloud and the browser demo | Pins one `notecraft` commit (`desktop.lock`) and one `notecraft-assets` commit (`assets.lock`), builds the demo, deploys it (PR #1045) |
+| `notecraft-ocr-lab`, `NoteCraft-diagnostic` | Labs and diagnostics | Issues and findings back to the product repos |
+
+Website transition risk, until handover completes: both `notecraft` and
+`notecraft-website` can deploy to the same Azure Static Web App, with no
+shared deploy lock. A page or `web.diff` change made in only one repository
+can be overwritten by the next deploy from the other. Run one deploy at a
+time. The handover change removes `website/`, `.github/web-build/`, and the
+website workflows from `notecraft`.
+
+Diagram deck: [repo relationship deck](notecraft-repo-relationship-deck.pdf)
+(current state, proposed future state, contracts, sync flow, risks, open
+decisions).
+
+This update does not settle the open questions in this RFC. The core bridge
+contract, Android tablet UI, iOS ownership, and pin-synchronization
+automation are still decisions for the owner.
