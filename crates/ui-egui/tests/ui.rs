@@ -2543,6 +2543,41 @@ fn search_results_dismiss_when_clicking_the_ribbon() {
     assert!(h.query_all_by_label("Pictures").count() > 0, "the same click reaches the ribbon tab");
 }
 
+/// Issue #1000: a click on the ribbon must not take the text caret away. The arrow keys have to
+/// keep moving it from the same place, without a second click in the page.
+#[test]
+fn ribbon_click_keeps_the_caret_for_arrow_keys() {
+    let (_t, mut app, s) = sample_app("ui-ribbon-caret");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret");
+    ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+    let at = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["page"]["caret"]["at"].as_u64();
+
+    // Control: with no ribbon click, the arrow key moves the caret.
+    let start = at(&mut h).expect("a caret to start from");
+    ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow");
+    pump(&mut h);
+    let moved = at(&mut h).expect("caret after the arrow");
+    assert_ne!(moved, start, "control: the arrow key moves the caret when the page has it");
+
+    // Put the caret back, click a ribbon control, then press the arrow again. The Bold button is
+    // the comparison the issue names: it keeps the caret, so the same check must pass for it.
+    for control in ["Bold", "Insert"] {
+        ask(&mut h, "ui.caret", json!({"block": 1})).expect("caret again");
+        ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home again");
+        let before = at(&mut h).expect("caret before the ribbon click");
+        h.get_by_label(control).click();
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("arrow after the ribbon");
+        pump(&mut h);
+        let after = at(&mut h);
+        assert!(after.is_some(), "{control}: the ribbon click hid the caret, so the arrow had nothing to move: {after:?}");
+        assert_ne!(after, Some(before), "{control}: the arrow key moves the caret after a ribbon click");
+    }
+}
+
 #[test]
 fn search_results_dismiss_when_opening_another_page() {
     let (_t, app, s) = sample_app("ui-search-navigation");

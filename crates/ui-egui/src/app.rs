@@ -21464,6 +21464,15 @@ impl NoteCraftApp {
         self.nav_keys(ctx);
         self.onenote_keys(ctx);
         self.replay_typing(ctx);
+        if ctx.data_mut(|d| d.remove_temp::<bool>(egui::Id::new("ribbon-tab-mouse-pick"))).unwrap_or(false)
+            && let Some(caret) = self.editor.as_mut().and_then(|ed| ed.caret.as_mut())
+            // Only a collapsed caret is handed back, as Bold does: a selection stays where it is.
+            && caret.selection.0 == caret.selection.1
+        {
+            // Keep the caret where it is: the line puts a caret that arrives at its `place`.
+            caret.place = Some(caret.selection.0);
+            caret.focus = true;
+        }
         self.switch_by_device(ctx);
         self.claim_eraser_press(ctx);
         self.pen_keys(ctx);

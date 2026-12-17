@@ -3655,7 +3655,11 @@ pub fn show_blocks(
                 );
             }
             if resp.has_focus() || resp.lost_focus() {
-                if enter && !multiline {
+                // Issue #1000: a key that moved the focus to another widget (a ribbon button, say)
+                // is not this block's Enter. The block only splits when it still holds the focus or
+                // no other widget has taken it.
+                let other_has_focus = ui.ctx().memory(|m| m.focused()).is_some_and(|f| f != resp.id);
+                if enter && !multiline && !other_has_focus {
                     action = Some(Action::Split(i));
                 } else if backspace && (at_start || (range.len() == 1 && c.text.is_empty())) {
                     // An emptied one-block box still goes away, as before. A nonempty block
