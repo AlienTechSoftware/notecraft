@@ -181,8 +181,8 @@ ICONSET="$WORK/notecraft.iconset"
 mkdir -p "$ICONSET"
 for spec in "16:32" "32:64" "128:256" "256:512" "512:1024"; do
   size="${spec%%:*}"; source_size="${spec##*:}"
-  sips -z "$size" "$size" "$ROOT/assets/brand/notecraft-512.png" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
-  sips -z "$source_size" "$source_size" "$ROOT/assets/brand/notecraft-512.png" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+  sips -z "$size" "$size" "$ROOT/.notecraft-assets/shared/brand/notecraft-512.png" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+  sips -z "$source_size" "$source_size" "$ROOT/.notecraft-assets/shared/brand/notecraft-512.png" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil --convert icns "$ICONSET" --output "$APP/Contents/Resources/notecraft.icns"
 

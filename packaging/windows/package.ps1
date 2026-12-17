@@ -106,7 +106,7 @@ foreach ($name in @('notecraft.exe', 'notecraft-cli.exe')) {
   if ($m -eq [IntPtr]::Zero) { throw "could not open $name to check its resources" }
   $icon = [Nc.Res]::FindResource($m, [IntPtr]1, [IntPtr]14)  # resource 1, RT_GROUP_ICON
   [void][Nc.Res]::FreeLibrary($m)
-  if ($icon -eq [IntPtr]::Zero) { throw "$name has no icon resource: build.rs did not embed assets/app-icon/notecraft.ico" }
+  if ($icon -eq [IntPtr]::Zero) { throw "$name has no icon resource: build.rs did not embed .notecraft-assets/shared/app-icon/notecraft.ico" }
   $product = (Get-Item $file).VersionInfo.ProductName
   if ($product -ne 'NoteCraft') { throw "$name has product name '$product' in its version information, expected NoteCraft" }
   Write-Output "ok ${name}: icon and version information"
@@ -152,10 +152,10 @@ Copy-Item (Join-Path $Root 'licenses\*') $LicensesStage
 # into licenses\fonts beside the other notices, not only into the source tree.
 $FontLicencesStage = Join-Path $LicensesStage 'fonts'
 New-Item -ItemType Directory -Force -Path $FontLicencesStage | Out-Null
-foreach ($pattern in 'assets\fonts\OFL-*.txt', 'assets\fonts\UFL-*.txt', 'assets\fonts\LICENSE-*.md', 'assets\fonts\katex\OFL-*.txt') {
+foreach ($pattern in '.notecraft-assets\shared\fonts\OFL-*.txt', '.notecraft-assets\shared\fonts\UFL-*.txt', '.notecraft-assets\shared\fonts\LICENSE-*.md', '.notecraft-assets\shared\fonts\katex\OFL-*.txt') {
   Copy-Item (Join-Path $Root $pattern) $FontLicencesStage
 }
-Copy-Item (Join-Path $Root 'assets\dictionaries\pt_BR.LICENSE.txt') $LicensesStage
+Copy-Item (Join-Path $Root '.notecraft-assets\shared\dictionaries\pt_BR.LICENSE.txt') $LicensesStage
 foreach ($notice in 'NOTICE', 'ATTRIBUTION.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'licenses\PDF-RENDERING-NOTICES.txt', 'licenses\pt_BR.LICENSE.txt', 'licenses\fonts\OFL-NotoSans.txt', 'licenses\fonts\OFL-KaTeX.txt', 'licenses\fonts\UFL-Ubuntu.txt') {
   if (-not (Test-Path (Join-Path $Stage $notice))) { throw "notice missing from the package stage: $notice" }
 }
@@ -198,7 +198,7 @@ if (-not $ZipOnly) {
   Invoke-Native 'wix build' {
     wix build (Join-Path $PSScriptRoot 'notecraft.wxs') -arch $Arch `
       -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext `
-      -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\notecraft.ico')" `
+      -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root '.notecraft-assets\shared\app-icon\notecraft.ico')" `
       -d "LicenseRtf=$LicenseRtf" `
       -o $Msi
   }
