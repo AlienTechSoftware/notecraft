@@ -55,7 +55,9 @@ pub fn show(ui: &mut Ui, body: egui::Rect, page: &Path, blocks: &[notecraft_form
     let opened_now = ui.input(|i| i.pointer.secondary_clicked());
     let rendered_images = || ui.data(|d| d.get_temp::<Vec<crate::preview::RenderedImage>>(crate::preview::rendered_images_id())).unwrap_or_default();
     if opened_now {
-        let hit_image = pointer.filter(|p| body.contains(*p)).and_then(|p| rendered_images().iter().rev().find(|img| img.rect.contains(p)).cloned());
+        let hit_image = pointer
+            .filter(|p| body.contains(*p) && ui.ctx().layer_id_at(*p).is_none_or(|layer| layer.order < egui::Order::Foreground))
+            .and_then(|p| rendered_images().iter().rev().find(|img| img.rect.contains(p)).cloned());
 
         if let Some(hit) = hit_image {
             let at = pointer.unwrap_or(hit.rect.min);
