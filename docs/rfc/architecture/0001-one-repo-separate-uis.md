@@ -228,56 +228,93 @@ The decision is recorded here when the owner makes it.
 
 ## Proposal addendum: shared resources and one nightly
 
-Proposed in version 0.3. Not adopted until the owner accepts it.
+Proposed in version 0.3, revised 2026-12-17 after review feedback.
+Not adopted until the owner accepts it.
+This addendum assumes the product-repository update in PR #1041
+(separate Android, assets, and website repositories, with the repo
+relationship deck). Merge #1041 first, then rebase this change on it,
+so the RFC never contradicts itself about where Android lives.
 
-The product split above also needs a rule for shared content. The fonts, translations,
-icons, brand images, OCR models, stickers and test fixtures live in a third repository,
-`AlienTechSoftware/notecraft-assets`. The desktop app and the Android app both read it.
+The split line is "does it change together", not "does it need a
+different toolset". CI can run Cargo, Gradle, and Xcode jobs side by
+side. A part gets its own repository only when it changes separately,
+has its own maintainers and release cadence, and talks to the others
+through a stable, versioned contract. Few repositories along stable
+contracts, not one per platform. The core bridge contract is the
+first decision; until it settles, core and any new shell stay together.
+
+The fonts, translations, icons, brand images, OCR models, stickers
+and test fixtures live in `AlienTechSoftware/notecraft-assets`.
+Consumers pin it; none reads its `main` in a build.
 
 Repositories:
 
-- `notecraft`: the core, the desktop and CLI apps, the web build, and the release.
-- `notecraft-assets`: shared content only. It has no code and no release of its own.
-- `notecraft-android`: the Android shell. It has its own pin to `notecraft-assets`.
+- `notecraft`: the core, the desktop and CLI apps, and the release.
+- `notecraft-assets`: shared content only. No code, no release.
+- `notecraft-android`: the Android shell, with its own assets pin.
+- `notecraft-website`: notecraft.cloud and the browser demo.
+  It pins one `notecraft` commit (`desktop.lock`) and one
+  `notecraft-assets` commit (`assets.lock`), builds the demo,
+  and deploys it. During the transition both `notecraft` and
+  `notecraft-website` can deploy the same site, with no shared
+  deploy lock: one deploy owner at a time, until the handover
+  removes the website from `notecraft`.
 
 ```mermaid
 flowchart LR
     AS[notecraft-assets<br/>main] -->|merged commit| PIN1[notecraft assets.lock]
     AS -->|merged commit| PIN2[notecraft-android pin]
-    AS -->|repository_dispatch| NIGHTLY[notecraft nightly]
-    NIGHTLY -->|test assets main, open pin bump PR| PIN1
-    PIN1 --> REL[desktop release]
+    AS -->|merged commit| PIN3[notecraft-website assets.lock]
+    AS -->|repository_dispatch, validate only| VALIDATE[assets validation]
+    VALIDATE -->|tests pass| PIN1
+    PIN1 --> REL[desktop release, scheduled or manual only]
     PIN2 --> APK[Android APK]
+    PIN3 --> SITE[website deploy]
 ```
 
 Rules:
 
-1. A build reads only a pinned commit of `notecraft-assets`, never its `main`.
-2. A resource change merges in `notecraft-assets` first. Then each consuming repository moves its
-   own pin in a PR. The pin is never moved in the same commit as code that needs it.
-3. There is one nightly workflow, in `notecraft`. It runs on a schedule, on a manual
-   start, and when `notecraft-assets` sends a `repository_dispatch` after a merge to its `main`.
-   It does three things: it tests the desktop gates against the assets `main` tip, it opens
-   or updates a pin-bump PR if they pass, and it builds and releases from the pinned commit.
-   It never releases from the assets `main` tip.
-4. The translation audit is run as a blocking check in the PR gates, not only in the nightly.
-   A code change that adds a string must be paired with its translations in the assets repository
-   first. This closes the gap that appeared when main gained the Edit Styles strings in #1030,
-   and the nightly warned about it.
-5. A dispatch needs a credential with access to `notecraft`. It is a fine-grained token or a GitHub
-   App credential, stored as a secret in `notecraft-assets`. It is never written into a file.
+1. A build reads only a pinned commit of `notecraft-assets`,
+   never its `main`.
+2. A resource change merges in `notecraft-assets` first. Then each
+   consuming repository moves its own pin in a PR. The pin is never
+   moved in the same commit as code that needs it.
+3. Validation and release are separate workflows.
+   A `repository_dispatch` from `notecraft-assets` may only validate:
+   test the desktop gates against the assets `main` tip, and open or
+   update a pin-bump PR if they pass. It must never build a release,
+   deploy the website, or publish anything. Releases start only on
+   schedule or manual dispatch in `notecraft`, and only from the
+   pinned commit, never from the assets `main` tip.
+   Pinning constrains the bytes that ship; this rule preserves
+   who can initiate publication.
+4. The translation audit is staged, never blocking on old gaps.
+   It stays warning-only until existing gaps are backfilled,
+   including `ui.edit_styles` in 14 locales. After backfill it may
+   become blocking for new strings only: a code change that adds a
+   string must pair it with translations in the assets repository
+   first. Pre-existing gaps must never fail an unrelated PR.
+5. The cross-repository credential is least-privilege: a GitHub App
+   that can only send the validation dispatch and open pin-bump PRs.
+   No release, deploy, or contents-write permission on `notecraft`.
+   Stored as a secret in `notecraft-assets`, never in a file.
+   The owner owns rotation.
 
-Cost: all three repositories are public. GitHub Actions is free for public repositories on
-standard hosted runners, and the triggers themselves (schedule, `workflow_dispatch`,
-`repository_dispatch`) cost nothing. Scheduled runs can be delayed, and GitHub turns off
-scheduled workflows in public repositories after 60 days without repository activity.
+Cost: all repositories are public. GitHub Actions is free for public
+repositories on standard hosted runners, and the triggers themselves
+(schedule, `workflow_dispatch`, `repository_dispatch`) cost nothing.
+Scheduled runs can be delayed, and GitHub turns off scheduled
+workflows in public repositories after 60 days without activity.
 
-Open questions for the owner, numbered after the list in "Open questions" above:
+Open questions for the owner, numbered after the list in
+"Open questions" above:
 
-6. **Who owns the cross-repository credential, and where is it rotated?**
-   Decision needed from: owner.
-7. **Do pin-bump PRs for `notecraft-android` come from the same nightly, or from its own?**
-   Decision needed from: owner, with the Android maintainer.
+6. **Who owns the cross-repository credential, and where is it
+   rotated?** Decision needed from: owner.
+7. **Do pin-bump PRs for `notecraft-android` and
+   `notecraft-website` come from the same validation workflow,
+   or from their own?** Decision needed from: owner, with the
+   Android and website maintainers.
 
 ## Changelog
 
@@ -285,4 +322,4 @@ Open questions for the owner, numbered after the list in "Open questions" above:
 |---|---|---|
 | 0.1 | 2026-12-10 | First draft, proposed for feedback. |
 | 0.2 | 2026-12-11 | Discord feedback: divergence only in UI and final artifact build; iOS is Swift / Objective-C, not Kotlin; build tools diverge, core does not; upgrade while moving, no big-bang; separate core/libs repos are a later decision; POC branch added. |
-| 0.3 | 2026-12-17 | Proposal addendum: shared resources in notecraft-assets, the single nightly with repository_dispatch, a blocking translation check, the cost of the triggers, and open questions 6 and 7. |
+| 0.3 | 2026-12-17 | Proposal addendum: shared resources in notecraft-assets, validation separate from release, staged translation audit, website consumer, least-privilege credential, cost of the triggers, open questions 6 and 7. Revised after review feedback. |
