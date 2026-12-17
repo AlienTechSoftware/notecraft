@@ -50,7 +50,8 @@ pub fn show(ui: &mut Ui, body: egui::Rect, page: &Path, blocks: &[notecraft_form
         ui.data_mut(|d| d.remove::<(egui::Pos2, String)>(id()));
         return;
     }
-    let pointer = ui.ctx().pointer_latest_pos();
+    // Keep the click position when hover ends in the same frame, as the page menu does.
+    let pointer = ui.input(|i| i.pointer.interact_pos());
     let opened_now = ui.input(|i| i.pointer.secondary_clicked());
     let rendered_images = || ui.data(|d| d.get_temp::<Vec<crate::preview::RenderedImage>>(crate::preview::rendered_images_id())).unwrap_or_default();
     if opened_now {
