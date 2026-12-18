@@ -282,6 +282,7 @@ pub(crate) fn spans_for_runs(runs: &[Run], in_heading: bool, preserve_breaks: bo
     // A hyperlink can arrive as a field code in the text, `HYPERLINK "url"`, and the words
     // it applies to follow in the next run.
     let mut pending: Option<String> = None;
+    let mut trailing_cr = false;
     for run in runs {
         let mut counted = false;
         let script = if run.superscript {
@@ -303,7 +304,14 @@ pub(crate) fn spans_for_runs(runs: &[Run], in_heading: bool, preserve_breaks: bo
                 }
                 Piece::Text(t) => t,
             };
-            let text = if preserve_breaks { clean_code_text(body) } else { clean_text(body) };
+            let text = if preserve_breaks {
+                // A formatting change may split CRLF between two runs.
+                let visible = if trailing_cr { body.strip_prefix('\n').unwrap_or(body) } else { body };
+                trailing_cr = body.ends_with('\r');
+                clean_code_text(visible)
+            } else {
+                clean_text(body)
+            };
             if text.trim().is_empty() {
                 // Spaces between words stay; a bare field code leaves nothing.
                 if !text.is_empty() && pending.is_none() {
@@ -384,18 +392,35 @@ pub(crate) fn styled_paragraph(spans: Vec<Span>, style: Option<&str>, runs: &[Ru
     // Keep the formatted lines as individual paragraphs rather than folding them together.
     let mut blocks = Vec::new();
     let mut line = Vec::new();
-    for span in spans {
-        for (i, text) in span.text.split('\n').enumerate() {
+    let mut indent = String::new();
+    for mut span in spans {
+        // Only clone the marks here, not the entire original text for every line.
+        let body = std::mem::take(&mut span.text);
+        for (i, mut text) in body.split('\n').enumerate() {
             if i != 0 {
-                blocks.push(Block::Paragraph(std::mem::take(&mut line), Vec::new()));
+                blocks.push(finish_code_line(&mut line, &mut indent));
+            }
+            if line.is_empty() {
+                let trimmed = text.trim_start_matches([' ', '\t']);
+                indent.push_str(&text[..text.len() - trimmed.len()]);
+                text = trimmed;
             }
             if !text.is_empty() {
                 line.push(Span { text: text.into(), ..span.clone() });
             }
         }
     }
-    blocks.push(Block::Paragraph(line, Vec::new()));
+    blocks.push(finish_code_line(&mut line, &mut indent));
     blocks
+}
+
+fn finish_code_line(line: &mut Vec<Span>, indent: &mut String) -> Block {
+    let mut spans = std::mem::take(line);
+    if !indent.is_empty() {
+        // Raw indentation would turn the Markdown paragraph into an indented code block.
+        spans.insert(0, Span { text: std::mem::take(indent), code: true, ..Span::default() });
+    }
+    Block::Paragraph(spans, Vec::new())
 }
 
 /// Maps a OneNote `ParagraphStyleId` to a NoteCraft heading level (1..=6).
@@ -539,6 +564,23 @@ pub fn sniff(bytes: &[u8], recorded: &str) -> ImageKind {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn styled_code_keeps_split_crlf_and_indentation_without_losing_marks() {
+        use notecraft_formats::{blocks_to_html, blocks_to_markdown, html, markdown};
+        let runs = vec![
+            Run { text: "    first\r".into(), bold: true, ..Run::default() },
+            Run { text: "\n    second".into(), italic: true, ..Run::default() },
+        ];
+        let spans = spans_for_runs(&runs, false, true, &mut Loss::default());
+        let blocks = styled_paragraph(spans, Some("code"), &runs, true);
+        assert_eq!(blocks.len(), 2);
+        let md = blocks_to_markdown(&blocks);
+        let html = blocks_to_html(&blocks);
+        assert!(md.contains("`    `**first**") && md.contains("`    `*second*"), "{md}");
+        assert_eq!(markdown::parse(&md), blocks);
+        assert_eq!(markdown::parse(&html::to_markdown(&html)), blocks, "{html}");
+    }
 
     #[test]
     fn soft_breaks_and_object_marks_become_single_spaces() {
