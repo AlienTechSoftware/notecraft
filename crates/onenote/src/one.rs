@@ -158,6 +158,8 @@ pub struct Run {
     pub font: Option<String>,
     /// Font size in half-points ([MS-ONE] 2.3.16, 12..=288).
     pub font_size: Option<u16>,
+    /// Whether the run supplied its own valid font size instead of inheriting it.
+    pub font_size_explicit: bool,
     /// Text RGB colour `(r, g, b)` when not automatic.
     pub color: Option<(u8, u8, u8)>,
     /// Highlight RGB colour `(r, g, b)` when set and not automatic.
@@ -535,6 +537,7 @@ fn runs_of(space: &ObjectSpace, props: &PropertySet, base: &StyleProps) -> Vec<R
             }
             if let Some(v) = font_size(sp) {
                 run.font_size = Some(v);
+                run.font_size_explicit = true;
             }
             if let Some(v) = color_ref(sp, FONT_COLOR) {
                 run.color = Some(v);
