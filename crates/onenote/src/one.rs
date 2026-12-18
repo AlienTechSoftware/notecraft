@@ -156,8 +156,12 @@ pub struct Run {
     pub superscript: bool,
     pub subscript: bool,
     pub font: Option<String>,
+    /// Whether the run has its own font family rather than the paragraph default.
+    pub font_explicit: bool,
     /// Font size in half-points ([MS-ONE] 2.3.16, 12..=288).
     pub font_size: Option<u16>,
+    /// Whether the run supplied its own valid font size instead of inheriting it.
+    pub font_size_explicit: bool,
     /// Text RGB colour `(r, g, b)` when not automatic.
     pub color: Option<(u8, u8, u8)>,
     /// Highlight RGB colour `(r, g, b)` when set and not automatic.
@@ -477,26 +481,16 @@ fn runs_of(space: &ObjectSpace, props: &PropertySet, base: &StyleProps) -> Vec<R
     if text.is_empty() {
         return Vec::new();
     }
-    let chars: Vec<char> = text.chars().collect();
-    // TextRunIndex holds the character positions where runs end; TextRunFormatting holds one
-    // style object per run, one more than the indexes.
-    let ends: Vec<usize> =
-        props.bytes(TEXT_RUN_INDEX).map(|b| b.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c) as usize).collect()).unwrap_or_default();
+    // TextRunFormatting holds one style object per run, one more than the indexes.
+    let ends = props.bytes(TEXT_RUN_INDEX).into_iter().flat_map(|b| b.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)));
     let styles: Vec<Option<&Object>> = props.object_ids(TEXT_RUN_FORMATTING).iter().map(|id| resolve(space, *id)).collect();
     let mut runs = Vec::new();
-    let mut start = 0usize;
-    for (i, end) in ends.iter().chain(std::iter::once(&chars.len())).enumerate() {
-        let end = (*end).min(chars.len());
-        if end < start {
-            continue;
-        }
-        let piece: String = chars.get(start..end).unwrap_or(&[]).iter().collect();
-        start = end;
+    for (i, piece) in utf16_pieces(&text, ends).into_iter().enumerate() {
         if piece.is_empty() {
             continue;
         }
         let mut run = Run {
-            text: piece,
+            text: piece.to_owned(),
             bold: base.bold,
             italic: base.italic,
             underline: base.underline,
@@ -532,9 +526,11 @@ fn runs_of(space: &ObjectSpace, props: &PropertySet, base: &StyleProps) -> Vec<R
             }
             if let Some(v) = font_name(sp) {
                 run.font = Some(v);
+                run.font_explicit = true;
             }
             if let Some(v) = font_size(sp) {
                 run.font_size = Some(v);
+                run.font_size_explicit = true;
             }
             if let Some(v) = color_ref(sp, FONT_COLOR) {
                 run.color = Some(v);
@@ -550,6 +546,26 @@ fn runs_of(space: &ObjectSpace, props: &PropertySet, base: &StyleProps) -> Vec<R
         runs.push(run);
     }
     runs
+}
+
+/// Split at UTF-16 code-unit offsets. Keep empty segments so malformed endpoints never
+/// move the formatting indices; clamp an offset inside a surrogate pair forward.
+fn utf16_pieces(text: &str, ends: impl Iterator<Item = u32>) -> Vec<&str> {
+    let mut chars = text.char_indices().peekable();
+    let mut units = 0usize;
+    let mut start = 0;
+    let mut pieces = Vec::new();
+    for end in ends {
+        while units < end as usize {
+            let Some((_, ch)) = chars.next() else { break };
+            units += ch.len_utf16();
+        }
+        let byte = chars.peek().map_or(text.len(), |&(byte, _)| byte);
+        pieces.push(&text[start..byte]);
+        start = byte;
+    }
+    pieces.push(&text[start..]);
+    pieces
 }
 
 /// The file data reference behind a picture or an embedded file.
@@ -575,6 +591,13 @@ fn space_by_compact<'a>(store: &'a Store, from: &ObjectSpace, id: CompactId) -> 
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn native_utf16_positions_keep_emoji_out_of_the_next_run() {
+        assert_eq!(super::utf16_pieces("🦊B", [2].into_iter()), ["🦊", "B"]);
+        assert_eq!(super::utf16_pieces("🦊B", [1, 0, 2, 9].into_iter()), ["🦊", "", "", "B", ""]);
+    }
+
     use super::*;
     use crate::store::build::OneNote;
 

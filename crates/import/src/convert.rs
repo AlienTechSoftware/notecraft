@@ -142,7 +142,8 @@ impl Ctx<'_, '_> {
         match content {
             Content::Text { runs, list, depth, style } => {
                 let heading = if list.is_none() { heading_level(style.as_deref()) } else { None };
-                let spans = self.spans(runs, heading.is_some());
+                let code = list.is_none() && is_code_style(style.as_deref());
+                let spans = spans_for_runs(runs, heading.is_some(), code, &mut self.out.loss);
                 if spans.iter().all(|s| s.text.trim().is_empty()) {
                     return;
                 }
@@ -155,16 +156,7 @@ impl Ctx<'_, '_> {
                     }
                     None => {
                         self.numbers.clear();
-                        if let Some(level) = heading {
-                            self.out.blocks.push(Block::Heading { level, spans, emoji: Vec::new() });
-                        } else if is_quote_style(style.as_deref()) {
-                            self.out.blocks.push(Block::Quote(spans, Vec::new()));
-                        } else if is_code_style(style.as_deref()) {
-                            let text: String = spans.into_iter().map(|s| s.text).collect();
-                            self.out.blocks.push(Block::Code { lang: String::new(), text, emoji: Vec::new() });
-                        } else {
-                            self.out.blocks.push(Block::Paragraph(spans, Vec::new()));
-                        }
+                        self.out.blocks.extend(styled_paragraph(spans, style.as_deref(), runs, true));
                     }
                 }
             }
@@ -201,79 +193,6 @@ impl Ctx<'_, '_> {
         self.numbers.resize(depth + 1, 0);
         self.numbers[depth] += 1;
         self.numbers[depth]
-    }
-
-    fn spans(&mut self, runs: &[Run], in_heading: bool) -> Vec<Span> {
-        let mut spans = Vec::new();
-        // A hyperlink can arrive as a field code in the text, `HYPERLINK "url"`, and the words
-        // it applies to follow in the next run.
-        let mut pending: Option<String> = None;
-        for run in runs {
-            let mut counted = false;
-            let script = if run.superscript {
-                Some(Script::Superscript)
-            } else if run.subscript {
-                Some(Script::Subscript)
-            } else {
-                None
-            };
-            let font_family = run.font.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
-            let font_size = if in_heading { None } else { run.font_size.map(half_points_to_points) };
-            let colour = run.color.map(|(r, g, b)| format!("#{r:02x}{g:02x}{b:02x}"));
-            let highlight = run.highlight.map(|(r, g, b)| format!("#{r:02x}{g:02x}{b:02x}"));
-            for piece in field_pieces(&run.text) {
-                let body = match piece {
-                    Piece::Link(url) => {
-                        pending = Some(url);
-                        continue;
-                    }
-                    Piece::Text(t) => t,
-                };
-                let text = clean_text(body);
-                if text.trim().is_empty() {
-                    // Spaces between words stay; a bare field code leaves nothing.
-                    if !text.is_empty() && pending.is_none() {
-                        spans.push(Span {
-                            text,
-                            bold: run.bold,
-                            italic: run.italic,
-                            strike: run.strike,
-                            underline: run.underline,
-                            script,
-                            font_size,
-                            font_family: font_family.clone(),
-                            colour: colour.clone(),
-                            highlight: highlight.clone(),
-                            link: run.link.clone(),
-                            ..Span::default()
-                        });
-                    }
-                    continue;
-                }
-                if !counted {
-                    counted = true;
-                    if run.math {
-                        self.out.loss.math_runs += 1;
-                    }
-                }
-                let link = run.link.clone().or_else(|| pending.take());
-                spans.push(Span {
-                    text,
-                    bold: run.bold,
-                    italic: run.italic,
-                    strike: run.strike,
-                    underline: run.underline,
-                    script,
-                    font_size,
-                    font_family: font_family.clone(),
-                    colour: colour.clone(),
-                    highlight: highlight.clone(),
-                    link,
-                    ..Span::default()
-                });
-            }
-        }
-        spans
     }
 
     /// A picture as an image span, or a file as a link span. `None` when its bytes are gone.
@@ -342,7 +261,7 @@ impl Ctx<'_, '_> {
         let mut spans: Vec<Span> = Vec::new();
         for content in cell {
             let part: Vec<Span> = match content {
-                Content::Text { runs, .. } => self.spans(runs, false),
+                Content::Text { runs, .. } => spans_for_runs(runs, false, false, &mut self.out.loss),
                 Content::Picture { .. } | Content::File { .. } => self.attachment(content).into_iter().collect(),
                 Content::Table { rows } => rows.iter().flatten().flat_map(|c| self.cell(c)).collect(),
             };
@@ -358,8 +277,154 @@ impl Ctx<'_, '_> {
     }
 }
 
+pub(crate) fn spans_for_runs(runs: &[Run], in_heading: bool, preserve_breaks: bool, loss: &mut Loss) -> Vec<Span> {
+    let mut spans = Vec::new();
+    // A hyperlink can arrive as a field code in the text, `HYPERLINK "url"`, and the words
+    // it applies to follow in the next run.
+    let mut pending: Option<String> = None;
+    let mut trailing_cr = false;
+    for run in runs {
+        let mut counted = false;
+        let script = if run.superscript {
+            Some(Script::Superscript)
+        } else if run.subscript {
+            Some(Script::Subscript)
+        } else {
+            None
+        };
+        let font_family = run.font.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
+        let font_size = if in_heading && !run.font_size_explicit { None } else { run.font_size.map(half_points_to_points) };
+        let colour = run.color.map(|(r, g, b)| format!("#{r:02x}{g:02x}{b:02x}"));
+        let highlight = run.highlight.map(|(r, g, b)| format!("#{r:02x}{g:02x}{b:02x}"));
+        for piece in field_pieces(&run.text) {
+            let body = match piece {
+                Piece::Link(url) => {
+                    pending = Some(url);
+                    continue;
+                }
+                Piece::Text(t) => t,
+            };
+            let text = if preserve_breaks {
+                // A formatting change may split CRLF between two runs.
+                let visible = if trailing_cr { body.strip_prefix('\n').unwrap_or(body) } else { body };
+                trailing_cr = body.ends_with('\r');
+                clean_code_text(visible)
+            } else {
+                clean_text(body)
+            };
+            if text.trim().is_empty() {
+                // Spaces between words stay; a bare field code leaves nothing.
+                if !text.is_empty() && pending.is_none() {
+                    spans.push(Span {
+                        text,
+                        bold: run.bold,
+                        italic: run.italic,
+                        strike: run.strike,
+                        underline: run.underline,
+                        script,
+                        font_size,
+                        font_family: font_family.clone(),
+                        colour: colour.clone(),
+                        highlight: highlight.clone(),
+                        link: run.link.clone(),
+                        ..Span::default()
+                    });
+                }
+                continue;
+            }
+            if !counted {
+                counted = true;
+                if run.math {
+                    loss.math_runs += 1;
+                }
+            }
+            let link = run.link.clone().or_else(|| pending.take());
+            spans.push(Span {
+                text,
+                bold: run.bold,
+                italic: run.italic,
+                strike: run.strike,
+                underline: run.underline,
+                script,
+                font_size,
+                font_family: font_family.clone(),
+                colour: colour.clone(),
+                highlight: highlight.clone(),
+                link,
+                ..Span::default()
+            });
+        }
+    }
+    spans
+}
+
+/// A paragraph shared by both readers. Code blocks cannot carry inline marks.
+pub(crate) fn styled_paragraph(spans: Vec<Span>, style: Option<&str>, runs: &[Run], allow_plain_code: bool) -> Vec<Block> {
+    if let Some(level) = heading_level(style) {
+        return vec![Block::Heading { level, spans, emoji: Vec::new() }];
+    }
+    if is_quote_style(style) {
+        return vec![Block::Quote(spans, Vec::new())];
+    }
+    if !is_code_style(style) {
+        return vec![Block::Paragraph(spans, Vec::new())];
+    }
+
+    // A code block has its own font and size; paragraph defaults need not override it.
+    // Run-specific fonts and sizes, links and other inline marks still need editable spans.
+    let local_font = runs.iter().any(|r| r.font_explicit || r.font_size_explicit);
+    let has_marks = spans.iter().any(|s| {
+        s.bold || s.italic || s.strike || s.underline || s.script.is_some() || s.colour.is_some() || s.highlight.is_some() || s.link.is_some()
+    });
+    if allow_plain_code && !local_font && !has_marks {
+        let raw: String = runs
+            .iter()
+            .flat_map(|run| field_pieces(&run.text))
+            .filter_map(|piece| match piece {
+                Piece::Text(text) => Some(text),
+                Piece::Link(_) => None,
+            })
+            .collect();
+        return vec![Block::Code { lang: String::new(), text: clean_code_text(&raw), emoji: Vec::new() }];
+    }
+
+    // A normal paragraph cannot round-trip an embedded newline in both formats.
+    // Keep the formatted lines as individual paragraphs rather than folding them together.
+    let mut blocks = Vec::new();
+    let mut line = Vec::new();
+    let mut indent = String::new();
+    for mut span in spans {
+        // Only clone the marks here, not the entire original text for every line.
+        let body = std::mem::take(&mut span.text);
+        for (i, mut text) in body.split('\n').enumerate() {
+            if i != 0 {
+                blocks.push(finish_code_line(&mut line, &mut indent));
+            }
+            if line.is_empty() {
+                let trimmed = text.trim_start_matches([' ', '\t']);
+                indent.push_str(&text[..text.len() - trimmed.len()]);
+                text = trimmed;
+            }
+            if !text.is_empty() {
+                line.push(Span { text: text.into(), ..span.clone() });
+            }
+        }
+    }
+    blocks.push(finish_code_line(&mut line, &mut indent));
+    blocks
+}
+
+fn finish_code_line(line: &mut Vec<Span>, indent: &mut String) -> Block {
+    let mut spans = std::mem::take(line);
+    if !indent.is_empty() {
+        // Raw indentation would turn the Markdown paragraph into an indented code block.
+        spans.insert(0, Span { text: std::mem::take(indent), code: true, ..Span::default() });
+    }
+    Block::Paragraph(spans, Vec::new())
+}
+
 /// Maps a OneNote `ParagraphStyleId` to a NoteCraft heading level (1..=6).
-fn heading_level(style: Option<&str>) -> Option<u8> {
+pub(crate) fn heading_level(style: Option<&str>) -> Option<u8> {
     match style?.trim().to_ascii_lowercase().as_str() {
         "h1" | "pagetitle" => Some(1),
         "h2" => Some(2),
@@ -375,7 +440,7 @@ fn is_quote_style(style: Option<&str>) -> bool {
     matches!(style.map(|s| s.trim().to_ascii_lowercase()).as_deref(), Some("cite" | "quote" | "blockquote"))
 }
 
-fn is_code_style(style: Option<&str>) -> bool {
+pub(crate) fn is_code_style(style: Option<&str>) -> bool {
     matches!(style.map(|s| s.trim().to_ascii_lowercase()).as_deref(), Some("code"))
 }
 
@@ -445,6 +510,11 @@ pub fn clean_text(text: &str) -> String {
     out
 }
 
+fn clean_code_text(text: &str) -> String {
+    let normalized = text.replace("\r\n", "\n").replace(['\r', '\u{000b}', '\u{2028}', '\u{2029}'], "\n");
+    normalized.split('\n').map(clean_text).collect::<Vec<_>>().join("\n")
+}
+
 fn has_extension(name: &str) -> bool {
     match name.rsplit_once('.') {
         Some((stem, ext)) => !stem.is_empty() && !ext.is_empty() && ext.len() <= 5 && ext.chars().all(|c| c.is_ascii_alphanumeric()),
@@ -494,6 +564,23 @@ pub fn sniff(bytes: &[u8], recorded: &str) -> ImageKind {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn styled_code_keeps_split_crlf_and_indentation_without_losing_marks() {
+        use notecraft_formats::{blocks_to_html, blocks_to_markdown, html, markdown};
+        let runs = vec![
+            Run { text: "    first\r".into(), bold: true, ..Run::default() },
+            Run { text: "\n    second".into(), italic: true, ..Run::default() },
+        ];
+        let spans = spans_for_runs(&runs, false, true, &mut Loss::default());
+        let blocks = styled_paragraph(spans, Some("code"), &runs, true);
+        assert_eq!(blocks.len(), 2);
+        let md = blocks_to_markdown(&blocks);
+        let html = blocks_to_html(&blocks);
+        assert!(md.contains("`    `**first**") && md.contains("`    `*second*"), "{md}");
+        assert_eq!(markdown::parse(&md), blocks);
+        assert_eq!(markdown::parse(&html::to_markdown(&html)), blocks, "{html}");
+    }
 
     #[test]
     fn soft_breaks_and_object_marks_become_single_spaces() {
@@ -719,7 +806,12 @@ mod tests {
                 styled_line("Premise", "h1"),
                 styled_line("Analysis", "h2"),
                 styled_line("A quote", "cite"),
-                styled_line("let x = 1;", "code"),
+                Content::Text {
+                    runs: vec![Run { text: "let x = 1;\u{000b}let y = 2;".into(), ..Run::default() }],
+                    list: None,
+                    depth: 0,
+                    style: Some("code".into()),
+                },
                 formatted,
             ],
             ..Page::default()
@@ -737,7 +829,7 @@ mod tests {
         }
         assert!(matches!(&out.blocks[1], Block::Heading { level: 2, spans, .. } if spans[0].text == "Analysis"));
         assert!(matches!(&out.blocks[2], Block::Quote(spans, _) if spans[0].text == "A quote"));
-        assert!(matches!(&out.blocks[3], Block::Code { text, .. } if text == "let x = 1;"));
+        assert!(matches!(&out.blocks[3], Block::Code { text, .. } if text == "let x = 1;\nlet y = 2;"));
         let Some(Block::Paragraph(spans, _)) = out.blocks.get(4) else { panic!("expected paragraph") };
         assert!(spans[0].bold && spans[0].italic && spans[0].underline && spans[0].strike);
         assert_eq!(spans[0].script, Some(Script::Superscript));

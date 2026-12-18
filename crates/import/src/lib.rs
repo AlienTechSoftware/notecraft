@@ -993,19 +993,26 @@ mod tests {
     }
 
     #[test]
-    fn a_section_with_tags_keeps_its_tags_and_to_do_boxes_in_the_page() {
+    fn a_section_with_tags_keeps_its_tags_to_do_boxes_and_fonts_in_both_formats() {
         let t = TempDir::new("import-tags");
-        let (src, dest) = (t.path().join("src"), t.path().join("dest"));
+        let src = t.path().join("src");
         fs::create_dir_all(&src).expect("src");
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tags/tags-and-todo.one");
         fs::copy(&fixture, src.join("tags-and-todo.one")).expect("copy the fixture");
-        run(&Options::new(&src, &dest), &mut quiet).expect("import");
-        let mut bodies = Vec::new();
-        page_bodies(&dest, &mut bodies);
-        let body = bodies.join("\n");
-        assert!(body.contains("&#9744; Todo") && body.contains("&#9745; Done"), "{body}");
-        assert!(body.contains("#important Important"), "{body}");
-        assert!(body.contains("Movie to see: Movie"), "{body}");
+        for (format, dir, open, done) in [(PageFormat::Html, "html", "&#9744;", "&#9745;"), (PageFormat::Cmgfm, "cmgfm", "- [ ]", "- [x]")] {
+            let dest = t.path().join(dir);
+            let mut options = Options::new(&src, &dest);
+            options.format = format;
+            let report = run(&options, &mut quiet).expect("import");
+            assert_eq!(report.tagged_sections, 1);
+            let mut bodies = Vec::new();
+            page_bodies(&dest, &mut bodies);
+            let body = bodies.join("\n");
+            let same_font = |text: &str| format!("<span style=\"font-family: Aptos; font-size: 11pt\">{text}</span>");
+            for (prefix, text) in [(open, "Todo"), (done, "Done"), ("#important", "Important"), ("Movie to see:", "Movie")] {
+                assert!(body.contains(&format!("{prefix} {}", same_font(text))), "{body}");
+            }
+        }
     }
 
     /// Issue #575: the imported tags are found by Find Tags in both page formats: the To Do pair
