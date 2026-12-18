@@ -142,7 +142,8 @@ impl Ctx<'_, '_> {
         match content {
             Content::Text { runs, list, depth, style } => {
                 let heading = if list.is_none() { heading_level(style.as_deref()) } else { None };
-                let spans = spans_for_runs(runs, heading.is_some(), &mut self.out.loss);
+                let code = list.is_none() && is_code_style(style.as_deref());
+                let spans = spans_for_runs(runs, heading.is_some(), code, &mut self.out.loss);
                 if spans.iter().all(|s| s.text.trim().is_empty()) {
                     return;
                 }
@@ -155,7 +156,7 @@ impl Ctx<'_, '_> {
                     }
                     None => {
                         self.numbers.clear();
-                        self.out.blocks.push(styled_paragraph(spans, style.as_deref(), runs));
+                        self.out.blocks.extend(styled_paragraph(spans, style.as_deref(), runs, true));
                     }
                 }
             }
@@ -260,7 +261,7 @@ impl Ctx<'_, '_> {
         let mut spans: Vec<Span> = Vec::new();
         for content in cell {
             let part: Vec<Span> = match content {
-                Content::Text { runs, .. } => spans_for_runs(runs, false, &mut self.out.loss),
+                Content::Text { runs, .. } => spans_for_runs(runs, false, false, &mut self.out.loss),
                 Content::Picture { .. } | Content::File { .. } => self.attachment(content).into_iter().collect(),
                 Content::Table { rows } => rows.iter().flatten().flat_map(|c| self.cell(c)).collect(),
             };
@@ -276,7 +277,7 @@ impl Ctx<'_, '_> {
     }
 }
 
-pub(crate) fn spans_for_runs(runs: &[Run], in_heading: bool, loss: &mut Loss) -> Vec<Span> {
+pub(crate) fn spans_for_runs(runs: &[Run], in_heading: bool, preserve_breaks: bool, loss: &mut Loss) -> Vec<Span> {
     let mut spans = Vec::new();
     // A hyperlink can arrive as a field code in the text, `HYPERLINK "url"`, and the words
     // it applies to follow in the next run.
@@ -302,7 +303,7 @@ pub(crate) fn spans_for_runs(runs: &[Run], in_heading: bool, loss: &mut Loss) ->
                 }
                 Piece::Text(t) => t,
             };
-            let text = clean_text(body);
+            let text = if preserve_breaks { clean_code_text(body) } else { clean_text(body) };
             if text.trim().is_empty() {
                 // Spaces between words stay; a bare field code leaves nothing.
                 if !text.is_empty() && pending.is_none() {
@@ -350,25 +351,24 @@ pub(crate) fn spans_for_runs(runs: &[Run], in_heading: bool, loss: &mut Loss) ->
 }
 
 /// A paragraph shared by both readers. Code blocks cannot carry inline marks.
-pub(crate) fn styled_paragraph(spans: Vec<Span>, style: Option<&str>, runs: &[Run]) -> Block {
+pub(crate) fn styled_paragraph(spans: Vec<Span>, style: Option<&str>, runs: &[Run], allow_plain_code: bool) -> Vec<Block> {
     if let Some(level) = heading_level(style) {
-        Block::Heading { level, spans, emoji: Vec::new() }
-    } else if is_quote_style(style) {
-        Block::Quote(spans, Vec::new())
-    } else if is_code_style(style)
-        && spans.iter().all(|s| {
-            !s.bold
-                && !s.italic
-                && !s.strike
-                && !s.underline
-                && s.script.is_none()
-                && s.font_size.is_none()
-                && s.font_family.is_none()
-                && s.colour.is_none()
-                && s.highlight.is_none()
-                && s.link.is_none()
-        })
-    {
+        return vec![Block::Heading { level, spans, emoji: Vec::new() }];
+    }
+    if is_quote_style(style) {
+        return vec![Block::Quote(spans, Vec::new())];
+    }
+    if !is_code_style(style) {
+        return vec![Block::Paragraph(spans, Vec::new())];
+    }
+
+    // A code block has its own font and size; paragraph defaults need not override it.
+    // Run-specific fonts and sizes, links and other inline marks still need editable spans.
+    let local_font = runs.iter().any(|r| r.font_explicit || r.font_size_explicit);
+    let has_marks = spans.iter().any(|s| {
+        s.bold || s.italic || s.strike || s.underline || s.script.is_some() || s.colour.is_some() || s.highlight.is_some() || s.link.is_some()
+    });
+    if allow_plain_code && !local_font && !has_marks {
         let raw: String = runs
             .iter()
             .flat_map(|run| field_pieces(&run.text))
@@ -377,10 +377,25 @@ pub(crate) fn styled_paragraph(spans: Vec<Span>, style: Option<&str>, runs: &[Ru
                 Piece::Link(_) => None,
             })
             .collect();
-        Block::Code { lang: String::new(), text: clean_code_text(&raw), emoji: Vec::new() }
-    } else {
-        Block::Paragraph(spans, Vec::new())
+        return vec![Block::Code { lang: String::new(), text: clean_code_text(&raw), emoji: Vec::new() }];
     }
+
+    // A normal paragraph cannot round-trip an embedded newline in both formats.
+    // Keep the formatted lines as individual paragraphs rather than folding them together.
+    let mut blocks = Vec::new();
+    let mut line = Vec::new();
+    for span in spans {
+        for (i, text) in span.text.split('\n').enumerate() {
+            if i != 0 {
+                blocks.push(Block::Paragraph(std::mem::take(&mut line), Vec::new()));
+            }
+            if !text.is_empty() {
+                line.push(Span { text: text.into(), ..span.clone() });
+            }
+        }
+    }
+    blocks.push(Block::Paragraph(line, Vec::new()));
+    blocks
 }
 
 /// Maps a OneNote `ParagraphStyleId` to a NoteCraft heading level (1..=6).

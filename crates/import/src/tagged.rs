@@ -77,7 +77,7 @@ fn outline_blocks(items: &[OutlineItem], depth: usize, out: &mut Vec<Block>, fir
                 for content in element.contents() {
                     if let Some(rich) = content.rich_text() {
                         if let Some(line) = Line::read(rich, tags) {
-                            out.push(line.block(depth));
+                            out.extend(line.blocks(depth));
                         }
                     } else if let Some(table) = content.table() {
                         table_blocks(table, depth, first_row_header, out, tags);
@@ -110,7 +110,7 @@ fn table_blocks(table: &Table, depth: usize, first_row_header: bool, out: &mut V
         grid.push(cells);
     }
     if grid.iter().flatten().any(|lines| lines.len() > 1) {
-        out.extend(grid.into_iter().flatten().flatten().map(|line| line.block(depth)));
+        out.extend(grid.into_iter().flatten().flatten().flat_map(|line| line.blocks(depth)));
         return;
     }
     let mut rows: Vec<Vec<Vec<Span>>> =
@@ -160,25 +160,17 @@ impl Line {
         Some(Self { runs, style: rich.paragraph_style().style_id().map(str::to_owned), todo, marker, names })
     }
 
-    fn spans(&self, in_heading: bool) -> Vec<Span> {
-        let mut spans = spans_for_runs(&self.runs, in_heading, &mut Loss::default());
+    fn spans(&self, in_heading: bool, code: bool) -> Vec<Span> {
+        let mut spans = spans_for_runs(&self.runs, in_heading, code, &mut Loss::default());
         for span in &mut spans {
             // Preserve common links from imported documents, not browser-executable schemes.
             if span.link.as_deref().is_some_and(|target| !web_link(target)) {
                 span.link = None;
             }
         }
-        // Remove only whitespace at the outer ends, never the space between differently styled words.
-        if let Some(start) = spans.iter().position(|s| !s.text.trim().is_empty()) {
-            let end = spans.iter().rposition(|s| !s.text.trim().is_empty()).unwrap_or(start);
-            spans.truncate(end + 1);
-            spans.drain(..start);
-            spans[0].text = spans[0].text.trim_start().into();
-            if let Some(last) = spans.last_mut() {
-                last.text.truncate(last.text.trim_end().len());
-            }
-        } else {
-            spans.clear();
+        // Do not trim code indentation or breaks.
+        if !code {
+            trim_paragraph(&mut spans);
         }
         if !self.names.is_empty() {
             let gap = if spans.is_empty() { "" } else { " " };
@@ -190,26 +182,40 @@ impl Line {
         spans
     }
 
-    fn block(self, depth: usize) -> Block {
+    fn blocks(self, depth: usize) -> Vec<Block> {
         let style = self.style.as_deref();
-        let spans = self.spans(self.todo.is_none() && heading_level(style).is_some());
+        let spans = self.spans(self.todo.is_none() && heading_level(style).is_some(), self.todo.is_none() && is_code_style(style));
         if let Some(done) = self.todo {
-            Block::Item { ordered: false, number: 0, task: Some(done), depth, spans, emoji: Vec::new(), style: None }
+            vec![Block::Item { ordered: false, number: 0, task: Some(done), depth, spans, emoji: Vec::new(), style: None }]
         } else {
-            // A raw code block would drop the tag prefix, so keep a tagged code line as text.
-            let style = if is_code_style(style) && (self.marker.is_some() || !self.names.is_empty()) { None } else { style };
-            styled_paragraph(spans, style, &self.runs)
+            // A raw code block would drop the tag prefix.
+            styled_paragraph(spans, style, &self.runs, self.marker.is_none() && self.names.is_empty())
         }
     }
 
     fn cell(self) -> Vec<Span> {
-        let mut spans = self.spans(false);
+        let mut spans = self.spans(false, false);
         if let Some(done) = self.todo {
             let mark = if done { TICKED } else { UNTICKED };
             let gap = if spans.is_empty() { "" } else { " " };
             spans.insert(0, plain(format!("{mark}{gap}")));
         }
         spans
+    }
+}
+
+/// Remove only whitespace at the outer ends, never between styled words.
+fn trim_paragraph(spans: &mut Vec<Span>) {
+    if let Some(start) = spans.iter().position(|s| !s.text.trim().is_empty()) {
+        let end = spans.iter().rposition(|s| !s.text.trim().is_empty()).unwrap_or(start);
+        spans.truncate(end + 1);
+        spans.drain(..start);
+        spans[0].text = spans[0].text.trim_start().into();
+        if let Some(last) = spans.last_mut() {
+            last.text.truncate(last.text.trim_end().len());
+        }
+    } else {
+        spans.clear();
     }
 }
 
@@ -244,7 +250,14 @@ fn set_marker(spans: &mut Vec<Span>, marker: Tag) {
 }
 
 fn rich_runs(rich: &RichText) -> Vec<Run> {
-    let links = rich.hyperlinks();
+    // The parser walks prior text and run boundaries for each marker. Keep its
+    // work bounded on unusually large paragraphs; visible text is still imported.
+    const LINK_MARKER: &str = "\u{fddf}HYPERLINK \"";
+    let links = if rich.text().len() <= 256 * 1024 && (1..=64).contains(&rich.text().matches(LINK_MARKER).take(65).count()) {
+        rich.hyperlinks()
+    } else {
+        Vec::new()
+    };
     let mut links = links.iter().peekable();
     split_runs(rich.text(), rich.text_run_indices(), rich.text_run_formatting(), rich.paragraph_style(), |start, end| {
         while links.peek().is_some_and(|link| link.end() <= start) {
@@ -309,6 +322,7 @@ fn styled_run(text: &str, style: Option<&ParagraphStyling>, base: &ParagraphStyl
         superscript: script.superscript(),
         subscript: script.subscript(),
         font: style.and_then(ParagraphStyling::font).or_else(|| base.font()).map(str::to_owned),
+        font_explicit: style.and_then(ParagraphStyling::font).is_some(),
         font_size: explicit_size.or_else(|| size(base)),
         font_size_explicit: explicit_size.is_some(),
         color: colour(style.and_then(ParagraphStyling::font_color).or_else(|| base.font_color())),
@@ -410,7 +424,7 @@ mod tests {
             marker: None,
             names: vec![],
         };
-        let blocks = vec![heading.block(0), todo.block(0)];
+        let blocks = [heading.blocks(0), todo.blocks(0)].concat();
         let html = blocks_to_html(&blocks);
         let markdown = blocks_to_markdown(&blocks);
         assert!(html.contains("<h2>Heading</h2>") && html.contains("Finish <b>this</b>"), "{html}");
