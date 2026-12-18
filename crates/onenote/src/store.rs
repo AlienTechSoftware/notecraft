@@ -1527,11 +1527,19 @@ pub mod build {
                     text.text(P_TEXT, &line.text);
                     text.u32(0x1400_1D7A, 0x5F00_0000); // LastModifiedTime
                     text.objects(P_RUN_FORMATTING, &[style_oid]);
-                    if let Some(style_id) = &line.paragraph_style_id {
+                    let has_paragraph_style = line.paragraph_style_id.is_some()
+                        || line.paragraph_bold
+                        || line.paragraph_italic
+                        || line.paragraph_font.is_some()
+                        || line.paragraph_font_size.is_some()
+                        || line.paragraph_color.is_some();
+                    if has_paragraph_style {
                         let pstyle_oid = ((0x9000 + n) as u32) << 8 | 1;
                         text.object(P_PARAGRAPH_STYLE, pstyle_oid);
                         let mut pstyle = Build::default();
-                        pstyle.text(P_PARAGRAPH_STYLE_ID, style_id);
+                        if let Some(style_id) = &line.paragraph_style_id {
+                            pstyle.text(P_PARAGRAPH_STYLE_ID, style_id);
+                        }
                         if line.paragraph_bold {
                             pstyle.bool(P_BOLD, true);
                         }
@@ -1551,10 +1559,10 @@ pub mod build {
                     }
                     decls.push(Decl { oid: text_oid, jcid: JCID_PROP_SET | J_RICH_TEXT, props: text.finish() });
                     let mut style = Build::default();
-                    if line.paragraph_style_id.is_none() || line.bold {
+                    if !has_paragraph_style || line.bold {
                         style.bool(P_BOLD, line.bold);
                     }
-                    if line.paragraph_style_id.is_none() || line.italic {
+                    if !has_paragraph_style || line.italic {
                         style.bool(P_ITALIC, line.italic);
                     }
                     if line.underline {
