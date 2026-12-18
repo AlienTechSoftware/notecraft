@@ -300,6 +300,45 @@ Rules:
    Stored as a secret in `notecraft-assets`, never in a file.
    The owner owns rotation.
 
+
+### Source of truth: core certifies the snapshot
+
+Owner model, 2026-12-17. The main app repository (core) is the
+source of truth. A core version bump certifies a snapshot: that
+version already includes a tested assets pin and satisfied
+dependencies. Everything else snaps after core.
+
+```text
+assets merge
+   -> validation only
+core tests assets tip
+   -> pass
+core bumps pin and version
+   one file, atomic, one place
+   -> snapshot certified
+android snaps to core version
+website snaps to core version
+diagnostic snaps to core version
+```
+
+- The version bump is the release button. It is written by core
+  only, after gates are green. Atomicity prevents half-updated
+  state; who writes it decides what ships.
+- Assets is upstream only. An assets merge triggers validation,
+  never a release. Assets has no version of its own: it is named
+  by commit in the core snapshot, for example "core 0.0.38
+  includes assets commit abc123". Nothing is written back to
+  assets; a write-back would restart the circle.
+- Nothing downstream triggers core. A downstream break after a
+  snap is a downstream fix. Core is never blocked and never
+  rolled back for a downstream failure.
+- Diagnostic is the test case for this flow. It is desktop only
+  (Windows, macOS, Linux, FreeBSD), embedded in the app and
+  standalone from `NoteCraft-diagnostic`, both over one shared
+  core crate with no copy-paste. Proof: core bumps version,
+  diagnostic CI runs against that version, pass publishes the
+  standalone, fail is fixed in diagnostic only.
+
 Cost: all repositories are public. GitHub Actions is free for public
 repositories on standard hosted runners, and the triggers themselves
 (schedule, `workflow_dispatch`, `repository_dispatch`) cost nothing.
