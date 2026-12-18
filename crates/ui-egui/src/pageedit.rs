@@ -4932,7 +4932,8 @@ fn apply_keeping_widths(
     // happens only when the count drops), and where the blocks it puts in start.
     let reshape = match &action {
         Action::Split(at) | Action::LineAfter(at) => Some((None, *at + 1)),
-        Action::JoinBack(at) => Some((Some((*at, true)), *at)),
+        Action::JoinBack(at) => Some((Some((*at, true)), *at)), Action::JoinNext(at) => Some((Some((*at + 1, true)), *at + 1)),
+        
         Action::Paste(at, _) => {
             // An empty line is replaced by what is pasted; otherwise it goes in after the line.
             let empty = blocks.get(*at).map(|b| block_text(b).trim().is_empty()).unwrap_or(false);
@@ -5205,7 +5206,7 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
         }
         Action::JoinNext(at) => {
             let (Some(this), Some(next)) = (blocks.get(at).cloned(), blocks.get(at + 1).cloned()) else { return };
-            if !is_writable(&this) || !is_writable(&next) || matches!(next, Block::Code { .. } | Block::MathBlock(_, _)) {
+            if !matches!(&this, Block::Heading { .. } | Block::Paragraph(..) | Block::Quote(..) | Block::Item { .. }) || !matches!(&next, Block::Heading { .. } | Block::Paragraph(..) | Block::Quote(..) | Block::Item { .. }) {
                 return;
             }
             let mut source = caret.as_ref().filter(|c| c.block == at).and_then(|c| c.inline.clone()).unwrap_or_else(|| InlineEdit::new(&this, true));
