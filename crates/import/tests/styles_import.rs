@@ -39,9 +39,15 @@ fn imported_onenote_styles_and_font_formatting_survive_in_html_and_cmgfm() {
             OneNote::line("Premise").with_paragraph_style("h1").with_paragraph_font_size(32),
             OneNote::line("Analysis").with_paragraph_style("h2").with_paragraph_font_size(28),
             OneNote::line("Quoted insight").with_paragraph_style("cite"),
-            OneNote::line("let answer = 42;\u{000b}  answer").with_paragraph_style("code"),
+            OneNote::line("let answer = 42;\u{000b}  answer")
+                .with_paragraph_style("code")
+                .with_paragraph_font("Consolas")
+                .with_paragraph_font_size(24),
             OneNote::line("Styled heading").with_paragraph_style("h3").with_paragraph_font_size(42).with_font_size(30),
-            OneNote::styled("Styled code", true, false).with_paragraph_style("code").with_underline(),
+            OneNote::styled("Styled code first\u{000b}Styled code second", true, false)
+                .with_paragraph_style("code")
+                .with_underline()
+                .with_font("Consolas"),
             OneNote::line("No style ID").with_paragraph_bold(true).with_paragraph_font_size(26),
             OneNote::styled("Important", true, true)
                 .with_underline()
@@ -65,7 +71,12 @@ fn imported_onenote_styles_and_font_formatting_survive_in_html_and_cmgfm() {
     assert!(html.contains("<blockquote>") && html.contains("Quoted insight"), "Quote block:\n{html}");
     assert!(html.contains("<pre>let answer = 42;\n  answer</pre>"), "Code block:\n{html}");
     assert!(html.contains("<h3>") && html.contains("font-size: 15pt") && html.contains("Styled heading"), "{html}");
-    assert!(html.contains("Styled code") && !html.contains("<pre>Styled code"), "{html}");
+    assert!(!html.contains("<pre>Styled code"), "{html}");
+    for label in ["Styled code first", "Styled code second"] {
+        let line = html.lines().find(|line| line.contains(label)).expect("styled line");
+        assert!(line.starts_with("<p>") && line.contains("<b>") && line.contains("font-family: Consolas"), "{line}");
+    }
+    assert!(!html.lines().any(|line| line.contains("Styled code first") && line.contains("Styled code second")), "{html}");
     assert!(html.contains("font-size: 13pt") && html.contains("No style ID"), "{html}");
     assert!(html.contains("font-family: Georgia"), "font family:\n{html}");
     assert!(html.contains("font-size: 14pt"), "font size:\n{html}");
@@ -87,7 +98,10 @@ fn imported_onenote_styles_and_font_formatting_survive_in_html_and_cmgfm() {
     assert!(md.contains("> Quoted insight"), "Quote block:\n{md}");
     assert!(md.contains("```\nlet answer = 42;\n  answer\n```"), "Code block:\n{md}");
     assert!(md.contains("### ") && md.contains("font-size: 15pt") && md.contains("Styled heading"), "{md}");
-    assert!(md.contains("Styled code") && !md.contains("```\nStyled code"), "{md}");
+    assert!(!md.contains("```\nStyled code"), "{md}");
+    let styled_lines: Vec<_> = md.lines().filter(|line| line.contains("Styled code")).collect();
+    assert_eq!(styled_lines.len(), 2, "{md}");
+    assert!(styled_lines.iter().all(|line| line.contains("font-family: Consolas") && line.contains("**")), "{md}");
     assert!(md.contains("font-size: 13pt") && md.contains("No style ID"), "{md}");
     assert!(md.contains("font-family: Georgia"), "font family:\n{md}");
     assert!(md.contains("font-size: 14pt"), "font size:\n{md}");
