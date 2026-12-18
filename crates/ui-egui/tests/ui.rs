@@ -29787,3 +29787,210 @@ fn numbering_style_cycles_per_outline_level_in_both_formats() {
         review(&mut h, &format!("ui-list-markers-998-{format:?}").to_lowercase());
     }
 }
+
+/// Issues #1049 and #1040: in light mode the Quick Access Toolbar's menu is drawn on the panel
+/// colour with the panel's text colour, and while a menu is open (which shows every picture's
+/// text button) no picture button floats outside the page's visible part.
+#[test]
+fn the_quick_access_menu_is_readable_and_picture_buttons_stay_on_the_page() {
+    let (_t, mut app, s) = sample_app("ui-qat-light");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    h.get_by_label("Customize Quick Access Toolbar").click();
+    for _ in 0..4 {
+        pump(&mut h);
+    }
+    review(&mut h, "qat-menu-light");
+    assert!(h.query_all_by_label("Hide Quick Access Toolbar").count() >= 1, "the menu opened");
+    let page = h.state().page_rect().expect("the page");
+    let buttons: Vec<egui::Rect> = h.query_all_by_label("This picture - Text").map(|n| n.rect()).collect();
+    for b in &buttons {
+        assert!(page.contains_rect(*b), "a picture button at {b:?} is outside the page {page:?}");
+    }
+}
+
+/// Issue #1025: with words selected on a page, Ctrl+Shift+= makes them superscript and Ctrl+=
+/// subscript, as in OneNote, instead of zooming the window; pressed again, each takes it off.
+#[test]
+fn ctrl_equals_keys_set_superscript_and_subscript_on_the_selection() {
+    use notecraft_formats::markdown::Script;
+    let (_t, app, s) = sample_app("ui-script-keys");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    notecraft_store::page::save_body(&s.html_page, "<p>alpha bravo omega</p>").expect("fixture");
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    pump(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+    pump(&mut h);
+    for _ in 0..6 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("right");
+        pump(&mut h);
+    }
+    for _ in 0..5 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("select");
+        pump(&mut h);
+    }
+    let zoom = h.ctx.zoom_factor();
+    let press = |h: &mut Harness<'_, NoteCraftApp>, key: egui::Key, shift: bool| {
+        let modifiers = egui::Modifiers { ctrl: true, command: true, shift, ..egui::Modifiers::NONE };
+        h.input_mut().events.push(egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers });
+        pump(h);
+        h.input_mut().events.push(egui::Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers });
+        settle(h);
+    };
+    let scripted = |h: &mut Harness<'_, NoteCraftApp>, want: Script| {
+        let (blocks, _) = notecraft_formats::boxes::read(notecraft_model::PageFormat::Html, h.state().body().unwrap_or_default());
+        let notecraft_formats::Block::Paragraph(spans, _) = &blocks[0] else { panic!("paragraph expected") };
+        spans.iter().filter(|s| s.script == Some(want)).map(|s| s.text.as_str()).collect::<String>()
+    };
+    press(&mut h, egui::Key::Plus, true);
+    assert_eq!(scripted(&mut h, Script::Superscript), "bravo", "Ctrl+Shift+= is superscript: {}", h.state().body().unwrap_or_default());
+    press(&mut h, egui::Key::Equals, false);
+    assert_eq!(scripted(&mut h, Script::Subscript), "bravo", "Ctrl+= is subscript: {}", h.state().body().unwrap_or_default());
+    assert_eq!(scripted(&mut h, Script::Superscript), "", "subscript replaces superscript");
+    press(&mut h, egui::Key::Equals, false);
+    assert_eq!(scripted(&mut h, Script::Subscript), "", "pressed again, it is taken off");
+    assert_eq!(h.ctx.zoom_factor(), zoom, "the window did not zoom");
+}
+
+/// Issue #1026: moving the caret into another table cell restarts the caret's blink, even from
+/// one empty cell to another, where neither the words nor the selection change.
+#[test]
+fn the_caret_blink_restarts_in_each_table_cell() {
+    let (_t, app, s) = sample_app("ui-cell-blink");
+    notecraft_store::page::save_body(&s.md_page, "| Alpha | Bravo |\n| --- | --- |\n|  |  |\n").expect("table");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let head = h.get_by_label("Alpha").rect();
+    let at = head.center() + egui::vec2(0.0, head.height() + 12.0);
+    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y})).expect("empty cell");
+    settle(&mut h);
+    let cell = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/page/caret/cell").cloned().unwrap_or(Value::Null);
+    assert_eq!(cell(&mut h), json!([1, 0]), "in the first empty cell");
+    // The page's own key for the blink, as pageedit makes it.
+    #[allow(deprecated)]
+    let key = egui::Id::new(("caret-blink", egui::ViewportId::ROOT));
+    let blink = |h: &mut Harness<'_, NoteCraftApp>| h.ctx.data(|d| d.get_temp::<(u64, f64)>(key)).expect("the caret blinks").1;
+    let first = blink(&mut h);
+    for _ in 0..30 {
+        h.step();
+    }
+    h.key_press(egui::Key::Tab);
+    settle(&mut h);
+    assert_eq!(cell(&mut h), json!([1, 1]), "Tab went to the next empty cell");
+    assert!(blink(&mut h) > first, "the blink starts again in the new cell");
+}
+
+/// A long page of three chapters, each its own note container, stacked down the page.
+fn long_chaptered_page(h: &mut Harness<'_, NoteCraftApp>, s: &Sample) -> (String, usize, usize) {
+    let mut text = String::new();
+    for ch in 0..3 {
+        text.push_str(&format!("# Chapter {ch}\n\n"));
+        for p in 0..12 {
+            text.push_str(&format!("Chapter {ch} paragraph {p} with some words in it.\n\n"));
+        }
+    }
+    let page = page_of(h, s, "Long", &text);
+    let blocks = look_at(h).pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+    let per = (blocks - 1) / 3;
+    let line = format!("0,0,600,{}; 0,700,600,{}; 0,1400,600,{}", blocks - 2 * per, per, per);
+    ask(h, "engine.execute", json!({"command": "page.containers", "params": {"path": page.clone(), "boxes": line}})).expect("arrange");
+    ask(h, "ui.open", json!({"path": page.clone()})).expect("open");
+    settle(h);
+    (page, blocks, per)
+}
+
+/// Issue #1028: on a long page of several containers, with the caret in a paragraph the view
+/// is not showing, Ctrl+A still widens: the paragraph, its container, then the whole page.
+#[test]
+fn ctrl_a_widens_on_a_long_page_with_the_caret_out_of_view() {
+    let (_t, app, s) = sample_app("ui-ctrl-a-long");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 860.0));
+    let (_, blocks, per) = long_chaptered_page(&mut h, &s);
+    ask(&mut h, "ui.caret", json!({"block": blocks - per - 3})).expect("caret");
+    settle(&mut h);
+    let press = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.key", json!({"key": "A", "ctrl": true})).expect("Ctrl+A");
+        settle(h);
+        look_at(h)
+    };
+    let v = press(&mut h);
+    assert_eq!(v.pointer("/page/caret/anchor"), Some(&json!(0)), "first the paragraph: {}", v["page"]["caret"]);
+    let v = press(&mut h);
+    assert!(v["status"]["text"].as_str().unwrap_or_default().contains("note container"), "then its container: {}", v["status"]);
+    let v = press(&mut h);
+    assert_eq!(v.pointer("/page/across/from"), Some(&json!([0, 0])), "then the page: {}", v["page"]["across"]);
+    assert_eq!(v.pointer("/page/across/to/0"), Some(&json!(blocks - 1)), "to its last line: {}", v["page"]["across"]);
+}
+
+/// Issue #1028: words dragged over with the pointer held below the page's view scroll the page
+/// down, and the selection runs on with it.
+#[test]
+fn dragging_a_selection_past_the_view_scrolls_the_page() {
+    let (_t, app, s) = sample_app("ui-drag-scroll");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 860.0));
+    long_chaptered_page(&mut h, &s);
+    let scrolled = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0);
+    assert!(scrolled(&mut h) < 1.0, "at the top to begin with");
+    let start = h.get_by_label("Chapter 0 paragraph 1 with some words in it.").rect();
+    let view = h.state().page_rect().expect("the page");
+    let from = start.left_center() + egui::vec2(4.0, 0.0);
+    ask(&mut h, "ui.press", json!({"x": from.x, "y": from.y})).expect("press");
+    pump(&mut h);
+    let mut at = from;
+    for step in 1..=12 {
+        at = egui::pos2(from.x + 40.0, from.y + (view.max.y + 6.0 - from.y) * step as f32 / 12.0);
+        ask(&mut h, "ui.move", json!({"x": at.x, "y": at.y})).expect("move");
+        pump(&mut h);
+    }
+    for _ in 0..40 {
+        h.step();
+    }
+    let down = scrolled(&mut h);
+    let across = look_at(&mut h).pointer("/page/across").cloned().unwrap_or(Value::Null);
+    ask(&mut h, "ui.release", json!({"x": at.x, "y": at.y})).expect("release");
+    settle(&mut h);
+    assert!(down > 100.0, "the page scrolled down with the pointer held below it: {down}");
+    assert!(across["to"][0].as_u64().unwrap_or(0) > across["from"][0].as_u64().unwrap_or(0), "and the selection ran on: {across}");
+}
+
+/// Issue #1051: with part of a line selected, a size typed in the ribbon's box and taken with
+/// Enter is the size the words get; the box once applied the size it showed before right after.
+#[test]
+fn a_typed_font_size_applies_to_part_of_a_line() {
+    let (_t, app, s) = sample_app("ui-font-size-part");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    notecraft_store::page::save_body(&s.html_page, "<p>alpha bravo omega</p>").expect("fixture");
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    pump(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+    pump(&mut h);
+    for _ in 0..6 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("right");
+        pump(&mut h);
+    }
+    for _ in 0..5 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("select");
+        pump(&mut h);
+    }
+    h.get_by_label("Font size").click();
+    pump(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    pump(&mut h);
+    h.get_by_label("Font size").type_text("24");
+    pump(&mut h);
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    let after = h.state().body().unwrap_or_default().to_string();
+    let (blocks, _) = notecraft_formats::boxes::read(notecraft_model::PageFormat::Html, &after);
+    let notecraft_formats::Block::Paragraph(spans, _) = &blocks[0] else { panic!("paragraph expected") };
+    let sized: Vec<(&str, Option<u8>)> = spans.iter().map(|s| (s.text.as_str(), s.font_size)).collect();
+    assert_eq!(sized, vec![("alpha ", None), ("bravo", Some(24)), (" omega", None)], "{after}");
+    let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert_eq!((caret["anchor"].as_u64(), caret["at"].as_u64()), (Some(6), Some(11)), "the words stay selected: {caret}");
+}

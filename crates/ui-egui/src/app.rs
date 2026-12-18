@@ -5834,6 +5834,37 @@ impl NoteCraftApp {
         ctx.memory_mut(|m| m.request_focus(title));
     }
 
+    /// Words being selected with a drag (issue #1028): with the pointer held near the top or the
+    /// bottom of the page's view, or past it, the page scrolls that way, faster the further out
+    /// the pointer is, so a selection can run on past what the window shows. A box being moved
+    /// scrolls the page itself (`containers::scroll_at_edges`) and is left alone here.
+    fn scroll_while_selecting(&mut self, ctx: &Context) {
+        /// How near the edge, in points, the pointer starts the page scrolling.
+        const BAND: f32 = 40.0;
+        /// Points a second, with the pointer this far past the edge.
+        const FASTEST: f32 = 1500.0;
+        if self.pointer != ribbon::Pointer::Write || self.dialog.is_some() || self.own_modal_open() {
+            return;
+        }
+        let (Some(view), Some(ed)) = (self.page_view, self.editor.as_ref()) else { return };
+        let (held, origin, at, dt) = ctx.input(|i| {
+            (i.pointer.primary_down() && i.pointer.is_decidedly_dragging(), i.pointer.press_origin(), i.pointer.latest_pos(), i.stable_dt.min(0.1))
+        });
+        let (true, Some(origin), Some(at)) = (held, origin, at) else { return };
+        // Words: a selection across lines, or the drag inside the caret's own text box.
+        let dragged = ctx.dragged_id();
+        let selecting = ed.across.is_some() || (dragged.is_some() && dragged == pageedit::caret_widget(ctx));
+        if !selecting || crate::containers::box_drag_this_pass(ctx) || !view.contains(origin) {
+            return;
+        }
+        let Some(step) = edge_scroll_step(view, at.y, BAND, FASTEST, dt) else { return };
+        let to = (self.scroll_to.unwrap_or(self.page_offset_y) + step).clamp(0.0, self.page_offset_max.max(0.0));
+        if to != self.page_offset_y {
+            self.scroll_to = Some(to);
+        }
+        ctx.request_repaint();
+    }
+
     fn page_text_has_focus(&self, ctx: &Context) -> bool {
         let (Some(page), Some(_)) = (self.page_rect, self.editor.as_ref()) else { return false };
         if self.show_source {
@@ -5842,7 +5873,11 @@ impl NoteCraftApp {
         // The words' own rect runs from the page's first line to its last, so a line below it, in
         // a container placed lower down, is still the page's: the view the page scrolls in counts
         // too (issue #560).
-        ctx.memory(|m| m.focused())
+        let focused = ctx.memory(|m| m.focused());
+        if focused.is_some() && focused == pageedit::caret_widget(ctx) {
+            return true;
+        }
+        focused
             .and_then(|id| ctx.read_response(id))
             .is_some_and(|focused| page.contains(focused.rect.center()) || self.page_view.is_some_and(|view| view.contains(focused.rect.center())))
     }
@@ -16570,6 +16605,9 @@ impl NoteCraftApp {
             }
             let drawing_page = !self.show_source;
             self.editor_ui(ui);
+            if drawing_page {
+                self.scroll_while_selecting(ui.ctx());
+            }
             if self.editor.is_some() && drawing_page {
                 self.page_shown_tick(ui.ctx());
             }
@@ -21646,6 +21684,21 @@ impl NoteCraftApp {
         }
         (!self.page_conflict && self.editor.as_ref()?.dirty_since.is_some()).then_some(AUTOSAVE_AFTER)
     }
+}
+
+/// How far to scroll the page this frame for a pointer at height `y` while words are dragged
+/// (issue #1028): down when it is within `band` of the view's bottom or below it, up likewise
+/// at the top, at up to `fastest` points a second (twice that well past the edge); none otherwise.
+fn edge_scroll_step(view: egui::Rect, y: f32, band: f32, fastest: f32, dt: f32) -> Option<f32> {
+    let band = band.min(view.height() / 4.0).max(1.0);
+    let depth = if y > view.max.y - band {
+        (y - (view.max.y - band)) / band
+    } else if y < view.min.y + band {
+        -(view.min.y + band - y) / band
+    } else {
+        return None;
+    };
+    Some(depth.clamp(-2.0, 2.0) * fastest * dt)
 }
 
 fn table_from_gridcraft_csv(text: &str) -> Option<(notecraft_formats::markdown::Block, usize, usize)> {

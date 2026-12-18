@@ -99,20 +99,29 @@ fn planned_backends(options: &eframe::NativeOptions) -> Option<eframe::wgpu::Bac
 
 fn desktop_options(viewport: egui::ViewportBuilder) -> eframe::NativeOptions {
     let defaults = eframe::NativeOptions::default();
-    #[cfg(windows)]
     let wgpu_options = {
         let mut graphics = defaults.wgpu_options;
         if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut graphics.wgpu_setup {
+            #[cfg(windows)]
             craft_gpu::configure(setup);
+            // Issue #1039: egui asks for fixed limits (16 values between shader stages, 8192 pixel
+            // textures) that some drivers lack, such as the Raspberry Pi 5's V3D (15, and 4096 on
+            // OpenGL), and the window then never opens. Each limit is lowered to what the adapter has.
+            let wanted = std::sync::Arc::clone(&setup.device_descriptor);
+            setup.device_descriptor = std::sync::Arc::new(move |adapter| {
+                let mut descriptor = wanted(adapter);
+                descriptor.required_limits = fit_limits(descriptor.required_limits, &adapter.limits());
+                descriptor
+            });
         }
         graphics
     };
-    eframe::NativeOptions {
-        viewport,
-        #[cfg(windows)]
-        wgpu_options,
-        ..defaults
-    }
+    eframe::NativeOptions { viewport, wgpu_options, ..defaults }
+}
+
+/// The limits asked for, each lowered to the adapter's where the adapter has less (issue #1039).
+fn fit_limits(wanted: eframe::wgpu::Limits, adapter: &eframe::wgpu::Limits) -> eframe::wgpu::Limits {
+    wanted.or_worse_values_from(adapter)
 }
 
 fn desktop_viewport(own_frame: bool) -> egui::ViewportBuilder {
@@ -254,6 +263,31 @@ fn icon() -> Option<egui::IconData> {
 
 /// Says why the app cannot start. A release build on Windows has no console, so the message
 /// also goes into a box; otherwise the window would just never appear.
+/// Where notebooks go when the default folder in Documents cannot be made (issue #1034): the
+/// per-user local app data folder on Windows, which Controlled folder access does not guard.
+fn fallback_notebooks_dir() -> Option<PathBuf> {
+    if cfg!(windows) { std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("NoteCraft").join("Notebooks")) } else { None }
+}
+
+/// The note shown when notebooks went to the fallback folder instead of the default one.
+fn fallback_notice(wanted: &Path, used: &Path, error: &str) -> String {
+    format!(
+        "NoteCraft could not create its notebooks folder\n{}\n({error}){}\n\nYour notebooks are kept in\n{}\nfor now. File > Options > Notebooks folder chooses another folder.",
+        wanted.display(),
+        blocked_folder_hint(),
+        used.display(),
+    )
+}
+
+/// On Windows, what most often stops NoteCraft writing in Documents, and where to allow it.
+fn blocked_folder_hint() -> &'static str {
+    if cfg!(windows) {
+        "\n\nWindows Security may be blocking it: Controlled folder access keeps apps out of Documents until they are allowed (Windows Security > Virus & threat protection > Ransomware protection > Allow an app through Controlled folder access)."
+    } else {
+        ""
+    }
+}
+
 fn fail(message: &str) -> ! {
     eprintln!("{message}");
     rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("NoteCraft").set_description(message).show();
@@ -351,11 +385,31 @@ fn main() -> eframe::Result {
         Err(error) => fail(&format!("Could not locate the generated Welcome notebook payload: {error}")),
     };
     let payload = demo_payload(&executable).unwrap_or_else(|| fail("Could not locate the generated Welcome notebook payload."));
-    let session = match Session::new(&root, Settings::default_location()) {
-        Ok(s) => s,
+    let (session, root) = match Session::new(&root, Settings::default_location()) {
+        Ok(s) => (s, root),
         Err(e) => {
             applog::line("ERROR", &format!("cannot open the notebooks folder {}: {e}", root.display()));
-            fail(&format!("NoteCraft cannot open the notebooks folder {}: {e}", root.display()));
+            // Issue #1034: the default folder in Documents could not be made, often because
+            // Windows Security's Controlled folder access keeps apps it does not know out of
+            // Documents (it reports "file not found"). Notebooks then go to a folder NoteCraft may
+            // write, and the person is told where and why.
+            let fallback = (root == notecraft_store::settings::default_notebooks_dir()).then(fallback_notebooks_dir).flatten();
+            match fallback.and_then(|dir| Session::new(&dir, Settings::default_location()).ok().map(|s| (s, dir))) {
+                Some((s, dir)) => {
+                    applog::info(&format!("notebooks folder: {} instead (issue #1034)", dir.display()));
+                    // Kept, so the next start opens the same notebooks without asking again.
+                    if let Err(error) = Settings::default_location().set("last_notebooks_root", &dir.to_string_lossy()) {
+                        applog::line("WARN", &format!("could not keep the notebooks folder: {error}"));
+                    }
+                    rfd::MessageDialog::new()
+                        .set_level(rfd::MessageLevel::Warning)
+                        .set_title("NoteCraft")
+                        .set_description(fallback_notice(&root, &dir, &e.to_string()))
+                        .show();
+                    (s, dir)
+                }
+                None => fail(&format!("NoteCraft cannot open the notebooks folder {}: {e}{}", root.display(), blocked_folder_hint())),
+            }
         }
     };
     // An explicit command-line root becomes the next launch's remembered notebook root.
@@ -533,6 +587,32 @@ mod tests {
         assert!(keep_own_frame(true, true, None), "a graphics instance given from outside: as the setting says");
         assert!(keep_own_frame(true, false, Some(Backends::GL)), "OpenGL elsewhere keeps it");
         assert!(!keep_own_frame(false, true, Some(Backends::DX12)), "the system's frame chosen stays chosen");
+    }
+
+    /// Issue #1039: a driver with fewer inter-stage values or smaller textures than egui asks for,
+    /// like the Raspberry Pi 5's, gets a device within its limits; a bigger one keeps egui's.
+    #[test]
+    fn device_limits_fit_what_the_adapter_has() {
+        use eframe::wgpu::Limits;
+        let egui = Limits { max_texture_dimension_2d: 8192, ..Limits::default() };
+        let pi = Limits { max_inter_stage_shader_variables: 15, max_texture_dimension_2d: 4096, ..Limits::default() };
+        let fitted = fit_limits(egui.clone(), &pi);
+        assert_eq!(fitted.max_inter_stage_shader_variables, 15);
+        assert_eq!(fitted.max_texture_dimension_2d, 4096);
+        assert!(fitted.check_limits(&pi), "every limit is within the adapter's");
+        let big = Limits { max_texture_dimension_2d: 16384, ..Limits::default() };
+        assert_eq!(fit_limits(egui.clone(), &big).max_texture_dimension_2d, 8192, "never more than asked");
+    }
+
+    /// Issue #1034: when Documents is blocked, the note names the folder wanted, the error, and
+    /// the folder used instead, and on Windows says where Controlled folder access is allowed.
+    #[test]
+    fn the_fallback_notice_says_what_failed_and_where_notebooks_went() {
+        let note =
+            fallback_notice(Path::new("C:/Users/ada/Documents/NoteCraft"), Path::new("C:/Users/ada/AppData/Local/NoteCraft/Notebooks"), "os error 2");
+        assert!(note.contains("Documents/NoteCraft") && note.contains("os error 2") && note.contains("Local/NoteCraft/Notebooks"), "{note}");
+        assert_eq!(note.contains("Controlled folder access"), cfg!(windows));
+        assert_eq!(fallback_notebooks_dir().is_some(), cfg!(windows) && std::env::var_os("LOCALAPPDATA").is_some());
     }
 
     /// Issue #949: vertical sync stays on unless the option or the override turns it off, and the

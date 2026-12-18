@@ -79,6 +79,14 @@ pub fn configured_notebooks_dir(settings: &Settings) -> Option<PathBuf> {
     (!canonical.starts_with(temp)).then_some(path)
 }
 
+/// The development settings file for a run started in `cwd`: `local/settings.toml` there, only when
+/// `cwd` is a source checkout (it has a `Cargo.toml`). A folder that merely holds a `local`
+/// folder is not one: started in `/usr` (which has `/usr/local`), an installed NoteCraft once
+/// tried to keep its settings in `/usr/local` and could not write them (issue #1036).
+pub fn development_settings(cwd: &Path) -> Option<PathBuf> {
+    cwd.join("Cargo.toml").is_file().then(|| cwd.join("local").join("settings.toml"))
+}
+
 #[derive(Clone, Debug)]
 pub struct Settings {
     path: PathBuf,
@@ -96,16 +104,9 @@ impl Settings {
         if let Some(p) = std::env::var_os("NOTECRAFT_SETTINGS") {
             return Settings::at(p);
         }
-        // Development mode: prefer local folder next to executable/cwd
-        let local_dev = PathBuf::from("local/settings.toml");
-        if local_dev.exists() {
-            return Settings::at(local_dev);
-        }
-        // Check if we're in a development environment (local/ folder exists nearby)
-        if let Ok(cwd) = std::env::current_dir()
-            && (cwd.join("local").exists() || cwd.join("Cargo.toml").exists())
-        {
-            return Settings::at(local_dev);
+        // Development mode: a run from the source checkout keeps its settings in `local/`.
+        if let Some(local) = std::env::current_dir().ok().and_then(|cwd| development_settings(&cwd)) {
+            return Settings::at(local);
         }
         // Production: use platform-specific locations
         let path = if let Some(appdata) = std::env::var_os("APPDATA") {
@@ -332,6 +333,19 @@ mod tests {
         let s = Settings::at(t.path().join("settings.toml"));
         s.set("last_notebooks_root", "Notes/Research").expect("save notebooks root");
         assert_eq!(configured_notebooks_dir(&s), Some(PathBuf::from("Notes/Research")));
+    }
+
+    /// Issue #1036: only a source checkout keeps its settings in `local/`; a folder that just has a
+    /// `local` folder in it, like `/usr`, does not, even with a settings file there.
+    #[test]
+    fn only_a_source_checkout_keeps_settings_in_local() {
+        let t = TempDir::new("settings-dev-cwd");
+        std::fs::create_dir_all(t.path().join("local")).unwrap();
+        assert_eq!(development_settings(t.path()), None, "a local folder alone is not a checkout");
+        std::fs::write(t.path().join("local").join("settings.toml"), "").unwrap();
+        assert_eq!(development_settings(t.path()), None, "nor is a settings file in it");
+        std::fs::write(t.path().join("Cargo.toml"), "[workspace]").unwrap();
+        assert_eq!(development_settings(t.path()), Some(t.path().join("local").join("settings.toml")));
     }
 
     #[test]

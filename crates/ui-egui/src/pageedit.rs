@@ -1547,9 +1547,27 @@ fn formatting_key(ui: &Ui, id: egui::Id) -> Option<&'static str> {
     if !ui.is_enabled() || !ui.memory(|memory| memory.has_focus(id)) {
         return None;
     }
-    [(Key::B, "bold"), (Key::I, "italic"), (Key::U, "underline")]
-        .into_iter()
-        .find_map(|(key, mark)| ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, key)).then_some(mark))
+    // OneNote's keys for scripts (issue #1025): Ctrl+Shift+= superscript, Ctrl+= subscript. Taken
+    // here, while the page text has the keyboard, before egui reads them as zooming the window.
+    // Ctrl+Alt with them stays the page's own zoom.
+    let script = ui.input_mut(|input| {
+        if input.modifiers.alt {
+            return None;
+        }
+        let shifted = egui::Modifiers::COMMAND | egui::Modifiers::SHIFT;
+        if input.consume_key(shifted, Key::Plus) || input.consume_key(shifted, Key::Equals) {
+            Some("superscript")
+        } else if input.consume_key(egui::Modifiers::COMMAND, Key::Equals) {
+            Some("subscript")
+        } else {
+            None
+        }
+    });
+    script.or_else(|| {
+        [(Key::B, "bold"), (Key::I, "italic"), (Key::U, "underline")]
+            .into_iter()
+            .find_map(|(key, mark)| ui.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, key)).then_some(mark))
+    })
 }
 
 /// The text of a block as it is edited: the inline marks only.
@@ -1783,7 +1801,11 @@ fn table(
                                     ui.fonts_mut(|f| f.layout_job(job))
                                 };
                                 let at = (i, caret.text.clone(), caret.selection);
-                                let out = steady_blink(ui, (at.0, &at.1, at.2), |ui| {
+                                // The cell is part of where the caret is (issue #1026): moving from one
+                                // empty cell to another changes neither the words nor the selection, and
+                                // the blink went on from the old cell, sometimes dark for half a blink.
+                                note_caret_widget(ui.ctx(), id);
+                                let out = steady_blink(ui, (at.0, (r, c), &at.1, at.2), |ui| {
                                     egui::TextEdit::singleline(&mut GraphemeBuffer(&mut caret.text))
                                         .id(id)
                                         .frame(egui::Frame::NONE)
@@ -2090,13 +2112,28 @@ pub fn merge_cell_words(block: &mut Block, a: (usize, usize), b: (usize, usize))
     moved
 }
 
+/// The text box the page's caret is drawn in this frame: a paragraph's or a table cell's. The
+/// window asks it whether the keyboard is the page's (issue #1028); asked by where the box is,
+/// a caret in a paragraph taller than the view, or scrolled out of it, was not the page's, and
+/// Ctrl+A stopped at the paragraph.
+fn note_caret_widget(ctx: &egui::Context, id: egui::Id) {
+    let key = egui::Id::new(("page-caret-widget", ctx.viewport_id()));
+    ctx.data_mut(|d| d.insert_temp(key, id));
+}
+
+/// The text box [`note_caret_widget`] last named, if any.
+pub(crate) fn caret_widget(ctx: &egui::Context) -> Option<egui::Id> {
+    let key = egui::Id::new(("page-caret-widget", ctx.viewport_id()));
+    ctx.data(|d| d.get_temp::<egui::Id>(key))
+}
+
 /// egui blinks a text cursor from the last time the field itself was clicked or typed in. A field
 /// NoteCraft puts the caret in (a click on open paper starting a box, an arrow from the line
 /// above) has no such time, so its cursor could stay dark for up to half a blink after the click,
 /// and the click seemed slow to take. The blink is kept here instead, from when the caret came to
-/// where it is (`at`: its block, words and selection) or last changed there.
-fn steady_blink<R>(ui: &mut Ui, at: (usize, &str, (usize, usize)), show: impl FnOnce(&mut Ui) -> R) -> R {
-    use std::hash::{Hash, Hasher};
+/// where it is (`at`: its block, cell if any, words and selection) or last changed there.
+fn steady_blink<R>(ui: &mut Ui, at: impl std::hash::Hash, show: impl FnOnce(&mut Ui) -> R) -> R {
+    use std::hash::Hasher;
     let cursor = ui.visuals().text_cursor.clone();
     if !cursor.blink {
         return show(ui);
@@ -3117,6 +3154,7 @@ pub fn show_blocks(
                 ui.fonts_mut(|f| f.layout_job(job))
             };
             let mut at_start = false;
+            let mut at_end = false;
             let mut code_keyed = false;
             let mut code_edit = None;
             let mut selection = None;
@@ -3293,6 +3331,8 @@ pub fn show_blocks(
                     let pre_key = egui::TextEdit::load_state(ui.ctx(), id).and_then(|st| st.cursor.char_range());
                     // A deletion that moves the caret to zero is not a block join.
                     at_start = pre_key.is_some_and(|r| r.primary.index.0 == 0 && r.secondary.index.0 == 0);
+                    let length = c.text.chars().count();
+                    at_end = pre_key.is_some_and(|r| r.primary.index.0 == length && r.secondary.index.0 == length);
                     ui.data_mut(|d| d.insert_temp(pre_key_caret_id(), (id, pre_key.map_or(0, |r| r.primary.index.0))));
                     if let Some(range) = pre_key {
                         ui.data_mut(|d| d.insert_temp(pre_key_cursor_id(), (id, range.primary)));
@@ -3351,6 +3391,7 @@ pub fn show_blocks(
                                     let job = crate::preview::code_job(ui, language.as_deref().unwrap_or_default(), &c.text, t, &code_style, code_width);
                                     ui.fonts_mut(|f| f.layout_job(job))
                                 });
+                                note_caret_widget(ui.ctx(), id);
                                 steady_blink(ui, (at.0, &at.1, at.2), |ui| {
                                     let mut buffer = GraphemeBuffer(&mut c.text);
                                     let edit = egui::TextEdit::multiline(&mut buffer)
@@ -3449,6 +3490,7 @@ pub fn show_blocks(
                             ui.data_mut(|d| d.insert_temp(restore, (i, c.selection.0, c.selection.1)));
                         }
                         let at = (i, c.text.clone(), c.selection);
+                        note_caret_widget(ui.ctx(), id);
                         steady_blink(ui, (at.0, &at.1, at.2), |ui| {
                             egui::TextEdit::singleline(&mut GraphemeBuffer(&mut c.text))
                                 .id(id)
@@ -3633,7 +3675,7 @@ pub fn show_blocks(
                 }
                 changed.blocks = true;
             }
-            let (enter, backspace, tab, shift, escape, up, down, right, left) = ui.input(|i| {
+            let (enter, backspace, tab, shift, escape, up, down, right, left, delete) = ui.input(|i| {
                 (
                     i.key_pressed(Key::Enter),
                     i.key_pressed(Key::Backspace),
@@ -3644,6 +3686,7 @@ pub fn show_blocks(
                     i.key_pressed(Key::ArrowDown),
                     i.key_pressed(Key::ArrowRight),
                     i.key_pressed(Key::ArrowLeft),
+                    i.key_pressed(Key::Delete) && !i.modifiers.shift,
                 )
             });
             let multiline = matches!(block, Block::Code { .. } | Block::MathBlock(_, _));
@@ -3665,6 +3708,8 @@ pub fn show_blocks(
                     // An emptied one-block box still goes away, as before. A nonempty block
                     // whose caret just moved to zero should not join its neighbor.
                     action = Some(Action::JoinBack(i));
+                } else if delete && at_end && !multiline && range.contains(&(i + 1)) {
+                    action = Some(Action::JoinNext(i));
                 } else if tab && !multiline {
                     action = Some(Action::Indent(i, !shift));
                 } else if escape {
@@ -4265,6 +4310,8 @@ enum Action {
     SetTask(usize, bool),
     Split(usize),
     JoinBack(usize),
+    /// Delete at the end of a line: the next line joins this one (issue #1051).
+    JoinNext(usize),
     Indent(usize, bool),
     /// A clipboard paste that is more than a line: a table, or several paragraphs.
     Paste(usize, Vec<Block>),
@@ -5104,6 +5151,18 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
             let text = caret.as_ref().map(|c| c.text.clone()).unwrap_or_default();
             let cut = caret.as_ref().map(|c| c.selection.0.min(c.selection.1)).unwrap_or_else(|| text.chars().count());
             let cut = cut.min(text.chars().count());
+            // Enter at the very start of a heading opens an empty line above it and leaves the
+            // heading as it was, the caret still before its first letter, as Word and OneNote do
+            // (issue #1051). It once left an empty heading above and the words as plain text.
+            if cut == 0 && !text.is_empty() && matches!(blocks.get(at), Some(Block::Heading { .. })) {
+                let inline = caret.as_ref().and_then(|c| c.inline.clone());
+                blocks.insert(at, Block::Paragraph(Vec::new(), Vec::new()));
+                renumber(blocks);
+                *caret = Some(Caret { block: at + 1, text, focus: true, selection: (0, 0), place: Some(0), cell: None, span: None, inline });
+                changed.blocks = true;
+                changed.caret = true;
+                return;
+            }
             let before: String = text.chars().take(cut).collect();
             let after: String = text.chars().skip(cut).collect();
             let source = caret
@@ -5140,6 +5199,33 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
                 cell: None,
                 span: None,
                 inline: Some(right),
+            });
+            changed.blocks = true;
+            changed.caret = true;
+        }
+        Action::JoinNext(at) => {
+            let (Some(this), Some(next)) = (blocks.get(at).cloned(), blocks.get(at + 1).cloned()) else { return };
+            if !is_writable(&this) || !is_writable(&next) || matches!(next, Block::Code { .. } | Block::MathBlock(_, _)) {
+                return;
+            }
+            let mut source = caret.as_ref().filter(|c| c.block == at).and_then(|c| c.inline.clone()).unwrap_or_else(|| InlineEdit::new(&this, true));
+            let end = source.text().chars().count();
+            source.join(InlineEdit::new(&next, true));
+            let joined = source.text().to_owned();
+            if let Some(b) = blocks.get_mut(at) {
+                source.write(b, &joined);
+            }
+            blocks.remove(at + 1);
+            renumber(blocks);
+            *caret = Some(Caret {
+                block: at,
+                text: joined,
+                focus: true,
+                selection: (end, end),
+                place: Some(end),
+                cell: None,
+                span: None,
+                inline: Some(source),
             });
             changed.blocks = true;
             changed.caret = true;
@@ -6711,6 +6797,41 @@ A note to self.
         assert!(!round_trips(PageFormat::Html, "<p>Words</p><aside data-x=\"1\"><p>side note</p></aside>"));
         assert!(!round_trips(PageFormat::Html, "<p><span style=\"font-family: Noto Sans; color: red\">words</span></p>"));
         assert!(round_trips(PageFormat::Html, "<p><span style=\"font-family: Noto Sans; font-size: 18pt\">words</span></p>"));
+    }
+
+    /// Issue #1051: Enter before a heading's first letter opens an empty line above it and the
+    /// heading stays a heading, with the caret still at its start.
+    #[test]
+    fn enter_at_the_start_of_a_heading_opens_a_line_above_it() {
+        let mut b = blocks("# Heading here\n\nFirst line\n");
+        let mut caret =
+            Some(Caret { block: 0, text: "Heading here".into(), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None });
+        apply(Action::Split(0), &mut b, &mut caret, &mut Changed::default());
+        assert!(matches!(&b[0], Block::Paragraph(spans, _) if spans.iter().all(|s| s.text.is_empty())), "an empty line above: {:?}", b[0]);
+        assert!(
+            matches!(&b[1], Block::Heading { spans, .. } if spans.iter().map(|s| s.text.as_str()).collect::<String>() == "Heading here"),
+            "{:?}",
+            b[1]
+        );
+        let c = caret.expect("caret");
+        assert_eq!((c.block, c.selection), (1, (0, 0)), "the caret stays before the heading's words");
+    }
+
+    /// Issue #1051: Delete at the end of a line brings the next line up onto it, the caret
+    /// staying where the two meet.
+    #[test]
+    fn delete_at_the_end_of_a_line_joins_the_next_one() {
+        let mut b = blocks("First line\n\nSecond line\n\nThird\n");
+        let mut caret =
+            Some(Caret { block: 0, text: "First line".into(), focus: true, selection: (10, 10), place: None, cell: None, span: None, inline: None });
+        apply(Action::JoinNext(0), &mut b, &mut caret, &mut Changed::default());
+        assert_eq!(b.len(), 2);
+        assert!(
+            matches!(&b[0], Block::Paragraph(spans, _) if spans.iter().map(|s| s.text.as_str()).collect::<String>() == "First lineSecond line"),
+            "{:?}",
+            b[0]
+        );
+        assert_eq!(caret.map(|c| (c.block, c.selection)), Some((0, (10, 10))));
     }
 
     #[test]
