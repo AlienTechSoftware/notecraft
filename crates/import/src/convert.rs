@@ -4,7 +4,7 @@
 //! the block model both page formats are written from, and hands every picture and file to
 //! the caller to store beside the page. Nothing here touches the file system.
 
-use notecraft_formats::markdown::{Block, Span};
+use notecraft_formats::markdown::{Block, Script, Span};
 use notecraft_model::Container;
 use notecraft_onenote::{Content, List, Page, Run, Store};
 
@@ -14,7 +14,7 @@ use crate::ink::PER_HALF_INCH;
 /// What the conversion could not carry over, counted for the report.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Loss {
-    /// Runs that were underlined. Neither format here has an underline mark.
+    /// Runs that were underlined and could not be carried over (reserved for report compatibility).
     pub underlined_runs: usize,
     /// Runs OneNote marked as math. The file keeps no structure for them, so they are text.
     pub math_runs: usize,
@@ -140,8 +140,9 @@ impl Ctx<'_, '_> {
 
     fn block(&mut self, content: &Content, first_row_header: bool) {
         match content {
-            Content::Text { runs, list, depth } => {
-                let spans = self.spans(runs);
+            Content::Text { runs, list, depth, style } => {
+                let heading = if list.is_none() { heading_level(style.as_deref()) } else { None };
+                let spans = self.spans(runs, heading.is_some());
                 if spans.iter().all(|s| s.text.trim().is_empty()) {
                     return;
                 }
@@ -154,7 +155,16 @@ impl Ctx<'_, '_> {
                     }
                     None => {
                         self.numbers.clear();
-                        self.out.blocks.push(Block::Paragraph(spans, Vec::new()));
+                        if let Some(level) = heading {
+                            self.out.blocks.push(Block::Heading { level, spans, emoji: Vec::new() });
+                        } else if is_quote_style(style.as_deref()) {
+                            self.out.blocks.push(Block::Quote(spans, Vec::new()));
+                        } else if is_code_style(style.as_deref()) {
+                            let text: String = spans.into_iter().map(|s| s.text).collect();
+                            self.out.blocks.push(Block::Code { lang: String::new(), text, emoji: Vec::new() });
+                        } else {
+                            self.out.blocks.push(Block::Paragraph(spans, Vec::new()));
+                        }
                     }
                 }
             }
@@ -193,13 +203,24 @@ impl Ctx<'_, '_> {
         self.numbers[depth]
     }
 
-    fn spans(&mut self, runs: &[Run]) -> Vec<Span> {
+    fn spans(&mut self, runs: &[Run], in_heading: bool) -> Vec<Span> {
         let mut spans = Vec::new();
         // A hyperlink can arrive as a field code in the text, `HYPERLINK "url"`, and the words
         // it applies to follow in the next run.
         let mut pending: Option<String> = None;
         for run in runs {
             let mut counted = false;
+            let script = if run.superscript {
+                Some(Script::Superscript)
+            } else if run.subscript {
+                Some(Script::Subscript)
+            } else {
+                None
+            };
+            let font_family = run.font.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
+            let font_size = if in_heading { None } else { run.font_size.map(half_points_to_points) };
+            let colour = run.color.map(|(r, g, b)| format!("#{r:02x}{g:02x}{b:02x}"));
+            let highlight = run.highlight.map(|(r, g, b)| format!("#{r:02x}{g:02x}{b:02x}"));
             for piece in field_pieces(&run.text) {
                 let body = match piece {
                     Piece::Link(url) => {
@@ -212,21 +233,44 @@ impl Ctx<'_, '_> {
                 if text.trim().is_empty() {
                     // Spaces between words stay; a bare field code leaves nothing.
                     if !text.is_empty() && pending.is_none() {
-                        spans.push(Span { text, bold: run.bold, italic: run.italic, strike: run.strike, link: run.link.clone(), ..Span::default() });
+                        spans.push(Span {
+                            text,
+                            bold: run.bold,
+                            italic: run.italic,
+                            strike: run.strike,
+                            underline: run.underline,
+                            script,
+                            font_size,
+                            font_family: font_family.clone(),
+                            colour: colour.clone(),
+                            highlight: highlight.clone(),
+                            link: run.link.clone(),
+                            ..Span::default()
+                        });
                     }
                     continue;
                 }
                 if !counted {
                     counted = true;
-                    if run.underline {
-                        self.out.loss.underlined_runs += 1;
-                    }
                     if run.math {
                         self.out.loss.math_runs += 1;
                     }
                 }
                 let link = run.link.clone().or_else(|| pending.take());
-                spans.push(Span { text, bold: run.bold, italic: run.italic, strike: run.strike, link, ..Span::default() });
+                spans.push(Span {
+                    text,
+                    bold: run.bold,
+                    italic: run.italic,
+                    strike: run.strike,
+                    underline: run.underline,
+                    script,
+                    font_size,
+                    font_family: font_family.clone(),
+                    colour: colour.clone(),
+                    highlight: highlight.clone(),
+                    link,
+                    ..Span::default()
+                });
             }
         }
         spans
@@ -298,7 +342,7 @@ impl Ctx<'_, '_> {
         let mut spans: Vec<Span> = Vec::new();
         for content in cell {
             let part: Vec<Span> = match content {
-                Content::Text { runs, .. } => self.spans(runs),
+                Content::Text { runs, .. } => self.spans(runs, false),
                 Content::Picture { .. } | Content::File { .. } => self.attachment(content).into_iter().collect(),
                 Content::Table { rows } => rows.iter().flatten().flat_map(|c| self.cell(c)).collect(),
             };
@@ -312,6 +356,32 @@ impl Ctx<'_, '_> {
         }
         spans
     }
+}
+
+/// Maps a OneNote `ParagraphStyleId` to a NoteCraft heading level (1..=6).
+fn heading_level(style: Option<&str>) -> Option<u8> {
+    match style?.trim().to_ascii_lowercase().as_str() {
+        "h1" | "pagetitle" => Some(1),
+        "h2" => Some(2),
+        "h3" => Some(3),
+        "h4" => Some(4),
+        "h5" => Some(5),
+        "h6" => Some(6),
+        _ => None,
+    }
+}
+
+fn is_quote_style(style: Option<&str>) -> bool {
+    matches!(style.map(|s| s.trim().to_ascii_lowercase()).as_deref(), Some("cite" | "quote" | "blockquote"))
+}
+
+fn is_code_style(style: Option<&str>) -> bool {
+    matches!(style.map(|s| s.trim().to_ascii_lowercase()).as_deref(), Some("code"))
+}
+
+/// Converts OneNote half-point font sizes (12..=288) to whole points, rounding half up.
+fn half_points_to_points(half_points: u16) -> u8 {
+    ((half_points.saturating_add(1)) / 2).clamp(6, 144) as u8
 }
 
 /// A piece of a run: words, or the address of a hyperlink field code that applies to the
@@ -445,6 +515,7 @@ mod tests {
                 runs: vec![run("see \u{FDDF}HYPERLINK \"http://x.example/a\""), run("the page"), run(" and more")],
                 list: None,
                 depth: 0,
+                style: None,
             }],
             ..Page::default()
         };
@@ -478,8 +549,8 @@ mod tests {
     #[test]
     fn numbered_items_count_per_depth_and_restart_after_other_blocks() {
         let store = empty_store();
-        let item = |kind, depth| Content::Text { runs: vec![Run { text: "x".into(), ..Run::default() }], list: Some(kind), depth };
-        let para = Content::Text { runs: vec![Run { text: "p".into(), ..Run::default() }], list: None, depth: 0 };
+        let item = |kind, depth| Content::Text { runs: vec![Run { text: "x".into(), ..Run::default() }], list: Some(kind), depth, style: None };
+        let para = Content::Text { runs: vec![Run { text: "p".into(), ..Run::default() }], list: None, depth: 0, style: None };
         let page = Page {
             title: "t".into(),
             level: 1,
@@ -495,7 +566,7 @@ mod tests {
     #[test]
     fn a_table_is_padded_square_and_its_first_row_is_the_header_only_when_asked() {
         let store = empty_store();
-        let cell = |t: &str| vec![Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0 }];
+        let cell = |t: &str| vec![Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0, style: None }];
         let page = Page {
             title: "t".into(),
             level: 1,
@@ -540,7 +611,7 @@ mod tests {
     #[test]
     fn a_page_with_ink_keeps_its_boxes_where_they_were_and_pictures_their_size() {
         use notecraft_onenote::{Ink, InkPoint, InkStroke, Place};
-        let line = |t: &str| Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0 };
+        let line = |t: &str| Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0, style: None };
         let stroke = InkStroke { points: vec![InkPoint { x: 1.0, y: 1.0, pressure: None }], colour: None, width: 0.1, highlighter: false };
         let page = Page {
             title: "t".into(),
@@ -591,7 +662,7 @@ mod tests {
     #[test]
     fn boxes_side_by_side_keep_their_own_places() {
         use notecraft_onenote::{Ink, InkPoint, InkStroke, Place};
-        let line = |t: &str| Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0 };
+        let line = |t: &str| Content::Text { runs: vec![Run { text: t.into(), ..Run::default() }], list: None, depth: 0, style: None };
         let lines: Vec<Content> = (0..6).map(|n| line(&format!("line {n}"))).collect();
         let page = Page {
             title: "t".into(),
@@ -609,5 +680,71 @@ mod tests {
         let out = convert_page(&empty_store(), &[], &page, false, &mut |_, _| None);
         let boxes = out.boxes.expect("boxes");
         assert_eq!(boxes.iter().map(|b| b.y).collect::<Vec<_>>(), [PER_HALF_INCH, PER_HALF_INCH], "a box beside another is not pushed down");
+    }
+
+    #[test]
+    fn paragraph_styles_and_run_formatting_convert_to_notecraft_blocks_and_spans() {
+        let store = empty_store();
+        let styled_line = |text: &str, style: &str| Content::Text {
+            runs: vec![Run { text: text.into(), font_size: Some(32), color: Some((0x1E, 0x4D, 0x7E)), ..Run::default() }],
+            list: None,
+            depth: 0,
+            style: Some(style.into()),
+        };
+        let formatted = Content::Text {
+            runs: vec![
+                Run {
+                    text: "styled".into(),
+                    bold: true,
+                    italic: true,
+                    underline: true,
+                    strike: true,
+                    superscript: true,
+                    font: Some("Georgia".into()),
+                    font_size: Some(28),
+                    color: Some((0xC0, 0x00, 0x00)),
+                    highlight: Some((0xFF, 0xFF, 0x00)),
+                    ..Run::default()
+                },
+                Run { text: "sub".into(), subscript: true, ..Run::default() },
+            ],
+            list: None,
+            depth: 0,
+            style: Some("p".into()),
+        };
+        let page = Page {
+            title: "t".into(),
+            level: 1,
+            blocks: vec![
+                styled_line("Premise", "h1"),
+                styled_line("Analysis", "h2"),
+                styled_line("A quote", "cite"),
+                styled_line("let x = 1;", "code"),
+                formatted,
+            ],
+            ..Page::default()
+        };
+        let out = convert_page(&store, &[], &page, false, &mut |_, _| None);
+        assert_eq!(out.loss.underlined_runs, 0, "underline is carried over instead of lost");
+        assert_eq!(out.blocks.len(), 5);
+        match &out.blocks[0] {
+            Block::Heading { level: 1, spans, .. } => {
+                assert_eq!(spans[0].text, "Premise");
+                assert_eq!(spans[0].font_size, None, "heading omits raw style font size so NoteCraft's H1 style applies");
+                assert_eq!(spans[0].colour.as_deref(), Some("#1e4d7e"));
+            }
+            other => panic!("expected H1, got {other:?}"),
+        }
+        assert!(matches!(&out.blocks[1], Block::Heading { level: 2, spans, .. } if spans[0].text == "Analysis"));
+        assert!(matches!(&out.blocks[2], Block::Quote(spans, _) if spans[0].text == "A quote"));
+        assert!(matches!(&out.blocks[3], Block::Code { text, .. } if text == "let x = 1;"));
+        let Some(Block::Paragraph(spans, _)) = out.blocks.get(4) else { panic!("expected paragraph") };
+        assert!(spans[0].bold && spans[0].italic && spans[0].underline && spans[0].strike);
+        assert_eq!(spans[0].script, Some(Script::Superscript));
+        assert_eq!(spans[0].font_family.as_deref(), Some("Georgia"));
+        assert_eq!(spans[0].font_size, Some(14));
+        assert_eq!(spans[0].colour.as_deref(), Some("#c00000"));
+        assert_eq!(spans[0].highlight.as_deref(), Some("#ffff00"));
+        assert_eq!(spans[1].script, Some(Script::Subscript));
     }
 }
