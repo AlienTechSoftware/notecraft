@@ -243,14 +243,20 @@ through a stable, versioned contract. Few repositories along stable
 contracts, not one per platform. The core bridge contract is the
 first decision; until it settles, core and any new shell stay together.
 
-The fonts, translations, icons, brand images, OCR models, stickers
-and test fixtures live in `AlienTechSoftware/notecraft-assets`.
-Consumers pin it; none reads its `main` in a build.
+Stage 1 moves only the demo (Welcome) notebook and its demo-specific
+media to `AlienTechSoftware/notecraft-assets` (RFC 0002, asset stages).
+UI translations, fonts, UI graphics, app icons, OCR models, dictionaries,
+screenshots, and importer fixtures stay in their current repositories.
+Later asset categories move only in separately approved stages, after
+Stage 1 ships cleanly. Consumers pin the demo snapshot; none reads
+assets `main` in a build. The installer ships a thin localized Welcome
+notebook; the full demo downloads on request, checksum pinned in core.
 
 Repositories:
 
 - `notecraft`: the core, the desktop and CLI apps, and the release.
-- `notecraft-assets`: shared content only. No code, no release.
+- `notecraft-assets`: Stage 1, demo notebook and its media only.
+  No release trigger; later stages separately approved.
 - `notecraft-android`: the Android shell, with its own assets pin.
 - `notecraft-website`: notecraft.cloud and the browser demo.
   It pins one `notecraft` commit (`desktop.lock`) and one
