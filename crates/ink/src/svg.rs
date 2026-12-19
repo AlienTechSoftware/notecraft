@@ -91,7 +91,20 @@ pub fn is_ink(text: &str) -> bool {
 
 /// The drawing as SVG.
 pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
-    let mut out = String::with_capacity(1024);
+    write_with_limit(drawing, flavour, usize::MAX).expect("SVG with no size limit")
+}
+
+/// The editable SVG for a page save. Refuse to produce a file that the ink reader cannot reopen.
+pub fn write_editable(drawing: &Drawing) -> Result<String, InkError> {
+    write_with_limit(drawing, Flavour::Editable, MAX_BYTES)
+}
+
+fn check_size(size: usize, limit: usize) -> Result<(), InkError> {
+    if size > limit { Err(InkError::TooBig(size)) } else { Ok(()) }
+}
+
+fn write_with_limit(drawing: &Drawing, flavour: Flavour, limit: usize) -> Result<String, InkError> {
+    let mut out = String::with_capacity(1024.min(limit));
     out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     out.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\"");
     if flavour == Flavour::Editable {
@@ -120,6 +133,7 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
                 d.push(' ');
             }
             d.push('Z');
+            check_size(out.len().saturating_add(d.len()), limit)?;
         }
         if d.is_empty() {
             continue;
@@ -151,9 +165,11 @@ pub fn write(drawing: &Drawing, flavour: Flavour) -> String {
             out.push_str(&format!(" fill-opacity=\"{}\"", num(opacity)));
         }
         out.push_str(&format!(" d=\"{}\"/>\n", d.trim_end()));
+        check_size(out.len(), limit)?;
     }
     out.push_str("</svg>\n");
-    out
+    check_size(out.len(), limit)?;
+    Ok(out)
 }
 
 /// How far, in points, a written outline may stray from the one computed. The outline is
@@ -351,6 +367,17 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn editable_output_budget_counts_the_complete_document() {
+        let drawing = sample();
+        let ordinary = write(&drawing, Flavour::Editable);
+        assert_eq!(write_editable(&drawing).expect("normal page fits"), ordinary);
+        assert_eq!(write_with_limit(&drawing, Flavour::Editable, ordinary.len()), Ok(ordinary.clone()));
+        assert!(matches!(write_with_limit(&drawing, Flavour::Editable, ordinary.len() - 1), Err(InkError::TooBig(_))));
+        assert!(matches!(write_with_limit(&drawing, Flavour::Editable, 150), Err(InkError::TooBig(_))));
+        assert_eq!(read(&ordinary).expect("reopen output").0.strokes.len(), 2);
+    }
 
     fn sample() -> Drawing {
         let mut d = Drawing::new(300.0, 200.0);

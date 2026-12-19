@@ -1181,15 +1181,7 @@ pub fn show(
         replay.tick(&pad.drawing, dt);
         let (whole, part) = crate::replay::shown(&pad.drawing, replay.at);
         for stroke in pad.drawing.strokes.iter().take(whole).chain(part.iter()) {
-            let mut scaled = stroke.clone();
-            scaled.colour = shown_colour(scaled.colour, dark_page);
-            scaled.width *= zoom;
-            scaled.brush_trim = scaled.brush_trim.map(|d| d * zoom);
-            for dab in &mut scaled.dabs {
-                dab.x *= zoom;
-                dab.y *= zoom;
-            }
-            paint_stroke(&painter, origin, &scaled);
+            paint_page_stroke(&painter, origin, stroke, zoom, dark_page);
         }
         replay_bar(ui, body, &mut replay, &pad.drawing, t);
         if replay.playing {
@@ -2005,7 +1997,12 @@ pub fn paint_stroke(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke
 /// Paints `stroke` at `zoom` about `origin`, in its own colour on white paper: what File > Print
 /// draws (issue #168).
 pub(crate) fn paint_zoomed(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke, zoom: f32) {
-    if let Some(mut shape) = scaled_shape(stroke, zoom, false, 1.0 / painter.ctx().pixels_per_point()) {
+    paint_page_stroke(painter, origin, stroke, zoom, false);
+}
+
+/// Paint a stroke given in page coordinates with the same scale as the live page.
+pub(crate) fn paint_page_stroke(painter: &egui::Painter, origin: egui::Pos2, stroke: &Stroke, zoom: f32, dark_page: bool) {
+    if let Some(mut shape) = scaled_shape(stroke, zoom, dark_page, 1.0 / painter.ctx().pixels_per_point()) {
         shape.translate(origin.to_vec2());
         painter.add(shape);
     }
@@ -2076,7 +2073,7 @@ fn stroke_shape(stroke: &Stroke, origin: egui::Pos2, feather: f32, step: f32, zo
         return ribbon_shape(stroke, origin, feather, step, zoom, colour, (line, left, right));
     }
     // A dashed or dotted line is the same ribbon cut into pieces, so it draws as the file does.
-    let shapes: Vec<egui::Shape> = shape::pieces(stroke, &line, &left, &right)
+    let shapes: Vec<egui::Shape> = shape::pieces(stroke, &line, &left, &right, zoom)
         .into_iter()
         .filter_map(|piece| ribbon_shape(stroke, origin, feather, step, zoom, colour, piece))
         .collect();
@@ -2501,10 +2498,10 @@ pub struct InkWrite {
 }
 
 /// The drawing as its file keeps it.
-fn svg_text(drawing: &Drawing) -> String {
+fn svg_text(drawing: &Drawing) -> std::io::Result<String> {
     #[cfg(test)]
     SVG_WRITES.with(|n| n.set(n.get() + 1));
-    svg::write(drawing, svg::Flavour::Editable)
+    svg::write_editable(drawing).map_err(|_| std::io::Error::other("This drawing is too large to save. The existing ink file was not changed."))
 }
 
 #[cfg(test)]
@@ -2534,9 +2531,13 @@ impl Written {
 impl InkWrite {
     /// Writes the ink, or takes the file away when nothing is drawn.
     pub fn run(self) -> std::io::Result<Written> {
+        self.run_with(svg_text)
+    }
+
+    fn run_with(self, encode: impl FnOnce(&Drawing) -> std::io::Result<String>) -> std::io::Result<Written> {
         // Written out first, the slow part: the file is then checked for a change made by another
         // window as late as it can be, just before it is written.
-        let text = self.drawing.as_ref().map(svg_text);
+        let text = self.drawing.as_ref().map(encode).transpose()?;
         let current = match std::fs::read(&self.file) {
             Ok(bytes) => Some(bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -2597,6 +2598,28 @@ mod tests {
         s.dabs.push(Dab::new(x, 40.0, 0.3));
         s.dabs.push(Dab::new(x + 30.0, 40.0, 1.0));
         s
+    }
+
+    #[test]
+    fn scaled_replay_and_preview_keep_fine_dots_in_page_units() {
+        let mut stroke = Stroke::new(Tool::Pen, Rgb::BLACK, 0.4);
+        stroke.line = LineType::Dotted;
+        stroke.dabs = vec![Dab::new(0.0, 0.0, 1.0), Dab::new(40.0, 0.0, 1.0)];
+        for (zoom, dark_page) in [(0.5, false), (2.0, true)] {
+            let ctx = egui::Context::default();
+            let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(120.0, 120.0));
+            let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+            let out = ctx.run_ui(input, |ui| paint_page_stroke(ui.painter(), egui::pos2(10.0, 20.0), &stroke, zoom, dark_page));
+            let piece_counts: Vec<_> = out
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Vec(pieces) => Some(pieces.len()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(piece_counts, [27], "fine dots still fall every 1.5 page points at zoom {zoom}");
+        }
     }
 
     /// A hand-drawn box: a wobbly walk round four corners.
@@ -2712,6 +2735,22 @@ mod tests {
         assert!(written.on_disk());
         pad.apply_save(Ok(written), true).expect("taken in");
         assert!(!pad.dirty, "the saved drawing is the one on disk");
+    }
+
+    #[test]
+    fn an_ink_encoding_error_leaves_the_previous_file_and_unsaved_edit_in_place() {
+        let t = TempDir::new("ink-encoding-error");
+        let mut pad = Pad::of_page(t.path());
+        assert!(pad.drawing.add(stroke(20.0)));
+        pad.save().expect("original ink");
+        let before = std::fs::read(t.path().join(FILE)).expect("read original");
+        assert!(pad.drawing.add(stroke(100.0)));
+        pad.dirty = true;
+        let saved = pad.prepare_save().run_with(|_| Err(std::io::Error::other("refused during encoding")));
+        assert!(pad.apply_save(saved, true).is_err());
+        assert_eq!(std::fs::read(t.path().join(FILE)).expect("old ink file still exists"), before);
+        assert!(pad.dirty, "the unsaved edit still needs attention");
+        assert_eq!(pad.drawing.strokes.len(), 2, "both strokes are still on the page");
     }
 
     /// A page of thousands of strokes took seconds a frame when every stroke was handed to the
