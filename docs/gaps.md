@@ -244,8 +244,9 @@ browser build has not been tried on a physical phone.
   newly typed text at a plain caret can use these marks, and so can a selection across
   paragraphs. Turning off a mark inherited at the caret is not supported yet; the controls report this rather
   than changing the wrong text. Ctrl+B, Ctrl+I and Ctrl+U invoke the existing Bold, Italic
-  and Underline actions from focused page text (Command on macOS). Their selection limits
-  are the same as the ribbon actions.
+  and Underline actions from focused page text (Command on macOS), and Ctrl+Shift+= and Ctrl+=
+  superscript and subscript (issue #1025). Their selection limits are the same as the ribbon
+  actions.
 - **Link limits.** A hand-written relative path can break when the target moves. Links copied
   from the notebook tree include the node's ID to find it after it moves within open
   notebooks. Insert > Link can find a notebook, section or page by name. The live editor
@@ -465,8 +466,12 @@ browser build has not been tried on a physical phone.
   `across`; while one is open no block is a text box, because a text box would hold a
   selection of its own and fight with it. What it does not do yet: typing over such a
   selection replaces it (today the keys that are not Delete or Backspace are ignored while
-  it is open), dragging past the top or bottom of the page does not scroll, and Ctrl with
-  the arrows to step by word is still missing.
+  it is open), and Ctrl with the arrows to step by word is still missing. Held past the top or
+  bottom of the page's view, the drag scrolls the page (issue #1028).
+- **Tab does not indent a plain paragraph** (issue #1051). Only a list item has an indent level
+  in the page model; Tab on a paragraph does nothing, as Home > Increase Indent says. Delete at
+  the end of a text block joins the next eligible text block in the same note container.
+  Enter at the start of a heading keeps the heading.
 - **The caret is egui's, not ours.** Each block is an egui text box, so there is no caret of
   our own across blocks: no caret movement by visible step in mixed text. A selection may
   span blocks now (see above), but it is kept beside the caret rather than by it, and while
@@ -952,6 +957,17 @@ browser build has not been tried on a physical phone.
   when that build succeeds. macOS, FreeBSD and Android get far less hands-on use than Windows and Linux.
 - **Coverage is 87.8% of lines** (measured 2026-10-17); window start-up and `app.rs` are the weakest.
 - **Control key file permissions on Windows** rely on the user folder's access rules.
+- **Documents may be closed to NoteCraft on Windows** (issue #1034). Controlled folder access
+  can block unrecognized apps from Documents. When the implicit Documents folder cannot open,
+  NoteCraft tries `%LOCALAPPDATA%\NoteCraft\Notebooks`. If that fallback is unavailable or cannot
+  open, startup reports the error. A working fallback is remembered only if settings can be saved;
+  otherwise the notice explains how to choose it again. Not tested with Controlled folder access.
+- **Graphics limits follow the adapter** (issue #1039). Every limit egui asks the graphics driver
+  for is lowered to what the adapter has. This is intended to address startup on a Raspberry Pi 5
+  (V3D: 15 values between shader stages and 4096-pixel textures on OpenGL). Not tested on a Pi.
+- **Automatic local settings selection** (issue #1036). Without a `NOTECRAFT_SETTINGS` override,
+  an existing `local/settings.toml` stays in use. A `Cargo.toml` file in the working directory
+  can select the same path for a new file; a `local/` folder alone cannot.
 - **OpenGL on Windows opens with the system's title bar** (issue #805). On an Intel HD Graphics
   5500 with its 2015 driver, a window drawing its own title bar was drawn about 20 points below
   where it took clicks, under a black band. When `craft-gpu` plans OpenGL (no usable DirectX 12
