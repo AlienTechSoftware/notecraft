@@ -5843,7 +5843,7 @@ impl NoteCraftApp {
         const BAND: f32 = 40.0;
         /// Points a second, with the pointer this far past the edge.
         const FASTEST: f32 = 1500.0;
-        if self.space_tool
+        if (self.space_tool && self.pointer == ribbon::Pointer::Write)
             || !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick)
             || self.dialog.is_some()
             || self.own_modal_open()
@@ -5865,11 +5865,19 @@ impl NoteCraftApp {
             return;
         }
         let Some(step) = edge_scroll_step(view, at.y, BAND, FASTEST, dt) else { return };
-        let to = (self.scroll_to.unwrap_or(self.page_offset_y) + step).clamp(0.0, self.page_offset_max.max(0.0));
-        if to != self.page_offset_y {
+        self.shift_selection_view(step);
+        ctx.request_repaint();
+    }
+
+    fn shift_selection_view(&mut self, step: f32) {
+        // The edge step is a scroll offset (positive goes down); wheel deltas move the canvas
+        // the other way. Reveal any space hidden by a Draw pan before using the page scrollbar.
+        let step = if self.pointer == ribbon::Pointer::Pick { -Self::recover_select_pan(&mut self.canvas_pan.y, -step) } else { step };
+        let current = self.scroll_to.unwrap_or(self.page_offset_y);
+        let to = (current + step).clamp(0.0, self.page_offset_max.max(0.0));
+        if to != current {
             self.scroll_to = Some(to);
         }
-        ctx.request_repaint();
     }
 
     fn page_text_has_focus(&self, ctx: &Context) -> bool {
@@ -12942,6 +12950,19 @@ impl NoteCraftApp {
         };
         let len = caret.text.chars().count();
         let (lo, hi) = (caret.selection.0.min(caret.selection.1), caret.selection.0.max(caret.selection.1));
+        if caret.cell.is_some() && lo < hi {
+            match mark {
+                "subscript" => {
+                    self.apply_partial_inline_format(pageedit::InlineFormat::Subscript);
+                    return;
+                }
+                "superscript" => {
+                    self.apply_partial_inline_format(pageedit::InlineFormat::Superscript);
+                    return;
+                }
+                _ => {}
+            }
+        }
         if ed.writable
             && !ed.spanning()
             && caret.cell.is_none()
@@ -13154,11 +13175,14 @@ impl NoteCraftApp {
     fn apply_partial_inline_format(&mut self, format: pageedit::InlineFormat) {
         let Some(ed) = self.editor.as_mut() else { return };
         let Some(caret) = ed.caret.as_ref() else { return };
-        if !ed.writable
-            || ed.spanning()
-            || caret.cell.is_some()
-            || !matches!(
-                ed.blocks.get(caret.block),
+        let block = ed.blocks.get(caret.block);
+        let valid_target = if caret.cell.is_some() {
+            caret.span.is_none()
+                && matches!(format, pageedit::InlineFormat::Subscript | pageedit::InlineFormat::Superscript)
+                && matches!(block, Some(notecraft_formats::Block::Table { .. }))
+        } else {
+            matches!(
+                block,
                 Some(
                     notecraft_formats::Block::Heading { .. }
                         | notecraft_formats::Block::Paragraph(_, _)
@@ -13166,7 +13190,8 @@ impl NoteCraftApp {
                         | notecraft_formats::Block::Item { .. }
                 )
             )
-        {
+        };
+        if !ed.writable || ed.spanning() || !valid_target {
             self.status = crate::tl_id!("ui.inline_mark_whole_line").into();
             self.status_is_error = false;
             return;
@@ -13181,7 +13206,7 @@ impl NoteCraftApp {
         caret.text = text;
         caret.selection = selection;
         caret.focus = true;
-        ed.restore_format_selection = Some((caret.block, selection.0, selection.1));
+        ed.restore_format_selection = caret.cell.is_none().then_some((caret.block, selection.0, selection.1));
         if let Some(block) = ed.blocks.get_mut(caret.block) {
             caret.write(block);
         }
@@ -25823,6 +25848,23 @@ mod canvas_pan_tests {
         assert!(h.state().canvas_pan.y < -500.0, "switching to Select did not jump");
         swipe(&mut h, 1600.0);
         assert!(h.state().canvas_pan.y.abs() < 1.0, "Select scrolled back to the page origin");
+    }
+
+    #[test]
+    fn a_pick_selection_edge_recovers_draw_pan_before_using_the_scrollbar() {
+        let (_t, _sample, mut h) = drawing("select-edge-after-pan");
+        let app = h.state_mut();
+        app.pointer = ribbon::Pointer::Pick;
+        app.page_offset_y = 50.0;
+        app.page_offset_max = 300.0;
+        app.scroll_to = None;
+        app.canvas_pan.y = -90.0;
+        app.shift_selection_view(-40.0);
+        assert_eq!(app.canvas_pan.y, -50.0);
+        assert_eq!(app.scroll_to, None, "the pan takes the whole step");
+        app.shift_selection_view(-70.0);
+        assert_eq!(app.canvas_pan.y, 0.0);
+        assert_eq!(app.scroll_to, Some(30.0), "only the unused part reaches the scrollbar");
     }
 
     /// Ink already drawn above the page can still be reached: the canvas pans up as far as it.

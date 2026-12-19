@@ -4930,6 +4930,16 @@ fn commit(blocks: &mut [Block], caret: &mut Option<Caret>) {
     }
 }
 
+fn inline_paste_spans<'a>(blocks: &[Block], caret: Option<&Caret>, at: usize, pasted: &'a [Block]) -> Option<&'a [Span]> {
+    let [Block::Paragraph(spans, emoji)] = pasted else { return None };
+    (emoji.is_empty()
+        && !spans.is_empty()
+        && !spans.iter().any(|span| span.text.contains(['\r', '\n']))
+        && caret.is_some_and(|c| c.block == at && c.cell.is_none())
+        && blocks.get(at).and_then(spans_of).is_some())
+    .then_some(spans.as_slice())
+}
+
 /// [`apply`], and the table widths the page keeps move with their tables when the action puts
 /// a block in or takes one out: Enter splitting a line, Backspace joining one to the line
 /// above, a paste. A width is kept against a table's place among the blocks, so without this
@@ -4942,6 +4952,8 @@ fn apply_keeping_widths(
     cols: &mut notecraft_model::tablecols::Widths,
     justified: &mut notecraft_model::justify::Justified,
 ) {
+    // Classify the reshape using the same committed block content as the edit itself.
+    commit(blocks, caret);
     let before = blocks.len();
     // Which block the action takes out, if it does (`Some` for certain; the bool says it
     // happens only when the count drops), and where the blocks it puts in start.
@@ -4950,6 +4962,7 @@ fn apply_keeping_widths(
         Action::Split(at) | Action::LineAfter(at) => Some((None, *at + 1)),
         Action::JoinBack(at) => Some((Some((*at, true)), *at)),
         Action::JoinNext(at) => Some((Some((*at + 1, true)), *at + 1)),
+        Action::Paste(at, pasted) if inline_paste_spans(blocks, caret.as_ref(), *at, pasted).is_some() => None,
         Action::Paste(at, _) => {
             // An empty line is replaced by what is pasted; otherwise it goes in after the line.
             let empty = blocks.get(*at).map(|b| block_text(b).trim().is_empty()).unwrap_or(false);
@@ -4957,7 +4970,7 @@ fn apply_keeping_widths(
         }
         _ => None,
     };
-    apply(action, blocks, caret, changed);
+    apply_committed(action, blocks, caret, changed);
     let Some((removed, inserted_at)) = reshape else { return };
     let now = blocks.len();
     let removed = removed.filter(|(_, only_if_fewer)| !only_if_fewer || now < before).map(|(at, _)| at);
@@ -5015,6 +5028,10 @@ fn last_typing_run(spans: &[Span]) -> Option<&Span> {
 
 fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, changed: &mut Changed) {
     commit(blocks, caret);
+    apply_committed(action, blocks, caret, changed);
+}
+
+fn apply_committed(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, changed: &mut Changed) {
     match action {
         Action::Move(to) => {
             let text = text_for_caret(blocks, to);
@@ -5110,12 +5127,9 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
         Action::Paste(at, pasted) => {
             // A copied inline selection arrives from the HTML clipboard as one
             // paragraph. Splice its semantic spans, not a new block or plain text.
-            if let [Block::Paragraph(spans, emoji)] = pasted.as_slice()
-                && emoji.is_empty()
-                && !spans.is_empty()
-                && !spans.iter().any(|span| span.text.contains(['\r', '\n']))
-                && let Some(c) = caret.as_mut().filter(|c| c.block == at && c.cell.is_none())
-                && let Some(block) = blocks.get_mut(at).filter(|block| spans_of(block).is_some())
+            if let Some(spans) = inline_paste_spans(blocks, caret.as_ref(), at, &pasted)
+                && let Some(c) = caret.as_mut()
+                && let Some(block) = blocks.get_mut(at)
             {
                 let mut current = c.inline.take().unwrap_or_else(|| InlineEdit::new(block, true));
                 let _ = current.parse(&c.text);
@@ -6900,6 +6914,33 @@ A note to self.
         assert!(matches!(b[2], Block::Heading { .. }));
         assert_eq!(marks.align_of(1), None);
         assert_eq!(marks.align_of(2), Some(Align::Center));
+    }
+
+    #[test]
+    fn an_inline_paste_keeps_the_existing_layout_but_replacing_a_block_does_not() {
+        use notecraft_model::justify::{Align, Justified};
+        let mut b = vec![Block::Paragraph(Vec::new(), Vec::new())];
+        let mut caret =
+            Some(Caret { block: 0, text: String::new(), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None });
+        let mut widths = notecraft_model::tablecols::Widths::default();
+        let mut marks = Justified::default();
+        marks.set_align(0, Some(Align::Center));
+        let mut change = Changed::default();
+        apply_keeping_widths(Action::Paste(0, blocks("words\n")), &mut b, &mut caret, &mut change, &mut widths, &mut marks);
+        assert_eq!(block_text(&b[0]), "words");
+        assert_eq!(marks.align_of(0), Some(Align::Center));
+        assert!(!change.justified);
+        b[0] = Block::Paragraph(Vec::new(), Vec::new());
+        caret = None;
+        let pasted = vec![Block::Table {
+            head: vec![vec![Span { text: "Header".into(), ..Span::default() }]],
+            rows: vec![vec![vec![Span { text: "Value".into(), ..Span::default() }]]],
+            emoji: Vec::new(),
+        }];
+        apply_keeping_widths(Action::Paste(0, pasted), &mut b, &mut caret, &mut change, &mut widths, &mut marks);
+        assert!(matches!(b.as_slice(), [Block::Table { .. }]));
+        assert_eq!(marks.align_of(0), None);
+        assert!(change.justified);
     }
 
     #[test]

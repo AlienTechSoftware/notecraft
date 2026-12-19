@@ -29928,6 +29928,54 @@ fn ctrl_equals_keys_set_superscript_and_subscript_on_the_selection() {
     assert_eq!(h.ctx.zoom_factor(), zoom, "the window did not zoom");
 }
 
+#[test]
+fn script_keys_format_only_the_selected_table_cell_words() {
+    use notecraft_formats::markdown::Script;
+    use notecraft_model::PageFormat;
+    let (_t, app, s) = sample_app("ui-table-script-keys");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    for (page, format, body) in [
+        (&s.md_page, PageFormat::Cmgfm, "| Alpha | Neighbor |\n| --- | --- |\n| bravo omega | other |\n"),
+        (&s.html_page, PageFormat::Html, "<table><tr><th>Alpha</th><th>Neighbor</th></tr><tr><td>bravo omega</td><td>other</td></tr></table>"),
+    ] {
+        notecraft_store::page::save_body(page, body).expect("fixture");
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("bravo omega").click();
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+        pump(&mut h);
+        for _ in 0..5 {
+            ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("select word");
+            pump(&mut h);
+        }
+        let caret = look_at(&mut h)["page"]["caret"].clone();
+        assert_eq!((caret["anchor"].as_u64(), caret["at"].as_u64()), (Some(0), Some(5)), "selected word: {caret}");
+        let zoom = h.ctx.zoom_factor();
+        let press = |h: &mut Harness<'_, NoteCraftApp>, key: egui::Key, shift: bool| {
+            let modifiers = egui::Modifiers { ctrl: true, command: true, shift, ..egui::Modifiers::NONE };
+            h.input_mut().events.push(egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers });
+            pump(h);
+            h.input_mut().events.push(egui::Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers });
+            settle(h);
+        };
+        for (key, shift, script) in [
+            (egui::Key::Plus, true, Some(Script::Superscript)),
+            (egui::Key::Equals, false, Some(Script::Subscript)),
+            (egui::Key::Equals, false, None),
+        ] {
+            press(&mut h, key, shift);
+            let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().unwrap_or_default());
+            let notecraft_formats::Block::Table { rows, .. } = &blocks[0] else { panic!("table expected") };
+            let scripted = rows[0][0].iter().filter(|span| span.script.is_some()).map(|span| (span.text.as_str(), span.script)).collect::<Vec<_>>();
+            assert_eq!(scripted, script.map(|mark| ("bravo", Some(mark))).into_iter().collect::<Vec<_>>(), "{format:?}");
+            assert!(rows[0][1].iter().all(|span| span.script.is_none()), "the next cell stays untouched");
+            assert_eq!(h.ctx.zoom_factor(), zoom, "the window did not zoom");
+        }
+        h.state_mut().save();
+    }
+}
+
 /// Issue #1026: moving the caret into another table cell restarts the caret's blink, even from
 /// one empty cell to another, where neither the words nor the selection change.
 #[test]
@@ -30017,6 +30065,8 @@ fn check_selection_drag_scroll(pick: bool) {
     long_chaptered_page(&mut h, &s);
     if pick {
         h.get_by_label("Draw").click();
+        settle(&mut h);
+        h.get_by_label("Insert Space").click();
         settle(&mut h);
         h.get_by_label("Select").click();
         settle(&mut h);
