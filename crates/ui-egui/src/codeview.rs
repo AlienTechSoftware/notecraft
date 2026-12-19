@@ -943,8 +943,9 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
                             // the room the view has.
                             let (origin, scale) = fitted_ink_transform(rect, &drawing);
                             let painter = ui.painter().with_clip_rect(rect);
+                            let dark_page = crate::theme::luminance(t.editor) < crate::inkpad::DARK_PAGE;
                             for stroke in &drawing.strokes {
-                                crate::inkpad::paint_page_stroke(&painter, origin, stroke, scale, false);
+                                crate::inkpad::paint_page_stroke(&painter, origin, stroke, scale, dark_page);
                             }
                         }
                         None => {

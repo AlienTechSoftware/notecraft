@@ -143,8 +143,10 @@ pub fn is_ink_line(src: &str, alt: &str) -> bool {
 /// `assets/drawing-1.svg`. Nothing draws those now, so such a page showed a broken picture
 /// where its drawing had been. This says whether an image block is one of them.
 pub fn is_old_sheet(src: &str) -> bool {
-    let src = src.trim();
-    !src.contains("://") && src.to_ascii_lowercase().starts_with("assets/drawing-") && src.to_ascii_lowercase().ends_with(".svg")
+    let src = src.trim().to_ascii_lowercase();
+    src.strip_prefix("assets/drawing-")
+        .and_then(|name| name.strip_suffix(".svg"))
+        .is_some_and(|name| !name.is_empty() && !name.contains(['/', '\\', ':']))
 }
 
 /// How large a page's ink sheet is said to be in the file's `viewBox`. The pen may write
@@ -386,20 +388,22 @@ impl Pad {
     /// Moves the strokes of an old inserted sheet onto the page, and says how many came.
     /// The sheet's own file is left where it is: it is the owner's, and nothing here
     /// throws away a file it has only read.
-    pub fn absorb(&mut self, page_dir: &Path, src: &str) -> usize {
+    pub fn absorb(&mut self, page_dir: &Path, src: &str) -> Option<usize> {
         if !is_old_sheet(src) {
-            return 0;
+            return None;
         }
         let file = page_dir.join(src.trim().replace('/', std::path::MAIN_SEPARATOR_STR));
-        let Ok(text) = std::fs::read_to_string(&file) else { return 0 };
-        let Ok((old, _)) = svg::read(&text) else { return 0 };
-        let before = self.drawing.strokes.len();
+        let text = std::fs::read_to_string(&file).ok()?;
+        let (old, flat) = svg::read(&text).ok()?;
+        let count = old.strokes.len();
+        if flat != 0 || old.is_empty() || count == notecraft_ink::MAX_STROKES || self.drawing.strokes.len() + count > notecraft_ink::MAX_STROKES {
+            return None;
+        }
         for stroke in old.strokes {
             self.drawing.add(stroke);
         }
-        let came = self.drawing.strokes.len() - before;
-        self.dirty |= came > 0;
-        came
+        self.dirty = true;
+        Some(count)
     }
 
     /// Takes the last change to the ink back, whatever it was, and keeps it for redo. Only a
@@ -2621,6 +2625,12 @@ mod tests {
                 .collect();
             assert_eq!(piece_counts, [27], "fine dots still fall every 1.5 page points at zoom {zoom}");
         }
+    }
+
+    #[test]
+    fn old_drawing_detection_only_accepts_files_directly_in_assets() {
+        assert!(is_old_sheet("assets/drawing-1.svg"));
+        assert!(!is_old_sheet("assets/drawing-archive/sheet.svg"));
     }
 
     /// A hand-drawn box: a wobbly walk round four corners.

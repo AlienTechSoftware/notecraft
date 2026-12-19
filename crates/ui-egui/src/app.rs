@@ -3640,6 +3640,11 @@ impl NoteCraftApp {
     /// Moves NoteCraft to the chosen notebooks folder now, or to the default folder for this build
     /// when `folder` is None, and remembers the choice for the next start.
     fn apply_notebooks_root_choice(&mut self, folder: Option<&std::path::Path>) {
+        // Like ordinary page navigation, keep the current editor and ink if a save is refused.
+        self.save_now();
+        if self.is_dirty() || self.page_conflict {
+            return;
+        }
         let target = folder
             .or(self.host_default_notebooks_root.as_deref())
             .map_or_else(notecraft_store::settings::build_default_notebooks_dir, Path::to_path_buf);
@@ -6292,7 +6297,7 @@ impl NoteCraftApp {
     /// A page written by an earlier version holds its drawing as a picture pointing at
     /// `assets/drawing-1.svg`. Nothing draws those now, so the page showed a broken
     /// picture. Their strokes are moved onto the page's own ink and the picture is taken
-    /// out of the words; the old file is left in the folder untouched.
+    /// out of the words only after the combined drawing has been saved.
     fn absorb_old_sheets(&mut self, dir: &Path) {
         use notecraft_formats::markdown::Block;
         let olds: Vec<String> = self
@@ -6311,16 +6316,27 @@ impl NoteCraftApp {
         if olds.is_empty() {
             return;
         }
+        let Some(pad) = self.pad.as_ref() else { return };
+        // A migration is not an edit by the reader. Do not leave a dirty, unsavable
+        // drawing in the window if either a source or the combined save is refused.
+        let mut combined = pad.clone();
         let mut moved = 0;
-        if let Some(pad) = self.pad.as_mut() {
-            for src in &olds {
-                moved += pad.absorb(dir, src);
+        let mut seen = HashSet::new();
+        for src in &olds {
+            if !seen.insert(src.trim()) {
+                continue;
             }
-            if pad.dirty && pad.save().is_err() {
+            let Some(came) = combined.absorb(dir, src) else {
                 self.complain(crate::tl_id!("ui.cannot_write_this_page_s_ink"));
                 return;
-            }
+            };
+            moved += came;
         }
+        if combined.save().is_err() {
+            self.complain(crate::tl_id!("ui.cannot_write_this_page_s_ink"));
+            return;
+        }
+        self.pad = Some(combined);
         self.tell_kept_ink();
         if let Some(ed) = self.editor.as_mut() {
             ed.blocks.retain(|b| !matches!(b, Block::Image { src, .. } if crate::inkpad::is_old_sheet(src)));
@@ -6332,7 +6348,7 @@ impl NoteCraftApp {
         // behind only puts a dead 200 KB picture in the page's folder for the owner to
         // wonder about. It goes, now that what was in it is kept somewhere better.
         let mut left = 0;
-        for src in &olds {
+        for src in seen {
             let file = dir.join(src.trim().replace('/', std::path::MAIN_SEPARATOR_STR));
             if std::fs::remove_file(&file).is_err() {
                 left += 1;
@@ -24615,6 +24631,50 @@ mod literal_formatting_tests {
         assert!(ed.dirty_since.is_none());
         assert_eq!(app.pad.as_ref().expect("pad").stroke_groups(), [0]);
         assert_eq!(std::fs::read_to_string(&ink).expect("drawing after group attempt"), changed);
+    }
+
+    #[test]
+    fn changing_notebooks_folders_keeps_ink_when_its_save_is_blocked() {
+        let (temp, mut app, path) = opened_literal_page(&[], notecraft_model::PageFormat::Cmgfm);
+        let root = app.session.root().to_path_buf();
+        let saved_choice = app.session.settings.get("last_notebooks_root");
+        let pad = app.pad.as_mut().expect("drawing");
+        pad.dirty = true;
+        app.page_conflict = true;
+        let chosen = temp.path().join("other-notebooks");
+        app.apply_notebooks_root_choice(Some(&chosen));
+        app.apply_notebooks_root_choice(None);
+        assert_eq!(app.session.root(), root);
+        assert_eq!(app.session.settings.get("last_notebooks_root"), saved_choice);
+        assert_eq!(app.editor.as_ref().expect("original page").dir, path);
+        assert!(app.pad.as_ref().expect("original drawing").dirty);
+        assert!(!chosen.exists());
+    }
+
+    #[test]
+    fn failed_old_sheet_transfer_does_not_leave_a_dirty_migrated_drawing() {
+        let (_temp, mut app, path) = opened_literal_page(&[], notecraft_model::PageFormat::Cmgfm);
+        let src = "assets/drawing-1.svg";
+        let sheet = path.join(src);
+        std::fs::create_dir_all(sheet.parent().expect("assets path")).expect("assets");
+        let mut drawing = notecraft_ink::Drawing::new(600.0, 800.0);
+        let mut stroke = notecraft_ink::Stroke::new(notecraft_ink::Tool::Pen, notecraft_ink::Rgb::BLACK, 2.0);
+        stroke.dabs = vec![notecraft_ink::Dab::new(10.0, 20.0, 1.0), notecraft_ink::Dab::new(60.0, 20.0, 1.0)];
+        assert!(drawing.add(stroke));
+        let text = notecraft_ink::svg::write(&drawing, notecraft_ink::svg::Flavour::Editable);
+        std::fs::write(&sheet, &text).expect("old sheet");
+        // Another writer won the disk race after this page's pad was opened.
+        std::fs::write(path.join(crate::inkpad::FILE), &text).expect("ink changed on disk");
+        let image = notecraft_formats::markdown::parse(&format!("![Old drawing]({src})"));
+        app.editor.as_mut().expect("editor").blocks.extend(image);
+        app.absorb_old_sheets(&path);
+        assert!(app.status_is_error);
+        let live = app.pad.as_ref().expect("original pad");
+        assert_eq!(live.strokes(), 0);
+        assert!(!live.dirty);
+        assert_eq!(std::fs::read_to_string(&sheet).expect("old sheet remains"), text);
+        assert_eq!(std::fs::read_to_string(path.join(crate::inkpad::FILE)).expect("other writer's ink remains"), text);
+        assert!(app.editor.as_ref().expect("editor").blocks.iter().any(|b| matches!(b, Block::Image { src: path, .. } if path == src)));
     }
 
     #[test]
