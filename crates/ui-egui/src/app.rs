@@ -13274,20 +13274,22 @@ impl NoteCraftApp {
             self.status_is_error = false;
             return;
         }
-        let Some(caret) = ed.caret.as_mut() else { return };
-        let Some(block) = ed.blocks.get(caret.block) else { return };
-        let Some((text, selection)) = caret.format(block, format) else {
+        let Some(block) = block else { return };
+        // Formatting mutates the inline cache. Keep the original caret for Undo until
+        // the page before the format change has been recorded.
+        let mut formatted = caret.clone();
+        let Some((text, selection)) = formatted.format(block, format) else {
             return;
         };
         Self::remember_step(ed);
-        let Some(caret) = ed.caret.as_mut() else { return };
-        caret.text = text;
-        caret.selection = selection;
-        caret.focus = true;
-        ed.restore_format_selection = caret.cell.is_none().then_some((caret.block, selection.0, selection.1));
-        if let Some(block) = ed.blocks.get_mut(caret.block) {
-            caret.write(block);
+        formatted.text = text;
+        formatted.selection = selection;
+        formatted.focus = true;
+        ed.restore_format_selection = formatted.cell.is_none().then_some((formatted.block, selection.0, selection.1));
+        if let Some(block) = ed.blocks.get_mut(formatted.block) {
+            formatted.write(block);
         }
+        ed.caret = Some(formatted);
         ed.pending_format = None;
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
@@ -25468,6 +25470,39 @@ mod table_sort_tests {
             panic!("a table");
         };
         rows.iter().map(|r| r[0].iter().map(|s| s.text.as_str()).collect()).collect()
+    }
+
+    #[test]
+    fn table_script_undo_keeps_the_pre_format_caret() {
+        let t = notecraft_store::testing::TempDir::new("table-script-undo");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let page = notecraft_engine::sample::create_sample(&mut session, None).expect("sample").md_page;
+        notecraft_store::page::save_body(&page, "| Header |\n| --- |\n| before |\n").expect("fixture");
+        let mut app = NoteCraftApp::new(session);
+        app.open_path(&page.to_string_lossy());
+        let ed = app.editor.as_mut().expect("editor");
+        let mut caret = pageedit::Caret { text: "bravo omega".into(), selection: (0, 5), cell: Some((1, 0)), ..Default::default() };
+        // A cell edit not yet recorded by the end-of-frame history pass.
+        caret.write(&mut ed.blocks[0]);
+        ed.caret = Some(caret);
+        ed.rebuild_body();
+        assert_ne!(ed.history.here().unwrap().blocks, ed.blocks);
+        let before = ed.blocks.clone();
+        app.apply_partial_inline_format(pageedit::InlineFormat::Superscript);
+        let after = app.editor.as_ref().unwrap().blocks.clone();
+        assert_ne!(after, before, "the shortcut changed the selected words' script");
+
+        app.step_back(true);
+        let ed = app.editor.as_mut().unwrap();
+        assert_eq!(ed.blocks, before);
+        ed.caret.as_mut().unwrap().write(&mut ed.blocks[0]);
+        assert_eq!(ed.blocks, before, "committing the restored caret must not reapply superscript");
+
+        app.step_back(false);
+        let ed = app.editor.as_mut().unwrap();
+        ed.caret.as_mut().unwrap().write(&mut ed.blocks[0]);
+        assert_eq!(ed.blocks, after, "Redo restores the script and its matching caret");
     }
 
     #[test]
