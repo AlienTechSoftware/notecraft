@@ -412,6 +412,11 @@ impl Pad {
     /// page text still refers to the original after a crash, the next open can finish safely.
     pub fn absorb(&mut self, page_dir: &Path, src: &str) -> Option<usize> {
         use sha2::{Digest, Sha256};
+        #[cfg(target_arch = "wasm32")]
+        use std::fs::metadata as sheet_metadata;
+        #[cfg(not(target_arch = "wasm32"))]
+        use std::fs::symlink_metadata as sheet_metadata;
+
         if !is_old_sheet(src) {
             return None;
         }
@@ -421,12 +426,12 @@ impl Pad {
             self.drawing.migrated_sheets.iter().any(|(name, data)| name == &name_digest && content.is_none_or(|content| content == data))
         };
         let file = page_dir.join(name.replace('/', std::path::MAIN_SEPARATOR_STR));
-        match std::fs::symlink_metadata(file.parent()?) {
+        match sheet_metadata(file.parent()?) {
             Ok(meta) if meta.is_dir() => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound && recorded(None) => return Some(0),
             _ => return None,
         }
-        match std::fs::symlink_metadata(&file) {
+        match sheet_metadata(&file) {
             Ok(meta) if meta.is_file() && meta.len() <= svg::MAX_BYTES as u64 => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound && recorded(None) => return Some(0),
             _ => return None,
@@ -2623,9 +2628,20 @@ fn write_ink(file: &Path, expected: Option<&[u8]>, keep_first: bool, text: Optio
         }
         if keep_first && current.is_some() { keep_original(file).map(Some) } else { Ok(None) }
     };
-    // Compare with the loaded file after staging the new bytes, not before.
     let kept = if let Some(text) = &text {
-        replace_ink(file, |staged| std::io::Write::write_all(staged, text.as_bytes()), check_and_keep)?
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            // Compare with the loaded file after staging the new bytes, not before.
+            replace_ink(file, |staged| std::io::Write::write_all(staged, text.as_bytes()), check_and_keep)?
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            // The browser filesystem replaces the entire file in memory in one operation.
+            // Native file handles and sync_all are not available there.
+            let kept = check_and_keep()?;
+            std::fs::write(file, text.as_bytes())?;
+            kept
+        }
     } else {
         let kept = check_and_keep()?;
         match std::fs::remove_file(file) {
@@ -2639,6 +2655,7 @@ fn write_ink(file: &Path, expected: Option<&[u8]>, keep_first: bool, text: Optio
 }
 
 /// Stage beside the destination on the same filesystem. Only a complete staged file can replace ink.
+#[cfg(not(target_arch = "wasm32"))]
 fn replace_ink<T>(
     file: &Path,
     write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
@@ -2647,11 +2664,7 @@ fn replace_ink<T>(
     let folder = file.parent().unwrap_or_else(|| Path::new("."));
     let pending = folder.join(format!(".ink-{}.tmp", notecraft_model::id::new_id()));
     let mut staged = std::fs::OpenOptions::new().write(true).create_new(true).open(&pending)?;
-    let staged_result = write(&mut staged).and_then(|()| {
-        #[cfg(not(target_arch = "wasm32"))]
-        staged.sync_all()?;
-        Ok(())
-    });
+    let staged_result = write(&mut staged).and_then(|()| staged.sync_all());
     drop(staged);
     let result = staged_result.and_then(|()| before_replace()).and_then(|out| {
         std::fs::rename(&pending, file)?;
@@ -2671,6 +2684,18 @@ fn keep_original(file: &Path) -> std::io::Result<PathBuf> {
     for n in 1usize..=10_000 {
         let name = if n == 1 { format!("{FILE}.bak") } else { format!("ink-{n}.svg.bak") };
         let kept = folder.join(name);
+        #[cfg(target_arch = "wasm32")]
+        match std::fs::metadata(&kept) {
+            Ok(_) => continue,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                // The browser tree is single-threaded; no other writer can claim the name
+                // between this check and the whole-file copy.
+                std::fs::copy(file, &kept)?;
+                return Ok(kept);
+            }
+            Err(e) => return Err(e),
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&kept) {
             Ok(mut out) => {
                 let mut original = std::fs::File::open(file)?;
@@ -2710,6 +2735,7 @@ mod tests {
         assert_eq!(pad.drawing.strokes, [stroke(10.0)]);
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn partial_temporary_ink_write_cannot_truncate_the_live_drawing() {
         use std::io::Write as _;
