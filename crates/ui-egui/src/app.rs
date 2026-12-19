@@ -5843,7 +5843,11 @@ impl NoteCraftApp {
         const BAND: f32 = 40.0;
         /// Points a second, with the pointer this far past the edge.
         const FASTEST: f32 = 1500.0;
-        if !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick) || self.dialog.is_some() || self.own_modal_open() {
+        if self.space_tool
+            || !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick)
+            || self.dialog.is_some()
+            || self.own_modal_open()
+        {
             return;
         }
         let (Some(view), Some(ed)) = (self.page_view, self.editor.as_ref()) else { return };

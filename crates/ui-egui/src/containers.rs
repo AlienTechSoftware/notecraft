@@ -634,6 +634,7 @@ pub fn show(
         out.changed.blocks |= changed.blocks;
         out.changed.caret |= changed.caret;
         out.changed.columns |= changed.columns;
+        out.justified |= changed.justified;
         if let Some(mark) = changed.mark {
             out.acts.push(Act::Mark(mark));
         }

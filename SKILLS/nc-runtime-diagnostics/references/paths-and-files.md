@@ -6,7 +6,7 @@ The application uses this precedence, implemented by
 `crates/store/src/settings.rs`:
 
 1. `NOTECRAFT_SETTINGS`, if set.
-2. `local/settings.toml` in the current directory, only when its `Cargo.toml` is a file.
+2. An existing `local/settings.toml` in the current directory, or that path in a checkout with a `Cargo.toml` file.
 3. Windows: `%APPDATA%\NoteCraft\settings.toml`.
 4. Linux and other XDG systems: `$XDG_CONFIG_HOME/notecraft/settings.toml`.
 5. Otherwise: `$HOME/.config/notecraft/settings.toml`.

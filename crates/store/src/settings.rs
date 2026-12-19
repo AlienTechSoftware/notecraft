@@ -79,12 +79,11 @@ pub fn configured_notebooks_dir(settings: &Settings) -> Option<PathBuf> {
     (!canonical.starts_with(temp)).then_some(path)
 }
 
-/// The development settings file for a run started in `cwd`: `local/settings.toml` there, only when
-/// `cwd` is a source checkout (it has a `Cargo.toml`). A folder that merely holds a `local`
-/// folder is not one: started in `/usr` (which has `/usr/local`), an installed NoteCraft once
-/// tried to keep its settings in `/usr/local` and could not write them (issue #1036).
+/// Preserve an existing local settings file, including all saved preferences. A local
+/// directory alone (for example `/usr/local`) is not a request to create one there.
 pub fn development_settings(cwd: &Path) -> Option<PathBuf> {
-    cwd.join("Cargo.toml").is_file().then(|| cwd.join("local").join("settings.toml"))
+    let local = cwd.join("local").join("settings.toml");
+    (local.is_file() || cwd.join("Cargo.toml").is_file()).then_some(local)
 }
 
 #[derive(Clone, Debug)]
@@ -104,7 +103,7 @@ impl Settings {
         if let Some(p) = std::env::var_os("NOTECRAFT_SETTINGS") {
             return Settings::at(p);
         }
-        // Development mode: a run from the source checkout keeps its settings in `local/`.
+        // Keep a previously selected local file, or choose it for a development checkout.
         if let Some(local) = std::env::current_dir().ok().and_then(|cwd| development_settings(&cwd)) {
             return Settings::at(local);
         }
@@ -201,7 +200,7 @@ impl Settings {
 
     /// Saves the user-defined style presets.
     pub fn set_style_presets(&self, list: &[notecraft_model::StylePreset]) -> Result<()> {
-        self.update_style_settings([("style_presets", notecraft_model::StylePreset::encode_list(list))])
+        self.update_settings_atomically([("style_presets", notecraft_model::StylePreset::encode_list(list))])
     }
 
     /// The global active style configuration `(preset_id, styles)` if configured.
@@ -224,10 +223,15 @@ impl Settings {
 
     /// Saves the global active style preset and style definitions.
     pub fn set_active_styles(&self, preset_id: Option<&str>, styles: &notecraft_model::StyleSet) -> Result<()> {
-        self.update_style_settings([("style_preset", preset_id.unwrap_or("").to_string()), ("style_overrides", styles.encode())])
+        self.update_settings_atomically([("style_preset", preset_id.unwrap_or("").to_string()), ("style_overrides", styles.encode())])
     }
 
-    fn update_style_settings<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
+    /// Save a startup preference without replacing an unreadable settings file or truncating it.
+    pub fn set_atomically(&self, key: &str, value: &str) -> Result<()> {
+        self.update_settings_atomically([(key, value.to_string())])
+    }
+
+    fn update_settings_atomically<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
         // Atomic replacement must target the settings file, not replace a configured link.
         let resolved;
         let path = match std::fs::symlink_metadata(&self.path) {
@@ -245,11 +249,11 @@ impl Settings {
         let (mut map, permissions) = match std::fs::metadata(path) {
             Ok(metadata) => {
                 if !metadata.is_file() {
-                    return Err(StoreError::invalid("style settings must be a writable regular file"));
+                    return Err(StoreError::invalid("settings must be a writable regular file"));
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 if metadata.permissions().readonly() {
-                    return Err(StoreError::invalid("style settings must be a writable regular file"));
+                    return Err(StoreError::invalid("settings must be a writable regular file"));
                 }
                 #[cfg(unix)]
                 {
@@ -335,17 +339,34 @@ mod tests {
         assert_eq!(configured_notebooks_dir(&s), Some(PathBuf::from("Notes/Research")));
     }
 
-    /// Issue #1036: only a source checkout keeps its settings in `local/`; a folder that just has a
-    /// `local` folder in it, like `/usr`, does not, even with a settings file there.
     #[test]
-    fn only_a_source_checkout_keeps_settings_in_local() {
+    fn local_settings_require_an_existing_file_or_a_cargo_manifest() {
         let t = TempDir::new("settings-dev-cwd");
-        std::fs::create_dir_all(t.path().join("local")).unwrap();
-        assert_eq!(development_settings(t.path()), None, "a local folder alone is not a checkout");
-        std::fs::write(t.path().join("local").join("settings.toml"), "").unwrap();
-        assert_eq!(development_settings(t.path()), None, "nor is a settings file in it");
+        let local = t.path().join("local/settings.toml");
+        std::fs::create_dir_all(local.parent().unwrap()).unwrap();
+        assert_eq!(development_settings(t.path()), None, "a local folder alone selects nothing");
+        let existing = Settings::at(&local);
+        existing.set("update_check_off_at_start", "true").unwrap();
+        existing.set("telemetry_level", "none").unwrap();
+        existing.set("last_notebooks_root", "Notes/Research").unwrap();
+        let chosen = Settings::at(development_settings(t.path()).expect("the existing file"));
+        assert_eq!(chosen.get("update_check_off_at_start").as_deref(), Some("true"));
+        assert_eq!(chosen.get("telemetry_level").as_deref(), Some("none"));
+        assert_eq!(configured_notebooks_dir(&chosen), Some(PathBuf::from("Notes/Research")));
+        std::fs::remove_file(&local).unwrap();
         std::fs::write(t.path().join("Cargo.toml"), "[workspace]").unwrap();
-        assert_eq!(development_settings(t.path()), Some(t.path().join("local").join("settings.toml")));
+        assert_eq!(development_settings(t.path()), Some(local));
+    }
+
+    #[test]
+    fn an_atomic_startup_setting_does_not_replace_unreadable_preferences() {
+        let t = TempDir::new("settings-startup-invalid-text");
+        let path = t.path().join("settings.toml");
+        let original = b"theme_mode = \"dark\"\n\xff";
+        std::fs::write(&path, original).unwrap();
+        let settings = Settings::at(&path);
+        assert!(settings.set_atomically("last_notebooks_root", "Notes/Alternate").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), original);
     }
 
     #[test]

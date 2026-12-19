@@ -965,9 +965,9 @@ browser build has not been tried on a physical phone.
 - **Graphics limits follow the adapter** (issue #1039). Every limit egui asks the graphics driver
   for is lowered to what the adapter has. This is intended to address startup on a Raspberry Pi 5
   (V3D: 15 values between shader stages and 4096-pixel textures on OpenGL). Not tested on a Pi.
-- **Automatic development settings selection** (issue #1036). Without a `NOTECRAFT_SETTINGS`
-  override, the presence of a `Cargo.toml` file in the working directory selects
-  `local/settings.toml`, even in an unrelated Rust checkout. A `local/` folder alone does not.
+- **Automatic local settings selection** (issue #1036). Without a `NOTECRAFT_SETTINGS` override,
+  an existing `local/settings.toml` stays in use. A `Cargo.toml` file in the working directory
+  can select the same path for a new file; a `local/` folder alone cannot.
 - **OpenGL on Windows opens with the system's title bar** (issue #805). On an Intel HD Graphics
   5500 with its 2015 driver, a window drawing its own title bar was drawn about 20 points below
   where it took clicks, under a black band. When `craft-gpu` plans OpenGL (no usable DirectX 12

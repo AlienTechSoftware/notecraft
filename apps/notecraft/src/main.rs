@@ -296,20 +296,6 @@ fn blocked_folder_hint() -> &'static str {
     }
 }
 
-/// Carry forward only an existing opt-out when the installed app switches settings locations.
-fn keep_previous_update_opt_out(settings: &Settings, previous: Option<&Path>) -> bool {
-    const KEY: &str = "update_check_off_at_start";
-    let Some(previous) = previous.filter(|path| *path != settings.path()) else { return false };
-    if settings.get(KEY).is_some() || Settings::at(previous).get(KEY).is_none_or(|v| v.trim() != "true") {
-        return false;
-    }
-    // Stay opted out in this run even if the new settings file could not be written.
-    if let Err(error) = settings.set(KEY, "true") {
-        applog::line("WARN", &format!("could not carry forward the automatic update opt-out: {error}"));
-    }
-    true
-}
-
 /// A release build on Windows has no console, so show the startup failure in a box.
 fn fail(message: &str) -> ! {
     eprintln!("{message}");
@@ -401,11 +387,6 @@ fn main() -> eframe::Result {
             }
         }
     }
-    let legacy_settings = std::env::var_os("NOTECRAFT_SETTINGS")
-        .is_none()
-        .then(|| std::env::current_dir().ok().map(|cwd| cwd.join("local").join("settings.toml")))
-        .flatten();
-    let legacy_update_opt_out = keep_previous_update_opt_out(&Settings::default_location(), legacy_settings.as_deref());
     let (root, may_use_local_app_data) = notebooks_dir(&args);
     applog::info(&format!("notebooks folder: {}", root.display()));
     let executable = match std::env::current_exe() {
@@ -426,7 +407,7 @@ fn main() -> eframe::Result {
                 Some((s, dir)) => {
                     applog::info(&format!("notebooks folder: {} instead (issue #1034)", dir.display()));
                     // Remember the alternate folder only when the settings save succeeds.
-                    let save_error = s.settings.set("last_notebooks_root", &dir.to_string_lossy()).err().map(|error| error.to_string());
+                    let save_error = s.settings.set_atomically("last_notebooks_root", &dir.to_string_lossy()).err().map(|error| error.to_string());
                     if let Some(error) = &save_error {
                         applog::line("WARN", &format!("could not keep the notebooks folder: {error}"));
                     }
@@ -568,7 +549,6 @@ fn main() -> eframe::Result {
             // Only an installed copy checks by itself. A build tree (including a release build run
             // with cargo) is not installed, so the updater's own test decides it.
             let installed_start = craft_update::self_update::current(&notecraft_ui_egui::update_prompt::NOTECRAFT).is_some()
-                && !legacy_update_opt_out
                 && app.update_check_at_start()
                 && app.first_use_done()
                 && !args.iter().any(|a| a == "--update-from" || a == "--set-version" || a == "--new-version");
@@ -778,23 +758,6 @@ mod tests {
         assert_eq!(notebooks_dir_from(&args, None, Some(local.clone()), fallback.clone()), local);
         assert_eq!(notebooks_dir_from(&args, None, None, fallback.clone()), fallback);
         assert_eq!(notebooks_dir_from(&["--notebooks".into(), "cli-root".into()], None, None, PathBuf::from("default")), PathBuf::from("cli-root"));
-    }
-
-    #[test]
-    fn the_settings_location_change_preserves_the_previous_update_opt_out() {
-        let folder = notecraft_store::testing::TempDir::new("old-settings-update-opt-out");
-        let old = folder.path().join("local/settings.toml");
-        let current = Settings::at(folder.path().join("config/settings.toml"));
-        let key = "update_check_off_at_start";
-        Settings::at(&old).set(key, "true").unwrap();
-        assert!(keep_previous_update_opt_out(&current, Some(&old)));
-        assert_eq!(current.get(key).as_deref(), Some("true"));
-        current.set(key, "false").unwrap();
-        assert!(!keep_previous_update_opt_out(&current, Some(&old)));
-        assert_eq!(current.get(key).as_deref(), Some("false"));
-        let blocked = Settings::at(old.join("settings.toml"));
-        assert!(keep_previous_update_opt_out(&blocked, Some(&old)));
-        assert_eq!(blocked.get(key), None);
     }
 
     #[test]

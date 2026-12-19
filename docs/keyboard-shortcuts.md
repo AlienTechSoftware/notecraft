@@ -61,7 +61,7 @@ the canvas, with a button for its first page. A new section starts with a page, 
 | Paste the text only, without its formatting | `Ctrl+Shift+V` | `Cmd+Shift+V` |
 | Superscript, on or off | `Ctrl+Shift+=` | `Cmd+Shift+=` |
 | Subscript, on or off | `Ctrl+=` | `Cmd+=` |
-| At the end of a text block, join the next eligible text block in this note container | `Delete` | `Fn+Delete` |
+| At the end of a text block, join the immediately following text block in this note container if eligible | `Delete` | `Fn+Delete` |
 | Select the paragraph; again, its note container; again, the whole page | `Ctrl+A` | `Cmd+A` |
 | The caret to the next or the previous note container | `Alt+Down` / `Alt+Up` | `Option+Down` / `Option+Up` |
 

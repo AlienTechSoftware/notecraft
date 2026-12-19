@@ -1530,6 +1530,8 @@ pub struct Changed {
     pub link: Option<String>,
     /// A table column was dragged: the page's own widths need writing back.
     pub columns: bool,
+    /// Block-indexed paragraph layout moved with its blocks.
+    pub justified: bool,
     /// A keyboard navigation request to select a whole-block embedded object.
     pub select_object: Option<(usize, String)>,
     /// A formatting gesture owned by the focused page text widget, for the controller.
@@ -2956,7 +2958,7 @@ pub fn show(
     t: &Tokens,
     page: Option<notecraft_model::Dir>,
     cols: &mut notecraft_model::tablecols::Widths,
-    justified: &notecraft_model::justify::Justified,
+    justified: &mut notecraft_model::justify::Justified,
     across: &mut Option<Across>,
     shown_title: &str,
 ) -> Changed {
@@ -3012,7 +3014,7 @@ pub fn show_blocks(
     range: std::ops::Range<usize>,
     cols: &mut notecraft_model::tablecols::Widths,
     // Which blocks are stretched to reach the column; see `notecraft_model::justify`.
-    justified: &notecraft_model::justify::Justified,
+    justified: &mut notecraft_model::justify::Justified,
     // A selection that runs across more than one block, grown here as the drag moves.
     across: &mut Option<Across>,
     // The title the window is already showing, so the body does not repeat it.
@@ -3263,7 +3265,7 @@ pub fn show_blocks(
                 room_below(ui, &block, zoom);
                 paragraph_header_below(ui, page_dir, blocks, i, &mut changed, zoom);
                 if let Some(a) = action.take() {
-                    apply_keeping_widths(a, blocks, caret, &mut changed, cols);
+                    apply_keeping_widths(a, blocks, caret, &mut changed, cols, justified);
                 }
                 continue;
             }
@@ -3710,7 +3712,7 @@ pub fn show_blocks(
                     // An emptied one-block box still goes away, as before. A nonempty block
                     // whose caret just moved to zero should not join its neighbor.
                     action = Some(Action::JoinBack(i));
-                } else if delete && at_end && !multiline && range.contains(&(i + 1)) {
+                } else if delete && at_end && !resp.changed() && !multiline && range.contains(&(i + 1)) {
                     action = Some(Action::JoinNext(i));
                 } else if tab && !multiline {
                     action = Some(Action::Indent(i, !shift));
@@ -3961,7 +3963,7 @@ pub fn show_blocks(
     // line height left for them; nothing drawn after this is to find it.
     preview::clear_room(ui.ctx());
     if let Some(a) = action {
-        apply_keeping_widths(a, blocks, caret, &mut changed, cols);
+        apply_keeping_widths(a, blocks, caret, &mut changed, cols, justified);
     }
     changed
 }
@@ -4938,11 +4940,13 @@ fn apply_keeping_widths(
     caret: &mut Option<Caret>,
     changed: &mut Changed,
     cols: &mut notecraft_model::tablecols::Widths,
+    justified: &mut notecraft_model::justify::Justified,
 ) {
     let before = blocks.len();
     // Which block the action takes out, if it does (`Some` for certain; the bool says it
     // happens only when the count drops), and where the blocks it puts in start.
     let reshape = match &action {
+        Action::Split(at) if split_before_heading(blocks.get(*at), caret.as_ref()) => Some((None, *at)),
         Action::Split(at) | Action::LineAfter(at) => Some((None, *at + 1)),
         Action::JoinBack(at) => Some((Some((*at, true)), *at)),
         Action::JoinNext(at) => Some((Some((*at + 1, true)), *at + 1)),
@@ -4961,11 +4965,17 @@ fn apply_keeping_widths(
     let mut moved = false;
     if let Some(at) = removed {
         moved |= cols.remove_blocks(at..at + 1);
+        changed.justified |= justified.remove_blocks(at..at + 1);
     }
     for offset in 0..inserted {
         moved |= cols.insert_block(inserted_at + offset);
+        changed.justified |= justified.insert_block(inserted_at + offset);
     }
     changed.columns |= moved;
+}
+
+fn split_before_heading(block: Option<&Block>, caret: Option<&Caret>) -> bool {
+    matches!(block, Some(Block::Heading { .. })) && caret.is_some_and(|c| !c.text.is_empty() && c.selection.0.min(c.selection.1) == 0)
 }
 
 /// An empty line has no styled span of its own. When the caret returns to one,
@@ -5167,7 +5177,7 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
             // Enter at the very start of a heading opens an empty line above it and leaves the
             // heading as it was, the caret still before its first letter, as Word and OneNote do
             // (issue #1051). It once left an empty heading above and the words as plain text.
-            if cut == 0 && !text.is_empty() && matches!(blocks.get(at), Some(Block::Heading { .. })) {
+            if split_before_heading(blocks.get(at), caret.as_ref()) {
                 let inline = caret.as_ref().and_then(|c| c.inline.clone());
                 blocks.insert(at, Block::Paragraph(Vec::new(), Vec::new()));
                 renumber(blocks);
@@ -5220,7 +5230,9 @@ fn apply(action: Action, blocks: &mut Vec<Block>, caret: &mut Option<Caret>, cha
             let (Some(this), Some(next)) = (blocks.get(at), blocks.get(at + 1)) else { return };
             // Reject objects such as tables and drawings before converting either block to text.
             let inline_text = |block: &Block| matches!(block, Block::Heading { .. } | Block::Paragraph(..) | Block::Quote(..) | Block::Item { .. });
-            if !inline_text(this) || !inline_text(next) {
+            // The next block's tag or emoji header cannot be represented by the current block's
+            // inline spans. Leave both blocks in place instead of silently dropping it.
+            if !inline_text(this) || !inline_text(next) || tag_of(next).0.is_some() || !next.emoji().is_empty() {
                 return;
             }
             let mut source = caret.as_ref().filter(|c| c.block == at).and_then(|c| c.inline.clone()).unwrap_or_else(|| InlineEdit::new(this, true));
@@ -6856,15 +6868,50 @@ A note to self.
         let mut widths = notecraft_model::tablecols::Widths::default();
         widths.set(2, 0, 210.0, &[200.0, 290.0]);
         let mut change = Changed::default();
-        apply_keeping_widths(Action::JoinNext(1), &mut b, &mut caret, &mut change, &mut widths);
+        let mut justified = notecraft_model::justify::Justified::default();
+        apply_keeping_widths(Action::JoinNext(1), &mut b, &mut caret, &mut change, &mut widths, &mut justified);
         assert!(matches!(b.get(2), Some(Block::Table { .. })));
         assert_eq!(widths.of(2), Some([210.0, 290.0].as_slice()));
         assert!(!change.columns);
-        apply_keeping_widths(Action::JoinNext(0), &mut b, &mut caret, &mut change, &mut widths);
+        apply_keeping_widths(Action::JoinNext(0), &mut b, &mut caret, &mut change, &mut widths, &mut justified);
         assert!(matches!(b.get(1), Some(Block::Table { .. })));
         assert_eq!(widths.of(1), Some([210.0, 290.0].as_slice()));
         assert!(widths.of(2).is_none());
         assert!(change.columns);
+    }
+
+    #[test]
+    fn text_block_insert_and_join_keep_paragraph_layout_with_its_text() {
+        use notecraft_model::justify::{Align, Justified};
+        let mut b = blocks("first\n\nsecond\n\n# heading\n");
+        let mut caret = None;
+        let mut widths = notecraft_model::tablecols::Widths::default();
+        let mut marks = Justified::default();
+        let mut change = Changed::default();
+        marks.set_align(2, Some(Align::Center));
+        apply_keeping_widths(Action::JoinNext(0), &mut b, &mut caret, &mut change, &mut widths, &mut marks);
+        assert!(change.justified);
+        assert_eq!(marks.align_of(1), Some(Align::Center));
+        assert_eq!(marks.align_of(2), None);
+        caret = Some(Caret { block: 1, text: "heading".into(), focus: true, selection: (0, 0), place: None, cell: None, span: None, inline: None });
+        change = Changed::default();
+        apply_keeping_widths(Action::Split(1), &mut b, &mut caret, &mut change, &mut widths, &mut marks);
+        assert!(change.justified);
+        assert!(matches!(b[2], Block::Heading { .. }));
+        assert_eq!(marks.align_of(1), None);
+        assert_eq!(marks.align_of(2), Some(Align::Center));
+    }
+
+    #[test]
+    fn forward_join_does_not_remove_a_tagged_block() {
+        let mut b = blocks("first\n\nsecond\n");
+        assert!(set_tag(&mut b, 1, Tag::Important));
+        let mut caret = None;
+        let mut change = Changed::default();
+        apply(Action::JoinNext(0), &mut b, &mut caret, &mut change);
+        assert!(!change.blocks);
+        assert_eq!(b.len(), 2);
+        assert_eq!(tag_of(&b[1]).0, Some(Tag::Important));
     }
 
     #[test]
