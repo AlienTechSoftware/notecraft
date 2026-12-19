@@ -843,6 +843,26 @@ fn compact_search_has_its_own_space() {
 }
 
 #[test]
+fn compact_search_popup_leaves_the_insert_tab_usable() {
+    let (_t, mut app, s) = sample_app("compact-search-insert");
+    app.set_frameless(true);
+    let mut h = sized_harness(app, LIGHT, egui::vec2(320.0, 381.0));
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    h.get_by_label("Search all pages").click();
+    settle(&mut h);
+    let scope = h.get_by_label("All notebooks").rect();
+    let insert = h.get_by_label("Insert").rect();
+    assert!(scope.top() > insert.bottom(), "Search overlaps the ribbon tabs: {scope:?} / {insert:?}");
+
+    h.get_by_label("Insert").click();
+    settle(&mut h);
+    let view = look_at(&mut h);
+    assert_eq!(view["ribbon"]["tab"], "Insert", "{view}");
+    assert_eq!(view["ribbon"]["shown"], true, "{view}");
+}
+
+#[test]
 fn wizard_protects_an_existing_welcome_by_default() {
     let t = TempDir::new("wizard-preserve");
     let session = session(&t);

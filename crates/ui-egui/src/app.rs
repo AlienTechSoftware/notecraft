@@ -15342,6 +15342,9 @@ impl NoteCraftApp {
             Some(f) => (f.left().min(screen.right() - width - 8.0).max(screen.left() + 8.0), f.bottom() + 4.0),
             None => (screen.right() - width - 8.0, screen.top() + 44.0),
         };
+        // The search field wraps onto its own row on phones. Keep the popup below the
+        // ribbon tabs so a focused search field does not intercept taps on those tabs.
+        let top = if self.compact { top.max(self.band_bottom + 4.0) } else { top };
         let max_height = (screen.bottom() - top - 24.0).clamp(80.0, 460.0);
         let pick = self.search_pick;
         let picked_now = ctx.data_mut(|d| {
