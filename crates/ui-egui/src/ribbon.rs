@@ -558,11 +558,14 @@ pub enum CaseEdit {
     Use(usize),
     /// Change the case's pen at this place to this; the rack is left alone.
     SetPen(usize, Nib),
+    /// Save as New Pen: put the case's pen at this place back as it was (the pen given), and put
+    /// in the pen as it is now as a new one.
+    SaveAsNew(usize, Nib),
     /// Fold it to one button (true) or open it.
     Fold(bool),
     /// Fold it after a tool is chosen in it, or not.
     AutoFold(bool),
-    /// Customize Pencil Case: tick the commands it holds.
+    /// Customize Pencil Case: arrange it and choose its pens, shapes, erasers and commands.
     Customize,
 }
 
@@ -4840,10 +4843,20 @@ pub(crate) fn nib_look(ui: &mut Ui, nib: Nib, t: &Tokens) -> Option<Nib> {
             .size(11.5)
             .color(t.muted),
     );
+    if let Some(colour) = palette(ui, nib.colour, t) {
+        chosen = Some(Nib::new(nib.tool, colour, nib.tenths));
+    }
+    chosen
+}
+
+/// The pen colours as a grid, the one in use ringed. Each is named by its colour and its hex,
+/// so it can be chosen without seeing it. Returns the colour chosen this frame, if any.
+pub(crate) fn palette(ui: &mut Ui, current: Rgb, t: &Tokens) -> Option<Rgb> {
+    let mut chosen = None;
     for row in rack::PALETTE {
         ui.horizontal(|ui| {
             for colour in row {
-                let here = nib.colour == colour;
+                let here = current == colour;
                 let (cell, resp) = ui.allocate_exact_size(vec2(26.0, 20.0), Sense::click());
                 let painter = ui.painter_at(cell);
                 painter.rect_filled(cell.shrink(2.0), 3.0, egui::Color32::from_rgb(colour.0, colour.1, colour.2));
@@ -4854,7 +4867,7 @@ pub(crate) fn nib_look(ui: &mut Ui, nib: Nib, t: &Tokens) -> Option<Nib> {
                 let tip = name.clone();
                 resp.widget_info(move || egui::WidgetInfo::selected(egui::WidgetType::RadioButton, enabled, here, name.clone()));
                 if resp.on_hover_text(tip).clicked() {
-                    chosen = Some(Nib::new(nib.tool, colour, nib.tenths));
+                    chosen = Some(colour);
                 }
             }
         });

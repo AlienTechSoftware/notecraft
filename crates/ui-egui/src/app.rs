@@ -16845,6 +16845,7 @@ impl NoteCraftApp {
                                 crate::inkpad::set_replay(ink_ui.ctx(), self.replaying);
                                 let picked = crate::containers::selected_boxes(ui.ctx(), &ed.dir);
                                 pad.minimum_box_shift = (!picked.is_empty()).then(|| crate::containers::minimum_shift(&ed.boxes, &picked));
+                                pad.box_groups = ed.boxes.iter().map(|b| b.group).collect();
                                 ink_changed |= crate::inkpad::show(&mut ink_ui, ink_area, hit, top, pad, pen, pressure, &tokens, zoom_scale, modal_owns_keys);
                                 if let Some(kind) = pad.take_recognised() {
                                     recognised = Some(kind);

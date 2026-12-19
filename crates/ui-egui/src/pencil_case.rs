@@ -1,4 +1,4 @@
-//! Draw > Pencil Case: the person's own few pens, erasers and commands, in a case that floats over
+//! Draw > Pencil Case: the person's own pens, shapes, erasers and commands, in a case that floats over
 //! the page. It is moved by its grip, stands up along the left or right edge of the window and lies
 //! down along the top or bottom, and folds to one button that shows the tool in hand.
 //!
@@ -10,10 +10,11 @@ use crate::inkpad::Eraser;
 use crate::ribbon_custom::Command;
 use egui::{Pos2, Rect, Vec2, pos2};
 use notecraft_ink::rack::Nib;
+use notecraft_ink::shapes::Shape;
 
 use notecraft_engine::{PENCIL_CASE_AUTO_FOLD_KEY, PENCIL_CASE_KEY, PENCIL_CASE_PLACE_KEY, PENCIL_CASE_SHOWN_KEY};
 
-/// No case holds more than this: it has to fit along one side of the window. The engine's
+/// No case holds more than this; one longer than the window's edge scrolls. The engine's
 /// `ink.pencil_case` command refuses a longer one.
 pub const MOST_ITEMS: usize = notecraft_engine::PENCIL_CASE_MOST_ITEMS;
 /// Let go this close to an edge of the window, the case goes against that edge.
@@ -22,18 +23,21 @@ pub const SNAP: f32 = 28.0;
 /// One thing in the case.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Item {
-    /// A pen of its own, copied from the rack.
+    /// A pen of its own: one kind of pen in one colour and thickness.
     Pen(Nib),
+    /// A shape, drawn with the pen in hand.
+    Shape(Shape),
     Eraser(Eraser),
     /// A command, doing what its ribbon button does.
     Command(Command),
 }
 
 impl Item {
-    /// `pen=<nib>`, `eraser=<kind>` or `command=<id>`.
+    /// `pen=<nib>`, `shape=<id>`, `eraser=<kind>` or `command=<id>`.
     pub fn write(self) -> String {
         match self {
             Item::Pen(nib) => format!("pen={}", nib.write()),
+            Item::Shape(shape) => format!("shape={}", shape.id()),
             Item::Eraser(eraser) => format!("eraser={}", eraser.id()),
             Item::Command(command) => format!("command={}", command.id()),
         }
@@ -44,6 +48,7 @@ impl Item {
         let (kind, value) = text.trim().split_once('=')?;
         match kind.trim() {
             "pen" => Nib::parse(value).map(Item::Pen),
+            "shape" => Shape::parse(value).map(Item::Shape),
             "eraser" => Eraser::parse(value).map(Item::Eraser),
             "command" => Command::parse(value).map(Item::Command),
             _ => None,
@@ -274,7 +279,16 @@ mod tests {
         // A damaged item costs that item; a repeat is dropped.
         assert_eq!(parse("pen=pen:#d02121:30|eraser=huge|nonsense|command=lasso|pen=pen:#d02121:30"), vec![items[0], items[2]]);
 
+        // A shape is kept by its name, and a shape that is not one is left out.
+        let shapes = vec![Item::Shape(Shape::Cube), Item::Shape(Shape::Hexagon)];
+        assert_eq!(write(&shapes), "shape=cube|shape=hexagon");
+        assert_eq!(parse("shape=cube|shape=blob|shape=hexagon"), shapes);
+        // Two pens of one kind in two colours are two things in the case.
+        let blue = Nib::new(Tool::Pen, Rgb(0x18, 0x55, 0xc4), 30);
+        assert_eq!(parse(&write(&[Item::Pen(red()), Item::Pen(blue)])).len(), 2);
+
         let mut case = Case::load(|_| None);
+        assert!(case.items.is_empty(), "a new case is empty");
         assert!(!case.shown && case.open && case.at.is_none(), "a new case is put away, open, and not placed yet");
         case.items = items;
         case.shown = true;

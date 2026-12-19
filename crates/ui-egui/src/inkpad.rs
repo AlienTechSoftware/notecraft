@@ -172,6 +172,12 @@ pub struct Pad {
     shape_from: Option<(f32, f32)>,
     /// Distance between the drag endpoints in page points, independent of the generated dabs.
     shape_spread: f32,
+    /// The lines of a shape being dragged out after its first, which is `drawing_now`: axes and
+    /// a solid's edges and dashes. Laid down with it, as one group.
+    shape_rest: Vec<Stroke>,
+    /// The groups the page's boxes are in, set by the window before drawing, so a shape of
+    /// several lines is given a group no box is in.
+    pub(crate) box_groups: Vec<u32>,
     /// Where the pointer was when a move or a stretch began, and the box as it was then.
     grabbed: Option<(egui::Pos2, (f32, f32, f32, f32), Grab)>,
     /// How far held ink was moved by hand in the ordinary pointer since the window last asked,
@@ -259,6 +265,8 @@ impl Pad {
             loop_now: Vec::new(),
             shape_from: None,
             shape_spread: 0.0,
+            shape_rest: Vec::new(),
+            box_groups: Vec::new(),
             grabbed: None,
             shift: (0.0, 0.0),
             minimum_box_shift: None,
@@ -493,6 +501,23 @@ impl Pad {
             self.undo_steps.remove(0);
         }
         true
+    }
+
+    /// Lays down the stroke just drawn and the rest of its shape's lines, if it was a shape of
+    /// several. Those go in a new group no stroke or box is in, so the shape is picked up and
+    /// moved as one thing; all of them together are one step for undo.
+    fn lay_down(&mut self, first: Stroke) -> bool {
+        let rest = std::mem::take(&mut self.shape_rest);
+        if rest.is_empty() {
+            return self.drawing.add(first);
+        }
+        let group = notecraft_model::group::fresh(&self.box_groups, &self.stroke_groups());
+        let mut changed = false;
+        for mut stroke in std::iter::once(first).chain(rest) {
+            stroke.group = group;
+            changed |= self.drawing.add(stroke);
+        }
+        changed
     }
 
     /// Keeps a stroke the hand drew and then the shape it was read as, as two steps (issue
@@ -1017,6 +1042,7 @@ pub fn show(
     // page belongs to the replay until it is closed, so nothing is drawn or picked up.
     if let Some(mut replay) = ui.ctx().data(|d| d.get_temp::<crate::replay::Replay>(replay_id())) {
         pad.drawing_now = None;
+        pad.shape_rest.clear();
         pad.let_go();
         let dt = ui.input(|i| i.stable_dt).min(0.1);
         replay.tick(&pad.drawing, dt);
@@ -1082,12 +1108,14 @@ pub fn show(
         }
     }
     pad.outlines.let_go(frame, pad.drawing.strokes.len());
-    // The stroke being drawn changes every frame: built afresh.
-    if let Some(stroke) = &pad.drawing_now
-        && let Some(mut shape) = scaled_shape(stroke, zoom, dark_page, feather)
-    {
-        shape.translate(at);
-        painter.add(shape);
+    // The stroke being drawn changes every frame: built afresh, with the rest of a shape's lines.
+    if let Some(stroke) = &pad.drawing_now {
+        for stroke in std::iter::once(stroke).chain(&pad.shape_rest) {
+            if let Some(mut shape) = scaled_shape(stroke, zoom, dark_page, feather) {
+                shape.translate(at);
+                painter.add(shape);
+            }
+        }
     }
 
     // A pen or a rubber in the hand means the ink is not being held any more.
@@ -1136,7 +1164,7 @@ pub fn show(
         // The tool was put down mid-stroke; keep what was drawn rather than losing it.
         let mut changed = false;
         if let Some(stroke) = pad.drawing_now.take() {
-            changed = pad.drawing.add(stroke);
+            changed = pad.lay_down(stroke);
         }
         // Ink a selection box picked up can be moved, stretched and deleted in the ordinary
         // pointer too.
@@ -1289,12 +1317,17 @@ pub fn show(
                 if let Some((x, y)) = at {
                     let from = *pad.shape_from.get_or_insert((x, y));
                     pad.shape_spread = (x - from.0).abs().max((y - from.1).abs());
-                    let dabs = notecraft_ink::shapes::trace(shape, from, (x, y), 0.6);
-                    let mut stroke = Stroke::with_gain(pen.tool, pen.colour, pen.width, pen.gain);
-                    for dab in dabs {
-                        stroke.add(dab);
-                    }
-                    pad.drawing_now = Some(stroke);
+                    let mut lines = notecraft_ink::shapes::strokes(shape, from, (x, y), 0.6).into_iter().map(|dabs| {
+                        let mut stroke = Stroke::with_gain(pen.tool, pen.colour, pen.width, pen.gain);
+                        for dab in dabs {
+                            stroke.add(dab);
+                        }
+                        stroke
+                    });
+                    // A drag too short for any line still holds the place of a shape, so the
+                    // click that ends it can pick up the ink under it.
+                    pad.drawing_now = Some(lines.next().unwrap_or_else(|| Stroke::with_gain(pen.tool, pen.colour, pen.width, pen.gain)));
+                    pad.shape_rest = lines.collect();
                     ui.ctx().request_repaint();
                 }
             } else {
@@ -1305,6 +1338,7 @@ pub fn show(
                     // shape just drawn can be selected and restyled without changing tools; a
                     // click on bare page leaves no dot behind (issue #867).
                     if spread < SHAPE_CLICK {
+                        pad.shape_rest.clear();
                         crate::containers::let_go_of_selection(ui.ctx());
                         if let Some(i) = from.and_then(|(x, y)| pick::at(&pad.drawing, x, y, 4.0)) {
                             let (_, whole_ink) = notecraft_model::group::expand(&[], &pad.stroke_groups(), &[], &[i]);
@@ -1313,7 +1347,7 @@ pub fn show(
                             pad.held.clear();
                         }
                     } else {
-                        changed = pad.drawing.add(stroke);
+                        changed = pad.lay_down(stroke);
                     }
                 }
             }
