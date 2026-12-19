@@ -26,6 +26,19 @@ notebooks folder.
 Use **Insert > Link** or Ctrl+K (Cmd+K on Mac) to enter an address or find a page by name.
 You can use it immediately on a new note. The link goes below the generated date.
 
+## Paste Markdown
+
+Many tools put Markdown on the clipboard as plain text, such as the copy button of a chat
+assistant. When the text has headings, lists, quotes, code fences or tables, Ctrl+V reads it
+as Markdown: `## Steps` becomes a heading, `- milk` a bullet and a fenced block a code block.
+A list keeps its levels whatever indent it uses: two spaces, three, four or a tab.
+
+Text with no such marks still comes in one paragraph a line. On its own, a line that starts
+with `# ` is taken for a heading only when a blank line follows it, so a shell prompt or a code
+comment stays as it is. A Python prompt keeps its `>>>`. Rows with tabs between or after their
+cells come in as a table. To paste the words exactly as they are, use **Paste > Keep text
+only** or Ctrl+Shift+V (Cmd+Shift+V on a Mac).
+
 ## Keys
 
 | Key | What it does |

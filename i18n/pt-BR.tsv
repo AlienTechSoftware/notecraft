@@ -333,6 +333,8 @@
 @id	ui.delete_file	Excluir arquivo
 @id	ui.delete_ink	Excluir tinta
 @id	ui.delete_ink_tip	Excluir a tinta selecionada
+@id	ui.pen_properties	Propriedades da caneta
+@id	ui.pen_properties_tip	Alterar a cor e a espessura da tinta selecionada
 @id	ui.delete_notebook	Excluir caderno
 @id	ui.delete_notebook_2	Excluir caderno...
 @id	ui.delete_notebook_title_and_everything_inside_it	Excluir o caderno "{title}" e tudo o que está dentro?
@@ -604,6 +606,10 @@
 @id	ui.not_built_yet	Ainda não implementado
 @id	ui.not_drawn_why	Não desenhado: {why}
 @id	ui.not_used_by_the_page	não usado pela página
+@id	ui.remove_unused_files	Remover arquivos não usados
+@id	ui.the_page_no_longer_uses_these_files_count	A página não usa mais estes arquivos ({count}). Excluí-los da pasta dela?
+@id	ui.unused_files_are_removed_from_disk	Eles são removidos do disco: Desfazer não os traz de volta, e uma versão anterior da página que os mostrava não os mostrará mais.
+@id	ui.unused_files_deleted_count	Arquivos não usados excluídos: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Anotações e organização em Rust puro. Suas notas são pastas e arquivos comuns.
 @id	ui.notebook	Caderno
 @id	ui.notebook_closed_its_files_are_still_on_disk	Caderno fechado; seus arquivos continuam no disco
@@ -650,6 +656,7 @@
 @id	ui.open_a_notebook	Abrir um caderno
 @id	ui.open_a_page_first	Abra uma página primeiro
 @id	ui.open_a_page_first_then_drop_files_onto_it	Abra uma página primeiro e depois solte arquivos sobre ela.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	Por enquanto, só é possível soltar imagens de outros apps aqui.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	O NoteCraft fechou enquanto mostrava a última página, por isso ela não foi aberta novamente. Abra-a pela seção dela para tentar de novo.
 @id	ui.open_attachment	Abrir anexo
 @id	ui.open_every_level	Abrir todos os níveis
@@ -1866,6 +1873,9 @@
 @id	ui.version_with_files	tinta e arquivos: {count}
 @id	ui.scratch_out	Apagar tinta com um gesto de rabisco
 @id	ui.scratch_out_tip	Rabisque rapidamente de um lado para o outro sobre a tinta que desenhou para apagá-la. Um rabisco sobre nenhuma tinta, ou que não seja claramente um rabisco de apagar, permanece como tinta.
+@id	ui.low_latency_drawing	Desenho de baixa latência
+@id	ui.low_latency_drawing_desc	Desativa a sincronização vertical, para que a tinta acompanhe a caneta mais de perto e o ponteiro fique suave em algumas telas. A imagem pode apresentar cortes. Vale a partir da próxima vez que o NoteCraft iniciar.
+@id	ui.applies_at_the_next_start	Vale a partir da próxima vez que o NoteCraft iniciar
 @id	ui.centre_the_page	Centralizar a página
 @id	ui.centre_the_page_tip	Em uma janela larga, a página fica no meio. Desative isto para começar perto da borda esquerda. Uma página com tamanho de papel permanece centralizada.
 @id	ui.fit_the_date_box	Ajustar a caixa de data
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	Formato de data
 @id	ui.time_format	Formato de hora
 @id	ui.date_time_format_hint	Deixe um campo vazio para usar o padrão. Códigos de data: %Y %y %m %d %e %A %a %B %b. Códigos de hora: %H %I %M %p. Use %% para um sinal de porcentagem.
+@id	ui.between_the_date_and_the_time	Entre a data e a hora
+@id	ui.date_time_format_hint_bare	Coloque - depois de % para tirar o zero à esquerda de um número: %-d %-m %-y %-H %-I %-M. Entre a data e a hora vai o que você digitar, até um único espaço; vazio, é uma vírgula e um espaço.
 @id	ui.date_time_format_invalid	Formato inválido
 @id	ui.date_time_format_save	Salvar formatos
 @id	ui.date_time_formats	Formatos de data e hora
@@ -2491,3 +2503,33 @@
 @id	ribbon_custom.panning_hand	Mão de movimento
 @id	ribbon_custom.undo_stroke	Desfazer traço
 @id	ribbon_custom.redo_stroke	Refazer traço
+@id	ui.crop	Cortar
+@id	ui.crop_title	Cortar imagem
+@id	ui.crop_apply	Aplicar
+@id	ui.crop_start_over	Recomeçar
+@id	ui.crop_reset	Redefinir corte
+@id	ui.crop_hint	Arraste uma alça ou a seleção. Tab alterna entre as alças. As setas movem 1 pixel e, com Shift, 10 pixels. Enter aplica e Esc cancela.
+@id	ui.crop_read_error	Não foi possível ler o arquivo de imagem.
+@id	ui.crop_format	É possível cortar imagens PNG, JPEG, GIF e WebP.
+@id	ui.crop_changed	A imagem foi alterada.
+@id	ui.crop_no_original	A imagem original não está disponível.
+@id	ui.crop_restored	Imagem original restaurada
+@id	ui.crop_done	Imagem cortada
+@id	ui.edit_styles	Editar estilos...
+@id	ui.edit_styles_title	Editar estilos
+@id	ui.style_preset_label	Predefinição
+@id	ui.style_preset_default	Padrão
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	Personalizado
+@id	ui.save_preset	Salvar predefinição...
+@id	ui.delete_preset	Excluir predefinição
+@id	ui.apply_globally	Aplicar globalmente
+@id	ui.apply_to_notebook	Aplicar ao caderno
+@id	ui.use_global_styles	Usar estilos globais
+@id	ui.reset_style	Redefinir estilo
+@id	ui.style_size	Tamanho
+@id	ui.theme_default	Padrão do tema
+@id	ui.style_preview	Prévia
+@id	ui.save_preset_title	Salvar predefinição de estilo
+@id	ui.preset_name	Nome da predefinição
+@id	ui.save	Salvar

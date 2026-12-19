@@ -614,24 +614,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // Each file copied in has a folder of its own, so two of one name don't meet.
             val staging = scratchDir(app, "attach")
             try {
-                val temp = File(staging, name.replace(Regex("[\\\\/:*?\"<>|]"), "_"))
-                // Copied no further than the store takes: a larger file doesn't fill the cache first.
-                val copied = withContext(Dispatchers.IO) {
-                    runCatching {
-                        staging.mkdirs()
-                        app.contentResolver.openInputStream(uri)?.use { input -> temp.outputStream().use { copyAtMost(input, it, MAX_ATTACHMENT_BYTES) } }
-                    }.getOrNull()
-                }
-                if (copied != true) {
-                    message = when {
-                        copied == false -> if (picture) "That picture is too large to add." else "That file is too large to add."
-                        picture -> "That picture could not be read."
-                        else -> "That file could not be read."
-                    }
-                    return@launch
-                }
-                val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to temp.absolutePath)) }
-                val src = asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() } ?: return@launch
+                val src = copyIntoPage(ed, uri, name, picture, staging) ?: return@launch
                 val page = current(ed)
                 if (picture) {
                     page.insertImage(src, name.substringBeforeLast('.'))
@@ -646,6 +629,136 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    /**
+     * Copies [uri] under [name] through [staging] into the page in [ed]'s folder. Gives its link
+     * there, or null with [message] saying why.
+     */
+    private suspend fun copyIntoPage(ed: PageEditor, uri: Uri, name: String, picture: Boolean, staging: File): String? {
+        val temp = stageAttachment(uri, name, picture, staging) ?: return null
+        return attachStaged(ed, temp)
+    }
+
+    private suspend fun stageAttachment(uri: Uri, name: String, picture: Boolean, staging: File): File? {
+        val app = getApplication<Application>()
+        val temp = File(staging, name.replace(Regex("[\\\\/:*?\"<>|]"), "_"))
+        // Copied no further than the store takes: a larger file doesn't fill the cache first.
+        val copied = withContext(Dispatchers.IO) {
+            runCatching {
+                staging.mkdirs()
+                app.contentResolver.openInputStream(uri)?.use { input -> temp.outputStream().use { copyAtMost(input, it, MAX_ATTACHMENT_BYTES) } }
+            }.getOrNull()
+        }
+        if (copied != true) {
+            message = when {
+                copied == false -> if (picture) "That picture is too large to add." else "That file is too large to add."
+                picture -> "That picture could not be read."
+                else -> "That file could not be read."
+            }
+            return null
+        }
+        return temp
+    }
+
+    private suspend fun attachStaged(ed: PageEditor, temp: File): String? {
+        val asset = io { it.run("page.attach", mapOf("path" to ed.doc.path, "source" to temp.absolutePath)) }
+        return asset?.let { runCatching { org.json.JSONTokener(it).nextValue() as? String }.getOrNull() }
+    }
+
+    /**
+     * Pictures dragged onto the page from another app (a screenshot's preview, a browser, a
+     * gallery): each copied into the page's folder and put after the caret's line, in their order.
+     * An item with no [Uri] (dragged text) is not a picture. [described] is the drag's own list of
+     * types, for items whose source names none. [release] gives back the right to read the items,
+     * once they are copied.
+     */
+    fun dropPictures(uris: List<Uri?>, described: List<String>, release: () -> Unit) {
+        val ed = editor
+        if (ed == null) {
+            release()
+            message = "Open a page first, then drop pictures onto it."
+            return
+        }
+        // A page that opens read only does not save its pictures: none is copied into its folder.
+        if (!ed.editable) {
+            release()
+            message = if (ed.doc.readOnly) "This page is locked read only." else "This page opens read only here, so pictures cannot be dropped onto it."
+            return
+        }
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val staging = scratchDir(app, "drop")
+            try {
+                val staged = mutableListOf<Pair<File, String>>()
+                var others = 0
+                var copyFailed = false
+                for ((i, uri) in uris.withIndex()) {
+                    if (uri == null || uri.scheme != "content") {
+                        others++
+                        continue
+                    }
+                    val (type, shown) = withContext(Dispatchers.IO) { runCatching { app.contentResolver.getType(uri) }.getOrNull() to displayName(app, uri) }
+                    val extension = droppedPictureExtension(type, described)
+                    if (extension == null) {
+                        others++
+                        continue
+                    }
+                    val name = shown?.takeIf { it.substringAfterLast('.', "").lowercase() in PICTURE_EXTENSIONS } ?: "${shown ?: "picture"}.$extension"
+                    val temp = stageAttachment(uri, name, picture = true, File(staging, "$i"))
+                    if (temp == null) {
+                        copyFailed = true
+                    } else {
+                        staged += temp to name.substringBeforeLast('.')
+                    }
+                }
+                if (staged.isNotEmpty()) {
+                    if (!isDropTarget(ed)) {
+                        message = "The editable page changed, so the dropped pictures were not added."
+                        return@launch
+                    }
+                    if (!flushSave()) return@launch
+                    val dropJob = coroutineContext[kotlinx.coroutines.Job]
+                    withContext(NonCancellable) {
+                        val attached = mutableListOf<Pair<String, String>>()
+                        var inserted = false
+                        try {
+                            for ((temp, alt) in staged) {
+                                if (dropJob?.isActive != true || !isDropTarget(ed)) break
+                                val src = attachStaged(ed, temp)
+                                if (src == null) {
+                                    copyFailed = true
+                                    continue
+                                }
+                                attached += src to alt
+                            }
+                            if (dropJob?.isActive != true || !isDropTarget(ed)) {
+                                message = "The editable page changed, so the dropped pictures were not added."
+                            } else if (attached.isNotEmpty()) {
+                                ed.insertImages(attached)
+                                inserted = true
+                                changedLater(ed)
+                            }
+                        } finally {
+                            if (!inserted) {
+                                for ((src, _) in attached) {
+                                    io { it.run("page.detach", mapOf("path" to ed.doc.path, "name" to src.removePrefix("assets/"))) }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (others > 0 && !copyFailed && isDropTarget(ed)) {
+                    message = "Only pictures can be dropped here from other apps for now."
+                }
+            } finally {
+                release()
+                withContext(NonCancellable + Dispatchers.IO) { staging.deleteRecursively() }
+            }
+        }
+    }
+
+    private fun isDropTarget(ed: PageEditor): Boolean =
+        (screen as? Screen.Page)?.path == ed.doc.path && editor === ed && ed.editable
 
     /** A PDF just put on the page, whose card's index this is: the page asks how to insert it. */
     var insertAs by mutableStateOf<Int?>(null)
@@ -1287,4 +1400,16 @@ internal fun turnPicture(pageDir: File, src: String, scratch: File): File? {
         return null
     }
     return out
+}
+
+/** The extensions a page shows as a picture, as notecraft_store::assets::media_kind has them. */
+internal val PICTURE_EXTENSIONS = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "jxl")
+
+/**
+ * The extension a dropped item is kept under when it is a picture the page can show, else null.
+ * [type] is the item's own type; [described] the drag's types, for an item whose source names none.
+ */
+internal fun droppedPictureExtension(type: String?, described: List<String>): String? {
+    val subtype = (type ?: described.singleOrNull())?.lowercase()?.takeIf { it.startsWith("image/") }?.removePrefix("image/") ?: return null
+    return if (subtype == "svg+xml") "svg" else subtype.takeIf { it in PICTURE_EXTENSIONS }
 }

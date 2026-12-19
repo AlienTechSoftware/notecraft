@@ -489,6 +489,8 @@
 @id	ui.delete_file	Supprimer le fichier
 @id	ui.delete_ink	Supprimer l'encre
 @id	ui.delete_ink_tip	Supprimer l'encre sélectionnée
+@id	ui.pen_properties	Propriétés du stylet
+@id	ui.pen_properties_tip	Modifier la couleur et l’épaisseur de l’encre sélectionnée
 @id	ui.delete_notebook	Delete notebook
 @id	ui.delete_notebook_2	Supprimer le bloc-notes...
 @id	ui.delete_notebook_title_and_everything_inside_it	Supprimer définitivement le carnet « {title} » et tout ce qu'il contient ?
@@ -760,6 +762,10 @@
 @id	ui.not_built_yet	Pas encore disponible
 @id	ui.not_drawn_why	Non dessiné : {why}
 @id	ui.not_used_by_the_page	non utilisé par la page
+@id	ui.remove_unused_files	Supprimer les fichiers inutilisés
+@id	ui.the_page_no_longer_uses_these_files_count	La page n’utilise plus ces fichiers ({count}). Les supprimer de son dossier ?
+@id	ui.unused_files_are_removed_from_disk	Ils sont effacés du disque : Annuler ne les rétablit pas, et une version antérieure de la page qui les affichait ne les affichera plus.
+@id	ui.unused_files_deleted_count	Fichiers inutilisés supprimés : {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Prise de notes et organisation en Rust pur. Vos notes sont de simples dossiers et fichiers.
 @id	ui.notebook	Notebook
 @id	ui.notebook_closed_its_files_are_still_on_disk	Carnet fermé ; ses fichiers sont toujours sur le disque
@@ -806,6 +812,7 @@
 @id	ui.open_a_notebook	Ouvrir un bloc-notes
 @id	ui.open_a_page_first	Ouvrez d'abord une page
 @id	ui.open_a_page_first_then_drop_files_onto_it	Ouvrez d'abord une page, puis déposez les fichiers dessus.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	Pour l'instant, seules des images d'autres applications peuvent être déposées ici.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft s’est fermé pendant l’affichage de la dernière page, elle n’a donc pas été rouverte. Ouvrez-la depuis sa section pour réessayer.
 @id	ui.open_attachment	Ouvrir la pièce jointe
 @id	ui.open_every_level	Ouvrir tous les niveaux
@@ -1613,6 +1620,9 @@
 @id	ui.version_with_files	encre et fichiers : {count}
 @id	ui.scratch_out	Effacer l'encre en la raturant
 @id	ui.scratch_out_tip	Gribouillez rapidement en va-et-vient sur l'encre que vous avez tracée pour l'effacer. Un gribouillis sur une zone sans encre, ou qui ne ressemble pas clairement à une rature, reste de l'encre.
+@id	ui.low_latency_drawing	Dessin à faible latence
+@id	ui.low_latency_drawing_desc	Désactive la synchronisation verticale : l’encre suit le stylet de plus près et le pointeur reste fluide sur certains écrans. L’image peut se déchirer. S’applique au prochain démarrage de NoteCraft.
+@id	ui.applies_at_the_next_start	S’applique au prochain démarrage de NoteCraft
 @id	ui.centre_the_page	Centrer la page
 @id	ui.centre_the_page_tip	Dans une fenêtre large, la page est placée au milieu. Désactivez cette option pour la faire commencer près du bord gauche. Une page avec une taille de papier reste centrée.
 @id	ui.fit_the_date_box	Ajuster la zone de date
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	Format de date
 @id	ui.time_format	Format d’heure
 @id	ui.date_time_format_hint	Laissez le champ vide pour utiliser le format par défaut. Codes de date : %Y %y %m %d %e %A %a %B %b. Codes d’heure : %H %I %M %p. Utilisez %% pour le signe de pourcentage.
+@id	ui.between_the_date_and_the_time	Entre la date et l’heure
+@id	ui.date_time_format_hint_bare	Mettez - après % pour retirer le zéro initial d’un nombre : %-d %-m %-y %-H %-I %-M. Entre la date et l’heure se place ce que vous tapez, même une seule espace ; laissé vide, c’est une virgule et une espace.
 @id	ui.date_time_format_invalid	Format non valide
 @id	ui.date_time_format_save	Enregistrer les formats
 @id	ui.date_time_formats	Formats de date et d'heure
@@ -2491,3 +2503,15 @@
 @id	ribbon_custom.panning_hand	Main de déplacement
 @id	ribbon_custom.undo_stroke	Annuler le trait
 @id	ribbon_custom.redo_stroke	Rétablir le trait
+@id	ui.crop	Rogner
+@id	ui.crop_title	Rogner l’image
+@id	ui.crop_apply	Appliquer
+@id	ui.crop_start_over	Recommencer
+@id	ui.crop_reset	Réinitialiser le rognage
+@id	ui.crop_hint	Faites glisser une poignée ou la sélection. Tab change de poignée. Les flèches déplacent de 1 pixel, ou de 10 avec Maj. Entrée valide, Échap annule.
+@id	ui.crop_read_error	Impossible de lire le fichier image.
+@id	ui.crop_format	Le rognage prend en charge les images PNG, JPEG, GIF et WebP.
+@id	ui.crop_changed	L’image a changé.
+@id	ui.crop_no_original	L’image d’origine est indisponible.
+@id	ui.crop_restored	Image d’origine restaurée
+@id	ui.crop_done	Image rognée

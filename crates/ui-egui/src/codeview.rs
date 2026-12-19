@@ -212,7 +212,7 @@ pub fn code_text(t: &Tokens) -> Color32 {
 
 /// `c`, moved toward black or white, whichever stands out more on `bg`, just far enough to be read
 /// on `bg` at 4.5:1.
-fn readable_on(c: Color32, bg: Color32) -> Color32 {
+pub(crate) fn readable_on(c: Color32, bg: Color32) -> Color32 {
     use crate::theme::contrast;
     let toward = if contrast(Color32::BLACK, bg) >= contrast(Color32::WHITE, bg) { Color32::BLACK } else { Color32::WHITE };
     (0..=50).map(|step| mix(c, toward, step as f32 / 50.0)).find(|m| contrast(*m, bg) >= 4.5).unwrap_or(toward)
@@ -222,7 +222,7 @@ fn readable_on(c: Color32, bg: Color32) -> Color32 {
 /// `123|` prefix included), coloured as `highlight::Lang::of_fence` reads that language, in the
 /// readable code colours; plain text is in the one code colour. `preview::code_job` lays out
 /// both the finished block and the one being written in from this.
-pub fn code_block_job(text: &str, lang: &str, t: &Tokens, font: egui::FontId, wrap: f32) -> LayoutJob {
+pub fn code_block_job(text: &str, lang: &str, t: &Tokens, font: egui::FontId, wrap: f32, base_colour: Color32) -> LayoutJob {
     let language = notecraft_formats::markdown::code_lang(lang).1;
     let spans = highlight::spans(Lang::of_fence(language), text);
     // Each class's readable colour is worked out once for the block, not once per stretch: a big
@@ -236,10 +236,10 @@ pub fn code_block_job(text: &str, lang: &str, t: &Tokens, font: egui::FontId, wr
         palette.borrow_mut().push((class, c));
         c
     };
-    let mut job = colour_job_by(text, &spans, &[], None, t, font.clone(), code_text(t), wrap, &colour);
+    let mut job = colour_job_by(text, &spans, &[], None, t, font.clone(), base_colour, wrap, &colour);
     if job.sections.is_empty() {
         // An empty block still has its one line, in the code font.
-        job.append("", 0.0, TextFormat::simple(font, code_text(t)));
+        job.append("", 0.0, TextFormat::simple(font, base_colour));
     }
     // As the text field lays out what is typed, so the finished block keeps the same lines.
     job.keep_trailing_whitespace = true;
@@ -426,6 +426,30 @@ pub enum FileAction {
     AddFile,
 }
 
+fn asset_key(name: &str) -> String {
+    // Err on preserving both spellings on platforms whose usual filesystem folds case.
+    if cfg!(any(windows, target_os = "macos")) { name.to_lowercase() } else { name.into() }
+}
+
+fn local_asset_name(dir: &Path, target: &Path) -> Option<String> {
+    let folder = dir.join("assets");
+    let from = |folder: &Path, target: &Path| {
+        let name = target.file_name()?.to_str()?;
+        let parent = target.parent()?;
+        let matches = parent == folder
+            || (cfg!(any(windows, target_os = "macos")) && parent.to_string_lossy().to_lowercase() == folder.to_string_lossy().to_lowercase());
+        matches.then(|| asset_key(name))
+    };
+    if let Some(name) = from(&folder, target) {
+        return Some(name);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let (Ok(folder), Ok(target)) = (std::fs::canonicalize(&folder), std::fs::canonicalize(target)) {
+        return from(&folder, &target);
+    }
+    None
+}
+
 fn delete_action(entry: &Entry) -> Option<FileAction> {
     (!matches!(entry.kind, Kind::PageFile)).then(|| FileAction::Delete(entry.name.strip_prefix("assets/").unwrap_or(&entry.name).to_string()))
 }
@@ -434,7 +458,17 @@ fn delete_action(entry: &Entry) -> Option<FileAction> {
 ///
 /// `named` is what the page's text links to, so a file nothing names can be marked as an
 /// orphan rather than quietly listed as if it were in use.
-pub fn files(dir: &Path, page_file: &str, named: &[String]) -> Vec<Entry> {
+pub fn files(dir: &Path, roots: &[std::path::PathBuf], page_file: &str, named: &[String]) -> Vec<Entry> {
+    // A picture can be drawn from a percent-encoded URL, not only a literal file name.
+    let resolved: std::collections::HashSet<_> = named
+        .iter()
+        .flat_map(|target| {
+            let image = crate::preview::page_asset_path(dir, target.trim());
+            let link = notecraft_store::links::resolve_file_in(roots, dir, target);
+            image.into_iter().chain(link)
+        })
+        .filter_map(|target| local_asset_name(dir, &target))
+        .collect();
     let mut beside: Vec<Entry> = Vec::new();
     let mut assets: Vec<Entry> = Vec::new();
     let mut page = None;
@@ -448,7 +482,8 @@ pub fn files(dir: &Path, page_file: &str, named: &[String]) -> Vec<Entry> {
             let name = format!("{prefix}{file}");
             let bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
             let kind = kind_of(&entry.path(), &name, page_file);
-            let used = kind == Kind::PageFile || named.iter().any(|n| n.trim() == name);
+            let used =
+                kind == Kind::PageFile || named.iter().any(|n| n.trim() == name) || (prefix == "assets/" && resolved.contains(&asset_key(&file)));
             let row = Entry { name, kind, bytes, used };
             match (kind, prefix) {
                 (Kind::PageFile, _) => page = Some(row),
@@ -727,6 +762,8 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
             ui.set_min_width(list_width);
             ui.set_max_width(list_width);
             ui.label(egui::RichText::new(crate::tl_id!("ui.files_in_this_page")).small().color(t.muted));
+            // Do not offer bulk deletion based on this page's local reference markers.
+            // Other pages, revisions or a concurrent sync may still need those files.
             ui.add_space(2.0);
             egui::ScrollArea::vertical().id_salt("code-files").max_height(height - 24.0).show(ui, |ui| {
                 for entry in entries {
@@ -1239,7 +1276,7 @@ mod tests {
             c
         };
         let text = "{\"name\": \"NoteCraft\", \"pages\": 12, \"open\": true}";
-        let json = code_block_job(text, "json", &t, font.clone(), f32::INFINITY);
+        let json = code_block_job(text, "json", &t, font.clone(), f32::INFINITY, code_text(&t));
         assert_eq!(json.text, text, "the text is the block's own");
         let got = colours(&json);
         for class in [Class::Attr, Class::Str, Class::Number, Class::Keyword, Class::Punct] {
@@ -1247,13 +1284,17 @@ mod tests {
         }
         assert!(json.sections.iter().all(|s| s.format.font_id == font), "all of it in the code font");
         // The `123|` prefix of a numbered block names the same language.
-        assert_eq!(colours(&code_block_job(text, "123|json", &t, font.clone(), f32::INFINITY)), got);
+        assert_eq!(colours(&code_block_job(text, "123|json", &t, font.clone(), f32::INFINITY, code_text(&t))), got);
         for lang in ["", "text"] {
-            assert_eq!(colours(&code_block_job("fn main() {}", lang, &t, font.clone(), f32::INFINITY)), vec![code_text(&t)], "{lang:?} stays plain");
+            assert_eq!(
+                colours(&code_block_job("fn main() {}", lang, &t, font.clone(), f32::INFINITY, code_text(&t))),
+                vec![code_text(&t)],
+                "{lang:?} stays plain"
+            );
         }
-        let rust = colours(&code_block_job("fn main() {}", "rust", &t, font.clone(), f32::INFINITY));
+        let rust = colours(&code_block_job("fn main() {}", "rust", &t, font.clone(), f32::INFINITY, code_text(&t)));
         assert!(rust.contains(&code_colour(Class::Keyword, &t)), "Rust's keywords in the readable keyword colour: {rust:?}");
-        assert_eq!(code_block_job(text, "json", &t, font, 300.0).wrap.max_width, 300.0);
+        assert_eq!(code_block_job(text, "json", &t, font, 300.0, code_text(&t)).wrap.max_width, 300.0);
     }
 
     /// Issue #125: the text of a Word document with a character across the shown limit is
@@ -1291,7 +1332,7 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("dir");
         std::fs::write(dir.join("index.md"), "# Page").expect("page");
         std::fs::write(dir.join("run.ocr.json"), r#"{"text":"Sourdough"}"#).expect("ocr file");
-        let entries = files(&dir, "index.md", &[]);
+        let entries = files(&dir, std::slice::from_ref(&dir), "index.md", &[]);
         let tokens = crate::theme::Theme::DEFAULT.tokens();
         let state = State { dir: Some(dir.clone()), picked: Some("run.ocr.json".to_string()), ..State::default() };
         let text_id = egui::Id::new(("code-text-edit", "run.ocr.json"));
@@ -1324,7 +1365,7 @@ mod tests {
     fn type_into_page_file(dir: &Path, typed: &str) -> (State, Option<(String, String)>) {
         let ctx = egui::Context::default();
         let tokens = crate::theme::Theme::DEFAULT.tokens();
-        let entries = files(dir, "index.md", &[]);
+        let entries = files(dir, &[dir.to_path_buf()], "index.md", &[]);
         let mut state = State::default();
         let mut wrote = None;
         let text_id = egui::Id::new(("code-text-edit", "index.md"));
@@ -1409,7 +1450,7 @@ mod tests {
         std::fs::write(dir.join("assets").join("koala.png"), [0u8; 10]).expect("picture");
 
         let named = vec!["ink.svg".to_string()];
-        let rows = files(&dir, "index.html", &named);
+        let rows = files(&dir, std::slice::from_ref(&dir), "index.html", &named);
         let names: Vec<&str> = rows.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, vec!["index.html", "_node.toml", "ink.svg", "assets/koala.png"], "the page file first, then beside it, then assets");
 
@@ -1424,6 +1465,27 @@ mod tests {
 
         assert!(Kind::PageFile.editable() && Kind::Ink.editable(), "ours can be typed in");
         assert!(!Kind::Picture.editable() && !Kind::Text.editable() && !Kind::Other.editable());
+    }
+
+    #[test]
+    fn a_picture_referenced_by_an_encoded_url_is_not_unused() {
+        let t = notecraft_store::testing::TempDir::new("codeview-encoded-asset");
+        let root = t.path();
+        let dir = root.join("Book/Section/Page");
+        std::fs::create_dir_all(dir.join("assets")).expect("assets");
+        for name in ["cat photo.png", "dog photo.png", "orphan.png"] {
+            std::fs::write(dir.join("assets").join(name), b"picture").expect("picture");
+        }
+        let named = vec![
+            "./assets/cat%20photo.png#caption".to_string(),
+            "notecraft:Book/Section/Page/assets/dog%20photo.png".to_string(),
+            "notecraft:Book/Section/Page/assets/orphan.png?id=missing-page".to_string(),
+        ];
+        let entries = files(&dir, &[root.to_path_buf()], "index.html", &named);
+        let by = |name: &str| entries.iter().find(|e| e.name == name).expect("row").used;
+        assert!(by("assets/cat photo.png"), "relative encoded link");
+        assert!(by("assets/dog photo.png"), "root-relative NoteCraft link");
+        assert!(!by("assets/orphan.png"), "a page-ID link never refers to an attachment");
     }
 
     use crate::theme::Theme;

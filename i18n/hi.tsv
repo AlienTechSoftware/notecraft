@@ -489,6 +489,8 @@
 @id	ui.delete_file	फ़ाइल हटाएं
 @id	ui.delete_ink	इंक हटाएं
 @id	ui.delete_ink_tip	चयनित इंक हटाएं
+@id	ui.pen_properties	पेन गुण
+@id	ui.pen_properties_tip	चयनित स्याही का रंग और मोटाई बदलें
 @id	ui.delete_notebook	नोटबुक हटाएं
 @id	ui.delete_notebook_2	नोटबुक हटाएं...
 @id	ui.delete_notebook_title_and_everything_inside_it	नोटबुक "{title}" और इसके अंदर सब कुछ हटाएं?
@@ -760,6 +762,10 @@
 @id	ui.not_built_yet	अभी तक बनाया नहीं गया
 @id	ui.not_drawn_why	नहीं खींचा गया: {why}
 @id	ui.not_used_by_the_page	पृष्ठ द्वारा उपयोग नहीं किया गया
+@id	ui.remove_unused_files	अप्रयुक्त फ़ाइलें हटाएँ
+@id	ui.the_page_no_longer_uses_these_files_count	पेज अब इन फ़ाइलों का उपयोग नहीं करता ({count})। इन्हें उसके फ़ोल्डर से हटाएँ?
+@id	ui.unused_files_are_removed_from_disk	ये डिस्क से हटा दी जाती हैं: पूर्ववत करने से ये वापस नहीं आतीं, और पेज का पुराना संस्करण जो इन्हें दिखाता था, अब इन्हें नहीं दिखाएगा।
+@id	ui.unused_files_deleted_count	हटाई गई अप्रयुक्त फ़ाइलें: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	शुद्ध Rust में नोट लेना और संगठन। आपकी नोट्स सादे फ़ोल्डर और फ़ाइलें हैं।
 @id	ui.notebook	नोटबुक
 @id	ui.notebook_closed_its_files_are_still_on_disk	नोटबुक बंद; इसके फ़ाइल अभी भी डिस्क पर हैं
@@ -806,6 +812,7 @@
 @id	ui.open_a_notebook	एक नोटबुक खोलें
 @id	ui.open_a_page_first	पहले एक पृष्ठ खोलें
 @id	ui.open_a_page_first_then_drop_files_onto_it	पहले एक पृष्ठ खोलें, फिर उस पर फ़ाइलें ड्रैग करें।
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	अभी के लिए अन्य ऐप्स से यहाँ केवल चित्र ही छोड़े जा सकते हैं।
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	पिछला पेज दिखाते समय NoteCraft बंद हो गया था, इसलिए उसे फिर से नहीं खोला गया। फिर से कोशिश करने के लिए उसे उसके सेक्शन से खोलें।
 @id	ui.open_attachment	संलग्नक खोलें
 @id	ui.open_every_level	हर स्तर खोलें
@@ -1613,6 +1620,9 @@
 @id	ui.version_with_files	इंक और फ़ाइलें: {count}
 @id	ui.scratch_out	स्क्रैच-आउट इशारे से इंक मिटाएं
 @id	ui.scratch_out_tip	जो इंक आपने बनाई है उसे मिटाने के लिए उस पर तेज़ी से आगे-पीछे घसीटें। बिना इंक वाली जगह पर घसीटा गया निशान, या जो साफ़ तौर पर मिटाने का इशारा न हो, इंक के रूप में ही रहता है।
+@id	ui.low_latency_drawing	कम विलंब वाला चित्रण
+@id	ui.low_latency_drawing_desc	वर्टिकल सिंक बंद करता है, ताकि स्याही पेन के और करीब चले और कुछ डिस्प्ले पर पॉइंटर सहज रहे। चित्र फट सकता है। NoteCraft के अगली बार शुरू होने पर लागू होता है।
+@id	ui.applies_at_the_next_start	NoteCraft के अगली बार शुरू होने पर लागू होता है
 @id	ui.centre_the_page	पृष्ठ को केंद्र में रखें
 @id	ui.centre_the_page_tip	चौड़ी विंडो में पृष्ठ बीच में रहता है। इसे बाएँ किनारे के पास से शुरू करने के लिए यह बंद करें। कागज़ के आकार वाला पृष्ठ केंद्र में ही रहता है।
 @id	ui.fit_the_date_box	तारीख बॉक्स को फिट करें
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	तारीख का प्रारूप
 @id	ui.time_format	समय का प्रारूप
 @id	ui.date_time_format_hint	डिफ़ॉल्ट इस्तेमाल करने के लिए फ़ील्ड खाली रखें। तारीख के कोड: %Y %y %m %d %e %A %a %B %b। समय के कोड: %H %I %M %p। प्रतिशत चिह्न के लिए %% इस्तेमाल करें।
+@id	ui.between_the_date_and_the_time	तारीख़ और समय के बीच
+@id	ui.date_time_format_hint_bare	किसी संख्या का आगे वाला शून्य हटाने के लिए % के बाद - लगाएँ: %-d %-m %-y %-H %-I %-M. तारीख़ और समय के बीच वही आता है जो आप टाइप करें, एक अकेला स्पेस भी; ख़ाली छोड़ने पर यह एक अल्पविराम और एक स्पेस होता है।
 @id	ui.date_time_format_invalid	अमान्य प्रारूप
 @id	ui.date_time_format_save	प्रारूप सहेजें
 @id	ui.date_time_formats	तारीख और समय के प्रारूप
@@ -2491,3 +2503,15 @@
 @id	ribbon_custom.panning_hand	पैनिंग हैंड
 @id	ribbon_custom.undo_stroke	स्ट्रोक पूर्ववत करें
 @id	ribbon_custom.redo_stroke	स्ट्रोक फिर से करें
+@id	ui.crop	क्रॉप करें
+@id	ui.crop_title	चित्र क्रॉप करें
+@id	ui.crop_apply	लागू करें
+@id	ui.crop_start_over	फिर से शुरू करें
+@id	ui.crop_reset	क्रॉप रीसेट करें
+@id	ui.crop_hint	हैंडल या चयन को खींचें। Tab से हैंडल बदलें। तीर कुंजियों से 1 पिक्सेल और Shift के साथ 10 पिक्सेल खिसकाएँ। लागू करने के लिए Enter और रद्द करने के लिए Esc दबाएँ।
+@id	ui.crop_read_error	चित्र फ़ाइल पढ़ी नहीं जा सकी।
+@id	ui.crop_format	PNG, JPEG, GIF और WebP चित्र क्रॉप किए जा सकते हैं।
+@id	ui.crop_changed	चित्र बदल गया है।
+@id	ui.crop_no_original	मूल चित्र उपलब्ध नहीं है।
+@id	ui.crop_restored	मूल चित्र बहाल किया गया
+@id	ui.crop_done	चित्र क्रॉप किया गया

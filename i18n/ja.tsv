@@ -489,6 +489,8 @@
 @id	ui.delete_file	ファイルを削除
 @id	ui.delete_ink	インクを削除
 @id	ui.delete_ink_tip	選択したインクを削除します
+@id	ui.pen_properties	ペンのプロパティ
+@id	ui.pen_properties_tip	選択したインクの色と太さを変更
 @id	ui.delete_notebook	ノートブックを削除
 @id	ui.delete_notebook_2	ノートブックを削除...
 @id	ui.delete_notebook_title_and_everything_inside_it	ノートブック "{title}" とその中のすべての内容を削除しますか？
@@ -760,6 +762,10 @@
 @id	ui.not_built_yet	まだ構築されていません
 @id	ui.not_drawn_why	描画されていません: {why}
 @id	ui.not_used_by_the_page	ページで使用されていません
+@id	ui.remove_unused_files	使われていないファイルを削除
+@id	ui.the_page_no_longer_uses_these_files_count	このページはこれらのファイルを使わなくなりました（{count} 件）。フォルダーから削除しますか?
+@id	ui.unused_files_are_removed_from_disk	ディスクから削除されます。元に戻すでは戻らず、これらを表示していた以前のバージョンのページにも表示されなくなります。
+@id	ui.unused_files_deleted_count	削除した未使用のファイル: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	純粋な Rust によるノート作成と整理。あなたのノートはプレーンなフォルダとファイルです。
 @id	ui.notebook	ノートブック
 @id	ui.notebook_closed_its_files_are_still_on_disk	ノートブックが閉じられました; ファイルはディスク上に残っています
@@ -806,6 +812,7 @@
 @id	ui.open_a_notebook	ノートブックを開く
 @id	ui.open_a_page_first	まずページを開いてください
 @id	ui.open_a_page_first_then_drop_files_onto_it	まずページを開き、その後ファイルをドロップしてください。
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	現在、他のアプリからここにドロップできるのは画像だけです。
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	前回、最後のページを表示中に NoteCraft が終了したため、そのページは再度開かれませんでした。もう一度試すには、セクションから開いてください。
 @id	ui.open_attachment	添付ファイルを開く
 @id	ui.open_every_level	すべてのレベルを開く
@@ -1613,6 +1620,9 @@
 @id	ui.version_with_files	インクとファイル: {count}
 @id	ui.scratch_out	塗りつぶすジェスチャでインクを消去
 @id	ui.scratch_out_tip	描いたインクの上ですばやく往復するように書きなぐると、そのインクが消去されます。インクのない場所での書きなぐりや、明らかに消去のジェスチャでないものは、インクとして残ります。
+@id	ui.low_latency_drawing	低遅延描画
+@id	ui.low_latency_drawing_desc	垂直同期をオフにして、インクがペンにより近く追従し、一部のディスプレイでポインターが滑らかに動くようにします。画像にティアリングが出ることがあります。次回 NoteCraft の起動時に適用されます。
+@id	ui.applies_at_the_next_start	次回 NoteCraft の起動時に適用されます
 @id	ui.centre_the_page	ページを中央に配置
 @id	ui.centre_the_page_tip	幅の広いウィンドウでは、ページが中央に配置されます。オフにすると、左端の近くから表示されます。用紙サイズが設定されたページは中央に配置されたままです。
 @id	ui.fit_the_date_box	日付ボックスを内容に合わせる
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	日付の形式
 @id	ui.time_format	時刻の形式
 @id	ui.date_time_format_hint	既定の形式を使うには、欄を空にします。日付コード: %Y %y %m %d %e %A %a %B %b。時刻コード: %H %I %M %p。パーセント記号には %% を使います。
+@id	ui.between_the_date_and_the_time	日付と時刻の間
+@id	ui.date_time_format_hint_bare	% の後に - を付けると数字の先頭の 0 を省きます: %-d %-m %-y %-H %-I %-M。日付と時刻の間には入力したものがそのまま入ります（スペース 1 つでも可）。空欄の場合はカンマとスペースです。
 @id	ui.date_time_format_invalid	無効な形式
 @id	ui.date_time_format_save	形式を保存
 @id	ui.date_time_formats	日付と時刻の形式
@@ -2491,3 +2503,15 @@
 @id	ribbon_custom.panning_hand	パン ツール
 @id	ribbon_custom.undo_stroke	ストロークを元に戻す
 @id	ribbon_custom.redo_stroke	ストロークをやり直す
+@id	ui.crop	トリミング
+@id	ui.crop_title	画像をトリミング
+@id	ui.crop_apply	適用
+@id	ui.crop_start_over	やり直す
+@id	ui.crop_reset	トリミングをリセット
+@id	ui.crop_hint	ハンドルまたは選択範囲をドラッグします。Tab でハンドルを切り替え、矢印キーで 1 ピクセル、Shift を押しながらで 10 ピクセル移動します。Enter で適用、Esc でキャンセルします。
+@id	ui.crop_read_error	画像ファイルを読み取れませんでした。
+@id	ui.crop_format	PNG、JPEG、GIF、WebP 画像をトリミングできます。
+@id	ui.crop_changed	画像が変更されました。
+@id	ui.crop_no_original	元の画像を利用できません。
+@id	ui.crop_restored	元の画像を復元しました
+@id	ui.crop_done	画像をトリミングしました

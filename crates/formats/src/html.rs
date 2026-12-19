@@ -488,7 +488,7 @@ impl Writer {
     }
 
     fn text(&mut self, t: &str) {
-        if self.in_pre || self.in_math_block {
+        if self.in_pre || self.in_math_block || (self.in_code && t.bytes().all(|b| matches!(b, b' ' | b'\t'))) {
             let s = t.to_string();
             self.push(&s);
             return;

@@ -86,6 +86,28 @@ jobs:
         with:
           key: android-kotlin-${{ matrix.name }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Resolve Gradle plugins before building
+        working-directory: mobile-ui/kotlin-android
+        run: |
+          set -euo pipefail
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          for delay in 5 20 0; do
+            if ./gradlew :app:help --console=plain >"$log" 2>&1; then
+              cat "$log"
+              exit 0
+            else
+              result=$?
+            fi
+            cat "$log"
+            # Retry only the intermittent Compose plugin marker failure, not configuration
+            # errors, compilation failures or tests. The actual build and unit tests run once.
+            if [ "$delay" = 0 ] || ! grep -Fq "could not resolve plugin artifact 'org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:" "$log"; then
+              exit "$result"
+            fi
+            printf '::warning::Compose plugin resolution failed; retrying in %s seconds\n' "$delay"
+            sleep "$delay"
+          done
       - name: Build the release APK (and run the unit tests once)
         working-directory: mobile-ui/kotlin-android
         run: |

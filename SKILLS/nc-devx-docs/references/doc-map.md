@@ -51,9 +51,9 @@ relying on it: a status older than the code means the document needs checking.
 | `docs/rfc/README.md` | RFC index | |
 | `docs/rfc/ver.0.1.x/rfc-mve-v1-branching.md` | MVE architecture and the three-branch model for 0.1.x | **Draft for review; not adopted** |
 | `docs/rfc/dom-ser/` | DOM serialization RFCs | |
-| `SKILLS/nc-dom-ser/references/rfc-0001-notecraft-dom.md` | DOM model (RFC 0001) | Draft or accepted: check its status line |
-| `SKILLS/nc-dom-ser/references/rfc-0002-edit-render-modes.md` | Edit and render modes (RFC 0002) | Interim draft; superseded by 0001 on acceptance |
-| `SKILLS/nc-dom-ser/references/rfc-0003-ink-drawing-block.md` | Ink drawings as a block (RFC 0003) | Accepted by owner; implementation in progress |
+| `docs/rfc/dom-ser/0001-notecraft-dom.md` | DOM model (RFC 0001) | Draft or accepted: check its status line |
+| `docs/rfc/dom-ser/0002-edit-render-modes.md` | Edit and render modes (RFC 0002) | Interim draft; superseded by 0001 on acceptance |
+| `docs/rfc/dom-ser/0003-ink-drawing-block.md` | Ink drawings as a block (RFC 0003) | Accepted by owner; implementation in progress |
 
 ## Research
 

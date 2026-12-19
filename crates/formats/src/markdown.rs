@@ -671,7 +671,7 @@ fn destination_end(chars: &[char], from: usize, quoted: bool) -> Option<usize> {
     None
 }
 
-fn is_table_separator(line: &str) -> bool {
+pub(crate) fn is_table_separator(line: &str) -> bool {
     let t = line.trim();
     t.contains('-') && t.contains('|') && t.chars().all(|c| matches!(c, '|' | '-' | ':' | ' '))
 }
@@ -766,7 +766,7 @@ fn try_parse_img_block(line: &str) -> Option<Block> {
 }
 
 /// How many backticks `text` starts with.
-fn backtick_run(text: &str) -> usize {
+pub(crate) fn backtick_run(text: &str) -> usize {
     text.bytes().take_while(|&b| b == b'`').count()
 }
 
@@ -789,6 +789,8 @@ pub fn parse(src: &str) -> Vec<Block> {
     let text = src.replace("\r\n", "\n");
     let lines: Vec<&str> = text.split('\n').collect();
     let mut out: Vec<Block> = Vec::new();
+    // The indentation of each list item still open above the current line (issue #998).
+    let mut list_indents: Vec<usize> = Vec::new();
     let mut i = 0;
     // An emoji marker line holds for the block that follows it, at position `pending_at`.
     let mut pending: Vec<String> = Vec::new();
@@ -878,7 +880,14 @@ pub fn parse(src: &str) -> Vec<Block> {
             } else {
                 (None, rest)
             };
-            out.push(Block::Item { ordered, number, task, depth: indent / 2, spans: parse_inline(rest), emoji: Vec::new(), style });
+            // An item sits under the nearest open item with less indentation, so its level is that of
+            // its parent plus one. Two-space and three-space nesting then read the same.
+            while list_indents.last().is_some_and(|&top| top >= indent) {
+                list_indents.pop();
+            }
+            let level = list_indents.len();
+            list_indents.push(indent);
+            out.push(Block::Item { ordered, number, task, depth: level, spans: parse_inline(rest), emoji: Vec::new(), style });
             i += 1;
         } else {
             let mut parts = vec![t.to_string()];
@@ -1084,5 +1093,37 @@ mod tests {
             let _ = parse(s);
             let _ = parse_inline(s);
         }
+    }
+}
+
+#[cfg(test)]
+mod nesting_levels {
+    use super::{Block, parse};
+
+    fn depths(src: &str) -> Vec<usize> {
+        parse(src)
+            .iter()
+            .filter_map(|b| match b {
+                Block::Item { depth, .. } => Some(*depth),
+                _ => None,
+            })
+            .collect()
+    }
+
+    // Issue #998 follow-up: a nested item's level is its place in the outline, so 2-space and
+    // 3-space nesting (both common in Markdown) read as the same levels.
+    #[test]
+    fn three_space_nesting_reads_as_levels_not_raw_indent() {
+        assert_eq!(depths("1. One\n   1. Under\n      1. Deeper\n         1. Deepest\n2. Two\n"), [0, 1, 2, 3, 0]);
+    }
+
+    #[test]
+    fn two_space_nesting_reads_the_same() {
+        assert_eq!(depths("1. One\n  1. Under\n    1. Deeper\n      1. Deepest\n2. Two\n"), [0, 1, 2, 3, 0]);
+    }
+
+    #[test]
+    fn a_sibling_returns_to_its_level() {
+        assert_eq!(depths("- a\n  - b\n  - c\n- d\n"), [0, 1, 1, 0]);
     }
 }

@@ -107,6 +107,9 @@ impl NoteCraftApp {
     /// After a section is sealed: nothing read from it stays in the window's memory.
     fn sealed(&mut self, section: &Path) {
         self.section_locks.keys.remove(section);
+        if self.crop.as_ref().is_some_and(|crop| crop.dir.starts_with(section)) {
+            self.crop = None;
+        }
         self.section_locks.forget_pictures = true;
         notecraft_store::search::forget_under(section);
         if self.selected.as_ref().is_some_and(|s| s.starts_with(section)) {

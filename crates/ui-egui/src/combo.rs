@@ -161,9 +161,19 @@ pub fn show(ui: &mut Ui, text: Color32, spec: Spec<'_>) -> Outcome {
     }
     let enabled = ui.is_enabled();
     value_box.widget_info(|| WidgetInfo::labeled(WidgetType::TextInput, enabled, spec.box_label));
+    // Whether the box's text was typed in since it took the keyboard (issue #1051). Only typed
+    // text is applied when it lets the keyboard go: a box that took the keyboard back for a frame
+    // after Enter once lost it again holding the size shown before, and applied that old size
+    // over the one just chosen (24 typed, 11 kept, with part of a line selected).
+    let edited_id = spec.id.with("edited");
+    if value_box.gained_focus() {
+        ui.data_mut(|d| d.insert_temp(edited_id, false));
+    }
     if value_box.changed() {
         highlight = 0;
+        ui.data_mut(|d| d.insert_temp(edited_id, true));
     }
+    let edited: bool = ui.data(|d| d.get_temp(edited_id)).unwrap_or(false);
     // Typing lists the matches while the box has focus and its text is not the shown value.
     // A press on a row of the typed list takes focus from the box. The list must keep its matches
     // until the button is released, or the row under the pointer changes before the click lands.
@@ -246,10 +256,11 @@ pub fn show(ui: &mut Ui, text: Color32, spec: Spec<'_>) -> Outcome {
                 (true, false, None, _) => None,
                 _ => Some(typed.trim().to_owned()),
             };
-            if let Some(value) = value.filter(|value| value != spec.shown && (spec.accept)(value)) {
+            if let Some(value) = value.filter(|value| edited && value != spec.shown && (spec.accept)(value)) {
                 how = "typed";
                 outcome.chosen = Some(value);
             }
+            ui.data_mut(|d| d.insert_temp(edited_id, false));
         }
     }
     if !value_box.has_focus() && !keep_typing {

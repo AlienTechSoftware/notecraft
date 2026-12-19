@@ -244,6 +244,12 @@
   find: '(?![\s\S])'
   after: "\n// Playground's browser build: files (patches/onenote.yaml).\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
 
+# The hash that ties saved OCR text to its picture is taken of the picture in the browser's files. Without this
+# no picture can be read there, and its text counts as out of date.
+- file: crates/store/src/fingerprint.rs
+  find: '(?![\s\S])'
+  after: "\n// Playground's browser build: files and the clock (patches/onenote.yaml).\n#[cfg(target_arch = \"wasm32\")] use notecraft_model::playground::std;\n"
+
 # Browser touch: direct fingers are not pens even if Touch.force is present.
 # Queue each contact before its companion pointer so the router can suppress a
 # drag's early press and avoid duplicate clicks on a tap. Real pens use PointerEvents.

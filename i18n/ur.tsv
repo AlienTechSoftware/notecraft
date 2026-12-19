@@ -489,6 +489,8 @@
 @id	ui.delete_file	فائل حذف کریں
 @id	ui.delete_ink	سیاہی حذف کریں
 @id	ui.delete_ink_tip	منتخب سیاہی حذف کریں
+@id	ui.pen_properties	قلم کی خصوصیات
+@id	ui.pen_properties_tip	منتخب سیاہی کا رنگ اور موٹائی تبدیل کریں
 @id	ui.delete_notebook	نات بک حذف کریں
 @id	ui.delete_notebook_2	نات بک حذف کریں...
 @id	ui.delete_notebook_title_and_everything_inside_it	کیا آپ واقعی "{title}" نات بک اور اس کے اندر موجود تمام مواد کو حذف کرنا چاہتے ہیں؟
@@ -760,6 +762,10 @@
 @id	ui.not_built_yet	ابھی تیار نہیں
 @id	ui.not_drawn_why	ڈرا نہیں گیا: {why}
 @id	ui.not_used_by_the_page	صفحے کے ذریعے استعمال نہیں ہوا
+@id	ui.remove_unused_files	غیر استعمال شدہ فائلیں ہٹائیں
+@id	ui.the_page_no_longer_uses_these_files_count	صفحہ اب ان فائلوں کو استعمال نہیں کرتا ({count})۔ انہیں اس کے فولڈر سے حذف کریں؟
+@id	ui.unused_files_are_removed_from_disk	یہ ڈسک سے ہٹا دی جاتی ہیں: کالعدم کرنا انہیں واپس نہیں لاتا، اور صفحے کا پرانا ورژن جو انہیں دکھاتا تھا اب انہیں نہیں دکھائے گا۔
+@id	ui.unused_files_deleted_count	حذف شدہ غیر استعمال شدہ فائلیں: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	خالص Rust میں نوٹ لکھنا اور تنظیم۔ آپ کے نوٹس سادہ فولڈرز اور فائلیں ہیں۔
 @id	ui.notebook	نوٹ بک
 @id	ui.notebook_closed_its_files_are_still_on_disk	نوٹ بک بند کر دی گئی؛ اس کی فائلیں ابھی بھی ڈسک پر ہیں
@@ -806,6 +812,7 @@
 @id	ui.open_a_notebook	نوٹ بک کھولیں
 @id	ui.open_a_page_first	پہلے ایک صفحہ کھولیں
 @id	ui.open_a_page_first_then_drop_files_onto_it	پہلے ایک صفحہ کھولیں، پھر فائلیں اس پر ڈالیں۔
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	فی الحال دوسری ایپس سے یہاں صرف تصاویر ڈالی جا سکتی ہیں۔
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	آخری صفحہ دکھاتے ہوئے NoteCraft بند ہو گیا تھا، اس لیے اسے دوبارہ نہیں کھولا گیا۔ دوبارہ کوشش کرنے کے لیے اسے اس کے سیکشن سے کھولیں۔
 @id	ui.open_attachment	منسلک فائل کھولیں
 @id	ui.open_every_level	ہر سطح کھولیں
@@ -1613,6 +1620,9 @@
 @id	ui.version_with_files	سیاہی اور فائلیں: {count}
 @id	ui.scratch_out	کاٹنے کے اشارے سے سیاہی مٹائیں
 @id	ui.scratch_out_tip	اپنی بنائی ہوئی سیاہی کو مٹانے کے لیے اس پر تیزی سے آگے پیچھے لکیریں کھینچیں۔ جو لکیریں سیاہی پر نہ ہوں، یا واضح طور پر کاٹنے کا اشارہ نہ ہوں، وہ سیاہی ہی رہتی ہیں۔
+@id	ui.low_latency_drawing	کم تاخیر والی ڈرائنگ
+@id	ui.low_latency_drawing_desc	عمودی ہم آہنگی بند کرتا ہے تاکہ سیاہی قلم کے زیادہ قریب چلے اور کچھ ڈسپلے پر پوائنٹر ہموار رہے۔ تصویر پھٹ سکتی ہے۔ NoteCraft کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔
+@id	ui.applies_at_the_next_start	NoteCraft کے اگلی بار شروع ہونے پر لاگو ہوتا ہے
 @id	ui.centre_the_page	صفحہ وسط میں رکھیں
 @id	ui.centre_the_page_tip	چوڑی ونڈو میں صفحہ درمیان میں رہتا ہے۔ اسے بائیں کنارے کے قریب سے شروع کرنے کے لیے یہ بند کریں۔ کاغذ کے سائز والا صفحہ وسط میں ہی رہتا ہے۔
 @id	ui.fit_the_date_box	تاریخ کے باکس کو فٹ کریں
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	تاریخ کی وضع
 @id	ui.time_format	وقت کی وضع
 @id	ui.date_time_format_hint	طے شدہ وضع کے لیے خانہ خالی چھوڑ دیں۔ تاریخ کے کوڈ: %Y %y %m %d %e %A %a %B %b۔ وقت کے کوڈ: %H %I %M %p۔ فیصد کے نشان کے لیے %% استعمال کریں۔
+@id	ui.between_the_date_and_the_time	تاریخ اور وقت کے درمیان
+@id	ui.date_time_format_hint_bare	کسی عدد کا شروع والا صفر ہٹانے کے لیے % کے بعد - لگائیں: %-d %-m %-y %-H %-I %-M. تاریخ اور وقت کے درمیان وہی آتا ہے جو آپ ٹائپ کریں، ایک خالی جگہ بھی؛ خالی چھوڑنے پر یہ ایک کاما اور ایک خالی جگہ ہے۔
 @id	ui.date_time_format_invalid	غلط وضع
 @id	ui.date_time_format_save	وضعیں محفوظ کریں
 @id	ui.date_time_formats	تاریخ اور وقت کی وضعیں
@@ -2491,3 +2503,15 @@
 @id	ribbon_custom.panning_hand	پیننگ ہینڈ
 @id	ribbon_custom.undo_stroke	اسٹروک کالعدم کریں
 @id	ribbon_custom.redo_stroke	اسٹروک دوبارہ کریں
+@id	ui.crop	تراشیں
+@id	ui.crop_title	تصویر تراشیں
+@id	ui.crop_apply	لاگو کریں
+@id	ui.crop_start_over	دوبارہ شروع کریں
+@id	ui.crop_reset	تراش کو ری سیٹ کریں
+@id	ui.crop_hint	ہینڈل یا منتخب حصے کو گھسیٹیں۔ Tab سے ہینڈل بدلیں۔ تیر والے بٹنوں سے 1 پکسل اور Shift کے ساتھ 10 پکسل منتقل کریں۔ لاگو کرنے کے لیے Enter اور منسوخ کرنے کے لیے Esc دبائیں۔
+@id	ui.crop_read_error	تصویر کی فائل پڑھی نہیں جا سکی۔
+@id	ui.crop_format	PNG، JPEG، GIF اور WebP تصاویر تراشی جا سکتی ہیں۔
+@id	ui.crop_changed	تصویر بدل گئی ہے۔
+@id	ui.crop_no_original	اصل تصویر دستیاب نہیں ہے۔
+@id	ui.crop_restored	اصل تصویر بحال کر دی گئی
+@id	ui.crop_done	تصویر تراش دی گئی

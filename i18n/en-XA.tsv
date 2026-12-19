@@ -333,6 +333,8 @@
 @id	ui.delete_file	$$$Delete file@@@
 @id	ui.delete_ink	$$$Delete ink@@@
 @id	ui.delete_ink_tip	$$$Delete the selected ink@@@
+@id	ui.pen_properties	$$$Pen Properties@@@
+@id	ui.pen_properties_tip	$$$Change the colour and thickness of the selected ink@@@
 @id	ui.delete_notebook	$$$Delete notebook@@@
 @id	ui.delete_notebook_2	$$$Delete notebook...@@@
 @id	ui.delete_notebook_title_and_everything_inside_it	$$$Delete notebook "{title}" and everything inside it?@@@
@@ -604,6 +606,10 @@
 @id	ui.not_built_yet	$$$Not built yet@@@
 @id	ui.not_drawn_why	$$$Not drawn: {why}@@@
 @id	ui.not_used_by_the_page	$$$not used by the page@@@
+@id	ui.remove_unused_files	$$$Remove unused files@@@
+@id	ui.the_page_no_longer_uses_these_files_count	$$$The page no longer uses these files ({count}). Delete them from its folder?@@@
+@id	ui.unused_files_are_removed_from_disk	$$$They are removed from disk: Undo does not bring them back, and an older version of the page that showed them will not show them again.@@@
+@id	ui.unused_files_deleted_count	$$$Unused files deleted: {count}@@@
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	$$$Note taking and organization in pure Rust. Your notes are plain folders and files.@@@
 @id	ui.notebook	$$$Notebook@@@
 @id	ui.notebook_closed_its_files_are_still_on_disk	$$$Notebook closed; its files are still on disk@@@
@@ -650,6 +656,7 @@
 @id	ui.open_a_notebook	$$$Open a notebook@@@
 @id	ui.open_a_page_first	$$$Open a page first@@@
 @id	ui.open_a_page_first_then_drop_files_onto_it	$$$Open a page first, then drop files onto it.@@@
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	$$$Only pictures can be dropped here from other apps for now.@@@
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	$$$NoteCraft closed while showing the last page, so it was not opened again. Open it from its section to try again.@@@
 @id	ui.open_attachment	$$$Open attachment@@@
 @id	ui.open_every_level	$$$Open every level@@@
@@ -1866,6 +1873,9 @@
 @id	ui.version_with_files	$$$ink and files: {count}@@@
 @id	ui.scratch_out	$$$Erase ink with a scratch-out gesture@@@
 @id	ui.scratch_out_tip	$$$Scribble quickly back and forth over ink you drew to rub it out. A scribble over no ink, or one that is not plainly a scratch-out, stays as ink.@@@
+@id	ui.low_latency_drawing	$$$Low-latency drawing@@@
+@id	ui.low_latency_drawing_desc	$$$Turns vertical sync off, so ink follows the pen more closely and the pointer stays smooth on some displays. The picture may tear. Applies the next time NoteCraft starts.@@@
+@id	ui.applies_at_the_next_start	$$$Applies the next time NoteCraft starts@@@
 @id	ui.centre_the_page	$$$Centre the page@@@
 @id	ui.centre_the_page_tip	$$$In a wide window the page sits in the middle. Turn this off to start it near the left edge. A page with a paper size stays centred.@@@
 @id	ui.fit_the_date_box	$$$Fit the date box@@@
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	$$$Date format@@@
 @id	ui.time_format	$$$Time format@@@
 @id	ui.date_time_format_hint	$$$Leave a field empty to use the default. Date codes: %Y %y %m %d %e %A %a %B %b. Time codes: %H %I %M %p. Use %% for a percent sign.@@@
+@id	ui.between_the_date_and_the_time	$$$Between the date and the time@@@
+@id	ui.date_time_format_hint_bare	$$$Put - after % to drop a number's leading zero: %-d %-m %-y %-H %-I %-M. Between the date and the time goes whatever you type, a single space included; left empty, it is a comma and a space.@@@
 @id	ui.date_time_format_invalid	$$$Invalid format@@@
 @id	ui.date_time_format_save	$$$Save formats@@@
 @id	ui.date_time_formats	$$$Date and time formats@@@
@@ -2491,3 +2503,33 @@
 @id	ribbon_custom.panning_hand	$$$Panning Hand@@@
 @id	ribbon_custom.undo_stroke	$$$Undo Stroke@@@
 @id	ribbon_custom.redo_stroke	$$$Redo Stroke@@@
+@id	ui.crop	$$$Crop@@@
+@id	ui.crop_title	$$$Crop picture@@@
+@id	ui.crop_apply	$$$Apply@@@
+@id	ui.crop_start_over	$$$Start over@@@
+@id	ui.crop_reset	$$$Reset Crop@@@
+@id	ui.crop_hint	$$$Drag a handle or the selection. Tab changes handles. Arrows move 1 px, Shift moves 10 px. Enter applies, Esc cancels.@@@
+@id	ui.crop_read_error	$$$The picture file could not be read.@@@
+@id	ui.crop_format	$$$Crop supports PNG, JPEG, GIF and WebP pictures.@@@
+@id	ui.crop_changed	$$$The picture changed.@@@
+@id	ui.crop_no_original	$$$The original picture is unavailable.@@@
+@id	ui.crop_restored	$$$Original picture restored@@@
+@id	ui.crop_done	$$$Picture cropped@@@
+@id	ui.edit_styles	$$$Edit Styles...@@@
+@id	ui.edit_styles_title	$$$Edit Styles@@@
+@id	ui.style_preset_label	$$$Preset@@@
+@id	ui.style_preset_default	$$$Default@@@
+@id	ui.style_preset_onenote	$$$OneNote@@@
+@id	ui.style_preset_custom	$$$Custom@@@
+@id	ui.save_preset	$$$Save Preset...@@@
+@id	ui.delete_preset	$$$Delete Preset@@@
+@id	ui.apply_globally	$$$Apply Globally@@@
+@id	ui.apply_to_notebook	$$$Apply to Notebook@@@
+@id	ui.use_global_styles	$$$Use Global@@@
+@id	ui.reset_style	$$$Reset Style@@@
+@id	ui.style_size	$$$Size@@@
+@id	ui.theme_default	$$$Theme Default@@@
+@id	ui.style_preview	$$$Preview@@@
+@id	ui.save_preset_title	$$$Save Style Preset@@@
+@id	ui.preset_name	$$$Preset name@@@
+@id	ui.save	$$$Save@@@

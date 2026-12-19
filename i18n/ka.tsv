@@ -333,6 +333,8 @@
 @id	ui.delete_file	ფაილის წაშლა
 @id	ui.delete_ink	მელნის წაშლა
 @id	ui.delete_ink_tip	მონიშნული მელნის წაშლა
+@id	ui.pen_properties	კალმის თვისებები
+@id	ui.pen_properties_tip	მონიშნული მელნის ფერისა და სისქის შეცვლა
 @id	ui.delete_notebook	ბლოკნოტის წაშლა
 @id	ui.delete_notebook_2	ბლოკნოტის წაშლა...
 @id	ui.delete_notebook_title_and_everything_inside_it	წაიშალოს ბლოკნოტი „{title}“ და მთელი მისი შიგთავსი?
@@ -604,6 +606,10 @@
 @id	ui.not_built_yet	ჯერ არ არის შექმნილი
 @id	ui.not_drawn_why	არ დაიხატა: {why}
 @id	ui.not_used_by_the_page	გვერდი არ იყენებს
+@id	ui.remove_unused_files	გამოუყენებელი ფაილების წაშლა
+@id	ui.the_page_no_longer_uses_these_files_count	გვერდი აღარ იყენებს ამ ფაილებს ({count}). წავშალო ისინი მისი საქაღალდიდან?
+@id	ui.unused_files_are_removed_from_disk	ისინი დისკიდან წაიშლება: გაუქმება მათ ვერ დააბრუნებს და გვერდის ძველი ვერსია, რომელიც მათ აჩვენებდა, აღარ აჩვენებს.
+@id	ui.unused_files_deleted_count	წაშლილი გამოუყენებელი ფაილები: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	შენიშვნები და მათი ორგანიზება სუფთა Rust-ზე. თქვენი შენიშვნები ჩვეულებრივი საქაღალდეები და ფაილებია.
 @id	ui.notebook	ბლოკნოტი
 @id	ui.notebook_closed_its_files_are_still_on_disk	ბლოკნოტი დაიხურა; მისი ფაილები დისკზე რჩება
@@ -650,6 +656,7 @@
 @id	ui.open_a_notebook	ბლოკნოტის გახსნა
 @id	ui.open_a_page_first	ჯერ გახსენით გვერდი
 @id	ui.open_a_page_first_then_drop_files_onto_it	ჯერ გახსენით გვერდი, შემდეგ ჩააგდეთ მასზე ფაილები.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	სხვა აპებიდან აქ ჯერჯერობით მხოლოდ სურათების ჩაგდებაა შესაძლებელი.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft დაიხურა ბოლო გვერდის ჩვენებისას, ამიტომ ის ხელახლა არ გაიხსნა. ხელახლა საცდელად გახსენით ის თავისი სექციიდან.
 @id	ui.open_attachment	დანართის გახსნა
 @id	ui.open_every_level	ყველა დონის გაშლა
@@ -1866,6 +1873,9 @@
 @id	ui.version_with_files	მელანი და ფაილები: {count}
 @id	ui.scratch_out	მელნის წაშლა გადახაზვის ჟესტით
 @id	ui.scratch_out_tip	მელნის წასაშლელად სწრაფად აჯღაბნეთ მასზე წინ და უკან. აჯღაბნა იქ, სადაც მელანი არ არის, ან ისეთი, რომელიც აშკარად გადახაზვა არ არის, მელნად რჩება.
+@id	ui.low_latency_drawing	დაბალი დაყოვნებით ხატვა
+@id	ui.low_latency_drawing_desc	თიშავს ვერტიკალურ სინქრონიზაციას, რომ მელანი კალამს უფრო ახლოს მიჰყვეს და ზოგ ეკრანზე მაჩვენებელი მდორედ იმოძრაოს. სურათი შეიძლება დაიხიოს. მოქმედებს NoteCraft-ის შემდეგი გაშვებიდან.
+@id	ui.applies_at_the_next_start	მოქმედებს NoteCraft-ის შემდეგი გაშვებიდან
 @id	ui.centre_the_page	გვერდის ცენტრში განთავსება
 @id	ui.centre_the_page_tip	ფართო ფანჯარაში გვერდი შუაშია. გამორთეთ, რომ გვერდი მარცხენა კიდესთან დაიწყოს. ქაღალდის ზომის მქონე გვერდი ცენტრში რჩება.
 @id	ui.fit_the_date_box	თარიღის ბლოკის მორგება
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	თარიღის ფორმატი
 @id	ui.time_format	დროის ფორმატი
 @id	ui.date_time_format_hint	ნაგულისხმევის გამოსაყენებლად ველი ცარიელი დატოვეთ. თარიღის კოდები: %Y %y %m %d %e %A %a %B %b. დროის კოდები: %H %I %M %p. პროცენტის ნიშნისთვის გამოიყენეთ %%.
+@id	ui.between_the_date_and_the_time	თარიღსა და დროს შორის
+@id	ui.date_time_format_hint_bare	რიცხვის წინა ნულის მოსაშორებლად % -ის შემდეგ დაწერეთ -: %-d %-m %-y %-H %-I %-M. თარიღსა და დროს შორის ჩაიწერება ის, რასაც აკრეფთ, თუნდაც ერთი გამოტოვება; ცარიელის შემთხვევაში ეს არის მძიმე და გამოტოვება.
 @id	ui.date_time_format_invalid	არასწორი ფორმატი
 @id	ui.date_time_format_save	ფორმატების შენახვა
 @id	ui.date_time_formats	თარიღისა და დროის ფორმატები
@@ -2491,3 +2503,33 @@
 @id	ribbon_custom.panning_hand	გადასაადგილებელი ხელი
 @id	ribbon_custom.undo_stroke	შტრიხის გაუქმება
 @id	ribbon_custom.redo_stroke	შტრიხის დაბრუნება
+@id	ui.crop	მოჭრა
+@id	ui.crop_title	სურათის მოჭრა
+@id	ui.crop_apply	გამოყენება
+@id	ui.crop_start_over	თავიდან დაწყება
+@id	ui.crop_reset	მოჭრის გაუქმება
+@id	ui.crop_hint	გადაათრიეთ სახელური ან მონიშნული არე. Tab ცვლის სახელურს. ისრებით გადაადგილდებით 1 პიქსელით, Shift-თან ერთად კი 10 პიქსელით. Enter იყენებს ცვლილებას, Esc აუქმებს.
+@id	ui.crop_read_error	სურათის ფაილის წაკითხვა ვერ მოხერხდა.
+@id	ui.crop_format	შესაძლებელია PNG, JPEG, GIF და WebP სურათების მოჭრა.
+@id	ui.crop_changed	სურათი შეიცვალა.
+@id	ui.crop_no_original	საწყისი სურათი მიუწვდომელია.
+@id	ui.crop_restored	საწყისი სურათი აღდგა
+@id	ui.crop_done	სურათი მოიჭრა
+@id	ui.edit_styles	სტილების რედაქტირება...
+@id	ui.edit_styles_title	სტილების რედაქტირება
+@id	ui.style_preset_label	წინასწარი პარამეტრი
+@id	ui.style_preset_default	ნაგულისხმევი
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	მორგებული
+@id	ui.save_preset	წინასწარი პარამეტრის შენახვა...
+@id	ui.delete_preset	წინასწარი პარამეტრის წაშლა
+@id	ui.apply_globally	გლობალურად გამოყენება
+@id	ui.apply_to_notebook	ბლოკნოტზე გამოყენება
+@id	ui.use_global_styles	გლობალური სტილების გამოყენება
+@id	ui.reset_style	სტილის აღდგენა
+@id	ui.style_size	ზომა
+@id	ui.theme_default	თემის ნაგულისხმევი
+@id	ui.style_preview	გადახედვა
+@id	ui.save_preset_title	სტილის წინასწარი პარამეტრის შენახვა
+@id	ui.preset_name	წინასწარი პარამეტრის სახელი
+@id	ui.save	შენახვა

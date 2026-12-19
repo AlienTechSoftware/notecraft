@@ -909,6 +909,50 @@ pub fn set_default_template(section: &Path, template: Option<&str>) -> Result<()
     write_atomic(&file, &out)
 }
 
+/// Reads the notebook-level style override `(preset_id, styles)` from `_node.toml`, if any (issue #1027).
+pub fn notebook_styles(notebook: &Path) -> Option<(Option<String>, notecraft_model::StyleSet)> {
+    let info = read_node(notebook)?;
+    if info.kind != NodeKind::Notebook {
+        return None;
+    }
+    let text = fs::read_to_string(notebook.join("_node.toml")).ok()?;
+    let map = kv::parse(&text);
+    let preset_id = map.get("style_preset").map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+    let encoded = map.get("style_overrides").map(|s| s.trim()).filter(|s| !s.is_empty());
+    if preset_id.is_none() && encoded.is_none() {
+        return None;
+    }
+    let styles = match encoded {
+        Some(raw) => notecraft_model::StyleSet::decode(raw),
+        None => match preset_id.as_deref() {
+            Some(notecraft_model::StylePreset::ONENOTE_ID) => notecraft_model::StyleSet::onenote(),
+            _ => notecraft_model::StyleSet::default(),
+        },
+    };
+    Some((preset_id, styles))
+}
+
+/// Sets or clears (`styles == None`) the style configuration for a notebook in `_node.toml` (issue #1027).
+pub fn set_notebook_styles(notebook: &Path, preset_id: Option<&str>, styles: Option<&notecraft_model::StyleSet>) -> Result<()> {
+    if read_node(notebook).is_none_or(|n| n.kind != NodeKind::Notebook) {
+        return Err(StoreError::invalid("only a notebook can store notebook-level styles"));
+    }
+    let file = notebook.join("_node.toml");
+    let text = fs::read_to_string(&file).map_err(|_| StoreError::NotFound(format!("{} is not a NoteCraft folder", notebook.display())))?;
+    let mut kept: String = text
+        .lines()
+        .filter(|l| l.split_once('=').is_none_or(|(key, _)| !matches!(key.trim(), "style_preset" | "style_overrides")))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    if let Some(set) = styles {
+        if let Some(id) = preset_id.map(str::trim).filter(|id| !id.is_empty()) {
+            kept.push_str(&format!("style_preset = {}\n", kv::quote(id)));
+        }
+        kept.push_str(&format!("style_overrides = {}\n", kv::quote(&set.encode())));
+    }
+    write_atomic(&file, &kept)
+}
+
 /// Changes the title of a node. The folder name is not changed.
 ///
 /// A new page is written with its title in two places: where the page records it, and as
@@ -1265,6 +1309,7 @@ mod tests {
         assert!(create_node(&sec, "Bad", NodeKind::Notebook, None, &s).is_err());
         let g = create_node(&nb, "G", NodeKind::SectionGroup, None, &s).expect("group");
         assert!(create_node(&g, "Inner", NodeKind::SectionGroup, None, &s).is_ok(), "groups nest");
+        assert!(create_node(&g, "Loose", NodeKind::Page, None, &s).is_err(), "a section group holds sections, not pages (issue #951)");
         let page = create_node(&sec, "P", NodeKind::Page, None, &s).expect("page");
         assert!(create_node(&page, "Sub", NodeKind::Page, None, &s).is_ok(), "pages nest");
         let plain = t.path().join("plain");
@@ -1517,5 +1562,26 @@ mod tests {
 
         remove_tree(&shared).expect("delete through the share");
         assert!(!nb.exists());
+    }
+
+    #[test]
+    fn notebook_styles_round_trip_and_clear() {
+        let t = TempDir::new("notebook-styles");
+        let s = settings(&t);
+        let r = root(&t);
+        let book = create_notebook(&r, "Work", None, &s).expect("notebook");
+        assert_eq!(notebook_styles(&book), None);
+
+        let mut custom = notecraft_model::StyleSet::onenote();
+        custom.heading1.size = 21.0;
+        set_notebook_styles(&book, Some("onenote"), Some(&custom)).expect("set notebook styles");
+        let (preset, loaded) = notebook_styles(&book).expect("read notebook styles");
+        assert_eq!(preset.as_deref(), Some("onenote"));
+        assert_eq!(loaded, custom);
+        assert_eq!(read_node(&book).expect("node").title, "Work");
+
+        set_notebook_styles(&book, None, None).expect("clear notebook styles");
+        assert_eq!(notebook_styles(&book), None);
+        assert_eq!(read_node(&book).expect("node").title, "Work");
     }
 }

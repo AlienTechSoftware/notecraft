@@ -459,7 +459,7 @@ Set how NoteCraft displays and inserts dates and times.
 
 Parameters:
 
-- date, time (both required): date codes %Y %y %m %d %e %A %a %B %b; time codes %H %I %M %p; %% for a percent sign. An empty string restores the default for that field
+- date, time (both required): date codes %Y %y %m %d %e %A %a %B %b; time codes %H %I %M %p; %- before a number's code (%-d, %-H) drops its leading zero; %% for a percent sign. An empty string restores the default for that field. between (optional): what goes between the date and the time, `, ` when empty
 
 ## `ribbon.layout`
 
@@ -495,7 +495,7 @@ Read the text and boxes of the pictures and handwriting in a page.
 Parameters:
 
 - path (required): the page, relative to the notebooks folder
-- Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed. The page's ink is read the same way, for search; what is read is kept in assets/<ink file>.ocr.json with its boxes in page points
+- Needs the setting ocr_models: a folder with text-detection.onnx and text-recognition.onnx. A picture is read again only when its bytes changed. The page's ink is read the same way, for search; what is read is kept in assets/<ink file>.ocr.json with its boxes in page points. A picture or drawing that cannot be read does not stop the others: the rest are read and kept, and the error names each one that failed
 
 ## `ocr.text`
 

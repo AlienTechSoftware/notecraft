@@ -31,6 +31,26 @@ pub fn named_family(name: &str) -> egui::FontFamily {
     egui::FontFamily::Name(format!("notecraft-system-font:{name}").into())
 }
 
+const WEIGHTED_TITLE_FAMILY: &str = "notecraft-weighted-title";
+
+/// The one format shared by the title editor and the visible right-to-left runs.
+/// Named static faces keep their family and use the existing contrast treatment;
+/// variable faces can also use their real bold weight.
+pub(crate) fn page_title_format(ui: &egui::Ui, size: f32, color: egui::Color32, style: &notecraft_model::StyleDef) -> egui::TextFormat {
+    let weighted = egui::FontFamily::Name(WEIGHTED_TITLE_FAMILY.into());
+    let family = ui.ctx().fonts(|fonts| {
+        let known = &fonts.definitions().families;
+        style
+            .font_family
+            .as_deref()
+            .map(named_family)
+            .filter(|name| known.contains_key(name))
+            .unwrap_or_else(|| if style.bold && known.contains_key(&weighted) { weighted } else { egui::FontFamily::Proportional })
+    });
+    let coords = if style.bold { egui::epaint::text::VariationCoords::new([(b"wght", 700.0)]) } else { Default::default() };
+    egui::TextFormat { font_id: egui::FontId::new(size, family), color, italics: style.italic, coords, ..Default::default() }
+}
+
 /// Report missing Indic code points in the default editor font without
 /// substituting anything in the document. Unicode script names identify the
 /// affected ranges even when the font cannot display a native sample.
@@ -417,6 +437,13 @@ fn definitions_with(chinese: Option<Vec<u8>>) -> egui::FontDefinitions {
             fonts.families.entry(family).or_default().push(name.to_owned());
         }
     }
+    // The default Ubuntu face is static. Give weighted titles a variable Latin
+    // face while retaining all of the normal script and emoji fallbacks.
+    let weighted_name = WEIGHTED_TITLE_FAMILY.to_owned();
+    fonts.font_data.insert(weighted_name.clone(), Arc::new(egui::FontData::from_static(include_bytes!("../../../assets/fonts/NotoSans.ttf"))));
+    let mut title_faces = vec![weighted_name];
+    title_faces.extend(fonts.families.get(&egui::FontFamily::Proportional).into_iter().flatten().cloned());
+    fonts.families.insert(egui::FontFamily::Name(WEIGHTED_TITLE_FAMILY.into()), title_faces);
     // The KaTeX maths faces, each in a family of its own, `katex-<face>`: an equation names the
     // face a glyph comes from, and nothing falls back to them or from them.
     for (face, bytes) in notecraft_text::katex::FACES {
@@ -459,6 +486,43 @@ pub fn install_once(ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bold_title_uses_a_real_weight_in_both_layout_directions() {
+        let ctx = egui::Context::default();
+        install(&ctx);
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let mut style = notecraft_model::StyleDef::new(24.0);
+            style.bold = true;
+            style.italic = true;
+            let format = page_title_format(ui, 24.0, egui::Color32::LIGHT_BLUE, &style);
+            assert_eq!(format.font_id.family, egui::FontFamily::Name(WEIGHTED_TITLE_FAMILY.into()));
+            assert_eq!(format.coords, egui::epaint::text::VariationCoords::new([(b"wght", 700.0)]));
+            let first_face = ui.fonts(|f| f.definitions().font_data[WEIGHTED_TITLE_FAMILY].clone());
+            assert!(
+                first_face
+                    .variation_axes()
+                    .iter()
+                    .any(|axis| axis.tag == egui::epaint::text::Tag::from_u32(u32::from_be_bytes(*b"wght")) && axis.range.max >= 700.0)
+            );
+            for (text, rtl) in [("Notebook", false), ("שלום", true)] {
+                let align = if rtl { egui::Align::RIGHT } else { egui::Align::LEFT };
+                let galley = crate::bidi::title_galley(ui, text, &format, 360.0, align, rtl);
+                let used = &galley.job.sections[0].format;
+                assert_eq!(used.coords, format.coords);
+                assert_eq!(used.color, format.color);
+                assert!(used.italics);
+                assert_eq!(used.font_id, format.font_id);
+                if rtl {
+                    let pieces = [(0..text.len(), format.clone())];
+                    let (painted, _) = crate::bidi::runs(ui, text, &pieces, 24.0, 360.0, Some(notecraft_model::Dir::Rtl));
+                    assert!(!painted.is_empty());
+                    assert!(painted.iter().all(|run| run.galley.job.sections.iter().all(|section| section.format.coords == format.coords)));
+                }
+            }
+        });
+        frame.textures_delta.clear();
+    }
 
     #[test]
     fn page_font_requests_cover_tables_and_report_missing_families() {

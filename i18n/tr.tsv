@@ -333,6 +333,8 @@
 @id	ui.delete_file	Dosyayı sil
 @id	ui.delete_ink	Mürekkebi sil
 @id	ui.delete_ink_tip	Seçili mürekkebi sil
+@id	ui.pen_properties	Kalem Özellikleri
+@id	ui.pen_properties_tip	Seçili mürekkebin rengini ve kalınlığını değiştir
 @id	ui.delete_notebook	Not defterini sil
 @id	ui.delete_notebook_2	Not defterini sil...
 @id	ui.delete_notebook_title_and_everything_inside_it	"{title}" not defteri ve içindeki her şey silinsin mi?
@@ -604,6 +606,10 @@
 @id	ui.not_built_yet	Henüz geliştirilmedi
 @id	ui.not_drawn_why	Çizilmedi: {why}
 @id	ui.not_used_by_the_page	sayfa tarafından kullanılmıyor
+@id	ui.remove_unused_files	Kullanılmayan dosyaları kaldır
+@id	ui.the_page_no_longer_uses_these_files_count	Sayfa artık bu dosyaları kullanmıyor ({count}). Klasöründen silinsin mi?
+@id	ui.unused_files_are_removed_from_disk	Diskten kaldırılırlar: Geri Al onları geri getirmez ve onları gösteren eski bir sayfa sürümü artık göstermez.
+@id	ui.unused_files_deleted_count	Silinen kullanılmayan dosyalar: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Saf Rust ile not alma ve düzenleme. Notlarınız düz klasörler ve dosyalardır.
 @id	ui.notebook	Not defteri
 @id	ui.notebook_closed_its_files_are_still_on_disk	Not defteri kapatıldı; dosyaları hâlâ diskte
@@ -650,6 +656,7 @@
 @id	ui.open_a_notebook	Bir not defteri aç
 @id	ui.open_a_page_first	Önce bir sayfa açın
 @id	ui.open_a_page_first_then_drop_files_onto_it	Önce bir sayfa açın, ardından dosyaları üzerine bırakın.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	Şimdilik diğer uygulamalardan buraya yalnızca resimler bırakılabilir.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft son sayfayı gösterirken kapandı, bu yüzden sayfa yeniden açılmadı. Tekrar denemek için sayfayı bölümünden açın.
 @id	ui.open_attachment	Eki aç
 @id	ui.open_every_level	Tüm düzeyleri aç
@@ -1359,6 +1366,9 @@
 @id	ui.version_with_files	mürekkep ve dosyalar: {count}
 @id	ui.scratch_out	Karalama hareketiyle mürekkebi sil
 @id	ui.scratch_out_tip	Çizdiğiniz mürekkebi silmek için üzerinde hızla ileri geri karalayın. Mürekkep olmayan bir yere yapılan ya da açıkça bir karalama olmayan çizgi mürekkep olarak kalır.
+@id	ui.low_latency_drawing	Düşük gecikmeli çizim
+@id	ui.low_latency_drawing_desc	Dikey eşitlemeyi kapatır; böylece mürekkep kalemi daha yakından izler ve bazı ekranlarda işaretçi akıcı kalır. Görüntüde yırtılma olabilir. NoteCraft'ın bir sonraki açılışında uygulanır.
+@id	ui.applies_at_the_next_start	NoteCraft'ın bir sonraki açılışında uygulanır
 @id	ui.centre_the_page	Sayfayı ortala
 @id	ui.centre_the_page_tip	Geniş bir pencerede sayfa ortada durur. Sayfayı sol kenara yakın başlatmak için bunu kapatın. Kâğıt boyutu olan bir sayfa ortada kalır.
 @id	ui.fit_the_date_box	Tarih kutusunu sığdır
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	Tarih biçimi
 @id	ui.time_format	Saat biçimi
 @id	ui.date_time_format_hint	Varsayılanı kullanmak için alanı boş bırakın. Tarih kodları: %Y %y %m %d %e %A %a %B %b. Saat kodları: %H %I %M %p. Yüzde işareti için %% kullanın.
+@id	ui.between_the_date_and_the_time	Tarih ile saat arasında
+@id	ui.date_time_format_hint_bare	Bir sayının baştaki sıfırını atmak için % işaretinden sonra - koyun: %-d %-m %-y %-H %-I %-M. Tarih ile saat arasına ne yazarsanız o gelir, tek bir boşluk bile; boş bırakılırsa virgül ve boşluktur.
 @id	ui.date_time_format_invalid	Geçersiz biçim
 @id	ui.date_time_format_save	Biçimleri kaydet
 @id	ui.date_time_formats	Tarih ve saat biçimleri
@@ -2491,3 +2503,15 @@
 @id	ribbon_custom.panning_hand	Kaydırma Eli
 @id	ribbon_custom.undo_stroke	Darbeyi Geri Al
 @id	ribbon_custom.redo_stroke	Darbeyi Yinele
+@id	ui.crop	Kırp
+@id	ui.crop_title	Resmi kırp
+@id	ui.crop_apply	Uygula
+@id	ui.crop_start_over	Baştan başla
+@id	ui.crop_reset	Kırpmayı sıfırla
+@id	ui.crop_hint	Bir tutamacı veya seçimi sürükleyin. Tab ile tutamaç değiştirin. Ok tuşları 1 piksel, Shift ile 10 piksel taşır. Enter uygular, Esc iptal eder.
+@id	ui.crop_read_error	Resim dosyası okunamadı.
+@id	ui.crop_format	PNG, JPEG, GIF ve WebP resimleri kırpılabilir.
+@id	ui.crop_changed	Resim değişti.
+@id	ui.crop_no_original	Özgün resme ulaşılamıyor.
+@id	ui.crop_restored	Özgün resim geri yüklendi
+@id	ui.crop_done	Resim kırpıldı

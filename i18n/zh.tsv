@@ -457,6 +457,10 @@
 @id	ui.not_built_yet	尚未构建
 @id	ui.not_drawn_why	未绘制：{why}
 @id	ui.not_used_by_the_page	未被页面使用
+@id	ui.remove_unused_files	删除未使用的文件
+@id	ui.the_page_no_longer_uses_these_files_count	此页面不再使用这些文件（{count} 个）。要从其文件夹中删除吗？
+@id	ui.unused_files_are_removed_from_disk	它们会从磁盘上删除：撤消无法恢复它们，显示过它们的旧版页面也不会再显示它们。
+@id	ui.unused_files_deleted_count	已删除未使用的文件：{count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	纯 Rust 打造的笔记与组织工具。您的笔记是普通的文件夹和文件。
 @id	ui.notebook	笔记本
 @id	ui.notebook_closed_its_files_are_still_on_disk	笔记本已关闭；其文件仍在磁盘上
@@ -502,6 +506,7 @@
 @id	ui.open_a_notebook	打开笔记本
 @id	ui.open_a_page_first	请先打开一个页面
 @id	ui.open_a_page_first_then_drop_files_onto_it	请先打开一个页面，然后将文件拖放到该页面上。
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	目前只能从其他应用将图片拖放到此处。
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	上次显示最后一页时 NoteCraft 关闭了，因此没有再次打开该页。要重试，请从它所在的分区打开。
 @id	ui.open_attachment	打开附件
 @id	ui.open_every_level	展开所有层级
@@ -894,6 +899,8 @@
 @id	ui.date_format	日期格式
 @id	ui.time_format	时间格式
 @id	ui.date_time_format_hint	留空可使用默认格式。日期代码：%Y %y %m %d %e %A %a %B %b。时间代码：%H %I %M %p。用 %% 输入百分号。
+@id	ui.between_the_date_and_the_time	日期与时间之间
+@id	ui.date_time_format_hint_bare	在 % 后加 - 可去掉数字前面的 0：%-d %-m %-y %-H %-I %-M。日期与时间之间放入你输入的内容，单个空格也可以；留空则为逗号加空格。
 @id	ui.date_time_format_invalid	格式无效
 @id	ui.date_time_format_save	保存格式
 @id	ui.date_time_formats	日期和时间格式
@@ -1029,6 +1036,8 @@
 @id	ui.collapse_the_ribbon_ctrl_f1	折叠功能区 (Ctrl+F1)
 @id	ui.delete_ink	删除墨迹
 @id	ui.delete_ink_tip	删除所选墨迹
+@id	ui.pen_properties	笔属性
+@id	ui.pen_properties_tip	更改所选墨迹的颜色和粗细
 @id	ui.click_in_the_words_whose_formatting_to_copy	点击要复制其格式的文字
 @id	ui.pick_the_words_to_give_that_formatting	选择要应用该格式的文字
 @id	ui.format_painter_keeps_painting_until_escape	格式刷将持续使用，直到按 Esc
@@ -1892,6 +1901,9 @@
 @id	ui.version_with_files	墨迹和文件：{count}
 @id	ui.scratch_out	使用划除手势擦除墨迹
 @id	ui.scratch_out_tip	在你绘制的墨迹上快速来回涂画即可将其擦除。在没有墨迹的地方涂画，或不明显是划除手势的涂画，会保留为墨迹。
+@id	ui.low_latency_drawing	低延迟绘图
+@id	ui.low_latency_drawing_desc	关闭垂直同步，使墨迹更紧密地跟随笔，并让指针在某些显示器上保持流畅。画面可能出现撕裂。下次启动 NoteCraft 时生效。
+@id	ui.applies_at_the_next_start	下次启动 NoteCraft 时生效
 @id	ui.centre_the_page	页面居中
 @id	ui.centre_the_page_tip	在宽窗口中页面位于中间。关闭此选项可使页面从靠近左边缘处开始。设置了纸张大小的页面仍保持居中。
 @id	ui.fit_the_date_box	日期框适应内容
@@ -2491,3 +2503,33 @@
 @id	ribbon_custom.panning_hand	平移手形
 @id	ribbon_custom.undo_stroke	撤销笔画
 @id	ribbon_custom.redo_stroke	恢复笔画
+@id	ui.crop	裁剪
+@id	ui.crop_title	裁剪图片
+@id	ui.crop_apply	应用
+@id	ui.crop_start_over	重新开始
+@id	ui.crop_reset	重置裁剪
+@id	ui.crop_hint	拖动控制点或选区。按 Tab 切换控制点，按方向键移动 1 像素，按住 Shift 时移动 10 像素。按 Enter 应用，按 Esc 取消。
+@id	ui.crop_read_error	无法读取图片文件。
+@id	ui.crop_format	可以裁剪 PNG、JPEG、GIF 和 WebP 图片。
+@id	ui.crop_changed	图片已更改。
+@id	ui.crop_no_original	原始图片不可用。
+@id	ui.crop_restored	已还原原始图片
+@id	ui.crop_done	已裁剪图片
+@id	ui.edit_styles	编辑样式...
+@id	ui.edit_styles_title	编辑样式
+@id	ui.style_preset_label	预设
+@id	ui.style_preset_default	默认
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	自定义
+@id	ui.save_preset	保存预设...
+@id	ui.delete_preset	删除预设
+@id	ui.apply_globally	全局应用
+@id	ui.apply_to_notebook	应用到笔记本
+@id	ui.use_global_styles	使用全局样式
+@id	ui.reset_style	重置样式
+@id	ui.style_size	大小
+@id	ui.theme_default	主题默认值
+@id	ui.style_preview	预览
+@id	ui.save_preset_title	保存样式预设
+@id	ui.preset_name	预设名称
+@id	ui.save	保存

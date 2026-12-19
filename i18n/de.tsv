@@ -489,6 +489,8 @@
 @id	ui.delete_file	Datei löschen
 @id	ui.delete_ink	Tinte löschen
 @id	ui.delete_ink_tip	Die ausgewählte Tinte löschen
+@id	ui.pen_properties	Stifteigenschaften
+@id	ui.pen_properties_tip	Farbe und Stärke der ausgewählten Freihandeingabe ändern
 @id	ui.delete_notebook	Notizbuch löschen
 @id	ui.delete_notebook_2	Notizbuch löschen...
 @id	ui.delete_notebook_title_and_everything_inside_it	Notizbuch "{title}" und alles darin löschen?
@@ -760,6 +762,10 @@
 @id	ui.not_built_yet	Noch nicht implementiert
 @id	ui.not_drawn_why	Nicht gezeichnet: {why}
 @id	ui.not_used_by_the_page	wird von der Seite nicht verwendet
+@id	ui.remove_unused_files	Nicht verwendete Dateien entfernen
+@id	ui.the_page_no_longer_uses_these_files_count	Die Seite verwendet diese Dateien nicht mehr ({count}). Aus ihrem Ordner löschen?
+@id	ui.unused_files_are_removed_from_disk	Sie werden vom Datenträger entfernt: Rückgängig holt sie nicht zurück, und eine ältere Version der Seite, die sie zeigte, zeigt sie nicht mehr.
+@id	ui.unused_files_deleted_count	Nicht verwendete Dateien gelöscht: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Notizen erstellen und organisieren in reinem Rust. Ihre Notizen sind einfache Ordner und Dateien.
 @id	ui.notebook	Notizbuch
 @id	ui.notebook_closed_its_files_are_still_on_disk	Notizbuch geschlossen; seine Dateien befinden sich noch auf der Festplatte
@@ -806,6 +812,7 @@
 @id	ui.open_a_notebook	Notizbuch öffnen
 @id	ui.open_a_page_first	Zuerst eine Seite öffnen
 @id	ui.open_a_page_first_then_drop_files_onto_it	Zuerst eine Seite öffnen, dann Dateien darauf ablegen.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	Aus anderen Apps können hier vorerst nur Bilder abgelegt werden.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft wurde beim Anzeigen der letzten Seite beendet, daher wurde sie nicht erneut geöffnet. Öffnen Sie sie aus ihrem Abschnitt, um es noch einmal zu versuchen.
 @id	ui.open_attachment	Anhang öffnen
 @id	ui.open_every_level	Alle Ebenen öffnen
@@ -1613,6 +1620,9 @@
 @id	ui.version_with_files	Tinte und Dateien: {count}
 @id	ui.scratch_out	Tinte mit einer Durchstreichgeste löschen
 @id	ui.scratch_out_tip	Kritzeln Sie schnell hin und her über gezeichnete Tinte, um sie wegzuradieren. Ein Gekritzel über keiner Tinte oder eines, das nicht eindeutig ein Durchstreichen ist, bleibt als Tinte erhalten.
+@id	ui.low_latency_drawing	Zeichnen mit geringer Latenz
+@id	ui.low_latency_drawing_desc	Schaltet die vertikale Synchronisierung aus, damit die Tinte dem Stift enger folgt und der Mauszeiger auf manchen Bildschirmen flüssig bleibt. Das Bild kann reißen. Gilt ab dem nächsten Start von NoteCraft.
+@id	ui.applies_at_the_next_start	Gilt ab dem nächsten Start von NoteCraft
 @id	ui.centre_the_page	Seite zentrieren
 @id	ui.centre_the_page_tip	In einem breiten Fenster steht die Seite in der Mitte. Deaktivieren Sie dies, damit sie nahe am linken Rand beginnt. Eine Seite mit Papierformat bleibt zentriert.
 @id	ui.fit_the_date_box	Datumsfeld anpassen
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	Datumsformat
 @id	ui.time_format	Uhrzeitformat
 @id	ui.date_time_format_hint	Ein leeres Feld verwendet die Standardeinstellung. Datumscodes: %Y %y %m %d %e %A %a %B %b. Uhrzeitcodes: %H %I %M %p. Für ein Prozentzeichen %% eingeben.
+@id	ui.between_the_date_and_the_time	Zwischen Datum und Uhrzeit
+@id	ui.date_time_format_hint_bare	Setzen Sie - nach %, um die führende Null einer Zahl wegzulassen: %-d %-m %-y %-H %-I %-M. Zwischen Datum und Uhrzeit steht, was Sie eingeben, auch ein einzelnes Leerzeichen; leer bleibt es ein Komma mit Leerzeichen.
 @id	ui.date_time_format_invalid	Ungültiges Format
 @id	ui.date_time_format_save	Formate speichern
 @id	ui.date_time_formats	Datums- und Uhrzeitformate
@@ -2491,3 +2503,15 @@
 @id	ribbon_custom.panning_hand	Hand zum Verschieben
 @id	ribbon_custom.undo_stroke	Strich rückgängig
 @id	ribbon_custom.redo_stroke	Strich wiederherstellen
+@id	ui.crop	Zuschneiden
+@id	ui.crop_title	Bild zuschneiden
+@id	ui.crop_apply	Anwenden
+@id	ui.crop_start_over	Neu beginnen
+@id	ui.crop_reset	Zuschnitt zurücksetzen
+@id	ui.crop_hint	Ziehe einen Griff oder die Auswahl. Tab wechselt den Griff. Pfeiltasten verschieben um 1 Pixel, mit Umschalt um 10. Eingabe übernimmt, Esc bricht ab.
+@id	ui.crop_read_error	Die Bilddatei konnte nicht gelesen werden.
+@id	ui.crop_format	Zuschneiden unterstützt PNG, JPEG, GIF und WebP.
+@id	ui.crop_changed	Das Bild wurde geändert.
+@id	ui.crop_no_original	Das Originalbild ist nicht verfügbar.
+@id	ui.crop_restored	Originalbild wiederhergestellt
+@id	ui.crop_done	Bild zugeschnitten

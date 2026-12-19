@@ -489,6 +489,8 @@
 @id	ui.delete_file	파일 삭제
 @id	ui.delete_ink	잉크 삭제
 @id	ui.delete_ink_tip	선택한 잉크 삭제
+@id	ui.pen_properties	펜 속성
+@id	ui.pen_properties_tip	선택한 잉크의 색과 굵기 변경
 @id	ui.delete_notebook	노트북 삭제
 @id	ui.delete_notebook_2	노트북 삭제...
 @id	ui.delete_notebook_title_and_everything_inside_it	노트북 "{title}"와 그 안의 모든 항목을 삭제하시겠습니까?
@@ -760,6 +762,10 @@
 @id	ui.not_built_yet	아직 빌드되지 않음
 @id	ui.not_drawn_why	그려지지 않음: {why}
 @id	ui.not_used_by_the_page	페이지에서 사용하지 않음
+@id	ui.remove_unused_files	사용하지 않는 파일 제거
+@id	ui.the_page_no_longer_uses_these_files_count	페이지에서 더 이상 이 파일들을 사용하지 않습니다({count}개). 폴더에서 삭제할까요?
+@id	ui.unused_files_are_removed_from_disk	디스크에서 삭제됩니다. 실행 취소로 되돌릴 수 없으며, 이 파일들을 표시하던 이전 버전의 페이지에서도 더 이상 표시되지 않습니다.
+@id	ui.unused_files_deleted_count	삭제한 사용하지 않는 파일: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	순수 Rust로 작성된 메모 작성 및 조직화. 귀하의 노트는 일반 폴더와 파일입니다.
 @id	ui.notebook	노트북
 @id	ui.notebook_closed_its_files_are_still_on_disk	노트북이 닫혔습니다; 파일은 여전히 디스크에 있습니다
@@ -806,6 +812,7 @@
 @id	ui.open_a_notebook	노트북 열기
 @id	ui.open_a_page_first	먼저 페이지를 여십시오
 @id	ui.open_a_page_first_then_drop_files_onto_it	먼저 페이지를 연 후 파일을 드롭하십시오.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	지금은 다른 앱에서 그림만 여기에 드롭할 수 있습니다.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	마지막 페이지를 표시하는 중에 NoteCraft가 종료되어 해당 페이지를 다시 열지 않았습니다. 다시 시도하려면 섹션에서 여세요.
 @id	ui.open_attachment	첨부 파일 열기
 @id	ui.open_every_level	모든 수준 열기
@@ -1613,6 +1620,9 @@
 @id	ui.version_with_files	잉크 및 파일: {count}
 @id	ui.scratch_out	지우기 제스처로 잉크 지우기
 @id	ui.scratch_out_tip	그린 잉크 위를 빠르게 앞뒤로 문질러 지웁니다. 잉크가 없는 곳의 낙서나 지우기 동작이 분명하지 않은 낙서는 잉크로 남습니다.
+@id	ui.low_latency_drawing	저지연 그리기
+@id	ui.low_latency_drawing_desc	수직 동기화를 꺼서 잉크가 펜을 더 가깝게 따라가고 일부 디스플레이에서 포인터가 부드럽게 움직이게 합니다. 화면이 찢어져 보일 수 있습니다. 다음에 NoteCraft를 시작할 때 적용됩니다.
+@id	ui.applies_at_the_next_start	다음에 NoteCraft를 시작할 때 적용됩니다
 @id	ui.centre_the_page	페이지 가운데 정렬
 @id	ui.centre_the_page_tip	넓은 창에서는 페이지가 가운데에 놓입니다. 이 옵션을 끄면 왼쪽 가장자리 근처에서 시작합니다. 용지 크기가 지정된 페이지는 계속 가운데에 놓입니다.
 @id	ui.fit_the_date_box	날짜 상자 크기 맞추기
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	날짜 형식
 @id	ui.time_format	시간 형식
 @id	ui.date_time_format_hint	기본값을 사용하려면 입력란을 비워 두세요. 날짜 코드: %Y %y %m %d %e %A %a %B %b. 시간 코드: %H %I %M %p. 퍼센트 기호는 %%로 입력하세요.
+@id	ui.between_the_date_and_the_time	날짜와 시간 사이
+@id	ui.date_time_format_hint_bare	% 뒤에 - 를 넣으면 숫자 앞의 0을 뺍니다: %-d %-m %-y %-H %-I %-M. 날짜와 시간 사이에는 입력한 내용이 그대로 들어가며 공백 하나도 됩니다. 비워 두면 쉼표와 공백입니다.
 @id	ui.date_time_format_invalid	잘못된 형식
 @id	ui.date_time_format_save	형식 저장
 @id	ui.date_time_formats	날짜 및 시간 형식
@@ -2491,3 +2503,15 @@
 @id	ribbon_custom.panning_hand	이동 손
 @id	ribbon_custom.undo_stroke	스트로크 실행 취소
 @id	ribbon_custom.redo_stroke	스트로크 다시 실행
+@id	ui.crop	자르기
+@id	ui.crop_title	사진 자르기
+@id	ui.crop_apply	적용
+@id	ui.crop_start_over	다시 시작
+@id	ui.crop_reset	자르기 초기화
+@id	ui.crop_hint	핸들이나 선택 영역을 드래그하세요. Tab으로 핸들을 전환하고 방향키로 1픽셀, Shift와 함께 누르면 10픽셀씩 이동합니다. Enter로 적용하고 Esc로 취소합니다.
+@id	ui.crop_read_error	이미지 파일을 읽을 수 없습니다.
+@id	ui.crop_format	PNG, JPEG, GIF, WebP 이미지를 자를 수 있습니다.
+@id	ui.crop_changed	이미지가 변경되었습니다.
+@id	ui.crop_no_original	원본 이미지를 사용할 수 없습니다.
+@id	ui.crop_restored	원본 이미지를 복원했습니다
+@id	ui.crop_done	이미지를 잘랐습니다

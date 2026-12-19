@@ -168,8 +168,10 @@ retries and timeouts.
 [`ci.yml`](../.github/workflows/ci.yml) runs formatting and static checks on every PR. The required `CI` and `Coverage floor` checks still report. PRs limited to prose or the two release entry points (`.github/workflows/nightly-release.yml` and `.github/workflows/release.yml`) skip the Rust build, test, clippy, voice, and coverage jobs. This exception does not cover changes to CI, packaging, build or test inputs, or unknown paths. Pushes to `main`, merge groups, and manually dispatched CI always run the full suite.
 
 In a full run, each platform builds the entire workspace once, with coverage instrumentation and
-`notecraft/voice` enabled, and runs every test in that build. Windows and macOS check the
-default features first; on Linux the clippy job checks them.
+`notecraft/voice` enabled, and runs every test in that build. The Windows voice job also checks the
+default-feature workspace in parallel with the instrumented build. macOS checks defaults on
+its build runner and Linux checks them in workspace clippy. The test runner has eight threads.
+Pixel tests still take the shared renderer lock.
 
 - **Prose-only pull requests skip the Rust jobs.** When every changed path is top-level
   Markdown, `SKILLS/`, `work/`, or `docs/` other than the files tests read (`docs/demo/`,
@@ -179,8 +181,9 @@ default features first; on Linux the clippy job checks them.
   never pass by accident.
 - **UI tests wait by the clock, not by counting sleeps.** `settle` in
   `crates/ui-egui/tests/ui.rs` gives background work half a second measured with a clock. The
-  hosted macOS runners oversleep about five times, so counting twenty-five 20 ms sleeps made the
-  UI suite take 14 minutes there instead of 3.
+  hosted macOS runners can take 100 ms for a 20 ms sleep. Step up to four immediate repaints
+  without sleeping, then yield between polls. Two quiet frames must span 40 ms unless the
+  deadline expires.
 - **`settle` waits for work, not for timers.** It waits while the window polls for background
   work (a repaint due within 100 ms: a page opening, a save, a printout), asked for a repaint
   at once, or has a picture still loading. A repaint asked for later is a timer (autosave's

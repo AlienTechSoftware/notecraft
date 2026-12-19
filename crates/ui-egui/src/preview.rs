@@ -92,9 +92,9 @@ pub(crate) fn line_number(n: usize) -> String {
 /// own line height so each number sits on its line. The finished block and the block being
 /// written in (pageedit.rs) both draw it, so the code does not move sideways when the caret
 /// arrives (#898).
-pub fn code_numbers(ui: &mut Ui, code: &egui::Galley, t: &Tokens, size: f32) -> egui::Response {
-    let font = FontId::monospace(size);
-    let line_height = ui.fonts_mut(|f| f.row_height(&font)) + ui.spacing().extra_text_line_spacing;
+pub(crate) fn code_numbers(ui: &mut Ui, code: &egui::Galley, t: &Tokens, style: &CodeStyle) -> egui::Response {
+    let font = FontId::monospace(style.font.size);
+    let line_height = style.line_height(ui);
     let mut job = LayoutJob::default();
     let format = egui::TextFormat { font_id: font, color: t.muted, line_height: Some(line_height), ..Default::default() };
     job.append(&numbers_for_rows(code), 0.0, format);
@@ -537,17 +537,49 @@ fn language_picker(
     edit
 }
 
+/// The shared typography of a finished or active code block.
+pub(crate) struct CodeStyle {
+    pub font: FontId,
+    italics: bool,
+    base_colour: egui::Color32,
+}
+
+impl CodeStyle {
+    pub(crate) fn new(ui: &Ui, t: &Tokens, size: f32, def: &notecraft_model::StyleDef) -> Self {
+        let mut font = FontId::monospace(size);
+        if let Some(name) = def.font_family.as_deref() {
+            let family = crate::fonts::named_family(name);
+            if ui.ctx().fonts(|f| f.definitions().families.contains_key(&family)) {
+                font.family = family;
+            }
+        }
+        // Match the page's stronger-foreground treatment of bold. A user colour
+        // replaces plain code text, not the language's syntax colours.
+        let base_colour = def
+            .color
+            .as_deref()
+            .and_then(crate::textcolour::parse)
+            .map(|colour| crate::codeview::readable_on(colour, t.code_bg))
+            .unwrap_or_else(|| if def.bold { crate::codeview::readable_on(t.strong, t.code_bg) } else { crate::codeview::code_text(t) });
+        Self { font, italics: def.italic, base_colour }
+    }
+
+    fn line_height(&self, ui: &Ui) -> f32 {
+        ui.fonts_mut(|f| f.row_height(&self.font)) + ui.spacing().extra_text_line_spacing
+    }
+}
+
 /// A code block's code with the colours of its language (issue #898), in the page's monospace.
 ///
 /// Its colours meet WCAG AA on the code background (`codeview::code_colour`), each line is as
 /// tall as a text field makes it, and it reads left to right on any page, so the finished block
 /// and the block being written in (pageedit.rs) are laid out the same.
-pub fn code_job(ui: &Ui, language: &str, text: &str, t: &Tokens, size: f32, wrap: f32) -> LayoutJob {
-    let font = FontId::monospace(size);
-    let line_height = ui.fonts_mut(|f| f.row_height(&font)) + ui.spacing().extra_text_line_spacing;
-    let mut job = crate::codeview::code_block_job(text, language, t, font, wrap);
+pub(crate) fn code_job(ui: &Ui, language: &str, text: &str, t: &Tokens, style: &CodeStyle, wrap: f32) -> LayoutJob {
+    let line_height = style.line_height(ui);
+    let mut job = crate::codeview::code_block_job(text, language, t, style.font.clone(), wrap, style.base_colour);
     for section in &mut job.sections {
         section.format.line_height = Some(line_height);
+        section.format.italics = style.italics;
     }
     job.halign = egui::Align::LEFT;
     job
@@ -1078,25 +1110,36 @@ pub(crate) const FOUND_CURRENT: egui::Color32 = egui::Color32::from_rgba_premult
 pub(crate) struct DrawnWords {
     pub(crate) bounds: egui::Rect,
     pub(crate) character: Option<usize>,
+    pub(crate) anchor: Option<usize>,
 }
 
 impl DrawnWords {
     fn from_bounds(bounds: egui::Rect) -> Self {
-        Self { bounds, character: None }
+        Self { bounds, character: None, anchor: None }
     }
 }
 
-/// The ink view owns pointer input. On the frame it resolves a text tap, retain the exact
-/// galley the label lays out while still painting the same label and accessibility information.
-fn draw_words_label(ui: &mut Ui, label: egui::Label, hit: Option<egui::Pos2>) -> DrawnWords {
-    let Some(hit) = hit else { return DrawnWords::from_bounds(ui.add(label).rect) };
+// The live pointer and press origin, resolved against the same drawing. Ink
+// taps ask only for the first point.
+type WordPoints = [Option<egui::Pos2>; 2];
+
+fn words_on_galley(bounds: egui::Rect, origin: egui::Pos2, galley: &egui::Galley, points: WordPoints) -> DrawnWords {
+    let [character, anchor] = points.map(|p| p.filter(|&p| bounds.contains(p)).map(|p| galley.cursor_from_pos(p - origin).index.0));
+    DrawnWords { bounds, character, anchor }
+}
+
+/// Retain the label's exact layout for pointer hits, without changing how it is drawn.
+fn draw_words_label(ui: &mut Ui, label: egui::Label, points: WordPoints) -> DrawnWords {
+    if points == [None, None] {
+        return DrawnWords::from_bounds(ui.add(label).rect);
+    }
     let (origin, galley, response) = label.layout_in_ui(ui);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, ui.is_enabled(), galley.text()));
-    let character = response.rect.contains(hit).then(|| galley.cursor_from_pos(hit - origin).index.0);
+    let words = words_on_galley(response.rect, origin, &galley, points);
     if ui.is_rect_visible(response.rect) {
         ui.painter().galley(origin, galley, ui.visuals().text_color());
     }
-    DrawnWords { bounds: response.rect, character }
+    words
 }
 
 /// Draws spans as wrapped text. A paragraph with inline math flows text and formulas
@@ -1123,7 +1166,7 @@ fn draw_spans(
     selected: Option<(usize, usize)>,
     // The least height of a line (issue #275), already scaled to the zoom; 0 asks for nothing.
     floor: f32,
-    hit: Option<egui::Pos2>,
+    hit: WordPoints,
 ) -> DrawnWords {
     let justify = mark.and_then(Mark::strength);
     let align = mark.and_then(Mark::align);
@@ -1143,8 +1186,8 @@ fn draw_spans(
             let stretch = justify.filter(|_| dir_of(spans, page).is_rtl());
             let sel = selected.map(|range| crate::bidi::Selected { range, color: tokens.selection });
             let _floor = crate::bidi::floor(floor);
-            let (bounds, character) = crate::bidi::show_with_hit(ui, &text, &pieces, size, width, page, stretch, align, sel, hit);
-            return DrawnWords { bounds, character };
+            let (bounds, [character, anchor]) = crate::bidi::show_with_hit(ui, &text, &pieces, size, width, page, stretch, align, sel, hit);
+            return DrawnWords { bounds, character, anchor };
         }
         let mut job = job(ui, spans, size, color, tokens, page);
         crate::pagetext::floor_lines(ui.ctx(), &mut job, floor);
@@ -1176,8 +1219,9 @@ fn draw_spans(
             for band in selection_bands(&galley, a, b) {
                 ui.painter().rect_filled(band.translate(at.to_vec2()), 1.0, tokens.selection);
             }
+            let words = words_on_galley(resp.rect, at, &galley, hit);
             ui.painter().galley(at, galley, color);
-            return DrawnWords::from_bounds(resp.rect);
+            return words;
         }
         return match selected {
             // Nothing selected here: egui's own label, which is what this has always been.
@@ -1193,8 +1237,9 @@ fn draw_spans(
                 for band in selection_bands(&galley, a, b) {
                     ui.painter().rect_filled(band.translate(rect.min.to_vec2()), 1.0, tokens.selection);
                 }
+                let words = words_on_galley(rect, rect.min, &galley, hit);
                 ui.painter().galley(rect.min, galley, color);
-                DrawnWords::from_bounds(rect)
+                words
             }
         };
     }
@@ -1252,6 +1297,69 @@ fn text_of(spans: &[Span]) -> String {
 
 /// The size of the ordinary words of a page, at 100%.
 pub const BODY_SIZE: f32 = 14.5;
+
+fn active_styles_id() -> egui::Id {
+    egui::Id::new("notecraft-active-styles")
+}
+
+/// Stores the active [`notecraft_model::StyleSet`] for the current frame on `ctx` (issue #1027).
+pub fn set_active_styles(ctx: &egui::Context, styles: &notecraft_model::StyleSet) {
+    let families = notecraft_model::StyleKind::ALL.iter().filter_map(|&kind| styles.get(kind).font_family.clone()).collect();
+    let _ = crate::fonts::ensure_page_fonts(ctx, &families);
+    ctx.data_mut(|d| d.insert_temp(active_styles_id(), styles.clone()));
+}
+
+/// Returns the active [`notecraft_model::StyleSet`] on `ctx`, falling back to `StyleSet::default()`.
+pub fn active_styles(ctx: &egui::Context) -> notecraft_model::StyleSet {
+    ctx.data(|d| d.get_temp::<notecraft_model::StyleSet>(active_styles_id())).unwrap_or_default()
+}
+
+/// Resolves `(size, color, def)` for a block's [`notecraft_model::StyleKind`].
+pub fn block_style(
+    kind: notecraft_model::StyleKind,
+    styles: &notecraft_model::StyleSet,
+    tokens: &Tokens,
+    body_color: egui::Color32,
+) -> (f32, egui::Color32, notecraft_model::StyleDef) {
+    let def = styles.get(kind).clone();
+    let default_color = if def.bold {
+        tokens.strong
+    } else {
+        match kind {
+            notecraft_model::StyleKind::Heading1
+            | notecraft_model::StyleKind::Heading2
+            | notecraft_model::StyleKind::Heading3
+            | notecraft_model::StyleKind::Heading4
+            | notecraft_model::StyleKind::Heading5
+            | notecraft_model::StyleKind::Heading6 => tokens.strong,
+            notecraft_model::StyleKind::Citation | notecraft_model::StyleKind::Quote => tokens.muted,
+            _ => body_color,
+        }
+    };
+    let color = def.color.as_deref().and_then(|hex| crate::textcolour::shown_text(hex, tokens.editor, tokens.text)).unwrap_or(default_color);
+    (def.size, color, def)
+}
+
+/// Applies block-level style defaults (`italic`, `font_family`) to spans that don't override them.
+pub fn apply_style_defaults<'a>(spans: &'a [Span], def: &notecraft_model::StyleDef) -> Cow<'a, [Span]> {
+    if !def.italic && def.font_family.is_none() {
+        return Cow::Borrowed(spans);
+    }
+    let out: Vec<Span> = spans
+        .iter()
+        .map(|s| {
+            let mut s = s.clone();
+            if def.italic {
+                s.italic = true;
+            }
+            if s.font_family.is_none() {
+                s.font_family = def.font_family.clone();
+            }
+            s
+        })
+        .collect();
+    Cow::Owned(out)
+}
 
 /// The size a heading of `level` is drawn at on the page, at 100%. The Styles gallery draws its
 /// rows to the same scale (issue #373), so the list shows the levels as the page will.
@@ -1556,7 +1664,12 @@ pub(crate) fn show_block_zoomed(
     id: egui::Id,
     zoom: f32,
 ) -> BlockResponse {
-    draw_block(ui, block, i, page_dir, tokens, live, page, justified, selected, id, zoom, true, None)
+    let points = if live {
+        ui.input(|i| [i.pointer.interact_pos(), i.pointer.press_origin().filter(|_| i.pointer.is_decidedly_dragging())])
+    } else {
+        [None, None]
+    };
+    draw_block(ui, block, i, page_dir, tokens, live, page, justified, selected, id, zoom, true, points)
 }
 
 /// The ink view can ask where a finger tap fell in the rendered words without changing
@@ -1574,13 +1687,13 @@ pub(crate) fn show_ink_block(
     zoom: f32,
     word_hit: Option<egui::Pos2>,
 ) -> BlockResponse {
-    draw_block(ui, block, i, page_dir, tokens, false, page, justified, None, id, zoom, true, word_hit)
+    draw_block(ui, block, i, page_dir, tokens, false, page, justified, None, id, zoom, true, [word_hit, None])
 }
 
 /// A background uses the same layout and image cache as a normal block. Its pictures are
 /// still recorded for the secondary-click menu, while primary input goes to the foreground.
 pub(crate) fn paint_background_block(ui: &mut Ui, block: &Block, i: usize, page_dir: &Path, tokens: &Tokens, page: Option<Dir>, zoom: f32) {
-    let _ = draw_block(ui, block, i, page_dir, tokens, false, page, None, None, ui.id().with(i), zoom, false, None);
+    let _ = draw_block(ui, block, i, page_dir, tokens, false, page, None, None, ui.id().with(i), zoom, false, [None, None]);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1597,7 +1710,7 @@ fn draw_block(
     id: egui::Id,
     zoom: f32,
     interactive: bool,
-    word_hit: Option<egui::Pos2>,
+    word_hit: WordPoints,
 ) -> BlockResponse {
     // A drawing is shown as its picture until it has an editor of its own (RFC 0003, stage 1).
     if let Block::Drawing { alt, svg, emoji, .. } = block {
@@ -1615,42 +1728,52 @@ fn draw_block(
     // Keep the actual painted bounds for rich-object hit testing.  The block's
     // layout row may be as wide as the page even when an image is narrower.
     let mut rendered_object_rect = None;
+    let styles = active_styles(ui.ctx());
     {
         match block {
             Block::Heading { level, spans, .. } => {
-                let size = heading_size(*level) * zoom;
+                let (base_size, color, def) = block_style(notecraft_model::StyleKind::heading(*level), &styles, tokens, body);
+                let size = base_size * zoom;
                 ui.add_space(6.0 * zoom);
                 match tagged(spans) {
                     // A heading is aligned as a paragraph is, but never justified.
                     Some((tag, spans)) => with_tag(ui, tag, tokens, |ui| {
-                        words = Some(draw_spans(ui, &spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor, word_hit));
+                        let styled = apply_style_defaults(&spans, &def);
+                        words = Some(draw_spans(ui, &styled, size, color, tokens, page, aligned_only(justified), selected, floor, word_hit));
                     }),
                     None => {
-                        words = Some(draw_spans(ui, spans, size, tokens.strong, tokens, page, aligned_only(justified), selected, floor, word_hit))
+                        let styled = apply_style_defaults(spans, &def);
+                        words = Some(draw_spans(ui, &styled, size, color, tokens, page, aligned_only(justified), selected, floor, word_hit))
                     }
                 }
                 ui.add_space(2.0 * zoom);
             }
             Block::Paragraph(spans, _) => {
+                let (base_size, color, def) = block_style(notecraft_model::StyleKind::Normal, &styles, tokens, body);
+                let size = base_size * zoom;
                 // A line that starts with a tag marker shows the tag's mark, not the word.
                 match tagged(spans) {
                     Some((tag, spans)) => {
                         with_tag(ui, tag, tokens, |ui| {
                             draw_inline_images(ui, &spans, page_dir, zoom, i, &mut rendered_object_rect);
-                            words = Some(draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, justified, selected, floor, word_hit));
+                            let styled = apply_style_defaults(&spans, &def);
+                            words = Some(draw_spans(ui, &styled, size, color, tokens, page, justified, selected, floor, word_hit));
                         });
                         ui.add_space(4.0 * zoom);
                     }
                     None => {
                         draw_inline_images(ui, spans, page_dir, zoom, i, &mut rendered_object_rect);
                         if !text_of(spans).is_empty() || spans.iter().any(|s| s.math) {
-                            words = Some(draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, justified, selected, floor, word_hit));
+                            let styled = apply_style_defaults(spans, &def);
+                            words = Some(draw_spans(ui, &styled, size, color, tokens, page, justified, selected, floor, word_hit));
                         }
                         ui.add_space(4.0 * zoom);
                     }
                 }
             }
             Block::Item { ordered, number, task, depth, spans, style, .. } => {
+                let (base_size, color, def) = block_style(notecraft_model::StyleKind::Normal, &styles, tokens, body);
+                let size = base_size * zoom;
                 // A right-to-left item starts at the right: its bullet or box goes there,
                 // and the indent of a nested item comes off the right edge too.
                 let row = if dir_of(spans, page).is_rtl() {
@@ -1666,27 +1789,32 @@ fn draw_block(
                         }
                         None => {
                             let marker_size = item_marker_size(spans, zoom);
-                            let mark = notecraft_formats::list_style::marker(*ordered, *number, style.as_deref());
+                            let mark = notecraft_formats::list_style::marker_at_depth(*ordered, *number, style.as_deref(), *depth);
                             ui.label(RichText::new(mark).size(marker_size).color(tokens.muted));
                         }
                     }
                     ui.vertical(|ui| match tagged(spans) {
                         Some((tag, spans)) => with_tag(ui, tag, tokens, |ui| {
-                            words = Some(draw_spans(ui, &spans, 14.5 * zoom, body, tokens, page, None, selected, floor, word_hit));
+                            let styled = apply_style_defaults(&spans, &def);
+                            words = Some(draw_spans(ui, &styled, size, color, tokens, page, None, selected, floor, word_hit));
                             draw_inline_images(ui, &spans, page_dir, zoom, i, &mut rendered_object_rect);
                         }),
                         None => {
-                            words = Some(draw_spans(ui, spans, 14.5 * zoom, body, tokens, page, None, selected, floor, word_hit));
+                            let styled = apply_style_defaults(spans, &def);
+                            words = Some(draw_spans(ui, &styled, size, color, tokens, page, None, selected, floor, word_hit));
                             draw_inline_images(ui, spans, page_dir, zoom, i, &mut rendered_object_rect);
                         }
                     });
                 });
             }
             Block::Quote(spans, _) => {
+                let (base_size, color, def) = block_style(notecraft_model::StyleKind::Quote, &styles, tokens, body);
+                let size = base_size * zoom;
                 egui::Frame::new().inner_margin(egui::Margin { left: 12, right: 4, top: 2, bottom: 2 }).show(ui, |ui| {
                     let rect = ui.available_rect_before_wrap();
                     ui.painter().rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(3.0, 18.0)), 1.0, tokens.quote_bar);
-                    words = Some(draw_spans(ui, spans, 14.5 * zoom, tokens.muted, tokens, page, None, selected, floor, word_hit));
+                    let styled = apply_style_defaults(spans, &def);
+                    words = Some(draw_spans(ui, &styled, size, color, tokens, page, None, selected, floor, word_hit));
                 });
                 ui.add_space(4.0 * zoom);
             }
@@ -1714,17 +1842,18 @@ fn draw_block(
                     ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                         ui.set_width(ui.available_width());
                         (code_edit, header_hit) = code_header(ui, i, language, numbered, text, tokens, zoom, page.is_some_and(Dir::is_rtl), live);
-                        let size = 14.5 * zoom;
+                        let size = styles.code.size * zoom;
                         let wrap = code_wrap(ui.ctx());
                         // All of it, a blank last line too: the block being written in lays out the
                         // same rows, so it keeps its height when the caret comes or goes (#926).
                         let shown = text.as_str();
                         let wrap_width = code_wrap_width(ui, shown, numbered, wrap, size, ui.available_width());
-                        let job = code_job(ui, language, shown, tokens, size, wrap_width);
+                        let style = CodeStyle::new(ui, tokens, size, &styles.code);
+                        let job = code_job(ui, language, shown, tokens, &style, wrap_width);
                         let galley = ui.fonts_mut(|f| f.layout_job(job));
                         ui.horizontal_top(|ui| {
                             if numbered {
-                                code_numbers(ui, &galley, tokens, size);
+                                code_numbers(ui, &galley, tokens, &style);
                             }
                             code_body(ui, i, wrap, tokens, |ui| {
                                 let shown = ui.label(galley.clone());
@@ -2047,6 +2176,23 @@ fn with_tag(ui: &mut Ui, tag: notecraft_model::Tag, tokens: &Tokens, body: impl 
 #[cfg(test)]
 mod tests {
     #[test]
+    fn code_style_sets_plain_text_and_typography_without_erasing_syntax_colours() {
+        let ctx = egui::Context::default();
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let tokens = crate::theme::Theme::all()[0].tokens();
+            let def = notecraft_model::StyleDef::new(19.0).with_color("#ffaaff").with_italic(true);
+            let style = super::CodeStyle::new(ui, &tokens, def.size, &def);
+            let plain = super::code_job(ui, "", "fn main() {}", &tokens, &style, 120.0);
+            let rust = super::code_job(ui, "rust", "fn main() {}", &tokens, &style, 120.0);
+            assert!(plain.sections.iter().all(|s| s.format.color == style.base_colour));
+            assert!(rust.sections.iter().any(|s| s.format.color != style.base_colour));
+            assert!(rust.sections.iter().all(|s| s.format.italics && s.format.font_id == style.font));
+            assert!(crate::theme::contrast(style.base_colour, tokens.code_bg) >= 4.5);
+        });
+        frame.textures_delta.clear();
+    }
+
+    #[test]
     fn taps_use_the_wrapped_labels_rendered_character_positions() {
         use egui::{Align, Label, Layout, RawInput, Rect, pos2, text::CCursor, vec2};
         let text = "one two three four five six seven eight nine ten eleven twelve";
@@ -2054,9 +2200,9 @@ mod tests {
         for align in [Align::Min, Align::Center, Align::Max] {
             let ctx = egui::Context::default();
             let input = || RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 260.0))), ..RawInput::default() };
-            let label = || Label::new(text).halign(align).wrap();
-            let mut point = None;
-            let mut expected = 0;
+            let label = || Label::new(egui::RichText::new(text).size(28.0).italics()).halign(align).wrap();
+            let mut points = [None, None];
+            let mut expected = [0, 0];
             let mut first = ctx.run_ui(input(), |ui| {
                 ui.with_layout(Layout::top_down(align).with_cross_justify(align == Align::Min), |ui| {
                     let (origin, galley, _) = label().layout_in_ui(ui);
@@ -2064,15 +2210,16 @@ mod tests {
                     let cursor = CCursor::new(34_usize);
                     let tap = galley.pos_from_cursor(cursor).center();
                     assert!(tap.y > galley.rows[0].rect().bottom());
-                    expected = galley.cursor_from_pos(tap.to_vec2()).index.0;
-                    point = Some(origin + tap.to_vec2());
+                    let start = galley.pos_from_cursor(CCursor::new(2)).center();
+                    expected = [tap, start].map(|p| galley.cursor_from_pos(p.to_vec2()).index.0);
+                    points = [tap, start].map(|p| Some(origin + p.to_vec2()));
                 });
             });
             first.textures_delta.clear();
             let mut second = ctx.run_ui(input(), |ui| {
                 ui.with_layout(Layout::top_down(align).with_cross_justify(align == Align::Min), |ui| {
-                    let hit = super::draw_words_label(ui, label(), point);
-                    assert_eq!(hit.character, Some(expected), "{align:?}");
+                    let hit = super::draw_words_label(ui, label(), points);
+                    assert_eq!([hit.character, hit.anchor], expected.map(Some), "{align:?}");
                 });
             });
             second.textures_delta.clear();

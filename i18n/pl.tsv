@@ -333,6 +333,8 @@
 @id	ui.delete_file	Usuń plik
 @id	ui.delete_ink	Usuń pismo odręczne
 @id	ui.delete_ink_tip	Usuń zaznaczone pismo odręczne
+@id	ui.pen_properties	Właściwości pióra
+@id	ui.pen_properties_tip	Zmień kolor i grubość zaznaczonego atramentu
 @id	ui.delete_notebook	Usuń notatnik
 @id	ui.delete_notebook_2	Usuń notatnik...
 @id	ui.delete_notebook_title_and_everything_inside_it	Usunąć notatnik „{title}” i całą jego zawartość?
@@ -604,6 +606,10 @@
 @id	ui.not_built_yet	Jeszcze niedostępne
 @id	ui.not_drawn_why	Nie narysowano: {why}
 @id	ui.not_used_by_the_page	nieużywany przez stronę
+@id	ui.remove_unused_files	Usuń nieużywane pliki
+@id	ui.the_page_no_longer_uses_these_files_count	Strona nie używa już tych plików ({count}). Usunąć je z jej folderu?
+@id	ui.unused_files_are_removed_from_disk	Zostaną usunięte z dysku: Cofnij ich nie przywróci, a starsza wersja strony, która je pokazywała, nie pokaże ich więcej.
+@id	ui.unused_files_deleted_count	Usunięte nieużywane pliki: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Robienie i porządkowanie notatek w czystym języku Rust. Twoje notatki to zwykłe foldery i pliki.
 @id	ui.notebook	Notatnik
 @id	ui.notebook_closed_its_files_are_still_on_disk	Zamknięto notatnik; jego pliki pozostają na dysku
@@ -650,6 +656,7 @@
 @id	ui.open_a_notebook	Otwórz notatnik
 @id	ui.open_a_page_first	Najpierw otwórz stronę
 @id	ui.open_a_page_first_then_drop_files_onto_it	Najpierw otwórz stronę, a następnie upuść na nią pliki.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	Na razie z innych aplikacji można tu upuszczać tylko obrazy.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft zamknął się podczas wyświetlania ostatniej strony, więc nie została ponownie otwarta. Otwórz ją z jej sekcji, aby spróbować ponownie.
 @id	ui.open_attachment	Otwórz załącznik
 @id	ui.open_every_level	Rozwiń wszystkie poziomy
@@ -1866,6 +1873,9 @@
 @id	ui.version_with_files	pismo odręczne i pliki: {count}
 @id	ui.scratch_out	Wymazuj pismo odręczne gestem zamazywania
 @id	ui.scratch_out_tip	Szybko zamaż ruchem tam i z powrotem narysowane pismo odręczne, aby je wymazać. Bazgranie w pustym miejscu lub gest niebędący wyraźnym zamazywaniem pozostanie jako pismo odręczne.
+@id	ui.low_latency_drawing	Rysowanie z małym opóźnieniem
+@id	ui.low_latency_drawing_desc	Wyłącza synchronizację pionową, dzięki czemu atrament dokładniej podąża za piórem, a wskaźnik na niektórych ekranach porusza się płynnie. Obraz może się rwać. Działa od następnego uruchomienia NoteCraft.
+@id	ui.applies_at_the_next_start	Działa od następnego uruchomienia NoteCraft
 @id	ui.centre_the_page	Wyśrodkuj stronę
 @id	ui.centre_the_page_tip	W szerokim oknie strona jest wyświetlana na środku. Wyłącz tę opcję, aby zaczynać ją przy lewej krawędzi. Strona o określonym formacie papieru pozostaje wyśrodkowana.
 @id	ui.fit_the_date_box	Dopasuj ramkę daty
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	Format daty
 @id	ui.time_format	Format godziny
 @id	ui.date_time_format_hint	Pozostaw pole puste, aby użyć ustawienia domyślnego. Kody daty: %Y %y %m %d %e %A %a %B %b. Kody godziny: %H %I %M %p. Użyj %%, aby wpisać znak procentu.
+@id	ui.between_the_date_and_the_time	Między datą a godziną
+@id	ui.date_time_format_hint_bare	Wstaw - po %, aby pominąć zero wiodące liczby: %-d %-m %-y %-H %-I %-M. Między datą a godziną trafia to, co wpiszesz, nawet pojedyncza spacja; puste oznacza przecinek i spację.
 @id	ui.date_time_format_invalid	Nieprawidłowy format
 @id	ui.date_time_format_save	Zapisz formaty
 @id	ui.date_time_formats	Formaty daty i godziny
@@ -2491,3 +2503,33 @@
 @id	ribbon_custom.panning_hand	Rączka do przesuwania
 @id	ribbon_custom.undo_stroke	Cofnij pociągnięcie
 @id	ribbon_custom.redo_stroke	Ponów pociągnięcie
+@id	ui.crop	Przytnij
+@id	ui.crop_title	Przytnij obraz
+@id	ui.crop_apply	Zastosuj
+@id	ui.crop_start_over	Zacznij od nowa
+@id	ui.crop_reset	Resetuj przycięcie
+@id	ui.crop_hint	Przeciągnij uchwyt lub zaznaczenie. Tab zmienia uchwyt. Strzałki przesuwają o 1 piksel, a z klawiszem Shift o 10 pikseli. Enter zatwierdza, Esc anuluje.
+@id	ui.crop_read_error	Nie można odczytać pliku obrazu.
+@id	ui.crop_format	Można przycinać obrazy PNG, JPEG, GIF i WebP.
+@id	ui.crop_changed	Obraz uległ zmianie.
+@id	ui.crop_no_original	Oryginalny obraz jest niedostępny.
+@id	ui.crop_restored	Przywrócono oryginalny obraz
+@id	ui.crop_done	Przycięto obraz
+@id	ui.edit_styles	Edytuj style...
+@id	ui.edit_styles_title	Edytuj style
+@id	ui.style_preset_label	Zestaw ustawień
+@id	ui.style_preset_default	Domyślny
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	Niestandardowy
+@id	ui.save_preset	Zapisz zestaw ustawień...
+@id	ui.delete_preset	Usuń zestaw ustawień
+@id	ui.apply_globally	Zastosuj globalnie
+@id	ui.apply_to_notebook	Zastosuj w notatniku
+@id	ui.use_global_styles	Użyj stylów globalnych
+@id	ui.reset_style	Przywróć styl
+@id	ui.style_size	Rozmiar
+@id	ui.theme_default	Domyślne ustawienie motywu
+@id	ui.style_preview	Podgląd
+@id	ui.save_preset_title	Zapisz zestaw stylów
+@id	ui.preset_name	Nazwa zestawu ustawień
+@id	ui.save	Zapisz

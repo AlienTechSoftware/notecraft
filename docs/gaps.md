@@ -65,10 +65,34 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
 - **The system clipboard holds text and HTML** (issue #671), through the Java activity. Pictures
   can be pasted from it, not copied to it. Ctrl shortcuts from a hardware keyboard depend on the
   vendored winit's modifier report, which was not tried on a device.
+- **Pictures can be dragged in from other apps**, such as a screenshot's preview or a picture
+  in a browser or gallery, on a tablet's split screen or in a floating window. They go in after
+  the caret's line. The egui app and the Kotlin app both take them. Only pictures of the kinds
+  the page shows (PNG, JPEG, GIF, WebP, BMP, SVG, JPEG XL) go in; dropped text or any other file
+  says "Only pictures can be dropped here from other apps for now." The egui app knows a picture
+  by its name's extension, or else its type, so a file of another kind named like a picture goes
+  in as one. The Kotlin app knows one only by its type, so a picture whose source gives it no
+  image type is refused, and it shows an SVG as a placeholder, since it cannot draw one. A page
+  that opens read only, or a drop over the File screen or a dialog, takes nothing; in the egui
+  app a drop is for the page open when it landed, and it is refused if another page is open by
+  the time its copies are made. The placing of the pictures is unit tested in both apps, and
+  the egui app's refusals are too; the Kotlin app's refusal of a read only page is not. On
+  2026-12-15 both pre-review x86_64 APKs ran on an Android 15 tablet emulator: a picture
+  dragged from an app in a floating window went in after the caret's line and into the page's
+  folder, dragged text showed that message and left the page as it was, and in the Kotlin app
+  Undo took the picture out. The same day the owner installed an arm64 test build of the egui
+  app beside the installed one on a Huawei MatePad 11.5, the tablet the request came from, and
+  a screenshot dragged from its own preview went onto the page. The updated builds, the Kotlin app, and other devices
+  are not tried on hardware. HarmonyOS NEXT does not run Android apps, so it gets none of this.
 - **The soft keyboard composes** (issue #672): suggestions, autocorrect and conversion go through
   `InputView`'s input connection. Checked with Gboard on the emulator for Latin text; no CJK input
   method, swipe typing or physical phone has been tried. The keyboard does not capitalize sentence
   starts by itself, since it cannot see the text before the caret.
+- **The soft keyboard goes away** (issue #1058): a tap anywhere but the words the caret is in (the
+  ribbon, open paper), a tool that draws rather than types, or Back puts it away; the caret keeps
+  its place, and tapping words brings the keyboard back. Checked in the window's tests with the
+  keyboard treated as on-screen, not on a phone. The tap that puts it away still restarts the
+  keyboard for a moment first, as every tap does (#727), so it may flicker before it goes.
 - **TalkBack reads the window** (issue #673) through the vendored `accesskit_winit`. On the
   emulator TalkBack saw the ribbon, buttons and page text, placed where they are drawn.
   Explore-by-touch and double-tap were not tried (the emulator could not inject them), nor focus
@@ -85,6 +109,7 @@ browser build has not been tried on a physical phone.
 ## Product
 
 - **Sorting selected lines.** Right-click two or more paragraphs or sibling list items in one note container and choose **Sort Ascending** or **Sort Descending**. Sorting ignores case, keeps equal entries in order and moves whole lines with their formatting. Ending the selection at the start of the next line leaves that line out. Mixed paragraph and list selections, changes of list type or depth, and selections that would separate a parent from its children are unsupported.
+- **Crop a picture.** Right-click a standalone pasted or inserted picture and choose **Crop**. Drag an edge, corner or the selection. Tab cycles through handles, arrow keys move one pixel and Shift moves ten. Press Enter or click the blank area around the picture in the crop canvas to apply, or press Escape to cancel. The page links only that placement to a new PNG. The original attachment stays in the page folder, so cropping does not remove sensitive content from a shared notebook. **Reset Crop** uses the editing profile's saved reference and requires the original file in the same page folder. Animated images produce a still frame. SVG pictures cannot be cropped.
 - **Dictation needs real speech and device acceptance.** The desktop packages and the
   `voice` source build support reviewed text insertion through a local whisper-cli/model.
   Real recognition, device permissions/disconnects, and Windows/macOS voice paths
@@ -224,8 +249,9 @@ browser build has not been tried on a physical phone.
   newly typed text at a plain caret can use these marks, and so can a selection across
   paragraphs. Turning off a mark inherited at the caret is not supported yet; the controls report this rather
   than changing the wrong text. Ctrl+B, Ctrl+I and Ctrl+U invoke the existing Bold, Italic
-  and Underline actions from focused page text (Command on macOS). Their selection limits
-  are the same as the ribbon actions.
+  and Underline actions from focused page text (Command on macOS), and Ctrl+Shift+= and Ctrl+=
+  superscript and subscript (issue #1025). Their selection limits are the same as the ribbon
+  actions.
 - **Link limits.** A hand-written relative path can break when the target moves. Links copied
   from the notebook tree include the node's ID to find it after it moves within open
   notebooks. Insert > Link can find a notebook, section or page by name. The live editor
@@ -445,8 +471,12 @@ browser build has not been tried on a physical phone.
   `across`; while one is open no block is a text box, because a text box would hold a
   selection of its own and fight with it. What it does not do yet: typing over such a
   selection replaces it (today the keys that are not Delete or Backspace are ignored while
-  it is open), dragging past the top or bottom of the page does not scroll, and Ctrl with
-  the arrows to step by word is still missing.
+  it is open), and Ctrl with the arrows to step by word is still missing. Held past the top or
+  bottom of the page's view, the drag scrolls the page (issue #1028).
+- **Tab does not indent a plain paragraph** (issue #1051). Only a list item has an indent level
+  in the page model; Tab on a paragraph does nothing, as Home > Increase Indent says. Delete at
+  the end of a text block joins the next eligible text block in the same note container.
+  Enter at the start of a heading keeps the heading.
 - **The caret is egui's, not ours.** Each block is an egui text box, so there is no caret of
   our own across blocks: no caret movement by visible step in mixed text. A selection may
   span blocks now (see above), but it is kept beside the caret rather than by it, and while
@@ -491,7 +521,14 @@ browser build has not been tried on a physical phone.
   is one logical clipboard item: rich-text clients receive HTML with headings, marks, links,
   lists and tables; plain-text clients receive readable text without Markdown syntax. NoteCraft
   reads HTML before falling back to plain text, and a picture on the clipboard is pasted as a
-  file beside the page. The shared `arboard` writer keeps clipboard ownership alive on X11 and
+  file beside the page. Plain text written in Markdown (headings, lists, quotes, code fences,
+  GFM tables) is read as Markdown (`crates/formats/src/pasted_text.rs`). On its own, a line
+  that starts with `# ` is proof of Markdown only when a blank line follows it; once other marks
+  are found, the text is read as Markdown and such a line is a heading, so unfenced code with `#`
+  comments next to a list pastes with headings in it. When the source also offers
+  HTML, as code editors that copy with syntax colours do, the HTML is taken and the Markdown in
+  it stays as text. The Markdown read is the page reader's subset: no footnotes, reference
+  links, nested quotes or `\(...\)` maths. The shared `arboard` writer keeps clipboard ownership alive on X11 and
   Wayland, and enables Wayland data-control. Not built yet: RTF output and paste, NoteCraft's own
   page format on the clipboard, URL and other registered formats, copy-as-image for selected
   visual blocks, and paste of copied file lists. Those need the Windows clipboard API; see
@@ -602,7 +639,14 @@ browser build has not been tried on a physical phone.
   been read. Search finds those words like a picture's; the result
   says "In handwriting", and opening it outlines the lines on the page and scrolls to them.
   Pages are read when they are opened (or by `ocr.refresh`), so handwriting on a page not opened
-  since OCR was set up is not found yet. The recogniser reads printed Latin-alphabet text, so
+  since OCR was set up is not found yet. Text read from a picture follows the same rule: once the
+  picture's file is replaced, search, the outlines and Convert permanently ignore the old text
+  until the new picture is read. Search and the outlines can miss a replacement that has the same
+  size and modification time as the old file; Convert permanently reads the file itself and does
+  not. A picture or drawing that cannot be read does not stop the rest of its page, but the window
+  says only that a read failed; `ocr.refresh` and the log name which ones. Models that do not load
+  stop the whole read, and the error is about the models. Copy Text from Picture still gives no text for a printout when one of its pages cannot be
+  read. The recogniser reads printed Latin-alphabet text, so
   handwriting is found less reliably than print, and other scripts not at all.
 - **Document previews** (issue #305) show a PDF attachment's pages in the code view, and a DOCX,
   XLSX or PPTX attachment's when LibreOffice is installed (it turns the document into a PDF in a
@@ -669,7 +713,10 @@ browser build has not been tried on a physical phone.
   ellipse, circle, diamond, triangle and star - drawn by dragging out the two corners they
   sit between. A drawn shape is ink like any other stroke, so the eraser, Select and Undo
   Stroke all work on it; with a shape still in hand, a click without a drag picks up the ink
-  under it, and a new pen colour or thickness then restyles it (issue #867). Shapes have no
+  under it, and a new pen colour or thickness then restyles it (issue #867). Ink picked up with
+  Select or the lasso has Delete ink and Pen Properties beside it, a thickness and a colour for
+  all of it that keep each stroke's own kind of pen (issue #968); OneNote's Cut, Copy, Paste and
+  Arrange are not on that bar. Shapes have no
   fill, line style or arrowhead options yet; it is not kept as a shape that can be turned back into a perfect
   circle later, and the file does not say which shape it was.
   The window also switches by itself, as OneNote does: a pen that touches the page while the
@@ -806,8 +853,10 @@ browser build has not been tried on a physical phone.
 - **A spreadsheet goes to GridCraft**, the open spreadsheet from the same workshop, where
   OneNote converts a table to Excel. The Table tab writes the table out as a CSV file
   beside the page and opens it; the Insert tab starts an empty one and links it from the
-  page. GridCraft is looked for on the PATH and in the folder its installer uses
-  (`%ProgramFiles%\GridCraft` on Windows). Without it, Insert > Spreadsheet adds a 3 by 3 table to
+  page. GridCraft is looked for on the PATH, in the folders its installer and the ArtCraft
+  Launcher use (`%ProgramFiles%\GridCraft`, `%ProgramFiles%\ArtCraft\GridCraft`), and on Windows
+  wherever its installer recorded it, so a copy installed to another folder is found (issue
+  #997). Without it, Insert > Spreadsheet adds a 3 by 3 table to
   the page and says why (issue #916), and the Table tab's Convert is greyed. Checked
   against GridCraft 0.8.0 on 2026-10-19: a table with a comma and a quote in it opens in
   the right cells. The table goes out and comes back: Read back
@@ -826,7 +875,11 @@ browser build has not been tried on a physical phone.
 - **A file in a page's folder** is listed under the page, and each row has a Delete that
   asks before it removes the file from disk. Undo does not bring a file back: the page's
   history holds the page, not the files beside it. A line that linked to the file is left
-  as it was written, and shows as a link to something no longer there.
+  as it was written, and shows as a link to something no longer there. A picture deleted from
+  the page leaves its file behind, so an Undo can bring it back. Source still lists the
+  files, but automatic bulk removal is unavailable (issue #1018): another page or an older
+  saved version can still need an apparently unused file. Deleting an individual file still
+  requires confirmation and can break links in those pages or versions.
 - **The Insert tab** carries OneNote's groups. Working: tables, a file attachment, a
   picture, a link, the three time stamps, an equation, a symbol picker, insert space, and
   NoteCraft's own Mermaid diagram. Desktop packages include a Whisper recognizer and model for
@@ -930,6 +983,33 @@ browser build has not been tried on a physical phone.
   when that build succeeds. macOS, FreeBSD and Android get far less hands-on use than Windows and Linux.
 - **Coverage is 87.8% of lines** (measured 2026-10-17); window start-up and `app.rs` are the weakest.
 - **Control key file permissions on Windows** rely on the user folder's access rules.
+- **Documents may be closed to NoteCraft on Windows** (issue #1034). Controlled folder access
+  can block unrecognized apps from Documents. When the implicit Documents folder cannot open,
+  NoteCraft tries `%LOCALAPPDATA%\NoteCraft\Notebooks`. If that fallback is unavailable or cannot
+  open, startup reports the error. A working fallback is remembered only if settings can be saved;
+  otherwise the notice explains how to choose it again. Not tested with Controlled folder access.
+- **The window is cleared to an opaque colour** (issue #822). eframe's default clear colour has alpha 0.7;
+  NoteCraft now clears to the panel colour with alpha 1.0. This does not enable or change
+  desktop-window transparency. A washed-out window after a resize was reported on an NVIDIA RTX
+  4060 laptop; whether this helps is not known, and it has not been tried there.
+- **Graphics limits follow the adapter** (issue #1039). Every limit egui asks the graphics driver
+  for is lowered to what the adapter has. This is intended to address startup on a Raspberry Pi 5
+  (V3D: 15 values between shader stages and 4096-pixel textures on OpenGL). Not tested on a Pi.
+- **Automatic local settings selection** (issue #1036). Without a `NOTECRAFT_SETTINGS` override,
+  an existing `local/settings.toml` stays in use. A `Cargo.toml` file in the working directory
+  can select the same path for a new file; a `local/` folder alone cannot.
+- **OpenGL on Windows opens with the system's title bar** (issue #805). On an Intel HD Graphics
+  5500 with its 2015 driver, a window drawing its own title bar was drawn about 20 points below
+  where it took clicks, under a black band. When `craft-gpu` plans OpenGL (no usable DirectX 12
+  card, or `WGPU_BACKEND=gl`), the window opens with the system's frame for that run. Checked
+  here on a newer Intel driver with `WGPU_BACKEND=gl`, which does not show the fault itself; not
+  checked on the reporter's machine. Changing the frame after the window is drawn with OpenGL
+  leaves the same black band, so it is decided before the window exists.
+- **Low-latency drawing** (File > Options > Pen and input, issue #949) turns vertical sync off
+  from the next start, for a pointer that stuttered outside a focused NoteCraft on an NVIDIA
+  card with G-SYNC and a 144 Hz screen, as PhotoCraft's same option did. Off by default, since
+  the picture may tear; `NOTECRAFT_PRESENT_MODE` (`vsync` or `novsync`) overrides it. Not checked
+  on such a display, and frames are not capped while it is on.
 - **Large pages and attachments** are capped but not load tested.
 - **Crashes on one Windows PC are unexplained.** A release build was reported to crash several
   times on a Windows machine with AMD graphics. It was not reproduced: about fifteen runs under

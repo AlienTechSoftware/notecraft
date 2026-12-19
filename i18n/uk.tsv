@@ -333,6 +333,8 @@
 @id	ui.delete_file	Видалити файл
 @id	ui.delete_ink	Видалити рукопис
 @id	ui.delete_ink_tip	Видалити вибраний рукопис
+@id	ui.pen_properties	Властивості пера
+@id	ui.pen_properties_tip	Змінити колір і товщину виділеного рукописного введення
 @id	ui.delete_notebook	Видалити блокнот
 @id	ui.delete_notebook_2	Видалити блокнот...
 @id	ui.delete_notebook_title_and_everything_inside_it	Видалити блокнот «{title}» і все, що в ньому?
@@ -604,6 +606,10 @@
 @id	ui.not_built_yet	Ще не реалізовано
 @id	ui.not_drawn_why	Не намальовано: {why}
 @id	ui.not_used_by_the_page	не використовується сторінкою
+@id	ui.remove_unused_files	Вилучити невикористані файли
+@id	ui.the_page_no_longer_uses_these_files_count	Сторінка більше не використовує ці файли ({count}). Видалити їх з її папки?
+@id	ui.unused_files_are_removed_from_disk	Їх буде видалено з диска: скасування їх не поверне, а давніша версія сторінки, що їх показувала, більше їх не покаже.
+@id	ui.unused_files_deleted_count	Видалено невикористаних файлів: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Нотатки й організація на чистому Rust. Ваші нотатки — це звичайні папки та файли.
 @id	ui.notebook	Блокнот
 @id	ui.notebook_closed_its_files_are_still_on_disk	Блокнот закрито; його файли все ще на диску
@@ -650,6 +656,7 @@
 @id	ui.open_a_notebook	Відкрити блокнот
 @id	ui.open_a_page_first	Спершу відкрийте сторінку
 @id	ui.open_a_page_first_then_drop_files_onto_it	Спершу відкрийте сторінку, потім перетягніть на неї файли.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	Поки що сюди можна перетягувати з інших застосунків лише зображення.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft закрився під час показу останньої сторінки, тому її не відкрито знову. Відкрийте її з відповідного розділу, щоб спробувати ще раз.
 @id	ui.open_attachment	Відкрити вкладення
 @id	ui.open_every_level	Розгорнути всі рівні
@@ -1866,6 +1873,9 @@
 @id	ui.version_with_files	чорнило й файли: {count}
 @id	ui.scratch_out	Стирати чорнило жестом закреслення
 @id	ui.scratch_out_tip	Швидко чіркайте туди й назад по намальованому чорнилу, щоб стерти його. Чіркання поза чорнилом або те, що явно не є закресленням, залишається чорнилом.
+@id	ui.low_latency_drawing	Малювання з низькою затримкою
+@id	ui.low_latency_drawing_desc	Вимикає вертикальну синхронізацію: чорнило точніше йде за пером, а вказівник на деяких екранах рухається плавно. Зображення може розриватися. Діє з наступного запуску NoteCraft.
+@id	ui.applies_at_the_next_start	Діє з наступного запуску NoteCraft
 @id	ui.centre_the_page	Центрувати сторінку
 @id	ui.centre_the_page_tip	У широкому вікні сторінка розташована посередині. Вимкніть це, щоб починати її біля лівого краю. Сторінка з розміром паперу залишається по центру.
 @id	ui.fit_the_date_box	Підганяти блок дати
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	Формат дати
 @id	ui.time_format	Формат часу
 @id	ui.date_time_format_hint	Залиште поле порожнім, щоб використати типове значення. Коди дати: %Y %y %m %d %e %A %a %B %b. Коди часу: %H %I %M %p. Використовуйте %% для знака відсотка.
+@id	ui.between_the_date_and_the_time	Між датою й часом
+@id	ui.date_time_format_hint_bare	Поставте - після %, щоб прибрати початковий нуль числа: %-d %-m %-y %-H %-I %-M. Між датою й часом стоїть те, що ви введете, навіть один пробіл; якщо порожньо — кома й пробіл.
 @id	ui.date_time_format_invalid	Недійсний формат
 @id	ui.date_time_format_save	Зберегти формати
 @id	ui.date_time_formats	Формати дати й часу
@@ -2491,3 +2503,33 @@
 @id	ribbon_custom.panning_hand	Рука для переміщення
 @id	ribbon_custom.undo_stroke	Скасувати штрих
 @id	ribbon_custom.redo_stroke	Повторити штрих
+@id	ui.crop	Обрізати
+@id	ui.crop_title	Обрізати зображення
+@id	ui.crop_apply	Застосувати
+@id	ui.crop_start_over	Почати знову
+@id	ui.crop_reset	Скинути обрізання
+@id	ui.crop_hint	Перетягніть маркер або виділену область. Tab перемикає маркери. Стрілки зсувають на 1 піксель, а з Shift — на 10. Enter застосовує зміни, Esc скасовує.
+@id	ui.crop_read_error	Не вдалося прочитати файл зображення.
+@id	ui.crop_format	Можна обрізати зображення PNG, JPEG, GIF і WebP.
+@id	ui.crop_changed	Зображення змінилося.
+@id	ui.crop_no_original	Початкове зображення недоступне.
+@id	ui.crop_restored	Початкове зображення відновлено
+@id	ui.crop_done	Зображення обрізано
+@id	ui.edit_styles	Редагувати стилі...
+@id	ui.edit_styles_title	Редагування стилів
+@id	ui.style_preset_label	Набір налаштувань
+@id	ui.style_preset_default	Типово
+@id	ui.style_preset_onenote	OneNote
+@id	ui.style_preset_custom	Власний
+@id	ui.save_preset	Зберегти набір налаштувань...
+@id	ui.delete_preset	Видалити набір налаштувань
+@id	ui.apply_globally	Застосувати глобально
+@id	ui.apply_to_notebook	Застосувати до блокнота
+@id	ui.use_global_styles	Використовувати глобальні стилі
+@id	ui.reset_style	Скинути стиль
+@id	ui.style_size	Розмір
+@id	ui.theme_default	Типове значення теми
+@id	ui.style_preview	Попередній перегляд
+@id	ui.save_preset_title	Зберегти набір стилів
+@id	ui.preset_name	Назва набору налаштувань
+@id	ui.save	Зберегти

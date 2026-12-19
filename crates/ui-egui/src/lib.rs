@@ -30,6 +30,7 @@ pub mod customtags;
 mod date_formats;
 pub mod datetime;
 pub mod docpreview;
+pub mod editstyles;
 pub mod fling;
 pub mod fscache;
 #[cfg(target_os = "android")]

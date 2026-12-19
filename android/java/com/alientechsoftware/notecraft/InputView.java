@@ -181,6 +181,14 @@ final class InputView extends View {
         }
     }
 
+    /** Wakes the window for something other than the keyboard, such as a drop. */
+    static void wake() {
+        synchronized (LOCK) {
+            signalled = true;
+            LOCK.notifyAll();
+        }
+    }
+
     String take() {
         synchronized (LOCK) {
             if (PENDING.length() == 0) {

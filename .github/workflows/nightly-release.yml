@@ -454,7 +454,7 @@ jobs:
 
           Built automatically from \`main\`. The web build is live at https://notecraft.cloud/demo/.
 
-          The desktop files are **not signed**. Windows SmartScreen may show \"Windows protected your PC\": choose More info, then Run anyway. macOS may say the app is from an unidentified developer: right-click it and choose Open. Check a download against \`SHA256SUMS.txt\`, or with \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\`.
+          The Windows and Linux files are **not signed**. Windows SmartScreen may show \"Windows protected your PC\": choose More info, then Run anyway. When the build has the project's Apple signing secrets, the macOS disk images are signed with a Developer ID and sent to Apple for notarization; without them they carry only an ad-hoc signature. If Apple has not finished its check, or the image is ad-hoc signed, macOS may refuse to open the app the first time: open System Settings, then Privacy & Security, and choose Open Anyway. Check a download against \`SHA256SUMS.txt\`, or with \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\`.
 
           $android
 

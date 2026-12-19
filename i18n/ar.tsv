@@ -489,6 +489,8 @@
 @id	ui.delete_file	حذف الملف
 @id	ui.delete_ink	حذف الحبر
 @id	ui.delete_ink_tip	حذف الحبر المحدد
+@id	ui.pen_properties	خصائص القلم
+@id	ui.pen_properties_tip	تغيير لون الحبر المحدد وسُمكه
 @id	ui.delete_notebook	حذف الدفتر
 @id	ui.delete_notebook_2	حذف الدفتر...
 @id	ui.delete_notebook_title_and_everything_inside_it	هل تريد حذف الدفتر "{title}" وكل ما بداخله؟
@@ -760,6 +762,10 @@
 @id	ui.not_built_yet	لم يتم بناؤه بعد
 @id	ui.not_drawn_why	لم يُرسم: {why}
 @id	ui.not_used_by_the_page	غير مستخدم من قبل الصفحة
+@id	ui.remove_unused_files	إزالة الملفات غير المستخدمة
+@id	ui.the_page_no_longer_uses_these_files_count	لم تعد الصفحة تستخدم هذه الملفات ({count}). هل تريد حذفها من مجلدها؟
+@id	ui.unused_files_are_removed_from_disk	تُزال من القرص: لا يعيدها التراجع، ولن تعرضها نسخة أقدم من الصفحة كانت تعرضها.
+@id	ui.unused_files_deleted_count	الملفات غير المستخدمة المحذوفة: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	تدوين الملاحظات والتنظيم بـ Rust النقي. ملاحظاتك هي مجلدات وملفات عادية.
 @id	ui.notebook	دفتر
 @id	ui.notebook_closed_its_files_are_still_on_disk	تم إغلاق الدفتر؛ لا تزال ملفاته على القرص
@@ -806,6 +812,7 @@
 @id	ui.open_a_notebook	فتح دفتر
 @id	ui.open_a_page_first	افتح صفحة أولاً
 @id	ui.open_a_page_first_then_drop_files_onto_it	افتح صفحة أولاً، ثم أفلت الملفات عليها.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	يمكن حاليًا إفلات الصور فقط هنا من التطبيقات الأخرى.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	أُغلق NoteCraft أثناء عرض الصفحة الأخيرة، لذا لم تُفتح مرة أخرى. افتحها من قسمها للمحاولة مجددًا.
 @id	ui.open_attachment	فتح المرفق
 @id	ui.open_every_level	فتح كل المستويات
@@ -1581,6 +1588,9 @@
 @id	ui.version_with_files	الحبر والملفات: {count}
 @id	ui.scratch_out	مسح الحبر بإيماءة الشطب
 @id	ui.scratch_out_tip	اشطب بسرعة ذهابًا وإيابًا فوق الحبر الذي رسمته لمسحه. يبقى الشطب فوق مكان بلا حبر، أو الذي لا يكون شطبًا واضحًا، حبرًا.
+@id	ui.low_latency_drawing	رسم منخفض التأخير
+@id	ui.low_latency_drawing_desc	يوقف المزامنة العمودية، فيتبع الحبر القلم عن قرب أكثر ويبقى المؤشر سلساً على بعض الشاشات. قد تتمزق الصورة. يُطبَّق في المرة التالية التي يبدأ فيها NoteCraft.
+@id	ui.applies_at_the_next_start	يُطبَّق في المرة التالية التي يبدأ فيها NoteCraft
 @id	ui.centre_the_page	توسيط الصفحة
 @id	ui.centre_the_page_tip	في النافذة العريضة تكون الصفحة في المنتصف. أوقف هذا الخيار لتبدأ الصفحة قرب الحافة اليسرى. تبقى الصفحة ذات حجم الورق في المنتصف.
 @id	ui.fit_the_date_box	ملاءمة مربع التاريخ
@@ -2360,6 +2370,8 @@
 @id	ui.date_format	تنسيق التاريخ
 @id	ui.time_format	تنسيق الوقت
 @id	ui.date_time_format_hint	اترك الحقل فارغًا لاستخدام الإعداد الافتراضي. رموز التاريخ: %Y %y %m %d %e %A %a %B %b. رموز الوقت: %H %I %M %p. استخدم %% لعلامة النسبة المئوية.
+@id	ui.between_the_date_and_the_time	بين التاريخ والوقت
+@id	ui.date_time_format_hint_bare	ضع - بعد % لحذف الصفر البادئ من الرقم: %-d %-m %-y %-H %-I %-M. بين التاريخ والوقت يوضع ما تكتبه، حتى مسافة واحدة؛ وإن تُرك فارغًا فهو فاصلة ومسافة.
 @id	ui.date_time_format_invalid	تنسيق غير صالح
 @id	ui.date_time_format_save	حفظ التنسيقات
 @id	ui.date_time_formats	تنسيقات التاريخ والوقت
@@ -2491,3 +2503,15 @@
 @id	ribbon_custom.panning_hand	يد التحريك
 @id	ribbon_custom.undo_stroke	تراجع عن الخط
 @id	ribbon_custom.redo_stroke	إعادة الخط
+@id	ui.crop	اقتصاص
+@id	ui.crop_title	اقتصاص الصورة
+@id	ui.crop_apply	تطبيق
+@id	ui.crop_start_over	البدء من جديد
+@id	ui.crop_reset	إعادة تعيين الاقتصاص
+@id	ui.crop_hint	اسحب مقبضًا أو التحديد. استخدم Tab للتنقل بين المقابض، والأسهم للتحريك بمقدار بكسل واحد، ومع Shift بمقدار 10 بكسلات. اضغط Enter للتطبيق أو Esc للإلغاء.
+@id	ui.crop_read_error	تعذرت قراءة ملف الصورة.
+@id	ui.crop_format	يدعم الاقتصاص صور PNG وJPEG وGIF وWebP.
+@id	ui.crop_changed	تغيّرت الصورة.
+@id	ui.crop_no_original	الصورة الأصلية غير متاحة.
+@id	ui.crop_restored	تمت استعادة الصورة الأصلية
+@id	ui.crop_done	تم اقتصاص الصورة

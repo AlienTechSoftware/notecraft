@@ -53,28 +53,87 @@ impl eframe::App for Shell {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.windows.show(ui);
     }
+
+    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
+        opaque_clear(visuals)
+    }
+}
+
+/// What the framebuffer is cleared to before each frame: the panel colour at full alpha.
+/// eframe's default clear colour has alpha 0.7. This avoids partial alpha in the clear colour
+/// without changing window transparency. Whether this helps the washout in issue #822 is unverified.
+fn opaque_clear(visuals: &egui::Visuals) -> [f32; 4] {
+    let fill = visuals.panel_fill;
+    egui::Color32::from_rgb(fill.r(), fill.g(), fill.b()).to_normalized_gamma_f32()
 }
 
 fn use_own_window_frame(settings: &Settings) -> bool {
     settings.get("window_frame").as_deref() != Some("system")
 }
 
+/// Whether the window keeps drawing its own title bar, given the graphics backends it will be
+/// drawn with (issue #805). On Windows, with OpenGL on an old driver (Intel HD Graphics 5500 in
+/// the report), a window with no frame of the system's own was drawn about 20 points lower than
+/// where it takes clicks, under a black band: every button had to be clicked above where it was
+/// drawn. The Craft apps that use the system's title bar were not affected. So when OpenGL may be
+/// used, the window opens with the system's frame, for this run only; the setting is not changed.
+/// It has to be decided before the window exists: changing the frame of a window already drawn
+/// with OpenGL leaves the same black band.
+fn keep_own_frame(own_frame: bool, windows: bool, backends: Option<eframe::wgpu::Backends>) -> bool {
+    own_frame && !(windows && backends.is_some_and(|b| b.contains(eframe::wgpu::Backends::GL)))
+}
+
+/// How the window shows each frame (issue #949). Vertical sync stays on unless File > Options >
+/// Low-latency drawing is on, as PhotoCraft does for the same report: on some displays (G-SYNC on
+/// NVIDIA, a 144 Hz screen among several) the pointer stuttered outside a focused NoteCraft and
+/// was smooth inside it. `NOTECRAFT_PRESENT_MODE` (`vsync` or `novsync`) overrides the option, for
+/// testing. Never an exact mode: wgpu stops at start-up on one the driver lacks, so off is
+/// `AutoNoVsync`, which takes Immediate, else Mailbox, else Fifo.
+fn present_mode(low_latency: Option<&str>, env: Option<&str>) -> eframe::wgpu::PresentMode {
+    use eframe::wgpu::PresentMode;
+    match env.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        Some("vsync" | "fifo" | "autovsync") => return PresentMode::AutoVsync,
+        Some("novsync" | "autonovsync" | "immediate" | "mailbox") => return PresentMode::AutoNoVsync,
+        _ => {}
+    }
+    if low_latency.is_some_and(|v| v.trim() == "true") { PresentMode::AutoNoVsync } else { PresentMode::AutoVsync }
+}
+
+/// The graphics backends the window will be created with, as `craft_gpu` chose them for this
+/// computer: DirectX 12 alone when there is a usable graphics card, OpenGL as well or instead
+/// when there is not, or what `WGPU_BACKEND` asks for.
+fn planned_backends(options: &eframe::NativeOptions) -> Option<eframe::wgpu::Backends> {
+    match &options.wgpu_options.wgpu_setup {
+        eframe::egui_wgpu::WgpuSetup::CreateNew(setup) => Some(setup.instance_descriptor.backends),
+        eframe::egui_wgpu::WgpuSetup::Existing(_) => None,
+    }
+}
+
 fn desktop_options(viewport: egui::ViewportBuilder) -> eframe::NativeOptions {
     let defaults = eframe::NativeOptions::default();
-    #[cfg(windows)]
     let wgpu_options = {
         let mut graphics = defaults.wgpu_options;
         if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut graphics.wgpu_setup {
+            #[cfg(windows)]
             craft_gpu::configure(setup);
+            // Issue #1039: egui asks for fixed limits (16 values between shader stages, 8192 pixel
+            // textures) that some drivers lack, such as the Raspberry Pi 5's V3D (15, and 4096 on
+            // OpenGL), and the window then never opens. Each limit is lowered to what the adapter has.
+            let wanted = std::sync::Arc::clone(&setup.device_descriptor);
+            setup.device_descriptor = std::sync::Arc::new(move |adapter| {
+                let mut descriptor = wanted(adapter);
+                descriptor.required_limits = fit_limits(descriptor.required_limits, &adapter.limits());
+                descriptor
+            });
         }
         graphics
     };
-    eframe::NativeOptions {
-        viewport,
-        #[cfg(windows)]
-        wgpu_options,
-        ..defaults
-    }
+    eframe::NativeOptions { viewport, wgpu_options, ..defaults }
+}
+
+/// The limits asked for, each lowered to the adapter's where the adapter has less (issue #1039).
+fn fit_limits(wanted: eframe::wgpu::Limits, adapter: &eframe::wgpu::Limits) -> eframe::wgpu::Limits {
+    wanted.or_worse_values_from(adapter)
 }
 
 fn desktop_viewport(own_frame: bool) -> egui::ViewportBuilder {
@@ -86,12 +145,18 @@ fn desktop_viewport(own_frame: bool) -> egui::ViewportBuilder {
     notecraft_ui_egui::windows::with_window_frame(viewport, own_frame)
 }
 
-fn notebooks_dir(args: &[String]) -> PathBuf {
+fn notebooks_dir(args: &[String]) -> (PathBuf, bool) {
     let configured = notecraft_store::settings::configured_notebooks_dir(&Settings::default_location());
     // The development folder counts only in a debug build; a production install never reads it.
     let local = PathBuf::from("my-notebooks");
     let local = (cfg!(debug_assertions) && local.is_dir()).then_some(local);
-    notebooks_dir_from(args, configured, local, notecraft_store::settings::default_notebooks_dir())
+    let may_use_local_app_data =
+        implicit_notebooks_root(args, configured.as_deref(), local.as_deref(), std::env::var_os("NOTECRAFT_NOTEBOOKS").is_some());
+    (notebooks_dir_from(args, configured, local, notecraft_store::settings::default_notebooks_dir()), may_use_local_app_data)
+}
+
+fn implicit_notebooks_root(args: &[String], configured: Option<&Path>, local: Option<&Path>, env_override: bool) -> bool {
+    !env_override && configured.is_none() && local.is_none() && !args.iter().any(|arg| arg == "--notebooks")
 }
 
 fn notebooks_dir_from(args: &[String], configured: Option<PathBuf>, local: Option<PathBuf>, fallback: PathBuf) -> PathBuf {
@@ -214,8 +279,36 @@ fn icon() -> Option<egui::IconData> {
     Some(egui::IconData { rgba: img.into_raw(), width, height })
 }
 
-/// Says why the app cannot start. A release build on Windows has no console, so the message
-/// also goes into a box; otherwise the window would just never appear.
+/// Where notebooks go when the default folder in Documents cannot be made (issue #1034): the
+/// per-user local app data folder on Windows, which Controlled folder access does not guard.
+fn fallback_notebooks_dir() -> Option<PathBuf> {
+    if cfg!(windows) { std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("NoteCraft").join("Notebooks")) } else { None }
+}
+
+/// The note shown when notebooks went to the fallback folder instead of the default one.
+fn fallback_notice(wanted: &Path, used: &Path, error: &str, save_error: Option<&str>) -> String {
+    let persistence = save_error.map_or_else(
+        || "This folder will be used on later starts.".to_string(),
+        |error| format!("NoteCraft could not remember this folder ({error}). You may need to select it again after restarting."),
+    );
+    format!(
+        "NoteCraft could not create its notebooks folder\n{}\n({error}){}\n\nYour notebooks are kept in\n{}\n{persistence} File > Options > Notebooks folder chooses another folder.",
+        wanted.display(),
+        blocked_folder_hint(),
+        used.display(),
+    )
+}
+
+/// On Windows, what most often stops NoteCraft writing in Documents, and where to allow it.
+fn blocked_folder_hint() -> &'static str {
+    if cfg!(windows) {
+        "\n\nWindows Security may be blocking it: Controlled folder access keeps apps out of Documents until they are allowed (Windows Security > Virus & threat protection > Ransomware protection > Allow an app through Controlled folder access)."
+    } else {
+        ""
+    }
+}
+
+/// A release build on Windows has no console, so show the startup failure in a box.
 fn fail(message: &str) -> ! {
     eprintln!("{message}");
     rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("NoteCraft").set_description(message).show();
@@ -306,18 +399,39 @@ fn main() -> eframe::Result {
             }
         }
     }
-    let root = notebooks_dir(&args);
+    let (root, may_use_local_app_data) = notebooks_dir(&args);
     applog::info(&format!("notebooks folder: {}", root.display()));
     let executable = match std::env::current_exe() {
         Ok(path) => path,
         Err(error) => fail(&format!("Could not locate the generated Welcome notebook payload: {error}")),
     };
     let payload = demo_payload(&executable).unwrap_or_else(|| fail("Could not locate the generated Welcome notebook payload."));
-    let session = match Session::new(&root, Settings::default_location()) {
-        Ok(s) => s,
+    let (session, root) = match Session::new(&root, Settings::default_location()) {
+        Ok(s) => (s, root),
         Err(e) => {
             applog::line("ERROR", &format!("cannot open the notebooks folder {}: {e}", root.display()));
-            fail(&format!("NoteCraft cannot open the notebooks folder {}: {e}", root.display()));
+            // Issue #1034: the default folder in Documents could not be made, often because
+            // Windows Security's Controlled folder access keeps apps it does not know out of
+            // Documents (it reports "file not found"). Notebooks then go to a folder NoteCraft may
+            // write, and the person is told where and why.
+            let fallback = may_use_local_app_data.then(fallback_notebooks_dir).flatten().filter(|dir| *dir != root);
+            match fallback.and_then(|dir| Session::new(&dir, Settings::default_location()).ok().map(|s| (s, dir))) {
+                Some((s, dir)) => {
+                    applog::info(&format!("notebooks folder: {} instead (issue #1034)", dir.display()));
+                    // Remember the alternate folder only when the settings save succeeds.
+                    let save_error = s.settings.set_atomically("last_notebooks_root", &dir.to_string_lossy()).err().map(|error| error.to_string());
+                    if let Some(error) = &save_error {
+                        applog::line("WARN", &format!("could not keep the notebooks folder: {error}"));
+                    }
+                    rfd::MessageDialog::new()
+                        .set_level(rfd::MessageLevel::Warning)
+                        .set_title("NoteCraft")
+                        .set_description(fallback_notice(&root, &dir, &e.to_string(), save_error.as_deref()))
+                        .show();
+                    (s, dir)
+                }
+                None => fail(&format!("NoteCraft cannot open the notebooks folder {}: {e}{}", root.display(), blocked_folder_hint())),
+            }
         }
     };
     // An explicit command-line root becomes the next launch's remembered notebook root.
@@ -345,7 +459,24 @@ fn main() -> eframe::Result {
     } else {
         applog::info("app icon was not installed on native viewport");
     }
-    let options = desktop_options(viewport);
+    let mut options = desktop_options(viewport);
+    options.wgpu_options.surface.present_mode = present_mode(
+        session.settings.get(notecraft_ui_egui::app::LOW_LATENCY_KEY).as_deref(),
+        std::env::var("NOTECRAFT_PRESENT_MODE").ok().as_deref(),
+    );
+    applog::info(&format!("present mode: {:?}", options.wgpu_options.surface.present_mode));
+    // OpenGL on Windows: the system's frame, chosen before the window exists (issue #805).
+    let own_frame = if keep_own_frame(own_frame, cfg!(windows), planned_backends(&options)) {
+        own_frame
+    } else {
+        if own_frame {
+            applog::info(
+                "OpenGL may draw the window on Windows: it opens with the system's title bar so clicks land where the controls are drawn (issue #805)",
+            );
+            options.viewport = options.viewport.clone().with_decorations(true);
+        }
+        false
+    };
     applog::info(&format!("session open ({} tree nodes); starting the window", session.tree().len()));
     let open = open_arg(&args);
     let expand = args.iter().any(|a| a == "--expand-all");
@@ -467,6 +598,78 @@ fn main() -> eframe::Result {
 mod tests {
     use super::*;
 
+    /// Issue #805: only OpenGL on Windows gives up the window's own title bar, and only when the
+    /// window was going to draw one.
+    #[test]
+    fn opengl_on_windows_takes_the_systems_title_bar() {
+        use eframe::wgpu::Backends;
+        assert!(!keep_own_frame(true, true, Some(Backends::GL)), "OpenGL on Windows: the system's frame");
+        assert!(!keep_own_frame(true, true, Some(Backends::DX12 | Backends::GL)), "WARP and OpenGL: OpenGL is drawn with");
+        assert!(keep_own_frame(true, true, Some(Backends::DX12)), "DirectX 12 alone keeps the window's own");
+        assert!(keep_own_frame(true, true, None), "a graphics instance given from outside: as the setting says");
+        assert!(keep_own_frame(true, false, Some(Backends::GL)), "OpenGL elsewhere keeps it");
+        assert!(!keep_own_frame(false, true, Some(Backends::DX12)), "the system's frame chosen stays chosen");
+    }
+
+    #[test]
+    fn the_window_is_cleared_to_an_opaque_colour() {
+        for visuals in [egui::Visuals::dark(), egui::Visuals::light()] {
+            let [_, _, _, alpha] = opaque_clear(&visuals);
+            assert_eq!(alpha, 1.0, "issue #822: nothing behind the window shows through");
+        }
+    }
+
+    /// Issue #1039: a driver with fewer inter-stage values or smaller textures than egui asks for,
+    /// like the Raspberry Pi 5's, gets a device within its limits; a bigger one keeps egui's.
+    #[test]
+    fn device_limits_fit_what_the_adapter_has() {
+        use eframe::wgpu::Limits;
+        let egui = Limits { max_texture_dimension_2d: 8192, ..Limits::default() };
+        let pi = Limits { max_inter_stage_shader_variables: 15, max_texture_dimension_2d: 4096, ..Limits::default() };
+        let fitted = fit_limits(egui.clone(), &pi);
+        assert_eq!(fitted.max_inter_stage_shader_variables, 15);
+        assert_eq!(fitted.max_texture_dimension_2d, 4096);
+        assert!(fitted.check_limits(&pi), "every limit is within the adapter's");
+        let big = Limits { max_texture_dimension_2d: 16384, ..Limits::default() };
+        assert_eq!(fit_limits(egui.clone(), &big).max_texture_dimension_2d, 8192, "never more than asked");
+    }
+
+    /// Issue #1034: when Documents is blocked, the note names the folder wanted, the error, and
+    /// the folder used instead, and on Windows says where Controlled folder access is allowed.
+    #[test]
+    fn the_fallback_notice_says_what_failed_and_where_notebooks_went() {
+        let wanted = Path::new("C:/Users/ada/Documents/NoteCraft");
+        let used = Path::new("C:/Users/ada/AppData/Local/NoteCraft/Notebooks");
+        let note = fallback_notice(wanted, used, "os error 2", None);
+        let unsaved = fallback_notice(wanted, used, "os error 2", Some("settings read-only"));
+        assert!(unsaved.contains("settings read-only") && unsaved.contains("select it again after restarting"), "{unsaved}");
+        assert!(note.contains("Documents/NoteCraft") && note.contains("os error 2") && note.contains("Local/NoteCraft/Notebooks"), "{note}");
+        assert_eq!(note.contains("Controlled folder access"), cfg!(windows));
+        assert_eq!(fallback_notebooks_dir().is_some(), cfg!(windows) && std::env::var_os("LOCALAPPDATA").is_some());
+    }
+
+    /// Issue #949: vertical sync stays on unless the option or the override turns it off, and the
+    /// override is never an exact mode a driver could lack.
+    #[test]
+    fn vsync_is_on_unless_low_latency_drawing_turns_it_off() {
+        use eframe::wgpu::PresentMode;
+        assert_eq!(present_mode(None, None), PresentMode::AutoVsync);
+        assert_eq!(present_mode(Some("false"), None), PresentMode::AutoVsync);
+        assert_eq!(present_mode(Some("true"), None), PresentMode::AutoNoVsync);
+        assert_eq!(present_mode(Some("true"), Some("vsync")), PresentMode::AutoVsync, "the override wins");
+        assert_eq!(present_mode(None, Some(" Immediate ")), PresentMode::AutoNoVsync, "never an exact mode");
+        assert_eq!(present_mode(Some("true"), Some("nonsense")), PresentMode::AutoNoVsync, "a bad override is ignored");
+    }
+
+    /// The backends read for #805 are the ones the window is created with.
+    #[cfg(windows)]
+    #[test]
+    fn the_planned_backends_are_the_windows_own() {
+        let options = desktop_options(egui::ViewportBuilder::default());
+        let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &options.wgpu_options.wgpu_setup else { panic!("a new instance") };
+        assert_eq!(planned_backends(&options), Some(setup.instance_descriptor.backends));
+    }
+
     #[cfg(windows)]
     #[test]
     fn windows_window_uses_safe_backends_or_the_explicit_override() {
@@ -561,7 +764,7 @@ mod tests {
     #[test]
     fn the_notebooks_flag_wins() {
         let args = vec!["--notebooks".to_string(), "somewhere".to_string()];
-        assert_eq!(notebooks_dir(&args), PathBuf::from("somewhere"));
+        assert_eq!(notebooks_dir(&args).0, PathBuf::from("somewhere"));
     }
 
     #[test]
@@ -578,6 +781,16 @@ mod tests {
     }
 
     #[test]
+    fn startup_can_fall_back_only_from_an_implicit_notebooks_root() {
+        let default = Path::new("Documents/NoteCraft");
+        assert!(implicit_notebooks_root(&[], None, None, false));
+        assert!(!implicit_notebooks_root(&["--notebooks".into(), default.to_string_lossy().into()], None, None, false));
+        assert!(!implicit_notebooks_root(&[], Some(default), None, false));
+        assert!(!implicit_notebooks_root(&[], None, Some(default), false));
+        assert!(!implicit_notebooks_root(&[], None, None, true));
+    }
+
+    #[test]
     fn notebook_flag_without_a_value_uses_the_default_not_a_saved_root() {
         let args = vec!["--notebooks".to_string()];
         assert_eq!(
@@ -589,7 +802,7 @@ mod tests {
     #[test]
     fn a_trailing_flag_without_a_value_falls_back_to_the_default() {
         let args = vec!["--notebooks".to_string()];
-        assert_eq!(notebooks_dir(&args), notecraft_store::settings::default_notebooks_dir());
+        assert_eq!(notebooks_dir(&args).0, notecraft_store::settings::default_notebooks_dir());
     }
 
     #[test]

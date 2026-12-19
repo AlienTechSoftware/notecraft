@@ -538,6 +538,8 @@
 @id	ui.delete_file	מחק קובץ
 @id	ui.delete_ink	מחק דיו
 @id	ui.delete_ink_tip	מחק את הדיו שנבחר
+@id	ui.pen_properties	מאפייני עט
+@id	ui.pen_properties_tip	שינוי הצבע והעובי של הדיו שנבחר
 @id	ui.delete_notebook	מחק מחברת
 @id	ui.delete_notebook_2	מחק מחברת...
 @id	ui.delete_notebook_title_and_everything_inside_it	למחוק את המחברת "{title}" ואת כל מה שבתוכה?
@@ -809,6 +811,10 @@
 @id	ui.not_built_yet	טרם נבנה
 @id	ui.not_drawn_why	לא צויר: {why}
 @id	ui.not_used_by_the_page	לא בשימוש על ידי הדף
+@id	ui.remove_unused_files	הסרת קבצים שאינם בשימוש
+@id	ui.the_page_no_longer_uses_these_files_count	הדף כבר לא משתמש בקבצים האלה ({count}). למחוק אותם מהתיקייה שלו?
+@id	ui.unused_files_are_removed_from_disk	הם נמחקים מהדיסק: ביטול לא מחזיר אותם, וגרסה קודמת של הדף שהציגה אותם לא תציג אותם עוד.
+@id	ui.unused_files_deleted_count	קבצים שאינם בשימוש נמחקו: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	כתיבת הערות וארגון ב-Rust טהור. ההערות שלך הם תיקיות וקבצים רגילים.
 @id	ui.notebook	מחברת
 @id	ui.notebook_closed_its_files_are_still_on_disk	המחברת נסגרה; הקבצים שלה עדיין על הכונן
@@ -855,6 +861,7 @@
 @id	ui.open_a_notebook	פתח מחברת
 @id	ui.open_a_page_first	פתח דף תחילה
 @id	ui.open_a_page_first_then_drop_files_onto_it	פתח דף תחילה, ואז גרור קבצים אליו.
+@id	ui.only_pictures_can_be_dropped_here_from_other_apps_for_now	בינתיים ניתן לשחרר כאן רק תמונות מאפליקציות אחרות.
 @id	ui.notecraft_closed_while_showing_the_last_page_so_it_was_not_reopened	NoteCraft נסגר בזמן הצגת הדף האחרון, ולכן הוא לא נפתח שוב. פתחו אותו מהמקטע שלו כדי לנסות שוב.
 @id	ui.open_attachment	פתח קובץ מצורף
 @id	ui.open_every_level	פתח כל רמה
@@ -1953,6 +1960,8 @@
 @id	ui.date_format	תבנית תאריך
 @id	ui.time_format	תבנית שעה
 @id	ui.date_time_format_hint	השאירו שדה ריק כדי להשתמש בברירת המחדל. קודי תאריך: %Y %y %m %d %e %A %a %B %b. קודי שעה: %H %I %M %p. השתמשו ב־%% לסימן אחוז.
+@id	ui.between_the_date_and_the_time	בין התאריך לשעה
+@id	ui.date_time_format_hint_bare	הוסיפו - אחרי % כדי להשמיט את האפס המוביל של מספר: %-d %-m %-y %-H %-I %-M. בין התאריך לשעה יופיע מה שתקלידו, גם רווח יחיד; אם נשאר ריק, זהו פסיק ורווח.
 @id	ui.date_time_format_invalid	תבנית לא תקינה
 @id	ui.date_time_format_save	שמירת תבניות
 @id	ui.date_time_formats	תבניות תאריך ושעה
@@ -2256,6 +2265,9 @@
 @id	ui.version_with_files	דיו וקבצים: {count}
 @id	ui.scratch_out	מחק דיו באמצעות תנועת קשקוש
 @id	ui.scratch_out_tip	קשקשו במהירות הלוך ושוב על דיו שציירתם כדי למחוק אותו. קשקוש שאינו על דיו, או שאינו בבירור תנועת מחיקה, נשאר כדיו.
+@id	ui.low_latency_drawing	ציור בהשהיה נמוכה
+@id	ui.low_latency_drawing_desc	מכבה סנכרון אנכי, כך שהדיו עוקב אחר העט מקרוב יותר והסמן נשאר חלק בחלק מהמסכים. התמונה עלולה להיקרע. חל בפעם הבאה ש-NoteCraft מופעל.
+@id	ui.applies_at_the_next_start	חל בפעם הבאה ש-NoteCraft מופעל
 @id	ui.centre_the_page	מרכז את הדף
 @id	ui.centre_the_page_tip	בחלון רחב הדף ממוקם באמצע. כבו אפשרות זו כדי להתחיל אותו ליד הקצה השמאלי. דף עם גודל נייר נשאר ממורכז.
 @id	ui.fit_the_date_box	התאם את תיבת התאריך
@@ -2491,3 +2503,15 @@
 @id	ribbon_custom.panning_hand	יד הזזה
 @id	ribbon_custom.undo_stroke	ביטול משיכה
 @id	ribbon_custom.redo_stroke	ביצוע חוזר של משיכה
+@id	ui.crop	חיתוך
+@id	ui.crop_title	חיתוך תמונה
+@id	ui.crop_apply	החלה
+@id	ui.crop_start_over	התחלה מחדש
+@id	ui.crop_reset	איפוס החיתוך
+@id	ui.crop_hint	גררו נקודת אחיזה או את הבחירה. Tab עובר בין נקודות האחיזה. החצים מזיזים בפיקסל אחד ועם Shift בעשרה פיקסלים. Enter מחיל את החיתוך ו־Esc מבטל.
+@id	ui.crop_read_error	לא ניתן לקרוא את קובץ התמונה.
+@id	ui.crop_format	ניתן לחתוך תמונות PNG, JPEG, GIF ו־WebP.
+@id	ui.crop_changed	התמונה השתנתה.
+@id	ui.crop_no_original	התמונה המקורית אינה זמינה.
+@id	ui.crop_restored	התמונה המקורית שוחזרה
+@id	ui.crop_done	התמונה נחתכה

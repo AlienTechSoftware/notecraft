@@ -167,9 +167,10 @@ jobs:
         run: |
           rustup install
           rustup component add llvm-tools
-      # The plain build (xtask and the default-feature check) and the registry. The instrumented
-      # build has its own cache below, so the nested target folder is not archived twice.
+      # Only macOS still runs plain checks in this job. The instrumented cache below
+      # already includes the registry. Do not restore a second copy on Linux or Windows.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        if: matrix.platform == 'macos'
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
@@ -182,10 +183,10 @@ jobs:
           free -h
           df -h /
       # The tests build with the voice feature, so the default features are checked on their own.
-      # On Linux the clippy job checks them, every target included.
+      # Linux uses workspace clippy and Windows checks in the parallel voice job.
       - name: Check default-feature workspace
-        if: matrix.platform != 'linux'
-        run: cargo xtask devx-time check -- cargo check --workspace --locked --timings
+        if: matrix.platform == 'macos'
+        run: &default_check cargo xtask devx-time check -- cargo check --workspace --locked --timings
       - name: Restore instrumented Rust build
         id: coverage-cache
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
@@ -216,66 +217,30 @@ jobs:
           eval "$coverage_env"
           cargo llvm-cov clean --workspace
           # Plain cargo test keeps stable Rust's doc tests alongside unit and integration tests.
-          cargo xtask devx-time build -- cargo test --workspace --locked --features notecraft/voice --no-run --timings
-      # A single feature selection covers workspace, UI and dictation tests. Linux retries once
-      # after an infrastructure failure (out of disk or memory), never after a test failure.
+          bash .github/scripts/ci-test.sh build
+      # UI tests wait for background work. Let other tests use those waits without
+      # increasing the number of concurrent compiler processes or GPU readbacks.
       - name: Run workspace and voice tests with coverage
         env: *instrumented
         run: |
           set -euo pipefail
           coverage_env=$(cargo llvm-cov show-env --sh)
           eval "$coverage_env"
-          if [[ "$RUNNER_OS" == macOS ]]; then
-            # The runner's diskimages-helper sometimes refuses every attach for longer than
-            # install_dmg's own three minutes of retries (issue #839). When that is the only
-            # failure, run the suite once more, as Linux does after a full disk; any other
-            # failure stands.
-            cargo xtask devx-time tests -- bash -c '
-              set -o pipefail
-              set +e
-              cargo test --workspace --locked --features notecraft/voice 2>&1 | tee cargo-test.log
-              status=${PIPESTATUS[0]}
-              set -e
-              if [[ "$status" -eq 0 ]]; then exit 0; fi
-              failed=$(grep -E "^test .* \.\.\. FAILED$" cargo-test.log | sort -u)
-              if [[ "$failed" == "test self_update::tests::the_new_bundle_replaces_the_running_one ... FAILED" ]] &&
-                grep -q "hdiutil: attach failed - Resource temporarily unavailable" cargo-test.log; then
-                echo "::warning::macOS could not attach a disk image (issue #839); running the tests again"
-                cargo test --workspace --locked --features notecraft/voice
-                exit $?
-              fi
-              exit "$status"
-            '
-            exit 0
-          fi
-          if [[ "$RUNNER_OS" != Linux ]]; then
-            cargo xtask devx-time tests -- cargo test --workspace --locked --features notecraft/voice
-            exit 0
-          fi
-          cargo xtask devx-time tests -- bash -c '
-            set -o pipefail
-            set +e
-            cargo test --workspace --locked --features notecraft/voice 2>&1 | tee cargo-test.log
-            status=${PIPESTATUS[0]}
-            set -e
-            if [[ "$status" -eq 0 ]]; then exit 0; fi
-            if grep -Eq "No space left on device|IO failure on output stream|Bus error|signal 7" cargo-test.log; then
-              echo "Retrying after an infrastructure/resource failure"
-              cargo test --workspace --locked --features notecraft/voice
-              exit $?
-            fi
-            exit "$status"
-          '
+          export RUST_TEST_THREADS=8
+          bash .github/scripts/ci-test.sh tests
       - name: Generate coverage report
         id: coverage-report
+        env: *instrumented
         continue-on-error: true
         run: |
           set -euo pipefail
           report="$PWD/target/coverage-summary.json"
           # The standalone report command filters file names, not Cargo packages. Windows names
           # use backslashes.
-          CARGO_LLVM_COV_TARGET_DIR=target/llvm-cov-target CARGO_LLVM_COV_BUILD_DIR=target/llvm-cov-target \
-            cargo llvm-cov report --ignore-filename-regex '(^|[/\\])xtask[/\\]' --json --summary-only --output-path "$report"
+          cargo llvm-cov report --ignore-filename-regex '(^|[/\\])xtask[/\\]' --json --summary-only --output-path "$report"
+          # Reuse the timing wrapper binary from the build, avoiding a second plain build.
+          coverage_env=$(cargo llvm-cov show-env --sh)
+          eval "$coverage_env"
           cargo xtask coverage --report-existing
       - name: Upload coverage report
         if: steps.coverage-report.outcome == 'success'
@@ -344,8 +309,38 @@ jobs:
         with:
           key: voice
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Give the moved check its own history so it cannot overwrite build/test samples.
+      - name: Restore Windows check timing history
+        if: matrix.platform == 'windows'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: target/devx/timings.jsonl
+          key: &windows_check_key devx-timing-v1-windows-check-${{ hashFiles('rust-toolchain.toml') }}-${{ github.run_id }}
+          restore-keys: |
+            devx-timing-v1-windows-check-${{ hashFiles('rust-toolchain.toml') }}-
+      # Use the existing plain Rust cache and runner while the Windows tests compile.
+      - name: Check default-feature workspace
+        if: matrix.platform == 'windows'
+        shell: bash
+        env:
+          CARGO_BUILD_JOBS: "4"
+        run: *default_check
       - name: Lint voice feature
         run: *voice_clippy
+      - name: Save Windows check timing history
+        if: matrix.platform == 'windows' && github.ref == 'refs/heads/main' && success()
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: target/devx/timings.jsonl
+          key: *windows_check_key
+      - name: Upload Windows check compilation timings
+        if: always() && matrix.platform == 'windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cargo-timings-windows-check-${{ github.run_attempt }}
+          path: target/cargo-timings/cargo-timing-*.html
+          if-no-files-found: ignore
+          retention-days: 14
 
   static:
     name: static checks
@@ -357,11 +352,11 @@ jobs:
           fetch-depth: 0
       - name: Install Rust
         run: rustup install
-      # The Linux build/test job already compiles xtask with the same dev profile.
+      # Linux build/test now restores only the instrumented cache. Keep the plain
+      # xtask and demo dependencies here, populated by trusted main runs.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          shared-key: platform-build-test
-          save-if: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Branch check
         run: cargo xtask check-branch
       - name: PII scanner
@@ -378,6 +373,8 @@ jobs:
         run: cargo xtask demo-check
       - name: Welcome notebook language count in release checks
         run: cargo xtask language-count
+      - name: Test desktop CI retry policy
+        run: bash .github/scripts/test-ci-retry.sh
       - name: Test nightly version selection
         run: bash .github/scripts/test-nightly-version.sh
       - name: Test macOS notarization receipts and status handling
@@ -389,14 +386,30 @@ jobs:
   # ArtCraft repositories. cargo-deny is pinned so a new release cannot change the result.
   deny:
     name: advisories, licences, bans and sources (cargo deny)
+    env:
+      DENY_VERSION: "0.20.2"
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Rust
         run: rustup install
+      # Cache the pinned executable only. The policy and advisory checks run every time.
+      - name: Restore cargo-deny
+        id: deny-tool
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cargo/bin/cargo-deny
+          key: cargo-deny-${{ env.DENY_VERSION }}-ubuntu24-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml') }}
       - name: Install cargo-deny
-        run: cargo install cargo-deny --locked --version 0.20.2
+        if: steps.deny-tool.outputs.cache-hit != 'true'
+        run: cargo install cargo-deny --locked --version "=$DENY_VERSION"
+      - name: Save cargo-deny from main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.deny-tool.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cargo/bin/cargo-deny
+          key: ${{ steps.deny-tool.outputs.cache-primary-key }}
       - name: Check dependency policy
         run: cargo deny --locked check advisories licenses bans sources
 
@@ -432,6 +445,9 @@ jobs:
         run: |
           status=0
           mkdir -p target
+          # The floor runs after the slowest platform. This fresh runner builds only
+          # a JSON reader, so skip optimizing xtask and its dependencies.
+          floor=(cargo --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.opt-level=0' xtask coverage --check-floor)
           for platform in linux windows macos; do
             echo "== $platform"
             if ! cp "coverage/coverage-$platform/coverage-summary.json" target/coverage-summary.json; then
@@ -439,7 +455,7 @@ jobs:
               status=1
               continue
             fi
-            cargo xtask coverage --check-floor || status=1
+            "${floor[@]}" || status=1
           done
           exit "$status"
 
