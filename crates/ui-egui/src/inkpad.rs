@@ -2826,18 +2826,24 @@ fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], befor
         }
         file
     } else {
-        let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
-        if let Err(error) = file.write_all(new).and_then(|()| file.sync_all()) {
-            drop(file);
-            let _ = std::fs::remove_file(path);
-            return Err(error);
-        }
-        file
+        create_ink_in_place(path, |file| {
+            file.write_all(new)?;
+            file.sync_all()
+        })?
     };
     // If an outside writer replaced the path while we wrote, leave the live drawing
     // dirty so the window never reports that the detached write reached the page.
     check_ink_handle(path, &file)?;
     Ok(out)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+fn create_ink_in_place(path: &Path, write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>) -> std::io::Result<std::fs::File> {
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
+    // On failure, don't unlink a name that may now belong to another writer.
+    // Report the error without clearing the live drawing so it can be recovered.
+    write(&mut file)?;
+    Ok(file)
 }
 
 #[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
@@ -2976,6 +2982,25 @@ mod tests {
         let error = write_ink_in_place(&file, None, b"another drawing", || Ok(())).expect_err("refuse to overwrite");
         assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
         assert_eq!(std::fs::read(&file).expect("original"), b"first drawing");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_first_ink_write_does_not_remove_a_replacement() {
+        use std::io::Write as _;
+        let folder = TempDir::new("ink-first-save-interrupted");
+        let file = folder.path().join(FILE);
+        let moved = folder.path().join("interrupted.svg");
+        let error = create_ink_in_place(&file, |opened| {
+            opened.write_all(b"partial")?;
+            std::fs::rename(&file, &moved)?;
+            std::fs::write(&file, b"other writer's drawing")?;
+            Err(std::io::Error::other("injected write failure"))
+        })
+        .expect_err("save must fail");
+        assert_eq!(error.to_string(), "injected write failure");
+        assert_eq!(std::fs::read(&file).expect("replacement survives"), b"other writer's drawing");
+        assert_eq!(std::fs::read(&moved).expect("detached file"), b"partial");
     }
 
     #[cfg(unix)]
