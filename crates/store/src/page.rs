@@ -7,6 +7,9 @@ use notecraft_model::{Container, Dir, PageFormat, container, id::new_id, justify
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// Reserved directory prefix for unpublished, same-filesystem ink saves.
+pub const INK_STAGING_PREFIX: &str = ".notecraft-ink-stage-";
+
 /// Pages larger than this are refused (a guard against hostile or accidental input).
 pub const MAX_PAGE_BYTES: usize = 50 * 1024 * 1024;
 

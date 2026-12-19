@@ -2814,7 +2814,10 @@ fn replace_ink<T>(
     use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
     let folder = file.parent().unwrap_or_else(|| Path::new("."));
     // Keep the staged bytes out of sight even after assigning the final file's access ACL.
-    let private = tempfile::Builder::new().prefix(".ink-").permissions(std::fs::Permissions::from_mode(0o700)).tempdir_in(folder)?;
+    let private = tempfile::Builder::new()
+        .prefix(notecraft_store::page::INK_STAGING_PREFIX)
+        .permissions(std::fs::Permissions::from_mode(0o700))
+        .tempdir_in(folder)?;
     let pending = private.path().join(FILE);
     let mut staged = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&pending)?;
     write(&mut staged)?;
