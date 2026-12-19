@@ -2701,53 +2701,50 @@ fn replace_ink<T>(
     write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
     before_replace: impl FnOnce() -> std::io::Result<T>,
 ) -> std::io::Result<T> {
+    use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
     let folder = file.parent().unwrap_or_else(|| Path::new("."));
-    let pending = folder.join(format!(".ink-{}.tmp", notecraft_model::id::new_id()));
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt as _;
-        // A new temporary file must not expose a private drawing while it is written.
-        options.mode(0o600);
+    // Keep the staged bytes out of sight even after assigning the final file's access ACL.
+    let private = tempfile::Builder::new().prefix(".ink-").permissions(std::fs::Permissions::from_mode(0o700)).tempdir_in(folder)?;
+    let pending = private.path().join(FILE);
+    let mut staged = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&pending)?;
+    write(&mut staged)?;
+    staged.sync_all()?;
+    let stamp = check_linux_ink_destination(file, &staged)?.map(|(_, metadata)| metadata);
+    // The callback can save the page body. Check the same inode and access metadata again
+    // after it finishes. The staging directory keeps the intermediate ACL private.
+    let out = before_replace()?;
+    let before = check_linux_ink_destination(file, &staged)?;
+    if before.as_ref().map(|(_, metadata)| *metadata) != stamp {
+        return Err(std::io::Error::other("The ink destination changed during the save."));
     }
-    let mut staged = options.open(&pending)?;
-    let staged_result = write(&mut staged);
-
-    let staged_path = &pending;
-    let result = (move || {
-        staged_result?;
+    if let Some((original, observed)) = before {
+        copy_ink_access_acl(&original, &staged)?;
+        staged.set_permissions(original.metadata()?.permissions())?;
         staged.sync_all()?;
-        let stamp = check_linux_ink_destination(file, &staged)?;
-        // The callback can save the page body. Do not snapshot the original permissions
-        // until it finishes, and check the inode and access metadata again after syncing.
-        let out = before_replace()?;
-        let before = check_linux_ink_destination(file, &staged)?;
-        if before.as_ref().map(|(_, s)| *s) != stamp.as_ref().map(|(_, s)| *s) {
+        drop(staged);
+        if ink_file_stamp(&std::fs::symlink_metadata(file)?) != observed {
             return Err(std::io::Error::other("The ink destination changed during the save."));
         }
-        if let Some((original, observed)) = before {
-            copy_ink_access_acl(&original, &staged)?;
-            staged.set_permissions(original.metadata()?.permissions())?;
-            staged.sync_all()?;
-            if ink_file_stamp(&std::fs::symlink_metadata(file)?) != observed {
-                return Err(std::io::Error::other("The ink destination changed during the save."));
-            }
-        }
+        // This is a late validation, not a lock against arbitrary non-cooperating writers.
+        std::fs::rename(&pending, file)?;
+    } else {
         drop(staged);
-        if stamp.is_some() {
-            std::fs::rename(staged_path, file)?;
-        } else {
-            // A new drawing must not clobber one created by another window.
-            use rustix::fs::{CWD, RenameFlags, renameat_with};
-            renameat_with(CWD, staged_path, CWD, file, RenameFlags::NOREPLACE)?;
-        }
-        Ok(out)
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&pending);
+        use rustix::fs::{CWD, RenameFlags, renameat_with};
+        publish_new_ink(&pending, file, || renameat_with(CWD, &pending, CWD, file, RenameFlags::NOREPLACE))?;
     }
-    result
+    Ok(out)
+}
+
+#[cfg(target_os = "linux")]
+fn publish_new_ink(pending: &Path, file: &Path, rename: impl FnOnce() -> rustix::io::Result<()>) -> std::io::Result<()> {
+    use rustix::io::Errno;
+    match rename() {
+        Ok(()) => Ok(()),
+        // Both operations refuse to replace an existing name. The temporary directory
+        // cleans up the extra link after successful publication.
+        Err(Errno::NOTSUP | Errno::NOSYS | Errno::INVAL) => std::fs::hard_link(pending, file),
+        Err(error) => Err(error.into()),
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -2787,7 +2784,7 @@ fn check_linux_ink_destination(file: &Path, staged: &std::fs::File) -> std::io::
 fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], before_write: impl FnOnce() -> std::io::Result<T>) -> std::io::Result<T> {
     use std::io::{Read as _, Seek as _, Write as _};
 
-    let mut existing = match std::fs::symlink_metadata(path) {
+    let existing = match std::fs::symlink_metadata(path) {
         Ok(meta) if meta.is_file() => {
             let opened = std::fs::OpenOptions::new().read(true).write(true).open(path)?;
             #[cfg(unix)]
@@ -2807,12 +2804,14 @@ fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], befor
     let out = before_write()?;
     let fail_changed = || std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload.");
     if let Some(old) = expected {
-        let mut file = existing.take().ok_or_else(fail_changed)?;
+        let mut file = existing.ok_or_else(fail_changed)?;
+        check_ink_handle(path, &file)?;
         let mut current = Vec::new();
         (&mut file).take(old.len() as u64 + 1).read_to_end(&mut current)?;
         if current != old {
             return Err(fail_changed());
         }
+        check_ink_handle(path, &file)?;
         let write = |file: &mut std::fs::File, bytes: &[u8]| -> std::io::Result<()> {
             file.rewind()?;
             file.write_all(bytes)?;
@@ -2825,6 +2824,9 @@ fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], befor
             }
             return Err(error);
         }
+        // If an outside writer replaced the path while we wrote, leave the live drawing
+        // dirty so the window never reports that the detached write reached the page.
+        check_ink_handle(path, &file)?;
     } else {
         let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
         if let Err(error) = file.write_all(new).and_then(|()| file.sync_all()) {
@@ -2834,6 +2836,30 @@ fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], befor
         }
     }
     Ok(out)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+fn check_ink_handle(path: &Path, opened: &std::fs::File) -> std::io::Result<()> {
+    let current = std::fs::symlink_metadata(path)?;
+    if !current.is_file() {
+        return Err(std::io::Error::other("The ink destination is not a regular file."));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        let actual = opened.metadata()?;
+        if (current.dev(), current.ino()) == (actual.dev(), actual.ino()) {
+            return Ok(());
+        }
+    }
+    #[cfg(windows)]
+    {
+        use same_file::Handle;
+        if Handle::from_path(path)? == Handle::from_file(opened.try_clone()?)? {
+            return Ok(());
+        }
+    }
+    Err(std::io::Error::other("The ink destination changed during the save."))
 }
 
 /// A rename does not carry Linux POSIX access ACLs, and a new inode can inherit a
@@ -2939,6 +2965,37 @@ mod tests {
         assert_eq!(std::fs::read(&link).expect("same file"), b"new ink");
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn in_place_ink_save_rejects_a_replaced_path_with_unchanged_bytes() {
+        let folder = TempDir::new("ink-detached-handle");
+        let file = folder.path().join(FILE);
+        let moved = folder.path().join("moved.svg");
+        std::fs::write(&file, b"same ink").expect("original");
+        let saved = write_ink_in_place(&file, Some(b"same ink"), b"edited", || {
+            std::fs::rename(&file, &moved)?;
+            std::fs::write(&file, b"same ink")
+        });
+        assert!(saved.is_err(), "the pathname no longer refers to the opened file");
+        assert_eq!(std::fs::read(&file).expect("replacement"), b"same ink");
+        assert_eq!(std::fs::read(&moved).expect("original"), b"same ink");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn hard_link_fallback_publishes_a_new_drawing_without_overwriting_one() {
+        let folder = TempDir::new("ink-non-clobber-fallback");
+        let staged = folder.path().join("staged");
+        let file = folder.path().join(FILE);
+        std::fs::write(&staged, b"staged ink").expect("stage");
+        publish_new_ink(&staged, &file, || Err(rustix::io::Errno::NOTSUP)).expect("publish with fallback");
+        std::fs::remove_file(&staged).expect("clean up staged name");
+        std::fs::write(&staged, b"another drawing").expect("stage something different");
+        let error = publish_new_ink(&staged, &file, || Err(rustix::io::Errno::NOTSUP)).expect_err("refuse an existing name");
+        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&file).expect("first drawing"), b"staged ink");
+    }
+
     #[cfg(target_os = "linux")]
     #[test]
     fn ink_replacement_refuses_a_permission_change_during_a_related_save() {
@@ -3002,7 +3059,9 @@ mod tests {
         replace_ink(
             &file,
             |staged| {
-                assert_eq!(staged.metadata()?.permissions().mode() & 0o077, 0, "staging is not readable by group or others");
+                let private =
+                    std::fs::read_dir(t.path())?.filter_map(Result::ok).find(|entry| entry.path().is_dir()).expect("private staging directory");
+                assert_eq!(private.metadata()?.permissions().mode() & 0o077, 0, "other users cannot enter the staging directory");
                 std::io::Write::write_all(staged, bytes)
             },
             || Ok(()),
