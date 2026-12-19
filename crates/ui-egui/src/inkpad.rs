@@ -164,6 +164,8 @@ pub struct Pad {
     pub drawing: Drawing,
     /// Changed since it was last written.
     pub dirty: bool,
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    recovery_offered: bool,
     saved_bytes: Option<Vec<u8>>,
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
     first_ink_retry: Option<FirstInkRetry>,
@@ -269,6 +271,8 @@ impl Pad {
             file,
             drawing,
             dirty: false,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            recovery_offered: false,
             saved_bytes,
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
             first_ink_retry: None,
@@ -360,6 +364,10 @@ impl Pad {
     /// Takes in a write made from [`Pad::prepare_save`]. `still_current`: nothing was drawn
     /// since it was prepared, so the drawing is now all on disk.
     pub fn apply_save(&mut self, written: std::io::Result<Written>, still_current: bool) -> std::io::Result<()> {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+        if still_current {
+            self.recovery_offered = written.as_ref().err().and_then(|error| error.get_ref()).is_some_and(|error| error.is::<InkTooLarge>());
+        }
         if let Err(error) = &written {
             self.remember_interrupted_first_save(error);
         }
@@ -413,6 +421,11 @@ impl Pad {
             self.first_ink_retry.as_ref(),
         );
         self.apply_save(written, true)
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    pub(super) fn needs_recovery_archive(&self) -> bool {
+        self.dirty && self.recovery_offered && !self.drawing.is_empty()
     }
 
     /// Keep the unsaved page's title, source and standalone ink in one private recovery archive.
@@ -2624,11 +2637,22 @@ pub struct InkWrite {
     keep_first: bool,
 }
 
+#[derive(Debug)]
+struct InkTooLarge;
+
+impl std::fmt::Display for InkTooLarge {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("This drawing is too large to save. The existing ink file was not changed.")
+    }
+}
+
+impl std::error::Error for InkTooLarge {}
+
 /// The drawing as its file keeps it.
 fn svg_text(drawing: &Drawing) -> std::io::Result<String> {
     #[cfg(test)]
     SVG_WRITES.with(|n| n.set(n.get() + 1));
-    svg::write_editable(drawing).map_err(|_| std::io::Error::other("This drawing is too large to save. The existing ink file was not changed."))
+    svg::write_editable(drawing).map_err(|_| std::io::Error::other(InkTooLarge))
 }
 
 #[cfg(test)]

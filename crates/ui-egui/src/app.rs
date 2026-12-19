@@ -18024,6 +18024,13 @@ impl NoteCraftApp {
 
     fn status_bar(&mut self, ui: &mut Ui) {
         egui::Panel::bottom("status").show(ui, |ui| {
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+            if self.pad.as_ref().is_some_and(crate::inkpad::Pad::needs_recovery_archive)
+                && self.editor.as_ref().is_some_and(|ed| Self::recovery_archive_unavailable(ed).is_none())
+                && ui.button(crate::tl_id!("ui.save_a_copy")).on_hover_text(crate::tl_id!("ui.window_export_ink_recovery")).clicked()
+            {
+                self.export_ink_recovery();
+            }
             let compact = ui.available_width() < 740.0;
             if compact && self.editor.is_some() && !self.compact_list_fills() {
                 ui.horizontal_wrapped(|ui| self.page_status_tools(ui));
@@ -26467,7 +26474,7 @@ mod page_open_tests {
         // Protect from outside this view; the unclosed editor still holds the original page.
         notecraft_store::protect::protect(section, "passphrase").expect("protect from another view");
         assert!(!sample.html_page.exists());
-        app.export_conflicted_page();
+        app.export_ink_recovery();
         assert!(app.status_is_error);
         assert!(!recovery.exists());
         assert_eq!(app.current_page(), Some(sample.html_page.as_path()));
@@ -26482,14 +26489,50 @@ mod page_open_tests {
         assert!(app.pad.is_some());
         let recovery = t.path().join("ink-recovery");
         assert!(!recovery.exists());
-        app.export_conflicted_page();
+        app.export_ink_recovery();
         assert!(!app.status_is_error);
         let count = || std::fs::read_dir(&recovery).expect("recoverable ordinary page").count();
         assert_eq!(count(), 1);
         std::fs::rename(&sample.html_page, t.path().join("moved-page")).expect("move source page");
-        app.export_conflicted_page();
+        app.export_ink_recovery();
         assert!(app.status_is_error);
         assert_eq!(count(), 1);
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    #[test]
+    fn ordinary_oversized_drawing_offers_an_editable_recovery_archive() {
+        use egui_kittest::kittest::Queryable as _;
+        let (t, sample, mut h) = window("recover-oversized-drawing");
+        let app = h.state_mut();
+        app.pad.as_mut().expect("open ink").fixture_make_ink_over_limit();
+        app.save_ink_here();
+        assert!(app.is_dirty() && !app.page_conflict);
+        assert!(!sample.html_page.join(crate::inkpad::FILE).exists());
+        for _ in 0..3 {
+            h.step();
+        }
+        h.get_by_label("Save a Copy").click();
+        for _ in 0..4 {
+            h.step();
+        }
+        let archives = std::fs::read_dir(t.path().join("ink-recovery")).map(|entries| entries.count());
+        assert_eq!(archives.ok(), Some(1), "{}", h.state().status);
+        assert!(h.state().is_dirty() && !h.state().page_conflict);
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
+    #[test]
+    fn moved_ordinary_page_can_recover_ink_by_its_stable_id() {
+        let (t, sample, mut h) = window("recover-moved-ordinary-page");
+        let app = h.state_mut();
+        assert_eq!(app.current_page(), Some(sample.html_page.as_path()));
+        let moved = sample.html_page.with_file_name("relocated-page");
+        std::fs::rename(&sample.html_page, &moved).expect("move within the same notebook");
+        app.export_ink_recovery();
+        assert!(!app.status_is_error);
+        assert_eq!(std::fs::read_dir(t.path().join("ink-recovery")).expect("archive folder").count(), 1);
+        assert!(!sample.html_page.exists());
     }
 
     #[test]

@@ -350,12 +350,12 @@ impl NoteCraftApp {
     }
 
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
-    fn conflict_archive_unavailable(ed: &Editor) -> Option<&'static str> {
+    pub(super) fn recovery_archive_unavailable(ed: &Editor) -> Option<&'static str> {
         // Missing ancestry is not evidence the old content was public: another view may
         // have locked and moved the section. Never export content opened under protection.
         if ed.opened_in_protected_section || notecraft_store::protect::section_of(&ed.dir).is_some() {
             Some(crate::tl_id!("ui.this_section_is_password_protected"))
-        } else if ed.page_id.is_none() || notecraft_store::tree::page_file(&ed.dir).is_none() {
+        } else if ed.page_id.is_none() {
             Some(crate::tl_id!("ui.the_page_changed_try_again"))
         } else {
             None
@@ -363,15 +363,28 @@ impl NoteCraftApp {
     }
 
     #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
-    pub(super) fn export_conflicted_page(&mut self) {
-        let (Some(pad), Some(ed)) = (self.pad.as_ref(), self.editor.as_ref()) else { return };
-        if let Some(reason) = Self::conflict_archive_unavailable(ed) {
+    pub(super) fn export_ink_recovery(&mut self) {
+        let Some(ed) = self.editor.as_ref() else { return };
+        if let Some(reason) = Self::recovery_archive_unavailable(ed) {
             self.complain(reason);
             return;
         }
-        // Recheck identity on click, not on every frame: the path may now hold
-        // a different page. This ZIP is not protected by the notebook password.
-        if !notecraft_store::tree::read_node(&ed.dir)
+        // Resolve a moved page by its unique ID, as with a sibling copy, and then
+        // check the new location independently. This ZIP is not password-protected.
+        let Some(location) = self.live_page_location() else {
+            self.complain(crate::tl_id!("ui.the_page_changed_try_again"));
+            return;
+        };
+        let Ok(real_location) = std::fs::canonicalize(&location) else {
+            self.complain(crate::tl_id!("ui.the_page_changed_try_again"));
+            return;
+        };
+        if notecraft_store::protect::section_of(&location).is_some() || notecraft_store::protect::section_of(&real_location).is_some() {
+            self.complain(crate::tl_id!("ui.this_section_is_password_protected"));
+            return;
+        }
+        let (Some(pad), Some(ed)) = (self.pad.as_ref(), self.editor.as_ref()) else { return };
+        if !notecraft_store::tree::read_node(&real_location)
             .is_some_and(|node| node.kind == NodeKind::Page && ed.page_id.as_deref() == Some(node.id.as_str()))
         {
             self.complain(crate::tl_id!("ui.the_page_changed_try_again"));
@@ -410,7 +423,7 @@ impl NoteCraftApp {
             }
             #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             if self.pad.as_ref().is_some_and(|pad| pad.dirty && pad.strokes() > 0) {
-                let unavailable = self.editor.as_ref().and_then(Self::conflict_archive_unavailable);
+                let unavailable = self.editor.as_ref().and_then(Self::recovery_archive_unavailable);
                 let can_export = self.editor.is_some() && unavailable.is_none();
                 let help = unavailable.unwrap_or_else(|| crate::tl_id!("ui.window_export_ink_recovery"));
                 if ui
@@ -419,7 +432,7 @@ impl NoteCraftApp {
                     .on_hover_text(help)
                     .clicked()
                 {
-                    self.export_conflicted_page();
+                    self.export_ink_recovery();
                 }
             }
             if ui.button(crate::tl_id!("ui.window_reload")).clicked() {
