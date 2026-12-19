@@ -429,6 +429,77 @@ pub enum FileAction {
     AddFile,
 }
 
+/// A file confirmed by its bytes, not just its filename. A sync replacement must not be
+/// removed under a confirmation for the previous attachment.
+#[derive(Clone, Debug)]
+pub struct ReviewedMedia {
+    pub name: String,
+    pub digest: [u8; 32],
+    pub reading: Option<[u8; 32]>,
+}
+
+pub fn media_digest(dir: &Path, name: &str) -> Option<[u8; 32]> {
+    use sha2::{Digest, Sha256};
+    let path = dir.join("assets").join(name);
+    #[cfg(not(target_arch = "wasm32"))]
+    let meta = std::fs::symlink_metadata(&path).ok()?;
+    #[cfg(target_arch = "wasm32")]
+    let meta = std::fs::metadata(&path).ok()?;
+    let limit = notecraft_store::assets::MAX_ASSET_BYTES;
+    if !meta.is_file() || meta.len() > limit {
+        return None;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use std::io::Read as _;
+        let mut file = std::fs::File::open(path).ok()?.take(limit + 1);
+        let mut digest = Sha256::new();
+        let mut buffer = [0; 32 * 1024];
+        let mut total = 0;
+        loop {
+            let n = file.read(&mut buffer).ok()?;
+            if n == 0 {
+                break;
+            }
+            total += n as u64;
+            if total > limit {
+                return None;
+            }
+            digest.update(&buffer[..n]);
+        }
+        Some(digest.finalize().into())
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let bytes = std::fs::read(path).ok()?;
+        (bytes.len() as u64 <= limit).then(|| Sha256::digest(bytes).into())
+    }
+}
+
+pub fn asset_key(name: &str) -> String {
+    // Err on preserving both spellings on platforms whose usual filesystem folds case.
+    if cfg!(any(windows, target_os = "macos")) { name.to_lowercase() } else { name.into() }
+}
+
+pub fn local_asset_name(dir: &Path, target: &Path) -> Option<String> {
+    let folder = dir.join("assets");
+    let from = |folder: &Path, target: &Path| {
+        let name = target.file_name()?.to_str()?;
+        let parent = target.parent()?;
+        let matches = parent == folder
+            || (cfg!(any(windows, target_os = "macos")) && parent.to_string_lossy().to_lowercase() == folder.to_string_lossy().to_lowercase());
+        matches.then(|| asset_key(name))
+    };
+    if let Some(name) = from(&folder, target) {
+        return Some(name);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let (Ok(folder), Ok(target)) = (std::fs::canonicalize(&folder), std::fs::canonicalize(target)) {
+        return from(&folder, &target);
+    }
+    None
+}
+
 /// The files in `assets/` that the page no longer uses and that are safe to offer for removal
 /// together: pictures, videos and sounds, as they are left behind when one is deleted from the
 /// page (issue #1018). A drawing, a reading of a picture, a table's CSV or any other file stays
@@ -458,7 +529,18 @@ fn delete_action(entry: &Entry) -> Option<FileAction> {
 /// orphan rather than quietly listed as if it were in use.
 pub fn files(dir: &Path, page_file: &str, named: &[String]) -> Vec<Entry> {
     // A picture can be drawn from a percent-encoded URL, not only a literal file name.
-    let resolved: std::collections::HashSet<_> = named.iter().filter_map(|target| crate::preview::page_asset_path(dir, target.trim())).collect();
+    let resolved: std::collections::HashSet<_> = named
+        .iter()
+        .flat_map(|target| {
+            let image = crate::preview::page_asset_path(dir, target.trim());
+            let link = match notecraft_store::links::resolve(dir, dir, target) {
+                notecraft_store::links::Link::File(path) => Some(path),
+                _ => None,
+            };
+            image.into_iter().chain(link)
+        })
+        .filter_map(|target| local_asset_name(dir, &target))
+        .collect();
     let mut beside: Vec<Entry> = Vec::new();
     let mut assets: Vec<Entry> = Vec::new();
     let mut page = None;
@@ -472,7 +554,8 @@ pub fn files(dir: &Path, page_file: &str, named: &[String]) -> Vec<Entry> {
             let name = format!("{prefix}{file}");
             let bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
             let kind = kind_of(&entry.path(), &name, page_file);
-            let used = kind == Kind::PageFile || named.iter().any(|n| n.trim() == name) || resolved.contains(&entry.path());
+            let used =
+                kind == Kind::PageFile || named.iter().any(|n| n.trim() == name) || (prefix == "assets/" && resolved.contains(&asset_key(&file)));
             let row = Entry { name, kind, bytes, used };
             match (kind, prefix) {
                 (Kind::PageFile, _) => page = Some(row),
@@ -1467,7 +1550,7 @@ mod tests {
         std::fs::write(dir.join("assets/orphan.png"), b"picture").expect("unreferenced picture");
         std::fs::write(dir.join("assets/report.pdf"), b"attachment").expect("document");
         std::fs::write(dir.join("assets/report.pdf.png"), b"picture").expect("independent picture");
-        let named = vec!["assets/cat%20photo.png".to_string()];
+        let named = vec!["./assets/cat%20photo.png#caption".to_string()];
         let entries = files(dir, "index.html", &named);
         assert_eq!(unused_media(dir, &entries), ["orphan.png", "report.pdf.png"]);
     }
