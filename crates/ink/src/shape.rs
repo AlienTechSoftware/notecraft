@@ -306,9 +306,13 @@ pub fn pieces(stroke: &Stroke, line: &[Dab], left: &[(f32, f32)], right: &[(f32,
     let total = run;
     let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t;
     let lerp2 = |a: (f32, f32), b: (f32, f32), t: f32| (lerp(a.0, b.0, t), lerp(a.1, b.1, t));
-    // The ribbon at `s` along it, between the points either side.
-    let point = |s: f32| {
-        let i = at.windows(2).position(|w| s <= w[1]).unwrap_or(n - 2);
+    // The ribbon at `s` along it, between the points either side. `s` only grows, so the search
+    // for the points either side carries on from `from` rather than starting again.
+    let point = |s: f32, from: &mut usize| {
+        while *from < n - 2 && s > at[*from + 1] {
+            *from += 1;
+        }
+        let i = *from;
         let t = ((s - at[i]) / (at[i + 1] - at[i]).max(f32::EPSILON)).clamp(0.0, 1.0);
         let (a, b) = (line[i], line[i + 1]);
         let middle = Dab { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), pressure: lerp(a.pressure, b.pressure, t) };
@@ -325,17 +329,18 @@ pub fn pieces(stroke: &Stroke, line: &[Dab], left: &[(f32, f32)], right: &[(f32,
     };
     let mut out = Vec::new();
     let mut start = 0.0f32;
+    let mut cursor = 0;
     loop {
         let end = (start + inked).min(total);
-        let (m, l, r) = point(start);
+        let (m, l, r) = point(start, &mut cursor);
         let mut piece: Piece = (vec![m], vec![l], vec![r]);
         if end > start {
-            for i in (0..n).filter(|i| at[*i] > start && at[*i] < end) {
+            for i in (cursor..n).skip_while(|i| at[*i] <= start).take_while(|i| at[*i] < end) {
                 piece.0.push(line[i]);
                 piece.1.push(left[i]);
                 piece.2.push(right[i]);
             }
-            let (m, l, r) = point(end);
+            let (m, l, r) = point(end, &mut cursor);
             piece.0.push(m);
             piece.1.push(l);
             piece.2.push(r);
@@ -527,6 +532,19 @@ mod tests {
         assert_eq!(dots.len(), 13, "a dot at 0, 8, ... 96");
         assert!(painted(&dots, 8.0, 1.5) && painted(&dots, 96.0, 0.0));
         assert!(!painted(&dots, 4.0, 0.0) && !painted(&dots, 8.0, 2.5), "a dot is no wider than the pen");
+    }
+
+    /// Cutting a stroke into dashes walks it once: a fine pen's minutes-long line has thousands
+    /// of dashes and dots, and looking each one up from the start took seconds.
+    #[test]
+    fn a_very_long_fine_dotted_line_is_not_slow() {
+        let mut s = Stroke::new(Tool::Pen, Rgb::BLACK, 0.4);
+        s.line = crate::LineType::Dotted;
+        s.dabs = (0..crate::MAX_DABS).map(|i| Dab::new(i as f32 * 0.5, (i as f32 * 0.05).sin() * 30.0, 1.0)).collect();
+        let started = std::time::Instant::now();
+        let dots = outlines(&s);
+        assert!(dots.len() > 10_000);
+        assert!(started.elapsed() < std::time::Duration::from_millis(300), "{:?}", started.elapsed());
     }
 
     /// A brush comes to a point at both ends of the whole stroke, not at each dash.
