@@ -165,6 +165,8 @@ pub struct Pad {
     /// Changed since it was last written.
     pub dirty: bool,
     saved_bytes: Option<Vec<u8>>,
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+    first_ink_retry: Option<FirstInkRetry>,
     saved_fingerprint: std::cell::OnceCell<Option<String>>,
     /// How many strokes in the file were a picture only, with no readings to give back.
     pub flat: usize,
@@ -268,6 +270,8 @@ impl Pad {
             drawing,
             dirty: false,
             saved_bytes,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+            first_ink_retry: None,
             saved_fingerprint: std::cell::OnceCell::new(),
             flat,
             incomplete,
@@ -294,6 +298,10 @@ impl Pad {
 
     /// Whether the drawing on disk is still the one this view loaded or last saved.
     pub fn matches_disk(&self) -> bool {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        if let Some(retry) = &self.first_ink_retry {
+            return retry.open_current(&self.file).is_ok();
+        }
         match std::fs::read(&self.file) {
             Ok(bytes) => self.saved_bytes.as_ref() == Some(&bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => self.saved_bytes.is_none(),
@@ -321,6 +329,8 @@ impl Pad {
         InkWrite {
             file: self.file.clone(),
             expected: self.saved_bytes.clone(),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+            first_ink_retry: self.first_ink_retry.clone(),
             // A copy of the strokes, not the file: writing the file out takes time that grows with
             // the page, and it is done where the save is made, off the window's thread.
             drawing: self.has_ink_file_data().then(|| self.drawing.clone()),
@@ -340,7 +350,18 @@ impl Pad {
     /// Takes in a write made from [`Pad::prepare_save`]. `still_current`: nothing was drawn
     /// since it was prepared, so the drawing is now all on disk.
     pub fn apply_save(&mut self, written: std::io::Result<Written>, still_current: bool) -> std::io::Result<()> {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        if self.saved_bytes.is_none()
+            && let Err(error) = &written
+            && let Some(interrupted) = error.get_ref().and_then(|cause| cause.downcast_ref::<InterruptedFirstInk>())
+        {
+            self.first_ink_retry = Some(interrupted.retry.clone());
+        }
         let written = written?;
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        {
+            self.first_ink_retry = None;
+        }
         self.saved_bytes = written.bytes;
         self.saved_fingerprint.take();
         self.incomplete = false;
@@ -361,14 +382,30 @@ impl Pad {
 
     /// Commit checked encoding from this pad without redrawing the SVG.
     pub(crate) fn save_prepared(&mut self, copy: InkCopy) -> std::io::Result<()> {
-        let written = write_ink(&self.file, self.saved_bytes.as_deref(), copy.keep_first, copy.text);
+        let written = write_ink_with(
+            &self.file,
+            self.saved_bytes.as_deref(),
+            copy.keep_first,
+            copy.text,
+            None::<fn() -> std::io::Result<()>>,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+            self.first_ink_retry.as_ref(),
+        );
         self.apply_save(written, true)
     }
 
     /// Save a related page only after the replacement ink is staged and checked. The old
     /// ink stays on disk unless the page write succeeds and the final ink check still passes.
     pub(crate) fn save_prepared_after(&mut self, copy: InkCopy, save_page: impl FnOnce() -> std::io::Result<()>) -> std::io::Result<()> {
-        let written = write_ink_with(&self.file, self.saved_bytes.as_deref(), copy.keep_first, copy.text, Some(save_page));
+        let written = write_ink_with(
+            &self.file,
+            self.saved_bytes.as_deref(),
+            copy.keep_first,
+            copy.text,
+            Some(save_page),
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+            self.first_ink_retry.as_ref(),
+        );
         self.apply_save(written, true)
     }
 
@@ -866,7 +903,10 @@ impl Pad {
                 }
             }
         }
-        let written = write.run()?;
+        let written = match write.run() {
+            Ok(written) => written,
+            Err(error) => return self.apply_save(Err(error), true),
+        };
         self.group_held(group);
         self.apply_save(Ok(written), true)
     }
@@ -2562,6 +2602,8 @@ pub struct InkWrite {
     /// What the file held when the drawing was read or last written: anything else there now
     /// was written by another window or program, and is not written over.
     expected: Option<Vec<u8>>,
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+    first_ink_retry: Option<FirstInkRetry>,
     /// The drawing to write, or `None` when nothing is drawn and the file goes.
     drawing: Option<Drawing>,
     /// The file holds more than the drawing does: it is kept beside it first (issue #157).
@@ -2628,12 +2670,28 @@ impl InkWrite {
         // Written out first, the slow part: the file is then checked for a change made by another
         // window as late as it can be, just before it is written.
         let text = self.drawing.as_ref().map(encode).transpose()?;
-        write_ink(&self.file, self.expected.as_deref(), self.keep_first, text)
+        write_ink_with(
+            &self.file,
+            self.expected.as_deref(),
+            self.keep_first,
+            text,
+            None::<fn() -> std::io::Result<()>>,
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+            self.first_ink_retry.as_ref(),
+        )
     }
 }
 
 fn write_ink(file: &Path, expected: Option<&[u8]>, keep_first: bool, text: Option<String>) -> std::io::Result<Written> {
-    write_ink_with(file, expected, keep_first, text, None::<fn() -> std::io::Result<()>>)
+    write_ink_with(
+        file,
+        expected,
+        keep_first,
+        text,
+        None::<fn() -> std::io::Result<()>>,
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        None,
+    )
 }
 
 fn write_ink_with(
@@ -2642,11 +2700,25 @@ fn write_ink_with(
     keep_first: bool,
     text: Option<String>,
     before_commit: Option<impl FnOnce() -> std::io::Result<()>>,
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))] first_ink_retry: Option<&FirstInkRetry>,
 ) -> std::io::Result<Written> {
     if let Some(parent) = file.parent() {
         std::fs::create_dir_all(parent)?;
     }
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+    let (text, first_ink_retry) = {
+        let retry = first_ink_retry.filter(|_| expected.is_none());
+        // If the strokes were erased while the initial write was interrupted,
+        // finish with valid empty ink without unlinking a shared pathname.
+        let text = if retry.is_some() && text.is_none() { Some(svg_text(&Drawing::default())?) } else { text };
+        (text, retry)
+    };
     let check_current = || {
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+        if let Some(retry) = first_ink_retry {
+            retry.open_current(file)?;
+            return Ok(false);
+        }
         let current = match std::fs::read(file) {
             Ok(bytes) => Some(bytes),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -2672,7 +2744,7 @@ fn write_ink_with(
         }
         #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
         {
-            write_ink_in_place(file, expected, text.as_bytes(), check_and_keep)?
+            write_ink_in_place(file, expected, first_ink_retry, text.as_bytes(), check_and_keep)?
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -2781,7 +2853,13 @@ fn check_linux_ink_destination(file: &Path, staged: &std::fs::File) -> std::io::
 /// Platforms without a permission-preserving rename retain the old inode. The drawing has
 /// already passed the editable reader limits; an I/O failure attempts to put the old bytes back.
 #[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
-fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], before_write: impl FnOnce() -> std::io::Result<T>) -> std::io::Result<T> {
+fn write_ink_in_place<T>(
+    path: &Path,
+    expected: Option<&[u8]>,
+    retry: Option<&FirstInkRetry>,
+    new: &[u8],
+    before_write: impl FnOnce() -> std::io::Result<T>,
+) -> std::io::Result<T> {
     use std::io::{Read as _, Seek as _, Write as _};
 
     let existing = match std::fs::symlink_metadata(path) {
@@ -2826,10 +2904,7 @@ fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], befor
         }
         file
     } else {
-        create_ink_in_place(path, |file| {
-            file.write_all(new)?;
-            file.sync_all()
-        })?
+        write_first_ink(path, retry, new, |file, bytes| file.write(bytes), std::fs::File::sync_all)?
     };
     // If an outside writer replaced the path while we wrote, leave the live drawing
     // dirty so the window never reports that the detached write reached the page.
@@ -2838,12 +2913,124 @@ fn write_ink_in_place<T>(path: &Path, expected: Option<&[u8]>, new: &[u8], befor
 }
 
 #[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
-fn create_ink_in_place(path: &Path, write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>) -> std::io::Result<std::fs::File> {
-    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
-    // On failure, don't unlink a name that may now belong to another writer.
-    // Report the error without clearing the live drawing so it can be recovered.
-    write(&mut file)?;
+#[derive(Clone)]
+struct FirstInkRetry {
+    // Keep the original file identity alive; do not take ownership of a replacement.
+    file: std::sync::Arc<std::fs::File>,
+    bytes: std::sync::Arc<[u8]>,
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+impl std::fmt::Debug for FirstInkRetry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FirstInkRetry").field("bytes_len", &self.bytes.len()).finish_non_exhaustive()
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+impl FirstInkRetry {
+    fn open_current(&self, path: &Path) -> std::io::Result<Option<std::fs::File>> {
+        use std::io::Read as _;
+        if let Err(error) = check_ink_handle(path, &self.file) {
+            return if error.kind() == std::io::ErrorKind::NotFound { Ok(None) } else { Err(error) };
+        }
+        let mut file = std::fs::OpenOptions::new().read(true).write(true).open(path)?;
+        if !same_ink_handle(&file, &self.file)? {
+            return Err(std::io::Error::other("The ink destination changed during the save."));
+        }
+        let mut bytes = Vec::new();
+        (&mut file).take(self.bytes.len() as u64 + 1).read_to_end(&mut bytes)?;
+        if bytes.as_slice() != self.bytes.as_ref() {
+            return Err(std::io::Error::other("This drawing changed in another window or on disk. Keep your edits as a copy or reload."));
+        }
+        check_ink_handle(path, &file)?;
+        Ok(Some(file))
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+#[derive(Debug)]
+struct InterruptedFirstInk {
+    error: std::io::Error,
+    retry: FirstInkRetry,
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+impl std::fmt::Display for InterruptedFirstInk {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(&self.error, f)
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+impl std::error::Error for InterruptedFirstInk {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.error)
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+fn write_first_ink(
+    path: &Path,
+    retry: Option<&FirstInkRetry>,
+    new: &[u8],
+    mut write: impl FnMut(&mut std::fs::File, &[u8]) -> std::io::Result<usize>,
+    finish: impl FnOnce(&std::fs::File) -> std::io::Result<()>,
+) -> std::io::Result<std::fs::File> {
+    use std::io::Seek as _;
+    let previous = retry.map(|retry| retry.open_current(path).map(|f| f.map(|file| (file, retry.bytes.as_ref())))).transpose()?.flatten();
+    let (mut file, old) = match previous {
+        Some(previous) => previous,
+        None => (std::fs::OpenOptions::new().write(true).create_new(true).open(path)?, &[][..]),
+    };
+    let mut count = 0;
+    let mut truncated = false;
+    let result = (|| {
+        file.rewind()?;
+        while count < new.len() {
+            match write(&mut file, &new[count..]) {
+                Ok(0) => return Err(std::io::Error::from(std::io::ErrorKind::WriteZero)),
+                Ok(n) => count += n,
+                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(error) => return Err(error),
+            }
+        }
+        file.set_len(new.len() as u64)?;
+        truncated = true;
+        finish(&file)
+    })();
+    if let Err(error) = result {
+        // Only remember bytes this save knows it wrote. Never read another writer's
+        // edits back and mistake them for the interrupted local write on the next try.
+        let mut bytes = new[..count].to_vec();
+        if !truncated && count < old.len() {
+            bytes.extend_from_slice(&old[count..]);
+        }
+        let retry = FirstInkRetry { file: std::sync::Arc::new(file), bytes: bytes.into() };
+        return Err(std::io::Error::new(error.kind(), InterruptedFirstInk { error, retry }));
+    }
     Ok(file)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
+fn same_ink_handle(first: &std::fs::File, second: &std::fs::File) -> std::io::Result<bool> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        let a = first.metadata()?;
+        let b = second.metadata()?;
+        Ok((a.dev(), a.ino()) == (b.dev(), b.ino()))
+    }
+    #[cfg(windows)]
+    {
+        use same_file::Handle;
+        Ok(Handle::from_file(first.try_clone()?)? == Handle::from_file(second.try_clone()?)?)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = (first, second);
+        Ok(false)
+    }
 }
 
 #[cfg(all(not(target_arch = "wasm32"), any(test, not(target_os = "linux"))))]
@@ -2969,7 +3156,7 @@ mod tests {
         let link = folder.path().join("linked.svg");
         std::fs::write(&file, "original drawing").expect("original");
         std::fs::hard_link(&file, &link).expect("second name for the same file");
-        write_ink_in_place(&file, Some(b"original drawing"), b"new ink", || Ok(())).expect("update original");
+        write_ink_in_place(&file, Some(b"original drawing"), None, b"new ink", || Ok(())).expect("update original");
         assert_eq!(std::fs::read(&link).expect("same file"), b"new ink");
     }
 
@@ -2978,8 +3165,8 @@ mod tests {
     fn first_in_place_ink_save_creates_the_file_without_clobbering() {
         let folder = TempDir::new("ink-first-save");
         let file = folder.path().join(FILE);
-        write_ink_in_place(&file, None, b"first drawing", || Ok(())).expect("create drawing");
-        let error = write_ink_in_place(&file, None, b"another drawing", || Ok(())).expect_err("refuse to overwrite");
+        write_ink_in_place(&file, None, None, b"first drawing", || Ok(())).expect("create drawing");
+        let error = write_ink_in_place(&file, None, None, b"another drawing", || Ok(())).expect_err("refuse to overwrite");
         assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
         assert_eq!(std::fs::read(&file).expect("original"), b"first drawing");
     }
@@ -2987,20 +3174,78 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_failed_first_ink_write_does_not_remove_a_replacement() {
-        use std::io::Write as _;
         let folder = TempDir::new("ink-first-save-interrupted");
         let file = folder.path().join(FILE);
         let moved = folder.path().join("interrupted.svg");
-        let error = create_ink_in_place(&file, |opened| {
-            opened.write_all(b"partial")?;
-            std::fs::rename(&file, &moved)?;
-            std::fs::write(&file, b"other writer's drawing")?;
-            Err(std::io::Error::other("injected write failure"))
-        })
+        let error = write_first_ink(
+            &file,
+            None,
+            b"partial",
+            |f, b| std::io::Write::write(f, b),
+            |_| {
+                std::fs::rename(&file, &moved)?;
+                std::fs::write(&file, b"other writer's drawing")?;
+                Err(std::io::Error::other("injected write failure"))
+            },
+        )
         .expect_err("save must fail");
         assert_eq!(error.to_string(), "injected write failure");
         assert_eq!(std::fs::read(&file).expect("replacement survives"), b"other writer's drawing");
         assert_eq!(std::fs::read(&moved).expect("detached file"), b"partial");
+        let retry = &error.get_ref().unwrap().downcast_ref::<InterruptedFirstInk>().unwrap().retry;
+        assert!(write_ink_in_place(&file, None, Some(retry), b"must not replace", || Ok(())).is_err());
+        assert_eq!(std::fs::read(&file).expect("replacement survives retry"), b"other writer's drawing");
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn interrupted_first_write_retries_only_its_own_unchanged_bytes() {
+        let folder = TempDir::new("ink-first-save-retry");
+        let file = folder.path().join(FILE);
+        let mut first = true;
+        let error = write_first_ink(
+            &file,
+            None,
+            b"first longer drawing",
+            |f, b| {
+                if std::mem::take(&mut first) { std::io::Write::write(f, &b[..5]) } else { Err(std::io::Error::other("partial write")) }
+            },
+            |_| panic!("partial write must not be synced"),
+        )
+        .expect_err("first save failed");
+        assert_eq!(std::fs::read(&file).expect("partial ink"), b"first");
+        let retry = &error.get_ref().unwrap().downcast_ref::<InterruptedFirstInk>().unwrap().retry;
+        write_ink_in_place(&file, None, Some(retry), b"including corrections", || Ok(())).expect("retry owned drawing");
+        assert_eq!(std::fs::read(&file).expect("saved ink"), b"including corrections");
+        assert!(write_ink_in_place(&file, None, Some(retry), b"stale retry", || Ok(())).is_err());
+        assert_eq!(std::fs::read(&file).expect("newer ink unaffected"), b"including corrections");
+        std::fs::remove_file(&file).expect("another process removed the file");
+        write_ink_in_place(&file, None, Some(retry), b"fresh drawing", || Ok(())).expect("retry into a now vacant destination");
+        assert_eq!(std::fs::read(&file).expect("fresh drawing saved"), b"fresh drawing");
+    }
+
+    #[cfg(all(any(unix, windows), not(target_os = "linux")))]
+    #[test]
+    fn pad_retries_an_interrupted_first_save_and_keeps_live_edits() {
+        let folder = TempDir::new("pad-first-save-retry");
+        let mut pad = Pad::of_page(folder.path());
+        assert!(pad.drawing.add(stroke(10.0)));
+        pad.dirty = true;
+        let pending = write_first_ink(
+            &pad.file,
+            None,
+            b"uncommitted bytes",
+            |f, b| std::io::Write::write(f, b),
+            |_| Err(std::io::Error::other("injected sync failure")),
+        )
+        .expect_err("write interrupted");
+        assert!(pad.apply_save(Err(pending), true).is_err());
+        assert!(pad.dirty && !pad.on_disk() && pad.matches_disk());
+        assert!(pad.drawing.add(stroke(80.0)));
+        let saved = pad.prepare_save().run();
+        pad.apply_save(saved, true).expect("retry first save");
+        assert!(pad.on_disk() && pad.matches_disk() && !pad.dirty);
+        assert_eq!(Pad::of_page(folder.path()).strokes(), 2);
     }
 
     #[cfg(unix)]
@@ -3010,7 +3255,7 @@ mod tests {
         let file = folder.path().join(FILE);
         let moved = folder.path().join("moved.svg");
         std::fs::write(&file, b"same ink").expect("original");
-        let saved = write_ink_in_place(&file, Some(b"same ink"), b"edited", || {
+        let saved = write_ink_in_place(&file, Some(b"same ink"), None, b"edited", || {
             std::fs::rename(&file, &moved)?;
             std::fs::write(&file, b"same ink")
         });
@@ -3141,6 +3386,8 @@ mod tests {
                 false,
                 replacement,
                 Some(|| -> std::io::Result<()> { panic!("a stale drawing must not let the conversion save the page") }),
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "linux")))]
+                None,
             );
             assert!(saved.is_err());
             assert_eq!(std::fs::read_to_string(&file).expect("drawing remains"), "a newer drawing");
