@@ -2022,6 +2022,7 @@ enum Dialog {
         page: PathBuf,
         name: String,
     },
+    /// The pictures, videos and sounds the page no longer uses, about to be deleted (issue #1018).
     Delete {
         targets: Vec<deletion::Target>,
         count: usize,
@@ -2641,6 +2642,14 @@ pub struct NoteCraftApp {
     /// Where GridCraft is, when it is installed: a table can be handed to it. Looked for
     /// once, when the window opens.
     gridcraft: Option<std::path::PathBuf>,
+    /// The keyboard is drawn on the screen (Android), so a tap away from the words puts it away
+    /// (issue #1058). Off on a desktop, where the caret keeps the keyboard whatever is clicked.
+    soft_keyboard: bool,
+    /// The on-screen keyboard was put away by a tap away from the caret's words, or by a drawing
+    /// tool, and stays away until the caret moves or the words are tapped again.
+    keyboard_away: bool,
+    /// Where the caret was (its block, and its cell in a table) when the keyboard was put away.
+    keyboard_away_at: Option<(usize, Option<(usize, usize)>)>,
     /// The page title line is hidden (OneNote: View, Hide Page Title).
     hide_title: bool,
     /// Boxes snap to the page's grid when moved or resized (View, Snap to grid; issue #79).
@@ -2995,6 +3004,9 @@ impl NoteCraftApp {
             file_downloads: None,
             rules: session_rules,
             gridcraft: crate::gridcraft::installed(),
+            soft_keyboard: cfg!(target_os = "android"),
+            keyboard_away: false,
+            keyboard_away_at: None,
             hide_title: session_hide_title,
             snap_to_grid: session_snap,
             painter: None,
@@ -4496,6 +4508,11 @@ impl NoteCraftApp {
                 |pressed| egui::Event::Key { key: Key::Escape, physical_key: Some(Key::Escape), pressed, repeat: false, modifiers: Modifiers::NONE };
             frames.push_back(vec![key(true), key(false)]);
         };
+        // The on-screen keyboard goes first, as it does in every Android app (issue #1058).
+        if self.soft_keyboard && !self.keyboard_away && self.dialog.is_none() && self.keyboard_caret_rect().is_some() {
+            self.dismiss_page_keyboard();
+            return true;
+        }
         if let Some(dialog) = &self.dialog {
             // Not every dialog reads Escape (a name box keeps it, for one), so Back cancels the
             // dialog itself. The wizard reads Escape as its own Back button.
@@ -4541,10 +4558,69 @@ impl NoteCraftApp {
     pub fn keyboard_caret_rect(&self) -> Option<egui::Rect> {
         let ed = self.editor.as_ref()?;
         ed.caret.as_ref()?;
-        if self.show_source || self.dialog.is_some() || self.compact_list_fills() {
+        if self.show_source || self.backstage.is_some() || self.dialog.is_some() || self.compact_list_fills() || self.keyboard_put_away() {
             return None;
         }
         self.page_rect
+    }
+
+    fn dismiss_page_keyboard(&mut self) {
+        self.keyboard_away = true;
+        self.keyboard_away_at = self.editor.as_ref().and_then(|ed| ed.caret.as_ref()).map(|c| (c.block, c.cell));
+    }
+
+    /// Whether the on-screen keyboard is put away (issue #1058). Always false on a desktop.
+    pub fn keyboard_put_away(&self) -> bool {
+        self.soft_keyboard && self.keyboard_away
+    }
+
+    /// Decides, before the page is drawn, whether the on-screen keyboard is put away (issue
+    /// #1058). The caret keeps its place whatever is tapped, so the keyboard used to stay up for
+    /// good once it had come: a tap on the ribbon, on open paper or on Draw > Select left it
+    /// over half the screen with no way to close it. Now a tap anywhere but the words the caret
+    /// is in, or a tool that draws rather than types, puts it away; tapping words brings it
+    /// back, in the same words or in others the caret moves to.
+    fn put_keyboard_away_on_taps(&mut self, ctx: &Context) {
+        if !self.soft_keyboard {
+            return;
+        }
+        let caret = self.editor.as_ref().and_then(|ed| ed.caret.as_ref()).map(|c| (c.block, c.cell));
+        if self.keyboard_away && caret.is_some() && caret != self.keyboard_away_at {
+            // A tap put the caret in other words, or a command moved it: the keyboard comes back.
+            self.keyboard_away = false;
+        }
+        if !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick) {
+            self.dismiss_page_keyboard();
+            return;
+        }
+        let press = ctx.input(|i| if i.pointer.any_pressed() { i.pointer.press_origin() } else { None });
+        if let Some(at) = press {
+            let on_words = pageedit::caret_widget(ctx).and_then(|id| ctx.read_response(id)).is_some_and(|r| caret.is_some() && r.rect.contains(at));
+            if on_words {
+                self.keyboard_away = false;
+            } else {
+                self.keyboard_away = true;
+                self.keyboard_away_at = caret;
+            }
+        }
+    }
+
+    /// While the keyboard is put away, the caret's text box gives up the keyboard focus it
+    /// takes back each frame, and asks for no keyboard. Another text box (the search box, a
+    /// dialog's field) keeps its focus and its keyboard.
+    fn keep_keyboard_away(&self, ctx: &Context) {
+        if !self.keyboard_put_away() {
+            return;
+        }
+        let caret = pageedit::caret_widget(ctx);
+        let focused = ctx.memory(|m| m.focused());
+        if focused.is_some() && focused != caret {
+            return;
+        }
+        if let Some(id) = focused {
+            ctx.memory_mut(|m| m.surrender_focus(id));
+        }
+        ctx.output_mut(|o| o.ime = None);
     }
 
     /// The Quick Access Toolbar, drawn in whatever row it is given.
@@ -5834,6 +5910,52 @@ impl NoteCraftApp {
         ctx.memory_mut(|m| m.request_focus(title));
     }
 
+    /// Words being selected with a drag (issue #1028): with the pointer held near the top or the
+    /// bottom of the page's view, or past it, the page scrolls that way, faster the further out
+    /// the pointer is, so a selection can run on past what the window shows. A box being moved
+    /// scrolls the page itself (`containers::scroll_at_edges`) and is left alone here.
+    fn scroll_while_selecting(&mut self, ctx: &Context) {
+        /// How near the edge, in points, the pointer starts the page scrolling.
+        const BAND: f32 = 40.0;
+        /// Points a second, with the pointer this far past the edge.
+        const FASTEST: f32 = 1500.0;
+        if (self.space_tool && self.pointer == ribbon::Pointer::Write)
+            || !matches!(self.pointer, ribbon::Pointer::Write | ribbon::Pointer::Pick)
+            || self.dialog.is_some()
+            || self.own_modal_open()
+        {
+            return;
+        }
+        let (Some(view), Some(ed)) = (self.page_view, self.editor.as_ref()) else { return };
+        if self.pointer == ribbon::Pointer::Pick && self.pad.as_ref().is_some_and(|pad| pad.grabbing()) {
+            return;
+        }
+        let (held, origin, at, dt) = ctx.input(|i| {
+            (i.pointer.primary_down() && i.pointer.is_decidedly_dragging(), i.pointer.press_origin(), i.pointer.latest_pos(), i.stable_dt.min(0.1))
+        });
+        let (true, Some(origin), Some(at)) = (held, origin, at) else { return };
+        // Words: a selection across lines, or the drag inside the caret's own text box.
+        let dragged = ctx.dragged_id();
+        let selecting = ed.across.is_some() || (dragged.is_some() && dragged == pageedit::caret_widget(ctx));
+        if !selecting || crate::containers::box_drag_this_pass(ctx) || !view.contains(origin) {
+            return;
+        }
+        let Some(step) = edge_scroll_step(view, at.y, BAND, FASTEST, dt) else { return };
+        self.shift_selection_view(step);
+        ctx.request_repaint();
+    }
+
+    fn shift_selection_view(&mut self, step: f32) {
+        // The edge step is a scroll offset (positive goes down); wheel deltas move the canvas
+        // the other way. Reveal any space hidden by a Draw pan before using the page scrollbar.
+        let step = if self.pointer == ribbon::Pointer::Pick { -Self::recover_select_pan(&mut self.canvas_pan.y, -step) } else { step };
+        let current = self.scroll_to.unwrap_or(self.page_offset_y);
+        let to = (current + step).clamp(0.0, self.page_offset_max.max(0.0));
+        if to != current {
+            self.scroll_to = Some(to);
+        }
+    }
+
     fn page_text_has_focus(&self, ctx: &Context) -> bool {
         let (Some(page), Some(_)) = (self.page_rect, self.editor.as_ref()) else { return false };
         if self.show_source {
@@ -5842,7 +5964,11 @@ impl NoteCraftApp {
         // The words' own rect runs from the page's first line to its last, so a line below it, in
         // a container placed lower down, is still the page's: the view the page scrolls in counts
         // too (issue #560).
-        ctx.memory(|m| m.focused())
+        let focused = ctx.memory(|m| m.focused());
+        if focused.is_some() && focused == pageedit::caret_widget(ctx) {
+            return true;
+        }
+        focused
             .and_then(|id| ctx.read_response(id))
             .is_some_and(|focused| page.contains(focused.rect.center()) || self.page_view.is_some_and(|view| view.contains(focused.rect.center())))
     }
@@ -8585,7 +8711,11 @@ impl NoteCraftApp {
                     Err(e) => self.complain(&e.to_string()),
                 },
                 backstage::Act::SetDateFormats(formats) => {
-                    let params = Params::from([("date".into(), formats.date.clone()), ("time".into(), formats.time.clone())]);
+                    let params = Params::from([
+                        ("date".into(), formats.date.clone()),
+                        ("time".into(), formats.time.clone()),
+                        ("between".into(), formats.between.clone()),
+                    ]);
                     match self.session.run("settings.date_time_formats.set", &params) {
                         Ok(_) => {
                             self.date_formats = formats;
@@ -10439,7 +10569,12 @@ impl NoteCraftApp {
             ribbon::Act::Align(align) => self.apply_align(align),
             ribbon::Act::PageDirection(d) => self.apply_page_direction(d),
             ribbon::Act::Embedding(d) => self.apply_embedding(d),
-            ribbon::Act::InkPointer(p) => self.pointer = p,
+            ribbon::Act::InkPointer(p) => {
+                self.pointer = p;
+                if self.soft_keyboard && p == ribbon::Pointer::Pick {
+                    self.dismiss_page_keyboard();
+                }
+            }
             ribbon::Act::InkPen(i) => {
                 self.nib = i.min(self.rack.len().saturating_sub(1));
                 // A pen from the rack puts the pencil case's pen down.
@@ -11341,6 +11476,7 @@ impl NoteCraftApp {
             auto_shapes: self.auto_shapes,
             eraser: self.eraser,
             scratch_out: self.scratch_out,
+            line: nib.line,
         }
     }
 
@@ -11441,7 +11577,7 @@ impl NoteCraftApp {
         });
     }
 
-    /// Gives the ink picked up the chosen pen's kind, colour and thickness (issue #664), and writes
+    /// Gives the ink picked up the chosen pen's kind, colour, thickness (issue #664) and line type, and writes
     /// the drawing.
     fn restyle_held_ink(&mut self) {
         if self.editor.as_ref().is_none_or(|ed| !ed.writable || ed.locked) || self.show_source || self.page_conflict {
@@ -11450,7 +11586,7 @@ impl NoteCraftApp {
         self.take_ink_save(true);
         let nib = self.nib_in_hand();
         let Some(pad) = self.pad.as_mut().filter(|pad| pad.holding() > 0) else { return };
-        if !pad.restyle_held(nib.tool, nib.colour, nib.width()) {
+        if !pad.restyle_held(nib.tool, nib.colour, nib.width(), nib.line) {
             return;
         }
         match pad.save() {
@@ -11715,6 +11851,7 @@ impl NoteCraftApp {
             // The page itself was typed in. Nothing the window remembered about it is
             // true any more, and the autosave must not write its old copy over this one;
             // the page is read again when the view closes.
+            self.code.page_edited = true;
             if let Some(ed) = self.editor.as_mut() {
                 ed.dirty_since = None;
                 ed.body = notecraft_store::page::load_page(&dir).map(|p| p.body).unwrap_or_else(|_| ed.body.clone());
@@ -11722,7 +11859,6 @@ impl NoteCraftApp {
                 let audit = notecraft_formats::boxes::span_audit(&ed.body, &blocks);
                 log::debug!("code view commit span audit: page={:?} raw_span_tags={} styled_spans={}", dir, audit.raw_tags, audit.styled);
             }
-            self.code.page_edited = true;
             return;
         }
         // A drawing that was typed in is read again, so what the pen does next is done to
@@ -12900,6 +13036,19 @@ impl NoteCraftApp {
         };
         let len = caret.text.chars().count();
         let (lo, hi) = (caret.selection.0.min(caret.selection.1), caret.selection.0.max(caret.selection.1));
+        if caret.cell.is_some() && lo < hi {
+            match mark {
+                "subscript" => {
+                    self.apply_partial_inline_format(pageedit::InlineFormat::Subscript);
+                    return;
+                }
+                "superscript" => {
+                    self.apply_partial_inline_format(pageedit::InlineFormat::Superscript);
+                    return;
+                }
+                _ => {}
+            }
+        }
         if ed.writable
             && !ed.spanning()
             && caret.cell.is_none()
@@ -13045,7 +13194,7 @@ impl NoteCraftApp {
         if let Some((i, colour)) = crate::inkpad::take_eyedropped(ctx)
             && let Some(nib) = self.rack.get(i).copied()
         {
-            self.edit_rack(ribbon::RackEdit::Set(i, notecraft_ink::rack::Nib::new(nib.tool, colour, nib.tenths)));
+            self.edit_rack(ribbon::RackEdit::Set(i, notecraft_ink::rack::Nib { colour, ..nib }));
             self.pointer = ribbon::Pointer::Draw;
             self.pen_picked_by_pen = false;
             self.say(crate::i18n::format_message_id("ui.the_pen_takes_colour", &[("colour", &colour.hex())]));
@@ -13112,11 +13261,14 @@ impl NoteCraftApp {
     fn apply_partial_inline_format(&mut self, format: pageedit::InlineFormat) {
         let Some(ed) = self.editor.as_mut() else { return };
         let Some(caret) = ed.caret.as_ref() else { return };
-        if !ed.writable
-            || ed.spanning()
-            || caret.cell.is_some()
-            || !matches!(
-                ed.blocks.get(caret.block),
+        let block = ed.blocks.get(caret.block);
+        let valid_target = if caret.cell.is_some() {
+            caret.span.is_none()
+                && matches!(format, pageedit::InlineFormat::Subscript | pageedit::InlineFormat::Superscript)
+                && matches!(block, Some(notecraft_formats::Block::Table { .. }))
+        } else {
+            matches!(
+                block,
                 Some(
                     notecraft_formats::Block::Heading { .. }
                         | notecraft_formats::Block::Paragraph(_, _)
@@ -13124,25 +13276,28 @@ impl NoteCraftApp {
                         | notecraft_formats::Block::Item { .. }
                 )
             )
-        {
+        };
+        if !ed.writable || ed.spanning() || !valid_target {
             self.status = crate::tl_id!("ui.inline_mark_whole_line").into();
             self.status_is_error = false;
             return;
         }
-        let Some(caret) = ed.caret.as_mut() else { return };
-        let Some(block) = ed.blocks.get(caret.block) else { return };
-        let Some((text, selection)) = caret.format(block, format) else {
+        let Some(block) = block else { return };
+        // Formatting mutates the inline cache. Keep the original caret for Undo until
+        // the page before the format change has been recorded.
+        let mut formatted = caret.clone();
+        let Some((text, selection)) = formatted.format(block, format) else {
             return;
         };
         Self::remember_step(ed);
-        let Some(caret) = ed.caret.as_mut() else { return };
-        caret.text = text;
-        caret.selection = selection;
-        caret.focus = true;
-        ed.restore_format_selection = Some((caret.block, selection.0, selection.1));
-        if let Some(block) = ed.blocks.get_mut(caret.block) {
-            caret.write(block);
+        formatted.text = text;
+        formatted.selection = selection;
+        formatted.focus = true;
+        ed.restore_format_selection = formatted.cell.is_none().then_some((formatted.block, selection.0, selection.1));
+        if let Some(block) = ed.blocks.get_mut(formatted.block) {
+            formatted.write(block);
         }
+        ed.caret = Some(formatted);
         ed.pending_format = None;
         ed.rebuild_body();
         Self::mark_dirty_from_blocks(ed);
@@ -15188,6 +15343,9 @@ impl NoteCraftApp {
             Some(f) => (f.left().min(screen.right() - width - 8.0).max(screen.left() + 8.0), f.bottom() + 4.0),
             None => (screen.right() - width - 8.0, screen.top() + 44.0),
         };
+        // The search field wraps onto its own row on phones. Keep the popup below the
+        // ribbon tabs so a focused search field does not intercept taps on those tabs.
+        let top = if self.compact { top.max(self.band_bottom + 4.0) } else { top };
         let max_height = (screen.bottom() - top - 24.0).clamp(80.0, 460.0);
         let pick = self.search_pick;
         let picked_now = ctx.data_mut(|d| {
@@ -16569,7 +16727,12 @@ impl NoteCraftApp {
                 return;
             }
             let drawing_page = !self.show_source;
+            self.put_keyboard_away_on_taps(ui.ctx());
             self.editor_ui(ui);
+            self.keep_keyboard_away(ui.ctx());
+            if drawing_page {
+                self.scroll_while_selecting(ui.ctx());
+            }
             if self.editor.is_some() && drawing_page {
                 self.page_shown_tick(ui.ctx());
             }
@@ -16792,6 +16955,13 @@ impl NoteCraftApp {
         let cursor = self.cursor;
         let mut changed = false;
         let show_source = self.show_source;
+        let source_roots = if show_source {
+            let mut roots = vec![self.session.root().to_path_buf()];
+            roots.extend_from_slice(self.session.opened_elsewhere());
+            roots
+        } else {
+            Vec::new()
+        };
         let (hide_title, rules) = (self.hide_title, self.paper_now());
         let hide_authors = self.hide_authors;
         // The grid a moved or resized box snaps to: the paper's own lines, or 12 points on plain
@@ -16901,12 +17071,13 @@ impl NoteCraftApp {
                             follow: &mut Option<String>,
                             rename: &mut Option<String>| {
                 let viewport = ui.available_rect_before_wrap().shrink2(vec2(0.0, 1.0));
-                let visible_paper = viewport.intersect(ui.clip_rect());
                 // The paper reaches down to the bottom of what the window shows. The viewport is one
                 // view tall from the top of the page, and a page scrolled further down than that
                 // showed the window's own colour below a line across the page, which moved as the
                 // page was zoomed.
                 let paper = viewport.with_max_y(viewport.max.y.max(ui.clip_rect().max.y));
+                // Hit-test the painted sheet even when its first screen has scrolled out of view.
+                let visible_paper = paper.intersect(ui.clip_rect());
                 if wide {
                     ui.painter_at(paper).rect_filled(paper, 0.0, page_colour.unwrap_or(tokens.editor));
                     // The picture repeats behind the words, over the colour.
@@ -17064,6 +17235,7 @@ impl NoteCraftApp {
                                 crate::inkpad::set_replay(ink_ui.ctx(), self.replaying);
                                 let picked = crate::containers::selected_boxes(ui.ctx(), &ed.dir);
                                 pad.minimum_box_shift = (!picked.is_empty()).then(|| crate::containers::minimum_shift(&ed.boxes, &picked));
+                                pad.box_groups = ed.boxes.iter().map(|b| b.group).collect();
                                 ink_changed |= crate::inkpad::show(&mut ink_ui, ink_area, hit, top, pad, pen, pressure, &tokens, zoom_scale, modal_owns_keys);
                                 if let Some(kind) = pad.take_recognised() {
                                     recognised = Some(kind);
@@ -17372,8 +17544,18 @@ impl NoteCraftApp {
                 // The code view: the page's files on the left, the one picked on the
                 // right. The page itself is not drawn while it is open, so there is only
                 // ever one editable copy of the page on screen.
-                let named = pageedit::links_in(&ed.blocks);
-                let entries = crate::codeview::files(&ed.dir, ed.format.page_file(), &named);
+                let mut named = if code.page_edited {
+                    // Saving Source updates the body, but doesn't rebuild the live editor until Source closes.
+                    pageedit::links_in(&notecraft_formats::boxes::read(ed.format, &ed.body).0)
+                } else {
+                    pageedit::links_in(&ed.blocks)
+                };
+                named.extend(ed.background.iter().cloned());
+                if code.page_edited {
+                    named.extend(notecraft_store::page::background(&ed.dir).ok().flatten());
+                }
+                named.extend(notecraft_formats::references::in_text(ed.format, &ed.body).into_iter().map(|r| r.target));
+                let entries = crate::codeview::files(&ed.dir, &source_roots, ed.format.page_file(), &named);
                 let out = crate::codeview::show(ui, &mut code, &entries, &ed.dir, &tokens, height);
                 wrote_file = out.wrote;
                 file_action = out.file_action;
@@ -20565,6 +20747,13 @@ impl NoteCraftApp {
         self
     }
 
+    /// Treats the keyboard as one drawn on the screen, as on Android, whatever this machine is.
+    /// Tests use this to check that a tap away from the words puts it away (issue #1058).
+    pub fn with_soft_keyboard(mut self, on: bool) -> Self {
+        self.soft_keyboard = on;
+        self
+    }
+
     /// Attaches only a request receiver, with no network listener. The headless screenshot
     /// runner uses this to feed scripted requests.
     pub fn with_requests(mut self, rx: Receiver<ControlRequest>) -> Self {
@@ -21645,6 +21834,21 @@ impl NoteCraftApp {
         }
         (!self.page_conflict && self.editor.as_ref()?.dirty_since.is_some()).then_some(AUTOSAVE_AFTER)
     }
+}
+
+/// How far to scroll the page this frame for a pointer at height `y` while words are dragged
+/// (issue #1028): down when it is within `band` of the view's bottom or below it, up likewise
+/// at the top, at up to `fastest` points a second (twice that well past the edge); none otherwise.
+fn edge_scroll_step(view: egui::Rect, y: f32, band: f32, fastest: f32, dt: f32) -> Option<f32> {
+    let band = band.min(view.height() / 4.0).max(1.0);
+    let depth = if y > view.max.y - band {
+        (y - (view.max.y - band)) / band
+    } else if y < view.min.y + band {
+        -(view.min.y + band - y) / band
+    } else {
+        return None;
+    };
+    Some(depth.clamp(-2.0, 2.0) * fastest * dt)
 }
 
 fn table_from_gridcraft_csv(text: &str) -> Option<(notecraft_formats::markdown::Block, usize, usize)> {
@@ -24732,7 +24936,9 @@ mod structural_undo_tests {
         assert_eq!(crate::date_formats::current(&ctx), h.state().date_formats);
         let get_draft = || ctx.data(|data| data.get_temp::<notecraft_model::time::StampFormats>(draft));
         assert_eq!(get_draft().expect("updated draft").date, "%Y");
-        ctx.data_mut(|data| data.insert_temp(draft, notecraft_model::time::StampFormats { date: "%d".into(), time: "%M".into() }));
+        ctx.data_mut(|data| {
+            data.insert_temp(draft, notecraft_model::time::StampFormats { date: "%d".into(), time: "%M".into(), ..Default::default() })
+        });
         h.state_mut().control_method(&ctx, "engine.execute", &command("%m")).expect("set formats again");
         assert_eq!(h.state().date_formats.date, "%m");
         assert_eq!(get_draft().expect("untouched draft").date, "%d");
@@ -24820,7 +25026,7 @@ mod structural_undo_tests {
         settle(&mut h);
         h.get_by_label("Date and time formats").click();
         settle(&mut h);
-        let draft = notecraft_model::time::StampFormats { date: "%Y".into(), time: "%H.%M".into() };
+        let draft = notecraft_model::time::StampFormats { date: "%Y".into(), time: "%H.%M".into(), between: " ".into() };
         let draft_id = egui::Id::new(("date-time-format-draft", ctx.viewport_id()));
         ctx.data_mut(|data| data.insert_temp(draft_id, draft.clone()));
         settle(&mut h);
@@ -24857,7 +25063,7 @@ mod structural_undo_tests {
     fn resetting_preferences_clears_the_live_custom_date_format_and_draft() {
         use egui_kittest::kittest::Queryable as _;
         let (_t, mut h) = page_with_table(false, "reset-custom-date-format");
-        let formats = notecraft_model::time::StampFormats { date: "%d/%m/%Y".into(), time: "%I.%M %p".into() };
+        let formats = notecraft_model::time::StampFormats { date: "%d/%m/%Y".into(), time: "%I.%M %p".into(), ..Default::default() };
         h.state().session.settings.set_date_time_formats(&formats).expect("save custom formats");
         h.state_mut().date_formats = formats.clone();
         h.state_mut().backstage = Some("Options");
@@ -25227,6 +25433,39 @@ mod table_sort_tests {
             panic!("a table");
         };
         rows.iter().map(|r| r[0].iter().map(|s| s.text.as_str()).collect()).collect()
+    }
+
+    #[test]
+    fn table_script_undo_keeps_the_pre_format_caret() {
+        let t = notecraft_store::testing::TempDir::new("table-script-undo");
+        let settings = notecraft_store::Settings::at(t.path().join("settings.toml"));
+        let mut session = Session::new(&t.path().join("notebooks"), settings).expect("session");
+        let page = notecraft_engine::sample::create_sample(&mut session, None).expect("sample").md_page;
+        notecraft_store::page::save_body(&page, "| Header |\n| --- |\n| before |\n").expect("fixture");
+        let mut app = NoteCraftApp::new(session);
+        app.open_path(&page.to_string_lossy());
+        let ed = app.editor.as_mut().expect("editor");
+        let mut caret = pageedit::Caret { text: "bravo omega".into(), selection: (0, 5), cell: Some((1, 0)), ..Default::default() };
+        // A cell edit not yet recorded by the end-of-frame history pass.
+        caret.write(&mut ed.blocks[0]);
+        ed.caret = Some(caret);
+        ed.rebuild_body();
+        assert_ne!(ed.history.here().unwrap().blocks, ed.blocks);
+        let before = ed.blocks.clone();
+        app.apply_partial_inline_format(pageedit::InlineFormat::Superscript);
+        let after = app.editor.as_ref().unwrap().blocks.clone();
+        assert_ne!(after, before, "the shortcut changed the selected words' script");
+
+        app.step_back(true);
+        let ed = app.editor.as_mut().unwrap();
+        assert_eq!(ed.blocks, before);
+        ed.caret.as_mut().unwrap().write(&mut ed.blocks[0]);
+        assert_eq!(ed.blocks, before, "committing the restored caret must not reapply superscript");
+
+        app.step_back(false);
+        let ed = app.editor.as_mut().unwrap();
+        ed.caret.as_mut().unwrap().write(&mut ed.blocks[0]);
+        assert_eq!(ed.blocks, after, "Redo restores the script and its matching caret");
     }
 
     #[test]
@@ -25762,6 +26001,23 @@ mod canvas_pan_tests {
         assert!(h.state().canvas_pan.y < -500.0, "switching to Select did not jump");
         swipe(&mut h, 1600.0);
         assert!(h.state().canvas_pan.y.abs() < 1.0, "Select scrolled back to the page origin");
+    }
+
+    #[test]
+    fn a_pick_selection_edge_recovers_draw_pan_before_using_the_scrollbar() {
+        let (_t, _sample, mut h) = drawing("select-edge-after-pan");
+        let app = h.state_mut();
+        app.pointer = ribbon::Pointer::Pick;
+        app.page_offset_y = 50.0;
+        app.page_offset_max = 300.0;
+        app.scroll_to = None;
+        app.canvas_pan.y = -90.0;
+        app.shift_selection_view(-40.0);
+        assert_eq!(app.canvas_pan.y, -50.0);
+        assert_eq!(app.scroll_to, None, "the pan takes the whole step");
+        app.shift_selection_view(-70.0);
+        assert_eq!(app.canvas_pan.y, 0.0);
+        assert_eq!(app.scroll_to, Some(30.0), "only the unused part reaches the scrollbar");
     }
 
     /// Ink already drawn above the page can still be reached: the canvas pans up as far as it.

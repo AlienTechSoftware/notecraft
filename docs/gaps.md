@@ -88,6 +88,11 @@ built by the Packaging workflow. What it does not do yet, each said in the windo
   `InputView`'s input connection. Checked with Gboard on the emulator for Latin text; no CJK input
   method, swipe typing or physical phone has been tried. The keyboard does not capitalize sentence
   starts by itself, since it cannot see the text before the caret.
+- **The soft keyboard goes away** (issue #1058): a tap anywhere but the words the caret is in (the
+  ribbon, open paper), a tool that draws rather than types, or Back puts it away; the caret keeps
+  its place, and tapping words brings the keyboard back. Checked in the window's tests with the
+  keyboard treated as on-screen, not on a phone. The tap that puts it away still restarts the
+  keyboard for a moment first, as every tap does (#727), so it may flicker before it goes.
 - **TalkBack reads the window** (issue #673) through the vendored `accesskit_winit`. On the
   emulator TalkBack saw the ribbon, buttons and page text, placed where they are drawn.
   Explore-by-touch and double-tap were not tried (the emulator could not inject them), nor focus
@@ -244,8 +249,9 @@ browser build has not been tried on a physical phone.
   newly typed text at a plain caret can use these marks, and so can a selection across
   paragraphs. Turning off a mark inherited at the caret is not supported yet; the controls report this rather
   than changing the wrong text. Ctrl+B, Ctrl+I and Ctrl+U invoke the existing Bold, Italic
-  and Underline actions from focused page text (Command on macOS). Their selection limits
-  are the same as the ribbon actions.
+  and Underline actions from focused page text (Command on macOS), and Ctrl+Shift+= and Ctrl+=
+  superscript and subscript (issue #1025). Their selection limits are the same as the ribbon
+  actions.
 - **Link limits.** A hand-written relative path can break when the target moves. Links copied
   from the notebook tree include the node's ID to find it after it moves within open
   notebooks. Insert > Link can find a notebook, section or page by name. The live editor
@@ -465,8 +471,12 @@ browser build has not been tried on a physical phone.
   `across`; while one is open no block is a text box, because a text box would hold a
   selection of its own and fight with it. What it does not do yet: typing over such a
   selection replaces it (today the keys that are not Delete or Backspace are ignored while
-  it is open), dragging past the top or bottom of the page does not scroll, and Ctrl with
-  the arrows to step by word is still missing.
+  it is open), and Ctrl with the arrows to step by word is still missing. Held past the top or
+  bottom of the page's view, the drag scrolls the page (issue #1028).
+- **Tab does not indent a plain paragraph** (issue #1051). Only a list item has an indent level
+  in the page model; Tab on a paragraph does nothing, as Home > Increase Indent says. Delete at
+  the end of a text block joins the next eligible text block in the same note container.
+  Enter at the start of a heading keeps the heading.
 - **The caret is egui's, not ours.** Each block is an egui text box, so there is no caret of
   our own across blocks: no caret movement by visible step in mixed text. A selection may
   span blocks now (see above), but it is kept beside the caret rather than by it, and while
@@ -738,12 +748,27 @@ browser build has not been tried on a physical phone.
   it away. A stroke begun just outside one of its long edges is laid along that edge, so it
   comes out straight. The ruler is not page content and is not saved; it lies where it was put
   until it is put away. Only mouse and pen are handled: there is no two-finger turn yet.
-  Draw > Pencil Case puts out a case of the person's own over the page. A pen or the eraser
-  goes in from its right-click menu, and a command from the right-click menu of its button
-  or from Customize Pencil Case. The commands offered are Customize the Ribbon's list plus
-  Lasso Select, Panning Hand, Undo and Redo Stroke, Ruler, and Ink to Text and Ink to Math;
-  other ribbon buttons cannot go in yet. A pen in the case is a copy, so changing its colour
-  or thickness leaves the rack alone. The case is dragged by its grip, stands up along the
+  Draw > Pencil Case, a button of its own beside Add, puts out a case of the person's own over the page, empty at first and
+  holding at most 48 things. Its + button opens a panel with tabs for pens (any of the five
+  kinds, any thickness, any colour, each colour a pen of its own), shapes, erasers and the Draw
+  tab's commands; Customize Pencil Case has the same tabs with every command, above the case's
+  contents in order. A pen or the eraser also goes in from its right-click menu, and a command
+  from the right-click menu of its button. The commands offered are Customize the Ribbon's list
+  plus Lasso Select, Panning Hand, Undo and Redo Stroke, Ruler, and Ink to Text and Ink to Math;
+  other ribbon buttons cannot go in yet. The shapes are the ribbon's ten plus a double arrow,
+  parallelogram, trapezoid, pentagon, hexagon, octagon, 2D and 3D axes, and eight solids (cube,
+  cuboid, cylinder, cone, sphere, triangular prism, triangular and square pyramid); the extra
+  sixteen are offered only through the case. A shape is drawn with the pen in hand. Axes and
+  solids are several strokes kept in one group, so they are picked up and moved as one and one
+  Undo takes them away; a solid's hidden edges are each one dashed stroke, and an axis is drawn
+  in its own colour whatever the pen: x red, y green, z blue. The case shows a shape with the
+  Shapes group's own drawing of it and an eraser as the rack draws it. A pen draws a solid,
+  dashed or dotted line, set in the pen editor or the ribbon's Modify Tool, and a shape takes the
+  pen's line type; dashes are three widths long with two widths between. Choosing a pen with ink
+  picked up gives that ink the pen's line type too. A pen in the case is a copy, so changing its
+  kind, colour, thickness or line type leaves the rack alone; its editor writes the thickness in
+  millimetres and can keep the change as a new pen. A case longer than the window scrolls. The
+  case is dragged by its grip, stands up along the
   left or right edge and lies down along the top or bottom, folds to one button showing the
   tool in hand, and stays out in Full Page View. Tools are reordered by dragging. It is kept
   in the settings through `ink.pencil_case`, the same in every notebook. Verified with mouse
@@ -828,8 +853,10 @@ browser build has not been tried on a physical phone.
 - **A spreadsheet goes to GridCraft**, the open spreadsheet from the same workshop, where
   OneNote converts a table to Excel. The Table tab writes the table out as a CSV file
   beside the page and opens it; the Insert tab starts an empty one and links it from the
-  page. GridCraft is looked for on the PATH and in the folder its installer uses
-  (`%ProgramFiles%\GridCraft` on Windows). Without it, Insert > Spreadsheet adds a 3 by 3 table to
+  page. GridCraft is looked for on the PATH, in the folders its installer and the ArtCraft
+  Launcher use (`%ProgramFiles%\GridCraft`, `%ProgramFiles%\ArtCraft\GridCraft`), and on Windows
+  wherever its installer recorded it, so a copy installed to another folder is found (issue
+  #997). Without it, Insert > Spreadsheet adds a 3 by 3 table to
   the page and says why (issue #916), and the Table tab's Convert is greyed. Checked
   against GridCraft 0.8.0 on 2026-10-19: a table with a comma and a quote in it opens in
   the right cells. The table goes out and comes back: Read back
@@ -848,7 +875,11 @@ browser build has not been tried on a physical phone.
 - **A file in a page's folder** is listed under the page, and each row has a Delete that
   asks before it removes the file from disk. Undo does not bring a file back: the page's
   history holds the page, not the files beside it. A line that linked to the file is left
-  as it was written, and shows as a link to something no longer there.
+  as it was written, and shows as a link to something no longer there. A picture deleted from
+  the page leaves its file behind, so an Undo can bring it back. Source still lists the
+  files, but automatic bulk removal is unavailable (issue #1018): another page or an older
+  saved version can still need an apparently unused file. Deleting an individual file still
+  requires confirmation and can break links in those pages or versions.
 - **The Insert tab** carries OneNote's groups. Working: tables, a file attachment, a
   picture, a link, the three time stamps, an equation, a symbol picker, insert space, and
   NoteCraft's own Mermaid diagram. Desktop packages include a Whisper recognizer and model for
@@ -952,6 +983,21 @@ browser build has not been tried on a physical phone.
   when that build succeeds. macOS, FreeBSD and Android get far less hands-on use than Windows and Linux.
 - **Coverage is 87.8% of lines** (measured 2026-10-17); window start-up and `app.rs` are the weakest.
 - **Control key file permissions on Windows** rely on the user folder's access rules.
+- **Documents may be closed to NoteCraft on Windows** (issue #1034). Controlled folder access
+  can block unrecognized apps from Documents. When the implicit Documents folder cannot open,
+  NoteCraft tries `%LOCALAPPDATA%\NoteCraft\Notebooks`. If that fallback is unavailable or cannot
+  open, startup reports the error. A working fallback is remembered only if settings can be saved;
+  otherwise the notice explains how to choose it again. Not tested with Controlled folder access.
+- **The window is cleared to an opaque colour** (issue #822). eframe's default clear colour has alpha 0.7;
+  NoteCraft now clears to the panel colour with alpha 1.0. This does not enable or change
+  desktop-window transparency. A washed-out window after a resize was reported on an NVIDIA RTX
+  4060 laptop; whether this helps is not known, and it has not been tried there.
+- **Graphics limits follow the adapter** (issue #1039). Every limit egui asks the graphics driver
+  for is lowered to what the adapter has. This is intended to address startup on a Raspberry Pi 5
+  (V3D: 15 values between shader stages and 4096-pixel textures on OpenGL). Not tested on a Pi.
+- **Automatic local settings selection** (issue #1036). Without a `NOTECRAFT_SETTINGS` override,
+  an existing `local/settings.toml` stays in use. A `Cargo.toml` file in the working directory
+  can select the same path for a new file; a `local/` folder alone cannot.
 - **OpenGL on Windows opens with the system's title bar** (issue #805). On an Intel HD Graphics
   5500 with its 2015 driver, a window drawing its own title bar was drawn about 20 points below
   where it took clicks, under a black band. When `craft-gpu` plans OpenGL (no usable DirectX 12

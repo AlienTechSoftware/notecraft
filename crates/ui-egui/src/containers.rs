@@ -634,6 +634,7 @@ pub fn show(
         out.changed.blocks |= changed.blocks;
         out.changed.caret |= changed.caret;
         out.changed.columns |= changed.columns;
+        out.justified |= changed.justified;
         if let Some(mark) = changed.mark {
             out.acts.push(Act::Mark(mark));
         }
@@ -2293,6 +2294,17 @@ fn dragged_to(ui: &Ui, id: egui::Id, at: (f32, f32), delta: egui::Vec2, started:
     (to_grid(free.0, step), to_grid(free.1, step))
 }
 
+fn box_drag_id() -> egui::Id {
+    egui::Id::new("container-drag-scrolls")
+}
+
+/// Whether a box, a picture or another object is being moved this pass, scrolling the page at its
+/// edges itself; a drag that selects words then leaves the scrolling to it (issue #1028).
+pub(crate) fn box_drag_this_pass(ctx: &egui::Context) -> bool {
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data(|d| d.get_temp::<u64>(box_drag_id())) == Some(pass)
+}
+
 /// While a box is dragged with the pointer near the top or bottom of the view, scrolls the page
 /// that way, faster the nearer the edge the pointer is, so a box can be taken further than the
 /// window shows. Gives how far the box moves on the page with the scroll, in page points, so it
@@ -2300,6 +2312,8 @@ fn dragged_to(ui: &Ui, id: egui::Id, at: (f32, f32), delta: egui::Vec2, started:
 fn scroll_at_edges(ui: &Ui, page_top: f32, zoom: f32) -> f32 {
     /// How near the edge, in points, the pointer starts the page scrolling.
     const BAND: f32 = 48.0;
+    let pass = ui.ctx().cumulative_pass_nr();
+    ui.ctx().data_mut(|d| d.insert_temp(box_drag_id(), pass));
     /// Points a second, with the pointer at the edge or past it.
     const FASTEST: f32 = 1200.0;
     let view = ui.clip_rect();

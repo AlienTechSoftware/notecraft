@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	아직 빌드되지 않음
 @id	ui.not_drawn_why	그려지지 않음: {why}
 @id	ui.not_used_by_the_page	페이지에서 사용하지 않음
+@id	ui.remove_unused_files	사용하지 않는 파일 제거
+@id	ui.the_page_no_longer_uses_these_files_count	페이지에서 더 이상 이 파일들을 사용하지 않습니다({count}개). 폴더에서 삭제할까요?
+@id	ui.unused_files_are_removed_from_disk	디스크에서 삭제됩니다. 실행 취소로 되돌릴 수 없으며, 이 파일들을 표시하던 이전 버전의 페이지에서도 더 이상 표시되지 않습니다.
+@id	ui.unused_files_deleted_count	삭제한 사용하지 않는 파일: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	순수 Rust로 작성된 메모 작성 및 조직화. 귀하의 노트는 일반 폴더와 파일입니다.
 @id	ui.notebook	노트북
 @id	ui.notebook_closed_its_files_are_still_on_disk	노트북이 닫혔습니다; 파일은 여전히 디스크에 있습니다
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	날짜 형식
 @id	ui.time_format	시간 형식
 @id	ui.date_time_format_hint	기본값을 사용하려면 입력란을 비워 두세요. 날짜 코드: %Y %y %m %d %e %A %a %B %b. 시간 코드: %H %I %M %p. 퍼센트 기호는 %%로 입력하세요.
+@id	ui.between_the_date_and_the_time	날짜와 시간 사이
+@id	ui.date_time_format_hint_bare	% 뒤에 - 를 넣으면 숫자 앞의 0을 뺍니다: %-d %-m %-y %-H %-I %-M. 날짜와 시간 사이에는 입력한 내용이 그대로 들어가며 공백 하나도 됩니다. 비워 두면 쉼표와 공백입니다.
 @id	ui.date_time_format_invalid	잘못된 형식
 @id	ui.date_time_format_save	형식 저장
 @id	ui.date_time_formats	날짜 및 시간 형식
@@ -2442,7 +2448,8 @@
 @id	ui.file_share_and_export	공유 및 내보내기
 @id	ui.file_about	프로그램 정보
 @id	ui.pencil_case	필통
-@id	ui.pencil_case_tip	펜, 지우개, 명령을 담은 나만의 필통을 꺼냅니다. 페이지 위에 떠 있으며 전체 페이지 보기에서도 계속 표시됩니다.
+@id	ui.pencil_case_2	필통
+@id	ui.pencil_case_tip	펜, 도형, 지우개, 명령을 담은 나만의 필통을 꺼냅니다. 페이지 위에 떠 있으며 전체 페이지 보기에서도 계속 표시됩니다.
 @id	ui.add_to_pencil_case	필통에 추가
 @id	ui.remove_from_pencil_case	필통에서 제거
 @id	ui.pencil_case_item	{item} (필통)
@@ -2453,12 +2460,45 @@
 @id	ui.fold_pencil_case	필통 접기
 @id	ui.move_pencil_case	필통 이동
 @id	ui.hide_pencil_case	필통 넣어 두기
-@id	ui.pencil_case_empty	펜이나 명령을 마우스 오른쪽 단추로 클릭하고 필통에 추가를 선택하세요.
+@id	ui.pencil_case_empty	+를 눌러 펜, 도형, 지우개를 넣으세요.
 @id	ui.pencil_case_options	필통 옵션
 @id	ui.pencil_case_fold_after_use	도구를 고른 후 접기
 @id	ui.customize_pencil_case	필통 사용자 지정...
 @id	ui.customize_pencil_case_title	필통 사용자 지정
-@id	ui.customize_pencil_case_about	필통에 둘 명령을 선택하세요. 펜과 지우개는 그리기 탭의 각 메뉴에서 추가합니다.
+@id	ui.customize_pencil_case_about	필통의 도구를 원하는 순서로 끌어 놓거나, 마우스 오른쪽 단추로 클릭해 꺼내세요. 아래 탭에서 모든 종류와 색상의 펜, 도형, 지우개, 명령을 넣을 수 있습니다.
+@id	ui.pencil_case_add_tools	필통에 도구 추가
+@id	ui.pencil_case_pens	펜
+@id	ui.pencil_case_erasers	지우개
+@id	ui.pencil_case_commands	명령
+@id	ui.pen_kind	펜 종류
+@id	ui.line_type	선 종류
+@id	ui.line_solid	실선
+@id	ui.line_dashed	파선
+@id	ui.line_dotted	점선
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size}mm
+@id	ui.flat_shapes	평면 도형
+@id	ui.solid_shapes	입체 도형
+@id	ui.add_pen_to_pencil_case	필통에 펜 추가
+@id	ui.save_as_new_pen	새 펜으로 저장
+@id	ui.more_commands_in_customize	명령 더 보기...
+@id	ui.in_the_pencil_case	필통에 있는 것
+@id	ui.double_arrow	양방향 화살표
+@id	ui.parallelogram	평행사변형
+@id	ui.trapezoid	사다리꼴
+@id	ui.pentagon	오각형
+@id	ui.hexagon	육각형
+@id	ui.octagon	팔각형
+@id	ui.axes	좌표축
+@id	ui.axes_3d	3D 좌표축
+@id	ui.cube	정육면체
+@id	ui.cuboid	직육면체
+@id	ui.cylinder	원기둥
+@id	ui.cone	원뿔
+@id	ui.sphere	구
+@id	ui.triangular_prism	삼각기둥
+@id	ui.triangular_pyramid	삼각뿔
+@id	ui.square_pyramid	사각뿔
 @id	ribbon_custom.lasso	올가미 선택
 @id	ribbon_custom.panning_hand	이동 손
 @id	ribbon_custom.undo_stroke	스트로크 실행 취소

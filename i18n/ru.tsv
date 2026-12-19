@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	Ещё не реализовано
 @id	ui.not_drawn_why	Не нарисовано: {why}
 @id	ui.not_used_by_the_page	не используется страницей
+@id	ui.remove_unused_files	Удалить неиспользуемые файлы
+@id	ui.the_page_no_longer_uses_these_files_count	Страница больше не использует эти файлы ({count}). Удалить их из её папки?
+@id	ui.unused_files_are_removed_from_disk	Они удаляются с диска: отмена их не вернёт, и более ранняя версия страницы, которая их показывала, больше их не покажет.
+@id	ui.unused_files_deleted_count	Удалено неиспользуемых файлов: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Заметки и организация на чистом Rust. Ваши заметки — это обычные папки и файлы.
 @id	ui.notebook	Блокнот
 @id	ui.notebook_closed_its_files_are_still_on_disk	Блокнот закрыт; его файлы остаются на диске
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Формат даты
 @id	ui.time_format	Формат времени
 @id	ui.date_time_format_hint	Оставьте поле пустым, чтобы использовать формат по умолчанию. Коды даты: %Y %y %m %d %e %A %a %B %b. Коды времени: %H %I %M %p. Для знака процента используйте %%.
+@id	ui.between_the_date_and_the_time	Между датой и временем
+@id	ui.date_time_format_hint_bare	Поставьте - после %, чтобы убрать ведущий ноль числа: %-d %-m %-y %-H %-I %-M. Между датой и временем ставится то, что вы введёте, даже один пробел; если пусто — запятая и пробел.
 @id	ui.date_time_format_invalid	Недопустимый формат
 @id	ui.date_time_format_save	Сохранить форматы
 @id	ui.date_time_formats	Форматы даты и времени
@@ -2442,7 +2448,8 @@
 @id	ui.file_share_and_export	Поделиться и экспорт
 @id	ui.file_about	О программе
 @id	ui.pencil_case	Пенал
-@id	ui.pencil_case_tip	Достаньте свой пенал с ручками, ластиками и командами. Он парит над страницей и остаётся на экране в полностраничном режиме.
+@id	ui.pencil_case_2	Пенал
+@id	ui.pencil_case_tip	Выложите свой пенал с ручками, фигурами, ластиками и командами. Он плавает над страницей и остаётся на виду в полностраничном режиме.
 @id	ui.add_to_pencil_case	Добавить в пенал
 @id	ui.remove_from_pencil_case	Убрать из пенала
 @id	ui.pencil_case_item	{item} (пенал)
@@ -2453,12 +2460,45 @@
 @id	ui.fold_pencil_case	Свернуть пенал
 @id	ui.move_pencil_case	Переместить пенал
 @id	ui.hide_pencil_case	Спрятать пенал
-@id	ui.pencil_case_empty	Щёлкните правой кнопкой ручку или команду и выберите «Добавить в пенал».
+@id	ui.pencil_case_empty	Нажмите +, чтобы положить ручки, фигуры и ластики.
 @id	ui.pencil_case_options	Параметры пенала
 @id	ui.pencil_case_fold_after_use	Сворачивать после выбора инструмента
 @id	ui.customize_pencil_case	Настроить пенал...
 @id	ui.customize_pencil_case_title	Настройка пенала
-@id	ui.customize_pencil_case_about	Отметьте команды, которые нужно держать в пенале. Ручки и ластики добавляются из их собственных меню на вкладке «Рисование».
+@id	ui.customize_pencil_case_about	Перетащите инструменты в пенале в нужном порядке или щёлкните правой кнопкой, чтобы убрать инструмент. На вкладках ниже можно добавить ручки любого вида и цвета, фигуры, ластики и команды.
+@id	ui.pencil_case_add_tools	Добавить инструменты в пенал
+@id	ui.pencil_case_pens	Ручки
+@id	ui.pencil_case_erasers	Ластики
+@id	ui.pencil_case_commands	Команды
+@id	ui.pen_kind	Вид ручки
+@id	ui.line_type	Тип линии
+@id	ui.line_solid	Сплошная
+@id	ui.line_dashed	Штриховая
+@id	ui.line_dotted	Пунктирная
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} мм
+@id	ui.flat_shapes	Плоские фигуры
+@id	ui.solid_shapes	Объёмные фигуры
+@id	ui.add_pen_to_pencil_case	Добавить ручку в пенал
+@id	ui.save_as_new_pen	Сохранить как новую ручку
+@id	ui.more_commands_in_customize	Другие команды...
+@id	ui.in_the_pencil_case	В пенале
+@id	ui.double_arrow	Двойная стрелка
+@id	ui.parallelogram	Параллелограмм
+@id	ui.trapezoid	Трапеция
+@id	ui.pentagon	Пятиугольник
+@id	ui.hexagon	Шестиугольник
+@id	ui.octagon	Восьмиугольник
+@id	ui.axes	Оси
+@id	ui.axes_3d	Оси 3D
+@id	ui.cube	Куб
+@id	ui.cuboid	Параллелепипед
+@id	ui.cylinder	Цилиндр
+@id	ui.cone	Конус
+@id	ui.sphere	Шар
+@id	ui.triangular_prism	Треугольная призма
+@id	ui.triangular_pyramid	Треугольная пирамида
+@id	ui.square_pyramid	Четырёхугольная пирамида
 @id	ribbon_custom.lasso	Выделение лассо
 @id	ribbon_custom.panning_hand	Рука для перемещения
 @id	ribbon_custom.undo_stroke	Отменить штрих

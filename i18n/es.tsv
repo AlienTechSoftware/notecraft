@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	Aún no disponible
 @id	ui.not_drawn_why	No dibujado: {why}
 @id	ui.not_used_by_the_page	no utilizado por la página
+@id	ui.remove_unused_files	Quitar archivos sin usar
+@id	ui.the_page_no_longer_uses_these_files_count	La página ya no usa estos archivos ({count}). ¿Eliminarlos de su carpeta?
+@id	ui.unused_files_are_removed_from_disk	Se quitan del disco: Deshacer no los recupera, y una versión anterior de la página que los mostraba ya no los mostrará.
+@id	ui.unused_files_deleted_count	Archivos sin usar eliminados: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Toma de notas y organización en puro Rust. Tus notas son carpetas y archivos planos.
 @id	ui.notebook	Cuaderno
 @id	ui.notebook_closed_its_files_are_still_on_disk	Cuaderno cerrado; sus archivos siguen en el disco
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Formato de fecha
 @id	ui.time_format	Formato de hora
 @id	ui.date_time_format_hint	Deja el campo vacío para usar el valor predeterminado. Códigos de fecha: %Y %y %m %d %e %A %a %B %b. Códigos de hora: %H %I %M %p. Usa %% para el signo de porcentaje.
+@id	ui.between_the_date_and_the_time	Entre la fecha y la hora
+@id	ui.date_time_format_hint_bare	Pon - después de % para quitar el cero inicial de un número: %-d %-m %-y %-H %-I %-M. Entre la fecha y la hora va lo que escribas, incluso un solo espacio; si se deja vacío, es una coma y un espacio.
 @id	ui.date_time_format_invalid	Formato no válido
 @id	ui.date_time_format_save	Guardar formatos
 @id	ui.date_time_formats	Formatos de fecha y hora
@@ -2442,7 +2448,8 @@
 @id	ui.file_share_and_export	Compartir y exportar
 @id	ui.file_about	Acerca de
 @id	ui.pencil_case	Estuche
-@id	ui.pencil_case_tip	Saque su propio estuche de plumas, borradores y comandos. Flota sobre la página y sigue visible en la Vista de página completa.
+@id	ui.pencil_case_2	Estuche
+@id	ui.pencil_case_tip	Saque su propio estuche de plumas, formas, borradores y comandos. Flota sobre la página y sigue visible en la vista de página completa.
 @id	ui.add_to_pencil_case	Agregar al estuche
 @id	ui.remove_from_pencil_case	Quitar del estuche
 @id	ui.pencil_case_item	{item} (estuche)
@@ -2453,12 +2460,45 @@
 @id	ui.fold_pencil_case	Plegar estuche
 @id	ui.move_pencil_case	Mover estuche
 @id	ui.hide_pencil_case	Guardar estuche
-@id	ui.pencil_case_empty	Haga clic con el botón derecho en una pluma o un comando y elija Agregar al estuche.
+@id	ui.pencil_case_empty	Pulse + para guardar plumas, formas y borradores.
 @id	ui.pencil_case_options	Opciones del estuche
 @id	ui.pencil_case_fold_after_use	Plegar después de elegir una herramienta
 @id	ui.customize_pencil_case	Personalizar estuche...
 @id	ui.customize_pencil_case_title	Personalizar estuche
-@id	ui.customize_pencil_case_about	Marque los comandos que desea tener en el estuche. Las plumas y los borradores se agregan desde sus propios menús en la pestaña Dibujar.
+@id	ui.customize_pencil_case_about	Arrastre las herramientas del estuche al orden que quiera o haga clic con el botón derecho en una para quitarla. Agregue plumas de cualquier tipo y color, formas, borradores y comandos desde las pestañas de abajo.
+@id	ui.pencil_case_add_tools	Agregar herramientas al estuche
+@id	ui.pencil_case_pens	Plumas
+@id	ui.pencil_case_erasers	Borradores
+@id	ui.pencil_case_commands	Comandos
+@id	ui.pen_kind	Tipo de pluma
+@id	ui.line_type	Tipo de línea
+@id	ui.line_solid	Continua
+@id	ui.line_dashed	Discontinua
+@id	ui.line_dotted	Punteada
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Formas planas
+@id	ui.solid_shapes	Cuerpos geométricos
+@id	ui.add_pen_to_pencil_case	Agregar pluma al estuche
+@id	ui.save_as_new_pen	Guardar como pluma nueva
+@id	ui.more_commands_in_customize	Más comandos...
+@id	ui.in_the_pencil_case	En el estuche
+@id	ui.double_arrow	Flecha doble
+@id	ui.parallelogram	Paralelogramo
+@id	ui.trapezoid	Trapecio
+@id	ui.pentagon	Pentágono
+@id	ui.hexagon	Hexágono
+@id	ui.octagon	Octágono
+@id	ui.axes	Ejes
+@id	ui.axes_3d	Ejes 3D
+@id	ui.cube	Cubo
+@id	ui.cuboid	Ortoedro
+@id	ui.cylinder	Cilindro
+@id	ui.cone	Cono
+@id	ui.sphere	Esfera
+@id	ui.triangular_prism	Prisma triangular
+@id	ui.triangular_pyramid	Pirámide triangular
+@id	ui.square_pyramid	Pirámide cuadrangular
 @id	ribbon_custom.lasso	Selección con lazo
 @id	ribbon_custom.panning_hand	Mano para desplazar
 @id	ribbon_custom.undo_stroke	Deshacer trazo

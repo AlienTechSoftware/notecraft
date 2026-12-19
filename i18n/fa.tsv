@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	هنوز ساخته نشده
 @id	ui.not_drawn_why	نقاشی نشده: {why}
 @id	ui.not_used_by_the_page	توسط صفحه استفاده نمی‌شود
+@id	ui.remove_unused_files	حذف فایل‌های استفاده‌نشده
+@id	ui.the_page_no_longer_uses_these_files_count	صفحه دیگر از این فایل‌ها استفاده نمی‌کند ({count}). از پوشهٔ آن حذف شوند؟
+@id	ui.unused_files_are_removed_from_disk	از دیسک پاک می‌شوند: واگرد آن‌ها را برنمی‌گرداند و نسخهٔ قدیمی‌تر صفحه که آن‌ها را نشان می‌داد دیگر نشانشان نمی‌دهد.
+@id	ui.unused_files_deleted_count	فایل‌های استفاده‌نشدهٔ حذف‌شده: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	یادداشت‌برداری و سازماندهی در Rust خالص. یادداشت‌های شما پوشه‌ها و فایل‌های ساده هستند.
 @id	ui.notebook	دفترچه
 @id	ui.notebook_closed_its_files_are_still_on_disk	دفترچه بسته شد؛ فایل‌های آن همچنان روی دیسک هستند
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	قالب تاریخ
 @id	ui.time_format	قالب زمان
 @id	ui.date_time_format_hint	برای استفاده از قالب پیش‌فرض، کادر را خالی بگذارید. کدهای تاریخ: %Y %y %m %d %e %A %a %B %b. کدهای زمان: %H %I %M %p. برای علامت درصد از %% استفاده کنید.
+@id	ui.between_the_date_and_the_time	میان تاریخ و ساعت
+@id	ui.date_time_format_hint_bare	برای حذف صفر ابتدای عدد، پس از % علامت - بگذارید: %-d %-m %-y %-H %-I %-M. میان تاریخ و ساعت هرچه بنویسید می‌آید، حتی یک فاصله؛ اگر خالی بماند، یک ویرگول و یک فاصله است.
 @id	ui.date_time_format_invalid	قالب نامعتبر
 @id	ui.date_time_format_save	ذخیرهٔ قالب‌ها
 @id	ui.date_time_formats	قالب‌های تاریخ و زمان
@@ -2442,7 +2448,8 @@
 @id	ui.file_share_and_export	اشتراک‌گذاری و صدور
 @id	ui.file_about	درباره
 @id	ui.pencil_case	جامدادی
-@id	ui.pencil_case_tip	جامدادی خودتان را با قلم‌ها، پاک‌کن‌ها و فرمان‌ها بیرون بیاورید. روی صفحه شناور است و در نمای تمام صفحه هم دیده می‌شود.
+@id	ui.pencil_case_2	جامدادی
+@id	ui.pencil_case_tip	جامدادی خودتان را با قلم‌ها، شکل‌ها، پاک‌کن‌ها و فرمان‌ها بیرون بگذارید. روی صفحه شناور است و در نمای تمام‌صفحه هم می‌ماند.
 @id	ui.add_to_pencil_case	افزودن به جامدادی
 @id	ui.remove_from_pencil_case	حذف از جامدادی
 @id	ui.pencil_case_item	{item} (جامدادی)
@@ -2453,12 +2460,45 @@
 @id	ui.fold_pencil_case	جمع کردن جامدادی
 @id	ui.move_pencil_case	جابه‌جا کردن جامدادی
 @id	ui.hide_pencil_case	کنار گذاشتن جامدادی
-@id	ui.pencil_case_empty	روی یک قلم یا فرمان راست‌کلیک کنید و افزودن به جامدادی را انتخاب کنید.
+@id	ui.pencil_case_empty	برای گذاشتن قلم، شکل و پاک‌کن، + را بزنید.
 @id	ui.pencil_case_options	گزینه‌های جامدادی
 @id	ui.pencil_case_fold_after_use	جمع شدن پس از انتخاب ابزار
 @id	ui.customize_pencil_case	سفارشی‌سازی جامدادی...
 @id	ui.customize_pencil_case_title	سفارشی‌سازی جامدادی
-@id	ui.customize_pencil_case_about	فرمان‌هایی را که باید در جامدادی بمانند علامت بزنید. قلم‌ها و پاک‌کن‌ها از منوهای خودشان در زبانه طراحی افزوده می‌شوند.
+@id	ui.customize_pencil_case_about	ابزارهای جامدادی را به ترتیب دلخواه بکشید، یا برای بیرون آوردن یکی روی آن راست‌کلیک کنید. قلم از هر نوع و رنگ، شکل، پاک‌کن و فرمان را از زبانه‌های زیر اضافه کنید.
+@id	ui.pencil_case_add_tools	افزودن ابزار به جامدادی
+@id	ui.pencil_case_pens	قلم‌ها
+@id	ui.pencil_case_erasers	پاک‌کن‌ها
+@id	ui.pencil_case_commands	فرمان‌ها
+@id	ui.pen_kind	نوع قلم
+@id	ui.line_type	نوع خط
+@id	ui.line_solid	پیوسته
+@id	ui.line_dashed	خط‌چین
+@id	ui.line_dotted	نقطه‌چین
+@id	ui.pen_line	{pen}، {line}
+@id	ui.size_mm	{size} میلی‌متر
+@id	ui.flat_shapes	شکل‌های تخت
+@id	ui.solid_shapes	احجام
+@id	ui.add_pen_to_pencil_case	افزودن قلم به جامدادی
+@id	ui.save_as_new_pen	ذخیره به‌عنوان قلم جدید
+@id	ui.more_commands_in_customize	فرمان‌های بیشتر...
+@id	ui.in_the_pencil_case	در جامدادی
+@id	ui.double_arrow	پیکان دوطرفه
+@id	ui.parallelogram	متوازی‌الاضلاع
+@id	ui.trapezoid	ذوزنقه
+@id	ui.pentagon	پنج‌ضلعی
+@id	ui.hexagon	شش‌ضلعی
+@id	ui.octagon	هشت‌ضلعی
+@id	ui.axes	محورها
+@id	ui.axes_3d	محورهای سه‌بعدی
+@id	ui.cube	مکعب
+@id	ui.cuboid	مکعب مستطیل
+@id	ui.cylinder	استوانه
+@id	ui.cone	مخروط
+@id	ui.sphere	کره
+@id	ui.triangular_prism	منشور سه‌پهلو
+@id	ui.triangular_pyramid	هرم سه‌پهلو
+@id	ui.square_pyramid	هرم چهارپهلو
 @id	ribbon_custom.lasso	انتخاب کمندی
 @id	ribbon_custom.panning_hand	دست جابه‌جایی
 @id	ribbon_custom.undo_stroke	لغو خط

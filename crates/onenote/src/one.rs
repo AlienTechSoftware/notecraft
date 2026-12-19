@@ -55,7 +55,15 @@ const BOLD: u32 = 0x0800_1C04;
 const ITALIC: u32 = 0x0800_1C05;
 const UNDERLINE: u32 = 0x0800_1C06;
 const STRIKETHROUGH: u32 = 0x0800_1C07;
+const SUPERSCRIPT: u32 = 0x0800_1C08;
+const SUBSCRIPT: u32 = 0x0800_1C09;
+const FONT: u32 = 0x1C00_1C0A;
+const FONT_SIZE: u32 = 0x1000_1C0B;
+const FONT_COLOR: u32 = 0x1400_1C0C;
+const HIGHLIGHT: u32 = 0x1400_1C0D;
 const MATH_FORMATTING: u32 = 0x0800_3401;
+const PARAGRAPH_STYLE: u32 = 0x2000_342C;
+const PARAGRAPH_STYLE_ID: u32 = 0x1C00_345A;
 const HYPERLINK: u32 = 0x0800_1E14;
 const WZ_HYPERLINK_URL: u32 = 0x1C00_1E20;
 const PICTURE_CONTAINER: u32 = 0x2000_1C3F;
@@ -118,8 +126,9 @@ pub struct Place {
 /// A line of a page, flattened from OneNote's outlines.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Content {
-    /// Text, with its runs and, if it is a list item, what kind of list.
-    Text { runs: Vec<Run>, list: Option<List>, depth: usize },
+    /// Text, with its runs, optional list kind, nesting depth, and optional paragraph style id
+    /// (`h1`, `h2`, `cite`, `code`, `p`, ...).
+    Text { runs: Vec<Run>, list: Option<List>, depth: usize, style: Option<String> },
     /// A picture. `file` names the data in the store ([MS-ONESTORE] file data reference).
     /// `size` is the size the page shows it at, in half-inches, wherever the picture sits.
     Picture { name: String, alt: String, file: Option<String>, ext: String, size: Option<(f32, f32)> },
@@ -144,6 +153,19 @@ pub struct Run {
     pub italic: bool,
     pub underline: bool,
     pub strike: bool,
+    pub superscript: bool,
+    pub subscript: bool,
+    pub font: Option<String>,
+    /// Whether the run has its own font family rather than the paragraph default.
+    pub font_explicit: bool,
+    /// Font size in half-points ([MS-ONE] 2.3.16, 12..=288).
+    pub font_size: Option<u16>,
+    /// Whether the run supplied its own valid font size instead of inheriting it.
+    pub font_size_explicit: bool,
+    /// Text RGB colour `(r, g, b)` when not automatic.
+    pub color: Option<(u8, u8, u8)>,
+    /// Highlight RGB colour `(r, g, b)` when set and not automatic.
+    pub highlight: Option<(u8, u8, u8)>,
     /// OneNote marks a run as a mathematical expression but keeps no structure for it.
     pub math: bool,
     pub link: Option<String>,
@@ -325,9 +347,10 @@ fn content(space: &ObjectSpace, id: CompactId, depth: usize, indent: usize, list
     let Some(props) = object.props() else { return };
     match object.kind() {
         RICH_TEXT_NODE => {
-            let runs = runs_of(space, props);
+            let (style, base) = paragraph_style_of(space, props);
+            let runs = runs_of(space, props, &base);
             if !runs.is_empty() {
-                out.push(Content::Text { runs, list, depth: indent });
+                out.push(Content::Text { runs, list, depth: indent, style });
             }
         }
         IMAGE_NODE => {
@@ -392,40 +415,129 @@ fn list_kind(space: &ObjectSpace, props: &PropertySet) -> Option<List> {
     Some(if format.contains('\u{FFFD}') { List::Number } else { List::Bullet })
 }
 
+/// Base formatting carried by a rich text node's `ParagraphStyle` object.
+#[derive(Clone, Debug, Default)]
+struct StyleProps {
+    bold: bool,
+    italic: bool,
+    underline: bool,
+    strike: bool,
+    superscript: bool,
+    subscript: bool,
+    font: Option<String>,
+    font_size: Option<u16>,
+    color: Option<(u8, u8, u8)>,
+    highlight: Option<(u8, u8, u8)>,
+}
+
+/// Reads the `ParagraphStyle` object (`jcidParagraphStyleObject`) referenced by a rich text node.
+fn paragraph_style_of(space: &ObjectSpace, props: &PropertySet) -> (Option<String>, StyleProps) {
+    let Some(style_oid) = props.object_ids(PARAGRAPH_STYLE).first().copied() else {
+        return (None, StyleProps::default());
+    };
+    let Some(sp) = resolve(space, style_oid).and_then(Object::props) else {
+        return (None, StyleProps::default());
+    };
+    let style_id = sp.text(PARAGRAPH_STYLE_ID).map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+    let base = StyleProps {
+        bold: sp.bool(BOLD).unwrap_or(false),
+        italic: sp.bool(ITALIC).unwrap_or(false),
+        underline: sp.bool(UNDERLINE).unwrap_or(false),
+        strike: sp.bool(STRIKETHROUGH).unwrap_or(false),
+        superscript: sp.bool(SUPERSCRIPT).unwrap_or(false),
+        subscript: sp.bool(SUBSCRIPT).unwrap_or(false),
+        font: font_name(sp),
+        font_size: font_size(sp),
+        color: color_ref(sp, FONT_COLOR),
+        highlight: color_ref(sp, HIGHLIGHT),
+    };
+    (style_id, base)
+}
+
+fn font_name(sp: &PropertySet) -> Option<String> {
+    sp.text(FONT).map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
+
+/// Font size in half-points ([MS-ONE] 2.3.16: 12..=288).
+fn font_size(sp: &PropertySet) -> Option<u16> {
+    let value = u16::try_from(sp.number(FONT_SIZE)?).ok()?;
+    (12..=288).contains(&value).then_some(value)
+}
+
+/// Decodes a `COLORREF` ([MS-ONE] 2.2.8: `0x00BBGGRR`, or `0xFF000000` for automatic).
+fn color_ref(sp: &PropertySet, id: u32) -> Option<(u8, u8, u8)> {
+    let raw = u32::try_from(sp.number(id)?).ok()?;
+    if (raw >> 24) != 0 {
+        return None;
+    }
+    Some(((raw & 0xFF) as u8, ((raw >> 8) & 0xFF) as u8, ((raw >> 16) & 0xFF) as u8))
+}
+
 /// The text of a rich text node, split into runs by their formatting.
-fn runs_of(space: &ObjectSpace, props: &PropertySet) -> Vec<Run> {
+fn runs_of(space: &ObjectSpace, props: &PropertySet, base: &StyleProps) -> Vec<Run> {
     // Two properties can hold the words: UTF-16, or one byte per character. The one-byte form
     // must not be read as UTF-16, which turns plain English into unrelated characters.
     let text = props.text(RICH_EDIT_TEXT_UNICODE).or_else(|| props.bytes(TEXT_EXTENDED_ASCII).map(crate::bytes::extended_ascii)).unwrap_or_default();
     if text.is_empty() {
         return Vec::new();
     }
-    let chars: Vec<char> = text.chars().collect();
-    // TextRunIndex holds the character positions where runs end; TextRunFormatting holds one
-    // style object per run, one more than the indexes.
-    let ends: Vec<usize> =
-        props.bytes(TEXT_RUN_INDEX).map(|b| b.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c) as usize).collect()).unwrap_or_default();
+    // TextRunFormatting holds one style object per run, one more than the indexes.
+    let ends = props.bytes(TEXT_RUN_INDEX).into_iter().flat_map(|b| b.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)));
     let styles: Vec<Option<&Object>> = props.object_ids(TEXT_RUN_FORMATTING).iter().map(|id| resolve(space, *id)).collect();
     let mut runs = Vec::new();
-    let mut start = 0usize;
-    for (i, end) in ends.iter().chain(std::iter::once(&chars.len())).enumerate() {
-        let end = (*end).min(chars.len());
-        if end < start {
-            continue;
-        }
-        let piece: String = chars.get(start..end).unwrap_or(&[]).iter().collect();
-        start = end;
+    for (i, piece) in utf16_pieces(&text, ends).into_iter().enumerate() {
         if piece.is_empty() {
             continue;
         }
-        let mut run = Run { text: piece, ..Run::default() };
+        let mut run = Run {
+            text: piece.to_owned(),
+            bold: base.bold,
+            italic: base.italic,
+            underline: base.underline,
+            strike: base.strike,
+            superscript: base.superscript,
+            subscript: base.subscript,
+            font: base.font.clone(),
+            font_size: base.font_size,
+            color: base.color,
+            highlight: base.highlight,
+            ..Run::default()
+        };
         if let Some(Some(style)) = styles.get(i)
             && let Some(sp) = style.props()
         {
-            run.bold = sp.bool(BOLD).unwrap_or(false);
-            run.italic = sp.bool(ITALIC).unwrap_or(false);
-            run.underline = sp.bool(UNDERLINE).unwrap_or(false);
-            run.strike = sp.bool(STRIKETHROUGH).unwrap_or(false);
+            if let Some(v) = sp.bool(BOLD) {
+                run.bold = v;
+            }
+            if let Some(v) = sp.bool(ITALIC) {
+                run.italic = v;
+            }
+            if let Some(v) = sp.bool(UNDERLINE) {
+                run.underline = v;
+            }
+            if let Some(v) = sp.bool(STRIKETHROUGH) {
+                run.strike = v;
+            }
+            if let Some(v) = sp.bool(SUPERSCRIPT) {
+                run.superscript = v;
+            }
+            if let Some(v) = sp.bool(SUBSCRIPT) {
+                run.subscript = v;
+            }
+            if let Some(v) = font_name(sp) {
+                run.font = Some(v);
+                run.font_explicit = true;
+            }
+            if let Some(v) = font_size(sp) {
+                run.font_size = Some(v);
+                run.font_size_explicit = true;
+            }
+            if let Some(v) = color_ref(sp, FONT_COLOR) {
+                run.color = Some(v);
+            }
+            if let Some(v) = color_ref(sp, HIGHLIGHT) {
+                run.highlight = Some(v);
+            }
             run.math = sp.bool(MATH_FORMATTING).unwrap_or(false);
             if sp.bool(HYPERLINK).unwrap_or(false) {
                 run.link = sp.text(WZ_HYPERLINK_URL);
@@ -434,6 +546,26 @@ fn runs_of(space: &ObjectSpace, props: &PropertySet) -> Vec<Run> {
         runs.push(run);
     }
     runs
+}
+
+/// Split at UTF-16 code-unit offsets. Keep empty segments so malformed endpoints never
+/// move the formatting indices; clamp an offset inside a surrogate pair forward.
+fn utf16_pieces(text: &str, ends: impl Iterator<Item = u32>) -> Vec<&str> {
+    let mut chars = text.char_indices().peekable();
+    let mut units = 0usize;
+    let mut start = 0;
+    let mut pieces = Vec::new();
+    for end in ends {
+        while units < end as usize {
+            let Some((_, ch)) = chars.next() else { break };
+            units += ch.len_utf16();
+        }
+        let byte = chars.peek().map_or(text.len(), |&(byte, _)| byte);
+        pieces.push(&text[start..byte]);
+        start = byte;
+    }
+    pieces.push(&text[start..]);
+    pieces
 }
 
 /// The file data reference behind a picture or an embedded file.
@@ -459,6 +591,13 @@ fn space_by_compact<'a>(store: &'a Store, from: &ObjectSpace, id: CompactId) -> 
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn native_utf16_positions_keep_emoji_out_of_the_next_run() {
+        assert_eq!(super::utf16_pieces("🦊B", [2].into_iter()), ["🦊", "B"]);
+        assert_eq!(super::utf16_pieces("🦊B", [1, 0, 2, 9].into_iter()), ["🦊", "", "", "B", ""]);
+    }
+
     use super::*;
     use crate::store::build::OneNote;
 
@@ -484,9 +623,9 @@ mod tests {
         let first = section.pages.first().expect("a page");
         assert_eq!(first.blocks.len(), 2);
         match first.blocks.first() {
-            Some(Content::Text { runs, list, depth }) => {
+            Some(Content::Text { runs, list, depth, style }) => {
                 assert_eq!(runs.iter().map(|r| r.text.as_str()).collect::<String>(), "milk");
-                assert_eq!((*list, *depth), (None, 0));
+                assert_eq!((*list, *depth, style.as_deref()), (None, 0, None));
             }
             other => panic!("{other:?}"),
         }
@@ -545,5 +684,62 @@ mod tests {
             _ => None,
         });
         assert_eq!(size, Some(Some((8.0, 4.5))), "{:?}", page.blocks);
+    }
+
+    #[test]
+    fn paragraph_styles_and_run_formatting_are_read_with_inheritance() {
+        let mut one = OneNote::new();
+        one.page(
+            "Styles",
+            1,
+            &[
+                OneNote::line("Premise")
+                    .with_paragraph_style("h1")
+                    .with_paragraph_bold(true)
+                    .with_paragraph_font("Calibri")
+                    .with_paragraph_font_size(32)
+                    .with_paragraph_color(0x0080_4020),
+                OneNote::line("Analysis").with_paragraph_style("h2").with_paragraph_italic(true),
+                OneNote::line("Formatted")
+                    .with_font("Georgia")
+                    .with_font_size(28)
+                    .with_color(0x0000_00CC)
+                    .with_highlight(0x0000_FFFF)
+                    .with_underline()
+                    .with_strike()
+                    .with_superscript(),
+                OneNote::line("Auto").with_color(0xFF00_0000).with_highlight(0xFF00_0000).with_subscript(),
+            ],
+        );
+        let store = crate::store::read(&one.finish()).expect("read");
+        let page = section(&store).pages.into_iter().next().expect("a page");
+        assert_eq!(page.blocks.len(), 4);
+
+        let Some(Content::Text { runs, style, .. }) = page.blocks.first() else { panic!("block 0") };
+        assert_eq!(style.as_deref(), Some("h1"));
+        assert!(runs[0].bold);
+        assert_eq!(runs[0].font.as_deref(), Some("Calibri"));
+        assert_eq!(runs[0].font_size, Some(32));
+        assert_eq!(runs[0].color, Some((0x20, 0x40, 0x80)));
+
+        let Some(Content::Text { runs, style, .. }) = page.blocks.get(1) else { panic!("block 1") };
+        assert_eq!(style.as_deref(), Some("h2"));
+        assert!(runs[0].italic);
+
+        let Some(Content::Text { runs, style, .. }) = page.blocks.get(2) else { panic!("block 2") };
+        assert_eq!(style.as_deref(), None);
+        assert_eq!(runs[0].font.as_deref(), Some("Georgia"));
+        assert_eq!(runs[0].font_size, Some(28));
+        assert_eq!(runs[0].color, Some((0xCC, 0x00, 0x00)));
+        assert_eq!(runs[0].highlight, Some((0xFF, 0xFF, 0x00)));
+        assert!(runs[0].underline);
+        assert!(runs[0].strike);
+        assert!(runs[0].superscript);
+        assert!(!runs[0].subscript);
+
+        let Some(Content::Text { runs, .. }) = page.blocks.get(3) else { panic!("block 3") };
+        assert_eq!(runs[0].color, None, "0xFF000000 is automatic colour");
+        assert_eq!(runs[0].highlight, None, "0xFF000000 is automatic highlight");
+        assert!(runs[0].subscript);
     }
 }

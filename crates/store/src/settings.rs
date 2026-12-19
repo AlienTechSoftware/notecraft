@@ -79,6 +79,13 @@ pub fn configured_notebooks_dir(settings: &Settings) -> Option<PathBuf> {
     (!canonical.starts_with(temp)).then_some(path)
 }
 
+/// Preserve an existing local settings file, including all saved preferences. A local
+/// directory alone (for example `/usr/local`) is not a request to create one there.
+pub fn development_settings(cwd: &Path) -> Option<PathBuf> {
+    let local = cwd.join("local").join("settings.toml");
+    (local.is_file() || cwd.join("Cargo.toml").is_file()).then_some(local)
+}
+
 #[derive(Clone, Debug)]
 pub struct Settings {
     path: PathBuf,
@@ -96,16 +103,9 @@ impl Settings {
         if let Some(p) = std::env::var_os("NOTECRAFT_SETTINGS") {
             return Settings::at(p);
         }
-        // Development mode: prefer local folder next to executable/cwd
-        let local_dev = PathBuf::from("local/settings.toml");
-        if local_dev.exists() {
-            return Settings::at(local_dev);
-        }
-        // Check if we're in a development environment (local/ folder exists nearby)
-        if let Ok(cwd) = std::env::current_dir()
-            && (cwd.join("local").exists() || cwd.join("Cargo.toml").exists())
-        {
-            return Settings::at(local_dev);
+        // Keep a previously selected local file, or choose it for a development checkout.
+        if let Some(local) = std::env::current_dir().ok().and_then(|cwd| development_settings(&cwd)) {
+            return Settings::at(local);
         }
         // Production: use platform-specific locations
         let path = if let Some(appdata) = std::env::var_os("APPDATA") {
@@ -156,15 +156,23 @@ impl Settings {
 
     /// Presentation preferences for dates and times. Older settings use the built-in defaults.
     pub fn date_time_formats(&self) -> notecraft_model::time::StampFormats {
-        let Some([date, time]) = self.get("date_time_formats").and_then(|value| serde_json::from_str::<[String; 2]>(&value).ok()) else {
-            return notecraft_model::time::StampFormats::default();
-        };
-        notecraft_model::time::StampFormats { date, time }
+        // `[date, time]`, and from issue #1047 `[date, time, between]`.
+        let saved = self.get("date_time_formats").and_then(|value| serde_json::from_str::<Vec<String>>(&value).ok()).unwrap_or_default();
+        let mut saved = saved.into_iter();
+        match (saved.next(), saved.next()) {
+            (Some(date), Some(time)) => notecraft_model::time::StampFormats { date, time, between: saved.next().unwrap_or_default() },
+            _ => notecraft_model::time::StampFormats::default(),
+        }
     }
 
-    /// Store both preferences in one settings update.
+    /// Store the preferences in one settings update.
     pub fn set_date_time_formats(&self, formats: &notecraft_model::time::StampFormats) -> Result<()> {
-        self.set("date_time_formats", &serde_json::json!([formats.date, formats.time]).to_string())
+        let saved = if formats.between.is_empty() {
+            serde_json::json!([formats.date, formats.time])
+        } else {
+            serde_json::json!([formats.date, formats.time, formats.between])
+        };
+        self.set("date_time_formats", &saved.to_string())
     }
 
     /// Whether first-use setup is unfinished or was explicitly requested again.
@@ -200,7 +208,7 @@ impl Settings {
 
     /// Saves the user-defined style presets.
     pub fn set_style_presets(&self, list: &[notecraft_model::StylePreset]) -> Result<()> {
-        self.update_style_settings([("style_presets", notecraft_model::StylePreset::encode_list(list))])
+        self.update_settings_atomically([("style_presets", notecraft_model::StylePreset::encode_list(list))])
     }
 
     /// The global active style configuration `(preset_id, styles)` if configured.
@@ -223,10 +231,15 @@ impl Settings {
 
     /// Saves the global active style preset and style definitions.
     pub fn set_active_styles(&self, preset_id: Option<&str>, styles: &notecraft_model::StyleSet) -> Result<()> {
-        self.update_style_settings([("style_preset", preset_id.unwrap_or("").to_string()), ("style_overrides", styles.encode())])
+        self.update_settings_atomically([("style_preset", preset_id.unwrap_or("").to_string()), ("style_overrides", styles.encode())])
     }
 
-    fn update_style_settings<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
+    /// Save a startup preference without replacing an unreadable settings file or truncating it.
+    pub fn set_atomically(&self, key: &str, value: &str) -> Result<()> {
+        self.update_settings_atomically([(key, value.to_string())])
+    }
+
+    fn update_settings_atomically<const N: usize>(&self, entries: [(&str, String); N]) -> Result<()> {
         // Atomic replacement must target the settings file, not replace a configured link.
         let resolved;
         let path = match std::fs::symlink_metadata(&self.path) {
@@ -244,11 +257,11 @@ impl Settings {
         let (mut map, permissions) = match std::fs::metadata(path) {
             Ok(metadata) => {
                 if !metadata.is_file() {
-                    return Err(StoreError::invalid("style settings must be a writable regular file"));
+                    return Err(StoreError::invalid("settings must be a writable regular file"));
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 if metadata.permissions().readonly() {
-                    return Err(StoreError::invalid("style settings must be a writable regular file"));
+                    return Err(StoreError::invalid("settings must be a writable regular file"));
                 }
                 #[cfg(unix)]
                 {
@@ -314,6 +327,20 @@ mod tests {
     use crate::testing::TempDir;
 
     #[test]
+    fn the_date_time_separator_is_kept_and_older_settings_still_read() {
+        let t = TempDir::new("settings-stamp-between");
+        let s = Settings::at(t.path().join("settings.toml"));
+        s.set("date_time_formats", r#"["%d.%m.%Y","%H.%M"]"#).unwrap();
+        let older = s.date_time_formats();
+        assert_eq!((older.date.as_str(), older.time.as_str(), older.between.as_str()), ("%d.%m.%Y", "%H.%M", ""));
+        let finnish = notecraft_model::time::StampFormats { date: "%-d.%-m.%Y".into(), time: "%-H.%M".into(), between: " ".into() };
+        s.set_date_time_formats(&finnish).unwrap();
+        assert_eq!(s.date_time_formats(), finnish, "issue #1047: a single space survives");
+        s.set_date_time_formats(&older).unwrap();
+        assert_eq!(s.get("date_time_formats").as_deref(), Some(r#"["%d.%m.%Y","%H.%M"]"#), "no separator, the older shape");
+    }
+
+    #[test]
     fn built_in_default_is_html() {
         let t = TempDir::new("settings1");
         let s = Settings::at(t.path().join("settings.toml"));
@@ -332,6 +359,36 @@ mod tests {
         let s = Settings::at(t.path().join("settings.toml"));
         s.set("last_notebooks_root", "Notes/Research").expect("save notebooks root");
         assert_eq!(configured_notebooks_dir(&s), Some(PathBuf::from("Notes/Research")));
+    }
+
+    #[test]
+    fn local_settings_require_an_existing_file_or_a_cargo_manifest() {
+        let t = TempDir::new("settings-dev-cwd");
+        let local = t.path().join("local/settings.toml");
+        std::fs::create_dir_all(local.parent().unwrap()).unwrap();
+        assert_eq!(development_settings(t.path()), None, "a local folder alone selects nothing");
+        let existing = Settings::at(&local);
+        existing.set("update_check_off_at_start", "true").unwrap();
+        existing.set("telemetry_level", "none").unwrap();
+        existing.set("last_notebooks_root", "Notes/Research").unwrap();
+        let chosen = Settings::at(development_settings(t.path()).expect("the existing file"));
+        assert_eq!(chosen.get("update_check_off_at_start").as_deref(), Some("true"));
+        assert_eq!(chosen.get("telemetry_level").as_deref(), Some("none"));
+        assert_eq!(configured_notebooks_dir(&chosen), Some(PathBuf::from("Notes/Research")));
+        std::fs::remove_file(&local).unwrap();
+        std::fs::write(t.path().join("Cargo.toml"), "[workspace]").unwrap();
+        assert_eq!(development_settings(t.path()), Some(local));
+    }
+
+    #[test]
+    fn an_atomic_startup_setting_does_not_replace_unreadable_preferences() {
+        let t = TempDir::new("settings-startup-invalid-text");
+        let path = t.path().join("settings.toml");
+        let original = b"theme_mode = \"dark\"\n\xff";
+        std::fs::write(&path, original).unwrap();
+        let settings = Settings::at(&path);
+        assert!(settings.set_atomically("last_notebooks_root", "Notes/Alternate").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), original);
     }
 
     #[test]

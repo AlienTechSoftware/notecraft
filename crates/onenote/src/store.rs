@@ -1225,12 +1225,98 @@ pub mod build {
         File,
     }
 
-    /// One line of text on a page, with its marks.
+    /// One line of text on a page, with its marks and optional paragraph style.
     #[derive(Clone)]
     pub struct Line {
         pub text: String,
         pub bold: bool,
         pub italic: bool,
+        pub underline: bool,
+        pub strike: bool,
+        pub superscript: bool,
+        pub subscript: bool,
+        pub font: Option<String>,
+        pub font_size: Option<u16>,
+        pub color: Option<u32>,
+        pub highlight: Option<u32>,
+        pub paragraph_style_id: Option<String>,
+        pub paragraph_bold: bool,
+        pub paragraph_italic: bool,
+        pub paragraph_font: Option<String>,
+        pub paragraph_font_size: Option<u16>,
+        pub paragraph_color: Option<u32>,
+    }
+
+    impl Line {
+        pub fn with_paragraph_style(mut self, id: &str) -> Line {
+            self.paragraph_style_id = Some(id.to_string());
+            self
+        }
+
+        pub fn with_paragraph_bold(mut self, bold: bool) -> Line {
+            self.paragraph_bold = bold;
+            self
+        }
+
+        pub fn with_paragraph_italic(mut self, italic: bool) -> Line {
+            self.paragraph_italic = italic;
+            self
+        }
+
+        pub fn with_paragraph_font(mut self, font: &str) -> Line {
+            self.paragraph_font = Some(font.to_string());
+            self
+        }
+
+        pub fn with_paragraph_font_size(mut self, half_points: u16) -> Line {
+            self.paragraph_font_size = Some(half_points);
+            self
+        }
+
+        pub fn with_paragraph_color(mut self, colorref: u32) -> Line {
+            self.paragraph_color = Some(colorref);
+            self
+        }
+
+        pub fn with_underline(mut self) -> Line {
+            self.underline = true;
+            self
+        }
+
+        pub fn with_strike(mut self) -> Line {
+            self.strike = true;
+            self
+        }
+
+        pub fn with_superscript(mut self) -> Line {
+            self.superscript = true;
+            self
+        }
+
+        pub fn with_subscript(mut self) -> Line {
+            self.subscript = true;
+            self
+        }
+
+        pub fn with_font(mut self, font: &str) -> Line {
+            self.font = Some(font.to_string());
+            self
+        }
+
+        pub fn with_font_size(mut self, half_points: u16) -> Line {
+            self.font_size = Some(half_points);
+            self
+        }
+
+        pub fn with_color(mut self, colorref: u32) -> Line {
+            self.color = Some(colorref);
+            self
+        }
+
+        pub fn with_highlight(mut self, colorref: u32) -> Line {
+            self.highlight = Some(colorref);
+            self
+        }
     }
 
     // The property ids and object types the builder writes. The reader has its own copies,
@@ -1245,6 +1331,16 @@ pub mod build {
     const P_RUN_FORMATTING: u32 = 0x2400_1E13;
     const P_BOLD: u32 = 0x0800_1C04;
     const P_ITALIC: u32 = 0x0800_1C05;
+    const P_UNDERLINE: u32 = 0x0800_1C06;
+    const P_STRIKE: u32 = 0x0800_1C07;
+    const P_SUPERSCRIPT: u32 = 0x0800_1C08;
+    const P_SUBSCRIPT: u32 = 0x0800_1C09;
+    const P_FONT: u32 = 0x1C00_1C0A;
+    const P_FONT_SIZE: u32 = 0x1000_1C0B;
+    const P_FONT_COLOR: u32 = 0x1400_1C0C;
+    const P_HIGHLIGHT: u32 = 0x1400_1C0D;
+    const P_PARAGRAPH_STYLE: u32 = 0x2000_342C;
+    const P_PARAGRAPH_STYLE_ID: u32 = 0x1C00_345A;
     const P_CREATED: u32 = 0x1800_1C65; // TopologyCreationTimeStamp
     const AUTHOR_OID: u32 = 0x0082_0001; // the page author object
     const SYNTHETIC_TIME: u64 = 133_500_000_000_000_000; // a fixed FILETIME, so the files are stable
@@ -1292,11 +1388,29 @@ pub mod build {
         }
 
         pub fn line(text: &str) -> Line {
-            Line { text: text.to_string(), bold: false, italic: false }
+            Line {
+                text: text.to_string(),
+                bold: false,
+                italic: false,
+                underline: false,
+                strike: false,
+                superscript: false,
+                subscript: false,
+                font: None,
+                font_size: None,
+                color: None,
+                highlight: None,
+                paragraph_style_id: None,
+                paragraph_bold: false,
+                paragraph_italic: false,
+                paragraph_font: None,
+                paragraph_font_size: None,
+                paragraph_color: None,
+            }
         }
 
         pub fn styled(text: &str, bold: bool, italic: bool) -> Line {
-            Line { text: text.to_string(), bold, italic }
+            Line { bold, italic, ..Self::line(text) }
         }
 
         /// Adds a page. `level` is OneNote's page level, 1 for a page and 2 or 3 for a
@@ -1413,10 +1527,68 @@ pub mod build {
                     text.text(P_TEXT, &line.text);
                     text.u32(0x1400_1D7A, 0x5F00_0000); // LastModifiedTime
                     text.objects(P_RUN_FORMATTING, &[style_oid]);
+                    let has_paragraph_style = line.paragraph_style_id.is_some()
+                        || line.paragraph_bold
+                        || line.paragraph_italic
+                        || line.paragraph_font.is_some()
+                        || line.paragraph_font_size.is_some()
+                        || line.paragraph_color.is_some();
+                    if has_paragraph_style {
+                        let pstyle_oid = ((0x9000 + n) as u32) << 8 | 1;
+                        text.object(P_PARAGRAPH_STYLE, pstyle_oid);
+                        let mut pstyle = Build::default();
+                        if let Some(style_id) = &line.paragraph_style_id {
+                            pstyle.text(P_PARAGRAPH_STYLE_ID, style_id);
+                        }
+                        if line.paragraph_bold {
+                            pstyle.bool(P_BOLD, true);
+                        }
+                        if line.paragraph_italic {
+                            pstyle.bool(P_ITALIC, true);
+                        }
+                        if let Some(font) = &line.paragraph_font {
+                            pstyle.text(P_FONT, font);
+                        }
+                        if let Some(size) = line.paragraph_font_size {
+                            pstyle.u16(P_FONT_SIZE, size);
+                        }
+                        if let Some(color) = line.paragraph_color {
+                            pstyle.u32(P_FONT_COLOR, color);
+                        }
+                        decls.push(Decl { oid: pstyle_oid, jcid: JCID_PROP_SET | J_STYLE, props: pstyle.finish() });
+                    }
                     decls.push(Decl { oid: text_oid, jcid: JCID_PROP_SET | J_RICH_TEXT, props: text.finish() });
                     let mut style = Build::default();
-                    style.bool(P_BOLD, line.bold);
-                    style.bool(P_ITALIC, line.italic);
+                    if !has_paragraph_style || line.bold {
+                        style.bool(P_BOLD, line.bold);
+                    }
+                    if !has_paragraph_style || line.italic {
+                        style.bool(P_ITALIC, line.italic);
+                    }
+                    if line.underline {
+                        style.bool(P_UNDERLINE, true);
+                    }
+                    if line.strike {
+                        style.bool(P_STRIKE, true);
+                    }
+                    if line.superscript {
+                        style.bool(P_SUPERSCRIPT, true);
+                    }
+                    if line.subscript {
+                        style.bool(P_SUBSCRIPT, true);
+                    }
+                    if let Some(font) = &line.font {
+                        style.text(P_FONT, font);
+                    }
+                    if let Some(size) = line.font_size {
+                        style.u16(P_FONT_SIZE, size);
+                    }
+                    if let Some(color) = line.color {
+                        style.u32(P_FONT_COLOR, color);
+                    }
+                    if let Some(highlight) = line.highlight {
+                        style.u32(P_HIGHLIGHT, highlight);
+                    }
                     decls.push(Decl { oid: style_oid, jcid: JCID_PROP_SET | J_STYLE, props: style.finish() });
                 }
                 for (n, attachment) in attachments.iter().enumerate() {

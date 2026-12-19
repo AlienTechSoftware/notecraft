@@ -121,6 +121,11 @@ pub fn menu(ui: &mut egui::Ui, picture_rect: Rect, page: &Path, block: usize, pi
     if !near && !egui::Popup::is_any_open(ui.ctx()) {
         return;
     }
+    // Issue #1040: the button floats above the page, so it is shown only while all of it is inside
+    // the page's visible part; scrolled away, it no longer sits over the ribbon or the status bar.
+    if !ui.clip_rect().contains_rect(Rect::from_min_size(at, vec2(24.0, 24.0))) {
+        return;
+    }
     egui::Area::new(Id::new(("image-text-menu", page.to_path_buf(), block))).fixed_pos(at).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
         let opener = floating::round_button(ui, "👁️", 24.0, true);
         let label = format!("{} - {}", crate::tl_id!("ui.this_picture"), crate::tl_id!("ui.text"));

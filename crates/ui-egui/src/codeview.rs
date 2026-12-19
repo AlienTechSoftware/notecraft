@@ -426,6 +426,30 @@ pub enum FileAction {
     AddFile,
 }
 
+fn asset_key(name: &str) -> String {
+    // Err on preserving both spellings on platforms whose usual filesystem folds case.
+    if cfg!(any(windows, target_os = "macos")) { name.to_lowercase() } else { name.into() }
+}
+
+fn local_asset_name(dir: &Path, target: &Path) -> Option<String> {
+    let folder = dir.join("assets");
+    let from = |folder: &Path, target: &Path| {
+        let name = target.file_name()?.to_str()?;
+        let parent = target.parent()?;
+        let matches = parent == folder
+            || (cfg!(any(windows, target_os = "macos")) && parent.to_string_lossy().to_lowercase() == folder.to_string_lossy().to_lowercase());
+        matches.then(|| asset_key(name))
+    };
+    if let Some(name) = from(&folder, target) {
+        return Some(name);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let (Ok(folder), Ok(target)) = (std::fs::canonicalize(&folder), std::fs::canonicalize(target)) {
+        return from(&folder, &target);
+    }
+    None
+}
+
 fn delete_action(entry: &Entry) -> Option<FileAction> {
     (!matches!(entry.kind, Kind::PageFile)).then(|| FileAction::Delete(entry.name.strip_prefix("assets/").unwrap_or(&entry.name).to_string()))
 }
@@ -434,7 +458,17 @@ fn delete_action(entry: &Entry) -> Option<FileAction> {
 ///
 /// `named` is what the page's text links to, so a file nothing names can be marked as an
 /// orphan rather than quietly listed as if it were in use.
-pub fn files(dir: &Path, page_file: &str, named: &[String]) -> Vec<Entry> {
+pub fn files(dir: &Path, roots: &[std::path::PathBuf], page_file: &str, named: &[String]) -> Vec<Entry> {
+    // A picture can be drawn from a percent-encoded URL, not only a literal file name.
+    let resolved: std::collections::HashSet<_> = named
+        .iter()
+        .flat_map(|target| {
+            let image = crate::preview::page_asset_path(dir, target.trim());
+            let link = notecraft_store::links::resolve_file_in(roots, dir, target);
+            image.into_iter().chain(link)
+        })
+        .filter_map(|target| local_asset_name(dir, &target))
+        .collect();
     let mut beside: Vec<Entry> = Vec::new();
     let mut assets: Vec<Entry> = Vec::new();
     let mut page = None;
@@ -448,7 +482,8 @@ pub fn files(dir: &Path, page_file: &str, named: &[String]) -> Vec<Entry> {
             let name = format!("{prefix}{file}");
             let bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
             let kind = kind_of(&entry.path(), &name, page_file);
-            let used = kind == Kind::PageFile || named.iter().any(|n| n.trim() == name);
+            let used =
+                kind == Kind::PageFile || named.iter().any(|n| n.trim() == name) || (prefix == "assets/" && resolved.contains(&asset_key(&file)));
             let row = Entry { name, kind, bytes, used };
             match (kind, prefix) {
                 (Kind::PageFile, _) => page = Some(row),
@@ -727,6 +762,8 @@ pub fn show(ui: &mut Ui, state: &mut State, entries: &[Entry], dir: &Path, t: &T
             ui.set_min_width(list_width);
             ui.set_max_width(list_width);
             ui.label(egui::RichText::new(crate::tl_id!("ui.files_in_this_page")).small().color(t.muted));
+            // Do not offer bulk deletion based on this page's local reference markers.
+            // Other pages, revisions or a concurrent sync may still need those files.
             ui.add_space(2.0);
             egui::ScrollArea::vertical().id_salt("code-files").max_height(height - 24.0).show(ui, |ui| {
                 for entry in entries {
@@ -1295,7 +1332,7 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("dir");
         std::fs::write(dir.join("index.md"), "# Page").expect("page");
         std::fs::write(dir.join("run.ocr.json"), r#"{"text":"Sourdough"}"#).expect("ocr file");
-        let entries = files(&dir, "index.md", &[]);
+        let entries = files(&dir, std::slice::from_ref(&dir), "index.md", &[]);
         let tokens = crate::theme::Theme::DEFAULT.tokens();
         let state = State { dir: Some(dir.clone()), picked: Some("run.ocr.json".to_string()), ..State::default() };
         let text_id = egui::Id::new(("code-text-edit", "run.ocr.json"));
@@ -1328,7 +1365,7 @@ mod tests {
     fn type_into_page_file(dir: &Path, typed: &str) -> (State, Option<(String, String)>) {
         let ctx = egui::Context::default();
         let tokens = crate::theme::Theme::DEFAULT.tokens();
-        let entries = files(dir, "index.md", &[]);
+        let entries = files(dir, &[dir.to_path_buf()], "index.md", &[]);
         let mut state = State::default();
         let mut wrote = None;
         let text_id = egui::Id::new(("code-text-edit", "index.md"));
@@ -1413,7 +1450,7 @@ mod tests {
         std::fs::write(dir.join("assets").join("koala.png"), [0u8; 10]).expect("picture");
 
         let named = vec!["ink.svg".to_string()];
-        let rows = files(&dir, "index.html", &named);
+        let rows = files(&dir, std::slice::from_ref(&dir), "index.html", &named);
         let names: Vec<&str> = rows.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, vec!["index.html", "_node.toml", "ink.svg", "assets/koala.png"], "the page file first, then beside it, then assets");
 
@@ -1428,6 +1465,27 @@ mod tests {
 
         assert!(Kind::PageFile.editable() && Kind::Ink.editable(), "ours can be typed in");
         assert!(!Kind::Picture.editable() && !Kind::Text.editable() && !Kind::Other.editable());
+    }
+
+    #[test]
+    fn a_picture_referenced_by_an_encoded_url_is_not_unused() {
+        let t = notecraft_store::testing::TempDir::new("codeview-encoded-asset");
+        let root = t.path();
+        let dir = root.join("Book/Section/Page");
+        std::fs::create_dir_all(dir.join("assets")).expect("assets");
+        for name in ["cat photo.png", "dog photo.png", "orphan.png"] {
+            std::fs::write(dir.join("assets").join(name), b"picture").expect("picture");
+        }
+        let named = vec![
+            "./assets/cat%20photo.png#caption".to_string(),
+            "notecraft:Book/Section/Page/assets/dog%20photo.png".to_string(),
+            "notecraft:Book/Section/Page/assets/orphan.png?id=missing-page".to_string(),
+        ];
+        let entries = files(&dir, &[root.to_path_buf()], "index.html", &named);
+        let by = |name: &str| entries.iter().find(|e| e.name == name).expect("row").used;
+        assert!(by("assets/cat photo.png"), "relative encoded link");
+        assert!(by("assets/dog photo.png"), "root-relative NoteCraft link");
+        assert!(!by("assets/orphan.png"), "a page-ID link never refers to an attachment");
     }
 
     use crate::theme::Theme;

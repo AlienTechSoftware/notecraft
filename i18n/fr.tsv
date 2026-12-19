@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	Pas encore disponible
 @id	ui.not_drawn_why	Non dessiné : {why}
 @id	ui.not_used_by_the_page	non utilisé par la page
+@id	ui.remove_unused_files	Supprimer les fichiers inutilisés
+@id	ui.the_page_no_longer_uses_these_files_count	La page n’utilise plus ces fichiers ({count}). Les supprimer de son dossier ?
+@id	ui.unused_files_are_removed_from_disk	Ils sont effacés du disque : Annuler ne les rétablit pas, et une version antérieure de la page qui les affichait ne les affichera plus.
+@id	ui.unused_files_deleted_count	Fichiers inutilisés supprimés : {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Prise de notes et organisation en Rust pur. Vos notes sont de simples dossiers et fichiers.
 @id	ui.notebook	Notebook
 @id	ui.notebook_closed_its_files_are_still_on_disk	Carnet fermé ; ses fichiers sont toujours sur le disque
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Format de date
 @id	ui.time_format	Format d’heure
 @id	ui.date_time_format_hint	Laissez le champ vide pour utiliser le format par défaut. Codes de date : %Y %y %m %d %e %A %a %B %b. Codes d’heure : %H %I %M %p. Utilisez %% pour le signe de pourcentage.
+@id	ui.between_the_date_and_the_time	Entre la date et l’heure
+@id	ui.date_time_format_hint_bare	Mettez - après % pour retirer le zéro initial d’un nombre : %-d %-m %-y %-H %-I %-M. Entre la date et l’heure se place ce que vous tapez, même une seule espace ; laissé vide, c’est une virgule et une espace.
 @id	ui.date_time_format_invalid	Format non valide
 @id	ui.date_time_format_save	Enregistrer les formats
 @id	ui.date_time_formats	Formats de date et d'heure
@@ -2442,7 +2448,8 @@
 @id	ui.file_share_and_export	Partager et exporter
 @id	ui.file_about	À propos
 @id	ui.pencil_case	Trousse
-@id	ui.pencil_case_tip	Sortez votre propre trousse de stylos, gommes et commandes. Elle flotte au-dessus de la page et reste visible en Vue Page entière.
+@id	ui.pencil_case_2	Trousse
+@id	ui.pencil_case_tip	Sortez votre propre trousse de stylos, formes, gommes et commandes. Elle flotte au-dessus de la page et reste visible en mode Page entière.
 @id	ui.add_to_pencil_case	Ajouter à la trousse
 @id	ui.remove_from_pencil_case	Retirer de la trousse
 @id	ui.pencil_case_item	{item} (trousse)
@@ -2453,12 +2460,45 @@
 @id	ui.fold_pencil_case	Replier la trousse
 @id	ui.move_pencil_case	Déplacer la trousse
 @id	ui.hide_pencil_case	Ranger la trousse
-@id	ui.pencil_case_empty	Cliquez avec le bouton droit sur un stylo ou une commande et choisissez Ajouter à la trousse.
+@id	ui.pencil_case_empty	Appuyez sur + pour y mettre des stylos, des formes et des gommes.
 @id	ui.pencil_case_options	Options de la trousse
 @id	ui.pencil_case_fold_after_use	Replier après le choix d'un outil
 @id	ui.customize_pencil_case	Personnaliser la trousse...
 @id	ui.customize_pencil_case_title	Personnaliser la trousse
-@id	ui.customize_pencil_case_about	Cochez les commandes à garder dans la trousse. Les stylos et les gommes s'y ajoutent depuis leurs propres menus de l'onglet Dessin.
+@id	ui.customize_pencil_case_about	Faites glisser les outils de la trousse dans l'ordre voulu, ou cliquez avec le bouton droit sur l'un d'eux pour le retirer. Ajoutez des stylos de tout type et de toute couleur, des formes, des gommes et des commandes depuis les onglets ci-dessous.
+@id	ui.pencil_case_add_tools	Ajouter des outils à la trousse
+@id	ui.pencil_case_pens	Stylos
+@id	ui.pencil_case_erasers	Gommes
+@id	ui.pencil_case_commands	Commandes
+@id	ui.pen_kind	Type de stylo
+@id	ui.line_type	Type de trait
+@id	ui.line_solid	Plein
+@id	ui.line_dashed	Tirets
+@id	ui.line_dotted	Pointillés
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Formes planes
+@id	ui.solid_shapes	Solides
+@id	ui.add_pen_to_pencil_case	Ajouter le stylo à la trousse
+@id	ui.save_as_new_pen	Enregistrer comme nouveau stylo
+@id	ui.more_commands_in_customize	Plus de commandes...
+@id	ui.in_the_pencil_case	Dans la trousse
+@id	ui.double_arrow	Double flèche
+@id	ui.parallelogram	Parallélogramme
+@id	ui.trapezoid	Trapèze
+@id	ui.pentagon	Pentagone
+@id	ui.hexagon	Hexagone
+@id	ui.octagon	Octogone
+@id	ui.axes	Axes
+@id	ui.axes_3d	Axes 3D
+@id	ui.cube	Cube
+@id	ui.cuboid	Pavé droit
+@id	ui.cylinder	Cylindre
+@id	ui.cone	Cône
+@id	ui.sphere	Sphère
+@id	ui.triangular_prism	Prisme triangulaire
+@id	ui.triangular_pyramid	Pyramide à base triangulaire
+@id	ui.square_pyramid	Pyramide à base carrée
 @id	ribbon_custom.lasso	Sélection lasso
 @id	ribbon_custom.panning_hand	Main de déplacement
 @id	ribbon_custom.undo_stroke	Annuler le trait

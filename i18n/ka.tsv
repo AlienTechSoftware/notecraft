@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	ჯერ არ არის შექმნილი
 @id	ui.not_drawn_why	არ დაიხატა: {why}
 @id	ui.not_used_by_the_page	გვერდი არ იყენებს
+@id	ui.remove_unused_files	გამოუყენებელი ფაილების წაშლა
+@id	ui.the_page_no_longer_uses_these_files_count	გვერდი აღარ იყენებს ამ ფაილებს ({count}). წავშალო ისინი მისი საქაღალდიდან?
+@id	ui.unused_files_are_removed_from_disk	ისინი დისკიდან წაიშლება: გაუქმება მათ ვერ დააბრუნებს და გვერდის ძველი ვერსია, რომელიც მათ აჩვენებდა, აღარ აჩვენებს.
+@id	ui.unused_files_deleted_count	წაშლილი გამოუყენებელი ფაილები: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	შენიშვნები და მათი ორგანიზება სუფთა Rust-ზე. თქვენი შენიშვნები ჩვეულებრივი საქაღალდეები და ფაილებია.
 @id	ui.notebook	ბლოკნოტი
 @id	ui.notebook_closed_its_files_are_still_on_disk	ბლოკნოტი დაიხურა; მისი ფაილები დისკზე რჩება
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	თარიღის ფორმატი
 @id	ui.time_format	დროის ფორმატი
 @id	ui.date_time_format_hint	ნაგულისხმევის გამოსაყენებლად ველი ცარიელი დატოვეთ. თარიღის კოდები: %Y %y %m %d %e %A %a %B %b. დროის კოდები: %H %I %M %p. პროცენტის ნიშნისთვის გამოიყენეთ %%.
+@id	ui.between_the_date_and_the_time	თარიღსა და დროს შორის
+@id	ui.date_time_format_hint_bare	რიცხვის წინა ნულის მოსაშორებლად % -ის შემდეგ დაწერეთ -: %-d %-m %-y %-H %-I %-M. თარიღსა და დროს შორის ჩაიწერება ის, რასაც აკრეფთ, თუნდაც ერთი გამოტოვება; ცარიელის შემთხვევაში ეს არის მძიმე და გამოტოვება.
 @id	ui.date_time_format_invalid	არასწორი ფორმატი
 @id	ui.date_time_format_save	ფორმატების შენახვა
 @id	ui.date_time_formats	თარიღისა და დროის ფორმატები
@@ -2442,7 +2448,8 @@
 @id	ui.file_share_and_export	გაზიარება და ექსპორტი
 @id	ui.file_about	შესახებ
 @id	ui.pencil_case	პენალი
-@id	ui.pencil_case_tip	გამოიღეთ საკუთარი პენალი კალმებით, საშლელებითა და ბრძანებებით. ის გვერდის ზემოთ ცურავს და სრული გვერდის ხედშიც ჩანს.
+@id	ui.pencil_case_2	პენალი
+@id	ui.pencil_case_tip	გამოიტანეთ საკუთარი პენალი კალმებით, ფიგურებით, საშლელებითა და ბრძანებებით. ის გვერდის ზემოთ ცურავს და სრული გვერდის ხედშიც ჩანს.
 @id	ui.add_to_pencil_case	პენალში დამატება
 @id	ui.remove_from_pencil_case	პენალიდან ამოღება
 @id	ui.pencil_case_item	{item} (პენალი)
@@ -2453,12 +2460,45 @@
 @id	ui.fold_pencil_case	პენალის ჩაკეცვა
 @id	ui.move_pencil_case	პენალის გადატანა
 @id	ui.hide_pencil_case	პენალის დამალვა
-@id	ui.pencil_case_empty	დააწკაპუნეთ მარჯვენა ღილაკით კალამზე ან ბრძანებაზე და აირჩიეთ პენალში დამატება.
+@id	ui.pencil_case_empty	დააჭირეთ +-ს კალმების, ფიგურებისა და საშლელების ჩასადებად.
 @id	ui.pencil_case_options	პენალის პარამეტრები
 @id	ui.pencil_case_fold_after_use	ჩაკეცვა ხელსაწყოს არჩევის შემდეგ
 @id	ui.customize_pencil_case	პენალის მორგება...
 @id	ui.customize_pencil_case_title	პენალის მორგება
-@id	ui.customize_pencil_case_about	მონიშნეთ ბრძანებები, რომლებიც პენალში უნდა იყოს. კალმები და საშლელები ემატება მათივე მენიუებიდან ხატვის ჩანართზე.
+@id	ui.customize_pencil_case_about	გადაათრიეთ პენალის ხელსაწყოები სასურველი თანმიმდევრობით, ან ამოსაღებად დააწკაპუნეთ მარჯვენა ღილაკით. ქვემოთ მოცემული ჩანართებიდან ჩადეთ ნებისმიერი სახისა და ფერის კალმები, ფიგურები, საშლელები და ბრძანებები.
+@id	ui.pencil_case_add_tools	ხელსაწყოების პენალში დამატება
+@id	ui.pencil_case_pens	კალმები
+@id	ui.pencil_case_erasers	საშლელები
+@id	ui.pencil_case_commands	ბრძანებები
+@id	ui.pen_kind	კალმის სახე
+@id	ui.line_type	ხაზის ტიპი
+@id	ui.line_solid	უწყვეტი
+@id	ui.line_dashed	შტრიხიანი
+@id	ui.line_dotted	წერტილოვანი
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} მმ
+@id	ui.flat_shapes	ბრტყელი ფიგურები
+@id	ui.solid_shapes	სხეულები
+@id	ui.add_pen_to_pencil_case	კალმის პენალში დამატება
+@id	ui.save_as_new_pen	ახალ კალმად შენახვა
+@id	ui.more_commands_in_customize	მეტი ბრძანება...
+@id	ui.in_the_pencil_case	პენალში
+@id	ui.double_arrow	ორმხრივი ისარი
+@id	ui.parallelogram	პარალელოგრამი
+@id	ui.trapezoid	ტრაპეცია
+@id	ui.pentagon	ხუთკუთხედი
+@id	ui.hexagon	ექვსკუთხედი
+@id	ui.octagon	რვაკუთხედი
+@id	ui.axes	ღერძები
+@id	ui.axes_3d	3D ღერძები
+@id	ui.cube	კუბი
+@id	ui.cuboid	მართკუთხა პარალელეპიპედი
+@id	ui.cylinder	ცილინდრი
+@id	ui.cone	კონუსი
+@id	ui.sphere	სფერო
+@id	ui.triangular_prism	სამკუთხა პრიზმა
+@id	ui.triangular_pyramid	სამკუთხა პირამიდა
+@id	ui.square_pyramid	ოთხკუთხა პირამიდა
 @id	ribbon_custom.lasso	ლასოთი მონიშვნა
 @id	ribbon_custom.panning_hand	გადასაადგილებელი ხელი
 @id	ribbon_custom.undo_stroke	შტრიხის გაუქმება

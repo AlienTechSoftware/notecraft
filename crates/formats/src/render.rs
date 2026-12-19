@@ -651,7 +651,11 @@ fn spans_to_html_with_breaks(spans: &[Span], cell: bool) -> String {
             text = table_line_breaks(&text);
         }
         if s.code {
-            text = format!("<code>{text}</code>");
+            text = if !s.text.is_empty() && s.text.bytes().all(|b| matches!(b, b' ' | b'\t')) {
+                format!("<code style=\"white-space: pre\">{text}</code>")
+            } else {
+                format!("<code>{text}</code>")
+            };
         } else {
             if s.strike {
                 text = format!("<s>{text}</s>");

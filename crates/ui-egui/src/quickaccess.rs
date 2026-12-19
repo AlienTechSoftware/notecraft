@@ -186,8 +186,12 @@ pub fn show(ui: &mut Ui, config: &mut Config, enabled: Enabled, t: &Tokens, pane
     }
     // The arrow stays even when the strip is hidden, so it can be brought back.
     let arrow = customize_button(ui, t);
-    egui::Popup::menu(&arrow).show(|ui| {
+    // Issue #1049: the menu's background and its text both come from the panel tokens, so they
+    // always belong to the same theme; the rows were once white on a white menu in light mode.
+    let frame = egui::Frame::popup(ui.style()).fill(panel.panel).stroke(egui::Stroke::new(1.0, panel.faint));
+    egui::Popup::menu(&arrow).frame(frame).show(|ui| {
         let t = panel;
+        ui.visuals_mut().override_text_color = Some(t.text);
         ui.set_width(floating::MENU_W + 20.0);
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
         ui.label(egui::RichText::new(crate::tl_id!("ui.customize_quick_access_toolbar")).strong());

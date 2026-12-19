@@ -606,6 +606,10 @@
 @id	ui.not_built_yet	Jeszcze niedostępne
 @id	ui.not_drawn_why	Nie narysowano: {why}
 @id	ui.not_used_by_the_page	nieużywany przez stronę
+@id	ui.remove_unused_files	Usuń nieużywane pliki
+@id	ui.the_page_no_longer_uses_these_files_count	Strona nie używa już tych plików ({count}). Usunąć je z jej folderu?
+@id	ui.unused_files_are_removed_from_disk	Zostaną usunięte z dysku: Cofnij ich nie przywróci, a starsza wersja strony, która je pokazywała, nie pokaże ich więcej.
+@id	ui.unused_files_deleted_count	Usunięte nieużywane pliki: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	Robienie i porządkowanie notatek w czystym języku Rust. Twoje notatki to zwykłe foldery i pliki.
 @id	ui.notebook	Notatnik
 @id	ui.notebook_closed_its_files_are_still_on_disk	Zamknięto notatnik; jego pliki pozostają na dysku
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	Format daty
 @id	ui.time_format	Format godziny
 @id	ui.date_time_format_hint	Pozostaw pole puste, aby użyć ustawienia domyślnego. Kody daty: %Y %y %m %d %e %A %a %B %b. Kody godziny: %H %I %M %p. Użyj %%, aby wpisać znak procentu.
+@id	ui.between_the_date_and_the_time	Między datą a godziną
+@id	ui.date_time_format_hint_bare	Wstaw - po %, aby pominąć zero wiodące liczby: %-d %-m %-y %-H %-I %-M. Między datą a godziną trafia to, co wpiszesz, nawet pojedyncza spacja; puste oznacza przecinek i spację.
 @id	ui.date_time_format_invalid	Nieprawidłowy format
 @id	ui.date_time_format_save	Zapisz formaty
 @id	ui.date_time_formats	Formaty daty i godziny
@@ -2442,7 +2448,8 @@
 @id	ui.file_share_and_export	Udostępnij i eksportuj
 @id	ui.file_about	O programie
 @id	ui.pencil_case	Piórnik
-@id	ui.pencil_case_tip	Wyjmij własny piórnik z piórami, gumkami i poleceniami. Unosi się nad stroną i pozostaje widoczny w widoku pełnej strony.
+@id	ui.pencil_case_2	Piórnik
+@id	ui.pencil_case_tip	Wyjmij własny piórnik z piórami, kształtami, gumkami i poleceniami. Unosi się nad stroną i pozostaje widoczny w widoku pełnej strony.
 @id	ui.add_to_pencil_case	Dodaj do piórnika
 @id	ui.remove_from_pencil_case	Usuń z piórnika
 @id	ui.pencil_case_item	{item} (piórnik)
@@ -2453,12 +2460,45 @@
 @id	ui.fold_pencil_case	Zwiń piórnik
 @id	ui.move_pencil_case	Przenieś piórnik
 @id	ui.hide_pencil_case	Schowaj piórnik
-@id	ui.pencil_case_empty	Kliknij prawym przyciskiem pióro lub polecenie i wybierz Dodaj do piórnika.
+@id	ui.pencil_case_empty	Naciśnij +, aby włożyć pióra, kształty i gumki.
 @id	ui.pencil_case_options	Opcje piórnika
 @id	ui.pencil_case_fold_after_use	Zwiń po wybraniu narzędzia
 @id	ui.customize_pencil_case	Dostosuj piórnik...
 @id	ui.customize_pencil_case_title	Dostosuj piórnik
-@id	ui.customize_pencil_case_about	Zaznacz polecenia, które mają być w piórniku. Pióra i gumki dodaje się z ich własnych menu na karcie Rysowanie.
+@id	ui.customize_pencil_case_about	Przeciągnij narzędzia w piórniku w wybranej kolejności lub kliknij jedno prawym przyciskiem, aby je wyjąć. Na kartach poniżej dodasz pióra dowolnego rodzaju i koloru, kształty, gumki i polecenia.
+@id	ui.pencil_case_add_tools	Dodaj narzędzia do piórnika
+@id	ui.pencil_case_pens	Pióra
+@id	ui.pencil_case_erasers	Gumki
+@id	ui.pencil_case_commands	Polecenia
+@id	ui.pen_kind	Rodzaj pióra
+@id	ui.line_type	Typ linii
+@id	ui.line_solid	Ciągła
+@id	ui.line_dashed	Kreskowana
+@id	ui.line_dotted	Kropkowana
+@id	ui.pen_line	{pen}, {line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	Figury płaskie
+@id	ui.solid_shapes	Bryły
+@id	ui.add_pen_to_pencil_case	Dodaj pióro do piórnika
+@id	ui.save_as_new_pen	Zapisz jako nowe pióro
+@id	ui.more_commands_in_customize	Więcej poleceń...
+@id	ui.in_the_pencil_case	W piórniku
+@id	ui.double_arrow	Podwójna strzałka
+@id	ui.parallelogram	Równoległobok
+@id	ui.trapezoid	Trapez
+@id	ui.pentagon	Pięciokąt
+@id	ui.hexagon	Sześciokąt
+@id	ui.octagon	Ośmiokąt
+@id	ui.axes	Osie
+@id	ui.axes_3d	Osie 3D
+@id	ui.cube	Sześcian
+@id	ui.cuboid	Prostopadłościan
+@id	ui.cylinder	Walec
+@id	ui.cone	Stożek
+@id	ui.sphere	Kula
+@id	ui.triangular_prism	Graniastosłup trójkątny
+@id	ui.triangular_pyramid	Ostrosłup trójkątny
+@id	ui.square_pyramid	Ostrosłup czworokątny
 @id	ribbon_custom.lasso	Zaznaczanie lassem
 @id	ribbon_custom.panning_hand	Rączka do przesuwania
 @id	ribbon_custom.undo_stroke	Cofnij pociągnięcie

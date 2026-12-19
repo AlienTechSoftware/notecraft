@@ -843,6 +843,36 @@ fn compact_search_has_its_own_space() {
 }
 
 #[test]
+fn compact_search_popup_leaves_the_insert_tab_usable() {
+    for width in [320.0, 480.0] {
+        let (_t, mut app, s) = sample_app("compact-search-insert");
+        app.set_frameless(true);
+        let mut h = sized_harness(app, LIGHT, egui::vec2(width, 381.0));
+        h.state_mut().open_path(&s.md_page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("Search all pages").click();
+        settle(&mut h);
+
+        // With voice enabled the Dictate button can push Insert into More tabs at 320 points.
+        let overflow = h.query_by_label("Insert").is_none();
+        let tab = h.get_by_label(if overflow { "More tabs" } else { "Insert" });
+        let scope = h.get_by_label("All notebooks").rect();
+        let strip = tab.rect();
+        assert!(scope.top() > strip.bottom(), "Search overlaps the ribbon tabs at {width}: {scope:?} / {strip:?}");
+
+        tab.click();
+        if overflow {
+            settle(&mut h);
+            h.get_by_label("Insert").click();
+        }
+        settle(&mut h);
+        let view = look_at(&mut h);
+        assert_eq!(view["ribbon"]["tab"], "Insert", "{width}: {view}");
+        assert_eq!(view["ribbon"]["shown"], true, "{width}: {view}");
+    }
+}
+
+#[test]
 fn wizard_protects_an_existing_welcome_by_default() {
     let t = TempDir::new("wizard-preserve");
     let session = session(&t);
@@ -6758,6 +6788,296 @@ fn the_pencil_case_floats_folds_and_stays_out_in_full_page_view() {
     review(&mut h, "pencil_case_full_page_view");
 }
 
+/// Clicks a tab of the pencil case's add panel or of Customize Pencil Case.
+fn case_tab(h: &Harness<'_, NoteCraftApp>, name: &str) {
+    h.get_by_role_and_label(egui::accesskit::Role::Tab, name).click();
+}
+
+/// Clicks a choice that is one of several, such as a kind of pen or a colour.
+fn choose(h: &Harness<'_, NoteCraftApp>, name: &str) {
+    h.get_by_role_and_label(egui::accesskit::Role::RadioButton, name).click();
+}
+
+/// The + on the pencil case: pens of any kind in any colour go in, each colour a pen of its own,
+/// and shapes go in from their own tab. A solid shape from the case is drawn as several lines
+/// that are one thing: a click picks the whole of it up, and one Undo takes it away.
+#[test]
+fn the_pencil_case_takes_pens_of_any_kind_and_colour_and_solid_shapes() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-add");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pencil Case").click();
+    settle(&mut h);
+
+    h.get_by_label("Add Tools to Pencil Case").click();
+    settle(&mut h);
+    choose(&h, "Fountain Pen");
+    settle(&mut h);
+    choose(&h, "red #d02121");
+    settle(&mut h);
+    h.get_by_label("Add Pen to Pencil Case").click();
+    settle(&mut h);
+    choose(&h, "blue #1855c4");
+    settle(&mut h);
+    h.get_by_label("Add Pen to Pencil Case").click();
+    settle(&mut h);
+    // Another kind of pen keeps the thickness chosen, here the new pen's 3 points.
+    assert_eq!(
+        pencil_case(&mut h)["items"].as_str(),
+        Some("pen=fountain-pen:#d02121:30|pen=fountain-pen:#1855c4:30"),
+        "two fountain pens, one for each colour"
+    );
+    review(&mut h, "pencil_case_add_pens");
+
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    tick(&h, "Cube");
+    settle(&mut h);
+    tick(&h, "Hexagon");
+    settle(&mut h);
+    let items = pencil_case(&mut h)["items"].as_str().unwrap_or_default().to_string();
+    assert!(items.ends_with("|shape=cube|shape=hexagon"), "the shapes went in after the pens: {items}");
+    review(&mut h, "pencil_case_add_shapes");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+
+    // The cube from the case is in hand, drawn with the pen in hand.
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    h.get_by_label("Cube (Pencil Case)").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["pointer"].as_str(), Some("cube"));
+    let body = h.state().page_rect().expect("the page");
+    let from = body.min + egui::vec2(80.0, 160.0);
+    drag(&mut h, from, from + egui::vec2(120.0, 120.0));
+    let drawn = ink(&mut h);
+    let lines = drawn["strokes"].as_u64().unwrap_or_default();
+    assert_eq!(lines, 6, "a cube is three lines that show and three hidden edges, each one stroke: {drawn}");
+    review(&mut h, "pencil_case_cube_drawn");
+
+    // A click on the top of its front face picks up the whole cube. A side of 120 has a depth of
+    // 36, so that edge is 36 below where the drag began.
+    ask(&mut h, "ui.click", json!({"x": from.x + 40.0, "y": from.y + 36.0})).expect("click the cube");
+    settle(&mut h);
+    let picked = ink(&mut h);
+    assert_eq!(picked["holding"].as_u64(), Some(lines), "all of it is picked up: {picked}");
+    assert_eq!(picked["strokes"].as_u64(), Some(lines), "and nothing more was drawn");
+
+    h.get_by_label("Undo stroke").click();
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["strokes"].as_u64(), Some(0), "one Undo takes the whole cube away");
+}
+
+/// A pen in the case is changed in place, kind and colour alike, or kept as a new pen beside
+/// the one it started as.
+#[test]
+fn a_pen_in_the_pencil_case_is_changed_or_saved_as_a_new_pen() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-edit");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pencil Case").click();
+    settle(&mut h);
+    add_to_pencil_case(&mut h, "Pen red");
+    h.get_by_label("Pen red (Pencil Case)").click();
+    settle(&mut h);
+    h.get_by_label("Pen red (Pencil Case)").click();
+    settle(&mut h);
+
+    choose(&h, "Brush Pen");
+    settle(&mut h);
+    choose(&h, "violet #8b63d6");
+    settle(&mut h);
+    let now = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
+    assert_eq!(now["pencilCase"]["items"].as_str(), Some("pen=brush-pen:#8b63d6:30"), "changed in place: {}", now["pencilCase"]);
+    assert_eq!((now["ink"]["tool"].as_str(), now["ink"]["colour"].as_str()), (Some("brush-pen"), Some("#8b63d6")));
+    review(&mut h, "pencil_case_pen_editor");
+
+    h.get_by_label("Save as New Pen").click();
+    settle(&mut h);
+    let case = pencil_case(&mut h);
+    assert_eq!(case["items"].as_str(), Some("pen=pen:#d02121:30|pen=brush-pen:#8b63d6:30"), "the red pen is back and the new one beside it: {case}");
+    assert_eq!(case["inHand"], json!(1), "the new pen is in hand");
+}
+
+/// A pen draws solid, dashed or dotted lines. A dashed pen from the case draws a cube in dashes
+/// whose hidden edges are dashed too, the file says so, and Modify Tool turns the cube, picked
+/// up, dotted and red in one step.
+#[test]
+fn a_pen_draws_dashed_or_dotted_lines_and_restyles_picked_up_ink() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-line");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_label("Pencil Case").click();
+    settle(&mut h);
+
+    h.get_by_label("Add Tools to Pencil Case").click();
+    settle(&mut h);
+    choose(&h, "Dashed");
+    settle(&mut h);
+    h.get_by_label("Add Pen to Pencil Case").click();
+    settle(&mut h);
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    tick(&h, "Cube");
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#202020:30:dashed|shape=cube"), "the pen keeps its line type");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+
+    let ink = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    // Its name says how it draws, so two pens of one colour are told apart without seeing them.
+    h.get_by_label("Pen black, Dashed (Pencil Case)").click();
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["inHand"], json!(0));
+    h.get_by_label("Cube (Pencil Case)").click();
+    settle(&mut h);
+    let body = h.state().page_rect().expect("the page");
+    let from = body.min + egui::vec2(80.0, 160.0);
+    drag(&mut h, from, from + egui::vec2(120.0, 120.0));
+    let drawn = ink(&mut h);
+    let lines = drawn["strokes"].as_u64().unwrap_or_default();
+    assert_eq!(lines, 6, "a cube is three lines that show and three hidden edges: {drawn}");
+    // The drawing is written in the background: under the load of the whole suite it lands some
+    // frames later, so the file is read again until it says what is looked for, or gives up.
+    let file = s.md_page.join("ink.svg");
+    let saved_with = |h: &mut Harness<'_, NoteCraftApp>, said: &str| {
+        let mut text = String::new();
+        for _ in 0..40 {
+            text = std::fs::read_to_string(&file).unwrap_or_default();
+            if text.matches(said).count() as u64 == lines {
+                break;
+            }
+            settle(h);
+        }
+        text
+    };
+    let saved = saved_with(&mut h, "nc:line=\"dashed\"");
+    assert_eq!(saved.matches("nc:line=\"dashed\"").count() as u64, lines, "every line of it is dashed, hidden ones too:\n{saved}");
+    review(&mut h, "pencil_case_dashed_cube");
+
+    // Picked up, it takes a dotted red line from Modify Tool.
+    ask(&mut h, "ui.click", json!({"x": from.x + 40.0, "y": from.y + 36.0})).expect("click the cube");
+    settle(&mut h);
+    assert_eq!(ink(&mut h)["holding"].as_u64(), Some(lines));
+    h.get_by_label("Pen red").click_secondary();
+    h.run_steps(2);
+    h.get_by_label("Modify Tool").click();
+    h.run_steps(2);
+    review(&mut h, "modify_tool_line_type");
+    choose(&h, "Dotted");
+    settle(&mut h);
+    let rack = ink(&mut h)["rack"].as_str().unwrap_or_default().to_string();
+    assert!(rack.split('|').nth(1).is_some_and(|n| n == "pen:#d02121:30:dotted"), "the red pen draws dots now: {rack}");
+    let saved = saved_with(&mut h, "nc:line=\"dotted\"");
+    assert_eq!(saved.matches("nc:line=\"dotted\"").count() as u64, lines, "the picked-up cube is dotted:\n{saved}");
+    assert_eq!(saved.matches("fill=\"#d02121\"").count() as u64, lines, "and red");
+    review(&mut h, "pencil_case_dotted_cube");
+}
+
+/// Axes from the case are drawn in their own colours whatever the pen in hand: x red, y green and
+/// z blue. The case is opened from its own button beside Add.
+#[test]
+fn axes_are_drawn_red_green_and_blue() {
+    let _pixel_test = support::gui::pixel_test();
+    let (_t, mut app, s) = sample_app("ui-pencil-case-axes");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Pencil Case").click();
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["shown"], json!(true), "the button puts the case out");
+    review(&mut h, "pencil_case_button");
+
+    h.get_by_label("Add Tools to Pencil Case").click();
+    settle(&mut h);
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    tick(&h, "3D Axes");
+    settle(&mut h);
+    tick(&h, "Cube");
+    settle(&mut h);
+    case_tab(&h, "Erasers");
+    settle(&mut h);
+    tick(&h, "Medium Eraser");
+    settle(&mut h);
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    review(&mut h, "pencil_case_axes_icons");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+
+    h.get_by_label("3D Axes (Pencil Case)").click();
+    settle(&mut h);
+    let body = h.state().page_rect().expect("the page");
+    let from = body.min + egui::vec2(80.0, 160.0);
+    drag(&mut h, from, from + egui::vec2(140.0, 140.0));
+    let drawn = ask(&mut h, "ui.inspect", json!({})).expect("inspect")["ink"].clone();
+    let mut colours: Vec<String> = drawn["strokeColours"].as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_string)).collect();
+    colours.sort();
+    assert_eq!(colours, vec!["#167f3d", "#1855c4", "#d02121"], "one axis each in green, blue and red, not the black pen: {drawn}");
+    review(&mut h, "pencil_case_axes_drawn");
+}
+
+/// A case holds 48 things. Fuller than the window is long, it scrolls rather than running off
+/// the screen, and one more is refused.
+#[test]
+fn a_full_pencil_case_fits_the_window_and_refuses_one_more() {
+    let _pixel_test = support::gui::pixel_test();
+    let t = TempDir::new("ui-pencil-case-full");
+    let mut sess = session(&t);
+    let s = create_sample(&mut sess, Some(LOGO_PNG)).expect("sample");
+    let pens: Vec<String> = (0..47).map(|n| format!("pen=pen:#{:02x}2020:30", n * 5)).collect();
+    sess.settings.set("pencil_case", &pens.join("|")).expect("a nearly full case");
+    sess.settings.set("pencil_case_shown", "true").expect("out");
+    let mut app = NoteCraftApp::new(sess);
+    app.set_redact_paths(true);
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1200.0, 700.0));
+    settle(&mut h);
+    h.get_by_label("Draw").click();
+    h.run();
+
+    h.get_by_label("Add Tools to Pencil Case").click();
+    settle(&mut h);
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    tick(&h, "Cone");
+    settle(&mut h);
+    tick(&h, "Sphere");
+    settle(&mut h);
+    let items = pencil_case(&mut h)["items"].as_str().unwrap_or_default().to_string();
+    assert_eq!(items.split('|').count(), 48, "the 48th went in and the 49th did not");
+    assert!(items.ends_with("|shape=cone"), "{items}");
+    h.key_press(egui::Key::Escape);
+    settle(&mut h);
+
+    let screen = h.ctx.content_rect();
+    for edge in [egui::pos2(screen.center().x, screen.max.y - 4.0), egui::pos2(screen.min.x + 6.0, screen.center().y)] {
+        let grip = control(&h, "Move Pencil Case").center();
+        drag(&mut h, grip, edge);
+        let case = pencil_case(&mut h);
+        let at = egui::pos2(case["at"][0].as_f64().unwrap_or(-1.0) as f32, case["at"][1].as_f64().unwrap_or(-1.0) as f32);
+        let size = egui::vec2(case["size"][0].as_f64().unwrap_or(0.0) as f32, case["size"][1].as_f64().unwrap_or(0.0) as f32);
+        let rect = egui::Rect::from_min_size(at, size);
+        assert!(screen.expand(0.5).contains_rect(rect), "the full case fits the window: {rect:?} in {screen:?}");
+        assert!(h.query_by_label("Add Tools to Pencil Case").is_some(), "and its + is still there");
+    }
+    review(&mut h, "pencil_case_full_upright");
+}
+
 /// The case is arranged in place: dragged into another order, a tool taken out from its own
 /// menu, commands chosen in Customize Pencil Case, and, when asked, it folds itself away after
 /// a tool is chosen.
@@ -6791,11 +7111,20 @@ fn the_pencil_case_can_be_arranged_customized_and_fold_after_use() {
     settle(&mut h);
     assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#d02121:30|command=ruler"));
 
-    // Customize Pencil Case lists every command a case can hold; a tick puts one in, and
-    // taking the tick off takes it out again.
+    // Customize Pencil Case keeps the tools in tabs; its Commands tab lists every command a
+    // case can hold. A tick puts one in, and taking the tick off takes it out again.
     h.get_by_label("Pencil Case options").click();
     h.run_steps(2);
     h.get_by_label("Customize Pencil Case...").click();
+    settle(&mut h);
+    case_tab(&h, "Shapes");
+    settle(&mut h);
+    tick(&h, "Cylinder");
+    settle(&mut h);
+    assert_eq!(pencil_case(&mut h)["items"].as_str(), Some("pen=pen:#d02121:30|command=ruler|shape=cylinder"));
+    review(&mut h, "pencil_case_customize_shapes");
+    tick(&h, "Cylinder");
+    case_tab(&h, "Commands");
     settle(&mut h);
     tick(&h, "Spelling");
     settle(&mut h);
@@ -8580,6 +8909,26 @@ fn a_file_in_the_pages_folder_can_be_deleted_from_the_page() {
     assert_eq!(h.query_all_by_label_contains("assets/picture.png").count(), 0, "the file is off the page's list");
     let state = ask(&mut h, "ui.inspect", json!({})).expect("inspect");
     assert!(state["status"]["text"].as_str().unwrap_or_default().contains("gone"), "{}", state["status"]);
+}
+
+/// Source can show an attachment without automatically removing it. An attachment not
+/// referenced in this page can still be needed in another page, by history or during sync.
+#[test]
+fn source_lists_attachments_without_offering_permanent_bulk_deletion() {
+    let (t, app, s) = sample_app("ui-no-bulk-delete");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let page = page_of(&mut h, &s, "Pictures", "Words.\n");
+    let source = t.path().join("unreferenced.png");
+    std::fs::write(&source, LOGO_PNG).expect("a file to attach");
+    ask(&mut h, "engine.execute", json!({"command": "page.attach", "params": {"path": page, "source": source.to_string_lossy()}})).expect("attach");
+    ask(&mut h, "ui.open", json!({"path": page})).expect("open");
+    settle(&mut h);
+    h.state_mut().set_show_source(true);
+    settle(&mut h);
+    assert!(h.query_all_by_label_contains("assets/unreferenced.png (").count() >= 1, "the source panel still lists the file");
+    assert_eq!(h.query_all_by_label("Remove unused files").count(), 0, "no permanent bulk action");
+    assert_eq!(std::fs::read(PathBuf::from(&page).join("assets/unreferenced.png")).expect("attachment stays"), LOGO_PNG);
 }
 
 /// The folder decides what ink a page has: a drawing beside the page file is named by the
@@ -10681,7 +11030,8 @@ fn view_page_colour_uses_the_existing_palette_and_persists_only_on_its_page() {
 #[test]
 fn a_page_keeps_the_paper_and_the_colour_it_was_given() {
     let (_t, app, s) = sample_app("ui-page-paper");
-    let mut h = harness(app, LIGHT);
+    // Wide enough that Draw > Format Background is on the screen to be clicked.
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 760.0));
     h.run();
     let page = s.md_page.to_string_lossy().into_owned();
     ask(&mut h, "ui.open", json!({"path": page})).expect("open");
@@ -10741,7 +11091,8 @@ fn rule_line_colour_colours_the_lines_and_is_kept_with_the_page() {
     let _pixel_test = support::gui::pixel_test();
     for (page, file, line) in [(true, "index.md", "rule-color: blue"), (false, "index.html", "notecraft:rule-color")] {
         let (_t, app, s) = sample_app("ui-rule-colour");
-        let mut h = harness(app, LIGHT);
+        // Wide enough that Draw > Format Background is on the screen to be clicked.
+        let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 760.0));
         h.run();
         let (dir, other) = if page { (&s.md_page, &s.html_page) } else { (&s.html_page, &s.md_page) };
         ask(&mut h, "ui.open", json!({"path": dir.to_string_lossy()})).expect("open");
@@ -12137,6 +12488,34 @@ fn rendered_picture_rect(h: &Harness<'_, NoteCraftApp>, block: usize) -> egui::R
         .find(|(at, _, kind)| *at == block && kind == "image")
         .expect("rendered picture")
         .1
+}
+
+#[test]
+fn picture_menu_after_scrolling_past_the_first_screen() {
+    let (_t, mut app, s) = sample_app("ui-scrolled-picture-menu");
+    let md = s.md_page.to_string_lossy().to_string();
+    app.open_path(&md);
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 800.0));
+    settle(&mut h);
+    let body = "First\n\n<img src=\"assets/koala.png\" alt=\"one\" width=\"300\" height=\"100\">\n\nSecond\n\n<img src=\"assets/koala.png\" alt=\"two\" width=\"300\" height=\"100\">\n";
+    ask(&mut h, "engine.execute", json!({"command": "page.save", "params": {"path": md, "body": body}})).expect("save");
+    ask(&mut h, "engine.execute", json!({"command": "page.containers", "params": {"path": md, "boxes": "0,0,320,2; 0,1400,320,2"}})).expect("boxes");
+    ask(&mut h, "ui.open", json!({"path": md})).expect("open");
+    settle(&mut h);
+    let page = h.state().page_rect().expect("page");
+    let first = rendered_picture_rect(&h, 1).center();
+    ask(&mut h, "ui.move", json!({"x": first.x, "y": first.y})).expect("move onto paper");
+    settle(&mut h);
+    for _ in 0..4 {
+        ask(&mut h, "ui.scroll", json!({"y": -300.0})).expect("scroll down");
+        settle(&mut h);
+    }
+    let second = rendered_picture_rect(&h, 3).center();
+    assert!(page.contains(second), "the lower picture must be in view: {second:?} in {page:?}");
+    assert!(first.y - rendered_picture_rect(&h, 1).center().y > page.height());
+    ask(&mut h, "ui.click", json!({"x": second.x, "y": second.y, "button": "right"})).expect("right-click");
+    settle(&mut h);
+    h.get_by_label("Crop");
 }
 
 #[test]
@@ -13622,6 +14001,27 @@ fn enter_in_an_arabic_paragraph_starts_the_next_one() {
         let written: Vec<&str> = body.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('<')).collect();
         assert_eq!(written, vec![line; 4], "{label}: four separate paragraphs:\n{body}");
     }
+}
+
+#[test]
+fn forward_delete_at_the_end_of_an_arabic_paragraph_joins_the_next_paragraph() {
+    let (_t, app, s) = sample_app("ui-rtl-forward-join");
+    let mut h = harness(app, LIGHT);
+    h.run();
+    let line = "هذا اختبار بسيط";
+    page_of(&mut h, &s, "Forward Delete", &format!("{line}\n\nnext paragraph"));
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    ask(&mut h, "ui.key", json!({"key": "End"})).expect("end");
+    settle(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Delete", "shift": true})).expect("shift delete");
+    settle(&mut h);
+    let before = look_at(&mut h);
+    assert_eq!(before["page"]["caret"]["text"], json!(line), "Shift+Delete does not join: {before}");
+    ask(&mut h, "ui.key", json!({"key": "Delete"})).expect("delete");
+    settle(&mut h);
+    let after = look_at(&mut h);
+    assert_eq!(after["page"]["caret"]["text"], json!(format!("{line}next paragraph")), "{after}");
+    assert_eq!(after["page"]["caret"]["at"], json!(line.chars().count()), "the caret stays at the join: {after}");
 }
 
 /// Dragging across an Arabic line selects it, the highlight is drawn, and the words it
@@ -19494,7 +19894,7 @@ fn the_immersive_reader_shows_the_page_as_reading_and_changes_nothing() {
 #[test]
 fn ink_help_opens_the_drawing_page_of_the_welcome_notebook() {
     let (t, app, _s) = sample_app("ui-ink-help");
-    let mut h = sized_harness(app, LIGHT, egui::vec2(2200.0, 900.0));
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2400.0, 900.0));
     h.run();
     h.get_by_label("Draw").click();
     settle(&mut h);
@@ -19632,7 +20032,7 @@ fn automatic_shapes_redraws_a_hand_drawn_box_and_undo_brings_it_back() {
 #[test]
 fn ink_replay_plays_the_strokes_in_order_and_changes_nothing() {
     let (_t, app, s) = sample_app("ui-ink-replay");
-    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2200.0, 900.0));
     h.state_mut().open_path(&s.html_page.to_string_lossy());
     settle(&mut h);
     h.get_by_label("Draw").click();
@@ -19647,7 +20047,17 @@ fn ink_replay_plays_the_strokes_in_order_and_changes_nothing() {
     draw_through(&mut h, &[(200.0, 360.0), (260.0, 370.0), (320.0, 360.0)]);
     draw_through(&mut h, &[(200.0, 420.0), (260.0, 430.0), (320.0, 420.0)]);
     let ink_file = s.html_page.join("ink.svg");
-    let saved = std::fs::read_to_string(&ink_file).expect("ink saved");
+    // The drawing is written in the background: under the load of the whole suite the third
+    // stroke reaches the file some frames later, so wait for it before taking the file as it was.
+    let mut saved = String::new();
+    for _ in 0..40 {
+        saved = std::fs::read_to_string(&ink_file).unwrap_or_default();
+        if saved.matches("<path").count() == 3 {
+            break;
+        }
+        settle(&mut h);
+    }
+    assert_eq!(saved.matches("<path").count(), 3, "all three strokes are saved");
     let replay = |h: &mut Harness<'_, NoteCraftApp>| ask(h, "ui.inspect", json!({})).expect("inspect")["ink"]["replay"].clone();
 
     h.get_by_label("Ink Replay").click();
@@ -29758,4 +30168,393 @@ fn numbering_style_cycles_per_outline_level_in_both_formats() {
         assert_eq!(marks, ["I.", "a.", "i.", "I.", "II."], "the outline cycles in {format:?}: {blocks:?}");
         review(&mut h, &format!("ui-list-markers-998-{format:?}").to_lowercase());
     }
+}
+
+/// Issues #1049 and #1040: in light mode the Quick Access Toolbar's menu is drawn on the panel
+/// colour with the panel's text colour, and while a menu is open (which shows every picture's
+/// text button) no picture button floats outside the page's visible part.
+#[test]
+fn the_quick_access_menu_is_readable_and_picture_buttons_stay_on_the_page() {
+    let (_t, mut app, s) = sample_app("ui-qat-light");
+    app.open_path(&s.md_page.to_string_lossy());
+    let mut h = harness(app, LIGHT);
+    settle(&mut h);
+    h.get_by_label("Customize Quick Access Toolbar").click();
+    for _ in 0..4 {
+        pump(&mut h);
+    }
+    review(&mut h, "qat-menu-light");
+    assert!(h.query_all_by_label("Hide Quick Access Toolbar").count() >= 1, "the menu opened");
+    let page = h.state().page_rect().expect("the page");
+    let buttons: Vec<egui::Rect> = h.query_all_by_label("This picture - Text").map(|n| n.rect()).collect();
+    for b in &buttons {
+        assert!(page.contains_rect(*b), "a picture button at {b:?} is outside the page {page:?}");
+    }
+}
+
+/// Use the real popup's painted label and backdrop, not a screenshot saved for optional review.
+#[test]
+fn the_quick_access_menu_paints_legible_words_in_both_themes() {
+    fn flatten<'a>(shape: &'a egui::Shape, out: &mut Vec<&'a egui::Shape>) {
+        if let egui::Shape::Vec(shapes) = shape {
+            shapes.iter().for_each(|shape| flatten(shape, out));
+        } else {
+            out.push(shape);
+        }
+    }
+    let contrast = notecraft_ui_egui::theme::contrast;
+    for theme in [LIGHT, DARK] {
+        let (_t, app, _) = sample_app("ui-qat-menu-contrast");
+        let mut h = harness(app, theme);
+        settle(&mut h);
+        h.get_by_label("Customize Quick Access Toolbar").click();
+        settle(&mut h);
+        let mut shapes = Vec::new();
+        for clipped in &h.output().shapes {
+            flatten(&clipped.shape, &mut shapes);
+        }
+        let (index, text) = shapes
+            .iter()
+            .enumerate()
+            .find_map(|(i, shape)| match shape {
+                egui::Shape::Text(text) if text.galley.text() == "Hide Quick Access Toolbar" => Some((i, text)),
+                _ => None,
+            })
+            .expect("the popup painted its own menu label");
+        let area = text.visual_bounding_rect();
+        let background = shapes[..index]
+            .iter()
+            .rev()
+            .find_map(|shape| match shape {
+                egui::Shape::Rect(rect) if rect.fill.a() == 255 && rect.rect.contains_rect(area) => Some(rect.fill),
+                _ => None,
+            })
+            .expect("the popup painted an opaque background under the menu label");
+        let foreground = text.override_text_color.unwrap_or_else(|| {
+            text.galley
+                .job
+                .sections
+                .first()
+                .map(|section| section.format.color)
+                .filter(|colour| *colour != egui::Color32::PLACEHOLDER)
+                .unwrap_or(text.fallback_color)
+        });
+        assert!(contrast(foreground, background) >= 4.5, "menu text {foreground:?} on {background:?}");
+        assert!(contrast(background, background) < 4.5, "a label painted the same color as its backdrop must fail");
+    }
+}
+
+/// Issue #1025: with words selected on a page, Ctrl+Shift+= makes them superscript and Ctrl+=
+/// subscript, as in OneNote, instead of zooming the window; pressed again, each takes it off.
+#[test]
+fn ctrl_equals_keys_set_superscript_and_subscript_on_the_selection() {
+    use notecraft_formats::markdown::Script;
+    let (_t, app, s) = sample_app("ui-script-keys");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    notecraft_store::page::save_body(&s.html_page, "<p>alpha bravo omega</p>").expect("fixture");
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    pump(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+    pump(&mut h);
+    for _ in 0..6 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("right");
+        pump(&mut h);
+    }
+    for _ in 0..5 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("select");
+        pump(&mut h);
+    }
+    let zoom = h.ctx.zoom_factor();
+    let press = |h: &mut Harness<'_, NoteCraftApp>, key: egui::Key, shift: bool| {
+        let modifiers = egui::Modifiers { ctrl: true, command: true, shift, ..egui::Modifiers::NONE };
+        h.input_mut().events.push(egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers });
+        pump(h);
+        h.input_mut().events.push(egui::Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers });
+        settle(h);
+    };
+    let scripted = |h: &mut Harness<'_, NoteCraftApp>, want: Script| {
+        let (blocks, _) = notecraft_formats::boxes::read(notecraft_model::PageFormat::Html, h.state().body().unwrap_or_default());
+        let notecraft_formats::Block::Paragraph(spans, _) = &blocks[0] else { panic!("paragraph expected") };
+        spans.iter().filter(|s| s.script == Some(want)).map(|s| s.text.as_str()).collect::<String>()
+    };
+    press(&mut h, egui::Key::Plus, true);
+    assert_eq!(scripted(&mut h, Script::Superscript), "bravo", "Ctrl+Shift+= is superscript: {}", h.state().body().unwrap_or_default());
+    press(&mut h, egui::Key::Equals, false);
+    assert_eq!(scripted(&mut h, Script::Subscript), "bravo", "Ctrl+= is subscript: {}", h.state().body().unwrap_or_default());
+    assert_eq!(scripted(&mut h, Script::Superscript), "", "subscript replaces superscript");
+    press(&mut h, egui::Key::Equals, false);
+    assert_eq!(scripted(&mut h, Script::Subscript), "", "pressed again, it is taken off");
+    assert_eq!(h.ctx.zoom_factor(), zoom, "the window did not zoom");
+}
+
+#[test]
+fn script_keys_format_only_the_selected_table_cell_words() {
+    use notecraft_formats::markdown::Script;
+    use notecraft_model::PageFormat;
+    let (_t, app, s) = sample_app("ui-table-script-keys");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1600.0, 900.0));
+    for (page, format, body) in [
+        (&s.md_page, PageFormat::Cmgfm, "| Alpha | Neighbor |\n| --- | --- |\n| bravo omega | other |\n"),
+        (&s.html_page, PageFormat::Html, "<table><tr><th>Alpha</th><th>Neighbor</th></tr><tr><td>bravo omega</td><td>other</td></tr></table>"),
+    ] {
+        notecraft_store::page::save_body(page, body).expect("fixture");
+        h.state_mut().open_path(&page.to_string_lossy());
+        settle(&mut h);
+        h.get_by_label("bravo omega").click();
+        settle(&mut h);
+        ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+        pump(&mut h);
+        for _ in 0..5 {
+            ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("select word");
+            pump(&mut h);
+        }
+        let caret = look_at(&mut h)["page"]["caret"].clone();
+        assert_eq!((caret["anchor"].as_u64(), caret["at"].as_u64()), (Some(0), Some(5)), "selected word: {caret}");
+        let zoom = h.ctx.zoom_factor();
+        let press = |h: &mut Harness<'_, NoteCraftApp>, key: egui::Key, shift: bool| {
+            let modifiers = egui::Modifiers { ctrl: true, command: true, shift, ..egui::Modifiers::NONE };
+            h.input_mut().events.push(egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers });
+            pump(h);
+            h.input_mut().events.push(egui::Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers });
+            settle(h);
+        };
+        for (key, shift, script) in [
+            (egui::Key::Plus, true, Some(Script::Superscript)),
+            (egui::Key::Equals, false, Some(Script::Subscript)),
+            (egui::Key::Equals, false, None),
+        ] {
+            press(&mut h, key, shift);
+            let (blocks, _) = notecraft_formats::boxes::read(format, h.state().body().unwrap_or_default());
+            let notecraft_formats::Block::Table { rows, .. } = &blocks[0] else { panic!("table expected") };
+            let scripted = rows[0][0].iter().filter(|span| span.script.is_some()).map(|span| (span.text.as_str(), span.script)).collect::<Vec<_>>();
+            assert_eq!(scripted, script.map(|mark| ("bravo", Some(mark))).into_iter().collect::<Vec<_>>(), "{format:?}");
+            assert!(rows[0][1].iter().all(|span| span.script.is_none()), "the next cell stays untouched");
+            assert_eq!(h.ctx.zoom_factor(), zoom, "the window did not zoom");
+        }
+        h.state_mut().save();
+    }
+}
+
+/// Issue #1026: moving the caret into another table cell restarts the caret's blink, even from
+/// one empty cell to another, where neither the words nor the selection change.
+#[test]
+fn the_caret_blink_restarts_in_each_table_cell() {
+    let (_t, app, s) = sample_app("ui-cell-blink");
+    notecraft_store::page::save_body(&s.md_page, "| Alpha | Bravo |\n| --- | --- |\n|  |  |\n").expect("table");
+    let mut h = harness(app, LIGHT);
+    h.state_mut().open_path(&s.md_page.to_string_lossy());
+    settle(&mut h);
+    let head = h.get_by_label("Alpha").rect();
+    let at = head.center() + egui::vec2(0.0, head.height() + 12.0);
+    ask(&mut h, "ui.click", json!({"x": at.x, "y": at.y})).expect("empty cell");
+    settle(&mut h);
+    let cell = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/page/caret/cell").cloned().unwrap_or(Value::Null);
+    assert_eq!(cell(&mut h), json!([1, 0]), "in the first empty cell");
+    // The page's own key for the blink, as pageedit makes it.
+    #[allow(deprecated)]
+    let key = egui::Id::new(("caret-blink", egui::ViewportId::ROOT));
+    let blink = |h: &mut Harness<'_, NoteCraftApp>| h.ctx.data(|d| d.get_temp::<(u64, f64)>(key)).expect("the caret blinks").1;
+    let first = blink(&mut h);
+    for _ in 0..30 {
+        h.step();
+    }
+    h.key_press(egui::Key::Tab);
+    settle(&mut h);
+    assert_eq!(cell(&mut h), json!([1, 1]), "Tab went to the next empty cell");
+    assert!(blink(&mut h) > first, "the blink starts again in the new cell");
+}
+
+/// Issue #1058: on a device whose keyboard is on the screen, a tap away from the caret's words
+/// (the ribbon, or a drawing tool) puts the keyboard away, and tapping the words brings it back.
+/// On a desktop the caret keeps the keyboard whatever is clicked.
+#[test]
+fn a_tap_away_from_the_words_puts_the_on_screen_keyboard_away() {
+    for soft in [true, false] {
+        let (_t, app, s) = sample_app("ui-soft-keyboard");
+        notecraft_store::page::save_body(&s.md_page, "Some words to type in.\n").expect("page");
+        let mut h = harness(app.with_soft_keyboard(soft), LIGHT);
+        h.state_mut().open_path(&s.md_page.to_string_lossy());
+        settle(&mut h);
+        let words = h.get_by_label("Some words to type in.").rect().center();
+        let tap_words = |h: &mut Harness<'_, NoteCraftApp>| {
+            ask(h, "ui.click", json!({"x": words.x, "y": words.y})).expect("tap the words");
+            settle(h);
+        };
+        let keyboard = |h: &mut Harness<'_, NoteCraftApp>| h.state().keyboard_caret_rect().is_some();
+        let typing = |h: &mut Harness<'_, NoteCraftApp>| h.ctx.memory(|m| m.focused()).is_some();
+        tap_words(&mut h);
+        assert!(keyboard(&mut h) && typing(&mut h), "the words have the caret and the keyboard (soft: {soft})");
+
+        h.get_by_label("Draw").click();
+        settle(&mut h);
+        if soft {
+            assert!(!keyboard(&mut h) && !typing(&mut h), "a tap on the ribbon puts the keyboard away");
+            assert!(look_at(&mut h).pointer("/page/caret").is_some_and(|c| !c.is_null()), "the caret keeps its place");
+        } else {
+            assert!(keyboard(&mut h), "on a desktop the caret keeps the keyboard");
+        }
+
+        tap_words(&mut h);
+        assert!(keyboard(&mut h) && typing(&mut h), "tapping the words brings it back (soft: {soft})");
+        if soft {
+            assert!(h.state_mut().system_back(), "Back puts the keyboard away");
+            settle(&mut h);
+            assert!(!keyboard(&mut h) && !typing(&mut h), "and nothing else");
+            assert!(h.state().current_page().is_some(), "the page stays open");
+            tap_words(&mut h);
+            assert!(keyboard(&mut h), "the words bring it back again");
+
+            h.state_mut().open_backstage_page("Options");
+            settle(&mut h);
+            assert!(!keyboard(&mut h), "hidden page carets cannot ask for a keyboard over File");
+            assert!(h.state_mut().system_back(), "Back leaves File instead of hiding a keyboard owned by the hidden page");
+            settle(&mut h);
+            tap_words(&mut h);
+            assert!(keyboard(&mut h), "Back returned to the page");
+        }
+
+        h.get_by_label("Select").click();
+        settle(&mut h);
+        assert_eq!(look_at(&mut h).pointer("/ink/pointer").and_then(Value::as_str), Some("select"));
+        if soft {
+            assert!(!keyboard(&mut h) && !typing(&mut h), "Draw > Select puts the keyboard away");
+            for _ in 0..5 {
+                h.step();
+            }
+            assert!(!typing(&mut h), "and it stays away");
+            tap_words(&mut h);
+            assert!(keyboard(&mut h) && typing(&mut h), "a subsequent word tap restores the keyboard in Select");
+            assert_eq!(look_at(&mut h).pointer("/ink/pointer").and_then(Value::as_str), Some("select"));
+        }
+    }
+}
+
+/// A long page of three chapters, each its own note container, stacked down the page.
+fn long_chaptered_page(h: &mut Harness<'_, NoteCraftApp>, s: &Sample) -> (String, usize, usize) {
+    let mut text = String::new();
+    for ch in 0..3 {
+        text.push_str(&format!("# Chapter {ch}\n\n"));
+        for p in 0..12 {
+            text.push_str(&format!("Chapter {ch} paragraph {p} with some words in it.\n\n"));
+        }
+    }
+    let page = page_of(h, s, "Long", &text);
+    let blocks = look_at(h).pointer("/page/blocks").and_then(Value::as_u64).unwrap_or(0) as usize;
+    let per = (blocks - 1) / 3;
+    let line = format!("0,0,600,{}; 0,700,600,{}; 0,1400,600,{}", blocks - 2 * per, per, per);
+    ask(h, "engine.execute", json!({"command": "page.containers", "params": {"path": page.clone(), "boxes": line}})).expect("arrange");
+    ask(h, "ui.open", json!({"path": page.clone()})).expect("open");
+    settle(h);
+    (page, blocks, per)
+}
+
+/// Issue #1028: on a long page of several containers, with the caret in a paragraph the view
+/// is not showing, Ctrl+A still widens: the paragraph, its container, then the whole page.
+#[test]
+fn ctrl_a_widens_on_a_long_page_with_the_caret_out_of_view() {
+    let (_t, app, s) = sample_app("ui-ctrl-a-long");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 860.0));
+    let (_, blocks, per) = long_chaptered_page(&mut h, &s);
+    ask(&mut h, "ui.caret", json!({"block": blocks - per - 3})).expect("caret");
+    settle(&mut h);
+    let press = |h: &mut Harness<'_, NoteCraftApp>| {
+        ask(h, "ui.key", json!({"key": "A", "ctrl": true})).expect("Ctrl+A");
+        settle(h);
+        look_at(h)
+    };
+    let v = press(&mut h);
+    assert_eq!(v.pointer("/page/caret/anchor"), Some(&json!(0)), "first the paragraph: {}", v["page"]["caret"]);
+    let v = press(&mut h);
+    assert!(v["status"]["text"].as_str().unwrap_or_default().contains("note container"), "then its container: {}", v["status"]);
+    let v = press(&mut h);
+    assert_eq!(v.pointer("/page/across/from"), Some(&json!([0, 0])), "then the page: {}", v["page"]["across"]);
+    assert_eq!(v.pointer("/page/across/to/0"), Some(&json!(blocks - 1)), "to its last line: {}", v["page"]["across"]);
+}
+
+/// Issue #1028: words dragged over with the pointer held below the page's view scroll the page
+/// down, and the selection runs on with it.
+#[test]
+fn dragging_a_selection_past_the_view_scrolls_the_page() {
+    check_selection_drag_scroll(false);
+}
+
+#[test]
+fn dragging_a_text_selection_with_the_pick_tool_scrolls_the_page() {
+    check_selection_drag_scroll(true);
+}
+
+fn check_selection_drag_scroll(pick: bool) {
+    let (_t, app, s) = sample_app("ui-drag-scroll");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(1400.0, 860.0));
+    long_chaptered_page(&mut h, &s);
+    if pick {
+        h.get_by_label("Draw").click();
+        settle(&mut h);
+        h.get_by_label("Insert Space").click();
+        settle(&mut h);
+        h.get_by_label("Select").click();
+        settle(&mut h);
+    }
+    let scrolled = |h: &mut Harness<'_, NoteCraftApp>| look_at(h).pointer("/page/scrolled").and_then(Value::as_f64).unwrap_or(0.0);
+    assert!(scrolled(&mut h) < 1.0, "at the top to begin with");
+    let start = h.get_by_label("Chapter 0 paragraph 1 with some words in it.").rect();
+    let view = h.state().page_rect().expect("the page");
+    let from = start.left_center() + egui::vec2(4.0, 0.0);
+    ask(&mut h, "ui.press", json!({"x": from.x, "y": from.y})).expect("press");
+    pump(&mut h);
+    let mut at = from;
+    for step in 1..=12 {
+        at = egui::pos2(from.x + 40.0, from.y + (view.max.y + 6.0 - from.y) * step as f32 / 12.0);
+        ask(&mut h, "ui.move", json!({"x": at.x, "y": at.y})).expect("move");
+        pump(&mut h);
+    }
+    for _ in 0..40 {
+        h.step();
+    }
+    let down = scrolled(&mut h);
+    let across = look_at(&mut h).pointer("/page/across").cloned().unwrap_or(Value::Null);
+    ask(&mut h, "ui.release", json!({"x": at.x, "y": at.y})).expect("release");
+    settle(&mut h);
+    assert!(down > 100.0, "the page scrolled down with the pointer held below it: {down}");
+    assert!(across["to"][0].as_u64().unwrap_or(0) > across["from"][0].as_u64().unwrap_or(0), "and the selection ran on: {across}");
+}
+
+/// Issue #1051: with part of a line selected, a size typed in the ribbon's box and taken with
+/// Enter is the size the words get; the box once applied the size it showed before right after.
+#[test]
+fn a_typed_font_size_applies_to_part_of_a_line() {
+    let (_t, app, s) = sample_app("ui-font-size-part");
+    let mut h = sized_harness(app, LIGHT, egui::vec2(2000.0, 900.0));
+    notecraft_store::page::save_body(&s.html_page, "<p>alpha bravo omega</p>").expect("fixture");
+    h.state_mut().open_path(&s.html_page.to_string_lossy());
+    settle(&mut h);
+    ask(&mut h, "ui.caret", json!({"block": 0})).expect("caret");
+    pump(&mut h);
+    ask(&mut h, "ui.key", json!({"key": "Home"})).expect("home");
+    pump(&mut h);
+    for _ in 0..6 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight"})).expect("right");
+        pump(&mut h);
+    }
+    for _ in 0..5 {
+        ask(&mut h, "ui.key", json!({"key": "ArrowRight", "shift": true})).expect("select");
+        pump(&mut h);
+    }
+    h.get_by_label("Font size").click();
+    pump(&mut h);
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    pump(&mut h);
+    h.get_by_label("Font size").type_text("24");
+    pump(&mut h);
+    h.key_press(egui::Key::Enter);
+    settle(&mut h);
+    let after = h.state().body().unwrap_or_default().to_string();
+    let (blocks, _) = notecraft_formats::boxes::read(notecraft_model::PageFormat::Html, &after);
+    let notecraft_formats::Block::Paragraph(spans, _) = &blocks[0] else { panic!("paragraph expected") };
+    let sized: Vec<(&str, Option<u8>)> = spans.iter().map(|s| (s.text.as_str(), s.font_size)).collect();
+    assert_eq!(sized, vec![("alpha ", None), ("bravo", Some(24)), (" omega", None)], "{after}");
+    let caret = look_at(&mut h).pointer("/page/caret").cloned().unwrap_or(Value::Null);
+    assert_eq!((caret["anchor"].as_u64(), caret["at"].as_u64()), (Some(6), Some(11)), "the words stay selected: {caret}");
 }

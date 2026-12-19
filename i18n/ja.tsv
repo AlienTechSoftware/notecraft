@@ -762,6 +762,10 @@
 @id	ui.not_built_yet	まだ構築されていません
 @id	ui.not_drawn_why	描画されていません: {why}
 @id	ui.not_used_by_the_page	ページで使用されていません
+@id	ui.remove_unused_files	使われていないファイルを削除
+@id	ui.the_page_no_longer_uses_these_files_count	このページはこれらのファイルを使わなくなりました（{count} 件）。フォルダーから削除しますか?
+@id	ui.unused_files_are_removed_from_disk	ディスクから削除されます。元に戻すでは戻らず、これらを表示していた以前のバージョンのページにも表示されなくなります。
+@id	ui.unused_files_deleted_count	削除した未使用のファイル: {count}
 @id	ui.note_taking_and_organization_in_pure_rust_your_notes_49e8095e25	純粋な Rust によるノート作成と整理。あなたのノートはプレーンなフォルダとファイルです。
 @id	ui.notebook	ノートブック
 @id	ui.notebook_closed_its_files_are_still_on_disk	ノートブックが閉じられました; ファイルはディスク上に残っています
@@ -2366,6 +2370,8 @@
 @id	ui.date_format	日付の形式
 @id	ui.time_format	時刻の形式
 @id	ui.date_time_format_hint	既定の形式を使うには、欄を空にします。日付コード: %Y %y %m %d %e %A %a %B %b。時刻コード: %H %I %M %p。パーセント記号には %% を使います。
+@id	ui.between_the_date_and_the_time	日付と時刻の間
+@id	ui.date_time_format_hint_bare	% の後に - を付けると数字の先頭の 0 を省きます: %-d %-m %-y %-H %-I %-M。日付と時刻の間には入力したものがそのまま入ります（スペース 1 つでも可）。空欄の場合はカンマとスペースです。
 @id	ui.date_time_format_invalid	無効な形式
 @id	ui.date_time_format_save	形式を保存
 @id	ui.date_time_formats	日付と時刻の形式
@@ -2442,7 +2448,8 @@
 @id	ui.file_share_and_export	共有とエクスポート
 @id	ui.file_about	バージョン情報
 @id	ui.pencil_case	ペンケース
-@id	ui.pencil_case_tip	ペン、消しゴム、コマンドを入れた自分用のペンケースを表示します。ページの上に浮かび、全画面表示でも表示されたままです。
+@id	ui.pencil_case_2	ペンケース
+@id	ui.pencil_case_tip	ペン、図形、消しゴム、コマンドを入れた自分のペンケースを出します。ページの上に浮かび、全画面表示でも表示されたままです。
 @id	ui.add_to_pencil_case	ペンケースに追加
 @id	ui.remove_from_pencil_case	ペンケースから削除
 @id	ui.pencil_case_item	{item} (ペンケース)
@@ -2453,12 +2460,45 @@
 @id	ui.fold_pencil_case	ペンケースを折りたたむ
 @id	ui.move_pencil_case	ペンケースを移動
 @id	ui.hide_pencil_case	ペンケースをしまう
-@id	ui.pencil_case_empty	ペンまたはコマンドを右クリックし、[ペンケースに追加] を選びます。
+@id	ui.pencil_case_empty	+ を押して、ペン、図形、消しゴムを入れます。
 @id	ui.pencil_case_options	ペンケースのオプション
 @id	ui.pencil_case_fold_after_use	ツールを選んだ後に折りたたむ
 @id	ui.customize_pencil_case	ペンケースのカスタマイズ...
 @id	ui.customize_pencil_case_title	ペンケースのカスタマイズ
-@id	ui.customize_pencil_case_about	ペンケースに入れるコマンドにチェックを付けます。ペンと消しゴムは [描画] タブのそれぞれのメニューから追加します。
+@id	ui.customize_pencil_case_about	ペンケースの道具をドラッグして好きな順に並べます。取り出すには右クリックします。下のタブから、任意の種類と色のペン、図形、消しゴム、コマンドを入れられます。
+@id	ui.pencil_case_add_tools	ペンケースに道具を追加
+@id	ui.pencil_case_pens	ペン
+@id	ui.pencil_case_erasers	消しゴム
+@id	ui.pencil_case_commands	コマンド
+@id	ui.pen_kind	ペンの種類
+@id	ui.line_type	線の種類
+@id	ui.line_solid	実線
+@id	ui.line_dashed	破線
+@id	ui.line_dotted	点線
+@id	ui.pen_line	{pen}、{line}
+@id	ui.size_mm	{size} mm
+@id	ui.flat_shapes	平面図形
+@id	ui.solid_shapes	立体図形
+@id	ui.add_pen_to_pencil_case	ペンをペンケースに追加
+@id	ui.save_as_new_pen	新しいペンとして保存
+@id	ui.more_commands_in_customize	その他のコマンド...
+@id	ui.in_the_pencil_case	ペンケースの中身
+@id	ui.double_arrow	両矢印
+@id	ui.parallelogram	平行四辺形
+@id	ui.trapezoid	台形
+@id	ui.pentagon	五角形
+@id	ui.hexagon	六角形
+@id	ui.octagon	八角形
+@id	ui.axes	座標軸
+@id	ui.axes_3d	3D 座標軸
+@id	ui.cube	立方体
+@id	ui.cuboid	直方体
+@id	ui.cylinder	円柱
+@id	ui.cone	円錐
+@id	ui.sphere	球
+@id	ui.triangular_prism	三角柱
+@id	ui.triangular_pyramid	三角錐
+@id	ui.square_pyramid	四角錐
 @id	ribbon_custom.lasso	なげなわ選択
 @id	ribbon_custom.panning_hand	パン ツール
 @id	ribbon_custom.undo_stroke	ストロークを元に戻す

@@ -363,6 +363,9 @@ mod tests {
 pub struct StampFormats {
     pub date: String,
     pub time: String,
+    /// What goes between the date and the time when a stamp has both (issue #1047): a single
+    /// space, a dash, nothing but what the person typed. Empty is the built-in `, `.
+    pub between: String,
 }
 
 /// A stable date and time for live format previews.
@@ -373,6 +376,8 @@ impl StampFormats {
     pub fn is_valid(&self) -> bool {
         FORMAT_EXAMPLE.date.is_some_and(|date| format_date_pattern(&self.date, date).is_some())
             && FORMAT_EXAMPLE.time.is_some_and(|time| format_time_pattern(&self.time, time).is_some())
+            && self.between.len() <= 96
+            && !self.between.chars().any(char::is_control)
     }
 
     /// Formats a stamp in the current preferences. Empty or invalid patterns use the default.
@@ -390,7 +395,10 @@ impl StampFormats {
         let time =
             stamp.time.map(|(h, m)| format_time_pattern(&self.time, (h, m)).filter(|s| !s.is_empty()).unwrap_or_else(|| format!("{h:02}:{m:02}")));
         match (date, time) {
-            (Some(date), Some(time)) => format!("{date}, {time}"),
+            (Some(date), Some(time)) => {
+                let between = if self.between.is_empty() { ", " } else { self.between.as_str() };
+                format!("{date}{between}{time}")
+            }
             (Some(date), None) => date,
             (None, Some(time)) => time,
             (None, None) => String::new(),
@@ -398,7 +406,9 @@ impl StampFormats {
     }
 }
 
-fn format_pattern(pattern: &str, specifier: impl Fn(char) -> Option<String>) -> Option<String> {
+/// Fills in a pattern's directives. `%-` before a number's letter (`%-d`, `%-H`) drops its
+/// leading zero (issue #1047): `specifier` is told so with its second argument.
+fn format_pattern(pattern: &str, specifier: impl Fn(char, bool) -> Option<String>) -> Option<String> {
     if pattern.is_empty() {
         return Some(String::new());
     }
@@ -415,8 +425,11 @@ fn format_pattern(pattern: &str, specifier: impl Fn(char) -> Option<String>) -> 
             let code = pattern.next()?;
             if code == '%' {
                 result.push('%');
+            } else if code == '-' {
+                result.push_str(&specifier(pattern.next()?, true)?);
+                has_value = true;
             } else {
-                result.push_str(&specifier(code)?);
+                result.push_str(&specifier(code, false)?);
                 has_value = true;
             }
         }
@@ -424,7 +437,8 @@ fn format_pattern(pattern: &str, specifier: impl Fn(char) -> Option<String>) -> 
     has_value.then_some(result)
 }
 
-/// A date pattern uses these strftime directives: %Y %y %m %d %e %A %a %B %b and %%.
+/// A date pattern uses these strftime directives: %Y %y %m %d %e %A %a %B %b and %%, and
+/// %-y %-m %-d for the numbers without a leading zero.
 pub fn format_date_pattern(pattern: &str, (y, m, d): (i64, u32, u32)) -> Option<String> {
     format_date_pattern_for(pattern, (y, m, d), "en")
 }
@@ -441,8 +455,14 @@ pub fn format_date_pattern_for(pattern: &str, (y, m, d): (i64, u32, u32), locale
     let (weekdays, months) = if portuguese_brazilian(locale) { (&PT_BR_WEEKDAYS, &PT_BR_MONTHS) } else { (&WEEKDAYS, &MONTHS) };
     let weekday = weekdays.get(day.rem_euclid(7) as usize)?;
     let month = months.get(usize::try_from(m.checked_sub(1)?).ok()?)?;
-    format_pattern(pattern, |code| {
+    format_pattern(pattern, |code, bare| {
         Some(match code {
+            'y' | 'm' | 'd' | 'e' if bare => match code {
+                'y' => y.rem_euclid(100).to_string(),
+                'm' => m.to_string(),
+                _ => d.to_string(),
+            },
+            _ if bare => return None,
             'Y' => format!("{y:04}"),
             'y' => format!("{:02}", y.rem_euclid(100)),
             'm' => format!("{m:02}"),
@@ -457,13 +477,19 @@ pub fn format_date_pattern_for(pattern: &str, (y, m, d): (i64, u32, u32), locale
     })
 }
 
-/// A clock pattern uses these strftime directives: %H %I %M %p and %%.
+/// A clock pattern uses these strftime directives: %H %I %M %p and %%, and %-H %-I %-M for
+/// the numbers without a leading zero.
 pub fn format_time_pattern(pattern: &str, (h, m): (u32, u32)) -> Option<String> {
     if h > 23 || m > 59 {
         return None;
     }
-    format_pattern(pattern, |code| {
+    let twelve = if h % 12 == 0 { 12 } else { h % 12 };
+    format_pattern(pattern, |code, bare| {
         Some(match code {
+            'H' if bare => h.to_string(),
+            'I' if bare => twelve.to_string(),
+            'M' if bare => m.to_string(),
+            _ if bare => return None,
             'H' => format!("{h:02}"),
             'I' => format!("{:02}", if h % 12 == 0 { 12 } else { h % 12 }),
             'M' => format!("{m:02}"),
@@ -477,7 +503,7 @@ pub fn format_time_pattern(pattern: &str, (h, m): (u32, u32)) -> Option<String> 
 #[test]
 fn custom_stamp_patterns_support_literals_and_reject_invalid_directives() {
     let stamp = FORMAT_EXAMPLE;
-    let custom = StampFormats { date: "%d/%m/%y".into(), time: "%I.%M %p %%".into() };
+    let custom = StampFormats { date: "%d/%m/%y".into(), time: "%I.%M %p %%".into(), ..Default::default() };
     assert_eq!(custom.display(stamp), "03/02/01, 05.08 PM %");
     let date = (2001, 2, 3);
     assert_eq!(format_date_pattern("%a %e %b %Y", date).as_deref(), Some("Sat  3 Feb 2001"));
@@ -486,4 +512,19 @@ fn custom_stamp_patterns_support_literals_and_reject_invalid_directives() {
     }
     assert_eq!(format_time_pattern("%d", (17, 8)), None);
     assert_eq!(StampFormats::default().display(stamp), format_stamp(stamp));
+}
+
+#[cfg(test)]
+#[test]
+fn numbers_can_drop_their_leading_zero_and_the_separator_is_the_persons() {
+    // Issue #1047: a Finnish stamp, 3.2.2001 9.08, with nothing but a space between.
+    let finnish = StampFormats { date: "%-d.%-m.%Y".into(), time: "%-H.%M".into(), between: " ".into() };
+    assert_eq!(finnish.display(Stamp { date: Some((2001, 2, 3)), time: Some((9, 8)) }), "3.2.2001 9.08");
+    assert_eq!(format_time_pattern("%-I:%-M %p", (0, 5)).as_deref(), Some("12:5 AM"));
+    assert_eq!(format_date_pattern("%-y/%-e", (2009, 1, 7)).as_deref(), Some("9/7"));
+    assert_eq!(format_date_pattern("%-A", (2001, 2, 3)), None, "only a number has a zero to drop");
+    assert_eq!(format_date_pattern("%-", (2001, 2, 3)), None);
+    let dash = StampFormats { between: " - ".into(), ..Default::default() };
+    assert!(dash.display(FORMAT_EXAMPLE).ends_with(" - 17:08"), "{}", dash.display(FORMAT_EXAMPLE));
+    assert_eq!(StampFormats::default().display(FORMAT_EXAMPLE), format_stamp(FORMAT_EXAMPLE), "empty is the comma it always was");
 }

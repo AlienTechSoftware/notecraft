@@ -550,7 +550,7 @@ fn write_ink(dir: &Path) -> Result<(), String> {
 fn write_shapes_ink(dir: &Path) -> Result<(), String> {
     use notecraft_ink::{Drawing, Rgb, Stroke, Tool};
     let mut drawing = Drawing::new(820.0, 800.0);
-    for (index, shape) in notecraft_ink::shapes::Shape::ALL.into_iter().enumerate() {
+    for (index, shape) in notecraft_ink::shapes::Shape::ALL.into_iter().filter(|s| s.on_draw_tab()).enumerate() {
         let column = index % 2;
         let row = index / 2;
         let x = 160.0 + column as f32 * 420.0;
